@@ -11,8 +11,8 @@ and the spawned body's `centerOfMass`).
   hours since the last run from the `TOD_Sky` clock (`CountHours`; × tick rate for
   `EventScheduleDynamicTickrate`), `Trigger` at 0 → new hours, `Random.Range(0, n)` picks a
   `TriggeredEvent`, `RunEvent`.
-- Only `TriggeredEventPrefab` with a ported target (`events::PORTED`: the cargo plane; CH47,
-  patrol helicopter, cargo ship log "not ported") runs: the target spawned at the origin, `Client_DoWorldNotification`
+- Only `TriggeredEventPrefab` with a ported target (`events::PORTED`: the cargo plane, the patrol
+  helicopter (docs/server/HELI.md); CH47, cargo ship log "not ported") runs: the target spawned at the origin, `Client_DoWorldNotification`
   to active, connected, awake players when `shouldBroadcastSpawn`. `EventScheduleWipeOffset`
   (F15, road Bradleys) is skipped (it runs only near a wipe). `server.events` off stops them all.
 - Console: `eventschedule.triggerevent <name>` (admin table).

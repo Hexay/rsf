@@ -2,7 +2,9 @@
 //! it, at its det frame clock with its draw census; each `rsf.dumpev` (`events::dump`) diffed
 //! against vanilla's `[rsf-tap] ev` lines (`RSF_EV_WORLD`, default out/vectors/airdrop/server.log).
 //! Entities pair by type and creation order (net ids differ). Planes, falling crates, flags and
-//! loot are exact; a landed crate's pose is PhysX contact, checked to 25 cm. `task events:world`.
+//! loot are exact; a landed crate's pose is PhysX contact, checked to 25 cm. The patrol heli
+//! (data/scenarios/patrolheli.txt, `RSF_HELI_WORLD`) is exact; its wreck is PhysX: gibs by count,
+//! crates by flags and loot, fireballs (spread included) counted only. `task events:world`.
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -69,13 +71,37 @@ fn content() -> Content {
     Content { truth, physics, layers, ..Default::default() }
 }
 
+/// A heli line's differing fields: `name vanilla/ours` (the pose by component).
+fn heli_diff(v: &[String], g: &[String]) -> String {
+    const POSE: [&str; 8] = ["pos.x", "pos.y", "pos.z", "rot.x", "rot.y", "rot.z", "rot.w", "flags"];
+    let n = v.len().max(g.len());
+    (0..n)
+        .filter(|&k| v.get(k) != g.get(k))
+        .map(|k| {
+            let (a, b) = (v.get(k).map_or("-", String::as_str), g.get(k).map_or("-", String::as_str));
+            match POSE.get(k) {
+                Some(name) => format!("{name} {a}/{b}"),
+                None => format!("{a} / {}", b.split_once('=').map_or(b, |x| x.1)),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
 /// `(same, total)`; prints each difference.
 fn compare(i: usize, want: &BTreeMap<String, Vec<String>>, got: &BTreeMap<String, Vec<String>>) -> (usize, usize) {
     let (mut same, mut total) = (0, 0);
-    for (label, v) in want {
+    let fireballs = |m: &BTreeMap<String, Vec<String>>| m.keys().filter(|l| l.starts_with("FireBall")).count();
+    if fireballs(want) != fireballs(got) {
+        println!("   dump {i}: fireballs {} / ours {}", fireballs(want), fireballs(got));
+    }
+    for (label, v) in want.iter().filter(|(l, _)| !l.starts_with("FireBall")) {
         let g = got.get(label);
         let ok = match g {
             None => false,
+            // the heli wreck is PhysX (gibs, crates) and fire spread: gibs exist, crates' flags and loot
+            Some(_) if label.starts_with("HelicopterDebris") => true,
+            Some(g) if label.starts_with("LockedByEntCrate") => v[7..] == g[7..],
             // the signal sits where ours' synthetic terrain puts it (and vanilla's rolls): flags only
             Some(g) if label.starts_with("SupplySignal") => v[7] == g[7],
             // landed (no parachute): flags, lootable, loot exact; the pose to 25 cm
@@ -90,11 +116,13 @@ fn compare(i: usize, want: &BTreeMap<String, Vec<String>>, got: &BTreeMap<String
         };
         total += 1;
         same += usize::from(ok);
-        if !ok {
+        if !ok && let Some(g) = g.filter(|_| label.starts_with("PatrolHelicopter")) {
+            println!("!! dump {i} {label}: {}", heli_diff(v, g));
+        } else if !ok {
             println!("!! dump {i} {label}: vanilla {} | ours {}", v.join(" "), g.map_or("-".into(), |g| g.join(" ")));
         }
     }
-    for label in got.keys().filter(|l| !want.contains_key(*l)) {
+    for label in got.keys().filter(|l| !want.contains_key(*l) && !l.starts_with("FireBall")) {
         total += 1;
         println!("!! dump {i} {label}: only ours");
     }
@@ -104,14 +132,24 @@ fn compare(i: usize, want: &BTreeMap<String, Vec<String>>, got: &BTreeMap<String
 #[test]
 #[ignore = "needs out/truth/26139947, the m2 map + colliders and a vanilla airdrop run"]
 fn airdrop_matches_vanilla() {
-    let log_path = std::env::var("RSF_EV_WORLD").unwrap_or_else(|_| format!("{OUT}/vectors/airdrop/server.log"));
-    let log = std::fs::read_to_string(&log_path).expect("vanilla server.log");
+    world_check(&std::env::var("RSF_EV_WORLD").unwrap_or_else(|_| format!("{OUT}/vectors/airdrop/server.log")));
+}
+
+#[test]
+#[ignore = "needs out/truth/26139947 (+ heli.json), the m2 map + colliders and a vanilla patrolheli run"]
+fn patrolheli_matches_vanilla() {
+    world_check(&std::env::var("RSF_HELI_WORLD").unwrap_or_else(|_| format!("{OUT}/heli/cap1/server.log")));
+}
+
+/// The scenario `log_path`'s vanilla ran, on ours, every dump compared.
+fn world_check(log_path: &str) {
+    let log = std::fs::read_to_string(log_path).expect("vanilla server.log");
     let want = vanilla_dumps(&log);
     let steps: Vec<(u32, String)> = executed(&log).into_iter().map(|(f, (cmd, _))| (f, cmd)).collect();
     let frames = steps.last().map_or(0, |s| s.0) + 1;
     let truth_dir = format!("{OUT}/truth/26139947");
     let mut h = Harness::with_content(|c| c.truth = truth_dir.into(), content());
-    let dir = std::path::Path::new(&log_path).parent().unwrap();
+    let dir = std::path::Path::new(log_path).parent().unwrap();
     let w = h.sim.world_mut();
     // vanilla's DetClock realtime runs 3600 s ahead of the frame clock
     w.insert_resource(crate::sim::RealTimeSkew(3600.0));
@@ -122,6 +160,9 @@ fn airdrop_matches_vanilla() {
     w.insert_resource(crate::entity::invoke_handler::InvokeHandler::default());
     if let Some(o) = crate::determinism::census::invoke_order(dir) {
         w.insert_resource(o);
+    }
+    if let Some(waves) = crate::events::heli::water::WaveHeights::load(&dir.join("probe.jsonl")) {
+        w.insert_resource(waves);
     }
     w.insert_resource(crate::events::dump::Dumps::default());
     w.insert_resource(crate::scenario::Scenario::from_steps(steps));

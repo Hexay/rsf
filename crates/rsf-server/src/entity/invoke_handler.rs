@@ -261,6 +261,7 @@ fn run(world: &mut World, a: InvokeAction) {
     match a.key.method {
         "ItemBasedFlowRestrictor.TickPassthroughItemDecay" => crate::io::fuse::tick_decay(world, e),
         "NPCShopKeeper.DelayedSleepEnd" => npc_end_sleeping(world, a),
+        "PatrolHelicopterAI.UpdateWind" => crate::events::heli::update_wind(world, e),
         "NPCVendingMachine.InstallFromVendingOrders" => crate::deployable::display::vending_npc::install_from_vending_orders(world, e),
         "BasePlayer.TeamUpdate" if world.get::<super::player::Player>(e).is_some() => {
             crate::teams::update::team_update(world, e, false);

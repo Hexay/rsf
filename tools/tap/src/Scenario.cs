@@ -16,8 +16,9 @@ namespace Rsf.Tap
     /// `rsf.spawn <tag> <prefab> <x> <z> [yaw] [dy]` (on the terrain), `rsf.plant <tag> <parent>
     /// <prefab> <lx> <ly> <lz>` (Spawn, then SetParent, as Planner.DoBuild), `rsf.wire <from> <out> <to> <in>`
     /// (IOEntity.ConnectTo, as WireTool.RPC_MakeConnection), `rsf.call <tag> <Method> [args…]` and
-    /// `rsf.set <tag> <field> <value>` (reflection; args parse to the parameter types). Tags name
-    /// entities spawned by rsf.spawn, or `#<netid>`.
+    /// `rsf.set <tag> <field> <value>` (reflection on the entity or its other components; args parse
+    /// to the parameter types, a Vector3 as `x,y,z`), `rsf.tag <tag> <Type>` (the newest entity of a
+    /// type, e.g. an event's spawn). Tags name entities spawned by rsf.spawn or rsf.tag, or `#<netid>`.
     /// </summary>
     internal static class Scenario
     {
@@ -35,11 +36,23 @@ namespace Rsf.Tap
                 var line = raw.Trim();
                 if (line.Length == 0 || line[0] == '#') continue;
                 var sp = line.IndexOf(' ');
-                _steps.Add((int.Parse(line.Substring(0, sp), CultureInfo.InvariantCulture), line.Substring(sp + 1).Trim()));
+                foreach (var f in Frames(line.Substring(0, sp)))
+                    _steps.Add((f, line.Substring(sp + 1).Trim()));
             }
             // stable: same-frame steps run in file order (List.Sort is not; rsf-server's scenario matches)
             _steps = _steps.OrderBy(s => s.Frame).ToList();
             Debug.Log($"[rsf-tap] scenario: {_steps.Count} steps from {path}");
+        }
+
+        /// `<f>` or `<from>-<to>/<step>` (every step-th frame from `from` to `to` inclusive).
+        private static IEnumerable<int> Frames(string s)
+        {
+            int P(string x) => int.Parse(x, CultureInfo.InvariantCulture);
+            var slash = s.IndexOf('/');
+            if (slash < 0) return new[] { P(s) };
+            var range = s.Substring(0, slash).Split('-');
+            var step = P(s.Substring(slash + 1));
+            return Enumerable.Range(0, (P(range[1]) - P(range[0])) / step + 1).Select(i => P(range[0]) + i * step);
         }
 
         /// ServerMgr.Update's postfix, every frame.
@@ -66,6 +79,7 @@ namespace Rsf.Tap
             add(Cmd("plant", "<tag> <parent> <prefab> <lx> <ly> <lz>", Plant));
             add(Cmd("wire", "<from> <out> <to> <in>", Wire));
             add(Cmd("call", "<tag> <Method> [args…]", Call));
+            add(Cmd("tag", "<tag> <Type>", Tag));
             add(Cmd("set", "<tag> <field> <value>", Set));
             add(Cmd("dumpio", "", DumpIo));
             add(Cmd("dumpev", "", ScenarioEvents.Dump));
@@ -197,13 +211,27 @@ namespace Rsf.Tap
             var e = Find(arg.GetString(0));
             var name = arg.GetString(1);
             var raw = Enumerable.Range(2, Math.Max(0, (arg.Args?.Length ?? 0) - 2)).Select(i => arg.GetString(i)).ToArray();
-            var m = e == null ? null : Methods(e.GetType(), name)
-                .FirstOrDefault(x => x.GetParameters().Count(p => !p.IsOptional) <= raw.Length && x.GetParameters().Length >= raw.Length);
+            // the entity's methods first, then its other components' (PatrolHelicopterAI)
+            var targets = e == null ? Enumerable.Empty<Component>() : new Component[] { e }.Concat(e.GetComponents<MonoBehaviour>().Where(c => c != e));
+            var (m, owner) = targets
+                .SelectMany(c => Methods(c.GetType(), name).Select(x => (x, c)))
+                .FirstOrDefault(t => t.x.GetParameters().Count(p => !p.IsOptional) <= raw.Length && t.x.GetParameters().Length >= raw.Length);
             if (m == null) { arg.ReplyWith($"rsf.call: no {name}/{raw.Length} on {arg.GetString(0)}"); return; }
             var ps = m.GetParameters();
             var values = ps.Select((p, i) => i < raw.Length ? Parse(raw[i], p.ParameterType) : p.DefaultValue).ToArray();
-            var ret = m.Invoke(e, values);
+            var ret = m.Invoke(owner, values);
             arg.ReplyWith($"rsf.call {name} -> {ret}");
+        }
+
+        /// The newest (highest net id) live entity of C# type `Type` (an event's spawn) under `tag`.
+        private static void Tag(ConsoleSystem.Arg arg)
+        {
+            var e = BaseNetworkable.serverEntities.OfType<BaseEntity>()
+                .Where(x => !x.IsDestroyed && x.GetType().Name == arg.GetString(1))
+                .OrderByDescending(x => x.net.ID.Value).FirstOrDefault();
+            if (e == null) { arg.ReplyWith("rsf.tag: no " + arg.GetString(1)); return; }
+            Tags[arg.GetString(0)] = e;
+            arg.ReplyWith($"rsf.tag {arg.GetString(0)} = {e.net.ID.Value}");
         }
 
         private static IEnumerable<MethodInfo> Methods(Type t, string name)
@@ -228,6 +256,11 @@ namespace Rsf.Tap
             if (t == typeof(bool)) return s == "1" || s.Equals("true", StringComparison.OrdinalIgnoreCase);
             if (t.IsEnum) return Enum.Parse(t, s, true);
             if (typeof(BaseEntity).IsAssignableFrom(t)) return Find(s);
+            if (t == typeof(Vector3))
+            {
+                var c = s.Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray();
+                return new Vector3(c[0], c[1], c[2]);
+            }
             return Convert.ChangeType(s, t, CultureInfo.InvariantCulture);
         }
 

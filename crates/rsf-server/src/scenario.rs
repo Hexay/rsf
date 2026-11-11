@@ -25,11 +25,19 @@ pub fn load(world: &mut World, path: &std::path::Path) -> Result<(), String> {
     let mut steps = Vec::new();
     for line in text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
         let (f, cmd) = line.split_once(' ').ok_or_else(|| format!("scenario line {line:?}"))?;
-        steps.push((f.parse().map_err(|e| format!("scenario frame {f:?}: {e}"))?, cmd.trim().to_owned()));
+        steps.extend(frames(f)?.into_iter().map(|f| (f, cmd.trim().to_owned())));
     }
     steps.sort_by_key(|s| s.0);
     world.insert_resource(Scenario::from_steps(steps));
     Ok(())
+}
+
+/// `<f>` or `<from>-<to>/<step>` (every step-th frame from `from` to `to` inclusive), as the tap.
+fn frames(s: &str) -> Result<Vec<u32>, String> {
+    let p = |x: &str| x.parse::<u32>().map_err(|e| format!("scenario frame {s:?}: {e}"));
+    let Some((range, step)) = s.split_once('/') else { return Ok(vec![p(s)?]) };
+    let (from, to) = range.split_once('-').ok_or_else(|| format!("scenario frame {s:?}"))?;
+    Ok((p(from)?..=p(to)?).step_by(p(step)?.max(1) as usize).collect())
 }
 
 impl Scenario {
@@ -66,6 +74,7 @@ fn run(world: &mut World, cmd: &str) -> String {
         "rsf.set" => set(world, a(1), a(2), a(3)),
         "rsf.call" => call(world, a(1), a(2), &args[3.min(args.len())..]),
         "rsf.dumpev" => format!("rsf.dumpev {}", crate::events::dump::dump(world)),
+        "rsf.tag" => tag(world, a(1), a(2)),
         "rsf.end" => {
             let saved = crate::persist::save_now(world);
             tracing::info!("scenario end: saved {saved}");
@@ -73,6 +82,19 @@ fn run(world: &mut World, cmd: &str) -> String {
         }
         _ => crate::console::run_server(world, cmd).unwrap_or_default(),
     }
+}
+
+/// The newest (highest net id) entity of C# type `ty` under `tag`.
+fn tag(world: &mut World, tag: &str, ty: &str) -> String {
+    let newest = crate::entity::net_cached::with_query::<(Entity, &crate::entity::Networkable), (), _>(world, |q, w| {
+        let prefabs = w.resource::<crate::truth::Prefabs>();
+        q.iter(w).filter(|(_, n)| prefabs.get(n.prefab_id).is_some_and(|p| p.type_name == ty)).max_by_key(|(_, n)| n.id.0).map(|(e, n)| (e, n.id.0))
+    });
+    let Some((e, id)) = newest else { return format!("rsf.tag: no {ty}") };
+    if let Some(mut s) = world.get_resource_mut::<Scenario>() {
+        s.tags.insert(tag.to_owned(), e);
+    }
+    format!("rsf.tag {tag} = {id}")
 }
 
 fn find(world: &World, tag: &str) -> Option<Entity> {
@@ -149,6 +171,11 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
             crate::weapons::explosive::explode_virtual(world, e);
             true
         }
+        // BaseCombatEntity.Hurt(amount, type, attacker, useProtection): Generic, no attacker
+        "Hurt" => match args.first().and_then(|s| s.parse::<f32>().ok()) {
+            Some(amount) => crate::events::heli::hurt_generic(world, e, amount, flag(3)),
+            None => false,
+        },
         "Fertilize" => with_farm(world, |fm, env| rsf_farm::growth::fertilize(fm, env, id)).is_some(),
         "PickFruit" => with_farm(world, |fm, env| rsf_farm::harvest::pick_fruit(fm, env, id, None, flag(1))).is_some(),
         "RemoveDying" => with_farm(world, |fm, env| rsf_farm::harvest::remove_dying(fm, env, id, None)).is_some(),

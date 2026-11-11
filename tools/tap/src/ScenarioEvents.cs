@@ -13,7 +13,10 @@ namespace Rsf.Tap
     /// </summary>
     internal static class ScenarioEvents
     {
-        private static readonly string[] Types = { "CargoPlane", "SupplyDrop", "SupplySignal" };
+        private static readonly string[] Types =
+        {
+            "CargoPlane", "SupplyDrop", "SupplySignal", "PatrolHelicopter", "LockedByEntCrate", "HelicopterDebris", "FireBall",
+        };
 
         private static uint Bits(float f) => BitConverter.ToUInt32(BitConverter.GetBytes(f), 0);
 
@@ -40,6 +43,13 @@ namespace Rsf.Tap
                     case SupplyDrop d:
                         var items = d.inventory?.itemList.OrderBy(i => i.position).Select(i => $"{i.info.shortname}:{i.amount}") ?? Enumerable.Empty<string>();
                         extra = $"{d.isLootable} {string.Join(",", items)}";
+                        break;
+                    case PatrolHelicopter h:
+                        extra = ScenarioHeli.Extra(h);
+                        break;
+                    case LockedByEntCrate c:
+                        var loot = c.inventory?.itemList.OrderBy(i => i.position).Select(i => $"{i.info.shortname}:{i.amount}") ?? Enumerable.Empty<string>();
+                        extra = string.Join(",", loot);
                         break;
                 }
                 Debug.Log($"[rsf-tap] ev {e.net.ID.Value} {e.GetType().Name} {Hex(e.transform.position)} 0x{Bits(r.x):x8} 0x{Bits(r.y):x8} 0x{Bits(r.z):x8} 0x{Bits(r.w):x8} {(int)e.flags} {extra}");
