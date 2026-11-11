@@ -159,6 +159,7 @@ pub fn on_disconnected(world: &mut World, e: Entity) -> bool {
     }
     if let Some(mut p) = world.get_mut::<Player>(e) {
         p.set(flags::SLEEPING, true);
+        // TODO: vanilla's ServerFall lands the sleeper (server_fall::run); doing it moves vehicles2-horseupdate +10.
         p.set(flags::SERVER_FALL, false);
         p.set(flags::CONNECTED, false);
         p.owner = None;

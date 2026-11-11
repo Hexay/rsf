@@ -23,11 +23,11 @@ console = false
 "window.sav" = "871c6f41c7927a93b41517c7c25dd7d486e1e8852095745bf5e7f8ed6d89ea6f"
 
 [expect]
-max_differ = 52
+max_differ = 49
 max_unmapped = 6
 max_kicked = 15
 max_unequal_probes = 2
-max_state_diffs = 332
+max_state_diffs = 321
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra console chat.add @ -: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
@@ -111,6 +111,9 @@ absent = [
     "ConsoleCommand extra destroy @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand missing destroy generic_deploy @ -: -",
     "ConsoleCommand missing rpc updateloot @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: DoDemolish rejected: CanDemolish",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: RelationshipManager.SERVER_ChangeRelationship: CallsPerSecond(#)",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -134,7 +137,6 @@ causes = [
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
     "ConsoleCommand missing rpc addui @ -: -",
-    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc setinheritedvelocity @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: MoveItem: no container #",
@@ -154,8 +156,6 @@ causes = [
     "rpc rpc_reqdorestrainedpush extra destroy stag @ player: -",
     "rpc rpc_reqremovecuffs missing spawn pistol_revolver.entity @ -: -",
     "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
-    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
-    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: RelationshipManager.SERVER_ChangeRelationship: CallsPerSecond(#)",
     "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_updatemarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile extra update @ calf: -",

@@ -130,6 +130,8 @@ pub struct Tick {
     pub on: Option<bool>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub pairs: Vec<[u64; 2]>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub seen: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub other: Option<u64>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -217,6 +219,7 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> Value {
                 bit: r.bit,
                 on: r.on,
                 pairs: r.pairs.clone(),
+                seen: false,
                 other: r.other,
                 rts: r.rts.clone(),
                 until: r.until,
@@ -249,6 +252,7 @@ fn join_seen(out: &mut BTreeMap<&str, BTreeMap<String, Vec<Tick>>>, r: &Rec) {
     let run = out.get_mut("relations").and_then(|m| m.get_mut(&user.to_string())).and_then(|q| q.last_mut());
     if let Some(run) = run.filter(|t| t.tt == r.tt) {
         run.pairs.clone_from(&r.pairs);
+        run.seen = true;
     }
 }
 
