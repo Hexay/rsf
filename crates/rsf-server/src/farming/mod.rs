@@ -10,6 +10,7 @@ mod effects;
 mod env;
 pub mod fertilizer;
 pub mod parent;
+pub mod pins;
 pub mod rpc;
 pub mod save;
 pub mod static_planter;
@@ -203,6 +204,7 @@ pub fn run_update(world: &mut World, e: Entity) {
         && world.get_entity(e).is_ok()
         && world.get::<Growable>(e).is_some()
     {
+        let next = pins::next_delay(world, id, next);
         schedule(world, e, Invoke::Deployable(DeployTimer::Farm(Timer::RunUpdate)), next);
     }
 }

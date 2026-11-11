@@ -140,6 +140,7 @@ pub fn build(
         ("mission_sends_by_user", json!(mission_sends)),
         ("mission_at_once_by_user", json!(mission_at_once)),
         ("hack_ticks", json!(crate::hack_ticks::hack_ticks(plan, names, g.origin()))),
+        ("plant_ticks", json!(crate::plant_ticks::plant_ticks(plan, g.origin()))),
         ("saved_wounds", json!(wounds::saved_wounds(g))),
         ("previous_life_stories", json!(saved::previous_life_stories(g, names))),
         ("window_closes", json!(saved::window_closes(plan, span, saved))),

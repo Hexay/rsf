@@ -14,7 +14,7 @@ namespace Rsf.Tap
     /// at that many frames after server start (the frame clock under RSF_DETERMINISM, so a run repeats).
     /// Commands for building state by hand, usable from any console (repro `console` steps too):
     /// `rsf.spawn <tag> <prefab> <x> <z> [yaw] [dy]` (on the terrain), `rsf.plant <tag> <parent>
-    /// <prefab> <lx> <ly> <lz>` (parented before Spawn, as Planner.DoBuild), `rsf.wire <from> <out> <to> <in>`
+    /// <prefab> <lx> <ly> <lz>` (Spawn, then SetParent, as Planner.DoBuild), `rsf.wire <from> <out> <to> <in>`
     /// (IOEntity.ConnectTo, as WireTool.RPC_MakeConnection), `rsf.call <tag> <Method> [args…]` and
     /// `rsf.set <tag> <field> <value>` (reflection; args parse to the parameter types). Tags name
     /// entities spawned by rsf.spawn, or `#<netid>`.
@@ -37,7 +37,8 @@ namespace Rsf.Tap
                 var sp = line.IndexOf(' ');
                 _steps.Add((int.Parse(line.Substring(0, sp), CultureInfo.InvariantCulture), line.Substring(sp + 1).Trim()));
             }
-            _steps.Sort((a, b) => a.Frame.CompareTo(b.Frame));
+            // stable: same-frame steps run in file order (List.Sort is not; rsf-server's scenario matches)
+            _steps = _steps.OrderBy(s => s.Frame).ToList();
             Debug.Log($"[rsf-tap] scenario: {_steps.Count} steps from {path}");
         }
 
@@ -87,7 +88,7 @@ namespace Rsf.Tap
             arg.ReplyWith($"rsf.spawn {tag} = {e.net.ID.Value}");
         }
 
-        /// A child at a parent-local point, parented before Spawn as Planner.DoBuild does (seeds in planters).
+        /// A child at a parent-local point, Spawned then parented as Planner.DoBuild does (seeds in planters).
         private static void Plant(ConsoleSystem.Arg arg)
         {
             var tag = arg.GetString(0);
@@ -96,8 +97,8 @@ namespace Rsf.Tap
             var local = new Vector3(arg.GetFloat(3), arg.GetFloat(4), arg.GetFloat(5));
             var e = GameManager.server.CreateEntity(arg.GetString(2), parent.transform.TransformPoint(local), parent.transform.rotation);
             if (e == null) { arg.ReplyWith("rsf.plant: no prefab " + arg.GetString(2)); return; }
-            e.SetParent(parent, worldPositionStays: true);
             e.Spawn();
+            e.SetParent(parent, worldPositionStays: true);
             Tags[tag] = e;
             arg.ReplyWith($"rsf.plant {tag} = {e.net.ID.Value}");
         }

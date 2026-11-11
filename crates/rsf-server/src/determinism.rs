@@ -19,16 +19,19 @@ pub struct DetermConvars {
     pub canary: Canary,
     /// Seconds per frame (0 = off), tools/tap's RSF_DETERMINISM frame clock: see [`Lockstep`].
     pub lockstep: f64,
+    /// `rsf.scenario <file>` (`crate::scenario`).
+    pub scenario: Option<PathBuf>,
 }
 
 impl DetermConvars {
     pub fn owns(k: &str) -> bool {
-        matches!(k, "rsf.randlog" | "rsf.randstack" | "rsf.canary" | "rsf.lockstep")
+        matches!(k, "rsf.randlog" | "rsf.randstack" | "rsf.canary" | "rsf.lockstep" | "rsf.scenario")
     }
 
     pub fn set(&mut self, k: &str, v: &str) -> Result<(), String> {
         match k {
             "rsf.randlog" => self.randlog = Some(v.into()),
+            "rsf.scenario" => self.scenario = Some(v.into()),
             "rsf.randstack" => self.randstack = v.parse().map_err(|e| format!("{e}"))?,
             "rsf.lockstep" => self.lockstep = v.parse().map_err(|e| format!("{e}"))?,
             _ => self.canary = Canary::parse(v)?,

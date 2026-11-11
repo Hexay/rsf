@@ -50,7 +50,8 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   `server/<identity>/cfg`, `+rsf.cfgdir none` for tools, `+moderatorid <id>`), moderation commands
   (`admin/`), the command-source entry point (`console::run`), stdin console and WebRCON (`rcon/`,
   `+rcon.password`): `docs/server/ADMIN.md`. Clans (`clans/`: ClanManager RPCs, SQLite `clans.289.db` as vanilla's; replays seed from `window.clans.db`): `docs/server/CLANS.md`. Farming (`farming/` over
-  `crates/rsf-farm`, vector-checked; plants.json from truth): `docs/server/FARMING.md`.
+  `crates/rsf-farm`, vector-checked; plants.json + tod.json from truth; replays pin restored
+  plants' RunUpdate phase, `plant_ticks`; `+rsf.scenario` world compare): `docs/server/FARMING.md`.
 - `crates/rsf-server/src/building` — planner `DoPlace` placement (sockets, socket mods, deploy
   volumes, proximity), blocks/deployables/seeds, `BuildingManager`, the hammer (upgrade, rotate,
   demolish); data = truth building.json (parsed once, `building::source`, sockets shared with
