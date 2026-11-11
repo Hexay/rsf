@@ -226,6 +226,10 @@ pub fn apply(json: &str, prefabs: &mut Prefabs) -> Result<(), Error> {
         };
         let text = |k: &str| rec.get(k).and_then(Value::as_str).map(str::to_owned);
         info.network_range = text("networkRange");
+        info.position_tick = rec.get("syncPosition").and_then(Value::as_bool).filter(|s| *s).map(|_| {
+            let rate = rec.get("positionTickRate").and_then(Value::as_f64).unwrap_or(0.1) as f32;
+            (rate, rec.get("positionTickFixedTime").and_then(Value::as_bool).unwrap_or(false))
+        });
         info.impact_effect = text("impactEffect");
         info.bounds = rec.get("bounds").and_then(|b| {
             Some(Bounds {

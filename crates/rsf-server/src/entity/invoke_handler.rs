@@ -209,4 +209,19 @@ fn remove_expired(world: &mut World) {
 }
 
 /// The action: ours' port where there is one; the rest are cadence only (`determinism::start`).
-fn run(_world: &mut World, _a: InvokeAction) {}
+fn run(world: &mut World, a: InvokeAction) {
+    if a.key.method == "NPCShopKeeper.DelayedSleepEnd" {
+        end_sleeping(world, a);
+    }
+}
+
+/// The invoke side of NPCShopKeeper.DelayedSleepEnd → BasePlayer.EndSleeping:
+/// `RunOfflineMetabolism(false)` cancels the offline metabolism tick.
+fn end_sleeping(world: &mut World, a: InvokeAction) {
+    let key = Key { sender: a.key.sender, method: "BasePlayer.OfflineMetabolism" };
+    let mut h = world.resource_mut::<InvokeHandler>();
+    if let Some(&i) = h.idx.get(&key) {
+        let tick = h.keys[i];
+        h.queue_remove(tick);
+    }
+}

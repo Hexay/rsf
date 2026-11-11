@@ -36,14 +36,19 @@ pub fn diff(vanilla: &Path, ours: &super::Log, offset: i64, frames: i64) -> Resu
     let mut text = String::new();
     let mut first = serde_json::Value::Null;
     let (mut vt, mut ot): (BTreeMap<&str, u64>, BTreeMap<&str, u64>) = Default::default();
-    // per key ours draws: the first frame its draws (in order, full key) differ from vanilla's
+    // per key ours draws: the first frame its draws (full keys, any order: vanilla's invoke list
+    // also holds entries ours lacks, whose swap-removes reorder the rest) differ from vanilla's
     let mut parted: BTreeMap<&str, i64> = BTreeMap::new();
     for f in 0..=last {
         let (a, b) = (v.get(&f).map_or(&[][..], Vec::as_slice), o.get(&f).map_or(&[][..], Vec::as_slice));
         a.iter().for_each(|s| *vt.entry(group(s)).or_default() += 1);
         b.iter().for_each(|s| *ot.entry(group(s)).or_default() += 1);
         for g in b.iter().map(|s| group(s)).chain(a.iter().map(|s| group(s)).filter(|g| ot.contains_key(g))) {
-            let only = |xs: &[String]| xs.iter().filter(|s| group(s) == g).cloned().collect::<Vec<_>>();
+            let only = |xs: &[String]| {
+                let mut v = xs.iter().filter(|s| group(s) == g).cloned().collect::<Vec<_>>();
+                v.sort_unstable();
+                v
+            };
             if !parted.contains_key(g) && only(a) != only(b) {
                 parted.insert(g, f);
             }

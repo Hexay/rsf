@@ -36,6 +36,8 @@ pub struct PrefabInfo {
     pub bounds: Option<rsf_physics::vanilla::Bounds>,
     /// `BaseNetworkable.networkRange` ("Small"/"Medium"/"Large"; components.json).
     pub network_range: Option<String>,
+    /// `syncPosition` prefabs: `(PositionTickRate, PositionTickFixedTime)` (components.json).
+    pub position_tick: Option<(f32, bool)>,
     /// `BaseEntity.impactEffect` (components.json): the entity's own impact particle.
     pub impact_effect: Option<String>,
     /// The serialized fields gameplay code reads (`truth::fields`).
@@ -154,6 +156,7 @@ impl Prefabs {
                 path: r.path,
                 bounds: None,
                 network_range: None,
+                position_tick: None,
                 impact_effect: None,
                 fields: super::fields::Fields::parse(&r.fields, &r.chain),
                 components: Default::default(),
