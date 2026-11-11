@@ -20,13 +20,14 @@ pub fn frame(io: &mut Io, clock: Clock) {
 /// A restored graph's energies as the live server had them. A save keeps flags but not
 /// `currentEnergy`, so the roots' first push after a load would be a change everywhere and redo
 /// flags live vanilla had settled otherwise (PuzzleReset's `ResetIOState` clears On without an
-/// input change). Roots push until quiet; flags, timing, invokes, queues, RNG and sends go back.
+/// input change). Roots push until quiet; flags, timing, invokes, queues, RNG and sends go back,
+/// less `Init`'s root push (the live server made it at its boot; here it only re-sent flags).
 pub fn settle(io: &mut Io) {
     infer_staged_generators(io);
     let before = io.nodes.clone();
     let (invokes, queues, rng, clock) = (io.invokes.clone(), io.queues.clone(), io.rng, io.clock);
     let roots: Vec<u64> = io.nodes.iter().filter(|(_, n)| n.kind.is_root()).map(|(&id, _)| id).collect();
-    for id in roots {
+    for &id in &roots {
         base::mark_dirty_force_update_outputs(io, id);
     }
     for _ in 0..64 {
@@ -48,6 +49,9 @@ pub fn settle(io: &mut Io) {
     }
     (io.invokes, io.queues, io.rng, io.clock) = (invokes, queues, rng, clock);
     io.sends.clear();
+    for id in roots {
+        io.cancel_invoke(id, "MarkDirtyForceUpdateOutputs");
+    }
 }
 
 /// Monument generators (powergrid lighting) carry `requiredPowergridStage` per scene instance,

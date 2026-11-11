@@ -8,6 +8,9 @@ use crate::kind::of_type;
 use crate::vector::fields::{IN_ID, IN_MAIN, IN_ROOT, IN_SLOT, IN_TYPE, OUT_ID, OUT_SLOT, OUT_TYPE, node};
 use rsf_vectors::format::f32_val;
 
+/// `DoorManipulator.DoorEffect` by value.
+pub const DOOR_EFFECT: [&str; 3] = ["Close", "Open", "Toggle"];
+
 fn io_type(v: &Value) -> Value {
     let n = match v.as_str() {
         Some("Electric") => 0,
@@ -33,6 +36,12 @@ pub fn node_of_prefab(id: u64, ty: &str, fields: &Map<String, Value>) -> Option<
     let mut m: Map<String, Value> = fields.iter().map(|(k, v)| (k.clone(), probe_value(v))).collect();
     if let Some(t) = fields.get("ioType") {
         m.insert("ioType".into(), io_type(t));
+    }
+    // the other enums the class readers take as ints (DoorEffect, PowergridDisabledOption)
+    for (key, names) in [("powerAction", &DOOR_EFFECT[..]),("ifPowergridDisabled", &["PoweredOff", "UseElectricAmount"][..])] {
+        if let Some(n) = fields.get(key).and_then(Value::as_str).and_then(|s| names.iter().position(|x| *x == s)) {
+            m.insert(key.into(), Value::from(n));
+        }
     }
     let slots = |key: &str| fields.get(key).and_then(Value::as_array).cloned().unwrap_or_default();
     let col = |s: &[Value], f: &dyn Fn(&Value) -> Value| Value::Array(s.iter().map(f).collect());

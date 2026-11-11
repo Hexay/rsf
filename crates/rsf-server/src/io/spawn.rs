@@ -44,11 +44,12 @@ fn template(fields: &Map<String, Value>) -> ProtoIo {
         })
     };
     let num = |k: &str| fields.get(k).and_then(Value::as_f64).unwrap_or(0.0);
-    // CardReader.Save: accessLevel, accessDuration (absent elsewhere)
+    // DoorManipulator.Save's powerAction (DoorEffect), CardReader.Save's accessLevel/Duration
+    let door = fields.get("powerAction").and_then(Value::as_str).and_then(|s| rsf_io::prefab::DOOR_EFFECT.iter().position(|n| *n == s));
     ProtoIo {
         inputs: slots("inputs"),
         outputs: slots("outputs"),
-        generic_int1: num("accessLevel") as i32,
+        generic_int1: door.map_or(num("accessLevel") as i32, |d| d as i32),
         generic_float1: num("accessDuration") as f32,
         ..Default::default()
     }
@@ -93,6 +94,10 @@ fn load(node: &mut Node, saved: &ProtoIo, proto: &mut ProtoIo) {
         Kind::PressButton(p) => p.press_duration = f1,
         Kind::DoorManipulator(d) => d.power_action = i1,
         Kind::CardReader => (proto.generic_int1, proto.generic_float1) = (i1, f1),
+        Kind::CustomDoor(c) => {
+            proto.generic_int1 = i1;
+            c.target_door = (saved.generic_ent_ref1.0 != 0).then_some(saved.generic_ent_ref1.0);
+        }
         _ => {}
     }
 }
@@ -167,6 +172,8 @@ pub fn on_kill(world: &mut World, e: Entity) {
         io.m(id).destroyed = true;
         io.invokes.forget(id);
         io.discharge.retain(|&b| b != id);
+        // the client has its EntityDestroy; SendNetworkUpdate* skip a destroyed entity
+        io.sends.retain(|&(s, _)| s != id);
     });
     if let Some(mut s) = world.get_resource_mut::<IoState>() {
         s.io.nodes.remove(&id);

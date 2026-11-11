@@ -44,6 +44,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
             io.generic_ent_ref1 = NetworkableId(d.target_door.unwrap_or(0));
             io.generic_int1 = d.power_action;
         }
+        Kind::CustomDoor(c) => io.generic_ent_ref1 = NetworkableId(c.target_door.unwrap_or(0)),
         _ => {}
     }
     msg.io_entity = Some(Box::new(io));
