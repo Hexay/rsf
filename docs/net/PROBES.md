@@ -136,7 +136,8 @@ offline in milliseconds (no vanilla, no replay, no gate).
   patch every subclass override, recorded as `Sub.Method`), `like` (copy those keys from a probe).
 - Record: the usual call record plus `pre` / `post` = `{nodes:[{id,type,v,inv}], s, clk, rng}`; post
   re-walks pre's nodes (a fn may cut the edges or empty the statics it started from). A call over
-  `cap` writes `{"skip":true}` so nesting survives.
+  `cap` writes `{"skip":true}` so nesting survives. probe.jsonl stops at `RSF_PROBE_MAX_MB`
+  (default 1024): big graphs over a long scenario need more (farming ≈ 3000).
 - Capture: `tools/vectors-run.sh` (`SYSTEM=electricity`, `task vectors:capture`, under the vanilla
   lock) runs `data/scenarios/<system>.txt` on a deterministic vanilla (research/determinism-spike.md)
   with the tap's scenario commands (`rsf.spawn <tag> <prefab> <x> <z> [yaw] [dy]`, `rsf.wire`,

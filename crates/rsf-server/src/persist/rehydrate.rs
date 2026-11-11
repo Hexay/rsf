@@ -1,12 +1,11 @@
 //! The `Load(fromDisk)` of the M3/M4 runtime types, from a loaded record into the components a
-//! runtime spawn gives them: constructions (`Placed`, `Block`, `Decay`, door/workbench/growable),
+//! runtime spawn gives them: constructions (`Placed`, `Block`, `Decay`, door/workbench; growables: `farming`),
 //! held entities of a player's items, dropped items and player corpses.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 
 use crate::building::block::{Extra, flags};
-use crate::building::growable::Growable;
 use crate::building::{Block, BuildingDefs, BuildingManager, Decay, Placed};
 use crate::combat::corpse::PlayerCorpse;
 use crate::entity::held::Held;
@@ -89,13 +88,6 @@ pub fn construction(world: &mut World, e: Entity, rec: &ProtoEntity) {
     }
     if c.entity_type == "Workbench" {
         world.entity_mut(e).insert(Extra::Workbench);
-    }
-    if let Some(g) = rec.growable_entity.as_deref() {
-        world.entity_mut(e).insert(Growable {
-            state: g.state,
-            genes: g.genes,
-            previous_genes: g.previous_genes,
-        });
     }
 }
 

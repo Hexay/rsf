@@ -11,7 +11,6 @@ use rsf_proto::generated::protobuf::{
 };
 
 use super::defs::Construction;
-use super::growable::{Growable, save_growable};
 use crate::entity::NetworkDirty;
 use crate::entity::net_cached::with_query;
 use crate::sim::SimTime;
@@ -78,7 +77,7 @@ pub enum Extra {
 }
 
 /// The placement part of `Save(SaveInfo)` (network form): flags and skin, `decayEntity`,
-/// `buildingBlock`, `growableEntity`, `door`, `workbench`. Called from `entity::save::save`.
+/// `buildingBlock`, `door`, `workbench` (`growableEntity`: `farming::save`). Called from `entity::save::save`.
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     if let Some(p) = world.get::<Placed>(e)
         && let Some(b) = msg.base_entity.as_mut()
@@ -100,9 +99,6 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
             wallpaper_health2: -1.0,
             ..Default::default()
         }));
-    }
-    if let Some(g) = world.get::<Growable>(e) {
-        save_growable(g, msg);
     }
     match world.get::<Extra>(e) {
         Some(Extra::Door {

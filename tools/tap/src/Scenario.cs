@@ -13,7 +13,8 @@ namespace Rsf.Tap
     /// Directed scenarios (porting-plan T5): `RSF_SCENARIO=<file>` runs lines `<frame> <console command>`
     /// at that many frames after server start (the frame clock under RSF_DETERMINISM, so a run repeats).
     /// Commands for building state by hand, usable from any console (repro `console` steps too):
-    /// `rsf.spawn <tag> <prefab> <x> <z> [yaw] [dy]` (on the terrain), `rsf.wire <from> <out> <to> <in>`
+    /// `rsf.spawn <tag> <prefab> <x> <z> [yaw] [dy]` (on the terrain), `rsf.plant <tag> <parent>
+    /// <prefab> <lx> <ly> <lz>` (parented before Spawn, as Planner.DoBuild), `rsf.wire <from> <out> <to> <in>`
     /// (IOEntity.ConnectTo, as WireTool.RPC_MakeConnection), `rsf.call <tag> <Method> [args…]` and
     /// `rsf.set <tag> <field> <value>` (reflection; args parse to the parameter types). Tags name
     /// entities spawned by rsf.spawn, or `#<netid>`.

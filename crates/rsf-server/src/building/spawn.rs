@@ -10,7 +10,6 @@ use rsf_physics::{Quat, Vec3};
 use super::block::{Block, Decay, Extra, Placed, ROTATE_SECONDS, flags};
 use super::defs::Construction;
 use super::geom::euler_angles;
-use super::growable::{Growable, from_instance_data};
 use crate::combat::hurt::Combat;
 use crate::sim::SimTime;
 use crate::truth::Prefabs;
@@ -113,10 +112,6 @@ pub fn spawn_construction(
     if c.entity_type == "Workbench" {
         world.entity_mut(e).insert(Extra::Workbench);
     }
-    if is(world, c.prefab_id, "GrowableEntity") {
-        let g: Growable = super::growable::server_init(world);
-        world.entity_mut(e).insert(g);
-    }
     crate::base::on_placed(world, e, b.player);
     crate::lifecycle::server_init(world, e);
     // After ServerInit: hurt's would clamp a block's grade health to the prefab's start health.
@@ -133,11 +128,9 @@ pub fn spawn_construction(
     if let Some(data) = b
         .instance_data
         .filter(|_| c.deployable.as_ref().is_some_and(|d| d.wants_instance_data))
-        && world.get::<Growable>(e).is_some()
+        && world.get::<crate::farming::Growable>(e).is_some()
     {
-        world
-            .entity_mut(e)
-            .insert((from_instance_data(data), crate::entity::NetworkDirty));
+        crate::farming::receive_instance_data(world, e, data);
     }
     Some(e)
 }
@@ -162,8 +155,8 @@ fn init_health(
         None => start,
     };
     let mut health = max * condition.unwrap_or(1.0);
-    if world.get::<Growable>(e).is_some() {
-        health = super::growable::SEED_HEALTH;
+    if world.get::<crate::farming::Growable>(e).is_some() {
+        health = crate::farming::SEED_HEALTH;
     }
     if !is(world, prefab, "BaseCombatEntity") {
         return;

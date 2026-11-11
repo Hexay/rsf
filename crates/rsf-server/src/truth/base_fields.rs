@@ -106,6 +106,8 @@ pub struct BaseFields {
     /// `_attachPoint` / `_attachPoint2` transform name.
     pub mounted_weapons: Vec<(String, String)>,
     pub modular: Option<super::modular_car::ModularFields>,
+    /// `PlanterBox.soilSaturationMax`: present on planters only.
+    pub soil_saturation_max: Option<i32>,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -231,6 +233,7 @@ impl BaseFields {
                 Vec::new()
             },
             modular: super::modular_car::parse(v, chain),
+            soil_saturation_max: is("PlanterBox").then(|| f(v, "soilSaturationMax", 1000.0) as i32),
         }
     }
 }

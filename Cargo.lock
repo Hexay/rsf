@@ -5050,6 +5050,7 @@ dependencies = [
  "md-5",
  "rsf-antihack",
  "rsf-client",
+ "rsf-farm",
  "rsf-map",
  "rsf-net",
  "rsf-physics",

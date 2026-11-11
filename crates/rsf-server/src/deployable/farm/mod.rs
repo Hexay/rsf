@@ -1,9 +1,10 @@
-//! Growables and planters, mixing and cooking tables, chicken coops and farm animals; research
-//! tables, repair benches, workbenches.
+//! Growables and planters (their sim: `crate::farming`), mixing and cooking tables, chicken
+//! coops and farm animals; research tables, repair benches, workbenches.
 
 mod bench;
 mod coop;
-mod growable;
+
+use crate::farming::rpc as growable;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
@@ -46,6 +47,10 @@ pub enum Timer {
     ExperimentComplete,
     /// `ResearchTable.ResearchAttemptFinished`
     ResearchFinished,
+    /// `GrowableEntity.RunUpdate`
+    RunUpdate,
+    /// `PlanterBox.CalculateRainFactor`
+    RainFactor,
 }
 
 fn timer(t: Timer) -> super::Timer {
@@ -57,13 +62,17 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::ClearPetted => coop::clear_petted(world, e),
         Timer::ExperimentComplete => bench::experiment_complete(world, e),
         Timer::ResearchFinished => bench::research_finished(world, e),
+        Timer::RunUpdate => crate::farming::run_update(world, e),
+        Timer::RainFactor => crate::farming::rain_factor(world, e),
     }
 }
 
 pub fn server_init(world: &mut World, e: Entity) {
     coop::server_init(world, e);
+    crate::farming::server_init(world, e);
 }
 
-pub fn save(world: &World, e: Entity, _info: SaveInfo, msg: &mut ProtoEntity) {
+pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     coop::save(world, e, msg);
+    crate::farming::save::save(world, e, info, msg);
 }
