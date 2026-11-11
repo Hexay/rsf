@@ -1,4 +1,4 @@
-//! Touch-found pairs of two dynamic bodies (`cpp/touches.cpp`): what Unity turns into
+//! Touch-found pairs of two dynamic bodies (`cpp/events.cpp`): what Unity turns into
 //! `OnCollisionEnter` on both.
 
 use std::ffi::c_void;

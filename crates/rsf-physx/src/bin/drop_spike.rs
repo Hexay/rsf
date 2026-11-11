@@ -4,15 +4,25 @@
 //! read-back mass frame next to PhysX's computed one; `--sweep-ground N` nudges the ground rotation
 //! by up to ±N ulp per component and lists offsets that move the first differing step.
 //! `world@` cases build the statics from `--map` / `--library` (defaults: build 26139947's).
+//! `--contacts`: per-step contact reports against the oracle's (rsf_physx::contacts);
+//! `--partners N` / `--free-ids N`: scene-history knobs (rsf_physx::batch).
 
 use rsf_physx::oracle::{self, Case, hex};
 use rsf_physx::replay::{self, BASE_FLAGS, Mass, Setup, first_diff, flat};
 use rsf_physx::statics::{self, TerrainOpts, WorldSrc};
-use rsf_physx::{IGNORED_COUNTED, IGNORED_SUPPRESS, State, body_flag, check, local_pose, pile, scene_flag};
+use rsf_physx::{IGNORED_COUNTED, IGNORED_SUPPRESS, State, body_flag, check, contacts, local_pose, pile, scene_flag};
 
+
+/// `--partners N` / `--free-ids N` (rsf_physx::batch) / `--vanilla-ids` (rsf_physx::ids), set once in main.
+static SCENE_HISTORY: std::sync::OnceLock<(u32, u32, bool)> = std::sync::OnceLock::new();
+
+fn base() -> Setup {
+    let (partners, free_ids, vanilla_ids) = SCENE_HISTORY.get().copied().unwrap_or_default();
+    Setup { partners, free_ids, vanilla_ids, ..Setup::default() }
+}
 
 fn variants() -> Vec<(&'static str, Setup)> {
-    let d = Setup::default();
+    let d = base();
     vec![
         ("pcm+ccd", d.clone()),
         ("readback-mass", Setup { mass: Mass::Readback, ..d.clone() }),
@@ -75,13 +85,13 @@ fn hexes(v: &[f32]) -> String {
 }
 
 fn masses(case: &Case, bounce: f32) -> Result<(), String> {
-    let (world, id) = replay::build(case, &Setup::default(), bounce, &[])?;
+    let (world, id) = replay::build(case, &base(), bounce, &[])?;
     let m = world.mass_frame(id);
     let b = &case.body;
     println!("  vanilla  m {:08x} I {} com {} rot {}", b.mass.to_bits(), hexes(&b.inertia), hexes(&b.com), hexes(&b.inertia_rot));
     println!("  computed m {:08x} I {} com {} rot {}", m.mass.to_bits(), hexes(&m.inertia), hexes(&m.com_pose[..3]), hexes(&m.com_pose[3..]));
     for scale_mode in 0..3 {
-        let (world, id) = replay::build(case, &Setup { scale_mode, ..Setup::default() }, bounce, &[])?;
+        let (world, id) = replay::build(case, &Setup { scale_mode, ..base() }, bounce, &[])?;
         for (k, i) in world.inertia_candidates(id, b.mass).iter().enumerate() {
             let hit = i.iter().zip(&b.inertia).all(|(x, y)| x.to_bits() == y.to_bits());
             println!("  scale {scale_mode} candidate {k} I {}{}", hexes(i), if hit { "  == vanilla" } else { "" });
@@ -102,7 +112,7 @@ fn coms(case: &Case, bounce: f32) -> Result<(), String> {
             let c = local_pose::candidate(how, p, q, [s.pose[0], s.pose[1], s.pose[2]]);
             s.pose[..3].copy_from_slice(&c);
         }
-        let (mut world, _) = replay::build(case, &Setup::default(), bounce, &[])?;
+        let (mut world, _) = replay::build(case, &base(), bounce, &[])?;
         let body = rsf_physx::Body { mass: b.mass, compute_mass: 1, ..rsf_physx::Body::kinematic() };
         let id = world.add_dynamic([p[0], p[1], p[2], q[0], q[1], q[2], q[3]], &shapes, &rsf_physx::Body { body_flags: 0, ..body })?;
         let m = world.mass_frame(id);
@@ -126,13 +136,13 @@ fn step_ulp(x: f32, d: i32) -> f32 {
 }
 
 fn sweep_ground(case: &Case, n: i32, bounce: f32, dt: f32) -> Result<(), String> {
-    let base = replay::run(case, &Setup::default(), bounce, dt, &[])?;
-    let k0 = first_diff(case, &base).map_or(usize::MAX, |d| d.0);
+    let start = replay::run(case, &base(), bounce, dt, &[])?;
+    let k0 = first_diff(case, &start).map_or(usize::MAX, |d| d.0);
     let q = case.ground.q;
     for d in 0..(2 * n + 1).pow(4) {
         let off: Vec<i32> = (0..4).map(|i| (d / (2 * n + 1).pow(i)) % (2 * n + 1) - n).collect();
         let gq = [0, 1, 2, 3].map(|i| step_ulp(q[i], off[i]));
-        let ours = replay::run(case, &Setup { ground_q: Some(gq), ..Setup::default() }, bounce, dt, &[])?;
+        let ours = replay::run(case, &Setup { ground_q: Some(gq), ..base() }, bounce, dt, &[])?;
         let k = first_diff(case, &ours).map_or(usize::MAX, |d| d.0);
         if k > k0 {
             println!("  ground q {:?} ulp -> first diff {}", off, if k == usize::MAX { "none".into() } else { k.to_string() });
@@ -148,7 +158,7 @@ fn prefab_case(case: &Case, src: &WorldSrc, collides: [u32; 32], bounce: f32, dt
     check::entities(case, src);
     let mut st = vec![statics::ground_box(case, None)];
     st.extend(statics::entity_actors(case, src, &|_| true));
-    let ours = replay::run(case, &Setup { collides, ..Setup::default() }, bounce, dt, &st)?;
+    let ours = replay::run(case, &Setup { collides, ..base() }, bounce, dt, &st)?;
     report(case, "prefab", &ours, trace);
     Ok(())
 }
@@ -174,8 +184,16 @@ fn print_pairs(trail: &[(u32, Vec<rsf_physx::Pair>)], st: &[statics::StaticActor
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|a| a == "--layout") {
+        let mut l = rsf_physx::ids::layout();
+        l.extend(rsf_physx::core_probe::layout());
+        println!("{}", l.iter().map(|o| o.to_string()).collect::<Vec<_>>().join(","));
+        return;
+    }
     let path = args.first().expect("usage: drop-spike <answers> [--case NAME] [--trace] [--masses] [--sweep-ground N]");
     let opt = |k: &str| args.iter().position(|a| a == k).map(|i| args.get(i + 1).cloned().unwrap_or_default());
+    let num = |k: &str| opt(k).map_or(0, |v| v.parse().expect("a count"));
+    SCENE_HISTORY.set((num("--partners"), num("--free-ids"), args.iter().any(|a| a == "--vanilla-ids"))).unwrap();
     let only = opt("--case");
     let trace = args.iter().any(|a| a == "--trace");
     let text = std::fs::read_to_string(path).expect("read answers");
@@ -192,7 +210,19 @@ fn main() {
             case.name, case.body_spec, case.ground_spec, case.prefab, b.mass, b.com, b.linear_damping, b.angular_damping, b.ccd,
             case.colliders.iter().map(|c| format!("{}{}", c.kind, if c.enabled && !c.trigger { "" } else { "(off)" })).collect::<Vec<_>>().join(",")
         );
-        let r = if args.iter().any(|a| a == "--masses") {
+        let r = if args.iter().any(|a| a == "--contacts") {
+            // Needs RSF_PX_CONTACTS=1 and an oracle run with RSF_DROP_CONTACTS=1 (rsf_physx::contacts).
+            if case.surface.is_some() {
+                let src = world.get_or_insert_with(|| {
+                    let (map, lib) = (opt("--map").unwrap_or(statics::MAP.into()), opt("--library").unwrap_or(statics::LIBRARY.into()));
+                    WorldSrc::load(&map, &lib, &opt("--stringpool").unwrap_or(statics::STRINGPOOL.into())).expect("load the world")
+                });
+                let setup = Setup { collides: statics::matrix(&answers.settings), ignored: IGNORED_SUPPRESS, ..base() };
+                statics::for_case(case, src, u32::MAX, TerrainOpts::default()).and_then(|st| contacts::run(case, &setup, bounce, dt, &st))
+            } else {
+                contacts::run(case, &base(), bounce, dt, &[])
+            }
+        } else if args.iter().any(|a| a == "--masses") {
             masses(case, bounce)
         } else if args.iter().any(|a| a == "--com") {
             coms(case, bounce)
@@ -217,7 +247,7 @@ fn main() {
                 let r = (|| {
                     let st = statics::for_case(case, src, all, tess)?;
                     // `--variant NAME`: one of `variants()` (its flags and body knobs) under the scene matrix.
-                    let base = opt("--variant").and_then(|v| variants().into_iter().find(|(n, _)| *n == v)).map_or_else(Setup::default, |(_, s)| s);
+                    let base = opt("--variant").and_then(|v| variants().into_iter().find(|(n, _)| *n == v)).map_or_else(base, |(_, s)| Setup { partners: base().partners, free_ids: base().free_ids, vanilla_ids: base().vanilla_ids, ..s });
                     let setup = Setup { collides: matrix, ignored: IGNORED_SUPPRESS, ..base };
                     let tracks = pile::run(case, &setup, bounce, dt, &st)?;
                     let names = |p: u32| st.get(p.wrapping_sub(1) as usize).map_or("dynamic".into(), |a| a.what.clone());
@@ -237,7 +267,7 @@ fn main() {
                     if *name == "counted" {
                         println!("  ours: {}", st.iter().map(|a| a.what.as_str()).collect::<Vec<_>>().join(", "));
                     }
-                    let setup = Setup { collides: *collides, ignored: *ignored, ..Setup::default() };
+                    let setup = Setup { collides: *collides, ignored: *ignored, ..base() };
                     let (ours, trail) = replay::run_traced(case, &setup, bounce, dt, &st)?;
                     report(case, name, &ours, trace && *name == "counted");
                     if pairs && *name != "no-pairs" {

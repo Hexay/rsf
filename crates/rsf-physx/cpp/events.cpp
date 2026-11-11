@@ -1,0 +1,129 @@
+// The scene's one PxSimulationEventCallback, made with the scene and freed before it:
+// - touches: touch-found pairs of two dynamics, Unity's OnCollisionEnter (EntityCollisionMessage).
+//   Ids are body indices; a report naming a body released since is dropped.
+// - contacts (RSF_PX_CONTACTS=1): every report with its points, the counterpart of tools/truth
+//   DropContacts.cs.
+#include "shim.h"
+#include <cstdlib>
+
+extern "C" {
+
+struct RsfContact {
+    int32_t a, b;  // dynamic index, or −(static index + 1)
+    uint32_t events;  // PxPairFlag touch bits
+    float p[3], n[3], sep, impulse[3];
+};
+
+}  // extern "C"
+
+namespace {
+
+struct Events : PxSimulationEventCallback {
+    RsfWorld* w = nullptr;
+    std::vector<uint32_t> touches;  // a0, a1 per pair, PhysX's report order
+    std::vector<RsfContact> contacts;
+
+    int32_t body_of(const PxRigidActor* a) const {
+        for (size_t i = 0; i < w->bodies.size(); i++)
+            if (w->bodies[i] == a) return int32_t(i);
+        return -1;
+    }
+
+    int32_t id_of(const PxRigidActor* a) const {
+        if (a->getType() == PxActorType::eRIGID_STATIC) return -int32_t(size_t(a->userData));
+        const int32_t i = body_of(a);
+        return i < 0 ? -1000000 : i;
+    }
+
+    void touch(const PxContactPairHeader& h, const PxContactPair* pairs, PxU32 n) {
+        bool found = false;
+        for (PxU32 i = 0; i < n; i++) found |= bool(pairs[i].events & PxPairFlag::eNOTIFY_TOUCH_FOUND);
+        if (!found) return;
+        const int32_t a = body_of(h.actors[0]), b = body_of(h.actors[1]);
+        if (a < 0 || b < 0) return;
+        touches.push_back(uint32_t(a));
+        touches.push_back(uint32_t(b));
+    }
+
+    void dump(const PxContactPairHeader& h, const PxContactPair* pairs, PxU32 n) {
+        PxContactPairPoint pts[64];
+        for (PxU32 i = 0; i < n; i++) {
+            const PxU32 k = pairs[i].extractContacts(pts, 64);
+            RsfContact c{id_of(h.actors[0]), id_of(h.actors[1]), PxU32(pairs[i].events), {}, {}, 0, {}};
+            if (k == 0) contacts.push_back(c);
+            for (PxU32 j = 0; j < k; j++) {
+                const PxContactPairPoint& q = pts[j];
+                c.p[0] = q.position.x; c.p[1] = q.position.y; c.p[2] = q.position.z;
+                c.n[0] = q.normal.x; c.n[1] = q.normal.y; c.n[2] = q.normal.z;
+                c.sep = q.separation;
+                c.impulse[0] = q.impulse.x; c.impulse[1] = q.impulse.y; c.impulse[2] = q.impulse.z;
+                contacts.push_back(c);
+            }
+        }
+    }
+
+    void onContact(const PxContactPairHeader& h, const PxContactPair* pairs, PxU32 n) override {
+        if (h.flags & (PxContactPairHeaderFlag::eREMOVED_ACTOR_0 | PxContactPairHeaderFlag::eREMOVED_ACTOR_1)) return;
+        touch(h, pairs, n);
+        if (rsfpx_contacts_on()) dump(h, pairs, n);
+    }
+    void onConstraintBreak(PxConstraintInfo*, PxU32) override {}
+    void onWake(PxActor**, PxU32) override {}
+    void onSleep(PxActor**, PxU32) override {}
+    void onTrigger(PxTriggerPair*, PxU32) override {}
+    void onAdvance(const PxRigidBody* const*, const PxTransform*, const PxU32) override {}
+};
+
+std::unordered_map<RsfWorld*, Events*> g_events;
+
+Events* events_of(RsfWorld* w) {
+    auto it = g_events.find(w);
+    return it == g_events.end() ? nullptr : it->second;
+}
+
+}  // namespace
+
+bool rsfpx_contacts_on() {
+    static const bool on = [] { const char* e = std::getenv("RSF_PX_CONTACTS"); return e && e[0] == '1'; }();
+    return on;
+}
+
+void rsfpx_events_attach(RsfWorld* w) {
+    Events* e = new Events();
+    e->w = w;
+    g_events[w] = e;
+    w->scene->setSimulationEventCallback(e);
+}
+
+void rsfpx_events_detach(RsfWorld* w) {
+    Events* e = events_of(w);
+    if (!e) return;
+    delete e;
+    g_events.erase(w);
+}
+
+extern "C" {
+
+// Moves up to `cap` pairs (2 ids each) reported since the last call into `out`; returns their number.
+uint32_t rsfpx_touches(RsfWorld* w, uint32_t* out, uint32_t cap) {
+    Events* e = events_of(w);
+    if (!e) return 0;
+    std::vector<uint32_t>& v = e->touches;
+    const uint32_t n = uint32_t(v.size() / 2) < cap ? uint32_t(v.size() / 2) : cap;
+    for (uint32_t i = 0; i < 2 * n; i++) out[i] = v[i];
+    v.erase(v.begin(), v.begin() + 2 * n);
+    return n;
+}
+
+// Moves up to `cap` contact reports gathered since the last call into `out`; returns their number.
+uint32_t rsfpx_contacts(RsfWorld* w, RsfContact* out, uint32_t cap) {
+    Events* e = events_of(w);
+    if (!e) return 0;
+    std::vector<RsfContact>& v = e->contacts;
+    const uint32_t n = uint32_t(v.size()) < cap ? uint32_t(v.size()) : cap;
+    for (uint32_t i = 0; i < n; i++) out[i] = v[i];
+    v.erase(v.begin(), v.begin() + n);
+    return n;
+}
+
+}  // extern "C"

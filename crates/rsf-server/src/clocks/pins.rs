@@ -81,6 +81,9 @@ pub struct Tick {
     pub v: Option<[u32; 3]>,
     #[serde(default)]
     pub w: Option<[u32; 3]>,
+    /// launch / save_body: vanilla's PhysX RigidSim ID (`item_physics::physx::ids`).
+    #[serde(default)]
+    pub rid: Option<u32>,
 }
 
 impl Tick {
