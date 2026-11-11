@@ -186,8 +186,8 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     group, flight and explosion time; the fuse draw, blast and damage are ours (docs/server/NPCS.md).
   - `npc_shots` (`probe_npc_shots.rs`, from vanilla's probes): each AI gunshot
     (`BaseProjectile.ServerUse`'s forced `CreateProjectileEffectClientside`) — gun, effect pose,
-    seed, distance, the hits' damage scale and the trace origin; trace and hits are ours
-    (docs/server/NPCS.md).
+    seed, distance, the trace origin, the accepted hits (each `IsVisible(eyes, point, 300)`) and
+    their damage scale; damage and effects are ours (docs/server/NPCS.md).
   - `fireballs` (`fire.rs`), `bodies` + `fixed_grid` + `game_lag` (`bodies.rs`): fireball
     rest/first `Think` and lifetime; the falls of explosives knocked loose after their first
     contact, vanilla's `FixedUpdate` phase per body and the game time its hitches lost —

@@ -1,23 +1,23 @@
 //! Shots the recording's NPCs fired (rsf.pins `npc_shots`, read off vanilla's probes): the AI's
-//! `BaseProjectile.ServerUse` — origin, aimed velocity, seed and damage scale are vanilla's; the
-//! trace, the hits and the client-side effect are ours. A hit on a player is only its impact
-//! effect here: its damage is pinned (`combat::npc_hits`).
+//! `BaseProjectile.ServerUse` — aim, seed, damage scale and which entities each shot hit where
+//! are vanilla's (its trace saw vehicles and mounted players ours places differently); the damage,
+//! impacts and the client-side effect are ours. A hit on a player is only its impact effect here:
+//! its damage is pinned (`combat::npc_hits`).
 
 use bevy_ecs::prelude::*;
 use rsf_physics::math::unity::normalized_managed as normalized;
-use rsf_physics::v3;
+use rsf_physics::{Vec3, v3};
 use serde::Deserialize;
 
-use crate::clocks::sentry::scan::{blocks_projectiles, trace_all};
+use crate::clocks::sentry::scan::trace_all;
 use crate::combat::hit::HitInfo;
-use crate::entity::guards::visible_from;
 use crate::entity::player::Player;
 use crate::entity::{NetId, NetIndex};
 use crate::gather::pins::SpawnPins;
 use crate::guns::fired::Modifier;
 use crate::guns::magazine::{Magazine, ammo_def, weapon_fields};
 use crate::truth::ItemDefinitions;
-use crate::truth::projectile::AmmoDef;
+use crate::truth::projectile::{AmmoDef, WeaponFields};
 
 /// `ServerUse`'s `GamePhysics.TraceAll` mask and length.
 const MASK: i32 = 1_220_225_793;
@@ -26,25 +26,36 @@ const RANGE: f32 = 300.0;
 const MOUNTED_OFFSET: f32 = 6.0;
 
 #[derive(Deserialize, Debug, Clone)]
+pub struct ShotHit {
+    pub ent: u64,
+    /// `hit.point`; `None`: unprobed, ours' ray finds it.
+    #[serde(default)]
+    pub point: Option<[f32; 3]>,
+}
+
+#[derive(Deserialize, Debug, Clone)]
 pub struct NpcShot {
     /// Pins'-clock seconds.
     pub t: f64,
     /// The gun's (held entity's) net id.
     pub gun: u64,
     pub prefab: String,
-    /// The owner's eyes (plus `vector3 × 6` when mounted).
+    /// The effect's start: the owner's eyes (plus `vector3 × 6` when mounted).
     pub pos: [f32; 3],
     pub velocity: [f32; 3],
     pub seed: i32,
     pub distance: f32,
-    /// `GetDamageScale × damageModifier × npcDamageScale`; `None`: no hit of the gun was probed.
-    #[serde(default)]
-    pub scale: Option<f32>,
-    /// The trace's origin, when vanilla's probes saw a hit's `IsVisible`.
+    /// The trace's origin, when probed.
     #[serde(default)]
     pub eyes: Option<[f32; 3]>,
+    /// Unprobed eyes: `pos` less `dir × 6`.
     #[serde(default)]
     pub mounted: Option<bool>,
+    /// `GetDamageScale × damageModifier × npcDamageScale`.
+    #[serde(default)]
+    pub scale: Option<f32>,
+    #[serde(default)]
+    pub hits: Vec<ShotHit>,
 }
 
 pub fn frame(world: &mut World) {
@@ -68,52 +79,75 @@ fn magazine_ammo(world: &World, gun: Entity) -> Option<AmmoDef> {
     ammo_def(world, id)
 }
 
-/// port: BaseProjectile.ServerUse (an NPC owner, one projectile) — not ported: shields,
-/// `ColliderInfo.Shootable`, the hit delayed past 0.2 s of flight (an NPC's targets are near).
+fn v(p: [f32; 3]) -> Vec3 {
+    v3(p[0], p[1], p[2])
+}
+
+/// port: BaseProjectile.ServerUse (an NPC owner) — the pinned shot's hits, then its effect.
 fn fire(world: &mut World, s: &NpcShot) {
     let Some(&gun) = world.resource::<NetIndex>().0.get(&NetId(s.gun)) else { return };
     let Some(owner) = crate::children::parent_of(world, gun).filter(|&o| super::is(world, o)) else { return };
-    let from = v3(s.pos[0], s.pos[1], s.pos[2]);
-    let velocity = v3(s.velocity[0], s.velocity[1], s.velocity[2]);
-    if let (Some(scale), Some(ammo), Some(fields)) = (s.scale.filter(|&k| k != 0.0), magazine_ammo(world, gun), weapon_fields(world, gun)) {
+    let velocity = v(s.velocity);
+    if let (Some(scale), Some(ammo), Some(fields)) = (s.scale, magazine_ammo(world, gun), weapon_fields(world, gun)) {
         let dir = normalized(velocity);
         let from = match (s.eyes, s.mounted) {
-            (Some([x, y, z]), _) => v3(x, y, z),
-            (None, Some(true)) => from - dir * MOUNTED_OFFSET,
-            _ => from,
+            (Some(e), _) => v(e),
+            (None, Some(true)) => v(s.pos) - dir * MOUNTED_OFFSET,
+            _ => v(s.pos),
         };
-        for (h, ent) in trace_all(world, from, dir, RANGE, MASK) {
-            let Some(x) = ent.filter(|&x| x != gun && x != owner && world.get_entity(x).is_ok()) else { continue };
-            if ignored(world, x) || !visible_from(world, x, from, h.point, RANGE) {
-                continue;
-            }
-            let mut info = HitInfo {
-                initiator: Some(owner),
-                weapon: Some(gun),
-                do_hit_effects: ammo.projectile.do_hit_effects,
-                did_hit: true,
-                point_start: from,
-                point_end: h.point,
-                hit_position_world: h.point,
-                hit_normal_world: h.normal,
-                hit_entity: Some(x),
-                ..Default::default()
-            };
-            crate::guns::attack::calculate_damage(&ammo.projectile, &mut info, Modifier::of(&fields), 1.0);
-            info.damage_types.scale_all(scale);
-            process_hit(world, x, &ammo, info);
-            if blocks_projectiles(world, Some(x)) {
-                break;
-            }
+        let shooter = Shooter { gun, owner, from, dir, scale, ammo, fields };
+        for h in &s.hits {
+            shooter.hit(world, h);
         }
     }
-    crate::guns::broadcast::forced_projectile_effect(world, gun, &s.prefab, from, velocity, s.seed, s.distance);
+    crate::guns::broadcast::forced_projectile_effect(world, gun, &s.prefab, v(s.pos), velocity, s.seed, s.distance);
 }
 
-/// `entity.IsNpc && GetFaction() != Horror && !(entity is BasePet)`: the AI does not shoot its
-/// own kind (animals included); scarecrows it does.
-fn ignored(world: &World, x: Entity) -> bool {
-    (super::is(world, x) && !super::is_scarecrow(world, x)) || crate::animal::is(world, x)
+struct Shooter {
+    gun: Entity,
+    owner: Entity,
+    from: Vec3,
+    dir: Vec3,
+    scale: f32,
+    ammo: AmmoDef,
+    fields: WeaponFields,
+}
+
+impl Shooter {
+    /// Where ours' ray meets the hit entity's collider (point, normal); unmet: the pinned point
+    /// (else the entity's position) facing the shooter.
+    fn contact(&self, world: &World, x: Entity, pinned: Option<Vec3>) -> (Vec3, Vec3) {
+        let len = pinned.map_or(RANGE, |p| (crate::entity::tick_history::magnitude(p - self.from) + 0.5).min(RANGE));
+        let met = trace_all(world, self.from, self.dir, len, MASK).into_iter().find(|(_, e)| *e == Some(x));
+        match (pinned, met) {
+            (Some(p), Some((h, _))) => (p, h.normal),
+            (None, Some((h, _))) => (h.point, h.normal),
+            (p, None) => (p.or_else(|| crate::entity::bounds::position(world, x)).unwrap_or(self.from), -self.dir),
+        }
+    }
+
+    /// One accepted hit: `HitInfo` as `ServerUse` fills it, `CalculateDamage`, the scale, `ProcessHit`.
+    fn hit(&self, world: &mut World, h: &ShotHit) {
+        let Some(x) = world.resource::<NetIndex>().0.get(&NetId(h.ent)).copied().filter(|&x| world.get_entity(x).is_ok()) else {
+            return;
+        };
+        let (point, normal) = self.contact(world, x, h.point.map(v));
+        let mut info = HitInfo {
+            initiator: Some(self.owner),
+            weapon: Some(self.gun),
+            do_hit_effects: self.ammo.projectile.do_hit_effects,
+            did_hit: true,
+            point_start: self.from,
+            point_end: point,
+            hit_position_world: point,
+            hit_normal_world: normal,
+            hit_entity: Some(x),
+            ..Default::default()
+        };
+        crate::guns::attack::calculate_damage(&self.ammo.projectile, &mut info, Modifier::of(&self.fields), 1.0);
+        info.damage_types.scale_all(self.scale);
+        process_hit(world, x, &self.ammo, info);
+    }
 }
 
 /// port: BaseProjectile.ServerUse.ProcessHit — `OnAttacked`, `ServerProjectileHit`, then the
