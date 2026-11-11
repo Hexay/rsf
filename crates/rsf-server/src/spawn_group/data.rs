@@ -91,6 +91,8 @@ pub struct Ticker {
     pub random: f32,
     /// A puzzle reset's `GetSpawnGroups` (places, sorted as tools/tap SpawnOrder sorts them).
     pub groups: Vec<String>,
+    /// Its `GetResetObjects` (places, in the dump's order).
+    pub resets: Vec<String>,
 }
 
 /// A `ProceduralDynamicDungeon`: where it is, its `entranceHack` cell, and per spawned cell (in
@@ -111,6 +113,7 @@ pub struct Data {
     pub dwellings: HashMap<u32, Dwelling>,
     pub tickers: Vec<Ticker>,
     pub npcs: HashMap<u32, super::loadout::NpcDef>,
+    pub boats: Vec<super::boat::Spawner>,
 }
 
 pub(super) fn f(v: &Value, k: &str) -> f32 {
@@ -250,7 +253,8 @@ pub fn parse(json: &Value, pool: &StringPool) -> Data {
         let (place, on_entity) = if scene(p) { (place(p), None) } else { (String::new(), Some(vec(p, "$position"))) };
         let mut groups: Vec<String> = arr(p, "$spawnGroups").filter_map(Value::as_str).map(str::to_owned).collect();
         groups.sort();
-        Ticker { type_name: "PuzzleReset".into(), place, on_entity, repeat: 10.0, random: 0.5, groups }
+        let resets = arr(p, "$resetObjects").filter_map(Value::as_str).map(str::to_owned).collect();
+        Ticker { type_name: "PuzzleReset".into(), place, on_entity, repeat: 10.0, random: 0.5, groups, resets }
     });
     let npcs = json.get("npcs").and_then(Value::as_object).into_iter().flatten();
     Data {
@@ -261,5 +265,6 @@ pub fn parse(json: &Value, pool: &StringPool) -> Data {
         dwellings,
         tickers: puzzles.collect(),
         npcs: npcs.map(|(path, v)| (pool.get(path), super::loadout::parse_npc(v))).collect(),
+        boats: arr(json, "boats").filter(|s| b(s, "$active")).map(super::boat::Spawner::parse).collect(),
     }
 }

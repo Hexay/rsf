@@ -53,9 +53,18 @@ namespace Rsf.Truth
                 rec["$entity"] = ent == null ? null : ent.GetType().Name;
                 puzzles.Add(rec);
             }
+            // ScientistBoatOilrigManager's spawner (a puzzle reset object, keyed by its $place)
+            var boats = new List<object>();
+            foreach (var b in Object.FindObjectsByType<BoatGroupSpawner>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var rec = Pose(ser, b, b.transform);
+                rec["$place"] = Place(b.transform);
+                boats.Add(rec);
+            }
             var seen = new HashSet<string>();
             var prefabs = Dwellings(ser, seen);
             var tree = Out.Obj();
+            tree["boats"] = boats;
             tree["seed"] = World.Seed;
             tree["size"] = World.Size;
             tree["wakes"] = Wakes(ser);
@@ -110,7 +119,7 @@ namespace Rsf.Truth
             return prefabs;
         }
 
-        /// <summary>NPCs any group spawns: EquipLoadout's Range(0, loadouts.Length), the navmesh requirement.</summary>
+        /// <summary>NPCs any group or BoatAI spawns: EquipLoadout's Range(0, loadouts.Length), the navmesh requirement.</summary>
         private static SortedDictionary<string, object> Npcs(HashSet<string> seen)
         {
             var npcs = Out.Obj();
@@ -120,24 +129,26 @@ namespace Rsf.Truth
                 var go = Game.Prefab(path);
                 if (go != null) all.AddRange(go.GetComponentsInChildren<SpawnGroup>(true));
             }
-            foreach (var g in all)
+            var paths = all.Where(g => g.prefabs != null).SelectMany(g => g.prefabs).Select(e => e?.prefab?.resourcePath).ToList();
+            var scientist = HarmonyLib.AccessTools.Field(typeof(BoatAI), "_scientistPrefab");
+            foreach (var e in Game.Entities())
             {
-                if (g.prefabs == null) continue;
-                foreach (var e in g.prefabs)
-                {
-                    var path = e?.prefab?.resourcePath;
-                    if (string.IsNullOrEmpty(path) || npcs.ContainsKey(path)) continue;
-                    var npc = Game.Prefab(path)?.GetComponent<NPCPlayer>();
-                    if (npc == null) continue;
-                    var rec = Out.Obj();
-                    rec["loadouts"] = npc.loadouts?.Length ?? 0;
-                    var sets = new List<object>();
-                    foreach (var l in npc.loadouts ?? new PlayerInventoryProperties[0]) sets.Add(Loadout(l));
-                    rec["loadoutSets"] = sets;
-                    var nav = npc.GetComponent<BaseNavigator>();
-                    rec["navmesh"] = npc.GetComponent<Rust.Ai.Gen2.RustNavMeshAgent>() != null && (nav == null || nav.CanUseNavMesh);
-                    npcs[path] = rec;
-                }
+                var ai = Game.Prefab(e.Key)?.GetComponent<BoatAI>();
+                if (ai != null && scientist.GetValue(ai) is GameObjectRef r && r.isValid) paths.Add(r.resourcePath);
+            }
+            foreach (var path in paths)
+            {
+                if (string.IsNullOrEmpty(path) || npcs.ContainsKey(path)) continue;
+                var npc = Game.Prefab(path)?.GetComponent<NPCPlayer>();
+                if (npc == null) continue;
+                var rec = Out.Obj();
+                rec["loadouts"] = npc.loadouts?.Length ?? 0;
+                var sets = new List<object>();
+                foreach (var l in npc.loadouts ?? new PlayerInventoryProperties[0]) sets.Add(Loadout(l));
+                rec["loadoutSets"] = sets;
+                var nav = npc.GetComponent<BaseNavigator>();
+                rec["navmesh"] = npc.GetComponent<Rust.Ai.Gen2.RustNavMeshAgent>() != null && (nav == null || nav.CanUseNavMesh);
+                npcs[path] = rec;
             }
             return npcs;
         }

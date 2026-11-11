@@ -159,6 +159,7 @@ pub struct Fields {
     /// Vehicles and mountables (`truth::vehicle`).
     pub vehicle: Option<super::vehicle::VehicleFields>,
     pub livestock: Option<super::livestock::LivestockFields>,
+    pub npc: super::npc_fields::NpcFields,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -174,10 +175,7 @@ fn b(v: &Value, key: &str, default: bool) -> bool {
 }
 
 fn s(v: &Value, key: &str) -> Option<String> {
-    v.get(key)
-        .and_then(Value::as_str)
-        .filter(|s| !s.is_empty())
-        .map(str::to_owned)
+    v.get(key).and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_owned)
 }
 
 /// `"LootSpawn:LootSpawn.Barrel"` → `LootSpawn.Barrel`; `"item:wood"` → `wood`.
@@ -295,6 +293,7 @@ impl Fields {
             item_pickup: super::item_pickup::parse(v, chain),
             vehicle: super::vehicle::parse(v, chain),
             livestock: super::livestock::parse(v, chain),
+            npc: super::npc_fields::parse(v, chain),
         }
     }
 }

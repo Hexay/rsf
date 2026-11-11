@@ -4,8 +4,11 @@
 //! spawned entities' ServerInit draws included ([`spawn`], [`npc`]). Data =
 //! `<rsf.truth>/spawngroups.json` (truth `spawngroups`, built for one world: `seed`/`size`).
 //! Dungeons' `InitSpawnGroups` too, SpawnHandler's group tick ([`tick`]), NPC loadouts
-//! ([`loadout`]). Not yet: navmesh sampling, AI brains.
+//! ([`loadout`]), puzzle resets' objects ([`puzzle`]: the oil rig's [`boat`]s). Not yet: navmesh
+//! sampling, AI brains.
 
+pub mod boat;
+mod chatter;
 mod data;
 mod loadout;
 mod npc;
@@ -42,6 +45,7 @@ pub struct SpawnGroups {
     pub npcs: HashMap<u32, loadout::NpcDef>,
     pub dungeons: Vec<data::Dungeon>,
     pub individuals: Vec<tick::Individual>,
+    pub boats: Vec<boat::Spawner>,
 }
 
 /// The dungeon entity of `SpawnGroups::dungeons[i]`.
@@ -74,7 +78,7 @@ pub fn load(world: &mut World) {
     let individuals = tick::parse_individuals(&json, world.resource::<crate::truth::StringPool>());
     tracing::info!("spawn groups: {} scene groups, {} individual spawners, {} dwelling prefabs, {} puzzle resets", d.groups.len(), individuals.len(), d.dwellings.len(), d.tickers.len());
     let live = d.groups.into_iter().map(Live::new).collect();
-    world.insert_resource(SpawnGroups { live, dwellings: d.dwellings, npcs: d.npcs, dungeons: d.dungeons, individuals });
+    world.insert_resource(SpawnGroups { live, dwellings: d.dwellings, npcs: d.npcs, dungeons: d.dungeons, individuals, boats: d.boats });
     world.insert_resource(Tickers(d.tickers));
 }
 
@@ -102,7 +106,8 @@ pub fn boot_invokes(world: &mut World) -> Vec<(String, &'static str, String, Inv
             let live = &world.resource::<SpawnGroups>().live;
             t.groups.iter().filter_map(|p| live.iter().position(|l| &l.def.place == p)).collect()
         };
-        let sender = world.spawn((Ticker, puzzle::Puzzle(groups))).id();
+        let resets = puzzle::reset_objects(world, &t.resets);
+        let sender = world.spawn((Ticker, puzzle::Puzzle(groups), resets)).id();
         if let Some(e) = on {
             world.entity_mut(e).insert(puzzle::PuzzleOf(sender));
         }
@@ -147,6 +152,18 @@ pub fn run(world: &mut World, method: &str, sender: Entity) -> bool {
         }
         "ElectricGenerator.ForcePuzzleReset" => {
             puzzle::force_reset(world, sender);
+            true
+        }
+        "BoatAI.SetupInternal" => {
+            boat::setup_internal(world, sender);
+            true
+        }
+        "ScientistNPC.PlayRadioChatter" => {
+            chatter::play_radio_chatter(world, sender);
+            true
+        }
+        "ScientistNPC.IdleCheck" => {
+            chatter::idle_check(world, sender);
             true
         }
         "ProceduralDynamicDungeon.InitSpawnGroups" => {

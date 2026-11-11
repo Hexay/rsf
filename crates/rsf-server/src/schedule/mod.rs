@@ -122,6 +122,7 @@ pub fn add_schedules(world: &mut World) {
             (
                 crate::entity::holster::watch_holdables,
                 crate::spawn_group::tick::mid_frame,
+                crate::spawn_group::boat::mid_frame,
                 crate::entity::invoke_handler::late_update,
                 crate::io::late_update,
                 crate::spawn_group::tick::end_of_frame,

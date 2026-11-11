@@ -7,6 +7,8 @@
 //! the systems ours lacks then cost nothing downstream, and every ported draw is vanilla's
 //! number. A draw vanilla doesn't make that frame keeps the stream as it is.
 
+use std::collections::HashMap;
+
 use bevy_ecs::prelude::*;
 
 use super::UnityRandom;
@@ -24,11 +26,15 @@ pub struct Shared {
     taken: Vec<bool>,
     /// Draws the census had no match for (frame, key), the first few.
     pub unmatched: Vec<(i64, String)>,
+    seed: i32,
+    /// tools/tap RandIsolate's per-type streams (the census sees none of their draws).
+    isolated: HashMap<&'static str, UnityRandom>,
 }
 
 impl Shared {
     pub fn new(seed: i32, start: u64, fill: Vec<Draw>) -> Self {
-        Self { g: UnityRandom::init_state(seed), start, fill, next: 0, taken: Vec::new(), unmatched: Vec::new() }
+        let g = UnityRandom::init_state(seed);
+        Self { g, start, fill, next: 0, taken: Vec::new(), unmatched: Vec::new(), seed, isolated: HashMap::new() }
     }
 
     /// Positions the stream for ours' draw `key` at census frame `f`: vanilla's first draw of
@@ -78,4 +84,23 @@ pub fn put(world: &mut World, g: UnityRandom) {
     if let Some(mut s) = world.get_resource_mut::<Shared>() {
         s.g = g;
     }
+}
+
+/// `Random.Range(float, float)` in `site`, a method declared on `ty`: lockstep draws it from
+/// `ty`'s isolated stream (tools/tap RSF_DET_ISOLATE: `BoatAI`, `Buoyancy`, …;
+/// `InitState(seed ^ (int)(Phase(ty) * int.MaxValue))` at the start frame), unlogged as the
+/// census has none of them; otherwise it is [`super::unpinned_range`].
+pub fn isolated_range(world: &mut World, ty: &'static str, site: &str, min: f32, max: f32) -> f32 {
+    if let Some(mut s) = world.get_resource_mut::<Shared>() {
+        let seed = s.seed;
+        let g = s.isolated.entry(ty).or_insert_with(|| UnityRandom::init_state(seed ^ isolate_key(ty)));
+        return g.range(min, max);
+    }
+    super::unpinned_range(world, site, min, max)
+}
+
+/// C#'s `(int)(float)`: an out-of-range product (phase rounded to 1) is int.MinValue on x64.
+fn isolate_key(ty: &str) -> i32 {
+    let v = crate::determinism::start::phase(ty) * 2_147_483_648.0;
+    if v >= 2_147_483_648.0 { i32::MIN } else { v as i32 }
 }

@@ -52,6 +52,7 @@ pub mod physics;
 pub mod populate;
 pub mod privilege;
 pub mod probe;
+pub mod radiation_sphere;
 pub mod rand;
 pub mod rcon;
 pub mod rpc_router;
