@@ -1,0 +1,37 @@
+# Airdrops (docs/server/EVENTS.md): the scheduled event fired by hand (a random drop position) and a
+# supply signal (a drop ±20 m around it); each cargo plane crosses the map (~82 s), drops at half way,
+# the crate falls under its parachute (~2.7 m/s from 750 m), lands, turns lootable; the signal goes
+# 210 s after it fires. `rsf.dumpev` dumps every event entity.
+# Capture: SYSTEM=airdrop FRAMES=12000 RSF_DET_RANDLOG=1 tools/locked.sh vanilla sh tools/vectors-run.sh
+1 ai.think false
+32 eventschedule.triggerevent airdrop
+33 rsf.dumpev
+# the signal fires where it spawned (its roll is PhysX's): the long fuse replaces ServerInit's 3.5 s
+40 rsf.spawn sig "assets/prefabs/tools/supply signal/grenade.supplysignal.deployed.prefab" 15 100 0 0.3
+40 rsf.call sig SetFuse 10000
+40 rsf.call sig Explode
+80 rsf.dumpev
+640 rsf.dumpev
+1200 rsf.dumpev
+1280 rsf.dumpev
+1360 rsf.dumpev
+1920 rsf.dumpev
+2560 rsf.dumpev
+3200 rsf.dumpev
+4480 rsf.dumpev
+5760 rsf.dumpev
+6720 rsf.dumpev
+6880 rsf.dumpev
+7680 rsf.dumpev
+8000 rsf.dumpev
+8320 rsf.dumpev
+8480 rsf.dumpev
+8640 rsf.dumpev
+8800 rsf.dumpev
+8960 rsf.dumpev
+9280 rsf.dumpev
+9600 rsf.dumpev
+10560 rsf.dumpev
+10880 rsf.dumpev
+11200 rsf.dumpev
+11990 rsf.dumpev

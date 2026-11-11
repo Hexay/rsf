@@ -13,6 +13,7 @@
 //! on this call's own path to its `s1`, the call jumps there — an outer call resuming after an
 //! inner one, or opening after a nested call that our port happens to draw first.
 
+mod calls;
 pub mod log;
 pub mod shared;
 mod site_rng;
@@ -24,6 +25,7 @@ use std::panic::Location;
 
 use bevy_ecs::prelude::*;
 
+pub use calls::{range_then_int, range2, vector3_range};
 pub use site_rng::{Draw, SiteRng, put, take};
 pub use streams::SimStreams;
 pub use unity::UnityRandom;
@@ -172,11 +174,7 @@ fn draw_keyed<R>(
     pin: impl Fn(&mut UnityRandom) -> R,
     sim: impl FnOnce(&mut SimRng) -> R,
 ) -> R {
-    if let Some((r, call, s0, s1)) = world.get_resource_mut::<Draws>().and_then(|mut d| d.draw(site, &pin)) {
-        log::record(world, site, Gen::Pin(call), s0, s1, at);
-        return r;
-    }
-    sim_draw(world, site, key, at, pin, sim)
+    calls::draw_keyed_n(world, site, key, 1, at, pin, sim)
 }
 
 /// [`range`] filled as census key `key` under lockstep ([`draw_keyed`]).
@@ -201,20 +199,7 @@ fn sim_draw<R>(
     unity: impl FnOnce(&mut UnityRandom) -> R,
     sim: impl FnOnce(&mut SimRng) -> R,
 ) -> R {
-    if let Some(mut g) = shared::take(world, key) {
-        let s0 = g.s;
-        let r = unity(&mut g);
-        shared::put(world, g);
-        log::record_keyed(world, site, (key != site).then_some(key), Gen::Shared, s0, g.s, at);
-        return r;
-    }
-    let mut streams = world.resource_mut::<SimStreams>();
-    let g = streams.get(site);
-    let s0 = g.state();
-    let r = sim(g);
-    let s1 = g.state();
-    log::record(world, site, Gen::Sim, log::sim_words(s0), log::sim_words(s1), at);
-    r
+    calls::sim_draw_n(world, site, key, 1, at, unity, sim)
 }
 
 /// `Random.Range(float, float)` in `site`, never pinned, under fill key `key`

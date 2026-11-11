@@ -1,0 +1,95 @@
+//! Draws one vanilla call makes back to back: one census seek for all of them, each of its
+//! draws taken.
+
+use std::panic::Location;
+
+use bevy_ecs::prelude::*;
+
+use super::log::{self, Gen};
+use super::{Draws, SimStreams, UnityRandom, shared};
+use crate::sim::SimRng;
+
+/// `super::draw_keyed` for a call of `n` draws (the census lists each).
+pub(super) fn draw_keyed_n<R>(
+    world: &mut World,
+    site: &str,
+    key: &str,
+    n: usize,
+    at: &Location,
+    pin: impl Fn(&mut UnityRandom) -> R,
+    sim: impl FnOnce(&mut SimRng) -> R,
+) -> R {
+    if let Some((r, call, s0, s1)) = world.get_resource_mut::<Draws>().and_then(|mut d| d.draw(site, &pin)) {
+        log::record(world, site, Gen::Pin(call), s0, s1, at);
+        return r;
+    }
+    sim_draw_n(world, site, key, n, at, pin, sim)
+}
+
+/// `super::sim_draw` for a call of `n` draws.
+pub(super) fn sim_draw_n<R>(
+    world: &mut World,
+    site: &str,
+    key: &str,
+    n: usize,
+    at: &Location,
+    unity: impl FnOnce(&mut UnityRandom) -> R,
+    sim: impl FnOnce(&mut SimRng) -> R,
+) -> R {
+    if let Some(mut g) = shared::take_n(world, key, n) {
+        let s0 = g.s;
+        let r = unity(&mut g);
+        shared::put(world, g);
+        log::record_keyed(world, site, (key != site).then_some(key), Gen::Shared, s0, g.s, at);
+        return r;
+    }
+    let mut streams = world.resource_mut::<SimStreams>();
+    let g = streams.get(site);
+    let s0 = g.state();
+    let r = sim(g);
+    let s1 = g.state();
+    log::record(world, site, Gen::Sim, log::sim_words(s0), log::sim_words(s1), at);
+    r
+}
+
+/// `Vector3Ex.Range(min, max)` called from `site`: x, y, z (the census keys it `Vector3Ex.Range`).
+#[track_caller]
+pub fn vector3_range(world: &mut World, site: &str, min: f32, max: f32) -> [f32; 3] {
+    draw_keyed_n(
+        world,
+        site,
+        "Vector3Ex.Range",
+        3,
+        Location::caller(),
+        |g: &mut UnityRandom| [g.range(min, max), g.range(min, max), g.range(min, max)],
+        |g: &mut SimRng| [g.range(min, max), g.range(min, max), g.range(min, max)],
+    )
+}
+
+/// Two `Random.Range(float, float)` draws in one call of `site`.
+#[track_caller]
+pub fn range2(world: &mut World, site: &str, (a0, a1): (f32, f32), (b0, b1): (f32, f32)) -> (f32, f32) {
+    draw_keyed_n(
+        world,
+        site,
+        site,
+        2,
+        Location::caller(),
+        |g: &mut UnityRandom| (g.range(a0, a1), g.range(b0, b1)),
+        |g: &mut SimRng| (g.range(a0, a1), g.range(b0, b1)),
+    )
+}
+
+/// `Random.Range(float, float)` then `Random.Range(int, int)` in one call of `site`.
+#[track_caller]
+pub fn range_then_int(world: &mut World, site: &str, (a0, a1): (f32, f32), (b0, b1): (i32, i32)) -> (f32, i32) {
+    draw_keyed_n(
+        world,
+        site,
+        site,
+        2,
+        Location::caller(),
+        |g: &mut UnityRandom| (g.range(a0, a1), g.range_int(b0, b1)),
+        |g: &mut SimRng| (g.range(a0, a1), g.range_int(b0, b1)),
+    )
+}

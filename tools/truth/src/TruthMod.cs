@@ -109,6 +109,7 @@ namespace Rsf.Truth
             o.Run("vending", VendingDump.Vending);
             o.Run("plants", PlantDump.Plants);
             o.Run("tod", TodDump.Tod);
+            o.Run("events", EventDump.Events);
             // Last: it spawns and kills every entity prefab.
             o.Run("children", ChildrenDump.Children);
             if (Out.Only != null)

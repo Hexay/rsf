@@ -1,7 +1,8 @@
 //! `+rsf.scenario <file>`: tools/tap Scenario.cs's directed scenarios on ours — lines
 //! `<frame> <command>` run that many sim frames after boot (`+rsf.lockstep` makes a frame vanilla
 //! det mode's), console commands or the scenario helpers: `rsf.spawn`, `rsf.plant` (Spawn, then
-//! SetParent), `rsf.set`/`rsf.call` for the farming members data/scenarios/farming.txt uses, and
+//! SetParent), `rsf.set`/`rsf.call` for the farming members data/scenarios/farming.txt uses and
+//! an explosive's `SetFuse`/`Explode`, `rsf.dumpev` (`events::dump`), and
 //! `rsf.end` (save to `+rsf.persist`, exit). Replies log as vanilla's `[rsf-tap] scenario` lines.
 
 use std::collections::HashMap;
@@ -27,8 +28,15 @@ pub fn load(world: &mut World, path: &std::path::Path) -> Result<(), String> {
         steps.push((f.parse().map_err(|e| format!("scenario frame {f:?}: {e}"))?, cmd.trim().to_owned()));
     }
     steps.sort_by_key(|s| s.0);
-    world.insert_resource(Scenario { steps, ..Default::default() });
+    world.insert_resource(Scenario::from_steps(steps));
     Ok(())
+}
+
+impl Scenario {
+    /// `(frame, command)` steps, in run order.
+    pub fn from_steps(steps: Vec<(u32, String)>) -> Self {
+        Self { steps, ..Default::default() }
+    }
 }
 
 /// Each sim frame: the steps now due.
@@ -57,6 +65,7 @@ fn run(world: &mut World, cmd: &str) -> String {
         "rsf.plant" => plant(world, a(1), a(2), a(3), [num(4), num(5), num(6)]),
         "rsf.set" => set(world, a(1), a(2), a(3)),
         "rsf.call" => call(world, a(1), a(2), &args[3.min(args.len())..]),
+        "rsf.dumpev" => format!("rsf.dumpev {}", crate::events::dump::dump(world)),
         "rsf.end" => {
             let saved = crate::persist::save_now(world);
             tracing::info!("scenario end: saved {saved}");
@@ -126,6 +135,17 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
     let done = match method {
         "SetFlagLocal" if args.first().map(String::as_str) == Some("On") => {
             crate::base::flags::set_local(world, e, crate::base::flags::ON, flag(1));
+            true
+        }
+        "SetFuse" => match args.first().and_then(|s| s.parse::<f32>().ok()) {
+            Some(fuse) => {
+                crate::weapons::explosive::set_fuse(world, e, fuse);
+                true
+            }
+            None => false,
+        },
+        "Explode" => {
+            crate::weapons::explosive::explode_virtual(world, e);
             true
         }
         "Fertilize" => with_farm(world, |fm, env| rsf_farm::growth::fertilize(fm, env, id)).is_some(),

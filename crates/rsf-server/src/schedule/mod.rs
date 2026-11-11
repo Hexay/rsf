@@ -90,7 +90,15 @@ pub fn add_schedules(world: &mut World) {
             crate::privilege::frame,
             crate::base::frame,
             crate::building::block::placed_timers,
-            (invokes::run_invokes, crate::metabolism::offline::run, crate::farming::frame, crate::scenario::frame).chain(),
+            (
+                crate::events::fixed_update,
+                invokes::run_invokes,
+                crate::metabolism::offline::run,
+                crate::farming::frame,
+                crate::scenario::frame,
+                crate::events::frame,
+            )
+                .chain(),
             inventory::inventory_update,
             crate::item_physics::step_bodies,
             crate::combat::tick::combat_tick,

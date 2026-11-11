@@ -1,0 +1,150 @@
+//! Events world check (docs/server/EVENTS.md): data/scenarios/airdrop.txt on ours as vanilla ran
+//! it, at its det frame clock with its draw census; each `rsf.dumpev` (`events::dump`) diffed
+//! against vanilla's `[rsf-tap] ev` lines (`RSF_EV_WORLD`, default out/vectors/airdrop/server.log).
+//! Entities pair by type and creation order (net ids differ). Planes, falling crates, flags and
+//! loot are exact; a landed crate's pose is PhysX contact, checked to 25 cm. `task events:world`.
+
+use std::collections::BTreeMap;
+use std::time::Duration;
+
+use super::harness::Harness;
+use super::io_world::log::executed;
+use crate::sim::Content;
+
+const OUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out");
+const STEP: Duration = Duration::from_nanos(31_250_000);
+
+/// One dump: `(type, fields after the type)` by net id.
+type Dump = BTreeMap<u64, (String, Vec<String>)>;
+
+fn f(s: &str) -> f32 {
+    f32::from_bits(u32::from_str_radix(s.trim_start_matches("0x"), 16).unwrap_or(0))
+}
+
+fn parse(line: &str) -> Option<(u64, (String, Vec<String>))> {
+    let mut a = line.split_whitespace().map(str::to_owned);
+    let id = a.next()?.parse().ok()?;
+    let ty = a.next()?;
+    Some((id, (ty, a.collect())))
+}
+
+/// Vanilla's dumps; a block closes at its `rsf.dumpev` reply.
+fn vanilla_dumps(log: &str) -> Vec<Dump> {
+    let (mut out, mut cur) = (Vec::new(), Dump::new());
+    for l in log.lines() {
+        if l.contains("[rsf-tap] scenario f") && l.contains(": rsf.dumpev") {
+            out.push(std::mem::take(&mut cur));
+        } else if let Some((id, v)) = l.split_once("[rsf-tap] ev ").and_then(|(_, r)| parse(r)) {
+            cur.insert(id, v);
+        }
+    }
+    out
+}
+
+/// Net id → `Type#n` (the n-th of its type seen), assigned at first sight.
+#[derive(Default)]
+struct Labels(BTreeMap<u64, String>, BTreeMap<String, usize>);
+
+impl Labels {
+    fn relabel(&mut self, d: &Dump) -> BTreeMap<String, Vec<String>> {
+        d.iter()
+            .map(|(id, (ty, v))| {
+                let label = self.0.entry(*id).or_insert_with(|| {
+                    let n = self.1.entry(ty.clone()).or_default();
+                    *n += 1;
+                    format!("{ty}#{n}")
+                });
+                (label.clone(), v.clone())
+            })
+            .collect()
+    }
+}
+
+fn content() -> Content {
+    let truth = crate::truth::load(std::path::Path::new(&format!("{OUT}/truth/26139947"))).unwrap();
+    let map = crate::physics::parse_map(std::path::Path::new(&format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map"))).unwrap();
+    let layers = crate::world::layers::TerrainLayers::from_map(&map).ok();
+    let colliders = format!("{OUT}/../{}", crate::config::DEFAULT_COLLIDERS);
+    let physics = crate::physics::load(&map, Some(std::path::Path::new(&colliders))).ok();
+    Content { truth, physics, layers, ..Default::default() }
+}
+
+/// `(same, total)`; prints each difference.
+fn compare(i: usize, want: &BTreeMap<String, Vec<String>>, got: &BTreeMap<String, Vec<String>>) -> (usize, usize) {
+    let (mut same, mut total) = (0, 0);
+    for (label, v) in want {
+        let g = got.get(label);
+        let ok = match g {
+            None => false,
+            // the signal sits where ours' synthetic terrain puts it (and vanilla's rolls): flags only
+            Some(g) if label.starts_with("SupplySignal") => v[7] == g[7],
+            // landed (no parachute): flags, lootable, loot exact; the pose to 25 cm
+            Some(g) if label.starts_with("SupplyDrop") && v[7] == "0" => {
+                let cm = (0..3).map(|k| ((f(&v[k]) - f(&g[k])) * 100.0).abs()).fold(0.0f32, f32::max);
+                if cm > 0.0 {
+                    println!("   dump {i} {label}: rest pose {cm:.1} cm off");
+                }
+                v[7..] == g[7..] && cm < 25.0
+            }
+            Some(g) => v == g,
+        };
+        total += 1;
+        same += usize::from(ok);
+        if !ok {
+            println!("!! dump {i} {label}: vanilla {} | ours {}", v.join(" "), g.map_or("-".into(), |g| g.join(" ")));
+        }
+    }
+    for label in got.keys().filter(|l| !want.contains_key(*l)) {
+        total += 1;
+        println!("!! dump {i} {label}: only ours");
+    }
+    (same, total)
+}
+
+#[test]
+#[ignore = "needs out/truth/26139947, the m2 map + colliders and a vanilla airdrop run"]
+fn airdrop_matches_vanilla() {
+    let log_path = std::env::var("RSF_EV_WORLD").unwrap_or_else(|_| format!("{OUT}/vectors/airdrop/server.log"));
+    let log = std::fs::read_to_string(&log_path).expect("vanilla server.log");
+    let want = vanilla_dumps(&log);
+    let steps: Vec<(u32, String)> = executed(&log).into_iter().map(|(f, (cmd, _))| (f, cmd)).collect();
+    let frames = steps.last().map_or(0, |s| s.0) + 1;
+    let truth_dir = format!("{OUT}/truth/26139947");
+    let mut h = Harness::with_content(|c| c.truth = truth_dir.into(), content());
+    let dir = std::path::Path::new(&log_path).parent().unwrap();
+    let w = h.sim.world_mut();
+    // vanilla's DetClock realtime runs 3600 s ahead of the frame clock
+    w.insert_resource(crate::sim::RealTimeSkew(3600.0));
+    let start = w.resource::<crate::sim::SimTime>().frame + 1;
+    let draws = crate::determinism::census::load(dir).expect("the run's draw census");
+    w.insert_resource(crate::rand::shared::Shared::new(1, start, draws));
+    w.insert_resource(crate::determinism::start::StartFrame { frame: start, dt: STEP.as_secs_f64() });
+    w.insert_resource(crate::entity::invoke_handler::InvokeHandler::default());
+    if let Some(o) = crate::determinism::census::invoke_order(dir) {
+        w.insert_resource(o);
+    }
+    w.insert_resource(crate::events::dump::Dumps::default());
+    w.insert_resource(crate::scenario::Scenario::from_steps(steps));
+    let filter = std::env::var("RUST_LOG").unwrap_or_else(|_| "rsf_server::scenario=info,rsf_server::events=warn".into());
+    let sub = tracing_subscriber::fmt().with_env_filter(filter).with_test_writer().with_ansi(false).finish();
+    tracing::subscriber::with_default(sub, || {
+        for _ in 0..frames {
+            h.advance(STEP);
+            crate::entity::invoke_handler::apply_adds_now(h.sim.world_mut());
+        }
+    });
+    let ours: Vec<Dump> = h.sim.world_mut().remove_resource::<crate::events::dump::Dumps>().unwrap().0.iter().map(|d| d.iter().filter_map(|l| parse(l)).collect()).collect();
+    let (mut lv, mut lo) = (Labels::default(), Labels::default());
+    let (mut same, mut total) = (0, 0);
+    for (i, (v, o)) in want.iter().zip(&ours).enumerate() {
+        let (s, t) = compare(i, &lv.relabel(v), &lo.relabel(o));
+        same += s;
+        total += t;
+    }
+    println!("events world check: {same}/{total} identical over {} dumps", want.len());
+    if let Some(s) = h.sim.world().get_resource::<crate::rand::shared::Shared>().filter(|s| !s.unmatched.is_empty()) {
+        println!("draws vanilla doesn't make (frame, key; the first few): {:?}", &s.unmatched[..s.unmatched.len().min(8)]);
+    }
+    assert_eq!(want.len(), ours.len(), "dump counts differ");
+    assert_eq!(same, total);
+}

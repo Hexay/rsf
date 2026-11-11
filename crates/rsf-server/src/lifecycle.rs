@@ -16,6 +16,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::loot::server_init(world, e);
     crate::loot::hackable::server_init(world, e);
     crate::loot::container_io::server_init(world, e);
+    crate::events::server_init(world, e);
     crate::stability::server_init(world, e);
     crate::privilege::server_init(world, e);
     crate::base::server_init(world, e);

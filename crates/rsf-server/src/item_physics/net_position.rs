@@ -79,7 +79,7 @@ fn tick(t: &mut PositionTick) -> bool {
 /// kinematic here) the position; outside `ValidBounds`, `OnInvalidPosition` kills it instead.
 #[crate::probe::hit]
 fn transform_changed(world: &mut World, e: Entity, fixed_time: bool) {
-    if !crate::entity::valid_bounds::test(world, e) {
+    if world.get::<crate::entity::groups::GlobalBroadcast>(e).is_none() && !crate::entity::valid_bounds::test(world, e) {
         crate::entity::kill::kill(world, e);
         return;
     }

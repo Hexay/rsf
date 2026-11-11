@@ -39,6 +39,8 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   `docs/server/NPCS.md`. Vehicles and siege weapons (`vehicle/`: update
   RPCs, mounting, loot RPCs, hurt triggers, siege pull/reload/door, siege guns; replays pin rigid-body poses, collisions, mount
   decisions, helicopter deaths; anchors/triggers = truth components.json): `docs/server/VEHICLES.md`.
+  Scheduled events (`events/`: EventSchedule, airdrop plane/signal/drop; truth events.json;
+  `task events:world`): `docs/server/EVENTS.md`.
   Turrets (`clocks/turret.rs` idle sweep, `clocks/sentry/` NPC sentry targeting and fire;
   replays only): `docs/server/TURRETS.md`. Server occlusion (`occlusion/`; grid = vanilla's `.dat` from `task occlusion:grid`, read not
   generated): `docs/server/OCCLUSION.md`. Child entities and the kill cascade (`children/`; data =

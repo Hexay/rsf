@@ -6,7 +6,7 @@
 //! dump has them, its poses. Needs out/truth/26139947: `task io:world`.
 
 mod check;
-mod log;
+pub(super) mod log;
 mod run;
 
 use std::collections::BTreeMap;

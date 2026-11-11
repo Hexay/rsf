@@ -26,6 +26,7 @@ pub mod deployable;
 pub mod determinism;
 pub mod director;
 pub mod entity;
+pub mod events;
 pub mod farming;
 pub mod gather;
 pub mod io;

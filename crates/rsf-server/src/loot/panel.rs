@@ -53,7 +53,7 @@ pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool 
     if world.get::<LootInventory>(target).is_none() {
         return true;
     }
-    let lootable = super::hackable::is_lootable(world, target).unwrap_or(s.is_lootable);
+    let lootable = super::hackable::is_lootable(world, target).or_else(|| crate::events::supply_drop::is_lootable(world, target)).unwrap_or(s.is_lootable);
     if !is_visible_two_way(world, target, player, 3.0) || !lootable || !can_interact(world, player) {
         return true;
     }

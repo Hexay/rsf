@@ -146,6 +146,11 @@ impl RawHandler {
     }
 }
 
+/// A serialized `SpawnFilter` field (`CargoPlane.filter`).
+pub fn filter_from_json(v: &Value) -> Result<SpawnFilter, Error> {
+    RawFilter::deserialize(v).map_err(|e| format!("SpawnFilter: {e}"))?.into_filter()
+}
+
 #[derive(Deserialize)]
 #[serde(default, rename_all = "PascalCase")]
 struct RawFilter {

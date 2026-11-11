@@ -44,7 +44,7 @@ pub struct PrefabInfo {
     pub fields: super::fields::Fields,
     /// The prefab's baked `BaseEntity.flags` (0 in dumps before the field).
     pub flags: i32,
-    /// All serialized fields of a class rsf-io ports (`rsf_io::prefab`).
+    /// All serialized fields of a class rsf-io ports (`rsf_io::prefab`) or `events` reads.
     pub io: Option<std::sync::Arc<serde_json::Map<String, serde_json::Value>>>,
     /// Components besides the entity (components.json).
     pub components: super::components::Components,
@@ -165,7 +165,10 @@ impl Prefabs {
                 position_tick: None,
                 impact_effect: None,
                 fields: super::fields::Fields::parse(&r.fields, &r.chain),
-                io: rsf_io::kind::of_type(&r.type_name).and(r.fields.as_object()).map(|m| std::sync::Arc::new(m.clone())),
+                io: (rsf_io::kind::of_type(&r.type_name).is_some() || crate::events::RAW_FIELD_TYPES.contains(&r.type_name.as_str()))
+                    .then(|| r.fields.as_object())
+                    .flatten()
+                    .map(|m| std::sync::Arc::new(m.clone())),
                 flags: r.flags,
                 components: Default::default(),
                 type_name: r.type_name,

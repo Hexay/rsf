@@ -80,6 +80,7 @@ mod item_physics;
 mod item_physics_hunt;
 mod item_physics_vanilla;
 mod io_world;
+mod event_world;
 mod io_wire;
 mod join;
 mod medical;

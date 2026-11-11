@@ -51,6 +51,8 @@ pub enum Invoke {
     StopMainTrigger,
     /// `BaseProjectile.ServerUse`'s delayed `ProcessHit` (`autoturret::fire::DelayedHits`)
     DelayedHits,
+    /// A scheduled event entity's delayed call (`crate::events::Timer`).
+    Event(crate::events::Timer),
 }
 
 impl Invoke {

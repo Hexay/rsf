@@ -31,9 +31,10 @@ impl Shared {
         Self { g: UnityRandom::init_state(seed), start, fill, next: 0, taken: Vec::new(), unmatched: Vec::new() }
     }
 
-    /// Positions the stream for ours' draw `key` at census frame `f`: vanilla's first draw of
-    /// `key` that frame ours hasn't taken, in any order (ours' list order may differ).
-    fn seek(&mut self, f: i64, key: &str) {
+    /// Positions the stream for ours' `n` draws of `key` (one call) at census frame `f`: vanilla's
+    /// first draw of `key` that frame ours hasn't taken, in any order (ours' list order may
+    /// differ); it and the next `n - 1` of `key` are taken.
+    fn seek(&mut self, f: i64, key: &str, n_draws: usize) {
         if self.fill.is_empty() {
             return;
         }
@@ -50,7 +51,10 @@ impl Shared {
         match hit {
             Some(i) => {
                 self.g.s = span[i].s0;
-                self.taken[i] = true;
+                let rest: Vec<usize> = (i..n).filter(|&j| !self.taken[j] && span[j].key == key).take(n_draws).collect();
+                for j in rest {
+                    self.taken[j] = true;
+                }
             }
             None if self.unmatched.len() < 64 => {
                 let near = self.fill.get(self.next).map(|d| (d.f, d.key.as_str()));
@@ -64,18 +68,42 @@ impl Shared {
 
 /// The shared generator positioned for `key`'s draw, if lockstep has one.
 pub fn take(world: &mut World, key: &str) -> Option<UnityRandom> {
+    take_n(world, key, 1)
+}
+
+/// [`take`] for a call that draws `n` times.
+pub fn take_n(world: &mut World, key: &str, n: usize) -> Option<UnityRandom> {
     if !world.contains_resource::<Shared>() {
         return None;
     }
     let frame = world.resource::<SimTime>().frame;
     let mut s = world.get_resource_mut::<Shared>()?;
     let f = frame as i64 - s.start as i64;
-    s.seek(f, key);
+    s.seek(f, key, n);
     Some(s.g)
 }
 
 pub fn put(world: &mut World, g: UnityRandom) {
     if let Some(mut s) = world.get_resource_mut::<Shared>() {
         s.g = g;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn draw(key: &str, n: u32) -> Draw {
+        Draw { f: 0, site: key.into(), key: key.into(), s0: [n; 4] }
+    }
+
+    #[test]
+    fn a_call_takes_each_of_its_draws() {
+        let fill = vec![draw("V", 1), draw("V", 2), draw("V", 3), draw("X", 4), draw("V", 5)];
+        let mut s = Shared::new(1, 0, fill);
+        s.seek(0, "V", 3);
+        assert_eq!(s.g.s, [1; 4]);
+        s.seek(0, "V", 1);
+        assert_eq!(s.g.s, [5; 4], "the first call's three draws are taken");
     }
 }
