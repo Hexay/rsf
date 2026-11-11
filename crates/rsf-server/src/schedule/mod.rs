@@ -105,7 +105,7 @@ pub fn add_schedules(world: &mut World) {
             )
                 .chain(),
             crate::populate::pinned::frame,
-            (crate::animal::puppet::frame, crate::vehicle::frame, crate::parent::trigger::frame, crate::io::frame).chain(),
+            (crate::animal::puppet::frame, crate::vehicle::frame, crate::parent::trigger::frame, crate::io::frame, crate::autoturret::update).chain(),
             (
                 admission::gather_players_to_update,
                 crate::occlusion::update,

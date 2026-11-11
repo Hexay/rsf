@@ -1,0 +1,29 @@
+# Player AutoTurret with a gun (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame after start> <command>`.
+# Small map (out/m2-26139947), next to the electricity grid. Two powered turrets (one turned 90°)
+# sweep idle; t1 gets an AK (UpdateAttachedWeapon 0.5 s later: its 4 rounds unloaded and reloaded),
+# then rifle ammo (accepted once the gun is attached), a reload (`PlayerStoppedLooting`), the
+# low-ammo output into a light; t2 gets a semi-auto rifle and a power cut. No target: the dump
+# compares power, flags, aim, ammo and magazines.
+32 rsf.spawn gen assets/prefabs/deployable/playerioents/generators/generator.small.prefab -30 -40
+32 rsf.spawn sw assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -28 -40
+32 rsf.spawn split assets/prefabs/deployable/playerioents/splitter/splitter.prefab -26 -40
+32 rsf.spawn t1 assets/prefabs/npc/autoturret/autoturret_deployed.prefab -24 -42
+# t2 a frame later: the turrets' ticks then fall on different frames (their order within one
+# frame follows vanilla's whole invoke list, which the world check doesn't have)
+33 rsf.spawn t2 assets/prefabs/npc/autoturret/autoturret_deployed.prefab -22 -42 90
+32 rsf.spawn l1 assets/prefabs/deployable/playerioents/lights/simplelight.prefab -24 -38
+40 rsf.wire gen 0 sw 0
+40 rsf.wire sw 0 split 0
+40 rsf.wire split 0 t1 0
+40 rsf.wire split 1 t2 0
+40 rsf.wire t1 1 l1 0
+64 rsf.call sw SetSwitch true
+100 rsf.give t1 rifle.ak 1 0
+140 rsf.give t1 ammo.rifle 60
+160 rsf.call t1 PlayerStoppedLooting nobody
+200 rsf.give t2 rifle.semiauto 1 0
+240 rsf.give t2 ammo.rifle 128
+260 rsf.call t2 PlayerStoppedLooting nobody
+400 rsf.call sw SetSwitch false
+520 rsf.call sw SetSwitch true
+900 rsf.dumpio

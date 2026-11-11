@@ -128,6 +128,12 @@ impl InvokeHandler {
         self.keys.len()
     }
 
+    /// `IsInvoking`: listed or queued to be, and not queued for removal.
+    pub fn is_invoking(&self, sender: Entity, method: &'static str) -> bool {
+        let k = Key { sender, method };
+        (self.idx.contains_key(&k) || self.add.contains(k)) && !self.del.contains(k)
+    }
+
     pub fn is_empty(&self) -> bool {
         self.keys.is_empty()
     }
@@ -140,6 +146,16 @@ pub fn invoke_randomized(world: &mut World, sender: Entity, method: &'static str
     let Some(id) = world.get::<super::Networkable>(sender).map(|n| n.id.0) else { return };
     if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
         h.queue_add(InvokeAction { key: Key { sender, method }, id, initial, repeat, random });
+    }
+}
+
+/// The queued adds at this frame's time: a test step runs after the frame's `late_update`,
+/// vanilla's scenario step before it.
+#[cfg(test)]
+pub fn apply_adds_now(world: &mut World) {
+    let time = crate::determinism::start::time(world);
+    if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
+        h.apply_adds(time);
     }
 }
 
@@ -230,7 +246,9 @@ fn run(world: &mut World, a: InvokeAction) {
         "BasePlayer.TeamUpdate" if world.get::<super::player::Player>(e).is_some() => {
             crate::teams::update::team_update(world, e, false);
         }
-        _ => {}
+        m => {
+            crate::autoturret::run_invoke(world, e, m);
+        }
     }
 }
 

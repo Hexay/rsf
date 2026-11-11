@@ -151,7 +151,7 @@ pub fn cl_project(
 /// port: BaseProjectile.ScaleRepeatDelay — no weapon mods: `delay × internal burst scale`
 /// (`UsingInternalBurstMode`).
 #[crate::probe::hit]
-fn scale_repeat_delay(f: &WeaponFields, entity_flags: i32, delay: f32) -> f32 {
+pub(crate) fn scale_repeat_delay(f: &WeaponFields, entity_flags: i32, delay: f32) -> f32 {
     let burst = f.is_burst_weapon && !burst_disabled(f, entity_flags);
     delay
         * if burst {
@@ -163,7 +163,7 @@ fn scale_repeat_delay(f: &WeaponFields, entity_flags: i32, delay: f32) -> f32 {
 
 /// port: BaseProjectile.IsBurstDisabled — `Reserved6 == defaultOn`.
 #[crate::probe::hit]
-fn burst_disabled(f: &WeaponFields, entity_flags: i32) -> bool {
+pub(crate) fn burst_disabled(f: &WeaponFields, entity_flags: i32) -> bool {
     (entity_flags & BURST_TOGGLE != 0) == f.default_on
 }
 

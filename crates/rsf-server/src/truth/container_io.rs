@@ -60,7 +60,7 @@ fn allowed_contents(v: &Value) -> i32 {
 
 /// Types whose loot overrides are not ported; `IndustrialCrafter` is no `ContainerIOEntity` but
 /// makes its 13-slot inventory the same way.
-const OWN_LOOT: [&str; 4] = ["AutoTurret", "ModularCarGarage", "RespawnableLootFridge", "IndustrialCrafter"];
+const OWN_LOOT: [&str; 3] = ["ModularCarGarage", "RespawnableLootFridge", "IndustrialCrafter"];
 
 pub fn parse(v: &Value, chain: &[String]) -> Option<ContainerIoFields> {
     let is = |t: &str| chain.iter().any(|c| c == t);

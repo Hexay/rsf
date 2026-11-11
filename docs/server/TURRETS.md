@@ -44,11 +44,28 @@ play has no recorded ticks, so turrets keep their loaded aim.
   (`TurretAuth`; Save to disk and authed viewers, Load), RPCs AddSelfAuthorize (+ OnDeployed),
   RemoveSelfAuthorize, ClearList, AssignToFriend, FlipAim, SERVER_Peacekeeper/AttackAll.
 
+## Player turrets: brain (`autoturret/`)
+
+- Schedule: `ServerInit`'s three invokes (lockstep: the shared `InvokeHandler`, else ours' own
+  dues) feed `ServerMgr.Update`'s queues (scan list, ammo, tick); `RunScheduledTick` → offline
+  aim up / `TargetTick` / `IdleTick` (two draws on the shared stream). NPC sentries get a brain
+  for the idle sweep only (vanilla's draws come in the same frames). Replays keep vanilla's
+  recorded ticks and pins (`clocks::turret`): the turret draws on the global stream.
+- Targeting (`scan.rs`): trigger contents within `sightRange`, hostility/auth/peacekeeper rules,
+  `ObjectVisible` with the peek offsets, `OnAttacked` retarget; `SetTarget`'s IO half is rsf-io's.
+- Weapon (`weapon.rs`, `fire.rs`): slot 0's gun attached 0.5 s after an inventory change,
+  `CanAcceptItem` (`Accept::Turret`), reload from the inventory (the magazine unloads first),
+  `totalAmmo` onto the IO outputs, bursts, `FireAttachedGun` → `ServerUse` traces through the
+  shared `npc::shots::process_hit`.
+- World check: `data/scenarios/turret-gun.txt` (`SYSTEM=turret-gun`, command as above);
+  `RSF_IO_WORLD=$PWD/out/vectors/turret-gun/server.log task io:world` compares each turret's
+  target, `totalAmmo` and magazine exactly, aim in ulps (UnityPlayer's native sin/cos in `Euler`
+  and `AngleAxis` aren't libm's: a few ulps). The `rsf-tap turret` dump line has it all.
+
 ## Not ported
 
-Player-deployed `AutoTurret` targeting and firing (`has_target` stays false), the attached
-weapon, ammo (`totalAmmo` stays 0), remote control, the turret's own `ServerThink`/`ServerDo`/
-`SendAimDir` schedule in live play (idle sweep: replay pins only).
+Player turrets: remote control, `ServerProjectile` ammo (rockets), the delayed (>0.2 s)
+`ProcessHit`, water factor, `ITurretNotify` warmup, instruments, the muzzle-aligned weapon pose.
 Sleepers and incapacitated players lie down (`entity::colliders::PlayerShape`, the forced
 `RefreshColliderSize` sites), so shots aimed at a sleeper's +0.1 m mostly miss and
 `forceDamageBlockedSleepers` does the damage, as in vanilla (turret-flap-s12). Not ported: the

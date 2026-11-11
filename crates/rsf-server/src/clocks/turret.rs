@@ -65,14 +65,14 @@ pub fn init(world: &World, e: Entity, tick: &Tick) -> Turret {
 /// port: AutoTurret.SendAimDir — while targeting always, idle only when the aim moved over 1°;
 /// and only with someone in the turret's group (`HasConnections`).
 #[crate::probe::hit]
-pub fn send_aim_dir(world: &mut World, e: Entity, st: &mut Turret, targeting: bool) {
+pub fn send_aim_dir(world: &mut World, e: Entity, aim: Vec3, last_sent: &mut Vec3, targeting: bool) {
     let watched = world
         .get::<Networkable>(e)
         .and_then(|n| n.group)
         .is_some_and(|g| !world.resource::<Groups>().subscribers(g).is_empty());
-    if !watched || (!targeting && unity::angle_v(st.last_sent, st.aim) <= 1.0) {
+    if !watched || (!targeting && unity::angle_v(*last_sent, aim) <= 1.0) {
         return;
     }
-    st.last_sent = st.aim;
-    ctx::rpc_group(world, e, "CLIENT_ReceiveAimDir", Args::new().vec3([st.aim.x, st.aim.y, st.aim.z]));
+    *last_sent = aim;
+    ctx::rpc_group(world, e, "CLIENT_ReceiveAimDir", Args::new().vec3([aim.x, aim.y, aim.z]));
 }

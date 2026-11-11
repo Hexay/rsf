@@ -105,19 +105,36 @@ pub fn set_is_online(io: &mut Io, id: u64, online: bool) {
     })
 }
 
-/// port: AutoTurret.SetTarget(null) — `nextShotTime` and `nextVisCheck` are the host's.
+/// port: AutoTurret.SetTarget(null) (from `SetIsOnline`).
 pub fn set_target_none(io: &mut Io, id: u64) {
-    t_mut(io, id).target_visible = false;
-    if !t(io, id).has_target {
-        return;
-    }
-    io.effects.push((id, "targetLostEffect"));
-    if io.n(id).outputs.first().is_some_and(|s| s.connected.is_some()) {
-        base::mark_dirty_force_update_outputs(io, id);
+    let changed = t(io, id).has_target;
+    set_target(io, id, false, changed);
+}
+
+/// port: AutoTurret.SetTarget — `changed`: the target entity differs. The entity, `nextShotTime`,
+/// `nextVisCheck` and `OnTargetSeen` are the host's.
+pub fn set_target(io: &mut Io, id: u64, some: bool, changed: bool) {
+    if changed {
+        io.effects.push((id, if some { "targetAcquiredEffect" } else { "targetLostEffect" }));
+        if io.n(id).outputs.first().is_some_and(|s| s.connected.is_some()) {
+            base::mark_dirty_force_update_outputs(io, id);
+        }
+        t_mut(io, id).auth_dirty = true;
     }
     let t = t_mut(io, id);
-    t.has_target = false;
-    t.auth_dirty = true;
+    t.has_target = some;
+    if !some {
+        t.target_visible = false;
+    }
+}
+
+/// port: AutoTurret.UpdateTotalAmmo — `total` is the host's `GetTotalAmmo`.
+pub fn set_total_ammo(io: &mut Io, id: u64, total: i32) {
+    let old = std::mem::replace(&mut t_mut(io, id).total_ammo, total);
+    let wired = |k: usize| io.n(id).outputs.get(k).is_some_and(|s| s.connected.is_some());
+    if old != total && (wired(1) || wired(2)) {
+        base::mark_dirty_force_update_outputs(io, id);
+    }
 }
 
 /// port: AutoTurret.SetPeacekeepermode
