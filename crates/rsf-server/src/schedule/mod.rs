@@ -11,6 +11,7 @@ use bevy_ecs::prelude::*;
 use bevy_ecs::schedule::ScheduleLabel;
 
 use crate::conn::{auth, dispatch, housekeeping};
+use crate::determinism::start::StartFrame;
 use crate::entity::{admission, inventory, life_story, network, trees};
 
 /// Drain the inbox: lifecycle messages, ticks, auth results, then the moved players' positions
@@ -70,8 +71,15 @@ pub fn add_schedules(world: &mut World) {
     let mut inbound = Schedule::new(Inbound);
     inbound.add_systems(
         (
-            // Vanilla's ServerCycle runs before the frame's messages (a RespawnAt's frame doesn't count).
-            (life_story::update, crate::metabolism::tod::update, dispatch::on_network_message).chain(),
+            // A step holds the messages of vanilla's next frame, so its ServerCycle runs before them (a
+            // RespawnAt's frame doesn't count); a lockstep step is one vanilla frame: Net.sv.Cycle first.
+            (
+                life_story::update.run_if(not(resource_exists::<StartFrame>)),
+                crate::metabolism::tod::update,
+                dispatch::on_network_message,
+                life_story::update.run_if(resource_exists::<StartFrame>),
+            )
+                .chain(),
             auth::auth_poll,
             crate::entity::antihack::antihack_frame,
             housekeeping::apply_pending_kicks,

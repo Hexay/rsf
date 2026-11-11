@@ -64,6 +64,13 @@ namespace Rsf.Truth
                 rec["impactEffect"] = ent != null && ent.impactEffect != null && ent.impactEffect.isValid ? ent.impactEffect.resourcePath : null;
                 // Reflection: EntityNetworkRange lives in Facepunch.Network, which the mod does not reference.
                 rec["networkRange"] = ent != null ? HarmonyLib.AccessTools.Field(typeof(BaseNetworkable), "networkRange")?.GetValue(ent)?.ToString() : null;
+                // BaseEntity.ServerInit's position tick (ToggleNetworkPositionTick): virtual, so read per prefab.
+                if (ent != null && ent.syncPosition)
+                {
+                    rec["syncPosition"] = true;
+                    rec["positionTickRate"] = (float)HarmonyLib.AccessTools.Property(ent.GetType(), "PositionTickRate").GetValue(ent);
+                    rec["positionTickFixedTime"] = (bool)HarmonyLib.AccessTools.Property(ent.GetType(), "PositionTickFixedTime").GetValue(ent);
+                }
                 rec["components"] = comps;
                 list.Add(rec);
             }

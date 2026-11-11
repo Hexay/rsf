@@ -19,29 +19,38 @@ pub struct Shared {
     /// Ours' frame that is vanilla's start frame (census frame 0).
     pub start: u64,
     fill: Vec<Draw>,
+    /// The current frame's first census draw, and which of its draws ours took.
     next: usize,
+    taken: Vec<bool>,
     /// Draws the census had no match for (frame, key), the first few.
     pub unmatched: Vec<(i64, String)>,
 }
 
 impl Shared {
     pub fn new(seed: i32, start: u64, fill: Vec<Draw>) -> Self {
-        Self { g: UnityRandom::init_state(seed), start, fill, next: 0, unmatched: Vec::new() }
+        Self { g: UnityRandom::init_state(seed), start, fill, next: 0, taken: Vec::new(), unmatched: Vec::new() }
     }
 
-    /// Positions the stream for ours' draw `key` at census frame `f`.
+    /// Positions the stream for ours' draw `key` at census frame `f`: vanilla's first draw of
+    /// `key` that frame ours hasn't taken, in any order (ours' list order may differ).
     fn seek(&mut self, f: i64, key: &str) {
         if self.fill.is_empty() {
             return;
         }
-        while self.fill.get(self.next).is_some_and(|d| d.f < f) {
-            self.next += 1;
+        if self.fill.get(self.next).is_some_and(|d| d.f < f) {
+            while self.fill.get(self.next).is_some_and(|d| d.f < f) {
+                self.next += 1;
+            }
+            self.taken.clear();
         }
-        let hit = self.fill[self.next..].iter().take_while(|d| d.f == f).position(|d| d.key == key);
+        let span = &self.fill[self.next..];
+        let n = span.iter().take_while(|d| d.f == f).count();
+        self.taken.resize(n, false);
+        let hit = (0..n).find(|&i| !self.taken[i] && span[i].key == key);
         match hit {
             Some(i) => {
-                self.g.s = self.fill[self.next + i].s0;
-                self.next += i + 1;
+                self.g.s = span[i].s0;
+                self.taken[i] = true;
             }
             None if self.unmatched.len() < 64 => {
                 let near = self.fill.get(self.next).map(|d| (d.f, d.key.as_str()));

@@ -1,0 +1,85 @@
+//! `TerrainMeta.Path.Monuments`: each `MonumentInfo`'s OBB. Data = `<rsf.truth>/monuments.json`
+//! (truth `monuments` dumper, run on a world that has them): per monument prefab its
+//! MonumentInfo's root-space pose and `Bounds`, placed here by the map's prefab records.
+
+use std::collections::HashMap;
+
+use bevy_ecs::prelude::*;
+use rsf_physics::math::unity::euler;
+use rsf_physics::vanilla::{Bounds, Obb};
+use rsf_physics::{Quat, Vec3 as PVec3, v3};
+use serde_json::Value;
+
+use super::WorldInfo;
+use crate::math::Vec3;
+use crate::truth::StringPool;
+
+#[derive(Resource, Debug, Default)]
+pub struct Monuments(pub Vec<Obb>);
+
+impl Monuments {
+    #[crate::probe::hit]
+    /// port: MonumentInfo.Distance — whether some monument's is under `dist`.
+    pub fn any_within(&self, pos: Vec3, dist: f32) -> bool {
+        self.0.iter().any(|o| o.distance(v3(pos.x, pos.y, pos.z)) < dist)
+    }
+}
+
+/// One MonumentInfo in its prefab's root space.
+#[derive(Debug, Clone, Copy)]
+struct Local {
+    position: PVec3,
+    rotation: Quat,
+    bounds: Bounds,
+}
+
+fn vec(v: &Value, key: &str) -> PVec3 {
+    let f = |k: &str| v.get(key).and_then(|o| o.get(k)).and_then(Value::as_f64).unwrap_or(0.0) as f32;
+    v3(f("x"), f("y"), f("z"))
+}
+
+fn parse(json: &Value) -> HashMap<String, Vec<Local>> {
+    let mut out: HashMap<String, Vec<Local>> = HashMap::new();
+    for m in json.get("monuments").and_then(Value::as_array).into_iter().flatten() {
+        let Some(root) = m.get("$root").and_then(Value::as_str) else { continue };
+        let q = |k: &str| m.get("rootLocalRotation").and_then(|o| o.get(k)).and_then(Value::as_f64).unwrap_or(0.0) as f32;
+        let l = Local {
+            position: vec(m, "rootLocalPosition"),
+            rotation: Quat { x: q("x"), y: q("y"), z: q("z"), w: q("w") },
+            bounds: Bounds { center: vec(m, "boundsCenter"), extents: vec(m, "boundsSize") * 0.5 },
+        };
+        let list = out.entry(root.to_owned()).or_default();
+        // every instance of a monument carries the same MonumentInfo
+        if list.is_empty() {
+            list.push(l);
+        }
+    }
+    out
+}
+
+/// Reads `<rsf.truth>/monuments.json` (optional: without it no spawn is kept from monuments).
+pub fn load(world: &mut World) {
+    let path = world.resource::<crate::config::ServerConfig>().truth.join("monuments.json");
+    let json = match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str(&t).map_err(|e| e.to_string())) {
+        Ok(v) => v,
+        Err(e) => {
+            tracing::warn!("monuments: {}: {e} — none", path.display());
+            return world.insert_resource(Monuments::default());
+        }
+    };
+    let locals = parse(&json);
+    let pool = world.resource::<StringPool>();
+    let by_id: HashMap<u32, &Vec<Local>> = locals.iter().map(|(k, v)| (pool.get(k), v)).collect();
+    let mut obbs = Vec::new();
+    for p in &world.resource::<WorldInfo>().prefabs {
+        let Some(list) = by_id.get(&p.id) else { continue };
+        let (pos, s) = (v3(p.position.x, p.position.y, p.position.z), v3(p.scale.x, p.scale.y, p.scale.z));
+        let rot = euler(p.rotation.x, p.rotation.y, p.rotation.z);
+        for l in list.iter() {
+            let at = pos + rot.rotate(s.mul_elem(l.position));
+            obbs.push(Obb::new(at, v3(1.0, 1.0, 1.0), rot.mul_native(l.rotation), l.bounds));
+        }
+    }
+    tracing::info!("monuments: {} placed", obbs.len());
+    world.insert_resource(Monuments(obbs));
+}

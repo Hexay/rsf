@@ -166,10 +166,12 @@ pub fn on_enter_game(world: &mut World, player: Entity) {
 }
 
 /// port: BasePlayer.EndSleeping's `InvokeRandomized(TeamUpdate, 1f, 4f, 1f)` (StartSleeping
-/// cancels it: [`frame`] drops it from a sleeper).
+/// cancels it: [`frame`] drops it from a sleeper). Under lockstep the vanilla InvokeHandler runs
+/// it instead (`entity::player::end_sleeping_invokes`).
 #[crate::probe::hit]
 pub fn on_end_sleeping(world: &mut World, player: Entity) {
-    if MAX_TEAM_SIZE > 0 {
+    let lockstep = world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>();
+    if MAX_TEAM_SIZE > 0 && !lockstep {
         let at = world.resource::<SimTime>().seconds() + FIRST;
         edit_invokes(world, player, |i| i.periodic = Some(at));
     }

@@ -8,6 +8,7 @@ mod env;
 mod fill;
 pub mod junkpile;
 pub mod pinned;
+pub mod player_spawn;
 
 use bevy_ecs::prelude::*;
 use env::Env;
@@ -22,7 +23,7 @@ use crate::physics::Physics;
 use crate::sim::SimTime;
 use crate::spawn::decor::{DecorComponent, scale_only};
 use crate::spawn::quat::Quat;
-use crate::spawn::{SpawnContext, SpawnConvars, SpawnHandler, XorshiftRng};
+use crate::spawn::{SpawnContext, SpawnConvars, SpawnDistribution, SpawnHandler, XorshiftRng};
 use crate::truth::Prefabs;
 use crate::truth::spawns::SpawnPopulations;
 use crate::world::WorldInfo;
@@ -48,6 +49,8 @@ fn simulated(world: &World, prefab: u32) -> bool {
 #[derive(Resource)]
 pub struct Spawner {
     pub handler: SpawnHandler,
+    /// `CharDistribution`: where players spawn ([`player_spawn`]).
+    pub characters: SpawnDistribution,
     layers: TerrainLayers,
     rng: XorshiftRng,
     next_tick: f32,
@@ -73,6 +76,8 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers, lo
         .into_iter()
         .chain(defs.convar_populations)
         .collect();
+    let h = &defs.handler;
+    let characters = SpawnDistribution::for_characters(&h.character_spawn, h.character_spawn_cutoff, &layers);
     let mut handler = SpawnHandler::new(defs.handler, all, &known, &layers);
     let mut skipped = Vec::new();
     let mut skipped_prefabs = Vec::new();
@@ -102,6 +107,7 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers, lo
     let mut spawner = Spawner {
         handler,
         layers,
+        characters,
         rng: XorshiftRng(seed.max(1)),
         next_tick: crate::spawn::SpawnConvars::default().tick_populations,
         skipped,

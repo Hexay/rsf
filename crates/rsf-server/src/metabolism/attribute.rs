@@ -62,8 +62,8 @@ impl Attribute {
         self.max + self.bonus_max
     }
 
-    /// port: MetabolismAttribute.Reset — the start range's midpoint, not `Random.Range` (the
-    /// convention of `entity::respawn::START_HEALTH`: no RNG draw per spawn).
+    /// port: MetabolismAttribute.Reset — the start range's midpoint; `metabolism::reset` rolls
+    /// vanilla's `Random.Range` over it.
     #[crate::probe::hit]
     pub fn reset(&mut self) {
         self.bonus_max = 0.0;

@@ -47,8 +47,9 @@ pub struct ServerConfig {
     pub player_timeout: Duration,
     /// `Network.Server.MaxConnectionsPerIP`; raise it for local swarms.
     pub max_connections_per_ip: usize,
-    /// `rsf.spawn x,z`: where `FindSpawnPoint` starts its land search.
-    pub spawn_hint: (f32, f32),
+    /// `rsf.spawn x,z`: `FindSpawnPoint` searches land from here instead of the SpawnHandler's
+    /// `CharDistribution`.
+    pub spawn_hint: Option<(f32, f32)>,
     /// `rsf.spawnpoint x,y,z[,yaw]`: every spawn lands exactly here, no land search (tools/replay
     /// aligns a recorded session's absolute tick positions with it).
     pub spawn_point: Option<([f32; 3], Option<f32>)>,
@@ -138,7 +139,7 @@ impl ServerConfig {
             max_players: 500,
             player_timeout: Duration::from_secs(60),
             max_connections_per_ip: 5,
-            spawn_hint: (0.0, 0.0),
+            spawn_hint: None,
             spawn_point: None,
             pins: None,
             capture: None,
@@ -208,7 +209,7 @@ impl ServerConfig {
                 "rsf.maxconnectionsperip" => {
                     cfg.max_connections_per_ip = value.parse().map_err(|e| bad(&e))?
                 }
-                "rsf.spawn" => cfg.spawn_hint = parse_xz(&value).ok_or_else(|| bad(&"want x,z"))?,
+                "rsf.spawn" => cfg.spawn_hint = Some(parse_xz(&value).ok_or_else(|| bad(&"want x,z"))?),
                 "rsf.spawnpoint" => {
                     cfg.spawn_point =
                         Some(parse_spawn_point(&value).ok_or_else(|| bad(&"want x,y,z[,yaw]"))?)
