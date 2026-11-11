@@ -1,0 +1,13 @@
+[package]
+name = "rsf-io"
+description = "Vanilla's IO entity graph (electricity: power flow, work queue, batteries, gates, switches), engine-free and checked against trace-oracle vectors"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+rsf-vectors = { path = "../rsf-vectors" }
+serde_json = "1"
+
+[lints]
+workspace = true

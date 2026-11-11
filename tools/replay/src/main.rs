@@ -151,6 +151,7 @@ fn main() -> ExitCode {
         Some("regress") => return regress::main(args[1..].to_vec()),
         Some("statediff") => return statediff::main(&args[1..]),
         Some("randdiff") => return randdiff::main(&args[1..]),
+        Some("vectors") => return rsf_vectors::cli::main(&args[1..]),
         Some("--build-info") => {
             let dirty = env!("RSF_GIT_DIRTY") == "true";
             println!("{}", serde_json::json!({ "commit": env!("RSF_GIT_COMMIT"), "dirty": dirty, "profile": env!("RSF_BUILD_PROFILE") }));

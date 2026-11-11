@@ -1,0 +1,73 @@
+# Electricity scenario (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame after start> <command>`.
+# Small map (out/m2-26139947), gather spot. A generator grid through switches, splitters, a branch,
+# AND/OR/XOR, blocker, combiner, timer, door controller, two batteries; toggles, charge/discharge,
+# flicker, disconnect/rewire and a kill.
+32 rsf.spawn gen assets/prefabs/deployable/playerioents/generators/generator.small.prefab -50 -40
+32 rsf.spawn sw1 assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -48 -40
+32 rsf.spawn split assets/prefabs/deployable/playerioents/splitter/splitter.prefab -46 -40
+32 rsf.spawn bat assets/prefabs/deployable/playerioents/batteries/smallrechargablebattery.deployed.prefab -44 -40
+32 rsf.spawn branch assets/prefabs/deployable/playerioents/gates/branch/electrical.branch.deployed.prefab -46 -38
+32 rsf.spawn heater assets/prefabs/deployable/playerioents/electricheater/electrical.heater.prefab -44 -38
+32 rsf.spawn and assets/prefabs/deployable/playerioents/gates/andswitch/andswitch.entity.prefab -42 -38
+32 rsf.spawn comb assets/prefabs/deployable/playerioents/gates/combiner/electrical.combiner.deployed.prefab -46 -42
+32 rsf.spawn sw2 assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -42 -40
+32 rsf.spawn or assets/prefabs/deployable/playerioents/gates/orswitch/orswitch.entity.prefab -40 -40
+32 rsf.spawn sw3 assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -48 -36
+32 rsf.spawn timer assets/prefabs/deployable/playerioents/timers/timer.prefab -38 -40
+32 rsf.spawn doorctl assets/prefabs/deployable/playerioents/doormanipulators/doorcontroller.deployed.prefab -36 -40
+32 rsf.spawn door assets/prefabs/building/door.hinged/door.hinged.wood.prefab -36 -39.5
+32 rsf.spawn xor assets/prefabs/deployable/playerioents/gates/xorswitch/xorswitch.entity.prefab -50 -44
+32 rsf.spawn sw4 assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -46 -44
+32 rsf.spawn split2 assets/prefabs/deployable/playerioents/splitter/splitter.prefab -44 -44
+32 rsf.spawn blocker assets/prefabs/deployable/playerioents/gates/blocker/electrical.blocker.deployed.prefab -42 -44
+32 rsf.spawn siren assets/prefabs/deployable/playerioents/lights/sirenlight/electric.sirenlight.deployed.prefab -40 -44
+32 rsf.spawn bat2 assets/prefabs/deployable/playerioents/batteries/medium/medium.rechargable.battery.deployed.prefab -40 -46
+36 rsf.call branch SetBranchOffPower 10
+36 rsf.set timer timerLength 3
+40 rsf.wire gen 0 sw1 0
+40 rsf.wire sw1 0 split 0
+40 rsf.wire split 0 bat 0
+40 rsf.wire split 1 branch 0
+40 rsf.wire branch 0 heater 0
+40 rsf.wire branch 1 and 0
+40 rsf.wire split 2 comb 0
+40 rsf.wire bat 0 sw2 0
+40 rsf.wire sw2 0 or 0
+40 rsf.wire gen 1 sw3 0
+40 rsf.wire sw3 0 and 1
+40 rsf.wire and 0 or 1
+40 rsf.wire or 0 timer 0
+40 rsf.wire timer 0 doorctl 0
+40 rsf.wire gen 2 xor 0
+40 rsf.wire comb 0 sw4 0
+40 rsf.wire sw4 0 split2 0
+40 rsf.wire split2 0 xor 1
+40 rsf.wire split2 1 blocker 1
+40 rsf.wire split2 2 siren 0
+40 rsf.wire xor 0 blocker 0
+40 rsf.wire blocker 0 bat2 0
+64 rsf.call sw1 SetSwitch true
+160 rsf.call sw3 SetSwitch true
+256 rsf.call sw2 SetSwitch true
+320 rsf.call sw4 SetSwitch true
+480 rsf.call timer SwitchPressed
+640 rsf.call bat SetCharge 600
+720 rsf.call sw4 SetSwitch false
+800 rsf.call sw1 SetSwitch false
+1200 rsf.call sw3 SetSwitch false
+1210 rsf.call sw1 SetSwitch true
+1300 rsf.call timer SwitchPressed
+1400 rsf.call split Disconnect 1 false
+1500 rsf.wire split 1 branch 0
+1600 rsf.call sw4 Kill
+1700 rsf.call sw2 SetSwitch false
+1704 rsf.call sw2 SetSwitch true
+1708 rsf.call sw2 SetSwitch false
+1712 rsf.call sw2 SetSwitch true
+1716 rsf.call sw2 SetSwitch false
+1720 rsf.call sw2 SetSwitch true
+1724 rsf.call sw2 SetSwitch false
+1728 rsf.call sw2 SetSwitch true
+2000 rsf.call branch SetBranchOffPower 50
+2100 rsf.call sw1 SetSwitch false
+2200 rsf.call bat SetCharge 0

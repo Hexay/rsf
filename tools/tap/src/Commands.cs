@@ -44,6 +44,7 @@ namespace Rsf.Tap
             };
             clear.Call = ClearBodies;
             Add(clear);
+            Scenario.Register(Add);
         }
 
         /// Bodies left by earlier windows are PhysX rigidbodies ours cannot follow (docs/physics/PHYSICS.md § Dropped bodies).

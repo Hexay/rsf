@@ -30,6 +30,17 @@ namespace Rsf.Tap
             public int UserArg;
             /// Shared by the fn's overloads.
             public Budget Budget;
+            public VectorSpec Vector;
+        }
+
+        /// One probed call in flight: the record so far, and for a vector probe its `pre` snapshot.
+        private sealed class Call
+        {
+            public StringBuilder Sb;
+            public Bound B;
+            public List<object> Nodes;
+            public string Pre;
+            public bool Skip;
         }
 
         private sealed class Budget
@@ -71,12 +82,16 @@ namespace Rsf.Tap
                 var methods = type == null ? new List<MethodInfo>()
                     : AccessTools.GetDeclaredMethods(type).Where(m => m.Name == name && !m.IsAbstract && !m.IsGenericMethodDefinition).ToList();
                 if (methods.Count == 0) Debug.LogWarning("[rsf-tap] probe fn missing: " + spec.Fn);
+                var targets = methods.Select(m => (spec.Fn, m)).ToList();
+                if (spec.Overrides && type != null) targets.AddRange(Overrides(type, methods));
                 var budget = new Budget { Cap = spec.Cap };
-                foreach (var m in methods)
+                var vector = VectorSpec.Bind(spec);
+                foreach (var (fn, m) in targets)
                 {
+                    if (Bounds.ContainsKey(m)) continue;
                     try
                     {
-                        Bounds[m] = Bind(spec, m, budget);
+                        Bounds[m] = Bind(spec, fn, m, budget, vector);
                         var ret = spec.Ret && m.ReturnType != typeof(void);
                         harmony.Patch(m, prefix: prefix, finalizer: ret ? finRet : fin);
                         patched++;
@@ -87,7 +102,22 @@ namespace Rsf.Tap
             Debug.Log($"[rsf-tap] probes: {patched} methods patched from {path}");
         }
 
-        private static Bound Bind(ProbeSpec spec, MethodInfo m, Budget budget)
+        /// Every subclass's declared override of `methods` (same name and parameters), as `Sub.Method`.
+        private static IEnumerable<(string, MethodInfo)> Overrides(Type type, List<MethodInfo> methods)
+        {
+            Type[] all;
+            try { all = type.Assembly.GetTypes(); }
+            catch (ReflectionTypeLoadException ex) { all = ex.Types.Where(t => t != null).ToArray(); }
+            foreach (var sub in all.Where(t => t.IsSubclassOf(type)))
+                foreach (var m in methods)
+                {
+                    var ps = m.GetParameters().Select(p => p.ParameterType).ToArray();
+                    var o = sub.GetMethod(m.Name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly, null, ps, null);
+                    if (o != null && !o.IsAbstract) yield return (sub.FullName + "." + m.Name, o);
+                }
+        }
+
+        private static Bound Bind(ProbeSpec spec, string fn, MethodInfo m, Budget budget, VectorSpec vector)
         {
             var ps = m.GetParameters();
             int Index(string n) => n == "this" ? (m.IsStatic ? Missing : This) : Array.FindIndex(ps, p => p.Name == n) is var i && i >= 0 ? i : Missing;
@@ -95,7 +125,8 @@ namespace Rsf.Tap
                 ?? ps.Where(p => ProbeValue.IsSimple(p.ParameterType)).Select(p => (p.Name, p.Position));
             return new Bound
             {
-                Fn = spec.Fn,
+                Fn = fn,
+                Vector = vector,
                 Args = args.ToArray(),
                 Watch = spec.Watch.Select(w => { var s = w.Split('.'); return (w, Index(s[0]), s); }).ToArray(),
                 UserArg = Array.FindIndex(ps, p => typeof(BasePlayer).IsAssignableFrom(p.ParameterType.IsByRef ? p.ParameterType.GetElementType() : p.ParameterType)),
@@ -103,7 +134,7 @@ namespace Rsf.Tap
             };
         }
 
-        private static void Prefix(object __instance, object[] __args, MethodBase __originalMethod, out StringBuilder __state)
+        private static void Prefix(object __instance, object[] __args, MethodBase __originalMethod, out Call __state)
         {
             __state = null;
             if (_out == null || Thread.CurrentThread.ManagedThreadId != _mainThread || !Bounds.TryGetValue(__originalMethod, out var b)) return;
@@ -111,6 +142,16 @@ namespace Rsf.Tap
             var now = TapWriter.Seconds();
             if (OverBudget(b, now))
             {
+                // A vector probe's skipped call still nests: `replay vectors` must not hand its
+                // children to the next record of this depth.
+                if (b.Vector != null)
+                {
+                    var skip = new StringBuilder(96);
+                    skip.Append("{\"seq\":").Append(_seq++).Append(",\"fn\":");
+                    ProbeValue.Str(skip, b.Fn);
+                    skip.Append(",\"depth\":").Append(_depth++).Append(",\"skip\":true");
+                    __state = new Call { Sb = skip, B = b, Skip = true };
+                }
                 _ticks += Stopwatch.GetTimestamp() - t0;
                 return;
             }
@@ -129,7 +170,13 @@ namespace Rsf.Tap
                 Field(sb, ref first, name, i == Missing ? null : i == This ? __instance : __args[i]);
             foreach (var (key, root, members) in b.Watch)
                 Field(sb, ref first, key, root == Missing ? null : ProbeValue.Walk(root == This ? __instance : __args[root], members, 1));
-            __state = sb;
+            __state = new Call { Sb = sb, B = b };
+            if (b.Vector != null)
+            {
+                var pre = new StringBuilder(512);
+                __state.Nodes = ProbeState.Snapshot(pre, b.Vector, ProbeState.Roots(b.Vector, __instance, __args), "pre", entry: true);
+                __state.Pre = pre.ToString();
+            }
             _ticks += Stopwatch.GetTimestamp() - t0;
         }
 
@@ -167,29 +214,43 @@ namespace Rsf.Tap
             ProbeValue.Append(sb, value);
         }
 
-        private static Exception Finalizer(Exception __exception, StringBuilder __state)
+        private static Exception Finalizer(Exception __exception, Call __state)
         {
-            if (__state != null) Finish(__state, false, null);
+            if (__state != null) Finish(__state, false, null, __exception != null);
             return __exception;
         }
 
-        private static Exception FinalizerRet(Exception __exception, StringBuilder __state, object __result)
+        private static Exception FinalizerRet(Exception __exception, Call __state, object __result)
         {
-            if (__state != null) Finish(__state, true, __exception == null ? __result : null);
+            if (__state != null) Finish(__state, true, __exception == null ? __result : null, __exception != null);
             return __exception;
         }
 
-        private static void Finish(StringBuilder sb, bool hasRet, object ret)
+        private static void Finish(Call call, bool hasRet, object ret, bool threw)
         {
             var t0 = Stopwatch.GetTimestamp();
             _depth--;
+            var sb = call.Sb;
+            if (call.Skip)
+            {
+                Write(sb.Append("}\n"));
+                _ticks += Stopwatch.GetTimestamp() - t0;
+                return;
+            }
             if (hasRet)
             {
                 if (sb[sb.Length - 1] != '{') sb.Append(',');
                 sb.Append("\"ret\":");
                 ProbeValue.Append(sb, ret);
             }
-            sb.Append("}}\n");
+            sb.Append('}');
+            if (call.Pre != null)
+            {
+                sb.Append(call.Pre);
+                ProbeState.Snapshot(sb, call.B.Vector, call.Nodes, "post", entry: false);
+                if (threw) sb.Append(",\"threw\":true");
+            }
+            sb.Append("}\n");
             Write(sb);
             _ticks += Stopwatch.GetTimestamp() - t0;
         }

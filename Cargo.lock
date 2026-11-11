@@ -4851,6 +4851,7 @@ dependencies = [
  "rsf-proto",
  "rsf-raknet",
  "rsf-server",
+ "rsf-vectors",
  "serde",
  "serde_json",
  "tokio",
@@ -4951,6 +4952,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "rsf-io"
+version = "0.1.0"
+dependencies = [
+ "rsf-vectors",
+ "serde_json",
+]
+
+[[package]]
 name = "rsf-map"
 version = "0.1.0"
 dependencies = [
@@ -5042,6 +5051,14 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "unicode-normalization",
+]
+
+[[package]]
+name = "rsf-vectors"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

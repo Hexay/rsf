@@ -55,6 +55,7 @@ namespace Rsf.Tap
                 }
                 LoopbackAuth.Arm(_harmony);
                 Commands.Arm(_harmony, _tap);
+                Scenario.Arm();
                 DetMode.Arm(_harmony, _dir);
                 // Last: it patches every Assembly-CSharp method, the hooks above included.
                 CensusTap.Arm(_harmony, _dir);
@@ -99,6 +100,7 @@ namespace Rsf.Tap
             {
                 if (_tap == null) return;
                 DetMode.Frame();
+                Scenario.Frame();
                 CensusTap.Tick();
                 if (!_started && Rust.Application.isServerStarted && !Rust.Application.isLoading)
                 {

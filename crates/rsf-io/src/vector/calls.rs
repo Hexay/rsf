@@ -1,0 +1,162 @@
+//! Vanilla `Type.Method` → the port, called with the vector's recorded arguments.
+
+use serde_json::{Map, Value};
+
+use crate::graph::{Io, QueueType};
+use crate::trace::ToVal;
+use crate::{base, battery, conn, dividers, doors, gates, lights, switches, virt};
+
+type Args<'a> = &'a Map<String, Value>;
+pub type Call = fn(&mut Io, Option<u64>, Args) -> Result<Option<Value>, String>;
+
+fn this(ent: Option<u64>, io: &Io) -> Result<u64, String> {
+    ent.filter(|e| io.nodes.contains_key(e)).ok_or_else(|| "no `this` node".to_string())
+}
+
+fn int(a: Args, k: &str) -> Result<i32, String> {
+    a.get(k).and_then(Value::as_i64).map(|x| x as i32).ok_or(format!("arg {k}"))
+}
+
+fn boolean(a: Args, k: &str) -> Result<bool, String> {
+    a.get(k).and_then(Value::as_bool).ok_or(format!("arg {k}"))
+}
+
+fn real(a: Args, k: &str) -> Result<f32, String> {
+    a.get(k).and_then(rsf_vectors::format::f32_of).ok_or(format!("arg {k}"))
+}
+
+fn id(a: Args, k: &str) -> Result<u64, String> {
+    a.get(k).and_then(Value::as_u64).ok_or(format!("arg {k}"))
+}
+
+macro_rules! table {
+    ($($name:literal => |$io:ident, $t:ident, $a:ident| $body:expr;)*) => {
+        pub fn get(f: &str) -> Option<Call> {
+            Some(match f {
+                $($name => {
+                    fn call($io: &mut Io, ent: Option<u64>, $a: Args) -> Result<Option<Value>, String> {
+                        let $t = this(ent, $io);
+                        let _ = &$t;
+                        let _ = &$a;
+                        Ok(ToVal::to_val(&$body))
+                    }
+                    call
+                })*
+                _ => return None,
+            })
+        }
+    };
+}
+
+fn queue(a: Args) -> Result<QueueType, String> {
+    QueueType::from_i64(int(a, "type")? as i64).ok_or("queue type".into())
+}
+
+table! {
+    "IOEntity.UpdateFromInput" => |io, t, a| base::update_from_input(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "IOEntity.UpdateOutputs" => |io, t, a| base::update_outputs(io, t?);
+    "IOEntity.UpdateHasPower" => |io, t, a| base::update_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "IOEntity.GetHasPower" => |io, t, a| base::get_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "IOEntity.IOStateChanged" => |io, t, a| base::io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "IOEntity.MarkDirty" => |io, t, a| base::mark_dirty(io, t?);
+    "IOEntity.MarkDirtyForceUpdateOutputs" => |io, t, a| base::mark_dirty_force_update_outputs(io, t?);
+    "IOEntity.TouchInternal" => |io, t, a| base::touch_internal(io, t?);
+    "IOEntity.ShouldUpdateOutputs" => |io, t, a| base::should_update_outputs(io, t?);
+    "IOEntity.SendChangedToRoot" => |io, t, a| base::send_changed_to_root(io, t?, boolean(a, "forceUpdate")?);
+    "IOEntity.OnCircuitChanged" => |io, t, a| base::on_circuit_changed(io, t?, boolean(a, "forceUpdate")?);
+    "IOEntity.UpdateUsedOutputs" => |io, t, a| base::update_used_outputs(io, t?);
+    "IOEntity.GetPassthroughAmount" => |io, t, a| base::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "IOEntity.GetCurrentEnergy" => |io, t, a| base::get_current_energy(io, t?);
+    "IOEntity.CalculateCurrentEnergy" => |io, t, a| base::calculate_current_energy(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "IOEntity.DesiredPower" => |io, t, a| base::desired_power(io, t?, int(a, "inputIndex")?);
+    "IOEntity.IsFlickering" => |io, t, a| base::is_flickering(io, t?);
+    "IOEntity.ProcessQueue" => |io, t, a| base::process_queue(io);
+    "IOEntity.GetFrameBudgetForQueue" => |io, t, a| base::get_frame_budget_for_queue(io, queue(a)?);
+    "IOEntity.Init" => |io, t, a| conn::init(io, t?);
+    "IOEntity.ConnectTo" => |io, t, a| conn::connect_to(io, t?, id(a, "entity")?, int(a, "outputIndex")?, int(a, "inputIndex")?);
+    "IOEntity.Disconnect" => |io, t, a| conn::disconnect(io, t?, int(a, "index")?, boolean(a, "isInput")?);
+    "IOEntity.ClearConnections" => |io, t, a| conn::clear_connections(io, t?);
+    "IOEntity.IsConnectedTo" => |io, t, a| conn::is_connected_to(io, t?, id(a, "entity")?, a.get("slot").and_then(Value::as_i64).map(|s| s as i32), int(a, "depth")?, boolean(a, "defaultReturn")?);
+    "ANDSwitch.UpdateFromInput" => |io, t, a| gates::and_update_from_input(io, t?, int(a, "inputAmount")?, int(a, "slot")?);
+    "ORSwitch.UpdateFromInput" => |io, t, a| gates::or_update_from_input(io, t?, int(a, "inputAmount")?, int(a, "slot")?);
+    "XORSwitch.UpdateFromInput" => |io, t, a| gates::xor_update_from_input(io, t?, int(a, "inputAmount")?, int(a, "slot")?);
+    "XORSwitch.UpdateFlags" => |io, t, a| gates::xor_update_flags(io, t?, boolean(a, "networkUpdate")?);
+    "ElectricalCombiner.UpdateFromInput" => |io, t, a| gates::combiner_update_from_input(io, t?, int(a, "inputAmount")?, int(a, "slot")?);
+    "ElectricalBlocker.UpdateFromInput" => |io, t, a| gates::blocker_update_from_input(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "ElectricalBlocker.UpdateBlocked" => |io, t, a| gates::blocker_update_blocked(io, t?);
+    "ANDSwitch.UpdateHasPower" => |io, t, a| gates::update_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "ORSwitch.UpdateHasPower" => |io, t, a| gates::update_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "XORSwitch.UpdateHasPower" => |io, t, a| gates::update_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "ElectricalCombiner.UpdateHasPower" => |io, t, a| gates::update_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "ElectricalBlocker.UpdateHasPower" => |io, t, a| gates::update_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "ORSwitch.IOStateChanged" => |io, t, a| gates::io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "XORSwitch.IOStateChanged" => |io, t, a| gates::io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "ElectricalBlocker.IOStateChanged" => |io, t, a| gates::io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "ANDSwitch.WantsPower" => |io, t, a| gates::wants_power(io, t?, int(a, "inputIndex")?);
+    "ORSwitch.WantsPower" => |io, t, a| gates::wants_power(io, t?, int(a, "inputIndex")?);
+    "XORSwitch.WantsPower" => |io, t, a| gates::wants_power(io, t?, int(a, "inputIndex")?);
+    "ElectricalBlocker.WantsPower" => |io, t, a| gates::wants_power(io, t?, int(a, "inputIndex")?);
+    "ANDSwitch.GetPassthroughAmount" => |io, t, a| gates::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "ORSwitch.GetPassthroughAmount" => |io, t, a| gates::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "XORSwitch.GetPassthroughAmount" => |io, t, a| gates::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "ElectricalCombiner.GetPassthroughAmount" => |io, t, a| gates::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "ElectricalBlocker.GetPassthroughAmount" => |io, t, a| gates::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "Splitter.GetPassthroughAmount" => |io, t, a| dividers::splitter_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "Splitter.OnCircuitChanged" => |io, t, a| dividers::splitter_on_circuit_changed(io, t?, boolean(a, "forceUpdate")?);
+    "ElectricalBranch.GetPassthroughAmount" => |io, t, a| dividers::branch_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "ElectricalBranch.SetBranchOffPower" => |io, t, a| dividers::branch_set_branch_off_power(io, t?, int(a, "power")?);
+    "ElectricBattery.GetCurrentEnergy" => |io, t, a| battery::get_current_energy(io, t?);
+    "ElectricBattery.GetPassthroughAmount" => |io, t, a| battery::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "ElectricBattery.WantsPower" => |io, t, a| battery::wants_power(io, t?, int(a, "inputIndex")?);
+    "ElectricBattery.DesiredPower" => |io, t, a| battery::desired_power(io, t?, int(a, "inputIndex")?);
+    "ElectricBattery.IOStateChanged" => |io, t, a| battery::io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "ElectricBattery.OnCircuitChanged" => |io, t, a| battery::on_circuit_changed(io, t?, boolean(a, "forceUpdate")?);
+    "ElectricBattery.GetDrain" => |io, t, a| battery::get_drain(io, t?);
+    "ElectricBattery.CheckDischarge" => |io, t, a| battery::check_discharge(io, t?);
+    "ElectricBattery.SetPassthroughOn" => |io, t, a| battery::set_passthrough_on(io, t?, boolean(a, "wantsOn")?);
+    "ElectricBattery.TickUsage" => |io, t, a| battery::tick_usage(io, t?);
+    "ElectricBattery.ChargeChanged" => |io, t, a| battery::charge_changed(io, t?, real(a, "oldCharge")?);
+    "ElectricBattery.SetCharge" => |io, t, a| battery::set_charge(io, t?, real(a, "charge")?);
+    "ElectricBattery.AddCharge" => |io, t, a| battery::add_charge(io, t?);
+    "ElectricSwitch.WantsPower" => |io, t, a| switches::switch_wants_power(io, t?, int(a, "inputIndex")?);
+    "ElectricSwitch.GetPassthroughAmount" => |io, t, a| switches::switch_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "ElectricSwitch.CalculateCurrentEnergy" => |io, t, a| switches::switch_calculate_current_energy(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "ElectricSwitch.UpdateHasPower" => |io, t, a| switches::switch_update_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "ElectricSwitch.SetSwitch" => |io, t, a| switches::switch_set_switch(io, t?, boolean(a, "state")?);
+    "TimerSwitch.WantsPassthroughPower" => |io, t, a| switches::timer_wants_passthrough_power(io, t?);
+    "TimerSwitch.GetPassthroughAmount" => |io, t, a| switches::timer_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "TimerSwitch.WantsPower" => |io, t, a| switches::timer_wants_power(io, t?, int(a, "inputIndex")?);
+    "TimerSwitch.UpdateHasPower" => |io, t, a| switches::timer_update_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "TimerSwitch.UpdateFromInput" => |io, t, a| switches::timer_update_from_input(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "TimerSwitch.SwitchPressed" => |io, t, a| switches::timer_switch_pressed(io, t?);
+    "TimerSwitch.AdvanceTime" => |io, t, a| switches::timer_advance(io, t?);
+    "TimerSwitch.StartTimer" => |io, t, a| switches::timer_start(io, t?);
+    "TimerSwitch.EndTimer" => |io, t, a| switches::timer_end(io, t?);
+    "ElectricGenerator.GetCurrentEnergy" => |io, t, a| switches::generator_get_current_energy(io, t?);
+    "ElectricGenerator.CalculateCurrentEnergy" => |io, t, a| switches::generator_calculate_current_energy(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "ElectricGenerator.GetHasPower" => |io, t, a| switches::generator_get_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "ElectricGenerator.GetPassthroughAmount" => |io, t, a| switches::generator_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "ElectricGenerator.UpdateOutputs" => |io, t, a| switches::generator_update_outputs(io, t?);
+    "DoorManipulator.IOStateChanged" => |io, t, a| doors::io_state_changed(io, paired(io, t?)?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "DoorManipulator.DoAction" => |io, t, a| doors::do_action(io, paired(io, t?)?, int(a, "action")?);
+    "CustomDoorManipulator.UpdateFromInput" => |io, t, a| doors::custom_update_from_input(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "CustomDoorManipulator.UpdateHasPower" => |io, t, a| doors::custom_update_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "CustomDoorManipulator.IOStateChanged" => |io, t, a| doors::custom_io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "CustomDoorManipulator.WantsPower" => |io, t, a| doors::custom_wants_power(io, t?, int(a, "inputIndex")?);
+    "CustomDoorManipulator.DoAction" => |io, t, a| doors::custom_do_action(io, t?, int(a, "action")?);
+    "IOEntity.ResetIOState" => |io, t, a| base::reset_io_state(io, t?);
+    "ElectricSwitch.ResetIOState" => |io, t, a| switches::switch_reset_io_state(io, t?);
+    "TimerSwitch.ResetIOState" => |io, t, a| switches::timer_reset_io_state(io, t?);
+    "SimpleLight.ResetIOState" => |io, t, a| lights::reset_io_state(io, t?);
+    "SimpleLight.IOStateChanged" => |io, t, a| lights::io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "IOEntity.WantsPower" =>|io, t, a| virt::wants_power(io, t?, int(a, "inputIndex")?);
+    "IOEntity.WantsPassthroughPower" => |io, t, a| virt::wants_passthrough_power(io, t?);
+}
+
+/// DoAction without a paired door searches with a physics query (not ported).
+fn paired(io: &Io, t: u64) -> Result<u64, String> {
+    match &io.n(t).kind {
+        crate::kind::Kind::DoorManipulator(d) if d.target_door.is_some_and(|x| io.nodes.contains_key(&x)) => Ok(t),
+        _ => Err("door search (physics)".into()),
+    }
+}

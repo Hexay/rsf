@@ -1,0 +1,139 @@
+//! probe.jsonl → `<out>/<Type.Method>.jsonl`. Records arrive in exit order, so a call's probed
+//! callees are the records one level deeper written since the previous record at its depth.
+//! `post` is stored as a diff: only nodes with a changed field (just those fields), new nodes whole,
+//! changed statics, and the Random state when it moved.
+
+use std::collections::{BTreeMap, HashMap};
+use std::io::{BufRead, BufReader, Write};
+use std::path::Path;
+
+use serde_json::{Map, Value};
+
+use crate::format::{Call, Node, Snap, Vector};
+
+pub struct Options {
+    /// Vectors kept per fn.
+    pub cap: usize,
+    /// Vectors kept per (fn, `this` type, outcome shape).
+    pub per_shape: usize,
+}
+
+#[derive(Default)]
+pub struct Summary {
+    pub records: usize,
+    pub vectors: usize,
+    /// fn → (seen, kept).
+    pub per_fn: BTreeMap<String, (usize, usize)>,
+}
+
+struct Pending {
+    call: Call,
+    skip: bool,
+}
+
+pub fn extract(probe: &Path, out: &Path, opt: &Options) -> Result<Summary, String> {
+    let file = std::fs::File::open(probe).map_err(|e| format!("{}: {e}", probe.display()))?;
+    let run = probe.parent().and_then(|p| p.file_name()).map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let mut pending: Vec<Vec<Pending>> = Vec::new();
+    let mut kept: BTreeMap<String, Vec<Vector>> = BTreeMap::new();
+    let mut shapes: HashMap<(String, String), usize> = HashMap::new();
+    let mut sum = Summary::default();
+    for line in BufReader::new(file).lines() {
+        let line = line.map_err(|e| e.to_string())?;
+        let Ok(rec) = serde_json::from_str::<Value>(&line) else { continue };
+        if rec.get("capped").is_some() {
+            continue;
+        }
+        sum.records += 1;
+        let depth = rec.get("depth").and_then(Value::as_u64).unwrap_or(0) as usize;
+        if pending.len() <= depth + 1 {
+            pending.resize_with(depth + 2, Vec::new);
+        }
+        let kids = std::mem::take(&mut pending[depth + 1]);
+        let f = rec.get("fn").and_then(Value::as_str).unwrap_or("").to_string();
+        let skip = rec.get("skip").is_some();
+        let ent = rec.get("ent").and_then(Value::as_u64);
+        let mut args = rec.get("v").and_then(Value::as_object).cloned().unwrap_or_default();
+        let ret = args.remove("ret");
+        if depth > 0 {
+            pending[depth].push(Pending { call: Call { f: f.clone(), ent, args: args.clone(), ret: ret.clone() }, skip });
+        }
+        if skip || rec.get("threw").is_some() {
+            continue;
+        }
+        let (Some(pre), Some(post)) = (rec.get("pre"), rec.get("post")) else { continue };
+        let (Ok(pre), Ok(post)) = (serde_json::from_value::<Snap>(pre.clone()), serde_json::from_value::<Snap>(post.clone())) else {
+            continue;
+        };
+        let seq = rec.get("seq").and_then(Value::as_u64).unwrap_or(0);
+        let partial = kids.iter().any(|k| k.skip);
+        let post = diff(&pre, post);
+        let v = Vector { f: f.clone(), ent, args, ret, pre, post, calls: kids.into_iter().map(|k| k.call).collect(), partial, src: format!("{run}#{seq}") };
+        // An overload forwarding to its namesake (same fn name, `this` and args): the inner record
+        // is the vector; the outer can't tell the port which overload it is.
+        if let [only] = v.calls.as_slice()
+            && only.f == v.f
+            && only.ent == v.ent
+            && only.args == v.args
+        {
+            continue;
+        }
+        let e = sum.per_fn.entry(f.clone()).or_default();
+        e.0 += 1;
+        let list = kept.entry(f.clone()).or_default();
+        let n = shapes.entry((f, shape(&v))).or_default();
+        if list.len() < opt.cap && *n < opt.per_shape {
+            *n += 1;
+            e.1 += 1;
+            list.push(v);
+        }
+    }
+    std::fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))?;
+    for (f, list) in &kept {
+        let path = out.join(format!("{f}.jsonl"));
+        let mut w = std::io::BufWriter::new(std::fs::File::create(&path).map_err(|e| format!("{}: {e}", path.display()))?);
+        for v in list {
+            let line = serde_json::to_string(v).map_err(|e| e.to_string())?;
+            writeln!(w, "{line}").map_err(|e| e.to_string())?;
+            sum.vectors += 1;
+        }
+    }
+    Ok(sum)
+}
+
+/// `post` minus what equals `pre`.
+fn diff(pre: &Snap, post: Snap) -> Snap {
+    let nodes = post
+        .nodes
+        .into_iter()
+        .filter_map(|n| {
+            let Some(old) = n.id.and_then(|id| pre.node(id)) else { return Some(n) };
+            let v: Map<String, Value> = n.v.into_iter().filter(|(k, val)| old.v.get(k) != Some(val)).collect();
+            let inv = if n.inv != old.inv { n.inv } else { None };
+            (!v.is_empty() || inv.is_some()).then_some(Node { id: n.id, ty: n.ty, v, inv })
+        })
+        .collect();
+    let s = post.s.into_iter().filter(|(k, val)| pre.s.get(k) != Some(val)).collect();
+    let rng = if post.rng != pre.rng { post.rng } else { None };
+    Snap { nodes, s, clk: None, rng }
+}
+
+/// The outcome's shape: `this` type, what changed (positions, not values), return value, callees.
+fn shape(v: &Vector) -> String {
+    let ty = v.this().map(|n| n.ty.as_str()).unwrap_or("");
+    let mut s = format!("{ty}|ret={}|", v.ret.as_ref().map(Value::to_string).unwrap_or_default());
+    for n in &v.post.nodes {
+        let rel = if n.id == v.ent { "this".to_string() } else { n.ty.clone() };
+        let mut keys: Vec<&String> = n.v.keys().collect();
+        keys.sort();
+        s.push_str(&format!("{rel}:{keys:?}{};", if n.inv.is_some() { "+inv" } else { "" }));
+    }
+    let mut statics: Vec<&String> = v.post.s.keys().collect();
+    statics.sort();
+    s.push_str(&format!("s:{statics:?}|rng:{}|", v.post.rng.is_some()));
+    for c in &v.calls {
+        s.push_str(&c.f);
+        s.push(',');
+    }
+    s
+}

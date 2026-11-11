@@ -1,0 +1,114 @@
+//! One vector per line of `data/vectors/<Type.Method>.jsonl`.
+
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Vector {
+    #[serde(rename = "fn")]
+    pub f: String,
+    /// Net id of `this`; null for statics and non-networkables.
+    pub ent: Option<u64>,
+    /// Parameters (and `watch` paths) by name, read at entry.
+    #[serde(default)]
+    pub args: Map<String, Value>,
+    /// Absent: void or not recorded; null: the call threw or returned null.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ret: Option<Value>,
+    pub pre: Snap,
+    pub post: Snap,
+    /// Direct probed callees in call order (vanilla's probe set: a callee not probed is invisible).
+    #[serde(default)]
+    pub calls: Vec<Call>,
+    /// Some callee was over its probe cap: `calls` is incomplete, don't compare it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub partial: bool,
+    /// `<run>#<seq>`.
+    #[serde(default)]
+    pub src: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct Snap {
+    /// `this` first, then the graph in breadth-first order.
+    #[serde(default)]
+    pub nodes: Vec<Node>,
+    /// Static paths.
+    #[serde(default)]
+    pub s: Map<String, Value>,
+    /// Entry only: `[Time.time bits, realtimeSinceStartup bits, frameCount]`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clk: Option<(Value, Value, i64)>,
+    /// `UnityEngine.Random.state` words.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rng: Option<[i64; 4]>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Node {
+    pub id: Option<u64>,
+    #[serde(rename = "type")]
+    pub ty: String,
+    /// `state` paths (and `@Base` fields) by name.
+    pub v: Map<String, Value>,
+    /// Pending invoke method names, sorted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub inv: Option<Vec<String>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Call {
+    #[serde(rename = "fn")]
+    pub f: String,
+    pub ent: Option<u64>,
+    #[serde(default)]
+    pub args: Map<String, Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ret: Option<Value>,
+}
+
+impl Vector {
+    /// `this`'s entry node.
+    pub fn this(&self) -> Option<&Node> {
+        self.pre.nodes.first()
+    }
+}
+
+impl Snap {
+    pub fn node(&self, id: u64) -> Option<&Node> {
+        self.nodes.iter().find(|n| n.id == Some(id))
+    }
+
+    pub fn realtime(&self) -> Option<f32> {
+        self.clk.as_ref().and_then(|c| f32_of(&c.1))
+    }
+
+    pub fn time(&self) -> Option<f32> {
+        self.clk.as_ref().and_then(|c| f32_of(&c.0))
+    }
+
+    pub fn frame(&self) -> Option<i64> {
+        self.clk.as_ref().map(|c| c.2)
+    }
+}
+
+pub fn load(path: &Path) -> Result<Vec<Vector>, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    text.lines()
+        .filter(|l| !l.trim().is_empty())
+        .enumerate()
+        .map(|(i, l)| serde_json::from_str(l).map_err(|e| format!("{}:{}: {e}", path.display(), i + 1)))
+        .collect()
+}
+
+/// A probe float: its bits as `"0x3f800000"`.
+pub fn f32_of(v: &Value) -> Option<f32> {
+    let s = v.as_str()?.strip_prefix("0x")?;
+    u32::from_str_radix(s, 16).ok().map(f32::from_bits)
+}
+
+pub fn f32_val(f: f32) -> Value {
+    Value::String(format!("0x{:08x}", f.to_bits()))
+}

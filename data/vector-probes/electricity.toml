@@ -1,0 +1,237 @@
+# Vector probes for the electricity pilot (docs/net/PROBES.md § Vectors): each call records the
+# connected IO graph's state at entry and exit. Run: tools/vectors-run.sh (RSF_PROBES=this file).
+# `overrides` probes every subclass override under its own Type.Method.
+
+[[probe]]
+fn = "IOEntity.UpdateFromInput"
+overrides = true
+state = ["@IOEntity", "flags", "IsDestroyed", "sourceItem.itemid", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "entityRef.uid"]
+graph = ["inputs.*.connectedTo.entityRef.uid", "outputs.*.connectedTo.entityRef.uid", "targetDoor"]
+statics = ["IOEntity._processQueues", "IOEntity.responsetime", "IOEntity.backtracking", "IOEntity._infinitePower", "Powergrid.enabled", "PowergridManager.ServerInstance.isSpawned"]
+clock = true
+rng = true
+invokes = true
+cap = 200
+
+[[probe]]
+fn = "IOEntity.UpdateOutputs"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+cap = 200
+
+[[probe]]
+fn = "IOEntity.UpdateHasPower"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+cap = 200
+
+[[probe]]
+fn = "IOEntity.IOStateChanged"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+cap = 200
+
+[[probe]]
+fn = "IOEntity.MarkDirty"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+cap = 200
+
+[[probe]]
+fn = "IOEntity.MarkDirtyForceUpdateOutputs"
+like = "IOEntity.UpdateFromInput"
+cap = 200
+
+[[probe]]
+fn = "IOEntity.TouchInternal"
+like = "IOEntity.UpdateFromInput"
+cap = 200
+
+[[probe]]
+fn = "IOEntity.ShouldUpdateOutputs"
+like = "IOEntity.UpdateFromInput"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "IOEntity.SendChangedToRoot"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+cap = 200
+
+[[probe]]
+fn = "IOEntity.OnCircuitChanged"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+cap = 200
+
+[[probe]]
+fn = "IOEntity.UpdateUsedOutputs"
+like = "IOEntity.UpdateFromInput"
+cap = 200
+
+[[probe]]
+fn = "IOEntity.Init"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+cap = 200
+
+[[probe]]
+fn = "IOEntity.ConnectTo"
+like = "IOEntity.UpdateFromInput"
+args = ["outputIndex", "inputIndex", "entity"]
+
+[[probe]]
+fn = "IOEntity.Disconnect"
+like = "IOEntity.UpdateFromInput"
+ret = true
+
+[[probe]]
+fn = "IOEntity.ClearConnections"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "IOEntity.ResetIOState"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "IOEntity.GetPassthroughAmount"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+ret = true
+cap = 100
+
+[[probe]]
+fn = "IOEntity.GetCurrentEnergy"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+ret = true
+cap = 100
+
+[[probe]]
+fn = "IOEntity.CalculateCurrentEnergy"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+ret = true
+cap = 100
+
+[[probe]]
+fn = "IOEntity.GetHasPower"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+ret = true
+cap = 100
+
+[[probe]]
+fn = "IOEntity.DesiredPower"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+ret = true
+cap = 100
+
+[[probe]]
+fn = "IOEntity.WantsPower"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+ret = true
+cap = 100
+
+[[probe]]
+fn = "IOEntity.WantsPassthroughPower"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+ret = true
+cap = 100
+
+[[probe]]
+fn = "IOEntity.IsFlickering"
+like = "IOEntity.UpdateFromInput"
+ret = true
+cap = 100
+
+[[probe]]
+fn = "IOEntity.IsConnectedTo"
+like = "IOEntity.UpdateFromInput"
+args = ["entity", "slot", "depth", "defaultReturn"]
+ret = true
+cap = 100
+
+[[probe]]
+fn = "IOEntity.GetFrameBudgetForQueue"
+args = ["type"]
+ret = true
+statics = ["IOEntity.frameBudgetElectricHighPriorityMs", "IOEntity.frameBudgetElectricLowPriorityMs", "IOEntity.frameBudgetFluidMs", "IOEntity.frameBudgetKineticMs", "IOEntity.frameBudgetGenericMs", "IOEntity.frameBudgetIndustrialMs"]
+cap = 50
+
+[[probe]]
+fn = "IOEntity.ProcessQueue"
+like = "IOEntity.UpdateFromInput"
+cap = 100
+
+[[probe]]
+fn = "ElectricBattery.GetDrain"
+like = "IOEntity.UpdateFromInput"
+ret = true
+cap = 100
+
+[[probe]]
+fn = "ElectricBattery.CheckDischarge"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "ElectricBattery.SetPassthroughOn"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "ElectricBattery.TickUsage"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "ElectricBattery.ChargeChanged"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "ElectricBattery.AddCharge"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "ElectricBattery.SetCharge"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "ElectricSwitch.SetSwitch"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "ElectricalBranch.SetBranchOffPower"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "ElectricalBlocker.UpdateBlocked"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "XORSwitch.UpdateFlags"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "TimerSwitch.SwitchPressed"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "TimerSwitch.AdvanceTime"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "TimerSwitch.StartTimer"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "TimerSwitch.EndTimer"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "DoorManipulator.DoAction"
+overrides = true
+like = "IOEntity.UpdateFromInput"

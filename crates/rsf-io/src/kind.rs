@@ -1,0 +1,157 @@
+//! Per-class state of the ported IOEntity subclasses, and which class a vanilla type name is.
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Kind {
+    /// IOEntity with none of the logic overrides: `ConsumptionAmount` only.
+    Plain { consumption: i32 },
+    Generator(Generator),
+    Battery(Battery),
+    Switch,
+    Branch { branch_amount: i32 },
+    Splitter,
+    And(Pair),
+    Or(Pair),
+    Xor(Xor),
+    Combiner([i32; 3]),
+    Blocker(Pair),
+    Timer(Timer),
+    DoorManipulator(DoorManipulator),
+    CustomDoor(CustomDoor),
+    /// SimpleLight:`powerConsumption` (OrientableLight: 5).
+    Light { consumption: i32 },
+    /// A class whose logic isn't ported: present as a graph node; any virtual call into it panics
+    /// with [`UNPORTED`] (the vector harness skips those vectors).
+    Unported(String),
+}
+
+/// Panic payload prefix for a call into an `Unported` class.
+pub const UNPORTED: &str = "unported class ";
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Pair {
+    pub input1_amount: i32,
+    pub input2_amount: i32,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Xor {
+    pub input1_amount: i32,
+    pub input2_amount: i32,
+    pub input1_set: bool,
+    pub input2_set: bool,
+    pub first_run: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Generator {
+    pub electric_amount: f32,
+    pub required_powergrid_stage: i32,
+    /// `PowergridDisabledOption`: 0 PoweredOff, 1 UseElectricAmount.
+    pub if_powergrid_disabled: i32,
+    pub current_powergrid_stage: i32,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Battery {
+    pub max_output: i32,
+    pub max_capactiy_seconds: f32,
+    pub rust_watt_seconds: f32,
+    pub maximum_inbound_energy_ratio: f32,
+    pub rechargable: bool,
+    pub charge_ratio: f32,
+    pub active_drain: i32,
+    pub last_charge_in: f32,
+    pub was_loaded: bool,
+    /// `TimeSince lastDischargeCheck`'s stored `Time.time`.
+    pub last_discharge_check: f32,
+    pub input_history: Vec<i32>,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Timer {
+    pub timer_length: f32,
+    pub time_passed: f32,
+    pub input1_amount: f32,
+    pub server_start_time: f32,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct DoorManipulator {
+    pub target_door: Option<u64>,
+    /// `DoorEffect`: 0 Close, 1 Open, 2 Toggle.
+    pub power_action: i32,
+    pub toggle: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct CustomDoor {
+    pub target_door: Option<u64>,
+    pub input_open_amount: i32,
+    pub input_close_amount: i32,
+    pub delayed_action: i32,
+}
+
+/// The default `Kind` of a vanilla type, `None` when its logic isn't ported.
+pub fn of_type(ty: &str) -> Option<Kind> {
+    Some(match ty {
+        "IOEntity" | "SirenLight" => Kind::Plain { consumption: 1 },
+        "ElectricalHeater" => Kind::Plain { consumption: 3 },
+        "ElectricGenerator" => Kind::Generator(Generator { electric_amount: 8.0, required_powergrid_stage: 0, if_powergrid_disabled: 0, current_powergrid_stage: 0 }),
+        "ElectricBattery" => Kind::Battery(Battery {
+            max_output: 0,
+            max_capactiy_seconds: 0.0,
+            rust_watt_seconds: 0.0,
+            maximum_inbound_energy_ratio: 4.0,
+            rechargable: false,
+            charge_ratio: 0.25,
+            active_drain: 0,
+            last_charge_in: 0.0,
+            was_loaded: false,
+            last_discharge_check: 0.0,
+            input_history: Vec::new(),
+        }),
+        "ElectricSwitch" => Kind::Switch,
+        "ElectricalBranch" => Kind::Branch { branch_amount: 2 },
+        "Splitter" => Kind::Splitter,
+        "ANDSwitch" => Kind::And(Pair::default()),
+        "ORSwitch" => Kind::Or(Pair::default()),
+        "XORSwitch" => Kind::Xor(Xor { input1_amount: 0, input2_amount: 0, input1_set: false, input2_set: false, first_run: true }),
+        "ElectricalCombiner" => Kind::Combiner([0; 3]),
+        "ElectricalBlocker" => Kind::Blocker(Pair::default()),
+        // CustomTimerSwitch only adds the SERVER_SetTime RPC
+        "TimerSwitch" | "CustomTimerSwitch" => Kind::Timer(Timer { timer_length: 10.0, time_passed: 0.0, input1_amount: 0.0, server_start_time: -1.0 }),
+        "DoorManipulator" => Kind::DoorManipulator(DoorManipulator { target_door: None, power_action: 0, toggle: true }),
+        "CustomDoorManipulator" => Kind::CustomDoor(CustomDoor::default()),
+        "SimpleLight" | "PanelLight" => Kind::Light { consumption: 1 },
+        "OrientableLight" => Kind::Light { consumption: 5 },
+        _ => return None,
+    })
+}
+
+impl Kind {
+    /// `ConsumptionAmount()`.
+    pub fn consumption(&self) -> i32 {
+        match self {
+            Kind::Plain { consumption } | Kind::Light { consumption } => *consumption,
+            Kind::DoorManipulator(_) | Kind::CustomDoor(_) => 1,
+            Kind::Unported(_) => self.unported(),
+            _ => 0,
+        }
+    }
+
+    /// `IsRootEntity()`.
+    pub fn is_root(&self) -> bool {
+        if let Kind::Unported(_) = self {
+            self.unported();
+        }
+        matches!(self, Kind::Generator(_) | Kind::Battery(_) | Kind::Splitter | Kind::Combiner(_))
+    }
+
+    /// Panics for an `Unported` class (see [`UNPORTED`]); returns for any other.
+    pub fn unported(&self) -> i32 {
+        if let Kind::Unported(ty) = self {
+            std::panic::panic_any(format!("{UNPORTED}{ty}"));
+        }
+        0
+    }
+}

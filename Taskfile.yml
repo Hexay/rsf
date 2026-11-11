@@ -155,6 +155,14 @@ tasks:
     desc: 'pin a run dir as a regression entry, e.g. task regress:pin -- out/botfarm/repro/r3 mortar-r3 --note "…"'
     cmds: ['cargo run -q --profile sim -p replay -- regress pin {{.CLI_ARGS}}']
 
+  vectors:
+    desc: 'trace-oracle check: every data/vectors/*.jsonl against the ported fns (rsf-io), seconds, no vanilla (docs/net/PROBES.md § Vectors)'
+    cmds: ['cargo test -q -j 4 -p rsf-io --test vectors -- --nocapture {{.CLI_ARGS}}']
+
+  vectors:capture:
+    desc: 'deterministic vanilla + scenario + vector probes → data/vectors (SYSTEM=electricity; background it)'
+    cmds: ['SYSTEM={{.SYSTEM}} tools/locked.sh vanilla sh tools/vectors-run.sh']
+
   capcheck:real:
     desc: capcheck both real-client captures (vanilla and ours)
     cmds:
