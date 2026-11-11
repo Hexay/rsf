@@ -417,19 +417,24 @@ replay and keeps the newest plain (non-canary) replay's list as `out/regress/<na
 
 `porttags select [--base origin/master] [--head REV] [-v]` maps the diff merge-base..head (the
 working tree plus untracked files without `--head`) to entries:
-- a changed line inside an instrumented port fn → that tag (a nested helper counts as its fn);
-  any other changed line of an rsf-server source file → all of that file's tags; `#[cfg(test)]`
-  items and `tests.rs`/`*_tests.rs`/`tests/` files → nothing;
-- **ALL** for: an rsf-server file with no port fns, any other workspace crate the replay binary
-  links (`cargo metadata`: tools/replay, capdiff, rsf-net, rsf-physics, rsf-antihack, rsf-port, …),
-  `data/` outside `data/regress/`, `Cargo.lock`, `Cargo.toml`, `rust-toolchain.toml`;
+- a changed line inside a port fn → that tag (a nested helper counts as its fn);
+- inside another fn, or a struct/enum/field/const → the port fns a name-level call graph of
+  rsf-server reaches (`porttags/src/graph.rs`): fns naming it, climbing through non-port ones up
+  to 4 levels, plus the port fns each non-port fn on the way calls directly (a system with no
+  port caller runs whenever its port callees do). `module::name` paths resolve exactly; a bare
+  name only when few fns define/name it, else within its file. Reaching nothing → ALL;
+- another item-level line → the file's tags (none → ALL); `use`/`mod x;` lines, blank and
+  comment lines, `#[cfg(test)]` items and `tests.rs`/`*_tests.rs`/`tests/` files → nothing;
+- **ALL** for any other workspace crate the replay binary links (`cargo metadata`: tools/replay,
+  capdiff, rsf-net, rsf-physics, rsf-antihack, rsf-port, …), `data/` outside `data/regress/`,
+  `Cargo.lock`, `Cargo.toml`, `rust-toolchain.toml`;
 - selected: entries whose coverage holds a changed tag, plus every `rng_canary` entry, every
   entry whose toml changed and every entry without coverage yet. Prints `ALL` or the names.
 
 `tools/fixgate.sh` runs only those (its `select` line names the count); `FULL=1` runs all, and only
 a full green gate is stamped. `tools/merge-verify.sh` (`FULL=1`) and `tools/merge-wave.sh` always
-run the full set on master. Blind spot: a change outside port fns reaching callers in other files
-(a `pub` helper) is caught by the file's tags only — the full run on master catches the rest.
+run the full set on master, which catches what the name graph misses (trait dispatch, closures
+stored and called elsewhere, a bare common name used outside its file).
 
 ### Bisect (`tools/regress-bisect.sh`)
 
