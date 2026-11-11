@@ -10,6 +10,9 @@ use serde_json::json;
 
 /// How far apart a record no client saw may sit in the two end saves (`remap::NEAR`).
 const NEAR: f32 = 2.0;
+/// How far a corpse's ragdoll may drift from its pair's (`pair_corpses_in_order`): one that died
+/// at the origin falls ~40 m, 9 m apart (hunt-15 s8).
+const NEAR_CORPSE: f32 = 16.0;
 
 #[derive(Debug, Default)]
 pub struct IdPairs {
@@ -89,7 +92,7 @@ fn pair_saved(net: &mut BTreeMap<u64, u64>, van: &[ProtoEntity], ours: &[ProtoEn
     let van = recs(van, |u| loaded.contains(&u) || net.contains_key(&u) || van_held.contains(&u));
     let ours = recs(ours, |u| loaded.contains(&u) || taken.contains(&u) || ours_held.contains(&u));
     let d2 = |a: [f32; 3], b: [f32; 3]| (0..3).map(|k| (a[k] - b[k]).powi(2)).sum::<f32>();
-    let mut added = 0;
+    let mut added = pair_corpses_in_order(net, &mut taken, &van, &ours);
     loop {
         let before = added;
         for v in &van {
@@ -119,6 +122,35 @@ fn pair_saved(net: &mut BTreeMap<u64, u64>, van: &[ProtoEntity], ours: &[ProtoEn
             return added;
         }
     }
+}
+
+/// One dead player's unpaired root corpses, when both saves hold as many: k-th by uid (death order)
+/// with k-th, each within `NEAR_CORPSE`. Bots die on one spot again and again, and ragdolls drift
+/// metres apart: nearest-first crossed two deaths' corpses (hunt-15 s8).
+fn pair_corpses_in_order(net: &mut BTreeMap<u64, u64>, taken: &mut HashSet<u64>, van: &[Rec], ours: &[Rec]) -> usize {
+    let group = |side: &[Rec]| {
+        let mut g: BTreeMap<(u32, u64), Vec<(u64, [f32; 3])>> = BTreeMap::new();
+        for r in side.iter().filter(|r| r.owner != 0 && r.parent == 0) {
+            g.entry((r.prefab, r.owner)).or_default().push((r.uid, r.pos));
+        }
+        g.values_mut().for_each(|v| v.sort_unstable_by_key(|x| x.0));
+        g
+    };
+    let (vg, og) = (group(van), group(ours));
+    let mut added = 0;
+    for (k, vs) in vg {
+        let Some(os) = og.get(&k).filter(|os| os.len() == vs.len()) else { continue };
+        let near = vs.iter().zip(os).all(|(v, o)| (0..3).map(|i| (v.1[i] - o.1[i]).powi(2)).sum::<f32>() <= NEAR_CORPSE * NEAR_CORPSE);
+        if !near {
+            continue;
+        }
+        for (v, o) in vs.iter().zip(os) {
+            net.insert(v.0, o.0);
+            taken.insert(o.0);
+            added += 1;
+        }
+    }
+    added
 }
 
 /// Pairs `v` with `o` unless either is spoken for: already paired, or loaded (its own pair).
