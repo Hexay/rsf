@@ -68,6 +68,7 @@ namespace Rsf.Tap
             InvokeLog.Arm(h, _dir);
             InvokeRegLog.Arm(h, _dir);
             InvokeOrder.Arm(h);
+            SpawnOrder.Arm(h);
             RandIsolate.Arm(h);
             InputLock.Arm(h, _dir);
             // RustNav builds tiles on a background thread; which are ready at a frame follows wall time
@@ -136,6 +137,7 @@ namespace Rsf.Tap
         private static void Reseed()
         {
             Random.InitState(DetClock.Seed);
+            DetClock.Guids = 0;
             RandIsolate.Reseed();
             var buried = AccessTools.Field(typeof(BuriedItems), "Random");
             // static readonly: FieldInfo.SetValue still writes it on Mono

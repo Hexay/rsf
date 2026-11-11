@@ -10,7 +10,8 @@ namespace Rsf.Tap
     /// With InvokeOrder, at the start frame: SpawnHandler.SpawnGroups (registered in boot's load
     /// order; SpawnGroupTick spawns one per frame in list order) sorted by type, path and position,
     /// and each SpawnGroup's spawnClock event time (drawn at boot in load order) set to now + delta +
-    /// a per-group hash in [-variance, variance]. See research/determinism-spike.md § Stage 2.
+    /// a per-group hash in [-variance, variance]; PuzzleReset's spawn groups sorted the same way.
+    /// See research/determinism-spike.md § Stage 2.
     /// </summary>
     internal static class SpawnOrder
     {
@@ -18,6 +19,23 @@ namespace Rsf.Tap
             AccessTools.FieldRefAccess<SpawnHandler, ListHashSet<ISpawnGroup>>("SpawnGroups");
         private static readonly AccessTools.FieldRef<SpawnGroup, LocalClock> Clock =
             AccessTools.FieldRefAccess<SpawnGroup, LocalClock>("spawnClock");
+
+        private static readonly HashSet<List<SpawnGroup>> Sorted = new HashSet<List<SpawnGroup>>();
+
+        public static void Arm(Harmony harmony)
+        {
+            if (!InvokeOrder.Enabled) return;
+            harmony.Patch(AccessTools.Method(typeof(PuzzleReset), nameof(PuzzleReset.GetSpawnGroups)),
+                postfix: new HarmonyMethod(typeof(SpawnOrder), nameof(GetSpawnGroupsPostfix)));
+        }
+
+        /// The groups come from a physics overlap (Vis.Components): broadphase order, which follows
+        /// boot's collider load order. Sorted once per cached list.
+        private static void GetSpawnGroupsPostfix(List<SpawnGroup> __result)
+        {
+            if (__result == null || !Sorted.Add(__result)) return;
+            __result.Sort((a, b) => string.CompareOrdinal(InvokeOrder.Where(a), InvokeOrder.Where(b)));
+        }
 
         public static void Apply()
         {
