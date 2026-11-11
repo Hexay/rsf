@@ -20,7 +20,11 @@ pub fn run(case: &Case, setup: &Setup, bounce: f32, dt: f32, statics: &[StaticAc
     ids.extend(case.extras.iter().map(|_| None));
     let mut tracks = vec![Track { at: 0, ours: vec![world.state(id)], pairs: vec![world.pairs(id)] }];
     tracks.extend(case.extras.iter().map(|x| Track { at: x.at, ours: Vec::new(), pairs: Vec::new() }));
+    let core = crate::core_probe::on();
     for k in 1..case.states.len() {
+        if core && case.extras.iter().any(|x| x.at == k - 1) {
+            crate::core_probe::print(&world, &format!("pre {}", k - 1), &ids);
+        }
         for (i, x) in case.extras.iter().enumerate().filter(|(_, x)| x.at == k - 1) {
             resync_sleeping(&mut world, &ids);
             crate::ids::force_vanilla(&mut world, case, i + 1, setup);
@@ -30,6 +34,9 @@ pub fn run(case: &Case, setup: &Setup, bounce: f32, dt: f32, statics: &[StaticAc
             tracks[i + 1].pairs.push(world.pairs(xid));
         }
         world.step(dt);
+        if core {
+            crate::core_probe::print(&world, &format!("step {k}"), &ids);
+        }
         for (t, id) in tracks.iter_mut().zip(&ids) {
             if let Some(id) = *id {
                 t.ours.push(world.state(id));
@@ -77,6 +84,16 @@ pub fn report(case: &Case, tracks: &[Track], names: &dyn Fn(u32) -> String) {
         let vs = sleep.iter().position(|&s| s).map(|j| j + t.at);
         let os = t.ours.iter().position(|s| s.sleeping == 1).map(|j| j + t.at);
         let what = if i == 0 { case.body_spec.as_str() } else { case.extras[i - 1].spec.as_str() };
+        if crate::core_probe::on() {
+            let mut last = String::new();
+            for (j, (counted, ps)) in t.pairs.iter().enumerate() {
+                let now = format!("{counted}: {}", ps.iter().map(|p| names(p.partner)).collect::<Vec<_>>().join(", "));
+                if now != last {
+                    println!("  pairs body {i} step {}: {now}", j + t.at);
+                    last = now;
+                }
+            }
+        }
         let Some(j) = split else {
             println!("  body {i} {what} (from {}): bit-exact over {n} steps, sleep van {vs:?} ours {os:?}", t.at);
             continue;

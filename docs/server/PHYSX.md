@@ -145,6 +145,13 @@ recorded (BodyTap `rid`, read natively by `tools/truth/src/PxIds.cs`) and forced
 still split at the first pile contact (a narrowphase-input gap after a sleeping body wakes).
 Inventory and numbers: research/physx-stage11.md.
 
+Stage 12: a sleeping body's body2World and cache entry are not re-rounded before the wake (read
+natively, `RSF_DROP_CORE=1`). The per-boot variance came from vehicles still settling after boot,
+which share the drop's solver task. Run the oracle with `RSF_DROP_QUIET` (`DropQuiet.cs`). In a
+quiet world pile-r1 is bit-exact through the pile contact (to step 46 in one boot). What is left:
+vanilla creates the wood–stones interaction two steps before ours (wider broadphase margin), which
+changes sleep timing. Details: research/physx-stage12.md.
+
 ## Not done
 
 - Contacts drive no `PhysicsEffects` and no merges. Replays pin both.

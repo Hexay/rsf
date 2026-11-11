@@ -170,10 +170,17 @@ pub fn build(case: &Case, setup: &Setup, bounce: f32, statics: &[StaticActor]) -
     let churn = std::env::var("RSF_CHURN").ok().and_then(|v| v.parse().ok()).unwrap_or(0);
     batch::churn(&mut world, churn, 1.0 / 16.0)?;
     let held = batch::hold_ids(&mut world, setup.free_ids)?;
+    // `RSF_PARTNER_FIRST=1`: partners join before the body, so its constraint takes the last lane.
+    let first = std::env::var_os("RSF_PARTNER_FIRST").is_some();
+    if first {
+        batch::add_partners(&mut world, setup.partners)?;
+    }
     crate::ids::force_vanilla(&mut world, case, 0, setup);
     let id = add_body(&mut world, &case.body, &case.colliders, case.states[0], setup)?;
     batch::free_ids(&mut world, held);
-    batch::add_partners(&mut world, setup.partners)?;
+    if !first {
+        batch::add_partners(&mut world, setup.partners)?;
+    }
     Ok((world, id))
 }
 

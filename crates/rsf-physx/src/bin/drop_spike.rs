@@ -185,7 +185,9 @@ fn print_pairs(trail: &[(u32, Vec<rsf_physx::Pair>)], st: &[statics::StaticActor
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().is_some_and(|a| a == "--layout") {
-        println!("{}", rsf_physx::ids::layout().iter().map(|o| o.to_string()).collect::<Vec<_>>().join(","));
+        let mut l = rsf_physx::ids::layout();
+        l.extend(rsf_physx::core_probe::layout());
+        println!("{}", l.iter().map(|o| o.to_string()).collect::<Vec<_>>().join(","));
         return;
     }
     let path = args.first().expect("usage: drop-spike <answers> [--case NAME] [--trace] [--masses] [--sweep-ground N]");
