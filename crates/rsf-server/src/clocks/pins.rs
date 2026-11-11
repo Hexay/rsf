@@ -170,6 +170,10 @@ pub struct ClockPins {
     /// `DepletedArea.KillMe` runs, per net id.
     #[serde(default)]
     pub depleted_kill: HashMap<String, VecDeque<Tick>>,
+    /// A ground vehicle's `DoCollisionDamage` per net id: `other` = hitEntity, `dt` = damage
+    /// bits (`vehicle::car_damage`).
+    #[serde(default)]
+    pub car_damage: HashMap<String, VecDeque<Tick>>,
     /// Per SteamID, when vanilla's `ValidateAgainstTerrain` checked the player, pins' clock
     /// seconds ascending (`super::terrain_check_due`; independent of `recorded`).
     #[serde(default)]
@@ -266,40 +270,4 @@ impl ClockPins {
     }
 }
 
-/// Ticks fall on vanilla's game clock (`tt`): a window replay's sim runs on it from the start
-/// save's `rsf.clock`, so a tick at or before `loaded` is already in the save.
-#[derive(Debug, Clone, Copy)]
-pub struct Now {
-    pub loaded: f32,
-    pub game: f32,
-}
-
-impl Tick {
-    fn at(&self) -> f32 {
-        self.tt.map_or(f32::NEG_INFINITY, f32::from_bits)
-    }
-
-    /// `Some(due)`, `None` when the save already holds it.
-    fn due(&self, now: Now) -> Option<bool> {
-        let at = self.at();
-        (at > now.loaded).then_some(at <= now.game)
-    }
-}
-
-/// The ticks of every key in `m` due by `now`, as (time, key, tick), oldest first (key order
-/// breaks ties); ticks the save already holds are dropped.
-pub fn due(m: &mut HashMap<String, VecDeque<Tick>>, now: Now) -> Vec<(f32, u64, Tick)> {
-    let mut out = Vec::new();
-    for (k, q) in m.iter_mut() {
-        let Ok(key) = k.parse::<u64>() else { continue };
-        while let Some(d) = q.front().map(|t| t.due(now)) {
-            match d {
-                Some(false) => break,
-                None => drop(q.pop_front()),
-                Some(true) => out.extend(q.pop_front().map(|t| (t.at(), key, t))),
-            }
-        }
-    }
-    out.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
-    out
-}
+pub use super::due::{Now, due};

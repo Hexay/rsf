@@ -6,6 +6,7 @@
 //! docs/server/PERSISTENCE.md § Disk form.
 
 mod decay;
+mod due;
 pub mod frames;
 mod horse;
 mod loot;
@@ -199,6 +200,10 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
         horse::decay(world, id, &tick);
     }
     decay::run(world, c, now);
+    for (_, id, tick) in due(&mut c.car_damage, now) {
+        let (Some(v), Some(hit), Some(d)) = (entity(world, id), tick.other.and_then(|h| entity(world, h)), tick.dt()) else { continue };
+        crate::vehicle::car_damage::do_collision_damage(world, v, hit, d);
+    }
     for (_, id, tick) in due(&mut c.herd_state, now) {
         crate::livestock::herd::enter_state(world, id, &tick);
     }
