@@ -170,17 +170,21 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
         .filter_map(|(_, uid, t)| Some((c.spoil_alias.get(&uid).copied().unwrap_or(uid), t.dt()?)))
         .collect();
     spoil::spoil(world, &mut c.spoil_pending, &jobs);
-    for (_, id, tick) in due(&mut c.needs, now) {
+    for (at, id, tick) in due(&mut c.needs, now) {
         let (Some(e), Some(dt)) = (entity(world, id), tick.dt()) else { continue };
         let Some(f) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).and_then(|p| p.fields.livestock.as_ref()) else {
             continue;
         };
         let needs = c.animals.entry(id).or_insert_with(|| queues::loaded_needs(world, e));
         queues::tick_needs(needs, f, &tick, dt);
-        // LivestockNeedsQueue.RunJob: TickFamiliarity and TickFrailty are not ported.
+        // LivestockNeedsQueue.RunJob: TickFrailty is not ported.
         if !crate::livestock::milk::animal_dead(world, e) {
+            crate::livestock::familiarity::tick(world, e, at, dt);
             crate::livestock::lead::tick_lead(world, e);
         }
+    }
+    for (at, id, tick) in due(&mut c.herd_familiar, now) {
+        crate::livestock::familiarity::add_pinned(world, id, at, &tick);
     }
     for (_, id, tick) in due(&mut c.vending, now) {
         let (Some(e), Some(dt)) = (entity(world, id), tick.dt()) else { continue };
@@ -200,6 +204,7 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
     }
     for (_, id, tick) in due(&mut c.herd_pose, now) {
         crate::livestock::save_pose::cache(c, id, &tick);
+        crate::livestock::familiarity::cache(world, id);
     }
     for (_, id, tick) in due(&mut c.overgraze, now) {
         crate::livestock::overgrazed::spawn_pinned(world, id, &tick);

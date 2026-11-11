@@ -158,6 +158,9 @@ pub struct ClockPins {
     /// A livestock animal's save cache built with its pose then (`livestock::save_pose`).
     #[serde(default)]
     pub herd_pose: HashMap<String, VecDeque<Tick>>,
+    /// The senses' familiarity credits per net id (`livestock::familiarity`).
+    #[serde(default)]
+    pub herd_familiar: HashMap<String, VecDeque<Tick>>,
     /// Their latest pose (pos, rot: f32 bits) per net id.
     #[serde(skip)]
     pub cached_poses: HashMap<u64, ([u32; 3], [u32; 3])>,

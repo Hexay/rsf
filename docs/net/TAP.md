@@ -94,7 +94,8 @@ realtime), `loot` per `StartLootRefreshCountdown` (`dt` = length), `dung` per du
 livestock-needs work queues batched per frame and dt (`ids`, needs `flags`) — pins
 `clock_ticks` (`rsf_server::clocks`, docs/server/PERSISTENCE.md § Disk form). `HerdTap.cs` adds
 the livestock FSM's decisions in the same format: `herd_state` (state entry + pose), `herd_flag`
-(a flag setter's change), `overgraze` spawns, `depleted_kill` (docs/server/ANIMALS.md § Livestock).
+(a flag setter's change), `overgraze` spawns, `depleted_kill`, `herd_familiar` (the senses'
+`AddFamiliarity` credit: `other` player, `dt` seconds) (docs/server/ANIMALS.md § Livestock).
 Clocks read while serializing (`SaveClockTap.cs`): `save_rt` per entity whose `Save` reads
 realtime (BasePlayer, ResearchTable, MixingTable, DudTimedExplosive, RelationshipManager) as `GetSaveCache` serializes it
 (`ent`, `rt` = `realtimeSinceStartup` bits; one blocking save spans ~50 ms), and `frames`, each

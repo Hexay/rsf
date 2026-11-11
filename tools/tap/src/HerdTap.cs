@@ -12,7 +12,8 @@ namespace Rsf.Tap
     /// herd_state: a LivestockAnimal's FSM entering a state ("state", its pose "pos"/"rot" then);
     /// herd_flag: one of its FSM flag setters changing its flag ("bit", "on");
     /// overgraze: an OvergrazedArea.MarkOvergrazed spawn ("pos"); depleted_kill: DepletedArea.KillMe;
-    /// herd_pose: a LivestockAnimal's save cache built (GetSaveCache), with the pose it saves.
+    /// herd_pose: a LivestockAnimal's save cache built (GetSaveCache), with the pose it saves;
+    /// herd_familiar: OnPlayerSensed's AddFamiliarity ("other" = the player, "dt" = the seconds).
     /// </summary>
     internal static class HerdTap
     {
@@ -39,6 +40,8 @@ namespace Rsf.Tap
             Patch(typeof(OvergrazedArea), "MarkOvergrazed", null, null, nameof(OvergrazeFinalizer));
             Patch(typeof(DepletedArea), "KillMe", nameof(KillPrefix));
             Patch(typeof(BaseNetworkable), "GetSaveCache", nameof(CachePrefix), nameof(CachePostfix));
+            Patch(typeof(LivestockAnimal), "OnPlayerSensed", nameof(SensedPrefix), null, nameof(SensedFinalizer));
+            Patch(typeof(LivestockAnimal), "AddFamiliarity", nameof(FamiliarityPrefix));
             Debug.Log($"[rsf-tap] herd: {patched} methods patched");
         }
 
@@ -86,6 +89,25 @@ namespace Rsf.Tap
             if (!__state || !RandTap.OnMain || __instance.net == null) return;
             var t = __instance.transform;
             ClockTap.End(ClockTap.Begin("herd_pose", "ent", __instance.net.ID.Value).Vec("pos", t.localPosition).Vec("rot", t.localRotation.eulerAngles));
+        }
+
+        private static bool sensing;
+
+        private static void SensedPrefix() => sensing = true;
+
+        private static Exception SensedFinalizer(Exception __exception)
+        {
+            sensing = false;
+            return __exception;
+        }
+
+        // Only the senses' credit (OnPlayerSensed): the animal's pose between FSM states and the
+        // sense ticks' dt are vanilla's alone.
+        private static void FamiliarityPrefix(LivestockAnimal __instance, ulong userId, float seconds)
+        {
+            if (!sensing || !RandTap.OnMain || __instance?.net == null) return;
+            ClockTap.End(ClockTap.Begin("herd_familiar", "ent", __instance.net.ID.Value)
+                .Append(",\"other\":").Append(userId.ToString(CultureInfo.InvariantCulture)).Bits("dt", seconds));
         }
 
         private static void KillPrefix(DepletedArea __instance)
