@@ -18,6 +18,7 @@ pub mod sentry;
 mod spoil;
 pub use spoil::refrigerate_food;
 mod turret;
+pub use turret::send_aim_dir;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, LivestockNeed};
@@ -156,7 +157,7 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
             }
             None => {
                 let targeting = c.sentries.has_target(world, id);
-                turret::send_aim_dir(world, e, st, targeting);
+                turret::send_aim_dir(world, e, st.aim, &mut st.last_sent, targeting);
             }
         }
     }
@@ -172,7 +173,7 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
         .filter(|(_, uid, _)| c.spoil_alias.contains_key(uid) || !c.spoil_alias.values().any(|v| v == uid))
         .filter_map(|(_, uid, t)| Some((c.spoil_alias.get(&uid).copied().unwrap_or(uid), t.dt()?)))
         .collect();
-    spoil::spoil(world, &mut c.spoil_pending, &jobs);
+    spoil::spoil(world, &mut c.spoil_pending, &mut c.spoil_index, &jobs);
     let familiar = c.familiar_recorded();
     for (at, id, tick) in due(&mut c.needs, now) {
         let (Some(e), Some(dt)) = (entity(world, id), tick.dt()) else { continue };

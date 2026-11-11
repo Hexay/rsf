@@ -6,10 +6,12 @@
 
 pub mod corpse;
 pub mod damage;
+pub mod equip;
 pub mod pins;
 pub mod shots;
 pub mod spawn;
 pub mod throws;
+pub mod weapon;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::Limits;
@@ -85,8 +87,11 @@ pub fn follow(world: &mut World, e: Entity) {
     }
 }
 
-/// What it wears, as its snapshot carries it (`inventory.containerWear`).
+/// What it wears (`inventory.containerWear`): its live inventory (spawned), else its snapshot's.
 pub fn wear(world: &World, e: Entity) -> Vec<Item> {
+    if let Some(inv) = world.get::<crate::entity::inventory::PlayerInventory>(e).filter(|_| is(world, e)) {
+        return inv.containers.0[crate::item::moves::WEAR].items.clone();
+    }
     let Some(c) = world
         .get::<Restored>(e)
         .filter(|_| is(world, e))

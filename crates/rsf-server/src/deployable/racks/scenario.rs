@@ -9,6 +9,22 @@ use rsf_deploy::racks;
 use super::{mannequin_env, rack_env, with_mannequin, with_rack};
 use crate::deployable::ctx;
 
+/// Scenario.cs FindItem past the tag: `<main|belt|wear>/<slot>` (a player's) or `<slot>` (a
+/// storage inventory's) of `e` → the item's uid.
+pub fn item_ref(world: &World, e: Entity, s: &str) -> Option<u64> {
+    use crate::item::moves::{BELT, MAIN, WEAR};
+    let (c, slot) = match s.split_once('/') {
+        Some((c, slot)) => (Some([("main", MAIN), ("belt", BELT), ("wear", WEAR)].iter().find(|k| k.0 == c)?.1), slot),
+        None => (None, s),
+    };
+    let slot: i32 = slot.parse().ok()?;
+    let c = match c {
+        Some(c) => &world.get::<crate::entity::inventory::PlayerInventory>(e)?.containers.0[c],
+        None => &world.get::<crate::loot::LootInventory>(e)?.0,
+    };
+    c.slot(slot).map(|i| c.items[i].uid)
+}
+
 fn reply(b: bool) -> String {
     if b { "True".into() } else { "False".into() }
 }

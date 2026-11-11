@@ -1,8 +1,8 @@
 //! Vanilla's IO entity logic (electricity), engine-free: an [`graph::Io`] holds the entities by net
-//! id, the static process queues, clocks and convars; the ported methods mirror vanilla's
-//! (`/// port: Type.Method`), virtual calls dispatch by [`kind::Kind`] (`virt`). The host (the
-//! server) owns entities, timers, the network and saves; it calls in and applies the flags and
-//! invokes left on the nodes. Checked against trace-oracle vectors: `task vectors`
+//! id, the static process queues, the IO entities' invokes, clocks and convars; the ported methods
+//! mirror vanilla's (`/// port: Type.Method`), virtual calls dispatch by [`kind::Kind`] (`virt`).
+//! The host (the server) owns entities, the network and saves; it calls in each frame
+//! (`tick::frame`, `tick::late_update`) and turns `Io::sends` into messages. Checked against trace-oracle vectors: `task vectors`
 //! (docs/net/PROBES.md § Vectors).
 
 pub mod base;
@@ -12,10 +12,16 @@ pub mod dividers;
 pub mod doors;
 pub mod gates;
 pub mod graph;
+pub mod invoke;
 pub mod kind;
 pub mod lights;
+pub mod monument;
+pub mod prefab;
+pub mod rf;
 pub mod rng;
 pub mod switches;
+pub mod tick;
 pub mod trace;
+pub mod turret;
 pub mod vector;
 pub mod virt;

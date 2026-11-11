@@ -1,0 +1,75 @@
+//! `rsf.dumpev`: tools/tap ScenarioEvents.cs's `[rsf-tap] ev` lines for ours' event entities, in
+//! net id order: pose and rotation bits, flags; a plane's path state, a crate's `isLootable` and
+//! loot (`shortname:amount` by slot).
+
+use bevy_ecs::prelude::*;
+
+use super::cargo_plane::CargoPlane;
+use super::supply_drop::SupplyDrop;
+use crate::entity::Networkable;
+
+const TYPES: [&str; 7] = ["CargoPlane", "SupplyDrop", "SupplySignal", "PatrolHelicopter", "LockedByEntCrate", "HelicopterDebris", "FireBall"];
+
+/// Every dump's lines, kept when present (the events world check).
+#[derive(Resource, Debug, Default)]
+pub struct Dumps(pub Vec<Vec<String>>);
+
+fn bits(v: f32) -> String {
+    format!("0x{:08x}", v.to_bits())
+}
+
+fn py_bool(b: bool) -> String {
+    if b { "True" } else { "False" }.into()
+}
+
+fn loot(w: &World, e: Entity) -> String {
+    let defs = w.resource::<crate::truth::ItemDefinitions>();
+    w.get::<crate::loot::LootInventory>(e).map_or(String::new(), |inv| {
+        let mut it: Vec<_> = inv.0.items.iter().collect();
+        it.sort_by_key(|i| i.position);
+        it.iter().map(|i| format!("{}:{}", defs.get(i.itemid).map_or("?", |d| d.shortname.as_str()), i.amount)).collect::<Vec<_>>().join(",")
+    })
+}
+
+/// The dump's lines (after `[rsf-tap] ev `), logged and kept in `Dumps`.
+pub fn dump(w: &mut World) -> usize {
+    let mut es: Vec<(u64, Entity, String)> = w
+        .query::<(Entity, &Networkable)>()
+        .iter(w)
+        .filter_map(|(e, n)| {
+            let ty = w.resource::<crate::truth::Prefabs>().get(n.prefab_id)?.type_name.clone();
+            TYPES.contains(&ty.as_str()).then_some((n.id.0, e, ty))
+        })
+        .collect();
+    es.sort_unstable_by_key(|x| x.0);
+    let mut lines = Vec::new();
+    for (id, e, ty) in es {
+        let p = crate::entity::bounds::position(w, e).unwrap_or_default();
+        let r = crate::entity::bounds::rotation_of(w, e);
+        let fl = w.get::<crate::weapons::world_object::EntityFlags>(e).map_or_else(|| crate::deployable::ctx::flags(w, e), |f| f.0);
+        let mut v: Vec<String> = vec![id.to_string(), ty];
+        v.extend([p.x, p.y, p.z, r.x, r.y, r.z, r.w].map(bits));
+        v.push(fl.to_string());
+        if let Some(c) = w.get::<CargoPlane>(e) {
+            let d = c.drop_position;
+            v.extend([bits(c.seconds_to_take), bits(c.seconds_taken), py_bool(c.dropped), bits(d.x), bits(d.y), bits(d.z)]);
+        }
+        if let Some(d) = w.get::<SupplyDrop>(e) {
+            v.extend([py_bool(d.lootable), loot(w, e)]);
+        }
+        if v[1] == "LockedByEntCrate" {
+            v.push(loot(w, e));
+        }
+        if let Some(h) = w.get::<super::heli::PatrolHeli>(e) {
+            v.push(super::heli::dump::tokens(w, e, h));
+        }
+        let line = v.join(" ");
+        tracing::info!("[rsf-tap] ev {line}");
+        lines.push(line);
+    }
+    let n = lines.len();
+    if let Some(mut d) = w.get_resource_mut::<Dumps>() {
+        d.0.push(lines);
+    }
+    n
+}

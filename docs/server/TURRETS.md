@@ -28,10 +28,58 @@ play has no recorded ticks, so turrets keep their loaded aim.
 - Rig (pivot, centre muzzle, eyes, sight range, muzzle name) per prefab in `geom.rs`, read off
   the bundles with `rsf-assets-scan --prefab <path> --fields 3000` (Transforms print local TRS).
 
+## Player turrets: power and auth
+
+- Power (`rsf-io` `turret`, an IO node like any ported class): `IOStateChanged` →
+  `InitiateStartup` (online sound, `SetOnline` 2 s later) / `InitiateShutdown`, `SetIsOnline`
+  (On, `SetTarget(null)`), output slots (target / ammo ≤ 50 / no ammo), peacekeeper mode
+  (Reserved1), interference (OnFire) between turrets within 40 m (`PowerOrder`, overload at
+  `sentry.maxinterference` 12). Vector-checked (`data/vector-probes/electricity.toml` +
+  `data/scenarios/turrets.txt`: `SYSTEM=turrets PROBES=data/vector-probes/electricity.toml
+  VEC_OUT=out/vectors/turrets-vec RSF_DET_RANDLOG=1 RSF_DET_INVOKES=0-1000 FRAMES=1000
+  tools/locked.sh vanilla sh tools/vectors-run.sh`, copy `AutoTurret.*.jsonl` into data/vectors);
+  world check `RSF_IO_WORLD=$PWD/out/vectors/turrets/server.log task io:world`.
+- Host (`io/turret.rs`, `deployable/electric/turret.rs`): effects by prefab field, nearby turrets
+  by position (spawned deployables have no `Vis.Entities` colliders), the authorized list
+  (`TurretAuth`; Save to disk and authed viewers, Load), RPCs AddSelfAuthorize (+ OnDeployed),
+  RemoveSelfAuthorize, ClearList, AssignToFriend, FlipAim, SERVER_Peacekeeper/AttackAll.
+
+## Player turrets: brain (`autoturret/`)
+
+- Schedule: `ServerInit`'s three invokes (lockstep: the shared `InvokeHandler`, else ours' own
+  dues) feed `ServerMgr.Update`'s queues (scan list, ammo, tick); `RunScheduledTick` → offline
+  aim up / `TargetTick` / `IdleTick` (two draws on the shared stream). NPC sentries get a brain
+  for the idle sweep only (vanilla's draws come in the same frames). Replays keep vanilla's
+  recorded ticks and pins (`clocks::turret`): the turret draws on the global stream.
+- Targeting (`scan.rs`): trigger contents within `sightRange`, hostility/auth/peacekeeper rules,
+  `ObjectVisible` with the peek offsets, `OnAttacked` retarget; `SetTarget`'s IO half is rsf-io's.
+- Weapon (`weapon.rs`, `fire.rs`): slot 0's gun attached 0.5 s after an inventory change,
+  `CanAcceptItem` (`Accept::Turret`), reload from the inventory (the magazine unloads first),
+  `totalAmmo` onto the IO outputs, bursts, `FireAttachedGun` → `ServerUse` traces through the
+  shared `npc::shots::process_hit`.
+- World check: `data/scenarios/turret-gun.txt` (`SYSTEM=turret-gun`, command as above);
+  `RSF_IO_WORLD=$PWD/out/vectors/turret-gun/server.log task io:world` compares each turret's
+  target, `totalAmmo` and magazine exactly, aim in ulps (UnityPlayer's native sin/cos in `Euler`
+  and `AngleAxis` aren't libm's: a few ulps). The `rsf-tap turret` dump line has it all.
+- Targets: `data/scenarios/turret-target.txt` (`SYSTEM=turret-target`, probes
+  `data/vector-probes/turret-target.toml`: call records to read beside ours, the fns trace
+  physics so no rsf-io vectors) — a scarecrow shot dead, peacekeeper vs scientist then scarecrow,
+  an authed scientist, one out of range, one behind a stone wall. The check adds the NPCs' health
+  (damage dealt) and death; lanes need the flat shore at z 90..125 (elsewhere map statics sit at
+  the eye). Same-frame turret ticks draw in vanilla's `curList` order: the check runs ours' due
+  invokes in det-invokes.txt's order (`census::InvokeOrder`).
+- Guns (`spin.rs`, `fire.rs`): `ITurretNotify` → `SpinUpWeapon` warmup (`CanShoot` = fully
+  spun), hits whose flight is over 0.2 s land later (`DelayedHits`), gravity ammo's water factor.
+  Check: `data/scenarios/turret-weapons.txt` (minigun, hunting bow, crossbow vs scarecrows;
+  probes `data/vector-probes/turret-weapons.toml`). An NPC's `baseProtection` is its clothing's.
+
 ## Not ported
 
-Player-deployed `AutoTurret` targeting (power, auth list, attached weapon `ServerUse`, ammo,
-interference), remote control, the turret's own `ServerThink` schedule in live play.
+Player turrets: remote control, instruments, train targets, the muzzle-aligned weapon pose.
+Rocket ammo is unreachable: every launcher has `usableByTurret` false.
+Scenario NPCs run NPCPlayer.ServerInit (`spawn_group::npc_server_init`: loadout from
+spawngroups.json `npcs`, `RSF_IO_SPAWNGROUPS` in the check) and the check loads the combat data
+(bone areas, armor), so the crossbow scarecrow's 2.5 % Arrow protection holds (turret-weapons 48/48).
 Sleepers and incapacitated players lie down (`entity::colliders::PlayerShape`, the forced
 `RefreshColliderSize` sites), so shots aimed at a sleeper's +0.1 m mostly miss and
 `forceDamageBlockedSleepers` does the damage, as in vanilla (turret-flap-s12). Not ported: the

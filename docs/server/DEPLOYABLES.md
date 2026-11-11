@@ -3,10 +3,38 @@
 `crates/rsf-server/src/deployable/`: client RPCs on deployables, IO entities and their held
 tools that no other module handles. Citations: build 26139947 (`out/decomp/26139947/src/`).
 
-Power flow is ported engine-free in `crates/rsf-io` (IOEntity propagation and work queue,
-batteries, gates, splitter/branch, switches, timer, generator, door controllers, lights), checked
-against vanilla vectors (`task vectors`, docs/net/PROBES.md § Vectors). Not yet wired into the
-server: the `electric/` replies below still assume nothing is powered.
+Power flow is ported engine-free in `crates/rsf-io`, checked against vanilla vectors (`task
+vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
+
+## IO graph (`crates/rsf-server/src/io/`)
+
+- `IoState` holds the graph by net id. A node exists for a class `rsf_io::kind::of_type` ports
+  (truth entities.json fields → `rsf_io::prefab`); other IO classes stay flag-only and their
+  wires are invisible to the graph.
+- Life: `ServerInit` creates the node (+ `Load(fromDisk)`: outputs, generic fields) and runs
+  `Init` unless a save loads (then `PostServerLoad` in net id order); a kill runs `Shutdown`.
+  After a load `rsf_io::tick::settle` rebuilds the unsaved energies with saved flags kept.
+  A fresh instance starts with its prefab's baked flags (truth `flags`). Monument generators
+  take their scene instance's powergrid fields from truth `powergrid.json` (`io::powergrid`,
+  by position; entities.json has only the prefab's).
+- Doors (`io::door`): a door gets a target-only node. DoorManipulator `FindDoor` (1 m Vis,
+  nearest), CustomDoorManipulator pairs with its parent door on deploy (lock permission, else
+  toast), `DoActionDoorMissing` re-finds through `Io::find_door`.
+- Fuse boxes (`io::fuse`): `HasPassthroughItem` from the `LootInventory`, polled per frame
+  (`OnItemAddedOrRemoved` in the frame it changes); decay via rsf-io's invoke (lockstep: the
+  boot list's), a broken fuse leaves at once (vanilla: at `DoRemoves`).
+- Detonators (`deployable/electric/rf.rs`) broadcast on rsf-io's RFManager while pressed.
+- Frame: discharge queue + `ProcessQueue` at the end of Inbound's update chain, IO invokes last
+  (`LateUpdate`). Every `with_io` call ends by copying node flags onto the entity
+  (`OnFlagsChanged`) and sending the graph's recorded sends (EntityFlags, queued or immediate
+  updates); `base::flags::set_local` mirrors ECS flag changes back.
+- Save: `io::save` writes `ioEntity` from the node plus `IoProto` (slot names, colours, lines).
+- WireTool (`io/wire*.rs`): WireStarted, MakeConnection, RequestClear (+ reconnect message),
+  CancelPendingWire, RequestChangeColor. Not ported: monument IO triggers, door line anchors,
+  parenting/boat checks, industrial line of sight, RequestClear's LOS/visibility.
+- Invoke jitter: under lockstep (`rand::shared`) each repeat draws `DoTick`'s key from the shared
+  stream (census-filled: vanilla's number); otherwise from the graph's own stream.
+- Not wired: detonator frequency persistence, the 0.25 s delay before CustomDoor pairing.
 
 ## Dispatch (`mod.rs`, `ctx.rs`; `rpc_surface/`)
 

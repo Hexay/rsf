@@ -63,6 +63,23 @@ pub fn restored(world: &mut World, e: Entity) {
     }
 }
 
+/// port: BasePlayer.ServerInit's `EnablePlayerCollider` for a freshly spawned NPC (spawn groups,
+/// scenarios): marked an [`Npc`] so `colliders::add_colliders` gives the capsule (the prefab bakes
+/// none), at the prefab's `startHealth` (`combat::hurt::server_init` skips players); never on
+/// disk (HumanNPC/ScarecrowNPC unsaved).
+#[crate::probe::hit]
+pub fn spawned(world: &mut World, e: Entity) {
+    if world.get::<Combat>(e).is_none() {
+        let prefab = world.get::<Networkable>(e).map_or(0, |n| n.prefab_id);
+        let health = world.resource::<crate::truth::Prefabs>().get(prefab).and_then(|p| p.start_health).unwrap_or_default();
+        world.entity_mut(e).insert(Combat { health, dead: false, last_notify_frame: 0 });
+    }
+    world.entity_mut(e).insert(Npc);
+    if world.get::<crate::entity::colliders::EntityColliders>(e).is_none() {
+        crate::entity::colliders::add_colliders(world, e);
+    }
+}
+
 /// port: BasePlayer.Save for a viewer that is not its owner, from its disk record: name, userid,
 /// belt and wear (no main), model state, no skin overrides; `mortarCooldown` is stamped per send
 /// (`npc::save`). Metabolism, life stories, modifiers and the crafter are owner or disk only.
@@ -129,5 +146,33 @@ pub fn spawn(world: &mut World, uid: u64, prefab: u32, mut msg: ProtoEntity, par
     }
     if parent.is_none() {
         crate::entity::colliders::add_colliders(world, e);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::entity::colliders::{EntityColliders, PlayerShape};
+    use crate::persist::save_list::SaveList;
+    use crate::truth::{PrefabInfo, Prefabs};
+
+    #[test]
+    fn a_spawned_npc_is_an_npc_with_a_standing_capsule_and_never_saves() {
+        let mut world = World::new();
+        world.insert_resource(crate::physics::Physics::empty());
+        world.init_resource::<SaveList>();
+        let chain = ["ScientistNPC", "HumanNPC", "NPCPlayer", "BasePlayer"].map(String::from).to_vec();
+        world.insert_resource(Prefabs::new([PrefabInfo { id: 7, chain, start_health: Some(150.0), ..Default::default() }]));
+        let net = Networkable { id: NetId(40), prefab_id: 7, group: None, creation_frame: 0 };
+        let tf = Transform { position: Vec3::new(1.0, 2.0, 3.0), rotation: Vec3::ZERO };
+        let e = world.spawn((net, tf)).id();
+        spawned(&mut world, e);
+        assert!(world.get::<Npc>(e).is_some());
+        assert!(world.get::<Combat>(e).is_some_and(|c| c.health == 150.0 && !c.dead));
+        assert_eq!(world.get::<EntityColliders>(e).map(|c| c.0.len()), Some(1));
+        assert_eq!(world.get::<PlayerShape>(e), Some(&PlayerShape::Standing));
+        assert!(!world.resource::<SaveList>().contains(e), "HumanNPC never reaches persist::disk");
+        spawned(&mut world, e);
+        assert_eq!(world.get::<EntityColliders>(e).map(|c| c.0.len()), Some(1), "one capsule");
     }
 }

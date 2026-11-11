@@ -1,7 +1,7 @@
 # Electricity scenario (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame after start> <command>`.
 # Small map (out/m2-26139947), gather spot. A generator grid through switches, splitters, a branch,
 # AND/OR/XOR, blocker, combiner, timer, door controller, two batteries; toggles, charge/discharge,
-# flicker, disconnect/rewire and a kill.
+# flicker, disconnect/rewire and a kill. A second grid: button → RF broadcaster, RF receiver, light.
 32 rsf.spawn gen assets/prefabs/deployable/playerioents/generators/generator.small.prefab -50 -40
 32 rsf.spawn sw1 assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -48 -40
 32 rsf.spawn split assets/prefabs/deployable/playerioents/splitter/splitter.prefab -46 -40
@@ -22,6 +22,15 @@
 32 rsf.spawn blocker assets/prefabs/deployable/playerioents/gates/blocker/electrical.blocker.deployed.prefab -42 -44
 32 rsf.spawn siren assets/prefabs/deployable/playerioents/lights/sirenlight/electric.sirenlight.deployed.prefab -40 -44
 32 rsf.spawn bat2 assets/prefabs/deployable/playerioents/batteries/medium/medium.rechargable.battery.deployed.prefab -40 -46
+32 rsf.spawn gen2 assets/prefabs/deployable/playerioents/generators/generator.small.prefab -50 -48
+32 rsf.spawn split3 assets/prefabs/deployable/playerioents/splitter/splitter.prefab -48 -48
+32 rsf.spawn btn assets/prefabs/deployable/playerioents/button/button.prefab -46 -48
+32 rsf.spawn rfb assets/prefabs/deployable/playerioents/gates/rfbroadcaster/rfbroadcaster.prefab -44 -48
+32 rsf.spawn gen3 assets/prefabs/deployable/playerioents/generators/generator.small.prefab -38 -48
+32 rsf.spawn rfr assets/prefabs/deployable/playerioents/gates/rfreceiver/rfreceiver.prefab -42 -48
+32 rsf.spawn light assets/prefabs/deployable/playerioents/lights/simplelight.prefab -40 -48
+36 rsf.call rfb SetFrequency 1234
+36 rsf.call rfr SetFrequency 1234
 36 rsf.call branch SetBranchOffPower 10
 36 rsf.set timer timerLength 3
 40 rsf.wire gen 0 sw1 0
@@ -46,7 +55,16 @@
 40 rsf.wire split2 2 siren 0
 40 rsf.wire xor 0 blocker 0
 40 rsf.wire blocker 0 bat2 0
+40 rsf.wire gen2 0 split3 0
+40 rsf.wire split3 0 btn 0
+40 rsf.wire btn 0 rfb 0
+40 rsf.wire split3 1 light 0
+40 rsf.wire gen3 0 rfr 0
 64 rsf.call sw1 SetSwitch true
+300 rsf.call btn Press
+600 rsf.wire rfr 0 light 0
+900 rsf.call btn Press
+1100 rsf.call rfb SetFrequency 5555
 160 rsf.call sw3 SetSwitch true
 256 rsf.call sw2 SetSwitch true
 320 rsf.call sw4 SetSwitch true
@@ -71,3 +89,4 @@
 2000 rsf.call branch SetBranchOffPower 50
 2100 rsf.call sw1 SetSwitch false
 2200 rsf.call bat SetCharge 0
+2590 rsf.dumpio

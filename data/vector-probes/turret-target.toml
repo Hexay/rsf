@@ -1,0 +1,35 @@
+# Player AutoTurret targeting and firing (data/scenarios/turret-target.txt): call records for
+# reading against ours' world check (`[rsf-tap]` dumps), not rsf-io vectors — these fns trace physics.
+# Capture: SYSTEM=turret-target tools/locked.sh vanilla sh tools/vectors-run.sh (docs/server/TURRETS.md).
+
+[[probe]]
+fn = "AutoTurret.ObjectVisible"
+watch = ["this.eyePos.position", "this.peekIndex"]
+ret = true
+cap = 40
+
+[[probe]]
+fn = "AutoTurret.TargetScan"
+watch = ["this.authDirty", "this.targetTrigger.entityContents.Count", "this.target", "this.aimDir"]
+cap = 10
+
+[[probe]]
+fn = "AutoTurret.OnEntityEnterTrigger"
+
+[[probe]]
+fn = "AutoTurret.InFiringArc"
+ret = true
+cap = 40
+
+[[probe]]
+fn = "AutoTurret.SetTarget"
+watch = ["this.target", "this.nextShotTime"]
+
+[[probe]]
+fn = "AutoTurret.FireAttachedGun"
+watch = ["this.aimDir", "this.nextShotTime", "this.totalAmmo"]
+cap = 40
+
+[[probe]]
+fn = "AutoTurret.OnAttacked"
+watch = ["this.target"]

@@ -20,6 +20,7 @@ pub mod loot;
 pub mod modular_car;
 pub mod mount;
 pub mod mounted_weapon;
+pub mod npc_mount;
 pub mod pins;
 pub mod push;
 pub mod siege;
@@ -125,11 +126,16 @@ pub fn server_init(world: &mut World, e: Entity) {
     mounted_weapon::server_init(world, e);
     modular_car::server_init(world, e);
     let Some(info) = world.resource::<Prefabs>().get(net.prefab_id) else { return };
+    let rowboat = info.is("MotorRowboat");
     if info.is("BaseVehicle") {
         let kind = Kind::of(info);
         let now = world.resource::<SimTime>().seconds();
         let jitter = UnityRandom::init_state(net.id.0 as i32);
         world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter });
+    }
+    if rowboat {
+        // port: MotorRowboat.ServerInit's InvokeRandomized(BoatDecay, Random.Range(30, 60), …): the draw
+        crate::rand::unpinned_range(world, "MotorRowboat.ServerInit", 30.0, 60.0);
     }
     ballista::server_init(world, e);
     vine::server_init(world, e);
@@ -266,7 +272,11 @@ pub fn seats_of(world: &mut World, vehicle: Entity) -> Vec<Entity> {
         v.sort_unstable();
         Mountables(v)
     });
-    mountables.0.iter().filter(|&&(_, e)| parent_of(world, e) == Some(vehicle)).map(|&(_, e)| e).collect()
+    with_query::<crate::children::ParentParts, (), _>(world, |q, world| {
+        let (q, index) = (q.query(world), world.get_resource::<crate::entity::NetIndex>());
+        let parent = |e: Entity| q.get(e).ok().and_then(|p| crate::children::parent_from(index, p)).filter(|&p| p != e);
+        mountables.0.iter().filter(|&&(_, e)| parent(e) == Some(vehicle)).map(|&(_, e)| e).collect()
+    })
 }
 
 /// Every `BaseMountable` networkable, as (net id, entity) in order.

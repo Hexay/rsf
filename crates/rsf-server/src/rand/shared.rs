@@ -7,6 +7,8 @@
 //! the systems ours lacks then cost nothing downstream, and every ported draw is vanilla's
 //! number. A draw vanilla doesn't make that frame keeps the stream as it is.
 
+use std::collections::HashMap;
+
 use bevy_ecs::prelude::*;
 
 use super::UnityRandom;
@@ -24,16 +26,21 @@ pub struct Shared {
     taken: Vec<bool>,
     /// Draws the census had no match for (frame, key), the first few.
     pub unmatched: Vec<(i64, String)>,
+    seed: i32,
+    /// tools/tap RandIsolate's per-type streams (the census sees none of their draws).
+    isolated: HashMap<&'static str, UnityRandom>,
 }
 
 impl Shared {
     pub fn new(seed: i32, start: u64, fill: Vec<Draw>) -> Self {
-        Self { g: UnityRandom::init_state(seed), start, fill, next: 0, taken: Vec::new(), unmatched: Vec::new() }
+        let g = UnityRandom::init_state(seed);
+        Self { g, start, fill, next: 0, taken: Vec::new(), unmatched: Vec::new(), seed, isolated: HashMap::new() }
     }
 
-    /// Positions the stream for ours' draw `key` at census frame `f`: vanilla's first draw of
-    /// `key` that frame ours hasn't taken, in any order (ours' list order may differ).
-    fn seek(&mut self, f: i64, key: &str) {
+    /// Positions the stream for ours' `n` draws of `key` (one call) at census frame `f`: vanilla's
+    /// first draw of `key` that frame ours hasn't taken, in any order (ours' list order may
+    /// differ); it and the next `n - 1` of `key` are taken.
+    fn seek(&mut self, f: i64, key: &str, n_draws: usize) {
         if self.fill.is_empty() {
             return;
         }
@@ -50,7 +57,10 @@ impl Shared {
         match hit {
             Some(i) => {
                 self.g.s = span[i].s0;
-                self.taken[i] = true;
+                let rest: Vec<usize> = (i..n).filter(|&j| !self.taken[j] && span[j].key == key).take(n_draws).collect();
+                for j in rest {
+                    self.taken[j] = true;
+                }
             }
             None if self.unmatched.len() < 64 => {
                 let near = self.fill.get(self.next).map(|d| (d.f, d.key.as_str()));
@@ -64,18 +74,61 @@ impl Shared {
 
 /// The shared generator positioned for `key`'s draw, if lockstep has one.
 pub fn take(world: &mut World, key: &str) -> Option<UnityRandom> {
+    take_n(world, key, 1)
+}
+
+/// [`take`] for a call that draws `n` times.
+pub fn take_n(world: &mut World, key: &str, n: usize) -> Option<UnityRandom> {
     if !world.contains_resource::<Shared>() {
         return None;
     }
     let frame = world.resource::<SimTime>().frame;
     let mut s = world.get_resource_mut::<Shared>()?;
     let f = frame as i64 - s.start as i64;
-    s.seek(f, key);
+    s.seek(f, key, n);
     Some(s.g)
 }
 
 pub fn put(world: &mut World, g: UnityRandom) {
     if let Some(mut s) = world.get_resource_mut::<Shared>() {
         s.g = g;
+    }
+}
+
+/// `Random.Range(float, float)` in `site`, a method declared on `ty`: lockstep draws it from
+/// `ty`'s isolated stream (tools/tap RSF_DET_ISOLATE: `BoatAI`, `Buoyancy`, …;
+/// `InitState(seed ^ (int)(Phase(ty) * int.MaxValue))` at the start frame), unlogged as the
+/// census has none of them; otherwise it is [`super::unpinned_range`].
+pub fn isolated_range(world: &mut World, ty: &'static str, site: &str, min: f32, max: f32) -> f32 {
+    if let Some(mut s) = world.get_resource_mut::<Shared>() {
+        let seed = s.seed;
+        let g = s.isolated.entry(ty).or_insert_with(|| UnityRandom::init_state(seed ^ isolate_key(ty)));
+        return g.range(min, max);
+    }
+    super::unpinned_range(world, site, min, max)
+}
+
+/// C#'s `(int)(float)`: an out-of-range product (phase rounded to 1) is int.MinValue on x64.
+fn isolate_key(ty: &str) -> i32 {
+    let v = crate::determinism::start::phase(ty) * 2_147_483_648.0;
+    if v >= 2_147_483_648.0 { i32::MIN } else { v as i32 }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn draw(key: &str, n: u32) -> Draw {
+        Draw { f: 0, site: key.into(), key: key.into(), s0: [n; 4] }
+    }
+
+    #[test]
+    fn a_call_takes_each_of_its_draws() {
+        let fill = vec![draw("V", 1), draw("V", 2), draw("V", 3), draw("X", 4), draw("V", 5)];
+        let mut s = Shared::new(1, 0, fill);
+        s.seek(0, "V", 3);
+        assert_eq!(s.g.s, [1; 4]);
+        s.seek(0, "V", 1);
+        assert_eq!(s.g.s, [5; 4], "the first call's three draws are taken");
     }
 }

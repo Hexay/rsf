@@ -103,11 +103,14 @@ pub(crate) fn spawn_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) 
         return;
     };
     if !t.slots.is_empty() {
-        spawn_slots(world, &t.slots, c);
+        spawn_slots(world, &t.slots, c, "LootContainer.PopulateLoot", "LootContainer.FillLoot");
     } else if let Some(d) = &t.definition {
         for _ in 0..t.max_definitions_to_spawn {
             spawn_into(world, d, c);
         }
+    }
+    if t.found_condition {
+        roll_found_conditions(world, c);
     }
     if t.scrap_amount > 0
         && let Some(item) = create(world, "scrap", t.scrap_amount)
@@ -116,24 +119,39 @@ pub(crate) fn spawn_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) 
     }
 }
 
+/// PopulateLoot's ROADSIDE / TOWN part: each item with a condition (`itemList` order) at a
+/// `foundCondition` fraction of its max.
+fn roll_found_conditions(world: &mut World, c: &mut ItemContainer) {
+    for item in &mut c.items {
+        let Some((_, max)) = item.condition else { continue };
+        let Some((lo, hi)) = world.resource::<ItemDefinitions>().get(item.itemid).map(|d| d.found_condition) else { continue };
+        let f = rand::range(world, "LootContainer.PopulateLoot", lo, hi);
+        item.condition = Some((f * max, max));
+    }
+}
+
 /// Each slot's `numberToSpawn` rolls against its `probability`.
-fn spawn_slots(world: &mut World, slots: &[crate::truth::loot::LootSlot], c: &mut ItemContainer) {
+fn spawn_slots(world: &mut World, slots: &[crate::truth::loot::LootSlot], c: &mut ItemContainer, site: &str, key: &str) {
     for slot in slots {
         for _ in 0..slot.number_to_spawn {
-            if rand::range(world, "LootContainer.PopulateLoot", 0.0, 1.0) <= slot.probability {
+            if rand::range_as(world, site, key, 0.0, 1.0) <= slot.probability {
                 spawn_into(world, &slot.definition, c);
             }
         }
     }
 }
 
-/// port: ScarecrowNPC.ApplyLoot's soul-released part — its `bonusLootSlots` on top.
+/// port: ScarecrowNPC/HumanNPC.ApplyLoot (`site`, their census key) — `LootSpawnSlots`, then a
+/// soul-released scarecrow's `bonusLootSlots`. TODO: HumanNPC's `onlyWithLoadoutNamed` filter.
 #[crate::probe::hit]
-pub(crate) fn spawn_bonus_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) {
-    let Some(slots) = world.resource::<LootTables>().0.get(&prefab).map(|t| t.bonus_slots.clone()) else {
+pub(crate) fn apply_npc_loot(world: &mut World, prefab: u32, c: &mut ItemContainer, site: &str, bonus: bool) {
+    let Some(t) = world.resource::<LootTables>().0.get(&prefab).cloned() else {
         return;
     };
-    spawn_slots(world, &slots, c);
+    spawn_slots(world, &t.slots, c, site, site);
+    if bonus {
+        spawn_slots(world, &t.bonus_slots, c, site, site);
+    }
 }
 
 /// port: LootSpawn.SpawnIntoContainer — a weighted sub-category (`1 + extraSpawns` times),
@@ -143,7 +161,7 @@ pub(crate) fn spawn_bonus_loot(world: &mut World, prefab: u32, c: &mut ItemConta
 fn spawn_into(world: &mut World, spawn: &LootSpawn, c: &mut ItemContainer) {
     if !spawn.sub.is_empty() {
         let mut total: i32 = spawn.sub.iter().map(|s| s.0).sum();
-        let r = rand::range_int(world, SPAWN_INTO, 0, total);
+        let r = rand::range_int_as(world, SPAWN_INTO, "LootSpawn.SubCategoryIntoContainer", 0, total);
         for (weight, extra, cat) in &spawn.sub {
             total -= weight;
             if r >= total {
@@ -157,7 +175,7 @@ fn spawn_into(world: &mut World, spawn: &LootSpawn, c: &mut ItemContainer) {
     }
     for ri in &spawn.items {
         let mut n = if ri.max_amount > ri.amount {
-            rand::range(world, SPAWN_INTO, ri.amount, ri.max_amount) as i32
+            rand::range_as(world, SPAWN_INTO, "ItemAmountRanged.GetAmount", ri.amount, ri.max_amount) as i32
         } else {
             ri.amount as i32
         };

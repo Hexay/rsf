@@ -185,6 +185,13 @@ pub fn reset(world: &mut World, e: Entity) {
     m.needs_full_snapshot = true;
 }
 
+/// [`reset`]'s rolls for an NPC, whose metabolism ours does not keep.
+pub fn draw_reset_rolls(world: &mut World) {
+    for (lo, hi) in Metabolism::default().all_mut().map(|a| (a.start_min, a.start_max)) {
+        crate::rand::unpinned_range(world, "MetabolismAttribute.Reset", lo, hi);
+    }
+}
+
 /// port: PlayerMetabolism.Load — a full message (`changed_mask` 0) sets every value, a delta
 /// only its masked ones; `health` goes to the player. For the save path (`.sav` players).
 #[crate::probe::hit]

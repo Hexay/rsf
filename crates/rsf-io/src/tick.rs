@@ -1,0 +1,110 @@
+//! One server frame of IO: `ServerMgr.Update`'s battery discharge queue and `IOEntity.ProcessQueue`,
+//! then the IO entities' invokes (`InvokeHandler.LateUpdate`). Budgets are wall time in vanilla;
+//! each queue here runs to the end (vanilla's behaviour under RSF_DETERMINISM).
+
+use crate::graph::{Clock, Io};
+use crate::kind::Kind;
+use crate::{base, battery, doors, gates, monument, switches};
+
+pub fn frame(io: &mut Io, clock: Clock) {
+    io.clock = clock;
+    let batteries: Vec<u64> = io.discharge.clone();
+    for id in batteries {
+        if io.nodes.get(&id).is_some_and(|n| !n.destroyed) {
+            battery::discharge_run_job(io, id);
+        }
+    }
+    base::process_queue(io);
+}
+
+/// A restored graph's energies as the live server had them. A save keeps flags but not
+/// `currentEnergy`, so the roots' first push after a load would be a change everywhere and redo
+/// flags live vanilla had settled otherwise (PuzzleReset's `ResetIOState` clears On without an
+/// input change). Roots push until quiet; flags, timing, invokes, queues, RNG and sends go back,
+/// less `Init`'s root push (the live server made it at its boot; here it only re-sent flags).
+pub fn settle(io: &mut Io) {
+    let before = io.nodes.clone();
+    let (invokes, queues, rng, clock) = (io.invokes.clone(), io.queues.clone(), io.rng, io.clock);
+    let roots: Vec<u64> = io.nodes.iter().filter(|(_, n)| n.kind.is_root()).map(|(&id, _)| id).collect();
+    for &id in &roots {
+        base::mark_dirty_force_update_outputs(io, id);
+    }
+    for _ in 0..64 {
+        if io.queues.iter().all(|q| q.is_empty()) {
+            break;
+        }
+        // past every responsetime gate
+        io.clock.realtime += 1.0;
+        io.clock.frame += 1;
+        base::process_queue(io);
+    }
+    for (id, n) in &mut io.nodes {
+        let Some(b) = before.get(id) else { continue };
+        n.flags = b.flags;
+        n.last_update_time = b.last_update_time;
+        n.last_update_blocked_frame = b.last_update_blocked_frame;
+        n.changed_count = b.changed_count;
+        n.last_change_time = b.last_change_time;
+    }
+    (io.invokes, io.queues, io.rng, io.clock) = (invokes, queues, rng, clock);
+    io.sends.clear();
+    for id in roots {
+        io.cancel_invoke(id, "MarkDirtyForceUpdateOutputs");
+    }
+}
+
+/// `InvokeHandler.LateUpdate` for the IO entities' actions (`jitter`: [`Io::tick_invokes`]).
+pub fn late_update(io: &mut Io, clock: Clock, jitter: Option<crate::invoke::Jitter>) {
+    io.clock = clock;
+    io.tick_invokes(&mut run_invoke, jitter);
+}
+
+/// An IO invoke's vanilla `Type.Method` (the census keys its jitter by it).
+pub fn method(name: &str) -> &'static str {
+    match name {
+        "AddCharge" => "ElectricBattery.AddCharge",
+        "TickUsage" => "ElectricBattery.TickUsage",
+        DECAY => "ItemBasedFlowRestrictor.TickPassthroughItemDecay",
+        _ => "",
+    }
+}
+
+/// An invoked action by its vanilla method name.
+pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
+    match name {
+        "MarkDirtyForceUpdateOutputs" => base::mark_dirty_force_update_outputs(io, id),
+        "UnBusy" => switches::switch_unbusy(io, id),
+        "AdvanceTime" => switches::timer_advance(io, id),
+        "AddCharge" => battery::add_charge(io, id),
+        "TickUsage" => battery::tick_usage(io, id),
+        "UpdateFlags_Delayed" => gates::xor_update_flags(io, id, true),
+        "UnpowerTime" => monument::press_unpower_time(io, id),
+        "Unpress" => monument::press_unpress(io, id),
+        "SetOff" => monument::dummy_set_on(io, id, false),
+        "SetOnline" => crate::turret::set_is_online(io, id, true),
+        "GrantCard" => monument::card_reader_grant_card(io, id),
+        "CancelAccess" => monument::card_reader_cancel_access(io, id),
+        "<DoAction>b__0" => {
+            if let Kind::DoorManipulator(d) = &io.n(id).kind {
+                let a = d.power_action;
+                doors::do_action(io, id, a);
+            }
+        }
+        "DoDelayedAction" => {
+            if let Kind::CustomDoor(c) = &io.n(id).kind {
+                let a = c.delayed_action;
+                doors::custom_do_action(io, id, a);
+            }
+        }
+        DECAY => io.host_invokes.push((id, method(name))),
+        _ => debug_assert!(false, "unknown IO invoke {name}"),
+    }
+}
+
+/// `ItemBasedFlowRestrictor.TickPassthroughItemDecay`: the item's condition is the host's.
+pub const DECAY: &str = "TickPassthroughItemDecay";
+
+/// `ItemBasedFlowRestrictor.ServerInit`'s `InvokeRandomized(TickPassthroughItemDecay, 1, 1, 0.015)`.
+pub fn restrictor_server_init(io: &mut Io, id: u64) {
+    io.invoke_randomized(id, DECAY, 1.0, 1.0, 0.015);
+}

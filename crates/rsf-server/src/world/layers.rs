@@ -236,8 +236,9 @@ impl SplatMap {
     }
 }
 
-/// `TerrainMeta`'s topology/biome/splat maps plus the world size they normalise against.
-#[derive(Debug, Clone)]
+/// `TerrainMeta`'s topology/biome/splat maps plus the world size they normalise against (a
+/// resource too, for the queries outside the spawn handler).
+#[derive(Debug, Clone, bevy_ecs::prelude::Resource)]
 pub struct TerrainLayers {
     pub size: f32,
     pub topology: TopologyMap,

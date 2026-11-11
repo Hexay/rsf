@@ -43,7 +43,8 @@ panic = "unwind"
 
 # Server edit-replay loop (replays, server tests, tools/replay-gate.sh): lockstep replays run
 # ~10x faster than in dev (docs/net/REPLAY.md), and an rsf-server edit still rebuilds in ~5 s. Binaries in
-# <target>/sim/. Debug assertions and overflow checks stay on.
+# <target>/sim/. Debug assertions and overflow checks stay on in workspace crates; dependencies drop
+# them, and rsf-server/rsf-physics build at opt-level 2 (research/gate-speed.md).
 [profile.sim]
 inherits = "dev"
 opt-level = 1
@@ -52,6 +53,14 @@ debug = "line-tables-only"
 [profile.sim.package."*"]
 opt-level = 2
 debug = false
+debug-assertions = false
+overflow-checks = false
+
+[profile.sim.package.rsf-server]
+opt-level = 2
+
+[profile.sim.package.rsf-physics]
+opt-level = 2
 
 # Optimised binaries for edit-run loops (rsf-game, fidelity, shader-oracle): workspace crates
 # rebuild incrementally in small codegen units, dependencies stay fully optimised.

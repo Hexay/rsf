@@ -1,0 +1,118 @@
+//! ServerInit of what spawn groups spawn beyond `lifecycle::server_init`: an NPC player's draws and
+//! invokes, an NPCDwelling's own groups. AI brains are not ported.
+
+use bevy_ecs::prelude::*;
+
+use super::spawn::spawn_initial;
+use super::{GroupSender, Live, SpawnGroups, action, loadout, tick};
+use crate::entity::invoke_handler::{InvokeHandler, invoke_randomized};
+use crate::math::Vec3;
+use crate::rand;
+use crate::spawn::quat::Quat;
+use crate::truth::PrefabInfo;
+
+#[crate::probe::hit]
+/// port: BaseEntity.ServerInit's ToggleNetworkPositionTick for a `syncPosition` prefab.
+pub fn position_tick(world: &mut World, e: Entity, info: &PrefabInfo) {
+    let Some((rate, _)) = info.position_tick.filter(|&(rate, fixed)| rate >= 0.0 && !fixed) else { return };
+    let (method, initial, repeat, random) = crate::determinism::start::position_tick(rate);
+    invoke_randomized(world, e, method, initial, repeat, random);
+}
+
+/// A non-group spawn's (`scenario`'s `rsf.spawn`) NPC half of [`super::spawn::create`].
+pub fn server_init_spawned(world: &mut World, e: Entity) {
+    let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else { return };
+    let Some(info) = world.resource::<crate::truth::Prefabs>().get(prefab).cloned() else { return };
+    if info.is("NPCPlayer") {
+        position_tick(world, e, &info);
+        server_init(world, e, prefab);
+    } else if info.is("BaseNPC2") {
+        gen2_init(world, e, prefab);
+    }
+}
+
+#[crate::probe::hit]
+/// port: a Gen2 NPC's components at spawn: BlackboardComponent.InitShared's `Random.value`
+/// (TODO: its CleanExpiredFacts repeat, drawless), then NpcShootingComponent's gun.
+pub fn gen2_init(world: &mut World, e: Entity, prefab: u32) {
+    let Some(def) = world.get_resource::<loadout::NpcDefs>().and_then(|d| d.0.get(&prefab)).cloned() else { return };
+    if def.blackboard {
+        rand::value(world, "BlackboardComponent.InitShared");
+    }
+    if let Some(gun) = &def.weapon {
+        crate::npc::weapon::shooting_init(world, e, gun);
+    }
+}
+
+#[crate::probe::hit]
+/// port: NPCPlayer.ServerInit's draws — `randomOffset`, BasePlayer.ServerInit's forced collider
+/// refresh and metabolism reset, EquipLoadout's pick — and its invokes (`ServerThink_Internal`
+/// only when not load balanced: never here). The inventory's containers take their uids in
+/// BasePlayer.ServerInit, the loadout's items after ([`loadout`]).
+pub fn server_init(world: &mut World, e: Entity, prefab: u32) {
+    rand::unpinned_range(world, "NPCPlayer.ServerInit", 0.0, 1.0);
+    loadout::server_init(world, e);
+    crate::npc::spawn::spawned(world, e);
+    crate::entity::bot_colliders::add(world, e);
+    crate::entity::colliders::refresh_due(world, e, true);
+    crate::metabolism::draw_reset_rolls(world);
+    let loadouts = world.get_resource::<loadout::NpcDefs>().and_then(|s| s.0.get(&prefab)).map(|n| n.loadouts.clone()).unwrap_or_default();
+    if !loadouts.is_empty() {
+        let pick = rand::range_int(world, "NPCPlayer.EquipLoadout", 0, loadouts.len() as i32) as usize;
+        loadout::give(world, e, &loadouts[pick]);
+    }
+    invoke_randomized(world, e, "NPCPlayer.EquipTest", 0.25, -1.0, 0.0);
+    // PositionTickRate 0.1, random = 0.1f * 0.1f rounded from double
+    invoke_randomized(world, e, "NPCPlayer.TickMovement", 1.0, 0.1, f32::from_bits(0x3c23_d70b));
+    super::chatter::server_init(world, e);
+}
+
+#[crate::probe::hit]
+/// port: SpawnGroup.Awake of each of the dwelling's groups (`AwakeFromInstantiate`, before it
+/// spawns): `LocalClock.Add` for a timed one, SpawnHandler's list for a non-temporary one,
+/// `Invoke(SpawnInitial, 1)` for a forced one. The
+/// groups go live under the dwelling's pose; their indices come back. TODO: the Tier topology
+/// check (dwellings' groups are all-tier).
+pub fn dwelling_awake(world: &mut World, prefab: u32, pos: Vec3, rot: Quat) -> Vec<usize> {
+    let Some(d) = world.resource::<SpawnGroups>().dwellings.get(&prefab).cloned() else { return Vec::new() };
+    let mut out = Vec::new();
+    for g in &d.groups {
+        let g = g.placed(pos, rot);
+        let mut clock = None;
+        if g.respawn_max != f32::INFINITY {
+            // GetSpawnDelta / GetSpawnVariance at PlayerScale 1 (no excess players)
+            let (delta, variance) = ((g.respawn_max + g.respawn_min) * 0.5, (g.respawn_max - g.respawn_min) * 0.5);
+            let time = crate::determinism::start::time(world) + delta + rand::unpinned_range(world, "LocalClock.Add", -variance, variance);
+            clock = Some(tick::Clock { time, delta, variance });
+        }
+        let (force, registered) = (g.force_initial, g.registered);
+        let mut s = world.resource_mut::<SpawnGroups>();
+        s.live.push(Live { clock, ..Live::new(g) });
+        let i = s.live.len() - 1;
+        out.push(i);
+        if registered {
+            tick::register(world, i);
+        }
+        if force {
+            let sender = world.spawn(GroupSender(i)).id();
+            if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
+                h.queue_add(action(sender, "SpawnGroup.SpawnInitial", 1.0, -1.0, 0.0));
+            }
+        }
+    }
+    out
+}
+
+#[crate::probe::hit]
+/// port: NPCDwelling.ServerInit — its NPC spawner on a `NPCSpawnChance` roll, then each group.
+pub fn dwelling_server_init(world: &mut World, prefab: u32, groups: &[usize]) {
+    let Some(d) = world.resource::<SpawnGroups>().dwellings.get(&prefab).cloned() else { return };
+    if let Some(s) = d.npc_spawner
+        && rand::unpinned_range(world, "NPCDwelling.ServerInit", 0.0, 1.0) <= d.npc_spawn_chance
+    {
+        spawn_initial(world, groups[s]);
+    }
+    for &g in &d.spawn_groups {
+        spawn_initial(world, groups[g]);
+    }
+}

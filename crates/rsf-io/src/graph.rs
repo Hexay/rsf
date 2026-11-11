@@ -1,5 +1,4 @@
-//! The IO world: entities by net id, vanilla's static process queues, clocks, convars, and the
-//! effects a host applies (invokes are kept here, by name, as `IsInvoking` reads them).
+//! The IO world: entities by net id, vanilla's static process queues, invokes, clocks, convars.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
@@ -10,6 +9,7 @@ use crate::rng::UnityRandom;
 
 pub const ON: i32 = 0x2;
 pub const OPEN: i32 = 0x8;
+pub const ON_FIRE: i32 = 0x4;
 pub const BUSY: i32 = 0x2000;
 pub const RESERVED1: i32 = 0x80;
 pub const RESERVED2: i32 = 0x100;
@@ -120,8 +120,6 @@ pub struct Node {
     pub last_update_time: f32,
     pub last_update_blocked_frame: i32,
     pub ensure_outputs_updated: bool,
-    /// Pending invokes by vanilla method name (`IsInvoking`).
-    pub invokes: BTreeSet<String>,
 }
 
 impl Node {
@@ -183,6 +181,36 @@ pub struct Clock {
     pub frame: i32,
 }
 
+/// A network send vanilla makes for an entity; the host turns these into messages.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Send {
+    /// `SendNetworkUpdate_Flags`: an EntityFlags message now.
+    Flags,
+    /// `SendNetworkUpdate`: a full update with the next batch.
+    Update,
+    /// `SendNetworkUpdateImmediate`.
+    Immediate,
+}
+
+/// Static state outside the IO graph that IO classes read or write.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct World {
+    /// `OilSwitchBroadcast.activeSwitches` (a List: insertion order).
+    pub oil_active: Vec<u64>,
+    /// `RFManager._broadcasters` by frequency.
+    pub rf_broadcasters: BTreeMap<i32, BTreeSet<u64>>,
+    /// `RFManager._listeners` by frequency (only their presence is modelled: see rf.rs).
+    pub rf_listeners: BTreeMap<i32, BTreeSet<u64>>,
+    /// `RFManager._isFrequencyBroadcasting`.
+    pub rf_broadcasting: BTreeMap<i32, bool>,
+    /// `PowergridManager.Server_GetCurrentPowerlineEnergy()`.
+    pub powerline_energy: i32,
+    /// `WaterCatcher.OilProductionStartDelay`.
+    pub oil_production_start_delay: f32,
+    /// `AutoTurret.GlobalPowerCounter`.
+    pub turret_power_counter: i32,
+}
+
 #[derive(Debug, Default)]
 pub struct Io {
     pub nodes: BTreeMap<u64, Node>,
@@ -191,6 +219,18 @@ pub struct Io {
     pub clock: Clock,
     pub conv: Convars,
     pub rng: UnityRandom,
+    pub invokes: crate::invoke::Invokes,
+    pub world: World,
+    /// Sends since the host last drained them, in call order.
+    pub sends: Vec<(u64, Send)>,
+    /// `ElectricBattery.DischargeQueue`, in `ServerInit` order.
+    pub discharge: Vec<u64>,
+    /// `DoorManipulator.DoActionDoorMissing` calls: `FindDoor` is a physics query, the host's.
+    pub find_door: Vec<u64>,
+    /// Due invokes whose action is the host's (inventory), by vanilla `Type.Method`.
+    pub host_invokes: Vec<(u64, &'static str)>,
+    /// `Effect.server.Run` calls, by the prefab field that names the effect (the host's).
+    pub effects: Vec<(u64, &'static str)>,
     /// Records probed calls when checking vectors.
     pub trace: Option<Trace>,
 }
@@ -217,15 +257,24 @@ impl Io {
         self.queues[q as usize].push_back(id);
     }
 
-    pub fn invoke(&mut self, id: u64, name: &str) {
-        self.m(id).invokes.insert(name.to_string());
+    pub fn send(&mut self, id: u64, s: Send) {
+        self.sends.push((id, s));
     }
 
-    pub fn cancel_invoke(&mut self, id: u64, name: &str) {
-        self.m(id).invokes.remove(name);
+    /// `using (StartSetFlags(mode))`: `mode`'s send on dispose when the flags changed (`None` = Local).
+    pub fn flags_scope<R>(&mut self, id: u64, mode: Option<Send>, f: impl FnOnce(&mut Io) -> R) -> R {
+        let before = self.n(id).flags;
+        let r = f(self);
+        if let Some(s) = mode
+            && self.nodes.get(&id).is_some_and(|n| n.flags != before)
+        {
+            self.send(id, s);
+        }
+        r
     }
 
-    pub fn is_invoking(&self, id: u64, name: &str) -> bool {
-        self.n(id).invokes.contains(name)
+    /// `SetFlag(f, on)` (FlagsUpdateMode.SendNetworkUpdate).
+    pub fn set_flag(&mut self, id: u64, f: i32, on: bool) {
+        self.flags_scope(id, Some(Send::Update), |io| io.m(id).set(f, on));
     }
 }

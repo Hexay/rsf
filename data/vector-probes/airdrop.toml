@@ -1,0 +1,34 @@
+# Airdrops (data/scenarios/airdrop.txt): call records to read beside ours' event world check
+# (`[rsf-tap] ev` dumps) — the schedule's trigger, each plane's path, the crate's landing.
+# Capture: the line in data/scenarios/airdrop.txt (docs/server/EVENTS.md § Checks).
+
+[[probe]]
+fn = "EventSchedule.Trigger"
+watch = ["this.hoursRemaining"]
+
+[[probe]]
+fn = "CargoPlane.RandomDropPosition"
+
+[[probe]]
+fn = "CargoPlane.UpdateDropPosition"
+watch = ["this.startPos", "this.endPos", "this.secondsToTake"]
+
+[[probe]]
+fn = "CargoPlane.InitDropPosition"
+
+[[probe]]
+fn = "SupplySignal.Explode"
+
+[[probe]]
+fn = "SupplyDrop.OnCollisionEnter"
+watch = ["this.flags"]
+cap = 10
+
+[[probe]]
+fn = "SupplyDrop.MakeLootable"
+cap = 10
+
+[[probe]]
+fn = "SupplyDrop.CheckNightLight"
+watch = ["this.flags"]
+cap = 20

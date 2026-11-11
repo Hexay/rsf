@@ -1,11 +1,14 @@
-//! IO entities: switches, branches, timers, counters, buttons, lights, RF devices. No circuit
-//! runs: an entity with nothing wired into it has no power, so `currentEnergy` and every
-//! passthrough are 0 and `MarkDirty`'s IO queue sends only `SendNetworkUpdate_Flags` (an
-//! EntityFlags message) — except where a class overrides `SendIONetworkUpdate` (PowerCounter).
+//! IO entities' RPCs: switches, branches, timers, counters, buttons, lights, RF devices, the wire
+//! tool. A class rsf-io ports drives its node (`crate::io`); the others keep flags only, as if
+//! unwired.
 
 mod controls;
 mod lights;
 mod rf;
+mod turret;
+
+pub use rf::detonator_set_held;
+pub use turret::add_self_authorize;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
@@ -40,6 +43,13 @@ pub fn handler(key: &str) -> Option<Handler> {
         "FogMachine.SetFogOn" => lights::fog_on,
         "FogMachine.SetFogOff" => lights::fog_off,
         "FogMachine.SetMotionDetection" => lights::fog_motion,
+        "AutoTurret.AddSelfAuthorize" => turret::rpc_add_self_authorize,
+        "AutoTurret.RemoveSelfAuthorize" => turret::remove_self_authorize,
+        "AutoTurret.ClearList" => turret::clear_list,
+        "AutoTurret.AssignToFriend" => turret::assign_to_friend,
+        "AutoTurret.FlipAim" => turret::flip_aim,
+        "AutoTurret.SERVER_Peacekeeper" => turret::peacekeeper,
+        "AutoTurret.SERVER_AttackAll" => turret::attack_all,
         "Detonator.SetPressed" => rf::detonator_set_pressed,
         "Detonator.ServerSetFrequency" => rf::detonator_set_frequency,
         "RFBroadcaster.ServerSetFrequency" => rf::broadcaster_set_frequency,
@@ -49,6 +59,11 @@ pub fn handler(key: &str) -> Option<Handler> {
         "PagerEntity.ServerSetFrequency" => rf::pager_set_frequency,
         "TinCanAlarm.SERVER_StartArming" => rf::start_arming,
         "TinCanAlarm.SERVER_StopArming" => rf::stop_arming,
+        "WireTool.RPC_WireStarted" => crate::io::wire::rpc_wire_started,
+        "WireTool.RPC_MakeConnection" => crate::io::wire::rpc_make_connection,
+        "WireTool.RPC_RequestClear" => crate::io::wire::rpc_request_clear,
+        "WireTool.RPC_CancelPendingWire" => crate::io::wire::rpc_cancel_pending_wire,
+        "WireTool.RPC_RequestChangeColor" => crate::io::wire::rpc_request_change_color,
         _ => return None,
     })
 }
@@ -76,7 +91,9 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
 
 pub fn server_init(_world: &mut World, _e: Entity) {}
 
-pub fn save(_world: &World, _e: Entity, _info: SaveInfo, _msg: &mut ProtoEntity) {}
+pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+    crate::io::turret::save(world, e, info, msg);
+}
 
 /// `player.CanBuild()`.
 fn can_build(world: &World, player: Entity) -> bool {
@@ -87,15 +104,19 @@ fn timer(t: Timer) -> super::Timer {
     super::Timer::Electric(t)
 }
 
-/// port: IOEntity.Server_RequestData → SendAdditionalData (ElectricBattery's too: no charge) —
-/// `Client_ReceiveAdditionalData(currentEnergy, passthrough, 0, 0)` to the asker; unpowered,
-/// both 0.
+/// port: IOEntity.Server_RequestData → SendAdditionalData (ElectricBattery's adds its charge and
+/// drain) — `Client_ReceiveAdditionalData(currentEnergy, passthrough, …)` to the asker; an
+/// entity without a node is unpowered: zeros.
 #[crate::probe::hit]
 fn server_request_data(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
-    let _slot = r.i32().or_kick(rpc)?;
-    let _input = r.i32().or_kick(rpc)?;
-    let args = Args::new().i32(0).i32(0).f32(0.0).f32(0.0);
+    let slot = r.i32().or_kick(rpc)?;
+    let input = r.i32().or_kick(rpc)? == 1;
+    let (energy, through, charge, drain) = match crate::io::node_id(world, rpc.target) {
+        Some(id) => crate::io::with_io(world, |io| crate::io::additional_data(io, id, slot, input)),
+        None => (0, 0, 0.0, 0.0),
+    };
+    let args = Args::new().i32(energy).i32(through).f32(charge).f32(drain);
     ctx::rpc_player(world, rpc.target, rpc.player, "Client_ReceiveAdditionalData", args);
     Ok(())
 }
@@ -109,9 +130,13 @@ fn rpc_switch(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: ElectricSwitch.SetSwitch — `On` and `Busy` (local, plus `clear`), `UnBusy` in 0.5 s, an
-/// immediate update.
+/// immediate update; through the IO graph when the switch has a node.
 #[crate::probe::hit]
 pub fn set_switch(world: &mut World, e: Entity, on: bool, clear: &[i32]) {
+    if let Some(id) = crate::io::node_id(world, e) {
+        crate::io::with_io(world, |io| rsf_io::switches::switch_set_switch(io, id, on));
+        return;
+    }
     if on == ctx::has(world, e, ON) {
         return;
     }

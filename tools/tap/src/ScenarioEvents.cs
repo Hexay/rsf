@@ -1,0 +1,61 @@
+using System;
+using System.Linq;
+using HarmonyLib;
+using UnityEngine;
+
+namespace Rsf.Tap
+{
+    /// <summary>
+    /// `rsf.dumpev`: the event world check's dump (docs/server/EVENTS.md) — one line per live event
+    /// entity, by net id: `[rsf-tap] ev <netid> <type> <pos> <rot xyzw> <flags> <extra>` (floats as
+    /// bits). Extra: a CargoPlane's `secondsToTake secondsTaken dropped dropPosition`, a SupplyDrop's
+    /// `isLootable` and its items (`shortname:amount` by slot).
+    /// </summary>
+    internal static class ScenarioEvents
+    {
+        private static readonly string[] Types =
+        {
+            "CargoPlane", "SupplyDrop", "SupplySignal", "PatrolHelicopter", "LockedByEntCrate", "HelicopterDebris", "FireBall",
+        };
+
+        private static uint Bits(float f) => BitConverter.ToUInt32(BitConverter.GetBytes(f), 0);
+
+        private static string Hex(Vector3 v) => $"0x{Bits(v.x):x8} 0x{Bits(v.y):x8} 0x{Bits(v.z):x8}";
+
+        private static string F(object o, string field) => $"0x{Bits((float)AccessTools.Field(o.GetType(), field).GetValue(o)):x8}";
+
+        public static void Dump(ConsoleSystem.Arg arg)
+        {
+            var n = 0;
+            var live = BaseNetworkable.serverEntities.OfType<BaseEntity>()
+                .Where(e => !e.IsDestroyed && Types.Contains(e.GetType().Name))
+                .OrderBy(e => e.net.ID.Value);
+            foreach (var e in live)
+            {
+                var r = e.transform.rotation;
+                var extra = "";
+                switch (e)
+                {
+                    case CargoPlane p:
+                        var drop = (Vector3)AccessTools.Field(typeof(CargoPlane), "dropPosition").GetValue(p);
+                        extra = $"{F(p, "secondsToTake")} {F(p, "secondsTaken")} {AccessTools.Field(typeof(CargoPlane), "dropped").GetValue(p)} {Hex(drop)}";
+                        break;
+                    case SupplyDrop d:
+                        var items = d.inventory?.itemList.OrderBy(i => i.position).Select(i => $"{i.info.shortname}:{i.amount}") ?? Enumerable.Empty<string>();
+                        extra = $"{d.isLootable} {string.Join(",", items)}";
+                        break;
+                    case PatrolHelicopter h:
+                        extra = ScenarioHeli.Extra(h);
+                        break;
+                    case LockedByEntCrate c:
+                        var loot = c.inventory?.itemList.OrderBy(i => i.position).Select(i => $"{i.info.shortname}:{i.amount}") ?? Enumerable.Empty<string>();
+                        extra = string.Join(",", loot);
+                        break;
+                }
+                Debug.Log($"[rsf-tap] ev {e.net.ID.Value} {e.GetType().Name} {Hex(e.transform.position)} 0x{Bits(r.x):x8} 0x{Bits(r.y):x8} 0x{Bits(r.z):x8} 0x{Bits(r.w):x8} {(int)e.flags} {extra}");
+                n++;
+            }
+            arg.ReplyWith($"rsf.dumpev {n}");
+        }
+    }
+}

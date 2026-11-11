@@ -1,14 +1,16 @@
 using System.Collections.Generic;
-using UnityEngine;
+using System.Linq;
 
 namespace Rsf.Truth
 {
     /// <summary>
-    /// vending.json: every NPCVendingMachine prefab (`prefabs`: path → `vendingOrders`,
-    /// `alternativeVendingOrders` names, `RefillTime`, `StartingStock`, `vmoManifest` order names
-    /// and `canRefreshOrders` for InvisibleVendingMachine, `shopName`, prefab `flags`, the `Phrase`
-    /// `translationToken`) and each NPCVendingOrder asset inlined (`orders`: name →
-    /// `AllowedEras`, `orders[]` entries with their `randomDetails`). Items are `item:shortname` refs.
+    /// vending.json: the server's `era`; every NPCVendingMachine prefab (`prefabs`: path → `type`,
+    /// `vendingOrders`, `alternativeVendingOrders` (= `alternatives`) names, `RefillTime` (=
+    /// `refillTime`), `StartingStock` (= `startingStock`), `BypassDynamicPricing`, `vmoManifest` order
+    /// names in index order and `canRefreshOrders` for InvisibleVendingMachine, `shopName`, prefab
+    /// `flags`, the `Phrase` `translationToken`) and each NPCVendingOrder asset (`orders`: name → the
+    /// asset expanded (`AllowedEras`, `orders[]` with `randomDetails`; items as `item:shortname`
+    /// refs) plus `eras` and `entries` with shortnames).
     /// </summary>
     internal static class VendingDump
     {
@@ -17,9 +19,13 @@ namespace Rsf.Truth
             var ser = new Ser(maxDepth: 5, maxList: 256);
             var prefabs = Out.Obj();
             var orders = Out.Obj();
-            void Add(NPCVendingOrder vo)
+            void Add(NPCVendingOrder v)
             {
-                if (vo != null && !orders.ContainsKey(vo.name)) orders[vo.name] = ser.Expand(vo);
+                if (v == null || orders.ContainsKey(v.name)) return;
+                var rec = ser.Expand(v);
+                rec["eras"] = (v.AllowedEras ?? new Rust.Era[0]).Select(e => e.ToString()).ToList();
+                rec["entries"] = (v.orders ?? new NPCVendingOrder.Entry[0]).Select(Entry).ToList();
+                orders[v.name] = rec;
             }
             foreach (var e in Game.Entities())
             {
@@ -28,16 +34,15 @@ namespace Rsf.Truth
                 if (vm == null) continue;
                 var rec = Out.Obj();
                 rec["prefabID"] = e.Value;
+                rec["type"] = vm.GetType().Name;
                 rec["vendingOrders"] = vm.vendingOrders == null ? null : vm.vendingOrders.name;
-                var alt = new List<object>();
-                foreach (var a in vm.alternativeVendingOrders ?? new NPCVendingOrder[0])
-                {
-                    alt.Add(a == null ? null : a.name);
-                    Add(a);
-                }
+                var alt = (vm.alternativeVendingOrders ?? new NPCVendingOrder[0]).Select(v => v == null ? null : v.name).ToList();
                 rec["alternativeVendingOrders"] = alt;
+                rec["alternatives"] = alt;
                 rec["RefillTime"] = vm.RefillTime;
+                rec["refillTime"] = vm.RefillTime;
                 rec["StartingStock"] = vm.StartingStock;
+                rec["startingStock"] = vm.StartingStock;
                 rec["BypassDynamicPricing"] = vm.BypassDynamicPricing;
                 rec["shopName"] = vm.shopName;
                 rec["flags"] = (int)vm.flags;
@@ -45,24 +50,42 @@ namespace Rsf.Truth
                 var phrase = typeof(NPCVendingMachine).GetField("Phrase")?.GetValue(vm);
                 rec["translationToken"] = phrase?.GetType().GetField("token")?.GetValue(phrase) as string;
                 Add(vm.vendingOrders);
-                var inv = vm as InvisibleVendingMachine;
-                if (inv != null) rec["canRefreshOrders"] = inv.canRefreshOrders;
-                if (inv != null && inv.vmoManifest != null)
+                foreach (var v in vm.alternativeVendingOrders ?? new NPCVendingOrder[0]) Add(v);
+                if (vm is InvisibleVendingMachine inv)
                 {
-                    var man = new List<object>();
-                    foreach (var m in inv.vmoManifest.orderList ??new NPCVendingOrder[0])
-                    {
-                        man.Add(m == null ? null : m.name);
-                        Add(m);
-                    }
-                    rec["vmoManifest"] = man;
+                    rec["canRefreshOrders"] = inv.canRefreshOrders;
+                    var list = inv.vmoManifest == null ? new NPCVendingOrder[0] : inv.vmoManifest.orderList ?? new NPCVendingOrder[0];
+                    rec["vmoManifest"] = list.Select(v => v == null ? null : v.name).ToList();
+                    foreach (var v in list) Add(v);
                 }
                 prefabs[e.Key] = rec;
             }
             var root = Out.Obj();
+            root["era"] = ConVar.Server.Era.ToString();
             root["prefabs"] = prefabs;
             root["orders"] = orders;
             o.Write("vending.json", root, prefabs.Count);
+        }
+
+        private static SortedDictionary<string, object> Entry(NPCVendingOrder.Entry x)
+        {
+            var r = Out.Obj();
+            r["sellItem"] = x.sellItem == null ? null : x.sellItem.shortname;
+            r["sellItemAmount"] = x.sellItemAmount;
+            r["sellItemAsBP"] = x.sellItemAsBP;
+            r["currencyItem"] = x.currencyItem == null ? null : x.currencyItem.shortname;
+            r["currencyAmount"] = x.currencyAmount;
+            r["currencyAsBP"] = x.currencyAsBP;
+            r["maxStock"] = x.maxStock;
+            r["refillAmount"] = x.refillAmount;
+            r["refillDelay"] = x.refillDelay;
+            var d = x.randomDetails;
+            r["random"] = new SortedDictionary<string, object>
+            {
+                ["useRandom"] = d.useRandom, ["weight"] = d.weight, ["minPrice"] = d.minPrice, ["maxPrice"] = d.maxPrice,
+                ["veryLowPriceChance"] = d.veryLowPriceChance, ["veryLowPriceMin"] = d.veryLowPriceMin, ["veryLowPriceMax"] = d.veryLowPriceMax,
+            };
+            return r;
         }
     }
 }

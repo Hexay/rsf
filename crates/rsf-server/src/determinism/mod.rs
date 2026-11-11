@@ -16,7 +16,8 @@ use bevy_ecs::prelude::*;
 use crate::entity::NetIds;
 
 /// `rsf.randlog <path>`, `rsf.randstack <frames>`, `rsf.canary <k=v,…>`, `rsf.lockstep <dt>`,
-/// `rsf.detseed <n>`, `rsf.detfill <det run dir>`, `rsf.detinput <det-input.bin>`.
+/// `rsf.detseed <n>`, `rsf.detfill <det run dir>`, `rsf.detinput <det-input.bin>`,
+/// `rsf.detids <det run dir>`.
 #[derive(Debug, Clone, Default)]
 pub struct DetermConvars {
     pub randlog: Option<PathBuf>,
@@ -32,11 +33,13 @@ pub struct DetermConvars {
     pub fill: Option<PathBuf>,
     /// Lockstep: a det run's recorded client input to feed ([`input`]).
     pub input: Option<PathBuf>,
+    /// Lockstep: a det run whose start-frame uid ours' net ids continue from ([`start`]).
+    pub ids: Option<PathBuf>,
 }
 
 impl DetermConvars {
     pub fn owns(k: &str) -> bool {
-        matches!(k, "rsf.randlog" | "rsf.randstack" | "rsf.canary" | "rsf.lockstep" | "rsf.scenario" | "rsf.detseed" | "rsf.detfill" | "rsf.detinput")
+        matches!(k, "rsf.randlog" | "rsf.randstack" | "rsf.canary" | "rsf.lockstep" | "rsf.scenario" | "rsf.detseed" | "rsf.detfill" | "rsf.detinput" | "rsf.detids")
     }
 
     pub fn set(&mut self, k: &str, v: &str) -> Result<(), String> {
@@ -48,6 +51,7 @@ impl DetermConvars {
             "rsf.detseed" => self.seed = Some(v.parse().map_err(|e| format!("{e}"))?),
             "rsf.detfill" => self.fill = Some(v.into()),
             "rsf.detinput" => self.input = Some(v.into()),
+            "rsf.detids" => self.ids = Some(v.into()),
             _ => self.canary = Canary::parse(v)?,
         }
         Ok(())

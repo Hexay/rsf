@@ -1,0 +1,169 @@
+//! `SpawnGroup.SpawnInitial` → `Spawn`: the count, prefab and spawn point rolls, each location's
+//! own draws, and the entity's creation through its ServerInit.
+
+use bevy_ecs::prelude::*;
+use rsf_physics::{QueryFilter, v3};
+
+use super::data::{Group, Point, PointKind};
+use super::{SpawnGroups, npc};
+use crate::math::Vec3;
+use crate::rand;
+use crate::spawn::quat::{FORWARD, Quat, add};
+use crate::truth::Prefabs;
+
+/// BaseSpawnPoint.DropToGround's `GetGroundInfo` mask.
+const GROUND_MASK: i32 = 1_235_288_065;
+
+fn def(world: &World, i: usize) -> Group {
+    world.resource::<SpawnGroups>().live[i].def.clone()
+}
+
+#[crate::probe::hit]
+/// port: SpawnGroup.SpawnInitial — NPCSpawner's override takes `fillOnSpawn` from
+/// `shouldFillOnSpawn`; ours' spawners have no monument navmesh to wait for.
+pub fn spawn_initial(world: &mut World, i: usize) {
+    let g = def(world, i);
+    if !(g.wants_initial && g.active) {
+        return;
+    }
+    if g.type_name.ends_with("NPCSpawner") && g.fill_on_spawn {
+        spawn(world, i, g.max_population);
+    } else {
+        spawn_tick(world, i);
+    }
+}
+
+#[crate::probe::hit]
+/// port: SpawnGroup.Spawn() — an active group's per-tick count.
+pub fn spawn_tick(world: &mut World, i: usize) {
+    let g = def(world, i);
+    if g.active {
+        let n = rand::range_int(world, "SpawnGroup.Spawn", g.num_min, g.num_max + 1);
+        spawn(world, i, n);
+    }
+}
+
+#[crate::probe::hit]
+/// port: SpawnGroup.Spawn(int) — a generic point stays taken after `ObjectSpawned`.
+fn spawn(world: &mut World, i: usize, n: i32) {
+    let g = def(world, i);
+    let alive = world.resource::<SpawnGroups>().live[i].spawned.len() as i32;
+    for _ in 0..n.min(g.max_population - alive) {
+        let Some(prefab) = get_prefab(world, i) else { continue };
+        if world.resource::<Prefabs>().get(prefab).is_none() {
+            continue;
+        }
+        let Some((p, pos, rot)) = get_spawn_point(world, i) else { continue };
+        let unsaved = g.block_saving && g.points[p].kind != PointKind::SpaceChecking;
+        let Some(e) = create(world, prefab, pos, rot, unsaved) else { continue };
+        let mut s = world.resource_mut::<SpawnGroups>();
+        let l = &mut s.live[i];
+        if l.def.points[p].kind != PointKind::Radial {
+            l.free[p] = false;
+        }
+        l.spawned.push((e, prefab));
+    }
+}
+
+#[crate::probe::hit]
+/// port: SpawnGroup.GetPrefab — `None` for an empty entry or when every weight is 0.
+fn get_prefab(world: &mut World, i: usize) -> Option<u32> {
+    let l = &world.resource::<SpawnGroups>().live[i];
+    let has = |p: Option<u32>| l.spawned.iter().any(|s| Some(s.1) == p);
+    let weights: Vec<(Option<u32>, i32)> =
+        l.def.prefabs.iter().map(|&(p, w)| (p, if l.def.prevent_duplicates && has(p) { 0 } else { w })).collect();
+    let sum: i32 = weights.iter().map(|w| w.1).sum();
+    if sum == 0 {
+        return None;
+    }
+    let mut r = rand::range(world, "SpawnGroup.GetPrefab", 0.0, sum as f32);
+    for &(p, w) in &weights {
+        r -= w as f32;
+        if r <= 0.0 {
+            return p;
+        }
+    }
+    weights.last().and_then(|w| w.0)
+}
+
+#[crate::probe::hit]
+/// port: SpawnGroup.GetSpawnPoint — the first free point from a random start. A prefab needing
+/// the navmesh samples it there: found at the point (TODO: the sampled position; tools/tap builds
+/// navmeshes synchronously, so dungeon cells have theirs at InitSpawnGroups). TODO:
+/// `HasPlayersIntersecting`, SpaceCheckingSpawnPoint's bounds check.
+fn get_spawn_point(world: &mut World, i: usize) -> Option<(usize, Vec3, Quat)> {
+    let l = &world.resource::<SpawnGroups>().live[i];
+    let (points, free) = (l.def.points.clone(), l.free.clone());
+    let start = rand::range_int(world, "SpawnGroup.GetSpawnPoint", 0, points.len() as i32) as usize;
+    let p = (0..points.len()).map(|k| (start + k) % points.len()).find(|&p| free[p])?;
+    let (pos, rot) = location(world, &points[p]);
+    Some((p, pos, rot))
+}
+
+#[crate::probe::hit]
+/// port: GenericSpawnPoint.GetLocation / RadialSpawnPoint.GetLocation
+fn location(world: &mut World, p: &Point) -> (Vec3, Quat) {
+    if p.kind == PointKind::Radial {
+        let (x, y) = rand::inside_unit_circle(world, "RadialSpawnPoint.GetLocation");
+        let mut pos = add(p.position, Vec3::new(x * p.radius, 0.0, y * p.radius));
+        let mut axis = |r: Option<(f32, f32)>| r.map_or(0.0, |(lo, hi)| rand::unpinned_range(world, "RadialSpawnPoint.GetRandomRotation", lo, hi));
+        let euler = Vec3::new(axis(p.rot_ranges[0]), axis(p.rot_ranges[1]), axis(p.rot_ranges[2]));
+        let mut rot = Quat::euler(euler);
+        drop_to_ground(world, &mut pos, &mut rot);
+        if let Some((lo, hi)) = p.y_offset {
+            pos.y += rand::unpinned_range(world, "RadialSpawnPoint.GetLocation", lo, hi);
+        }
+        return (pos, rot);
+    }
+    let mut pos = p.position;
+    let mut rot = p.rotation;
+    if p.random_rot {
+        let steps = (360.0 / p.snap_degrees).floor() as i32;
+        let k = rand::range_int(world, "GenericSpawnPoint.GetRandomRotation", 0, steps);
+        rot = rot * Quat::euler(Vec3::new(0.0, k as f32 * p.snap_degrees, 0.0));
+    }
+    if p.drop_to_ground {
+        drop_to_ground(world, &mut pos, &mut rot);
+    }
+    (pos, rot)
+}
+
+#[crate::probe::hit]
+/// port: BaseSpawnPoint.DropToGround's ground ray. TODO: the terrain clamp before it, which
+/// needs TerrainCollision.GetIgnore (tunnels and labs sit below the terrain).
+fn drop_to_ground(world: &World, pos: &mut Vec3, rot: &mut Quat) {
+    let phys = world.resource::<crate::physics::Physics>();
+    let origin = v3(pos.x, pos.y + 0.25, pos.z);
+    if let Some(hit) = phys.world.raycast(origin, v3(0.0, -1.0, 0.0), 20.25, &QueryFilter::mask(GROUND_MASK)) {
+        *pos = Vec3::new(hit.point.x, hit.point.y, hit.point.z);
+        *rot = Quat::look_rotation(*rot * FORWARD, Vec3::new(hit.normal.x, hit.normal.y, hit.normal.z));
+    }
+}
+
+#[crate::probe::hit]
+/// port: GameManager.CreateEntity + BaseEntity.Spawn of a group's spawn: the net id, then
+/// ServerInit (BaseEntity's position tick first, then the type's), `enableSaving` off when the
+/// group blocks it; a dwelling's groups wake (`AwakeFromInstantiate`) before it spawns.
+pub(super) fn create(world: &mut World, prefab: u32, pos: Vec3, rot: Quat, unsaved: bool) -> Option<Entity> {
+    let info = world.resource::<Prefabs>().get(prefab)?.clone();
+    let nested = info.is("NPCDwelling").then(|| npc::dwelling_awake(world, prefab, pos, rot));
+    let e = crate::entity::spawn::create_prefab_as(world, None, prefab, pos, rot.to_euler(), Vec3::new(1.0, 1.0, 1.0))?;
+    npc::position_tick(world, e, &info);
+    crate::lifecycle::server_init(world, e);
+    if info.is("NPCPlayer") {
+        npc::server_init(world, e, prefab);
+    } else if info.is("BaseNPC2") {
+        npc::gen2_init(world, e, prefab);
+    }
+    if let Some(groups) = nested {
+        npc::dwelling_server_init(world, prefab, &groups);
+    }
+    if unsaved {
+        crate::persist::save_list::disable_saving(world, e);
+        if let Some(items) = world.get::<crate::loot::LootInventory>(e).map(|l| l.0.items.clone()) {
+            crate::persist::held_saving::forbid(world, &items);
+        }
+    }
+    crate::entity::network::send_network_update_immediate(world, e);
+    Some(e)
+}

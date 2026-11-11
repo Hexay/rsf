@@ -1,5 +1,6 @@
-//! RF devices (detonators, broadcasters, receivers, pagers) and tin-can alarms. No RF signal
-//! runs: frequencies are only remembered and shown.
+//! RF devices (detonators, broadcasters, receivers, pagers) and tin-can alarms. Signals run
+//! through rsf-io's RFManager (broadcasters, receivers, detonators); pagers and alarms only
+//! remember their frequency.
 
 use crate::base::flags::{RESERVED5};
 use bevy_ecs::prelude::*;
@@ -52,6 +53,9 @@ fn change_allowed(world: &mut World, e: Entity) -> bool {
 fn set_frequency(world: &mut World, e: Entity, f: i32) {
     let s = Rf { frequency: f, ..rf(world, e) };
     world.entity_mut(e).insert(s);
+    if let Some(id) = crate::io::node_id(world, e) {
+        crate::io::with_io(world, |io| rsf_io::rf::set_frequency(io, id, f));
+    }
 }
 
 /// port: Detonator.SetPressed — the owner only; `On` (queued) and the attack / unpress effect on
@@ -63,7 +67,7 @@ pub fn detonator_set_pressed(world: &mut World, rpc: &Rpc) -> Result<(), RpcErro
     }
     let was = ctx::has(world, rpc.target, ON);
     let pressed = rpc.read().bool().or_kick(rpc)?;
-    ctx::set(world, rpc.target, ON, pressed);
+    internal_set_pressed(world, rpc.target, pressed);
     if was != pressed {
         let fx = if pressed {
             "assets/prefabs/tools/detonator/effects/attack.prefab"
@@ -74,6 +78,30 @@ pub fn detonator_set_pressed(world: &mut World, rpc: &Rpc) -> Result<(), RpcErro
         crate::combat::effects::run_on(world, fx, rpc.target, 0, zero, zero, 0, 0);
     }
     Ok(())
+}
+
+/// port: Detonator.InternalSetPressed — `On` (queued), then the detonator broadcasts on its
+/// frequency while pressed (rsf-io's RFManager).
+#[crate::probe::hit]
+fn internal_set_pressed(world: &mut World, e: Entity, pressed: bool) {
+    ctx::set(world, e, ON, pressed);
+    let Some(id) = world.get::<crate::entity::Networkable>(e).map(|n| n.id.0) else { return };
+    let f = rf(world, e).frequency;
+    crate::io::with_io(world, |io| {
+        if pressed {
+            rsf_io::rf::add_broadcaster(io, f, id);
+        } else {
+            rsf_io::rf::remove_broadcaster(io, f, id);
+        }
+    });
+}
+
+/// port: Detonator.SetHeld — put away, it lets go.
+#[crate::probe::hit]
+pub fn detonator_set_held(world: &mut World, e: Entity, held: bool) {
+    if !held && ctx::is(world, e, "Detonator") {
+        internal_set_pressed(world, e, false);
+    }
 }
 
 /// port: Detonator.ServerSetFrequency(BasePlayer, int) — the owner, 2 s apart; the item keeps
@@ -88,6 +116,10 @@ pub fn detonator_set_frequency(world: &mut World, rpc: &Rpc) -> Result<(), RpcEr
     if RESERVED_FREQS.contains(&freq) {
         reserved_toast(world, rpc.player);
         return Ok(());
+    }
+    let (old, on) = (rf(world, e).frequency, ctx::has(world, e, ON));
+    if let Some(id) = world.get::<crate::entity::Networkable>(e).map(|n| n.id.0) {
+        crate::io::with_io(world, |io| rsf_io::rf::change_frequency(io, old, freq, id, false, on));
     }
     set_frequency(world, e, freq);
     ctx::update(world, e);

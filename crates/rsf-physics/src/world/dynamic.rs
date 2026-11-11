@@ -1,8 +1,9 @@
 //! Colliders that move: server entities. A uniform XZ hash grid, because entities are small and
 //! churn (spawn, move, despawn) far more often than anything would rebuild a tree.
 
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
+use crate::layers::{self, Layer};
 use crate::math::{Aabb, Vec3, inverse_dir};
 use crate::shape::{Collider, Geom};
 
@@ -29,12 +30,28 @@ struct Slot {
 
 type Cell = (i32, i32);
 
+/// One cell's colliders, and how many of them are on each layer: a query whose mask has none of
+/// its layers skips the cell (what it would have listed fails the query's filter anyway).
+#[derive(Default)]
+struct CellList {
+    ids: Vec<u32>,
+    per_layer: [u32; 32],
+    layers: i32,
+}
+
+impl CellList {
+    fn sees(&self, mask: i32) -> bool {
+        self.layers & mask != 0
+    }
+}
+
 #[derive(Default)]
 pub(crate) struct DynamicSet {
     slots: Vec<Option<Slot>>,
     generations: Vec<u32>,
     free: Vec<u32>,
-    grid: HashMap<Cell, Vec<u32>>,
+    /// Looked up by cell only, never iterated in an order that matters.
+    grid: FxHashMap<Cell, CellList>,
     /// Union of every box ever inserted; bounds a ray's walk. Never shrinks.
     extent: Option<Aabb>,
     live: usize,
@@ -82,7 +99,7 @@ impl DynamicSet {
         };
         let generation = self.generations[index as usize];
         let aabb = collider.geom.aabb();
-        self.link(index, &aabb);
+        self.link(index, &aabb, collider.layer);
         self.slots[index as usize] = Some(Slot {
             collider,
             aabb,
@@ -107,12 +124,12 @@ impl DynamicSet {
     }
 
     pub(crate) fn set_geom(&mut self, handle: DynamicHandle, geom: Geom) -> bool {
-        let Some(old) = self.slot(handle).map(|s| s.aabb) else {
+        let Some((old, layer)) = self.slot(handle).map(|s| (s.aabb, s.collider.layer)) else {
             return false;
         };
-        self.unlink(handle.index, &old);
+        self.unlink(handle.index, &old, layer);
         let aabb = geom.aabb();
-        self.link(handle.index, &aabb);
+        self.link(handle.index, &aabb, layer);
         if let Some(Some(slot)) = self.slots.get_mut(handle.index as usize) {
             slot.collider.geom = geom;
             slot.moved |= aabb != old;
@@ -127,8 +144,8 @@ impl DynamicSet {
     }
 
     pub(crate) fn remove(&mut self, handle: DynamicHandle) -> Option<Collider> {
-        let aabb = self.slot(handle)?.aabb;
-        self.unlink(handle.index, &aabb);
+        let (aabb, layer) = self.slot(handle).map(|s| (s.aabb, s.collider.layer))?;
+        self.unlink(handle.index, &aabb, layer);
         let slot = self.slots[handle.index as usize].take()?;
         self.generations[handle.index as usize] = handle.generation.wrapping_add(1);
         self.free.push(handle.index);
@@ -136,43 +153,62 @@ impl DynamicSet {
         Some(slot.collider)
     }
 
-    fn link(&mut self, index: u32, aabb: &Aabb) {
+    fn link(&mut self, index: u32, aabb: &Aabb, layer: Layer) {
         for c in cells(aabb) {
-            self.grid.entry(c).or_default().push(index);
+            let list = self.grid.entry(c).or_default();
+            list.ids.push(index);
+            list.per_layer[usize::from(layer)] += 1;
+            list.layers |= layers::bit(layer);
         }
         self.extent = Some(self.extent.map_or(*aabb, |e| e.union(*aabb)));
     }
 
-    fn unlink(&mut self, index: u32, aabb: &Aabb) {
+    fn unlink(&mut self, index: u32, aabb: &Aabb, layer: Layer) {
         for c in cells(aabb) {
             if let Some(list) = self.grid.get_mut(&c) {
-                list.retain(|&i| i != index);
-                if list.is_empty() {
+                let before = list.ids.len();
+                list.ids.retain(|&i| i != index);
+                let n = &mut list.per_layer[usize::from(layer)];
+                *n -= (before - list.ids.len()) as u32;
+                if *n == 0 {
+                    list.layers &= !layers::bit(layer);
+                }
+                if list.ids.is_empty() {
                     self.grid.remove(&c);
                 }
             }
         }
     }
 
-    /// Live colliders whose cells meet `query`, each once.
-    pub(crate) fn near_box(&self, query: &Aabb) -> Vec<(DynamicHandle, &Collider)> {
+    /// Live colliders on a layer of `mask` whose cells meet `query`, each once (others may come
+    /// with them).
+    pub(crate) fn near_box(&self, query: &Aabb, mask: i32) -> Vec<(DynamicHandle, &Collider)> {
         let mut ids = Vec::new();
         for c in cells(query) {
-            if let Some(list) = self.grid.get(&c) {
-                ids.extend_from_slice(list);
+            if let Some(list) = self.grid.get(&c).filter(|l| l.sees(mask)) {
+                ids.extend_from_slice(&list.ids);
             }
         }
         self.resolve(ids, |aabb| aabb.intersects(query))
     }
 
-    /// Live colliders in the cells a ray inflated by `inflate` crosses within `max`, each once.
-    pub(crate) fn near_ray(
-        &self,
-        origin: Vec3,
-        dir: Vec3,
-        max: f32,
-        inflate: f32,
-    ) -> Vec<(DynamicHandle, &Collider)> {
+    /// `f` on each live collider whose box meets `query`, once per cell it shares with it, at
+    /// least those on a layer of `mask` (no allocation, no order).
+    pub(crate) fn for_each_near(&self, query: &Aabb, mask: i32, mut f: impl FnMut(&Collider)) {
+        for c in cells(query) {
+            for &i in self.grid.get(&c).filter(|l| l.sees(mask)).into_iter().flat_map(|l| &l.ids) {
+                if let Some(slot) = &self.slots[i as usize]
+                    && slot.aabb.intersects(query)
+                {
+                    f(&slot.collider);
+                }
+            }
+        }
+    }
+
+    /// Live colliders on a layer of `mask` in the cells a ray inflated by `inflate` crosses within
+    /// `max`, each once (others may come with them).
+    pub(crate) fn near_ray(&self, origin: Vec3, dir: Vec3, max: f32, inflate: f32, mask: i32) -> Vec<(DynamicHandle, &Collider)> {
         let Some(extent) = self.extent.map(|e| e.expand(inflate)) else {
             return Vec::new();
         };
@@ -203,8 +239,8 @@ impl DynamicSet {
         for _ in 0..MAX_CELLS {
             for dz in -ring..=ring {
                 for dx in -ring..=ring {
-                    if let Some(list) = self.grid.get(&(cx.saturating_add(dx), cz.saturating_add(dz))) {
-                        ids.extend_from_slice(list);
+                    if let Some(list) = self.grid.get(&(cx.saturating_add(dx), cz.saturating_add(dz))).filter(|l| l.sees(mask)) {
+                        ids.extend_from_slice(&list.ids);
                     }
                 }
             }
@@ -246,7 +282,7 @@ impl DynamicSet {
             + self
                 .grid
                 .values()
-                .map(|v| v.capacity() * 4 + 32)
+                .map(|v| v.ids.capacity() * 4 + 32)
                 .sum::<usize>()
     }
 }

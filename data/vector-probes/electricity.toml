@@ -5,9 +5,10 @@
 [[probe]]
 fn = "IOEntity.UpdateFromInput"
 overrides = true
-state = ["@IOEntity", "flags", "IsDestroyed", "sourceItem.itemid", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "entityRef.uid"]
-graph = ["inputs.*.connectedTo.entityRef.uid", "outputs.*.connectedTo.entityRef.uid", "targetDoor"]
-statics = ["IOEntity._processQueues", "IOEntity.responsetime", "IOEntity.backtracking", "IOEntity._infinitePower", "Powergrid.enabled", "PowergridManager.ServerInstance.isSpawned"]
+state = ["@IOEntity", "flags", "IsDestroyed", "sourceItem.itemid", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "entityRef.uid", "inventory.itemList.*.condition"]
+graph = ["inputs.*.connectedTo.entityRef.uid", "outputs.*.connectedTo.entityRef.uid", "targetDoor", "nearbyTurrets"]
+statics = ["AutoTurret.GlobalPowerCounter", "IOEntity._processQueues", "IOEntity.responsetime", "IOEntity.backtracking", "IOEntity._infinitePower", "Powergrid.enabled", "PowergridManager.ServerInstance.isSpawned", "PowergridManager.insertedFuses.Count", "PowergridManager.fuseSocketsCount", "Powergrid.simulatePowerPlantFuses", "Powergrid.powerlineBasePowerOutput", "Powergrid.powerlineMaxPowerOutput", "OilSwitchBroadcast.activeSwitches", "RFManager._broadcasters", "RFManager._listeners", "RFManager._isFrequencyBroadcasting", "WaterCatcher.OilProductionStartDelay"]
+roots = ["RFManager._listeners"]
 clock = true
 rng = true
 invokes = true
@@ -234,4 +235,58 @@ like = "IOEntity.UpdateFromInput"
 [[probe]]
 fn = "DoorManipulator.DoAction"
 overrides = true
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "PressButton.Press"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "PressButton.Unpress"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "PressButton.UnpowerTime"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "RFBroadcaster.SetFrequency"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "RFReceiver.SetFrequency"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "RFReceiver.RFSignalUpdate"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "RFBroadcaster.StopBroadcasting"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "CardReader.CancelAccess"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "DummySwitch.SetOn"
+like = "IOEntity.UpdateFromInput"
+
+# AutoTurret's power side (data/scenarios/turrets.txt; IOStateChanged/GetPassthroughAmount come
+# through the IOEntity overrides above)
+[[probe]]
+fn = "AutoTurret.InitiateStartup"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "AutoTurret.InitiateShutdown"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "AutoTurret.SetIsOnline"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "AutoTurret.SetPeacekeepermode"
 like = "IOEntity.UpdateFromInput"

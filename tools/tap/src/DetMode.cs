@@ -70,6 +70,7 @@ namespace Rsf.Tap
             InvokeOrder.Arm(h);
             SpawnOrder.Arm(h);
             RandIsolate.Arm(h);
+            StackProbe.Arm(h, _dir);
             InputLock.Arm(h, _dir);
             // RustNav builds tiles on a background thread; which are ready at a frame follows wall time
             var sync = new HarmonyMethod(typeof(DetMode), nameof(SyncPrefix));
@@ -102,7 +103,8 @@ namespace Rsf.Tap
             var f = Time.frameCount - _startFrame;
             var sb = new StringBuilder(128).Append("{\"f\":").Append(f).Append(",\"tt\":").Append(Bits(Time.time))
                 .Append(",\"dt\":").Append(Bits(Time.deltaTime)).Append(",\"ft\":").Append(Bits(Time.fixedTime)).Append(",\"s\":").Append(RandTap.Ints(Random.state))
-                .Append(",\"n\":").Append(BaseNetworkable.serverEntities.Count);
+                .Append(",\"n\":").Append(BaseNetworkable.serverEntities.Count)
+                .Append(",\"uid\":").Append(Commands.Server()?.GetLastUIDGiven() ?? 0);
             if (_hashEvery > 0 && f % _hashEvery == 0) sb.Append(",\"h\":\"").Append(EntityHash().ToString("x16")).Append('"');
             _out.WriteLine(sb.Append('}').ToString());
             if (f == 0 && Environment.GetEnvironmentVariable("RSF_DET_START_SAVE") == "1") SaveTo("det-start.sav");

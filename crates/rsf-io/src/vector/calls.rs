@@ -4,7 +4,7 @@ use serde_json::{Map, Value};
 
 use crate::graph::{Io, QueueType};
 use crate::trace::ToVal;
-use crate::{base, battery, conn, dividers, doors, gates, lights, switches, virt};
+use crate::{base, battery, conn, dividers, doors, gates, lights, monument, rf, switches, turret, virt};
 
 type Args<'a> = &'a Map<String, Value>;
 pub type Call = fn(&mut Io, Option<u64>, Args) -> Result<Option<Value>, String>;
@@ -148,9 +148,46 @@ table! {
     "ElectricSwitch.ResetIOState" => |io, t, a| switches::switch_reset_io_state(io, t?);
     "TimerSwitch.ResetIOState" => |io, t, a| switches::timer_reset_io_state(io, t?);
     "SimpleLight.ResetIOState" => |io, t, a| lights::reset_io_state(io, t?);
+    "CardReader.ResetIOState" => |io, t, a| monument::card_reader_reset_io_state(io, t?);
+    "CardReader.GetPassthroughAmount" => |io, t, a| monument::card_reader_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "CardReader.IOStateChanged" => |io, t, a| monument::card_reader_io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "PressButton.ResetIOState" => |io, t, a| monument::press_reset_io_state(io, t?);
+    "PressButton.GetPassthroughAmount" => |io, t, a| monument::press_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "DummySwitch.WantsPower" => |io, t, a| monument::dummy_wants_power(io, t?, int(a, "inputIndex")?);
+    "DummySwitch.ResetIOState" => |io, t, a| monument::reset_on(io, t?, "DummySwitch.ResetIOState");
+    "DummySwitch.GetPassthroughAmount" => |io, t, a| monument::dummy_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "ItemBasedFlowRestrictor.ResetIOState" => |io, t, a| monument::restrictor_reset_io_state(io, t?);
+    "ItemBasedFlowRestrictor.GetPassthroughAmount" => |io, t, a| monument::restrictor_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "ItemBasedFlowRestrictor.IOStateChanged" => |io, t, a| monument::restrictor_io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "OilSwitchBroadcast.GetHasPower" => |io, t, a| monument::oil_get_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "OilSwitchBroadcast.ResetIOState" => |io, t, a| monument::oil_reset_io_state(io, t?);
+    "PowergridIOAccessPoint.GetCurrentEnergy" => |io, t, a| monument::access_get_current_energy(io, t?);
+    "PowergridIOAccessPoint.CalculateCurrentEnergy" => |io, t, a| monument::access_calculate_current_energy(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "PowergridIOAccessPoint.GetHasPower" => |io, t, a| monument::access_get_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "MicrophoneStandIOEntity.DesiredPower" => |io, t, a| monument::mic_desired_power(io, t?, int(a, "inputIndex")?);
+    "MicrophoneStandIOEntity.CalculateCurrentEnergy" => |io, t, a| monument::mic_calculate_current_energy(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "MicrophoneStandIOEntity.GetPassthroughAmount" => |io, t, a| monument::mic_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "RFBroadcaster.UpdateFromInput" => |io, t, a| rf::broadcaster_update_from_input(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "RFReceiver.UpdateFromInput" => |io, t, a| rf::receiver_update_from_input(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "RFBroadcaster.SetFrequency" => |io, t, a| rf::set_frequency(io, t?, int(a, "freq")?);
+    "RFReceiver.SetFrequency" => |io, t, a| rf::set_frequency(io, t?, int(a, "freq")?);
+    "RFReceiver.RFSignalUpdate" => |io, t, a| rf::receiver_signal_update(io, t?, boolean(a, "on")?);
+    "RFBroadcaster.StopBroadcasting" => |io, t, a| rf::broadcaster_stop(io, t?);
+    "PressButton.Press" => |io, t, a| monument::press_press(io, t?);
+    "PressButton.Unpress" => |io, t, a| monument::press_unpress(io, t?);
+    "PressButton.UnpowerTime" => |io, t, a| monument::press_unpower_time(io, t?);
+    "CardReader.CancelAccess" => |io, t, a| monument::card_reader_cancel_access(io, t?);
+    "DummySwitch.SetOn" => |io, t, a| monument::dummy_set_on(io, t?, boolean(a, "wantsOn")?);
+    "RFReceiver.GetPassthroughAmount" => |io, t, a| rf::receiver_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
     "SimpleLight.IOStateChanged" => |io, t, a| lights::io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
     "IOEntity.WantsPower" =>|io, t, a| virt::wants_power(io, t?, int(a, "inputIndex")?);
     "IOEntity.WantsPassthroughPower" => |io, t, a| virt::wants_passthrough_power(io, t?);
+    "AutoTurret.GetPassthroughAmount" => |io, t, a| turret::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "AutoTurret.IOStateChanged" => |io, t, a| turret::io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "AutoTurret.InitiateStartup" => |io, t, a| turret::initiate_startup(io, t?);
+    "AutoTurret.InitiateShutdown" => |io, t, a| turret::initiate_shutdown(io, t?);
+    "AutoTurret.SetIsOnline" => |io, t, a| turret::set_is_online(io, t?, boolean(a, "online")?);
+    "AutoTurret.SetPeacekeepermode" => |io, t, a| turret::set_peacekeeper_mode(io, t?, boolean(a, "isOn")?);
 }
 
 /// DoAction without a paired door searches with a physics query (not ported).

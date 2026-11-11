@@ -75,7 +75,7 @@ namespace Rsf.Tap
         }
 
         // Network.Net lives in an assembly the mod does not reference.
-        private static Network.Server Server() =>
+        internal static Network.Server Server() =>
             AccessTools.Field(AccessTools.TypeByName("Network.Net"), "sv")?.GetValue(null) as Network.Server;
 
         /// rsf_net::tap parses string values without escapes: no quotes, backslashes or controls.

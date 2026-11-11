@@ -187,6 +187,15 @@ pub fn post_server_load(world: &mut World) {
     }
 }
 
+/// Lockstep's `InstallFromVendingOrders` of a machine present at its start: skipped where
+/// `post_server_load` skips (a replayed window, `BlockOrderRefreshOnLoad`).
+pub fn lockstep_install(world: &mut World, e: Entity) {
+    let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
+    if !live && world.get::<Vending>(e).is_some_and(|v| v.m.npc.is_some()) && !vending_defs::of(world, e).block_refresh_on_load {
+        run_npc(world, e, "InstallFromVendingOrders");
+    }
+}
+
 /// The NPC machine invokes: `InstallFromVendingOrders` (one-shot), `Refill`, `HourCheck`.
 pub fn run_npc(world: &mut World, e: Entity, method: &str) {
     match method {

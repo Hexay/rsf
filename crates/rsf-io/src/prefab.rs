@@ -1,0 +1,86 @@
+//! Nodes from a prefab's serialized fields (truth `entities.json`: floats as JSON numbers, enums
+//! as names), through the vector field reader so both paths share one class mapping.
+
+use serde_json::{Map, Value};
+
+use crate::graph::{IoType, Node};
+use crate::kind::{Kind, of_type};
+use crate::vector::fields::{IN_ID, IN_MAIN, IN_ROOT, IN_SLOT, IN_TYPE, OUT_ID, OUT_SLOT, OUT_TYPE, node};
+use rsf_vectors::format::f32_val;
+
+/// `DoorManipulator.DoorEffect` by value.
+pub const DOOR_EFFECT: [&str; 3] = ["Close", "Open", "Toggle"];
+
+fn io_type(v: &Value) -> Value {
+    let n = match v.as_str() {
+        Some("Electric") => 0,
+        Some("Fluidic") => 1,
+        Some("Kinetic") => 2,
+        Some("Generic") => 3,
+        Some("Industrial") => 4,
+        _ => return v.clone(),
+    };
+    Value::from(n)
+}
+
+fn probe_value(v: &Value) -> Value {
+    match v {
+        Value::Number(n) if n.is_f64() => f32_val(n.as_f64().unwrap_or(0.0) as f32),
+        _ => v.clone(),
+    }
+}
+
+/// A `Door` as a door manipulator sees it: flags only, no slots (the vectors' form).
+pub fn door_node(id: u64, flags: i32) -> Node {
+    Node {
+        id,
+        ty: "Door".into(),
+        kind: Kind::Plain { consumption: 0 },
+        flags,
+        destroyed: false,
+        io_type: IoType::Electric,
+        source_item: false,
+        inputs: Vec::new(),
+        outputs: Vec::new(),
+        cached_outputs_used: 0,
+        last_passthrough_energy: 0,
+        last_energy: 0,
+        current_energy: 0,
+        changed_count: 0,
+        last_change_time: 0.0,
+        last_update_time: 0.0,
+        last_update_blocked_frame: 0,
+        ensure_outputs_updated: false,
+    }
+}
+
+/// `typeName`'s node for net id `id`, unwired, `None` for a class whose logic isn't ported.
+pub fn node_of_prefab(id: u64, ty: &str, fields: &Map<String, Value>) -> Option<Node> {
+    let kind = of_type(ty)?;
+    let mut m: Map<String, Value> = fields.iter().map(|(k, v)| (k.clone(), probe_value(v))).collect();
+    if let Some(t) = fields.get("ioType") {
+        m.insert("ioType".into(), io_type(t));
+    }
+    // the other enums the class readers take as ints (DoorEffect, PowergridDisabledOption)
+    for (key, names) in [("powerAction", &DOOR_EFFECT[..]),("ifPowergridDisabled", &["PoweredOff", "UseElectricAmount"][..])] {
+        if let Some(n) = fields.get(key).and_then(Value::as_str).and_then(|s| names.iter().position(|x| *x == s)) {
+            m.insert(key.into(), Value::from(n));
+        }
+    }
+    let slots = |key: &str| fields.get(key).and_then(Value::as_array).cloned().unwrap_or_default();
+    let col = |s: &[Value], f: &dyn Fn(&Value) -> Value| Value::Array(s.iter().map(f).collect());
+    let (ins, outs) = (slots("inputs"), slots("outputs"));
+    let zero = |_: &Value| Value::from(0);
+    let get = |k: &'static str| move |s: &Value| s.get(k).cloned().unwrap_or(Value::Null);
+    m.insert(IN_ID.into(), col(&ins, &zero));
+    m.insert(IN_SLOT.into(), col(&ins, &zero));
+    m.insert(IN_TYPE.into(), col(&ins, &|s| io_type(&get("type")(s))));
+    m.insert(IN_MAIN.into(), col(&ins, &get("mainPowerSlot")));
+    m.insert(IN_ROOT.into(), col(&ins, &get("rootConnectionsOnly")));
+    m.insert(OUT_ID.into(), col(&outs, &zero));
+    m.insert(OUT_SLOT.into(), col(&outs, &zero));
+    m.insert(OUT_TYPE.into(), col(&outs, &|s| io_type(&get("type")(s))));
+    // a fresh entity: no `lastPassthroughEnergy` yet (vanilla's field initializer)
+    m.remove("lastPassthroughEnergy");
+    node(id, ty, kind, &m).ok()
+}

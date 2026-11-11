@@ -271,7 +271,7 @@ pub(super) fn update_mount_flags(world: &mut World, seat: Entity) {
 pub fn sync(world: &mut World) {
     let riders: Vec<(Entity, Mounted)> = world.query::<(Entity, &Mounted)>().iter(world).map(|(e, m)| (e, *m)).collect();
     for (player, m) in riders {
-        let alive = world.get::<Player>(player).is_some_and(|p| p.lifestate == crate::entity::player::life::ALIVE);
+        let alive = !crate::combat::state::is_dead(world, player);
         let seat_ok = world.get::<Rider>(m.seat).is_some_and(|r| r.0 == player);
         if !alive || !seat_ok {
             world.entity_mut(player).remove::<Mounted>();

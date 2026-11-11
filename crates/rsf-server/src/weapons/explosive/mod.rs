@@ -170,10 +170,19 @@ pub fn tick(world: &mut World) {
             if let Some(mut x) = world.get_mut::<Explosive>(e) {
                 x.explode_at = None;
             }
-            dud::explode(world, e);
+            explode_virtual(world, e);
         } else {
             kill::kill(world, e);
         }
+    }
+}
+
+/// The virtual `Explode()`: a supply signal's, a dud's roll, else the blast.
+pub fn explode_virtual(world: &mut World, e: Entity) {
+    if crate::events::supply_signal::is_supply_signal(world, e) {
+        crate::events::supply_signal::explode(world, e);
+    } else {
+        dud::explode(world, e);
     }
 }
 

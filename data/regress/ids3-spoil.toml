@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5fa2f401b741581c160926143676e07a44e828b7661303647f0519570a740b0f"
 
 [expect]
-max_differ = 61
+max_differ = 60
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 4
@@ -45,6 +45,7 @@ absent = [
     "rpc sv_requestfile extra spawn generic_world @ goldframe.xxl: -",
     "rpc sv_requestfile missing update @ cow: -",
     "rpc sv_requestfile missing update @ cow: player hurt: # type # health #.# [player #]",
+    "rpc clearlist missing update @ industrial_autoturret_deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy jellyfish @ -: -",
@@ -63,7 +64,6 @@ causes = [
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "ConsoleCommand missing rpc rpcsyncjoints @ -: -",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
-    "rpc clearlist missing update @ industrial_autoturret_deployed: -",
     "rpc clentitythrow missing rpc rpc_triggeralarm @ chainsaw.entity: -",
     "rpc doimmediatedemolish missing console gametip.showtoast_translated @ industrialcrafter.deployed: -",
     "rpc doimmediatedemolish missing rpc rpcsyncjoints @ electrical.branch.deployed: -",

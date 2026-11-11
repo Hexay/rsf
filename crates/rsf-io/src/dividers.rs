@@ -65,5 +65,6 @@ pub fn branch_set_branch_off_power(io: &mut Io, id: u64, power: i32) {
             *branch_amount = clamp(power, 1, 10_000_000);
         }
         mark_dirty_force_update_outputs(io, id);
+        io.send(id, crate::graph::Send::Update);
     })
 }

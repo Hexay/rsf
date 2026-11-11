@@ -89,6 +89,16 @@ struct RawOverride {
 struct RawCondition {
     enabled: bool,
     max: f32,
+    #[serde(rename = "foundCondition")]
+    found: Option<RawFound>,
+}
+
+#[derive(Deserialize, Clone, Copy)]
+struct RawFound {
+    #[serde(rename = "fractionMin")]
+    min: f32,
+    #[serde(rename = "fractionMax")]
+    max: f32,
 }
 
 fn kind(c: &serde_json::Map<String, serde_json::Value>) -> &str {
@@ -154,9 +164,12 @@ impl ItemDefinitions {
                 } else {
                     contents::GENERIC
                 },
-                max_condition: r.condition.filter(|c| c.enabled).map(|c| c.max),
+                max_condition: r.condition.as_ref().filter(|c| c.enabled).map(|c| c.max),
+                found_condition: r.condition.as_ref().and_then(|c| c.found).map_or((1.0, 1.0), |f| (f.min, f.max)),
                 held_entity: held,
                 player_only_entity,
+                // TODO: InstrumentTool.UsableByAutoTurrets
+                turret_weapon: held.and_then(|h| prefabs.get(h)?.fields.projectile.as_ref()).is_some_and(|w| w.usable_by_turret),
                 wearable: has("ItemModWearable"),
                 wear_protection: wear_ref(&r.components, "protectionProperties"),
                 wear_armor: wear_ref(&r.components, "armorProperties"),

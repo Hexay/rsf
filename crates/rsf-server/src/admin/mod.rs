@@ -45,6 +45,7 @@ const COMMANDS: &[(&str, Command)] = &[
     ("rcon.clear_rcon_failed_logins", crate::rcon::commands::clear_rcon_failed_logins),
     ("ballistagun.reload", crate::vehicle::ballista::ammo::reload_command),
     ("cannon.adminfire", crate::vehicle::ballista::ammo::admin_fire),
+    ("eventschedule.triggerevent", crate::events::schedule::trigger_event_command),
 ];
 
 /// The command named `name` (full, lowercase).

@@ -17,15 +17,53 @@ pub enum Kind {
     Timer(Timer),
     DoorManipulator(DoorManipulator),
     CustomDoor(CustomDoor),
-    /// SimpleLight:`powerConsumption` (OrientableLight: 5).
+    /// SimpleLight: `powerConsumption` (OrientableLight: 5).
     Light { consumption: i32 },
+    CardReader,
+    PressButton(PressButton),
+    DummySwitch { duration: f32 },
+    /// ItemBasedFlowRestrictor: `HasPassthroughItem()` as the host's inventory answers it.
+    FlowRestrictor { has_item: bool },
+    PowergridAccess { current_powergrid_stage: i32 },
+    RfBroadcaster { frequency: i32 },
+    RfReceiver { frequency: i32 },
+    OilSwitch,
+    Microphone { power_cost: i32, is_static: bool },
+    AutoTurret(Turret),
     /// A class whose logic isn't ported: present as a graph node; any virtual call into it panics
     /// with [`UNPORTED`] (the vector harness skips those vectors).
     Unported(String),
 }
 
-/// Panic payload prefix for a call into an `Unported` class.
-pub const UNPORTED: &str = "unported class ";
+/// Panic payload prefix for state the port doesn't model (a call into an `Unported` class, …).
+pub const UNPORTED: &str = "unported: ";
+
+/// AutoTurret (player-deployed; NPCAutoTurret stays unported): see `turret`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Turret {
+    pub booting: bool,
+    /// `HasTarget()` / `totalAmmo`: the host's targeting and inventory.
+    pub has_target: bool,
+    pub total_ammo: i32,
+    /// `PowerOrder`.
+    pub power_order: i32,
+    /// `nearbyTurrets` / `interferringTurrets` (HashSets; insertion order here).
+    pub nearby: Vec<u64>,
+    pub interfering: Vec<u64>,
+    /// `isLootable` / `authDirty`: flags the host's looting and scan read.
+    pub is_lootable: bool,
+    pub auth_dirty: bool,
+    /// `targetVisible` (SetTarget(null) clears it).
+    pub target_visible: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PressButton {
+    pub press_duration: f32,
+    pub press_power_time: f32,
+    pub press_power_amount: i32,
+    pub small_burst: bool,
+}
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Pair {
@@ -124,6 +162,18 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "CustomDoorManipulator" => Kind::CustomDoor(CustomDoor::default()),
         "SimpleLight" | "PanelLight" => Kind::Light { consumption: 1 },
         "OrientableLight" => Kind::Light { consumption: 5 },
+        // OnFlagsChanged's audio-source link is the host's
+        "ConnectedSpeaker" => Kind::Plain { consumption: 1 },
+        "CardReader" => Kind::CardReader,
+        "PressButton" => Kind::PressButton(PressButton { press_duration: 5.0, press_power_time: 0.5, press_power_amount: 2, small_burst: false }),
+        "DummySwitch" => Kind::DummySwitch { duration: -1.0 },
+        "ItemBasedFlowRestrictor" => Kind::FlowRestrictor { has_item: false },
+        "PowergridIOAccessPoint" => Kind::PowergridAccess { current_powergrid_stage: 0 },
+        "RFBroadcaster" => Kind::RfBroadcaster { frequency: 0 },
+        "RFReceiver" => Kind::RfReceiver { frequency: 0 },
+        "OilSwitchBroadcast" => Kind::OilSwitch,
+        "MicrophoneStandIOEntity" => Kind::Microphone { power_cost: 5, is_static: false },
+        "AutoTurret" => Kind::AutoTurret(Turret::default()),
         _ => return None,
     })
 }
@@ -133,7 +183,16 @@ impl Kind {
     pub fn consumption(&self) -> i32 {
         match self {
             Kind::Plain { consumption } | Kind::Light { consumption } => *consumption,
-            Kind::DoorManipulator(_) | Kind::CustomDoor(_) => 1,
+            Kind::DoorManipulator(_)
+            | Kind::CustomDoor(_)
+            | Kind::CardReader
+            | Kind::DummySwitch { .. }
+            | Kind::FlowRestrictor { .. }
+            | Kind::RfBroadcaster { .. }
+            | Kind::RfReceiver { .. }
+            | Kind::OilSwitch => 1,
+            Kind::Microphone { power_cost, .. } => *power_cost,
+            Kind::AutoTurret(_) => 10,
             Kind::Unported(_) => self.unported(),
             _ => 0,
         }
@@ -144,13 +203,13 @@ impl Kind {
         if let Kind::Unported(_) = self {
             self.unported();
         }
-        matches!(self, Kind::Generator(_) | Kind::Battery(_) | Kind::Splitter | Kind::Combiner(_))
+        matches!(self, Kind::Generator(_) | Kind::Battery(_) | Kind::Splitter | Kind::Combiner(_) | Kind::Microphone { is_static: true, .. })
     }
 
     /// Panics for an `Unported` class (see [`UNPORTED`]); returns for any other.
     pub fn unported(&self) -> i32 {
         if let Kind::Unported(ty) = self {
-            std::panic::panic_any(format!("{UNPORTED}{ty}"));
+            std::panic::panic_any(format!("{UNPORTED}class {ty}"));
         }
         0
     }

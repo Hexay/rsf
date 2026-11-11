@@ -45,12 +45,9 @@ pub fn start_with(world: &mut World, e: Entity, rate: f32, fixed_time: bool) {
 /// Runs the ticks due this frame, after the fixed steps (Unity: FixedUpdate before the invokes).
 pub fn run(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
-    let mut due: Vec<(u64, Entity)> = world
-        .query::<(Entity, &crate::entity::Networkable, &PositionTick)>()
-        .iter(world)
-        .filter(|(_, _, t)| t.next <= now)
-        .map(|(e, n, _)| (n.id.0, e))
-        .collect();
+    let mut due: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &crate::entity::Networkable, &PositionTick), (), _>(world, |q, world| {
+        q.iter(world).filter(|(_, _, t)| t.next <= now).map(|(e, n, _)| (n.id.0, e)).collect()
+    });
     due.sort_by_key(|&(id, _)| id);
     for (_, e) in due {
         let Some(mut t) = world.get_mut::<PositionTick>(e) else { continue };
@@ -82,7 +79,7 @@ fn tick(t: &mut PositionTick) -> bool {
 /// kinematic here) the position; outside `ValidBounds`, `OnInvalidPosition` kills it instead.
 #[crate::probe::hit]
 fn transform_changed(world: &mut World, e: Entity, fixed_time: bool) {
-    if !crate::entity::valid_bounds::test(world, e) {
+    if world.get::<crate::entity::groups::GlobalBroadcast>(e).is_none() && !crate::entity::valid_bounds::test(world, e) {
         crate::entity::kill::kill(world, e);
         return;
     }

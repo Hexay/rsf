@@ -19,10 +19,18 @@ use crate::truth::Prefabs;
 const TABLE: &[(&str, &str, f32, f32, f32)] = &[
     ("AutoTurret", "AutoTurret.SendAimDir", 0.0, 0.2, 0.05),
     ("AutoTurret", "AutoTurret.ServerDo", 0.0, 0.03, 0.05),
+    ("AutoTurret", "AutoTurret.ServerThink", 0.0, 0.2, 0.0),
     ("JunkPile", "JunkPile.CheckEmpty", 10.0, 30.0, 5.0),
+    // InvokeDelay 5 on every RadiationSphere prefab (entities.json)
+    ("RadiationSphere", "RadiationSphere.UpdateRadiation", 5.0, 5.0, 0.5),
     ("JunkPileWater", "JunkPileWater.EnqueueNearPlayersCheck", 0.0, 0.75, 0.25),
     ("ItemBasedFlowRestrictor", "ItemBasedFlowRestrictor.TickPassthroughItemDecay", 1.0, 1.0, 0.015),
     ("NPCVendingMachine", "NPCVendingMachine.HourCheck", 1.0, 15.0, 0.1),
+    // PostServerLoad; spawn_group::puzzle resets a generator's puzzle
+    ("ElectricGenerator", "ElectricGenerator.ForcePuzzleReset", 4.0, -1.0, 0.0),
+    // PostServerLoad (display::lockstep_install skips a BlockOrderRefreshOnLoad machine); Refill
+    // is per prefab (boot_invokes)
+    ("NPCVendingMachine", "NPCVendingMachine.InstallFromVendingOrders", 1.0, -1.0, 0.0),
     ("ModularCar", "ModularCar.UpdateClients", 0.0, 0.15, 0.02),
     ("ModularCar", "ModularCar.DecayTick", 30.0, 60.0, 6.0),
     ("Bike", "Bike.UpdateClients", 0.0, 0.1, 0.01),
@@ -31,6 +39,7 @@ const TABLE: &[(&str, &str, f32, f32, f32)] = &[
     ("RidableHorse", "RidableHorse.HorseDecay", 30.0, 60.0, 6.0),
     ("MotorRowboat", "MotorRowboat.BoatDecay", 30.0, 60.0, 6.0),
     ("HotAirBalloon", "HotAirBalloon.UpdateIsGrounded", 0.0, 3.0, 0.2),
+    ("HotAirBalloon", "HotAirBalloon.DecayTick", 30.0, 60.0, 6.0),
     // NPCPlayer.ServerInit: PositionTickRate 0.1, random = 0.1f * 0.1f rounded from double
     ("NPCPlayer", "NPCPlayer.TickMovement", 1.0, 0.1, f32::from_bits(0x3c23_d70b)),
     // loaded asleep (NPCShopKeeper.DelayedSleepEnd pending): RunOfflineMetabolism(true)
@@ -62,8 +71,14 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
     }
     tracing::info!("lockstep: start frame {frame}, seed {seed}, {} census draws to fill from", draws.len());
     world.insert_resource(StartFrame { frame, dt });
+    // the piles' Awake draws are load-time: before the shared stream, and before tick::install
+    crate::spawn_group::junk::install(world);
     world.insert_resource(Shared::new(seed, frame, draws));
     let mut list = boot_invokes(world);
+    for (type_name, method, place, a) in crate::spawn_group::boot_invokes(world) {
+        let site = format!("{type_name}/{method}/{place}");
+        list.push((format!("{site}/{:020}", a.id), site, a));
+    }
     list.sort_by(|a, b| a.0.cmp(&b.0));
     let mut h = InvokeHandler::default();
     for (_, site, a) in list {
@@ -73,12 +88,30 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
         h.insert(a, due);
     }
     world.insert_resource(h);
+    crate::io::fuse::hand_decay_to_lockstep(world);
+    crate::deployable::display::hand_install_to_lockstep(world);
+    crate::spawn_group::tick::install(world);
+    if let Some(uid) = load_or_off("rsf.detids", c.ids.as_deref(), start_uid) {
+        let mut ids = world.resource_mut::<crate::entity::NetIds>();
+        tracing::info!("lockstep: net ids continue after vanilla's {uid} (ours {})", ids.last());
+        ids.take_next_as(uid + 1);
+    }
+}
+
+/// The det run's last uid given at its start frame (det.jsonl `f` 0).
+fn start_uid(dir: &Path) -> Result<u64, String> {
+    let text = std::fs::read_to_string(dir.join("det.jsonl")).map_err(|e| e.to_string())?;
+    text.lines()
+        .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
+        .find(|v| v.get("f").and_then(serde_json::Value::as_u64) == Some(0))
+        .and_then(|v| v.get("uid")?.as_u64())
+        .ok_or_else(|| "no start-frame uid (a det run before uids were recorded)".into())
 }
 
 #[crate::probe::hit]
 /// port: BaseEntity.ToggleNetworkPositionTick — `InvokeRandomized(NetworkPositionTick, rate,
 /// rate - rate * 0.05, rate * 0.05)`, each argument rounded once from double (Mono).
-fn position_tick(rate: f32) -> (&'static str, f32, f32, f32) {
+pub fn position_tick(rate: f32) -> (&'static str, f32, f32, f32) {
     let r = f64::from(rate);
     let k = f64::from(0.05f32);
     ("BaseEntity.NetworkPositionTick", rate, (r - r * k) as f32, (r * k) as f32)
@@ -113,7 +146,7 @@ fn boot_invokes(world: &mut World) -> Vec<(String, String, InvokeAction)> {
 
 /// tools/tap InvokeOrder.Where for a root entity: its GameObject (the prefab path) and position
 /// bits. A vehicle's place is `#<net id>` instead (it settles during vanilla's boot).
-fn place(path: &str, t: &Transform) -> String {
+pub(crate) fn place(path: &str, t: &Transform) -> String {
     let b = |v: f32| format!("{:08x}", v.to_bits());
     format!("/{path}@{},{},{}", b(t.position.x), b(t.position.y), b(t.position.z))
 }

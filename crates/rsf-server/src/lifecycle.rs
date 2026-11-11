@@ -10,11 +10,13 @@ use crate::entity::Networkable;
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     crate::persist::load::load_record(world, e);
+    crate::privilege::decay::draw_variance(world, e);
     crate::gather::resource::server_init(world, e);
     crate::combat::hurt::server_init(world, e);
     crate::loot::server_init(world, e);
     crate::loot::hackable::server_init(world, e);
     crate::loot::container_io::server_init(world, e);
+    crate::events::server_init(world, e);
     crate::stability::server_init(world, e);
     crate::privilege::server_init(world, e);
     crate::base::server_init(world, e);
@@ -22,7 +24,10 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::entity::world_item::spawn_pickup(world, e);
     crate::vehicle::server_init(world, e);
     crate::deployable::server_init(world, e);
+    crate::io::spawn::server_init(world, e);
+    crate::autoturret::server_init(world, e);
     crate::deep_sea::server_init(world, e);
+    crate::radiation_sphere::server_init(world, e);
     crate::weapons::fire_pins::server_init_loaded(world, e);
     // port: BuildingBlock.ServerInit's UpdateSkin (a restored block's Load(fromDisk) one too): the
     // links exist by now, unlinked while a save loads, as vanilla's are.
@@ -44,6 +49,7 @@ pub fn init_restored(world: &mut World) {
         server_init(world, e);
     }
     crate::persist::load::post_load(world);
+    crate::io::spawn::post_server_load(world);
     world.remove_resource::<crate::stability::LoadingSave>();
     crate::stability::init_restored(world);
 }

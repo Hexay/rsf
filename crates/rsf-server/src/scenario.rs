@@ -1,7 +1,8 @@
 //! `+rsf.scenario <file>`: tools/tap Scenario.cs's directed scenarios on ours — lines
 //! `<frame> <command>` run that many sim frames after boot (`+rsf.lockstep` makes a frame vanilla
 //! det mode's), console commands or the scenario helpers: `rsf.spawn`, `rsf.plant` (Spawn, then
-//! SetParent), `rsf.set`/`rsf.call` for the members their scenarios use, `rsf.give`, and
+//! SetParent), `rsf.set`/`rsf.call` for the members their scenarios use (farming, deployables,
+//! an explosive's `SetFuse`/`Explode`), `rsf.give`, `rsf.tag`, `rsf.dumpev` (`events::dump`), and
 //! `rsf.end` (save to `+rsf.persist`, exit). Replies log as vanilla's `[rsf-tap] scenario` lines.
 
 use std::collections::HashMap;
@@ -24,11 +25,26 @@ pub fn load(world: &mut World, path: &std::path::Path) -> Result<(), String> {
     let mut steps = Vec::new();
     for line in text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
         let (f, cmd) = line.split_once(' ').ok_or_else(|| format!("scenario line {line:?}"))?;
-        steps.push((f.parse().map_err(|e| format!("scenario frame {f:?}: {e}"))?, cmd.trim().to_owned()));
+        steps.extend(frames(f)?.into_iter().map(|f| (f, cmd.trim().to_owned())));
     }
     steps.sort_by_key(|s| s.0);
-    world.insert_resource(Scenario { steps, ..Default::default() });
+    world.insert_resource(Scenario::from_steps(steps));
     Ok(())
+}
+
+/// `<f>` or `<from>-<to>/<step>` (every step-th frame from `from` to `to` inclusive), as the tap.
+fn frames(s: &str) -> Result<Vec<u32>, String> {
+    let p = |x: &str| x.parse::<u32>().map_err(|e| format!("scenario frame {s:?}: {e}"));
+    let Some((range, step)) = s.split_once('/') else { return Ok(vec![p(s)?]) };
+    let (from, to) = range.split_once('-').ok_or_else(|| format!("scenario frame {s:?}"))?;
+    Ok((p(from)?..=p(to)?).step_by(p(step)?.max(1) as usize).collect())
+}
+
+impl Scenario {
+    /// `(frame, command)` steps, in run order.
+    pub fn from_steps(steps: Vec<(u32, String)>) -> Self {
+        Self { steps, ..Default::default() }
+    }
 }
 
 /// Each sim frame: the steps now due.
@@ -64,6 +80,8 @@ fn run(world: &mut World, cmd: &str) -> String {
             }
             None => format!("rsf.give: no {}/{}", a(1), a(2)),
         },
+        "rsf.dumpev" => format!("rsf.dumpev {}", crate::events::dump::dump(world)),
+        "rsf.tag" => tag(world, a(1), a(2)),
         "rsf.end" => {
             let saved = crate::persist::save_now(world);
             tracing::info!("scenario end: saved {saved}");
@@ -73,29 +91,24 @@ fn run(world: &mut World, cmd: &str) -> String {
     }
 }
 
+/// The newest (highest net id) entity of C# type `ty` under `tag`.
+fn tag(world: &mut World, tag: &str, ty: &str) -> String {
+    let newest = crate::entity::net_cached::with_query::<(Entity, &crate::entity::Networkable), (), _>(world, |q, w| {
+        let prefabs = w.resource::<crate::truth::Prefabs>();
+        q.iter(w).filter(|(_, n)| prefabs.get(n.prefab_id).is_some_and(|p| p.type_name == ty)).max_by_key(|(_, n)| n.id.0).map(|(e, n)| (e, n.id.0))
+    });
+    let Some((e, id)) = newest else { return format!("rsf.tag: no {ty}") };
+    if let Some(mut s) = world.get_resource_mut::<Scenario>() {
+        s.tags.insert(tag.to_owned(), e);
+    }
+    format!("rsf.tag {tag} = {id}")
+}
+
 fn find(world: &World, tag: &str) -> Option<Entity> {
     match tag.strip_prefix('#') {
         Some(id) => crate::farming::entity_of(world, id.parse().ok()?),
         None => world.get_resource::<Scenario>()?.tags.get(tag).copied(),
     }
-}
-
-/// Scenario.cs FindItem: `<tag>/<main|belt|wear>/<slot>` (a player's) or `<tag>/<slot>` (a
-/// storage inventory's) → the item's uid.
-fn item_ref(world: &World, s: &str) -> Option<u64> {
-    use crate::item::moves::{BELT, MAIN, WEAR};
-    let mut parts = s.split('/');
-    let e = find(world, parts.next()?)?;
-    let (c, slot) = match (parts.next()?, parts.next()) {
-        (c, Some(slot)) => (Some([("main", MAIN), ("belt", BELT), ("wear", WEAR)].iter().find(|k| k.0 == c)?.1), slot),
-        (slot, None) => (None, slot),
-    };
-    let slot: i32 = slot.parse().ok()?;
-    let c = match c {
-        Some(c) => &world.get::<crate::entity::inventory::PlayerInventory>(e)?.containers.0[c],
-        None => &world.get::<crate::loot::LootInventory>(e)?.0,
-    };
-    c.slot(slot).map(|i| c.items[i].uid)
 }
 
 /// `CreateEntity(prefab, pos, rot)` + `Spawn` (ServerInit, first network update).
@@ -109,6 +122,7 @@ fn create(world: &mut World, tag: &str, path: &str, pos: crate::math::Vec3, eule
     let e = crate::entity::spawn::create_prefab(world, prefab, pos, euler, crate::math::Vec3::new(1.0, 1.0, 1.0))?;
     crate::building::unplanned::before_server_init(world, e);
     crate::lifecycle::server_init(world, e);
+    crate::spawn_group::npc_server_init(world, e);
     crate::entity::network::send_network_update_immediate(world, e);
     crate::children::spawn_for(world, e);
     world.resource_mut::<Scenario>().tags.insert(tag.to_owned(), e);
@@ -232,7 +246,8 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
         return format!("rsf.call {method} -> {reply}");
     }
     let reply = crate::deployable::display::vending_scenario::call(world, e, method, args, player).or_else(|| {
-        let items = [0, 1].map(|i| args.get(i).and_then(|a| item_ref(world, a)));
+        let item = |a: &String| a.split_once('/').and_then(|(t, rest)| crate::deployable::racks::scenario::item_ref(world, find(world, t)?, rest));
+        let items = [0, 1].map(|i| args.get(i).and_then(item));
         crate::deployable::racks::scenario::call(world, e, method, args, [player, second], items)
     });
     if let Some(reply) = reply {
@@ -250,6 +265,22 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
             crate::entity::kill::kill(world, e);
             true
         }
+        "SetFuse" => match args.first().and_then(|s| s.parse::<f32>().ok()) {
+            Some(fuse) => {
+                crate::weapons::explosive::set_fuse(world, e, fuse);
+                true
+            }
+            None => false,
+        },
+        "Explode" => {
+            crate::weapons::explosive::explode_virtual(world, e);
+            true
+        }
+        // BaseCombatEntity.Hurt(amount, type, attacker, useProtection): Generic, no attacker
+        "Hurt" => match args.first().and_then(|s| s.parse::<f32>().ok()) {
+            Some(amount) => crate::events::heli::hurt_generic(world, e, amount, flag_arg(3)),
+            None => false,
+        },
         "Fertilize" => with_farm(world, |fm, env| rsf_farm::growth::fertilize(fm, env, id)).is_some(),
         "PickFruit" => with_farm(world, |fm, env| rsf_farm::harvest::pick_fruit(fm, env, id, None, flag_arg(1))).is_some(),
         "RemoveDying" => with_farm(world, |fm, env| rsf_farm::harvest::remove_dying(fm, env, id, None)).is_some(),

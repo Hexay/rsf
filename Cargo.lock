@@ -5013,6 +5013,7 @@ dependencies = [
  "rayon",
  "rsf-assets",
  "rsf-map",
+ "rustc-hash 2.1.3",
 ]
 
 [[package]]
@@ -5060,6 +5061,7 @@ dependencies = [
  "rsf-client",
  "rsf-deploy",
  "rsf-farm",
+ "rsf-io",
  "rsf-map",
  "rsf-net",
  "rsf-physics",

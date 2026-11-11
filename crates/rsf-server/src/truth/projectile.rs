@@ -47,6 +47,17 @@ pub struct WeaponFields {
     /// `aimCone`: the server's whole aim cone (no mods or penalties server-side).
     pub aim_cone: f32,
     pub magazine: MagazineDef,
+    /// `!isSemiAuto`.
+    pub automatic: bool,
+    pub internal_burst_aim_cone_scale: f32,
+    /// The turret's: `usableByTurret`, `turretDamageScale`, `largeTurretWeapon`,
+    /// `turretReloadDurationOverride` (-1: half the reload).
+    pub usable_by_turret: bool,
+    pub turret_damage_scale: f32,
+    pub large_turret_weapon: bool,
+    pub turret_reload_duration_override: f32,
+    /// `SpinUpWeapon.spinUpTime`: set for the `ITurretNotify` guns (the minigun).
+    pub spin_up_time: Option<f32>,
 }
 
 /// A `Projectile` prefab.
@@ -190,6 +201,13 @@ pub fn weapon(v: &Value, chain: &[String]) -> Option<WeaponFields> {
         internal_burst_fire_rate_scale: f(v, "internalBurstFireRateScale", 0.8),
         aim_cone: f(v, "aimCone", 0.0),
         magazine: magazine(v.get("primaryMagazine").unwrap_or(&Value::Null)),
+        automatic: b(v, "automatic", false),
+        internal_burst_aim_cone_scale: f(v, "internalBurstAimConeScale", 0.8),
+        usable_by_turret: b(v, "usableByTurret", true),
+        turret_damage_scale: f(v, "turretDamageScale", 0.35),
+        large_turret_weapon: b(v, "largeTurretWeapon", false),
+        turret_reload_duration_override: f(v, "turretReloadDurationOverride", -1.0),
+        spin_up_time: chain.iter().any(|c| c == "SpinUpWeapon").then(|| f(v, "spinUpTime", 1.0)),
     })
 }
 

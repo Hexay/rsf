@@ -78,6 +78,8 @@ pub fn add_schedules(world: &mut World) {
                 crate::metabolism::tod::update,
                 dispatch::on_network_message,
                 life_story::update.run_if(resource_exists::<StartFrame>),
+                // lockstep only: replays' player RefreshColliderSize draws share its stream
+                crate::entity::bot_colliders::run.run_if(resource_exists::<crate::rand::shared::Shared>),
             )
                 .chain(),
             auth::auth_poll,
@@ -88,7 +90,15 @@ pub fn add_schedules(world: &mut World) {
             crate::privilege::frame,
             crate::base::frame,
             crate::building::block::placed_timers,
-            (invokes::run_invokes, crate::metabolism::offline::run, crate::farming::frame, crate::scenario::frame).chain(),
+            (
+                crate::events::fixed_update,
+                invokes::run_invokes,
+                crate::metabolism::offline::run,
+                crate::farming::frame,
+                crate::scenario::frame,
+                crate::events::frame,
+            )
+                .chain(),
             inventory::inventory_update,
             crate::item_physics::step_bodies,
             crate::combat::tick::combat_tick,
@@ -103,7 +113,7 @@ pub fn add_schedules(world: &mut World) {
             )
                 .chain(),
             crate::populate::pinned::frame,
-            (crate::animal::puppet::frame, crate::vehicle::frame, crate::parent::trigger::frame).chain(),
+            (crate::animal::puppet::frame, crate::vehicle::frame, crate::parent::trigger::frame, crate::io::frame, crate::autoturret::update).chain(),
             (
                 admission::gather_players_to_update,
                 crate::occlusion::update,
@@ -117,7 +127,17 @@ pub fn add_schedules(world: &mut World) {
             )
                 .chain(),
             trees::send_pending_trees,
-            (crate::entity::holster::watch_holdables, crate::entity::invoke_handler::late_update).chain(),
+            (
+                crate::entity::holster::watch_holdables,
+                crate::spawn_group::tick::mid_frame,
+                crate::spawn_group::boat::mid_frame,
+                crate::entity::invoke_handler::late_update,
+                crate::io::late_update,
+                crate::spawn_group::tick::end_of_frame,
+                crate::spawn_group::junk::end_of_frame,
+                crate::spawn_group::boat::end_of_frame,
+            )
+                .chain(),
         )
             .chain(),
     );

@@ -19,6 +19,13 @@ if [ "${1:-}" = --cargo ]; then
   run build cargo build -q -j 4 --profile sim -p replay -p botfarm -p porttags
   run porttags "${CARGO_TARGET_DIR:-target}/sim/porttags" lint
   # shellcheck disable=SC2086
+  run test-build cargo test -q -j 4 --profile sim $pk --no-run
+  # Gotcha: cargo puts a -sys crate's OUT_DIR on the test loader path only inside the target dir, and
+  # CARGO_BUILD_BUILD_DIR moves it out, so test binaries linking libsteam_api.so exit 127.
+  bd=$(cargo metadata -q --format-version 1 --no-deps | python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(d.get("build_directory") or d["target_directory"])')
+  steam=$(ls -td "$bd"/sim/build/steamworks-sys-*/out/libsteam_api.so 2>/dev/null | head -n 1)
+  [ -n "$steam" ] && export LD_LIBRARY_PATH="$(dirname "$steam")${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+  # shellcheck disable=SC2086
   run test cargo test -q -j 4 --profile sim $pk
   # shellcheck disable=SC2086
   [ "$clippy" = 1 ] && run clippy cargo clippy -q -j 4 --profile sim $pk --all-targets -- -D warnings

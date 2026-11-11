@@ -1,9 +1,8 @@
-//! Logic gates: ANDSwitch, ORSwitch, XORSwitch, ElectricalCombiner, ElectricalBlocker. Flag
-//! scopes' network modes are the host's; only the bits are kept.
+//! Logic gates: ANDSwitch, ORSwitch, XORSwitch, ElectricalCombiner, ElectricalBlocker.
 
 use crate::base::{self, mark_dirty};
 use crate::conn::is_connected_to;
-use crate::graph::{Io, ON, RESERVED1, RESERVED2, RESERVED3, RESERVED4, RESERVED7, RESERVED8};
+use crate::graph::{Io, ON, RESERVED1, RESERVED2, RESERVED3, RESERVED4, RESERVED7, RESERVED8, Send};
 use crate::kind::{Kind, Pair};
 use crate::trace::{flag, int, traced};
 
@@ -40,13 +39,15 @@ fn pair_mut(io: &mut Io, id: u64) -> Option<&mut Pair> {
     }
 }
 
-fn set_flags(io: &mut Io, id: u64, a: i32, b: i32, sum: i32, both: bool) {
-    let n = io.m(id);
-    n.set(RESERVED1, a > 0);
-    n.set(RESERVED2, b > 0);
-    n.set(RESERVED3, sum > 0);
-    n.set(RESERVED4, both);
-    n.set(ON, sum > 0);
+fn set_flags(io: &mut Io, id: u64, mode: Option<Send>, a: i32, b: i32, sum: i32, both: bool) {
+    io.flags_scope(id, mode, |io| {
+        let n = io.m(id);
+        n.set(RESERVED1, a > 0);
+        n.set(RESERVED2, b > 0);
+        n.set(RESERVED3, sum > 0);
+        n.set(RESERVED4, both);
+        n.set(ON, sum > 0);
+    })
 }
 
 /// port: ANDSwitch.UpdateHasPower, ORSwitch.UpdateHasPower, XORSwitch.UpdateHasPower,
@@ -125,7 +126,7 @@ pub fn and_update_from_input(io: &mut Io, id: u64, amount: i32, slot: i32) {
         store(io, id, slot, amount);
         let (a, b) = pair(io, id);
         let sum = if a > 0 && b > 0 { a + b } else { 0 };
-        set_flags(io, id, a, b, sum, a > 0 && b > 0);
+        set_flags(io, id, Some(Send::Flags), a, b, sum, a > 0 && b > 0);
         base::update_from_input(io, id, amount, slot);
     })
 }
@@ -137,7 +138,7 @@ pub fn or_update_from_input(io: &mut Io, id: u64, amount: i32, slot: i32) {
         let amount = if is_connected_to(io, id, id, Some(slot), depth, false) { 0 } else { amount };
         store(io, id, slot, amount);
         let (a, b) = pair(io, id);
-        set_flags(io, id, a, b, a + b, a > 0 || b > 0);
+        set_flags(io, id, Some(Send::Flags), a, b, a + b, a > 0 || b > 0);
         base::update_from_input(io, id, amount, slot);
     })
 }
@@ -154,7 +155,7 @@ fn store(io: &mut Io, id: u64, slot: i32, amount: i32) {
 
 /// port: XORSwitch.UpdateFromInput — the first input of a fresh gate defers its flags 0.1 s.
 pub fn xor_update_from_input(io: &mut Io, id: u64, amount: i32, slot: i32) {
-    traced(io, "XORSwitch.UpdateFromInput", Some(id), || vec![("inputAmount", int(amount)), ("slot", int(slot))], |io| {
+    traced(io, "XORSwitch.UpdateFromInput", Some(id), || vec![("inputAmount", int(amount)), ("slot", int(slot))], |io| io.flags_scope(id, Some(Send::Update), |io| {
         let depth = io.conv.backtracking;
         let looped = amount > 0 && is_connected_to(io, id, id, Some(slot), depth, false);
         let amount = if looped { 0 } else { amount };
@@ -172,13 +173,13 @@ pub fn xor_update_from_input(io: &mut Io, id: u64, amount: i32, slot: i32) {
         };
         if first {
             if !io.is_invoking(id, "UpdateFlags_Delayed") {
-                io.invoke(id, "UpdateFlags_Delayed");
+                io.invoke_in(id, "UpdateFlags_Delayed", 0.1);
             }
         } else {
             xor_update_flags(io, id, false);
         }
         base::update_from_input(io, id, amount, slot);
-    })
+    }))
 }
 
 /// port: XORSwitch.UpdateFlags (and UpdateFlags_Delayed with `network`)
@@ -186,13 +187,13 @@ pub fn xor_update_flags(io: &mut Io, id: u64, network: bool) {
     traced(io, "XORSwitch.UpdateFlags", Some(id), || vec![("networkUpdate", flag(network))], |io| {
         let (a, b) = pair(io, id);
         let num = if a <= 0 || b <= 0 { a.max(b) } else { 0 };
-        set_flags(io, id, a, b, num, a > 0 || b > 0);
+        set_flags(io, id, network.then_some(Send::Flags), a, b, num, a > 0 || b > 0);
     })
 }
 
 /// port: ElectricalCombiner.UpdateFromInput — passes the sum on as its own input amount.
 pub fn combiner_update_from_input(io: &mut Io, id: u64, amount: i32, slot: i32) {
-    traced(io, "ElectricalCombiner.UpdateFromInput", Some(id), || vec![("inputAmount", int(amount)), ("slot", int(slot))], |io| {
+    traced(io, "ElectricalCombiner.UpdateFromInput", Some(id), || vec![("inputAmount", int(amount)), ("slot", int(slot))], |io| io.flags_scope(id, Some(Send::Flags), |io| {
         let depth = io.conv.backtracking * 2;
         let looped = amount > 0 && is_connected_to(io, id, id, Some(slot), depth, true);
         let amount = if looped { 0 } else { amount };
@@ -207,9 +208,9 @@ pub fn combiner_update_from_input(io: &mut Io, id: u64, amount: i32, slot: i32) 
             _ => [0; 3],
         };
         let sum = c[0] + c[1] + c[2];
-        set_flags(io, id, c[0], c[1], sum, c[0] > 0 || c[1] > 0 || c[2] > 0);
+        set_flags(io, id, None, c[0], c[1], sum, c[0] > 0 || c[1] > 0 || c[2] > 0);
         base::update_from_input(io, id, sum, slot);
-    })
+    }))
 }
 
 /// port: ElectricalBlocker.UpdateFromInput — input 1 blocks, input 0 is power.

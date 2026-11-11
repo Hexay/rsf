@@ -3,11 +3,13 @@
 //! uid), each tick on the pins' clock in recorded order (rsf_server::clocks). `recorded` tells a
 //! capture whose tap had the hooks from an older one (no ticks: ours leaves those clocks alone).
 
-use std::collections::BTreeMap;
+mod tick;
+
 use std::path::Path;
 
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json::{Value, json};
+pub use tick::{ClockTicks, Kinds, Tick};
 
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct Rec {
@@ -86,70 +88,6 @@ pub struct Rec {
     pub rid: Option<u32>,
 }
 
-/// One tick as the server reads it (`rsf_server::clocks::pins::Tick`).
-#[derive(Debug, Clone, Default, PartialEq, Serialize)]
-pub struct Tick {
-    pub t: f64,
-    /// Vanilla's `Time.time` (f32 bits).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub tt: Option<u32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub dt: Option<u32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub flags: Option<u8>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub s0: Option<[u32; 4]>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub aim0: Option<[u32; 3]>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub target0: Option<[u32; 3]>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub fwd: Option<[u32; 3]>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub target: Option<[u32; 3]>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub max: Option<u32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub unsaved: Option<[u32; 3]>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub rt: Option<u32>,
-    /// save_rt: how many `frames` dts the file holds before this record.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub fi: Option<u32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub var: Option<u32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub pos: Option<[u32; 3]>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub rot: Option<[u32; 3]>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub state: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub bit: Option<i32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub on: Option<bool>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub pairs: Vec<[u64; 2]>,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub seen: bool,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub other: Option<u64>,
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub rts: Vec<u32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub until: Option<u32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub q: Option<[u32; 4]>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub v: Option<[u32; 3]>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub w: Option<[u32; 3]>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub item: Option<i32>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub rid: Option<u32>,
-}
-
 /// The `clock` records of `rand.jsonl` next to `capture`, in file order; empty when there is none.
 pub fn load(capture: &str) -> Result<Vec<Rec>, String> {
     let path = Path::new(capture).with_file_name("rand.jsonl");
@@ -178,9 +116,9 @@ pub fn time_at(frames: &[(f64, f32)], t: f64) -> Option<f32> {
 /// without `tt` (the first ClockTap) are ignored; `terrain` goes to `terrain_gate`. `frames` runs
 /// join into one `frames` list (rsf_server::clocks::frame_dts), each `save_rt` marked with its
 /// place in it (`fi`).
-pub fn clock_ticks(recs: &[Rec], origin: f64) -> Value {
+pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
     let recs: Vec<&Rec> = recs.iter().filter(|r| r.tt.is_some() && r.clock != "terrain").collect();
-    let mut out: BTreeMap<&str, BTreeMap<String, Vec<Tick>>> = BTreeMap::new();
+    let mut out = Kinds::new();
     let mut frames: Vec<u32> = Vec::new();
     let mut runs: Vec<[u32; 2]> = Vec::new();
     for r in &recs {
@@ -229,27 +167,27 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> Value {
                 item: r.item,
                 rid: r.rid,
             };
-            per.entry(ent.to_string()).or_default().push(tick);
+            per.entry(ent).or_default().push(tick);
         }
         for (i, id) in r.ids.iter().enumerate() {
             let tick = Tick { t, tt: r.tt, dt: r.dt, flags: r.flags.get(i).copied(), ..Default::default() };
-            per.entry(id.to_string()).or_default().push(tick);
+            per.entry(*id).or_default().push(tick);
         }
     }
-    let mut v = json!(out);
-    v["recorded"] = json!(!recs.is_empty());
+    let mut v = ClockTicks::new(out);
+    v.set("recorded", json!(!recs.is_empty()));
     if !frames.is_empty() {
-        v["frames"] = json!(frames);
-        v["frame_runs"] = json!(runs);
+        v.set("frames", json!(frames));
+        v.set("frame_runs", json!(runs));
     }
     v
 }
 
 /// A `seen` record (UpdateAcquaintancesFor's writes) onto its run: the same player's `relations`
 /// tick of that frame, written just before it.
-fn join_seen(out: &mut BTreeMap<&str, BTreeMap<String, Vec<Tick>>>, r: &Rec) {
+fn join_seen<'a>(out: &mut Kinds<'a>, r: &Rec) {
     let Some(user) = r.user else { return };
-    let run = out.get_mut("relations").and_then(|m| m.get_mut(&user.to_string())).and_then(|q| q.last_mut());
+    let run = out.get_mut("relations").and_then(|m| m.get_mut(&user)).and_then(|q| q.last_mut());
     if let Some(run) = run.filter(|t| t.tt == r.tt) {
         run.pairs.clone_from(&r.pairs);
         run.seen = true;

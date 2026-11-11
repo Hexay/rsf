@@ -105,6 +105,20 @@ pub fn post_server_load(world: &mut World) {
     vending_load::post_server_load(world);
 }
 
+/// Lockstep's start list owns the loaded NPC machines' `InstallFromVendingOrders` (its
+/// `InvokeHandler` order): their pending family timers go.
+pub fn hand_install_to_lockstep(world: &mut World) {
+    let es: Vec<Entity> = world.query_filtered::<Entity, With<vending::Vending>>().iter(world).collect();
+    for e in es {
+        super::ctx::cancel(world, e, timer(Timer::InstallFromVendingOrders));
+    }
+}
+
+/// The start list's `NPCVendingMachine.InstallFromVendingOrders`: as `post_server_load` decides.
+pub fn lockstep_install(world: &mut World, e: Entity) {
+    vending_load::lockstep_install(world, e);
+}
+
 pub fn server_init(world: &mut World, e: Entity) {
     vending_load::server_init(world, e);
 }

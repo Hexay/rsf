@@ -162,3 +162,22 @@ fn label_jitter(draws: &mut [Draw], invokes: &str) {
         at = end;
     }
 }
+
+/// Vanilla's `curList` position of each invoke it ran, by census frame and [`jitter_key`]
+/// (`dir`'s det-invokes.txt; its first frame lists the pending, not the run, so it's skipped).
+/// Lets a list that lacks vanilla's other invokes run its own in vanilla's order (`do_tick`).
+#[derive(bevy_ecs::prelude::Resource, Debug, Default)]
+pub struct InvokeOrder(pub HashMap<i64, HashMap<String, u32>>);
+
+pub fn invoke_order(dir: &Path) -> Option<InvokeOrder> {
+    let text = std::fs::read_to_string(dir.join("det-invokes.txt")).ok()?;
+    let mut out: HashMap<i64, HashMap<String, u32>> = HashMap::new();
+    let mut first = None;
+    for p in text.lines().map(|l| l.split(' ').collect::<Vec<_>>()).filter(|p| p.len() >= 9 && p[1] == "InvokeHandler") {
+        let (Ok(f), Ok(i), Ok(id)) = (p[0].parse::<i64>(), p[2].parse::<u32>(), p[6].parse::<u64>()) else { continue };
+        if *first.get_or_insert(f) != f {
+            out.entry(f).or_default().insert(jitter_key(p[4], id), i);
+        }
+    }
+    Some(InvokeOrder(out))
+}

@@ -1,0 +1,31 @@
+# Patrol helicopter (data/scenarios/patrolheli.txt): call records to read beside ours' event world
+# check (`[rsf-tap] ev` dumps) — destinations, state entries, the death flight.
+# Capture: the line in data/scenarios/patrolheli.txt (docs/server/HELI.md § Checks).
+
+[[probe]]
+fn = "PatrolHelicopterAI.GenerateRandomDestination"
+cap = 40
+
+[[probe]]
+fn = "PatrolHelicopterAI.GetAppropriatePosition"
+cap = 40
+
+[[probe]]
+fn = "PatrolHelicopterAI.SetInitialDestination"
+
+[[probe]]
+fn = "PatrolHelicopterAI.Retire"
+
+[[probe]]
+fn = "PatrolHelicopterAI.State_Death_Enter"
+
+[[probe]]
+fn = "PatrolHelicopterAI.StartSpinout"
+
+[[probe]]
+fn = "PatrolHelicopter.OnDied"
+
+# the sea's wave height under TerrainPushback's water trace: the world check pins it (heli::water)
+[[probe]]
+fn = "Rust.Water5.OceanSimulation.GetHeight"
+ret = true

@@ -1,0 +1,101 @@
+//! AutoTurret's host side of rsf-io's `turret`: its effects, the interference neighbours, the
+//! authorized list and RPCs, save/load. Targeting and firing: `autoturret`; NPC sentries are
+//! `clocks::sentry`.
+
+use bevy_ecs::prelude::*;
+use rsf_io::kind::Kind;
+use rsf_proto::generated::protobuf::{AutoTurret as ProtoTurret, Entity as ProtoEntity, PlayerNameID};
+use rsf_proto::generated::unityengine::Vector3;
+
+use super::{IoState, with_io};
+use crate::deployable::ctx;
+use crate::entity::Transform;
+
+/// `Sentry.interferenceradius`.
+const INTERFERENCE_RADIUS: f32 = 40.0;
+
+/// `authorizedPlayers` (a HashSet; insertion order here).
+#[derive(Component, Debug, Clone, Default)]
+pub struct TurretAuth(pub Vec<u64>);
+
+fn entity(world: &World, id: u64) -> Option<Entity> {
+    world.get_resource::<IoState>()?.ents.get(&id).copied()
+}
+
+/// An `Effect.server.Run` rsf-io asked for, by the prefab field naming it: the sounds play on the
+/// turret, `SetTarget`'s two at its position.
+pub fn run_effect(world: &mut World, id: u64, field: &str) {
+    let Some(e) = entity(world, id).filter(|&e| world.get_entity(e).is_ok()) else { return };
+    let Some(path) = ctx::prefab(world, e).and_then(|p| p.io.as_ref()?.get(field)?.as_str().map(str::to_owned)) else { return };
+    let zero = rsf_physics::v3(0.0, 0.0, 0.0);
+    if matches!(field, "targetLostEffect" | "targetAcquiredEffect") {
+        let pos = world.get::<Transform>(e).map_or(zero, |t| t.position.into());
+        crate::combat::effects::run_at(world, &path, pos, rsf_physics::v3(0.0, 1.0, 0.0), 0);
+    } else {
+        crate::combat::effects::run_on(world, &path, e, 0, zero, zero, 0, 0);
+    }
+}
+
+/// port: AutoTurret.AddNearbyTurrets — the turret nodes within the interference radius, by
+/// position (spawned deployables have no colliders for `Vis.Entities`), in net id order.
+#[crate::probe::hit]
+pub fn add_nearby_turrets(world: &mut World, id: u64) {
+    let pos = |t: &Transform| -> rsf_physics::Vec3 { t.position.into() };
+    let Some(at) = entity(world, id).and_then(|e| world.get::<Transform>(e)).map(pos) else { return };
+    let found: Vec<u64> = {
+        let s = world.resource::<IoState>();
+        s.io.nodes
+            .values()
+            .filter(|n| matches!(n.kind, Kind::AutoTurret(_)) && !n.destroyed)
+            .filter_map(|n| Some((n.id, pos(world.get::<Transform>(*s.ents.get(&n.id)?)?))))
+            .filter(|(_, p)| (*p - at).length() <= INTERFERENCE_RADIUS)
+            .map(|(n, _)| n)
+            .collect()
+    };
+    with_io(world, |io| rsf_io::turret::add_nearby_turrets(io, id, &found));
+}
+
+pub fn is_authed(world: &World, e: Entity, user: u64) -> bool {
+    world.get::<TurretAuth>(e).is_some_and(|a| a.0.contains(&user))
+}
+
+/// port: AutoTurret.Load (+ Load_Interference) — the authorized list, `PowerOrder` (raising
+/// `GlobalPowerCounter`: rsf-io's on first power-up), the interfering turrets; the aim is
+/// `clocks::turret`'s.
+#[crate::probe::hit]
+pub fn load(world: &mut World, e: Entity, t: &mut rsf_io::kind::Turret) {
+    let saved = world.get::<crate::persist::load::SavedRecord>(e).and_then(|r| r.0.autoturret.as_deref()).cloned();
+    let users = saved.as_ref().map_or_else(Vec::new, |a| a.users.iter().map(|u| u.userid).collect());
+    if let Some(a) = &saved {
+        t.power_order = a.power_order;
+        t.interfering = a.interference_list.iter().map(|n| n.0).collect();
+        let mut s = world.get_resource_or_init::<IoState>();
+        s.io.world.turret_power_counter = s.io.world.turret_power_counter.max(a.power_order);
+    }
+    world.entity_mut(e).insert(TurretAuth(users));
+}
+
+/// port: AutoTurret.Save — `aimDir` (`Vector3.forward` until a sweep moves it: `clocks::save`
+/// writes that), the authorized list to disk and to authed viewers, `powerOrder` to disk.
+#[crate::probe::hit]
+pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: &mut ProtoEntity) {
+    let fresh = || Box::new(ProtoTurret { aim_dir: Vector3 { x: 0.0, y: 0.0, z: 1.0 }, ..Default::default() });
+    if let Some(b) = crate::autoturret::brain(world, e) {
+        msg.autoturret.get_or_insert_with(fresh).aim_dir = Vector3 { x: b.aim_dir.x, y: b.aim_dir.y, z: b.aim_dir.z };
+    }
+    let Some(a) = world.get::<TurretAuth>(e) else { return };
+    let t = msg.autoturret.get_or_insert_with(fresh);
+    let uid = crate::base::viewer_userid(world, info.for_connection);
+    t.users = if info.for_disk || a.0.contains(&uid) {
+        a.0.iter().map(|&userid| PlayerNameID { username: None, userid }).collect()
+    } else {
+        Vec::new()
+    };
+    if info.for_disk
+        && let Some(id) = super::node_id(world, e)
+        && let Some(Kind::AutoTurret(k)) = world.get_resource::<IoState>().and_then(|s| s.io.nodes.get(&id)).map(|n| &n.kind)
+    {
+        t.power_order = k.power_order;
+        t.interference_list = k.interfering.iter().map(|&n| rsf_proto::generated::global::NetworkableId(n)).collect();
+    }
+}

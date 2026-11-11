@@ -17,7 +17,12 @@ use crate::net::capture::Capture;
 use crate::net::query::{QueryInfo, Responder};
 use crate::net::{NetCommand, NetEvent, driver};
 use crate::sim::Content;
-use crate::{Error, ServerConfig, Sim, truth, world};
+use crate::{Error, ServerConfig, Sim, world};
+
+mod preload;
+
+pub use preload::preload;
+use preload::joined;
 
 enum SimInput {
     Net(NetEvent),
@@ -159,6 +164,7 @@ pub fn install_world_data(sim: &mut Sim, combat: crate::combat::data::CombatData
     crate::metabolism::climate::load(sim.world_mut(), climate);
     crate::world::monuments::load(sim.world_mut());
     crate::metabolism::radiation::load(sim.world_mut());
+    crate::spawn_group::load(sim.world_mut());
 }
 
 /// Everything `Sim::new` reads from disk for `cfg`: the map, the content (truth dump, the save
@@ -166,45 +172,45 @@ pub fn install_world_data(sim: &mut Sim, combat: crate::combat::data::CombatData
 pub fn load_world(
     cfg: &ServerConfig,
 ) -> Result<(world::WorldInfo, Content, crate::combat::data::CombatData), Error> {
-    let map = world::map::load(&cfg.map, cfg.seed)?;
-    tracing::info!(
-        "map {}: size {} seed {} checksum {} ({} prefabs, {} paths)",
-        cfg.map.display(),
-        map.size,
-        map.seed,
-        map.checksum,
-        map.prefabs.len(),
-        map.paths.len()
-    );
-    let truth = truth::load(&cfg.truth)?;
-    tracing::info!(
-        "truth {}: {} item definitions, {} entity prefabs",
-        cfg.truth.display(),
-        truth.items.len(),
-        truth.prefabs.len()
-    );
-    let save = crate::persist::startup_save(cfg)?;
-    let parsed = crate::physics::parse_map(&cfg.map)?;
-    let physics = crate::physics::load(&parsed, cfg.colliders.as_deref())?;
-    let layers = crate::world::layers::TerrainLayers::from_map(&parsed).ok();
-    let spawns = std::fs::read_to_string(cfg.truth.join("spawns.json"))
-        .map_err(|e| format!("{}: {e}", cfg.truth.join("spawns.json").display()))?;
-    let (building, blocks) = crate::building::load::from_config(cfg, &truth)?;
-    let combat = crate::combat::data::from_config(cfg, &truth.pool)?;
-    let content = Content {
-        building,
-        truth,
-        save,
-        physics: Some(physics),
-        layers,
-        spawns: Some(crate::truth::spawns::SpawnPopulations::from_json(&spawns)?),
-        pins: match &cfg.pins {
-            Some(p) => crate::gather::pins::SpawnPins::load(p)?,
-            None => Default::default(),
-        },
-        blocks,
-    };
-    Ok((map, content, combat))
+    let started = preload::take_or_start(cfg);
+    thread::scope(|s| {
+        // Logs nothing either (see `preload`).
+        let pins = s.spawn(|| cfg.pins.as_deref().map(crate::gather::pins::SpawnPins::load).transpose());
+        let map = joined(started.map.join())?;
+        tracing::info!(
+            "map {}: size {} seed {} checksum {} ({} prefabs, {} paths)",
+            cfg.map.display(),
+            map.size,
+            map.seed,
+            map.checksum,
+            map.prefabs.len(),
+            map.paths.len()
+        );
+        let truth = joined(started.truth.join())?;
+        tracing::info!(
+            "truth {}: {} item definitions, {} entity prefabs",
+            cfg.truth.display(),
+            truth.items.len(),
+            truth.prefabs.len()
+        );
+        let save = crate::persist::startup_save(cfg)?;
+        let parsed = joined(started.parsed.join())?;
+        let physics = crate::physics::load(&parsed, cfg.colliders.as_deref())?;
+        let layers = crate::world::layers::TerrainLayers::from_map(&parsed).ok();
+        let (building, blocks) = crate::building::load::from_config(cfg, &truth)?;
+        let combat = crate::combat::data::from_config(cfg, &truth.pool)?;
+        let content = Content {
+            building,
+            truth,
+            save,
+            physics: Some(physics),
+            layers,
+            spawns: Some(joined(started.spawns.join())?),
+            pins: joined(pins.join())?.unwrap_or_default(),
+            blocks,
+        };
+        Ok((map, content, combat))
+    })
 }
 
 /// Sleep until the next deadline or input, step, forward commands. Ends on Shutdown or when the

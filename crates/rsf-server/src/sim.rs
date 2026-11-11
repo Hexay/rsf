@@ -207,6 +207,10 @@ impl Sim {
             tracing::warn!("scenario: {e}");
         }
         crate::lifecycle::init_restored(&mut world);
+        if let Some(layers) = &content.layers {
+            world.insert_resource(layers.clone());
+        }
+        crate::events::install(&mut world);
         if let (Some(spawns), Some(layers)) = (content.spawns, content.layers) {
             crate::populate::init(&mut world, spawns, layers, content.save.is_some());
         }

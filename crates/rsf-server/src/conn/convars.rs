@@ -142,6 +142,9 @@ fn quote_safe(s: &str) -> String {
 
 /// The variables the server reads live (the same groups `ServerConfig` takes at startup).
 fn apply(world: &mut World, name: &str, value: &str) {
+    if crate::events::heli::Convars::set(world, name, value) {
+        return;
+    }
     if crate::farming::FarmConvars::owns(name) {
         if let Some(mut c) = world.get_resource_mut::<crate::farming::FarmConvars>()
             && let Err(e) = c.set(name, value)

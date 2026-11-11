@@ -147,16 +147,16 @@ impl Shooter {
         };
         crate::guns::attack::calculate_damage(&self.ammo.projectile, &mut info, Modifier::of(&self.fields), 1.0);
         info.damage_types.scale_all(self.scale);
-        process_hit(world, x, &self.ammo, info);
+        process_hit(world, x, &self.ammo, info, false);
     }
 }
 
 /// port: BaseProjectile.ServerUse.ProcessHit — `OnAttacked`, `ServerProjectileHit`, then the
-/// Flesh impact on a player or NPC.
+/// Flesh impact on a player or NPC. `attack_players` false: a player's damage is pinned.
 #[crate::probe::hit]
-fn process_hit(world: &mut World, x: Entity, ammo: &AmmoDef, mut info: HitInfo) {
+pub(crate) fn process_hit(world: &mut World, x: Entity, ammo: &AmmoDef, mut info: HitInfo, attack_players: bool) {
     let player = world.get::<Player>(x).is_some();
-    if !player {
+    if !player || attack_players {
         crate::melee::on_attacked(world, x, &mut info);
         crate::guns::impact::server_projectile_hit(world, ammo, &info);
     }

@@ -127,6 +127,16 @@ impl Subscriber {
 #[derive(Resource, Debug, Default)]
 pub struct SubscriberIndex(pub HashMap<ConnId, Entity>);
 
+/// `BaseEntity.globalBroadcast` set for good (cargo planes, supply drops): the global group, and
+/// `TransformChanged` skips `ValidBounds`.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct GlobalBroadcast;
+
+pub fn set_global_broadcast(world: &mut World, e: Entity) {
+    world.entity_mut(e).insert(GlobalBroadcast);
+    switch_group(world, e, crate::entity::visibility::GLOBAL_GROUP);
+}
+
 /// port: Networkable.SwitchGroup (+ OnGroupTransition, OnNetworkGroupChange's cache
 /// invalidation) — moves `e` to `new`, re-subscribes a
 /// moving subscriber first (so it never loses sight of itself), then viewers that gain sight

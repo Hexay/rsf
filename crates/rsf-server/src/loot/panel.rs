@@ -53,7 +53,7 @@ pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool 
     if world.get::<LootInventory>(target).is_none() {
         return true;
     }
-    let lootable = super::hackable::is_lootable(world, target).unwrap_or(s.is_lootable);
+    let lootable = super::hackable::is_lootable(world, target).or_else(|| crate::events::supply_drop::is_lootable(world, target)).unwrap_or(s.is_lootable);
     if !is_visible_two_way(world, target, player, 3.0) || !lootable || !can_interact(world, player) {
         return true;
     }
@@ -178,6 +178,9 @@ pub fn clear(world: &mut World, player: Entity) {
         return;
     }
     set_open(world, source, false);
+    if world.get::<crate::autoturret::Brain>(source).is_some() {
+        crate::autoturret::weapon::player_stopped_looting(world, source);
+    }
     let empty = world
         .get::<LootInventory>(source)
         .is_some_and(|c| c.0.items.is_empty());
@@ -199,11 +202,9 @@ pub fn clear(world: &mut World, player: Entity) {
 #[crate::probe::hit]
 pub fn loot_tick(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
-    let mut looters: Vec<(u64, Entity)> = world
-        .query::<(Entity, &Networkable, &Looting)>()
-        .iter(world)
-        .map(|(e, n, _)| (n.id.0, e))
-        .collect();
+    let mut looters: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable, &Looting), (), _>(world, |q, world| {
+        q.iter(world).map(|(e, n, _)| (n.id.0, e)).collect()
+    });
     looters.sort_unstable();
     // ItemContainer.MarkDirty → onDirty → every looter's PlayerLoot.MarkDirty (an upkeep payment,
     // an oven cycle, a backpack's contents inside it: `loot::nested`), once per container.

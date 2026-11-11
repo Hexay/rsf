@@ -1,0 +1,107 @@
+//! Scheduled events (docs/server/EVENTS.md): the world's `EventSchedule`s (`schedule`) and the
+//! airdrop — `CargoPlane` (`cargo_plane`), its `SupplyDrop` (`supply_drop`) and the
+//! `SupplySignal` that calls one (`supply_signal`).
+
+pub mod cargo_plane;
+pub mod data;
+pub mod dump;
+pub mod fall;
+pub mod schedule;
+pub mod supply_drop;
+pub mod supply_signal;
+pub mod heli;
+
+use bevy_ecs::prelude::*;
+
+use crate::entity::Networkable;
+use crate::math::Vec3;
+use crate::truth::Prefabs;
+
+/// The event targets a schedule spawns (the rest are not ported).
+pub const PORTED: [&str; 2] = ["CargoPlane", "PatrolHelicopter"];
+
+/// Entity types whose raw prefab fields truth keeps for this module (`PrefabInfo::io`).
+pub const RAW_FIELD_TYPES: [&str; 3] = ["CargoPlane", "SupplySignal", "PatrolHelicopter"];
+
+/// The module's delayed calls (`entity::invoke::Invoke::Event`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Timer {
+    /// `SupplyDrop.MakeLootable`
+    MakeLootable,
+    /// `SupplyDrop.CheckNightLight` (repeating)
+    CheckNightLight,
+    /// `SupplySignal.FinishUp`
+    FinishUp,
+    /// `PatrolHelicopterAI.DestroyMe`
+    HeliDestroy,
+}
+
+/// Startup: truth events.json's schedules (none without the file).
+pub fn install(world: &mut World) {
+    let path = world.resource::<crate::config::ServerConfig>().truth.join("events.json");
+    let data = match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| data::EventData::from_json(&t)) {
+        Ok(d) => d,
+        Err(e) => {
+            tracing::warn!("events: {}: {e}", path.display());
+            data::EventData::default()
+        }
+    };
+    schedule::install(world, &data);
+    heli::install(world);
+    world.insert_resource(data);
+}
+
+/// `ServerInit` of the event entities.
+pub fn server_init(world: &mut World, e: Entity) {
+    cargo_plane::server_init(world, e);
+    supply_drop::server_init(world, e);
+    heli::server_init(world, e);
+}
+
+/// Each frame before `Update` (Unity's `FixedUpdate`): the falling crates.
+pub fn fixed_update(world: &mut World) {
+    fall::fixed_update(world);
+    heli::fixed_update(world);
+}
+
+/// Each frame (Unity `Update`, after `ServerMgr.Update`): the schedules, the planes.
+pub fn frame(world: &mut World) {
+    schedule::frame(world);
+    cargo_plane::update(world);
+    heli::update(world);
+}
+
+pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
+    match t {
+        Timer::MakeLootable => supply_drop::make_lootable(world, e),
+        Timer::CheckNightLight => supply_drop::check_night_light(world, e),
+        Timer::FinishUp => crate::entity::kill::kill(world, e),
+        Timer::HeliDestroy => heli::destroy_me(world, e),
+    }
+}
+
+/// `GameManager.CreateEntity(path, pos)` + `Spawn` with a type's state set in between by
+/// `before_spawn` (`SendMessage("InitDropPosition")`, `globalBroadcast`).
+pub fn spawn_with(world: &mut World, path: &str, pos: Vec3, before_spawn: impl FnOnce(&mut World, Entity)) -> Option<Entity> {
+    let prefab = world.resource::<Prefabs>().id_of(path)?;
+    let e = crate::entity::spawn::create_prefab(world, prefab, pos, Vec3::new(0.0, 0.0, 0.0), Vec3::new(1.0, 1.0, 1.0))?;
+    before_spawn(world, e);
+    crate::lifecycle::server_init(world, e);
+    crate::entity::network::send_network_update_immediate(world, e);
+    crate::children::spawn_for(world, e);
+    Some(e)
+}
+
+pub fn spawn(world: &mut World, path: &str, pos: Vec3) -> Option<Entity> {
+    spawn_with(world, path, pos, |_, _| {})
+}
+
+/// The prefab's raw serialized fields (truth `PrefabInfo::io`).
+fn raw_field(world: &World, e: Entity, name: &str) -> Option<serde_json::Value> {
+    let id = world.get::<Networkable>(e)?.prefab_id;
+    world.resource::<Prefabs>().get(id)?.io.as_ref()?.get(name).cloned()
+}
+
+fn is(world: &World, e: Entity, ty: &str) -> bool {
+    world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).is_some_and(|p| p.is(ty))
+}

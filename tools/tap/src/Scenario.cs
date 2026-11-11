@@ -16,9 +16,10 @@ namespace Rsf.Tap
     /// `rsf.spawn <tag> <prefab> <x> <z> [yaw] [dy]` (on the terrain), `rsf.plant <tag> <parent>
     /// <prefab> <lx> <ly> <lz>` (Spawn, then SetParent, as Planner.DoBuild), `rsf.wire <from> <out> <to> <in>`
     /// (IOEntity.ConnectTo, as WireTool.RPC_MakeConnection), `rsf.call <tag> <Method> [args…]` and
-    /// `rsf.set <tag> <field> <value>` (reflection; args parse to the parameter types),
-    /// `rsf.give <tag> <shortname> <amount> [customer]` (a new stack into it). Tags name
-    /// entities spawned by rsf.spawn, or `#<netid>`.
+    /// `rsf.set <tag> <field> <value>` (reflection on the entity or its other components; args parse
+    /// to the parameter types, a Vector3 as `x,y,z`), `rsf.give <tag> <shortname> <amount>
+    /// [slot|customer]` (a new stack into it), `rsf.tag <tag> <Type>` (the newest entity of a
+    /// type, e.g. an event's spawn). Tags name entities spawned by rsf.spawn or rsf.tag, or `#<netid>`.
     /// </summary>
     internal static class Scenario
     {
@@ -36,11 +37,23 @@ namespace Rsf.Tap
                 var line = raw.Trim();
                 if (line.Length == 0 || line[0] == '#') continue;
                 var sp = line.IndexOf(' ');
-                _steps.Add((int.Parse(line.Substring(0, sp), CultureInfo.InvariantCulture), line.Substring(sp + 1).Trim()));
+                foreach (var f in Frames(line.Substring(0, sp)))
+                    _steps.Add((f, line.Substring(sp + 1).Trim()));
             }
             // stable: same-frame steps run in file order (List.Sort is not; rsf-server's scenario matches)
             _steps = _steps.OrderBy(s => s.Frame).ToList();
             Debug.Log($"[rsf-tap] scenario: {_steps.Count} steps from {path}");
+        }
+
+        /// `<f>` or `<from>-<to>/<step>` (every step-th frame from `from` to `to` inclusive).
+        private static IEnumerable<int> Frames(string s)
+        {
+            int P(string x) => int.Parse(x, CultureInfo.InvariantCulture);
+            var slash = s.IndexOf('/');
+            if (slash < 0) return new[] { P(s) };
+            var range = s.Substring(0, slash).Split('-');
+            var step = P(s.Substring(slash + 1));
+            return Enumerable.Range(0, (P(range[1]) - P(range[0])) / step + 1).Select(i => P(range[0]) + i * step);
         }
 
         /// ServerMgr.Update's postfix, every frame.
@@ -67,12 +80,45 @@ namespace Rsf.Tap
             add(Cmd("plant", "<tag> <parent> <prefab> <lx> <ly> <lz>", Plant));
             add(Cmd("wire", "<from> <out> <to> <in>", Wire));
             add(Cmd("call", "<tag> <Method> [args…]", Call));
+            add(Cmd("tag", "<tag> <Type>", Tag));
             add(Cmd("set", "<tag> <field> <value>", Set));
-            add(Cmd("give", "<tag> <shortname> <amount> [customer]", Give));
+            add(Cmd("dumpio", "", DumpIo));
+            add(Cmd("dumpev", "", ScenarioEvents.Dump));
+            add(Cmd("give", "<tag> <shortname> <amount> [slot|customer]", Give));
+            add(Cmd("auth", "<turret> <player tag>", Auth));
         }
 
-        /// A new stack into a player's inventory (GiveItem), a storage's `inventory` (AddItem), or with
-        /// `customer` a ShopFront's customerInventory.
+        /// The player's userID into the turret's `authorizedPlayers` (AddSelfAuthorize without
+        /// its online/build checks).
+        private static void Auth(ConsoleSystem.Arg arg)
+        {
+            if (!(Find(arg.GetString(0)) is AutoTurret t) || !(Find(arg.GetString(1)) is BasePlayer p))
+            {
+                arg.ReplyWith("rsf.auth: no turret or player");
+                return;
+            }
+            var set = (HashSet<ulong>)AccessTools.Field(typeof(AutoTurret), "authorizedPlayers").GetValue(t);
+            set.Add(p.userID);
+            t.SendNetworkUpdate();
+            arg.ReplyWith($"rsf.auth {p.userID}");
+        }
+
+        private static string Hex(Vector3 v) => $"0x{Bits(v.x):x8} 0x{Bits(v.y):x8} 0x{Bits(v.z):x8}";
+
+        /// `[rsf-tap] ent <tag> <type> <pos> <rot xyzw> <health|-> <eyes|-> <userID|->` (bits), or
+        /// `[rsf-tap] ent <tag> gone`.
+        private static void DumpEnt(string tag, BaseEntity e)
+        {
+            if (e == null || e.IsDestroyed) { Debug.Log($"[rsf-tap] ent {tag} gone"); return; }
+            var r = e.transform.rotation;
+            var health = e is BaseCombatEntity c ? $"0x{Bits(c.health):x8}" : "-";
+            var p = e as BasePlayer;
+            var eyes = p != null && p.eyes != null ? Hex(p.eyes.position) : "- - -";
+            Debug.Log($"[rsf-tap] ent {tag} {e.GetType().Name} {Hex(e.transform.position)} 0x{Bits(r.x):x8} 0x{Bits(r.y):x8} 0x{Bits(r.z):x8} 0x{Bits(r.w):x8} {health} {eyes} {(p != null ? p.userID.ToString() : "-")}");
+        }
+
+        /// A new stack into a player's inventory (GiveItem), with `customer` a ShopFront's
+        /// customerInventory, else the entity's `inventory` (`Item.MoveToContainer`, slot -1: any).
         private static void Give(ConsoleSystem.Arg arg)
         {
             var e = Find(arg.GetString(0));
@@ -82,11 +128,44 @@ namespace Rsf.Tap
             bool ok;
             if (e is BasePlayer p) ok = p.inventory.GiveItem(item);
             else if (e is ShopFront sf && arg.GetString(3) == "customer") ok = item.MoveToContainer(sf.customerInventory);
-            else if (e is StorageContainer sc) ok = item.MoveToContainer(sc.inventory);
-            else if (e is ContainerIOEntity ce) ok = item.MoveToContainer(ce.inventory);
+            else if (e is IItemContainerEntity ic && ic.inventory != null) ok = item.MoveToContainer(ic.inventory, arg.GetInt(3, -1));
             else ok = false;
             if (!ok) item.Remove();
             arg.ReplyWith($"rsf.give {arg.GetString(1)} -> {ok}");
+        }
+
+        private static uint Bits(float f) => BitConverter.ToUInt32(BitConverter.GetBytes(f), 0);
+
+        /// `[rsf-tap] turret <tag> <aimDir x y z bits> <target net id> <totalAmmo> <magazine contents>`.
+        private static void DumpTurret(string tag, AutoTurret t)
+        {
+            var total = AccessTools.Field(typeof(AutoTurret), "totalAmmo");
+            var gun = t.GetAttachedWeapon();
+            var target = t.target == null ? 0UL : t.target.net.ID.Value;
+            var a = t.aimDir;
+            var want = (Vector3)AccessTools.Field(typeof(AutoTurret), "targetAimDir").GetValue(t);
+            var r = t.transform.rotation;
+            Debug.Log($"[rsf-tap] turret {tag} 0x{Bits(a.x):x8} 0x{Bits(a.y):x8} 0x{Bits(a.z):x8} {target} {total.GetValue(t)} {(gun == null ? -1 : gun.primaryMagazine.contents)}"
+                + $" want 0x{Bits(want.x):x8} 0x{Bits(want.y):x8} 0x{Bits(want.z):x8} rot 0x{Bits(r.x):x8} 0x{Bits(r.y):x8} 0x{Bits(r.z):x8} 0x{Bits(r.w):x8}");
+        }
+
+        /// One `[rsf-tap] io <tag> <type> <currentEnergy> <flags> <rustWattSeconds bits>` line per live
+        /// tagged IO entity (the world check: docs/net/PROBES.md § World check).
+        private static void DumpIo(ConsoleSystem.Arg arg)
+        {
+            var n = 0;
+            var energy = AccessTools.Field(typeof(IOEntity), "currentEnergy");
+            foreach (var kv in Tags.OrderBy(k => k.Key, StringComparer.Ordinal))
+            {
+                DumpEnt(kv.Key, kv.Value);
+                if (!(kv.Value is IOEntity io) || io.IsDestroyed) continue;
+                var charge = io is ElectricBattery b ? b.rustWattSeconds : 0f;
+                var bits = BitConverter.ToUInt32(BitConverter.GetBytes(charge), 0);
+                Debug.Log($"[rsf-tap] io {kv.Key} {io.GetType().Name} {energy.GetValue(io)} {(int)io.flags} 0x{bits:x8}");
+                if (io is AutoTurret t) DumpTurret(kv.Key, t);
+                n++;
+            }
+            arg.ReplyWith($"rsf.dumpio {n}");
         }
 
         private static ConsoleSystem.Command Cmd(string name, string args, Action<ConsoleSystem.Arg> call) =>
@@ -139,13 +218,27 @@ namespace Rsf.Tap
             var e = Find(arg.GetString(0));
             var name = arg.GetString(1);
             var raw = Enumerable.Range(2, Math.Max(0, (arg.Args?.Length ?? 0) - 2)).Select(i => arg.GetString(i)).ToArray();
-            var m = e == null ? null : Methods(e.GetType(), name)
-                .FirstOrDefault(x => x.GetParameters().Count(p => !p.IsOptional) <= raw.Length && x.GetParameters().Length >= raw.Length);
+            // the entity's methods first, then its other components' (PatrolHelicopterAI)
+            var targets = e == null ? Enumerable.Empty<Component>() : new Component[] { e }.Concat(e.GetComponents<MonoBehaviour>().Where(c => c != e));
+            var (m, owner) = targets
+                .SelectMany(c => Methods(c.GetType(), name).Select(x => (x, c)))
+                .FirstOrDefault(t => t.x.GetParameters().Count(p => !p.IsOptional) <= raw.Length && t.x.GetParameters().Length >= raw.Length);
             if (m == null) { arg.ReplyWith($"rsf.call: no {name}/{raw.Length} on {arg.GetString(0)}"); return; }
             var ps = m.GetParameters();
             var values = ps.Select((p, i) => i < raw.Length ? Parse(raw[i], p.ParameterType) : p.DefaultValue).ToArray();
-            var ret = m.Invoke(e, values);
+            var ret = m.Invoke(owner, values);
             arg.ReplyWith($"rsf.call {name} -> {ret}");
+        }
+
+        /// The newest (highest net id) live entity of C# type `Type` (an event's spawn) under `tag`.
+        private static void Tag(ConsoleSystem.Arg arg)
+        {
+            var e = BaseNetworkable.serverEntities.OfType<BaseEntity>()
+                .Where(x => !x.IsDestroyed && x.GetType().Name == arg.GetString(1))
+                .OrderByDescending(x => x.net.ID.Value).FirstOrDefault();
+            if (e == null) { arg.ReplyWith("rsf.tag: no " + arg.GetString(1)); return; }
+            Tags[arg.GetString(0)] = e;
+            arg.ReplyWith($"rsf.tag {arg.GetString(0)} = {e.net.ID.Value}");
         }
 
         private static IEnumerable<MethodInfo> Methods(Type t, string name)
@@ -173,6 +266,11 @@ namespace Rsf.Tap
             if (t == typeof(Item)) return FindItem(s);
             // an RPC body that reads no payload, sent by the tagged player
             if (t == typeof(BaseEntity.RPCMessage)) return new BaseEntity.RPCMessage { player = Find(s) as BasePlayer };
+            if (t == typeof(Vector3))
+            {
+                var c = s.Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray();
+                return new Vector3(c[0], c[1], c[2]);
+            }
             return Convert.ChangeType(s, t, CultureInfo.InvariantCulture);
         }
 

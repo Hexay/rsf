@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use bevy_ecs::prelude::*;
 
-use crate::determinism::census::{DO_TICK, jitter_key};
+use crate::determinism::census::{DO_TICK, InvokeOrder, jitter_key};
 
 /// `InvokeAction`'s identity: its sender and method (vanilla `Type.Method`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -124,14 +124,15 @@ impl InvokeHandler {
         self.del.clear();
     }
 
-    /// port: InvokeHandlerBase.IsInvoking — listed or queued to be, and not queued for removal.
-    #[crate::probe::hit]
-    fn is_invoking(&self, k: Key) -> bool {
-        (self.idx.contains_key(&k) || self.add.contains(k)) && !self.del.contains(k)
-    }
-
     pub fn len(&self) -> usize {
         self.keys.len()
+    }
+
+    /// port: InvokeHandlerBase.IsInvoking — listed or queued to be, and not queued for removal.
+    #[crate::probe::hit]
+    pub fn is_invoking(&self, sender: Entity, method: &'static str) -> bool {
+        let k = Key { sender, method };
+        (self.idx.contains_key(&k) || self.add.contains(k)) && !self.del.contains(k)
     }
 
     pub fn is_empty(&self) -> bool {
@@ -151,7 +152,17 @@ pub fn invoke_randomized(world: &mut World, sender: Entity, method: &'static str
 
 /// `IsInvoking(method)` on `sender` (false without lockstep's handler).
 pub fn is_invoking(world: &World, sender: Entity, method: &'static str) -> bool {
-    world.get_resource::<InvokeHandler>().is_some_and(|h| h.is_invoking(Key { sender, method }))
+    world.get_resource::<InvokeHandler>().is_some_and(|h| h.is_invoking(sender, method))
+}
+
+/// The queued adds at this frame's time: a test step runs after the frame's `late_update`,
+/// vanilla's scenario step before it.
+#[cfg(test)]
+pub fn apply_adds_now(world: &mut World) {
+    let time = crate::determinism::start::time(world);
+    if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
+        h.apply_adds(time);
+    }
 }
 
 #[crate::probe::hit]
@@ -174,8 +185,7 @@ pub fn late_update(world: &mut World) {
 #[crate::probe::hit]
 /// port: InvokeHandlerBase.DoTick — adds and removes are queued meanwhile, so the list holds.
 fn do_tick(world: &mut World, time: f32) {
-    let count = world.resource::<InvokeHandler>().len();
-    for i in 0..count {
+    for i in visit_order(world) {
         let h = world.resource::<InvokeHandler>();
         let (a, due) = (h.keys[i], h.dues[i]);
         // NaN due (a NaN initial or a 0 repeat) runs every frame
@@ -198,6 +208,25 @@ fn do_tick(world: &mut World, time: f32) {
         }
         run(world, a);
     }
+}
+
+/// The list in order; with a census [`InvokeOrder`], the slots of the invokes vanilla ran this
+/// frame take them in vanilla's list order (ours' list lacks vanilla's other invokes, so its
+/// swap-removes differ).
+fn visit_order(world: &World) -> Vec<usize> {
+    let h = world.resource::<InvokeHandler>();
+    let mut order: Vec<usize> = (0..h.len()).collect();
+    let (Some(o), Some(s)) = (world.get_resource::<InvokeOrder>(), world.get_resource::<crate::rand::shared::Shared>()) else { return order };
+    let f = world.resource::<crate::sim::SimTime>().frame as i64 - s.start as i64;
+    let Some(pos) = o.0.get(&f) else { return order };
+    let at = |i: usize| pos.get(&jitter_key(h.keys[i].key.method, h.keys[i].id)).copied();
+    let slots: Vec<usize> = order.iter().copied().filter(|&i| at(i).is_some()).collect();
+    let mut known = slots.clone();
+    known.sort_by_key(|&i| at(i));
+    for (slot, i) in slots.into_iter().zip(known) {
+        order[slot] = i;
+    }
+    order
 }
 
 /// DoTick's next due before the jitter: `time + repeat - (time - due) % repeat`. Gotcha: vanilla's
@@ -232,13 +261,21 @@ fn remove_expired(world: &mut World) {
 /// The action: ours' port where there is one; the rest are cadence only (`determinism::start`).
 fn run(world: &mut World, a: InvokeAction) {
     let e = a.key.sender;
+    if crate::spawn_group::run(world, a.key.method, e) {
+        return;
+    }
     match a.key.method {
+        "ItemBasedFlowRestrictor.TickPassthroughItemDecay" => crate::io::fuse::tick_decay(world, e),
         "NPCShopKeeper.DelayedSleepEnd" => npc_end_sleeping(world, a),
+        "PatrolHelicopterAI.UpdateWind" => crate::events::heli::update_wind(world, e),
+        "NPCVendingMachine.InstallFromVendingOrders" => crate::deployable::display::lockstep_install(world, e),
         "BasePlayer.TeamUpdate" if world.get::<super::player::Player>(e).is_some() => {
             crate::teams::update::team_update(world, e, false);
         }
         "NPCVendingMachine.Refill" | "NPCVendingMachine.HourCheck" => crate::deployable::display::run_npc_invoke(world, e, a.key.method),
-        _ => {}
+        m => {
+            crate::autoturret::run_invoke(world, e, m);
+        }
     }
 }
 
@@ -247,6 +284,7 @@ fn run(world: &mut World, a: InvokeAction) {
 fn npc_end_sleeping(world: &mut World, a: InvokeAction) {
     super::player::end_sleeping_invokes(world, a.key.sender);
     super::colliders::refresh_due(world, a.key.sender, true);
+    super::bot_colliders::add(world, a.key.sender);
     let key = Key { sender: a.key.sender, method: "BasePlayer.OfflineMetabolism" };
     let mut h = world.resource_mut::<InvokeHandler>();
     if let Some(&i) = h.idx.get(&key) {

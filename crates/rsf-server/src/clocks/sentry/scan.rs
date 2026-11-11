@@ -15,12 +15,12 @@ use crate::entity::{NetIndex, NetId};
 use crate::math::unity;
 use crate::physics::Physics;
 
-const TARGET_ACQUIRED: &str = "assets/prefabs/npc/autoturret/effects/targetacquired.prefab";
-const TARGET_LOST: &str = "assets/prefabs/npc/autoturret/effects/targetlost.prefab";
+pub const TARGET_ACQUIRED: &str = "assets/prefabs/npc/autoturret/effects/targetacquired.prefab";
+pub const TARGET_LOST: &str = "assets/prefabs/npc/autoturret/effects/targetlost.prefab";
 /// `TargetTrigger.interestLayers` on every sentry prefab: AI and Player (Server).
 const INTEREST: i32 = 133_120;
 /// `ConVar.Sentry.scantimer`.
-const SCAN_TIMER: f32 = 1.0;
+pub const SCAN_TIMER: f32 = 1.0;
 /// `NPCAutoTurret.sleeperhostiledelay`.
 const SLEEPER_HOSTILE_DELAY: f32 = 1200.0;
 pub const VISIBILITY_OFFSETS: [f32; 3] = [0.0, 0.15, -0.15];
@@ -31,7 +31,8 @@ const SOLID: i32 = rsf_physics::layers::mask::SOLID;
 #[crate::probe::hit]
 pub fn aim_offset(world: &World, t: Entity) -> Vec3 {
     let Some(p) = world.get::<Player>(t) else {
-        return center_point(world, t);
+        // an NPC is a BasePlayer: its eyes (never asleep or wounded here)
+        return if crate::npc::is(world, t) { eyes_position(world, t) } else { center_point(world, t) };
     };
     let at = position(world, t).unwrap_or_default();
     if p.has(flags::SLEEPING) {
@@ -63,11 +64,16 @@ fn ignore(world: &World, e: Entity) -> bool {
 
 /// port: AutoTurret.ShouldTarget (no pets or controlled drones here)
 #[crate::probe::hit]
-fn should_target(world: &World, e: Entity) -> bool {
+/// `as BasePlayer`: a player or a player-type NPC.
+pub fn base_player(world: &World, e: Entity) -> bool {
+    world.get::<Player>(e).is_some() || crate::npc::is(world, e)
+}
+
+pub fn should_target(world: &World, e: Entity) -> bool {
     !["AutoTurret", "RidableHorse", "LivestockAnimal"].iter().any(|c| ctx::is(world, e, c))
 }
 
-fn alive(world: &World, e: Entity) -> bool {
+pub fn alive(world: &World, e: Entity) -> bool {
     world.get_entity(e).is_ok() && !is_dead(world, e)
 }
 
@@ -125,24 +131,27 @@ pub fn trace_all(world: &World, from: Vec3, dir: Vec3, len: f32, mask: i32) -> V
     hits.into_iter().map(|h| { let o = owner(world, &h); (h, o) }).collect()
 }
 
-/// port: AutoTurret.ObjectVisible — `Some(peekIndex)` when seen.
-#[crate::probe::hit]
 pub fn object_visible(world: &World, e: Entity, rig: &Rig, st: &Turret, obj: Entity) -> Option<usize> {
-    let eye = geom::eye(world, e, rig, st.aim);
+    object_visible_from(world, e, geom::eye(world, e, rig, st.aim), rig.sight_range, obj)
+}
+
+/// port: AutoTurret.ObjectVisible — from `eye` (`eyePos.position`); `Some(peekIndex)` when seen.
+#[crate::probe::hit]
+pub fn object_visible_from(world: &World, e: Entity, eye: Vec3, sight_range: f32, obj: Entity) -> Option<usize> {
     if world.resource::<Physics>().game().check_sphere(eye, 0.1, BLOCK_EYE) {
         return None;
     }
     let at = aim_offset(world, obj);
     let dist = unity::magnitude(at - eye);
     let side = unity::normalized_v(at - eye).cross(Vec3::UP);
-    if dist > rig.sight_range {
+    if dist > sight_range {
         return None;
     }
-    let rays = if world.get::<Player>(obj).is_some() { 3 } else { 1 };
+    let rays = if base_player(world, obj) { 3 } else { 1 };
     for (i, off) in VISIBILITY_OFFSETS.iter().enumerate().take(rays) {
         let dir = unity::normalized_v(at + side * *off - eye);
         for (_, hit) in trace_all(world, eye, dir, dist * 1.1, SOLID) {
-            if hit.is_some_and(|h| h == e || (h != obj && world.get::<Player>(h).is_some())) {
+            if hit.is_some_and(|h| h == e || (h != obj && base_player(world, h))) {
                 continue;
             }
             if hit == Some(obj) {
@@ -157,9 +166,9 @@ pub fn object_visible(world: &World, e: Entity, rig: &Rig, st: &Turret, obj: Ent
 }
 
 /// The `TargetTrigger`'s contents: combat entities with a collider on its layers in the sphere.
-fn trigger_contents(world: &World, e: Entity, rig: &Rig) -> Vec<Entity> {
+pub fn trigger_contents(world: &World, e: Entity, radius: f32) -> Vec<Entity> {
     let at = position(world, e).unwrap_or_default();
-    crate::weapons::explosive::radius::vis_entities(world, at, rig.sight_range, INTEREST)
+    crate::weapons::explosive::radius::vis_entities(world, at, radius, INTEREST)
         .into_iter()
         .filter(|&t| t != e && (world.get::<Player>(t).is_some() || world.get::<crate::combat::hurt::Combat>(t).is_some()))
         .collect()
@@ -185,7 +194,7 @@ pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: 
             set_target(world, e, s, None, now);
         }
     }
-    let inside = trigger_contents(world, e, rig);
+    let inside = trigger_contents(world, e, rig.sight_range);
     if inside.iter().any(|t| !s.inside.contains(t) && world.get::<Player>(*t).is_some()) {
         s.auth_dirty = true;
     }

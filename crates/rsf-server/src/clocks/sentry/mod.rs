@@ -104,14 +104,15 @@ fn update_facing(world: &World, e: Entity, rig: &geom::Rig, st: &mut Turret, s: 
 }
 
 fn track_sleepers(world: &mut World, since: &mut HashMap<u64, f32>, now: f32) {
-    let mut q = world.query::<&Player>();
-    for p in q.iter(world) {
-        if p.has(flags::SLEEPING) {
-            since.entry(p.userid).or_insert(now);
-        } else {
-            since.remove(&p.userid);
+    crate::entity::net_cached::with_query::<&Player, (), _>(world, |q, world| {
+        for p in q.iter(world) {
+            if p.has(flags::SLEEPING) {
+                since.entry(p.userid).or_insert(now);
+            } else {
+                since.remove(&p.userid);
+            }
         }
-    }
+    });
 }
 
 /// port: AutoTurret.OnAttacked's retarget (after `BaseCombatEntity.OnAttacked`): an attacker
