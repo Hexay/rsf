@@ -170,6 +170,7 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
         .filter_map(|(_, uid, t)| Some((c.spoil_alias.get(&uid).copied().unwrap_or(uid), t.dt()?)))
         .collect();
     spoil::spoil(world, &mut c.spoil_pending, &jobs);
+    let familiar = c.familiar_recorded();
     for (at, id, tick) in due(&mut c.needs, now) {
         let (Some(e), Some(dt)) = (entity(world, id), tick.dt()) else { continue };
         let Some(f) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).and_then(|p| p.fields.livestock.as_ref()) else {
@@ -179,7 +180,9 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
         queues::tick_needs(needs, f, &tick, dt);
         // LivestockNeedsQueue.RunJob: TickFrailty is not ported.
         if !crate::livestock::milk::animal_dead(world, e) {
-            crate::livestock::familiarity::tick(world, e, at, dt);
+            if familiar {
+                crate::livestock::familiarity::tick(world, e, at, dt);
+            }
             crate::livestock::lead::tick_lead(world, e);
         }
     }
