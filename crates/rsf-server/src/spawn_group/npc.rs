@@ -27,6 +27,7 @@ pub fn position_tick(world: &mut World, e: Entity, info: &PrefabInfo) {
 pub fn server_init(world: &mut World, e: Entity, prefab: u32) {
     rand::unpinned_range(world, "NPCPlayer.ServerInit", 0.0, 1.0);
     loadout::server_init(world, e);
+    crate::npc::spawn::spawned(world, e);
     crate::entity::bot_colliders::add(world, e);
     crate::entity::colliders::refresh_due(world, e, true);
     crate::metabolism::draw_reset_rolls(world);
