@@ -137,6 +137,11 @@ pub fn is_god(world: &World, e: Entity) -> bool {
 /// `BaseNetworkable.networkRange` for players.
 pub const PLAYER_RANGE: NetworkRange = NetworkRange::Medium;
 
+/// Whether vanilla's `UpdateNetworkGroup` throws at `pos` (`VisibilityGrid::get_id_throws`).
+pub fn network_group_throws(world: &World, pos: crate::math::Vec3) -> bool {
+    world.get_resource::<VisibilityGrid>().is_some_and(|g| g.get_id_throws(pos))
+}
+
 /// port: BaseNetworkable.UpdateNetworkGroup — `net.UpdateGroups(position, networkRange)`, then
 /// `GroupChange` to the new group's subscribers when it moved; parented held entities follow
 /// (BaseEntity.OnNetworkGroupChange → children's UpdateNetworkGroup, group inherited).
@@ -145,6 +150,9 @@ pub fn update_network_group(world: &mut World, e: Entity) {
     let Some(pos) = world.get::<Transform>(e).map(|t| t.position) else {
         return;
     };
+    if network_group_throws(world, pos) {
+        return;
+    }
     let terrain = world.resource::<WorldInfo>().height.height(pos.x, pos.z);
     let group = world
         .resource::<VisibilityGrid>()
