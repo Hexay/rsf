@@ -58,15 +58,18 @@ is the higher (63704 > 63533, 63533 > 63514, 63515 > 63508; IDs are recycled LIF
 spawn often gets a lower one). The rule holds in 13 of 13 merges. Who survives therefore depends
 on forced IDs: unforced, ours' IDs rise with spawn order and the falling stack would be absorbed.
 
-Not done: fix-itemmerge had not reached origin/master by 03:40, so spike-physx is unmerged and
-ours' side of the repro is not run. Prepared: `out/physx/s14/events.cpp` (gitignored), one
-PxSimulationEventCallback per world that both collects touch-found pairs (itemmerge's
-touches.cpp) and, with `RSF_PX_CONTACTS=1`, the contact dump (contacts.cpp), with
-`rsfpx_events_attach/detach`. After the merge: replace both files with it, call attach after
-`createScene` and detach after `scene->release()` in shim.cpp, keep both filter-shader flag sets.
-Then check the repro: ours' merges come from PhysX only with pins off, and pins off also drops
-the forced IDs that decide the order. That needs a way to keep launches/IDs pinned while merges
-come from contacts.
+Merged master (itemmerge): `cpp/events.cpp` is now the scene's one callback (touch pairs, plus
+the contact dump with `RSF_PX_CONTACTS=1`); touches.cpp and contacts.cpp are gone. Pins off
+would also drop the forced IDs that decide the order, so `RSF_PX_MERGES=1` keeps every other
+pin and takes merges from the touches. Repro r1 on ours (`+rsf.physx 1`):
+
+| Merges from | survivors as vanilla | items (n, exact, < 1 mm, median) |
+|---|---|---|
+| pins (recording) | 3 of 3 | 6, 1, 1, 0.284 m |
+| PhysX touches (`RSF_PX_MERGES=1`) | 3 of 3, both re-drops | 6, 1, 4, 0.0006 m |
+
+The pins apply a merge at the recording's wall time, off vanilla's step. The touches merge on
+the right step, so the piles land within 1 mm.
 
 ## Vehicles (task 3)
 
@@ -80,14 +83,13 @@ vanilla's order with its IDs, a PxVehicle bridge reproducing Unity's wheel setup
 CarPhysics' parked branch with its sleep rule. About 2,300 lines over 4 stages. The full port is
 6,000+ lines.
 
-## Windows (`replay --server "+rsf.physx 1"`; no server change in this stage)
+## Windows (`replay --server "+rsf.physx 1"`, before → after the master merge)
 
-- physx11/r1: items 5, < 1 cm 2, median 0.141 m; corpses 2, median 0.0011 m (as stage 13).
-- physx11/r2: items 5, < 1 cm 5, median 0.0023 m; corpses 3, median 0.0085 m (as stage 13).
+- physx11/r1: items 5, < 1 cm 2, median 0.141 m; corpses 2, median 0.0011 m (unchanged).
+- physx11/r2: items 5, < 1 cm 5, median 0.0023 m; corpses 3, median 0.0085 m (unchanged).
 
 ## Next
 
-- Merge master (itemmerge) and swap in events.cpp. Pin IDs but let contacts drive merges, then
-  check the ammo repro on ours.
+- Make touch-driven merges the default for PhysX replays once more windows agree.
 - The one-step sleep timings: read IslandSim node indices in vanilla and force them.
 - Vehicles: S14a (bake + native-value oracle) per the plan.
