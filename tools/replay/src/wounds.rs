@@ -8,6 +8,7 @@ use rsf_net::{Direction, Packet};
 
 use crate::group::{Group, Member};
 use crate::plan::{self, DEAD, SLEEPING, WOUNDED};
+use crate::probes::{Rec, player_users};
 
 /// `server.rewounddelay`.
 const REWOUND_DELAY: f64 = 60.0;
@@ -93,6 +94,33 @@ pub fn saved_wounds(g: &Group) -> BTreeMap<String, f64> {
         }
     }
     out
+}
+
+/// Adds to `pins.saved_wounds` the users vanilla's probes show concluding a wound by
+/// `WoundingTick` (its `CalculateRecoveryChance`) as their player's first wound end in the
+/// window: a sleeper no member saw end it (hunt-15 s23: rsfbot2 died before it rejoined).
+pub fn pin_probed(pins: &mut serde_json::Value, recs: &[Rec], origin: f64) {
+    let users = player_users(recs);
+    let mut first_end: BTreeMap<u64, f64> = BTreeMap::new();
+    let mut concluded: BTreeMap<u64, Vec<f64>> = BTreeMap::new();
+    for r in recs.iter().filter(|r| r.t >= origin) {
+        let Some(ent) = r.ent else { continue };
+        match r.f.as_str() {
+            "BasePlayer.OnDied" | "BasePlayer.RecoverFromWounded" | "BasePlayer.StopWounded" => {
+                first_end.entry(ent).and_modify(|t| *t = t.min(r.t)).or_insert(r.t);
+            }
+            "BasePlayer.CalculateRecoveryChance" if r.depth == 1 => concluded.entry(ent).or_default().push(r.t),
+            _ => {}
+        }
+    }
+    let Some(out) = pins["saved_wounds"].as_object_mut() else { return };
+    for (ent, end) in first_end {
+        let Some(user) = users.get(&ent) else { continue };
+        let tick = concluded.get(&ent).into_iter().flatten().find(|&&t| t <= end && end - t < 0.05);
+        if let Some(t) = tick {
+            out.entry(user.to_string()).or_insert(serde_json::json!(t - origin));
+        }
+    }
 }
 
 /// Pins'-clock seconds of the user's first death in the window (over all its sessions), when no
