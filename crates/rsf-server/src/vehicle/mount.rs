@@ -122,11 +122,11 @@ pub(super) fn ideal_seat(world: &mut World, vehicle: Entity, player: Entity) -> 
     let is_pinned = |s: Entity| world.get::<Networkable>(s).map(|n| n.prefab_id) == want;
     let any_pinned = free.iter().any(|&s| is_pinned(s));
     let replaying = super::pins::replaying(world);
-    // `vanilla_d`: vanilla's loop, so clip checks run as its do; a replay's pin picks the seat.
+    // `vanilla_d` runs clip checks as vanilla's loop (replay: only for a mount it made, by its seat).
     let (mut best, mut best_d, mut vanilla_d) = (None, f32::INFINITY, f32::INFINITY);
     for s in free {
         let d = (anchor_position(world, s) - aim).length();
-        let clip = d <= vanilla_d && super::clipping::is_seat_clipping(world, vehicle, s);
+        let clip = d <= vanilla_d && (!replaying || want.is_some()) && super::clipping::is_seat_clipping(world, vehicle, s);
         if d <= vanilla_d && !clip {
             vanilla_d = d;
         }
@@ -178,7 +178,8 @@ fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
         return;
     }
     let unpinned = matches!(pinned, Outcome::Unpinned);
-    if world.get::<super::ballista::Gun>(seat).is_none() && super::clipping::is_seat_clipping(world, seat, seat) {
+    let accepted = !matches!(pinned, Outcome::Reject);
+    if accepted && world.get::<super::ballista::Gun>(seat).is_none() && super::clipping::is_seat_clipping(world, seat, seat) {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: IsSeatClipping (pinned: {})", !unpinned);
         if unpinned {
             return;
