@@ -15,7 +15,7 @@ use crate::math::{Quat, Vec3, v3};
 pub(super) const SAME_DISTANCE: f32 = 1e-3;
 
 /// `keepTriangle`.
-pub(super) fn keep(dist: f32, align: f32, best: f32, best_align: f32, max: f32) -> bool {
+pub(crate) fn keep(dist: f32, align: f32, best: f32, best_align: f32, max: f32) -> bool {
     if dist > max {
         return false;
     }

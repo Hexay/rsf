@@ -10,6 +10,7 @@ pub mod local_pose;
 mod moves;
 pub mod oracle;
 pub mod pile;
+pub mod query;
 pub mod replay;
 pub mod statics;
 mod touches;

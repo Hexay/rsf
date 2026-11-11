@@ -1,17 +1,21 @@
-//! The `TerrainCollider` heightfield: two up-facing triangles per cell, found through a min/max
-//! pyramid of 8×8-cell tiles. Not PhysX-exact: PhysX's `Gu::HeightField` cell diagonal and its
-//! `i16` height quantisation are modelled, not transcribed (docs/physics/PHYSICS.md, open questions).
+//! The `TerrainCollider` heightfield. Sphere sweeps are PhysX's own (`physx`, bit-exact); rays
+//! and overlaps model it: two up-facing triangles per cell, found through a min/max pyramid of
+//! 8×8-cell tiles (docs/physics/PHYSICS.md, open questions).
+
+mod physx;
+
+pub use physx::PxSweep;
 
 use super::{SHORT_2_FLOAT, SIZE_Y};
 use crate::math::{Aabb, Vec3, inverse_dir, v3};
 use crate::mesh::intersect_ray_triangle;
-use crate::narrow::cast::cast_convex;
 use crate::shape::{ShapeHit, Volume};
 
 const TILE: usize = 8;
 
 #[derive(Debug)]
 pub struct Heightfield {
+    px: physx::PxField,
     /// Vertices per side.
     res: usize,
     cell: f32,
@@ -66,6 +70,7 @@ impl Heightfield {
             levels.push(next);
         }
         Heightfield {
+            px: physx::PxField::new(res, size, origin, SIZE_Y, raw),
             res,
             cell: size / cells as f32,
             origin,
@@ -75,7 +80,8 @@ impl Heightfield {
     }
 
     pub fn memory_bytes(&self) -> usize {
-        self.heights.capacity() * 4
+        self.px.memory_bytes()
+            + self.heights.capacity() * 4
             + self
                 .levels
                 .iter()
@@ -149,8 +155,22 @@ impl Heightfield {
         )
     }
 
-    /// Nearest hit of a ray (`radius` 0) or sphere sweep along unit `dir`, front faces only.
+    /// `PxScene::sweep` of a sphere against the terrain alone, initial overlaps included
+    /// (`distance` 0); `triangle` is PhysX's face index.
+    pub fn sweep_sphere_physx(&self, origin: Vec3, radius: f32, dir: Vec3, max: f32) -> Option<PxSweep> {
+        self.px.sweep_sphere(origin, radius, dir, max)
+    }
+
+    /// Nearest hit of a ray (`radius` 0) or sphere sweep along unit `dir`, front faces only; a
+    /// sphere touching at the start does not hit.
     pub(crate) fn cast(&self, radius: f32, origin: Vec3, dir: Vec3, max: f32) -> Option<ShapeHit> {
+        if radius > 0.0 {
+            return self
+                .px
+                .sweep_sphere(origin, radius, dir, max)
+                .filter(|h| h.distance != 0.0)
+                .map(|h| ShapeHit { t: h.distance, point: h.point, normal: h.normal, feature: h.triangle });
+        }
         let inv = inverse_dir(dir);
         let mut best: Option<ShapeHit> = None;
         let top = self.levels.len() - 1;
@@ -219,25 +239,14 @@ impl Heightfield {
                 for (k, tri) in self.triangles(cx, cz).into_iter().enumerate() {
                     let reach = best.map_or(max, |b| b.t);
                     let normal = (tri[1] - tri[0]).cross(tri[2] - tri[0]).normalize_or_zero();
-                    let hit = if radius == 0.0 {
-                        intersect_ray_triangle(origin, dir, tri)
-                            .filter(|&(t, ..)| t > 0.0 && t < reach)
-                            .map(|(t, ..)| ShapeHit {
-                                t,
-                                point: origin + dir * t,
-                                normal,
-                                feature: 0,
-                            })
-                    } else if normal.dot(dir) < 0.0 {
-                        cast_convex(&tri, radius, origin, dir, reach).map(|(t, n)| ShapeHit {
+                    let hit = intersect_ray_triangle(origin, dir, tri)
+                        .filter(|&(t, ..)| t > 0.0 && t < reach)
+                        .map(|(t, ..)| ShapeHit {
                             t,
-                            point: origin + dir * t - n * radius,
-                            normal: n,
+                            point: origin + dir * t,
+                            normal,
                             feature: 0,
-                        })
-                    } else {
-                        None
-                    };
+                        });
                     if let Some(mut h) = hit {
                         h.feature = ((cz * cells + cx) * 2 + k) as u32;
                         *best = Some(h);

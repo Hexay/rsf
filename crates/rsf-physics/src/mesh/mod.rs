@@ -3,8 +3,8 @@
 
 mod ray_capsule;
 mod raycast;
-mod sweep;
-mod sweep_scaled;
+pub(crate) mod sweep;
+pub(crate) mod sweep_scaled;
 pub(crate) mod sweep_tri;
 mod triangle;
 

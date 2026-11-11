@@ -11,7 +11,7 @@
 mod heightfield;
 pub mod normal_texture;
 
-pub use heightfield::Heightfield;
+pub use heightfield::{Heightfield, PxSweep};
 
 use crate::math::slerp::slerp;
 use crate::math::unity::normalized_managed as mono_normalized;
