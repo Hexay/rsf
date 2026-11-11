@@ -10,6 +10,12 @@ use super::sweep_tri::{closest_point_on_triangle, sphere_impact, sweep_sphere_vs
 use crate::math::physx::{mat33_from_quat, quat_normalized};
 use crate::math::{Quat, Vec3, v3};
 
+/// `PxMat33(q) * scale.toMat33()`, the scale matrix diagonal (Unity's scale rotation is identity).
+pub(crate) fn scaled_basis(r: [Vec3; 3], scale: Vec3) -> [Vec3; 3] {
+    let diag = [v3(scale.x, 0.0, 0.0), v3(0.0, scale.y, 0.0), v3(0.0, 0.0, scale.z)];
+    diag.map(|d| r[0] * d.x + r[1] * d.y + r[2] * d.z)
+}
+
 /// `squareDistance`: point to the segment `p0 + dir * [0, t]`.
 fn square_distance(p0: Vec3, dir: Vec3, t: f32, point: Vec3) -> f32 {
     let mut diff = point - p0;
@@ -77,9 +83,9 @@ pub fn sweep_sphere_scaled(
     max: f32,
 ) -> Option<MeshHit> {
     let r = mat33_from_quat(quat_normalized(rotation));
-    // `PxMat33(q) * scale.toMat33()`, the scale matrix diagonal (Unity's scale rotation is identity).
-    let diag = [v3(scale.x, 0.0, 0.0), v3(0.0, scale.y, 0.0), v3(0.0, 0.0, scale.z)];
-    let m = diag.map(|d| r[0] * d.x + r[1] * d.y + r[2] * d.z);
+    let m = scaled_basis(r, scale);
+    // `PxMeshScale::hasNegativeDeterminant`: a mirrored mesh's triangles wind the other way.
+    let flip = scale.x * scale.y * scale.z < 0.0;
     let to_world = |v: Vec3| m[0] * v.x + m[1] * v.y + m[2] * v.z + position;
 
     // Gather only: a rotation inverse and per-axis unscale, with slack for the near-unit scales.
@@ -97,7 +103,10 @@ pub fn sweep_sphere_scaled(
     let (mut hit_dist, mut best, mut best_align) = (max, max + SAME_DISTANCE, 2.0f32);
     let mut found: Option<MeshHit> = None;
     for i in candidates {
-        let tri = mesh.triangle(i).map(to_world);
+        let mut tri = mesh.triangle(i).map(to_world);
+        if flip {
+            tri.swap(1, 2);
+        }
         let min_d = hit_dist + SAME_DISTANCE * 1.0f32.max(hit_dist);
         let (t, n) = match sweep_tri(&tri, center, radius, dir, min_d) {
             Swept::Miss => continue,

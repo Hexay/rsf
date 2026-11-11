@@ -9,7 +9,7 @@ pub(crate) mod sweep_tri;
 mod triangle;
 
 pub use raycast::{MeshHit, raycast_physx};
-pub use sweep::sweep_sphere_physx;
+pub use sweep::{sweep_sphere_physx, sweep_sphere_scene};
 pub(crate) use triangle::intersect_ray_triangle;
 
 use std::sync::OnceLock;
@@ -39,7 +39,9 @@ impl TriMesh {
         {
             return None;
         }
-        let local_bounds = Aabb::of_points(vertices.iter().copied());
+        // Cooking's mesh cleaning drops degenerate triangles, then every vertex no triangle uses.
+        let kept = triangles.iter().map(|t| t.map(|i| vertices[i as usize])).filter(|[a, b, c]| a != b && b != c && a != c);
+        let local_bounds = Aabb::of_points(kept.flatten());
         let geom_epsilon = geom_epsilon(&local_bounds);
         Some(TriMesh {
             vertices,
@@ -82,6 +84,7 @@ impl TriMesh {
         self.triangles[i as usize].map(|v| self.vertices[v as usize])
     }
 
+    /// The cooked mesh's local AABB (`TriangleMesh::mAABB`): the vertices of its kept triangles.
     pub fn local_bounds(&self) -> Aabb {
         self.local_bounds
     }

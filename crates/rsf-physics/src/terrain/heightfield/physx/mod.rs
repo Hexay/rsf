@@ -29,39 +29,7 @@ pub(crate) struct PxField {
     pose: Vec3,
 }
 
-/// `selectMax` / `selectMin` (`PxMax` / `PxMin` on floats): `a > b ? a : b`.
-pub(super) fn px_max(a: f32, b: f32) -> f32 {
-    if a > b { a } else { b }
-}
-
-pub(super) fn px_min(a: f32, b: f32) -> f32 {
-    if a < b { a } else { b }
-}
-
-fn px_sign(a: f32) -> f32 {
-    if a >= 0.0 { 1.0 } else { -1.0 }
-}
-
-/// `Gu::intersectRayAABB2` (scalar, with `RAYAABB_EPSILON`): `(tnear < tfar, tnear, tfar)`.
-pub(super) fn ray_aabb2(min: Vec3, max: Vec3, ro: Vec3, rd: Vec3, max_dist: f32) -> (bool, f32, f32) {
-    const EPS: f32 = 0.00001;
-    let slab = |lo: f32, hi: f32, o: f32, d: f32| {
-        let inv = 1.0 / (px_max(d.abs(), 1e-9) * px_sign(d));
-        let (t0, t1) = ((lo - EPS - o) * inv, (hi + EPS - o) * inv);
-        (px_min(t0, t1), px_max(t0, t1))
-    };
-    let (x0, x1) = slab(min.x, max.x, ro.x, rd.x);
-    let (y0, y1) = slab(min.y, max.y, ro.y, rd.y);
-    let (z0, z1) = slab(min.z, max.z, ro.z, rd.z);
-    let tnear = px_max(px_max(px_max(x0, y0), z0), 0.0);
-    let tfar = px_min(px_min(px_min(x1, y1), z1), max_dist);
-    (tnear < tfar, tnear, tfar)
-}
-
-/// `PxBounds3::getCenter` / `getExtents`.
-pub(super) fn center_extents(min: Vec3, max: Vec3) -> (Vec3, Vec3) {
-    ((min + max) * 0.5, (max - min) * 0.5)
-}
+pub(super) use crate::math::px_query::{center_extents, px_max, px_min, ray_aabb2};
 
 impl PxField {
     /// `raw` is row-major `z * res + x` as the `.map` stores it; `origin` the terrain position.

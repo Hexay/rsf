@@ -9,7 +9,7 @@ use posed_mesh::{Hull, mesh_candidates};
 use crate::layers::Layer;
 use crate::math::physx;
 use crate::math::{Aabb, Quat, Vec3};
-use crate::mesh::{TriMesh, raycast_physx, sweep_sphere_physx};
+use crate::mesh::{TriMesh, raycast_physx, sweep_sphere_scene};
 use crate::narrow::cast::{cast_convex, ray_capsule, ray_obb, ray_sphere};
 use crate::narrow::gjk::{Obb, Support, distance};
 use crate::narrow::sphere_capsule::sweep_sphere_capsule;
@@ -222,7 +222,7 @@ impl Geom {
                 rotation,
                 scale,
                 convex: false,
-            } => sweep_sphere_physx(mesh, *position, *rotation, *scale, origin, radius, dir, max).map(|h| ShapeHit {
+            } => sweep_sphere_scene(mesh, *position, *rotation, *scale, origin, radius, dir, max).map(|h| ShapeHit {
                 t: h.distance,
                 point: h.point,
                 normal: h.normal,
