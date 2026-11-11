@@ -79,6 +79,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     crate::privilege::save(world, e, info, &mut msg);
     crate::base::save(world, e, info, &mut msg);
     crate::deployable::save(world, e, info, &mut msg);
+    crate::io::save::save(world, e, info, &mut msg);
     crate::loot::hackable::save(world, e, info, &mut msg);
     crate::npc::save(world, e, info.time, &mut msg);
     if let Some(p) = world.get::<Player>(e) {

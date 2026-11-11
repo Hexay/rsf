@@ -2,6 +2,7 @@
 
 use serde_json::{Map, Value};
 
+use super::classes;
 use crate::graph::{IoType, Node, Slot};
 use crate::kind::Kind;
 use rsf_vectors::format::{f32_of, f32_val};
@@ -15,20 +16,24 @@ pub const OUT_ID: &str = "outputs.*.connectedTo.entityRef.uid";
 pub const OUT_SLOT: &str = "outputs.*.connectedToSlot";
 pub const OUT_TYPE: &str = "outputs.*.type";
 
-fn i(v: &Map<String, Value>, k: &str) -> Option<i32> {
+pub(super) fn i(v: &Map<String, Value>, k: &str) -> Option<i32> {
     v.get(k)?.as_i64().map(|x| x as i32)
 }
 
-fn f(v: &Map<String, Value>, k: &str) -> Option<f32> {
+pub(super) fn f(v: &Map<String, Value>, k: &str) -> Option<f32> {
     f32_of(v.get(k)?)
 }
 
-fn b(v: &Map<String, Value>, k: &str) -> Option<bool> {
+pub(super) fn b(v: &Map<String, Value>, k: &str) -> Option<bool> {
     v.get(k)?.as_bool()
 }
 
-fn list<'a>(v: &'a Map<String, Value>, k: &str) -> &'a [Value] {
+pub(super) fn list<'a>(v: &'a Map<String, Value>, k: &str) -> &'a [Value] {
     v.get(k).and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[])
+}
+
+pub(super) fn put(m: &mut Map<String, Value>, k: &str, v: impl Into<Value>) {
+    m.insert(k.to_string(), v.into());
 }
 
 fn slots(v: &Map<String, Value>, ids: &str, to: &str, ty: &str, main: Option<&str>, root: Option<&str>) -> Result<Vec<Slot>, String> {
@@ -51,64 +56,7 @@ fn slots(v: &Map<String, Value>, ids: &str, to: &str, ty: &str, main: Option<&st
 
 /// A node from its probe fields; `kind` is the class default, overwritten by what `v` holds.
 pub fn node(id: u64, ty: &str, mut kind: Kind, v: &Map<String, Value>) -> Result<Node, String> {
-    let need_i = |k: &str| i(v, k).ok_or(format!("{ty}.{k} missing"));
-    match &mut kind {
-        Kind::Generator(g) => {
-            g.electric_amount = f(v, "electricAmount").unwrap_or(g.electric_amount);
-            g.required_powergrid_stage = i(v, "requiredPowergridStage").unwrap_or(0);
-            g.if_powergrid_disabled = i(v, "ifPowergridDisabled").unwrap_or(0);
-            g.current_powergrid_stage = i(v, "currentPowergridStage").unwrap_or(0);
-        }
-        Kind::Battery(bt) => {
-            bt.max_output = need_i("maxOutput")?;
-            bt.max_capactiy_seconds = f(v, "maxCapactiySeconds").ok_or("maxCapactiySeconds")?;
-            bt.rust_watt_seconds = f(v, "rustWattSeconds").ok_or("rustWattSeconds")?;
-            bt.maximum_inbound_energy_ratio = f(v, "maximumInboundEnergyRatio").unwrap_or(4.0);
-            bt.rechargable = b(v, "rechargable").unwrap_or(false);
-            bt.charge_ratio = f(v, "chargeRatio").unwrap_or(0.25);
-            bt.active_drain = i(v, "activeDrain").unwrap_or(0);
-            bt.last_charge_in = f(v, "lastChargeIn").unwrap_or(0.0);
-            bt.was_loaded = b(v, "wasLoaded").unwrap_or(false);
-            bt.last_discharge_check = f(v, "lastDischargeCheck").unwrap_or(0.0);
-            bt.input_history = list(v, "inputHistory").iter().filter_map(Value::as_i64).map(|x| x as i32).collect();
-        }
-        Kind::Branch { branch_amount } => *branch_amount = need_i("branchAmount")?,
-        Kind::Light { consumption } if ty != "OrientableLight" => *consumption = need_i("powerConsumption")?,
-        Kind::CustomDoor(c) => {
-            c.target_door = v.get("targetDoor").and_then(Value::as_u64);
-            c.input_open_amount = i(v, "inputOpenAmount").unwrap_or(0);
-            c.input_close_amount = i(v, "inputCloseAmount").unwrap_or(0);
-            c.delayed_action = i(v, "delayedAction").unwrap_or(0);
-        }
-        Kind::And(p) | Kind::Or(p) | Kind::Blocker(p) => {
-            p.input1_amount = i(v, "input1Amount").unwrap_or(0);
-            p.input2_amount = i(v, "input2Amount").unwrap_or(0);
-        }
-        Kind::Xor(x) => {
-            x.input1_amount = i(v, "input1Amount").unwrap_or(0);
-            x.input2_amount = i(v, "input2Amount").unwrap_or(0);
-            x.input1_set = b(v, "input1Set").unwrap_or(false);
-            x.input2_set = b(v, "input2Set").unwrap_or(false);
-            x.first_run = b(v, "firstRun").unwrap_or(true);
-        }
-        Kind::Combiner(c) => {
-            for (n, k) in ["input1Amount", "input2Amount", "input3Amount"].iter().enumerate() {
-                c[n] = i(v, k).unwrap_or(0);
-            }
-        }
-        Kind::Timer(t) => {
-            t.timer_length = f(v, "timerLength").unwrap_or(t.timer_length);
-            t.time_passed = f(v, "timePassed").unwrap_or(0.0);
-            t.input1_amount = f(v, "input1Amount").unwrap_or(0.0);
-            t.server_start_time = f(v, "serverStartTime").unwrap_or(-1.0);
-        }
-        Kind::DoorManipulator(d) => {
-            d.target_door = v.get("targetDoor").and_then(Value::as_u64);
-            d.power_action = i(v, "powerAction").unwrap_or(0);
-            d.toggle = b(v, "toggle").unwrap_or(true);
-        }
-        Kind::Plain { .. } | Kind::Light { .. } | Kind::Switch | Kind::Splitter | Kind::Unported(_) => {}
-    }
+    classes::read(&mut kind, ty, v)?;
     Ok(Node {
         id,
         ty: ty.to_string(),
@@ -128,12 +76,7 @@ pub fn node(id: u64, ty: &str, mut kind: Kind, v: &Map<String, Value>) -> Result
         last_update_time: f(v, "lastUpdateTime").unwrap_or(0.0),
         last_update_blocked_frame: i(v, "lastUpdateBlockedFrame").unwrap_or(0),
         ensure_outputs_updated: b(v, "ensureOutputsUpdated").unwrap_or(false),
-        invokes: Default::default(),
     })
-}
-
-fn put(m: &mut Map<String, Value>, k: &str, v: impl Into<Value>) {
-    m.insert(k.to_string(), v.into());
 }
 
 fn slot_ids(s: &[Slot]) -> Value {
@@ -164,49 +107,6 @@ pub fn fields(n: &Node) -> Map<String, Value> {
     put(&mut m, IN_SLOT, slot_to(&n.inputs));
     put(&mut m, OUT_ID, slot_ids(&n.outputs));
     put(&mut m, OUT_SLOT, slot_to(&n.outputs));
-    match &n.kind {
-        Kind::Generator(g) => put(&mut m, "currentPowergridStage", g.current_powergrid_stage),
-        Kind::Battery(bt) => {
-            put(&mut m, "rustWattSeconds", f32_val(bt.rust_watt_seconds));
-            put(&mut m, "activeDrain", bt.active_drain);
-            put(&mut m, "lastChargeIn", f32_val(bt.last_charge_in));
-            put(&mut m, "wasLoaded", bt.was_loaded);
-            put(&mut m, "lastDischargeCheck", f32_val(bt.last_discharge_check));
-            put(&mut m, "inputHistory", Value::Array(bt.input_history.iter().map(|&x| Value::from(x)).collect()));
-        }
-        Kind::Branch { branch_amount } => put(&mut m, "branchAmount", *branch_amount),
-        Kind::And(p) | Kind::Or(p) | Kind::Blocker(p) => {
-            put(&mut m, "input1Amount", p.input1_amount);
-            put(&mut m, "input2Amount", p.input2_amount);
-        }
-        Kind::Xor(x) => {
-            put(&mut m, "input1Amount", x.input1_amount);
-            put(&mut m, "input2Amount", x.input2_amount);
-            put(&mut m, "input1Set", x.input1_set);
-            put(&mut m, "input2Set", x.input2_set);
-            put(&mut m, "firstRun", x.first_run);
-        }
-        Kind::Combiner(c) => {
-            put(&mut m, "input1Amount", c[0]);
-            put(&mut m, "input2Amount", c[1]);
-            put(&mut m, "input3Amount", c[2]);
-        }
-        Kind::Timer(t) => {
-            put(&mut m, "timePassed", f32_val(t.time_passed));
-            put(&mut m, "input1Amount", f32_val(t.input1_amount));
-            put(&mut m, "serverStartTime", f32_val(t.server_start_time));
-        }
-        Kind::DoorManipulator(d) => {
-            put(&mut m, "targetDoor", d.target_door.map(Value::from).unwrap_or(Value::Null));
-            put(&mut m, "toggle", d.toggle);
-        }
-        Kind::CustomDoor(c) => {
-            put(&mut m, "targetDoor", c.target_door.map(Value::from).unwrap_or(Value::Null));
-            put(&mut m, "inputOpenAmount", c.input_open_amount);
-            put(&mut m, "inputCloseAmount", c.input_close_amount);
-            put(&mut m, "delayedAction", c.delayed_action);
-        }
-        Kind::Plain { .. } | Kind::Light { .. } | Kind::Switch | Kind::Splitter | Kind::Unported(_) => {}
-    }
+    classes::write(&n.kind, &mut m);
     m
 }

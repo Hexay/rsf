@@ -1,7 +1,7 @@
 //! ElectricBattery: charge from input 0, discharge through output 0 (output 1 = the "full" aux line).
 
 use crate::base::{self, is_flickering, mark_dirty, mark_dirty_force_update_outputs};
-use crate::graph::{Io, IoType, ON, RESERVED5, RESERVED6, RESERVED9};
+use crate::graph::{Io, IoType, ON, RESERVED5, RESERVED6, RESERVED9, Send};
 use crate::kind::{Battery, Kind};
 use crate::trace::{flag, float, int, traced};
 use crate::virt;
@@ -84,7 +84,7 @@ pub fn io_state_changed(io: &mut Io, id: u64, amount: i32, slot: i32) {
                 io.cancel_invoke(id, "AddCharge");
                 bm(io, id).last_charge_in = 0.0;
             } else if !io.is_invoking(id, "AddCharge") {
-                io.invoke(id, "AddCharge");
+                io.invoke_randomized(id, "AddCharge", 1.0, 1.0, 0.1);
             }
         }
     })
@@ -199,10 +199,10 @@ pub fn set_passthrough_on(io: &mut Io, id: u64, on: bool) {
             return;
         }
         bm(io, id).was_loaded = false;
-        io.m(id).set(ON, on);
+        io.set_flag(id, ON, on);
         if on {
             if !io.is_invoking(id, "TickUsage") {
-                io.invoke(id, "TickUsage");
+                io.invoke_randomized(id, "TickUsage", 1.0, 1.0, 0.1);
             }
         } else {
             io.cancel_invoke(id, "TickUsage");
@@ -227,13 +227,14 @@ pub fn tick_usage(io: &mut Io, id: u64) {
         charge_changed(io, id, old);
         if had != has {
             mark_dirty(io, id);
+            io.send(id, Send::Update);
         }
     })
 }
 
 /// port: ElectricBattery.ChargeChanged (+ RefreshFullChargeFlag)
 pub fn charge_changed(io: &mut Io, id: u64, old: f32) {
-    traced(io, "ElectricBattery.ChargeChanged", Some(id), || vec![("oldCharge", float(old))], |io| {
+    traced(io, "ElectricBattery.ChargeChanged", Some(id), || vec![("oldCharge", float(old))], |io| io.flags_scope(id, Some(Send::Flags), |io| {
         let bt = b(io, id).clone();
         let half = bt.rust_watt_seconds > bt.max_capactiy_seconds * 0.25;
         let very = bt.rust_watt_seconds > bt.max_capactiy_seconds * 0.75;
@@ -254,7 +255,7 @@ pub fn charge_changed(io: &mut Io, id: u64, old: f32) {
             n.set(RESERVED9, full);
             mark_dirty_force_update_outputs(io, id);
         }
-    })
+    }))
 }
 
 /// port: ElectricBattery.SetCharge

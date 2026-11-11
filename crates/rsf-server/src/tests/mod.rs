@@ -79,6 +79,8 @@ mod item_merge;
 mod item_physics;
 mod item_physics_hunt;
 mod item_physics_vanilla;
+mod io_world;
+mod io_wire;
 mod join;
 mod medical;
 mod metabolism;

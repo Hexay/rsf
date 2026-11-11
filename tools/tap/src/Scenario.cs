@@ -67,6 +67,24 @@ namespace Rsf.Tap
             add(Cmd("wire", "<from> <out> <to> <in>", Wire));
             add(Cmd("call", "<tag> <Method> [args…]", Call));
             add(Cmd("set", "<tag> <field> <value>", Set));
+            add(Cmd("dumpio", "", DumpIo));
+        }
+
+        /// One `[rsf-tap] io <tag> <type> <currentEnergy> <flags> <rustWattSeconds bits>` line per live
+        /// tagged IO entity (the world check: docs/net/PROBES.md § World check).
+        private static void DumpIo(ConsoleSystem.Arg arg)
+        {
+            var n = 0;
+            var energy = AccessTools.Field(typeof(IOEntity), "currentEnergy");
+            foreach (var kv in Tags.OrderBy(k => k.Key, StringComparer.Ordinal))
+            {
+                if (!(kv.Value is IOEntity io) || io.IsDestroyed) continue;
+                var charge = io is ElectricBattery b ? b.rustWattSeconds : 0f;
+                var bits = BitConverter.ToUInt32(BitConverter.GetBytes(charge), 0);
+                Debug.Log($"[rsf-tap] io {kv.Key} {io.GetType().Name} {energy.GetValue(io)} {(int)io.flags} 0x{bits:x8}");
+                n++;
+            }
+            arg.ReplyWith($"rsf.dumpio {n}");
         }
 
         private static ConsoleSystem.Command Cmd(string name, string args, Action<ConsoleSystem.Arg> call) =>
