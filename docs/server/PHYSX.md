@@ -56,10 +56,24 @@ neither touch nor count toward sleep.
 
 World models come from `out/physics/<build>/worldmodels.bin`, baked from every
 `*.worldmodel.prefab` and generic_world.prefab (`task physics:worldmodels`), looked up through
-items.json's `worldModelPrefab`. An item without a world model uses generic_world.prefab; one
+items.json's `worldModelPrefab`, or the `worldModelOverrides` entry its amount reaches at
+launch (`Item.GetWorldModel`). An item without a world model uses generic_world.prefab; one
 without colliders is left where it is (`PhysxBody::Left`). The scene steps at `FIXED_DT` on
 `PhysicsClock`. An awake body's pose goes into `Transform` (rotation through
 `Quaternion.eulerAngles`), and its position tick sends it.
+
+## Merges (`on_touches`)
+
+`DroppedItem.ServerInit` adds `EntityCollisionMessage`, whose `OnCollisionEnter` calls
+`OnCollision` (→ `merge::on_collision` → `OnDroppedOn`). The filter shader asks for
+`eNOTIFY_TOUCH_FOUND` on dynamic–dynamic pairs (a report flag; the solver is unchanged), and
+the scene's one callback (`cpp/events.cpp`, also the `RSF_PX_CONTACTS` dump) collects each
+actor pair whose touch began (`rsf_physx::World::touches`). After each step every pair calls
+actor 0's `OnCollision`, then actor 1's, each skipped once either is destroyed. Verified against
+vanilla (research/physx-stage14.md): actor 0, the higher RigidSim ID, is absorbed. A killed body leaves the scene at
+the next step (`bodies::remove_gone`). A replay with pins applies the recording's merges
+instead; with `RSF_PX_MERGES=1` it keeps the other pins (launches, forced IDs) and takes merges
+from the touches.
 
 ## Buoyancy wakes (`buoyancy`)
 
@@ -170,7 +184,7 @@ Details: research/physx-stage14.md.
 
 ## Not done
 
-- Contacts drive no `PhysicsEffects` and no merges. Replays pin both.
+- Contacts drive no `PhysicsEffects`; replays pin them.
 - Water drag and `CheckValidPosition` are not modelled.
 - `AdjustCenterOfMassOnDrop` is not applied.
 - Staged entity colliders use stage 0.

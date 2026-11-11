@@ -65,6 +65,19 @@ fn corpses_pair_only_with_the_same_dead_player() -> Result<(), String> {
     Ok(())
 }
 
+/// hunt-15 s8: one bot's two corpses fell from the origin metres apart; nearest-first crossed them.
+#[test]
+fn one_players_corpses_pair_in_death_order() -> Result<(), String> {
+    use rsf_proto::generated::protobuf::LootableCorpse;
+    let path = scratch("corpse-order")?;
+    let corpse = |uid, x| ProtoEntity { lootable_corpse: Some(Box::new(LootableCorpse { player_id: 10, ..Default::default() })), ..ent(uid, 7, 0, x) };
+    let van = [corpse(32258, 1.9), corpse(32808, 0.3)];
+    let ours = [corpse(32258, -0.6), corpse(32807, 1.1)];
+    write(&path, &[IdPairs::default()], &HashSet::new(), Some((&van, &ours)))?;
+    assert_eq!(read(&path)?["net"], json!({ "32258": 32258, "32808": 32807 }));
+    Ok(())
+}
+
 /// hunt-9 s8: a corpse's contents and their held entities (no position) reached no client.
 #[test]
 fn a_paired_corpses_items_pair_by_slot_and_itemid_with_their_held_entities() -> Result<(), String> {

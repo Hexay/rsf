@@ -41,6 +41,9 @@ and run repro against it with its own port (pick from 29100 + 20·k, k unique to
   acquisition re-queues behind every other agent. Regress outcomes are cached per binary
   (REPLAY.md § Outcome cache): after `--accept`/`--update`/a pin, re-gating the same build
   replays only new entries, and with none skips the gate lock.
+- Right before the final gate, `git merge origin/master` (other waves land meanwhile). A toml where
+  master's accept raised a ceiling your `--update` lowered: take master's file unless yours truly
+  improves it. A branch gated on current master merges instantly.
 - The regress set must pass: no ceiling exceeded. Improved entries: `regress run --update <names>`.
   A reviewed trade (a fix that pairs more actions and exposes other areas' causes): `--accept
   "<reason>" <names>` — never a blanket loosen — and put each in that commit's message as a

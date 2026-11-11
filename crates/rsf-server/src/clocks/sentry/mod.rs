@@ -5,7 +5,7 @@
 
 mod fire;
 mod geom;
-mod scan;
+pub mod scan;
 
 use std::collections::HashMap;
 

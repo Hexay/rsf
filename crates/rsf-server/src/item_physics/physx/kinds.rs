@@ -16,8 +16,9 @@ use crate::truth::Prefabs;
 
 #[derive(Debug, Clone, Copy)]
 pub enum Kind {
-    /// `DroppedItem.SetupRigidbody` over the item's world model (`itemid`).
-    Item(i32),
+    /// `DroppedItem.SetupRigidbody` over the item's world model (`itemid`, `amount`: the model
+    /// `PostInitShared` creates is `Item.GetWorldModel`'s).
+    Item(i32, i32),
     /// The prefab's own Rigidbody (item_drop_backpack): ContinuousDynamic.
     Bag(u32),
     /// `BaseCorpse.SetupRigidBody`'s box.
@@ -26,7 +27,7 @@ pub enum Kind {
 
 pub fn kind(world: &World, e: Entity) -> Option<Kind> {
     if let Some(w) = world.get::<WorldItem>(e) {
-        return Some(Kind::Item(w.0.itemid));
+        return Some(Kind::Item(w.0.itemid, w.0.amount));
     }
     let prefab = world.get::<Networkable>(e)?.prefab_id;
     let info = world.resource::<Prefabs>().get(prefab)?;
@@ -72,9 +73,10 @@ pub struct Built {
 /// `kind`'s body at pose `p`, `q` launched at `v`, `w`.
 pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f32; 3]) -> Result<Built, String> {
     let (actors, body) = match kind {
-        Kind::Item(itemid) => {
-            let model = s.item_models.get(&itemid).or_else(|| s.item_models.get(&super::bodies::GENERIC));
-            let parts = model.map_or_else(Vec::new, |&id| s.models.placed_parts(id, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE));
+        Kind::Item(itemid, amount) => {
+            let models = s.item_models.get(&itemid).or_else(|| s.item_models.get(&super::bodies::GENERIC));
+            let model = models.and_then(|m| super::bodies::world_model(m, amount));
+            let parts = model.map_or_else(Vec::new, |id| s.models.placed_parts(id, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE));
             // DroppedItem's drag 0.1/0.1, sleepThreshold max(0.05, global); mass 1 (`UpdateItemMass`).
             (body_parts(&parts, p, q, DROPPED_LAYER), rigidbody(1.0, (0.1, 0.1), 0.05, body_flag::ENABLE_SPECULATIVE_CCD, v, w))
         }

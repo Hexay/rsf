@@ -75,6 +75,14 @@ struct Raw {
     align_on_drop: bool,
     #[serde(rename = "WorldModelDropOffset", default)]
     drop_offset: serde_json::Value,
+    #[serde(rename = "worldModelOverrides", default)]
+    world_model_overrides: Option<Vec<RawOverride>>,
+}
+
+#[derive(Deserialize)]
+struct RawOverride {
+    #[serde(rename = "minStackSize")]
+    min_stack_size: i32,
 }
 
 #[derive(Deserialize)]
@@ -172,6 +180,7 @@ impl ItemDefinitions {
                 quick_despawn: r.quick_despawn,
                 despawn_multiplier: despawn,
                 associated: super::associated::parse(&r.components, prefabs),
+                world_model_sizes: r.world_model_overrides.iter().flatten().map(|o| o.min_stack_size).collect(),
                 drop_align: r.align_on_drop.then(|| ["x", "y", "z"].map(|k| r.drop_offset[k].as_f64().unwrap_or(0.0) as f32)),
                 bait: r.components.iter().any(|c| {
                     kind(c) == "ItemModCompostable"

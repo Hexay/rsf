@@ -139,6 +139,27 @@ pub fn projectile_effect(
     seed: i32,
     source: u64,
 ) {
+    send_projectile_effect(world, weapon, path, pos, velocity, seed, source, 1.0, 0.0);
+}
+
+/// port: BaseProjectile.CreateProjectileEffectClientside as `ServerUse` calls it
+/// (`forceClientsideEffects`: scale 2, no source connection, the last hit's distance).
+pub fn forced_projectile_effect(world: &mut World, weapon: Entity, path: &str, pos: PVec3, velocity: PVec3, seed: i32, distance: f32) {
+    send_projectile_effect(world, Some(weapon), path, pos, velocity, seed, 0, 2.0, distance);
+}
+
+#[allow(clippy::too_many_arguments)]
+fn send_projectile_effect(
+    world: &mut World,
+    weapon: Option<Entity>,
+    path: &str,
+    pos: PVec3,
+    velocity: PVec3,
+    seed: i32,
+    source: u64,
+    scale: f32,
+    distance_override: f32,
+) {
     let id = weapon
         .and_then(|w| world.get::<Networkable>(w))
         .map_or(0, |n| n.id.0);
@@ -148,9 +169,10 @@ pub fn projectile_effect(
         number: seed,
         origin: v(pos),
         normal: v(velocity),
-        scale: 1.0,
+        scale,
         source,
         source_entity: NetworkableId(id),
+        distance_override,
         ..Default::default()
     };
     if fx.pooledstringid == 0 {

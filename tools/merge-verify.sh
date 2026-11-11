@@ -24,11 +24,13 @@ if [ $rc != 0 ]; then
   log=$(echo "$out" | sed -n 's/^gate .* → //p' | head -1)
   fails=$(awk '$1 == "FAIL" { print $2 }' "$log/regress.txt" 2>/dev/null)
   other=$(grep -cE '^(ERROR|MISSING)' "$log/regress.txt" 2>/dev/null)
-  acc=$(git log --format='%(trailers:key=Regress-Accept,valueonly)' "$base..origin/$b")
+  # the merge driver keeps the lower ceiling, so master's own accepts since the fork are lost too
+  acc=$(git log --format='%(trailers:key=Regress-Accept,valueonly)' "$base..origin/$b"
+    git log --format='%(trailers:key=Regress-Accept,valueonly)' "$(git merge-base "$base" "origin/$b")..$base")
   [ -n "$fails" ] && [ "${other:-1}" = 0 ] || { stamp "NOT-PUSHED"; exit 1; }
   for e in $fails; do
     r=$(echo "$acc" | grep -m1 "^$e: " | cut -d' ' -f2-)
-    [ -n "$r" ] || { stamp "NOT-PUSHED: $e failed and $b has no Regress-Accept for it"; exit 1; }
+    [ -n "$r" ] || { stamp "NOT-PUSHED: $e failed and neither $b nor master since the fork has a Regress-Accept for it"; exit 1; }
     tools/locked.sh gate target/sim/replay regress run --accept "$r [$b]" "$e" | tail -n 1
   done
   git commit -q -m "regress: re-apply $b accepts after earlier merges shifted their causes" data/regress

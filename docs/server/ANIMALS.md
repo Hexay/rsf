@@ -61,7 +61,8 @@ across action windows).
   players' too (`tools/replay/src/probe_bites.rs`; player = the userid most of its `BasePlayer.*`
   records carry, `probes::player_users`): exact attacker and pre-armor damage, bites before a
   player's FinishLoading included (hunt-9 s25: one missed bite left ours bleeding where vanilla
-  went down on the next). A wire hit stays when it isn't Bite/Blunt (scientists' bullets) or its
+  went down on the next). A wire hit stays when it isn't Bite/Blunt (scientists' bullets: unless
+  a probed NPC hit of its type stands for it, `probe_npc_hits::pin`, hunt-15 s23) or its
   attacker never bites in the probes (a siege tower's `TriggerHurtNotChild`), and all of them
   when the probes lack `HitInfo.Init` (siege-wire). They include fights no bot saw
   (`Client_SetJustAttacked` reaches only the target's group). Fights between animals that are
@@ -101,7 +102,8 @@ docs/net/TAP.md); seen animals stay with `animal::puppet` (§ Pins).
 | Needs ticks | pinned clock (`needs`, docs/server/PERSISTENCE.md); `TickNeeds` ported; fresh spawns start at `StartingFullness`/1/`StartingHydration` (ported) |
 | Stats panel `RequestAnimalStats` → `OnReceivedAnimalStats` | ported (`stats`, `husbandry`, `genes`) |
 | Sync vars (IsMale … LeadingPlayer, Genes): kept in the auto-saved `baseEntity.syncVars` bytes, a change sent as `PackedSyncVar` 0.0333 s later | ported (`sync`) |
-| Trust `TrustOf` / `TrustsToHandle` (≥ `trustToLead` 300) | ported from the loaded acquaintances (`trust`); what the senses credit near a player (`OnPlayerSensed`) is not, so trust never grows |
+| Trust `TrustOf` / `TrustsToHandle` (≥ `trustToLead` 300) | ported from the acquaintances (`trust`) |
+| Familiarity: `CreditFamiliarity` (8 slots + probation), `TickFamiliarity` on the needs queue, the `IsLeadable` flag, `SaveFamiliarity` (as the save cache holds it) | ported (`familiarity`); the senses' credit (`OnPlayerSensed`: sense-tick dt, the walked pose) **pinned**: `herd_familiar` (captures from 2026-11-11 on; older ones keep the loaded acquaintances, no forgetting); live, trust never grows. Not ported: becoming leadable's `StartAgeTimerIfIdle`, `CopyAcquaintancesTo` (growing up, calving), the hurt penalties |
 | `Cow.MilkCow` → `TryMilk`: male/infant/dead/not `MilkReady` (Reserved9) refuse; an untrusting cow is grabbed; else `max(1, round(MilkAmount × Yield))` milk (`GiveItem`, `note.inv`), the `MilkEffect`, the cooldown `MilkCooldown / Yield` (`MilkReady` off, `EnableMilking` when it runs out; saved as timer 5, restarted on load) | ported (`milk`) |
 | `RPC_Lead` → `TryLead`: the `Leading` flag (Reserved7) + `LeadingPlayer`; the leader stops it; `TickLead` (needs queue) breaks it when the leader is gone, dead, asleep or past `leadBreakDistance` 7; a loaded lead stops | ported (`lead`); the taut lead's leader slowdown (`SlowLeaderWhenTaut`: PlayerModifiers, `UpdateModifiers`) and the mount stash are not |
 | `OnGrabbedBy` (untrusted milk/lead: spook, provoke, calf defence) and following the leader | FSM: **pinned** with the herd's decisions |

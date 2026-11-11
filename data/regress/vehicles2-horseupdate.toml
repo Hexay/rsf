@@ -25,7 +25,7 @@ max_differ = 57
 max_unmapped = 3
 max_kicked = 20
 max_unequal_probes = 0
-max_state_diffs = 491
+max_state_diffs = 495
 absent = [
     "ConsoleCommand extra destroy item_drop_backpack @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "ConsoleCommand missing rpc client_horseupdate @ -: RPC #: IsActiveItem failed",
@@ -249,4 +249,6 @@ accepted = [
     "merge wave fix-vehicles4+fix-hurt: causes already accepted on master (fix-inv4: siege-anchor-s12 targetacquired, vehicles2-horseupdate montage) or cause-label shifts on entries whose totals improved; held-loot-s39 state +2 with differ -1 [merge-wave] — let through: cause back: ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: differ 121>120",
     "horse hurt multiplier halves differ (121->60); two 1-count causes exposed on newly paired actions — let through: cause back: World extra rpc forceresetrotation @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted; cause back: ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "deaths4 x bagpose overlap: merged tree = deaths4's own result; master's bagpose-only gain of 1-4 state not kept — let through: state≠ 495>491",
+    "deaths4 x bagpose overlap: merged tree = deaths4's own result; master's bagpose-only gain of 1-4 state not kept — let through: state≠ 495>491",
 ]

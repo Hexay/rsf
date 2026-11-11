@@ -162,6 +162,9 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     wounded (the save held the wound; its `WoundingTick` invoke and `woundedDuration` are not
     saved) gets that wound's end, the first snapshot without the flag, on the pins' clock: ours
     runs the concluding tick (recovery roll or death) then (`combat::pins::resume_saved_wounds`).
+    With vanilla's probes, a user no snapshot shows (a sleeper whose owner was away: hunt-15
+    s23) gets its player's concluding `WoundingTick` (`CalculateRecoveryChance` at depth 1) when
+    that is the player's first wound end in the window (`wounds::pin_probed`).
   - `npc_hits` (`npc_hits.rs`, several sessions): each `DirectionalDamage` on a replayed player
     whose `PointStart` is nearest an `assets/prefabs/npc/` or `assets/rust.ai/agents/npcplayer/`
     (scientists) entity or a monument sentry
@@ -184,6 +187,10 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     its death and corpse are ours — docs/server/NPCS.md.
   - `npc_throws` (`npc_throws.rs`): grenades the NPCs' AI threw — vanilla's uid, first pose and
     group, flight and explosion time; the fuse draw, blast and damage are ours (docs/server/NPCS.md).
+  - `npc_shots` (`probe_npc_shots.rs`, from vanilla's probes): each AI gunshot
+    (`BaseProjectile.ServerUse`'s forced `CreateProjectileEffectClientside`) — gun, effect pose,
+    seed, distance, the trace origin, the accepted hits (each `IsVisible(eyes, point, 300)`) and
+    their damage scale; damage and effects are ours (docs/server/NPCS.md).
   - `fireballs` (`fire.rs`), `bodies` + `fixed_grid` + `game_lag` (`bodies.rs`): fireball
     rest/first `Think` and lifetime; the falls of explosives knocked loose after their first
     contact, vanilla's `FixedUpdate` phase per body and the game time its hitches lost —
@@ -490,7 +497,9 @@ A window's end state, vanilla's vs ours, as three files:
   same dead player (`view::corpse_owner`). Members merge first-come; disagreements
   count as `conflicts`. Last, window-created records still unpaired (vanilla networked them to
   no replayed client: repro r21's placed boxes) pair across the two end saves, same prefab within
-  2 m, roots first, then children through their paired parent (`from_saves`). Then the contents
+  2 m, roots first, then children through their paired parent (`from_saves`); first, one dead
+  player's unpaired corpses, when both saves hold as many, pair in uid (death) order within 16 m
+  (ragdolls drift: hunt-15 s8). Then the contents
   of every paired or loaded record (container by index, item by slot + itemid — storage boxes by
   slot alone, as the diff compares crate loot — its held entity and nested container) pair
   across the saves too (`idmap::pair_items`): a corpse's items, unopened crate loot and their

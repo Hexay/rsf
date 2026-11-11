@@ -8,6 +8,7 @@ use rsf_net::RpcMessage;
 
 use crate::entity::rpc_server::RpcError;
 
+pub mod familiarity;
 pub mod genes;
 pub mod herd;
 pub mod husbandry;

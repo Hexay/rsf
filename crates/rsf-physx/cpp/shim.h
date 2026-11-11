@@ -92,6 +92,8 @@ struct RsfWorld {
 
 }  // extern "C"
 
-// contacts.cpp: the RSF_PX_CONTACTS dump.
+// events.cpp: the scene's one contact callback (touches + the RSF_PX_CONTACTS dump), made with
+// the scene and freed after it.
 bool rsfpx_contacts_on();
-void rsfpx_contacts_attach(RsfWorld* w);
+void rsfpx_events_attach(RsfWorld* w);
+void rsfpx_events_detach(RsfWorld* w);

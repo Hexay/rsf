@@ -98,7 +98,9 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         if let Some(recs) = &recs {
             pins["metabolism_ticks_by_user"] = serde_json::json!(crate::probe_metabolism::ticks(recs, g.origin()));
             crate::probe_fire::pin(&mut pins, recs, g.origin());
+            crate::wounds::pin_probed(&mut pins, recs, g.origin());
             crate::probe_npc_hits::pin(&mut pins, recs, g.origin(), &crate::npc_hits::killers(&g, cx.names));
+            crate::probe_npc_shots::pin(&mut pins, recs, g.origin());
             if let (Some(base), Some(world)) = (uid_base, pins["world"].as_array_mut()) {
                 crate::probe_spawns::merge(world, recs, g.origin(), base, cx.names);
             }

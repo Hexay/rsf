@@ -23,7 +23,7 @@ console = false
 "window.sav" = "db90cd223847736de72d99c65aa33f43100b11434e7da99e2ff170e292c99df6"
 
 [expect]
-max_differ = 60
+max_differ = 57
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1802
@@ -54,7 +54,16 @@ absent = [
     "ConsoleCommand missing spawn player_corpse @ -: -",
     "rpc trylock missing destroy lasersight.entity @ lock.code: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect pistolbullet @ -: -",
+    "rpc moveitem missing effect pistolbullet @ -: -",
+    "rpc server_createclan missing effect decal_bullet_flesh_exit_01 @ clan_manager: -",
+    "rpc server_reloadstart missing effect decal_bullet_flesh_entry_01 @ mortar.entity: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_switchammoto missing effect fleshbloodimpact @ mortar.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
+    "rpc server_updaterole missing effect decal_bullet_flesh_entry_01 @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -70,10 +79,7 @@ causes = [
     "ConsoleCommand missing destroy lasersight.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
-    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
-    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: -",
-    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing effect pistolbullet @ -: -",
+    "ConsoleCommand missing effect fleshbloodimpact @ -: -",
     "ConsoleCommand missing rpc endhosting @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn 2module_camper @ -: -",
@@ -81,6 +87,7 @@ causes = [
     "ConsoleCommand missing spawn building_planner.entity @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing spawn corn.entity @ -: -",
     "ConsoleCommand missing spawn lock.code @ -: -",
+    "ConsoleCommand missing spawn mortarpattern @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn player_corpse @ -: player hurt: # type # health # [player #]",
@@ -93,7 +100,6 @@ causes = [
     "rpc moveitem extra spawn mortarpattern @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc moveitem missing destroy lasersight.entity @ -: SERVER_CancelReload: attribute guard",
     "rpc moveitem missing effect decal_bullet_flesh_entry_01 @ -: -",
-    "rpc moveitem missing effect pistolbullet @ -: -",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code.a.pilot: -",
     "rpc rpc_requestnewcode missing rpc updateditemcontainer @ electrical.modularcarlift.deployed: -",
     "rpc rpc_requestremovelock missing destroy lock.code @ electrical.modularcarlift.deployed: -",
@@ -101,14 +107,13 @@ causes = [
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
     "rpc rpc_wantsmount missing effect lock.code.updated @ dartboard.mountable: RPC_WantsMount: IsVisible(#)",
     "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: -",
-    "rpc server_createclan missing effect decal_bullet_flesh_exit_01 @ clan_manager: -",
     "rpc server_kick extra destroy generic_deploy @ clan_manager: -",
     "rpc server_reloadstart missing destroy butcherknife.entity @ mortar.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_reloadstart missing destroy lasersight.entity @ ballistagun.static.entity: SERVER_ReloadStart: attribute guard",
-    "rpc server_reloadstart missing effect decal_bullet_flesh_entry_01 @ mortar.entity: -",
+    "rpc server_reloadstart missing effect fleshbloodimpact @ mortar.entity: -",
     "rpc server_sendfreshcontacts extra spawn building_planner.entity @ relationship_manager: -",
-    "rpc server_switchammoto missing effect fleshbloodimpact @ mortar.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
-    "rpc server_updaterole missing effect decal_bullet_flesh_entry_01 @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
+    "rpc server_updaterole missing effect fleshbloodimpact @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc startreload missing destroy building_planner.entity @ pistol_revolver.entity: -",
     "rpc starttutorial missing effect decal_bullet_flesh_exit_01 @ -: -",
     "rpc sv_requestfile missing effect lock.code.updated @ electrical.branch.deployed: RPC_WantsMount: IsVisible(#)",

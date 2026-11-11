@@ -38,7 +38,7 @@ pub struct Scene {
     /// Item world models' colliders (`task physics:worldmodels`).
     models: ColliderLibrary,
     /// `itemid` → world model prefab id (`bodies::item_models`).
-    item_models: HashMap<i32, u32>,
+    item_models: HashMap<i32, Vec<(i32, u32)>>,
     cells: cells::Cells,
     /// Live body ids as of the last step (`bodies::remove_gone`).
     bodies: Vec<u32>,
@@ -98,4 +98,31 @@ pub fn simulate(world: &mut World, now: f32) {
         ids::keep_apart(&mut s.world);
     }
     bodies::write_back(world, now);
+    on_touches(world);
+}
+
+/// port: EntityCollisionMessage.OnCollisionEnter — each pair of bodies that began touching calls
+/// `OnCollision` on actor 0, then actor 1, each skipped once either is destroyed; on a dropped
+/// item that is `merge::on_collision`. Off in a replay with pins (`merge::fire_pinned`).
+fn on_touches(world: &mut World) {
+    let Some(pairs) = world.get_non_send_mut::<Scene>().map(|mut s| s.world.touches()) else { return };
+    if pairs.is_empty() || (crate::populate::pinned::active(world) && !super::merge::physx_drives_pinned()) {
+        return;
+    }
+    let mut q = world.query::<(Entity, &PhysxBody)>();
+    let of: HashMap<u32, Entity> = q
+        .iter(world)
+        .filter_map(|(e, b)| match *b {
+            PhysxBody::Live { id, .. } => Some((id, e)),
+            _ => None,
+        })
+        .collect();
+    for (a, b) in pairs {
+        let (Some(&a), Some(&b)) = (of.get(&a), of.get(&b)) else { continue };
+        for (me, hit) in [(a, b), (b, a)] {
+            if world.get_entity(me).is_ok() && world.get_entity(hit).is_ok() {
+                super::merge::on_collision(world, me, hit);
+            }
+        }
+    }
 }

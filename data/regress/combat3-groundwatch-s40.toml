@@ -21,7 +21,7 @@ console = false
 "window.sav" = "8098a87597031eb809e955f7e05e7b26b6f86515cde5899ca84903f624eaffe3"
 
 [expect]
-max_differ = 70
+max_differ = 67
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 3012
@@ -146,6 +146,9 @@ absent = [
     "rpc sv_requestfile missing update @ cow: -",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: -",
     "rpc sv_requestfile missing destroy @ wallpaper.tool.entity: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing effect pistolbullet @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -165,11 +168,8 @@ causes = [
     "ConsoleCommand missing destroy junkpile_g @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect damage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: RPC #: IsActiveItem failed",
-    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing effect handcuffs-break @ -: -",
     "ConsoleCommand missing effect minicopter-wheel-impact @ -: -",
-    "ConsoleCommand missing effect pistolbullet @ -: -",
     "ConsoleCommand missing rpc client_resetline @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
