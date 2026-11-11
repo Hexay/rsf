@@ -171,6 +171,14 @@ pub fn run(world: &mut World, method: &str, sender: Entity) -> bool {
             chatter::idle_check(world, sender);
             true
         }
+        "NPCPlayer.EquipTest" => {
+            crate::npc::equip::equip_weapon(world, sender);
+            true
+        }
+        "HumanNPC.LightCheck" => {
+            crate::npc::equip::light_check(world, sender);
+            true
+        }
         "ProceduralDynamicDungeon.InitSpawnGroups" => {
             if let Some(DungeonIndex(i)) = world.get::<DungeonIndex>(sender).copied() {
                 init_spawn_groups(world, i);

@@ -127,6 +127,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::io::late_update,
                 crate::spawn_group::tick::end_of_frame,
                 crate::spawn_group::junk::end_of_frame,
+                crate::spawn_group::boat::end_of_frame,
             )
                 .chain(),
         )

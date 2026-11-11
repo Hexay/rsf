@@ -56,6 +56,10 @@ pub struct BoatAi {
 #[derive(Resource, Debug, Default)]
 pub struct Waiting(Vec<(f32, Entity)>);
 
+/// Boats whose SpawnAllScientists waits on `WaitForEndOfFrame` (then CacheImportantScientists).
+#[derive(Resource, Debug, Default)]
+pub struct EndOfFrame(Vec<Entity>);
+
 #[crate::probe::hit]
 /// port: ScientistBoatOilrigManager.OnPuzzleReset — the last reset's boats killed
 /// (AdminKillNoLoot), then BoatGroupSpawner.SpawnBoatGroup's.
@@ -181,8 +185,7 @@ fn spawn_all_scientists(world: &mut World, ai: Entity) {
     }
     let mut num = 0;
     for seat in crate::vehicle::seats_of(world, boat) {
-        let always = world.get::<crate::entity::Networkable>(seat).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).is_some_and(|i| i.is("RHIBDriver") || i.is("MountedWeaponSeat"));
-        if always {
+        if is_crew_seat(world, seat) {
             spawn_scientist(world, boat, seat, prefab);
             continue;
         }
@@ -190,6 +193,40 @@ fn spawn_all_scientists(world: &mut World, ai: Entity) {
             spawn_scientist(world, boat, seat, prefab);
         }
         num += 1;
+    }
+    world.get_resource_or_insert_with(EndOfFrame::default).0.push(boat);
+}
+
+fn is_crew_seat(world: &World, seat: Entity) -> bool {
+    let info = world.get::<crate::entity::Networkable>(seat).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id));
+    info.is_some_and(|i| i.is("RHIBDriver") || i.is("MountedWeaponSeat"))
+}
+
+/// End of frame: each waiting boat's CacheImportantScientists.
+pub fn end_of_frame(world: &mut World) {
+    let Some(boats) = world.get_resource_mut::<EndOfFrame>().map(|mut b| std::mem::take(&mut b.0)) else { return };
+    for boat in boats {
+        if world.get_entity(boat).is_ok() {
+            cache_important_scientists(world, boat);
+        }
+    }
+}
+
+#[crate::probe::hit]
+/// port: BoatAI.CacheImportantScientists — the driver's and gunners' belt and main cleared
+/// (`ItemContainer.Clear`: each item removed). TODO: `_driverNpc` / `_turretNpcs` (AI only).
+fn cache_important_scientists(world: &mut World, boat: Entity) {
+    use crate::item::moves::{BELT, MAIN};
+    for seat in crate::vehicle::seats_of(world, boat) {
+        let Some(npc) = crate::vehicle::mount::mounted_on(world, seat).filter(|_| is_crew_seat(world, seat)) else { continue };
+        let Some(mut inv) = world.get_mut::<crate::entity::inventory::PlayerInventory>(npc) else { continue };
+        let mut gone = std::mem::take(&mut inv.containers.0[MAIN].items);
+        gone.append(&mut inv.containers.0[BELT].items);
+        inv.containers.0[MAIN].dirty = true;
+        inv.containers.0[BELT].dirty = true;
+        for item in &gone {
+            crate::building::pay::remove_item(world, item);
+        }
     }
 }
 
