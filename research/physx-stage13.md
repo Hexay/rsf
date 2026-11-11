@@ -38,20 +38,20 @@ Answers (gitignored): `out/physx/s13/bp{1,2,3}-answers.txt`, three bigmap boots 
    spike and the server (`+rsf.physx 1`).
 4. **Merges in the oracle.** Vanilla's piles merge stacks (`DroppedItem.OnDroppedOn`) inside the
    step's contact callbacks. A killed body's `core` line loses its pose, and `drop-spike` now
-   removes ours after that step (`Extra::gone`, `Case::gone`). Re-drops, where a merged amount
-   crosses a world-model size and both bodies are replaced by a new entity, are not modelled
-   (boot cd2).
+   removes ours after that step (`Extra::gone`, `Case::gone`). In boots bp2 and cd2 both woods
+   keep a pose but jump hundreds of metres at 96. A re-drop doesn't explain it: only boxed ammo has
+   world-model sizes (fix-itemmerge). The cause is not read yet, and it is not modelled.
 
 ## pile-r1, quiet boots (ours with vanilla's IDs; stage 12 → now)
 
 | Boot | stage 12 first split | now |
 |---|---|---|
 | bp1, bp3 (s13) | 37 | all 6 bodies bit-exact over the whole case (261 steps) |
-| bp2 (s13) | 37 | exact to 96, where vanilla re-drops the merged wood (as cd2) |
+| bp2 (s13) | 37 | exact to 96, where both of vanilla's woods jump away (as cd2) |
 | s12 quiet (901 s wait) | 47 (sleep) | all bit-exact |
 | s12 quiet2 | 37 | all bit-exact (wood 1 merged into wood 2 at 96) |
 | s12 cd | 37 | all bit-exact but the corpse: sleep 193 vs vanilla 194, 1.5e-5 m |
-| s12 cd2 | 37 | exact to 96, where vanilla re-drops the merged wood |
+| s12 cd2 | 37 | exact to 96, where both of vanilla's woods jump away |
 | s12 act (31 awake bodies) | 9 | 9 (solver batching with vehicles, stage 12 § 4) |
 
 Interaction counts (`ni`) match vanilla's on every step of bp1.

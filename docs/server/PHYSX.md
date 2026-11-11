@@ -157,7 +157,7 @@ not NVIDIA's: PhysX-Custom adds a BVH broadphase (type 4). Each dynamic shape ke
 box (± min(0.05, extent/8)), refitted only when its box leaves it, and pairs come from those
 boxes. Ours ports that rule (`cpp/core/bvh_broadphase.cpp`, patched into AABBManager by build.rs;
 `RSF_PX_BVH=0` = stock). With it, and the oracle's merges modelled, pile-r1 is bit-exact over all
-261 steps in 4 of 7 quiet boots (two more up to a re-drop the oracle can't follow, one but a
+261 steps in 4 of 7 quiet boots (two more up to step 96, where vanilla's woods jump away, one but a
 corpse's sleep step). physx11/r2 items: median 0.0042 → 0.0023 m.
 Details: research/physx-stage13.md.
 
