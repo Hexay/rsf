@@ -5,8 +5,10 @@
 use bevy_ecs::prelude::*;
 use rsf_net::NetReader;
 
+use rsf_deploy::signs;
+
 use super::access::{self, can_interact, can_update};
-use super::fields;
+use super::{fields, state};
 use crate::base::flags::{LOCKED, RESERVED1};
 use crate::deployable::ctx::{self, ReadOr, Rpc};
 use crate::entity::rpc_server::RpcError;
@@ -39,8 +41,7 @@ pub fn lock_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 /// port: Signage.UnLockSign — also PhotoFrame.UnLockSign and PartyBalloon.UnLockBalloon.
 #[crate::probe::hit]
 pub fn unlock_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    let signage = ctx::is(world, rpc.target, "Signage");
-    if !can_interact(world, rpc.player) || !access::can_unlock(world, rpc.player, rpc.target, signage) {
+    if !can_interact(world, rpc.player) || !access::can_unlock(world, rpc.player, rpc.target) {
         rpc.reject("CanUnlockSign");
         return Ok(());
     }
@@ -50,8 +51,8 @@ pub fn unlock_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: Signage.UpdateSign — frame index within `paintableSources`, a PNG within the prefab's
-/// limits (or none: the frame is cleared), then an update. The admin-only "from file" bit is
-/// honoured.
+/// limits (or none: the frame is cleared), `LogEdit`, then an update. The admin-only "from file"
+/// bit is honoured; an upload's CRC is not computed (`rsf_deploy::signs::update_slot`).
 #[crate::probe::hit]
 pub fn update_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !can_update(world, rpc.player, rpc.target) {
@@ -68,20 +69,29 @@ pub fn update_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if r.remaining() > 0 && r.bool().or_kick(rpc)? && !access::is_admin(world, rpc.player) {
         return Ok(());
     }
-    if let Some(png) = image {
+    if let Some(png) = &image {
         let w = fields::i32_or(world, rpc.target, "overrideMaxImageWidth", 0);
         let h = fields::i32_or(world, rpc.target, "overrideMaxImageHeight", 0);
         let (w, h) = (if w > 0 { w } else { 1024 }, if h > 0 { h } else { 1024 });
-        if !access::is_valid_png(&png, w, h) {
+        if !access::is_valid_png(png, w, h) {
             rpc.reject("IsValidPNG");
             return Ok(());
         }
     }
+    let crc = image.is_none().then_some(0);
+    log_edit(world, rpc, |env, s, p| signs::update_slot(env, s, frame as usize, crc, p.id, p.userid));
     ctx::update(world, rpc.target);
     Ok(())
 }
 
-/// port: PhotoFrame.UpdateSign — a valid 1024² PNG replaces the overlay, then an update.
+/// The family's edit with the RPC's player.
+fn log_edit(world: &mut World, rpc: &Rpc, f: impl FnOnce(&mut dyn rsf_deploy::env::Env, &mut signs::Sign, signs::Player)) {
+    let p = state::player(world, rpc.player);
+    state::edit(world, rpc.target, |env, s| f(env, s, p));
+}
+
+/// port: PhotoFrame.UpdateSign — a valid 1024² PNG replaces the overlay (its CRC not computed:
+/// kept), `LogEdit`, then an update.
 #[crate::probe::hit]
 pub fn photo_frame_update_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !can_update(world, rpc.player, rpc.target) {
@@ -90,6 +100,7 @@ pub fn photo_frame_update_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcEr
     }
     let image = bytes_or_null(&mut rpc.read(), rpc)?;
     if image.is_some_and(|png| access::is_valid_png(&png, 1024, 1024)) {
+        log_edit(world, rpc, |env, s, p| signs::log_edit(env, s, p.id, p.userid));
         ctx::update(world, rpc.target);
     }
     Ok(())
@@ -100,14 +111,16 @@ pub fn photo_frame_update_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcEr
 #[crate::probe::hit]
 pub fn neon_set_animation_speed(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let speed = rpc.read().f32().or_kick(rpc)?;
-    if speed.clamp(0.5, 5.0).is_nan() {
-        return Ok(());
+    let mut set = false;
+    state::edit(world, rpc.target, |_, s| set = s.neon.as_mut().is_some_and(|n| signs::set_animation_speed(n, speed)));
+    if set {
+        ctx::update(world, rpc.target);
     }
-    ctx::update(world, rpc.target);
     Ok(())
 }
 
-/// port: NeonSign.UpdateNeonColors — a frame within `paintableSources`, four colours, an update.
+/// port: NeonSign.UpdateNeonColors — a frame within `paintableSources`, four clamped colours into
+/// its lights, an update.
 #[crate::probe::hit]
 pub fn neon_update_colors(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !can_update(world, rpc.player, rpc.target) {
@@ -116,12 +129,19 @@ pub fn neon_update_colors(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> 
     }
     let mut r = rpc.read();
     let frame = r.i32().or_kick(rpc)?;
-    if frame < 0 || frame as usize >= fields::paintable_sources(world, rpc.target) {
+    let frames = fields::paintable_sources(world, rpc.target);
+    if frame < 0 || frame as usize >= frames {
         return Ok(());
     }
-    for _ in 0..4 {
-        read_color(&mut r, rpc)?;
+    let mut c = [[0.0; 4]; 4];
+    for x in &mut c {
+        *x = signs::clamp_color(read_color(&mut r, rpc)?);
     }
+    state::edit(world, rpc.target, |_, s| {
+        if let Some(l) = s.neon.as_mut().and_then(|n| signs::ensure_lights(n, frames).get_mut(frame as usize)) {
+            *l = signs::Lights { top_left: c[0], top_right: c[1], bottom_left: c[2], bottom_right: c[3] };
+        }
+    });
     ctx::update(world, rpc.target);
     Ok(())
 }

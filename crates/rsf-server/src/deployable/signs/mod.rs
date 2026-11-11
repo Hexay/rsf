@@ -4,8 +4,11 @@
 pub mod access;
 mod decor;
 mod fields;
+mod save;
+pub mod scenario;
 mod signage;
 mod spray;
+pub mod state;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
@@ -69,4 +72,6 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
 
 pub fn server_init(_world: &mut World, _e: Entity) {}
 
-pub fn save(_world: &World, _e: Entity, _info: SaveInfo, _msg: &mut ProtoEntity) {}
+pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+    save::save(world, e, info, msg);
+}

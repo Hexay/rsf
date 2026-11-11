@@ -1,0 +1,121 @@
+//! Signs: `Signage` (and `NeonSign`), `CarvablePumpkin` and `PhotoFrame` — who may edit, the
+//! edit history, texture slots, neon frame colours and what `Save` writes. Texture CRCs come from
+//! FileStorage, which the server does not run: an accepted upload is a slot the port keeps at its
+//! old value (docs/server/DEPLOYABLES.md § Signs).
+
+mod access;
+mod content;
+mod neon;
+mod save;
+
+pub use access::{can_lock_sign, can_unlock_sign, can_update_sign};
+pub use content::{clear_content, ensure_initialized, load_sign, log_edit, set_texture_crcs, update_slot};
+pub use neon::{Lights, Neon, clamp_color, ensure_lights, set_animation_speed};
+pub use save::{SignSave, owner_info, save_photo_frame, save_sign, should_network_owner_info, write_sync_var};
+
+use crate::flags::LOCKED;
+
+/// The class that declares the family's methods (vanilla copies them per class, with differences).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Class {
+    /// `Signage` and its `NeonSign`.
+    Signage,
+    CarvablePumpkin,
+    PhotoFrame,
+}
+
+impl Class {
+    /// From a type chain, most derived first.
+    pub fn of<'a>(mut chain: impl Iterator<Item = &'a str>) -> Option<Self> {
+        chain.find_map(|t| match t {
+            "Signage" => Some(Self::Signage),
+            "CarvablePumpkin" => Some(Self::CarvablePumpkin),
+            "PhotoFrame" => Some(Self::PhotoFrame),
+            _ => None,
+        })
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Signage => "Signage",
+            Self::CarvablePumpkin => "CarvablePumpkin",
+            Self::PhotoFrame => "PhotoFrame",
+        }
+    }
+
+    /// `textureIDs` slots (`Signage`, `CarvablePumpkin`) rather than one overlay CRC.
+    pub fn has_slots(self) -> bool {
+        self != Self::PhotoFrame
+    }
+}
+
+/// A sign's server state.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Sign {
+    pub id: u64,
+    pub class: Class,
+    pub flags: i32,
+    pub owner_id: u64,
+    /// `paintableSources.Length`.
+    pub texture_count: usize,
+    /// `textureIDs`; `None` before `EnsureInitialized`.
+    pub texture_ids: Option<Vec<u32>>,
+    /// `PhotoFrame._overlayTextureCrc`.
+    pub overlay_crc: u32,
+    /// `PhotoFrame._photoEntity.uid`.
+    pub photo_entity: u64,
+    pub edit_history: Vec<u64>,
+    /// `EaselId` (sync var 0 of `Signage` and `PhotoFrame`).
+    pub easel_id: u64,
+    /// `Signage.RequiredHeldEntity.itemid`.
+    pub required_held: Option<i32>,
+    /// `GetParentEntity() is RentableShop`: its `ShopOwnerId`.
+    pub rentable_shop_owner: Option<u64>,
+    pub neon: Option<Neon>,
+}
+
+impl Sign {
+    pub fn new(id: u64, class: Class, texture_count: usize, neon: bool) -> Self {
+        Self {
+            id,
+            class,
+            flags: 0,
+            owner_id: 0,
+            texture_count,
+            texture_ids: None,
+            overlay_crc: 0,
+            photo_entity: 0,
+            edit_history: Vec::new(),
+            easel_id: 0,
+            required_held: None,
+            rentable_shop_owner: None,
+            neon: neon.then(Neon::default),
+        }
+    }
+
+    pub fn locked(&self) -> bool {
+        self.flags & LOCKED != 0
+    }
+}
+
+/// The editing player, as the checks read it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Player {
+    pub id: u64,
+    pub userid: u64,
+    /// `BasePlayer.playerFlags`.
+    pub flags: i32,
+    /// The player's own `OwnerID` (a rentable shop's test).
+    pub owner_id: u64,
+    /// `GetHeldEntity().GetItem().info.itemid`.
+    pub held_item: Option<i32>,
+}
+
+impl Player {
+    pub const IS_ADMIN: i32 = 0x4;
+    pub const IS_DEVELOPER: i32 = 0x80;
+
+    pub fn admin_or_dev(&self) -> bool {
+        self.flags & (Self::IS_ADMIN | Self::IS_DEVELOPER) != 0
+    }
+}

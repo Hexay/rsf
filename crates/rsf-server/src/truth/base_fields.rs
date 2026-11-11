@@ -110,6 +110,8 @@ pub struct BaseFields {
     pub soil_saturation_max: Option<i32>,
     /// `PlanterBoxStatic`: `staticPlantsSpawnlist` (paths), `randomPerSlot`, `respawnCheckTimer`.
     pub static_planter: Option<(Vec<String>, bool, f32)>,
+    /// `Signage` / `CarvablePumpkin.paintableSources.Length` (no prefab sets `RequiredHeldEntity`).
+    pub paintable_sources: Option<usize>,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -240,6 +242,8 @@ impl BaseFields {
                 let list = v.get("staticPlantsSpawnlist").and_then(Value::as_array).into_iter().flatten();
                 (list.filter_map(Value::as_str).map(str::to_owned).collect(), b(v, "randomPerSlot", false), f(v, "respawnCheckTimer", 30.0))
             }),
+            paintable_sources: (is("Signage") || is("CarvablePumpkin"))
+                .then(|| v.get("paintableSources").and_then(Value::as_array).map_or(0, Vec::len)),
         }
     }
 }

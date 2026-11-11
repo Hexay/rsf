@@ -4932,6 +4932,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "rsf-deploy"
+version = "0.1.0"
+dependencies = [
+ "rsf-vectors",
+ "serde_json",
+]
+
+[[package]]
 name = "rsf-farm"
 version = "0.1.0"
 dependencies = [
@@ -5050,6 +5058,7 @@ dependencies = [
  "md-5",
  "rsf-antihack",
  "rsf-client",
+ "rsf-deploy",
  "rsf-farm",
  "rsf-map",
  "rsf-net",

@@ -41,6 +41,33 @@ Kicks follow vanilla only where its coverage shows them (`ServerDeleteVoicemail`
 voicemail list, `BuyItem` past the order list). `BoomBox.ServerTogglePlay` reads with
 `Stream.ReadByte` (−1 past the end), so an empty call is not a kick.
 
+## Signs (`crates/rsf-deploy` `signs`)
+
+Engine-free port of Signage (+NeonSign), CarvablePumpkin and PhotoFrame: Can{Update,Unlock,Lock}Sign,
+LogEdit, EnsureInitialized, Set/ClearTextureCRCs, Load, Save (`sign` / `photoFrame` / `neonSign`),
+ShouldNetworkOwnerInfo (`ownerInfo` for every viewer and on disk), the `EaselId` sync var, neon
+colours and speed. `signs/state.rs` builds a sign from prefab (`paintable_sources`), flags, owner
+and a restored record, and keeps a `SignState` only after an edit (no archetype move otherwise);
+`signs/save.rs` is the Save part. `BasePlayer.CanBuild` is the one engine leaf (`rsf_deploy::env`).
+
+- Vectors: `data/vector-probes/signs.toml` + `data/scenarios/signs.txt` (signs, neon, photo frame,
+  pumpkin, skull trophy, fish mount and a bare `player.prefab`); capture
+  `SYSTEM=signs FRAMES=800 tools/vectors-run.sh`; `cargo test -p rsf-deploy --test vectors`.
+  RPC bodies take an `RPCMessage` the probe can't record: the scenario calls the helpers directly.
+- World check (2026-11-11, lockstep, `rsf.end` at 800): `sign.imageIds` (cleared → `[]`), `ownerInfo`,
+  `syncVars`, `neonSign`, `photoFrame`, Locked/Reserved3 flags and OwnerID equal vanilla's. Differ:
+  editHistory 5 vs 0 (vanilla's bare player gets a bot userID from `BasePlayer.ServerInit` /
+  `ReserveBotIds`; ours spawns no player for `player.prefab`, so the scenario's admin step also
+  can't run); n1's history absent in vanilla (its `_SaveCache` was warmed before `LogEdit`, which
+  sends no update; ours does not model stale save caches); IOEntity `ioEntity` slot names,
+  StorageContainer `maxStackSize`, container uids, spawn height ulps (other layers). A
+  subclass's own sync vars (OrnateFrame, ShutterFrame) follow EaselId: Save rewrites only its 8 bytes.
+- Deferred: FileStorage (upload CRCs = CRC32 of bytes + type byte, the Load pass that clears ids
+  whose file is gone and unlocks), editHistory networked for restored Signage, rentable shop
+  parents, FishMount.Save (`simpleInt` needs ItemModFishable), SkullTrophy.Save (network names of
+  its item), HeadEntity/PaintedItemStorageEntity/Cassette, BoomBox.CurrentRadioIp, easels,
+  neon animation (power-driven frame loop), `AdminsCanAlwaysUpdateSigns` as a convar.
+
 ## Replays (2026-10-30, branch on master 662b164)
 
 `tools/replay-gate.sh`: 0/144, 0/116, 0/509, 0/64, 0/139, 0 ForcePosition. Botfarm batch-3

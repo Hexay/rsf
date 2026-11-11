@@ -1,7 +1,7 @@
 //! `+rsf.scenario <file>`: tools/tap Scenario.cs's directed scenarios on ours — lines
 //! `<frame> <command>` run that many sim frames after boot (`+rsf.lockstep` makes a frame vanilla
 //! det mode's), console commands or the scenario helpers: `rsf.spawn`, `rsf.plant` (Spawn, then
-//! SetParent), `rsf.set`/`rsf.call` for the farming members data/scenarios/farming.txt uses, and
+//! SetParent), `rsf.set`/`rsf.call` for the farming and signs members their scenarios use, and
 //! `rsf.end` (save to `+rsf.persist`, exit). Replies log as vanilla's `[rsf-tap] scenario` lines.
 
 use std::collections::HashMap;
@@ -104,14 +104,37 @@ fn plant(world: &mut World, tag: &str, parent: &str, path: &str, local: [f32; 3]
 }
 
 fn set(world: &mut World, tag: &str, field: &str, value: &str) -> String {
-    let (Some(id), Ok(v)) = (find(world, tag).and_then(|e| net_id(world, e)), value.parse::<i32>()) else { return format!("rsf.set: bad {tag} {value}") };
+    let Some(e) = find(world, tag) else { return format!("rsf.set: no {tag}") };
+    let bad = || format!("rsf.set: bad {tag} {value}");
     match field {
         "soilSaturation" => {
+            let (Some(id), Ok(v)) = (net_id(world, e), value.parse::<i32>()) else { return bad() };
             with_farm(world, |fm, _| fm.planters.get_mut(&id).map(|p| p.soil_saturation = v));
-            "rsf.set ok".into()
         }
-        _ => format!("rsf.set: no field {field}"),
+        "<OwnerID>k__BackingField" => {
+            let Ok(v) = value.parse::<u64>() else { return bad() };
+            crate::deployable::signs::access::set_owner(world, e, v);
+        }
+        "playerFlags" if value == "IsAdmin" => {
+            let Some(mut p) = world.get_mut::<crate::entity::player::Player>(e) else { return bad() };
+            p.flags = crate::entity::player::flags::IS_ADMIN;
+        }
+        _ => return format!("rsf.set: no field {field}"),
     }
+    "rsf.set ok".into()
+}
+
+/// `BaseEntity.Flags` by name.
+fn flag(name: &str) -> Option<i32> {
+    use crate::base::flags::*;
+    Some(match name {
+        "On" => ON,
+        "Locked" => LOCKED,
+        "Reserved1" => RESERVED1,
+        "Reserved3" => RESERVED3,
+        "Busy" => BUSY,
+        _ => return None,
+    })
 }
 
 /// `PlantProperties.State` by name.
@@ -122,17 +145,28 @@ fn state(name: &str) -> Option<i32> {
 fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
     let Some(e) = find(world, tag) else { return format!("rsf.call: no {tag}") };
     let Some(id) = net_id(world, e) else { return format!("rsf.call: no net id {tag}") };
-    let flag = |i: usize| args.get(i).is_some_and(|a| a.eq_ignore_ascii_case("true"));
+    let flag_arg = |i: usize| args.get(i).is_some_and(|a| a.eq_ignore_ascii_case("true"));
+    let player = args.first().and_then(|t| find(world, t));
+    if let Some(reply) = crate::deployable::signs::scenario::call(world, e, method, player) {
+        return format!("rsf.call {method} -> {reply}");
+    }
     let done = match method {
-        "SetFlagLocal" if args.first().map(String::as_str) == Some("On") => {
-            crate::base::flags::set_local(world, e, crate::base::flags::ON, flag(1));
+        "SetFlagLocal" => match args.first().and_then(|f| flag(f)) {
+            Some(f) => {
+                crate::base::flags::set_local(world, e, f, flag_arg(1));
+                true
+            }
+            None => false,
+        },
+        "Kill" => {
+            crate::entity::kill::kill(world, e);
             true
         }
         "Fertilize" => with_farm(world, |fm, env| rsf_farm::growth::fertilize(fm, env, id)).is_some(),
-        "PickFruit" => with_farm(world, |fm, env| rsf_farm::harvest::pick_fruit(fm, env, id, None, flag(1))).is_some(),
+        "PickFruit" => with_farm(world, |fm, env| rsf_farm::harvest::pick_fruit(fm, env, id, None, flag_arg(1))).is_some(),
         "RemoveDying" => with_farm(world, |fm, env| rsf_farm::harvest::remove_dying(fm, env, id, None)).is_some(),
         "ChangeState" => match args.first().and_then(|s| state(s)) {
-            Some(s) => with_farm(world, |fm, env| rsf_farm::growth::change_state(fm, env, id, s, flag(1), false)).is_some(),
+            Some(s) => with_farm(world, |fm, env| rsf_farm::growth::change_state(fm, env, id, s, flag_arg(1), false)).is_some(),
             None => false,
         },
         _ => false,

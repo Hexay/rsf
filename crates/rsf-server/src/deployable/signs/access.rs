@@ -43,12 +43,18 @@ fn locked(world: &World, e: Entity) -> bool {
     super::super::ctx::has(world, e, crate::base::flags::LOCKED)
 }
 
-/// port: PhotoFrame.CanUpdateSign — also OrnateFrame.CanUpdateFrame, PartyBalloon.CanUpdateBalloon,
-/// WantedPoster.CanUpdateSign and Signage.CanUpdateSign under `AdminsCanAlwaysUpdateSigns`
-/// (true), without Signage's `RequiredHeldEntity` (none of its prefabs sets one) and rentable
-/// shop parents.
+/// `Signage.AdminsCanAlwaysUpdateSigns` (a replicated convar ours does not expose).
+const ADMINS_CAN_ALWAYS_UPDATE_SIGNS: bool = true;
+
+/// port: Signage.CanUpdateSign — also CarvablePumpkin/PhotoFrame.CanUpdateSign through
+/// `rsf_deploy::signs` (rentable shop parents not linked: none), and for the rest of the family
+/// OrnateFrame.CanUpdateFrame, PartyBalloon.CanUpdateBalloon, WantedPoster.CanUpdateSign.
 #[crate::probe::hit]
 pub fn can_update(world: &World, player: Entity, e: Entity) -> bool {
+    if let Some(s) = super::state::current(world, e) {
+        let p = super::state::player(world, player);
+        return rsf_deploy::signs::can_update_sign(&mut super::state::WorldEnv(world), &s, &p, ADMINS_CAN_ALWAYS_UPDATE_SIGNS);
+    }
     if is_admin(world, player) {
         return true;
     }
@@ -61,11 +67,24 @@ pub fn can_update(world: &World, player: Entity, e: Entity) -> bool {
     true
 }
 
-/// port: Signage.CanUnlockSign — `Reserved3` keeps a sign locked.
+/// port: Signage.CanUnlockSign — also CarvablePumpkin/PhotoFrame.CanUnlockSign
+/// (`rsf_deploy::signs`); PartyBalloon's: locked and `CanUpdateBalloon`.
 #[crate::probe::hit]
-pub fn can_unlock(world: &World, player: Entity, e: Entity, signage: bool) -> bool {
-    let reserved3 = signage && super::super::ctx::has(world, e, crate::base::flags::RESERVED3);
-    locked(world, e) && !reserved3 && can_update(world, player, e)
+pub fn can_unlock(world: &World, player: Entity, e: Entity) -> bool {
+    if let Some(s) = super::state::current(world, e) {
+        let p = super::state::player(world, player);
+        return rsf_deploy::signs::can_unlock_sign(&mut super::state::WorldEnv(world), &s, &p, ADMINS_CAN_ALWAYS_UPDATE_SIGNS);
+    }
+    locked(world, e) && can_update(world, player, e)
+}
+
+/// port: Signage.CanLockSign — also CarvablePumpkin/PhotoFrame.CanLockSign (`rsf_deploy::signs`;
+/// vanilla's RPCs check `CanUpdateSign`, this is for the scenario and plugins).
+#[crate::probe::hit]
+pub fn can_lock(world: &World, player: Entity, e: Entity) -> Option<bool> {
+    let s = super::state::current(world, e)?;
+    let p = super::state::player(world, player);
+    Some(rsf_deploy::signs::can_lock_sign(&mut super::state::WorldEnv(world), &s, &p, ADMINS_CAN_ALWAYS_UPDATE_SIGNS))
 }
 
 /// port: ImageProcessing.IsValidPNG
