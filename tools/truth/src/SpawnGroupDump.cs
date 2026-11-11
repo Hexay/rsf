@@ -4,39 +4,148 @@ using UnityEngine;
 namespace Rsf.Truth
 {
     /// <summary>
-    /// spawngroups.json: every <c>SpawnGroup</c> (and subclass), <c>IndividualSpawner</c> and
-    /// <c>PuzzleReset</c> of the loaded world, with fields, world pose, root (a monument's prefab
-    /// path) and root-space pose, and each group's spawn points (<c>GetComponentsInChildren</c>
-    /// order, as Awake collects them). Monument prefabs don't load through FindPrefab
-    /// (RadiationDump): run it on the world the data is for (SEED/SIZE).
+    /// spawngroups.json: every <c>SpawnGroup</c> (and subclass), <c>IndividualSpawner</c>,
+    /// <c>PuzzleReset</c> and <c>WakeAIZ</c> of the loaded world, with fields, world pose, root (a
+    /// monument's prefab path) and root-space pose, each group's spawn points (Awake's array) and
+    /// SpawnHandler index; the NPCDwelling prefabs groups spawn, with their own groups in prefab
+    /// space; and the NPC prefabs groups spawn. Monument prefabs don't load through FindPrefab
+    /// (RadiationDump): run it on the world the data is for (SEED/SIZE, recorded as `seed`/`size`).
     /// </summary>
     internal static class SpawnGroupDump
     {
         public static void SpawnGroups(Out o)
         {
             var ser = new Ser(maxDepth: 2, maxList: 64);
+            // SpawnHandler.SpawnGroups (Awake order): SpawnGroupTick walks it one group a frame
+            var handler = (System.Collections.IEnumerable)HarmonyLib.AccessTools.Field(typeof(SpawnHandler), "SpawnGroups").GetValue(SingletonComponent<SpawnHandler>.Instance);
+            var order = new Dictionary<Object, int>();
+            foreach (var x in handler) order[(Object)x] = order.Count;
             var groups = new List<object>();
             foreach (var g in Object.FindObjectsByType<SpawnGroup>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 var rec = Pose(ser, g, g.transform);
+                rec["$handlerIndex"] = order.TryGetValue(g, out var gi) ? gi : -1;
+                // Awake's `spawnPoints` (active children then); a point's GameObject may be off now
+                var awake = (BaseSpawnPoint[])HarmonyLib.AccessTools.Field(typeof(SpawnGroup), "spawnPoints").GetValue(g);
                 var points = new List<object>();
-                foreach (var p in g.GetComponentsInChildren<BaseSpawnPoint>()) points.Add(Pose(ser, p, p.transform));
+                foreach (var p in awake ?? g.GetComponentsInChildren<BaseSpawnPoint>(true)) points.Add(Pose(ser, p, p.transform));
                 rec["$points"] = points;
-                rec["$registered"] = HarmonyLib.AccessTools.Field(typeof(SpawnGroup), "spawnPoints").GetValue(g) != null;
+                rec["$registered"] = awake != null;
                 rec["$population"] = g.currentPopulation;
                 groups.Add(rec);
             }
             var individuals = new List<object>();
             foreach (var s in Object.FindObjectsByType<IndividualSpawner>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                individuals.Add(Pose(ser, s, s.transform));
+            {
+                var rec = Pose(ser, s, s.transform);
+                rec["$handlerIndex"] = order.TryGetValue(s, out var si) ? si : -1;
+                individuals.Add(rec);
+            }
             var puzzles = new List<object>();
             foreach (var r in Object.FindObjectsByType<PuzzleReset>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 puzzles.Add(Pose(ser, r, r.transform));
+            var seen = new HashSet<string>();
+            var prefabs = Dwellings(ser, seen);
             var tree = Out.Obj();
+            tree["seed"] = World.Seed;
+            tree["size"] = World.Size;
+            tree["wakes"] = Wakes(ser);
+            tree["npcs"] = Npcs(seen);
+            tree["prefabs"] = prefabs;
             tree["groups"] = groups;
             tree["individuals"] = individuals;
             tree["puzzles"] = puzzles;
             o.Write("spawngroups.json", tree, groups.Count);
+        }
+
+        /// <summary>Entity prefabs the groups spawn that carry groups (NPCDwelling's), in prefab space.</summary>
+        private static List<object> Dwellings(Ser ser, HashSet<string> seen)
+        {
+            var prefabs = new List<object>();
+            foreach (var g in Object.FindObjectsByType<SpawnGroup>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                if (g.prefabs == null) continue;
+                foreach (var e in g.prefabs)
+                {
+                    var path = e?.prefab?.resourcePath;
+                    if (string.IsNullOrEmpty(path) || !seen.Add(path)) continue;
+                    var go = Game.Prefab(path);
+                    if (go == null) continue;
+                    var inner = new List<object>();
+                    foreach (var sg in go.GetComponentsInChildren<SpawnGroup>(true))
+                    {
+                        var rec = Local(ser, sg, sg.transform, go.transform);
+                        var points = new List<object>();
+                        foreach (var p in sg.GetComponentsInChildren<BaseSpawnPoint>()) points.Add(Local(ser, p, p.transform, go.transform));
+                        rec["$points"] = points;
+                        inner.Add(rec);
+                    }
+                    var ent = go.GetComponent<BaseEntity>();
+                    if (inner.Count == 0 && !(ent is NPCDwelling)) continue;
+                    var prec = Out.Obj();
+                    prec["path"] = path;
+                    prec["$type"] = ent != null ? ent.GetType().Name : "";
+                    if (ent is NPCDwelling dw)
+                    {
+                        prec["NPCSpawnChance"] = dw.NPCSpawnChance;
+                        prec["npcSpawner"] = dw.npcSpawner != null ? VehicleDump.Path(dw.npcSpawner.transform, go.transform) : null;
+                        var nested = new List<object>();
+                        foreach (var sg in dw.spawnGroups) nested.Add(sg != null ? VehicleDump.Path(sg.transform, go.transform) : null);
+                        prec["spawnGroups"] = nested;
+                    }
+                    prec["groups"] = inner;
+                    prefabs.Add(prec);
+                }
+            }
+            return prefabs;
+        }
+
+        /// <summary>NPCs any group spawns: EquipLoadout's Range(0, loadouts.Length), the navmesh requirement.</summary>
+        private static SortedDictionary<string, object> Npcs(HashSet<string> seen)
+        {
+            var npcs = Out.Obj();
+            var all = new List<SpawnGroup>(Object.FindObjectsByType<SpawnGroup>(FindObjectsInactive.Include, FindObjectsSortMode.None));
+            foreach (var path in seen)
+            {
+                var go = Game.Prefab(path);
+                if (go != null) all.AddRange(go.GetComponentsInChildren<SpawnGroup>(true));
+            }
+            foreach (var g in all)
+            {
+                if (g.prefabs == null) continue;
+                foreach (var e in g.prefabs)
+                {
+                    var path = e?.prefab?.resourcePath;
+                    if (string.IsNullOrEmpty(path) || npcs.ContainsKey(path)) continue;
+                    var npc = Game.Prefab(path)?.GetComponent<NPCPlayer>();
+                    if (npc == null) continue;
+                    var rec = Out.Obj();
+                    rec["loadouts"] = npc.loadouts?.Length ?? 0;
+                    var nav = npc.GetComponent<BaseNavigator>();
+                    rec["navmesh"] = npc.GetComponent<Rust.Ai.Gen2.RustNavMeshAgent>() != null && (nav == null || nav.CanUseNavMesh);
+                    npcs[path] = rec;
+                }
+            }
+            return npcs;
+        }
+
+        private static List<object> Wakes(Ser ser)
+        {
+            var wakes = new List<object>();
+            foreach (var w in Object.FindObjectsByType<WakeAIZ>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                wakes.Add(Pose(ser, w, w.transform));
+            return wakes;
+        }
+
+        private static SortedDictionary<string, object> Local(Ser ser, Object c, Transform tf, Transform root)
+        {
+            var d = ser.Expand(c);
+            d["$type"] = c.GetType().Name;
+            d["$path"] = VehicleDump.Path(tf, root);
+            d["$active"] = tf.gameObject.activeSelf;
+            d["$position"] = ser.Value(root.InverseTransformPoint(tf.position));
+            d["$rotation"] = ser.Value(Quaternion.Inverse(root.rotation) * tf.rotation);
+            return d;
         }
 
         private static SortedDictionary<string, object> Pose(Ser ser, Object c, Transform tf)

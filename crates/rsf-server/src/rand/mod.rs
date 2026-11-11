@@ -162,10 +162,12 @@ pub fn recorded(world: &World, site: &str) -> bool {
     world.get_resource::<Draws>().is_some_and(|d| d.sites.contains_key(site))
 }
 
-/// `site`'s pinned draw when the recording has its calls, else [`sim_draw`].
-fn draw<R>(
+/// `site`'s pinned draw when the recording has its calls, else [`sim_draw`] under lockstep fill
+/// key `key` (the census names the innermost vanilla method, recordings the outer one).
+fn draw_keyed<R>(
     world: &mut World,
     site: &str,
+    key: &str,
     at: &Location,
     pin: impl Fn(&mut UnityRandom) -> R,
     sim: impl FnOnce(&mut SimRng) -> R,
@@ -174,7 +176,19 @@ fn draw<R>(
         log::record(world, site, Gen::Pin(call), s0, s1, at);
         return r;
     }
-    sim_draw(world, site, site, at, pin, sim)
+    sim_draw(world, site, key, at, pin, sim)
+}
+
+/// [`range`] filled as census key `key` under lockstep ([`draw_keyed`]).
+#[track_caller]
+pub fn range_as(world: &mut World, site: &str, key: &str, min: f32, max: f32) -> f32 {
+    draw_keyed(world, site, key, Location::caller(), |g| g.range(min, max), |g| g.range(min, max))
+}
+
+/// [`range_int`] filled as census key `key` under lockstep ([`draw_keyed`]).
+#[track_caller]
+pub fn range_int_as(world: &mut World, site: &str, key: &str, min: i32, max: i32) -> i32 {
+    draw_keyed(world, site, key, Location::caller(), |g| g.range_int(min, max), |g| g.range_int(min, max))
 }
 
 /// An unpinned draw: lockstep's [`shared`] stream (`unity`, fill key `key`), else `sim` over
@@ -213,13 +227,13 @@ pub fn keyed_range(world: &mut World, site: &str, key: &str, min: f32, max: f32)
 /// `Random.value` in `site`.
 #[track_caller]
 pub fn value(world: &mut World, site: &str) -> f32 {
-    draw(world, site, Location::caller(), UnityRandom::value, SimRng::value)
+    draw_keyed(world, site, site, Location::caller(), UnityRandom::value, SimRng::value)
 }
 
 /// `Random.Range(float, float)` in `site`.
 #[track_caller]
 pub fn range(world: &mut World, site: &str, min: f32, max: f32) -> f32 {
-    draw(world, site, Location::caller(), |g| g.range(min, max), |g| g.range(min, max))
+    draw_keyed(world, site, site, Location::caller(), |g| g.range(min, max), |g| g.range(min, max))
 }
 
 /// `Random.Range(float, float)` in `site` from its own stream even when the recording has the
@@ -254,13 +268,13 @@ pub fn range_after_recorded(world: &mut World, site: &str, min: f32, max: f32) -
 /// `Random.Range(int, int)` in `site`.
 #[track_caller]
 pub fn range_int(world: &mut World, site: &str, min: i32, max: i32) -> i32 {
-    draw(world, site, Location::caller(), |g| g.range_int(min, max), |g| g.range_int(min, max))
+    draw_keyed(world, site, site, Location::caller(), |g| g.range_int(min, max), |g| g.range_int(min, max))
 }
 
 /// `Random.insideUnitCircle` in `site` (unpinned: rejection-sampled over [`SimRng`]).
 #[track_caller]
 pub fn inside_unit_circle(world: &mut World, site: &str) -> (f32, f32) {
-    draw(world, site, Location::caller(), UnityRandom::inside_unit_circle, |rng| loop {
+    draw_keyed(world, site, site, Location::caller(), UnityRandom::inside_unit_circle, |rng| loop {
         let (x, y) = (rng.range(-1.0, 1.0), rng.range(-1.0, 1.0));
         if x * x + y * y <= 1.0 {
             return (x, y);
@@ -271,7 +285,7 @@ pub fn inside_unit_circle(world: &mut World, site: &str) -> (f32, f32) {
 /// `Random.insideUnitSphere` in `site` (unpinned: rejection-sampled over [`SimRng`]).
 #[track_caller]
 pub fn inside_unit_sphere(world: &mut World, site: &str) -> [f32; 3] {
-    draw(world, site, Location::caller(), UnityRandom::inside_unit_sphere, |rng| loop {
+    draw_keyed(world, site, site, Location::caller(), UnityRandom::inside_unit_sphere, |rng| loop {
         let p = [rng.range(-1.0, 1.0), rng.range(-1.0, 1.0), rng.range(-1.0, 1.0)];
         if p.iter().map(|c| c * c).sum::<f32>() <= 1.0 {
             return p;

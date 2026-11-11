@@ -221,6 +221,9 @@ fn remove_expired(world: &mut World) {
 /// The action: ours' port where there is one; the rest are cadence only (`determinism::start`).
 fn run(world: &mut World, a: InvokeAction) {
     let e = a.key.sender;
+    if crate::spawn_group::run(world, a.key.method, e) {
+        return;
+    }
     match a.key.method {
         "NPCShopKeeper.DelayedSleepEnd" => npc_end_sleeping(world, a),
         "BasePlayer.TeamUpdate" if world.get::<super::player::Player>(e).is_some() => {
