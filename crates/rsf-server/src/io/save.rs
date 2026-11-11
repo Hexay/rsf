@@ -27,10 +27,9 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     for (p, s) in io.inputs.iter_mut().zip(&n.inputs) {
         connect(p, s);
     }
-    for (p, s) in io.outputs.iter_mut().zip(&n.outputs) {
+    for (k, (p, s)) in io.outputs.iter_mut().zip(&n.outputs).enumerate() {
         connect(p, s);
-        // IOSlot.Clear drops the line; IoProto keeps the last one until the next ConnectTo
-        if s.connected.is_none() {
+        if proto.1.get(k).copied().flatten() != s.connected {
             p.line_point_list.clear();
             p.line_anchor_list.clear();
         }

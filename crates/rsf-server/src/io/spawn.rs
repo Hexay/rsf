@@ -2,7 +2,7 @@
 //! `Init`, and `DoServerDestroy`'s `Shutdown`.
 
 use bevy_ecs::prelude::*;
-use rsf_io::graph::Node;
+use rsf_io::graph::{IoType, Node, Slot};
 use rsf_io::kind::Kind;
 use rsf_proto::generated::protobuf::{IOEntity as ProtoIo, IOEntityIOConnection as ProtoSlot};
 use serde_json::{Map, Value};
@@ -13,9 +13,10 @@ use crate::entity::Networkable;
 use crate::persist::load::SavedRecord;
 
 /// The entity's `IOSlot`s as the network and disk forms carry them (wire visuals included);
-/// connections and class fields come from the node when saving (`super::save`).
+/// connections and class fields come from the node when saving (`super::save`). `.1`: per output,
+/// the far end its line was drawn to (`IOSlot.Clear` drops the line once that wire goes).
 #[derive(Component, Debug, Clone, Default)]
-pub struct IoProto(pub ProtoIo);
+pub struct IoProto(pub ProtoIo, pub Vec<Option<u64>>);
 
 /// `WireTool.WireColour` by name.
 fn colour(name: &str) -> i32 {
@@ -42,20 +43,46 @@ fn template(fields: &Map<String, Value>) -> ProtoIo {
                 .collect()
         })
     };
-    ProtoIo { inputs: slots("inputs"), outputs: slots("outputs"), ..Default::default() }
+    let num = |k: &str| fields.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+    // CardReader.Save: accessLevel, accessDuration (absent elsewhere)
+    ProtoIo {
+        inputs: slots("inputs"),
+        outputs: slots("outputs"),
+        generic_int1: num("accessLevel") as i32,
+        generic_float1: num("accessDuration") as f32,
+        ..Default::default()
+    }
 }
 
-/// port: IOEntity.Load(fromDisk) — outputs keep their wire unless it has no line points (inputs
-/// are rebuilt by the far end's `Init`); then the classes' generic fields.
+/// port: IOEntity.Load(fromDisk) — the saved outputs replace the prefab's (a different non-zero
+/// count resizes them); `IOSlot.Clear` on a lineless one is overwritten by the saved ref right
+/// after, so every wire stays. Then the classes' generic fields.
 #[crate::probe::hit]
 fn load(node: &mut Node, saved: &ProtoIo, proto: &mut ProtoIo) {
+    let n = saved.outputs.len();
+    if n > 0 && n != node.outputs.len() {
+        let blank = Slot { connected: None, connected_to_slot: 0, ty: IoType::Electric, main_power_slot: false, root_connections_only: false };
+        node.outputs.resize(n, blank);
+        proto.outputs.resize_with(n, Default::default);
+    }
     for (k, c) in saved.outputs.iter().enumerate() {
         let (Some(s), Some(p)) = (node.outputs.get_mut(k), proto.outputs.get_mut(k)) else { continue };
-        let id = c.connected_id.0;
-        let wired = !c.line_point_list.is_empty() && id != 0;
-        s.connected = wired.then_some(id);
+        s.ty = IoType::from_i64(c.r#type.into()).unwrap_or(s.ty);
+        s.connected = (c.connected_id.0 != 0).then_some(c.connected_id.0);
         s.connected_to_slot = c.connected_to_slot;
         *p = c.clone();
+    }
+    // vanilla rebuilds inputs from the far end's Init; a far end rsf-io lacks has none, so the
+    // saved refs stand in (Init rewrites the same values where it runs)
+    for (k, c) in saved.inputs.iter().enumerate() {
+        let (Some(s), Some(p)) = (node.inputs.get_mut(k), proto.inputs.get_mut(k)) else { continue };
+        s.connected = (c.connected_id.0 != 0).then_some(c.connected_id.0);
+        s.connected_to_slot = c.connected_to_slot;
+        p.origin_position = c.origin_position.clone();
+        p.origin_rotation = c.origin_rotation.clone();
+    }
+    if let (Kind::DoorManipulator(d), id) = (&mut node.kind, saved.generic_ent_ref1.0) {
+        d.target_door = (id != 0).then_some(id);
     }
     let (i1, f1, f2) = (saved.generic_int1, saved.generic_float1, saved.generic_float2);
     match &mut node.kind {
@@ -65,6 +92,7 @@ fn load(node: &mut Node, saved: &ProtoIo, proto: &mut ProtoIo) {
         Kind::RfBroadcaster { frequency } | Kind::RfReceiver { frequency } => *frequency = i1,
         Kind::PressButton(p) => p.press_duration = f1,
         Kind::DoorManipulator(d) => d.power_action = i1,
+        Kind::CardReader => (proto.generic_int1, proto.generic_float1) = (i1, f1),
         _ => {}
     }
 }
@@ -85,7 +113,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
     let receiver = matches!(node.kind, Kind::RfReceiver { .. });
     let battery = matches!(node.kind, Kind::Battery(_));
-    world.entity_mut(e).insert(IoProto(proto));
+    let owners = node.outputs.iter().map(|s| s.connected).collect();
+    world.entity_mut(e).insert(IoProto(proto, owners));
     world.get_resource_or_init::<IoState>().ents.insert(id, e);
     let loading = world.get_resource::<crate::stability::LoadingSave>().is_some();
     with_io(world, |io| {
@@ -123,6 +152,7 @@ pub fn post_server_load(world: &mut World) {
         for id in ids {
             rsf_io::conn::init(io, id);
         }
+        rsf_io::tick::settle(io);
     });
 }
 

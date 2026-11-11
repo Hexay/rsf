@@ -145,6 +145,13 @@ fn connect_lines(world: &mut World, output: Entity, input: Entity, m: &WireConne
     let (k_in, k_out) = (m.input_index as usize, m.output_index as usize);
     let dir = check::handle_direction(world, input, k_in);
     let (origin, euler) = world.get::<Transform>(output).map_or((PVec3::default(), PVec3::default()), |t| (t.position.proto(), t.rotation.proto()));
+    let far = world.get::<crate::entity::Networkable>(input).map(|n| n.id.0);
+    if let Some(mut p) = world.get_mut::<IoProto>(output) {
+        if p.1.len() <= k_out {
+            p.1.resize(k_out + 1, None);
+        }
+        p.1[k_out] = far;
+    }
     if let Some(mut p) = world.get_mut::<IoProto>(input)
         && let Some(s) = p.0.inputs.get_mut(k_in)
     {

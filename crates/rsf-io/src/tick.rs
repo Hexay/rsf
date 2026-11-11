@@ -2,7 +2,7 @@
 //! then the IO entities' invokes (`InvokeHandler.LateUpdate`). Budgets are wall time in vanilla;
 //! each queue here runs to the end (vanilla's behaviour under RSF_DETERMINISM).
 
-use crate::graph::{Clock, Io};
+use crate::graph::{Clock, Io, RESERVED8};
 use crate::kind::Kind;
 use crate::{base, battery, doors, gates, monument, switches};
 
@@ -15,6 +15,61 @@ pub fn frame(io: &mut Io, clock: Clock) {
         }
     }
     base::process_queue(io);
+}
+
+/// A restored graph's energies as the live server had them. A save keeps flags but not
+/// `currentEnergy`, so the roots' first push after a load would be a change everywhere and redo
+/// flags live vanilla had settled otherwise (PuzzleReset's `ResetIOState` clears On without an
+/// input change). Roots push until quiet; flags, timing, invokes, queues, RNG and sends go back.
+pub fn settle(io: &mut Io) {
+    infer_staged_generators(io);
+    let before = io.nodes.clone();
+    let (invokes, queues, rng, clock) = (io.invokes.clone(), io.queues.clone(), io.rng, io.clock);
+    let roots: Vec<u64> = io.nodes.iter().filter(|(_, n)| n.kind.is_root()).map(|(&id, _)| id).collect();
+    for id in roots {
+        base::mark_dirty_force_update_outputs(io, id);
+    }
+    for _ in 0..64 {
+        if io.queues.iter().all(|q| q.is_empty()) {
+            break;
+        }
+        // past every responsetime gate
+        io.clock.realtime += 1.0;
+        io.clock.frame += 1;
+        base::process_queue(io);
+    }
+    for (id, n) in &mut io.nodes {
+        let Some(b) = before.get(id) else { continue };
+        n.flags = b.flags;
+        n.last_update_time = b.last_update_time;
+        n.last_update_blocked_frame = b.last_update_blocked_frame;
+        n.changed_count = b.changed_count;
+        n.last_change_time = b.last_change_time;
+    }
+    (io.invokes, io.queues, io.rng, io.clock) = (invokes, queues, rng, clock);
+    io.sends.clear();
+}
+
+/// Monument generators (powergrid lighting) carry `requiredPowergridStage` per scene instance,
+/// which neither entities.json nor the save holds. A powergrid-capable generator (PoweredOff when
+/// the grid is off) whose wired consumers were all saved without HasPower is taken as staged
+/// above the current stage: it outputs 0, as live vanilla's did.
+fn infer_staged_generators(io: &mut Io) {
+    let staged: Vec<u64> = io
+        .nodes
+        .iter()
+        .filter(|(_, n)| matches!(&n.kind, Kind::Generator(g) if g.if_powergrid_disabled == 0 && g.required_powergrid_stage == 0))
+        .filter(|(_, n)| {
+            let far: Vec<&crate::graph::Node> = n.outputs.iter().filter_map(|s| s.connected.and_then(|c| io.nodes.get(&c))).collect();
+            !far.is_empty() && far.iter().all(|f| !f.has(RESERVED8))
+        })
+        .map(|(&id, _)| id)
+        .collect();
+    for id in staged {
+        if let Kind::Generator(g) = &mut io.m(id).kind {
+            g.required_powergrid_stage = 1;
+        }
+    }
 }
 
 /// `InvokeHandler.LateUpdate` for the IO entities' actions.
