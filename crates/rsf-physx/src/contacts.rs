@@ -32,7 +32,12 @@ pub struct PairReport {
     pub a: i32,
     pub b: i32,
     pub points: Vec<Point>,
+    /// PxPairFlag touch bits (ours only).
+    pub events: u32,
 }
+
+/// PxPairFlag::eNOTIFY_TOUCH_FOUND.
+pub const TOUCH_FOUND: u32 = 1 << 2;
 
 impl World {
     /// The pairs PhysX reported in the last step(s), in report order.
@@ -44,7 +49,7 @@ impl World {
             let empty = r.pt == Point::default();
             match out.last_mut() {
                 Some(p) if p.a == r.a && p.b == r.b && !empty => p.points.push(r.pt),
-                _ => out.push(PairReport { a: r.a, b: r.b, points: if empty { Vec::new() } else { vec![r.pt] } }),
+                _ => out.push(PairReport { a: r.a, b: r.b, points: if empty { Vec::new() } else { vec![r.pt] }, events: r.events }),
             }
         }
         out
@@ -60,7 +65,7 @@ pub fn vanilla(case: &Case) -> Vec<Vec<PairReport>> {
         let f = |i: usize| t.get(i).and_then(|w| hex(w).ok()).unwrap_or(f32::NAN);
         let points = (0..n).map(|j| std::array::from_fn(|c| f(7 + j * 10 + c))).collect();
         if let Some(s) = out.get_mut(k) {
-            s.push(PairReport { a, b, points });
+            s.push(PairReport { a, b, points, events: 0 });
         }
     }
     out

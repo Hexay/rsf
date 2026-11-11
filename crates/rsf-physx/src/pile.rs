@@ -34,6 +34,9 @@ pub fn run(case: &Case, setup: &Setup, bounce: f32, dt: f32, statics: &[StaticAc
             tracks[i + 1].pairs.push(world.pairs(xid));
         }
         world.step(dt);
+        if std::env::var_os("RSF_PX_CONTACTS").is_some_and(|v| v == "1") {
+            print_touches(&world, &ids, k);
+        }
         for (t, id) in tracks.iter_mut().zip(&ids) {
             if let Some(id) = *id {
                 t.ours.push(world.state(id));
@@ -52,6 +55,17 @@ pub fn run(case: &Case, setup: &Setup, bounce: f32, dt: f32, statics: &[StaticAc
         }
     }
     Ok(tracks)
+}
+
+/// `touch <step> <slot a> <slot b>`: each dynamic pair whose touch began, in PhysX's actor order
+/// (slot 0 = the case's body; who absorbs whom in a merge follows this order).
+fn print_touches(world: &crate::World, ids: &[Option<u32>], k: usize) {
+    let slot = |a: i32| u32::try_from(a).ok().and_then(|a| ids.iter().position(|id| *id == Some(a)));
+    for r in world.contacts().iter().filter(|r| r.events & crate::contacts::TOUCH_FOUND != 0) {
+        if let (Some(a), Some(b)) = (slot(r.a), slot(r.b)) {
+            println!("touch {k} {a} {b}");
+        }
+    }
 }
 
 /// `RSF_RESYNC=1`: DropPile's Physics.SyncTransforms before a spawn, as a setGlobalPose of each

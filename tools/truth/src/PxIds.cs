@@ -57,10 +57,13 @@ namespace Rsf.Truth
         private static long Native(UnityEngine.Object o) => o == null ? 0 : ((IntPtr)CachedPtr.GetValue(o)).ToInt64();
 
         /// Scans the native object for a pointer to an actor (or to a shape whose actor) passes SimOf.
+        /// A Rigidbody's hit must also hold its worldCenterOfMass: a scan past the object's end
+        /// lands in a neighbouring Rigidbody and would cache that slot (research/physx-stage14.md).
         private static long Find(UnityEngine.Object o, string kind)
         {
             var n = Native(o);
             if (n == 0) return 0;
+            var rb = o as Rigidbody;
             long Try(int off)
             {
                 var p = P(n + off);
@@ -68,7 +71,7 @@ namespace Rsf.Truth
                 var s = SimOf(p, false);
                 if (s == 0) s = SimOf(p, true);
                 if (s == 0 && O[20] >= 0) { var a = P(p + O[20]); if (a != 0) { s = SimOf(a, false); if (s == 0) s = SimOf(a, true); } }
-                return s;
+                return s != 0 && (rb == null || Holds(s, rb.worldCenterOfMass)) ? s : 0;
             }
             if (Slot.TryGetValue(kind, out var known)) { var s = Try(known); if (s != 0) return s; }
             for (int off = 8; off < 0x400; off += 8)
@@ -77,6 +80,18 @@ namespace Rsf.Truth
                 if (s != 0) { Slot[kind] = off; return s; }
             }
             return 0;
+        }
+
+        /// Whether RigidSim `sim`'s body2World position is `p` (to 1 mm).
+        private static bool Holds(long sim, Vector3 p)
+        {
+            var at = P(sim + O[5]) + O[21] + 16;
+            for (int i = 0; i < 3; i++)
+            {
+                if (!Read(at + 4 * i, 4, out var bits)) return false;
+                if (Math.Abs(BitConverter.Int32BitsToSingle((int)bits) - p[i]) > 1e-3f) return false;
+            }
+            return true;
         }
 
         /// RigidSim ID of a Rigidbody's actor or a Collider's actor (static or its body's); -1 unknown.
@@ -162,7 +177,9 @@ namespace Rsf.Truth
         private static void Core(StringBuilder sb, string tag, int i, Rigidbody rb)
         {
             sb.Append("core ").Append(tag).Append(' ').Append(i);
-            var sim = Find(rb, "rb");
+            // A merged DroppedItem is retired to the entity pool: its stale sim still reads.
+            var ent = rb.GetComponentInParent<BaseEntity>();
+            var sim = !rb.gameObject.activeInHierarchy || (ent != null && ent.IsDestroyed) ? 0 : Find(rb, "rb");
             if (sim == 0) { sb.Append(" ?\n"); return; }
             var core = P(sim + O[5]) + O[21];
             sb.Append(" b2w"); Floats(sb, core, 7);
