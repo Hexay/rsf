@@ -8,7 +8,8 @@
 # RSF_DET_START_SAVE=1 (det-start.sav), RSF_DET_INVOKEREG=1 (det-invokereg.txt), RSF_DET_NORMALIZE=0
 # (no InvokeOrder/SpawnOrder at start), RSF_DET_ISOLATE=<types>|none (RandIsolate),
 # RSF_DET_INPUT=record|replay:<det-input.bin> (InputLock: frame-locked client input),
-# RSF_DET_STACK=<f0>-<f1> (det-stack.txt: who spawned each entity).
+# RSF_DET_STACK=<f0>-<f1> (det-stack.txt: who spawned each entity), RSF_DET_SPAWNS=<last frame>
+# (det-spawns.jsonl: boot + frames' net-id takes, spawns and kills; `replay spawndiff`).
 # usage (env): OUT=<dir> [DET_SEED=1] [DT=0.03125] [FRAMES=9600] [FPS=0 (vanilla's 256)] [HASH_EVERY=32]
 #   [SERVER_DIR=…26139947-determinism] [SAVE=out/m2-26139947/proceduralmap.1000.12345.289.sav]
 #   [PORT=29280] [RELAY=0] [LOOPBACK_AUTH OWNERS RCON_PASSWORD: as tap-run.sh]

@@ -79,6 +79,7 @@ mod replies;
 mod report;
 mod rewrite;
 mod save_gap;
+mod spawndiff;
 mod saved;
 mod server;
 mod statediff;
@@ -152,6 +153,7 @@ fn main() -> ExitCode {
         Some("regress") => return regress::main(args[1..].to_vec()),
         Some("statediff") => return statediff::main(&args[1..]),
         Some("randdiff") => return randdiff::main(&args[1..]),
+        Some("spawndiff") => return spawndiff::main(&args[1..]),
         Some("vectors") => return rsf_vectors::cli::main(&args[1..]),
         Some("--build-info") => {
             let dirty = env!("RSF_GIT_DIRTY") == "true";

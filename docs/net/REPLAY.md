@@ -471,6 +471,24 @@ replay randdiff <vanilla rand.jsonl | dir> <ours replay out dir>       # port ga
   > `--tol` (0.25 s) off vanilla's time (`Moved`, after the median offset), or ran past (`Extra`);
   plus the unrecorded sites ours draws only unpinned (port gaps where vanilla's draws aren't ours).
 
+## Spawn stream (`det-spawns.jsonl`, `replay spawndiff`)
+
+Every net id taken, entity spawned and entity killed, beside the randlog: vanilla's from tools/tap
+(`RSF_DET_SPAWNS=<last frame>` with determinism-run.sh; `f` = frame, -1 = boot, `what` =
+entity / `item:<shortname>` / container, `site` = managed callers; `tools/tap/src/SpawnLog.cs`),
+ours' from `+rsf.randlog` (`frame` = sim frame, 0 = boot, `site` = the `NetIds::take` caller;
+`determinism/spawnlog.rs`).
+
+```
+replay spawndiff <vanilla det-spawns | dir> <ours | dir> [--offset 1] [--frames N] [--json F]
+```
+Aligns the two id streams (boot and live separately: `+rsf.detids` restarts ours at vanilla's
+start uid) by label and names the first missing / extra / out-of-order take, the first after
+boot with the next few, where ours' id drift changes, missing/extra counts per label, save
+records only one side spawned and kills differing per frame and prefab. Vanilla's boot
+map-entity order is normalized by the tap (`SpawnOrder`, sorted by prefab@position); ours spawns
+truth `mapentities.json` in that order (`entity/map_entities.rs`).
+
 ## Order canaries (`+rsf.canary`, `regress run --canary`)
 
 `+rsf.canary archetypes=N,resources=N,entities=N,uidbase=K` shifts what a correct port can't

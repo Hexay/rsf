@@ -4,12 +4,14 @@
 //! `Kill`, and the types that kill what they made in `DestroyShared`). Docs:
 //! docs/server/CHILDREN.md.
 
+pub mod restored;
 pub mod spawn;
 pub mod templates;
 
 use bevy_ecs::prelude::*;
 
-pub use spawn::{spawn_for, spawn_for_restored};
+pub use restored::spawn_for_restored;
+pub use spawn::{spawn_for, spawn_for_group};
 pub use templates::ChildTemplates;
 
 use crate::entity::saved::{LimitNetworking, Restored};
