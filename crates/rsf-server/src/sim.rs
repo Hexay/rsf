@@ -167,6 +167,7 @@ impl Sim {
         crate::persist::init(&mut world, &cfg, content.save.as_ref());
         crate::probe::install(&mut world, &cfg);
         crate::rand::log::install(&mut world, cfg.determ.randlog.as_deref(), cfg.determ.randstack);
+        crate::determinism::spawnlog::install(cfg.determ.randlog.as_deref());
         world.insert_resource(cfg);
         world.insert_resource(map);
         crate::occlusion::install(&mut world);
@@ -188,6 +189,7 @@ impl Sim {
         world.insert_resource(content.truth.convars);
         world.insert_resource(content.truth.missions);
         world.insert_resource(content.truth.usernames);
+        crate::entity::map_entities::spawn(&mut world);
         let mut pins = content.pins;
         let tags = std::mem::take(&mut pins.clocks.draw_tags);
         let draws = crate::rand::Draws::tagged(std::mem::take(&mut pins.draws), &tags);
@@ -217,6 +219,7 @@ impl Sim {
         // After populate: its pins reserve vanilla's uids first.
         crate::npc::spawn::init(&mut world);
         crate::children::link_restored(&mut world);
+        crate::spawn_group::load_npc_defs(&mut world);
         crate::children::spawn_for_restored(&mut world);
         crate::deployable::display::post_server_load(&mut world);
         crate::animal::puppet::init(&mut world);
@@ -247,6 +250,7 @@ impl Sim {
         time.delta = now.saturating_sub(time.now).as_secs_f32();
         time.now = now;
         time.frame += 1;
+        crate::determinism::spawnlog::set_frame(time.frame);
         let _probes = crate::probe::scope(&self.world);
         self.world.resource_mut::<Inbox>().0.extend(events);
         self.world.run_schedule(Inbound);
@@ -256,6 +260,7 @@ impl Sim {
         if self.housekeeping.due(now) {
             self.world.run_schedule(Housekeeping);
         }
+        crate::determinism::spawnlog::flush(&self.world);
         self.world.resource_mut::<Outbox>().take()
     }
 

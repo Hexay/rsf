@@ -58,10 +58,19 @@ impl WorldEnv<'_> {
         entity_of(self.0, id)
     }
 
+    /// `ItemManager.Create`: the uid, then the held entity and contents (`item_create`).
     pub(super) fn new_item(&mut self, itemid: i32, amount: i32) -> Option<Item> {
-        let uid = self.0.resource_mut::<NetIds>().take().0;
-        let defs = self.0.resource::<ItemDefinitions>();
-        Some(Item::new(uid, defs.get(itemid)?, amount, 0))
+        crate::item_create::create(self.0, itemid, amount)
+    }
+
+    /// `Item.Remove` of an item that left (or never reached) the machine: `ItemModEntity.OnRemove`
+    /// kills its held entity.
+    pub(super) fn kill_held(&mut self, held: u64) {
+        if held != 0
+            && let Some(e) = self.entity(held)
+        {
+            crate::entity::kill::kill(self.0, e);
+        }
     }
 
     /// `f` on machine `m`'s container, then `OnInventoryDirty`.

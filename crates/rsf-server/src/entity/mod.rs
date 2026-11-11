@@ -30,6 +30,7 @@ pub mod invoke_handler;
 pub mod kill;
 pub mod life_story;
 pub mod loading;
+pub mod map_entities;
 pub mod net_cache;
 pub mod net_cached;
 pub mod network;
@@ -91,6 +92,7 @@ const ISSUED_SPAN: u64 = 1 << 16;
 impl NetIds {
     /// port: Network.Server.TakeUID
     #[crate::probe::hit]
+    #[track_caller]
     pub fn take(&mut self) -> NetId {
         self.last += 1;
         while self.known.contains(&self.last) {
@@ -100,6 +102,7 @@ impl NetIds {
             self.known.insert(self.last);
         }
         self.issue(self.last);
+        crate::determinism::spawnlog::took(self.last, std::panic::Location::caller());
         NetId(self.last)
     }
 
@@ -194,10 +197,10 @@ pub struct NetIndex(pub FxHashMap<NetId, Entity>, pub net_cached::Caches);
 /// `BaseNetworkable` + its `Networkable`. Spawning one enters `BaseEntity.saveList` (`persist`).
 #[derive(Component, Debug, Clone)]
 #[component(
-    on_add = crate::persist::save_list::on_add,
+    on_add = networkable_added,
     on_insert = net_cached::bump_generation,
     on_discard = net_cached::bump_generation,
-    on_remove = crate::persist::save_list::on_remove
+    on_remove = networkable_removed
 )]
 pub struct Networkable {
     pub id: NetId,
@@ -206,6 +209,20 @@ pub struct Networkable {
     pub group: Option<u32>,
     /// `creationFrame` (`SimTime::frame` at spawn).
     pub creation_frame: u64,
+}
+
+fn networkable_added(world: bevy_ecs::world::DeferredWorld, ctx: bevy_ecs::lifecycle::HookContext) {
+    if let Some(n) = world.get::<Networkable>(ctx.entity) {
+        crate::determinism::spawnlog::spawned(ctx.entity, n);
+    }
+    crate::persist::save_list::on_add(world, ctx);
+}
+
+fn networkable_removed(world: bevy_ecs::world::DeferredWorld, ctx: bevy_ecs::lifecycle::HookContext) {
+    if let Some(n) = world.get::<Networkable>(ctx.entity) {
+        crate::determinism::spawnlog::killed(n);
+    }
+    crate::persist::save_list::on_remove(world, ctx);
 }
 
 /// `transform.position` and `GetNetworkRotation().eulerAngles` (degrees).

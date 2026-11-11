@@ -98,6 +98,8 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
         crate::persist::load::register_uids(&mut world.resource_mut::<NetIds>(), e);
         records.push((e, info));
     }
+    let record_max = records.iter().filter_map(|(e, _)| e.base_networkable.as_deref()).map(|b| b.uid.0).max().unwrap_or(1024);
+    world.insert_resource(super::map_entities::MapEntityBase(record_max));
     let lockstep = world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0);
     let kept = kept_uids(&records, lockstep);
     let mut billboards = 0;

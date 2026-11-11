@@ -71,6 +71,7 @@ namespace Rsf.Tap
             SpawnOrder.Arm(h);
             RandIsolate.Arm(h);
             StackProbe.Arm(h, _dir);
+            SpawnLog.Arm(h, _dir);
             InputLock.Arm(h, _dir);
             // RustNav builds tiles on a background thread; which are ready at a frame follows wall time
             var sync = new HarmonyMethod(typeof(DetMode), nameof(SyncPrefix));
@@ -155,6 +156,7 @@ namespace Rsf.Tap
             RandCensus.Close();
             InvokeLog.Close();
             InvokeRegLog.Close();
+            SpawnLog.Close();
             InputLock.Close();
             File.WriteAllText(Path.Combine(_dir, "det-done.json"),
                 $"{{\"frames\":{f},\"saved\":{(ok ? "true" : "false")},\"tt\":{Time.time.ToString("R", CultureInfo.InvariantCulture)},\"wall\":{Time.realtimeSinceStartup.ToString(CultureInfo.InvariantCulture)},\"save_s\":{(Time.realtimeSinceStartup - t0).ToString(CultureInfo.InvariantCulture)},\"rewritten\":{DetClock.Rewritten}{InputLock.Summary()}}}");

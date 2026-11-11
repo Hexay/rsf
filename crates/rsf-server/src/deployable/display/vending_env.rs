@@ -128,9 +128,10 @@ impl VendingEnv for WorldEnv<'_> {
             return;
         }
         let Some(item) = self.new_item(itemid, amount) else { return };
-        self.with_stock(m, |c, defs| {
-            let _ = move_into(c, defs, item);
-        });
+        let held = item.held_entity;
+        if self.with_stock(m, |c, defs| move_into(c, defs, item).is_err()) != Some(false) {
+            self.kill_held(held);
+        }
     }
 
     fn insert_new(&mut self, m: u64, itemid: i32, bp_target: i32) {
@@ -150,16 +151,20 @@ impl VendingEnv for WorldEnv<'_> {
         if left > 0
             && let Some(item) = self.new_item(itemid, left)
         {
-            self.with_stock(m, |c, _| {
-                let _ = c.insert(item);
-            });
+            let held = item.held_entity;
+            if self.with_stock(m, |c, _| c.insert(item).is_err()) != Some(false) {
+                self.kill_held(held);
+            }
         }
     }
 
     fn clear_inventory(&mut self, m: u64) {
         let any = self.entity(m).and_then(|e| self.0.get::<LootInventory>(e)).is_some_and(|c| !c.0.items.is_empty());
         if any {
-            self.with_stock(m, |c, _| c.items.clear());
+            let held = self.with_stock(m, |c, _| c.items.drain(..).map(|i| i.held_entity).collect::<Vec<_>>()).unwrap_or_default();
+            for h in held {
+                self.kill_held(h);
+            }
         }
     }
 

@@ -130,6 +130,30 @@ fn give_item(world: &mut World, npc: Entity, c: usize, it: &LoadItem) {
 }
 
 #[crate::probe::hit]
+/// port: NPCShopKeeper.ServerInit of a restored shopkeeper (mission providers, vendors): its
+/// containers' uids and `EquipLoadout`'s kit, then `PlayerInventory.Load` — the saved inventory
+/// replaces the kit, `ItemModEntity.OnRemove` killing its held entities.
+pub fn restored_kit(world: &mut World, npc: Entity, prefab: u32) {
+    let Some(sets) = world.get_resource::<NpcDefs>().and_then(|d| d.0.get(&prefab)).map(|n| n.loadouts.clone()) else { return };
+    let saved = world.entity_mut(npc).take::<PlayerInventory>();
+    server_init(world, npc);
+    if !sets.is_empty() {
+        let pick = crate::rand::range_int(world, "NPCPlayer.EquipLoadout", 0, sets.len() as i32) as usize;
+        give(world, npc, &sets[pick]);
+    }
+    let kit = world.entity_mut(npc).take::<PlayerInventory>();
+    if let Some(s) = saved {
+        world.entity_mut(npc).insert(s);
+    }
+    let held = kit.into_iter().flat_map(|k| k.containers.0.into_iter()).flat_map(|c| c.items).map(|i| i.held_entity);
+    for h in held.filter(|&h| h != 0).collect::<Vec<_>>() {
+        if let Some(&e) = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(h)) {
+            crate::entity::kill::kill(world, e);
+        }
+    }
+}
+
+#[crate::probe::hit]
 /// port: PlayerInventory.ServerInit for a spawned NPC: its three containers' uids.
 pub fn server_init(world: &mut World, npc: Entity) {
     let inv = PlayerInventory::server_init(&mut world.resource_mut::<NetIds>());
