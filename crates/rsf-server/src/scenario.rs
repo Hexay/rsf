@@ -88,6 +88,7 @@ fn create(world: &mut World, tag: &str, path: &str, pos: crate::math::Vec3, eule
     let e = crate::entity::spawn::create_prefab(world, prefab, pos, euler, crate::math::Vec3::new(1.0, 1.0, 1.0))?;
     crate::building::unplanned::before_server_init(world, e);
     crate::lifecycle::server_init(world, e);
+    crate::spawn_group::npc_server_init(world, e);
     crate::entity::network::send_network_update_immediate(world, e);
     crate::children::spawn_for(world, e);
     world.resource_mut::<Scenario>().tags.insert(tag.to_owned(), e);

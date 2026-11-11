@@ -15,6 +15,17 @@ use crate::entity::bounds::StoredRotation;
 use crate::io::{IoState, with_io};
 use crate::math::Vec3;
 
+/// The NPC loadouts for `NPCPlayer.ServerInit` (`RSF_IO_SPAWNGROUPS`, default the truth's dump).
+fn npc_defs(w: &mut World) {
+    if w.get_resource::<crate::spawn_group::NpcDefs>().is_some() {
+        return;
+    }
+    let path = std::env::var("RSF_IO_SPAWNGROUPS").unwrap_or_else(|_| format!("{}/truth/26139947/spawngroups.json", super::OUT));
+    let json: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"))).unwrap();
+    let defs = crate::spawn_group::NpcDefs::parse(&json, w.resource());
+    w.insert_resource(defs);
+}
+
 pub struct Run {
     pub h: Harness,
     tags: BTreeMap<String, Entity>,
@@ -58,6 +69,8 @@ impl Run {
             };
             crate::npc::spawn::spawn(w, id.unwrap(), prefab, msg, None);
             let e = w.resource::<crate::entity::NetIndex>().0[&crate::entity::NetId(id.unwrap())];
+            npc_defs(w);
+            crate::spawn_group::npc_server_init(w, e);
             self.tags.insert(tag.to_owned(), e);
             return;
         }

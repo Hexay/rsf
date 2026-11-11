@@ -112,7 +112,6 @@ pub struct Data {
     pub dungeons: Vec<Dungeon>,
     pub dwellings: HashMap<u32, Dwelling>,
     pub tickers: Vec<Ticker>,
-    pub npcs: HashMap<u32, super::loadout::NpcDef>,
     pub boats: Vec<super::boat::Spawner>,
 }
 
@@ -256,7 +255,6 @@ pub fn parse(json: &Value, pool: &StringPool) -> Data {
         let resets = arr(p, "$resetObjects").filter_map(Value::as_str).map(str::to_owned).collect();
         Ticker { type_name: "PuzzleReset".into(), place, on_entity, repeat: 10.0, random: 0.5, groups, resets }
     });
-    let npcs = json.get("npcs").and_then(Value::as_object).into_iter().flatten();
     Data {
         seed: json.get("seed").and_then(Value::as_u64).unwrap_or(0) as u32,
         size: json.get("size").and_then(Value::as_u64).unwrap_or(0) as u32,
@@ -264,7 +262,6 @@ pub fn parse(json: &Value, pool: &StringPool) -> Data {
         dungeons,
         dwellings,
         tickers: puzzles.collect(),
-        npcs: npcs.map(|(path, v)| (pool.get(path), super::loadout::parse_npc(v))).collect(),
         boats: arr(json, "boats").filter(|s| b(s, "$active")).map(super::boat::Spawner::parse).collect(),
     }
 }
