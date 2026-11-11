@@ -188,6 +188,7 @@ absent = [
     "rpc rpc_hack extra rpc client_setjustattacked @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_pickupstart missing rpc client_setjustattacked @ timer: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
+    "rpc playerattack extra effect decal_bullet_flesh_entry_01 @ player: player hurt: # type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: -",
@@ -226,7 +227,6 @@ causes = [
     "rpc onprojectileattack missing effect metal1 @ -: AntiHack ProjectileHack: Entity out of network range",
     "rpc onprojectilericochet missing rpc signalfromserverex @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc paste missing effect targetacquired @ copy_paste: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "rpc playerattack extra effect decal_bullet_flesh_entry_01 @ player: player hurt: # type # health #.# [player #]",
     "rpc playerattack extra rpc updateditemcontainer @ player: player hurt: # type # health # [player #]",
     "rpc playerattack extra update @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing rpc updateditemcontainer @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",

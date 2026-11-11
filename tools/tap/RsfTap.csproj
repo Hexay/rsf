@@ -14,4 +14,8 @@
     <MSBuildWarningsAsMessages>MSB3277</MSBuildWarningsAsMessages>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Compile Include="..\truth\src\PxIds.cs" Link="PxIds.cs" />
+  </ItemGroup>
+
 </Project>
