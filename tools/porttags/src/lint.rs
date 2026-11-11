@@ -30,15 +30,15 @@ pub fn lint(fix: bool) -> Result<u8, String> {
     for f in &files {
         let src = std::fs::read_to_string(f).map_err(|e| format!("{}: {e}", f.display()))?;
         let ff = fns::parse(&src).map_err(|e| format!("{}:{e}", f.display()))?;
-        fns_total += ff.fns.len();
-        let bare: Vec<&fns::PortFn> = ff.fns.iter().filter(|p| !p.instrumented && !p.exempt).collect();
+        fns_total += ff.fns.iter().filter(|p| p.tag.is_some()).count();
+        let bare: Vec<&fns::FnItem> = ff.fns.iter().filter(|p| p.tag.is_some() && !p.instrumented && !p.exempt).collect();
         missing += bare.len();
         if bare.is_empty() {
             continue;
         }
         if !fix {
             for p in &bare {
-                println!("{}:{} {} lacks {ATTR}", f.display(), p.sig_line, p.tag);
+                println!("{}:{} {} lacks {ATTR}", f.display(), p.sig_line, p.tag.as_deref().unwrap_or_default());
             }
             continue;
         }

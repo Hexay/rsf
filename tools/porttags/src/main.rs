@@ -10,6 +10,7 @@
 mod deps;
 mod diff;
 mod fns;
+mod graph;
 mod lint;
 mod select;
 #[cfg(test)]

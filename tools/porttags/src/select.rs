@@ -1,14 +1,14 @@
 //! `porttags select`: the regress entries a branch's diff can move (docs/net/REPLAY.md § Selective
 //! gate). A changed line inside an instrumented `/// port:` fn of rsf-server selects the entries
-//! whose `out/regress/<e>/coverage.json` reached that tag; any other changed line of a file with
-//! such fns selects by all of the file's tags; anything else the replay binary is built from
-//! (other crates it links, tools/replay, data/, Cargo.lock) selects everything. Always added: the
-//! `rng_canary` entries, entries without coverage and entries whose toml changed.
+//! whose `out/regress/<e>/coverage.json` reached that tag; one in another fn selects by the port
+//! fns it reaches (`graph.rs`); one outside fns by all of the file's tags. Anything else the replay
+//! binary is built from (other crates it links, tools/replay, data/, Cargo.lock) selects
+//! everything. Always added: `rng_canary` entries, entries without coverage, entries whose toml changed.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::diff::{self, Ranges};
-use crate::fns;
+use crate::{fns, graph};
 
 const ENTRIES: &str = "data/regress";
 const STORE: &str = "out/regress";
@@ -21,18 +21,35 @@ struct Sel {
     tags: BTreeSet<String>,
     entries: BTreeSet<String>,
     why: Vec<String>,
+    head: Option<String>,
+    graph: Option<graph::Graph>,
 }
 
 impl Sel {
     fn all(&mut self, reason: String) {
         self.all.get_or_insert(reason);
     }
+
+    /// The port fns a changed non-port fn or item `what` reaches (`graph.rs`); none = everything.
+    fn reach(&mut self, path: &str, what: &str, tags: impl FnOnce(&graph::Graph) -> BTreeSet<String>) -> Result<(), String> {
+        if self.graph.is_none() {
+            self.graph = Some(graph::build(self.head.as_deref())?);
+        }
+        let tags = self.graph.as_ref().map(tags).unwrap_or_default();
+        if tags.is_empty() {
+            self.all(format!("{path}: {what} reaches no port fn"));
+        } else {
+            self.why.push(format!("{path}: {what} → {} tags", tags.len()));
+            self.tags.extend(tags);
+        }
+        Ok(())
+    }
 }
 
 pub fn select(base: &str, head: Option<&str>, verbose: bool) -> Result<u8, String> {
     let mb = diff::git(&["merge-base", base, head.unwrap_or("HEAD")])?.trim().to_owned();
     let closure = crate::deps::replay_closure()?;
-    let mut sel = Sel::default();
+    let mut sel = Sel { head: head.map(str::to_owned), ..Sel::default() };
     for c in diff::changes(&mb, head)? {
         let whole = c.whole();
         let sides = [(c.old.as_deref(), Some(mb.as_str()), &c.old_ranges), (c.new.as_deref(), head, &c.new_ranges)];
@@ -41,7 +58,7 @@ pub fn select(base: &str, head: Option<&str>, verbose: bool) -> Result<u8, Strin
             if !whole && ranges.is_empty() {
                 continue;
             }
-            classify(&mut sel, &closure, path, rev, ranges, whole);
+            classify(&mut sel, &closure, path, rev, ranges, whole)?;
         }
     }
     let names = entry_names()?;
@@ -75,53 +92,74 @@ pub fn select(base: &str, head: Option<&str>, verbose: bool) -> Result<u8, Strin
     Ok(0)
 }
 
-fn is_test(path: &str) -> bool {
+pub fn is_test(path: &str) -> bool {
     path.contains("/tests/") || path.ends_with("/tests.rs") || path.ends_with("_tests.rs")
 }
 
-fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ranges: &Ranges, whole: bool) {
+fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ranges: &Ranges, whole: bool) -> Result<(), String> {
     if is_test(path) {
-        return;
+        return Ok(());
     }
     if let Some(e) = path.strip_prefix(&format!("{ENTRIES}/")).and_then(|f| f.strip_suffix(".toml")) {
         sel.entries.insert(e.to_owned());
     } else if path.starts_with(SERVER_SRC) && path.ends_with(".rs") {
-        map_hunks(sel, path, rev, ranges, whole);
+        return map_hunks(sel, path, rev, ranges, whole);
     } else if path.starts_with("data/") || ROOT_ALL.contains(&path) || path.starts_with(".cargo/") {
         sel.all(format!("{path} changed"));
     } else if closure.iter().any(|d| path.starts_with(d.as_str())) {
         sel.all(format!("{path}: the replay binary links it, no port coverage"));
     }
+    Ok(())
 }
 
-fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whole: bool) {
-    let Some(src) = diff::content(rev, path) else { return sel.all(format!("{path}: unreadable at {rev:?}")) };
+fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whole: bool) -> Result<(), String> {
+    let Some(src) = diff::content(rev, path) else {
+        sel.all(format!("{path}: unreadable at {rev:?}"));
+        return Ok(());
+    };
     let ff = match fns::parse(&src) {
         Ok(f) => f,
-        Err(e) => return sel.all(format!("{path}: unparsable: {e}")),
+        Err(e) => {
+            sel.all(format!("{path}: unparsable: {e}"));
+            return Ok(());
+        }
     };
-    let n = src.lines().count().max(1);
-    let mut outside = whole;
-    for &(a, b) in ranges {
-        for line in a..=b.min(n) {
-            if ff.in_test(line) {
+    let text: Vec<&str> = src.lines().collect();
+    let all_lines = [(1, text.len())];
+    let (mut outside, mut helpers, mut items) = (false, BTreeMap::new(), BTreeSet::new());
+    for &(a, b) in if whole { &all_lines[..] } else { ranges } {
+        for line in a..=b.min(text.len()) {
+            let t = text[line - 1].trim();
+            if ff.inert(line) || t.is_empty() || t.starts_with("//") {
                 continue;
             }
-            match ff.enclosing(line) {
-                Some(f) => _ = sel.tags.insert(f.tag.clone()),
-                None => outside = true,
+            if let Some(t) = ff.enclosing(line, |f| f.hit_tag().is_some()).and_then(fns::FnItem::hit_tag) {
+                sel.tags.insert(t.to_owned());
+            } else if let Some(f) = ff.enclosing(line, |_| true) {
+                helpers.insert(f.lines, f.clone());
+            } else if let Some(i) = ff.item(line) {
+                items.insert(i.to_owned());
+            } else {
+                outside = true;
             }
         }
     }
-    if !outside {
-        return;
+    for f in helpers.values() {
+        sel.reach(path, &format!("fn {}", f.ident), |g| g.reach(f, path))?;
     }
-    let tags: Vec<String> = ff.instrumented().map(|f| f.tag.clone()).collect();
-    if tags.is_empty() {
-        return sel.all(format!("{path}: changed, no port fns in the file"));
+    for i in &items {
+        sel.reach(path, i, |g| g.up(i, path))?;
     }
-    sel.why.push(format!("{path}: change outside port fns → its {} tags", tags.len()));
-    sel.tags.extend(tags);
+    if outside {
+        let tags: Vec<String> = ff.hit_tags().map(str::to_owned).collect();
+        if tags.is_empty() {
+            sel.all(format!("{path}: an item outside fns changed, no port fns in the file"));
+        } else {
+            sel.why.push(format!("{path}: an item outside fns changed → its {} tags", tags.len()));
+            sel.tags.extend(tags);
+        }
+    }
+    Ok(())
 }
 
 fn entry_names() -> Result<Vec<String>, String> {

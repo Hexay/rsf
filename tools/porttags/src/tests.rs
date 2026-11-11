@@ -29,20 +29,28 @@ mod tests {
 #[test]
 fn port_fns_have_lines_and_sig_lines() {
     let ff = crate::fns::parse(SRC).unwrap_or_default();
-    let got: Vec<String> =
-        ff.fns.iter().map(|f| format!("{} {:?} {} {} {}", f.tag, f.lines, f.sig_line, f.instrumented, f.exempt)).collect();
+    let got: Vec<String> = ff
+        .fns
+        .iter()
+        .map(|f| format!("{} {:?} {:?} {} {} {}", f.ident, f.tag, f.lines, f.sig_line, f.instrumented, f.exempt))
+        .collect();
     assert_eq!(
         got,
         [
-            "Foo.Bar (3, 6) 4 false false",
-            "Foo.Baz (8, 12) 10 true false",
-            "Foo.Konst (14, 15) 15 false true",
-            "Foo.Method (18, 20) 20 false false",
+            "bar Some(\"Foo.Bar\") (3, 6) 4 false false",
+            "baz Some(\"Foo.Baz\") (8, 12) 10 true false",
+            "inner None (11, 11) 11 false false",
+            "konst Some(\"Foo.Konst\") (14, 15) 15 false true",
+            "method Some(\"Foo.Method\") (18, 20) 20 false false",
+            "t None (25, 25) 25 false false",
         ]
     );
-    assert_eq!(ff.enclosing(11).map(|f| f.tag.as_str()), Some("Foo.Baz"));
-    assert!(ff.enclosing(5).is_none(), "Foo.Bar is not instrumented");
-    assert!(ff.in_test(25) && !ff.in_test(21));
+    let hit = |l| ff.enclosing(l, |f| f.hit_tag().is_some()).and_then(crate::fns::FnItem::hit_tag);
+    assert_eq!(hit(11), Some("Foo.Baz"), "a nested helper counts as its port fn");
+    assert_eq!(hit(5), Some("Foo.Bar"), "linted, every non-const port fn is instrumented");
+    assert_eq!(hit(15), None, "const");
+    assert!(ff.fns[0].refs.contains("helper"));
+    assert!(ff.inert(1) && ff.inert(25) && !ff.inert(21));
 }
 
 #[test]
