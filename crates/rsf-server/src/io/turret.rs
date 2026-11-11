@@ -1,6 +1,6 @@
 //! AutoTurret's host side of rsf-io's `turret`: its effects, the interference neighbours, the
-//! authorized list and RPCs, save/load. Targeting and firing of player turrets are not ported
-//! (`has_target` stays false); NPC sentries are `clocks::sentry`.
+//! authorized list and RPCs, save/load. Targeting and firing: `autoturret`; NPC sentries are
+//! `clocks::sentry`.
 
 use bevy_ecs::prelude::*;
 use rsf_io::kind::Kind;
@@ -23,12 +23,12 @@ fn entity(world: &World, id: u64) -> Option<Entity> {
 }
 
 /// An `Effect.server.Run` rsf-io asked for, by the prefab field naming it: the sounds play on the
-/// turret, `targetLostEffect` at its position.
+/// turret, `SetTarget`'s two at its position.
 pub fn run_effect(world: &mut World, id: u64, field: &str) {
     let Some(e) = entity(world, id).filter(|&e| world.get_entity(e).is_ok()) else { return };
     let Some(path) = ctx::prefab(world, e).and_then(|p| p.io.as_ref()?.get(field)?.as_str().map(str::to_owned)) else { return };
     let zero = rsf_physics::v3(0.0, 0.0, 0.0);
-    if field == "targetLostEffect" {
+    if matches!(field, "targetLostEffect" | "targetAcquiredEffect") {
         let pos = world.get::<Transform>(e).map_or(zero, |t| t.position.into());
         crate::combat::effects::run_at(world, &path, pos, rsf_physics::v3(0.0, 1.0, 0.0), 0);
     } else {
@@ -79,8 +79,12 @@ pub fn load(world: &mut World, e: Entity, t: &mut rsf_io::kind::Turret) {
 /// writes that), the authorized list to disk and to authed viewers, `powerOrder` to disk.
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: &mut ProtoEntity) {
+    let fresh = || Box::new(ProtoTurret { aim_dir: Vector3 { x: 0.0, y: 0.0, z: 1.0 }, ..Default::default() });
+    if let Some(b) = crate::autoturret::brain(world, e) {
+        msg.autoturret.get_or_insert_with(fresh).aim_dir = Vector3 { x: b.aim_dir.x, y: b.aim_dir.y, z: b.aim_dir.z };
+    }
     let Some(a) = world.get::<TurretAuth>(e) else { return };
-    let t = msg.autoturret.get_or_insert_with(|| Box::new(ProtoTurret { aim_dir: Vector3 { x: 0.0, y: 0.0, z: 1.0 }, ..Default::default() }));
+    let t = msg.autoturret.get_or_insert_with(fresh);
     let uid = crate::base::viewer_userid(world, info.for_connection);
     t.users = if info.for_disk || a.0.contains(&uid) {
         a.0.iter().map(|&userid| PlayerNameID { username: None, userid }).collect()

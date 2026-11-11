@@ -19,6 +19,7 @@ use crate::truth::Prefabs;
 const TABLE: &[(&str, &str, f32, f32, f32)] = &[
     ("AutoTurret", "AutoTurret.SendAimDir", 0.0, 0.2, 0.05),
     ("AutoTurret", "AutoTurret.ServerDo", 0.0, 0.03, 0.05),
+    ("AutoTurret", "AutoTurret.ServerThink", 0.0, 0.2, 0.0),
     ("JunkPile", "JunkPile.CheckEmpty", 10.0, 30.0, 5.0),
     ("JunkPileWater", "JunkPileWater.EnqueueNearPlayersCheck", 0.0, 0.75, 0.25),
     ("ItemBasedFlowRestrictor", "ItemBasedFlowRestrictor.TickPassthroughItemDecay", 1.0, 1.0, 0.015),

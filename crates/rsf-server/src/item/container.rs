@@ -17,6 +17,8 @@ pub enum Accept {
     Belt,
     /// `CanWearItem`.
     Wear,
+    /// `AutoTurret.CanAcceptItem`: the attached gun's `ammoTypes` (0: none attached).
+    Turret { ammo_types: i32 },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -141,6 +143,17 @@ impl ItemContainer {
             Accept::Wear => {
                 let backpack = def.has_flag(def_flags::BACKPACK);
                 def.wearable && (target < 0 || (target == BACKPACK_SLOT) == backpack)
+            }
+            // port: AutoTurret.CanAcceptItem — an unbroken turret weapon into slot 0; ammo of the
+            // attached gun's types into any other slot.
+            Accept::Turret { ammo_types } => {
+                let broken = item.condition.is_some_and(|(c, _)| c <= 0.0);
+                let weapon = def.turret_weapon && !broken && target == 0;
+                let ammo = def.category == "Ammunition"
+                    && self.slot_taken(0)
+                    && def.ammo.as_deref().is_some_and(|a| a.ammo_type & ammo_types != 0)
+                    && target != 0;
+                weapon || ammo
             }
         };
         callback && self.allowed_contents & def.item_type == def.item_type

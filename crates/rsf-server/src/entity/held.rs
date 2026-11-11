@@ -123,6 +123,27 @@ pub fn set_owner_player(world: &mut World, held: NetId, player: Entity) {
     set_held(world, e, false);
 }
 
+/// port: AutoTurret.TryAddWeaponToTurret's re-parent — onto `parent`'s `bone` (its group),
+/// networked and not Disabled. TODO: the muzzle-aligned local pose (each gun's MuzzleTransform).
+#[crate::probe::hit]
+pub fn attach_to_entity(world: &mut World, e: Entity, parent: Entity, bone: u32) {
+    let Some((pid, group)) = world.get::<Networkable>(parent).map(|n| (n.id, n.group)) else {
+        return;
+    };
+    if let Some(mut h) = world.get_mut::<Held>(e) {
+        h.owner = Some(pid);
+        h.bone = bone;
+        h.flags &= !entity_flags::DISABLED;
+    }
+    if let Some(g) = group
+        && switch_group(world, e, g)
+    {
+        send_network_group_change(world, e);
+    }
+    set_limit_networking(world, e, false);
+    world.entity_mut(e).insert(NetworkDirty);
+}
+
 /// port: HeldEntity.ClearOwnerPlayer — `SetHeld(false)`, then `SetParent(null)` (`unparent`).
 #[crate::probe::hit]
 pub fn clear_owner_player(world: &mut World, held: NetId) {

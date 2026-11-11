@@ -157,6 +157,8 @@ impl ItemDefinitions {
                 max_condition: r.condition.filter(|c| c.enabled).map(|c| c.max),
                 held_entity: held,
                 player_only_entity,
+                // TODO: InstrumentTool.UsableByAutoTurrets
+                turret_weapon: held.and_then(|h| prefabs.get(h)?.fields.projectile.as_ref()).is_some_and(|w| w.usable_by_turret),
                 wearable: has("ItemModWearable"),
                 wear_protection: wear_ref(&r.components, "protectionProperties"),
                 wear_armor: wear_ref(&r.components, "armorProperties"),

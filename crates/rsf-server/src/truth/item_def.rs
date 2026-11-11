@@ -16,6 +16,8 @@ pub struct ItemDefinition {
     /// `ItemModEntity.playerOnlyEntity`: the held entity exists only while a player holds the
     /// item in their inventory (created and killed by `OnParentChanged`).
     pub player_only_entity: bool,
+    /// `AutoTurret.IsValidWeapon(ItemDefinition)`: the held entity is usable by turrets.
+    pub turret_weapon: bool,
     /// Has an `ItemModWearable`.
     pub wearable: bool,
     /// `ItemModWearable.protectionProperties` / `armorProperties` asset names.
