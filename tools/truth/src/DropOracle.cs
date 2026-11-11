@@ -146,14 +146,14 @@ namespace Rsf.Truth
             for (int k = 1; k <= steps; k++)
             {
                 var due = extras.Any(x => x.At == k - 1);
-                if (due) PxIds.Cores(sb, "pre " + (k - 1), rb, extras);
+                if (due) PxCores.Cores(sb, "pre " + (k - 1), rb, extras);
                 DropPile.SpawnDue(sb, extras, k - 1);
-                if (due) PxIds.Cores(sb, "sync " + (k - 1), rb, extras);
+                if (due) PxCores.Cores(sb, "sync " + (k - 1), rb, extras);
                 DropContacts.TrackAll(extras);
                 Physics.Simulate(Time.fixedDeltaTime);
                 PxIds.Line(sb, "px " + k);
-                PxIds.Cores(sb, "step " + k, rb, extras);
-                if (k <= 40) PxIds.Active(sb, k.ToString());
+                PxCores.Cores(sb, "step " + k, rb, extras);
+                if (k <= 40) PxCores.Active(sb, k.ToString());
                 sb.Append('s'); State(sb, k, rb);
                 DropPile.States(sb, extras, k);
                 DropContacts.Flush(sb, k);

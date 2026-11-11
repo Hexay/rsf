@@ -12,11 +12,11 @@ namespace Rsf.Truth
     /// (a bad address fails the read instead of crashing). Offsets = ours (`drop-spike --layout`,
     /// crates/rsf-physx/cpp/ids.cpp; env RSF_PX_LAYOUT overrides), except Sc::Scene's ID trackers,
     /// 16 bytes later in Unity's build (the `trackers` line), each walk checked by the RigidSim's
-    /// back-pointer to its core. See research/physx-stage11.md.
+    /// back-pointer to its core. See research/physx-stage11.md. tools/tap links this file alone.
     /// </summary>
     internal static class PxIds
     {
-        private static readonly long[] O = Layout();
+        internal static readonly long[] O = Layout();
         private static int fd = -1;
         private static readonly byte[] Buf = new byte[8];
         private static readonly FieldInfo CachedPtr = typeof(UnityEngine.Object).GetField("m_CachedPtr", BindingFlags.NonPublic | BindingFlags.Instance);
@@ -59,7 +59,7 @@ namespace Rsf.Truth
         /// Scans the native object for a pointer to an actor (or to a shape whose actor) passes SimOf.
         /// A Rigidbody's hit must also hold its worldCenterOfMass: a scan past the object's end
         /// lands in a neighbouring Rigidbody and would cache that slot (research/physx-stage14.md).
-        private static long Find(UnityEngine.Object o, string kind)
+        internal static long Find(UnityEngine.Object o, string kind)
         {
             var n = Native(o);
             if (n == 0) return 0;
@@ -103,6 +103,9 @@ namespace Rsf.Truth
         }
 
         private static long scene;
+
+        /// The Sc::Scene of the last body read by Body (0 before).
+        internal static long Scene => scene;
 
         internal static bool On => Environment.GetEnvironmentVariable("RSF_DROP_IDS") == "1";
 
@@ -153,108 +156,6 @@ namespace Rsf.Truth
                 sb.Append(' ').Append(O[9] + d).Append(':').Append(t == 0 ? -1 : U(pool + O[12])).Append('/').Append(t == 0 ? -1 : U(pool + O[13] + O[18]));
             }
             sb.Append('\n');
-        }
-
-        internal static bool CoreOn => Environment.GetEnvironmentVariable("RSF_DROP_CORE") == "1";
-
-        /// `core <tag> <i> b2w … b2a … tf … tc …` for the case's body (i 0) and each spawned extra:
-        /// PxsBodyCore body2World and body2Actor, the Transform, each shape's transform-cache entry
-        /// (q then p, f32 bits in hex). Offsets 21–27 = crates/rsf-physx/cpp/core_probe.cpp,
-        /// plus wakeCounter/solverWakeCounter (` wc`) and numCounted/numBodyInteractions (` ni`).
-        internal static void Cores(StringBuilder sb, string tag, Rigidbody rb, List<DropPile.Extra> extras)
-        {
-            if (!CoreOn || O.Length < 27) return;
-            Core(sb, tag, 0, rb);
-            for (int i = 0; i < extras.Count; i++)
-                if (extras[i].Rb != null) Core(sb, tag, i + 1, extras[i].Rb);
-        }
-
-        private static void Floats(StringBuilder sb, long addr, int n)
-        {
-            for (int i = 0; i < n; i++) sb.Append(' ').Append(((uint)U(addr + 4 * i)).ToString("x8"));
-        }
-
-        private static void Core(StringBuilder sb, string tag, int i, Rigidbody rb)
-        {
-            sb.Append("core ").Append(tag).Append(' ').Append(i);
-            // A merged DroppedItem is retired to the entity pool: its stale sim still reads.
-            var ent = rb.GetComponentInParent<BaseEntity>();
-            var sim = !rb.gameObject.activeInHierarchy || (ent != null && ent.IsDestroyed) ? 0 : Find(rb, "rb");
-            if (sim == 0) { sb.Append(" ?\n"); return; }
-            var core = P(sim + O[5]) + O[21];
-            sb.Append(" b2w"); Floats(sb, core, 7);
-            sb.Append(" b2a"); Floats(sb, core + O[22], 7);
-            if (O.Length > 27)
-            {
-                sb.Append(" wc"); Floats(sb, core + O[27], 2);
-                sb.Append(" ni ").Append(U(core + O[27] + 8)).Append(' ').Append(U(core + O[27] + 12));
-            }
-            sb.Append(" tf"); DropOracle.Q(sb, rb.transform.rotation); DropOracle.V(sb, rb.transform.position);
-            var e = P(sim + O[6]);
-            var el0 = e == 0 ? -1 : U(e + O[8]) & 0x7fffffff;
-            var data = e == 0 ? 0 : CacheData(sb, P(sim + O[4]), core, el0);
-            for (int n = 0; data != 0 && e != 0 && n < 8; n++, e = P(e + O[7]))
-            {
-                sb.Append(" tc");
-                Floats(sb, data + (U(e + O[8]) & 0x7fffffff) * O[26], 7);
-            }
-            var head = new StringBuilder();
-            PxBounds.Append(sb, head, P(sim + O[4]), core, el0);
-            sb.Append('\n').Append(head);
-        }
-
-        private static Dictionary<long, string> names;
-
-        /// `act <tag> <n> <rid>:<owner>[:kin]@x,y,z …`: Scene::mActiveBodies (kinematics first), each
-        /// body's RigidSim ID, owner and body2World position, owners from every Rigidbody once.
-        internal static void Active(StringBuilder sb, string tag)
-        {
-            if (!CoreOn || scene == 0 || O.Length < 27) return;
-            if (names == null)
-            {
-                names = new Dictionary<long, string>();
-                foreach (var rb in UnityEngine.Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None))
-                {
-                    var ent = rb.GetComponentInParent<BaseEntity>();
-                    names[Rid(rb)] = (ent != null ? ent.GetType().Name : rb.gameObject.name.Replace(' ', '_')) + (rb.isKinematic ? ":kin" : "");
-                }
-            }
-            long n = U(scene + O[15] + O[18]), data = P(scene + O[15] + O[17]);
-            sb.Append("act ").Append(tag).Append(' ').Append(n);
-            for (long i = 0; i < n && i < 256; i++)
-            {
-                var core = P(data + 8 * i);
-                var rid = U(P(core + O[2]) + O[3]);
-                sb.Append(' ').Append(rid).Append(':').Append(names.TryGetValue(rid, out var nm) ? nm : "?");
-                for (int c = 0; c < 3; c++)
-                {
-                    Read(core + O[21] + 16 + 4 * c, 4, out var v);
-                    sb.Append(c == 0 ? '@' : ',').Append(BitConverter.Int32BitsToSingle((int)v).ToString("F2"));
-                }
-            }
-            sb.Append('\n');
-        }
-
-        private static long cacheShift = long.MinValue;
-
-        /// The transform cache's array: Scene::mLLContext may sit off ours in Unity's build, so the
-        /// shift is found once (` fix <d>` in that line) as the one whose entry lies within 50 m of the body.
-        private static long CacheData(StringBuilder sb, long sc, long core, long el)
-        {
-            long Data(long d) => P(P(P(sc + O[23] + d) + O[24]) + O[25]);
-            if (cacheShift != long.MinValue) return Data(cacheShift);
-            Read(core + 16, 4, out var bx);
-            var x = BitConverter.Int32BitsToSingle((int)bx);
-            for (long d = -64; d <= 64; d += 8)
-            {
-                var data = Data(d);
-                if (data == 0 || !Read(data + el * O[26] + 16, 4, out var cx)) continue;
-                if (!(Math.Abs(BitConverter.Int32BitsToSingle((int)cx) - x) <= 50f)) continue;
-                cacheShift = d;
-                sb.Append(" fix ").Append(d);
-                return data;
-            }
-            return 0;
         }
 
         /// Every enabled collider and Rigidbody of the world, counted per owner kind, with the ID range.
