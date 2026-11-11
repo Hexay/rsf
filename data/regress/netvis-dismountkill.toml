@@ -24,7 +24,7 @@ console = false
 max_differ = 57
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 0
+max_unequal_probes = 2
 max_state_diffs = 400
 absent = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
@@ -259,4 +259,5 @@ accepted = [
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 745→756 (same window as clocks-s5) — let through: state≠ 756>745",
     "one ForcePositionToParentOffset action moves; no terrain kill in the window, terrain checks now on vanilla slice frames — let through: differ 72>71",
     "same actions; causes re-keyed by the new validate 'player hurt'/'player died' log lines — let through: cause back: rpc sv_requestfile extra update @ scraptransporthelicopter: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 2>0",
 ]

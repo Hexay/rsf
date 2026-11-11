@@ -26,7 +26,7 @@ console = false
 max_differ = 57
 max_unmapped = 2
 max_kicked = 0
-max_unequal_probes = 374
+max_unequal_probes = 375
 max_state_diffs = 472
 absent = [
     "ConsoleCommand extra destroy anchor.deployed @ -: -",
@@ -136,3 +136,4 @@ causes = [
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
     "rpc unlockwithcode missing update @ lock.code.a.pilot: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
+accepted = ["IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 375>374"]
