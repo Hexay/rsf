@@ -99,6 +99,7 @@ pub fn do_build(
     };
     if deployable_item.is_some() {
         crate::privilege::cupboard::on_deployed(world, e, b.userid);
+        crate::io::door::on_deployed(world, e, target.entity(), player);
     }
     if let Some(fx) = c.deployable.as_ref().and_then(|d| d.place_effect.clone()) {
         crate::combat::effects::run_at(world, &fx, fx_pos, fx_normal, 0);

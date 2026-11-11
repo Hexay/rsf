@@ -6,6 +6,8 @@ mod controls;
 mod lights;
 mod rf;
 
+pub use rf::detonator_set_held;
+
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 

@@ -166,7 +166,7 @@ tasks:
     cmds: ['SYSTEM={{.SYSTEM}} tools/locked.sh vanilla sh tools/vectors-run.sh']
 
   io:world:
-    desc: 'IO world check: the electricity scenario on ours vs a deterministic vanilla run''s end state (out/io-world; docs/net/PROBES.md § World check)'
+    desc: 'IO world check: the electricity scenario on ours vs a deterministic vanilla run''s end state (out/io-world2; docs/net/PROBES.md § World check)'
     cmds: ['cargo test -q -j 4 -p rsf-server --profile sim io_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   capcheck:real:

@@ -209,4 +209,8 @@ fn remove_expired(world: &mut World) {
 }
 
 /// The action: ours' port where there is one; the rest are cadence only (`determinism::start`).
-fn run(_world: &mut World, _a: InvokeAction) {}
+fn run(world: &mut World, a: InvokeAction) {
+    if a.key.method == "ItemBasedFlowRestrictor.TickPassthroughItemDecay" {
+        crate::io::fuse::tick_decay(world, a.key.sender);
+    }
+}

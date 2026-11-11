@@ -4,6 +4,9 @@
 //! turns its recorded sends into messages ([`with_io`]). Classes rsf-io does not port get no node:
 //! their wires are invisible to the graph. See docs/server/DEPLOYABLES.md § IO graph.
 
+pub mod door;
+pub mod fuse;
+pub mod powergrid;
 pub mod save;
 pub mod spawn;
 pub mod wire;
@@ -35,7 +38,15 @@ pub fn with_io<R>(world: &mut World, f: impl FnOnce(&mut Io) -> R) -> R {
     let mut s = world.remove_resource::<IoState>().unwrap_or_default();
     s.io.clock = clock(world);
     let r = f(&mut s.io);
+    let missing = std::mem::take(&mut s.io.find_door);
+    let host = std::mem::take(&mut s.io.host_invokes);
     flush(world, s);
+    if !missing.is_empty() {
+        door::find_requested(world, missing);
+    }
+    if !host.is_empty() {
+        fuse::run_host_invokes(world, host);
+    }
     r
 }
 
@@ -48,7 +59,11 @@ fn clock(world: &World) -> Clock {
 /// The graph's flags onto the entities (`OnFlagsChanged` runs), then its sends in call order:
 /// an EntityFlags message carries the flags as they end, not as they were mid-call.
 fn flush(world: &mut World, mut s: IoState) {
-    let sends = std::mem::take(&mut s.io.sends);
+    let mut sends = std::mem::take(&mut s.io.sends);
+    // SendNetworkUpdate* return early while `isLoadingSave`
+    if world.contains_resource::<crate::stability::LoadingSave>() {
+        sends.clear();
+    }
     let changed: Vec<(Entity, i32)> = s
         .io
         .nodes
@@ -116,6 +131,7 @@ pub fn frame(world: &mut World) {
     if world.get_resource::<IoState>().is_none_or(|s| s.io.nodes.is_empty()) {
         return;
     }
+    fuse::poll(world);
     let c = clock(world);
     with_io(world, |io| rsf_io::tick::frame(io, c));
 }
@@ -126,5 +142,16 @@ pub fn late_update(world: &mut World) {
         return;
     }
     let c = clock(world);
-    with_io(world, |io| rsf_io::tick::late_update(io, c));
+    if !world.contains_resource::<crate::rand::shared::Shared>() {
+        return with_io(world, |io| rsf_io::tick::late_update(io, c, None));
+    }
+    // lockstep: the repeats' jitter is the shared stream's DoTick draw
+    let mut s = world.remove_resource::<IoState>().unwrap_or_default();
+    let mut jitter = |id: u64, name: &str, r: f32| {
+        let key = crate::determinism::census::jitter_key(rsf_io::tick::method(name), id);
+        crate::rand::keyed_range(world, crate::determinism::census::DO_TICK, &key, -r, r)
+    };
+    rsf_io::tick::late_update(&mut s.io, c, Some(&mut jitter));
+    world.insert_resource(s);
+    with_io(world, |_| {});
 }

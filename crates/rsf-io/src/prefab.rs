@@ -3,8 +3,8 @@
 
 use serde_json::{Map, Value};
 
-use crate::graph::Node;
-use crate::kind::of_type;
+use crate::graph::{IoType, Node};
+use crate::kind::{Kind, of_type};
 use crate::vector::fields::{IN_ID, IN_MAIN, IN_ROOT, IN_SLOT, IN_TYPE, OUT_ID, OUT_SLOT, OUT_TYPE, node};
 use rsf_vectors::format::f32_val;
 
@@ -27,6 +27,30 @@ fn probe_value(v: &Value) -> Value {
     match v {
         Value::Number(n) if n.is_f64() => f32_val(n.as_f64().unwrap_or(0.0) as f32),
         _ => v.clone(),
+    }
+}
+
+/// A `Door` as a door manipulator sees it: flags only, no slots (the vectors' form).
+pub fn door_node(id: u64, flags: i32) -> Node {
+    Node {
+        id,
+        ty: "Door".into(),
+        kind: Kind::Plain { consumption: 0 },
+        flags,
+        destroyed: false,
+        io_type: IoType::Electric,
+        source_item: false,
+        inputs: Vec::new(),
+        outputs: Vec::new(),
+        cached_outputs_used: 0,
+        last_passthrough_energy: 0,
+        last_energy: 0,
+        current_energy: 0,
+        changed_count: 0,
+        last_change_time: 0.0,
+        last_update_time: 0.0,
+        last_update_blocked_frame: 0,
+        ensure_outputs_updated: false,
     }
 }
 

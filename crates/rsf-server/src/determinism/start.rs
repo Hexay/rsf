@@ -67,6 +67,7 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
         h.insert(a, due);
     }
     world.insert_resource(h);
+    crate::io::fuse::hand_decay_to_lockstep(world);
 }
 
 fn load_or_off<T>(name: &str, path: Option<&Path>, load: impl FnOnce(&Path) -> Result<T, String>) -> Option<T> {

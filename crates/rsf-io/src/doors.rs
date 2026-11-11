@@ -2,18 +2,39 @@
 //! 0 Close, 1 Open, 2 Toggle. Door.SetOpen's network update and blockage checks are the host's.
 
 use crate::base;
-use crate::graph::{BUSY, Io, ON, OPEN, RESERVED8};
+use crate::graph::{BUSY, Io, ON, OPEN, RESERVED8, Send};
 use crate::kind::{CustomDoor, Kind, UNPORTED};
 use crate::trace::{int, traced};
 use crate::virt;
 
-/// The paired door, `None` when unpaired or destroyed. A door id outside the graph isn't modelled.
+/// The paired door, `None` when unpaired or destroyed. A vector's door outside its graph isn't
+/// modelled; the host makes every door a node, so there one is gone.
 fn target(io: &Io, door: Option<u64>) -> Option<u64> {
     let d = door?;
     match io.nodes.get(&d) {
         Some(n) => (!n.destroyed).then_some(d),
-        None => std::panic::panic_any(format!("{UNPORTED}door outside the graph")),
+        None if io.trace.is_some() => std::panic::panic_any(format!("{UNPORTED}door outside the graph")),
+        None => None,
     }
+}
+
+/// `Door.SetOpen`: the flag, `SendNetworkUpdateImmediate`; blockage checks are the host's.
+fn set_open(io: &mut Io, door: u64, open: bool) {
+    io.m(door).set(OPEN, open);
+    io.send(door, Send::Immediate);
+}
+
+/// port: DoorManipulator.SetTargetDoor
+pub fn set_target_door(io: &mut Io, id: u64, door: Option<u64>) {
+    traced(io, "DoorManipulator.SetTargetDoor", Some(id), Vec::new, |io| {
+        let Kind::DoorManipulator(d) = &mut io.m(id).kind else { return };
+        let old = std::mem::replace(&mut d.target_door, door);
+        let action = d.power_action;
+        io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(ON, door.is_some()));
+        if old != door && door.is_some() {
+            do_action(io, id, action);
+        }
+    })
 }
 
 /// port: DoorManipulator.IOStateChanged
@@ -34,10 +55,21 @@ pub fn do_action(io: &mut Io, id: u64, action: i32) {
     traced(io, "DoorManipulator.DoAction", Some(id), || vec![("action", int(action))], |io| {
         let powered = io.n(id).has(RESERVED8);
         let (door, toggle) = match &io.n(id).kind {
-            Kind::DoorManipulator(d) => (d.target_door.filter(|t| io.nodes.contains_key(t)), d.toggle),
+            Kind::DoorManipulator(d) => (d.target_door, d.toggle),
             _ => (None, true),
         };
-        let Some(door) = door else { return };
+        let Some(door) = door.filter(|t| io.nodes.get(t).is_none_or(|n| !n.destroyed)) else {
+            // DoActionDoorMissing: FindDoor, then SetTargetDoor (its DoAction) — the host's
+            if io.trace.is_some() {
+                std::panic::panic_any(format!("{UNPORTED}DoorManipulator.FindDoor"));
+            }
+            io.find_door.push(id);
+            return;
+        };
+        // a vector's door outside its graph
+        if !io.nodes.contains_key(&door) {
+            return;
+        }
         let d = io.n(door);
         if d.has(BUSY) {
             io.invoke_in(id, "<DoAction>b__0", 1.0);
@@ -61,7 +93,7 @@ pub fn do_action(io: &mut Io, id: u64, action: i32) {
         if let Some(t) = target
             && t != open
         {
-            io.m(door).set(OPEN, t);
+            set_open(io, door, t);
         }
         if let (Some(t), Kind::DoorManipulator(d)) = (set_toggle, &mut io.m(id).kind) {
             d.toggle = t;
@@ -137,7 +169,7 @@ pub fn custom_do_action(io: &mut Io, id: u64, action: i32) {
     traced(io, "CustomDoorManipulator.DoAction", Some(id), || vec![("action", int(action))], |io| {
         let door = custom(io, id).target_door;
         let Some(door) = target(io, door) else {
-            set_target_door(io, id, None);
+            custom_set_target_door(io, id, None);
             return;
         };
         if io.n(door).has(BUSY) {
@@ -146,15 +178,15 @@ pub fn custom_do_action(io: &mut Io, id: u64, action: i32) {
             return;
         }
         match action {
-            1 => io.m(door).set(OPEN, true),
-            0 => io.m(door).set(OPEN, false),
+            1 => set_open(io, door, true),
+            0 => set_open(io, door, false),
             _ => {}
         }
     })
 }
 
 /// port: CustomDoorManipulator.SetTargetDoor
-fn set_target_door(io: &mut Io, id: u64, door: Option<u64>) {
+pub fn custom_set_target_door(io: &mut Io, id: u64, door: Option<u64>) {
     custom(io, id).target_door = door;
-    io.m(id).set(ON, door.is_some());
+    io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(ON, door.is_some()));
 }

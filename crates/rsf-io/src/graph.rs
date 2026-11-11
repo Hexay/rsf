@@ -222,6 +222,10 @@ pub struct Io {
     pub sends: Vec<(u64, Send)>,
     /// `ElectricBattery.DischargeQueue`, in `ServerInit` order.
     pub discharge: Vec<u64>,
+    /// `DoorManipulator.DoActionDoorMissing` calls: `FindDoor` is a physics query, the host's.
+    pub find_door: Vec<u64>,
+    /// Due invokes whose action is the host's (inventory), by vanilla `Type.Method`.
+    pub host_invokes: Vec<(u64, &'static str)>,
     /// Records probed calls when checking vectors.
     pub trace: Option<Trace>,
 }
