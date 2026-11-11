@@ -1,0 +1,28 @@
+note = "modular cars' collision damage: ClockTap car_damage + tagged draws; module health and v8 engine-part condition bit-exact"
+source = "out/botfarm/repro-car2/r4"
+
+[replay]
+from_mark = "start-4"
+to_mark = "end-4"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "85563e6b7ebda9d1a58fcccd898ef1636acbf94ce1f29699eadcd5999249d516"
+"tap.jsonl" = "61938bf1b79b5e1a5c7111bad18217c7313faad6a6340e0083e162f27ba228d8"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "b494504e17a84a63649fcd7afd60436940227458dd936563219a3c6ba2b6f2bb"
+"window.end.sav" = "5b74bfd8bee38775bc086f872f6076074f89cecb87690dda55303a9ad341c633"
+"window.sav" = "fe2bb8b9e7fd2f5e1220aded79a5da2fdf683bd24a0ff2661419619adaec11ad"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 133
+absent = []
+causes = []
