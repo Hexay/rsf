@@ -80,6 +80,7 @@ mod save_gap;
 mod saved;
 mod server;
 mod statediff;
+mod sync_sends;
 mod teams;
 mod terrain_gate;
 mod terrain_gate_fit;
@@ -150,6 +151,7 @@ fn main() -> ExitCode {
         Some("regress") => return regress::main(args[1..].to_vec()),
         Some("statediff") => return statediff::main(&args[1..]),
         Some("randdiff") => return randdiff::main(&args[1..]),
+        Some("vectors") => return rsf_vectors::cli::main(&args[1..]),
         Some("--build-info") => {
             let dirty = env!("RSF_GIT_DIRTY") == "true";
             println!("{}", serde_json::json!({ "commit": env!("RSF_GIT_COMMIT"), "dirty": dirty, "profile": env!("RSF_BUILD_PROFILE") }));
@@ -163,7 +165,13 @@ fn main() -> ExitCode {
         .with(tracing_subscriber::fmt::layer().with_filter(filter))
         .with(sink.clone().with_filter(EnvFilter::new("rsf_server=debug")))
         .init();
-    match run(&sink) {
+    let res = run(&sink);
+    if let Some(p) = std::env::var_os("RSF_COVERAGE")
+        && let Err(e) = rsf_server::probe::write_hits(Path::new(&p))
+    {
+        eprintln!("replay: RSF_COVERAGE {}: {e}", Path::new(&p).display());
+    }
+    match res {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::FAILURE,
         Err(e) => {

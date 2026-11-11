@@ -31,6 +31,7 @@ pub(super) fn set_clan_id(world: &mut World, p: Entity, id: i64) {
 
 /// port: BasePlayer.LoadClanInfo — `GetByMember`; then `SendNetworkUpdate` and, connected,
 /// `UpdateClanLastSeen`. A backend error is logged (vanilla retries in 45–75 s; not ported).
+#[crate::probe::hit]
 pub fn load_clan_info(world: &mut World, p: Entity) {
     if !world.contains_resource::<Clans>() {
         return;
@@ -51,6 +52,7 @@ pub fn load_clan_info(world: &mut World, p: Entity) {
 }
 
 /// port: BasePlayer.UpdateClanLastSeen — the member's `seen`; a clan gone reloads the player's.
+#[crate::probe::hit]
 pub fn update_clan_last_seen(world: &mut World, p: Entity) {
     let id = clan_id(world, p);
     if id == 0 {
@@ -72,6 +74,7 @@ pub fn update_clan_last_seen(world: &mut World, p: Entity) {
 
 /// port: ClanManager.LoadClanInfoForSleepers — each disconnected sleeper's clan (`clanId` only;
 /// vanilla's `SendNetworkUpdate` there is the manager's).
+#[crate::probe::hit]
 pub fn load_for_sleepers(world: &mut World) {
     let mut q = world.query::<(Entity, &Player)>();
     let mut sleepers: Vec<(u64, Entity)> =
@@ -94,6 +97,7 @@ pub fn load_for_sleepers(world: &mut World) {
 
 /// port: BasePlayer.EndSleeping's `InvokeRandomized(UpdateClanLastSeen, …)` (StartSleeping
 /// cancels it: [`last_seen_frame`] drops it from a sleeper).
+#[crate::probe::hit]
 pub fn on_end_sleeping(world: &mut World, p: Entity) {
     if clan_id(world, p) != 0 {
         let at = world.resource::<SimTime>().seconds() + LAST_SEEN_PERIOD;
@@ -102,6 +106,7 @@ pub fn on_end_sleeping(world: &mut World, p: Entity) {
 }
 
 /// port: BasePlayer.OnDisconnected's `UpdateClanLastSeen`.
+#[crate::probe::hit]
 pub fn on_disconnected(world: &mut World, p: Entity) {
     update_clan_last_seen(world, p);
 }

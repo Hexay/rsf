@@ -31,6 +31,7 @@ fn has_demolish_privilege(world: &World, player: Entity, e: Entity) -> bool {
 }
 
 /// port: DecayEntity.OnRpcMessage — both RPCs' `[RPC_Server.MaxDistance(3)]` gates the handler.
+#[crate::probe::hit]
 pub fn on_rpc(world: &mut World, player: Entity, e: Entity, rpc: u32) {
     if !crate::entity::guards::max_distance(world, e, player, 3.0) {
         tracing::debug!(target: "rsf_server::validate", "RPC {rpc} rejected: MaxDistance(3)");

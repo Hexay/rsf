@@ -1,0 +1,215 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using HarmonyLib;
+using UnityEngine;
+
+namespace Rsf.Tap
+{
+    /// <summary>
+    /// Vector probes' state snapshots (docs/net/PROBES.md § Vectors): taken at entry (`pre`) and exit
+    /// (`post`) of a probed call — the `state` paths of every node of the object graph reached from
+    /// `this` over the `graph` edge paths, the `statics`, and at entry the clocks and Random state.
+    /// </summary>
+    internal sealed class VectorSpec
+    {
+        public (string Key, string[] Members, string Base)[] State;
+        public string[][] Graph;
+        public (string Key, Func<object> Get)[] Statics;
+        public bool Clock, Rng, Invokes;
+
+        public const int MaxNodes = 64;
+
+        public static VectorSpec Bind(ProbeSpec s)
+        {
+            if (!s.IsVector) return null;
+            string Rel(string p) => p.StartsWith("this.", StringComparison.Ordinal) ? p.Substring(5) : p;
+            return new VectorSpec
+            {
+                State = s.State.Select(Rel).Select(p => p.StartsWith("@", StringComparison.Ordinal)
+                    ? (p, (string[])null, p.Substring(1)) : (p, p.Split('.'), (string)null)).ToArray(),
+                Graph = s.Graph.Select(Rel).Select(p => p.Split('.')).ToArray(),
+                Statics = s.Statics.Select(p => (p, ProbeValue.Static(p) ?? Missing(p))).ToArray(),
+                Clock = s.Clock,
+                Rng = s.Rng,
+                Invokes = s.Invokes,
+            };
+        }
+
+        private static Func<object> Missing(string p)
+        {
+            Debug.LogWarning("[rsf-tap] probe static missing: " + p);
+            return () => null;
+        }
+    }
+
+    internal sealed class RefEq : IEqualityComparer<object>
+    {
+        public static readonly RefEq Instance = new RefEq();
+        public new bool Equals(object a, object b) => ReferenceEquals(a, b);
+        public int GetHashCode(object o) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(o);
+    }
+
+    internal static class ProbeState
+    {
+        /// Appends `,"<label>":{…}` for the graph reached from `roots`; returns its nodes.
+        public static List<object> Snapshot(StringBuilder sb, VectorSpec v, IEnumerable<object> roots, string label, bool entry)
+        {
+            sb.Append(",\"").Append(label).Append("\":{\"nodes\":[");
+            var inv = v.Invokes ? InvokeIndex() : null;
+            var nodes = Reach(v, roots);
+            for (var i = 0; i < nodes.Count; i++)
+            {
+                if (i > 0) sb.Append(',');
+                Node(sb, v, nodes[i], inv);
+            }
+            sb.Append("],\"s\":{");
+            for (var i = 0; i < v.Statics.Length; i++)
+            {
+                if (i > 0) sb.Append(',');
+                ProbeValue.Str(sb, v.Statics[i].Key);
+                sb.Append(':');
+                ProbeValue.Append(sb, v.Statics[i].Get());
+            }
+            sb.Append('}');
+            if (entry && v.Clock)
+            {
+                // [Time.time, realtimeSinceStartup (the frame clock under RSF_DETERMINISM), frameCount]
+                sb.Append(",\"clk\":[");
+                ProbeValue.Append(sb, Time.time);
+                sb.Append(',');
+                ProbeValue.Append(sb, DetMode.Armed ? DetClock.Realtime() : Time.realtimeSinceStartup);
+                sb.Append(',').Append(Time.frameCount).Append(']');
+            }
+            if (v.Rng) sb.Append(",\"rng\":").Append(RandTap.Ints(UnityEngine.Random.state));
+            sb.Append('}');
+            return nodes;
+        }
+
+        /// Entry roots: `self` and entity args; a static fn's graph starts at the entities its
+        /// statics hold (a queue's members). Exit passes the entry's nodes back in, since the fn
+        /// may have emptied those statics or cut those edges.
+        public static IEnumerable<object> Roots(VectorSpec v, object self, object[] args)
+        {
+            if (self != null) yield return self;
+            foreach (var a in args)
+                if (a is BaseNetworkable) yield return a;
+            if (self == null && v.Graph.Length > 0)
+                foreach (var s in v.Statics)
+                    foreach (var t in Targets(s.Get()))
+                        yield return t;
+        }
+
+        private static List<object> Reach(VectorSpec v, IEnumerable<object> roots)
+        {
+            var nodes = new List<object>();
+            var seen = new HashSet<object>(RefEq.Instance);
+            foreach (var r in roots)
+                if (nodes.Count < VectorSpec.MaxNodes && seen.Add(r)) nodes.Add(r);
+            for (var i = 0; i < nodes.Count && nodes.Count < VectorSpec.MaxNodes; i++)
+                foreach (var edge in v.Graph)
+                    foreach (var next in Targets(ProbeValue.Walk(nodes[i], edge, 0)))
+                        if (nodes.Count < VectorSpec.MaxNodes && seen.Add(next)) nodes.Add(next);
+            return nodes;
+        }
+
+        /// An edge value: an entity, a net id, or a list of those.
+        private static IEnumerable<object> Targets(object o)
+        {
+            switch (o)
+            {
+                case null: yield break;
+                case BaseNetworkable n:
+                    // Killed but not yet gone (DoServerDestroy's cascade) still answers IORef.Get().
+                    yield return n;
+                    yield break;
+                case ulong id:
+                    if (id == 0) yield break;
+                    var e = BaseNetworkable.serverEntities.Find(new NetworkableId(id));
+                    if (e != null) yield return e;
+                    yield break;
+                case IDictionary dict:
+                    foreach (var item in dict.Values)
+                        foreach (var t in Targets(item))
+                            yield return t;
+                    yield break;
+                case IEnumerable list when !(o is string):
+                    foreach (var item in list)
+                        foreach (var t in Targets(item))
+                            yield return t;
+                    yield break;
+                case ValueType v when !(v is ulong):
+                    var inner = ProbeValue.Unwrap(v);
+                    if (inner is ulong)
+                        foreach (var t in Targets(inner))
+                            yield return t;
+                    yield break;
+            }
+        }
+
+        private static void Node(StringBuilder sb, VectorSpec v, object o, Dictionary<Behaviour, List<string>> inv)
+        {
+            sb.Append("{\"id\":");
+            ProbeValue.Append(sb, o as BaseNetworkable);
+            sb.Append(",\"type\":");
+            ProbeValue.Str(sb, o.GetType().Name);
+            sb.Append(",\"v\":{");
+            var first = true;
+            foreach (var (key, members, baseName) in v.State)
+            {
+                if (baseName != null)
+                {
+                    foreach (var (name, value) in ProbeValue.Fields(o, baseName)) Field(sb, ref first, name, value);
+                    continue;
+                }
+                Field(sb, ref first, key, ProbeValue.Walk(o, members, 0));
+            }
+            sb.Append('}');
+            if (inv != null)
+            {
+                sb.Append(",\"inv\":");
+                ProbeValue.Append(sb, o is Behaviour b && inv.TryGetValue(b, out var names) ? names : new List<string>());
+            }
+            sb.Append('}');
+        }
+
+        private static void Field(StringBuilder sb, ref bool first, string key, object value)
+        {
+            if (!first) sb.Append(',');
+            first = false;
+            ProbeValue.Str(sb, key);
+            sb.Append(':');
+            ProbeValue.Append(sb, value);
+        }
+
+        private static readonly AccessTools.FieldRef<InvokeHandlerBase<InvokeHandler>, ListDictionary<InvokeAction, float>> Cur =
+            AccessTools.FieldRefAccess<InvokeHandlerBase<InvokeHandler>, ListDictionary<InvokeAction, float>>("curList");
+        private static readonly AccessTools.FieldRef<InvokeHandlerBase<InvokeHandler>, ListHashSet<InvokeAction>> Adds =
+            AccessTools.FieldRefAccess<InvokeHandlerBase<InvokeHandler>, ListHashSet<InvokeAction>>("addList");
+        private static readonly AccessTools.FieldRef<InvokeHandlerBase<InvokeHandler>, ListHashSet<InvokeAction>> Dels =
+            AccessTools.FieldRefAccess<InvokeHandlerBase<InvokeHandler>, ListHashSet<InvokeAction>>("delList");
+
+        /// Pending invokes per sender, as IsInvoking sees them: (current ∪ queued adds) − queued removes;
+        /// method names sorted (the handler's list order is not state the callee can read).
+        private static Dictionary<Behaviour, List<string>> InvokeIndex()
+        {
+            var res = new Dictionary<Behaviour, List<string>>();
+            var h = SingletonComponent<InvokeHandler>.Instance;
+            if (h == null) return res;
+            var dels = Dels(h);
+            void Add(InvokeAction a)
+            {
+                if (a.sender == null || a.action == null || dels.Contains(a)) return;
+                if (!res.TryGetValue(a.sender, out var l)) res[a.sender] = l = new List<string>();
+                var name = a.action.Method.Name;
+                if (!l.Contains(name)) l.Add(name);
+            }
+            foreach (var a in Cur(h).Keys) Add(a);
+            foreach (var a in Adds(h)) Add(a);
+            foreach (var l in res.Values) l.Sort(StringComparer.Ordinal);
+            return res;
+        }
+    }
+}

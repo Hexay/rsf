@@ -32,6 +32,7 @@ pub fn loot_dirty(world: &mut World, e: Entity) {
 }
 
 /// port: ItemContainer.SetLocked — a change marks the container dirty.
+#[crate::probe::hit]
 fn set_locked(world: &mut World, e: Entity, locked: bool) {
     let Some(mut inv) = world.get_mut::<LootInventory>(e) else { return };
     let new = if locked { inv.0.flags | IS_LOCKED } else { inv.0.flags & !IS_LOCKED };
@@ -65,6 +66,7 @@ fn workbench_level(world: &World, e: Entity) -> i32 {
 
 /// port: Workbench.RPC_OpenUpgradeInventory — lootable, not static, `CanInteract` and
 /// `CanBuild`: `PlayerOpenLoot(player, "workbench_upgrades")` (the deployed benches' own panel).
+#[crate::probe::hit]
 pub fn open_upgrade_inventory(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if is_static(world, rpc.target)
         || !crate::loot::pickup::can_interact(world, rpc.player)
@@ -78,6 +80,7 @@ pub fn open_upgrade_inventory(world: &mut World, rpc: &Rpc) -> Result<(), RpcErr
 }
 
 /// port: Workbench.RPC_SendTechTreeMultiplier — `RPC_TechTreeMultiplier(1)`: no upgrades.
+#[crate::probe::hit]
 pub fn send_tech_tree_multiplier(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     ctx::rpc_player(world, rpc.target, rpc.player, "RPC_TechTreeMultiplier", Args::new().f32(1.0));
     Ok(())
@@ -85,6 +88,7 @@ pub fn send_tech_tree_multiplier(world: &mut World, rpc: &Rpc) -> Result<(), Rpc
 
 /// port: Workbench.RPC_TechTreeUnlock — reads its arguments; the tech trees are not baked, so
 /// `GetTechTreeForLevel` finds none (TODO).
+#[crate::probe::hit]
 pub fn tech_tree_unlock(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
     r.i32().or_kick(rpc)?;
@@ -96,6 +100,7 @@ pub fn tech_tree_unlock(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: Workbench.RPC_OpenRecycleBin — needs an installed recycle-bin upgrade; upgrades are not
 /// ported, so there is none.
+#[crate::probe::hit]
 pub fn open_recycle_bin(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     rpc.reject("no recycle bin upgrade");
     Ok(())
@@ -114,6 +119,7 @@ fn experiment_entries(level: i32) -> i32 {
 /// experiment list, the start effect, `On` (local), the inventory locked, `ExperimentComplete`
 /// in 5 s, SendNetworkUpdate. Assumes the player has something left to unlock (unlocked items
 /// are not tracked) and leaves an item in slot 0 where it is (TODO: hand it back).
+#[crate::probe::hit]
 pub fn begin_experiment(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
     if ctx::has(world, e, ON) {
@@ -132,6 +138,7 @@ pub fn begin_experiment(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: Workbench.ExperimentComplete — without the scrap and blueprint step (TODO): `On` off,
 /// unlocked, SendNetworkUpdate.
+#[crate::probe::hit]
 pub fn experiment_complete(world: &mut World, e: Entity) {
     ctx::set_local(world, e, ON, false);
     set_locked(world, e, false);
@@ -142,6 +149,7 @@ pub fn experiment_complete(world: &mut World, e: Entity) {
 /// `ResearchAttemptFinished` in 10 s, the inventory locked, `On` (local), SendNetworkUpdate, the
 /// looter's panel sent, the start effect. `isResearchable` is approximated by a user-craftable
 /// blueprint; `onlyOneUser` tables (static ones) need the player looting this one.
+#[crate::probe::hit]
 pub fn do_research(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
     if ctx::has(world, e, ON) {
@@ -178,6 +186,7 @@ pub fn do_research(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: ResearchTable.ResearchAttemptFinished + EndResearch — without the scrap and blueprint
 /// exchange (TODO): an immediate update, unlocked, `On` off, SendNetworkUpdate.
+#[crate::probe::hit]
 pub fn research_finished(world: &mut World, e: Entity) {
     ctx::update_now(world, e);
     set_locked(world, e, false);
@@ -186,6 +195,7 @@ pub fn research_finished(world: &mut World, e: Entity) {
 }
 
 /// port: RepairBench.RepairItem — only with an item in slot 0; repair costs are not ported (TODO).
+#[crate::probe::hit]
 pub fn repair_item(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if slot_taken(world, rpc.target, 0) {
         rpc.reject("repair not ported");
@@ -194,6 +204,7 @@ pub fn repair_item(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: RepairBench.ChangeSkin — only with an item in slot 0; skins are not ported (TODO).
+#[crate::probe::hit]
 pub fn change_skin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
     r.i32().or_kick(rpc)?;
@@ -208,6 +219,7 @@ pub fn change_skin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: MixingTable.SVSwitch — off stops mixing (`On` off, immediate update); on needs a
 /// matching recipe, and the recipes are not baked: an empty table matches none (TODO).
+#[crate::probe::hit]
 pub fn mixing_switch(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let on = rpc.read().bool().or_kick(rpc)?;
     let e = rpc.target;
@@ -225,6 +237,7 @@ pub fn mixing_switch(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: MixingTable.SV_FillInventoryForRecipe — reads the recipe index and amount; the recipe
 /// list is not baked (TODO).
+#[crate::probe::hit]
 pub fn fill_for_recipe(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
     r.i32().or_kick(rpc)?;

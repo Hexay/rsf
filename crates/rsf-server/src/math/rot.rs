@@ -13,6 +13,7 @@ pub fn look_rotation(forward: Vec3, up: Vec3) -> Quat {
 }
 
 /// port: QuaternionEx.LookRotationForcedUp
+#[crate::probe::hit]
 pub fn look_rotation_forced_up(forward: Vec3, up: Vec3) -> Quat {
     if forward == up {
         return look_rotation(up, Vec3::UP);
@@ -22,6 +23,7 @@ pub fn look_rotation_forced_up(forward: Vec3, up: Vec3) -> Quat {
 }
 
 /// port: QuaternionEx.LookRotationNormal (no `up`)
+#[crate::probe::hit]
 pub fn look_rotation_normal(normal: Vec3) -> Quat {
     let down = v3(0.0, -1.0, 0.0);
     if normal == Vec3::UP {

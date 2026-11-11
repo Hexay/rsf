@@ -69,6 +69,7 @@ impl DecayConvars {
     }
 
     /// port: ConVar.Decay.GetCostMultiplier
+    #[crate::probe::hit]
     pub fn cost_multiplier(&self, g: i32) -> f32 {
         match g {
             grade::TWIGS => self.build_twig_cost_multiplier,
@@ -81,6 +82,7 @@ impl DecayConvars {
     }
 
     /// port: ConVar.Decay.CanUpgradeToGrade
+    #[crate::probe::hit]
     pub fn can_upgrade_to(&self, g: i32) -> bool {
         match g {
             grade::WOOD => self.upgrade_wood_enabled,

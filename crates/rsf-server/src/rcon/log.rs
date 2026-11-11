@@ -60,6 +60,7 @@ pub fn quiet<R>(f: impl FnOnce() -> R) -> R {
 }
 
 /// port: RCon.OnMessage — one line of console output, to the running command's client or to all.
+#[crate::probe::hit]
 pub fn console_line(message: &str, kind: LogType) {
     if QUIET.with(|q| *q.borrow()) {
         return;
@@ -88,6 +89,7 @@ pub fn console_line(message: &str, kind: LogType) {
 
 /// port: RCon.Broadcast — Identifier -1, blank messages skipped; while a command runs, only its
 /// client gets it.
+#[crate::probe::hit]
 pub fn broadcast(hub: &Hub, kind: LogType, message: &str) {
     if message.trim().is_empty() {
         return;

@@ -93,6 +93,7 @@ fn benches(world: &mut World) -> Vec<(Entity, Obb)> {
 
 /// port: TriggerWorkbench.OnEntityEnter / OnEntityLeave — each Network run, the benches whose
 /// trigger box overlaps a player's server colliders; a change runs `ForceUpdateWorkbenchFlags`.
+#[crate::probe::hit]
 pub fn update_triggers(world: &mut World) {
     let benches = benches(world);
     let phys = world.resource::<Physics>().clone();
@@ -130,6 +131,7 @@ pub fn update_triggers(world: &mut World) {
 /// port: BasePlayer.currentCraftLevel — the highest visible bench among the player's triggers,
 /// re-evaluated at most every `Random.Range(0.4, 0.5)` s. No bench upgrades are modelled, so
 /// equal levels keep the first bench (`InstalledUpgradeCount` 0).
+#[crate::probe::hit]
 pub fn current_craft_level(world: &mut World, player: Entity) -> f32 {
     let Some(mut st) = world.get::<CraftLevel>(player).cloned() else {
         return 0.0;
@@ -169,12 +171,14 @@ pub fn current_craft_level(world: &mut World, player: Entity) -> f32 {
 }
 
 /// port: BasePlayer.GetCachedCraftLevelWorkbench
+#[crate::probe::hit]
 pub fn cached_bench(world: &World, player: Entity) -> Option<Entity> {
     world.get::<CraftLevel>(player).and_then(|c| c.bench)
 }
 
 /// port: PlayerMetabolism.ForceUpdateWorkbenchFlags — `InvalidateWorkbenchCache`, then
 /// `UpdateWorkbenchFlags` (Workbench1..3 = the level, `SendActiveWorkbenchIfChanged`).
+#[crate::probe::hit]
 pub fn force_update_workbench_flags(world: &mut World, player: Entity) {
     if let Some(mut c) = world.get_mut::<CraftLevel>(player) {
         c.next_check = 0.0;
@@ -195,6 +199,7 @@ pub fn force_update_workbench_flags(world: &mut World, player: Entity) {
 }
 
 /// port: BasePlayer.SendActiveWorkbenchIfChanged — `RPC_SetActiveWorkbench(NetworkableId)`.
+#[crate::probe::hit]
 fn send_active_workbench_if_changed(
     world: &mut World,
     player: Entity,

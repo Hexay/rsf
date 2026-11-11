@@ -77,6 +77,7 @@ fn eyes_clear(cx: &Cx, target: &Target, l: &Los) -> bool {
 }
 
 /// port: Planner.HasLineOfSight(BasePlayer, Vector3, Construction.Target, Construction)
+#[crate::probe::hit]
 pub fn has_line_of_sight(cx: &Cx, deploy: Vec3, target: &Target, c: &Construction) -> bool {
     let probe = probe::call(cx.world, FN, |w| {
         let player = target.player;
@@ -108,6 +109,7 @@ pub fn has_line_of_sight(cx: &Cx, deploy: Vec3, target: &Target, c: &Constructio
 
 /// port: Planner.HasLineOfSight(ref Construction.Placement, Construction, Construction.Target)
 /// — onto a socket, any alternative LOS point the origin sees unobstructed also passes.
+#[crate::probe::hit]
 pub fn placement_has_line_of_sight(
     cx: &Cx,
     p: &Placement,

@@ -33,6 +33,7 @@ fn reject(why: &str) -> Result<(), NetError> {
 
 /// port: BuildingBlock.DoUpgradeToGrade — `Int32 grade, UInt64 skin` (a short read is the
 /// caller's "RPC Error in DoUpgradeToGrade" kick).
+#[crate::probe::hit]
 pub fn do_upgrade_to_grade(
     world: &mut World,
     player: Entity,
@@ -107,6 +108,7 @@ fn asset_of(world: &World, g: &ConstructionGrade) -> (i32, u64) {
 
 /// port: BuildingBlock.CanChangeToGrade — `HasUpgradePrivilege` (not lower, not the same grade
 /// and skin, a real grade, not building-blocked) and not `IsUpgradeBlocked`.
+#[crate::probe::hit]
 fn can_change_to_grade(
     world: &World,
     player: Entity,
@@ -132,6 +134,7 @@ fn is_building_blocked(world: &World, player: Entity, block: Entity) -> bool {
 
 /// port: BuildingBlock.IsUpgradeBlocked / IsRotationBlocked — `DeployVolume.Check` at the
 /// block's pose against every layer but its own.
+#[crate::probe::hit]
 fn is_volume_blocked(
     world: &World,
     block: Entity,
@@ -154,6 +157,7 @@ fn is_volume_blocked(
 
 /// port: BuildingBlock.PayForUpgrade — each cost taken with `note.inv itemid -amount` (one
 /// concatenated command string, not quoted arguments).
+#[crate::probe::hit]
 fn pay_for_upgrade(world: &mut World, player: Entity, cost: &[Cost]) {
     pay_costs(world, player, cost, Toast::Concatenated);
 }
@@ -204,6 +208,7 @@ pub fn change_grade_and_skin(world: &mut World, block: Entity, to: i32, skin: u6
 }
 
 /// port: BuildingBlock.StartBeingRotatable — `Reserved1` on, `StopBeingRotatable` in 600 s.
+#[crate::probe::hit]
 fn start_being_rotatable(world: &mut World, block: Entity) {
     let now = world.resource::<SimTime>().seconds();
     let Some(mut p) = world.get_mut::<Placed>(block) else {

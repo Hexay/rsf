@@ -6,6 +6,7 @@
 use crate::item::ItemContainer;
 
 /// port: ItemContainer.FindContainer — `c` itself or a container nested in its items' contents.
+#[crate::probe::hit]
 pub fn container_mut(c: &mut ItemContainer, uid: u64) -> Option<&mut ItemContainer> {
     if c.uid == uid {
         return Some(c);
@@ -40,6 +41,7 @@ pub fn holder_mut(c: &mut ItemContainer, uid: u64) -> Option<&mut ItemContainer>
 
 /// port: ItemContainer.MarkDirty's parent chain — whether `c` or any container under it changed
 /// since the last call; clears them all.
+#[crate::probe::hit]
 pub fn take_dirty(c: &mut ItemContainer) -> bool {
     let mut dirty = std::mem::take(&mut c.dirty);
     for n in c.items.iter_mut().filter_map(|i| i.contents.as_deref_mut()) {

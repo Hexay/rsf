@@ -31,6 +31,7 @@ pub struct TreeState {
 }
 
 /// port: TreeEntity.ServerInit — `lastDirection` ±1 at random (tree additions: TODO).
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let dir = if crate::rand::range_int(world, "TreeEntity.ServerInit", 0, 2) != 0 {
         1.0
@@ -50,6 +51,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 
 /// port: TreeEntity.OnAttacked — no hotspot-bypass tools (chainsaw) among M2's weapons, so the
 /// bonus needs the marker hit; the first gathering hit starts the game and places a marker.
+#[crate::probe::hit]
 pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
     let now = world.resource::<SimTime>().seconds();
     let Some(mut s) = world.get::<TreeState>(e).cloned() else {
@@ -122,6 +124,7 @@ fn prefab_info(world: &World, e: Entity) -> Option<(bool, bool, f32)> {
 }
 
 /// port: TreeEntity.StopBonusGame (the invoke)
+#[crate::probe::hit]
 pub fn stop_bonus_game(world: &mut World, e: Entity) {
     let Some(mut s) = world.get::<TreeState>(e).cloned() else {
         return;
@@ -133,6 +136,7 @@ pub fn stop_bonus_game(world: &mut World, e: Entity) {
 }
 
 /// port: SeedRandom.Range(ref uint,int,int) — one xorshift32 step.
+#[crate::probe::hit]
 fn seed_range(seed: u32, min: i32, max: i32) -> i32 {
     let mut x = seed;
     x ^= x << 13;
@@ -143,6 +147,7 @@ fn seed_range(seed: u32, min: i32, max: i32) -> i32 {
 
 /// port: TreeEntity.DoBirds — trees taller than 12 m, at most every 90 s, when the tree's
 /// seeded coin (`net id + birdCycleIndex`) says so.
+#[crate::probe::hit]
 fn do_birds(world: &mut World, e: Entity) {
     let now = world.resource::<SimTime>().seconds();
     let Some(mut s) = world.get::<TreeState>(e).cloned() else {
@@ -169,6 +174,7 @@ fn do_birds(world: &mut World, e: Entity) {
 
 /// port: TreeEntity.OnDied — marker gone, then (`fallOnDied`) RPC `TreeFall(attack direction)`
 /// to the group and `Kill()` after `fallDuration + 1` s; otherwise killed now.
+#[crate::probe::hit]
 pub fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
     if world.get::<Resource>(e).is_none_or(|r| r.killed) {
         return;

@@ -80,6 +80,7 @@ impl Default for SpawnConvars {
 
 impl SpawnConvars {
     /// port: SpawnHandler.PlayerFraction
+    #[crate::probe::hit]
     pub fn player_fraction(&self, players: u32) -> f32 {
         let mut cap = self.max_players.max(1) as f32;
         if self.population_cap_rate > 0 && self.max_players > self.population_cap_rate {
@@ -89,11 +90,13 @@ impl SpawnConvars {
     }
 
     /// port: SpawnHandler.PlayerLerp
+    #[crate::probe::hit]
     pub fn player_lerp(&self, min: f32, max: f32, players: u32) -> f32 {
         min + (max - min) * self.player_fraction(players)
     }
 
     /// port: SpawnHandler.PlayerExcess
+    #[crate::probe::hit]
     pub fn player_excess(&self, players: u32) -> f32 {
         let base = self.player_base.max(1.0);
         let mut n = players as f32;

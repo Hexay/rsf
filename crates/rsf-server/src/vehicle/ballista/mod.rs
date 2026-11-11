@@ -86,6 +86,7 @@ pub struct Gun {
 
 /// port: BallistaGun.ServerInit — `InvokeRepeating(ServerTick, Random.Range(0, 1), 0.015)`;
 /// a loading gun's saved state first (`load::load`).
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(net) = world.get::<Networkable>(e).cloned() else { return };
     let Some(def) = defs::get(world, net.prefab_id) else { return };
@@ -145,6 +146,7 @@ fn scheduled_tick(world: &mut World, e: Entity, now: f32) -> Option<f32> {
 }
 
 /// port: BallistaGun.ServerTick
+#[crate::probe::hit]
 fn server_tick(world: &mut World, e: Entity, dt: f32) {
     let Some(mut gun) = world.get::<Gun>(e).cloned() else { return };
     if owner::can_rotate(world, e) {
@@ -224,6 +226,7 @@ fn guns_where(world: &mut World, when: impl Fn(&Gun) -> bool) -> Vec<Entity> {
 }
 
 /// port: BallistaGun.Save — `ballistaGun` unless the gun belongs on a vehicle it is not on.
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     let Some(g) = world.get::<Gun>(e) else { return };
     if g.def.fields.is_mounted_on_vehicle && !has_owner(world, e) {

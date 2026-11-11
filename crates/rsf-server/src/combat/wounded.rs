@@ -35,11 +35,13 @@ pub(super) fn set_flag(world: &mut World, e: Entity, flag: i32, on: bool) {
 }
 
 /// port: BasePlayer.IsWounded
+#[crate::probe::hit]
 pub fn is_wounded(world: &World, e: Entity) -> bool {
     has(world, e, WOUNDED)
 }
 
 /// port: BasePlayer.IsCrawling — wounded, not incapacitated.
+#[crate::probe::hit]
 pub fn is_crawling(world: &World, e: Entity) -> bool {
     has(world, e, WOUNDED) && !has(world, e, INCAPACITATED)
 }
@@ -58,6 +60,7 @@ pub(super) fn since_wounded(world: &World, e: Entity) -> f32 {
 
 /// port: BasePlayer.WoundingCausingImmortality — the first 0.25 s after being downed, except
 /// to fall damage.
+#[crate::probe::hit]
 fn wounding_causing_immortality(world: &World, e: Entity, info: Option<&HitInfo>) -> bool {
     has(world, e, WOUNDED)
         && since_wounded(world, e) <= 0.25
@@ -65,11 +68,13 @@ fn wounding_causing_immortality(world: &World, e: Entity, info: Option<&HitInfo>
 }
 
 /// port: BasePlayer.IsImmortalTo — no vehicles or tutorials.
+#[crate::probe::hit]
 pub fn is_immortal_to(world: &World, e: Entity, info: &HitInfo) -> bool {
     crate::entity::player::is_god(world, e) || wounding_causing_immortality(world, e, Some(info))
 }
 
 /// port: BasePlayer.CheckDeathCondition — `metabolism.ShouldDie` (health ≤ 0).
+#[crate::probe::hit]
 pub fn check_death_condition(world: &mut World, e: Entity, info: &HitInfo) {
     let dead = world
         .get::<Player>(e)
@@ -82,6 +87,7 @@ pub fn check_death_condition(world: &mut World, e: Entity, info: &HitInfo) {
 
 /// port: BasePlayer.Die — the active item drops (`PlayerBelt.DropActive`), then
 /// `WoundInsteadOfDying`, else `BaseCombatEntity.Die` → `OnDied` (no sleeping bags yet).
+#[crate::probe::hit]
 pub fn die(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     if world
         .get::<Player>(e)
@@ -119,6 +125,7 @@ fn base_die(world: &mut World, e: Entity, info: Option<&HitInfo>) {
 /// port: BasePlayer.EligibleForWounding — awake, unmounted, not re-wounded within
 /// `server.rewounddelay`, in no hurt trigger; a melee hit always, a gun's unless a headshot, else
 /// by the majority damage type (no game modes or NPC attackers).
+#[crate::probe::hit]
 fn eligible_for_wounding(world: &World, e: Entity, info: &HitInfo) -> bool {
     if !convars::WOUNDING_ENABLED || has(world, e, WOUNDED) || has(world, e, flags::SLEEPING) {
         return false;
@@ -151,6 +158,7 @@ fn eligible_for_wounding(world: &World, e: Entity, info: &HitInfo) -> bool {
 
 /// port: BasePlayer.BecomeWounded — a fall (or `crawlingenabled` off) incapacitates, anything
 /// else crawls; already crawling → incapacitated.
+#[crate::probe::hit]
 pub fn become_wounded(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     if has(world, e, WOUNDED) {
         return;
@@ -170,6 +178,7 @@ pub fn become_wounded(world: &mut World, e: Entity, info: Option<&HitInfo>) {
 
 /// port: BasePlayer.GoToCrawling — health `Random.Range(int crawlingminimumhealth, int
 /// crawlingmaximumhealth)`, bleeding stopped, 40–50 s.
+#[crate::probe::hit]
 fn go_to_crawling(world: &mut World, e: Entity) {
     let (min, max) = (convars::CRAWLING_MIN_HEALTH, convars::CRAWLING_MAX_HEALTH);
     let h = rand::range_int(world, "BasePlayer.GoToCrawling", min, max);
@@ -185,6 +194,7 @@ fn go_to_crawling(world: &mut World, e: Entity) {
 }
 
 /// port: BasePlayer.GoToIncapacitated — health 2–6, `ServerFall`, 10–25 s.
+#[crate::probe::hit]
 pub(super) fn go_to_incapacitated(world: &mut World, e: Entity) {
     if !has(world, e, WOUNDED) {
         wounded_start_shared(world, e);
@@ -194,8 +204,7 @@ pub(super) fn go_to_incapacitated(world: &mut World, e: Entity) {
     super::metabolism::set_bleeding(world, e, 0.0);
     state(world, e).wounding.healing_while_crawling = 0.0;
     set_flag(world, e, INCAPACITATED, true);
-    crate::entity::server_fall::arm_clock(world, e);
-    set_flag(world, e, flags::SERVER_FALL, true);
+    crate::entity::server_fall::set_server_fall(world, e, true);
     start_wounded_tick(world, e, 10, 25);
     send_wounded_information(world, e);
     crate::entity::network::send_network_update_immediate(world, e);
@@ -205,6 +214,7 @@ pub(super) fn go_to_incapacitated(world: &mut World, e: Entity) {
 
 /// port: BasePlayer.WoundedStartSharedCode — the `wounded` stat, the Wounded flag (no backpacks
 /// to drop yet).
+#[crate::probe::hit]
 fn wounded_start_shared(world: &mut World, e: Entity) {
     crate::entity::life_story::add_life_stat(world, e, "wounded", 1);
     set_flag(world, e, WOUNDED, true);
@@ -212,6 +222,7 @@ fn wounded_start_shared(world: &mut World, e: Entity) {
 
 /// port: BasePlayer.StartWoundedTick — `Random.Range(min, max + 1)` seconds, the first tick 1 s
 /// later.
+#[crate::probe::hit]
 fn start_wounded_tick(world: &mut World, e: Entity, min: i32, max: i32) {
     let d = rand::range_int(world, "BasePlayer.StartWoundedTick", min, max + 1) as f32;
     let t = now(world);
@@ -222,6 +233,7 @@ fn start_wounded_tick(world: &mut World, e: Entity, min: i32, max: i32) {
 }
 
 /// port: BasePlayer.ResetWoundingVars
+#[crate::probe::hit]
 pub fn reset_wounding_vars(world: &mut World, e: Entity) {
     state(world, e).wounding = Default::default();
 }

@@ -58,6 +58,7 @@ pub fn unrest(world: &World, uid: Option<u64>, t: f32) -> bool {
 
 /// port: FireBall.ServerInit of a fireball restored from the save (in `lifecycle::server_init`):
 /// pinned, it lies where saved with its recorded timers; else it rolls them and settles.
+#[crate::probe::hit]
 pub fn server_init_loaded(world: &mut World, e: Entity) {
     if world.get::<FireBall>(e).is_some() {
         return;

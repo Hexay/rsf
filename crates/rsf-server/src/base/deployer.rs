@@ -50,6 +50,7 @@ fn deploy_target(world: &World, held: Entity) -> Option<(u64, u32)> {
 }
 
 /// port: Deployer.DoDeploy — `CanInteract`; the deployable (`GetDeployable`); `Ray`, `EntityID`.
+#[crate::probe::hit]
 fn do_deploy(world: &mut World, player: Entity, held: Entity, args: &[u8]) -> NetResult<()> {
     if !crate::loot::pickup::can_interact(world, player) {
         tracing::debug!(target: "rsf_server::validate", "DoDeploy: CanInteract failed");
@@ -82,6 +83,7 @@ fn do_deploy(world: &mut World, player: Entity, held: Entity, args: &[u8]) -> Ne
 
 /// port: Deployer.DoDeploy_Regular — only its `CanBuild` refusal. TODO: the placement (no
 /// in-scope deployer item lands here yet).
+#[crate::probe::hit]
 fn deploy_regular(world: &mut World, player: Entity, uid: u64) {
     let has_item = world
         .get::<PlayerInventory>(player)
@@ -93,6 +95,7 @@ fn deploy_regular(world: &mut World, player: Entity, uid: u64) {
 }
 
 /// port: Deployer.DoDeploy_Slot — no tutorials or creative mode.
+#[crate::probe::hit]
 fn deploy_slot(
     world: &mut World,
     (player, held): (Entity, Entity),
@@ -147,6 +150,7 @@ fn deploy_slot(
 
 /// port: HeldEntity.UseItemAmount(1) — the last unit: `Client_OnPreDestroyViaItemSpent` to the
 /// held entity's group before the item goes (`DestroyThis`).
+#[crate::probe::hit]
 fn use_item_amount(world: &mut World, player: Entity, held: Entity, uid: u64, amount: i32) {
     if amount <= 1 {
         let id = world.resource::<StringPool>().get("Client_OnPreDestroyViaItemSpent");

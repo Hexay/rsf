@@ -28,6 +28,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
 }
 
 /// port: RelationshipManager.SERVER_SendFreshContacts
+#[crate::probe::hit]
 fn send_fresh_contacts(world: &mut World, player: Entity, _: &mut NetReader) -> Result<(), RpcError> {
     send_relationships_for(world, player);
     Ok(())
@@ -40,6 +41,7 @@ fn userid(world: &World, player: Entity) -> u64 {
 /// port: RelationshipManager.SERVER_ChangeRelationship — the entry is made first (even for the
 /// caller itself); type 0 forgets it, else `SetRelationship` (weight 1) with a known player or
 /// `ForceRelationshipByID` (weight 0), both sent at once.
+#[crate::probe::hit]
 fn change_relationship(world: &mut World, player: Entity, read: &mut NetReader) -> Result<(), RpcError> {
     let owner = userid(world, player);
     let other = read.u64()?;
@@ -60,6 +62,7 @@ fn change_relationship(world: &mut World, player: Entity, read: &mut NetReader) 
 
 /// port: RelationshipManager.ForceRelationshipByID (sendImmediate) — only an existing entry, never
 /// the caller's own.
+#[crate::probe::hit]
 fn force_relationship_by_id(world: &mut World, player: Entity, other: u64, new_kind: i32, weight: i32) {
     let owner = userid(world, player);
     {
@@ -78,6 +81,7 @@ fn force_relationship_by_id(world: &mut World, player: Entity, other: u64, new_k
 }
 
 /// port: RelationshipManager.SERVER_UpdatePlayerNote
+#[crate::probe::hit]
 fn update_player_note(world: &mut World, player: Entity, read: &mut NetReader) -> Result<(), RpcError> {
     let owner = userid(world, player);
     let other = read.u64()?;
@@ -91,6 +95,7 @@ fn update_player_note(world: &mut World, player: Entity, read: &mut NetReader) -
 
 /// port: BasePlayer.OnStartBeingLooted's contacts part — a sleeping or incapacitated player not
 /// yet in the looter's contacts becomes an acquaintance; then `SetSeen`.
+#[crate::probe::hit]
 pub fn on_start_being_looted(world: &mut World, looter: Entity, target: Entity) {
     let (owner, other) = (userid(world, looter), userid(world, target));
     let down = world.get::<Player>(target).is_some_and(|p| p.has(flags::SLEEPING) || p.has(crate::combat::wounded::INCAPACITATED));

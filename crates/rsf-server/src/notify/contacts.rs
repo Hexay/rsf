@@ -45,6 +45,7 @@ pub struct Relation {
 
 impl Relation {
     /// port: PlayerRelationshipInfo.ToProto — `realtime` = `realtimeSinceStartup`.
+    #[crate::probe::hit]
     pub fn to_proto(&self, realtime: f32) -> RelationshipManagerPlayerRelationshipInfo {
         RelationshipManagerPlayerRelationshipInfo {
             player_id: self.player,
@@ -75,6 +76,7 @@ pub struct Contacts {
 impl Contacts {
     /// port: PlayerRelationships.GetRelations — the entry for `other`, added when missing, with
     /// the online player's current name.
+    #[crate::probe::hit]
     pub fn relation(&mut self, owner: u64, other: u64, name: Option<&str>) -> &mut Relation {
         let list = self.owner(owner);
         let r = list.get_or_add(other);
@@ -85,17 +87,20 @@ impl Contacts {
     }
 
     /// port: PlayerRelationships.Forget (the stored mugshot is not deleted here)
+    #[crate::probe::hit]
     pub fn forget(&mut self, owner: u64, other: u64) -> bool {
         self.owners.get_mut(&owner).and_then(|l| l.remove(other)).is_some()
     }
 
     /// port: RelationshipManager.HasRelations
+    #[crate::probe::hit]
     pub fn has_relations(&self, owner: u64, other: u64) -> bool {
         self.owners.get(&owner).is_some_and(|l| l.contains(other))
     }
 
     /// port: RelationshipManager.GetRelationships — `relationships[owner]`, added (last in key
     /// order) when missing.
+    #[crate::probe::hit]
     pub(super) fn owner(&mut self, owner: u64) -> &mut Relations {
         if !self.owners.contains_key(&owner) {
             self.order.push(owner);
@@ -104,6 +109,7 @@ impl Contacts {
     }
 
     /// port: RelationshipManager.MarkRelationshipsDirtyFor(BasePlayer)
+    #[crate::probe::hit]
     pub fn mark_dirty(&mut self, player: Entity) {
         if !self.dirty.contains(&player) {
             self.dirty.push(player);
@@ -117,6 +123,7 @@ impl Contacts {
 /// botfarm window's save carries the
 /// acquaintances of earlier scenarios, most already at the weight cap — without them every
 /// nearby bot pair starts over and is re-sent every 5 s.
+#[crate::probe::hit]
 pub fn load(world: &mut World, id: u64, saved: &rsf_proto::generated::protobuf::RelationshipManager) {
     let time = world.resource::<SimTime>().seconds();
     let now = crate::clocks::save_clock::save_realtime(world, id, time).unwrap_or_else(|| crate::sim::real_time(world, time));
@@ -145,6 +152,7 @@ pub fn load(world: &mut World, id: u64, saved: &rsf_proto::generated::protobuf::
 
 /// port: BasePlayer.OnDied's contacts part — a player killed by a player (itself too): both `SetSeen`, then
 /// the killer becomes the victim's enemy (`SetRelationship(…, Enemy)`, weight 1).
+#[crate::probe::hit]
 pub fn killed_by(world: &mut World, victim: Entity, killer: Entity) {
     let ids = |w: &World, e: Entity| w.get::<Player>(e).map(|p| p.userid);
     let (Some(v), Some(k)) = (ids(world, victim), ids(world, killer)) else {
@@ -157,6 +165,7 @@ pub fn killed_by(world: &mut World, victim: Entity, killer: Entity) {
 
 /// port: RelationshipManager.SetSeen — `owner`'s entry for `other` (added when missing) takes the
 /// realtime unless its type is None.
+#[crate::probe::hit]
 pub fn set_seen(world: &mut World, owner: u64, other: u64) {
     let time = world.resource::<SimTime>().seconds();
     let seen = super::contacts_clock::take_set_seen(world, owner, other, time).unwrap_or_else(|| crate::sim::real_time(world, time));
@@ -168,6 +177,7 @@ pub fn set_seen(world: &mut World, owner: u64, other: u64) {
 
 /// port: PlayerRelationships.GetRelations with its `FindByID` (awake or sleeping) — `owner`'s
 /// entry for `other`, added when missing, named after the player found; a copy.
+#[crate::probe::hit]
 pub fn get_relations(world: &mut World, owner: u64, other: u64) -> Relation {
     let name = crate::teams::find_player(world, other).and_then(|e| world.get::<Player>(e)).map(|p| p.name.clone());
     world.get_resource_or_insert_with(Contacts::default).relation(owner, other, name.as_deref()).clone()
@@ -223,6 +233,7 @@ fn pinned_run(sends: &[f64], next: f64) -> Option<f64> {
 const SEND_REACH: (f64, f64) = (0.5, 2.5);
 
 /// port: RelationshipManager.SendRelationships — every dirty player still connected and awake.
+#[crate::probe::hit]
 fn send_relationships(world: &mut World) {
     let dirty = std::mem::take(&mut world.resource_mut::<Contacts>().dirty);
     for p in dirty {
@@ -234,6 +245,7 @@ fn send_relationships(world: &mut World) {
 }
 
 /// port: RelationshipManager.SendRelationshipsFor (GetRelationshipSaveByID → ToProto)
+#[crate::probe::hit]
 pub fn send_relationships_for(world: &mut World, player: Entity) {
     let (Some(userid), Some(rm)) = (world.get::<Player>(player).map(|p| p.userid), manager(world)) else {
         return;

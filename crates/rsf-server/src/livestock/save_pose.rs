@@ -29,6 +29,7 @@ fn bits(v: &rsf_proto::generated::unityengine::Vector3) -> [u32; 3] {
 /// port: SaveRestore.WarmUpEntityCaches, as pinned, before ours' end save: the builds recorded
 /// after the marker, then (in a capture with the records) the loaded pose of each animal whose
 /// cache no build replaced.
+#[crate::probe::hit]
 pub fn pin_save_poses(world: &mut World) {
     let Some(mut c) = world.get_resource_mut::<SpawnPins>().map(|mut p| std::mem::take(&mut p.clocks)) else { return };
     for (k, q) in std::mem::take(&mut c.herd_pose) {

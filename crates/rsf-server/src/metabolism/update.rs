@@ -5,7 +5,7 @@ use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
 
 use super::Metabolism;
-use super::environment::{clothing, current_comfort, current_temperature, water_factor};
+use super::environment::{clothing, current_comfort, late_temperature, water_factor};
 use super::send::send_changes;
 use crate::combat::convars::METABOLISM_TICK;
 use crate::combat::damage;
@@ -33,6 +33,7 @@ const MAX_SPEED: f32 = 5.5;
 /// `lastPlayerTick` past now, then waits a full interval more), so it runs at 8 Hz, at the
 /// player's own phase, while adding 1/16 s: a metabolism tick every 2.125 s of 1.0625 s (corpus
 /// 2026-10-19/24 `UpdateMetabolism` cadence). A replay ticks where vanilla did (`super::pins`).
+#[crate::probe::hit]
 pub fn update_metabolism(world: &mut World, players: &[Entity]) {
     let dt = crate::config::ServerConfig::network_period(world.resource()).as_secs_f32();
     for &e in players {
@@ -82,6 +83,7 @@ pub(super) fn health(world: &World, e: Entity) -> f32 {
 
 /// port: BasePlayer.Heal + BaseCombatEntity.Heal — a crawler books what it healed; the health
 /// setter, then `SendNetworkUpdate`.
+#[crate::probe::hit]
 pub fn heal(world: &mut World, e: Entity, amount: f32) {
     let before = health(world, e);
     set_any_health(world, e, before + amount);
@@ -109,13 +111,14 @@ fn set_no_sprint(world: &mut World, e: Entity, on: bool) {
 
 /// port: PlayerMetabolism.RunMetabolism — no game modes, tutorial, modifiers, rain or snow; water
 /// is the ocean at rest (`environment::water_factor`); workbench flags are `craft::workbench`'s.
+#[crate::probe::hit]
 fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
     if world.get::<Player>(e).is_none_or(|p| p.owner.is_none()) {
         super::get_mut(world, e).refresh_calorie_capacity();
         return super::recovery::move_oxygen(world, e, delta);
     }
     let god = crate::entity::player::is_god(world, e);
-    let env = current_temperature(world, e);
+    let env = late_temperature(world, e);
     let mut comfort_target = current_comfort(world, e);
     let (cold, waterproof) = clothing(world, e);
     let since_attacked = seconds_since_attacked(world, e);
@@ -219,6 +222,7 @@ pub(super) fn value(world: &World, e: Entity, f: impl Fn(&Metabolism) -> f32) ->
 /// port: PlayerMetabolism.DoMetabolismDamage + BaseMetabolism.DoMetabolismDamage — hunger,
 /// thirst, cold, heat, bleeding, poison and radiation while connected (a god skips bleeding and
 /// poison; the rest it is immortal to); drowning always.
+#[crate::probe::hit]
 fn do_metabolism_damage(world: &mut World, e: Entity, delta: f32) {
     let connected = world.get::<Player>(e).is_some_and(|p| p.owner.is_some());
     let god = crate::entity::player::is_god(world, e);

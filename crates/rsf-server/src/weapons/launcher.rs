@@ -30,6 +30,7 @@ const SIGNAL_ATTACK: i32 = 0;
 const SPAWN_MASK: i32 = 1_237_003_025;
 
 /// port: AimConeUtil.GetModifiedAimConeDirection (anywhere inside the cone)
+#[crate::probe::hit]
 pub fn aim_cone_direction(world: &mut World, cone: f32, dir: PVec3) -> PVec3 {
     let q = look_rotation(dir, PVec3::UP);
     let cone = cone.max(0.0);
@@ -41,6 +42,7 @@ pub fn aim_cone_direction(world: &mut World, cone: f32, dir: PVec3) -> PVec3 {
 /// port: BaseLauncher.SV_Launch (guard `IsActiveItem`) — args eye position, direction, "use my
 /// eyes" bit; a read failure kicks "RPC Error in SV_Launch". The server's aim cone is the
 /// prefab's `aimCone` (no mods, burst or stance penalty server-side) plus the ammo's spread.
+#[crate::probe::hit]
 pub fn sv_launch(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> Result<(), NetError> {
     if !verify_client_attack(world, player, w) {
         world.entity_mut(w).insert(NetworkDirty);

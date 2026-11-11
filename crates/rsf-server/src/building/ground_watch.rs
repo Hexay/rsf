@@ -108,6 +108,7 @@ fn has_parent(world: &World, e: Entity) -> bool {
 
 /// port: SocketMod_AreaCheck.DoCheck(Vector3, Quaternion, BaseEntity) — the entity's own
 /// colliders do not count.
+#[crate::probe::hit]
 fn area_check(world: &World, phys: &Physics, e: Entity, at: (Vec3, Quat), m: &super::socket_def::SocketModDef) -> bool {
     let ModKind::AreaCheck { center, extents, layer_mask, wants_inside, .. } = m.kind else {
         return true;
@@ -122,6 +123,7 @@ fn area_check(world: &World, phys: &Physics, e: Entity, at: (Vec3, Quat), m: &su
 
 /// port: GroundWatch.LegacyRadiusCheck — world geometry counts, as does an entity of the same
 /// building (or either outside one), whitelisted when there is a whitelist.
+#[crate::probe::hit]
 fn legacy_radius_check(world: &World, phys: &Physics, e: Entity, g: &GroundWatchDef, at: (Vec3, Quat)) -> bool {
     let point = at.0 + rot(at.1, g.point);
     let building = |x: Entity| world.get::<Decay>(x).map_or(0, |d| d.building_id);
@@ -146,6 +148,7 @@ fn legacy_radius_check(world: &World, phys: &Physics, e: Entity, g: &GroundWatch
 }
 
 /// port: GroundWatch.HasBuildingBlock (not on a boat).
+#[crate::probe::hit]
 fn has_building_block(world: &World, phys: &Physics, g: &GroundWatchDef, at: (Vec3, Quat)) -> bool {
     let point = at.0 + rot(at.1, g.point);
     colliders(phys, &Volume::Sphere { center: point, radius: g.radius }, CONSTRUCTION)
@@ -157,6 +160,7 @@ fn has_building_block(world: &World, phys: &Physics, g: &GroundWatchDef, at: (Ve
 /// port: GroundWatch.OnGround — a parented entity is grounded; every `wantsInside` area check of
 /// its `Construction`'s sockets must pass (or one, with `needOnlyOneAreaCheckValid`); then the
 /// radius check.
+#[crate::probe::hit]
 fn on_ground(world: &World, e: Entity, c: Option<&Construction>, g: &GroundWatchDef) -> bool {
     if has_parent(world, e) {
         return true;
@@ -186,6 +190,7 @@ fn grounded(world: &World, e: Entity, c: Option<&Construction>, g: &GroundWatchD
 }
 
 /// port: GroundWatch.OnPhysicsNeighbourChanged for each of the entity's watches.
+#[crate::probe::hit]
 pub fn on_physics_neighbour_changed(world: &mut World, e: Entity) {
     let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else {
         return;
@@ -224,6 +229,7 @@ pub fn on_physics_neighbour_changed(world: &mut World, e: Entity) {
 }
 
 /// port: DestroyOnGroundMissing.OnGroundMissing — `Die()` for a combat entity, else `Kill(Gib)`.
+#[crate::probe::hit]
 fn on_ground_missing(world: &mut World, e: Entity, destroy: bool) {
     if !destroy {
         return;

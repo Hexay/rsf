@@ -21,6 +21,7 @@ fn is(world: &World, e: Entity, t: &str) -> bool {
 
 /// port: TimedExplosive.CanStickTo + DudTimedExplosive.CanStickTo — not decor deployables,
 /// drones or the travelling vendor; a dud only while its wick burns.
+#[crate::probe::hit]
 pub fn can_stick_to(world: &World, e: Entity, target: Entity) -> bool {
     if is(world, target, "Drone") || is(world, target, "TravellingVendor") {
         return false;
@@ -33,6 +34,7 @@ pub fn can_stick_to(world: &World, e: Entity, target: Entity) -> bool {
 /// port: TimedExplosive.DoStick — onto another explosive's parent (if it has one), motion off,
 /// at `position` facing `normal` (`LookRotation(normal, up)`), parented with the `closest` bone
 /// (no models: `FindBoneID` falls back), `SetJustAttacked` on a combat parent, the stick effect.
+#[crate::probe::hit]
 pub fn do_stick(world: &mut World, e: Entity, position: PVec3, normal: PVec3, target: Entity) {
     let (mut target, mut position) = (target, position);
     if world.get::<Explosive>(target).is_some() {
@@ -85,6 +87,7 @@ const BOUNCE_SPACING: f32 = 0.2;
 
 /// port: TimedExplosive.OnCollision — stick (`CanStickTo`; terrain and world meshes have no
 /// entity: no stick), a contact explosion 15 ms later, else the bounce effect.
+#[crate::probe::hit]
 pub fn on_collision(world: &mut World, e: Entity, h: &rsf_physics::Hit, target: Option<Entity>, speed: f32, last_bounce: f32) {
     let Some(f) = fields(world, e) else {
         return;
@@ -113,6 +116,7 @@ pub fn on_collision(world: &mut World, e: Entity, h: &rsf_physics::Hit, target: 
 }
 
 /// port: TimedExplosive.UnStick (OnParentRemoved) — unparented where it is, motion back on.
+#[crate::probe::hit]
 pub fn unstick(world: &mut World, e: Entity) {
     if world.entity_mut(e).take::<Parented>().is_none() {
         return;

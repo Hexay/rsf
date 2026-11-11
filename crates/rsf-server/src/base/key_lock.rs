@@ -41,6 +41,7 @@ fn key(world: &World, l: Entity) -> Option<Key> {
 
 /// port: KeyLock.HasLockPermission — alive, and the owner or holding a key with the code
 /// (`FindItemsByItemID` over main, belt and wear; `CanKeyUnlockUs`).
+#[crate::probe::hit]
 pub fn has_lock_permission(world: &World, l: Entity, player: Entity) -> bool {
     let (Some(s), Some(k)) = (world.get::<LockState>(l), key(world, l)) else {
         return false;
@@ -66,6 +67,7 @@ pub fn has_lock_permission(world: &World, l: Entity, player: Entity) -> bool {
 }
 
 /// port: KeyLock.OnDeployed — `keyCode = Random.Range(1, 100000)`, then `Lock(deployedBy)`.
+#[crate::probe::hit]
 pub fn on_deployed(world: &mut World, l: Entity, player: Entity) {
     let code = crate::rand::range_int(world, "KeyLock.OnDeployed", 1, 100_000);
     if let Some(mut s) = world.get_mut::<LockState>(l)
@@ -77,6 +79,7 @@ pub fn on_deployed(world: &mut World, l: Entity, player: Entity) {
 }
 
 /// port: KeyLock.Lock — `CanInteract`, unlocked, permitted: `LockLock` + `SendNetworkUpdate`.
+#[crate::probe::hit]
 fn lock(world: &mut World, l: Entity, player: Entity) {
     if crate::loot::pickup::can_interact(world, player)
         && !flags::has(world, l, LOCKED)
@@ -103,6 +106,7 @@ pub fn on_rpc(world: &mut World, player: Entity, l: Entity, id: u32) {
 
 /// port: KeyLock.RPC_CreateKey — `CanInteract`, unlocked or permitted; the key's blueprint
 /// crafted (`CanCraft` → `CraftItem` with `instanceData.dataInt = keyCode`); the first key locks.
+#[crate::probe::hit]
 fn create_key(world: &mut World, player: Entity, l: Entity) {
     if !crate::loot::pickup::can_interact(world, player)
         || (flags::has(world, l, LOCKED) && !has_lock_permission(world, l, player))
@@ -143,6 +147,7 @@ fn create_key(world: &mut World, player: Entity, l: Entity) {
 
 /// port: BaseEntity.Save's `ownerInfo` (`KeyLock.ShouldNetworkOwnerInfo`): the viewer's own id
 /// when it is the owner, else 0.
+#[crate::probe::hit]
 pub fn save(world: &World, l: Entity, viewer: ConnId, msg: &mut ProtoEntity) {
     let Some(s) = world.get::<LockState>(l).filter(|s| matches!(s.kind, Kind::Key(_))) else {
         return;

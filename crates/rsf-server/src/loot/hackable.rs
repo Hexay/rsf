@@ -43,6 +43,7 @@ pub fn is_lootable(world: &World, e: Entity) -> Option<bool> {
 
 /// port: HackableLockedCrate.ServerInit / PostServerLoad → Init (after `Load`'s fromDisk
 /// `hackSeconds` / `originalHackerPlayerId`). The map marker is a children.json child.
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if !ctx::is(world, e, "HackableLockedCrate") {
         return;
@@ -61,6 +62,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 }
 
 /// port: HackableLockedCrate.RPC_Hack (guard IsVisible(3)).
+#[crate::probe::hit]
 pub fn rpc_hack(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
     if ctx::has(world, e, HACKING) || ctx::has(world, e, FULLY_HACKED) {
@@ -76,6 +78,7 @@ pub fn rpc_hack(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: HackableLockedCrate.StartHacking — `BroadcastEntityMessage("HackingStarted")` reaches
 /// server-side listeners only (none ported).
+#[crate::probe::hit]
 fn start_hacking(world: &mut World, e: Entity) {
     ctx::set(world, e, HACKING, true);
     let next = first_run(world, e);
@@ -104,6 +107,7 @@ fn pinned(world: &World, e: Entity, next: f32) -> f32 {
 }
 
 /// port: HackableLockedCrate.RefreshDecay — `Invoke(DelayedDestroy, decaySeconds)` anew.
+#[crate::probe::hit]
 fn refresh_decay(world: &mut World, e: Entity) {
     schedule(world, e, Invoke::Kill, DECAY_SECONDS);
 }
@@ -147,6 +151,7 @@ fn snap_loaded(world: &mut World) {
 }
 
 /// port: HackableLockedCrate.HackProgress
+#[crate::probe::hit]
 fn hack_progress(world: &mut World, e: Entity) {
     let Some(mut h) = world.get_mut::<HackCrate>(e) else { return };
     h.hack_seconds += 1.0;
@@ -164,6 +169,7 @@ fn hack_progress(world: &mut World, e: Entity) {
 }
 
 /// port: HackableLockedCrate.Save — `hackableLockedCrate` on disk only.
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(h) = world.get::<HackCrate>(e) else { return };
     msg.hackable_locked_crate = info.for_disk.then(|| {

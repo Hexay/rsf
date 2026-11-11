@@ -104,6 +104,7 @@ pub fn simulate(world: &mut World, now: f32) {
 /// port: EntityCollisionMessage.OnCollisionEnter — each pair of bodies that began touching calls
 /// `OnCollision` on actor 0, then actor 1, each skipped once either is destroyed; on a dropped
 /// item that is `merge::on_collision`. Off in a replay with pins (`merge::fire_pinned`).
+#[crate::probe::hit]
 fn on_touches(world: &mut World) {
     let Some(pairs) = world.get_non_send_mut::<Scene>().map(|mut s| s.world.touches()) else { return };
     if pairs.is_empty() || (crate::populate::pinned::active(world) && !super::merge::physx_drives_pinned()) {

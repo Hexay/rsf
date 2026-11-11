@@ -128,6 +128,7 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers, lo
 }
 
 /// port: ResourceEntity/BushEntity.InitShared for restored ones — the decor scale.
+#[crate::probe::hit]
 fn apply_restored_scale(world: &mut World, s: &Spawner) {
     let seed = world.resource::<WorldInfo>().seed;
     let phys = world.resource::<Physics>().clone();
@@ -171,6 +172,7 @@ fn decor_scale(
 }
 
 /// port: SpawnHandler.EnforceLimits — the excess of each limited population killed, first ones first.
+#[crate::probe::hit]
 fn enforce_limits(world: &mut World, saved: &[(Entity, Spawnable)]) {
     let Some(s) = world.remove_resource::<Spawner>() else {
         return;

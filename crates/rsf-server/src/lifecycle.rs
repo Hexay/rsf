@@ -7,6 +7,7 @@ use crate::entity::Networkable;
 
 /// port: BaseEntity.ServerInit (the overrides M2 simulates); a loading record's simulated state
 /// first (`persist::load`).
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     crate::persist::load::load_record(world, e);
     crate::gather::resource::server_init(world, e);
@@ -21,6 +22,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::entity::world_item::spawn_pickup(world, e);
     crate::vehicle::server_init(world, e);
     crate::deployable::server_init(world, e);
+    crate::deep_sea::server_init(world, e);
     crate::weapons::fire_pins::server_init_loaded(world, e);
     // port: BuildingBlock.ServerInit's UpdateSkin (a restored block's Load(fromDisk) one too): the
     // links exist by now, unlinked while a save loads, as vanilla's are.

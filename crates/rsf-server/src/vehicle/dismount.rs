@@ -16,6 +16,7 @@ use crate::truth::StringPool;
 
 /// port: BaseMountable.RPC_WantsDismount + AttemptDismount — `HasValidDismountPosition` (ours; a
 /// replay takes the recording's verdict and logs where ours differs).
+#[crate::probe::hit]
 pub(super) fn rpc_wants_dismount(world: &mut World, player: Entity, seat: Entity) {
     if world.get::<Mounted>(player).is_none_or(|m| m.seat != seat) {
         return;
@@ -53,6 +54,7 @@ pub(super) fn pinned_point(world: &mut World, player: Entity, seat: Entity) -> O
 
 /// port: BaseMountable.DismountAllPlayers (from `DoServerDestroy`, `OnDied`, a vine's
 /// `ProcessMovement`) — `DismountPlayer` (a replay compares with the point vanilla used).
+#[crate::probe::hit]
 pub fn dismount_all_players(world: &mut World, seat: Entity) {
     let Some(player) = mounted_on(world, seat) else { return };
     let userid = world.get::<Player>(player).map_or(0, |p| p.userid);
@@ -67,6 +69,7 @@ pub fn dismount_all_players(world: &mut World, seat: Entity) {
 /// port: BaseMountable.DismountPlayer's invalid-dismount-point branch (`GetDismountPosition`
 /// failed or > 10 m, which the recording decided): off the seat where it is, `ForcePositionTo`
 /// there, then `Hurt(1000, Suicide, itself)` — "Killing player due to invalid dismount point".
+#[crate::probe::hit]
 fn invalid_dismount(world: &mut World, player: Entity, seat: Entity) {
     let Some(res) = world.get::<crate::entity::Transform>(player).map(|t| t.position) else { return };
     tracing::debug!(target: "rsf_server::validate", "DismountPlayer: invalid dismount point, killing the player");
@@ -95,6 +98,7 @@ fn leave_seat(world: &mut World, player: Entity, seat: Entity) {
 
 /// port: BasePlayer.StartSleeping's `EnsureDismounted` (a disconnect) — off a seat that does not
 /// allow sleepers, where vanilla put the player.
+#[crate::probe::hit]
 pub fn on_start_sleeping(world: &mut World, player: Entity) {
     let Some(seat) = world.get::<Mounted>(player).map(|m| m.seat) else { return };
     let allowed = super::prefab(world, seat).and_then(|i| i.fields.vehicle.as_ref()).is_some_and(|v| v.allow_sleeper_mounting);
@@ -105,6 +109,7 @@ pub fn on_start_sleeping(world: &mut World, player: Entity) {
 
 /// port: DismountPlayer's `GetDismountPosition(player, out res) && Distance(res) <= 10`: ours;
 /// in a replay, vanilla's recorded point (`pinned`) — see [`resolve`]. `None`: the kill branch.
+#[crate::probe::hit]
 fn dismount_point(world: &mut World, player: Entity, seat: Entity, pinned: Option<Vec3>) -> Option<Vec3> {
     let ours = get_dismount_position(world, seat, player)
         .filter(|&p| crate::entity::bounds::distance(world, seat, p) <= MAX_DISMOUNT_DISTANCE)
@@ -139,6 +144,7 @@ const SAME_POINT: f32 = 0.05;
 /// port: DismountPlayer's `TestNoClipping(res, res, overlapVehicleLayer)` →
 /// `PauseVehicleNoClipDetection(5)`, then `BasePlayer.DismountObject`'s speed and tick-distance
 /// pauses: the client's ticks from before it saw the dismount must not be judged.
+#[crate::probe::hit]
 fn pause_antihack(world: &mut World, player: Entity, res: Vec3) {
     use crate::entity::antihack::{AntiHack, AntiHackConfig};
     let clipping = world.get_resource::<crate::physics::Physics>().cloned().is_some_and(|phys| {
@@ -164,6 +170,7 @@ fn pause_dismount_object(world: &mut World, player: Entity) {
 /// port: BaseMountable.DismountPlayer — to the dismount point (`dismount_point`; none: killed in
 /// place), an immediate update, `ForcePositionTo` the owner and `ForceResetRotation` its group,
 /// then the mount flags.
+#[crate::probe::hit]
 pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: Option<Vec3>) {
     let Some(res) = dismount_point(world, player, seat, pinned) else {
         return invalid_dismount(world, player, seat);

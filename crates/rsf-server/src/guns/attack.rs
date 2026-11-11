@@ -39,6 +39,7 @@ pub struct ProjectileStrike {
 
 /// port: BasePlayer.OnProjectileAttack (guard `FromOwner`) — a decode failure kicks; an invalid
 /// hit is dropped (`AddViolation(projectile_penalty 0)`).
+#[crate::probe::hit]
 pub fn on_projectile_attack(
     world: &mut World,
     player: Entity,
@@ -174,6 +175,7 @@ fn apply(world: &mut World, def: &ProjectileDef, mut info: HitInfo, hits: i32) {
 
 /// port: Projectile.CalculateDamage — `damageTypes × scale × (offset + scale × falloff)`, the
 /// falloff lerping `damageMultipliers` over `damageDistances` by `ProjectileDistance`.
+#[crate::probe::hit]
 pub fn calculate_damage(def: &ProjectileDef, info: &mut HitInfo, m: Modifier, scale: f32) {
     let near = m.distance_offset + m.distance_scale * def.damage_distances.0;
     let far_dist = if m.far_distance_scale >= 0.0 {
@@ -222,6 +224,7 @@ fn integrity_after(world: &World, def: &ProjectileDef, info: &HitInfo, integrity
 
 /// port: BaseEntity/BaseCombatEntity/BasePlayer.PenetrationResistance — players and entities
 /// without `baseProtection` 100, else that protection's density (no vehicles yet).
+#[crate::probe::hit]
 fn penetration_resistance(world: &World, e: Entity) -> f32 {
     if world.get::<Player>(e).is_some() {
         return 100.0;

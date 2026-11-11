@@ -21,6 +21,7 @@ const MONUMENT: i32 = 0x40;
 const PREVENT_BUILDING: i32 = 0x2000_0000;
 
 /// port: DeployVolume.CheckEntityList
+#[crate::probe::hit]
 pub fn check_entity_list(prefab: Option<u32>, list: &[u32], true_if_any_found: bool) -> bool {
     if list.is_empty() {
         return true;
@@ -30,6 +31,7 @@ pub fn check_entity_list(prefab: Option<u32>, list: &[u32], true_if_any_found: b
 }
 
 /// port: DeployVolume.ShouldApplyVolumeForEntity
+#[crate::probe::hit]
 pub fn applies_to(v: &DeployVolume, prefab: Option<u32>) -> bool {
     if v.entity_list.is_empty() && v.entity_groups.is_empty() {
         return true;
@@ -55,6 +57,7 @@ pub enum DeployHit {
 
 /// port: DeployVolume.CheckFlags for the Prevent_Building colliders the overlap collides with
 /// (`QueryTriggerInteraction.Collide`): no entity, a monument's when tagged, no `ColliderInfo`.
+#[crate::probe::hit]
 fn check_triggers(cx: &Cx, v: &DeployVolume, vol: &Volume) -> Option<DeployHit> {
     if v.layers & PREVENT_BUILDING == 0 {
         return None;
@@ -89,6 +92,7 @@ pub fn build_blocked_by_monument(world: &World, pos: Vec3) -> bool {
 }
 
 /// port: DeployVolume.CheckFlags (no type filter; `ignored` is `ignoredEntity`).
+#[crate::probe::hit]
 fn check_flags(
     cx: &Cx,
     v: &DeployVolume,
@@ -185,6 +189,7 @@ fn check_one(
 
 /// port: DeployVolumeEntityBoundsReverse.Check — other placed entities' own volumes against
 /// this construction's bounds (`Check(position, rotation, OBB test, 1 << layer)`).
+#[crate::probe::hit]
 fn reverse(cx: &Cx, c: &Construction, v: &DeployVolume, pos: Vec3, q: Quat, mask: i32) -> bool {
     let p = pos + rot(q, c.bounds.center);
     let test = obb_sized(p, c.bounds.extents * 2.0, q);
@@ -235,6 +240,7 @@ fn reverse(cx: &Cx, c: &Construction, v: &DeployVolume, pos: Vec3, q: Quat, mask
 }
 
 /// port: DeployVolume.Check(position, rotation, volumes, mask) — any volume blocked.
+#[crate::probe::hit]
 pub fn check(
     cx: &Cx,
     c: &Construction,

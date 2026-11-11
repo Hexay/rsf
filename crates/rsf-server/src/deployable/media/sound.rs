@@ -38,6 +38,7 @@ impl Default for BoomBox {
 pub struct SpeechMode(pub i32);
 
 /// port: DeployableBoomBox.ServerInit — a static boombox is powered (`Reserved8`).
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let static_box = ctx::is(world, e, "DeployableBoomBox")
         && ctx::prefab(world, e).is_some_and(|p| p.path.to_ascii_lowercase().ends_with("/boombox.static.prefab"));
@@ -48,6 +49,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 
 /// port: BoomBox.ServerTogglePlay(RPCMessage, bypassPower) — a deployed box needs power (none
 /// without a circuit, so it never reads the argument); held boxes and car radios play.
+#[crate::probe::hit]
 pub fn toggle_play(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
     let powered = ctx::has(world, e, RESERVED8) || ctx::is(world, e, "HeldBoomBox") || ctx::is(world, e, "ModularCarRadio");
@@ -61,6 +63,7 @@ pub fn toggle_play(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: BoomBox.ServerTogglePlay(bool) — `On`, and `DeductCondition` every second while on.
+#[crate::probe::hit]
 pub fn set_playing(world: &mut World, e: Entity, play: bool) {
     if ctx::has(world, e, ON) == play {
         return;
@@ -77,6 +80,7 @@ pub fn set_playing(world: &mut World, e: Entity, play: bool) {
 /// port: BoomBox.DeductCondition → HeldBoomBox.HurtCallback — a sleeping owner stops it, else the
 /// item wears. A deployed box's `Hurt` (static boxes only, they are the powered ones) is not
 /// ported; a car radio has no callback.
+#[crate::probe::hit]
 pub fn deduct_condition(world: &mut World, e: Entity) {
     ctx::invoke(world, e, timer(Timer::BoomBoxCondition), 1.0);
     if !ctx::is(world, e, "HeldBoomBox") {
@@ -111,12 +115,14 @@ fn lose_item_condition(world: &mut World, held: Entity, amount: f32) {
 /// port: BoomBox.Server_UpdateRadioIP — the station lists (manifest `RadioStations`,
 /// `boombox.serverurllist`, built-in radios) are not in our data, so every URL is refused, as
 /// vanilla refused every one the bots sent.
+#[crate::probe::hit]
 pub fn update_radio_ip(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     rpc.read().game_string(256).or_kick(rpc)?;
     Ok(())
 }
 
 /// port: DeployableBoomBox.Server_UpdateVolume — only while playing; the `Volume` sync var.
+#[crate::probe::hit]
 pub fn update_volume(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !ctx::has(world, rpc.target, ON) {
         return Ok(());
@@ -131,6 +137,7 @@ pub fn update_volume(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: Megaphone.Server_ToggleBroadcasting — `On`, and `UpdateItemCondition` every 2 s from now
 /// while on.
+#[crate::probe::hit]
 pub fn toggle_broadcasting(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let on = rpc.read().i8().or_kick(rpc)? == 1;
     ctx::set(world, rpc.target, ON, on);
@@ -146,12 +153,14 @@ pub fn toggle_broadcasting(world: &mut World, rpc: &Rpc) -> Result<(), RpcError>
 }
 
 /// port: Megaphone.UpdateItemCondition
+#[crate::probe::hit]
 pub fn megaphone_condition(world: &mut World, e: Entity) {
     lose_item_condition(world, e, MEGAPHONE_DAMAGE);
     ctx::invoke(world, e, timer(Timer::MegaphoneCondition), MEGAPHONE_FREQUENCY);
 }
 
 /// port: MicrophoneStand.SetMode — only its mounted player.
+#[crate::probe::hit]
 pub fn set_mode(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if crate::vehicle::mount::mounted_on(world, rpc.target) != Some(rpc.player) {
         return Ok(());
@@ -166,6 +175,7 @@ pub fn set_mode(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: InstrumentTool.Server_PlayNote / StaticInstrument.Server_PlayNote — `Client_PlayNote` to
 /// the group (the played-notes stats are not kept).
+#[crate::probe::hit]
 pub fn play_note(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
     let (note, kind, octave) = (r.i32().or_kick(rpc)?, r.i32().or_kick(rpc)?, r.i32().or_kick(rpc)?);
@@ -176,6 +186,7 @@ pub fn play_note(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: InstrumentTool.Server_StopNote / StaticInstrument.Server_StopNote
+#[crate::probe::hit]
 pub fn stop_note(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
     let args = Args::new()
@@ -187,6 +198,7 @@ pub fn stop_note(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: BoomBox.Save / MicrophoneStand.Save (the parts ours keeps).
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, _info: SaveInfo, msg: &mut ProtoEntity) {
     if let Some(b) = world.get::<BoomBox>(e) {
         msg.boom_box = Some(Box::new(ProtoBoomBox { radio_ip: Some(b.radio_ip.clone()), assigned_radio_by: b.assigned_by }));

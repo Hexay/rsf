@@ -20,6 +20,7 @@ fn target(world: &World, arg: &Arg) -> Option<(Entity, ConnId)> {
 
 /// port: ConVar.Admin.kick — broadcast, then kicked "Kicked: <reason>" (no reserved slot: no
 /// queue exists).
+#[crate::probe::hit]
 pub fn kick(world: &mut World, arg: &Arg) -> String {
     let Some((e, conn)) = target(world, arg) else {
         return NOT_FOUND.into();
@@ -32,6 +33,7 @@ pub fn kick(world: &mut World, arg: &Arg) -> String {
 }
 
 /// port: ConVar.Admin.skick — no broadcast; vanilla's chat record is our log line.
+#[crate::probe::hit]
 pub fn skick(world: &mut World, arg: &Arg) -> String {
     let Some((e, conn)) = target(world, arg) else {
         return NOT_FOUND.into();
@@ -43,6 +45,7 @@ pub fn skick(world: &mut World, arg: &Arg) -> String {
 }
 
 /// port: ConVar.Admin.kickall
+#[crate::probe::hit]
 pub fn kickall(world: &mut World, arg: &Arg) -> String {
     let reason = format!("Kicked: {}", arg.args.get_or(0, "No Reason Given"));
     for e in active_players(world) {
@@ -55,6 +58,7 @@ pub fn kickall(world: &mut World, arg: &Arg) -> String {
 
 /// port: ConVar.Admin.TryGetBanExpiry — argument `n` as `GetTimestamp(n, -1)`; the reply suffix
 /// " for <duration>" of a timed ban.
+#[crate::probe::hit]
 fn ban_expiry(arg: &Arg, n: usize, now: i64) -> Result<(i64, String), String> {
     let expiry = arg.args.timestamp(n, -1, now);
     if expiry > 0 && expiry <= now {
@@ -76,6 +80,7 @@ fn set_ban(world: &mut World, id: u64, name: &str, notes: &str, expiry: i64) {
 
 /// port: ConVar.Admin.ban — an online player, banned (with a family-share owner, permanently),
 /// saved, broadcast and kicked.
+#[crate::probe::hit]
 pub fn ban(world: &mut World, arg: &Arg) -> String {
     let Some((e, conn)) = target(world, arg) else {
         return NOT_FOUND.into();
@@ -105,6 +110,7 @@ pub fn ban(world: &mut World, arg: &Arg) -> String {
 
 /// port: ConVar.Admin.banid — by SteamID; an online player is named, broadcast and kicked, and
 /// a family-share owner banned for as long. Not saved.
+#[crate::probe::hit]
 pub fn banid(world: &mut World, arg: &Arg) -> String {
     let id = match steamid_arg(arg, 0) {
         Ok(id) => id,
@@ -138,6 +144,7 @@ pub fn banid(world: &mut World, arg: &Arg) -> String {
 }
 
 /// port: ConVar.Admin.unban — not saved.
+#[crate::probe::hit]
 pub fn unban(world: &mut World, arg: &Arg) -> String {
     let id = match steamid_arg(arg, 0) {
         Ok(id) => id,

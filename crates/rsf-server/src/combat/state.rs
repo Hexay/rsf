@@ -24,6 +24,7 @@ pub struct DeathBlow {
 
 impl DeathBlow {
     /// port: BasePlayer.DeathBlow.From — `None` for no hit.
+    #[crate::probe::hit]
     pub fn from(world: &World, info: Option<&HitInfo>) -> Option<Self> {
         let info = info?;
         Some(Self {
@@ -77,6 +78,7 @@ pub fn state(world: &mut World, e: Entity) -> Mut<'_, CombatState> {
 }
 
 /// port: BaseCombatEntity.Health — a player's or a combat entity's.
+#[crate::probe::hit]
 pub fn health(world: &World, e: Entity) -> f32 {
     match world.get::<Player>(e) {
         Some(p) => p.health,
@@ -90,6 +92,7 @@ pub const PLAYER_MAX_HEALTH: f32 = 100.0;
 /// port: BaseCombatEntity.health (setter) — clamped to `[0, MaxHealth]`; on a change
 /// `OnHealthChanged` (a player's life story and metabolism). Non-players clamp at 0 only:
 /// their max is the grade's / start health, which they never exceed here.
+#[crate::probe::hit]
 pub fn set_any_health(world: &mut World, e: Entity, value: f32) {
     let Some(mut p) = world.get_mut::<Player>(e) else {
         set_health(world, e, value.max(0.0));
@@ -123,6 +126,7 @@ pub fn is_dead(world: &World, e: Entity) -> bool {
 /// port: BaseCombatEntity.MarkHostileFor / BasePlayer.MarkHostileFor — a player's hostility
 /// window, extended to `duration` and told to it (`SetHostileLength`); no safe zones or
 /// hostile pauses exist here.
+#[crate::probe::hit]
 pub fn mark_hostile_for(world: &mut World, e: Entity, duration: f32) {
     let now = world.resource::<SimTime>().seconds();
     let until = un_hostile(world, e);
@@ -136,6 +140,7 @@ pub fn mark_hostile_for(world: &mut World, e: Entity, duration: f32) {
 }
 
 /// port: BaseCombatEntity.IsHostile / BasePlayer.IsHostile
+#[crate::probe::hit]
 pub fn is_hostile(world: &World, e: Entity) -> bool {
     un_hostile(world, e) > world.resource::<SimTime>().seconds()
 }
@@ -165,6 +170,7 @@ fn send_hostile_length(world: &mut World, e: Entity, conn: Option<ConnId>, durat
 
 /// port: BasePlayer.EnterGame's `SetHostileLength(unHostileTimestamp − now)` while still hostile
 /// (a respawn or reconnect keeps the window).
+#[crate::probe::hit]
 pub fn send_hostile_on_enter_game(world: &mut World, e: Entity) {
     let left = un_hostile(world, e) - world.resource::<SimTime>().seconds();
     if left > 0.0 {

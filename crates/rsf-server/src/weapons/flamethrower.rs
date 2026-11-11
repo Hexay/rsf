@@ -64,6 +64,7 @@ fn set_ammo(world: &mut World, w: Entity, ammo: i32) {
 
 /// port: FlameThrower.OnFuelAmountChanged — `GetItem().MarkDirty()`: the item's `ammoCount`
 /// (`ammo + 1`) goes out with the container's next update.
+#[crate::probe::hit]
 fn on_fuel_amount_changed(world: &mut World, w: Entity) {
     let n = ammo(world, w).unwrap_or(0);
     let (Some(player), Some(uid)) = (owner_player(world, w), world.get::<Held>(w).map(|h| h.item_uid)) else {
@@ -81,6 +82,7 @@ fn infinite(world: &World, w: Entity) -> bool {
 }
 
 /// port: FlameThrower.ReduceAmmo
+#[crate::probe::hit]
 fn reduce_ammo(world: &mut World, w: Entity, f: &FlameThrowerFields, firing_time: f32) {
     if infinite(world, w) {
         return;
@@ -106,6 +108,7 @@ fn flame_on(world: &World, w: Entity) -> bool {
 
 /// port: FlameThrower.SetFlameState — turning on costs one fuel (an empty one stays off); `OnFire`
 /// with `SendNetworkUpdate` on change; on: the first fireball after 1 s and `FlameTick` repeating.
+#[crate::probe::hit]
 pub fn set_flame_state(world: &mut World, w: Entity, mut wants_on: bool) {
     if wants_on {
         let cost = i32::from(!infinite(world, w));
@@ -131,6 +134,7 @@ pub fn set_flame_state(world: &mut World, w: Entity, mut wants_on: bool) {
 }
 
 /// port: FlameThrower.OnHeldChanged (then AttackEntity's, by the caller)
+#[crate::probe::hit]
 pub fn on_held_changed(world: &mut World, w: Entity) {
     if world.get::<FlameThrower>(w).is_some() {
         set_flame_state(world, w, false);
@@ -139,6 +143,7 @@ pub fn on_held_changed(world: &mut World, w: Entity) {
 
 /// port: FlameThrower.DoReload — fuel from the owner's low grade until full, then an immediate
 /// update, the removals, the item dirtied and `ServerUpdate`.
+#[crate::probe::hit]
 fn do_reload(world: &mut World, w: Entity) {
     let (Some(player), Some(f)) = (owner_player(world, w), fields(world, w)) else { return };
     let fuel = world.resource::<ItemDefinitions>().by_name(&f.fuel_type).map(|d| d.itemid);
@@ -173,6 +178,7 @@ pub fn on_rpc(world: &mut World, w: Entity, msg: &RpcMessage) -> Result<(), RpcE
 
 /// port: FlameThrower.ServerCommand — `unload_ammo`: the fuel back to the player. TODO the drop
 /// at the eyes when the main container refuses it.
+#[crate::probe::hit]
 pub fn server_command(world: &mut World, player: Entity, uid: u64, command: &str) {
     if command != "unload_ammo" {
         return;
@@ -192,6 +198,7 @@ pub fn server_command(world: &mut World, player: Entity, uid: u64, command: &str
 }
 
 /// port: FlameThrower.Save — the fuel as the primary magazine's contents, to everyone.
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     let Some(n) = ammo(world, e) else { return };
     msg.base_projectile = Some(Box::new(ProtoProjectile {

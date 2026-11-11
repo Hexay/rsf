@@ -31,6 +31,7 @@ fn echo(world: &mut World, player: Entity, msg: &str) {
 
 /// port: ConVar.Global.kill — an alive, non-spectating player that `CanSuicide` (admin,
 /// developer, or 60 s after its last suicide) takes `Hurt(1000, Suicide, itself)`. No restraints.
+#[crate::probe::hit]
 pub fn kill(world: &mut World, player: Entity) {
     let Some(p) = world.get::<Player>(player) else {
         return;
@@ -52,6 +53,7 @@ pub fn kill(world: &mut World, player: Entity) {
 
 /// port: ConVar.Global.InjurePlayer — a crawler goes to incapacitated, anyone else
 /// `BecomeWounded` with a suicide hit; not while incapacitated, asleep or mounted.
+#[crate::probe::hit]
 pub fn injure(world: &mut World, player: Entity) {
     let Some(p) = world.get::<Player>(player) else {
         return;
@@ -74,6 +76,7 @@ pub fn injure(world: &mut World, player: Entity) {
 }
 
 /// port: ConVar.Global.RecoverPlayer — `StopWounded` for a live player.
+#[crate::probe::hit]
 pub fn recover(world: &mut World, player: Entity) {
     if world.get::<Player>(player).is_some_and(|p| p.lifestate != life::DEAD) {
         wounded::stop_wounded(world, player);

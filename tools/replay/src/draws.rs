@@ -45,6 +45,14 @@ fn tag_loot(recs: &mut [Rec], loot: &[(usize, u64, f64)]) {
     }
 }
 
+/// A collision's draws (`OnModuleDamaged`, `PropagateDamageToModules`) follow its ClockTap
+/// `car_damage` record in the same `DoCollisionDamage`: tagged with the vehicle, so a car ours
+/// lacks leaves its calls unused (rsf_server `vehicle::car_damage`).
+fn car_tag(r: &Rec, car: Option<(u64, f64)>) -> u64 {
+    let site = matches!(r.site.as_str(), "EngineStorage.OnModuleDamaged" | "ModularCar.PropagateDamageToModules");
+    car.filter(|&(_, t)| site && (r.t - t).abs() < 0.005).map_or(0, |(ent, _)| ent)
+}
+
 /// Records are written as calls end, so a call's descendants are the run of records just before
 /// it with a greater depth. A descendant of the same site (`SpawnIntoContainer` recursing) is
 /// dropped: the encloser's call already spans its draws, and its record would open first.
@@ -72,17 +80,25 @@ pub fn load(capture: &str) -> Result<Vec<Rec>, String> {
     };
     let mut out = Vec::new();
     let mut loot = Vec::new();
+    let mut car: Option<(u64, f64)> = None;
     for (i, line) in text.lines().enumerate() {
+        let parse = || serde_json::from_str::<serde_json::Value>(line).map_err(|e| format!("{}:{}: {e}", path.display(), i + 1));
         if line.contains("\"clock\":\"loot\"") {
-            let v: serde_json::Value = serde_json::from_str(line).map_err(|e| format!("{}:{}: {e}", path.display(), i + 1))?;
+            let v = parse()?;
             if let (Some(ent), Some(t)) = (v["ent"].as_u64(), v["t"].as_f64()) {
                 loot.push((out.len(), ent, t));
             }
         }
+        if line.contains("\"clock\":\"car_damage\"") {
+            let v = parse()?;
+            car = v["ent"].as_u64().zip(v["t"].as_f64());
+        }
         if !line.contains("\"site\"") {
             continue;
         }
-        out.push(serde_json::from_str(line).map_err(|e| format!("{}:{}: {e}", path.display(), i + 1))?);
+        let mut r: Rec = serde_json::from_str(line).map_err(|e| format!("{}:{}: {e}", path.display(), i + 1))?;
+        r.tag = car_tag(&r, car);
+        out.push(r);
     }
     tag_loot(&mut out, &loot);
     Ok(out)
@@ -144,6 +160,15 @@ mod tests {
 
     fn rec(site: &str, depth: u32, n: u32) -> Rec {
         Rec { t: 0.0, site: site.into(), depth, s0: [n; 4], s1: [n; 4], tag: 0 }
+    }
+
+    #[test]
+    fn a_car_damage_record_tags_its_collision_draws_only() {
+        let at = |site: &str, t: f64| Rec { t, ..rec(site, 0, 1) };
+        let car = Some((7, 10.0));
+        assert_eq!(car_tag(&at("EngineStorage.OnModuleDamaged", 10.001), car), 7);
+        assert_eq!(car_tag(&at("ModularCar.PropagateDamageToModules", 10.5), car), 0);
+        assert_eq!(car_tag(&at("LootContainer.SpawnLoot", 10.0), car), 0);
     }
 
     #[test]

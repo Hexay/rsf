@@ -1,5 +1,5 @@
 //! Fall damage: the client reports its landing speed (`OnPlayerLanded`); the server's own
-//! `ServerFall` (sleepers, incapacitated) lands without damage here (no server-side falling yet).
+//! `ServerFall` (sleepers, incapacitated: `entity::server_fall`) lands through it too.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
@@ -12,6 +12,7 @@ use crate::entity::Transform;
 const FALL_DAMAGE_FX: &str = "assets/bundled/prefabs/fx/player/fall-damage.prefab";
 
 /// port: BasePlayer.OnPlayerLanded — `FromOwner`; NaN or infinite speeds are ignored.
+#[crate::probe::hit]
 pub fn on_player_landed(world: &mut World, e: Entity, velocity: f32) {
     if velocity.is_finite() {
         apply_fall_damage_from_velocity(world, e, velocity);
@@ -19,6 +20,7 @@ pub fn on_player_landed(world: &mut World, e: Entity, velocity: f32) {
 }
 
 /// port: BasePlayer.ApplyFallDamageFromVelocity — no clotting modifiers or invisibility here.
+#[crate::probe::hit]
 pub fn apply_fall_damage_from_velocity(world: &mut World, e: Entity, velocity: f32) {
     if crate::entity::player::is_god(world, e) {
         return;

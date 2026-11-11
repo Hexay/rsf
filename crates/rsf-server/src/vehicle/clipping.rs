@@ -23,6 +23,7 @@ fn clip(world: &World, e: Entity) -> Option<SeatClip> {
 
 /// port: BaseMountable.GetClipCheckMask / BaseVehicle.GetClipCheckMask (never flipped here,
 /// `physics.treecollision` on) / RidableHorse.GetClipCheckMask
+#[crate::probe::hit]
 fn clip_check_mask(world: &World, this: Entity, c: &SeatClip) -> i32 {
     let Some(info) = prefab(world, this) else { return MOUNTABLE_MASK };
     if !info.is("BaseVehicle") {
@@ -34,13 +35,26 @@ fn clip_check_mask(world: &World, this: Entity, c: &SeatClip) -> i32 {
 
 /// port: BaseMountable.IsSeatClipping(BaseMountable) — `this`'s check (a seat's own, or its
 /// vehicle's for one of its mount points) on `mountable`'s eye-to-seat line.
+#[crate::probe::hit]
 pub fn is_seat_clipping(world: &World, this: Entity, mountable: Entity) -> bool {
-    let p = probe::call(world, "BaseMountable.IsSeatClipping", |w| Site {
-        ent: probe::ent(w, this),
-        user: None,
-        v: vec![("mountable", V::ent(w, mountable))],
+    let base_body = clip(world, this).is_some_and(|c| {
+        c.checks && !(c.vehicle_clipping && prefab(world, this).is_some_and(|i| i.is("BaseVehicle")))
     });
-    probe::ret(p, clipping(world, this, mountable))
+    probed(world, this, mountable, base_body, || clipping(world, this, mountable))
+}
+
+/// The probe records both `BaseMountable.IsSeatClipping` overloads: the entry and, when reached
+/// (`clippingAndVisChecks`, not `BaseVehicle`'s own overlap), the base 6-arg body inside it.
+pub(super) fn probed(world: &World, this: Entity, mountable: Entity, base_body: bool, body: impl FnOnce() -> bool) -> bool {
+    let site = |w: &World| Site { ent: probe::ent(w, this), user: None, v: vec![("mountable", V::ent(w, mountable))] };
+    let outer = probe::call(world, "BaseMountable.IsSeatClipping", site);
+    let r = if base_body {
+        let inner = probe::call(world, "BaseMountable.IsSeatClipping", site);
+        probe::ret(inner, body())
+    } else {
+        body()
+    };
+    probe::ret(outer, r)
 }
 
 fn clipping(world: &World, this: Entity, mountable: Entity) -> bool {

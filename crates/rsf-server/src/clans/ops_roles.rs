@@ -11,6 +11,7 @@ use ClanResult::*;
 
 impl Backend {
     /// port: LocalClan.SetPlayerRole — promote or demote below one's own rank (a leader: any).
+    #[crate::probe::hit]
     pub fn set_player_role(&mut self, id: i64, steam_id: u64, role_id: i32, by: u64, now: Now) -> DbResult<ClanResult> {
         let c = clan!(self, id);
         let Some(member) = c.member(steam_id) else {
@@ -54,6 +55,7 @@ impl Backend {
     }
 
     /// port: LocalClan.SetPlayerNotes
+    #[crate::probe::hit]
     pub fn set_player_notes(&mut self, id: i64, steam_id: u64, notes: &str, by: u64, now: Now) -> DbResult<ClanResult> {
         let c = clan!(self, id);
         if !c.check_role(by, |r| r.can_set_player_notes) {
@@ -87,6 +89,7 @@ impl Backend {
     }
 
     /// port: LocalClan.CreateRole
+    #[crate::probe::hit]
     pub fn create_role(&mut self, id: i64, role: &Role, by: u64, now: Now) -> DbResult<ClanResult> {
         if is_null_or_white_space(&role.name) {
             return Ok(InvalidTextEmpty);
@@ -105,6 +108,7 @@ impl Backend {
     }
 
     /// port: LocalClan.UpdateRole — the leader role only takes a new name.
+    #[crate::probe::hit]
     pub fn update_role(&mut self, id: i64, role: &Role, by: u64, now: Now) -> DbResult<ClanResult> {
         if is_null_or_white_space(&role.name) {
             return Ok(InvalidTextEmpty);
@@ -135,6 +139,7 @@ impl Backend {
     }
 
     /// port: LocalClan.SwapRoleRanks — never the leader role.
+    #[crate::probe::hit]
     pub fn swap_role_ranks(&mut self, id: i64, a: i32, b: i32, by: u64, now: Now) -> DbResult<ClanResult> {
         if !self.leader_only(id, by) {
             return Ok(NoPermission);
@@ -155,6 +160,7 @@ impl Backend {
     }
 
     /// port: LocalClan.DeleteRole — a role still held fails the members' foreign key.
+    #[crate::probe::hit]
     pub fn delete_role(&mut self, id: i64, role_id: i32, by: u64, now: Now) -> DbResult<ClanResult> {
         if !self.leader_only(id, by) {
             return Ok(NoPermission);

@@ -22,6 +22,7 @@ pub struct HorseInventories(pub ItemContainer, pub ItemContainer);
 /// port: RidableHorse.ServerInit's `InitContainers` (before `base.ServerInit`): storage, then
 /// equipment, each a fresh uid; a loaded horse's from its record (`PreServerLoad`'s
 /// `CreateInventories(giveUID: false)` + `LoadContainer`).
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if !super::prefab(world, e).is_some_and(|i| i.is("RidableHorse")) || world.get::<HorseInventories>(e).is_some() {
         return;
@@ -49,6 +50,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 }
 
 /// port: RidableHorse.SaveContainer (forDisk).
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(HorseInventories(storage, equipment)) = world.get::<HorseInventories>(e).filter(|_| info.for_disk) else {
         return;

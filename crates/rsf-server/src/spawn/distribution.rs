@@ -25,6 +25,7 @@ struct CountGrid {
 
 impl CountGrid {
     /// port: WorldSpaceGrid.CalculateCellCount — rounding up, at least a 1000 m grid.
+    #[crate::probe::hit]
     fn new(grid_size: f32) -> Self {
         let count = (grid_size.max(1000.0) / COUNT_CELL).ceil() as usize;
         Self {
@@ -35,6 +36,7 @@ impl CountGrid {
     }
 
     /// port: WorldSpaceGrid.WorldToGridCoords
+    #[crate::probe::hit]
     fn index(&self, pos: Vec3) -> usize {
         let cell =
             |v: f32| round_to_int(v / COUNT_CELL + self.offset).clamp(0, self.count as i32 - 1);
@@ -58,6 +60,7 @@ pub struct SpawnDistribution {
 
 impl SpawnDistribution {
     /// port: SpawnDistribution..ctor — `origin`/`size` are `TerrainMeta.Position`/`Size`.
+    #[crate::probe::hit]
     pub fn new(base: &[u8], origin: Vec3, size: Vec3) -> Self {
         let quadtree = ByteQuadtree::new(base);
         let sum: f32 = base.iter().map(|&b| f32::from(b)).sum();
@@ -75,6 +78,7 @@ impl SpawnDistribution {
 
     /// port: SpawnHandler.UpdateDistributions — one population's map at
     /// `NextPowerOfTwo(size / 4)` and vanilla's terrain origin.
+    #[crate::probe::hit]
     pub fn for_filter(filter: &SpawnFilter, cutoff: f32, layers: &TerrainLayers) -> Self {
         let res = ((layers.size * 0.25) as u32).next_power_of_two() as usize;
         let base = base_map_values(filter, cutoff, layers, res);
@@ -84,6 +88,7 @@ impl SpawnDistribution {
     }
 
     /// port: SpawnDistribution.SampleNode
+    #[crate::probe::hit]
     pub fn sample_node(&self, rng: &mut dyn SpawnRng) -> Node {
         self.quadtree.sample_leaf(rng)
     }
@@ -91,6 +96,7 @@ impl SpawnDistribution {
     /// port: SpawnDistribution.Sample(Vector3,Quaternion,ByteQuadtree.Element,bool,float,float,SpawnFilter,float)
     /// — `Some((position, rotation))` within 15 tries of `node`.
     #[allow(clippy::too_many_arguments)]
+    #[crate::probe::hit]
     pub fn sample(
         &self,
         world: &dyn SpawnWorld,
@@ -150,11 +156,13 @@ impl SpawnDistribution {
     }
 
     /// port: SpawnDistribution.AddInstance — `pos` is the entity's spawn position.
+    #[crate::probe::hit]
     pub fn add_instance(&mut self, prefab_id: u32, pos: Vec3) {
         self.update_count(prefab_id, pos, 1);
     }
 
     /// port: SpawnDistribution.RemoveInstance
+    #[crate::probe::hit]
     pub fn remove_instance(&mut self, prefab_id: u32, pos: Vec3) {
         self.update_count(prefab_id, pos, -1);
     }
@@ -167,22 +175,26 @@ impl SpawnDistribution {
     }
 
     /// port: SpawnDistribution.GetCount(uint)
+    #[crate::probe::hit]
     pub fn count_of(&self, prefab_id: u32) -> i32 {
         self.by_prefab.get(&prefab_id).copied().unwrap_or(0)
     }
 
     /// port: SpawnDistribution.GetCount(Vector3)
+    #[crate::probe::hit]
     pub fn count_at(&self, pos: Vec3) -> i32 {
         self.grid.cells[self.grid.index(pos)]
     }
 
     /// port: SpawnDistribution.GetGridCellArea
+    #[crate::probe::hit]
     pub fn grid_cell_area(&self) -> f32 {
         COUNT_CELL * COUNT_CELL
     }
 }
 
 /// port: DensitySpawnPopulation.GetBaseMapValues — row-major `z * res + x`, texel centres.
+#[crate::probe::hit]
 pub fn base_map_values(
     filter: &SpawnFilter,
     cutoff: f32,

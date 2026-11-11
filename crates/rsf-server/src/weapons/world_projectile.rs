@@ -20,6 +20,7 @@ use crate::truth::projectile::ProjectileDef;
 
 /// port: BasePlayer.CreateWorldProjectile — `recycle` is the fired record's `pickupItem`, else a
 /// new item of `itemid`. A loose one falls and settles (`item_physics`); a stuck one stays.
+#[crate::probe::hit]
 pub fn create(world: &mut World, info: &HitInfo, itemid: i32, def: &ProjectileDef, recycle: Option<Item>) {
     let velocity = info.projectile.as_ref().map_or(PVec3::ZERO, |p| p.velocity);
     let dir = normalized(velocity);

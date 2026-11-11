@@ -48,6 +48,7 @@ pub(super) fn hotspot_entity(world: &World, s: &OreState) -> Option<Entity> {
 }
 
 /// port: OreResourceEntity.OnAttacked — no hotspot-bypass tools (jackhammer) among M2's weapons.
+#[crate::probe::hit]
 pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
     if !info.did_gather && info.gather_scale > 0.0 {
         let f = fields(world, e);
@@ -130,6 +131,7 @@ pub(super) fn pose(world: &World, e: Entity) -> (PVec3, PVec3) {
 }
 
 /// port: OreHotSpot.FireFinishEffect — `finishEffect` at the spot, facing its forward.
+#[crate::probe::hit]
 fn fire_finish_effect(world: &mut World, h: Entity) {
     let Some(fx) = prefab(world, h).and_then(|p| p.fields.finish_effect) else {
         return;
@@ -140,6 +142,7 @@ fn fire_finish_effect(world: &mut World, h: Entity) {
 }
 
 /// port: OreResourceEntity.CleanupBonus
+#[crate::probe::hit]
 fn cleanup(world: &mut World, s: &mut OreState) {
     if let Some(h) = hotspot_entity(world, s) {
         kill::kill(world, h);
@@ -156,6 +159,7 @@ pub fn cleanup_bonus(world: &mut World, e: Entity) {
 }
 
 /// port: OreResourceEntity.RespawnBonus (the invoke)
+#[crate::probe::hit]
 pub fn respawn_bonus(world: &mut World, e: Entity) {
     let Some(mut s) = world.get::<OreState>(e).cloned() else {
         return;
@@ -170,11 +174,13 @@ pub fn respawn_bonus(world: &mut World, e: Entity) {
 }
 
 /// port: OreHotSpot.OnDied — the finish effect.
+#[crate::probe::hit]
 pub fn hotspot_died(world: &mut World, h: Entity) {
     fire_finish_effect(world, h);
 }
 
 /// port: OreResourceEntity.FinishBonusAssigned (the dispenser's SendMessage)
+#[crate::probe::hit]
 pub fn finish_bonus_assigned(world: &mut World, e: Entity) {
     let f = fields(world, e);
     if let (true, Some(fx)) = (world.get::<OreState>(e).is_some(), f.finish_effect) {

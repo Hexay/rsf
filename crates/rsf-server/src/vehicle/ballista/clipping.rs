@@ -7,7 +7,6 @@ use super::Gun;
 use super::pose::position;
 use crate::math::unity as u;
 use crate::physics::Physics;
-use crate::probe::{self, Site, V};
 
 /// `BaseMountable.GetClipCheckMask`.
 const CLIP_MASK: i32 = 1_210_122_497;
@@ -15,13 +14,9 @@ const CLIP_MASK: i32 = 1_210_122_497;
 /// port: BaseMountable.IsSeatClipping(BaseMountable) — a sphere at the eye (HeadOnly) or a capsule
 /// eye → seat, pulled back 0.2 short of its radius toward the seat. A dump without the eye node
 /// (`BallistaNodes::eye`) cannot check: false.
+#[crate::probe::hit]
 pub fn is_seat_clipping(world: &World, e: Entity, gun: &Gun) -> bool {
-    let p = probe::call(world, "BaseMountable.IsSeatClipping", |w| Site {
-        ent: probe::ent(w, e),
-        user: None,
-        v: vec![("mountable", V::ent(w, e))],
-    });
-    probe::ret(p, clipping(world, e, gun))
+    crate::vehicle::clipping::probed(world, e, e, gun.def.fields.clipping.checks, || clipping(world, e, gun))
 }
 
 fn clipping(world: &World, e: Entity, gun: &Gun) -> bool {

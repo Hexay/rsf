@@ -1,103 +1,168 @@
-//! `BasePlayer.SetServerFall` / `ServerFall`: a sleeping or incapacitated player drops to the
-//! ground. Ours runs the first invoke only (the landing); a player still in the air after it
-//! stops where it is (TODO: the 0.1 s re-invokes, fall damage, water/inside-terrain stops).
-
-use std::collections::HashMap;
+//! `BasePlayer.SetServerFall` / `ServerFall`: a sleeping or incapacitated player drops onto what
+//! is under it — a sphere cast, else a ray, within this step's fall distance; nothing in reach:
+//! it falls that far and tries again next invoke.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{QueryFilter, Vec3 as PVec3, v3};
 
-use super::network::{send_network_update_position, subscribers_in_order, try_schedule_group_update};
 use super::player::{Player, flags, life};
 use super::{NetworkDirty, Transform};
-use crate::physics::Physics;
 
-const FALL_TICK_RATE: f32 = 0.1;
+/// `ServerFall`'s layer mask.
 const MASK: i32 = 1_537_286_401;
+/// `fallTickRate`; `InvokeRandomized`'s ±10 % jitter is taken at its mean.
+const TICK: f32 = 0.1;
+/// `GetRadius()`.
 const RADIUS: f32 = 0.5;
+/// `GetHeight(ducked: true) * 0.5`.
 const HALF_DUCKED: f32 = 1.1 * 0.5;
+/// `Physics.gravity.y`.
+const GRAVITY: f32 = -9.81;
 
-/// Per falling player: (`lastFallTime`, `fallVelocity`) as `SetServerFall(true)` set them.
-#[derive(Resource, Default)]
-struct FallClocks(HashMap<Entity, (f32, f32)>);
-
-/// port: BasePlayer.SetServerFall (wantsOn, not yet invoking): records `lastFallTime =
-/// Time.time - fallTickRate` and `fallVelocity = estimatedVelocity.y`. Call before setting the flag.
-pub fn arm_clock(world: &mut World, e: Entity) {
-    if world.get::<Player>(e).is_none_or(|p| p.has(flags::SERVER_FALL)) {
-        return;
-    }
-    let now = crate::clocks::frames::vanilla_now(world)
-        .map_or_else(|| world.resource::<crate::sim::SimTime>().seconds(), |t| t as f32);
-    let vy = super::estimated::get(world, e).velocity.y;
-    world.get_resource_or_init::<FallClocks>().0.insert(e, (now, vy));
+/// The running `ServerFall` invoke: `lastFallTime`, `fallVelocity` and its next run (sim seconds).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Fall {
+    last: f32,
+    velocity: f32,
+    next: f32,
 }
 
-/// port: BasePlayer.ServerFall — its first run, in the frame after `SetServerFall(true)`: a dead,
-/// parented, or awake and not incapacitated player stops falling; else it lands where the
-/// sphere (then ray) cast down hits, `MovePosition` there, whose `TransformChanged` sends one
-/// EntityPosition and starts the 5 s group invoke (`TryScheduleUpdateNetworkGroup`).
-pub fn server_fall(world: &mut World) {
-    for e in subscribers_in_order(world) {
-        run(world, e);
-    }
-}
-
-/// One player's [`server_fall`] run, when its ServerFall flag is on.
-pub fn run(world: &mut World, e: Entity) {
+/// port: BasePlayer.SetServerFall — on: the flag and the invoke (first run this step), falling
+/// at `estimatedVelocity.y`; off: both cancelled.
+#[crate::probe::hit]
+pub fn set_server_fall(world: &mut World, e: Entity, on: bool) {
     let now = world.resource::<crate::sim::SimTime>().seconds();
-    let Some(mut p) = world.get_mut::<Player>(e).filter(|p| p.has(flags::SERVER_FALL)) else {
+    let vy = super::estimated::get(world, e).velocity.y;
+    let Some(mut p) = world.get_mut::<Player>(e) else {
         return;
     };
-    p.set(flags::SERVER_FALL, false);
+    if !on {
+        p.fall = None;
+        p.set(flags::SERVER_FALL, false);
+    } else if p.fall.is_none() {
+        p.set(flags::SERVER_FALL, true);
+        p.fall = Some(Fall { last: now - TICK, velocity: vy, next: now });
+    }
+}
+
+/// The due `ServerFall` invokes, in net-id order.
+pub fn update(world: &mut World) {
+    let now = world.resource::<crate::sim::SimTime>().seconds();
+    let mut q = world.query::<(Entity, &Player, &super::Networkable)>();
+    let mut due: Vec<(u64, Entity)> = q
+        .iter(world)
+        .filter(|(_, p, _)| p.fall.is_some_and(|f| f.next <= now))
+        .map(|(e, _, n)| (n.id.0, e))
+        .collect();
+    due.sort_unstable();
+    for (_, e) in due {
+        server_fall(world, e, now);
+    }
+}
+
+/// port: BasePlayer.ServerFall
+#[crate::probe::hit]
+fn server_fall(world: &mut World, e: Entity, now: f32) {
+    let Some(p) = world.get::<Player>(e) else { return };
     let incapacitated = p.has(crate::combat::wounded::INCAPACITATED);
-    let falls = p.lifestate == life::ALIVE && p.parent.is_none() && (incapacitated || p.has(flags::SLEEPING));
-    world.entity_mut(e).insert(NetworkDirty);
-    let clock = world.get_resource_mut::<FallClocks>().and_then(|mut c| c.0.remove(&e));
-    if !falls {
+    if p.lifestate != life::ALIVE || p.parent.is_some() || (!incapacitated && !p.has(flags::SLEEPING)) {
+        land(world, e);
         return;
     }
-    let pos: PVec3 = world.get::<Transform>(e).map(|t| t.position.into()).unwrap_or_default();
-    let (armed, vy) = clock.unwrap_or((now, 0.0));
-    // Gotcha: InvokeRandomized(delay 0) runs in SetServerFall's own frame: Time.time is unchanged.
-    let dt = armed - (armed - FALL_TICK_RATE);
-    let fall_velocity = vy + -9.81 * 2.5 * 0.5 * dt;
-    let fall = (fall_velocity * dt).abs();
-    match land(world, pos, fall) {
-        Some(to) => {
-            super::estimated::update(world, e, to, to, dt);
-            if to != pos {
-                move_to(world, e, to);
+    let Some(mut fall) = p.fall else { return };
+    // Gotcha: on the invoke's clock, not ours: the first run (delay 0) sees Time.time - lastFallTime = 0.1.
+    let num = fall.next - fall.last;
+    fall.last = fall.next;
+    fall.next += TICK;
+    fall.velocity += GRAVITY * 2.5 * 0.5 * num;
+    let num5 = (fall.velocity * num).abs();
+    let position: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into());
+    let vector = position + PVec3::UP * (RADIUS + HALF_DUCKED);
+    let mut to = position;
+    let landed = match cast(world, vector, num5) {
+        Some(Cast::Sphere(d)) => {
+            if d > HALF_DUCKED {
+                to = to + -PVec3::UP * (d - HALF_DUCKED);
             }
+            true
         }
-        None => super::estimated::update(world, e, pos, pos + v3(0.0, -1.0, 0.0) * fall, dt),
+        Some(Cast::Ray(d)) => {
+            if d > HALF_DUCKED - RADIUS {
+                to = to + -PVec3::UP * (d - HALF_DUCKED - RADIUS);
+            }
+            true
+        }
+        None => false,
+    };
+    if landed {
+        land(world, e);
+        crate::combat::fall::apply_fall_damage_from_velocity(world, e, fall.velocity);
+        super::estimated::update(world, e, to, to, num);
+    } else {
+        to = to + -PVec3::UP * num5;
+        if let Some(mut p) = world.get_mut::<Player>(e) {
+            p.fall = Some(fall);
+        }
+        super::estimated::update(world, e, position, to, num);
+        if crate::liquid::water::test(world, to) || inside_terrain(world, to) {
+            land(world, e);
+        }
     }
-    send_network_update_position(world, e);
-    try_schedule_group_update(&mut world.entity_mut(e), now);
+    if world.get::<Player>(e).is_some_and(|p| p.lifestate == life::ALIVE) {
+        move_position(world, e, to, now);
+    }
 }
 
-/// ServerFall's landing point for a drop of `fall` this tick, `None` when nothing is below.
-fn land(world: &World, pos: PVec3, fall: f32) -> Option<PVec3> {
-    let phys = world.get_resource::<Physics>()?;
+enum Cast {
+    Sphere(f32),
+    Ray(f32),
+}
+
+/// `ServerFall`'s SphereCast, else its Raycast, down from `vector` (`HandleIgnoreCollision` at
+/// both ends). Without a terrain collider (no physics bake) it stands where it is.
+fn cast(world: &World, vector: PVec3, num5: f32) -> Option<Cast> {
+    let Some(phys) = world.get_resource::<crate::physics::Physics>().filter(|p| p.world.terrain().is_some()) else {
+        return Some(Cast::Sphere(HALF_DUCKED));
+    };
     let game = phys.game();
-    let origin = pos + v3(0.0, RADIUS + HALF_DUCKED, 0.0);
-    let down = v3(0.0, -1.0, 0.0);
-    let mask = game.handle_ignore_collision(origin, MASK);
-    let mask = game.handle_ignore_collision(origin + down * (fall + HALF_DUCKED), mask);
+    let mut mask = game.handle_ignore_collision(vector, MASK);
+    mask = game.handle_ignore_collision(vector + -PVec3::UP * (num5 + HALF_DUCKED), mask);
     let filter = QueryFilter::mask(mask);
-    let lower = |by: f32| pos + down * by;
-    if let Some(h) = phys.world.spherecast(origin, down, RADIUS, fall + HALF_DUCKED, &filter) {
-        return Some(if h.distance > HALF_DUCKED { lower(h.distance - HALF_DUCKED) } else { pos });
+    let down = v3(0.0, -1.0, 0.0);
+    if let Some(h) = phys.world.spherecast(vector, down, RADIUS, num5 + HALF_DUCKED, &filter) {
+        return Some(Cast::Sphere(h.distance));
     }
-    let h = phys.world.raycast(origin, down, fall + RADIUS + HALF_DUCKED, &filter)?;
-    Some(if h.distance > HALF_DUCKED - RADIUS { lower(h.distance - HALF_DUCKED - RADIUS) } else { pos })
+    phys.world.raycast(vector, down, num5 + RADIUS + HALF_DUCKED, &filter).map(|h| Cast::Ray(h.distance))
 }
 
-/// `MovePosition` of a sleeper: the transform, its colliders and tick history.
-fn move_to(world: &mut World, e: Entity, to: PVec3) {
+/// `AntiHack.TestInsideTerrain`.
+fn inside_terrain(world: &mut World, p: PVec3) -> bool {
+    let Some(phys) = world.get_resource::<crate::physics::Physics>().cloned() else {
+        return false;
+    };
+    let cfg = world.get_resource_or_init::<super::antihack::AntiHackConfig>().0.clone();
+    let env = super::antihack_env::ServerEnv::snapshot(world);
+    rsf_antihack::terrain::test_inside_terrain(&cfg, &phys.world, &env, p)
+}
+
+/// `SetServerFall(false)` from inside the invoke: the flag change goes out as a network update.
+fn land(world: &mut World, e: Entity) {
+    set_server_fall(world, e, false);
+    world.entity_mut(e).insert(NetworkDirty);
+}
+
+/// port: BasePlayer.MovePosition(newPos, forceUpdateTriggers: false) — `NetworkPositionTick`
+/// sends one EntityPosition and starts the 5 s group invoke (`TryScheduleUpdateNetworkGroup`).
+#[crate::probe::hit]
+fn move_position(world: &mut World, e: Entity, to: PVec3, now: f32) {
+    if let Some(mut ah) = world.get_mut::<super::antihack::AntiHack>(e) {
+        ah.state.teleport(to);
+    }
     if let Some(mut tf) = world.get_mut::<Transform>(e) {
         tf.position = to.into();
     }
     super::tick_history::record(world, e);
     super::colliders::move_colliders(world, e);
+    super::network::send_network_update_position(world, e);
+    super::network::try_schedule_group_update(&mut world.entity_mut(e), now);
 }

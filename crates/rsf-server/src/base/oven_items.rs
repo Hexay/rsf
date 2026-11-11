@@ -34,6 +34,7 @@ pub fn with_items<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut Vec<Item>
 /// slot, then `GetIdealSlot`, then the first free slot `CanMoveTo` (ItemFilter) accepts; an
 /// occupied slot stacks (an auto-placed remainder moves on) and never swaps (TODO). The part
 /// that did not move comes back.
+#[crate::probe::hit]
 pub fn move_into(world: &mut World, e: Entity, f: &OvenFields, mut item: Item, target: i32, by_player: bool) -> Result<(), Item> {
     let Some(c) = world.get::<LootInventory>(e).map(|c| c.0.clone()) else {
         return Err(item);
@@ -82,6 +83,7 @@ pub fn move_into(world: &mut World, e: Entity, f: &OvenFields, mut item: Item, t
 
 /// port: BaseOven.OnItemAddedOrRemoved (added) — `cookTimeLeft = cookTime`, OnFire / Cooking
 /// cleared; `UpdateIsCooking`.
+#[crate::probe::hit]
 pub fn on_added(world: &mut World, e: Entity, uid: u64) {
     with_items(world, e, |items, defs| {
         if let Some(i) = items.iter_mut().find(|i| i.uid == uid) {
@@ -96,6 +98,7 @@ pub fn on_added(world: &mut World, e: Entity, uid: u64) {
 }
 
 /// port: BaseOven.OnItemAddedOrRemoved (removed): `UpdateIsCooking`.
+#[crate::probe::hit]
 pub fn on_removed(world: &mut World, e: Entity) {
     oven::update_is_cooking(world, e);
 }

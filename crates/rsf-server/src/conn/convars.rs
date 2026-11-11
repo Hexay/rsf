@@ -71,6 +71,7 @@ impl ConsoleVars {
 /// variable this connection may run (`Arg.HasPermission`: every variable is `ServerAdmin`), else
 /// the reply `name: "value"` after a set (`Command.Set(GetString(0))`). The decompile's
 /// "changed from" branch compares the value read after the call with itself, so it never fires.
+#[crate::probe::hit]
 pub fn run(world: &mut World, name: &str, args: &str, admin: bool) -> Option<String> {
     let var = world.get_resource::<ConsoleVars>()?.0.get(name)?.clone();
     if !(var.admin && admin) {
@@ -111,6 +112,7 @@ fn parse(kind: Kind, raw: &str) -> String {
 }
 
 /// port: StringExtensions.ToBool(StringView)
+#[crate::probe::hit]
 fn to_bool(s: &str) -> bool {
     match s.trim() {
         "1" | "True" => true,
@@ -121,6 +123,7 @@ fn to_bool(s: &str) -> bool {
 }
 
 /// port: StringExtensions.QuoteSafe — `"…"` with `"` escaped and a trailing `\` doubled.
+#[crate::probe::hit]
 fn quote_safe(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 2);
     out.push('"');

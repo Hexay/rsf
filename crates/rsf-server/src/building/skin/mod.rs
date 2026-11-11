@@ -46,6 +46,7 @@ impl SkinQueue {
 }
 
 /// port: BuildingBlock.UpdateSkin (server: no deferred change) — `NeedsSkinChange`, then ChangeSkin.
+#[crate::probe::hit]
 pub fn update_skin(world: &mut World, e: Entity, force: bool) {
     let Some(b) = world.get::<Block>(e).copied() else {
         return;
@@ -61,6 +62,7 @@ pub fn update_skin(world: &mut World, e: Entity, force: bool) {
 /// port: BuildingBlock.ChangeSkin — the grade's `skinObject` (else the default grade's), its
 /// `DetermineConditionalModelState`, a `Refresh` (colliders) when anything changed, the neighbours
 /// refreshed on a new skin, a network update on a new state.
+#[crate::probe::hit]
 fn change_skin(world: &mut World, e: Entity, force: bool) {
     let (Some(c), Some(b)) = (world.get::<Placed>(e).map(|p| p.construction.clone()), world.get::<Block>(e).copied())
     else {
@@ -129,6 +131,7 @@ fn rebuild_colliders(world: &mut World, e: Entity, skin_id: u32, models: Option<
 
 /// port: BuildingBlock.RefreshNeighbours — every linked block re-skins: at once while a save
 /// loads, else through the queue.
+#[crate::probe::hit]
 pub fn refresh_neighbours(world: &mut World, e: Entity, link_to_neighbours: bool) {
     entity_links(world, e, link_to_neighbours);
     let neighbours = linked_blocks(world, e);
@@ -154,6 +157,7 @@ fn linked_blocks(world: &World, e: Entity) -> Vec<Entity> {
 
 /// port: BuildingBlock.DestroyShared's `RefreshNeighbours(false)`, from the links' removal hook
 /// (before they are freed).
+#[crate::probe::hit]
 pub fn queue_neighbours_on_destroy(world: &mut DeferredWorld, e: Entity) {
     if world.get::<Block>(e).is_none() {
         return;
@@ -166,6 +170,7 @@ pub fn queue_neighbours_on_destroy(world: &mut DeferredWorld, e: Entity) {
 
 /// port: ServerBuildingManager.Cycle's `updateSkinQueueServer.RunQueue` — each queued block that
 /// still exists (`ShouldAdd`: IsValid) re-skins with force.
+#[crate::probe::hit]
 pub fn run_skin_queue(world: &mut World) {
     loop {
         let Some(e) = world.get_resource_mut::<SkinQueue>().and_then(|mut q| {

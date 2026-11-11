@@ -41,6 +41,7 @@ pub struct FileRequests(HashMap<ConnId, ConnState>);
 
 /// port: BaseEntity.SV_RequestFile — `crc`, `type`, the response function's pooled id, then
 /// `part` and `respondIfNotFound` when bytes remain; queued (`ServerFileRequestQueue.Request`).
+#[crate::probe::hit]
 pub fn sv_request_file(world: &mut World, conn: ConnId, target: Entity, msg: &RpcMessage) -> NetResult<()> {
     let mut r = NetReader::new(&msg.args);
     let (crc, kind, func) = (r.u32()?, r.u8()?, r.u32()?);
@@ -74,6 +75,7 @@ pub fn sv_request_file(world: &mut World, conn: ConnId, target: Entity, msg: &Rp
 
 /// port: ServerFileRequestQueue.Cycle — each frame: drain what the budget allows, forget idle
 /// connections (and gone ones).
+#[crate::probe::hit]
 pub fn cycle(world: &mut World) {
     let Some(mut states) = world.remove_resource::<FileRequests>() else {
         return;
@@ -111,6 +113,7 @@ fn refill(state: &mut ConnState, now: f64) {
 /// port: BaseEntity.SendRequestedFile — `crc, length, bytes, part, type` on channel 2; nothing
 /// is stored, so it answers only `respondIfNotFound` (an empty file). `false` when the entity is
 /// gone (`ServerFileRequestQueue.Send` charges nothing then).
+#[crate::probe::hit]
 fn send(world: &mut World, conn: ConnId, req: &Request) -> bool {
     let Some(id) = world.get::<super::Networkable>(req.entity).map(|n| n.id) else {
         return false;

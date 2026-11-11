@@ -34,6 +34,7 @@ pub fn run(world: &mut World, caller: Entity, sub: &str, args: &str) -> Option<O
 
 /// port: ItemManager.CreateByItemID(itemid, amount, skin) — `None` for an unknown id or an
 /// amount below 1 (ItemManager.Create) — then the commands' `OnVirginSpawn()` (no creator).
+#[crate::probe::hit]
 fn create_item(world: &mut World, itemid: i32, amount: i32, skin: u64) -> Option<Item> {
     if amount <= 0 {
         return None;
@@ -45,6 +46,7 @@ fn create_item(world: &mut World, itemid: i32, amount: i32, skin: u64) -> Option
 }
 
 /// port: ItemManager.CreateByPartialName — then `item.amount` is set by the caller, as vanilla.
+#[crate::probe::hit]
 fn create_by_partial_name(world: &mut World, name: &str, skin: u64) -> Option<Item> {
     let itemid = world.resource::<ItemDefinitions>().by_partial_name(name)?.itemid;
     create_item(world, itemid, 1, skin)
@@ -60,6 +62,7 @@ fn display_name(world: &World, itemid: i32) -> String {
 }
 
 /// port: Item.SetItemOwnership(BasePlayer,Translate.Phrase) with `SpawnedPhrase`.
+#[crate::probe::hit]
 fn spawned_by(world: &World, item: &mut Item, player: Entity) {
     if let Some(name) = world.get::<Player>(player).map(|p| p.name.clone()) {
         item.set_ownership(&name, OWNERSHIP_SPAWNED);
@@ -67,6 +70,7 @@ fn spawned_by(world: &World, item: &mut Item, player: Entity) {
 }
 
 /// port: PlayerInventory.GiveItem — `Err` after `item.Remove()` when nothing takes it.
+#[crate::probe::hit]
 fn give_item(world: &mut World, player: Entity, item: Item) -> Result<(), ()> {
     place(world, player, item, |c, defs, item| c.give(defs, item, None)).map_err(|item| remove_item(world, &item))
 }
@@ -88,6 +92,7 @@ fn announce(world: &mut World, player: Entity, n: i32, name: &str, silent: bool)
 /// port: ConVar.Inventory.give — `{item} {amount} {condition} {skin} {container} {slot}`, with
 /// `--silent`. TODO a slot into a nested container (vanilla redirects into the slot item's
 /// contents).
+#[crate::probe::hit]
 fn give(world: &mut World, player: Entity, args: &mut Args) -> Option<String> {
     let silent = args.has_arg("--silent", true);
     let Some(mut item) = create_by_partial_name(world, args.get(0), args.uint64(3, 0)) else {
@@ -132,6 +137,7 @@ fn give(world: &mut World, player: Entity, args: &mut Args) -> Option<String> {
 }
 
 /// port: ConVar.Inventory.giveid — `{itemid} {amount}`.
+#[crate::probe::hit]
 fn giveid(world: &mut World, player: Entity, args: &Args) -> Option<String> {
     let Some(mut item) = create_item(world, args.int(0, 0), 1, 0) else {
         return Some(INVALID_ITEM.into());
@@ -150,6 +156,7 @@ fn giveid(world: &mut World, player: Entity, args: &Args) -> Option<String> {
 }
 
 /// port: ConVar.Inventory.giveto — `{player} {item} {amount} {skin}`.
+#[crate::probe::hit]
 fn giveto(world: &mut World, caller: Entity, args: &Args) -> Option<String> {
     let Some(target) = find_player(world, args.get(0)) else {
         return Some("Couldn't find player!".into());
@@ -172,6 +179,7 @@ fn giveto(world: &mut World, caller: Entity, args: &Args) -> Option<String> {
 
 /// port: ConVar.Inventory.giveall — `{item} {amount}` to every active player, ownership in the
 /// caller's name. The last `ReplyWith` wins, as vanilla's single reply string.
+#[crate::probe::hit]
 fn giveall(world: &mut World, caller: Entity, args: &Args) -> Option<String> {
     let username = world
         .get::<Player>(caller)
@@ -201,6 +209,7 @@ fn giveall(world: &mut World, caller: Entity, args: &Args) -> Option<String> {
 
 /// port: BasePlayer.Find(string) — an active player by SteamID, else the first whose name starts
 /// with `s` (ignoring case), else by `ip:port`.
+#[crate::probe::hit]
 fn find_player(world: &World, s: &str) -> Option<Entity> {
     let active = subscribers_in_order(world);
     let player = |e: &Entity| world.get::<Player>(*e);

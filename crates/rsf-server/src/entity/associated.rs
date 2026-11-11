@@ -21,6 +21,7 @@ fn def(world: &World, itemid: i32) -> Option<AssociatedDef> {
 
 /// port: ItemModAssociatedEntity.OnItemCreated → CreateAssociatedEntity — none when the item
 /// already carries instance data; spawned at the origin, its id in `instanceData.subEntity`.
+#[crate::probe::hit]
 pub fn on_item_created(world: &mut World, item: &mut Item) {
     let Some(d) = def(world, item.itemid).filter(|d| d.auto_create) else {
         return;
@@ -40,6 +41,7 @@ pub fn on_item_created(world: &mut World, item: &mut Item) {
 }
 
 /// port: ItemModAssociatedEntity.GetAssociatedEntity
+#[crate::probe::hit]
 pub fn entity_of(world: &World, item: &Item) -> Option<Entity> {
     def(world, item.itemid)?;
     let id = item.instance_data.as_ref()?.sub_entity.0;
@@ -49,6 +51,7 @@ pub fn entity_of(world: &World, item: &Item) -> Option<Entity> {
 /// port: ItemModAssociatedEntity.UpdateParent — `parent` is `GetEntityForParenting` (the owner
 /// player); without one, `AllowNullParenting` unparents it. A parent not yet spawned (a corpse
 /// taking the items) counts as none.
+#[crate::probe::hit]
 pub fn update_parent(world: &mut World, item: &Item, parent: Option<Entity>) {
     let (Some(e), Some(d)) = (entity_of(world, item), def(world, item.itemid)) else {
         return;
@@ -66,6 +69,7 @@ pub fn update_parent(world: &mut World, item: &Item, parent: Option<Entity>) {
 /// port: BaseEntity.SetParent(entity, worldPositionStays: false, sendImmediate: true) — the child
 /// keeps its zero local pose; `UpdateNetworkGroup` takes the parent's group (unparented: the
 /// origin's cell), then the snapshot goes out now.
+#[crate::probe::hit]
 fn set_parent(world: &mut World, e: Entity, parent: Option<(NetId, u32)>) {
     let group = match parent {
         Some((id, group)) => {
@@ -84,6 +88,7 @@ fn set_parent(world: &mut World, e: Entity, parent: Option<(NetId, u32)>) {
 }
 
 /// port: ItemModAssociatedEntity.OnRemove — the entity dies with the item.
+#[crate::probe::hit]
 pub fn on_remove(world: &mut World, item: &Item) {
     if let Some(e) = entity_of(world, item) {
         super::kill::kill(world, e);

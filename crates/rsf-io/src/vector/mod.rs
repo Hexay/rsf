@@ -1,0 +1,123 @@
+//! The rsf-vectors `Port` for this crate: a vector's `pre` → an `Io`, the named fn, `Io` → observed.
+
+mod calls;
+mod fields;
+
+use std::collections::HashSet;
+
+use rsf_vectors::check::{Observed, Port};
+use rsf_vectors::format::f32_of;
+use rsf_vectors::{Trace, Vector};
+use serde_json::{Map, Value};
+
+use crate::graph::{Convars, Io, QUEUE_ORDER};
+use crate::kind::{self, Kind};
+use crate::rng::UnityRandom;
+
+pub struct IoPort;
+
+/// Vanilla fields the port does not model (no server logic reads them).
+const IGNORED: &[&str] = &["<lastUsedPlayer>k__BackingField", "lastResetIndex"];
+
+impl Port for IoPort {
+    fn run(&self, v: &Vector, probed: &HashSet<String>) -> Option<Result<Observed, String>> {
+        let call = calls::get(&v.f)?;
+        Some(build(v).and_then(|mut io| {
+            io.trace = Some(Trace::new(probed));
+            let ret = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| call(&mut io, v.ent, &v.args)))
+                .unwrap_or_else(|p| match p.downcast_ref::<String>() {
+                    Some(s) if s.starts_with(kind::UNPORTED) => Err(format!("calls into {s}")),
+                    _ => std::panic::resume_unwind(p),
+                })?;
+            Ok(observe(io, ret))
+        }))
+    }
+
+    fn ignored(&self, _ty: &str, field: &str) -> bool {
+        IGNORED.contains(&field)
+    }
+
+    fn unordered_calls(&self, f: &str) -> bool {
+        // sums over a HashSet<(IOEntity, int)>
+        f == "ElectricBattery.GetDrain"
+    }
+}
+
+fn build(v: &Vector) -> Result<Io, String> {
+    let pre = &v.pre;
+    if pre.nodes.len() >= 64 {
+        return Err("graph at the probe's node cap".into());
+    }
+    let mut io = Io::default();
+    if let Some(c) = &pre.clk {
+        io.clock.time = f32_of(&c.0).ok_or("clock")?;
+        io.clock.realtime = f32_of(&c.1).ok_or("clock")?;
+        io.clock.frame = c.2 as i32;
+    }
+    if let Some(r) = pre.rng {
+        io.rng = UnityRandom { s: r.map(|x| x as u32) };
+    }
+    io.conv = convars(&pre.s);
+    for n in &pre.nodes {
+        let Some(id) = n.id else { return Err("node without a net id".into()) };
+        let kind = if n.ty == "Door" { Some(Kind::Plain { consumption: 0 }) } else { kind::of_type(&n.ty) };
+        let kind = kind.unwrap_or_else(|| Kind::Unported(n.ty.clone()));
+        if let Kind::Generator(_) = kind
+            && n.v.get("requiredPowergridStage").and_then(Value::as_i64).unwrap_or(0) > 0
+            && !pre.s.contains_key("Powergrid.enabled")
+        {
+            return Err("powergrid state not recorded".into());
+        }
+        let mut node = fields::node(id, &n.ty, kind, &n.v)?;
+        node.invokes = n.inv.iter().flatten().cloned().collect();
+        io.nodes.insert(id, node);
+    }
+    if let Some(q) = pre.s.get("IOEntity._processQueues").and_then(Value::as_object) {
+        for t in QUEUE_ORDER {
+            for id in q.get(t.name()).and_then(Value::as_array).into_iter().flatten() {
+                // null: a destroyed entity still queued (ProcessQueue's IsValid skips it); 0 here
+                io.queues[t as usize].push_back(if id.is_null() { 0 } else { id.as_u64().ok_or("queue member")? });
+            }
+        }
+    }
+    Ok(io)
+}
+
+fn convars(s: &Map<String, Value>) -> Convars {
+    let mut c = Convars::default();
+    if let Some(x) = s.get("IOEntity.responsetime").and_then(f32_of) {
+        c.responsetime = x;
+    }
+    if let Some(x) = s.get("IOEntity.backtracking").and_then(Value::as_i64) {
+        c.backtracking = x as i32;
+    }
+    c.infinite_power = s.get("IOEntity._infinitePower").and_then(Value::as_bool).unwrap_or(false);
+    // `Powergrid.enabled && PowergridManager.ServerInstance != null` (null → no isSpawned)
+    c.powergrid = s.get("Powergrid.enabled").and_then(Value::as_bool).unwrap_or(false)
+        && s.get("PowergridManager.ServerInstance.isSpawned").is_some_and(|v| !v.is_null());
+    let budgets = ["LowPriority", "HighPriority", "Fluid", "Kinetic", "Generic", "Industrial"];
+    for (i, b) in budgets.iter().enumerate() {
+        let key = if i < 2 { format!("IOEntity.frameBudgetElectric{b}Ms") } else { format!("IOEntity.frameBudget{b}Ms") };
+        if let Some(x) = s.get(&key).and_then(f32_of) {
+            c.budgets[i] = x;
+        }
+    }
+    c
+}
+
+fn observe(io: Io, ret: Option<Value>) -> Observed {
+    let mut o = Observed { ret, rng: Some(io.rng.s.map(i64::from)), ..Default::default() };
+    for (id, n) in &io.nodes {
+        o.nodes.insert(*id, fields::fields(n));
+        if n.ty != "Door" {
+            o.inv.insert(*id, n.invokes.iter().cloned().collect());
+        }
+    }
+    let mut q = Map::new();
+    for t in QUEUE_ORDER {
+        q.insert(t.name().to_string(), Value::Array(io.queues[t as usize].iter().map(|&x| if x == 0 { Value::Null } else { Value::from(x) }).collect()));
+    }
+    o.statics.insert("IOEntity._processQueues".into(), Value::Object(q));
+    o.calls = io.trace.map(|t| t.calls).unwrap_or_default();
+    o
+}

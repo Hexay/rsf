@@ -25,18 +25,112 @@ namespace Rsf.Tap
                 || t == typeof(Vector2) || typeof(BaseNetworkable).IsAssignableFrom(t);
         }
 
-        /// Follows `members` from `root`; null when any link is null, missing or throws.
+        /// Follows `members` from `root`; null when any link is null, missing or throws. A `*` member
+        /// maps the rest of the path over a collection (a list of results); an integer indexes one.
         public static object Walk(object root, string[] members, int from)
         {
             var o = root;
             for (var i = from; i < members.Length && o != null; i++)
             {
+                if (members[i] == "*")
+                {
+                    if (!(o is System.Collections.IEnumerable items) || o is string) return null;
+                    var list = new List<object>();
+                    foreach (var item in items)
+                    {
+                        if (list.Count >= MaxItems) break;
+                        list.Add(Walk(item, members, i + 1));
+                    }
+                    return list;
+                }
+                if (int.TryParse(members[i], out var index))
+                {
+                    o = o is System.Collections.IList l && index >= 0 && index < l.Count ? l[index] : null;
+                    continue;
+                }
                 var g = Getter(o.GetType(), members[i]);
                 if (g == null) return null;
                 try { o = g(o); }
                 catch { return null; }
             }
             return o;
+        }
+
+        public const int MaxItems = 256;
+
+        /// A static member path `Namespace.Type.member…`: the longest prefix naming a type, then members.
+        public static Func<object> Static(string path)
+        {
+            var parts = path.Split('.');
+            for (var n = parts.Length - 1; n >= 1; n--)
+            {
+                var type = AccessTools.TypeByName(string.Join(".", parts, 0, n));
+                if (type == null) continue;
+                var f = AccessTools.Field(type, parts[n]);
+                var p = f == null ? AccessTools.Property(type, parts[n])?.GetGetMethod(true) : null;
+                if (f == null && p == null) return null;
+                return () =>
+                {
+                    object root;
+                    try { root = f != null ? f.GetValue(null) : p.Invoke(null, null); }
+                    catch { return null; }
+                    return Walk(root, parts, n + 1);
+                };
+            }
+            return null;
+        }
+
+        /// `@Base`: every instance field of the runtime type up to and including `Base` whose value
+        /// encodes (IsSimple, or a struct of one field such as TimeSince), as name → value.
+        public static List<(string, object)> Fields(object o, string baseName)
+        {
+            var res = new List<(string, object)>();
+            if (o == null) return res;
+            foreach (var f in FieldsOf(o.GetType(), baseName))
+            {
+                object v;
+                try { v = f.GetValue(o); }
+                catch { v = null; }
+                res.Add((f.Name, Unwrap(v)));
+            }
+            return res;
+        }
+
+        private static readonly Dictionary<(Type, string), FieldInfo[]> FieldCache = new Dictionary<(Type, string), FieldInfo[]>();
+
+        private static FieldInfo[] FieldsOf(Type type, string baseName)
+        {
+            if (FieldCache.TryGetValue((type, baseName), out var fs)) return fs;
+            var list = new List<FieldInfo>();
+            var derives = false;
+            for (var t = type; t != null && !derives; t = t.BaseType) derives = t.Name == baseName;
+            for (var t = derives ? type : null; t != null; t = t.BaseType)
+            {
+                foreach (var f in t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                    if (IsSimple(f.FieldType) || OneField(f.FieldType) != null || SimpleItems(f.FieldType)) list.Add(f);
+                if (t.Name == baseName) break;
+            }
+            return FieldCache[(type, baseName)] = list.ToArray();
+        }
+
+        /// A generic collection (Queue&lt;int&gt;, List&lt;IOEntity&gt;, …) of simple items.
+        private static bool SimpleItems(Type t) =>
+            t.IsGenericType && typeof(System.Collections.IEnumerable).IsAssignableFrom(t)
+            && t.GetGenericArguments().Length == 1 && IsSimple(t.GetGenericArguments()[0]);
+
+        /// A struct holding exactly one instance field (TimeSince, NetworkableId, …), else null.
+        private static FieldInfo OneField(Type t)
+        {
+            if (!t.IsValueType || t.IsPrimitive || t.IsEnum) return null;
+            var fs = t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            return fs.Length == 1 && (fs[0].FieldType.IsPrimitive) ? fs[0] : null;
+        }
+
+        public static object Unwrap(object v)
+        {
+            if (v == null) return null;
+            var one = OneField(v.GetType());
+            return one != null ? one.GetValue(v) : v;
         }
 
         private static Func<object, object> Getter(Type type, string name)
@@ -74,7 +168,35 @@ namespace Rsf.Tap
                 case ulong u: sb.Append(u.ToString(CultureInfo.InvariantCulture)); return;
                 case IConvertible c when o.GetType().IsPrimitive:
                     sb.Append(c.ToInt64(CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture)); return;
-                default: sb.Append("null"); return;
+                case System.Collections.IDictionary d:
+                    sb.Append('{');
+                    var firstKey = true;
+                    foreach (System.Collections.DictionaryEntry kv in d)
+                    {
+                        if (!firstKey) sb.Append(',');
+                        firstKey = false;
+                        Str(sb, Convert.ToString(kv.Key, CultureInfo.InvariantCulture));
+                        sb.Append(':');
+                        Append(sb, kv.Value);
+                    }
+                    sb.Append('}');
+                    return;
+                case System.Collections.IEnumerable items:
+                    sb.Append('[');
+                    var count = 0;
+                    foreach (var item in items)
+                    {
+                        if (count >= MaxItems) break;
+                        if (count++ > 0) sb.Append(',');
+                        Append(sb, item);
+                    }
+                    sb.Append(']');
+                    return;
+                default:
+                    var one = OneField(o.GetType());
+                    if (one != null) Append(sb, one.GetValue(o));
+                    else sb.Append("null");
+                    return;
             }
         }
 

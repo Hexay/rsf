@@ -33,6 +33,7 @@ fn forward(world: &World, e: Entity, tick: &Tick) -> Vec3 {
 /// port: AutoTurret.IdleTick — the retarget's two draws come from the recorded state. Gotcha:
 /// the rotation and `Mathf.Pow` here are libm-dependent (an ulp or so off Windows), so the
 /// recorded state before the tick and the recorded retarget are taken over ours when present.
+#[crate::probe::hit]
 pub fn idle_tick(world: &World, e: Entity, st: &mut Turret, tick: &Tick, dt: f32) {
     if let Some(aim) = tick.aim0 {
         st.aim = vec3(aim);
@@ -63,6 +64,7 @@ pub fn init(world: &World, e: Entity, tick: &Tick) -> Turret {
 
 /// port: AutoTurret.SendAimDir — while targeting always, idle only when the aim moved over 1°;
 /// and only with someone in the turret's group (`HasConnections`).
+#[crate::probe::hit]
 pub fn send_aim_dir(world: &mut World, e: Entity, st: &mut Turret, targeting: bool) {
     let watched = world
         .get::<Networkable>(e)

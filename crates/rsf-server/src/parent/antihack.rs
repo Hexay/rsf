@@ -27,6 +27,7 @@ impl LocalView {
     /// port: BasePlayer.ServerFinalizePlayers in local space: a valid move ends at the local path's
     /// end, the path restarts there (else at `PlayerLocalPos`) and `ForcePositionToParentOffset`
     /// carries the local position; `ForcePositionTo` (the flyhack rewind) stays world.
+    #[crate::probe::hit]
     pub fn restore(self, world: &World, state: &mut AntiHackState, out: &mut Outcome) {
         let restart = if out.change == PositionChange::Valid { self.path.end() } else { self.parent.local };
         if out.change == PositionChange::Valid {

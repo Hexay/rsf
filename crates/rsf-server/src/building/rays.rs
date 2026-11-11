@@ -22,6 +22,7 @@ pub fn linecast(cx: &Cx, a: Vec3, b: Vec3, mask: i32) -> bool {
 
 /// port: ConstructionSocket.IsOutside — any of four axes from 5 m away misses the
 /// Construction layer before reaching the point.
+#[crate::probe::hit]
 pub fn construction_socket_is_outside(cx: &Cx, pos: Vec3, tr: Quat) -> bool {
     const DIRS: [Vec3; 4] = [
         v3(0.0, 1.0, 0.0),
@@ -46,6 +47,7 @@ pub fn construction_socket_is_outside(cx: &Cx, pos: Vec3, tr: Quat) -> bool {
 
 /// port: SocketMod_Inside.IsOutside(pos, rotation, dirs, layerMask 136380416) — outside unless
 /// every ray hits and at least two of them hit the mask's layers.
+#[crate::probe::hit]
 pub fn inside_mod_is_outside(cx: &Cx, pos: Vec3, rotation: Quat, dirs: &[Vec3]) -> bool {
     const MASK: i32 = 136_380_416;
     let mut hits = 0;

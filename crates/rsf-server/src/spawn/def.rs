@@ -87,16 +87,19 @@ impl PopulationDef {
     }
 
     /// port: DensitySpawnPopulation.GetCurrentSpawnDensity — per m².
+    #[crate::probe::hit]
     pub fn current_spawn_density(&self, c: &SpawnConvars, players: u32) -> f32 {
         self.target_density * self.density_scale(c, players) * 1e-6
     }
 
     /// port: DensitySpawnPopulation.GetMaximumSpawnDensity
+    #[crate::probe::hit]
     pub fn maximum_spawn_density(&self, c: &SpawnConvars, players: u32) -> f32 {
         2.0 * self.target_density * self.density_scale(c, players) * 1e-6
     }
 
     /// port: SpawnPopulationBase.GetCurrentSpawnRate
+    #[crate::probe::hit]
     pub fn current_spawn_rate(&self, c: &SpawnConvars, players: u32) -> f32 {
         if self.scale_with_server_population {
             self.spawn_rate * c.player_lerp(c.min_rate, c.max_rate, players)

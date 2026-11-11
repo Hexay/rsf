@@ -21,6 +21,7 @@ type Pair = (Entity, Entity, bool);
 /// connection goes unordered, any other ordered. Gotcha: every pair is classified before any is
 /// sent, so two viewers flushing the same frame both get an uncached entity ordered. Send order
 /// is the gather order (vanilla sends the unordered chains from worker threads).
+#[crate::probe::hit]
 pub fn send_entity_updates(world: &mut World, admitted: &[Entity]) {
     let mut pairs: Vec<Pair> = Vec::new();
     for &viewer in admitted {
@@ -53,6 +54,7 @@ pub fn send_entity_updates(world: &mut World, admitted: &[Entity]) {
 /// port: BaseEntity.ShouldNetworkTo + BaseNetworkable.ShouldNetworkTo — `should_network_to`, and
 /// the viewer subscribes to the entity's group; a held entity inherits its player's (a player
 /// always reaches itself).
+#[crate::probe::hit]
 fn network_to(world: &World, target: Entity, viewer: Entity) -> bool {
     if !should_network_to(world, target, viewer) {
         return false;
@@ -70,6 +72,7 @@ fn network_to(world: &World, target: Entity, viewer: Entity) -> bool {
 /// port: BasePlayer.BuildSnapshotDependencyChains + SendEntitySnapshots.FilterPairsForThreads —
 /// one queue's targets: an entity chains to its root (its nearest ancestor not gathered before it
 /// in this queue); a chain goes unordered when none of it needs serialization.
+#[crate::probe::hit]
 fn classify(world: &World, viewer: Entity, targets: &[Entity], pairs: &mut Vec<Pair>) {
     let Some(conn) = world.get::<Subscriber>(viewer).map(|s| s.conn) else {
         return;

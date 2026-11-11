@@ -47,6 +47,7 @@ fn locked(world: &World, e: Entity) -> bool {
 /// WantedPoster.CanUpdateSign and Signage.CanUpdateSign under `AdminsCanAlwaysUpdateSigns`
 /// (true), without Signage's `RequiredHeldEntity` (none of its prefabs sets one) and rentable
 /// shop parents.
+#[crate::probe::hit]
 pub fn can_update(world: &World, player: Entity, e: Entity) -> bool {
     if is_admin(world, player) {
         return true;
@@ -61,12 +62,14 @@ pub fn can_update(world: &World, player: Entity, e: Entity) -> bool {
 }
 
 /// port: Signage.CanUnlockSign — `Reserved3` keeps a sign locked.
+#[crate::probe::hit]
 pub fn can_unlock(world: &World, player: Entity, e: Entity, signage: bool) -> bool {
     let reserved3 = signage && super::super::ctx::has(world, e, crate::base::flags::RESERVED3);
     locked(world, e) && !reserved3 && can_update(world, player, e)
 }
 
 /// port: ImageProcessing.IsValidPNG
+#[crate::probe::hit]
 pub fn is_valid_png(data: &[u8], max_w: i32, max_h: i32) -> bool {
     const SIG: [u8; 8] = [137, 80, 78, 71, 13, 10, 26, 10];
     const IHDR: [u8; 8] = [0, 0, 0, 13, 73, 72, 68, 82];
@@ -87,6 +90,7 @@ pub fn is_valid_png(data: &[u8], max_w: i32, max_h: i32) -> bool {
 
 /// port: ImageProcessing.IsValidJPG — the JFIF header checks only; the segment walk and
 /// baseline structure check are not ported (a header-valid image is taken).
+#[crate::probe::hit]
 pub fn is_valid_jpg_header(data: &[u8], max_w: i32, max_h: i32) -> bool {
     if data.len() < 30 || max_w < 1 || max_h < 1 || data.len() as i64 > 30 + i64::from(max_w) * i64::from(max_h) {
         return false;

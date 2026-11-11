@@ -43,6 +43,7 @@ pub fn run(world: &mut World, conn: ConnId, player: Entity, sub: &str, args: &st
 
 /// port: ConVar.Craft.add — `itemid amount skin fallback attachment`; with `fallback` it tries
 /// `min(amount, 5)` down to 1. The last `ReplyWith` wins, as vanilla's single reply string.
+#[crate::probe::hit]
 fn add(world: &mut World, player: Entity, args: &Args) -> Option<String> {
     let itemid = args.int(0, 0);
     let amount = args.int(1, 1);
@@ -89,6 +90,7 @@ fn add(world: &mut World, player: Entity, args: &Args) -> Option<String> {
 
 /// port: PlayerBlueprints.CanCraft — no Steam inventory (any skin fails `CheckSkinOwnership`),
 /// the crafting level, then `HasUnlocked`.
+#[crate::probe::hit]
 fn player_can_craft(world: &mut World, player: Entity, bp: &Blueprint, skin: i32) -> bool {
     if skin != 0 {
         return false;
@@ -101,6 +103,7 @@ fn player_can_craft(world: &mut World, player: Entity, bp: &Blueprint, skin: i32
 
 /// port: PlayerBlueprints.HasUnlocked — no tutorial, no Steam items or DLC licences, no
 /// researched blueprints yet (`unlockedItems` is empty): the default blueprints.
+#[crate::probe::hit]
 fn has_unlocked(world: &World, itemid: i32) -> bool {
     let bps = world.resource::<Blueprints>();
     if let Some(bp) = bps.get(itemid) {

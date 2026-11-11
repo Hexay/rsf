@@ -12,6 +12,7 @@ const CHANNEL_SERVER: &str = "2";
 
 /// port: Chat.BroadcastPlayerAction(BasePlayer,string) — `<color=#eee>SERVER</color> <name>
 /// <action>` to each active player; no chat record (`RecordPlayerAction`) is kept.
+#[crate::probe::hit]
 pub fn broadcast_player_action(world: &mut World, subject: Option<Entity>, action: &str) {
     for viewer in subscribers_in_order(world) {
         let name = subject.map_or_else(|| "SERVER".to_owned(), |s| name_stream_safe(world, viewer, s));
@@ -21,6 +22,7 @@ pub fn broadcast_player_action(world: &mut World, subject: Option<Entity>, actio
 }
 
 /// port: Chat.BroadcastPlayerAction(BasePlayer,string,BasePlayer,string)
+#[crate::probe::hit]
 pub fn broadcast_player_action2(
     world: &mut World,
     a: Option<Entity>,
@@ -39,6 +41,7 @@ pub fn broadcast_player_action2(
 
 /// port: Chat.Broadcast — `chat.add 2 0 "<color=…>user</color> message"` to every connected
 /// connection; recorded for RCON only (userid 0).
+#[crate::probe::hit]
 pub fn broadcast(world: &mut World, message: &str, username: &str, color: &str) {
     let text = format!("<color={color}>{}</color> {message}", escape_rich_text(username));
     broadcast_to_all_clients(world, "chat.add", &[CHANNEL_SERVER.into(), "0".into(), text]);
@@ -53,6 +56,7 @@ pub fn broadcast(world: &mut World, message: &str, username: &str, color: &str) 
 }
 
 /// port: ConsoleNetwork.BroadcastToAllClients — to every `connected` connection, player or not.
+#[crate::probe::hit]
 pub fn broadcast_to_all_clients(world: &mut World, cmd: &str, args: &[String]) {
     let mut conns: Vec<_> = world
         .query::<&super::Connection>()
@@ -69,12 +73,14 @@ pub fn broadcast_to_all_clients(world: &mut World, cmd: &str, args: &[String]) {
 }
 
 /// port: BasePlayer.ChatMessage — `chat.add 2 0 msg` to that player.
+#[crate::probe::hit]
 pub fn chat_add(world: &mut World, player: Entity, msg: String) {
     command(world, player, "chat.add", &[CHANNEL_SERVER.into(), "0".into(), msg]);
 }
 
 /// port: NameHelper.GetPlayerNameStreamSafe — the target's name unless the viewer's client runs
 /// `global.streamermode`. TODO: RandomUsernames.Get for streamer mode (not in Assembly-CSharp).
+#[crate::probe::hit]
 fn name_stream_safe(world: &World, from: Entity, target: Entity) -> String {
     let streamer = world
         .get::<Player>(from)
@@ -89,6 +95,7 @@ fn name_stream_safe(world: &World, from: Entity, target: Entity) -> String {
 }
 
 /// port: StringEx.EscapeRichText — `<` / `>` / `\` broken with a zero-width space.
+#[crate::probe::hit]
 pub fn escape_rich_text(s: &str) -> String {
     s.replace('<', "<\u{200b}")
         .replace('>', "\u{200b}>")

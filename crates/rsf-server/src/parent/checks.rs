@@ -26,6 +26,7 @@ fn position(world: &World, player: Entity) -> Option<PVec3> {
 
 /// port: TriggerParentEnclosed.IsInside — `OBB.Contains` of the player's trigger point
 /// (`TriggerPoint`: position + `NoClipOffset`) or pivot.
+#[crate::probe::hit]
 fn is_inside(world: &World, player: Entity, host: Entity, t: &ParentTrigger) -> bool {
     let Some(pos) = position(world, player) else { return false };
     let at = if t.pivot_point { pos } else { pos + rsf_antihack::noclip::noclip_offset() };
@@ -53,6 +54,7 @@ fn has_in_parents(world: &World, e: Entity, host: Entity) -> bool {
 
 /// port: TriggerParent.IsClipping without an `associatedMountable`: any collider of the clip mask
 /// in the player's `WorldSpaceBounds`.
+#[crate::probe::hit]
 fn is_clipping(world: &World, player: Entity) -> bool {
     let Some(b) = crate::entity::bounds::world_bounds(world, player) else { return false };
     let obb = Obb { center: b.position, rotation: b.rotation, half: b.extents };
@@ -63,6 +65,7 @@ fn is_clipping(world: &World, player: Entity) -> bool {
 
 /// port: TriggerParent.HasObjUnderFeet — the trace from the pivot (+0.1 up) down the trigger's
 /// height + 0.1 hits something that is not the host's.
+#[crate::probe::hit]
 fn has_obj_under_feet(world: &World, player: Entity, host: Entity, t: &ParentTrigger) -> bool {
     let Some(pos) = position(world, player) else { return false };
     let (_, rot) = super::frame(world, host);
@@ -76,6 +79,7 @@ fn has_obj_under_feet(world: &World, player: Entity, host: Entity, t: &ParentTri
 
 /// port: TriggerParent.ShouldParent (+ Enclosed) for a player. Not ported: `TriggerParentExclusion`,
 /// swimming, an `associatedMountable` (its clipping exemption and dismount-position test).
+#[crate::probe::hit]
 pub(super) fn should_parent(world: &World, player: Entity, host: Entity, t: &ParentTrigger, bypass_other: bool) -> bool {
     let Some(p) = world.get::<Player>(player) else { return false };
     let mounted = world.get::<crate::vehicle::Mounted>(player).is_some();

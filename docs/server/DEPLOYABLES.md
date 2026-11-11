@@ -3,6 +3,11 @@
 `crates/rsf-server/src/deployable/`: client RPCs on deployables, IO entities and their held
 tools that no other module handles. Citations: build 26139947 (`out/decomp/26139947/src/`).
 
+Power flow is ported engine-free in `crates/rsf-io` (IOEntity propagation and work queue,
+batteries, gates, splitter/branch, switches, timer, generator, door controllers, lights), checked
+against vanilla vectors (`task vectors`, docs/net/PROBES.md § Vectors). Not yet wired into the
+server: the `electric/` replies below still assume nothing is powered.
+
 ## Dispatch (`mod.rs`, `ctx.rs`; `rpc_surface/`)
 
 `rpc_router` tries `deployable::on_rpc` after the gameplay, base, privilege and vehicle routers.

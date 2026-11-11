@@ -33,6 +33,7 @@ const UPDATE_LIMIT: usize = 4;
 const TICK_HISTORY_FORGIVENESS: f32 = 0.1;
 
 /// port: BasePlayer.OnProjectileAttack (the `protection > 0` block) — `(valid, simulated)`.
+#[crate::probe::hit]
 pub fn validate(
     world: &World,
     player: Entity,

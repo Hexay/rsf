@@ -21,6 +21,7 @@ pub const PICKUP: u32 = 2_778_075_470;
 pub struct Collected;
 
 /// port: BasePlayer.CanInteract() — `base::door::can_interact` without crawling.
+#[crate::probe::hit]
 pub fn can_interact(world: &World, player: Entity) -> bool {
     crate::base::door::can_interact(world, player, false)
 }
@@ -37,6 +38,7 @@ pub const PICKUP_EAT: u32 = 3_528_769_075;
 
 /// port: CollectibleEntity.OnRpcMessage (Pickup / PickupEat) — guard MaxDistance(3), then
 /// `CanInteract`. `false` when the target is no collectible.
+#[crate::probe::hit]
 pub fn on_collectible(world: &mut World, player: Entity, target: Entity, eat: bool) -> bool {
     if !is(world, target, "CollectibleEntity") {
         return false;
@@ -73,6 +75,7 @@ pub fn on_pickup(world: &mut World, player: Entity, target: Entity) -> bool {
 /// port: CollectibleEntity.DoPickup — each `itemList` entry as an item (`(int)amount`; no
 /// tutorial, softcore rate or double-yield modifier): when `eat`, a Food item with an
 /// `ItemModConsume` is eaten, else `GiveItem` (ResourceHarvested); the pickup effect, then `Kill()`.
+#[crate::probe::hit]
 fn collectible_pickup(world: &mut World, player: Entity, e: Entity, eat: bool) {
     if world.get::<Collected>(e).is_some() {
         return;
@@ -111,6 +114,7 @@ fn collectible_pickup(world: &mut World, player: Entity, e: Entity, eat: bool) {
 /// port: RandomItemDispenser.DistributeItems — each chance in order (`TryAward`: won when
 /// `Chance >= Random.Range(0, 1)`, or as pinned), stopping at the first win when `OnlyAwardOne`;
 /// no tutorial players, so `IgnoreInTutorial` never skips.
+#[crate::probe::hit]
 fn distribute_items(world: &mut World, player: Entity, e: Entity) {
     let Some(r) = world
         .get::<Networkable>(e)
@@ -139,6 +143,7 @@ fn distribute_items(world: &mut World, player: Entity, e: Entity) {
 
 /// port: WorldItem.Pickup — `PickupSound` to the group, the item given (PickedUp), the world
 /// entity removed (`Item.RemoveFromWorld`), the player's `pickup_item` gesture.
+#[crate::probe::hit]
 fn world_item_pickup(world: &mut World, player: Entity, e: Entity) {
     let Some(WorldItem(item)) = world.get::<WorldItem>(e).cloned() else {
         return;

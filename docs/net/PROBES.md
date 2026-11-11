@@ -121,3 +121,32 @@ command with `--until` just past the earliest example and `--out <out>/repro` (o
 `botfarm triage <run>` merges a run's scenarios into `out/botfarm/<run>/triage.md`, ranked by
 count, with the scenarios per cause, an example and its repro. Reports from before the triage
 section fall back to their message-kind causes and a repro rebuilt from the scenario.
+
+## Vectors (trace oracle)
+
+A vector probe records the state a vanilla fn reads and writes, so a port is checked against it
+offline in milliseconds (no vanilla, no replay, no gate).
+
+- Probe keys (`data/vector-probes/<system>.toml`, beside the usual `fn`/`cap`): `state` = node
+  fields (`@Base` = every encodable instance field from the runtime type up to `Base`; paths take
+  `*` over a collection), `graph` = edge paths (entity, net id or lists of those) walked BFS from
+  `this` and entity args, ≤ 64 nodes; a static fn starts at the entities its `statics` hold;
+  `statics` = static fields/convars (`Type.field.path`), `clock` (Time.time, realtime, frameCount),
+  `rng` (UnityEngine.Random state), `invokes` (pending Invoke names per node), `overrides` (also
+  patch every subclass override, recorded as `Sub.Method`), `like` (copy those keys from a probe).
+- Record: the usual call record plus `pre` / `post` = `{nodes:[{id,type,v,inv}], s, clk, rng}`; post
+  re-walks pre's nodes (a fn may cut the edges or empty the statics it started from). A call over
+  `cap` writes `{"skip":true}` so nesting survives.
+- Capture: `tools/vectors-run.sh` (`SYSTEM=electricity`, `task vectors:capture`, under the vanilla
+  lock) runs `data/scenarios/<system>.txt` on a deterministic vanilla (research/determinism-spike.md)
+  with the tap's scenario commands (`rsf.spawn <tag> <prefab> <x> <z> [yaw] [dy]`, `rsf.wire`,
+  `rsf.call <tag> <Method> [args]`, `rsf.set`; lines `<frame> <command>`, `RSF_SCENARIO`), then
+  `replay vectors <probe.jsonl> --out data/vectors --cap N --per-shape K` (crates/rsf-vectors)
+  pairs calls with their direct probed callees, stores post as a diff against pre and keeps ≤ K
+  vectors per outcome shape (this type, written fields, ret, callees), ≤ N per fn.
+- Check: a crate implements `rsf_vectors::check::Port` (build state from `pre`, run the port, report
+  nodes/statics/invokes/rng/ret and its traced direct calls); `check::run_dir` compares bit for bit:
+  every field vanilla wrote, nothing it kept, same statics, invokes, RNG state, return and callee
+  sequence (args + returns). `task vectors` = `crates/rsf-io/tests/vectors.rs` (must have 0 fails).
+  A port skips what it can't model (class not ported — reached only when dispatched to —, physics,
+  graph at the cap) and says why in the table.

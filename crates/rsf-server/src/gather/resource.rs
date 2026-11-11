@@ -35,6 +35,7 @@ pub fn max_health(world: &World, e: Entity) -> f32 {
 
 /// port: ResourceEntity.ServerInit — full health (a staged resource from disk restarts there,
 /// StagedResourceEntity.Load), the dispenser initialised; trees and ores get their minigame state.
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(p) = info(world, e).filter(|p| p.is("ResourceEntity")) else {
         return;
@@ -77,6 +78,7 @@ pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
 /// port: ResourceEntity.OnAttacked — the dispenser gathers (a gathering tool's hit then does no
 /// damage of its own); otherwise protection-scaled damage. No `server.meleedamage`, no network
 /// update: a tree's health is disk-only, an ore networks its stage (`ore`).
+#[crate::probe::hit]
 pub fn base_on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
     if world.get::<Resource>(e).is_none_or(|r| r.killed) {
         return;
@@ -106,6 +108,7 @@ pub fn base_on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
 }
 
 /// port: ResourceEntity.OnDied — trees fall first (`tree::on_died`); the rest is `Kill()`.
+#[crate::probe::hit]
 fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
     if self::info(world, e).is_some_and(|p| p.is("TreeEntity")) {
         return tree::on_died(world, e, info);
@@ -123,6 +126,7 @@ fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
 /// (gather damage × `gatherScale`), its punch and condition loss, the resources given, then
 /// the fraction taken applied back as one Generic hit (the finish bonus when emptied). The
 /// dispenser's entity is a `ResourceEntity` or a combat entity (an animal corpse).
+#[crate::probe::hit]
 pub(crate) fn do_gather(world: &mut World, e: Entity, info: &mut HitInfo) {
     if !info.can_gather || info.did_gather {
         return;

@@ -1,0 +1,44 @@
+//! Coverage bits: one per `#[hit]`/`#[port]` fn, set on its first call; [`write_hits`] lists the
+//! tags this process reached. `regress run` keeps one list per entry for the selective gate
+//! (docs/net/REPLAY.md § Selective gate).
+
+use std::collections::BTreeSet;
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+pub struct Hit {
+    tag: &'static str,
+    on: AtomicBool,
+}
+
+impl Hit {
+    pub const fn new(tag: &'static str) -> Self {
+        Self { tag, on: AtomicBool::new(false) }
+    }
+
+    #[inline]
+    pub fn set(&self) {
+        // load first: hot fns would otherwise keep writing a shared cache line
+        if !self.on.load(Ordering::Relaxed) {
+            self.on.store(true, Ordering::Relaxed);
+        }
+    }
+}
+
+pub struct HitRef(pub &'static Hit);
+
+inventory::collect!(HitRef);
+
+/// The tags of every instrumented fn, and of those called so far.
+pub fn hits() -> (BTreeSet<&'static str>, BTreeSet<&'static str>) {
+    let all: Vec<&Hit> = inventory::iter::<HitRef>.into_iter().map(|h| h.0).collect();
+    let hit = all.iter().filter(|h| h.on.load(Ordering::Relaxed)).map(|h| h.tag).collect();
+    (all.iter().map(|h| h.tag).collect(), hit)
+}
+
+/// `{"instrumented": N, "hits": [tag…]}` at `path`.
+pub fn write_hits(path: &Path) -> std::io::Result<()> {
+    let (all, hit) = hits();
+    let json = serde_json::json!({ "instrumented": all.len(), "hits": hit });
+    std::fs::write(path, json.to_string())
+}

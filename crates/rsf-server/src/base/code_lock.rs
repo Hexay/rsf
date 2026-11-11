@@ -73,6 +73,7 @@ fn with_code(world: &mut World, l: Entity, f: impl FnOnce(&mut Code)) {
 
 /// port: CodeLock.OnTryToOpen / OnTryToClose — unlocked, or a listed player (unlock effect);
 /// else the denied effect.
+#[crate::probe::hit]
 pub fn on_try(world: &mut World, l: Entity, player: Entity) -> bool {
     if !flags::has(world, l, LOCKED) {
         return true;
@@ -102,6 +103,7 @@ fn is_numeric(s: &str) -> bool {
 }
 
 /// port: CodeLock.RPC_ChangeCode — `String code, Bit guest`; the first code locks the lock.
+#[crate::probe::hit]
 fn change_code(world: &mut World, player: Entity, l: Entity, r: &mut NetReader) -> NetResult<()> {
     if !crate::loot::pickup::can_interact(world, player) {
         tracing::debug!(target: "rsf_server::validate", "RPC_ChangeCode: CanInteract failed");
@@ -143,6 +145,7 @@ fn change_code(world: &mut World, player: Entity, l: Entity, r: &mut NetReader) 
 }
 
 /// port: CodeLock.MarkGroupUpkeepDirty — the parent's cupboard recalculates its group upkeep.
+#[crate::probe::hit]
 fn mark_group_upkeep_dirty(world: &mut World, l: Entity) {
     if let Some(tc) = super::slots::parent_of(world, l)
         .filter(|&p| world.get::<crate::building::Decay>(p).is_some())
@@ -153,6 +156,7 @@ fn mark_group_upkeep_dirty(world: &mut World, l: Entity) {
 }
 
 /// port: CodeLock.TryUnlock — a whitelisted player, entry not blocked.
+#[crate::probe::hit]
 fn try_unlock(world: &mut World, player: Entity, l: Entity) {
     let listed = code(world, l).is_some_and(|c| c.whitelist.contains(&user(world, player)));
     if crate::loot::pickup::can_interact(world, player)
@@ -167,6 +171,7 @@ fn try_unlock(world: &mut World, player: Entity, l: Entity) {
 }
 
 /// port: CodeLock.TryLock — a whitelisted player and a 4-character code.
+#[crate::probe::hit]
 fn try_lock(world: &mut World, player: Entity, l: Entity) {
     let ok = code(world, l)
         .is_some_and(|c| c.code.encode_utf16().count() == 4 && c.whitelist.contains(&user(world, player)));
@@ -180,6 +185,7 @@ fn try_lock(world: &mut World, player: Entity, l: Entity) {
 /// port: CodeLock.UnlockWithCode — `String code`: the code whitelists, the guest code (when set)
 /// guest-lists; a wrong one shocks `(wrongCodes + 1) × 5` ElectricShock without protection,
 /// warns past 5, and blocks entry at `maxFailedAttempts` for `lockoutCooldown` s.
+#[crate::probe::hit]
 fn unlock_with_code(world: &mut World, player: Entity, l: Entity, r: &mut NetReader) -> NetResult<()> {
     if !crate::loot::pickup::can_interact(world, player)
         || !flags::has(world, l, LOCKED)
@@ -247,6 +253,7 @@ fn shock(world: &mut World, player: Entity, l: Entity, amount: f32) {
 }
 
 /// port: CodeLock.ClearCodeEntryBlocked — the lockout invoke, every frame.
+#[crate::probe::hit]
 pub fn tick(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let due: Vec<Entity> = world
@@ -265,6 +272,7 @@ pub fn tick(world: &mut World) {
 }
 
 /// port: CodeLock.Save (network) — `hasCode`, `hasGuestCode`, the viewer's `hasAuth`/`hasGuestAuth`.
+#[crate::probe::hit]
 pub fn save(world: &World, l: Entity, viewer: ConnId, msg: &mut ProtoEntity) {
     let Some(c) = code(world, l) else {
         return;

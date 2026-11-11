@@ -47,6 +47,7 @@ impl LoadedTimers {
 
     /// port: BasePlayer.Save (forDisk) — `loadingTimeout`, `mortarCooldown.LeftFrom(Time)`. The
     /// target is vanilla's from the loaded save's record, else rebuilt from `loading_left`.
+    #[crate::probe::hit]
     pub fn save(&self, world: &World, (id, userid): (u64, u64), info: SaveInfo, bp: &mut BasePlayer) {
         let target = save_clock::loading_read(world, id, userid, self.loaded_at)
             .map(|r| r.0)
@@ -60,6 +61,7 @@ impl LoadedTimers {
 }
 
 /// port: BasePlayer.Save (the `forDisk` branches)
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(p) = world.get::<Player>(e) else {
         return;
@@ -151,6 +153,7 @@ pub(crate) fn life_story_proto(world: &World, s: &LifeStory) -> PlayerLifeStory 
 }
 
 /// port: ItemCrafter.Save — `remainingTime` of a started task, else 0.
+#[crate::probe::hit]
 fn save_crafter(world: &World, c: Option<&ItemCrafter>, now: f32) -> ProtoCrafter {
     let id = |b: Option<Entity>| {
         b.and_then(|b| world.get::<Networkable>(b))
@@ -186,6 +189,7 @@ fn save_crafter(world: &World, c: Option<&ItemCrafter>, now: f32) -> ProtoCrafte
 /// running server's save (`SpawnPins::live_save`) keeps an overdue task's negative
 /// `remainingTime`: vanilla never reloaded it, so the task stays started and finishes at the next
 /// `ServerUpdate` instead of starting over.
+#[crate::probe::hit]
 pub fn load_crafter(world: &World, p: &ProtoCrafter) -> Option<ItemCrafter> {
     if p.queue.is_empty() {
         return None;

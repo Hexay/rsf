@@ -34,6 +34,7 @@ pub fn fields(world: &World, e: Entity) -> Option<DoorFields> {
 
 /// port: BasePlayer.CanInteract(usableWhileCrawling) — alive, awake, not spectating; wounded
 /// only when crawling is allowed (and not incapacitated).
+#[crate::probe::hit]
 pub fn can_interact(world: &World, player: Entity, while_crawling: bool) -> bool {
     world.get::<Player>(player).is_some_and(|p| {
         let wounded = p.has(crate::combat::wounded::WOUNDED);
@@ -77,6 +78,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
 
 /// port: Door.RPC_OpenDoor — the wounded-open window (`Server_NotifyWoundedOpen`) is not
 /// ported, so a crawler never opens; no delayed opening, nav links or blockage boxes.
+#[crate::probe::hit]
 fn open(world: &mut World, player: Entity, door: Entity, d: &DoorFields) {
     let busy = flags::has(world, door, BUSY) || flags::has(world, door, OPEN);
     if !can_interact(world, player, true)
@@ -125,6 +127,7 @@ fn reverse_side(world: &World, door: Entity, player: Entity) -> bool {
 }
 
 /// port: Door.RPC_CloseDoor
+#[crate::probe::hit]
 fn close(world: &mut World, player: Entity, door: Entity, d: &DoorFields) {
     if !can_interact(world, player, true)
         || !d.can_hand_open
@@ -145,6 +148,7 @@ fn close(world: &mut World, player: Entity, door: Entity, d: &DoorFields) {
 }
 
 /// port: Door.RPC_KnockDoor — no door knockers: the knock effect on the door, 0.5 s apart.
+#[crate::probe::hit]
 fn knock(world: &mut World, player: Entity, door: Entity, d: &DoorFields) {
     let now = world.resource::<SimTime>().seconds();
     let next = world.get::<DoorState>(door).map_or(0.0, |s| s.next_knock);
@@ -162,6 +166,7 @@ fn knock(world: &mut World, player: Entity, door: Entity, d: &DoorFields) {
 }
 
 /// port: Door.RPC_ToggleHatch — `Reserved3` flips (SendNetworkUpdate).
+#[crate::probe::hit]
 fn toggle_hatch(world: &mut World, player: Entity, door: Entity, d: &DoorFields) {
     if !can_interact(world, player, true) || !d.has_hatch {
         return;
@@ -179,6 +184,7 @@ fn toggle_hatch(world: &mut World, player: Entity, door: Entity, d: &DoorFields)
 /// starts the animator (`Busy`, SendNetworkUpdate) until the clip's length
 /// (`openAnimLength`/`closeAnimLength`, [inferred]: `OnAnimatorFinished` fires at the clip's
 /// end); the leaf colliders exist only while closed and not busy.
+#[crate::probe::hit]
 pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
     let Some(d) = fields(world, e) else {
         return;
@@ -211,6 +217,7 @@ fn update_colliders(world: &mut World, e: Entity) {
 
 /// port: AnimatedBuildingBlock.OnAnimatorFinished → PutAnimatorToSleep — every frame: a
 /// finished animation clears `Busy` (SendNetworkUpdate).
+#[crate::probe::hit]
 pub fn tick(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let mut due: Vec<(u64, Entity)> = world

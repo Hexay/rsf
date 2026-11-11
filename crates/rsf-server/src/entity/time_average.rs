@@ -11,6 +11,7 @@ pub struct TimeAverage {
 
 impl TimeAverage {
     /// port: Network.TimeAverageValueData.Calculate
+    #[crate::probe::hit]
     pub fn calculate(&mut self, now: f64) -> u64 {
         let mut dt = now - self.refresh;
         if dt >= 1.0 {
@@ -23,6 +24,7 @@ impl TimeAverage {
     }
 
     /// port: Network.TimeAverageValueData.Increment
+    #[crate::probe::hit]
     pub fn increment(&mut self) {
         self.next += 1;
     }

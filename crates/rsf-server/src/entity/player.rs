@@ -94,6 +94,8 @@ pub struct Player {
     /// `parentEntity` set by a `TriggerParent` (`crate::parent`); a seat's rider is `Mounted`.
     pub parent: Option<crate::parent::Parent>,
     pub parent_triggers: crate::parent::trigger::Contacts,
+    /// The `ServerFall` invoke while it runs (`super::server_fall`).
+    pub fall: Option<super::server_fall::Fall>,
 }
 
 impl Player {
@@ -102,6 +104,7 @@ impl Player {
     }
 
     /// port: BasePlayer.SetPlayerFlag
+    #[crate::probe::hit]
     pub fn set(&mut self, flag: i32, on: bool) {
         if on {
             self.flags |= flag;
@@ -112,6 +115,7 @@ impl Player {
 
     /// port: BasePlayer.GetNetworkRotation — `Quaternion.Euler(viewAngles).eulerAngles`, what
     /// snapshots and `SendNetworkUpdate_Position` carry (`NetworkPositionTick` sends the raw angles).
+    #[crate::probe::hit]
     pub fn network_rotation(&self) -> Vec3 {
         use crate::math::unity::{euler, euler_angles};
         euler_angles(euler(self.view_angles.into())).into()
@@ -121,6 +125,7 @@ impl Player {
 /// port: BasePlayer.IsGod — an admin or developer, connected, whose client info has
 /// `global.god` on (ClientReady's info, `BasePlayer.SetGod`'s "1"/"0"; ToBool [inferred: "1" or
 /// "true" in any case]).
+#[crate::probe::hit]
 pub fn is_god(world: &World, e: Entity) -> bool {
     let Some(p) = world.get::<Player>(e) else {
         return false;
@@ -145,6 +150,7 @@ pub fn network_group_throws(world: &World, pos: crate::math::Vec3) -> bool {
 /// port: BaseNetworkable.UpdateNetworkGroup — `net.UpdateGroups(position, networkRange)`, then
 /// `GroupChange` to the new group's subscribers when it moved; parented held entities follow
 /// (BaseEntity.OnNetworkGroupChange → children's UpdateNetworkGroup, group inherited).
+#[crate::probe::hit]
 pub fn update_network_group(world: &mut World, e: Entity) {
     super::network::group_update_ran(world, e);
     let Some(pos) = world.get::<Transform>(e).map(|t| t.position) else {
@@ -180,6 +186,7 @@ pub fn update_network_group(world: &mut World, e: Entity) {
 /// snapshot, RPC StartLoading, the admin UI commands, the craft queue (`SendToOwner`);
 /// `previousLifeStory` from the user's persistence (`combat::persistence`). No ocean patrol path
 /// yet, so no ReceiveCargoPatrolPath (TODO BaseBoat.GenerateOceanPatrolPath).
+#[crate::probe::hit]
 pub fn player_init(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdentity) {
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return;
@@ -222,6 +229,7 @@ pub fn player_init(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdent
 /// newest net id — never query order, which is archetype-hash order (a replayed window can hold
 /// a save's player and a pinned earlier life). Not ported: destroying any of the user's players
 /// clears the lookup (`Remove(userID)`), so vanilla then finds none.
+#[crate::probe::hit]
 pub fn spawn_player_sleeping(
     world: &mut World,
     conn: ConnId,
@@ -246,6 +254,7 @@ pub fn spawn_player_sleeping(
 
 /// port: BasePlayer.EndSleeping (flags, network update, the inventory invoke, the
 /// `ForceCastNoClip` test, the collider's forced refresh; no triggers or other invokes).
+#[crate::probe::hit]
 pub fn end_sleeping(world: &mut World, e: Entity) {
     let Some(mut p) = world
         .get_mut::<Player>(e)
@@ -254,7 +263,7 @@ pub fn end_sleeping(world: &mut World, e: Entity) {
         return;
     };
     p.set(flags::SLEEPING, false);
-    p.set(flags::SERVER_FALL, false);
+    super::server_fall::set_server_fall(world, e, false);
     world.entity_mut(e).insert(NetworkDirty);
     super::inventory::start_inventory_updates(world, e);
     super::colliders::refresh_player_collider(world, e);
@@ -268,6 +277,7 @@ pub fn end_sleeping(world: &mut World, e: Entity) {
 
 /// port: BasePlayer.OnDisconnected — the subscriber closed (`net.OnDisconnected` →
 /// `CloseSubscriber`); the player stays as a sleeper, or is killed when dead (`persist::sleeper`).
+#[crate::probe::hit]
 pub fn on_disconnected(world: &mut World, conn: ConnId) {
     let Some(e) = world.resource_mut::<SubscriberIndex>().0.remove(&conn) else {
         return;

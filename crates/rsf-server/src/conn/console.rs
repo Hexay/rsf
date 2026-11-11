@@ -15,6 +15,7 @@ use crate::net::{ConnId, Outbox, SendInfo};
 
 /// port: ConsoleNetwork.OnClientCommand — a malformed packet is ignored; a non-empty
 /// `ReplyWith` goes back as ConsoleMessage (SendClientReply).
+#[crate::probe::hit]
 pub fn on_client_command(world: &mut World, conn: ConnId, data: &[u8]) {
     let Ok(ConsoleCommandC2S(line)) = ConsoleCommandC2S::decode(data) else {
         return;
@@ -96,6 +97,7 @@ pub fn run_player(world: &mut World, conn: ConnId, arg: &Arg, admin: bool) -> Op
 /// (`GetPlayerOrSleeper`); none is "invalid player". `None`: a found player's log, which needs
 /// `PlayerStatistics.combat`.
 // TODO: CombatLog.Get for the caller's or the named player's log.
+#[crate::probe::hit]
 fn combatlog(world: &mut World, caller: Entity, args: &str, admin: bool) -> Option<String> {
     let name = args.split_whitespace().next().map(|a| a.trim_matches('"'));
     let target = match name {
@@ -107,6 +109,7 @@ fn combatlog(world: &mut World, caller: Entity, args: &str, admin: bool) -> Opti
 
 /// port: ConVar.Global.teleportpos — `x,y,z` (quotes and ", " allowed) for an alive caller;
 /// a malformed position is the origin (`ToVector3`). TODO: the top-of-base/underground flags.
+#[crate::probe::hit]
 fn teleportpos(world: &mut World, player: Entity, args: &str) {
     let alive = world
         .get::<Player>(player)
@@ -118,6 +121,7 @@ fn teleportpos(world: &mut World, player: Entity, args: &str) {
 }
 
 /// port: ConVar.Inventory.endloot — not dead or sleeping: `loot.Clear()`.
+#[crate::probe::hit]
 fn end_loot(world: &mut World, player: Entity) {
     let ok = world.get::<Player>(player).is_some_and(|p| {
         p.lifestate == life::ALIVE && !p.has(crate::entity::player::flags::SLEEPING)

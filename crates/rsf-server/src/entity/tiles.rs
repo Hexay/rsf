@@ -10,6 +10,7 @@ pub fn push_unique<T: PartialEq>(v: &mut Vec<T>, x: T) {
 /// port: NetworkVisibilityGrid.GenerateTileOffsetsUncached — a midpoint-circle disc, ordered by
 /// squared distance; ties keep first-insertion order, as C#'s stable `OrderBy` over a HashSet that
 /// was never removed from.
+#[crate::probe::hit]
 pub fn tile_offsets(radius: i32) -> Vec<(i32, i32)> {
     if radius <= 1 {
         return vec![(0, 0)];

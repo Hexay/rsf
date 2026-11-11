@@ -25,6 +25,7 @@ const RANGE: f32 = 300.0;
 const REFIRE: f32 = 0.115;
 
 /// port: AutoTurret.AngleToTarget — always 2D.
+#[crate::probe::hit]
 fn angle_to_target(world: &World, e: Entity, rig: &Rig, st: &Turret, t: Entity) -> f32 {
     let (at, fwd) = geom::center_muzzle(world, e, rig, st.aim);
     let to = aim_offset(world, t);
@@ -33,6 +34,7 @@ fn angle_to_target(world: &World, e: Entity, rig: &Rig, st: &Turret, t: Entity) 
 }
 
 /// port: AutoTurret.TargetTick
+#[crate::probe::hit]
 pub fn target_tick(world: &mut World, e: Entity, rig: &Rig, st: &Turret, s: &mut Sentry, now: f32) {
     let Some(t) = s.target else { return };
     if now >= s.next_vis {
@@ -53,6 +55,7 @@ pub fn target_tick(world: &mut World, e: Entity, rig: &Rig, st: &Turret, s: &mut
 
 /// port: NPCAutoTurret.FireGun — `AutoTurret.FireGun` from `muzzleRight`, then a blocked
 /// sleeping target still takes 5 (`forceDamageBlockedSleepers`).
+#[crate::probe::hit]
 fn fire_gun(world: &mut World, e: Entity, rig: &Rig, st: &Turret, s: &mut Sentry, t: Entity) {
     let before = state::health(world, t);
     let (muzzle, fwd) = geom::center_muzzle(world, e, rig, st.aim);
@@ -96,6 +99,7 @@ fn is_combat(world: &World, e: Entity) -> bool {
 }
 
 /// port: AutoTurret.ApplyDamage — its draw follows `FireGun`'s aim cone in vanilla's stream.
+#[crate::probe::hit]
 fn apply_damage(world: &mut World, e: Entity, s: &Sentry, x: Entity, at: Vec3, normal: Vec3) {
     let mut amount = 15.0 * rand::range_after_recorded(world, "AutoTurret.ApplyDamage", 0.9, 1.1);
     let player = world.get::<Player>(x).is_some();

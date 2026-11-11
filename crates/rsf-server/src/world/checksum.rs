@@ -5,6 +5,7 @@ use md5::{Digest, Md5};
 use rsf_proto::generated::protobuf::PrefabData;
 
 /// port: WorldSerialization.Hash
+#[crate::probe::hit]
 pub fn world_checksum(prefabs: &[PrefabData]) -> String {
     let mut c = Checksum::default();
     for p in prefabs {

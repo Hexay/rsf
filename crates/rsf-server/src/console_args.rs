@@ -15,6 +15,7 @@ enum Sep {
 /// port: StringExtensions.SplitQuotesStrings (GatherStringQuoteSplits) — white space separates;
 /// a `"…"` token loses its quotes (an unclosed one is re-read space-separated from after the
 /// quote), a `'…'` token keeps them; `\"` becomes `"`; at most `max` tokens.
+#[crate::probe::hit]
 pub fn split_quotes_strings(input: &str, max: usize) -> Vec<String> {
     let s: Vec<char> = input.chars().collect();
     let ws = |i: usize| s[i].is_whitespace();
@@ -98,6 +99,7 @@ pub fn split_quotes_strings(input: &str, max: usize) -> Vec<String> {
 }
 
 /// port: StringBuilderExtensions.QuoteSafe — `"…"` with each `"` escaped.
+#[crate::probe::hit]
 pub fn quote_safe(s: &str) -> String {
     format!("\"{}\"", s.replace('"', "\\\""))
 }
@@ -124,6 +126,7 @@ impl Args {
     /// port: ConsoleSystem.Arg.GetTimestamp — a number with an optional unit suffix
     /// (s/m/h/d/w/M/Y, default hours); 1..=315360000 is relative to `now`, anything else is
     /// taken as an absolute epoch (so saved expiries and -1 read back unchanged).
+    #[crate::probe::hit]
     pub fn timestamp(&self, i: usize, def: i64, now: i64) -> i64 {
         let s = self.get(i);
         if s.is_empty() {
@@ -172,6 +175,7 @@ impl Args {
     }
 
     /// port: ConsoleSystem.Arg.HasArg — `remove` drops every occurrence.
+    #[crate::probe::hit]
     pub fn has_arg(&mut self, value: &str, remove: bool) -> bool {
         let found = self.0.iter().any(|a| a == value);
         if found && remove {
@@ -183,6 +187,7 @@ impl Args {
 
 /// port: StringExtensions.ToVector3(StringView) — `x,y,z` or `x y z` (parentheses trimmed);
 /// fewer than three parts is the zero vector. Each part is [`to_float`].
+#[crate::probe::hit]
 pub fn to_vector3(s: &str) -> [f32; 3] {
     let seps: &[char] = &[' ', ','];
     let s = s.trim_matches(&['(', ')', ' '][..]);
@@ -199,6 +204,7 @@ pub fn to_vector3(s: &str) -> [f32; 3] {
 /// port: StringExtensions.ToFloat(StringView) — through `decimal.TryParse` (`NumberStyles.Number`):
 /// surrounding white space, one leading or trailing sign, thousands commas before the point, no
 /// exponent, NaN or infinity; anything else, or past decimal's range, is 0.
+#[crate::probe::hit]
 pub fn to_float(s: &str) -> f32 {
     to_decimal(s).unwrap_or(0.0) as f32
 }

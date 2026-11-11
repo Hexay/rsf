@@ -14,6 +14,7 @@ use crate::truth::StringPool;
 
 /// port: BasePlayer.SendWoundedInformation — `CLIENT_GetWoundedInformation(recoveryChance,
 /// timeLeft, woundedDuration)` to the player.
+#[crate::probe::hit]
 pub(super) fn send_wounded_information(world: &mut World, e: Entity) {
     let chance = get_recovery_chance(world, e);
     let d = world
@@ -35,6 +36,7 @@ pub(super) fn send_wounded_information(world: &mut World, e: Entity) {
 }
 
 /// port: BasePlayer.GetRecoveryChance — 1 with a large medkit in the belt (not after a fall).
+#[crate::probe::hit]
 fn get_recovery_chance(world: &World, e: Entity) -> f32 {
     if belt_medkit(world, e).is_some() && !by_fall(world, e) {
         return 1.0;
@@ -44,6 +46,7 @@ fn get_recovery_chance(world: &World, e: Entity) -> f32 {
 
 /// port: BasePlayer.CalculateRecoveryChance — the food bonus from calories and hydration, or the
 /// overfed chance.
+#[crate::probe::hit]
 fn recovery_chance(world: &World, e: Entity) -> f32 {
     let base = if has(world, e, INCAPACITATED) {
         convars::INCAPACITATED_RECOVER_CHANCE
@@ -72,6 +75,7 @@ fn belt_medkit(world: &World, e: Entity) -> Option<u64> {
 /// port: BasePlayer.WoundingTick — after `woundedDuration` the recovery roll, else a fall's
 /// death, else a large medkit in the belt is used up to recover, else death; otherwise again in
 /// a second.
+#[crate::probe::hit]
 pub fn wounding_tick(world: &mut World, e: Entity) {
     if world
         .get::<Player>(e)
@@ -102,6 +106,7 @@ pub fn wounding_tick(world: &mut World, e: Entity) {
 }
 
 /// port: BasePlayer.RecoverFromWounded — a crawler gets 2–6 health plus what it healed.
+#[crate::probe::hit]
 fn recover_from_wounded(world: &mut World, e: Entity) {
     if is_crawling(world, e) {
         let h = rand::range(world, "BasePlayer.RecoverFromWounded", 2.0, 6.0);
@@ -118,6 +123,7 @@ fn recover_from_wounded(world: &mut World, e: Entity) {
 }
 
 /// port: BasePlayer.StopWounded — `RecoverFromWounded` and the tick cancelled.
+#[crate::probe::hit]
 pub fn stop_wounded(world: &mut World, e: Entity) {
     if has(world, e, WOUNDED) {
         recover_from_wounded(world, e);

@@ -15,6 +15,7 @@ const MAX_NUMBER: i32 = 99_990_000;
 pub struct Telephones(pub Vec<(i32, Entity)>);
 
 /// port: TelephoneManager.GetUnusedTelephoneNumber
+#[crate::probe::hit]
 pub fn unused_number(world: &mut World) -> i32 {
     const SITE: &str = "TelephoneManager.GetUnusedTelephoneNumber";
     let mut n = crate::rand::range_int(world, SITE, MIN_NUMBER, MAX_NUMBER);
@@ -30,6 +31,7 @@ pub fn unused_number(world: &mut World) -> i32 {
 }
 
 /// port: TelephoneManager.RegisterTelephone
+#[crate::probe::hit]
 pub fn register(world: &mut World, e: Entity, number: i32) {
     let list = &mut world.get_resource_or_init::<Telephones>().0;
     if number != 0 && !list.iter().any(|(k, _)| *k == number) {
@@ -39,6 +41,7 @@ pub fn register(world: &mut World, e: Entity, number: i32) {
 
 /// port: TelephoneManager.GetTelephone — a destroyed phone is dropped from the list here (no
 /// `DoServerDestroy` hook).
+#[crate::probe::hit]
 pub fn telephone(world: &mut World, number: i32) -> Option<Entity> {
     let found = world.get_resource_or_init::<Telephones>().0.iter().find(|(k, _)| *k == number).map(|&(_, e)| e)?;
     if world.get::<Phone>(found).is_some() {
@@ -49,12 +52,14 @@ pub fn telephone(world: &mut World, number: i32) -> Option<Entity> {
 }
 
 /// port: TelephoneManager.GetCurrentActiveCalls
+#[crate::probe::hit]
 pub fn active_calls(world: &mut World) -> usize {
     let list = world.get_resource_or_init::<Telephones>().0.clone();
     list.iter().filter(|(_, e)| world.get::<Phone>(*e).is_some_and(|p| p.state != IDLE)).count() / 2
 }
 
 /// port: TelephoneManager.GetPhoneDirectory — vanilla's `count >= startIndex` kept.
+#[crate::probe::hit]
 pub fn directory(world: &mut World, ignore: i32, page: i32, per_page: usize) -> PhoneDirectory {
     let list = world.get_resource_or_init::<Telephones>().0.clone();
     let start = page * per_page as i32;
@@ -84,6 +89,7 @@ pub fn directory(world: &mut World, ignore: i32, page: i32, per_page: usize) -> 
 }
 
 /// port: Telephone.Save / MobilePhone.Save (the `telephone` part; voicemail is never stored).
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(p) = world.get::<Phone>(e) else { return };
     let mut t = msg.telephone.as_deref().cloned().unwrap_or_default();

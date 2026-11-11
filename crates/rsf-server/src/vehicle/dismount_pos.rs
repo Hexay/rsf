@@ -28,6 +28,7 @@ fn is(world: &World, e: Entity, class: &str) -> bool {
 }
 
 /// port: BaseMountable.VehicleParent — the parent when it is a `BaseVehicle`.
+#[crate::probe::hit]
 fn vehicle_parent(world: &World, e: Entity) -> Option<Entity> {
     super::parent_of(world, e).filter(|&p| is(world, p, "BaseVehicle"))
 }
@@ -51,6 +52,7 @@ fn points_owner(world: &World, seat: Entity) -> Entity {
 }
 
 /// port: BaseVehicle.IsVehicleMountPoint — by the seat's prefab among the vehicle's `mountPoints`.
+#[crate::probe::hit]
 fn is_vehicle_mount_point(world: &World, vehicle: Entity, seat: Entity) -> bool {
     let (Some(v), Some(s)) = (super::prefab(world, vehicle), super::prefab(world, seat)) else {
         return false;
@@ -75,6 +77,7 @@ fn points(world: &World, m: Entity) -> Vec<PVec3> {
 
 /// port: BaseMountable.GetDismountCheckStart — the mount anchor plus `NoClipOffset`, then back
 /// along and up the anchor by the mount pose.
+#[crate::probe::hit]
 fn dismount_check_start(world: &World, m: Entity) -> PVec3 {
     let f = fields(world, m);
     let mut r = super::mount::anchor_position(world, m) + rsf_antihack::noclip::noclip_offset();
@@ -96,6 +99,7 @@ fn dismount_check_start(world: &World, m: Entity) -> PVec3 {
 /// mountable and seeing it, and (unless `legacyDismount`) no noclip from the check start.
 /// BiofuelStirMount: no visibility test, its parent ignored, vehicles not skipped. Zipline,
 /// Parachute and ragdolls turn their own colliders off for the test.
+#[crate::probe::hit]
 pub fn valid_dismount_position(world: &mut World, m: Entity, dis: PVec3) -> bool {
     failure(world, m, dis).is_none()
 }
@@ -153,6 +157,7 @@ pub fn first_point(world: &World, seat: Entity) -> Option<PVec3> {
 
 /// port: MotorRowboat's `stationaryDismounts` in world space — only while the boat moves at most
 /// 4 m/s (its pinned track's velocity; a boat without one is at rest).
+#[crate::probe::hit]
 fn stationary_points(world: &World, m: Entity) -> Vec<PVec3> {
     if !is(world, m, "MotorRowboat") {
         return vec![];
@@ -170,6 +175,7 @@ fn stationary_points(world: &World, m: Entity) -> Vec<PVec3> {
 
 /// port: BaseMountable.HasValidDismountPosition (+ MotorRowboat's) — any valid point, a still
 /// boat's stationary ones first, then prefab order.
+#[crate::probe::hit]
 pub fn has_valid_dismount_position(world: &mut World, seat: Entity) -> bool {
     let m = points_owner(world, seat);
     let mut all = stationary_points(world, m);
@@ -180,6 +186,7 @@ pub fn has_valid_dismount_position(world: &mut World, seat: Entity) -> bool {
 /// port: BaseMountable.GetDismountPosition / BaseVehicle.GetDismountPosition — the first valid
 /// point, nearest the player's `TriggerPoint` first on a vehicle with `dismountStyle` Closest;
 /// PooltableMountable falls back to its mount anchor. `None`: no valid point.
+#[crate::probe::hit]
 pub fn get_dismount_position(world: &mut World, seat: Entity, player: Entity) -> Option<PVec3> {
     let m = points_owner(world, seat);
     let at = world.get::<crate::entity::Transform>(player).map_or(PVec3::ZERO, |t| t.position.into());

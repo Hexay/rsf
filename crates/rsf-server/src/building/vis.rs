@@ -41,6 +41,7 @@ pub fn entity_of(world: &World, owner: u64) -> Option<Entity> {
 
 /// port: Vis.Entities(position, radius, list, layerMask) — distinct owners of the colliders a
 /// sphere overlaps.
+#[crate::probe::hit]
 pub fn entities(
     world: &World,
     phys: &Physics,
@@ -60,6 +61,7 @@ pub fn entities(
 }
 
 /// port: BaseEntity.Query.Server.GetInSphere — entities whose position is within `radius`, by id.
+#[crate::probe::hit]
 pub fn in_sphere(world: &World, center: Vec3, radius: f32) -> Vec<Entity> {
     let mut found: Vec<(u64, Entity)> = Vec::new();
     for e in world.iter_entities() {

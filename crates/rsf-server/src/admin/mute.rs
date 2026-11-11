@@ -37,6 +37,7 @@ fn target(world: &mut World, arg: &Arg) -> Option<Entity> {
 }
 
 /// port: ConVar.Admin.mute — `GetTimestamp(1, 0)`: an expiry, or 0 for permanent.
+#[crate::probe::hit]
 pub fn mute(world: &mut World, arg: &Arg) -> String {
     let Some(e) = target(world, arg) else {
         return "Player not found".into();
@@ -54,6 +55,7 @@ pub fn mute(world: &mut World, arg: &Arg) -> String {
 }
 
 /// port: ConVar.Admin.unmute
+#[crate::probe::hit]
 pub fn unmute(world: &mut World, arg: &Arg) -> String {
     let Some(e) = target(world, arg) else {
         return "Player not found".into();
@@ -64,6 +66,7 @@ pub fn unmute(world: &mut World, arg: &Arg) -> String {
 }
 
 /// port: ConVar.Admin.mutelist — `[{SteamId, Name}]` as indented JSON (`ReplyWith(object)`).
+#[crate::probe::hit]
 pub fn mutelist(world: &mut World, _: &Arg) -> String {
     #[derive(serde::Serialize)]
     #[serde(rename_all = "PascalCase")]
@@ -84,6 +87,7 @@ pub fn mutelist(world: &mut World, _: &Arg) -> String {
 
 /// port: BasePlayer.ServerUpdatePlayerMutes — each muted player checked at most once a minute;
 /// a passed expiry unmutes with "You have been unmuted".
+#[crate::probe::hit]
 pub fn update_player_mutes(world: &mut World) {
     let t = world.resource::<SimTime>().seconds();
     let now = crate::users::now(world) as f64;

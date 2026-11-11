@@ -4,6 +4,7 @@
 //! status: docs/server/VEHICLES.md.
 
 pub mod ballista;
+pub mod car_damage;
 pub mod climb;
 pub mod clipping;
 pub mod death;
@@ -117,6 +118,7 @@ pub fn restorable(info: &PrefabInfo) -> bool {
 }
 
 /// port: BaseVehicle.ServerInit — the `UpdateClients` invoke of the types that have one.
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(net) = world.get::<Networkable>(e).cloned() else { return };
     horse_inventory::server_init(world, e);
@@ -205,6 +207,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut rsf_proto::gener
 
 /// port: BasePlayer.OnReceiveTick's `GetMounted().PlayerServerInput(serverInput, this)` — the
 /// vehicle's own input (`BaseVehicleSeat`) is not ported; a gun aims.
+#[crate::probe::hit]
 pub fn player_server_input(world: &mut World, player: Entity) {
     let Some(seat) = world.get::<Mounted>(player).map(|m| m.seat) else { return };
     ballista::player_server_input(world, player, seat);
@@ -212,6 +215,7 @@ pub fn player_server_input(world: &mut World, player: Entity) {
 
 /// port: BasePlayer.ScaleDamage's `GetMounted().ScaleDamageForPlayer(this, info)` — only the siege
 /// guns' override is ported (`ballista::damage`); the vehicles' own (`IsSafe`, …) are not.
+#[crate::probe::hit]
 pub fn scale_damage_for_player(world: &World, player: Entity, info: &mut crate::combat::hit::HitInfo) {
     let Some(seat) = world.get::<Mounted>(player).map(|m| m.seat) else { return };
     ballista::damage::scale_damage_for_player(world, seat, info);
@@ -220,6 +224,7 @@ pub fn scale_damage_for_player(world: &World, player: Entity, info: &mut crate::
 /// port: BaseEntity.RPC_Server.FromMounted — the target is a mountable the player sits on (its
 /// own rider: a vehicle with child seats has none, the Ballista's is its driver), or the target's
 /// parent is.
+#[crate::probe::hit]
 pub fn from_mounted(world: &mut World, target: Entity, player: Entity) -> bool {
     let mountable = |world: &World, e: Entity| prefab(world, e).is_some_and(|i| i.is("BaseMountable"));
     let seat = if mountable(world, target) { Some(target) } else { parent_of(world, target).filter(|&p| mountable(world, p)) };
@@ -280,6 +285,7 @@ pub fn is_driver_seat(world: &World, vehicle: Entity, seat: Entity) -> bool {
 }
 
 /// port: BaseVehicle.HasDriver — a player mounted on a driver seat.
+#[crate::probe::hit]
 pub fn has_driver(world: &mut World, vehicle: Entity) -> bool {
     let seats = seats_of(world, vehicle);
     seats.into_iter().any(|s| mount::mounted_on(world, s).is_some() && is_driver_seat(world, vehicle, s))

@@ -13,6 +13,7 @@ use crate::net::{ConnId, Outbox, SendInfo};
 
 /// port: ServerMgr.ClientReady — only in Welcoming; client info, Connected, `SpawnPlayerSleeping`
 /// or else `SpawnNewPlayer`, `SendRespawnOptions`, then the replicated convars.
+#[crate::probe::hit]
 pub fn client_ready(world: &mut World, conn: ConnId, ready: ClientReady) {
     let Some(c) = connection(world, conn) else {
         return;
@@ -46,6 +47,7 @@ pub fn client_ready(world: &mut World, conn: ConnId, ready: ClientReady) {
 }
 
 /// port: ServerMgr.SendReplicatedVars(Connection)
+#[crate::probe::hit]
 pub fn send_replicated_vars(world: &mut World, conn: ConnId) {
     let vars = ConsoleReplicatedVars(world.resource::<ReplicatedVars>().0.clone());
     world

@@ -38,11 +38,13 @@ impl Groups {
     }
 
     /// port: Network.Visibility.Group.Join
+    #[crate::probe::hit]
     pub fn join(&mut self, group: u32, id: NetId) {
         push_unique(self.members.entry(group).or_default(), id);
     }
 
     /// port: Network.Visibility.Group.Leave (`networkables` is a ListHashSet)
+    #[crate::probe::hit]
     pub fn leave(&mut self, group: u32, id: NetId) {
         if let Some(v) = self.members.get_mut(&group) {
             list_hash_set_remove(v, id);
@@ -53,17 +55,20 @@ impl Groups {
     }
 
     /// port: Network.Visibility.Subscriber.Subscribe(Group)
+    #[crate::probe::hit]
     pub fn subscribe(&mut self, group: u32, conn: ConnId) {
         push_unique(self.subscribers.entry(group).or_default(), conn);
     }
 
     /// port: Network.Visibility.Subscriber.Unsubscribe (`Group.subscribers` is a List)
+    #[crate::probe::hit]
     pub fn unsubscribe(&mut self, group: u32, conn: ConnId) {
         remove(&mut self.subscribers, group, conn);
     }
 }
 
 /// port: ListHashSet.Remove — the last element takes the removed one's place.
+#[crate::probe::hit]
 pub fn list_hash_set_remove<T: PartialEq>(v: &mut Vec<T>, x: T) {
     if let Some(i) = v.iter().position(|y| *y == x) {
         v.swap_remove(i);
@@ -112,6 +117,7 @@ impl Subscriber {
     }
 
     /// port: BasePlayer.SendSnapshots (one entity)
+    #[crate::probe::hit]
     pub fn queue(&mut self, id: NetId) {
         push_unique(&mut self.snapshot_queue, id);
     }
@@ -125,6 +131,7 @@ pub struct SubscriberIndex(pub HashMap<ConnId, Entity>);
 /// invalidation) — moves `e` to `new`, re-subscribes a
 /// moving subscriber first (so it never loses sight of itself), then viewers that gain sight
 /// get it queued and viewers that lose sight get `EntityDestroy`.
+#[crate::probe::hit]
 pub fn switch_group(world: &mut World, e: Entity, new: u32) -> bool {
     let Some(net) = world.get::<Networkable>(e) else {
         return false;
@@ -170,6 +177,7 @@ pub fn diff<T: PartialEq + Copy>(a: &[T], b: &[T]) -> (Vec<T>, Vec<T>) {
 
 /// port: Networkable.OnSubscriptionChange — a subscriber always watches its own group, then the
 /// near ring at once (`UpdateHighPrioritySubscriptions`); the far ring waits for the next pass.
+#[crate::probe::hit]
 pub fn on_subscription_change(world: &mut World, e: Entity) {
     let Some(group) = world.get::<Networkable>(e).and_then(|n| n.group) else {
         return;
@@ -185,6 +193,7 @@ pub fn on_subscription_change(world: &mut World, e: Entity) {
 }
 
 /// port: Networkable.UpdateHighPrioritySubscriptions — only adds (no room groups in M1).
+#[crate::probe::hit]
 fn update_high_priority_subscriptions(world: &mut World, e: Entity, group: u32) {
     let near = world.resource::<VisibilityGrid>().visible_from_near(group);
     let Some(sub) = world.get::<Subscriber>(e) else {
@@ -209,6 +218,7 @@ pub fn subscribe(world: &mut World, e: Entity, group: u32) {
 
 /// port: BasePlayer.EnterVisibility — `GroupEnter` (ServerMgr.OnEnterVisibility), then every
 /// member of the group queued for a snapshot.
+#[crate::probe::hit]
 pub fn enter_visibility(world: &mut World, e: Entity, group: u32) {
     let members = world.resource::<Groups>().members(group).to_vec();
     let Some(mut sub) = world.get_mut::<Subscriber>(e) else {
@@ -224,12 +234,14 @@ pub fn enter_visibility(world: &mut World, e: Entity, group: u32) {
 }
 
 /// port: ServerMgr.OnLeaveVisibility — `GroupLeave` then `GroupDestroy`.
+#[crate::probe::hit]
 pub fn leave_visibility(outbox: &mut Outbox, conn: ConnId, group: u32) {
     outbox.send_payload(conn, &GroupLeave(group), SendInfo::RELIABLE);
     outbox.send_payload(conn, &GroupDestroy(group), SendInfo::RELIABLE);
 }
 
 /// port: BaseNetworkable.OnNetworkSubscribersEnter (QueueUpdate for one viewer)
+#[crate::probe::hit]
 pub fn queue_for(world: &mut World, conn: ConnId, id: NetId) {
     let Some(&viewer) = world.resource::<SubscriberIndex>().0.get(&conn) else {
         return;
@@ -240,6 +252,7 @@ pub fn queue_for(world: &mut World, conn: ConnId, id: NetId) {
 }
 
 /// port: BaseNetworkable.OnNetworkSubscribersLeave
+#[crate::probe::hit]
 pub fn destroy_on(world: &mut World, conns: &[ConnId], id: NetId) {
     let msg = EntityDestroy {
         id: id.0,

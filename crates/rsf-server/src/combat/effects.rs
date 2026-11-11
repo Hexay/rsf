@@ -25,6 +25,7 @@ fn proto(v: PVec3) -> rsf_proto::generated::unityengine::Vector3 {
 }
 
 /// port: EffectNetwork.Send(Effect,EntityNetworkRange) — unknown names are dropped.
+#[crate::probe::hit]
 fn send(world: &mut World, path: &str, mut fx: EffectData, attached: Option<Entity>) {
     fx.pooledstringid = world.resource::<StringPool>().get(path);
     if fx.pooledstringid == 0 {
@@ -54,6 +55,7 @@ fn send(world: &mut World, path: &str, mut fx: EffectData, attached: Option<Enti
 }
 
 /// port: Effect.server.Run(string,Vector3,Vector3,Connection,bool,List,int,Type)
+#[crate::probe::hit]
 pub fn run_at(world: &mut World, path: &str, pos: PVec3, normal: PVec3, source: u64) {
     if path.is_empty() {
         return;
@@ -69,6 +71,7 @@ pub fn run_at(world: &mut World, path: &str, pos: PVec3, normal: PVec3, source: 
 
 /// port: Effect.server.Run(string,BaseEntity,uint,Vector3,Vector3,Connection,bool,List,int,Type)
 #[allow(clippy::too_many_arguments)]
+#[crate::probe::hit]
 pub fn run_on(
     world: &mut World,
     path: &str,
@@ -99,6 +102,7 @@ pub fn run_on(
 
 /// port: EffectDictionary.GetParticle / GetDecal (LookupEffect) — the material's folder, else
 /// `generic`; a random member of it.
+#[crate::probe::hit]
 fn lookup(world: &mut World, category: &str, damage_type: usize, material: &str) -> String {
     let effect = match damage_type {
         damage::BULLET | damage::ARROW => "bullet",
@@ -142,6 +146,7 @@ const IMPACT_EFFECT_DISTANCE_FORGIVENESS: f32 = 0.45;
 
 /// port: Effect.server.IsLegalPlacement — the local hit point inside the entity's bounds grown
 /// by its AntiHack padding; only a player initiator past the forgiveness is logged.
+#[crate::probe::hit]
 fn is_legal_placement(world: &World, info: &HitInfo, e: Entity) -> bool {
     let Some(b) = world
         .get::<Networkable>(e)
@@ -172,6 +177,7 @@ fn is_legal_placement(world: &World, info: &HitInfo, e: Entity) -> bool {
 /// port: Effect.server.ImpactEffect(HitInfo,string) — particle and decal from the effect
 /// dictionary (the weapon's majority damage type and the hit material), the weapon's strike
 /// effect, the additive explosion/fire ones. No water test (`CanPlayImpactEffect`) yet.
+#[crate::probe::hit]
 pub fn impact_effect(world: &mut World, info: &HitInfo, strike_fx: Option<&str>) {
     if !info.do_hit_effects {
         return;
@@ -226,6 +232,7 @@ pub fn impact_effect(world: &mut World, info: &HitInfo, strike_fx: Option<&str>)
 }
 
 /// port: Effect.server.HandleAdditiveEffects
+#[crate::probe::hit]
 fn additive(world: &mut World, info: &HitInfo, d: &DamageTypes) {
     let fx = [
         (

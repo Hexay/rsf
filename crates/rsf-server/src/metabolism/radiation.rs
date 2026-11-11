@@ -104,6 +104,7 @@ fn box_fraction(z: &Zone, center: [f32; 3], size: [f32; 3], position: PVec3) -> 
 
 /// port: TriggerRadiation.GetRadiationForPosition — TODO `IgnoreAboveGroundPlayers` (no
 /// `IsUnderground` here: every player counts as above ground).
+#[crate::probe::hit]
 pub fn radiation_for_position(world: &World, z: &Zone, position: PVec3, protection: f32) -> f32 {
     let v = &z.v;
     if v.min_local_height.is_some_and(|h| scale_inv(z.rotation.rotate_inv(position - z.position), z.lossy_scale).y < h)
@@ -137,12 +138,14 @@ fn scale_inv(a: PVec3, s: PVec3) -> PVec3 {
 }
 
 /// port: BasePlayer.RadiationProtection
+#[crate::probe::hit]
 pub fn radiation_protection(world: &World, player: Entity) -> f32 {
     let p = crate::combat::protection::base_protection(world, player);
     p[RADIATION_EXPOSURE].clamp(-1.0, MAX_EXPOSURE_PROTECTION) * 100.0
 }
 
 /// port: BaseEntity.radiationLevel — the strongest dose among the zones at its world position.
+#[crate::probe::hit]
 pub fn radiation_level(world: &World, e: Entity) -> f32 {
     let (Some(zones), Some(tf)) = (world.get_resource::<RadiationZones>(), world.get::<Transform>(e)) else {
         return 0.0;

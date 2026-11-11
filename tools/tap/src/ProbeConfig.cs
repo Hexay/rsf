@@ -14,6 +14,17 @@ namespace Rsf.Tap
         public bool Ret;
         /// Records per wall second, 0 = no cap; past it the second's rest is a `capped` marker.
         public int Cap;
+        /// Vector probes (docs/net/PROBES.md § Vectors): `pre`/`post` snapshots of these paths off each
+        /// graph node (`this` first), of the `graph` edge paths' entities, and of `statics`.
+        public string[] State = Array.Empty<string>();
+        public string[] Graph = Array.Empty<string>();
+        public string[] Statics = Array.Empty<string>();
+        public bool Clock, Rng, Invokes;
+        /// Also probe every subclass override, each under its own `Type.Method`.
+        public bool Overrides;
+        /// Copy the vector keys from an earlier probe's `fn`.
+        public string Like;
+        public bool IsVector => State.Length > 0 || Statics.Length > 0 || Clock || Rng;
     }
 
     /// <summary>
@@ -51,11 +62,26 @@ namespace Rsf.Tap
                     case "args": cur.Args = Array(v); break;
                     case "watch": cur.Watch = Array(v); break;
                     case "cap": cur.Cap = int.TryParse(v, out var cap) && cap >= 0 ? cap : throw new FormatException("probes: cap must be a count"); break;
+                    case "state": cur.State = Array(v); break;
+                    case "graph": cur.Graph = Array(v); break;
+                    case "statics": cur.Statics = Array(v); break;
+                    case "clock": cur.Clock = Bool(v, "clock"); break;
+                    case "rng": cur.Rng = Bool(v, "rng"); break;
+                    case "invokes": cur.Invokes = Bool(v, "invokes"); break;
+                    case "overrides": cur.Overrides = Bool(v, "overrides"); break;
+                    case "like": cur.Like = Str(v); break;
                     // ours' keys (rsf-server probe::Spec)
                     case "tags": Array(v); break;
                     case "auto": Bool(v, "auto"); break;
                     default: throw new FormatException("probes: unknown key " + t);
                 }
+            }
+            foreach (var s in specs)
+            {
+                if (s.Like == null) continue;
+                var src = specs.Find(o => o.Fn == s.Like) ?? throw new FormatException($"probes: like = {s.Like}: no such probe");
+                s.State = src.State; s.Graph = src.Graph; s.Statics = src.Statics;
+                s.Clock = src.Clock; s.Rng = src.Rng; s.Invokes = src.Invokes;
             }
             foreach (var s in specs)
                 if (s.Fn == null || s.Fn.IndexOf('.') <= 0) throw new FormatException("probes: a [[probe]] needs fn = \"Type.Method\"");

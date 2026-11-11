@@ -6,6 +6,7 @@
 //! docs/server/PERSISTENCE.md § Disk form.
 
 mod decay;
+mod due;
 pub mod frames;
 mod horse;
 mod loot;
@@ -97,6 +98,7 @@ pub fn alias_spoil(world: &mut World, vanilla: u64, ours: u64) {
 /// port: LivestockAnimal.DropDung's timer restart — the last recorded dung timer start of `id`
 /// after the load and by `save`, as (`Time.time` at the start, duration). The dung item itself is
 /// not dropped (TODO: `SpawnDung`'s world item).
+#[crate::probe::hit]
 pub fn dung_restart(world: &World, id: u64, save: f32) -> Option<(f32, f32)> {
     let loaded = now(world).loaded;
     let q = world.get_resource::<SpawnPins>()?.clocks.dung.get(&id.to_string())?;
@@ -117,6 +119,7 @@ pub fn needs(world: &World, e: Entity) -> pins::Needs {
 /// port: AntiHack.ValidateAgainstTerrain's time slice in a replay that pins vanilla's checks
 /// (tools/replay terrain_gate): whether vanilla checked `user` within this frame; `None` without
 /// the pins (ours' own `frameCount`/net id phase, `rsf_antihack::terrain_due`).
+#[crate::probe::hit]
 pub fn terrain_check_due(world: &World, user: u64) -> Option<bool> {
     let checks = &world.get_resource::<SpawnPins>().filter(|p| !p.clocks.terrain_checks.is_empty())?.clocks.terrain_checks;
     let Some(clock) = crate::populate::pinned::clock(world) else { return Some(false) };
@@ -199,6 +202,10 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
         horse::decay(world, id, &tick);
     }
     decay::run(world, c, now);
+    for (_, id, tick) in due(&mut c.car_damage, now) {
+        let (Some(v), Some(hit), Some(d)) = (entity(world, id), tick.other.and_then(|h| entity(world, h)), tick.dt()) else { continue };
+        crate::rand::with_scope(world, Some(id), |w| crate::vehicle::car_damage::do_collision_damage(w, v, hit, d));
+    }
     for (_, id, tick) in due(&mut c.herd_state, now) {
         crate::livestock::herd::enter_state(world, id, &tick);
     }

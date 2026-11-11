@@ -16,6 +16,7 @@ fn health(world: &World, e: Entity) -> f32 {
 }
 
 /// port: PlayerMetabolism.Save
+#[crate::probe::hit]
 pub fn save_of(m: &Metabolism, health: f32) -> ProtoMetabolism {
     ProtoMetabolism {
         calories: m.calories.value,
@@ -37,6 +38,7 @@ pub fn save_of(m: &Metabolism, health: f32) -> ProtoMetabolism {
 }
 
 /// port: PlayerMetabolism.Save of a player (a fresh one's start values when it has none).
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity) -> ProtoMetabolism {
     let m = world.get::<Metabolism>(e).cloned().unwrap_or_default();
     save_of(&m, health(world, e))
@@ -44,6 +46,7 @@ pub fn save(world: &World, e: Entity) -> ProtoMetabolism {
 
 /// port: PlayerMetabolism.GetChangedMask — calories, hydration, temperature, wetness and comfort
 /// by tenths of their range, the rest by 0.01, health by more than 0.01 since the last send.
+#[crate::probe::hit]
 fn changed_mask(m: &mut Metabolism, health: f32) -> u32 {
     let checks: [(u32, bool); 12] = [
         (0x1, m.calories.has_greatly_changed()),
@@ -68,6 +71,7 @@ fn changed_mask(m: &mut Metabolism, health: f32) -> u32 {
 }
 
 /// port: PlayerMetabolism.SaveDelta
+#[crate::probe::hit]
 fn save_delta(m: &Metabolism, health: f32, mask: u32) -> ProtoMetabolism {
     let full = save_of(m, health);
     let pick = |bit: u32, v: f32| if mask & bit != 0 { v } else { 0.0 };
@@ -92,6 +96,7 @@ fn save_delta(m: &Metabolism, health: f32, mask: u32) -> ProtoMetabolism {
 
 /// port: PlayerMetabolism.SendChanges — the changed mask always advances; a full `Save` when
 /// dirty or a full snapshot is due, else the delta, nothing when neither.
+#[crate::probe::hit]
 pub fn send_changes(world: &mut World, e: Entity) {
     let health = health(world, e);
     let Some(mut m) = world.get_mut::<Metabolism>(e) else {

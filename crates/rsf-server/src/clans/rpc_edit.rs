@@ -35,6 +35,7 @@ pub fn handler(method: &str) -> Option<Handler> {
 }
 
 /// port: ClanManager.ValidateCanModifyClan — the refusal is answered here.
+#[crate::probe::hit]
 fn may_modify(world: &mut World, call: &Call, req: i32) -> Result<bool, String> {
     if can_modify_clan(world, call.player) {
         return Ok(true);
@@ -57,6 +58,7 @@ fn on_own_clan(
 }
 
 /// port: ClanManager.Server_SetLogo — a PNG of at most 512×512.
+#[crate::probe::hit]
 fn set_logo(world: &mut World, call: &mut Call) -> Res {
     let req = call.read.i32().map_err(read_err)?;
     let logo = call.read.game_bytes(BYTES_MAX).map_err(read_err)?.map(<[u8]>::to_vec);
@@ -71,6 +73,7 @@ fn set_logo(world: &mut World, call: &mut Call) -> Res {
 }
 
 /// port: ClanManager.Server_SetColor — opaque colors only.
+#[crate::probe::hit]
 fn set_color(world: &mut World, call: &mut Call) -> Res {
     let req = call.read.i32().map_err(read_err)?;
     let c = call.read.take(4).map_err(read_err)?;
@@ -86,6 +89,7 @@ fn set_color(world: &mut World, call: &mut Call) -> Res {
 }
 
 /// port: ClanManager.Server_SetMotd — no push notification (no companion server).
+#[crate::probe::hit]
 fn set_motd(world: &mut World, call: &mut Call) -> Res {
     let req = call.read.i32().map_err(read_err)?;
     let motd = call.read.game_string_multiline(validator::MAX_MOTD_LENGTH).map_err(read_err)?;
@@ -101,6 +105,7 @@ fn set_motd(world: &mut World, call: &mut Call) -> Res {
 }
 
 /// port: ClanManager.Server_Invite
+#[crate::probe::hit]
 fn invite(world: &mut World, call: &mut Call) -> Res {
     let req = call.read.i32().map_err(read_err)?;
     let who = call.read.u64().map_err(read_err)?;
@@ -112,6 +117,7 @@ fn invite(world: &mut World, call: &mut Call) -> Res {
 }
 
 /// port: ClanManager.Server_CancelInvite
+#[crate::probe::hit]
 fn cancel_invite(world: &mut World, call: &mut Call) -> Res {
     let req = call.read.i32().map_err(read_err)?;
     let who = call.read.u64().map_err(read_err)?;
@@ -133,6 +139,7 @@ fn invited_clan(world: &mut World, call: &mut Call) -> Result<Option<(i32, i64)>
 }
 
 /// port: ClanManager.Server_AcceptInvitation — the result without clan info.
+#[crate::probe::hit]
 fn accept_invitation(world: &mut World, call: &mut Call) -> Res {
     let Some((req, id)) = invited_clan(world, call)? else { return Ok(()) };
     let (me, t) = (call.steam_id, now(world));
@@ -141,6 +148,7 @@ fn accept_invitation(world: &mut World, call: &mut Call) -> Res {
 }
 
 /// port: ClanManager.Server_CancelInvitation — declining one's own invitation.
+#[crate::probe::hit]
 fn cancel_invitation(world: &mut World, call: &mut Call) -> Res {
     let Some((req, id)) = invited_clan(world, call)? else { return Ok(()) };
     let (me, t) = (call.steam_id, now(world));
@@ -150,6 +158,7 @@ fn cancel_invitation(world: &mut World, call: &mut Call) -> Res {
 
 /// port: ClanManager.Server_Kick — leaving needs no clan table. A disbanding leave answers with
 /// the clan as it was (vanilla's `IClan` outlives the cache).
+#[crate::probe::hit]
 fn kick(world: &mut World, call: &mut Call) -> Res {
     let req = call.read.i32().map_err(read_err)?;
     let who = call.read.u64().map_err(read_err)?;
@@ -165,6 +174,7 @@ fn kick(world: &mut World, call: &mut Call) -> Res {
 }
 
 /// port: ClanManager.Server_SetPlayerRole
+#[crate::probe::hit]
 fn set_player_role(world: &mut World, call: &mut Call) -> Res {
     let req = call.read.i32().map_err(read_err)?;
     let who = call.read.u64().map_err(read_err)?;
@@ -177,6 +187,7 @@ fn set_player_role(world: &mut World, call: &mut Call) -> Res {
 }
 
 /// port: ClanManager.Server_SetPlayerNotes
+#[crate::probe::hit]
 fn set_player_notes(world: &mut World, call: &mut Call) -> Res {
     let req = call.read.i32().map_err(read_err)?;
     let who = call.read.u64().map_err(read_err)?;
@@ -193,6 +204,7 @@ fn set_player_notes(world: &mut World, call: &mut Call) -> Res {
 }
 
 /// port: ClanManager.Server_CreateRole — named, no permissions.
+#[crate::probe::hit]
 fn create_role(world: &mut World, call: &mut Call) -> Res {
     let req = call.read.i32().map_err(read_err)?;
     let name = call.read.game_string(128).map_err(read_err)?;
@@ -208,6 +220,7 @@ fn create_role(world: &mut World, call: &mut Call) -> Res {
 }
 
 /// port: ClanManager.Server_UpdateRole — the role proto is read after the clan-table check.
+#[crate::probe::hit]
 fn update_role(world: &mut World, call: &mut Call) -> Res {
     let req = call.read.i32().map_err(read_err)?;
     if !may_modify(world, call, req)? {
@@ -224,6 +237,7 @@ fn update_role(world: &mut World, call: &mut Call) -> Res {
 }
 
 /// port: ClanManager.Server_DeleteRole
+#[crate::probe::hit]
 fn delete_role(world: &mut World, call: &mut Call) -> Res {
     let req = call.read.i32().map_err(read_err)?;
     let role = call.read.i32().map_err(read_err)?;
@@ -235,6 +249,7 @@ fn delete_role(world: &mut World, call: &mut Call) -> Res {
 }
 
 /// port: ClanManager.Server_SwapRoles
+#[crate::probe::hit]
 fn swap_roles(world: &mut World, call: &mut Call) -> Res {
     let req = call.read.i32().map_err(read_err)?;
     let a = call.read.i32().map_err(read_err)?;

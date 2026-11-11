@@ -70,6 +70,7 @@ pub fn is_phone(world: &World, e: Entity) -> bool {
 /// port: PhoneController.ServerInit / PostServerLoad (+ the classes' `Load`) — a saved phone keeps
 /// its number, name, saved numbers and voicemail list; a new one draws a number. Held phones
 /// are not server-initialised by ours, so a mobile phone is set up on its first call.
+#[crate::probe::hit]
 pub fn ensure(world: &mut World, e: Entity) {
     if world.get::<Phone>(e).is_some() || !is_phone(world, e) {
         return;
@@ -115,6 +116,7 @@ fn send_state(world: &mut World, e: Entity) {
 }
 
 /// port: MobilePhone.ToggleRinging — `Reserved1` on the item's `MobileInventoryEntity`.
+#[crate::probe::hit]
 fn toggle_ringing(world: &mut World, e: Entity, on: bool) {
     let (Some(h), Some(owner)) = (
         world.get::<crate::entity::held::Held>(e).cloned(),
@@ -132,6 +134,7 @@ fn toggle_ringing(world: &mut World, e: Entity, on: bool) {
 }
 
 /// port: PhoneController.SetPhoneStateWithPlayer
+#[crate::probe::hit]
 pub fn set_state_with_player(world: &mut World, e: Entity, state: i32) {
     with(world, e, |p| p.state = state);
     send_state(world, e);
@@ -141,6 +144,7 @@ pub fn set_state_with_player(world: &mut World, e: Entity, state: i32) {
 }
 
 /// port: PhoneController.SetPhoneState
+#[crate::probe::hit]
 fn set_state(world: &mut World, e: Entity, state: i32) {
     if state == IDLE && get(world, e).is_some_and(|p| p.current_player.is_none()) {
         set_busy(world, e, false);
@@ -165,12 +169,14 @@ fn set_busy(world: &mut World, e: Entity, on: bool) {
 }
 
 /// port: PhoneController.ClearCurrentUser
+#[crate::probe::hit]
 pub fn clear_current_user(world: &mut World, e: Entity) {
     with(world, e, |p| p.current_player = None);
     set_busy(world, e, false);
 }
 
 /// port: PhoneController.UpdateServerPlayer
+#[crate::probe::hit]
 pub fn update_server_player(world: &mut World, e: Entity, player: Entity) {
     if get(world, e).is_none_or(|p| p.current_player == Some(player)) {
         return;
@@ -180,6 +186,7 @@ pub fn update_server_player(world: &mut World, e: Entity, player: Entity) {
 }
 
 /// port: PhoneController.OnDialFailed
+#[crate::probe::hit]
 pub fn on_dial_failed(world: &mut World, e: Entity, reason: i32) {
     set_state(world, e, IDLE);
     ctx::rpc_group(world, e, "ClientOnDialFailed", Args::new().i32(reason));
@@ -190,6 +197,7 @@ pub fn on_dial_failed(world: &mut World, e: Entity, reason: i32) {
 }
 
 /// port: PhoneController.ServerHangUp — the other side gets `RemoteHangUp`.
+#[crate::probe::hit]
 pub fn server_hang_up(world: &mut World, e: Entity) {
     if let Some(other) = get(world, e).and_then(|p| p.active_call).filter(|&o| world.get::<Phone>(o).is_some()) {
         on_dial_failed(world, other, fail::REMOTE_HANG_UP);
@@ -198,6 +206,7 @@ pub fn server_hang_up(world: &mut World, e: Entity) {
 }
 
 /// port: PhoneController.CanReceiveCall
+#[crate::probe::hit]
 fn can_receive_call(world: &World, e: Entity, p: &Phone) -> bool {
     if p.require_power && !ctx::has(world, e, RESERVED8) {
         return false;
@@ -206,6 +215,7 @@ fn can_receive_call(world: &World, e: Entity, p: &Phone) -> bool {
 }
 
 /// port: PhoneController.CallPhone
+#[crate::probe::hit]
 pub fn call_phone(world: &mut World, e: Entity, number: i32) {
     let Some(me) = get(world, e) else { return };
     if number == me.number {
@@ -234,6 +244,7 @@ pub fn call_phone(world: &mut World, e: Entity, number: i32) {
 }
 
 /// port: PhoneController.AnswerPhone
+#[crate::probe::hit]
 pub fn answer(world: &mut World, e: Entity, player: Entity) {
     ctx::cancel(world, e, timer(Timer::PhoneTimeOutDialing));
     let Some(other) = get(world, e).and_then(|p| p.active_call) else { return };
@@ -245,6 +256,7 @@ pub fn answer(world: &mut World, e: Entity, player: Entity) {
 }
 
 /// port: PhoneController.BeginCall
+#[crate::probe::hit]
 fn begin_call(world: &mut World, e: Entity) {
     set_state_with_player(world, e, IN_PROCESS);
     ctx::invoke(world, e, timer(Timer::PhoneTimeOutCall), MAX_CALL_LENGTH);
@@ -252,6 +264,7 @@ fn begin_call(world: &mut World, e: Entity) {
 
 /// port: PhoneController.TimeOutDialing — the caller's `ServerPlayAnsweringMessage` finds no
 /// cassette here and fails `TimedOut`; the callee keeps its `activeCallTo`, as vanilla's.
+#[crate::probe::hit]
 pub fn time_out_dialing(world: &mut World, e: Entity) {
     if let Some(caller) = get(world, e).and_then(|p| p.active_call).filter(|&c| world.get::<Phone>(c).is_some()) {
         on_dial_failed(world, caller, fail::TIMED_OUT);
@@ -260,12 +273,14 @@ pub fn time_out_dialing(world: &mut World, e: Entity) {
 }
 
 /// port: PhoneController.TimeOutCall
+#[crate::probe::hit]
 pub fn time_out_call(world: &mut World, e: Entity) {
     on_dial_failed(world, e, fail::TIME_OUT_DURING_CALL);
 }
 
 /// port: PhoneController.WatchForDisconnects (every 0.1 s while busy) — the user asleep, dead,
 /// more than 5 m away, or gone.
+#[crate::probe::hit]
 pub fn watch_for_disconnects(world: &mut World, e: Entity) {
     let Some(p) = get(world, e) else { return };
     let gone = match p.current_player.filter(|&u| world.get_entity(u).is_ok()) {

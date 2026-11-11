@@ -1,0 +1,97 @@
+# Systems for `rsre packet` / `rsre census` (tools/rsre/README.md § packet). First pass, edit freely.
+# [[system]]: types = "T" (that type) or "T+" (and its subclasses); nested types come along.
+#   entries = extra "Type.Method" roots; convars = name prefixes (commands become entry points);
+#   exclude = "Type.Method" globs never followed.
+# [[pin]]: a replay pin section (`rsf.pins`, docs/net/REPLAY.md § Pins) and the vanilla methods
+#   whose outcome ours takes from it; such methods are "pinned" when no `/// port:` names them.
+# Globs: * = anything; the type part matches a full dotted name or a trailing part of it.
+
+[closure]
+depth = 4
+entry_methods = ["ServerInit", "PostServerLoad", "Save", "Load", "PostInitShared", "DoServerDestroy",
+  "OnKilled", "OnAttacked", "RunJob"]
+# Engine-wide helpers every system calls: listed where reached, never followed.
+shared = ["BaseNetworkable.*", "BaseEntity.SendNetworkUpdate*", "BaseEntity.SetFlag", "BaseEntity.HasFlag",
+  "BaseEntity.ClientRPC*", "BaseEntity.GetParentEntity", "BaseEntity.SignalBroadcast", "BaseEntity.Invoke*",
+  "BaseEntity.IsOn", "BaseEntity.IsLocked", "BaseEntity.GetItem", "BaseEntity.GetBuildingPrivilege*",
+  "BaseCombatEntity.Hurt", "BaseCombatEntity.Die", "BaseCombatEntity.Heal", "BaseCombatEntity.Health",
+  "BaseCombatEntity.SetHealth", "BaseCombatEntity.MaxHealth",
+  "Item.*", "ItemContainer.*", "ItemManager.*", "ItemDefinition.*", "GameManager.*", "BasePlayer.*",
+  "Effect.*", "ConsoleNetwork.*", "TransformEx.*", "Vector3Ex.*", "InvokeHandler*", "GamePhysics.*",
+  "TerrainMeta.*", "Terrain*Map.*", "WaterLevel.*", "BuildingManager.*", "BuildingPrivlidge.*",
+  "Analytics.*", "Facepunch.*", "StringPool.*", "ConVar.*", "ServerMgr.*", "SingletonComponent*",
+  "EntityRef*", "BaseEntity.FindLinkedEntity*", "StorageContainer.*", "Deployable*", "DecayEntity.*",
+  "StabilityEntity.*", "SaveRestore.*", "ProtoBuf.*"]
+
+[[system]]
+name = "electricity"
+types = ["IOEntity+", "WireTool", "ElectricBattery+"]
+entries = ["IOEntity.ProcessQueue"]
+convars = ["framebudgetelectric", "infiniteiopower", "entity.set_battery_charge"]
+
+[[system]]
+name = "spawn"
+types = ["SpawnHandler", "SpawnGroup+", "SpawnPopulationBase+", "SpawnPointInstance", "IndividualSpawner",
+  "PuzzleReset", "ConVar.Spawn"]
+convars = ["spawn."]
+
+[[system]]
+name = "farming"
+types = ["GrowableEntity+", "PlanterBox+", "GrowableGenes", "GrowableGene", "GrowableGeneEncoding",
+  "GrowableGenetics", "GrowableHeatSource", "PlantProperties"]
+convars = ["server.plant", "server.artificialtemperaturegrowable", "server.ceilinglightgrowable", "server.nonplanterdeath",
+  "server.optimalplanter", "server.useminimumplant", "growall", "entity.spawnplants"]
+
+[[system]]
+name = "vending"
+types = ["VendingMachine+", "NPCVendingOrder", "MarketTerminal", "VendingMachineMapMarker"]
+convars = ["server.listvendingmachines", "clearallvending", "global.clearvending", "entity.spawnvendor"]
+
+[[system]]
+name = "turrets"
+types = ["AutoTurret+", "FlameTurret", "GunTrap", "SamSite", "ConVar.Sentry"]
+convars = ["sentry.", "samproximityfuseradius", "disablesamtargeting"]
+
+[[system]]
+name = "events"
+types = ["PatrolHelicopter+", "PatrolHelicopterAI", "CH47Helicopter+", "CH47HelicopterAIController",
+  "CargoShip+", "BradleyAPC+", "CargoPlane", "SupplyDrop", "EventSchedule", "TriggeredEventPrefab",
+  "TriggeredEvent+", "HackableLockedCrate", "ConVar.PatrolHelicopter", "ConVar.Bradley"]
+convars = ["heli.", "bradley.", "cargoship.", "supply.", "spawn.cargoshipevent", "spawn.ch47event"]
+
+[[system]]
+name = "ai"
+types = ["BaseAIBrain+", "AIBrainSenses", "AIInformationZone", "AIStateContainer", "AIEvents", "BaseAIEvent+",
+  "BaseNavigator+", "ConVar.AI", "Rust.Ai.Gen2.FSMComponent+", "Rust.Ai.Gen2.SenseComponent+"]
+entries = ["AIThinkManager.ProcessQueue", "BasePet.ProcessMovementQueue", "Rust.Ai.Gen2.Nav.RustNavigation.Tick",
+  "Rust.Ai.Gen2.NpcCoverManager.Tick", "Rust.Ai.Gen2.NpcNoiseManager.Tick", "Rust.Ai.Gen2.RustNavMeshAgent.TickEnabledComponents"]
+convars = ["ai."]
+
+[[system]]
+name = "vehicles"
+types = ["BaseVehicle+", "VehicleEngineController`1", "EntityFuelSystem", "VehicleTerrainHandler",
+  "CarPhysics`1", "VehicleModuleEngine", "ConVar.vehicle"]
+convars = ["vehicle."]
+
+[[pin]]
+name = "animals"
+methods = ["BaseAIBrain.*", "AnimalBrain.*", "AIBrainSenses.*", "BaseNavigator.*", "BaseAnimalNPC.*Navigat*",
+  "Rust.Ai.Gen2.*FSM*.*", "Rust.Ai.Gen2.State_*.*", "Rust.Ai.Gen2.Nav.*", "Rust.Ai.Gen2.RustNavMeshAgent.*"]
+
+[[pin]]
+name = "npcs"
+methods = ["ScientistBrain.*", "ScarecrowBrain.*", "NPCPlayer.*Navigat*", "HumanNPC.Server*Think*"]
+
+[[pin]]
+name = "world"
+methods = ["SpawnHandler.*Fill*", "SpawnHandler.SpawnInitial", "SpawnHandler.EnforceLimits", "SpawnGroup.Fill",
+  "SpawnGroup.Spawn*", "SpawnPopulationBase.*", "PuzzleReset.*Reset*"]
+
+[[pin]]
+name = "vehicle_tracks"
+methods = ["CarPhysics`1.*", "BaseVehicle.*Physics*", "BaseBoat.*Physics*", "PlayerHelicopter.*Physics*",
+  "BaseVehicle.OnCollisionEnter", "BaseVehicle.ProcessCollision", "BaseVehicle.*Pose*"]
+
+[[pin]]
+name = "metabolism_ticks_by_user"
+methods = ["BaseMetabolism.ServerUpdate"]

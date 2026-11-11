@@ -53,6 +53,7 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
         life_story: None,
         parent: None,
         parent_triggers: Default::default(),
+        fall: None,
     };
     let net = Networkable {
         id,
@@ -73,6 +74,7 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
 /// port: BasePlayer.Load (fromDisk) — combat state, inventory, metabolism, life stories and the
 /// crafting queue; then `StartSleeping` (the fall lands), not Connected. A wounded one dies at
 /// the end of the load (`post_load`).
+#[crate::probe::hit]
 pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
     let now = world.resource::<SimTime>().seconds();
     let bp = rec.base_player.as_deref().cloned().unwrap_or_default();
@@ -137,8 +139,9 @@ pub fn post_load(world: &mut World, loaded: &[Entity]) {
 }
 
 /// port: BasePlayer.OnDisconnected — end looting, cancel the gesture; alive (or asleep): holster,
-/// `StartSleeping` (the fall lands at once), not Connected; dead: killed (`KillMessage`). `false`
+/// `StartSleeping` (arms `ServerFall`), not Connected; dead: killed (`KillMessage`). `false`
 /// when killed.
+#[crate::probe::hit]
 pub fn on_disconnected(world: &mut World, e: Entity) -> bool {
     let Some(p) = world.get::<Player>(e) else {
         return false;
@@ -156,11 +159,10 @@ pub fn on_disconnected(world: &mut World, e: Entity) -> bool {
     }
     if world.get::<Player>(e).is_some_and(|p| !p.has(flags::SLEEPING)) {
         crate::vehicle::dismount::on_start_sleeping(world, e);
+        crate::entity::server_fall::set_server_fall(world, e, true);
     }
     if let Some(mut p) = world.get_mut::<Player>(e) {
         p.set(flags::SLEEPING, true);
-        // TODO: vanilla's ServerFall lands the sleeper (server_fall::run); doing it moves vehicles2-horseupdate +10.
-        p.set(flags::SERVER_FALL, false);
         p.set(flags::CONNECTED, false);
         p.owner = None;
         // `lastReceivedTick` outlives the session: a reconnect's first (full) tick merges into it.
@@ -180,6 +182,7 @@ pub fn before_resume(world: &mut World, e: Entity) {
 
 /// port: PlayerInventory.SendSnapshot — every container as `UpdatedItemContainer` (main to the
 /// owner, belt and wear to the group too), through `ServerUpdate`'s send.
+#[crate::probe::hit]
 pub fn send_inventory_snapshot(world: &mut World, e: Entity) {
     if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
         for c in &mut inv.containers.0 {

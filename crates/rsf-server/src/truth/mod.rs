@@ -82,6 +82,7 @@ impl StringPool {
     }
 
     /// port: StringPool.Get(string) — 0 for an unpooled name.
+    #[crate::probe::hit]
     pub fn get(&self, name: &str) -> u32 {
         self.by_name
             .get(&name.to_ascii_lowercase())
@@ -96,6 +97,7 @@ impl StringPool {
     }
 
     /// port: StringPool.Get(uint) — "" for an unknown id.
+    #[crate::probe::hit]
     pub fn name(&self, id: u32) -> &str {
         self.by_id.get(&id).map_or("", String::as_str)
     }

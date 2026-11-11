@@ -24,11 +24,11 @@ console = false
 "window.sav" = "5b8b71aeb90d70226d5cbbd94e7cbbef92abc33cd6132d2f66fed77fda220fa3"
 
 [expect]
-max_differ = 47
+max_differ = 33
 max_unmapped = 2
 max_kicked = 14
 max_unequal_probes = 2
-max_state_diffs = 175
+max_state_diffs = 155
 absent = [
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -160,25 +160,35 @@ absent = [
     "rpc startdurationplace missing effect pistolbullet @ wallpaper.tool.entity: Planner.StartDurationPlace: IsActiveItem",
     "rpc sv_requestfile missing effect pistolbullet @ recycler_static: -",
     "rpc updatesteaminventory missing effect pistolbullet @ -: -",
-]
-causes = [
-    "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: player died: type None initiator # weapon # [player #]",
     "ConsoleCommand extra destroy recycler_static @ -: -",
-    "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: Planner.StartDurationPlace: IsActiveItem",
-    "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect attack @ -: -",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: -",
+    "rpc doimmediatedemolish missing console gametip.showtoast_translated @ recycler_static: DoImmediateDemolish rejected: CanInteract",
+    "rpc itemcmd missing rpc client_setjustattacked @ -: DoImmediateDemolish rejected: CanInteract",
+    "rpc itemcmd missing rpc signalfromserverex @ -: -",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ recycler_static: -",
+    "rpc rpc_wantsmount missing destroy hatchet.entity @ 2module_camper: RPC_WantsMount: IsVisible(#)",
+    "rpc server_changewallpapertoolskin extra destroy hatchet.entity @ wallpaper.tool.entity: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
+    "rpc server_kick missing effect attack @ torch.entity: player hurt: #.# type # health # [player #]",
+    "rpc startdurationplace extra rpc signalfromserverex @ wallpaper.tool.entity: Planner.StartDurationPlace: IsActiveItem",
+]
+causes = [
+    "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health # [player #]",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: MoveItem: no item #",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
-    "ConsoleCommand missing rpc destroyui @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
@@ -186,26 +196,19 @@ causes = [
     "ConsoleCommand missing spawn chair.deployed @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc doimmediatedemolish missing console gametip.showtoast_translated @ recycler_static: DoImmediateDemolish rejected: CanInteract",
     "rpc dragrpc missing rpc forcepositiontoparentoffset @ community: -",
     "rpc itemcmd extra destroy player @ -: -",
-    "rpc itemcmd missing rpc client_setjustattacked @ -: DoImmediateDemolish rejected: CanInteract",
-    "rpc itemcmd missing rpc signalfromserverex @ -: -",
     "rpc moveitem extra destroy m92.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra destroy stonehatchet.entity @ -: -",
     "rpc reqlighttoggle missing rpc updateditemcontainer @ -: -",
     "rpc requestanimalstats extra update @ calf: -",
     "rpc rpc_assist missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc rpc_openloot missing rpc rpc_openlootpanel @ recycler_static: -",
     "rpc rpc_reqforcemountnearest extra rpc updateditemcontainer @ vehicle_parts: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsdismount extra destroy player @ chair.deployed: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_wantsmount extra destroy stag @ mortar.entity: -",
-    "rpc rpc_wantsmount missing destroy hatchet.entity @ 2module_camper: RPC_WantsMount: IsVisible(#)",
-    "rpc server_changewallpapertoolskin extra destroy hatchet.entity @ wallpaper.tool.entity: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
-    "rpc server_kick missing effect attack @ torch.entity: player hurt: #.# type # health # [player #]",
+    "rpc server_kick missing effect attack @ torch.entity: player hurt: #.# type # health #.# [player #]",
     "rpc server_requesttrees extra effect pistolbullet @ tree_manager: -",
     "rpc server_requesttrees extra spawn chair.deployed @ tree_manager: -",
-    "rpc startdurationplace extra rpc signalfromserverex @ wallpaper.tool.entity: Planner.StartDurationPlace: IsActiveItem",
     "rpc sv_drink missing effect attack @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
     "rpc sv_requestlongtermdata missing destroy @ vendingmachine.deployed: -",
 ]
@@ -216,4 +219,5 @@ accepted = [
     "probe-pinned NPC hits add vanilla's second 23989 death; exposes an InsideTerrain kick [fix-deaths2] — let through: cause back: ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc itemcmd missing rpc signalfromserverex @ -: -; cause back: rpc moveitem extra destroy stonehatchet.entity @ -: -; cause back: rpc updatesteaminventory missing effect pistolbullet @ -: -",
     "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) — let through: differ 127>126; cause back: ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: RPC #: IsActiveItem failed",
     "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) [fix-metab] — let through: cause back: ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: RPC #: IsActiveItem failed; cause back: ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc itemcmd missing rpc signalfromserverex @ -: -; cause back: rpc moveitem extra destroy stonehatchet.entity @ -: -; cause back: rpc updatesteaminventory missing effect pistolbullet @ -: -",
+    "ServerFall port (casts + MovePosition per vanilla) shifts sleepers' network-group/AntiHack timing after teleports and respawns — let through: state≠ 189>188",
 ]

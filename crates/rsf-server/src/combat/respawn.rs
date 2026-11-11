@@ -17,6 +17,7 @@ const RESPAWN_DELAY: f32 = 5.0;
 
 /// port: ConVar.Global.respawn — an alive player gets a network update; a dead one respawns
 /// unless it did within 5 s ("You can't respawn again so quickly, wait a while").
+#[crate::probe::hit]
 pub fn console_respawn(world: &mut World, player: Entity) {
     let Some(dead) = world
         .get::<Player>(player)
@@ -45,6 +46,7 @@ pub fn console_respawn(world: &mut World, player: Entity) {
 /// port: BasePlayer.RespawnAt (the damage part) — Wounded / Incapacitated / DisplaySash cleared,
 /// `StopWounded`, `ResetWoundingVars`, `metabolism.Reset` + full snapshot, and the new life's
 /// `timeBorn`.
+#[crate::probe::hit]
 pub fn on_respawn_at(world: &mut World, e: Entity) {
     if let Some(mut p) = world.get_mut::<Player>(e) {
         p.set(wounded::WOUNDED, false);
@@ -91,6 +93,7 @@ impl RespawnId {
 
 /// port: BasePlayer.SendRespawnOptions' message — the bags (`base::respawn`), no shelters or
 /// Nexus; a dead player's previous life and `fadeIn` (died within 5 s).
+#[crate::probe::hit]
 pub fn respawn_information(world: &World, e: Entity) -> RespawnInformation {
     let mut msg = RespawnInformation::default();
     if let Some(p) = world.get::<Player>(e) {

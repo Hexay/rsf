@@ -17,6 +17,7 @@ const SEND_ANGLE: f32 = 0.03;
 
 /// port: BallistaGun.OnPlayerMounted — the aim starts where the pitch node points (a gun aligned
 /// to its parent keeps it parent-local), is sent at once, then every 0.2 ± 0.05 s.
+#[crate::probe::hit]
 pub fn on_mounted(world: &mut World, seat: Entity) {
     let Some(mut gun) = world.get::<Gun>(seat).cloned() else { return };
     let _probe = crate::probe::call(world, "BallistaGun.OnPlayerMounted", |w| pose::nodes_probe(w, seat, &gun));
@@ -37,6 +38,7 @@ pub fn on_mounted(world: &mut World, seat: Entity) {
 }
 
 /// port: BallistaGun.OnPlayerDismounted — a reload stops, so does the `SendAimDir` invoke.
+#[crate::probe::hit]
 pub fn on_dismounted(world: &mut World, seat: Entity) {
     super::collider::toggle(world, seat, false);
     if crate::base::flags::has(world, seat, crate::base::flags::RESERVED4) {
@@ -49,6 +51,7 @@ pub fn on_dismounted(world: &mut World, seat: Entity) {
 
 /// port: BallistaGun.AttemptMount — both wheels need ground (`HasGround`), then base's seat
 /// clipping check; not a gun: true.
+#[crate::probe::hit]
 pub fn can_attempt_mount(world: &World, seat: Entity) -> bool {
     let Some(gun) = world.get::<Gun>(seat) else { return true };
     has_ground(world, seat, gun, gun.def.right_ground)
@@ -58,6 +61,7 @@ pub fn can_attempt_mount(world: &World, seat: Entity) -> bool {
 
 /// port: BallistaGun.OnParentChanging — a gun without an aim takes its new parent's forward. A
 /// spawned child's `transform.localRotation` is its `Parented` one from here on.
+#[crate::probe::hit]
 pub fn on_parent_changing(world: &mut World, e: Entity, parent: Entity) {
     let Some(mut gun) = world.get::<Gun>(e).cloned() else { return };
     if let Some(p) = world.get::<crate::weapons::world_object::Parented>(e).filter(|p| p.bone == 0) {
@@ -70,6 +74,7 @@ pub fn on_parent_changing(world: &mut World, e: Entity, parent: Entity) {
 }
 
 /// port: BallistaGun.PlayerServerInput → UpdateManualAim with the rider's current input.
+#[crate::probe::hit]
 pub fn player_server_input(world: &mut World, player: Entity, seat: Entity) {
     if world.get::<Gun>(seat).is_none() {
         return;
@@ -92,6 +97,7 @@ pub fn send_aim_dir(world: &mut World, e: Entity) {
 
 /// port: BallistaGun.SendAimDirImmediate — `CLIENT_ReceiveAimDir(Vector3 aimDir, bool force)` to
 /// the network group.
+#[crate::probe::hit]
 pub fn send_aim_dir_immediate(world: &mut World, e: Entity, force: bool) {
     let Some(mut g) = world.get_mut::<Gun>(e) else { return };
     g.last_sent = g.aim_dir;

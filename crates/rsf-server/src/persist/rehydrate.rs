@@ -26,6 +26,7 @@ fn prefab(world: &World, e: Entity) -> u32 {
 }
 
 /// port: ItemContainer.Load (`item::save::load_container`).
+#[crate::probe::hit]
 pub fn container(world: &World, p: &rsf_proto::generated::protobuf::ItemContainer, accept: Accept) -> ItemContainer {
     crate::item::save::load_container(p, world.resource::<ItemDefinitions>(), accept)
 }
@@ -35,6 +36,7 @@ pub fn container(world: &World, p: &rsf_proto::generated::protobuf::ItemContaine
 /// model, the saved building (`AttachToBuilding` + `LoadBuildingID`), the grade's skin colliders.
 /// A running server's save (`SpawnPins::live_save`) was never reloaded there: its open windows
 /// stay open (their unsaved `Invoke`s are taken as outlasting the replayed window).
+#[crate::probe::hit]
 pub fn construction(world: &mut World, e: Entity, rec: &ProtoEntity) {
     let Some(c) = world
         .get_resource::<BuildingDefs>()
@@ -99,6 +101,7 @@ pub fn construction(world: &mut World, e: Entity, rec: &ProtoEntity) {
 
 /// port: HeldEntity.Load + PostServerLoad (`InitOwnerPlayer`) for the held entity of an item in
 /// a player's inventory: owned and holstered like a runtime one, its magazine as saved.
+#[crate::probe::hit]
 pub fn held(world: &mut World, e: Entity, rec: &ProtoEntity) {
     let (Some(h), Some(parent)) = (rec.held_entity.as_deref(), rec.parent.as_deref()) else {
         return;
@@ -144,6 +147,7 @@ pub fn held(world: &mut World, e: Entity, rec: &ProtoEntity) {
 /// where it was saved, and vanilla's re-settles it there within millimetres, so it gets no
 /// `ItemBody`: our sphere would settle a resting item to its own rest height instead (hunt-2:
 /// up to 1.5 m off on terrain triggers; docs/server/METABOLISM.md § Dropped items).
+#[crate::probe::hit]
 pub fn world_item(world: &mut World, e: Entity, rec: &ProtoEntity) {
     let Some(p) = rec.world_item.as_ref().and_then(|w| w.item.as_deref()) else {
         return;
@@ -163,6 +167,7 @@ pub fn world_item(world: &mut World, e: Entity, rec: &ProtoEntity) {
 /// port: LootableCorpse.Load (fromDisk) + BaseCorpse.ServerInit's `ResetRemovalTime` — the
 /// saved containers (main, wear, belt), the dead player's name and id; the despawn clock
 /// restarts; the prefab's dispenser, full (gathering is not saved).
+#[crate::probe::hit]
 pub fn corpse(world: &mut World, e: Entity, rec: &ProtoEntity) {
     let Some(lc) = rec.lootable_corpse.as_deref() else {
         return;
@@ -190,6 +195,7 @@ pub fn corpse(world: &mut World, e: Entity, rec: &ProtoEntity) {
 }
 
 /// port: PlayerInventory.Load — main, belt and wear as saved (a 7-slot wear grows to 8).
+#[crate::probe::hit]
 pub fn inventory(world: &World, p: &rsf_proto::generated::protobuf::PlayerInventory) -> Option<PlayerInventory> {
     let (main, belt, wear) = (p.inv_main.as_deref()?, p.inv_belt.as_deref()?, p.inv_wear.as_deref()?);
     let mut wear = container(world, wear, Accept::Wear);

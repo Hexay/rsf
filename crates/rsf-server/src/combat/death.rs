@@ -17,6 +17,7 @@ use crate::truth::{Prefabs, StringPool};
 
 /// port: PlayerBelt.DropActive — the active item thrown from the eyes (BasePlayer.Die's
 /// velocity), `svActiveItemID` cleared. No shields or boomerangs.
+#[crate::probe::hit]
 pub fn drop_active(world: &mut World, e: Entity) {
     // TODO: vanilla draws these in BasePlayer.Die, among the corpse's (PHYSICS.md § Dropped bodies).
     let x = crate::rand::range(world, "PlayerBelt.DropActive", -2.0, 2.0);
@@ -52,6 +53,7 @@ fn short_prefab_name(world: &World, prefab: u32) -> String {
 
 /// port: BasePlayer.LifeStoryLogDeath — `deathInfo` from the death blow (attacker, its distance,
 /// the weapon's short prefab name, the bone), else the last attacker within 60 s.
+#[crate::probe::hit]
 fn death_info(
     world: &World,
     e: Entity,
@@ -159,6 +161,7 @@ pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
 
 /// port: PlayerInventory.Strip — what the corpse did not take is removed (held entities
 /// killed, `ItemModEntity.OnRemove`).
+#[crate::probe::hit]
 fn strip(world: &mut World, e: Entity) {
     let Some(mut inv) = world.get_mut::<PlayerInventory>(e) else {
         return;
@@ -233,6 +236,7 @@ fn categorize(world: &World, e: Entity) -> String {
 }
 
 /// port: BaseEntity.Categorize — the most derived override in a type chain.
+#[crate::probe::hit]
 pub(crate) fn category(chain: &[String]) -> &'static str {
     chain
         .iter()
@@ -242,6 +246,7 @@ pub(crate) fn category(chain: &[String]) -> &'static str {
 
 /// port: BasePlayer.LifeStoryEnd — the ended life stored for the user (`AddLifeStory`) and kept
 /// as `previousLifeStory` for the respawn screen; `lifeStory` cleared. `timeDied` Epoch seconds.
+#[crate::probe::hit]
 fn life_story_end(world: &mut World, e: Entity, death: PlayerLifeStoryDeathInfo) {
     let Some(story) = world
         .get_mut::<Player>(e)
@@ -261,6 +266,7 @@ fn life_story_end(world: &mut World, e: Entity, death: PlayerLifeStoryDeathInfo)
 }
 
 /// port: BasePlayer.SendDeathInformation — RPC `OnDied` to the player.
+#[crate::probe::hit]
 fn send_death_information(world: &mut World, e: Entity) {
     let (Some(conn), Some(id)) = (
         world.get::<Player>(e).and_then(|p| p.owner),

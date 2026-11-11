@@ -23,6 +23,7 @@ const RESPAWN_DELAY: f32 = 5.0;
 
 /// port: SleepingBag.GetRespawnState — under the ocean at rest (`WaterLevel.Test`: y < 0), else
 /// OK (no no-respawn zones).
+#[crate::probe::hit]
 fn respawn_state(world: &World, b: Entity) -> RespawnState {
     if position(world, b).is_some_and(|p| p.y < 0.0) {
         RespawnState::Underwater
@@ -33,6 +34,7 @@ fn respawn_state(world: &World, b: Entity) -> RespawnState {
 
 /// port: BasePlayer.GetRespawnOptionsForPlayer — each of the player's bags (no static respawn
 /// areas, tutorials, deep sea or mobile bags).
+#[crate::probe::hit]
 pub fn spawn_options(world: &World, userid: u64) -> Vec<SpawnOptions> {
     find_for_player(world, userid)
         .into_iter()
@@ -60,6 +62,7 @@ fn bag_by_id(world: &World, id: u64) -> Option<Entity> {
 }
 
 /// port: ConVar.Global.respawn_sleepingbag → SleepingBag.TrySpawnPlayer — the reply, if any.
+#[crate::probe::hit]
 pub fn respawn_sleepingbag(world: &mut World, player: Entity, args: &str) -> Option<String> {
     let dead = world.get::<Player>(player).is_some_and(|p| p.lifestate == life::DEAD);
     if !dead {
@@ -85,6 +88,7 @@ pub fn respawn_sleepingbag(world: &mut World, player: Entity, args: &str) -> Opt
 /// port: SleepingBag.SpawnPlayer — a ready bag of the player's (`ValidForPlayer` without
 /// timers, `unlockTime` past, state OK): `RespawnAt(GetSpawnPos)`, `PostPlayerSpawn`
 /// (`SendRespawnOptions`), every bag's `SetBagTimer(Respawned)`, a corpse bag killed.
+#[crate::probe::hit]
 fn spawn_player(world: &mut World, player: Entity, id: u64) -> bool {
     let userid = world.get::<Player>(player).map_or(0, |p| p.userid);
     let now = world.resource::<SimTime>().seconds();
@@ -123,6 +127,7 @@ fn spawn_player(world: &mut World, player: Entity, id: u64) -> bool {
 
 /// port: ConVar.Global.respawn_sleepingbag_remove → SleepingBag.DestroyBag — unassigned (a
 /// corpse bag killed), the player's options re-sent.
+#[crate::probe::hit]
 pub fn respawn_sleepingbag_remove(world: &mut World, player: Entity, args: &str) -> Option<String> {
     let id = crate::console_args::Args::parse(args).uint64(0, 0);
     if id == 0 {
