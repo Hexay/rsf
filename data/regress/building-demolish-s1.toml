@@ -23,7 +23,7 @@ console = false
 "window.sav" = "02f8c4be1c123df44240db31021f0125ae04e7c0353c00c55f88b3520b8023c7"
 
 [expect]
-max_differ = 197
+max_differ = 196
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
@@ -226,6 +226,7 @@ absent = [
     "rpc server_finishediting extra effect fleshbloodimpact @ spraylinedecal: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sv_requestraise missing rpc setinheritedvelocity @ siegetower.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc bowreload extra rpc client_domugshot @ bow_hunting.entity: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy spray.decal @ -: bite # → #: target not spawned",
@@ -368,7 +369,6 @@ causes = [
     "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
     "rpc server_requesttrees missing destroy @ tree_manager: -",
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: -",
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.deployed: -",
     "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

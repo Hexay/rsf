@@ -23,11 +23,11 @@ console = false
 "window.sav" = "50ddefa5674db2bbdc315c209660a510e99d3e2a561c7ff5a9da1fa6959a2a36"
 
 [expect]
-max_differ = 48
+max_differ = 47
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 223
+max_state_diffs = 222
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand missing console echo @ -: -",
@@ -114,6 +114,7 @@ absent = [
     "rpc doimmediatedemolish missing rpc signalfromserverex @ planter.triangle.deployed: -",
     "rpc server_requestdata missing rpc signalfromserverex @ hbhfsensor.deployed: -",
     "rpc serverrequestemojidata missing rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
@@ -154,7 +155,6 @@ causes = [
     "rpc rpc_pickupstart extra update @ cow: -",
     "rpc rpc_reqforceswapseat missing rpc client_setjustattacked @ player: -",
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
-    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_notifywoundedclose missing destroy pistol_revolver.entity @ door.hinged.industrial_a_c: player hurt: # type # health # [player #]",
     "rpc serverhangup missing spawn lock.code.a.pilot @ telephone.deployed: -",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
