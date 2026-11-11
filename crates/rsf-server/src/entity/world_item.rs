@@ -71,6 +71,17 @@ pub fn drop_moving(
     pos: Vec3,
     velocity: rsf_physics::Vec3,
 ) -> Option<Entity> {
+    drop_turned(world, item, pos, velocity, None)
+}
+
+/// `drop_moving` with Drop's `rotation` argument (`None`: `default(Quaternion)`).
+pub fn drop_turned(
+    world: &mut World,
+    item: Item,
+    pos: Vec3,
+    velocity: rsf_physics::Vec3,
+    rotation: Option<rsf_physics::Quat>,
+) -> Option<Entity> {
     let prefab = world.resource::<Prefabs>().id_of(GENERIC_WORLD_PREFAB)?;
     let id = world.resource_mut::<NetIds>().take();
     let net = Networkable {
@@ -79,7 +90,7 @@ pub fn drop_moving(
         group: None,
         creation_frame: world.resource::<SimTime>().frame,
     };
-    let stored = drop_rotation(world, &item, velocity).map(super::bounds::StoredRotation::new);
+    let stored = drop_rotation(world, &item, velocity).or(rotation).map(super::bounds::StoredRotation::new);
     let tf = Transform {
         position: pos,
         rotation: stored.map_or(Vec3::ZERO, |s| s.euler),
@@ -104,8 +115,8 @@ pub fn drop_moving(
 }
 
 /// port: Item.Drop's `AlignWorldModelOnDrop` — `Euler(WorldModelDropOffset) × Euler(0,
-/// LookRotation(velocity.normalized, up).eulerAngles.y, 0)`; `None`: `default(Quaternion)`, which
-/// the transform takes as identity.
+/// LookRotation(velocity.normalized, up).eulerAngles.y, 0)`; `None`: Drop's own `rotation`
+/// (`default(Quaternion)`, which the transform takes as identity).
 fn drop_rotation(world: &World, item: &Item, velocity: rsf_physics::Vec3) -> Option<rsf_physics::Quat> {
     use crate::math::unity::{euler, euler_angles, look_rotation, mul, normalized_v};
     let offset = world.resource::<crate::truth::ItemDefinitions>().get(item.itemid)?.drop_align?;

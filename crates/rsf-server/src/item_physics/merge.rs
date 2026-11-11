@@ -28,8 +28,8 @@ struct Waiting(Vec<MergePin>);
 
 /// port: DroppedItem.OnDroppedOn — `from` landed on `into` and, if the stack takes it, joins it:
 /// `from` destroyed, `into`'s amount summed, its despawn timer restarted, `stack.world.fx` on it.
-/// No `NeverCombine` (only dug-up items set it), no `DropReason` (analytics), no re-drop when the
-/// amount crosses a `worldModelOverrides` size (not in the truth dump). Returns whether it merged.
+/// A sum crossing a `worldModelOverrides` size re-drops the stack (`redrop`). No `NeverCombine`
+/// (only dug-up items set it), no `DropReason` (analytics). Returns whether it merged.
 pub fn on_dropped_on(world: &mut World, into: Entity, from: Entity) -> bool {
     if into == from {
         return false;
@@ -39,9 +39,12 @@ pub fn on_dropped_on(world: &mut World, into: Entity, from: Entity) -> bool {
     };
     let (mut a, mut b) = (a.0.clone(), b.0.clone());
     let sum = a.amount + b.amount;
-    if !a.can_stack(world.resource::<ItemDefinitions>(), a.stackable, &b) || sum > a.stackable || sum == 0 {
+    let defs = world.resource::<ItemDefinitions>();
+    if !a.can_stack(defs, a.stackable, &b) || sum > a.stackable || sum == 0 {
         return false;
     }
+    let model = |n: i32| defs.get(a.itemid).map_or(-1, |d| d.world_model_index(n));
+    let new_model = model(a.amount) != model(sum);
     b.migrate_ownership(&mut a, b.amount);
     idle_destroy(world, from);
     a.amount = sum;
@@ -51,12 +54,37 @@ pub fn on_dropped_on(world: &mut World, into: Entity, from: Entity) -> bool {
     schedule(world, into, Invoke::SendItemUpdate, 0.1);
     schedule(world, into, Invoke::IdleDestroy, despawn);
     crate::combat::effects::run_on(world, STACK_FX, into, 0, PVec3::ZERO, PVec3::ZERO, 0, 0);
+    let uid = world.get::<crate::entity::Networkable>(into).map_or(0, |n| n.id.0);
+    tracing::debug!("item_physics: merged into {uid} (amount {sum}, redrop {new_model})");
+    if new_model {
+        redrop(world, into);
+    }
     true
 }
 
-/// port: DroppedItem.OnCollision — each moving body whose item stacks (`MaxStackable() > 1`)
-/// offers itself to every world item it touches (`OnDroppedOn` on the one hit), until one takes
-/// it. Off in a replay with pins (`fire_pinned` applies the recording's).
+/// OnDroppedOn's `item.Drop(transform.position, Vector3.zero, transform.rotation)`: the stack's
+/// world model changed, so the item leaves `e` (`RemoveFromWorld`: killed, item kept) for a fresh
+/// DroppedItem at rest in the same pose.
+fn redrop(world: &mut World, e: Entity) {
+    let Some(item) = world.get::<WorldItem>(e).map(|w| w.0.clone()) else { return };
+    let Some(pos) = world.get::<Transform>(e).map(|t| t.position) else { return };
+    let rotation = crate::entity::bounds::rotation_of(world, e);
+    crate::entity::kill::kill(world, e);
+    crate::entity::world_item::drop_turned(world, item, pos, PVec3::ZERO, Some(rotation));
+}
+
+/// port: DroppedItem.OnCollision — `me` hit `hit`: if `me`'s item stacks (`MaxStackable() > 1`)
+/// and `hit` is a world item, `hit.OnDroppedOn(me)`. Returns whether it merged.
+pub fn on_collision(world: &mut World, me: Entity, hit: Entity) -> bool {
+    if world.get::<WorldItem>(me).is_none_or(|w| w.0.stackable <= 1) || world.get::<WorldItem>(hit).is_none() {
+        return false;
+    }
+    on_dropped_on(world, hit, me)
+}
+
+/// The sphere's contacts: each moving body offers itself (`on_collision`) to every world item
+/// it touches, nearest first, until one takes it. Off in a replay with pins (`fire_pinned`
+/// applies the recording's).
 pub fn on_contacts(world: &mut World, moved: &[(Entity, f32)]) {
     if crate::populate::pinned::active(world) {
         return;
@@ -76,7 +104,7 @@ pub fn on_contacts(world: &mut World, moved: &[(Entity, f32)]) {
             .collect();
         touching.sort_by(|x, y| x.0.total_cmp(&y.0));
         for (_, o) in touching {
-            if on_dropped_on(world, o, e) {
+            if on_collision(world, e, o) {
                 break;
             }
         }

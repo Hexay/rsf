@@ -70,6 +70,36 @@ fn an_item_landing_on_a_stack_of_its_kind_joins_it() {
 }
 
 #[test]
+fn a_merge_crossing_a_world_model_size_redrops_the_stack() {
+    let mut p = player();
+    let w = p.h.sim.world_mut();
+    pool_stack_fx(w);
+    let defs = w.resource::<crate::truth::ItemDefinitions>();
+    let defs: Vec<_> = defs
+        .iter()
+        .cloned()
+        .map(|mut d| {
+            if d.itemid == SCRAP {
+                d.world_model_sizes = vec![5, 9];
+            }
+            d
+        })
+        .collect();
+    w.insert_resource(crate::truth::ItemDefinitions::new(defs));
+    let below = drop_scrap(&mut p, 3, 0.0, 0.5);
+    wait(&mut p, 2.0);
+    let uid = p.h.sim.world().get::<WorldItem>(below).unwrap().0.uid;
+    drop_scrap(&mut p, 2, 0.0, 1.5);
+    wait(&mut p, 1.5);
+    let w = p.h.sim.world_mut();
+    assert!(w.get_entity(below).is_err(), "the stack's old entity is killed");
+    let mut q = w.query::<(Entity, &WorldItem)>();
+    let found: Vec<_> = q.iter(w).map(|(e, i)| (e, i.0.uid, i.0.amount)).collect();
+    assert_eq!(found.len(), 1);
+    assert_eq!((found[0].1, found[0].2), (uid, 5), "the same item, re-dropped with the sum");
+}
+
+#[test]
 fn a_stack_that_would_overflow_or_another_item_stays_apart() {
     let mut p = player();
     pool_stack_fx(p.h.sim.world_mut());

@@ -209,9 +209,12 @@ extra `position generic_world`). We have no rigid-body sim, so:
   (`DestroyItem` + `Kill`), ownership migrated, the stack's amount summed, its `UpdateItem` sent
   0.1 s later (`MarkDirty` → `DoItemNetworking`), its `IdleDestroy` restarted with the new
   amount's duration and `stack.world.fx` played on it. There is no merge cooldown in 26139947.
-  Not ported: the re-drop when the amount crosses a `worldModelOverrides` size (a new entity;
-  the overrides are not in the truth dump), `NeverCombine` (dug-up items), `DropReason`
-  (analytics). **Pinned in a replay**: which item touches which is PhysX's (a spill of 30 items
+  A sum that crosses a `worldModelOverrides` size (`GetWorldModelIndex`; only the 11 boxed
+  ammo types: half box at 33/17/9, full at 65/33/17) re-drops the stack: `Item.Drop(position,
+  zero, rotation)` kills it and the same item comes back as a fresh DroppedItem (new uid, the
+  new world model) at rest in its pose. Not ported: `NeverCombine` (set only by
+  `BaseDiggableEntity`, unported), `DropReason` (read only by analytics). With `+rsf.physx 1`
+  PhysX's touch-found pairs drive merges (docs/server/PHYSX.md). **Pinned in a replay**: which item touches which is PhysX's (a spill of 30 items
   onto one spot merges in vanilla's contact order), so with a pinned world
   (`populate::pinned::active`) contacts merge nothing and the recording's `merges`
   (`stream_pins`, tools/replay `merges.rs`) apply at their time: each names vanilla's uids — a
