@@ -124,12 +124,15 @@ fn pair_saved(net: &mut BTreeMap<u64, u64>, van: &[ProtoEntity], ours: &[ProtoEn
     }
 }
 
+/// A record's uid and position.
+type Spot = (u64, [f32; 3]);
+
 /// One dead player's unpaired root corpses, when both saves hold as many: k-th by uid (death order)
 /// with k-th, each within `NEAR_CORPSE`. Bots die on one spot again and again, and ragdolls drift
 /// metres apart: nearest-first crossed two deaths' corpses (hunt-15 s8).
 fn pair_corpses_in_order(net: &mut BTreeMap<u64, u64>, taken: &mut HashSet<u64>, van: &[Rec], ours: &[Rec]) -> usize {
     let group = |side: &[Rec]| {
-        let mut g: BTreeMap<(u32, u64), Vec<(u64, [f32; 3])>> = BTreeMap::new();
+        let mut g: BTreeMap<(u32, u64), Vec<Spot>> = BTreeMap::new();
         for r in side.iter().filter(|r| r.owner != 0 && r.parent == 0) {
             g.entry((r.prefab, r.owner)).or_default().push((r.uid, r.pos));
         }
