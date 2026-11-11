@@ -10,6 +10,7 @@ pub mod oracle;
 pub mod pile;
 pub mod replay;
 pub mod statics;
+mod touches;
 
 use std::ffi::c_void;
 

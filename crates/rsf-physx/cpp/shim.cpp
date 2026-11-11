@@ -19,6 +19,8 @@ static PxFilterFlags filter_shader(PxFilterObjectAttributes a0, PxFilterData f0,
         return PxFilterFlag::eDEFAULT;
     }
     flags = PxPairFlag::eCONTACT_DEFAULT | PxPairFlag::eDETECT_CCD_CONTACT;
+    if (PxGetFilterObjectType(a0) == PxFilterObjectType::eRIGID_DYNAMIC && PxGetFilterObjectType(a1) == PxFilterObjectType::eRIGID_DYNAMIC)
+        flags |= PxPairFlag::eNOTIFY_TOUCH_FOUND;
     return PxFilterFlag::eDEFAULT;
 }
 
@@ -149,6 +151,7 @@ RsfWorld* rsfpx_new(const RsfSceneCfg* c) {
     d.ccdThreshold = c->ccd_threshold;
     w->scene = w->physics->createScene(d);
     if (!w->scene) { delete w; return nullptr; }
+    rsfpx_touches_attach(w);
     if (c->broadphase == PxBroadPhaseType::eMBP) {
         PxBroadPhaseRegion r;
         r.bounds = PxBounds3(PxVec3(-1e4f), PxVec3(1e4f));
@@ -161,6 +164,7 @@ RsfWorld* rsfpx_new(const RsfSceneCfg* c) {
 void rsfpx_free(RsfWorld* w) {
     if (!w) return;
     w->scene->release();
+    rsfpx_touches_detach(w);
     w->dispatcher->release();
     w->cooking->release();
     w->physics->release();

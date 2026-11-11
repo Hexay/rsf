@@ -91,3 +91,7 @@ struct RsfWorld {
 };
 
 }  // extern "C"
+
+// touches.cpp: the scene's contact callback, made with the scene and freed before it.
+void rsfpx_touches_attach(RsfWorld* w);
+void rsfpx_touches_detach(RsfWorld* w);
