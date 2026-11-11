@@ -23,11 +23,11 @@ console = false
 "window.sav" = "471270586ae7b0a04578d3db0102e29905a337342502236433794187ff2c352d"
 
 [expect]
-max_differ = 49
+max_differ = 46
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 147
+max_state_diffs = 148
 absent = [
     "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -85,6 +85,9 @@ absent = [
     "rpc rpc_wantsdismount extra effect fleshbloodimpact @ siegetower.entity: AntiHack NoClip # (level #.#), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_horseupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc itemcmd missing rpc client_horseupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem missing rpc clientrpc_receivepaintballcolorchanged @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_openloot missing rpc clientrpc_receivepaintballcolorchanged @ fuel_storage: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -95,7 +98,6 @@ causes = [
     "ConsoleCommand missing destroy player_temp_ragdoll @ -: -",
     "ConsoleCommand missing effect confetticannon blast @ -: -",
     "ConsoleCommand missing rpc client_horseupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt # cast # [player #]",
-    "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc rpcsyncjoints @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Request skipped (minigun.entity)",
@@ -114,11 +116,9 @@ causes = [
     "rpc moveitem missing destroy @ -: -",
     "rpc moveitem missing destroy player_temp_ragdoll @ -: -",
     "rpc moveitem missing rpc client_horseupdate @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc moveitem missing rpc clientrpc_receivepaintballcolorchanged @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc onprojectileupdate extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc reload missing rpc updateditemcontainer @ minigun.entity: AntiHack ReloadHack: Request skipped (minigun.entity)",
     "rpc rename extra update @ modular_car_sleepingbag_campervan: -",
-    "rpc rpc_openloot missing rpc clientrpc_receivepaintballcolorchanged @ fuel_storage: -",
     "rpc rpc_pickupstart extra effect fleshbloodimpact @ woodbox_deployed: player hurt: # type # health #.# [player #]",
     "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ corn.entity: -",
     "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
@@ -131,4 +131,7 @@ causes = [
     "rpc sv_requestfile missing rpc updateditemcontainer @ minicopter.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc togglefiremode missing rpc updateditemcontainer @ minigun.entity: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
 ]
-accepted = ["pin made on fix-mount's base before the netgroup/proj/hurt2/life5/inv5 wave; their aim/anchor and hurt shifts move a few actions, its fixed causes stay absent — let through: differ 58>56"]
+accepted = [
+    "pin made on fix-mount's base before the netgroup/proj/hurt2/life5/inv5 wave; their aim/anchor and hurt shifts move a few actions, its fixed causes stay absent — let through: differ 58>56",
+    "inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each — let through: state≠ 148>147",
+]
