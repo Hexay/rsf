@@ -11,9 +11,8 @@ namespace Rsf.Tap
     /// RSF_DET_NORMALIZE=1, at the server-start frame: every invoke handler's list is rebuilt in a
     /// fixed order (sender net id, sender type, method) with fixed due times: a repeating invoke at
     /// now + phase × repeat, phase = FNV(net id, method) / 2^32; a one-shot at now + its initial
-    /// delay. Boot registers invokes in an order and at times that follow loading (2 runs: first
-    /// DoTick jitter parting at frame 10), so without this the jitter draws part within seconds.
-    /// A rule ours can apply to its own invokes (research/determinism-spike.md).
+    /// delay. Experiment: most entity invokes register after the start frame, so this did not move
+    /// the first DoTick jitter parting (research/determinism-spike.md § Invoke normalization).
     /// </summary>
     internal static class InvokeOrder
     {
