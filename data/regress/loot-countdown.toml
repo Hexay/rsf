@@ -30,7 +30,6 @@ absent = [
     "rpc doplace missing effect decal_bullet_flesh_entry_01 @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
-    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc doplace missing effect decal_bullet_flesh_entry_01 @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc directionaldamage @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc doplace missing rpc directionaldamage @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
 ]
