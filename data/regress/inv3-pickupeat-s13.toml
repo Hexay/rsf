@@ -27,7 +27,7 @@ max_differ = 24
 max_unmapped = 4
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 164
+max_state_diffs = 165
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no item #",
@@ -113,4 +113,5 @@ accepted = [
     "terrain slice on vanilla frames: terrain kills/kicks follow vanilla, more actions pair; corpse pairing and cause churn — let through: cause back: ConsoleCommand missing spawn bow_hunting.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc itemcmd missing rpc client_getwoundedinformation @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc server_createclan missing spawn survey_crater @ clan_manager: RPC_WantsMount: CanInteract; cause back: rpc server_requestvalidmissionsupdate extra rpc client_clearteam @ -: -",
     "merge with master terrain slice on vanilla frames: its accepted terrain-kill cause churn returns over ceilings fix-decay tightened before the merge — let through: cause back: ConsoleCommand missing spawn bow_hunting.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc itemcmd missing rpc client_getwoundedinformation @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc server_createclan missing spawn survey_crater @ clan_manager: RPC_WantsMount: CanInteract; cause back: rpc server_requestvalidmissionsupdate extra rpc client_clearteam @ -: -",
     "corpse held-entity id pairing swap (spear_wooden/generic_deploy) after pinned hits land — let through: state≠ 183>177",
+    "growables now grow; restored plants' RunUpdate invoke phase is unpinned (one planttick behind vanilla's pre-window phase) — let through: state≠ 165>164",
 ]

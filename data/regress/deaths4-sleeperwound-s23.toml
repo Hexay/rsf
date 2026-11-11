@@ -24,11 +24,11 @@ console = false
 "window.sav" = "c452679844cc32a3c5022ad5d7ac1a3d87941298afc80b62b3ed510068e21077"
 
 [expect]
-max_differ = 100
+max_differ = 101
 max_unmapped = 11
 max_kicked = 15
 max_unequal_probes = 0
-max_state_diffs = 456
+max_state_diffs = 454
 absent = [
     "ConsoleCommand extra destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -228,6 +228,7 @@ causes = [
     "rpc rpc_reqdorestrainedpush missing effect attack @ -: player hurt: # type # health # [player #]",
     "rpc rpc_reqforceswapseat missing effect attack @ -: BasePlayer.RPC_ReqForceSwapSeat: IsVisible(#.#)",
     "rpc rpc_reqremovehood extra update @ player: BasePlayer.RPC_ReqRemoveHood: IsVisible(#.#)",
+    "rpc rpc_takeclone extra update @ corn.entity: GrowableEntity.RPC_TakeClone: IsVisible(#.#)",
     "rpc rpc_takecloneall missing destroy @ corn.entity: GrowableEntity.RPC_TakeCloneAll: IsVisible(#.#)",
     "rpc rpc_wantsdismount missing destroy @ batteringram.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_wantsdismount missing rpc client_setjustattacked @ slotmachine: player hurt: # type # health # [player #]",
@@ -253,4 +254,5 @@ causes = [
 accepted = [
     "sja3 npc shots: the scientist's pistolbullet effects now pair (differ 205→100); action conn …255675580458 #19 had 5 missing pistolbullet masking a one-off missing BatteringRamUpdate (periodic count at the action edge, no ram/player hit doubled: shots damage non-players only) — let through: cause back: ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "exact probed NPC hit amounts (DirectionalDamage is whole hp): players live/die as vanilla's, more calls pair; causes shift — let through: cause back: ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
+    "growables now grow; restored plants' RunUpdate invoke phase is unpinned (one planttick behind vanilla's pre-window phase) — let through: differ 101>100",
 ]

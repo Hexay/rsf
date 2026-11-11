@@ -118,8 +118,14 @@ pub fn server_init(world: &mut World, e: Entity) {
 fn growable_init(world: &mut World, e: Entity, id: u64, prefab: u32, pos: [f32; 3]) {
     let parent = crate::children::parent_of(world, e).and_then(|p| net_id(world, p));
     let restored = save::saved_growable(world, e);
+    // a restored plant keeps its saved health (`baseCombat`, already loaded)
+    let health = restored.and(world.get::<crate::combat::hurt::Combat>(e)).map(|c| c.health);
     with_farm(world, |fm, env| {
-        fm.growables.insert(id, FarmGrowable::new(prefab, pos, parent));
+        let mut g = FarmGrowable::new(prefab, pos, parent);
+        if let Some(h) = health {
+            g.health = h;
+        }
+        fm.growables.insert(id, g);
         if let Some(p) = parent.and_then(|p| fm.planters.get_mut(&p)) {
             p.children.push(id);
         }
