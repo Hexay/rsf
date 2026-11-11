@@ -1,5 +1,9 @@
 use super::*;
 
+fn value(recs: &[Rec], origin: f64) -> Value {
+    serde_json::to_value(clock_ticks(recs, origin)).unwrap()
+}
+
 fn rec(t: f64, clock: &str, ent: Option<u64>, ids: Vec<u64>, dt: Option<u32>) -> Rec {
     Rec { t, tt: Some(1), clock: clock.into(), ent, ids, dt, ..Default::default() }
 }
@@ -9,41 +13,41 @@ fn sends_join_their_turret_and_batches_split_per_id_on_the_pins_clock() {
     let mut needs = rec(11.0, "needs", None, vec![9, 12], Some(2));
     needs.flags = vec![1, 10];
     let recs = [rec(10.5, "turret", Some(7), vec![], Some(1)), rec(10.6, "turret_send", Some(7), vec![], None), needs];
-    let v = clock_ticks(&recs, 10.0);
+    let v = value(&recs, 10.0);
     assert_eq!(v["turret"]["7"].as_array().map(Vec::len), Some(2));
     assert_eq!(v["turret"]["7"][1]["dt"], Value::Null);
     assert_eq!(v["needs"]["12"][0], json!({"t": 1.0, "tt": 1, "dt": 2, "flags": 10}));
     assert_eq!(v["recorded"], json!(true));
     let horse = Rec { max: Some(5), unsaved: Some([1, 2, 3]), ..rec(12.0, "horse_decay", Some(3), vec![], None) };
-    assert_eq!(clock_ticks(&[horse], 10.0)["horse_decay"]["3"][0], json!({"t": 2.0, "tt": 1, "max": 5, "unsaved": [1, 2, 3]}));
+    assert_eq!(value(&[horse], 10.0)["horse_decay"]["3"][0], json!({"t": 2.0, "tt": 1, "max": 5, "unsaved": [1, 2, 3]}));
     let rel = Rec { user: Some(76), rt: Some(9), ..rec(13.0, "relations", None, vec![], Some(4)) };
-    assert_eq!(clock_ticks(&[rel], 10.0)["relations"]["76"][0], json!({"t": 3.0, "tt": 1, "dt": 4, "rt": 9}));
+    assert_eq!(value(&[rel], 10.0)["relations"]["76"][0], json!({"t": 3.0, "tt": 1, "dt": 4, "rt": 9}));
     let frames = |dts: Vec<u32>| Rec { dts, ..rec(14.0, "frames", None, vec![], None) };
     let save = Rec { rt: Some(8), ..rec(15.0, "save_rt", Some(5), vec![], None) };
-    let v = clock_ticks(&[frames(vec![1, 2]), save.clone(), frames(vec![3]), save], 10.0);
+    let v = value(&[frames(vec![1, 2]), save.clone(), frames(vec![3]), save], 10.0);
     assert_eq!(v["frames"], json!([1, 2, 3]));
     assert_eq!(v["frame_runs"], json!([[0, 1], [2, 1]]));
     assert_eq!(v["save_rt"]["5"][1], json!({"t": 5.0, "tt": 1, "rt": 8, "fi": 3}));
     let state = Rec { pos: Some([1, 2, 3]), rot: Some([4, 5, 6]), state: Some("Graze".into()), ..rec(14.0, "herd_state", Some(5), vec![], None) };
-    assert_eq!(clock_ticks(&[state], 10.0)["herd_state"]["5"][0], json!({"t": 4.0, "tt": 1, "pos": [1, 2, 3], "rot": [4, 5, 6], "state": "Graze"}));
+    assert_eq!(value(&[state], 10.0)["herd_state"]["5"][0], json!({"t": 4.0, "tt": 1, "pos": [1, 2, 3], "rot": [4, 5, 6], "state": "Graze"}));
     let flag = Rec { bit: Some(0x10000), on: Some(true), ..rec(15.0, "herd_flag", Some(5), vec![], None) };
-    assert_eq!(clock_ticks(&[flag], 10.0)["herd_flag"]["5"][0], json!({"t": 5.0, "tt": 1, "bit": 65536, "on": true}));
+    assert_eq!(value(&[flag], 10.0)["herd_flag"]["5"][0], json!({"t": 5.0, "tt": 1, "bit": 65536, "on": true}));
     let old = Rec { tt: None, ..recs[0].clone() };
-    assert_eq!(clock_ticks(&[old], 0.0)["recorded"], json!(false));
+    assert_eq!(value(&[old], 0.0)["recorded"], json!(false));
 }
 
 #[test]
 fn seen_writes_join_their_run_and_save_reads_keep_their_order() {
     let rel = Rec { user: Some(76), rt: Some(9), ..rec(13.0, "relations", None, vec![], Some(4)) };
     let seen = Rec { user: Some(76), pairs: vec![[77, 10]], ..rec(13.0, "seen", None, vec![], None) };
-    let v = clock_ticks(&[rel, seen], 10.0);
+    let v = value(&[rel, seen], 10.0);
     assert_eq!(v["relations"]["76"][0]["pairs"], json!([[77, 10]]));
     assert_eq!(v["relations"]["76"][0]["seen"], json!(true));
     assert_eq!(v["seen"], Value::Null);
     let reads = Rec { rts: vec![3, 4], ..rec(14.0, "save_seen", Some(5), vec![], None) };
     let until = Rec { until: Some(6), rt: Some(7), ..rec(14.0, "until", Some(8), vec![], None) };
     let set = Rec { user: Some(76), other: Some(77), rt: Some(2), ..rec(15.0, "set_seen", None, vec![], None) };
-    let v = clock_ticks(&[reads, until, set], 10.0);
+    let v = value(&[reads, until, set], 10.0);
     assert_eq!(v["save_seen"]["5"][0]["rts"], json!([3, 4]));
     assert_eq!(v["until"]["8"][0], json!({"t": 4.0, "tt": 1, "until": 6, "rt": 7}));
     assert_eq!(v["set_seen"]["76"][0]["other"], json!(77));

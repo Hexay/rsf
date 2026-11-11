@@ -17,6 +17,7 @@ use rsf_io::graph::{Clock, Io, Send};
 
 use crate::deployable::ctx;
 use crate::entity::Networkable;
+use crate::entity::net_cached::with_query;
 
 #[derive(Resource, Default)]
 pub struct IoState {
@@ -49,13 +50,14 @@ fn clock(world: &World) -> Clock {
 /// an EntityFlags message carries the flags as they end, not as they were mid-call.
 fn flush(world: &mut World, mut s: IoState) {
     let sends = std::mem::take(&mut s.io.sends);
-    let changed: Vec<(Entity, i32)> = s
-        .io
-        .nodes
-        .values()
-        .filter_map(|n| s.ents.get(&n.id).map(|&e| (e, n.flags)))
-        .filter(|&(e, f)| world.get_entity(e).is_ok() && ctx::flags(world, e) != f)
-        .collect();
+    let changed: Vec<(Entity, i32)> = with_query::<ctx::FlagParts, (), _>(world, |q, world| {
+        let q = q.query(world);
+        s.io.nodes
+            .values()
+            .filter_map(|n| s.ents.get(&n.id).map(|&e| (e, n.flags)))
+            .filter(|&(e, f)| q.get(e).is_ok_and(|p| ctx::flags_of(p) != f))
+            .collect()
+    });
     let ents: Vec<Option<Entity>> = sends.iter().map(|(id, _)| s.ents.get(id).copied()).collect();
     world.insert_resource(s);
     for (e, new) in changed {

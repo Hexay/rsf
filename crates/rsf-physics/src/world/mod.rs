@@ -85,6 +85,8 @@ pub struct PhysicsWorld {
     statics: Vec<Collider>,
     /// Whether any static has an owner (`overlap_owners` skips the statics when none has).
     owned_statics: bool,
+    /// The layers any static is on: a query masking all of them out skips the static BVH.
+    static_layers: i32,
     static_bvh: Bvh,
     /// `Collider.excludeLayers` of the statics that have any, by index.
     static_excludes: std::collections::HashMap<u32, i32>,
@@ -109,7 +111,9 @@ impl PhysicsWorld {
         let static_bvh = Bvh::build(&boxes, 0.0);
         PhysicsWorld {
             terrain,
-            owned_statics: statics.iter().any(|c| c.owner != 0),            statics,
+            owned_statics: statics.iter().any(|c| c.owner != 0),
+            static_layers: statics.iter().fold(0, |m, c| m | layers::bit(c.layer)),
+            statics,
             static_bvh,
             static_excludes: Default::default(),
             ignores: ignores::TerrainIgnores::new(Vec::new()),
@@ -194,7 +198,7 @@ impl PhysicsWorld {
         let query = volume.aabb();
         let mut out = Vec::new();
         let hit = |c: &Collider| c.owner != 0 && filter.accepts(c.layer, c.owner) && c.geom.overlaps(volume);
-        if self.owned_statics {
+        if self.owned_statics && filter.mask & self.static_layers != 0 {
             self.static_bvh.query(&query, |i| {
                 let c = &self.statics[i as usize];
                 if hit(c) {
@@ -202,7 +206,7 @@ impl PhysicsWorld {
                 }
             });
         }
-        self.read_dynamic().for_each_near(&query, |c| {
+        self.read_dynamic().for_each_near(&query, filter.mask, |c| {
             if hit(c) {
                 out.push(c.owner);
             }

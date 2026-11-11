@@ -77,8 +77,12 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers, lo
         .chain(defs.convar_populations)
         .collect();
     let h = &defs.handler;
-    let characters = SpawnDistribution::for_characters(&h.character_spawn, h.character_spawn_cutoff, &layers);
-    let mut handler = SpawnHandler::new(defs.handler, all, &known, &layers);
+    let (spawn_filter, cutoff) = (h.character_spawn, h.character_spawn_cutoff);
+    let (characters, mut handler) = std::thread::scope(|s| {
+        let characters = s.spawn(|| SpawnDistribution::for_characters(&spawn_filter, cutoff, &layers));
+        let handler = SpawnHandler::new(defs.handler, all, &known, &layers);
+        (characters.join().unwrap_or_else(|e| std::panic::resume_unwind(e)), handler)
+    });
     let mut skipped = Vec::new();
     let mut skipped_prefabs = Vec::new();
     handler.populations.retain(|p| {

@@ -20,12 +20,14 @@ pub struct Setup {
     pub vanilla: PathBuf,
     pub config: PathBuf,
     warp: Warp,
+    /// `vanilla_recs`, read once: the pins and the report both need them.
+    recs: std::sync::OnceLock<Result<Vec<probes::Rec>, String>>,
 }
 
 pub fn setup(capture: &str, flag: Option<&str>, warp: &Warp) -> Option<Setup> {
     let vanilla = Path::new(capture).with_file_name("probe.jsonl");
     let config = PathBuf::from(flag.unwrap_or(DEFAULT));
-    (flag != Some("none") && vanilla.exists() && config.exists()).then(|| Setup { vanilla, config, warp: warp.clone() })
+    (flag != Some("none") && vanilla.exists() && config.exists()).then(|| Setup { vanilla, config, warp: warp.clone(), recs: Default::default() })
 }
 
 impl Setup {
@@ -34,13 +36,16 @@ impl Setup {
     }
 
     /// Vanilla's records on the capture's warped clock (`warp.rs`).
-    pub fn vanilla_recs(&self) -> Result<Vec<probes::Rec>, String> {
-        let mut recs = probes::load(&self.vanilla)?;
-        for r in &mut recs {
-            r.cap_end = self.warp.at(r.cap_end);
-            r.t = self.warp.at(r.t);
-        }
-        Ok(recs)
+    pub fn vanilla_recs(&self) -> Result<&[probes::Rec], String> {
+        let recs = self.recs.get_or_init(|| {
+            let mut recs = probes::load(&self.vanilla)?;
+            for r in &mut recs {
+                r.cap_end = self.warp.at(r.cap_end);
+                r.t = self.warp.at(r.t);
+            }
+            Ok(recs)
+        });
+        recs.as_deref().map_err(Clone::clone)
     }
 }
 

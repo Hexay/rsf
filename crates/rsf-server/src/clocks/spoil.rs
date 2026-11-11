@@ -4,6 +4,7 @@
 
 use std::collections::HashMap;
 
+use bevy_ecs::change_detection::Tick;
 use bevy_ecs::component::Mutable;
 use bevy_ecs::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -87,17 +88,23 @@ fn food(defs: Option<&ItemDefinitions>, i: &Item) -> bool {
     defs.is_none_or(|d| d.get(i.itemid).is_some_and(|d| d.spoil_hours.is_some()))
 }
 
-/// The food among `c`'s items (deep) whose uid is in `want`, as holder `(e, h)`.
-fn uids(defs: Option<&ItemDefinitions>, want: &FxHashSet<u64>, c: &ItemContainer, at: &mut Holders, e: Entity, h: Holder) {
+/// The uids of the food among `c`'s items, deep, in scan order.
+fn food_uids(defs: Option<&ItemDefinitions>, c: &ItemContainer, out: &mut Vec<u64>) {
     for i in &c.items {
-        if want.contains(&i.uid) && food(defs, i) {
-            at.insert(i.uid, (e, h));
+        if food(defs, i) {
+            out.push(i.uid);
         }
         if let Some(c) = &i.contents {
-            uids(defs, want, c, at, e, h);
+            food_uids(defs, c, out);
         }
     }
 }
+
+/// Per scan, by holder entity index: the entity, its component's change tick and its
+/// `food_uids` then. A tick equal to the world's when cached is not kept: a later change in that
+/// tick would not move it.
+#[derive(Debug, Clone, Default)]
+pub struct Index([Vec<Option<(Entity, Option<Tick>, Vec<u64>)>>; 7]);
 
 #[derive(Clone, Copy)]
 enum Holder {
@@ -115,25 +122,40 @@ type Holders = FxHashMap<u64, (Entity, Holder)>;
 
 type Each<'a> = &'a mut dyn FnMut(&ItemContainer);
 
-fn scan<C: Component>(world: &mut World, want: &FxHashSet<u64>, at: &mut Holders, h: Holder, cs: fn(&C, Each)) {
-    with_query::<(Entity, &C), (), _>(world, |q, w| {
+fn scan<C: Component>(world: &mut World, ix: &mut Index, want: &FxHashSet<u64>, at: &mut Holders, h: Holder, cs: fn(&C, Each)) {
+    let now = world.read_change_tick();
+    with_query::<(Entity, Ref<C>), (), _>(world, |q, w| {
         let defs = w.get_resource::<ItemDefinitions>();
+        let slots = &mut ix.0[h as usize];
         for (e, c) in q.iter(w) {
-            cs(c, &mut |c| uids(defs, want, c, at, e, h));
+            let tick = Some(c.last_changed()).filter(|&t| t != now);
+            let i = e.index_u32() as usize;
+            if slots.len() <= i {
+                slots.resize_with(i + 1, || None);
+            }
+            let slot = &mut slots[i];
+            if !matches!(slot, Some((se, Some(t), _)) if *se == e && Some(*t) == tick) {
+                let mut uids = slot.take().map(|s| s.2).unwrap_or_default();
+                uids.clear();
+                cs(&c, &mut |c| food_uids(defs, c, &mut uids));
+                *slot = Some((e, tick, uids));
+            }
+            let uids = slot.as_ref().map_or(&[][..], |s| &s.2[..]);
+            at.extend(uids.iter().filter(|u| want.contains(u)).map(|&u| (u, (e, h))));
         }
     });
 }
 
 /// Where each food item of `want` is; a uid held twice keeps the last holder scanned.
-fn holders(world: &mut World, want: &FxHashSet<u64>) -> Holders {
+fn holders(world: &mut World, ix: &mut Index, want: &FxHashSet<u64>) -> Holders {
     let mut at = Holders::default();
-    scan::<LootInventory>(world, want, &mut at, Holder::Loot, |c, f| f(&c.0));
-    scan::<CustomerInventory>(world, want, &mut at, Holder::Customer, |c, f| f(&c.0));
-    scan::<MailboxInput>(world, want, &mut at, Holder::Mailbox, |c, f| f(&c.0));
-    scan::<HorseInventories>(world, want, &mut at, Holder::Horse, |c, f| [&c.0, &c.1].into_iter().for_each(f));
-    scan::<PlayerInventory>(world, want, &mut at, Holder::Player, |c, f| c.containers.0.iter().for_each(f));
-    scan::<PlayerCorpse>(world, want, &mut at, Holder::Corpse, |c, f| c.containers.iter().for_each(f));
-    scan::<WorldItem>(world, want, &mut at, Holder::World, |c, f| c.0.contents.as_deref().into_iter().for_each(f));
+    scan::<LootInventory>(world, ix, want, &mut at, Holder::Loot, |c, f| f(&c.0));
+    scan::<CustomerInventory>(world, ix, want, &mut at, Holder::Customer, |c, f| f(&c.0));
+    scan::<MailboxInput>(world, ix, want, &mut at, Holder::Mailbox, |c, f| f(&c.0));
+    scan::<HorseInventories>(world, ix, want, &mut at, Holder::Horse, |c, f| [&c.0, &c.1].into_iter().for_each(f));
+    scan::<PlayerInventory>(world, ix, want, &mut at, Holder::Player, |c, f| c.containers.0.iter().for_each(f));
+    scan::<PlayerCorpse>(world, ix, want, &mut at, Holder::Corpse, |c, f| c.containers.iter().for_each(f));
+    scan::<WorldItem>(world, ix, want, &mut at, Holder::World, |c, f| c.0.contents.as_deref().into_iter().for_each(f));
     with_query::<(Entity, &WorldItem), (), _>(world, |q, w| {
         let defs = w.get_resource::<ItemDefinitions>();
         at.extend(q.iter(w).filter(|(_, wi)| want.contains(&wi.0.uid) && food(defs, &wi.0)).map(|(e, wi)| (wi.0.uid, (e, Holder::World))));
@@ -174,12 +196,12 @@ const MAX_PENDING: usize = 256;
 /// `Time.time`), applied in order once the item exists. Not ported: refrigerators
 /// (`IFoodSpoilModifier`) and the spoiled swap at 0.
 #[crate::probe::hit]
-pub fn spoil(world: &mut World, pending: &mut HashMap<u64, Vec<f32>>, jobs: &[(u64, f32)]) {
+pub fn spoil(world: &mut World, pending: &mut HashMap<u64, Vec<f32>>, ix: &mut Index, jobs: &[(u64, f32)]) {
     if jobs.is_empty() && pending.is_empty() {
         return;
     }
     let want: FxHashSet<u64> = pending.keys().copied().chain(jobs.iter().map(|j| j.0)).collect();
-    let at = holders(world, &want);
+    let at = holders(world, ix, &want);
     let mut run: Vec<(u64, f32)> = Vec::new();
     pending.retain(|uid, dts| {
         let found = at.contains_key(uid);
@@ -233,10 +255,11 @@ mod tests {
         let mut world = World::new();
         let mut pending = HashMap::new();
         let a = world.spawn(WorldItem(food(1))).id();
-        spoil(&mut world, &mut pending, &[(1, 0.0), (1, 0.5), (2, 0.25)]);
+        let mut ix = Index::default();
+        spoil(&mut world, &mut pending, &mut ix, &[(1, 0.0), (1, 0.5), (2, 0.25)]);
         assert_eq!(left(&world, a), 172799.5);
         let b = world.spawn(WorldItem(food(2))).id();
-        spoil(&mut world, &mut pending, &[(2, 0.125)]);
+        spoil(&mut world, &mut pending, &mut ix, &[(2, 0.125)]);
         assert_eq!(left(&world, b), 172800.0 - 0.25 - 0.125);
     }
 }

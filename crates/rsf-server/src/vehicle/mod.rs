@@ -266,7 +266,11 @@ pub fn seats_of(world: &mut World, vehicle: Entity) -> Vec<Entity> {
         v.sort_unstable();
         Mountables(v)
     });
-    mountables.0.iter().filter(|&&(_, e)| parent_of(world, e) == Some(vehicle)).map(|&(_, e)| e).collect()
+    with_query::<crate::children::ParentParts, (), _>(world, |q, world| {
+        let (q, index) = (q.query(world), world.get_resource::<crate::entity::NetIndex>());
+        let parent = |e: Entity| q.get(e).ok().and_then(|p| crate::children::parent_from(index, p)).filter(|&p| p != e);
+        mountables.0.iter().filter(|&&(_, e)| parent(e) == Some(vehicle)).map(|&(_, e)| e).collect()
+    })
 }
 
 /// Every `BaseMountable` networkable, as (net id, entity) in order.

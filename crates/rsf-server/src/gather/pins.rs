@@ -160,13 +160,6 @@ struct Full {
     plants: crate::farming::pins::PlantPins,
 }
 
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum File {
-    Spots(Vec<Pin>),
-    Full(Box<Full>),
-}
-
 #[derive(Resource, Debug, Clone, Default)]
 pub struct SpawnPins {
     spots: HashMap<u64, VecDeque<Pin>>,
@@ -247,11 +240,12 @@ fn by_user<T>(m: HashMap<String, T>) -> Result<HashMap<u64, T>, String> {
 impl SpawnPins {
     pub fn load(path: &Path) -> Result<Self, String> {
         let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        let file: File =
-            serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
-        let f = match file {
-            File::Spots(spots) => Full { spots, ..Default::default() },
-            File::Full(f) => *f,
+        let err = |e: serde_json::Error| format!("{}: {e}", path.display());
+        // Not an untagged enum: that buffers the whole file (tens of MB) before parsing it.
+        let f = if text.trim_start().starts_with('[') {
+            Full { spots: serde_json::from_str(&text).map_err(err)?, ..Default::default() }
+        } else {
+            serde_json::from_str(&text).map_err(err)?
         };
         let consumes = f
             .consumes

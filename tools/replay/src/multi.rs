@@ -105,29 +105,28 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
                 crate::probe_spawns::merge(world, recs, g.origin(), base, cx.names);
             }
         }
-        pins["clock_ticks"] = crate::clock_ticks::clock_ticks(cx.clocks, g.origin());
-        crate::launches::apply(&mut pins, &saved);
+        let mut ct = crate::clock_ticks::clock_ticks(cx.clocks, g.origin());
+        crate::launches::apply(&mut pins, ct.kind("launch"), &saved);
         let own: Vec<(u64, u64)> = g.members.iter().filter_map(|m| Some((m.plan.session.own_id?, m.plan.session.userid))).collect();
-        pins["clock_ticks"]["save_rt_user"] = crate::clock_ticks::by_user(&pins["clock_ticks"]["save_rt"], own.iter().copied());
-        pins["clock_ticks"]["until_user"] = crate::clock_ticks::by_user(&pins["clock_ticks"]["until"], own.iter().copied());
-        pins["clock_ticks"]["wall"] = serde_json::json!(cx.wall);
-        pins["clock_ticks"]["frame_lag"] = serde_json::json!(crate::fast::LATENCY.as_secs_f64());
+        ct.set("save_rt_user", crate::clock_ticks::by_user(&ct.kind("save_rt"), own.iter().copied()));
+        ct.set("until_user", crate::clock_ticks::by_user(&ct.kind("until"), own.iter().copied()));
+        ct.set("wall", serde_json::json!(cx.wall));
+        ct.set("frame_lag", serde_json::json!(crate::fast::LATENCY.as_secs_f64()));
         if let Some(w) = cx.wall.first() {
-            pins["clock_ticks"]["frame_origin"] = serde_json::json!(g.origin() - w[1]);
+            ct.set("frame_origin", serde_json::json!(g.origin() - w[1]));
             pins["sync_sends"] = serde_json::json!(crate::sync_sends::sync_sends(&g.merged, w[1]));
         }
         let s = &g.merged.session;
         let sent = s.packets.iter().filter(|p| p.dir == rsf_net::Direction::ServerToClient).filter_map(|p| Some((s.start + p.t, p.packet.as_ref()?)));
-        pins["clock_ticks"]["tod"] = serde_json::json!(crate::clock_ticks::tod_samples(cx.clocks, sent, cx.wall.first().map_or(0.0, |w| w[1])));
-        pins["clock_ticks"]["terrain_checks"] = serde_json::json!(crate::terrain_gate::checks(cx.clocks, recs.as_deref(), g.origin()));
+        ct.set("tod", serde_json::json!(crate::clock_ticks::tod_samples(cx.clocks, sent, cx.wall.first().map_or(0.0, |w| w[1]))));
+        ct.set("terrain_checks", serde_json::json!(crate::terrain_gate::checks(cx.clocks, recs.as_deref(), g.origin())));
         for k in ["draw_tags", "draw_tag_times"] {
-            pins["clock_ticks"][k] = pins.as_object_mut().and_then(|p| p.remove(k)).unwrap_or_else(|| serde_json::json!({}));
+            ct.set(k, pins.as_object_mut().and_then(|p| p.remove(k)).unwrap_or_else(|| serde_json::json!({})));
         }
         pins["uid_base"] = serde_json::json!(uid_base);
         kept = kept.max(multi_pins::alive_at_start(&pins));
         unseen = multi_pins::unseen(&pins, &saved);
-        // Compact: tens of MB per window, written and parsed back on every replay.
-        write(&pins_path, &serde_json::to_string(&pins).map_err(|e| e.to_string())?)?;
+        write(&pins_path, &multi_pins::to_string(&pins, &ct)?)?;
         opts.extra.extend(["+rsf.pins".into(), pins_path.display().to_string()]);
     }
     cx.sink.take();

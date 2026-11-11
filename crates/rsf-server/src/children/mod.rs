@@ -35,14 +35,22 @@ pub fn children_of(world: &mut World, e: Entity) -> Vec<Entity> {
 
 /// `GetParentEntity`: a template child's parent, or a restored child's (its record's `parent`).
 pub fn parent_of(world: &World, e: Entity) -> Option<Entity> {
-    if let Some(p) = crate::base::slots::parent_of(world, e) {
-        return Some(p);
-    }
-    if let Some(p) = world.get::<crate::weapons::world_object::Parented>(e) {
-        return Some(p.parent);
-    }
-    let uid = world.get::<Restored>(e)?.0.parent.as_deref()?.uid.0;
-    world.resource::<NetIndex>().0.get(&NetId(uid)).copied()
+    parent_from(world.get_resource::<NetIndex>(), (world.get(e), world.get(e), world.get(e)))
+}
+
+/// What [`parent_of`] reads, as query data (see `base::flags::Parts`).
+pub type ParentParts = (
+    Option<&'static crate::base::slots::Child>,
+    Option<&'static crate::weapons::world_object::Parented>,
+    Option<&'static Restored>,
+);
+
+/// [`parent_of`] from its [`ParentParts`].
+pub fn parent_from(index: Option<&NetIndex>, (child, parented, restored): bevy_ecs::query::QueryItem<'_, '_, ParentParts>) -> Option<Entity> {
+    child
+        .and_then(|c| index?.0.get(&c.parent).copied())
+        .or_else(|| parented.map(|p| p.parent))
+        .or_else(|| index?.0.get(&NetId(restored?.0.parent.as_deref()?.uid.0)).copied())
 }
 
 /// Saved children (a record whose `parent` is another loaded record) die with their parent.
