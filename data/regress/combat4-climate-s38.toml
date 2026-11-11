@@ -23,11 +23,11 @@ console = false
 "window.sav" = "c36182ca1b6321a9d29ab6056b5a364012e59efb9534eaa3dd48baeb9f6e0a77"
 
 [expect]
-max_differ = 61
+max_differ = 59
 max_unmapped = 3
 max_kicked = 10
 max_unequal_probes = 256
-max_state_diffs = 271
+max_state_diffs = 266
 absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -133,6 +133,8 @@ absent = [
     "ConsoleCommand missing destroy junkpile_a @ -: DoDemolish rejected: CanDemolish",
     "rpc rpc_wantsdismount missing destroy junkpile_a @ ballistagun.static.entity: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand extra spawn spear_wooden.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc reload extra rpc cl_stopmontage @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -142,7 +144,6 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra spawn calfmale @ -: MoveItem: no item #",
     "ConsoleCommand extra spawn confetticannon.deployed @ -: -",
-    "ConsoleCommand extra spawn spear_wooden.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing destroy bandage.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy junkpile_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy junkpile_a @ -: MoveItem: no item #",
@@ -175,7 +176,6 @@ causes = [
     "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc moveitem missing spawn pistol_revolver.entity @ -: MoveItem: no container #",
     "rpc onprojectileattack missing spawn pistol_revolver.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
-    "rpc reload extra rpc cl_stopmontage @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc reqlighttoggle missing spawn confetticannon.deployed @ -: -",
     "rpc rpc_changecode extra rpc updateditemcontainer @ lock.code: -",
     "rpc rpc_openloot missing destroy junkpile_d @ codelockedhackablecrate_oilrig: -",
