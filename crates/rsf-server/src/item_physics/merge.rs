@@ -111,9 +111,19 @@ pub fn on_contacts(world: &mut World, moved: &[(Entity, f32)]) {
     }
 }
 
+/// `RSF_PX_MERGES=1` (with `+rsf.physx 1`): a pinned replay takes merges from PhysX's touches,
+/// not the recording (docs/server/PHYSX.md § Merges).
+pub fn physx_drives_pinned() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("RSF_PX_MERGES").is_ok_and(|v| v == "1"))
+}
+
 /// The recorded merges due by the pins' clock, applied to the matching items of ours; one whose
 /// items are not there yet waits up to `PIN_WAIT`.
 pub fn fire_pinned(world: &mut World) {
+    if physx_drives_pinned() && world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.physx) {
+        return;
+    }
     let mut due = world.get_resource_mut::<Waiting>().map(|mut w| std::mem::take(&mut w.0)).unwrap_or_default();
     due.extend(crate::populate::pinned::merges_due(world));
     if due.is_empty() {

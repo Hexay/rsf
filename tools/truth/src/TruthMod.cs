@@ -51,6 +51,7 @@ namespace Rsf.Truth
                 return;
             }
             if (_done || !Rust.Application.isServerStarted || Rust.Application.isLoading) return;
+            if (DropOracle.Armed && !DropQuiet.Ready()) return;
             _done = true;
             if (Environment.GetEnvironmentVariable("RSF_TRUTH") == "1")
             {

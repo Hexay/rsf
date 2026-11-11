@@ -31,6 +31,13 @@ pub struct Case {
     pub ncol_rb: Vec<(bool, bool)>,
     /// The pile's other bodies (DropPile.cs), in spawn-line order.
     pub extras: Vec<Extra>,
+    /// DropContacts.cs `ct` lines that involve a case body, unparsed (`contacts::vanilla`).
+    pub contacts: Vec<String>,
+    /// RSF_DROP_IDS (tools/truth/src/PxIds.cs): vanilla's RigidSim ID per body (0 = the case's,
+    /// i = extra i) as it spawned.
+    pub rigid_ids: Vec<(usize, u32)>,
+    /// As `Extra::gone`, for the case's own body.
+    pub gone: Option<usize>,
 }
 
 impl Case {
@@ -49,6 +56,9 @@ pub struct Extra {
     pub colliders: Vec<Collider>,
     pub states: Vec<[f32; 13]>,
     pub sleeping: Vec<bool>,
+    /// The step after which vanilla's body no longer exists (a stack merge killed it): its first
+    /// `core step <k> <i>` line without a pose.
+    pub gone: Option<usize>,
 }
 
 /// An entity owning a collider (SceneDump.Owner): prefab path and transform.

@@ -13,7 +13,8 @@ namespace Rsf.Tap
     /// {"clock":"save_body","ent","pos","q","v","w","on":sleeping} (the save keeps Euler angles only).
     /// launch: each dropped item, bag and player corpse as its spawn returns (velocities set, a corpse's
     /// OnKilled push still to come), {"clock":"launch","ent","item":itemid or 0,"pos","q","v","w","max":mass}: its uid
-    /// and spawn time even when no client saw it spawn.
+    /// and spawn time even when no client saw it spawn. Both carry `"rid"`, the PhysX RigidSim ID
+    /// (a dynamic pair's body order: research/physx-stage11.md).
     /// Consumed by tools/replay clock_ticks.rs; see docs/server/PHYSX.md § Recorded inputs.
     /// </summary>
     internal static class BodyTap
@@ -73,7 +74,7 @@ namespace Rsf.Tap
                 .Append(",\"item\":").Append(item.ToString(CultureInfo.InvariantCulture))
                 .Append(",\"pos\":").Append(V(tf.position)).Append(",\"q\":").Append(Q(tf.rotation))
                 .Append(",\"v\":").Append(V(rb.linearVelocity)).Append(",\"w\":").Append(V(rb.angularVelocity))
-                .Append(",\"max\":").Append(B(rb.mass)).Append('}').ToString());
+                .Append(",\"max\":").Append(B(rb.mass)).Append(Rid(rb)).Append('}').ToString());
         }
 
         private static void SavePrefix()
@@ -89,8 +90,15 @@ namespace Rsf.Tap
                     .Append(n.net.ID.Value.ToString(CultureInfo.InvariantCulture))
                     .Append(",\"pos\":").Append(V(tf.localPosition)).Append(",\"q\":").Append(Q(tf.localRotation))
                     .Append(",\"v\":").Append(V(rb.linearVelocity)).Append(",\"w\":").Append(V(rb.angularVelocity))
-                    .Append(",\"on\":").Append(rb.IsSleeping() ? "true" : "false").Append('}').ToString());
+                    .Append(",\"on\":").Append(rb.IsSleeping() ? "true" : "false").Append(Rid(rb)).Append('}').ToString());
             }
+        }
+
+        /// `,"rid":n`: the body's PhysX RigidSim ID (tools/truth/src/PxIds.cs), or nothing if unread.
+        private static string Rid(Rigidbody rb)
+        {
+            var r = Rsf.Truth.PxIds.Rid(rb);
+            return r < 0 ? "" : ",\"rid\":" + r.ToString(CultureInfo.InvariantCulture);
         }
 
         private static string B(float f) => ((uint)System.BitConverter.SingleToInt32Bits(f)).ToString(CultureInfo.InvariantCulture);
