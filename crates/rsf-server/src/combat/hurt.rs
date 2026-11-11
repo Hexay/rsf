@@ -49,6 +49,7 @@ pub fn set_health(world: &mut World, e: Entity, health: f32) {
     {
         bc.health = health;
     }
+    crate::farming::mirror_health(world, e, health);
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

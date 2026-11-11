@@ -104,6 +104,7 @@ namespace Rsf.Truth
             o.Run("unitymath_icalls", MathIcalls.Dump);
             o.Run("radiation", RadiationDump.Radiation);
             o.Run("plants", PlantDump.Plants);
+            o.Run("tod", TodDump.Tod);
             // Last: it spawns and kills every entity prefab.
             o.Run("children", ChildrenDump.Children);
             if (Out.Only != null)

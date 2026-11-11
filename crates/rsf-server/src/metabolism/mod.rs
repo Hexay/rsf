@@ -13,6 +13,7 @@ pub mod pins;
 pub mod radiation;
 mod recovery;
 pub mod send;
+pub mod sun;
 pub mod tod;
 mod tod_phase;
 pub mod update;

@@ -22,8 +22,7 @@ pub fn apply(world: &mut World, fx: Vec<Effect>) {
             Effect::Fx { path, pos } => {
                 crate::combat::effects::run_at(world, &path, v3(pos[0], pos[1], pos[2]), v3(0.0, 1.0, 0.0), 0);
             }
-            // never emitted: planter fertilizer is not read from its inventory yet (FARMING.md)
-            Effect::UseFertilizer { .. } => {}
+            Effect::UseFertilizer { planter, slot } => super::fertilizer::use_one(world, planter, slot),
         }
     }
 }

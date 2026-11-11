@@ -108,6 +108,8 @@ pub struct BaseFields {
     pub modular: Option<super::modular_car::ModularFields>,
     /// `PlanterBox.soilSaturationMax`: present on planters only.
     pub soil_saturation_max: Option<i32>,
+    /// `PlanterBoxStatic`: `staticPlantsSpawnlist` (paths), `randomPerSlot`, `respawnCheckTimer`.
+    pub static_planter: Option<(Vec<String>, bool, f32)>,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -234,6 +236,10 @@ impl BaseFields {
             },
             modular: super::modular_car::parse(v, chain),
             soil_saturation_max: is("PlanterBox").then(|| f(v, "soilSaturationMax", 1000.0) as i32),
+            static_planter: is("PlanterBoxStatic").then(|| {
+                let list = v.get("staticPlantsSpawnlist").and_then(Value::as_array).into_iter().flatten();
+                (list.filter_map(Value::as_str).map(str::to_owned).collect(), b(v, "randomPerSlot", false), f(v, "respawnCheckTimer", 30.0))
+            }),
         }
     }
 }

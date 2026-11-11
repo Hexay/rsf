@@ -22,6 +22,7 @@ pub fn supports_child_deployables(world: &World, target_prefab: u32) -> bool {
 pub fn set_parent(world: &mut World, e: Entity, parent: Entity) {
     let (Some(id), Some(pid)) = (net_id(world, e), net_id(world, parent)) else { return };
     world.entity_mut(e).insert(Child { parent: crate::entity::NetId(pid), bone: 0 });
+    super::fertilizer::sync(world, parent);
     with_farm(world, |fm, env| {
         if !fm.growables.contains_key(&id) {
             return;

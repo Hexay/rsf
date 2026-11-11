@@ -68,6 +68,14 @@ pub fn run_player(world: &mut World, conn: ConnId, arg: &Arg, admin: bool) -> Op
             None
         }
         ("entity", "spawn") if admin => Some(super::admin_entity::spawn(world, args)),
+        ("growableentity", "growall") if admin => {
+            crate::farming::admin::grow_all(world, player);
+            None
+        }
+        ("growableentity", "killall") if admin => {
+            crate::farming::admin::kill_all(world, player);
+            None
+        }
         ("global", "entid") if admin => {
             super::admin_entity::entid(world, args);
             None

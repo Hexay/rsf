@@ -95,6 +95,20 @@ impl Cycle {
         Self { day, hour: hour as f32 }
     }
 
+    /// `Cycle.Year`, `Month`, `Day` (proleptic Gregorian, as `DateTime`).
+    pub fn date(self) -> (i32, i32, i32) {
+        let z = self.day + 306;
+        let era = z.div_euclid(146_097);
+        let doe = z.rem_euclid(146_097);
+        let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+        let mp = (5 * doy + 2) / 153;
+        let d = doy - (153 * mp + 2) / 5 + 1;
+        let m = if mp < 10 { mp + 3 } else { mp - 9 };
+        let y = yoe + era * 400 + i64::from(m <= 2);
+        (y as i32, m as i32, d as i32)
+    }
+
     /// port: TOD_CycleParameters.DateTime (get)
     #[crate::probe::hit]
     pub fn ticks(self) -> i64 {
@@ -252,6 +266,13 @@ mod tests {
         let odd = (NOON & TICKS_MASK) + 1234 * TICKS_PER_MS;
         let back = Cycle::from_ticks(odd).ticks();
         assert!(back % TICKS_PER_MS == 0 && (back - odd).abs() <= 4 * TICKS_PER_MS, "f32 Hour keeps ~3.4 ms at noon");
+    }
+
+    #[test]
+    fn the_cycle_date_is_gregorian() {
+        assert_eq!(Cycle { day: 0, hour: 0.0 }.date(), (1, 1, 1));
+        assert_eq!(Cycle { day: 719_162, hour: 0.0 }.date(), (1970, 1, 1));
+        assert_eq!(Cycle { day: 738_944, hour: 0.0 }.date(), (2024, 2, 29));
     }
 
     #[test]

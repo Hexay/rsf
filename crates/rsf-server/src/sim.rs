@@ -196,6 +196,8 @@ impl Sim {
         world.insert_resource(content.building);
         world.init_resource::<crate::building::BuildingManager>();
         world.init_resource::<crate::building::skin::SkinQueue>();
+        let tod = world.resource::<crate::config::ServerConfig>().truth.join("tod.json");
+        crate::metabolism::sun::load(&mut world, &tod);
         crate::farming::install(&mut world);
         crate::lifecycle::init_restored(&mut world);
         if let (Some(spawns), Some(layers)) = (content.spawns, content.layers) {

@@ -35,7 +35,55 @@ namespace Rsf.Truth
             var root = Out.Obj();
             root["prefabs"] = prefabs;
             root["properties"] = props;
+            root["heatSources"] = HeatSources();
+            root["staticPlanters"] = StaticPlanters();
             o.Write("plants.json", root, prefabs.Count);
+        }
+
+        /// <summary>
+        /// Prefab path → its GrowableHeatSource: `heatAmount`, `HeatFalloff` keys, and `offset`, the
+        /// component transform's position in the root's frame (ApplyHeat measures from it).
+        /// </summary>
+        private static SortedDictionary<string, object> HeatSources()
+        {
+            var o = Out.Obj();
+            foreach (var e in Game.Entities())
+            {
+                var go = Game.Prefab(e.Key);
+                var h = go == null ? null : go.GetComponentInChildren<GrowableHeatSource>(true);
+                if (h == null) continue;
+                var keys = new List<object>();
+                foreach (var k in h.HeatFalloff.keys) keys.Add(new List<object> { k.time, k.value, k.inTangent, k.outTangent });
+                var p = go.transform.InverseTransformPoint(h.transform.position);
+                var rec = Out.Obj();
+                rec["heatAmount"] = h.heatAmount;
+                rec["falloff"] = keys;
+                rec["offset"] = new List<object> { p.x, p.y, p.z };
+                o[e.Key] = rec;
+            }
+            return o;
+        }
+
+        /// <summary>
+        /// PlanterBoxStatic prefab path → `sockets`, the localPosition of each Socket_Specific_Female
+        /// (CreateStaticPlants' spawn points, in `FindAll` order). Its other fields are in entities.json.
+        /// </summary>
+        private static SortedDictionary<string, object> StaticPlanters()
+        {
+            var o = Out.Obj();
+            foreach (var e in Game.Entities())
+            {
+                var go = Game.Prefab(e.Key);
+                if (go == null || go.GetComponent<PlanterBoxStatic>() == null) continue;
+                var sockets = new List<object>();
+                foreach (var s in PrefabAttribute.server.FindAll<Socket_Base>(e.Value))
+                    if (s is Socket_Specific_Female)
+                        sockets.Add(new List<object> { s.localPosition.x, s.localPosition.y, s.localPosition.z });
+                var rec = Out.Obj();
+                rec["sockets"] = sockets;
+                o[e.Key] = rec;
+            }
+            return o;
         }
 
         private static List<object> CurveModes(PlantProperties p)

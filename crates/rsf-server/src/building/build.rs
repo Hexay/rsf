@@ -104,6 +104,7 @@ pub fn do_build(
     {
         crate::farming::receive_instance_data(world, e, data);
     }
+    // TODO: GrowableEntity.OnDeployed's Farming_BetterGenes needs player modifiers (teas): taken as 0.
     let (fx_pos, fx_normal) = match (target.entity.as_ref(), target.socket.as_ref()) {
         (Some(t), Some((_, s))) => (
             super::geom::trs_point(t.position, t.rotation, s.position),

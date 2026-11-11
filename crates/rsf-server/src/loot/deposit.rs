@@ -83,6 +83,9 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
     }
     world.entity_mut(src).insert(LootInventory(loot));
     mark_dirty(world, player);
+    if Some(container) == root {
+        crate::farming::fertilizer::on_item_added(world, src, part.itemid);
+    }
 }
 
 /// How much of `part` goes in: onto the last stack of it with room, an auto-placed (`slot` -1)
