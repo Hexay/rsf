@@ -271,7 +271,7 @@ impl Sim {
     pub fn next_deadline(&self) -> Duration {
         let pinned = crate::animal::puppet::next_due(&self.world).unwrap_or(Duration::MAX);
         let weapons = crate::weapons::next_due(&self.world).unwrap_or(Duration::MAX);
-        let frame = self.world.resource::<SimTime>().now + FRAME;
+        let frame = self.world.resource::<SimTime>().now + crate::determinism::frame_step(&self.world, FRAME);
         self.network.next().min(self.housekeeping.next()).min(pinned).min(weapons).min(frame)
     }
 

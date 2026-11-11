@@ -50,7 +50,8 @@ namespace Rsf.Tap
         /// target and the realtime it read, {"clock":"until","ent","until","rt"} (bits).
         public static float LoadingLeft(RealTimeUntil ts, BasePlayer p)
         {
-            var rt = Time.realtimeSinceStartup;
+            // this transpiler replaces the call DetClock would have rewritten: read its clock when armed
+            var rt = DetClock.StartFrame >= 0 ? DetClock.Realtime() : Time.realtimeSinceStartup;
             var target = (float)_untilTime.GetValue(ts);
             if (RandTap.OnMain && p?.net != null)
                 RandTap.Write(new StringBuilder(120).Append(ClockTap.Head()).Append(",\"clock\":\"until\",\"ent\":")

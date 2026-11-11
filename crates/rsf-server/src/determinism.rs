@@ -5,32 +5,65 @@
 //! depends on such an order (`replay regress run --canary`; docs/net/REPLAY.md § Order canaries).
 
 use std::path::PathBuf;
+use std::time::Duration;
 
 use bevy_ecs::prelude::*;
 
 use crate::entity::NetIds;
 
-/// `rsf.randlog <path>`, `rsf.randstack <frames>`, `rsf.canary <k=v,…>`.
+/// `rsf.randlog <path>`, `rsf.randstack <frames>`, `rsf.canary <k=v,…>`, `rsf.lockstep <dt>`.
 #[derive(Debug, Clone, Default)]
 pub struct DetermConvars {
     pub randlog: Option<PathBuf>,
     pub randstack: usize,
     pub canary: Canary,
+    /// Seconds per frame (0 = off), tools/tap's RSF_DETERMINISM frame clock: see [`Lockstep`].
+    pub lockstep: f64,
 }
 
 impl DetermConvars {
     pub fn owns(k: &str) -> bool {
-        matches!(k, "rsf.randlog" | "rsf.randstack" | "rsf.canary")
+        matches!(k, "rsf.randlog" | "rsf.randstack" | "rsf.canary" | "rsf.lockstep")
     }
 
     pub fn set(&mut self, k: &str, v: &str) -> Result<(), String> {
         match k {
             "rsf.randlog" => self.randlog = Some(v.into()),
             "rsf.randstack" => self.randstack = v.parse().map_err(|e| format!("{e}"))?,
+            "rsf.lockstep" => self.lockstep = v.parse().map_err(|e| format!("{e}"))?,
             _ => self.canary = Canary::parse(v)?,
         }
         Ok(())
     }
+}
+
+/// `rsf.lockstep <dt>` (vanilla's det mode uses 1/32): one sim frame per `dt` of sim time, the
+/// frame's inputs batched at its start, `Time.time` 0 and realtime [`LOCKSTEP_REALTIME`] at boot,
+/// the epoch 2026-01-01 + realtime — tools/tap DetClock's clocks
+/// (research/determinism-spike.md § Ours).
+#[derive(Resource, Debug, Clone, Copy)]
+pub struct Lockstep(pub Duration);
+
+/// DetClock.Boot: realtime at the start frame.
+pub const LOCKSTEP_REALTIME: f64 = 3600.0;
+/// DetClock's epoch, 2026-01-01T00:00:00Z.
+const LOCKSTEP_EPOCH: f64 = 1_767_225_600.0;
+
+/// The lockstep clocks, unless set explicitly; `None` when lockstep is off.
+pub fn lockstep_defaults(cfg: &mut crate::ServerConfig) -> Option<Lockstep> {
+    if cfg.determ.lockstep <= 0.0 {
+        return None;
+    }
+    if cfg.clock.real == 0.0 {
+        cfg.clock.real = cfg.clock.time + LOCKSTEP_REALTIME;
+    }
+    cfg.epoch.get_or_insert(LOCKSTEP_EPOCH + LOCKSTEP_REALTIME - cfg.clock.time);
+    Some(Lockstep(Duration::from_secs_f64(cfg.determ.lockstep)))
+}
+
+/// The sim's frame step: `rsf.lockstep`'s, else `default`.
+pub fn frame_step(world: &World, default: Duration) -> Duration {
+    world.get_resource::<Lockstep>().map_or(default, |l| l.0)
 }
 
 /// `archetypes=N` (≤ 63 throwaway archetypes before any real one), `resources=N` (≤ 8
@@ -123,5 +156,16 @@ mod tests {
         pad(&mut w, Canary { entities: 300, resources: 2, ..c });
         let ids: Vec<u32> = (0..3).map(|_| w.spawn_empty().id().index_u32()).collect();
         assert!(ids.windows(2).all(|p| p[0] > p[1]), "{ids:?}");
+    }
+
+    #[test]
+    fn lockstep_sets_det_clocks() {
+        let mut cfg = crate::ServerConfig::new("x.map");
+        assert!(lockstep_defaults(&mut cfg).is_none());
+        cfg.determ.set("rsf.lockstep", "0.03125").unwrap();
+        let l = lockstep_defaults(&mut cfg).unwrap();
+        assert_eq!(l.0, Duration::from_millis(31) + Duration::from_micros(250));
+        assert_eq!((cfg.clock.time, cfg.clock.real), (0.0, 3600.0));
+        assert_eq!(cfg.epoch, Some(1_767_229_200.0));
     }
 }
