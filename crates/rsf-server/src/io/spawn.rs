@@ -1,0 +1,182 @@
+//! IO nodes over an entity's life: `ServerInit` (+ `Load(fromDisk)`), `Spawn`/`PostServerLoad`'s
+//! `Init`, and `DoServerDestroy`'s `Shutdown`.
+
+use bevy_ecs::prelude::*;
+use rsf_io::graph::{IoType, Node, Slot};
+use rsf_io::kind::Kind;
+use rsf_proto::generated::protobuf::{IOEntity as ProtoIo, IOEntityIOConnection as ProtoSlot};
+use serde_json::{Map, Value};
+
+use super::{IoState, with_io};
+use crate::deployable::ctx;
+use crate::entity::Networkable;
+use crate::persist::load::SavedRecord;
+
+/// The entity's `IOSlot`s as the network and disk forms carry them (wire visuals included);
+/// connections and class fields come from the node when saving (`super::save`). `.1`: per output,
+/// the far end its line was drawn to (`IOSlot.Clear` drops the line once that wire goes).
+#[derive(Component, Debug, Clone, Default)]
+pub struct IoProto(pub ProtoIo, pub Vec<Option<u64>>);
+
+/// `WireTool.WireColour` by name.
+fn colour(name: &str) -> i32 {
+    const NAMES: [&str; 11] = ["Gray", "Red", "Green", "Blue", "Yellow", "Pink", "Purple", "Orange", "White", "LightBlue", "Invisible"];
+    NAMES.iter().position(|n| *n == name).unwrap_or(0) as i32
+}
+
+fn io_type(name: &str) -> i32 {
+    ["Electric", "Fluidic", "Kinetic", "Generic", "Industrial"].iter().position(|n| *n == name).unwrap_or(0) as i32
+}
+
+/// The prefab's slots, unwired.
+fn template(fields: &Map<String, Value>) -> ProtoIo {
+    let slots = |k: &str| -> Vec<ProtoSlot> {
+        fields.get(k).and_then(Value::as_array).map_or_else(Vec::new, |a| {
+            a.iter()
+                .map(|s| ProtoSlot {
+                    nice_name: Some(s.get("niceName").and_then(Value::as_str).unwrap_or("").to_owned()),
+                    r#type: io_type(s.get("type").and_then(Value::as_str).unwrap_or("")),
+                    colour: colour(s.get("wireColour").and_then(Value::as_str).unwrap_or("")),
+                    line_thickness: s.get("lineThickness").and_then(Value::as_f64).unwrap_or(0.0) as f32,
+                    ..Default::default()
+                })
+                .collect()
+        })
+    };
+    let num = |k: &str| fields.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+    // DoorManipulator.Save's powerAction (DoorEffect), CardReader.Save's accessLevel/Duration
+    let door = fields.get("powerAction").and_then(Value::as_str).and_then(|s| rsf_io::prefab::DOOR_EFFECT.iter().position(|n| *n == s));
+    ProtoIo {
+        inputs: slots("inputs"),
+        outputs: slots("outputs"),
+        generic_int1: door.map_or(num("accessLevel") as i32, |d| d as i32),
+        generic_float1: num("accessDuration") as f32,
+        ..Default::default()
+    }
+}
+
+/// port: IOEntity.Load(fromDisk) — the saved outputs replace the prefab's (a different non-zero
+/// count resizes them); `IOSlot.Clear` on a lineless one is overwritten by the saved ref right
+/// after, so every wire stays. Then the classes' generic fields.
+#[crate::probe::hit]
+fn load(node: &mut Node, saved: &ProtoIo, proto: &mut ProtoIo) {
+    let n = saved.outputs.len();
+    if n > 0 && n != node.outputs.len() {
+        let blank = Slot { connected: None, connected_to_slot: 0, ty: IoType::Electric, main_power_slot: false, root_connections_only: false };
+        node.outputs.resize(n, blank);
+        proto.outputs.resize_with(n, Default::default);
+    }
+    for (k, c) in saved.outputs.iter().enumerate() {
+        let (Some(s), Some(p)) = (node.outputs.get_mut(k), proto.outputs.get_mut(k)) else { continue };
+        s.ty = IoType::from_i64(c.r#type.into()).unwrap_or(s.ty);
+        s.connected = (c.connected_id.0 != 0).then_some(c.connected_id.0);
+        s.connected_to_slot = c.connected_to_slot;
+        *p = c.clone();
+    }
+    // vanilla rebuilds inputs from the far end's Init; a far end rsf-io lacks has none, so the
+    // saved refs stand in (Init rewrites the same values where it runs)
+    for (k, c) in saved.inputs.iter().enumerate() {
+        let (Some(s), Some(p)) = (node.inputs.get_mut(k), proto.inputs.get_mut(k)) else { continue };
+        s.connected = (c.connected_id.0 != 0).then_some(c.connected_id.0);
+        s.connected_to_slot = c.connected_to_slot;
+        p.origin_position = c.origin_position.clone();
+        p.origin_rotation = c.origin_rotation.clone();
+    }
+    if let (Kind::DoorManipulator(d), id) = (&mut node.kind, saved.generic_ent_ref1.0) {
+        d.target_door = (id != 0).then_some(id);
+    }
+    let (i1, f1, f2) = (saved.generic_int1, saved.generic_float1, saved.generic_float2);
+    match &mut node.kind {
+        Kind::Battery(b) => b.rust_watt_seconds = f1,
+        Kind::Timer(t) => (t.time_passed, t.timer_length) = (f1, f2),
+        Kind::Branch { branch_amount } => *branch_amount = i1,
+        Kind::RfBroadcaster { frequency } | Kind::RfReceiver { frequency } => *frequency = i1,
+        Kind::PressButton(p) => p.press_duration = f1,
+        Kind::DoorManipulator(d) => d.power_action = i1,
+        Kind::CardReader => (proto.generic_int1, proto.generic_float1) = (i1, f1),
+        Kind::CustomDoor(c) => {
+            proto.generic_int1 = i1;
+            c.target_door = (saved.generic_ent_ref1.0 != 0).then_some(saved.generic_ent_ref1.0);
+        }
+        _ => {}
+    }
+}
+
+/// port: IOEntity.ServerInit (and ElectricBattery's `DischargeQueue.Add`) — a node for a class
+/// rsf-io ports; `Spawn`'s `Init` unless a save is loading (then [`post_server_load`]).
+#[crate::probe::hit]
+pub fn server_init(world: &mut World, e: Entity) {
+    let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
+    let Some(p) = ctx::prefab(world, e) else { return };
+    let Some(fields) = p.io.clone() else { return };
+    let Some(mut node) = rsf_io::prefab::node_of_prefab(id, &p.type_name, &fields) else { return };
+    node.flags = ctx::flags(world, e);
+    let mut proto = template(&fields);
+    let saved = world.get::<SavedRecord>(e).and_then(|r| r.0.io_entity.as_deref().cloned());
+    if let Some(s) = &saved {
+        load(&mut node, s, &mut proto);
+    }
+    let receiver = matches!(node.kind, Kind::RfReceiver { .. });
+    let battery = matches!(node.kind, Kind::Battery(_));
+    let owners = node.outputs.iter().map(|s| s.connected).collect();
+    world.entity_mut(e).insert(IoProto(proto, owners));
+    world.get_resource_or_init::<IoState>().ents.insert(id, e);
+    let loading = world.get_resource::<crate::stability::LoadingSave>().is_some();
+    with_io(world, |io| {
+        io.nodes.insert(id, node);
+        if battery {
+            io.discharge.push(id);
+        }
+        if receiver && saved.is_some() {
+            rsf_io::rf::receiver_signal_update(io, id, false);
+        }
+        if !loading {
+            rsf_io::conn::init(io, id);
+        }
+    });
+}
+
+/// port: IOEntity.PostServerLoad → Init, for every loaded node in net id order.
+#[crate::probe::hit]
+pub fn post_server_load(world: &mut World) {
+    if world.get_resource::<IoState>().is_none() {
+        return;
+    }
+    with_io(world, |io| {
+        let ids: Vec<u64> = io.nodes.keys().copied().collect();
+        // a wire into a slot its far end lacks would index out of range: dropped
+        for &id in &ids {
+            for k in 0..io.n(id).outputs.len() {
+                let s = &io.n(id).outputs[k];
+                let to = s.connected_to_slot;
+                if s.connected.and_then(|c| io.nodes.get(&c)).is_some_and(|n| to < 0 || to as usize >= n.inputs.len()) {
+                    io.m(id).outputs[k].clear();
+                }
+            }
+        }
+        for id in ids {
+            rsf_io::conn::init(io, id);
+        }
+        rsf_io::tick::settle(io);
+    });
+}
+
+/// port: IOEntity.DoServerDestroy → Shutdown; the node leaves the graph (its invokes and the
+/// discharge queue with it).
+#[crate::probe::hit]
+pub fn on_kill(world: &mut World, e: Entity) {
+    let Some(id) = super::node_id(world, e) else { return };
+    with_io(world, |io| {
+        rsf_io::rf::do_server_destroy(io, id);
+        rsf_io::conn::shutdown(io, id);
+        io.m(id).destroyed = true;
+        io.invokes.forget(id);
+        io.discharge.retain(|&b| b != id);
+        // the client has its EntityDestroy; SendNetworkUpdate* skip a destroyed entity
+        io.sends.retain(|&(s, _)| s != id);
+    });
+    if let Some(mut s) = world.get_resource_mut::<IoState>() {
+        s.io.nodes.remove(&id);
+        s.ents.remove(&id);
+    }
+}

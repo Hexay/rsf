@@ -3,10 +3,30 @@
 `crates/rsf-server/src/deployable/`: client RPCs on deployables, IO entities and their held
 tools that no other module handles. Citations: build 26139947 (`out/decomp/26139947/src/`).
 
-Power flow is ported engine-free in `crates/rsf-io` (IOEntity propagation and work queue,
-batteries, gates, splitter/branch, switches, timer, generator, door controllers, lights), checked
-against vanilla vectors (`task vectors`, docs/net/PROBES.md § Vectors). Not yet wired into the
-server: the `electric/` replies below still assume nothing is powered.
+Power flow is ported engine-free in `crates/rsf-io`, checked against vanilla vectors (`task
+vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
+
+## IO graph (`crates/rsf-server/src/io/`)
+
+- `IoState` holds the graph by net id. A node exists for a class `rsf_io::kind::of_type` ports
+  (truth entities.json fields → `rsf_io::prefab`); other IO classes stay flag-only and their
+  wires are invisible to the graph.
+- Life: `ServerInit` creates the node (+ `Load(fromDisk)`: outputs, generic fields) and runs
+  `Init` unless a save loads (then `PostServerLoad` in net id order); a kill runs `Shutdown`.
+  After a load `rsf_io::tick::settle` rebuilds the unsaved energies with saved flags kept, and
+  infers staged monument generators (their per-instance `requiredPowergridStage` is not in
+  truth) from consumers saved unpowered — see its doc.
+- Frame: discharge queue + `ProcessQueue` at the end of Inbound's update chain, IO invokes last
+  (`LateUpdate`). Every `with_io` call ends by copying node flags onto the entity
+  (`OnFlagsChanged`) and sending the graph's recorded sends (EntityFlags, queued or immediate
+  updates); `base::flags::set_local` mirrors ECS flag changes back.
+- Save: `io::save` writes `ioEntity` from the node plus `IoProto` (slot names, colours, lines).
+- WireTool (`io/wire*.rs`): WireStarted, MakeConnection, RequestClear (+ reconnect message),
+  CancelPendingWire, RequestChangeColor. Not ported: monument IO triggers, door line anchors,
+  parenting/boat checks, industrial line of sight, RequestClear's LOS/visibility.
+- Not wired: door manipulator pairing (`FindDoor`), fuse items for `ItemBasedFlowRestrictor`,
+  powergrid stages (beyond the load inference), detonators as RF broadcasters; the graph's RNG (battery invoke jitter) is
+  its own stream.
 
 ## Dispatch (`mod.rs`, `ctx.rs`; `rpc_surface/`)
 

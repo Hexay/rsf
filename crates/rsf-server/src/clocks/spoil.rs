@@ -6,6 +6,7 @@ use std::collections::HashMap;
 
 use bevy_ecs::component::Mutable;
 use bevy_ecs::prelude::*;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::base::mailbox::MailboxInput;
 use crate::combat::corpse::PlayerCorpse;
@@ -86,13 +87,14 @@ fn food(defs: Option<&ItemDefinitions>, i: &Item) -> bool {
     defs.is_none_or(|d| d.get(i.itemid).is_some_and(|d| d.spoil_hours.is_some()))
 }
 
-fn uids(defs: Option<&ItemDefinitions>, c: &ItemContainer, out: &mut Vec<u64>) {
+/// The food among `c`'s items (deep) whose uid is in `want`, as holder `(e, h)`.
+fn uids(defs: Option<&ItemDefinitions>, want: &FxHashSet<u64>, c: &ItemContainer, at: &mut Holders, e: Entity, h: Holder) {
     for i in &c.items {
-        if food(defs, i) {
-            out.push(i.uid);
+        if want.contains(&i.uid) && food(defs, i) {
+            at.insert(i.uid, (e, h));
         }
         if let Some(c) = &i.contents {
-            uids(defs, c, out);
+            uids(defs, want, c, at, e, h);
         }
     }
 }
@@ -108,31 +110,33 @@ enum Holder {
     World,
 }
 
-type Holders = HashMap<u64, (Entity, Holder)>;
+/// Lookups only (never iterated), so the hasher's order does not matter.
+type Holders = FxHashMap<u64, (Entity, Holder)>;
 
-fn scan<C: Component>(world: &mut World, at: &mut Holders, h: Holder, cs: fn(&C) -> Vec<&ItemContainer>) {
+type Each<'a> = &'a mut dyn FnMut(&ItemContainer);
+
+fn scan<C: Component>(world: &mut World, want: &FxHashSet<u64>, at: &mut Holders, h: Holder, cs: fn(&C, Each)) {
     with_query::<(Entity, &C), (), _>(world, |q, w| {
         let defs = w.get_resource::<ItemDefinitions>();
         for (e, c) in q.iter(w) {
-            let mut v = Vec::new();
-            cs(c).into_iter().for_each(|c| uids(defs, c, &mut v));
-            at.extend(v.into_iter().map(|u| (u, (e, h))));
+            cs(c, &mut |c| uids(defs, want, c, at, e, h));
         }
     });
 }
 
-fn holders(world: &mut World) -> Holders {
-    let mut at = HashMap::new();
-    scan::<LootInventory>(world, &mut at, Holder::Loot, |c| vec![&c.0]);
-    scan::<CustomerInventory>(world, &mut at, Holder::Customer, |c| vec![&c.0]);
-    scan::<MailboxInput>(world, &mut at, Holder::Mailbox, |c| vec![&c.0]);
-    scan::<HorseInventories>(world, &mut at, Holder::Horse, |c| vec![&c.0, &c.1]);
-    scan::<PlayerInventory>(world, &mut at, Holder::Player, |c| c.containers.0.iter().collect());
-    scan::<PlayerCorpse>(world, &mut at, Holder::Corpse, |c| c.containers.iter().collect());
-    scan::<WorldItem>(world, &mut at, Holder::World, |c| c.0.contents.as_deref().into_iter().collect());
+/// Where each food item of `want` is; a uid held twice keeps the last holder scanned.
+fn holders(world: &mut World, want: &FxHashSet<u64>) -> Holders {
+    let mut at = Holders::default();
+    scan::<LootInventory>(world, want, &mut at, Holder::Loot, |c, f| f(&c.0));
+    scan::<CustomerInventory>(world, want, &mut at, Holder::Customer, |c, f| f(&c.0));
+    scan::<MailboxInput>(world, want, &mut at, Holder::Mailbox, |c, f| f(&c.0));
+    scan::<HorseInventories>(world, want, &mut at, Holder::Horse, |c, f| [&c.0, &c.1].into_iter().for_each(f));
+    scan::<PlayerInventory>(world, want, &mut at, Holder::Player, |c, f| c.containers.0.iter().for_each(f));
+    scan::<PlayerCorpse>(world, want, &mut at, Holder::Corpse, |c, f| c.containers.iter().for_each(f));
+    scan::<WorldItem>(world, want, &mut at, Holder::World, |c, f| c.0.contents.as_deref().into_iter().for_each(f));
     with_query::<(Entity, &WorldItem), (), _>(world, |q, w| {
         let defs = w.get_resource::<ItemDefinitions>();
-        at.extend(q.iter(w).filter(|(_, wi)| food(defs, &wi.0)).map(|(e, wi)| (wi.0.uid, (e, Holder::World))));
+        at.extend(q.iter(w).filter(|(_, wi)| want.contains(&wi.0.uid) && food(defs, &wi.0)).map(|(e, wi)| (wi.0.uid, (e, Holder::World))));
     });
     at
 }
@@ -174,7 +178,8 @@ pub fn spoil(world: &mut World, pending: &mut HashMap<u64, Vec<f32>>, jobs: &[(u
     if jobs.is_empty() && pending.is_empty() {
         return;
     }
-    let at = holders(world);
+    let want: FxHashSet<u64> = pending.keys().copied().chain(jobs.iter().map(|j| j.0)).collect();
+    let at = holders(world, &want);
     let mut run: Vec<(u64, f32)> = Vec::new();
     pending.retain(|uid, dts| {
         let found = at.contains_key(uid);

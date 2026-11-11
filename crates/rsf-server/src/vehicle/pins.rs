@@ -128,10 +128,10 @@ pub fn frame(world: &mut World) {
 #[crate::probe::hit]
 fn push(world: &mut World, userid: u64, p: &PushPin) {
     let mut q = world.query::<(&crate::entity::player::Player, &Networkable, &Transform)>();
+    // the connected one: an owner-less player of the same userid may come first in query order
     let Some((conn, id, pos)) = q
         .iter(world)
-        .find(|(pl, _, _)| pl.userid == userid)
-        .and_then(|(pl, n, tf)| Some((pl.owner?, n.id, tf.position)))
+        .find_map(|(pl, n, tf)| Some((pl.owner.filter(|_| pl.userid == userid)?, n.id, tf.position)))
     else {
         return;
     };

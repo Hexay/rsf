@@ -12,6 +12,8 @@ pub use raycast::{MeshHit, raycast_physx};
 pub use sweep::sweep_sphere_physx;
 pub(crate) use triangle::intersect_ray_triangle;
 
+use std::sync::OnceLock;
+
 use crate::bvh::Bvh;
 use crate::math::{Aabb, Vec3};
 
@@ -19,7 +21,8 @@ use crate::math::{Aabb, Vec3};
 pub struct TriMesh {
     vertices: Vec<Vec3>,
     triangles: Vec<[u32; 3]>,
-    bvh: Bvh,
+    /// Built on first query: a world loads thousands of meshes and a replay touches few.
+    bvh: OnceLock<Bvh>,
     local_bounds: Aabb,
     geom_epsilon: f32,
 }
@@ -38,9 +41,20 @@ impl TriMesh {
         }
         let local_bounds = Aabb::of_points(vertices.iter().copied());
         let geom_epsilon = geom_epsilon(&local_bounds);
-        let boxes: Vec<Aabb> = triangles
+        Some(TriMesh {
+            vertices,
+            triangles,
+            bvh: OnceLock::new(),
+            local_bounds,
+            geom_epsilon,
+        })
+    }
+
+    fn build_bvh(&self) -> Bvh {
+        let boxes: Vec<Aabb> = self
+            .triangles
             .iter()
-            .map(|t| Aabb::of_points(t.iter().map(|&i| vertices[i as usize])))
+            .map(|t| Aabb::of_points(t.iter().map(|&i| self.vertices[i as usize])))
             .collect();
         // The enlarged triangle test accepts up to `geomEpsilon * edge` outside a triangle; the
         // `1e-5` relative term covers the slab test's own rounding.
@@ -48,15 +62,8 @@ impl TriMesh {
             .iter()
             .map(|b| b.extent().max_element())
             .fold(0.0f32, f32::max);
-        let max_abs = geom_epsilon * (2.0f32).powi(22);
-        let bvh = Bvh::build(&boxes, geom_epsilon * 2.0 * longest + max_abs * 1e-5 + 1e-6);
-        Some(TriMesh {
-            vertices,
-            triangles,
-            bvh,
-            local_bounds,
-            geom_epsilon,
-        })
+        let max_abs = self.geom_epsilon * (2.0f32).powi(22);
+        Bvh::build(&boxes, self.geom_epsilon * 2.0 * longest + max_abs * 1e-5 + 1e-6)
     }
 
     pub fn vertices(&self) -> &[Vec3] {
@@ -80,11 +87,11 @@ impl TriMesh {
     }
 
     pub(crate) fn bvh(&self) -> &Bvh {
-        &self.bvh
+        self.bvh.get_or_init(|| self.build_bvh())
     }
 
     pub fn memory_bytes(&self) -> usize {
-        self.vertices.capacity() * 12 + self.triangles.capacity() * 12 + self.bvh.memory_bytes()
+        self.vertices.capacity() * 12 + self.triangles.capacity() * 12 + self.bvh().memory_bytes()
     }
 }
 

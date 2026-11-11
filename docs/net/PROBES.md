@@ -132,8 +132,9 @@ offline in milliseconds (no vanilla, no replay, no gate).
   `*` over a collection), `graph` = edge paths (entity, net id or lists of those) walked BFS from
   `this` and entity args, ≤ 64 nodes; a static fn starts at the entities its `statics` hold;
   `statics` = static fields/convars (`Type.field.path`), `clock` (Time.time, realtime, frameCount),
-  `rng` (UnityEngine.Random state), `invokes` (pending Invoke names per node), `overrides` (also
-  patch every subclass override, recorded as `Sub.Method`), `like` (copy those keys from a probe).
+  `rng` (UnityEngine.Random state), `invokes` (pending Invoke names per node), `roots` (statics
+  whose entities join the walk's start, e.g. `RFManager._listeners`), `overrides` (also patch
+  every subclass override, recorded as `Sub.Method`), `like` (copy those keys from a probe).
 - Record: the usual call record plus `pre` / `post` = `{nodes:[{id,type,v,inv}], s, clk, rng}`; post
   re-walks pre's nodes (a fn may cut the edges or empty the statics it started from). A call over
   `cap` writes `{"skip":true}` so nesting survives. probe.jsonl stops at `RSF_PROBE_MAX_MB`
@@ -150,4 +151,14 @@ offline in milliseconds (no vanilla, no replay, no gate).
   every field vanilla wrote, nothing it kept, same statics, invokes, RNG state, return and callee
   sequence (args + returns). `task vectors` = `crates/rsf-io/tests/vectors.rs` (must have 0 fails).
   A port skips what it can't model (class not ported — reached only when dispatched to —, physics,
-  graph at the cap) and says why in the table.
+  graph at the cap) and says why in the table. `Port::normalize_static` maps a vanilla static to
+  what the port models (rsf-io: the powergrid inputs → `powerline_energy`).
+
+## World check (T4)
+
+The same scenario on ours and on deterministic vanilla, end states diffed directly (no pins):
+`rsf.dumpio` (last scenario line) logs `[rsf-tap] io <tag> <type> <currentEnergy> <flags>
+<rustWattSeconds bits>` per live tagged IO entity. Vanilla: `OUT=out/io-world FRAMES=2600
+RSF_SCENARIO=$(realpath data/scenarios/electricity.txt) tools/locked.sh vanilla sh
+tools/determinism-run.sh`; ours + diff: `task io:world` (`tests/io_world.rs`, the scenario at
+1/32 s frames, `RSF_IO_WORLD` = another server.log).

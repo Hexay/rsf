@@ -18,6 +18,7 @@ namespace Rsf.Tap
         public (string Key, string[] Members, string Base)[] State;
         public string[][] Graph;
         public (string Key, Func<object> Get)[] Statics;
+        public Func<object>[] Roots;
         public bool Clock, Rng, Invokes;
 
         public const int MaxNodes = 64;
@@ -32,6 +33,7 @@ namespace Rsf.Tap
                     ? (p, (string[])null, p.Substring(1)) : (p, p.Split('.'), (string)null)).ToArray(),
                 Graph = s.Graph.Select(Rel).Select(p => p.Split('.')).ToArray(),
                 Statics = s.Statics.Select(p => (p, ProbeValue.Static(p) ?? Missing(p))).ToArray(),
+                Roots = s.Roots.Select(p => ProbeValue.Static(p) ?? Missing(p)).ToArray(),
                 Clock = s.Clock,
                 Rng = s.Rng,
                 Invokes = s.Invokes,
@@ -96,6 +98,9 @@ namespace Rsf.Tap
             if (self != null) yield return self;
             foreach (var a in args)
                 if (a is BaseNetworkable) yield return a;
+            foreach (var r in v.Roots)
+                foreach (var t in Targets(r()))
+                    yield return t;
             if (self == null && v.Graph.Length > 0)
                 foreach (var s in v.Statics)
                     foreach (var t in Targets(s.Get()))

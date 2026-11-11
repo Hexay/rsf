@@ -81,6 +81,7 @@ pub fn set_local(world: &mut World, e: Entity, flag: i32, on: bool) -> bool {
     {
         b.flags = new;
     }
+    crate::io::mirror_flags(world, e, new);
     super::on_flags_changed(world, e, old, new);
     true
 }

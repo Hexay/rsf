@@ -90,6 +90,9 @@ pub fn take_due(world: &mut World) -> Vec<(u64, f32, Entity, Invoke)> {
     let mut due = Vec::new();
     with_query::<(Entity, &super::Networkable, &mut Invokes), (), _>(world, |q, world| {
         for (e, net, mut inv) in q.iter_mut(world) {
+            if inv.0.iter().all(|&(at, _)| at > now) {
+                continue;
+            }
             inv.0.retain(|&(at, kind)| {
                 let fire = at <= now;
                 if fire {

@@ -105,7 +105,7 @@ pub fn add_schedules(world: &mut World) {
             )
                 .chain(),
             crate::populate::pinned::frame,
-            (crate::animal::puppet::frame, crate::vehicle::frame, crate::parent::trigger::frame).chain(),
+            (crate::animal::puppet::frame, crate::vehicle::frame, crate::parent::trigger::frame, crate::io::frame).chain(),
             (
                 admission::gather_players_to_update,
                 crate::occlusion::update,
@@ -123,6 +123,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::entity::holster::watch_holdables,
                 crate::spawn_group::tick::mid_frame,
                 crate::entity::invoke_handler::late_update,
+                crate::io::late_update,
                 crate::spawn_group::tick::end_of_frame,
             )
                 .chain(),

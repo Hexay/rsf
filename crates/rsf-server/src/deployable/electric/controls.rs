@@ -27,8 +27,11 @@ pub fn set_branch_off_power(world: &mut World, rpc: &Rpc) -> Result<(), RpcError
     if !can_build(world, rpc.player) {
         return Ok(());
     }
-    let _power = rpc.read().i32().or_kick(rpc)?.clamp(1, 10_000_000);
-    ctx::update(world, rpc.target);
+    let power = rpc.read().i32().or_kick(rpc)?.clamp(1, 10_000_000);
+    match crate::io::node_id(world, rpc.target) {
+        Some(id) => crate::io::with_io(world, |io| rsf_io::dividers::branch_set_branch_off_power(io, id, power)),
+        None => ctx::update(world, rpc.target),
+    }
     Ok(())
 }
 
@@ -40,14 +43,24 @@ pub fn set_timer_time(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     }
     let f = rpc.read().f32().or_kick(rpc)?;
     if f.is_finite() {
+        if let Some(id) = crate::io::node_id(world, rpc.target) {
+            crate::io::with_io(world, |io| {
+                if let rsf_io::kind::Kind::Timer(t) = &mut io.m(id).kind {
+                    t.timer_length = f;
+                }
+            });
+        }
         ctx::update(world, rpc.target);
     }
     Ok(())
 }
 
-/// port: TimerSwitch.SVSwitch → SwitchPressed — starts only when powered: never, unwired.
+/// port: TimerSwitch.SVSwitch → SwitchPressed — starts only when powered.
 #[crate::probe::hit]
-pub fn timer_sv_switch(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
+pub fn timer_sv_switch(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if let Some(id) = crate::io::node_id(world, rpc.target) {
+        crate::io::with_io(world, |io| rsf_io::switches::timer_switch_pressed(io, id));
+    }
     Ok(())
 }
 
@@ -83,6 +96,10 @@ pub fn counter_toggle_display(world: &mut World, rpc: &Rpc) -> Result<(), RpcErr
 #[crate::probe::hit]
 pub fn rpc_press(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
+    if let Some(id) = crate::io::node_id(world, e) {
+        crate::io::with_io(world, |io| rsf_io::monument::press_press(io, id));
+        return Ok(());
+    }
     if ctx::has(world, e, ON) {
         return Ok(());
     }

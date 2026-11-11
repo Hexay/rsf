@@ -5005,6 +5005,7 @@ dependencies = [
  "rayon",
  "rsf-assets",
  "rsf-map",
+ "rustc-hash 2.1.3",
 ]
 
 [[package]]
@@ -5051,6 +5052,7 @@ dependencies = [
  "rsf-antihack",
  "rsf-client",
  "rsf-farm",
+ "rsf-io",
  "rsf-map",
  "rsf-net",
  "rsf-physics",

@@ -127,11 +127,8 @@ pub fn next_due(world: &World) -> Option<std::time::Duration> {
 /// where they are; a world item loses its stuck flag and falls (`item_physics`).
 #[crate::probe::hit]
 fn orphans(world: &mut World) {
-    let all: Vec<(Entity, Entity)> = world
-        .query::<(Entity, &Parented)>()
-        .iter(world)
-        .map(|(e, p)| (e, p.parent))
-        .collect();
+    let all: Vec<(Entity, Entity)> =
+        crate::entity::net_cached::with_query::<(Entity, &Parented), (), _>(world, |q, world| q.iter(world).map(|(e, p)| (e, p.parent)).collect());
     let lost = all.into_iter().filter(|&(_, p)| world.get_entity(p).is_err());
     for (e, _) in lost.collect::<Vec<_>>() {
         if world.get::<explosive::Explosive>(e).is_some() {

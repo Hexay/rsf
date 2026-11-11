@@ -1,7 +1,7 @@
 //! Colliders that move: server entities. A uniform XZ hash grid, because entities are small and
 //! churn (spawn, move, despawn) far more often than anything would rebuild a tree.
 
-use std::collections::HashMap;
+use rustc_hash::FxHashMap;
 
 use crate::math::{Aabb, Vec3, inverse_dir};
 use crate::shape::{Collider, Geom};
@@ -34,7 +34,8 @@ pub(crate) struct DynamicSet {
     slots: Vec<Option<Slot>>,
     generations: Vec<u32>,
     free: Vec<u32>,
-    grid: HashMap<Cell, Vec<u32>>,
+    /// Looked up by cell only, never iterated in an order that matters.
+    grid: FxHashMap<Cell, Vec<u32>>,
     /// Union of every box ever inserted; bounds a ray's walk. Never shrinks.
     extent: Option<Aabb>,
     live: usize,
@@ -163,6 +164,20 @@ impl DynamicSet {
             }
         }
         self.resolve(ids, |aabb| aabb.intersects(query))
+    }
+
+    /// `f` on each live collider whose box meets `query`, once per cell it shares with it (no
+    /// allocation, no order).
+    pub(crate) fn for_each_near(&self, query: &Aabb, mut f: impl FnMut(&Collider)) {
+        for c in cells(query) {
+            for &i in self.grid.get(&c).into_iter().flatten() {
+                if let Some(slot) = &self.slots[i as usize]
+                    && slot.aabb.intersects(query)
+                {
+                    f(&slot.collider);
+                }
+            }
+        }
     }
 
     /// Live colliders in the cells a ray inflated by `inflate` crosses within `max`, each once.
