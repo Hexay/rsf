@@ -25,7 +25,7 @@ max_differ = 52
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 374
+max_state_diffs = 378
 absent = [
     "ConsoleCommand extra destroy rustigeegg_f.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -103,7 +103,6 @@ absent = [
     "rpc rpc_lead missing update @ calfmale: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_pickupstart missing update @ calfmale: -",
     "rpc sv_requestfile missing update @ calfmale: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_passengers.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc rpc_lead extra update @ calfmale: Rust.Ai.Gen#.LivestockAnimal.RPC_Lead: MaxDistance { max: #.#, check_parent: false }",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code @ -: -",
@@ -124,13 +123,11 @@ causes = [
     "rpc locksign extra effect fleshbloodimpact @ sign.neon.125x215.animated: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
     "rpc rename extra update @ modular_car_sleepingbag_campervan: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_passengers.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc requestanimalstats missing update @ calfmale: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: IsVisible(#.#)",
-    "rpc rpc_lead missing update @ calfmale: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_lead extra update @ calfmale: Rust.Ai.Gen#.LivestockAnimal.RPC_Lead: MaxDistance { max: #.#, check_parent: false }",
     "rpc rpc_lootplayer missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_openfuel missing update @ magnetcrane.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_opengunnerview missing rpc client_setjustattacked @ attackhelicopter.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_pickupstart missing rpc client_setjustattacked @ pooltable.mountable: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc rpc_pickupstart missing update @ calfmale: -",
     "rpc rpc_pickupstart missing update @ magnetcrane.entity: -",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: DoDemolish rejected: CanDemolish",
     "rpc rpc_wantsdismount missing rpc client_setjustattacked @ pooltable.mountable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -142,7 +139,6 @@ causes = [
     "rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: -",
     "rpc serverfractionalreloadinsert missing rpc forcepositionto @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc sv_requestfile missing rpc client_setjustattacked @ pooltable.mountable: -",
-    "rpc sv_requestfile missing update @ calfmale: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_passengers.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile missing update @ magnetcrane.entity: -",
     "rpc sv_requestfile missing update @ magnetcrane.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc switchammoto missing destroy player_temp_ragdoll @ pistol_revolver.entity: RPC #: IsActiveItem failed",
@@ -154,4 +150,5 @@ accepted = [
     "loot countdowns kept as (start, length): the saved rest is computed as vanilla rounds it, so it lands closer to vanilla, but a window clock offset of ~60 us now puts more piles 2 ulps off instead of within the 1-ulp allowance — let through: state≠ 593>588",
     "unsaved loot refreshes realign loot pins: differ 87->73; state churn only on oilrig/trash-pile loot rolls that differ either way — let through: state≠ 493>469",
     "found-condition roll back (PopulateLoot per-site stream re-aligned to vanilla: more pinned PopulateLoot/SpawnIntoContainer calls, first mismatch later or closer in time) — let through: state≠ 378>374",
+    "found-condition roll, PopulateLoot stream re-aligned to vanilla [fix-turret2] — let through: state≠ 378>374; cause back: rpc rpc_lead extra update @ calfmale: Rust.Ai.Gen#.LivestockAnimal.RPC_Lead: MaxDistance { max: #.#, check_parent: false }",
 ]

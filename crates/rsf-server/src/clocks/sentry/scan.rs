@@ -31,7 +31,8 @@ const SOLID: i32 = rsf_physics::layers::mask::SOLID;
 #[crate::probe::hit]
 pub fn aim_offset(world: &World, t: Entity) -> Vec3 {
     let Some(p) = world.get::<Player>(t) else {
-        return center_point(world, t);
+        // an NPC is a BasePlayer: its eyes (never asleep or wounded here)
+        return if crate::npc::is(world, t) { eyes_position(world, t) } else { center_point(world, t) };
     };
     let at = position(world, t).unwrap_or_default();
     if p.has(flags::SLEEPING) {
@@ -63,6 +64,11 @@ fn ignore(world: &World, e: Entity) -> bool {
 
 /// port: AutoTurret.ShouldTarget (no pets or controlled drones here)
 #[crate::probe::hit]
+/// `as BasePlayer`: a player or a player-type NPC.
+pub fn base_player(world: &World, e: Entity) -> bool {
+    world.get::<Player>(e).is_some() || crate::npc::is(world, e)
+}
+
 pub fn should_target(world: &World, e: Entity) -> bool {
     !["AutoTurret", "RidableHorse", "LivestockAnimal"].iter().any(|c| ctx::is(world, e, c))
 }
@@ -141,11 +147,11 @@ pub fn object_visible_from(world: &World, e: Entity, eye: Vec3, sight_range: f32
     if dist > sight_range {
         return None;
     }
-    let rays = if world.get::<Player>(obj).is_some() { 3 } else { 1 };
+    let rays = if base_player(world, obj) { 3 } else { 1 };
     for (i, off) in VISIBILITY_OFFSETS.iter().enumerate().take(rays) {
         let dir = unity::normalized_v(at + side * *off - eye);
         for (_, hit) in trace_all(world, eye, dir, dist * 1.1, SOLID) {
-            if hit.is_some_and(|h| h == e || (h != obj && world.get::<Player>(h).is_some())) {
+            if hit.is_some_and(|h| h == e || (h != obj && base_player(world, h))) {
                 continue;
             }
             if hit == Some(obj) {

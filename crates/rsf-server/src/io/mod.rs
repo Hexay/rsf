@@ -50,8 +50,13 @@ pub fn with_io<R>(world: &mut World, f: impl FnOnce(&mut Io) -> R) -> R {
     if !missing.is_empty() {
         door::find_requested(world, missing);
     }
-    if !host.is_empty() {
-        fuse::run_host_invokes(world, host);
+    for (id, method) in host {
+        let Some(e) = world.resource::<IoState>().ents.get(&id).copied() else { continue };
+        match method {
+            rsf_io::turret::SET_ONLINE_NOTIFY => crate::autoturret::spin::on_added_removed(world, e, true),
+            rsf_io::turret::SET_OFFLINE_NOTIFY => crate::autoturret::spin::on_added_removed(world, e, false),
+            _ => fuse::tick_decay(world, e),
+        }
     }
     r
 }

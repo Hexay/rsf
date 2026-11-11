@@ -46,6 +46,11 @@ pub enum Invoke {
     Livestock(crate::livestock::Timer),
     /// `BaseEntity.SendPackedSyncVarQueue` (`super::sync_vars`)
     SendSyncVars,
+    /// `SpinUpWeapon.SetFullySpun` / `StopMainTrigger` (`autoturret::spin`)
+    SetFullySpun,
+    StopMainTrigger,
+    /// `BaseProjectile.ServerUse`'s delayed `ProcessHit` (`autoturret::fire::DelayedHits`)
+    DelayedHits,
 }
 
 impl Invoke {

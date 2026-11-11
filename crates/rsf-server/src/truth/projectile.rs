@@ -56,6 +56,8 @@ pub struct WeaponFields {
     pub turret_damage_scale: f32,
     pub large_turret_weapon: bool,
     pub turret_reload_duration_override: f32,
+    /// `SpinUpWeapon.spinUpTime`: set for the `ITurretNotify` guns (the minigun).
+    pub spin_up_time: Option<f32>,
 }
 
 /// A `Projectile` prefab.
@@ -205,6 +207,7 @@ pub fn weapon(v: &Value, chain: &[String]) -> Option<WeaponFields> {
         turret_damage_scale: f(v, "turretDamageScale", 0.35),
         large_turret_weapon: b(v, "largeTurretWeapon", false),
         turret_reload_duration_override: f(v, "turretReloadDurationOverride", -1.0),
+        spin_up_time: chain.iter().any(|c| c == "SpinUpWeapon").then(|| f(v, "spinUpTime", 1.0)),
     })
 }
 

@@ -1,0 +1,45 @@
+# Player AutoTurrets with targets (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame> <command>`.
+# Small map (out/m2-26139947), the flat shore at z 90..125 where nothing static stands between
+# eye and target; lanes 45+ m apart (beyond each other's 30 m sight), each a generator wired to a
+# turret facing +z with an AK and 60 rounds. AI is off so the NPCs stand.
+# A: a scarecrow 10 m ahead (target, shot). B: peacekeeper; a scientist (not hostile: ignored),
+# then a scarecrow (hostile: shot). C: an authed scientist (ignored), a scarecrow at 35 m (out of
+# range). D: a scarecrow behind a high stone wall (not visible).
+# Each `rsf.dumpio` block: `ent` (pose, health, eyes, userID), `io`, `turret` lines per tag.
+1 ai.think false
+32 rsf.spawn ga assets/prefabs/deployable/playerioents/generators/generator.small.prefab 13 90
+32 rsf.spawn ta assets/prefabs/npc/autoturret/autoturret_deployed.prefab 15 90
+32 rsf.spawn gb assets/prefabs/deployable/playerioents/generators/generator.small.prefab 58 90
+32 rsf.spawn tb assets/prefabs/npc/autoturret/autoturret_deployed.prefab 60 90
+32 rsf.spawn gc assets/prefabs/deployable/playerioents/generators/generator.small.prefab 118 90
+32 rsf.spawn tc assets/prefabs/npc/autoturret/autoturret_deployed.prefab 120 90
+32 rsf.spawn gd assets/prefabs/deployable/playerioents/generators/generator.small.prefab -77 90
+32 rsf.spawn td assets/prefabs/npc/autoturret/autoturret_deployed.prefab -75 90
+32 rsf.spawn wd assets/prefabs/building/wall.external.high.stone/wall.external.high.stone.prefab -75 95
+36 rsf.spawn sa assets/prefabs/npc/scarecrow/scarecrow.prefab 15 100
+36 rsf.spawn ib assets/rust.ai/agents/npcplayer/humannpc/scientist/scientistnpc_full_any.prefab 60 100
+36 rsf.spawn ic assets/rust.ai/agents/npcplayer/humannpc/scientist/scientistnpc_full_any.prefab 120 100
+36 rsf.spawn sc assets/prefabs/npc/scarecrow/scarecrow.prefab 120 125
+36 rsf.spawn sd assets/prefabs/npc/scarecrow/scarecrow.prefab -75 100
+40 rsf.give ta rifle.ak 1 0
+40 rsf.give tb rifle.ak 1 0
+40 rsf.give tc rifle.ak 1 0
+40 rsf.give td rifle.ak 1 0
+44 rsf.call tb SetPeacekeepermode true
+44 rsf.auth tc ic
+48 rsf.dumpio
+60 rsf.give ta ammo.rifle 60
+60 rsf.give tb ammo.rifle 60
+60 rsf.give tc ammo.rifle 60
+60 rsf.give td ammo.rifle 60
+64 rsf.wire ga 0 ta 0
+64 rsf.wire gb 0 tb 0
+64 rsf.wire gc 0 tc 0
+64 rsf.wire gd 0 td 0
+200 rsf.dumpio
+300 rsf.dumpio
+400 rsf.spawn sb assets/prefabs/npc/scarecrow/scarecrow.prefab 62 100
+404 rsf.dumpio
+500 rsf.dumpio
+700 rsf.dumpio
+900 rsf.dumpio

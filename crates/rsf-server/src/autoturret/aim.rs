@@ -9,6 +9,7 @@ use rsf_physics::{Quat, Vec3, v3};
 use super::Brain;
 use crate::entity::bounds::{position, rotation_of};
 use crate::math::{mathf, unity};
+use crate::metabolism::environment::water_factor;
 
 /// `gun_yaw`'s local pose; `gun_pitch` is (0, 0.125, 0) under it, `WeaponAttachmentPoint` at
 /// the pitch.
@@ -70,7 +71,7 @@ pub fn update_facing_to_target(world: &mut World, e: Entity, b: &mut Brain, dt: 
         let mut dir = unity::normalized_v(at - eye);
         let gravity = b.weapon.ammo_gravity;
         if gravity != 0.0 {
-            let lift = if world.get::<crate::entity::player::Player>(t).is_some() { 0.2f32.max(mathf::clamp01(water_factor(world, t)) * 1.8) } else { 0.2 };
+            let lift = if crate::clocks::sentry::scan::base_player(world, t) { 0.2f32.max(mathf::clamp01(water_factor(world, t)) * 1.8) } else { 0.2 };
             at = position(world, t).unwrap_or_default() + Vec3::UP * lift;
             let angle = get_angle(eye, at, b.weapon.ammo_velocity, gravity);
             let flat = unity::normalized_v(v3(at.x, 0.0, at.z) - v3(eye.x, 0.0, eye.z));
@@ -81,12 +82,6 @@ pub fn update_facing_to_target(world: &mut World, e: Entity, b: &mut Brain, dt: 
     }
     let has_target = super::scan::has_target(world, b);
     update_aiming(world, e, b, has_target, dt);
-}
-
-/// `BaseEntity.WaterFactor` — no water simulation for players yet.
-// TODO: the player's water level (WaterLevel.Factor over its bounds).
-fn water_factor(_world: &World, _e: Entity) -> f32 {
-    0.0
 }
 
 /// port: AutoTurret.GetAngle — the steeper of the two ballistic launch angles (degrees).
@@ -109,9 +104,12 @@ fn get_angle(from: Vec3, to: Vec3, velocity: f32, gravity_scale: f32) -> f32 {
 }
 
 /// port: AutoTurret.IdleTick — a new idle heading every 4–5 s (realtime), ±45° off the turret's
-/// forward; the weapon's `WarmupTick` is not ported.
+/// forward.
 #[crate::probe::hit]
 pub fn idle_tick(world: &mut World, e: Entity, b: &mut Brain, dt: f32) {
+    if let Some(w) = b.weapon.weapon.filter(|&w| world.get_entity(w).is_ok()) {
+        super::spin::warmup_tick(world, w, false);
+    }
     let now = super::realtime(world);
     if now > b.next_idle_aim {
         b.next_idle_aim = now + f64::from(crate::rand::range(world, "AutoTurret.IdleTick", 4.0, 5.0));
