@@ -2,7 +2,7 @@
 
 use crate::graph::Io;
 use crate::kind::Kind;
-use crate::{base, battery, conn, dividers, doors, gates, lights, monument, rf, switches};
+use crate::{base, battery, conn, dividers, doors, gates, lights, monument, rf, switches, turret};
 
 fn kind(io: &Io, id: u64) -> &Kind {
     let k = &io.n(id).kind;
@@ -60,6 +60,7 @@ pub fn io_state_changed(io: &mut Io, id: u64, amount: i32, slot: i32) {
         Kind::Light { .. } => lights::io_state_changed(io, id, amount, slot),
         Kind::CardReader => monument::card_reader_io_state_changed(io, id, amount, slot),
         Kind::FlowRestrictor { .. } => monument::restrictor_io_state_changed(io, id, amount, slot),
+        Kind::AutoTurret(_) => turret::io_state_changed(io, id, amount, slot),
         _ => base::io_state_changed(io, id, amount, slot),
     }
 }
@@ -78,6 +79,7 @@ pub fn get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {
         Kind::DummySwitch { .. } => monument::dummy_get_passthrough_amount(io, id, slot),
         Kind::FlowRestrictor { .. } => monument::restrictor_get_passthrough_amount(io, id, slot),
         Kind::Microphone { .. } => monument::mic_get_passthrough_amount(io, id, slot),
+        Kind::AutoTurret(_) => turret::get_passthrough_amount(io, id, slot),
         Kind::RfReceiver { .. } => rf::receiver_get_passthrough_amount(io, id, slot),
         _ => base::get_passthrough_amount(io, id, slot),
     }

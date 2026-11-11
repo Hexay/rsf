@@ -84,9 +84,33 @@ pub fn read(kind: &mut Kind, ty: &str, v: &Map<String, Value>) -> Result<(), Str
             *power_cost = i(v, "PowerCost").unwrap_or(*power_cost);
             *is_static = b(v, "IsStatic").unwrap_or(false);
         }
+        Kind::AutoTurret(t) => {
+            t.booting = b(v, "booting").unwrap_or(false);
+            t.total_ammo = i(v, "totalAmmo").unwrap_or(0);
+            t.has_target = v.get("target").is_some_and(|x| !x.is_null());
+            t.power_order = i(v, "PowerOrder").unwrap_or(0);
+            let ids = |k: &str| list(v, k).iter().filter_map(Value::as_u64).collect();
+            t.nearby = ids("nearbyTurrets");
+            t.interfering = ids("interferringTurrets");
+            t.is_lootable = b(v, "isLootable").unwrap_or(true);
+            t.auth_dirty = b(v, "authDirty").unwrap_or(false);
+            t.target_visible = b(v, "targetVisible").unwrap_or(false);
+        }
         Kind::Plain { .. } | Kind::Light { .. } | Kind::Switch | Kind::Splitter | Kind::CardReader | Kind::OilSwitch | Kind::Unported(_) => {}
     }
     Ok(())
+}
+
+/// A HashSet-valued field with its members sorted (vanilla's order is its buckets').
+pub fn normalize(field: &str, v: &Value) -> Value {
+    match (field, v) {
+        ("nearbyTurrets" | "interferringTurrets", Value::Array(a)) => {
+            let mut s: Vec<u64> = a.iter().filter_map(Value::as_u64).collect();
+            s.sort_unstable();
+            Value::Array(s.into_iter().map(Value::from).collect())
+        }
+        _ => v.clone(),
+    }
 }
 
 /// The modelled class fields, as the probe writes them.
@@ -136,6 +160,16 @@ pub fn write(kind: &Kind, m: &mut Map<String, Value>) {
         }
         Kind::PowergridAccess { current_powergrid_stage } => put(m, "currentPowergridStage", *current_powergrid_stage),
         Kind::RfBroadcaster { frequency } | Kind::RfReceiver { frequency } => put(m, "frequency", *frequency),
+        Kind::AutoTurret(t) => {
+            put(m, "booting", t.booting);
+            put(m, "PowerOrder", t.power_order);
+            let ids = |v: &[u64]| Value::Array(v.iter().map(|&x| Value::from(x)).collect());
+            put(m, "nearbyTurrets", normalize("nearbyTurrets", &ids(&t.nearby)));
+            put(m, "interferringTurrets", normalize("interferringTurrets", &ids(&t.interfering)));
+            put(m, "isLootable", t.is_lootable);
+            put(m, "authDirty", t.auth_dirty);
+            put(m, "targetVisible", t.target_visible);
+        }
         Kind::Plain { .. }
         | Kind::Light { .. }
         | Kind::Switch

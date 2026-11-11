@@ -9,6 +9,7 @@
 
 pub mod admin;
 pub mod animal;
+pub mod autoturret;
 pub mod base;
 pub mod building;
 pub mod children;

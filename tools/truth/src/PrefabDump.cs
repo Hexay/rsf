@@ -63,6 +63,8 @@ namespace Rsf.Truth
                 }
                 d["type"] = ent.GetType().Name;
                 d["typeChain"] = Chain(ent.GetType());
+                // BaseEntity's own fields stop the walk (Ser.Stops); the prefab's baked flags matter
+                d["flags"] = (int)ent.flags;
                 d["fields"] = ser.Fields(ent);
                 list.Add(d);
             }

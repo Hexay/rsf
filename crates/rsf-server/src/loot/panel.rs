@@ -178,6 +178,9 @@ pub fn clear(world: &mut World, player: Entity) {
         return;
     }
     set_open(world, source, false);
+    if world.get::<crate::autoturret::Brain>(source).is_some() {
+        crate::autoturret::weapon::player_stopped_looting(world, source);
+    }
     let empty = world
         .get::<LootInventory>(source)
         .is_some_and(|c| c.0.items.is_empty());

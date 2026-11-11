@@ -158,7 +158,8 @@ offline in milliseconds (no vanilla, no replay, no gate).
 
 The same scenario on ours and on deterministic vanilla, end states diffed directly (no pins):
 `rsf.dumpio` (last scenario line) logs `[rsf-tap] io <tag> <type> <currentEnergy> <flags>
-<rustWattSeconds bits>` per live tagged IO entity. Vanilla: `OUT=out/io-world FRAMES=2600
-RSF_SCENARIO=$(realpath data/scenarios/electricity.txt) tools/locked.sh vanilla sh
-tools/determinism-run.sh`; ours + diff: `task io:world` (`tests/io_world.rs`, the scenario at
-1/32 s frames, `RSF_IO_WORLD` = another server.log).
+<rustWattSeconds bits>` per live tagged IO entity. Vanilla: `OUT=out/io-world2 FRAMES=2600
+RSF_DET_RANDLOG=1 RSF_DET_INVOKES=0-2600 RSF_SCENARIO=$(realpath data/scenarios/electricity.txt)
+tools/locked.sh vanilla sh tools/determinism-run.sh`; ours + diff: `task io:world`
+(`tests/io_world.rs`, the scenario at 1/32 s frames on vanilla's net ids, the census filling the
+shared stream so invoke jitter is vanilla's; `RSF_IO_WORLD` = another server.log).

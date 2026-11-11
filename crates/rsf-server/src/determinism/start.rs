@@ -19,6 +19,7 @@ use crate::truth::Prefabs;
 const TABLE: &[(&str, &str, f32, f32, f32)] = &[
     ("AutoTurret", "AutoTurret.SendAimDir", 0.0, 0.2, 0.05),
     ("AutoTurret", "AutoTurret.ServerDo", 0.0, 0.03, 0.05),
+    ("AutoTurret", "AutoTurret.ServerThink", 0.0, 0.2, 0.0),
     ("JunkPile", "JunkPile.CheckEmpty", 10.0, 30.0, 5.0),
     ("JunkPileWater", "JunkPileWater.EnqueueNearPlayersCheck", 0.0, 0.75, 0.25),
     ("ItemBasedFlowRestrictor", "ItemBasedFlowRestrictor.TickPassthroughItemDecay", 1.0, 1.0, 0.015),
@@ -84,6 +85,7 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
         h.insert(a, due);
     }
     world.insert_resource(h);
+    crate::io::fuse::hand_decay_to_lockstep(world);
     crate::spawn_group::tick::install(world);
     if let Some(uid) = load_or_off("rsf.detids", c.ids.as_deref(), start_uid) {
         let mut ids = world.resource_mut::<crate::entity::NetIds>();

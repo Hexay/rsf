@@ -107,6 +107,10 @@ fn can_open(world: &mut World, player: Entity, e: Entity) -> bool {
     if base.needs_building_privilege_to_use && !crate::privilege::lookup::can_build(world, player) {
         return false;
     }
+    // port: AutoTurret.OnStartBeingLooted (PlayerLoot.StartLootingEntity): authed players only
+    if crate::deployable::ctx::is(world, e, "AutoTurret") && !crate::io::turret::is_authed(world, e, crate::deployable::ctx::userid(world, player)) {
+        return false;
+    }
     if base.only_one_user && flags::has(world, e, OPEN) {
         crate::base::toast(world, player, 1, LOCKED_MESSAGE);
         return false;
