@@ -81,40 +81,41 @@ namespace Rsf.Truth
         private static List<object> Dwellings(Ser ser, HashSet<string> seen)
         {
             var prefabs = new List<object>();
-            foreach (var g in Object.FindObjectsByType<SpawnGroup>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            var paths = Object.FindObjectsByType<SpawnGroup>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Where(g => g.prefabs != null).SelectMany(g => g.prefabs).Select(e => e?.prefab?.resourcePath).ToList();
+            // JunkPile.SpawnInitialCoroutine spawns its `spawngroups` (piles come from spawn populations)
+            paths.AddRange(Game.Entities().Where(e => Game.Prefab(e.Key)?.GetComponent<JunkPile>() != null).Select(e => e.Key));
+            foreach (var path in paths)
             {
-                if (g.prefabs == null) continue;
-                foreach (var e in g.prefabs)
+                if (string.IsNullOrEmpty(path) || !seen.Add(path)) continue;
+                var go = Game.Prefab(path);
+                if (go == null) continue;
+                var inner = new List<object>();
+                foreach (var sg in go.GetComponentsInChildren<SpawnGroup>(true))
                 {
-                    var path = e?.prefab?.resourcePath;
-                    if (string.IsNullOrEmpty(path) || !seen.Add(path)) continue;
-                    var go = Game.Prefab(path);
-                    if (go == null) continue;
-                    var inner = new List<object>();
-                    foreach (var sg in go.GetComponentsInChildren<SpawnGroup>(true))
-                    {
-                        var rec = Local(ser, sg, sg.transform, go.transform);
-                        var points = new List<object>();
-                        foreach (var p in sg.GetComponentsInChildren<BaseSpawnPoint>()) points.Add(Local(ser, p, p.transform, go.transform));
-                        rec["$points"] = points;
-                        inner.Add(rec);
-                    }
-                    var ent = go.GetComponent<BaseEntity>();
-                    if (inner.Count == 0 && !(ent is NPCDwelling)) continue;
-                    var prec = Out.Obj();
-                    prec["path"] = path;
-                    prec["$type"] = ent != null ? ent.GetType().Name : "";
-                    if (ent is NPCDwelling dw)
-                    {
-                        prec["NPCSpawnChance"] = dw.NPCSpawnChance;
-                        prec["npcSpawner"] = dw.npcSpawner != null ? VehicleDump.Path(dw.npcSpawner.transform, go.transform) : null;
-                        var nested = new List<object>();
-                        foreach (var sg in dw.spawnGroups) nested.Add(sg != null ? VehicleDump.Path(sg.transform, go.transform) : null);
-                        prec["spawnGroups"] = nested;
-                    }
-                    prec["groups"] = inner;
-                    prefabs.Add(prec);
+                    var rec = Local(ser, sg, sg.transform, go.transform);
+                    var points = new List<object>();
+                    foreach (var p in sg.GetComponentsInChildren<BaseSpawnPoint>()) points.Add(Local(ser, p, p.transform, go.transform));
+                    rec["$points"] = points;
+                    inner.Add(rec);
                 }
+                var ent = go.GetComponent<BaseEntity>();
+                if (inner.Count == 0 && !(ent is NPCDwelling)) continue;
+                var prec = Out.Obj();
+                prec["path"] = path;
+                prec["$type"] = ent != null ? ent.GetType().Name : "";
+                if (ent is NPCDwelling dw)
+                {
+                    prec["NPCSpawnChance"] = dw.NPCSpawnChance;
+                    prec["npcSpawner"] = dw.npcSpawner != null ? VehicleDump.Path(dw.npcSpawner.transform, go.transform) : null;
+                    var nested = new List<object>();
+                    foreach (var sg in dw.spawnGroups) nested.Add(sg != null ? VehicleDump.Path(sg.transform, go.transform) : null);
+                    prec["spawnGroups"] = nested;
+                }
+                if (ent is JunkPile jp)
+                    prec["spawnGroups"] = jp.spawngroups.Select(sg => sg != null ? VehicleDump.Path(sg.transform, go.transform) : null).ToList();
+                prec["groups"] = inner;
+                prefabs.Add(prec);
             }
             return prefabs;
         }
