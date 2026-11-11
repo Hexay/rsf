@@ -61,6 +61,7 @@ namespace Rsf.Tap
         public static void Register(Action<ConsoleSystem.Command> add)
         {
             add(Cmd("spawn", "<tag> <prefab> <x> <z> [yaw] [dy]", Spawn));
+            add(Cmd("plant", "<tag> <parent> <prefab> <lx> <ly> <lz>", Plant));
             add(Cmd("wire", "<from> <out> <to> <in>", Wire));
             add(Cmd("call", "<tag> <Method> [args…]", Call));
             add(Cmd("set", "<tag> <field> <value>", Set));
@@ -83,6 +84,21 @@ namespace Rsf.Tap
             e.Spawn();
             Tags[tag] = e;
             arg.ReplyWith($"rsf.spawn {tag} = {e.net.ID.Value}");
+        }
+
+        /// A child at a parent-local point, parented before Spawn as Planner.DoBuild does (seeds in planters).
+        private static void Plant(ConsoleSystem.Arg arg)
+        {
+            var tag = arg.GetString(0);
+            var parent = Find(arg.GetString(1));
+            if (parent == null) { arg.ReplyWith("rsf.plant: no parent " + arg.GetString(1)); return; }
+            var local = new Vector3(arg.GetFloat(3), arg.GetFloat(4), arg.GetFloat(5));
+            var e = GameManager.server.CreateEntity(arg.GetString(2), parent.transform.TransformPoint(local), parent.transform.rotation);
+            if (e == null) { arg.ReplyWith("rsf.plant: no prefab " + arg.GetString(2)); return; }
+            e.SetParent(parent, worldPositionStays: true);
+            e.Spawn();
+            Tags[tag] = e;
+            arg.ReplyWith($"rsf.plant {tag} = {e.net.ID.Value}");
         }
 
         private static void Wire(ConsoleSystem.Arg arg)

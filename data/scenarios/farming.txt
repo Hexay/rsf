@@ -1,0 +1,52 @@
+# Farming scenario (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame after start> <command>`.
+# Small map (out/m2-26139947), gather spot. Time warp: planttick 1 s (set before any plant spawns,
+# RunUpdate's InvokeRandomized interval is fixed at ServerInit), planttickscale 60 = a minute of
+# growth per tick. Planters: p1 large, 9 hemp at the optimal saturation (crossbreeding); p2 small,
+# corn/hemp/potato, saturated, fertilized, a lit campfire beside it (artificial temperature); p3
+# small, dry (death rate → Die), watered late; pot: one sunflower; g1/g2 hemp on the ground
+# (biome, splat, water test, non-planter death draws). Then harvests, a forced Dying, RemoveDying.
+1 server.planttick 1
+1 server.planttickscale 60
+1 env.time 10
+32 rsf.spawn p1 assets/prefabs/deployable/planters/planter.large.deployed.prefab -50 -40
+32 rsf.spawn p2 assets/prefabs/deployable/planters/planter.small.deployed.prefab -45 -40
+32 rsf.spawn p3 assets/prefabs/deployable/planters/planter.small.deployed.prefab -45 -36
+32 rsf.spawn pot "assets/prefabs/deployable/plant pots/plantpot.single.deployed.prefab" -41 -40
+32 rsf.spawn fire assets/prefabs/deployable/campfire/campfire.prefab -45 -42.5
+40 rsf.set p1 soilSaturation 5400
+40 rsf.set p2 soilSaturation 3000
+40 rsf.set pot soilSaturation 600
+44 rsf.call fire SetFlagLocal On true
+48 rsf.plant h1 p1 assets/prefabs/plants/hemp/hemp.entity.prefab 0 0.335 0
+48 rsf.plant h2 p1 assets/prefabs/plants/hemp/hemp.entity.prefab 0.92 0.335 0
+48 rsf.plant h3 p1 assets/prefabs/plants/hemp/hemp.entity.prefab -0.92 0.335 0
+48 rsf.plant h4 p1 assets/prefabs/plants/hemp/hemp.entity.prefab -0.919998169 0.335 0.896
+48 rsf.plant h5 p1 assets/prefabs/plants/hemp/hemp.entity.prefab 0.935997 0.335 0.896
+48 rsf.plant h6 p1 assets/prefabs/plants/hemp/hemp.entity.prefab 0 0.335 0.896
+48 rsf.plant h7 p1 assets/prefabs/plants/hemp/hemp.entity.prefab 0 0.335 -0.954
+48 rsf.plant h8 p1 assets/prefabs/plants/hemp/hemp.entity.prefab 0.935997 0.335 -0.954
+48 rsf.plant h9 p1 assets/prefabs/plants/hemp/hemp.entity.prefab -0.919998169 0.335 -0.954
+50 rsf.plant c1 p2 assets/prefabs/plants/corn/corn.entity.prefab 0 0.335 0
+50 rsf.plant c2 p2 assets/prefabs/plants/hemp/hemp.entity.prefab 0.92 0.335 0
+50 rsf.plant c3 p2 assets/prefabs/plants/potato/potato.entity.prefab -0.92 0.335 0
+52 rsf.plant d1 p3 assets/prefabs/plants/pumpkin/pumpkin.entity.prefab 0 0.335 0
+52 rsf.plant d2 p3 assets/prefabs/plants/berrry/blue/blue_berry.entity.prefab 0.92 0.335 0
+54 rsf.plant s1 pot assets/prefabs/plants/sunflower/sunflower.entity.prefab 0 0.384 0
+56 rsf.spawn g1 assets/prefabs/plants/hemp/hemp.entity.prefab -38 -36
+56 rsf.spawn g2 assets/prefabs/plants/wheat/wheat.entity.prefab -36 -36
+64 rsf.call c1 Fertilize
+64 rsf.call c2 Fertilize
+3000 rsf.set p1 soilSaturation 5400
+3200 rsf.set p3 soilSaturation 2000
+4000 rsf.set p2 soilSaturation 3000
+2600 rsf.call h3 PickFruit none
+3400 rsf.call h4 PickFruit none true
+3400 rsf.call h5 ChangeState Dying false
+3500 rsf.call h5 RemoveDying none
+4200 rsf.call h6 PickFruit none
+5200 rsf.call h1 PickFruit none
+5200 rsf.call h2 PickFruit none
+5200 rsf.call c1 PickFruit none
+5400 rsf.call c3 ChangeState Dying false
+5600 rsf.call c3 RemoveDying none
+6000 rsf.call s1 PickFruit none
