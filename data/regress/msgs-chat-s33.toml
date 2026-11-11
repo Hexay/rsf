@@ -27,7 +27,7 @@ max_differ = 28
 max_unmapped = 5
 max_kicked = 14
 max_unequal_probes = 0
-max_state_diffs = 114
+max_state_diffs = 112
 absent = [
     "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing console chat.add2 @ -: MoveItem: no container #",
