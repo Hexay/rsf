@@ -64,6 +64,7 @@ mod probe_carry;
 mod probe_fire;
 mod probe_metabolism;
 mod probe_npc_hits;
+mod probe_npc_shots;
 mod probe_report;
 mod probe_spawns;
 mod probes;
