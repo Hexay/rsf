@@ -38,6 +38,7 @@ pub fn server_init(world: &mut World, e: Entity, prefab: u32) {
     invoke_randomized(world, e, "NPCPlayer.EquipTest", 0.25, -1.0, 0.0);
     // PositionTickRate 0.1, random = 0.1f * 0.1f rounded from double
     invoke_randomized(world, e, "NPCPlayer.TickMovement", 1.0, 0.1, f32::from_bits(0x3c23_d70b));
+    super::chatter::server_init(world, e);
 }
 
 #[crate::probe::hit]
