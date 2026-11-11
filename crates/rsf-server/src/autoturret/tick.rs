@@ -15,8 +15,7 @@ fn bursting(f: &WeaponFields, m: &Magazine, fired: i32) -> bool {
     m.contents > 0 && f.is_burst_weapon && !f.can_change_fire_modes && fired != 0
 }
 
-/// port: AutoTurret.TargetTick — `ITurretNotify` guns, train targets and instruments are not
-/// ported.
+/// port: AutoTurret.TargetTick — train targets and instruments are not ported.
 #[crate::probe::hit]
 pub fn target_tick(world: &mut World, e: Entity, b: &mut Brain) {
     let Some(t) = b.target else { return };
@@ -41,6 +40,7 @@ pub fn target_tick(world: &mut World, e: Entity, b: &mut Brain) {
         b.next_shot = now + 1.0;
         return;
     };
+    super::spin::warmup_tick(world, w, true);
     if m.contents <= 0 {
         b.weapon.burst_fired = 0;
         b.next_shot = now + 5.0;

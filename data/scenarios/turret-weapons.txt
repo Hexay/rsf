@@ -1,0 +1,32 @@
+# Player AutoTurrets with the guns that differ (RSF_SCENARIO, tools/tap/src/Scenario.cs; lanes as
+# turret-target.txt, the shore at z 90..125). AI is off so the scarecrows stand.
+# A: a minigun (ITurretNotify: spins up before it shoots). B: a hunting bow at 25 m (gravity aim;
+# slow arrows: hits land after the 0.2 s flight cut-off). C: a crossbow at 10 m (gravity aim).
+1 ai.think false
+32 rsf.spawn ga assets/prefabs/deployable/playerioents/generators/generator.small.prefab 13 90
+32 rsf.spawn ta assets/prefabs/npc/autoturret/autoturret_deployed.prefab 15 90
+33 rsf.spawn gb assets/prefabs/deployable/playerioents/generators/generator.small.prefab 58 90
+33 rsf.spawn tb assets/prefabs/npc/autoturret/autoturret_deployed.prefab 60 90
+34 rsf.spawn gc assets/prefabs/deployable/playerioents/generators/generator.small.prefab 118 90
+34 rsf.spawn tc assets/prefabs/npc/autoturret/autoturret_deployed.prefab 120 90
+36 rsf.spawn sa assets/prefabs/npc/scarecrow/scarecrow.prefab 15 100
+36 rsf.spawn sb assets/prefabs/npc/scarecrow/scarecrow.prefab 60 115
+36 rsf.spawn sc assets/prefabs/npc/scarecrow/scarecrow.prefab 120 100
+40 rsf.give ta minigun 1 0
+40 rsf.give tb bow.hunting 1 0
+40 rsf.give tc crossbow 1 0
+48 rsf.dumpio
+60 rsf.give ta ammo.rifle 100
+60 rsf.give tb arrow.wooden 20
+60 rsf.give tc arrow.wooden 20
+64 rsf.wire ga 0 ta 0
+64 rsf.wire gb 0 tb 0
+64 rsf.wire gc 0 tc 0
+140 rsf.dumpio
+160 rsf.dumpio
+180 rsf.dumpio
+200 rsf.dumpio
+250 rsf.dumpio
+300 rsf.dumpio
+400 rsf.dumpio
+600 rsf.dumpio

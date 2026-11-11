@@ -68,11 +68,19 @@ play has no recorded ticks, so turrets keep their loaded aim.
   (damage dealt) and death; lanes need the flat shore at z 90..125 (elsewhere map statics sit at
   the eye). Same-frame turret ticks draw in vanilla's `curList` order: the check runs ours' due
   invokes in det-invokes.txt's order (`census::InvokeOrder`).
+- Guns (`spin.rs`, `fire.rs`): `ITurretNotify` → `SpinUpWeapon` warmup (`CanShoot` = fully
+  spun), hits whose flight is over 0.2 s land later (`DelayedHits`), gravity ammo's water factor.
+  Check: `data/scenarios/turret-weapons.txt` (minigun, hunting bow, crossbow vs scarecrows;
+  probes `data/vector-probes/turret-weapons.toml`). An NPC's `baseProtection` is its clothing's.
 
 ## Not ported
 
-Player turrets: remote control, `ServerProjectile` ammo (rockets), the delayed (>0.2 s)
-`ProcessHit`, water factor, `ITurretNotify` warmup, instruments, the muzzle-aligned weapon pose.
+Player turrets: remote control, instruments, train targets, the muzzle-aligned weapon pose.
+Rocket ammo is unreachable: every launcher has `usableByTurret` false.
+Scarecrow corpse loot draws under other census keys than vanilla's (`LootContainer.FillLoot` vs
+`LootSpawn.SubCategoryIntoContainer`/`ScarecrowNPC.ApplyLoot`); seen in the turret checks, unfixed.
+Scenario-spawned NPCs wear nothing (`EquipLoadout`'s items aren't in truth), so turret-weapons'
+crossbow scarecrow, whose vanilla loadout has 2.5 % Arrow protection, dies a shot early (44/48).
 Sleepers and incapacitated players lie down (`entity::colliders::PlayerShape`, the forced
 `RefreshColliderSize` sites), so shots aimed at a sleeper's +0.1 m mostly miss and
 `forceDamageBlockedSleepers` does the damage, as in vanilla (turret-flap-s12). Not ported: the

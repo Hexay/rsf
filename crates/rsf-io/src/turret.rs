@@ -85,10 +85,15 @@ pub fn initiate_startup(io: &mut Io, id: u64) {
     })
 }
 
-/// port: AutoTurret.SetIsOnline — the attached weapon's notify and lights and the burst state
-/// are the host's.
+/// `SetIsOnline`'s `ITurretNotify.OnAddedRemovedToTurret(online)`, on every call: a host invoke.
+pub const SET_ONLINE_NOTIFY: &str = "AutoTurret.SetIsOnline/true";
+pub const SET_OFFLINE_NOTIFY: &str = "AutoTurret.SetIsOnline/false";
+
+/// port: AutoTurret.SetIsOnline — the attached weapon's notify (a host invoke), lights and the
+/// burst state are the host's.
 pub fn set_is_online(io: &mut Io, id: u64, online: bool) {
     traced(io, "AutoTurret.SetIsOnline", Some(id), Vec::new, |io| {
+        io.host_invokes.push((id, if online { SET_ONLINE_NOTIFY } else { SET_OFFLINE_NOTIFY }));
         if online == io.n(id).has(ON) {
             return;
         }
