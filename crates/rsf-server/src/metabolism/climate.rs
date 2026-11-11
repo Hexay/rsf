@@ -74,6 +74,7 @@ fn index(biome_type: i32) -> usize {
 
 /// port: Climate.GetTemperature — `None` without the curves, the TOD clock or the biome map
 /// (vanilla's 15 °C then); not DeepSea.
+#[crate::probe::hit]
 pub fn temperature(world: &World, at: PVec3) -> Option<f32> {
     let c = world.get_resource::<Climate>()?;
     let hour = super::tod::hour(world)?;

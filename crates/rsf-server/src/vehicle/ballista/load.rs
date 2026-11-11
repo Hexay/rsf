@@ -9,6 +9,7 @@ use crate::truth::ItemDefinitions;
 
 /// port: BallistaGun.Load (server, fromDisk) — the saved magazine (`Magazine.Load`: an unknown
 /// ammo item is none), reload progress and aim.
+#[crate::probe::hit]
 pub(super) fn load(world: &World, e: Entity, gun: &mut Gun) {
     let Some(g) = world.get::<SavedRecord>(e).and_then(|r| r.0.ballista_gun.as_deref()) else { return };
     if let Some(m) = g.magazine.as_deref() {
@@ -20,6 +21,7 @@ pub(super) fn load(world: &World, e: Entity, gun: &mut Gun) {
 }
 
 /// port: BallistaGun.PostServerLoad — a gun free to turn snaps to its loaded aim.
+#[crate::probe::hit]
 pub fn post_load(world: &mut World, e: Entity) {
     if !owner::can_rotate(world, e) {
         return;

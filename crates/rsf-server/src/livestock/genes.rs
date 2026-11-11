@@ -19,6 +19,7 @@ pub const ALL: [Gene; 5] = [Gene::Dung, Gene::Longevity, Gene::Yield, Gene::Fert
 const INBRED_SCALE: f32 = 0.5;
 
 /// port: LivestockGenome.GetAllele — Bad 0, Ok 1, Good 2.
+#[crate::probe::hit]
 fn allele(genome: i32, gene: Gene, copy: i32) -> i32 {
     match (genome >> (gene as i32 * 4 + copy * 2)) & 3 {
         0 => 1,
@@ -27,11 +28,13 @@ fn allele(genome: i32, gene: Gene, copy: i32) -> i32 {
 }
 
 /// port: LivestockGenome.IsInbred — rolled, with equal lineage markers.
+#[crate::probe::hit]
 fn is_inbred(genome: i32) -> bool {
     genome != 0 && (genome >> 20) & 0xF == (genome >> 24) & 0xF
 }
 
 /// port: LivestockGeneRange.TraitFor — the expressed (better) allele over 2.
+#[crate::probe::hit]
 fn trait_for(genome: i32, gene: Gene) -> f32 {
     let t = allele(genome, gene, 0).max(allele(genome, gene, 1)) as f32 / 2.0;
     if is_inbred(genome) { t * INBRED_SCALE } else { t }
@@ -54,6 +57,7 @@ pub fn good(gene: Gene) -> f32 {
 }
 
 /// port: LivestockAnimal.GeneScaleOf (`genesEnabled` defaults on).
+#[crate::probe::hit]
 pub fn scale(genome: i32, gene: Gene) -> f32 {
     let t = trait_for(genome, gene);
     let (bad, good) = bad_good(gene);
@@ -62,6 +66,7 @@ pub fn scale(genome: i32, gene: Gene) -> f32 {
 }
 
 /// port: LivestockAnimal.GeneSaleScale — the mean gene scale, `priceGeneWeight` 1.
+#[crate::probe::hit]
 pub fn sale_scale(genome: i32) -> f32 {
     let mut sum = 0.0f32;
     for g in ALL {

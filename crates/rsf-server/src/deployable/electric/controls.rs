@@ -11,6 +11,7 @@ use crate::entity::rpc_server::RpcError;
 
 
 /// port: SmartSwitch.ToggleSwitch → SetSwitch
+#[crate::probe::hit]
 pub fn smart_toggle(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if can_build(world, rpc.player) {
         let on = !ctx::has(world, rpc.target, ON);
@@ -21,6 +22,7 @@ pub fn smart_toggle(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: ElectricalBranch.RPC_SetBranchOffPower → SetBranchOffPower — `branchAmount` (clamped
 /// 1..1e7) only feeds the circuit; the update is queued.
+#[crate::probe::hit]
 pub fn set_branch_off_power(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !can_build(world, rpc.player) {
         return Ok(());
@@ -31,6 +33,7 @@ pub fn set_branch_off_power(world: &mut World, rpc: &Rpc) -> Result<(), RpcError
 }
 
 /// port: CustomTimerSwitch.SERVER_SetTime — `CanPlayerAdmin`: can build and the timer is off.
+#[crate::probe::hit]
 pub fn set_timer_time(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !can_build(world, rpc.player) || ctx::has(world, rpc.target, ON) {
         return Ok(());
@@ -43,12 +46,14 @@ pub fn set_timer_time(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: TimerSwitch.SVSwitch → SwitchPressed — starts only when powered: never, unwired.
+#[crate::probe::hit]
 pub fn timer_sv_switch(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
 /// port: PowerCounter.SERVER_SetTarget — `SendIONetworkUpdate` is a full update here, merged
 /// with the queued one.
+#[crate::probe::hit]
 pub fn counter_set_target(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !can_build(world, rpc.player) {
         return Ok(());
@@ -62,6 +67,7 @@ pub fn counter_set_target(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> 
 
 /// port: PowerCounter.ToggleDisplayMode — `Reserved3` (show passthrough), locally, then a queued
 /// update.
+#[crate::probe::hit]
 pub fn counter_toggle_display(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !can_build(world, rpc.player) {
         return Ok(());
@@ -74,6 +80,7 @@ pub fn counter_toggle_display(world: &mut World, rpc: &Rpc) -> Result<(), RpcErr
 
 /// port: PressButton.RPC_Press → Press — `On` + `Reserved3` (emitting), an immediate update,
 /// `UnpowerTime` after `pressPowerTime` and `Unpress` after `pressDuration`.
+#[crate::probe::hit]
 pub fn rpc_press(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
     if ctx::has(world, e, ON) {
@@ -101,16 +108,19 @@ fn press_duration(world: &World, e: Entity) -> f32 {
 }
 
 /// port: PressButton.UnpowerTime
+#[crate::probe::hit]
 pub fn button_unpower_time(world: &mut World, e: Entity) {
     ctx::set(world, e, RESERVED3, false);
 }
 
 /// port: PressButton.Unpress
+#[crate::probe::hit]
 pub fn button_unpress(world: &mut World, e: Entity) {
     ctx::set(world, e, ON, false);
 }
 
 /// port: SeismicSensor.RPC_SetRange → SetRange (clamped 1..30)
+#[crate::probe::hit]
 pub fn set_range(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !can_build(world, rpc.player) {
         return Ok(());
@@ -122,6 +132,7 @@ pub fn set_range(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: IndustrialConveyor.SvSwitch → SetSwitch — as the electric switch's, also clearing
 /// `Reserved9`/`Reserved10`.
+#[crate::probe::hit]
 pub fn conveyor_switch(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let on = !ctx::has(world, rpc.target, ON);
     set_switch(world, rpc.target, on, &[RESERVED9, RESERVED10]);
@@ -130,6 +141,7 @@ pub fn conveyor_switch(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: IndustrialConveyor.Server_RequestUpToDateFilters — while on, `Client_ReceiveBufferInfo`
 /// with the filter list (none set: an empty `ItemFilterList`, no bytes).
+#[crate::probe::hit]
 pub fn conveyor_filters(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if ctx::has(world, rpc.target, ON) {
         ctx::rpc_player(world, rpc.target, rpc.player, "Client_ReceiveBufferInfo", Args::new());
@@ -153,6 +165,7 @@ fn may_configure_alarm(world: &World, player: Entity) -> bool {
 }
 
 /// port: SmartAlarm.StartSetupNotification — `SetupNotification(title, body)` to the asker.
+#[crate::probe::hit]
 pub fn alarm_start_setup(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !may_configure_alarm(world, rpc.player) {
         return Ok(());
@@ -165,6 +178,7 @@ pub fn alarm_start_setup(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: SmartAlarm.SetNotificationTextImpl — non-blank title (≤128) and body (≤512) replace
 /// the old ones; `Reserved6` with a queued update.
+#[crate::probe::hit]
 pub fn alarm_set_text(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !may_configure_alarm(world, rpc.player) {
         return Ok(());
@@ -186,6 +200,7 @@ pub fn alarm_set_text(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: AppIOEntity.PairWithApp — no Companion server (no public IP / server id): the pairing
 /// data is null, so `HandleCompanionPairingResult(3)` on the player.
+#[crate::probe::hit]
 pub fn pair_with_app(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let args = Args::new().i32(3);
     ctx::rpc_player(world, rpc.player, rpc.player, "HandleCompanionPairingResult", args);
@@ -198,6 +213,7 @@ pub fn pair_with_app(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 pub struct AvSettings([i32; 4]);
 
 /// port: AudioVisualisationEntity.ServerUpdateSettings — a queued update when anything changed.
+#[crate::probe::hit]
 pub fn av_update_settings(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
     let mut v = [0; 4];

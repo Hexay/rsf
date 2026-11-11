@@ -32,6 +32,7 @@ fn fields(world: &World, tool: Entity) -> Option<MedicalFields> {
 
 /// port: MedicalTool.OnRpcMessage — both RPCs guarded by `IsActiveItem`; `false` when not a
 /// medical tool RPC.
+#[crate::probe::hit]
 pub fn on_rpc(
     world: &mut World,
     player: Entity,
@@ -66,6 +67,7 @@ fn owner_item(world: &World, player: Entity, tool: Entity) -> Option<(u64, i32, 
 }
 
 /// port: MedicalTool.UseSelf
+#[crate::probe::hit]
 pub fn use_self(world: &mut World, player: Entity, tool: Entity) {
     if !verify_client_attack(world, player, tool) {
         world.entity_mut(tool).insert(NetworkDirty);
@@ -77,6 +79,7 @@ pub fn use_self(world: &mut World, player: Entity, tool: Entity) {
 }
 
 /// port: MedicalTool.UseOther — a player within 4 m (`IMedicalToolTarget`: players only).
+#[crate::probe::hit]
 pub fn use_other(world: &mut World, player: Entity, tool: Entity, target: u64) {
     if !verify_client_attack(world, player, tool) {
         world.entity_mut(tool).insert(NetworkDirty);
@@ -143,6 +146,7 @@ fn apply(world: &mut World, from: Entity, to: Entity, tool: Entity) {
 
 /// port: BasePlayer.OnMedicalToolApplied — someone else's tool revives a wounded player
 /// (`StopWounded`), then each effect: Health straight onto health, the rest `ApplyChange`.
+#[crate::probe::hit]
 pub fn on_medical_tool_applied(
     world: &mut World,
     from: Entity,

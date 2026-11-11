@@ -119,6 +119,7 @@ fn dismount_all(world: &mut World, e: Entity) {
 
 /// port: DartsGameBoard.RPC_StartSinglePlayerGame — the controller joins the starter
 /// (`JoinGame` → `StartPreGame` → `StartGame`: in game at once).
+#[crate::probe::hit]
 pub fn start_single(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if controller(world, rpc.target).is_some() {
         return Ok(());
@@ -132,6 +133,7 @@ pub fn start_single(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: DartsGameBoard.RPC_StartMultiplayerGame — `StartPreGame` with two empty seats.
+#[crate::probe::hit]
 pub fn start_multi(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if controller(world, rpc.target).is_some() {
         return Ok(());
@@ -143,12 +145,14 @@ pub fn start_multi(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: DartsGameBoard.RPC_EndGame → EndGame
+#[crate::probe::hit]
 pub fn end_game_rpc(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     end_game(world, rpc.target);
     Ok(())
 }
 
 /// port: DartsGameBoard.EndGame
+#[crate::probe::hit]
 pub fn end_game(world: &mut World, e: Entity) {
     if controller(world, e).is_none() {
         return;
@@ -160,6 +164,7 @@ pub fn end_game(world: &mut World, e: Entity) {
 }
 
 /// port: DartsGameBoard.RPC_ReceiveDartThrow — the aim lands in the next dart sync var.
+#[crate::probe::hit]
 pub fn receive_throw(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
     let user = ctx::userid(world, rpc.player);
@@ -175,6 +180,7 @@ pub fn receive_throw(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: DartsGameBoard.RPC_UpdateThrowTimer → ServerReceivedUpdatedTimer
+#[crate::probe::hit]
 pub fn update_throw_timer(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
     let taken = rpc.read().f32().or_kick(rpc)?;
@@ -194,6 +200,7 @@ pub fn update_throw_timer(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> 
 /// port: DartsGameBoard.RPC_ReceiveDartHit → ServerReceivedPlayerDartThrow (Single/Multiplayer).
 /// With no controller vanilla throws (a kick); ours only lacks one when its game state drifted,
 /// so it rejects instead.
+#[crate::probe::hit]
 pub fn receive_hit(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
     let mut r = rpc.read();

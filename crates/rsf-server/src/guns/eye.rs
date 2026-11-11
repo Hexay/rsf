@@ -28,6 +28,7 @@ const EYE_LOS_MASK: i32 = 0x0021_0000 | mask::TERRAIN | 0x0800_0000;
 
 /// port: AttackEntity.ValidateEyePos — `true` when `eye` is a plausible eye position (every
 /// failed check logs; `eye_penalty` is 0). `eyeHistory` (protection 5) is not kept.
+#[crate::probe::hit]
 pub fn validate_eye_pos(
     world: &World,
     player: Entity,

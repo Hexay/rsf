@@ -97,6 +97,7 @@ fn modules(world: &mut World, car: Entity) -> Vec<Entity> {
 
 /// port: ModularCar.DecayTick past its gate (not destroyed, on, immune, dead or within 10 min of
 /// the engine running) → `DoDecayDamage`: every module takes the largest module's share.
+#[crate::probe::hit]
 fn car_decay(world: &mut World, e: Entity, outside: bool) {
     let mut num = 1.0 / CAR_DECAY_MINUTES;
     if !outside {
@@ -117,6 +118,7 @@ fn car_decay(world: &mut World, e: Entity, outside: bool) {
 /// inflated balloon that moved): `Hurt(MaxHealth / outsidedecayminutes)` outside or inflated,
 /// without protection. Balloons are not run (`entity::saved` DEFERRED): it lands on the dormant
 /// record as `health -= amount` (a death is not modelled).
+#[crate::probe::hit]
 fn balloon_decay(world: &mut World, uid: u64, outside: bool) {
     let Some(rec) = world.get_resource_mut::<SaveList>().and_then(|mut l| l.dormant_mut(uid).cloned()) else {
         return;

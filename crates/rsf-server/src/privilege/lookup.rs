@@ -24,6 +24,7 @@ fn net_id(world: &World, e: Entity) -> u64 {
 }
 
 /// port: BuildingManager.Building.GetDominatingBuildingPrivilege — the oldest cupboard.
+#[crate::probe::hit]
 pub fn dominating(world: &World, building: u32) -> Option<Entity> {
     if building == 0 {
         return None;
@@ -45,6 +46,7 @@ pub fn building_id(world: &World, e: Entity) -> u32 {
 /// port: BaseEntity.GetBuildingPrivilege(OBB, cached, cacheDuration, exclude) — the dominating
 /// cupboard of the oldest building block within 16 m of the box (blocks of `exclude`'s building
 /// skipped). Softcore's invisible cupboards do not exist.
+#[crate::probe::hit]
 pub fn privilege_at(world: &World, obb: &Obb, exclude: Option<Entity>) -> Option<Entity> {
     let phys = world.get_resource::<crate::physics::Physics>()?;
     let radius = RADIUS + crate::building::geom::magnitude(obb.extents);
@@ -85,6 +87,7 @@ pub fn privilege_at(world: &World, obb: &Obb, exclude: Option<Entity>) -> Option
 }
 
 /// port: BuildingPrivlidge.CanBuild(BasePlayer) — not `BlockAllFromBuilding`, and authed.
+#[crate::probe::hit]
 pub fn privilege_can_build(world: &World, privilege: Entity, player: Entity) -> bool {
     let blocked_all = world
         .get::<Placed>(privilege)
@@ -107,32 +110,38 @@ pub fn obb_of(position: Vec3, rotation: Quat, bounds: Bounds) -> Obb {
 }
 
 /// port: BasePlayer.CanBuild(bool cached) — at the player's own bounds.
+#[crate::probe::hit]
 pub fn can_build(world: &World, player: Entity) -> bool {
     player_obb(world, player).is_none_or(|o| can_build_at(world, player, &o))
 }
 
 /// port: BasePlayer.CanBuild(OBB)
+#[crate::probe::hit]
 pub fn can_build_at(world: &World, player: Entity, obb: &Obb) -> bool {
     privilege_at(world, obb, None).is_none_or(|p| privilege_can_build(world, p, player))
 }
 
 /// port: BasePlayer.IsBuildingBlocked(OBB)
+#[crate::probe::hit]
 pub fn is_building_blocked_at(world: &World, player: Entity, obb: &Obb) -> bool {
     privilege_at(world, obb, None).is_some_and(|p| !privilege_can_build(world, p, player))
 }
 
 /// port: BasePlayer.IsBuildingAuthed(bool cached) — at the player's own bounds; no vehicle or
 /// entity privilege. The cache only holds while the bounds' centre is unchanged, so it is left out.
+#[crate::probe::hit]
 pub fn is_building_authed(world: &World, player: Entity) -> bool {
     player_obb(world, player).is_some_and(|o| is_building_authed_at(world, player, &o))
 }
 
 /// port: BasePlayer.IsBuildingAuthed(OBB) — false without a cupboard.
+#[crate::probe::hit]
 pub fn is_building_authed_at(world: &World, player: Entity, obb: &Obb) -> bool {
     privilege_at(world, obb, None).is_some_and(|p| privilege_can_build(world, p, player))
 }
 
 /// port: BasePlayer.CanPlaceBuildingPrivilege(position, rotation, bounds) — no cupboard there.
+#[crate::probe::hit]
 pub fn can_place_building_privilege(world: &World, obb: &Obb) -> bool {
     privilege_at(world, obb, None).is_none()
 }

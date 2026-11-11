@@ -15,6 +15,7 @@ use crate::world::sav::SAVE_PROTOCOL;
 
 /// port: SaveRestore.WriteHeader — "SAVR", 'J' + the extra data as a BinaryWriter string,
 /// 'D' + `SaveCreatedTime`, the save protocol.
+#[crate::probe::hit]
 pub fn header(p: &Persist) -> Vec<u8> {
     let mut out = b"SAVR".to_vec();
     out.push(b'J');
@@ -58,6 +59,7 @@ pub fn records(world: &World) -> Vec<rsf_proto::generated::protobuf::Entity> {
 
 /// port: SaveRestore.WriteHeader + WriteEntities — `[u32 len][ProtoBuf.Entity]` per record; a
 /// record that fails to encode is skipped (vanilla: "Skipping saving entity"). The count written.
+#[crate::probe::hit]
 pub fn to_bytes(world: &World) -> (Vec<u8>, usize) {
     let mut out = world.get_resource::<Persist>().map_or_else(Vec::new, header);
     let mut n = 0;
@@ -83,6 +85,7 @@ fn numbered(path: &Path, i: i32) -> PathBuf {
 
 /// port: SaveRestore.ShiftSaveBackups — `<path>.1` is the previous save, at most
 /// `max(backups, 2)` kept.
+#[crate::probe::hit]
 pub fn shift_backups(path: &Path, backups: i32) -> std::io::Result<()> {
     let num = backups.max(2);
     if !path.exists() {

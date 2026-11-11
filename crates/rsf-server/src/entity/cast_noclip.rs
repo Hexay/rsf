@@ -94,11 +94,13 @@ fn stamp_animation(world: &mut World, e: Entity) {
 }
 
 /// port: AnimatedBuildingBlock.ServerInit's UpdateAnimationParameters (not while loading a save).
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     stamp_animation(world, e);
 }
 
 /// port: AnimatedBuildingBlock.OnFlagsChanged → UpdateAnimationParameters.
+#[crate::probe::hit]
 pub fn on_flags_changed(world: &mut World, e: Entity) {
     stamp_animation(world, e);
 }
@@ -107,6 +109,7 @@ pub fn on_flags_changed(world: &mut World, e: Entity) {
 /// owners of the colliders the noclip overlap defers to the casts. The base rule (a moving
 /// entity, `GetWorldVelocity().magnitude > 0`) holds for the replay's pinned bodies only
 /// (`vehicle::track::moving`).
+#[crate::probe::hit]
 pub fn casting_owners(world: &mut World) -> Casting {
     ensure_rules(world);
     let candidates = net_cached(world, (), build_candidates);

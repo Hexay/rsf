@@ -49,6 +49,7 @@ fn set_state(world: &mut World, e: Entity, vis: Vis, bone: u32) -> bool {
 /// limitNetworking, Disabled. A dead owner is no `GetOwnerPlayer`: the entity is unparented first,
 /// so it leaves the owner's group for its local pose's cell before the limit starts (a death's
 /// holstered weapon: one `EntityDestroy` per viewer, not the limit's and Limbo's).
+#[crate::probe::hit]
 pub fn update_visibility_invis(world: &mut World, e: Entity) -> bool {
     if world.get::<Held>(e).is_none_or(|h| h.vis == Vis::Invis) {
         return false;
@@ -64,6 +65,7 @@ pub fn update_visibility_invis(world: &mut World, e: Entity) -> bool {
 
 /// port: BaseEntity.SetParent(null) of an unlimited held entity — `transform.SetParent(null,
 /// false)` keeps the local pose as the world one, and `UpdateNetworkGroup` moves it to that cell.
+#[crate::probe::hit]
 fn unparent_to_cell(world: &mut World, e: Entity) {
     if let Some(mut h) = world.get_mut::<Held>(e) {
         h.owner = None;
@@ -81,6 +83,7 @@ fn holster_info(world: &World, e: Entity) -> Option<HolsterInfo> {
 
 /// port: HeldEntity.UpdateHeldItemVisibility — in the owner's hand, on its holster bone, or
 /// hidden; the owner is `GetOwnerPlayer` (alive).
+#[crate::probe::hit]
 pub fn update_held_item_visibility(world: &mut World, e: Entity) {
     let owner = owner_player(world, e)
         .filter(|&p| world.get::<Player>(p).is_some_and(|p| p.lifestate != life::DEAD));
@@ -102,6 +105,7 @@ pub fn update_held_item_visibility(world: &mut World, e: Entity) {
 }
 
 /// port: HeldEntity.SetVisibleWhileHolstered
+#[crate::probe::hit]
 fn set_visible_while_holstered(world: &mut World, e: Entity, visible: bool) {
     if !holster_info(world, e).is_some_and(|h| h.display_when_holstered) {
         return;
@@ -122,6 +126,7 @@ fn active_held(world: &World, player: Entity) -> Option<Entity> {
 /// is a `HeldEntity` (a weapon mod's is not: it would shift the unstable sort) (main, belt, wear
 /// in `itemList` order), most hostile first (`List.Sort`, unstable); per
 /// holster slot the first one not deployed is shown, the rest hidden.
+#[crate::probe::hit]
 pub fn updated_visible_holstered_items(world: &mut World, player: Entity) {
     let Some(inv) = world.get::<PlayerInventory>(player) else {
         return;
@@ -177,6 +182,7 @@ pub struct Holdables(Vec<(usize, u64, i32)>);
 /// entering shows the sash (`sash::on_item_added`). Detected at the end of each frame from the
 /// containers' contents; moves within one container are not add/removes. A player's first
 /// frame only records them (loaded and new inventories).
+#[crate::probe::hit]
 pub fn watch_holdables(world: &mut World) {
     type Q = (Entity, &'static PlayerInventory, Option<&'static Holdables>);
     let now: Vec<(Entity, Holdables, Option<Holdables>)> = with_query::<Q, (), _>(world, |q, world| {
@@ -210,6 +216,7 @@ pub fn watch_holdables(world: &mut World) {
 
 /// port: HeldEntity.PostServerLoad's state for a save of a running server (`SpawnPins::live_save`):
 /// the visibility the record shows instead of `InitOwnerPlayer`'s hidden one.
+#[crate::probe::hit]
 pub fn restore_saved_visibility(world: &mut World, e: Entity) {
     let hand = hand_bone(world, e);
     let holster = holster_info(world, e).map(|h| h.bone);

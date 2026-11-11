@@ -35,6 +35,7 @@ pub fn start_loading(world: &mut World, e: Entity) {
 
 /// port: BasePlayer.SendRespawnOptions — no bags, shelters or Nexus: alive, an empty
 /// `RespawnInformation` (no bytes); dead, the previous life (`combat::respawn`).
+#[crate::probe::hit]
 pub fn send_respawn_options(world: &mut World, e: Entity) {
     let Some((conn, id)) = owner(world, e) else {
         return;
@@ -55,6 +56,7 @@ pub fn send_respawn_options(world: &mut World, e: Entity) {
 /// connection (`hasSentFogOfWar`: a respawn's EnterGame sends none). Then the mission valid
 /// states (`notify::missions`). No pet: `CLIENT_SetPetPrefabID(0, 0)`. Runs at the player's
 /// update (`admission`); the flag change goes out with its viewers' next updates.
+#[crate::probe::hit]
 pub fn enter_game_of(world: &mut World, e: Entity) {
     {
         let ready = matches!(

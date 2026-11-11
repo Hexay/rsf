@@ -32,6 +32,7 @@ pub fn death_note(world: &World, e: Entity) -> Option<MapNote> {
 
 /// port: BasePlayer.Server_LogDeathMarker — the note (type 0) moved to `position` and sent
 /// (`Client_AddNewDeathMarker`). NPCs have no `Player` here.
+#[crate::probe::hit]
 pub fn log_death_marker(world: &mut World, e: Entity, position: rsf_physics::Vec3) {
     let Some(id) = userid(world, e) else { return };
     let note = {
@@ -55,6 +56,7 @@ pub fn log_death_marker(world: &mut World, e: Entity, position: rsf_physics::Vec
 
 /// port: BasePlayer.Server_ClearMapMarkers — the death note (no points of interest exist here),
 /// then `TeamUpdate`.
+#[crate::probe::hit]
 pub fn clear(world: &mut World, e: Entity) {
     if let (Some(id), Some(mut m)) = (userid(world, e), world.get_resource_mut::<DeathMarkers>()) {
         m.0.remove(&id);
@@ -64,6 +66,7 @@ pub fn clear(world: &mut World, e: Entity) {
 
 /// port: BasePlayer.Server_ClearPointsOfInterest — the (never kept) points of interest, then
 /// `TeamUpdate`.
+#[crate::probe::hit]
 pub fn clear_points_of_interest(world: &mut World, e: Entity) {
     crate::teams::update::team_update(world, e, false);
 }

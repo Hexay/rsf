@@ -62,6 +62,7 @@ pub fn of(world: &World, e: Entity) -> SyncVars {
 }
 
 /// port: LivestockAnimal.LeadingPlayer's setter — a changed value queues the var.
+#[crate::probe::hit]
 pub fn set_leading(world: &mut World, e: Entity, uid: u64) {
     if write_leading(world, e, uid) {
         queue(world, e, LEADING_PLAYER);
@@ -86,6 +87,7 @@ pub struct Queued(u32);
 
 /// port: BaseEntity.QueueSyncVar + WarmupSyncVars — the send runs 0.0333 s after the first
 /// var queued.
+#[crate::probe::hit]
 fn queue(world: &mut World, e: Entity, id: u8) {
     let mask = world.get::<Queued>(e).map_or(0, |q| q.0) | 1 << id;
     world.entity_mut(e).insert(Queued(mask));
@@ -97,6 +99,7 @@ fn queue(world: &mut World, e: Entity, id: u8) {
 
 /// port: BaseEntity.SV_PackedSyncVarSendQueue — the queued vars, in id order, to the group;
 /// `HandleCache` (every livestock var `ShouldInvalidateCache`).
+#[crate::probe::hit]
 pub fn send_queue(world: &mut World, e: Entity) {
     let Some(Queued(mask)) = world.entity_mut(e).take::<Queued>() else { return };
     let (Some(net), Some(b)) = (world.get::<Networkable>(e).cloned(), bytes(world, e)) else { return };

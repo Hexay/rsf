@@ -24,6 +24,7 @@ pub fn on_network_message(world: &mut World) {
 
 /// port: ServerMgr.OnNetworkMessage — no per-type flood limits yet (TODO
 /// `maxpacketspersecond_*`). Messages that need `connected` are dropped before it.
+#[crate::probe::hit]
 fn route(world: &mut World, conn: ConnId, data: &[u8]) {
     let Some(c) = connection(world, conn) else {
         // A packet from an unknown connection is dropped (Raknet/Server.cs:208).

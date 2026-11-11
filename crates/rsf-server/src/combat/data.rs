@@ -187,6 +187,7 @@ impl CombatData {
     }
 
     /// port: SkeletonProperties.BuildDictionary — the first bone of a name wins.
+    #[crate::probe::hit]
     pub fn from_json(json: &str, pool: &StringPool) -> Result<Self, String> {
         let raw: Raw = serde_json::from_str(json).map_err(|e| e.to_string())?;
         let mut out = Self::default();
@@ -246,6 +247,7 @@ impl CombatData {
 
     /// port: DamageProperties.GetMultiplier — the first entry of that area, else the fallback's,
     /// else 1.
+    #[crate::probe::hit]
     pub fn multiplier(&self, props: &str, area: i32) -> f32 {
         let mut at = self.damage.get(props);
         while let Some(p) = at {

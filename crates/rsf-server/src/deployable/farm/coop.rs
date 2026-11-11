@@ -31,6 +31,7 @@ pub struct Coop {
 pub struct AnimalName(pub String);
 
 /// port: ChickenCoop.Load — the saved chickens' count.
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if !ctx::is(world, e, "ChickenCoop") {
         return;
@@ -44,6 +45,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 
 /// port: ChickenCoop.RequestAnimalStats — `OnReceivedChickenStats` with each spawned chicken's
 /// status; ours never spawn one, so the list is empty.
+#[crate::probe::hit]
 pub fn request_animal_stats(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let args = ChickenCoopStatusUpdate::default().to_bytes().unwrap_or_default();
     ctx::rpc_player(world, rpc.target, rpc.player, "OnReceivedChickenStats", Args(args));
@@ -53,6 +55,7 @@ pub fn request_animal_stats(world: &mut World, rpc: &Rpc) -> Result<(), RpcError
 /// port: ChickenCoop.SubmitEggForHatching — not hatching (`Reserved1`) nor full (`Reserved3`),
 /// an egg in slot 0 and the player looting this coop: one egg used, an animal added, both flags
 /// set (SendNetworkUpdate). The 10 s `CheckEggHatchState` repeat is not run (TODO: hatching).
+#[crate::probe::hit]
 pub fn submit_egg(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
     if ctx::has(world, e, RESERVED3) || ctx::has(world, e, RESERVED1) {
@@ -85,6 +88,7 @@ pub fn submit_egg(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: FarmableAnimal.RequestNameChange — `CanBuild`, a non-blank name (≤ 12) → SendNetworkUpdate.
+#[crate::probe::hit]
 pub fn request_name_change(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !crate::privilege::lookup::can_build(world, rpc.player) {
         rpc.reject("CanBuild");
@@ -103,6 +107,7 @@ pub fn request_name_change(world: &mut World, rpc: &Rpc) -> Result<(), RpcError>
 /// `Reserved3`, the player not mounted: `Reserved1` (SendNetworkUpdate) cleared after 5 s,
 /// `OnPetted` to the group, the petting gesture on the player (`Client_StartGesture` to its
 /// group). Not checked: blocking, an ongoing gesture; love and facing are not modelled.
+#[crate::probe::hit]
 pub fn pet(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
     if ctx::has(world, e, RESERVED1) || ctx::has(world, e, RESERVED3) {
@@ -120,6 +125,7 @@ pub fn pet(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: FarmableAnimal.Save — the name over the saved record's (needs and love not modelled).
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, msg: &mut rsf_proto::generated::protobuf::Entity) {
     if let Some(n) = world.get::<AnimalName>(e) {
         msg.farmable_animal.get_or_insert_with(Default::default).animal_name = Some(n.0.clone());
@@ -127,6 +133,7 @@ pub fn save(world: &World, e: Entity, msg: &mut rsf_proto::generated::protobuf::
 }
 
 /// port: FarmableAnimal.ClearPettedFlag
+#[crate::probe::hit]
 pub fn clear_petted(world: &mut World, e: Entity) {
     ctx::set(world, e, RESERVED1, false);
 }

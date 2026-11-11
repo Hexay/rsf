@@ -84,6 +84,7 @@ fn v(p: [f32; 3]) -> Vec3 {
 }
 
 /// port: BaseProjectile.ServerUse (an NPC owner) — the pinned shot's hits, then its effect.
+#[crate::probe::hit]
 fn fire(world: &mut World, s: &NpcShot) {
     let Some(&gun) = world.resource::<NetIndex>().0.get(&NetId(s.gun)) else { return };
     let Some(owner) = crate::children::parent_of(world, gun).filter(|&o| super::is(world, o)) else { return };
@@ -152,6 +153,7 @@ impl Shooter {
 
 /// port: BaseProjectile.ServerUse.ProcessHit — `OnAttacked`, `ServerProjectileHit`, then the
 /// Flesh impact on a player or NPC.
+#[crate::probe::hit]
 fn process_hit(world: &mut World, x: Entity, ammo: &AmmoDef, mut info: HitInfo) {
     let player = world.get::<Player>(x).is_some();
     if !player {

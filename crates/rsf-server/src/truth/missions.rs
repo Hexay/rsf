@@ -84,6 +84,7 @@ impl MissionData {
 
     /// port: BaseMission.Server_UpdateMissionValidState as far as it needs no world — `None` when
     /// a position generator or a world objective decides (the caller falls back to the pins).
+    #[crate::probe::hit]
     pub fn validity(&self, mission: u32) -> Option<bool> {
         let m = self.missions.get(&mission)?;
         if !self.enabled {

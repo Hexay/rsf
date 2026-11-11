@@ -128,6 +128,7 @@ impl Quat {
     }
 
     /// port: QuaternionEx.LookRotationForcedUp(Vector3,Vector3)
+    #[crate::probe::hit]
     pub fn look_rotation_forced_up(forward: Vec3, up: Vec3) -> Self {
         if approx_eq(forward, up) {
             return Self::look_rotation(up, UP);

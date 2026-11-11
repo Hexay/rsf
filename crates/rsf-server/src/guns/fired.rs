@@ -40,6 +40,7 @@ impl Modifier {
     };
 
     /// port: BaseProjectile.GetProjectileModifier (`ProjectileWeaponMod` sums/products are 0/1).
+    #[crate::probe::hit]
     pub fn of(w: &WeaponFields) -> Self {
         Self {
             damage_scale: w.damage_scale,
@@ -91,6 +92,7 @@ pub struct FiredProjectile {
 pub struct FiredProjectiles(pub BTreeMap<i32, FiredProjectile>);
 
 /// port: BasePlayer.HasFiredProjectile
+#[crate::probe::hit]
 pub fn has_fired(world: &World, player: Entity, id: i32) -> bool {
     world
         .get::<FiredProjectiles>(player)
@@ -98,6 +100,7 @@ pub fn has_fired(world: &World, player: Entity, id: i32) -> bool {
 }
 
 /// port: BasePlayer.CleanupExpiredProjectiles — those fired over `lifeTime + 1` s ago.
+#[crate::probe::hit]
 pub fn cleanup_expired(world: &mut World, player: Entity) {
     let cutoff = world.resource::<SimTime>().seconds() - LIFETIME - 1.0;
     if let Some(mut f) = world.get_mut::<FiredProjectiles>(player) {
@@ -124,6 +127,7 @@ pub struct Shot<'a> {
 
 /// port: BasePlayer.NoteFiredProjectile — NaN and (protection ≥ 1) start speed checks, then the
 /// record at full integrity. `GetInheritedVelocity` is the player's (zero: no parents/mounts).
+#[crate::probe::hit]
 pub fn note_fired(world: &mut World, player: Entity, shot: Shot) {
     let name = &shot.ammo.projectile.name;
     if !shot.start_pos.is_finite() || !shot.start_vel.is_finite() {

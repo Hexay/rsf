@@ -10,6 +10,7 @@ use crate::console_args::quote_safe;
 
 /// port: ServerUsers.Load — clear, then `bans.cfg` and `users.cfg` run as quiet server-console
 /// scripts. Nothing without a cfg dir.
+#[crate::probe::hit]
 pub fn load(world: &mut World) {
     let Some(dir) = world.get_resource_mut::<ServerUsers>().and_then(|mut u| {
         u.clear();
@@ -31,6 +32,7 @@ pub fn load(world: &mut World) {
 
 /// port: ServerUsers.Save — expired entries dropped, then both files rewritten (the cfg dir
 /// created as `GetServerFolder` does). Bans noted "EAC" are not written.
+#[crate::probe::hit]
 pub fn save(world: &mut World) {
     let now = super::now(world);
     let Some(mut users) = world.get_resource_mut::<ServerUsers>() else {
@@ -70,6 +72,7 @@ fn write(dir: &Path, bans: &str, users: &str) -> std::io::Result<()> {
 }
 
 /// port: ConsoleSystem.SanitizeConfigValue — line breaks removed.
+#[crate::probe::hit]
 fn sanitize_config_value(s: &str) -> String {
     s.replace(['\r', '\n'], "")
 }

@@ -18,6 +18,7 @@ fn net_id(world: &World, e: Entity) -> u64 {
 /// port: ConVar.Admin.status — the header (without a filter or `--json`), then one row per
 /// active player matching the filter. No ping, AntiHack violation level or kick count is kept:
 /// those columns are 0.
+#[crate::probe::hit]
 pub fn status(world: &mut World, arg: &Arg) -> String {
     let mut filter = arg.args.get(0).to_owned();
     if filter == "--json" {
@@ -66,6 +67,7 @@ pub fn status(world: &mut World, arg: &Arg) -> String {
 }
 
 /// port: ConVar.Admin.players — no network queues exist, so `updt`/`dist` are 0, as is `ping`.
+#[crate::probe::hit]
 pub fn players(world: &mut World, arg: &Arg) -> String {
     let json = arg.args.0.iter().any(|a| a == "--json");
     let mut t = TextTable::new(&["id", "name", "ping", "updt", "dist", "enId"]);
@@ -81,6 +83,7 @@ pub fn players(world: &mut World, arg: &Arg) -> String {
 }
 
 /// port: ConVar.Admin.say — `FullString` (quotes and all) broadcast as SERVER.
+#[crate::probe::hit]
 pub fn say(world: &mut World, arg: &Arg) -> String {
     crate::conn::chat::broadcast(world, &arg.full, "SERVER", "#eee");
     String::new()

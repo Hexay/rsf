@@ -10,6 +10,7 @@ const SEARCH_STEP: f32 = 8.0;
 /// port: ServerMgr.FindSpawnPoint — M1 subset: no SpawnHandler, spawn-point tags or game modes
 /// yet (TODO), so it walks square rings out from `hint` to the first dry land and stands on the
 /// terrain, as vanilla's final down-raycast does. Falls back to the hint on the terrain.
+#[crate::probe::hit]
 pub fn find_spawn_point(height: &HeightMap, hint: (f32, f32)) -> Vec3 {
     let half = height.size() * 0.5;
     let at = |x: f32, z: f32| Vec3::new(x, height.height(x, z), z);

@@ -32,6 +32,7 @@ pub struct Combat {
 pub struct LastAttacked(pub f32);
 
 /// port: BaseCombatEntity.SecondsSinceAttacked
+#[crate::probe::hit]
 pub fn seconds_since_attacked(world: &World, e: Entity) -> f32 {
     world.get::<LastAttacked>(e).map_or(f32::INFINITY, |a| {
         world.resource::<SimTime>().seconds() - a.0
@@ -89,6 +90,7 @@ pub fn weapon_is(world: &World, info: &HitInfo, type_name: &str) -> bool {
 }
 
 /// port: BaseVehicleModule.MaxHealth — its item's `condition.max`; None for other entities.
+#[crate::probe::hit]
 fn vehicle_module_max_health(world: &World, prefab_id: u32) -> Option<f32> {
     world
         .get_resource::<crate::truth::ItemDefinitions>()?
@@ -100,6 +102,7 @@ fn vehicle_module_max_health(world: &World, prefab_id: u32) -> Option<f32> {
 /// port: BaseCombatEntity.Load + PostServerLoad — the saved health (clamped to `MaxHealth`: the
 /// saved `maxHealthOverride`, a vehicle module's item condition, else `startHealth`), or
 /// `StartHealth` for a new entity.
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some((prefab_id, start)) = world
         .get::<Networkable>(e)
@@ -129,6 +132,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 }
 
 /// port: BaseCombatEntity.StartHealth — a vehicle module's is its item condition (`BaseVehicleModule`).
+#[crate::probe::hit]
 pub fn start_health(world: &World, prefab_id: u32, info: &crate::truth::PrefabInfo) -> f32 {
     let module = info.is("BaseVehicleModule").then(|| vehicle_module_max_health(world, prefab_id)).flatten();
     module.unwrap_or(info.start_health.unwrap_or_default())
@@ -154,6 +158,7 @@ fn notify_frame(world: &mut World, e: Entity, frame: u64) -> bool {
 /// port: BaseCombatEntity.DoHitNotify — `HitNotify(predicted)` to the attacking player once a
 /// frame (`sendsHitNotification`; not for a headshot on a player; a melee weapon only with
 /// `sendsMeleeHitNotification`). No spectators.
+#[crate::probe::hit]
 pub fn do_hit_notify(world: &mut World, e: Entity, info: &HitInfo) {
     let Some(f) = combat_fields(world, e) else {
         return;

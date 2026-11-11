@@ -19,6 +19,7 @@ pub fn rpc_cancel(world: &mut World, player: Entity) {
 /// port: BasePlayer.Server_CancelGesture — `Client_RemoteCancelledGesture` to the network group,
 /// whether or not a gesture runs. The `WaitingForGestureInteraction` flag it clears is never set
 /// here, and there is no surrender restraint to lift.
+#[crate::probe::hit]
 pub fn cancel(world: &mut World, player: Entity) {
     let id = world
         .resource::<crate::truth::StringPool>()

@@ -75,6 +75,7 @@ fn active(world: &mut World) -> Mut<'_, Active> {
 }
 
 /// port: BaseFirework.OnAttacked — after the damage, heat lights it.
+#[crate::probe::hit]
 pub fn on_attacked(world: &mut World, e: Entity, info: &HitInfo) {
     if world.get_entity(e).is_ok() && fields(world, e).is_some() && info.damage_types.has(damage::HEAT) {
         staggered_try_light_fuse(world, e);
@@ -83,6 +84,7 @@ pub fn on_attacked(world: &mut World, e: Entity, info: &HitInfo) {
 
 /// port: BaseFirework.StaggeredTryLightFuse — a firework that limits the active count waits
 /// (lit) while `maxActiveFireworks` burn, else joins them; the fuse lights 0.1–0.3 s later.
+#[crate::probe::hit]
 fn staggered_try_light_fuse(world: &mut World, e: Entity) {
     let Some(f) = fields(world, e) else { return };
     let lit = flags::has(world, e, ON_FIRE);
@@ -108,6 +110,7 @@ fn send_flags(world: &mut World, e: Entity) {
 }
 
 /// port: BaseFirework.EnableGlobalBroadcast — the global group while it burns, its cell after.
+#[crate::probe::hit]
 fn global_broadcast(world: &mut World, e: Entity, on: bool) {
     let group = if on { GLOBAL_GROUP } else { grid_group(world, e) };
     if switch_group(world, e, group) {
@@ -117,6 +120,7 @@ fn global_broadcast(world: &mut World, e: Entity, on: bool) {
 
 /// port: BaseFirework.TryLightFuse — lit (`SendNetworkUpdate`), broadcast to everyone, `Begin`
 /// after the fuse; no pickup, no saving.
+#[crate::probe::hit]
 fn try_light_fuse(world: &mut World, e: Entity, f: &FireworkFields) {
     if flags::has(world, e, RESERVED8) || flags::has(world, e, ON_FIRE) {
         return;
@@ -128,6 +132,7 @@ fn try_light_fuse(world: &mut World, e: Entity, f: &FireworkFields) {
 
 /// port: BaseFirework.Begin / RepeatingFirework.Begin — burning (On); a repeating one fires at
 /// once and every `timeBetweenRepeats` instead of going out after `activityLength`.
+#[crate::probe::hit]
 fn begin(world: &mut World, e: Entity, f: &FireworkFields) {
     flags::set_local(world, e, ON_FIRE, false);
     flags::set_local(world, e, ON, true);
@@ -139,6 +144,7 @@ fn begin(world: &mut World, e: Entity, f: &FireworkFields) {
 }
 
 /// port: RepeatingFirework.SendFire — `RPCFire` to its group; the last repeat exhausts it.
+#[crate::probe::hit]
 fn send_fire(world: &mut World, e: Entity, f: &FireworkFields) {
     let Some((every, max)) = f.repeats else { return };
     let name = world.resource::<StringPool>().get("RPCFire");
@@ -159,6 +165,7 @@ fn send_fire(world: &mut World, e: Entity, f: &FireworkFields) {
 
 /// port: BaseFirework.OnExhausted — spent (Reserved8, out), back in its cell, removed after
 /// `corpseDuration`.
+#[crate::probe::hit]
 fn on_exhausted(world: &mut World, e: Entity, f: &FireworkFields) {
     flags::set_local(world, e, RESERVED8, true);
     flags::set_local(world, e, ON_FIRE, false);

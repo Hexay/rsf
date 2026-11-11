@@ -33,6 +33,7 @@ pub struct Stability {
 
 impl Stability {
     /// port: StabilityEntity.ResetState
+    #[crate::probe::hit]
     pub fn new(grounded: bool) -> Self {
         Self {
             grounded,
@@ -48,6 +49,7 @@ impl Stability {
 
 /// port: StabilityEntity.InitializeSupports — every male `StabilitySocket`/`ConstructionSocket`
 /// link (none when grounded). TODO: parented blocks (`AllowInitChildSupports`) — no M3 parents.
+#[crate::probe::hit]
 pub fn initialize_supports(world: &mut World, e: Entity) {
     let grounded = world.get::<Stability>(e).is_some_and(|s| s.grounded);
     let mut supports = Vec::new();
@@ -70,6 +72,7 @@ pub fn initialize_supports(world: &mut World, e: Entity) {
 
 /// port: StabilityEntity.Support.SupportEntity — of the stability entities on this link, the one
 /// nearest the ground (the first among equals), skipping `ignore` and `femaleNoStability` sockets.
+#[crate::probe::hit]
 fn support_entity(world: &World, e: Entity, link: usize, ignore: Entity) -> Option<Entity> {
     let links = world.get::<Links>(e)?;
     let mut best: Option<(Entity, &Stability)> = None;
@@ -115,6 +118,7 @@ fn supports_of(world: &World, e: Entity) -> Option<Vec<Support>> {
 
 /// port: StabilityEntity.DistanceFromGround (`cached` false) and CachedDistanceFromGround (true:
 /// the supports' cached distances instead of their own one-level look-ahead).
+#[crate::probe::hit]
 pub fn distance_from_ground(world: &World, e: Entity, ignore: Option<Entity>, cached: bool) -> i32 {
     let Some(supports) = supports_of(world, e) else {
         return 1;
@@ -141,6 +145,7 @@ pub fn distance_from_ground(world: &World, e: Entity, ignore: Option<Entity>, ca
 
 /// port: StabilityEntity.SupportValue (`cached` false) and CachedSupportValue (true). Mono sums
 /// wide: `num += value * factor` narrows once per support.
+#[crate::probe::hit]
 pub fn support_value(world: &World, e: Entity, ignore: Option<Entity>, cached: bool) -> f32 {
     let Some(supports) = supports_of(world, e) else {
         return 1.0;
@@ -168,6 +173,7 @@ pub fn support_value(world: &World, e: Entity, ignore: Option<Entity>, cached: b
 /// port: StabilityEntity.StabilityCheck — recompute distance and support; on a change, wake the
 /// entities it supports and check again; below `stability.collapse` re-check up to `strikes`
 /// times, then `Kill(DestroyMode.Gib)`.
+#[crate::probe::hit]
 pub fn stability_check(world: &mut World, e: Entity) {
     let Some(s) = world.get::<Stability>(e) else {
         return;
@@ -227,6 +233,7 @@ pub fn stability_check(world: &mut World, e: Entity) {
 
 /// port: StabilityEntity.UpdateStability — queue a check (`StabilityCheckWorkQueue.ShouldAdd`:
 /// `server.stability`, a live server entity).
+#[crate::probe::hit]
 pub fn update_stability(world: &mut World, e: Entity, depth: i32) {
     if !world.resource::<ServerConfig>().stability.enabled || world.get::<Networkable>(e).is_none()
     {
@@ -242,6 +249,7 @@ pub fn update_stability(world: &mut World, e: Entity, depth: i32) {
 }
 
 /// port: StabilityEntity.UpdateConnectedEntities — the stability entities on its female links.
+#[crate::probe::hit]
 fn update_connected_entities(world: &mut World, e: Entity, depth: i32) {
     let Some(l) = world.get::<Links>(e) else {
         return;

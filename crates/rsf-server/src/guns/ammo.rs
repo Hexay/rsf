@@ -16,6 +16,7 @@ fn is_ammo(defs: &ItemDefinitions, item: &Item, types: i32) -> bool {
 }
 
 /// port: PlayerInventory.FindItemsByItemID — main, belt, wear; item uids in list order.
+#[crate::probe::hit]
 pub fn find_items_by_itemid(world: &World, player: Entity, itemid: i32) -> Vec<u64> {
     let Some(inv) = world.get::<PlayerInventory>(player) else {
         return Vec::new();
@@ -29,6 +30,7 @@ pub fn find_items_by_itemid(world: &World, player: Entity, itemid: i32) -> Vec<u
 }
 
 /// port: PlayerInventory.FindAmmo(AmmoTypes) — the first ammo item of `types`, main then belt.
+#[crate::probe::hit]
 pub fn find_ammo(world: &World, player: Entity, types: i32) -> Option<i32> {
     let inv = world.get::<PlayerInventory>(player)?;
     let defs = world.resource::<ItemDefinitions>();
@@ -40,11 +42,13 @@ pub fn find_ammo(world: &World, player: Entity, types: i32) -> Option<i32> {
 }
 
 /// port: PlayerInventory.HasAmmo
+#[crate::probe::hit]
 pub fn has_ammo(world: &World, player: Entity, types: i32) -> bool {
     find_ammo(world, player, types).is_some()
 }
 
 /// port: BaseProjectile.GetAvailableAmmo — the magazine's ammo type among `FindAmmo(list)`.
+#[crate::probe::hit]
 pub fn available_ammo(world: &World, player: Entity, types: i32, ammo_type: i32) -> i32 {
     let Some(inv) = world.get::<PlayerInventory>(player) else {
         return 0;
@@ -68,6 +72,7 @@ pub fn amount_of(world: &World, player: Entity, uid: u64) -> i32 {
 
 /// port: Item.UseItem — `n` from the stack (dirtying its container), removed when used up
 /// (`ItemManager.DoRemoves`).
+#[crate::probe::hit]
 pub fn use_item(world: &mut World, player: Entity, uid: u64, n: i32) {
     let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
         return;
@@ -87,6 +92,7 @@ pub fn use_item(world: &mut World, player: Entity, uid: u64, n: i32) {
 
 /// port: PlayerInventory.GiveItem(ItemManager.CreateByItemID(itemid, amount)) — no toast; a
 /// refused item is lost, as vanilla's.
+#[crate::probe::hit]
 pub fn give_to_inventory(world: &mut World, player: Entity, itemid: i32, amount: i32) {
     if let Some(item) = create(world, itemid, amount) {
         let _ = place(world, player, item, |c, defs, item| {
@@ -96,6 +102,7 @@ pub fn give_to_inventory(world: &mut World, player: Entity, itemid: i32, amount:
 }
 
 /// port: BasePlayer.GiveItem(ItemManager.CreateByItemID(itemid, amount)) — with `note.inv`.
+#[crate::probe::hit]
 pub fn give_to_player(world: &mut World, player: Entity, itemid: i32, amount: i32) {
     if let Some(item) = create(world, itemid, amount) {
         give_item(world, player, item, GiveReason::Generic);

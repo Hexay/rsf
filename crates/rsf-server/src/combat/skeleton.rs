@@ -30,6 +30,7 @@ fn skeleton_name(world: &World, e: Entity) -> Option<String> {
 }
 
 /// port: SkeletonProperties.FindBone — `(boneName, area)` of `bone` on `e`'s skeleton.
+#[crate::probe::hit]
 pub fn find_bone(world: &World, e: Entity, bone: u32) -> Option<(String, i32)> {
     let name = skeleton_name(world, e)?;
     let b = world
@@ -42,11 +43,13 @@ pub fn find_bone(world: &World, e: Entity, bone: u32) -> Option<(String, i32)> {
 
 /// port: BaseCombatEntity.SkeletonLookup — the area of `bone`, `area::NONE` without a skeleton
 /// or for a bone it lacks.
+#[crate::probe::hit]
 pub fn skeleton_lookup(world: &World, e: Entity, bone: u32) -> i32 {
     find_bone(world, e, bone).map_or(area::NONE, |(_, a)| a)
 }
 
 /// port: HitInfo.boneArea — `area::NONE` unless the hit entity is a combat entity.
+#[crate::probe::hit]
 pub fn bone_area(world: &World, info: &HitInfo) -> i32 {
     info.hit_entity
         .filter(|&e| is_combat_entity(world, e))
@@ -54,6 +57,7 @@ pub fn bone_area(world: &World, info: &HitInfo) -> i32 {
 }
 
 /// port: HitInfo.isHeadshot
+#[crate::probe::hit]
 pub fn is_headshot(world: &World, info: &HitInfo) -> bool {
     info.hit_entity
         .and_then(|e| find_bone(world, e, info.hit_bone))
@@ -61,6 +65,7 @@ pub fn is_headshot(world: &World, info: &HitInfo) -> bool {
 }
 
 /// port: HitInfo.boneName
+#[crate::probe::hit]
 pub fn bone_name(world: &World, info: &HitInfo) -> Option<String> {
     info.hit_entity
         .and_then(|e| find_bone(world, e, info.hit_bone))

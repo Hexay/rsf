@@ -92,6 +92,7 @@ pub fn frame(world: &mut World, turrets: &mut HashMap<u64, Turret>, all: &mut Se
 
 /// port: AutoTurret.UpdateFacingToTarget (no ballistic ammo on the sentries); `ServerDo` runs
 /// every 0.03–0.05 s, here every frame.
+#[crate::probe::hit]
 fn update_facing(world: &World, e: Entity, rig: &geom::Rig, st: &mut Turret, s: &Sentry) {
     let Some(t) = s.target.filter(|_| s.visible) else { return };
     let eye = geom::eye(world, e, rig, st.aim);
@@ -115,6 +116,7 @@ fn track_sleepers(world: &mut World, since: &mut HashMap<u64, f32>, now: f32) {
 
 /// port: AutoTurret.OnAttacked's retarget (after `BaseCombatEntity.OnAttacked`): an attacker
 /// that is no turret, SAM site or gun trap becomes the target. Sentries have no auth list.
+#[crate::probe::hit]
 pub fn on_attacked(world: &mut World, e: Entity, info: &HitInfo) {
     if geom::rig(world, e).is_none() {
         return;

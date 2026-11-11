@@ -105,6 +105,7 @@ const MOVING_WINDOW: f64 = 0.25;
 
 /// port: BaseEntity.ShouldUseCastNoClipChecks' base rule (`GetWorldVelocity().magnitude > 0`)
 /// for pinned bodies: the ones moved within [`MOVING_WINDOW`].
+#[crate::probe::hit]
 pub fn moving(world: &mut World) -> Vec<NetId> {
     let Some(t) = crate::populate::pinned::clock(world) else { return Vec::new() };
     with_query::<(&Networkable, &Track), (), _>(world, |q, world| {

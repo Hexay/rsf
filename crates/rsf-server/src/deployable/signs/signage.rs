@@ -23,6 +23,7 @@ fn read_color(r: &mut NetReader, rpc: &Rpc) -> Result<[f32; 4], RpcError> {
 
 /// port: Signage.LockSign — also PhotoFrame.LockSign and PartyBalloon.LockBalloon: `Locked`
 /// (local), an update, `OwnerID` = the locker.
+#[crate::probe::hit]
 pub fn lock_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !can_interact(world, rpc.player) || !can_update(world, rpc.player, rpc.target) {
         rpc.reject("CanUpdateSign");
@@ -36,6 +37,7 @@ pub fn lock_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: Signage.UnLockSign — also PhotoFrame.UnLockSign and PartyBalloon.UnLockBalloon.
+#[crate::probe::hit]
 pub fn unlock_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let signage = ctx::is(world, rpc.target, "Signage");
     if !can_interact(world, rpc.player) || !access::can_unlock(world, rpc.player, rpc.target, signage) {
@@ -50,6 +52,7 @@ pub fn unlock_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 /// port: Signage.UpdateSign — frame index within `paintableSources`, a PNG within the prefab's
 /// limits (or none: the frame is cleared), then an update. The admin-only "from file" bit is
 /// honoured.
+#[crate::probe::hit]
 pub fn update_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !can_update(world, rpc.player, rpc.target) {
         rpc.reject("CanUpdateSign");
@@ -79,6 +82,7 @@ pub fn update_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: PhotoFrame.UpdateSign — a valid 1024² PNG replaces the overlay, then an update.
+#[crate::probe::hit]
 pub fn photo_frame_update_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !can_update(world, rpc.player, rpc.target) {
         rpc.reject("CanUpdateSign");
@@ -93,6 +97,7 @@ pub fn photo_frame_update_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcEr
 
 /// port: NeonSign.SetAnimationSpeed — clamped to 0.5..5 s, then an update (the frame loop only
 /// runs while powered, never here).
+#[crate::probe::hit]
 pub fn neon_set_animation_speed(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let speed = rpc.read().f32().or_kick(rpc)?;
     if speed.clamp(0.5, 5.0).is_nan() {
@@ -103,6 +108,7 @@ pub fn neon_set_animation_speed(world: &mut World, rpc: &Rpc) -> Result<(), RpcE
 }
 
 /// port: NeonSign.UpdateNeonColors — a frame within `paintableSources`, four colours, an update.
+#[crate::probe::hit]
 pub fn neon_update_colors(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !can_update(world, rpc.player, rpc.target) {
         rpc.reject("CanUpdateSign");
@@ -121,6 +127,7 @@ pub fn neon_update_colors(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> 
 }
 
 /// port: OrnateFrame.RPC_ConfigureFrame — text and colour go out as sync vars, not an update.
+#[crate::probe::hit]
 pub fn configure_frame(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
     r.game_string(256).or_kick(rpc)?;
@@ -129,6 +136,7 @@ pub fn configure_frame(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: PartyBalloon.RPC_ConfigureBalloon — text and two colours, as sync vars.
+#[crate::probe::hit]
 pub fn configure_balloon(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
     r.game_string(256).or_kick(rpc)?;
@@ -139,6 +147,7 @@ pub fn configure_balloon(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> 
 
 /// port: WantedPoster.UpdatePoster — target id and name, `Reserved1` (local), the JPG (or none),
 /// then an update.
+#[crate::probe::hit]
 pub fn update_poster(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !can_update(world, rpc.player, rpc.target) {
         return Ok(());
@@ -161,6 +170,7 @@ pub fn update_poster(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: WantedPoster.ClearPlayer
+#[crate::probe::hit]
 pub fn clear_poster(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if can_update(world, rpc.player, rpc.target) {
         ctx::set_local(world, rpc.target, RESERVED1, false);
@@ -189,12 +199,14 @@ fn set_sculpture_lock(world: &mut World, rpc: &Rpc, lock: bool) {
 }
 
 /// port: BaseSculpture.SV_LockSculpture — `SendNetworkUpdate_Flags`.
+#[crate::probe::hit]
 pub fn lock_sculpture(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     set_sculpture_lock(world, rpc, true);
     Ok(())
 }
 
 /// port: BaseSculpture.SV_UnlockSculpture
+#[crate::probe::hit]
 pub fn unlock_sculpture(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     set_sculpture_lock(world, rpc, false);
     Ok(())
@@ -202,6 +214,7 @@ pub fn unlock_sculpture(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: BaseSculpture.SV_SendSculptureUpdate — the voxel data goes to FileStorage only (the
 /// collider and marching-cubes refresh are not simulated): no reply, no update.
+#[crate::probe::hit]
 pub fn send_sculpture_update(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }

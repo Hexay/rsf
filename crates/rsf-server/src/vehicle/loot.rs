@@ -101,6 +101,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
 /// (not `Reserved11`), driver-only fuel (`Snowmobile`, `MotorRowboat`), a helicopter's driver or
 /// nobody, `PlayerHelicopterWithFlares` off and unmounted, `AttackHelicopter` unmounted, the
 /// submarine torpedo storage mounted.
+#[crate::probe::hit]
 fn can_open(world: &mut World, info: &PrefabInfo, rpc: Rpc, player: Entity, vehicle: Entity) -> bool {
     let mounted_here = world
         .get::<Mounted>(player)
@@ -123,6 +124,7 @@ fn can_open(world: &mut World, info: &PrefabInfo, rpc: Rpc, player: Entity, vehi
 /// EngineStorage.CanBeLooted (its engine module) → BaseVehicleModule.CanBeLooted: off a vehicle
 /// refuses; a `ModularCar` lets a player mounted on it loot, anyone else only while it is off.
 /// `PlayerCanUseThis` (car code locks) is not ported.
+#[crate::probe::hit]
 pub fn modules_allow_loot(world: &World, storage: Entity, player: Entity) -> bool {
     let is = |e: Entity, t: &str| super::prefab(world, e).is_some_and(|i| i.is(t));
     let mut up = parent_of(world, storage);
@@ -156,6 +158,7 @@ fn mounted_under(world: &World, player: Entity, vehicle: Entity) -> bool {
 }
 
 /// port: BaseVehicle.GetDriver
+#[crate::probe::hit]
 pub(super) fn driver_of(world: &mut World, vehicle: Entity) -> Option<Entity> {
     super::seats_of(world, vehicle)
         .into_iter()

@@ -17,6 +17,7 @@ use crate::net::ConnId;
 const INVALID: &str = "Invalid Packet: RPC Message";
 
 /// port: ServerMgr.OnRPCMessage — the kick reason when the message or its handler threw.
+#[crate::probe::hit]
 pub fn on_rpc_message(world: &mut World, conn: ConnId, data: &[u8]) -> Option<String> {
     let Ok(msg) = RpcMessage::decode(data) else {
         return Some(INVALID.to_owned());

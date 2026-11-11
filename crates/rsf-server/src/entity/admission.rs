@@ -36,6 +36,7 @@ pub struct Admitted(Vec<Entity>);
 
 /// port: BasePlayer.GatherPlayersToUpdate + BasePlayer.UpdateSubscriptions(indices) — every frame,
 /// before the positions.
+#[crate::probe::hit]
 pub fn gather_players_to_update(world: &mut World) {
     let now = f64::from(world.resource::<SimTime>().seconds());
     let i = crate::config::ServerConfig::network_period(world.resource()).as_secs_f64();
@@ -110,6 +111,7 @@ fn phases(world: &World, e: Entity) -> Option<&[[f64; 2]]> {
 /// `GetOrUpdateProtectedMinutes`), this frame's `SendNetworkUpdate`s join their viewers' queues,
 /// then the admitted players' queues go out, a loaded one enters the game, and the alive ones in
 /// game (not one entering it now) run their metabolism.
+#[crate::probe::hit]
 pub fn connected_players_update(world: &mut World) {
     crate::privilege::refresh_protected_minutes(world);
     queue_network_updates(world);
@@ -133,6 +135,7 @@ pub fn connected_players_update(world: &mut World) {
 /// port: BaseNetworkable.SendNetworkUpdate → BasePlayer.QueueUpdate(Update) — each dirty entity's
 /// network cache invalidated, then it joins the queue of every subscriber it `ShouldNetworkTo`, by
 /// id.
+#[crate::probe::hit]
 pub fn queue_network_updates(world: &mut World) {
     let mut dirty: Vec<(Entity, u64, Option<u32>)> =
         with_query::<(Entity, &Networkable), With<NetworkDirty>, _>(world, |q, world| {

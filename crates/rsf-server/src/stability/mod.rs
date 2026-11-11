@@ -26,6 +26,7 @@ use crate::entity::saved::Restored;
 /// prefab; for a stability entity its state, restored from the save record while one loads
 /// (StabilityEntity.Load), else a first check queued (`UpdateStability`). No-op for prefabs
 /// without sockets. Called by `lifecycle::server_init`.
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else {
         return;
@@ -57,6 +58,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 }
 
 /// port: StabilityEntity.Load — non-positive values reset to 0 and `int.MaxValue`.
+#[crate::probe::hit]
 fn load(s: &mut Stability, saved: &ProtoStability) {
     s.cached_stability = saved.stability.max(0.0);
     s.cached_distance_from_ground = if saved.distance_from_ground <= 0 {
@@ -68,6 +70,7 @@ fn load(s: &mut Stability, saved: &ProtoStability) {
 
 /// port: SaveRestore.InitializeEntityLinks + InitializeEntitySupports — after a save loaded,
 /// every socketed entity relinks and every stability entity builds its supports, in net id order.
+#[crate::probe::hit]
 pub fn init_restored(world: &mut World) {
     let mut es: Vec<(u64, Entity)> = world
         .query_filtered::<(Entity, &Networkable), With<Links>>()
@@ -93,6 +96,7 @@ pub fn init_restored(world: &mut World) {
 }
 
 /// port: StabilityEntity.Save — `stabilityEntity {stability, distanceFromGround}`, network and disk.
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     if let Some(s) = world.get::<Stability>(e) {
         msg.stability_entity = Some(Box::new(ProtoStability {
@@ -103,6 +107,7 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
 }
 
 /// port: ConVar.Stability.refresh_stability — queue a check of every stability entity.
+#[crate::probe::hit]
 pub fn refresh_stability(world: &mut World) {
     let mut es: Vec<(u64, Entity)> = world
         .query_filtered::<(Entity, &Networkable), With<Stability>>()

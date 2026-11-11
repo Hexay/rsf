@@ -15,6 +15,7 @@
 //! ```
 
 mod arg;
+mod hit;
 mod scope;
 mod value;
 
@@ -28,8 +29,9 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 
 pub use arg::{Arg, ProbeArg, RecArg, SkipArg};
+pub use hit::{Hit, HitRef, hits, write_hits};
 pub use inventory;
-pub use rsf_port::port;
+pub use rsf_port::{hit, port};
 pub use scope::{Port, Scope, enter, exit, scope};
 pub use value::{V, bits};
 

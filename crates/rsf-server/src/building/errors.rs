@@ -120,6 +120,7 @@ impl ErrorSlot {
 
 /// port: BasePlayer.ShowToast — `SendConsoleCommand("gametip.showtoast_translated", (int)style,
 /// phrase.token, phrase.english, overlay, arguments)`.
+#[crate::probe::hit]
 pub fn show_toast(world: &mut World, player: Entity, phrase: (&str, &str), args: &[String]) {
     let mut a = vec![
         STYLE_ERROR.to_string(),

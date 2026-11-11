@@ -125,6 +125,7 @@ pub fn next_due(world: &World) -> Option<std::time::Duration> {
 
 /// port: TimedExplosive.OnParentRemoved (`UnStick`) / DroppedItem.OnParentRemoved — unparented
 /// where they are; a world item loses its stuck flag and falls (`item_physics`).
+#[crate::probe::hit]
 fn orphans(world: &mut World) {
     let all: Vec<(Entity, Entity)> = world
         .query::<(Entity, &Parented)>()

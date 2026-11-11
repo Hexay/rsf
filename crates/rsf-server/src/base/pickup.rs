@@ -60,6 +60,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity) -> bool {
 
 /// port: BaseCombatEntity.ShouldDisplayPickupOption (+ Door / SleepingBag / BaseMountable
 /// overrides) — no boats, tutorials or `PickupVolume`s (not baked).
+#[crate::probe::hit]
 fn should_display(world: &World, player: Entity, e: Entity, p: &PrefabInfo, f: &PickupFields) -> bool {
     if p.is("BaseMountable") && any_mounted(world, e, p) {
         return false;
@@ -81,12 +82,14 @@ fn should_display(world: &World, player: Entity, e: Entity, p: &PrefabInfo, f: &
 }
 
 /// port: BaseMountable.AnyMounted (`IsBusy`) / BaseVehicle.AnyMounted (`InUse`).
+#[crate::probe::hit]
 fn any_mounted(world: &World, e: Entity, p: &PrefabInfo) -> bool {
     let flag = if p.is("BaseVehicle") { flags::IN_USE } else { flags::BUSY };
     flags::has(world, e, flag)
 }
 
 /// port: CanCompletePickup of StorageContainer, BoxStorage, BaseOven — the error token, if any.
+#[crate::probe::hit]
 fn cannot_complete(world: &mut World, e: Entity, p: &PrefabInfo, f: &PickupFields) -> Option<&'static str> {
     if !p.is("StorageContainer") {
         return None;
@@ -108,6 +111,7 @@ fn cannot_complete(world: &mut World, e: Entity, p: &PrefabInfo, f: &PickupField
 /// port: BaseCombatEntity.RPC_PickupStart — the item (`itemCount`, skin, `ownership.pick_up`,
 /// condition from health), `GiveItem(PickedUp)`, `OnPickedUp` (storage hands its items over),
 /// `Kill()`. The entity's own `ItemOwnership` is not carried from its item (TODO).
+#[crate::probe::hit]
 fn pickup_start(world: &mut World, player: Entity, e: Entity, p: &PrefabInfo, f: &PickupFields) {
     if !crate::loot::pickup::can_interact(world, player) || !should_display(world, player, e, p, f) {
         return;

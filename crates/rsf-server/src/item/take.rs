@@ -28,11 +28,13 @@ impl Want {
 }
 
 /// port: ItemContainer.GetAmount (`onlyUsableAmounts` reads nothing in this build)
+#[crate::probe::hit]
 pub fn amount(c: &ItemContainer, defs: &ItemDefinitions, itemid: i32, redirect: bool) -> i32 {
     count(c, defs, itemid, redirect, |_| true)
 }
 
 /// port: ItemContainer.GetOkConditionAmount
+#[crate::probe::hit]
 pub fn ok_condition_amount(
     c: &ItemContainer,
     defs: &ItemDefinitions,
@@ -57,6 +59,7 @@ fn count(
 }
 
 /// port: PlayerInventory.GetAmount(int) — main + belt + wear, no backpack, no redirects.
+#[crate::probe::hit]
 pub fn player_amount(c: &Containers, defs: &ItemDefinitions, itemid: i32) -> i32 {
     if itemid == 0 {
         return 0;
@@ -76,6 +79,7 @@ enum Taken {
 /// port: ItemContainer.Take(List,int,int,bool,bool) — exact matches first, then (with
 /// `redirect`) items that redirect to the item; a stack larger than what is still needed is split
 /// (`SplitItem`, the piece's uid from `new_uid`). Returns the amount taken into `collect`.
+#[crate::probe::hit]
 pub fn take(
     c: &mut Containers,
     k: usize,
@@ -140,6 +144,7 @@ pub fn take(
 }
 
 /// port: PlayerInventory.Take(collect, itemid, amount) — main, then belt, then wear.
+#[crate::probe::hit]
 pub fn player_take(
     c: &mut Containers,
     defs: &ItemDefinitions,
@@ -162,6 +167,7 @@ pub fn player_take(
 
 /// port: Item.UseItem — a non-positive amount is a no-op; `true` when the item is used up (the
 /// caller then `Remove`s it).
+#[crate::probe::hit]
 pub fn use_item(item: &mut Item, n: i32) -> bool {
     if n <= 0 {
         return false;
@@ -176,6 +182,7 @@ pub fn use_item(item: &mut Item, n: i32) -> bool {
 }
 
 /// port: Item.ReduceItemOwnership → TransferOwnership(null, amount): the newest shares first.
+#[crate::probe::hit]
 fn reduce_ownership(item: &mut Item, mut n: i32) {
     let Some(shares) = item.ownership.as_mut() else {
         return;

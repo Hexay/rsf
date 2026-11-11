@@ -31,6 +31,7 @@ pub fn is_lit_torch(world: &World, e: Entity) -> bool {
 
 /// port: TorchWeapon.SetIsOn — On and OnFire together, fuel every second while lit; other
 /// `ToggleableLightWeapon`s only On (ToggleableLightWeapon.SetIsOn). `SendNetworkUpdate`.
+#[crate::probe::hit]
 pub fn set_is_on(world: &mut World, e: Entity, on: bool) {
     let torch = is(world, e, "TorchWeapon");
     let bits = if torch {
@@ -56,12 +57,14 @@ pub fn set_is_on(world: &mut World, e: Entity, on: bool) {
 }
 
 /// port: TorchWeapon.UseFuel — the owner item loses 1/12 condition (no NPC fire manager).
+#[crate::probe::hit]
 pub fn use_fuel(world: &mut World, e: Entity) {
     owner_item_lose_condition(world, e, FUEL_TICK);
 }
 
 /// port: ToggleableLightWeapon.OnHeldChanged — a holstered (Disabled) light goes out. It does
 /// not call AttackEntity.OnHeldChanged: no deploy cooldown.
+#[crate::probe::hit]
 pub fn on_held_changed(world: &mut World, e: Entity) {
     if world
         .get::<Held>(e)

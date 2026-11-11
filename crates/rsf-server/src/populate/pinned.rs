@@ -291,6 +291,7 @@ fn spawn_group_loot(world: &World, prefab: u32) -> bool {
 
 /// port: SpawnGroup.Spawn's `enableSaving = false` (BlockSpawnedEntitySaving) on a pinned spawn;
 /// set before `Spawn` in vanilla, so its loot's held entities never save either.
+#[crate::probe::hit]
 fn unsave(world: &mut World, uid: u64) {
     let Some(e) = world.resource::<NetIndex>().0.get(&NetId(uid)).copied() else { return };
     crate::persist::save_list::disable_saving(world, e);

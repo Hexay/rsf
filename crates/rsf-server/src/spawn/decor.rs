@@ -111,11 +111,13 @@ impl DecorComponent {
 }
 
 /// port: SeedEx.Seed(Vector3,uint) — a negative sum wraps as Mono's float→uint does.
+#[crate::probe::hit]
 fn pos_seed(pos: Vec3, world_seed: u32) -> u32 {
     world_seed.wrapping_add((pos.x * 10.0 + pos.y * 100.0 + pos.z * 1000.0) as i64 as u32)
 }
 
 /// port: SeedRandom.Xorshift01(uint)
+#[crate::probe::hit]
 fn xorshift01(seed: &mut u32) -> f32 {
     *seed ^= *seed << 13;
     *seed ^= *seed >> 17;
@@ -133,6 +135,7 @@ fn mul3(a: Vec3, b: Vec3) -> Vec3 {
 
 /// port: DecorComponentEx.ApplyDecorComponents(Transform,DecorComponent[],Vector3,Quaternion,Vector3)
 /// — stops at the first non-root component.
+#[crate::probe::hit]
 pub fn apply(
     components: &[DecorComponent],
     mut pos: Vec3,
@@ -205,6 +208,7 @@ pub fn apply(
 }
 
 /// port: DecorAlign.Apply
+#[crate::probe::hit]
 fn align(
     mut pos: Vec3,
     rot: Quat,
@@ -242,6 +246,7 @@ fn align(
 
 /// port: DecorComponentEx.ApplyDecorComponentsScaleOnly — the scale `ResourceEntity`/`BushEntity`
 /// `InitShared` give a spawned entity (prefab scale assumed 1).
+#[crate::probe::hit]
 pub fn scale_only(
     components: &[DecorComponent],
     pos: Vec3,

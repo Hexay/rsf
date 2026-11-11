@@ -73,6 +73,7 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
 /// port: BasePlayer.Load (fromDisk) — combat state, inventory, metabolism, life stories and the
 /// crafting queue; then `StartSleeping` (the fall lands), not Connected. A wounded one dies at
 /// the end of the load (`post_load`).
+#[crate::probe::hit]
 pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
     let now = world.resource::<SimTime>().seconds();
     let bp = rec.base_player.as_deref().cloned().unwrap_or_default();
@@ -139,6 +140,7 @@ pub fn post_load(world: &mut World, loaded: &[Entity]) {
 /// port: BasePlayer.OnDisconnected — end looting, cancel the gesture; alive (or asleep): holster,
 /// `StartSleeping` (the fall lands at once), not Connected; dead: killed (`KillMessage`). `false`
 /// when killed.
+#[crate::probe::hit]
 pub fn on_disconnected(world: &mut World, e: Entity) -> bool {
     let Some(p) = world.get::<Player>(e) else {
         return false;
@@ -180,6 +182,7 @@ pub fn before_resume(world: &mut World, e: Entity) {
 
 /// port: PlayerInventory.SendSnapshot — every container as `UpdatedItemContainer` (main to the
 /// owner, belt and wear to the group too), through `ServerUpdate`'s send.
+#[crate::probe::hit]
 pub fn send_inventory_snapshot(world: &mut World, e: Entity) {
     if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
         for c in &mut inv.containers.0 {

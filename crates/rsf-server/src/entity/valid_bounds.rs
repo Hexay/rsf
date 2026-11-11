@@ -12,6 +12,7 @@ use crate::world::height::TERRAIN_Y;
 /// port: ValidBounds.IsInsideInnerBounds — NaN/∞, below `TerrainMeta.Position.y` (procedural
 /// maps) and `TerrainMeta.OutOfMargin` (one world size past each edge). `worldBounds` (a scene
 /// value, not extracted) and `DeepSeaManager.IsInsideDeepSea` are not checked.
+#[crate::probe::hit]
 pub fn inside(size: f32, p: Vec3) -> bool {
     if !(p.x.is_finite() && p.y.is_finite() && p.z.is_finite()) || p.y < TERRAIN_Y {
         return false;
@@ -22,6 +23,7 @@ pub fn inside(size: f32, p: Vec3) -> bool {
 }
 
 /// port: ValidBounds.Test — `e`'s position (no world loaded: everything is inside).
+#[crate::probe::hit]
 pub fn test(world: &World, e: Entity) -> bool {
     let (Some(w), Some(tf)) = (world.get_resource::<WorldInfo>(), world.get::<Transform>(e)) else {
         return true;
@@ -31,6 +33,7 @@ pub fn test(world: &World, e: Entity) -> bool {
 
 /// port: BasePlayer.NetworkPositionTick's `ValidBounds.Test` → BasePlayer.OnInvalidPosition —
 /// for the players about to broadcast a move: one outside dies and sends no position.
+#[crate::probe::hit]
 pub fn kill_invalid_positions(world: &mut World) {
     let Some(size) = world.get_resource::<WorldInfo>().map(|w| w.size as f32) else {
         return;

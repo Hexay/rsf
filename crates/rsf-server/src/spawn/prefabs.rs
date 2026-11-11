@@ -30,6 +30,7 @@ impl PrefabEntry {
 /// every prefab `(id, path)`; folder members are its direct children, sorted ordinally (vanilla's
 /// `List.Sort` is culture-aware). Unknown `ResourceList` paths are dropped (vanilla throws).
 /// TODO: PrefabParameters.Count and PrefabWeight are not dumped; every weight is 1, no scale.
+#[crate::probe::hit]
 pub fn resolve(def: &PopulationDef, known: &[(u32, String)]) -> Vec<PrefabEntry> {
     let lower: Vec<(u32, String)> = known
         .iter()

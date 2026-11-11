@@ -9,11 +9,13 @@ use crate::entity::rpc_server::RpcError;
 use crate::vehicle::Mounted;
 
 /// port: BaseVehicle.PlayerIsMounted — the player's mounted vehicle is this one.
+#[crate::probe::hit]
 fn player_is_mounted(world: &World, target: Entity, player: Entity) -> bool {
     world.get::<Mounted>(player).is_some_and(|m| m.root == target)
 }
 
 /// port: BaseCardGameEntity.RPC_Play — a seated player joins the table's game.
+#[crate::probe::hit]
 pub fn card_play(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if player_is_mounted(world, rpc.target, rpc.player) {
         rpc.reject("CardGameController.JoinTable not simulated");
@@ -22,6 +24,7 @@ pub fn card_play(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: BaseCardGameEntity.RPC_OpenLoot — a seated player's own card storage.
+#[crate::probe::hit]
 pub fn card_open_loot(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if player_is_mounted(world, rpc.target, rpc.player) {
         rpc.reject("card player storage not simulated");
@@ -30,12 +33,14 @@ pub fn card_open_loot(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: BaseCardGameEntity.RPC_LeaveTable — no player is ever at a table in ours.
+#[crate::probe::hit]
 pub fn card_leave_table(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
 /// port: BaseCardGameEntity.RPC_PlayerInput — the controller (always there) reads the input; no
 /// round runs, so it is ignored.
+#[crate::probe::hit]
 pub fn card_player_input(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
     r.i32().or_kick(rpc)?;
@@ -44,6 +49,7 @@ pub fn card_player_input(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> 
 }
 
 /// port: BaseCardGameEntity.RPC_Editor_SpawnTestPlayer / RPC_Editor_MakeRandomMove — editor only.
+#[crate::probe::hit]
 pub fn editor_only(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
@@ -53,6 +59,7 @@ pub fn editor_only(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
 pub struct ArcadeScores(pub Vec<(u64, i32)>);
 
 /// port: BaseArcadeMachine.RequestAddScore → AddScore
+#[crate::probe::hit]
 pub fn arcade_add_score(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !player_is_mounted(world, rpc.target, rpc.player) {
         return Ok(());
@@ -74,6 +81,7 @@ pub fn arcade_add_score(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 /// port: BaseArcadeMachine.BroadcastEntityMessage / DestroyMessageFromHost / GetSnapshotFromClient
 /// — the driver's message relayed to every player in the machine's network trigger. The trigger
 /// is not modelled: it goes to the driver alone.
+#[crate::probe::hit]
 pub fn arcade_relay(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !player_is_mounted(world, rpc.target, rpc.player) {
         return Ok(());
@@ -94,12 +102,14 @@ pub fn arcade_relay(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: FrankensteinTable.CreateFrankenstein — empty on the server.
+#[crate::probe::hit]
 pub fn frank_create(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
 /// port: FrankensteinTable.RequestWakeFrankenstein → WakeFrankenstein — `CanStartCreating` needs a
 /// head, torso and legs in the table; with them vanilla spawns a pet (not simulated).
+#[crate::probe::hit]
 pub fn frank_wake(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let parts = world.get::<crate::loot::LootInventory>(rpc.target).map_or(0, |i| i.0.items.len());
     if parts >= 3 {
@@ -110,6 +120,7 @@ pub fn frank_wake(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: FrankensteinTable.RequestSleepFrankenstein — needs the player's Frankenstein pet, which
 /// never exists in ours.
+#[crate::probe::hit]
 pub fn frank_sleep(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }

@@ -38,6 +38,7 @@ pub struct CustomerInventory(pub ItemContainer);
 /// container keeps its contents (`isRestoringFromSave`); a new loot container rolls `SpawnLoot`.
 /// `BlockPlayerItemInput` sets `NoItemInput`; the refresh countdown in `refresh`. Not yet:
 /// `maxStackSize`, blocked items.
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(info) = world
         .get::<Networkable>(e)
@@ -96,6 +97,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 
 /// port: LootContainer.SpawnLoot → PopulateLoot (FillLoot + GenerateScrap). An NPC's
 /// `ApplyLoot` rolls its `LootSpawnSlots` the same way (`npc::corpse`).
+#[crate::probe::hit]
 pub(crate) fn spawn_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) {
     let Some(t) = world.resource::<LootTables>().0.get(&prefab).cloned() else {
         return;
@@ -126,6 +128,7 @@ fn spawn_slots(world: &mut World, slots: &[crate::truth::loot::LootSlot], c: &mu
 }
 
 /// port: ScarecrowNPC.ApplyLoot's soul-released part — its `bonusLootSlots` on top.
+#[crate::probe::hit]
 pub(crate) fn spawn_bonus_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) {
     let Some(slots) = world.resource::<LootTables>().0.get(&prefab).map(|t| t.bonus_slots.clone()) else {
         return;
@@ -136,6 +139,7 @@ pub(crate) fn spawn_bonus_loot(world: &mut World, prefab: u32, c: &mut ItemConta
 /// port: LootSpawn.SpawnIntoContainer — a weighted sub-category (`1 + extraSpawns` times),
 /// else each ranged item in stacks (the tree comes era-filtered: `truth::loot`); no game-mode
 /// weights or blueprints (TODO).
+#[crate::probe::hit]
 fn spawn_into(world: &mut World, spawn: &LootSpawn, c: &mut ItemContainer) {
     if !spawn.sub.is_empty() {
         let mut total: i32 = spawn.sub.iter().map(|s| s.0).sum();
@@ -227,6 +231,7 @@ fn move_or_remove(world: &mut World, c: &mut ItemContainer, item: Item) {
 /// port: StorageContainer.GetDropPosition / GetDropVelocity — the prefab's `dropPosition` in
 /// world space, and the same vector rotated as the velocity (vanilla reuses `dropPosition`; a
 /// static container inherits no velocity).
+#[crate::probe::hit]
 pub fn drop_point(world: &World, e: Entity) -> (rsf_physics::Vec3, rsf_physics::Vec3) {
     let local = world
         .get::<Networkable>(e)
@@ -243,6 +248,7 @@ pub fn drop_point(world: &World, e: Entity) -> (rsf_physics::Vec3, rsf_physics::
 /// or a single item goes through DropUtil.DropItems (`server.dropitems`) — each item at the drop
 /// position (+1 m, ±0.25 m), falling from rest (the throw's draws are not made); more items go
 /// into an `item_drop` at `GetDropPosition` (`combat::drop_container`).
+#[crate::probe::hit]
 pub fn on_died(world: &mut World, e: Entity, _initiator: Option<Entity>) {
     let info = world
         .get::<Networkable>(e)

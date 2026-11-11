@@ -22,6 +22,7 @@ use crate::truth::{Prefabs, Protections};
 /// port: BuildingBlock.Hurt → BaseCombatEntity.Hurt for any non-player combat entity. Under
 /// `server.pve` a player hitting a block takes the damage instead; a siege gun on its Ballista
 /// passes the hit on (`vehicle::ballista::damage::hurt_owner`). No wallpaper or tutorials.
+#[crate::probe::hit]
 pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
     if let Some(owner) = crate::vehicle::ballista::damage::hurt_owner(world, e) {
         return match hurt(world, owner, info).killed(owner) {
@@ -72,6 +73,7 @@ fn base_protection(world: &World, e: Entity) -> Option<String> {
 }
 
 /// port: BaseCombatEntity.ScaleDamage
+#[crate::probe::hit]
 pub fn scale_damage(world: &mut World, e: Entity, info: &mut HitInfo) {
     if !info.use_protection {
         return;
@@ -89,6 +91,7 @@ const TERRAIN: i32 = 8_388_608;
 
 /// port: DecayEntity.OnDied — one `SpawnDebris` per `DebrisPositions` entry, else
 /// `SpawnDebris(zero, Euler(debrisRotationOffset), false)`.
+#[crate::probe::hit]
 pub fn spawn_debris(world: &mut World, e: Entity) {
     let Some(f) = combat_fields(world, e) else {
         return;
@@ -110,6 +113,7 @@ pub fn spawn_debris(world: &mut World, e: Entity) {
 /// port: DecayEntity.SpawnDebris — dropped onto terrain within 6 m when asked, skipped when a
 /// debris entity already sits within 0.1 m; it removes itself after `server.debrisdespawn`
 /// (DebrisEntity.ResetRemovalTime). No parent: blocks and deployables here have none.
+#[crate::probe::hit]
 fn spawn_one(world: &mut World, e: Entity, prefab: u32, local: PVec3, rot: rsf_physics::Quat, drop: bool) {
     let Some(tf) = world.get::<Transform>(e).copied() else {
         return;

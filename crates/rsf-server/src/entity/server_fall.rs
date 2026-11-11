@@ -23,6 +23,7 @@ struct FallClocks(HashMap<Entity, (f32, f32)>);
 
 /// port: BasePlayer.SetServerFall (wantsOn, not yet invoking): records `lastFallTime =
 /// Time.time - fallTickRate` and `fallVelocity = estimatedVelocity.y`. Call before setting the flag.
+#[crate::probe::hit]
 pub fn arm_clock(world: &mut World, e: Entity) {
     if world.get::<Player>(e).is_none_or(|p| p.has(flags::SERVER_FALL)) {
         return;
@@ -37,6 +38,7 @@ pub fn arm_clock(world: &mut World, e: Entity) {
 /// parented, or awake and not incapacitated player stops falling; else it lands where the
 /// sphere (then ray) cast down hits, `MovePosition` there, whose `TransformChanged` sends one
 /// EntityPosition and starts the 5 s group invoke (`TryScheduleUpdateNetworkGroup`).
+#[crate::probe::hit]
 pub fn server_fall(world: &mut World) {
     for e in subscribers_in_order(world) {
         run(world, e);

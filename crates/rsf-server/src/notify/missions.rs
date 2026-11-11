@@ -96,6 +96,7 @@ pub fn rpc_request(world: &mut World, player: Entity) {
 /// port: BaseMission.PlayerRequestedValidStatesUpdate — wait for a running queue; start one
 /// when the last started `QUEUE_COOLDOWN` ago (the states go out once it is done); else the
 /// current states at once.
+#[crate::probe::hit]
 pub fn player_requested_update(world: &mut World, player: Entity) {
     let now = world.resource::<SimTime>().seconds();
     if !world.contains_resource::<Missions>() {
@@ -133,6 +134,7 @@ pub fn player_requested_update(world: &mut World, player: Entity) {
 
 /// port: BaseMission.Server_StartMissionValidStateWorkQueue — every mission whose state is
 /// missing or older than `PER_STATE_COOLDOWN`.
+#[crate::probe::hit]
 fn start_queue(m: &mut Missions, now: f32) {
     for (i, c) in m.catalog.iter().enumerate() {
         let stale = m
@@ -149,6 +151,7 @@ fn start_queue(m: &mut Missions, now: f32) {
 /// port: BaseMission.UpdateMissionValidStateWorkQueue — the queue's jobs run on the next frame
 /// (its 0.1 ms budget fits vanilla's few missions: they answer one frame after the request; a
 /// replay waits for vanilla's recorded finish, [`pinned_completion`]), then [`finish_queue`].
+#[crate::probe::hit]
 pub fn frame(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let Some(m) = world.get_resource::<Missions>() else {
@@ -166,6 +169,7 @@ pub fn frame(world: &mut World) {
 
 /// port: BaseMission.Server_SendValidMissionStatesIfWorkQueueComplete — stores the queued
 /// states (`Server_UpdateMissionValidState`) and sends the table to every waiter still connected and awake.
+#[crate::probe::hit]
 fn finish_queue(world: &mut World, now: f32) {
     let mut m = world.resource_mut::<Missions>();
     for i in std::mem::take(&mut m.pending) {
@@ -221,6 +225,7 @@ fn pinned_completion(world: &World, waiters: &[Entity], started: f32) -> Option<
 }
 
 /// port: BasePlayer.Server_SendValidMissionStates
+#[crate::probe::hit]
 fn send_valid_states(world: &mut World, player: Entity) {
     let Some(m) = world.get_resource::<Missions>() else {
         return;

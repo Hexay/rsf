@@ -32,6 +32,7 @@ const NEVER_CACHED: &[&str] = &[
 /// port: BaseNetworkable.CanUseNetworkCache — `server.netcache` (true), with BasePlayer's (an
 /// admin viewer or the player's own connection: no) and BaseProjectile's (not to its owner)
 /// overrides; `ApartmentRoom`/`RentableShop`'s per-user rules are not ported (treated as cached).
+#[crate::probe::hit]
 pub fn can_use(world: &World, target: Entity, viewer: Entity, conn: ConnId) -> bool {
     let chain = world
         .get::<super::Networkable>(target)
@@ -54,6 +55,7 @@ pub fn can_use(world: &World, target: Entity, viewer: Entity, conn: ConnId) -> b
 }
 
 /// port: BaseNetworkable.InvalidateNetworkCache
+#[crate::probe::hit]
 pub fn invalidate(world: &mut World, e: Entity) {
     if let Ok(mut em) = world.get_entity_mut(e) {
         em.remove::<NetCache>();

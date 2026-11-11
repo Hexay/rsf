@@ -28,6 +28,7 @@ pub(super) fn fields(world: &World, vessel: Entity) -> Option<VesselFields> {
 
 /// port: BaseLiquidVessel.ThrowContents (guard `FromOwner`) — thrown from the eyes with the
 /// owner's estimated velocity plus `throwScale` forward; the 3P effect at the owner's feet.
+#[crate::probe::hit]
 pub fn throw_contents(world: &mut World, vessel: Entity) {
     let (Some(owner), Some(f)) = (owner_player(world, vessel), fields(world, vessel)) else {
         return;
@@ -53,6 +54,7 @@ fn slot0(world: &World, owner: Entity, vessel: Entity) -> Option<(u64, (u64, i32
 /// port: BaseLiquidVessel.DoThrow — slot 0 of the vessel's contents, all of it, becomes a
 /// `WaterBall` 1 m ahead of the eyes (short of what the ray hits). Its position argument is
 /// unused in vanilla, so it is not taken here.
+#[crate::probe::hit]
 pub fn do_throw(world: &mut World, vessel: Entity, velocity: PVec3) {
     let Some(owner) = owner_player(world, vessel) else {
         return;
@@ -122,6 +124,7 @@ fn land_at(world: &World, mut at: PVec3, mut v: PVec3) -> Option<(f32, PVec3)> {
 
 /// port: WaterBall.OnCollisionEnter — the splash (`splash::on_land`), the impact effect, then
 /// `Invoke(Extinguish, 2f)`.
+#[crate::probe::hit]
 pub fn on_land(world: &mut World, e: Entity) {
     let Some(Landing(p)) = world.get::<Landing>(e).copied() else {
         return;
@@ -136,6 +139,7 @@ pub fn on_land(world: &mut World, e: Entity) {
 
 /// port: BaseLiquidVessel.OnHeldChanged's lidless half — the bucket spills, and its contents
 /// lock while it is disabled (`ItemContainer.SetLocked`).
+#[crate::probe::hit]
 pub fn on_held_changed_lidless(world: &mut World, vessel: Entity, disabled: bool) {
     if fields(world, vessel).is_none_or(|f| f.has_lid) {
         return;

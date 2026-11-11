@@ -102,6 +102,7 @@ pub struct Rcon {
 
 /// port: RCon.Initialize's password checks — a short one only warns; empty or a well-known one
 /// keeps RCON off.
+#[crate::probe::hit]
 pub fn password_allowed(password: &str) -> bool {
     if password.chars().count() < 8 {
         tracing::info!(
@@ -118,6 +119,7 @@ pub fn password_allowed(password: &str) -> bool {
 
 /// port: RCon.Initialize — binds the websocket port and loads `<cfg dir>/rcon-bans.cfg`. `None`
 /// leaves RCON off: refused password, `rcon.web false`, or the port taken.
+#[crate::probe::hit]
 pub fn start(
     cfg: &RconConvars,
     server: SocketAddr,
@@ -159,6 +161,7 @@ pub fn start(
 
 /// port: RCon.OnCommand — runs with full rights; the reply and everything logged meanwhile go to
 /// the sender with its Identifier. An unknown command gets no reply (`Option.Quiet`).
+#[crate::probe::hit]
 pub fn run_command(world: &mut World, cmd: &Command) {
     let Some(rcon) = world.get_resource::<Rcon>().cloned() else {
         return;

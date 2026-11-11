@@ -32,6 +32,7 @@ pub fn seat(world: &mut World, vehicle: Entity, player: Entity) -> Option<Option
 
 /// port: Snowmobile.CanPlayerSeeMountPoint — 0.25 m capsules from the eyes to the mount anchor
 /// and to 0.5 m above it, both clear of terrain and world colliders.
+#[crate::probe::hit]
 fn can_see_mount_point(world: &World, vehicle: Entity, player: Entity) -> bool {
     let Some(phys) = world.get_resource::<Physics>().cloned() else { return true };
     let game = phys.game();

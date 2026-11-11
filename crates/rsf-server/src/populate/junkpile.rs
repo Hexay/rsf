@@ -22,6 +22,7 @@ const KILL_DELAY: f32 = 22.0;
 pub struct Sinking(Vec<(f32, Entity)>);
 
 /// port: JunkPile.SinkAndDestroy — `group` is what its spawn groups hold (`SpawnGroup.Clear`).
+#[crate::probe::hit]
 pub fn sink_and_destroy(world: &mut World, pile: Entity, group: &[Entity]) {
     for &e in group {
         if world.get_entity(e).is_ok() {
@@ -46,6 +47,7 @@ pub fn sink_and_destroy(world: &mut World, pile: Entity, group: &[Entity]) {
 }
 
 /// port: JunkPile.KillMe — the piles whose 22 s are up.
+#[crate::probe::hit]
 pub fn tick(world: &mut World, now: f32) {
     let Some(mut s) = world.get_resource_mut::<Sinking>() else { return };
     if s.0.is_empty() {

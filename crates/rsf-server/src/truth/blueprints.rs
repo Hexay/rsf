@@ -38,12 +38,14 @@ pub struct Blueprint {
 
 impl Blueprint {
     /// port: ItemBlueprint.GetRecipeOverride — `None`: the blueprint's own recipe.
+    #[crate::probe::hit]
     fn recipe_override(&self) -> Option<&RecipeOverride> {
         self.era_override.as_ref()
     }
 
     /// port: ItemBlueprint.GetIngredients — no game mode, so the multiplier is 1:
     /// `amount = RoundToInt(startAmount)`.
+    #[crate::probe::hit]
     pub fn ingredients(&self) -> Vec<(i32, i32)> {
         let list = match self.recipe_override() {
             Some(o) if !o.ingredients.is_empty() => &o.ingredients,
@@ -55,6 +57,7 @@ impl Blueprint {
     }
 
     /// port: ItemBlueprint.GetCraftTime
+    #[crate::probe::hit]
     pub fn craft_time(&self, target: &ItemDefinition) -> f32 {
         let mut cap = 5.0f32;
         if target.stackable == 1
@@ -78,6 +81,7 @@ impl Blueprint {
     }
 
     /// port: ItemBlueprint.GetWorkbenchLevel
+    #[crate::probe::hit]
     pub fn workbench_level(&self) -> i32 {
         match self.recipe_override() {
             Some(o) if o.workbench_level != 0 => o.workbench_level.max(0),
@@ -211,6 +215,7 @@ impl Blueprints {
     }
 
     /// port: ItemManager.FindBlueprint
+    #[crate::probe::hit]
     pub fn get(&self, itemid: i32) -> Option<&Blueprint> {
         self.by_item.get(&itemid)
     }

@@ -33,6 +33,7 @@ pub(super) fn can_rotate(world: &World, e: Entity) -> bool {
 /// they were saved or recorded with. No rigidbody here: asleep = no pinned move within
 /// `track::MOVING_WINDOW`. Gotcha: vanilla's fresh body is awake for its first moments (kinematic
 /// for 1 s, then woken); ours is stationary from its first frame.
+#[crate::probe::hit]
 pub(super) fn update_stationary(world: &mut World) {
     let moving = track::moving(world);
     let ballistas: Vec<(Entity, bool)> = with_query::<(Entity, &Networkable), With<Vehicle>, _>(world, |q, world| {

@@ -31,6 +31,7 @@ const WEIGHT_CAP: i32 = 60;
 /// is taken as fitting every player each frame.
 // TODO: a player's `lastAcquaintanceUpdate` lives on its BasePlayer (a sleeper keeps it); here
 // it is per connection run.
+#[crate::probe::hit]
 pub fn update_queue(world: &mut World) {
     if let Some(runs) = crate::clocks::relation_runs(world) {
         return recorded_runs(world, runs);
@@ -92,6 +93,7 @@ fn dist(a: PVec3, b: PVec3) -> f32 {
 /// run's recorded writes: who it saw (in that order) and vanilla's own read for each
 /// (`contacts_clock::run_write`). Gotcha: join and wake timing differ in replays, so our range and
 /// sleep checks would meet players seconds apart from vanilla.
+#[crate::probe::hit]
 fn update_acquaintances_for(world: &mut World, player: Entity, delta: f32, now: f32, writes: Option<&[[u64; 2]]>) {
     let Some((owner, supports)) = world.get::<Player>(player).map(|p| (p.userid, crate::occlusion::supports(p))) else {
         return;
@@ -137,6 +139,7 @@ fn update_acquaintances_for(world: &mut World, player: Entity, delta: f32, now: 
 /// asked for when none is stored (or it is stale), the other is alive, this player is calm (not
 /// attacked for 10 s, not aiming), sees it, faces it and is within 100 m; then dirty. Old-contact
 /// eviction (`maxplayerrelationships` 128) is not ported. `send_now`: sent at once, not marked.
+#[crate::probe::hit]
 pub(super) fn set_relationship(world: &mut World, player: Entity, other: Entity, new_kind: i32, weight: i32, send_now: bool) {
     let (Some(owner), Some(userid)) = (world.get::<Player>(player).map(|p| p.userid), world.get::<Player>(other).map(|p| p.userid))
     else {
@@ -193,6 +196,7 @@ fn wants_mugshot(world: &World, player: Entity, other: Entity) -> bool {
 
 /// port: BasePlayer.IsPlayerVisibleToUs(other, Vector3.zero, mask) — from our eyes to any of
 /// the other's centre, feet or eyes, and back from any of them to our eyes.
+#[crate::probe::hit]
 fn player_visible_to_us(world: &World, player: Entity, other: Entity) -> bool {
     let eyes = eyes_position(world, player);
     let points = [center_point(world, other), pos(world, other), eyes_position(world, other)];

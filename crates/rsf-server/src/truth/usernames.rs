@@ -24,6 +24,7 @@ impl RandomUsernames {
     }
 
     /// port: RandomUsernames.Get(ulong) — "" without the file.
+    #[crate::probe::hit]
     pub fn get(&self, v: u64) -> &str {
         if self.0.is_empty() {
             return "";

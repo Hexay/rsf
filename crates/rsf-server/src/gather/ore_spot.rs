@@ -71,6 +71,7 @@ fn spawn_hotspot(world: &mut World, e: Entity, spot: Spot, f: &ResourceFields) -
 
 /// port: OreResourceEntity.SpawnBonusSpotOnRay — on the mesh where the ray meets it, else
 /// `SpawnBonusSpot(lastNodeDir)`.
+#[crate::probe::hit]
 pub(super) fn spawn_bonus_spot_on_ray(
     world: &mut World,
     e: Entity,
@@ -101,6 +102,7 @@ fn mesh_bounds_center(world: &World, e: Entity) -> Option<PVec3> {
 
 /// port: OreResourceEntity.SpawnBonusSpot — the next spot turned sideways from the last
 /// direction around the node (stage-dependent), cast onto the mesh toward its centre.
+#[crate::probe::hit]
 pub(super) fn spawn_bonus_spot(
     world: &mut World,
     e: Entity,

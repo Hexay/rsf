@@ -32,6 +32,7 @@ pub fn first_failed(
 
 /// port: BaseEntity.RPC_Server.InputValidation.Test — `None` when a read runs past the end; a
 /// non-finite float fails before the later values are read.
+#[crate::probe::hit]
 fn input_valid(values: &[Validated], args: &[u8]) -> Option<bool> {
     let mut r = NetReader::new(args);
     for v in values {
@@ -68,6 +69,7 @@ fn passes(world: &mut World, p: Entity, t: Entity, id: u32, g: Guard) -> bool {
 }
 
 /// port: BaseEntity.RPC_Server.FromOwner.Test — the player itself, its child, or its child's child.
+#[crate::probe::hit]
 pub fn from_owner(world: &World, player: Entity, ent: Entity) -> bool {
     if ent == player {
         return true;
@@ -84,6 +86,7 @@ pub fn from_owner(world: &World, player: Entity, ent: Entity) -> bool {
 
 /// port: BaseEntity.RPC_Server.FromMounted.Test — the entity, or its parent, is a mountable the
 /// player sits on.
+#[crate::probe::hit]
 fn from_mounted(world: &World, player: Entity, ent: Entity) -> bool {
     let on = |e: Entity| crate::vehicle::mount::mounted_on(world, e) == Some(player);
     on(ent) || crate::children::parent_of(world, ent).is_some_and(on)

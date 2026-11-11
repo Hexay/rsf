@@ -22,6 +22,7 @@ pub struct Clan {
 
 impl Clan {
     /// port: LocalClan.Refresh — `false` when the clan, its roles or its members are gone.
+    #[crate::probe::hit]
     pub fn refresh(&mut self, db: &Db, sources: u32) -> DbResult<bool> {
         use source::*;
         if sources & (BASIC | MOTD | LOGO) != 0 {
@@ -54,6 +55,7 @@ impl Clan {
     }
 
     /// port: LocalClan.RefreshIfStale
+    #[crate::probe::hit]
     pub fn refresh_if_stale(&mut self, db: &Db, now: f32) -> DbResult<()> {
         if now - self.refreshed > STALE {
             self.refreshed = now;
@@ -71,6 +73,7 @@ impl Clan {
     }
 
     /// port: LocalClan.CheckRole — a leader passes every test.
+    #[crate::probe::hit]
     pub fn check_role(&self, steam_id: u64, test: impl Fn(&Role) -> bool) -> bool {
         let Some(role) = self.member(steam_id).and_then(|m| self.role(m.role_id)) else {
             return false;
@@ -79,6 +82,7 @@ impl Clan {
     }
 
     /// port: LocalClan.TryGetRank
+    #[crate::probe::hit]
     pub fn rank(&self, steam_id: u64) -> Option<i32> {
         self.member(steam_id).and_then(|m| self.role(m.role_id)).map(|r| r.rank)
     }
@@ -88,11 +92,13 @@ impl Clan {
     }
 
     /// port: LocalClan.OtherLeaderCount
+    #[crate::probe::hit]
     pub fn other_leader_count(&self, exclude: u64) -> usize {
         self.members.iter().filter(|m| m.steam_id != exclude && self.is_leader(m.steam_id)).count()
     }
 
     /// port: ClanInfoExtensions.ToProto(IClan) — `online` per member from `is_online`.
+    #[crate::probe::hit]
     pub fn to_proto(&self, max_member_count: i32, is_online: impl Fn(u64) -> bool) -> ClanInfo {
         let d = &self.data;
         ClanInfo {
@@ -130,6 +136,7 @@ impl Clan {
 }
 
 /// port: ClanInfoExtensions.ToProto(ClanRole) — the leader role reports every permission.
+#[crate::probe::hit]
 fn role_proto(r: &Role) -> ClanInfoRole {
     let l = r.rank == LEADER_RANK;
     ClanInfoRole {
@@ -149,6 +156,7 @@ fn role_proto(r: &Role) -> ClanInfoRole {
 }
 
 /// port: ClanInfoExtensions.FromProto(ClanInfo.Role)
+#[crate::probe::hit]
 pub fn role_from_proto(p: &ClanInfoRole) -> Role {
     Role {
         role_id: p.role_id,

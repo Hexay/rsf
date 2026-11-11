@@ -7,6 +7,7 @@ use crate::truth::items::def_flags;
 
 impl Containers {
     /// port: Item.SplitItem — `n` off the stack as a new item (`uid`), ownership migrated.
+    #[crate::probe::hit]
     pub fn split(
         &mut self,
         defs: &ItemDefinitions,
@@ -29,6 +30,7 @@ impl Containers {
 
     /// port: PlayerInventory.GiveItem(Item,ItemMoveModifier,ItemContainer,GiveItemOptions) — the
     /// given container, then main, then the belt (no backpack in M2).
+    #[crate::probe::hit]
     pub fn give(
         &mut self,
         defs: &ItemDefinitions,
@@ -48,6 +50,7 @@ impl Containers {
 
     /// port: PlayerInventory.GetIdealPickupContainer — existing stacks, then the belt for
     /// usable items. TODO wear-on-pickup clothing.
+    #[crate::probe::hit]
     fn ideal_pickup_container(&self, defs: &ItemDefinitions, item: &Item) -> Option<usize> {
         if item.stackable > 1 {
             for c in [BELT, MAIN] {

@@ -14,6 +14,7 @@ pub struct TraceLimits {
 
 /// port: ServerOcclusionJobs.Algorithm.Trace — true when the path is blocked. `to` itself is
 /// never tested, `from` is.
+#[crate::probe::hit]
 pub fn trace(grid: &Grid, from: Cell, to: Cell, limits: TraceLimits) -> bool {
     let d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
     let a = d.map(i32::abs);
@@ -53,6 +54,7 @@ pub fn trace(grid: &Grid, from: Cell, to: Cell, limits: TraceLimits) -> bool {
 }
 
 /// port: ServerOcclusionJobs.Algorithm.AddToGridArea
+#[crate::probe::hit]
 fn passable(grid: &Grid, cell: Cell, dir: [i32; 3], checked: &mut i32, l: TraceLimits) -> bool {
     if !grid.is_blocked(cell) {
         return true;
@@ -68,6 +70,7 @@ fn passable(grid: &Grid, cell: Cell, dir: [i32; 3], checked: &mut i32, l: TraceL
 
 /// port: ServerOcclusionJobs.Algorithm.NeighbourBlockedThreeAxis — AddNeighbours' only reachable
 /// case: the step signs are ±1, never 0, so the one- and two-axis variants are dead code.
+#[crate::probe::hit]
 fn neighbour_blocked_three_axis(grid: &Grid, c: Cell, [x, y, z]: [i32; 3]) -> bool {
     let [cx, cy, cz] = c;
     [

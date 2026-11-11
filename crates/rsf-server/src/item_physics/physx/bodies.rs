@@ -47,6 +47,7 @@ pub fn item_models(truth: &Path) -> Result<HashMap<i32, Vec<(i32, u32)>>, String
 
 /// port: ItemDefinition.GetWorldModel — of `item_models`' list, the last whose size `amount`
 /// reaches.
+#[crate::probe::hit]
 pub fn world_model(models: &[(i32, u32)], amount: i32) -> Option<u32> {
     models.iter().rev().find(|&&(min, _)| amount >= min).map(|&(_, id)| id)
 }

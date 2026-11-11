@@ -16,6 +16,7 @@ const LIMITS: Limits = Limits { field_ops: None, validate_order: false, reject_n
 /// offset (none = one at zero) and "Pasted N entities" (" (G groups)" past one). No paste data
 /// is `PrepareEntityProtos`' NullReferenceException, which `PasteEntities` logs: 0 entities.
 /// TODO pasting real data.
+#[crate::probe::hit]
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
     if msg.name_id != ctx::pooled(world, "Paste") || !ctx::is(world, target, "CopyPasteEntity") {
         return Ok(false);

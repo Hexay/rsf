@@ -76,6 +76,7 @@ impl ItemDefinition {
 
     /// port: ItemDefinition.GetWorldModelIndex — the last override whose `minStackSize` the
     /// amount reaches; -1: `worldModelPrefab`.
+    #[crate::probe::hit]
     pub fn world_model_index(&self, amount: i32) -> i32 {
         self.world_model_sizes.iter().rposition(|&m| amount >= m).map_or(-1, |i| i as i32)
     }

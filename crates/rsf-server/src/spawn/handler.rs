@@ -16,6 +16,7 @@ pub struct SpawnHandler {
 
 impl SpawnHandler {
     /// port: SpawnHandler.UpdateDistributions — `known` is every prefab `(id, path)`.
+    #[crate::probe::hit]
     pub fn new(
         settings: HandlerSettings,
         defs: impl IntoIterator<Item = PopulationDef>,
@@ -38,6 +39,7 @@ impl SpawnHandler {
     }
 
     /// port: SpawnHandler.FillPopulations
+    #[crate::probe::hit]
     pub fn fill_populations(
         &mut self,
         ctx: &mut SpawnContext,
@@ -65,6 +67,7 @@ impl SpawnHandler {
 
     /// port: SpawnHandler.EnforceLimits(bool) — `(population, how many to kill)`; vanilla kills
     /// the first `n` of `FindObjectsByType` (unordered).
+    #[crate::probe::hit]
     pub fn enforce_limits(&self, ctx: &SpawnContext, force_all: bool) -> Vec<(usize, i32)> {
         self.populations
             .iter()
@@ -78,6 +81,7 @@ impl SpawnHandler {
     }
 
     /// port: SpawnHandler.AddInstance — for spawnables loaded from a save.
+    #[crate::probe::hit]
     pub fn add_instance(&mut self, population: usize, prefab_id: u32, pos: Vec3) {
         if let Some(p) = self.populations.get_mut(population) {
             p.distribution.add_instance(prefab_id, pos);
@@ -85,6 +89,7 @@ impl SpawnHandler {
     }
 
     /// port: SpawnHandler.RemoveInstance — when a population's entity dies.
+    #[crate::probe::hit]
     pub fn remove_instance(&mut self, population: usize, prefab_id: u32, pos: Vec3) {
         if let Some(p) = self.populations.get_mut(population) {
             p.distribution.remove_instance(prefab_id, pos);

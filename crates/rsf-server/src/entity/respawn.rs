@@ -24,6 +24,7 @@ use crate::world::WorldInfo;
 use crate::world::spawn::find_spawn_point;
 
 /// port: BasePlayer.StartHealth — `Random.Range(50, 60)`, or the recording's (`combat::pins`).
+#[crate::probe::hit]
 fn start_health(world: &mut World, userid: u64) -> f32 {
     crate::combat::pins::take_start_health(world, userid)
         .unwrap_or_else(|| crate::rand::range(world, "BasePlayer.StartHealth", 50.0, 60.0))
@@ -38,6 +39,7 @@ pub struct SpawnPoint {
 
 /// port: ServerMgr.FindSpawnPoint — position from `world::spawn` (or `rsf.spawnpoint`, or the
 /// user's pinned `spawns`), yaw `Random.Range(0, 360)` as SpawnDistribution.Sample's.
+#[crate::probe::hit]
 pub fn find_spawn(world: &mut World, userid: u64) -> SpawnPoint {
     let pinned = world.get_resource::<SpawnPins>().and_then(|p| p.spawn_of(userid));
     if let Some([x, y, z, yaw]) = pinned {
@@ -62,6 +64,7 @@ pub fn find_spawn(world: &mut World, userid: u64) -> SpawnPoint {
 /// vanilla's `Spawn` first puts it in the spawn point's cell and `OnNetworkLimitEnd` queues it
 /// for that cell's viewers before PlayerInit's switch to Limbo destroys it on them; M1 spawns
 /// straight into Limbo, so other players never see the dead body.
+#[crate::probe::hit]
 pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) -> Entity {
     let point = find_spawn(world, who.userid);
     let (id, inventory) = {
@@ -127,6 +130,7 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
 }
 
 /// port: BasePlayer.Respawn
+#[crate::probe::hit]
 pub fn respawn(world: &mut World, e: Entity) {
     let userid = world.get::<Player>(e).map_or(0, |p| p.userid);
     let point = find_spawn(world, userid);
@@ -139,6 +143,7 @@ pub fn respawn(world: &mut World, e: Entity) {
 /// `respawnId` is disk-only. Still at a position where `UpdateNetworkGroup` throws (an
 /// `OnInvalidPosition` death there): `SetParent(null)`'s throws after the first flags, the
 /// player stays dead and EnterGame follows.
+#[crate::probe::hit]
 pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
     let throws = world
         .get::<Transform>(e)
@@ -187,6 +192,7 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
 
 /// port: BasePlayer.StartSleeping (flags; `SetServerFall(true)` arms the fall invoke;
 /// `CancelInvoke(InventoryUpdate)`, `inventory.loot.Clear`).
+#[crate::probe::hit]
 pub fn start_sleeping(world: &mut World, e: Entity) {
     if world.get::<Player>(e).is_none_or(|p| p.has(flags::SLEEPING)) {
         return;

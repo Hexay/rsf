@@ -20,6 +20,7 @@ use crate::truth::base_fields::OvenFields;
 const UPDATE_RATE: f32 = 0.5;
 
 /// port: BaseOvenWorkQueue.RunJob — every frame, each queued oven cooks whole 0.5 s steps.
+#[crate::probe::hit]
 pub fn tick(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let mut due: Vec<(u64, Entity)> = world
@@ -41,6 +42,7 @@ pub fn tick(world: &mut World) {
 
 /// port: BaseOven.Cook — paused (`Reserved8`) does nothing; no fuel stops; inputs flagged
 /// Cooking; `IncreaseCookTime(dt × smeltSpeed)`; the fuel burns `dt × temperature / 200`.
+#[crate::probe::hit]
 pub fn cook(world: &mut World, e: Entity, dt: f32) {
     let Some(f) = oven::fields(world, e) else {
         return;
@@ -82,6 +84,7 @@ pub fn cook(world: &mut World, e: Entity, dt: f32) {
 }
 
 /// port: BaseOven.IncreaseCookTime — `amount` shared between the Cooking items; each cycles.
+#[crate::probe::hit]
 fn increase_cook_time(world: &mut World, e: Entity, f: &OvenFields, amount: f32) {
     let cooking: Vec<u64> = world
         .get::<LootInventory>(e)
@@ -96,6 +99,7 @@ fn increase_cook_time(world: &mut World, e: Entity, f: &OvenFields, amount: f32)
 /// port: ItemModCookable.CycleCooking — at the oven's temperature: `cookTimeLeft -= delta`;
 /// past zero, `1 + ⌊overflow / cookTime⌋` items cook into `amountOfBecome` each (a fractional
 /// remainder rolled), onto a stack with room or a new item (dropped, oven full, if none fits).
+#[crate::probe::hit]
 fn cycle_cooking(world: &mut World, e: Entity, f: &OvenFields, uid: u64, delta: f32) {
     let temp = if oven::is_on(world, e) { cooking_temperature(f) } else { 15.0 };
     let Some(item) = world.get::<LootInventory>(e).and_then(|c| c.0.items.iter().find(|i| i.uid == uid).cloned()) else {
@@ -170,6 +174,7 @@ fn add_product(world: &mut World, e: Entity, f: &OvenFields, (itemid, stackable)
 
 /// port: BaseOven.ConsumeFuel — the byproduct when `Random.Range(0, 1) > byproductChance`; the
 /// last unit removes the fuel, else `fuel = fuelAmount` and one is used.
+#[crate::probe::hit]
 fn consume_fuel(world: &mut World, e: Entity, f: &OvenFields, uid: u64) {
     let Some(item) = world.get::<LootInventory>(e).and_then(|c| c.0.items.iter().find(|i| i.uid == uid).cloned()) else {
         return;

@@ -81,6 +81,7 @@ pub fn land(world: &mut World, hit: &NpcHit) {
 /// port: BaseMelee.ServerUse_Strike — after the hit's `OnAttacked`, `Effect.server.ImpactEffect`
 /// of a bare HitInfo on the victim: material Flesh, no damage types, no weapon, no source.
 /// An NPC's strike is always Slash, so a pinned Slash hit is one (animal bites have no effect).
+#[crate::probe::hit]
 fn strike_impact(world: &mut World, victim: Entity, at: rsf_physics::Vec3, from: rsf_physics::Vec3) {
     let flesh = world.resource::<crate::truth::StringPool>().get("Flesh");
     let info = HitInfo {

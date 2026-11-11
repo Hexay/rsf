@@ -20,6 +20,7 @@ fn yaw(q: Quat) -> Quat {
 }
 
 /// port: PlayerEyes.parentRotation — the parent's yaw, unless mounted or unparented.
+#[crate::probe::hit]
 fn parent_rotation(world: &World, e: Entity) -> Quat {
     if world.get::<crate::vehicle::Mounted>(e).is_some() {
         return Quat::IDENTITY;
@@ -28,12 +29,14 @@ fn parent_rotation(world: &World, e: Entity) -> Quat {
 }
 
 /// port: PlayerEyes.rotation — `parentRotation * bodyRotation`.
+#[crate::probe::hit]
 pub fn rotation(world: &World, e: Entity) -> Quat {
     let body = world.get::<Player>(e).map_or(Quat::IDENTITY, |p| p.body_rotation);
     crate::math::unity::mul(parent_rotation(world, e), body)
 }
 
 /// port: PlayerEyes.NetworkUpdate's `bodyRotation = Quaternion.Euler(viewAngles)` (ServerFinalizePlayers).
+#[crate::probe::hit]
 pub fn network_update(p: &mut Player) {
     let v = p.view_angles;
     p.body_rotation = euler(v.x, v.y, v.z);
@@ -41,6 +44,7 @@ pub fn network_update(p: &mut Player) {
 
 /// port: BasePlayer.TransformState's eyes part — `Euler(0, matrix.rotation.eulerAngles.y, 0) * bodyRotation`
 /// for the old parent's `localToWorldMatrix`, then the new one's `worldToLocalMatrix`.
+#[crate::probe::hit]
 pub fn transform_state(world: &mut World, player: Entity, old: Option<Entity>, new: Option<Entity>) {
     let to_world = old.map(|o| yaw(super::bounds::rotation_of(world, o)));
     let to_local = new.map(|n| {

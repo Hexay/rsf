@@ -24,6 +24,7 @@ const LIFETIME: f32 = 60.0 * 30.0;
 
 /// port: OvergrazedArea.MarkOvergrazed — `CreateEntity` + `Spawn` at `position` (identity
 /// rotation), then `DepletedArea.ServerInit`'s `KillMe` invoke.
+#[crate::probe::hit]
 pub fn mark_overgrazed(world: &mut World, position: Vec3) -> Option<Entity> {
     let prefab = world.resource::<Prefabs>().id_of(PREFAB)?;
     let e = crate::entity::spawn::create_limited(world, prefab, position)?;
@@ -47,6 +48,7 @@ fn is_area(world: &World, e: Entity) -> bool {
 }
 
 /// port: DepletedArea.KillMe — a recorded run on net id `id`.
+#[crate::probe::hit]
 pub fn kill_pinned(world: &mut World, id: u64) {
     match world.resource::<NetIndex>().0.get(&NetId(id)).copied() {
         Some(e) if is_area(world, e) => crate::entity::kill::kill(world, e),
@@ -66,6 +68,7 @@ fn loaded_areas(world: &mut World) -> Vec<Entity> {
 
 /// port: DepletedArea.KillMe of the areas a save loaded: `ServerInit` ran at the load (`loaded`),
 /// so all fall due together. A replay with recorded clocks pins vanilla's phases instead.
+#[crate::probe::hit]
 pub fn expire_loaded(world: &mut World, loaded: f32) {
     let t = *world.resource::<SimTime>();
     let at = loaded + LIFETIME;
@@ -79,6 +82,7 @@ pub fn expire_loaded(world: &mut World, loaded: f32) {
 
 /// port: OvergrazedArea.IsOvergrazed — an area within its radius of `position`
 /// (`DepletedArea.GetAtPosition`; `overgrazingEnabled` defaults on).
+#[crate::probe::hit]
 pub fn is_overgrazed(world: &mut World, position: Vec3) -> bool {
     let Some(prefab) = world.resource::<Prefabs>().id_of(PREFAB) else { return false };
     with_query::<(&Networkable, &Transform), With<LimitNetworking>, _>(world, |q, world| {

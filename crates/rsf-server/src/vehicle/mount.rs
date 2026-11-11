@@ -84,6 +84,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> R
 
 /// port: BaseMountable.WantsMount — a vehicle's mount point defers to its vehicle
 /// (`BaseVehicle.AttemptMount`: the ideal free seat).
+#[crate::probe::hit]
 fn wants_mount(world: &mut World, player: Entity, target: Entity) {
     if !crate::base::door::can_interact(world, player, false) {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: CanInteract");
@@ -113,6 +114,7 @@ fn wants_mount(world: &mut World, player: Entity, target: Entity) {
 
 /// port: BaseVehicle.GetIdealMountPoint — the free seat nearest a metre ahead of the eyes (the
 /// seat's position stands in for its mount anchor); a pinned mount names vanilla's seat type.
+#[crate::probe::hit]
 pub(super) fn ideal_seat(world: &mut World, vehicle: Entity, player: Entity) -> Option<Entity> {
     let eyes = crate::entity::bounds::eyes_position(world, player);
     let p = world.get::<Player>(player)?;
@@ -145,6 +147,7 @@ pub(super) fn seat_frame(world: &World, seat: Entity) -> (rsf_physics::Vec3, rsf
 
 /// port: BaseMountable.GetMountedPosition — the mount anchor (a gun's node chain, else
 /// components.json), else the seat.
+#[crate::probe::hit]
 pub(super) fn anchor_position(world: &World, seat: Entity) -> rsf_physics::Vec3 {
     if let Some(a) = super::ballista::pose::anchor_position(world, seat) {
         return a;
@@ -159,6 +162,7 @@ pub(super) fn anchor_position(world: &World, seat: Entity) -> rsf_physics::Vec3 
 /// port: BaseMountable.AttemptMount — the checks with a subject here (seat taken, dead,
 /// `CanMountMountablesNow`, a gun's `BallistaGun.AttemptMount` ground and seat-clip checks);
 /// `HasValidDismountPosition`, other seats' clipping and the anchor distance are the recording's.
+#[crate::probe::hit]
 fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
     if mounted_on(world, seat).is_some() || world.get::<Player>(player).is_none() {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: seat taken");
@@ -203,6 +207,7 @@ fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
 
 /// port: BaseMountable.MountPlayer — `RepositionPerFrame`: the player moves to the anchor, an
 /// immediate update, then the seat's and its vehicle's mount flags.
+#[crate::probe::hit]
 pub(super) fn mount_player(world: &mut World, player: Entity, seat: Entity, anchor: Vec3) {
     ensure_dismounted(world, player);
     crate::parent::drop_for_mount(world, player);
@@ -219,6 +224,7 @@ pub(super) fn mount_player(world: &mut World, player: Entity, seat: Entity, anch
 
 /// port: BasePlayer.EnsureDismounted — at the dismount point vanilla used when a replay pins it
 /// (`GetDismountPosition` skips points under terrain: a vine's first one, s32 hunt-10).
+#[crate::probe::hit]
 pub fn ensure_dismounted(world: &mut World, player: Entity) {
     if let Some(m) = world.get::<Mounted>(player).copied() {
         let res = super::dismount::pinned_point(world, player, m.seat);
@@ -227,6 +233,7 @@ pub fn ensure_dismounted(world: &mut World, player: Entity) {
 }
 
 /// port: BasePlayer.MovePosition — the AntiHack tick path restarts there (`TickCache.Reset`).
+#[crate::probe::hit]
 pub(super) fn move_position(world: &mut World, player: Entity, to: Vec3) {
     let now = world.resource::<SimTime>().seconds();
     if let Some(mut ah) = world.get_mut::<AntiHack>(player) {
@@ -243,6 +250,7 @@ pub(super) fn move_position(world: &mut World, player: Entity, to: Vec3) {
 
 /// port: BaseMountable.UpdateMountFlags + BaseVehicle.UpdateMountFlags — the seat's `Busy`; the
 /// vehicle's `InUse` (anyone), `Reserved11` (full), `Reserved17` (a driver).
+#[crate::probe::hit]
 pub(super) fn update_mount_flags(world: &mut World, seat: Entity) {
     let busy = mounted_on(world, seat).is_some();
     flags::set(world, seat, BUSY, busy);

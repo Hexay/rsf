@@ -12,6 +12,7 @@ use crate::entity::rpc_server::RpcError;
 
 /// port: Candle.SetWantsOn — `On` with a queued update. The burn (`InvokeRandomized(Burn)`,
 /// decay damage every ~10 s) is not ported.
+#[crate::probe::hit]
 pub fn candle_set_wants_on(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let on = rpc.read().bool().or_kick(rpc)?;
     ctx::set(world, rpc.target, ON, on);
@@ -24,6 +25,7 @@ pub struct SearchLightUser(Entity);
 
 /// port: SearchLight.RPC_UseLight — `needsBuildingPrivilegeToUse` (the deployed light's) needs
 /// `CanBuild`; entering takes the light (`Reserved5`), leaving frees it.
+#[crate::probe::hit]
 pub fn use_light(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let enter = rpc.read().bool().or_kick(rpc)?;
     let user = world.get::<SearchLightUser>(rpc.target).map(|u| u.0);
@@ -42,6 +44,7 @@ pub fn use_light(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: SearchLight.PlayerExit
+#[crate::probe::hit]
 fn player_exit(world: &mut World, e: Entity) {
     world.entity_mut(e).remove::<SearchLightUser>();
     ctx::cancel(world, e, timer(Timer::SearchLightTick));
@@ -50,6 +53,7 @@ fn player_exit(world: &mut World, e: Entity) {
 
 /// port: SearchLight.MountedUpdate — every frame while used: the user gone, asleep, dead,
 /// wounded or 2 m off frees it, else the aim moves (a queued update).
+#[crate::probe::hit]
 pub fn search_light_tick(world: &mut World, e: Entity) {
     let Some(SearchLightUser(p)) = world.get::<SearchLightUser>(e).copied() else {
         return;
@@ -82,6 +86,7 @@ const CHANDELIER_FX: &str = "assets/prefabs/deployable/playerioents/lights/cozyp
 /// port: Chandelier.SERVER_AdjustChandelierLength — `CanBuild`, within 3 m of the body; at the
 /// maximum a "chandelier.blocked" toast; the new length (a sync var, no `Entities` update) plays
 /// the adjust effect. The OBB sweep for blocking objects is not ported.
+#[crate::probe::hit]
 pub fn adjust_chandelier(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
     let length = world.get::<ChandelierLength>(e).map_or(0.0, |l| l.0);
@@ -110,11 +115,13 @@ pub fn adjust_chandelier(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: FogMachine.SetFogOn — needs fuel (`HasFuel`); the fuel container is not modelled, so a
 /// machine never has any and nothing happens.
+#[crate::probe::hit]
 pub fn fog_on(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
 /// port: FogMachine.SetFogOff
+#[crate::probe::hit]
 pub fn fog_off(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if ctx::has(world, rpc.target, ON) && can_build(world, rpc.player) {
         ctx::set(world, rpc.target, ON, false);
@@ -124,6 +131,7 @@ pub fn fog_off(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: FogMachine.SetMotionDetection — `Reserved9`, and off when detecting; the trigger check
 /// (`CheckTrigger`) never fogs without fuel.
+#[crate::probe::hit]
 pub fn fog_motion(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let detect = rpc.read().bool().or_kick(rpc)?;
     if !can_build(world, rpc.player) {

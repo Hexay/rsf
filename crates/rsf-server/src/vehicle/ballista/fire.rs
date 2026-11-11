@@ -55,6 +55,7 @@ fn source(world: &World, player: Entity) -> u64 {
 }
 
 /// port: Cannon.Fire / Mortar.Fire — a Ballista has none.
+#[crate::probe::hit]
 pub fn fire(world: &mut World, e: Entity, player: Entity) {
     match kind(world, e) {
         Some(GunKind::Cannon) => cannon_fire(world, e, player),
@@ -64,6 +65,7 @@ pub fn fire(world: &mut World, e: Entity, player: Entity) {
 }
 
 /// port: Cannon.Fire — the `AmmoPrefab` shot from the fire point at `minSpeed` 100.
+#[crate::probe::hit]
 fn cannon_fire(world: &mut World, e: Entity, player: Entity) {
     let Some(gun) = world.get::<Gun>(e).cloned() else { return };
     let fp = fire_point(world, e, &gun);
@@ -80,6 +82,7 @@ fn cannon_fire(world: &mut World, e: Entity, player: Entity) {
 /// port: BallistaGun.SERVER_OnProjectileFired — the aim synced (`syncAimDirOnFire`), the shooter
 /// hostile, the `Attack` signal, the round spent (`Reserved5` off, progress 0). The owner's
 /// `RefreshLastUseTime`/`OnFired` (no fire effect on any Ballista) and NPC noise are not modelled.
+#[crate::probe::hit]
 pub(super) fn on_projectile_fired(world: &mut World, e: Entity, player: Entity) {
     let _p = probe::call(world, "BallistaGun.SERVER_OnProjectileFired", |w| site(w, e, Some(player), vec![]));
     if world.get::<Gun>(e).is_some_and(|g| g.def.fields.sync_aim_dir_on_fire) {
@@ -102,6 +105,7 @@ fn can_fire(world: &World, e: Entity) -> bool {
 }
 
 /// port: BallistaGun.VerifyClientRPC
+#[crate::probe::hit]
 fn verify_client_rpc(world: &World, e: Entity, player: Entity) -> bool {
     let p = probe::call(world, "BallistaGun.VerifyClientRPC", |w| site(w, e, Some(player), vec![]));
     let name = short_name(world, e);
@@ -130,6 +134,7 @@ fn verify_client_rpc(world: &World, e: Entity, player: Entity) -> bool {
 
 /// port: BallistaGun.IsFireRPCInvalid + Cannon's (and sight of the fire point) — the loaded
 /// ammo's id and projectile mod when the shot may go. `InSafeZone`: no safe zones yet.
+#[crate::probe::hit]
 fn fire_ammo(world: &mut World, e: Entity, player: Entity) -> Option<(i32, AmmoDef)> {
     if kind(world, e) == Some(GunKind::Ballista) {
         return base_fire_ammo(world, e, player);
@@ -172,6 +177,7 @@ fn base_fire_ammo_checks(world: &mut World, e: Entity, player: Entity) -> Option
 /// port: BallistaGun.ValidateFirePos at `eye_protection` 4: finite, within `eye_forgiveness` of
 /// the muzzle (plus the rider's parent and mount speeds: zero, no ported gun moves), and the
 /// muzzle in sight. `eye_penalty` is 0: no violation points.
+#[crate::probe::hit]
 fn validate_fire_pos(world: &World, e: Entity, player: Entity, pos: Vec3) -> bool {
     let muzzle = world.get::<Gun>(e).and_then(|g| Some(pose::position(world, e, g, g.def.nodes.muzzle?)));
     let p = probe::call(world, "BallistaGun.ValidateFirePos", |w| {
@@ -205,6 +211,7 @@ fn v(p: &rsf_proto::generated::unityengine::Vector3) -> Vec3 {
 /// port: BallistaGun.SERVER_FireClientProjectile (past its guards) — the rider's one bolt: the
 /// fire checks, then the proto (a bad one throws: kick), the eye check against the muzzle,
 /// `NoteFiredProjectile` with no weapon, its `Projectile` effect, and the shot's resets.
+#[crate::probe::hit]
 pub fn fire_client_projectile(world: &mut World, player: Entity, e: Entity, args: &[u8]) -> Result<(), RpcError> {
     let _p = probe::call(world, "BallistaGun.SERVER_FireClientProjectile", |w| site(w, e, None, vec![]));
     let Some((itemid, ammo)) = fire_ammo(world, e, player) else { return Ok(()) };
@@ -248,6 +255,7 @@ pub fn fire_client_projectile(world: &mut World, player: Entity, e: Entity, args
 
 /// port: Cannon.RequestLightFuse (past its guards; `Mortar` overrides it with nothing) — a valid
 /// shot lights an unlit fuse.
+#[crate::probe::hit]
 pub fn request_light_fuse(world: &mut World, player: Entity, e: Entity) {
     if kind(world, e) != Some(GunKind::Cannon) {
         return;

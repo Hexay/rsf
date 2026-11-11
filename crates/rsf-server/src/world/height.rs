@@ -47,11 +47,13 @@ impl HeightMap {
     }
 
     /// port: TerrainMeta.NormalizeX
+    #[crate::probe::hit]
     pub fn normalize(&self, v: f32) -> f32 {
         (v + self.size * 0.5) / self.size
     }
 
     /// port: TerrainHeightMapJobs.HeightMapData.GetHeight01(Vector2,ReadOnly,int)
+    #[crate::probe::hit]
     pub fn height01(&self, u: f32, v: f32) -> f32 {
         let last = self.res - 1;
         let fx = u * last as f32;
@@ -70,6 +72,7 @@ impl HeightMap {
     }
 
     /// port: TerrainHeightMap.GetHeight(Vector3) — world x/z in, world y out.
+    #[crate::probe::hit]
     pub fn height(&self, x: f32, z: f32) -> f32 {
         let u = self.normalize(x).clamp(0.0, 1.0);
         let v = self.normalize(z).clamp(0.0, 1.0);

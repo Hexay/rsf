@@ -41,6 +41,7 @@ pub struct Looting {
 /// port: StorageContainer.RPC_OpenLoot (guard IsVisibleTwoWay(3)) → PlayerOpenLoot — lootable
 /// (barrels are not), interactable, not locked; `StartLootingEntity`, `Open`, `SendImmediate`,
 /// `RPC_OpenLootPanel(panelName)` to the player.
+#[crate::probe::hit]
 pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool {
     let Some(s) = world
         .get::<Networkable>(target)
@@ -63,6 +64,7 @@ pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool 
 /// port: StorageContainer.PlayerOpenLoot — the storage's gates (`base::storage::can_open`), then
 /// `StartLootingEntity`, `Open`, `SendImmediate` and `RPC_OpenLootPanel(panelName)`. `false`
 /// when `storage` is no storage container with an inventory or a gate refused.
+#[crate::probe::hit]
 pub fn player_open_loot(world: &mut World, player: Entity, target: Entity) -> bool {
     let Some(s) = world
         .get::<Networkable>(target)
@@ -115,6 +117,7 @@ pub(crate) fn set_open(world: &mut World, e: Entity, open: bool) {
 
 /// port: PlayerLoot.SendUpdate — `UpdateLoot(PlayerUpdateLoot)` to the looter: the source's id
 /// and containers (a sleeper's three: `persist::sleeper_loot`), or neither once it ended.
+#[crate::probe::hit]
 pub(crate) fn send_update(world: &mut World, player: Entity) {
     let source = world.get::<Looting>(player).and_then(|l| l.source);
     let mut msg = PlayerUpdateLoot::default();
@@ -144,6 +147,7 @@ pub(crate) fn send_update(world: &mut World, player: Entity) {
 }
 
 /// port: PlayerLoot.MarkDirty — one update 0.1 s later.
+#[crate::probe::hit]
 pub(crate) fn mark_dirty(world: &mut World, player: Entity) {
     let now = world.resource::<SimTime>().seconds();
     if let Some(mut l) = world.get_mut::<Looting>(player)
@@ -155,6 +159,7 @@ pub(crate) fn mark_dirty(world: &mut World, player: Entity) {
 
 /// port: PlayerLoot.Clear — the closing update, `PlayerStoppedLooting` (Open off; an emptied
 /// `destroyOnEmpty` container is gibbed).
+#[crate::probe::hit]
 pub fn clear(world: &mut World, player: Entity) {
     let Some(source) = world.get::<Looting>(player).and_then(|l| l.source) else {
         return;
@@ -191,6 +196,7 @@ pub fn clear(world: &mut World, player: Entity) {
 /// port: PlayerLoot.Check, plus the debounced `SendUpdate` (every frame): the source destroyed
 /// (with `PlayerInventoryErrors.LootableDoesntExist`), unlootable or more than 3 m from the eyes
 /// ends the session.
+#[crate::probe::hit]
 pub fn loot_tick(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let mut looters: Vec<(u64, Entity)> = world

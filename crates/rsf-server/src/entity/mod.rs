@@ -87,6 +87,7 @@ const ISSUED_SPAN: u64 = 1 << 16;
 
 impl NetIds {
     /// port: Network.Server.TakeUID
+    #[crate::probe::hit]
     pub fn take(&mut self) -> NetId {
         self.last += 1;
         while self.known.contains(&self.last) {
@@ -123,6 +124,7 @@ impl NetIds {
     }
 
     /// port: Network.Server.RegisterUID
+    #[crate::probe::hit]
     pub fn register(&mut self, id: NetId) {
         self.last = self.last.max(id.0);
         self.known.insert(id.0);

@@ -40,6 +40,7 @@ pub const ON_PROJECTILE_UPDATE: u32 = 2_324_190_493;
 
 /// port: BaseProjectile.OnRpcMessage — the gun RPCs on a held `BaseProjectile` (each guarded by
 /// `IsActiveItem`; `CLProject` also by `FromOwner`, implied here); `false` when not a gun RPC.
+#[crate::probe::hit]
 pub fn on_weapon_rpc(
     world: &mut World,
     player: Entity,
@@ -83,6 +84,7 @@ pub fn on_weapon_rpc(
 
 /// port: BasePlayer.OnRpcMessage — the projectile reports (`FromOwner`: the sender's player);
 /// `false` for other RPCs.
+#[crate::probe::hit]
 pub fn on_player_rpc(
     world: &mut World,
     player: Entity,
@@ -102,6 +104,7 @@ pub fn on_player_rpc(
 
 /// port: BaseProjectile.ServerCommand (Item.ServerCommand's held-entity half) — `unload_ammo`
 /// on the item `uid`'s gun.
+#[crate::probe::hit]
 pub fn server_command(world: &mut World, player: Entity, uid: u64, command: &str) {
     if command != "unload_ammo" {
         return;

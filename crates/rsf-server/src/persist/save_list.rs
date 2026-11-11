@@ -104,6 +104,7 @@ pub fn saves_prefab(prefabs: Option<&Prefabs>, prefab: u32) -> bool {
 }
 
 /// port: BaseEntity.ServerInit's `saveList.Add` — on `Networkable` insert (spawn).
+#[crate::probe::hit]
 pub fn on_add(mut world: DeferredWorld, ctx: HookContext) {
     let Some(prefab) = world.get::<Networkable>(ctx.entity).map(|n| n.prefab_id) else {
         return;
@@ -117,6 +118,7 @@ pub fn on_add(mut world: DeferredWorld, ctx: HookContext) {
 }
 
 /// port: BaseEntity.DoServerDestroy's `saveList.Remove` — on despawn.
+#[crate::probe::hit]
 pub fn on_remove(mut world: DeferredWorld, ctx: HookContext) {
     if let Some(mut list) = world.get_resource_mut::<SaveList>() {
         list.remove(ctx.entity);
@@ -124,6 +126,7 @@ pub fn on_remove(mut world: DeferredWorld, ctx: HookContext) {
 }
 
 /// port: BaseEntity.EnableSaving(false) — `e` leaves the save list for good.
+#[crate::probe::hit]
 pub fn disable_saving(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(Unsaved);
     if let Some(mut list) = world.get_resource_mut::<SaveList>() {

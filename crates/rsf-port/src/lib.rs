@@ -10,6 +10,10 @@
 //! reach the world (default `world`); `ent`/`user` set the values directly (`ent = None` for a
 //! static or non-networkable `this`). A record without both is `loose` (paired on fn and order
 //! only). `tag` overrides the doc line's.
+//!
+//! `#[hit]`: only the coverage bit (`crate::probe::hit`, docs/net/REPLAY.md § Selective gate);
+//! `#[port]` sets it too. Every non-const `/// port:` fn of rsf-server carries one of the two
+//! (`porttags lint`).
 
 use proc_macro::TokenStream;
 use proc_macro2::TokenStream as Tokens;
@@ -22,6 +26,26 @@ pub fn port(attr: TokenStream, item: TokenStream) -> TokenStream {
     let opts = parse_macro_input!(attr with Punctuated::<MetaNameValue, Token![,]>::parse_terminated);
     let f = parse_macro_input!(item as ItemFn);
     expand(opts, f).unwrap_or_else(Error::into_compile_error).into()
+}
+
+#[proc_macro_attribute]
+pub fn hit(attr: TokenStream, item: TokenStream) -> TokenStream {
+    let f = parse_macro_input!(item as ItemFn);
+    let tag = if attr.is_empty() { doc_tag(&f) } else { Some(parse_macro_input!(attr as syn::LitStr).value()) };
+    let Some(tag) = tag else {
+        return Error::new_spanned(&f.sig.ident, "#[hit]: no `/// port: Type.Method` doc line").into_compile_error().into();
+    };
+    let (attrs, vis, sig, block, hit) = (&f.attrs, &f.vis, &f.sig, &f.block, hit_bit(&tag));
+    quote! { #(#attrs)* #vis #sig { #hit #block } }.into()
+}
+
+/// Sets this fn's coverage bit, registered once per fn (`crate::probe::Hit`).
+fn hit_bit(tag: &str) -> Tokens {
+    quote! {
+        static __RSF_HIT: crate::probe::Hit = crate::probe::Hit::new(#tag);
+        crate::probe::inventory::submit! { crate::probe::HitRef(&__RSF_HIT) }
+        __RSF_HIT.set();
+    }
 }
 
 fn expand(opts: Punctuated<MetaNameValue, Token![,]>, f: ItemFn) -> syn::Result<Tokens> {
@@ -81,10 +105,11 @@ fn expand(opts: Punctuated<MetaNameValue, Token![,]>, f: ItemFn) -> syn::Result<
         }},
         _ => quote! {{ #enter #block }},
     };
-    let (attrs, vis, sig) = (&f.attrs, &f.vis, &f.sig);
+    let (attrs, vis, sig, hit) = (&f.attrs, &f.vis, &f.sig, hit_bit(&tag));
     Ok(quote! {
         #(#attrs)* #vis #sig {
             crate::probe::inventory::submit! { crate::probe::Port(#tag) }
+            #hit
             #body
         }
     })

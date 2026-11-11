@@ -11,6 +11,7 @@ use crate::entity::saved::Restored;
 /// port: GrowableEntity.RPC_PickFruit / RPC_EatFruit / RPC_PickFruitAll / RPC_TakeClone /
 /// RPC_TakeCloneAll — `CanPick` / `CanClone` need `currentStage.resources > 0`, which a seed's
 /// stage never has; the `*All` variants run the same check on each sibling in the planter.
+#[crate::probe::hit]
 pub fn harvest(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     rpc.reject("no stage resources (growth not modelled)");
     Ok(())
@@ -18,6 +19,7 @@ pub fn harvest(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: GrowableEntity.RPC_RemoveDying / RPC_RemoveDyingAll — only a Dying plant gives its
 /// `removeDyingItem`; ours never die.
+#[crate::probe::hit]
 pub fn remove_dying(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     rpc.reject("not dying (growth not modelled)");
     Ok(())
@@ -34,6 +36,7 @@ fn soil_saturation(world: &World, e: Entity) -> i32 {
 
 /// port: PlanterBox.RPC_RequestSaturationUpdate — `RPC_ReceiveSaturationUpdate(soilSaturation)`
 /// to the asker.
+#[crate::probe::hit]
 pub fn request_saturation(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let s = soil_saturation(world, rpc.target);
     ctx::rpc_player(world, rpc.target, rpc.player, "RPC_ReceiveSaturationUpdate", Args::new().i32(s));

@@ -24,6 +24,7 @@ pub fn grid_group(world: &World, e: Entity) -> u32 {
 /// port: BaseNetworkable.UpdateNetworkGroup — a root, unlimited entity in a grid cell moves to
 /// its position's cell (`GroupChange` to the new cell, `EntityDestroy` to viewers that lose it).
 /// Parented, limited (Limbo) and special-group entities keep theirs.
+#[crate::probe::hit]
 pub fn update_world_entity_group(world: &mut World, e: Entity) {
     super::network::group_update_ran(world, e);
     let Some(net) = world.get::<Networkable>(e) else {
@@ -52,6 +53,7 @@ const OWN_GROUP_TYPES: [&str; 8] =
 /// port: BaseNetworkable.OnNetworkGroupChange — children (slot children, template children such
 /// as a boat's seats, restored records parented to it) inherit the new group: `net.SwitchGroup`,
 /// no `GroupChange`; in net id order.
+#[crate::probe::hit]
 fn children_follow(world: &mut World, e: Entity, group: u32) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else {
         return;

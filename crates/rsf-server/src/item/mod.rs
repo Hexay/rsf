@@ -79,6 +79,7 @@ impl Item {
     /// port: ItemManager.Create — amount, skin, full condition (`foundCondition` 1..1 for
     /// what the server creates here) and ownership tracking (`SupportsItemOwnership`: stack 1,
     /// `stackable_item_ownership` is off by default).
+    #[crate::probe::hit]
     pub fn new(uid: u64, def: &crate::truth::ItemDefinition, amount: i32, skin: u64) -> Self {
         Self {
             uid,
@@ -115,12 +116,14 @@ impl Item {
     }
 
     /// port: Item.isBroken — a conditioned item at zero condition.
+    #[crate::probe::hit]
     pub fn is_broken(&self) -> bool {
         self.condition.is_some_and(|(c, _)| c <= 0.0)
     }
 
     /// port: Item.LoseCondition — `(dirty, broke)`: the setter clamps to `[0, max]` and marks the
     /// item dirty only when the unclamped value's ceiling changes; it breaks on reaching zero.
+    #[crate::probe::hit]
     pub fn lose_condition(&mut self, amount: f32) -> (bool, bool) {
         let Some((cond, max)) = self.condition.as_mut() else {
             return (false, false);
@@ -132,6 +135,7 @@ impl Item {
     }
 
     /// port: Item.SetItemOwnership(string,string)
+    #[crate::probe::hit]
     pub fn set_ownership(&mut self, username: &str, reason: &str) {
         if let Some(shares) = self.ownership.as_mut() {
             shares.clear();
@@ -140,6 +144,7 @@ impl Item {
     }
 
     /// port: Item.AddItemOwnership(string,string,int)
+    #[crate::probe::hit]
     pub fn add_ownership(&mut self, username: &str, reason: &str, mut amount: i32) {
         let Some(shares) = self.ownership.as_mut() else {
             return;
@@ -162,6 +167,7 @@ impl Item {
 
     /// port: Item.TakeOwnershipShare — the first share, its amount already decremented (as
     /// vanilla returns it); the share leaves the item at zero.
+    #[crate::probe::hit]
     pub fn take_ownership_share(&mut self) -> Option<Ownership> {
         let shares = self.ownership.as_mut().filter(|s| !s.is_empty())?;
         shares[0].amount -= 1;
@@ -173,6 +179,7 @@ impl Item {
     }
 
     /// port: Item.MigrateItemOwnership → TransferOwnership — newest shares move first.
+    #[crate::probe::hit]
     pub fn migrate_ownership(&mut self, target: &mut Item, mut amount: i32) {
         if self.ownership.is_none() || target.ownership.is_none() {
             return;
@@ -199,6 +206,7 @@ impl Item {
 
     /// port: Item.CanStack — `self` is the stack (its `MaxStackable()` = `max`), `b` the incoming
     /// item.
+    #[crate::probe::hit]
     pub fn can_stack(&self, defs: &crate::truth::ItemDefinitions, max: i32, b: &Item) -> bool {
         let full = |i: &Item| {
             let max = defs.get(i.itemid).and_then(|d| d.max_condition);

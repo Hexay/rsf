@@ -16,11 +16,13 @@ pub const GRAVITY: PVec3 = PVec3 {
 };
 
 /// port: Line.Distance(Vector3)
+#[crate::probe::hit]
 pub fn line_distance(a: PVec3, b: PVec3, p: PVec3) -> f32 {
     magnitude(p - closest_on_segment(a, b, p))
 }
 
 /// port: Mathx.Increment — the next larger float.
+#[crate::probe::hit]
 pub fn increment(f: f32) -> f32 {
     if f.is_nan() {
         return f;
@@ -33,6 +35,7 @@ pub fn increment(f: f32) -> f32 {
 }
 
 /// port: Mathx.Decrement — the next smaller float.
+#[crate::probe::hit]
 pub fn decrement(f: f32) -> f32 {
     if f.is_nan() {
         return f;
@@ -45,6 +48,7 @@ pub fn decrement(f: f32) -> f32 {
 }
 
 /// port: Sphere.Trace(Ray, out RaycastHit, float) — the entry point, the origin when inside.
+#[crate::probe::hit]
 pub fn sphere_trace(center: PVec3, radius: f32, origin: PVec3, dir: PVec3) -> Option<PVec3> {
     if radius <= 0.0 {
         return None;
@@ -65,6 +69,7 @@ pub fn sphere_trace(center: PVec3, radius: f32, origin: PVec3, dir: PVec3) -> Op
 }
 
 /// port: Vector3.Angle (degrees, Unity's clamped acos of the normalised dot).
+#[crate::probe::hit]
 pub fn angle(a: PVec3, b: PVec3) -> f32 {
     let denom = (f64::from(a.length_squared()) * f64::from(b.length_squared())).sqrt() as f32;
     if denom < 1e-15 {
@@ -83,6 +88,7 @@ fn step(position: &mut PVec3, velocity: &mut PVec3, gravity: PVec3, drag: f32, d
 
 /// port: BasePlayer.SimulateProjectile — advances `position`/`velocity` by `travel_time` in
 /// 1/32 s steps carrying `partial_time`; returns `(prevPosition, prevVelocity)`.
+#[crate::probe::hit]
 pub fn simulate(
     position: &mut PVec3,
     velocity: &mut PVec3,

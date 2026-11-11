@@ -64,17 +64,20 @@ impl Attribute {
 
     /// port: MetabolismAttribute.Reset — the start range's midpoint, not `Random.Range` (the
     /// convention of `entity::respawn::START_HEALTH`: no RNG draw per spawn).
+    #[crate::probe::hit]
     pub fn reset(&mut self) {
         self.bonus_max = 0.0;
         self.value = ((self.start_min + self.start_max) * 0.5).clamp(self.min, self.max);
     }
 
     /// port: MetabolismAttribute.Fraction
+    #[crate::probe::hit]
     pub fn fraction(&self) -> f32 {
         inverse_lerp(self.min, self.max, self.value)
     }
 
     /// port: MetabolismAttribute.OverfillFraction
+    #[crate::probe::hit]
     pub fn overfill_fraction(&self) -> f32 {
         if self.max <= 0.0 {
             return 0.0;
@@ -87,16 +90,19 @@ impl Attribute {
     }
 
     /// port: MetabolismAttribute.Add
+    #[crate::probe::hit]
     pub fn add(&mut self, v: f32) {
         self.value = self.clamped(self.value + v);
     }
 
     /// port: MetabolismAttribute.Subtract
+    #[crate::probe::hit]
     pub fn subtract(&mut self, v: f32) {
         self.value = self.clamped(self.value - v);
     }
 
     /// port: MetabolismAttribute.Increase
+    #[crate::probe::hit]
     pub fn increase(&mut self, target: f32) {
         let target = self.clamped(target);
         if target > self.value {
@@ -105,6 +111,7 @@ impl Attribute {
     }
 
     /// port: MetabolismAttribute.MoveTowards
+    #[crate::probe::hit]
     pub fn move_towards(&mut self, target: f32, rate: f32) {
         if rate != 0.0 {
             self.value = self.clamped(move_towards(self.value, target, rate));
@@ -112,6 +119,7 @@ impl Attribute {
     }
 
     /// port: MetabolismAttribute.HasChanged — moved more than 0.01 since the last send.
+    #[crate::probe::hit]
     pub fn has_changed(&mut self) -> bool {
         let changed = (self.last_value - self.value).abs() > 0.01;
         if changed {
@@ -121,12 +129,14 @@ impl Attribute {
     }
 
     /// port: MetabolismAttribute.greatFraction
+    #[crate::probe::hit]
     pub fn great_fraction(&self) -> f32 {
         (self.fraction() / 0.1).floor() / 10.0
     }
 
     /// port: MetabolismAttribute.HasGreatlyChanged — a new tenth of the range, or reaching a
     /// bound.
+    #[crate::probe::hit]
     pub fn has_greatly_changed(&mut self) -> bool {
         let f = self.great_fraction();
         let at_bound = self.value == self.min || self.value == self.effective_max();

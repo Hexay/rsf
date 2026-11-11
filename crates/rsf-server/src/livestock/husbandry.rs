@@ -9,16 +9,19 @@ use crate::truth::livestock::LivestockFields;
 pub const TRUST: [f32; 4] = [5.0, 30.0, 300.0, 900.0];
 
 /// port: LivestockAnimal.TierFor — Stranger 0 … Herd 4.
+#[crate::probe::hit]
 pub fn tier_for(seconds: f32) -> i32 {
     TRUST.iter().rposition(|&t| seconds >= t).map_or(0, |i| i as i32 + 1)
 }
 
 /// port: LivestockAnimal.ThresholdFor
+#[crate::probe::hit]
 fn threshold_for(tier: i32) -> f32 {
     usize::try_from(tier - 1).ok().and_then(|i| TRUST.get(i)).copied().unwrap_or(0.0)
 }
 
 /// port: LivestockAnimal.ProgressInTier
+#[crate::probe::hit]
 pub fn progress_in_tier(seconds: f32) -> f32 {
     let tier = tier_for(seconds);
     if tier == 4 {
@@ -67,6 +70,7 @@ impl Animal<'_> {
     }
 
     /// port: LivestockAnimal.AgeSeconds
+    #[crate::probe::hit]
     pub fn age_seconds(&self) -> f32 {
         match self.age_left.filter(|_| self.f.time_to_grow > 0.0) {
             Some(left) => (self.age_lifetime() - left).max(0.0),
@@ -75,6 +79,7 @@ impl Animal<'_> {
     }
 
     /// port: LivestockAnimal.AgeFraction
+    #[crate::probe::hit]
     pub fn age_fraction(&self) -> f32 {
         let life = self.age_lifetime();
         match self.age_left.filter(|_| self.f.time_to_grow > 0.0 && self.f.adult && life > 0.0) {
@@ -84,6 +89,7 @@ impl Animal<'_> {
     }
 
     /// port: Cow.TryGetYield / Sheep.TryGetYield (`geneYieldGood` sets the best of breed).
+    #[crate::probe::hit]
     pub fn yield_now(&self) -> Option<Yield> {
         let (s, good) = (self.scale(Gene::Yield), genes::good(Gene::Yield).max(0.01));
         if let Some((item, milk, cooldown)) = &self.f.milk {
@@ -117,6 +123,7 @@ impl Animal<'_> {
     }
 
     /// port: LivestockAnimal.NextDungInterval and DungBestOfBreed, when `DungEnabled`.
+    #[crate::probe::hit]
     pub fn dung(&self) -> Option<(&str, f32, f32)> {
         let item = self.f.dung_item.as_deref().filter(|_| self.f.dung_interval > 0.0)?;
         // DungIntervalConditionScale: dungSlowestScale 3 at dungConditionFloor 0.15, 1 at 0.8.
@@ -128,6 +135,7 @@ impl Animal<'_> {
 
     /// port: LivestockAnimal.SaleValueScale — species (`LivestockSpecies.SaleValueScale`, 1 for
     /// the cow's: hunt-10 s7's calf payload) × genes × condition × age × origin.
+    #[crate::probe::hit]
     pub fn sale_value(&self) -> f32 {
         let condition = lerp_exact(0.4, 1.0, inverse_lerp_exact(0.15, 0.8, self.condition));
         let age = lerp_exact(1.0, 0.5, inverse_lerp_exact(0.5, 1.0, self.age_fraction()));

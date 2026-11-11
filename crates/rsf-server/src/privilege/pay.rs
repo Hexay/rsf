@@ -50,6 +50,7 @@ fn take_and_use(world: &mut World, tc: Entity, itemid: i32, amount: i32) {
 
 /// port: BuildingPrivlidge.ApplyUpkeepPayment — each buffered amount's whole items are taken
 /// and used; the fraction stays owed.
+#[crate::probe::hit]
 pub fn apply_upkeep_payment(world: &mut World, tc: Entity) {
     let Some(buffer) = world.get::<Privilege>(tc).map(|p| p.upkeep_buffer.clone()) else {
         return;

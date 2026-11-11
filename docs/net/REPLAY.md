@@ -407,6 +407,44 @@ lists, per failing entry, each branch's committed ceilings and the failing entri
 each branch worktree's own `target/sim/replay` (and the base's `out/bin/<base>/replay`), so the
 branch whose numbers moved is named without a rebuild.
 
+### Selective gate (`tools/porttags`, `#[hit]`)
+
+Every non-const `/// port:` fn of rsf-server carries `#[crate::probe::hit]` (or `#[port]`, which
+sets the same bit): a static flag set on its first call, listed at exit by
+`rsf_server::probe::write_hits` when `RSF_COVERAGE=<file>` is set. `regress run` sets it per
+replay and keeps the newest plain (non-canary) replay's list as `out/regress/<name>/coverage.json`.
+`porttags lint` (a fixgate stage) fails on a port fn without the attribute; `lint --fix` adds it.
+
+`porttags select [--base origin/master] [--head REV] [-v]` maps the diff merge-base..head (the
+working tree plus untracked files without `--head`) to entries:
+- a changed line inside an instrumented port fn → that tag (a nested helper counts as its fn);
+  any other changed line of an rsf-server source file → all of that file's tags; `#[cfg(test)]`
+  items and `tests.rs`/`*_tests.rs`/`tests/` files → nothing;
+- **ALL** for: an rsf-server file with no port fns, any other workspace crate the replay binary
+  links (`cargo metadata`: tools/replay, capdiff, rsf-net, rsf-physics, rsf-antihack, rsf-port, …),
+  `data/` outside `data/regress/`, `Cargo.lock`, `Cargo.toml`, `rust-toolchain.toml`;
+- selected: entries whose coverage holds a changed tag, plus every `rng_canary` entry, every
+  entry whose toml changed and every entry without coverage yet. Prints `ALL` or the names.
+
+`tools/fixgate.sh` runs only those (its `select` line names the count); `FULL=1` runs all, and only
+a full green gate is stamped. `tools/merge-verify.sh` (`FULL=1`) and `tools/merge-wave.sh` always
+run the full set on master. Blind spot: a change outside port fns reaching callers in other files
+(a `pub` helper) is caught by the file's tags only — the full run on master catches the rest.
+
+### Bisect (`tools/regress-bisect.sh`)
+
+```
+tools/regress-bisect.sh <entry> <good-sha> <bad-sha>
+```
+Walks the first-parent chain good..bad, groups commits that leave the binary's inputs (`crates`,
+`tools/replay`, `tools/capdiff`, `Cargo.*`) alone into one step, and bisects the steps with the
+archived binaries `out/bin/<sha>/replay` (merge-verify and `merge-wave --push` archive each pushed
+master binary; `botfarm archive` keeps the newest 15). Only when no archived binary is left in the
+range does it build the middle step (build lock, worktree `../rf-bisect`) and archive it. Every
+binary is judged by this checkout's `data/regress/<entry>.toml` (outcomes cached per binary); an
+ERROR (an old binary on a newer bake or toml) skips that step. Output: `FIRST BAD <sha> <subject>`
+and the entry's `report.txt` diff, last good vs first bad (`DIFF_LINES`, 80).
+
 ## Draw log (`+rsf.randlog`, `replay randdiff`)
 
 Every `rand::` draw of ours goes to `+rsf.randlog <path>` in rand.jsonl's shape plus `gen`

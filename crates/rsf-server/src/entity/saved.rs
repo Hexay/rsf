@@ -72,6 +72,7 @@ fn defer_reason(info: &PrefabInfo) -> Option<&'static str> {
 /// highest; spawned in file order into the saved group (`Spawn` → `UpdateNetworkGroup`
 /// recomputes the same cell for an entity that has not moved; a child inherits its parent's).
 /// Must run before anything else takes a net id.
+#[crate::probe::hit]
 pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
     let mut report = LoadReport::default();
     let time = world.resource::<crate::sim::SimTime>().seconds();
@@ -217,6 +218,7 @@ fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo) -> Entity {
 /// `vendingDynamicPricing` (NPCVendingMachine.Save) are disk-only;
 /// `baseOven.cookSpeed` is network-only (BaseOven.Save). Checked per uid against vanilla:
 /// tests/vanilla_world.rs.
+#[crate::probe::hit]
 pub fn network_form(disk: &ProtoEntity, info: &PrefabInfo) -> ProtoEntity {
     let mut e = disk.clone();
     if crate::npc::restorable(info) {

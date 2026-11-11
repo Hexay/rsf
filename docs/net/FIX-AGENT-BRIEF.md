@@ -34,15 +34,18 @@ and run repro against it with its own port (pick from 29100 + 20·k, k unique to
 
 - While iterating: `task regress -- --quick <area>` (your area + the RNG-shift canaries) or the
   named entries; the full set once, at the end.
-- The gate is one command, `tools/fixgate.sh` (background it): build + test + clippy in one
-  build-lock hold, then the full regress under the gate lock; one line per stage, exit 0 = green.
-  Commit first: a green gate of a clean tree is stamped, and the same tree + out/ inputs (a
-  fast-forward merge, a re-run) skip it. Don't take the build lock once per cargo step: each
+- The gate is one command, `tools/fixgate.sh` (background it): build + test + clippy + `porttags
+  lint` in one build-lock hold, then under the gate lock only the regress entries whose coverage
+  reaches the port fns your diff against origin/master changed, plus the RNG canaries (everything
+  when you touch tools/replay, data/, Cargo.lock, another linked crate or an rsf-server file without
+  port fns: REPLAY.md § Selective gate); one line per stage, exit 0 = green. New `/// port:` fns
+  need `#[crate::probe::hit]` (`porttags lint --fix` adds it). The full set runs on master at merge
+  (merge-verify). An entry that broke on master: `tools/regress-bisect.sh <entry> <good> <bad>`
+  (REPLAY.md § Bisect). Don't take the build lock once per cargo step: each
   acquisition re-queues behind every other agent. Regress outcomes are cached per binary
   (REPLAY.md § Outcome cache): after `--accept`/`--update`/a pin, re-gating the same build
   replays only new entries, and with none skips the gate lock.
-- Right before the final gate, `git merge origin/master` (other waves land meanwhile). A branch gated
-  on current master merges instantly.
+- Right before the final gate, `git merge origin/master` (other waves land meanwhile).
 - The regress set must pass: no ceiling exceeded. Never `regress run --update`: only
   `tools/merge-verify.sh` ratchets, on master after the merge, so ceilings never conflict.
   A reviewed trade (a fix that pairs more actions and exposes other areas' causes): `--accept

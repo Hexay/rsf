@@ -103,6 +103,7 @@ fn kind(d: &Value, path: &str) -> Option<DecayKind> {
 }
 
 /// port: Decay.GetDecayDelay(BuildingGrade.Enum)
+#[crate::probe::hit]
 pub fn grade_delay(cv: &UpkeepConvars, g: i32) -> f32 {
     if cv.upkeep {
         if cv.delay_override > 0.0 {
@@ -118,6 +119,7 @@ pub fn grade_delay(cv: &UpkeepConvars, g: i32) -> f32 {
 }
 
 /// port: Decay.GetDecayDuration(BuildingGrade.Enum)
+#[crate::probe::hit]
 pub fn grade_duration(cv: &UpkeepConvars, g: i32) -> f32 {
     if cv.upkeep {
         if cv.duration_override > 0.0 {
@@ -147,6 +149,7 @@ fn grade_index(g: i32) -> usize {
 
 impl DecayKind {
     /// port: Decay.GetDecayDelay(BaseEntity) — `grade` is the block's (`Twigs` for a non-block).
+    #[crate::probe::hit]
     pub fn delay(&self, cv: &UpkeepConvars, block_grade: Option<i32>) -> f32 {
         match *self {
             Self::BuildingBlock { .. } => grade_delay(cv, block_grade.unwrap_or(grade::TWIGS)),
@@ -156,6 +159,7 @@ impl DecayKind {
     }
 
     /// port: Decay.GetDecayDuration(BaseEntity)
+    #[crate::probe::hit]
     pub fn duration(&self, cv: &UpkeepConvars, block_grade: Option<i32>) -> f32 {
         match *self {
             Self::BuildingBlock { .. } => grade_duration(cv, block_grade.unwrap_or(grade::TWIGS)),
@@ -165,6 +169,7 @@ impl DecayKind {
     }
 
     /// port: Decay.GetHealScale / DeployableDecay.GetHealScale
+    #[crate::probe::hit]
     pub fn heal_scale(&self, cv: &UpkeepConvars) -> f32 {
         match *self {
             Self::Deployable {
@@ -175,6 +180,7 @@ impl DecayKind {
     }
 
     /// port: Decay.GetDecayTickOverride / DeployableDecay.GetDecayTickOverride
+    #[crate::probe::hit]
     pub fn tick_override(&self) -> f32 {
         match *self {
             Self::Deployable { tick_override, .. } => tick_override,

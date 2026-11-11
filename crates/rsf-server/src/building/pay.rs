@@ -39,6 +39,7 @@ pub fn has_amounts(world: &World, player: Entity, cost: &[Cost]) -> bool {
 
 /// port: Item.Remove (`ItemModEntity.OnRemove`: the held entity is killed; then the associated
 /// entity's).
+#[crate::probe::hit]
 pub fn remove_item(world: &mut World, item: &Item) {
     if let Some(&e) = world.resource::<NetIndex>().0.get(&NetId(item.held_entity)).filter(|_| item.held_entity != 0) {
         kill::kill(world, e);
@@ -47,6 +48,7 @@ pub fn remove_item(world: &mut World, item: &Item) {
 }
 
 /// port: PlayerInventory.Take(collect, itemid, amount)
+#[crate::probe::hit]
 pub fn take(world: &mut World, player: Entity, itemid: i32, amount: i32) -> Vec<Item> {
     let mut collect = Vec::new();
     world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
@@ -73,6 +75,7 @@ pub fn use_item(world: &mut World, player: Entity, uid: u64) {
 }
 
 /// port: Item.UseItem(int) on the player's item `uid` (`Remove` when used up).
+#[crate::probe::hit]
 pub fn use_items(world: &mut World, player: Entity, uid: u64, n: i32) {
     let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
         return;
@@ -96,12 +99,14 @@ pub fn use_items(world: &mut World, player: Entity, uid: u64, n: i32) {
 }
 
 /// port: Planner.CanAffordToPlace — deployables always (the item is the cost).
+#[crate::probe::hit]
 pub fn can_afford(world: &World, player: Entity, cost: &[Cost], deployable: bool) -> bool {
     deployable
         || (world.get::<PlayerInventory>(player).is_some() && has_amounts(world, player, cost))
 }
 
 /// port: Planner.PayForPlacement — the deployable's item used once, or `pay_costs`.
+#[crate::probe::hit]
 pub fn pay(world: &mut World, player: Entity, cost: &[Cost], deployable: Option<u64>) {
     match deployable {
         Some(uid) => use_item(world, player, uid),

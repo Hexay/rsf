@@ -34,6 +34,7 @@ fn melee_throw(world: &World, w: Entity) -> Option<crate::truth::weapon::MeleeTh
 /// port: BaseMelee.CLProject (guards `FromOwner`, `IsActiveItem`, one repeated element) — a
 /// decode failure (or a second projectile) is the handler throwing: kick "RPC Error in
 /// CLProject". No water (`IsHeadUnderwater`), mounts or parents.
+#[crate::probe::hit]
 pub fn cl_project(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> Result<(), NetError> {
     if !verify_client_attack(world, player, w) {
         world.entity_mut(w).insert(NetworkDirty);
@@ -126,6 +127,7 @@ pub fn cl_project(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> 
 /// port: BaseMelee.CLEntityThrow (guards `FromOwner`, `IsActiveItem`) — a refused attack sends
 /// the weapon's snapshot. No water (`IsHeadUnderwater`). TODO: the throw itself, which only the
 /// boomerang allows (`ItemModEntityThrow`: its thrown entity's flight and return).
+#[crate::probe::hit]
 pub fn cl_entity_throw(world: &mut World, player: Entity, w: Entity) {
     if !verify_client_attack(world, player, w) {
         world.entity_mut(w).insert(NetworkDirty);

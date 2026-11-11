@@ -14,6 +14,7 @@ use super::{Cx, pay};
 use crate::entity::Networkable;
 
 /// port: Planner.DoBuild(Construction.Target, Construction)
+#[crate::probe::hit]
 pub fn do_build(
     world: &mut World,
     target: &mut Target,

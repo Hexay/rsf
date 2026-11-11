@@ -40,6 +40,7 @@ fn kind(world: &World, l: Entity) -> Option<Kind> {
 }
 
 /// port: BaseLock.OnTryToOpen (CodeLock/KeyLock overrides) — CodeLock plays its effects.
+#[crate::probe::hit]
 pub fn on_try_to_open(world: &mut World, l: Entity, player: Entity) -> bool {
     match kind(world, l) {
         Some(Kind::Code(_)) => code_lock::on_try(world, l, player),
@@ -51,6 +52,7 @@ pub fn on_try_to_open(world: &mut World, l: Entity, player: Entity) -> bool {
 }
 
 /// port: BaseLock.OnTryToClose (overrides): CodeLock's equals its open check.
+#[crate::probe::hit]
 pub fn on_try_to_close(world: &mut World, l: Entity, player: Entity) -> bool {
     match kind(world, l) {
         None => true,
@@ -59,6 +61,7 @@ pub fn on_try_to_close(world: &mut World, l: Entity, player: Entity) -> bool {
 }
 
 /// port: BaseLock.GetPlayerLockPermission (CodeLock: no effects; KeyLock: `OnTryToOpen`).
+#[crate::probe::hit]
 pub fn get_player_lock_permission(world: &mut World, l: Entity, player: Entity) -> bool {
     match kind(world, l) {
         Some(Kind::Code(c)) => !flags::has(world, l, LOCKED) || c.is_authed(user(world, player)),
@@ -73,6 +76,7 @@ pub fn user(world: &World, player: Entity) -> u64 {
 }
 
 /// port: Door.GetPlayerLockPermission / StorageContainer's lock check — no lock: allowed.
+#[crate::probe::hit]
 pub fn entity_lock_permission(world: &mut World, e: Entity, player: Entity) -> bool {
     match slots::get_lock(world, e) {
         Some(l) => get_player_lock_permission(world, l, player),
@@ -82,6 +86,7 @@ pub fn entity_lock_permission(world: &mut World, e: Entity, player: Entity) -> b
 
 /// port: BuildingPrivlidge.CanAdministrate / StorageContainer.CanOpenLootPanel's lock part —
 /// no lock, or its `OnTryToOpen`.
+#[crate::probe::hit]
 pub fn entity_can_open(world: &mut World, e: Entity, player: Entity) -> bool {
     match slots::get_lock(world, e) {
         Some(l) => on_try_to_open(world, l, player),
@@ -90,6 +95,7 @@ pub fn entity_can_open(world: &mut World, e: Entity, player: Entity) -> bool {
 }
 
 /// port: RPC_Server.MaxDistance.Test(…, checkParent: true)
+#[crate::probe::hit]
 fn max_distance(world: &World, l: Entity, player: Entity) -> bool {
     use crate::entity::guards::max_distance;
     max_distance(world, l, player, 3.0)
@@ -138,6 +144,7 @@ pub fn on_rpc(
 
 /// port: BaseLock.RPC_TakeLock — `CanInteract`, `CanRemove`, unlocked: the lock's item (with
 /// its skin) given, the parent's slot cleared, `Kill()`.
+#[crate::probe::hit]
 fn take_lock(world: &mut World, player: Entity, l: Entity) {
     let Some(f) = fields(world, l) else {
         return;
@@ -176,6 +183,7 @@ pub fn detach(world: &mut World, l: Entity) {
 }
 
 /// port: CodeLock.DoEffect — `Effect.server.Run(effect, this, 0, zero, forward)`.
+#[crate::probe::hit]
 pub fn effect(world: &mut World, l: Entity, path: Option<&str>) {
     if let Some(p) = path {
         let (zero, fwd) = (rsf_physics::Vec3::ZERO, rsf_physics::v3(0.0, 0.0, 1.0));

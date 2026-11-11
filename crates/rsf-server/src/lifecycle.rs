@@ -7,6 +7,7 @@ use crate::entity::Networkable;
 
 /// port: BaseEntity.ServerInit (the overrides M2 simulates); a loading record's simulated state
 /// first (`persist::load`).
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     crate::persist::load::load_record(world, e);
     crate::gather::resource::server_init(world, e);

@@ -91,6 +91,7 @@ pub fn on_entity_rpc(world: &mut World, player: Entity, target: Entity, msg: &Rp
 
 /// port: BasePlayer.OnRpcMessage — the handlers a join needs, each `FromOwner` (the target is
 /// the sender's player). `false` when M1 has no handler.
+#[crate::probe::hit]
 pub fn on_player_rpc(world: &mut World, e: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
     match msg.name_id {
         rpc_inventory::MOVE_ITEM => rpc_inventory::move_item(world, e, &msg.args)
@@ -146,6 +147,7 @@ pub fn on_player_rpc(world: &mut World, e: Entity, msg: &RpcMessage) -> Result<b
 /// port: BaseEntity.BroadcastSignalFromClient — on `target`, the sender's player or an entity it
 /// owns or sits on (`FromOwnerOrMounted`, `vehicle::from_mounted`), rate-limited on the player's `rpcHistory`;
 /// `BaseProjectile.BroadcastSignalFromClientFilter` drops `Signal.Attack` (CLProject's own).
+#[crate::probe::hit]
 pub fn broadcast_signal_from_client(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<(), RpcError> {
     if !calls_per_second(world, player, msg.name_id, MAX_SIGNALS_PER_SECOND) {
         return Ok(());
@@ -171,6 +173,7 @@ pub fn broadcast_signal_from_client(world: &mut World, player: Entity, target: E
 const SIGNAL_ATTACK: i32 = 0;
 
 /// port: BaseEntity.RPC_Server.CallsPerSecond.Test → TimeAverageValueLookup.TryIncrement
+#[crate::probe::hit]
 pub fn calls_per_second(world: &mut World, e: Entity, id: u32, limit: u64) -> bool {
     let now = f64::from(world.resource::<SimTime>().seconds());
     if world.get::<RpcHistory>(e).is_none() {
@@ -195,6 +198,7 @@ pub fn calls_per_second(world: &mut World, e: Entity, id: u32, limit: u64) -> bo
 }
 
 /// port: BasePlayer.SendMarkersToClient — the death note; no points of interest yet.
+#[crate::probe::hit]
 fn send_markers_to_client(world: &mut World, e: Entity) {
     let (Some(conn), Some(id)) = (
         world.get::<Player>(e).and_then(|p| p.owner),

@@ -19,6 +19,7 @@ pub struct UserPersistence {
 }
 
 /// port: UserPersistence.AddLifeStory
+#[crate::probe::hit]
 pub fn add_life_story(world: &mut World, userid: u64, story: PlayerLifeStory) {
     world.get_resource_or_insert_with(UserPersistence::default).last_life.insert(userid, story);
 }
@@ -30,6 +31,7 @@ pub fn add_saved_life_story(world: &mut World, userid: u64, story: PlayerLifeSto
 
 /// port: UserPersistence.GetLastLifeStory — or, for a pinned user (`stream_pins`
 /// `previous_lives`), a story the recording's server had from before it; else the save's.
+#[crate::probe::hit]
 pub fn last_life_story(world: &World, userid: u64) -> Option<PlayerLifeStory> {
     let persisted = world.get_resource::<UserPersistence>();
     if let Some(s) = persisted.and_then(|p| p.last_life.get(&userid)) {

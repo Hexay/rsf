@@ -25,6 +25,7 @@ fn compatible(c: &Construction, si: usize, target: &Target) -> bool {
 }
 
 /// port: Socket_Base.TestTarget and its overrides.
+#[crate::probe::hit]
 pub fn test_target(c: &Construction, si: usize, target: &Target) -> bool {
     let s = &c.sockets[si];
     match &s.kind {
@@ -62,6 +63,7 @@ pub fn test_target(c: &Construction, si: usize, target: &Target) -> bool {
 }
 
 /// port: Socket_Base.DoPlacement — face the target normal, then the player's rotation.
+#[crate::probe::hit]
 fn base_placement(s: &Socket, target: &Target) -> Placement {
     let q = mul(look_rotation(target.normal, UP), euler(target.rotation));
     let mut p = Placement::new(target);
@@ -71,6 +73,7 @@ fn base_placement(s: &Socket, target: &Target) -> Placement {
 }
 
 /// port: Socket_Terrain.DoPlacement — along the flattened aim, the socket's yaw kept.
+#[crate::probe::hit]
 fn terrain_placement(s: &Socket, align_to_normal: bool, target: &Target) -> Placement {
     let yaw = euler_angles(s.rotation).y;
     let dir = normalized(xz3d(target.ray_dir));
@@ -87,6 +90,7 @@ fn terrain_placement(s: &Socket, align_to_normal: bool, target: &Target) -> Plac
 
 /// port: Socket_Free.DoPlacement (the `IPlacementDirectionProvider` snap needs such a target
 /// entity; none exists yet).
+#[crate::probe::hit]
 fn free_placement(s: &Socket, f: &FreeDef, target: &Target) -> Placement {
     let q = if f.use_target_normal {
         let normal = target.normal;
@@ -127,6 +131,7 @@ fn inherits_female_rotation(t: i32) -> bool {
 }
 
 /// port: ConstructionSocket.TestRestrictedAngles
+#[crate::probe::hit]
 fn restricted_angles_ok(d: &ConstructionSocketDef, suggested: Quat, target: &Target) -> bool {
     if !d.restrict_placement_angle {
         return true;
@@ -137,6 +142,7 @@ fn restricted_angles_ok(d: &ConstructionSocketDef, suggested: Quat, target: &Tar
 }
 
 /// port: ConstructionSocket.DoPlacement
+#[crate::probe::hit]
 fn construction_placement(
     cx: &Cx,
     c: &Construction,
@@ -205,6 +211,7 @@ fn construction_placement(
 }
 
 /// port: Socket_Specific.DoPlacement (female bones are the entity transform: no skeletons yet).
+#[crate::probe::hit]
 fn specific_placement(
     cx: &Cx,
     s: &Socket,
@@ -238,6 +245,7 @@ fn specific_placement(
 }
 
 /// port: Socket_Base.DoPlacement and its overrides, for socket `si` of `c`.
+#[crate::probe::hit]
 pub fn do_placement(cx: &Cx, c: &Construction, si: usize, target: &Target) -> Placement {
     let s = &c.sockets[si];
     match &s.kind {

@@ -36,6 +36,7 @@ fn narrow(x: f64) -> f32 {
 impl Dispenser {
     /// port: ResourceDispenser.Initialize — `UpdateFraction`, `UpdateRemainingCategories`,
     /// `CountAllItems`; items unknown to `defs` are dropped.
+    #[crate::probe::hit]
     pub fn new(info: &DispenserInfo, defs: &ItemDefinitions) -> Option<Self> {
         let amounts = |list: &[(String, f32)]| -> Vec<ItemAmount> {
             list.iter()
@@ -67,6 +68,7 @@ impl Dispenser {
     }
 
     /// port: ResourceDispenser.UpdateFraction + UpdateRemainingCategories
+    #[crate::probe::hit]
     pub fn update_vars(&mut self) {
         let (mut start, mut left) = (0.0f32, 0.0f32);
         for i in &self.contained {
@@ -85,6 +87,7 @@ impl Dispenser {
     /// something left; `(itemid, amount to give)` or `None` when nothing is given. `pinned`:
     /// the recording's gives for this hit, which decide the `f < 1` coin (`pins::pinned_win`).
     #[allow(clippy::too_many_arguments)]
+    #[crate::probe::hit]
     pub fn give_resources(
         &mut self,
         rng: &mut impl Draw,
@@ -131,6 +134,7 @@ impl Dispenser {
 
     /// port: ResourceDispenser.AssignFinishBonus (amounts) — `ceil((int)amount × clamp01(f))` of
     /// each bonus item; no gather-yield modifiers or softcore rate.
+    #[crate::probe::hit]
     pub fn finish_bonus(&self, fraction: f32) -> Vec<(i32, i32)> {
         let fraction = if self.force_full_finish_bonus {
             1.0
@@ -154,6 +158,7 @@ impl Dispenser {
 /// the softcore gather rate, neither of which applies here), or `None`. `coin`: the pinned
 /// outcome of the `f < 1` roll.
 #[allow(clippy::too_many_arguments)]
+#[crate::probe::hit]
 fn give_from_item(
     item: &mut ItemAmount,
     rng: &mut impl Draw,

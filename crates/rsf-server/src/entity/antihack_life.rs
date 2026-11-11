@@ -10,6 +10,7 @@ use super::player::Player;
 
 /// port: BasePlayer.PlayerInit's AddToPlayerCache (AntiHack.OnPlayerAddedToCache) and
 /// `TickCache.Reset` — a fresh state where the player stands, once per connection.
+#[crate::probe::hit]
 pub fn reset(world: &mut World, e: Entity) {
     let (Some(pos), Some(model_flags)) = (
         world.get::<Transform>(e).map(|t| t.position),
@@ -25,6 +26,7 @@ pub fn reset(world: &mut World, e: Entity) {
 
 /// port: BasePlayer.RespawnAt's `TickCache.Reset(position)`: only the tick path restarts; the
 /// AntiHack states (violations, `LastAdminCheatTime`, flyhack) carry over within a connection.
+#[crate::probe::hit]
 pub fn respawn(world: &mut World, e: Entity) {
     let Some(pos) = world.get::<Transform>(e).map(|t| t.position) else {
         return;
@@ -37,6 +39,7 @@ pub fn respawn(world: &mut World, e: Entity) {
 
 /// port: BasePlayer.EndSleeping's `TestNoClipping(position, position)` → `ForceCastNoClip()`: a
 /// player waking inside a collider gets 1 s of cast-only noclip checks to walk out of it.
+#[crate::probe::hit]
 pub fn on_end_sleeping(world: &mut World, e: Entity) {
     let Some(pos) = world.get::<Transform>(e).map(|t| rsf_physics::Vec3::from(t.position)) else {
         return;

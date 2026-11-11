@@ -36,7 +36,8 @@ pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outc
         .arg(dir.join(&e.replay.map))
         .args(["--server", &format!("{mods}+rsf.maxconnectionsperip 64")])
         .arg("--out")
-        .arg(&last);
+        .arg(&last)
+        .env("RSF_COVERAGE", last.join(COVERAGE));
     // RSF_REGRESS_COLLIDERS: a trial library for entries on the default one (a bake change's impact).
     if let Some(c) = e.replay.colliders.clone().or_else(|| std::env::var("RSF_REGRESS_COLLIDERS").ok()) {
         cmd.args(["--colliders", &c]);
@@ -57,10 +58,22 @@ pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outc
         return Err(format!("replay timed out after {} s, killed (see {})", limit.as_secs(), log_path.display()));
     };
     match status.code() {
-        Some(0 | 1) => Ok((outcome::load(&last.join("report.json"))?, last)),
+        Some(0 | 1) => {
+            let o = outcome::load(&last.join("report.json"))?;
+            // tmp + rename: parallel agents' runs of this entry may read it meanwhile
+            let tmp = dir.join(format!("{COVERAGE}.{}{tag}", std::process::id()));
+            if tag.is_empty() && std::fs::copy(last.join(COVERAGE), &tmp).is_ok() {
+                _ = std::fs::rename(&tmp, dir.join(COVERAGE));
+            }
+            Ok((o, last))
+        }
         c => Err(format!("replay exit {c:?} (see {})", log_path.display())),
     }
 }
+
+/// The `/// port:` tags the replay reached (`rsf_server::probe::write_hits`), kept per entry as
+/// `out/regress/<name>/coverage.json` from its newest plain replay (`tools/porttags select`).
+pub const COVERAGE: &str = "coverage.json";
 
 /// Per-entry replay limit (`--timeout S`): a hung replay must not hold the gate lock.
 pub(super) static TIMEOUT_S: AtomicU64 = AtomicU64::new(600);

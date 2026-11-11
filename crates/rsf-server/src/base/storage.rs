@@ -21,6 +21,7 @@ pub(crate) const CONTAINER_LOCKED: Phrase = ("error_containerlocked", "Container
 /// (Red_Normal "storage.locked"), `onlyOneUser` while open (Red_Normal "storage.in_use"),
 /// `CanOpenLootPanel`: `needsBuildingPrivilegeToUse` needs `CanBuild`, a lock's `OnTryToOpen`
 /// (Error "Container locked"). No transfers or vehicle parents.
+#[crate::probe::hit]
 pub fn can_open(world: &mut World, player: Entity, e: Entity) -> bool {
     if flags::has(world, e, LOCKED) {
         super::toast(world, player, 1, LOCKED_MESSAGE);

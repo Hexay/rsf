@@ -7,6 +7,7 @@ use super::db::{Db, DbResult};
 use super::model::{Role, ScoreEvent};
 
 /// port: LocalClanDatabase.Create*Table
+#[crate::probe::hit]
 pub fn create_tables(c: &Connection) -> DbResult<()> {
     c.execute_batch(
         "CREATE TABLE IF NOT EXISTS clans (
@@ -90,6 +91,7 @@ fn role_row(r: &Row) -> rusqlite::Result<Role> {
 
 impl Db {
     /// port: LocalClanDatabase.CreateRole — the next role id and the next (lowest) rank.
+    #[crate::probe::hit]
     pub fn create_role(&self, clan_id: i64, role: &Role) -> DbResult<Option<i32>> {
         let f = flags(role);
         let sql = format!(
@@ -107,6 +109,7 @@ impl Db {
     }
 
     /// port: LocalClanDatabase.ListRoles — by rank.
+    #[crate::probe::hit]
     pub fn list_roles(&self, clan_id: i64) -> DbResult<Vec<Role>> {
         let c = self.c();
         let mut s = c.prepare(&format!(
@@ -117,6 +120,7 @@ impl Db {
     }
 
     /// port: LocalClanDatabase.UpdateRole — name and permissions.
+    #[crate::probe::hit]
     pub fn update_role(&self, clan_id: i64, role: &Role) -> DbResult<bool> {
         let f = flags(role);
         let n = self.c().execute(
@@ -130,6 +134,7 @@ impl Db {
     }
 
     /// port: LocalClanDatabase.UpdateRoleName
+    #[crate::probe::hit]
     pub fn update_role_name(&self, clan_id: i64, role_id: i32, name: &str) -> DbResult<bool> {
         let n = self.c().execute(
             "UPDATE OR IGNORE roles SET name = ?3 WHERE clan_id = ?1 AND role_id = ?2",
@@ -155,6 +160,7 @@ impl Db {
     }
 
     /// port: LocalClanDatabase.SwapRoleRanks
+    #[crate::probe::hit]
     pub fn swap_role_ranks(&self, clan_id: i64, a: i32, b: i32) -> DbResult<bool> {
         self.begin()?;
         let r = (|| {
@@ -175,11 +181,13 @@ impl Db {
     }
 
     /// port: LocalClanDatabase.DeleteRole — a role with members fails its foreign key.
+    #[crate::probe::hit]
     pub fn delete_role(&self, clan_id: i64, role_id: i32) -> DbResult<bool> {
         Ok(self.c().execute("DELETE FROM roles WHERE clan_id = ?1 AND role_id = ?2", params![clan_id, role_id])? > 0)
     }
 
     /// port: LocalClanDatabase.ReadClanScore
+    #[crate::probe::hit]
     pub fn read_clan_score(&self, clan_id: i64) -> DbResult<i64> {
         let score: Option<i64> = self
             .c()
@@ -189,6 +197,7 @@ impl Db {
     }
 
     /// port: LocalClanDatabase.ReadScoreEvents — newest first.
+    #[crate::probe::hit]
     pub fn read_score_events(&self, clan_id: i64, limit: i64) -> DbResult<Vec<ScoreEvent>> {
         let c = self.c();
         let mut s = c.prepare(

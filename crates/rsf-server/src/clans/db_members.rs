@@ -7,6 +7,7 @@ use super::model::{LogEntry, Member};
 
 impl Db {
     /// port: LocalClanDatabase.AppendLog — up to four arguments, stored as text.
+    #[crate::probe::hit]
     pub fn append_log(&self, clan_id: i64, event: &str, args: &[String], now: i64) -> DbResult<()> {
         let a = |i: usize| args.get(i).map(String::as_str);
         self.c().execute(
@@ -17,6 +18,7 @@ impl Db {
     }
 
     /// port: LocalClanDatabase.ReadLogs — newest first.
+    #[crate::probe::hit]
     pub fn read_logs(&self, clan_id: i64, limit: i64) -> DbResult<Vec<LogEntry>> {
         let c = self.c();
         let mut s = c.prepare(
@@ -33,6 +35,7 @@ impl Db {
     }
 
     /// port: LocalClanDatabase.CreateMember(clanId, steamId) — in the lowest-ranked role.
+    #[crate::probe::hit]
     pub fn create_member_lowest(&self, clan_id: i64, steam_id: u64, now: i64) -> DbResult<bool> {
         let n = self.c().execute(
             "INSERT OR IGNORE INTO members (clan_id, user_id, role_id, joined, seen)
@@ -44,6 +47,7 @@ impl Db {
     }
 
     /// port: LocalClanDatabase.CreateMember(clanId, steamId, roleId)
+    #[crate::probe::hit]
     pub fn create_member(&self, clan_id: i64, steam_id: u64, role_id: i32, now: i64) -> DbResult<bool> {
         let n = self.c().execute(
             "INSERT INTO members (clan_id, user_id, role_id, joined, seen) VALUES (?1, ?2, ?3, ?4, ?4)",
@@ -53,6 +57,7 @@ impl Db {
     }
 
     /// port: LocalClanDatabase.ListMembers — by role rank, then join time.
+    #[crate::probe::hit]
     pub fn list_members(&self, clan_id: i64) -> DbResult<Vec<Member>> {
         let c = self.c();
         let mut s = c.prepare(
@@ -84,21 +89,25 @@ impl Db {
     }
 
     /// port: LocalClanDatabase.UpdateMemberLastSeen
+    #[crate::probe::hit]
     pub fn update_member_seen(&self, clan_id: i64, steam_id: u64, now: i64) -> DbResult<bool> {
         self.update_member("seen = ?1", &[&now], clan_id, steam_id)
     }
 
     /// port: LocalClanDatabase.UpdateMemberRole
+    #[crate::probe::hit]
     pub fn update_member_role(&self, clan_id: i64, steam_id: u64, role_id: i32) -> DbResult<bool> {
         self.update_member("role_id = ?1", &[&role_id], clan_id, steam_id)
     }
 
     /// port: LocalClanDatabase.UpdateMemberNotes
+    #[crate::probe::hit]
     pub fn update_member_notes(&self, clan_id: i64, steam_id: u64, notes: &str, now: i64) -> DbResult<bool> {
         self.update_member("notes = ?1, notes_timestamp = ?2", &[&notes, &now], clan_id, steam_id)
     }
 
     /// port: LocalClanDatabase.DeleteMember
+    #[crate::probe::hit]
     pub fn delete_member(&self, clan_id: i64, steam_id: u64) -> DbResult<bool> {
         Ok(self.c().execute("DELETE FROM members WHERE clan_id = ?1 AND user_id = ?2", params![clan_id, sid(steam_id)])? > 0)
     }

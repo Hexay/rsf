@@ -20,6 +20,7 @@ const LAUNCH_MASK: i32 = 1_237_003_025;
 /// `ItemModProjectile.GetOverrideProjectile`). `None` only for a prefab we cannot create.
 /// `OwnerID` is not kept (it is networked only to disk; flying projectiles are not saved).
 #[allow(clippy::too_many_arguments)]
+#[crate::probe::hit]
 pub fn fire_projectile(
     world: &mut World,
     mountable: Entity,

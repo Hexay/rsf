@@ -36,6 +36,7 @@ pub struct PlayerInventory {
 impl PlayerInventory {
     /// port: PlayerInventory.Initialize + ServerInit — main 24, belt 6, wear 8 (volume 2), uids
     /// taken in that order right after the player's own id.
+    #[crate::probe::hit]
     pub fn server_init(ids: &mut NetIds) -> Self {
         let mut c = |cap, flags, volume, accept| {
             ItemContainer::server_initialize(ids.take().0, cap, flags, volume, accept)
@@ -51,6 +52,7 @@ impl PlayerInventory {
     }
 
     /// port: BasePlayer.GetActiveItem — the active uid looked up in the belt only.
+    #[crate::probe::hit]
     pub fn active(&self) -> Option<&Item> {
         let belt = &self.containers.0[moves::BELT];
         belt.find(self.active_item).map(|i| &belt.items[i])
@@ -58,6 +60,7 @@ impl PlayerInventory {
 
     /// port: PlayerInventory.Save — main only for the owner (or disk); wear and belt always, wear
     /// with its items' contents only for disk.
+    #[crate::probe::hit]
     pub fn save(&self, owner: bool, for_disk: bool) -> ProtoInventory {
         let [main, belt, wear] = &self.containers.0;
         ProtoInventory {
@@ -71,6 +74,7 @@ impl PlayerInventory {
 /// port: PlayerInventory.GiveDefaultItems — `Strip`, then rock and torch into the belt, each
 /// created with its held entity and `SetItemOwnership(player, BornPhrase)`; no game-mode
 /// loadouts, client skins (`client.rockskin`), birthday cake or XMas snowballs.
+#[crate::probe::hit]
 pub fn give_default_items(world: &mut World, player: Entity) {
     let held: Vec<Entity> = world
         .get::<Networkable>(player)
@@ -113,6 +117,7 @@ pub fn give_default_items(world: &mut World, player: Entity) {
 
 /// port: ItemManager.CreateByName (`item_create::create`; a `playerOnlyEntity` gets its held
 /// entity when a player receives it, `held::on_given_to_player`).
+#[crate::probe::hit]
 pub fn create_item(world: &mut World, shortname: &str) -> Option<Item> {
     let itemid = world.resource::<ItemDefinitions>().by_name(shortname)?.itemid;
     crate::item_create::create(world, itemid, 1)
@@ -122,6 +127,7 @@ pub fn create_item(world: &mut World, shortname: &str) -> Option<Item> {
 /// `SendNetworkUpdate` (`antihack.hotbar_network_mode` 0), then `UpdatedVisibleHolsteredItems`.
 /// The id is kept even when the belt has no such item (vanilla does: GetActiveItem then returns
 /// null).
+#[crate::probe::hit]
 pub fn update_active_item(world: &mut World, player: Entity, item_uid: u64) {
     let Some(inv) = world.get::<PlayerInventory>(player) else {
         return;
@@ -152,6 +158,7 @@ fn held_entity(world: &World, id: u64) -> Option<Entity> {
 }
 
 /// port: BasePlayer.EndSleeping's `InvokeRepeating(InventoryUpdate, 1f, …)`.
+#[crate::probe::hit]
 pub fn start_inventory_updates(world: &mut World, player: Entity) {
     let now = world.resource::<SimTime>().seconds();
     let first = pinned_tick(world, player, now + INVENTORY_UPDATE_DELAY);
@@ -161,6 +168,7 @@ pub fn start_inventory_updates(world: &mut World, player: Entity) {
 }
 
 /// port: BasePlayer.InventoryUpdate (the invoke, every frame: Inbound) → PlayerInventory.ServerUpdate(0.1).
+#[crate::probe::hit]
 pub fn inventory_update(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     for e in super::network::subscribers_in_order(world) {
@@ -199,6 +207,7 @@ fn pinned_tick(world: &World, player: Entity, next: f32) -> f32 {
 }
 
 /// port: PlayerInventory.ServerUpdate(0f): containers take the temperature, nothing cooks.
+#[crate::probe::hit]
 pub fn server_update(world: &mut World, player: Entity) {
     server_update_by(world, player, 0.0);
 }
@@ -208,6 +217,7 @@ pub fn server_update(world: &mut World, player: Entity) {
 /// owner and (without its items' contents) to everyone else in the group. The crafting queue
 /// runs first (`craft::inventory_tick`), then the containers' temperature and cooking
 /// (`inventory_cook`).
+#[crate::probe::hit]
 fn server_update_by(world: &mut World, player: Entity, delta: f32) {
     crate::craft::inventory_tick(world, player);
     super::inventory_cook::update(world, player, delta);

@@ -7,6 +7,7 @@ use crate::building::skin::defs::Shape;
 
 /// port: ModelConditionTest_RoofTop / RoofBottom — false only when both of this edge's
 /// neighbour sockets meet the opposite edge's (`a`↔`c`, `b`↔`d`).
+#[crate::probe::hit]
 pub(super) fn roof_edge(v: &View, a: &str, b: &str, c: &str, d: &str) -> bool {
     let meets = |mine: &str, theirs: &str| -> Option<bool> {
         let names = [format!("roof/sockets/neighbour/{mine}"), format!("roof.triangle/sockets/neighbour/{mine}")];
@@ -21,6 +22,7 @@ pub(super) fn roof_edge(v: &View, a: &str, b: &str, c: &str, d: &str) -> bool {
 }
 
 /// port: ModelConditionTest_RoofLeft/Right.DoTest
+#[crate::probe::hit]
 pub(super) fn roof_side(v: &View, angle_type: i32, shape: Shape, left: bool) -> bool {
     let (mine, theirs) = if left { ("4", "3") } else { ("3", "4") };
     let Some(grade) = v.grade(v.e) else {

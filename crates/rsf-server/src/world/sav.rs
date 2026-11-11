@@ -38,6 +38,7 @@ pub fn load(path: &Path) -> Result<SavFile, Error> {
 /// port: SaveRestore.Load — "SAVR", an optional 'J' + JSON extra data, an optional 'D' + i32
 /// epoch, u32 protocol, then `[u32 len][ProtoBuf.Entity]` to the end, decoded with no limits as
 /// vanilla's save load. A protocol other than ours is refused, as vanilla refuses an old save.
+#[crate::probe::hit]
 pub fn from_bytes(d: &[u8]) -> Result<SavFile, Error> {
     let mut c = Cursor { d, i: 0 };
     if c.take(4)? != b"SAVR" {

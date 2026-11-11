@@ -29,6 +29,7 @@ pub struct Child {
 }
 
 /// port: BaseEntity.GetSlotAnchorName — the slot's name, lowercased.
+#[crate::probe::hit]
 pub fn anchor_name(slot: i32) -> &'static str {
     match slot {
         LOCK => "lock",
@@ -44,6 +45,7 @@ pub fn anchor_name(slot: i32) -> &'static str {
 
 /// port: BaseEntity.HasSlot — the overrides of the types base life ports (Door, StorageContainer,
 /// BuildingPrivlidge, BaseOven).
+#[crate::probe::hit]
 pub fn has_slot(world: &World, e: Entity, slot: i32) -> bool {
     let Some(info) = world
         .get::<Networkable>(e)
@@ -65,17 +67,20 @@ pub fn has_slot(world: &World, e: Entity, slot: i32) -> bool {
 }
 
 /// port: BaseEntity.GetSlot
+#[crate::probe::hit]
 pub fn get_slot(world: &World, e: Entity, slot: i32) -> Option<Entity> {
     let id = world.get::<Slots>(e)?.0.get(slot as usize).copied().flatten()?;
     world.resource::<NetIndex>().0.get(&id).copied()
 }
 
 /// port: BaseEntity.GetLock
+#[crate::probe::hit]
 pub fn get_lock(world: &World, e: Entity) -> Option<Entity> {
     get_slot(world, e, LOCK)
 }
 
 /// port: BaseEntity.SetSlot — then `SendNetworkUpdate`.
+#[crate::probe::hit]
 pub fn set_slot(world: &mut World, e: Entity, slot: i32, child: Option<NetId>) {
     let mut slots = world.get::<Slots>(e).copied().unwrap_or_default();
     slots.0[slot as usize] = child;
@@ -102,6 +107,7 @@ pub fn parent_of(world: &World, e: Entity) -> Option<Entity> {
 
 /// port: BaseEntity.Save — `parent` of a child; `entitySlots` when any slot is taken
 /// (`HasAnySlot`).
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     if let Some(c) = world.get::<Child>(e) {
         msg.parent = Some(Box::new(ParentInfo {

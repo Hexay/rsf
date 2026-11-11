@@ -70,6 +70,7 @@ type Assign = Result<(i32, i32), Option<(i32, i32)>>;
 
 /// port: SleepingBag.CanAssignBed — `client.bagassignmode` is 0 (Allowed) for everyone, the map
 /// is on and fog of war off, so the limit is `max_sleeping_bags`.
+#[crate::probe::hit]
 fn can_assign_bed(world: &World, target: u64, ignore: Option<Entity>) -> Assign {
     let max = MAX_SLEEPING_BAGS;
     let mut n = 1;
@@ -86,6 +87,7 @@ fn can_assign_bed(world: &World, target: u64, ignore: Option<Entity>) -> Assign 
 }
 
 /// port: SleepingBag.GetSleepingBagCount
+#[crate::probe::hit]
 fn bag_count(world: &World, userid: u64) -> i32 {
     find_for_player(world, userid)
         .into_iter()
@@ -95,6 +97,7 @@ fn bag_count(world: &World, userid: u64) -> i32 {
 
 /// port: SleepingBag.CanBuildBed + Planner.HandleCanBuild — a bag's placement toasts the new
 /// count (Blue_Long) or refuses at the limit (Red_Normal); `true` to go on.
+#[crate::probe::hit]
 pub fn can_build_bed(world: &mut World, player: Entity, prefab: u32) -> bool {
     let bag = world.resource::<Prefabs>().get(prefab).is_some_and(|p| p.is("SleepingBag"));
     if !bag {
@@ -148,6 +151,7 @@ pub fn on_rpc(world: &mut World, player: Entity, bag: Entity, id: u32, args: &[u
 
 /// port: SleepingBag.Rename — no word filter; empty → "Unnamed Sleeping Bag"; over 24 UTF-16
 /// units → the first 22 + "..".
+#[crate::probe::hit]
 fn rename(world: &mut World, bag: Entity, name: &str) {
     let mut s = if name.is_empty() {
         "Unnamed Sleeping Bag".to_owned()
@@ -167,6 +171,7 @@ fn rename(world: &mut World, bag: Entity, name: &str) {
 }
 
 /// port: SleepingBag.AssignToFriend — `UInt64 target` (0 ignored), the limit's toasts.
+#[crate::probe::hit]
 fn assign_to_friend(world: &mut World, player: Entity, bag: Entity, target: u64) {
     if target == 0 {
         return;
@@ -196,6 +201,7 @@ fn assign_to_friend(world: &mut World, player: Entity, bag: Entity, target: u64)
 
 /// port: SleepingBag.RPC_MakePublic — `Bit public`; making it private takes it (with the
 /// limit's toast).
+#[crate::probe::hit]
 fn make_public(world: &mut World, player: Entity, bag: Entity, public: bool) {
     if public == is_public(world, bag) {
         return;
@@ -222,6 +228,7 @@ fn make_public(world: &mut World, player: Entity, bag: Entity, public: bool) {
 
 /// port: SleepingBag.AssignToUser — compass and favourite cleared, the lists moved, both
 /// players told.
+#[crate::probe::hit]
 pub fn assign_to_user(world: &mut World, bag: Entity, user: u64, send: bool) {
     let Some(old) = world.get::<Bag>(bag).map(|b| b.deployer) else {
         return;
@@ -243,6 +250,7 @@ pub fn assign_to_user(world: &mut World, bag: Entity, user: u64, send: bool) {
 }
 
 /// port: SleepingBag.SetShownOnCompass — one compass bag per player.
+#[crate::probe::hit]
 fn set_shown_on_compass(world: &mut World, bag: Entity, show: bool) {
     let Some(b) = world.get::<Bag>(bag).cloned() else {
         return;

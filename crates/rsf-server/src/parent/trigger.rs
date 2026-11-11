@@ -64,6 +64,7 @@ fn hosts(world: &mut World) -> std::sync::Arc<Vec<(u64, Entity)>> {
 }
 
 /// port: TriggerParent.Parent
+#[crate::probe::hit]
 fn parent(world: &mut World, player: Entity, host: Entity) {
     if super::of(world, player).map(|p| p.entity) != Some(host) {
         super::set_parent(world, player, Some(host));
@@ -72,6 +73,7 @@ fn parent(world: &mut World, player: Entity, host: Entity) {
 
 /// port: TriggerParent.Unparent — another trigger the player is in that would take it
 /// (`FindSuitableParent`), else `SetParent(null)` and the AntiHack pauses.
+#[crate::probe::hit]
 fn unparent(world: &mut World, player: Entity, host: Entity) {
     if super::of(world, player).map(|p| p.entity) != Some(host) {
         return;
@@ -91,6 +93,7 @@ fn contacts_mut(world: &mut World, player: Entity) -> Option<Mut<'_, Contacts>> 
 }
 
 /// port: TriggerParent.OnEntityEnter (DelayedExit: a waiting leave is cancelled).
+#[crate::probe::hit]
 fn on_enter(world: &mut World, player: Entity, host: Entity, i: usize) {
     let Some(t) = trigger(world, host, i) else { return };
     if should_parent(world, player, host, &t, false) {
@@ -104,6 +107,7 @@ fn on_enter(world: &mut World, player: Entity, host: Entity, i: usize) {
 }
 
 /// port: TriggerParent.OnEntityLeave (a sleeper stays parented when `parentSleepers`).
+#[crate::probe::hit]
 fn leave(world: &mut World, player: Entity, host: Entity, i: usize) {
     if let Some(mut c) = contacts_mut(world, player) {
         c.inside.retain(|c| !(c.host == host && c.trigger == i));
@@ -195,6 +199,7 @@ pub fn frame(world: &mut World) {
 
 /// port: TriggerParent.RunOnTick (`ShouldParent` → `Parent`, else `Unparent`) and
 /// TriggerParentDelayedExit.TickLeaveContents for one player's contents.
+#[crate::probe::hit]
 fn run_on_tick(world: &mut World, player: Entity, now: f32) {
     let Some(inside) = world.get::<Player>(player).map(|p| p.parent_triggers.inside.clone()) else { return };
     for k in inside {

@@ -18,7 +18,7 @@ m=$(git merge --no-edit "origin/$b" 2>&1); rc=$?
 u=$(git diff --name-only --diff-filter=U); [ -n "$u" ] && { echo "CONFLICT $u"; exit 1; }
 [ $rc = 0 ] || { echo "MERGE-FAILED"; echo "$m" | head -8; exit 1; }
 stamp "merged: $(git log --oneline -1)"
-out=$(tools/fixgate.sh 2>&1); rc=$?
+out=$(FULL=1 tools/fixgate.sh 2>&1); rc=$?
 echo "$out" | grep -vE '^(PASS)' | tail -n 15
 if [ $rc != 0 ]; then
   log=$(echo "$out" | sed -n 's/^gate .* → //p' | head -1)
@@ -34,7 +34,7 @@ if [ $rc != 0 ]; then
     tools/locked.sh gate target/sim/replay regress run --accept "$r [$b]" "$e" | tail -n 1
   done
   git commit -q -m "regress: re-apply $b accepts after earlier merges shifted their causes" data/regress
-  tools/fixgate.sh | tail -n 3 || { stamp "NOT-PUSHED"; exit 1; }
+  FULL=1 tools/fixgate.sh | tail -n 3 || { stamp "NOT-PUSHED"; exit 1; }
 fi
 # the only ratchet: fix branches don't --update, so ceilings never conflict between branches
 tools/locked.sh gate target/sim/replay regress run --update -j "${REGRESS_J:-3}" | tail -n 1
@@ -43,6 +43,8 @@ for r in "${refs[@]}"; do
   git push -q origin "HEAD:$r" || git push -q origin "HEAD:$r" || { stamp "PUSH-FAILED $r"; exit 1; }
 done
 stamp "PUSHED to ${refs[*]}"
+# regress bisect's binaries (out/bin/<commit>/, newest 15; tools/regress-bisect.sh)
+[ -x target/sim/botfarm ] && target/sim/botfarm archive --exe target/sim/replay 2>&1 | tail -n 1
 w=$(git worktree list --porcelain | awk -v b="refs/heads/$b" '/^worktree /{p=$2} $0=="branch "b{print p}')
 [ -n "$w" ] && git merge-base --is-ancestor "$(git -C "$w" rev-parse HEAD)" HEAD && git worktree remove --force "$w" && echo "removed $w"
 exit 0

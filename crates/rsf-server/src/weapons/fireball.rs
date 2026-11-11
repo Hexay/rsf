@@ -109,6 +109,7 @@ pub(crate) fn take_pin(world: &mut World, at: PVec3) -> Option<FirePin> {
 /// port: ItemModProjectileSpawn.ServerProjectileHit — each chance: the roll, line of sight from
 /// the attack's start to just short of the hit, the entity (and a spread velocity when the angle
 /// is set).
+#[crate::probe::hit]
 pub fn create_on_impact(world: &mut World, s: &ImpactSpawn, info: &HitInfo) {
     let velocity = info.projectile.as_ref().map_or(PVec3::ZERO, |p| p.velocity);
     let dir = normalized(velocity);
@@ -171,6 +172,7 @@ pub(crate) fn spawn_fireball(world: &mut World, prefab: u32, at: PVec3, pin: Opt
 }
 
 /// port: FireBall.ServerInit's rolls — the `Think` phase, the lifetime and the spread time.
+#[crate::probe::hit]
 pub(super) fn rolled(world: &mut World, fields: FireBallFields, at: PVec3) -> FireBall {
     let now = world.resource::<SimTime>().seconds();
     let phase = rand::range(world, INIT_SITE, 0.0, 1.0);
@@ -243,6 +245,7 @@ const SPREAD_SITE: &str = "FireBall.TryToSpread";
 
 /// port: FireBall.TryToSpread — won against `0.9 − generation × 0.1`, the `spreadSubEntity`
 /// spawns 0.25 m up and flies off a 45° cone around up at 5–8 m/s.
+#[crate::probe::hit]
 fn try_to_spread(world: &mut World, e: Entity, now: f32) {
     let Some(f) = world.get::<FireBall>(e).filter(|f| f.spread_at.is_some_and(|t| t <= now)).cloned() else {
         return;
@@ -271,6 +274,7 @@ fn try_to_spread(world: &mut World, e: Entity, now: f32) {
 
 /// port: FireBall.Think — stationary when it has stopped (pinned: from its recorded rest), the
 /// flag sent on change, and heat while stationary.
+#[crate::probe::hit]
 fn think(world: &mut World, e: Entity) {
     let Some(mut f) = world.get::<FireBall>(e).cloned() else { return };
     let t = f.next_think;

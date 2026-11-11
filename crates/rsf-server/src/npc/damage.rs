@@ -48,6 +48,7 @@ fn dead(world: &World, e: Entity) -> bool {
 
 /// port: BasePlayer.OnAttacked (an NPC) — no safe zones, no worn-item condition (its items are
 /// the recording's snapshot), `DoHitNotify`, `Hurt`, then the flinch and headshot effect.
+#[crate::probe::hit]
 pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
     if !dead(world, e) {
         do_hit_notify(world, e, info);
@@ -84,6 +85,7 @@ fn weapon_named(world: &World, info: &HitInfo, part: &str) -> bool {
 /// port: ScarecrowNPC.Hurt — a vampire stake (Slash + Stab + a trace of Generic) releases the soul
 /// (×1000 and its effect); any other non-headshot hit is scaled (a player's or an NPC's by
 /// `scarecrow_body_dmg_modifier`, the rest ×2).
+#[crate::probe::hit]
 fn scarecrow_hurt(world: &mut World, e: Entity, info: &mut HitInfo) {
     let d = &info.damage_types;
     let mut stake = d.has(damage::SLASH) && d.has(damage::STAB) && d.has(damage::GENERIC) && d.get(damage::GENERIC) <= 0.1;
@@ -107,6 +109,7 @@ fn scarecrow_hurt(world: &mut World, e: Entity, info: &mut HitInfo) {
 /// port: BasePlayer.ScaleDamage (an NPC: not mounted, no `UseProtectionForNPCs` hits) — the hit
 /// area's worn protection, else `baseProtection`; the weapon's `DamageProperties`; a player's
 /// bullets on an NPC × `pveBulletDamageMultiplier`.
+#[crate::probe::hit]
 fn scale_damage(world: &mut World, e: Entity, info: &mut HitInfo) {
     let a = bone_area(world, info);
     if info.use_protection {

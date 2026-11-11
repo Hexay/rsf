@@ -17,6 +17,7 @@ fn stem(path: &str) -> &str {
 
 /// port: ConVar.Entity.GetSpawnEntityFromName — the prefab whose file name contains `name`
 /// (ignoring case); of several, the one it names exactly.
+#[crate::probe::hit]
 fn prefab_by_name(prefabs: &Prefabs, name: &str) -> Result<u32, String> {
     if name.is_empty() {
         return Err("No entity name provided".into());
@@ -45,6 +46,7 @@ fn look_rotation(d: [f32; 3]) -> StoredRotation {
 
 /// port: ConVar.Entity.svspawn — `name pos dir [forceUp=1]`; the reply names the entity and its
 /// position (`BaseEntity.ToString`, Unity's `Vector3.ToString`).
+#[crate::probe::hit]
 pub fn spawn(world: &mut World, args: &str) -> String {
     let mut a = args.split_whitespace().map(|s| s.trim_matches('"'));
     let name = a.next().unwrap_or("");
@@ -78,6 +80,7 @@ pub fn spawn(world: &mut World, args: &str) -> String {
 
 /// port: BaseEntity.ToString — `short[id]`; a `WorldItem` adds its GameObject name (the
 /// pool's lowercase path).
+#[crate::probe::hit]
 fn to_string(path: &str, id: u64, world_item: bool) -> String {
     let short = stem(path).to_lowercase();
     if world_item { format!("{short}[{id}] {}", path.to_lowercase()) } else { format!("{short}[{id}]") }
@@ -85,6 +88,7 @@ fn to_string(path: &str, id: u64, world_item: bool) -> String {
 
 /// port: ConVar.Admin.entid — `kill <id>`: `AdminKill` (gibs) of any entity but a player; the
 /// other verbs (lock, open, debug …) are not run here.
+#[crate::probe::hit]
 pub fn entid(world: &mut World, args: &str) {
     let mut a = args.split_whitespace().map(|s| s.trim_matches('"'));
     let (Some("kill"), Some(id)) = (a.next(), a.next().and_then(|s| s.parse::<u64>().ok())) else {
@@ -101,6 +105,7 @@ pub fn entid(world: &mut World, args: &str) {
 /// port: BaseNetworkable.AdminKill (`Kill(Gib)`) with the overrides that redirect it: a vehicle
 /// module kills its vehicle (nothing off one), a car's or boat's part and an elevator lift their
 /// parent, monument islands and apartment rooms refuse.
+#[crate::probe::hit]
 fn admin_kill(world: &mut World, e: Entity) {
     let Some(info) = world
         .get::<Networkable>(e)

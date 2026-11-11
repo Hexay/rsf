@@ -42,6 +42,7 @@ fn distance(a: PVec3, b: PVec3) -> f32 {
 /// port: PhysicsEffects.OnCollisionEnter — `physics.sendeffects` on, no ignored layers, no
 /// rigidbody-weight filter, the transform's position (not the contact's). Returns the signal's
 /// argument when one is due, updating the state.
+#[crate::probe::hit]
 pub fn on_contact(fx: &mut PhysicsEffects, now: f32, contact: bool, impact: PVec3, at: PVec3) -> Option<String> {
     let entered = contact && !fx.touching;
     fx.touching = contact;

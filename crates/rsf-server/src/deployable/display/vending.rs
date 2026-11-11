@@ -39,6 +39,7 @@ pub struct Vending {
 /// `numSlots` 30 (NPC machines 128), a loaded record's `storageBox` contents; a player machine
 /// starts with no sell orders (`InstallDefaultSellOrders`), an NPC machine keeps the saved ones
 /// (its `vendingOrders` asset is not in the dump).
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if !ctx::is(world, e, "VendingMachine") || world.get::<Vending>(e).is_some() {
         return;
@@ -76,6 +77,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 
 /// port: VendingMachine.Save — `vendingMachine {shopName, sellOrderContainer}` over what a
 /// restored record carried.
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(v) = world.get::<Vending>(e) else { return };
     let vm = msg.vending_machine.get_or_insert_with(|| Box::new(VendingProto::default()));
@@ -89,6 +91,7 @@ pub fn container(v: &Vending) -> VendingMachineSellOrderContainer {
 }
 
 /// port: VendingMachine.PlayerBehind — the player's feet behind the machine's back (dot ≤ −0.7).
+#[crate::probe::hit]
 fn player_behind(world: &World, vm: Entity, player: Entity) -> bool {
     let (Some(m), Some(p)) = (world.get::<Transform>(vm), world.get::<Transform>(player)) else {
         return false;
@@ -104,11 +107,13 @@ fn player_behind(world: &World, vm: Entity, player: Entity) -> bool {
 
 /// port: VendingMachine.CanPlayerAdmin — behind the machine (`OccupiedCheck` passes: vending
 /// machines are not `onlyOneUser`); NPC machines never.
+#[crate::probe::hit]
 pub fn can_player_admin(world: &World, vm: Entity, player: Entity) -> bool {
     world.get::<Vending>(vm).is_some_and(|v| !v.npc) && player_behind(world, vm, player)
 }
 
 /// port: VendingMachine.SendSellOrders — `CLIENT_ReceiveSellOrders(sellOrders)` to the player.
+#[crate::probe::hit]
 pub fn send_sell_orders(world: &mut World, vm: Entity, player: Entity) {
     let Some(v) = world.get::<Vending>(vm) else { return };
     let bytes = container(v).to_bytes().unwrap_or_default();
@@ -116,6 +121,7 @@ pub fn send_sell_orders(world: &mut World, vm: Entity, player: Entity) {
 }
 
 /// port: VendingMachine.ClearPendingOrder
+#[crate::probe::hit]
 pub fn clear_pending_order(world: &mut World, vm: Entity) {
     ctx::cancel(world, vm, timer(Timer::CompletePendingOrder));
     if let Some(mut v) = world.get_mut::<Vending>(vm) {
@@ -126,6 +132,7 @@ pub fn clear_pending_order(world: &mut World, vm: Entity) {
 }
 
 /// port: VendingMachine.BuyItemRentableShop — only under a `RentableShop` parent.
+#[crate::probe::hit]
 pub fn buy_item_rentable_shop(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let parent = crate::children::parent_of(world, rpc.target);
     if parent.is_some_and(|p| ctx::is(world, p, "RentableShop")) {
@@ -137,6 +144,7 @@ pub fn buy_item_rentable_shop(world: &mut World, rpc: &Rpc) -> Result<(), RpcErr
 /// port: VendingMachine.BuyItem — the n-th order the era allows (every order here), then
 /// `SetPendingOrder` and `CompletePendingOrder` after 2.5 s. An index past the orders throws in
 /// `SetPendingOrder` after its `ClearPendingOrder`: the cancel sounds go out, then the kick.
+#[crate::probe::hit]
 pub fn buy_item(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let vm = rpc.target;
     let mut r = rpc.read();
@@ -163,22 +171,26 @@ pub fn buy_item(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: VendingMachine.CompletePendingOrder — `DoTransaction` (taking the currency, giving the
 /// goods) is not ported: the order clears.
+#[crate::probe::hit]
 pub fn complete_pending_order(world: &mut World, vm: Entity) {
     clear_pending_order(world, vm);
 }
 
 /// port: VendingMachine.TransactionStart — empty.
+#[crate::probe::hit]
 pub fn transaction_start(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
 /// port: VendingMachine.RPC_OpenShop / RPC_OpenShopNoLOS → OpenShop(customerPanel)
+#[crate::probe::hit]
 pub fn rpc_open_shop(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     open_shop(world, rpc.target, rpc.player, CUSTOMER_PANEL);
     Ok(())
 }
 
 /// port: VendingMachine.RPC_OpenAdmin
+#[crate::probe::hit]
 pub fn rpc_open_admin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if can_player_admin(world, rpc.target, rpc.player) {
         open_shop(world, rpc.target, rpc.player, "notCustomerPanel");
@@ -190,6 +202,7 @@ pub fn rpc_open_admin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 /// port: VendingMachine.OpenShop → SendSellOrders + PlayerOpenLoot (ContainerIOEntity's): the
 /// customer panel always opens, any other only for an admin; `StartLootingEntity`, `Open`
 /// (local), `SendImmediate`, `RPC_OpenLootPanel`, `SendNetworkUpdate`.
+#[crate::probe::hit]
 fn open_shop(world: &mut World, vm: Entity, player: Entity, panel_name: &str) {
     send_sell_orders(world, vm, player);
     if panel_name != CUSTOMER_PANEL && !can_player_admin(world, vm, player) {
@@ -207,6 +220,7 @@ fn open_shop(world: &mut World, vm: Entity, player: Entity, panel_name: &str) {
 }
 
 /// port: VendingMachine.UpdateEmptyFlag — `Reserved1` while the inventory is empty.
+#[crate::probe::hit]
 pub fn update_empty_flag(world: &mut World, vm: Entity) {
     let empty = world.get::<LootInventory>(vm).is_none_or(|c| c.0.items.is_empty());
     ctx::set(world, vm, RESERVED1, empty);
@@ -215,6 +229,7 @@ pub fn update_empty_flag(world: &mut World, vm: Entity) {
 /// port: VendingMachine.RPC_RotateVM — `CanRotate` (no storage monitor/adaptor children; NPC
 /// machines never), `UpdateEmptyFlag`, then for a builder at an empty machine a half turn about
 /// its up axis and `SendNetworkUpdate`.
+#[crate::probe::hit]
 pub fn rpc_rotate_vm(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let vm = rpc.target;
     if world.get::<Vending>(vm).is_none_or(|v| v.npc) {

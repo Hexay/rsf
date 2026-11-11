@@ -32,6 +32,7 @@ fn vec3(a: [f32; 3]) -> Vec3 {
 /// port: Chicken.SpawnEgg — `ItemManager.Create(EggDefinition, 1).DropAtRest(point)`. The item
 /// takes vanilla's uid when ours' counter has not passed it; otherwise vanilla's spoil jobs on
 /// that uid are redirected to ours' egg.
+#[crate::probe::hit]
 pub fn spawn_egg(world: &mut World, pin: &EggPin) {
     world.resource_mut::<crate::entity::NetIds>().take_next_as(pin.uid);
     let Some(item) = crate::item_create::create(world, pin.itemid, 1) else {

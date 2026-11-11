@@ -48,6 +48,7 @@ pub fn load(path: &Path, seed: Option<u32>) -> Result<WorldInfo, Error> {
 }
 
 /// port: WorldSerialization.ReadWorldData
+#[crate::probe::hit]
 pub fn from_bytes(bytes: &[u8], seed: u32) -> Result<WorldInfo, Error> {
     let map = rsf_map::parse(bytes).map_err(|e| format!("bad .map: {e:?}"))?;
     let size = map.world.size;
