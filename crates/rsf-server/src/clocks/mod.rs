@@ -202,7 +202,7 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
     decay::run(world, c, now);
     for (_, id, tick) in due(&mut c.car_damage, now) {
         let (Some(v), Some(hit), Some(d)) = (entity(world, id), tick.other.and_then(|h| entity(world, h)), tick.dt()) else { continue };
-        crate::vehicle::car_damage::do_collision_damage(world, v, hit, d);
+        crate::rand::with_scope(world, Some(id), |w| crate::vehicle::car_damage::do_collision_damage(w, v, hit, d));
     }
     for (_, id, tick) in due(&mut c.herd_state, now) {
         crate::livestock::herd::enter_state(world, id, &tick);

@@ -99,6 +99,8 @@ fn propagate_damage(world: &mut World, car: Entity, info: &HitInfo, ignore: Enti
             }
         }
     }
+    // The recorded call spans the nested OnModuleDamaged draws: ours stops short of its end.
+    crate::rand::end_call(world, "ModularCar.PropagateDamageToModules");
 }
 
 /// port: EngineStorage.OnModuleDamaged — `damage × internalDamageMultiplier` split over the
