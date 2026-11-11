@@ -37,6 +37,11 @@ pub trait Port {
     fn unordered_calls(&self, _f: &str) -> bool {
         false
     }
+    /// Vanilla's value of static `key` in the port's canonical form (a HashSet's members sorted);
+    /// the port reports its own statics already in that form.
+    fn normalize_static(&self, _key: &str, v: &Value) -> Value {
+        v.clone()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -137,6 +142,7 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
     }
     for (k, got) in &obs.statics {
         let Some(want) = v.post.s.get(k).or_else(|| v.pre.s.get(k)) else { continue };
+        let want = &port.normalize_static(k, want);
         if got != want {
             return Err(format!("static {k}: vanilla {want} ours {got}"));
         }

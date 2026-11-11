@@ -48,7 +48,7 @@ pub fn switch_set_switch(io: &mut Io, id: u64, state: bool) {
         }
         io.m(id).set(ON, state);
         io.m(id).set(BUSY, true);
-        io.invoke(id, "UnBusy");
+        io.invoke_in(id, "UnBusy", 0.5);
         mark_dirty(io, id);
     })
 }
@@ -152,7 +152,7 @@ pub fn timer_start(io: &mut Io, id: u64) {
         let t = timer_mut(io, id);
         t.server_start_time = now;
         t.time_passed = 0.0;
-        io.invoke(id, "AdvanceTime");
+        io.invoke_repeating(id, "AdvanceTime", 0.0, 0.1);
     })
 }
 

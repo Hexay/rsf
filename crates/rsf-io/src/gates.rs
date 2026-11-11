@@ -172,7 +172,7 @@ pub fn xor_update_from_input(io: &mut Io, id: u64, amount: i32, slot: i32) {
         };
         if first {
             if !io.is_invoking(id, "UpdateFlags_Delayed") {
-                io.invoke(id, "UpdateFlags_Delayed");
+                io.invoke_in(id, "UpdateFlags_Delayed", 0.1);
             }
         } else {
             xor_update_flags(io, id, false);

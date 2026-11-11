@@ -2,7 +2,7 @@
 
 use crate::graph::Io;
 use crate::kind::Kind;
-use crate::{base, battery, conn, dividers, doors, gates, lights, switches};
+use crate::{base, battery, conn, dividers, doors, gates, lights, monument, rf, switches};
 
 fn kind(io: &Io, id: u64) -> &Kind {
     let k = &io.n(id).kind;
@@ -19,6 +19,8 @@ pub fn update_from_input(io: &mut Io, id: u64, amount: i32, slot: i32) {
         Kind::Blocker(_) => gates::blocker_update_from_input(io, id, amount, slot),
         Kind::Timer(_) => switches::timer_update_from_input(io, id, amount, slot),
         Kind::CustomDoor(_) => doors::custom_update_from_input(io, id, amount, slot),
+        Kind::RfBroadcaster { .. } => rf::broadcaster_update_from_input(io, id, amount, slot),
+        Kind::RfReceiver { .. } => rf::receiver_update_from_input(io, id, amount, slot),
         _ => base::update_from_input(io, id, amount, slot),
     }
 }
@@ -43,6 +45,8 @@ pub fn update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
 pub fn get_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) -> bool {
     match kind(io, id) {
         Kind::Generator(_) => switches::generator_get_has_power(io, id, amount, slot),
+        Kind::OilSwitch => monument::oil_get_has_power(io, id, amount, slot),
+        Kind::PowergridAccess { .. } => monument::access_get_has_power(io, id, amount, slot),
         _ => base::get_has_power(io, id, amount, slot),
     }
 }
@@ -54,6 +58,8 @@ pub fn io_state_changed(io: &mut Io, id: u64, amount: i32, slot: i32) {
         Kind::DoorManipulator(_) => doors::io_state_changed(io, id, amount, slot),
         Kind::CustomDoor(_) => doors::custom_io_state_changed(io, id, amount, slot),
         Kind::Light { .. } => lights::io_state_changed(io, id, amount, slot),
+        Kind::CardReader => monument::card_reader_io_state_changed(io, id, amount, slot),
+        Kind::FlowRestrictor { .. } => monument::restrictor_io_state_changed(io, id, amount, slot),
         _ => base::io_state_changed(io, id, amount, slot),
     }
 }
@@ -67,6 +73,12 @@ pub fn get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {
         Kind::Branch { .. } => dividers::branch_get_passthrough_amount(io, id, slot),
         Kind::Splitter => dividers::splitter_get_passthrough_amount(io, id, slot),
         Kind::And(_) | Kind::Or(_) | Kind::Xor(_) | Kind::Combiner(_) | Kind::Blocker(_) => gates::get_passthrough_amount(io, id, slot),
+        Kind::CardReader => monument::card_reader_get_passthrough_amount(io, id, slot),
+        Kind::PressButton(_) => monument::press_get_passthrough_amount(io, id, slot),
+        Kind::DummySwitch { .. } => monument::dummy_get_passthrough_amount(io, id, slot),
+        Kind::FlowRestrictor { .. } => monument::restrictor_get_passthrough_amount(io, id, slot),
+        Kind::Microphone { .. } => monument::mic_get_passthrough_amount(io, id, slot),
+        Kind::RfReceiver { .. } => rf::receiver_get_passthrough_amount(io, id, slot),
         _ => base::get_passthrough_amount(io, id, slot),
     }
 }
@@ -75,6 +87,7 @@ pub fn get_current_energy(io: &mut Io, id: u64) -> i32 {
     match kind(io, id) {
         Kind::Battery(_) => battery::get_current_energy(io, id),
         Kind::Generator(_) => switches::generator_get_current_energy(io, id),
+        Kind::PowergridAccess { .. } => monument::access_get_current_energy(io, id),
         _ => base::get_current_energy(io, id),
     }
 }
@@ -83,6 +96,8 @@ pub fn calculate_current_energy(io: &mut Io, id: u64, amount: i32, slot: i32) ->
     match kind(io, id) {
         Kind::Generator(_) => switches::generator_calculate_current_energy(io, id, amount, slot),
         Kind::Switch => switches::switch_calculate_current_energy(io, id, amount, slot),
+        Kind::PowergridAccess { .. } => monument::access_calculate_current_energy(io, id, amount, slot),
+        Kind::Microphone { .. } => monument::mic_calculate_current_energy(io, id, amount, slot),
         _ => base::calculate_current_energy(io, id, amount, slot),
     }
 }
@@ -90,6 +105,7 @@ pub fn calculate_current_energy(io: &mut Io, id: u64, amount: i32, slot: i32) ->
 pub fn desired_power(io: &mut Io, id: u64, input: i32) -> i32 {
     match kind(io, id) {
         Kind::Battery(_) => battery::desired_power(io, id, input),
+        Kind::Microphone { .. } => monument::mic_desired_power(io, id, input),
         _ => base::desired_power(io, id, input),
     }
 }
@@ -100,6 +116,9 @@ pub fn wants_power(io: &mut Io, id: u64, input: i32) -> bool {
         Kind::Switch => switches::switch_wants_power(io, id, input),
         Kind::Timer(_) => switches::timer_wants_power(io, id, input),
         Kind::CustomDoor(_) => doors::custom_wants_power(io, id, input),
+        Kind::DummySwitch { .. } => monument::dummy_wants_power(io, id, input),
+        Kind::RfReceiver { .. } => crate::trace::traced(io, "RFReceiver.WantsPower", Some(id), || vec![("inputIndex", crate::trace::int(input))], |io| io.n(id).has(crate::graph::ON)),
+        Kind::RfBroadcaster { .. } => crate::trace::traced(io, "RFBroadcaster.WantsPower", Some(id), || vec![("inputIndex", crate::trace::int(input))], |_| true),
         Kind::And(_) | Kind::Or(_) | Kind::Xor(_) | Kind::Blocker(_) => gates::wants_power(io, id, input),
         _ => crate::trace::traced(io, "IOEntity.WantsPower", Some(id), || vec![("inputIndex", crate::trace::int(input))], |_| true),
     }
@@ -117,6 +136,12 @@ pub fn reset_io_state(io: &mut Io, id: u64) {
         Kind::Switch => switches::switch_reset_io_state(io, id),
         Kind::Timer(_) => switches::timer_reset_io_state(io, id),
         Kind::Light { .. } => lights::reset_io_state(io, id),
+        Kind::CardReader => monument::card_reader_reset_io_state(io, id),
+        Kind::PressButton(_) => monument::press_reset_io_state(io, id),
+        Kind::DummySwitch { .. } => monument::reset_on(io, id, "DummySwitch.ResetIOState"),
+        Kind::RfReceiver { .. } => monument::reset_on(io, id, "RFReceiver.ResetIOState"),
+        Kind::FlowRestrictor { .. } => monument::restrictor_reset_io_state(io, id),
+        Kind::OilSwitch => monument::oil_reset_io_state(io, id),
         _ => base::reset_io_state(io, id),
     }
 }

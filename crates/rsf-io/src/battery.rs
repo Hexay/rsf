@@ -84,7 +84,7 @@ pub fn io_state_changed(io: &mut Io, id: u64, amount: i32, slot: i32) {
                 io.cancel_invoke(id, "AddCharge");
                 bm(io, id).last_charge_in = 0.0;
             } else if !io.is_invoking(id, "AddCharge") {
-                io.invoke(id, "AddCharge");
+                io.invoke_randomized(id, "AddCharge", 1.0, 1.0, 0.1);
             }
         }
     })
@@ -202,7 +202,7 @@ pub fn set_passthrough_on(io: &mut Io, id: u64, on: bool) {
         io.m(id).set(ON, on);
         if on {
             if !io.is_invoking(id, "TickUsage") {
-                io.invoke(id, "TickUsage");
+                io.invoke_randomized(id, "TickUsage", 1.0, 1.0, 0.1);
             }
         } else {
             io.cancel_invoke(id, "TickUsage");

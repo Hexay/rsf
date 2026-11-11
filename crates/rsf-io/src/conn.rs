@@ -22,8 +22,8 @@ pub fn init(io: &mut Io, id: u64) {
         }
         update_used_outputs(io, id);
         if io.n(id).kind.is_root() {
-            io.rng.range(1.0, 1.0);
-            io.invoke(id, "MarkDirtyForceUpdateOutputs");
+            let t = io.rng.range(1.0, 1.0);
+            io.invoke_in(id, "MarkDirtyForceUpdateOutputs", t);
         }
         apply_infinite_power(io, id);
     })
