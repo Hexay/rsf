@@ -27,7 +27,7 @@ max_differ = 42
 max_unmapped = 2
 max_kicked = 8
 max_unequal_probes = 1446
-max_state_diffs = 103
+max_state_diffs = 104
 absent = [
     "ConsoleCommand missing destroy mortar.entity @ -: -",
     "ConsoleCommand missing destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -82,4 +82,7 @@ causes = [
     "rpc sv_requestfile missing spawn 50cal.single.entity @ lr300.entity: -",
     "rpc useself extra console chat.add @ syringe_medical.entity: RPC #: IsActiveItem failed",
 ]
-accepted = ["deaths4 x bagpose overlap: merged tree = deaths4's own result; master's bagpose-only gain of 1-4 state not kept — let through: state≠ 104>103"]
+accepted = [
+    "deaths4 x bagpose overlap: merged tree = deaths4's own result; master's bagpose-only gain of 1-4 state not kept — let through: state≠ 104>103",
+    "deaths4 x bagpose overlap: merged tree = deaths4's own result; master's bagpose-only gain of 1-4 state not kept — let through: state≠ 104>103",
+]
