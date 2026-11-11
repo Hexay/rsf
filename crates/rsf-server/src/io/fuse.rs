@@ -90,12 +90,3 @@ pub fn hand_decay_to_lockstep(world: &mut World) {
         }
     }
 }
-
-/// The due decay invokes rsf-io handed back.
-pub fn run_host_invokes(world: &mut World, due: Vec<(u64, &'static str)>) {
-    for (id, _) in due {
-        if let Some(e) = world.resource::<IoState>().ents.get(&id).copied() {
-            tick_decay(world, e);
-        }
-    }
-}

@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use bevy_ecs::prelude::*;
 
-use crate::determinism::census::{DO_TICK, jitter_key};
+use crate::determinism::census::{DO_TICK, InvokeOrder, jitter_key};
 
 /// `InvokeAction`'s identity: its sender and method (vanilla `Type.Method`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -179,8 +179,7 @@ pub fn late_update(world: &mut World) {
 #[crate::probe::hit]
 /// port: InvokeHandlerBase.DoTick — adds and removes are queued meanwhile, so the list holds.
 fn do_tick(world: &mut World, time: f32) {
-    let count = world.resource::<InvokeHandler>().len();
-    for i in 0..count {
+    for i in visit_order(world) {
         let h = world.resource::<InvokeHandler>();
         let (a, due) = (h.keys[i], h.dues[i]);
         // NaN due (a NaN initial or a 0 repeat) runs every frame
@@ -203,6 +202,25 @@ fn do_tick(world: &mut World, time: f32) {
         }
         run(world, a);
     }
+}
+
+/// The list in order; with a census [`InvokeOrder`], the slots of the invokes vanilla ran this
+/// frame take them in vanilla's list order (ours' list lacks vanilla's other invokes, so its
+/// swap-removes differ).
+fn visit_order(world: &World) -> Vec<usize> {
+    let h = world.resource::<InvokeHandler>();
+    let mut order: Vec<usize> = (0..h.len()).collect();
+    let (Some(o), Some(s)) = (world.get_resource::<InvokeOrder>(), world.get_resource::<crate::rand::shared::Shared>()) else { return order };
+    let f = world.resource::<crate::sim::SimTime>().frame as i64 - s.start as i64;
+    let Some(pos) = o.0.get(&f) else { return order };
+    let at = |i: usize| pos.get(&jitter_key(h.keys[i].key.method, h.keys[i].id)).copied();
+    let slots: Vec<usize> = order.iter().copied().filter(|&i| at(i).is_some()).collect();
+    let mut known = slots.clone();
+    known.sort_by_key(|&i| at(i));
+    for (slot, i) in slots.into_iter().zip(known) {
+        order[slot] = i;
+    }
+    order
 }
 
 /// DoTick's next due before the jitter: `time + repeat - (time - due) % repeat`. Gotcha: vanilla's

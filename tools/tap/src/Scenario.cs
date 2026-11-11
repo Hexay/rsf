@@ -69,6 +69,36 @@ namespace Rsf.Tap
             add(Cmd("set", "<tag> <field> <value>", Set));
             add(Cmd("dumpio", "", DumpIo));
             add(Cmd("give", "<tag> <shortname> <amount> [slot]", Give));
+            add(Cmd("auth", "<turret> <player tag>", Auth));
+        }
+
+        /// The player's userID into the turret's `authorizedPlayers` (AddSelfAuthorize without
+        /// its online/build checks).
+        private static void Auth(ConsoleSystem.Arg arg)
+        {
+            if (!(Find(arg.GetString(0)) is AutoTurret t) || !(Find(arg.GetString(1)) is BasePlayer p))
+            {
+                arg.ReplyWith("rsf.auth: no turret or player");
+                return;
+            }
+            var set = (HashSet<ulong>)AccessTools.Field(typeof(AutoTurret), "authorizedPlayers").GetValue(t);
+            set.Add(p.userID);
+            t.SendNetworkUpdate();
+            arg.ReplyWith($"rsf.auth {p.userID}");
+        }
+
+        private static string Hex(Vector3 v) => $"0x{Bits(v.x):x8} 0x{Bits(v.y):x8} 0x{Bits(v.z):x8}";
+
+        /// `[rsf-tap] ent <tag> <type> <pos> <rot xyzw> <health|-> <eyes|-> <userID|->` (bits), or
+        /// `[rsf-tap] ent <tag> gone`.
+        private static void DumpEnt(string tag, BaseEntity e)
+        {
+            if (e == null || e.IsDestroyed) { Debug.Log($"[rsf-tap] ent {tag} gone"); return; }
+            var r = e.transform.rotation;
+            var health = e is BaseCombatEntity c ? $"0x{Bits(c.health):x8}" : "-";
+            var p = e as BasePlayer;
+            var eyes = p != null && p.eyes != null ? Hex(p.eyes.position) : "- - -";
+            Debug.Log($"[rsf-tap] ent {tag} {e.GetType().Name} {Hex(e.transform.position)} 0x{Bits(r.x):x8} 0x{Bits(r.y):x8} 0x{Bits(r.z):x8} 0x{Bits(r.w):x8} {health} {eyes} {(p != null ? p.userID.ToString() : "-")}");
         }
 
         /// An item into the tagged entity's inventory (`Item.MoveToContainer`, slot -1: any).
@@ -105,6 +135,7 @@ namespace Rsf.Tap
             var energy = AccessTools.Field(typeof(IOEntity), "currentEnergy");
             foreach (var kv in Tags.OrderBy(k => k.Key, StringComparer.Ordinal))
             {
+                DumpEnt(kv.Key, kv.Value);
                 if (!(kv.Value is IOEntity io) || io.IsDestroyed) continue;
                 var charge = io is ElectricBattery b ? b.rustWattSeconds : 0f;
                 var bits = BitConverter.ToUInt32(BitConverter.GetBytes(charge), 0);

@@ -7,12 +7,14 @@ pub mod aim;
 mod fire;
 pub mod scan;
 mod schedule;
+pub mod spin;
 mod tick;
 pub mod weapon;
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3};
 
+pub use fire::run_delayed_hits;
 pub use schedule::{run_invoke, server_init, update};
 
 /// One player turret's server state (vanilla's fields; times on its clocks, [`time`]).
@@ -103,9 +105,10 @@ pub fn on_attacked(world: &mut World, e: Entity, info: &crate::combat::hit::HitI
     with_brain(world, e, |w, b| scan::on_attacked(w, e, b, info));
 }
 
-/// port: AutoTurret.DoServerDestroy's scan-list removal.
+/// port: AutoTurret.DoServerDestroy's scan-list removal (and `OnDied`'s gun notify).
 #[crate::probe::hit]
 pub fn on_kill(world: &mut World, e: Entity) {
+    spin::on_added_removed(world, e, false);
     if let Some(mut q) = world.get_resource_mut::<schedule::Queues>() {
         q.forget(e);
     }
