@@ -68,12 +68,9 @@ pub fn cycle(world: &mut World) {
     if num > 0 {
         cur.building = 0;
     }
-    let mut loose: Vec<(u64, Entity)> = world
-        .query::<(Entity, &Networkable, &DecayState, &crate::building::Decay)>()
-        .iter(world)
-        .filter(|(_, _, _, d)| d.building_id == 0)
-        .map(|(e, n, _, _)| (n.id.0, e))
-        .collect();
+    let mut loose: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable, &DecayState, &crate::building::Decay), (), _>(world, |q, world| {
+        q.iter(world).filter(|(_, _, _, d)| d.building_id == 0).map(|(e, n, _, _)| (n.id.0, e)).collect()
+    });
     loose.sort_unstable();
     let mut num = PER_FRAME;
     for (k, &(_, e)) in loose.iter().enumerate().skip(cur.world) {

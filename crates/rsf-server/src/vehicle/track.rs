@@ -55,14 +55,15 @@ pub struct UpdatePins(VecDeque<f64>);
 /// listed (they keep their invoke).
 pub fn due_updates(world: &mut World) -> Vec<(Entity, usize)> {
     let Some(t) = crate::populate::pinned::clock(world) else { return Vec::new() };
-    let mut q = world.query::<(Entity, &mut UpdatePins)>();
-    q.iter_mut(world)
-        .map(|(e, mut u)| {
-            let n = u.0.iter().take_while(|&&at| at <= t).count();
-            u.0.drain(..n);
-            (e, n)
-        })
-        .collect()
+    with_query::<(Entity, &mut UpdatePins), (), _>(world, |q, world| {
+        q.iter_mut(world)
+            .map(|(e, mut u)| {
+                let n = u.0.iter().take_while(|&&at| at <= t).count();
+                u.0.drain(..n);
+                (e, n)
+            })
+            .collect()
+    })
 }
 
 fn claim(world: &mut World, e: Entity, k: TrackPin) {
@@ -182,11 +183,8 @@ pub fn falling(world: &World, e: Entity) -> bool {
 
 /// The pending bodies whose recorded track starts now take it.
 fn claim_pending(world: &mut World, t: f64) {
-    let pending: Vec<(Entity, u32, Pending)> = world
-        .query::<(Entity, &Networkable, &Pending)>()
-        .iter(world)
-        .map(|(e, n, p)| (e, n.prefab_id, *p))
-        .collect();
+    let pending: Vec<(Entity, u32, Pending)> =
+        with_query::<(Entity, &Networkable, &Pending), (), _>(world, |q, world| q.iter(world).map(|(e, n, p)| (e, n.prefab_id, *p)).collect());
     for (e, prefab, p) in pending {
         let near = |s: [f32; 3]| ((s[0] - p.at.x).powi(2) + (s[1] - p.at.y).powi(2) + (s[2] - p.at.z).powi(2)).sqrt() <= SPAWN_DISTANCE;
         if let Some(k) = take(world, |k| k.prefab == prefab && k.at.is_some_and(|a| a <= t && a > p.since) && near(k.spawn)) {
@@ -230,7 +228,16 @@ pub fn frame(world: &mut World) {
     }
     claim_pending(world, t);
     let mut due: Vec<(u64, Entity, Vec<StepPin>)> = Vec::new();
-    for (e, n, mut tr) in world.query::<(Entity, &Networkable, &mut Track)>().iter_mut(world) {
+    with_query::<(Entity, &Networkable, &mut Track), (), _>(world, |q, world| take_due_steps(q.iter_mut(world), t, &mut due));
+    due.sort_unstable_by_key(|d| d.0);
+    for (e, s) in due.into_iter().flat_map(|(_, e, steps)| steps.into_iter().map(move |s| (e, s))) {
+        pose(world, e, &s);
+    }
+}
+
+/// Each track's poses due at `t`, consumed, with its velocity estimates updated.
+fn take_due_steps<'a>(tracks: impl Iterator<Item = (Entity, &'a Networkable, Mut<'a, Track>)>, t: f64, due: &mut Vec<(u64, Entity, Vec<StepPin>)>) {
+    for (e, n, mut tr) in tracks {
         let mut steps = Vec::new();
         while tr.0.front().is_some_and(|s| s.t <= t) {
             steps.extend(tr.0.pop_front());
@@ -251,12 +258,6 @@ pub fn frame(world: &mut World) {
         } else if tr.1.is_none_or(|m| t - m > MOVING_WINDOW) {
             tr.3 = None;
             tr.4 = None;
-        }
-    }
-    due.sort_unstable_by_key(|d| d.0);
-    for (_, e, steps) in due {
-        for s in steps {
-            pose(world, e, &s);
         }
     }
 }

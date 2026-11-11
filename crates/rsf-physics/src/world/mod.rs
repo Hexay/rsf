@@ -83,6 +83,8 @@ impl Default for QueryFilter {
 pub struct PhysicsWorld {
     terrain: Option<Terrain>,
     statics: Vec<Collider>,
+    /// Whether any static has an owner (`overlap_owners` skips the statics when none has).
+    owned_statics: bool,
     static_bvh: Bvh,
     /// `Collider.excludeLayers` of the statics that have any, by index.
     static_excludes: std::collections::HashMap<u32, i32>,
@@ -107,7 +109,7 @@ impl PhysicsWorld {
         let static_bvh = Bvh::build(&boxes, 0.0);
         PhysicsWorld {
             terrain,
-            statics,
+            owned_statics: statics.iter().any(|c| c.owner != 0),            statics,
             static_bvh,
             static_excludes: Default::default(),
             ignores: ignores::TerrainIgnores::new(Vec::new()),
@@ -184,6 +186,28 @@ impl PhysicsWorld {
             ColliderRef::Dynamic(h) => self.read_dynamic().get(h).map(|c| (c.layer, c.owner)),
             ColliderRef::Water => Some((layers::layer::WATER, 0)),
         }
+    }
+
+    /// The non-zero owners of the colliders `overlap` lists for `volume`, unordered and possibly
+    /// repeated, without walking the statics when none has an owner (terrain and water have none).
+    pub fn overlap_owners(&self, volume: &crate::shape::Volume, filter: &QueryFilter) -> Vec<Owner> {
+        let query = volume.aabb();
+        let mut out = Vec::new();
+        let hit = |c: &Collider| c.owner != 0 && filter.accepts(c.layer, c.owner) && c.geom.overlaps(volume);
+        if self.owned_statics {
+            self.static_bvh.query(&query, |i| {
+                let c = &self.statics[i as usize];
+                if hit(c) {
+                    out.push(c.owner);
+                }
+            });
+        }
+        self.read_dynamic().for_each_near(&query, |c| {
+            if hit(c) {
+                out.push(c.owner);
+            }
+        });
+        out
     }
 
     pub fn add_dynamic(&self, collider: Collider) -> DynamicHandle {

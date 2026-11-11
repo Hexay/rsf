@@ -110,8 +110,8 @@ pub fn update_triggers(world: &mut World) {
             }
         }
     }
-    let mut q = world.query_filtered::<(Entity, &Networkable), With<Player>>();
-    let players: Vec<(Entity, u64)> = q.iter(world).map(|(e, n)| (e, n.id.0)).collect();
+    let players: Vec<(Entity, u64)> =
+        with_query::<(Entity, &Networkable), With<Player>, _>(world, |q, world| q.iter(world).map(|(e, n)| (e, n.id.0)).collect());
     for (player, id) in players {
         let now: Vec<Entity> = inside
             .iter()

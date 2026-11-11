@@ -180,8 +180,8 @@ pub fn on_end_sleeping(world: &mut World, player: Entity) {
 /// Runs the due team invokes.
 pub fn frame(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
-    let mut q = world.query::<(Entity, &TeamInvokes)>();
-    let due: Vec<(Entity, TeamInvokes)> = q.iter(world).map(|(e, t)| (e, *t)).collect();
+    let due: Vec<(Entity, TeamInvokes)> =
+        crate::entity::net_cached::with_query::<(Entity, &TeamInvokes), (), _>(world, |q, world| q.iter(world).map(|(e, t)| (e, *t)).collect());
     for (e, t) in due {
         if t.delayed.is_some_and(|at| now >= at) {
             edit_invokes(world, e, |i| i.delayed = None);

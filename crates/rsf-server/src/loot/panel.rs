@@ -199,11 +199,9 @@ pub fn clear(world: &mut World, player: Entity) {
 #[crate::probe::hit]
 pub fn loot_tick(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
-    let mut looters: Vec<(u64, Entity)> = world
-        .query::<(Entity, &Networkable, &Looting)>()
-        .iter(world)
-        .map(|(e, n, _)| (n.id.0, e))
-        .collect();
+    let mut looters: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable, &Looting), (), _>(world, |q, world| {
+        q.iter(world).map(|(e, n, _)| (n.id.0, e)).collect()
+    });
     looters.sort_unstable();
     // ItemContainer.MarkDirty → onDirty → every looter's PlayerLoot.MarkDirty (an upkeep payment,
     // an oven cycle, a backpack's contents inside it: `loot::nested`), once per container.
