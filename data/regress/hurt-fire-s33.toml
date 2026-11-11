@@ -145,6 +145,7 @@ causes = [
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_requestvalidmissionsupdate extra rpc client_receivevalidmissionstates @ -: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_updateplayernote missing rpc client_recievelocalrelationships @ relationship_manager: MoveItem: no item #",
     "rpc unlocksign extra update @ reactivetarget_deployed: -",
 ]

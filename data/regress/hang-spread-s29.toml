@@ -72,6 +72,7 @@ causes = [
     "ConsoleCommand missing destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy woodbox_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -122,6 +123,7 @@ causes = [
     "rpc server_reloadstart missing effect attack @ mortar.entity: player hurt: #.# type # health #.# [player #]",
     "rpc server_reloadstart missing rpc client_setjustattacked @ mortar.entity: player hurt: #.# type # health #.# [player #]",
     "rpc server_switchammoto missing effect attack @ mortar.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc server_switchammoto missing effect decal_bullet_flesh_exit_01 @ mortar.entity: -",
     'rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
 ]
 accepted = [
@@ -134,6 +136,6 @@ accepted = [
     "fire spread pins (fix-sja2 trailer, re-applied after disk-full merge): the action that missed a SetJustAttacked now shows its own survey_crater miss; 38/13/16 -> 38/11/13 differ — let through: cause back: ConsoleCommand missing spawn survey_crater @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand extra destroy woodbox_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: rpc moveitem extra destroy woodbox_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "deaths2: car repel trigger and probe-pinned NPC hits move deaths onto vanilla's (other areas' causes exposed) — let through: differ 114>108; unmapped 4>0; state≠ 175>169",
     "probe-pinned NPC hits carry vanilla's exact damage; exposes other causes [fix-deaths2] — let through: cause back: rpc server_reloadstart missing rpc client_setjustattacked @ mortar.entity: -; cause back: ConsoleCommand missing spawn survey_crater @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand extra destroy woodbox_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: rpc moveitem extra destroy woodbox_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    """metab: bleeding 35694 is wounded at 31.8 s instead of 27.4 s (both extra vs vanilla), so its dropped planner lands beside vanilla's ballista.static drop and pairs with it (10 field diffs instead of extra+missing); mortar rejections relabel as player hurt; differ 109->106 [fix-metab] — let through: state≠ 174>166; cause back: rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base")); cause back: rpc rpc_wantsmount missing rpc client_setjustattacked @ mortar.entity: player hurt: #.# type # health #.# [player #]; cause back: rpc server_reloadstart missing rpc client_setjustattacked @ mortar.entity: player hurt: #.# type # health #.# [player #]""",
+    "metab: bleeding 35694 is wounded at 31.8 s instead of 27.4 s (both extra vs vanilla), so its dropped planner lands beside vanilla's ballista.static drop and pairs with it (10 field diffs instead of extra+missing); mortar rejections relabel as player hurt; differ 109->106 [fix-metab] — let through: state≠ 174>166; cause back: rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: DoPlace rejected: placement Some((\"\", \"Cannot build this close to Abandoned Military Base\")); cause back: rpc rpc_wantsmount missing rpc client_setjustattacked @ mortar.entity: player hurt: #.# type # health #.# [player #]; cause back: rpc server_reloadstart missing rpc client_setjustattacked @ mortar.entity: player hurt: #.# type # health #.# [player #]",
     "OnKilled corpse push: a corpse pairs (missing/extra 10/6→9/5), exposing its contents' existing diffs — let through: state≠ 189>174",
 ]

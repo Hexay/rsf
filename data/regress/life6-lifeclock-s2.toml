@@ -92,6 +92,7 @@ causes = [
     "rpc server_reloadstart missing rpc updateditemcontainer @ mortar.entity: CarvablePumpkin.UnLockSign: CanUnlockSign",
     "rpc server_reloadstart missing update @ ballistagun.static.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.deployed: -",
     "rpc switchammoto missing update @ paintballgun.entity: RPC #: IsActiveItem failed",
     "rpc togglefiremode missing update @ homing_missile_launcher.entity: RPC #: IsActiveItem failed",

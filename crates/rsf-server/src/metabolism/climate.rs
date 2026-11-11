@@ -75,8 +75,12 @@ fn index(biome_type: i32) -> usize {
 /// port: Climate.GetTemperature — `None` without the curves, the TOD clock or the biome map
 /// (vanilla's 15 °C then); not DeepSea.
 pub fn temperature(world: &World, at: PVec3) -> Option<f32> {
+    temperature_at(world, at, super::tod::hour(world)?)
+}
+
+/// [`temperature`] at `hour`.
+pub fn temperature_at(world: &World, at: PVec3, hour: f32) -> Option<f32> {
     let c = world.get_resource::<Climate>()?;
-    let hour = super::tod::hour(world)?;
     let layers = world.get_resource::<Spawner>()?.layers();
     let (x, z) = (layers.normalize(at.x), layers.normalize(at.z));
     let first = layers.biome.max_type(x, z, !0);

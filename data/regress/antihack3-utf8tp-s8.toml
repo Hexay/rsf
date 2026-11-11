@@ -28,7 +28,7 @@ max_differ = 47
 max_unmapped = 2
 max_kicked = 14
 max_unequal_probes = 2
-max_state_diffs = 175
+max_state_diffs = 189
 absent = [
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -216,4 +216,5 @@ accepted = [
     "probe-pinned NPC hits add vanilla's second 23989 death; exposes an InsideTerrain kick [fix-deaths2] — let through: cause back: ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc itemcmd missing rpc signalfromserverex @ -: -; cause back: rpc moveitem extra destroy stonehatchet.entity @ -: -; cause back: rpc updatesteaminventory missing effect pistolbullet @ -: -",
     "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) — let through: differ 127>126; cause back: ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: RPC #: IsActiveItem failed",
     "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) [fix-metab] — let through: cause back: ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: RPC #: IsActiveItem failed; cause back: ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc itemcmd missing rpc signalfromserverex @ -: -; cause back: rpc moveitem extra destroy stonehatchet.entity @ -: -; cause back: rpc updatesteaminventory missing effect pistolbullet @ -: -",
+    "ServerFall port (casts + MovePosition per vanilla) shifts sleepers' network-group/AntiHack timing after teleports and respawns — let through: state≠ 189>188",
 ]

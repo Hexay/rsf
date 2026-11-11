@@ -38,6 +38,7 @@ absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "rpc doplace extra destroy building_planner.entity @ building_planner.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack extra destroy building_planner.entity @ player: -",
+    "rpc rpc_pickupstart extra destroy building_planner.entity @ xmas.advanced.lights.deployed: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
 ]
 causes = [
@@ -80,7 +81,6 @@ causes = [
     "rpc pumpwater missing rpc signalfromserver @ waterpistol.entity: -",
     "rpc requestanimalstats missing update @ cow: -",
     "rpc rpc_lead missing update @ cow: -",
-    "rpc rpc_pickupstart extra destroy building_planner.entity @ xmas.advanced.lights.deployed: -",
     "rpc rpc_pickupstart missing destroy beartrap @ chickencoop.deployed: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc rpc_pickupstart missing rpc client_showformattederrortoast @ beartrap: ChickenCoop.SubmitEggForHatching: no egg in slot #",
     "rpc rpc_pickupstart missing update @ cow: -",
@@ -88,6 +88,7 @@ causes = [
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
     "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ computerstation.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_requesttrees extra spawn scientistnpc_junkpile_pistol @ tree_manager: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc serverrpc_underwearchange extra destroy sheep @ player: -",
     "rpc startfiring missing rpc updateditemcontainer @ waterpistol.entity: -",
     "rpc startsetupnotification missing rpc client_receiveteaminfo @ smartalarm: -",

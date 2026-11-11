@@ -24,7 +24,7 @@ console = false
 "window.sav" = "b1d9e16f9b817034dae286cc5ab68e95a4df6d4c79df97e68229d0abb3cc3e2f"
 
 [expect]
-max_differ = 29
+max_differ = 31
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 1690
@@ -40,6 +40,8 @@ absent = [
     'rpc moveitem extra effect frame_place @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
     "rpc moveitem missing effect beancan_grenade_explosion @ -: -",
     "rpc moveitem missing effect bounce @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem missing destroy mortar.entity @ -: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
 ]
 causes = [
@@ -47,12 +49,12 @@ causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy wolf2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand extra destroy wolf2 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect beancan_grenade_explosion @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -63,19 +65,21 @@ causes = [
     'rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     'rpc doplace missing destroy mortar.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     'rpc doplace missing destroy wolf2 @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc moveitem extra destroy building_planner.entity @ -: -",
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc moveitem extra destroy chicken @ -: -",
-    "rpc moveitem missing destroy mortar.entity @ -: -",
     "rpc moveitem missing effect beancan_grenade_explosion @ -: player hurt: # type # health #.# [player #]",
     "rpc moveitem missing effect bounce @ -: player hurt: # type # health #.# [player #]",
     "rpc onprojectileupdate extra console chat.add @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_wantsdismount extra destroy building_planner.entity @ mortar.entity: -",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     'rpc server_reloadstart extra destroy building_planner.entity @ mortar.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
 ]
 accepted = [
     "capsule sweeps PhysX-exact (anchor/shell probes≠ down); mounted riders' positions shift by ulps, so occlusion/network-visibility timing of players moves (destroy/spawn groups) — let through: differ 46>34",
-    """rider anchor no longer flip-flops by an ulp per tick (gun colliders move in place, prefab order kept): rider group-update timing back on vanilla's; coincident gun-collider sweep ties now hold prefab order, so some ballsweep-era anchor/aim probe matches and the visibility causes they hid shift back — let through: probes≠ 7867>7837; cause back: ConsoleCommand extra destroy wolf2 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant")); cause back: rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))""",
-    """rider anchor no longer flip-flops by an ulp per tick (gun colliders move in place, prefab order kept): rider group-update timing back on vanilla's; coincident gun-collider sweep ties now hold prefab order, so some ballsweep-era anchor/aim probe matches and the visibility causes they hid shift back [fix-netgroup] — let through: cause back: ConsoleCommand extra destroy wolf2 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant")); cause back: rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))""",
-    """fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) — let through: cause back: ConsoleCommand extra destroy bear @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space")); cause back: rpc moveitem missing destroy mortar.entity @ -: -; cause back: rpc rpc_wantsdismount extra destroy building_planner.entity @ mortar.entity: -""",
-    """fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) [fix-mount] — let through: cause back: ConsoleCommand extra destroy bear @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space")); cause back: rpc moveitem missing destroy mortar.entity @ -: -; cause back: rpc rpc_wantsdismount extra destroy building_planner.entity @ mortar.entity: -""",
+    "rider anchor no longer flip-flops by an ulp per tick (gun colliders move in place, prefab order kept): rider group-update timing back on vanilla's; coincident gun-collider sweep ties now hold prefab order, so some ballsweep-era anchor/aim probe matches and the visibility causes they hid shift back — let through: probes≠ 7867>7837; cause back: ConsoleCommand extra destroy wolf2 @ -: DoPlace rejected: placement Some((\"\", \"Cannot build this close to Water Treatment Plant\")); cause back: rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some((\"\", \"Cannot build this close to Water Treatment Plant\"))",
+    "rider anchor no longer flip-flops by an ulp per tick (gun colliders move in place, prefab order kept): rider group-update timing back on vanilla's; coincident gun-collider sweep ties now hold prefab order, so some ballsweep-era anchor/aim probe matches and the visibility causes they hid shift back [fix-netgroup] — let through: cause back: ConsoleCommand extra destroy wolf2 @ -: DoPlace rejected: placement Some((\"\", \"Cannot build this close to Water Treatment Plant\")); cause back: rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some((\"\", \"Cannot build this close to Water Treatment Plant\"))",
+    "fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) — let through: cause back: ConsoleCommand extra destroy bear @ -: DoPlace rejected: placement Some((\"error_notenoughspace\", \"Not enough space\")); cause back: rpc moveitem missing destroy mortar.entity @ -: -; cause back: rpc rpc_wantsdismount extra destroy building_planner.entity @ mortar.entity: -",
+    "fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) [fix-mount] — let through: cause back: ConsoleCommand extra destroy bear @ -: DoPlace rejected: placement Some((\"error_notenoughspace\", \"Not enough space\")); cause back: rpc moveitem missing destroy mortar.entity @ -: -; cause back: rpc rpc_wantsdismount extra destroy building_planner.entity @ mortar.entity: -",
+    "ServerFall port (casts + MovePosition per vanilla) shifts sleepers' network-group/AntiHack timing after teleports and respawns — let through: differ 31>30",
 ]
