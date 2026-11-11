@@ -89,7 +89,21 @@ pub fn do_build(
         return;
     };
     crate::entity::cast_noclip::mark_placed(world, e);
-    // TODO: SetParent onto the target for setSocketParent deployables (no entity parenting yet).
+    // TODO: SetParent of setSocketParent deployables onto building blocks (planters only so far).
+    if target.should_parent
+        && let Some(t) = target.entity()
+        && world.get::<crate::farming::Growable>(e).is_some()
+    {
+        crate::farming::parent::set_parent(world, e, t);
+    }
+    // port: Planner.OnConstructionBuilt's ReceiveInstanceData (after SetParent)
+    if let Some(data) = b
+        .instance_data
+        .filter(|_| c.deployable.as_ref().is_some_and(|d| d.wants_instance_data))
+        && world.get::<crate::farming::Growable>(e).is_some()
+    {
+        crate::farming::receive_instance_data(world, e, data);
+    }
     let (fx_pos, fx_normal) = match (target.entity.as_ref(), target.socket.as_ref()) {
         (Some(t), Some((_, s))) => (
             super::geom::trs_point(t.position, t.rotation, s.position),

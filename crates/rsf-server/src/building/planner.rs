@@ -221,6 +221,7 @@ pub fn do_build_msg(world: &mut World, planner: Entity, msg: &CreateBuilding) {
         t.construction
             .as_ref()
             .is_some_and(|tc| tc.is_building_block)
+            || crate::farming::parent::supports_child_deployables(world, t.prefab_id)
     });
     let should_parent =
         supports_children && c.deployable.as_ref().is_some_and(|d| d.set_socket_parent);

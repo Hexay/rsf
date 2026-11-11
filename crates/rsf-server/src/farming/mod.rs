@@ -6,6 +6,7 @@
 mod convars;
 mod effects;
 mod env;
+pub mod parent;
 pub mod rpc;
 pub mod save;
 
@@ -115,8 +116,14 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
 }
 
-fn growable_init(world: &mut World, e: Entity, id: u64, prefab: u32, pos: [f32; 3]) {
-    let parent = crate::children::parent_of(world, e).and_then(|p| net_id(world, p));
+fn growable_init(world: &mut World, e: Entity, id: u64, prefab: u32, mut pos: [f32; 3]) {
+    let parent_e = crate::children::parent_of(world, e);
+    let parent = parent_e.and_then(|p| net_id(world, p));
+    // a restored child's transform is parent-local (`entity::saved`)
+    if let Some(p) = parent_e.filter(|_| world.get::<crate::entity::saved::Restored>(e).is_some()) {
+        let w = crate::parent::to_world(world, p, rsf_physics::v3(pos[0], pos[1], pos[2]));
+        pos = [w.x, w.y, w.z];
+    }
     let restored = save::saved_growable(world, e);
     // a restored plant keeps its saved health (`baseCombat`, already loaded)
     let health = restored.and(world.get::<crate::combat::hurt::Combat>(e)).map(|c| c.health);

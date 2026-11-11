@@ -125,13 +125,6 @@ pub fn spawn_construction(
     if world.get::<crate::stability::Stability>(e).is_some() {
         crate::stability::update_surrounding_entities(world, e);
     }
-    if let Some(data) = b
-        .instance_data
-        .filter(|_| c.deployable.as_ref().is_some_and(|d| d.wants_instance_data))
-        && world.get::<crate::farming::Growable>(e).is_some()
-    {
-        crate::farming::receive_instance_data(world, e, data);
-    }
     Some(e)
 }
 
