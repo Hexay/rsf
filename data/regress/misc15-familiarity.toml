@@ -1,0 +1,28 @@
+note = "sheep credited by the senses 45 s (herd_familiar pins); acquaintances bit-exact"
+source = "out/botfarm/repro-misc15/r2"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "135a3a65684ab3e3718f6397a3b4e1d8fcf231f108fda84251758fc30eb74eff"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "b9b05c4b4e15064d31b16fc81313327d5b83a6d6e80fa9864b8ae3c61161bf73"
+"tap.jsonl" = "1cf1f44c2636984df87db93913a26886ab80c1c3b979df3f68e5c91a45d413b6"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "e9fd68e4c554864e31b1bc802849357c525382c474269660a6be1491a4f45b4a"
+"window.end.sav" = "0e9e96031c745040b2e9aef01e35e6705765bb87e02978c21fbaa98ca06021ee"
+"window.sav" = "774df2f71a9e78cc167f5c29602a136879585c8d0c0e80150c72588230665108"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 29
+absent = []
+causes = []

@@ -137,12 +137,23 @@ pub fn respawn(world: &mut World, e: Entity) {
 /// port: BasePlayer.RespawnAt — flags, transform, `UpdateNetworkGroup` (out of Limbo: GroupEnter
 /// of the new near ring, GroupChange), StartSleeping, LifeStoryStart, health, GiveDefaultItems,
 /// then the snapshot to the group and RPC StartLoading. No metabolism or modifiers yet (TODO);
-/// `respawnId` is disk-only.
+/// `respawnId` is disk-only. Still at a position where `UpdateNetworkGroup` throws (an
+/// `OnInvalidPosition` death there): `SetParent(null)`'s throws after the first flags, the
+/// player stays dead and EnterGame follows.
 pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
+    let throws = world
+        .get::<Transform>(e)
+        .is_some_and(|tf| super::player::network_group_throws(world, tf.position));
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return;
     };
     p.set(flags::RECEIVING_SNAPSHOT, true);
+    if throws {
+        p.set(crate::combat::wounded::WOUNDED | crate::combat::wounded::INCAPACITATED, false);
+        p.set(crate::entity::sash::DISPLAY_SASH, false);
+        world.entity_mut(e).insert(super::NetworkDirty);
+        return;
+    }
     // `SetParent(null)`: the snapshot below carries it.
     p.parent = None;
     p.transform_yaw = point.yaw;
@@ -178,12 +189,12 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
 /// port: BasePlayer.StartSleeping (flags; `SetServerFall(true)` arms the fall invoke;
 /// `CancelInvoke(InventoryUpdate)`, `inventory.loot.Clear`).
 pub fn start_sleeping(world: &mut World, e: Entity) {
+    if world.get::<Player>(e).is_none_or(|p| p.has(flags::SLEEPING)) {
+        return;
+    }
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return;
     };
-    if p.has(flags::SLEEPING) {
-        return;
-    }
     p.set(flags::SLEEPING, true);
     super::server_fall::set_server_fall(world, e, true);
     if let Some(mut inv) = world.get_mut::<super::inventory::PlayerInventory>(e) {

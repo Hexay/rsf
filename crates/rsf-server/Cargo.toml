@@ -9,6 +9,8 @@ publish.workspace = true
 default = ["steam"]
 # `+rsf.auth steam` (Steamworks game server); steam_api64.dll is delay-loaded (build.rs).
 steam = ["dep:steamworks", "dep:steamworks-sys"]
+# `+rsf.physx 1`: dropped items as PhysX 4.1.2 bodies (builds PhysX from source; research/physx-spike.md).
+physx = ["dep:rsf-physx"]
 
 [dependencies]
 bevy_ecs = { version = "0.20.0", default-features = false, features = ["std"] }
@@ -20,6 +22,7 @@ rsf-antihack = { path = "../rsf-antihack", default-features = false }
 rsf-map = { path = "../rsf-map" }
 rsf-net = { path = "../rsf-net" }
 rsf-physics = { path = "../rsf-physics" }
+rsf-physx = { path = "../rsf-physx", optional = true }
 rsf-port = { path = "../rsf-port" }
 rsf-proto = { path = "../rsf-proto" }
 rsf-raknet = { path = "../rsf-raknet" }

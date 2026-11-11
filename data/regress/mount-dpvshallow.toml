@@ -27,7 +27,7 @@ max_differ = 49
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 148
+max_state_diffs = 147
 absent = [
     "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -83,6 +83,8 @@ absent = [
     "rpc clentitythrow extra effect fleshbloodimpact @ krieg_chainsword.entity: -",
     "rpc rpc_pickupstart extra effect fleshbloodimpact @ woodbox_deployed: -",
     "rpc rpc_wantsdismount extra effect fleshbloodimpact @ siegetower.entity: AntiHack NoClip # (level #.#), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc client_horseupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc itemcmd missing rpc client_horseupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",

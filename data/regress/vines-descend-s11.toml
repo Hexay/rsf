@@ -24,7 +24,7 @@ console = false
 "window.sav" = "135d4e38e91a3d10eac489c881c9b71bbaafcb032428086c2c6fcc7e5a59f253"
 
 [expect]
-max_differ = 38
+max_differ = 37
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -111,6 +111,7 @@ absent = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack ReloadHack: Fractional reload not allowed (lr#.entity)",
     "rpc dragrpc missing rpc client_setjustattacked @ community: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -147,6 +148,5 @@ causes = [
     "rpc server_requestopenpanel extra effect fleshbloodimpact @ rfbroadcaster: player hurt: # type # health #.# [player #]",
     "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
     "rpc server_requesttrees extra destroy sculpture.rock.deployed @ tree_manager: -",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc sv_requestfile missing update @ magnetcrane.entity: GrowableEntity.RPC_TakeCloneAll: no stage resources (growth not modelled)",
 ]

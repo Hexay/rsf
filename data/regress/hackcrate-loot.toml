@@ -21,11 +21,11 @@ console = false
 "window.sav" = "e6d5d53d549e0e485f63da8efc46f725cbea420ac195685dd7c67c5f9c2d2380"
 
 [expect]
-max_differ = 77
+max_differ = 75
 max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 3956
-max_state_diffs = 320
+max_state_diffs = 317
 absent = [
     "ConsoleCommand extra destroy cow @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -90,6 +90,9 @@ absent = [
     "rpc moveitem missing rpc client_setjustattacked @ -: StaticInstrument.Server_StopNote: FromMounted",
     "rpc sv_requestfile missing effect decal_bullet_flesh_entry_01 @ chickencoop.deployed: -",
     "rpc sv_requestfile missing rpc client_setjustattacked @ cow: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc sv_requestfile missing effect decal_bullet_flesh_entry_01 @ chickencoop.deployed: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

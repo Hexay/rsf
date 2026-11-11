@@ -11,6 +11,9 @@ namespace Rsf.Tap
     /// every player at each rsf.mark, {"t","tt","clock":"body","user","state":site,"q":[x,y,z,w]}.
     /// save_body: each dropped item, bag and corpse Rigidbody as `SaveRestore.Save` starts,
     /// {"clock":"save_body","ent","pos","q","v","w","on":sleeping} (the save keeps Euler angles only).
+    /// launch: each dropped item, bag and player corpse as its spawn returns (velocities set, a corpse's
+    /// OnKilled push still to come), {"clock":"launch","ent","item":itemid or 0,"pos","q","v","w","max":mass}: its uid
+    /// and spawn time even when no client saw it spawn.
     /// Consumed by tools/replay clock_ticks.rs; see docs/server/PHYSX.md § Recorded inputs.
     /// </summary>
     internal static class BodyTap
@@ -18,17 +21,21 @@ namespace Rsf.Tap
         public static void Arm(Harmony harmony)
         {
             var n = 0;
-            void Patch(System.Type t, string name, string prefix, System.Type[] args = null)
+            void Patch(System.Type t, string name, string prefix, System.Type[] args = null, string postfix = null)
             {
                 var m = AccessTools.Method(t, name, args);
                 if (m == null) { Debug.LogWarning($"[rsf-tap] body: {t.Name}.{name} missing"); return; }
-                harmony.Patch(m, prefix: new HarmonyMethod(typeof(BodyTap), prefix));
+                harmony.Patch(m, prefix: prefix == null ? null : new HarmonyMethod(typeof(BodyTap), prefix),
+                    postfix: postfix == null ? null : new HarmonyMethod(typeof(BodyTap), postfix));
                 n++;
             }
             Patch(typeof(PlayerInventory), "GetDropVelocity", nameof(InventoryDropPrefix));
             Patch(typeof(BasePlayer), "GetDropVelocity", nameof(PlayerDropPrefix));
-            Patch(typeof(BasePlayer), "CreateCorpse", nameof(CorpsePrefix));
+            Patch(typeof(BasePlayer), "CreateCorpse", nameof(CorpsePrefix), postfix: nameof(LaunchPostfix));
             Patch(typeof(SaveRestore), "Save", nameof(SavePrefix), new[] { typeof(bool) });
+            Patch(typeof(Item), "Drop", null, new[] { typeof(Vector3), typeof(Vector3), typeof(Quaternion) }, nameof(LaunchPostfix));
+            Patch(typeof(ItemContainer), "Drop", null, new[] { typeof(string), typeof(Vector3), typeof(Quaternion), typeof(float) }, nameof(LaunchPostfix));
+            Patch(typeof(ItemContainer), "Drop", null, new[] { typeof(string), typeof(Vector3), typeof(Quaternion), typeof(ItemContainer[]) }, nameof(LaunchPostfix));
             Debug.Log($"[rsf-tap] body: {n} methods patched");
         }
 
@@ -52,6 +59,21 @@ namespace Rsf.Tap
             RandTap.Write(new StringBuilder(160).Append(ClockTap.Head()).Append(",\"clock\":\"body\",\"user\":")
                 .Append(((ulong)p.userID).ToString(CultureInfo.InvariantCulture)).Append(",\"state\":\"").Append(site)
                 .Append("\",\"q\":").Append(Q(p.eyes.bodyRotation)).Append('}').ToString());
+        }
+
+        private static void LaunchPostfix(object __result)
+        {
+            if (!RandTap.OnMain || !(__result is BaseEntity n) || n.net == null) return;
+            var rb = n.GetComponent<Rigidbody>();
+            if (rb == null) return;
+            var item = (n as WorldItem)?.item?.info?.itemid ?? 0;
+            var tf = n.transform;
+            RandTap.Write(new StringBuilder(260).Append(ClockTap.Head()).Append(",\"clock\":\"launch\",\"ent\":")
+                .Append(n.net.ID.Value.ToString(CultureInfo.InvariantCulture))
+                .Append(",\"item\":").Append(item.ToString(CultureInfo.InvariantCulture))
+                .Append(",\"pos\":").Append(V(tf.position)).Append(",\"q\":").Append(Q(tf.rotation))
+                .Append(",\"v\":").Append(V(rb.linearVelocity)).Append(",\"w\":").Append(V(rb.angularVelocity))
+                .Append(",\"max\":").Append(B(rb.mass)).Append('}').ToString());
         }
 
         private static void SavePrefix()

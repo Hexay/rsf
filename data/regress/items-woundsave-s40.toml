@@ -21,11 +21,11 @@ console = false
 "window.sav" = "955fe7f9912a017b0d5ed26e34391f0574fa1c95a6719f53754c878832df67ae"
 
 [expect]
-max_differ = 59
+max_differ = 53
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 371
+max_state_diffs = 369
 absent = [
     "ConsoleCommand extra destroy autoturret_deployed @ -: -",
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
@@ -202,6 +202,11 @@ absent = [
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
     "rpc moveitem missing destroy building_planner.entity @ -: -",
     "ConsoleCommand missing destroy junkpile_c @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: CarvablePumpkin.UnLockSign: CanUnlockSign",
+    "ConsoleCommand missing rpc signalfromserverex @ -: RPC_WantsMount: IsVisible(#)",
+    "rpc rpc_wantsmount missing rpc signalfromserverex @ xylophone.deployed: RPC_WantsMount: IsVisible(#)",
+    "rpc unlocksign missing rpc signalfromserverex @ carvable.pumpkin: CarvablePumpkin.UnLockSign: CanUnlockSign",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: -",
@@ -216,9 +221,6 @@ causes = [
     "ConsoleCommand missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_resetline @ -: -",
     "ConsoleCommand missing rpc signalfromserver @ -: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
-    "ConsoleCommand missing rpc signalfromserverex @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: CarvablePumpkin.UnLockSign: CanUnlockSign",
-    "ConsoleCommand missing rpc signalfromserverex @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Request skipped (minigun.entity)",
     "ConsoleCommand missing spawn pooltable.mountable @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing spawn pooltable.mountable @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -237,7 +239,6 @@ causes = [
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
-    "rpc rpc_wantsmount missing rpc signalfromserverex @ xylophone.deployed: RPC_WantsMount: IsVisible(#)",
     "rpc sendfilling missing update @ waterpistol.entity: -",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
@@ -250,5 +251,4 @@ causes = [
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc toggledefendermode missing update @ sam_site_turret_deployed: -",
     "rpc togglefiremode extra rpc updateditemcontainer @ homing_missile_launcher.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc unlocksign missing rpc signalfromserverex @ carvable.pumpkin: CarvablePumpkin.UnLockSign: CanUnlockSign",
 ]

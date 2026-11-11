@@ -1,0 +1,82 @@
+//! One `ItemDefinition` as the item code reads it (parsed by `items::ItemDefinitions::from_json`).
+
+use crate::truth::{associated, base_items, consume, item_container, projectile};
+
+#[derive(Debug, Clone, Default)]
+pub struct ItemDefinition {
+    pub itemid: i32,
+    pub shortname: String,
+    pub stackable: i32,
+    pub flags: u32,
+    pub item_type: i32,
+    /// `condition.max` when `condition.enabled`.
+    pub max_condition: Option<f32>,
+    /// `ItemModEntity.entityPrefab`: the held entity spawned with the item.
+    pub held_entity: Option<u32>,
+    /// `ItemModEntity.playerOnlyEntity`: the held entity exists only while a player holds the
+    /// item in their inventory (created and killed by `OnParentChanged`).
+    pub player_only_entity: bool,
+    /// Has an `ItemModWearable`.
+    pub wearable: bool,
+    /// `ItemModWearable.protectionProperties` / `armorProperties` asset names.
+    pub wear_protection: Option<String>,
+    pub wear_armor: Option<String>,
+    /// `ItemModFoodSpoiling.TotalSpoilTimeHours`.
+    pub spoil_hours: Option<f32>,
+    /// `ItemDefinition.category` (`ItemCategory` name).
+    pub category: String,
+    /// `isHoldable`: has an `ItemModEntity`.
+    pub holdable: bool,
+    /// `isUsable`: has an `ItemModEntity` or an `ItemModConsume`.
+    pub usable: bool,
+    /// `isRedirectOf`'s itemid.
+    pub redirect_of: Option<i32>,
+    /// `steamDlc` is set (`ItemBlueprint.NeedsSteamDLC`).
+    pub steam_dlc: bool,
+    /// `displayName.english`.
+    pub display_name: String,
+    /// The eat action (`truth::consume`).
+    pub consume: Option<Box<consume::ConsumeDef>>,
+    /// `ItemModConsumable.effects` (medical tools apply them).
+    pub consumable: Option<Vec<consume::ConsumableEffect>>,
+    /// `ItemModProjectile` + its projectile prefab (`truth::projectile`).
+    pub ammo: Option<Box<projectile::AmmoDef>>,
+    /// `ItemModCookable` / `ItemModBurnable` (`truth::base_items`).
+    pub base: Option<Box<base_items::BaseItemDef>>,
+    /// `cookTimeLeft` of a new item (`base_items::created_cook_time`).
+    pub created_cook_time: f32,
+    /// `ItemModContainer` (`truth::item_container`).
+    pub container: Option<Box<item_container::ContainerDef>>,
+    /// Has an `ItemModConsumeContents` (the "consumecontents" command drinks from `contents`).
+    pub consume_contents: bool,
+    /// `quickDespawn`.
+    pub quick_despawn: bool,
+    /// `Item.despawnMultiplier`: from `despawnRarity`, else `rarity` (the redirect target's).
+    pub despawn_multiplier: i32,
+    /// An `ItemModAssociatedEntity` (`entity::associated`).
+    pub associated: Option<associated::AssociatedDef>,
+    /// `ItemModVehicleModule.entityPrefab` (`BaseVehicleModule.AssociatedItemDef`).
+    pub vehicle_module: Option<u32>,
+    /// `ItemModEngineItem` (`engineItemType`, `tier`).
+    pub engine_item: Option<(String, i32)>,
+    /// `ItemModVehicleChassis.socketsTaken`.
+    pub chassis_sockets: Option<i32>,
+    /// `ItemModCompostable.BaitValue > 0`: in `FishLookup.BaitItems`.
+    pub bait: bool,
+    /// `AlignWorldModelOnDrop`: its `WorldModelDropOffset` (Euler degrees).
+    pub drop_align: Option<[f32; 3]>,
+    /// `worldModelOverrides[].minStackSize`, in order.
+    pub world_model_sizes: Vec<i32>,
+}
+
+impl ItemDefinition {
+    pub fn has_flag(&self, f: u32) -> bool {
+        self.flags & f != 0
+    }
+
+    /// port: ItemDefinition.GetWorldModelIndex — the last override whose `minStackSize` the
+    /// amount reaches; -1: `worldModelPrefab`.
+    pub fn world_model_index(&self, amount: i32) -> i32 {
+        self.world_model_sizes.iter().rposition(|&m| amount >= m).map_or(-1, |i| i as i32)
+    }
+}

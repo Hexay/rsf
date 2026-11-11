@@ -23,11 +23,11 @@ console = false
 "window.sav" = "3a3bb498ed9577bf7f9b4a15b9e7020f6ef0ebbba73a44f40486280013cb8d3f"
 
 [expect]
-max_differ = 48
+max_differ = 42
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 166
+max_state_diffs = 161
 absent = [
     "ConsoleCommand extra destroy homing_missile_launcher.entity @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -157,6 +157,11 @@ absent = [
     "rpc switchammoto missing rpc client_stopfillingsounds @ homing_missile_launcher.entity: RPC #: IsActiveItem failed",
     "rpc unlocksign missing rpc signalfromserverex @ scrapframe.xl: PhotoFrame.UnLockSign: CanUnlockSign",
     "rpc updatespectatepositionfromdebugcamera missing spawn reinforcedwoodshield.entity @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: door RPC #: MaxDistance(#)",
+    "rpc broadcastsignalfromclient missing rpc signalfromserverex @ siegetower.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: Telephone.ServerPlayVoicemail: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra console gametip.showtoast_translated @ -: -",
@@ -169,12 +174,9 @@ causes = [
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing effect lock.code.updated @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/playerioents/commandblock/command.block.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
-    "ConsoleCommand missing rpc signalfromserverex @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc signalfromserverex @ -: door RPC #: MaxDistance(#)",
     "rpc beginrotate missing update @ wheelswitch: -",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
-    "rpc broadcastsignalfromclient missing rpc signalfromserverex @ siegetower.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc broadcastsignalfromclient missing update @ siegetower.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc cancelclicked missing destroy chicken.corpse @ modular_car_1mod_trade: -",
     "rpc cancelrotate missing update @ wheelswitch: GrowableEntity.RPC_RemoveDyingAll: not dying (growth not modelled)",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ crate_underwater_basic: -",
@@ -191,7 +193,6 @@ causes = [
     "rpc rpc_pickupstart missing update @ wheelswitch: -",
     "rpc rpc_reqequipitem extra effect fleshbloodimpact @ hotairballoon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
-    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: Telephone.ServerPlayVoicemail: IsVisible(#.#)",
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_rear_seats.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_requestdata missing destroy chicken.corpse @ doorcontroller.deployed: AntiHack ReloadHack: Fractional reload not allowed (lr#.entity)",
     "rpc serverfractionalreloadinsert missing destroy chicken.corpse @ lr300.entity: AntiHack ReloadHack: Fractional reload not allowed (lr#.entity)",

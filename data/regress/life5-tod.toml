@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5e3a5488552588c6c73b8f305f8b84c442dd19350c76bc77e7cf4b7863cb8f28"
 
 [expect]
-max_differ = 79
+max_differ = 76
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -118,6 +118,12 @@ absent = [
     "rpc switchammoto missing rpc updateditemcontainer @ minigun.entity: eat → #: no corpse there",
     "ConsoleCommand missing effect fleshbloodimpact @ -: -",
     "ConsoleCommand missing effect fleshbloodimpact @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc itemcmd extra rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc itemcmd missing rpc client_setjustattacked @ -: -",
+    "rpc itemcmd missing rpc updateditemcontainer @ -: -",
+    "rpc rpc_pickupstart missing rpc signalfromserverex @ lamb: player hurt: # type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

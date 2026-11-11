@@ -23,7 +23,7 @@ console = false
 "window.sav" = "4023c652423754d33c03c7406073fe73d8471e58c6d536b4684bf1f63793a2f0"
 
 [expect]
-max_differ = 261
+max_differ = 259
 max_unmapped = 19
 max_kicked = 0
 max_unequal_probes = 798
@@ -283,6 +283,9 @@ absent = [
     "rpc rpc_wirestarted extra rpc client_setjustattacked @ pipetool.entity: -",
     "rpc server_acceptinvitation extra destroy pistol_revolver.entity @ clan_manager: -",
     "rpc rpc_wantspush missing position generic_world @ 1module_taxi: bite # → #: target not spawned",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -498,4 +501,6 @@ accepted = [
     "merge-driver absents from fix-ballsweep's older base: these causes are in master's causes; master's binary gives the identical 329 differ / 252 causes (probes 291->189) [fix-ballmerge] — let through: probes≠ 1466>1285; cause back: ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s); cause back: ConsoleCommand missing spawn dead_log_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rider anchor no longer flip-flops by an ulp per tick (gun colliders move in place, prefab order kept): rider group-update timing back on vanilla's; coincident gun-collider sweep ties now hold prefab order, so some ballsweep-era anchor/aim probe matches and the visibility causes they hid shift back — let through: cause back: rpc rpc_wantsdismount missing destroy building_planner.entity @ 1module_taxi: -; cause back: ConsoleCommand extra effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity); cause back: ConsoleCommand extra rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity); cause back: ConsoleCommand missing rpc updateditemcontainer @ -: PlayerAttack: IsActiveItem failed; cause back: rpc doimmediatedemolish extra rpc updateditemcontainer @ foundation: AntiHack CooldownHack: T-#.#s (spear_wooden.entity); cause back: rpc itemcmd extra destroy pistol_revolver.entity @ -: -; cause back: rpc playerattack extra destroy building_planner.entity @ player: WireTool.RPC_WireStarted: IsActiveItem; cause back: rpc playerattack missing rpc updateditemcontainer @ player: PlayerAttack: IsActiveItem failed; cause back: rpc rpc_requestclear extra rpc signalfromserverex @ pipetool.entity: WireTool.RPC_RequestClear: IsActiveItem; cause back: rpc rpc_use extra destroy building_planner.entity @ 1module_taxi: WireTool.RPC_MakeConnection: IsActiveItem; cause back: rpc rpc_wirestarted extra destroy building_planner.entity @ pipetool.entity: WireTool.RPC_WireStarted: IsActiveItem",
     "rider anchor no longer flip-flops by an ulp per tick (gun colliders move in place, prefab order kept): rider group-update timing back on vanilla's; coincident gun-collider sweep ties now hold prefab order, so some ballsweep-era anchor/aim probe matches and the visibility causes they hid shift back [fix-netgroup] — let through: cause back: ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s); cause back: ConsoleCommand missing spawn dead_log_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "SERVER_SendFreshContacts answered: pairs an AntiHack too_far forcepositiontoparentoffset that was masked — let through: cause back: rpc server_sendfreshcontacts extra rpc forcepositiontoparentoffset @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "SERVER_SendFreshContacts answered: pairs an AntiHack too_far forcepositiontoparentoffset that was masked — let through: cause back: rpc server_sendfreshcontacts extra rpc forcepositiontoparentoffset @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]

@@ -48,8 +48,10 @@ and port sets `BOTFARM_REPRO_RUN=<name>` (state in `out/botfarm/<name>/`, lock o
 
 One step per line, `#` comments (`crates/rsf-client/src/bot/script.rs`):
 `template <name>` (any bot template: `siege`, `box_loot`, …) · `teleport <x> <z>` ·
-`give <itemid> <amount>` · `console <command…>` · `box` (place a wooden box) · `open` (open the
-nearest storage container, end loot) · `wait <ms>`. Examples in `data/repro/`.
+`give <itemid> <amount>` · `drop <itemid> <amount>` (ItemCmd drop) · `console <command…>` · `box`
+(place a wooden box) · `open` (open the nearest storage container, end loot) · `wait <ms>`.
+Examples in `data/repro/`. `run --keep-bodies` skips the `rsf.clearbodies` before the start save,
+so an earlier run's corpses, bags and drops start the window as saved bodies (`data/repro/drops.txt`).
 
 `data/repro/siege.txt` = `template siege`: foundation, deploy a ballista or mortar, mount, aim,
 switch ammo, reload, fire, `ballistagun.reload` / `cannon.adminfire`, dismount. Run with

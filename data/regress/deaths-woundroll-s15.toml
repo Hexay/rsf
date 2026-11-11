@@ -23,11 +23,11 @@ console = false
 "window.sav" = "f2caf700fbb1978f56c964972cf5f3451c9d4162d246b8f5d7c7823188c26552"
 
 [expect]
-max_differ = 95
+max_differ = 92
 max_unmapped = 19
 max_kicked = 0
 max_unequal_probes = 27
-max_state_diffs = 146
+max_state_diffs = 145
 absent = [
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -46,6 +46,7 @@ absent = [
     "ConsoleCommand missing spawn 50cal.left.entity @ -: -",
     "ConsoleCommand missing spawn 50cal.left.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing destroy 50cal.left.entity @ -: -",
+    "rpc moveitem missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy jackhammer.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -84,7 +85,6 @@ causes = [
     "rpc milkcow missing effect generic1 @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem missing destroy building_planner.entity @ -: MoveItem: no item #",
-    "rpc moveitem missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "rpc onplayerlanded extra spawn pistol_revolver.entity @ -: -",
     "rpc playerattack missing destroy pistol_revolver.entity @ player: player hurt: # type # health # [player #]",
     "rpc playerattack missing effect generic1 @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",

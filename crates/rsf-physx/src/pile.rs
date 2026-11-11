@@ -1,0 +1,71 @@
+//! Multi-body DropOracle cases (tools/truth/src/DropPile.cs): the case's body plus extras joining
+//! after their step, each compared with vanilla per step.
+
+use crate::oracle::Case;
+use crate::replay::{self, Setup, flat, ulps};
+use crate::statics::StaticActor;
+use crate::{Pair, State};
+
+/// One body's run: when it joined, our states from then on, our pairs after each step.
+pub struct Track {
+    pub at: usize,
+    pub ours: Vec<State>,
+    pub pairs: Vec<(u32, Vec<Pair>)>,
+}
+
+/// Steps the case with its extras joining as vanilla's did; the first track is the case's body.
+pub fn run(case: &Case, setup: &Setup, bounce: f32, dt: f32, statics: &[StaticActor]) -> Result<Vec<Track>, String> {
+    let (mut world, id) = replay::build(case, setup, bounce, statics)?;
+    let mut ids = vec![Some(id)];
+    ids.extend(case.extras.iter().map(|_| None));
+    let mut tracks = vec![Track { at: 0, ours: vec![world.state(id)], pairs: vec![world.pairs(id)] }];
+    tracks.extend(case.extras.iter().map(|x| Track { at: x.at, ours: Vec::new(), pairs: Vec::new() }));
+    for k in 1..case.states.len() {
+        for (i, x) in case.extras.iter().enumerate().filter(|(_, x)| x.at == k - 1) {
+            let xid = replay::add_body(&mut world, &x.body, &x.colliders, x.states[0], setup)?;
+            ids[i + 1] = Some(xid);
+            tracks[i + 1].ours.push(world.state(xid));
+            tracks[i + 1].pairs.push(world.pairs(xid));
+        }
+        world.step(dt);
+        for (t, id) in tracks.iter_mut().zip(&ids) {
+            if let Some(id) = *id {
+                t.ours.push(world.state(id));
+                t.pairs.push(world.pairs(id));
+            }
+        }
+    }
+    Ok(tracks)
+}
+
+/// Vanilla's states and sleep flags of body `i` (0 = the case's own).
+fn vanilla(case: &Case, i: usize) -> (&[[f32; 13]], &[bool]) {
+    if i == 0 { (&case.states, &case.sleeping) } else { (&case.extras[i - 1].states, &case.extras[i - 1].sleeping) }
+}
+
+/// Per body: first differing step (case step numbers) and its worst ulp, the end distance, and
+/// around the split both states and our pairs (`names` labels a partner; 0 = a dynamic body).
+pub fn report(case: &Case, tracks: &[Track], names: &dyn Fn(u32) -> String) {
+    for (i, t) in tracks.iter().enumerate() {
+        let (van, sleep) = vanilla(case, i);
+        let n = van.len().min(t.ours.len());
+        let split = (0..n).find(|&j| (0..13).any(|c| van[j][c].to_bits() != flat(&t.ours[j])[c].to_bits()));
+        let end = n.checked_sub(1).map_or(f32::NAN, |j| (0..3).map(|c| (van[j][c] - t.ours[j].p[c]).powi(2)).sum::<f32>().sqrt());
+        let vs = sleep.iter().position(|&s| s).map(|j| j + t.at);
+        let os = t.ours.iter().position(|s| s.sleeping == 1).map(|j| j + t.at);
+        let what = if i == 0 { case.body_spec.as_str() } else { case.extras[i - 1].spec.as_str() };
+        let Some(j) = split else {
+            println!("  body {i} {what} (from {}): bit-exact over {n} steps, sleep van {vs:?} ours {os:?}", t.at);
+            continue;
+        };
+        let u = (0..13).map(|c| ulps(van[j][c], flat(&t.ours[j])[c])).max().unwrap_or(0);
+        println!("  body {i} {what} (from {}): first diff step {} ({u} ulp), end {end:.3e} m, sleep van {vs:?} ours {os:?}", t.at, j + t.at);
+        for jj in j.saturating_sub(1)..=(j + 1).min(n - 1) {
+            let (a, b) = (van[jj], flat(&t.ours[jj]));
+            println!("    {:3} van p {:?} v {:?} w {:?}", jj + t.at, &a[0..3], &a[7..10], &a[10..13]);
+            println!("        our p {:?} v {:?} w {:?}", &b[0..3], &b[7..10], &b[10..13]);
+            let (counted, ps) = &t.pairs[jj];
+            println!("        pairs {counted}: {}", ps.iter().map(|p| names(p.partner)).collect::<Vec<_>>().join(", "));
+        }
+    }
+}

@@ -23,11 +23,11 @@ console = false
 "window.sav" = "50ddefa5674db2bbdc315c209660a510e99d3e2a561c7ff5a9da1fa6959a2a36"
 
 [expect]
-max_differ = 55
+max_differ = 47
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 223
+max_state_diffs = 222
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand missing console echo @ -: -",
@@ -107,6 +107,14 @@ absent = [
     "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc client_getwoundedinformation @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing rpc signalfromserverex @ -: RPC # rejected: MaxDistance(#)",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
+    "rpc doimmediatedemolish missing rpc signalfromserverex @ planter.triangle.deployed: -",
+    "rpc server_requestdata missing rpc signalfromserverex @ hbhfsensor.deployed: -",
+    "rpc serverrequestemojidata missing rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
@@ -120,10 +128,6 @@ causes = [
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: ConfettiCannon.Blast: IsVisible(#.#)",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc signalfromserverex @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand missing rpc signalfromserverex @ -: RPC # rejected: MaxDistance(#)",
-    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing spawn item_drop @ -: -",
     "ConsoleCommand missing spawn item_drop @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn item_drop @ -: player hurt: # type # health #.# [player #]",
@@ -134,7 +138,6 @@ causes = [
     "rpc dodemolish missing destroy pistol_revolver.entity @ locker.deployed: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish missing console gametip.showtoast_translated @ cupboard.tool.deployed: -",
     "rpc doimmediatedemolish missing destroy telephone.deployed @ telephone.deployed: -",
-    "rpc doimmediatedemolish missing rpc signalfromserverex @ planter.triangle.deployed: -",
     "rpc itemcmd extra destroy chicken @ -: -",
     "rpc loadweaponammo extra spawn 2module_camper @ weaponrack_wide.deployed: RPC #: IsActiveItem failed",
     "rpc milkcow extra update @ calfmale: -",
@@ -152,11 +155,8 @@ causes = [
     "rpc rpc_pickupstart extra update @ cow: -",
     "rpc rpc_reqforceswapseat missing rpc client_setjustattacked @ player: -",
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
-    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_notifywoundedclose missing destroy pistol_revolver.entity @ door.hinged.industrial_a_c: player hurt: # type # health # [player #]",
-    "rpc server_requestdata missing rpc signalfromserverex @ hbhfsensor.deployed: -",
     "rpc serverhangup missing spawn lock.code.a.pilot @ telephone.deployed: -",
-    "rpc serverrequestemojidata missing rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
     "rpc sv_drink extra spawn mortarpattern @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
     "rpc sv_requestfile extra update @ cow: RPC_WantsMount: not mounted in the recording [user #]",

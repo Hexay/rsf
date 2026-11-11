@@ -98,12 +98,15 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         if let Some(recs) = &recs {
             pins["metabolism_ticks_by_user"] = serde_json::json!(crate::probe_metabolism::ticks(recs, g.origin()));
             crate::probe_fire::pin(&mut pins, recs, g.origin());
+            crate::wounds::pin_probed(&mut pins, recs, g.origin());
             crate::probe_npc_hits::pin(&mut pins, recs, g.origin(), &crate::npc_hits::killers(&g, cx.names));
+            crate::probe_npc_shots::pin(&mut pins, recs, g.origin());
             if let (Some(base), Some(world)) = (uid_base, pins["world"].as_array_mut()) {
                 crate::probe_spawns::merge(world, recs, g.origin(), base, cx.names);
             }
         }
         pins["clock_ticks"] = crate::clock_ticks::clock_ticks(cx.clocks, g.origin());
+        crate::launches::apply(&mut pins, &saved);
         let own: Vec<(u64, u64)> = g.members.iter().filter_map(|m| Some((m.plan.session.own_id?, m.plan.session.userid))).collect();
         pins["clock_ticks"]["save_rt_user"] = crate::clock_ticks::by_user(&pins["clock_ticks"]["save_rt"], own.iter().copied());
         pins["clock_ticks"]["until_user"] = crate::clock_ticks::by_user(&pins["clock_ticks"]["until"], own.iter().copied());

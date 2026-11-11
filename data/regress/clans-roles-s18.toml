@@ -22,11 +22,11 @@ console = false
 "window.sav" = "9d537e650916e7aa7d28264888837c5371f89f3bc1675919401a1a192c817e18"
 
 [expect]
-max_differ = 56
+max_differ = 55
 max_unmapped = 30
 max_kicked = 14
 max_unequal_probes = 6
-max_state_diffs = 551
+max_state_diffs = 549
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: BasePlayer.RPC_StartClimb: InputValidation([Bool, Vector#, NetworkableId])",
@@ -106,6 +106,7 @@ absent = [
     "rpc dodemolish missing console chat.add2 @ woodbox_deployed: DoDemolish rejected: CanInteract",
     "ConsoleCommand missing rpc destroyui @ -: BasePlayer.RPC_StartClimb: InputValidation([Bool, Vector#, NetworkableId])",
     "rpc onplayerlanded missing spawn chair.deployed @ -: bite # → #: target not spawned",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -116,7 +117,6 @@ causes = [
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: ClanManager.Server_SetPlayerRole: CallsPerSecond(#)",
     "ConsoleCommand missing rpc client_horseupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc updateloot @ -: MoveItem: no container #",
@@ -156,4 +156,7 @@ causes = [
     "rpc sv_descend missing console echo @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_descend missing destroy player @ vineswingmountable: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
 ]
-accepted = ["AntiHack terrain_kill now suicides (vanilla Hurt(1000,Suicide)); life state follows vanilla's InsideTerrain kills, timeslice phase differs — let through: unmapped 31>30"]
+accepted = [
+    "AntiHack terrain_kill now suicides (vanilla Hurt(1000,Suicide)); life state follows vanilla's InsideTerrain kills, timeslice phase differs — let through: unmapped 31>30",
+    "ServerFall landing: player pos.y 3 ulps from rsf-physics sphere-sweep distance at the 0.55 boundary — let through: state≠ 552>551",
+]

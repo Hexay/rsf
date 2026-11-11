@@ -23,7 +23,7 @@ console = false
 "window.sav" = "a581d44440b6d21d67c5848340c00a8470e130da4dca8e4a98627af5d8d764f4"
 
 [expect]
-max_differ = 34
+max_differ = 25
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 3121
@@ -78,6 +78,14 @@ absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "rpc doplace missing destroy building_planner.entity @ building_planner.entity: player hurt: # type # health #.# [player #]",
     "rpc moveitem missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
+    'ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
+    'rpc doplace missing effect decal_bullet_flesh_entry_01 @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc doplace missing effect decal_bullet_flesh_entry_01 @ building_planner.entity: player hurt: # type # health #.# [player #]",
+    'rpc doplace missing effect decal_bullet_flesh_exit_01 @ building_planner.entity: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
+    "rpc moveitem missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing effect decal_bullet_flesh_exit_01 @ -: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: eat → #: no corpse there",

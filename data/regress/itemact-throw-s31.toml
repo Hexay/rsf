@@ -23,11 +23,11 @@ console = false
 "window.sav" = "538b6fcfed91d09017fdf12a938c4ac1ea0caebbac9d6a3c24b0137ead8764e0"
 
 [expect]
-max_differ = 78
+max_differ = 68
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 278
+max_state_diffs = 273
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: GrowableEntity.RPC_RemoveDyingAll: not dying (growth not modelled)",
     "ConsoleCommand missing rpc client_stopfillingsounds @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -82,6 +82,16 @@ absent = [
     "ConsoleCommand missing spawn item_drop @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem extra effect fleshbloodimpact @ -: -",
     "rpc moveitem missing rpc rpc_triggeralarm @ -: fuelStoragePrefab loot RPC: out of fuel range",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc doimmediatedemolish missing rpc signalfromserverex @ ptboat_turret_front: -",
+    "rpc itemcmd extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
+    "rpc moveitem extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
+    "rpc rpc_requestqualityupdate missing rpc signalfromserverex @ corn.entity: RHIB.Server_Release: IsVisible(#.#)",
+    "rpc server_release missing rpc signalfromserverex @ ptboat: RHIB.Server_Release: IsVisible(#.#)",
+    "rpc sv_requestfile missing rpc signalfromserverex @ electrical.modularcarlift.deployed: RHIB.Server_Release: IsVisible(#.#)",
+    "rpc sv_requestfile missing rpc signalfromserverex @ torchholder.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: Pooltable.RPC_JoinGame: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
@@ -93,8 +103,6 @@ causes = [
     "ConsoleCommand missing rpc signalfromserver @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc signalfromserver @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc signalfromserver @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc signalfromserverex @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn item_drop @ -: eat → #: no corpse there",
     "ConsoleCommand missing spawn item_drop @ -: player hurt: #.# type # health #.# [player #]",
@@ -104,12 +112,11 @@ causes = [
     "rpc cancelrotate missing update @ gearbox: -",
     "rpc doimmediatedemolish missing destroy slotmachinestorage @ slotmachinestorage: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish missing destroy slotmachinestorage @ smallengine.deployed: DoDemolish rejected: CanDemolish",
-    "rpc doimmediatedemolish missing rpc signalfromserverex @ ptboat_turret_front: -",
     "rpc doimmediatedemolish missing spawn metal_detector.entity @ codelockedhackablecrate_oilrig: RPC # rejected: MaxDistance(#)",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: DoDemolish rejected: CanDemolish",
-    "rpc itemcmd extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
+    "rpc itemcmd extra rpc updateditemcontainer @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc moveitem extra effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc moveitem extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
+    "rpc moveitem extra rpc updateditemcontainer @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc moveitem missing rpc cl_updatenearest @ -: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing rpc rpc_triggeralarm @ -: -",
     "rpc moveitem missing rpc rpc_triggeralarm @ -: player hurt: #.# type # health #.# [player #]",
@@ -134,13 +141,10 @@ causes = [
     "rpc rpc_pickupstart missing rpc signalfromserver @ hazmat_youtooz.deployed: ShopFront.CancelClicked: IsVisible(#.#)",
     "rpc rpc_pickupstart missing rpc updateditemcontainer @ mlrs.entity: -",
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
-    "rpc rpc_requestqualityupdate missing rpc signalfromserverex @ corn.entity: RHIB.Server_Release: IsVisible(#.#)",
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
     "rpc rpc_wantsdismount missing rpc rpc_triggeralarm @ batteringram.entity: -",
     "rpc rpc_wantspush missing effect small-boat-push-land @ ptboat: -",
     "rpc server_addsavednumber missing spawn item_drop @ mobilephone.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: Pooltable.RPC_JoinGame: IsVisible(#.#)",
-    "rpc server_release missing rpc signalfromserverex @ ptboat: RHIB.Server_Release: IsVisible(#.#)",
     "rpc server_requestwaterclear extra destroy mobileinventory.entity @ spraylinedecal: -",
     "rpc server_setspinbutton missing update @ minigun.entity: -",
     "rpc serverpetchicken extra rpc client_startgesture @ simplechicken.entity: -",
@@ -150,8 +154,6 @@ causes = [
     "rpc stopfiring missing update @ watergun.entity: -",
     "rpc stopfiring missing update @ waterpistol.entity: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: DoDemolish rejected: CanDemolish",
-    "rpc sv_requestfile missing rpc signalfromserverex @ electrical.modularcarlift.deployed: RHIB.Server_Release: IsVisible(#.#)",
-    "rpc sv_requestfile missing rpc signalfromserverex @ torchholder.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc takephoto missing rpc client_receiveplayers @ instant_camera.entity: -",
     "rpc throwcontents missing rpc updateditemcontainer @ watergun.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

@@ -58,9 +58,13 @@ pub struct Tick {
     pub bit: Option<i32>,
     #[serde(default)]
     pub on: Option<bool>,
-    /// relations: the run's `lastSeenTime` writes, (other SteamID, f32 bits) (`notify::contacts_clock`).
+    /// relations: the run's `lastSeenTime` writes, (other SteamID, f32 bits) (`notify::contacts_clock`);
+    /// loot: the refreshed contents, (uid, itemid as u32).
     #[serde(default)]
     pub pairs: Vec<[u64; 2]>,
+    /// relations: `pairs` were recorded (an empty list then means nobody was seen).
+    #[serde(default)]
+    pub seen: bool,
     /// set_seen: the other player's SteamID (`rt` = its `lastSeenTime`).
     #[serde(default)]
     pub other: Option<u64>,
@@ -131,6 +135,9 @@ pub struct ClockPins {
     /// `StartLootRefreshCountdown`'s length (`dt`), per net id (`loot::refresh`).
     #[serde(default)]
     pub loot: HashMap<String, VecDeque<Tick>>,
+    /// A save's running countdown: `unsaved` = (started, length, saved remainder) (`loot::refresh`).
+    #[serde(default)]
+    pub save_loot: HashMap<String, VecDeque<Tick>>,
     /// A livestock dung timer's (re)start, its duration (`dt`), per net id (`persist::clocks`).
     #[serde(default)]
     pub dung: HashMap<String, VecDeque<Tick>>,
@@ -151,6 +158,9 @@ pub struct ClockPins {
     /// A livestock animal's save cache built with its pose then (`livestock::save_pose`).
     #[serde(default)]
     pub herd_pose: HashMap<String, VecDeque<Tick>>,
+    /// The senses' familiarity credits per net id (`livestock::familiarity`).
+    #[serde(default)]
+    pub herd_familiar: HashMap<String, VecDeque<Tick>>,
     /// Their latest pose (pos, rot: f32 bits) per net id.
     #[serde(skip)]
     pub cached_poses: HashMap<u64, ([u32; 3], [u32; 3])>,
@@ -184,11 +194,14 @@ pub struct ClockPins {
     pub until_user: HashMap<String, VecDeque<Tick>>,
     /// BodyTap: each player's `eyes.bodyRotation` at a launch, a corpse or a marker, by SteamID
     /// (`entity::body_facing`); dropped bodies' pose and velocities at each save, by net id
-    /// (read by spike-physx's PhysX bodies only).
+    /// (`item_physics::physx::saved`).
     #[serde(default)]
     pub body: HashMap<String, VecDeque<Tick>>,
     #[serde(default)]
     pub save_body: HashMap<String, VecDeque<Tick>>,
+    /// BodyTap: each dropped item's, bag's and corpse's spawn, by net id (`physx::grid`).
+    #[serde(default)]
+    pub launch: HashMap<String, VecDeque<Tick>>,
     /// `Time.deltaTime` (f32 bits) of each frame a `HalloweenDungeon.Update` ran, in order.
     #[serde(default)]
     pub frames: Vec<u32>,
@@ -232,9 +245,12 @@ pub struct ClockPins {
     /// Vanilla's uid → ours' for a pinned item ours had to give another uid (`chicken::spawn_egg`).
     #[serde(skip)]
     pub spoil_alias: HashMap<u64, u64>,
-    /// Whether the capture has HerdTap's records, taken before the queues drain.
+    /// Whether the capture has HerdTap's records (herd state, familiarity credits), taken before
+    /// the queues drain.
     #[serde(skip)]
     pub herd_recorded: Option<bool>,
+    #[serde(skip)]
+    pub familiar_recorded: Option<bool>,
 }
 
 impl ClockPins {
@@ -242,6 +258,11 @@ impl ClockPins {
     /// has herd state entries (a herd changes state within seconds).
     pub fn herd_recorded(&mut self) -> bool {
         *self.herd_recorded.get_or_insert(!self.herd_state.is_empty() || !self.herd_flag.is_empty())
+    }
+
+    /// Credits recorded: an older capture's forgetting without them would undo vanilla's credits.
+    pub fn familiar_recorded(&mut self) -> bool {
+        *self.familiar_recorded.get_or_insert(!self.herd_familiar.is_empty())
     }
 }
 

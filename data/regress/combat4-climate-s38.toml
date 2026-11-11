@@ -23,11 +23,11 @@ console = false
 "window.sav" = "c36182ca1b6321a9d29ab6056b5a364012e59efb9534eaa3dd48baeb9f6e0a77"
 
 [expect]
-max_differ = 62
+max_differ = 61
 max_unmapped = 3
 max_kicked = 10
 max_unequal_probes = 256
-max_state_diffs = 274
+max_state_diffs = 272
 absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -132,6 +132,7 @@ absent = [
     "ConsoleCommand missing destroy bandage.entity @ -: -",
     "ConsoleCommand missing destroy junkpile_a @ -: DoDemolish rejected: CanDemolish",
     "rpc rpc_wantsdismount missing destroy junkpile_a @ ballistagun.static.entity: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -161,7 +162,6 @@ causes = [
     "ConsoleCommand missing rpc addui @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "ConsoleCommand missing rpc addui @ -: RPC # rejected: MaxDistance(#)",
     "ConsoleCommand missing rpc addui @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "VoiceData extra rpc updateditemcontainer @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",

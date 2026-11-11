@@ -1,7 +1,8 @@
 //! `RelationshipManager`'s contacts: acquaintances made by seeing other players up close
 //! (`contacts_seen`), each owner's list sent to its client (`CLIENT_RecieveLocalRelationships`)
-//! by the manager's 5 s `SendRelationships` invoke when it changed. Teams, reputation updates,
-//! mugshot uploads, notes and the contact RPCs are not ported.
+//! by the manager's 5 s `SendRelationships` invoke when it changed, the contact RPCs
+//! (`contacts_rpc`). Teams, reputation updates, mugshot uploads and old-contact eviction are not
+//! ported.
 
 use std::collections::HashMap;
 
@@ -9,6 +10,7 @@ use bevy_ecs::prelude::*;
 use rsf_proto::Message;
 use rsf_proto::generated::protobuf::{RelationshipManagerPlayerRelationshipInfo, RelationshipManagerPlayerRelationships};
 
+use super::contacts_list::Relations;
 use crate::entity::Networkable;
 use crate::entity::player::{Player, flags};
 use crate::sim::SimTime;
@@ -33,7 +35,7 @@ pub struct Relation {
     pub kind: i32,
     pub weight: i32,
     pub mugshot_crc: u32,
-    /// `notes` as loaded (no notes RPC here); `""` for a new relation.
+    /// `""` for a new relation.
     pub notes: Option<String>,
     /// `lastSeenTime`, realtime seconds (`sim::real_time`).
     pub last_seen: f32,
@@ -58,8 +60,8 @@ impl Relation {
 
 #[derive(Resource, Debug, Default)]
 pub struct Contacts {
-    /// `relationships`: owner userid → its relations in insertion order (the dictionary's).
-    pub(super) owners: HashMap<u64, Vec<Relation>>,
+    /// `relationships`: owner userid → its relations.
+    pub(super) owners: HashMap<u64, Relations>,
     /// The dictionary's key order (no owner is ever removed).
     pub(super) order: Vec<u64>,
     /// `_dirtyRelationshipPlayers`.
@@ -75,23 +77,26 @@ impl Contacts {
     /// the online player's current name.
     pub fn relation(&mut self, owner: u64, other: u64, name: Option<&str>) -> &mut Relation {
         let list = self.owner(owner);
-        let i = match list.iter().position(|r| r.player == other) {
-            Some(i) => i,
-            None => {
-                list.push(Relation { player: other, ..Default::default() });
-                list.len() - 1
-            }
-        };
-        let r = &mut list[i];
+        let r = list.get_or_add(other);
         if let Some(n) = name {
             r.display_name = Some(n.to_owned());
         }
         r
     }
 
+    /// port: PlayerRelationships.Forget (the stored mugshot is not deleted here)
+    pub fn forget(&mut self, owner: u64, other: u64) -> bool {
+        self.owners.get_mut(&owner).and_then(|l| l.remove(other)).is_some()
+    }
+
+    /// port: RelationshipManager.HasRelations
+    pub fn has_relations(&self, owner: u64, other: u64) -> bool {
+        self.owners.get(&owner).is_some_and(|l| l.contains(other))
+    }
+
     /// port: RelationshipManager.GetRelationships — `relationships[owner]`, added (last in key
     /// order) when missing.
-    pub(super) fn owner(&mut self, owner: u64) -> &mut Vec<Relation> {
+    pub(super) fn owner(&mut self, owner: u64) -> &mut Relations {
         if !self.owners.contains_key(&owner) {
             self.order.push(owner);
         }
@@ -138,24 +143,34 @@ pub fn load(world: &mut World, id: u64, saved: &rsf_proto::generated::protobuf::
     }
 }
 
-/// port: BasePlayer.OnDied's contacts part — a player killed by another: both `SetSeen`, then
+/// port: BasePlayer.OnDied's contacts part — a player killed by a player (itself too): both `SetSeen`, then
 /// the killer becomes the victim's enemy (`SetRelationship(…, Enemy)`, weight 1).
 pub fn killed_by(world: &mut World, victim: Entity, killer: Entity) {
     let ids = |w: &World, e: Entity| w.get::<Player>(e).map(|p| p.userid);
     let (Some(v), Some(k)) = (ids(world, victim), ids(world, killer)) else {
         return;
     };
+    set_seen(world, k, v);
+    set_seen(world, v, k);
+    super::contacts_seen::set_relationship(world, victim, killer, kind::ENEMY, 1, false);
+}
+
+/// port: RelationshipManager.SetSeen — `owner`'s entry for `other` (added when missing) takes the
+/// realtime unless its type is None.
+pub fn set_seen(world: &mut World, owner: u64, other: u64) {
     let time = world.resource::<SimTime>().seconds();
-    let now = crate::sim::real_time(world, time);
-    for (owner, other) in [(k, v), (v, k)] {
-        let seen = super::contacts_clock::take_set_seen(world, owner, other, time).unwrap_or(now);
-        let mut c = world.get_resource_or_insert_with(Contacts::default);
-        let r = c.relation(owner, other, None);
-        if r.kind != kind::NONE {
-            r.last_seen = seen;
-        }
+    let seen = super::contacts_clock::take_set_seen(world, owner, other, time).unwrap_or_else(|| crate::sim::real_time(world, time));
+    let r = get_relations(world, owner, other);
+    if r.kind != kind::NONE {
+        world.resource_mut::<Contacts>().relation(owner, other, None).last_seen = seen;
     }
-    super::contacts_seen::set_relationship(world, victim, killer, kind::ENEMY, 1);
+}
+
+/// port: PlayerRelationships.GetRelations with its `FindByID` (awake or sleeping) — `owner`'s
+/// entry for `other`, added when missing, named after the player found; a copy.
+pub fn get_relations(world: &mut World, owner: u64, other: u64) -> Relation {
+    let name = crate::teams::find_player(world, other).and_then(|e| world.get::<Player>(e)).map(|p| p.name.clone());
+    world.get_resource_or_insert_with(Contacts::default).relation(owner, other, name.as_deref()).clone()
 }
 
 /// The manager entity (restored from the save; vanilla creates it with the server).

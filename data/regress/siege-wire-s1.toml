@@ -23,7 +23,7 @@ console = false
 "window.sav" = "b278fa561f8c6946f0fa66a97ee4acda6a858d651735fd594786d4c5467cee15"
 
 [expect]
-max_differ = 61
+max_differ = 59
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
@@ -81,6 +81,8 @@ absent = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
     "rpc rpc_wantsdismount missing update @ submarineduo.entity: -",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy arrow @ -: -",
@@ -125,12 +127,10 @@ causes = [
     "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsPush: refused",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
-    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_kick extra rpc client_domugshot @ clan_manager: -",
     "rpc server_overfishingcheck extra rpc client_domugshot @ fishing_rod.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
     "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_startdeploying missing rpc client_startdeploying @ electric.fairylights.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc serverfractionalreloadinsert missing rpc client_resetline @ m249.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
     "rpc serverrpc_underwearchange missing destroy @ -: -",

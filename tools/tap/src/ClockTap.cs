@@ -97,7 +97,7 @@ namespace Rsf.Tap
             new StringBuilder(200).Append(Head()).Append(",\"clock\":\"").Append(kind)
                 .Append("\",\"").Append(key).Append("\":").Append(id.ToString(CultureInfo.InvariantCulture));
 
-        private static StringBuilder Bits(this StringBuilder sb, string key, float v) =>
+        internal static StringBuilder Bits(this StringBuilder sb, string key, float v) =>
             sb.Append(",\"").Append(key).Append("\":").Append(((uint)BitConverter.SingleToInt32Bits(v)).ToString(CultureInfo.InvariantCulture));
 
         internal static void End(StringBuilder sb) => RandTap.Write(sb.Append('}').ToString());
@@ -207,11 +207,14 @@ namespace Rsf.Tap
 
         private static void LootPrefix() { }
 
-        /// loot: a LootContainer's refresh countdown started, its length as "dt".
+        /// loot: a LootContainer's refresh countdown started, its length as "dt" and the contents
+        /// SpawnLoot just made as "pairs" [uid, itemid as uint].
         private static Exception LootFinalizer(Exception __exception, LootContainer __instance)
         {
             if (!RandTap.OnMain || __instance?.net == null || _lootLength == null) return __exception;
-            End(Begin("loot", "ent", __instance.net.ID.Value).Bits("dt", (float)_lootLength.GetValue(__instance)));
+            var items = __instance.inventory?.itemList ?? new List<Item>();
+            var pairs = string.Join(",", items.Select(i => "[" + i.uid.Value.ToString(CultureInfo.InvariantCulture) + "," + ((uint)i.info.itemid).ToString(CultureInfo.InvariantCulture) + "]"));
+            End(Begin("loot", "ent", __instance.net.ID.Value).Bits("dt", (float)_lootLength.GetValue(__instance)).Append(",\"pairs\":[").Append(pairs).Append(']'));
             return __exception;
         }
 

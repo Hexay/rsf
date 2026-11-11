@@ -23,7 +23,7 @@ console = false
 "window.sav" = "c945c2c472c4a67f11392ae0d724f16769d0c03a65da35ed919c4bf3cce0a316"
 
 [expect]
-max_differ = 38
+max_differ = 36
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -69,6 +69,7 @@ absent = [
     "rpc rpc_pickupstart missing update @ lamb: -",
     "rpc sv_requestfile missing update @ lamb: -",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ transporthelipilot: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",

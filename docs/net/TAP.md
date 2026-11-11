@@ -94,7 +94,8 @@ realtime), `loot` per `StartLootRefreshCountdown` (`dt` = length), `dung` per du
 livestock-needs work queues batched per frame and dt (`ids`, needs `flags`) — pins
 `clock_ticks` (`rsf_server::clocks`, docs/server/PERSISTENCE.md § Disk form). `HerdTap.cs` adds
 the livestock FSM's decisions in the same format: `herd_state` (state entry + pose), `herd_flag`
-(a flag setter's change), `overgraze` spawns, `depleted_kill` (docs/server/ANIMALS.md § Livestock).
+(a flag setter's change), `overgraze` spawns, `depleted_kill`, `herd_familiar` (the senses'
+`AddFamiliarity` credit: `other` player, `dt` seconds) (docs/server/ANIMALS.md § Livestock).
 Clocks read while serializing (`SaveClockTap.cs`): `save_rt` per entity whose `Save` reads
 realtime (BasePlayer, ResearchTable, MixingTable, DudTimedExplosive, RelationshipManager) as `GetSaveCache` serializes it
 (`ent`, `rt` = `realtimeSinceStartup` bits; one blocking save spans ~50 ms), and `frames`, each
@@ -106,13 +107,16 @@ frames' Updates a save saw) — pins `clock_ticks.save_rt` (with `fi`, the frame
 2026-11-10): `until`, BasePlayer.Save's `timeUntilLoadingExpires` (`until` = the RealTimeUntil's
 target, `rt` = the realtime it read; a transpiler); SeenClockTap's `seen` (an
 `UpdateAcquaintancesFor`'s `lastSeenTime` writes, `pairs` [other SteamID, bits], joined onto its
-`relations` run), `set_seen` (a `SetSeen`'s write) and `save_seen` (a disk save's realtime per
+`relations` run, which then carries `seen`: replays take who it saw from `pairs`), `set_seen` (a `SetSeen`'s write) and `save_seen` (a disk save's realtime per
 `ToProto`, `rts` in serialization order) — `notify::contacts_clock`, `save_clock::loading_read`.
 `BodyTap.cs` (captures after 2026-11-10): `body`, a player's `eyes.bodyRotation` (`q`, f32 bits;
 `user`; `state` = the reading site: `PlayerInventory.GetDropVelocity`, `BasePlayer.GetDropVelocity`,
 `BasePlayer.CreateCorpse`, or `mark` for every player at each `rsf.mark`) — `entity::body_facing`;
 `save_body`, each dropped item, bag and corpse Rigidbody as `SaveRestore.Save` starts (`ent`,
-`pos`, `q`, `v`, `w`, `on` = sleeping): the save keeps Euler angles only (docs/server/PHYSX.md).
+`pos`, `q`, `v`, `w`, `on` = sleeping): the save keeps Euler angles only (docs/server/PHYSX.md);
+`launch`, each dropped item, bag and corpse as it spawns (`ent`, `item` = itemid or 0 for a
+corpse, world `pos`, `q`, `v`, `w`, `max` = mass bits; postfixes on `Item.Drop`,
+`ItemContainer.Drop`, `BasePlayer.CreateCorpse`, so a corpse's `v` precedes `OnKilled`'s push).
 The replay adds `save_rt_user` and `until_user` (each replayed player's `save_rt` by SteamID),
 `wall` (vanilla's wall − `Time.time` offsets, `warp::wall_offsets`: `Epoch.Current`) and
 `frame_lag` (its 1 ms packet delay).

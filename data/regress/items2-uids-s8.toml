@@ -23,11 +23,11 @@ console = false
 "window.sav" = "f9d08809cca06390163b7cfa713eab650f809b0f4f06883af290a8a3c691bd3f"
 
 [expect]
-max_differ = 29
+max_differ = 28
 max_unmapped = 3
 max_kicked = 16
 max_unequal_probes = 0
-max_state_diffs = 161
+max_state_diffs = 151
 absent = [
     "ConsoleCommand extra destroy hatchet.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -128,6 +128,8 @@ absent = [
     "rpc rpc_switch extra rpc client_setjustattacked @ simpleswitch_lightswitch: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy player @ -: -",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",

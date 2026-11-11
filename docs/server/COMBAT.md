@@ -323,7 +323,8 @@ second account's userid in CORPUS.md.
 - No weapon mods/attachments (`ProjectileWeaponMod`: silencers, burst mods, magazine/aim scales),
   gestures (`InGesture`), mounts/parents (`projectile_positionoffset`, parented player distance),
   NPC targets, water map (`WaterLevel.Test` is the ocean at rest), shields.
-- `ItemModProjectileMod` hits (explosive/incendiary ammo); `ServerUse` (turrets/NPCs).
+- `ItemModProjectileMod` hits (explosive/incendiary ammo); `ServerUse` for turrets (NPCs': pinned
+  replays only, docs/server/NPCS.md).
   (`remainInWorld` projectiles: § Bows and throwables, M5 W2.)
 - Gotcha fixed in M5 W2: `BaseProjectile.BurstToggle` is `Reserved6` = 0x4000 (was 0x1000,
   `Broken`).

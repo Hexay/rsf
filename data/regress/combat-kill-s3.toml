@@ -455,6 +455,9 @@ absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack extra rpc client_setjustattacked @ player: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc onfeedbackreport missing position generic_world @ -: -",
+    "rpc moveitem extra destroy @ -: MoveItem: no item #",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",

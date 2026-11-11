@@ -24,11 +24,11 @@ console = false
 "window.sav" = "f4a697f300825dbdc0f5932a3d5db8da699c61d54eddaf29d307774ac69b6107"
 
 [expect]
-max_differ = 62
+max_differ = 55
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 199
+max_state_diffs = 198
 absent = [
     "ConsoleCommand missing effect waterthrow3p @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
@@ -50,6 +50,13 @@ absent = [
     "rpc requestanimalstats extra update @ calfmale: -",
     "rpc rpc_pickupstart missing effect drink_generic @ soundlight.deployed: -",
     "rpc svdrink missing effect drink_generic @ waterwellstatic: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_hack missing effect decal_bullet_flesh_exit_01 @ codelockedhackablecrate: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "rpc server_adminupdateidentifier missing effect riflebullet @ drone.deployed: -",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_clearmapmarkers missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_openstorage missing effect riflebullet @ drone.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
@@ -64,8 +71,6 @@ causes = [
     "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy minigun.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
-    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc endhosting @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
@@ -88,7 +93,6 @@ causes = [
     'rpc moveitem extra spawn cactus-3 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc moveitem extra spawn junkpile_i @ -: player hurt: #.# type # health #.# [player #]",
     "rpc requestanimalstats extra update @ calfmale: player hurt: #.# type # health #.# [player #]",
-    "rpc rpc_hack missing effect decal_bullet_flesh_exit_01 @ codelockedhackablecrate: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_openfuel missing update @ magnetcrane.entity: -",
     "rpc rpc_pickupstart missing effect drink_generic @ soundlight.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_pump missing update @ waterwellstatic: -",
@@ -100,14 +104,10 @@ causes = [
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantspush extra spawn arcadeuser @ chippyarcademachine: RPC_WantsPush: refused",
     "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsMount: IsVisible(#)",
-    "rpc server_adminupdateidentifier missing effect riflebullet @ drone.deployed: -",
-    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
-    "rpc server_clearmapmarkers missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_setspinbutton missing rpc updateditemcontainer @ minigun.entity: -",
     "rpc setstrobe missing update @ strobelight: -",
     "rpc setstrobespeed missing update @ strobelight: -",
     "rpc startreload missing rpc updateditemcontainer @ m249.entity: -",
-    "rpc sv_openstorage missing effect riflebullet @ drone.deployed: -",
     "rpc sv_requestfile missing destroy sickle.entity @ building_planner.entity: -",
     "rpc sv_requestfile missing update @ magnetcrane.entity: -",
     "rpc svdrink missing effect drink_generic @ waterwellstatic: player hurt: #.# type # health #.# [player #]",

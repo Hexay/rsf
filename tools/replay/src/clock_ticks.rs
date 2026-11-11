@@ -78,6 +78,9 @@ pub struct Rec {
     pub v: Option<[u32; 3]>,
     #[serde(default)]
     pub w: Option<[u32; 3]>,
+    /// BodyTap launch: the dropped item's `itemid` (0: a bag or corpse).
+    #[serde(default)]
+    pub item: Option<i32>,
 }
 
 /// One tick as the server reads it (`rsf_server::clocks::pins::Tick`).
@@ -124,6 +127,8 @@ pub struct Tick {
     pub on: Option<bool>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub pairs: Vec<[u64; 2]>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub seen: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub other: Option<u64>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -136,6 +141,8 @@ pub struct Tick {
     pub v: Option<[u32; 3]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub w: Option<[u32; 3]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub item: Option<i32>,
 }
 
 /// The `clock` records of `rand.jsonl` next to `capture`, in file order; empty when there is none.
@@ -206,13 +213,15 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> Value {
                 state: r.state.clone(),
                 bit: r.bit,
                 on: r.on,
-                pairs: Vec::new(),
+                pairs: r.pairs.clone(),
+                seen: false,
                 other: r.other,
                 rts: r.rts.clone(),
                 until: r.until,
                 q: r.q,
                 v: r.v,
                 w: r.w,
+                item: r.item,
             };
             per.entry(ent.to_string()).or_default().push(tick);
         }
@@ -237,6 +246,7 @@ fn join_seen(out: &mut BTreeMap<&str, BTreeMap<String, Vec<Tick>>>, r: &Rec) {
     let run = out.get_mut("relations").and_then(|m| m.get_mut(&user.to_string())).and_then(|q| q.last_mut());
     if let Some(run) = run.filter(|t| t.tt == r.tt) {
         run.pairs.clone_from(&r.pairs);
+        run.seen = true;
     }
 }
 

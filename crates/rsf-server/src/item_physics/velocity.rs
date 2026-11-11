@@ -33,6 +33,29 @@ pub fn player_drop(world: &mut World, player: Entity) -> PVec3 {
     body_forward(world, player) * 4.0 + noise(world, "BasePlayer.GetDropVelocity")
 }
 
+/// port: BaseCorpse.SetupRigidBody's launch — `Vector3Ex.Range(-1, 1) + up` and
+/// `Vector3Ex.Range(-10, 10)`; their means, `up` and zero, when the site's draws are unrecorded.
+pub fn corpse_launch(world: &mut World) -> (PVec3, PVec3) {
+    const SITE: &str = "BaseCorpse.SetupRigidBody";
+    let up = rsf_physics::v3(0.0, 1.0, 0.0);
+    if !crate::rand::recorded(world, SITE) {
+        return (up, PVec3::ZERO);
+    }
+    let mut r = |a: f32, b: f32| crate::rand::range(world, SITE, a, b);
+    let v = rsf_physics::v3(r(-1.0, 1.0), r(-1.0, 1.0), r(-1.0, 1.0));
+    let w = rsf_physics::v3(r(-10.0, 10.0), r(-10.0, 10.0), r(-10.0, 10.0));
+    (rsf_physics::v3(v.x, v.y + 1.0, v.z), w)
+}
+
+/// port: BasePlayer.OnKilled's corpse push — `AddForce((attackNormal + up × 0.5).normalized ×
+/// 1, VelocityChange)` (player_corpse is no ragdoll); none without a HitInfo. A suicide's pooled
+/// HitInfo has `PointEnd` zero, so it pushes away from the world origin. Mounted deaths' ragdoll
+/// velocity is not added.
+pub fn corpse_push(info: Option<&crate::combat::hit::HitInfo>) -> Option<PVec3> {
+    let n = info?.attack_normal();
+    Some(rsf_physics::math::unity::normalized_managed(rsf_physics::v3(n.x, n.y + 0.5, n.z)))
+}
+
 /// port: BasePlayer.Die's active-item throw — `(x, 0.2, z).normalized × 3` from its two draws.
 pub fn death_throw(x: f32, z: f32) -> PVec3 {
     let v = rsf_physics::v3(x, 0.2, z);

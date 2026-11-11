@@ -26,7 +26,7 @@ max_differ = 36
 max_unmapped = 7
 max_kicked = 14
 max_unequal_probes = 0
-max_state_diffs = 237
+max_state_diffs = 229
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
@@ -91,6 +91,8 @@ absent = [
     "rpc server_setplayerrole missing rpc client_remotecancelledgesture @ clan_manager: ClanManager.Server_SetPlayerRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc startopendesigner missing destroy spear_wooden.entity @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "rpc switchammoto missing spawn spear_wooden.entity @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_onclientdemorecordingstatechanged missing rpc client_recievelocalrelationships @ -: AntiHack ProjectileHack: Not throwable (spear_wooden.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: player hurt: # type # health # [player #]",

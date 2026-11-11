@@ -154,12 +154,16 @@ connected player whose last update is ≥ 1 s old runs `UpdateAcquaintancesFor` 
 alive, awake players within 10 m get an entry; one it sees (occlusion frame cache, then
 `IsPlayerVisibleToUs`'s two-way rays) gains `ceil(age)` acquaintance weight up to 60 (none in a
 safe zone), asking `CLIENT_DoMugshot` when calm, facing (dot ≥ 0.6) and no mugshot is stored. A
-player killed by another makes the killer its enemy. Changed owners are sent their list
+player killed by a player makes the killer its enemy (a suicide adds a self entry). Contact RPCs
+(`notify::contacts_rpc`): `SERVER_ChangeRelationship` (entry made first, even for oneself; type 0
+forgets), `SERVER_UpdatePlayerNote`, `SERVER_SendFreshContacts`; looting a sleeping/incapacitated
+player makes it an acquaintance, then `SetSeen`. Relations keep .NET `Dictionary` order (a
+forgotten slot is refilled first, `contacts_list`). Changed owners are sent their list
 (`CLIENT_RecieveLocalRelationships`) by the manager's 5 s `SendRelationships` invoke; replays pin
 its phase (`rsf.pins` `contacts_phase`). Relations load from the manager's save record — gotcha: a
 botfarm window's save carries earlier scenarios' acquaintances, most at the cap; without them every
-nearby bot pair restarts and is re-sent every 5 s. Not ported: reputation, teams, mugshot uploads,
-notes, eviction at 128 contacts, the contact RPCs. A seen contact's saved `timeSinceSeen` is
+nearby bot pair restarts and is re-sent every 5 s. Not ported: reputation, teams, mugshot uploads
+(`SERVER_ReceiveMugshot`), eviction at 128 contacts, `wipecontacts`. A seen contact's saved `timeSinceSeen` is
 vanilla's `realtimeSinceStartup` read mid-frame (two contacts of one update differ by ~0.3 ms):
 captures after 2026-11-10 record each write (`notify::contacts_clock`, PERSISTENCE.md). batch-3 (2026-10-30): 111 relationship
 sends vs vanilla's 110 (missing keys 47 → 0, 16 extra: a send one 5 s cycle early or late), 80
@@ -295,7 +299,10 @@ chunk, a 65² sloped heightmap, two prefabs, one path).
   (non-finite, below terrain y -500, or past one world size beyond an edge) dies
   (`OnInvalidPosition`); a moved dropped item or body is killed. A junk tick right after an
   admin teleport sticks (AntiHack is off for 2 s) and kills the bot in vanilla. Not checked: the
-  scene's `worldBounds` (not extracted), DeepSea.
+  scene's `worldBounds` (not extracted), DeepSea. Where vanilla's `GetID` throws (y ≥ ~2.1e11,
+  `VisibilityGrid::get_id_throws`) we port the exception's aftermath: OnDied stops at the corpse
+  Spawn (id taken, items gone, nothing sent) and each RespawnAt stops after its first flags, so
+  the player stays dead until it leaves (hunt-15 s38).
 
 ## World entities (`+rsf.save`, `entity/saved.rs`, `entity/trees.rs`)
 

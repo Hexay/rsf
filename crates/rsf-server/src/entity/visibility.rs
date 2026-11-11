@@ -109,13 +109,23 @@ impl VisibilityGrid {
         self.layers.get(i).and_then(Option::as_ref)
     }
 
-    /// port: NetworkVisibilityGrid.PositionToLayer — no deep sea or cave-layer overrides yet (TODO).
-    /// Gotcha: past `int` range vanilla's `FloorToInt` wraps negative and the layer lookup
-    /// throws; here the top dungeon layer takes it (tools/fuzz: a tick at y = 1e30).
+    /// `PositionToLayer`'s dungeon index: negative where `10 + FloorToInt(..)` wraps (y ≥ ~2.1e11).
+    fn dungeon_layer(&self, y: f32) -> i32 {
+        let n = crate::math::mathf::floor_to_int((y - self.dungeons_threshold) / self.dungeons_interval);
+        (DUNGEON_LAYER as i32).wrapping_add(n).min(LAYERS as i32 - 1)
+    }
+
+    /// Whether vanilla's `GetID` (so `GetGroup`, `UpdateNetworkGroup`) throws at `pos`.
+    pub fn get_id_throws(&self, pos: Vec3) -> bool {
+        pos.y >= self.dungeons_threshold && self.dungeon_layer(pos.y) < 0
+    }
+
+    /// port: NetworkVisibilityGrid.PositionToLayer — no deep sea or cave overrides yet (TODO).
+    /// Where vanilla throws (`get_id_throws`, tools/fuzz: y = 1e30) the top layer takes it.
     pub fn position_to_layer(&self, pos: Vec3, terrain_y: f32, range: NetworkRange) -> usize {
         if pos.y >= self.dungeons_threshold {
-            let n = ((pos.y - self.dungeons_threshold) / self.dungeons_interval).floor() as usize;
-            return DUNGEON_LAYER.saturating_add(n).min(LAYERS - 1);
+            let i = self.dungeon_layer(pos.y);
+            return if i < 0 { LAYERS - 1 } else { i as usize };
         }
         let depth = pos.y - terrain_y;
         if depth < self.tunnels_threshold {

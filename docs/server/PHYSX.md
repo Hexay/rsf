@@ -1,0 +1,156 @@
+# Dropped bodies with PhysX (`item_physics::physx`, `+rsf.physx 1`, cargo feature `physx`)
+
+Off by default. The default build does not compile PhysX: rsf-physx is excluded from the
+workspace, and the feature needs `out/physx/src` (`tools/physx-fetch.sh`). Build with
+`--features physx` on rsf-server (`rsf-server/physx` from tools/replay). The C++ PhysX core
+compiles once per OUT_DIR (~1 min); after that, a shim change rebuilds only the shim.
+
+With the flag on, these are PhysX 4.1.2 bodies instead of the sphere
+(docs/server/METABOLISM.md § Dropped items), with vanilla's Rigidbody and colliders (`kinds`):
+- a `WorldItem` launch: `DroppedItem.SetupRigidbody` over the item's world model, layer 31;
+- a `DroppedItemContainer` (bag): the prefab's Rigidbody (mass 1, damping 1/3, ContinuousDynamic)
+  over its library colliders;
+- a `BaseCorpse` with a `corpses.json` box: `SetupRigidBody`'s box, mass 10, damping 0.5/0.5,
+  launched with its `Vector3Ex.Range` draws (`velocity::corpse_launch`; their means, `(0, 1, 0)`
+  and no spin, when the capture lacks the site). A player's corpse turns to `eyes.bodyRotation`.
+
+Saved bodies of these types join asleep, where they lie, once their cell is loaded.
+
+## Recorded inputs (captures after 2026-11-10, docs/net/TAP.md `BodyTap`)
+
+- **Body facing.** Drops fly along `eyes.bodyRotation` (`entity::body_facing`, ported: ServerInit's
+  transform, then each finalized tick that turned or validly moved; RespawnAt leaves it). A window's
+  save holds the transform, not the body, so a replay applies vanilla's `body` records (at each
+  `rsf.mark` and at each launch or corpse); a differing value logs at target `body_facing`.
+- **Corpse launch.** RandTap site `BaseCorpse.SetupRigidBody`. Ported: `OnKilled`'s
+  velocity-change push `(attackNormal + up·0.5).normalized` (`velocity::corpse_push`; the suicide's
+  pooled HitInfo is cleared, so it points at the world origin); a mounted player's velocity is not
+  added. Both paths apply it (`VelocityChange`: PhysX `addForce(eVELOCITY_CHANGE)`, sphere: added).
+- **Drop rotation.** Items with `AlignWorldModelOnDrop` (backpacks, a flag, the minigun ammo pack)
+  spawn at `Euler(WorldModelDropOffset) · Euler(0, LookRotation(v).y, 0)` (`world_item::drop_rotation`);
+  all others at identity.
+- **Launch records.** BodyTap `launch` (each dropped item's, bag's and corpse's spawn: pose,
+  velocities, `Time.time`). A client sees a drop only when it subscribes, possibly seconds late, so
+  the replay takes each recorded body's spawn time and place from it (`tools/replay` `launches`),
+  and a launch joins on vanilla's fixed-step grid (`physx::grid`). Ours' adds equal every record
+  bit for bit.
+- **Saved bodies.** Vanilla rounds through Euler on load (`BaseEntity.Load`), so live play keeps the
+  save's angles. A live save's in-memory quaternion is not its Euler angles (repro r2: 4 of 4 differ
+  by ulps), so a replay restores `save_body`'s pose, velocities and sleep state (`physx::saved`).
+- **Deployables are statics.** Piano, electrical branch and CCTV carry no Rigidbody (DropOracle
+  `nrb 0 0`, `crates/rsf-physx/data/drop-deployable-cases.txt`). In isolation piano-tumble is
+  bit-exact, piano-top 4 ulp (1e-8 m), the branch differs by the sleep step only, and CCTV's one
+  rotated child collider has a lossy scale 2 ulp off (the rotated-child gap, research/physx-spike.md
+  § Blockers).
+
+The scene follows research/physx-spike.md (§ Facts, § Sleep rule) and is created at the first
+fixed step that has a body. It holds:
+- the terrain heightfield and this map's world-generation meshes,
+- map placements, loaded per 32 m cell around each body,
+- entity colliders (`EntityColliders`) inside loaded cells, synced every step. A moved entity's
+  actors get `setGlobalPose`, as Unity syncs a moved static collider (no wake).
+
+Only layers that collide with layer 31 are added: Unity suppresses every other pair, so those
+neither touch nor count toward sleep.
+
+World models come from `out/physics/<build>/worldmodels.bin`, baked from every
+`*.worldmodel.prefab` and generic_world.prefab (`task physics:worldmodels`), looked up through
+items.json's `worldModelPrefab`, or the `worldModelOverrides` entry its amount reaches at
+launch (`Item.GetWorldModel`). An item without a world model uses generic_world.prefab; one
+without colliders is left where it is (`PhysxBody::Left`). The scene steps at `FIXED_DT` on
+`PhysicsClock`. An awake body's pose goes into `Transform` (rotation through
+`Quaternion.eulerAngles`), and its position tick sends it.
+
+## Merges (`on_touches`)
+
+`DroppedItem.ServerInit` adds `EntityCollisionMessage`, whose `OnCollisionEnter` calls
+`OnCollision` (→ `merge::on_collision` → `OnDroppedOn`). The filter shader asks for
+`eNOTIFY_TOUCH_FOUND` on dynamic–dynamic pairs (a report flag; the solver is unchanged), and
+`cpp/touches.cpp` collects each actor pair whose touch began (`rsf_physx::World::touches`).
+After each step every pair calls actor 0's `OnCollision`, then actor 1's, each skipped once
+either is destroyed (assumed Unity's per-pair dispatch order). A killed body leaves the scene at
+the next step (`bodies::remove_gone`). A replay with pins applies the recording's merges
+instead.
+
+## Buoyancy wakes (`buoyancy`)
+
+`Buoyancy.CheckSleepState` runs on bags and corpses every 5 ± 1 s. It puts a sleeping body to
+sleep and disables itself; at the next check, with a player within 100 m, it calls
+`Rigidbody.WakeUp`. So a resting bag stirs about every 10 s, and so does whatever touches it.
+That is why vanilla's bodies keep moving to a window's end. The interval draws are unrecorded:
+a replay wakes a bag or corpse where its recorded track starts moving after ≥ 0.6 s at rest.
+Without a replay, wakes are not modelled.
+
+## Replay reference
+
+In a replay, a body's recorded track (`item_tracks`) is kept as a reference and not followed
+(a saved body's from when PhysX takes it). When our body falls asleep, one `physx-rest` log line
+compares its pose and time with vanilla's last recorded pose. Target `physx_trace` (debug) logs
+each add, each awake body's step and each entity's statics.
+
+### Results (2026-11-10; `replay` with `--server "+rsf.physx 1"`, pins on)
+
+Dropped items (generic_world) per window, last rest against vanilla's last pose; c2c44b0 → now:
+
+| Window | Items | Bit-exact | < 1 mm | < 1 cm | < 10 cm | Median miss |
+|---|---|---|---|---|---|---|
+| itemphys-poses-s10 | 16 | 0 → 0 | 1 → 0 | 2 → 3 | 5 → 7 | 0.255 → 0.215 m |
+| itemphys-poses-s40 | 16 | 0 → 0 | 1 → 1 | 4 → 4 | 10 → 9 | 0.061 → 0.063 m |
+| deaths-woundroll-s15 | 13 | 0 → 0 | 2 → 2 | 4 → 4 | 6 → 5 | 0.140 → 0.140 m |
+| combat-kill-s3 | 18 → 20 | 0 → 0 | 0 → 0 | 9 → 9 | 14 → 16 | 0.015 → 0.015 m |
+| drops-backpack-s9 | 0 → 2 | – → 0 | – → 1 | – → 2 | – → 2 | – → 0.003 m |
+
+Bags (new): s10 12 (median 2 mm, 9 < 1 cm), s15 8 (median 2 mm), s9 2 (1 bit-exact).
+Corpses (new): s9 6 (5 < 1 cm), s10 4, s3 13 (median ~0.5 m: the launch draws).
+
+Where paths split (s10, research/physx-spike.md § Stage 6): the window's first drops leave
+with the wrong yaw (hidden `eyes.bodyRotation`), and every later item lands on a pile shaped by
+them, by corpses with unrecorded launches, and by saved bags whose exact quaternions the save
+does not hold.
+
+Stage 7 (body facing ported; those windows predate the records): s10 items median 0.215 →
+0.162 m (< 1 cm 3, < 10 cm 7), bags 12 (median 1.5 mm, 9 < 1 cm), corpses 4 (median 0.47 m);
+s40, s15 and s9 unchanged; s3 items 26 (9 < 1 cm, median 0.021 m), corpses 20 (median 0.51 m).
+Fresh repro windows on drops.txt (`out/botfarm/physx/r1`, `r2` with `--keep-bodies`), records
+used / stripped: r1 items 3 (median 0.339 m both: ours' ported facing already equals vanilla's
+at every use), corpses 2 (median 0.677 → 0.348 m with the launch draws); r2 (the mark record
+corrected ours' facing, 157° vs −95°): items 2 (median 0.048 m), corpses 3 (0.448 → 0.447 m),
+saved corpse 3e-4 m.
+
+Stage 8 (launch records, corpse push, drop rotation), stage 7 → now:
+
+| Window | Items (n, <1 cm, median) | Corpses (n, <1 mm, median) |
+|---|---|---|
+| physx/r1 | 3, 0, 0.339 → 0.339 m | 2, 0 → 1, 0.348 → 0.039 m |
+| physx/r2 | 2, 0, 0.048 → 0.048 m | 3, 1 → 3, 0.447 → 0.0004 m |
+| itemphys-poses-s10 | 16, 3 → 3, 0.162 → 0.135 m | 4, 0 → 0, 0.466 → 0.559 m |
+| itemphys-poses-s40 | 16, 4 → 4, 0.062 → 0.062 m | 1, 0 → 0, 0.161 → 0.157 m |
+| physx8/r1 (new, + backpack) | 5, 3, 0.008 m | 2, 2, 0.0000 m |
+| physx8/r2 (new) | 5, 4, 0.0045 m | 3, 2, 0.0002 m |
+
+s10 bags unchanged (12, 9 < 1 cm, median 1.5 mm). Old windows lack launch records (identity and
+spawn of late-seen drops stay wrong) and s10/s40 corpses lack a recorded kill direction. On the
+new windows every launch is exact.
+
+Stage 9 (shape pose through Unity's worldToLocal matrix, `rsf_physx::local_pose::unity`; material
+combine modes mapped), stage 8 → now:
+
+| Window | Items (n, <1 cm, median) | Corpses (n, exact, <1 mm, median) |
+|---|---|---|
+| physx8/r1 | 5, 3 → 3, 0.008 → 0.008 m | 2, 0 → 1, 2 → 2, 0.0000 m |
+| physx8/r2 | 5, 4 → 4, 0.0045 → 0.008 m | 3, 0 → 1, 2 → 2, 0.0002 → 0.0000 m |
+| itemphys-poses-s10 | 16, 3 → 3, 0.135 → 0.145 m | 4, 0, 0, 0.559 → 0.558 m |
+| itemphys-poses-s40 | 16, 4 → 4, 0.062 → 0.062 m | 1, 0, 0, 0.157 m |
+
+Bags unchanged (s10: 12, 9 < 1 cm, median 1.5 mm). Items still split at their first terrain
+contact, before any pile contact (research/physx-stage9.md).
+
+## Not done
+
+- Contacts drive no `PhysicsEffects`; replays pin them.
+- Water drag and `CheckValidPosition` are not modelled.
+- `AdjustCenterOfMassOnDrop` is not applied.
+- Staged entity colliders use stage 0.
+- Monument entities can be added twice: once as a placement part, once as an entity.
+- Vehicles are not bodies. Entity colliders under a kinematic Rigidbody are statics here.
+- A degenerate convex part fails to cook and is left out. Build 26139947's scrap heli has one.

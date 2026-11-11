@@ -21,8 +21,8 @@ console = false
 "window.sav" = "9cccae42f1a6f894f69c74227fc7412553275931d5c7a2f58c9a2dd2c18521fe"
 
 [expect]
-max_differ = 145
-max_unmapped = 13
+max_differ = 192
+max_unmapped = 31
 max_kicked = 7
 max_unequal_probes = 0
 max_state_diffs = 642
@@ -92,6 +92,26 @@ absent = [
     "rpc moveitem extra rpc client_setjustattacked @ -: MoveItem: no item #",
     "rpc rpc_wantsdismount extra rpc client_setjustattacked @ minicopter.entity: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing rpc signalfromserverex @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "ConsoleCommand extra destroy @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra destroy crate_normal_2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'ConsoleCommand extra rpc forcepositionto @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    'ConsoleCommand missing console echo @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
+    "ConsoleCommand missing destroy junkpile_a @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc updateloot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing spawn player_corpse @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
+    'rpc doplace extra destroy pistol_revolver.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    'rpc doplace missing destroy crate_tools @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
+    "rpc reqlighttoggleentity extra destroy pistol_revolver.entity @ -: player died: type None initiator # weapon # [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -189,4 +209,7 @@ accepted = [
     "spawned vehicles save mountPoints/socketIndex/simpleUID/camperModule and module health (state 928->668, differ 156->150); an AntiHack-attributed missing player spawn cause returns from the shifted pairing [fix-shapes] — let through: differ 152>148; state≠ 649>643",
     "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) — let through: cause back: rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "ServerFall port (casts + MovePosition per vanilla) shifts sleepers' network-group/AntiHack timing after teleports and respawns — let through: state≠ 642>641",
+    "the fixed PhysImpact miss on that action exposes its extra destroy player (AntiHack too_far log), same differ count — let through: cause back: ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "s38 port: our player dies on a junk y=1e30 tick that vanilla's batched frame undid with the next tick (replay split frames); vanilla's throw-aftermath now keeps ours dead — let through: differ 192>145; unmapped 31>13; cause back: ConsoleCommand missing destroy junkpile_d @ -: -; cause back: ConsoleCommand missing spawn player @ -: -; cause back: ConsoleCommand missing destroy crate_tools @ -: -",
+    "s38 port: our player dies on a junk y=1e30 tick that vanilla's batched frame undid with the next tick (replay split frames); vanilla's throw-aftermath now keeps ours dead [fix-s38] — let through: cause back: ConsoleCommand missing destroy junkpile_d @ -: -; cause back: ConsoleCommand missing spawn player @ -: -; cause back: ConsoleCommand missing destroy crate_tools @ -: -",
 ]

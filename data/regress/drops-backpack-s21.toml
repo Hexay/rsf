@@ -21,11 +21,11 @@ console = false
 "window.sav" = "6359349bdf78c3c4625bda3070232d174416c917daae88b2ec934af1b6e27467"
 
 [expect]
-max_differ = 105
+max_differ = 95
 max_unmapped = 7
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 784
+max_state_diffs = 778
 absent = [
     "rpc server_requestwaterclear extra spawn generic_world @ spraylinedecal: -",
     "rpc swaphotbar missing destroy building_planner.entity @ -: -",
@@ -255,11 +255,19 @@ absent = [
     "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
     "rpc server_startpulling missing rpc signalfromserverex @ catapult.entity: -",
     "rpc setmode missing destroy mobileinventory.entity @ microphonestand.deployed: -",
+    "rpc doimmediatedemolish missing rpc signalfromserverex @ fuel_storage: player hurt: # type # health #.# [player #]",
+    "rpc moveitem missing rpc signalfromserverex @ -: RustigeEgg.RPC_Spin: IsVisible(#.#)",
+    "rpc server_setenginestatus missing rpc signalfromserverex @ jackhammer.entity: -",
+    "rpc sv_requestfile missing rpc signalfromserverex @ rustigeegg_e.deployed: -",
+    "rpc svswitch missing rpc signalfromserverex @ recycler_static: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: RPC_WantsPush: refused",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: SprayCan.BeginFreehandSpray: CanSprayFreehand",
     "ConsoleCommand extra destroy beartrap @ -: -",
     "ConsoleCommand extra destroy lock.key @ -: -",
+    "ConsoleCommand extra destroy spinner.wheel.deployed @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy chainsaw.entity @ -: -",
     "ConsoleCommand missing destroy chainsaw.entity @ -: PlayerAttack: IsActiveItem failed",
@@ -292,13 +300,11 @@ causes = [
     "rpc changewallpaper missing rpc signalfromserverex @ spraycan.weapon: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
     "rpc clentitythrow missing update @ chainsaw.entity: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc doimmediatedemolish missing destroy beartrap @ beartrap: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc doimmediatedemolish missing rpc signalfromserverex @ fuel_storage: player hurt: # type # health #.# [player #]",
     "rpc doimmediatedemolish missing rpc signalfromserverex @ recycler_static: DismountPlayer: invalid dismount point, killing the player",
     "rpc itemcmd missing rpc signalfromserverex @ -: -",
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc milkcow extra update @ cow: -",
     "rpc moveitem extra destroy building_planner.entity @ -: -",
-    "rpc moveitem missing rpc signalfromserverex @ -: RustigeEgg.RPC_Spin: IsVisible(#.#)",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing spawn pistol_revolver.entity @ -: -",
     "rpc onplayerreported missing rpc signalfromserverex @ -: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
@@ -320,9 +326,7 @@ causes = [
     "rpc server_acceptinvitation missing rpc updateditemcontainer @ clan_manager: -",
     "rpc server_cancelinvitation missing rpc signalfromserverex @ clan_manager: -",
     "rpc server_openammo missing update @ catapult.entity: -",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: RPC_WantsPush: refused",
-    "rpc server_setenginestatus missing rpc signalfromserverex @ jackhammer.entity: -",
+    "rpc server_setenginestatus missing update @ jackhammer.entity: -",
     "rpc server_setentitycolour missing rpc signalfromserverex @ spraycan.weapon: -",
     "rpc server_setspinbutton missing update @ minigun.entity: -",
     "rpc server_startarming missing destroy chicken.corpse @ tincan.alarm.deployed: GrowableEntity.RPC_RemoveDying: not dying (growth not modelled)",
@@ -338,9 +342,7 @@ causes = [
     "rpc sv_requestfile missing destroy mobileinventory.entity @ bandage.entity: -",
     "rpc sv_requestfile missing rpc signalfromserverex @ m249.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile missing rpc signalfromserverex @ researchtable_deployed: -",
-    "rpc sv_requestfile missing rpc signalfromserverex @ rustigeegg_e.deployed: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ spraycan.weapon: -",
-    "rpc svswitch missing rpc signalfromserverex @ recycler_static: -",
     "rpc switchammoto missing rpc signalfromserverex @ m249.entity: -",
     "rpc switchammoto missing rpc updateditemcontainer @ pistol_revolver.entity: RPC #: IsActiveItem failed",
 ]

@@ -14,6 +14,8 @@ pub struct VanillaFrames {
     next: usize,
     /// The last step's time and the range it handed out (every per-frame system of a step gets it).
     taken: Option<(f64, usize)>,
+    /// How far [`take_started`] has handed out.
+    started: Option<usize>,
 }
 
 impl VanillaFrames {
@@ -42,7 +44,7 @@ impl VanillaFrames {
             .map(|k| (start.get(k + 1).copied().unwrap_or(start[k] + f64::from(dts[k])) + c.frame_lag, dts[k]))
             .collect();
         let next = super::save_clock::frame_index(world, world.get_resource::<crate::persist::clocks::LoadedAt>()?.time)?;
-        Some(Self { frames, next, taken: None })
+        Some(Self { frames, next, taken: None, started: None })
     }
 }
 
@@ -79,10 +81,7 @@ pub fn pending_before(world: &World, time: f32) -> Vec<f32> {
 /// once, in order; the same to every caller of one step); `None` without recorded frames or once
 /// past the last one.
 pub fn take_due(world: &mut World) -> Option<Vec<f32>> {
-    if !world.contains_resource::<VanillaFrames>() {
-        let f = VanillaFrames::build(world).unwrap_or_default();
-        world.insert_resource(f);
-    }
+    init(world);
     let now = world.resource::<crate::sim::SimTime>().now.as_secs_f64();
     let vanilla = vanilla_now(world);
     let mut f = world.resource_mut::<VanillaFrames>();
@@ -101,4 +100,28 @@ pub fn take_due(world: &mut World) -> Option<Vec<f32>> {
         f.next += 1;
     }
     Some(f.frames[from..f.next].iter().map(|&(_, dt)| dt).collect())
+}
+
+/// The `deltaTime`s of vanilla's frames begun by now and not handed out yet, the one whose
+/// packets ours handles now included (its `ServerCycle` runs after them); one caller, once per
+/// step. `None` as [`take_due`].
+pub fn take_started(world: &mut World) -> Option<Vec<f32>> {
+    init(world);
+    let vanilla = vanilla_now(world);
+    let mut f = world.resource_mut::<VanillaFrames>();
+    let from = f.started.unwrap_or(f.next);
+    let ended = vanilla.map_or(from.saturating_sub(1), |v| f.frames.partition_point(|&(at, _)| at <= v + FRAME_REACH));
+    if from >= f.frames.len() && ended >= f.frames.len() {
+        return None;
+    }
+    let to = (ended + 1).min(f.frames.len()).max(from);
+    f.started = Some(to);
+    Some(f.frames[from..to].iter().map(|&(_, dt)| dt).collect())
+}
+
+fn init(world: &mut World) {
+    if !world.contains_resource::<VanillaFrames>() {
+        let f = VanillaFrames::build(world).unwrap_or_default();
+        world.insert_resource(f);
+    }
 }

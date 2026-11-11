@@ -68,6 +68,32 @@ pub fn loot_countdown(world: &mut World, id: u64, min: f32, max: f32) -> Option<
     Some((started, len?))
 }
 
+/// The items of vanilla's refresh of `id` that `loot_countdown` takes next, as (uid, itemid)
+/// (`pairs`; empty unless recorded).
+pub fn loot_items(world: &World, id: u64) -> Vec<(u64, i32)> {
+    let now = now(world);
+    let at = |t: &Tick| t.tt.map_or(f32::NEG_INFINITY, f32::from_bits);
+    let Some(q) = world.get_resource::<SpawnPins>().and_then(|p| p.clocks.loot.get(&id.to_string())) else {
+        return Vec::new();
+    };
+    q.iter()
+        .find(|t| at(t) > now.loaded && at(t) >= now.game - LOOT_REACH)
+        .filter(|t| at(t) <= now.game + LOOT_REACH)
+        .map_or_else(Vec::new, |t| t.pairs.iter().map(|p| (p[0], p[1] as u32 as i32)).collect())
+}
+
+/// Vanilla's spoil jobs on item `vanilla` run on ours' `ours` (an item ours had to give another uid).
+pub fn alias_spoil(world: &mut World, vanilla: u64, ours: u64) {
+    let Some(mut p) = world.get_resource_mut::<SpawnPins>().filter(|_| vanilla != 0 && vanilla != ours) else {
+        return;
+    };
+    let c = &mut p.clocks;
+    c.spoil_alias.insert(vanilla, ours);
+    if let Some(early) = c.spoil_pending.remove(&vanilla) {
+        c.spoil_pending.entry(ours).or_default().extend(early);
+    }
+}
+
 /// port: LivestockAnimal.DropDung's timer restart — the last recorded dung timer start of `id`
 /// after the load and by `save`, as (`Time.time` at the start, duration). The dung item itself is
 /// not dropped (TODO: `SpawnDung`'s world item).
@@ -144,17 +170,24 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
         .filter_map(|(_, uid, t)| Some((c.spoil_alias.get(&uid).copied().unwrap_or(uid), t.dt()?)))
         .collect();
     spoil::spoil(world, &mut c.spoil_pending, &jobs);
-    for (_, id, tick) in due(&mut c.needs, now) {
+    let familiar = c.familiar_recorded();
+    for (at, id, tick) in due(&mut c.needs, now) {
         let (Some(e), Some(dt)) = (entity(world, id), tick.dt()) else { continue };
         let Some(f) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).and_then(|p| p.fields.livestock.as_ref()) else {
             continue;
         };
         let needs = c.animals.entry(id).or_insert_with(|| queues::loaded_needs(world, e));
         queues::tick_needs(needs, f, &tick, dt);
-        // LivestockNeedsQueue.RunJob: TickFamiliarity and TickFrailty are not ported.
+        // LivestockNeedsQueue.RunJob: TickFrailty is not ported.
         if !crate::livestock::milk::animal_dead(world, e) {
+            if familiar {
+                crate::livestock::familiarity::tick(world, e, at, dt);
+            }
             crate::livestock::lead::tick_lead(world, e);
         }
+    }
+    for (at, id, tick) in due(&mut c.herd_familiar, now) {
+        crate::livestock::familiarity::add_pinned(world, id, at, &tick);
     }
     for (_, id, tick) in due(&mut c.vending, now) {
         let (Some(e), Some(dt)) = (entity(world, id), tick.dt()) else { continue };
@@ -174,6 +207,7 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
     }
     for (_, id, tick) in due(&mut c.herd_pose, now) {
         crate::livestock::save_pose::cache(c, id, &tick);
+        crate::livestock::familiarity::cache(world, id);
     }
     for (_, id, tick) in due(&mut c.overgraze, now) {
         crate::livestock::overgrazed::spawn_pinned(world, id, &tick);

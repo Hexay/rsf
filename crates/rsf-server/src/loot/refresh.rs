@@ -100,10 +100,30 @@ pub fn load(world: &mut World, e: Entity, disk: &ProtoEntity) {
     };
     let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|s| s.live_save);
     match disk.loot_container.as_deref() {
+        Some(lc) if resume_recorded(world, e, lc.countdown_time_remaining) => {}
         Some(lc) => start(world, e, &t, Some(lc.countdown_time_remaining)),
         None if t.initial_loot_spawn && !live => start(world, e, &t, None),
         None => {}
     }
+}
+
+/// A live save's countdown as vanilla kept running it, when its save was recorded (`save_loot`,
+/// matched by the saved remainder): its unsaved start and length, not a restart at the load, so
+/// what is left later rounds as vanilla's `length − (now − started)`.
+fn resume_recorded(world: &mut World, e: Entity, saved: f32) -> bool {
+    let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else {
+        return false;
+    };
+    let rec = world.get_resource::<crate::gather::pins::SpawnPins>().and_then(|p| {
+        let u = p.clocks.save_loot.get(&id.to_string())?.iter().find_map(|t| t.unsaved.filter(|u| u[2] == saved.to_bits()))?;
+        Some((f32::from_bits(u[0]), f32::from_bits(u[1])))
+    });
+    let Some((started, length)) = rec else {
+        return false;
+    };
+    let delay = started + length - world.resource::<crate::sim::SimTime>().seconds();
+    invoke::schedule(world, e, Invoke::SpawnLoot(Countdown { started, length }), delay);
+    true
 }
 
 /// The countdown `SpawnLoot` starts after populating a new container (`LootContainer.ServerInit`);
@@ -166,8 +186,17 @@ pub fn spawn_loot(world: &mut World, e: Entity) {
         crate::building::pay::remove_item(world, &item);
     }
     c.dirty = true;
+    let vanilla = world.get::<Networkable>(e).map(|n| crate::clocks::loot_items(world, n.id.0)).unwrap_or_default();
+    if let Some(&(uid, _)) = vanilla.first() {
+        world.resource_mut::<crate::entity::NetIds>().take_next_as(uid);
+    }
     let scope = draw_scope(world, e);
     crate::rand::with_scope(world, scope, |w| super::spawn_loot(w, prefab, &mut c));
+    // Vanilla's spoil jobs key on its uids: only an item-for-item match takes them over.
+    if c.items.iter().map(|i| i.itemid).eq(vanilla.iter().map(|v| v.1)) {
+        let pairs: Vec<(u64, u64)> = vanilla.iter().zip(&c.items).map(|(v, i)| (v.0, i.uid)).collect();
+        pairs.into_iter().for_each(|(v, o)| crate::clocks::alias_spoil(world, v, o));
+    }
     crate::clocks::refrigerate_food(world, e, &mut c);
     world.entity_mut(e).insert(LootInventory(c));
     if let Some(t) = table(world, e).filter(refreshes) {

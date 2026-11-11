@@ -7,6 +7,7 @@
 pub mod corpse;
 pub mod damage;
 pub mod pins;
+pub mod shots;
 pub mod spawn;
 pub mod throws;
 

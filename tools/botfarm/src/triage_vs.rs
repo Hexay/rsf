@@ -147,17 +147,18 @@ pub fn prereplay(cfg: &Config, run: &Path, n: u32, report: &Value) -> Result<(),
     rerun(cfg, RunInfo::load(run).as_ref(), run, n, report, &old, &format!("replay-{}", tag(&old, &bins)))
 }
 
-/// Replays `s<n>` with `old` into `s<n>/<sub>`, with the flags the run used.
+/// Replays `s<n>` with `old` into `s<n>/<sub>`, with the flags the run used but `old`'s colliders.
 pub fn rerun(cfg: &Config, ri: Option<&RunInfo>, dir: &Path, n: u32, c: &Value, old: &Path, sub: &str) -> Result<(), String> {
     let sdir = dir.join(format!("s{n}"));
     let map = triage::window_map(dir, &sdir);
     let ids = ri.map_or_else(|| triage::report_ids(c), |ri| ri.ids.clone());
+    let colliders = archive::colliders_for(cfg, old).unwrap_or_else(|| ri.map_or(&cfg.colliders, |ri| &ri.colliders).clone());
     let job = replay::Job {
         exe: old,
         dir: &sdir,
         n,
         map: map.as_deref(),
-        colliders: ri.map_or(&cfg.colliders, |ri| &ri.colliders),
+        colliders: &colliders,
         ids: &ids,
         timeout: Duration::from_secs(u64::from(cfg.replay_timeout)),
         console: c["console"].is_object(),

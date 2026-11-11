@@ -23,7 +23,7 @@ console = false
 "window.sav" = "770ab8bea93b7d42715d6e44fef7f551f32d28c1090c5530de45f828aba0f610"
 
 [expect]
-max_differ = 107
+max_differ = 102
 max_unmapped = 15
 max_kicked = 0
 max_unequal_probes = 0
@@ -82,6 +82,10 @@ absent = [
     "rpc dodrink extra destroy mobileinventory.entity @ smallwaterbottle.entity: -",
     "rpc moveitem missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc servertoggleplay extra update @ boomboxportable.weapon: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: eat → #: no corpse there",
+    "rpc moveitem missing rpc signalfromserverex @ -: player hurt: #.# type # health # [player #]",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: player hurt: #.# type # health #.# [player #]",

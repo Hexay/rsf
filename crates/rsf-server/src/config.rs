@@ -60,6 +60,8 @@ pub struct ServerConfig {
     pub probes: Option<crate::probe::ProbeConfig>,
     /// `rsf.query` (true): answer Steam A2S_INFO queries (`net::query`).
     pub query: bool,
+    /// `rsf.physx` (cargo feature `physx`): dropped items are PhysX bodies (`item_physics::physx`).
+    pub physx: bool,
     /// `server.queryport`; 0 (vanilla's default) answers on the game port.
     pub query_port: u16,
     /// `rsf.save <path>`: a vanilla `.sav` of this map whose world entities are restored.
@@ -142,6 +144,7 @@ impl ServerConfig {
             capture: None,
             probes: None,
             query: true,
+            physx: false,
             query_port: 0,
             save: None,
             truth: PathBuf::from(DEFAULT_TRUTH),
@@ -200,9 +203,7 @@ impl ServerConfig {
                 "server.favoritesendpoint" => cfg.favorites_endpoint = value,
                 "server.maxplayers" => cfg.max_players = value.parse().map_err(|e| bad(&e))?,
                 "nexus.endpoint" => cfg.nexus_endpoint = value,
-                "server.playertimeout" => {
-                    cfg.player_timeout = Duration::from_secs(value.parse().map_err(|e| bad(&e))?)
-                }
+                "server.playertimeout" => cfg.player_timeout = Duration::from_secs(value.parse().map_err(|e| bad(&e))?),
                 "rsf.map" => cfg.map = value.into(),
                 "rsf.maxconnectionsperip" => {
                     cfg.max_connections_per_ip = value.parse().map_err(|e| bad(&e))?
@@ -216,6 +217,7 @@ impl ServerConfig {
                 "rsf.capture" => cfg.capture = Some(value.into()),
                 "rsf.probes" => cfg.probes = Some(crate::probe::ProbeConfig::load(Path::new(&value))?),
                 "rsf.query" => cfg.query = flag()?,
+                "rsf.physx" => cfg.physx = flag()? && (cfg!(feature = "physx") || Err(bad(&"needs the physx feature"))?),
                 "rsf.save" => cfg.save = Some(value.into()),
                 "rsf.truth" => cfg.truth = value.into(),
                 "server.identity" => cfg.identity = value,
@@ -235,9 +237,7 @@ impl ServerConfig {
                     cfg.director = Some(f);
                     cfg.director_path = Some(value.into());
                 }
-                "rsf.building" => {
-                    cfg.building = (!value.eq_ignore_ascii_case("none")).then(|| value.into())
-                }
+                "rsf.building" => cfg.building = (!value.eq_ignore_ascii_case("none")).then(|| value.into()),
                 "rsf.combat" => {
                     cfg.combat = (!value.eq_ignore_ascii_case("none")).then(|| value.into())
                 }

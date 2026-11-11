@@ -39,6 +39,7 @@ absent = [
     "rpc doplace extra destroy building_planner.entity @ building_planner.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack extra destroy building_planner.entity @ player: -",
     "rpc rpc_pickupstart extra destroy building_planner.entity @ xmas.advanced.lights.deployed: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

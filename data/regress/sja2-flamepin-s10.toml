@@ -23,11 +23,11 @@ console = false
 "window.sav" = "a7d4e45fd10833ffb4962f885c079d9ed0e4299bce5ba9c7a99d53f68ed9b9c4"
 
 [expect]
-max_differ = 113
+max_differ = 104
 max_unmapped = 11
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 279
+max_state_diffs = 277
 absent = [
     "ConsoleCommand extra console echo @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -80,6 +80,14 @@ absent = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing position generic_world @ -: player hurt: #.# type # health # [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc dodrop missing rpc signalfromserverex @ cassetterecorder.weapon: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
+    "rpc itemcmd missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
+    "rpc server_removeping missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
+    "rpc server_setcolor missing rpc signalfromserverex @ clan_manager: player hurt: # type # health #.# [player #]",
+    "rpc sv_requestfile missing rpc signalfromserverex @ cassetterecorder.weapon: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: player hurt: # type # health #.# [player #]",

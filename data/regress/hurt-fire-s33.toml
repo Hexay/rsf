@@ -23,11 +23,11 @@ console = false
 "window.sav" = "2e9a66c80806cdab7f94b7310bbb4635c95a633958ea88c3c844d73052446739"
 
 [expect]
-max_differ = 34
+max_differ = 33
 max_unmapped = 3
 max_kicked = 10
 max_unequal_probes = 736
-max_state_diffs = 125
+max_state_diffs = 122
 absent = [
     "ConsoleCommand extra effect fire @ -: -",
     "ConsoleCommand missing effect fire @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -114,6 +114,7 @@ absent = [
     "rpc rpc_wantsdismount missing destroy fireball @ slotmachine: AntiHack ProjectileHack: Not throwable (rock.entity)",
     "ConsoleCommand missing spawn fireball @ -: player hurt: #.# type # health #.# [player #]",
     "World missing spawn fireball @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
 ]
 causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

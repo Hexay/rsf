@@ -68,9 +68,10 @@ fn server_fall(world: &mut World, e: Entity, now: f32) {
         return;
     }
     let Some(mut fall) = p.fall else { return };
-    let num = now - fall.last;
-    fall.last = now;
-    fall.next = now + TICK;
+    // Gotcha: on the invoke's clock, not ours: the first run (delay 0) sees Time.time - lastFallTime = 0.1.
+    let num = fall.next - fall.last;
+    fall.last = fall.next;
+    fall.next += TICK;
     fall.velocity += GRAVITY * 2.5 * 0.5 * num;
     let num5 = (fall.velocity * num).abs();
     let position: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into());

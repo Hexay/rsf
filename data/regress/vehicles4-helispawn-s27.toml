@@ -24,11 +24,11 @@ console = false
 "window.sav" = "07e31eb39d02ba680336eee4a0c82e3ae6dff488b2cc1e31c1050fbfed16e4cf"
 
 [expect]
-max_differ = 72
+max_differ = 71
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 307
-max_state_diffs = 194
+max_state_diffs = 193
 absent = [
     "ConsoleCommand extra destroy easter_basket.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy hatchet.entity @ -: -",
@@ -190,6 +190,8 @@ absent = [
     "rpc rpc_changefilters missing update @ industrialconveyor.deployed: -",
     "rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: -",
     "rpc server_requestmarkers missing rpc rpcsyncjoints @ -: -",
+    "ConsoleCommand missing effect pistolbullet @ -: player hurt: # type # health #.# [player #]",
+    "rpc playerattack missing effect decal_bullet_flesh_entry_01 @ player: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",

@@ -1,0 +1,35 @@
+note = "save_loot: loaded countdowns resume vanilla's start/length (15 countdown rows → 0)"
+source = "out/botfarm/loot-repro/r2"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "a4b8442de9d9faa37e2a31027054e89589e043247c6a4c10c431601933d7178c"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "fef5e2505d815f10e906440b4fe789b9e0aec0132b755cb2699cfaed0e29dd4b"
+"tap.jsonl" = "c66887d42600d0450323c327de6034a3e969536d30a1a14d4e8016ed976e130f"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "508aec10a7b012a5875c6e9f6d0166a71590f94a29b7161fd31529c6fcb1dee7"
+"window.end.sav" = "68827000a31908e04e0c3cb6f62841c1a7c0638700cba7f9a9d49b8457835c0a"
+"window.sav" = "973c76b3a6aa8a02b92ddc6b14a9cb84b3fe13212d9d6cb9b37a85e49a2e36b2"
+
+[expect]
+max_differ = 3
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 72
+absent = [
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc doplace missing effect decal_bullet_flesh_entry_01 @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
+]
+causes = [
+    "ConsoleCommand missing rpc directionaldamage @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc doplace missing rpc directionaldamage @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
+]

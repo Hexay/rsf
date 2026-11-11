@@ -24,11 +24,11 @@ console = false
 "window.sav" = "1a2cd8f6235b854c39d0891a79ad0ebe706f0c28a8c3e640451071dc4e7aa09e"
 
 [expect]
-max_differ = 46
+max_differ = 31
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 235
+max_state_diffs = 231
 absent = [
     "ConsoleCommand missing destroy hull_square @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: RPC_StartClimb: not mounted",
@@ -113,11 +113,26 @@ absent = [
     "rpc playerattack missing effect confetticannon blast @ player: -",
     "rpc playerattack missing effect generic1 @ player: -",
     "rpc sv_requestfile missing effect confetticannon blast @ militaryflamethrower.entity: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
+    "rpc extinguish missing rpc signalfromserverex @ flashlight.entity: -",
+    "rpc itemcmd missing rpc signalfromserverex @ -: -",
+    "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc milkcow missing rpc signalfromserverex @ cow: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
+    "rpc playerattack missing rpc signalfromserverex @ item_drop_backpack: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc rpc_assist missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_openloot missing rpc signalfromserverex @ submarinetorpedostorage: AntiHack ProjectileHack: Not throwable (flashlight.entity)",
+    "rpc rpc_pickupstart missing rpc signalfromserverex @ cow: -",
+    "rpc rpc_wantsmount missing rpc signalfromserverex @ dartboard.mountable: RPC_WantsMount: IsVisible(#)",
+    "rpc rpc_wantsmount missing rpc signalfromserverex @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: -",
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy woodenshield.entity @ -: -",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: -",
     "ConsoleCommand extra spawn reinforcedwoodshield.entity @ -: -",
@@ -129,28 +144,14 @@ causes = [
     "ConsoleCommand missing effect generic1 @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc clientongamestarted @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
-    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "rpc broadcastsignalfromclient missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
     "rpc broadcastsignalfromclient missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
-    "rpc extinguish missing rpc signalfromserverex @ flashlight.entity: -",
-    "rpc itemcmd missing rpc signalfromserverex @ -: -",
-    "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc milkcow missing rpc signalfromserverex @ cow: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
     "rpc performancereport extra spawn codelockedhackablecrate_ghostship @ -: -",
     "rpc playerattack missing effect confetticannon blast @ player: player hurt: # type # health # [player #]",
     "rpc playerattack missing effect generic1 @ player: player hurt: # type # health # [player #]",
-    "rpc playerattack missing rpc signalfromserverex @ item_drop_backpack: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
-    "rpc rpc_assist missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ industrialcrafter.deployed: -",
-    "rpc rpc_openloot missing rpc signalfromserverex @ submarinetorpedostorage: AntiHack ProjectileHack: Not throwable (flashlight.entity)",
-    "rpc rpc_pickupstart missing rpc signalfromserverex @ cow: -",
     "rpc rpc_startclimb missing update @ player: RPC_StartClimb: not mounted",
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
-    "rpc rpc_wantsmount missing rpc signalfromserverex @ dartboard.mountable: RPC_WantsMount: IsVisible(#)",
-    "rpc rpc_wantsmount missing rpc signalfromserverex @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",

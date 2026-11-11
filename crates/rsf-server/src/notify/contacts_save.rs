@@ -16,16 +16,14 @@ pub fn save(world: &World, info: SaveInfo, msg: &mut ProtoEntity) {
     };
     let id = msg.base_networkable.as_ref().map_or(0, |n| n.uid.0);
     let now = crate::clocks::save_clock::save_realtime(world, id, info.time).unwrap_or_else(|| crate::sim::real_time(world, info.time));
-    let lists = || c.order.iter().map(|o| c.owners.get(o).map_or(&[][..], Vec::as_slice));
-    let n = lists().map(<[_]>::len).sum();
+    let n = c.owners.values().map(|l| l.len()).sum();
     let mut reads = super::contacts_clock::save_reads(world, id, info.time, n).unwrap_or_default().into_iter();
     rm.relationships = c
         .order
         .iter()
-        .zip(lists())
-        .map(|(&owner, l)| RelationshipManagerPlayerRelationships {
+        .map(|&owner| RelationshipManagerPlayerRelationships {
             player_id: owner,
-            relations: l.iter().map(|r| r.to_proto(reads.next().unwrap_or(now))).collect(),
+            relations: c.owners.get(&owner).into_iter().flat_map(|l| l.iter()).map(|r| r.to_proto(reads.next().unwrap_or(now))).collect(),
         })
         .collect();
 }

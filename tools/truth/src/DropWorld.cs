@@ -33,8 +33,37 @@ namespace Rsf.Truth
             {
                 sb.Append("near ").Append(n.GetType().Name).Append(' ').Append(n.name.Replace(' ', '_')).Append(' ').Append(n.gameObject.layer);
                 DropOracle.V(sb, n.bounds.min); DropOracle.V(sb, n.bounds.max); sb.Append('\n');
-                if (!(n is TerrainCollider)) DropOracle.Col(sb, null, n, "ncol " + SceneDump.Owner(n));
+                if (!(n is TerrainCollider)) { DropOracle.Col(sb, null, n, "ncol " + SceneDump.Owner(n)); Rb(sb, n); }
             }
+        }
+
+        /// `nrb <has attachedRigidbody> <isKinematic>` after an `ncol`: kinematic colliders are
+        /// PxRigidDynamic actors, not statics.
+        public static void Rb(StringBuilder sb, Collider c)
+        {
+            var rb = c.attachedRigidbody;
+            sb.Append("nrb ").Append(rb != null ? 1 : 0).Append(' ').Append(rb != null && rb.isKinematic ? 1 : 0).Append('\n');
+        }
+
+        /// `prefab:` ground: `path,qx,qy,qz,qw,scale` (hex f32, '|' = space) spawned at `at`.
+        public static BaseEntity SpawnProp(string spec, Vector3 at)
+        {
+            var w = spec.Split(',');
+            float H(int i) => BitConverter.Int32BitsToSingle((int)uint.Parse(w[i], System.Globalization.NumberStyles.HexNumber));
+            var e = GameManager.server.CreateEntity(w[0].Replace('|', ' '), at, new Quaternion(H(1), H(2), H(3), H(4)));
+            e.transform.localScale = Vector3.one * H(5);
+            e.Spawn();
+            return e;
+        }
+
+        /// The body's start over a prop: offset (x, z) from it, `offset.y` above the first hit below.
+        public static Vector3 Above(BaseEntity prop, Vector3 offset)
+        {
+            var p = prop.transform.position;
+            var from = new Vector3(p.x + offset.x, p.y + 100f, p.z + offset.z);
+            if (!Physics.Raycast(from, Vector3.down, out var hit, 200f, ~0, QueryTriggerInteraction.Ignore))
+                throw new Exception("nothing under the prop offset " + offset);
+            return new Vector3(from.x, hit.point.y + offset.y, from.z);
         }
 
         /// `auto@x,z[,filter]`: the (x, z) of the bounds centre of the nearest collider (within

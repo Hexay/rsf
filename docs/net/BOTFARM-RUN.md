@@ -57,7 +57,13 @@ and the report row follow when it lands.
    (docs/truth/LINUX-INSTALL.md § Console and capture).
    `-Command`, not `-File`: with `-File` the owner list arrives as one string.
    Before deploying, botfarm waits (up to 30 min) while any RustDedicated from that install runs:
-   the install is shared with other sessions. Ready = `Server startup complete` in its server.log.
+   the install is shared with other sessions. Ready = `Server startup complete` in its server.log,
+   then 15 s (`POST_LOAD_SETTLE`): the loaded save's post-load invokes (ElectricGenerator's
+   `ForcePuzzleReset` 4 s after load: every unoccupied monument puzzle killed and respawned,
+   oilrig RHIBs too) must fire before the first window's `window.sav`. hunt-14's lane-first
+   windows s1–s3 opened ~2 s early: 21 `puzzleReset.danglingSpawnedInstances` + 15
+   `smallboatpassenger` state rows each that no replay of a `.sav` can pin (the respawns are
+   mostly off the wire and over the probe cap).
    The world's `.map` is copied to `vanilla-<k>/` under its own name (rsf-server reads the seed
    from it) for the bots' `--map` and the replays. Its rally spots are computed once per map and
    collider bake (`rsf-client rallies --map … --colliders …` → `out/botfarm/rallies-<map>.json`,
@@ -212,7 +218,9 @@ Rationale: research/divergence-tooling.md § 3.
   `botfarm archive --exe <path> --commit <sha>`. A dirty build is recorded but not archived.
 - **`botfarm triage <run> --vs <prev>`** (under the gate lock): each scenario with the same template
   and seed in both runs (`--only` to narrow) is replayed with prev's binary (`run.json`, else
-  `--vs-bin`) into `s<n>/replay-<commit10>/` (kept as a cache; pins/ours.jsonl/server.log dropped).
+  `--vs-bin`) into `s<n>/replay-<commit10>/` (kept as a cache; pins/ours.jsonl/server.log dropped),
+  with the colliders the newest `run.json` of that binary used (`archive::colliders_for`: a
+  binary from before colliders4.bin rejects its magic), else the new run's.
   Its end save is re-judged once by the current `replay statediff --report` (same differ + allow-list on every side).
   Per cause: prev = prev run, prev bin = new captures on the old binary, new = new run. vanilla Δ =
   prev bin − prev, ours Δ = new − prev bin, verdict `vanilla`/`ours`/`mixed`, largest change first →

@@ -38,6 +38,7 @@ fn seen_writes_join_their_run_and_save_reads_keep_their_order() {
     let seen = Rec { user: Some(76), pairs: vec![[77, 10]], ..rec(13.0, "seen", None, vec![], None) };
     let v = clock_ticks(&[rel, seen], 10.0);
     assert_eq!(v["relations"]["76"][0]["pairs"], json!([[77, 10]]));
+    assert_eq!(v["relations"]["76"][0]["seen"], json!(true));
     assert_eq!(v["seen"], Value::Null);
     let reads = Rec { rts: vec![3, 4], ..rec(14.0, "save_seen", Some(5), vec![], None) };
     let until = Rec { until: Some(6), rt: Some(7), ..rec(14.0, "until", Some(8), vec![], None) };
