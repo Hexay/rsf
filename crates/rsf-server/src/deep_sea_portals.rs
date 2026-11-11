@@ -18,6 +18,7 @@ const ISLAND_DISTANCE: f32 = 750.0;
 /// `vehicle.world_boundary_force_start_distance - world_boundary_force_offset` (defaults).
 const BOUNDARY: f32 = 100.0 - 25.0;
 
+#[crate::probe::hit]
 /// port: DeepSeaManager.GetEntrancePortalBounds(depth 300) — the center's distance from the
 /// origin and the width.
 fn entrance_bounds(size: f32) -> (f32, f32) {
