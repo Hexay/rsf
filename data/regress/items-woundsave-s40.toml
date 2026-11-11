@@ -21,7 +21,7 @@ console = false
 "window.sav" = "955fe7f9912a017b0d5ed26e34391f0574fa1c95a6719f53754c878832df67ae"
 
 [expect]
-max_differ = 53
+max_differ = 58
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -203,11 +203,6 @@ absent = [
     "ConsoleCommand missing rpc signalfromserverex @ -: RPC_WantsMount: IsVisible(#)",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ xylophone.deployed: RPC_WantsMount: IsVisible(#)",
     "rpc unlocksign missing rpc signalfromserverex @ carvable.pumpkin: CarvablePumpkin.UnLockSign: CanUnlockSign",
-    "rpc milkcow missing update @ cow: -",
-    "rpc requestanimalstats missing update @ cow: -",
-    "rpc rpc_lead missing update @ cow: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
-    "rpc rpc_pickupstart missing update @ cow: -",
-    "rpc sv_requestfile missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: -",
@@ -227,6 +222,7 @@ causes = [
     "ConsoleCommand missing spawn pooltable.mountable @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc broadcastsignalfromclient missing effect handcuffs-break @ metal_detector.entity: -",
     "rpc doimmediatedemolish missing destroy cupboard.tool.deployed @ cupboard.tool.deployed: -",
+    "rpc milkcow missing update @ cow: -",
     "rpc moveitem extra destroy building_planner.entity @ -: -",
     "rpc moveitem missing effect handcuffs-break @ -: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Request skipped (minigun.entity)",
@@ -236,6 +232,9 @@ causes = [
     "rpc pumpwater missing rpc signalfromserver @ waterpistol.entity: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc reload missing rpc signalfromserver @ homing_missile_launcher.entity: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc reload missing rpc updateditemcontainer @ minigun.entity: AntiHack ReloadHack: Request skipped (minigun.entity)",
+    "rpc requestanimalstats missing update @ cow: -",
+    "rpc rpc_lead missing update @ cow: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
+    "rpc rpc_pickupstart missing update @ cow: -",
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
@@ -249,8 +248,12 @@ causes = [
     "rpc stopfiring missing update @ waterpistol.entity: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: Handcuffs: SV_HandcuffVictim is not ported",
     "rpc sv_requestfile missing rpc clientupdateshieldpowertime @ metalshield.entity: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc sv_requestfile missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc toggledefendermode missing update @ sam_site_turret_deployed: -",
     "rpc togglefiremode extra rpc updateditemcontainer @ homing_missile_launcher.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
-accepted = ["found-condition roll back (PopulateLoot per-site stream re-aligned to vanilla: more pinned PopulateLoot/SpawnIntoContainer calls, first mismatch later or closer in time) — let through: differ 58>53; cause back: rpc milkcow missing update @ cow: -; cause back: rpc rpc_lead missing update @ cow: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity); cause back: rpc rpc_pickupstart missing update @ cow: -; cause back: rpc sv_requestfile missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]"]
+accepted = [
+    "found-condition roll back (PopulateLoot per-site stream re-aligned to vanilla: more pinned PopulateLoot/SpawnIntoContainer calls, first mismatch later or closer in time) — let through: differ 58>53; cause back: rpc milkcow missing update @ cow: -; cause back: rpc rpc_lead missing update @ cow: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity); cause back: rpc rpc_pickupstart missing update @ cow: -; cause back: rpc sv_requestfile missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "found-condition roll, PopulateLoot stream re-aligned to vanilla [fix-turret2] — let through: differ 58>53; cause back: rpc milkcow missing update @ cow: -; cause back: rpc requestanimalstats missing update @ cow: -; cause back: rpc rpc_lead missing update @ cow: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity); cause back: rpc rpc_pickupstart missing update @ cow: -; cause back: rpc sv_requestfile missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+]

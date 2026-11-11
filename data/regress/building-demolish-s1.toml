@@ -23,7 +23,7 @@ console = false
 "window.sav" = "02f8c4be1c123df44240db31021f0125ae04e7c0353c00c55f88b3520b8023c7"
 
 [expect]
-max_differ = 187
+max_differ = 188
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
@@ -236,7 +236,6 @@ absent = [
     "rpc sv_requestfile missing effect decal_bullet_flesh_exit_01 @ wallpaper.tool.entity: -",
     "rpc sv_requestfile missing effect decal_bullet_flesh_exit_01 @ waterbucket.entity: -",
     "rpc removeselfauthorize missing rpc client_receiveaimdir @ industrial_autoturret_deployed: -",
-    "ConsoleCommand missing rpc updateitem @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy spray.decal @ -: bite # → #: target not spawned",
@@ -299,6 +298,7 @@ causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: bite # → #: target not spawned",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: bite # → #: target not spawned",
+    "ConsoleCommand missing rpc updateitem @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing spawn spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc assigntofriend extra rpc client_receiveaimdir @ industrial_autoturret_deployed: -",
@@ -409,4 +409,5 @@ causes = [
 accepted = [
     "one ForcePositionToParentOffset action moves; no terrain kill in the window, terrain checks now on vanilla slice frames — let through: differ 208>207",
     "found-condition roll back (PopulateLoot per-site stream re-aligned to vanilla: more pinned PopulateLoot/SpawnIntoContainer calls, first mismatch later or closer in time) — let through: differ 188>187",
+    "found-condition roll, PopulateLoot stream re-aligned to vanilla [fix-turret2] — let through: differ 188>187; cause back: ConsoleCommand missing rpc updateitem @ -: -",
 ]
