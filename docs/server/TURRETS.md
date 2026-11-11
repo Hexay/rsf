@@ -61,6 +61,13 @@ play has no recorded ticks, so turrets keep their loaded aim.
   `RSF_IO_WORLD=$PWD/out/vectors/turret-gun/server.log task io:world` compares each turret's
   target, `totalAmmo` and magazine exactly, aim in ulps (UnityPlayer's native sin/cos in `Euler`
   and `AngleAxis` aren't libm's: a few ulps). The `rsf-tap turret` dump line has it all.
+- Targets: `data/scenarios/turret-target.txt` (`SYSTEM=turret-target`, probes
+  `data/vector-probes/turret-target.toml`: call records to read beside ours, the fns trace
+  physics so no rsf-io vectors) — a scarecrow shot dead, peacekeeper vs scientist then scarecrow,
+  an authed scientist, one out of range, one behind a stone wall. The check adds the NPCs' health
+  (damage dealt) and death; lanes need the flat shore at z 90..125 (elsewhere map statics sit at
+  the eye). Same-frame turret ticks draw in vanilla's `curList` order: the check runs ours' due
+  invokes in det-invokes.txt's order (`census::InvokeOrder`).
 
 ## Not ported
 

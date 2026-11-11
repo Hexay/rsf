@@ -94,7 +94,8 @@ pub fn read(kind: &mut Kind, ty: &str, v: &Map<String, Value>) -> Result<(), Str
             t.interfering = ids("interferringTurrets");
             t.is_lootable = b(v, "isLootable").unwrap_or(true);
             t.auth_dirty = b(v, "authDirty").unwrap_or(false);
-            t.target_visible = b(v, "targetVisible").unwrap_or(false);
+            // the field initializer (truth's prefab fields lack it): a first target is aimed at at once
+            t.target_visible = b(v, "targetVisible").unwrap_or(true);
         }
         Kind::Plain { .. } | Kind::Light { .. } | Kind::Switch | Kind::Splitter | Kind::CardReader | Kind::OilSwitch | Kind::Unported(_) => {}
     }
