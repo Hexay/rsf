@@ -10,6 +10,7 @@ pub mod pins;
 pub mod shots;
 pub mod spawn;
 pub mod throws;
+pub mod weapon;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::Limits;

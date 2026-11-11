@@ -22,9 +22,26 @@ pub fn position_tick(world: &mut World, e: Entity, info: &PrefabInfo) {
 /// A non-group spawn's (`scenario`'s `rsf.spawn`) NPC half of [`super::spawn::create`].
 pub fn server_init_spawned(world: &mut World, e: Entity) {
     let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else { return };
-    let Some(info) = world.resource::<crate::truth::Prefabs>().get(prefab).filter(|i| i.is("NPCPlayer")).cloned() else { return };
-    position_tick(world, e, &info);
-    server_init(world, e, prefab);
+    let Some(info) = world.resource::<crate::truth::Prefabs>().get(prefab).cloned() else { return };
+    if info.is("NPCPlayer") {
+        position_tick(world, e, &info);
+        server_init(world, e, prefab);
+    } else if info.is("BaseNPC2") {
+        gen2_init(world, e, prefab);
+    }
+}
+
+#[crate::probe::hit]
+/// port: a Gen2 NPC's components at spawn: BlackboardComponent.InitShared's `Random.value`
+/// (TODO: its CleanExpiredFacts repeat, drawless), then NpcShootingComponent's gun.
+pub fn gen2_init(world: &mut World, e: Entity, prefab: u32) {
+    let Some(def) = world.get_resource::<loadout::NpcDefs>().and_then(|d| d.0.get(&prefab)).cloned() else { return };
+    if def.blackboard {
+        rand::value(world, "BlackboardComponent.InitShared");
+    }
+    if let Some(gun) = &def.weapon {
+        crate::npc::weapon::shooting_init(world, e, gun);
+    }
 }
 
 #[crate::probe::hit]

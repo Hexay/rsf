@@ -152,6 +152,8 @@ pub(super) fn create(world: &mut World, prefab: u32, pos: Vec3, rot: Quat, unsav
     crate::lifecycle::server_init(world, e);
     if info.is("NPCPlayer") {
         npc::server_init(world, e, prefab);
+    } else if info.is("BaseNPC2") {
+        npc::gen2_init(world, e, prefab);
     }
     if let Some(groups) = nested {
         npc::dwelling_server_init(world, prefab, &groups);

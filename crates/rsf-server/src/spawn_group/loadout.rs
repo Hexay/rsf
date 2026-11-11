@@ -34,6 +34,10 @@ pub struct Loadout {
 pub struct NpcDef {
     pub loadouts: Vec<Loadout>,
     pub navmesh: bool,
+    /// Gen2: a `BlackboardComponent` (InitShared's draw).
+    pub blackboard: bool,
+    /// Gen2: `NpcShootingComponent.weaponItemDefinition`.
+    pub weapon: Option<String>,
 }
 
 /// spawngroups.json `npcs`: every NPCPlayer prefab's [`NpcDef`] by prefab id.
@@ -49,7 +53,9 @@ impl NpcDefs {
 
 fn parse_npc(v: &Value) -> NpcDef {
     let sets = v.get("loadoutSets").and_then(Value::as_array).into_iter().flatten();
-    NpcDef { loadouts: sets.map(parse).collect(), navmesh: v.get("navmesh").and_then(Value::as_bool).unwrap_or(false) }
+    let flag = |k: &str| v.get(k).and_then(Value::as_bool).unwrap_or(false);
+    let weapon = v.get("weapon").and_then(Value::as_str).map(str::to_owned);
+    NpcDef { loadouts: sets.map(parse).collect(), navmesh: flag("navmesh"), blackboard: flag("blackboard"), weapon }
 }
 
 fn parse(v: &Value) -> Loadout {

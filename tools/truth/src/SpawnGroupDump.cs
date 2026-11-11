@@ -141,15 +141,19 @@ namespace Rsf.Truth
             foreach (var path in paths)
             {
                 if (string.IsNullOrEmpty(path) || npcs.ContainsKey(path)) continue;
-                var npc = Game.Prefab(path)?.GetComponent<NPCPlayer>();
-                if (npc == null) continue;
+                var go = Game.Prefab(path);
+                var npc = go?.GetComponent<NPCPlayer>();
+                if (npc == null && go?.GetComponent<Rust.Ai.Gen2.BaseNPC2>() == null) continue;
                 var rec = Out.Obj();
-                rec["loadouts"] = npc.loadouts?.Length ?? 0;
-                var sets = new List<object>();
-                foreach (var l in npc.loadouts ?? new PlayerInventoryProperties[0]) sets.Add(Loadout(l));
-                rec["loadoutSets"] = sets;
-                var nav = npc.GetComponent<BaseNavigator>();
-                rec["navmesh"] = npc.GetComponent<Rust.Ai.Gen2.RustNavMeshAgent>() != null && (nav == null || nav.CanUseNavMesh);
+                var loadouts = npc?.loadouts ?? new PlayerInventoryProperties[0];
+                rec["loadouts"] = loadouts.Length;
+                rec["loadoutSets"] = loadouts.Select(Loadout).Cast<object>().ToList();
+                var nav = go.GetComponent<BaseNavigator>();
+                rec["navmesh"] = go.GetComponent<Rust.Ai.Gen2.RustNavMeshAgent>() != null && (nav == null || nav.CanUseNavMesh);
+                // Gen2: BlackboardComponent.InitShared's Random.value; NpcShootingComponent's own gun
+                if (go.GetComponent<Rust.Ai.Gen2.BlackboardComponent>() != null) rec["blackboard"] = true;
+                var gun = go.GetComponent<Rust.Ai.Gen2.NpcShootingComponent>()?.weaponItemDefinition;
+                if (gun != null) rec["weapon"] = gun.shortname;
                 npcs[path] = rec;
             }
             return npcs;
