@@ -21,11 +21,11 @@ console = false
 "window.sav" = "20fcd0139616b91e40e38fff7c061922542fd0a647e336c13959b148a42dd0f1"
 
 [expect]
-max_differ = 59
+max_differ = 57
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 403
+max_state_diffs = 400
 absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient extra spawn calfmale @ bandage.entity: Signage.UpdateSign: MaxDistance { max: #.#, check_parent: false }",
@@ -198,6 +198,8 @@ absent = [
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc doimmediatedemolish missing rpc signalfromserverex @ electric.wallcabinet.deployed: -",
     "rpc moveitem missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -244,10 +246,8 @@ causes = [
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
     "rpc rpc_wantsmount missing rpc forcepositionto @ scraptransporthelicopter: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_addping missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
     "rpc server_requesttrees extra spawn boar @ tree_manager: -",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_setid missing rpc forceresetrotation @ cctv_deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_stoppainting extra rpc signalfromserverex @ easel.deployed: DismountPlayer: invalid dismount point, killing the player",
     "rpc sv_requestfile extra update @ calfmale: -",

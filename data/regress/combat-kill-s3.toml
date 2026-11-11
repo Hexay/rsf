@@ -24,7 +24,7 @@ console = false
 "window.sav" = "d5f46f971633d634f06c922b809220f215a0616bf806efd0a0935b3c49b8f1e5"
 
 [expect]
-max_differ = 61
+max_differ = 60
 max_unmapped = 8
 max_kicked = 27
 max_unequal_probes = 0
@@ -456,6 +456,7 @@ absent = [
     "rpc sv_descend missing rpc signalfromserverex @ vineswingmountable: VineMountable.SV_Descend: IsVisible(#)",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack extra rpc client_setjustattacked @ player: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: RPC #: IsActiveItem failed",
@@ -504,7 +505,6 @@ causes = [
     "rpc server_requestmarkers missing effect tree-impact @ -: -",
     "rpc server_requesttrees missing position generic_world @ tree_manager: -",
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_setcolor missing rpc signalfromserverex @ syringe_medical.entity: MoveItem: no item #",
     "rpc serverfractionalreloadinsert missing update @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc startopendesigner missing rpc opendesigner @ mortarpattern: player hurt: # type # health #.# [player #]",

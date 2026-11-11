@@ -22,11 +22,11 @@ console = false
 "window.sav" = "9d537e650916e7aa7d28264888837c5371f89f3bc1675919401a1a192c817e18"
 
 [expect]
-max_differ = 56
+max_differ = 55
 max_unmapped = 30
 max_kicked = 14
 max_unequal_probes = 6
-max_state_diffs = 552
+max_state_diffs = 549
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: BasePlayer.RPC_StartClimb: InputValidation([Bool, Vector#, NetworkableId])",
@@ -106,6 +106,7 @@ absent = [
     "rpc dodemolish missing console chat.add2 @ woodbox_deployed: DoDemolish rejected: CanInteract",
     "ConsoleCommand missing rpc destroyui @ -: BasePlayer.RPC_StartClimb: InputValidation([Bool, Vector#, NetworkableId])",
     "rpc onplayerlanded missing spawn chair.deployed @ -: bite # → #: target not spawned",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -116,7 +117,6 @@ causes = [
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: ClanManager.Server_SetPlayerRole: CallsPerSecond(#)",
     "ConsoleCommand missing rpc client_horseupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc updateloot @ -: MoveItem: no container #",

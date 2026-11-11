@@ -27,7 +27,7 @@ max_differ = 60
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1802
-max_state_diffs = 168
+max_state_diffs = 167
 absent = [
     "ConsoleCommand extra rpc client_clearteam @ -: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: -",
@@ -54,6 +54,7 @@ absent = [
     "ConsoleCommand missing spawn player_corpse @ -: -",
     "rpc trylock missing destroy lasersight.entity @ lock.code: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health #.# [player #]",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -105,7 +106,7 @@ causes = [
     "rpc server_reloadstart missing destroy butcherknife.entity @ mortar.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_reloadstart missing destroy lasersight.entity @ ballistagun.static.entity: SERVER_ReloadStart: attribute guard",
     "rpc server_reloadstart missing effect decal_bullet_flesh_entry_01 @ mortar.entity: -",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_sendfreshcontacts extra spawn building_planner.entity @ relationship_manager: -",
     "rpc server_switchammoto missing effect fleshbloodimpact @ mortar.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "rpc server_updaterole missing effect decal_bullet_flesh_entry_01 @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc startreload missing destroy building_planner.entity @ pistol_revolver.entity: -",
