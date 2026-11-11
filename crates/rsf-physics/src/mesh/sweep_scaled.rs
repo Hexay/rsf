@@ -94,7 +94,8 @@ pub fn sweep_sphere_scaled(
     let local_d = v3(r[0].dot(dir) / scale.x, r[1].dot(dir) / scale.y, r[2].dot(dir) / scale.z);
     let slack = 1.0 / scale.x.abs().min(scale.y.abs()).min(scale.z.abs());
     let mut candidates = Vec::new();
-    mesh.bvh().ray(local_o, local_d, max * slack + 0.01, radius * slack + 0.01, |i, _| {
+    // `local_d` is unnormalised, so the ray parameter is the world distance; only the radius scales.
+    mesh.bvh().ray(local_o, local_d, max * 1.001 + 0.01, radius * slack + 0.01, |i, _| {
         candidates.push(i);
         None
     });

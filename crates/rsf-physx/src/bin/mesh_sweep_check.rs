@@ -154,7 +154,11 @@ fn random(src: &WorldSrc, rng: &mut Rng, parts: usize, n: u32) {
             let radius = 0.05 * 100f32.powf(rng.unit());
             let q = Query { frame: 0, origin, dir, radius, max: back + rng.range(-10.0, 40.0).max(0.5 - back), mask: 0 };
             let p = px.sweep_sphere(arr(origin), radius, arr(dir), q.max).filter(|h| h.distance != 0.0);
-            let ours = sweep_sphere_scene(mesh, *position, *rotation, *scale, origin, radius, dir, q.max);
+            let ours = if std::env::var_os("RAW").is_some() {
+                rsf_physics::mesh::sweep_sphere_physx(mesh, *position, *rotation, *scale, origin, radius, dir, q.max)
+            } else {
+                sweep_sphere_scene(mesh, *position, *rotation, *scale, origin, radius, dir, q.max)
+            };
             let before = t.mismatches();
             // PhysX's face index is after cooking's reorder: not comparable.
             compare(&mut t, &q, "mesh", p, ours.map(|h| (h.distance, h.point, h.normal, None)));
