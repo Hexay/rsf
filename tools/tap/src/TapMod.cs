@@ -55,6 +55,8 @@ namespace Rsf.Tap
                 }
                 LoopbackAuth.Arm(_harmony);
                 Commands.Arm(_harmony, _tap);
+                // Last: it patches every Assembly-CSharp method, the hooks above included.
+                CensusTap.Arm(_harmony, _dir);
                 Debug.Log("[rsf-tap] armed -> " + _dir);
             }
             catch (Exception ex) { Debug.LogError("[rsf-tap] load failed: " + ex); }
@@ -69,6 +71,7 @@ namespace Rsf.Tap
                 _coverage?.Close();
                 RandTap.Close();
                 ProbeTap.Close();
+                CensusTap.Dump();
             }
             catch (Exception ex) { Debug.LogError("[rsf-tap] unload failed: " + ex); }
         }
@@ -94,6 +97,7 @@ namespace Rsf.Tap
             try
             {
                 if (_tap == null) return;
+                CensusTap.Tick();
                 if (!_started && Rust.Application.isServerStarted && !Rust.Application.isLoading)
                 {
                     _started = true;
