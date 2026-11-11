@@ -9,6 +9,7 @@ use rsf_physics::Vec3 as PVec3;
 use crate::base::flags::{self, BUSY, RESERVED14};
 use crate::entity::bounds::world_frame;
 use crate::entity::guards::{is_visible, max_distance};
+use crate::entity::net_cached::with_query;
 use crate::entity::player::{Player, flags as pflags, life};
 use crate::entity::rpc::rpc_to_group;
 use crate::entity::saved::Restored;
@@ -262,7 +263,7 @@ fn wants_attack(world: &mut World, player: Entity, ram: Entity) {
 /// `StopPulling`), the catapult's `ReloadProgress` invoke, the ram's timers.
 pub fn frame(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
-    let pulls: Vec<(Entity, Puller)> = world.query::<(Entity, &Puller)>().iter(world).map(|(e, p)| (e, *p)).collect();
+    let pulls: Vec<(Entity, Puller)> = with_query::<(Entity, &Puller), (), _>(world, |q, world| q.iter(world).map(|(e, p)| (e, *p)).collect());
     for (e, p) in pulls {
         let (o, q) = world_frame(world, e);
         let at = o + q.rotate(p.local);
@@ -270,7 +271,7 @@ pub fn frame(world: &mut World) {
             stop_pulling(world, e);
         }
     }
-    let reloads: Vec<(Entity, Reloader)> = world.query::<(Entity, &Reloader)>().iter(world).map(|(e, r)| (e, *r)).collect();
+    let reloads: Vec<(Entity, Reloader)> = with_query::<(Entity, &Reloader), (), _>(world, |q, world| q.iter(world).map(|(e, r)| (e, *r)).collect());
     for (e, mut r) in reloads {
         while world.get::<Reloader>(e).is_some() && r.next <= now {
             r.next += RELOAD_TICK;
@@ -278,7 +279,7 @@ pub fn frame(world: &mut World) {
             reload_tick(world, e, r);
         }
     }
-    let timers: Vec<(Entity, SiegeTimers)> = world.query::<(Entity, &SiegeTimers)>().iter(world).map(|(e, t)| (e, *t)).collect();
+    let timers: Vec<(Entity, SiegeTimers)> = with_query::<(Entity, &SiegeTimers), (), _>(world, |q, world| q.iter(world).map(|(e, t)| (e, *t)).collect());
     for (e, mut t) in timers {
         if t.door_open_at.is_some_and(|at| at <= now) {
             t.door_open_at = None;

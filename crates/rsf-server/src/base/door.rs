@@ -220,12 +220,9 @@ fn update_colliders(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 pub fn tick(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
-    let mut due: Vec<(u64, Entity)> = world
-        .query::<(Entity, &Networkable, &DoorState)>()
-        .iter(world)
-        .filter(|(_, _, s)| s.busy_until.is_some_and(|t| t <= now))
-        .map(|(e, n, _)| (n.id.0, e))
-        .collect();
+    let mut due: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable, &DoorState), (), _>(world, |q, world| {
+        q.iter(world).filter(|(_, _, s)| s.busy_until.is_some_and(|t| t <= now)).map(|(e, n, _)| (n.id.0, e)).collect()
+    });
     due.sort_unstable();
     for (_, e) in due {
         if let Some(mut s) = world.get_mut::<DoorState>(e) {

@@ -143,8 +143,9 @@ fn start_replicating_pos(world: &mut World, vine: Entity) {
 /// finds the vine taken); ours steps per message, so a rider goes only on a later run, and in a
 /// replay not before vanilla's recorded dismount.
 pub fn frame(world: &mut World) {
-    let mut vines: Vec<(u64, Entity)> =
-        world.query_filtered::<(Entity, &Networkable), With<Swinging>>().iter(world).map(|(e, n)| (n.id.0, e)).collect();
+    let mut vines: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable), With<Swinging>, _>(world, |q, world| {
+        q.iter(world).map(|(e, n)| (n.id.0, e)).collect()
+    });
     vines.sort_unstable();
     for (_, e) in vines {
         if has_launch_points(world, e) {
