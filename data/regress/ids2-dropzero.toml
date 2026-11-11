@@ -28,7 +28,7 @@ max_differ = 22
 max_unmapped = 0
 max_kicked = 24
 max_unequal_probes = 0
-max_state_diffs = 152
+max_state_diffs = 149
 absent = [
     "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositionto @ -: -",
