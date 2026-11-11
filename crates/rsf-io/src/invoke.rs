@@ -3,6 +3,9 @@
 
 use crate::graph::Io;
 
+/// A repeat's jitter source: `(id, name, random)` → a draw in `[-random, random]`.
+pub type Jitter<'a> = &'a mut dyn FnMut(u64, &str, f32) -> f32;
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Action {
     pub id: u64,
@@ -130,8 +133,10 @@ impl Io {
     }
 
     /// `InvokeHandler.LateUpdate` at `self.clock.time`: runs each due action through `run`
-    /// (`run(io, id, name)`), in curList order. A destroyed sender's actions are dropped.
-    pub fn tick_invokes(&mut self, run: &mut dyn FnMut(&mut Io, u64, &str)) {
+    /// (`run(io, id, name)`), in curList order. A destroyed sender's actions are dropped. A
+    /// repeat's `Random.Range(-random, random)` comes from `jitter(id, name, random)` (the host's
+    /// shared stream), else from [`Io::rng`].
+    pub fn tick_invokes(&mut self, run: &mut dyn FnMut(&mut Io, u64, &str), mut jitter: Option<Jitter>) {
         let time = self.clock.time;
         self.invokes.apply_removes();
         self.invokes.apply_adds(time);
@@ -148,9 +153,13 @@ impl Io {
             }
             if a.repeat >= 0.0 {
                 let late = time - due;
-                let mut next = time + a.repeat - late % a.repeat;
+                // Mono sums in double and rounds once (rsf-server `invoke_handler::reschedule`)
+                let mut next = (f64::from(time) + f64::from(a.repeat) - f64::from(late % a.repeat)) as f32;
                 if a.random > 0.0 {
-                    next += self.rng.range(-a.random, a.random);
+                    next += match jitter.as_mut() {
+                        Some(j) => j(a.id, &a.name, a.random),
+                        None => self.rng.range(-a.random, a.random),
+                    };
                 }
                 self.invokes.cur[i].1 = next;
             } else {

@@ -1,8 +1,9 @@
 //! IO world check (T4, docs/net/PROBES.md § World check): data/scenarios/electricity.txt run on
 //! ours, as vanilla's log records it, at vanilla's deterministic frame clock (1/32 s), end state (`currentEnergy`, flags,
 //! battery charge) diffed against vanilla's `rsf.dumpio` lines in `RSF_IO_WORLD` (default
-//! out/io-world/server.log, from `tools/determinism-run.sh` with RSF_SCENARIO). Needs
-//! out/truth/26139947: `cargo test -p rsf-server io_world -- --ignored --nocapture`.
+//! out/io-world2/server.log, from `tools/determinism-run.sh` with RSF_SCENARIO). Its draw census
+//! beside it fills lockstep's shared stream, spawns take vanilla's net ids (the census keys the
+//! invoke jitter by them). Needs out/truth/26139947: `task io:world`.
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -33,8 +34,12 @@ impl Run {
         self.h.sim.world().get::<Networkable>(e).map(|n| n.id.0)
     }
 
-    fn spawn(&mut self, tag: &str, path: &str, x: f32, z: f32) {
+    fn spawn(&mut self, tag: &str, path: &str, x: f32, z: f32, id: Option<u64>) {
         let w = self.h.sim.world_mut();
+        // vanilla's net id: the census keys the jitter draws by it
+        if let Some(id) = id {
+            w.resource_mut::<crate::entity::NetIds>().take_next_as(id);
+        }
         let prefab = w.resource::<crate::truth::Prefabs>().id_of(path).unwrap_or_else(|| panic!("no prefab {path}"));
         let e = crate::entity::spawn::create_prefab(w, prefab, Vec3::new(x, 0.0, z), Vec3::ZERO, Vec3::new(1.0, 1.0, 1.0)).unwrap();
         crate::building::unplanned::before_server_init(w, e);
@@ -54,7 +59,8 @@ impl Run {
             "SetSwitch" => with_io(w, |io| rsf_io::switches::switch_set_switch(io, id, arg(0) == "true")),
             "Press" => with_io(w, |io| rsf_io::monument::press_press(io, id)),
             "SwitchPressed" => with_io(w, |io| rsf_io::switches::timer_switch_pressed(io, id)),
-            "SetCharge" => with_io(w, |io| rsf_io::battery::set_charge(io, id, arg(0).parse().unwrap())),
+            "SetPeacekeepermode" => with_io(w, |io| rsf_io::turret::set_peacekeeper_mode(io, id, arg(0) == "true")),
+            "SetCharge" =>with_io(w, |io| rsf_io::battery::set_charge(io, id, arg(0).parse().unwrap())),
             "Disconnect" => {
                 with_io(w, |io| rsf_io::conn::disconnect(io, id, arg(0).parse().unwrap(), arg(1) == "true"));
             }
@@ -62,10 +68,10 @@ impl Run {
         }
     }
 
-    fn line(&mut self, cmd: &str, dump: &mut State) {
+    fn line(&mut self, (cmd, id): &(String, Option<u64>), dump: &mut State) {
         let a: Vec<&str> = cmd.split_whitespace().collect();
         match a[0] {
-            "rsf.spawn" => self.spawn(a[1], a[2], a[3].parse().unwrap(), a[4].parse().unwrap()),
+            "rsf.spawn" => self.spawn(a[1], a[2], a[3].parse().unwrap(), a[4].parse().unwrap(), *id),
             "rsf.wire" => {
                 let (Some(from), Some(to)) = (self.id(a[1]), self.id(a[3])) else { return };
                 let (o, i) = (a[2].parse().unwrap(), a[4].parse().unwrap());
@@ -91,7 +97,8 @@ impl Run {
         let mut out = State::new();
         for (tag, &e) in &self.tags {
             let Some(id) = w.get::<Networkable>(e).map(|n| n.id.0) else { continue };
-            let Some(n) = io.nodes.get(&id) else { continue };
+            // a door's node is only a target (no IOEntity: vanilla's dump skips it)
+            let Some(n) = io.nodes.get(&id).filter(|n| n.ty != "Door") else { continue };
             let charge = match &n.kind {
                 Kind::Battery(b) => b.rust_watt_seconds,
                 _ => 0.0,
@@ -115,21 +122,23 @@ fn vanilla(log: &str) -> State {
 
 /// The scenario as vanilla ran it (`[rsf-tap] scenario f<N>: <cmd> -> <reply>`): its step sort is
 /// unstable, so same-frame lines (and the spawns' net id order) follow the log, not the file.
-fn executed(log: &str) -> Vec<(u32, String)> {
+/// A spawn's reply (`rsf.spawn <tag> = <id>`) gives vanilla's net id.
+fn executed(log: &str) -> Vec<(u32, (String, Option<u64>))> {
     log.lines()
         .filter_map(|l| l.split_once("[rsf-tap] scenario f").map(|(_, r)| r))
         .filter_map(|r| {
             let (f, rest) = r.split_once(": ")?;
-            let cmd = rest.split_once(" -> ").map_or(rest, |(c, _)| c);
-            Some((f.parse().ok()?, cmd.trim().to_owned()))
+            let (cmd, reply) = rest.split_once(" -> ").unwrap_or((rest, ""));
+            let id = cmd.starts_with("rsf.spawn").then(|| reply.rsplit_once(" = ")?.1.trim().parse().ok()).flatten();
+            Some((f.parse().ok()?, (cmd.trim().to_owned(), id)))
         })
         .collect()
 }
 
 #[test]
-#[ignore = "needs out/truth/26139947 and a vanilla run's out/io-world/server.log"]
+#[ignore = "needs out/truth/26139947 and a vanilla run's out/io-world2/server.log"]
 fn electricity_end_state_matches_vanilla() {
-    let log_path = std::env::var("RSF_IO_WORLD").unwrap_or_else(|_| format!("{OUT}/io-world/server.log"));
+    let log_path = std::env::var("RSF_IO_WORLD").unwrap_or_else(|_| format!("{OUT}/io-world2/server.log"));
     let log = std::fs::read_to_string(&log_path).expect("vanilla server.log");
     let want = vanilla(&log);
     let truth = crate::truth::load(std::path::Path::new(&format!("{OUT}/truth/26139947"))).unwrap();
@@ -139,12 +148,25 @@ fn electricity_end_state_matches_vanilla() {
     run.h.sim.world_mut().insert_resource(crate::sim::RealTimeSkew(3600.0));
     let steps = executed(&log);
     assert!(!steps.is_empty(), "no scenario lines in {log_path}");
+    // with the run's draw census (RSF_DET_RANDLOG + RSF_DET_INVOKES), lockstep's filled stream
+    let dir = std::path::Path::new(&log_path).parent().unwrap_or(std::path::Path::new("."));
+    if let Ok(draws) = crate::determinism::census::load(dir) {
+        let w = run.h.sim.world_mut();
+        let start = w.resource::<crate::sim::SimTime>().frame + 1;
+        println!("census: {} draws", draws.len());
+        w.insert_resource(crate::rand::shared::Shared::new(1, start, draws));
+    }
     let mut got = State::new();
     let mut next = 0;
-    for frame in 0..2600u32 {
+    // the run's length (det-done.json's `frames`)
+    let frames = std::fs::read_to_string(dir.join("det-done.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()?.get("frames")?.as_u64())
+        .unwrap_or(2600) as u32;
+    for frame in 0..frames {
         while next < steps.len() && steps[next].0 <= frame {
-            let cmd = steps[next].1.clone();
-            run.line(&cmd, &mut got);
+            let step = steps[next].1.clone();
+            run.line(&step, &mut got);
             next += 1;
         }
         run.h.advance(STEP);

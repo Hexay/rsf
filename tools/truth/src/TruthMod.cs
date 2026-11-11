@@ -103,6 +103,7 @@ namespace Rsf.Truth
             o.Run("unitymath", MathOracle.Dump);
             o.Run("unitymath_icalls", MathIcalls.Dump);
             o.Run("radiation", RadiationDump.Radiation);
+            o.Run("powergrid", PowergridDump.Powergrid);
             o.Run("monuments", MonumentDump.Monuments);
             o.Run("spawngroups", SpawnGroupDump.SpawnGroups);
             o.Run("plants", PlantDump.Plants);

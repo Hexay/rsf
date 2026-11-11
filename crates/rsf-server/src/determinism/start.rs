@@ -77,6 +77,7 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
         h.insert(a, due);
     }
     world.insert_resource(h);
+    crate::io::fuse::hand_decay_to_lockstep(world);
 }
 
 #[crate::probe::hit]

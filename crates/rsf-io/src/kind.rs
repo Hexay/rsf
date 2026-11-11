@@ -29,6 +29,7 @@ pub enum Kind {
     RfReceiver { frequency: i32 },
     OilSwitch,
     Microphone { power_cost: i32, is_static: bool },
+    AutoTurret(Turret),
     /// A class whose logic isn't ported: present as a graph node; any virtual call into it panics
     /// with [`UNPORTED`] (the vector harness skips those vectors).
     Unported(String),
@@ -36,6 +37,25 @@ pub enum Kind {
 
 /// Panic payload prefix for state the port doesn't model (a call into an `Unported` class, …).
 pub const UNPORTED: &str = "unported: ";
+
+/// AutoTurret (player-deployed; NPCAutoTurret stays unported): see `turret`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Turret {
+    pub booting: bool,
+    /// `HasTarget()` / `totalAmmo`: the host's targeting and inventory.
+    pub has_target: bool,
+    pub total_ammo: i32,
+    /// `PowerOrder`.
+    pub power_order: i32,
+    /// `nearbyTurrets` / `interferringTurrets` (HashSets; insertion order here).
+    pub nearby: Vec<u64>,
+    pub interfering: Vec<u64>,
+    /// `isLootable` / `authDirty`: flags the host's looting and scan read.
+    pub is_lootable: bool,
+    pub auth_dirty: bool,
+    /// `targetVisible` (SetTarget(null) clears it).
+    pub target_visible: bool,
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PressButton {
@@ -153,6 +173,7 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "RFReceiver" => Kind::RfReceiver { frequency: 0 },
         "OilSwitchBroadcast" => Kind::OilSwitch,
         "MicrophoneStandIOEntity" => Kind::Microphone { power_cost: 5, is_static: false },
+        "AutoTurret" => Kind::AutoTurret(Turret::default()),
         _ => return None,
     })
 }
@@ -171,6 +192,7 @@ impl Kind {
             | Kind::RfReceiver { .. }
             | Kind::OilSwitch => 1,
             Kind::Microphone { power_cost, .. } => *power_cost,
+            Kind::AutoTurret(_) => 10,
             Kind::Unported(_) => self.unported(),
             _ => 0,
         }

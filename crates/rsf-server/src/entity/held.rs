@@ -159,6 +159,7 @@ pub fn unparent(world: &mut World, e: Entity) {
 /// current bone: `UpdatedVisibleHolsteredItems` moves it to the hand.
 #[crate::probe::hit]
 pub fn set_held(world: &mut World, e: Entity, held: bool) {
+    crate::deployable::electric::detonator_set_held(world, e, held);
     if !held {
         super::holster::update_visibility_invis(world, e);
     }

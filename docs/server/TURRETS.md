@@ -28,10 +28,27 @@ play has no recorded ticks, so turrets keep their loaded aim.
 - Rig (pivot, centre muzzle, eyes, sight range, muzzle name) per prefab in `geom.rs`, read off
   the bundles with `rsf-assets-scan --prefab <path> --fields 3000` (Transforms print local TRS).
 
+## Player turrets: power and auth
+
+- Power (`rsf-io` `turret`, an IO node like any ported class): `IOStateChanged` →
+  `InitiateStartup` (online sound, `SetOnline` 2 s later) / `InitiateShutdown`, `SetIsOnline`
+  (On, `SetTarget(null)`), output slots (target / ammo ≤ 50 / no ammo), peacekeeper mode
+  (Reserved1), interference (OnFire) between turrets within 40 m (`PowerOrder`, overload at
+  `sentry.maxinterference` 12). Vector-checked (`data/vector-probes/electricity.toml` +
+  `data/scenarios/turrets.txt`: `SYSTEM=turrets PROBES=data/vector-probes/electricity.toml
+  VEC_OUT=out/vectors/turrets-vec RSF_DET_RANDLOG=1 RSF_DET_INVOKES=0-1000 FRAMES=1000
+  tools/locked.sh vanilla sh tools/vectors-run.sh`, copy `AutoTurret.*.jsonl` into data/vectors);
+  world check `RSF_IO_WORLD=$PWD/out/vectors/turrets/server.log task io:world`.
+- Host (`io/turret.rs`, `deployable/electric/turret.rs`): effects by prefab field, nearby turrets
+  by position (spawned deployables have no `Vis.Entities` colliders), the authorized list
+  (`TurretAuth`; Save to disk and authed viewers, Load), RPCs AddSelfAuthorize (+ OnDeployed),
+  RemoveSelfAuthorize, ClearList, AssignToFriend, FlipAim, SERVER_Peacekeeper/AttackAll.
+
 ## Not ported
 
-Player-deployed `AutoTurret` targeting (power, auth list, attached weapon `ServerUse`, ammo,
-interference), remote control, the turret's own `ServerThink` schedule in live play.
+Player-deployed `AutoTurret` targeting and firing (`has_target` stays false), the attached
+weapon, ammo (`totalAmmo` stays 0), remote control, the turret's own `ServerThink`/`ServerDo`/
+`SendAimDir` schedule in live play (idle sweep: replay pins only).
 Sleepers and incapacitated players lie down (`entity::colliders::PlayerShape`, the forced
 `RefreshColliderSize` sites), so shots aimed at a sleeper's +0.1 m mostly miss and
 `forceDamageBlockedSleepers` does the damage, as in vanilla (turret-flap-s12). Not ported: the

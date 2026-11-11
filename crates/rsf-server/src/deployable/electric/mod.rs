@@ -5,6 +5,10 @@
 mod controls;
 mod lights;
 mod rf;
+mod turret;
+
+pub use rf::detonator_set_held;
+pub use turret::add_self_authorize;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
@@ -39,6 +43,13 @@ pub fn handler(key: &str) -> Option<Handler> {
         "FogMachine.SetFogOn" => lights::fog_on,
         "FogMachine.SetFogOff" => lights::fog_off,
         "FogMachine.SetMotionDetection" => lights::fog_motion,
+        "AutoTurret.AddSelfAuthorize" => turret::rpc_add_self_authorize,
+        "AutoTurret.RemoveSelfAuthorize" => turret::remove_self_authorize,
+        "AutoTurret.ClearList" => turret::clear_list,
+        "AutoTurret.AssignToFriend" => turret::assign_to_friend,
+        "AutoTurret.FlipAim" => turret::flip_aim,
+        "AutoTurret.SERVER_Peacekeeper" => turret::peacekeeper,
+        "AutoTurret.SERVER_AttackAll" => turret::attack_all,
         "Detonator.SetPressed" => rf::detonator_set_pressed,
         "Detonator.ServerSetFrequency" => rf::detonator_set_frequency,
         "RFBroadcaster.ServerSetFrequency" => rf::broadcaster_set_frequency,
@@ -80,7 +91,9 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
 
 pub fn server_init(_world: &mut World, _e: Entity) {}
 
-pub fn save(_world: &World, _e: Entity, _info: SaveInfo, _msg: &mut ProtoEntity) {}
+pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+    crate::io::turret::save(world, e, info, msg);
+}
 
 /// `player.CanBuild()`.
 fn can_build(world: &World, player: Entity) -> bool {

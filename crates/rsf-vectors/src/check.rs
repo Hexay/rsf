@@ -42,6 +42,10 @@ pub trait Port {
     fn normalize_static(&self, _key: &str, v: &Value) -> Value {
         v.clone()
     }
+    /// Vanilla's value of class field `field` of `ty` in the port's canonical form (as statics).
+    fn normalize_field(&self, _ty: &str, _field: &str, v: &Value) -> Value {
+        v.clone()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -113,6 +117,7 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
         let ours = obs.nodes.get(&id);
         if let Some(ch) = changed {
             for (k, want) in &ch.v {
+                let want = &port.normalize_field(&n.ty, k, want);
                 match ours.and_then(|m| m.get(k)) {
                     Some(got) if got == want => {}
                     Some(got) => return Err(format!("{}#{id}.{k}: vanilla {want} ours {got}", n.ty)),
@@ -126,8 +131,8 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
                 if changed.is_some_and(|c| c.v.contains_key(k)) {
                     continue;
                 }
-                if let Some(old) = n.v.get(k)
-                    && old != got
+                if let Some(old) = n.v.get(k).map(|o| port.normalize_field(&n.ty, k, o))
+                    && &old != got
                 {
                     return Err(format!("{}#{id}.{k}: vanilla kept {old} ours {got}", n.ty));
                 }

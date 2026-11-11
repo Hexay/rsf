@@ -1,0 +1,90 @@
+//! Door manipulators' doors: every `Door` is a flags-only node (`rsf_io::prefab::door_node`), so
+//! a manipulator's `SetOpen` reaches the door through the graph's flush; pairing (`FindDoor`,
+//! `SetupInitialDoorConnection`, the door controller's deploy-time pair) is ours.
+
+use bevy_ecs::prelude::*;
+use rsf_io::kind::Kind;
+
+use super::{IoState, node_id, with_io};
+use crate::entity::{Networkable, Transform};
+
+/// `Vis.Entities` mask of `DoorManipulator.FindDoor` (Construction).
+const DOOR_MASK: i32 = 2_097_152;
+
+/// A `Door` entity's node at `ServerInit`.
+pub fn server_init(world: &mut World, e: Entity, id: u64) {
+    let flags = crate::deployable::ctx::flags(world, e);
+    let mut s = world.get_resource_or_init::<IoState>();
+    s.io.nodes.insert(id, rsf_io::prefab::door_node(id, flags));
+    s.ents.insert(id, e);
+}
+
+fn position(world: &World, e: Entity) -> rsf_physics::Vec3 {
+    world.get::<Transform>(e).map_or(rsf_physics::Vec3::ZERO, |t| t.position.into())
+}
+
+/// port: DoorManipulator.FindDoor — the nearest door node within 1 m (by collider), locked ones
+/// allowed (`CanPairWithLockedDoors`); nothing is parented, so none is on a moving object.
+#[crate::probe::hit]
+pub fn find_door(world: &World, e: Entity) -> Option<u64> {
+    let at = position(world, e);
+    let phys = world.get_resource::<crate::physics::Physics>()?;
+    let s = world.get_resource::<IoState>()?;
+    let mut best = (f32::INFINITY, None);
+    for d in crate::building::vis::entities(world, phys, at, 1.0, DOOR_MASK) {
+        let Some(id) = world.get::<Networkable>(d).map(|n| n.id.0) else { continue };
+        if s.io.nodes.get(&id).is_none_or(|n| n.ty != "Door") {
+            continue;
+        }
+        let dist = (position(world, d) - at).length();
+        if dist < best.0 {
+            best = (dist, Some(id));
+        }
+    }
+    best.1
+}
+
+/// port: DoorManipulator.SetupInitialDoorConnection / CustomDoorManipulator's — after `Init`.
+#[crate::probe::hit]
+pub fn setup_initial_door_connection(world: &mut World, e: Entity, id: u64) {
+    let kind = world.get_resource::<IoState>().and_then(|s| s.io.nodes.get(&id)).map(|n| n.kind.clone());
+    match kind {
+        Some(Kind::DoorManipulator(d)) => {
+            let door = d.target_door.or_else(|| find_door(world, e));
+            with_io(world, |io| rsf_io::doors::set_target_door(io, id, door));
+        }
+        Some(Kind::CustomDoor(c)) if c.target_door.is_some() => {
+            with_io(world, |io| rsf_io::doors::custom_set_target_door(io, id, c.target_door));
+        }
+        _ => {}
+    }
+}
+
+/// `DoActionDoorMissing` requests the graph left: `FindDoor`, then `SetTargetDoor`.
+pub fn find_requested(world: &mut World, ids: Vec<u64>) {
+    for id in ids {
+        let Some(e) = world.get_resource::<IoState>().and_then(|s| s.ents.get(&id).copied()) else { continue };
+        let door = find_door(world, e);
+        with_io(world, |io| rsf_io::doors::set_target_door(io, id, door));
+    }
+}
+
+/// port: CustomDoorManipulator.OnDeployed → PairDoorAttempt — deployed on a door, it pairs when
+/// the deployer has the door's lock permission (no lock: yes). Vanilla waits 0.25 s; ours pairs
+/// at once (no invoke kind for it yet).
+#[crate::probe::hit]
+pub fn on_deployed(world: &mut World, e: Entity, parent: Option<Entity>, player: Entity) {
+    let Some(id) = node_id(world, e) else { return };
+    let Some(door) = parent.and_then(|p| node_id(world, p)) else { return };
+    if world.get_resource::<IoState>().is_none_or(|s| !matches!(s.io.n(id).kind, Kind::CustomDoor(_)) || s.io.n(door).ty != "Door") {
+        return;
+    }
+    if let Some(l) = parent.and_then(|p| crate::base::slots::get_lock(world, p))
+        && !crate::base::lock::get_player_lock_permission(world, l, player)
+    {
+        // GameTip.Styles.Blue_Normal, CustomDoorManipulator.pairAttemptPhrase
+        crate::deployable::ctx::toast(world, player, 0, "doorcontroller.unlock", "Door must be unlocked for pairing!");
+        return;
+    }
+    with_io(world, |io| rsf_io::doors::custom_set_target_door(io, id, Some(door)));
+}

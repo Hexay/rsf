@@ -108,11 +108,33 @@ fn load(node: &mut Node, saved: &ProtoIo, proto: &mut ProtoIo) {
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
     let Some(p) = ctx::prefab(world, e) else { return };
+    if p.is("Door") {
+        return super::door::server_init(world, e, id);
+    }
     let Some(fields) = p.io.clone() else { return };
     let Some(mut node) = rsf_io::prefab::node_of_prefab(id, &p.type_name, &fields) else { return };
-    node.flags = ctx::flags(world, e);
-    let mut proto = template(&fields);
+    let baked = p.flags;
     let saved = world.get::<SavedRecord>(e).and_then(|r| r.0.io_entity.as_deref().cloned());
+    if world.get::<SavedRecord>(e).is_none() && baked != 0 {
+        // the prefab's baked flags (a fresh instance; a restored one carries its own)
+        ctx::set_local(world, e, baked, true);
+    }
+    node.flags = ctx::flags(world, e);
+    if let Kind::Generator(g) = &mut node.kind
+        && let Some(pos) = world.get::<crate::entity::Transform>(e).map(|t| t.position.into())
+        && let Some(t) = super::powergrid::instance(world, pos)
+    {
+        (g.required_powergrid_stage, g.if_powergrid_disabled, g.electric_amount) = (t.required_powergrid_stage, t.if_powergrid_disabled, t.electric_amount);
+    }
+    let restrictor = matches!(node.kind, Kind::FlowRestrictor { .. });
+    let turret = matches!(node.kind, Kind::AutoTurret(_));
+    if let Kind::AutoTurret(t) = &mut node.kind {
+        super::turret::load(world, e, t);
+    }
+    if let Kind::FlowRestrictor { has_item } = &mut node.kind {
+        *has_item = super::fuse::server_init(world, e);
+    }
+    let mut proto = template(&fields);
     if let Some(s) = &saved {
         load(&mut node, s, &mut proto);
     }
@@ -124,6 +146,9 @@ pub fn server_init(world: &mut World, e: Entity) {
     let loading = world.get_resource::<crate::stability::LoadingSave>().is_some();
     with_io(world, |io| {
         io.nodes.insert(id, node);
+        if restrictor {
+            rsf_io::tick::restrictor_server_init(io, id);
+        }
         if battery {
             io.discharge.push(id);
         }
@@ -134,6 +159,12 @@ pub fn server_init(world: &mut World, e: Entity) {
             rsf_io::conn::init(io, id);
         }
     });
+    if !loading {
+        super::door::setup_initial_door_connection(world, e, id);
+        if turret {
+            super::turret::add_nearby_turrets(world, id);
+        }
+    }
 }
 
 /// port: IOEntity.PostServerLoad → Init, for every loaded node in net id order.
@@ -142,8 +173,9 @@ pub fn post_server_load(world: &mut World) {
     if world.get_resource::<IoState>().is_none() {
         return;
     }
-    with_io(world, |io| {
-        let ids: Vec<u64> = io.nodes.keys().copied().collect();
+    let saved: Vec<(u64, i32)> = world.resource::<IoState>().io.nodes.iter().map(|(&id, n)| (id, n.flags)).collect();
+    let ids = with_io(world, |io| {
+        let ids: Vec<u64> = io.nodes.iter().filter(|(_, n)| n.ty != "Door").map(|(&id, _)| id).collect();
         // a wire into a slot its far end lacks would index out of range: dropped
         for &id in &ids {
             for k in 0..io.n(id).outputs.len() {
@@ -154,10 +186,25 @@ pub fn post_server_load(world: &mut World) {
                 }
             }
         }
-        for id in ids {
-            rsf_io::conn::init(io, id);
+        ids
+    });
+    for id in ids {
+        with_io(world, |io| rsf_io::conn::init(io, id));
+        if let Some(e) = world.resource::<IoState>().ents.get(&id).copied() {
+            super::door::setup_initial_door_connection(world, e, id);
         }
+        if matches!(world.resource::<IoState>().io.nodes.get(&id).map(|n| &n.kind), Some(Kind::AutoTurret(_))) {
+            super::turret::add_nearby_turrets(world, id);
+        }
+    }
+    with_io(world, |io| {
         rsf_io::tick::settle(io);
+        // the live server's flags (see settle): Init's door actions ran on unrestored energies
+        for (id, f) in saved {
+            if let Some(n) = io.nodes.get_mut(&id) {
+                n.flags = f;
+            }
+        }
     });
 }
 
@@ -167,6 +214,9 @@ pub fn post_server_load(world: &mut World) {
 pub fn on_kill(world: &mut World, e: Entity) {
     let Some(id) = super::node_id(world, e) else { return };
     with_io(world, |io| {
+        if matches!(io.n(id).kind, Kind::AutoTurret(_)) {
+            rsf_io::turret::remove_from_nearby_turrets(io, id);
+        }
         rsf_io::rf::do_server_destroy(io, id);
         rsf_io::conn::shutdown(io, id);
         io.m(id).destroyed = true;
