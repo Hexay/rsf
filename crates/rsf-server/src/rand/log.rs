@@ -3,7 +3,8 @@
 //!
 //! - `gen`: `pin` (the recorded call's Unity stream, `call` = its index at the site), `sim` (the
 //!   site's own [`SimRng`](crate::sim::SimRng); `s0`/`s1` = its u64 as `[lo, hi, 0, 0]`),
-//!   `cursor` (vanilla's stream after the last recorded draw);
+//!   `cursor` (vanilla's stream after the last recorded draw), `shared` (lockstep's one Unity
+//!   stream, `rand::shared`; `key` = its fill key when not the site);
 //! - `n` draws taken, `i` the record's index in the run, `frame`, `at` (the caller, file:line);
 //! - with `+rsf.randstack N`: `stack`, the innermost run of rsf_server frames outside `rand` (at
 //!   most N), and `sys`, the outermost of them (the system or command that drew).
@@ -37,6 +38,8 @@ pub enum Gen {
     Pin(usize),
     Sim,
     Cursor,
+    /// Lockstep's one Unity stream (`rand::shared`).
+    Shared,
 }
 
 /// Inserts [`RandLog`] when `rsf.randlog` is set. Needs `Persist` (the epoch).
@@ -87,7 +90,7 @@ fn draws(src: Gen, s0: [u32; 4], s1: [u32; 4]) -> u64 {
             let w = |s: [u32; 4]| u64::from(s[0]) | (u64::from(s[1]) << 32);
             w(s1).wrapping_sub(w(s0)).wrapping_mul(SIM_GAMMA_INV)
         }
-        Gen::Pin(_) | Gen::Cursor => {
+        Gen::Pin(_) | Gen::Cursor | Gen::Shared => {
             let mut g = UnityRandom::from_state(s0);
             for n in 0..=super::MAX_CALL_DRAWS as u64 {
                 if g.s == s1 {
@@ -101,6 +104,11 @@ fn draws(src: Gen, s0: [u32; 4], s1: [u32; 4]) -> u64 {
 }
 
 pub fn record(world: &World, site: &str, src: Gen, s0: [u32; 4], s1: [u32; 4], at: &Location) {
+    record_keyed(world, site, None, src, s0, s1, at);
+}
+
+/// [`record`] with the draw's fill key when it isn't the site (`rand::keyed_range`).
+pub fn record_keyed(world: &World, site: &str, key: Option<&str>, src: Gen, s0: [u32; 4], s1: [u32; 4], at: &Location) {
     let Some(log) = world.get_resource::<RandLog>() else { return };
     let time = world.resource::<SimTime>();
     let mut o = log.0.lock().unwrap_or_else(|e| e.into_inner());
@@ -108,6 +116,7 @@ pub fn record(world: &World, site: &str, src: Gen, s0: [u32; 4], s1: [u32; 4], a
         Gen::Pin(c) => ("pin", Some(c)),
         Gen::Sim => ("sim", None),
         Gen::Cursor => ("cursor", None),
+        Gen::Shared => ("shared", None),
     };
     let mut rec = serde_json::json!({
         "t": o.epoch0 + time.now.as_secs_f64(),
@@ -123,6 +132,9 @@ pub fn record(world: &World, site: &str, src: Gen, s0: [u32; 4], s1: [u32; 4], a
     });
     if let Some(c) = call {
         rec["call"] = c.into();
+    }
+    if let Some(k) = key {
+        rec["key"] = k.into();
     }
     if o.stack > 0 {
         let (stack, sys) = stack(o.stack);

@@ -25,6 +25,7 @@ pub mod id_pins;
 pub mod inventory;
 mod inventory_cook;
 pub mod invoke;
+pub mod invoke_handler;
 pub mod kill;
 pub mod life_story;
 pub mod loading;

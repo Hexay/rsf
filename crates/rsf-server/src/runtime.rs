@@ -41,6 +41,7 @@ impl RunningServer {
     /// Loads the map, binds, and starts both threads.
     pub fn spawn(mut cfg: ServerConfig, auth: Box<dyn Auth>) -> Result<Self, Error> {
         let lockstep = crate::determinism::lockstep_defaults(&mut cfg);
+        let determ = cfg.determ.clone();
         let (map, content, combat) = load_world(&cfg)?;
         let (input, input_rx) = mpsc::channel::<SimInput>();
         let (cmd_tx, cmd_rx) = unbounded_channel::<NetCommand>();
@@ -100,6 +101,7 @@ impl RunningServer {
         }
         if let Some(l) = lockstep {
             sim.world_mut().insert_resource(l);
+            crate::determinism::start::install(sim.world_mut(), l.0.as_secs_f64(), &determ);
         }
         let sim = thread::Builder::new()
             .name("rsf-sim".into())
@@ -240,7 +242,8 @@ fn sim_loop(sim: &mut Sim, input: &Receiver<SimInput>, cmds: &UnboundedSender<Ne
             Some(f) => f,
             None => start.elapsed(),
         };
-        let events = std::mem::take(&mut events);
+        let mut events = std::mem::take(&mut events);
+        events.extend(crate::determinism::input::due(sim.world_mut()));
         let out = if stop {
             sim.shutdown(now, events)
         } else {

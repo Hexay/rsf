@@ -1,0 +1,125 @@
+//! Lockstep's start frame, as tools/tap's RSF_DETERMINISM normalizes vanilla's: the shared
+//! stream at `Random.InitState(seed)` and the invoke list in canonical order, each repeating
+//! invoke due at `Phase(type/method/where) × repeat` (tools/tap InvokeOrder.cs; vanilla's boot
+//! phases are load-order draws). Invokes ours registers here: [`TABLE`].
+
+use std::path::Path;
+
+use bevy_ecs::prelude::*;
+
+use super::census;
+use crate::entity::invoke_handler::{InvokeAction, InvokeHandler, Key};
+use crate::entity::{Networkable, Transform};
+use crate::rand::shared::Shared;
+use crate::sim::SimTime;
+use crate::truth::Prefabs;
+
+/// Repeating randomized invokes vanilla registers at spawn or load, unconditionally:
+/// (class or base, `Type.Method`, initial, repeat, random).
+const TABLE: &[(&str, &str, f32, f32, f32)] = &[
+    ("AutoTurret", "AutoTurret.SendAimDir", 0.0, 0.2, 0.05),
+    ("AutoTurret", "AutoTurret.ServerDo", 0.0, 0.03, 0.05),
+    ("JunkPile", "JunkPile.CheckEmpty", 10.0, 30.0, 5.0),
+    ("JunkPileWater", "JunkPileWater.EnqueueNearPlayersCheck", 0.0, 0.75, 0.25),
+    ("ItemBasedFlowRestrictor", "ItemBasedFlowRestrictor.TickPassthroughItemDecay", 1.0, 1.0, 0.015),
+    ("NPCVendingMachine", "NPCVendingMachine.HourCheck", 1.0, 15.0, 0.1),
+    ("ModularCar", "ModularCar.UpdateClients", 0.0, 0.15, 0.02),
+    ("ModularCar", "ModularCar.DecayTick", 30.0, 60.0, 6.0),
+    ("Bike", "Bike.UpdateClients", 0.0, 0.1, 0.01),
+    ("Bike", "Bike.BikeDecay", 30.0, 60.0, 6.0),
+    ("RidableHorse", "RidableHorse.UpdateClients", 0.0, 0.333, 0.1),
+    ("RidableHorse", "RidableHorse.HorseDecay", 30.0, 60.0, 6.0),
+    ("MotorRowboat", "MotorRowboat.BoatDecay", 30.0, 60.0, 6.0),
+    ("HotAirBalloon", "HotAirBalloon.UpdateIsGrounded", 0.0, 3.0, 0.2),
+];
+
+/// Ours' frame that is vanilla's start frame, and the frame step.
+#[derive(Resource, Debug, Clone, Copy)]
+pub struct StartFrame {
+    pub frame: u64,
+    pub dt: f64,
+}
+
+/// Lockstep's invoke clock: vanilla's `Time.time`, 0 at the start frame.
+pub fn time(world: &World) -> f32 {
+    let Some(s) = world.get_resource::<StartFrame>() else { return world.resource::<SimTime>().seconds() };
+    let k = world.resource::<SimTime>().frame.saturating_sub(s.frame);
+    (k as f64 * s.dt) as f32
+}
+
+/// After boot: the next step is vanilla's start frame.
+pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
+    let frame = world.resource::<SimTime>().frame + 1;
+    let seed = c.seed.unwrap_or(1);
+    let draws = load_or_off("rsf.detfill", c.fill.as_deref(), census::load).unwrap_or_default();
+    if let Some(feed) = load_or_off("rsf.detinput", c.input.as_deref(), super::input::load) {
+        world.insert_resource(feed);
+    }
+    tracing::info!("lockstep: start frame {frame}, seed {seed}, {} census draws to fill from", draws.len());
+    world.insert_resource(StartFrame { frame, dt });
+    world.insert_resource(Shared::new(seed, frame, draws));
+    let mut list = boot_invokes(world);
+    list.sort_by(|a, b| a.0.cmp(&b.0));
+    let mut h = InvokeHandler::default();
+    for (_, site, a) in list {
+        let due = phase(&site) * a.repeat;
+        tracing::debug!(target: "lockstep", "start invoke {} {due} {site} {}", a.key.method, a.id);
+        h.insert(a, due);
+    }
+    world.insert_resource(h);
+}
+
+fn load_or_off<T>(name: &str, path: Option<&Path>, load: impl FnOnce(&Path) -> Result<T, String>) -> Option<T> {
+    load(path?).map_err(|e| tracing::error!("{name} off: {e}")).ok()
+}
+
+/// TABLE's invokes for every networked entity: (canonical sort key, phase key, action).
+fn boot_invokes(world: &mut World) -> Vec<(String, String, InvokeAction)> {
+    let mut q = world.query::<(Entity, &Networkable, &Transform)>();
+    let world: &World = world;
+    let prefabs = world.resource::<Prefabs>();
+    let pool = world.resource::<crate::truth::StringPool>();
+    let mut out = Vec::new();
+    for (e, net, t) in q.iter(world) {
+        let Some(info) = prefabs.get(net.prefab_id) else { continue };
+        for &(_, method, initial, repeat, random) in TABLE.iter().filter(|r| info.is(r.0)) {
+            let place = if info.is("BaseVehicle") { format!("#{}", net.id.0) } else { place(pool.name(net.prefab_id), t) };
+            let site = format!("{}/{method}/{place}", info.type_name);
+            let key = format!("{site}/{:020}", net.id.0);
+            let a = InvokeAction { key: Key { sender: e, method }, id: net.id.0, initial, repeat, random };
+            out.push((key, site, a));
+        }
+    }
+    out
+}
+
+/// tools/tap InvokeOrder.Where for a root entity: its GameObject (the prefab path) and position
+/// bits. A vehicle's place is `#<net id>` instead (it settles during vanilla's boot).
+fn place(path: &str, t: &Transform) -> String {
+    let b = |v: f32| format!("{:08x}", v.to_bits());
+    format!("/{path}@{},{},{}", b(t.position.x), b(t.position.y), b(t.position.z))
+}
+
+/// tools/tap InvokeOrder.Phase: FNV-1a over the key's UTF-16 units, over 2³².
+pub fn phase(key: &str) -> f32 {
+    let h = key.encode_utf16().fold(2_166_136_261u32, |h, c| (h ^ u32::from(c)).wrapping_mul(16_777_619));
+    h as f32 / 4_294_967_296.0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::entity::invoke_handler::reschedule;
+
+    /// Dues from vanilla det run out/det/l3's det-invokes.txt (sentry 1361).
+    #[test]
+    fn start_due_and_reschedule_match_vanilla() {
+        let site = "NPCAutoTurret/AutoTurret.ServerDo//assets/content/props/sentry_scientists/sentry.bandit.static.prefab@3e93cb60,40a1b421,c354e8ba";
+        assert_eq!(phase(site) * 0.03, 0.013_412_421_6);
+        // frame 1 (t = 1/32): rescheduled, plus the jitter vanilla drew, is its next listed due
+        let mut g = crate::rand::UnityRandom::init_state(1);
+        (0..6).for_each(|_| _ = g.next_u32());
+        let jitter = g.range(-0.05, 0.05);
+        assert_eq!(reschedule(1.0 / 32.0, 0.013_412_421_6, 0.03) + jitter, 0.001_974_046_23);
+    }
+}

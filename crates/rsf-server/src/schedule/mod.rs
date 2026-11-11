@@ -109,7 +109,7 @@ pub fn add_schedules(world: &mut World) {
             )
                 .chain(),
             trees::send_pending_trees,
-            crate::entity::holster::watch_holdables,
+            (crate::entity::holster::watch_holdables, crate::entity::invoke_handler::late_update).chain(),
         )
             .chain(),
     );

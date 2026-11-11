@@ -1,0 +1,164 @@
+//! Vanilla's frame-clock draw census (tools/tap RSF_DET_RANDLOG `det-rand.jsonl`), one entry per
+//! `UnityEngine.Random` draw in stream order. The census logs a call after its callees, with the
+//! state before and after it: each draw goes to the innermost record whose span holds it ([`load`]).
+//! With `det-invokes.txt` beside it (RSF_DET_INVOKES), each
+//! `InvokeHandlerBase.DoTick` jitter draw is keyed by the invoke it reschedules ([`jitter_key`]).
+
+use std::collections::HashMap;
+use std::path::Path;
+
+use serde::Deserialize;
+
+use crate::rand::UnityRandom;
+
+pub const DO_TICK: &str = "InvokeHandlerBase`1.DoTick";
+
+/// One vanilla draw: frame since start, site, the fill key (site, or [`jitter_key`] for a
+/// labelled DoTick draw) and the state before it.
+#[derive(Debug, Clone)]
+pub struct Draw {
+    pub f: i64,
+    pub site: String,
+    pub key: String,
+    pub s0: [u32; 4],
+}
+
+/// A DoTick jitter draw's key: the invoke's `Type.Method` and its owner's net id.
+pub fn jitter_key(method: &str, id: u64) -> String {
+    format!("{DO_TICK}/{method}/{id}")
+}
+
+#[derive(Deserialize)]
+struct Rec {
+    f: i64,
+    site: String,
+    s0: [u32; 4],
+    s1: [u32; 4],
+}
+
+/// The longest record span walked; a record whose `s1` is further (or not on its stream: it
+/// reseeded) has no draws of its own.
+const REACH: usize = 1 << 16;
+
+/// The states a record's draws started from, `s0` up to `s1`.
+fn walk(r: &Rec) -> Vec<[u32; 4]> {
+    let mut g = UnityRandom::from_state(r.s0);
+    let mut out = Vec::new();
+    while g.s != r.s1 {
+        if out.len() == REACH {
+            return Vec::new();
+        }
+        out.push(g.s);
+        g.next_u32();
+    }
+    out
+}
+
+/// `dir`'s census (or the file itself), DoTick draws keyed when det-invokes.txt is beside it.
+/// Each draw belongs to the first record (innermost) whose walk holds it; the draws are listed
+/// in the walks of the records no later record's walk holds (top-level calls, and calls on a
+/// reseeded stream a spawn saved and restored), then stably by frame.
+pub fn load(path: &Path) -> Result<Vec<Draw>, String> {
+    let (file, dir) = if path.is_dir() { (path.join("det-rand.jsonl"), path.to_owned()) } else {
+        (path.to_owned(), path.parent().map(Path::to_owned).unwrap_or_default())
+    };
+    let text = std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
+    let mut recs = Vec::new();
+    for (n, line) in text.lines().enumerate().filter(|(_, l)| l.contains("\"site\"")) {
+        let r: Rec = serde_json::from_str(line).map_err(|e| format!("{}:{}: {e}", file.display(), n + 1))?;
+        let w = walk(&r);
+        recs.push((r, w));
+    }
+    let mut owner: HashMap<[u32; 4], usize> = HashMap::new();
+    for (i, (_, w)) in recs.iter().enumerate() {
+        for s in w {
+            owner.entry(*s).or_insert(i);
+        }
+    }
+    let mut later: std::collections::HashSet<[u32; 4]> = Default::default();
+    let mut top = vec![false; recs.len()];
+    for (i, (_, w)) in recs.iter().enumerate().rev() {
+        top[i] = w.first().is_some_and(|s| !later.contains(s));
+        later.extend(w.iter().copied());
+    }
+    let mut draws: Vec<Draw> = Vec::new();
+    for (_, w) in recs.iter().zip(&top).filter(|(_, t)| **t).map(|(r, _)| r) {
+        for s in w {
+            let r = &recs[owner[s]].0;
+            draws.push(Draw { f: r.f, site: r.site.clone(), key: r.site.clone(), s0: *s });
+        }
+    }
+    draws.sort_by_key(|d| d.f);
+    let invokes = dir.join("det-invokes.txt");
+    if invokes.exists() {
+        label_jitter(&mut draws, &std::fs::read_to_string(&invokes).map_err(|e| format!("{}: {e}", invokes.display()))?);
+    }
+    Ok(draws)
+}
+
+/// The det frame clock's step (tools/tap RSF_DET_DT default; `Time.time` = frame × DT).
+const DT: f32 = 1.0 / 32.0;
+
+/// One run of a randomized invoke: the rescheduled due before its jitter, and the due vanilla
+/// listed at its next run (`None` past the log's end).
+struct Fire {
+    key: String,
+    base: f32,
+    random: f32,
+    next: Option<f32>,
+}
+
+/// Keys each frame's DoTick draws with the randomized invoke it rescheduled (InvokeLog lines
+/// `f handler index due method target id repeat random where`; the range's first frame lists
+/// everything pending). A draw is an invoke's when DoTick's reschedule plus that draw's
+/// `Random.Range(-random, random)` is, bit for bit, the due vanilla listed at the invoke's next
+/// run: DoTick's span also holds action draws the census has no record for, so position alone
+/// can't tell. An invoke whose next run is past the log's end takes the next unkeyed draw.
+fn label_jitter(draws: &mut [Draw], invokes: &str) {
+    let mut runs: HashMap<String, Vec<(i64, f32, f32, f32)>> = HashMap::new();
+    let mut order: Vec<(i64, String)> = Vec::new();
+    let mut first = None;
+    for p in invokes.lines().map(|l| l.split(' ').collect::<Vec<_>>()).filter(|p| p.len() >= 9 && p[1] == "InvokeHandler") {
+        let Ok(f) = p[0].parse::<i64>() else { continue };
+        let first = *first.get_or_insert(f);
+        let (due, repeat, random) = (p[3].parse::<f32>().unwrap_or(f32::NAN), p[7].parse().unwrap_or(-1.0), p[8].parse().unwrap_or(0.0));
+        if repeat < 0.0 || random <= 0.0 {
+            continue;
+        }
+        let key = jitter_key(p[4], p[6].parse().unwrap_or(0));
+        runs.entry(key.clone()).or_default().push((f, due, repeat, random));
+        if f != first {
+            order.push((f, key));
+        }
+    }
+    let mut fires: HashMap<i64, Vec<Fire>> = HashMap::new();
+    let mut seen: HashMap<&str, usize> = HashMap::new();
+    for (f, key) in &order {
+        let list = &runs[key];
+        let i = seen.entry(key).or_insert(0);
+        while list[*i].0 != *f {
+            *i += 1;
+        }
+        let (_, due, repeat, random) = list[*i];
+        let base = crate::entity::invoke_handler::reschedule(*f as f32 * DT, due, repeat);
+        fires.entry(*f).or_default().push(Fire { key: key.clone(), base, random, next: list.get(*i + 1).map(|r| r.1) });
+    }
+    let mut at = 0;
+    while at < draws.len() {
+        let f = draws[at].f;
+        let end = at + draws[at..].iter().take_while(|d| d.f == f).count();
+        let ticks: Vec<usize> = (at..end).filter(|&i| draws[i].site == DO_TICK).collect();
+        let mut cursor = 0;
+        for fire in fires.get(&f).map_or(&[][..], Vec::as_slice) {
+            let hit = ticks[cursor..].iter().position(|&i| match fire.next {
+                Some(next) => fire.base + UnityRandom::from_state(draws[i].s0).range(-fire.random, fire.random) == next,
+                None => true,
+            });
+            if let Some(k) = hit {
+                draws[ticks[cursor + k]].key = fire.key.clone();
+                cursor += k + 1;
+            }
+        }
+        at = end;
+    }
+}
