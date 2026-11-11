@@ -83,9 +83,10 @@ absent = [
     "rpc sv_requestfile missing effect pistolbullet @ hazmat_youtooz.deployed: -",
     "rpc sv_requestfile missing effect pistolbullet @ megaphone.weapon: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile missing effect pistolbullet @ wallpaper.tool.entity: -",
+    "ConsoleCommand extra destroy @ -: GrowableEntity.RPC_TakeClone: no stage resources (growth not modelled)",
 ]
 causes = [
-    "ConsoleCommand extra destroy @ -: GrowableEntity.RPC_TakeClone: no stage resources (growth not modelled)",
+    "ConsoleCommand extra destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy lock.key @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra destroy waterstorage @ -: -",
     "ConsoleCommand extra destroy waterstorage @ -: player hurt: #.# type # health #.# [player #]",

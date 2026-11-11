@@ -23,7 +23,7 @@ console = false
 "window.sav" = "2e9a66c80806cdab7f94b7310bbb4635c95a633958ea88c3c844d73052446739"
 
 [expect]
-max_differ = 34
+max_differ = 33
 max_unmapped = 3
 max_kicked = 10
 max_unequal_probes = 736
@@ -114,6 +114,7 @@ absent = [
     "ConsoleCommand missing spawn fireball @ -: player hurt: #.# type # health #.# [player #]",
     "World missing spawn fireball @ -: player hurt: #.# type # health #.# [player #]",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc moveitem missing rpc setinheritedvelocity @ -: MoveItem: no item #",
 ]
 causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -134,7 +135,6 @@ causes = [
     "rpc moveitem extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem extra rpc signalfromserverex @ -: MoveItem: no item #",
     "rpc moveitem missing effect explosion_underwater_surface_medium @ -: -",
-    "rpc moveitem missing rpc setinheritedvelocity @ -: MoveItem: no item #",
     "rpc reqlighttoggle extra spawn woodbox_deployed @ -: -",
     "rpc rpc_knockdoor extra rpc signalfromserverex @ door.hinged.industrial_a_c: door RPC #: MaxDistance(#)",
     "rpc rpc_reqforceswapseat extra rpc client_setjustattacked @ -: -",

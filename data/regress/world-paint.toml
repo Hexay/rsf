@@ -21,7 +21,7 @@ console = false
 "window.sav" = "63ca71caf33f438ab05fc47170542bc0bf17c7557fefe297e560b5a136169389"
 
 [expect]
-max_differ = 54
+max_differ = 53
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 468
@@ -126,10 +126,12 @@ absent = [
     "rpc rpc_setskinmode extra rpc client_setjustattacked @ vendingmachine.deployed: bite # → #: attacker or target not spawned",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: StaticInstrument.Server_PlayNote: FromMounted",
+    "ConsoleCommand extra destroy lock.code.a.pilot @ -: GrowableEntity.RPC_RemoveDying: not dying (growth not modelled)",
+    "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ potato.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code @ -: -",
-    "ConsoleCommand extra destroy lock.code.a.pilot @ -: GrowableEntity.RPC_RemoveDying: not dying (growth not modelled)",
+    "ConsoleCommand extra destroy lock.code.a.pilot @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: bite # → #: target not spawned",
@@ -159,7 +161,6 @@ causes = [
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ potato.entity: -",
     "rpc rpc_setskinmode extra rpc client_setjustattacked @ vendingmachine.deployed: bite # → #: target not spawned",
     "rpc rpc_takelock missing destroy calfmale @ lock.code.a.pilot: -",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",

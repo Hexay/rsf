@@ -44,6 +44,8 @@ pub struct Rec {
     pub at: Option<String>,
     pub stack: Option<Vec<String>>,
     pub sys: Option<String>,
+    /// Lockstep's fill key when not the site (a DoTick jitter draw's invoke).
+    pub key: Option<String>,
 }
 
 impl Rec {

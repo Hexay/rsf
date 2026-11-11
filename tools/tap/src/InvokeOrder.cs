@@ -12,8 +12,9 @@ namespace Rsf.Tap
     /// On in RSF_DETERMINISM mode (RSF_DET_NORMALIZE=0: off): before each invoke handler's first DoTick from the start frame, its list
     /// (boot's registrations, applied) is put in a canonical order: sender type, method, sender path
     /// and position, owner net id. Boot registers in load order, which follows async asset loads,
-    /// and unnetworked Start()s draw random initial delays in that order: those in Redraw get a
-    /// per-sender hash delay instead; the dead-sender sweep restarts at 0. See
+    /// and draws random initial delays in that order: every repeating invoke is due at
+    /// now + Phase(key) × repeat instead (rsf-server's lockstep computes the same); one-shots keep
+    /// their due; the dead-sender sweep restarts at 0. See
     /// research/determinism-spike.md § Stage 2.
     /// </summary>
     internal static class InvokeOrder
@@ -45,12 +46,16 @@ namespace Rsf.Tap
                 var method = a.action?.Method.DeclaringType?.Name + "." + a.action?.Method.Name;
                 var type = a.sender == null ? "" : a.sender.GetType().Name;
                 // net id last: entities boot spawns (monument sirens, radiation) get ids in load order
-                var key = $"{type}/{method}/{Where(a.sender)}/{id:D20}";
+                // a vehicle settles during boot: its saved id, not its position
+                var place = owner is BaseVehicle && id != 0 ? $"#{id}" : Where(a.sender);
+                var site = $"{type}/{method}/{place}";
+                var key = $"{site}/{id:D20}";
                 var due = list.Values[i];
-                if (id == 0 && Redraw.TryGetValue(method, out var span))
+                // a repeating invoke's phase is boot timing (often a boot-stream draw): a hash
+                // instead, without the id (boot-spawned entities get theirs in load order)
+                if (a.repeat > 0f && !float.IsNaN(due))
                 {
-                    a.initial = span.min + Phase(key) * (span.max - span.min);
-                    due = now + a.initial;
+                    due = now + Phase(site) * a.repeat;
                     Reassigned++;
                 }
                 items.Add((a, due, id, key));
@@ -73,13 +78,6 @@ namespace Rsf.Tap
             var p = c.transform.position;
             return sb.Append('@').Append(Bits(p.x)).Append(',').Append(Bits(p.y)).Append(',').Append(Bits(p.z)).ToString();
         }
-
-        /// Unnetworked senders that draw a random initial delay in Start (boot order): the delay
-        /// becomes min + FNV(key) phase × span, no draw.
-        private static readonly Dictionary<string, (float min, float max)> Redraw = new Dictionary<string, (float, float)>
-        {
-            ["PuzzleReset.ResetTick"] = (0f, 1f),
-        };
 
         internal static float Phase(string key)
         {

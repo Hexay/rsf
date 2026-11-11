@@ -65,6 +65,8 @@ absent = [
     "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
     "rpc rpc_wantsdismount missing update @ magnetcrane.entity: -",
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: GrowableEntity.RPC_EatFruit: no stage resources (growth not modelled)",
+    "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ blue_berry.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy hammer.entity @ -: -",
@@ -74,7 +76,7 @@ causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: GrowableEntity.RPC_EatFruit: no stage resources (growth not modelled)",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra spawn 2module_camper @ -: -",
     "ConsoleCommand extra spawn reinforcedwoodshield.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra spawn reinforcedwoodshield.entity @ -: player hurt: # type # health # [player #]",
@@ -109,7 +111,7 @@ causes = [
     "rpc rpc_pickupstart missing destroy player @ latex_balloon.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_pickupstart missing spawn player @ fishtrophy.deployed: -",
     "rpc rpc_pickupstart missing update @ magnetcrane.entity: -",
-    "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ blue_berry.entity: -",
+    "rpc rpc_requestqualityupdate extra rpc updateditemcontainer @ blue_berry.entity: -",
     "rpc rpc_setalarms missing update @ electric.digitalclock.deployed: -",
     "rpc rpc_startsingleplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "rpc rpc_useportal missing effect disappear @ halloweenportalentry: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",

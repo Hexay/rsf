@@ -14,6 +14,7 @@
 //! inner one, or opening after a nested call that our port happens to draw first.
 
 pub mod log;
+pub mod shared;
 mod site_rng;
 mod streams;
 pub mod unity;
@@ -161,22 +162,38 @@ pub fn recorded(world: &World, site: &str) -> bool {
     world.get_resource::<Draws>().is_some_and(|d| d.sites.contains_key(site))
 }
 
-/// `site`'s pinned draw when the recording has its calls, else `sim` over the site's stream.
+/// `site`'s pinned draw when the recording has its calls, else [`sim_draw`].
 fn draw<R>(
     world: &mut World,
     site: &str,
     at: &Location,
-    pin: impl FnOnce(&mut UnityRandom) -> R,
+    pin: impl Fn(&mut UnityRandom) -> R,
     sim: impl FnOnce(&mut SimRng) -> R,
 ) -> R {
-    if let Some((r, call, s0, s1)) = world.get_resource_mut::<Draws>().and_then(|mut d| d.draw(site, pin)) {
+    if let Some((r, call, s0, s1)) = world.get_resource_mut::<Draws>().and_then(|mut d| d.draw(site, &pin)) {
         log::record(world, site, Gen::Pin(call), s0, s1, at);
         return r;
     }
-    sim_draw(world, site, at, sim)
+    sim_draw(world, site, site, at, pin, sim)
 }
 
-fn sim_draw<R>(world: &mut World, site: &str, at: &Location, sim: impl FnOnce(&mut SimRng) -> R) -> R {
+/// An unpinned draw: lockstep's [`shared`] stream (`unity`, fill key `key`), else `sim` over
+/// the site's own stream.
+fn sim_draw<R>(
+    world: &mut World,
+    site: &str,
+    key: &str,
+    at: &Location,
+    unity: impl FnOnce(&mut UnityRandom) -> R,
+    sim: impl FnOnce(&mut SimRng) -> R,
+) -> R {
+    if let Some(mut g) = shared::take(world, key) {
+        let s0 = g.s;
+        let r = unity(&mut g);
+        shared::put(world, g);
+        log::record_keyed(world, site, (key != site).then_some(key), Gen::Shared, s0, g.s, at);
+        return r;
+    }
     let mut streams = world.resource_mut::<SimStreams>();
     let g = streams.get(site);
     let s0 = g.state();
@@ -184,6 +201,13 @@ fn sim_draw<R>(world: &mut World, site: &str, at: &Location, sim: impl FnOnce(&m
     let s1 = g.state();
     log::record(world, site, Gen::Sim, log::sim_words(s0), log::sim_words(s1), at);
     r
+}
+
+/// `Random.Range(float, float)` in `site`, never pinned, under fill key `key`
+/// (`InvokeHandlerBase.DoTick`'s jitter: `determinism::census::jitter_key`).
+#[track_caller]
+pub fn keyed_range(world: &mut World, site: &str, key: &str, min: f32, max: f32) -> f32 {
+    sim_draw(world, site, key, Location::caller(), |g| g.range(min, max), |g| g.range(min, max))
 }
 
 /// `Random.value` in `site`.
@@ -202,7 +226,7 @@ pub fn range(world: &mut World, site: &str, min: f32, max: f32) -> f32 {
 /// site's calls: ours doesn't make vanilla's draws there (yet), so pinning would misalign them.
 #[track_caller]
 pub fn unpinned_range(world: &mut World, site: &str, min: f32, max: f32) -> f32 {
-    sim_draw(world, site, Location::caller(), |g| g.range(min, max))
+    sim_draw(world, site, site, Location::caller(), |g| g.range(min, max), |g| g.range(min, max))
 }
 
 /// `Random.Range(float, float)` vanilla draws right after a recorded call, in an unrecorded method
@@ -218,7 +242,7 @@ pub fn range_after_recorded(world: &mut World, site: &str, min: f32, max: f32) -
         log::record(world, site, Gen::Cursor, c, g.s, at);
         return r;
     }
-    sim_draw(world, site, at, |g| g.range(min, max))
+    sim_draw(world, site, site, at, |g| g.range(min, max), |g| g.range(min, max))
 }
 
 /// `Random.Range(int, int)` in `site`.

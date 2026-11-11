@@ -10,7 +10,7 @@ namespace Rsf.Tap
 {
     /// <summary>
     /// RSF_DET_INVOKES=&lt;from&gt;-&lt;to&gt; (frames since start): before each invoke handler's DoTick in
-    /// that range, the invokes due, in run order, to det-invokes.txt: "f handler time method target-type net-id".
+    /// that range, the invokes due, in run order, to det-invokes.txt: "f handler index time method target-type net-id repeat random sender-where".
     /// Names the invoke whose due frame differs between two runs (research/determinism-spike.md).
     /// </summary>
     internal static class InvokeLog
@@ -48,7 +48,12 @@ namespace Rsf.Tap
                 var action = (Delegate)AccessTools.Field(keys[i].GetType(), "action").GetValue(keys[i]);
                 var target = action?.Target;
                 var id = target is BaseNetworkable n && n.net != null ? n.net.ID.Value : 0;
-                _out.WriteLine($"{f} {type.Name} {i} {((float)values[i]).ToString("R")} {action?.Method.DeclaringType?.Name}.{action?.Method.Name} {target?.GetType().Name} {id}");
+                var kt = keys[i].GetType();
+                var repeat = (float)AccessTools.Field(kt, "repeat").GetValue(keys[i]);
+                var random = (float)AccessTools.Field(kt, "random").GetValue(keys[i]);
+                var sender = AccessTools.Field(kt, "sender").GetValue(keys[i]) as Component;
+                var where = sender != null ? InvokeOrder.Where(sender) : "-";
+                _out.WriteLine($"{f} {type.Name} {i} {((float)values[i]).ToString("R")} {action?.Method.DeclaringType?.Name}.{action?.Method.Name} {target?.GetType().Name} {id} {repeat.ToString("R")} {random.ToString("R")} {where}");
             }
             if (f == _to) _out.Flush();
         }

@@ -115,4 +115,5 @@ accepted = [
     "corpse held-entity id pairing swap (spear_wooden/generic_deploy) after pinned hits land — let through: state≠ 183>177",
     "IO snapshots now carry ioEntity byte-identical to vanilla; the idmap pairs a held deploy entity and a corpse heldEntity differently (+5 state, actions unchanged) — let through: state≠ 169>164",
     "growables now grow; restored plants' RunUpdate invoke phase is unpinned (one planttick behind vanilla's pre-window phase) — let through: state≠ 165>164",
+    "growables now grow; restored plants' RunUpdate invoke phase is unpinned (one planttick behind vanilla's pre-window phase) [fix-lockstep] — let through: state≠ 165>164",
 ]

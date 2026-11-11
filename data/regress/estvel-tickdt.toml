@@ -24,7 +24,7 @@ console = false
 "window.sav" = "e8b9c1f4420f1f990041ee5ca3bfea6ab3302957f761e4dd08f29bf4fd56bc68"
 
 [expect]
-max_differ = 38
+max_differ = 37
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 1590
@@ -39,6 +39,7 @@ absent = [
     "rpc rpc_openloot missing rpc client_domugshot @ gearbox: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_clearpointsofinterest missing rpc client_recievelocalrelationships @ -: -",
+    "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ potato.entity: -",
 ]
 causes = [
     "ConsoleCommand extra console gametip.showtoast_translated @ -: -",
@@ -67,7 +68,6 @@ causes = [
     "rpc requestanimalstats extra update @ calf: -",
     "rpc rpc_openloot extra rpc client_receiveteaminfo @ gearbox: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: -",
-    "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ potato.entity: -",
     "rpc rpc_wantsdismount extra rpc client_receiveteaminfo @ dpv.deployed: DoDemolish rejected: CanDemolish",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
