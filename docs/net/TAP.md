@@ -201,7 +201,9 @@ both markers in tap.jsonl; capcheck on that capture 14592/14592 exact.
 ### Deterministic mode (`DetMode.cs`, `RSF_DETERMINISM=<seed>`; spike)
 
 Vanilla on a frame clock: `tools/determinism-run.sh` (env flags, outputs `det.jsonl`,
-`det-end.sav`, optional `det-rand.jsonl` draw census, `det-invokes.txt`). What it changes, what
+`det-end.sav`, optional `det-rand.jsonl` draw census, `det-invokes.txt`, `det-invokereg.txt`;
+`RSF_DET_INPUT=record|replay:<det-input.bin>` frame-locks client input). Ours' side:
+`+rsf.lockstep 0.03125` and `replay randdiff <det run dir> <ours randlog>`. What it changes, what
 still differs and the numbers: research/determinism-spike.md.
 
 ## Traffic without a client: RustRelay fake spectator

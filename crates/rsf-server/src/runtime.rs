@@ -39,7 +39,8 @@ pub struct RunningServer {
 
 impl RunningServer {
     /// Loads the map, binds, and starts both threads.
-    pub fn spawn(cfg: ServerConfig, auth: Box<dyn Auth>) -> Result<Self, Error> {
+    pub fn spawn(mut cfg: ServerConfig, auth: Box<dyn Auth>) -> Result<Self, Error> {
+        let lockstep = crate::determinism::lockstep_defaults(&mut cfg);
         let (map, content, combat) = load_world(&cfg)?;
         let (input, input_rx) = mpsc::channel::<SimInput>();
         let (cmd_tx, cmd_rx) = unbounded_channel::<NetCommand>();
@@ -96,6 +97,9 @@ impl RunningServer {
         install_world_data(&mut sim, combat);
         if let Some(state) = rcon_state {
             sim.world_mut().insert_resource(state);
+        }
+        if let Some(l) = lockstep {
+            sim.world_mut().insert_resource(l);
         }
         let sim = thread::Builder::new()
             .name("rsf-sim".into())
@@ -204,9 +208,12 @@ pub fn load_world(
 /// net side is gone.
 fn sim_loop(sim: &mut Sim, input: &Receiver<SimInput>, cmds: &UnboundedSender<NetCommand>) {
     let start = Instant::now();
+    let lockstep = sim.world().get_resource::<crate::determinism::Lockstep>().map(|l| l.0);
+    let mut events = Vec::new();
     loop {
-        let wait = sim.next_deadline().saturating_sub(start.elapsed());
-        let mut events = Vec::new();
+        // lockstep: frame k runs at sim time k·dt, paced to the wall, its inputs batched
+        let frame = lockstep.map(|dt| sim.world().resource::<crate::sim::SimTime>().now + dt);
+        let wait = frame.unwrap_or_else(|| sim.next_deadline()).saturating_sub(start.elapsed());
         let mut commands = Vec::new();
         let first = match input.recv_timeout(wait) {
             Ok(i) => Some(i),
@@ -228,7 +235,12 @@ fn sim_loop(sim: &mut Sim, input: &Receiver<SimInput>, cmds: &UnboundedSender<Ne
                 SimInput::Net(_) | SimInput::Shutdown => {}
             }
         }
-        let now = start.elapsed();
+        let now = match frame {
+            Some(f) if !stop && start.elapsed() < f => continue,
+            Some(f) => f,
+            None => start.elapsed(),
+        };
+        let events = std::mem::take(&mut events);
         let out = if stop {
             sim.shutdown(now, events)
         } else {

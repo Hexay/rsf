@@ -43,11 +43,12 @@ namespace Rsf.Tap
             var now = (float)AccessTools.Method(type, "GetTime").Invoke(__instance, null);
             for (var i = 0; i < count; i++)
             {
-                if (now < (float)values[i]) continue;
+                // the first frame of the range lists everything pending, with its index
+                if (now < (float)values[i] && f != _from) continue;
                 var action = (Delegate)AccessTools.Field(keys[i].GetType(), "action").GetValue(keys[i]);
                 var target = action?.Target;
                 var id = target is BaseNetworkable n && n.net != null ? n.net.ID.Value : 0;
-                _out.WriteLine($"{f} {type.Name} {((float)values[i]).ToString("R")} {action?.Method.DeclaringType?.Name}.{action?.Method.Name} {target?.GetType().Name} {id}");
+                _out.WriteLine($"{f} {type.Name} {i} {((float)values[i]).ToString("R")} {action?.Method.DeclaringType?.Name}.{action?.Method.Name} {target?.GetType().Name} {id}");
             }
             if (f == _to) _out.Flush();
         }

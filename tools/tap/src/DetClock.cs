@@ -52,6 +52,15 @@ namespace Rsf.Tap
 
         public static System.Random NewRandom() => new System.Random(Seed + 7919 * ++_randoms);
 
+        /// Guid.NewGuid (respawn ids, …): the n-th call since the start frame's Reseed.
+        internal static int Guids;
+        public static Guid NewGuid()
+        {
+            var b = new byte[16];
+            new System.Random(Seed * 31 + 104729 * ++Guids).NextBytes(b);
+            return new Guid(b);
+        }
+
         private static readonly Dictionary<MethodBase, MethodInfo> Map = new Dictionary<MethodBase, MethodInfo>();
         internal static int Rewritten;
 
@@ -78,6 +87,7 @@ namespace Rsf.Tap
             Add(AccessTools.PropertyGetter(typeof(Stopwatch), "ElapsedMilliseconds"), nameof(ElapsedMs));
             Add(AccessTools.PropertyGetter(typeof(Stopwatch), "ElapsedTicks"), nameof(ElapsedTicks));
             Add(AccessTools.Constructor(typeof(System.Random), Type.EmptyTypes), nameof(NewRandom));
+            Add(AccessTools.Method(typeof(Guid), nameof(Guid.NewGuid)), nameof(NewGuid));
             Add(AccessTools.Method(typeof(RealTimeSince), "op_Implicit", new[] { typeof(RealTimeSince) }), nameof(SinceToFloat));
             Add(AccessTools.Method(typeof(RealTimeSince), "op_Implicit", new[] { typeof(float) }), nameof(FloatToSince));
             Add(AccessTools.Method(typeof(RealTimeUntil), "op_Implicit", new[] { typeof(RealTimeUntil) }), nameof(UntilToFloat));

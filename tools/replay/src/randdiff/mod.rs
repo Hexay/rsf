@@ -3,7 +3,9 @@
 //! ```text
 //! replay randdiff <vanilla rand.jsonl | dir> <ours randlog.jsonl | replay out dir> [--pins F] [--tol S] [--json F]
 //! replay randdiff <ours A randlog> <ours B randlog> [--json F]
+//! replay randdiff <det-rand.jsonl | det run dir> <ours randlog> [--offset N] [--frames N] [--json F]
 //! ```
+//! The third form (`det.rs`): vanilla's frame-clock census against ours under `+rsf.lockstep`.
 //! Vanilla against ours (`vanilla.rs`): per recorded site, ours' pinned calls against vanilla's,
 //! the earliest that is missing, incomplete or at another time; plus the sites ours draws only
 //! unpinned. Ours against ours (`ab.rs`): the first record where the runs part, the first
@@ -12,6 +14,7 @@
 //! Exit 0 when nothing parts, 1 otherwise, 2 on bad input.
 
 pub mod ab;
+mod det;
 #[cfg(test)]
 mod tests;
 mod vanilla;
@@ -112,6 +115,17 @@ fn run(args: &[String]) -> Result<bool, String> {
     let [a, b] = pos.as_slice() else {
         return Err("usage: replay randdiff <vanilla rand.jsonl | ours A> <ours randlog> [--pins F] [--tol S] [--json F]".into());
     };
+    let det = Path::new(a).join("det-rand.jsonl");
+    let det = if det.exists() { det } else { PathBuf::from(a) };
+    if det.file_name().is_some_and(|n| n == "det-rand.jsonl") {
+        let num = |k, d| flag(&flags, k).map_or(Ok(d), str::parse).map_err(|e| format!("--{k}: {e}"));
+        let (text, json, clean) = det::diff(&det, &load(Path::new(b))?, num("offset", 1)?, num("frames", i64::MAX)?)?;
+        print!("{text}");
+        if let Some(p) = flag(&flags, "json") {
+            crate::write(Path::new(p), &serde_json::to_string_pretty(&json).map_err(|e| e.to_string())?)?;
+        }
+        return Ok(clean);
+    }
     let (a, b) = (load(Path::new(a))?, load(Path::new(b))?);
     let (text, json, clean) = match (a.ours, b.ours) {
         (true, true) => ab::diff(&a, &b).render(),
