@@ -1,0 +1,134 @@
+//! Ground vehicles' collision damage on vanilla's recorded runs (clock `car_damage`, tools/tap
+//! ClockTap): the amount is physics (contact impulses, `OnHurtTriggerOccupant`) and pinned; what
+//! a hit does from `DoCollisionDamage` on is ported — module propagation and engine-part wear.
+//! Not modelled: a dead car's `deathDamageCounter` gib, `DoExplosionForce`, `RefreshLoadoutData`
+//! (boosts change only when a part breaks), module item condition sync.
+
+use bevy_ecs::prelude::*;
+
+use crate::combat::damage::{COLLISION, DECAY};
+use crate::combat::hit::HitInfo;
+use crate::combat::hurt::Outcome;
+use crate::combat::state::{health, is_dead};
+use crate::entity::Networkable;
+use crate::loot::LootInventory;
+
+fn is(world: &World, e: Entity, t: &str) -> bool {
+    super::prefab(world, e).is_some_and(|i| i.is(t))
+}
+
+/// `e`'s children of type `t`, in net id order.
+fn children(world: &mut World, e: Entity, t: &str) -> Vec<Entity> {
+    let mut v: Vec<(u64, Entity)> = world.query::<(Entity, &Networkable)>().iter(world).map(|(k, n)| (n.id.0, k)).collect();
+    v.sort_unstable();
+    v.into_iter().map(|(_, k)| k).filter(|&k| crate::children::parent_of(world, k) == Some(e) && is(world, k, t)).collect()
+}
+
+/// port: ModularCar.DoCollisionDamage / GroundVehicle.DoCollisionDamage — `damage` as Collision,
+/// the vehicle the initiator, no protection.
+#[crate::probe::hit]
+pub fn do_collision_damage(world: &mut World, vehicle: Entity, hit: Entity, damage: f32) {
+    if !is(world, vehicle, "ModularCar") {
+        hurt(world, vehicle, hit_info(vehicle, vehicle, COLLISION, damage));
+        return;
+    }
+    if is(world, hit, "BaseVehicleModule") {
+        module_hurt(world, vehicle, hit, hit_info(vehicle, hit, COLLISION, damage), true);
+    } else if hit == vehicle {
+        let modules = children(world, vehicle, "BaseVehicleModule");
+        if modules.is_empty() {
+            hurt(world, vehicle, hit_info(vehicle, vehicle, COLLISION, damage));
+            return;
+        }
+        let amount = damage / modules.len() as f32;
+        for m in modules {
+            module_hurt(world, vehicle, m, hit_info(vehicle, m, COLLISION, amount), false);
+        }
+    }
+}
+
+fn hit_info(attacker: Entity, target: Entity, kind: usize, amount: f32) -> HitInfo {
+    let mut info = HitInfo::new_damage(Some(attacker), target, kind, amount, rsf_physics::Vec3::ZERO, rsf_physics::Vec3::ZERO);
+    info.use_protection = false;
+    info
+}
+
+/// port: BaseCombatEntity.Hurt(HitInfo) for a vehicle or module; its `Die` as decay's.
+#[crate::probe::hit]
+fn hurt(world: &mut World, e: Entity, mut info: HitInfo) -> HitInfo {
+    if crate::combat::structure::hurt(world, e, &mut info) == Outcome::Died {
+        crate::melee::on_died(world, e, &info);
+    }
+    info
+}
+
+/// port: VehicleModuleEngine.Hurt → BaseVehicleModule.Hurt (`ModularCar.ModuleHurt`'s
+/// `PropagateDamageToModules` while `propagate`, i.e. not `AcceptPropagatedDamage`), then base
+/// Hurt, then an engine's `EngineStorage.OnModuleDamaged` with the scaled total (a dead module's
+/// too: only base Hurt checks `IsDead`).
+#[crate::probe::hit]
+fn module_hurt(world: &mut World, car: Entity, module: Entity, info: HitInfo, propagate: bool) {
+    if !is_dead(world, car) && propagate && info.damage_types.get(DECAY) == 0.0 {
+        propagate_damage(world, car, &info, module);
+    }
+    let info = hurt(world, module, info);
+    let total = info.damage_types.total();
+    if is(world, module, "VehicleModuleEngine")
+        && info.damage_types.majority() != DECAY
+        && total > 0.0
+        && let Some(storage) = children(world, module, "EngineStorage").first().copied()
+    {
+        on_module_damaged(world, storage, total);
+    }
+}
+
+/// port: ModularCar.PropagateDamageToModules(info, 0.15, 0.4, hurtModule) — each other live
+/// module takes one `Range` share of every damage type, as `AcceptPropagatedDamage`.
+#[crate::probe::hit]
+fn propagate_damage(world: &mut World, car: Entity, info: &HitInfo, ignore: Entity) {
+    for m in children(world, car, "BaseVehicleModule") {
+        if m == ignore || health(world, m) <= 0.0 {
+            continue;
+        }
+        if is_dead(world, car) {
+            break;
+        }
+        let share = crate::rand::range(world, "ModularCar.PropagateDamageToModules", 0.15, 0.4);
+        for (t, &d) in info.damage_types.0.iter().enumerate() {
+            if d > 0.0 {
+                let mut hit = hit_info(info.initiator.unwrap_or(car), m, t, d * share);
+                hit.use_protection = info.use_protection;
+                module_hurt(world, car, m, hit, false);
+            }
+            if is_dead(world, car) {
+                break;
+            }
+        }
+    }
+    // The recorded call spans the nested OnModuleDamaged draws: ours stops short of its end.
+    crate::rand::end_call(world, "ModularCar.PropagateDamageToModules");
+}
+
+/// port: EngineStorage.OnModuleDamaged — `damage × internalDamageMultiplier` split over the
+/// slots by one `Random.value` each (empty slots draw too).
+#[crate::probe::hit]
+fn on_module_damaged(world: &mut World, storage: Entity, damage: f32) {
+    let mult = super::prefab(world, storage).and_then(|i| i.fields.base.modular.as_ref()).map_or(0.5, |m| m.internal_damage);
+    let Some(mut c) = world.get::<LootInventory>(storage).map(|l| l.0.clone()) else { return };
+    let damage = damage * mult;
+    let weights: Vec<f32> = (0..c.capacity).map(|_| crate::rand::value(world, "EngineStorage.OnModuleDamaged")).collect();
+    let sum = weights.iter().fold(0.0f32, |a, &w| a + w);
+    let per = damage / sum;
+    for item in &mut c.items {
+        let (Some(&w), Some((cond, max))) = (usize::try_from(item.position).ok().and_then(|j| weights.get(j)), item.condition.as_mut()) else {
+            continue;
+        };
+        // Gotcha: Mono evaluates `condition -= w * per` in double, rounding once.
+        let next = (f64::from(*cond) - f64::from(w) * f64::from(per)) as f32;
+        if next.ceil() != cond.ceil() {
+            c.dirty = true;
+        }
+        *cond = next.clamp(0.0, *max);
+    }
+    world.entity_mut(storage).insert(LootInventory(c));
+}

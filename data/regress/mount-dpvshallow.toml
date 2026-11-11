@@ -26,7 +26,7 @@ console = false
 max_differ = 46
 max_unmapped = 2
 max_kicked = 0
-max_unequal_probes = 0
+max_unequal_probes = 4
 max_state_diffs = 146
 absent = [
     "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -134,4 +134,5 @@ causes = [
 accepted = [
     "pin made on fix-mount's base before the netgroup/proj/hurt2/life5/inv5 wave; their aim/anchor and hurt shifts move a few actions, its fixed causes stay absent — let through: differ 58>56",
     "inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each — let through: state≠ 148>147",
+    "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 4>0",
 ]

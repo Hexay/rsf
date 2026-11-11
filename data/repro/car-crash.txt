@@ -1,0 +1,8 @@
+# botfarm repro script (docs/net/REPRO.md): modular cars spawned at the bot's view land and
+# take collision damage (ClockTap `car_damage`, docs/server/VEHICLES.md § Collision damage).
+console entity.spawn car_2mod_01
+wait 4000
+console entity.spawn car_3mod_01
+wait 4000
+console entity.spawn car_4mod_01
+wait 6000

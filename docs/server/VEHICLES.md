@@ -49,7 +49,7 @@ named in its tag.
 | `aim.rs` | `UpdateManualAim` (tick `mouseDelta` + keys), `ClampPitch/Yaw`, `TryGetAppliedAimDir`, `RotateBallista`, `ResetAimToCurrentRotation` |
 | `pose.rs`, `body.rs`, `defs.rs` | node world poses through the prefab chain (`math::unity::transform`); prefab colliders on yaw/pitch nodes follow the pose; per-prefab defs |
 | `checks.rs` | `HasGround` (+Cannon's), `CanRotateInDirection`, `MoveMountAnchor`, `TryRotate`/`CheckBallistaBounds` sweep, `CanSeeFirePoint` |
-| `collider.rs`, `clipping.rs` | `TogglePlayerServerCollider` (truth capsule, dynamic, owner = gun); `BaseMountable.IsSeatClipping` (mount gate, run under a `mounts` pin too; ownerless gun dismounts its rider in `ServerTick`). Other mountables: `vehicle/clipping.rs` (seat's own gate in `AttemptMount`, a vehicle's per mount point in `GetIdealMountPoint`, `BaseVehicle`'s `checkVehicleClipping` overlap; eye = components.json `eyePositionOverride`); it runs unpinned only, so a pinned replay's probes of it are vanilla-only. `CheckSeatsForClipping` (`VehicleFixedUpdate`) and `IsSeatVisible` not ported |
+| `collider.rs`, `clipping.rs` | `TogglePlayerServerCollider` (truth capsule, dynamic, owner = gun); `BaseMountable.IsSeatClipping` (mount gate, run under a `mounts` pin too; ownerless gun dismounts its rider in `ServerTick`). Other mountables: `vehicle/clipping.rs` (seat's own gate in `AttemptMount`, a vehicle's per mount point in `GetIdealMountPoint`, `BaseVehicle`'s `checkVehicleClipping` overlap; eye = components.json `eyePositionOverride`); under a `mounts` pin it runs (probes pair) but the pin decides; vanilla's probe records both overloads (`clipping::probed`). `CheckSeatsForClipping` (`VehicleFixedUpdate`) and `IsSeatVisible` not ported |
 | `hooks.rs` | `OnPlayerMounted/Dismounted`, `AttemptMount`, `OnParentChanging`, `SendAimDir(Immediate)` (0.2 ± 0.05 s, 0.03° threshold) |
 | `reload.rs`, `ammo.rs` | `ReloadStart/Progress/StopReload/CancelReload` (+Cannon/Mortar overrides), `LoadAmmo`, `SwitchAmmoTo`, `GetAmmoFromPlayerInventory`, `AdminReload` |
 | `fire.rs` | `FireClientProjectile`, `VerifyClientRPC`, `IsFireRPCInvalid` (+Cannon), `ValidateFirePos`, `SERVER_OnProjectileFired`, Cannon `RequestLightFuse`/`LightFuse`/`Fire` (via `vehicle/fire_projectile.rs`) |
@@ -221,6 +221,14 @@ Not modelled: a dead car's decay (no `IsOutside` call), the inflated balloon's p
 (`ProtectedHurt`), a door's hit goes to the tower. Gotcha: decay zeroed by the door's protection
 leaves an all-zero list whose `GetMajorityDamageType` is the last type (Cannon), "an attack", so
 every decay tick sends each door `Client_SetJustAttacked` (hunt-11: 15 firsts).
+
+## Collision damage (`car_damage.rs`)
+
+The amount is physics (`ProcessCollision` impulses, `OnHurtTriggerOccupant`): ClockTap records
+each `DoCollisionDamage` (clock `car_damage`: vehicle, hitEntity, damage), RandTap the draws of
+`EngineStorage.OnModuleDamaged` / `ModularCar.PropagateDamageToModules`. From there it is ported:
+module split and propagation, module Hurt, engine-part wear (hunt-16: the v8 engine parts' condition
+in 7 windows). Captures before 2026-11-11 have no records: those parts stay as loaded.
 
 ## Not ported (and why)
 
