@@ -122,12 +122,46 @@ namespace Rsf.Truth
                     if (npc == null) continue;
                     var rec = Out.Obj();
                     rec["loadouts"] = npc.loadouts?.Length ?? 0;
+                    var sets = new List<object>();
+                    foreach (var l in npc.loadouts ?? new PlayerInventoryProperties[0]) sets.Add(Loadout(l));
+                    rec["loadoutSets"] = sets;
                     var nav = npc.GetComponent<BaseNavigator>();
                     rec["navmesh"] = npc.GetComponent<Rust.Ai.Gen2.RustNavMeshAgent>() != null && (nav == null || nav.CanUseNavMesh);
                     npcs[path] = rec;
                 }
             }
             return npcs;
+        }
+
+        // GiveToPlayer's input: giveBase first, then belt/main/wear, each stripped first when set
+        private static SortedDictionary<string, object> Loadout(PlayerInventoryProperties p)
+        {
+            var rec = Out.Obj();
+            if (p == null) return rec;
+            rec["name"] = p.niceName;
+            rec["giveBase"] = p.giveBase != null ? Loadout(p.giveBase) : null;
+            rec["stripBelt"] = p.StripBelt;
+            rec["stripMain"] = p.StripMain;
+            rec["stripWear"] = p.StripWear;
+            rec["belt"] = Items(p.belt);
+            rec["main"] = Items(p.main);
+            rec["wear"] = Items(p.wear);
+            return rec;
+        }
+
+        private static List<object> Items(List<PlayerInventoryProperties.ItemAmountSkinned> list)
+        {
+            var items = new List<object>();
+            foreach (var x in list ?? new List<PlayerInventoryProperties.ItemAmountSkinned>())
+            {
+                var it = Out.Obj();
+                it["item"] = x.itemDef != null ? x.itemDef.shortname : null;
+                it["amount"] = x.amount;
+                it["skin"] = x.skinOverride;
+                it["blueprint"] = x.blueprint;
+                items.Add(it);
+            }
+            return items;
         }
 
         // InitSpawnGroups' walk: spawnedCells in order, each cell's groups by world position

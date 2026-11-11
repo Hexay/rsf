@@ -108,8 +108,7 @@ pub struct Data {
     pub dungeons: Vec<Dungeon>,
     pub dwellings: HashMap<u32, Dwelling>,
     pub tickers: Vec<Ticker>,
-    /// NPC prefabs: `loadouts.Length` and whether the spawn needs the navmesh.
-    pub npcs: HashMap<u32, (i32, bool)>,
+    pub npcs: HashMap<u32, super::loadout::NpcDef>,
 }
 
 fn f(v: &Value, k: &str) -> f32 {
@@ -258,6 +257,6 @@ pub fn parse(json: &Value, pool: &StringPool) -> Data {
         dungeons,
         dwellings,
         tickers: puzzles.collect(),
-        npcs: npcs.map(|(path, v)| (pool.get(path), (i(v, "loadouts"), b(v, "navmesh")))).collect(),
+        npcs: npcs.map(|(path, v)| (pool.get(path), super::loadout::parse_npc(v))).collect(),
     }
 }

@@ -7,6 +7,7 @@
 //! individual spawners), navmesh sampling, loadout items, AI brains.
 
 mod data;
+mod loadout;
 mod npc;
 mod spawn;
 
@@ -35,7 +36,7 @@ impl Live {
 pub struct SpawnGroups {
     pub live: Vec<Live>,
     pub dwellings: HashMap<u32, Dwelling>,
-    pub npcs: HashMap<u32, (i32, bool)>,
+    pub npcs: HashMap<u32, loadout::NpcDef>,
     pub dungeons: Vec<data::Dungeon>,
 }
 

@@ -4,7 +4,7 @@
 use bevy_ecs::prelude::*;
 
 use super::spawn::spawn_initial;
-use super::{GroupSender, Live, SpawnGroups, action};
+use super::{GroupSender, Live, SpawnGroups, action, loadout};
 use crate::entity::invoke_handler::{InvokeHandler, invoke_randomized};
 use crate::math::Vec3;
 use crate::rand;
@@ -22,15 +22,18 @@ pub fn position_tick(world: &mut World, e: Entity, info: &PrefabInfo) {
 #[crate::probe::hit]
 /// port: NPCPlayer.ServerInit's draws — `randomOffset`, BasePlayer.ServerInit's forced collider
 /// refresh and metabolism reset, EquipLoadout's pick — and its invokes (`ServerThink_Internal`
-/// only when not load balanced: never here). The loadout itself is not given (TODO).
+/// only when not load balanced: never here). The inventory's containers take their uids in
+/// BasePlayer.ServerInit, the loadout's items after ([`loadout`]).
 pub fn server_init(world: &mut World, e: Entity, prefab: u32) {
     rand::unpinned_range(world, "NPCPlayer.ServerInit", 0.0, 1.0);
+    loadout::server_init(world, e);
     crate::entity::bot_colliders::add(world, e);
     crate::entity::colliders::refresh_due(world, e, true);
     crate::metabolism::draw_reset_rolls(world);
-    let loadouts = world.resource::<SpawnGroups>().npcs.get(&prefab).map_or(0, |n| n.0);
-    if loadouts > 0 {
-        rand::range_int(world, "NPCPlayer.EquipLoadout", 0, loadouts);
+    let loadouts = world.resource::<SpawnGroups>().npcs.get(&prefab).map(|n| n.loadouts.clone()).unwrap_or_default();
+    if !loadouts.is_empty() {
+        let pick = rand::range_int(world, "NPCPlayer.EquipLoadout", 0, loadouts.len() as i32) as usize;
+        loadout::give(world, e, &loadouts[pick]);
     }
     invoke_randomized(world, e, "NPCPlayer.EquipTest", 0.25, -1.0, 0.0);
     // PositionTickRate 0.1, random = 0.1f * 0.1f rounded from double

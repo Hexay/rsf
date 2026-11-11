@@ -95,7 +95,7 @@ fn get_spawn_point(world: &mut World, i: usize, prefab: u32) -> Option<(usize, V
     let s = world.resource::<SpawnGroups>();
     let l = &s.live[i];
     let (points, free) = (l.def.points.clone(), l.free.clone());
-    let fails = l.def.no_navmesh && s.npcs.get(&prefab).is_some_and(|n| n.1);
+    let fails = l.def.no_navmesh && s.npcs.get(&prefab).is_some_and(|n| n.navmesh);
     let start = rand::range_int(world, "SpawnGroup.GetSpawnPoint", 0, points.len() as i32) as usize;
     for p in (0..points.len()).map(|k| (start + k) % points.len()).filter(|&p| free[p]) {
         let (pos, rot) = location(world, &points[p]);

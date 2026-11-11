@@ -57,8 +57,9 @@ const DEFERRED: &[(&str, &str)] = &[
 ];
 const PARENT_DEFERRED: &str = "parent deferred";
 
-fn defer_reason(info: &PrefabInfo) -> Option<&'static str> {
-    if crate::vehicle::restorable(info) || crate::npc::restorable(info) {
+/// Lockstep restores balloons too: an idle det run never moves them, and their invokes run.
+fn defer_reason(info: &PrefabInfo, lockstep: bool) -> Option<&'static str> {
+    if crate::vehicle::restorable(info) || crate::npc::restorable(info) || (lockstep && info.is("HotAirBalloon")) {
         return None;
     }
     DEFERRED
@@ -97,7 +98,8 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
         crate::persist::load::register_uids(&mut world.resource_mut::<NetIds>(), e);
         records.push((e, info));
     }
-    let kept = kept_uids(&records);
+    let lockstep = world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0);
+    let kept = kept_uids(&records, lockstep);
     let mut billboards = 0;
     for (e, info) in records {
         let uid = e.base_networkable.as_deref().map_or(0, |b| b.uid.0);
@@ -118,7 +120,7 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
             *report.spawned.entry(info.type_name.clone()).or_default() += 1;
         } else {
             crate::persist::save_list::add_dormant(world, e);
-            let why = defer_reason(info).unwrap_or(PARENT_DEFERRED);
+            let why = defer_reason(info, lockstep).unwrap_or(PARENT_DEFERRED);
             report
                 .deferred
                 .entry(info.type_name.clone())
@@ -130,12 +132,12 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
 }
 
 /// Records whose type is simulated and whose parent chain is kept too.
-fn kept_uids(records: &[(&ProtoEntity, &PrefabInfo)]) -> HashSet<u64> {
+fn kept_uids(records: &[(&ProtoEntity, &PrefabInfo)], lockstep: bool) -> HashSet<u64> {
     let uid = |e: &ProtoEntity| e.base_networkable.as_deref().map_or(0, |b| b.uid.0);
     let mut kept: HashSet<u64> = records
         .iter()
         .filter(|(e, info)| {
-            defer_reason(info).is_none() || crate::persist::sleeper::is_sleeper_record(e, info)
+            defer_reason(info, lockstep).is_none() || crate::persist::sleeper::is_sleeper_record(e, info)
         })
         .map(|(e, _)| uid(e))
         .collect();

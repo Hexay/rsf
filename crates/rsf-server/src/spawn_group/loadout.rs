@@ -1,0 +1,118 @@
+//! NPC loadouts (`PlayerInventoryProperties`, spawngroups.json `npcs.*.loadoutSets`) and
+//! `GiveToPlayer` into a spawned NPC's inventory: the items, their held entities and contents
+//! take net ids in vanilla's order.
+
+use bevy_ecs::prelude::*;
+use serde_json::Value;
+
+use crate::entity::inventory::PlayerInventory;
+use crate::entity::{NetIds, held};
+use crate::item::moves::{BELT, MAIN, WEAR};
+use crate::truth::ItemDefinitions;
+
+#[derive(Debug, Clone)]
+pub struct LoadItem {
+    pub shortname: String,
+    pub amount: f32,
+    pub skin: u64,
+    pub blueprint: bool,
+}
+
+/// One `PlayerInventoryProperties`: per container (main, belt, wear) whether it is stripped
+/// first and what it gives.
+#[derive(Debug, Clone, Default)]
+pub struct Loadout {
+    pub give_base: Option<Box<Loadout>>,
+    pub strip: [bool; 3],
+    pub items: [Vec<LoadItem>; 3],
+}
+
+/// An NPC prefab a group spawns: its loadouts and whether its spawn needs the navmesh.
+#[derive(Debug, Clone, Default)]
+pub struct NpcDef {
+    pub loadouts: Vec<Loadout>,
+    pub navmesh: bool,
+}
+
+pub fn parse_npc(v: &Value) -> NpcDef {
+    let sets = v.get("loadoutSets").and_then(Value::as_array).into_iter().flatten();
+    NpcDef { loadouts: sets.map(parse).collect(), navmesh: v.get("navmesh").and_then(Value::as_bool).unwrap_or(false) }
+}
+
+fn parse(v: &Value) -> Loadout {
+    let b = |k: &str| v.get(k).and_then(Value::as_bool).unwrap_or(true);
+    let list = |k: &str| {
+        let items = v.get(k).and_then(Value::as_array).into_iter().flatten();
+        items
+            .filter_map(|i| {
+                Some(LoadItem {
+                    shortname: i.get("item")?.as_str()?.to_owned(),
+                    amount: i.get("amount").and_then(Value::as_f64).unwrap_or(1.0) as f32,
+                    skin: i.get("skin").and_then(Value::as_u64).unwrap_or(0),
+                    blueprint: i.get("blueprint").and_then(Value::as_bool).unwrap_or(false),
+                })
+            })
+            .collect()
+    };
+    Loadout {
+        give_base: v.get("giveBase").filter(|g| g.is_object()).map(|g| Box::new(parse(g))),
+        strip: [b("stripMain"), b("stripBelt"), b("stripWear")],
+        items: [list("main"), list("belt"), list("wear")],
+    }
+}
+
+#[crate::probe::hit]
+/// port: PlayerInventoryProperties.GiveToPlayer — `giveBase` first, then belt, main and wear:
+/// a non-empty list strips its container first, then each item is created (a blueprint as
+/// `blueprintbase`, TODO: its `blueprintTarget`) and given. No `DeathIconOverride`.
+pub fn give(world: &mut World, npc: Entity, l: &Loadout) {
+    if let Some(base) = &l.give_base {
+        give(world, npc, base);
+    }
+    for c in [BELT, MAIN, WEAR] {
+        if l.items[c].is_empty() {
+            continue;
+        }
+        if l.strip[c] {
+            strip(world, npc, c);
+        }
+        for it in &l.items[c] {
+            give_item(world, npc, c, it);
+        }
+    }
+}
+
+/// ItemContainer.Clear: each item removed, its held entity killed.
+fn strip(world: &mut World, npc: Entity, c: usize) {
+    let Some(mut inv) = world.get_mut::<PlayerInventory>(npc) else { return };
+    let held: Vec<u64> = inv.containers.0[c].items.drain(..).map(|i| i.held_entity).filter(|&h| h != 0).collect();
+    for h in held {
+        if let Some(&e) = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(h)) {
+            crate::entity::kill::kill(world, e);
+        }
+    }
+}
+
+fn give_item(world: &mut World, npc: Entity, c: usize, it: &LoadItem) {
+    let short = if it.blueprint { "blueprintbase" } else { it.shortname.as_str() };
+    let amount = if it.blueprint { 1 } else { it.amount as i32 };
+    let Some(itemid) = world.resource::<ItemDefinitions>().by_name(short).map(|d| d.itemid) else {
+        return tracing::warn!("loadout: no item {short}");
+    };
+    let Some(mut item) = crate::item_create::create(world, itemid, amount) else { return };
+    item.skin = it.skin;
+    let h = item.held_entity;
+    let given = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
+        world.get_mut::<PlayerInventory>(npc).is_some_and(|mut inv| inv.containers.give(&defs, item, Some(c)).is_ok())
+    });
+    if given && h != 0 {
+        held::set_owner_player(world, crate::entity::NetId(h), npc);
+    }
+}
+
+#[crate::probe::hit]
+/// port: PlayerInventory.ServerInit for a spawned NPC: its three containers' uids.
+pub fn server_init(world: &mut World, npc: Entity) {
+    let inv = PlayerInventory::server_init(&mut world.resource_mut::<NetIds>());
+    world.entity_mut(npc).insert(inv);
+}
