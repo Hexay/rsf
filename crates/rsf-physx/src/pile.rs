@@ -34,14 +34,21 @@ pub fn run(case: &Case, setup: &Setup, bounce: f32, dt: f32, statics: &[StaticAc
             tracks[i + 1].pairs.push(world.pairs(xid));
         }
         world.step(dt);
-        if core {
-            crate::core_probe::print(&world, &format!("step {k}"), &ids);
-        }
         for (t, id) in tracks.iter_mut().zip(&ids) {
             if let Some(id) = *id {
                 t.ours.push(world.state(id));
                 t.pairs.push(world.pairs(id));
             }
+        }
+        // Vanilla's merge (DroppedItem.OnDroppedOn) killed it in this step's contact callbacks.
+        let gone = std::iter::once(case.gone).chain(case.extras.iter().map(|x| x.gone));
+        for (slot, _) in ids.iter_mut().zip(gone).filter(|(_, g)| *g == Some(k)) {
+            if let Some(id) = slot.take() {
+                world.remove_dynamic(id);
+            }
+        }
+        if core {
+            crate::core_probe::print(&world, &format!("step {k}"), &ids);
         }
     }
     Ok(tracks)

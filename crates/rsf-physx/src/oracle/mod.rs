@@ -85,7 +85,18 @@ fn parse_line(a: &mut Answers, line: &str) -> Result<(), String> {
     }
     let case = a.cases.last_mut().ok_or("data before the first case")?;
     match tag {
-        "pool-pre" | "px" | "core" | "act" => {}
+        "pool-pre" | "px" | "act" | "bpscan" | "bpmgr" | "bpobj" => {}
+        "core" => {
+            if w.word()? == "step" {
+                let (k, i) = (w.u()? as usize, w.u()? as usize);
+                if w.word().map_or(true, |x| x == "?") {
+                    let gone = if i == 0 { Some(&mut case.gone) } else { case.extras.get_mut(i - 1).map(|x| &mut x.gone) };
+                    if let Some(g) = gone {
+                        g.get_or_insert(k);
+                    }
+                }
+            }
+        }
         "ids" => {
             let i = w.u()? as usize;
             if w.word()? == "rid" {

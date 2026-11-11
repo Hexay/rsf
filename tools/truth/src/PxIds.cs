@@ -33,7 +33,7 @@ namespace Rsf.Truth
             return Array.ConvertAll(s.Split(','), long.Parse);
         }
 
-        private static bool Read(long addr, int n, out long v)
+        internal static bool Read(long addr, int n, out long v)
         {
             v = 0;
             if (addr <= 0x10000 || addr >= 0x7fffffffffff) return false;
@@ -43,8 +43,8 @@ namespace Rsf.Truth
             return true;
         }
 
-        private static long P(long addr) => Read(addr, 8, out var v) ? v : 0;
-        private static long U(long addr) => Read(addr, 4, out var v) ? v : -1;
+        internal static long P(long addr) => Read(addr, 8, out var v) ? v : 0;
+        internal static long U(long addr) => Read(addr, 4, out var v) ? v : -1;
 
         /// The RigidSim of actor `a` (PxRigidDynamic* or PxRigidStatic*), 0 if the walk fails.
         private static long SimOf(long a, bool stat)
@@ -174,13 +174,16 @@ namespace Rsf.Truth
             }
             sb.Append(" tf"); DropOracle.Q(sb, rb.transform.rotation); DropOracle.V(sb, rb.transform.position);
             var e = P(sim + O[6]);
-            var data = e == 0 ? 0 : CacheData(sb, P(sim + O[4]), core, U(e + O[8]) & 0x7fffffff);
+            var el0 = e == 0 ? -1 : U(e + O[8]) & 0x7fffffff;
+            var data = e == 0 ? 0 : CacheData(sb, P(sim + O[4]), core, el0);
             for (int n = 0; data != 0 && e != 0 && n < 8; n++, e = P(e + O[7]))
             {
                 sb.Append(" tc");
                 Floats(sb, data + (U(e + O[8]) & 0x7fffffff) * O[26], 7);
             }
-            sb.Append('\n');
+            var head = new StringBuilder();
+            PxBounds.Append(sb, head, P(sim + O[4]), core, el0);
+            sb.Append('\n').Append(head);
         }
 
         private static Dictionary<long, string> names;
