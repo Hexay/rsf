@@ -70,6 +70,8 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
     }
     tracing::info!("lockstep: start frame {frame}, seed {seed}, {} census draws to fill from", draws.len());
     world.insert_resource(StartFrame { frame, dt });
+    // the piles' Awake draws are load-time: before the shared stream, and before tick::install
+    crate::spawn_group::junk::install(world);
     world.insert_resource(Shared::new(seed, frame, draws));
     let mut list = boot_invokes(world);
     for (type_name, method, place, a) in crate::spawn_group::boot_invokes(world) {

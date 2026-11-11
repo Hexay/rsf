@@ -10,6 +10,7 @@
 pub mod boat;
 mod chatter;
 mod data;
+pub mod junk;
 mod loadout;
 mod npc;
 mod puzzle;
