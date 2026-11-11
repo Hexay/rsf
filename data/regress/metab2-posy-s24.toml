@@ -1,0 +1,69 @@
+note = "hunt-14: ServerFall lands sleepers by sphere/ray cast (player baseEntity.pos.y)"
+source = "out/botfarm/hunt-14/s24"
+
+[replay]
+from_mark = "start-24"
+to_mark = "end-24"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "94f42d2cab0b2c311ae4152ec9bc22a19521160997f2eda76dccec1d21204f89"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "c452038bf95c2fe1c7938a4b925b9a948f27d3154e2abaa64ecbe1d1040661a2"
+"tap.jsonl" = "357d91e3f42b01ba57fe40dc6f09ee6a2ed0dee813cea78c53fd992e32625059"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "4780cb4c0c3fcbc190d63308b6969ca162e47652c4f1384de9dad54139cceb48"
+"window.end.sav" = "cb08104ede6c51551d023d69f062243226f3eefe4f484267de2b847b47a8994a"
+"window.sav" = "0412615cc1d4b7caf232c5a350e2e8fd5d513cddd596d248518e70b911b88f65"
+
+[expect]
+max_differ = 32
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 1271
+max_state_diffs = 77
+absent = [
+    "ConsoleCommand missing effect pistolbullet @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect pistolbullet @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'rpc doplace missing effect pistolbullet @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
+    'rpc moveitem extra rpc signalfromserverex @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
+    "rpc server_reloadstart missing effect pistolbullet @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+]
+causes = [
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy wolf2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn building_planner.entity @ -: -",
+    "ConsoleCommand extra spawn creosote_bush_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn birch_big_tundra @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn cactus-6 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn creosote_bush_dry_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing spawn ridablehorse @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    "rpc doplace extra destroy polarbear @ building_planner.entity: -",
+    "rpc doplace extra destroy stag @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "rpc doplace extra effect frame_place @ building_planner.entity: -",
+    'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    'rpc doplace missing spawn creosote_bush_c @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc moveitem extra destroy building_planner.entity @ -: -",
+    "rpc moveitem extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
+    'rpc moveitem extra destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    'rpc moveitem extra effect pistolbullet @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
+    "rpc moveitem extra spawn pistol_revolver.entity @ -: -",
+    "rpc onprojectilericochet extra destroy chicken @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
+]

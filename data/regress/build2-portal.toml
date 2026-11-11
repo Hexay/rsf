@@ -24,11 +24,11 @@ console = false
 "window.sav" = "8ebb1225bb3cedffb715d8f13a4a5b47ff4d06313f1333a775f2d6c03aabc913"
 
 [expect]
-max_differ = 64
+max_differ = 63
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 273
-max_state_diffs = 134
+max_state_diffs = 131
 absent = [
     "ConsoleCommand extra effect frame_place @ -: -",
     'rpc doplace extra destroy bear @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
@@ -38,6 +38,7 @@ absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "rpc doplace extra destroy building_planner.entity @ building_planner.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack extra destroy building_planner.entity @ player: -",
+    "rpc rpc_pickupstart extra destroy building_planner.entity @ xmas.advanced.lights.deployed: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
 ]
 causes = [
@@ -80,7 +81,6 @@ causes = [
     "rpc pumpwater missing rpc signalfromserver @ waterpistol.entity: -",
     "rpc requestanimalstats missing update @ cow: -",
     "rpc rpc_lead missing update @ cow: -",
-    "rpc rpc_pickupstart extra destroy building_planner.entity @ xmas.advanced.lights.deployed: -",
     "rpc rpc_pickupstart missing destroy beartrap @ chickencoop.deployed: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc rpc_pickupstart missing rpc client_showformattederrortoast @ beartrap: ChickenCoop.SubmitEggForHatching: no egg in slot #",
     "rpc rpc_pickupstart missing update @ cow: -",

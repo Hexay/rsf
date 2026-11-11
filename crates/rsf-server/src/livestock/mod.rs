@@ -25,14 +25,11 @@ pub mod trust;
 pub enum Timer {
     /// The milk `PersistentTimer`'s `Fire` → `Cow.EnableMilking`.
     EnableMilking,
-    /// `BaseEntity.SendPackedSyncVarQueue`.
-    SendSyncVars,
 }
 
 pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
     match t {
         Timer::EnableMilking => milk::enable_milking(world, e),
-        Timer::SendSyncVars => sync::send_queue(world, e),
     }
 }
 

@@ -194,8 +194,7 @@ pub(super) fn go_to_incapacitated(world: &mut World, e: Entity) {
     super::metabolism::set_bleeding(world, e, 0.0);
     state(world, e).wounding.healing_while_crawling = 0.0;
     set_flag(world, e, INCAPACITATED, true);
-    crate::entity::server_fall::arm_clock(world, e);
-    set_flag(world, e, flags::SERVER_FALL, true);
+    crate::entity::server_fall::set_server_fall(world, e, true);
     start_wounded_tick(world, e, 10, 25);
     send_wounded_information(world, e);
     crate::entity::network::send_network_update_immediate(world, e);

@@ -183,7 +183,8 @@ pub fn inventory_update(world: &mut World) {
             inv.next_update = next;
         }
         if alive {
-            server_update_by(world, e, INVENTORY_UPDATE_PERIOD);
+            let temperature = crate::metabolism::environment::late_temperature(world, e);
+            server_update_by(world, e, INVENTORY_UPDATE_PERIOD, temperature);
         }
     }
 }
@@ -200,17 +201,18 @@ fn pinned_tick(world: &World, player: Entity, next: f32) -> f32 {
 
 /// port: PlayerInventory.ServerUpdate(0f): containers take the temperature, nothing cooks.
 pub fn server_update(world: &mut World, player: Entity) {
-    server_update_by(world, player, 0.0);
+    let temperature = crate::metabolism::environment::current_temperature(world, player);
+    server_update_by(world, player, 0.0, temperature);
 }
 
 /// port: PlayerInventory.ServerUpdate → UpdateContainer → SendUpdatedInventory — each dirty
 /// container as RPC UpdatedItemContainer: main to the owner, belt to the group, wear to the
 /// owner and (without its items' contents) to everyone else in the group. The crafting queue
 /// runs first (`craft::inventory_tick`), then the containers' temperature and cooking
-/// (`inventory_cook`).
-fn server_update_by(world: &mut World, player: Entity, delta: f32) {
+/// (`inventory_cook`) at the player's `currentTemperature`.
+fn server_update_by(world: &mut World, player: Entity, delta: f32, temperature: f32) {
     crate::craft::inventory_tick(world, player);
-    super::inventory_cook::update(world, player, delta);
+    super::inventory_cook::update(world, player, delta, temperature);
     let (Some(owner), Some(net)) = (
         world.get::<Player>(player).and_then(|p| p.owner),
         world.get::<Networkable>(player).cloned(),

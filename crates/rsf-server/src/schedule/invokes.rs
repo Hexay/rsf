@@ -27,6 +27,7 @@ pub fn run_invokes(world: &mut World) {
             Invoke::AttachWeapons => crate::vehicle::mounted_weapon::attach_weapons(world, e),
             Invoke::AdminBonus => crate::vehicle::modular_car::admin_bonus(world, e),
             Invoke::Livestock(t) => crate::livestock::run_timer(world, e, t),
+            Invoke::SendSyncVars => crate::entity::sync_vars::send_queue(world, e),
             Invoke::FlameTick => crate::weapons::flamethrower::flame_tick(world, e, at),
             Invoke::UseFuel => {
                 torch::use_fuel(world, e);

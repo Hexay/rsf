@@ -78,11 +78,23 @@ pub fn workout_temperature(t: &TemperatureTrigger, center: PVec3, at: PVec3, old
 
 /// port: BaseEntity.currentTemperature — Climate, then each trigger the player overlaps.
 pub fn current_temperature(world: &mut World, e: Entity) -> f32 {
+    let hour = super::tod::hour(world);
+    temperature_at_hour(world, e, hour)
+}
+
+/// `currentTemperature` after this frame's `TOD_Time.Update`: as invokes (`LateUpdate`) and the
+/// per-player update read it (hunt-14: core-temperature targets match vanilla's probed ones more often).
+pub fn late_temperature(world: &mut World, e: Entity) -> f32 {
+    let hour = super::tod::late_hour(world);
+    temperature_at_hour(world, e, hour)
+}
+
+fn temperature_at_hour(world: &mut World, e: Entity, hour: Option<f32>) -> f32 {
     let at = position(world, e);
     let mut temp = world
         .get_resource::<ClimateTemperature>()
         .map(|c| c.0)
-        .or_else(|| super::climate::temperature(world, at))
+        .or_else(|| super::climate::temperature_at(world, at, hour?))
         .unwrap_or(15.0);
     let mut q = world.query::<(&TemperatureTrigger, &Transform)>();
     let mut triggers: Vec<(TemperatureTrigger, PVec3)> = q

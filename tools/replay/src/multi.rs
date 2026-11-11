@@ -114,6 +114,7 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         pins["clock_ticks"]["frame_lag"] = serde_json::json!(crate::fast::LATENCY.as_secs_f64());
         if let Some(w) = cx.wall.first() {
             pins["clock_ticks"]["frame_origin"] = serde_json::json!(g.origin() - w[1]);
+            pins["sync_sends"] = serde_json::json!(crate::sync_sends::sync_sends(&g.merged, w[1]));
         }
         let s = &g.merged.session;
         let sent = s.packets.iter().filter(|p| p.dir == rsf_net::Direction::ServerToClient).filter_map(|p| Some((s.start + p.t, p.packet.as_ref()?)));

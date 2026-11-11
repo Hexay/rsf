@@ -27,7 +27,7 @@ max_differ = 39
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 654
-max_state_diffs = 216
+max_state_diffs = 214
 absent = [
     "ConsoleCommand extra destroy frankensteintable.deployed @ -: AntiHack MeleeHack: Entity hit too far from collider",
     "ConsoleCommand extra destroy waterpurifier.deployed @ -: -",

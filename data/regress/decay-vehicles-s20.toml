@@ -27,7 +27,7 @@ max_differ = 39
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 270
+max_state_diffs = 261
 absent = [
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -72,6 +72,9 @@ absent = [
     "rpc requestparachutedeploy missing effect decal_bullet_flesh_entry_01 @ -: player hurt: # type # health # [player #]",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc sv_descend missing effect decal_bullet_flesh_entry_01 @ vineswingmountable: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule",
+    "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: player hurt: # type # health #.# [player #]",
+    "rpc doimmediatedemolish missing destroy @ ptboat_turret_front: player hurt: # type # health # [player #]",
+    "rpc doimmediatedemolish missing rpc clientrpc_receivepaintballcolorchanged @ loot_barrel_2: player hurt: # type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: -",
@@ -82,7 +85,7 @@ causes = [
     "ConsoleCommand missing destroy dartboard.deployed @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing destroy lock.code.a.pilot @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
-    "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
     "ConsoleCommand missing spawn 2module_camper @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -91,8 +94,8 @@ causes = [
     "rpc dodemolish missing destroy @ smartalarm: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish extra destroy dartboard.deployed @ refinery_small_deployed: -",
     "rpc doimmediatedemolish missing console gametip.showtoast_translated @ industrialcrafter.deployed: -",
-    "rpc doimmediatedemolish missing destroy @ ptboat_turret_front: player hurt: # type # health # [player #]",
-    "rpc doimmediatedemolish missing rpc clientrpc_receivepaintballcolorchanged @ loot_barrel_2: player hurt: # type # health #.# [player #]",
+    "rpc doimmediatedemolish missing destroy @ ptboat_turret_front: player hurt: #.# type # health # [player #]",
+    "rpc doimmediatedemolish missing rpc clientrpc_receivepaintballcolorchanged @ loot_barrel_2: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra destroy dartboard.deployed @ -: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing spawn player @ -: -",
     "rpc onprojectileattack missing destroy generic_deploy @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on scientistnpc_junkpile_pistol bone #)",
