@@ -60,6 +60,7 @@ pub mod scenario;
 pub mod schedule;
 pub mod sim;
 pub mod spawn;
+pub mod spawn_group;
 pub mod stability;
 pub mod teams;
 pub mod testing;

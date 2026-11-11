@@ -38,6 +38,7 @@ pub fn kill_mode(world: &mut World, e: Entity, mode: DestroyMode) {
     }
     crate::parent::on_parent_removed(world, e);
     crate::farming::on_kill(world, e);
+    super::bot_colliders::remove(world, e);
     // A limited held entity leaves for Limbo here: its viewers get one EntityDestroy, its owner
     // two (vanilla captures: `destroy …(held)` ×2, `(other)` ×1).
     if world.get::<super::saved::LimitNetworking>(e).is_some() && super::held::owner_player(world, e).is_some() {

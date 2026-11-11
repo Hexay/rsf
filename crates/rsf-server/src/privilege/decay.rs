@@ -26,6 +26,22 @@ pub struct DecayState {
     pub variance: f32,
 }
 
+/// `decayVariance` as vanilla drew it (lockstep only: see [`DecayState::variance`]).
+#[derive(Component, Debug, Clone, Copy)]
+pub struct DrawnVariance(pub f32);
+
+#[crate::probe::hit]
+/// port: DecayEntity.ServerInit's `decayVariance = Random.Range(0.95, 1)`, before the subclasses'
+/// ServerInit (loot): under lockstep, for a DecayEntity not loaded from the save.
+pub fn draw_variance(world: &mut World, e: Entity) {
+    let decay = world.get::<Networkable>(e).and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id)).is_some_and(|i| i.is("DecayEntity"));
+    if !decay || !world.contains_resource::<crate::rand::shared::Shared>() || world.get::<crate::entity::saved::Disk>(e).is_some() {
+        return;
+    }
+    let v = crate::rand::unpinned_range(world, "DecayEntity.ServerInit", 0.95, 1.0);
+    world.entity_mut(e).insert(DrawnVariance(v));
+}
+
 /// port: DecayEntity.ServerInit (the decay part) — every placed decay entity with a `Decay`
 /// attribute. Called by `lifecycle::server_init`.
 #[crate::probe::hit]
@@ -37,7 +53,8 @@ pub fn server_init(world: &mut World, e: Entity) {
         return;
     };
     let h = net.id.0.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 40;
-    let variance = 0.95 + 0.05 * (h as f32 / (1u64 << 24) as f32);
+    let hashed = 0.95 + 0.05 * (h as f32 / (1u64 << 24) as f32);
+    let variance = world.get::<DrawnVariance>(e).map_or(hashed, |v| v.0);
     let now = world.resource::<SimTime>().seconds();
     world.entity_mut(e).insert(DecayState {
         decay_timer: 0.0,

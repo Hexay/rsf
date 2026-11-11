@@ -64,6 +64,10 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
     world.insert_resource(StartFrame { frame, dt });
     world.insert_resource(Shared::new(seed, frame, draws));
     let mut list = boot_invokes(world);
+    for (type_name, method, place, a) in crate::spawn_group::boot_invokes(world) {
+        let site = format!("{type_name}/{method}/{place}");
+        list.push((format!("{site}/{:020}", a.id), site, a));
+    }
     list.sort_by(|a, b| a.0.cmp(&b.0));
     let mut h = InvokeHandler::default();
     for (_, site, a) in list {
@@ -78,7 +82,7 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
 #[crate::probe::hit]
 /// port: BaseEntity.ToggleNetworkPositionTick — `InvokeRandomized(NetworkPositionTick, rate,
 /// rate - rate * 0.05, rate * 0.05)`, each argument rounded once from double (Mono).
-fn position_tick(rate: f32) -> (&'static str, f32, f32, f32) {
+pub fn position_tick(rate: f32) -> (&'static str, f32, f32, f32) {
     let r = f64::from(rate);
     let k = f64::from(0.05f32);
     ("BaseEntity.NetworkPositionTick", rate, (r - r * k) as f32, (r * k) as f32)
@@ -111,7 +115,7 @@ fn boot_invokes(world: &mut World) -> Vec<(String, String, InvokeAction)> {
 
 /// tools/tap InvokeOrder.Where for a root entity: its GameObject (the prefab path) and position
 /// bits. A vehicle's place is `#<net id>` instead (it settles during vanilla's boot).
-fn place(path: &str, t: &Transform) -> String {
+pub(crate) fn place(path: &str, t: &Transform) -> String {
     let b = |v: f32| format!("{:08x}", v.to_bits());
     format!("/{path}@{},{},{}", b(t.position.x), b(t.position.y), b(t.position.z))
 }
