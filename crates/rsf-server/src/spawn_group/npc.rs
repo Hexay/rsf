@@ -19,6 +19,14 @@ pub fn position_tick(world: &mut World, e: Entity, info: &PrefabInfo) {
     invoke_randomized(world, e, method, initial, repeat, random);
 }
 
+/// A non-group spawn's (`scenario`'s `rsf.spawn`) NPC half of [`super::spawn::create`].
+pub fn server_init_spawned(world: &mut World, e: Entity) {
+    let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else { return };
+    let Some(info) = world.resource::<crate::truth::Prefabs>().get(prefab).filter(|i| i.is("NPCPlayer")).cloned() else { return };
+    position_tick(world, e, &info);
+    server_init(world, e, prefab);
+}
+
 #[crate::probe::hit]
 /// port: NPCPlayer.ServerInit's draws — `randomOffset`, BasePlayer.ServerInit's forced collider
 /// refresh and metabolism reset, EquipLoadout's pick — and its invokes (`ServerThink_Internal`
@@ -31,7 +39,7 @@ pub fn server_init(world: &mut World, e: Entity, prefab: u32) {
     crate::entity::bot_colliders::add(world, e);
     crate::entity::colliders::refresh_due(world, e, true);
     crate::metabolism::draw_reset_rolls(world);
-    let loadouts = world.resource::<SpawnGroups>().npcs.get(&prefab).map(|n| n.loadouts.clone()).unwrap_or_default();
+    let loadouts = world.get_resource::<loadout::NpcDefs>().and_then(|s| s.0.get(&prefab)).map(|n| n.loadouts.clone()).unwrap_or_default();
     if !loadouts.is_empty() {
         let pick = rand::range_int(world, "NPCPlayer.EquipLoadout", 0, loadouts.len() as i32) as usize;
         loadout::give(world, e, &loadouts[pick]);

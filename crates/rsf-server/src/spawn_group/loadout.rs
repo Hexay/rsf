@@ -2,6 +2,8 @@
 //! `GiveToPlayer` into a spawned NPC's inventory: the items, their held entities and contents
 //! take net ids in vanilla's order.
 
+use std::collections::HashMap;
+
 use bevy_ecs::prelude::*;
 use serde_json::Value;
 
@@ -34,7 +36,18 @@ pub struct NpcDef {
     pub navmesh: bool,
 }
 
-pub fn parse_npc(v: &Value) -> NpcDef {
+/// spawngroups.json `npcs`: every NPCPlayer prefab's [`NpcDef`] by prefab id.
+#[derive(Resource, Debug, Default)]
+pub struct NpcDefs(pub HashMap<u32, NpcDef>);
+
+impl NpcDefs {
+    pub fn parse(json: &Value, pool: &crate::truth::StringPool) -> Self {
+        let npcs = json.get("npcs").and_then(Value::as_object).into_iter().flatten();
+        Self(npcs.map(|(path, v)| (pool.get(path), parse_npc(v))).collect())
+    }
+}
+
+fn parse_npc(v: &Value) -> NpcDef {
     let sets = v.get("loadoutSets").and_then(Value::as_array).into_iter().flatten();
     NpcDef { loadouts: sets.map(parse).collect(), navmesh: v.get("navmesh").and_then(Value::as_bool).unwrap_or(false) }
 }

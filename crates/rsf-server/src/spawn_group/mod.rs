@@ -22,6 +22,8 @@ use std::collections::HashMap;
 use bevy_ecs::prelude::*;
 
 pub use data::{Dwelling, Group};
+pub use loadout::NpcDefs;
+pub use npc::server_init_spawned as npc_server_init;
 use crate::entity::invoke_handler::{InvokeAction, Key};
 
 /// One live group: its data (world space), which points are free, and what it spawned.
@@ -43,7 +45,6 @@ impl Live {
 pub struct SpawnGroups {
     pub live: Vec<Live>,
     pub dwellings: HashMap<u32, Dwelling>,
-    pub npcs: HashMap<u32, loadout::NpcDef>,
     pub dungeons: Vec<data::Dungeon>,
     pub individuals: Vec<tick::Individual>,
     pub boats: Vec<boat::Spawner>,
@@ -71,6 +72,9 @@ pub fn load(world: &mut World) {
         Ok(v) => v,
         Err(e) => return tracing::warn!("spawn groups: {}: {e} — none", path.display()),
     };
+    // NPC loadouts are prefab data: any world's dump has them
+    let defs = loadout::NpcDefs::parse(&json, world.resource::<crate::truth::StringPool>());
+    world.insert_resource(defs);
     let d = data::parse(&json, world.resource::<crate::truth::StringPool>());
     let w = world.resource::<crate::world::WorldInfo>();
     if (d.seed, d.size) != (w.seed, w.size) {
@@ -79,7 +83,7 @@ pub fn load(world: &mut World) {
     let individuals = tick::parse_individuals(&json, world.resource::<crate::truth::StringPool>());
     tracing::info!("spawn groups: {} scene groups, {} individual spawners, {} dwelling prefabs, {} puzzle resets", d.groups.len(), individuals.len(), d.dwellings.len(), d.tickers.len());
     let live = d.groups.into_iter().map(Live::new).collect();
-    world.insert_resource(SpawnGroups { live, dwellings: d.dwellings, npcs: d.npcs, dungeons: d.dungeons, individuals, boats: d.boats });
+    world.insert_resource(SpawnGroups { live, dwellings: d.dwellings, dungeons: d.dungeons, individuals, boats: d.boats });
     world.insert_resource(Tickers(d.tickers));
 }
 

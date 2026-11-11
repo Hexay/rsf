@@ -63,13 +63,12 @@ pub fn restored(world: &mut World, e: Entity) {
     }
 }
 
-/// port: BasePlayer.ServerInit of a spawn group's NPC — health from its `StartHealth()` (the
-/// network template's), and `EnablePlayerCollider` (the prefab bakes none: `colliders::add_colliders`
-/// adds the capsule once it is an [`Npc`]). Never on disk: NPC prefabs are all `unsaved.json`.
+/// port: BasePlayer.ServerInit's `EnablePlayerCollider` for a freshly spawned NPC (spawn groups,
+/// scenarios): marked an [`Npc`] so `colliders::add_colliders` gives the capsule (the prefab bakes
+/// none). `Combat` is `combat::hurt::server_init`'s; never on disk (HumanNPC/ScarecrowNPC unsaved).
 #[crate::probe::hit]
 pub fn spawned(world: &mut World, e: Entity) {
-    let health = world.get::<Restored>(e).and_then(|r| r.0.base_combat.as_deref()).map_or(0.0, |c| c.health);
-    world.entity_mut(e).insert((Npc, Combat { health, dead: false, last_notify_frame: 0 }));
+    world.entity_mut(e).insert(Npc);
     if world.get::<crate::entity::colliders::EntityColliders>(e).is_none() {
         crate::entity::colliders::add_colliders(world, e);
     }
@@ -150,18 +149,17 @@ mod tests {
     use crate::entity::colliders::{EntityColliders, PlayerShape};
     use crate::persist::save_list::SaveList;
     use crate::truth::{PrefabInfo, Prefabs};
-    use rsf_proto::generated::protobuf::BaseCombat;
 
     #[test]
-    fn a_spawned_npc_takes_damage_has_a_standing_capsule_and_never_saves() {
+    fn a_spawned_npc_is_an_npc_with_a_standing_capsule_and_never_saves() {
         let mut world = World::new();
         world.insert_resource(crate::physics::Physics::empty());
         world.init_resource::<SaveList>();
         let chain = ["ScientistNPC", "HumanNPC", "NPCPlayer", "BasePlayer"].map(String::from).to_vec();
         world.insert_resource(Prefabs::new([PrefabInfo { id: 7, chain, ..Default::default() }]));
-        let msg = ProtoEntity { base_combat: Some(Box::new(BaseCombat { health: 150.0, ..Default::default() })), ..Default::default() };
         let net = Networkable { id: NetId(40), prefab_id: 7, group: None, creation_frame: 0 };
-        let e = world.spawn((net, Transform { position: Vec3::new(1.0, 2.0, 3.0), rotation: Vec3::ZERO }, Restored(msg))).id();
+        let tf = Transform { position: Vec3::new(1.0, 2.0, 3.0), rotation: Vec3::ZERO };
+        let e = world.spawn((net, tf, Combat { health: 150.0, dead: false, last_notify_frame: 0 })).id();
         spawned(&mut world, e);
         assert!(world.get::<Npc>(e).is_some());
         assert!(world.get::<Combat>(e).is_some_and(|c| c.health == 150.0 && !c.dead));

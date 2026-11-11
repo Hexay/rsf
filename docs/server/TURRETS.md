@@ -77,10 +77,9 @@ play has no recorded ticks, so turrets keep their loaded aim.
 
 Player turrets: remote control, instruments, train targets, the muzzle-aligned weapon pose.
 Rocket ammo is unreachable: every launcher has `usableByTurret` false.
-Scarecrow corpse loot draws under other census keys than vanilla's (`LootContainer.FillLoot` vs
-`LootSpawn.SubCategoryIntoContainer`/`ScarecrowNPC.ApplyLoot`); seen in the turret checks, unfixed.
-Scenario-spawned NPCs wear nothing (`EquipLoadout`'s items aren't in truth), so turret-weapons'
-crossbow scarecrow, whose vanilla loadout has 2.5 % Arrow protection, dies a shot early (44/48).
+Scenario NPCs run NPCPlayer.ServerInit (`spawn_group::npc_server_init`: loadout from
+spawngroups.json `npcs`, `RSF_IO_SPAWNGROUPS` in the check) and the check loads the combat data
+(bone areas, armor), so the crossbow scarecrow's 2.5 % Arrow protection holds (turret-weapons 48/48).
 Sleepers and incapacitated players lie down (`entity::colliders::PlayerShape`, the forced
 `RefreshColliderSize` sites), so shots aimed at a sleeper's +0.1 m mostly miss and
 `forceDamageBlockedSleepers` does the damage, as in vanilla (turret-flap-s12). Not ported: the

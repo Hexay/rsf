@@ -41,7 +41,11 @@ fn electricity_end_state_matches_vanilla() {
     let turrets = log.contains("[rsf-tap] turret ");
     let npcs = log.contains("NPC 0x");
     let combat = format!("{OUT}/../{}", crate::config::DEFAULT_COMBAT);
-    let h = Harness::with_content(|c| c.combat = Some(combat.into()), content(npcs));
+    let mut h = Harness::with_content(|c| c.combat = Some(combat.into()), content(npcs));
+    // runtime::install_world_data's first step: bone areas and armor for the NPCs' hits
+    let w = h.sim.world_mut();
+    let data = crate::combat::data::from_config(w.resource::<crate::config::ServerConfig>(), w.resource::<crate::truth::StringPool>()).unwrap();
+    w.insert_resource(data);
     let mut run = Run::new(h, want_blocks.clone());
     // vanilla's DetClock realtime runs 3600 s ahead of the frame clock
     run.h.sim.world_mut().insert_resource(crate::sim::RealTimeSkew(3600.0));

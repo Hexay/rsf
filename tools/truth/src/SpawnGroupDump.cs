@@ -120,7 +120,7 @@ namespace Rsf.Truth
             return prefabs;
         }
 
-        /// <summary>NPCs any group or BoatAI spawns: EquipLoadout's Range(0, loadouts.Length), the navmesh requirement.</summary>
+        /// <summary>Every NPCPlayer prefab (group, BoatAI or direct spawns): EquipLoadout's Range(0, loadouts.Length), the navmesh requirement.</summary>
         private static SortedDictionary<string, object> Npcs(HashSet<string> seen)
         {
             var npcs = Out.Obj();
@@ -136,6 +136,7 @@ namespace Rsf.Truth
             {
                 var ai = Game.Prefab(e.Key)?.GetComponent<BoatAI>();
                 if (ai != null && scientist.GetValue(ai) is GameObjectRef r && r.isValid) paths.Add(r.resourcePath);
+                paths.Add(e.Key.ToLowerInvariant()); // any NPC prefab: scenarios and admin `spawn` create them directly
             }
             foreach (var path in paths)
             {
