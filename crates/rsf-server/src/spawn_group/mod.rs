@@ -3,8 +3,8 @@
 //! start list, and SpawnInitial spawns as vanilla does, drawing at vanilla's sites — the
 //! spawned entities' ServerInit draws included ([`spawn`], [`npc`]). Data =
 //! `<rsf.truth>/spawngroups.json` (truth `spawngroups`, built for one world: `seed`/`size`).
-//! Not yet: SpawnHandler's group tick (`SpawnRepeating`, individual spawners), dungeon groups
-//! (`ProceduralDynamicDungeon.InitSpawnGroups`), navmesh sampling, loadout items, AI brains.
+//! Dungeons' `InitSpawnGroups` too. Not yet: SpawnHandler's group tick (`SpawnRepeating`,
+//! individual spawners), navmesh sampling, loadout items, AI brains.
 
 mod data;
 mod npc;
@@ -36,7 +36,12 @@ pub struct SpawnGroups {
     pub live: Vec<Live>,
     pub dwellings: HashMap<u32, Dwelling>,
     pub npcs: HashMap<u32, (i32, bool)>,
+    pub dungeons: Vec<data::Dungeon>,
 }
+
+/// The dungeon entity of `SpawnGroups::dungeons[i]`.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct DungeonIndex(pub usize);
 
 /// The invoke sender of group `live[i]` (no networkable: net id 0).
 #[derive(Component, Debug, Clone, Copy)]
@@ -62,7 +67,7 @@ pub fn load(world: &mut World) {
         return tracing::warn!("spawn groups: data is for world {}/{}, this is {}/{} — none", d.seed, d.size, w.seed, w.size);
     }
     tracing::info!("spawn groups: {} scene groups, {} dwelling prefabs, {} puzzle resets", d.groups.len(), d.dwellings.len(), d.tickers.len());
-    world.insert_resource(SpawnGroups { live: d.groups.into_iter().map(Live::new).collect(), dwellings: d.dwellings, npcs: d.npcs });
+    world.insert_resource(SpawnGroups { live: d.groups.into_iter().map(Live::new).collect(), dwellings: d.dwellings, npcs: d.npcs, dungeons: d.dungeons });
     world.insert_resource(Tickers(d.tickers));
 }
 
@@ -79,10 +84,33 @@ pub fn boot_invokes(world: &mut World) -> Vec<(String, &'static str, String, Inv
         out.push((type_name, method, place, action(sender, method, 1.0, -1.0, 0.0)));
     }
     for t in world.remove_resource::<Tickers>().unwrap_or_default().0 {
+        let place = match t.on_entity {
+            None => t.place,
+            Some(at) => match entity_at(world, at) {
+                Some((_, _, p)) => p,
+                None => continue,
+            },
+        };
         let sender = world.spawn(Ticker).id();
-        out.push((t.type_name, "PuzzleReset.ResetTick", t.place, action(sender, "PuzzleReset.ResetTick", 0.0, t.repeat, t.random)));
+        out.push((t.type_name, "PuzzleReset.ResetTick", place, action(sender, "PuzzleReset.ResetTick", 0.0, t.repeat, t.random)));
+    }
+    let dungeons: Vec<_> = world.get_resource::<SpawnGroups>().map_or_else(Vec::new, |s| s.dungeons.iter().map(|d| d.position).collect());
+    for (i, at) in dungeons.into_iter().enumerate() {
+        let Some((e, id, place)) = entity_at(world, at) else { continue };
+        world.entity_mut(e).insert(DungeonIndex(i));
+        // ProceduralDynamicDungeon.ServerInit: Invoke(InitSpawnGroups, 1)
+        let method = "ProceduralDynamicDungeon.InitSpawnGroups";
+        out.push(("ProceduralDynamicDungeon".into(), method, place, InvokeAction { id, ..action(e, method, 1.0, -1.0, 0.0) }));
     }
     out
+}
+
+/// The networked entity at exactly `at`: its net id and place (`determinism::start::place`).
+fn entity_at(world: &mut World, at: crate::math::Vec3) -> Option<(Entity, u64, String)> {
+    let mut q = world.query::<(Entity, &crate::entity::Networkable, &crate::entity::Transform)>();
+    let same = |t: &crate::entity::Transform| [t.position.x, t.position.y, t.position.z].map(f32::to_bits) == [at.x, at.y, at.z].map(f32::to_bits);
+    let (e, net, t) = q.iter(world).find(|(_, _, t)| same(t))?;
+    Some((e, net.id.0, crate::determinism::start::place(world.resource::<crate::truth::StringPool>().name(net.prefab_id), t)))
 }
 
 pub(crate) fn action(sender: Entity, method: &'static str, initial: f32, repeat: f32, random: f32) -> InvokeAction {
@@ -99,6 +127,27 @@ pub fn run(world: &mut World, method: &str, sender: Entity) -> bool {
             true
         }
         "PuzzleReset.ResetTick" => true,
+        "ProceduralDynamicDungeon.InitSpawnGroups" => {
+            if let Some(DungeonIndex(i)) = world.get::<DungeonIndex>(sender).copied() {
+                init_spawn_groups(world, i);
+            }
+            true
+        }
         _ => false,
+    }
+}
+
+#[crate::probe::hit]
+/// port: ProceduralDynamicDungeon.InitSpawnGroups — every cell's groups but the entrance's (20 m).
+fn init_spawn_groups(world: &mut World, i: usize) {
+    let d = world.resource::<SpawnGroups>().dungeons[i].clone();
+    for (at, groups) in &d.cells {
+        let near = d.entrance.is_some_and(|e| {
+            let (x, y, z) = (e.x - at.x, e.y - at.y, e.z - at.z);
+            (x * x + y * y + z * z).sqrt() < 20.0
+        });
+        if !near {
+            groups.iter().for_each(|&g| spawn::spawn_tick(world, g));
+        }
     }
 }

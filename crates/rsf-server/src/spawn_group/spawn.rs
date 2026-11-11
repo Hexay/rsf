@@ -29,6 +29,15 @@ pub fn spawn_initial(world: &mut World, i: usize) {
     if g.type_name.ends_with("NPCSpawner") && g.fill_on_spawn {
         spawn(world, i, g.max_population);
     } else {
+        spawn_tick(world, i);
+    }
+}
+
+#[crate::probe::hit]
+/// port: SpawnGroup.Spawn() — an active group's per-tick count.
+pub fn spawn_tick(world: &mut World, i: usize) {
+    let g = def(world, i);
+    if g.active {
         let n = rand::range_int(world, "SpawnGroup.Spawn", g.num_min, g.num_max + 1);
         spawn(world, i, n);
     }

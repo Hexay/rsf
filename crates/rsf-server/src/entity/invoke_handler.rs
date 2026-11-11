@@ -238,6 +238,7 @@ fn run(world: &mut World, a: InvokeAction) {
 fn npc_end_sleeping(world: &mut World, a: InvokeAction) {
     super::player::end_sleeping_invokes(world, a.key.sender);
     super::colliders::refresh_due(world, a.key.sender, true);
+    super::bot_colliders::add(world, a.key.sender);
     let key = Key { sender: a.key.sender, method: "BasePlayer.OfflineMetabolism" };
     let mut h = world.resource_mut::<InvokeHandler>();
     if let Some(&i) = h.idx.get(&key) {

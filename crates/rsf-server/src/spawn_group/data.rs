@@ -78,13 +78,24 @@ pub struct Dwelling {
     pub groups: Vec<Group>,
 }
 
-/// A non-entity invoke sender's cadence: `(type, place, repeat, random)`.
+/// A non-entity invoke sender's cadence: `(type, place, repeat, random)`. One on an entity has
+/// no place yet: `on_entity` is the entity's position (vanilla keys it by the entity's prefab).
 #[derive(Debug, Clone)]
 pub struct Ticker {
     pub type_name: String,
     pub place: String,
+    pub on_entity: Option<Vec3>,
     pub repeat: f32,
     pub random: f32,
+}
+
+/// A `ProceduralDynamicDungeon`: where it is, its `entranceHack` cell, and per spawned cell (in
+/// `spawnedCells` order) its position and its groups' indices in [`Data::groups`].
+#[derive(Debug, Clone)]
+pub struct Dungeon {
+    pub position: Vec3,
+    pub entrance: Option<Vec3>,
+    pub cells: Vec<(Vec3, Vec<usize>)>,
 }
 
 #[derive(Debug, Default)]
@@ -92,6 +103,7 @@ pub struct Data {
     pub seed: u32,
     pub size: u32,
     pub groups: Vec<Group>,
+    pub dungeons: Vec<Dungeon>,
     pub dwellings: HashMap<u32, Dwelling>,
     pub tickers: Vec<Ticker>,
     /// NPC prefabs: `loadouts.Length` and whether the spawn needs the navmesh.
@@ -194,20 +206,52 @@ fn scene(v: &Value) -> bool {
     v.get("$root").and_then(Value::as_str).is_some_and(|r| r.starts_with("assets/bundled/prefabs/autospawn/"))
 }
 
+fn same(a: Vec3, b: Vec3) -> bool {
+    [a.x, a.y, a.z].map(f32::to_bits) == [b.x, b.y, b.z].map(f32::to_bits)
+}
+
+/// The dungeons, their cells' groups appended to `groups` (found by world position).
+fn dungeons(json: &Value, pool: &StringPool, groups: &mut Vec<Group>) -> Vec<Dungeon> {
+    let all: Vec<&Value> = arr(json, "groups").collect();
+    let mut out = Vec::new();
+    for d in arr(json, "dungeons") {
+        let mut cells = Vec::new();
+        for c in arr(d, "cells") {
+            let mut idx = Vec::new();
+            for at in arr(c, "groups").map(|p| Vec3::new(f(p, "x"), f(p, "y"), f(p, "z"))) {
+                if let Some(g) = all.iter().find(|g| same(vec(g, "$position"), at)) {
+                    // InitSpawnGroups spawns them; vanilla's start list has no SpawnInitial of theirs
+                    groups.push(Group { force_initial: false, ..group(g, pool) });
+                    idx.push(groups.len() - 1);
+                }
+            }
+            cells.push((vec(c, "$position"), idx));
+        }
+        let entrance = d.get("entrance").filter(|e| !e.is_null()).map(|_| vec(d, "entrance"));
+        out.push(Dungeon { position: vec(d, "$position"), entrance, cells });
+    }
+    out
+}
+
 pub fn parse(json: &Value, pool: &StringPool) -> Data {
-    let groups = arr(json, "groups").filter(|g| scene(g) && b(g, "$registered")).map(|g| group(g, pool)).collect();
+    let mut groups: Vec<Group> = arr(json, "groups").filter(|g| scene(g) && b(g, "$registered")).map(|g| group(g, pool)).collect();
+    let dungeons = dungeons(json, pool, &mut groups);
     let dwellings = arr(json, "prefabs")
         .filter(|p| p.get("$type").and_then(Value::as_str) == Some("NPCDwelling"))
         .filter_map(|p| Some((pool.get(p.get("path")?.as_str()?), dwelling(p, pool))))
         .collect();
     // PuzzleReset.Start: InvokeRandomized(ResetTick, …, resetTickTime (private, 10), 0.5) when it ever resets
-    let puzzles = arr(json, "puzzles").filter(|p| scene(p) && b(p, "$active") && f(p, "timeBetweenResets").is_finite());
-    let puzzles = puzzles.map(|p| Ticker { type_name: "PuzzleReset".into(), place: place(p), repeat: 10.0, random: 0.5 });
+    let puzzles = arr(json, "puzzles").filter(|p| b(p, "$active") && f(p, "timeBetweenResets").is_finite());
+    let puzzles = puzzles.map(|p| {
+        let (place, on_entity) = if scene(p) { (place(p), None) } else { (String::new(), Some(vec(p, "$position"))) };
+        Ticker { type_name: "PuzzleReset".into(), place, on_entity, repeat: 10.0, random: 0.5 }
+    });
     let npcs = json.get("npcs").and_then(Value::as_object).into_iter().flatten();
     Data {
         seed: json.get("seed").and_then(Value::as_u64).unwrap_or(0) as u32,
         size: json.get("size").and_then(Value::as_u64).unwrap_or(0) as u32,
         groups,
+        dungeons,
         dwellings,
         tickers: puzzles.collect(),
         npcs: npcs.map(|(path, v)| (pool.get(path), (i(v, "loadouts"), b(v, "navmesh")))).collect(),

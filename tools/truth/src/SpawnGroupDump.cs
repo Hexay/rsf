@@ -55,6 +55,7 @@ namespace Rsf.Truth
             tree["groups"] = groups;
             tree["individuals"] = individuals;
             tree["puzzles"] = puzzles;
+            tree["dungeons"] = Dungeons(ser);
             o.Write("spawngroups.json", tree, groups.Count);
         }
 
@@ -127,6 +128,31 @@ namespace Rsf.Truth
                 }
             }
             return npcs;
+        }
+
+        // InitSpawnGroups' walk: spawnedCells in order, each cell's groups by world position
+        private static List<object> Dungeons(Ser ser)
+        {
+            var list = new List<object>();
+            foreach (var d in Object.FindObjectsByType<ProceduralDynamicDungeon>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var rec = new SortedDictionary<string, object>();
+                rec["$position"] = ser.Value(d.transform.position);
+                rec["entrance"] = d.entranceHack != null ? ser.Value(d.entranceHack.transform.position) : null;
+                var cells = new List<object>();
+                foreach (var c in d.spawnedCells)
+                {
+                    var cell = new SortedDictionary<string, object>();
+                    cell["$position"] = ser.Value(c.transform.position);
+                    var gs = new List<object>();
+                    foreach (var g in c.spawnGroups) gs.Add(ser.Value(g.transform.position));
+                    cell["groups"] = gs;
+                    cells.Add(cell);
+                }
+                rec["cells"] = cells;
+                list.Add(rec);
+            }
+            return list;
         }
 
         private static List<object> Wakes(Ser ser)
