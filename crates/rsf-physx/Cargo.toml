@@ -25,5 +25,9 @@ name = "drop-spots"
 path = "src/bin/drop_spots.rs"
 
 [[bin]]
+name = "hf-sweep-check"
+path = "src/bin/hf_sweep_check.rs"
+
+[[bin]]
 name = "scene-diff"
 path = "src/bin/scene_diff.rs"

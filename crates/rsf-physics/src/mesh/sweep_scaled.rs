@@ -19,7 +19,7 @@ fn square_distance(p0: Vec3, dir: Vec3, t: f32, point: Vec3) -> f32 {
 }
 
 /// `rejectTriangle` = `!coarseCullingTri || !cullTriangle`.
-fn reject(center: Vec3, dir: Vec3, t: f32, radius: f32, tri: &[Vec3; 3], dpc0: f32) -> bool {
+pub(crate) fn reject(center: Vec3, dir: Vec3, t: f32, radius: f32, tri: &[Vec3; 3], dpc0: f32) -> bool {
     let tri_center = (tri[0] + tri[1] + tri[2]) * (1.0 / 3.0);
     let d = square_distance(center, dir, t, tri_center).sqrt() - radius - 0.0001;
     let coarse = d < 0.0 || {
