@@ -68,6 +68,11 @@ Wood 2 (step 86) is frozen in vanilla from 94/95 on: `DroppedItem.OnDroppedOn` m
 first wood (stage 9). The oracle's bodies can merge; ours never do, so its later bodies hit a body
 vanilla no longer has.
 
+Repro windows (server path unchanged in this stage; merged master incl. cbc79822 saved-bag
+launches): physx11/r1 items 5, 2 < 1 cm, median 0.140 m, corpses 2, median 0.0011 m; physx11/r2
+items 5, 4 < 1 cm, median 0.0042 m, corpses 3, median 0.0085 m; physx8/r1 and r2 as stage 11.
+All equal to stage 11.
+
 ## Next
 
 - Read Unity's Sc::Scene contact distance / AABB-manager arrays (find the layout from
