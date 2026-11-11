@@ -22,11 +22,11 @@ console = false
 "window.sav" = "c74cf35c1f61e2bc17d00f39c509f6837465a53429258826a978f04d7c946115"
 
 [expect]
-max_differ = 36
+max_differ = 33
 max_unmapped = 7
 max_kicked = 14
 max_unequal_probes = 0
-max_state_diffs = 229
+max_state_diffs = 227
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
@@ -117,9 +117,7 @@ causes = [
     "rpc rpc_wantsdismount missing destroy player @ chair.deployed: -",
     "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
-    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: ClanManager.Server_CancelInvite: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
-    "rpc server_onclientdemorecordingstatechanged missing rpc client_recievelocalrelationships @ -: AntiHack ProjectileHack: Not throwable (spear_wooden.entity)",
     "rpc server_requesttrees extra spawn bear @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc server_swaproles missing rpc client_receiveteaminfo @ clan_manager: ClanManager.Server_SwapRoles: CallsPerSecond(#)",
 ]

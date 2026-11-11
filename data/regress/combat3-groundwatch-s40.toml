@@ -25,7 +25,7 @@ max_differ = 67
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 3012
-max_state_diffs = 854
+max_state_diffs = 852
 absent = [
     "rpc rpc_wantsmount missing destroy drumkit.deployed @ drumkit.deployed: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -168,11 +168,8 @@ causes = [
     "ConsoleCommand missing destroy junkpile_g @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect damage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: RPC #: IsActiveItem failed",
-    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing effect handcuffs-break @ -: -",
     "ConsoleCommand missing effect minicopter-wheel-impact @ -: -",
-    "ConsoleCommand missing effect pistolbullet @ -: -",
     "ConsoleCommand missing rpc client_resetline @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',

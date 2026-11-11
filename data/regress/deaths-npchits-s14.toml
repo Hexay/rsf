@@ -27,7 +27,7 @@ max_differ = 55
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 1678
-max_state_diffs = 74
+max_state_diffs = 72
 absent = [
     "ConsoleCommand extra destroy homing_missile_launcher.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -48,6 +48,7 @@ absent = [
     'rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc doplace missing effect mortar-deploy @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'rpc doplace missing spawn generic_world @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Fishing Village"))',
+    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -79,7 +80,7 @@ causes = [
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc cl_playadditivemontage @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing spawn birch_big_tundra @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing spawn building_planner.entity @ -: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',

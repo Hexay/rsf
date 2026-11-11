@@ -27,12 +27,9 @@ max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 41
+max_state_diffs = 40
 absent = [
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand extra rpc client_domugshot @ -: -",
 ]
-causes = [
-    "ConsoleCommand extra rpc client_domugshot @ -: -",
-    "ConsoleCommand missing destroy @ -: -",
-]
+causes = ["ConsoleCommand missing destroy @ -: -"]

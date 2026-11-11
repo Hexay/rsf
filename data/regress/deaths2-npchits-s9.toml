@@ -27,7 +27,7 @@ max_differ = 42
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 72
+max_state_diffs = 71
 absent = [
     "ConsoleCommand missing effect pistolbullet @ -: -",
     'ConsoleCommand missing rpc client_setpetprefabid @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
@@ -55,8 +55,6 @@ causes = [
     "ConsoleCommand missing effect attack @ -: -",
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing effect pistolbullet @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn berry-green-collectable @ -: -",
     "ConsoleCommand missing spawn boatbuildingstation.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -70,7 +68,6 @@ causes = [
     "rpc doplace extra destroy stag @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
     'rpc doplace missing destroy pistol_revolver.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
-    'rpc doplace missing effect decal_bullet_flesh_entry_01 @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     'rpc moveitem missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc onprojectileattack missing destroy building_planner.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",

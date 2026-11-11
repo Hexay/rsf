@@ -27,7 +27,7 @@ max_differ = 28
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 86
-max_state_diffs = 113
+max_state_diffs = 110
 absent = [
     "ConsoleCommand extra effect genericdig @ -: -",
     "ConsoleCommand extra position generic_world @ -: -",
@@ -75,15 +75,14 @@ causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: ConfettiCannon.Blast: IsVisible(#.#)",
     "ConsoleCommand extra spawn confetticannon.deployed @ -: -",
+    "ConsoleCommand extra spawn playerboat_privilege @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy lasersight.entity @ -: -",
     "ConsoleCommand missing effect handcuffs-break @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "ConsoleCommand missing rpc signalfromserver @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn confetticannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc doplace missing rpc signalfromserverex @ building_planner.entity: -",
     "rpc itemcmd extra spawn codelockedhackablecrate_ghostship @ -: -",
     "rpc pumpwater missing rpc signalfromserver @ watergun.entity: -",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
