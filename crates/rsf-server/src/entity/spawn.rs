@@ -39,7 +39,7 @@ pub fn network_range(info: &PrefabInfo) -> NetworkRange {
 /// The save chain of a freshly spawned entity of this type: `baseEntity` (scale when not one),
 /// `baseCombat` {Alive, `StartHealth()`} for combat entities, `resource` {startHealth, stage 0} for
 /// staged resources (StagedResourceEntity.Save).
-fn network_template(world: &World, prefab: u32, info: &PrefabInfo, scale: Vec3) -> ProtoEntity {
+pub fn network_template(world: &World, prefab: u32, info: &PrefabInfo, scale: Vec3) -> ProtoEntity {
     let mut e = ProtoEntity {
         base_entity: Some(Box::new(BaseEntity::default())),
         ..Default::default()

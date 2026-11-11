@@ -1,9 +1,18 @@
-//! Vending machines; stashes and door closers. Shop fronts, market terminals, mannequins, weapon
-//! racks, mailboxes and camper beds are not ported (docs/server/DEPLOYABLES.md).
+//! Vending machines (`rsf_deploy::vending`), shop front trades; stashes and door closers. Market
+//! terminals, mannequins, weapon racks, mailboxes and camper beds are not ported
+//! (docs/server/DEPLOYABLES.md).
 
 mod misc;
-mod vending;
+pub mod shopfront;
+pub mod vending;
 mod vending_admin;
+pub mod vending_defs;
+pub mod vending_env;
+mod vending_items;
+mod vending_load;
+mod vending_marker;
+mod vending_save;
+pub mod vending_scenario;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
@@ -28,6 +37,8 @@ pub fn handler(key: &str) -> Option<Handler> {
         "VendingMachine.RPC_Broadcast" => vending_admin::broadcast,
         "VendingMachine.RPC_SetSkinMode" => vending_admin::set_skin_mode,
         "VendingMachine.RPC_UpdateShopName" => vending_admin::update_shop_name,
+        "ShopFront.AcceptClicked" => shopfront::accept_clicked,
+        "ShopFront.CancelClicked" => shopfront::cancel_clicked,
         "StashContainer.RPC_HideStash" => misc::hide_stash,
         "DoorCloser.RPC_Take" => misc::door_closer_take,
         _ => return None,
@@ -38,6 +49,12 @@ pub fn handler(key: &str) -> Option<Handler> {
 pub enum Timer {
     /// `VendingMachine.CompletePendingOrder`
     CompletePendingOrder,
+    /// `VendingMachine.FullUpdate` (`OnInventoryDirty`)
+    FullUpdate,
+    /// `NPCVendingMachine.InstallFromVendingOrders`
+    InstallFromVendingOrders,
+    /// `ShopFront.CompleteTrade`
+    CompleteTrade,
     /// `StashContainer.RemoveFromNetworkRange`
     RemoveFromNetworkRange,
     /// `DoorCloser.SendClose`
@@ -53,6 +70,11 @@ fn timer(t: Timer) -> super::Timer {
 pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
     match t {
         Timer::CompletePendingOrder => vending::complete_pending_order(world, e),
+        Timer::FullUpdate => {
+            vending_env::with_machine(world, e, rsf_deploy::vending::full_update);
+        }
+        Timer::InstallFromVendingOrders => vending_load::run_npc(world, e, "InstallFromVendingOrders"),
+        Timer::CompleteTrade => shopfront::complete_trade(world, e),
         Timer::RemoveFromNetworkRange => misc::remove_from_network_range(world, e),
         Timer::SendClose => crate::base::door_model::closer_send_close(world, e),
         Timer::CloseRequest => {
@@ -61,10 +83,33 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
     }
 }
 
+/// Lockstep's `InvokeHandler` runs of the NPC machines' `Refill` and `HourCheck`.
+pub fn run_npc_invoke(world: &mut World, e: Entity, method: &str) {
+    vending_load::run_npc(world, e, method);
+}
+
+/// `ItemContainer.MarkDirty` of a looted machine's inventory → `OnInventoryDirty`.
+pub fn on_loot_dirty(world: &mut World, e: Entity) {
+    if world.get::<vending::Vending>(e).is_some() && !super::ctx::is_invoking(world, e, timer(Timer::FullUpdate)) {
+        super::ctx::invoke(world, e, timer(Timer::FullUpdate), 0.2);
+    }
+}
+
+/// `NPCVendingMachine.RefillTime` of an NPC machine prefab (lockstep's boot invokes).
+pub fn refill_time(world: &World, prefab: u32) -> Option<f32> {
+    vending_load::refill_time(world, prefab)
+}
+
+/// `PostServerLoad` of the loaded machines.
+pub fn post_server_load(world: &mut World) {
+    vending_load::post_server_load(world);
+}
+
 pub fn server_init(world: &mut World, e: Entity) {
-    vending::server_init(world, e);
+    vending_load::server_init(world, e);
 }
 
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
-    vending::save(world, e, info, msg);
+    vending_save::save(world, e, info, msg);
+    vending_marker::save(world, e, msg);
 }

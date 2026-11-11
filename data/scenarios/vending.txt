@@ -1,0 +1,71 @@
+# Vending scenario (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame after start> <command>`.
+# Small map (out/m2-26139947), gather spot. A player vending machine (vm) with four sell orders
+# (wood, metal fragments with no stock, a hatchet, a clamped blueprint order), stocked by rsf.give;
+# a buyer (pl, behind it) with scrap buys through DoTransaction (ok, no stock, clamped condition
+# item, too many, a bad index); the map marker spawns while broadcasting and dies after. An NPC
+# machine (nv, Resources orders) installs its orders 1 s after spawn and refills; a second buyer
+# (p2) buys there, then one dynamic-pricing interval ends (HourCheck). A shop front (sf) trades
+# between a vendor (p3, its left) and a customer (p4, its right): accept, cancel, accept both,
+# CompleteTrade after 2 s (its rsf.give stacks are refused: no owner player). The end save compares sellOrders, inventories, flags and sales data.
+32 rsf.spawn vm assets/prefabs/deployable/vendingmachine/vendingmachine.deployed.prefab -50 -40
+32 rsf.spawn nv assets/prefabs/deployable/vendingmachine/npcvendingmachines/npcvendingmachine_resources.prefab -44 -40
+32 rsf.spawn sf assets/prefabs/building/wall.frame.shopfront/wall.frame.shopfront.metal.prefab -50 -32
+32 rsf.spawn pl assets/prefabs/player/player.prefab -50 -41.5
+32 rsf.spawn p2 assets/prefabs/player/player.prefab -44 -41.5
+32 rsf.spawn p3 assets/prefabs/player/player.prefab -51.5 -32
+32 rsf.spawn p4 assets/prefabs/player/player.prefab -48.5 -32
+64 rsf.call vm AddSellOrder -151838493 100 -932201673 10 0 0 0
+64 rsf.call vm AddSellOrder 69511070 50 -932201673 20 0 0 0
+64 rsf.call vm AddSellOrder -1252059217 1 -932201673 30 0 0 0
+64 rsf.call vm AddSellOrder -151838493 7000 -932201673 0 1 0 0
+80 rsf.give vm wood 450
+80 rsf.give vm hatchet 1
+80 rsf.give pl scrap 100
+80 rsf.give pl scrap 30
+96 rsf.call vm RefreshSellOrderStockLevel
+96 rsf.call vm OutOfStock
+96 rsf.call vm CanSellOrBuyItem -151838493 -932201673
+112 rsf.call vm DoTransaction pl 0 2
+112 rsf.call vm DoTransaction pl 1 1
+128 rsf.call vm DoTransaction pl 2 5
+128 rsf.call vm DoTransaction pl 0 100
+128 rsf.call vm DoTransaction pl 0 1
+144 rsf.call vm DoTransaction pl 9 1
+144 rsf.call vm SetFlagLocal Reserved4 true
+144 rsf.call vm UpdateMapMarker
+160 rsf.call vm UpdateMapMarker
+176 rsf.call vm SetFlagLocal Reserved4 false
+176 rsf.call vm UpdateMapMarker
+192 rsf.call vm ClearPendingOrder
+192 rsf.call vm UpdateEmptyFlag
+200 rsf.give p2 scrap 1000
+200 rsf.give p2 wood 1000
+200 rsf.give p2 stones 1000
+224 rsf.call nv DoTransaction p2 0 1
+224 rsf.call nv DoTransaction p2 1 2
+224 rsf.call nv DoTransaction p2 2 1
+240 rsf.call nv GetMaxStock -1
+240 rsf.call nv GetMaxStock 4
+240 rsf.call nv GetBPState true true
+256 rsf.set nv timeToNextSalesUpdate -1
+256 rsf.call nv HourCheck
+272 rsf.call nv DoTransaction p2 0 1
+300 rsf.give sf wood 50
+300 rsf.give sf stones 30 customer
+316 rsf.call sf LootEligable p3
+316 rsf.call sf LootEligable p4
+316 rsf.call sf PlayerInVendorPos p3
+316 rsf.call sf PlayerInCustomerPos p4
+332 rsf.set sf vendorPlayer p3
+332 rsf.set sf customerPlayer p4
+348 rsf.call sf AcceptClicked p3
+348 rsf.call sf AcceptClicked pl
+364 rsf.call sf CancelClicked p4
+380 rsf.call sf AcceptClicked p3
+380 rsf.call sf AcceptClicked p4
+480 rsf.give sf stones 5 customer
+480 rsf.call sf AcceptClicked p4
+496 rsf.call sf ResetTrade
+512 rsf.call sf IsTradingPlayer pl
+# ours (+rsf.scenario): save to +rsf.persist and exit, as det mode's end save at FRAMES=1600
+1600 rsf.end

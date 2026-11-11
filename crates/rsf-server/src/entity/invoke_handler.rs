@@ -124,6 +124,12 @@ impl InvokeHandler {
         self.del.clear();
     }
 
+    /// port: InvokeHandlerBase.IsInvoking — listed or queued to be, and not queued for removal.
+    #[crate::probe::hit]
+    fn is_invoking(&self, k: Key) -> bool {
+        (self.idx.contains_key(&k) || self.add.contains(k)) && !self.del.contains(k)
+    }
+
     pub fn len(&self) -> usize {
         self.keys.len()
     }
@@ -141,6 +147,11 @@ pub fn invoke_randomized(world: &mut World, sender: Entity, method: &'static str
     if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
         h.queue_add(InvokeAction { key: Key { sender, method }, id, initial, repeat, random });
     }
+}
+
+/// `IsInvoking(method)` on `sender` (false without lockstep's handler).
+pub fn is_invoking(world: &World, sender: Entity, method: &'static str) -> bool {
+    world.get_resource::<InvokeHandler>().is_some_and(|h| h.is_invoking(Key { sender, method }))
 }
 
 #[crate::probe::hit]
@@ -226,6 +237,7 @@ fn run(world: &mut World, a: InvokeAction) {
         "BasePlayer.TeamUpdate" if world.get::<super::player::Player>(e).is_some() => {
             crate::teams::update::team_update(world, e, false);
         }
+        "NPCVendingMachine.Refill" | "NPCVendingMachine.HourCheck" => crate::deployable::display::run_npc_invoke(world, e, a.key.method),
         _ => {}
     }
 }

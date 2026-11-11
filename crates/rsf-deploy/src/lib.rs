@@ -4,8 +4,10 @@
 
 pub mod doors;
 pub mod env;
+pub mod rng;
 pub mod signs;
 pub mod vector;
+pub mod vending;
 
 /// `BaseEntity.Flags` the families read.
 pub mod flags {

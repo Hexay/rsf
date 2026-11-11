@@ -1,17 +1,17 @@
-//! `VendingMachine` owner RPCs (`CanPlayerAdmin`: standing behind it): sell orders, broadcast,
-//! skin mode, the shop name, the stats panels. No purchase history is kept (`DoTransaction` is
-//! not ported), so the stats are always empty; the map marker is not spawned.
+//! `VendingMachine` owner RPCs (`CanPlayerAdmin`: standing behind it): sell orders, broadcast
+//! (the map marker), skin mode, the shop name, the stats panels (TODO: the purchase history is
+//! kept and saved, but the panels still answer empty).
 
 use crate::base::flags::{RESERVED4, RESERVED9};
 use bevy_ecs::prelude::*;
+use rsf_deploy::vending as vend;
 use rsf_proto::Message;
-use rsf_proto::generated::protobuf::{VendingMachineLongTermStats, VendingMachinePurchaseHistoryMessage,
-    VendingMachineSellOrder};
+use rsf_proto::generated::protobuf::{VendingMachineLongTermStats, VendingMachinePurchaseHistoryMessage};
 
 use super::vending::{Vending, can_player_admin, clear_pending_order, send_sell_orders};
+use super::vending_env::with_machine;
 use crate::deployable::ctx::{self, Args, ReadOr, Rpc};
 use crate::entity::rpc_server::RpcError;
-use crate::truth::ItemDefinitions;
 
 /// `VendingMachine.RPC_AddSellOrder`'s cap.
 const MAX_SELL_ORDERS: usize = 7;
@@ -43,15 +43,14 @@ pub fn request_long_term_data(world: &mut World, rpc: &Rpc) -> Result<(), RpcErr
 }
 
 /// port: VendingMachine.RPC_AddSellOrder → AddSellOrder — at most 7 orders (error toast);
-/// skins only in skin mode; both items must exist; amounts clamped; `ClearPendingOrder`,
-/// `SendNetworkUpdate`. Stock levels (`RefreshSellOrderStockLevel`) are not computed.
+/// skins only in skin mode; the rest is `rsf_deploy::vending::add_sell_order`.
 #[crate::probe::hit]
 pub fn add_sell_order(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let vm = rpc.target;
     if !can_player_admin(world, vm, rpc.player) {
         return Ok(());
     }
-    if world.get::<Vending>(vm).is_some_and(|v| v.orders.len() >= MAX_SELL_ORDERS) {
+    if world.get::<Vending>(vm).is_some_and(|v| v.m.orders.len() >= MAX_SELL_ORDERS) {
         ctx::toast(world, rpc.player, 5, "error_toomanysellorders", "Too many sell orders");
         return Ok(());
     }
@@ -63,27 +62,17 @@ pub fn add_sell_order(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !ctx::has(world, vm, RESERVED9) {
         (sell_skin, cost_skin) = (0, 0);
     }
-    let defs = world.resource::<ItemDefinitions>();
-    let (Some(sell), Some(_)) = (defs.get(sell_id), defs.get(cost_id)) else {
-        return Ok(());
-    };
-    let order = VendingMachineSellOrder {
-        item_to_sell_id: sell_id,
-        item_to_sell_amount: sell_amount.clamp(1, sell.stackable.max(1)),
-        currency_id: cost_id,
-        currency_amount_per_item: cost_amount.clamp(1, 10000),
-        currency_is_bp: bp == 3 || bp == 2,
-        item_to_sell_is_bp: bp == 3 || bp == 1,
-        sell_skin_id: sell_skin,
-        cost_skin_id: cost_skin,
-        ..Default::default()
-    };
-    if let Some(mut v) = world.get_mut::<Vending>(vm) {
-        v.orders.push(order);
-    }
-    clear_pending_order(world, vm);
-    ctx::update(world, vm);
+    with_machine(world, vm, |env, m| vend::add_sell_order(env, m, sell_id, sell_amount, cost_id, cost_amount, bp, sell_skin, cost_skin));
     Ok(())
+}
+
+/// `ClearPendingOrder`, `RefreshSellOrderStockLevel`, `UpdateMapMarker` after an order change.
+fn orders_changed(world: &mut World, vm: Entity) {
+    with_machine(world, vm, |env, m| {
+        vend::clear_pending_order(env, m);
+        vend::refresh_sell_order_stock_level(env, m, None);
+        vend::update_map_marker(env, m, false);
+    });
 }
 
 /// port: VendingMachine.RPC_DeleteSellOrder
@@ -96,11 +85,11 @@ pub fn delete_sell_order(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let i = rpc.read().i32().or_kick(rpc)?;
     if let Some(mut v) = world.get_mut::<Vending>(vm)
         && i >= 0
-        && (i as usize) < v.orders.len()
+        && (i as usize) < v.m.orders.len()
     {
-        v.orders.remove(i as usize);
+        v.m.orders.remove(i as usize);
     }
-    clear_pending_order(world, vm);
+    orders_changed(world, vm);
     send_sell_orders(world, vm, rpc.player);
     Ok(())
 }
@@ -113,14 +102,15 @@ pub fn delete_all_sell_orders(world: &mut World, rpc: &Rpc) -> Result<(), RpcErr
         return Ok(());
     }
     if let Some(mut v) = world.get_mut::<Vending>(vm) {
-        v.orders.clear();
+        v.m.orders.clear();
     }
-    clear_pending_order(world, vm);
+    orders_changed(world, vm);
     send_sell_orders(world, vm, rpc.player);
     Ok(())
 }
 
-/// port: VendingMachine.RPC_MoveSellOrder
+/// port: VendingMachine.RPC_MoveSellOrder — only a valid move clears the pending order and
+/// resends the orders.
 #[crate::probe::hit]
 pub fn move_sell_order(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let vm = rpc.target;
@@ -129,25 +119,28 @@ pub fn move_sell_order(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     }
     let mut r = rpc.read();
     let (from, to) = (r.i32().or_kick(rpc)?, r.i32().or_kick(rpc)?);
-    let n = world.get::<Vending>(vm).map_or(0, |v| v.orders.len()) as i32;
+    let n = world.get::<Vending>(vm).map_or(0, |v| v.m.orders.len()) as i32;
     if from < 0 || from >= n || to < 0 || to >= n || from == to {
         return Ok(());
     }
     if let Some(mut v) = world.get_mut::<Vending>(vm) {
-        let o = v.orders.remove(from as usize);
-        v.orders.insert(to as usize, o);
+        let o = v.m.orders.remove(from as usize);
+        v.m.orders.insert(to as usize, o);
     }
     clear_pending_order(world, vm);
     send_sell_orders(world, vm, rpc.player);
     Ok(())
 }
 
-/// port: VendingMachine.RPC_Broadcast — `Reserved4` (SendNetworkUpdate).
+/// port: VendingMachine.RPC_Broadcast — `Reserved4` (SendNetworkUpdate), `UpdateMapMarker`.
 #[crate::probe::hit]
 pub fn broadcast(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let on = rpc.read().bool().or_kick(rpc)?;
     if can_player_admin(world, rpc.target, rpc.player) {
-        ctx::set(world, rpc.target, RESERVED4, on);
+        with_machine(world, rpc.target, |env, m| {
+            m.set(RESERVED4, on);
+            vend::update_map_marker(env, m, false);
+        });
     }
     Ok(())
 }
@@ -170,9 +163,10 @@ pub fn update_shop_name(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if can_player_admin(world, rpc.target, rpc.player) {
         let by = ctx::userid(world, rpc.player);
         if let Some(mut v) = world.get_mut::<Vending>(rpc.target) {
-            v.shop_name = name;
+            v.m.shop_name = name;
             v.name_last_edited_by = by;
         }
+        with_machine(world, rpc.target, |env, m| vend::update_map_marker(env, m, false));
     }
     ctx::update(world, rpc.target);
     Ok(())

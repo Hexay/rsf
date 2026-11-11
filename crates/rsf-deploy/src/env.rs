@@ -35,10 +35,33 @@ impl Ret for bool {
     }
 }
 
+impl Ret for i32 {
+    fn ret(&self) -> Option<Value> {
+        Some(Value::from(*self))
+    }
+}
+
+impl Ret for u8 {
+    fn ret(&self) -> Option<Value> {
+        Some(Value::from(*self))
+    }
+}
+
+impl Ret for f32 {
+    fn ret(&self) -> Option<Value> {
+        Some(rsf_vectors::format::f32_val(*self))
+    }
+}
+
 /// `body` as vanilla's `f` on `ent`, entered and left in the trace.
 pub fn traced<E: Env + ?Sized, T: Ret>(env: &mut E, f: &str, ent: u64, args: &[(&str, Value)], body: impl FnOnce(&mut E) -> T) -> T {
+    traced_on(env, f, Some(ent), args, body)
+}
+
+/// [`traced`] for a static `f` (`ent` None).
+pub fn traced_on<E: Env + ?Sized, T: Ret>(env: &mut E, f: &str, ent: Option<u64>, args: &[(&str, Value)], body: impl FnOnce(&mut E) -> T) -> T {
     if let Some(t) = env.trace() {
-        t.enter(f, Some(ent), args);
+        t.enter(f, ent, args);
     }
     let r = body(env);
     if let Some(t) = env.trace() {

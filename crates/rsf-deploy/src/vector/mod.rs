@@ -1,8 +1,13 @@
 //! The rsf-vectors `Port` for this crate: each family's module claims the fns it ports.
 
+mod bag;
 mod doors;
 mod oracle;
+mod shopfront;
 mod signs;
+mod vending;
+mod vending_env;
+mod vending_node;
 
 use std::collections::HashSet;
 
@@ -15,6 +20,6 @@ pub struct DeployPort;
 
 impl Port for DeployPort {
     fn run(&self, v: &Vector, probed: &HashSet<String>) -> Option<Result<Observed, String>> {
-        signs::run(v, probed).or_else(|| doors::run(v, probed))
+        signs::run(v, probed).or_else(|| doors::run(v, probed)).or_else(|| vending::run(v, probed)).or_else(|| shopfront::run(v, probed))
     }
 }
