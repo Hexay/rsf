@@ -445,8 +445,8 @@ Walks the first-parent chain good..bad, groups commits that leave the binary's i
 `tools/replay`, `tools/capdiff`, `Cargo.*`) alone into one step, and bisects the steps with the
 archived binaries `out/bin/<sha>/replay` (merge-verify and `merge-wave --push` archive each pushed
 master binary; `botfarm archive` keeps the newest 15). Only when no archived binary is left in the
-range does it build the middle step (build lock, worktree `../rf-bisect`) and archive it. Every
-binary is judged by this checkout's `data/regress/<entry>.toml` (outcomes cached per binary); an
+range does it build the middle step (build lock, worktree `../rf-bisect`) and archive it. One
+replay at a time, so no gate lock. Every binary is judged by this checkout's `data/regress/<entry>.toml` (outcomes cached per binary); an
 ERROR (an old binary on a newer bake or toml) skips that step. Output: `FIRST BAD <sha> <subject>`
 and the entry's `report.txt` diff, last good vs first bad (`DIFF_LINES`, 80).
 

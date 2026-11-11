@@ -60,9 +60,11 @@ build() { # step → bin[step], built at its first commit in $wt
   bin[$1]=out/bin/$s/replay
   echo "  built step $1 (${s:0:10}) in $(($(date +%s) - t))s"
 }
+# One replay at a time, so no gate lock (it's for multi-entry runs): queueing each step behind
+# full regress runs would cost ~7 min per step.
 judge() { # step → 0 pass, 1 fail, 2 untestable
   local l
-  l=$(tools/locked.sh gate "${bin[$1]}" regress run "$e" 2>&1 | grep -E '^(PASS|FAIL|ERROR|MISSING) ' | head -n 1)
+  l=$("${bin[$1]}" regress run "$e" 2>&1 | grep -E '^(PASS|FAIL|ERROR|MISSING) ' | head -n 1)
   echo "  step $1 ${first[$1]:0:10}: ${l:-no verdict}" | cut -c1-220
   case $l in PASS*) return 0 ;; FAIL*) return 1 ;; MISSING*) echo "pinned files changed: re-pin $e first"; exit 2 ;; *) return 2 ;; esac
 }
@@ -101,7 +103,7 @@ for s in "$lo" "$hi"; do [ -n "${bin[$s]:-}" ] || build "$s" || exit 1; done
 # report diff: fresh replays, output dir known from the replay's pid
 report() {
   local pf=out/bisect-$e.$1.pid
-  tools/locked.sh gate sh -c 'echo $$ >"$0"; exec "$@"' "$pf" "${bin[$1]}" regress run --fresh "$e" >/dev/null 2>&1
+  sh -c 'echo $$ >"$0"; exec "$@"' "$pf" "${bin[$1]}" regress run --fresh "$e" >/dev/null 2>&1
   echo "out/regress/$e/last-$(cat "$pf")/report.txt"
   rm -f "$pf"
 }
