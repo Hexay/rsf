@@ -1,0 +1,244 @@
+# Vector probes for farming (docs/net/PROBES.md § Vectors): growables and their planter, entry and
+# exit state. Full graph: a growable → its planter (parentEntity) → the planter's children
+# (crossbreed neighbours, RefreshGrowables, Die). Lite (`GrowableEntity.CalculateWaterQuality` and
+# those `like` it): the growable and its planter only, for the per-tick parts. Engine leaves (sun
+# raycast, climate, splat, biome, water level, ceiling lights, heat sources, rain) are plain arg/ret
+# probes: the port answers them from the record. Volume: run with RSF_PROBE_MAX_MB (≈3 GB for
+# data/scenarios/farming.txt). Run: SYSTEM=farming tools/vectors-run.sh.
+
+[[probe]]
+fn = "GrowableEntity.RunUpdate"
+state = ["@GrowableEntity", "@PlanterBox", "health", "lifestate", "flags", "IsDestroyed", "prefabID",
+  "parentEntity.uid", "transform.position", "children",
+  "Genes.Genes.*.Type", "Genes.Genes.*.PreviousType",
+  "sunExposure.cachedValue", "sunExposure.cooldown", "sunExposure.hasRun", "sunExposure.forceNextRun",
+  "artificialLightExposure.cachedValue", "artificialLightExposure.cooldown", "artificialLightExposure.hasRun", "artificialLightExposure.forceNextRun",
+  "artificialTemperatureExposure.cachedValue", "artificialTemperatureExposure.cooldown", "artificialTemperatureExposure.hasRun", "artificialTemperatureExposure.forceNextRun",
+  "plantTemperature.cachedValue", "plantTemperature.cooldown", "plantTemperature.hasRun", "plantTemperature.forceNextRun",
+  "plantArtificalTemperature.cachedValue", "plantArtificalTemperature.cooldown", "plantArtificalTemperature.hasRun", "plantArtificalTemperature.forceNextRun",
+  "inventory.itemList.*.info.shortname", "inventory.itemList.*.amount", "inventory.itemList.*.position"]
+graph = ["parentEntity.uid", "children"]
+statics = ["ConVar.Server.planttick", "ConVar.Server.planttickscale", "ConVar.Server.useMinimumPlantCondition",
+  "ConVar.Server.nonPlanterDeathChancePerTick", "ConVar.Server.optimalPlanterQualitySaturation",
+  "ConVar.Server.plantlightdetection", "TOD_Sky.Instance.Cycle.Hour", "TOD_Sky.Instance.IsNight",
+  "Rust.Application.isLoadingSave", "GrowableEntity.growableEntityUpdateQueue.queue"]
+clock = true
+rng = true
+invokes = true
+cap = 30
+
+[[probe]]
+fn = "GrowableEntity.UpdateState"
+like = "GrowableEntity.RunUpdate"
+ret = true
+cap = 30
+
+[[probe]]
+fn = "GrowableEntity.ConsumeWater"
+like = "GrowableEntity.RunUpdate"
+cap = 30
+
+[[probe]]
+fn = "GrowableEntity.ChangeState"
+like = "GrowableEntity.RunUpdate"
+cap = 2000
+
+[[probe]]
+fn = "GrowableEntity.PickFruit"
+like = "GrowableEntity.RunUpdate"
+cap = 2000
+
+[[probe]]
+fn = "GrowableEntity.RemoveDying"
+like = "GrowableEntity.RunUpdate"
+cap = 2000
+
+[[probe]]
+fn = "GrowableEntity.OnParentChanging"
+like = "GrowableEntity.RunUpdate"
+cap = 2000
+
+[[probe]]
+fn = "GrowableGenetics.CrossBreed"
+like = "GrowableEntity.RunUpdate"
+cap = 2000
+
+[[probe]]
+fn = "PlanterBox.ConsumeWater"
+like = "GrowableEntity.RunUpdate"
+ret = true
+cap = 30
+
+[[probe]]
+fn = "PlanterBox.RefreshGrowables"
+like = "GrowableEntity.RunUpdate"
+cap = 30
+
+[[probe]]
+fn = "PlanterBox.FertilizeGrowables"
+like = "GrowableEntity.RunUpdate"
+cap = 2000
+
+[[probe]]
+fn = "PlanterBox.CalculateRainFactor"
+like = "GrowableEntity.RunUpdate"
+cap = 2000
+
+[[probe]]
+fn = "PlanterBox.OnPlantRemoved"
+like = "GrowableEntity.RunUpdate"
+cap = 2000
+
+[[probe]]
+fn = "GrowableEntity.CalculateWaterQuality"
+state = ["@GrowableEntity", "@PlanterBox", "health", "lifestate", "flags", "IsDestroyed", "prefabID",
+  "parentEntity.uid", "transform.position", "children",
+  "Genes.Genes.*.Type", "Genes.Genes.*.PreviousType",
+  "sunExposure.cachedValue", "sunExposure.cooldown", "sunExposure.hasRun", "sunExposure.forceNextRun",
+  "artificialLightExposure.cachedValue", "artificialLightExposure.cooldown", "artificialLightExposure.hasRun", "artificialLightExposure.forceNextRun",
+  "artificialTemperatureExposure.cachedValue", "artificialTemperatureExposure.cooldown", "artificialTemperatureExposure.hasRun", "artificialTemperatureExposure.forceNextRun",
+  "plantTemperature.cachedValue", "plantTemperature.cooldown", "plantTemperature.hasRun", "plantTemperature.forceNextRun",
+  "plantArtificalTemperature.cachedValue", "plantArtificalTemperature.cooldown", "plantArtificalTemperature.hasRun", "plantArtificalTemperature.forceNextRun",
+  "inventory.itemList.*.info.shortname", "inventory.itemList.*.amount", "inventory.itemList.*.position"]
+graph = ["parentEntity.uid"]
+statics = ["ConVar.Server.planttick", "ConVar.Server.planttickscale", "ConVar.Server.useMinimumPlantCondition",
+  "ConVar.Server.nonPlanterDeathChancePerTick", "ConVar.Server.optimalPlanterQualitySaturation",
+  "ConVar.Server.plantlightdetection", "TOD_Sky.Instance.Cycle.Hour", "TOD_Sky.Instance.IsNight",
+  "Rust.Application.isLoadingSave", "GrowableEntity.growableEntityUpdateQueue.queue"]
+clock = true
+rng = true
+invokes = true
+cap = 20
+
+[[probe]]
+fn = "GrowableEntity.CalculateWaterConsumption"
+like = "GrowableEntity.CalculateWaterQuality"
+cap = 20
+
+[[probe]]
+fn = "GrowableEntity.CalculateOverallQuality"
+like = "GrowableEntity.CalculateWaterQuality"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "PlanterBox.GetPlantTemperature"
+like = "GrowableEntity.CalculateWaterQuality"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "GrowableEntity+GrowableEntityUpdateQueue.RunJob"
+like = "GrowableEntity.CalculateWaterQuality"
+cap = 20
+
+[[probe]]
+fn = "GrowableEntity.CalculateQualities"
+like = "GrowableEntity.CalculateWaterQuality"
+cap = 60
+
+[[probe]]
+fn = "GrowableEntity.CalculateLightQuality"
+like = "GrowableEntity.CalculateWaterQuality"
+cap = 60
+
+[[probe]]
+fn = "GrowableEntity.CalculateGroundQuality"
+like = "GrowableEntity.CalculateWaterQuality"
+cap = 60
+
+[[probe]]
+fn = "GrowableEntity.CalculateTemperatureQuality"
+like = "GrowableEntity.CalculateWaterQuality"
+cap = 60
+
+[[probe]]
+fn = "GrowableEntity.UpdateAge"
+like = "GrowableEntity.CalculateWaterQuality"
+ret = true
+cap = 60
+
+[[probe]]
+fn = "GrowableEntity.UpdateHealthAndYield"
+like = "GrowableEntity.CalculateWaterQuality"
+cap = 60
+
+[[probe]]
+fn = "GrowableEntity.Fertilize"
+like = "GrowableEntity.CalculateWaterQuality"
+cap = 2000
+
+[[probe]]
+fn = "GrowableEntity.ResetSeason"
+like = "GrowableEntity.CalculateWaterQuality"
+cap = 2000
+
+[[probe]]
+fn = "GrowableGenes.GenerateRandom"
+like = "GrowableEntity.CalculateWaterQuality"
+cap = 2000
+
+[[probe]]
+fn = "PlanterBox.GetSunExposure"
+like = "GrowableEntity.CalculateWaterQuality"
+ret = true
+cap = 60
+
+[[probe]]
+fn = "PlanterBox.GetArtificialLightExposure"
+like = "GrowableEntity.CalculateWaterQuality"
+ret = true
+cap = 60
+
+# Called ~10× per tick: a callee record only (no state).
+[[probe]]
+fn = "GrowableEntity.GetPlanter"
+ret = true
+cap = 5000
+
+# Engine leaves: args + ret only.
+
+[[probe]]
+fn = "GrowableEntity.SunRaycast"
+ret = true
+cap = 2000
+
+[[probe]]
+fn = "GrowableEntity.CalculateArtificialLightExposure"
+ret = true
+cap = 2000
+
+[[probe]]
+fn = "GrowableEntity.CalculateArtificialTemperature"
+ret = true
+cap = 2000
+
+[[probe]]
+fn = "GrowableEntity.GetGroundTypeValue"
+ret = true
+cap = 2000
+
+[[probe]]
+fn = "Climate.GetTemperature"
+ret = true
+cap = 2000
+
+[[probe]]
+fn = "Climate.GetRain"
+ret = true
+cap = 2000
+
+[[probe]]
+fn = "WaterCatcher.TestIsOutside"
+ret = true
+cap = 2000
+
+[[probe]]
+fn = "TerrainBiomeMap.GetBiomeMaxType"
+ret = true
+cap = 400
+
+[[probe]]
+fn = "WaterLevel.Test"
+ret = true
+cap = 400

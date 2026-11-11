@@ -154,8 +154,8 @@ fn on_gameplay_rpc(
             crate::building::demolish::on_rpc(world, player, target, msg.name_id);
             Ok(true)
         }
-        crate::building::growable::RPC_REQUEST_QUALITY_UPDATE => Ok(
-            crate::building::growable::request_quality_update(world, player, target),
+        crate::farming::rpc::RPC_REQUEST_QUALITY_UPDATE => Ok(
+            crate::farming::rpc::request_quality_update(world, player, target),
         ),
         pickup::PICKUP => Ok(pickup::on_pickup(world, player, target)),
         pickup::PICKUP_EAT => Ok(pickup::on_collectible(world, player, target, true)),

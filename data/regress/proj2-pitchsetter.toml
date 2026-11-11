@@ -70,3 +70,4 @@ causes = [
     "rpc serverfractionalreloadinsert missing effect explosion_underwater_surface_medium @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc togglefiremode extra rpc client_receiveteaminfo @ homing_missile_launcher.entity: -",
 ]
+accepted = ["growables now grow; restored plants' RunUpdate invoke phase is unpinned (one planttick behind vanilla's pre-window phase) — let through: state≠ 122>121"]

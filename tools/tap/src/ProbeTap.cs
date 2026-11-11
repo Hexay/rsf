@@ -19,7 +19,10 @@ namespace Rsf.Tap
     /// </summary>
     internal static class ProbeTap
     {
-        private const long MaxBytes = 1L << 30;
+        /// `RSF_PROBE_MAX_MB` (default 1024): probe.jsonl stops growing past it (vector probes with
+        /// big graphs over a long scenario need more).
+        private static readonly long MaxBytes =
+            (long.TryParse(Environment.GetEnvironmentVariable("RSF_PROBE_MAX_MB"), out var mb) && mb > 0 ? mb : 1024) << 20;
 
         private sealed class Bound
         {
