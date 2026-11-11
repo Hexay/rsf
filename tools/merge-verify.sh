@@ -46,5 +46,6 @@ stamp "PUSHED to ${refs[*]}"
 # regress bisect's binaries (out/bin/<commit>/, newest 15; tools/regress-bisect.sh)
 [ -x target/sim/botfarm ] && target/sim/botfarm archive --exe target/sim/replay 2>&1 | tail -n 1
 w=$(git worktree list --porcelain | awk -v b="refs/heads/$b" '/^worktree /{p=$2} $0=="branch "b{print p}')
-[ -n "$w" ] && git merge-base --is-ancestor "$(git -C "$w" rev-parse HEAD)" HEAD && git worktree remove --force "$w" && echo "removed $w"
+# agents keep working in their worktree after pushing: only a clean one goes, never --force
+[ -n "$w" ] && git merge-base --is-ancestor "$(git -C "$w" rev-parse HEAD)" HEAD && [ -z "$(git -C "$w" status --porcelain --untracked-files=no)" ] && git worktree remove "$w" && echo "removed $w"
 exit 0

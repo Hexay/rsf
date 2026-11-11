@@ -63,7 +63,7 @@ impl SpawnPopulations {
             v.into_iter().map(RawPopulation::into_def).collect()
         };
         Ok(Self {
-            handler: raw.handler.into(),
+            handler: raw.handler.into_settings()?,
             populations: defs(raw.populations)?,
             convar_populations: defs(raw.convar_populations)?,
         })
@@ -121,11 +121,18 @@ struct RawHandler {
     min_spawns_per_tick: i32,
     max_spawns_per_tick: i32,
     tick_interval: f32,
+    #[serde(default)]
+    character_spawn: RawFilter,
+    #[serde(default)]
+    character_spawn_cutoff: f32,
 }
 
-impl From<RawHandler> for HandlerSettings {
-    fn from(h: RawHandler) -> Self {
-        Self {
+impl RawHandler {
+    fn into_settings(self) -> Result<HandlerSettings, Error> {
+        let h = self;
+        Ok(HandlerSettings {
+            character_spawn: h.character_spawn.into_filter()?,
+            character_spawn_cutoff: h.character_spawn_cutoff,
             placement_mask: h.placement_mask as u32,
             placement_check_mask: h.placement_check_mask as u32,
             placement_check_height: h.placement_check_height,
@@ -135,7 +142,7 @@ impl From<RawHandler> for HandlerSettings {
             min_spawns_per_tick: h.min_spawns_per_tick,
             max_spawns_per_tick: h.max_spawns_per_tick,
             tick_interval: h.tick_interval,
-        }
+        })
     }
 }
 
