@@ -80,8 +80,31 @@ fn parse_line(a: &mut Answers, line: &str) -> Result<(), String> {
         });
         return Ok(());
     }
+    if tag.starts_with("census") || tag == "trackers" {
+        return Ok(());
+    }
     let case = a.cases.last_mut().ok_or("data before the first case")?;
     match tag {
+        "pool-pre" | "px" | "act" | "bpscan" | "bpmgr" | "bpobj" => {}
+        "core" => {
+            if w.word()? == "step" {
+                let (k, i) = (w.u()? as usize, w.u()? as usize);
+                if w.word().map_or(true, |x| x == "?") {
+                    let gone = if i == 0 { Some(&mut case.gone) } else { case.extras.get_mut(i - 1).map(|x| &mut x.gone) };
+                    if let Some(g) = gone {
+                        g.get_or_insert(k);
+                    }
+                }
+            }
+        }
+        "ids" => {
+            let i = w.u()? as usize;
+            if w.word()? == "rid" {
+                if let Ok(r) = w.word()?.parse::<u32>() {
+                    case.rigid_ids.push((i, r));
+                }
+            }
+        }
         "ground" => {
             case.ground = Ground {
                 p: w.n()?,
@@ -119,6 +142,12 @@ fn parse_line(a: &mut Answers, line: &str) -> Result<(), String> {
             case.ncol.push((o, collider(&mut w)?));
         }
         "nrb" => case.ncol_rb.push((w.u()? == 1, w.u()? == 1)),
+        "ct" => {
+            let t: Vec<&str> = line.split_whitespace().take(4).collect();
+            if t.len() == 4 && (!t[2].starts_with('-') || !t[3].starts_with('-')) {
+                case.contacts.push(line.to_string());
+            }
+        }
         "s" => {
             w.u()?;
             case.states.push(w.n()?);

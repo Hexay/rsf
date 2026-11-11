@@ -34,6 +34,7 @@ namespace Rsf.Truth
                 .Where(l => l.Trim().Length > 0 && !l.StartsWith("#")).ToArray();
             var sb = new StringBuilder();
             Settings(sb);
+            if (PxIds.On) { PxIds.Census(sb); PxIds.Trackers(sb); PxIds.Line(sb, "census-pool"); }
             var mode = Physics.simulationMode;
             Physics.simulationMode = SimulationMode.Script;
             try
@@ -122,11 +123,15 @@ namespace Rsf.Truth
                 pos = DropWorld.Above(prop, pos);
             }
 
+            var pre = new StringBuilder();
+            PxIds.Line(pre, "pool-pre 0");
             var rb = DropPile.Spawn(t[1], pos, rot, vel, ang, out var entity, out var body);
             Physics.SyncTransforms();
 
             sb.Append("case ").Append(t[0]).Append(' ').Append(t[1]).Append(' ').Append(t[2]).Append(' ')
               .Append(entity != null ? entity.PrefabName.Replace(' ', '_') : "raw").Append('\n');
+            sb.Append(pre);
+            PxIds.Line(sb, "ids 0", rb);
             if (ground != null)
             {
                 sb.Append("ground"); V(sb, ground.transform.position); Q(sb, ground.transform.rotation); V(sb, gbox.size * 0.5f);
@@ -137,15 +142,25 @@ namespace Rsf.Truth
             foreach (var c in body.GetComponentsInChildren<Collider>(true)) Col(sb, rb.transform, c);
             sb.Append('s'); State(sb, 0, rb);
             var path = new Bounds(rb.position, Vector3.zero);
+            DropContacts.Begin(rb);
             for (int k = 1; k <= steps; k++)
             {
+                var due = extras.Any(x => x.At == k - 1);
+                if (due) PxCores.Cores(sb, "pre " + (k - 1), rb, extras);
                 DropPile.SpawnDue(sb, extras, k - 1);
+                if (due) PxCores.Cores(sb, "sync " + (k - 1), rb, extras);
+                DropContacts.TrackAll(extras);
                 Physics.Simulate(Time.fixedDeltaTime);
+                PxIds.Line(sb, "px " + k);
+                PxCores.Cores(sb, "step " + k, rb, extras);
+                if (k <= 40) PxCores.Active(sb, k.ToString());
                 sb.Append('s'); State(sb, k, rb);
                 DropPile.States(sb, extras, k);
+                DropContacts.Flush(sb, k);
                 path.Encapsulate(rb.position);
                 DropPile.Encapsulate(ref path, extras);
             }
+            DropContacts.End();
             DropPile.Kill(extras);
             if (ground == null) DropWorld.Near(sb, path);
             if (prop != null)
