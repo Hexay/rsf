@@ -14,6 +14,7 @@ pub struct RadiationSphere {
 }
 
 /// port: RadiationSphere.ServerInit — its state.
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(n) = world.get::<Networkable>(e) else { return };
     if world.resource::<Prefabs>().get(n.prefab_id).is_some_and(|i| i.is("RadiationSphere")) {

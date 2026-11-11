@@ -43,6 +43,7 @@ pub fn play_radio_chatter(world: &mut World, e: Entity) {
 }
 
 /// port: ScientistNPC.SetChatterType(Idle)
+#[crate::probe::hit]
 fn set_chatter_idle(world: &mut World, e: Entity, s: &ScientistFields) {
     if !s.chatter_idle {
         queue_radio_chatter(world, e, s);
@@ -50,6 +51,7 @@ fn set_chatter_idle(world: &mut World, e: Entity, s: &ScientistFields) {
 }
 
 /// port: ScientistNPC.QueueRadioChatter — `Invoke(PlayRadioChatter, Range(IdleChatterRepeatRange))`.
+#[crate::probe::hit]
 fn queue_radio_chatter(world: &mut World, e: Entity, s: &ScientistFields) {
     let delay = rand::range(world, "ScientistNPC.QueueRadioChatter", s.idle_chatter.0, s.idle_chatter.1);
     invoke_randomized(world, e, "ScientistNPC.PlayRadioChatter", delay, -1.0, 0.0);
