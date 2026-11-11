@@ -226,6 +226,7 @@ fn run(world: &mut World, a: InvokeAction) {
     }
     match a.key.method {
         "NPCShopKeeper.DelayedSleepEnd" => npc_end_sleeping(world, a),
+        "NPCVendingMachine.InstallFromVendingOrders" => crate::deployable::display::vending_npc::install_from_vending_orders(world, e),
         "BasePlayer.TeamUpdate" if world.get::<super::player::Player>(e).is_some() => {
             crate::teams::update::team_update(world, e, false);
         }

@@ -9,6 +9,7 @@
 mod data;
 mod loadout;
 mod npc;
+mod puzzle;
 mod spawn;
 pub mod tick;
 
@@ -90,14 +91,21 @@ pub fn boot_invokes(world: &mut World) -> Vec<(String, &'static str, String, Inv
         out.push((type_name, method, place, action(sender, method, 1.0, -1.0, 0.0)));
     }
     for t in world.remove_resource::<Tickers>().unwrap_or_default().0 {
-        let place = match t.on_entity {
-            None => t.place,
+        let (place, on) = match t.on_entity {
+            None => (t.place, None),
             Some(at) => match entity_at(world, at) {
-                Some((_, _, p)) => p,
+                Some((e, _, p)) => (p, Some(e)),
                 None => continue,
             },
         };
-        let sender = world.spawn(Ticker).id();
+        let groups: Vec<usize> = {
+            let live = &world.resource::<SpawnGroups>().live;
+            t.groups.iter().filter_map(|p| live.iter().position(|l| &l.def.place == p)).collect()
+        };
+        let sender = world.spawn((Ticker, puzzle::Puzzle(groups))).id();
+        if let Some(e) = on {
+            world.entity_mut(e).insert(puzzle::PuzzleOf(sender));
+        }
         out.push((t.type_name, "PuzzleReset.ResetTick", place, action(sender, "PuzzleReset.ResetTick", 0.0, t.repeat, t.random)));
     }
     let dungeons: Vec<_> = world.get_resource::<SpawnGroups>().map_or_else(Vec::new, |s| s.dungeons.iter().map(|d| d.position).collect());
@@ -133,6 +141,14 @@ pub fn run(world: &mut World, method: &str, sender: Entity) -> bool {
             true
         }
         "PuzzleReset.ResetTick" => true,
+        "PuzzleReset.RespawnGroups" => {
+            puzzle::respawn_groups(world, sender);
+            true
+        }
+        "ElectricGenerator.ForcePuzzleReset" => {
+            puzzle::force_reset(world, sender);
+            true
+        }
         "ProceduralDynamicDungeon.InitSpawnGroups" => {
             if let Some(DungeonIndex(i)) = world.get::<DungeonIndex>(sender).copied() {
                 init_spawn_groups(world, i);

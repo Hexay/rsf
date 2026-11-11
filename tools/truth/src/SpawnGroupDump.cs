@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Rsf.Truth
@@ -43,7 +44,15 @@ namespace Rsf.Truth
             }
             var puzzles = new List<object>();
             foreach (var r in Object.FindObjectsByType<PuzzleReset>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                puzzles.Add(Pose(ser, r, r.transform));
+            {
+                var rec = Pose(ser, r, r.transform);
+                // GetSpawnGroups / GetResetObjects: physics overlaps at the reset, as groups' $path@$position
+                rec["$spawnGroups"] = r.GetSpawnGroups().Where(g => g != null).Select(g => Place(g.transform)).ToList();
+                rec["$resetObjects"] = r.GetResetObjects().Where(x => x != null).Select(x => Place(x.transform)).ToList();
+                var ent = r.GetComponent<BaseEntity>();
+                rec["$entity"] = ent == null ? null : ent.GetType().Name;
+                puzzles.Add(rec);
+            }
             var seen = new HashSet<string>();
             var prefabs = Dwellings(ser, seen);
             var tree = Out.Obj();
@@ -196,6 +205,15 @@ namespace Rsf.Truth
                 wakes.Add(Pose(ser, w, w.transform));
             return wakes;
         }
+
+        /// tools/tap InvokeOrder.Where
+        private static string Place(Transform tf)
+        {
+            var p = tf.position;
+            return "/" + VehicleDump.Path(tf, null) + "@" + Bits(p.x) + "," + Bits(p.y) + "," + Bits(p.z);
+        }
+
+        private static string Bits(float v) => System.BitConverter.SingleToInt32Bits(v).ToString("x8");
 
         private static SortedDictionary<string, object> Local(Ser ser, Object c, Transform tf, Transform root)
         {

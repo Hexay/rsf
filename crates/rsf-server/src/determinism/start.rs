@@ -23,6 +23,12 @@ const TABLE: &[(&str, &str, f32, f32, f32)] = &[
     ("JunkPileWater", "JunkPileWater.EnqueueNearPlayersCheck", 0.0, 0.75, 0.25),
     ("ItemBasedFlowRestrictor", "ItemBasedFlowRestrictor.TickPassthroughItemDecay", 1.0, 1.0, 0.015),
     ("NPCVendingMachine", "NPCVendingMachine.HourCheck", 1.0, 15.0, 0.1),
+    // PostServerLoad; spawn_group::puzzle resets a generator's puzzle
+    ("ElectricGenerator", "ElectricGenerator.ForcePuzzleReset", 4.0, -1.0, 0.0),
+    // RefillTime is 1 on every NPC machine prefab (truth vending.json)
+    ("NPCVendingMachine", "NPCVendingMachine.Refill", 1.0, 1.0, 0.1),
+    // PostServerLoad (vending_npc skips a BlockOrderRefreshOnLoad machine)
+    ("NPCVendingMachine", "NPCVendingMachine.InstallFromVendingOrders", 1.0, -1.0, 0.0),
     ("ModularCar", "ModularCar.UpdateClients", 0.0, 0.15, 0.02),
     ("ModularCar", "ModularCar.DecayTick", 30.0, 60.0, 6.0),
     ("Bike", "Bike.UpdateClients", 0.0, 0.1, 0.01),

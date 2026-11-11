@@ -51,8 +51,6 @@ pub struct Group {
     pub position: Vec3,
     pub rotation: Quat,
     pub points: Vec<Point>,
-    /// No navmesh under its points when it spawns (a sky dungeon's cells): NPCs needing one fail.
-    pub no_navmesh: bool,
     /// In SpawnHandler.SpawnGroups (not `temporary`): SpawnGroupTick walks it.
     pub registered: bool,
 }
@@ -91,6 +89,8 @@ pub struct Ticker {
     pub on_entity: Option<Vec3>,
     pub repeat: f32,
     pub random: f32,
+    /// A puzzle reset's `GetSpawnGroups` (places, sorted as tools/tap SpawnOrder sorts them).
+    pub groups: Vec<String>,
 }
 
 /// A `ProceduralDynamicDungeon`: where it is, its `entranceHack` cell, and per spawned cell (in
@@ -186,7 +186,6 @@ fn group(v: &Value, pool: &StringPool) -> Group {
         position: vec(v, "$position"),
         rotation: quat(v, "$rotation"),
         points: arr(v, "$points").map(point).collect(),
-        no_navmesh: false,
         registered: !b(v, "temporary"),
     }
 }
@@ -225,9 +224,8 @@ fn dungeons(json: &Value, pool: &StringPool, groups: &mut Vec<Group>) -> Vec<Dun
             let mut idx = Vec::new();
             for at in arr(c, "groups").map(|p| Vec3::new(f(p, "x"), f(p, "y"), f(p, "z"))) {
                 if let Some(g) = all.iter().find(|g| same(vec(g, "$position"), at)) {
-                    // InitSpawnGroups spawns them, before the dungeon has a navmesh (l3 census: its
-                    // scarecrows draw no ServerInit); no SpawnInitial of theirs in the start list
-                    groups.push(Group { force_initial: false, no_navmesh: true, registered: false, ..group(g, pool) });
+                    // InitSpawnGroups spawns them: no SpawnInitial of theirs in the start list
+                    groups.push(Group { force_initial: false, registered: false, ..group(g, pool) });
                     idx.push(groups.len() - 1);
                 }
             }
@@ -250,7 +248,9 @@ pub fn parse(json: &Value, pool: &StringPool) -> Data {
     let puzzles = arr(json, "puzzles").filter(|p| b(p, "$active") && f(p, "timeBetweenResets").is_finite());
     let puzzles = puzzles.map(|p| {
         let (place, on_entity) = if scene(p) { (place(p), None) } else { (String::new(), Some(vec(p, "$position"))) };
-        Ticker { type_name: "PuzzleReset".into(), place, on_entity, repeat: 10.0, random: 0.5 }
+        let mut groups: Vec<String> = arr(p, "$spawnGroups").filter_map(Value::as_str).map(str::to_owned).collect();
+        groups.sort();
+        Ticker { type_name: "PuzzleReset".into(), place, on_entity, repeat: 10.0, random: 0.5, groups }
     });
     let npcs = json.get("npcs").and_then(Value::as_object).into_iter().flatten();
     Data {
