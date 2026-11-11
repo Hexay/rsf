@@ -21,7 +21,7 @@ console = false
 "window.sav" = "6359349bdf78c3c4625bda3070232d174416c917daae88b2ec934af1b6e27467"
 
 [expect]
-max_differ = 97
+max_differ = 95
 max_unmapped = 7
 max_kicked = 0
 max_unequal_probes = 0
@@ -260,6 +260,8 @@ absent = [
     "rpc server_setenginestatus missing rpc signalfromserverex @ jackhammer.entity: -",
     "rpc sv_requestfile missing rpc signalfromserverex @ rustigeegg_e.deployed: -",
     "rpc svswitch missing rpc signalfromserverex @ recycler_static: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: RPC_WantsPush: refused",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: SprayCan.BeginFreehandSpray: CanSprayFreehand",
@@ -324,8 +326,6 @@ causes = [
     "rpc server_acceptinvitation missing rpc updateditemcontainer @ clan_manager: -",
     "rpc server_cancelinvitation missing rpc signalfromserverex @ clan_manager: -",
     "rpc server_openammo missing update @ catapult.entity: -",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: RPC_WantsPush: refused",
     "rpc server_setenginestatus missing update @ jackhammer.entity: -",
     "rpc server_setentitycolour missing rpc signalfromserverex @ spraycan.weapon: -",
     "rpc server_setspinbutton missing update @ minigun.entity: -",

@@ -28,7 +28,7 @@ max_differ = 38
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 62
+max_state_diffs = 58
 absent = [
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -50,11 +50,13 @@ absent = [
     "rpc serverfractionalreloadinsert missing rpc signalfromserverex @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc sv_requestfile missing rpc signalfromserverex @ homing_missile_launcher.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc togglefiremode missing rpc signalfromserverex @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/ptboat/ptboat.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: -",
     "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -76,7 +78,6 @@ causes = [
     "rpc rpc_wantspush missing update @ pedalbike: -",
     "rpc server_addping extra rpc updateditemcontainer @ -: -",
     "rpc server_cancelinvite missing rpc updateditemcontainer @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_updateplayernote missing rpc client_recievelocalrelationships @ relationship_manager: fuelStoragePrefab loot RPC: vehicle refused",
     "rpc serversetfireworkdesign missing update @ mortarpattern: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc setshellfuselength missing update @ mortarpattern: -",

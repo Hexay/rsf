@@ -24,11 +24,11 @@ console = false
 "window.sav" = "5b8b71aeb90d70226d5cbbd94e7cbbef92abc33cd6132d2f66fed77fda220fa3"
 
 [expect]
-max_differ = 90
+max_differ = 87
 max_unmapped = 2
 max_kicked = 14
 max_unequal_probes = 2
-max_state_diffs = 188
+max_state_diffs = 181
 absent = [
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -120,6 +120,9 @@ absent = [
     "rpc sv_requestfile extra rpc signalfromserverex @ wallpaper.tool.entity: -",
     "rpc updatesteaminventory missing effect pistolbullet @ -: player hurt: #.# type # health #.# [player #]",
     "rpc itemcmd missing effect pistolbullet @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -185,15 +188,12 @@ causes = [
     "rpc rpc_wantsmount extra destroy stag @ mortar.entity: -",
     "rpc rpc_wantsmount missing destroy hatchet.entity @ 2module_camper: RPC_WantsMount: IsVisible(#)",
     "rpc rpc_wantsmount missing effect decal_bullet_flesh_entry_01 @ 2module_camper: RPC_WantsMount: IsVisible(#)",
-    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_changewallpapertoolskin extra destroy hatchet.entity @ wallpaper.tool.entity: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
     "rpc server_kick missing effect attack @ torch.entity: player hurt: #.# type # health # [player #]",
     "rpc server_notifywoundedclose missing effect decal_bullet_flesh_entry_01 @ door.hinged.industrial_a_c: player hurt: # type # health #.# [player #]",
     "rpc server_requesttrees extra spawn chair.deployed @ tree_manager: -",
     "rpc server_requesttrees extra spawn scientistnpc_junkpile_pistol @ tree_manager: -",
     "rpc server_requesttrees missing effect decal_bullet_flesh_entry_01 @ tree_manager: player hurt: # type # health #.# [player #]",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_setlogo missing effect decal_bullet_flesh_entry_01 @ clan_manager: player hurt: # type # health #.# [player #]",
     "rpc server_setmotd missing effect pistolbullet @ clan_manager: ClanManager.Server_SetMotd: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc startdurationplace missing effect pistolbullet @ wallpaper.tool.entity: Planner.StartDurationPlace: IsActiveItem",
