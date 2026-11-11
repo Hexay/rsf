@@ -1,7 +1,9 @@
 //! `SpawnHandler`'s population side: building every distribution and driving the fills.
 
 use super::def::PopulationDef;
+use super::filter::SpawnFilter;
 use super::population::{Population, SpawnDecision, TrySpawn};
+use super::distribution::SpawnDistribution;
 use super::{HandlerSettings, SpawnContext, prefabs};
 use crate::math::Vec3;
 use crate::world::layers::TerrainLayers;
@@ -23,13 +25,15 @@ impl SpawnHandler {
         known: &[(u32, String)],
         layers: &TerrainLayers,
     ) -> Self {
+        let defs: Vec<PopulationDef> = defs.into_iter().filter(PopulationDef::is_density).collect();
+        let keys: Vec<(SpawnFilter, f32)> = defs.iter().map(|d| (d.filter, d.filter_cutoff)).collect();
         let populations = defs
             .into_iter()
-            .filter(PopulationDef::is_density)
+            .zip(SpawnDistribution::for_filters(&keys, layers))
             .enumerate()
-            .map(|(i, def)| {
+            .map(|(i, (def, distribution))| {
                 let prefabs = prefabs::resolve(&def, known);
-                Population::new(i, def, prefabs, layers)
+                Population::with_distribution(i, def, prefabs, distribution)
             })
             .collect();
         Self {

@@ -70,6 +70,7 @@ namespace Rsf.Tap
             InvokeOrder.Arm(h);
             SpawnOrder.Arm(h);
             RandIsolate.Arm(h);
+            StackProbe.Arm(h, _dir);
             InputLock.Arm(h, _dir);
             // RustNav builds tiles on a background thread; which are ready at a frame follows wall time
             var sync = new HarmonyMethod(typeof(DetMode), nameof(SyncPrefix));

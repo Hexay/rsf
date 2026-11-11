@@ -77,10 +77,11 @@ pub fn rpc_hack(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: HackableLockedCrate.StartHacking — `BroadcastEntityMessage("HackingStarted")` reaches
-/// server-side listeners only (none ported).
+/// server-side listeners only (`radiation_sphere`).
 #[crate::probe::hit]
 fn start_hacking(world: &mut World, e: Entity) {
     ctx::set(world, e, HACKING, true);
+    crate::radiation_sphere::hacking_started(world, e);
     let next = first_run(world, e);
     let snapped = crate::populate::pinned::clock(world).is_some();
     if let Some(mut h) = world.get_mut::<HackCrate>(e) {

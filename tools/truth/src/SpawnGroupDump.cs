@@ -53,9 +53,18 @@ namespace Rsf.Truth
                 rec["$entity"] = ent == null ? null : ent.GetType().Name;
                 puzzles.Add(rec);
             }
+            // ScientistBoatOilrigManager's spawner (a puzzle reset object, keyed by its $place)
+            var boats = new List<object>();
+            foreach (var b in Object.FindObjectsByType<BoatGroupSpawner>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var rec = Pose(ser, b, b.transform);
+                rec["$place"] = Place(b.transform);
+                boats.Add(rec);
+            }
             var seen = new HashSet<string>();
             var prefabs = Dwellings(ser, seen);
             var tree = Out.Obj();
+            tree["boats"] = boats;
             tree["seed"] = World.Seed;
             tree["size"] = World.Size;
             tree["wakes"] = Wakes(ser);
@@ -72,45 +81,46 @@ namespace Rsf.Truth
         private static List<object> Dwellings(Ser ser, HashSet<string> seen)
         {
             var prefabs = new List<object>();
-            foreach (var g in Object.FindObjectsByType<SpawnGroup>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            var paths = Object.FindObjectsByType<SpawnGroup>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Where(g => g.prefabs != null).SelectMany(g => g.prefabs).Select(e => e?.prefab?.resourcePath).ToList();
+            // JunkPile.SpawnInitialCoroutine spawns its `spawngroups` (piles come from spawn populations)
+            paths.AddRange(Game.Entities().Where(e => Game.Prefab(e.Key)?.GetComponent<JunkPile>() != null).Select(e => e.Key));
+            foreach (var path in paths)
             {
-                if (g.prefabs == null) continue;
-                foreach (var e in g.prefabs)
+                if (string.IsNullOrEmpty(path) || !seen.Add(path)) continue;
+                var go = Game.Prefab(path);
+                if (go == null) continue;
+                var inner = new List<object>();
+                foreach (var sg in go.GetComponentsInChildren<SpawnGroup>(true))
                 {
-                    var path = e?.prefab?.resourcePath;
-                    if (string.IsNullOrEmpty(path) || !seen.Add(path)) continue;
-                    var go = Game.Prefab(path);
-                    if (go == null) continue;
-                    var inner = new List<object>();
-                    foreach (var sg in go.GetComponentsInChildren<SpawnGroup>(true))
-                    {
-                        var rec = Local(ser, sg, sg.transform, go.transform);
-                        var points = new List<object>();
-                        foreach (var p in sg.GetComponentsInChildren<BaseSpawnPoint>()) points.Add(Local(ser, p, p.transform, go.transform));
-                        rec["$points"] = points;
-                        inner.Add(rec);
-                    }
-                    var ent = go.GetComponent<BaseEntity>();
-                    if (inner.Count == 0 && !(ent is NPCDwelling)) continue;
-                    var prec = Out.Obj();
-                    prec["path"] = path;
-                    prec["$type"] = ent != null ? ent.GetType().Name : "";
-                    if (ent is NPCDwelling dw)
-                    {
-                        prec["NPCSpawnChance"] = dw.NPCSpawnChance;
-                        prec["npcSpawner"] = dw.npcSpawner != null ? VehicleDump.Path(dw.npcSpawner.transform, go.transform) : null;
-                        var nested = new List<object>();
-                        foreach (var sg in dw.spawnGroups) nested.Add(sg != null ? VehicleDump.Path(sg.transform, go.transform) : null);
-                        prec["spawnGroups"] = nested;
-                    }
-                    prec["groups"] = inner;
-                    prefabs.Add(prec);
+                    var rec = Local(ser, sg, sg.transform, go.transform);
+                    var points = new List<object>();
+                    foreach (var p in sg.GetComponentsInChildren<BaseSpawnPoint>()) points.Add(Local(ser, p, p.transform, go.transform));
+                    rec["$points"] = points;
+                    inner.Add(rec);
                 }
+                var ent = go.GetComponent<BaseEntity>();
+                if (inner.Count == 0 && !(ent is NPCDwelling)) continue;
+                var prec = Out.Obj();
+                prec["path"] = path;
+                prec["$type"] = ent != null ? ent.GetType().Name : "";
+                if (ent is NPCDwelling dw)
+                {
+                    prec["NPCSpawnChance"] = dw.NPCSpawnChance;
+                    prec["npcSpawner"] = dw.npcSpawner != null ? VehicleDump.Path(dw.npcSpawner.transform, go.transform) : null;
+                    var nested = new List<object>();
+                    foreach (var sg in dw.spawnGroups) nested.Add(sg != null ? VehicleDump.Path(sg.transform, go.transform) : null);
+                    prec["spawnGroups"] = nested;
+                }
+                if (ent is JunkPile jp)
+                    prec["spawnGroups"] = jp.spawngroups.Select(sg => sg != null ? VehicleDump.Path(sg.transform, go.transform) : null).ToList();
+                prec["groups"] = inner;
+                prefabs.Add(prec);
             }
             return prefabs;
         }
 
-        /// <summary>NPCs any group spawns: EquipLoadout's Range(0, loadouts.Length), the navmesh requirement.</summary>
+        /// <summary>NPCs any group or BoatAI spawns: EquipLoadout's Range(0, loadouts.Length), the navmesh requirement.</summary>
         private static SortedDictionary<string, object> Npcs(HashSet<string> seen)
         {
             var npcs = Out.Obj();
@@ -120,24 +130,26 @@ namespace Rsf.Truth
                 var go = Game.Prefab(path);
                 if (go != null) all.AddRange(go.GetComponentsInChildren<SpawnGroup>(true));
             }
-            foreach (var g in all)
+            var paths = all.Where(g => g.prefabs != null).SelectMany(g => g.prefabs).Select(e => e?.prefab?.resourcePath).ToList();
+            var scientist = HarmonyLib.AccessTools.Field(typeof(BoatAI), "_scientistPrefab");
+            foreach (var e in Game.Entities())
             {
-                if (g.prefabs == null) continue;
-                foreach (var e in g.prefabs)
-                {
-                    var path = e?.prefab?.resourcePath;
-                    if (string.IsNullOrEmpty(path) || npcs.ContainsKey(path)) continue;
-                    var npc = Game.Prefab(path)?.GetComponent<NPCPlayer>();
-                    if (npc == null) continue;
-                    var rec = Out.Obj();
-                    rec["loadouts"] = npc.loadouts?.Length ?? 0;
-                    var sets = new List<object>();
-                    foreach (var l in npc.loadouts ?? new PlayerInventoryProperties[0]) sets.Add(Loadout(l));
-                    rec["loadoutSets"] = sets;
-                    var nav = npc.GetComponent<BaseNavigator>();
-                    rec["navmesh"] = npc.GetComponent<Rust.Ai.Gen2.RustNavMeshAgent>() != null && (nav == null || nav.CanUseNavMesh);
-                    npcs[path] = rec;
-                }
+                var ai = Game.Prefab(e.Key)?.GetComponent<BoatAI>();
+                if (ai != null && scientist.GetValue(ai) is GameObjectRef r && r.isValid) paths.Add(r.resourcePath);
+            }
+            foreach (var path in paths)
+            {
+                if (string.IsNullOrEmpty(path) || npcs.ContainsKey(path)) continue;
+                var npc = Game.Prefab(path)?.GetComponent<NPCPlayer>();
+                if (npc == null) continue;
+                var rec = Out.Obj();
+                rec["loadouts"] = npc.loadouts?.Length ?? 0;
+                var sets = new List<object>();
+                foreach (var l in npc.loadouts ?? new PlayerInventoryProperties[0]) sets.Add(Loadout(l));
+                rec["loadoutSets"] = sets;
+                var nav = npc.GetComponent<BaseNavigator>();
+                rec["navmesh"] = npc.GetComponent<Rust.Ai.Gen2.RustNavMeshAgent>() != null && (nav == null || nav.CanUseNavMesh);
+                npcs[path] = rec;
             }
             return npcs;
         }

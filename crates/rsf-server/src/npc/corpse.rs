@@ -77,10 +77,9 @@ fn create_corpse(world: &mut World, e: Entity) -> Option<Entity> {
     for item in wear(world, e) {
         crate::loot::move_to(world, &mut wear_c, item);
     }
-    crate::loot::spawn_loot(world, prefab, &mut main);
-    if world.get::<super::damage::SoulReleased>(e).is_some() {
-        crate::loot::spawn_bonus_loot(world, prefab, &mut main);
-    }
+    let site = if is_type(world, prefab, "ScarecrowNPC") { "ScarecrowNPC.ApplyLoot" } else { "HumanNPC.ApplyLoot" };
+    let soul = world.get::<super::damage::SoulReleased>(e).is_some();
+    crate::loot::apply_npc_loot(world, prefab, &mut main, site, soul);
     let one = crate::math::Vec3::new(1.0, 1.0, 1.0);
     let c = crate::entity::spawn::create_prefab(world, corpse_prefab, tf.position, tf.rotation, one)?;
     let sash = bp.player_flags & DISPLAY_SASH != 0;

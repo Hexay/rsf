@@ -121,15 +121,16 @@ pub fn casting_owners(world: &mut World) -> Casting {
         let rules = world.resource::<Rules>();
         current.extend(
             q.iter(world)
-                .filter(|(n, p, _)| rules.0.get(&n.prefab_id) == Some(&Rule::Decay) && now - p.0 <= 5.0)
+                .filter(|(n, p, _)| now - p.0 <= 5.0 && rules.0.get(&n.prefab_id) == Some(&Rule::Decay))
                 .map(|(n, ..)| super::colliders::owner(n.id)),
         );
     });
     // `isAnimating`: a door's leaf is moving while `Busy`.
-    let animating = |e: Entity| {
-        world.get::<AnimationStateChange>(e).is_some_and(|a| now - a.0 <= 10.0) || flags::has(world, e, BUSY)
-    };
-    current.extend(candidates.animated.iter().filter(|&&(e, _)| animating(e)).map(|&(_, o)| o));
+    with_query::<(Option<&AnimationStateChange>, flags::Parts), (), _>(world, |q, world| {
+        let q = q.query(world);
+        let animating = |e: Entity| q.get(e).is_ok_and(|(a, p)| a.is_some_and(|a| now - a.0 <= 10.0) || flags::of(p) & BUSY != 0);
+        current.extend(candidates.animated.iter().filter(|&&(e, _)| animating(e)).map(|&(_, o)| o));
+    });
     Casting { candidates, current }
 }
 

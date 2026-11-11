@@ -18,8 +18,8 @@ fn rows<'a>(pins: &'a mut Value, key: &str) -> impl Iterator<Item = &'a mut Valu
 
 /// `saved`: the window save's uids. Those launched before it are saved bodies, claimed by uid
 /// (`at` none); a launch time would make their tracks fresh ones nothing claims (hunt-15 s6).
-pub fn apply(pins: &mut Value, saved: &std::collections::HashSet<u64>) {
-    let Some(launches) = pins["clock_ticks"]["launch"].as_object().cloned() else { return };
+pub fn apply(pins: &mut Value, launch: Value, saved: &std::collections::HashSet<u64>) {
+    let Value::Object(launches) = launch else { return };
     let mut fixed = 0;
     for (uid, ticks) in launches {
         let Ok(uid) = uid.parse::<u64>() else { continue };

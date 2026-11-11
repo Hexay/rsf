@@ -1,0 +1,203 @@
+//! An oil rig's `ScientistBoatOilrigManager` (a puzzle reset object): each reset spawns three
+//! RHIBs around the rig (`BoatGroupSpawner` → `BoatAI.SpawnBoatGroup`), each boat's `BoatAI`
+//! sets up 1 s later and fills the boat with scientists 1 s after that (`SpawnAllScientists`).
+//! No AI: the boats don't steer, their AI tick and checks are cadence only. TODO:
+//! DeepSeaManager.RegisterRHIBs, MoveTo / SetProtectionArea / LoadMode, the end-of-frame
+//! brain disable.
+
+use bevy_ecs::prelude::*;
+use rsf_physics::v3;
+use serde_json::Value;
+
+use super::data::{f, vec};
+use super::{SpawnGroups, action, spawn};
+use crate::entity::invoke_handler::{InvokeHandler, invoke_randomized};
+use crate::math::{Vec3, unity};
+use crate::rand;
+use crate::spawn::quat::Quat;
+use crate::truth::Prefabs;
+
+const RHIB: &str = "assets/content/vehicles/boats/rhib/rhib.deepsea.prefab";
+/// FindBoatSpawnPositionInRadius's CheckSphere layers.
+const SPAWN_MASK: i32 = 1_218_652_417;
+/// The census key of SpawnAllScientists' own draws.
+const SPAWN_ALL: &str = "<SpawnAllScientists>d__77.MoveNext";
+
+/// A `BoatGroupSpawner` (spawngroups.json `boats`).
+#[derive(Debug, Clone)]
+pub struct Spawner {
+    pub place: String,
+    pub position: Vec3,
+    pub radius: f32,
+}
+
+impl Spawner {
+    pub fn parse(v: &Value) -> Self {
+        let place = v.get("$place").and_then(Value::as_str).unwrap_or_default().to_owned();
+        Self { place, position: vec(v, "$position"), radius: f(v, "radius") }
+    }
+}
+
+/// A puzzle's `ScientistBoatOilrigManager`: its spawner (`SpawnGroups::boats`) and `_spawnedBoats`.
+#[derive(Debug, Clone)]
+pub struct Manager {
+    pub spawner: usize,
+    pub boats: Vec<Entity>,
+}
+
+/// On a boat's `BoatAI` child: the boat and the scientist prefab it fills it with.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct BoatAi {
+    pub boat: Entity,
+    pub scientist: Option<u32>,
+}
+
+/// SpawnAllScientists coroutines in their `WaitForSeconds(1)`: (resume time, BoatAI).
+#[derive(Resource, Debug, Default)]
+pub struct Waiting(Vec<(f32, Entity)>);
+
+#[crate::probe::hit]
+/// port: ScientistBoatOilrigManager.OnPuzzleReset — the last reset's boats killed
+/// (AdminKillNoLoot), then BoatGroupSpawner.SpawnBoatGroup's.
+pub fn on_puzzle_reset(world: &mut World, m: &mut Manager) {
+    for b in m.boats.drain(..) {
+        if world.get_entity(b).is_ok() {
+            crate::entity::kill::kill(world, b);
+        }
+    }
+    m.boats = spawn_boat_group(world, m.spawner);
+}
+
+#[crate::probe::hit]
+/// port: BoatGroupSpawner.SpawnBoatGroup — `forward` is a Vector2 widened to (x, y, 0) with y
+/// then zeroed, so the group faces ±X.
+fn spawn_boat_group(world: &mut World, i: usize) -> Vec<Entity> {
+    let s = world.resource::<SpawnGroups>().boats[i].clone();
+    let centre = (s.position.x, s.position.z);
+    let Some(at) = find_spawn_position(world, centre, s.radius) else { return Vec::new() };
+    let (dx, dy) = (centre.0 - at.0, centre.1 - at.1);
+    let mag = (f64::from(dx * dx + dy * dy)).sqrt() as f32;
+    let nx = if mag > 1e-5 { dx / mag } else { 0.0 };
+    let rot = unity::look_rotation(v3(nx, 0.0, 0.0), v3(0.0, 1.0, 0.0));
+    spawn_group_at(world, at, rot)
+}
+
+#[crate::probe::hit]
+/// port: BoatAI.FindBoatSpawnPositionInRadius — its draws are BoatAI's isolated stream.
+fn find_spawn_position(world: &mut World, centre: (f32, f32), radius: f32) -> Option<(f32, f32)> {
+    let draw = |world: &mut World| rand::shared::isolated_range(world, "BoatAI", "BoatAI.FindBoatSpawnPositionInRadius", 0.0, std::f32::consts::TAU);
+    let mut a = draw(world);
+    for _ in 0..10 {
+        let (c, s) = ((f64::from(a)).cos() as f32, (f64::from(a)).sin() as f32);
+        let p = (centre.0 + c * radius, centre.1 + s * radius);
+        if !world.resource::<crate::physics::Physics>().game().check_sphere(v3(p.0, 0.0, p.1), 4.0, SPAWN_MASK) {
+            return Some(p);
+        }
+        a = draw(world);
+    }
+    None
+}
+
+#[crate::probe::hit]
+/// port: BoatAI.SpawnBoatGroup — three RHIBs (`spawnsPT` false) in a wedge: 10 m ahead, and 5 m
+/// back 7.5 m to either side; each spawns (SpawnEntityAt) with its children, whose `BoatAI`
+/// ServerInit runs `SetupAI` (`_autoInit`). No LootFill on these prefabs.
+fn spawn_group_at(world: &mut World, at: (f32, f32), rot: rsf_physics::Quat) -> Vec<Entity> {
+    let Some(prefab) = world.resource::<Prefabs>().id_of(RHIB) else { return Vec::new() };
+    let fwd = unity::rotate(rot, v3(0.0, 0.0, 1.0));
+    let right = unity::rotate(rot, v3(1.0, 0.0, 0.0));
+    let (back, side) = (-fwd * 5.0, right * 7.5);
+    let offsets = [fwd * 10.0, back - side, back + side];
+    let q = Quat { x: rot.x, y: rot.y, z: rot.z, w: rot.w };
+    let mut out = Vec::new();
+    for o in offsets {
+        let p = Vec3::new(at.0 + o.x, o.y, at.1 + o.z);
+        let Some(e) = spawn::create(world, prefab, p, q, false) else { continue };
+        crate::children::spawn_for(world, e);
+        setup_ai(world, e);
+        out.push(e);
+    }
+    out
+}
+
+#[crate::probe::hit]
+/// port: BoatAI.ServerInit → SetupAI — `Invoke(SetupInternal, 1)`.
+fn setup_ai(world: &mut World, boat: Entity) {
+    let children = crate::children::children_of(world, boat);
+    let found = children.into_iter().find_map(|c| {
+        let n = world.get::<crate::entity::Networkable>(c)?;
+        let info = world.resource::<Prefabs>().get(n.prefab_id).filter(|i| i.is("BoatAI"))?;
+        Some((c, info.fields.npc.boat_scientist.clone()))
+    });
+    let Some((ai, scientist)) = found else { return };
+    let scientist = scientist.and_then(|p| world.resource::<Prefabs>().id_of(&p));
+    world.entity_mut(ai).insert(BoatAi { boat, scientist });
+    if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
+        h.queue_add(action(ai, "BoatAI.SetupInternal", 1.0, -1.0, 0.0));
+    }
+}
+
+#[crate::probe::hit]
+/// port: BoatAI.SetupInternal — AddAIDriver (the AI tick; OnAttached starts SpawnAllScientists),
+/// the night and target checks, then SwitchState(idle): IdleState.Enter's StartEngine
+/// (EngineToggle's forced HasFuel: the tank is empty, the engine stays off) and WanderState.Enter.
+/// RefreshSleeping draws nothing: `_timeSinceSleepy` was just set to the threshold.
+pub fn setup_internal(world: &mut World, ai: Entity) {
+    let Some(BoatAi { boat, .. }) = world.get::<BoatAi>(ai).copied() else { return };
+    if world.get_entity(boat).is_err() {
+        return;
+    }
+    invoke_randomized(world, boat, "BaseVehicle.AIDriverUpdateLoop", 0.0, 0.0, 0.05);
+    let resume = crate::determinism::start::time(world) + 1.0;
+    world.get_resource_or_insert_with(Waiting::default).0.push((resume, ai));
+    invoke_randomized(world, ai, "BoatAI.NightCheck", 0.0, 30.0, 0.05);
+    invoke_randomized(world, ai, "BoatAI.TargetCheck", 0.0, 5.0, 0.1);
+    rand::range(world, "EntityFuelSystem.HasFuel", 1.0, 2.0);
+    // WanderState.Enter: _timeToWait, _wanderAngle, _nextMacroInterval
+    rand::range(world, "WanderState.Enter", 120.0, 320.0);
+    rand::range(world, "WanderState.Enter", -5.0, 5.0);
+    rand::range(world, "WanderState.Enter", 60.0, 150.0);
+}
+
+/// Mid-frame (WaitForSeconds resumes after Update): the SpawnAllScientists coroutines due.
+pub fn mid_frame(world: &mut World) {
+    let now = crate::determinism::start::time(world);
+    let Some(mut w) = world.get_resource_mut::<Waiting>() else { return };
+    let (due, rest): (Vec<_>, Vec<_>) = std::mem::take(&mut w.0).into_iter().partition(|&(t, _)| now >= t);
+    w.0 = rest;
+    for (_, ai) in due {
+        spawn_all_scientists(world, ai);
+    }
+}
+
+#[crate::probe::hit]
+/// port: BoatAI.SpawnAllScientists (after its WaitForSeconds) — a scientist on the driver's and
+/// any mounted weapon's seat and on the first other seat, on each further one at
+/// `Random.value <= 0.5`.
+fn spawn_all_scientists(world: &mut World, ai: Entity) {
+    let Some(BoatAi { boat, scientist: Some(prefab) }) = world.get::<BoatAi>(ai).copied() else { return };
+    if world.get_entity(boat).is_err() {
+        return;
+    }
+    let mut num = 0;
+    for seat in crate::vehicle::seats_of(world, boat) {
+        let always = world.get::<crate::entity::Networkable>(seat).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).is_some_and(|i| i.is("RHIBDriver") || i.is("MountedWeaponSeat"));
+        if always {
+            spawn_scientist(world, boat, seat, prefab);
+            continue;
+        }
+        if num <= 0 || rand::value(world, SPAWN_ALL) <= 0.5 {
+            spawn_scientist(world, boat, seat, prefab);
+        }
+        num += 1;
+    }
+}
+
+#[crate::probe::hit]
+/// port: BoatAI.SpawnScientist — at the boat's mount anchor, then mounted without checks.
+fn spawn_scientist(world: &mut World, boat: Entity, seat: Entity, prefab: u32) {
+    let at = crate::vehicle::npc_mount::mount_anchor(world, boat);
+    if let Some(npc) = spawn::create(world, prefab, at, Quat::IDENTITY, false) {
+        crate::vehicle::npc_mount::attempt_mount_unchecked(world, npc, seat);
+    }
+}

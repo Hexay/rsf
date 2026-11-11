@@ -90,6 +90,34 @@ impl SpawnDistribution {
         Self::at_res(filter, cutoff, layers, 0.5)
     }
 
+    /// [`Self::for_filter`] of each `(filter, cutoff)`, each distinct pair built once, on up to
+    /// 8 threads (each map is a pure function of its pair and the layers).
+    pub fn for_filters(keys: &[(SpawnFilter, f32)], layers: &TerrainLayers) -> Vec<Self> {
+        let same = |a: &(SpawnFilter, f32), b: &(SpawnFilter, f32)| a.0 == b.0 && a.1.to_bits() == b.1.to_bits();
+        let mut distinct: Vec<(SpawnFilter, f32)> = Vec::new();
+        for k in keys {
+            if !distinct.iter().any(|d| same(d, k)) {
+                distinct.push(*k);
+            }
+        }
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(8)).min(distinct.len().max(1));
+        let mut built: Vec<(usize, Self)> = std::thread::scope(|s| {
+            let work = || {
+                let mut out = Vec::new();
+                loop {
+                    let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let Some((f, c)) = distinct.get(i) else { return out };
+                    out.push((i, Self::for_filter(f, *c, layers)));
+                }
+            };
+            let handles: Vec<_> = (0..threads).map(|_| s.spawn(work)).collect();
+            handles.into_iter().flat_map(|h| h.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
+        });
+        built.sort_unstable_by_key(|b| b.0);
+        keys.iter().map(|k| built[distinct.iter().position(|d| same(d, k)).unwrap_or(0)].1.clone()).collect()
+    }
+
     fn at_res(filter: &SpawnFilter, cutoff: f32, layers: &TerrainLayers, per_metre: f32) -> Self {
         let res = ((layers.size * per_metre) as u32).next_power_of_two() as usize;
         let base = base_map_values(filter, cutoff, layers, res);

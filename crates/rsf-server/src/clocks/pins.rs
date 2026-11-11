@@ -249,6 +249,8 @@ pub struct ClockPins {
     /// Spoil job dts on items ours has not created yet (`spoil::spoil`).
     #[serde(skip)]
     pub spoil_pending: HashMap<u64, Vec<f32>>,
+    #[serde(skip)]
+    pub spoil_index: super::spoil::Index,
     /// Vanilla's uid → ours' for a pinned item ours had to give another uid (`chicken::spawn_egg`).
     #[serde(skip)]
     pub spoil_alias: HashMap<u64, u64>,

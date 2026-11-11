@@ -46,6 +46,7 @@ mod item_tracks;
 mod merges;
 mod missions;
 mod inject;
+mod inputs;
 mod launches;
 mod life;
 mod loot_ticks;
@@ -99,7 +100,6 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use capdiff::names::Names;
 use capdiff::session::{self, Select};
 use tracing_subscriber::{EnvFilter, Layer, layer::SubscriberExt, util::SubscriberInitExt};
 
@@ -187,21 +187,6 @@ fn run(sink: &LogSink) -> Result<bool, String> {
     if a.capture == "probes-gen" {
         return probes_gen::main(&a.flags).map(|()| true);
     }
-    let default_names = format!("{DEFAULT_TRUTH}/stringpool.json");
-    let names = Names::load(a.get("names").unwrap_or(&default_names))?;
-    let allow_path = a.get("allow").unwrap_or("data/replay-allow.toml");
-    let allow = if Path::new(allow_path).exists() { allow::AllowList::load(allow_path)? } else { allow::AllowList::default() };
-    let mut clocks = clock_ticks::load(&a.capture)?;
-    let warp = warp::Warp::for_capture(&clocks, a.get("warp") != Some("false"));
-    let wall = warp::wall_offsets(&clocks);
-    let mut rand = draws::load(&a.capture)?;
-    let mut aim = aim_ticks::load(&a.capture)?;
-    let (mut recs, mut marks) = session::load_with_marks(&a.capture)?;
-    recs.iter_mut().filter_map(|r| r.frame.as_mut()).for_each(|f| f.start = warp.frame_start(f));
-    recs.iter_mut().map(|r| &mut r.t).chain(marks.iter_mut().map(|m| &mut m.t)).chain(rand.iter_mut().map(|r| &mut r.t)).chain(aim.iter_mut().map(|r| &mut r.t)).chain(clocks.iter_mut().map(|r| &mut r.t)).for_each(|t| *t = warp.at(*t));
-    clocks.extend([loot_ticks::derive(&a.capture, &clocks, &rand, |t| warp.at(t)), decay_ticks::derive(&a.capture, &clocks, |t| warp.at(t))].concat());
-    let out = a.path("out", "out/replay/latest");
-    std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
     let colliders = a.get("colliders").unwrap_or(DEFAULT_COLLIDERS);
     let mut opts = ServerOpts {
         map: a.path("map", MAP),
@@ -210,6 +195,23 @@ fn run(sink: &LogSink) -> Result<bool, String> {
         colliders: (!colliders.eq_ignore_ascii_case("none")).then(|| colliders.into()),
         extra: a.get("server").map_or(Vec::new(), |s| s.split_whitespace().map(str::to_owned).collect()),
     };
+    // The in-process server's world loads while the recording is read and the pins are built.
+    if a.get("fast").is_some()
+        && let Ok(cfg) = server::config(&opts, None, Path::new(""))
+    {
+        rsf_server::runtime::preload(&cfg);
+    }
+    let default_names = format!("{DEFAULT_TRUTH}/stringpool.json");
+    let inputs::Inputs { names, mut clocks, mut rand, mut aim, mut recs, mut marks } = inputs::load(&a.capture, a.get("names").unwrap_or(&default_names))?;
+    let allow_path = a.get("allow").unwrap_or("data/replay-allow.toml");
+    let allow = if Path::new(allow_path).exists() { allow::AllowList::load(allow_path)? } else { allow::AllowList::default() };
+    let warp = warp::Warp::for_capture(&clocks, a.get("warp") != Some("false"));
+    let wall = warp::wall_offsets(&clocks);
+    recs.iter_mut().filter_map(|r| r.frame.as_mut()).for_each(|f| f.start = warp.frame_start(f));
+    recs.iter_mut().map(|r| &mut r.t).chain(marks.iter_mut().map(|m| &mut m.t)).chain(rand.iter_mut().map(|r| &mut r.t)).chain(aim.iter_mut().map(|r| &mut r.t)).chain(clocks.iter_mut().map(|r| &mut r.t)).for_each(|t| *t = warp.at(*t));
+    clocks.extend([loot_ticks::derive(&a.capture, &clocks, &rand, |t| warp.at(t)), decay_ticks::derive(&a.capture, &clocks, |t| warp.at(t))].concat());
+    let out = a.path("out", "out/replay/latest");
+    std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
     let probes = probe_report::setup(&a.capture, a.get("probes"), &warp);
     if let Some(p) = &probes {
         opts.extra.extend(p.server_args());

@@ -184,8 +184,8 @@ impl PhysicsWorld {
         {
             sink.record(hit, ColliderRef::Terrain, layer::TERRAIN, 0);
         }
-        self.static_bvh
-            .ray(origin, dir, sink.reach, radius, |i, _| {
+        if filter.mask & self.static_layers != 0 {
+            self.static_bvh.ray(origin, dir, sink.reach, radius, |i, _| {
                 let c = &self.statics[i as usize];
                 if !filter.accepts(c.layer, c.owner) {
                     return None;
@@ -194,8 +194,9 @@ impl PhysicsWorld {
                 sink.record(hit, ColliderRef::Static(i), c.layer, c.owner);
                 (collect == Collect::Nearest).then_some(sink.reach)
             });
+        }
         let dynamic = self.read_dynamic();
-        for (handle, c) in dynamic.near_ray(origin, dir, sink.reach, radius) {
+        for (handle, c) in dynamic.near_ray(origin, dir, sink.reach, radius, filter.mask) {
             if filter.accepts(c.layer, c.owner)
                 && let Some(hit) = narrow(c, radius, origin, dir, sink.reach)
             {
@@ -270,17 +271,19 @@ impl PhysicsWorld {
         }
         let query = volume.aabb();
         let mut stop = false;
-        self.static_bvh.query(&query, |i| {
-            let c = &self.statics[i as usize];
-            if !stop && filter.accepts(c.layer, c.owner) && c.geom.overlaps(volume) {
-                stop = found(ColliderRef::Static(i));
-            }
-        });
+        if filter.mask & self.static_layers != 0 {
+            self.static_bvh.query(&query, |i| {
+                let c = &self.statics[i as usize];
+                if !stop && filter.accepts(c.layer, c.owner) && c.geom.overlaps(volume) {
+                    stop = found(ColliderRef::Static(i));
+                }
+            });
+        }
         if stop {
             return true;
         }
         let dynamic = self.read_dynamic();
-        for (handle, c) in dynamic.near_box(&query) {
+        for (handle, c) in dynamic.near_box(&query, filter.mask) {
             if filter.accepts(c.layer, c.owner)
                 && c.geom.overlaps(volume)
                 && found(ColliderRef::Dynamic(handle))
