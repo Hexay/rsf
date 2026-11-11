@@ -50,10 +50,16 @@ fn take_container(world: &mut World, source: &ItemContainer) -> ItemContainer {
     c
 }
 
+/// Whether the player's corpse `Spawn` throws (its `UpdateNetworkGroup` at the player's centre).
+pub fn spawn_throws(world: &World, player: Entity) -> bool {
+    convars::CORPSES && crate::entity::player::network_group_throws(world, center_point(world, player).into())
+}
+
 /// port: BasePlayer.CreateCorpse (`physics.serversideragdolls` off: player_corpse.prefab) — at
 /// the player's centre, `eyes.bodyRotation`, `Reserved5` = the player's DisplaySash
 /// (`entity::sash`); the corpse takes main, wear and belt, then spawns; `OnKilled` pushes it
-/// (`velocity::corpse_push`).
+/// (`velocity::corpse_push`). Where `spawn_throws`: the id is taken, the items are gone and
+/// nothing is created or sent.
 #[crate::probe::port(this = player)]
 pub fn create(world: &mut World, player: Entity, _flags_on_death: i32, info: Option<&super::hit::HitInfo>) -> Option<Entity> {
     if !convars::CORPSES {
@@ -86,6 +92,10 @@ pub fn create(world: &mut World, player: Entity, _flags_on_death: i32, info: Opt
         inv.active_item = 0;
     }
     let at: crate::math::Vec3 = center_point(world, player).into();
+    if spawn_throws(world, player) {
+        world.resource_mut::<NetIds>().take();
+        return None;
+    }
     let e = crate::entity::spawn::create_prefab(
         world,
         prefab,

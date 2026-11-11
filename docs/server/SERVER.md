@@ -299,7 +299,10 @@ chunk, a 65² sloped heightmap, two prefabs, one path).
   (non-finite, below terrain y -500, or past one world size beyond an edge) dies
   (`OnInvalidPosition`); a moved dropped item or body is killed. A junk tick right after an
   admin teleport sticks (AntiHack is off for 2 s) and kills the bot in vanilla. Not checked: the
-  scene's `worldBounds` (not extracted), DeepSea.
+  scene's `worldBounds` (not extracted), DeepSea. Where vanilla's `GetID` throws (y ≥ ~2.1e11,
+  `VisibilityGrid::get_id_throws`) we port the exception's aftermath: OnDied stops at the corpse
+  Spawn (id taken, items gone, nothing sent) and each RespawnAt stops after its first flags, so
+  the player stays dead until it leaves (hunt-15 s38).
 
 ## World entities (`+rsf.save`, `entity/saved.rs`, `entity/trees.rs`)
 
