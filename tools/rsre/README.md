@@ -11,6 +11,8 @@ rsre show <build> <key-substring> [--il]
 rsre xref <build> <query> [arg] [--json]
 rsre ledger <build> [--since <old-build>] [--repo <path>] [--types]
 rsre surface <build> [--check] [--repo <path>]
+rsre packet <build> <system|Type.Method|all> [--systems data/systems.toml] [--repo <path>]
+rsre census <build> <census.json> [--systems data/systems.toml] [--repo <path>]
 ```
 
 - `snapshot` writes `index.json` (Cecil, ~3 s for ~60k methods) and, unless `--no-source`, a full
@@ -119,3 +121,56 @@ unresolved, so it can gate CI.
 - Coverage counts non-generated methods (generated ones are folded into their owners' hashes).
 - `--since <old>`: ported methods whose hash changed (re-check these ports), and tags that resolve in
   the old build but not this one (removed).
+
+## packet
+
+`packet <build> <system>` (`all` = every system) writes `<repo>/out/packets/<build>/<system>.md` + `.json`:
+one file an agent porting that system reads instead of re-grepping the decompile. Systems are
+`data/systems.toml` (format in its header). `packet <build> <Type.Method>` roots the same walk at one
+method (all overloads, plus the subclasses' overrides).
+
+- Types: `T` or `T+` (with subclasses, minus subtrees another system lists, so IOEntity+ leaves
+  AutoTurret to turrets) and their nested types.
+- Entry points: the types' `[RPC_Server]` methods, `[closure] entry_methods` names (ServerInit,
+  Save, Load, RunJob, …), Unity messages, `Invoke`/`InvokeRepeating` targets (`ldftn` or `ldstr`
+  just before the call), the system's convar commands (`convars` = name prefixes) and `entries`
+  (roots called from elsewhere, e.g. `IOEntity.ProcessQueue` from `ServerMgr.Update`).
+- Closure: breadth-first over call/callvirt/newobj/ldftn of a method and its folded lambdas, Assembly-CSharp
+  only (Unity and the Facepunch libs are leaves), to `depth`; a callvirt also reaches the system's
+  overrides. `shared` globs (BaseNetworkable, Item, BasePlayer, …) are listed as `shared` and not
+  followed; methods at the bound as `frontier`.
+- Per method: `ported` = a `/// port:` tag resolves to it (our file:line, as the ledger), else
+  `pinned` = a `[[pin]]` glob matches (its outcome comes from a replay pin section), else `unported`;
+  decomp `file:line` (text search of the ilspycmd project, overload by parameter count; a file
+  without a line = not found); fields read/written (`ldflda` = both); RNG draw sites (calls into
+  UnityEngine.Random, System.Random, SeedRandom, Unity.Mathematics.Random); convars read.
+- The md never quotes the decompile; out/ is gitignored.
+
+## census
+
+A vanilla call count per Assembly-CSharp method, from a long bot session: which unported methods
+vanilla actually runs, and how often.
+
+- Tap mod (`tools/tap/src/CensusTap.cs`, `RSF_TAP_CENSUS=1`): a transpiler puts a counter increment
+  (`Counts[token row]++`, not atomic) at the head of every patchable method; `census.json` in the
+  mod dir every 60 s (`mvid`, `wall_s` since patching, process `cpu_s`, `calls`, `bench_ns`,
+  `counts`: token → calls). Skipped: constructors, abstract/extern, generic, struct methods,
+  `RSF_TAP_CENSUS_EXCLUDE=<type,…>`.
+- Gotchas: patching happens in a `ServerMgr.Initialize` prefix, not at mod load: Harmony
+  JIT-compiles each replacement at once and Mono then runs beforefieldinit static initializers,
+  so at mod load `FileStorage` opened `my_server_identity`'s db before `+server.identity` applied
+  and every entity Load threw. Patched struct instance methods misbehaved
+  (`ByteQuadtree.Element.get_Child1` threw, killing SpawnHandler's initial fill). Calls before
+  `Initialize` are not counted; callers JIT-compiled before patching keep inlined copies of small
+  callees (missed calls).
+- Cost: `bench_ns` = a non-inlined trivial method before/after patching; overhead ≈ calls × Δns /
+  wall. That misses the inlining patched methods lose; compare process `cpu_s` against a
+  `CENSUS=0` run of the same scripts (`tools/census-run.sh` prints CPU per window).
+- Session: `tools/locked.sh vanilla tools/census-run.sh` (background; env in its header): a warm
+  `botfarm repro` vanilla on its own install clone, cycling `data/census/*.txt` (every deployable
+  via `debug.spawn_all_deployables`; heli, supply drop, cargo, CH47, Bradley) and every bot
+  template, `--reset` per window; ends with `out/census/<build>.raw.json`.
+- `census <build> <raw.json>` → `out/census/<build>.json` (every called method: calls, folded
+  lambda calls, status, systems) and `.md` (per system, unported by calls). A method belongs to the
+  systems whose types declare it, else to the one system whose closure reaches it; helpers several
+  reach go to "no system".

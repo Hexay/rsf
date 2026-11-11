@@ -1,0 +1,8 @@
+# census script (tools/census-run.sh): start every scheduled event near the bots, then watch.
+console heli.call
+console supply.call
+console spawn.cargoshipevent
+console spawn.ch47event
+console bradley.quickrespawn
+console spawnroadbradley
+wait 240000

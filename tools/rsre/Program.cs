@@ -10,6 +10,8 @@ internal static class Program
         rsre xref <build> <query> [arg] [--json] [--out <dir>]
         rsre ledger <build> [--since <old-build>] [--repo <path>] [--types] [--out <dir>]
         rsre surface <build> [--check] [--repo <path>] [--out <dir>]
+        rsre packet <build> <system|Type.Method|all> [--systems <toml>] [--repo <path>] [--out <dir>]
+        rsre census <build> <census.json> [--systems <toml>] [--repo <path>] [--out <dir>]
         """;
 
     public static int Main(string[] args)
@@ -32,6 +34,8 @@ internal static class Program
                 "ledger" => Ledger.Run(Load(outRoot, opts.Positional(0)),
                     opts.Value("--since") is { } old ? Load(outRoot, old) : null, repo, opts.Flag("--types")),
                 "surface" => Surface.SurfaceCommand.Run(Load(outRoot, opts.Positional(0)), repo, opts.Flag("--check")),
+                "packet" => Packet.PacketCommand.Run(Load(outRoot, opts.Positional(0)), Path.Combine(outRoot, opts.Positional(0)), repo, opts),
+                "census" => Packet.CensusCommand.Run(Load(outRoot, opts.Positional(0)), Path.Combine(outRoot, opts.Positional(0)), repo, opts),
                 _ => Fail(Usage),
             };
         }
@@ -76,7 +80,7 @@ internal sealed class Options
         return o;
     }
 
-    private static bool IsValued(string name) => name is "--build" or "--out" or "--ilspycmd" or "--type" or "--since" or "--repo";
+    private static bool IsValued(string name) => name is "--build" or "--out" or "--ilspycmd" or "--type" or "--since" or "--repo" or "--systems";
 
     public string Positional(int i) => i < _positional.Count ? _positional[i] : throw new ArgumentException("missing argument " + (i + 1));
     public string? Value(string name) => _named.GetValueOrDefault(name);

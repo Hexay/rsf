@@ -1,0 +1,4 @@
+# census script (tools/census-run.sh): one of every deployable (IO entities, turrets, vending,
+# planters, ovens…) around the bot, left to tick.
+console debug.spawn_all_deployables
+wait 180000
