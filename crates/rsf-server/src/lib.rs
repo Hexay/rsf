@@ -26,6 +26,7 @@ pub mod determinism;
 pub mod director;
 pub mod entity;
 pub mod gather;
+pub mod io;
 pub mod guns;
 pub mod item;
 pub mod item_act;

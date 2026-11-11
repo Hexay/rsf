@@ -2,7 +2,7 @@
 //! notify in net-id order (equal unless one frequency has several listeners).
 
 use crate::base;
-use crate::graph::{Io, ON, RESERVED3, RESERVED8};
+use crate::graph::{Io, ON, RESERVED3, RESERVED8, Send};
 use crate::kind::{Kind, UNPORTED};
 use crate::trace::{int, traced};
 
@@ -100,6 +100,7 @@ pub fn broadcaster_update_from_input(io: &mut Io, id: u64, amount: i32, slot: i3
         if amount > 0 {
             add_broadcaster(io, f, id);
             io.m(id).set(RESERVED3, true);
+            io.send(id, Send::Flags);
         } else {
             broadcaster_stop(io, id);
         }
@@ -110,6 +111,7 @@ pub fn broadcaster_update_from_input(io: &mut Io, id: u64, amount: i32, slot: i3
 pub fn broadcaster_stop(io: &mut Io, id: u64) {
     traced(io, "RFBroadcaster.StopBroadcasting", Some(id), Vec::new, |io| {
         io.m(id).set(RESERVED3, false);
+        io.send(id, Send::Flags);
         let f = frequency(io, id);
         remove_broadcaster(io, f, id);
     })
@@ -128,7 +130,18 @@ pub fn set_frequency(io: &mut Io, id: u64, freq: i32) {
             *frequency = freq;
         }
         base::mark_dirty(io, id);
+        io.send(id, Send::Update);
     })
+}
+
+/// port: RFBroadcaster.DoServerDestroy, RFReceiver.DoServerDestroy — leaving RFManager.
+pub fn do_server_destroy(io: &mut Io, id: u64) {
+    let f = frequency(io, id);
+    match io.n(id).kind {
+        Kind::RfBroadcaster { .. } => remove_broadcaster(io, f, id),
+        Kind::RfReceiver { .. } => remove_listener(io, f, id),
+        _ => {}
+    }
 }
 
 /// port: RFReceiver.RFSignalUpdate
@@ -137,6 +150,7 @@ pub fn receiver_signal_update(io: &mut Io, id: u64, on: bool) {
         let n = io.n(id);
         if !n.destroyed && n.has(ON) != on && !(!n.has(RESERVED8) && on) {
             io.m(id).set(ON, on);
+            io.send(id, Send::Flags);
             base::mark_dirty(io, id);
         }
     })
@@ -152,6 +166,7 @@ pub fn receiver_update_from_input(io: &mut Io, id: u64, amount: i32, slot: i32) 
         } else if amount == 0 {
             remove_listener(io, f, id);
             io.m(id).set(ON, false);
+            io.send(id, Send::Flags);
         }
     })
 }

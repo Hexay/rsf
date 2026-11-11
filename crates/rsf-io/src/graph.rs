@@ -220,6 +220,8 @@ pub struct Io {
     pub world: World,
     /// Sends since the host last drained them, in call order.
     pub sends: Vec<(u64, Send)>,
+    /// `ElectricBattery.DischargeQueue`, in `ServerInit` order.
+    pub discharge: Vec<u64>,
     /// Records probed calls when checking vectors.
     pub trace: Option<Trace>,
 }
@@ -244,5 +246,26 @@ impl Io {
     pub fn enqueue(&mut self, id: u64) {
         let q = self.n(id).queue_type();
         self.queues[q as usize].push_back(id);
+    }
+
+    pub fn send(&mut self, id: u64, s: Send) {
+        self.sends.push((id, s));
+    }
+
+    /// `using (StartSetFlags(mode))`: `mode`'s send on dispose when the flags changed (`None` = Local).
+    pub fn flags_scope<R>(&mut self, id: u64, mode: Option<Send>, f: impl FnOnce(&mut Io) -> R) -> R {
+        let before = self.n(id).flags;
+        let r = f(self);
+        if let Some(s) = mode
+            && self.nodes.get(&id).is_some_and(|n| n.flags != before)
+        {
+            self.send(id, s);
+        }
+        r
+    }
+
+    /// `SetFlag(f, on)` (FlagsUpdateMode.SendNetworkUpdate).
+    pub fn set_flag(&mut self, id: u64, f: i32, on: bool) {
+        self.flags_scope(id, Some(Send::Update), |io| io.m(id).set(f, on));
     }
 }

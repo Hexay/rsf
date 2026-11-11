@@ -40,6 +40,8 @@ pub struct PrefabInfo {
     pub impact_effect: Option<String>,
     /// The serialized fields gameplay code reads (`truth::fields`).
     pub fields: super::fields::Fields,
+    /// All serialized fields of a class rsf-io ports (`rsf_io::prefab`).
+    pub io: Option<std::sync::Arc<serde_json::Map<String, serde_json::Value>>>,
     /// Components besides the entity (components.json).
     pub components: super::components::Components,
 }
@@ -156,6 +158,7 @@ impl Prefabs {
                 network_range: None,
                 impact_effect: None,
                 fields: super::fields::Fields::parse(&r.fields, &r.chain),
+                io: rsf_io::kind::of_type(&r.type_name).and(r.fields.as_object()).map(|m| std::sync::Arc::new(m.clone())),
                 components: Default::default(),
                 type_name: r.type_name,
                 chain: r.chain,

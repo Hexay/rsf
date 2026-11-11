@@ -2,7 +2,7 @@
 //! and industrial notifications are the host's.
 
 use crate::base::{mark_dirty, mark_dirty_force_update_outputs, send_changed_to_root, update_used_outputs};
-use crate::graph::{Io, QueueType};
+use crate::graph::{Io, QueueType, Send};
 use crate::trace::{flag, int, traced};
 use crate::virt;
 
@@ -52,6 +52,8 @@ pub fn connect_to(io: &mut Io, id: u64, to: u64, out: i32, inp: i32) {
         s.connected = Some(to);
         s.connected_to_slot = inp;
         mark_dirty_force_update_outputs(io, id);
+        io.send(id, Send::Update);
+        io.send(to, Send::Update);
         send_changed_to_root(io, id, true);
     })
 }
@@ -79,6 +81,7 @@ pub fn disconnect(io: &mut Io, id: u64, index: i32, is_input: bool) -> bool {
             io.m(other).inputs[far].clear();
         }
         mark_dirty_force_update_outputs(io, id);
+        io.send(id, Send::Immediate);
         if is_input {
             send_changed_to_root(io, other, true);
         } else {
@@ -90,6 +93,7 @@ pub fn disconnect(io: &mut Io, id: u64, index: i32, is_input: bool) -> bool {
                 }
             }
         }
+        io.send(other, Send::Immediate);
         true
     })
 }
@@ -98,7 +102,8 @@ pub fn disconnect(io: &mut Io, id: u64, index: i32, is_input: bool) -> bool {
 pub fn clear_connections(io: &mut Io, id: u64) {
     traced(io, "IOEntity.ClearConnections", Some(id), Vec::new, |io| {
         for i in 0..io.n(id).inputs.len() {
-            if let Some(up) = io.connected(id, i, true) {
+            let up = io.connected(id, i, true);
+            if let Some(up) = up {
                 for s in &mut io.m(up).outputs {
                     if s.connected == Some(id) {
                         s.clear();
@@ -106,6 +111,9 @@ pub fn clear_connections(io: &mut Io, id: u64) {
                 }
             }
             io.m(id).inputs[i].clear();
+            if let Some(up) = up {
+                io.send(up, Send::Update);
+            }
         }
         let mut downstream = Vec::new();
         for i in 0..io.n(id).outputs.len() {
@@ -121,9 +129,11 @@ pub fn clear_connections(io: &mut Io, id: u64) {
             }
             io.m(id).outputs[i].clear();
         }
+        io.send(id, Send::Update);
         for d in downstream {
             if io.nodes.contains_key(&d) {
                 mark_dirty(io, d);
+                io.send(d, Send::Update);
             }
         }
         for k in 0..io.n(id).inputs.len() {

@@ -2,7 +2,7 @@
 
 mod calls;
 mod classes;
-mod fields;
+pub mod fields;
 mod world;
 
 use std::collections::HashSet;

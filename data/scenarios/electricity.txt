@@ -89,3 +89,4 @@
 2000 rsf.call branch SetBranchOffPower 50
 2100 rsf.call sw1 SetSwitch false
 2200 rsf.call bat SetCharge 0
+2590 rsf.dumpio

@@ -3,7 +3,7 @@
 //! the oil receivers' broadcast are the host's.
 
 use crate::base::{self, mark_dirty, mark_dirty_force_update_outputs};
-use crate::graph::{Io, ON, RESERVED1, RESERVED3, RESERVED8};
+use crate::graph::{Io, ON, RESERVED1, RESERVED3, RESERVED8, Send};
 use crate::kind::Kind;
 use crate::trace::{int, traced};
 use crate::virt;
@@ -32,14 +32,14 @@ pub fn card_reader_reset_io_state(io: &mut Io, id: u64) {
 /// port: CardReader.CancelAccess
 pub fn card_reader_cancel_access(io: &mut Io, id: u64) {
     traced(io, "CardReader.CancelAccess", Some(id), Vec::new, |io| {
-        io.m(id).set(ON, false);
+        io.set_flag(id, ON, false);
         mark_dirty(io, id);
     })
 }
 
 /// port: CardReader.GrantCard — the effect is the host's.
 pub fn card_reader_grant_card(io: &mut Io, id: u64) {
-    io.m(id).set(ON, true);
+    io.set_flag(id, ON, true);
     mark_dirty(io, id);
 }
 
@@ -68,8 +68,7 @@ fn press(io: &Io, id: u64) -> crate::kind::PressButton {
 pub fn press_reset_io_state(io: &mut Io, id: u64) {
     traced(io, "PressButton.ResetIOState", Some(id), Vec::new, |io| {
         base::reset_io_state(io, id);
-        io.m(id).set(ON, false);
-        io.m(id).set(RESERVED3, false);
+        io.set_flag(id, ON | RESERVED3, false);
         io.cancel_invoke(id, "Unpress");
         io.cancel_invoke(id, "UnpowerTime");
     })
@@ -103,6 +102,7 @@ pub fn press_press(io: &mut Io, id: u64) {
         io.m(id).set(ON, true);
         io.m(id).set(RESERVED3, true);
         io.invoke_in(id, "UnpowerTime", p.press_power_time);
+        io.send(id, Send::Immediate);
         mark_dirty(io, id);
         io.invoke_in(id, "Unpress", p.press_duration);
     })
@@ -111,7 +111,7 @@ pub fn press_press(io: &mut Io, id: u64) {
 /// port: PressButton.Unpress
 pub fn press_unpress(io: &mut Io, id: u64) {
     traced(io, "PressButton.Unpress", Some(id), Vec::new, |io| {
-        io.m(id).set(ON, false);
+        io.set_flag(id, ON, false);
         mark_dirty(io, id);
     })
 }
@@ -119,7 +119,7 @@ pub fn press_unpress(io: &mut Io, id: u64) {
 /// port: PressButton.UnpowerTime
 pub fn press_unpower_time(io: &mut Io, id: u64) {
     traced(io, "PressButton.UnpowerTime", Some(id), Vec::new, |io| {
-        io.m(id).set(RESERVED3, false);
+        io.set_flag(id, RESERVED3, false);
         mark_dirty(io, id);
     })
 }
@@ -131,7 +131,7 @@ pub fn dummy_wants_power(io: &mut Io, id: u64, input: i32) -> bool {
 
 /// port: DummySwitch.ResetIOState, RFReceiver.ResetIOState, ElectricSwitch.ResetIOState (no base call)
 pub fn reset_on(io: &mut Io, id: u64, name: &str) {
-    traced(io, name, Some(id), Vec::new, |io| io.m(id).set(ON, false))
+    traced(io, name, Some(id), Vec::new, |io| io.set_flag(id, ON, false))
 }
 
 /// port: DummySwitch.GetPassthroughAmount
@@ -144,7 +144,7 @@ pub fn dummy_get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {
 /// port: DummySwitch.SetOn
 pub fn dummy_set_on(io: &mut Io, id: u64, wants_on: bool) {
     traced(io, "DummySwitch.SetOn", Some(id), || vec![("wantsOn", crate::trace::flag(wants_on))], |io| {
-        io.m(id).set(ON, wants_on);
+        io.set_flag(id, ON, wants_on);
         mark_dirty(io, id);
         if let Kind::DummySwitch { duration } = io.n(id).kind
             && on(io, id)
@@ -157,7 +157,7 @@ pub fn dummy_set_on(io: &mut Io, id: u64, wants_on: bool) {
 
 /// port: ItemBasedFlowRestrictor.ResetIOState — dropping the fuse is the host's.
 pub fn restrictor_reset_io_state(io: &mut Io, id: u64) {
-    traced(io, "ItemBasedFlowRestrictor.ResetIOState", Some(id), Vec::new, |io| io.m(id).set(ON, false))
+    traced(io, "ItemBasedFlowRestrictor.ResetIOState", Some(id), Vec::new, |io| io.set_flag(id, ON, false))
 }
 
 /// port: ItemBasedFlowRestrictor.GetPassthroughAmount
@@ -172,12 +172,14 @@ pub fn restrictor_io_state_changed(io: &mut Io, id: u64, amount: i32, slot: i32)
     traced(io, "ItemBasedFlowRestrictor.IOStateChanged", Some(id), || vec![("inputAmount", int(amount)), ("inputSlot", int(slot))], |io| {
         base::io_state_changed(io, id, amount, slot);
         let item = matches!(io.n(id).kind, Kind::FlowRestrictor { has_item: true });
-        let n = io.m(id);
-        let powered = n.has(RESERVED8);
-        n.set(ON, powered);
-        n.set(RESERVED1, item);
-        let blocked = n.has(ON) && !n.has(RESERVED1);
-        n.set(RESERVED3, blocked);
+        io.flags_scope(id, Some(Send::Update), |io| {
+            let n = io.m(id);
+            let powered = n.has(RESERVED8);
+            n.set(ON, powered);
+            n.set(RESERVED1, item);
+            let blocked = n.has(ON) && !n.has(RESERVED1);
+            n.set(RESERVED3, blocked);
+        })
     })
 }
 
@@ -241,7 +243,7 @@ pub fn access_stage_changed(io: &mut Io, id: u64, stage: i32) {
     let e = access_get_current_energy(io, id);
     io.m(id).current_energy = e;
     mark_dirty_force_update_outputs(io, id);
-    io.m(id).set(RESERVED8, e > 0);
+    io.flags_scope(id, Some(Send::Flags), |io| io.m(id).set(RESERVED8, e > 0));
 }
 
 fn mic(io: &Io, id: u64) -> (i32, bool) {

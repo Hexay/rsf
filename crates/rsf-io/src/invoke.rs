@@ -46,6 +46,10 @@ impl Invokes {
         self.cur.iter().map(|(a, _)| a).chain(&self.add).find(|a| same(a, id, name)).cloned()
     }
 
+    pub fn is_empty(&self) -> bool {
+        self.cur.is_empty() && self.add.is_empty() && self.del.is_empty()
+    }
+
     /// `IsInvoking`.
     pub fn is_invoking(&self, id: u64, name: &str) -> bool {
         if self.del.iter().any(|a| same(a, id, name)) {
