@@ -161,6 +161,13 @@ boxes. Ours ports that rule (`cpp/core/bvh_broadphase.cpp`, patched into AABBMan
 corpse's sleep step). physx11/r2 items: median 0.0042 → 0.0023 m.
 Details: research/physx-stage13.md.
 
+Stage 14: vanilla's step-96 "jump" was the oracle misreading bodies after a merge (pooled
+DroppedItem, neighbour slot cached by `PxIds.Find`); fixed. pile-r1 now: 2 of 4 new boots
+bit-exact over all 261 steps, one off by 1 ulp at the merge step, one exact to 140 (a one-step
+sleep timing). In a touching pair the body with the higher RigidSim ID (PhysX's actor 0) is
+absorbed (13 of 13 merges). Vehicle port plan: research/physx-stage14-vehicles.md.
+Details: research/physx-stage14.md.
+
 ## Not done
 
 - Contacts drive no `PhysicsEffects` and no merges. Replays pin both.
