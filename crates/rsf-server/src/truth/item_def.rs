@@ -11,8 +11,6 @@ pub struct ItemDefinition {
     pub item_type: i32,
     /// `condition.max` when `condition.enabled`.
     pub max_condition: Option<f32>,
-    /// `condition.foundCondition` (`fractionMin`, `fractionMax`).
-    pub found_condition: (f32, f32),
     /// `ItemModEntity.entityPrefab`: the held entity spawned with the item.
     pub held_entity: Option<u32>,
     /// `ItemModEntity.playerOnlyEntity`: the held entity exists only while a player holds the
