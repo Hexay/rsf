@@ -53,6 +53,8 @@ pub struct Group {
     pub points: Vec<Point>,
     /// No navmesh under its points when it spawns (a sky dungeon's cells): NPCs needing one fail.
     pub no_navmesh: bool,
+    /// In SpawnHandler.SpawnGroups (not `temporary`): SpawnGroupTick walks it.
+    pub registered: bool,
 }
 
 impl Group {
@@ -111,7 +113,7 @@ pub struct Data {
     pub npcs: HashMap<u32, super::loadout::NpcDef>,
 }
 
-fn f(v: &Value, k: &str) -> f32 {
+pub(super) fn f(v: &Value, k: &str) -> f32 {
     match v.get(k) {
         Some(Value::String(s)) if s == "Infinity" => f32::INFINITY,
         Some(x) => x.as_f64().unwrap_or(0.0) as f32,
@@ -119,7 +121,7 @@ fn f(v: &Value, k: &str) -> f32 {
     }
 }
 
-fn b(v: &Value, k: &str) -> bool {
+pub(super) fn b(v: &Value, k: &str) -> bool {
     v.get(k).and_then(Value::as_bool).unwrap_or(false)
 }
 
@@ -127,17 +129,17 @@ fn i(v: &Value, k: &str) -> i32 {
     v.get(k).and_then(Value::as_i64).unwrap_or(0) as i32
 }
 
-fn vec(v: &Value, k: &str) -> Vec3 {
+pub(super) fn vec(v: &Value, k: &str) -> Vec3 {
     let o = v.get(k).unwrap_or(&Value::Null);
     Vec3::new(f(o, "x"), f(o, "y"), f(o, "z"))
 }
 
-fn quat(v: &Value, k: &str) -> Quat {
+pub(super) fn quat(v: &Value, k: &str) -> Quat {
     let o = v.get(k).unwrap_or(&Value::Null);
     Quat { x: f(o, "x"), y: f(o, "y"), z: f(o, "z"), w: f(o, "w") }
 }
 
-fn place(v: &Value) -> String {
+pub(super) fn place(v: &Value) -> String {
     let p = vec(v, "$position");
     let bits = |x: f32| format!("{:08x}", x.to_bits());
     let path = v.get("$path").and_then(Value::as_str).unwrap_or("");
@@ -185,6 +187,7 @@ fn group(v: &Value, pool: &StringPool) -> Group {
         rotation: quat(v, "$rotation"),
         points: arr(v, "$points").map(point).collect(),
         no_navmesh: false,
+        registered: !b(v, "temporary"),
     }
 }
 
@@ -224,7 +227,7 @@ fn dungeons(json: &Value, pool: &StringPool, groups: &mut Vec<Group>) -> Vec<Dun
                 if let Some(g) = all.iter().find(|g| same(vec(g, "$position"), at)) {
                     // InitSpawnGroups spawns them, before the dungeon has a navmesh (l3 census: its
                     // scarecrows draw no ServerInit); no SpawnInitial of theirs in the start list
-                    groups.push(Group { force_initial: false, no_navmesh: true, ..group(g, pool) });
+                    groups.push(Group { force_initial: false, no_navmesh: true, registered: false, ..group(g, pool) });
                     idx.push(groups.len() - 1);
                 }
             }

@@ -1,0 +1,170 @@
+//! `SpawnHandler.SpawnGroupTick` under lockstep: a 1 s wait, then `SpawnRepeating` on each entry
+//! of `SpawnHandler.SpawnGroups` — the scene groups and the individual spawners, in tools/tap
+//! SpawnOrder's `{type}{place}` order — one per frame. The first entry runs mid-frame (after the
+//! wait, before the invokes), each later one at the end of a frame (`waitForEndOfFrame`). A scene
+//! group's clock starts as SpawnOrder sets it: `delta + (2·Phase(key#0) − 1)·variance`.
+
+use bevy_ecs::prelude::*;
+use serde_json::Value;
+
+use super::{SpawnGroups, data, spawn};
+use crate::math::Vec3;
+use crate::rand;
+use crate::spawn::quat::Quat;
+use crate::truth::StringPool;
+
+/// An `IndividualSpawner` SpawnHandler holds (truth `individuals`, `$handlerIndex` ≥ 0).
+#[derive(Debug, Clone)]
+pub struct Individual {
+    pub place: String,
+    pub prefab: u32,
+    pub position: Vec3,
+    pub rotation: Quat,
+    pub one_time: bool,
+    pub respawn: (f32, f32),
+    pub spawned: Option<Entity>,
+    pub next_spawn_time: f32,
+}
+
+pub fn parse_individuals(json: &Value, pool: &StringPool) -> Vec<Individual> {
+    let registered = |v: &&Value| v.get("$handlerIndex").and_then(Value::as_i64).is_some_and(|i| i >= 0);
+    let list = json.get("individuals").and_then(Value::as_array).into_iter().flatten().filter(registered);
+    list.filter_map(|v| {
+        Some(Individual {
+            place: data::place(v),
+            prefab: pool.get(v.get("entityPrefab")?.as_str()?),
+            position: data::vec(v, "$position"),
+            rotation: data::quat(v, "$rotation"),
+            one_time: data::b(v, "oneTimeSpawner"),
+            respawn: (data::f(v, "respawnDelayMin"), data::f(v, "respawnDelayMax")),
+            spawned: None,
+            next_spawn_time: -1.0,
+        })
+    })
+    .collect()
+}
+
+/// A `LocalClock.TimedEvent` of a timed group.
+#[derive(Debug, Clone, Copy)]
+pub struct Clock {
+    pub time: f32,
+    pub delta: f32,
+    pub variance: f32,
+}
+
+#[derive(Debug, Clone, Copy)]
+enum Entry {
+    Group(usize),
+    Individual(usize),
+}
+
+#[derive(Debug, Clone, Copy)]
+enum At {
+    /// `waitForSeconds(1)` until this time.
+    Wait(f32),
+    /// The next entry, run at the end of this frame.
+    Walk(usize),
+    /// The walk is done: the loop's leading `waitForEndOfFrame`.
+    Top,
+}
+
+#[derive(Resource, Debug)]
+pub struct GroupTick {
+    walk: Vec<Entry>,
+    at: At,
+}
+
+/// The walk's order and the scene groups' clocks, at the start frame: the coroutine's wait ends
+/// 1 s in (vanilla det census: the first entry at frame 32).
+pub fn install(world: &mut World) {
+    let Some(mut s) = world.get_resource_mut::<SpawnGroups>() else { return };
+    let mut keyed: Vec<(String, Entry)> = Vec::new();
+    for (i, l) in s.live.iter_mut().enumerate().filter(|(_, l)| l.def.registered) {
+        let key = format!("{}{}", l.def.type_name, l.def.place);
+        if l.def.respawn_max != f32::INFINITY {
+            // GetSpawnDelta / GetSpawnVariance at PlayerScale 1 (no excess players)
+            let (delta, variance) = ((l.def.respawn_max + l.def.respawn_min) * 0.5, (l.def.respawn_max - l.def.respawn_min) * 0.5);
+            let phase = crate::determinism::start::phase(&format!("{key}#0"));
+            l.clock = Some(Clock { time: delta + (2.0 * phase - 1.0) * variance, delta, variance });
+        }
+        keyed.push((key, Entry::Group(i)));
+    }
+    keyed.extend(s.individuals.iter().enumerate().map(|(i, d)| (format!("IndividualSpawner{}", d.place), Entry::Individual(i))));
+    keyed.sort_by(|a, b| a.0.cmp(&b.0));
+    tracing::info!("spawn group tick: {} entries", keyed.len());
+    world.insert_resource(GroupTick { walk: keyed.into_iter().map(|k| k.1).collect(), at: At::Wait(1.0) });
+}
+
+/// A group awoken after the start frame joins the list's end (ListHashSet.Add).
+pub(super) fn register(world: &mut World, i: usize) {
+    if let Some(mut t) = world.get_resource_mut::<GroupTick>() {
+        t.walk.push(Entry::Group(i));
+    }
+}
+
+/// The coroutine's mid-frame resume (WaitForSeconds): before the frame's invokes.
+pub fn mid_frame(world: &mut World) {
+    let Some(&GroupTick { at: At::Wait(until), .. }) = world.get_resource::<GroupTick>() else { return };
+    let time = crate::determinism::start::time(world);
+    if time < until {
+        return;
+    }
+    world.resource_mut::<GroupTick>().at = At::Walk(1);
+    let first = world.resource::<GroupTick>().walk.first().copied();
+    if let Some(e) = first {
+        spawn_repeating(world, e, time);
+    }
+}
+
+/// The coroutine's end-of-frame resume (waitForEndOfFrame).
+pub fn end_of_frame(world: &mut World) {
+    let Some(t) = world.get_resource::<GroupTick>() else { return };
+    let (at, entry) = (t.at, match t.at {
+        At::Walk(i) => t.walk.get(i).copied(),
+        _ => None,
+    });
+    let time = crate::determinism::start::time(world);
+    let next = match (at, entry) {
+        (At::Walk(i), Some(e)) => {
+            spawn_repeating(world, e, time);
+            At::Walk(i + 1)
+        }
+        (At::Walk(_), None) => At::Top,
+        (At::Top, _) => At::Wait(time + 1.0),
+        (At::Wait(w), _) => At::Wait(w),
+    };
+    world.resource_mut::<GroupTick>().at = next;
+}
+
+fn spawn_repeating(world: &mut World, e: Entry, time: f32) {
+    match e {
+        Entry::Group(i) => group_spawn_repeating(world, i, time),
+        Entry::Individual(i) => individual_spawn_repeating(world, i, time),
+    }
+}
+
+#[crate::probe::hit]
+/// port: SpawnGroup.SpawnRepeating — LocalClock.Tick: a due event spawns and redraws its time.
+fn group_spawn_repeating(world: &mut World, i: usize, time: f32) {
+    let Some(c) = world.resource::<SpawnGroups>().live[i].clock else { return };
+    if time <= c.time {
+        return;
+    }
+    spawn::spawn_tick(world, i);
+    let next = time + c.delta + rand::unpinned_range(world, "LocalClock.Tick", -c.variance, c.variance);
+    world.resource_mut::<SpawnGroups>().live[i].clock = Some(Clock { time: next, ..c });
+}
+
+#[crate::probe::hit]
+/// port: IndividualSpawner.SpawnRepeating → TrySpawnEntity — `enableSaving` off unless
+/// `oneTimeSpawner`. TODO: HasSpaceToSpawn (its miss draws the next spawn time), and
+/// ObjectRetired's respawn delay draw when the entity dies.
+fn individual_spawn_repeating(world: &mut World, i: usize, time: f32) {
+    let d = world.resource::<SpawnGroups>().individuals[i].clone();
+    let alive = d.spawned.is_some_and(|e| world.get_entity(e).is_ok());
+    if alive || d.one_time || time < d.next_spawn_time {
+        return;
+    }
+    let e = spawn::create(world, d.prefab, d.position, d.rotation, !d.one_time);
+    world.resource_mut::<SpawnGroups>().individuals[i].spawned = e;
+}

@@ -150,7 +150,7 @@ fn drop_to_ground(world: &World, pos: &mut Vec3, rot: &mut Quat) {
 /// port: GameManager.CreateEntity + BaseEntity.Spawn of a group's spawn: the net id, then
 /// ServerInit (BaseEntity's position tick first, then the type's), `enableSaving` off when the
 /// group blocks it; a dwelling's groups wake (`AwakeFromInstantiate`) before it spawns.
-fn create(world: &mut World, prefab: u32, pos: Vec3, rot: Quat, unsaved: bool) -> Option<Entity> {
+pub(super) fn create(world: &mut World, prefab: u32, pos: Vec3, rot: Quat, unsaved: bool) -> Option<Entity> {
     let info = world.resource::<Prefabs>().get(prefab)?.clone();
     let nested = info.is("NPCDwelling").then(|| npc::dwelling_awake(world, prefab, pos, rot));
     let e = crate::entity::spawn::create_prefab_as(world, None, prefab, pos, rot.to_euler(), Vec3::new(1.0, 1.0, 1.0))?;

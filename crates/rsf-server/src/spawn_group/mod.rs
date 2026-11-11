@@ -3,13 +3,14 @@
 //! start list, and SpawnInitial spawns as vanilla does, drawing at vanilla's sites — the
 //! spawned entities' ServerInit draws included ([`spawn`], [`npc`]). Data =
 //! `<rsf.truth>/spawngroups.json` (truth `spawngroups`, built for one world: `seed`/`size`).
-//! Dungeons' `InitSpawnGroups` too. Not yet: SpawnHandler's group tick (`SpawnRepeating`,
-//! individual spawners), navmesh sampling, loadout items, AI brains.
+//! Dungeons' `InitSpawnGroups` too, SpawnHandler's group tick ([`tick`]), NPC loadouts
+//! ([`loadout`]). Not yet: navmesh sampling, AI brains.
 
 mod data;
 mod loadout;
 mod npc;
 mod spawn;
+pub mod tick;
 
 use std::collections::HashMap;
 
@@ -24,11 +25,12 @@ pub struct Live {
     pub def: Group,
     pub free: Vec<bool>,
     pub spawned: Vec<(Entity, u32)>,
+    pub clock: Option<tick::Clock>,
 }
 
 impl Live {
     fn new(def: Group) -> Self {
-        Self { free: vec![true; def.points.len()], def, spawned: Vec::new() }
+        Self { free: vec![true; def.points.len()], def, spawned: Vec::new(), clock: None }
     }
 }
 
@@ -38,6 +40,7 @@ pub struct SpawnGroups {
     pub dwellings: HashMap<u32, Dwelling>,
     pub npcs: HashMap<u32, loadout::NpcDef>,
     pub dungeons: Vec<data::Dungeon>,
+    pub individuals: Vec<tick::Individual>,
 }
 
 /// The dungeon entity of `SpawnGroups::dungeons[i]`.
@@ -67,8 +70,10 @@ pub fn load(world: &mut World) {
     if (d.seed, d.size) != (w.seed, w.size) {
         return tracing::warn!("spawn groups: data is for world {}/{}, this is {}/{} — none", d.seed, d.size, w.seed, w.size);
     }
-    tracing::info!("spawn groups: {} scene groups, {} dwelling prefabs, {} puzzle resets", d.groups.len(), d.dwellings.len(), d.tickers.len());
-    world.insert_resource(SpawnGroups { live: d.groups.into_iter().map(Live::new).collect(), dwellings: d.dwellings, npcs: d.npcs, dungeons: d.dungeons });
+    let individuals = tick::parse_individuals(&json, world.resource::<crate::truth::StringPool>());
+    tracing::info!("spawn groups: {} scene groups, {} individual spawners, {} dwelling prefabs, {} puzzle resets", d.groups.len(), individuals.len(), d.dwellings.len(), d.tickers.len());
+    let live = d.groups.into_iter().map(Live::new).collect();
+    world.insert_resource(SpawnGroups { live, dwellings: d.dwellings, npcs: d.npcs, dungeons: d.dungeons, individuals });
     world.insert_resource(Tickers(d.tickers));
 }
 

@@ -78,6 +78,7 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
         h.insert(a, due);
     }
     world.insert_resource(h);
+    crate::spawn_group::tick::install(world);
     if let Some(uid) = load_or_off("rsf.detids", c.ids.as_deref(), start_uid) {
         let mut ids = world.resource_mut::<crate::entity::NetIds>();
         tracing::info!("lockstep: net ids continue after vanilla's {uid} (ours {})", ids.last());

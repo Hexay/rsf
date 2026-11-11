@@ -4,7 +4,7 @@
 use bevy_ecs::prelude::*;
 
 use super::spawn::spawn_initial;
-use super::{GroupSender, Live, SpawnGroups, action, loadout};
+use super::{GroupSender, Live, SpawnGroups, action, loadout, tick};
 use crate::entity::invoke_handler::{InvokeHandler, invoke_randomized};
 use crate::math::Vec3;
 use crate::rand;
@@ -42,7 +42,8 @@ pub fn server_init(world: &mut World, e: Entity, prefab: u32) {
 
 #[crate::probe::hit]
 /// port: SpawnGroup.Awake of each of the dwelling's groups (`AwakeFromInstantiate`, before it
-/// spawns): `LocalClock.Add` for a timed one, `Invoke(SpawnInitial, 1)` for a forced one. The
+/// spawns): `LocalClock.Add` for a timed one, SpawnHandler's list for a non-temporary one,
+/// `Invoke(SpawnInitial, 1)` for a forced one. The
 /// groups go live under the dwelling's pose; their indices come back. TODO: the Tier topology
 /// check (dwellings' groups are all-tier).
 pub fn dwelling_awake(world: &mut World, prefab: u32, pos: Vec3, rot: Quat) -> Vec<usize> {
@@ -50,16 +51,21 @@ pub fn dwelling_awake(world: &mut World, prefab: u32, pos: Vec3, rot: Quat) -> V
     let mut out = Vec::new();
     for g in &d.groups {
         let g = g.placed(pos, rot);
+        let mut clock = None;
         if g.respawn_max != f32::INFINITY {
-            // GetSpawnVariance at PlayerScale 1 (no excess players)
-            let variance = (g.respawn_max - g.respawn_min) * 0.5;
-            rand::unpinned_range(world, "LocalClock.Add", -variance, variance);
+            // GetSpawnDelta / GetSpawnVariance at PlayerScale 1 (no excess players)
+            let (delta, variance) = ((g.respawn_max + g.respawn_min) * 0.5, (g.respawn_max - g.respawn_min) * 0.5);
+            let time = crate::determinism::start::time(world) + delta + rand::unpinned_range(world, "LocalClock.Add", -variance, variance);
+            clock = Some(tick::Clock { time, delta, variance });
         }
-        let force = g.force_initial;
+        let (force, registered) = (g.force_initial, g.registered);
         let mut s = world.resource_mut::<SpawnGroups>();
-        s.live.push(Live::new(g));
+        s.live.push(Live { clock, ..Live::new(g) });
         let i = s.live.len() - 1;
         out.push(i);
+        if registered {
+            tick::register(world, i);
+        }
         if force {
             let sender = world.spawn(GroupSender(i)).id();
             if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
