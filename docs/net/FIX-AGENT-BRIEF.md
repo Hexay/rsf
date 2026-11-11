@@ -53,7 +53,7 @@ and run repro against it with its own port (pick from 29100 + 20·k, k unique to
   trailer `Regress-Accept: <entry>: <reason>`: the merge driver keeps master's lower ceilings and
   `tools/merge-wave.sh` re-applies the trailers on the merged tree (REPLAY.md § Merging).
 - Parallel agents share one memory scope, and each rsf-server rustc takes 1–2.4 GB: take the
-  shared locks as § Locks says; cargo at `-j 4`, ≤3 replays at once (fixgate's `regress run -j 3`). Five concurrent builds swap
+  shared locks as § Locks says; cargo at `-j 4`, ≤6 replays at once (fixgate's `regress run -j 6`); `vanilla` has 2 slots. Five concurrent builds swap
   for 1 h+; serialized, each takes minutes. The session scratchpad is tmpfs (counts as RAM):
   scripts only, under `<scratchpad>/<area>/` — dumps, query files and replay output go in your
   worktree's `out/`. When you report, delete only those; the scratchpad itself is shared with the

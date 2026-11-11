@@ -43,25 +43,27 @@ impl Draw for UnityRandom {
 /// [`SimRng`]. Hand it back with [`put`].
 pub enum SiteRng {
     Unity(UnityRandom),
+    /// Lockstep's shared stream (`super::shared`).
+    Shared(UnityRandom),
     Sim(SimRng),
 }
 
 impl Draw for SiteRng {
     fn value(&mut self) -> f32 {
         match self {
-            Self::Unity(g) => g.value(),
+            Self::Unity(g) | Self::Shared(g) => g.value(),
             Self::Sim(g) => g.value(),
         }
     }
     fn range(&mut self, min: f32, max: f32) -> f32 {
         match self {
-            Self::Unity(g) => g.range(min, max),
+            Self::Unity(g) | Self::Shared(g) => g.range(min, max),
             Self::Sim(g) => g.range(min, max),
         }
     }
     fn range_int(&mut self, min: i32, max: i32) -> i32 {
         match self {
-            Self::Unity(g) => g.range_int(min, max),
+            Self::Unity(g) | Self::Shared(g) => g.range_int(min, max),
             Self::Sim(g) => g.range_int(min, max),
         }
     }
@@ -69,8 +71,11 @@ impl Draw for SiteRng {
 
 /// `site`'s generator, opening its next recorded call (as a draw would).
 pub fn take(world: &mut World, site: &str) -> SiteRng {
-    match world.get_resource_mut::<Draws>().and_then(|mut d| d.generator(site).map(|(g, _)| *g)) {
-        Some(g) => SiteRng::Unity(g),
+    if let Some(g) = world.get_resource_mut::<Draws>().and_then(|mut d| d.generator(site).map(|(g, _)| *g)) {
+        return SiteRng::Unity(g);
+    }
+    match super::shared::take(world, site) {
+        Some(g) => SiteRng::Shared(g),
         None => SiteRng::Sim(world.resource::<SimStreams>().peek(site)),
     }
 }
@@ -80,6 +85,13 @@ pub fn take(world: &mut World, site: &str) -> SiteRng {
 pub fn put(world: &mut World, site: &str, r: SiteRng) {
     let at = Location::caller();
     match r {
+        SiteRng::Shared(g) => {
+            let s0 = world.get_resource::<super::shared::Shared>().map_or(g.s, |s| s.g.s);
+            super::shared::put(world, g);
+            if s0 != g.s {
+                log::record(world, site, Gen::Shared, s0, g.s, at);
+            }
+        }
         SiteRng::Sim(g) => {
             let s0 = world.resource::<SimStreams>().peek(site).state();
             if s0 != g.state() {

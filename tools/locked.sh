@@ -3,14 +3,15 @@
 # usage: tools/locked.sh build|gate|vanilla <command…>
 # Re-entrant: when an ancestor process already holds the lock (this script or a raw `flock`), the
 # command runs directly; a nested flock on the same file would block forever.
-# build has BUILD_SLOTS (default 2) slots: a free one if any, else the pid's.
+# build has BUILD_SLOTS (default 2) slots, vanilla VANILLA_SLOTS (default 2; each user runs its own
+# install clone + port): a free one if any, else the pid's.
 # While waiting it prints who holds the lock, every LOCK_REPORT_S (default 300) seconds.
 set -u
 root=$(cd "$(dirname "$0")/.." && pwd)
 case ${1:-} in
   build) rels=(out/.build.lock); for ((i = 2; i <= ${BUILD_SLOTS:-2}; i++)); do rels+=("out/.build$i.lock"); done ;;
   gate) rels=(out/regress/.gate.lock) ;;
-  vanilla) rels=(out/.vanilla.lock) ;;
+  vanilla) rels=(out/.vanilla.lock); for ((i = 2; i <= ${VANILLA_SLOTS:-2}; i++)); do rels+=("out/.vanilla$i.lock"); done ;;
   *) sed -n '3p' "$0" >&2; exit 2 ;;
 esac
 name=$1; shift

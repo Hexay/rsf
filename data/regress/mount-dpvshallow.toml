@@ -23,7 +23,7 @@ console = false
 "window.sav" = "471270586ae7b0a04578d3db0102e29905a337342502236433794187ff2c352d"
 
 [expect]
-max_differ = 46
+max_differ = 45
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 4
@@ -88,6 +88,7 @@ absent = [
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem missing rpc clientrpc_receivepaintballcolorchanged @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_openloot missing rpc clientrpc_receivepaintballcolorchanged @ fuel_storage: -",
+    "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ corn.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -120,7 +121,6 @@ causes = [
     "rpc reload missing rpc updateditemcontainer @ minigun.entity: AntiHack ReloadHack: Request skipped (minigun.entity)",
     "rpc rename extra update @ modular_car_sleepingbag_campervan: -",
     "rpc rpc_pickupstart extra effect fleshbloodimpact @ woodbox_deployed: player hurt: # type # health #.# [player #]",
-    "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ corn.entity: -",
     "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
     "rpc rpc_wantsdismount extra effect fleshbloodimpact @ siegetower.entity: player hurt: # type # health #.# [player #]",
     "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
