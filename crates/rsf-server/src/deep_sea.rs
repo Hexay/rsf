@@ -21,7 +21,7 @@ const PERIOD: f32 = 1.0;
 const FIRST: f32 = 5.0;
 const TIME_TO_NEXT_OPENING: u8 = 1;
 /// `DeepSea.wipeCooldownMin` / `wipeCooldownMax` (server vars, default).
-const WIPE_COOLDOWN: (f32, f32) = (5400.0, 5400.0);
+pub const WIPE_COOLDOWN: (f32, f32) = (5400.0, 5400.0);
 
 /// The `ServerTick` invoke's next run (sim seconds).
 #[derive(Component, Debug, Clone, Copy)]

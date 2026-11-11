@@ -42,7 +42,8 @@ pub fn save(vanilla: &Path, map: Option<&str>, server: Option<&str>, out: &Path)
 
 /// What vanilla's `Load(fromDisk)` resets: `BuildingBlock.Load` (Reserved1), `DecayEntity.Load`
 /// when `IsDemolishSupported` (Reserved2), `BasePlayer.Load` (asleep, not Connected) and
-/// `ItemCrafter.Load` (an overdue task restarts unstarted: `remainingTime` 0).
+/// `ItemCrafter.Load` (an overdue task restarts unstarted: `remainingTime` 0); `DeepSeaManager`'s
+/// countdown re-roll.
 fn loaded(world: &bevy_ecs::world::World, vanilla: &Path) -> Result<Vec<u8>, String> {
     let sav = rsf_server::world::sav::load(vanilla).map_err(|e| e.to_string())?;
     let (prefabs, defs) = (world.resource::<Prefabs>(), world.get_resource::<BuildingDefs>());
@@ -67,6 +68,14 @@ fn vanilla_load(e: &mut Entity, info: &rsf_server::truth::PrefabInfo, can_be_dem
         }
         if block || (info.is("DecayEntity") && can_be_demolished) {
             b.flags &= !RESERVED2;
+        }
+        // DeepSeaManager.PostServerLoad → StartServerTick: never opened, the countdown re-rolls
+        // (the default cooldown range is one value).
+        let (min, max) = rsf_server::deep_sea::WIPE_COOLDOWN;
+        if info.is("DeepSeaManager") && b.flags & RESERVED2 == 0 && min == max
+            && let Some(v) = b.sync_vars.as_mut().and_then(|s| s.get_mut(4..8))
+        {
+            v.copy_from_slice(&min.to_le_bytes());
         }
     }
     if rsf_server::persist::sleeper::is_sleeper_record(e, info)
