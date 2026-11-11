@@ -13,6 +13,7 @@ pub const DISPLAY_SASH: i32 = 0x8000;
 
 /// port: BasePlayer.IsHostileItem — a holdable item whose held entity is an `AttackEntity` with
 /// `hostile` (`hostileScore > 0`).
+#[crate::probe::hit]
 pub fn is_hostile_item(world: &World, itemid: i32) -> bool {
     let Some(prefab) = world.resource::<ItemDefinitions>().get(itemid).and_then(|d| d.held_entity) else {
         return false;
@@ -24,6 +25,7 @@ pub fn is_hostile_item(world: &World, itemid: i32) -> bool {
 }
 
 /// port: BasePlayer.SetPlayerFlag — `SendNetworkUpdate` only on a change.
+#[crate::probe::hit]
 pub fn set_player_flag(world: &mut World, e: Entity, flag: i32, on: bool) {
     if let Some(mut p) = world.get_mut::<Player>(e)
         && p.has(flag) != on
@@ -34,6 +36,7 @@ pub fn set_player_flag(world: &mut World, e: Entity, flag: i32, on: bool) {
 }
 
 /// port: PlayerInventory.OnItemAddedOrRemoved (added) — the sash for a hostile item.
+#[crate::probe::hit]
 pub fn on_item_added(world: &mut World, e: Entity, itemid: i32) {
     let shown = world.get::<Player>(e).is_none_or(|p| p.has(DISPLAY_SASH));
     if !shown && is_hostile_item(world, itemid) {

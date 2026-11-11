@@ -39,6 +39,7 @@ pub struct RadiusDamage {
 
 /// port: DamageUtil.RadiusDamage — TODO the ducked-player head check (collider bounds),
 /// `ShouldSingleHitSharedParentEntity`, boat pieces.
+#[crate::probe::hit]
 pub fn radius_damage(world: &mut World, p: &RadiusDamage) {
     let (pos, min_r, r) = (p.pos, p.min_radius, p.radius);
     let mut hits = Vec::new();

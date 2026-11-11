@@ -39,6 +39,7 @@ pub fn frames(world: &mut World) {
 
 /// port: ServerBuildingManager.Cycle (BuildingDecayTick + WorldDecayTick). The index a run stops
 /// at is ticked again next frame, as vanilla's cursor keeps it.
+#[crate::probe::hit]
 pub fn cycle(world: &mut World) {
     let mut cur = *world.get_resource_or_init::<DecayCursor>();
     let buildings: Vec<Vec<Entity>> = world
@@ -98,6 +99,7 @@ fn tick(world: &mut World, e: Entity) {
 }
 
 /// port: ConVar.Decay.forcedecaytick — every decay entity, `force`.
+#[crate::probe::hit]
 pub fn force_decay_tick(world: &mut World) {
     let mut all: Vec<(u64, Entity)> = world
         .query_filtered::<(Entity, &Networkable), With<DecayState>>()

@@ -179,6 +179,7 @@ impl Construction {
     }
 
     /// port: Construction.GetGrade — the grade of that type and skin, else the default.
+    #[crate::probe::hit]
     pub fn grade(&self, grade: i32, skin: u64) -> Option<&ConstructionGrade> {
         self.grades
             .iter()
@@ -208,6 +209,7 @@ pub struct BuildingDefs {
 
 impl BuildingDefs {
     /// port: PrefabAttribute.server.Find<Construction>(prefabID)
+    #[crate::probe::hit]
     pub fn get(&self, prefab: u32) -> Option<Arc<Construction>> {
         self.constructions.get(&prefab).cloned()
     }
@@ -219,6 +221,7 @@ impl BuildingDefs {
     /// port: ConstructionGrade.CostToBuild(fromGrade) — `UpdateCosts`: each base cost
     /// `Mathf.Ceil(amount × construction.costMultiplier × (0.2 from its own grade, else 1) ×
     /// Decay.GetCostMultiplier(grade))`; `None` → the dump's `costToBuild`.
+    #[crate::probe::hit]
     pub fn cost_to_build(
         &self,
         c: &Construction,

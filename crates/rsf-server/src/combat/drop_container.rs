@@ -34,6 +34,7 @@ pub struct DroppedItemContainer {
 /// port: ItemContainer.Drop(string,Vector3,Quaternion,float) with `destroyPercent` 0 —
 /// `DroppedItemContainer.TakeFrom`: a fresh container of `maxItemCount` takes every item
 /// (`MoveToContainer`), then its capacity shrinks to the item count; spawned after.
+#[crate::probe::hit]
 pub fn drop(world: &mut World, source: ItemContainer, pos: Vec3, rot: Vec3) -> Option<Entity> {
     drop_as(world, ITEM_DROP, vec![source], (pos, rot), DroppedItemContainer::default())
 }
@@ -77,6 +78,7 @@ const REMOVE_FRACTION: &str = "ItemContainer.RemoveFractionOfContainer";
 /// port: DroppedItemContainer.TakeFractionOfItems with `movePercent` 1 — the order the items
 /// reach the drop: per source, `ItemContainer.RemoveFractionOfContainer` takes its stacks last to
 /// first, then its single items in `List.Shuffle` order from one `Random.Range(0, 1e9)` seed.
+#[crate::probe::hit]
 fn take_all(world: &mut World, sources: Vec<ItemContainer>) -> Vec<Item> {
     let mut out = Vec::new();
     for c in sources {
@@ -93,6 +95,7 @@ fn take_all(world: &mut World, sources: Vec<ItemContainer>) -> Vec<Item> {
 }
 
 /// port: ListEx.Shuffle(List, uint) — `Count` swaps of two `SeedRandom.Range` picks.
+#[crate::probe::hit]
 fn shuffle<T>(list: &mut [T], seed: u32) {
     use crate::spawn::SpawnRng;
     let mut rng = crate::spawn::XorshiftRng(seed);
@@ -111,6 +114,7 @@ const CONTAINER_SCALE: f32 = 2.0;
 /// port: DroppedItemContainer.CalculateRemovalTime — `ItemBasedDespawn` (truth entities.json:
 /// item_drop on, item_drop_backpack off): the longest of its items' despawn durations, at least
 /// `itemdespawn_quick`; else `itemdespawn × 16 × itemdespawn_container_scale`.
+#[crate::probe::hit]
 pub fn removal_time(world: &World, e: Entity) -> f32 {
     let prefab = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id);
     if prefab.is_none() || prefab != world.resource::<Prefabs>().id_of(ITEM_DROP) {
@@ -122,6 +126,7 @@ pub fn removal_time(world: &World, e: Entity) -> f32 {
 
 /// port: DroppedItemContainer.ResetRemovalTime — `RemoveMe` (Kill: it is never open, never
 /// looted) after `CalculateRemovalTime` (a replay's recorded lifetime when longer).
+#[crate::probe::hit]
 pub fn reset_removal_time(world: &mut World, e: Entity) {
     let nominal = removal_time(world, e);
     let after = crate::populate::pinned::despawn_after(world, e, nominal);
@@ -131,6 +136,7 @@ pub fn reset_removal_time(world: &mut World, e: Entity) {
 /// port: DroppedItemContainer.Save (network) — `lootableCorpse {playerName, playerID}`; the
 /// contents only go to disk. `streamerName` is never set, but a pooled `LootableCorpse` comes back
 /// with it reset to "" (`ResetToPool`), so vanilla's saves carry the empty string.
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     if let Some(d) = world.get::<DroppedItemContainer>(e) {
         msg.lootable_corpse = Some(Box::new(ProtoLootable {

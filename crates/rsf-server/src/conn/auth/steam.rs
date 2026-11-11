@@ -22,6 +22,7 @@ pub struct SteamAuth {
 impl SteamAuth {
     /// port: SteamPlatform.StartSteamServer + SteamServer.Init — `version` is the network protocol.
     /// Gotcha: sets the process environment, so call it before any other thread starts.
+    #[crate::probe::hit]
     pub fn init(bind: SocketAddr, version: &str) -> Result<Self, String> {
         ensure_steam_api_dll()?;
         let app = RUST_APP_ID.to_string();
@@ -122,6 +123,7 @@ impl Auth for SteamAuth {
 }
 
 /// port: SteamPlatform.RemapAuthResponse
+#[crate::probe::hit]
 fn remap(r: &Result<(), E>) -> AuthResponse {
     match r {
         Ok(()) => AuthResponse::Ok,

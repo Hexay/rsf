@@ -27,6 +27,7 @@ pub enum Source {
 impl Source {
     /// port: ConsoleSystem.Arg.IsAdmin — every non-connection source (`IsRcon`); a connection
     /// when `connected`, `trusted` (authenticated: for us, approved) and auth level ≠ 0.
+    #[crate::probe::hit]
     pub fn is_admin(&self, world: &World) -> bool {
         match self {
             Self::Server | Self::Rcon { .. } => true,
@@ -57,6 +58,7 @@ pub struct Arg {
 impl Arg {
     /// port: ConsoleSystem.Arg.BuildCommand — a name with no `.` (or a space before the first
     /// one) is `global.`; `None` for an empty line or name.
+    #[crate::probe::hit]
     pub fn parse(source: Source, line: &str) -> Option<Self> {
         let mut command = line.trim().to_owned();
         let dot = command.find('.');
@@ -87,6 +89,7 @@ impl Arg {
 /// port: ConsoleSystem.RunWithResult — `None` when nothing ran (no such command, or not one this
 /// source may run); else the reply, "" for none. Player commands (they need the caller's player)
 /// first, then the admin commands, then the variables.
+#[crate::probe::hit]
 pub fn run(world: &mut World, source: &Source, line: &str) -> Option<String> {
     let arg = Arg::parse(source.clone(), line)?;
     let admin = source.is_admin(world);
@@ -103,6 +106,7 @@ pub fn run(world: &mut World, source: &Source, line: &str) -> Option<String> {
 
 /// port: ServerConsole.OnInputText (`ConsoleSystem.Run(Option.Server, …)`) — the reply printed
 /// to stdout (and streamed to RCON), or vanilla's "Command '…' not found".
+#[crate::probe::hit]
 pub fn run_server(world: &mut World, line: &str) -> Option<String> {
     let reply = run(world, &Source::Server, line);
     let printed = match &reply {
@@ -117,6 +121,7 @@ pub fn run_server(world: &mut World, line: &str) -> Option<String> {
 
 /// port: ConsoleSystem.RunFile with `Option.Server.Quiet()` — each non-empty line not starting
 /// with `#`, nothing printed.
+#[crate::probe::hit]
 pub fn run_file(world: &mut World, text: &str) {
     for line in text.split('\n').map(str::trim) {
         if !line.is_empty() && !line.starts_with('#') {

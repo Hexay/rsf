@@ -46,6 +46,7 @@ struct Limiter {
 
 impl Limiter {
     /// port: Fleck.ConnectionLimiter.TryAdd
+    #[crate::probe::hit]
     fn try_add(&mut self, ip: IpAddr, max: i32, max_per_ip: i32, now: Instant) -> bool {
         if max != -1 && self.total >= max {
             return false;
@@ -65,6 +66,7 @@ impl Limiter {
     }
 
     /// port: Fleck.ConnectionLimiter.Remove
+    #[crate::probe::hit]
     fn remove(&mut self, ip: IpAddr) {
         if let Some((active, attempts, _)) = self.per_ip.get_mut(&ip) {
             if *active > 0 {
@@ -124,6 +126,7 @@ impl Listener {
     }
 
     /// port: Listener.OnConnection — banned or wrong password: Fleck's close frame, no handshake.
+    #[crate::probe::hit]
     async fn connection(&self, mut stream: TcpStream, from: SocketAddr) {
         _ = stream.set_nodelay(true);
         let ip = from.ip().to_canonical();

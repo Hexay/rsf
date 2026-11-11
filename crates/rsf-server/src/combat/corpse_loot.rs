@@ -30,6 +30,7 @@ const OPEN: i32 = 8;
 pub struct LootableAt(pub f32);
 
 /// port: NPCPlayerCorpse.SetLootableIn — `Invoke(EnableLooting, when)`.
+#[crate::probe::hit]
 pub fn set_lootable_in(world: &mut World, corpse: Entity, when: f32) {
     let at = world.resource::<SimTime>().seconds() + when;
     world.entity_mut(corpse).insert(LootableAt(at));
@@ -40,12 +41,14 @@ pub fn is_corpse(world: &World, e: Entity) -> bool {
 }
 
 /// port: NPCPlayerCorpse.CanLoot / LootableCorpse.CanLoot (no mounts here).
+#[crate::probe::hit]
 fn can_loot(world: &World, corpse: Entity) -> bool {
     let now = world.resource::<SimTime>().seconds();
     world.get::<LootableAt>(corpse).is_none_or(|l| now >= l.0)
 }
 
 /// port: NPCPlayerCorpse.CanLootContainer — an NPC's wear and belt stay out of the panel.
+#[crate::probe::hit]
 fn can_loot_container(world: &World, corpse: Entity, index: usize) -> bool {
     !(crate::npc::corpse::is_npc_corpse(world, corpse) && (index == 1 || index == 2))
 }
@@ -88,6 +91,7 @@ pub fn rpc_loot_corpse(world: &mut World, looter: Entity, corpse: Entity) -> boo
 }
 
 /// port: LootableCorpse.PlayerStoppedLooting — the despawn clock restarts; Open off.
+#[crate::probe::hit]
 pub fn stopped_looting(world: &mut World, corpse: Entity) {
     super::corpse::reset_removal_time(world, corpse);
     crate::base::flags::set(world, corpse, OPEN, false);
@@ -96,6 +100,7 @@ pub fn stopped_looting(world: &mut World, corpse: Entity) {
 /// port: PlayerInventory.MoveItem of an item in a looted corpse: taken out of it (split to
 /// `amount`) into the looter's `container` (or the ideal one). `false` when `uid` is none of its
 /// lootable items.
+#[crate::probe::hit]
 pub fn move_from(world: &mut World, looter: Entity, corpse: Entity, uid: u64, container: u64, slot: i32, amount: i32) -> bool {
     let open = lootable(world, corpse);
     let Some((ci, mut item)) = world.get::<PlayerCorpse>(corpse).and_then(|c| {

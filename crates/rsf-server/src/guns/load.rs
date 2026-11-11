@@ -12,6 +12,7 @@ use crate::entity::network::send_network_update_immediate;
 
 /// port: BaseProjectile.TryReloadMagazine — `TryReload`, then `SendNetworkUpdateImmediate`, the
 /// removals and `inventory.ServerUpdate(0)` (no shields).
+#[crate::probe::hit]
 pub fn try_reload_magazine(world: &mut World, player: Entity, w: Entity, desired: i32) -> bool {
     if !try_reload(world, player, w, desired) {
         return false;
@@ -36,6 +37,7 @@ fn refund_and_switch(world: &mut World, player: Entity, w: Entity, m: Magazine, 
 
 /// port: BaseProjectile.TryReload — the magazine's ammo type, else (ammo switching allowed) the
 /// first ammo of its types with the current contents refunded; then up to `desired` (−1: fill).
+#[crate::probe::hit]
 fn try_reload(world: &mut World, player: Entity, w: Entity, desired: i32) -> bool {
     let Some(m) = world.get::<Magazine>(w).copied() else {
         return false;
@@ -74,6 +76,7 @@ fn try_reload(world: &mut World, player: Entity, w: Entity, desired: i32) -> boo
 }
 
 /// port: BaseProjectile.SwitchAmmoTypesIfNeeded (`CanRefundAmmo`)
+#[crate::probe::hit]
 pub fn switch_ammo_types_if_needed(world: &mut World, player: Entity, w: Entity) {
     let Some(m) = world.get::<Magazine>(w).copied() else {
         return;
@@ -88,6 +91,7 @@ pub fn switch_ammo_types_if_needed(world: &mut World, player: Entity, w: Entity)
 
 /// port: BaseProjectile.SwitchAmmoTo (guard `IsActiveItem`) — an ammo of the magazine's types:
 /// the contents back to the player (`note.inv`), the new type, an immediate update.
+#[crate::probe::hit]
 pub fn switch_ammo_to(world: &mut World, player: Entity, w: Entity, itemid: i32) {
     let Some(m) = world.get::<Magazine>(w).copied() else {
         return;
@@ -111,6 +115,7 @@ pub fn switch_ammo_to(world: &mut World, player: Entity, w: Entity, itemid: i32)
 
 /// port: BaseProjectile.UnloadAmmo (`Item.ServerCommand "unload_ammo"`, no reload cooldown) —
 /// the contents back to the player in stacks.
+#[crate::probe::hit]
 pub fn unload_ammo(world: &mut World, player: Entity, w: Entity) {
     let Some(m) = world.get::<Magazine>(w).copied() else {
         return;

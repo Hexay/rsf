@@ -28,6 +28,7 @@ fn rpc_id(world: &World, name: &str) -> u32 {
 
 /// port: BaseLiquidVessel.OnHeldChanged — a disabled (holstered) vessel stops filling; a
 /// lidless one spills (`throw::on_held_changed_lidless`).
+#[crate::probe::hit]
 pub fn on_held_changed(world: &mut World, e: Entity) {
     if !is_vessel(world, e) {
         return;
@@ -66,6 +67,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
 
 /// port: ItemModConsumeContents.DoAction / BaseLiquidVessel.DoDrink — the first item in the
 /// vessel's contents whose `ItemModConsume` can act is consumed (`item_mod::consume_content`).
+#[crate::probe::hit]
 pub fn drink(world: &mut World, player: Entity, vessel: u64) {
     if !crate::item_mod::can_consume(world, player) {
         return;

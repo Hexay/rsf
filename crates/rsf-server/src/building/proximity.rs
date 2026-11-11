@@ -22,6 +22,7 @@ struct Proximity {
 }
 
 /// port: BuildingProximity.GetProximity
+#[crate::probe::hit]
 fn proximity(c1: &Construction, p1: Pose, c2: &Construction, p2: Pose) -> Proximity {
     let mut r = Proximity {
         hit: false,

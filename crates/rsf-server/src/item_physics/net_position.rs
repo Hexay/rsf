@@ -30,6 +30,7 @@ pub struct PositionTick {
 }
 
 /// port: BaseEntity.ToggleNetworkPositionTick — a `DroppedItem`'s, from `ServerInit`.
+#[crate::probe::hit]
 pub fn start(world: &mut World, e: Entity) {
     start_with(world, e, RATE, true);
 }
@@ -63,6 +64,7 @@ pub fn run(world: &mut World) {
 }
 
 /// port: BaseEntity.NetworkPositionTick — whether `TransformChanged` runs.
+#[crate::probe::hit]
 fn tick(t: &mut PositionTick) -> bool {
     if t.changed {
         t.stopped = 0;
@@ -78,6 +80,7 @@ fn tick(t: &mut PositionTick) -> bool {
 /// port: BaseEntity.TransformChanged — `TryScheduleUpdateNetworkGroup`, then
 /// (`ShouldUpdateNetworkPosition`: `syncPosition`, and a `DroppedItem`'s rigidbody is never
 /// kinematic here) the position; outside `ValidBounds`, `OnInvalidPosition` kills it instead.
+#[crate::probe::hit]
 fn transform_changed(world: &mut World, e: Entity, fixed_time: bool) {
     if !crate::entity::valid_bounds::test(world, e) {
         crate::entity::kill::kill(world, e);

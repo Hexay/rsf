@@ -76,6 +76,7 @@ impl Explosive {
 /// creator set, a resting body unless it was given a velocity, then
 /// `SetFuse(GetRandomTimerTime())`. The caller created the entity (`create_prefab`) and sends
 /// the spawn snapshot after.
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(f) = fields(world, e) else {
         return;
@@ -100,6 +101,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 
 /// port: TimedExplosive.GetRandomTimerTime / DudTimedExplosive.GetRandomTimerTime — a dud's
 /// fuse is a third (15 %) or three times (15 % of the rest) as long.
+#[crate::probe::hit]
 fn random_timer_time(world: &mut World, f: &ExplosiveFields) -> f32 {
     // The dud override wraps the base call, so its call spans both draws.
     let site = if f.dud.is_some() {
@@ -123,6 +125,7 @@ fn random_timer_time(world: &mut World, f: &ExplosiveFields) -> f32 {
 
 /// port: TimedExplosive.SetFuse + DudTimedExplosive.SetFuse — `Invoke(Explode, fuse)`, Reserved2;
 /// a dud also lights its wick (On) and forgets its kill timer.
+#[crate::probe::hit]
 pub fn set_fuse(world: &mut World, e: Entity, fuse: f32) {
     let now = world.resource::<SimTime>().seconds();
     let dud = fields(world, e).is_some_and(|f| f.dud.is_some());
@@ -177,6 +180,7 @@ pub fn tick(world: &mut World) {
 /// port: TimedExplosive.Explode(Vector3) — the explosion effect (broadcast), the damage
 /// (`radius::damage`), then `Kill(Gib)`. No water (underwater/surface effects), seismic sensors
 /// or AI blinding.
+#[crate::probe::hit]
 pub fn explode(world: &mut World, e: Entity) {
     let Some(f) = fields(world, e) else {
         return;
@@ -208,6 +212,7 @@ pub fn explode(world: &mut World, e: Entity) {
 
 /// port: TimedExplosive.GetExplosionNormal — forward, the orientation, else up; the hit normal
 /// when it should match it. (No prefab here matches its velocity.)
+#[crate::probe::hit]
 fn explosion_normal(world: &World, e: Entity, f: &ExplosiveFields) -> PVec3 {
     let forward = rotation_of(world, e).rotate(rsf_physics::v3(0.0, 0.0, 1.0));
     let mut n = if f.explosion_uses_forward || f.explosion_matches_orientation {

@@ -33,6 +33,7 @@ pub fn short_name(world: &World, e: Entity) -> String {
 
 /// port: AttackEntity.VerifyClientRPC — owner, alive, not wounded, awake, not stalled, the item
 /// present and unbroken.
+#[crate::probe::hit]
 pub fn verify_client_rpc(world: &World, player: Entity, weapon: Entity) -> bool {
     let name = short_name(world, weapon);
     let fail = |why: &str| {
@@ -73,6 +74,7 @@ pub fn verify_client_rpc(world: &World, player: Entity, weapon: Entity) -> bool 
 
 /// port: Chainsaw.VerifyClientAttack — its engine on and attacking (`On`, `Busy`). TODO: the
 /// engine RPCs (`Server_StartEngine`, `Server_SetAttacking`) are not ported, so ours never is.
+#[crate::probe::hit]
 fn chainsaw_ready(world: &World, weapon: Entity) -> bool {
     const ON_BUSY: i32 = crate::base::flags::ON | crate::base::flags::BUSY;
     let chainsaw = world
@@ -83,6 +85,7 @@ fn chainsaw_ready(world: &World, weapon: Entity) -> bool {
 }
 
 /// port: AttackEntity.VerifyClientAttack — `VerifyClientRPC`, then no attack cooldown.
+#[crate::probe::hit]
 pub fn verify_client_attack(world: &World, player: Entity, weapon: Entity) -> bool {
     if !chainsaw_ready(world, weapon) {
         return false;

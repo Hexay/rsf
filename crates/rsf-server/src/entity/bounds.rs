@@ -58,6 +58,7 @@ pub fn scale_of(world: &World, e: Entity) -> PVec3 {
 
 /// port: BaseEntity.WorldSpaceBounds — `OBB(position, lossyScale, rotation, bounds)`; `None`
 /// for a prefab the truth dump has no bounds for.
+#[crate::probe::hit]
 pub fn world_bounds(world: &World, e: Entity) -> Option<Obb> {
     let net = world.get::<Networkable>(e)?;
     world.get::<Transform>(e)?;
@@ -100,6 +101,7 @@ pub fn world_frame(world: &World, e: Entity) -> (PVec3, Quat) {
 }
 
 /// port: BaseEntity.Distance(Vector3) — to the closest point of the world bounds.
+#[crate::probe::hit]
 pub fn distance(world: &World, e: Entity, p: PVec3) -> f32 {
     match world_bounds(world, e) {
         Some(obb) => obb.distance(p),
@@ -110,6 +112,7 @@ pub fn distance(world: &World, e: Entity, p: PVec3) -> f32 {
 }
 
 /// port: BaseEntity.ClosestPoint(Vector3)
+#[crate::probe::hit]
 pub fn closest_point(world: &World, e: Entity, p: PVec3) -> PVec3 {
     match world_bounds(world, e) {
         Some(obb) => obb.closest_point(p),
@@ -118,6 +121,7 @@ pub fn closest_point(world: &World, e: Entity, p: PVec3) -> PVec3 {
 }
 
 /// port: BaseEntity.CenterPoint — the world bounds' centre.
+#[crate::probe::hit]
 pub fn center_point(world: &World, e: Entity) -> PVec3 {
     world_bounds(world, e)
         .map(|o| o.position)
@@ -126,6 +130,7 @@ pub fn center_point(world: &World, e: Entity) -> PVec3 {
 }
 
 /// port: BaseEntity.AntiHackPadding — the overrides of the types M2 simulates.
+#[crate::probe::hit]
 pub fn antihack_padding(world: &World, e: Entity) -> f32 {
     if let Some(p) = world.get::<Player>(e) {
         // port: BasePlayer.AntiHackPadding (no mounts yet)
@@ -152,6 +157,7 @@ pub fn antihack_padding(world: &World, e: Entity) -> f32 {
 
 /// port: BaseEntity.AntiHackVelocity / BasePlayer.AntiHackVelocity (`GetMaxSpeed`: running,
 /// no clothing or modifiers; 0 asleep). Static entities: 0.
+#[crate::probe::hit]
 pub fn antihack_velocity(world: &World, e: Entity) -> f32 {
     match world.get::<Player>(e) {
         Some(p) if p.has(super::player::flags::SLEEPING) => 0.0,

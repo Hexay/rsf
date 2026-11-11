@@ -46,6 +46,7 @@ pub fn animal_dead(world: &World, e: Entity) -> bool {
 }
 
 /// port: Cow.CanBeMilked (the player is never null here).
+#[crate::probe::hit]
 fn can_be_milked(world: &World, e: Entity, f: &LivestockFields) -> bool {
     !animal_dead(world, e) && !f.infant && !super::sync::of(world, e).is_male && flags::has(world, e, MILK_READY)
 }
@@ -53,6 +54,7 @@ fn can_be_milked(world: &World, e: Entity, f: &LivestockFields) -> bool {
 /// port: Cow.TryMilk — an untrusting cow is grabbed instead (`OnGrabbedBy`: the FSM's, pinned);
 /// `MilkedAmount` = max(1, round(MilkAmount × Yield)), the cooldown `MilkCooldown / Yield`.
 /// `Analytics.Azure.OnLivestockCowMilked` is not ported.
+#[crate::probe::hit]
 pub fn try_milk(world: &mut World, player: Entity, e: Entity) -> bool {
     let Some(f) = cow(world, e).cloned() else { return false };
     if !can_be_milked(world, e, &f) {
@@ -78,12 +80,14 @@ pub fn try_milk(world: &mut World, player: Entity, e: Entity) -> bool {
 }
 
 /// port: PersistentTimer.Start of the milk timer — `onStarted` = `SetMilkReady(false)`.
+#[crate::probe::hit]
 fn start_timer(world: &mut World, e: Entity, duration: f32) {
     schedule(world, e, ENABLE_MILKING, duration.max(0.0));
     set_networked_flag(world, e, MILK_READY, false);
 }
 
 /// port: Cow.EnableMilking (the timer's `onElapsed`).
+#[crate::probe::hit]
 pub fn enable_milking(world: &mut World, e: Entity) {
     set_networked_flag(world, e, MILK_READY, true);
 }
@@ -91,6 +95,7 @@ pub fn enable_milking(world: &mut World, e: Entity) {
 /// port: PersistentTimerSet.Load of a cow's milk timer (`LivestockAnimal.Load`, fromDisk): a
 /// running one starts again for what was left; flags load as saved, so `onStarted` changes nothing.
 /// Only a cow registers timer id 5; `Prefabs` is out of the world during the load.
+#[crate::probe::hit]
 pub fn load(world: &mut World, e: Entity, disk: &ProtoEntity) {
     let Some(t) = disk.livestock_animal.as_deref().and_then(|l| l.timers.iter().find(|t| t.id == MILK_TIMER)) else { return };
     if t.remaining > 0.0 {
@@ -104,6 +109,7 @@ pub fn load(world: &mut World, e: Entity, disk: &ProtoEntity) {
 
 /// port: PersistentTimerSet.Save of the milk timer: running = its invoke pending, `RemainingFrom`
 /// the save time; registered last (`Cow.ServerInit` after the base timers).
+#[crate::probe::hit]
 pub fn save(world: &World, uid: u64, time: f32, timers: &mut Vec<PersistentTimer>) {
     let Some(e) = world.resource::<NetIndex>().0.get(&NetId(uid)).copied() else { return };
     if cow(world, e).is_none() {

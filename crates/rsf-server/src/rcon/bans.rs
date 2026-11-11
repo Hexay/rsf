@@ -20,6 +20,7 @@ pub struct IpNetwork {
 
 impl IpNetwork {
     /// port: Listener.IPNetwork..ctor — `a.b.c.d` or `a.b.c.d/n` (n ≤ 32).
+    #[crate::probe::hit]
     pub fn parse(s: &str) -> Option<Self> {
         let (addr, prefix) = match s.split_once('/') {
             Some((a, p)) => (a, p.parse::<u8>().ok().filter(|p| *p <= 32)?),
@@ -36,6 +37,7 @@ impl IpNetwork {
     }
 
     /// port: Listener.IPNetwork.Contains — IPv6 clients only match through a mapped IPv4 address.
+    #[crate::probe::hit]
     pub fn contains(&self, ip: IpAddr) -> bool {
         let v4 = match ip {
             IpAddr::V4(v) => v,
@@ -72,6 +74,7 @@ pub struct Bans {
 
 impl Bans {
     /// port: Listener.LoadBans — unparsable lines are logged and skipped.
+    #[crate::probe::hit]
     pub fn load(file: Option<PathBuf>) -> Self {
         let mut networks = Vec::new();
         if let Some(text) = file.as_ref().and_then(|f| std::fs::read_to_string(f).ok()) {
@@ -90,6 +93,7 @@ impl Bans {
     }
 
     /// port: Listener.SaveBans — one network per `\n`-terminated line.
+    #[crate::probe::hit]
     fn save(&self) {
         let Some(f) = &self.file else { return };
         let text: String = self.networks.iter().map(|n| format!("{n}\n")).collect();
@@ -99,12 +103,14 @@ impl Bans {
     }
 
     /// port: Listener.BanIP (the ban half; the caller kicks matching clients).
+    #[crate::probe::hit]
     pub fn ban(&mut self, net: IpNetwork) {
         self.networks.push(net);
         self.save();
     }
 
     /// port: Listener.UnbanIP — drops the address's failure record and an equal network.
+    #[crate::probe::hit]
     pub fn unban(&mut self, text: &str, net: IpNetwork) -> bool {
         let failed = self.failed.keys().find(|ip| ip.to_string() == text).copied();
         let mut removed = failed.is_some_and(|ip| self.failed.remove(&ip).is_some());
@@ -119,11 +125,13 @@ impl Bans {
     }
 
     /// port: Listener.ClearFailedIPData
+    #[crate::probe::hit]
     pub fn clear_failed(&mut self) {
         self.failed.clear();
     }
 
     /// port: Listener.IsBannedIP — an expired temporary ban resets the address's attempts.
+    #[crate::probe::hit]
     pub fn is_banned(&mut self, ip: IpAddr, now: Instant) -> bool {
         if self.networks.iter().any(|n| n.contains(ip)) {
             return true;

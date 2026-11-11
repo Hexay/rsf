@@ -30,6 +30,7 @@ struct Waiting(Vec<MergePin>);
 /// `from` destroyed, `into`'s amount summed, its despawn timer restarted, `stack.world.fx` on it.
 /// A sum crossing a `worldModelOverrides` size re-drops the stack (`redrop`). No `NeverCombine`
 /// (only dug-up items set it), no `DropReason` (analytics). Returns whether it merged.
+#[crate::probe::hit]
 pub fn on_dropped_on(world: &mut World, into: Entity, from: Entity) -> bool {
     if into == from {
         return false;
@@ -75,6 +76,7 @@ fn redrop(world: &mut World, e: Entity) {
 
 /// port: DroppedItem.OnCollision — `me` hit `hit`: if `me`'s item stacks (`MaxStackable() > 1`)
 /// and `hit` is a world item, `hit.OnDroppedOn(me)`. Returns whether it merged.
+#[crate::probe::hit]
 pub fn on_collision(world: &mut World, me: Entity, hit: Entity) -> bool {
     if world.get::<WorldItem>(me).is_none_or(|w| w.0.stackable <= 1) || world.get::<WorldItem>(hit).is_none() {
         return false;

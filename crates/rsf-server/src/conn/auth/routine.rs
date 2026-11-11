@@ -25,6 +25,7 @@ fn end_session(world: &mut World, steamid: u64) {
 }
 
 /// port: Auth_Steam.Run (start) — `BeginPlayerSession`, then wait for `ValidateConnecting`.
+#[crate::probe::hit]
 pub fn begin(world: &mut World, conn: ConnId) {
     let Some(mut c) = connection_mut(world, conn) else {
         return;
@@ -44,6 +45,7 @@ pub fn begin(world: &mut World, conn: ConnId) {
 
 /// port: SteamPlatform.Update (RunCallbacks) + Auth_Steam.Run's per-frame wait — every response,
 /// then each wait that has a status or ran out of time.
+#[crate::probe::hit]
 pub fn auth_poll(world: &mut World) {
     let responses = world.resource_mut::<AuthProvider>().provider.poll();
     for r in responses {
@@ -71,6 +73,7 @@ pub fn auth_poll(world: &mut World) {
 
 /// port: Auth_Steam.Run (outcome) — every reject ends the session; "ok" updates Steam's player
 /// list, then the rest of `AuthorisationRoutine` (`approve`).
+#[crate::probe::hit]
 fn finish_steam(world: &mut World, conn: ConnId) {
     let Some(c) = connection(world, conn) else {
         return;
@@ -101,6 +104,7 @@ fn finish_steam(world: &mut World, conn: ConnId) {
 
 /// port: Auth_Steam.ValidateConnecting — the first waiting connection with this SteamID takes the
 /// response; false when none waits.
+#[crate::probe::hit]
 fn validate_connecting(world: &mut World, r: TicketResponse) -> bool {
     let waiting: Vec<ConnId> = world.resource::<AuthProvider>().waiting.iter().map(|w| w.0).collect();
     let Some(conn) = waiting
@@ -136,6 +140,7 @@ fn validate_connecting(world: &mut World, r: TicketResponse) -> bool {
 
 /// port: ServerMgr.OnValidateAuthTicketResponse — a response nobody waits for: Steam revoking a
 /// connected player's session (ticket cancelled when its Steam quits, a VAC or publisher ban).
+#[crate::probe::hit]
 fn on_validate_auth_ticket_response(world: &mut World, r: TicketResponse) {
     if validate_connecting(world, r) {
         return;
@@ -174,6 +179,7 @@ fn on_validate_auth_ticket_response(world: &mut World, r: TicketResponse) {
 }
 
 /// port: ServerMgr.OnDisconnected (auth part) — leave the wait; a session Steam validated ends.
+#[crate::probe::hit]
 pub fn on_disconnect(world: &mut World, conn: ConnId) {
     world
         .resource_mut::<AuthProvider>()
@@ -189,6 +195,7 @@ pub fn on_disconnect(world: &mut World, conn: ConnId) {
 
 /// port: ServerMgr.DoTick (auth part) — unauthenticated for `server.authtimeout` seconds. Vanilla
 /// checks at `server.tickrate`; this runs on the 1 Hz Housekeeping.
+#[crate::probe::hit]
 pub fn kick_auth_timed_out(world: &mut World) {
     let now = world.resource::<SimTime>().now.as_secs_f32();
     let timeout = world.resource::<ServerConfig>().auth.timeout as f32;

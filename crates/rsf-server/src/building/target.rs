@@ -48,6 +48,7 @@ pub struct Target {
 
 impl Target {
     /// port: Construction.Target.GetWorldPosition — `localToWorldMatrix.MultiplyPoint3x4(socket.position)`.
+    #[crate::probe::hit]
     pub fn world_position(&self) -> Option<Vec3> {
         let (e, (_, s)) = (self.entity.as_ref()?, self.socket.as_ref()?);
         Some(trs_point(e.position, e.rotation, s.position))
@@ -55,6 +56,7 @@ impl Target {
 
     /// port: Construction.Target.GetWorldRotation — a male+female socket flips (180, 0, 180)
     /// when asked for its female side.
+    #[crate::probe::hit]
     pub fn world_rotation(&self, female: bool) -> Option<Quat> {
         let (e, (_, s)) = (self.entity.as_ref()?, self.socket.as_ref()?);
         let mut q = s.rotation;
@@ -85,6 +87,7 @@ pub struct Placement {
 
 impl Placement {
     /// port: Construction.Placement(Target)
+    #[crate::probe::hit]
     pub fn new(target: &Target) -> Self {
         Self {
             position: Vec3::ZERO,
@@ -113,6 +116,7 @@ impl Placement {
     }
 
     /// port: Construction.Placement.ShouldIgnoreEntity
+    #[crate::probe::hit]
     pub fn should_ignore(&self, e: Entity) -> bool {
         self.ignored_entity == Some(e)
     }
@@ -134,6 +138,7 @@ pub struct Aim {
 
 /// port: Planner.DoBuild(CreateBuilding) — the entity-relative branch. Gotcha: `msg.rotation`
 /// is a `Vector3`, so `transform.rotation * msg.rotation` rotates the Euler angles as a point.
+#[crate::probe::hit]
 pub fn to_world(aim: Aim, pos: Vec3, rot: Quat, snapped: bool) -> Aim {
     let node = [Local { position: pos, rotation: rot, scale: Vec3::ONE }];
     let point = |p| transform_point(&node, p);

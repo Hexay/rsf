@@ -11,6 +11,7 @@ use crate::truth::ItemDefinitions;
 use crate::truth::base_items::Cookable;
 
 /// port: PlayerInventory.UpdateContainer (temperature, `OnCycle`) for main, belt and wear.
+#[crate::probe::hit]
 pub fn update(world: &mut World, player: Entity, delta: f32, temperature: f32) {
     for ty in 0..3 {
         let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
@@ -28,6 +29,7 @@ fn cookable(world: &World, itemid: i32) -> Option<Cookable> {
 }
 
 /// port: ItemContainer.OnCycle — every cookable item, in list order.
+#[crate::probe::hit]
 fn on_cycle(world: &mut World, player: Entity, ty: usize, delta: f32) {
     let Some(items) = world
         .get::<PlayerInventory>(player)
@@ -44,6 +46,7 @@ fn on_cycle(world: &mut World, player: Entity, ty: usize, delta: f32) {
 
 /// port: ItemModCookable.CycleCooking in a player container: the product stacks onto a stack
 /// with room (`amount + n < stackable`), else moves into the same container (twice), else drops.
+#[crate::probe::hit]
 fn cycle(world: &mut World, player: Entity, ty: usize, uid: u64, c: &Cookable, delta: f32) {
     let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
         return;

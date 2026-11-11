@@ -1,20 +1,23 @@
 #!/usr/bin/env bash
 # Fix-branch / merge gate: build, test and clippy in ONE build-lock hold, then the regression set
 # under the gate lock (docs/net/FIX-AGENT-BRIEF.md § Gate before pushing).
-# usage: tools/fixgate.sh [--no-regress] [--no-clippy] [regress-run args…]   (run inside the checkout to gate)
+# usage: [FULL=1] tools/fixgate.sh [--no-regress] [--no-clippy] [regress-run args…]   (run inside the checkout to gate)
 # One line per stage: `<stage> ok|FAIL <exit> <s>s`; logs in out/gate/<checkout>-<stamp>/. Exit 0 = all green.
+# Without regress args only the entries `porttags select` picks for the diff against origin/master
+# run (REPLAY.md § Selective gate); FULL=1 (merge-verify) runs all and is the only stamped gate.
 # REGRESS_J (default 3: research/iteration-speed.md § Proof) = `regress run -j`. PKGS overrides the tested packages.
 set -uo pipefail
 if [ "${1:-}" = --cargo ]; then
   log=$2; clippy=$3
-  pk=${PKGS:--p rsf-server -p replay -p rsf-physics}
+  pk=${PKGS:--p rsf-server -p replay -p rsf-physics -p porttags}
   run() {
     local name=$1 t=$(date +%s) rc; shift
     "$@" >"$log/$name.txt" 2>&1; rc=$?
     echo "$name $([ $rc = 0 ] && echo ok || echo FAIL) $rc $(($(date +%s) - t))s"
-    [ $rc = 0 ] || { grep -E '^(error|warning)|panicked|FAILED|^test result' "$log/$name.txt" | head -n 12; exit 1; }
+    [ $rc = 0 ] || { grep -E '^(error|warning)|panicked|FAILED|^test result|lacks' "$log/$name.txt" | head -n 12; exit 1; }
   }
-  run build cargo build -q -j 4 --profile sim -p replay -p botfarm
+  run build cargo build -q -j 4 --profile sim -p replay -p botfarm -p porttags
+  run porttags "${CARGO_TARGET_DIR:-target}/sim/porttags" lint
   # shellcheck disable=SC2086
   run test cargo test -q -j 4 --profile sim $pk
   # shellcheck disable=SC2086
@@ -42,14 +45,20 @@ stamp=
 if [ -z "$dirty" ] && [ -n "$regress" ] && [ "$clippy" = 1 ] && [ $# = 0 ] && [ -z "${PKGS:-}" ]; then
   stamp=out/gate/stamps/$(git rev-parse HEAD^{tree})-$(find out/truth/26139947 out/physics/26139947 out/building/26139947 \
     out/combat/26139947 out/climate/26139947 out/occlusion/26139947 out/regress -type f ! -path '*/last-*' \
-    ! -path '*/cache/*' ! -name '*-shm' ! -name '*.lock' ! -name '*.got' -printf '%p %s %T@\n' 2>/dev/null | sort | sha1sum | cut -c1-16)
-  [ -z "${FORCE:-}" ] && [ -f "$stamp" ] && { echo "gate ok: this tree and inputs passed already ($(head -n 1 "$stamp"))"; exit 0; }
+    ! -path '*/cache/*' ! -name 'coverage.json*' ! -name '*-shm' ! -name '*.lock' ! -name '*.got' -printf '%p %s %T@\n' 2>/dev/null | sort | sha1sum | cut -c1-16)
+  [ -z "${FORCE:-}" ] && [ -n "${FULL:-}" ] && [ -f "$stamp" ] && { echo "gate ok: this tree and inputs passed already ($(head -n 1 "$stamp"))"; exit 0; }
 fi
 t0=$(date +%s)
 tools/locked.sh build "$0" --cargo "$log" "$clippy" || { echo "gate FAIL after $(($(date +%s) - t0))s"; exit 1; }
 if [ -n "$regress" ]; then
   t=$(date +%s)
   bin=${CARGO_TARGET_DIR:-target}/sim/replay
+  if [ $# = 0 ] && [ -z "${FULL:-}" ]; then
+    sel=$("${CARGO_TARGET_DIR:-target}/sim/porttags" select -v 2>"$log/select.txt") || { echo "select FAIL"; tail -n 3 "$log/select.txt"; exit 1; }
+    tail -n 1 "$log/select.txt"
+    # shellcheck disable=SC2086
+    [ "$sel" = ALL ] || { set -- $sel; stamp=; }
+  fi
   # every outcome cached for this binary (an accept/pin/doc re-gate): no replay, so no gate lock
   "$bin" regress run --cached-only -j "${REGRESS_J:-3}" "$@" >"$log/regress.txt" 2>&1
   rc=$?

@@ -31,6 +31,7 @@ fn v(p: &rsf_proto::generated::unityengine::Vector3) -> rsf_physics::Vec3 {
 
 /// port: Planner.DoPlace — `IsActiveItem`, `CanInteract`, the proto (a read failure is the
 /// caller's "RPC Error in DoPlace" kick), then `DoBuild`.
+#[crate::probe::hit]
 pub fn do_place(
     world: &mut World,
     player: Entity,
@@ -101,6 +102,7 @@ fn target_entity(world: &World, e: Entity) -> Option<TargetEntity> {
 }
 
 /// port: Planner.DoBuild(CreateBuilding)
+#[crate::probe::hit]
 pub fn do_build_msg(world: &mut World, planner: Entity, msg: &CreateBuilding) {
     let Some(player) = owner_player(world, planner) else {
         return;

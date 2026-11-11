@@ -22,6 +22,7 @@ pub fn owner_player(world: &World, held: Entity) -> Option<Entity> {
 }
 
 /// port: HeldEntity.SendPunch — ClientRPC `CL_Punch(Vector3 amount, float duration)` to the owner.
+#[crate::probe::hit]
 pub fn send_punch(world: &mut World, held: Entity, amount: rsf_physics::Vec3, duration: f32) {
     let (Some(id), Some(conn)) = (
         world.get::<Networkable>(held).map(|n| n.id),
@@ -45,6 +46,7 @@ pub fn send_punch(world: &mut World, held: Entity, amount: rsf_physics::Vec3, du
 
 /// port: Item.TakeOwnershipShare on the owner item of a held entity (`BaseCombatEntity.OnDeployed`'s
 /// `fromItem`).
+#[crate::probe::hit]
 pub fn owner_item_take_ownership(world: &mut World, held: Entity) -> Option<crate::item::Ownership> {
     let (player, uid) = (owner_player(world, held)?, world.get::<Held>(held)?.item_uid);
     let mut inv = world.get_mut::<crate::entity::inventory::PlayerInventory>(player)?;
@@ -54,6 +56,7 @@ pub fn owner_item_take_ownership(world: &mut World, held: Entity) -> Option<crat
 
 /// port: AttackEntity.LoseCondition → Item.LoseCondition on the owner item; `true` when the
 /// weapon is now unusable (no item, or broken). A changed condition ceiling dirties the container.
+#[crate::probe::hit]
 pub fn owner_item_lose_condition(world: &mut World, held: Entity, amount: f32) -> bool {
     let (Some(player), Some(uid)) = (
         owner_player(world, held),

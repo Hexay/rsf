@@ -10,6 +10,7 @@ use crate::sim::SimTime;
 /// port: BasePlayer.ServerKickUnresponsivePlayers — an entered, alive player with no Tick for
 /// `server.playertimeout`. Before its first Tick `timeSinceLastTick` is 0 [inferred], so a
 /// player that never ticks is not kicked here.
+#[crate::probe::hit]
 pub fn kick_unresponsive(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let timeout = world

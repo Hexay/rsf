@@ -101,6 +101,7 @@ impl Clans {
 
 /// port: Bootstrap's `ClanManager.Initialize` + `LoadClanInfoForSleepers` — nothing when
 /// `clan.enabled` is off or the database will not open (logged).
+#[crate::probe::hit]
 pub fn init(world: &mut World) {
     let cfg = world.resource::<ServerConfig>();
     let (cv, path) = (cfg.clans.clone(), cfg.clans.path(cfg.cfg_dir.as_deref()));
@@ -154,6 +155,7 @@ pub fn manager(world: &World) -> Option<Entity> {
 
 /// port: BasePlayer.CanModifyClan — with `clan.editsrequireclantable`, inside a clan table's
 /// `TriggerClanModify`. TODO: that trigger's volume is not in the truth dump, so no table counts.
+#[crate::probe::hit]
 pub fn can_modify_clan(world: &World, _player: Entity) -> bool {
     world.get_resource::<Clans>().is_some_and(|c| !c.convars.edits_require_clan_table)
 }

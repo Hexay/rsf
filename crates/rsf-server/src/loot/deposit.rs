@@ -14,6 +14,7 @@ use crate::truth::ItemDefinitions;
 
 /// port: PlayerLoot.FindContainer — the open loot source if `container` is its container or one
 /// nested in its items (a backpack's, a weapon's contents).
+#[crate::probe::hit]
 pub fn looted_container(world: &World, player: Entity, container: u64) -> Option<Entity> {
     let src = world.get::<Looting>(player)?.source?;
     let inv = world.get::<LootInventory>(src)?;
@@ -31,6 +32,7 @@ pub fn open_loot(world: &World, player: Entity) -> Option<Entity> {
 /// stack of the same item with room, else into `slot` (or the first free one); a different item
 /// in `slot` swaps (`swap::to_loot`). An item the container refuses stays with the player. Not
 /// yet: `maxStackSize` splits, the container's item filters.
+#[crate::probe::hit]
 pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u64, uid: u64, slot: i32, amount: i32) {
     let root = world.get::<LootInventory>(src).map(|c| c.0.uid);
     let container = if container == 0 { root.unwrap_or(0) } else { container };

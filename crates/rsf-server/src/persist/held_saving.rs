@@ -25,6 +25,7 @@ fn walk(item: &Item, f: &mut impl FnMut(&Item)) {
 }
 
 /// port: Item.ForbidHeldEntitySaving — the held entities of `items` and their contents.
+#[crate::probe::hit]
 pub fn forbid<'a>(world: &mut World, items: impl IntoIterator<Item = &'a Item>) {
     let mut es = Vec::new();
     for i in items {
@@ -39,6 +40,7 @@ pub fn forbid<'a>(world: &mut World, items: impl IntoIterator<Item = &'a Item>) 
 }
 
 /// port: Item.RestoreHeldEntitySaving → BaseEntity.RestoreCanSave.
+#[crate::probe::hit]
 pub fn restore(world: &mut World, item: &Item) {
     let mut es = Vec::new();
     walk(item, &mut |i| es.extend(held(world, i)));

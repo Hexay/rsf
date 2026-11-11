@@ -26,6 +26,7 @@ fn weapons(world: &World, e: Entity) -> Vec<(String, String)> {
 
 /// port: MountedWeapon.ServerInit's weapon `Invoke`. A loaded turret in a replayed window had
 /// its guns made before the window (`uid_base`): none here.
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if weapons(world, e).is_empty() {
         return;
@@ -40,6 +41,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 /// port: MountedWeapon.UpdateAttachedWeapon for `_weapon` and, with `HasSecondWeapon`,
 /// `_weapon2`: `ItemManager.Create(def, 1)` and `TryAddWeaponToTurret` each, then the turret's
 /// `Reserved15` and network update.
+#[crate::probe::hit]
 pub fn attach_weapons(world: &mut World, e: Entity) {
     let mut guns = Vec::new();
     for (name, attach) in weapons(world, e) {
@@ -61,6 +63,7 @@ pub fn attach_weapons(world: &mut World, e: Entity) {
 /// of Limbo, `Disabled` off, parented to the turret's attach bone, `SetGenericVisible(true)`
 /// (Reserved8) and `SetLightsOn(true)` (Reserved5). Gotcha: the twin guns' local rotation
 /// (`Inverse(attach.rotation) * LookRotation(…)`) is ~1e-5° off identity in vanilla; ours is identity.
+#[crate::probe::hit]
 fn add_to_turret(world: &mut World, gun: Entity, turret: Entity, attach: &str) {
     let Some((id, group)) = world.get::<Networkable>(turret).map(|n| (n.id, n.group)) else { return };
     let bone = world.resource::<StringPool>().get(attach);

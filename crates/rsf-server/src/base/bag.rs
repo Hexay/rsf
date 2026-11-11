@@ -52,6 +52,7 @@ fn now(world: &World) -> f32 {
 }
 
 /// port: SleepingBag.EvaluatedSecondsBetweenReuses (the additions are 0)
+#[crate::probe::hit]
 pub fn seconds_between_reuses(f: &BagFields) -> f32 {
     f.seconds_between_reuses
 }
@@ -66,6 +67,7 @@ pub fn find_for_player(world: &World, userid: u64) -> Vec<Entity> {
 }
 
 /// port: SleepingBag.AddBagForPlayer (no relationship manager to update)
+#[crate::probe::hit]
 pub fn add_bag_for_player(world: &mut World, bag: Entity, user: u64) {
     if user == 0 {
         return;
@@ -78,6 +80,7 @@ pub fn add_bag_for_player(world: &mut World, bag: Entity, user: u64) {
 }
 
 /// port: SleepingBag.RemoveBagForPlayer
+#[crate::probe::hit]
 pub fn remove_bag_for_player(world: &mut World, bag: Entity, user: u64) {
     let mut bags = world.get_resource_or_init::<Bags>();
     if let Some(list) = bags.per_player.get_mut(&user) {
@@ -89,6 +92,7 @@ pub fn remove_bag_for_player(world: &mut World, bag: Entity, user: u64) {
 }
 
 /// port: SleepingBag.GetUnlockSeconds
+#[crate::probe::hit]
 pub fn unlock_seconds(world: &World, bag: Entity, userid: u64) -> f32 {
     let Some(b) = world.get::<Bag>(bag) else {
         return 0.0;
@@ -102,6 +106,7 @@ pub fn unlock_seconds(world: &World, bag: Entity, userid: u64) -> f32 {
 }
 
 /// port: SleepingBag.ValidForPlayer
+#[crate::probe::hit]
 pub fn valid_for_player(world: &World, bag: Entity, userid: u64, ignore_timers: bool) -> bool {
     world.get::<Bag>(bag).is_some_and(|b| {
         b.deployer == userid && (ignore_timers || b.unlock_time < now(world))
@@ -118,6 +123,7 @@ pub enum Reset {
 /// port: SleepingBag.SetBagTimer — no game mode: a respawn within `respawnresetrange` restarts
 /// the bag's reuse timer; a placement starts it (the neighbour scan reads the placed bag's own
 /// `unlockTime`, as vanilla).
+#[crate::probe::hit]
 pub fn set_bag_timer(world: &mut World, bag: Entity, at: rsf_physics::Vec3, why: Reset, player: Entity) {
     let (Some(f), Some(pos)) = (fields(world, bag), position(world, bag)) else {
         return;
@@ -161,6 +167,7 @@ pub fn set_bag_timer(world: &mut World, bag: Entity, at: rsf_physics::Vec3, why:
 
 /// port: SleepingBag.OnPlaced → SetDeployedBy — the deployer, the placement timer, a
 /// respawn-options notice once spawned.
+#[crate::probe::hit]
 pub fn on_placed(world: &mut World, bag: Entity, player: Entity) {
     let Some(f) = fields(world, bag) else {
         return;
@@ -186,6 +193,7 @@ pub fn on_placed(world: &mut World, bag: Entity, player: Entity) {
 
 /// port: SleepingBag.ServerInit (+ Load of a saved record) — into `sleepingBags` and its
 /// deployer's list; the deployer told (`NotifyPlayer`) after a placement.
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, bag: Entity) {
     let Some(f) = fields(world, bag) else {
         return;
@@ -222,6 +230,7 @@ pub fn server_init(world: &mut World, bag: Entity) {
 }
 
 /// port: SleepingBag.NotifyPlayer — a connected player's `SendRespawnOptions`.
+#[crate::probe::hit]
 pub fn notify_player(world: &mut World, userid: u64) {
     if userid == 0 {
         return;
@@ -237,6 +246,7 @@ pub fn notify_player(world: &mut World, userid: u64) {
 }
 
 /// port: SleepingBag.DoServerDestroy — out of the lists, the deployer told.
+#[crate::probe::hit]
 fn on_bag_removed(mut world: bevy_ecs::world::DeferredWorld, ctx: bevy_ecs::lifecycle::HookContext) {
     let Some(user) = world.get::<Bag>(ctx.entity).map(|b| b.deployer) else {
         return;
@@ -256,6 +266,7 @@ pub fn is_public(world: &World, bag: Entity) -> bool {
 /// port: SleepingBag.Save — disk: the name, `deployerID`, `showOnCompass`, `favourite`.
 /// Network: the name, the viewer's `clientAssigned`, `isAssigned`, `showOnCompass` for the
 /// deployer; team labels (`UseTeamLabels`): the deployer's own name and id for the deployer (no teams).
+#[crate::probe::hit]
 pub fn save(world: &World, bag: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(b) = world.get::<Bag>(bag) else {
         return;

@@ -174,6 +174,7 @@ pub fn viewer_userid(world: &World, conn: ConnId) -> u64 {
 }
 
 /// port: BasePlayer.ShowToast(style, phrase, overlay: false).
+#[crate::probe::hit]
 pub fn toast(world: &mut World, player: Entity, style: i32, phrase: (&str, &str)) {
     toast_args(world, player, style, phrase, &[]);
 }

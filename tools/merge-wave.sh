@@ -88,6 +88,7 @@ if [ ${#fails[@]} -eq 0 ]; then
   stamp "PASS; HEAD $(git rev-parse --short HEAD)"
   if [ -n "$push" ]; then
     git push -q origin "HEAD:$push" && stamp "pushed to origin/$push"
+    [ -x target/sim/botfarm ] && target/sim/botfarm archive --exe "$bin" 2>&1 | tail -n 1
   fi
   exit 0
 fi

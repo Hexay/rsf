@@ -165,7 +165,13 @@ fn main() -> ExitCode {
         .with(tracing_subscriber::fmt::layer().with_filter(filter))
         .with(sink.clone().with_filter(EnvFilter::new("rsf_server=debug")))
         .init();
-    match run(&sink) {
+    let res = run(&sink);
+    if let Some(p) = std::env::var_os("RSF_COVERAGE")
+        && let Err(e) = rsf_server::probe::write_hits(Path::new(&p))
+    {
+        eprintln!("replay: RSF_COVERAGE {}: {e}", Path::new(&p).display());
+    }
+    match res {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::FAILURE,
         Err(e) => {

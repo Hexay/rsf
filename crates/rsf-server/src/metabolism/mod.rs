@@ -101,6 +101,7 @@ impl Metabolism {
     }
 
     /// port: PlayerMetabolism.Reset — every attribute to its start, `isDirty`.
+    #[crate::probe::hit]
     pub fn reset(&mut self) {
         for a in self.all_mut() {
             a.reset();
@@ -109,6 +110,7 @@ impl Metabolism {
     }
 
     /// port: PlayerMetabolism.FindAttribute (`Health` has none).
+    #[crate::probe::hit]
     pub fn find(&mut self, kind: Kind) -> Option<&mut Attribute> {
         Some(match kind {
             Kind::Calories => &mut self.calories,
@@ -124,12 +126,14 @@ impl Metabolism {
 
     /// port: PlayerMetabolism.RefreshCalorieCapacity — no `Hunger_Capacity` modifiers: the bonus
     /// is the overfill.
+    #[crate::probe::hit]
     pub fn refresh_calorie_capacity(&mut self) {
         let c = &mut self.calories;
         c.bonus_max = (c.value - c.max).max(0.0);
     }
 
     /// port: PlayerMetabolism.ApplyChange
+    #[crate::probe::hit]
     pub fn apply_change(&mut self, kind: Kind, amount: f32) {
         if kind == Kind::Calories {
             self.refresh_calorie_capacity();
@@ -141,6 +145,7 @@ impl Metabolism {
     }
 
     /// port: PlayerMetabolism.UseHeart
+    #[crate::probe::hit]
     pub fn use_heart(&mut self, rate: f32) {
         if self.heartrate.value > rate {
             self.heartrate.add(rate);
@@ -150,6 +155,7 @@ impl Metabolism {
     }
 
     /// port: PlayerMetabolism.SignificantBleeding
+    #[crate::probe::hit]
     pub fn significant_bleeding(&self) -> bool {
         self.bleeding.value > 0.0
     }
@@ -164,6 +170,7 @@ pub fn get_mut(world: &mut World, e: Entity) -> Mut<'_, Metabolism> {
 }
 
 /// port: PlayerMetabolism.Reset + MarkNeedsFullSnapshot (ServerInit, RespawnAt).
+#[crate::probe::hit]
 pub fn reset(world: &mut World, e: Entity) {
     let mut m = get_mut(world, e);
     m.reset();
@@ -172,6 +179,7 @@ pub fn reset(world: &mut World, e: Entity) {
 
 /// port: PlayerMetabolism.Load — a full message (`changed_mask` 0) sets every value, a delta
 /// only its masked ones; `health` goes to the player. For the save path (`.sav` players).
+#[crate::probe::hit]
 pub fn load(world: &mut World, e: Entity, s: &ProtoMetabolism) {
     let mask = s.changed_mask;
     let on = |bit: u32| mask == 0 || mask & bit != 0;

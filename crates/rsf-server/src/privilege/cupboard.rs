@@ -52,11 +52,13 @@ impl Default for Privilege {
 
 impl Privilege {
     /// port: BuildingPrivlidge.IsAuthed(ulong)
+    #[crate::probe::hit]
     pub fn is_authed(&self, userid: u64) -> bool {
         self.authorized.contains(userid)
     }
 
     /// port: BuildingPrivlidge.AnyAuthed
+    #[crate::probe::hit]
     pub fn any_authed(&self) -> bool {
         !self.authorized.is_empty()
     }
@@ -75,6 +77,7 @@ pub fn is_privilege_prefab(world: &World, prefab: u32) -> bool {
 
 /// port: BuildingPrivlidge.ServerInit (+ Load of a saved record's `users`) —
 /// `RecalculateGroupUpkeep`. Called by `lifecycle::server_init`.
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else {
         return;
@@ -96,6 +99,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 }
 
 /// port: BuildingPrivlidge.CalculateGroupUpkeepMultiplier
+#[crate::probe::hit]
 pub fn group_upkeep_multiplier(cv: &UpkeepConvars, auth_count: i32) -> f32 {
     if !cv.group_scaling || auth_count <= 0 {
         return 1.0;
@@ -121,6 +125,7 @@ pub fn group_upkeep_multiplier(cv: &UpkeepConvars, auth_count: i32) -> f32 {
 /// port: BuildingPrivlidge.RecalculateGroupUpkeep — `PruneGroupMembers` (+ trim to
 /// `upkeep_group_history_max`); a changed count or multiplier queues the delayed update. Code
 /// locks are not ported, so `RefreshDoorGroupMembers` counts nobody.
+#[crate::probe::hit]
 pub fn recalculate_group_upkeep(world: &mut World, e: Entity) {
     let now = epoch(world);
     let cv = world.resource::<ServerConfig>().upkeep.clone();
@@ -158,6 +163,7 @@ pub fn recalculate_group_upkeep(world: &mut World, e: Entity) {
 }
 
 /// port: BuildingPrivlidge.AddDelayedUpdate — (re)invoke `DelayedUpdate` in 1 s.
+#[crate::probe::hit]
 pub fn add_delayed_update(world: &mut World, e: Entity) {
     let at = world.resource::<SimTime>().seconds() + 1.0;
     if let Some(mut p) = world.get_mut::<Privilege>(e) {
@@ -166,6 +172,7 @@ pub fn add_delayed_update(world: &mut World, e: Entity) {
 }
 
 /// port: BuildingManager.Building.Dirty — the dominating cupboard's `BuildingDirty`.
+#[crate::probe::hit]
 pub fn building_dirty(world: &mut World, building: u32) {
     if let Some(tc) = super::lookup::dominating(world, building) {
         add_delayed_update(world, tc);
@@ -173,6 +180,7 @@ pub fn building_dirty(world: &mut World, building: u32) {
 }
 
 /// port: BuildingPrivlidge.DelayedUpdate — `MarkProtectedMinutesDirty` + `SendNetworkUpdate`.
+#[crate::probe::hit]
 fn delayed_update(world: &mut World, e: Entity) {
     let now = world.resource::<SimTime>().seconds();
     if let Some(mut p) = world.get_mut::<Privilege>(e) {
@@ -218,6 +226,7 @@ pub fn run_delayed_updates(world: &mut World) {
 
 /// port: BuildingPrivlidge.AddPlayer — refused at max auth capacity (`Reserved5`, only set by
 /// game modes that limit team auths: never here).
+#[crate::probe::hit]
 pub fn add_player(world: &mut World, e: Entity, userid: u64) {
     let Some(mut p) = world.get_mut::<Privilege>(e) else {
         return;
@@ -228,6 +237,7 @@ pub fn add_player(world: &mut World, e: Entity, userid: u64) {
 }
 
 /// port: BuildingPrivlidge.RemovePlayer — a removed player stays in the group window.
+#[crate::probe::hit]
 pub fn remove_player(world: &mut World, e: Entity, userid: u64) {
     let now = epoch(world);
     let Some(mut p) = world.get_mut::<Privilege>(e) else {
@@ -241,6 +251,7 @@ pub fn remove_player(world: &mut World, e: Entity, userid: u64) {
 }
 
 /// port: BuildingPrivlidge.ClearAuthList
+#[crate::probe::hit]
 pub fn clear_auth_list(world: &mut World, e: Entity) {
     let now = epoch(world);
     let Some(mut p) = world.get_mut::<Privilege>(e) else {
@@ -263,6 +274,7 @@ fn set_recent(recent: &mut Vec<(u64, u32)>, id: u64, now: u32) {
 
 /// port: ItemModDeployable.OnDeployed — a deployed cupboard authorises its deployer (sent with
 /// `AttachToBuilding`'s queued update, after the spawn snapshot).
+#[crate::probe::hit]
 pub fn on_deployed(world: &mut World, e: Entity, userid: u64) {
     if world.get::<Privilege>(e).is_some() {
         add_player(world, e, userid);

@@ -26,6 +26,7 @@ pub fn fields(world: &World, e: Entity) -> Option<ContainerIoFields> {
 /// port: ContainerIOEntity.ServerInit → CreateInventory (+ Load's `storageBox` at `numSlots`;
 /// `LiquidContainer.ServerInit`'s `startingAmount`), ItemBasedFlowRestrictor /
 /// PowergridFuseBox / IndustrialCrafter the same.
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(f) = fields(world, e) else { return };
     if world.get::<LootInventory>(e).is_some() {
@@ -71,6 +72,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 
 /// port: ContainerIOEntity.RPC_OpenLoot (guard IsVisible(3)) → PlayerOpenLoot(lootPanelName);
 /// ItemBasedFlowRestrictor / PowergridFuseBox.RPC_OpenLoot. `false`: `target` has none.
+#[crate::probe::hit]
 pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool {
     let Some(f) = fields(world, target).filter(|f| !f.own_loot) else { return false };
     if !crate::entity::guards::is_visible(world, target, player, 3.0)
@@ -93,6 +95,7 @@ pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool 
 /// port: ContainerIOEntity.PlayerOpenLoot's gates — `needsBuildingPrivilegeToUse` needs
 /// `CanBuild` (silent; `requireAuthIfNotLocked` is off with `canRequireAuthIfNoLock`),
 /// `onlyOneUser` while open (Red_Normal "storage.locked"), `CanOpenLootPanel`'s lock.
+#[crate::probe::hit]
 fn can_open(world: &mut World, player: Entity, e: Entity) -> bool {
     let Some(base) = world
         .get::<Networkable>(e)

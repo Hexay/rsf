@@ -37,6 +37,7 @@ fn last_fill(world: &World, e: Entity) -> f32 {
 }
 
 /// port: BaseLiquidVessel.SetFilling — `FlagsUpdateScope` sends an update only on a change.
+#[crate::probe::hit]
 pub fn set_filling(world: &mut World, vessel: Entity, filling: bool) {
     if let Some(mut h) = world.get_mut::<Held>(vessel) {
         let flags = if filling { h.flags | OPEN } else { h.flags & !OPEN };
@@ -53,6 +54,7 @@ pub fn set_filling(world: &mut World, vessel: Entity, filling: bool) {
 }
 
 /// port: BaseLiquidVessel.StopFilling
+#[crate::probe::hit]
 pub fn stop_filling(world: &mut World, vessel: Entity) {
     rpc(world, vessel, "CLIENT_StopFillingSounds");
     cancel(world, vessel, Invoke::FillCheck);
@@ -60,6 +62,7 @@ pub fn stop_filling(world: &mut World, vessel: Entity) {
 
 /// port: BaseLiquidVessel.StartFilling — the world-fill effect and sounds when the last fill is
 /// over 0.2 s old.
+#[crate::probe::hit]
 fn start_filling(world: &mut World, vessel: Entity) {
     let since = now(world) - last_fill(world, vessel);
     stop_filling(world, vessel);
@@ -77,12 +80,14 @@ fn start_filling(world: &mut World, vessel: Entity) {
 }
 
 /// port: BaseLiquidVessel.CanFillFromWorld (no water volumes: never a non-natural one).
+#[crate::probe::hit]
 fn can_fill_from_world(world: &World, vessel: Entity) -> bool {
     owner_player(world, vessel).is_some_and(|o| crate::metabolism::environment::water_factor(world, o) >= 0.05)
 }
 
 /// port: BaseLiquidVessel.FillCheck — `fillMlPerSec` for the time since the last check, of the
 /// water a metre under the owner; refused (and the clock kept) when the vessel holds another.
+#[crate::probe::hit]
 pub fn fill_check(world: &mut World, vessel: Entity) {
     let Some(owner) = owner_player(world, vessel) else {
         return;
@@ -112,6 +117,7 @@ fn contents_slot0(world: &World, owner: Entity, vessel: Entity) -> Option<(i32, 
 
 /// port: BaseLiquidVessel.AddLiquid — a new stack in an empty vessel (no network update), else
 /// the stack grows to the container's max; a merge into another liquid replaces it.
+#[crate::probe::hit]
 fn add_liquid(world: &mut World, owner: Entity, vessel: Entity, liquid: i32, amount: i32) {
     if amount <= 0 {
         return;

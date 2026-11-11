@@ -226,6 +226,7 @@ pub(super) fn set_pose(world: &mut World, e: Entity, at: PVec3, rotation: Option
 /// predicted thrower gets `Client_BodyVelocity(linear, angular)` while `predictedBody` lives: a
 /// stuck one's Rigidbody is destroyed (`DoStick` → `SetMotionEnabled(false)`) and `UnStick`'s
 /// new one becomes it again.
+#[crate::probe::hit]
 fn moved(world: &mut World, e: Entity) {
     colliders::move_colliders(world, e);
     network::send_network_update_position(world, e);

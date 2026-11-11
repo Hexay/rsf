@@ -130,6 +130,7 @@ pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick, now: f32) {
 /// terrain check (skipping `ShouldIgnore` players) and enforcement for every connected one —
 /// that `ShouldIgnore` is what first stamps an admin's `LastAdminCheatTime`, during the join.
 /// A replay may pin which frames the terrain check runs on (`clocks::terrain_check_due`).
+#[crate::probe::hit]
 pub fn antihack_frame(world: &mut World) {
     let time = *world.resource::<SimTime>();
     let cfg = world.get_resource_or_init::<AntiHackConfig>().0.clone();
@@ -260,6 +261,7 @@ fn owner_prefab(world: &World, owner: rsf_physics::Owner) -> &str {
 
 /// port: BasePlayer.Teleport(Vector3) — `MovePosition` (the AntiHack tick path restarts there, in
 /// the parent's space; `ForceUpdateTriggers` may unparent), then `ForcePositionTo` to the owner.
+#[crate::probe::hit]
 pub fn teleport(world: &mut World, e: Entity, to: crate::math::Vec3) {
     let _probe = crate::probe::call(world, "BasePlayer.Teleport", |w| crate::probe::Site {
         ent: crate::probe::ent(w, e),

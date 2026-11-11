@@ -52,6 +52,7 @@ pub struct TreeManager {
 
 impl TreeManager {
     /// port: TreeManager.ToCellIndices
+    #[crate::probe::hit]
     fn cell_of(&self, pos: Vec3) -> (i32, i32) {
         let half = self.world_size / 2.0;
         let x = (pos.x + half).clamp(0.0, self.world_size - 1.0);
@@ -66,6 +67,7 @@ impl TreeManager {
 
 /// port: TreeManager.InitTreeGrid (PostServerLoad) — billboards in registration order, skipping
 /// restricted groups (OnTreeSpawned).
+#[crate::probe::hit]
 pub fn init_tree_grid(world: &mut World) {
     let size = world.resource::<WorldInfo>().size as f32;
     let mut grid = (size / CELL_SIZE).ceil() as i32;
@@ -132,6 +134,7 @@ pub fn init_tree_grid(world: &mut World) {
 /// port: TreeManager.OnTreeDestroyed (TreeEntity/BushEntity.DoServerDestroy, after the
 /// entity's own destroys): out of its cell, then `CLIENT_TreeDestroyed(netId)` to the tree
 /// manager's group.
+#[crate::probe::hit]
 pub fn on_tree_destroyed(world: &mut World, id: NetId, pos: Vec3) {
     let Some(mut tm) = world.get_resource_mut::<TreeManager>() else {
         return;
@@ -156,6 +159,7 @@ pub fn on_tree_destroyed(world: &mut World, id: NetId, pos: Vec3) {
 
 /// port: TreeManager.SERVER_RequestTrees → StartTreesBatch — the cells around the player now
 /// (x-1..x+2 by y-1..y+2, as vanilla's bounds), the rest by `send_pending_trees`.
+#[crate::probe::hit]
 pub fn start_trees_batch(world: &mut World, player: Entity) {
     let Some(pos) = world.get::<Transform>(player).map(|t| t.position) else {
         return;
@@ -194,6 +198,7 @@ pub fn start_trees_batch(world: &mut World, player: Entity) {
 /// port: TreeManager.SendPendingTrees — every frame, rings outward from each player's cell.
 /// Vanilla stops a player's turn once `PlayerBudgetMS` (0.01 ms) is spent, which in practice is
 /// after the first non-empty cell; this sends exactly one per player per frame [inferred].
+#[crate::probe::hit]
 pub fn send_pending_trees(world: &mut World) {
     let Some(mut tm) = world.remove_resource::<TreeManager>() else {
         return;

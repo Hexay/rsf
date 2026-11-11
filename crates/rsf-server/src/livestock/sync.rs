@@ -53,6 +53,7 @@ pub fn of(world: &World, e: Entity) -> SyncVars {
 }
 
 /// port: LivestockAnimal.LeadingPlayer's setter — a changed value queues the var.
+#[crate::probe::hit]
 pub fn set_leading(world: &mut World, e: Entity, uid: u64) {
     if write_leading(world, e, uid) {
         sync_vars::queue(world, e, LEADING_PLAYER, layout);

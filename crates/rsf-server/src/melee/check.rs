@@ -50,6 +50,7 @@ fn reject(why: &str) -> bool {
 }
 
 /// port: BaseMelee.PlayerAttack (the `melee_protection` block) — `true` when the attack stands.
+#[crate::probe::hit]
 pub fn validate(world: &World, player: Entity, info: &HitInfo, max_distance: f32) -> bool {
     let phys = world.resource::<Physics>();
     let game = phys.game();
@@ -159,6 +160,7 @@ pub fn validate(world: &World, player: Entity, info: &HitInfo, max_distance: f32
 
 /// port: BaseEntity.IsOnMovingObject — `syncPosition` on it or up its parents: a running position
 /// tick here, or any corpse (its prefab's flag, ticking or not once restored).
+#[crate::probe::hit]
 fn is_on_moving_object(world: &World, e: Entity) -> bool {
     let mut at = Some(e);
     while let Some(x) = at {
@@ -189,6 +191,7 @@ pub fn history_distance(world: &World, player: Entity, point: PVec3) -> f32 {
 }
 
 /// port: GamePhysics.OverlapSphereHasEntity (`Layers.Client.Melee`, triggers ignored).
+#[crate::probe::hit]
 fn overlap_sphere_has_entity(world: &World, e: Entity, at: PVec3) -> bool {
     let phys = world.resource::<Physics>();
     let Some(id) = world.get::<Networkable>(e).map(|n| owner(n.id)) else {

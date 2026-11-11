@@ -1,0 +1,186 @@
+//! `porttags select`: the regress entries a branch's diff can move (docs/net/REPLAY.md § Selective
+//! gate). A changed line inside an instrumented `/// port:` fn of rsf-server selects the entries
+//! whose `out/regress/<e>/coverage.json` reached that tag; one in another fn selects by the port
+//! fns it reaches (`graph.rs`); one outside fns by all of the file's tags. Anything else the replay
+//! binary is built from (other crates it links, tools/replay, data/, Cargo.lock) selects
+//! everything. Always added: `rng_canary` entries, entries without coverage, entries whose toml changed.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use crate::diff::{self, Ranges};
+use crate::{fns, graph};
+
+const ENTRIES: &str = "data/regress";
+const STORE: &str = "out/regress";
+const SERVER_SRC: &str = "crates/rsf-server/src/";
+const ROOT_ALL: &[&str] = &["Cargo.lock", "Cargo.toml", "rust-toolchain.toml"];
+
+#[derive(Default)]
+struct Sel {
+    all: Option<String>,
+    tags: BTreeSet<String>,
+    entries: BTreeSet<String>,
+    why: Vec<String>,
+    head: Option<String>,
+    graph: Option<graph::Graph>,
+}
+
+impl Sel {
+    fn all(&mut self, reason: String) {
+        self.all.get_or_insert(reason);
+    }
+
+    /// The port fns a changed non-port fn or item `what` reaches (`graph.rs`); none = everything.
+    fn reach(&mut self, path: &str, what: &str, tags: impl FnOnce(&graph::Graph) -> BTreeSet<String>) -> Result<(), String> {
+        if self.graph.is_none() {
+            self.graph = Some(graph::build(self.head.as_deref())?);
+        }
+        let tags = self.graph.as_ref().map(tags).unwrap_or_default();
+        if tags.is_empty() {
+            self.all(format!("{path}: {what} reaches no port fn"));
+        } else {
+            self.why.push(format!("{path}: {what} → {} tags", tags.len()));
+            self.tags.extend(tags);
+        }
+        Ok(())
+    }
+}
+
+pub fn select(base: &str, head: Option<&str>, verbose: bool) -> Result<u8, String> {
+    let mb = diff::git(&["merge-base", base, head.unwrap_or("HEAD")])?.trim().to_owned();
+    let closure = crate::deps::replay_closure()?;
+    let mut sel = Sel { head: head.map(str::to_owned), ..Sel::default() };
+    for c in diff::changes(&mb, head)? {
+        let whole = c.whole();
+        let sides = [(c.old.as_deref(), Some(mb.as_str()), &c.old_ranges), (c.new.as_deref(), head, &c.new_ranges)];
+        for (path, rev, ranges) in sides {
+            let Some(path) = path else { continue };
+            if !whole && ranges.is_empty() {
+                continue;
+            }
+            classify(&mut sel, &closure, path, rev, ranges, whole)?;
+        }
+    }
+    let names = entry_names()?;
+    if let Some(r) = &sel.all {
+        eprintln!("porttags select: ALL {} entries ({r})", names.len());
+        println!("ALL");
+        return Ok(0);
+    }
+    let mut picked: BTreeMap<String, &str> = BTreeMap::new();
+    for n in &names {
+        let why = if sel.entries.contains(n) {
+            "toml changed"
+        } else if canary(n) {
+            "rng_canary"
+        } else {
+            match coverage(n) {
+                None => "no coverage",
+                Some(hits) if hits.iter().any(|h| sel.tags.contains(h)) => "covers a changed fn",
+                Some(_) => continue,
+            }
+        };
+        picked.insert(n.clone(), why);
+    }
+    if verbose {
+        sel.why.iter().for_each(|w| eprintln!("  {w}"));
+        eprintln!("  tags: {}", sel.tags.iter().cloned().collect::<Vec<_>>().join(" "));
+        picked.iter().for_each(|(n, w)| eprintln!("  {n}: {w}"));
+    }
+    eprintln!("porttags select: {} of {} entries ({} changed tags)", picked.len(), names.len(), sel.tags.len());
+    picked.keys().for_each(|n| println!("{n}"));
+    Ok(0)
+}
+
+pub fn is_test(path: &str) -> bool {
+    path.contains("/tests/") || path.ends_with("/tests.rs") || path.ends_with("_tests.rs")
+}
+
+fn classify(sel: &mut Sel, closure: &[String], path: &str, rev: Option<&str>, ranges: &Ranges, whole: bool) -> Result<(), String> {
+    if is_test(path) {
+        return Ok(());
+    }
+    if let Some(e) = path.strip_prefix(&format!("{ENTRIES}/")).and_then(|f| f.strip_suffix(".toml")) {
+        sel.entries.insert(e.to_owned());
+    } else if path.starts_with(SERVER_SRC) && path.ends_with(".rs") {
+        return map_hunks(sel, path, rev, ranges, whole);
+    } else if path.starts_with("data/") || ROOT_ALL.contains(&path) || path.starts_with(".cargo/") {
+        sel.all(format!("{path} changed"));
+    } else if closure.iter().any(|d| path.starts_with(d.as_str())) {
+        sel.all(format!("{path}: the replay binary links it, no port coverage"));
+    }
+    Ok(())
+}
+
+fn map_hunks(sel: &mut Sel, path: &str, rev: Option<&str>, ranges: &Ranges, whole: bool) -> Result<(), String> {
+    let Some(src) = diff::content(rev, path) else {
+        sel.all(format!("{path}: unreadable at {rev:?}"));
+        return Ok(());
+    };
+    let ff = match fns::parse(&src) {
+        Ok(f) => f,
+        Err(e) => {
+            sel.all(format!("{path}: unparsable: {e}"));
+            return Ok(());
+        }
+    };
+    let text: Vec<&str> = src.lines().collect();
+    let all_lines = [(1, text.len())];
+    let (mut outside, mut helpers, mut items) = (false, BTreeMap::new(), BTreeSet::new());
+    for &(a, b) in if whole { &all_lines[..] } else { ranges } {
+        for line in a..=b.min(text.len()) {
+            let t = text[line - 1].trim();
+            if ff.inert(line) || t.is_empty() || t.starts_with("//") {
+                continue;
+            }
+            if let Some(t) = ff.enclosing(line, |f| f.hit_tag().is_some()).and_then(fns::FnItem::hit_tag) {
+                sel.tags.insert(t.to_owned());
+            } else if let Some(f) = ff.enclosing(line, |_| true) {
+                helpers.insert(f.lines, f.clone());
+            } else if let Some(i) = ff.item(line) {
+                items.insert(i.to_owned());
+            } else {
+                outside = true;
+            }
+        }
+    }
+    for f in helpers.values() {
+        sel.reach(path, &format!("fn {}", f.ident), |g| g.reach(f, path))?;
+    }
+    for i in &items {
+        sel.reach(path, i, |g| g.up(i, path))?;
+    }
+    if outside {
+        let tags: Vec<String> = ff.hit_tags().map(str::to_owned).collect();
+        if tags.is_empty() {
+            sel.all(format!("{path}: an item outside fns changed, no port fns in the file"));
+        } else {
+            sel.why.push(format!("{path}: an item outside fns changed → its {} tags", tags.len()));
+            sel.tags.extend(tags);
+        }
+    }
+    Ok(())
+}
+
+fn entry_names() -> Result<Vec<String>, String> {
+    let rd = std::fs::read_dir(ENTRIES).map_err(|e| format!("{ENTRIES}: {e}"))?;
+    let mut out: Vec<String> = rd
+        .filter_map(Result::ok)
+        .filter_map(|d| d.file_name().to_str()?.strip_suffix(".toml").map(str::to_owned))
+        .collect();
+    out.sort();
+    Ok(out)
+}
+
+fn canary(name: &str) -> bool {
+    std::fs::read_to_string(format!("{ENTRIES}/{name}.toml"))
+        .ok()
+        .and_then(|s| s.parse::<toml::Table>().ok())
+        .is_some_and(|t| t.get("rng_canary").and_then(toml::Value::as_bool) == Some(true))
+}
+
+/// The tags the entry's newest plain replay reached; `None` before its first.
+fn coverage(name: &str) -> Option<BTreeSet<String>> {
+    let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(format!("{STORE}/{name}/coverage.json")).ok()?).ok()?;
+    Some(v["hits"].as_array()?.iter().filter_map(|h| h.as_str().map(str::to_owned)).collect())
+}

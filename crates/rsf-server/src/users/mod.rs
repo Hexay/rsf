@@ -44,6 +44,7 @@ pub struct User {
 
 impl User {
     /// port: ServerUsers.User.IsExpired
+    #[crate::probe::hit]
     pub fn is_expired(&self, now: i64) -> bool {
         self.expiry > 0 && now > self.expiry
     }
@@ -66,6 +67,7 @@ impl ServerUsers {
     }
 
     /// port: ServerUsers.Remove
+    #[crate::probe::hit]
     pub fn remove(&mut self, id: u64) {
         if let Some(i) = self.index.remove(&id) {
             self.slots[i] = None;
@@ -74,6 +76,7 @@ impl ServerUsers {
     }
 
     /// port: ServerUsers.Set — one group per id: replaces any entry.
+    #[crate::probe::hit]
     pub fn set(&mut self, id: u64, group: UserGroup, username: &str, notes: &str, expiry: i64) {
         self.remove(id);
         let user = User {
@@ -97,6 +100,7 @@ impl ServerUsers {
     }
 
     /// port: ServerUsers.Get — an expired entry is removed and reads as absent.
+    #[crate::probe::hit]
     pub fn get(&mut self, id: u64, now: i64) -> Option<&User> {
         let i = *self.index.get(&id)?;
         if self.slots[i].as_ref().is_some_and(|u| u.is_expired(now)) {
@@ -112,11 +116,13 @@ impl ServerUsers {
     }
 
     /// port: ServerUsers.Is
+    #[crate::probe::hit]
     pub fn is(&mut self, id: u64, group: UserGroup, now: i64) -> bool {
         self.get(id, now).is_some_and(|u| u.group == group)
     }
 
     /// port: ServerUsers.GetAll — unexpired members of `group`, in dictionary order.
+    #[crate::probe::hit]
     pub fn all(&self, group: UserGroup, now: i64) -> impl Iterator<Item = &User> {
         self.slots
             .iter()
@@ -125,6 +131,7 @@ impl ServerUsers {
     }
 
     /// port: ServerUsers.Clear
+    #[crate::probe::hit]
     pub fn clear(&mut self) {
         self.slots.clear();
         self.free.clear();
@@ -146,6 +153,7 @@ impl ServerUsers {
     }
 
     /// port: ServerUsers.BanListString — `banlist`, and with the header `listid`.
+    #[crate::probe::hit]
     pub fn ban_list_string(&self, header: bool, now: i64) -> String {
         let bans: Vec<&User> = self.all(UserGroup::Banned, now).collect();
         let mut s = String::new();
@@ -168,6 +176,7 @@ impl ServerUsers {
     }
 
     /// port: ServerUsers.BanListStringEx — `banlistex`.
+    #[crate::probe::hit]
     pub fn ban_list_string_ex(&self, now: i64) -> String {
         use crate::console_args::quote_safe;
         self.all(UserGroup::Banned, now)

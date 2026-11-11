@@ -15,12 +15,14 @@ fn clear_busy_later(world: &mut World, e: Entity, delay: f32) {
 }
 
 /// port: FishMount.ClearBusy — also DeployedFigurine.ClearBusy.
+#[crate::probe::hit]
 pub fn clear_busy(world: &mut World, e: Entity) {
     ctx::set(world, e, BUSY, false);
 }
 
 /// port: FishMount.UseFish — a mounted fish (`Reserved1`) that is not busy: its song effect,
 /// `Busy` for `UseCooldown`, `PlayAnimation` to the group.
+#[crate::probe::hit]
 pub fn use_fish(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
     if !ctx::has(world, e, RESERVED1) || ctx::has(world, e, BUSY) {
@@ -37,6 +39,7 @@ pub fn use_fish(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: DeployedFigurine.Server_Poke — not busy: `Hurt(HurtPerUse, Generic)` without
 /// protection, `Busy` for `UseCooldown`. A poke that would kill it is not followed by `Die`.
+#[crate::probe::hit]
 pub fn poke_figurine(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
     if ctx::has(world, e, BUSY) {
@@ -54,22 +57,26 @@ pub fn poke_figurine(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: HuntingTrophy.ServerRequestSubmit — needs a head item in the trophy's first slot; heads
 /// (`HeadEntity` trophy data) are not simulated, so nothing is mounted.
+#[crate::probe::hit]
 pub fn trophy_submit(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
 /// port: HuntingTrophy.ServerRequestClear — only with trophy data, which never exists here.
+#[crate::probe::hit]
 pub fn trophy_clear(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
 /// port: EaselDeployable.Server_StartPainting / Server_StopPainting — empty in vanilla.
+#[crate::probe::hit]
 pub fn easel_noop(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
 /// port: ImageStorageEntity.ImageRequested — queued through `ServerFileRequestQueue`, whose
 /// `SendRequestedImage` finds no image without FileStorage: no reply.
+#[crate::probe::hit]
 pub fn image_requested(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
@@ -77,6 +84,7 @@ pub fn image_requested(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
 /// port: SprayCanSpray_Freehand.Server_AddPointMidSpray / Server_FinishEditing — only the
 /// editing player's, set by `BeginFreehandSpray`, which never succeeds here (no freehand
 /// unlock): a line has no editor, so both are ignored.
+#[crate::probe::hit]
 pub fn freehand_noop(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }

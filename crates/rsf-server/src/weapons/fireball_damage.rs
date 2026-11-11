@@ -31,6 +31,7 @@ fn prefab_is(world: &World, e: Entity, t: &str) -> bool {
 /// port: FireBall.DoRadialDamage — `damagePerSecond × tickRate` heat to every live combat entity
 /// on the mask within `radius` of a point `0.75 × radius` above it that can see that point; no
 /// vehicle but a siege weapon (a fifth of it); the initiator is its creator, else itself.
+#[crate::probe::hit]
 pub(super) fn radial_damage(world: &mut World, e: Entity, f: &FireBallFields) {
     let initiator = world.get::<super::FireBall>(e).and_then(|b| b.creator).unwrap_or(e);
     let pos: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |x| x.position.into());

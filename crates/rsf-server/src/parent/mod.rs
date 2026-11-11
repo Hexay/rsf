@@ -61,6 +61,7 @@ pub fn network_position(p: &Player, tf: &Transform) -> (crate::math::Vec3, Optio
 /// port: BaseEntity.SetParent(entity, worldPositionStays: true, sendImmediate: true) for a player,
 /// with BasePlayer.OnParentChanging (`TransformState`: the tick path into the new parent's space).
 /// The bone is 0 (`TriggerParent.Parent`); children's own updates are not resent.
+#[crate::probe::hit]
 pub fn set_parent(world: &mut World, player: Entity, new: Option<Entity>) {
     if change_parent(world, player, new) {
         update_network_group(world, player);
@@ -70,6 +71,7 @@ pub fn set_parent(world: &mut World, player: Entity, new: Option<Entity>) {
 
 /// port: BasePlayer.OnParentRemoved, from the parent's `DoServerDestroy` — `SetParent(null)` while
 /// the parent's transform still maps the tick path back to world space.
+#[crate::probe::hit]
 pub fn on_parent_removed(world: &mut World, parent: Entity) {
     let mut riders: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable, &Player), (), _>(world, |q, world| {
         q.iter(world).filter(|(_, _, p)| p.parent.is_some_and(|p| p.entity == parent)).map(|(e, n, _)| (n.id.0, e)).collect()
@@ -114,6 +116,7 @@ fn change_parent(world: &mut World, player: Entity, new: Option<Entity>) -> bool
 
 /// port: BasePlayer.TransformState — the pending tick path re-expressed from the old parent's
 /// space (world when none) in the new one's.
+#[crate::probe::hit]
 fn transform_state(world: &mut World, player: Entity, old: Option<Entity>, new: Option<Entity>) {
     let Some(path) = world.get::<AntiHack>(player).map(|a| a.state.path.points().to_vec()) else { return };
     let moved: Vec<PVec3> = path
@@ -129,6 +132,7 @@ fn transform_state(world: &mut World, player: Entity, old: Option<Entity>, new: 
 /// port: TriggerParent.Unparent's player part after `SetParent(null)`: `UpdateUnparentTime` and
 /// 5 s pauses of the flyhack, speedhack and tick-distance checks. Not ported: the vehicle-noclip
 /// pause (its `TestNoClipping` with the vehicle layer), the clipping dismount, a sleeper's fall.
+#[crate::probe::hit]
 pub fn unparent(world: &mut World, player: Entity) {
     set_parent(world, player, None);
     let now = world.resource::<SimTime>().seconds();

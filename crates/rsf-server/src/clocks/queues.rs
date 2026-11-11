@@ -15,12 +15,14 @@ const DRINKING: u8 = 8;
 
 /// port: MonumentBlocker.DecayTick — the grace timer only: the decay hit past
 /// `DecayGracePeriodMinutes` (720 min) is not ported.
+#[crate::probe::hit]
 pub fn decay_tick(timer: &mut f32, dt: f32) {
     *timer += dt;
 }
 
 /// port: NPCVendingMachine.HourCheck — the countdown only; the interval's end (`while < 0`:
 /// `IntervalSeconds` from the wipe-scaled convars, sales data, map marker) is not ported.
+#[crate::probe::hit]
 pub fn hour_check(left: f32, since: f32) -> f32 {
     left - since
 }
@@ -45,6 +47,7 @@ pub fn loaded_needs(world: &World, e: Entity) -> Needs {
 /// the AI's state as recorded. Not ported: `TickCondition`, `TickPersonalSpace` (need 1: its
 /// value stays), a trough's fill (`TakeTroughFullness`), and the queue's Familiarity, Frailty and
 /// Lead ticks.
+#[crate::probe::hit]
 pub fn tick_needs(needs: &mut Needs, f: &LivestockFields, tick: &Tick, dt: f32) {
     let scale = if tick.has(SLEEPING) { f.sleeping_decay_scale } else { 1.0 };
     for (i, (value, next)) in needs.iter_mut().enumerate() {

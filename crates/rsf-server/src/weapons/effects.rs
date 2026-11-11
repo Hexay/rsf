@@ -23,6 +23,7 @@ fn v(p: PVec3) -> rsf_proto::generated::unityengine::Vector3 {
 
 /// port: Effect.server.Run(string,Vector3,Vector3,Connection,bool,List,int,Type) with
 /// `broadcast` — no source connection.
+#[crate::probe::hit]
 pub fn run_broadcast(world: &mut World, path: &str, pos: PVec3, normal: PVec3) {
     let fx = EffectData {
         pooledstringid: world.resource::<StringPool>().get(path),

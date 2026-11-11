@@ -4,6 +4,7 @@ use super::{ItemDefinition, ItemDefinitions};
 
 impl ItemDefinitions {
     /// port: ItemDefinition.MatchesItemId
+    #[crate::probe::hit]
     pub fn matches_item_id(&self, def: i32, itemid: i32, redirect_allowed: bool) -> bool {
         def == itemid
             || (redirect_allowed && self.get(def).and_then(|d| d.redirect_of) == Some(itemid))
@@ -23,6 +24,7 @@ impl ItemDefinitions {
     /// list order whose shortname contains `name` ignoring case. The culture-aware `Contains`
     /// skips ignorable format characters, so a needle of only those matches `itemList[0]`
     /// (probed: U+202E gave hat.wolf).
+    #[crate::probe::hit]
     pub fn by_partial_name(&self, name: &str) -> Option<&ItemDefinition> {
         if let Some(def) = self.by_name(name) {
             return Some(def);
@@ -44,11 +46,13 @@ fn collation_ignorable(c: char) -> bool {
 impl ItemDefinitions {
 
     /// port: ItemManager.FindItemDefinition(int)
+    #[crate::probe::hit]
     pub fn get(&self, itemid: i32) -> Option<&ItemDefinition> {
         self.by_id.get(&itemid)
     }
 
     /// port: ItemManager.FindItemDefinition(string)
+    #[crate::probe::hit]
     pub fn by_name(&self, shortname: &str) -> Option<&ItemDefinition> {
         self.by_name
             .get(shortname)

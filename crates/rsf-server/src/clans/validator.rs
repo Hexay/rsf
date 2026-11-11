@@ -15,6 +15,7 @@ pub const MAX_CHAT_LENGTH: usize = 128;
 pub type Validated = Result<String, ClanResult>;
 
 /// port: ClanValidator.ValidateClanName (also `ValidateRoleName`)
+#[crate::probe::hit]
 pub fn clan_name(name: &str) -> Validated {
     let text = normalize(name, 1);
     if is_null_or_white_space(&text) {
@@ -34,6 +35,7 @@ pub fn clan_name(name: &str) -> Validated {
 }
 
 /// port: ClanValidator.ValidateMotd
+#[crate::probe::hit]
 pub fn motd(motd: &str) -> Validated {
     let text = normalize(motd, 30);
     if is_null_or_white_space(&text) {
@@ -46,6 +48,7 @@ pub fn motd(motd: &str) -> Validated {
 }
 
 /// port: ClanValidator.ValidatePlayerNote
+#[crate::probe::hit]
 pub fn player_note(note: &str) -> Validated {
     let text = normalize(note, 3);
     if utf16_len(&text) > MAX_PLAYER_NOTE_LENGTH {
@@ -55,6 +58,7 @@ pub fn player_note(note: &str) -> Validated {
 }
 
 /// port: ClanValidator.ValidateChatMessage
+#[crate::probe::hit]
 pub fn chat_message(message: &str) -> Validated {
     let text = normalize(message, 1);
     if is_null_or_white_space(&text) {
@@ -68,6 +72,7 @@ pub fn chat_message(message: &str) -> Validated {
 
 /// port: ClanValidator.Normalize — a `\n` is kept while lines remain (it does not end a whitespace
 /// run); any other whitespace run becomes one space.
+#[crate::probe::hit]
 pub fn normalize(value: &str, max_lines: usize) -> String {
     let mut lines = max_lines.saturating_sub(1);
     let mut prev_space = false;
@@ -91,6 +96,7 @@ pub fn normalize(value: &str, max_lines: usize) -> String {
 
 /// port: ClanValidator.ValidateAlphanumericOnly — `char.IsLetterOrDigit` (Unicode letters and
 /// decimal digits; Rust's alphabetic also admits a few combining marks C# rejects).
+#[crate::probe::hit]
 fn alphanumeric_only(value: &str) -> bool {
     value.chars().all(|c| matches!(c, ' ' | '\'' | '-') || c.is_alphabetic() || c.is_numeric())
 }

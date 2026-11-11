@@ -81,6 +81,7 @@ fn stand_in(world: &World, id: u64) -> Option<u64> {
 }
 
 /// port: LootContainer.StartLootRefreshCountdown — `length` or a fresh `Random.Range(min, max)`.
+#[crate::probe::hit]
 fn start(world: &mut World, e: Entity, t: &LootTable, length: Option<f32>) {
     let length = length.unwrap_or_else(|| {
         let r = crate::rand::range_after_recorded(world, "LootContainer.StartLootRefreshCountdown", t.min_refresh, t.max_refresh);
@@ -94,6 +95,7 @@ fn start(world: &mut World, e: Entity, t: &LootTable, length: Option<f32>) {
 /// port: LootContainer.Load (fromDisk) — a refreshing container resumes its saved countdown, else
 /// (`initialLootSpawn`) starts one. A running server's save (`SpawnPins::live_save`) without one had
 /// none running.
+#[crate::probe::hit]
 pub fn load(world: &mut World, e: Entity, disk: &ProtoEntity) {
     let Some(t) = table(world, e).filter(refreshes) else {
         return;
@@ -175,6 +177,7 @@ pub fn take_recorded_countdown(world: &mut World, e: Entity) {
 /// port: LootContainer.SpawnLoot (the countdown's invoke) — the inventory cleared and its items
 /// removed, `PopulateLoot`, the countdown restarted: in a replay, as long as vanilla's was
 /// (`clocks::loot_countdown`; ids of in-window spawns are ours, so only for this path).
+#[crate::probe::hit]
 pub fn spawn_loot(world: &mut World, e: Entity) {
     let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else {
         return;
@@ -205,6 +208,7 @@ pub fn spawn_loot(world: &mut World, e: Entity) {
 }
 
 /// port: LootContainer.GetLootCountdownTimeRemaining — −1 when no countdown runs.
+#[crate::probe::hit]
 fn countdown_remaining(world: &World, e: Entity) -> f32 {
     let now = world.resource::<crate::sim::SimTime>().seconds();
     running(world, e).map_or(-1.0, |c| c.left(now).max(0.0))
@@ -217,6 +221,7 @@ const MAX_COUNTDOWNS: u16 = 32;
 
 /// port: BasePlayer.Server_RequestLootCountdowns — admins and developers only: up to 32 entity
 /// ids, each loot container's remaining countdown (truncated to int) back to the sender.
+#[crate::probe::hit]
 pub fn request_loot_countdowns(world: &mut World, player: Entity, args: &[u8]) -> Result<(), rsf_net::NetError> {
     use crate::entity::player::{Player, flags};
     let Some((conn, net, admin)) = world.get::<Player>(player).and_then(|p| {
@@ -249,6 +254,7 @@ pub fn request_loot_countdowns(world: &mut World, player: Entity, args: &[u8]) -
 }
 
 /// port: LootContainer.Save (forDisk) — the countdown's remaining time while it runs.
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     if world.get::<LootInventory>(e).is_none() {
         return;

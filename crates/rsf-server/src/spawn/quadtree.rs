@@ -20,6 +20,7 @@ pub struct Node {
 
 impl ByteQuadtree {
     /// port: ByteQuadtree.UpdateValues — `base` is a square of side `size`, row-major.
+    #[crate::probe::hit]
     pub fn new(base: &[u8]) -> Self {
         let size = (base.len() as f32).sqrt().round() as usize;
         let levels_n = (size.max(1) as f32).log2().max(0.0).round() as usize + 1;
@@ -73,6 +74,7 @@ impl ByteQuadtree {
     }
 
     /// port: ByteQuadtree.Element.RandChild — an all-zero parent yields child 4 (NaN compares).
+    #[crate::probe::hit]
     pub fn rand_child(&self, n: Node, rng: &mut dyn SpawnRng) -> Node {
         let child = |dx: usize, dy: usize| Node {
             x: n.x * 2 + dx,
@@ -95,6 +97,7 @@ impl ByteQuadtree {
     }
 
     /// port: SpawnDistribution.SampleNode
+    #[crate::probe::hit]
     pub fn sample_leaf(&self, rng: &mut dyn SpawnRng) -> Node {
         let mut n = self.root();
         while n.level > 0 {

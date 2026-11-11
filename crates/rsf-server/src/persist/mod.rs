@@ -74,6 +74,7 @@ fn unix_now() -> f64 {
 
 /// port: SaveRestore.InitializeWipeId — `Guid.NewGuid().ToString("N")`: 32 hex digits. With a
 /// fixed `rsf.epoch` it is a function of the epoch alone.
+#[crate::probe::hit]
 fn new_wipe_id(epoch: f64, fixed: bool) -> String {
     use std::hash::{BuildHasher, BuildHasherDefault, DefaultHasher, RandomState};
     let hash = |v: u64| match fixed {
@@ -87,6 +88,7 @@ fn new_wipe_id(epoch: f64, fixed: bool) -> String {
 /// port: SaveRestore.Load's header part — `WipeId`, specials and `SaveCreatedTime` from the
 /// loaded save (`UtcNow` without one; `rsf.epoch` when set). Inserts [`Persist`]; runs before any
 /// entity spawns.
+#[crate::probe::hit]
 pub fn init(world: &mut World, cfg: &ServerConfig, save: Option<&SavFile>) {
     let boot = cfg.epoch.unwrap_or_else(unix_now);
     // `Epoch.Current` at sim time t is `epoch0 + t`; the sim starts at `rsf.clock`.
@@ -125,6 +127,7 @@ pub fn startup_save(cfg: &ServerConfig) -> Result<Option<SavFile>, crate::Error>
 
 /// port: SaveRestore.Save — the file, its backups shifted first; `false` (logged) without a
 /// path or on an IO error. Resets `TimeSinceLastSave`.
+#[crate::probe::hit]
 pub fn save_now(world: &mut World) -> bool {
     let now = world.resource::<SimTime>().seconds();
     let Some(p) = world.get_resource_mut::<Persist>().map(|mut p| {
@@ -150,6 +153,7 @@ pub fn save_now(world: &mut World) -> bool {
 }
 
 /// port: SaveRestore.SaveRegularly — checked once a second (Housekeeping).
+#[crate::probe::hit]
 pub fn save_regularly(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let due = world

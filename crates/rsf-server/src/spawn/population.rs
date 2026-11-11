@@ -57,6 +57,7 @@ impl Population {
     }
 
     /// port: DensitySpawnPopulation.GetTargetCount — `world_size` is `TerrainMeta.Size.x`.
+    #[crate::probe::hit]
     pub fn target_count(&self, world_size: f32, c: &SpawnConvars, players: u32) -> i32 {
         let mut area = world_size * world_size;
         if !self.def.scale_with_large_maps {
@@ -80,6 +81,7 @@ impl Population {
     }
 
     /// port: DensitySpawnPopulation.UpdateWeights
+    #[crate::probe::hit]
     pub fn update_weights(&mut self, target: i32) {
         let total: f32 = self.prefabs.iter().map(|p| p.weight).sum();
         let per_weight = (target as f32 / total).ceil() as i32;
@@ -94,6 +96,7 @@ impl Population {
     }
 
     /// port: DensitySpawnPopulation.TryTakeRandomPrefab — an index into `prefabs`.
+    #[crate::probe::hit]
     pub fn try_take_random_prefab(&mut self, ctx: &mut SpawnContext) -> Option<usize> {
         let mut r = ctx.rng.range_i(0, self.sum_to_spawn);
         for (i, n) in self.num_to_spawn.iter_mut().enumerate() {
@@ -108,6 +111,7 @@ impl Population {
     }
 
     /// port: DensitySpawnPopulation.ReturnPrefab
+    #[crate::probe::hit]
     pub fn return_prefab(&mut self, i: usize) {
         self.num_to_spawn[i] += 1;
         self.sum_to_spawn += 1;
@@ -118,6 +122,7 @@ impl Population {
     }
 
     /// port: SpawnPopulationBase.AvgSpawnCount
+    #[crate::probe::hit]
     pub fn avg_spawn_count(&self) -> i32 {
         let filled: Vec<i32> = self
             .spawn_counts
@@ -133,6 +138,7 @@ impl Population {
     }
 
     /// port: SpawnHandler.SpawnInitial
+    #[crate::probe::hit]
     pub fn spawn_initial(
         &mut self,
         ctx: &mut SpawnContext,
@@ -143,6 +149,7 @@ impl Population {
     }
 
     /// port: SpawnHandler.SpawnRepeating
+    #[crate::probe::hit]
     pub fn spawn_repeating(
         &mut self,
         ctx: &mut SpawnContext,
@@ -160,6 +167,7 @@ impl Population {
     }
 
     /// port: SpawnPopulationBase.Fill — the successful spawns, already counted in `distribution`.
+    #[crate::probe::hit]
     pub fn fill(
         &mut self,
         ctx: &mut SpawnContext,
@@ -193,6 +201,7 @@ impl Population {
     /// port: DensitySpawnPopulation.SubFill — clusters of `ClusterSizeMin..=Max` samples around one
     /// quadtree leaf, `numToFill * SpawnAttempts*` samples in all. A success is recorded in
     /// `distribution` (vanilla: `Spawnable.OnEnable` → `SpawnHandler.AddInstance`).
+    #[crate::probe::hit]
     pub fn sub_fill(
         &mut self,
         ctx: &mut SpawnContext,

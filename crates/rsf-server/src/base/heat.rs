@@ -51,6 +51,7 @@ pub fn attach(world: &mut World, e: Entity) {
 }
 
 /// port: EntityFlag_Toggle (flag On) — the triggers follow the flag.
+#[crate::probe::hit]
 pub fn sync(world: &mut World, e: Entity) {
     let on = flags::has(world, e, ON);
     if let Some(mut t) = world.get_mut::<TemperatureTrigger>(e) {

@@ -12,6 +12,7 @@ const TRUST_FLOOR: f32 = 60.0;
 
 /// port: LivestockAnimal.TrustOf — the stored seconds, or a housemate's floor
 /// (`HousemateCreditFor`: authed on the home cupboard, or teamed with a bonded acquaintance).
+#[crate::probe::hit]
 pub fn trust_of(world: &World, player: Entity, e: Entity) -> f32 {
     let acquaintances = super::familiarity::acquaintances(world, e);
     let userid = crate::teams::userid(world, player);
@@ -32,6 +33,7 @@ pub fn trust_of(world: &World, player: Entity, e: Entity) -> f32 {
 }
 
 /// port: LivestockAnimal.TrustsToHandle — `TrustOf ≥ Livestock.trustToLead`.
+#[crate::probe::hit]
 pub fn trusts_to_handle(world: &World, player: Entity, e: Entity) -> bool {
     trust_of(world, player, e) >= TRUST[2]
 }

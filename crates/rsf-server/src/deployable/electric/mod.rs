@@ -90,6 +90,7 @@ fn timer(t: Timer) -> super::Timer {
 /// port: IOEntity.Server_RequestData → SendAdditionalData (ElectricBattery's too: no charge) —
 /// `Client_ReceiveAdditionalData(currentEnergy, passthrough, 0, 0)` to the asker; unpowered,
 /// both 0.
+#[crate::probe::hit]
 fn server_request_data(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
     let _slot = r.i32().or_kick(rpc)?;
@@ -100,6 +101,7 @@ fn server_request_data(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: ElectricSwitch.RPC_Switch
+#[crate::probe::hit]
 fn rpc_switch(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let on = rpc.read().bool().or_kick(rpc)?;
     set_switch(world, rpc.target, on, &[]);
@@ -108,6 +110,7 @@ fn rpc_switch(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: ElectricSwitch.SetSwitch — `On` and `Busy` (local, plus `clear`), `UnBusy` in 0.5 s, an
 /// immediate update.
+#[crate::probe::hit]
 pub fn set_switch(world: &mut World, e: Entity, on: bool, clear: &[i32]) {
     if on == ctx::has(world, e, ON) {
         return;
@@ -122,6 +125,7 @@ pub fn set_switch(world: &mut World, e: Entity, on: bool, clear: &[i32]) {
 }
 
 /// port: ElectricSwitch.UnBusy
+#[crate::probe::hit]
 pub fn switch_unbusy(world: &mut World, e: Entity) {
     ctx::set(world, e, BUSY, false);
 }

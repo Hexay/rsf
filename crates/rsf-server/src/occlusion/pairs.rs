@@ -46,6 +46,7 @@ pub(super) struct Pair {
 }
 
 /// port: BasePlayer.ServerUpdateOcclusionParallel
+#[crate::probe::hit]
 pub fn update(world: &mut World) {
     if !world.get_resource::<Occlusion>().is_some_and(|o| o.convars.enabled) {
         return;
@@ -127,6 +128,7 @@ fn recalculate_positions(world: &mut World) -> Vec<Info> {
 /// seen within `POLL_RATE` stays visible untested, one that skips the test (close, outside the
 /// grid, an observer that sees all) is found, the rest are tested. Players that left the
 /// observer's view are forgotten (OcclusionLeavePlayersGroup).
+#[crate::probe::hit]
 fn gather_pairs(world: &mut World, infos: &[Info], observers: &[usize], now: f32) -> (Vec<Pair>, Vec<Pair>) {
     let convars = world.resource::<Occlusion>().convars.clone();
     let (mut to_check, mut found) = (Vec::new(), Vec::new());
@@ -184,6 +186,7 @@ fn gather_pairs(world: &mut World, infos: &[Info], observers: &[usize], now: f32
 
 /// port: BasePlayer.CustomShouldSkipServerOcclusion's distance half — either outside the grid,
 /// or closer than `MIN_DISTANCE` cells.
+#[crate::probe::hit]
 fn custom_should_skip(from: Option<Cell>, to: Option<Cell>) -> bool {
     let (Some(a), Some(b)) = (from, to) else {
         return true;
@@ -193,6 +196,7 @@ fn custom_should_skip(from: Option<Cell>, to: Option<Cell>) -> bool {
 
 /// port: BasePlayer.OcclusionLineOfSight(ReadOnlySpan, NativeArray) — no distance or
 /// outside-the-grid guard here: a sleeper is always traced, from (0,0,0) when it has no cell.
+#[crate::probe::hit]
 fn line_of_sight(occl: &mut Occlusion, from: &Info, to: &Info) -> bool {
     let (a, b) = (from.sub.unwrap_or_default(), to.sub.unwrap_or_default());
     let limits = occl.convars.limits;

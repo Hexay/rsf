@@ -29,6 +29,7 @@ fn v(p: &rsf_proto::generated::unityengine::Vector3) -> PVec3 {
 
 /// port: HeldEntity.UsingInfiniteAmmoCheat — an admin/developer whose client info sets
 /// `player.infiniteammo`.
+#[crate::probe::hit]
 pub fn infinite_ammo(world: &World, player: Entity) -> bool {
     let Some(p) = world.get::<Player>(player) else {
         return false;
@@ -44,6 +45,7 @@ pub fn infinite_ammo(world: &World, player: Entity) -> bool {
 
 /// port: BaseProjectile.CLProject (guards `FromOwner`, `IsActiveItem`, 64 repeated elements) —
 /// a decode failure is the handler throwing (kick "RPC Error in CLProject").
+#[crate::probe::hit]
 pub fn cl_project(
     world: &mut World,
     player: Entity,
@@ -148,6 +150,7 @@ pub fn cl_project(
 
 /// port: BaseProjectile.ScaleRepeatDelay — no weapon mods: `delay × internal burst scale`
 /// (`UsingInternalBurstMode`).
+#[crate::probe::hit]
 fn scale_repeat_delay(f: &WeaponFields, entity_flags: i32, delay: f32) -> f32 {
     let burst = f.is_burst_weapon && !burst_disabled(f, entity_flags);
     delay
@@ -159,12 +162,14 @@ fn scale_repeat_delay(f: &WeaponFields, entity_flags: i32, delay: f32) -> f32 {
 }
 
 /// port: BaseProjectile.IsBurstDisabled — `Reserved6 == defaultOn`.
+#[crate::probe::hit]
 fn burst_disabled(f: &WeaponFields, entity_flags: i32) -> bool {
     (entity_flags & BURST_TOGGLE != 0) == f.default_on
 }
 
 /// port: BaseProjectile.UpdateItemCondition — `0.25 + barrelConditionLoss` off the weapon item
 /// (no attachments yet); none under the infinite-ammo cheat.
+#[crate::probe::hit]
 fn update_item_condition(world: &mut World, w: Entity, barrel_loss: f32, infinite: bool) {
     if !infinite {
         owner_item_lose_condition(world, w, 0.25 + barrel_loss);
@@ -173,6 +178,7 @@ fn update_item_condition(world: &mut World, w: Entity, barrel_loss: f32, infinit
 
 /// port: BaseProjectile.ToggleFireMode (guards `IsActiveItem`, `CallsPerSecond(2)`) — only
 /// burst-eligible weapons (no burst mods yet: `isBurstWeapon`); `SendNetworkUpdate_Flags`.
+#[crate::probe::hit]
 pub fn toggle_fire_mode(world: &mut World, player: Entity, w: Entity) {
     let Some(f) = weapon_fields(world, w) else {
         return;

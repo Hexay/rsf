@@ -35,6 +35,7 @@ const ITEM_DESPAWN_QUICK: f32 = 30.0;
 const CONTAINER_MAX_MULTIPLIER: i32 = 24;
 
 /// port: Item.GetDespawnDuration
+#[crate::probe::hit]
 pub fn despawn_duration(world: &World, item: &Item) -> f32 {
     let defs = world.resource::<crate::truth::ItemDefinitions>();
     let mult = |i: &Item| defs.get(i.itemid).map_or(1, |d| d.despawn_multiplier.max(1));
@@ -46,6 +47,7 @@ pub fn despawn_duration(world: &World, item: &Item) -> f32 {
 }
 
 /// port: DroppedItem.ServerInit's `Invoke(IdleDestroy, GetDespawnDuration())`.
+#[crate::probe::hit]
 pub fn start_despawn(world: &mut World, e: Entity) {
     let Some(d) = world.get::<WorldItem>(e).map(|w| despawn_duration(world, &w.0)) else {
         return;
@@ -56,6 +58,7 @@ pub fn start_despawn(world: &mut World, e: Entity) {
 
 /// port: DroppedItem.IdleDestroy — `DestroyItem` (its held entity goes: ItemModEntity.OnRemove),
 /// then `Kill`. No buried-items registry.
+#[crate::probe::hit]
 pub fn idle_destroy(world: &mut World, e: Entity) {
     if let Some(item) = world.get::<WorldItem>(e).map(|w| w.0.clone()) {
         crate::building::pay::remove_item(world, &item);
@@ -65,6 +68,7 @@ pub fn idle_destroy(world: &mut World, e: Entity) {
 
 /// port: Item.Drop → CreateWorldObject + SetVelocity — a DroppedItem holding `item` at `pos`,
 /// falling with `velocity` (`item_physics`).
+#[crate::probe::hit]
 pub fn drop_moving(
     world: &mut World,
     item: Item,
@@ -117,6 +121,7 @@ pub fn drop_turned(
 /// port: Item.Drop's `AlignWorldModelOnDrop` — `Euler(WorldModelDropOffset) × Euler(0,
 /// LookRotation(velocity.normalized, up).eulerAngles.y, 0)`; `None`: Drop's own `rotation`
 /// (`default(Quaternion)`, which the transform takes as identity).
+#[crate::probe::hit]
 fn drop_rotation(world: &World, item: &Item, velocity: rsf_physics::Vec3) -> Option<rsf_physics::Quat> {
     use crate::math::unity::{euler, euler_angles, look_rotation, mul, normalized_v};
     let offset = world.resource::<crate::truth::ItemDefinitions>().get(item.itemid)?.drop_align?;
@@ -126,6 +131,7 @@ fn drop_rotation(world: &World, item: &Item, velocity: rsf_physics::Vec3) -> Opt
 
 /// port: Item.DropAtRest — `Drop(pos, zero)`, then `DroppedItem.SettleOnGround`. `rest`: where a
 /// recording's settled (the world model's collider bounds are not in the truth dump).
+#[crate::probe::hit]
 pub fn drop_at_rest(world: &mut World, item: Item, pos: Vec3, rest: Option<Vec3>) -> Option<Entity> {
     let e = drop(world, item, pos)?;
     settle_on_ground(world, e, rest);
@@ -139,6 +145,7 @@ const SETTLE_TRACE: f32 = 4.0;
 /// (`item_physics::MASK`); on a hit the pivot goes the collider's bounds-bottom depth above it
 /// (ours: the stand-in sphere's radius), the body stops (`BecomeInactive`: kinematic, so no
 /// position ticks) and `SendSettledPosition` sends the pose. No hit: it keeps falling.
+#[crate::probe::hit]
 fn settle_on_ground(world: &mut World, e: Entity, rest: Option<Vec3>) -> bool {
     let Some(from) = world.get::<Transform>(e).map(|t| t.position) else {
         return false;
@@ -161,6 +168,7 @@ fn settle_on_ground(world: &mut World, e: Entity, rest: Option<Vec3>) -> bool {
 
 /// port: ItemPickup.Spawn — a spawned (not loaded) pickup creates its item (`itemDef`, `amount`,
 /// `skinOverride`) and `InitializeItem`s it. `GetDespawnDuration` is infinite: no IdleDestroy.
+#[crate::probe::hit]
 pub fn spawn_pickup(world: &mut World, e: Entity) {
     if world.contains_resource::<crate::stability::LoadingSave>() || world.get::<WorldItem>(e).is_some() {
         return;
@@ -195,6 +203,7 @@ fn saved(world: &World, e: Entity) -> Option<rsf_proto::generated::protobuf::Ite
 }
 
 /// port: WorldItem.SendItemUpdate — ClientRPC `UpdateItem` {item} to the network group.
+#[crate::probe::hit]
 pub fn send_item_update(world: &mut World, e: Entity) {
     let Some(item) = saved(world, e) else {
         return;
@@ -207,6 +216,7 @@ pub fn send_item_update(world: &mut World, e: Entity) {
 }
 
 /// port: WorldItem.Save — `worldItem.item`.
+#[crate::probe::hit]
 pub fn save_world_item(world: &World, e: Entity, msg: &mut ProtoEntity) {
     msg.world_item = saved(world, e).map(|item| {
         Box::new(ProtoWorldItem {

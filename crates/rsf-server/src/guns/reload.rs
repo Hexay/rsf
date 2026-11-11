@@ -48,11 +48,13 @@ fn now(world: &World) -> f32 {
 }
 
 /// port: BaseProjectile.GetReloadCooldown
+#[crate::probe::hit]
 pub fn reload_cooldown(world: &World, w: Entity) -> f32 {
     (state(world, w).next_reload_time - now(world)).max(0.0)
 }
 
 /// port: BaseProjectile.HasReloadCooldown
+#[crate::probe::hit]
 pub fn has_reload_cooldown(world: &World, w: Entity) -> bool {
     now(world) < state(world, w).next_reload_time
 }
@@ -62,6 +64,7 @@ fn reload_idle(world: &World, w: Entity) -> f32 {
 }
 
 /// port: BaseProjectile.OnHeldChanged — the reload handshake restarts.
+#[crate::probe::hit]
 pub fn on_held_changed(world: &mut World, w: Entity) {
     if world.get::<ReloadState>(w).is_some() {
         set_state(world, w, |s| {
@@ -82,6 +85,7 @@ fn reject(world: &mut World, w: Entity) {
 }
 
 /// port: BaseProjectile.GetReloadDuration
+#[crate::probe::hit]
 fn reload_duration(world: &World, player: Entity, w: Entity) -> f32 {
     let (Some(f), Some(m)) = (weapon_fields(world, w), world.get::<Magazine>(w)) else {
         return 0.0;
@@ -99,6 +103,7 @@ fn reload_duration(world: &World, player: Entity, w: Entity) -> f32 {
 }
 
 /// port: BaseProjectile.StartReload (guard `IsActiveItem`)
+#[crate::probe::hit]
 pub fn start_reload(world: &mut World, player: Entity, w: Entity) {
     if !verify_client_rpc(world, player, w) {
         return reject(world, w);
@@ -122,6 +127,7 @@ pub fn start_reload(world: &mut World, player: Entity, w: Entity) {
 }
 
 /// port: BaseProjectile.Reload (guard `IsActiveItem`)
+#[crate::probe::hit]
 pub fn reload(world: &mut World, player: Entity, w: Entity) {
     if !verify_client_rpc(world, player, w) {
         return reject(world, w);
@@ -162,6 +168,7 @@ pub fn reload(world: &mut World, player: Entity, w: Entity) {
 
 /// port: BaseProjectile.ServerFractionalReloadInsert (guard `IsActiveItem`) — the vanilla
 /// fall-through: "too early" resets the handshake but still reaches the rate test.
+#[crate::probe::hit]
 pub fn fractional_insert(world: &mut World, player: Entity, w: Entity) {
     if !verify_client_rpc(world, player, w) {
         return reject(world, w);

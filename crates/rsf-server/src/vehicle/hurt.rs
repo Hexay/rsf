@@ -128,6 +128,7 @@ pub(crate) fn physics_stepped(world: &World) -> bool {
 
 /// port: TriggerBase.OnEntityEnter/Leave (each physics step) + OnObjects/OnEmpty
 /// (`InvokeRepeating(OnTick, 0, 1 / DamageTickRate)` while occupied) + TriggerHurtNotChild.OnTick.
+#[crate::probe::hit]
 pub fn frame(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let step = physics_step_due(world);
@@ -219,6 +220,7 @@ pub fn in_hurt_trigger(world: &World, player: Entity) -> bool {
 }
 
 /// port: TriggerHurtNotChild.IsInterested + the OnTick body for one occupant.
+#[crate::probe::hit]
 fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Entity, entered: f32, now: f32) {
     let mounted_here = world
         .get::<super::Mounted>(player)
@@ -284,6 +286,7 @@ fn in_parents(world: &World, player: Entity, host: Entity) -> bool {
 }
 
 /// port: GroundVehicle.GetSpeed — the pinned body's velocity along its forward.
+#[crate::probe::hit]
 fn speed(world: &World, e: Entity) -> f32 {
     let Some(v) = world.get::<Track>(e).and_then(Track::velocity) else { return 0.0 };
     let fwd = rotation_of(world, e).rotate(rsf_physics::v3(0.0, 0.0, 1.0));

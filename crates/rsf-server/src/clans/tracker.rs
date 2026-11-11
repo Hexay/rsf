@@ -24,6 +24,7 @@ pub struct Events {
 
 impl Events {
     /// port: ClanChangeTracker.ClanChanged
+    #[crate::probe::hit]
     pub fn clan_changed(&mut self, id: i64, sources: u32) {
         match self.changed.iter_mut().find(|(c, _)| *c == id) {
             Some((_, s)) => *s |= sources,
@@ -32,12 +33,14 @@ impl Events {
     }
 
     /// port: ClanChangeTracker.MembershipChanged
+    #[crate::probe::hit]
     pub fn membership_changed(&mut self, steam_id: u64, clan_id: i64) {
         self.membership.push((steam_id, clan_id));
     }
 }
 
 /// port: ClanChangeTracker.HandleEvents
+#[crate::probe::hit]
 pub fn handle_events(world: &mut World) {
     let ev = std::mem::take(&mut world.resource_mut::<Clans>().backend.events);
     for (id, _) in ev.changed {
@@ -55,6 +58,7 @@ pub fn handle_events(world: &mut World) {
 }
 
 /// port: ClanManager.OnClanChanged — one `Client_CurrentClanChanged` to every connected member.
+#[crate::probe::hit]
 fn on_clan_changed(world: &mut World, id: i64) {
     let Some(members) = world.resource::<Clans>().backend.try_get(id).map(|c| c.members.clone()) else {
         return;
@@ -68,6 +72,7 @@ fn on_clan_changed(world: &mut World, id: i64) {
 }
 
 /// port: ClanManager.SendClanInvitation
+#[crate::probe::hit]
 fn send_clan_invitation(world: &mut World, steam_id: u64, id: i64) {
     let (Some(p), Some(m)) = (connected(world, steam_id), manager(world)) else {
         return;
@@ -77,6 +82,7 @@ fn send_clan_invitation(world: &mut World, steam_id: u64, id: i64) {
 
 /// port: ClanChangeTracker.HandleMembershipChanged — the player's `clanId` (an immediate
 /// update), `Client_CurrentClanChanged` when connected. No achievements (community server).
+#[crate::probe::hit]
 fn membership_changed(world: &mut World, steam_id: u64, id: i64) {
     let Some(p) = crate::teams::find_player(world, steam_id) else {
         return;
@@ -94,6 +100,7 @@ fn membership_changed(world: &mut World, steam_id: u64, id: i64) {
 }
 
 /// port: BasePlayer.FindByID + IsConnected
+#[crate::probe::hit]
 pub fn connected(world: &World, steam_id: u64) -> Option<Entity> {
     crate::admin::find_by_id(world, steam_id).filter(|&e| world.get::<Player>(e).is_some_and(|p| p.owner.is_some()))
 }

@@ -17,6 +17,7 @@ pub struct LastPush(f32);
 /// port: BaseVehicle.RPC_WantsPush (MaxDistance 5) — not mounted, not pushed within 1 s,
 /// `CanPushNow` (engine off; a siege weapon not being pulled), a rigidbody of its own (not a car
 /// module); `false` for another RPC.
+#[crate::probe::hit]
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> bool {
     if name != world.resource::<StringPool>().get("RPC_WantsPush") || world.get::<super::Vehicle>(target).is_none() {
         return false;

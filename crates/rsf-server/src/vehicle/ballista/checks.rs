@@ -36,6 +36,7 @@ fn linecast(world: &World, a: Vec3, b: Vec3) -> bool {
 
 /// port: BallistaGun.HasGround + Cannon.HasGround (a Cannon's or Mortar's linecast from
 /// `middleGroundCheck` must miss first).
+#[crate::probe::hit]
 pub fn has_ground(world: &World, e: Entity, gun: &Gun, node: usize) -> bool {
     let c = chain(world, e, gun, node);
     let up = up_of(&c);
@@ -51,6 +52,7 @@ pub fn has_ground(world: &World, e: Entity, gun: &Gun, node: usize) -> bool {
 }
 
 /// port: BallistaGun.CanRotateInDirection (+ HasColliderBlockingRotation)
+#[crate::probe::hit]
 pub fn can_rotate_in_direction(world: &World, e: Entity, gun: &Gun, rotating_left: bool) -> bool {
     let p = probe::call(world, "BallistaGun.CanRotateInDirection", |w| {
         pose::probe_site(w, e, vec![("rotatingLeft", rotating_left.into())])
@@ -73,6 +75,7 @@ pub fn can_rotate_in_direction(world: &World, e: Entity, gun: &Gun, rotating_lef
 
 /// port: BallistaGun.MoveMountAnchor — snaps the anchor to ground found within half a metre of
 /// its prefab height.
+#[crate::probe::hit]
 pub fn move_mount_anchor(world: &World, e: Entity, gun: &mut Gun) {
     let _probe = probe::call(world, "BallistaGun.MoveMountAnchor", |w| {
         pose::probe_site(w, e, vec![
@@ -114,6 +117,7 @@ struct Sweep<'a> {
 
 impl Sweep<'_> {
     /// port: BallistaGun.TryRotate — its CheckRotationStep
+    #[crate::probe::hit]
     fn step(&self, from: f32, to: f32, padding: f32, remaining: u32) -> bool {
         let mid = ((wide(from) + wide(to)) * 0.5) as f32;
         let q = u::mul(u::slerp(self.start, self.target, mid), self.inverse_start);
@@ -129,6 +133,7 @@ impl Sweep<'_> {
     }
 
     /// port: BallistaGun.CheckBallistaBounds — no area check overlaps anything but the gun.
+    #[crate::probe::hit]
     fn clear(&self, at: Vec3, rot: Quat, padding: f32) -> bool {
         let Some(phys) = self.world.get_resource::<Physics>() else { return true };
         let amount = ((wide(padding) * 2.0) as f32 as f64 * 0.5) as f32;
@@ -144,6 +149,7 @@ impl Sweep<'_> {
 
 /// port: BallistaGun.TryRotate — without bounds checks the node takes `target`; with them the
 /// sweep is checked in arc steps of 2.5 cm and a blocked one stops at the last clear step.
+#[crate::probe::hit]
 pub fn try_rotate(world: &World, e: Entity, gun: &mut Gun, node: usize, target: Quat) -> bool {
     let local = gun.pose.local_rotation(&gun.def, node);
     let p = probe::call(world, "BallistaGun.TryRotate", |w| {
@@ -205,6 +211,7 @@ fn rider_eyes(world: &World, e: Entity, gun: &Gun, player: Entity) -> (Vec3, Vec
 
 /// port: BallistaGun.CanSeeFirePoint — eye centre → eyes → muzzle, each a `LineOfSightRadius`
 /// ignoring the gun.
+#[crate::probe::hit]
 pub fn can_see_fire_point(world: &World, e: Entity, player: Entity, radius: f32) -> bool {
     let Some(gun) = world.get::<Gun>(e) else { return false };
     let (center, eyes) = rider_eyes(world, e, gun, player);

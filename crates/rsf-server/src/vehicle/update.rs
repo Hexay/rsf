@@ -82,6 +82,7 @@ fn horse_stamina(world: &World, e: Entity) -> (f32, f32) {
 /// BaseSubmarine.UpdateClients, ModularCar.UpdateClients, DiverPropulsionVehicle.SendClientUpdate,
 /// RidableHorse.UpdateClients — the ram's always, a horse's while ridden (`IsLeading` is not
 /// ported), the others' only with a driver (a mounted rider for the DPV).
+#[crate::probe::hit]
 pub fn update_clients(world: &mut World, e: Entity) {
     let Some(kind) = world.get::<Vehicle>(e).map(|v| v.kind) else { return };
     let sends = match kind {
@@ -138,6 +139,7 @@ pub fn update_clients(world: &mut World, e: Entity) {
 }
 
 /// port: Compression.PackVector3ToInt(Vector3.zero, -1, 1) — 10 bits per axis, x high.
+#[crate::probe::hit]
 fn pack_neutral_inputs() -> i32 {
     let q = (0.5f32 * 1023.0) as i32;
     (q << 20) | (q << 10) | q

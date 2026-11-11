@@ -21,6 +21,7 @@ pub const OWNERSHIP_CRAFTED: &str = "ownership.crafted";
 
 /// port: ItemCrafter.GetScaledDuration — one level above the blueprint's halves the time, two
 /// or more quarter it. No tutorial islands.
+#[crate::probe::hit]
 pub fn scaled_duration(bp: &Blueprint, target_time: f32, workbench_level: f32) -> f32 {
     let over = workbench_level - bp.workbench_level() as f32;
     if over == 1.0 {
@@ -41,6 +42,7 @@ pub fn float_arg(v: f32) -> String {
 /// an unstarted one starts (`note.craft_start uid duration amount`; an admin with
 /// `craft.instant` gets 1 s); a due one crafts one item and restarts or leaves. Workbench
 /// upgrades (`GetCraftSpeedMultiplier`) are not modelled: the multiplier is 1.
+#[crate::probe::hit]
 pub fn server_update(world: &mut World, player: Entity) {
     let Some(head) = world
         .get::<ItemCrafter>(player)
@@ -119,6 +121,7 @@ fn with_crafter(world: &mut World, player: Entity, f: impl FnOnce(&mut ItemCraft
 /// `UseItem(num)` with the full remainder, kept), `note.craft_done uid 1 remaining`, then
 /// `GiveItem` with `note.inv itemid amount`, or dropped with `+amount`/`-amount` toasts. No
 /// skins, bench upgrades, achievements or missions.
+#[crate::probe::hit]
 fn finish_crafting(world: &mut World, player: Entity, bp: &Blueprint, task: &mut CraftTask) {
     task.amount -= 1;
     task.num_crafted += 1;
@@ -164,6 +167,7 @@ fn finish_crafting(world: &mut World, player: Entity, bp: &Blueprint, task: &mut
 }
 
 /// port: PlayerInventory.GiveItem from FinishCrafting, with its toasts.
+#[crate::probe::hit]
 fn give(world: &mut World, player: Entity, item: crate::item::Item, amount: i32) {
     let itemid = item.itemid;
     let rest = crate::gather::give::place(world, player, item, |c, defs, item| c.give(defs, item, None)).err();

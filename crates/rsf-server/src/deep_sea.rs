@@ -37,6 +37,7 @@ fn time_to_next_opening(world: &World, e: Entity) -> Option<f32> {
 }
 
 /// port: DeepSeaManager.SetTimeToNextOpening (the sync var's setter: a change queues it).
+#[crate::probe::hit]
 fn set_time_to_next_opening(world: &mut World, e: Entity, v: f32) {
     let Some(b) = sync_vars::bytes_mut(world, e).filter(|b| b.len() >= 12) else { return };
     if b[4..8] == v.to_le_bytes() {
@@ -56,6 +57,7 @@ fn pinned_runs(world: &World, e: Entity) -> Vec<f32> {
 /// port: DeepSeaManager.StartServerTick (ServerInit, or PostServerLoad of a loaded one). A
 /// replayed window's save was live: vanilla neither re-rolled the countdown nor restarted the
 /// invoke there, so its first run is on the grid of vanilla's first send.
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if !ctx::is(world, e, "DeepSeaManager") {
         return;
@@ -99,6 +101,7 @@ pub fn frame(world: &mut World) {
 }
 
 /// port: DeepSeaManager.ServerTick — the closed branch.
+#[crate::probe::hit]
 fn server_tick(world: &mut World, e: Entity) {
     if ctx::has(world, e, OPEN) || ctx::has(world, e, BUSY) {
         // TODO: the open state's TimeToWipe countdown, wipe steps and radiation volume.

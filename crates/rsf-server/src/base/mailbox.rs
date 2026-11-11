@@ -15,6 +15,7 @@ pub struct MailboxInput(pub ItemContainer);
 
 /// port: Mailbox.ServerInit (after `base.ServerInit`): `InputSlotCount` slots (the prefab's
 /// network form carries it), a fresh uid; a loaded one's from its record (`Mailbox.Load`).
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let is_mailbox = world
         .get::<crate::entity::Networkable>(e)
@@ -41,6 +42,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 }
 
 /// port: Mailbox.Save — `mailbox.inventory` (network and disk).
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     let Some(MailboxInput(c)) = world.get::<MailboxInput>(e) else { return };
     let m = msg.mailbox.get_or_insert_with(|| Box::new(Mailbox::default()));

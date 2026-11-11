@@ -18,6 +18,7 @@ const OCEAN_LEVEL: f32 = 0.0;
 
 /// port: FlameExplosive.Explode / ProjectileImpact — the surface normal: the impact's, else up
 /// (`forceUpForExplosion`) or backwards.
+#[crate::probe::hit]
 pub fn surface_normal(world: &World, e: Entity, f: &FlameFields) -> PVec3 {
     if let Some(n) = world.get::<super::Explosive>(e).and_then(|x| x.hit_normal) {
         return n;
@@ -33,6 +34,7 @@ pub fn surface_normal(world: &World, e: Entity, f: &FlameFields) -> PVec3 {
 /// with `blockCreateUnderwater`, each fireball spawns at the explosive, flung along a cone of
 /// `spreadAngle × spreadCurve(i/n)` at `Range(min, max) × velocityCurve(i/n × Range(1, 1.1))`.
 /// Deviation: `SetDelayedVelocity` applies 0.1 s after the spawn; ours from the spawn.
+#[crate::probe::hit]
 pub fn flame_explode(world: &mut World, e: Entity, f: &FlameFields) {
     let pos: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into());
     if f.block_create_underwater && pos.y < OCEAN_LEVEL {

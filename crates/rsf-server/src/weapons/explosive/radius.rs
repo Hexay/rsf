@@ -29,6 +29,7 @@ const WALLPAPER_SPLASH: f32 = 3.4;
 
 /// port: Vis.Entities — the entities owning a collider on `mask` within `radius`, once each (by
 /// net id: the overlap order is not Unity's).
+#[crate::probe::hit]
 pub fn vis_entities(world: &World, pos: PVec3, radius: f32, mask: i32) -> Vec<Entity> {
     let phys = world.resource::<Physics>();
     let mut hits = Vec::new();
@@ -71,6 +72,7 @@ fn hit(world: &World, e: Entity, damage: &[(usize, f32)], scale: f32) -> HitInfo
 
 /// port: BuildingBlock.RemoveWallpaper(0) and (1) — our blocks never carry wallpaper, so only
 /// what each side sends remains: `SendNetworkUpdateImmediate` and `RefreshSkin` to the group.
+#[crate::probe::hit]
 pub(crate) fn remove_wallpaper(world: &mut World, block: Entity) {
     let name = world.resource::<crate::truth::StringPool>().get("RefreshSkin");
     for _side in 0..2 {
@@ -116,6 +118,7 @@ fn is_combat(world: &World, e: Entity) -> bool {
 
 /// port: TimedExplosive.Explode's damage — around `ExplosionCenter` (its bounds' centre; no
 /// vehicles or ballistas).
+#[crate::probe::hit]
 pub fn damage(world: &mut World, e: Entity, f: &ExplosiveFields) {
     let center = center_point(world, e);
     let only_parent = world.get::<Explosive>(e).is_some_and(|x| x.only_damage_parent);

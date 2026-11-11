@@ -41,6 +41,7 @@ impl Default for MoveOpts {
 
 impl Containers {
     /// port: PlayerInventory.FindItemByUID (main, belt, wear)
+    #[crate::probe::hit]
     pub fn find(&self, uid: u64) -> Option<(usize, usize)> {
         self.0
             .iter()
@@ -53,6 +54,7 @@ impl Containers {
     }
 
     /// port: PlayerInventory.FindContainer
+    #[crate::probe::hit]
     pub fn container_of_uid(&self, uid: u64) -> Option<usize> {
         self.0.iter().position(|c| c.uid == uid)
     }
@@ -65,6 +67,7 @@ impl Containers {
     }
 
     /// port: Item.CanStack — `a` is the stack, `b` the incoming item.
+    #[crate::probe::hit]
     pub fn can_stack(
         &self,
         defs: &ItemDefinitions,
@@ -77,6 +80,7 @@ impl Containers {
     }
 
     /// port: Item.CanMoveTo — no item contents in M2, so never its own child container.
+    #[crate::probe::hit]
     fn can_move_to(
         &self,
         defs: &ItemDefinitions,
@@ -92,6 +96,7 @@ impl Containers {
     }
 
     /// port: BasePlayer.GetIdealSlot — clothing only. TODO the wearable-conflict slot.
+    #[crate::probe::hit]
     fn ideal_slot(&self, defs: &ItemDefinitions, to: usize, item: &Item) -> i32 {
         let def = defs.get(item.itemid);
         if self.0[to].flags & super::container_flags::CLOTHING != 0
@@ -105,6 +110,7 @@ impl Containers {
     /// port: Item.MoveToContainer — true when the item moved, stacked or swapped. A loose
     /// item that does not move comes back in `Err`. Player containers have no `maxStackSize`,
     /// so the container-limit splits never apply.
+    #[crate::probe::hit]
     pub fn move_to_container(
         &mut self,
         defs: &ItemDefinitions,

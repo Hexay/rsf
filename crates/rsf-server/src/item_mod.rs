@@ -26,6 +26,7 @@ fn item_of(world: &World, player: Entity, uid: u64) -> Option<Item> {
 
 /// port: Item.ServerCommand — the item mods' half: `ItemModMenuOption.ServerCommand` (the
 /// option's `commandName`, then its target's `CanDoAction` / `DoAction`).
+#[crate::probe::hit]
 pub fn server_command(world: &mut World, player: Entity, uid: u64, command: &str) {
     let pinned = if command == "consume" { crate::gather::pins::take_consume(world) } else { None };
     let Some(itemid) = item_of(world, player, uid).map(|i| i.itemid) else {
@@ -45,6 +46,7 @@ pub fn server_command(world: &mut World, player: Entity, uid: u64, command: &str
 }
 
 /// port: ItemModConsume.DoAction on `player`'s item `uid`, unchecked (`Food.Consume`).
+#[crate::probe::hit]
 pub fn do_consume(world: &mut World, player: Entity, uid: u64) {
     let Some(itemid) = item_of(world, player, uid).map(|i| i.itemid) else {
         return;
@@ -62,6 +64,7 @@ struct Target {
 }
 
 /// port: ItemModConsume.DoAction on an item in a vessel's contents (`liquid::drink`).
+#[crate::probe::hit]
 pub fn consume_content(world: &mut World, player: Entity, parent: u64, uid: u64, def: &ConsumeDef) {
     do_action(world, player, Target { parent: Some(parent), uid }, def, None);
 }
@@ -76,6 +79,7 @@ fn target_item(world: &World, player: Entity, t: Target) -> Option<Item> {
 
 /// port: Item.UseItem on a content item — the stack shrinks, an empty one is removed; the parent
 /// item's container is dirtied (`ItemContainer.MarkDirty` → `parent.MarkDirty`).
+#[crate::probe::hit]
 pub(crate) fn use_content(world: &mut World, player: Entity, parent: u64, uid: u64, n: i32) {
     let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
         return;
@@ -99,6 +103,7 @@ pub(crate) fn use_content(world: &mut World, player: Entity, parent: u64, uid: u
 
 /// port: ItemModConsume.CanDoAction — never mounted, so only `PlayerMetabolism.CanConsume`:
 /// more than a second since the last (no water: the head is never underwater).
+#[crate::probe::hit]
 pub fn can_consume(world: &World, player: Entity) -> bool {
     let now = world.resource::<SimTime>().seconds();
     world
@@ -110,6 +115,7 @@ pub fn can_consume(world: &World, player: Entity) -> bool {
 /// effects (`metabolism::consume`), the products, then the item used (or its condition lost).
 /// No missions or modifiers. `pinned`: a replay's products for this action (`gather::pins`),
 /// which replace the `Random.Range` rolls.
+#[crate::probe::hit]
 fn do_action(world: &mut World, player: Entity, t: Target, def: &ConsumeDef, pinned: Option<&[(i32, i32)]>) {
     let Some(item) = target_item(world, player, t) else {
         return;
@@ -128,12 +134,14 @@ fn do_action(world: &mut World, player: Entity, t: Target, def: &ConsumeDef, pin
 
 /// port: ItemModConsume.DoAction on an item in no container (`CollectibleEntity.DoPickup`
 /// eating): nothing is left to use up.
+#[crate::probe::hit]
 pub fn consume_loose(world: &mut World, player: Entity, item: &Item, def: &ConsumeDef) {
     consume_effects(world, player, item, def, None);
 }
 
 /// port: ItemModConsume.DoAction on an item of an entity's container (`LiquidContainer.SVDrink`):
 /// the amount the caller uses up, `None` when nothing was eaten.
+#[crate::probe::hit]
 pub fn consume_from(world: &mut World, player: Entity, item: &Item, def: &ConsumeDef) -> Option<f32> {
     consume_effects(world, player, item, def, None)
 }

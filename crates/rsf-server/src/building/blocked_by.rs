@@ -20,6 +20,7 @@ const DROPPED_ITEM_NAME: &str = "Dropped item";
 
 /// port: ConstructionErrors.GetBlockedByErrorFromCollider — `None` leaves `NotEnoughSpace`.
 // TODO: ColliderInfo_Pipe ("Blocked by industrial piping"): pipe colliders are not baked.
+#[crate::probe::hit]
 pub fn blocked_by_error(cx: &Cx, hit: &DeployHit) -> Option<String> {
     match hit {
         DeployHit::PreventBuilding(m) | DeployHit::EntityPrevent(_, m) if !m.is_empty() => {
@@ -38,6 +39,7 @@ pub fn blocked_by_error(cx: &Cx, hit: &DeployHit) -> Option<String> {
 }
 
 /// port: ConstructionErrors.GetBlockedByErrorFromEntity
+#[crate::probe::hit]
 fn blocked_by_entity(cx: &Cx, e: Entity) -> Option<String> {
     translated_name(cx, e)
         .filter(|n| !n.is_empty())
@@ -46,6 +48,7 @@ fn blocked_by_entity(cx: &Cx, e: Entity) -> Option<String> {
 
 /// port: ConstructionErrors.GetTranslatedNameFromEntity — English names. TODO: `BaseNPC2` and
 /// `HumanNPC` display names (not in the truth dump), a seat's horse parent, a held entity's item.
+#[crate::probe::hit]
 fn translated_name(cx: &Cx, e: Entity) -> Option<String> {
     let w = cx.world;
     let prefab = w.get::<Networkable>(e)?.prefab_id;
@@ -82,6 +85,7 @@ fn translated_name(cx: &Cx, e: Entity) -> Option<String> {
 
 /// port: SprayCan.GetItemDefinitionForEntity (no redirects) — a combat entity's pickup item, else
 /// its repair item: the display name.
+#[crate::probe::hit]
 fn item_for_entity<'w>(w: &'w World, p: &crate::truth::PrefabInfo) -> Option<&'w str> {
     if !p.is("BaseCombatEntity") {
         return None;

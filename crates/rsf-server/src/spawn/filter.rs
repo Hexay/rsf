@@ -26,11 +26,13 @@ impl Default for SpawnFilter {
 
 impl SpawnFilter {
     /// port: SpawnFilter.GetFactor(Vector3,bool,float)
+    #[crate::probe::hit]
     pub fn factor_world(&self, layers: &TerrainLayers, x: f32, z: f32) -> f32 {
         self.factor(layers, layers.normalize(x), layers.normalize(z))
     }
 
     /// port: SpawnFilter.GetFactor(float,float,bool,float) — `checkTopologyRadius` 0 only.
+    #[crate::probe::hit]
     pub fn factor(&self, layers: &TerrainLayers, norm_x: f32, norm_z: f32) -> f32 {
         // TODO: TerrainMeta.PlacementMap.GetBlocked (monument placement blockers) — never blocked.
         let (any, all, not) = (self.topology_any, self.topology_all, self.topology_not);
@@ -59,6 +61,7 @@ impl SpawnFilter {
     }
 
     /// port: SpawnFilter.Test(float,float)
+    #[crate::probe::hit]
     pub fn test(&self, layers: &TerrainLayers, norm_x: f32, norm_z: f32) -> bool {
         self.factor(layers, norm_x, norm_z) > 0.5
     }

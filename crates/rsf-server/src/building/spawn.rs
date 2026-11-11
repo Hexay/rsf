@@ -44,6 +44,7 @@ fn is(world: &World, prefab: u32, t: &str) -> bool {
 
 /// port: Planner.SpawnConstruction (+ Construction.CreateConstruction's AttachToBuilding and
 /// the ServerInit parts placement owns) — `None` for a prefab the truth dump lacks.
+#[crate::probe::hit]
 pub fn spawn_construction(
     world: &mut World,
     c: &Arc<Construction>,

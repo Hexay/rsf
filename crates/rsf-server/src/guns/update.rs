@@ -50,6 +50,7 @@ pub fn frame_slack(world: &World) -> (f32, f32) {
 }
 
 /// port: BasePlayer.OnProjectileUpdate (guard `FromOwner`) — a decode failure kicks.
+#[crate::probe::hit]
 pub fn on_projectile_update(
     world: &mut World,
     player: Entity,
@@ -233,6 +234,7 @@ fn speed_window(
 
 /// port: BasePlayer.OnProjectileRicochet (guard `FromOwner`) — counts the ricochet; updates
 /// and attacks of a ricocheted projectile are refused afterwards.
+#[crate::probe::hit]
 pub fn on_projectile_ricochet(
     world: &mut World,
     player: Entity,

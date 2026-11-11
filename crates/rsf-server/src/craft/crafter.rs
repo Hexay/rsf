@@ -53,6 +53,7 @@ pub fn crafting_stackable(defs: &ItemDefinitions, itemid: i32) -> i32 {
 
 /// port: ItemCrafter.CanCraft(ItemBlueprint,int,bool) — no eras (`Era.None` allows every item),
 /// no restraints. At most 8 crafting stacks queued; then every ingredient in main + belt.
+#[crate::probe::hit]
 pub fn can_craft(world: &World, player: Entity, bp: &Blueprint, amount: i32) -> bool {
     let defs = world.resource::<ItemDefinitions>();
     let stack = crafting_stackable(defs, bp.itemid);
@@ -78,6 +79,7 @@ pub fn can_craft(world: &World, player: Entity, bp: &Blueprint, amount: i32) -> 
 
 /// port: ItemCrafter.CraftItem — not asleep; `CanCraft`; the next task uid; the ingredients
 /// collected (unless `free`; never broken ones); queued; `note.craft_add uid itemid amount skin`.
+#[crate::probe::hit]
 pub fn craft_item(
     world: &mut World,
     player: Entity,
@@ -133,6 +135,7 @@ pub fn craft_item_with(
 }
 
 /// port: ItemCrafter.SendToOwner — `note.craft_add` for every queued task, cancelled ones too.
+#[crate::probe::hit]
 pub fn send_to_owner(world: &mut World, player: Entity) {
     let connected = world
         .get::<Player>(player)
@@ -152,6 +155,7 @@ pub fn send_to_owner(world: &mut World, player: Entity) {
 
 /// port: ItemCrafter.CollectIngredients — `CollectedForCrafting` has no subject for the
 /// default blueprints' ingredients (TODO ItemModEntity/ItemModContainer ingredients).
+#[crate::probe::hit]
 fn collect_ingredients(
     world: &mut World,
     player: Entity,
@@ -181,6 +185,7 @@ fn collect_ingredients(
 
 /// port: ItemCrafter.CancelTask — marks the task cancelled, `note.craft_done uid 0`, and moves
 /// every taken item back to main (dropped, with a negative `note.inv`, if main refuses it).
+#[crate::probe::hit]
 pub fn cancel_task(world: &mut World, player: Entity, task_uid: i32) -> bool {
     let Some(mut crafter) = world.get::<ItemCrafter>(player).cloned() else {
         return false;
@@ -230,6 +235,7 @@ fn refund_item(world: &mut World, player: Entity, item: Item) {
 }
 
 /// port: ItemCrafter.CancelBlueprint — the first live task for `itemid`.
+#[crate::probe::hit]
 pub fn cancel_blueprint(world: &mut World, player: Entity, itemid: i32) -> bool {
     let uid = world.get::<ItemCrafter>(player).and_then(|c| {
         c.queue
@@ -241,6 +247,7 @@ pub fn cancel_blueprint(world: &mut World, player: Entity, itemid: i32) -> bool 
 }
 
 /// port: ItemCrafter.CancelAll
+#[crate::probe::hit]
 pub fn cancel_all(world: &mut World, player: Entity) {
     let uids: Vec<i32> = world
         .get::<ItemCrafter>(player)
@@ -252,6 +259,7 @@ pub fn cancel_all(world: &mut World, player: Entity) {
 }
 
 /// port: ItemCrafter.FastTrackTask — the task jumps the queue; the one in progress restarts.
+#[crate::probe::hit]
 pub fn fast_track_task(world: &mut World, player: Entity, task_uid: i32) -> bool {
     let Some(mut crafter) = world.get::<ItemCrafter>(player).cloned() else {
         return false;

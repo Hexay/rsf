@@ -19,6 +19,7 @@ pub const CLIENT_RECEIVE_MARKERS: u32 = 2_807_226_359;
 pub const SIGNAL_GESTURE: i32 = 12;
 
 /// port: BaseEntity.ClientRPC(RpcTarget,MemoryStream) (RpcTarget.Player) — `u64 entity, u32 name`, then raw args.
+#[crate::probe::hit]
 pub fn client_rpc(outbox: &mut Outbox, conn: ConnId, entity: NetId, name_id: u32, args: Vec<u8>) {
     let msg = RpcMessage {
         entity: entity.0,
@@ -30,6 +31,7 @@ pub fn client_rpc(outbox: &mut Outbox, conn: ConnId, entity: NetId, name_id: u32
 
 /// port: BaseEntity.ClientRPC(RpcTarget,…) (RpcTarget.NetworkGroup) — every subscriber of the
 /// entity's group.
+#[crate::probe::hit]
 pub fn rpc_to_group(
     world: &mut bevy_ecs::world::World,
     e: bevy_ecs::entity::Entity,
@@ -58,6 +60,7 @@ pub fn rpc_to_group(
 
 /// port: BaseEntity.SignalBroadcast(Signal,string,Connection) — `SignalFromServerEx(int, string,
 /// ulong source userid)` to the group, unreliable and immediate.
+#[crate::probe::hit]
 pub fn signal_broadcast(
     world: &mut bevy_ecs::world::World,
     e: bevy_ecs::entity::Entity,
@@ -74,6 +77,7 @@ pub fn signal_broadcast(
 
 /// port: BaseEntity.SignalBroadcast(Signal,Connection) — `SignalFromServer(int, ulong source
 /// userid)` to the group, unreliable and immediate.
+#[crate::probe::hit]
 pub fn signal_broadcast_no_arg(world: &mut bevy_ecs::world::World, e: bevy_ecs::entity::Entity, signal: i32, source: u64) {
     let mut args = signal.to_le_bytes().to_vec();
     args.extend(source.to_le_bytes());
@@ -106,6 +110,7 @@ fn send_signal(world: &mut bevy_ecs::world::World, e: bevy_ecs::entity::Entity, 
 }
 
 /// port: ConsoleSystem.BuildCommand — each argument quoted (`QuoteSafe`).
+#[crate::probe::hit]
 pub fn build_command(cmd: &str, args: &[String]) -> String {
     let mut s = cmd.to_owned();
     for a in args {
@@ -116,6 +121,7 @@ pub fn build_command(cmd: &str, args: &[String]) -> String {
 }
 
 /// port: BasePlayer.Command → ConsoleNetwork.SendClientCommand (the player's connection).
+#[crate::probe::hit]
 pub fn command(
     world: &mut bevy_ecs::world::World,
     player: bevy_ecs::entity::Entity,
@@ -126,6 +132,7 @@ pub fn command(
 }
 
 /// port: BasePlayer.Command(string) — a command line sent as built, no argument quoting.
+#[crate::probe::hit]
 pub fn raw_command(
     world: &mut bevy_ecs::world::World,
     player: bevy_ecs::entity::Entity,

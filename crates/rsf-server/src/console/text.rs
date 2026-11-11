@@ -1,6 +1,7 @@
 //! Reply formatting shared by console commands: durations and `TextTable`.
 
 /// port: NumberExtensions.FormatSecondsLong(long) — the unit steps are float divisions, floored.
+#[crate::probe::hit]
 pub fn format_seconds_long(s: i64) -> String {
     let minutes = (s as f32 / 60.0).floor();
     let hours = (minutes / 60.0).floor();
@@ -47,6 +48,7 @@ impl TextTable {
 
     /// port: TextTable.ToJson — `[{title: value, …}]`, compact; cells of the `raw` columns are
     /// written unquoted (`stringify: false` numbers), the rest as JSON strings.
+    #[crate::probe::hit]
     pub fn to_json(&self, raw: &[usize]) -> String {
         let rows: Vec<String> = self
             .rows

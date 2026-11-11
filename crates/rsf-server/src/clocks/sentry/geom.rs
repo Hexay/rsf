@@ -90,6 +90,7 @@ fn gun(world: &World, e: Entity, rig: &Rig, aim: Vec3) -> (Vec3, Quat) {
 }
 
 /// port: NPCAutoTurret.GetCenterMuzzle — (position, forward).
+#[crate::probe::hit]
 pub fn center_muzzle(world: &World, e: Entity, rig: &Rig, aim: Vec3) -> (Vec3, Vec3) {
     let (pitch, q) = gun(world, e, rig, aim);
     (pitch + unity::rotate(q, rig.center), unity::rotate(q, unity::FORWARD))

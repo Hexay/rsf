@@ -28,6 +28,7 @@ pub struct DecayState {
 
 /// port: DecayEntity.ServerInit (the decay part) — every placed decay entity with a `Decay`
 /// attribute. Called by `lifecycle::server_init`.
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if world.get::<crate::building::Decay>(e).is_none() {
         return;
@@ -47,6 +48,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 }
 
 /// port: DecayEntity.ResetUpkeepTime
+#[crate::probe::hit]
 pub fn reset_upkeep_time(world: &mut World, e: Entity) {
     if let Some(mut s) = world.get_mut::<DecayState>(e) {
         s.upkeep_timer = 0.0;
@@ -63,6 +65,7 @@ fn block_grade(world: &World, e: Entity) -> Option<i32> {
 }
 
 /// port: BaseCombatEntity.MaxHealth — a block's grade health, else the prefab's start health.
+#[crate::probe::hit]
 pub fn max_health(world: &World, e: Entity) -> f32 {
     if let (Some(b), Some(p)) = (world.get::<Block>(e), world.get::<Placed>(e)) {
         return p
@@ -79,6 +82,7 @@ pub fn max_health(world: &World, e: Entity) -> f32 {
 
 /// port: DecayEntity.GetBuildingPrivilege — the building's dominating cupboard (a block never
 /// looks further: `CanReturnEmptyBuildingPrivilege`), else the nearest by its bounds.
+#[crate::probe::hit]
 pub fn entity_privilege(world: &World, e: Entity) -> Option<Entity> {
     let building = building_id(world, e);
     if building != 0 {
@@ -92,6 +96,7 @@ pub fn entity_privilege(world: &World, e: Entity) -> Option<Entity> {
 }
 
 /// port: DecayEntity.DecayTick / BuildingPrivlidge.DecayTick
+#[crate::probe::hit]
 pub fn decay_tick(world: &mut World, e: Entity, force: bool) {
     if world.get::<Privilege>(e).is_some() && !privilege_decay_tick(world, e) {
         return;
@@ -133,6 +138,7 @@ pub fn recorded_on_decay(world: &mut World, e: Entity, delta: f32, variance: Opt
 
 /// port: BuildingPrivlidge.DecayTick's own part — group upkeep, follow the nearby block's
 /// building or be destroyed without one (`Kill(Gib)`), `EnsurePrimary`. `false`: destroyed.
+#[crate::probe::hit]
 fn privilege_decay_tick(world: &mut World, e: Entity) -> bool {
     recalculate_group_upkeep(world, e);
     match crate::building::manager::nearby_building_block(world, e) {
@@ -159,6 +165,7 @@ fn privilege_decay_tick(world: &mut World, e: Entity) -> bool {
 
 /// port: Decay.ShouldDecay (BuildingBlockDecay / BuildingGradeDecay / DeployableDecay). No
 /// network group is `restricted` here.
+#[crate::probe::hit]
 fn should_decay(world: &World, e: Entity, k: DecayKind) -> bool {
     let upkeep = world.resource::<ServerConfig>().upkeep.upkeep;
     match k {
@@ -185,6 +192,7 @@ fn has_parent(world: &World, e: Entity) -> bool {
 
 /// port: DecayEntity.OnDecay — no prefab has `DecayPoint`s, which only count with `decay.upkeep`
 /// off.
+#[crate::probe::hit]
 fn on_decay(world: &mut World, e: Entity, k: DecayKind, delta: f32) {
     let now = world.resource::<SimTime>().seconds();
     let Some(mut s) = world.get::<DecayState>(e).copied() else {
@@ -260,6 +268,7 @@ fn heal(
 
 /// port: BaseCombatEntity.Hurt(float, DamageType.Decay, attacker, useProtection) through the
 /// shared hurt path; a death runs `OnDied` (a storage's items, the debris, `Kill(Gib)`).
+#[crate::probe::hit]
 pub fn hurt_decay(world: &mut World, e: Entity, amount: f32, attacker: Option<Entity>, use_protection: bool) {
     let at: Vec3 = crate::entity::bounds::position(world, e).unwrap_or(v3(0.0, 0.0, 0.0));
     let decay = crate::truth::fields::damage_type("Decay").unwrap_or(19);

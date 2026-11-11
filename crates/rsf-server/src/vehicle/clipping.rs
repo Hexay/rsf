@@ -23,6 +23,7 @@ fn clip(world: &World, e: Entity) -> Option<SeatClip> {
 
 /// port: BaseMountable.GetClipCheckMask / BaseVehicle.GetClipCheckMask (never flipped here,
 /// `physics.treecollision` on) / RidableHorse.GetClipCheckMask
+#[crate::probe::hit]
 fn clip_check_mask(world: &World, this: Entity, c: &SeatClip) -> i32 {
     let Some(info) = prefab(world, this) else { return MOUNTABLE_MASK };
     if !info.is("BaseVehicle") {
@@ -34,6 +35,7 @@ fn clip_check_mask(world: &World, this: Entity, c: &SeatClip) -> i32 {
 
 /// port: BaseMountable.IsSeatClipping(BaseMountable) — `this`'s check (a seat's own, or its
 /// vehicle's for one of its mount points) on `mountable`'s eye-to-seat line.
+#[crate::probe::hit]
 pub fn is_seat_clipping(world: &World, this: Entity, mountable: Entity) -> bool {
     let base_body = clip(world, this).is_some_and(|c| {
         c.checks && !(c.vehicle_clipping && prefab(world, this).is_some_and(|i| i.is("BaseVehicle")))

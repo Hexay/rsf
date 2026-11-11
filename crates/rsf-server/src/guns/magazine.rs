@@ -47,6 +47,7 @@ pub fn ammo_def(world: &World, itemid: i32) -> Option<AmmoDef> {
 
 /// port: BaseProjectile.ServerInit → Magazine.ServerInit — a built-in size sets the capacity; the
 /// prefab's contents and ammo type stay.
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, weapon: Entity) {
     let Some(f) = weapon_fields(world, weapon) else {
         return;
@@ -75,6 +76,7 @@ pub fn server_init(world: &mut World, weapon: Entity) {
 
 /// port: Item.Save's `ammoCount` — `contents + 1` for a gun's held entity, a flamethrower's
 /// `ammo + 1`, 0 otherwise.
+#[crate::probe::hit]
 pub fn item_ammo_count(world: &World, held: u64) -> i32 {
     let Some(&e) = world.resource::<NetIndex>().0.get(&NetId(held)) else {
         return 0;
@@ -88,6 +90,7 @@ pub fn item_ammo_count(world: &World, held: u64) -> i32 {
 
 /// port: BaseProjectile.SetAmmoCount — `contents = n`, then `GetItem().MarkDirty()` (the
 /// container's next `UpdatedItemContainer` carries the new `ammoCount`).
+#[crate::probe::hit]
 pub fn set_ammo_count(world: &mut World, weapon: Entity, n: i32) {
     if let Some(mut m) = world.get_mut::<Magazine>(weapon) {
         m.contents = n;
@@ -108,6 +111,7 @@ pub fn set_ammo_count(world: &mut World, weapon: Entity, n: i32) {
 }
 
 /// port: BaseProjectile.ModifyAmmoCount
+#[crate::probe::hit]
 pub fn modify_ammo_count(world: &mut World, weapon: Entity, delta: i32) {
     let n = world.get::<Magazine>(weapon).map_or(0, |m| m.contents);
     set_ammo_count(world, weapon, n + delta);
@@ -115,6 +119,7 @@ pub fn modify_ammo_count(world: &mut World, weapon: Entity, delta: i32) {
 
 /// port: ArrowWeapon.ForceSendMagazine / BaseLauncher.ForceSendMagazine — bows, crossbows and
 /// launchers send their magazine to everyone (the base override is spectators only).
+#[crate::probe::hit]
 fn force_send(world: &World, e: Entity) -> bool {
     world
         .get::<Networkable>(e)
@@ -125,6 +130,7 @@ fn force_send(world: &World, e: Entity) -> bool {
 /// port: BaseProjectile.Save (network) + Magazine.Save — the magazine to the owner (or
 /// `force_send`; spectators are not modelled); an ammo-less magazine saves contents and ammo
 /// type 0.
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(m) = world.get::<Magazine>(e) else {
         return;

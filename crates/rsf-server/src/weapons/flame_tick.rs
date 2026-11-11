@@ -25,6 +25,7 @@ const FIREBALL_MASK: i32 = 1_084_293_377;
 
 /// port: FlameThrower.FlameTick (the repeating invoke, `at` its due time) — no owner: nothing,
 /// but it keeps ticking.
+#[crate::probe::hit]
 pub fn flame_tick(world: &mut World, w: Entity, at: f32) {
     let next = at + TICK_RATE - world.resource::<SimTime>().seconds();
     schedule(world, w, Invoke::FlameTick, next);

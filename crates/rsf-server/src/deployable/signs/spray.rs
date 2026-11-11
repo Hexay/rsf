@@ -48,6 +48,7 @@ fn set_busy(world: &mut World, can: Entity, delay: f32) {
 }
 
 /// port: SprayCan.ClearBusy
+#[crate::probe::hit]
 pub fn clear_busy(world: &mut World, can: Entity) {
     let a = ctx::set_local(world, can, BUSY, false);
     let b = ctx::set_local(world, can, RESERVED1, false);
@@ -59,6 +60,7 @@ pub fn clear_busy(world: &mut World, can: Entity) {
 /// port: SprayCan.Server_SetEntityColour — `Busy` for 0.1 s, then a building block within 4 m
 /// takes the colour (`SetCustomColour`: immediate update and `RefreshSkin`). Colour-changing
 /// entity components are not ported.
+#[crate::probe::hit]
 pub fn set_entity_colour(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
     let id = r.u64().or_kick(rpc)?;
@@ -84,6 +86,7 @@ pub fn set_entity_colour(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 /// port: SprayCan.CreateSpray — `Client_ChangeSprayColour(-1)`, `Busy` for `SprayCooldown`, then
 /// a decal within 4.5 m of the can, facing out of the surface, holding a share of the can's
 /// ownership (`OnDeployed`); the can loses `ConditionLossPerSpray`.
+#[crate::probe::hit]
 pub fn create_spray(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if ctx::has(world, rpc.target, BUSY) {
         return Ok(());
@@ -144,6 +147,7 @@ fn flying(world: &World, player: Entity) -> bool {
 /// port: SprayCan.ChangeItemSkin with ValidateReskin's toasts — in the air, an unowned skin.
 /// Line of sight, monuments, `CanBeReskinned` and the reskin itself (skin 0 on a deployable)
 /// are not ported.
+#[crate::probe::hit]
 pub fn change_item_skin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
     let id = r.u64().or_kick(rpc)?;
@@ -161,6 +165,7 @@ pub fn change_item_skin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: SprayCan.ChangeWallpaper — `HasWallpaper(side)` is tested before any toast, and no
 /// block of ours carries wallpaper (wallpaper placement is not ported): nothing happens.
+#[crate::probe::hit]
 pub fn change_wallpaper(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
     r.u64().or_kick(rpc)?;
@@ -171,6 +176,7 @@ pub fn change_wallpaper(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: SprayCan.BeginFreehandSpray — `CanSprayFreehand` needs the freehand unlock item, which
 /// no player of ours owns: always refused.
+#[crate::probe::hit]
 pub fn begin_freehand_spray(_world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     rpc.reject("CanSprayFreehand");
     Ok(())
@@ -178,6 +184,7 @@ pub fn begin_freehand_spray(_world: &mut World, rpc: &Rpc) -> Result<(), RpcErro
 
 /// port: WallpaperPlanner.SERVER_SwitchMode — a new mode 1..3: `CLIENT_SwitchMode(skin, mode)`
 /// to the group (no update). Every category skin is 0: tool skins need owned skins.
+#[crate::probe::hit]
 pub fn switch_mode(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if crate::entity::held::owner_player(world, rpc.target) != Some(rpc.player) {
         return Ok(());
@@ -194,6 +201,7 @@ pub fn switch_mode(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin — category 0..3 and skin 0 (else an
 /// unowned skin): an update and `CLIENT_ChangeSkin(skin, mode)` to the group.
+#[crate::probe::hit]
 pub fn change_tool_skin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
     let skin = r.i32().or_kick(rpc)?;

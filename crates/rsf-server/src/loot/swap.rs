@@ -12,6 +12,7 @@ use crate::truth::ItemDefinitions;
 /// port: Item.MoveToContainer (swap) — `uid` (all of it) from `src`'s container into the player's
 /// container `to` at `slot`. `false` when it is no swap (empty slot, a stackable match) and the
 /// caller's stack/move path runs; `true` when the swap ran or `CanMoveTo` refused it.
+#[crate::probe::hit]
 pub fn from_loot(world: &mut World, player: Entity, src: Entity, uid: u64, to: usize, slot: i32) -> bool {
     let Some(item) = world.get::<LootInventory>(src).and_then(|c| c.0.find(uid).map(|i| c.0.items[i].clone())) else {
         return false;
@@ -70,6 +71,7 @@ pub fn from_loot(world: &mut World, player: Entity, src: Entity, uid: u64, to: u
 /// split first: the part takes a free slot of its own container (no stacking, no swap; none free
 /// and it merges back) and swaps from there. `false` when it is no swap (a free slot, a stackable
 /// match); `true` when the swap ran or was refused.
+#[crate::probe::hit]
 pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, uid: u64, slot: i32, amount: i32) -> bool {
     let Some((from, item)) = world.get::<PlayerInventory>(player).and_then(|inv| {
         let (c, i) = inv.containers.find(uid)?;

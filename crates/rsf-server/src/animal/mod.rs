@@ -29,6 +29,7 @@ pub fn is(world: &World, e: Entity) -> bool {
 /// `State_Dead.OnStateEnter`: the corpse when its type has one, else `Kill`. The death clip
 /// (`PlayDeathAnim`, whose length lives in the prefab's FSM, not in the truth dump) is skipped:
 /// the corpse drops at once, as for a state without one. No achievements, stats or life story.
+#[crate::probe::hit]
 pub fn on_died(world: &mut World, e: Entity, _info: &HitInfo) {
     if !corpse::start_ragdoll(world, e) {
         crate::entity::kill::kill(world, e);

@@ -30,6 +30,7 @@ pub struct Grid {
 
 impl Grid {
     /// port: ServerOcclusion.SetupGrid — the dimensions for a `size` m map, nothing blocked.
+    #[crate::probe::hit]
     pub fn empty(size: u32) -> Self {
         let s = size as f32;
         let ceil = |v: f32, r: f32| ((v / r).ceil() as i32).max(1);
@@ -44,6 +45,7 @@ impl Grid {
 
     /// port: ServerOcclusion.ReadGridFromFile — `i32 count, bool includeRocks`, then per chunk
     /// `i32 bitLength` and `(bitLength + 7) / 8` bytes.
+    #[crate::probe::hit]
     pub fn read(size: u32, bytes: &[u8]) -> Result<Self, String> {
         let mut g = Self::empty(size);
         let mut r = Reader(bytes);
@@ -67,6 +69,7 @@ impl Grid {
     }
 
     /// port: ServerOcclusion.GetSubGrid(Vector3) — `None` outside, or at the (0,0,0) default.
+    #[crate::probe::hit]
     pub fn sub_grid(&self, p: Vec3) -> Option<Cell> {
         let axis = |v: f32, a: f32| (v / SUB + a / SUB).round_ties_even() as i32;
         let c = [axis(p.x, self.axis[0]), axis(p.y, self.axis[1]), axis(p.z, self.axis[2])];
@@ -74,12 +77,14 @@ impl Grid {
     }
 
     /// port: ServerOcclusionJobs.GridDefinition.IsValidSubGrid
+    #[crate::probe::hit]
     pub fn valid(&self, c: Cell) -> bool {
         (0..3).all(|i| c[i] >= 0 && c[i] < self.subs[i])
     }
 
     /// port: ServerOcclusionJobs.GridDefinition.IsBlocked — the chunk index is vanilla's
     /// `z·X·Y + y·Z + x` (it multiplies y by the z count; equal to X on square maps).
+    #[crate::probe::hit]
     pub fn is_blocked(&self, c: Cell) -> bool {
         if !self.valid(c) {
             return false;
@@ -94,6 +99,7 @@ impl Grid {
     }
 
     /// port: ServerOcclusion.SubGrid.GetIndex — the line-of-sight cache key.
+    #[crate::probe::hit]
     pub fn index(&self, c: Cell) -> i32 {
         c[2] * self.subs[0] * self.subs[1] + c[1] * self.subs[0] + c[0]
     }

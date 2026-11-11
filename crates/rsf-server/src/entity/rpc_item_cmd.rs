@@ -18,6 +18,7 @@ const DROP_LOS_MASK: i32 = 1_218_519_041;
 /// refuse; drop needs the feet→eyes line of sight (unless mounted or parented), splits a
 /// partial amount, then the `drop_item` gesture. Any other command comes back as
 /// `(item uid, command)`: the caller runs `Item.ServerCommand`, then `ServerUpdate`.
+#[crate::probe::hit]
 pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Option<(u64, String)>> {
     if crate::combat::wounded::is_wounded(world, player) {
         return Ok(None);
@@ -102,6 +103,7 @@ fn drop_blocked(world: &World, player: Entity) -> bool {
 }
 
 /// port: BasePlayer.GetDropPosition — `eyes.position`.
+#[crate::probe::hit]
 fn eyes(world: &World, player: Entity) -> Vec3 {
     super::bounds::eyes_position(world, player).into()
 }

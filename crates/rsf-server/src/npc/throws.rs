@@ -17,6 +17,7 @@ use crate::weapons::flight::Body;
 /// port: ThrownWeapon.ServerThrow — `prefabToThrow` at the NPC's eyes, `SetCreatorEntity`, then
 /// `Spawn` (`TimedExplosive.ServerInit`: the fuse). Pinned: the pose (vanilla's first snapshot,
 /// its velocity aimed by the AI) and, when vanilla's stream has it, the explosion's time.
+#[crate::probe::hit]
 pub fn throw(world: &mut World, thrower: Entity, p: &ThrowPin) {
     let id = NetId(p.uid);
     if world.resource::<NetIndex>().0.contains_key(&id) {

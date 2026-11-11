@@ -29,6 +29,7 @@ fn viewer_userid(world: &World, info: SaveInfo) -> u64 {
 
 /// port: BuildingPrivlidge.Save (network branch; `GetOrUpdateProtectedMinutes` reads the cache
 /// `refresh_protected_minutes` keeps). Called from `entity::save::save`.
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(p) = world.get::<Privilege>(e) else {
         return;

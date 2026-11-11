@@ -26,6 +26,7 @@ fn net_id(world: &World, e: Entity) -> NetworkableId {
 /// `storageUnitInstance`, VehicleModuleCamper.Spawn's `activeLocker`/`activeBbq`/`activeStorage`,
 /// and an unattached module's `FirstSocketIndex = -1` — after `e`'s template children spawned
 /// (`kids`, in spawn order). Skips a loaded entity.
+#[crate::probe::hit]
 pub fn link(world: &mut World, e: Entity, kids: &[Entity]) {
     if world.get::<DiskOnly>(e).is_some() {
         return;
@@ -75,6 +76,7 @@ pub fn link(world: &mut World, e: Entity, kids: &[Entity]) {
 }
 
 /// port: BaseVehicle.Save (forDisk) of a spawned vehicle: the mount points whose seat lives.
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let (true, Some(MountPointSeats(seats))) = (info.for_disk, world.get::<MountPointSeats>(e)) else {
         return;

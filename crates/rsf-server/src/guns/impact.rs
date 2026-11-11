@@ -31,6 +31,7 @@ pub fn calls_impact(integrity: f32, hits: i32) -> bool {
 }
 
 /// port: ItemModProjectile.ServerProjectileHit — the subclass's spawn first, then each mod.
+#[crate::probe::hit]
 pub fn server_projectile_hit(world: &mut World, ammo: &AmmoDef, info: &HitInfo) {
     if let Some(s) = &ammo.impact_spawn {
         crate::weapons::fireball::create_on_impact(world, s, info);
@@ -41,6 +42,7 @@ pub fn server_projectile_hit(world: &mut World, ammo: &AmmoDef, info: &HitInfo) 
 }
 
 /// port: BaseEntity.IsVisibleAndCanSeeLegacy — both ways to the centre, else to the closest point.
+#[crate::probe::hit]
 fn visible_both_ways(world: &World, e: Entity, p: PVec3) -> bool {
     let both = |t: PVec3| visible_from(world, e, p, t, f32::INFINITY) && visible_from(world, e, t, p, f32::INFINITY);
     both(crate::entity::bounds::center_point(world, e)) || both(closest_point(world, e, p))
@@ -48,6 +50,7 @@ fn visible_both_ways(world: &World, e: Entity, p: PVec3) -> bool {
 
 /// port: ItemModProjectileRadialDamage.ServerProjectileHit — no shields or seismic sensors;
 /// `ShouldSingleHitSharedParentEntity` is only true under boats, which are not modelled.
+#[crate::probe::hit]
 fn radial_damage(world: &mut World, r: &RadialDamage, info: &HitInfo) {
     let pos = info.hit_position_world;
     if let Some(fx) = &r.effect {

@@ -13,6 +13,7 @@ use bevy_ecs::prelude::*;
 use crate::entity::player::{Player, flags};
 
 /// port: PlayerInventory.ServerUpdate's `crafting.ServerUpdate(delta)` — awake players only.
+#[crate::probe::hit]
 pub fn inventory_tick(world: &mut World, player: Entity) {
     let awake = world
         .get::<Player>(player)

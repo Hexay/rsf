@@ -66,6 +66,7 @@ pub fn restored(world: &mut World, e: Entity) {
 /// port: BasePlayer.Save for a viewer that is not its owner, from its disk record: name, userid,
 /// belt and wear (no main), model state, no skin overrides; `mortarCooldown` is stamped per send
 /// (`npc::save`). Metabolism, life stories, modifiers and the crafter are owner or disk only.
+#[crate::probe::hit]
 pub fn network_player(e: &mut ProtoEntity) {
     let Some(disk) = e.base_player.take() else { return };
     let inventory = disk.inventory.map(|mut i| {

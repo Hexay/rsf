@@ -74,6 +74,7 @@ impl Default for DamageTypes {
 
 impl DamageTypes {
     /// port: Rust.DamageTypeList.Add(List<DamageTypeEntry>)
+    #[crate::probe::hit]
     pub fn add(&mut self, entries: &[(usize, f32)]) {
         for &(t, a) in entries {
             self.0[t] += a;
@@ -81,6 +82,7 @@ impl DamageTypes {
     }
 
     /// port: Rust.DamageTypeList.Total — NaN and infinities are skipped.
+    #[crate::probe::hit]
     pub fn total(&self) -> f32 {
         self.0.iter().filter(|a| a.is_finite()).sum()
     }
@@ -90,16 +92,19 @@ impl DamageTypes {
     }
 
     /// port: Rust.DamageTypeList.Has
+    #[crate::probe::hit]
     pub fn has(&self, t: usize) -> bool {
         self.0[t] > 0.0
     }
 
     /// port: Rust.DamageTypeList.Scale
+    #[crate::probe::hit]
     pub fn scale(&mut self, t: usize, f: f32) {
         self.0[t] *= f;
     }
 
     /// port: Rust.DamageTypeList.ScaleAll
+    #[crate::probe::hit]
     pub fn scale_all(&mut self, f: f32) {
         for a in &mut self.0 {
             *a *= f;
@@ -107,6 +112,7 @@ impl DamageTypes {
     }
 
     /// port: Rust.DamageTypeList.GetMajorityDamageType — ties go to the later type.
+    #[crate::probe::hit]
     pub fn majority(&self) -> usize {
         let mut best = (0, 0.0);
         for (t, &a) in self.0.iter().enumerate() {
@@ -118,11 +124,13 @@ impl DamageTypes {
     }
 
     /// port: Rust.DamageTypeList.IsMeleeType
+    #[crate::probe::hit]
     pub fn is_melee_type(&self) -> bool {
         matches!(self.majority(), damage::BLUNT | damage::SLASH | damage::STAB)
     }
 
     /// port: Rust.DamageTypeList.IsBleedCausing
+    #[crate::probe::hit]
     pub fn is_bleed_causing(&self) -> bool {
         matches!(
             self.majority(),
@@ -132,6 +140,7 @@ impl DamageTypes {
 }
 
 /// port: Rust.DamageTypeEx.IsConsideredAnAttack
+#[crate::probe::hit]
 pub fn is_considered_an_attack(t: usize) -> bool {
     t != damage::DECAY && t != damage::COLLISION
 }

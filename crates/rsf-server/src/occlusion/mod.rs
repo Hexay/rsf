@@ -71,6 +71,7 @@ impl Occlusion {
     }
 
     /// port: ServerOcclusion.GetCachedVisibility / CacheVisibility (unordered key, first wins)
+    #[crate::probe::hit]
     fn cached_los(&mut self, a: Cell, b: Cell, compute: impl FnOnce(&Grid) -> bool) -> bool {
         let (ia, ib) = (self.grid.index(a), self.grid.index(b));
         let key = (ia.min(ib), ia.max(ib));
@@ -104,6 +105,7 @@ pub struct OcclusionState {
 
 /// port: ServerOcclusion.SetupGrid — the grid `rsf.occlusion` names; a missing file leaves
 /// nothing blocked (vanilla would generate one; we cannot: rock colliders carry no tags).
+#[crate::probe::hit]
 pub fn install(world: &mut World) {
     let (convars, map) = {
         let cfg = world.resource::<ServerConfig>();
@@ -134,17 +136,20 @@ pub fn install(world: &mut World) {
 
 /// port: BasePlayer.SupportsServerOcclusion — not a bot (`userID < 10000000`); NPC players are
 /// not simulated.
+#[crate::probe::hit]
 pub fn supports(p: &Player) -> bool {
     p.userid >= 10_000_000
 }
 
 /// port: BasePlayer.OcclusionGetCachedVisibility — `(this, ent)` net ids in this frame's cache.
+#[crate::probe::hit]
 pub fn cached_visibility(world: &World, this: u64, ent: u64) -> bool {
     world.get_resource::<Occlusion>().is_some_and(|o| o.frame.contains(&(this, ent)))
 }
 
 /// port: BasePlayer.ShouldNetworkTo's occlusion half (OcclusionGetCachedVisibility) for a
 /// player `target`; a held entity asks for its owner (BaseEntity.ShouldNetworkTo's inherit).
+#[crate::probe::hit]
 pub fn network_to(world: &World, target: Entity, viewer: Entity) -> bool {
     let target = crate::entity::held::owner_player(world, target).unwrap_or(target);
     if target == viewer {

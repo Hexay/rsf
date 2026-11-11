@@ -52,6 +52,7 @@ fn edit_invokes(world: &mut World, player: Entity, edit: impl FnOnce(&mut TeamIn
 }
 
 /// port: BasePlayer.ClearTeam
+#[crate::probe::hit]
 pub fn clear_team(world: &mut World, player: Entity) {
     own_rpc(world, player, "CLIENT_ClearTeam", Vec::new());
     world.entity_mut(player).insert(NetworkDirty);
@@ -64,6 +65,7 @@ pub fn pending_invite(world: &mut World, player: Entity, leader_name: &str, lead
 }
 
 /// port: BasePlayer.UpdateTeam — `ClearTeam` when the team is gone, else `TeamUpdate`.
+#[crate::probe::hit]
 pub fn update_team(world: &mut World, player: Entity, team: u64) {
     world.entity_mut(player).insert(NetworkDirty);
     if find(world, team).is_none() {
@@ -80,6 +82,7 @@ fn connected(world: &World, e: Entity) -> bool {
 /// port: BasePlayer.TeamUpdate(bool) — the team as this player sees it; a full update first
 /// refreshes every other member found, then the leader. No tutorials, achievements, map notes
 /// or pings.
+#[crate::probe::hit]
 pub fn team_update(world: &mut World, player: Entity, full: bool) {
     let team_id = current_team(world, player);
     if MAX_TEAM_SIZE == 0 || !connected(world, player) || team_id == 0 {
@@ -136,6 +139,7 @@ fn member(world: &World, userid: u64, found: Option<Entity>) -> PlayerTeamTeamMe
 
 /// port: BasePlayer.PlayerInit's pending invite — a player in no team with an invite whose
 /// leader is found hears it again.
+#[crate::probe::hit]
 pub fn on_player_init(world: &mut World, player: Entity) {
     if current_team(world, player) != 0 {
         return;
@@ -155,6 +159,7 @@ pub fn on_player_init(world: &mut World, player: Entity) {
 }
 
 /// port: BasePlayer.EnterGame's `Invoke(DelayedTeamUpdate, 1f)`.
+#[crate::probe::hit]
 pub fn on_enter_game(world: &mut World, player: Entity) {
     let at = world.resource::<SimTime>().seconds() + FIRST;
     edit_invokes(world, player, |i| i.delayed = Some(at));
@@ -162,6 +167,7 @@ pub fn on_enter_game(world: &mut World, player: Entity) {
 
 /// port: BasePlayer.EndSleeping's `InvokeRandomized(TeamUpdate, 1f, 4f, 1f)` (StartSleeping
 /// cancels it: [`frame`] drops it from a sleeper).
+#[crate::probe::hit]
 pub fn on_end_sleeping(world: &mut World, player: Entity) {
     if MAX_TEAM_SIZE > 0 {
         let at = world.resource::<SimTime>().seconds() + FIRST;

@@ -122,6 +122,7 @@ impl VisibilityGrid {
 
     /// port: NetworkVisibilityGrid.PositionToLayer — no deep sea or cave overrides yet (TODO).
     /// Where vanilla throws (`get_id_throws`, tools/fuzz: y = 1e30) the top layer takes it.
+    #[crate::probe::hit]
     pub fn position_to_layer(&self, pos: Vec3, terrain_y: f32, range: NetworkRange) -> usize {
         if pos.y >= self.dungeons_threshold {
             let i = self.dungeon_layer(pos.y);
@@ -142,6 +143,7 @@ impl VisibilityGrid {
     }
 
     /// port: NetworkVisibilityGrid.GetID
+    #[crate::probe::hit]
     pub fn group_id(&self, pos: Vec3, terrain_y: f32, range: NetworkRange) -> u32 {
         let li = self.position_to_layer(pos, terrain_y, range);
         let Some(l) = self.layer(li) else {
@@ -156,6 +158,7 @@ impl VisibilityGrid {
     }
 
     /// port: NetworkVisibilityGrid.DeconstructGroupId
+    #[crate::probe::hit]
     pub fn deconstruct(&self, id: u32) -> (i32, i32, usize) {
         let g = id.wrapping_sub(self.start_id);
         (
@@ -171,11 +174,13 @@ impl VisibilityGrid {
     }
 
     /// port: NetworkVisibilityGrid.IsGroupIdSpecial
+    #[crate::probe::hit]
     pub fn is_special(&self, id: u32) -> bool {
         id < self.start_id || id >= ROOM_GROUP_START
     }
 
     /// port: NetworkVisibilityGrid.Layer.SetupGroup — the cell's bounds and `restricted`.
+    #[crate::probe::hit]
     fn bounds(&self, id: u32) -> Option<(Vec3, Vec3, bool)> {
         let (x, y, li) = self.deconstruct(id);
         let l = self.layer(li)?;
@@ -197,6 +202,7 @@ impl VisibilityGrid {
 
     /// port: NetworkVisibilityGrid.IsInside — hysteresis: stay while within `switchTolerance`
     /// (a squared distance, compared unsquared, as vanilla does).
+    #[crate::probe::hit]
     pub fn is_inside(&self, id: u32, pos: Vec3, terrain_y: f32, range: NetworkRange) -> bool {
         if id >= ROOM_GROUP_START || self.is_special(id) {
             return false;
@@ -226,17 +232,20 @@ impl VisibilityGrid {
     }
 
     /// port: NetworkVisibilityGrid.GetVisibleFromFar (no override convars, no deep sea radius)
+    #[crate::probe::hit]
     pub fn visible_from_far(&self, id: u32) -> Vec<u32> {
         self.visible_from(id, self.radius_far)
     }
 
     /// port: NetworkVisibilityGrid.GetVisibleFromNear (no override convar)
+    #[crate::probe::hit]
     pub fn visible_from_near(&self, id: u32) -> Vec<u32> {
         self.visible_from(id, self.radius_near)
     }
 
     /// port: NetworkVisibilityGrid.GetVisibleFrom, with GetGlobalNetworkGroups first. Order is
     /// vanilla's `ListHashSet` insertion order: it decides the GroupEnter order.
+    #[crate::probe::hit]
     pub fn visible_from(&self, id: u32, radius: i32) -> Vec<u32> {
         let mut out = vec![GLOBAL_GROUP];
         if !self.is_special(id) {
@@ -278,6 +287,7 @@ impl VisibilityGrid {
     }
 
     /// port: NetworkVisibilityGrid.ConvertLayerCoords
+    #[crate::probe::hit]
     fn convert_layer_coords(
         &self,
         src: &Layer,

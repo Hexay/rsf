@@ -56,6 +56,7 @@ impl Hub {
     }
 
     /// port: Listener.SendMessage — a full or closed queue drops the client.
+    #[crate::probe::hit]
     pub fn send(&self, id: i32, json: Arc<str>) {
         let mut clients = lock(&self.clients);
         if clients.get(&id).is_some_and(|c| c.out.try_send(json).is_err()) {
@@ -64,6 +65,7 @@ impl Hub {
     }
 
     /// port: Listener.BroadcastMessage
+    #[crate::probe::hit]
     pub fn broadcast(&self, json: Arc<str>) {
         lock(&self.clients).retain(|_, c| c.out.try_send(json.clone()).is_ok());
     }
@@ -73,6 +75,7 @@ impl Hub {
     }
 
     /// port: Listener.BanIP — saves the ban and kicks every connected client inside it.
+    #[crate::probe::hit]
     pub fn ban(&self, net: IpNetwork) {
         self.bans().ban(net);
         let kicked: Vec<IpAddr> = {
