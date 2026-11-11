@@ -21,7 +21,7 @@ fn a_take_ours_lacks_is_missing_and_the_rest_pairs() {
 fn a_take_only_ours_makes_is_extra() {
     let v = [t(10, A), t(11, C)];
     let o = [t(10, A), t(11, O), t(12, C)];
-    assert_eq!(align(&v, &o), vec![Op::Pair(0, 0), Op::Extra(1), Op::Pair(2, 2)]);
+    assert_eq!(align(&v, &o), vec![Op::Pair(0, 0), Op::Extra(1), Op::Pair(1, 2)]);
 }
 
 #[test]
