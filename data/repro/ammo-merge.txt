@@ -1,0 +1,18 @@
+# botfarm repro script (docs/net/REPRO.md): pairs of boxed-ammo stacks dropped onto each other.
+# Each pair merges in DroppedItem.OnDroppedOn (the touch pair's actor 0 is absorbed); rifle 20+20
+# and shotgun 10+10 cross a worldModelOverrides size and re-drop, pistol 10+10 does not.
+give -1211166256 40
+give 785728077 20
+give -1685290200 20
+drop -1211166256 20
+wait 2000
+drop -1211166256 20
+wait 3000
+drop 785728077 10
+wait 2000
+drop 785728077 10
+wait 3000
+drop -1685290200 10
+wait 2000
+drop -1685290200 10
+wait 4000

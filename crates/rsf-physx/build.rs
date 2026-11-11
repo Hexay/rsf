@@ -11,6 +11,34 @@ const MODULES: &[&str] = &[
 ];
 const SKIP_DIRS: &[&str] = &["windows", "gpu", "device", "neon"];
 
+/// Unity's broadphase pairing (cpp/bvh_broadphase.cpp): AABBManager::finalizeUpdate hands the
+/// broadphase the boxes rsfpx_bvh_boxes returns. Compiled from a patched copy in OUT_DIR.
+const BP_FILE: &str = "lowlevelaabb/src/BpAABBManager.cpp";
+const BP_DECL: &str = "#include \"foundation/PxBounds3.h\"\nvoid rsfpx_bvh_boxes(const void*, const physx::PxBounds3*, const float*, const unsigned*, const unsigned*, unsigned, const unsigned*, unsigned, unsigned, const physx::PxBounds3**, const float**);\n";
+const BP_PATCH: &[(&str, &str)] = &[
+    (
+        "const BroadPhaseUpdateData updateData(",
+        "const PxBounds3* rsfBounds = mBoundsArray.begin(); const PxReal* rsfCd = mContactDistance.begin();\n\trsfpx_bvh_boxes(this, rsfBounds, rsfCd, reinterpret_cast<const PxU32*>(mGroups.begin()), mAddedHandles.begin(), mAddedHandles.size(), mUpdatedHandles.begin(), mUpdatedHandles.size(), mBoundsArray.getCapacity(), &rsfBounds, &rsfCd);\n\tconst BroadPhaseUpdateData updateData(",
+    ),
+    ("mBoundsArray.begin(), mGroups.begin(),", "rsfBounds, mGroups.begin(),"),
+    ("mContactDistance.begin(), mBoundsArray.getCapacity(),", "rsfCd, mBoundsArray.getCapacity(),"),
+];
+
+/// Writes the patched BP_FILE into `out` and swaps it into `cpp`.
+fn patch_broadphase(source: &Path, out: &Path, cpp: &mut [PathBuf]) {
+    let orig = source.join(BP_FILE);
+    let mut text = std::fs::read_to_string(&orig).unwrap();
+    for (find, with) in BP_PATCH {
+        assert_eq!(text.matches(find).count(), 1, "{BP_FILE}: patch anchor {find:?} not unique");
+        text = text.replacen(find, with, 1);
+    }
+    let patched = out.join("BpAABBManager.rsf.cpp");
+    std::fs::write(&patched, format!("{BP_DECL}{text}")).unwrap();
+    for p in cpp.iter_mut().filter(|p| **p == orig) {
+        *p = patched.clone();
+    }
+}
+
 fn walk(dir: &Path, cpp: &mut Vec<PathBuf>, inc: &mut Vec<PathBuf>) {
     let mut entries: Vec<_> = std::fs::read_dir(dir).unwrap().flatten().map(|e| e.path()).collect();
     entries.sort();
@@ -49,7 +77,16 @@ fn main() {
     // Linux device code: only the unix variants.
     cpp.push(source.join("physx/src/device/linux/PhysXIndicatorLinux.cpp"));
     inc.push(source.join("physx/src/device"));
+    let out = PathBuf::from(std::env::var("OUT_DIR").unwrap());
+    patch_broadphase(&source, &out, &mut cpp);
+    // cpp/core/: our code PhysX itself calls, compiled into the core (the shim links before it).
+    let core_own = manifest.join("cpp/core/bvh_broadphase.cpp");
+    let core_own_text = std::fs::read_to_string(&core_own).unwrap();
+    cpp.push(core_own);
 
+    // `PHYSX_FLAGS`: extra compiler flags for codegen experiments (part of the core's rebuild key).
+    println!("cargo:rerun-if-env-changed=PHYSX_FLAGS");
+    let extra = std::env::var("PHYSX_FLAGS").unwrap_or_default();
     let build = || {
         let mut b = cc::Build::new();
         b.cpp(true)
@@ -71,6 +108,9 @@ fn main() {
         ] {
             b.flag(f);
         }
+        for f in extra.split_whitespace() {
+            b.flag(f);
+        }
         b
     };
     let mut shim: Vec<PathBuf> = std::fs::read_dir(manifest.join("cpp")).unwrap().flatten().map(|e| e.path()).collect();
@@ -79,9 +119,8 @@ fn main() {
     build().files(&shim).compile("rsfphysx_shim");
     // PhysX itself (~4 min) only when OUT_DIR has no copy built from this source path; the shim
     // links first so its references resolve against it.
-    let out = PathBuf::from(std::env::var("OUT_DIR").unwrap());
     let stamp = out.join("physx-core.stamp");
-    let key = src.display().to_string();
+    let key = format!("{}\n{extra}\n{BP_DECL}{BP_PATCH:?}\n{core_own_text}", src.display());
     if std::fs::read_to_string(&stamp).ok().as_deref() != Some(key.as_str()) || !out.join("librsfphysx_core.a").is_file() {
         build().files(&cpp).compile("rsfphysx_core");
         std::fs::write(&stamp, key).unwrap();

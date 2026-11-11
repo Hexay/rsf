@@ -217,8 +217,8 @@ shorts themselves, and terr-slope17's exact replay confirms it.
   AK com far from the origin and inertia under non-uniform lossy scale. Next probe: dump
   `rb.worldCenterOfMass` and the collider's `localToWorldMatrix` for rotated drops at several
   positions, or read Unity's shape-pose code in `UnityPlayer.so` (`tools/il2cpp` Ghidra setup).
-- **25° friction ulps**: 50 ulp at the first full contact, end error 1e-7 m. Candidates: Unity
-  fork patches in patch friction, or `frictionOffsetThreshold`/`solverOffsetSlop`. Cheap to leave.
+- **25° friction ulps**: vanilla itself differs per boot here (three boots, three paths): solver
+  batching with other awake bodies, not a fork patch or a flag (physx-stage10.md).
 - **Static geometry: nearly closed.** Road meshes and materials are now baked, and capsules
   are mapped. Autospawn entities come from the library at the pose vanilla dumped (on the server:
   the entity's own transform). `scene-diff` still lists these gaps:
@@ -235,7 +235,8 @@ shorts themselves, and terr-slope17's exact replay confirms it.
   capsule yet.
 - **Server impact of the road meshes** (`PhysicsWorld::from_map` adds `WRLD` parts as layer-16
   statics): § Server.
-- **Multi-body piles**: split first at each item's face-down terrain contact (physx-stage9.md).
+- **Multi-body piles**: scene history (co-batched awake bodies, RigidSim ID reuse), physx-stage10.md;
+  IDs recorded and forced, the wake-up narrowphase gap open: physx-stage11.md.
 - **Loaded saves**: a `.sav` has no velocities, wake counters or contact caches.
 - **Callbacks**: OnCollisionEnter order drives merges and PhysicsEffects; pins stay until contacts match.
 - **Build**: ~4 min cold C++ build; `rsf-physx` stays a standalone workspace (path deps on

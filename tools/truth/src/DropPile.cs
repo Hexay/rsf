@@ -85,9 +85,11 @@ namespace Rsf.Truth
             {
                 var x = extras[i];
                 if (x.At != k) continue;
+                PxIds.Line(sb, "pool-pre " + (i + 1));
                 x.Rb = Spawn(x.Spec, x.Pos, x.Rot, x.Vel, x.Ang, out x.Entity, out x.Body);
                 Physics.SyncTransforms();
                 var tag = " " + (i + 1);
+                PxIds.Line(sb, "ids" + tag, x.Rb);
                 sb.Append("xbody").Append(tag).Append(' ').Append(x.Spec).Append(' ').Append(x.At);
                 DropOracle.BodyFields(sb, x.Rb);
                 foreach (var c in x.Body.GetComponentsInChildren<Collider>(true)) DropOracle.Col(sb, x.Rb.transform, c, "xcol" + tag);
