@@ -61,7 +61,8 @@ across action windows).
   players' too (`tools/replay/src/probe_bites.rs`; player = the userid most of its `BasePlayer.*`
   records carry, `probes::player_users`): exact attacker and pre-armor damage, bites before a
   player's FinishLoading included (hunt-9 s25: one missed bite left ours bleeding where vanilla
-  went down on the next). A wire hit stays when it isn't Bite/Blunt (scientists' bullets) or its
+  went down on the next). A wire hit stays when it isn't Bite/Blunt (scientists' bullets: unless
+  a probed NPC hit of its type stands for it, `probe_npc_hits::pin`, hunt-15 s23) or its
   attacker never bites in the probes (a siege tower's `TriggerHurtNotChild`), and all of them
   when the probes lack `HitInfo.Init` (siege-wire). They include fights no bot saw
   (`Client_SetJustAttacked` reaches only the target's group). Fights between animals that are

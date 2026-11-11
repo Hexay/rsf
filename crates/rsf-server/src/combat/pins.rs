@@ -33,6 +33,9 @@ pub struct CombatPins {
     /// The recording's NPC hits on players, in time order (`combat::npc_hits`).
     #[serde(default)]
     npc_hits: VecDeque<super::npc_hits::NpcHit>,
+    /// The recording's NPC gunshots, in time order (`npc::shots`).
+    #[serde(default)]
+    npc_shots: VecDeque<crate::npc::shots::NpcShot>,
     /// The window save's fireballs: when each thought and went out (`weapons::fire_pins`).
     #[serde(default)]
     pub saved_fireballs: Vec<crate::weapons::fire_pins::SavedFire>,
@@ -49,6 +52,12 @@ impl CombatPins {
     pub fn take_npc_hits(&mut self, now: f64) -> Vec<super::npc_hits::NpcHit> {
         let n = self.npc_hits.iter().take_while(|h| h.t <= now).count();
         self.npc_hits.drain(..n).collect()
+    }
+
+    /// The NPC shots due by pins'-clock `now`, consumed.
+    pub fn take_npc_shots(&mut self, now: f64) -> Vec<crate::npc::shots::NpcShot> {
+        let n = self.npc_shots.iter().take_while(|s| s.t <= now).count();
+        self.npc_shots.drain(..n).collect()
     }
 }
 

@@ -23,7 +23,7 @@ console = false
 "window.sav" = "a84df3eba5f6ebcd939cd402d209b552a84abae3b2751860fbd4bca1276b794b"
 
 [expect]
-max_differ = 69
+max_differ = 43
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -57,6 +57,31 @@ absent = [
     "rpc reload missing rpc client_setjustattacked @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc server_setentitycolour missing rpc client_setjustattacked @ spraycan.weapon: -",
     "rpc startopendesigner extra rpc client_setjustattacked @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on scientistnpc_junkpile_pistol bone #)",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect pistolbullet @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect pistolbullet @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc clproject missing effect decal_bullet_flesh_exit_01 @ pistol_revolver.entity: player hurt: # type # health #.# [player #]",
+    "rpc dodemolish missing effect decal_bullet_flesh_entry_01 @ goldframe.small: DoDemolish rejected: CanInteract",
+    "rpc moveitem missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on scientistnpc_junkpile_pistol bone #)",
+    "rpc moveitem missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc moveitem missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc onprojectileattack missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on scientistnpc_junkpile_pistol bone #)",
+    "rpc onprojectileattack missing effect pistolbullet @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc onprojectilericochet missing effect decal_bullet_flesh_exit_01 @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc reload missing effect decal_bullet_flesh_entry_01 @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc reload missing effect decal_bullet_flesh_exit_01 @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc rpc_assist missing effect decal_bullet_flesh_entry_01 @ player: player hurt: # type # health #.# [player #]",
+    "rpc rpc_pickupstart missing effect decal_bullet_flesh_exit_01 @ goldframe.small: player hurt: #.# type # health #.# [player #]",
+    "rpc server_updateimage missing effect decal_bullet_flesh_exit_01 @ item.painted.storage: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc startreload missing effect decal_bullet_flesh_exit_01 @ pistol_revolver.entity: player hurt: # type # health #.# [player #]",
+    "rpc sv_requestfile missing effect pistolbullet @ goldframe.small: -",
+    "rpc togglefiremode missing effect decal_bullet_flesh_entry_01 @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc unlocksign missing effect pistolbullet @ goldframe.small: PhotoFrame.UnLockSign: CanUnlockSign",
 ]
 causes = [
     "ConsoleCommand extra destroy pooltable.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

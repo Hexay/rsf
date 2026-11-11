@@ -24,7 +24,7 @@ console = false
 "window.sav" = "f4a697f300825dbdc0f5932a3d5db8da699c61d54eddaf29d307774ac69b6107"
 
 [expect]
-max_differ = 61
+max_differ = 55
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -51,6 +51,12 @@ absent = [
     "rpc rpc_pickupstart missing effect drink_generic @ soundlight.deployed: -",
     "rpc svdrink missing effect drink_generic @ waterwellstatic: DoDemolish rejected: CanDemolish",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_hack missing effect decal_bullet_flesh_exit_01 @ codelockedhackablecrate: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "rpc server_adminupdateidentifier missing effect riflebullet @ drone.deployed: -",
+    "rpc server_clearmapmarkers missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_openstorage missing effect riflebullet @ drone.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",

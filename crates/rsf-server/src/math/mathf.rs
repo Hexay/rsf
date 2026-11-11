@@ -5,6 +5,13 @@ pub fn clamp01(v: f32) -> f32 {
     v.clamp(0.0, 1.0)
 }
 
+/// port: Mathf.FloorToInt — `(int)Math.Floor(f)`: x64 Mono gives `int.MinValue` for NaN and
+/// anything out of `int` range (Rust's `as` saturates instead).
+pub fn floor_to_int(f: f32) -> i32 {
+    let d = f64::from(f).floor();
+    if d >= f64::from(i32::MIN) && d <= f64::from(i32::MAX) { d as i32 } else { i32::MIN }
+}
+
 /// port: Mathf.Lerp — `t` clamped.
 pub fn lerp(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * clamp01(t)

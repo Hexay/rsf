@@ -1,0 +1,86 @@
+note = "hunt-15 s38: a y=1e30 tick's OnInvalidPosition death where vanilla's GetID throws keeps the player dead (respawn echoes, no teleportpos)"
+source = "out/botfarm/hunt-15/s38"
+
+[replay]
+from_mark = "start-38"
+to_mark = "end-38"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "b7847d7893042b2eda22d08e9072657d802f3f29682a11684c89aca49218a488"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "b0dbf4ed4411bb2c3703b35329544ed5f989e1e1af9963b517b8c76f9e1b5699"
+"tap.jsonl" = "03671cb8f181957f6e4b024a167218f525eb4a96215c3d1496d627a3bd7bba9a"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "1348e310351a0b43f47d260e53f29793c9fd00939123af2110e20fb809518c6e"
+"window.end.sav" = "55d701f19a960b6406f91f6c25ff52e8f88c5e44cfcb347a0f6dfec3844099fc"
+"window.sav" = "f9638f75d6ced41734030cf9573e020a348fd81078d1f5dee77928fceaf1c303"
+
+[expect]
+max_differ = 42
+max_unmapped = 1
+max_kicked = 3
+max_unequal_probes = 38
+max_state_diffs = 93
+absent = [
+    "ConsoleCommand extra destroy @ -: -",
+    "ConsoleCommand extra destroy tool_camera @ -: -",
+    "ConsoleCommand extra position generic_world @ -: -",
+    "ConsoleCommand extra rpc forcepositionto @ -: -",
+    "ConsoleCommand extra rpc forcepositionto @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc forcepositionto @ -: BaseMelee.CLEntityThrow: IsActiveItem",
+    "ConsoleCommand extra rpc forcepositionto @ -: ClanManager.Server_GetClan: CallsPerSecond(#)",
+    "ConsoleCommand extra rpc forcepositionto @ -: MoveItem: no item #",
+    "ConsoleCommand extra rpc forcepositionto @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
+    "ConsoleCommand extra rpc forcepositionto @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra spawn player @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing console echo @ -: -",
+    "ConsoleCommand missing console echo @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing console echo @ -: ClanManager.Server_GetClan: CallsPerSecond(#)",
+    "ConsoleCommand missing console echo @ -: ClanManager.Server_GetInvitations: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy gearbox @ -: -",
+    "ConsoleCommand missing destroy hatchet.entity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing destroy stag @ -: -",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field/oak_e.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: BasePlayer.Server_AddMarker: CallsPerSecond(#)",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing rpc client_remotecancelledgesture @ -: -",
+    "ConsoleCommand missing rpc client_setpetprefabid @ -: -",
+    "ConsoleCommand missing rpc client_setpetprefabid @ -: ClanManager.Server_SetPlayerNotes: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "ConsoleCommand missing rpc client_setpetprefabid @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc server_onclientdemorecordingstatechanged extra spawn player @ -: -",
+    "rpc server_removepointofinterest extra console echo @ -: player died: type None initiator # weapon # [player #]",
+]
+causes = [
+    "ConsoleCommand extra destroy chicken @ -: -",
+    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy wolf2 @ -: -",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field/oak_e.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: ClanManager.Server_SetPlayerNotes: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: ConfettiCannon.Blast: IsVisible(#.#)",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn player @ -: MoveItem: no container #",
+    "rpc dodeploy extra destroy generic_deploy @ generic_deploy: -",
+    "rpc doplace extra destroy building_planner.entity @ building_planner.entity: -",
+    'rpc doplace missing destroy player @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_getclan missing rpc client_receiveactionresult @ clan_manager: -",
+]

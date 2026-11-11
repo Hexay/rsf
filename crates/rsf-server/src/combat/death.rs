@@ -110,7 +110,12 @@ pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     let was_wounded = flags_on_death & wounded::WOUNDED != 0;
     wounded::stop_wounded(world, e);
     crate::craft::crafter::cancel_all(world, e);
+    let threw = super::corpse::spawn_throws(world, e);
     super::corpse::create(world, e, flags_on_death, info);
+    if threw {
+        // The exception ends OnDied here: dead, nothing else sent (s38, y = 1e30).
+        return;
+    }
     strip(world, e);
     let (_, last_damage) = super::hurt::last_hit(world, e);
     let cached = state(world, e).cached_non_suicide_hit.take();

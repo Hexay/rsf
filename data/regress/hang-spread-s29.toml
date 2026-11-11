@@ -23,7 +23,7 @@ console = false
 "window.sav" = "597380331101247fea0177c40aaef59733f76ca22432c71404af674e096aacff"
 
 [expect]
-max_differ = 106
+max_differ = 104
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 1569
@@ -59,6 +59,8 @@ absent = [
     "rpc rpc_wantsmount missing rpc client_setjustattacked @ mortar.entity: player hurt: #.# type # health # [player #]",
     "rpc server_reloadstart missing rpc client_setjustattacked @ mortar.entity: -",
     'rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
+    "rpc server_switchammoto missing effect decal_bullet_flesh_exit_01 @ mortar.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy fireball @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -70,7 +72,6 @@ causes = [
     "ConsoleCommand missing destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy woodbox_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -121,7 +122,6 @@ causes = [
     "rpc server_reloadstart missing effect attack @ mortar.entity: player hurt: #.# type # health #.# [player #]",
     "rpc server_reloadstart missing rpc client_setjustattacked @ mortar.entity: player hurt: #.# type # health #.# [player #]",
     "rpc server_switchammoto missing effect attack @ mortar.entity: player hurt: #.# type # health #.# [player #]",
-    "rpc server_switchammoto missing effect decal_bullet_flesh_exit_01 @ mortar.entity: -",
     'rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
 ]
 accepted = [

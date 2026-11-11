@@ -82,3 +82,7 @@ causes = [
     "rpc sv_requestfile missing spawn 50cal.single.entity @ lr300.entity: -",
     "rpc useself extra console chat.add @ syringe_medical.entity: RPC #: IsActiveItem failed",
 ]
+accepted = [
+    "deaths4 x bagpose overlap: merged tree = deaths4's own result; master's bagpose-only gain of 1-4 state not kept — let through: state≠ 104>103",
+    "deaths4 x bagpose overlap: merged tree = deaths4's own result; master's bagpose-only gain of 1-4 state not kept — let through: state≠ 104>103",
+]

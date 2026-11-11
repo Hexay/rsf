@@ -23,7 +23,7 @@ console = false
 "window.sav" = "db90cd223847736de72d99c65aa33f43100b11434e7da99e2ff170e292c99df6"
 
 [expect]
-max_differ = 60
+max_differ = 57
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1802
@@ -55,6 +55,15 @@ absent = [
     "rpc trylock missing destroy lasersight.entity @ lock.code: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health #.# [player #]",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect pistolbullet @ -: -",
+    "rpc moveitem missing effect pistolbullet @ -: -",
+    "rpc server_createclan missing effect decal_bullet_flesh_exit_01 @ clan_manager: -",
+    "rpc server_reloadstart missing effect decal_bullet_flesh_entry_01 @ mortar.entity: -",
+    "rpc server_switchammoto missing effect fleshbloodimpact @ mortar.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
+    "rpc server_updaterole missing effect decal_bullet_flesh_entry_01 @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",

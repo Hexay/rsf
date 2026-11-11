@@ -23,7 +23,7 @@ console = false
 "window.sav" = "02f8c4be1c123df44240db31021f0125ae04e7c0353c00c55f88b3520b8023c7"
 
 [expect]
-max_differ = 196
+max_differ = 187
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
@@ -234,6 +234,14 @@ absent = [
     "rpc sv_requestraise missing rpc setinheritedvelocity @ siegetower.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc bowreload extra rpc client_domugshot @ bow_hunting.entity: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: MoveItem: no container #",
+    "rpc doimmediatedemolish missing effect decal_bullet_flesh_entry_01 @ command.block.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc doimmediatedemolish missing effect decal_bullet_flesh_entry_01 @ gearbox: -",
+    "rpc dragrpc missing effect decal_bullet_flesh_entry_01 @ community: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc sv_requestfile missing effect decal_bullet_flesh_entry_01 @ building_planner.entity: bite # → #: target not spawned",
+    "rpc sv_requestfile missing effect decal_bullet_flesh_entry_01 @ spookyspeaker: -",
+    "rpc sv_requestfile missing effect decal_bullet_flesh_exit_01 @ wallpaper.tool.entity: -",
+    "rpc sv_requestfile missing effect decal_bullet_flesh_exit_01 @ waterbucket.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy spray.decal @ -: bite # → #: target not spawned",
