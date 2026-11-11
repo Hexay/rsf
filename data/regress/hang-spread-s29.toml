@@ -23,11 +23,11 @@ console = false
 "window.sav" = "597380331101247fea0177c40aaef59733f76ca22432c71404af674e096aacff"
 
 [expect]
-max_differ = 104
-max_unmapped = 4
+max_differ = 99
+max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 1569
-max_state_diffs = 189
+max_unequal_probes = 2116
+max_state_diffs = 155
 absent = [
     "rpc rpc_wantsdismount missing effect explosion_underwater_surface_medium @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -61,6 +61,13 @@ absent = [
     'rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: -",
     "rpc server_switchammoto missing effect decal_bullet_flesh_exit_01 @ mortar.entity: -",
+    "ConsoleCommand missing destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
+    "rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: no target entity",
+    "rpc doplace missing effect frame_place @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'rpc moveitem missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
 ]
 causes = [
     "ConsoleCommand extra destroy fireball @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -138,4 +145,5 @@ accepted = [
     "probe-pinned NPC hits carry vanilla's exact damage; exposes other causes [fix-deaths2] — let through: cause back: rpc server_reloadstart missing rpc client_setjustattacked @ mortar.entity: -; cause back: ConsoleCommand missing spawn survey_crater @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand extra destroy woodbox_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: rpc moveitem extra destroy woodbox_deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "metab: bleeding 35694 is wounded at 31.8 s instead of 27.4 s (both extra vs vanilla), so its dropped planner lands beside vanilla's ballista.static drop and pairs with it (10 field diffs instead of extra+missing); mortar rejections relabel as player hurt; differ 109->106 [fix-metab] — let through: state≠ 174>166; cause back: rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: DoPlace rejected: placement Some((\"\", \"Cannot build this close to Abandoned Military Base\")); cause back: rpc rpc_wantsmount missing rpc client_setjustattacked @ mortar.entity: player hurt: #.# type # health #.# [player #]; cause back: rpc server_reloadstart missing rpc client_setjustattacked @ mortar.entity: player hurt: #.# type # health #.# [player #]",
     "OnKilled corpse push: a corpse pairs (missing/extra 10/6→9/5), exposing its contents' existing diffs — let through: state≠ 189>174",
+    "exact probed NPC hit amounts (DirectionalDamage is whole hp): players live/die as vanilla's, more calls pair; causes shift — let through: probes≠ 2116>1569",
 ]
