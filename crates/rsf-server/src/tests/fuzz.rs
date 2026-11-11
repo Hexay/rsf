@@ -55,3 +55,28 @@ fn a_tick_far_above_the_dungeon_layers_does_not_overflow() {
     }
     assert_eq!(position(&h).map(|p| p.y), Some(1e30));
 }
+
+/// hunt-15 s38: dying out of bounds at y = 1e30, vanilla's corpse Spawn throws (OnDied stops
+/// there), and so does every RespawnAt's `SetParent(null)` after: the player stays dead.
+#[test]
+fn an_invalid_position_death_where_groups_throw_never_respawns() {
+    let mut h = Harness::with(|c| c.startup = vec![format!("moderatorid {USER}")]);
+    let mut s = awake(&mut h);
+    h.send(1, tick(&mut s, Vec3::new(-3.4e38, 1e30, 1e-45), Vec3::ZERO));
+    let lifestate = |h: &Harness| {
+        let e = h.sim.world().resource::<SubscriberIndex>().0[&ConnId(1)];
+        h.sim.world().get::<crate::entity::player::Player>(e).map(|p| p.lifestate)
+    };
+    for _ in 0..10 {
+        h.advance(Duration::from_millis(100));
+    }
+    assert_eq!(lifestate(&h), Some(crate::entity::player::life::DEAD));
+    let cmd = |s: &str| rsf_net::Payload::encode(&rsf_net::ConsoleCommandC2S(s.into())).unwrap();
+    for _ in 0..2 {
+        h.send(1, cmd("respawn"));
+        for _ in 0..60 {
+            h.advance(Duration::from_millis(100));
+        }
+        assert_eq!(lifestate(&h), Some(crate::entity::player::life::DEAD));
+    }
+}

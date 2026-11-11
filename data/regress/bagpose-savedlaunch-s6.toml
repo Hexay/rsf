@@ -1,0 +1,67 @@
+note = "botfarm hunt-15 s6: 17 bags launched just before the window save keep their saved tracks (launch records skip saved uids)"
+source = "out/botfarm/hunt-15/s6"
+
+[replay]
+from_mark = "start-6"
+to_mark = "end-6"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "e045f6404e833080451236e99cf4912b34f2dcb199bbef0b899bbb98accdd32a"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "732c015425aeec7736bd619d746d4477f20cd52e6efac7086e49e2a68747e551"
+"tap.jsonl" = "e34f54d4b5d8b3a5752558d5cc585f8e46096c812f3f79b6b638de3aeca559c6"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "6f3cf697c3cc6cf0c8bae722d725ea2d6a8833ad89f49af1d74407673de871d8"
+"window.end.sav" = "eb93fef0a2f8e605909a3e9fc7d92a0b1a57f522be67d6627ef0edfb23efde05"
+"window.sav" = "6aec7d7c4165cb8829e02b06f4129ef4687c3cf808a80eaffe6fd90f82962552"
+
+[expect]
+max_differ = 35
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 94
+absent = []
+causes = [
+    "ConsoleCommand extra console gametip.showtoast_translated @ -: GrowableEntity.RPC_EatFruit: no stage resources (growth not modelled)",
+    "ConsoleCommand extra destroy lock.code @ -: -",
+    "ConsoleCommand extra destroy timer @ -: -",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy timer @ -: -",
+    "ConsoleCommand missing effect electric-spotlight-reorient @ -: -",
+    "ConsoleCommand missing effect mannequin-change-pose @ -: -",
+    "ConsoleCommand missing rpc client_currentclanchanged @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "rpc dodrop missing rpc updateditemcontainer @ cassetterecorder.weapon: -",
+    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ crate_underwater_advanced: -",
+    "rpc doimmediatedemolish extra destroy timer @ timer: -",
+    "rpc doimmediatedemolish missing effect electric-spotlight-reorient @ fishtrophy.deployed: -",
+    "rpc rename extra update @ modular_car_sleepingbag_campervan: -",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ crate_underwater_advanced: -",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: GrowableEntity.RPC_PickFruit: no stage resources (growth not modelled)",
+    "rpc rpc_pickupstart missing rpc updateditemcontainer @ timer: -",
+    "rpc rpc_pump missing update @ waterwellstatic: -",
+    "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ potato.entity: -",
+    "rpc rpc_switch extra rpc updateditemcontainer @ simpleswitch_lightswitch: -",
+    "rpc rpc_takeclone missing destroy timer @ potato.entity: GrowableEntity.RPC_TakeClone: no stage resources (growth not modelled)",
+    "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
+    "rpc server_changepose missing effect mannequin-change-pose @ mannequin_deployed: -",
+    "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
+    "rpc server_requestdata missing rpc client_receiveadditionaldata @ timer: -",
+    "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.deployed: -",
+    "rpc server_setplayerrole extra destroy lock.code @ clan_manager: -",
+    "rpc server_settime missing update @ timer: -",
+    "rpc server_tryopenmarket missing destroy timer @ marketterminal: -",
+    "rpc setconfig missing update @ hbhfsensor.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_requestfile missing effect mannequin-change-pose @ electric.spotlight.deployed: -",
+    "rpc trylock missing destroy lock.code @ lock.code: -",
+]

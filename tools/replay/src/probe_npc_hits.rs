@@ -51,11 +51,18 @@ pub fn hits(recs: &[Rec], origin: f64, killers: &HashMap<u64, String>) -> Vec<Np
     out
 }
 
-/// Adds to `pins["npc_hits"]` (the wire's) each probed hit no wire hit stands for.
+/// Adds to `pins["npc_hits"]` (the wire's) each probed hit no wire hit stands for, and drops the
+/// wire "bite" of the same type an animal near the shot was credited with (hunt-15 s23: a Tunnel
+/// Dweller's bullets beside a wolf landed twice).
 pub fn pin(pins: &mut Value, recs: &[Rec], origin: f64, killers: &HashMap<u64, String>) {
-    let Some(wire) = pins["npc_hits"].as_array_mut() else { return };
     let seen = |h: &NpcHit, w: &Value| w["userid"].as_u64() == Some(h.userid) && w["t"].as_f64().is_some_and(|t| (t - h.t).abs() < SAME_SHOT);
-    let missed: Vec<Value> = hits(recs, origin, killers)
+    let hits = hits(recs, origin, killers);
+    if let Some(bites) = pins["animals"]["bites"].as_array_mut() {
+        let shot = |b: &Value| hits.iter().any(|h| seen(h, b) && b["damage_type"].as_u64() == Some(h.damage_type as u64));
+        bites.retain(|b| !shot(b));
+    }
+    let Some(wire) = pins["npc_hits"].as_array_mut() else { return };
+    let missed: Vec<Value> = hits
         .into_iter()
         .filter(|h| !wire.iter().any(|w| seen(h, w)))
         .filter_map(|h| serde_json::to_value(h).ok())
@@ -106,6 +113,18 @@ mod tests {
         pin(&mut pins, &recs, 90.0, &killers);
         assert_eq!(pins["npc_hits"].as_array().map(Vec::len), Some(1), "the wire's DirectionalDamage has it");
         assert!(hits(&recs, 90.0, &HashMap::new()).is_empty(), "no player-type NPC: a sentry or an animal");
+        Ok(())
+    }
+
+    /// hunt-15 s23: a Tunnel Dweller's bullet beside a wolf, credited to the wolf as a wire bite.
+    #[test]
+    fn a_probed_shot_replaces_the_wire_bite_an_animal_was_credited_with() -> Result<(), String> {
+        let killers = HashMap::from([(24115, "Scientist (35)".to_string())]);
+        let bite = |t: f64, ty: u64| serde_json::json!({ "t": t, "userid": USER, "attacker": 26468, "damage_type": ty });
+        let mut pins = serde_json::json!({ "npc_hits": [], "animals": { "bites": [bite(10.0003, 9), bite(10.01, 14)] } });
+        pin(&mut pins, &hurt()?, 90.0, &killers);
+        assert_eq!(pins["animals"]["bites"], serde_json::json!([bite(10.01, 14)]), "the real bite stays");
+        assert_eq!(pins["npc_hits"].as_array().map(Vec::len), Some(1));
         Ok(())
     }
 }

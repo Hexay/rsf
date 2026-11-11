@@ -47,6 +47,10 @@ fn surface_layers_follow_the_range() {
     for y in [1e30, f32::MAX] {
         assert_eq!(g.position_to_layer(Vec3::new(0.0, y, 0.0), 0.0, NetworkRange::Medium), 14);
     }
+    // Where vanilla's `10 + FloorToInt(..)` wraps negative and GetID throws.
+    let throws = |y: f32| g.get_id_throws(Vec3::new(0.0, y, 0.0));
+    assert!(throws(1e30) && throws(f32::INFINITY) && throws(2.2e11));
+    assert!(!throws(1e10) && !throws(1150.0) && !throws(-1e30) && !throws(f32::NAN));
 }
 
 #[test]
