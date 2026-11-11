@@ -27,7 +27,7 @@ max_differ = 58
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 91
-max_state_diffs = 159
+max_state_diffs = 157
 absent = [
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc broadcastsignalfromclient missing rpc forceresetrotation @ megaphone.weapon: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -187,6 +187,7 @@ absent = [
     "rpc moveitem missing rpc client_setjustattacked @ -: ConfettiCannon.Blast: IsVisible(#.#)",
     "rpc rpc_hack extra rpc client_setjustattacked @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_pickupstart missing rpc client_setjustattacked @ timer: -",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: -",
@@ -202,7 +203,6 @@ causes = [
     "ConsoleCommand missing effect metal1 @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "ConsoleCommand missing effect metal1 @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc client_clearteam @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/ptboat/ptboat.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     'ConsoleCommand missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack ProjectileHack: Entity out of network range",
     "ConsoleCommand missing rpc updateloot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -226,6 +226,7 @@ causes = [
     "rpc onprojectileattack missing effect metal1 @ -: AntiHack ProjectileHack: Entity out of network range",
     "rpc onprojectilericochet missing rpc signalfromserverex @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc paste missing effect targetacquired @ copy_paste: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc playerattack extra effect decal_bullet_flesh_entry_01 @ player: player hurt: # type # health #.# [player #]",
     "rpc playerattack extra rpc updateditemcontainer @ player: player hurt: # type # health # [player #]",
     "rpc playerattack extra update @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing rpc updateditemcontainer @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",

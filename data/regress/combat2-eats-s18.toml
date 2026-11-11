@@ -22,11 +22,11 @@ console = false
 "window.sav" = "68327386beff72d6efad8e4c4ff6d02bf216ee61e57d16ffe075d0b587da431e"
 
 [expect]
-max_differ = 49
+max_differ = 48
 max_unmapped = 2
 max_kicked = 15
 max_unequal_probes = 0
-max_state_diffs = 517
+max_state_diffs = 512
 absent = [
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -253,6 +253,7 @@ absent = [
     "ConsoleCommand extra destroy bear @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc playerattack missing rpc rpc_playnpcattackimpactsound @ player: -",
     "rpc sv_requestfile missing update @ lamb: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: ClanManager.Server_GetScoreEvents: CallsPerSecond(#)",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: player hurt: # type # health # [player #]",
@@ -295,7 +296,6 @@ causes = [
     "rpc server_getlogs missing rpc client_receiveclanlogs @ clan_manager: -",
     "rpc server_invite missing rpc rpc_playnpcattackimpactsound @ clan_manager: -",
     "rpc server_receivemugshot missing rpc rpc_playnpcattackimpactsound @ relationship_manager: -",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: ClanManager.Server_GetScoreEvents: CallsPerSecond(#)",
     "rpc server_updateplayernote missing destroy lasersight.entity @ relationship_manager: -",
     "rpc setshellfuselength extra destroy panther @ unknown: -",
     "rpc sv_requestfile missing update @ lamb: RPC_WantsPush: refused",

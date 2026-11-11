@@ -21,11 +21,11 @@ console = false
 "window.sav" = "9cccae42f1a6f894f69c74227fc7412553275931d5c7a2f58c9a2dd2c18521fe"
 
 [expect]
-max_differ = 145
+max_differ = 143
 max_unmapped = 13
 max_kicked = 7
 max_unequal_probes = 0
-max_state_diffs = 641
+max_state_diffs = 640
 absent = [
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
     "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
@@ -93,6 +93,7 @@ absent = [
     "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing rpc signalfromserverex @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -180,7 +181,6 @@ causes = [
     "rpc server_addping missing rpc updateditemcontainer @ -: player died: type None initiator # weapon # [player #]",
     "rpc server_cancelinvite extra spawn foundation @ -: -",
     "rpc server_requestdata missing rpc updateditemcontainer @ industrialconveyor.deployed: -",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_swaproles extra spawn industrialconveyor.deployed @ clan_manager: -",
 ]
 accepted = [

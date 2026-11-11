@@ -23,7 +23,7 @@ console = false
 "window.sav" = "da5844249ae3763c4cd2ae9aa19c0bc38767c20f6095398cec0ae7a5814dd699"
 
 [expect]
-max_differ = 45
+max_differ = 44
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -53,6 +53,9 @@ absent = [
     "rpc sv_requestfile missing destroy pistol_revolver.entity @ cannon.deployed: -",
     "ConsoleCommand extra effect fleshbloodimpact @ -: -",
     "ConsoleCommand extra effect fleshbloodimpact @ -: BasePlayer.RPC_ReqRemoveCuffs: IsVisible(#.#)",
+    "rpc server_changewallpapertoolskin missing rpc client_recievelocalrelationships @ wallpaper.tool.entity: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
@@ -71,6 +74,7 @@ causes = [
     "rpc itemcmd extra rpc updateditemcontainer @ -: -",
     "rpc itemcmd missing destroy @ -: -",
     "rpc itemcmd missing rpc updateitem @ -: -",
+    "rpc moveitem extra rpc client_recievelocalrelationships @ -: AntiHack AttackHack: Owner not found (cannon.deployed)",
     "rpc playerattack missing rpc client_setjustattacked @ vineswingmountable: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc pumpwater missing rpc signalfromserver @ watergun.entity: -",
     "rpc reqlighttoggleentity extra destroy metalshield.entity @ -: -",
@@ -79,10 +83,8 @@ causes = [
     "rpc rpc_reqremovecuffs missing update @ player: BasePlayer.RPC_ReqRemoveCuffs: IsVisible(#.#)",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc server_changewallpapertoolskin extra rpc client_changeskin @ wallpaper.tool.entity: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule",
-    "rpc server_changewallpapertoolskin missing rpc client_recievelocalrelationships @ wallpaper.tool.entity: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
+    "rpc server_changewallpapertoolskin extra spawn cctv_deployed @ wallpaper.tool.entity: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
     "rpc server_createclan missing spawn item_drop @ clan_manager: -",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_setenginestatus missing update @ jackhammer.entity: -",
     "rpc server_setmotd missing rpc signalfromserver @ clan_manager: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",

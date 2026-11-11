@@ -23,7 +23,7 @@ console = false
 "window.sav" = "18ca3907cd838e81c53cc5d2e478eceef338aebfd6f42ee27acec671fd5b4b0b"
 
 [expect]
-max_differ = 62
+max_differ = 43
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -177,6 +177,7 @@ absent = [
     "rpc startreload missing rpc signalfromserverex @ homing_missile_launcher.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile missing rpc signalfromserverex @ bota_bag.entity: -",
     "rpc togglefiremode missing rpc signalfromserverex @ legacybow.entity: DoDemolish rejected: CanDemolish",
+    "rpc requestparachutedeploy extra rpc client_recievelocalrelationships @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: eat → #: no corpse there",
@@ -192,26 +193,18 @@ causes = [
     "ConsoleCommand missing rpc client_resetline @ -: -",
     "ConsoleCommand missing rpc client_resetline @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack ReloadHack: Request skipped (legacybow.entity)",
-    "ConsoleCommand missing rpc signalfromserverex @ -: eat → #: no corpse there",
     "ConsoleCommand missing rpc updateitem @ -: -",
     "rpc broadcastsignalfromclient missing destroy sam_site_turret_deployed @ cowbell.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/voiceaudio/telephone/telephone.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc broadcastsignalfromclient missing rpc signalfromserverex @ bota_bag.entity: -",
     "rpc cancelrotate missing update @ gearbox: -",
-    "rpc dodemolish missing rpc signalfromserverex @ frankensteintable.deployed: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish missing destroy flares_playerheli @ flares_playerheli: -",
-    "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/voiceaudio/telephone/telephone.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem extra rpc client_recievelocalrelationships @ -: RPC #: IsActiveItem failed",
     "rpc moveitem extra rpc client_recievelocalrelationships @ -: eat → #: no corpse there",
     "rpc moveitem missing effect battering-ram-door-open-end @ -: SV_Launch: IsActiveItem failed",
-    "rpc moveitem missing rpc client_resetline @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing rpc client_resetline @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc moveitem missing rpc rpc_triggeralarm @ -: eat → #: no corpse there",
-    "rpc requestparachutedeploy extra rpc client_recievelocalrelationships @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc requestparachutedeploy extra rpc client_recievelocalrelationships @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code: bite # → #: target not spawned",
-    "rpc rpc_enginetoggle missing rpc signalfromserverex @ rowboat: -",
+    "rpc rpc_enginetoggle missing update @ rowboat: -",
     "rpc rpc_opendoor missing effect battering-ram-door-open-end @ batteringram.entity: SV_Launch: IsActiveItem failed",
     "rpc rpc_wantsmount missing update @ scraptransporthelicopter: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
@@ -220,13 +213,9 @@ causes = [
     "rpc server_startarming missing effect lock.code.lock @ tincan.alarm.deployed: -",
     "rpc server_updateplayernote missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_updateplayernote missing rpc client_recievelocalrelationships @ relationship_manager: eat → #: no corpse there",
-    "rpc server_updateplayernote missing rpc signalfromserverex @ relationship_manager: -",
     "rpc server_updaterole missing destroy flares_playerheli @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc startreload missing rpc signalfromserverex @ homing_missile_launcher.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_launch missing effect battering-ram-door-open-end @ homing_missile_launcher.entity: SV_Launch: IsActiveItem failed",
     "rpc sv_requestfile missing rpc client_resetline @ syringe_medical.entity: -",
-    "rpc sv_requestfile missing rpc signalfromserverex @ bota_bag.entity: -",
-    "rpc togglefiremode missing rpc signalfromserverex @ legacybow.entity: DoDemolish rejected: CanDemolish",
     "rpc trylock missing effect lock.code.lock @ lock.code: -",
     "rpc tryunlock missing effect lock.code.unlock @ lock.code: -",
     "rpc useother missing rpc client_resetline @ syringe_medical.entity: RPC #: IsActiveItem failed",

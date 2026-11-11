@@ -24,11 +24,11 @@ console = false
 "window.sav" = "c40be199931d7917963f1c9228ca44a6725658dec359618574ffe1c6820212bf"
 
 [expect]
-max_differ = 83
+max_differ = 82
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 223
+max_state_diffs = 220
 absent = [
     "ConsoleCommand missing destroy player_corpse @ -: AntiHack AttackHack: Player down (minigun.entity)",
     "ConsoleCommand missing destroy player_corpse @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
@@ -66,6 +66,7 @@ absent = [
     "rpc rpc_pump missing update @ waterwellstatic: -",
     "rpc server_requesttrees extra spawn boar @ tree_manager: -",
     "rpc switchammoto missing console echo @ m249.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: RPC #: IsActiveItem failed",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -88,7 +89,6 @@ causes = [
     "ConsoleCommand missing effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
-    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing rpc client_setpetprefabid @ -: BaseMelee.CLEntityThrow: IsActiveItem",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
