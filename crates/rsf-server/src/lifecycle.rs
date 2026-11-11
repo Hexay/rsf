@@ -24,6 +24,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::vehicle::server_init(world, e);
     crate::deployable::server_init(world, e);
     crate::io::spawn::server_init(world, e);
+    crate::autoturret::server_init(world, e);
     crate::deep_sea::server_init(world, e);
     crate::weapons::fire_pins::server_init_loaded(world, e);
     // port: BuildingBlock.ServerInit's UpdateSkin (a restored block's Load(fromDisk) one too): the

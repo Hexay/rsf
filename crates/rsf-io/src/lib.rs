@@ -22,5 +22,6 @@ pub mod rng;
 pub mod switches;
 pub mod tick;
 pub mod trace;
+pub mod turret;
 pub mod vector;
 pub mod virt;

@@ -51,8 +51,8 @@ pub struct Group {
     pub position: Vec3,
     pub rotation: Quat,
     pub points: Vec<Point>,
-    /// No navmesh under its points when it spawns (a sky dungeon's cells): NPCs needing one fail.
-    pub no_navmesh: bool,
+    /// In SpawnHandler.SpawnGroups (not `temporary`): SpawnGroupTick walks it.
+    pub registered: bool,
 }
 
 impl Group {
@@ -89,6 +89,8 @@ pub struct Ticker {
     pub on_entity: Option<Vec3>,
     pub repeat: f32,
     pub random: f32,
+    /// A puzzle reset's `GetSpawnGroups` (places, sorted as tools/tap SpawnOrder sorts them).
+    pub groups: Vec<String>,
 }
 
 /// A `ProceduralDynamicDungeon`: where it is, its `entranceHack` cell, and per spawned cell (in
@@ -108,11 +110,10 @@ pub struct Data {
     pub dungeons: Vec<Dungeon>,
     pub dwellings: HashMap<u32, Dwelling>,
     pub tickers: Vec<Ticker>,
-    /// NPC prefabs: `loadouts.Length` and whether the spawn needs the navmesh.
-    pub npcs: HashMap<u32, (i32, bool)>,
+    pub npcs: HashMap<u32, super::loadout::NpcDef>,
 }
 
-fn f(v: &Value, k: &str) -> f32 {
+pub(super) fn f(v: &Value, k: &str) -> f32 {
     match v.get(k) {
         Some(Value::String(s)) if s == "Infinity" => f32::INFINITY,
         Some(x) => x.as_f64().unwrap_or(0.0) as f32,
@@ -120,7 +121,7 @@ fn f(v: &Value, k: &str) -> f32 {
     }
 }
 
-fn b(v: &Value, k: &str) -> bool {
+pub(super) fn b(v: &Value, k: &str) -> bool {
     v.get(k).and_then(Value::as_bool).unwrap_or(false)
 }
 
@@ -128,17 +129,17 @@ fn i(v: &Value, k: &str) -> i32 {
     v.get(k).and_then(Value::as_i64).unwrap_or(0) as i32
 }
 
-fn vec(v: &Value, k: &str) -> Vec3 {
+pub(super) fn vec(v: &Value, k: &str) -> Vec3 {
     let o = v.get(k).unwrap_or(&Value::Null);
     Vec3::new(f(o, "x"), f(o, "y"), f(o, "z"))
 }
 
-fn quat(v: &Value, k: &str) -> Quat {
+pub(super) fn quat(v: &Value, k: &str) -> Quat {
     let o = v.get(k).unwrap_or(&Value::Null);
     Quat { x: f(o, "x"), y: f(o, "y"), z: f(o, "z"), w: f(o, "w") }
 }
 
-fn place(v: &Value) -> String {
+pub(super) fn place(v: &Value) -> String {
     let p = vec(v, "$position");
     let bits = |x: f32| format!("{:08x}", x.to_bits());
     let path = v.get("$path").and_then(Value::as_str).unwrap_or("");
@@ -185,7 +186,7 @@ fn group(v: &Value, pool: &StringPool) -> Group {
         position: vec(v, "$position"),
         rotation: quat(v, "$rotation"),
         points: arr(v, "$points").map(point).collect(),
-        no_navmesh: false,
+        registered: !b(v, "temporary"),
     }
 }
 
@@ -223,9 +224,8 @@ fn dungeons(json: &Value, pool: &StringPool, groups: &mut Vec<Group>) -> Vec<Dun
             let mut idx = Vec::new();
             for at in arr(c, "groups").map(|p| Vec3::new(f(p, "x"), f(p, "y"), f(p, "z"))) {
                 if let Some(g) = all.iter().find(|g| same(vec(g, "$position"), at)) {
-                    // InitSpawnGroups spawns them, before the dungeon has a navmesh (l3 census: its
-                    // scarecrows draw no ServerInit); no SpawnInitial of theirs in the start list
-                    groups.push(Group { force_initial: false, no_navmesh: true, ..group(g, pool) });
+                    // InitSpawnGroups spawns them: no SpawnInitial of theirs in the start list
+                    groups.push(Group { force_initial: false, registered: false, ..group(g, pool) });
                     idx.push(groups.len() - 1);
                 }
             }
@@ -248,7 +248,9 @@ pub fn parse(json: &Value, pool: &StringPool) -> Data {
     let puzzles = arr(json, "puzzles").filter(|p| b(p, "$active") && f(p, "timeBetweenResets").is_finite());
     let puzzles = puzzles.map(|p| {
         let (place, on_entity) = if scene(p) { (place(p), None) } else { (String::new(), Some(vec(p, "$position"))) };
-        Ticker { type_name: "PuzzleReset".into(), place, on_entity, repeat: 10.0, random: 0.5 }
+        let mut groups: Vec<String> = arr(p, "$spawnGroups").filter_map(Value::as_str).map(str::to_owned).collect();
+        groups.sort();
+        Ticker { type_name: "PuzzleReset".into(), place, on_entity, repeat: 10.0, random: 0.5, groups }
     });
     let npcs = json.get("npcs").and_then(Value::as_object).into_iter().flatten();
     Data {
@@ -258,6 +260,6 @@ pub fn parse(json: &Value, pool: &StringPool) -> Data {
         dungeons,
         dwellings,
         tickers: puzzles.collect(),
-        npcs: npcs.map(|(path, v)| (pool.get(path), (i(v, "loadouts"), b(v, "navmesh")))).collect(),
+        npcs: npcs.map(|(path, v)| (pool.get(path), super::loadout::parse_npc(v))).collect(),
     }
 }

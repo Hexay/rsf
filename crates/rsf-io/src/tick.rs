@@ -2,7 +2,7 @@
 //! then the IO entities' invokes (`InvokeHandler.LateUpdate`). Budgets are wall time in vanilla;
 //! each queue here runs to the end (vanilla's behaviour under RSF_DETERMINISM).
 
-use crate::graph::{Clock, Io, RESERVED8};
+use crate::graph::{Clock, Io};
 use crate::kind::Kind;
 use crate::{base, battery, doors, gates, monument, switches};
 
@@ -23,7 +23,6 @@ pub fn frame(io: &mut Io, clock: Clock) {
 /// input change). Roots push until quiet; flags, timing, invokes, queues, RNG and sends go back,
 /// less `Init`'s root push (the live server made it at its boot; here it only re-sent flags).
 pub fn settle(io: &mut Io) {
-    infer_staged_generators(io);
     let before = io.nodes.clone();
     let (invokes, queues, rng, clock) = (io.invokes.clone(), io.queues.clone(), io.rng, io.clock);
     let roots: Vec<u64> = io.nodes.iter().filter(|(_, n)| n.kind.is_root()).map(|(&id, _)| id).collect();
@@ -54,32 +53,20 @@ pub fn settle(io: &mut Io) {
     }
 }
 
-/// Monument generators (powergrid lighting) carry `requiredPowergridStage` per scene instance,
-/// which neither entities.json nor the save holds. A powergrid-capable generator (PoweredOff when
-/// the grid is off) whose wired consumers were all saved without HasPower is taken as staged
-/// above the current stage: it outputs 0, as live vanilla's did.
-fn infer_staged_generators(io: &mut Io) {
-    let staged: Vec<u64> = io
-        .nodes
-        .iter()
-        .filter(|(_, n)| matches!(&n.kind, Kind::Generator(g) if g.if_powergrid_disabled == 0 && g.required_powergrid_stage == 0))
-        .filter(|(_, n)| {
-            let far: Vec<&crate::graph::Node> = n.outputs.iter().filter_map(|s| s.connected.and_then(|c| io.nodes.get(&c))).collect();
-            !far.is_empty() && far.iter().all(|f| !f.has(RESERVED8))
-        })
-        .map(|(&id, _)| id)
-        .collect();
-    for id in staged {
-        if let Kind::Generator(g) = &mut io.m(id).kind {
-            g.required_powergrid_stage = 1;
-        }
-    }
+/// `InvokeHandler.LateUpdate` for the IO entities' actions (`jitter`: [`Io::tick_invokes`]).
+pub fn late_update(io: &mut Io, clock: Clock, jitter: Option<crate::invoke::Jitter>) {
+    io.clock = clock;
+    io.tick_invokes(&mut run_invoke, jitter);
 }
 
-/// `InvokeHandler.LateUpdate` for the IO entities' actions.
-pub fn late_update(io: &mut Io, clock: Clock) {
-    io.clock = clock;
-    io.tick_invokes(&mut run_invoke);
+/// An IO invoke's vanilla `Type.Method` (the census keys its jitter by it).
+pub fn method(name: &str) -> &'static str {
+    match name {
+        "AddCharge" => "ElectricBattery.AddCharge",
+        "TickUsage" => "ElectricBattery.TickUsage",
+        DECAY => "ItemBasedFlowRestrictor.TickPassthroughItemDecay",
+        _ => "",
+    }
 }
 
 /// An invoked action by its vanilla method name.
@@ -94,6 +81,7 @@ pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
         "UnpowerTime" => monument::press_unpower_time(io, id),
         "Unpress" => monument::press_unpress(io, id),
         "SetOff" => monument::dummy_set_on(io, id, false),
+        "SetOnline" => crate::turret::set_is_online(io, id, true),
         "GrantCard" => monument::card_reader_grant_card(io, id),
         "CancelAccess" => monument::card_reader_cancel_access(io, id),
         "<DoAction>b__0" => {
@@ -108,6 +96,15 @@ pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
                 doors::custom_do_action(io, id, a);
             }
         }
+        DECAY => io.host_invokes.push((id, method(name))),
         _ => debug_assert!(false, "unknown IO invoke {name}"),
     }
+}
+
+/// `ItemBasedFlowRestrictor.TickPassthroughItemDecay`: the item's condition is the host's.
+pub const DECAY: &str = "TickPassthroughItemDecay";
+
+/// `ItemBasedFlowRestrictor.ServerInit`'s `InvokeRandomized(TickPassthroughItemDecay, 1, 1, 0.015)`.
+pub fn restrictor_server_init(io: &mut Io, id: u64) {
+    io.invoke_randomized(id, DECAY, 1.0, 1.0, 0.015);
 }

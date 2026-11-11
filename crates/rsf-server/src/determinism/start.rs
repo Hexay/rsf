@@ -19,10 +19,17 @@ use crate::truth::Prefabs;
 const TABLE: &[(&str, &str, f32, f32, f32)] = &[
     ("AutoTurret", "AutoTurret.SendAimDir", 0.0, 0.2, 0.05),
     ("AutoTurret", "AutoTurret.ServerDo", 0.0, 0.03, 0.05),
+    ("AutoTurret", "AutoTurret.ServerThink", 0.0, 0.2, 0.0),
     ("JunkPile", "JunkPile.CheckEmpty", 10.0, 30.0, 5.0),
     ("JunkPileWater", "JunkPileWater.EnqueueNearPlayersCheck", 0.0, 0.75, 0.25),
     ("ItemBasedFlowRestrictor", "ItemBasedFlowRestrictor.TickPassthroughItemDecay", 1.0, 1.0, 0.015),
     ("NPCVendingMachine", "NPCVendingMachine.HourCheck", 1.0, 15.0, 0.1),
+    // PostServerLoad; spawn_group::puzzle resets a generator's puzzle
+    ("ElectricGenerator", "ElectricGenerator.ForcePuzzleReset", 4.0, -1.0, 0.0),
+    // RefillTime is 1 on every NPC machine prefab (truth vending.json)
+    ("NPCVendingMachine", "NPCVendingMachine.Refill", 1.0, 1.0, 0.1),
+    // PostServerLoad (vending_npc skips a BlockOrderRefreshOnLoad machine)
+    ("NPCVendingMachine", "NPCVendingMachine.InstallFromVendingOrders", 1.0, -1.0, 0.0),
     ("ModularCar", "ModularCar.UpdateClients", 0.0, 0.15, 0.02),
     ("ModularCar", "ModularCar.DecayTick", 30.0, 60.0, 6.0),
     ("Bike", "Bike.UpdateClients", 0.0, 0.1, 0.01),
@@ -31,6 +38,7 @@ const TABLE: &[(&str, &str, f32, f32, f32)] = &[
     ("RidableHorse", "RidableHorse.HorseDecay", 30.0, 60.0, 6.0),
     ("MotorRowboat", "MotorRowboat.BoatDecay", 30.0, 60.0, 6.0),
     ("HotAirBalloon", "HotAirBalloon.UpdateIsGrounded", 0.0, 3.0, 0.2),
+    ("HotAirBalloon", "HotAirBalloon.DecayTick", 30.0, 60.0, 6.0),
     // NPCPlayer.ServerInit: PositionTickRate 0.1, random = 0.1f * 0.1f rounded from double
     ("NPCPlayer", "NPCPlayer.TickMovement", 1.0, 0.1, f32::from_bits(0x3c23_d70b)),
     // loaded asleep (NPCShopKeeper.DelayedSleepEnd pending): RunOfflineMetabolism(true)
@@ -77,6 +85,23 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
         h.insert(a, due);
     }
     world.insert_resource(h);
+    crate::io::fuse::hand_decay_to_lockstep(world);
+    crate::spawn_group::tick::install(world);
+    if let Some(uid) = load_or_off("rsf.detids", c.ids.as_deref(), start_uid) {
+        let mut ids = world.resource_mut::<crate::entity::NetIds>();
+        tracing::info!("lockstep: net ids continue after vanilla's {uid} (ours {})", ids.last());
+        ids.take_next_as(uid + 1);
+    }
+}
+
+/// The det run's last uid given at its start frame (det.jsonl `f` 0).
+fn start_uid(dir: &Path) -> Result<u64, String> {
+    let text = std::fs::read_to_string(dir.join("det.jsonl")).map_err(|e| e.to_string())?;
+    text.lines()
+        .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
+        .find(|v| v.get("f").and_then(serde_json::Value::as_u64) == Some(0))
+        .and_then(|v| v.get("uid")?.as_u64())
+        .ok_or_else(|| "no start-frame uid (a det run before uids were recorded)".into())
 }
 
 #[crate::probe::hit]

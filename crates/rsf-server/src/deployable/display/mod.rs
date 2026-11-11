@@ -4,6 +4,7 @@
 mod misc;
 mod vending;
 mod vending_admin;
+pub mod vending_npc;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;

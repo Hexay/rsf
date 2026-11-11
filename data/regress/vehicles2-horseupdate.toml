@@ -106,7 +106,6 @@ absent = [
     "ConsoleCommand extra rpc cl_stopmontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_lead missing rpc client_horseupdate @ lamb: -",
-    "rpc serverrpc_underwearchange missing rpc client_setjustattacked @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra note.inv @ -: -",
@@ -187,6 +186,12 @@ absent = [
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc itemcmd missing rpc cl_playadditivemontage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: target not spawned",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
+    "rpc itemcmd missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc serverrpc_underwearchange missing rpc client_setjustattacked @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add2 @ -: AntiHack AttackHack: Owner not found (cannon.deployed)",
@@ -262,4 +267,5 @@ accepted = [
     "deaths4 x bagpose overlap: merged tree = deaths4's own result; master's bagpose-only gain of 1-4 state not kept — let through: state≠ 495>491",
     "deaths4 x bagpose overlap: merged tree = deaths4's own result; master's bagpose-only gain of 1-4 state not kept — let through: state≠ 495>491",
     "ServerFall port (vanilla casts + MovePosition, AntiHack TickCache.Reset) shifts sleepers' network-group and AntiHack timing after teleports/respawns — let through: cause back: rpc rpc_hack missing destroy pistol_revolver.entity @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#); cause back: ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "found-condition roll back (PopulateLoot per-site stream re-aligned to vanilla: more pinned PopulateLoot/SpawnIntoContainer calls, first mismatch later or closer in time) — let through: differ 69>67; state≠ 498>495; cause back: rpc serverrpc_underwearchange missing rpc client_setjustattacked @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]

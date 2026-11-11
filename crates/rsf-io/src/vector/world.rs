@@ -61,6 +61,7 @@ pub fn read(s: &Map<String, Value>) -> World {
             .collect(),
         powerline_energy: powerline_energy(s),
         oil_production_start_delay: s.get("WaterCatcher.OilProductionStartDelay").and_then(f32_of).unwrap_or(900.0),
+        turret_power_counter: s.get("AutoTurret.GlobalPowerCounter").and_then(Value::as_i64).unwrap_or(0) as i32,
     }
 }
 
@@ -69,6 +70,7 @@ pub fn write(w: &World, out: &mut Map<String, Value>) {
     out.insert(RF_BROADCASTERS.into(), sets_val(&w.rf_broadcasters));
     out.insert(RF_LISTENERS.into(), sets_val(&w.rf_listeners));
     out.insert(RF_BROADCASTING.into(), Value::Object(w.rf_broadcasting.iter().map(|(k, v)| (k.to_string(), Value::from(*v))).collect()));
+    out.insert("AutoTurret.GlobalPowerCounter".into(), Value::from(w.turret_power_counter));
 }
 
 /// Vanilla's HashSet-valued statics with their members sorted (what `write` reports).

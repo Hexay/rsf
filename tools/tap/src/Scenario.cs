@@ -68,6 +68,33 @@ namespace Rsf.Tap
             add(Cmd("call", "<tag> <Method> [args…]", Call));
             add(Cmd("set", "<tag> <field> <value>", Set));
             add(Cmd("dumpio", "", DumpIo));
+            add(Cmd("give", "<tag> <shortname> <amount> [slot]", Give));
+        }
+
+        /// An item into the tagged entity's inventory (`Item.MoveToContainer`, slot -1: any).
+        private static void Give(ConsoleSystem.Arg arg)
+        {
+            var c = (Find(arg.GetString(0)) as IItemContainerEntity)?.inventory;
+            var item = c == null ? null : ItemManager.CreateByName(arg.GetString(1), arg.GetInt(2, 1));
+            if (item == null) { arg.ReplyWith("rsf.give: no container or item"); return; }
+            var ok = item.MoveToContainer(c, arg.GetInt(3, -1));
+            if (!ok) item.Remove();
+            arg.ReplyWith($"rsf.give {arg.GetString(0)} {arg.GetString(1)} -> {ok}");
+        }
+
+        private static uint Bits(float f) => BitConverter.ToUInt32(BitConverter.GetBytes(f), 0);
+
+        /// `[rsf-tap] turret <tag> <aimDir x y z bits> <target net id> <totalAmmo> <magazine contents>`.
+        private static void DumpTurret(string tag, AutoTurret t)
+        {
+            var total = AccessTools.Field(typeof(AutoTurret), "totalAmmo");
+            var gun = t.GetAttachedWeapon();
+            var target = t.target == null ? 0UL : t.target.net.ID.Value;
+            var a = t.aimDir;
+            var want = (Vector3)AccessTools.Field(typeof(AutoTurret), "targetAimDir").GetValue(t);
+            var r = t.transform.rotation;
+            Debug.Log($"[rsf-tap] turret {tag} 0x{Bits(a.x):x8} 0x{Bits(a.y):x8} 0x{Bits(a.z):x8} {target} {total.GetValue(t)} {(gun == null ? -1 : gun.primaryMagazine.contents)}"
+                + $" want 0x{Bits(want.x):x8} 0x{Bits(want.y):x8} 0x{Bits(want.z):x8} rot 0x{Bits(r.x):x8} 0x{Bits(r.y):x8} 0x{Bits(r.z):x8} 0x{Bits(r.w):x8}");
         }
 
         /// One `[rsf-tap] io <tag> <type> <currentEnergy> <flags> <rustWattSeconds bits>` line per live
@@ -82,6 +109,7 @@ namespace Rsf.Tap
                 var charge = io is ElectricBattery b ? b.rustWattSeconds : 0f;
                 var bits = BitConverter.ToUInt32(BitConverter.GetBytes(charge), 0);
                 Debug.Log($"[rsf-tap] io {kv.Key} {io.GetType().Name} {energy.GetValue(io)} {(int)io.flags} 0x{bits:x8}");
+                if (io is AutoTurret t) DumpTurret(kv.Key, t);
                 n++;
             }
             arg.ReplyWith($"rsf.dumpio {n}");

@@ -161,10 +161,6 @@ absent = [
     "rpc onprojectileupdate extra destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra destroy pistol_revolver.entity @ player: -",
     "rpc playerrequestedtutorialstart missing rpc updateitem @ -: -",
-    "rpc milkcow missing update @ cow: -",
-    "rpc rpc_lead missing update @ cow: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
-    "rpc rpc_pickupstart missing update @ cow: -",
-    "rpc sv_requestfile missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ trumpet.weapon: -",
@@ -207,6 +203,11 @@ absent = [
     "ConsoleCommand missing rpc signalfromserverex @ -: RPC_WantsMount: IsVisible(#)",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ xylophone.deployed: RPC_WantsMount: IsVisible(#)",
     "rpc unlocksign missing rpc signalfromserverex @ carvable.pumpkin: CarvablePumpkin.UnLockSign: CanUnlockSign",
+    "rpc milkcow missing update @ cow: -",
+    "rpc requestanimalstats missing update @ cow: -",
+    "rpc rpc_lead missing update @ cow: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
+    "rpc rpc_pickupstart missing update @ cow: -",
+    "rpc sv_requestfile missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: -",
@@ -252,3 +253,4 @@ causes = [
     "rpc toggledefendermode missing update @ sam_site_turret_deployed: -",
     "rpc togglefiremode extra rpc updateditemcontainer @ homing_missile_launcher.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
+accepted = ["found-condition roll back (PopulateLoot per-site stream re-aligned to vanilla: more pinned PopulateLoot/SpawnIntoContainer calls, first mismatch later or closer in time) — let through: differ 58>53; cause back: rpc milkcow missing update @ cow: -; cause back: rpc rpc_lead missing update @ cow: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity); cause back: rpc rpc_pickupstart missing update @ cow: -; cause back: rpc sv_requestfile missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]"]

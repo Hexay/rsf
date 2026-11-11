@@ -18,6 +18,7 @@ pub mod sentry;
 mod spoil;
 pub use spoil::refrigerate_food;
 mod turret;
+pub use turret::send_aim_dir;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, LivestockNeed};
@@ -156,7 +157,7 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
             }
             None => {
                 let targeting = c.sentries.has_target(world, id);
-                turret::send_aim_dir(world, e, st, targeting);
+                turret::send_aim_dir(world, e, st.aim, &mut st.last_sent, targeting);
             }
         }
     }

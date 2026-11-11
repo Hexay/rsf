@@ -159,3 +159,4 @@ causes = [
     "rpc sv_requestfile missing spawn item_drop @ syringe_medical.entity: -",
     "rpc useself missing rpc updateditemcontainer @ syringe_medical.entity: -",
 ]
+accepted = ["found-condition roll back (vanilla's per-item condition draws on the PopulateLoot stream; pinned calls and first mismatch unchanged, only later unpinned draws shift) — let through: state≠ 362>359"]

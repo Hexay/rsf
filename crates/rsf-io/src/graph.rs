@@ -9,6 +9,7 @@ use crate::rng::UnityRandom;
 
 pub const ON: i32 = 0x2;
 pub const OPEN: i32 = 0x8;
+pub const ON_FIRE: i32 = 0x4;
 pub const BUSY: i32 = 0x2000;
 pub const RESERVED1: i32 = 0x80;
 pub const RESERVED2: i32 = 0x100;
@@ -206,6 +207,8 @@ pub struct World {
     pub powerline_energy: i32,
     /// `WaterCatcher.OilProductionStartDelay`.
     pub oil_production_start_delay: f32,
+    /// `AutoTurret.GlobalPowerCounter`.
+    pub turret_power_counter: i32,
 }
 
 #[derive(Debug, Default)]
@@ -222,6 +225,12 @@ pub struct Io {
     pub sends: Vec<(u64, Send)>,
     /// `ElectricBattery.DischargeQueue`, in `ServerInit` order.
     pub discharge: Vec<u64>,
+    /// `DoorManipulator.DoActionDoorMissing` calls: `FindDoor` is a physics query, the host's.
+    pub find_door: Vec<u64>,
+    /// Due invokes whose action is the host's (inventory), by vanilla `Type.Method`.
+    pub host_invokes: Vec<(u64, &'static str)>,
+    /// `Effect.server.Run` calls, by the prefab field that names the effect (the host's).
+    pub effects: Vec<(u64, &'static str)>,
     /// Records probed calls when checking vectors.
     pub trace: Option<Trace>,
 }

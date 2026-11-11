@@ -22,12 +22,14 @@ pub fn learn(clients: &mut [&mut Client], i: usize, it: Item, world: &mut World)
         return;
     }
     let Some(ent) = clients.iter().find_map(|c| c.vanilla_entity(id).copied()) else { return };
-    if let Some(ours) = nearest(world, &ent) {
+    if let Some(ours) = nearest(world, id, &ent) {
         clients[i].learn(id, ours);
     }
 }
 
-fn nearest(world: &mut World, e: &Ent) -> Option<u64> {
+/// Ties (held entities all sit at the origin) go to vanilla's own id (a restored entity), then
+/// the lowest: not to the query's archetype order, which any new component reshuffles.
+fn nearest(world: &mut World, id: u64, e: &Ent) -> Option<u64> {
     let d2 = |p: [f32; 3]| (0..3).map(|k| (p[k] - e.pos[k]).powi(2)).sum::<f32>();
     world
         .query::<(&Networkable, &Transform)>()
@@ -35,6 +37,6 @@ fn nearest(world: &mut World, e: &Ent) -> Option<u64> {
         .filter(|(n, _)| n.prefab_id == e.prefab)
         .map(|(n, t)| (n.id.0, d2([t.position.x, t.position.y, t.position.z])))
         .filter(|&(_, d)| d <= NEAR * NEAR)
-        .min_by(|a, b| a.1.total_cmp(&b.1))
-        .map(|(id, _)| id)
+        .min_by(|a, b| a.1.total_cmp(&b.1).then((a.0 != id).cmp(&(b.0 != id))).then(a.0.cmp(&b.0)))
+        .map(|(o, _)| o)
 }

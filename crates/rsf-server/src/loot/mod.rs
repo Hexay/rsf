@@ -109,10 +109,24 @@ pub(crate) fn spawn_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) 
             spawn_into(world, d, c);
         }
     }
+    if t.found_condition {
+        roll_found_conditions(world, c);
+    }
     if t.scrap_amount > 0
         && let Some(item) = create(world, "scrap", t.scrap_amount)
     {
         move_or_remove(world, c, item);
+    }
+}
+
+/// PopulateLoot's ROADSIDE / TOWN part: each item with a condition (`itemList` order) at a
+/// `foundCondition` fraction of its max.
+fn roll_found_conditions(world: &mut World, c: &mut ItemContainer) {
+    for item in &mut c.items {
+        let Some((_, max)) = item.condition else { continue };
+        let Some((lo, hi)) = world.resource::<ItemDefinitions>().get(item.itemid).map(|d| d.found_condition) else { continue };
+        let f = rand::range(world, "LootContainer.PopulateLoot", lo, hi);
+        item.condition = Some((f * max, max));
     }
 }
 

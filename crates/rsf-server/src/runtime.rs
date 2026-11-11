@@ -165,6 +165,7 @@ pub fn install_world_data(sim: &mut Sim, combat: crate::combat::data::CombatData
     crate::world::monuments::load(sim.world_mut());
     crate::metabolism::radiation::load(sim.world_mut());
     crate::spawn_group::load(sim.world_mut());
+    crate::deployable::display::vending_npc::load(sim.world_mut());
 }
 
 /// Everything `Sim::new` reads from disk for `cfg`: the map, the content (truth dump, the save

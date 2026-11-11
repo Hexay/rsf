@@ -53,7 +53,7 @@ fn spawn(world: &mut World, i: usize, n: i32) {
         if world.resource::<Prefabs>().get(prefab).is_none() {
             continue;
         }
-        let Some((p, pos, rot)) = get_spawn_point(world, i, prefab) else { continue };
+        let Some((p, pos, rot)) = get_spawn_point(world, i) else { continue };
         let unsaved = g.block_saving && g.points[p].kind != PointKind::SpaceChecking;
         let Some(e) = create(world, prefab, pos, rot, unsaved) else { continue };
         let mut s = world.resource_mut::<SpawnGroups>();
@@ -88,22 +88,16 @@ fn get_prefab(world: &mut World, i: usize) -> Option<u32> {
 
 #[crate::probe::hit]
 /// port: SpawnGroup.GetSpawnPoint — the first free point from a random start. A prefab needing
-/// the navmesh samples it there: found at the point (TODO: the sampled position), except in a
-/// `no_navmesh` group, where every free point is tried and fails. TODO: `HasPlayersIntersecting`,
-/// SpaceCheckingSpawnPoint's bounds check.
-fn get_spawn_point(world: &mut World, i: usize, prefab: u32) -> Option<(usize, Vec3, Quat)> {
-    let s = world.resource::<SpawnGroups>();
-    let l = &s.live[i];
+/// the navmesh samples it there: found at the point (TODO: the sampled position; tools/tap builds
+/// navmeshes synchronously, so dungeon cells have theirs at InitSpawnGroups). TODO:
+/// `HasPlayersIntersecting`, SpaceCheckingSpawnPoint's bounds check.
+fn get_spawn_point(world: &mut World, i: usize) -> Option<(usize, Vec3, Quat)> {
+    let l = &world.resource::<SpawnGroups>().live[i];
     let (points, free) = (l.def.points.clone(), l.free.clone());
-    let fails = l.def.no_navmesh && s.npcs.get(&prefab).is_some_and(|n| n.1);
     let start = rand::range_int(world, "SpawnGroup.GetSpawnPoint", 0, points.len() as i32) as usize;
-    for p in (0..points.len()).map(|k| (start + k) % points.len()).filter(|&p| free[p]) {
-        let (pos, rot) = location(world, &points[p]);
-        if !fails {
-            return Some((p, pos, rot));
-        }
-    }
-    None
+    let p = (0..points.len()).map(|k| (start + k) % points.len()).find(|&p| free[p])?;
+    let (pos, rot) = location(world, &points[p]);
+    Some((p, pos, rot))
 }
 
 #[crate::probe::hit]
@@ -150,7 +144,7 @@ fn drop_to_ground(world: &World, pos: &mut Vec3, rot: &mut Quat) {
 /// port: GameManager.CreateEntity + BaseEntity.Spawn of a group's spawn: the net id, then
 /// ServerInit (BaseEntity's position tick first, then the type's), `enableSaving` off when the
 /// group blocks it; a dwelling's groups wake (`AwakeFromInstantiate`) before it spawns.
-fn create(world: &mut World, prefab: u32, pos: Vec3, rot: Quat, unsaved: bool) -> Option<Entity> {
+pub(super) fn create(world: &mut World, prefab: u32, pos: Vec3, rot: Quat, unsaved: bool) -> Option<Entity> {
     let info = world.resource::<Prefabs>().get(prefab)?.clone();
     let nested = info.is("NPCDwelling").then(|| npc::dwelling_awake(world, prefab, pos, rot));
     let e = crate::entity::spawn::create_prefab_as(world, None, prefab, pos, rot.to_euler(), Vec3::new(1.0, 1.0, 1.0))?;

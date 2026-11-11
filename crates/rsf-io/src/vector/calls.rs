@@ -4,7 +4,7 @@ use serde_json::{Map, Value};
 
 use crate::graph::{Io, QueueType};
 use crate::trace::ToVal;
-use crate::{base, battery, conn, dividers, doors, gates, lights, monument, rf, switches, virt};
+use crate::{base, battery, conn, dividers, doors, gates, lights, monument, rf, switches, turret, virt};
 
 type Args<'a> = &'a Map<String, Value>;
 pub type Call = fn(&mut Io, Option<u64>, Args) -> Result<Option<Value>, String>;
@@ -182,6 +182,12 @@ table! {
     "SimpleLight.IOStateChanged" => |io, t, a| lights::io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
     "IOEntity.WantsPower" =>|io, t, a| virt::wants_power(io, t?, int(a, "inputIndex")?);
     "IOEntity.WantsPassthroughPower" => |io, t, a| virt::wants_passthrough_power(io, t?);
+    "AutoTurret.GetPassthroughAmount" => |io, t, a| turret::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "AutoTurret.IOStateChanged" => |io, t, a| turret::io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "AutoTurret.InitiateStartup" => |io, t, a| turret::initiate_startup(io, t?);
+    "AutoTurret.InitiateShutdown" => |io, t, a| turret::initiate_shutdown(io, t?);
+    "AutoTurret.SetIsOnline" => |io, t, a| turret::set_is_online(io, t?, boolean(a, "online")?);
+    "AutoTurret.SetPeacekeepermode" => |io, t, a| turret::set_peacekeeper_mode(io, t?, boolean(a, "isOn")?);
 }
 
 /// DoAction without a paired door searches with a physics query (not ported).

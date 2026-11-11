@@ -3,12 +3,15 @@
 //! start list, and SpawnInitial spawns as vanilla does, drawing at vanilla's sites — the
 //! spawned entities' ServerInit draws included ([`spawn`], [`npc`]). Data =
 //! `<rsf.truth>/spawngroups.json` (truth `spawngroups`, built for one world: `seed`/`size`).
-//! Dungeons' `InitSpawnGroups` too. Not yet: SpawnHandler's group tick (`SpawnRepeating`,
-//! individual spawners), navmesh sampling, loadout items, AI brains.
+//! Dungeons' `InitSpawnGroups` too, SpawnHandler's group tick ([`tick`]), NPC loadouts
+//! ([`loadout`]). Not yet: navmesh sampling, AI brains.
 
 mod data;
+mod loadout;
 mod npc;
+mod puzzle;
 mod spawn;
+pub mod tick;
 
 use std::collections::HashMap;
 
@@ -23,11 +26,12 @@ pub struct Live {
     pub def: Group,
     pub free: Vec<bool>,
     pub spawned: Vec<(Entity, u32)>,
+    pub clock: Option<tick::Clock>,
 }
 
 impl Live {
     fn new(def: Group) -> Self {
-        Self { free: vec![true; def.points.len()], def, spawned: Vec::new() }
+        Self { free: vec![true; def.points.len()], def, spawned: Vec::new(), clock: None }
     }
 }
 
@@ -35,8 +39,9 @@ impl Live {
 pub struct SpawnGroups {
     pub live: Vec<Live>,
     pub dwellings: HashMap<u32, Dwelling>,
-    pub npcs: HashMap<u32, (i32, bool)>,
+    pub npcs: HashMap<u32, loadout::NpcDef>,
     pub dungeons: Vec<data::Dungeon>,
+    pub individuals: Vec<tick::Individual>,
 }
 
 /// The dungeon entity of `SpawnGroups::dungeons[i]`.
@@ -66,8 +71,10 @@ pub fn load(world: &mut World) {
     if (d.seed, d.size) != (w.seed, w.size) {
         return tracing::warn!("spawn groups: data is for world {}/{}, this is {}/{} — none", d.seed, d.size, w.seed, w.size);
     }
-    tracing::info!("spawn groups: {} scene groups, {} dwelling prefabs, {} puzzle resets", d.groups.len(), d.dwellings.len(), d.tickers.len());
-    world.insert_resource(SpawnGroups { live: d.groups.into_iter().map(Live::new).collect(), dwellings: d.dwellings, npcs: d.npcs, dungeons: d.dungeons });
+    let individuals = tick::parse_individuals(&json, world.resource::<crate::truth::StringPool>());
+    tracing::info!("spawn groups: {} scene groups, {} individual spawners, {} dwelling prefabs, {} puzzle resets", d.groups.len(), individuals.len(), d.dwellings.len(), d.tickers.len());
+    let live = d.groups.into_iter().map(Live::new).collect();
+    world.insert_resource(SpawnGroups { live, dwellings: d.dwellings, npcs: d.npcs, dungeons: d.dungeons, individuals });
     world.insert_resource(Tickers(d.tickers));
 }
 
@@ -84,14 +91,21 @@ pub fn boot_invokes(world: &mut World) -> Vec<(String, &'static str, String, Inv
         out.push((type_name, method, place, action(sender, method, 1.0, -1.0, 0.0)));
     }
     for t in world.remove_resource::<Tickers>().unwrap_or_default().0 {
-        let place = match t.on_entity {
-            None => t.place,
+        let (place, on) = match t.on_entity {
+            None => (t.place, None),
             Some(at) => match entity_at(world, at) {
-                Some((_, _, p)) => p,
+                Some((e, _, p)) => (p, Some(e)),
                 None => continue,
             },
         };
-        let sender = world.spawn(Ticker).id();
+        let groups: Vec<usize> = {
+            let live = &world.resource::<SpawnGroups>().live;
+            t.groups.iter().filter_map(|p| live.iter().position(|l| &l.def.place == p)).collect()
+        };
+        let sender = world.spawn((Ticker, puzzle::Puzzle(groups))).id();
+        if let Some(e) = on {
+            world.entity_mut(e).insert(puzzle::PuzzleOf(sender));
+        }
         out.push((t.type_name, "PuzzleReset.ResetTick", place, action(sender, "PuzzleReset.ResetTick", 0.0, t.repeat, t.random)));
     }
     let dungeons: Vec<_> = world.get_resource::<SpawnGroups>().map_or_else(Vec::new, |s| s.dungeons.iter().map(|d| d.position).collect());
@@ -127,6 +141,14 @@ pub fn run(world: &mut World, method: &str, sender: Entity) -> bool {
             true
         }
         "PuzzleReset.ResetTick" => true,
+        "PuzzleReset.RespawnGroups" => {
+            puzzle::respawn_groups(world, sender);
+            true
+        }
+        "ElectricGenerator.ForcePuzzleReset" => {
+            puzzle::force_reset(world, sender);
+            true
+        }
         "ProceduralDynamicDungeon.InitSpawnGroups" => {
             if let Some(DungeonIndex(i)) = world.get::<DungeonIndex>(sender).copied() {
                 init_spawn_groups(world, i);
