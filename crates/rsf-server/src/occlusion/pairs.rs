@@ -84,9 +84,8 @@ pub fn update(world: &mut World) {
 fn recalculate_positions(world: &mut World) -> Vec<Info> {
     let mut fresh = Vec::new();
     let mut infos: Vec<Info> = Vec::new();
-    world.resource_scope(|world, occl: Mut<Occlusion>| {
-        let mut q = world
-            .query::<(Entity, &Networkable, &Player, &Transform, Option<&mut OcclusionState>)>();
+    type Q = (Entity, &'static Networkable, &'static Player, &'static Transform, Option<&'static mut OcclusionState>);
+    world.resource_scope(|world, occl: Mut<Occlusion>| crate::entity::net_cached::with_query::<Q, (), _>(world, |q, world| {
         for (e, net, p, tf, state) in q.iter_mut(world) {
             if !supports(p) {
                 continue;
@@ -116,7 +115,7 @@ fn recalculate_positions(world: &mut World) -> Vec<Info> {
                 admin: p.has(flags::IS_ADMIN) || p.has(flags::IS_DEVELOPER),
             });
         }
-    });
+    }));
     for (e, sub) in fresh {
         world.entity_mut(e).insert(OcclusionState { sub, ..Default::default() });
     }

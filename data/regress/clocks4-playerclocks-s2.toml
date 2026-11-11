@@ -23,11 +23,11 @@ console = false
 "window.sav" = "78d171f6ec9851afdec52d0c60e105919d3eb0173da4b5b714ef7598e201ea2a"
 
 [expect]
-max_differ = 27
+max_differ = 26
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 479
+max_state_diffs = 478
 absent = [
     "rpc requestanimalstats missing update @ cow: -",
     "rpc rpc_wantsmount missing rpc cl_tooshallowtomount @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",
@@ -37,6 +37,7 @@ absent = [
     "rpc rpc_startclimb extra rpc client_domugshot @ player: RPC_StartClimb: not mounted",
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_wantsmount missing rpc client_recievelocalrelationships @ cardtable.deployed: -",
+    "rpc clearlist missing update @ autoturret_deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
@@ -50,7 +51,6 @@ causes = [
     "ConsoleCommand missing spawn hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn item_drop @ -: -",
     "rpc broadcastsignalfromclient missing update @ dpv.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc clearlist missing update @ autoturret_deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc dodemolish missing effect barricade_spawn @ sign.post.single: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish missing spawn item_drop @ storagemonitor.deployed: -",
     "rpc locksign missing destroy @ sign.post.single: -",

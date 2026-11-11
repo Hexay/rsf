@@ -16,11 +16,9 @@ use crate::entity::player::{Player, flags};
 #[crate::probe::hit]
 pub fn run(world: &mut World) {
     let now = world.resource::<crate::sim::SimTime>().seconds();
-    let players: Vec<(Entity, bool, Option<f32>)> = world
-        .query::<(Entity, &Player, &Metabolism)>()
-        .iter(world)
-        .map(|(e, p, m)| (e, p.has(flags::SLEEPING), m.offline_next))
-        .collect();
+    let players: Vec<(Entity, bool, Option<f32>)> = crate::entity::net_cached::with_query::<(Entity, &Player, &Metabolism), (), _>(world, |q, world| {
+        q.iter(world).map(|(e, p, m)| (e, p.has(flags::SLEEPING), m.offline_next)).collect()
+    });
     for (e, sleeping, next) in players {
         match (sleeping, next) {
             (false, Some(_)) => super::get_mut(world, e).offline_next = None,

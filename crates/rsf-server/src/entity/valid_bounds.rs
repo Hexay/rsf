@@ -38,12 +38,9 @@ pub fn kill_invalid_positions(world: &mut World) {
     let Some(size) = world.get_resource::<WorldInfo>().map(|w| w.size as f32) else {
         return;
     };
-    let mut q = world.query_filtered::<(Entity, &Transform, &Player), With<PositionDirty>>();
-    let mut out: Vec<Entity> = q
-        .iter(world)
-        .filter(|(_, tf, p)| !inside(size, tf.position) && p.lifestate != life::DEAD)
-        .map(|(e, ..)| e)
-        .collect();
+    let mut out: Vec<Entity> = super::net_cached::with_query::<(Entity, &Transform, &Player), With<PositionDirty>, _>(world, |q, world| {
+        q.iter(world).filter(|(_, tf, p)| !inside(size, tf.position) && p.lifestate != life::DEAD).map(|(e, ..)| e).collect()
+    });
     out.sort_by_key(|&e| world.get::<super::Networkable>(e).map(|n| n.id));
     for e in out {
         let p = world.get::<Transform>(e).map(|t| t.position);

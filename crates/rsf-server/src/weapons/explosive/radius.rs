@@ -32,15 +32,8 @@ const WALLPAPER_SPLASH: f32 = 3.4;
 #[crate::probe::hit]
 pub fn vis_entities(world: &World, pos: PVec3, radius: f32, mask: i32) -> Vec<Entity> {
     let phys = world.resource::<Physics>();
-    let mut hits = Vec::new();
-    phys.world
-        .overlap_sphere(pos, radius, &QueryFilter::mask(mask), &mut hits);
     let index = &world.resource::<NetIndex>().0;
-    let mut ids: Vec<u64> = hits
-        .into_iter()
-        .filter_map(|c| phys.world.describe(c).map(|(_, owner)| owner))
-        .filter(|&o| o != 0)
-        .collect();
+    let mut ids = phys.world.overlap_owners(&rsf_physics::Volume::Sphere { center: pos, radius }, &QueryFilter::mask(mask));
     ids.sort_unstable();
     ids.dedup();
     ids.into_iter()

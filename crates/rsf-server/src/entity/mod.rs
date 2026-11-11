@@ -9,6 +9,7 @@ mod antihack_life;
 pub mod associated;
 pub mod attack;
 pub mod body_facing;
+pub mod bot_colliders;
 pub mod bounds;
 pub mod cast_noclip;
 pub mod colliders;

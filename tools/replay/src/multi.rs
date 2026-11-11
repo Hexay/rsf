@@ -126,7 +126,8 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         pins["uid_base"] = serde_json::json!(uid_base);
         kept = kept.max(multi_pins::alive_at_start(&pins));
         unseen = multi_pins::unseen(&pins, &saved);
-        write(&pins_path, &serde_json::to_string_pretty(&pins).map_err(|e| e.to_string())?)?;
+        // Compact: tens of MB per window, written and parsed back on every replay.
+        write(&pins_path, &serde_json::to_string(&pins).map_err(|e| e.to_string())?)?;
         opts.extra.extend(["+rsf.pins".into(), pins_path.display().to_string()]);
     }
     cx.sink.take();

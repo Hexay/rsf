@@ -102,8 +102,14 @@ pub struct ColliderRefresh(f32);
 /// RefreshColliderSize's gate: forced, or the collider is enabled and its refresh is due; then
 /// the next is `0.25 ± 0.05` s on.
 pub fn refresh_due(world: &mut World, e: Entity, forced: bool) -> bool {
+    let enabled = world.get::<EntityColliders>(e).is_some();
+    refresh_due_with(world, e, forced, enabled)
+}
+
+/// refresh_due for a collider whose `enabled` the caller knows (bots: always, without ours' body).
+pub fn refresh_due_with(world: &mut World, e: Entity, forced: bool, enabled: bool) -> bool {
     let now = crate::determinism::start::time(world);
-    let due = world.get::<EntityColliders>(e).is_some() && world.get::<ColliderRefresh>(e).is_none_or(|r| now >= r.0);
+    let due = enabled && world.get::<ColliderRefresh>(e).is_none_or(|r| now >= r.0);
     if !forced && !due {
         return false;
     }

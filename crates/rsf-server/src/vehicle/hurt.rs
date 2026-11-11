@@ -198,9 +198,13 @@ fn occupants(world: &mut World, host: Entity, t: &HurtTrigger) -> Vec<Entity> {
     let mut refs = Vec::new();
     phys.world.overlap(&Volume::Box(b), &QueryFilter::mask(SERVER_PLAYERS), &mut refs);
     let owners: Vec<u64> = refs.into_iter().filter_map(|r| phys.world.describe(r).map(|(_, o)| o)).collect();
-    let mut q = world.query_filtered::<(Entity, &Networkable), With<Player>>();
+    if owners.is_empty() {
+        return Vec::new();
+    }
     // Same-step enters in net id order: PhysX's pair order is not ported.
-    let mut found: Vec<(u64, Entity)> = q.iter(world).filter(|(_, n)| owners.contains(&n.id.0)).map(|(e, n)| (n.id.0, e)).collect();
+    let mut found: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable), With<Player>, _>(world, |q, world| {
+        q.iter(world).filter(|(_, n)| owners.contains(&n.id.0)).map(|(e, n)| (n.id.0, e)).collect()
+    });
     found.sort_unstable();
     found.into_iter().map(|(_, e)| e).collect()
 }
