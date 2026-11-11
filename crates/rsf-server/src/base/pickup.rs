@@ -22,6 +22,7 @@ const OWNERSHIP_PICKED_UP: &str = "ownership.pick_up";
 const ITEM_HAS_LOCK: &str = "pickuperrors_itemhaslock";
 const ITEM_INVENTORY_MUST_BE_EMPTY: &str = "pickuperror_iteminventorymustbeempty";
 const ITEM_HAS_ATTACHMENT: &str = "pickuperrors_itemhasattachment";
+const ITEM_IS_ARMED: &str = "pickuperrors_itemisarmed";
 
 fn info(world: &World, e: Entity) -> Option<PrefabInfo> {
     let n = world.get::<Networkable>(e)?;
@@ -77,6 +78,10 @@ fn should_display(world: &World, player: Entity, e: Entity, p: &PrefabInfo, f: &
         let me = world.get::<Player>(player).map(|p| p.userid);
         return base && (authed || me == Some(bag.deployer));
     }
+    // BearTrap: `CanBuild` even without `requireBuildingPrivilege`.
+    if p.is("BearTrap") {
+        return base && crate::privilege::lookup::can_build(world, player);
+    }
     base
 }
 
@@ -86,8 +91,12 @@ fn any_mounted(world: &World, e: Entity, p: &PrefabInfo) -> bool {
     flags::has(world, e, flag)
 }
 
-/// port: CanCompletePickup of StorageContainer, BoxStorage, BaseOven — the error token, if any.
+/// port: CanCompletePickup of StorageContainer, BoxStorage, BaseOven, BearTrap — the error
+/// token, if any.
 fn cannot_complete(world: &mut World, e: Entity, p: &PrefabInfo, f: &PickupFields) -> Option<&'static str> {
+    if p.is("BearTrap") && flags::has(world, e, flags::ON) {
+        return Some(ITEM_IS_ARMED);
+    }
     if !p.is("StorageContainer") {
         return None;
     }

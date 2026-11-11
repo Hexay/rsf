@@ -23,11 +23,11 @@ console = false
 "window.sav" = "2beb92321071e7130c1252e48d0c39f49c58e2bb0c5d13751872dfe7a6ae0cf3"
 
 [expect]
-max_differ = 66
+max_differ = 51
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 631
-max_state_diffs = 279
+max_state_diffs = 193
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing destroy food_pie_generic.entity @ -: bite # → #: attacker or target not spawned",
@@ -68,6 +68,17 @@ absent = [
     "rpc playerattack extra rpc client_setjustattacked @ player: -",
     "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
     "rpc sv_requestfile missing rpc signalfromserverex @ cassetterecorder.weapon: -",
+    "ConsoleCommand extra destroy beartrap @ -: -",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand extra position generic_world @ -: -",
+    "ConsoleCommand extra rpc signalfromserverex @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy beartrap @ -: -",
+    "rpc doimmediatedemolish extra rpc signalfromserverex @ beartrap: -",
+    "rpc doimmediatedemolish missing destroy beartrap @ beartrap: -",
+    "rpc rpc_pickupstart missing rpc client_showformattederrortoast @ beartrap: -",
+    "rpc rpc_pickupstart missing rpc client_showformattederrortoast @ beartrap: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_requestfile missing update @ calfmale: AntiHack ProjectileHack: Missing ID (#)",
 ]
 causes = [
     "ConsoleCommand extra destroy beartrap @ -: -",
@@ -130,4 +141,7 @@ causes = [
     "rpc sv_requestfile missing effect lock.code.updated @ beachtowel.deployed: -",
     "rpc sv_requestfile missing update @ calfmale: AntiHack ProjectileHack: Missing ID (#)",
 ]
-accepted = ["holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: state≠ 283>281; cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]"]
+accepted = [
+    "holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: state≠ 283>281; cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each — let through: cause back: ConsoleCommand extra spawn attackhelidriver @ -: RPC_WantsMount: not mounted in the recording [user #]",
+]

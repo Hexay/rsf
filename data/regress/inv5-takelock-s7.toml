@@ -1,0 +1,64 @@
+note = "inv5: spawned lock TakeLock / armed BearTrap pickup + paintball colour stamp"
+source = "out/botfarm/hunt-16/s7"
+
+[replay]
+from_mark = "start-7"
+to_mark = "end-7"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "97055a9f970d730a5deea0a7b2f49e2b21366f15368b800b361ca9eb129decec"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "bc08df340d454620d94604edc0b0107e487b022966d044bf898cc7aff3af2345"
+"tap.jsonl" = "8370a9a717fa567defc90339050a0554e6353bdfea956dcde976b551c1a49791"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "91c33f84b4475aa0b5dd0248f34810021d4bf6b92792207913f177f9ecdd680e"
+"window.end.sav" = "3bf52d7e8ae2145b9a4b41baf9d4644854a02077c36b3e35a1a949f06007b853"
+"window.sav" = "11b288003f85637193714607164ad868684bb6873b1ae5dd9176e77e2849cf33"
+
+[expect]
+max_differ = 32
+max_unmapped = 3
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 135
+absent = []
+causes = [
+    "ConsoleCommand extra destroy lock.code.a.pilot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn bota_bag.entity @ -: -",
+    "ConsoleCommand extra spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: eat → #: no corpse there",
+    "ConsoleCommand missing rpc client_stopfillingsounds @ -: eat → #: no corpse there",
+    "ConsoleCommand missing spawn bota_bag.entity @ -: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc dodrink extra destroy beartrap @ bota_bag.entity: -",
+    "rpc moveitem extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc moveitem missing destroy pistol_revolver.entity @ -: DoDemolish rejected: CanDemolish",
+    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
+    "rpc moveitem missing spawn photo.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc reload extra rpc client_receiveteaminfo @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc reload missing destroy detonator.entity @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc rpc_pickupstart extra rpc client_stopfillingsounds @ beartrap: -",
+    "rpc rpc_pickupstart extra update @ cow: RPC_PickupStart: MaxDistance(#)",
+    "rpc rpc_setalarms missing update @ electric.digitalclock.deployed: -",
+    "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
+    "rpc server_changerelationship extra rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_clearpointsofinterest missing destroy @ -: -",
+    "rpc server_setlogo extra destroy @ clan_manager: -",
+    "rpc server_setlogo missing destroy @ clan_manager: -",
+    "rpc server_setspinbutton missing rpc updateditemcontainer @ minigun.entity: -",
+    "rpc sv_requestfile missing destroy pistol_revolver.entity @ bota_bag.entity: -",
+    "rpc throwcontents missing spawn cactus-1 @ bota_bag.entity: -",
+    "rpc useother extra rpc signalfromserverex @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
+]
