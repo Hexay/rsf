@@ -21,11 +21,11 @@ console = false
 "window.sav" = "df42d4ca7dc64e5eef58ab8fdde7c11422a0a302bf8966ed2d8a658bce4248b5"
 
 [expect]
-max_differ = 69
+max_differ = 67
 max_unmapped = 3
 max_kicked = 20
 max_unequal_probes = 6
-max_state_diffs = 498
+max_state_diffs = 495
 absent = [
     "ConsoleCommand extra destroy item_drop_backpack @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "ConsoleCommand missing rpc client_horseupdate @ -: RPC #: IsActiveItem failed",
@@ -188,6 +188,10 @@ absent = [
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc itemcmd missing rpc cl_playadditivemontage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: target not spawned",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
+    "rpc itemcmd missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc serverrpc_underwearchange missing rpc client_setjustattacked @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add2 @ -: AntiHack AttackHack: Owner not found (cannon.deployed)",
@@ -196,8 +200,6 @@ causes = [
     "ConsoleCommand extra destroy player @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: RelationshipManager.SERVER_UpdatePlayerNote: CallsPerSecond(#)",
-    "ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra spawn pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing destroy firecrackers.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -220,8 +222,8 @@ causes = [
     "ConsoleCommand missing spawn player @ -: player hurt: # type # health # [player #]",
     "World extra rpc forceresetrotation @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     'World missing destroy chicken.corpse @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    "rpc itemcmd missing rpc cl_playadditivemontage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc itemcmd missing rpc client_remotecancelledgesture @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "rpc itemcmd missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc moveitem extra effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem missing rpc client_horseupdate @ -: MoveItem: no item #",
     "rpc onprojectilericochet extra rpc forceresetrotation @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -245,7 +247,7 @@ causes = [
     "rpc server_getclan missing rpc updateditemcontainer @ clan_manager: -",
     "rpc server_getlogs extra rpc client_receiveclanlogs @ clan_manager: -",
     "rpc server_getscoreevents missing rpc client_receiveclanscoreevents @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc serverrpc_underwearchange missing rpc client_setjustattacked @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: target not spawned",
     "rpc serverrpc_underwearchange missing spawn chair.deployed @ -: -",
     "rpc sv_requestfile extra effect fleshbloodimpact @ piano.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc switchammoto missing destroy chicken.corpse @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
