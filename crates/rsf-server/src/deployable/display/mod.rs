@@ -40,6 +40,10 @@ pub enum Timer {
     CompletePendingOrder,
     /// `StashContainer.RemoveFromNetworkRange`
     RemoveFromNetworkRange,
+    /// `DoorCloser.SendClose`
+    SendClose,
+    /// `Door.CloseRequest` (on the door: `ForceOpenNPCDoor`)
+    CloseRequest,
 }
 
 fn timer(t: Timer) -> super::Timer {
@@ -50,6 +54,10 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
     match t {
         Timer::CompletePendingOrder => vending::complete_pending_order(world, e),
         Timer::RemoveFromNetworkRange => misc::remove_from_network_range(world, e),
+        Timer::SendClose => crate::base::door_model::closer_send_close(world, e),
+        Timer::CloseRequest => {
+            crate::base::door_model::with_door(world, e, |env, d| rsf_deploy::doors::close_request(env, d));
+        }
     }
 }
 

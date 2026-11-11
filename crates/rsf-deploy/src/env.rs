@@ -36,7 +36,7 @@ impl Ret for bool {
 }
 
 /// `body` as vanilla's `f` on `ent`, entered and left in the trace.
-pub fn traced<T: Ret>(env: &mut dyn Env, f: &str, ent: u64, args: &[(&str, Value)], body: impl FnOnce(&mut dyn Env) -> T) -> T {
+pub fn traced<E: Env + ?Sized, T: Ret>(env: &mut E, f: &str, ent: u64, args: &[(&str, Value)], body: impl FnOnce(&mut E) -> T) -> T {
     if let Some(t) = env.trace() {
         t.enter(f, Some(ent), args);
     }

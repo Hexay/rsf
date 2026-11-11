@@ -171,13 +171,7 @@ fn construction(
     out.entity_type = str_of(e, "type");
     out.is_sleeping_bag = out.entity_type.contains("SleepingBag");
     out.can_be_demolished = bool_of(e, "canBeDemolished");
-    out.door = (out.entity_type == "Door").then(|| {
-        (
-            bool_of(e, "canNpcOpen"),
-            bool_of(e, "canHandOpen"),
-            bool_of(e, "isSecurityDoor"),
-        )
-    });
+    out.door = out.entity_type == "Door";
     out
 }
 

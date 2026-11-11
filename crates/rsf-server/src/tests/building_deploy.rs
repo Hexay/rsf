@@ -82,11 +82,12 @@ fn a_door_hangs_in_a_doorway() {
     // The door's doorway socket sits where the doorway's does: same pivot.
     let (p, _) = pose(&door);
     assert!((p - dp).length() < 1e-3, "{p:?} vs {dp:?}");
+    // canNpcOpen: InitializeNpcInteraction clears it on a door that can take a lock
     assert_eq!(
         door.door
             .as_deref()
             .map(|d| (d.can_npc_open, d.can_hand_open)),
-        Some((true, true))
+        Some((false, true))
     );
     assert_eq!(door.decay_entity.as_deref().unwrap().building_id, 1);
     assert!(!belt_has(&b, "door.hinged.wood"));

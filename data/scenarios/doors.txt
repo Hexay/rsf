@@ -1,0 +1,50 @@
+# Doors scenario (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame after start> <command>`.
+# Small map (out/m2-26139947), gather spot; server.stability off so the lone doors stand. A wooden
+# door with a closer and a knocker in its slots (auto-close after the animation), a metal door whose
+# closer has a child (re-invokes, never closes), a top-tier door (hatch flag, suppressed close), a
+# garage door and a high wood gate (vehicle push-box invokes), a shutter (no lock slot: canNpcOpen
+# stays), bar doors (ForceOpenNPCDoor → CloseRequest 5 s later), an apartment door (apartmentDoor
+# save). The end save compares door/apartmentDoor messages, flags and slots.
+32 server.stability false
+32 rsf.spawn d1 assets/prefabs/building/door.hinged/door.hinged.wood.prefab -50 -40
+32 rsf.spawn d2 assets/prefabs/building/door.hinged/door.hinged.toptier.prefab -46 -40
+32 rsf.spawn d3 assets/prefabs/building/wall.frame.garagedoor/wall.frame.garagedoor.prefab -42 -40
+32 rsf.spawn d4 assets/prefabs/building/wall.window.shutter/shutter.wood.a.prefab -38 -40
+32 rsf.spawn d5 assets/prefabs/building/gates.external.high/gates.external.high.wood/gates.external.high.wood.prefab -50 -32
+32 rsf.spawn d6 assets/prefabs/misc/decor_dlc/bardoors/door.double.hinged.bardoors.prefab -44 -32
+32 rsf.spawn d7 assets/prefabs/building/door.hinged/door.hinged.metal.prefab -40 -32
+32 rsf.spawn d8 assets/bundled/prefabs/static/door.apartment.a.prefab -36 -32
+32 rsf.spawn pl assets/prefabs/player/player.prefab -44 -36
+48 rsf.plant c1 d1 assets/prefabs/misc/doorcloser/doorcloser.prefab 0 0 0
+48 rsf.call d1 SetSlot UpperModifier c1
+48 rsf.plant k1 d1 assets/prefabs/misc/halloween/skull_door_knocker/skull_door_knocker.deployed.prefab 0 0 0
+48 rsf.call d1 SetSlot LowerCenterDecoration k1
+48 rsf.plant c7 d7 assets/prefabs/misc/doorcloser/doorcloser.prefab 0 0 0
+48 rsf.call d7 SetSlot UpperModifier c7
+48 rsf.plant x7 c7 assets/prefabs/misc/doorcloser/doorcloser.prefab 0 0 0
+56 rsf.call d1 HasSlot Lock
+56 rsf.call d1 HasSlot CenterDecoration
+56 rsf.call d4 HasSlot Lock
+56 rsf.call d2 HasSlot LowerCenterDecoration
+56 rsf.call d1 get_IsNpcOpenable
+56 rsf.call d4 get_IsNpcOpenable
+56 rsf.call d1 GetPlayerLockPermission pl
+64 rsf.call d1 SetOpen true
+64 rsf.call d2 SetOpen true
+64 rsf.call d3 SetOpen true
+64 rsf.call d5 SetOpen true
+64 rsf.call d7 SetOpen true
+64 rsf.call d8 SetOpen true
+128 rsf.call d2 SetFlagLocal Reserved3 true
+160 rsf.call d3 CloseRequest
+160 rsf.call d6 ForceOpenNPCDoor
+176 rsf.call d4 SetFlagLocal Locked true
+192 rsf.call d2 SetOpen false true
+192 rsf.call d4 SetLocked true
+240 rsf.call d5 SetOpen false
+240 rsf.call d8 CloseRequest
+256 rsf.call d1 SetOpen true
+288 rsf.call d1 CloseRequest
+320 rsf.call pl Kill
+# ours (+rsf.scenario): save to +rsf.persist and exit, as det mode's end save at FRAMES=800
+800 rsf.end

@@ -46,12 +46,8 @@ pub fn before_server_init(world: &mut World, e: Entity) {
             time_placed: now,
         });
     }
-    if let Some(d) = c.door {
-        world.entity_mut(e).insert(Extra::Door {
-            can_npc_open: d.0,
-            can_hand_open: d.1,
-            is_security_door: d.2,
-        });
+    if c.door {
+        world.entity_mut(e).insert(Extra::Door);
     }
     if c.entity_type == "Workbench" {
         world.entity_mut(e).insert(Extra::Workbench);

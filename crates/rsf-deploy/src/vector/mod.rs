@@ -1,5 +1,6 @@
 //! The rsf-vectors `Port` for this crate: each family's module claims the fns it ports.
 
+mod doors;
 mod oracle;
 mod signs;
 
@@ -14,6 +15,6 @@ pub struct DeployPort;
 
 impl Port for DeployPort {
     fn run(&self, v: &Vector, probed: &HashSet<String>) -> Option<Result<Observed, String>> {
-        signs::run(v, probed)
+        signs::run(v, probed).or_else(|| doors::run(v, probed))
     }
 }

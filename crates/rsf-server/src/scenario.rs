@@ -150,6 +150,10 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
     if let Some(reply) = crate::deployable::signs::scenario::call(world, e, method, player) {
         return format!("rsf.call {method} -> {reply}");
     }
+    let second = args.get(1).and_then(|t| find(world, t));
+    if let Some(reply) = crate::base::door_scenario::call(world, e, method, args, player, second) {
+        return format!("rsf.call {method} -> {reply}");
+    }
     let done = match method {
         "SetFlagLocal" => match args.first().and_then(|f| flag(f)) {
             Some(f) => {

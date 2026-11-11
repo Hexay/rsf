@@ -6,8 +6,7 @@ use std::sync::Arc;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{
-    BuildingBlock as ProtoBlock, DecayEntity as ProtoDecay, Door as ProtoDoor,
-    Entity as ProtoEntity, Workbench as ProtoWorkbench,
+    BuildingBlock as ProtoBlock, DecayEntity as ProtoDecay, Entity as ProtoEntity, Workbench as ProtoWorkbench,
 };
 
 use super::defs::Construction;
@@ -66,12 +65,8 @@ pub struct Decay {
 /// Placement saves for these entity types besides the shared ones.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Extra {
-    /// `Door.Save`: `door {canNpcOpen, canHandOpen, isSecurityDoor}` (prefab fields).
-    Door {
-        can_npc_open: bool,
-        can_hand_open: bool,
-        is_security_door: bool,
-    },
+    /// A `Door` (marker; its `door` message is `base::door_model::save`'s).
+    Door,
     /// `Workbench.Save`: `workbench.upgradeItemIds` from its inventory.
     Workbench,
 }
@@ -100,24 +95,10 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
             ..Default::default()
         }));
     }
-    match world.get::<Extra>(e) {
-        Some(Extra::Door {
-            can_npc_open,
-            can_hand_open,
-            is_security_door,
-        }) => {
-            msg.door = Some(Box::new(ProtoDoor {
-                can_npc_open: *can_npc_open,
-                can_hand_open: *can_hand_open,
-                is_security_door: *is_security_door,
-            }));
-        }
-        Some(Extra::Workbench) => {
-            msg.workbench = Some(Box::new(ProtoWorkbench {
-                upgrade_item_ids: upgrade_item_ids(world, e),
-            }))
-        }
-        None => {}
+    if let Some(Extra::Workbench) = world.get::<Extra>(e) {
+        msg.workbench = Some(Box::new(ProtoWorkbench {
+            upgrade_item_ids: upgrade_item_ids(world, e),
+        }))
     }
 }
 
