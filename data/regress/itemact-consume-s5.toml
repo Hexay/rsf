@@ -27,7 +27,7 @@ max_differ = 51
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 631
-max_state_diffs = 193
+max_state_diffs = 192
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing destroy food_pie_generic.entity @ -: bite # → #: attacker or target not spawned",
@@ -53,7 +53,6 @@ absent = [
     "rpc requestanimalstats missing update @ calf: -",
     "rpc rpc_lead missing update @ calf: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra spawn attackhelidriver @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_pickupstart extra destroy spear_wooden.entity @ spookyspeaker: -",
     "ConsoleCommand missing destroy 50cal.left.entity @ -: -",
     "ConsoleCommand missing spawn 50cal.left.entity @ -: -",
@@ -81,20 +80,15 @@ absent = [
     "rpc sv_requestfile missing update @ calfmale: AntiHack ProjectileHack: Missing ID (#)",
 ]
 causes = [
-    "ConsoleCommand extra destroy beartrap @ -: -",
     "ConsoleCommand extra destroy lock.code @ -: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "ConsoleCommand extra destroy lr300.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_engine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand extra position generic_world @ -: -",
     "ConsoleCommand extra rpc client_getwoundedinformation @ -: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand extra rpc signalfromserverex @ -: -",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn attackhelidriver @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra spawn doorcontroller.deployed @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy @ -: SERVER_ReloadStart: attribute guard",
-    "ConsoleCommand missing destroy beartrap @ -: -",
     "ConsoleCommand missing destroy modular_car_v8_engine_storage @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect small-boat-push-land @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -109,8 +103,6 @@ causes = [
     "rpc blast missing effect small-boat-push-land @ confetticannon.deployed: ConfettiCannon.Blast: IsVisible(#.#)",
     "rpc dodrop extra rpc updateditemcontainer @ cassetterecorder.weapon: bite # → #: target not spawned",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ slotmachinestorage: -",
-    "rpc doimmediatedemolish extra rpc signalfromserverex @ beartrap: -",
-    "rpc doimmediatedemolish missing destroy beartrap @ beartrap: -",
     "rpc doimmediatedemolish missing destroy modular_car_v8_engine_storage @ modular_car_v8_engine_storage: player hurt: # type # health #.# [player #]",
     "rpc dothrow extra rpc updateditemcontainer @ cassetterecorder.weapon: -",
     "rpc playerattack extra destroy bear @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
@@ -122,8 +114,6 @@ causes = [
     "rpc rpc_openfuel missing rpc rpc_openlootpanel @ attackhelicopter.entity: fuelStoragePrefab loot RPC: attribute guard",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ slotmachinestorage: DoDemolish rejected: CanDemolish",
     "rpc rpc_openloot missing spawn item_drop @ powergrid_fusebox_small: -",
-    "rpc rpc_pickupstart missing rpc client_showformattederrortoast @ beartrap: -",
-    "rpc rpc_pickupstart missing rpc client_showformattederrortoast @ beartrap: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_setrocketammotype missing update @ attackhelicopter.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
@@ -139,9 +129,9 @@ causes = [
     "rpc server_stopdeploying missing rpc client_stopdeploying @ xmas.advanced.lights.deployed: -",
     "rpc serverfractionalreloadinsert missing rpc clientongamestarted @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc sv_requestfile missing effect lock.code.updated @ beachtowel.deployed: -",
-    "rpc sv_requestfile missing update @ calfmale: AntiHack ProjectileHack: Missing ID (#)",
 ]
 accepted = [
     "holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: state≠ 283>281; cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each — let through: cause back: ConsoleCommand extra spawn attackhelidriver @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each [fix-inv5] — let through: cause back: ConsoleCommand extra spawn attackhelidriver @ -: RPC_WantsMount: not mounted in the recording [user #]",
 ]
