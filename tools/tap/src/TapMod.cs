@@ -55,6 +55,7 @@ namespace Rsf.Tap
                 }
                 LoopbackAuth.Arm(_harmony);
                 Commands.Arm(_harmony, _tap);
+                DetMode.Arm(_harmony, _dir);
                 // Last: it patches every Assembly-CSharp method, the hooks above included.
                 CensusTap.Arm(_harmony, _dir);
                 Debug.Log("[rsf-tap] armed -> " + _dir);
@@ -97,6 +98,7 @@ namespace Rsf.Tap
             try
             {
                 if (_tap == null) return;
+                DetMode.Frame();
                 CensusTap.Tick();
                 if (!_started && Rust.Application.isServerStarted && !Rust.Application.isLoading)
                 {
@@ -144,6 +146,9 @@ namespace Rsf.Tap
             RustRelayFakePlayer.SyncWithConfig();
             Debug.Log("[rsf-tap] fake player re-created on the live server");
         }
+
+        /// Closes the capture on the next frame (RSF_DETERMINISM's frame-count end).
+        internal static void StopSoon() => _stopAt = 1e-6f;
 
         private static long EnvLong(string name, long fallback) =>
             long.TryParse(Environment.GetEnvironmentVariable(name), out var v) && v > 0 ? v : fallback;
