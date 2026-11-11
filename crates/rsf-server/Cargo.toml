@@ -19,6 +19,7 @@ fidelity = { path = "../../tools/fidelity", default-features = false }
 futures-util = { version = "0.3.34", default-features = false, features = ["sink"] }
 md-5 = "0.11.0"
 rsf-antihack = { path = "../rsf-antihack", default-features = false }
+rsf-deploy = { path = "../rsf-deploy" }
 rsf-farm = { path = "../rsf-farm" }
 rsf-io = { path = "../rsf-io" }
 rsf-map = { path = "../rsf-map" }

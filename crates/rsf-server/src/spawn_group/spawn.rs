@@ -158,6 +158,7 @@ pub(super) fn create(world: &mut World, prefab: u32, pos: Vec3, rot: Quat, unsav
     if let Some(groups) = nested {
         npc::dwelling_server_init(world, prefab, &groups);
     }
+    crate::children::spawn_for_group(world, e);
     if unsaved {
         crate::persist::save_list::disable_saving(world, e);
         if let Some(items) = world.get::<crate::loot::LootInventory>(e).map(|l| l.0.items.clone()) {

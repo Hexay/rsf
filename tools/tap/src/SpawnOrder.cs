@@ -27,7 +27,25 @@ namespace Rsf.Tap
             if (!InvokeOrder.Enabled) return;
             harmony.Patch(AccessTools.Method(typeof(PuzzleReset), nameof(PuzzleReset.GetSpawnGroups)),
                 postfix: new HarmonyMethod(typeof(SpawnOrder), nameof(GetSpawnGroupsPostfix)));
+            harmony.Patch(AccessTools.Method(typeof(SaveRestore), nameof(SaveRestore.FindMapEntities)),
+                postfix: new HarmonyMethod(typeof(SpawnOrder), nameof(FindMapEntitiesPostfix)));
         }
+
+        /// FindObjectsByType(None) order changes per boot, and SpawnAsMapEntity takes net ids in it:
+        /// sorted by prefab path and position (truth mapentities.json's `key`; ours spawns in it).
+        private static void FindMapEntitiesPostfix(List<BaseEntity> __result)
+        {
+            __result?.Sort((a, b) => string.CompareOrdinal(MapKey(a), MapKey(b)));
+        }
+
+        internal static string MapKey(BaseEntity e)
+        {
+            if (e == null) return "";
+            var p = e.transform.position;
+            return e.PrefabName + "@" + Hex(p.x) + "," + Hex(p.y) + "," + Hex(p.z);
+        }
+
+        private static string Hex(float v) => BitConverter.SingleToInt32Bits(v).ToString("x8");
 
         /// The groups come from a physics overlap (Vis.Components): broadphase order, which follows
         /// boot's collider load order. Sorted once per cached list.

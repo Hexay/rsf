@@ -1,0 +1,53 @@
+# Racks scenario (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame after start> <command>`.
+# Small map (out/m2-26139947), gather spot. Three weapon racks: a board (rk, 10x10), a stand (rs)
+# and a WesternDLC single (rw, custom rack type); a player (pl) with six weapons in the belt mounts
+# them (fits, overlaps, off-grid, rotated, an excluded custom type), unloads one, takes one back,
+# takes all, mounts two again. A mannequin (mq) with two clothes: item filter, two pose changes,
+# a swap with the player (clothes onto them), a refused swap while equipping, a swap back after
+# ClearEquipping. A hitch trough (ht) with food. The end save compares weaponRack slots, mannequin
+# clothing, the containers, pose sync var, hitch refs.
+32 rsf.spawn rk assets/prefabs/deployable/weaponracks/weaponrack_horizontal.deployed.prefab -50 -60
+32 rsf.spawn rs assets/prefabs/deployable/weaponracks/weaponrack_stand.deployed.prefab -46 -60
+32 rsf.spawn rw assets/prefabs/deployable/weaponracks/weaponrack_single1.deployed.prefab -42 -60
+32 rsf.spawn mq assets/prefabs/deployable/mannequin/mannequin_deployed.prefab -38 -60
+32 rsf.spawn ht "assets/prefabs/deployable/hitch & trough/hitchtrough.deployed.prefab" -34 -60
+32 rsf.spawn pl assets/prefabs/player/player.prefab -46 -61.5
+48 rsf.give pl rifle.ak 1
+48 rsf.give pl pistol.revolver 1
+48 rsf.give pl hatchet 1
+48 rsf.give pl bow.hunting 1
+48 rsf.give pl smg.thompson 1
+48 rsf.give pl pistol.semiauto 1
+64 rsf.call rk MountWeapon pl/belt/0 pl 45 0
+64 rsf.call rk MountWeapon pl/belt/1 pl 45 0
+64 rsf.call rk MountWeapon pl/belt/1 pl 82 1
+64 rsf.call rk MountWeapon pl/belt/2 pl 0 0
+80 rsf.call rk MountWeapon pl/belt/2 pl 11 0
+80 rsf.call rs MountWeapon pl/belt/3 pl 3 0
+80 rsf.call rw MountWeapon pl/belt/5 pl 15 0
+80 rsf.call rw MountWeapon pl/belt/4 pl 15 0
+80 rsf.call rw MountWeapon pl/belt/5 pl 15 0
+96 rsf.call rk UnloadWeapon pl 45
+96 rsf.call rk UnloadWeapon pl 33
+112 rsf.call rk GivePlayerWeapon pl 45
+112 rsf.call rk GivePlayerWeapon pl 99
+128 rsf.call rk MountWeapon pl/belt/0 pl 54 1
+144 rsf.call rk GivePlayerAllWeapons pl 82
+160 rsf.call rk MountWeapon pl/belt/0 pl 43 0
+160 rsf.call rk MountWeapon pl/belt/1 pl 77 0
+176 rsf.give pl hoodie 1
+176 rsf.give pl pants 1
+176 rsf.give mq burlap.shirt 1
+176 rsf.give mq burlap.trousers 1
+176 rsf.give ht apple 3
+192 rsf.call mq ItemFilter pl pl/main/0 3
+192 rsf.call mq ItemFilter pl pl/main/0 7
+192 rsf.call mq ItemFilter pl pl/main/1 0
+192 rsf.call mq ItemFilter pl pl/belt/5 2
+208 rsf.call mq Server_ChangePose pl
+208 rsf.call mq Server_ChangePose pl
+224 rsf.call mq Server_RequestSwap pl
+232 rsf.call mq Server_RequestSwap pl
+320 rsf.call mq Server_RequestSwap pl
+# ours (+rsf.scenario): save to +rsf.persist and exit, as det mode's end save at FRAMES=480
+480 rsf.end

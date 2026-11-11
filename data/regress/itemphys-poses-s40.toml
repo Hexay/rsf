@@ -24,7 +24,7 @@ console = false
 "window.sav" = "2d6ecf972a69c56279e1dfd7b1fdbac7b550513dfcd678203659dec432312456"
 
 [expect]
-max_differ = 82
+max_differ = 80
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -117,6 +117,8 @@ absent = [
     "rpc sv_requestfile missing rpc signalfromserverex @ waterjug.entity: -",
     "rpc throwcontents missing destroy watergun.entity @ waterjug.entity: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing effect mannequin-change-pose @ -: DoDemolish rejected: CanDemolish",
+    "rpc server_changepose missing effect mannequin-change-pose @ mannequin_deployed: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -160,7 +162,6 @@ causes = [
     "rpc moveitem missing destroy generic_deploy @ -: -",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc moveitem missing effect mannequin-change-pose @ -: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing spawn pistol_revolver.entity @ -: -",
     "rpc moveitem missing spawn pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc playerattack missing destroy door.double.hinged.bardoors @ woodbox_deployed: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
@@ -180,7 +181,6 @@ causes = [
     "rpc rpc_unlock missing update @ lock.key: -",
     "rpc rpc_wantsmount missing destroy generic_deploy @ car_4mod_01: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sendfilling missing rpc updateditemcontainer @ waterjug.entity: -",
-    "rpc server_changepose missing effect mannequin-change-pose @ mannequin_deployed: -",
     "rpc server_updatemarker missing rpc client_receivemarkers @ -: -",
     "rpc startfiring missing rpc directionaldamage @ waterpistol.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc startfiring missing rpc updateditemcontainer @ watergun.entity: -",

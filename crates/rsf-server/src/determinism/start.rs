@@ -28,9 +28,8 @@ const TABLE: &[(&str, &str, f32, f32, f32)] = &[
     ("NPCVendingMachine", "NPCVendingMachine.HourCheck", 1.0, 15.0, 0.1),
     // PostServerLoad; spawn_group::puzzle resets a generator's puzzle
     ("ElectricGenerator", "ElectricGenerator.ForcePuzzleReset", 4.0, -1.0, 0.0),
-    // RefillTime is 1 on every NPC machine prefab (truth vending.json)
-    ("NPCVendingMachine", "NPCVendingMachine.Refill", 1.0, 1.0, 0.1),
-    // PostServerLoad (vending_npc skips a BlockOrderRefreshOnLoad machine)
+    // PostServerLoad (display::lockstep_install skips a BlockOrderRefreshOnLoad machine); Refill
+    // is per prefab (boot_invokes)
     ("NPCVendingMachine", "NPCVendingMachine.InstallFromVendingOrders", 1.0, -1.0, 0.0),
     ("ModularCar", "ModularCar.UpdateClients", 0.0, 0.15, 0.02),
     ("ModularCar", "ModularCar.DecayTick", 30.0, 60.0, 6.0),
@@ -90,6 +89,7 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
     }
     world.insert_resource(h);
     crate::io::fuse::hand_decay_to_lockstep(world);
+    crate::deployable::display::hand_install_to_lockstep(world);
     crate::spawn_group::tick::install(world);
     if let Some(uid) = load_or_off("rsf.detids", c.ids.as_deref(), start_uid) {
         let mut ids = world.resource_mut::<crate::entity::NetIds>();
@@ -131,7 +131,9 @@ fn boot_invokes(world: &mut World) -> Vec<(String, String, InvokeAction)> {
     for (e, net, t) in q.iter(world) {
         let Some(info) = prefabs.get(net.prefab_id) else { continue };
         let tick = info.position_tick.filter(|&(rate, fixed)| rate >= 0.0 && !fixed).map(|(rate, _)| position_tick(rate));
-        for (method, initial, repeat, random) in TABLE.iter().filter(|r| info.is(r.0)).map(|r| (r.1, r.2, r.3, r.4)).chain(tick) {
+        // NPCVendingMachine.ServerInit: InvokeRandomized(Refill, 1, RefillTime, 0.1), per prefab
+        let refill = crate::deployable::display::refill_time(world, net.prefab_id).map(|t| ("NPCVendingMachine.Refill", 1.0, t, 0.1));
+        for (method, initial, repeat, random) in TABLE.iter().filter(|r| info.is(r.0)).map(|r| (r.1, r.2, r.3, r.4)).chain(tick).chain(refill) {
             let place = if info.is("BaseVehicle") { format!("#{}", net.id.0) } else { place(pool.name(net.prefab_id), t) };
             let site = format!("{}/{method}/{place}", info.type_name);
             let key = format!("{site}/{:020}", net.id.0);

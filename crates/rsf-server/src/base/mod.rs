@@ -9,6 +9,8 @@ pub mod cook;
 pub mod defs;
 pub mod deployer;
 pub mod door;
+pub mod door_model;
+pub mod door_scenario;
 pub mod firework;
 pub mod flags;
 pub mod heat;
@@ -90,9 +92,7 @@ fn is_bear_trap(world: &World, e: Entity) -> bool {
 
 /// `ServerInit` of doors, ovens and bags (placed or restored). Called by `lifecycle::server_init`.
 pub fn server_init(world: &mut World, e: Entity) {
-    if door::fields(world, e).is_some() {
-        world.entity_mut(e).insert(door::DoorState::default());
-    }
+    door_model::server_init(world, e);
     let restored = world.get_resource::<crate::stability::LoadingSave>().is_some();
     lock::server_init(world, e);
     // port: BearTrap.ServerInit → Arm (RadialResetCorpses not ported; nothing fires it yet).
@@ -112,7 +112,7 @@ pub fn on_placed(world: &mut World, e: Entity, player: Entity) {
 
 /// `OnFlagsChanged` of base-life entities.
 pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
-    door::on_flags_changed(world, e, old, new);
+    door_model::on_flags_changed(world, e, old, new);
     heat::sync(world, e);
     crate::entity::cast_noclip::on_flags_changed(world, e);
     crate::vehicle::vine::on_flags_changed(world, e, new);
@@ -120,7 +120,7 @@ pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
 
 /// Per frame (Inbound): door animations, code-lock lockouts, the oven cook queue, fireworks.
 pub fn frame(world: &mut World) {
-    door::tick(world);
+    door_model::tick(world);
     code_lock::tick(world);
     cook::tick(world);
     firework::tick(world);
@@ -142,6 +142,7 @@ pub fn install(world: &mut World) {
 /// locks' owner info, bags, ovens.
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     slots::save(world, e, msg);
+    door_model::save(world, e, msg);
     mailbox::save(world, e, msg);
     if world.get::<slots::Child>(e).is_some()
         && let Some(b) = msg.base_entity.as_mut()

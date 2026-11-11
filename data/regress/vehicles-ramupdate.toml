@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 145
+max_differ = 142
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 264
@@ -298,6 +298,9 @@ absent = [
     "rpc assigntofriend missing update @ industrial_autoturret_deployed: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc rpc_removedying missing effect targetacquired @ black_berry.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc server_peacekeeper missing effect targetacquired @ industrial_autoturret_deployed: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing effect mannequin-change-pose @ -: AntiHack CooldownHack: T-#.#s (bandage.entity)",
+    "ConsoleCommand missing effect mannequin-change-pose @ -: PlayerAttack: IsActiveItem failed",
+    "rpc server_changepose missing effect mannequin-change-pose @ mannequin_deployed: PlayerAttack: IsActiveItem failed",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -334,8 +337,6 @@ causes = [
     "ConsoleCommand missing effect battering-ram-door-close-end @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect electric-spotlight-reorient @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing effect handcuffs-break @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing effect mannequin-change-pose @ -: AntiHack CooldownHack: T-#.#s (bandage.entity)",
-    "ConsoleCommand missing effect mannequin-change-pose @ -: PlayerAttack: IsActiveItem failed",
     "ConsoleCommand missing position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing rpc cl_updatenearest @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -407,7 +408,6 @@ causes = [
     "rpc rpc_wantsmount missing rpc signalfromserverex @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc updateditemcontainer @ microphonestand.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_adminupdateidentifier missing rpc client_remotecancelledgesture @ ptz_cctv_deployed: StaticInstrument.Server_StopNote: FromMounted",
-    "rpc server_changepose missing effect mannequin-change-pose @ mannequin_deployed: PlayerAttack: IsActiveItem failed",
     "rpc server_clearmapmarkers missing destroy @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "rpc server_getclanmetadata extra rpc updateditemcontainer @ clan_manager: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc server_requestdata extra destroy metalshield.entity @ cctv_deployed: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",

@@ -169,8 +169,8 @@ pub struct Construction {
     pub entity_type: String,
     /// `DecayEntity.canBeDemolished` (`IsDemolishSupported`; BuildingBlock always is).
     pub can_be_demolished: bool,
-    /// `Door.canNpcOpen`, `canHandOpen`, `isSecurityDoor`.
-    pub door: Option<(bool, bool, bool)>,
+    /// A `Door` exactly (its `Save` part is `base::door_model`'s, for every door class).
+    pub door: bool,
 }
 
 impl Construction {

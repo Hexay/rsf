@@ -22,7 +22,7 @@ use std::collections::HashMap;
 use bevy_ecs::prelude::*;
 
 pub use data::{Dwelling, Group};
-pub use loadout::NpcDefs;
+pub use loadout::{NpcDefs, restored_kit};
 pub use npc::server_init_spawned as npc_server_init;
 use crate::entity::invoke_handler::{InvokeAction, Key};
 
@@ -65,16 +65,29 @@ pub struct Ticker;
 #[derive(Resource, Debug, Default)]
 struct Tickers(Vec<data::Ticker>);
 
-/// Reads spawngroups.json when it is for this world; none otherwise.
-pub fn load(world: &mut World) {
+fn read(world: &World) -> Option<serde_json::Value> {
     let path = world.resource::<crate::config::ServerConfig>().truth.join("spawngroups.json");
-    let json: serde_json::Value = match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str(&t).map_err(|e| e.to_string())) {
-        Ok(v) => v,
-        Err(e) => return tracing::warn!("spawn groups: {}: {e} — none", path.display()),
-    };
-    // NPC loadouts are prefab data: any world's dump has them
-    let defs = loadout::NpcDefs::parse(&json, world.resource::<crate::truth::StringPool>());
-    world.insert_resource(defs);
+    match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str(&t).map_err(|e| e.to_string())) {
+        Ok(v) => Some(v),
+        Err(e) => {
+            tracing::warn!("spawn groups: {}: {e} — none", path.display());
+            None
+        }
+    }
+}
+
+/// spawngroups.json's NPC loadouts, before the save's shopkeepers init (`children::restored`):
+/// prefab data, so any world's dump has them.
+pub fn load_npc_defs(world: &mut World) {
+    if let Some(json) = read(world) {
+        let defs = loadout::NpcDefs::parse(&json, world.resource::<crate::truth::StringPool>());
+        world.insert_resource(defs);
+    }
+}
+
+/// Reads spawngroups.json's groups when it is for this world; none otherwise.
+pub fn load(world: &mut World) {
+    let Some(json) = read(world) else { return };
     let d = data::parse(&json, world.resource::<crate::truth::StringPool>());
     let w = world.resource::<crate::world::WorldInfo>();
     if (d.seed, d.size) != (w.seed, w.size) {

@@ -1,0 +1,100 @@
+//! Ours' net-id stream (`det-spawns.jsonl` beside `rsf.randlog`), tools/tap SpawnLog's shape:
+//! `{"ev":"uid","frame","id","site"}` per [`NetIds::take`](crate::entity::NetIds::take) (site =
+//! its caller), `{"ev":"spawn","frame","id","prefab","parent","pos"}` per `Networkable` added,
+//! `{"ev":"kill","frame","id","prefab"}` per one removed. `frame` is the sim frame (boot = 0);
+//! `replay spawndiff` aligns it with vanilla's (docs/net/REPLAY.md § Spawn stream).
+//!
+//! `take` has no world, so events queue in a static and [`flush`] writes them each step.
+
+use std::io::Write;
+use std::panic::Location;
+use std::path::Path;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+
+use bevy_ecs::prelude::*;
+
+use crate::entity::{Networkable, Transform};
+
+static ON: AtomicBool = AtomicBool::new(false);
+static FRAME: AtomicU64 = AtomicU64::new(0);
+static LOG: Mutex<Option<Log>> = Mutex::new(None);
+
+struct Log {
+    w: Box<dyn Write + Send>,
+    queue: Vec<(u64, Ev)>,
+}
+
+enum Ev {
+    Uid(u64, &'static Location<'static>),
+    Spawn(Entity, u64, u32),
+    Kill(u64, u32),
+}
+
+/// Opens `det-spawns.jsonl` in the randlog's directory when `rsf.randlog` is set.
+pub fn install(randlog: Option<&Path>) {
+    let Some(path) = randlog.map(|p| p.with_file_name("det-spawns.jsonl")) else { return };
+    match std::fs::File::create(&path) {
+        Ok(f) => {
+            let w = Box::new(std::io::BufWriter::with_capacity(1 << 16, f));
+            *lock() = Some(Log { w, queue: Vec::new() });
+            ON.store(true, Ordering::Relaxed);
+        }
+        Err(e) => tracing::error!("spawnlog off: {}: {e}", path.display()),
+    }
+}
+
+fn lock() -> std::sync::MutexGuard<'static, Option<Log>> {
+    LOG.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn push(ev: Ev) {
+    if !ON.load(Ordering::Relaxed) {
+        return;
+    }
+    if let Some(l) = lock().as_mut() {
+        l.queue.push((FRAME.load(Ordering::Relaxed), ev));
+    }
+}
+
+/// The step's frame, stamped on what's queued until the next.
+pub fn set_frame(frame: u64) {
+    FRAME.store(frame, Ordering::Relaxed);
+}
+
+pub fn took(id: u64, at: &'static Location<'static>) {
+    push(Ev::Uid(id, at));
+}
+
+pub fn spawned(e: Entity, n: &Networkable) {
+    push(Ev::Spawn(e, n.id.0, n.prefab_id));
+}
+
+pub fn killed(n: &Networkable) {
+    push(Ev::Kill(n.id.0, n.prefab_id));
+}
+
+/// Writes what's queued; a spawn's position and parent are read now (end of its frame).
+pub fn flush(world: &World) {
+    if !ON.load(Ordering::Relaxed) {
+        return;
+    }
+    let mut guard = lock();
+    let Some(l) = guard.as_mut() else { return };
+    for (frame, ev) in std::mem::take(&mut l.queue) {
+        let rec = match ev {
+            Ev::Uid(id, at) => serde_json::json!({ "ev": "uid", "frame": frame, "id": id, "site": format!("{}:{}", at.file(), at.line()) }),
+            Ev::Spawn(e, id, prefab) => {
+                let pos = world.get::<Transform>(e).map(|t| [t.position.x, t.position.y, t.position.z]);
+                let parent = world
+                    .get::<crate::children::SpawnedBy>(e)
+                    .and_then(|p| world.get::<Networkable>(p.0))
+                    .map_or(0, |n| n.id.0);
+                serde_json::json!({ "ev": "spawn", "frame": frame, "id": id, "prefab": prefab, "parent": parent, "pos": pos })
+            }
+            Ev::Kill(id, prefab) => serde_json::json!({ "ev": "kill", "frame": frame, "id": id, "prefab": prefab }),
+        };
+        _ = writeln!(l.w, "{rec}");
+    }
+    _ = l.w.flush();
+}

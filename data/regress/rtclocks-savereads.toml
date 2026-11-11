@@ -27,7 +27,7 @@ max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 40
+max_state_diffs = 37
 absent = [
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand extra rpc client_domugshot @ -: -",

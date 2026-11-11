@@ -17,7 +17,8 @@ namespace Rsf.Tap
     /// <prefab> <lx> <ly> <lz>` (Spawn, then SetParent, as Planner.DoBuild), `rsf.wire <from> <out> <to> <in>`
     /// (IOEntity.ConnectTo, as WireTool.RPC_MakeConnection), `rsf.call <tag> <Method> [args…]` and
     /// `rsf.set <tag> <field> <value>` (reflection on the entity or its other components; args parse
-    /// to the parameter types, a Vector3 as `x,y,z`), `rsf.tag <tag> <Type>` (the newest entity of a
+    /// to the parameter types, a Vector3 as `x,y,z`), `rsf.give <tag> <shortname> <amount>
+    /// [slot|customer]` (a new stack into it), `rsf.tag <tag> <Type>` (the newest entity of a
     /// type, e.g. an event's spawn). Tags name entities spawned by rsf.spawn or rsf.tag, or `#<netid>`.
     /// </summary>
     internal static class Scenario
@@ -83,7 +84,7 @@ namespace Rsf.Tap
             add(Cmd("set", "<tag> <field> <value>", Set));
             add(Cmd("dumpio", "", DumpIo));
             add(Cmd("dumpev", "", ScenarioEvents.Dump));
-            add(Cmd("give", "<tag> <shortname> <amount> [slot]", Give));
+            add(Cmd("give", "<tag> <shortname> <amount> [slot|customer]", Give));
             add(Cmd("auth", "<turret> <player tag>", Auth));
         }
 
@@ -116,15 +117,21 @@ namespace Rsf.Tap
             Debug.Log($"[rsf-tap] ent {tag} {e.GetType().Name} {Hex(e.transform.position)} 0x{Bits(r.x):x8} 0x{Bits(r.y):x8} 0x{Bits(r.z):x8} 0x{Bits(r.w):x8} {health} {eyes} {(p != null ? p.userID.ToString() : "-")}");
         }
 
-        /// An item into the tagged entity's inventory (`Item.MoveToContainer`, slot -1: any).
+        /// A new stack into a player's inventory (GiveItem), with `customer` a ShopFront's
+        /// customerInventory, else the entity's `inventory` (`Item.MoveToContainer`, slot -1: any).
         private static void Give(ConsoleSystem.Arg arg)
         {
-            var c = (Find(arg.GetString(0)) as IItemContainerEntity)?.inventory;
-            var item = c == null ? null : ItemManager.CreateByName(arg.GetString(1), arg.GetInt(2, 1));
-            if (item == null) { arg.ReplyWith("rsf.give: no container or item"); return; }
-            var ok = item.MoveToContainer(c, arg.GetInt(3, -1));
+            var e = Find(arg.GetString(0));
+            var def = ItemManager.FindItemDefinition(arg.GetString(1));
+            if (e == null || def == null) { arg.ReplyWith("rsf.give: no " + arg.GetString(0) + "/" + arg.GetString(1)); return; }
+            var item = ItemManager.Create(def, arg.GetInt(2, 1));
+            bool ok;
+            if (e is BasePlayer p) ok = p.inventory.GiveItem(item);
+            else if (e is ShopFront sf && arg.GetString(3) == "customer") ok = item.MoveToContainer(sf.customerInventory);
+            else if (e is IItemContainerEntity ic && ic.inventory != null) ok = item.MoveToContainer(ic.inventory, arg.GetInt(3, -1));
+            else ok = false;
             if (!ok) item.Remove();
-            arg.ReplyWith($"rsf.give {arg.GetString(0)} {arg.GetString(1)} -> {ok}");
+            arg.ReplyWith($"rsf.give {arg.GetString(1)} -> {ok}");
         }
 
         private static uint Bits(float f) => BitConverter.ToUInt32(BitConverter.GetBytes(f), 0);
@@ -256,12 +263,26 @@ namespace Rsf.Tap
             if (t == typeof(bool)) return s == "1" || s.Equals("true", StringComparison.OrdinalIgnoreCase);
             if (t.IsEnum) return Enum.Parse(t, s, true);
             if (typeof(BaseEntity).IsAssignableFrom(t)) return Find(s);
+            if (t == typeof(Item)) return FindItem(s);
+            // an RPC body that reads no payload, sent by the tagged player
+            if (t == typeof(BaseEntity.RPCMessage)) return new BaseEntity.RPCMessage { player = Find(s) as BasePlayer };
             if (t == typeof(Vector3))
             {
                 var c = s.Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray();
                 return new Vector3(c[0], c[1], c[2]);
             }
             return Convert.ChangeType(s, t, CultureInfo.InvariantCulture);
+        }
+
+        /// An Item argument `<tag>/<main|belt|wear>/<slot>` (a player's) or `<tag>/<slot>` (a storage's inventory).
+        private static Item FindItem(string s)
+        {
+            var p = s.Split('/');
+            var e = Find(p[0]);
+            if (!int.TryParse(p[p.Length - 1], out var slot)) return null;
+            if (e is BasePlayer pl && p.Length == 3)
+                return (p[1] == "main" ? pl.inventory.containerMain : p[1] == "wear" ? pl.inventory.containerWear : pl.inventory.containerBelt)?.GetSlot(slot);
+            return (e as StorageContainer)?.inventory?.GetSlot(slot);
         }
 
         private static BaseEntity Find(string tag)

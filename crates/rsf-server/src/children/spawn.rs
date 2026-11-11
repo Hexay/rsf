@@ -28,39 +28,22 @@ pub fn spawn_for(world: &mut World, root: Entity) {
     spawn_filtered(world, root, |d| !d.skip);
 }
 
-fn restored_kept(d: &ChildDef) -> bool {
-    !d.skip && !d.saved && d.marker
-}
-
-/// `PostServerLoad` of restored roots: their map markers, which the save cannot carry (other
-/// unsaved children — monument spawn groups, NPC kits — come from systems not ported here).
-pub fn spawn_for_restored(world: &mut World) {
-    let mut roots: Vec<(u64, Entity)> = world
-        .query::<(Entity, &Networkable)>()
-        .iter(world)
-        .filter(|(_, n)| {
-            world
-                .get_resource::<ChildTemplates>()
-                .and_then(|t| t.get(n.prefab_id))
-                .is_some_and(|d| d.iter().any(restored_kept))
-        })
-        .map(|(e, n)| (n.id.0, e))
-        .collect();
-    roots.sort_unstable();
-    let spawn_all = |world: &mut World| {
-        for (_, root) in roots {
-            spawn_filtered(world, root, restored_kept);
-        }
-    };
-    // A window's live save: vanilla made these markers before the window opened (`uid_base`).
-    if world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.uid_base.is_some()) {
-        NetIds::aside(world, spawn_all);
-    } else {
-        spawn_all(world);
+/// A spawn group's spawn: its map marker (a hackable crate's `CreateMapMarker`) and, port:
+/// BaseEntity.Spawn's `BroadcastOnParentSpawning`, the entities nested in its prefab
+/// (`OnParentSpawning`: dwellings' sofas) with what their own ServerInit spawns. A root whose
+/// type spawns children of its own (a vehicle's seats) gets [`spawn_for`] from its caller; loose
+/// non-marker templates of a dwelling are its spawn groups' (not ServerInit's). Call after the
+/// root's ServerInit.
+pub fn spawn_for_group(world: &mut World, root: Entity) {
+    let own_children = |d: &ChildDef| !d.skip && !d.embedded && !d.marker && matches!(d.attach, Attach::Parent { index: 0, .. });
+    let prefab = world.get::<Networkable>(root).map(|n| n.prefab_id);
+    if prefab.and_then(|p| world.get_resource::<ChildTemplates>()?.get(p)).is_none_or(|defs| defs.iter().any(own_children)) {
+        return;
     }
+    spawn_filtered(world, root, |d| !d.skip && (d.marker || d.embedded || matches!(d.attach, Attach::Parent { index, .. } if index > 0)));
 }
 
-fn spawn_filtered(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -> bool) {
+pub(super) fn spawn_filtered(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -> bool) {
     let Some(prefab) = world.get::<Networkable>(root).map(|n| n.prefab_id) else {
         return;
     };

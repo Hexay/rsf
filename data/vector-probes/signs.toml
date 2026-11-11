@@ -1,0 +1,154 @@
+# Vector probes for signs (docs/net/PROBES.md § Vectors; docs/server/DEPLOYABLES.md § Signs):
+# the edit-permission checks, edit history, texture slots and the Save-side predicates of Signage
+# (and NeonSign), PhotoFrame and CarvablePumpkin. Graph: the sign, a player argument, the sign's
+# parent (CanUpdateSign's RentableShop test). `BasePlayer.CanBuild` is an engine leaf (building
+# privilege, volumes): a plain ret probe the port answers from. RPC bodies take an RPCMessage the
+# probe can't record; data/scenarios/signs.txt drives these helpers directly instead.
+# Run: SYSTEM=signs FRAMES=800 tools/vectors-run.sh.
+
+[[probe]]
+fn = "Signage.CanUpdateSign"
+state = ["flags", "OwnerID", "textureIDs", "editHistory", "TextureCount", "RequiredHeldEntity.itemid",
+  "parentEntity.uid", "__sync_EaselId", "_overlayTextureCrc", "_photoEntity.uid", "prefabID", "IsDestroyed",
+  "playerFlags", "UserIDString"]
+graph = ["parentEntity.uid"]
+statics = ["Signage.AdminsCanAlwaysUpdateSigns"]
+ret = true
+cap = 200
+
+[[probe]]
+fn = "Signage.CanUnlockSign"
+like = "Signage.CanUpdateSign"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "Signage.CanLockSign"
+like = "Signage.CanUpdateSign"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "Signage.LogEdit"
+like = "Signage.CanUpdateSign"
+cap = 200
+
+[[probe]]
+fn = "Signage.EnsureInitialized"
+like = "Signage.CanUpdateSign"
+cap = 200
+
+[[probe]]
+fn = "Signage.ClearContent"
+like = "Signage.CanUpdateSign"
+cap = 200
+
+[[probe]]
+fn = "Signage.SetTextureCRCs"
+like = "Signage.CanUpdateSign"
+args = ["crcs"]
+cap = 200
+
+[[probe]]
+fn = "Signage.ShouldNetworkOwnerInfo"
+like = "Signage.CanUpdateSign"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "Signage.WriteSyncVar"
+like = "Signage.CanUpdateSign"
+args = ["id"]
+ret = true
+cap = 200
+
+[[probe]]
+fn = "CarvablePumpkin.CanUpdateSign"
+like = "Signage.CanUpdateSign"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "CarvablePumpkin.CanUnlockSign"
+like = "Signage.CanUpdateSign"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "CarvablePumpkin.CanLockSign"
+like = "Signage.CanUpdateSign"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "CarvablePumpkin.LogEdit"
+like = "Signage.CanUpdateSign"
+cap = 200
+
+[[probe]]
+fn = "CarvablePumpkin.EnsureInitialized"
+like = "Signage.CanUpdateSign"
+cap = 200
+
+[[probe]]
+fn = "CarvablePumpkin.ClearContent"
+like = "Signage.CanUpdateSign"
+cap = 200
+
+[[probe]]
+fn = "CarvablePumpkin.SetTextureCRCs"
+like = "Signage.CanUpdateSign"
+args = ["crcs"]
+cap = 200
+
+[[probe]]
+fn = "CarvablePumpkin.ShouldNetworkOwnerInfo"
+like = "Signage.CanUpdateSign"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "PhotoFrame.CanUpdateSign"
+like = "Signage.CanUpdateSign"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "PhotoFrame.CanUnlockSign"
+like = "Signage.CanUpdateSign"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "PhotoFrame.CanLockSign"
+like = "Signage.CanUpdateSign"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "PhotoFrame.LogEdit"
+like = "Signage.CanUpdateSign"
+cap = 200
+
+[[probe]]
+fn = "PhotoFrame.ClearContent"
+like = "Signage.CanUpdateSign"
+cap = 200
+
+[[probe]]
+fn = "PhotoFrame.ShouldNetworkOwnerInfo"
+like = "Signage.CanUpdateSign"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "PhotoFrame.WriteSyncVar"
+like = "Signage.CanUpdateSign"
+args = ["id"]
+ret = true
+cap = 200
+
+[[probe]]
+fn = "BasePlayer.CanBuild"
+ret = true
+cap = 200

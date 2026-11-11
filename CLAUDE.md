@@ -89,8 +89,9 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
 - Trace oracle: vector probes (`data/vector-probes/`) + scenarios (`data/scenarios/`) →
   `tools/vectors-run.sh` → `data/vectors/<Type.Method>.jsonl` (crates/rsf-vectors); a port is
   checked offline by `task vectors`. `crates/rsf-io` = electricity power flow (engine-free;
-  the server's `io/` drives it, docs/server/DEPLOYABLES.md § IO graph) — see `docs/net/PROBES.md`
-  § Vectors, § World check.
+  the server's `io/` drives it, docs/server/DEPLOYABLES.md § IO graph); `crates/rsf-deploy` =
+  small deployable families, a module each (`signs`: docs/server/DEPLOYABLES.md § Signs; `doors`:
+  BASE.md § Doors) — see `docs/net/PROBES.md` § Vectors, § World check.
 - `tools/fuzz` — robustness fuzzer, ours only: junk/adversarial input into the in-process Sim and
   rsf-raknet's state machine; minimized cases in `out/fuzz/<sig>/`, `task fuzz -- --seconds N`,
   `fuzz repro <case.json>`; allow-list `data/fuzz-allow.toml` — see `docs/server/FUZZ.md`.

@@ -28,7 +28,7 @@ max_differ = 28
 max_unmapped = 3
 max_kicked = 18
 max_unequal_probes = 1749
-max_state_diffs = 130
+max_state_diffs = 128
 absent = ["rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -"]
 causes = [
     "ConsoleCommand extra destroy @ -: bite # → #: target not spawned",
