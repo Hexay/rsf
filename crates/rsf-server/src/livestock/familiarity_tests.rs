@@ -19,7 +19,7 @@ fn credits_accumulate_and_forget_after_the_nearby_timeout() {
 
 #[test]
 fn a_ninth_player_waits_on_probation_until_it_beats_the_weakest() {
-    let saved: Vec<_> = (1..=8).map(|u| LivestockAcquaintance { user_id: u, seconds: u as f32 * 10.0, ..Default::default() }).collect();
+    let saved: Vec<_> = (1..=8).map(|u| LivestockAcquaintance { user_id: u, seconds: u as f32 * 10.0 }).collect();
     let mut f = Familiarity::loaded(&saved);
     f.credit(100.0, 99, 6.0);
     assert!(!known(&f).iter().any(|a| a.0 == 99));

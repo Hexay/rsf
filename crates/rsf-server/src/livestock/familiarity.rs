@@ -137,7 +137,7 @@ impl Familiarity {
     /// port: LivestockAnimal.SaveFamiliarity (the acquaintances).
     fn saved(&self) -> Vec<LivestockAcquaintance> {
         let live = self.slots.iter().flatten().filter(|a| a.user != 0);
-        live.map(|a| LivestockAcquaintance { user_id: a.user, seconds: a.seconds, ..Default::default() }).collect()
+        live.map(|a| LivestockAcquaintance { user_id: a.user, seconds: a.seconds }).collect()
     }
 }
 
@@ -149,12 +149,12 @@ pub fn acquaintances(world: &World, e: Entity) -> Vec<LivestockAcquaintance> {
     world.get::<Restored>(e).and_then(|r| r.0.livestock_animal.as_deref()).map(|l| l.acquaintances.clone()).unwrap_or_default()
 }
 
-fn state(world: &mut World, e: Entity) -> Mut<'_, Familiarity> {
+fn state(world: &mut World, e: Entity) -> Option<Mut<'_, Familiarity>> {
     if world.get::<Familiarity>(e).is_none() {
         let saved = world.get::<Restored>(e).and_then(|r| r.0.livestock_animal.as_deref()).map(|l| l.acquaintances.clone());
         world.entity_mut(e).insert(Familiarity::loaded(&saved.unwrap_or_default()));
     }
-    world.get_mut::<Familiarity>(e).expect("inserted above")
+    world.get_mut::<Familiarity>(e)
 }
 
 /// port: LivestockAnimal.RefreshHusbandryClocks — the `IsLeadable` flag. Not ported: what
@@ -171,7 +171,9 @@ fn refresh_husbandry_clocks(world: &mut World, e: Entity) {
 pub fn add_pinned(world: &mut World, id: u64, at: f32, tick: &Tick) {
     let Some(e) = world.resource::<NetIndex>().0.get(&NetId(id)).copied() else { return };
     let (Some(user), Some(seconds)) = (tick.other, tick.dt()) else { return };
-    state(world, e).credit(at, user, seconds);
+    if let Some(mut f) = state(world, e) {
+        f.credit(at, user, seconds);
+    }
     refresh_husbandry_clocks(world, e);
 }
 
@@ -180,7 +182,7 @@ pub fn tick(world: &mut World, e: Entity, at: f32, dt: f32) {
     if world.get::<Familiarity>(e).is_none() && world.get::<Restored>(e).and_then(|r| r.0.livestock_animal.as_deref()).is_none_or(|l| l.acquaintances.is_empty()) {
         return;
     }
-    if state(world, e).tick(at, dt) {
+    if state(world, e).is_some_and(|mut f| f.tick(at, dt)) {
         refresh_husbandry_clocks(world, e);
     }
 }
