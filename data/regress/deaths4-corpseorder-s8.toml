@@ -1,0 +1,60 @@
+note = "hunt-15 s8: one bot's two corpses fallen from the origin pair in death order"
+source = "out/botfarm/hunt-15/s8"
+area = "deaths"
+
+[replay]
+from_mark = "start-8"
+to_mark = "end-8"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "657f7d62f20806b703a294e6f3c5d338bc087371313ba84f18cde6173a831eff"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "b156a80d5d8df45b4b7de49ef19e1bf517e9db44fc74deb425547d8bc7d1feb2"
+"tap.jsonl" = "f89563373db32c59fce156e951d57f246780962827ea47bbcf49160580bd606f"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "4ea5ffdaa24fec846de2639e78bb9928a6ed3e2bf08deea3f510e0e9f0d7f9b1"
+"window.end.sav" = "fb1e0592a95a8a52269aa06d23790040cd7adf553b84106df3e7922392c2d363"
+"window.sav" = "49d725aa65e232eecfcfa12b887e1c212930b2af42005d8e9e70b6ce90963e6c"
+
+[expect]
+max_differ = 30
+max_unmapped = 2
+max_kicked = 15
+max_unequal_probes = 0
+max_state_diffs = 76
+absent = []
+causes = [
+    "ConsoleCommand extra destroy @ -: -",
+    "ConsoleCommand extra destroy bear @ -: -",
+    "ConsoleCommand extra destroy stag @ -: -",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy wolf2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: MoveItem: no container #",
+    "ConsoleCommand missing rpc destroyui @ -: -",
+    "ConsoleCommand missing spawn hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc itemcmd extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc notifydebugcameraended missing destroy @ -: -",
+    "rpc requestparachutedeploy missing rpc client_recievelocalrelationships @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc rpc_reqdorestrainedpush missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsmount missing destroy @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_getclanmetadata extra destroy player @ clan_manager: -",
+    "rpc server_sendfreshcontacts missing rpc client_receiveteaminfo @ relationship_manager: -",
+    "rpc serverrpc_underwearchange extra destroy player @ -: -",
+    "rpc updateaccessoryonitem extra destroy stag @ -: -",
+]

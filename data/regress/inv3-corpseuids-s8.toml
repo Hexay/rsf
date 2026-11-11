@@ -27,7 +27,7 @@ max_differ = 49
 max_unmapped = 6
 max_kicked = 15
 max_unequal_probes = 2
-max_state_diffs = 321
+max_state_diffs = 319
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra console chat.add @ -: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",

@@ -23,11 +23,11 @@ console = false
 "window.sav" = "36bac9277e56d82950126884973011c7c01a15de8edb55350a273b8fb05dd9b8"
 
 [expect]
-max_differ = 43
+max_differ = 42
 max_unmapped = 2
 max_kicked = 8
 max_unequal_probes = 1446
-max_state_diffs = 109
+max_state_diffs = 104
 absent = [
     "ConsoleCommand missing destroy mortar.entity @ -: -",
     "ConsoleCommand missing destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -40,6 +40,7 @@ absent = [
     "rpc rpc_wantsdismount missing update @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_onclientdemorecordingstatechanged extra destroy building_planner.entity @ -: player hurt: # type # health # [player #]",
     "rpc sv_requestfile missing update @ calfmale: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
 ]
 causes = [
     'ConsoleCommand extra destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
@@ -78,7 +79,6 @@ causes = [
     "rpc server_getinvitations extra rpc signalfromserverex @ clan_manager: ClanManager.Server_GetInvitations: CallsPerSecond(#)",
     "rpc server_getlogs missing effect metal1 @ clan_manager: -",
     "rpc server_getlogs missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc sv_requestfile missing spawn 50cal.single.entity @ lr300.entity: -",
     "rpc useself extra console chat.add @ syringe_medical.entity: RPC #: IsActiveItem failed",
 ]

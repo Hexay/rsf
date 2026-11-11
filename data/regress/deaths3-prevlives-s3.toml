@@ -23,11 +23,11 @@ console = false
 "window.sav" = "4408cb2b01a60dc58689b570934fa8df463dad340eb4cb937647b2eb67150765"
 
 [expect]
-max_differ = 56
+max_differ = 51
 max_unmapped = 7
 max_kicked = 23
 max_unequal_probes = 0
-max_state_diffs = 543
+max_state_diffs = 496
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -123,13 +123,18 @@ absent = [
     "rpc sv_drink missing destroy player @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
     "rpc sv_requestfile extra rpc updateditemcontainer @ community: MoveItem: no item #",
     "rpc trycreateteam missing spawn torch.entity @ unknown: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_domugshot @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc itemcmd missing rpc client_recievelocalrelationships @ -: -",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code @ -: -",
     "ConsoleCommand extra destroy player @ -: -",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn player @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
@@ -144,7 +149,6 @@ causes = [
     "ConsoleCommand missing effect barricade_spawn @ -: -",
     "ConsoleCommand missing effect barricade_spawn @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing rpc addui @ -: RPC #: IsActiveItem failed",
-    "ConsoleCommand missing rpc client_domugshot @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc clientondialfailed @ -: -",
     "ConsoleCommand missing rpc clientondialfailed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc destroyui @ -: -",
@@ -159,7 +163,6 @@ causes = [
     "rpc dragrpc missing rpc clientondialfailed @ community: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing destroy @ -: ClanManager.Server_AcceptInvitation: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc itemcmd missing rpc client_receiveteaminfo @ -: -",
-    "rpc itemcmd missing rpc client_recievelocalrelationships @ -: -",
     "rpc moveitem missing rpc client_domugshot @ -: -",
     "rpc moveitem missing rpc client_recievelocalrelationships @ -: MoveItem: no item #",
     "rpc requestrespawninformation missing destroy @ -: -",
@@ -167,10 +170,8 @@ causes = [
     "rpc rpc_openloot missing rpc clientondialfailed @ telephone.deployed: -",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
-    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc server_changerelationship extra rpc client_receiveteaminfo @ relationship_manager: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc server_getclan missing destroy @ clan_manager: -",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: -",
     "rpc setcurrentuser missing rpc clientondialfailed @ telephone.deployed: -",
     "rpc startreload missing destroy @ homing_missile_launcher.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",

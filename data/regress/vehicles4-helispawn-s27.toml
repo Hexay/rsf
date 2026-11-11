@@ -28,7 +28,7 @@ max_differ = 72
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 307
-max_state_diffs = 196
+max_state_diffs = 193
 absent = [
     "ConsoleCommand extra destroy easter_basket.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy hatchet.entity @ -: -",

@@ -24,11 +24,11 @@ console = false
 "window.sav" = "0cb5d1d5c23973e1a537dccdf33517a086c51e2e3b3f0a6c53fa04bc65dd51f2"
 
 [expect]
-max_differ = 25
+max_differ = 22
 max_unmapped = 0
 max_kicked = 24
 max_unequal_probes = 0
-max_state_diffs = 601
+max_state_diffs = 153
 absent = [
     "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositionto @ -: -",
@@ -55,6 +55,8 @@ absent = [
     "rpc sv_requestfile missing update @ lamb: -",
     "ConsoleCommand missing destroy @ -: -",
     "rpc itemcmd extra rpc signalfromserverex @ -: MoveItem: no item #",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -76,7 +78,5 @@ causes = [
     "rpc moveitem missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_freecrate extra rpc client_receiveteaminfo @ crate_underwater_advanced: -",
     "rpc rpc_reqforcemountnearest missing destroy @ player: -",
-    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
 ]
 accepted = ["pin made on fix-ids2's base without fix-deaths; deaths' wound-roll/npc-hit changes move one action (state 620->611, 2 causes gone) — let through: differ 25>24"]

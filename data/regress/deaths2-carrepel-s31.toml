@@ -23,11 +23,11 @@ console = false
 "window.sav" = "e277bed81438e7f36e2e1a5e6bedaba5748674ae28b664ada20c1a7cbe836a80"
 
 [expect]
-max_differ = 94
+max_differ = 93
 max_unmapped = 24
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 418
+max_state_diffs = 417
 absent = [
     "ConsoleCommand extra destroy torch.entity @ -: eat → #: no corpse there",
     "ConsoleCommand extra destroy torch.entity @ -: player hurt: #.# type # health # [player #]",
@@ -76,6 +76,7 @@ absent = [
     "rpc moveitem missing rpc signalfromserverex @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc rpc_openfuel missing rpc signalfromserverex @ attackhelicopter.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_updateradioip missing rpc signalfromserverex @ boomboxportable.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
@@ -154,7 +155,6 @@ causes = [
     "rpc server_getclan missing console chat.add @ clan_manager: -",
     "rpc server_getclan missing rpc setclientstate @ clan_manager: -",
     "rpc server_getleaderboard extra destroy chicken @ clan_manager: -",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_swaproles missing destroy compound_bow.entity @ clan_manager: -",
     "rpc server_switchmode missing rpc signalfromserverex @ wallpaper.tool.entity: -",
     "rpc startopendesigner missing destroy mobilephone.weapon @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
