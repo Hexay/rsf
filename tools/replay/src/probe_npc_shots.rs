@@ -51,6 +51,9 @@ fn vec3(v: Option<&Value>) -> Option<[f32; 3]> {
 #[derive(Default)]
 struct Pending {
     calc: bool,
+    /// `CalculateDamage`s not yet followed by their hit's `DoHitNotify` (`ProcessHit`): a
+    /// `DoHitNotify` without one is another attack in the frame (hunt-12 s12: a spear stab).
+    armed: u32,
     scale: Option<f32>,
     eyes: Option<[f32; 3]>,
     hits: Vec<Hit>,
@@ -61,7 +64,10 @@ struct Pending {
 impl Pending {
     fn take(&mut self, r: &Rec) {
         match r.f.as_str() {
-            "Projectile.CalculateDamage" => self.calc = true,
+            "Projectile.CalculateDamage" => {
+                self.calc = true;
+                self.armed += 1;
+            }
             "Rust.DamageTypeList.ScaleAll" if self.calc => {
                 self.scale = self.scale.or(r.v.get("amount").and_then(f32_bits));
                 self.calc = false;
@@ -71,8 +77,9 @@ impl Pending {
                 self.eyes = self.eyes.or(vec3(r.v.get("position")));
                 self.points.push((ent, point));
             }
-            "BaseCombatEntity.DoHitNotify" => {
+            "BaseCombatEntity.DoHitNotify" if self.armed > 0 => {
                 let Some(ent) = r.ent else { return };
+                self.armed -= 1;
                 let point = self.points.iter().position(|p| p.0 == ent).map(|i| self.points.remove(i).1);
                 self.hits.push(Hit { ent, point });
             }
@@ -106,12 +113,15 @@ fn shot(r: &Rec, origin: f64, p: Pending) -> Option<Shot> {
 /// previous effect (`IsVisible` is rate-capped, `DoHitNotify` names every hit).
 const SAME_CALL: f64 = 0.01;
 const EFFECT: &str = "BaseProjectile.CreateProjectileEffectClientside";
+/// `ServerUse`'s first probed calls on the gun: the shot's records start at the last of them.
+const SHOT_START: [&str; 2] = ["AttackEntity.HasAttackCooldown", "BaseProjectile.ModifyAmmoCount"];
 
 pub fn shots(recs: &[Rec], origin: f64) -> Vec<Shot> {
     let recs: Vec<&Rec> = recs.iter().filter(|r| !r.capped).collect();
     let mut out = Vec::new();
     for (i, r) in recs.iter().enumerate().filter(|(_, r)| r.f == EFFECT) {
         let first = recs[..i].iter().rposition(|c| c.f == EFFECT || c.t < r.t - SAME_CALL).map_or(0, |j| j + 1);
+        let first = recs[first..i].iter().rposition(|c| SHOT_START.contains(&c.f.as_str()) && c.ent == r.ent).map_or(first, |j| first + j);
         let mut p = Pending::default();
         for c in &recs[first..i] {
             p.take(c);
@@ -150,14 +160,20 @@ mod tests {
     }
 
     /// hunt-15 s35: the scientist's m92 (24344) hits the battering ram, then misses; a player's
-    /// own shot (not forced) is no NPC shot.
+    /// own shot (not forced) is no NPC shot; hits before the shot's start (444) or without their
+    /// `CalculateDamage` (555) are other attacks.
     #[test]
     fn a_forced_effect_is_a_shot_with_its_hits() -> Result<(), String> {
         let recs: Vec<Rec> = [
+            r#"{"t":110,"seq":0,"fn":"Projectile.CalculateDamage","v":{"scale":"0x3f800000"}}"#,
+            r#"{"t":110,"seq":0,"fn":"BaseCombatEntity.DoHitNotify","ent":444,"v":{}}"#,
+            r#"{"t":110,"seq":0,"fn":"BaseProjectile.ModifyAmmoCount","ent":24344,"v":{"amount":-1}}"#,
             r#"{"t":110,"seq":1,"fn":"BaseEntity.IsVisible","ent":34515,"v":{"position":["0x3f800000","0x40000000","0xc0400000"],"target":["0x3f800000","0x40000000","0xc0800000"],"maxDistance":"0x43960000","ret":true}}"#,
             r#"{"t":110,"seq":2,"fn":"Projectile.CalculateDamage","v":{"scale":"0x3f800000"}}"#,
             r#"{"t":110,"seq":3,"fn":"Rust.DamageTypeList.ScaleAll","v":{"amount":"0x3e2ccccc"}}"#,
             r#"{"t":110,"seq":4,"fn":"BaseCombatEntity.DoHitNotify","ent":34515,"v":{}}"#,
+            r#"{"t":110,"seq":5,"fn":"BaseCombatEntity.DoHitNotify","ent":555,"v":{}}"#,
+            r#"{"t":110,"seq":5,"fn":"Projectile.CalculateDamage","v":{"scale":"0x3f800000"}}"#,
             r#"{"t":110,"seq":5,"fn":"BaseCombatEntity.DoHitNotify","ent":36082,"v":{}}"#,
             r#"{"t":110,"seq":6,"fn":"BaseEntity.IsVisible","ent":7,"v":{"position":["0x0","0x0","0x0"],"target":["0x0","0x0","0x0"],"maxDistance":"0x43960000","ret":false}}"#,
             r#"{"t":110,"seq":5,"fn":"BaseProjectile.CreateProjectileEffectClientside","ent":24344,"v":{"prefabName":"assets/prefabs/ammo/pistol/pistolbullet.prefab","pos":["0x3f800000","0x40000000","0x40400000"],"velocity":["0x43960000","0x00000000","0x00000000"],"seed":53,"silenced":false,"forceClientsideEffects":true,"distanceOverride":"0x3fbb7417"}}"#,
