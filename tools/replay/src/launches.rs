@@ -16,11 +16,16 @@ fn rows<'a>(pins: &'a mut Value, key: &str) -> impl Iterator<Item = &'a mut Valu
     pins[key].as_array_mut().into_iter().flatten()
 }
 
-pub fn apply(pins: &mut Value) {
+/// `saved`: the window save's uids. Those launched before it are saved bodies, claimed by uid
+/// (`at` none); a launch time would make their tracks fresh ones nothing claims (hunt-15 s6).
+pub fn apply(pins: &mut Value, saved: &std::collections::HashSet<u64>) {
     let Some(launches) = pins["clock_ticks"]["launch"].as_object().cloned() else { return };
     let mut fixed = 0;
     for (uid, ticks) in launches {
         let Ok(uid) = uid.parse::<u64>() else { continue };
+        if saved.contains(&uid) {
+            continue;
+        }
         let Some(first) = ticks.as_array().and_then(|a| a.first()) else { continue };
         let (Some(t), Some(pos)) = (first["t"].as_f64(), position(&first["pos"])) else { continue };
         let mut prefab = None;
