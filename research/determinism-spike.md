@@ -115,7 +115,7 @@ survived into the start frame. Fixes, all at the start frame and on by default
 
 | # | Cause | First seen | Fix |
 |---|---|---|---|
-| 1 | Invoke list order from boot, and `PuzzleReset.Start`'s `Random.Range(0,1)` initial delays drawn in Start order (24 unnetworked senders) | DoTick jitter count, frames 1–10 | `InvokeOrder`: list sorted by sender type, method, hierarchy path + position, net id; PuzzleReset delays = FNV(key) phase, no draw |
+| 1 | Invoke list order from boot, and `PuzzleReset.Start`'s `Random.Range(0,1)` initial delays drawn in Start order (24 unnetworked senders) | DoTick jitter count, frames 1–10 | `InvokeOrder`: list sorted by sender type, method, place (hierarchy path + position; a vehicle: `#net id`), net id; since stage 3 every repeating invoke is due at FNV(type/method/place) × repeat (ours computes the same), one-shots keep their due |
 | 2 | `InvokeHandlerBase.nullIndex` (RemoveExpired's 50-per-frame dead-sender sweep) carried over from boot | dead senders removed at frame 129 vs 132/135; DoTick at 145–200 | reset to 0 with #1 |
 | 3 | `SpawnHandler.SpawnGroups` order (SpawnGroupTick spawns one group per frame in list order) and each `SpawnGroup.spawnClock` time drawn at boot | loot rolls at frame 160 | `SpawnOrder`: list sorted like #1; clock = now + delta + FNV phase × variance |
 | 4 | `PuzzleReset.GetSpawnGroups` = `Vis.Components` overlap: PhysX broadphase order follows collider load order | spawns at frame 160 (1 run of 3) | result sorted once per cached list |
@@ -171,42 +171,54 @@ than recorded): 0–1 frames.
 | Big map, AI-heavy windows | not re-run in stage 2 | re-measure with r10's mode | 0.5 d |
 | AntiHack / netcode wall time | bot replay: none seen (net layer keeps wall time; AntiHack reads `TimeEx` → frame clock) | — | — |
 
-## Ours: what lockstep frame comparison needs
+## Stage 3: ours on vanilla's frames (branch fix-lockstep)
 
-Implemented (stage 2): `+rsf.lockstep <dt>` (`determinism.rs`, `runtime.rs` sim loop): one sim
-frame per dt of sim time, paced to the wall, the frame's packets batched at its start;
-`Time.time` 0, realtime 3600 and epoch 2026-01-01 + realtime at boot (DetClock's clocks; explicit
-`rsf.clock`/`rsf.realclock`/`rsf.epoch` win). `replay randdiff <det run dir | det-rand.jsonl>
-<ours randlog> [--offset 1] [--frames N]` (`randdiff/det.rs`): attributes each vanilla draw to
-the innermost census record holding it, then per frame the first site where ours' draw sequence
-parts and the first site ours lacks, plus per-site totals. Idle small map, 900 frames: first
-parting frame 1, `InvokeHandlerBase.DoTick` (ours draws no jitter; 45,118 vanilla draws), then
-`RefreshColliderSize` 2,547, `State_Patrol.TrySetPatrolDestination` 1,239, `FillLoot` 458,
-`MetabolismAttribute.Reset` 312; ours draws nothing after boot (346 boot draws at frame 0).
+`+rsf.lockstep <dt>` (stage 2: one frame per dt, DetClock's clocks) now also, at the start frame
+(`determinism/start.rs`, the step after boot = vanilla's frame 0, invoke clock 0):
 
-Still to do, in order:
+- **One Unity stream** (`rand/shared.rs`): `InitState(+rsf.detseed, default 1)`; every unpinned
+  draw takes it (log `gen: shared`, real Unity states).
+- **Vanilla's InvokeHandler** (`entity/invoke_handler.rs`): one list, swap-remove,
+  QueueAdd/QueueRemove, LateUpdate's ApplyRemoves/ApplyAdds/DoTick/RemoveExpired, the jitter
+  `Random.Range(-random, random)` in list order. Gotcha: Mono sums `time + repeat - late % repeat`
+  in double and rounds once (`reschedule`; f32 math missed 2 of 6 sentries at frame 1).
+- **Start list**: `start::TABLE` (class → randomized repeating invokes registered unconditionally
+  at spawn/load), sorted by vanilla's key, due = Phase(type/method/place) × repeat. 45 entries,
+  all dues bit-equal to vanilla's and in the same relative order (l3 frame 0).
+- **Census fill** (`+rsf.detfill <det run>`): before each draw the stream takes the state vanilla
+  had before its draw of the same key in the same frame; the systems ours lacks then cost
+  nothing downstream. Census loader (`determinism/census.rs`, shared with randdiff): each draw
+  belongs to the innermost record whose walk holds it, records on a reseeded stream (spawns
+  save/restore `Random.state`) are their own top level; DoTick draws are keyed by invoke when
+  the reschedule + that draw's jitter equals the due vanilla listed at the invoke's next run
+  (det-invokes.txt, now with repeat/random/place).
+- **Input** (`+rsf.detinput <det-input.bin>`, `determinism/input.rs`): InputLock's records fed
+  at their frames on a synthetic connection, no network.
 
-1. **Frame details**: FixedUpdate every `fixedDeltaTime / dt` frames from frame 0;
-   `Time.time` = Σ dt as f32 (Unity accumulates `timeAsDouble`, `time` is its f32).
-2. **Start-frame rules** #1, #3, #5 above (canonical invoke and spawn-group order, hash delays,
-   isolated PhysX draw sites), so ours' boot state is the one vanilla's det mode builds.
-3. **RNG**: one Unity xorshift (`rand::unity::UnityRandom`) seeded `InitState(seed)` at the
-   start frame, drawn in vanilla's call order by every ported site — not per-site streams
-   (`rand::SimStreams`). Any vanilla draw site ours lacks shifts every later draw, so the
-   census (`det-rand.jsonl`, 565 caller methods, ~1.7k draws/s idle small map) is the oracle:
-   the first site where ours' draw log parts is a named port gap (`replay randdiff` above).
-   Idle small map uses 52–76 draw sites; `RefreshColliderSize`, `Element.get_RandChild`
-   (spawn distributions), `DoTick` jitter, loot, NPC radio chatter dominate.
-4. **Invoke scheduling**: vanilla runs due invokes in list order (registration order, swap-
-   remove on cancel: `ListDictionary`) with the jitter drawn in that order; ours runs
-   `take_due` sorted by net id then time (`entity/invoke.rs:100`) and has no jitter draws. Needs a
-   global sequence + the jitter draw. First gap the comparison names.
-5. **Work queues**: drain-all per run in `ServerMgr.Update`'s queue order (ServerMgr.cs
-   1025–1617).
-6. **Boot**: ours loads the same save and runs the same start-frame population (SpawnHandler
-   fill at ~4.5–5 s, frames 145–160).
-7. **Input**: replay a vanilla `det-input.bin` into ours at the same frames (the lockstep
-   replay's feeder, keyed by frame instead of time).
+Results (vanilla l3 / bo1 under the stage-3 tap; ours `+rsf.lockstep 0.03125 +rsf.detfill`):
+
+| Run | Ours' draws | Equal to vanilla (key, frame, order) | First key ours parts on |
+|---|---|---|---|
+| idle, 900 frames | 6,000 (10 jitter keys) | all 6,000 | none ported; first vanilla-only key: frame 1 `NetworkPositionTick` jitter |
+| box-open replay, 1200 frames (vanilla 78,794 draws) | 8,056 | all jitter keys; join parts at 582 | `ServerMgr.FindSpawnPoint` (ours 2 draws, vanilla's are `Element.get_RandChild` 27 + `SpawnDistribution.Sample` 3), `LifeStoryUpdate` 583, `TeamUpdate.invoke` 615 |
+
+Without the fill, ours parts at frame 1 draw 0 (vanilla's first jitter is a crab's
+`NetworkPositionTick`). Vanilla's idle 900 frames, 50,839 draws; what ours lacks, by size
+(unported unless noted):
+
+| Draws | Key | System |
+|---|---|---|
+| 23,576 | DoTick `BaseEntity.NetworkPositionTick` | entity registration: needs `syncPosition`/`PositionTickRate` per prefab in truth (not extracted) |
+| 7,277 | DoTick, unkeyed | action draws the census records no caller for (mostly spawns at 32, 145–160) |
+| 6,093 + 2,359 + 1,176 + 187 + 137 + 118 + 84 | `NPCPlayer`/`BaseAIBrain.TickMovement`, `RefreshColliderSize`, `State_Patrol`, `HumanPathFinder`, `RustNavMeshAgent`, `Trans_ElapsedTimeRandomized`, `TimerAIEvent` | AI + NPC spawns (SpawnHandler populate) |
+| 446 + 266 + 207 + 207 + 122 + 118 + 115 + 88 | `FillLoot`, `SubCategoryIntoContainer`, `SpawnGroup.*`, `DecayEntity.ServerInit`, `StartLootRefreshCountdown`, `RadialSpawnPoint` | SpawnHandler/SpawnGroup populate |
+| 291 | `JunkPileWater.UpdateNearbyPlayers` | junk pile water (ours has the invoke cadence only) |
+| 285, 166, 113, 84, 74, 28, 26, 23 | DoTick `TrainSignal`, `RidableHorse.UpdateClients` (ours loads no horse), `ClanManager`, `NPCVendingMachine.Refill` (`RefillTime` per prefab), `PuzzleReset` (unnetworked), `PowergridManager`, `TeamUpdate`, `NPCShopKeeper.Greeting` (boot-random amplitude) | registrations not in TABLE |
+| 197, 87, 81 | `VehicleTerrainHandler`, `EntityFuelSystem.HasFuel`, `RidableHorse.MovementsUpdate` | vehicle FixedUpdate |
+| 80 | `AutoTurret.IdleTick` | ours' idle sweep runs on replay pins only; `ServerThink` not registered |
+
+Not yet ported in lockstep: FixedTime/Unscaled handlers (7 FixedTime entries, no jitter), ours'
+own `entity::invoke` one-shots (still `take_due` order), work-queue order, SpawnGroup clocks.
 
 ## Systems (porting-plan § System order): direct vs pins
 
@@ -231,6 +243,7 @@ tools/locked.sh vanilla sh tools/determinism-run.sh   # env: OUT=out/det/<name> 
 #   started once det.jsonl has its "start" line
 replay statediff out/det/A/det-end.sav out/det/B/det-end.sav --allow <empty file>
 replay randdiff out/det/A <ours randlog.jsonl>   # ours: +rsf.lockstep 0.03125 +rsf.randlog <path>
+#   [+rsf.detfill out/det/A] [+rsf.detinput out/det/B/det-input.bin]; A needs RSF_DET_INVOKES=0-<frames>
 ```
 Run batches under one `locked.sh vanilla` hold: each run re-queues otherwise. Per-frame and
 census/registration pair compares (`det.jsonl` fields, record-by-record) are still scratch
