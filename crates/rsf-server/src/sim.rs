@@ -196,6 +196,7 @@ impl Sim {
         world.insert_resource(content.building);
         world.init_resource::<crate::building::BuildingManager>();
         world.init_resource::<crate::building::skin::SkinQueue>();
+        crate::farming::install(&mut world);
         crate::lifecycle::init_restored(&mut world);
         if let (Some(spawns), Some(layers)) = (content.spawns, content.layers) {
             crate::populate::init(&mut world, spawns, layers, content.save.is_some());

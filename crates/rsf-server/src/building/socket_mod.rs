@@ -11,7 +11,7 @@ use super::socket_def::{ModKind, Socket, SocketModDef};
 use super::socket_mod_overlap::{area_check, at, fail, sphere_check};
 use super::target::Placement;
 use super::vis;
-use crate::building::growable::Growable;
+use crate::farming::Growable;
 
 /// port: SocketMod_TerrainCheck.IsInTerrain (no tutorial islands, deep sea or terrain ignore
 /// volumes; world colliders carry no monument/tag data, so a World hit counts as terrain).

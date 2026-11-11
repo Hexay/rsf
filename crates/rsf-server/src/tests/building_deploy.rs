@@ -92,9 +92,39 @@ fn a_door_hangs_in_a_doorway() {
     assert!(!belt_has(&b, "door.hinged.wood"));
 }
 
+/// The fixture with farming on (truth's plants.json), `None` without the dump.
+fn farm_builder() -> Option<Builder> {
+    let plants = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../out/truth/26139947/plants.json");
+    let Ok(plants) = rsf_farm::props::Plants::load(&plants) else {
+        eprintln!("skipped: no plants.json (task truth)");
+        return None;
+    };
+    let mut b = builder(0.0, 0.0, &[]);
+    crate::farming::install_plants(b.h.sim.world_mut(), plants);
+    Some(b)
+}
+
+#[test]
+fn a_planted_seed_runs_its_updates() {
+    let Some(mut b) = farm_builder() else { return };
+    b.h.sim.world_mut().resource_mut::<crate::farming::FarmConvars>().0.planttick = 0.5;
+    let (uid, held) = b.give("seed.hemp", 1, crate::item::moves::BELT);
+    let player = b.player();
+    crate::entity::inventory::update_active_item(b.h.sim.world_mut(), player, uid);
+    b.place(held, &aim(&b, HEMP, pv3(2.0, h(2.0), 0.0), slope_normal(), 0.0));
+    for _ in 0..30 {
+        b.h.advance(std::time::Duration::from_millis(100));
+    }
+    let w = b.h.sim.world();
+    let fm = &w.resource::<crate::farming::Farming>().0;
+    let g = fm.growables.values().next().expect("the hemp is in the farm");
+    // ≥ 5 RunUpdates of planttick × planttickscale (0.5 × 1) seconds each
+    assert!(g.age >= 2.0, "age {}", g.age);
+}
+
 #[test]
 fn seeds_plant_once_per_spot() {
-    let mut b = builder(0.0, 0.0, &[]);
+    let Some(mut b) = farm_builder() else { return };
     let (uid, held) = b.give("seed.hemp", 2, crate::item::moves::BELT);
     let player = b.player();
     crate::entity::inventory::update_active_item(b.h.sim.world_mut(), player, uid);
