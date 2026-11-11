@@ -34,6 +34,39 @@ the RPCs (pick/eat/clone/remove-dying and their `*All`, `RPC_RequestQualityUpdat
 planter's `resource.stage`. Farm draws use one site, `GrowableEntity` (a pinned replay's Unity
 state, else the farm's own stream).
 
+Server-side inputs and entry points:
+
+- Seeds: `Planner.DoBuild` spawns, then `SetParent`s onto a planter (`farming::parent`; a
+  `base::slots::Child`, parent-local pose on the wire), then `ReceiveInstanceData` (genes).
+- Sun: `metabolism::sun` ports `TOD_Sky.UpdateCelestials` (zenith/azimuth → `IsNight`, the sun's
+  world position for `SunRaycast`) from truth `tod.json` (`TodDump.cs`: World lat/long/UTC, the
+  dome pose, an oracle table; 572/576 samples bit-exact, see the module doc).
+- Artificial light: a ceiling light with `On` within `server.ceilinglightgrowablerange`;
+  temperature: `GrowableHeatSource`s (plants.json `heatSources`) with `On`
+  (`farming::artificial`; power itself is the IO layer's).
+- Rain: `Climate.GetRain` from the `weather.rain` override only (weather presets not modelled).
+- Fertilizer: the planter's loot inventory, synced before `OnParentChanging` and on a fertilizer
+  deposit; `UseFertilizer` takes one from the slot (`farming::fertilizer`).
+- `PlanterBoxStatic.CreateStaticPlants` every `respawnCheckTimer` (sockets: plants.json
+  `staticPlanters`; spawnlist: entities.json); `growableentity.growall` / `killall`; damage
+  (`combat::hurt::set_health`) mirrored into the farm.
+- `+rsf.scenario <file>` (`crate::scenario`) runs data/scenarios/farming.txt on ours (with
+  `+rsf.lockstep 0.03125` and `+rsf.persist`; `rsf.end` saves and exits) for a world compare
+  against `tools/determinism-run.sh` with `RSF_SCENARIO`; diff with `replay statediff` and an
+  idmap from both logs' `rsf.spawn|plant <tag> = <id>` (a stale `+rsf.persist` file is loaded:
+  delete it first). 2026-11-11: survivors' poses within 8 ulps; genes (unpinned
+  `GrowableGenes.GenerateRandom`), so yield/water/stage, differ; `totalAge` 2–5 runs behind
+  (unpinned jitter); vanilla's large and small planters die by GroundWatch after a child's kill,
+  ours stay (open).
+
+## Pins
+
+A restored plant's `RunUpdate` phase is not saved. A replay pins it (`rsf.pins` `plant_ticks`,
+tools/replay plant_ticks.rs → `farming::pins`): per plant uid, the times its snapshot's
+`totalAge` moved. When the pins' clock starts, and after each run, ours schedules the next run at
+the first recorded one past its own age, 62.5 ms ahead of the snapshot (half an update batch);
+past the recording it keeps `planttick` + jitter.
+
 ## Vectors
 
 `data/vector-probes/farming.toml` + `data/scenarios/farming.txt` (planters large/small/pot, hemp
@@ -45,17 +78,13 @@ Oracle gotchas:
   killed entity's net is freed, so vanilla's exit snapshot has no node for it.
 - A harvest's `Item.Drop` (no receiver) spawns a `DroppedItem` whose draws and `WaterLevel.Test`s
   are the host's: the oracle replays them (`Env::dropped`).
-- Skipped: entities before their Spawn (no net id: the `rsf.plant` parenting runs
-  `OnParentChanging` pre-Spawn) and ground plants whose `GetBiomeMaxType` went over its cap.
+- Skipped: ground plants whose `GetBiomeMaxType` went over its cap. (Captures before
+  `rsf.plant` spawned before parenting also skip pre-Spawn entities.)
 
 ## Deferred
 
-- Seed placement into planters: `setSocketParent` deployables are not parented
-  (`building::build` TODO), so a planted seed grows as a ground plant. Restored saves keep
-  their parents.
-- `TOD_Sky` sun: `IsNight` is always false and the sun raycast points straight up (needs
-  TOD_Sky's latitude/longitude/UTC in truth + `UpdateCelestials`' zenith/azimuth).
-- Ceiling lights and `GrowableHeatSource`s (artificial light/temperature = 0); weather rain (0);
-  planter fertilizer from its inventory; `PlanterBoxStatic.CreateStaticPlants`; `OnDeployed`'s
-  better-genes modifier; admin `GrowAll`/`KillAll`; damage to plants not mirrored into the farm.
+- `OnDeployed`'s `Farming_BetterGenes`: player modifiers (teas) are not modelled (taken as 0).
+- Weather presets (`Climate.WeatherState` without an override), deep-sea static planters,
+  `IOEntity.IsPowered` for heat sources (the `On` flag stands in).
+- `SetParent` of other `setSocketParent` deployables onto building blocks (`building::build`).
 - Chicken coops / hatching: not in the farming packet.

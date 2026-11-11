@@ -31,6 +31,11 @@ const TABLE: &[(&str, &str, f32, f32, f32)] = &[
     ("RidableHorse", "RidableHorse.HorseDecay", 30.0, 60.0, 6.0),
     ("MotorRowboat", "MotorRowboat.BoatDecay", 30.0, 60.0, 6.0),
     ("HotAirBalloon", "HotAirBalloon.UpdateIsGrounded", 0.0, 3.0, 0.2),
+    // NPCPlayer.ServerInit: PositionTickRate 0.1, random = 0.1f * 0.1f rounded from double
+    ("NPCPlayer", "NPCPlayer.TickMovement", 1.0, 0.1, f32::from_bits(0x3c23_d70b)),
+    // loaded asleep (NPCShopKeeper.DelayedSleepEnd pending): RunOfflineMetabolism(true)
+    ("NPCPlayer", "BasePlayer.OfflineMetabolism", 1.0, 1.0, 0.1),
+    ("NPCShopKeeper", "NPCShopKeeper.DelayedSleepEnd", 3.0, -1.0, 0.0),
 ];
 
 /// Ours' frame that is vanilla's start frame, and the frame step.
@@ -62,12 +67,22 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
     list.sort_by(|a, b| a.0.cmp(&b.0));
     let mut h = InvokeHandler::default();
     for (_, site, a) in list {
-        let due = phase(&site) * a.repeat;
+        // one-shots keep their due: registered at time 0 by the start frame's load
+        let due = if a.repeat > 0.0 { phase(&site) * a.repeat } else { a.initial };
         tracing::debug!(target: "lockstep", "start invoke {} {due} {site} {}", a.key.method, a.id);
         h.insert(a, due);
     }
     world.insert_resource(h);
     crate::io::fuse::hand_decay_to_lockstep(world);
+}
+
+#[crate::probe::hit]
+/// port: BaseEntity.ToggleNetworkPositionTick — `InvokeRandomized(NetworkPositionTick, rate,
+/// rate - rate * 0.05, rate * 0.05)`, each argument rounded once from double (Mono).
+fn position_tick(rate: f32) -> (&'static str, f32, f32, f32) {
+    let r = f64::from(rate);
+    let k = f64::from(0.05f32);
+    ("BaseEntity.NetworkPositionTick", rate, (r - r * k) as f32, (r * k) as f32)
 }
 
 fn load_or_off<T>(name: &str, path: Option<&Path>, load: impl FnOnce(&Path) -> Result<T, String>) -> Option<T> {
@@ -83,7 +98,8 @@ fn boot_invokes(world: &mut World) -> Vec<(String, String, InvokeAction)> {
     let mut out = Vec::new();
     for (e, net, t) in q.iter(world) {
         let Some(info) = prefabs.get(net.prefab_id) else { continue };
-        for &(_, method, initial, repeat, random) in TABLE.iter().filter(|r| info.is(r.0)) {
+        let tick = info.position_tick.filter(|&(rate, fixed)| rate >= 0.0 && !fixed).map(|(rate, _)| position_tick(rate));
+        for (method, initial, repeat, random) in TABLE.iter().filter(|r| info.is(r.0)).map(|r| (r.1, r.2, r.3, r.4)).chain(tick) {
             let place = if info.is("BaseVehicle") { format!("#{}", net.id.0) } else { place(pool.name(net.prefab_id), t) };
             let site = format!("{}/{method}/{place}", info.type_name);
             let key = format!("{site}/{:020}", net.id.0);

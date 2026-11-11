@@ -56,6 +56,7 @@ pub mod rcon;
 pub mod rpc_router;
 pub mod rpc_surface;
 pub mod runtime;
+pub mod scenario;
 pub mod schedule;
 pub mod sim;
 pub mod spawn;

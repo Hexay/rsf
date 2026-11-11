@@ -19,11 +19,10 @@ impl Env for ServerEnv<'_> {
         let at = v3(pos[0], pos[1], pos[2]);
         match leaf {
             Leaf::SunRaycast => sun_raycast(self.world, at),
-            // TODO: ceiling lights and GrowableHeatSource in range (docs/server/FARMING.md § Deferred)
-            Leaf::ArtificialLight | Leaf::ArtificialTemperature => 0.0,
+            Leaf::ArtificialLight => super::artificial::light(self.world, at),
+            Leaf::ArtificialTemperature => super::artificial::temperature(self.world, at),
             Leaf::Temperature => crate::metabolism::climate::temperature(self.world, at).unwrap_or(15.0),
-            // TODO: weather (Climate.GetRain) is not modelled: no rain
-            Leaf::Rain => 0.0,
+            Leaf::Rain => rain(self.world, at),
             Leaf::Outside => 1.0,
             Leaf::GroundType => ground_type_value(self.world, at),
             Leaf::Biome => biome(self.world, at) as f32,
@@ -32,12 +31,13 @@ impl Env for ServerEnv<'_> {
     }
 }
 
-/// port: GrowableEntity.SunRaycast(Vector3) — the sun's direction is straight up: TOD_Sky's sun
-/// position is not modelled (docs/server/FARMING.md § Deferred).
+/// port: GrowableEntity.SunRaycast(Vector3) — toward `Components.Sun.transform.position`
+/// (`metabolism::sun`; straight up without the sky).
 #[crate::probe::hit]
 fn sun_raycast(world: &World, at: PVec3) -> f32 {
     let Some(phys) = world.get_resource::<crate::physics::Physics>() else { return 1.0 };
-    let hit = phys.world.raycast(at, v3(0.0, 1.0, 0.0), SUN_RANGE, &QueryFilter::mask(SUN_MASK));
+    let dir = crate::metabolism::sun::position(world).map_or(v3(0.0, 1.0, 0.0), |s| rsf_physics::math::unity::normalized_managed(s - at));
+    let hit = phys.world.raycast(at, dir, SUN_RANGE, &QueryFilter::mask(SUN_MASK));
     if hit.is_some() { 0.0 } else { 1.0 }
 }
 
@@ -52,6 +52,24 @@ fn ground_type_value(world: &World, at: PVec3) -> f32 {
         32 => 0.2,
         _ => 0.5,
     }
+}
+
+/// port: Climate.GetRain — `WeatherState.Rain` here is only the `weather.rain` override (≥ 0):
+/// weather presets and their fades are not modelled (0 without the override).
+#[crate::probe::hit]
+fn rain(world: &World, at: PVec3) -> f32 {
+    let vars = world.get_resource::<crate::conn::convars::ConsoleVars>();
+    let rain = vars.and_then(|v| v.get("weather.rain")).and_then(|v| v.parse::<f32>().ok()).unwrap_or(-1.0);
+    if rain < 0.0 {
+        return 0.0;
+    }
+    let (t, arctic) = world.get_resource::<Spawner>().map_or((0.0, 0.0), |sp| {
+        let l = sp.layers();
+        let (x, z) = (l.normalize(at.x), l.normalize(at.z));
+        (l.biome.biome(x, z, 1), l.biome.biome(x, z, 8))
+    });
+    let lerp = (1.0 + (0.5 - 1.0) * f64::from(t.clamp(0.0, 1.0))) as f32;
+    (f64::from(rain) * f64::from(lerp) * (1.0 - f64::from(arctic))) as f32
 }
 
 /// `TerrainMeta.BiomeMap.GetBiomeMaxType(pos)` (Temperate when no map is loaded).

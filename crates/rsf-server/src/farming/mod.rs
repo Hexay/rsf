@@ -3,11 +3,17 @@
 //! frame, kills; [`effects`] applies what the farm asks of the world. Docs:
 //! docs/server/FARMING.md.
 
+pub mod admin;
+pub mod artificial;
 mod convars;
 mod effects;
 mod env;
+pub mod fertilizer;
+pub mod parent;
+pub mod pins;
 pub mod rpc;
 pub mod save;
+pub mod static_planter;
 
 use std::sync::Arc;
 
@@ -32,11 +38,18 @@ pub struct Farming(pub Farm);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct Growable;
 
-/// Loads truth's plants.json; without it farming stays off (logged).
+/// Loads truth's plants.json (plants and heat sources); without it farming stays off (logged).
 pub fn install(world: &mut World) {
     let path = world.resource::<crate::config::ServerConfig>().truth.join("plants.json");
-    match Plants::load(&path) {
-        Ok(p) => install_plants(world, p),
+    let json = std::fs::read_to_string(&path)
+        .map_err(|e| format!("{}: {e}", path.display()))
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).map_err(|e| format!("{}: {e}", path.display())));
+    match json.and_then(|v| Plants::parse(&v).map(|p| (p, v))) {
+        Ok((p, v)) => {
+            artificial::load(world, &v);
+            static_planter::load(world, &v);
+            install_plants(world, p);
+        }
         Err(e) => tracing::warn!("farming off: {e} (run `task truth`)"),
     }
 }
@@ -59,8 +72,7 @@ pub fn with_farm<R>(world: &mut World, f: impl FnOnce(&mut Farm, &mut dyn Env) -
     let Farming(mut fm) = world.remove_resource::<Farming>()?;
     fm.time = world.resource::<SimTime>().seconds();
     fm.hour = crate::metabolism::tod::hour(world).unwrap_or(12.0);
-    // TODO: TOD_Sky.IsNight needs the sun's zenith (docs/server/FARMING.md § Deferred)
-    fm.is_night = false;
+    fm.is_night = crate::metabolism::sun::is_night(world);
     fm.conv = world.get_resource::<FarmConvars>().map(|c| c.0).unwrap_or_default();
     fm.loading_save = world.get_resource::<crate::stability::LoadingSave>().is_some();
     let site = rand::take(world, SITE);
@@ -109,17 +121,28 @@ pub fn server_init(world: &mut World, e: Entity) {
             rsf_farm::planter::setup_time_caches(fm, id);
         });
         save::load_planter(world, e, id);
-        if !is_static {
+        if is_static {
+            static_planter::server_init(world, e);
+        } else {
             schedule(world, e, Invoke::Deployable(DeployTimer::Farm(Timer::RainFactor)), 20.0);
         }
     }
 }
 
-fn growable_init(world: &mut World, e: Entity, id: u64, prefab: u32, pos: [f32; 3]) {
-    let parent = crate::children::parent_of(world, e).and_then(|p| net_id(world, p));
+fn growable_init(world: &mut World, e: Entity, id: u64, prefab: u32, mut pos: [f32; 3]) {
+    let parent_e = crate::children::parent_of(world, e);
+    let parent = parent_e.and_then(|p| net_id(world, p));
+    // a restored child's transform is parent-local (`entity::saved`)
+    if let Some(p) = parent_e.filter(|_| world.get::<crate::entity::saved::Restored>(e).is_some()) {
+        let w = crate::parent::to_world(world, p, rsf_physics::v3(pos[0], pos[1], pos[2]));
+        pos = [w.x, w.y, w.z];
+    }
     let restored = save::saved_growable(world, e);
     // a restored plant keeps its saved health (`baseCombat`, already loaded)
     let health = restored.and(world.get::<crate::combat::hurt::Combat>(e)).map(|c| c.health);
+    if let Some(p) = parent_e.filter(|_| restored.is_none()) {
+        fertilizer::sync(world, p);
+    }
     with_farm(world, |fm, env| {
         let mut g = FarmGrowable::new(prefab, pos, parent);
         if let Some(h) = health {
@@ -181,6 +204,7 @@ pub fn run_update(world: &mut World, e: Entity) {
         && world.get_entity(e).is_ok()
         && world.get::<Growable>(e).is_some()
     {
+        let next = pins::next_delay(world, id, next);
         schedule(world, e, Invoke::Deployable(DeployTimer::Farm(Timer::RunUpdate)), next);
     }
 }
@@ -203,6 +227,20 @@ pub fn rain_factor(world: &mut World, e: Entity) {
 pub fn frame(world: &mut World) {
     if world.get_resource::<Farming>().is_some_and(|f| !f.0.queue.is_empty()) {
         with_farm(world, rsf_farm::planter::run_queue);
+    }
+}
+
+/// A growable's health set from outside the farm (damage, `combat::hurt::set_health`) becomes
+/// the farm's.
+pub fn mirror_health(world: &mut World, e: Entity, health: f32) {
+    if world.get::<Growable>(e).is_none() {
+        return;
+    }
+    let Some(id) = net_id(world, e) else { return };
+    if let Some(mut f) = world.get_resource_mut::<Farming>()
+        && let Some(g) = f.0.growables.get_mut(&id)
+    {
+        g.set_health(health);
     }
 }
 

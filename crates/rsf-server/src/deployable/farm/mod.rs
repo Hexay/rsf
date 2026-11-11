@@ -51,6 +51,8 @@ pub enum Timer {
     RunUpdate,
     /// `PlanterBox.CalculateRainFactor`
     RainFactor,
+    /// `PlanterBoxStatic.CreateStaticPlants`
+    CreateStaticPlants,
 }
 
 fn timer(t: Timer) -> super::Timer {
@@ -64,6 +66,7 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::ResearchFinished => bench::research_finished(world, e),
         Timer::RunUpdate => crate::farming::run_update(world, e),
         Timer::RainFactor => crate::farming::rain_factor(world, e),
+        Timer::CreateStaticPlants => crate::farming::static_planter::create_static_plants(world, e),
     }
 }
 

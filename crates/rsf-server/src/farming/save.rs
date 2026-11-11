@@ -65,6 +65,12 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         out.water_consumption = g.water_consumption;
     }
     msg.growable_entity = Some(Box::new(out));
+    if let Some((pos, rot)) = super::parent::local_pose(world, e)
+        && let Some(b) = msg.base_entity.as_deref_mut()
+    {
+        b.pos = crate::math::Vec3::from(pos).proto();
+        b.rot = crate::math::Vec3::from(rot).proto();
+    }
 }
 
 /// The client's quality panel (`RPC_ReceiveQualityUpdate`): the network form's qualities.

@@ -220,6 +220,43 @@ Without the fill, ours parts at frame 1 draw 0 (vanilla's first jitter is a crab
 Not yet ported in lockstep: FixedTime/Unscaled handlers (7 FixedTime entries, no jitter), ours'
 own `entity::invoke` one-shots (still `take_due` order), work-queue order, SpawnGroup clocks.
 
+## Stage 4: spawn (branch fix-spawn)
+
+- **Position tick**: truth `components.json` carries `syncPosition`/`positionTickRate`/
+  `positionTickFixedTime` per prefab (383 prefabs); `start.rs` registers BaseEntity.ToggleNetworkPositionTick's
+  `InvokeRandomized(rate, rate − 5 %, 5 %)` (each argument rounded once from double), plus
+  NPCPlayer TickMovement/OfflineMetabolism and NPCShopKeeper.DelayedSleepEnd. Start list 74/74
+  bit-equal. Still missing: entities ours lacks (ScientistNPC2/ScientistNPC/TunnelDweller/
+  ItemPickup spawns, HotAirBalloon's runtime toggle) and crates vanilla kills and respawns at 42 ticks.
+- **Join**: `populate/player_spawn.rs` = SpawnHandler.GetSpawnPoint over the `CharDistribution`
+  (`NextPowerOfTwo(size/2)`, `CharacterSpawn` filter from spawns.json) with the 50 m monument
+  clearance (`world/monuments.rs`, truth `monuments` dumper: MonumentInfo Bounds per monument
+  prefab, run on the world: `SEED=12345 SIZE=1000 RSF_TRUTH_ONLY=monuments`). Gotcha: vanilla's
+  second FindSpawnPoint fails 15 Sample tries next to the first spawn: ServerInit's
+  EnablePlayerCollider makes the dead player's capsule hit `RadiusCheckMask`. Draws now in
+  vanilla's places: ServerInit (RefreshColliderSize, 13 MetabolismAttribute.Reset), PlayerInit
+  (StatSave invoke), RespawnAt (metabolism before StartHealth), EndSleeping (InventoryUpdate
+  repeat; lockstep InvokeHandler TeamUpdate/UpdateClanLastSeen/InventoryUpdate, also for the
+  shopkeepers' DelayedSleepEnd), RefreshColliderSize's 0.25 ± 0.05 s timer. A lockstep step runs
+  LifeStoryUpdate after the frame's messages (Net.sv.Cycle precedes BasePlayer.ServerCycle); a
+  real-time step keeps it before them.
+- **Fill** seeks the first untaken census draw of a key within the frame in any order (ours'
+  invoke list order differs where vanilla's holds entries ours lacks).
+
+Box-open with fill: every spawn/join key equal (RandChild 27, Sample 70, Metabolism, StartHealth,
+LifeStoryUpdate, EndSleeping 5/5, StatSave at 793, TeamUpdate first at 615); keys still part only
+by net id (ours' bot 3487, vanilla's 4786: vanilla's SpawnGroup.SpawnInitial at frame 32 spawns
+~1,300 entities and items first). Idle without fill: ours 13,375 of vanilla's 50,839 draws;
+frame 1 parts at draw 17 of 18 (an unkeyed DoTick action draw).
+
+Next (SpawnHandler as a system): the frame-32 burst is 19 `SpawnGroup.SpawnInitial` one-shots
+(`forceInitialSpawn`, Invoke 1 s), `NPCSpawner.SpawnInitial`, `ProceduralDynamicDungeon.InitSpawnGroups`
+and `PuzzleReset.ResetTick` (10 ± 0.5 s): GetPrefab/GetSpawnPoint/RadialSpawnPoint draws, then
+each entity's ServerInit draws (LootContainer.FillLoot/SubCategoryIntoContainer, DecayEntity,
+NPCPlayer + loadout) and net ids (items take ids from the same counter). Data: truth
+`spawngroups` dumper (scene SpawnGroups with points, IndividualSpawners, PuzzleResets; run on the
+world). NPC spawn points need navmesh sampling (`RustNavMeshHelpers.SamplePosition`): pin those.
+
 ## Systems (porting-plan § System order): direct vs pins
 
 | # | System | Direct comparison? | Why |

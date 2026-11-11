@@ -24,6 +24,8 @@ pub struct DetermConvars {
     pub canary: Canary,
     /// Seconds per frame (0 = off), tools/tap's RSF_DETERMINISM frame clock: see [`Lockstep`].
     pub lockstep: f64,
+    /// `rsf.scenario <file>` (`crate::scenario`).
+    pub scenario: Option<PathBuf>,
     /// Lockstep's `Random.InitState` seed (tools/tap DET_SEED; default 1).
     pub seed: Option<i32>,
     /// Lockstep: vanilla's census to fill the shared stream from (`rand::shared`).
@@ -34,12 +36,13 @@ pub struct DetermConvars {
 
 impl DetermConvars {
     pub fn owns(k: &str) -> bool {
-        matches!(k, "rsf.randlog" | "rsf.randstack" | "rsf.canary" | "rsf.lockstep" | "rsf.detseed" | "rsf.detfill" | "rsf.detinput")
+        matches!(k, "rsf.randlog" | "rsf.randstack" | "rsf.canary" | "rsf.lockstep" | "rsf.scenario" | "rsf.detseed" | "rsf.detfill" | "rsf.detinput")
     }
 
     pub fn set(&mut self, k: &str, v: &str) -> Result<(), String> {
         match k {
             "rsf.randlog" => self.randlog = Some(v.into()),
+            "rsf.scenario" => self.scenario = Some(v.into()),
             "rsf.randstack" => self.randstack = v.parse().map_err(|e| format!("{e}"))?,
             "rsf.lockstep" => self.lockstep = v.parse().map_err(|e| format!("{e}"))?,
             "rsf.detseed" => self.seed = Some(v.parse().map_err(|e| format!("{e}"))?),

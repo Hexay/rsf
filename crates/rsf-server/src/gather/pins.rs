@@ -156,6 +156,8 @@ struct Full {
     notify: crate::notify::pins::NotifyPins,
     #[serde(flatten)]
     metabolism: crate::metabolism::pins::MetabolismPins,
+    #[serde(flatten)]
+    plants: crate::farming::pins::PlantPins,
 }
 
 #[derive(Deserialize)]
@@ -229,6 +231,7 @@ pub struct SpawnPins {
     pub teams: crate::teams::pins::TeamPins,
     pub notify: crate::notify::pins::NotifyPins,
     pub metabolism: crate::metabolism::pins::MetabolismPins,
+    pub plants: crate::farming::pins::PlantPins,
 }
 
 pub use super::action_pins::{
@@ -296,6 +299,7 @@ impl SpawnPins {
             teams: f.teams,
             notify: f.notify,
             metabolism: f.metabolism,
+            plants: f.plants,
         })
     }
 

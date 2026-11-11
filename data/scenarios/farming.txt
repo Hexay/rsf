@@ -50,3 +50,5 @@
 5400 rsf.call c3 ChangeState Dying false
 5600 rsf.call c3 RemoveDying none
 6000 rsf.call s1 PickFruit none
+# ours (+rsf.scenario): save to +rsf.persist and exit, as det mode's end save at FRAMES=6400
+6400 rsf.end

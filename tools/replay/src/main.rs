@@ -39,6 +39,7 @@ mod fast;
 mod fire;
 mod group;
 mod hack_ticks;
+mod plant_ticks;
 mod idmap;
 mod impacts;
 mod item_tracks;

@@ -110,26 +110,29 @@ fn phases(world: &World, e: Entity) -> Option<&[[f64; 2]]> {
 /// every frame, after the positions: dirty cupboards refresh their protected minutes (`Save`'s
 /// `GetOrUpdateProtectedMinutes`), this frame's `SendNetworkUpdate`s join their viewers' queues,
 /// then the admitted players' queues go out, a loaded one enters the game, and the alive ones in
-/// game (not one entering it now) run their metabolism.
+/// game (not one entering it now) run their metabolism; then the in-game ones' collider refresh.
 #[crate::probe::hit]
 pub fn connected_players_update(world: &mut World) {
     crate::privilege::refresh_protected_minutes(world);
     queue_network_updates(world);
     let admitted = world.remove_resource::<Admitted>().unwrap_or_default().0;
     super::entity_updates::send_entity_updates(world, &admitted);
-    let alive: Vec<Entity> = admitted
+    let in_game: Vec<Entity> = admitted
         .iter()
         .copied()
-        .filter(|&e| {
-            world
-                .get::<Player>(e)
-                .is_some_and(|p| !p.has(flags::RECEIVING_SNAPSHOT) && p.lifestate == life::ALIVE)
-        })
+        .filter(|&e| world.get::<Player>(e).is_some_and(|p| !p.has(flags::RECEIVING_SNAPSHOT)))
         .collect();
+    let alive: Vec<Entity> =
+        in_game.iter().copied().filter(|&e| world.get::<Player>(e).is_some_and(|p| p.lifestate == life::ALIVE)).collect();
     for &e in &admitted {
         super::loading::enter_game_of(world, e);
     }
     crate::metabolism::update::update_metabolism(world, &alive);
+    for e in in_game {
+        if super::colliders::refresh_due(world, e, false) {
+            super::colliders::set_player_shape(world, e);
+        }
+    }
 }
 
 /// port: BaseNetworkable.SendNetworkUpdate → BasePlayer.QueueUpdate(Update) — each dirty entity's

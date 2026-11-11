@@ -196,7 +196,14 @@ impl Sim {
         world.insert_resource(content.building);
         world.init_resource::<crate::building::BuildingManager>();
         world.init_resource::<crate::building::skin::SkinQueue>();
+        let tod = world.resource::<crate::config::ServerConfig>().truth.join("tod.json");
+        crate::metabolism::sun::load(&mut world, &tod);
         crate::farming::install(&mut world);
+        if let Some(path) = world.resource::<crate::config::ServerConfig>().determ.scenario.clone()
+            && let Err(e) = crate::scenario::load(&mut world, &path)
+        {
+            tracing::warn!("scenario: {e}");
+        }
         crate::lifecycle::init_restored(&mut world);
         if let (Some(spawns), Some(layers)) = (content.spawns, content.layers) {
             crate::populate::init(&mut world, spawns, layers, content.save.is_some());
