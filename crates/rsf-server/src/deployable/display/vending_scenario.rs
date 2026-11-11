@@ -8,9 +8,7 @@ use super::shopfront::{Traders, with_shop};
 use super::vending::Vending;
 use super::vending_env::{WorldEnv, with_machine};
 use crate::deployable::ctx;
-use crate::entity::NetIds;
 use crate::entity::inventory::PlayerInventory;
-use crate::item::Item;
 use crate::loot::{CustomerInventory, LootInventory};
 use crate::truth::ItemDefinitions;
 
@@ -122,14 +120,13 @@ pub fn give(world: &mut World, e: Entity, shortname: &str, amount: i32) -> bool 
     if world.get::<CustomerInventory>(e).is_some() {
         return false;
     }
-    let Some(def) = world.resource::<ItemDefinitions>().by_name(shortname).cloned() else { return false };
-    let uid = world.resource_mut::<NetIds>().take().0;
-    let item = Item::new(uid, &def, amount, 0);
+    let Some(itemid) = world.resource::<ItemDefinitions>().by_name(shortname).map(|d| d.itemid) else { return false };
+    // ItemManager.Create: held entity and contents as vanilla's give makes them
+    let Some(mut item) = crate::item_create::create(world, itemid, amount) else { return false };
     if world.get::<PlayerInventory>(e).is_some() {
-        return world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
-            world.get_mut::<PlayerInventory>(e).is_some_and(|mut inv| inv.containers.give(&defs, item, None).is_ok())
-        });
+        return crate::gather::give::place(world, e, item, |c, defs, item| c.give(defs, item, None)).is_ok();
     }
+    crate::entity::held_parent::on_entered_loot(world, &mut item, Some(e));
     let ok = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
         world.get_mut::<LootInventory>(e).is_some_and(|mut c| super::vending_items::move_into(&mut c.0, &defs, item).is_ok())
     });

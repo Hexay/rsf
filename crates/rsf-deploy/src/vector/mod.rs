@@ -2,7 +2,11 @@
 
 mod bag;
 mod doors;
+mod item_info;
+mod mannequin;
 mod oracle;
+mod racks;
+mod racks_env;
 mod shopfront;
 mod signs;
 mod vending;
@@ -21,5 +25,7 @@ pub struct DeployPort;
 impl Port for DeployPort {
     fn run(&self, v: &Vector, probed: &HashSet<String>) -> Option<Result<Observed, String>> {
         signs::run(v, probed).or_else(|| doors::run(v, probed)).or_else(|| vending::run(v, probed)).or_else(|| shopfront::run(v, probed))
+            .or_else(|| racks::run(v, probed))
+            .or_else(|| mannequin::run(v, probed))
     }
 }

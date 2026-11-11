@@ -65,12 +65,14 @@ pub struct Item {
     pub cond: Option<(f32, f32)>,
     /// The recorded pair when `hasCondition` is false (the fields still hold a value).
     pub raw: (f32, f32),
+    /// `heldEntity.uid` (0: none or not recorded).
+    pub held: u64,
 }
 
 impl Item {
     pub fn new(uid: u64, itemid: i32, amount: i32) -> Result<Self, String> {
         let d = def(itemid).ok_or_else(|| format!("item {itemid}: items.json not available"))?;
-        Ok(Self { uid, itemid, amount, position: -1, skin: 0, bp_target: 0, cond: d.condition.map(|c| (c, c)), raw: (d.cond_max, d.cond_max) })
+        Ok(Self { uid, itemid, amount, position: -1, skin: 0, bp_target: 0, cond: d.condition.map(|c| (c, c)), raw: (d.cond_max, d.cond_max), held: 0 })
     }
 
     pub fn max_stack(&self) -> i32 {
@@ -129,6 +131,7 @@ impl Bags {
                 bp_target: get("blueprintTarget", i).and_then(|v| v.as_i64()).unwrap_or(0) as i32,
                 cond,
                 raw,
+                held: get("heldEntity.uid", i).and_then(|v| v.as_u64()).unwrap_or(0),
             });
         }
         self.next = self.next.max(id << 20 | 0xF_0000);
@@ -191,6 +194,21 @@ impl Bags {
         self.move_to(item, to)
     }
 
+    /// `MoveToContainer(to, slot)` of a loose item into a free `slot` (-1: [`Bags::move_to`]); an
+    /// occupied slot refuses (vanilla's swap/stack onto it is not modelled).
+    pub fn move_to_slot(&mut self, mut item: Item, to: (u64, &'static str), slot: i32) -> Result<(), Item> {
+        if slot < 0 {
+            return self.move_to(item, to);
+        }
+        let Some(bag) = self.map.get_mut(&to) else { return Err(item) };
+        if slot >= bag.cap || bag.items.iter().any(|s| s.position == slot) {
+            return Err(item);
+        }
+        item.position = slot;
+        bag.items.push(item);
+        Ok(())
+    }
+
     /// `PlayerInventory.GiveItem(item)`: the ideal container (an existing stack in the belt, then
     /// main; the belt for usable items), then main, then the belt.
     pub fn give(&mut self, player: u64, item: Item) -> Result<(), Item> {
@@ -218,7 +236,8 @@ impl Bags {
     /// The container's arrays, for the keys `n` recorded.
     pub fn write(&self, n: &Node, prefix: &'static str, out: &mut Map<String, Value>) {
         let Some(bag) = n.id.and_then(|id| self.map.get(&(id, prefix))) else { return };
-        let fields: [Field<Item>; 9] = [
+        let fields: [Field<Item>; 10] = [
+            ("heldEntity.uid", |i| Value::from(i.held)),
             ("info.itemid", |i| Value::from(i.itemid)),
             ("info.stackable", |i| Value::from(i.max_stack())),
             ("amount", |i| Value::from(i.amount)),

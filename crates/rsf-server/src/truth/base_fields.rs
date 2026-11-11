@@ -117,6 +117,10 @@ pub struct BaseFields {
     pub static_planter: Option<(Vec<String>, bool, f32)>,
     /// `Signage` / `CarvablePumpkin.paintableSources.Length` (no prefab sets `RequiredHeldEntity`).
     pub paintable_sources: Option<usize>,
+    /// `WeaponRack`: `Type` (Board 0 / Stand 1), `Capacity`, `GridCellCountX/Y`, `CustomRackType`.
+    pub weapon_rack: Option<[i32; 5]>,
+    /// `Mannequin.AvailablePoses.Length`.
+    pub mannequin_poses: Option<i32>,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -253,6 +257,13 @@ impl BaseFields {
             }),
             paintable_sources: (is("Signage") || is("CarvablePumpkin"))
                 .then(|| v.get("paintableSources").and_then(Value::as_array).map_or(0, Vec::len)),
+            weapon_rack: is("WeaponRack").then(|| {
+                let n = |k: &str, d: f32| f(v, k, d) as i32;
+                let stand = s(v, "Type").as_deref() == Some("Stand");
+                let custom = s(v, "CustomRackType").is_some_and(|c| c != "None");
+                [i32::from(stand), n("Capacity", 30.0), n("GridCellCountX", 10.0), n("GridCellCountY", 10.0), i32::from(custom)]
+            }),
+            mannequin_poses: is("Mannequin").then(|| v.get("AvailablePoses").and_then(Value::as_array).map_or(0, |a| a.len() as i32)),
         }
     }
 }

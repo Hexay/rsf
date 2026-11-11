@@ -35,7 +35,8 @@ so IO `MarkDirty` queues are not modelled.
 | `media/` | Telephone/MobilePhone (PhoneController call state machine, TelephoneManager numbers via `crate::rand`, directory, saved numbers, names, voicemail stubs; `telephone` snapshot), boomboxes (toggle, radio URL refused, volume), megaphone, microphone stand, instruments (`Client_PlayNote`/`StopNote`) | power (deployed telephones/boomboxes stay unpowered), cassettes and voicemail storage, radio station list, hang-up on destroy |
 | `games/` | SpinnerWheel spin/anyone-spin (decelerating spin, update per frame), RustigeEgg, DartsGameBoard (single/multiplayer, scoring), BaseCardGameEntity, BaseArcadeMachine, FrankensteinTable | pool tables (ball physics), darts multiplayer join on mount, card game rounds |
 | `farm/` | Growable pick/eat/clone/remove-dying (+ `*All`) and PlanterBox saturation (`crate::farming`, docs/server/FARMING.md), ChickenCoop stats, FarmableAnimal rename/pet, Workbench upgrade panel / experiment start / tech-tree multiplier, ResearchTable.DoResearch start/finish, MixingTable.SVSwitch off; repair bench, recipes as guarded no-ops | hatching, experiment/research results, recipes, tech tree, repair costs |
-| `display/` | VendingMachine/NPCVendingMachine/InvisibleVendingMachine on `rsf_deploy::vending` (§ Vending), ShopFront trades, StashContainer.RPC_HideStash, DoorCloser.RPC_Take | MarketTerminal, Mannequin, WeaponRack, mailboxes |
+| `display/` | VendingMachine/NPCVendingMachine/InvisibleVendingMachine on `rsf_deploy::vending` (§ Vending), ShopFront trades, StashContainer.RPC_HideStash, DoorCloser.RPC_Take | MarketTerminal, mailboxes |
+| `racks/` | WeaponRack mount/take/take-all/swap/unload/load-ammo, Mannequin poses/swap/ClearEquipping, HitchTrough.Save on `rsf_deploy::racks` (§ Racks) | loot-panel moves into racks, hitching |
 
 Kicks follow vanilla only where its coverage shows them (`ServerDeleteVoicemail` without a
 voicemail list, `BuyItem` past the order list). `BoomBox.ServerTogglePlay` reads with
@@ -105,6 +106,33 @@ token, InvisibleVendingMachine manifest and `canRefreshOrders`; `vending_defs.rs
   `CanAcceptItem`/`CanMoveFrom` callbacks and `AutoSaveSyncVars`, ShopFront `PlayerOpenLoot` /
   `PlayerStoppedLooting` trader assignment and the customer container in loot updates,
   `TryUpdatePosition` for parented machines.
+
+## Racks (`crates/rsf-deploy` `racks`)
+
+Engine-free port of WeaponRack (+WeaponRackSlot: the cell grid, `GetBestPlacementCellIndex`,
+`GridCellsFree`, mount/give/swap/unload/load ammo, `OnItemAddedOrRemoved`, Load/Save), Mannequin
+(`ItemFilter` with ItemModWearable.CanExistWith, poses, `SwapPlayerInventoryWithContainer`,
+`ClearEquipping`, Save) and HitchTrough.Save. Item data: truth `racks.json` (tools/truth
+RacksDump.cs: WorldModelRackMountConfig per item, wearable occupation masks and
+`blockFromMannequin`, ItemModBackpack items). Server side `deployable/racks/`: a rack's slots
+live in its `Restored` record's `weaponRack` (`with_rack` loads, runs the port, saves back: no
+new component); a mannequin's pose in the auto-saved sync var bytes; moves go through `env.rs`
+(held entities follow: `on_entered_loot`/`on_given_to_player`). Rack lights and the trough's
+water storage are truth children.
+
+- Vectors: `data/vector-probes/racks.toml` + `data/scenarios/racks.txt`; capture
+  `SYSTEM=racks tools/vectors-run.sh`. `Server_RequestSwap` skips (its RPCMessage player is not
+  graphed; the world check covers it). Scenario item refs: `<tag>/<main|belt|wear>/<slot>` or
+  `<tag>/<slot>`; `rsf.give` creates as ItemManager.Create (held entities, contents).
+- World check (2026-11-11, lockstep, `rsf.end` at 480): the three racks' `weaponRack` slots (item,
+  grid cell, rotation, ammo, condition, reload time), inventory layout and `allowedContents`, the
+  mannequin's clothing, flags, pose sync var and container flags, the player's belt/main layout and
+  the trough's `ioEntity` equal vanilla's. Differ: item/held/child ids (vanilla's world takes more
+  ids between steps), the trough's apple spoil timer (172790 vs 172800: food spoiling does not
+  run in a hitch trough), bot player health/metabolism/flags.
+- Deferred: loot-panel moves into or out of a rack (`InventoryItemFilter`, stale `Used` slots),
+  SnowballGun ammo redirect, hitching horses, mannequin wear-conflict rules
+  (`WearItemCheck`), vectors for `LoadWeaponAmmo`/`SwapPlayerWeapon`/`MountBackSlot`.
 
 ## Replays (2026-10-30, branch on master 662b164)
 

@@ -80,6 +80,24 @@ fn find(world: &World, tag: &str) -> Option<Entity> {
     }
 }
 
+/// Scenario.cs FindItem: `<tag>/<main|belt|wear>/<slot>` (a player's) or `<tag>/<slot>` (a
+/// storage inventory's) → the item's uid.
+fn item_ref(world: &World, s: &str) -> Option<u64> {
+    use crate::item::moves::{BELT, MAIN, WEAR};
+    let mut parts = s.split('/');
+    let e = find(world, parts.next()?)?;
+    let (c, slot) = match (parts.next()?, parts.next()) {
+        (c, Some(slot)) => (Some([("main", MAIN), ("belt", BELT), ("wear", WEAR)].iter().find(|k| k.0 == c)?.1), slot),
+        (slot, None) => (None, slot),
+    };
+    let slot: i32 = slot.parse().ok()?;
+    let c = match c {
+        Some(c) => &world.get::<crate::entity::inventory::PlayerInventory>(e)?.containers.0[c],
+        None => &world.get::<crate::loot::LootInventory>(e)?.0,
+    };
+    c.slot(slot).map(|i| c.items[i].uid)
+}
+
 /// `CreateEntity(prefab, pos, rot)` + `Spawn` (ServerInit, first network update).
 fn create(world: &mut World, tag: &str, path: &str, pos: crate::math::Vec3, euler: crate::math::Vec3) -> Option<Entity> {
     let prefab = world.resource::<crate::truth::Prefabs>().id_of(path)?;
@@ -213,7 +231,11 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
     if let Some(reply) = crate::base::door_scenario::call(world, e, method, args, player, second) {
         return format!("rsf.call {method} -> {reply}");
     }
-    if let Some(reply) = crate::deployable::display::vending_scenario::call(world, e, method, args, player) {
+    let reply = crate::deployable::display::vending_scenario::call(world, e, method, args, player).or_else(|| {
+        let items = [0, 1].map(|i| args.get(i).and_then(|a| item_ref(world, a)));
+        crate::deployable::racks::scenario::call(world, e, method, args, [player, second], items)
+    });
+    if let Some(reply) = reply {
         return if reply.is_empty() { format!("rsf.call {method}") } else { format!("rsf.call {method} -> {reply}") };
     }
     let done = match method {

@@ -1,0 +1,85 @@
+# Vector probes for racks (docs/net/PROBES.md § Vectors; docs/server/DEPLOYABLES.md § Racks):
+# WeaponRack mounting (grid footprint, custom rack types, the slot's item/ammo/condition fields),
+# taking one or all weapons back, unloading; Mannequin's item filter, poses and clothing swap.
+# Graph: the rack, the player argument, the held entities of both inventories (magazines). The
+# Item argument is identified by `item.position` / `item.parent.uid` (watch). RPC bodies read an
+# RPCMessage the probe can't record: data/scenarios/racks.txt calls the helpers they run (the
+# Mannequin RPCs read no payload: an RPCMessage from a player tag).
+# Run: SYSTEM=racks FRAMES=480 tools/vectors-run.sh.
+
+[[probe]]
+fn = "WeaponRack.MountWeapon"
+state = ["prefabID", "Type", "Capacity", "GridCellCountX", "GridCellCountY", "CustomRackType",
+  "gridSlots.*.Used", "gridSlots.*.ItemDef.itemid", "gridSlots.*.ClientItemID", "gridSlots.*.AmmoItemDef.itemid",
+  "gridSlots.*.AmmoItemID", "gridSlots.*.AmmoCount", "gridSlots.*.AmmoMax", "gridSlots.*.Condition",
+  "gridSlots.*.InventoryIndex", "gridSlots.*.GridSlotIndex", "gridSlots.*.Rotation", "gridSlots.*.ReloadTime",
+  "gridSlots.*.AmmoTypes", "gridCellSlotReferences.*.InventoryIndex",
+  "inventory.uid", "inventory.capacity", "inventory.itemList.*.info.itemid", "inventory.itemList.*.amount",
+  "inventory.itemList.*.position", "inventory.itemList.*.hasCondition", "inventory.itemList.*.condition",
+  "inventory.itemList.*.maxCondition", "inventory.itemList.*.heldEntity.uid",
+  "inventory.containerBelt.uid", "inventory.containerBelt.itemList.*.info.itemid", "inventory.containerBelt.itemList.*.amount",
+  "inventory.containerBelt.itemList.*.position", "inventory.containerBelt.itemList.*.heldEntity.uid",
+  "inventory.containerBelt.itemList.*.hasCondition", "inventory.containerBelt.itemList.*.condition",
+  "inventory.containerBelt.itemList.*.maxCondition",
+  "inventory.containerMain.uid", "inventory.containerMain.itemList.*.info.itemid", "inventory.containerMain.itemList.*.amount",
+  "inventory.containerMain.itemList.*.position", "inventory.containerMain.itemList.*.heldEntity.uid",
+  "inventory.containerWear.uid", "inventory.containerWear.itemList.*.info.itemid",
+  "inventory.containerWear.itemList.*.position", "svActiveItemID",
+  "primaryMagazine.contents", "primaryMagazine.capacity", "primaryMagazine.ammoType.itemid",
+  "primaryMagazine.definition.ammoTypes", "reloadTime", "fractionalReload", "reloadStartDuration",
+  "reloadEndDuration", "reloadFractionDuration", "canUnloadAmmo"]
+watch = ["item.position", "item.parent.uid", "item.info.itemid"]
+graph = ["inventory.itemList.*.heldEntity.ent_cached", "inventory.containerBelt.itemList.*.heldEntity.ent_cached",
+  "inventory.containerMain.itemList.*.heldEntity.ent_cached"]
+ret = true
+cap = 100
+
+[[probe]]
+fn = "WeaponRack.GivePlayerWeapon"
+like = "WeaponRack.MountWeapon"
+watch = []
+ret = false
+cap = 100
+
+[[probe]]
+fn = "WeaponRack.GivePlayerAllWeapons"
+like = "WeaponRack.GivePlayerWeapon"
+cap = 50
+
+[[probe]]
+fn = "WeaponRack.UnloadWeapon"
+like = "WeaponRack.GivePlayerWeapon"
+cap = 50
+
+[[probe]]
+fn = "Mannequin.ItemFilter"
+state = ["prefabID", "flags", "inventory.capacity", "inventory.itemList.*.info.itemid", "inventory.itemList.*.position"]
+watch = ["item.info.itemid"]
+ret = true
+cap = 50
+
+[[probe]]
+fn = "Mannequin.Server_ChangePose"
+state = ["prefabID", "flags", "__sync_PoseIndex", "AvailablePoses"]
+invokes = true
+cap = 50
+
+[[probe]]
+fn = "Mannequin.Server_RequestSwap"
+state = ["prefabID", "flags", "__sync_PoseIndex", "inventory.capacity", "inventory.itemList.*.info.itemid",
+  "inventory.itemList.*.position", "inventory.itemList.*.amount",
+  "inventory.containerWear.itemList.*.info.itemid", "inventory.containerWear.itemList.*.position",
+  "inventory.containerWear.itemList.*.amount", "inventory.containerMain.itemList.*.info.itemid",
+  "inventory.containerMain.itemList.*.position", "inventory.containerMain.itemList.*.amount"]
+invokes = true
+cap = 50
+
+[[probe]]
+fn = "Mannequin.ClearEquipping"
+like = "Mannequin.Server_ChangePose"
+cap = 50
+
+[[probe]]
+fn = "BasePlayer.CanBuild"
+ret = true
+cap = 200

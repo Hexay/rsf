@@ -170,9 +170,21 @@ namespace Rsf.Tap
             if (t == typeof(bool)) return s == "1" || s.Equals("true", StringComparison.OrdinalIgnoreCase);
             if (t.IsEnum) return Enum.Parse(t, s, true);
             if (typeof(BaseEntity).IsAssignableFrom(t)) return Find(s);
+            if (t == typeof(Item)) return FindItem(s);
             // an RPC body that reads no payload, sent by the tagged player
             if (t == typeof(BaseEntity.RPCMessage)) return new BaseEntity.RPCMessage { player = Find(s) as BasePlayer };
             return Convert.ChangeType(s, t, CultureInfo.InvariantCulture);
+        }
+
+        /// An Item argument `<tag>/<main|belt|wear>/<slot>` (a player's) or `<tag>/<slot>` (a storage's inventory).
+        private static Item FindItem(string s)
+        {
+            var p = s.Split('/');
+            var e = Find(p[0]);
+            if (!int.TryParse(p[p.Length - 1], out var slot)) return null;
+            if (e is BasePlayer pl && p.Length == 3)
+                return (p[1] == "main" ? pl.inventory.containerMain : p[1] == "wear" ? pl.inventory.containerWear : pl.inventory.containerBelt)?.GetSlot(slot);
+            return (e as StorageContainer)?.inventory?.GetSlot(slot);
         }
 
         private static BaseEntity Find(string tag)
