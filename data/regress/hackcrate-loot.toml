@@ -25,7 +25,7 @@ max_differ = 75
 max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 3956
-max_state_diffs = 317
+max_state_diffs = 315
 absent = [
     "ConsoleCommand extra destroy cow @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -114,9 +114,9 @@ causes = [
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect ballista.bolt.hammerhead.projectile @ -: AntiHack EyeHack: Distance (ballistagun.static.entity on attack with #.#m > #.#m)",
     "ConsoleCommand missing effect damage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc directionaldamage @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -160,11 +160,9 @@ causes = [
     "rpc rpc_wantsmount missing destroy building_planner.entity @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing destroy generic_world @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
-    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack ProjectileHack: Missing ID (#)",
     "rpc server_fireclientprojectile missing effect ballista.bolt.hammerhead.projectile @ ballistagun.static.entity: AntiHack EyeHack: Distance (ballistagun.static.entity on attack with #.#m > #.#m)",
     "rpc server_requestmarkers missing effect damage @ -: -",
     "rpc sv_requestfile missing destroy lasersight.entity @ mlrs.entity: -",
-    "rpc sv_requestfile missing effect decal_bullet_flesh_entry_01 @ chickencoop.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile missing rpc client_setjustattacked @ cow: player hurt: #.# type # health #.# [player #]",
 ]
 accepted = [

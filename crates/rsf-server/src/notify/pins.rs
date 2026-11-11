@@ -16,6 +16,9 @@ pub struct NotifyPins {
     /// The `SendRelationships` runs that sent something, pins' clock seconds (`contacts::frame`).
     #[serde(default)]
     pub contacts_sends: Vec<f64>,
+    /// Per entity net id, when vanilla sent its `PackedSyncVar`, on its `Time.time` (`deep_sea`).
+    #[serde(default)]
+    sync_sends: HashMap<String, Vec<f64>>,
 }
 
 fn of(map: &HashMap<String, Vec<f64>>, userid: u64) -> &[f64] {
@@ -29,5 +32,9 @@ impl NotifyPins {
 
     pub fn mission_at_once_of(&self, userid: u64) -> &[f64] {
         of(&self.mission_at_once_by_user, userid)
+    }
+
+    pub fn sync_sends_of(&self, entity: u64) -> &[f64] {
+        of(&self.sync_sends, entity)
     }
 }

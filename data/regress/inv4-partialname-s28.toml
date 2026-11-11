@@ -27,7 +27,7 @@ max_differ = 29
 max_unmapped = 5
 max_kicked = 16
 max_unequal_probes = 0
-max_state_diffs = 111
+max_state_diffs = 108
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -77,6 +77,7 @@ absent = [
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: MoveItem: no item #",
 ]
 causes = [
+    "ConsoleCommand extra rpc client_recievelocalrelationships @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
     "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -94,11 +95,8 @@ causes = [
     "rpc rpc_wantsmount missing rpc client_recievelocalrelationships @ 1module_taxi: RPC_WantsMount: IsVisible(#)",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: DoDemolish rejected: CanDemolish",
-    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
     "rpc server_requestmarkers missing rpc client_receivemarkers @ -: -",
     "rpc server_requesttrees missing spawn pistol_revolver.entity @ tree_manager: -",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: MoveItem: no item #",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
     "rpc startreload missing destroy @ pistol_revolver.entity: -",
     "rpc togglefiremode missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",

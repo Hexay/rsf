@@ -28,7 +28,7 @@ max_differ = 71
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 309
-max_state_diffs = 193
+max_state_diffs = 190
 absent = [
     "ConsoleCommand extra destroy easter_basket.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy hatchet.entity @ -: -",
@@ -192,6 +192,8 @@ absent = [
     "rpc server_requestmarkers missing rpc rpcsyncjoints @ -: -",
     "ConsoleCommand missing effect pistolbullet @ -: player hurt: # type # health #.# [player #]",
     "rpc playerattack missing effect decal_bullet_flesh_entry_01 @ player: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
+    "ConsoleCommand missing rpc client_setpetprefabid @ -: player hurt: # type # health #.# [player #]",
+    "rpc doplace missing effect attack @ building_planner.entity: player hurt: # type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",

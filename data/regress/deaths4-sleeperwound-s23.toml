@@ -28,7 +28,7 @@ max_differ = 100
 max_unmapped = 11
 max_kicked = 15
 max_unequal_probes = 0
-max_state_diffs = 457
+max_state_diffs = 456
 absent = [
     "ConsoleCommand extra destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -98,7 +98,6 @@ absent = [
     "rpc serverrpc_underwearchange missing destroy @ player: player hurt: # type # health # [player #]",
     "rpc updatespectatepositionfromdebugcamera missing effect fleshbloodimpact @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing effect pistolbullet @ -: -",
     "ConsoleCommand missing effect pistolbullet @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
@@ -156,6 +155,10 @@ absent = [
     "rpc sv_requestfile missing effect pistolbullet @ community: -",
     "rpc swaphotbar missing effect pistolbullet @ -: -",
     "rpc togglefiremode missing effect decal_bullet_flesh_exit_01 @ homing_missile_launcher.entity: AntiHack ProjectileHack: Not throwable (rock.entity)",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: # type # health #.# [player #]",
+    "rpc removeselfauthorize missing effect decal_bullet_flesh_entry_01 @ playerboat_privilege: player hurt: # type # health #.# [player #]",
+    "rpc switchammoto missing destroy @ homing_missile_launcher.entity: player hurt: # type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: player hurt: # type # health #.# [player #]",
@@ -186,8 +189,8 @@ causes = [
     "ConsoleCommand missing effect attack @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing effect attack @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing effect battering-ram-door-open-end @ -: -",
-    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health # [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: PlayerAttack: IsActiveItem failed",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: player hurt: # type # health # [player #]",
@@ -216,7 +219,7 @@ causes = [
     "rpc onprojectileupdate missing effect attack @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra rpc client_setjustattacked @ player: player hurt: # type # health #.# [player #]",
     "rpc playerattack missing destroy @ player: PlayerAttack: IsActiveItem failed",
-    "rpc removeselfauthorize missing effect decal_bullet_flesh_entry_01 @ playerboat_privilege: player hurt: # type # health #.# [player #]",
+    "rpc removeselfauthorize missing effect decal_bullet_flesh_entry_01 @ playerboat_privilege: player hurt: #.# type # health #.# [player #]",
     "rpc requestparachutedeploy missing destroy @ -: player hurt: # type # health #.# [player #]",
     "rpc rpc_destroylock missing rpc directionaldamage @ 1module_taxi: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_keepalive missing effect attack @ -: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
@@ -245,6 +248,9 @@ causes = [
     "rpc startopendesigner missing effect attack @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "rpc sv_launch missing destroy @ homing_missile_launcher.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "rpc swaphotbar missing destroy pistol_revolver.entity @ -: -",
-    "rpc switchammoto missing destroy @ homing_missile_launcher.entity: player hurt: # type # health #.# [player #]",
+    "rpc switchammoto missing destroy @ homing_missile_launcher.entity: player hurt: #.# type # health #.# [player #]",
 ]
-accepted = ["sja3 npc shots: the scientist's pistolbullet effects now pair (differ 205→100); action conn …255675580458 #19 had 5 missing pistolbullet masking a one-off missing BatteringRamUpdate (periodic count at the action edge, no ram/player hit doubled: shots damage non-players only) — let through: cause back: ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]"]
+accepted = [
+    "sja3 npc shots: the scientist's pistolbullet effects now pair (differ 205→100); action conn …255675580458 #19 had 5 missing pistolbullet masking a one-off missing BatteringRamUpdate (periodic count at the action edge, no ram/player hit doubled: shots damage non-players only) — let through: cause back: ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "exact probed NPC hit amounts (DirectionalDamage is whole hp): players live/die as vanilla's, more calls pair; causes shift — let through: cause back: ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
+]

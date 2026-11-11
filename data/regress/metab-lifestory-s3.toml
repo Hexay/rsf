@@ -28,7 +28,7 @@ max_differ = 28
 max_unmapped = 3
 max_kicked = 18
 max_unequal_probes = 1749
-max_state_diffs = 132
+max_state_diffs = 130
 absent = ["rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -"]
 causes = [
     "ConsoleCommand extra destroy @ -: bite # → #: target not spawned",
@@ -55,7 +55,6 @@ causes = [
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
-    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_clearmapmarkers missing destroy @ -: bite # → #: target not spawned",
     "rpc server_notifywoundedopen extra destroy spear_wooden.entity @ door.hinged.industrial_a_c: -",
 ]

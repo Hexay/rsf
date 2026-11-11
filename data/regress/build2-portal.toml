@@ -24,11 +24,11 @@ console = false
 "window.sav" = "8ebb1225bb3cedffb715d8f13a4a5b47ff4d06313f1333a775f2d6c03aabc913"
 
 [expect]
-max_differ = 64
+max_differ = 63
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 273
-max_state_diffs = 134
+max_state_diffs = 131
 absent = [
     "ConsoleCommand extra effect frame_place @ -: -",
     'rpc doplace extra destroy bear @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
@@ -88,7 +88,6 @@ causes = [
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
     "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ computerstation.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_requesttrees extra spawn scientistnpc_junkpile_pistol @ tree_manager: -",
-    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc serverrpc_underwearchange extra destroy sheep @ player: -",
     "rpc startfiring missing rpc updateditemcontainer @ waterpistol.entity: -",
     "rpc startsetupnotification missing rpc client_receiveteaminfo @ smartalarm: -",
