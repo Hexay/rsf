@@ -1,7 +1,7 @@
 use super::*;
 
 fn value(recs: &[Rec], origin: f64) -> Value {
-    serde_json::to_value(clock_ticks(recs, origin)).unwrap()
+    serde_json::to_value(clock_ticks(recs, origin)).unwrap_or_default()
 }
 
 fn rec(t: f64, clock: &str, ent: Option<u64>, ids: Vec<u64>, dt: Option<u32>) -> Rec {

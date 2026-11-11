@@ -104,7 +104,9 @@ fn food_uids(defs: Option<&ItemDefinitions>, c: &ItemContainer, out: &mut Vec<u6
 /// `food_uids` then. A tick equal to the world's when cached is not kept: a later change in that
 /// tick would not move it.
 #[derive(Debug, Clone, Default)]
-pub struct Index([Vec<Option<(Entity, Option<Tick>, Vec<u64>)>>; 7]);
+pub struct Index([Vec<Option<Slot>>; 7]);
+
+type Slot = (Entity, Option<Tick>, Vec<u64>);
 
 #[derive(Clone, Copy)]
 enum Holder {

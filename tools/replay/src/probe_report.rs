@@ -98,7 +98,7 @@ pub fn compare(s: &Setup, ours: &Path, members: &[Member], unseen: &HashSet<u64>
     let probed = probes::instrumented(ours, &our);
     let slots = slots(members);
     let scope = probes::Scope { instrumented: probed.as_ref(), unseen: Some(unseen) };
-    let d = probes::diff(&van, &our, &slots, &|m, v| ours_id(members, m, v), &scope);
+    let d = probes::diff(van, &our, &slots, &|m, v| ours_id(members, m, v), &scope);
     text.push_str(&self::text(&d, &slots, members));
     let json = serde_json::json!({ "vanilla": s.vanilla, "ours": ours, "totals": d.totals, "first": d.first });
     let first = d
