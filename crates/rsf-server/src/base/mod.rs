@@ -72,7 +72,20 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
     if msg.name_id == pickup::RPC_PICKUP_START {
         return Ok(pickup::on_rpc(world, player, target));
     }
+    if is_bear_trap(world, target) && msg.name_id == world.resource::<crate::truth::StringPool>().get("RPC_Arm") {
+        if crate::entity::guards::max_distance(world, target, player, 3.0) {
+            flags::set(world, target, flags::ON, true);
+        }
+        return Ok(true);
+    }
     Ok(false)
+}
+
+fn is_bear_trap(world: &World, e: Entity) -> bool {
+    world
+        .get::<crate::entity::Networkable>(e)
+        .and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id))
+        .is_some_and(|p| p.is("BearTrap"))
 }
 
 /// `ServerInit` of doors, ovens and bags (placed or restored). Called by `lifecycle::server_init`.
@@ -81,6 +94,11 @@ pub fn server_init(world: &mut World, e: Entity) {
         world.entity_mut(e).insert(door::DoorState::default());
     }
     let restored = world.get_resource::<crate::stability::LoadingSave>().is_some();
+    lock::server_init(world, e);
+    // port: BearTrap.ServerInit → Arm (RadialResetCorpses not ported; nothing fires it yet).
+    if is_bear_trap(world, e) {
+        flags::set(world, e, flags::ON, true);
+    }
     mailbox::server_init(world, e);
     heat::attach(world, e);
     oven::server_init(world, e, restored);

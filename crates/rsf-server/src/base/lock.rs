@@ -35,6 +35,31 @@ pub fn fields(world: &World, e: Entity) -> Option<LockFields> {
     world.resource::<Prefabs>().get(n.prefab_id)?.fields.base.lock.clone()
 }
 
+/// `ServerInit` of a lock no deployer attached (`entity.spawn`, a restored save): its state
+/// with no owner and, for a key lock, `keyCode` 0 (`OnDeployed` never ran).
+pub fn server_init(world: &mut World, e: Entity) {
+    if world.get::<LockState>(e).is_some() || fields(world, e).is_none() {
+        return;
+    }
+    let Some(n) = world.get::<Networkable>(e) else { return };
+    let kind = if world.resource::<Prefabs>().get(n.prefab_id).is_some_and(|p| p.is("KeyLock")) {
+        Kind::Key(Default::default())
+    } else {
+        Kind::Code(Box::<Code>::default())
+    };
+    let skin = world
+        .get::<crate::entity::saved::Restored>(e)
+        .and_then(|r| r.0.base_entity.as_deref())
+        .map_or(0, |b| b.skinid);
+    world.entity_mut(e).insert(LockState { owner: 0, skin, kind });
+    let has_flags = world.get::<crate::building::Placed>(e).is_some()
+        || world.get::<flags::BaseFlags>(e).is_some()
+        || world.get::<crate::entity::saved::Restored>(e).is_some();
+    if !has_flags {
+        world.entity_mut(e).insert(flags::BaseFlags::default());
+    }
+}
+
 fn kind(world: &World, l: Entity) -> Option<Kind> {
     world.get::<LockState>(l).map(|s| s.kind.clone())
 }
