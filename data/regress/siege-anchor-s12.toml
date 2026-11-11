@@ -23,7 +23,7 @@ console = false
 "window.sav" = "d3e66fbd2190c6c20492888864455c33582b45f8a94adab8b85ad6b61bb00e36"
 
 [expect]
-max_differ = 57
+max_differ = 52
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 91
@@ -189,6 +189,11 @@ absent = [
     "rpc rpc_pickupstart missing rpc client_setjustattacked @ timer: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "rpc playerattack extra effect decal_bullet_flesh_entry_01 @ player: player hurt: # type # health #.# [player #]",
+    "rpc addselfauthorize missing update @ industrial_autoturret_deployed: -",
+    "rpc clearlist missing update @ industrial_autoturret_deployed: -",
+    "rpc paste missing effect targetacquired @ copy_paste: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc rpc_openloot missing effect targetacquired @ generic_world: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc server_peacekeeper missing effect targetacquired @ industrial_autoturret_deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: -",
@@ -209,10 +214,8 @@ causes = [
     "ConsoleCommand missing rpc updateloot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn industrial_autoturret_deployed @ -: -",
-    "rpc addselfauthorize missing update @ industrial_autoturret_deployed: -",
     "rpc cancelrotate missing update @ gearbox: -",
     "rpc clearlist missing rpc client_receiveaimdir @ industrial_autoturret_deployed: -",
-    "rpc clearlist missing update @ industrial_autoturret_deployed: -",
     "rpc clproject missing effect pistolbullet @ pistol_revolver.entity: -",
     "rpc doplace missing destroy homing_missile_launcher.entity @ building_planner.entity: RPC #: IsActiveItem failed",
     'rpc doplace missing effect metal1 @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
@@ -226,7 +229,6 @@ causes = [
     "rpc onprojectileattack missing effect metal1 @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on scarecrow bone #)",
     "rpc onprojectileattack missing effect metal1 @ -: AntiHack ProjectileHack: Entity out of network range",
     "rpc onprojectilericochet missing rpc signalfromserverex @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc paste missing effect targetacquired @ copy_paste: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc playerattack extra rpc updateditemcontainer @ player: player hurt: # type # health # [player #]",
     "rpc playerattack extra update @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing rpc updateditemcontainer @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
@@ -235,13 +237,11 @@ causes = [
     "rpc removeselfauthorize missing rpc client_receiveaimdir @ industrial_autoturret_deployed: -",
     "rpc rpc_keepalive missing spawn pistol_revolver.entity @ -: -",
     "rpc rpc_openloot missing destroy homing_missile_launcher.entity @ gearbox: -",
-    "rpc rpc_openloot missing effect targetacquired @ generic_world: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ woodbox_deployed: -",
     "rpc rpc_useportal missing destroy player @ halloweenportalentry: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_cancelgesture extra spawn industrial_autoturret_deployed @ -: -",
     "rpc server_createrole missing destroy spear_wooden.entity @ clan_manager: -",
-    "rpc server_peacekeeper missing effect targetacquired @ industrial_autoturret_deployed: -",
     "rpc server_requestdata missing spawn pistol_revolver.entity @ industrial_autoturret_deployed: -",
     'rpc server_updatemarker extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "rpc serverrpc_underwearchange extra destroy pistol_revolver.entity @ -: -",

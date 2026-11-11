@@ -23,11 +23,11 @@ console = false
 "window.sav" = "50ddefa5674db2bbdc315c209660a510e99d3e2a561c7ff5a9da1fa6959a2a36"
 
 [expect]
-max_differ = 47
+max_differ = 46
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 221
+max_state_diffs = 220
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand missing console echo @ -: -",
@@ -115,6 +115,7 @@ absent = [
     "rpc server_requestdata missing rpc signalfromserverex @ hbhfsensor.deployed: -",
     "rpc serverrequestemojidata missing rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc addselfauthorize missing update @ industrial_autoturret_deployed: AntiHack ProjectileHack: Missing ID (#)",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
@@ -134,7 +135,6 @@ causes = [
     "ConsoleCommand missing spawn mortarpattern @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn telephone.deployed @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn weaponrack_wide.deployed @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc addselfauthorize missing update @ industrial_autoturret_deployed: AntiHack ProjectileHack: Missing ID (#)",
     "rpc dodemolish missing destroy pistol_revolver.entity @ locker.deployed: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish missing console gametip.showtoast_translated @ cupboard.tool.deployed: -",
     "rpc doimmediatedemolish missing destroy telephone.deployed @ telephone.deployed: -",

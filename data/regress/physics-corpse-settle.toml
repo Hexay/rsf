@@ -21,7 +21,7 @@ console = false
 "window.sav" = "f935e6bd104c18fe3f02dcdc21d45fcce6d30d08e0d0d72515a92bc0b7ad3d10"
 
 [expect]
-max_differ = 69
+max_differ = 67
 max_unmapped = 20
 max_kicked = 20
 max_unequal_probes = 0
@@ -310,6 +310,8 @@ absent = [
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: player hurt: # type # health #.# [player #]",
     "rpc rpc_wantsdismount missing rpc updateditemcontainer @ chair.deployed: player hurt: # type # health #.# [player #]",
     "rpc server_getlogs missing rpc client_receiveclanlogs @ clan_manager: player hurt: # type # health #.# [player #]",
+    "rpc addselfauthorize missing update @ industrial_autoturret_deployed: player hurt: #.# type # health #.# [player #]",
+    "rpc removeselfauthorize missing update @ industrial_autoturret_deployed: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -342,7 +344,6 @@ causes = [
     "ConsoleCommand missing spawn pooltable.mountable @ -: player hurt: #.# type # health #.# [player #]",
     "EAC missing rpc signalfromserverex @ -: -",
     "World missing effect fleshbloodimpact @ -: player hurt: #.# type # health # [player #]",
-    "rpc addselfauthorize missing update @ industrial_autoturret_deployed: player hurt: #.# type # health #.# [player #]",
     "rpc droprpc missing rpc signalfromserverex @ community: player hurt: #.# type # health #.# [player #]",
     "rpc issuepetcommand missing destroy @ player: player hurt: #.# type # health # [player #]",
     "rpc itemcmd missing effect metal1 @ -: -",
@@ -350,7 +351,6 @@ causes = [
     "rpc moveitem extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "rpc onprojectileupdate extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc pickup missing spawn metal_detector.entity @ generic_world: player hurt: #.# type # health #.# [player #]",
-    "rpc removeselfauthorize missing update @ industrial_autoturret_deployed: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_assist extra update @ player: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: player hurt: #.# type # health #.# [player #]",
