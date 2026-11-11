@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5c1f4a9266ec1ff85e21b5af01f0c876e334fbffa8ffcd95262b541d6a4fe36f"
 
 [expect]
-max_differ = 40
+max_differ = 39
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -140,6 +140,7 @@ absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc playerattack extra rpc client_setjustattacked @ player: player hurt: # type # health #.# [player #]",
     "rpc rpc_engineswitch missing rpc client_setjustattacked @ small_fuel_generator.deployed: player hurt: # type # health #.# [player #]",
+    "rpc setshellfuselength missing rpc client_recievelocalrelationships @ mortarpattern: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
@@ -175,7 +176,6 @@ causes = [
     "rpc sendfilling missing update @ waterpistol.entity: -",
     "rpc server_removesavednumber missing destroy building_planner.entity @ mobilephone.weapon: player hurt: # type # health #.# [player #]",
     'rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
-    "rpc setshellfuselength missing rpc client_recievelocalrelationships @ mortarpattern: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
     "rpc startfiring missing rpc updateditemcontainer @ waterpistol.entity: -",
     "rpc stopfiring missing update @ waterpistol.entity: player hurt: # type # health #.# [player #]",
     "rpc sv_requestfile missing rpc clientupdateshieldpowertime @ woodenshield.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
