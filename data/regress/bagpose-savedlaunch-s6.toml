@@ -23,14 +23,19 @@ console = false
 "window.sav" = "6aec7d7c4165cb8829e02b06f4129ef4687c3cf808a80eaffe6fd90f82962552"
 
 [expect]
-max_differ = 35
+max_differ = 34
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 93
-absent = []
-causes = [
+absent = [
     "ConsoleCommand extra console gametip.showtoast_translated @ -: GrowableEntity.RPC_EatFruit: no stage resources (growth not modelled)",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: GrowableEntity.RPC_PickFruit: no stage resources (growth not modelled)",
+    "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ potato.entity: -",
+    "rpc rpc_takeclone missing destroy timer @ potato.entity: GrowableEntity.RPC_TakeClone: no stage resources (growth not modelled)",
+]
+causes = [
+    "ConsoleCommand extra console gametip.showtoast_translated @ -: -",
     "ConsoleCommand extra destroy lock.code @ -: -",
     "ConsoleCommand extra destroy timer @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: DoDemolish rejected: CanDemolish",
@@ -47,12 +52,11 @@ causes = [
     "rpc doimmediatedemolish missing effect electric-spotlight-reorient @ fishtrophy.deployed: -",
     "rpc rename extra update @ modular_car_sleepingbag_campervan: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ crate_underwater_advanced: -",
-    "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: GrowableEntity.RPC_PickFruit: no stage resources (growth not modelled)",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: -",
     "rpc rpc_pickupstart missing rpc updateditemcontainer @ timer: -",
     "rpc rpc_pump missing update @ waterwellstatic: -",
-    "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ potato.entity: -",
     "rpc rpc_switch extra rpc updateditemcontainer @ simpleswitch_lightswitch: -",
-    "rpc rpc_takeclone missing destroy timer @ potato.entity: GrowableEntity.RPC_TakeClone: no stage resources (growth not modelled)",
+    "rpc rpc_takeclone missing destroy timer @ potato.entity: -",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
     "rpc server_changepose missing effect mannequin-change-pose @ mannequin_deployed: -",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",

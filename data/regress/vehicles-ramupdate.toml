@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 151
+max_differ = 150
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 264
@@ -288,6 +288,11 @@ absent = [
     "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
     "rpc server_setdir extra destroy bear @ cctv_deployed: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "ConsoleCommand missing effect targetacquired @ -: GrowableEntity.RPC_PickFruitAll: no stage resources (growth not modelled)",
+    "rpc addselfauthorize missing update @ industrial_autoturret_deployed: GrowableEntity.RPC_PickFruitAll: no stage resources (growth not modelled)",
+    "rpc assigntofriend missing update @ industrial_autoturret_deployed: GrowableEntity.RPC_RemoveDying: not dying (growth not modelled)",
+    "rpc rpc_removedying missing effect targetacquired @ black_berry.entity: GrowableEntity.RPC_RemoveDying: not dying (growth not modelled)",
+    "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ black_berry.entity: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -326,7 +331,7 @@ causes = [
     "ConsoleCommand missing effect handcuffs-break @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect mannequin-change-pose @ -: AntiHack CooldownHack: T-#.#s (bandage.entity)",
     "ConsoleCommand missing effect mannequin-change-pose @ -: PlayerAttack: IsActiveItem failed",
-    "ConsoleCommand missing effect targetacquired @ -: GrowableEntity.RPC_PickFruitAll: no stage resources (growth not modelled)",
+    "ConsoleCommand missing effect targetacquired @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "ConsoleCommand missing position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing rpc cl_updatenearest @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -348,8 +353,8 @@ causes = [
     "ConsoleCommand missing spawn building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn confetticannon.deployed @ -: -",
     "ConsoleCommand missing spawn confetticannon.deployed @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc addselfauthorize missing update @ industrial_autoturret_deployed: GrowableEntity.RPC_PickFruitAll: no stage resources (growth not modelled)",
-    "rpc assigntofriend missing update @ industrial_autoturret_deployed: GrowableEntity.RPC_RemoveDying: not dying (growth not modelled)",
+    "rpc addselfauthorize missing update @ industrial_autoturret_deployed: -",
+    "rpc assigntofriend missing update @ industrial_autoturret_deployed: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc beginrotate missing update @ wheelswitch: -",
     "rpc broadcastsignalfromclient extra rpc updateditemcontainer @ microphonestand.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc broadcastsignalfromclient extra update @ hosetool.entity: -",
@@ -385,13 +390,12 @@ causes = [
     "rpc rpc_openloot extra rpc updateditemcontainer @ goldframe.xxl: -",
     "rpc rpc_pickupstart extra update @ calf: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc rpc_pickupstart missing destroy dpvfuelstorage @ dpv.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc rpc_removedying missing effect targetacquired @ black_berry.entity: GrowableEntity.RPC_RemoveDying: not dying (growth not modelled)",
+    "rpc rpc_removedying missing effect targetacquired @ black_berry.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_requestchangecolor missing rpc updateditemcontainer @ hosetool.entity: -",
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ black_berry.entity: -",
     "rpc rpc_setendpoint missing rpc client_remotecancelledgesture @ tincan.alarm.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: PlayerAttack: IsActiveItem failed",
