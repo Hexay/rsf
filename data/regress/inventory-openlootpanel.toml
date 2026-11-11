@@ -242,6 +242,7 @@ absent = [
     "rpc sv_requestfile missing effect decal_bullet_flesh_entry_01 @ spookyspeaker: -",
     "rpc sv_requestfile missing effect decal_bullet_flesh_exit_01 @ wallpaper.tool.entity: -",
     "rpc sv_requestfile missing effect decal_bullet_flesh_exit_01 @ waterbucket.entity: -",
+    "rpc removeselfauthorize missing rpc client_receiveaimdir @ industrial_autoturret_deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy spray.decal @ -: bite # → #: target not spawned",
@@ -306,6 +307,7 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: bite # → #: target not spawned",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing spawn spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc assigntofriend extra rpc client_receiveaimdir @ industrial_autoturret_deployed: -",
     "rpc bowreload extra rpc client_domugshot @ bow_hunting.entity: RPC_WantsPush: refused",
     "rpc broadcastsignalfromclient extra rpc client_receiveteaminfo @ pooltable.mountable: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc broadcastsignalfromclient missing destroy @ compound_bow.entity: -",
@@ -341,7 +343,6 @@ causes = [
     "rpc moveitem missing rpc client_domugshot @ -: AntiHack EyeHack: Distance (flare.weapon on attack with #.#m > #m)",
     "rpc paste missing effect fleshbloodimpact @ copy_paste: -",
     "rpc reload missing rpc client_domugshot @ bow_hunting.entity: AntiHack ReloadHack: Request skipped (bow_hunting.entity)",
-    "rpc removeselfauthorize missing rpc client_receiveaimdir @ industrial_autoturret_deployed: -",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code.a.pilot: -",
     "rpc rpc_changefilters missing rpc client_domugshot @ industrialconveyor.deployed: -",
     "rpc rpc_createkey missing console note.craft_add @ lock.key: -",
