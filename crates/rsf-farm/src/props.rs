@@ -101,15 +101,15 @@ impl Plants {
 }
 
 fn f(p: &Value, k: &str) -> Result<f32, String> {
-    p.get(k).and_then(Value::as_f64).map(|x| x as f32).ok_or(format!("{k}"))
+    p.get(k).and_then(Value::as_f64).map(|x| x as f32).ok_or_else(|| k.to_string())
 }
 
 fn i(p: &Value, k: &str) -> Result<i32, String> {
-    p.get(k).and_then(Value::as_i64).map(|x| x as i32).ok_or(format!("{k}"))
+    p.get(k).and_then(Value::as_i64).map(|x| x as i32).ok_or_else(|| k.to_string())
 }
 
 fn b(p: &Value, k: &str) -> Result<bool, String> {
-    p.get(k).and_then(Value::as_bool).ok_or(format!("{k}"))
+    p.get(k).and_then(Value::as_bool).ok_or_else(|| k.to_string())
 }
 
 /// `item:<shortname>` / a path / null.
@@ -119,7 +119,7 @@ fn s(p: &Value, k: &str) -> Option<String> {
 }
 
 fn curve(p: &Value, k: &str) -> Result<Vec<[f32; 4]>, String> {
-    let keys = p.get(k).and_then(Value::as_array).ok_or(format!("{k}"))?;
+    let keys = p.get(k).and_then(Value::as_array).ok_or_else(|| k.to_string())?;
     keys.iter()
         .map(|key| {
             let a = key.as_array().filter(|a| a.len() == 4).ok_or(format!("{k} key"))?;

@@ -97,7 +97,7 @@ pub fn take_clones(fm: &mut Farm, env: &mut dyn Env, id: u64, player: u64) {
     if n <= 0 {
         return;
     }
-    let item = fm.props(id).clone_item.clone().expect("clone item");
+    let Some(item) = fm.props(id).clone_item.clone() else { return };
     let genes = fm.g(id).genes.encode();
     fm.effects.push(Effect::Give { from: id, player: Some(player), item, amount: n, genes: Some(genes), condition: None });
     pick_effect(fm, id);

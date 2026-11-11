@@ -43,6 +43,9 @@ pub fn install(world: &mut World) {
 
 pub fn install_plants(world: &mut World, plants: Plants) {
     let mut fm = Farm { plants: Arc::new(plants), ..Default::default() };
+    if let Some(defs) = world.get_resource::<crate::truth::ItemDefinitions>() {
+        fm.condition_items = defs.iter().filter(|d| d.max_condition.is_some()).map(|d| d.shortname.clone()).collect();
+    }
     let mut r = rand::take(world, SITE);
     fm.rng.s = rand::UnityRandom::init_state(r.range_int(0, i32::MAX)).s;
     rand::put(world, SITE, r);

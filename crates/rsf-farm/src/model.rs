@@ -245,7 +245,7 @@ impl Farm {
     }
 
     pub fn gm(&mut self, id: u64) -> &mut Growable {
-        self.growables.get_mut(&id).expect("growable")
+        self.growables.get_mut(&id).unwrap_or_else(|| panic!("no growable {id}"))
     }
 
     pub fn p(&self, id: u64) -> &Planter {
@@ -253,12 +253,13 @@ impl Farm {
     }
 
     pub fn pm(&mut self, id: u64) -> &mut Planter {
-        self.planters.get_mut(&id).expect("planter")
+        self.planters.get_mut(&id).unwrap_or_else(|| panic!("no planter {id}"))
     }
 
     /// The growable's `Properties` (a growable without one is not in `plants`).
     pub fn props(&self, id: u64) -> &PlantProperties {
-        self.plants.get(self.g(id).prefab).expect("plant properties")
+        let prefab = self.g(id).prefab;
+        self.plants.get(prefab).unwrap_or_else(|| panic!("no plant properties for {prefab}"))
     }
 
     /// `currentStage` = `Properties.stages[State]`.

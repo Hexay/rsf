@@ -77,8 +77,9 @@ fn calculate_sun_exposure(fm: &mut Farm, env: &mut dyn Env, id: u64, force: bool
     if fm.is_night {
         return 0.0;
     }
-    if get_planter(fm, env, id).is_some() {
-        let p = get_planter(fm, env, id).expect("planter");
+    if get_planter(fm, env, id).is_some()
+        && let Some(p) = get_planter(fm, env, id)
+    {
         return planter_sun_exposure(fm, env, p);
     }
     cached(fm, env, id, |fm, id| &mut fm.gm(id).sun, force, |fm, env| {
@@ -91,8 +92,9 @@ fn calculate_sun_exposure(fm: &mut Farm, env: &mut dyn Env, id: u64, force: bool
 
 /// port: GrowableEntity.GetArtificialLightExposure
 fn get_artificial_light_exposure(fm: &mut Farm, env: &mut dyn Env, id: u64, force: bool) -> f32 {
-    if get_planter(fm, env, id).is_some() {
-        let p = get_planter(fm, env, id).expect("planter");
+    if get_planter(fm, env, id).is_some()
+        && let Some(p) = get_planter(fm, env, id)
+    {
         return planter_artificial_light(fm, env, p);
     }
     cached(fm, env, id, |fm, id| &mut fm.gm(id).art_light, force, |fm, env| {
@@ -106,8 +108,9 @@ fn get_artificial_light_exposure(fm: &mut Farm, env: &mut dyn Env, id: u64, forc
 /// port: GrowableEntity.CalculateWaterQuality
 pub fn calculate_water_quality(fm: &mut Farm, env: &mut dyn Env, id: u64) {
     traced(fm, env, "GrowableEntity.CalculateWaterQuality", Some(id), none, |fm, env| {
-        let mut wq = if get_planter(fm, env, id).is_some() {
-            let p = fm.g(id).planter.expect("planter");
+        let mut wq = if get_planter(fm, env, id).is_some()
+            && let Some(p) = fm.g(id).planter
+        {
             let frac = fm.p(p).saturation_fraction();
             let opt = fm.conv.optimal_planter_quality_saturation;
             if frac > opt { remap_value(frac, opt, 1.0, 1.0, 0.6) } else { remap_value(frac, 0.0, opt, 0.0, 1.0) }
@@ -128,8 +131,9 @@ pub fn calculate_water_quality(fm: &mut Farm, env: &mut dyn Env, id: u64) {
 
 /// port: GrowableEntity.CurrentTemperature
 fn current_temperature(fm: &mut Farm, env: &mut dyn Env, id: u64) -> f32 {
-    if get_planter(fm, env, id).is_some() {
-        let p = get_planter(fm, env, id).expect("planter");
+    if get_planter(fm, env, id).is_some()
+        && let Some(p) = get_planter(fm, env, id)
+    {
         return planter_plant_temperature(fm, env, p);
     }
     let pos = fm.g(id).pos;

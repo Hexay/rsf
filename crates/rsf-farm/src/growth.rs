@@ -144,7 +144,7 @@ pub fn consume_water(fm: &mut Farm, env: &mut dyn Env, id: u64) {
         if fm.g(id).state == DYING || get_planter(fm, env, id).is_none() {
             return;
         }
-        let p = fm.g(id).planter.expect("planter");
+        let Some(p) = fm.g(id).planter else { return };
         let amount = ceil_to_int(min(fm.p(p).soil_saturation as f32, fm.g(id).water_consumption));
         if amount as f32 > 0.0 {
             crate::planter::consume_water(fm, env, p, amount, Some(id));
@@ -208,7 +208,7 @@ pub fn cross_breed(fm: &mut Farm, env: &mut dyn Env, id: u64) {
         if get_planter(fm, env, id).is_none() {
             return;
         }
-        let p = get_planter(fm, env, id).expect("planter");
+        let Some(p) = get_planter(fm, env, id) else { return };
         let me = fm.g(id).pos;
         let neighbours: Vec<u64> = fm.p(p).children.clone().into_iter().filter(|c| fm.growables.get(c).is_some_and(|n| distance(n.pos, me) <= 1.5)).collect();
         let mut changed = false;
