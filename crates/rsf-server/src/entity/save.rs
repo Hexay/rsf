@@ -142,6 +142,7 @@ fn stamp_times(msg: &mut ProtoEntity, info: SaveInfo, engine_time: f32) {
 pub struct PinnedEngineTime(pub f32);
 
 /// port: BaseNetworkable.Save
+#[crate::probe::hit]
 fn save_base_networkable(net: &Networkable, info: SaveInfo, msg: &mut ProtoEntity) {
     msg.base_networkable = Some(Box::new(BaseNetworkable {
         uid: NetworkableId(net.id.0),
@@ -153,6 +154,7 @@ fn save_base_networkable(net: &Networkable, info: SaveInfo, msg: &mut ProtoEntit
 
 /// port: BaseEntity.Save — the pose over what the entity carries; `time` (and `scale`, cleared
 /// by `persist::disk::begin`) are network-only.
+#[crate::probe::hit]
 fn save_base_entity(tf: &Transform, info: SaveInfo, msg: &mut ProtoEntity) {
     let b = msg
         .base_entity
@@ -164,6 +166,7 @@ fn save_base_entity(tf: &Transform, info: SaveInfo, msg: &mut ProtoEntity) {
 
 /// port: BaseEntity.ShouldNetworkTo — a `limitNetworking` entity reaches only its parent player;
 /// players and what they hold go through server occlusion.
+#[crate::probe::hit]
 pub fn should_network_to(world: &World, target: Entity, viewer: Entity) -> bool {
     if world.get::<LimitNetworking>(target).is_none() {
         return crate::occlusion::network_to(world, target, viewer);
@@ -181,6 +184,7 @@ pub fn should_network_to(world: &World, target: Entity, viewer: Entity) -> bool 
 }
 
 /// port: BaseCombatEntity.Save
+#[crate::probe::hit]
 fn save_base_combat(p: &Player, msg: &mut ProtoEntity) {
     msg.base_combat = Some(Box::new(BaseCombat {
         state: p.lifestate,
@@ -193,6 +197,7 @@ fn save_base_combat(p: &Player, msg: &mut ProtoEntity) {
 /// modifiers, the main container and the cached missions; everyone else gets the flag/health
 /// redactions (an admin viewer still sees health and the spectating flag). `heldEntity` is
 /// `svActiveItemID`.
+#[crate::probe::hit]
 fn save_base_player(
     p: &Player,
     inv: Option<&PlayerInventory>,
@@ -241,6 +246,7 @@ fn save_base_player(
 
 /// port: BasePlayer.UpdateModelState — alive and visible: the sleeping and crawling bits follow
 /// the flags (mounted, ragdoll, relaxed and loading are always off).
+#[crate::probe::hit]
 fn update_model_state(p: &Player) -> ModelState {
     let mut ms = p.model_state.clone();
     if p.lifestate == super::player::life::DEAD {
@@ -261,6 +267,7 @@ fn update_model_state(p: &Player) -> ModelState {
 }
 
 /// port: PlayerMetabolism.Save — M1 has no metabolism sim: fixed start values.
+#[crate::probe::hit]
 fn save_metabolism(p: &Player) -> PlayerMetabolism {
     PlayerMetabolism {
         health: p.health,
@@ -281,6 +288,7 @@ pub fn send_snapshot(world: &mut World, viewer: Entity, target: Entity) {
 /// port: BaseNetworkable.SendAsSnapshot(Connection,bool) — `Entities` with the viewer's next
 /// ordered counter, or `num` 0xffffffff unordered; a cacheable serialization (`ToStreamForNetwork`)
 /// leaves the entity's network cache valid (`net_cache`).
+#[crate::probe::hit]
 pub fn send_as_snapshot(world: &mut World, viewer: Entity, target: Entity, ordered: bool) {
     let clock = *world.resource::<SimTime>();
     let Some(conn) = world.get::<Subscriber>(viewer).map(|s| s.conn) else {

@@ -36,6 +36,7 @@ impl Default for TickHistory {
 
 impl TickHistory {
     /// port: TickHistory.AddPoint — drops the oldest beyond `limit` (`tickHistoryCapacity`).
+    #[crate::probe::hit]
     fn add_point(&mut self, p: PVec3, limit: usize) {
         while limit > 0 && self.points.len() >= limit {
             self.points.pop_front();
@@ -46,6 +47,7 @@ impl TickHistory {
     /// port: TickHistory.Distance — the nearest the player's bounds came to `point` along the
     /// segments between recorded ticks and its current position (no parent: identity matrix).
     /// Empty: `player.Distance(point)`, the caller's.
+    #[crate::probe::hit]
     pub fn distance(&self, position: PVec3, rotation: Quat, bounds: Bounds, point: PVec3) -> f32 {
         let at = |p: PVec3| Obb::new(p, PVec3::ONE, rotation, bounds).distance(point);
         if self.points.is_empty() {
@@ -61,6 +63,7 @@ impl TickHistory {
 }
 
 /// port: Line.ClosestPoint
+#[crate::probe::hit]
 pub fn closest_on_segment(a: PVec3, b: PVec3, p: PVec3) -> PVec3 {
     let d = b - a;
     let len = magnitude(d);
@@ -78,6 +81,7 @@ pub fn magnitude(v: PVec3) -> f32 {
 }
 
 /// port: TickHistory.Reset(Vector3) — on spawn and teleport.
+#[crate::probe::hit]
 pub fn reset(world: &mut World, e: Entity) {
     let Some(pos) = world.get::<Transform>(e).map(|t| t.position) else {
         return;
@@ -90,6 +94,7 @@ pub fn reset(world: &mut World, e: Entity) {
 
 /// port: BasePlayer.GatherPlayersPosChanged (one valid position change) — `ticksPerSecond`
 /// counts it, the point joins the history capped at `ceil(ticksPerSecond × tickhistorytime)`.
+#[crate::probe::hit]
 pub fn record(world: &mut World, e: Entity) {
     let now = f64::from(world.resource::<SimTime>().seconds());
     let Some(pos) = world.get::<Transform>(e).map(|t| t.position) else {

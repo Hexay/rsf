@@ -17,6 +17,7 @@ pub struct Pose {
 
 /// port: ConstructionSocket.IsCompatible — `Socket_Base.IsCompatible` (one side male, one side
 /// female, the same class) plus, for construction sockets, equal non-None socket and block types.
+#[crate::probe::hit]
 pub fn is_compatible(a: &Socket, b: &Socket) -> bool {
     if (!b.male && !a.male) || (!b.female && !a.female) || b.kind.type_tag() != a.kind.type_tag() {
         return false;
@@ -33,6 +34,7 @@ pub fn is_compatible(a: &Socket, b: &Socket) -> bool {
 }
 
 /// port: Socket_Base.CanConnect — dispatched on `a`'s class as the C# virtual is.
+#[crate::probe::hit]
 pub fn can_connect(a: &Socket, pa: Pose, b: &Socket, pb: Pose) -> bool {
     if !is_compatible(a, b) {
         return false;
@@ -54,6 +56,7 @@ pub fn can_connect(a: &Socket, pa: Pose, b: &Socket, pb: Pose) -> bool {
 
 /// port: ConstructionSocket.CanConnect — pivots within 2 cm, forwards within 2° (either way round
 /// for a socket that is both male and female).
+#[crate::probe::hit]
 fn construction_can_connect(a: &Socket, pa: Pose, b: &Socket, pb: Pose) -> bool {
     let pivot_a = pa.position + pa.rotation.rotate(a.position);
     let pivot_b = pb.position + pb.rotation.rotate(b.position);
@@ -77,6 +80,7 @@ fn world_forward(s: &Socket, p: Pose) -> Vec3 {
 }
 
 /// port: Socket_Base.GetSelectBounds
+#[crate::probe::hit]
 pub fn select_bounds(s: &Socket, p: Pose) -> Obb {
     Obb::new(
         p.position + rotate_managed(p.rotation, s.position),
@@ -87,12 +91,14 @@ pub fn select_bounds(s: &Socket, p: Pose) -> Obb {
 }
 
 /// port: Vector3.Distance
+#[crate::probe::hit]
 fn distance(a: Vec3, b: Vec3) -> f32 {
     let d = a - b;
     ((d.x as f64 * d.x as f64 + d.y as f64 * d.y as f64 + d.z as f64 * d.z as f64).sqrt()) as f32
 }
 
 /// port: Vector3.Angle — degrees; 0 when either vector is (near) zero.
+#[crate::probe::hit]
 pub fn angle(from: Vec3, to: Vec3) -> f32 {
     let sq = |v: Vec3| {
         (v.x as f64 * v.x as f64 + v.y as f64 * v.y as f64 + v.z as f64 * v.z as f64) as f32

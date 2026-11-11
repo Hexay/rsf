@@ -13,6 +13,7 @@ use crate::math::unity::{self as u, transform};
 use crate::physics::Physics;
 
 /// port: BallistaGun.TogglePlayerServerCollider
+#[crate::probe::hit]
 pub fn toggle(world: &mut World, e: Entity, active: bool) {
     let Some(phys) = world.get_resource::<Physics>().cloned() else { return };
     if let Some(ToggledCollider(h)) = world.entity_mut(e).take::<ToggledCollider>() {

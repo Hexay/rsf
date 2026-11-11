@@ -51,6 +51,7 @@ pub fn is_loaded(world: &World, e: Entity) -> bool {
 
 /// port: BallistaGun.GetAmmoFromPlayerInventory — the magazine's ammo type, else (ammo
 /// switching) the first ammo of its types; as the item's uid and id.
+#[crate::probe::hit]
 pub fn ammo_from_inventory(world: &World, gun: &Gun, player: Entity) -> Option<(u64, i32)> {
     let by_id = |id: i32| find_items_by_itemid(world, player, id).first().map(|&uid| (uid, id));
     let m = &gun.def.fields.magazine;
@@ -59,6 +60,7 @@ pub fn ammo_from_inventory(world: &World, gun: &Gun, player: Entity) -> Option<(
 }
 
 /// port: Cannon.UnableToStartReloadServer — no ammo for it in the inventory.
+#[crate::probe::hit]
 fn cannon_unable(world: &World, e: Entity, player: Entity) -> bool {
     let p = probe::call(world, "Cannon.UnableToStartReloadServer", |w| site(w, e, Some(player), vec![]));
     let none = world.get::<Gun>(e).is_none_or(|g| ammo_from_inventory(world, g, player).is_none());
@@ -67,6 +69,7 @@ fn cannon_unable(world: &World, e: Entity, player: Entity) -> bool {
 
 /// port: BallistaGun.UnableToStartReloadServer (+ Cannon's, + Mortar's: or no sight of the fire
 /// point)
+#[crate::probe::hit]
 fn unable_to_start(world: &World, e: Entity, player: Entity) -> bool {
     match kind(world, e) {
         None => true,
@@ -84,6 +87,7 @@ fn unable_to_start(world: &World, e: Entity, player: Entity) -> bool {
 /// `Reserved4`, `CLIENT_StartReloading(rider)` to the group, the `ReloadProgress` invoke from now,
 /// then `Server_OnReloadStarted` (a Cannon drops its aim to `reloadAimDirHeight` and syncs it).
 /// The owner's `RefreshLastUseTime` is not modelled (vehicle decay is unported).
+#[crate::probe::hit]
 pub fn reload_start(world: &mut World, player: Entity, e: Entity) {
     let _p = probe::call(world, "BallistaGun.SERVER_ReloadStart", |w| site(w, e, None, vec![]));
     if mounted_on(world, e) != Some(player) || unable_to_start(world, e, player) {
@@ -107,6 +111,7 @@ pub fn reload_start(world: &mut World, player: Entity, e: Entity) {
 }
 
 /// port: BallistaGun.SERVER_CancelReload (past its guards) — only the reloading player stops it.
+#[crate::probe::hit]
 pub fn cancel_reload(world: &mut World, player: Entity, e: Entity) {
     let _p = probe::call(world, "BallistaGun.SERVER_CancelReload", |w| site(w, e, None, vec![]));
     if world.get::<Gun>(e).is_some_and(|g| g.reloader == Some(player)) {
@@ -129,6 +134,7 @@ fn within_reach(world: &World, e: Entity, gun: &Gun, p: Entity) -> bool {
 /// port: BallistaGun.ReloadProgress — one step: the reloader must still ride the gun, alive,
 /// awake and within 3 m (2D); at 1 the round loads (with `syncAimDirOnReload` the aim goes out
 /// again 0.5 s later) and the reload stops, else the progress goes out at once.
+#[crate::probe::hit]
 pub fn reload_progress(world: &mut World, e: Entity) {
     let _p = probe::call(world, "BallistaGun.ReloadProgress", |w| site(w, e, None, vec![]));
     let Some(gun) = world.get::<Gun>(e) else { return };
@@ -164,6 +170,7 @@ pub fn reload_progress(world: &mut World, e: Entity) {
 
 /// port: BallistaGun.StopReload + Cannon.StopReload — the invoke and reloader cleared, `Reserved4`
 /// off; a Cannon's (and Mortar's) unfinished progress back to 0, sent at once.
+#[crate::probe::hit]
 pub fn stop_reload(world: &mut World, e: Entity) {
     if kind(world, e) == Some(GunKind::Ballista) {
         base_stop_reload(world, e);
@@ -196,6 +203,7 @@ fn set_progress(world: &mut World, e: Entity, v: f32) {
 
 /// port: BallistaGun.LoadAmmo + Mortar.LoadAmmo (it needs sight of the fire point, and fires
 /// the round it loaded; not loaded, its progress goes back to 0).
+#[crate::probe::hit]
 fn load_ammo(world: &mut World, e: Entity, player: Entity) {
     if kind(world, e) != Some(GunKind::Mortar) {
         base_load_ammo(world, e, player);
@@ -217,6 +225,7 @@ fn load_ammo(world: &mut World, e: Entity, player: Entity) {
 
 /// port: BallistaGun.LoadAmmo — the rider's ammo into an unloaded gun: `Reserved5`, the item's
 /// type, one round, one item used.
+#[crate::probe::hit]
 fn base_load_ammo(world: &mut World, e: Entity, player: Entity) {
     let _p = probe::call(world, "BallistaGun.LoadAmmo", |w| site(w, e, Some(player), vec![]));
     if mounted_on(world, e) != Some(player) || is_loaded(world, e) {

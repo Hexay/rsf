@@ -51,11 +51,13 @@ impl Teams {
     }
 
     /// port: RelationshipManager.FindPlayersTeam
+    #[crate::probe::hit]
     pub fn players_team(&self, userid: u64) -> Option<u64> {
         self.player_to_team.get(&userid).copied()
     }
 
     /// port: RelationshipManager.HasPendingInvite
+    #[crate::probe::hit]
     pub fn pending_invite(&self, userid: u64) -> Option<u64> {
         self.teams.iter().find(|t| t.invites.contains(&userid)).map(|t| t.id)
     }
@@ -88,6 +90,7 @@ pub fn saved_current_team(world: &World, userid: u64, unredacted: bool) -> u64 {
 }
 
 /// port: RelationshipManager.FindByID — an active player, else a sleeper.
+#[crate::probe::hit]
 pub fn find_player(world: &mut World, userid: u64) -> Option<Entity> {
     crate::admin::find_by_id(world, userid).or_else(|| {
         world
@@ -103,6 +106,7 @@ pub fn is_dead(world: &World, e: Entity) -> bool {
 }
 
 /// port: RelationshipManager.CreateTeam — the next `lastTeamIndex`.
+#[crate::probe::hit]
 pub fn create_team(world: &mut World) -> u64 {
     let start = world.resource::<SimTime>().seconds();
     let pinned = world.get_resource::<crate::gather::pins::SpawnPins>().map(|p| p.teams.team_ids.clone());
@@ -119,6 +123,7 @@ pub fn create_team(world: &mut World) -> u64 {
 }
 
 /// port: PlayerTeam.AddPlayer(BasePlayer, bool) — not when already in a team.
+#[crate::probe::hit]
 pub fn add_player(world: &mut World, team: u64, player: Entity) -> bool {
     if current_team(world, player) != 0 {
         return false;
@@ -132,6 +137,7 @@ pub fn add_player(world: &mut World, team: u64, player: Entity) -> bool {
 }
 
 /// port: PlayerTeam.AddPlayer(ulong, bool) — no duplicate, at most `MAX_TEAM_SIZE`.
+#[crate::probe::hit]
 pub fn add_player_id(world: &mut World, team: u64, userid: u64, skip_dirty: bool) -> bool {
     let mut t = teams(world);
     let Some(team_ref) = t.find_mut(team) else {
@@ -150,6 +156,7 @@ pub fn add_player_id(world: &mut World, team: u64, userid: u64, skip_dirty: bool
 
 /// port: PlayerTeam.RemovePlayer — the removed player's team cleared, the leadership passed to
 /// the first member left or the team disbanded, then the rest told.
+#[crate::probe::hit]
 pub fn remove_player(world: &mut World, team: u64, userid: u64) -> bool {
     let mut t = teams(world);
     let Some(team_ref) = t.find_mut(team) else {
@@ -175,6 +182,7 @@ pub fn remove_player(world: &mut World, team: u64, userid: u64) -> bool {
 }
 
 /// port: PlayerTeam.SetTeamLeader
+#[crate::probe::hit]
 pub fn set_leader(world: &mut World, team: u64, leader: u64) {
     if let Some(t) = teams(world).find_mut(team) {
         t.leader = leader;
@@ -183,11 +191,13 @@ pub fn set_leader(world: &mut World, team: u64, leader: u64) {
 }
 
 /// port: RelationshipManager.DisbandTeam
+#[crate::probe::hit]
 fn disband(world: &mut World, team: u64) {
     teams(world).teams.retain(|t| t.id != team);
 }
 
 /// port: PlayerTeam.MarkDirty — every member found gets `UpdateTeam(teamID)`.
+#[crate::probe::hit]
 pub fn mark_dirty(world: &mut World, team: u64) {
     let members = find(world, team).map(|t| t.members.clone()).unwrap_or_default();
     for m in members {
@@ -199,6 +209,7 @@ pub fn mark_dirty(world: &mut World, team: u64) {
 
 /// port: PlayerTeam.SendInvite(BasePlayer, ulong) — at most 9 invites kept (oldest dropped),
 /// sent only while the leader is found.
+#[crate::probe::hit]
 pub fn send_invite(world: &mut World, team: u64, to: Option<Entity>, id: u64) {
     let Some(leader) = find(world, team).map(|t| t.leader) else {
         return;
@@ -234,6 +245,7 @@ pub fn drop_invite(world: &mut World, team: u64, userid: u64) -> bool {
 }
 
 /// port: RelationshipManager.Load (teams) — each saved team, then every member's `playerToTeam`.
+#[crate::probe::hit]
 pub fn load(world: &mut World, saved: &rsf_proto::generated::protobuf::RelationshipManager) {
     let mut t = teams(world);
     for s in &saved.team_list {

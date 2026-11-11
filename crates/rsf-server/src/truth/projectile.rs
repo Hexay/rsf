@@ -97,6 +97,7 @@ pub struct AmmoDef {
 
 impl AmmoDef {
     /// port: ItemModProjectile.IsAmmo
+    #[crate::probe::hit]
     pub fn is_ammo(&self, types: i32) -> bool {
         self.ammo_type & types != 0
     }

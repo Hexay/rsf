@@ -34,6 +34,7 @@ pub fn marker_pose(world: &World, m: Entity) -> (PVec3, PVec3) {
 }
 
 /// port: TreeEntity.DidHitMarker (TreeMarkerData prefabs: the hit inside a 0.2 m cube on the marker).
+#[crate::probe::hit]
 pub fn did_hit_marker(world: &World, m: Entity, info: &HitInfo) -> bool {
     let (p, _) = marker_pose(world, m);
     let d = info.hit_position_world - p;
@@ -41,6 +42,7 @@ pub fn did_hit_marker(world: &World, m: Entity, info: &HitInfo) -> bool {
 }
 
 /// port: TreeEntity.CleanupMarker
+#[crate::probe::hit]
 pub fn cleanup_marker(world: &mut World, s: &mut TreeState) {
     if let Some(m) = marker_entity(world, s) {
         kill::kill(world, m);
@@ -58,6 +60,7 @@ fn v(j: &Value, k: &str) -> Option<PVec3> {
 /// off: the marker nearest `from`, distances jittered ×[0.95, 1.05]; a `gather::pins` spot
 /// replaces the random choice). Trees without marker data (the collider-projection path) get
 /// none [TODO: serverCollider.ClosestPoint].
+#[crate::probe::hit]
 pub fn spawn_marker(world: &mut World, e: Entity, from: PVec3) {
     let Some(data) = world
         .get::<Networkable>(e)

@@ -15,6 +15,7 @@ use crate::sim::SimTime;
 
 /// port: ServerMgr.OnPlayerTick → BasePlayer.OnReceivedTick — decode against the baseline and
 /// refresh `lastTickTime`; a connection without a player is ignored (`packet.Player() == null`).
+#[crate::probe::hit]
 pub fn on_player_tick(world: &mut World, conn: ConnId, packet: &[u8]) -> NetResult<()> {
     let Some(&e) = world.resource::<SubscriberIndex>().0.get(&conn) else {
         return Ok(());
@@ -32,6 +33,7 @@ pub fn on_player_tick(world: &mut World, conn: ConnId, packet: &[u8]) -> NetResu
 /// port: PlayerBelt.CanHoldItem — not wounded or sleeping; mounted, only on a seat that
 /// `CanHoldItems` (`canWieldItems`; MountedWeaponSeat never; AttackHeliGunnerSeat's gunner view
 /// is not modelled: it holds).
+#[crate::probe::hit]
 fn belt_can_hold_item(world: &World, e: Entity) -> bool {
     let Some(p) = world.get::<Player>(e) else {
         return false;
@@ -52,6 +54,7 @@ fn belt_can_hold_item(world: &World, e: Entity) -> bool {
 /// snapshot or dead; a sleeper only wakes (just-pressed fire/jump/duck → EndSleeping + immediate
 /// update) and holsters (`UpdateActiveItem(0)`). Awake: the tick's active item, model state,
 /// then (not incapacitated) mount input, position and view angles.
+#[crate::probe::hit]
 fn on_receive_tick(
     world: &mut World,
     e: Entity,

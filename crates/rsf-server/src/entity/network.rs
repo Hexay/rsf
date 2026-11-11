@@ -48,6 +48,7 @@ impl PendingGroupUpdate {
 }
 
 /// port: BaseEntity.TryScheduleUpdateNetworkGroup
+#[crate::probe::hit]
 pub fn try_schedule_group_update(ent: &mut EntityWorldMut, now: f32) {
     if !PendingGroupUpdate::scheduled(ent.get::<PendingGroupUpdate>()) {
         ent.insert(PendingGroupUpdate { at: now + GROUP_UPDATE_DELAY, calling: true });
@@ -62,6 +63,7 @@ pub fn group_update_ran(world: &mut World, e: Entity) {
 }
 
 /// port: BaseEntity.TryScheduleUpdateNetworkGroup (the invoke firing)
+#[crate::probe::hit]
 pub fn update_network_groups(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let mut due: Vec<(Entity, u64)> = world
@@ -84,6 +86,7 @@ pub fn update_network_groups(world: &mut World) {
 /// port: BasePlayer.UpdateSubscriptions + Networkable.UpdateSubscriptions — one player, at its
 /// update (`admission`): unlimited while receiving the snapshot, else batch-limited once per
 /// `entitybatchtime`.
+#[crate::probe::hit]
 pub fn update_subscriptions_of(world: &mut World, e: Entity) {
     let now = world.resource::<SimTime>().seconds();
     let (Some(sub), Some(p), Some(group)) = (
@@ -144,6 +147,7 @@ pub(crate) fn update_batch(p: &Player) -> usize {
 
 /// port: BaseNetworkable.SendNetworkUpdateImmediate — the cache invalidated, the snapshot to every
 /// subscriber of its group, now.
+#[crate::probe::hit]
 pub fn send_network_update_immediate(world: &mut World, e: Entity) {
     super::net_cache::invalidate(world, e);
     let Some(g) = world.get::<Networkable>(e).and_then(|n| n.group) else {
@@ -168,6 +172,7 @@ pub fn send_network_update_immediate(world: &mut World, e: Entity) {
 /// gated on `serverTickInterval`), EntityPosition to the group's subscribers, the owner
 /// included (with server occlusion: its `unoccludedSubscribers`), ReliableUnordered + Immediate.
 /// Each also `TryScheduleUpdateNetworkGroup`s — a turn alone starts the 5 s group invoke too.
+#[crate::probe::hit]
 pub fn send_network_positions(
     mut commands: Commands,
     moved: Query<MovedPlayer, With<PositionDirty>>,
@@ -198,6 +203,7 @@ pub fn send_network_positions(
 }
 
 /// port: BaseNetworkable.SendNetworkUpdate_Position — one EntityPosition to the group, now.
+#[crate::probe::hit]
 pub fn send_network_update_position(world: &mut World, e: Entity) {
     let now = world.resource::<SimTime>().seconds();
     send_position_at(world, e, now);
@@ -245,6 +251,7 @@ fn send_position(outbox: &mut Outbox, to: &[ConnId], net: &Networkable, at: (Vec
 }
 
 /// port: BaseNetworkable.SendNetworkGroupChange
+#[crate::probe::hit]
 pub fn send_network_group_change(world: &mut World, e: Entity) {
     let Some(net) = world.get::<Networkable>(e).cloned() else {
         return;

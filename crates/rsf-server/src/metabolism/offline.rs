@@ -13,6 +13,7 @@ use crate::entity::player::{Player, flags};
 /// sleeper gets its invoke the frame it is first seen asleep, a woken one loses it. The ±0.1 s
 /// jitter is left out (its mean). A replay runs vanilla's pinned ticks instead, at their time
 /// (`super::pins::due_ticks`). Not ported: `containerWear.OnCycle(1)` (cooking in the wear container).
+#[crate::probe::hit]
 pub fn run(world: &mut World) {
     let now = world.resource::<crate::sim::SimTime>().seconds();
     let players: Vec<(Entity, bool, Option<f32>)> = world

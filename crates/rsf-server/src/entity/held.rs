@@ -52,6 +52,7 @@ pub struct Held {
 
 /// port: ItemModEntity.OnItemCreated → CreateEntity + Spawn — `limitNetworking` from the start,
 /// so it spawns into Limbo; `SetupHeldEntity` without a parent: `SetHeld(false)`.
+#[crate::probe::hit]
 pub fn spawn(world: &mut World, prefab: u32, item_uid: u64) -> NetId {
     let id = world.resource_mut::<NetIds>().take();
     let info = world
@@ -98,6 +99,7 @@ pub fn is_held_entity(world: &World, e: Entity) -> bool {
 
 /// port: HeldEntity.SetOwnerPlayer — parent to the player's hand bone (the child inherits the
 /// parent's group: `UpdateNetworkGroup` + GroupChange), then `SetHeld(false)`.
+#[crate::probe::hit]
 pub fn set_owner_player(world: &mut World, held: NetId, player: Entity) {
     let Some(&e) = world.resource::<NetIndex>().0.get(&held) else {
         return;
@@ -122,6 +124,7 @@ pub fn set_owner_player(world: &mut World, held: NetId, player: Entity) {
 }
 
 /// port: HeldEntity.ClearOwnerPlayer — `SetHeld(false)`, then `SetParent(null)` (`unparent`).
+#[crate::probe::hit]
 pub fn clear_owner_player(world: &mut World, held: NetId) {
     let Some(&e) = world.resource::<NetIndex>().0.get(&held) else {
         return;
@@ -133,6 +136,7 @@ pub fn clear_owner_player(world: &mut World, held: NetId) {
 /// port: BaseEntity.SetParent(null) for a held entity — a limited one is destroyed on its old
 /// owner's client (`DestroyOnClient`), and limitNetworking moves it to Limbo
 /// (BaseEntity.UpdateNetworkGroup), destroying it on the old group's subscribers.
+#[crate::probe::hit]
 pub fn unparent(world: &mut World, e: Entity) {
     let held = world.get::<Networkable>(e).map_or(NetId(0), |n| n.id);
     let old = world.get_mut::<Held>(e).and_then(|mut h| h.owner.take());
@@ -153,6 +157,7 @@ pub fn unparent(world: &mut World, e: Entity) {
 /// port: HeldEntity.SetHeld — Reserved4 = held; not held is invisible (`UpdateVisiblity_Invis`:
 /// back to the hand bone, limitNetworking, Disabled); `SendNetworkUpdate`. Holding keeps the
 /// current bone: `UpdatedVisibleHolsteredItems` moves it to the hand.
+#[crate::probe::hit]
 pub fn set_held(world: &mut World, e: Entity, held: bool) {
     if !held {
         super::holster::update_visibility_invis(world, e);
@@ -184,6 +189,7 @@ pub fn set_held(world: &mut World, e: Entity, held: bool) {
 
 /// port: BaseNetworkable.limitNetworking (setter) — OnNetworkLimitStart destroys it on the
 /// subscribers that may no longer see it; OnNetworkLimitEnd queues it for all of them.
+#[crate::probe::hit]
 pub(crate) fn set_limit_networking(world: &mut World, e: Entity, on: bool) {
     if world.get::<LimitNetworking>(e).is_some() == on {
         return;
@@ -220,6 +226,7 @@ pub(crate) fn set_limit_networking(world: &mut World, e: Entity, on: bool) {
 /// port: HeldEntity.Save + BaseEntity.Save's flags/parent + BaseMelee.Save (network branch).
 /// port: MapEntity.Save — no `ImageUpdate` yet, so a new map's images stay 0; a loaded one keeps
 /// its record's (`Restored`).
+#[crate::probe::hit]
 pub fn save_map(world: &World, e: Entity, msg: &mut ProtoEntity) {
     let is_map = world
         .get::<Networkable>(e)
@@ -235,6 +242,7 @@ pub fn save_map(world: &World, e: Entity, msg: &mut ProtoEntity) {
 
 /// port: ProjectileWeaponMod.Save — a weapon mod's item entity is no HeldEntity: no
 /// `heldEntity`, and `serverZoomLevel` stays 0 (`SetZoomLevel` is not ported).
+#[crate::probe::hit]
 pub fn save_held(world: &World, e: Entity, h: &Held, msg: &mut ProtoEntity) {
     if let Some(b) = msg.base_entity.as_mut() {
         b.flags = h.flags;

@@ -15,6 +15,7 @@ use crate::building::growable::Growable;
 
 /// port: SocketMod_TerrainCheck.IsInTerrain (no tutorial islands, deep sea or terrain ignore
 /// volumes; world colliders carry no monument/tag data, so a World hit counts as terrain).
+#[crate::probe::hit]
 fn is_in_terrain(cx: &Cx, p: Vec3) -> bool {
     let Some(terrain) = cx.phys.world.terrain() else {
         return false;
@@ -42,6 +43,7 @@ fn in_water(cx: &Cx, p: Vec3) -> bool {
 
 /// port: SocketMod.DoCheck and its overrides. `Other` (attraction, hot spot, road, boat
 /// building…) passes: those mods sit on prefabs placement does not cover yet.
+#[crate::probe::hit]
 fn do_check(cx: &Cx, s: &Socket, mods: &[SocketModDef], i: usize, place: &mut Placement) -> bool {
     let m = &mods[i];
     match &m.kind {

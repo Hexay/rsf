@@ -30,6 +30,7 @@ const INVALID_CONTAINER: (&str, &str) = ("error_invalidcontainer", "Invalid cont
 /// to [1, MaxStackable], the active item holstered first, the target container ours, unlocked,
 /// accepting player input; swap only between input-accepting containers. No loot containers or
 /// backpack yet, so an invalid container id resolves via `GetIdealContainer`'s player branch.
+#[crate::probe::hit]
 pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()> {
     let mut r = NetReader::new(args);
     let (uid, container, slot) = (r.u64()?, r.u64()?, i32::from(r.i8()?));
@@ -248,6 +249,7 @@ fn merge_back(cs: &mut crate::item::moves::Containers, uid: u64, from: usize, n:
 /// port: BasePlayer.GetIdealContainer — the player's own branch: wearables with
 /// `equipOnRightClick` to wear (TODO: the flag is not in the truth dump; every wearable is
 /// treated so), main → belt, wear and belt → main.
+#[crate::probe::hit]
 fn ideal_container(world: &World, from: usize, itemid: i32) -> Option<usize> {
     let wearable = world
         .resource::<ItemDefinitions>()

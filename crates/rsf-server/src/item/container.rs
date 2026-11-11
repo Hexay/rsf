@@ -45,6 +45,7 @@ pub struct ItemContainer {
 
 impl ItemContainer {
     /// port: ItemContainer.ServerInitialize (+ GiveUID) — generic contents, marked dirty.
+    #[crate::probe::hit]
     pub fn server_initialize(
         uid: u64,
         capacity: i32,
@@ -71,16 +72,19 @@ impl ItemContainer {
     }
 
     /// port: ItemContainer.IsLocked (no parent item: player containers are top level)
+    #[crate::probe::hit]
     pub fn is_locked(&self) -> bool {
         self.flags & IS_LOCKED != 0
     }
 
     /// port: ItemContainer.PlayerItemInputBlocked
+    #[crate::probe::hit]
     pub fn input_blocked(&self) -> bool {
         self.flags & NO_ITEM_INPUT != 0
     }
 
     /// port: ItemContainer.IsFull(bool) (no partial-stack check)
+    #[crate::probe::hit]
     pub fn is_full(&self) -> bool {
         self.items.len() as i32 >= self.capacity
     }
@@ -90,6 +94,7 @@ impl ItemContainer {
     }
 
     /// port: ItemContainer.GetSlot — the index into `items`.
+    #[crate::probe::hit]
     pub fn slot(&self, slot: i32) -> Option<usize> {
         if slot == -1 {
             return None;
@@ -98,11 +103,13 @@ impl ItemContainer {
     }
 
     /// port: ItemContainer.SlotTaken (no reserved slots on player containers)
+    #[crate::probe::hit]
     pub fn slot_taken(&self, slot: i32) -> bool {
         self.slot(slot).is_some()
     }
 
     /// port: Item.MaxStackable — capped by a container limit.
+    #[crate::probe::hit]
     pub fn max_stackable(&self, item: &Item) -> i32 {
         if self.max_stack_size > 0 {
             self.max_stack_size.min(item.stackable)
@@ -115,6 +122,7 @@ impl ItemContainer {
     /// whitelist and `onlyAllowedItems`. Attachment slots (`availableSlots`) refuse everything:
     /// TODO `ItemDefinition.occupySlots` is not in the dump. No blockedItems; every item's volume
     /// is 0 (items.json), never above a container's.
+    #[crate::probe::hit]
     pub fn can_accept_item(&self, defs: &ItemDefinitions, item: &Item, target: i32) -> bool {
         if !self.whitelist.is_empty() && !self.whitelist.contains(&item.itemid)
             || !self.available_slots.is_empty()
@@ -140,6 +148,7 @@ impl ItemContainer {
 
     /// port: ItemContainer.Insert + FindPosition — keeps a free requested slot, else the first
     /// free one.
+    #[crate::probe::hit]
     pub fn insert(&mut self, mut item: Item) -> Result<(), Item> {
         if self.is_full() || self.find(item.uid).is_some() {
             return Err(item);
@@ -160,6 +169,7 @@ impl ItemContainer {
     }
 
     /// port: ItemContainer.Remove — marks dirty; `position` resets (Item.SetParent(null)).
+    #[crate::probe::hit]
     pub fn remove(&mut self, uid: u64) -> Option<Item> {
         let i = self.find(uid)?;
         let mut item = self.items.remove(i);

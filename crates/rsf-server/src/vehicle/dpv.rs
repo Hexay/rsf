@@ -17,6 +17,7 @@ const MIN_WATER_DEPTH: f32 = 0.75;
 /// at rest over the terrain, 0 when the DPV is above the surface or > 1 m under the terrain
 /// (`isValid`); rivers and lakes (the water map, volumes) and waves are not modelled. The
 /// `CL_MountingBlocked` overlap is not ported.
+#[crate::probe::hit]
 pub fn refuses_mount(world: &mut World, player: Entity, target: Entity) -> bool {
     // Gotcha: a BaseMountable, not a BaseVehicle (truth typeChain), so `vehicle_of` misses it.
     if !super::prefab(world, target).is_some_and(|p| p.is("DiverPropulsionVehicle")) {

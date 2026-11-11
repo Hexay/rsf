@@ -11,12 +11,14 @@ use crate::truth::ItemDefinitions;
 use crate::truth::items::contents;
 
 /// port: Item.Save(true).
+#[crate::probe::hit]
 pub fn save_item(item: &Item) -> ProtoItem {
     save_item_with(item, true)
 }
 
 /// port: Item.Save(bIncludeContainer) — `ammoCount` is mirrored on the item; what the server does
 /// not simulate comes back as it loaded (`Item.unmodelled`).
+#[crate::probe::hit]
 pub fn save_item_with(item: &Item, include_contents: bool) -> ProtoItem {
     let u = item.unmodelled.as_deref().cloned().unwrap_or_default();
     ProtoItem {
@@ -63,6 +65,7 @@ pub fn save_item_with(item: &Item, include_contents: bool) -> ProtoItem {
 
 /// port: Item.Load (fromDisk) — `None` for an item definition the dump lacks. The saved
 /// `ammoCount` stands in for the held gun's magazine until it reports (Item.Save derives it).
+#[crate::probe::hit]
 pub fn load_item(p: &ProtoItem, defs: &ItemDefinitions) -> Option<Item> {
     let def = defs.get(p.itemid)?;
     let mut item = Item::new(p.uid.0, def, p.amount, p.skinid);
@@ -107,12 +110,14 @@ pub fn load_item(p: &ProtoItem, defs: &ItemDefinitions) -> Option<Item> {
 }
 
 /// port: ItemContainer.Save(true).
+#[crate::probe::hit]
 pub fn save_container(c: &ItemContainer) -> ProtoContainer {
     save_container_with(c, true)
 }
 
 /// port: ItemContainer.Save(bIncludeContainer) (no belt stripping: `antihack.hotbar_network_mode`
 /// is 0) — items without their own contents when `include_contents` is off.
+#[crate::probe::hit]
 pub fn save_container_with(c: &ItemContainer, include_contents: bool) -> ProtoContainer {
     ProtoContainer {
         uid: ItemContainerId(c.uid),
@@ -130,6 +135,7 @@ pub fn save_container_with(c: &ItemContainer, include_contents: bool) -> ProtoCo
 }
 
 /// port: ItemContainer.Load — a zero `allowedContents` reads as Generic; unknown items dropped.
+#[crate::probe::hit]
 pub fn load_container(p: &ProtoContainer, defs: &ItemDefinitions, accept: Accept) -> ItemContainer {
     let mut c = ItemContainer::server_initialize(p.uid.0, p.slots, p.flags, p.volume, accept);
     c.temperature = p.temperature;

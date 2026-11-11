@@ -28,6 +28,7 @@ const BLOCK_EYE: i32 = 136_314_880;
 const SOLID: i32 = rsf_physics::layers::mask::SOLID;
 
 /// port: AutoTurret.AimOffset
+#[crate::probe::hit]
 pub fn aim_offset(world: &World, t: Entity) -> Vec3 {
     let Some(p) = world.get::<Player>(t) else {
         return center_point(world, t);
@@ -43,6 +44,7 @@ pub fn aim_offset(world: &World, t: Entity) -> Vec3 {
 }
 
 /// port: NPCAutoTurret.IsEntityHostile — `asleep_for` is the sleeper's `secondsSleeping`.
+#[crate::probe::hit]
 fn is_entity_hostile(world: &World, e: Entity, asleep_for: Option<f32>) -> bool {
     if crate::npc::is_scarecrow(world, e) {
         return true;
@@ -54,11 +56,13 @@ fn is_entity_hostile(world: &World, e: Entity, asleep_for: Option<f32>) -> bool 
 }
 
 /// port: NPCAutoTurret.Ignore
+#[crate::probe::hit]
 fn ignore(world: &World, e: Entity) -> bool {
     crate::npc::is(world, e) && (ctx::is(world, e, "ScientistNPC") || ctx::is(world, e, "BanditGuard"))
 }
 
 /// port: AutoTurret.ShouldTarget (no pets or controlled drones here)
+#[crate::probe::hit]
 fn should_target(world: &World, e: Entity) -> bool {
     !["AutoTurret", "RidableHorse", "LivestockAnimal"].iter().any(|c| ctx::is(world, e, c))
 }
@@ -68,11 +72,13 @@ fn alive(world: &World, e: Entity) -> bool {
 }
 
 /// port: AutoTurret.HasTarget
+#[crate::probe::hit]
 pub fn has_target(world: &World, s: &Sentry) -> bool {
     s.target.is_some_and(|t| alive(world, t))
 }
 
 /// port: AutoTurret.SetTarget — no IO outputs on the sentries.
+#[crate::probe::hit]
 pub fn set_target(world: &mut World, e: Entity, s: &mut Sentry, new: Option<Entity>, now: f32) {
     if new != s.target {
         let path = if new.is_none() { TARGET_LOST } else { TARGET_ACQUIRED };
@@ -98,6 +104,7 @@ pub fn on_target_seen(world: &World, s: &mut Sentry, t: Entity, now: f32) {
 
 /// port: BaseEntity.ShouldBlockProjectiles (BuildingBlock: not twigs; BaseLadder: never) — a
 /// hit with no entity blocks.
+#[crate::probe::hit]
 pub fn blocks_projectiles(world: &World, hit: Option<Entity>) -> bool {
     let Some(e) = hit else { return true };
     if let Some(b) = world.get::<crate::building::block::Block>(e) {
@@ -119,6 +126,7 @@ pub fn trace_all(world: &World, from: Vec3, dir: Vec3, len: f32, mask: i32) -> V
 }
 
 /// port: AutoTurret.ObjectVisible — `Some(peekIndex)` when seen.
+#[crate::probe::hit]
 pub fn object_visible(world: &World, e: Entity, rig: &Rig, st: &Turret, obj: Entity) -> Option<usize> {
     let eye = geom::eye(world, e, rig, st.aim);
     if world.resource::<Physics>().game().check_sphere(eye, 0.1, BLOCK_EYE) {
@@ -158,6 +166,7 @@ fn trigger_contents(world: &World, e: Entity, rig: &Rig) -> Vec<Entity> {
 }
 
 /// port: AutoTurret.TargetScan — `asleep_for` gives each sleeper's `secondsSleeping`.
+#[crate::probe::hit]
 pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: &mut Sentry, now: f32, asleep_for: &dyn Fn(&World, Entity) -> Option<f32>) {
     if let Some(t) = s.target {
         let why = if !alive(world, t) {

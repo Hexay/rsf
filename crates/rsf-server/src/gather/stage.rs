@@ -12,6 +12,7 @@ use crate::entity::saved::Restored;
 
 /// port: StagedResourceEntity.OnHealthChanged — `UpdateNetworkStage` in 0.1 s; the network form
 /// carries the current health.
+#[crate::probe::hit]
 pub fn on_health_changed(world: &mut World, e: Entity) {
     let Some(h) = world.get::<Resource>(e).map(|r| r.health) else {
         return;
@@ -29,6 +30,7 @@ pub fn on_health_changed(world: &mut World, e: Entity) {
 /// port: StagedResourceEntity.UpdateNetworkStage (+ OreResourceEntity's hotspot respawn) —
 /// `FindBestStage` over the stage health fractions; a change is networked and `UpdateStage`
 /// swaps the node's collider meshes (StagedResourceEntity.cs:106-132).
+#[crate::probe::hit]
 pub fn update_network_stage(world: &mut World, e: Entity) {
     let health = world.get::<Resource>(e).map_or(0.0, |r| r.health);
     let max = max_health(world, e);

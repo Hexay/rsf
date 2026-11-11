@@ -19,6 +19,7 @@ fn player_only(world: &World, itemid: i32) -> bool {
 
 /// port: ItemModEntity.OnParentChanged with the player as owner — a player-only item without a
 /// held entity creates one (`CreateEntity`); then `ParentToPlayer` → SetOwnerPlayer.
+#[crate::probe::hit]
 pub fn on_given_to_player(world: &mut World, player: Entity, item_uid: u64) {
     let Some((itemid, held)) = world
         .get::<PlayerInventory>(player)
@@ -55,6 +56,7 @@ pub fn on_given_to_player(world: &mut World, player: Entity, item_uid: u64) {
 /// port: Item.SplitItem's new item into the player's inventory — `ItemManager.Create`
 /// (ItemModEntity.OnItemCreated: a held entity unless `playerOnlyEntity`), then
 /// `MoveToContainer` (OnParentChanged, which creates a player-only one).
+#[crate::probe::hit]
 pub fn on_split_to_player(world: &mut World, player: Entity, item_uid: u64) {
     let def = world
         .get::<PlayerInventory>(player)
@@ -77,6 +79,7 @@ pub fn on_split_to_player(world: &mut World, player: Entity, item_uid: u64) {
 /// port: ItemModEntity.OnParentChanged without an owner (`RemoveFromContainer`) — a
 /// player-only item's held entity is killed, any other is unparented (ClearOwnerPlayer); then
 /// the associated entity's `UpdateParent` (later in `itemMods`).
+#[crate::probe::hit]
 pub fn on_left_player(world: &mut World, item: &mut Item) {
     let id = NetId(item.held_entity);
     if id.0 != 0 && player_only(world, item.itemid) {
@@ -93,6 +96,7 @@ pub fn on_left_player(world: &mut World, item: &mut Item) {
 /// port: Item.MoveToContainer from the player into a loot container — `on_left_player`, then
 /// `SetParent(container)`'s OnParentChanged: the associated entity follows the item to the
 /// container's `entityOwner` (`box`; `None` for a container nested in an item).
+#[crate::probe::hit]
 pub fn on_entered_loot(world: &mut World, item: &mut Item, owner: Option<Entity>) {
     on_left_player(world, item);
     if owner.is_some() {
@@ -103,6 +107,7 @@ pub fn on_entered_loot(world: &mut World, item: &mut Item, owner: Option<Entity>
 
 /// port: Item.MoveToContainer across the player's containers — `RemoveFromContainer` then
 /// `SetParent(newcontainer)`: OnParentChanged without, then with the owner.
+#[crate::probe::hit]
 pub fn moved_within_player(world: &mut World, player: Entity, item_uid: u64) {
     let Some(mut item) = world
         .get::<PlayerInventory>(player)

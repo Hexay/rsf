@@ -29,6 +29,7 @@ fn short_prefab_name(world: &World, e: Entity) -> String {
 }
 
 /// port: DirectionProperties.CheckWeakpointRoof — no roof on a `NeighbourSocket` link.
+#[crate::probe::hit]
 fn check_weakpoint_roof(world: &mut World, e: Entity) -> bool {
     crate::stability::links::entity_links(world, e, true);
     let Some(links) = world.get::<Links>(e).cloned() else {
@@ -49,6 +50,7 @@ fn check_weakpoint_roof(world: &mut World, e: Entity) -> bool {
 }
 
 /// port: DirectionProperties.IsWeakspot — `tx` is the hit entity's transform (position, rotation).
+#[crate::probe::hit]
 fn is_weakspot(world: &mut World, e: Entity, d: &DirectionProp, info: &HitInfo) -> bool {
     if d.extents == Vec3::ZERO {
         return false;

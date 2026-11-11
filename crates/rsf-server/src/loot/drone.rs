@@ -17,6 +17,7 @@ fn is(world: &World, e: Entity, t: &str) -> bool {
 /// port: Drone.SV_OpenStorage (guard IsVisible(3)) — `storageDrop` (its `DroneStorage` child)
 /// `PlayerOpenLoot`. Not ported: `CanBeLooted`'s safe-zone bounds and `DroneStorage.CanOpenLootPanel`'s
 /// upward sweep of the drone's body (both pass in open ground). `false`: `target` is no drone.
+#[crate::probe::hit]
 pub fn sv_open_storage(world: &mut World, player: Entity, target: Entity) -> bool {
     if !is(world, target, "Drone") {
         return false;

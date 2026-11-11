@@ -42,11 +42,13 @@ impl Backend {
     }
 
     /// port: LocalClanBackend.TryGet — the cache only.
+    #[crate::probe::hit]
     pub fn try_get(&self, id: i64) -> Option<&Clan> {
         self.clan(id)
     }
 
     /// port: LocalClanBackend.TryGetClan — load and cache on first use.
+    #[crate::probe::hit]
     fn try_get_clan(&mut self, id: i64, now: Now) -> DbResult<bool> {
         if let Some(c) = self.clans.get(&id) {
             return Ok(c.is_some());
@@ -58,6 +60,7 @@ impl Backend {
     }
 
     /// port: LocalClanBackend.Get
+    #[crate::probe::hit]
     pub fn get(&mut self, id: i64, now: Now) -> DbResult<Found> {
         if id <= 0 {
             return Ok(Err(ClanResult::NotFound));
@@ -66,6 +69,7 @@ impl Backend {
     }
 
     /// port: LocalClanBackend.GetByMember
+    #[crate::probe::hit]
     pub fn get_by_member(&mut self, steam_id: u64, now: Now) -> DbResult<Found> {
         let Some(id) = self.db.find_clan_by_member(steam_id)? else {
             return Ok(Err(ClanResult::NoClan));
@@ -75,6 +79,7 @@ impl Backend {
 
     /// port: LocalClanBackend.Create — the clan, its Leader (rank 1) and Member roles, the leader
     /// as its first member, a "founded" log.
+    #[crate::probe::hit]
     pub fn create(&mut self, leader: u64, name: &str, now: Now) -> DbResult<Found> {
         self.db.begin()?;
         let id = match self.create_rows(leader, name, now) {
@@ -134,16 +139,19 @@ impl Backend {
     }
 
     /// port: LocalClanBackend.ListInvitations
+    #[crate::probe::hit]
     pub fn list_invitations(&self, steam_id: u64) -> DbResult<Vec<Invitation>> {
         self.db.list_invitations(steam_id)
     }
 
     /// port: LocalClanBackend.GetLeaderboard (limit 100)
+    #[crate::probe::hit]
     pub fn leaderboard(&self) -> DbResult<Vec<LeaderboardEntry>> {
         self.db.list_top_clans(100)
     }
 
     /// port: LocalClan.Changed — queue the change for the tracker, then re-read those sources.
+    #[crate::probe::hit]
     pub fn changed(&mut self, id: i64, sources: u32) -> DbResult<()> {
         self.events.clan_changed(id, sources);
         if let Some(Some(c)) = self.clans.get_mut(&id) {
@@ -153,6 +161,7 @@ impl Backend {
     }
 
     /// port: LocalClan.RefreshIfStale
+    #[crate::probe::hit]
     pub fn refresh_if_stale(&mut self, id: i64, now: Now) -> DbResult<()> {
         match self.clans.get_mut(&id) {
             Some(Some(c)) => c.refresh_if_stale(&self.db, now.sim),
@@ -161,6 +170,7 @@ impl Backend {
     }
 
     /// port: LocalClanBackend.ClanDisbanded — dropped from the cache.
+    #[crate::probe::hit]
     pub fn disbanded(&mut self, id: i64) {
         self.clans.remove(&id);
         self.events.disbanded.push(id);

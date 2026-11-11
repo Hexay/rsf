@@ -17,6 +17,7 @@ const FRESH_TOPOLOGY: i32 = 245_760;
 const OCEAN_LEVEL: f32 = 0.0;
 
 /// port: WaterResource.SV_GetAtPoint — fresh water on river/lake topology, else salt water.
+#[crate::probe::hit]
 pub fn type_at(world: &World, pos: PVec3) -> Option<i32> {
     let fresh = world
         .get_resource::<crate::populate::Spawner>()
@@ -27,6 +28,7 @@ pub fn type_at(world: &World, pos: PVec3) -> Option<i32> {
 }
 
 /// port: WaterResource.Merge — radioactive wins, then salt; else the first.
+#[crate::probe::hit]
 pub fn merge(world: &World, first: i32, second: i32) -> i32 {
     if first == second {
         return first;
@@ -42,6 +44,7 @@ pub fn merge(world: &World, first: i32, second: i32) -> i32 {
 }
 
 /// port: WaterLevel.Test(pos, waves, volumes) — under the surface, at most 1 m under the terrain.
+#[crate::probe::hit]
 pub fn test(world: &World, pos: PVec3) -> bool {
     let terrain = world
         .get_resource::<crate::world::WorldInfo>()
@@ -51,6 +54,7 @@ pub fn test(world: &World, pos: PVec3) -> bool {
 
 /// port: LiquidContainer.SVDrink (guard `MaxDistance(3)`) — the first item of its inventory the
 /// player can consume (`ItemModConsume.DoAction`, used up in place).
+#[crate::probe::hit]
 pub fn sv_drink_container(world: &mut World, player: Entity, target: Entity) {
     if !can_consume(world, player) {
         return;
@@ -88,6 +92,7 @@ fn can_drink_mounted(world: &World, player: Entity) -> bool {
 /// port: BasePlayer.SV_Drink — the water at the point drunk as a fresh item of
 /// `ItemModConsumable.amountToConsume` (taking a uid), then removed. A short read throws. The
 /// mount tested is the target's (`this`), the rest the sender's.
+#[crate::probe::hit]
 pub fn sv_drink(world: &mut World, player: Entity, target: Entity, args: &[u8]) -> Result<(), RpcError> {
     let v = NetReader::new(args).vector3().map_err(|_| RpcError::InHandler("SV_Drink"))?;
     let pos = rsf_physics::v3(v.x, v.y, v.z);

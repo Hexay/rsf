@@ -34,6 +34,7 @@ fn key(b: &Bounds) -> [u32; 6] {
 
 impl StabilityQueues {
     /// port: ObjectWorkQueue.Add (StabilityCheckWorkQueue)
+    #[crate::probe::hit]
     pub fn add_check(&mut self, e: Entity) {
         if self.check_set.insert(e) {
             self.check.push_back(e);
@@ -41,6 +42,7 @@ impl StabilityQueues {
     }
 
     /// port: ObjectWorkQueue.Add (UpdateSurroundingsQueue)
+    #[crate::probe::hit]
     pub fn add_surroundings(&mut self, b: Bounds) {
         if self.surroundings_set.insert(key(&b)) {
             self.surroundings.push_back(b);
@@ -70,6 +72,7 @@ impl StabilityQueues {
 
 /// port: ServerBuildingManager.Cycle — the stability then the surroundings `RunQueue`. Jobs a job
 /// queues run in the same pass (vanilla's `while (queue.Count > 0)`).
+#[crate::probe::hit]
 pub fn cycle(world: &mut World) {
     let mut jobs = 0;
     while jobs < MAX_JOBS_PER_RUN {
@@ -106,6 +109,7 @@ const NEIGHBOUR_MASK: i32 = -2_010_478_334;
 /// port: StabilityEntity.UpdateSurroundingsQueue.NotifyNeighbours — `OnPhysicsNeighbourChanged`
 /// on every entity within `|extents| + 1` of the centre: a stability entity's `StabilityCheck`,
 /// the others' `GroundWatch` (stability entities first; vanilla interleaves in overlap order).
+#[crate::probe::hit]
 pub fn notify_neighbours(world: &mut World, b: Bounds) {
     if !world.resource::<ServerConfig>().stability.enabled {
         return;
@@ -129,6 +133,7 @@ pub fn notify_neighbours(world: &mut World, b: Bounds) {
 }
 
 /// port: OBB.ToBounds — the axis-aligned box around an entity's world bounds.
+#[crate::probe::hit]
 fn aabb_bounds(world: &World, e: Entity) -> Option<Bounds> {
     let obb = world_bounds(world, e)?;
     let (r, u, f) = (
@@ -155,12 +160,14 @@ fn aabb_bounds(world: &World, e: Entity) -> Option<Bounds> {
 /// port: StabilityEntity.UpdateSurroundingEntities — queue the world bounds for `NotifyNeighbours`.
 /// Placement calls it after spawning a block (Planner.SpawnConstruction), as do grade changes
 /// and rotations.
+#[crate::probe::hit]
 pub fn update_surrounding_entities(world: &mut World, e: Entity) {
     update_surrounding_entities_deferred(&mut DeferredWorld::from(world), e);
 }
 
 /// port: BaseCombatEntity.UpdateSurroundingsOnDestroy (`DestroyShared`) — an entity with `Links`
 /// queues from its remove hook. Not modelled: a parent moving faster than √5 m/s notifies at once.
+#[crate::probe::hit]
 pub fn update_surroundings_on_destroy(world: &mut World, e: Entity) {
     if world.get::<super::Links>(e).is_none() && crate::combat::skeleton::is_combat_entity(world, e) {
         update_surrounding_entities(world, e);

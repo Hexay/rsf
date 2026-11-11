@@ -21,6 +21,7 @@ pub struct ChatEvent {
 
 /// port: Chat.sayAs's Clan case — `Get(player.clanId)` then `SendChatMessage`; `false` without a
 /// clan, for a non-member, or for a message the validator refuses.
+#[crate::probe::hit]
 pub fn say(world: &mut World, player: Entity, steam_id: u64, name: &str, message: &str) -> bool {
     let id = super::player::clan_id(world, player);
     if id == 0 || !world.contains_resource::<Clans>() {
@@ -47,6 +48,7 @@ pub fn say(world: &mut World, player: Entity, steam_id: u64, name: &str, message
 
 /// port: ClanChangeTracker.HandleChatMessageEvent — `chat.add2` channel 5 to each connected
 /// member (`TryGetClanMemberConnections`, in member order), coloured by `GetNameColor(steamId)`.
+#[crate::probe::hit]
 pub fn handle(world: &mut World, ev: ChatEvent) {
     let Some(members) = world.resource::<Clans>().backend.try_get(ev.clan_id).map(|c| c.members.clone()) else {
         return;

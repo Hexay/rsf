@@ -20,6 +20,7 @@ pub fn whitelist(def: &ItemDefinition, defs: &ItemDefinitions) -> Vec<i32> {
 }
 
 /// port: ItemModContainer.CreateContents — `uid` is `GiveUID`'s.
+#[crate::probe::hit]
 pub fn create(def: &ItemDefinition, defs: &ItemDefinitions, capacity: i32, uid: u64) -> ItemContainer {
     let Some(c) = def.container.as_deref() else {
         return ItemContainer::server_initialize(uid, capacity, 0, 0, Accept::Any);
@@ -36,6 +37,7 @@ pub fn create(def: &ItemDefinition, defs: &ItemDefinitions, capacity: i32, uid: 
 /// port: ItemModContainer.SetAllowedItems — `ItemModCassetteContainer`'s override:
 /// `SetOnlyAllowedItems(CassetteItems)` (unknown ones dropped, as nulls are);
 /// `ItemModBaitContainer`'s: `FishLookup.BaitItems`, in `itemList` order.
+#[crate::probe::hit]
 fn allowed_items(c: &ContainerDef, defs: &ItemDefinitions) -> Vec<i32> {
     if c.bait {
         return defs.iter().filter(|d| d.bait).map(|d| d.itemid).collect();
@@ -57,6 +59,7 @@ pub fn created_capacity(c: &ContainerDef) -> Option<i32> {
 
 /// port: ItemModContainerArmorSlot.GetRandomSlotCount — `roll` is `Random.Range(0, 1 −
 /// improveChance)`.
+#[crate::probe::hit]
 pub fn armor_slot_count(roll: f32, improve_chance: f32, min: i32, max: i32) -> i32 {
     if roll > 0.5 && improve_chance <= 0.0 {
         return 0;
@@ -74,6 +77,7 @@ pub fn armor_slot_count(roll: f32, improve_chance: f32, min: i32, max: i32) -> i
 /// port: Item.MoveToContainer(contents) for a fresh default-contents item: onto a stack of the
 /// same item with room, else the first free slot; `Err` when it fits nowhere (vanilla leaves it
 /// unparented).
+#[crate::probe::hit]
 pub fn move_into(c: &mut ItemContainer, defs: &ItemDefinitions, mut item: Item) -> Result<(), Item> {
     if !c.can_accept_item(defs, &item, -1) {
         return Err(item);

@@ -32,6 +32,7 @@ fn fsm_bit(bit: i32) -> Option<i32> {
 /// port: LivestockAnimal.SetGrazing/SetDrinking/SetSleeping/SetMating/SetResting/SetFrisky/
 /// SetLyingIn — `SetNetworkedFlag` when the flag changes. Not ported: the head-down and getting-up
 /// animation timers (`headComingUpFor`, `poseHeldFor`, `StartGettingUp`), unsaved and unsent.
+#[crate::probe::hit]
 pub fn set_flag(world: &mut World, id: u64, tick: &Tick) {
     let Some(e) = world.resource::<NetIndex>().0.get(&NetId(id)).copied() else { return };
     let (Some(bit), Some(on)) = (tick.bit.and_then(fsm_bit), tick.on) else { return };

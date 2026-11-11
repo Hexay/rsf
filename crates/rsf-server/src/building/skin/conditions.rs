@@ -47,6 +47,7 @@ struct View<'w> {
 
 impl View<'_> {
     /// port: BaseEntity.FindLink(string[]) — the first link, in socket order, named in `names`.
+    #[crate::probe::hit]
     fn find(&self, names: &[&str]) -> Option<Vec<Conn>> {
         let l = self.links.as_ref()?;
         let i = l.def.sockets.iter().position(|s| names.contains(&s.name.as_str()))?;
@@ -93,6 +94,7 @@ impl View<'_> {
 }
 
 /// port: Vector3.SignedAngle (Mathf.Sign(0) is 1).
+#[crate::probe::hit]
 fn signed_angle(from: Vec3, to: Vec3, axis: Vec3) -> f32 {
     let c = v3(from.y * to.z - from.z * to.y, from.z * to.x - from.x * to.z, from.x * to.y - from.y * to.x);
     let s = axis.x * c.x + axis.y * c.y + axis.z * c.z;
@@ -100,6 +102,7 @@ fn signed_angle(from: Vec3, to: Vec3, axis: Vec3) -> f32 {
 }
 
 /// port: ConditionalModel.RunTests — every condition passes.
+#[crate::probe::hit]
 pub fn run_tests(world: &mut World, e: Entity, models: &[Model], i: usize) -> bool {
     entity_links(world, e, true);
     let view = View { world, e, links: world.get::<Links>(e).cloned() };
@@ -137,6 +140,7 @@ fn test(v: &View, models: &[Model], c: &Cond) -> bool {
 
 /// port: ModelConditionTest_WallTriangleLeft/Right.CheckCondition — no wall, floor or the
 /// side's stability neighbour, and a roof (within 10°) or roof triangle (40°) on the top socket.
+#[crate::probe::hit]
 fn wall_triangle(v: &View, left: bool) -> bool {
     let stability = if left { "wall/sockets/stability/1" } else { "wall/sockets/stability/2" };
     let blocked = ["wall/sockets/wall-female", "wall/sockets/floor-female/1", "wall/sockets/floor-female/2",
@@ -163,6 +167,7 @@ fn wall_triangle(v: &View, left: bool) -> bool {
 }
 
 /// port: ModelConditionTest_WallCornerLeft/Right.DoTest
+#[crate::probe::hit]
 fn wall_corner(v: &View, left: bool) -> bool {
     let (sockets, own) = if left { (&WALL_SOCKETS_LEFT, "sockets/stability/2") } else { (&WALL_SOCKETS_RIGHT, "sockets/stability/1") };
     let (Some(conns), Some(grade)) = (v.find(sockets), v.grade(v.e)) else {
@@ -194,6 +199,7 @@ fn wall_corner(v: &View, left: bool) -> bool {
 
 /// port: ModelConditionTest_FoundationSide.DoTest — no stone, metal or armoured block (other
 /// than steps) on the side's socket.
+#[crate::probe::hit]
 fn foundation_side(v: &View, socket: &str) -> bool {
     let Some(conns) = v.find(&[socket]) else {
         return false;
@@ -205,6 +211,7 @@ fn foundation_side(v: &View, socket: &str) -> bool {
 
 /// port: ModelConditionTest_FoundationCornerLeft/Right.DoTest — no foundation (square or
 /// triangle) on the corner socket.
+#[crate::probe::hit]
 fn foundation_corner(v: &View, socket: &str) -> bool {
     let Some(conns) = v.find(&[socket]) else {
         return false;
@@ -215,6 +222,7 @@ fn foundation_corner(v: &View, socket: &str) -> bool {
 }
 
 /// port: ModelConditionTest_SpiralStairs.DoTest
+#[crate::probe::hit]
 fn spiral_stairs(v: &View) -> bool {
     let Some(grade) = v.grade(v.e) else {
         return false;
@@ -230,6 +238,7 @@ fn spiral_stairs(v: &View) -> bool {
 }
 
 /// port: ModelConditionTest_Outside.CheckCondition — `IsOutside` at the top of the world bounds.
+#[crate::probe::hit]
 fn outside(v: &View) -> bool {
     let Some(top) = crate::entity::bounds::world_bounds(v.world, v.e).map(|o| o.get_point(0.0, 1.0, 0.0)) else {
         return true;
@@ -238,6 +247,7 @@ fn outside(v: &View) -> bool {
 }
 
 /// port: ModelConditionTest_Variant.DoTest — `SeedRandom.Wanghash` three times over net id + seed.
+#[crate::probe::hit]
 fn variant(v: &View, seed: u64, index: u64, count: u64) -> bool {
     let mut x = v.world.get::<Networkable>(v.e).map_or(0, |n| n.id.0).wrapping_add(seed);
     for _ in 0..3 {

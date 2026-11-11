@@ -25,11 +25,13 @@ fn rf(world: &World, e: Entity) -> Rf {
 }
 
 /// port: RFManager.ClampFrequency
+#[crate::probe::hit]
 fn clamp(f: i32) -> i32 {
     f.clamp(1, 999_999)
 }
 
 /// port: RFManager.ReserveErrorPrint
+#[crate::probe::hit]
 fn reserved_toast(world: &mut World, player: Entity) {
     let args = [RESERVED_FREQS.start().to_string(), RESERVED_FREQS.end().to_string()];
     crate::base::toast_args(world, player, 5, ("rf.reservedfrequency", "Channels {0} to {1} are restricted"), &args);
@@ -54,6 +56,7 @@ fn set_frequency(world: &mut World, e: Entity, f: i32) {
 
 /// port: Detonator.SetPressed — the owner only; `On` (queued) and the attack / unpress effect on
 /// a change.
+#[crate::probe::hit]
 pub fn detonator_set_pressed(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if crate::entity::held::owner_player(world, rpc.target) != Some(rpc.player) {
         return Ok(());
@@ -75,6 +78,7 @@ pub fn detonator_set_pressed(world: &mut World, rpc: &Rpc) -> Result<(), RpcErro
 
 /// port: Detonator.ServerSetFrequency(BasePlayer, int) — the owner, 2 s apart; the item keeps
 /// the frequency (`instanceData.dataInt`) and loses 1 % condition, which re-sends its container.
+#[crate::probe::hit]
 pub fn detonator_set_frequency(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let freq = rpc.read().i32().or_kick(rpc)?;
     let e = rpc.target;
@@ -103,6 +107,7 @@ pub fn detonator_set_frequency(world: &mut World, rpc: &Rpc) -> Result<(), RpcEr
 
 /// port: RFBroadcaster.ServerSetFrequency — `playerUsable` (not the static monument one) and
 /// `CanBuild`, 2 s apart; the 1 % decay hurt is not ported.
+#[crate::probe::hit]
 pub fn broadcaster_set_frequency(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !broadcaster_usable(world, rpc) || !change_allowed(world, rpc.target) {
         return Ok(());
@@ -118,12 +123,14 @@ pub fn broadcaster_set_frequency(world: &mut World, rpc: &Rpc) -> Result<(), Rpc
 }
 
 /// port: RFBroadcaster.CanChangeFrequency
+#[crate::probe::hit]
 fn broadcaster_usable(world: &World, rpc: &Rpc) -> bool {
     let fixed = ctx::prefab(world, rpc.target).is_some_and(|p| p.path.to_ascii_lowercase().contains(".static."));
     !fixed && can_build(world, rpc.player)
 }
 
 /// port: RFBroadcaster.SERVER_RequestOpenPanel — `CLIENT_OpenPanel(frequency)` to the asker.
+#[crate::probe::hit]
 pub fn broadcaster_open_panel(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if broadcaster_usable(world, rpc) {
         open_panel(world, rpc);
@@ -137,6 +144,7 @@ fn open_panel(world: &mut World, rpc: &Rpc) {
 }
 
 /// port: RFReceiver.ServerSetFrequency
+#[crate::probe::hit]
 pub fn receiver_set_frequency(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if can_build(world, rpc.player) {
         let freq = clamp(rpc.read().i32().or_kick(rpc)?);
@@ -147,6 +155,7 @@ pub fn receiver_set_frequency(world: &mut World, rpc: &Rpc) -> Result<(), RpcErr
 }
 
 /// port: RFReceiver.SERVER_RequestOpenPanel
+#[crate::probe::hit]
 pub fn receiver_open_panel(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if can_build(world, rpc.player) {
         open_panel(world, rpc);
@@ -155,6 +164,7 @@ pub fn receiver_open_panel(world: &mut World, rpc: &Rpc) -> Result<(), RpcError>
 }
 
 /// port: PagerEntity.ServerSetFrequency — `CanBuild`, 2 s apart, an immediate update.
+#[crate::probe::hit]
 pub fn pager_set_frequency(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !can_build(world, rpc.player) || !change_allowed(world, rpc.target) {
         return Ok(());
@@ -172,6 +182,7 @@ pub struct ArmingPlayer(Entity);
 /// port: TinCanAlarm.SERVER_StartArming → PlayerStartsArming — not in use and `CanBuild`:
 /// `Reserved5` (queued) and `CLIENT_StartArming` to the player. The wire-deploying tick is not
 /// ported.
+#[crate::probe::hit]
 pub fn start_arming(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if ctx::has(world, rpc.target, RESERVED5) || !can_build(world, rpc.player) {
         return Ok(());
@@ -183,6 +194,7 @@ pub fn start_arming(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: TinCanAlarm.SERVER_StopArming → PlayerStopsArming — the arming player only.
+#[crate::probe::hit]
 pub fn stop_arming(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let using = world.get::<ArmingPlayer>(rpc.target).map(|a| a.0);
     if using != Some(rpc.player) || !can_build(world, rpc.player) {

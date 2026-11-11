@@ -10,6 +10,7 @@ use crate::entity::save::SaveInfo;
 /// dictionary's key order, `timeSinceSeen` at the realtime vanilla's `ToProto` read for it
 /// (`contacts_clock`), else at the manager's serialization realtime (`save_clock`). The team list
 /// stays as it loaded.
+#[crate::probe::hit]
 pub fn save(world: &World, info: SaveInfo, msg: &mut ProtoEntity) {
     let (Some(rm), Some(c)) = (msg.relationship_manager.as_mut(), world.get_resource::<Contacts>()) else {
         return;

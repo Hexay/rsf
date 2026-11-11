@@ -18,6 +18,7 @@ pub fn by_ticks(world: &World, e: Entity) -> bool {
 
 /// port: LootContainer.SpawnLoot (the countdown's invoke) of those containers whose recorded
 /// restart is due, in `Time.time` order.
+#[crate::probe::hit]
 pub fn refreshes(world: &mut World) {
     let now = now(world);
     let Some(p) = world.get_resource::<SpawnPins>().filter(|p| p.clocks.recorded) else {

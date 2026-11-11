@@ -12,6 +12,7 @@ use crate::physics::Physics;
 const OUTSIDE_MASK: i32 = 161_546_513;
 
 /// port: BuildingBlock.IsOutside / BaseEntity.IsOutside
+#[crate::probe::hit]
 pub fn is_outside(world: &World, e: Entity) -> bool {
     let Some(phys) = world.get_resource::<Physics>() else {
         return true;
@@ -30,6 +31,7 @@ pub fn is_outside(world: &World, e: Entity) -> bool {
 
 /// port: BuildingBlock.IsOutside — any of five upward-leaning rays from
 /// `decay.outside_test_range` away reaches the pivot without crossing a Construction collider.
+#[crate::probe::hit]
 fn block_is_outside(world: &World, phys: &Physics, e: Entity) -> bool {
     let range = world
         .resource::<crate::config::ServerConfig>()
@@ -70,6 +72,7 @@ pub fn is_outside_point(world: &World, p: Vec3) -> bool {
 
 /// port: BaseEntity.IsOutside(Vector3) — a linecast down from 100 m above (at least 1 m over the
 /// terrain); a hit on anything but the entity itself is a roof.
+#[crate::probe::hit]
 fn is_outside_at(world: &World, phys: &Physics, e: Option<Entity>, p: Vec3) -> bool {
     let mut from = p + v3(0.0, 100.0, 0.0);
     from.y = from.y.max(phys.world.terrain_height(from.x, from.z) + 1.0);

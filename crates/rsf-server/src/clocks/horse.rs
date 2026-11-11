@@ -20,6 +20,7 @@ const FOR_SALE: i32 = flags::RESERVED2;
 /// port: RidableHorse.HorseDecay — the gate's unsaved times (lastRiddenTime, lastEatTime,
 /// nextDecayTime) and `MaxHealth` (breed data is not in the truth) come with the tick. `Hurt`
 /// without protection: Decay is not scaled, so it is `health -= amount` (a death is not modelled).
+#[crate::probe::hit]
 pub fn decay(world: &mut World, uid: u64, tick: &Tick) {
     let (Some(now), Some(max), Some(times)) = (tick.tt.map(f32::from_bits), tick.max.map(f32::from_bits), tick.unsaved) else {
         return;

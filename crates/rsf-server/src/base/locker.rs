@@ -42,6 +42,7 @@ fn backpack(world: &World, item: &Item) -> bool {
 
 /// port: Locker.ItemFilter — the backpack only in a set's backpack slot; attire anywhere, the rest
 /// only in belt rows (`GetRowType`).
+#[crate::probe::hit]
 fn item_filter(world: &World, item: &Item, slot: i32) -> bool {
     if backpack(world, item) != ((slot - 7) % SET_SIZE == 0) {
         return false;
@@ -52,6 +53,7 @@ fn item_filter(world: &World, item: &Item, slot: i32) -> bool {
 /// port: Locker.RPC_Equip — IsVisible(3); a valid set, not already equipping, a live player, the
 /// lock's `OnTryToOpen` (Error toast "Container locked"); a swap that moved anything plays the
 /// zipper on `spine3`, sets `IsEquipping` (Reserved1) and clears it 1.5 s later.
+#[crate::probe::hit]
 pub fn rpc_equip(world: &mut World, player: Entity, locker: Entity, args: &[u8]) -> rsf_net::NetResult<()> {
     if !crate::entity::guards::is_visible(world, locker, player, 3.0) {
         return Ok(());
@@ -78,6 +80,7 @@ pub fn rpc_equip(world: &mut World, player: Entity, locker: Entity, args: &[u8])
 }
 
 /// port: Locker.ClearEquipping
+#[crate::probe::hit]
 pub fn clear_equipping(world: &mut World, locker: Entity) {
     flags::set(world, locker, RESERVED1, false);
 }
@@ -86,6 +89,7 @@ pub fn clear_equipping(world: &mut World, locker: Entity) {
 /// slot the locker's item goes on (else drops) and the worn one goes into the locker (else back on,
 /// else drops); per belt slot the two trade places (each dropping when refused). `true` when any
 /// item moved.
+#[crate::probe::hit]
 fn swap_with_player(world: &mut World, player: Entity, locker: Entity, start: i32) -> bool {
     let mut moved = false;
     let mut worn: Vec<Option<Item>> = (0..ATTIRE_SIZE).map(|j| take_player(world, player, WEAR, j)).collect();

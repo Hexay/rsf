@@ -21,12 +21,14 @@ pub struct BuildingManager {
 
 impl BuildingManager {
     /// port: ServerBuildingManager.NewBuildingID
+    #[crate::probe::hit]
     pub fn new_building_id(&mut self) -> u32 {
         self.max_id += 1;
         self.max_id
     }
 
     /// port: BuildingManager.Add (id 0 entities are not tracked here)
+    #[crate::probe::hit]
     fn add(&mut self, id: u32, e: Entity) {
         if id == 0 {
             return;
@@ -38,6 +40,7 @@ impl BuildingManager {
     }
 
     /// port: BuildingManager.Remove — an emptied building is disposed.
+    #[crate::probe::hit]
     fn remove(&mut self, id: u32, e: Entity) {
         if let Some(list) = self.buildings.get_mut(&id) {
             list.retain(|&x| x != e);
@@ -53,6 +56,7 @@ impl BuildingManager {
 }
 
 /// port: DecayEntity.AttachToBuilding(uint) — leave the old building, join `id`, network update.
+#[crate::probe::hit]
 pub fn attach_to_building(world: &mut World, e: Entity, id: u32) {
     let old = world.get::<Decay>(e).map_or(0, |d| d.building_id);
     let mut m = world.get_resource_or_init::<BuildingManager>();
@@ -69,6 +73,7 @@ pub fn attach_to_building(world: &mut World, e: Entity, id: u32) {
 /// port: BuildingBlock.AttachToBuilding(DecayEntity) / DecayEntity.AttachToBuilding(DecayEntity)
 /// — a block joins another block's building or starts a new one; any other decay entity joins
 /// the target's building, else the nearest block's.
+#[crate::probe::hit]
 pub fn attach_to(world: &mut World, e: Entity, other: Option<Entity>) {
     let other_id = other
         .and_then(|o| world.get::<Decay>(o))
@@ -139,6 +144,7 @@ fn building_neighbours(world: &mut World, e: Entity) -> Vec<Entity> {
 
 /// port: ServerBuildingManager.CheckMerge — every connected block of another building brings
 /// that whole building over (`Merge`).
+#[crate::probe::hit]
 pub fn check_merge(world: &mut World, e: Entity) {
     let _p = crate::probe::call(world, "ServerBuildingManager.CheckMerge", |w| crate::probe::Site {
         ent: None,
@@ -169,6 +175,7 @@ pub fn check_merge(world: &mut World, e: Entity) {
 
 /// port: DecayEntity.ServerInit's `CheckMerge` — every decay entity spawned outside a save load,
 /// whatever spawned it; run last in `lifecycle::server_init`, once its links exist.
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if world.contains_resource::<crate::stability::LoadingSave>() {
         return;
@@ -203,6 +210,7 @@ fn broadcast(world: &mut World, start: Entity) -> Vec<Entity> {
 /// port: ServerBuildingManager.CheckSplit + Split — after a member left: when the blocks no
 /// longer all connect, each connected group gets a new id; other decay entities join the
 /// nearest block's building (or none).
+#[crate::probe::hit]
 pub fn check_split(world: &mut World, id: u32) {
     let blocks = |w: &World| -> Vec<Entity> {
         w.resource::<BuildingManager>()

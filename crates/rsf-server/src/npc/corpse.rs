@@ -47,6 +47,7 @@ fn corpse_of(world: &World, prefab: u32, name: &str) -> (&'static str, String) {
 
 /// port: BasePlayer.OnDied (an NPC) → NPCPlayer.CreateCorpse, Strip, SendNetworkUpdateImmediate,
 /// `Invoke(KillMessage, 0)`.
+#[crate::probe::hit]
 pub fn on_killed(world: &mut World, e: Entity) {
     if let Some(c) = create_corpse(world, e) {
         send_network_update_immediate(world, c);
@@ -59,6 +60,7 @@ pub fn on_killed(world: &mut World, e: Entity) {
 /// port: NPCPlayer.CreateCorpse — `DropCorpse` at its position and death rotation (no NavAgent
 /// offset: the ported types have none), main/wear/belt taken into fresh containers and all but
 /// the clothes cleared (`KeepCorpseClothingIntact`), then `ApplyLoot` into main.
+#[crate::probe::hit]
 fn create_corpse(world: &mut World, e: Entity) -> Option<Entity> {
     let prefab = world.get::<Networkable>(e)?.prefab_id;
     let id = world.get::<Networkable>(e)?.id;
@@ -95,6 +97,7 @@ fn create_corpse(world: &mut World, e: Entity) -> Option<Entity> {
 }
 
 /// port: PlayerInventory.Strip — the dead NPC's snapshot carries empty containers.
+#[crate::probe::hit]
 fn strip(world: &mut World, e: Entity) {
     let Some(mut r) = world.get_mut::<Restored>(e) else { return };
     let Some(inv) = r.0.base_player.as_mut().and_then(|b| b.inventory.as_mut()) else { return };

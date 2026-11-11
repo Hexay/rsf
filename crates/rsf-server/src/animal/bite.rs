@@ -25,6 +25,7 @@ fn target(world: &mut World, uid: u64, userid: u64) -> Option<Entity> {
 /// position, `PointStart` the attacker's). Whether the bite connected (`FindTarget`, `Range`) is
 /// the recording's: only bites that landed are pinned. No shield blocking. An attacker no client
 /// saw (not spawned here) still bites: no initiator, `PointStart` the target's.
+#[crate::probe::hit]
 pub fn bite(world: &mut World, b: &BitePin) {
     let attacker = world.resource::<NetIndex>().0.get(&NetId(b.attacker)).copied();
     let Some(t) = target(world, b.target, b.userid) else {
@@ -71,6 +72,7 @@ fn eaten_corpse(world: &mut World, b: &BitePin) -> Option<Entity> {
 /// port: State_EatFood.OnStateUpdate — `baseCorpse.Hurt(2.5f)` each eating loop: `Hurt(HitInfo)`
 /// directly (no OnAttacked: no gather, no removal-time reset), a corpse eaten to 0 dies (`Kill(Gib)`).
 /// Which corpse and when is the recording's (no AI); a target that is not a corpse is skipped.
+#[crate::probe::hit]
 pub fn eat(world: &mut World, b: &BitePin) {
     let Some(c) = eaten_corpse(world, b) else {
         tracing::debug!(target: "rsf_server::validate", "eat → {}: no corpse there", b.target);

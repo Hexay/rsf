@@ -19,6 +19,7 @@ use crate::truth::{ItemDefinitions, Protections};
 pub type Amounts = [f32; DAMAGE_TYPES];
 
 /// port: ItemModWearable.ProtectsArea — `armorProperties.Contains(area)`; `area` −1 is every bit.
+#[crate::probe::hit]
 fn protects_area(world: &World, item: &Item, area: i32) -> bool {
     let defs = world.resource::<ItemDefinitions>();
     let Some(armor) = defs.get(item.itemid).and_then(|d| d.wear_armor.as_deref()) else {
@@ -37,6 +38,7 @@ fn item_protection(world: &World, item: &Item) -> Option<Protection> {
 }
 
 /// port: ItemModWearable.ConditionProtectionScale — a broken item protects a quarter.
+#[crate::probe::hit]
 fn condition_scale(item: &Item) -> f32 {
     if item.is_broken() { 0.25 } else { 1.0 }
 }
@@ -51,6 +53,7 @@ fn wear_items(world: &World, player: Entity) -> Vec<Item> {
 /// port: ProtectionProperties.Add(List<Item>,HitArea,float) — each protecting item's
 /// `CollectProtection` (`Add(protectionProperties, ConditionProtectionScale × multiplier)`; no
 /// armor slots yet).
+#[crate::probe::hit]
 pub fn add_items(world: &World, player: Entity, area: i32, multiplier: f32, out: &mut Amounts) {
     for item in wear_items(world, player) {
         if !protects_area(world, &item, area) {
@@ -67,6 +70,7 @@ pub fn add_items(world: &World, player: Entity, area: i32, multiplier: f32, out:
 
 /// port: BasePlayer.ScaleDamage's `cachedProtection` — the area's protection with the
 /// `server.*armor` multipliers.
+#[crate::probe::hit]
 pub fn area_protection(world: &World, player: Entity, area: i32) -> Amounts {
     let mut p = [0.0; DAMAGE_TYPES];
     add_items(world, player, area, 1.0, &mut p);
@@ -84,6 +88,7 @@ pub fn area_protection(world: &World, player: Entity, area: i32) -> Amounts {
 /// clamped to [-1, MaxExposureProtection], explosion to [0, max_explosive_protection]. Vanilla
 /// caches it per clothing change, so a wearable that breaks in place keeps its unbroken share
 /// until the next one; this computes it per hit.
+#[crate::probe::hit]
 pub fn base_protection(world: &World, player: Entity) -> Amounts {
     let mut p = [0.0; DAMAGE_TYPES];
     add_items(world, player, -1, 1.0, &mut p);
@@ -103,6 +108,7 @@ pub fn base_protection(world: &World, player: Entity) -> Amounts {
 }
 
 /// port: ProtectionProperties.Scale(DamageTypeList,float) — non-zero amounts only.
+#[crate::probe::hit]
 pub fn scale(p: &Amounts, info: &mut HitInfo) {
     for (t, &a) in p.iter().enumerate() {
         if a != 0.0 {
@@ -114,6 +120,7 @@ pub fn scale(p: &Amounts, info: &mut HitInfo) {
 /// port: BasePlayer.OnAttacked's wear loop → ItemModWearable.OnAttacked — each item protecting
 /// the hit's area loses `Σ clamp(damage × GetProtection, 0, condition)`, stopping once that
 /// reaches its condition. TODO the broken-headgear drop (`IsHeadgear` needs `Wearable` data).
+#[crate::probe::hit]
 pub fn wear_on_attacked(world: &mut World, player: Entity, area: i32, info: &HitInfo) {
     let items: Vec<Item> = wear_items(world, player)
         .into_iter()

@@ -76,11 +76,13 @@ pub fn sleeping_players(world: &mut World) -> Vec<Entity> {
 }
 
 /// port: BasePlayer.FindByID — an active player.
+#[crate::probe::hit]
 pub fn find_by_id(world: &World, id: u64) -> Option<Entity> {
     active_players(world).into_iter().find(|&e| world.get::<Player>(e).is_some_and(|p| p.userid == id))
 }
 
 /// port: BasePlayer.Find (`Arg.GetPlayer`) — an active player by SteamID, name prefix or address.
+#[crate::probe::hit]
 pub fn find_active(world: &World, s: &str) -> Option<Entity> {
     if let Some(e) = s.parse::<u64>().ok().and_then(|id| find_by_id(world, id)) {
         return Some(e);
@@ -89,6 +91,7 @@ pub fn find_active(world: &World, s: &str) -> Option<Entity> {
 }
 
 /// port: BasePlayer.FindAwakeOrSleeping (`Arg.GetPlayerOrSleeper`)
+#[crate::probe::hit]
 pub fn find_awake_or_sleeping(world: &mut World, s: &str) -> Option<Entity> {
     let sleepers = sleeping_players(world);
     if let Ok(id) = s.parse::<u64>() {
@@ -106,6 +109,7 @@ pub fn find_awake_or_sleeping(world: &mut World, s: &str) -> Option<Entity> {
 
 /// port: BasePlayer.FindByNameOrIP — a display name starting with `s` (any case), else a
 /// connection whose address is `s`.
+#[crate::probe::hit]
 fn find_by_name_or_ip(world: &World, s: &str, list: &[Entity]) -> Option<Entity> {
     let lower = s.to_lowercase();
     let name = |e: &&Entity| world.get::<Player>(**e).is_some_and(|p| p.name.to_lowercase().starts_with(&lower));

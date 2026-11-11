@@ -127,6 +127,7 @@ pub fn finish(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
 /// providers): the server runs none of its disk-only state (main inventory, metabolism, life
 /// stories, crafter), so the loaded `basePlayer` goes back under the live flags, held item and
 /// model state, its timers counted down (`LoadedTimers`).
+#[crate::probe::hit]
 fn npc_player(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(saved) = world.get::<DiskOnly>(e).and_then(|d| d.0.base_player.as_deref()) else {
         return;
@@ -145,6 +146,7 @@ fn npc_player(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
 }
 
 /// port: BaseEntity.Save — `ownerInfo.steamid = OwnerID` on disk when it is set.
+#[crate::probe::hit]
 fn owner_info(world: &World, e: Entity, msg: &mut ProtoEntity) {
     if let Some(p) = world.get::<Placed>(e).filter(|p| p.owner != 0) {
         msg.owner_info = Some(Box::new(OwnerInfo { steamid: p.owner }));
@@ -152,6 +154,7 @@ fn owner_info(world: &World, e: Entity, msg: &mut ProtoEntity) {
 }
 
 /// port: Spawnable.Save — the population a live spawnable counts toward.
+#[crate::probe::hit]
 fn spawnable(world: &World, e: Entity, msg: &mut ProtoEntity) {
     if let Some(s) = world.get::<LiveSpawnable>(e) {
         msg.spawnable = Some(Box::new(Spawnable {
@@ -162,6 +165,7 @@ fn spawnable(world: &World, e: Entity, msg: &mut ProtoEntity) {
 
 /// port: ResourceEntity.Save (forDisk: `health`) / StagedResourceEntity.Save (health and stage,
 /// both forms: the network form keeps them).
+#[crate::probe::hit]
 fn resource(world: &World, e: Entity, msg: &mut ProtoEntity) {
     let Some(r) = world.get::<Resource>(e) else {
         return;
@@ -183,6 +187,7 @@ fn resource(world: &World, e: Entity, msg: &mut ProtoEntity) {
 
 /// port: BuildingPrivlidge.Save (forDisk) — `recentGroupMembers` when any, every authorised
 /// userid (a fresh `PlayerNameID`: no name).
+#[crate::probe::hit]
 fn privilege(p: &Privilege) -> BuildingPrivilege {
     BuildingPrivilege {
         users: p
@@ -206,6 +211,7 @@ fn privilege(p: &Privilege) -> BuildingPrivilege {
 }
 
 /// port: Magazine.Save — disk always carries it (BaseProjectile.Save `forDisk`).
+#[crate::probe::hit]
 fn magazine(m: &Magazine) -> ProtoMagazine {
     ProtoMagazine {
         capacity: m.capacity,
@@ -217,6 +223,7 @@ fn magazine(m: &Magazine) -> ProtoMagazine {
 /// port: LootableCorpse.Save + PlayerCorpse.Save + BaseCorpse.Save (forDisk) — every container as
 /// `privateData`, no `storageBox`; `corpse.parentID` only while the parent exists; a loaded
 /// corpse's `streamerName` as it loaded (an NPC's is null).
+#[crate::probe::hit]
 fn corpse(world: &World, e: Entity, c: &PlayerCorpse, msg: &mut ProtoEntity) {
     msg.storage_box = None;
     if let Some(lc) = msg.lootable_corpse.as_mut() {

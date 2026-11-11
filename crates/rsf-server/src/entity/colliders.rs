@@ -79,6 +79,7 @@ impl PlayerShape {
     /// port: BasePlayer.RefreshColliderSize's choice — mounted: standing (TODO: a seat's
     /// `customPlayerCollider`); incapacitated or asleep: lying down; crawling. TODO: ducked or
     /// swimming (1.5 m), refreshed every 0.25 ± 0.05 s for connected players.
+    #[crate::probe::hit]
     pub fn of(world: &World, e: Entity) -> Self {
         use crate::combat::wounded::{INCAPACITATED, WOUNDED};
         let flags = world.get::<super::player::Player>(e).map_or(0, |p| p.flags);
@@ -96,6 +97,7 @@ impl PlayerShape {
 
 /// port: BasePlayer.RefreshColliderSize(forced) — the shape for the player's state now, if its
 /// collider is enabled.
+#[crate::probe::hit]
 pub fn refresh_player_collider(world: &mut World, e: Entity) {
     let shape = PlayerShape::of(world, e);
     if world.get::<EntityColliders>(e).is_none() || world.get::<PlayerShape>(e) == Some(&shape) {
@@ -109,6 +111,7 @@ pub fn refresh_player_collider(world: &mut World, e: Entity) {
 /// bake has none) and enabled at runtime on `Player (Server)`. Standing: the prefab's capsule (radius
 /// 0.5, height 1.8, centre 0.9); `PreInitShared` derives the others from its radius: crawling
 /// (height = radius, centre = radius), lying down (height 0, radius − 0.1, centre radius − 0.1).
+#[crate::probe::hit]
 fn player_collider(shape: PlayerShape, at: rsf_physics::Vec3, owner: Owner) -> Collider {
     let r = rsf_antihack::PLAYER_RADIUS;
     // (radius, lower and upper sphere centres): a capsule shorter than 2r is a sphere at its centre.

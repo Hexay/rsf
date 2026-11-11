@@ -21,6 +21,7 @@ pub struct StashToggled(pub f32);
 /// port: StashContainer.RPC_HideStash → SetHidden(true) — at most one toggle per 3 s;
 /// `RemoveFromNetworkRange` in 3 s, `Reserved5` (SendNetworkUpdate). The 3-day `Decay` kill is
 /// not scheduled.
+#[crate::probe::hit]
 pub fn hide_stash(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
     let now = ctx::now(world);
@@ -36,6 +37,7 @@ pub fn hide_stash(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: StashContainer.RemoveFromNetworkRange — `limitNetworking`: destroyed on every viewer
 /// that may no longer see it.
+#[crate::probe::hit]
 pub fn remove_from_network_range(world: &mut World, e: Entity) {
     if world.get::<LimitNetworking>(e).is_some() {
         return;
@@ -55,6 +57,7 @@ pub fn remove_from_network_range(world: &mut World, e: Entity) {
 
 /// port: DoorCloser.RPC_Take — `CanInteract`, `CanBuild`, a door parent whose lock lets the
 /// player: the closer's item given, `Kill()`.
+#[crate::probe::hit]
 pub fn door_closer_take(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let (p, e) = (rpc.player, rpc.target);
     if !crate::loot::pickup::can_interact(world, p) || !crate::privilege::lookup::can_build(world, p) {

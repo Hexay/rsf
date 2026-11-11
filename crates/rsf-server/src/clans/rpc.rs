@@ -79,6 +79,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
 
 /// port: ClanManager.BuildActionResult → `Client_ReceiveActionResult`; with `clan`, its info
 /// (the logo only with `logo`).
+#[crate::probe::hit]
 pub fn reply(world: &mut World, call: &Call, request_id: i32, result: ClanResult, clan: Option<(i64, bool)>) -> Res {
     let info = clan.map(|(id, logo)| clan_info(world, id, logo));
     reply_with(world, call, request_id, result, info)
@@ -93,6 +94,7 @@ pub fn reply_with(world: &mut World, call: &Call, request_id: i32, result: ClanR
 }
 
 /// port: ClanInfoExtensions.ToProto(IClan) of a cached clan; the logo only with `logo`.
+#[crate::probe::hit]
 pub fn clan_info(world: &World, id: i64, logo: bool) -> Option<ClanInfo> {
     let clans = world.resource::<Clans>();
     let max = clans.backend.max_member_count;
@@ -110,6 +112,7 @@ pub fn send<M: Message>(world: &mut World, call: &Call, name: &str, m: &M) -> Re
 }
 
 /// port: ClanManager.CheckClanResult — the failure is answered here.
+#[crate::probe::hit]
 pub fn check(world: &mut World, call: &Call, request_id: i32, found: Found) -> Result<Option<i64>, String> {
     match found {
         Ok(id) => Ok(Some(id)),
@@ -131,6 +134,7 @@ pub fn own_clan(world: &mut World, call: &Call, request_id: i32) -> Result<Optio
 }
 
 /// port: ClanManager.Server_CreateClan
+#[crate::probe::hit]
 fn create_clan(world: &mut World, call: &mut Call) -> Res {
     let req = call.read.i32().map_err(read_err)?;
     let name = call.read.game_string(256).map_err(read_err)?;
@@ -145,6 +149,7 @@ fn create_clan(world: &mut World, call: &mut Call) -> Res {
 }
 
 /// port: ClanManager.Server_GetClan — refreshed when stale, with the logo.
+#[crate::probe::hit]
 fn get_clan(world: &mut World, call: &mut Call) -> Res {
     let req = call.read.i32().map_err(read_err)?;
     let Some(id) = own_clan(world, call, req)? else { return Ok(()) };
@@ -154,6 +159,7 @@ fn get_clan(world: &mut World, call: &mut Call) -> Res {
 }
 
 /// port: ClanManager.Server_GetLogs — `Client_ReceiveClanLogs` when allowed, then the result.
+#[crate::probe::hit]
 fn get_logs(world: &mut World, call: &mut Call) -> Res {
     let req = call.read.i32().map_err(read_err)?;
     let Some(id) = own_clan(world, call, req)? else { return Ok(()) };
@@ -176,6 +182,7 @@ fn get_logs(world: &mut World, call: &mut Call) -> Res {
 }
 
 /// port: ClanManager.Server_GetScoreEvents
+#[crate::probe::hit]
 fn get_score_events(world: &mut World, call: &mut Call) -> Res {
     let req = call.read.i32().map_err(read_err)?;
     let Some(id) = own_clan(world, call, req)? else { return Ok(()) };
@@ -208,6 +215,7 @@ fn get_score_events(world: &mut World, call: &mut Call) -> Res {
 }
 
 /// port: ClanManager.Server_GetInvitations
+#[crate::probe::hit]
 fn get_invitations(world: &mut World, call: &mut Call) -> Res {
     let req = call.read.i32().map_err(read_err)?;
     let list = world.resource::<Clans>().backend.list_invitations(call.steam_id).map_err(db_err)?;
@@ -220,6 +228,7 @@ fn get_invitations(world: &mut World, call: &mut Call) -> Res {
 }
 
 /// port: ClanManager.Server_GetLeaderboard — read at most every 30 s.
+#[crate::probe::hit]
 fn get_leaderboard(world: &mut World, call: &mut Call) -> Res {
     let req = call.read.i32().map_err(read_err)?;
     let t = now(world);
@@ -236,6 +245,7 @@ fn get_leaderboard(world: &mut World, call: &mut Call) -> Res {
 }
 
 /// port: ClanManager.Server_GetClanMetadata — name, member count and color, or "[unknown]".
+#[crate::probe::hit]
 fn get_clan_metadata(world: &mut World, call: &mut Call) -> Res {
     let clan_id = call.read.i64().map_err(read_err)?;
     let t = now(world);

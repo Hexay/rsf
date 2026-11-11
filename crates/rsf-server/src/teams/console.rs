@@ -43,6 +43,7 @@ pub fn run(world: &mut World, player: Entity, sub: &str, args: &str, admin: bool
 }
 
 /// port: RelationshipManager.TryCreateTeam(RPCMessage) — `CallsPerSecond(1)`, on the manager.
+#[crate::probe::hit]
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> bool {
     if msg.name_id != TRY_CREATE_TEAM || crate::notify::contacts::manager(world) != Some(target) {
         return false;
@@ -54,6 +55,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
 }
 
 /// port: RelationshipManager.TryCreateTeam(BasePlayer)
+#[crate::probe::hit]
 fn try_create_team(world: &mut World, player: Entity) {
     if current_team(world, player) != 0 {
         return;
@@ -74,6 +76,7 @@ fn led_team(world: &mut World, player: Entity) -> Option<u64> {
 }
 
 /// port: RelationshipManager.promote_id — a living teammate (awake or asleep) becomes leader.
+#[crate::probe::hit]
 fn promote_id(world: &mut World, player: Entity, who: &str) {
     let team = current_team(world, player);
     if team == 0 {
@@ -92,6 +95,7 @@ fn promote_id(world: &mut World, player: Entity, who: &str) {
 }
 
 /// port: RelationshipManager.leaveteam
+#[crate::probe::hit]
 fn leave_team(world: &mut World, player: Entity) {
     let team = current_team(world, player);
     if team != 0 && find(world, team).is_some() {
@@ -103,6 +107,7 @@ fn leave_team(world: &mut World, player: Entity) {
 
 /// port: RelationshipManager.acceptinvite / rejectinvite — for a player in no team; an unknown
 /// team clears the pending invite (`PlayerTeam.AcceptInvite` / `RejectInvite` otherwise).
+#[crate::probe::hit]
 fn answer_invite(world: &mut World, player: Entity, team: u64, accept: bool) {
     if current_team(world, player) != 0 {
         return;
@@ -121,6 +126,7 @@ fn answer_invite(world: &mut World, player: Entity, team: u64, accept: bool) {
 }
 
 /// port: RelationshipManager.kickmember — the leader removes anyone but itself.
+#[crate::probe::hit]
 fn kick_member(world: &mut World, player: Entity, id: u64) {
     let Some(team) = led_team(world, player) else {
         return;
@@ -132,6 +138,7 @@ fn kick_member(world: &mut World, player: Entity, id: u64) {
 
 /// port: RelationshipManager.sendinvite — the leader invites a teamless, non-NPC player (by net
 /// id) within 7 m.
+#[crate::probe::hit]
 fn send_invite_cmd(world: &mut World, player: Entity, net_id: u64) {
     let Some(team) = led_team(world, player) else {
         return;
@@ -156,6 +163,7 @@ fn send_invite_cmd(world: &mut World, player: Entity, net_id: u64) {
 
 /// port: RelationshipManager.sendofflineinvite — by SteamID, to a player found or not (the
 /// client's `allowteaminvitesremoteplayers` is taken as its default, true).
+#[crate::probe::hit]
 fn send_offline_invite(world: &mut World, player: Entity, id: u64) {
     let Some(team) = led_team(world, player) else {
         return;

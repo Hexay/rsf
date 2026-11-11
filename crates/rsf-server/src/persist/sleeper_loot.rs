@@ -20,6 +20,7 @@ pub const RPC_LOOT_PLAYER: u32 = 3_692_395_068;
 
 /// port: BasePlayer.CanBeLooted — someone else, asleep or wounded (no mounts, gestures,
 /// restraints or transfers here).
+#[crate::probe::hit]
 pub fn can_be_looted(world: &World, target: Entity, looter: Entity) -> bool {
     target != looter
         && world.get::<Player>(target).is_some_and(|p| {
@@ -38,6 +39,7 @@ pub fn containers(world: &World, target: Entity) -> Vec<ProtoContainer> {
 
 /// port: BasePlayer.RPC_LootPlayer (guard IsVisible(3)) — `StartLootingEntity`, the three
 /// containers, `SendImmediate`, `RPC_OpenLootPanel("player_corpse")`. `false`: not a player.
+#[crate::probe::hit]
 pub fn rpc_loot_player(world: &mut World, looter: Entity, target: Entity) -> bool {
     if world.get::<Player>(target).is_none() {
         return false;
@@ -62,6 +64,7 @@ pub fn rpc_loot_player(world: &mut World, looter: Entity, target: Entity) -> boo
 /// port: PlayerInventory.MoveItem of an item in a looted sleeper's containers: taken out of the
 /// sleeper (split to `amount`), into the looter's `container` (or the ideal one). `false` when
 /// `uid` is none of the sleeper's items.
+#[crate::probe::hit]
 pub fn move_from(world: &mut World, looter: Entity, src: Entity, uid: u64, container: u64, slot: i32, amount: i32) -> bool {
     let Some(mut item) = world
         .get::<PlayerInventory>(src)

@@ -38,6 +38,7 @@ fn create(world: &mut World, def: Option<i32>, amount: i32) -> Option<Item> {
 /// port: BaseModularVehicle.ServerInit's `new ModularVehicleInventory(giveUID: true)` (module
 /// container, chassis container, then the chassis item in slot 0) and ModularCar.ServerInit's
 /// `SpawnPreassignedModules` preset roll and `Invoke(HandleAdminBonus, 0)`.
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(m) = fields(world, e).filter(|m| m.sockets > 0) else { return };
     if world.get::<SavedRecord>(e).is_some() || world.get::<ModularInventory>(e).is_some() {
@@ -61,6 +62,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 
 /// port: SpawnPreassignedModules' per-socket `ItemManager.Create` (condition × the start health
 /// roll) and `TryAddModule`, whose module entity is `module` — a template child of `car`.
+#[crate::probe::hit]
 pub fn before_module(world: &mut World, car: Entity, module: u32) {
     if world.get::<ModularInventory>(car).is_none() || !world.resource::<Prefabs>().get(module).is_some_and(|p| p.is("BaseVehicleModule")) {
         return;
@@ -81,6 +83,7 @@ pub fn before_module(world: &mut World, car: Entity, module: u32) {
 /// (the fuel storage's allowed item, one full stack), then each attached module's — an engine's
 /// `EngineStorage.AdminAddParts` (a full-condition part of the tier per slot) — and their
 /// network updates.
+#[crate::probe::hit]
 pub fn admin_bonus(world: &mut World, car: Entity) {
     let Some(tier) = fields(world, car).and_then(|m| m.spawn).map(|s| s.admin_tier) else { return };
     let kids = crate::children::children_of(world, car);
@@ -105,6 +108,7 @@ pub fn admin_bonus(world: &mut World, car: Entity) {
 }
 
 /// port: EntityFuelSystem.FillFuel — `inventory.AddItem(allowedItem, allowedItem.stackable)`.
+#[crate::probe::hit]
 fn fill_fuel(world: &mut World, storage: Entity) {
     let name = super::prefab(world, storage).and_then(|i| i.fields.base.storage_allowed_items.first().cloned());
     let def = name.and_then(|n| world.resource::<ItemDefinitions>().by_name(&n).map(|d| (d.itemid, d.stackable)));
@@ -116,6 +120,7 @@ fn fill_fuel(world: &mut World, storage: Entity) {
 
 /// port: EngineStorage.AdminAddParts — what the slots held removed, then per slot j the
 /// `slotTypes[j]` part of `tier` at full condition, into slot j.
+#[crate::probe::hit]
 fn add_parts(world: &mut World, storage: Entity, tier: i32) {
     let Some(mut c) = world.get::<LootInventory>(storage).map(|l| l.0.clone()) else { return };
     let slots = fields(world, storage).map(|m| m.engine_slots).unwrap_or_default();

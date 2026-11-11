@@ -69,6 +69,7 @@ fn network_template(world: &World, prefab: u32, info: &PrefabInfo, scale: Vec3) 
 /// with `SendNetworkUpdateImmediate` (BaseNetworkable.cs:562), before the group's queued update,
 /// so an entity killed in the same frame still reached its viewers. `None` for a prefab the
 /// truth dump does not know.
+#[crate::probe::hit]
 pub fn spawn_prefab(
     world: &mut World,
     prefab: u32,
@@ -148,6 +149,7 @@ pub fn create_prefab_as(
 
 /// port: CreateEntity + Spawn of a type whose `ServerInit` sets `limitNetworking` before the
 /// first `UpdateNetworkGroup` (`OvergrazedArea`): it joins Limbo and is sent to no one.
+#[crate::probe::hit]
 pub fn create_limited(world: &mut World, prefab: u32, position: Vec3) -> Option<Entity> {
     let info = world.resource::<Prefabs>().get(prefab)?.clone();
     let id = world.resource_mut::<NetIds>().take();

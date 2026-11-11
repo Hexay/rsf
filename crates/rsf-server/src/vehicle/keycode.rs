@@ -17,6 +17,7 @@ const RPCS: [&str; 3] = [
 
 /// port: ModularCar.RPC_OpenFuelWithKeycode / RPC_TryMountWithKeycode,
 /// VehicleModuleStorage.RPC_TryOpenWithKeycode (`IsOnACar` first; the failure goes out on the car).
+#[crate::probe::hit]
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
     let Some(decl) = decl_for(world, target, msg.name_id).filter(|d| RPCS.contains(&d.key)) else {
         return Ok(false);

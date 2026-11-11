@@ -33,6 +33,7 @@ fn truncate_utf16(s: &str, max: usize) -> String {
 }
 
 /// port: PhoneController.ClearCurrentUser(RPCMessage)
+#[crate::probe::hit]
 pub fn clear_current_user(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if phone(world, rpc).is_some() {
         phone::clear_current_user(world, rpc.target);
@@ -41,6 +42,7 @@ pub fn clear_current_user(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> 
 }
 
 /// port: PhoneController.SetCurrentUser
+#[crate::probe::hit]
 pub fn set_current_user(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if phone(world, rpc).is_none() || is_user(world, rpc) {
         return Ok(());
@@ -54,6 +56,7 @@ pub fn set_current_user(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: PhoneController.InitiateCall
+#[crate::probe::hit]
 pub fn initiate_call(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !is_user(world, rpc) {
         return Ok(());
@@ -64,6 +67,7 @@ pub fn initiate_call(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: PhoneController.AnswerPhone
+#[crate::probe::hit]
 pub fn answer_phone(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if phone(world, rpc).is_some() {
         phone::answer(world, rpc.target, rpc.player);
@@ -72,6 +76,7 @@ pub fn answer_phone(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: PhoneController.ServerHangUp(RPCMessage)
+#[crate::probe::hit]
 pub fn server_hang_up(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if is_user(world, rpc) {
         phone::server_hang_up(world, rpc.target);
@@ -80,6 +85,7 @@ pub fn server_hang_up(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: PhoneController.RPC_UpdatePhoneName → UpdatePhoneName — 30 UTF-16 units kept.
+#[crate::probe::hit]
 pub fn update_phone_name(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !is_user(world, rpc) {
         return Ok(());
@@ -94,6 +100,7 @@ pub fn update_phone_name(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: PhoneController.Server_RequestPhoneDirectory — 12 per page, to the group.
+#[crate::probe::hit]
 pub fn request_phone_directory(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !is_user(world, rpc) {
         return Ok(());
@@ -107,6 +114,7 @@ pub fn request_phone_directory(world: &mut World, rpc: &Rpc) -> Result<(), RpcEr
 }
 
 /// port: PhoneController.Server_AddSavedNumber → AddSavedNumber (IsSavedContactValid).
+#[crate::probe::hit]
 pub fn add_saved_number(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !is_user(world, rpc) {
         return Ok(());
@@ -129,6 +137,7 @@ pub fn add_saved_number(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: PhoneController.Server_RemoveSavedNumber — with no list yet vanilla's `RemoveAll` throws.
+#[crate::probe::hit]
 pub fn remove_saved_number(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !is_user(world, rpc) {
         return Ok(());
@@ -147,6 +156,7 @@ pub fn remove_saved_number(world: &mut World, rpc: &Rpc) -> Result<(), RpcError>
 }
 
 /// port: MobilePhone.Server_RequestCurrentState
+#[crate::probe::hit]
 pub fn request_current_state(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if let Some(p) = phone(world, rpc) {
         phone::set_state_with_player(world, rpc.target, p.state);
@@ -156,6 +166,7 @@ pub fn request_current_state(world: &mut World, rpc: &Rpc) -> Result<(), RpcErro
 
 /// port: PhoneController.ServerSendVoicemail — no phone here holds a cassette, so it is read
 /// and dropped.
+#[crate::probe::hit]
 pub fn send_voicemail(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
     r.game_bytes(rsf_net::BYTES_MAX).or_kick(rpc)?;
@@ -165,11 +176,13 @@ pub fn send_voicemail(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: PhoneController.ServerPlayVoicemail — needs a cassette: nothing.
+#[crate::probe::hit]
 pub fn play_voicemail(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
 /// port: PhoneController.ServerStopVoicemail
+#[crate::probe::hit]
 pub fn stop_voicemail(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     ctx::rpc_group(world, rpc.target, "ClientToggleVoicemail", Args::new().i32(0).i32(0));
     Ok(())
@@ -177,6 +190,7 @@ pub fn stop_voicemail(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 /// port: PhoneController.ServerDeleteVoicemail — without a `savedVoicemail` list (every phone
 /// but a saved telephone) vanilla throws: the caller is kicked.
+#[crate::probe::hit]
 pub fn delete_voicemail(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     rpc.read().u32().or_kick(rpc)?;
     match phone(world, rpc) {

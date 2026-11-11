@@ -13,6 +13,7 @@ use crate::net::{ConnId, Outbox, SendInfo};
 /// port: BasePlayer.OcclusionSendUpdates — found pairs refresh `lastPlayerVisibility` and,
 /// never seen before, get a snapshot; lost pairs that had been seen are forgotten and destroyed.
 /// Destroys go first.
+#[crate::probe::hit]
 pub(super) fn send_updates(world: &mut World, infos: &[Info], found: &[Pair], lost: &[Pair], now: f32) {
     let mut snapshots = Vec::new();
     for &p in found {
@@ -39,6 +40,7 @@ pub(super) fn send_updates(world: &mut World, infos: &[Info], found: &[Pair], lo
 
 /// port: BaseEntity.DestroyOnClient — every child first (whether the viewer saw it or not),
 /// then the entity, mode 0.
+#[crate::probe::hit]
 fn destroy_on_client(world: &mut World, e: Entity, conn: ConnId) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else {
         return;
@@ -57,6 +59,7 @@ fn destroy_on_client(world: &mut World, e: Entity, conn: ConnId) {
 
 /// port: BasePlayer.SendEntitySnapshotsWithChildren for one pair — the entity, then each child
 /// that `ShouldNetworkTo` the viewer.
+#[crate::probe::hit]
 fn send_snapshot_with_children(world: &mut World, e: Entity, viewer: Entity) {
     send_snapshot(world, viewer, e);
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else {

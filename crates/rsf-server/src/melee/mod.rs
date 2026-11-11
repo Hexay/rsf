@@ -28,6 +28,7 @@ pub const PLAYER_ATTACK: u32 = 4_088_326_849;
 
 /// port: BaseEntity.RPC_Server.IsActiveItem.Test — the target is the sender's player, or the
 /// held entity of the item it holds.
+#[crate::probe::hit]
 pub fn is_active_item(world: &World, player: Entity, ent: Entity) -> bool {
     if ent == player {
         return true;
@@ -53,6 +54,7 @@ fn melee_fields(world: &World, weapon: Entity) -> Option<MeleeFields> {
 
 /// port: BaseMelee.PlayerAttack (guard `IsActiveItem`) — a decode failure is the handler
 /// throwing (kick "RPC Error in PlayerAttack"); a failed check drops the attack.
+#[crate::probe::hit]
 pub fn player_attack(
     world: &mut World,
     player: Entity,
@@ -109,6 +111,7 @@ fn player_attack_checked(
 
 /// port: BaseMelee.DoAttackShared — `GetAttackStats`, the hit entity's `OnAttacked`, the impact
 /// effects, `UpdateItemCondition` and `StartAttackCooldown(repeatDelay)`.
+#[crate::probe::hit]
 fn do_attack_shared(world: &mut World, weapon: Entity, melee: &MeleeFields, info: &mut HitInfo) {
     if prefab_is(world, weapon, "Hammer") {
         return hammer_attack_shared(world, weapon, melee, info);
@@ -143,6 +146,7 @@ fn do_attack_shared(world: &mut World, weapon: Entity, melee: &MeleeFields, info
 
 /// port: Handcuffs.DoAttackShared — no damage, effects, condition loss or attack cooldown: only
 /// `SV_HandcuffVictim` on a hit player. TODO that (restraints are not ported).
+#[crate::probe::hit]
 fn handcuffs_attack_shared(world: &World, info: &HitInfo) {
     if info.hit_entity.is_some_and(|t| world.get::<Player>(t).is_some()) {
         tracing::debug!(target: "rsf_server::validate", "Handcuffs: SV_HandcuffVictim is not ported");
@@ -159,6 +163,7 @@ fn prefab_is(world: &World, e: Entity, t: &str) -> bool {
 /// port: Hammer.DoAttackShared — no damage: a repair of the hit combat entity, the impact
 /// effects without decals, the cooldown. TODO `BaseCombatEntity.DoRepair` (only entities with
 /// `repair.enabled` repair; loot containers do not).
+#[crate::probe::hit]
 fn hammer_attack_shared(world: &mut World, weapon: Entity, melee: &MeleeFields, info: &mut HitInfo) {
     let repairable = info.hit_entity.is_some_and(|t| {
         world.get::<hurt::Combat>(t).is_some()
@@ -179,6 +184,7 @@ fn hammer_attack_shared(world: &mut World, weapon: Entity, melee: &MeleeFields, 
 /// port: BaseMelee.UpdateItemCondition — a non-gathering hit costs `GetConditionLoss` (1; a lit
 /// torch 7, TorchWeapon.GetConditionLoss) plus a fifth of the damage the target's protection
 /// absorbed.
+#[crate::probe::hit]
 fn update_item_condition(world: &mut World, weapon: Entity, melee: &MeleeFields, info: &HitInfo) {
     if !info.did_hit || info.did_gather {
         return;
@@ -202,6 +208,7 @@ pub const EXTINGUISH: u32 = 2_235_491_565;
 
 /// port: ToggleableLightWeapon.Ignite / Extinguish (guard `IsActiveItem`) — `CanInteract`,
 /// then `SetIsOn`.
+#[crate::probe::hit]
 pub fn toggle_light(world: &mut World, player: Entity, weapon: Entity, on: bool) {
     if !is_active_item(world, player, weapon) {
         tracing::debug!(target: "rsf_server::validate", "Ignite/Extinguish: IsActiveItem failed");

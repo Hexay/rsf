@@ -37,6 +37,7 @@ fn has_launch_points(world: &World, e: Entity) -> bool {
 }
 
 /// port: VineMountable.OnFlagsChanged — `ProcessMovement` runs every frame while `On`.
+#[crate::probe::hit]
 pub fn on_flags_changed(world: &mut World, e: Entity, new: i32) {
     if !is_vine(world, e) {
         return;
@@ -51,6 +52,7 @@ pub fn on_flags_changed(world: &mut World, e: Entity, new: i32) {
 }
 
 /// port: BaseEntity.ServerInit's `OnFlagsChanged(0, flags)` for a vine (a saved `On` one swings).
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     on_flags_changed(world, e, flags::get(world, e));
 }
@@ -83,6 +85,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
 
 /// port: VineMountable.Swing — with no destination: "Could not find valid vine launch
 /// destination" and nothing else.
+#[crate::probe::hit]
 fn swing(world: &World, vine: Entity) {
     if has_launch_points(world, vine) {
         tracing::debug!(target: "rsf_server::validate", "VineMountable.Swing: launch points not ported");
@@ -93,6 +96,7 @@ fn swing(world: &World, vine: Entity) {
 
 /// port: VineMountable.Descend — faces the player's flat body forward, `StartReplicatingPos`,
 /// `MountPlayer` (no mount checks), then `On` + `Descending` in one update.
+#[crate::probe::hit]
 fn descend(world: &mut World, player: Entity, vine: Entity) {
     if world.get::<super::Mounted>(player).is_some() {
         return;
@@ -125,6 +129,7 @@ fn mount_unchecked(world: &mut World, player: Entity, seat: Entity) {
 }
 
 /// port: VineMountable.StartReplicatingPos — the position tick, once; a moved vine sends.
+#[crate::probe::hit]
 fn start_replicating_pos(world: &mut World, vine: Entity) {
     match world.get_mut::<PositionTick>(vine) {
         Some(mut t) => t.changed = true,
@@ -160,6 +165,7 @@ pub fn frame(world: &mut World) {
 }
 
 /// port: VineMountable.Save — `vineMountable` always, `originPoint`/`currentLocation` at least empty.
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     if !is_vine(world, e) {
         return;

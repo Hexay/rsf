@@ -29,6 +29,7 @@ pub struct Links {
 
 impl Links {
     /// port: BaseEntity.InitEntityLinks — one empty link per socket.
+    #[crate::probe::hit]
     pub fn new(def: Arc<BlockDef>) -> Self {
         let links = vec![Link::default(); def.sockets.len()];
         Self {
@@ -39,6 +40,7 @@ impl Links {
     }
 
     /// port: EntityLink.IsOccupied — a monogamous socket holds one connection.
+    #[crate::probe::hit]
     pub fn is_occupied(&self, i: usize) -> bool {
         let capacity = if self.def.sockets[i].monogamous {
             1
@@ -62,6 +64,7 @@ pub fn pose(world: &World, e: Entity) -> Option<Pose> {
 }
 
 /// port: BaseEntity.GetEntityLinks — links to the neighbours first if it never has.
+#[crate::probe::hit]
 pub fn entity_links(world: &mut World, e: Entity, link_to_neighbours: bool) {
     if world.contains_resource::<LoadingSave>() {
         return;
@@ -74,6 +77,7 @@ pub fn entity_links(world: &mut World, e: Entity, link_to_neighbours: bool) {
 
 /// port: BaseEntity.LinkToNeighbours — `Vis.Entities(bounds centre, |extents| + 1)`; candidates
 /// in net id order (vanilla: the physics overlap's order).
+#[crate::probe::hit]
 pub fn link_to_neighbours_of(world: &mut World, e: Entity) {
     let Some(l) = world.get_mut::<Links>(e).map(|mut l| {
         l.linked_to_neighbours = true;
@@ -118,6 +122,7 @@ pub fn socketed_in_sphere(world: &mut World, centre: Vec3, radius: f32) -> Vec<E
 }
 
 /// port: BaseEntity.LinkToEntity — every free socket pair that `CanConnect`, linked both ways.
+#[crate::probe::hit]
 fn link_to_entity(world: &mut World, a: Entity, b: Entity) {
     if a == b {
         return;
@@ -154,6 +159,7 @@ fn add(world: &mut World, e: Entity, i: usize, to: (Entity, usize)) {
 }
 
 /// port: EntityLinkEx.ClearLinks — every connection undone on both sides; the links stay.
+#[crate::probe::hit]
 pub fn clear_links(world: &mut DeferredWorld, e: Entity) {
     let Some(mut links) = world
         .get_mut::<Links>(e)
@@ -174,6 +180,7 @@ pub fn clear_links(world: &mut DeferredWorld, e: Entity) {
 }
 
 /// port: BaseEntity.RefreshEntityLinks — after the entity moved or turned (BuildingBlock.DoRotation).
+#[crate::probe::hit]
 pub fn refresh_entity_links(world: &mut World, e: Entity) {
     clear_links(&mut DeferredWorld::from(&mut *world), e);
     link_to_neighbours_of(world, e);
@@ -181,6 +188,7 @@ pub fn refresh_entity_links(world: &mut World, e: Entity) {
 
 /// port: BaseEntity.FreeEntityLinks — on despawn (`DestroyShared`), plus
 /// `StabilityEntity.DoServerDestroy`'s `UpdateSurroundingEntities` (`super::queue`).
+#[crate::probe::hit]
 fn free_on_remove(mut world: DeferredWorld, ctx: bevy_ecs::lifecycle::HookContext) {
     super::queue::update_surrounding_entities_deferred(&mut world, ctx.entity);
     crate::building::skin::queue_neighbours_on_destroy(&mut world, ctx.entity);

@@ -43,6 +43,7 @@ pub fn channel(sub: &str) -> Option<Option<Channel>> {
 /// port: ConVar.Chat.sayImpl — admins and developers skip the rate limit; anyone else waits 1.5 s
 /// between messages, and each early one adds 2 s (kicked past 120 s). The wait resets when
 /// `sayAs` refuses the message.
+#[crate::probe::hit]
 pub fn say_impl(world: &mut World, conn: ConnId, player: Entity, ch: Channel, args: &str) {
     let now = world.resource::<SimTime>().seconds();
     let privileged = world
@@ -74,6 +75,7 @@ pub fn say_impl(world: &mut World, conn: ConnId, player: Entity, ch: Channel, ar
 /// trimmed, at most 128 chars, not a `/` or `\` command, rich text escaped; recorded (RCON) on
 /// any channel; global chat goes to every connection, team chat to the team's online members,
 /// clan chat through the clan backend (`clans::chat`).
+#[crate::probe::hit]
 fn say_as(world: &mut World, player: Entity, ch: Channel, message: &str) -> bool {
     let Some(p) = world.get::<Player>(player) else {
         return false;
@@ -133,6 +135,7 @@ fn say_as(world: &mut World, player: Entity, ch: Channel, message: &str) -> bool
 
 /// port: RelationshipManager.FindPlayersTeam + PlayerTeam.GetOnlineMemberConnections — `None`
 /// without a team; members in team order that are active and connected.
+#[crate::probe::hit]
 fn team_connections(world: &World, userid: u64) -> Option<Vec<ConnId>> {
     let team = crate::teams::find(world, world.get_resource::<crate::teams::Teams>()?.players_team(userid)?)?;
     Some(
@@ -146,6 +149,7 @@ fn team_connections(world: &World, userid: u64) -> Option<Vec<ConnId>> {
 
 /// port: Chat.GetNameColor — owners and moderators (`ServerUsers` group) green, developers
 /// orange, everyone else blue.
+#[crate::probe::hit]
 pub fn name_color(group: UserGroup, developer: bool) -> &'static str {
     match (developer, group) {
         (true, _) => "#fa5",

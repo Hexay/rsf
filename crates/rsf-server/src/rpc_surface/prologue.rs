@@ -19,6 +19,7 @@ pub fn of(key: &str) -> Option<Proceeds> {
 
 /// port: PlayerInventory.UpdateAccessoryOnItem's `msg.player.IsWounded() ||
 /// baseEntity.IsTransferring()` return (no transfers here).
+#[crate::probe::hit]
 fn not_wounded(world: &World, player: Entity, _target: Entity) -> bool {
     !world.get::<Player>(player).is_some_and(|p| p.has(crate::combat::wounded::WOUNDED))
 }

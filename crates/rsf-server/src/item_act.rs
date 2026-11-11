@@ -39,6 +39,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
 
 /// port: Food.Consume — the attack clock first (`repeatDelay / 2`), then the item's
 /// `ItemModConsume.DoAction` for its owner, without `CanDoAction`.
+#[crate::probe::hit]
 fn food_consume(world: &mut World, food: Entity) {
     if has_attack_cooldown(world, food) {
         return;

@@ -78,6 +78,7 @@ fn v(p: &rsf_proto::generated::unityengine::Vector3) -> PVec3 {
 impl HitInfo {
     /// port: HitInfo.LoadFromAttack(Attack,bool) (server side). Parented attacks (src/dst
     /// parent ids) are not transformed: nothing in M2 parents a player or a gather target.
+    #[crate::probe::hit]
     pub fn load_from_attack(world: &World, attack: &Attack) -> Self {
         let mut h = HitInfo {
             point_start: v(&attack.point_start),
@@ -105,6 +106,7 @@ impl HitInfo {
     }
 
     /// port: HitInfo.Init(BaseEntity,BaseEntity,DamageType,float,Vector3)
+    #[crate::probe::hit]
     pub fn new_damage(
         initiator: Option<Entity>,
         target: Entity,
@@ -125,6 +127,7 @@ impl HitInfo {
     }
 
     /// port: HitInfo.attackNormal
+    #[crate::probe::hit]
     pub fn attack_normal(&self) -> PVec3 {
         normalized(self.point_end - self.point_start)
     }
@@ -132,12 +135,14 @@ impl HitInfo {
     /// port: HitInfo.PositionOnRay — a melee hit has no projectile: `Ray.ClosestPoint`. `new Ray`
     /// normalises the already-normalised `attackNormal` again; p3→p4 in melee LOS is rounding-sized,
     /// so its direction (and a mesh hit) hangs on those bits.
+    #[crate::probe::hit]
     pub fn position_on_ray(&self, p: PVec3) -> PVec3 {
         let dir = normalized(self.attack_normal());
         self.point_start + dir * dot_managed(p - self.point_start, dir)
     }
 
     /// port: HitInfo.IsNaNOrInfinity — the vectors a melee hit carries.
+    #[crate::probe::hit]
     pub fn is_nan_or_infinity(&self) -> bool {
         [
             self.point_start,

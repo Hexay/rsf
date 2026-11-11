@@ -58,6 +58,7 @@ fn large_vehicle_ok(cx: &Cx, m: &SocketModDef, place: &Placement, applies: bool)
 
 /// port: SocketMod_SphereCheck.DoCheck (no monument data: `requireMonument` finds none).
 #[allow(clippy::too_many_arguments)]
+#[crate::probe::hit]
 pub fn sphere_check(
     cx: &Cx,
     m: &SocketModDef,
@@ -101,6 +102,7 @@ pub fn sphere_check(
 
 /// port: SocketMod_AreaCheck.DoCheck(ref Placement) — an OBB overlap; a parenting placement
 /// records finding its parent.
+#[crate::probe::hit]
 pub fn area_check(
     cx: &Cx,
     m: &SocketModDef,

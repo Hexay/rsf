@@ -29,6 +29,7 @@ pub struct Fall {
 
 /// port: BasePlayer.SetServerFall — on: the flag and the invoke (first run this step), falling
 /// at `estimatedVelocity.y`; off: both cancelled.
+#[crate::probe::hit]
 pub fn set_server_fall(world: &mut World, e: Entity, on: bool) {
     let now = world.resource::<crate::sim::SimTime>().seconds();
     let vy = super::estimated::get(world, e).velocity.y;
@@ -60,6 +61,7 @@ pub fn update(world: &mut World) {
 }
 
 /// port: BasePlayer.ServerFall
+#[crate::probe::hit]
 fn server_fall(world: &mut World, e: Entity, now: f32) {
     let Some(p) = world.get::<Player>(e) else { return };
     let incapacitated = p.has(crate::combat::wounded::INCAPACITATED);
@@ -151,6 +153,7 @@ fn land(world: &mut World, e: Entity) {
 
 /// port: BasePlayer.MovePosition(newPos, forceUpdateTriggers: false) — `NetworkPositionTick`
 /// sends one EntityPosition and starts the 5 s group invoke (`TryScheduleUpdateNetworkGroup`).
+#[crate::probe::hit]
 fn move_position(world: &mut World, e: Entity, to: PVec3, now: f32) {
     if let Some(mut ah) = world.get_mut::<super::antihack::AntiHack>(e) {
         ah.state.teleport(to);

@@ -21,6 +21,7 @@ fn is(world: &World, e: Entity, t: &str) -> bool {
 }
 
 /// port: SiegeTower.GetDoors — its door children, in net id order.
+#[crate::probe::hit]
 pub fn doors(world: &mut World, tower: Entity) -> Vec<Entity> {
     if !is(world, tower, "SiegeTower") {
         return Vec::new();
@@ -30,6 +31,7 @@ pub fn doors(world: &mut World, tower: Entity) -> Vec<Entity> {
 }
 
 /// port: SiegeTowerDoor.Hurt — the door's tower (`HasParent() && tower != null`).
+#[crate::probe::hit]
 pub fn tower_of(world: &World, door: Entity) -> Option<Entity> {
     if !is(world, door, "SiegeTowerDoor") {
         return None;
@@ -39,6 +41,7 @@ pub fn tower_of(world: &World, door: Entity) -> Option<Entity> {
 
 /// port: SiegeTower.ProtectedHurt / SiegeTowerDoor.ProtectedHurt — `HitEntity` = it, then
 /// `BaseCombatEntity.Hurt`. Whether it died.
+#[crate::probe::hit]
 pub fn protected_hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> bool {
     info.hit_entity = Some(e);
     base_hurt(world, e, info, |w, i| scale_damage(w, e, i))
@@ -46,6 +49,7 @@ pub fn protected_hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> bool 
 
 /// port: BaseSiegeWeapon.DecayTick past its 5 min use gate: `Hurt(MaxHealth × 1/600, Decay)`,
 /// a tenth indoors.
+#[crate::probe::hit]
 pub fn decay_tick(world: &mut World, e: Entity, outside: bool, max_health: f32) {
     let mut num = 1.0 / OUTSIDE_DECAY_MINUTES;
     if !outside {

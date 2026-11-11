@@ -25,6 +25,7 @@ pub struct Growable {
 }
 
 /// port: GrowableGeneEncoding.Set — five bits per slot.
+#[crate::probe::hit]
 fn set_gene(storage: i32, slot: i32, value: i32) -> i32 {
     let shift = slot * 5;
     (storage & !(31 << shift)) | (value << shift)
@@ -32,11 +33,13 @@ fn set_gene(storage: i32, slot: i32, value: i32) -> i32 {
 
 /// port: GrowableGenes.GenerateRandom — six slots, previous = current (`firstSet`).
 // TODO: the weights are `PlantProperties.Genes` (base + per-slot), not baked; uniform here.
+#[crate::probe::hit]
 pub fn generate_random(rng: &mut impl Draw) -> i32 {
     (0..6).fold(0, |g, slot| set_gene(g, slot, rng.range_int(0, GENE_TYPES)))
 }
 
 /// port: GrowableGeneEncoding.DecodeIntToGenes (+ previous): an item's instance data.
+#[crate::probe::hit]
 pub fn from_instance_data(data_int: i32) -> Growable {
     Growable {
         state: STATE_SEED,
@@ -46,6 +49,7 @@ pub fn from_instance_data(data_int: i32) -> Growable {
 }
 
 /// port: GrowableEntity.ServerInit (the state part) — Seed, random genes.
+#[crate::probe::hit]
 pub fn server_init(world: &mut World) -> Growable {
     let mut rng = rand::take(world, GENERATE_RANDOM);
     let genes = generate_random(&mut rng);
@@ -62,6 +66,7 @@ pub const RPC_REQUEST_QUALITY_UPDATE: u32 = 232_075_937;
 
 /// port: GrowableEntity.RPC_RequestQualityUpdate — `MaxDistance(3)`; `RPC_ReceiveQualityUpdate`
 /// to the asker with the qualities (0: not modelled). `false` when the target is no growable.
+#[crate::probe::hit]
 pub fn request_quality_update(world: &mut World, player: Entity, target: Entity) -> bool {
     if world.get::<Growable>(target).is_none() {
         return false;
@@ -94,6 +99,7 @@ pub fn request_quality_update(world: &mut World, player: Entity, target: Entity)
 }
 
 /// port: GrowableEntity.Save (network branch) — no age, yield or qualities yet.
+#[crate::probe::hit]
 pub fn save_growable(g: &Growable, msg: &mut ProtoEntity) {
     msg.growable_entity = Some(Box::new(ProtoGrowable {
         state: g.state,

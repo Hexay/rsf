@@ -45,6 +45,7 @@ fn leader(world: &World, e: Entity) -> Option<Entity> {
 }
 
 /// port: LivestockAnimal.CanLead (`IsSoreAt` is not ported: never sore).
+#[crate::probe::hit]
 fn can_lead(world: &World, player: Entity, e: Entity) -> bool {
     !player_dead(world, player)
         && !animal_dead(world, e)
@@ -53,6 +54,7 @@ fn can_lead(world: &World, player: Entity, e: Entity) -> bool {
 }
 
 /// port: LivestockAnimal.TryLead
+#[crate::probe::hit]
 pub fn try_lead(world: &mut World, player: Entity, e: Entity, wants: bool) -> bool {
     let leading = flags::has(world, e, LEADING);
     if wants && !can_lead(world, player, e) {
@@ -76,6 +78,7 @@ pub fn try_lead(world: &mut World, player: Entity, e: Entity, wants: bool) -> bo
 }
 
 /// port: LivestockAnimal.StopLeading (`ReleaseLeaderSpeed`: no player modifiers).
+#[crate::probe::hit]
 pub fn stop_leading(world: &mut World, e: Entity) {
     set_networked_flag(world, e, LEADING, false);
     super::sync::set_leading(world, e, 0);
@@ -83,6 +86,7 @@ pub fn stop_leading(world: &mut World, e: Entity) {
 
 /// port: LivestockAnimal.Load's `fromDisk && IsLeading → StopLeading`, before any viewer (the
 /// record's flags directly: `Prefabs` is out of the world during the load).
+#[crate::probe::hit]
 pub fn load(world: &mut World, e: Entity) {
     {
         let Some(mut r) = world.get_mut::<crate::entity::saved::Restored>(e) else { return };
@@ -94,10 +98,12 @@ pub fn load(world: &mut World, e: Entity) {
 
 /// port: LivestockAnimal.OnGrabbedBy — all FSM: the mother's `OnGrabbedAtDependent`, the senses'
 /// target, `Provoke` (herd distress) or `Spook`; their effects come with the pinned herd decisions.
+#[crate::probe::hit]
 pub fn on_grabbed_by(_world: &mut World, _player: Entity, _e: Entity) {}
 
 /// port: LivestockAnimal.TickLead — the lead breaks when the leader is gone, dead or asleep, or
 /// farther than `leadBreakDistance`.
+#[crate::probe::hit]
 pub fn tick_lead(world: &mut World, e: Entity) {
     if !flags::has(world, e, LEADING) {
         return;

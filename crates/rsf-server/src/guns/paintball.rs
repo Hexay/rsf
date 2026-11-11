@@ -27,6 +27,7 @@ fn paintball_color(world: &World, player: Entity) -> i32 {
 /// port: PaintballGun.OnHeldChanged — drawn (`Deployed`) with an owner: the item's
 /// `instanceData.dataInt` = the owner's colour, `MarkDirty`, then
 /// `ClientRPC_ReceivePaintballColorChanged(int)` to the network group.
+#[crate::probe::hit]
 pub fn on_held_changed(world: &mut World, e: Entity) {
     let Some(h) = world.get::<Held>(e) else { return };
     let (held, uid) = (h.flags & entity_flags::HELD != 0, h.item_uid);

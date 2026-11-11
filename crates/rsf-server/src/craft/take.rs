@@ -10,6 +10,7 @@ use crate::truth::ItemDefinitions;
 pub const CRAFT_CONTAINERS: [usize; 2] = [MAIN, BELT];
 
 /// port: ItemCrafter.DoesHaveUsableItem → ItemContainer.GetAmount (redirects allowed)
+#[crate::probe::hit]
 pub fn usable_amount(c: &Containers, defs: &ItemDefinitions, itemid: i32) -> i32 {
     CRAFT_CONTAINERS
         .iter()
@@ -18,6 +19,7 @@ pub fn usable_amount(c: &Containers, defs: &ItemDefinitions, itemid: i32) -> i32
 }
 
 /// port: ItemCrafter.DoesHaveOKConditionItem → ItemContainer.GetOkConditionAmount
+#[crate::probe::hit]
 pub fn ok_condition_amount(c: &Containers, defs: &ItemDefinitions, itemid: i32) -> i32 {
     CRAFT_CONTAINERS
         .iter()
@@ -26,6 +28,7 @@ pub fn ok_condition_amount(c: &Containers, defs: &ItemDefinitions, itemid: i32) 
 }
 
 /// port: ItemCrafter.CollectIngredient — main, then belt, until the amount is met.
+#[crate::probe::hit]
 pub fn collect_ingredient(
     c: &mut Containers,
     defs: &ItemDefinitions,

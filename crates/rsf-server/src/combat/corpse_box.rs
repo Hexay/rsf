@@ -27,6 +27,7 @@ fn xyz(v: &Value) -> Option<Vec3> {
 
 /// port: BaseCorpse.SetupRigidBody — a root without a collider gets a BoxCollider of the ragdoll's
 /// `primaryBody` box: `size × 2` (so the half extents are the source's size), the same centre.
+#[crate::probe::hit]
 pub fn parse(json: &str) -> Result<HashMap<u32, CorpseBox>, String> {
     let v: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
     let mut out = HashMap::new();

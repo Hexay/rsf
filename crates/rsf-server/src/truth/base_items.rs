@@ -18,6 +18,7 @@ pub struct Cookable {
 
 impl Cookable {
     /// port: CookableItemInfo.CanBeCookedByAtTemperature
+    #[crate::probe::hit]
     pub fn can_be_cooked_at(&self, temperature: f32) -> bool {
         temperature > self.low_temp as f32 && temperature < self.high_temp as f32
     }

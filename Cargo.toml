@@ -5,7 +5,7 @@ members = [
     "crates/rsf-client", "crates/rsf-server", "crates/rsf-physics", "crates/rsf-antihack",
     "crates/rsf-assets", "crates/rsf-map", "crates/rsf-game", "crates/rsf-port", "mods/hello", "tools/protogen", "tools/capdiff",
     "tools/replay", "tools/fidelity", "tools/shader-oracle", "tools/placebake", "tools/bench",
-    "tools/fuzz", "tools/botfarm",
+    "tools/fuzz", "tools/botfarm", "tools/porttags",
 ]
 # Its own workspace (C++ PhysX build); rsf-server's `physx` feature path-depends on it.
 exclude = ["crates/rsf-physx"]
@@ -17,6 +17,7 @@ default-members = [
     "tools/capdiff",
     "tools/replay",
     "tools/botfarm",
+    "tools/porttags",
 ]
 
 [workspace.package]

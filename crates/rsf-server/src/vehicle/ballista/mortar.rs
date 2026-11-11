@@ -43,6 +43,7 @@ fn aiming_pitch(world: &World, e: Entity, gun: &Gun) -> f32 {
 }
 
 /// port: Mortar.GetPitch01 — the aim's pitch within `pitchClamp`, 0..1.
+#[crate::probe::hit]
 fn pitch01(world: &World, e: Entity, gun: &Gun) -> f32 {
     let p = probe::call(world, "Mortar.GetPitch01", |w| pose::probe_site(w, e, vec![("this.aimDir", gun.aim_dir.into())]));
     let (lo, hi) = gun.def.fields.pitch_clamp;
@@ -58,6 +59,7 @@ fn desired_distance(world: &World, e: Entity, gun: &Gun) -> f32 {
 }
 
 /// port: Mortar.GetRandomFireOffset — `[sideways, along]` metres, two draws.
+#[crate::probe::hit]
 fn random_fire_offset(world: &mut World, e: Entity, gun: &Gun) -> [f32; 2] {
     let p = probe::call(world, "Mortar.GetRandomFireOffset", |w| pose::probe_site(w, e, vec![]));
     let t = pitch01(world, e, gun);
@@ -87,6 +89,7 @@ fn destination(world: &World, e: Entity, gun: &Gun, offset: f32) -> Vec3 {
 
 /// port: Mortar.GetRequiredVelocity — the launch speed landing the `AmmoPrefab` shell at the
 /// aim's distance plus `offset`, at least the shell's own speed along the fire point.
+#[crate::probe::hit]
 fn required_velocity(world: &World, e: Entity, gun: &Gun, (pos, fwd): (Vec3, Vec3), offset: f32) -> f32 {
     let p = probe::call(world, "Mortar.GetRequiredVelocity", |w| pose::probe_site(w, e, vec![("distanceOffset", offset.into())]));
     let sp = gun.def.fields.ammo_prefab.as_deref().and_then(|a| server_projectile(world, prefab_id(world, a)?));
@@ -101,6 +104,7 @@ fn required_velocity(world: &World, e: Entity, gun: &Gun, (pos, fwd): (Vec3, Vec
 
 /// port: Mortar.CalculateDesiredLaunchVelocity — the speed along `aim` (plus `initial`) whose
 /// ballistic arc under `gravity_modifier` reaches `target`; 0 when none does.
+#[crate::probe::hit]
 pub fn calculate_desired_launch_velocity(
     world: &World,
     from: Vec3,
@@ -172,6 +176,7 @@ fn launch_velocity(from: Vec3, target: Vec3, aim: Vec3, initial: Vec3, gravity_m
 
 /// port: Mortar.ApplyLateralCurve — the sideways `offset` reached over the flight to the aim's
 /// distance, as a constant acceleration across the fire point's flat forward.
+#[crate::probe::hit]
 fn apply_lateral_curve(world: &mut World, e: Entity, gun: &Gun, shell: Entity, offset: f32, speed: f32, fwd: Vec3) {
     let _p = probe::call(world, "Mortar.ApplyLateralCurve", |w| {
         pose::probe_site(w, e, vec![("lateralOffset", offset.into()), ("forwardSpeed", speed.into())])
@@ -209,6 +214,7 @@ pub fn lateral_curve(fwd: Vec3, offset: f32, speed: f32, distance: impl FnOnce()
 
 /// port: Mortar.Fire — the spread drawn, the launch speed for it, the loaded shell's projectile
 /// fired from the fire point; then the shot's resets, the condition loss, the sideways curve.
+#[crate::probe::hit]
 pub(super) fn fire(world: &mut World, e: Entity, player: Entity) {
     let Some(gun) = world.get::<Gun>(e).cloned() else { return };
     let fp = fire_point(world, e, &gun);
@@ -241,6 +247,7 @@ fn hurt_self(world: &mut World, e: Entity, amount: f32) {
 
 /// port: Mortar.ApplyServerPitchRecoil — the aim's pitch lifted by a `shotPitchRecoilMinMax`
 /// draw within `pitchClamp`, synced at once.
+#[crate::probe::hit]
 pub fn apply_server_pitch_recoil(world: &mut World, e: Entity) {
     let Some(gun) = world.get::<Gun>(e).cloned() else { return };
     let _p = probe::call(world, "Mortar.ApplyServerPitchRecoil", |w| pose::probe_site(w, e, vec![("this.aimDir", gun.aim_dir.into())]));

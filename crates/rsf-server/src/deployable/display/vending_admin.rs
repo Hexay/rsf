@@ -17,6 +17,7 @@ use crate::truth::ItemDefinitions;
 const MAX_SELL_ORDERS: usize = 7;
 
 /// port: VendingMachine.SV_RequestPurchaseData — `CL_ReceivePurchaseData(category, history)`.
+#[crate::probe::hit]
 pub fn request_purchase_data(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !can_player_admin(world, rpc.target, rpc.player) {
         return Ok(());
@@ -32,6 +33,7 @@ pub fn request_purchase_data(world: &mut World, rpc: &Rpc) -> Result<(), RpcErro
 }
 
 /// port: VendingMachine.SV_RequestLongTermData — `CL_ReceiveLongTermData(stats)`.
+#[crate::probe::hit]
 pub fn request_long_term_data(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if can_player_admin(world, rpc.target, rpc.player) {
         let proto = VendingMachineLongTermStats::default().to_bytes().unwrap_or_default();
@@ -43,6 +45,7 @@ pub fn request_long_term_data(world: &mut World, rpc: &Rpc) -> Result<(), RpcErr
 /// port: VendingMachine.RPC_AddSellOrder → AddSellOrder — at most 7 orders (error toast);
 /// skins only in skin mode; both items must exist; amounts clamped; `ClearPendingOrder`,
 /// `SendNetworkUpdate`. Stock levels (`RefreshSellOrderStockLevel`) are not computed.
+#[crate::probe::hit]
 pub fn add_sell_order(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let vm = rpc.target;
     if !can_player_admin(world, vm, rpc.player) {
@@ -84,6 +87,7 @@ pub fn add_sell_order(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: VendingMachine.RPC_DeleteSellOrder
+#[crate::probe::hit]
 pub fn delete_sell_order(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let vm = rpc.target;
     if !can_player_admin(world, vm, rpc.player) {
@@ -102,6 +106,7 @@ pub fn delete_sell_order(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: VendingMachine.RPC_DeleteAllSellOrders
+#[crate::probe::hit]
 pub fn delete_all_sell_orders(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let vm = rpc.target;
     if !can_player_admin(world, vm, rpc.player) {
@@ -116,6 +121,7 @@ pub fn delete_all_sell_orders(world: &mut World, rpc: &Rpc) -> Result<(), RpcErr
 }
 
 /// port: VendingMachine.RPC_MoveSellOrder
+#[crate::probe::hit]
 pub fn move_sell_order(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let vm = rpc.target;
     if !can_player_admin(world, vm, rpc.player) {
@@ -137,6 +143,7 @@ pub fn move_sell_order(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: VendingMachine.RPC_Broadcast — `Reserved4` (SendNetworkUpdate).
+#[crate::probe::hit]
 pub fn broadcast(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let on = rpc.read().bool().or_kick(rpc)?;
     if can_player_admin(world, rpc.target, rpc.player) {
@@ -146,6 +153,7 @@ pub fn broadcast(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: VendingMachine.RPC_SetSkinMode — `Reserved9` (local) and `SendNetworkUpdate`.
+#[crate::probe::hit]
 pub fn set_skin_mode(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if can_player_admin(world, rpc.target, rpc.player) {
         let on = rpc.read().bool().or_kick(rpc)?;
@@ -156,6 +164,7 @@ pub fn set_skin_mode(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: VendingMachine.RPC_UpdateShopName — `String(32)`; `SendNetworkUpdate` either way.
+#[crate::probe::hit]
 pub fn update_shop_name(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let name = rpc.read().game_string(32).or_kick(rpc)?;
     if can_player_admin(world, rpc.target, rpc.player) {

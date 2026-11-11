@@ -49,12 +49,14 @@ fn owner_item_amount(world: &World, w: Entity) -> i32 {
 
 /// port: ThrownWeapon.DoValidationChecks — finite direction and scale, `ValidateEyePos` (no
 /// mounts, parents, water or helicopters).
+#[crate::probe::hit]
 fn validation_checks(world: &World, player: Entity, w: Entity, eye: PVec3, dir: PVec3, scale: f32) -> bool {
     dir.is_finite() && scale.is_finite() && validate_eye_pos(world, player, &short_name(world, w), eye, true)
 }
 
 /// port: ThrownWeapon.DoThrow (guard `IsActiveItem`) — args eye position, direction, throw scale
 /// (clamped 0..1), throw id; a read failure kicks "RPC Error in DoThrow".
+#[crate::probe::hit]
 pub fn do_throw(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> Result<(), NetError> {
     let mut r = NetReader::new(args);
     let eye = v3(&mut r)?;
@@ -87,6 +89,7 @@ pub fn do_throw(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> Re
 /// (`overrideAngle` when set), its velocity, spawned (with the throw result first for a
 /// predicted throw), the creator, then the attack cooldown. No tumble (no angular velocity).
 #[allow(clippy::too_many_arguments)]
+#[crate::probe::hit]
 fn do_throw_impl(world: &mut World, player: Entity, w: Entity, f: &ThrownFields, eye: PVec3, dir: PVec3, velocity: PVec3, throw_id: u32) -> Option<Entity> {
     let [ax, ay, az] = f.override_angle;
     let facing = if [ax, ay, az] == [0.0; 3] {
@@ -116,6 +119,7 @@ fn create(world: &mut World, f: &ThrownFields, pos: PVec3, rot: PVec3, velocity:
 
 /// port: ThrownWeapon.SpawnThrownEntity — a predicted throw (id ≠ 0) names its thrower and gets
 /// `Client_ThrowResult` before `Spawn` (ServerInit: the fuse, then the snapshot).
+#[crate::probe::hit]
 fn spawn_thrown(world: &mut World, e: Entity, player: Entity, throw_id: u32) {
     if throw_id != 0 {
         if let Some(mut x) = world.get_mut::<Explosive>(e) {
@@ -129,6 +133,7 @@ fn spawn_thrown(world: &mut World, e: Entity, player: Entity, throw_id: u32) {
 
 /// port: ThrownWeapon.SendThrowResult — `Client_ThrowResult(throwID, net id, position, velocity,
 /// angular velocity)` to the thrower; zeros for a refused throw.
+#[crate::probe::hit]
 fn send_throw_result(world: &mut World, player: Entity, throw_id: u32, e: Option<Entity>) {
     if throw_id == 0 {
         return;
@@ -157,6 +162,7 @@ fn send_throw_result(world: &mut World, player: Entity, throw_id: u32, e: Option
 /// port: ThrownWeapon.DoDrop (guard `IsActiveItem`) — args eye position, direction, throw id: a
 /// sphere probe 1.5 m ahead sticks an explosive to a building part it meets (`onlyDamageParent`
 /// on), anything else drops with the direction as its velocity.
+#[crate::probe::hit]
 pub fn do_drop(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> Result<(), NetError> {
     let mut r = NetReader::new(args);
     let eye = v3(&mut r)?;
@@ -203,6 +209,7 @@ fn stick_probe(world: &World, eye: PVec3, dir: PVec3) -> Option<(Entity, PVec3, 
 
 /// port: HeldEntity.UseItemAmount — the owner item loses `n`; spent, the weapon announces
 /// `Client_OnPreDestroyViaItemSpent` and goes with its item (`DestroyThis`). No ownership shares.
+#[crate::probe::hit]
 fn use_item_amount(world: &mut World, w: Entity, n: i32) {
     let (Some(player), Some(uid)) = (owner_player(world, w), world.get::<Held>(w).map(|h| h.item_uid)) else {
         return;

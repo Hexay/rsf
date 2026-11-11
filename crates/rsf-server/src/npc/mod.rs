@@ -51,6 +51,7 @@ pub fn restorable(info: &crate::truth::PrefabInfo) -> bool {
 
 /// port: BasePlayer.Save's `mortarCooldown` (`-GetNetworkTime` for a player that never fired a
 /// mortar), on every NPC snapshot.
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, time: f32, msg: &mut ProtoEntity) {
     if let Some(bp) = msg.base_player.as_mut().filter(|_| is(world, e)) {
         bp.mortar_cooldown = -time;

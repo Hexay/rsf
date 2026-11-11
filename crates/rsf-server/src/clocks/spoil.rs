@@ -37,6 +37,7 @@ fn arctic(world: &World, e: Entity) -> bool {
 /// port: FoodSpoilingWorkQueue.RefreshRefrigeration — a storage container is no
 /// `IFoodSpoilModifier`, so the multiplier is 0 in the arctic, else 1, and the flag follows it.
 /// True when the flag changed (vanilla's `MarkDirty`).
+#[crate::probe::hit]
 fn refresh_refrigeration(item: &mut Item, arctic: bool) -> bool {
     let changed = item.has_flag(REFRIGERATED) != arctic;
     if changed {
@@ -46,6 +47,7 @@ fn refresh_refrigeration(item: &mut Item, arctic: bool) -> bool {
 }
 
 /// port: ItemModFoodSpoiling.OnParentChanged — the food among `c`'s items, `e`'s storage.
+#[crate::probe::hit]
 pub fn refrigerate_food(world: &World, e: Entity, c: &mut ItemContainer) {
     let cold = arctic(world, e);
     let defs = world.resource::<ItemDefinitions>();
@@ -56,6 +58,7 @@ pub fn refrigerate_food(world: &World, e: Entity, c: &mut ItemContainer) {
 
 /// port: FoodSpoilingWorkQueue.DeductTimeFromFoodItem (`setDirty` false) — true when the
 /// refrigeration flag changed.
+#[crate::probe::hit]
 fn deduct(item: &mut Item, cold: bool, dt: f32) -> bool {
     if item.instance_data.is_none() {
         return false;
@@ -166,6 +169,7 @@ const MAX_PENDING: usize = 256;
 /// ours has not created yet (a pinned spawn, e.g. an egg, lands on the wire clock, the jobs on
 /// `Time.time`), applied in order once the item exists. Not ported: refrigerators
 /// (`IFoodSpoilModifier`) and the spoiled swap at 0.
+#[crate::probe::hit]
 pub fn spoil(world: &mut World, pending: &mut HashMap<u64, Vec<f32>>, jobs: &[(u64, f32)]) {
     if jobs.is_empty() && pending.is_empty() {
         return;

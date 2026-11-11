@@ -20,6 +20,7 @@ const DUD_LIFETIME: f32 = 1200.0;
 
 /// port: DudTimedExplosive.Explode — a dud (`Random.Range(0, 1) < dudChance`) fizzles, anything
 /// else explodes (`TimedExplosive.Explode`). No NPC throwers.
+#[crate::probe::hit]
 pub fn explode(world: &mut World, e: Entity) {
     let chance = world.get::<Explosive>(e).map_or(0.0, |x| x.dud_chance);
     let is_dud = fields(world, e).is_some_and(|f| f.dud.is_some());
@@ -31,6 +32,7 @@ pub fn explode(world: &mut World, e: Entity) {
 
 /// port: DudTimedExplosive.BecomeDud — the wick out (On off), the fizzle effect on it, removed
 /// after 1200 s. Its parents never move (no `syncPosition` parents yet), so it stays stuck.
+#[crate::probe::hit]
 pub fn become_dud(world: &mut World, e: Entity) {
     set_flag(world, e, flags::ON, false);
     if let Some(fx) = fields(world, e).and_then(|f| f.dud).and_then(|d| d.fizzle_effect) {
@@ -45,6 +47,7 @@ pub fn become_dud(world: &mut World, e: Entity) {
 /// port: DudTimedExplosive.RPC_Pickup (guard `MaxDistance(3)`) — nothing while the wick burns;
 /// stuck to something, half the time it relights (2.5–3 s); else `itemToGive` to the player
 /// and `Kill()`. The coin is thrown whether or not it is stuck. No item ownership shares yet.
+#[crate::probe::hit]
 pub fn rpc_pickup(world: &mut World, player: Entity, e: Entity) {
     if !max_distance(world, e, player, 3.0) {
         tracing::debug!(target: "rsf_server::validate", "RPC_Pickup: MaxDistance(3) failed");

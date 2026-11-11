@@ -52,6 +52,7 @@ pub fn ranges(f: &OvenFields) -> (i32, i32, i32) {
 }
 
 /// port: BaseOven.IsBurnableItem
+#[crate::probe::hit]
 pub fn is_burnable(defs: &ItemDefinitions, f: &OvenFields, item: &Item) -> bool {
     let Some(d) = defs.get(item.itemid) else {
         return false;
@@ -61,6 +62,7 @@ pub fn is_burnable(defs: &ItemDefinitions, f: &OvenFields, item: &Item) -> bool 
 }
 
 /// port: BaseOven.IsMaterialInput — cookable within `[lowTemp, highTemp]`.
+#[crate::probe::hit]
 fn is_material_input(defs: &ItemDefinitions, f: &OvenFields, item: &Item) -> bool {
     let t = cooking_temperature(f);
     defs.get(item.itemid)
@@ -83,6 +85,7 @@ fn material_outputs(defs: &ItemDefinitions, t: f32) -> HashSet<i32> {
 }
 
 /// port: BaseOven.IsOutputItem — a material output, or the fuel's byproduct.
+#[crate::probe::hit]
 pub fn is_output_item(world: &mut World, f: &OvenFields, item: &Item) -> bool {
     let t = cooking_temperature(f);
     let key = t.to_bits();
@@ -104,6 +107,7 @@ pub fn is_output_item(world: &mut World, f: &OvenFields, item: &Item) -> bool {
 }
 
 /// port: BaseOven.GetAllowedSlots — `(min, max)` inclusive.
+#[crate::probe::hit]
 pub fn allowed_slots(world: &mut World, f: &OvenFields, item: &Item) -> Option<(i32, i32)> {
     let (input, output, end) = ranges(f);
     if is_burnable(world.resource::<ItemDefinitions>(), f, item) {
@@ -117,6 +121,7 @@ pub fn allowed_slots(world: &mut World, f: &OvenFields, item: &Item) -> Option<(
 
 /// port: BaseOven.ItemFilter — never slot -1; outputs refused from players; within the item's
 /// allowed slots.
+#[crate::probe::hit]
 pub fn item_filter(world: &mut World, f: &OvenFields, item: &Item, slot: i32, by_player: bool) -> bool {
     if slot == -1 || (by_player && is_output_item(world, f, item)) {
         return false;
@@ -125,6 +130,7 @@ pub fn item_filter(world: &mut World, f: &OvenFields, item: &Item, slot: i32, by
 }
 
 /// port: BaseOven.GetIdealSlot — the first empty or stackable slot of the allowed range; -1.
+#[crate::probe::hit]
 pub fn ideal_slot(world: &mut World, f: &OvenFields, c: &ItemContainer, item: &Item) -> i32 {
     let Some((lo, hi)) = allowed_slots(world, f, item) else {
         return -1;
@@ -138,6 +144,7 @@ pub fn ideal_slot(world: &mut World, f: &OvenFields, c: &ItemContainer, item: &I
 }
 
 /// port: Item.CanStack (what an oven's items can differ in: id, uid, skin, full condition).
+#[crate::probe::hit]
 pub fn can_stack(a: &Item, b: &Item) -> bool {
     let full = |i: &Item| i.condition.is_none_or(|(c, m)| c == m);
     a.uid != b.uid
@@ -158,6 +165,7 @@ fn container(world: &World, e: Entity) -> Option<&ItemContainer> {
 }
 
 /// port: BaseOven.FindBurnable — the first burnable in `itemList` order.
+#[crate::probe::hit]
 pub fn find_burnable(world: &World, e: Entity, f: &OvenFields) -> Option<u64> {
     let defs = world.resource::<ItemDefinitions>();
     container(world, e)?
@@ -169,6 +177,7 @@ pub fn find_burnable(world: &World, e: Entity, f: &OvenFields) -> Option<u64> {
 
 /// port: BaseOven.UpdateIsCooking — `Reserved10` = on with input items; `SendNetworkUpdate_Flags`
 /// every time.
+#[crate::probe::hit]
 pub fn update_is_cooking(world: &mut World, e: Entity) {
     let Some(f) = fields(world, e) else {
         return;
@@ -184,6 +193,7 @@ pub fn update_is_cooking(world: &mut World, e: Entity) {
 
 /// port: BaseOven.StartCooking — with a burnable: the container at the cooking temperature,
 /// into the cook queue (`lastCookUpdate = 0`), `On` (SendNetworkUpdate), `UpdateIsCooking`.
+#[crate::probe::hit]
 pub fn start_cooking(world: &mut World, e: Entity) {
     let Some(f) = fields(world, e) else {
         return;
@@ -205,6 +215,7 @@ pub fn start_cooking(world: &mut World, e: Entity) {
 
 /// port: BaseOven.StopCooking — 15° again, every item's OnFire (else Cooking) cleared, out of
 /// the queue, `On`/`Reserved10` off (`SendNetworkUpdate_Flags` when changed).
+#[crate::probe::hit]
 pub fn stop_cooking(world: &mut World, e: Entity) {
     let mut cleared = false;
     if let Some(mut c) = world.get_mut::<LootInventory>(e) {
@@ -236,6 +247,7 @@ pub fn stop_cooking(world: &mut World, e: Entity) {
 
 /// port: BaseOven.SVSwitch (guard `MaxDistance(3)`) — `Bit on`; a lock without permission
 /// toasts "Container locked".
+#[crate::probe::hit]
 pub fn sv_switch(world: &mut World, player: Entity, e: Entity, on: bool) {
     if on == is_on(world, e) {
         return;
@@ -259,6 +271,7 @@ pub fn sv_switch(world: &mut World, player: Entity, e: Entity, on: bool) {
 
 /// port: BaseOven.ServerInit + OnInventoryFirstCreated + PostServerLoad — capacity
 /// `fuel + input + output`; a new oven gets its `startupContents`; a restored lit one cooks.
+#[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity, restored: bool) {
     let Some(f) = fields(world, e) else {
         return;
@@ -282,6 +295,7 @@ pub fn server_init(world: &mut World, e: Entity, restored: bool) {
 }
 
 /// port: BaseOven.Save — `baseOven {cookSpeed}` for the network only (visual food items: TODO).
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, for_disk: bool, msg: &mut ProtoEntity) {
     if for_disk {
         msg.base_oven = None;

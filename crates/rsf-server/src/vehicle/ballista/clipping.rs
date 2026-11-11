@@ -14,6 +14,7 @@ const CLIP_MASK: i32 = 1_210_122_497;
 /// port: BaseMountable.IsSeatClipping(BaseMountable) — a sphere at the eye (HeadOnly) or a capsule
 /// eye → seat, pulled back 0.2 short of its radius toward the seat. A dump without the eye node
 /// (`BallistaNodes::eye`) cannot check: false.
+#[crate::probe::hit]
 pub fn is_seat_clipping(world: &World, e: Entity, gun: &Gun) -> bool {
     crate::vehicle::clipping::probed(world, e, e, gun.def.fields.clipping.checks, || clipping(world, e, gun))
 }

@@ -73,6 +73,7 @@ fn administrate(
 }
 
 /// port: BuildingPrivlidge.AddAuthorize — `UInt64 targetPlayerId` (read after the gates).
+#[crate::probe::hit]
 fn add_authorize(
     world: &mut World,
     player: Entity,
@@ -112,6 +113,7 @@ fn holds_hammer(world: &World, player: Entity) -> bool {
 /// port: BuildingPrivlidge.RPC_Rotate — `CanBuild` while holding a hammer (no lock, storage
 /// adaptor or monitor exists here): turned to face back (`LookRotation(-forward, up)`),
 /// `SendNetworkUpdate`, the deployable's place effect.
+#[crate::probe::hit]
 fn rotate(world: &mut World, player: Entity, target: Entity) {
     let locked = crate::base::slots::get_lock(world, target)
         .is_some_and(|l| crate::base::flags::has(world, l, crate::base::flags::LOCKED));

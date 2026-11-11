@@ -17,6 +17,7 @@ use crate::users::{ServerUsers, UserGroup};
 use crate::world::WorldInfo;
 
 /// port: Network.Server.OnNewConnection(Connection) —per-IP limit, then RequestUserInformation.
+#[crate::probe::hit]
 pub fn on_new_connection(world: &mut World, conn: ConnId, addr: SocketAddr) {
     let now = world.resource::<crate::sim::SimTime>().now;
     let e = world.spawn(Connection::new(conn, addr, now)).id();
@@ -38,6 +39,7 @@ pub fn on_new_connection(world: &mut World, conn: ConnId, addr: SocketAddr) {
 
 /// port: ServerMgr.OnGiveUserInformation — `raw` is the undecoded packet: the state check comes
 /// before any read, and a read failure is "Invalid Packet: User Information" as vanilla's catch.
+#[crate::probe::hit]
 pub fn on_give_user_information(world: &mut World, conn: ConnId, raw: &[u8]) {
     let Some(c) = connection(world, conn) else {
         return;
@@ -96,6 +98,7 @@ pub fn on_give_user_information(world: &mut World, conn: ConnId, raw: &[u8]) {
 
 /// port: ConnectionAuth.OnNewConnection — the synchronous checks, then `AuthorisationRoutine`
 /// (`auth::routine`).
+#[crate::probe::hit]
 pub fn connection_auth_on_new_connection(world: &mut World, conn: ConnId) {
     let Some(mut c) = connection_mut(world, conn) else {
         return;
@@ -136,11 +139,13 @@ fn ban_reason(world: &mut World, userid: u64) -> Option<String> {
 }
 
 /// port: ConnectionAuth.Reject
+#[crate::probe::hit]
 pub fn reject(world: &mut World, conn: ConnId, reason: &str) {
     reject_private(world, conn, reason, None);
 }
 
 /// port: ConnectionAuth.Reject — `private` is logged instead of the reason the client gets.
+#[crate::probe::hit]
 pub fn reject_private(world: &mut World, conn: ConnId, reason: &str, private: Option<&str>) {
     tracing::info!("{conn:?} Rejecting connection - {}", private.unwrap_or(reason));
     kick(world, conn, reason);
@@ -148,6 +153,7 @@ pub fn reject_private(world: &mut World, conn: ConnId, reason: &str, private: Op
 
 /// port: ConnectionAuth.Approve — after the post-auth checks, `ConnectionQueue.Join`; M1 has no
 /// queue or slot limit, so it is `JoinGame` at once (TODO queue).
+#[crate::probe::hit]
 pub fn approve(world: &mut World, conn: ConnId) {
     let Some(userid) = connection(world, conn).map(|c| c.user.userid) else {
         return;
@@ -167,6 +173,7 @@ pub fn approve(world: &mut World, conn: ConnId) {
 }
 
 /// port: ServerMgr.JoinGame — Approved, then `connected`. Encryption is always 0: no EAC.
+#[crate::probe::hit]
 pub fn join_game(world: &mut World, conn: ConnId) {
     let approval = approval(
         world.resource::<ServerConfig>(),
@@ -213,6 +220,7 @@ pub fn approval(cfg: &ServerConfig, w: &WorldInfo) -> Approval {
 }
 
 /// port: ServerMgr.ReadDisconnectReason
+#[crate::probe::hit]
 pub fn read_disconnect_reason(world: &World, conn: ConnId, reason: &str) {
     if !reason.is_empty() && connection(world, conn).is_some() {
         tracing::info!("{conn:?} disconnecting: {}", sanitize(reason, 4096, false));

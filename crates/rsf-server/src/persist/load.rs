@@ -63,6 +63,7 @@ fn register_container(ids: &mut NetIds, c: &ProtoContainer) {
 
 /// port: Item.Load / ItemContainer.Load — `Net.sv.RegisterUID` of every item and container in
 /// the record, so new uids follow them too.
+#[crate::probe::hit]
 pub fn register_uids(ids: &mut NetIds, e: &ProtoEntity) {
     for c in containers(e) {
         register_container(ids, c);
@@ -112,6 +113,7 @@ fn is_staged(world: &World, e: Entity) -> bool {
 /// resource's saved health (ResourceEntity.Load; a staged one restarts full), health clamped to
 /// the grade's max (BaseCombatEntity.PostServerLoad), a siege gun's first turn
 /// (`vehicle::ballista::post_load`). Then the records go.
+#[crate::probe::hit]
 pub fn post_load(world: &mut World) {
     let mut es: Vec<(u64, Entity)> = world
         .query_filtered::<(Entity, &Networkable), With<SavedRecord>>()

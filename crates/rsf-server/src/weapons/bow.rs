@@ -12,6 +12,7 @@ pub const BOW_RELOAD: u32 = 4_228_048_190;
 /// port: BowWeapon.BowReload (guard `IsActiveItem`) — `TryReloadMagazine(owner.inventory)`: no
 /// reload clock, the magazine fills from the inventory at once. TODO `UpdateFireFlag` (fire
 /// arrows: OnFire while aiming one; needs the tick's `modelState.aiming`).
+#[crate::probe::hit]
 pub fn bow_reload(world: &mut World, w: Entity) {
     if let Some(owner) = owner_player(world, w) {
         crate::guns::load::try_reload_magazine(world, owner, w, -1);

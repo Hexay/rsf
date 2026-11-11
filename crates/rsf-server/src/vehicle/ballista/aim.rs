@@ -17,6 +17,7 @@ use crate::probe;
 const TURN_SPEED: f32 = 50.0;
 
 /// port: BallistaGun.ClampPitch
+#[crate::probe::hit]
 fn clamp_pitch(world: &World, e: Entity, gun: &Gun, pitch: f32) -> f32 {
     let p = probe::call(world, "BallistaGun.ClampPitch", |w| probe_site(w, e, vec![("pitch", pitch.into())]));
     let f = &gun.def.fields;
@@ -25,6 +26,7 @@ fn clamp_pitch(world: &World, e: Entity, gun: &Gun, pitch: f32) -> f32 {
 }
 
 /// port: BallistaGun.ClampYaw
+#[crate::probe::hit]
 fn clamp_yaw(world: &World, e: Entity, gun: &Gun, target: f32, parent: f32) -> f32 {
     let p = probe::call(world, "BallistaGun.ClampYaw", |w| {
         probe_site(w, e, vec![("targetYaw", target.into()), ("parentYaw", parent.into())])
@@ -60,6 +62,7 @@ fn local_aim(world: &World, e: Entity, gun: &Gun) -> Option<(Vec3, Vec<transform
 }
 
 /// port: BallistaGun.TryGetAppliedAimDir — the pitch node's local rotation for the aim.
+#[crate::probe::hit]
 fn applied_aim(world: &World, e: Entity, gun: &Gun) -> Option<Quat> {
     let (v, _) = local_aim(world, e, gun).filter(|(v, _)| !zero(*v))?;
     let pitch = clamp_pitch(world, e, gun, u::euler_angles(u::look_rotation(v, UP)).x);
@@ -68,6 +71,7 @@ fn applied_aim(world: &World, e: Entity, gun: &Gun) -> Option<Quat> {
 
 /// port: BallistaGun.RotateBallista — yaw, then pitch, toward the aim at `Mathx.Lerp` speed 50;
 /// a blocked rotation resets the aim to where the gun points.
+#[crate::probe::hit]
 pub fn rotate_ballista(world: &World, e: Entity, gun: &mut Gun, dt: f32) {
     let _probe = probe::call(world, "BallistaGun.RotateBallista", |w| {
         probe_site(w, e, vec![
@@ -102,6 +106,7 @@ pub fn rotate_ballista(world: &World, e: Entity, gun: &mut Gun, dt: f32) {
 }
 
 /// port: BallistaGun.ResetAimToCurrentRotation
+#[crate::probe::hit]
 fn reset_aim(world: &World, e: Entity, gun: &mut Gun) {
     let _probe = probe::call(world, "BallistaGun.ResetAimToCurrentRotation", |w| {
         probe_site(w, e, vec![
@@ -119,6 +124,7 @@ fn reset_aim(world: &World, e: Entity, gun: &mut Gun) {
 /// port: BallistaGun.UpdateManualAim — mouse and movement keys turn the aim (0.5° per unit,
 /// 1.25° per key tick), the mount anchor's ground snap tilts it, clamped to the prefab's limits;
 /// a reload of a `reloadPreventsAiming` gun holds it. Returns whether the aim changed.
+#[crate::probe::hit]
 pub fn update_manual_aim(world: &World, e: Entity, gun: &mut Gun, held: i32, mouse: Vec3) -> bool {
     let probe = probe::call(world, "BallistaGun.UpdateManualAim", |w| {
         probe_site(w, e, vec![

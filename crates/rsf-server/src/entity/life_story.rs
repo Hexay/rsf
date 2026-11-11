@@ -80,6 +80,7 @@ pub struct TimeCategory {
 
 /// port: PlayerStatistics.Add's `Stats.Life` part → BasePlayer.LifeStoryGenericStat — adds to
 /// `key`'s count, appended on first use; nothing without a life story.
+#[crate::probe::hit]
 pub fn add_life_stat(world: &mut World, e: Entity, key: &str, value: i32) {
     let Some(mut p) = world.get_mut::<Player>(e) else { return };
     let Some(story) = p.life_story.as_mut() else { return };
@@ -94,6 +95,7 @@ pub fn add_life_stat(world: &mut World, e: Entity, key: &str, value: i32) {
 /// last frame's `estimatedSpeed`, 0 off the ground. A due category update queues (`run_queue`).
 /// A replayed window runs each of vanilla's frames since the last step (`clocks::frames`), each
 /// with its `RunQueue` (those frames ended before this step's messages).
+#[crate::probe::hit]
 pub fn update(world: &mut World) {
     let recorded = crate::clocks::frames::take_due(world);
     let dts = recorded.clone().unwrap_or_else(|| vec![world.resource::<crate::sim::SimTime>().delta]);
@@ -168,6 +170,7 @@ pub fn at_save(world: &World, e: Entity, s: &LifeStory, time: f32) -> LifeStory 
 
 /// port: ServerMgr.Update's `lifeStoryQueue.RunQueue` (after the players' updates; its budget fits
 /// every queued player).
+#[crate::probe::hit]
 pub fn run_queue(world: &mut World) {
     for e in subscribers_in_order(world) {
         if world.get::<TimeCategory>(e).is_some_and(|c| c.queued) {
@@ -210,6 +213,7 @@ fn time_category(world: &World, e: Entity) -> TimeCategory {
 /// port: BasePlayer.UpdateTimeCategory — wilderness, or in base when building-authed, plus the
 /// mount's bit; no monument bounds or swimming here (TODO); flags and UpdateRichPresenceState on a
 /// change or when nothing was sent this life.
+#[crate::probe::hit]
 fn update_time_category(world: &mut World, e: Entity) {
     let Some(mut cat) = world.get::<TimeCategory>(e).copied() else { return };
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else { return };

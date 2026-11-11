@@ -26,6 +26,7 @@ fn children(world: &mut World, e: Entity, t: &str) -> Vec<Entity> {
 
 /// port: ModularCar.DoCollisionDamage / GroundVehicle.DoCollisionDamage — `damage` as Collision,
 /// the vehicle the initiator, no protection.
+#[crate::probe::hit]
 pub fn do_collision_damage(world: &mut World, vehicle: Entity, hit: Entity, damage: f32) {
     if !is(world, vehicle, "ModularCar") {
         hurt(world, vehicle, hit_info(vehicle, vehicle, COLLISION, damage));
@@ -53,6 +54,7 @@ fn hit_info(attacker: Entity, target: Entity, kind: usize, amount: f32) -> HitIn
 }
 
 /// port: BaseCombatEntity.Hurt(HitInfo) for a vehicle or module; its `Die` as decay's.
+#[crate::probe::hit]
 fn hurt(world: &mut World, e: Entity, mut info: HitInfo) -> HitInfo {
     if crate::combat::structure::hurt(world, e, &mut info) == Outcome::Died {
         crate::melee::on_died(world, e, &info);
@@ -64,6 +66,7 @@ fn hurt(world: &mut World, e: Entity, mut info: HitInfo) -> HitInfo {
 /// `PropagateDamageToModules` while `propagate`, i.e. not `AcceptPropagatedDamage`), then base
 /// Hurt, then an engine's `EngineStorage.OnModuleDamaged` with the scaled total (a dead module's
 /// too: only base Hurt checks `IsDead`).
+#[crate::probe::hit]
 fn module_hurt(world: &mut World, car: Entity, module: Entity, info: HitInfo, propagate: bool) {
     if !is_dead(world, car) && propagate && info.damage_types.get(DECAY) == 0.0 {
         propagate_damage(world, car, &info, module);
@@ -81,6 +84,7 @@ fn module_hurt(world: &mut World, car: Entity, module: Entity, info: HitInfo, pr
 
 /// port: ModularCar.PropagateDamageToModules(info, 0.15, 0.4, hurtModule) — each other live
 /// module takes one `Range` share of every damage type, as `AcceptPropagatedDamage`.
+#[crate::probe::hit]
 fn propagate_damage(world: &mut World, car: Entity, info: &HitInfo, ignore: Entity) {
     for m in children(world, car, "BaseVehicleModule") {
         if m == ignore || health(world, m) <= 0.0 {
@@ -107,6 +111,7 @@ fn propagate_damage(world: &mut World, car: Entity, info: &HitInfo, ignore: Enti
 
 /// port: EngineStorage.OnModuleDamaged — `damage × internalDamageMultiplier` split over the
 /// slots by one `Random.value` each (empty slots draw too).
+#[crate::probe::hit]
 fn on_module_damaged(world: &mut World, storage: Entity, damage: f32) {
     let mult = super::prefab(world, storage).and_then(|i| i.fields.base.modular.as_ref()).map_or(0.5, |m| m.internal_damage);
     let Some(mut c) = world.get::<LootInventory>(storage).map(|l| l.0.clone()) else { return };

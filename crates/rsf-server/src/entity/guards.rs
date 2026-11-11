@@ -21,6 +21,7 @@ use crate::physics::Physics;
 pub const VISIBLE_MASK: i32 = 1_218_519_041;
 
 /// port: BaseEntity.RPC_Server.MaxDistance.Test — the entity's bounds within reach of the eyes.
+#[crate::probe::hit]
 pub fn max_distance(world: &World, ent: Entity, player: Entity, max: f32) -> bool {
     distance(world, ent, eyes_position(world, player)) <= max
 }
@@ -37,6 +38,7 @@ fn head_ray(world: &World, player: Entity) -> (PVec3, PVec3) {
 }
 
 /// port: OBB.Trace(Ray, out RaycastHit, float) — slab test in box space; the entry distance.
+#[crate::probe::hit]
 fn obb_trace(obb: &Obb, origin: PVec3, dir: PVec3, max: f32) -> Option<f32> {
     let inv = obb.rotation.conjugate();
     let o = inv.rotate(origin - obb.position);
@@ -66,6 +68,7 @@ fn obb_trace(obb: &Obb, origin: PVec3, dir: PVec3, max: f32) -> Option<f32> {
 
 /// port: BaseEntity.IsVisible(Ray,int,float) — the ray meets the bounds, and the first physics
 /// hit is the entity itself or lies beyond the bounds entry.
+#[crate::probe::hit]
 fn visible_ray(world: &World, e: Entity, origin: PVec3, dir: PVec3, mask: i32, max: f32) -> bool {
     if !origin.is_finite() || !dir.is_finite() || dir == PVec3::ZERO {
         return false;
@@ -89,6 +92,7 @@ fn visible_ray(world: &World, e: Entity, origin: PVec3, dir: PVec3, mask: i32, m
 
 /// port: BaseEntity.IsVisible(Vector3,Vector3,float) — a ray started 1 cm out, at most 0.2 m
 /// past the target.
+#[crate::probe::hit]
 pub fn visible_from(world: &World, e: Entity, from: PVec3, target: PVec3, max: f32) -> bool {
     let v = target - from;
     let m = magnitude(v);
@@ -101,6 +105,7 @@ pub fn visible_from(world: &World, e: Entity, from: PVec3, target: PVec3, max: f
 }
 
 /// port: BaseEntity.IsVisibleSpecificLayers — `visible_from` without a distance cap.
+#[crate::probe::hit]
 pub fn visible_specific_layers(world: &World, e: Entity, from: PVec3, target: PVec3, mask: i32) -> bool {
     let v = target - from;
     let m = magnitude(v);
@@ -112,12 +117,14 @@ pub fn visible_specific_layers(world: &World, e: Entity, from: PVec3, target: PV
 }
 
 /// port: BaseEntity.IsVisible(Vector3,float) — to the centre, else to the closest bounds point.
+#[crate::probe::hit]
 pub fn is_visible_from(world: &World, e: Entity, position: PVec3, max: f32) -> bool {
     visible_from(world, e, position, center_point(world, e), max)
         || visible_from(world, e, position, closest_point(world, e, position), max)
 }
 
 /// port: BaseEntity.CanSee — line of sight back from the entity, ignoring it.
+#[crate::probe::hit]
 fn can_see(world: &World, e: Entity, from: PVec3, to: PVec3) -> bool {
     let me = world.get::<Networkable>(e).map(|n| owner(n.id));
     world
@@ -128,6 +135,7 @@ fn can_see(world: &World, e: Entity, from: PVec3, to: PVec3) -> bool {
 
 /// port: BaseEntity.IsVisibleAndCanSee(Vector3) — `position` sees the centre (else the closest
 /// bounds point) and the entity sees it back.
+#[crate::probe::hit]
 pub fn is_visible_and_can_see(world: &World, e: Entity, position: PVec3) -> bool {
     [center_point(world, e), closest_point(world, e, position)]
         .into_iter()
@@ -147,6 +155,7 @@ fn eyes_clear(world: &World, player: Entity) -> bool {
 }
 
 /// port: BaseEntity.RPC_Server.IsVisible.Test
+#[crate::probe::hit]
 pub fn is_visible(world: &World, ent: Entity, player: Entity, max: f32) -> bool {
     if !eyes_clear(world, player) {
         return false;
@@ -161,6 +170,7 @@ pub fn is_visible(world: &World, ent: Entity, player: Entity, max: f32) -> bool 
 }
 
 /// port: BaseEntity.RPC_Server.IsVisibleTwoWay.Test — the fallback also needs `CanSee` back.
+#[crate::probe::hit]
 pub fn is_visible_two_way(world: &World, ent: Entity, player: Entity, max: f32) -> bool {
     if !eyes_clear(world, player) {
         return false;

@@ -12,11 +12,13 @@ pub const BIOME_PLANES: usize = 5;
 pub const SPLAT_PLANES: usize = 8;
 
 /// port: TerrainMap.Index
+#[crate::probe::hit]
 pub fn index(res: usize, normalized: f32) -> usize {
     ((normalized * res as f32) as i32).clamp(0, res as i32 - 1) as usize
 }
 
 /// port: BitUtility.Byte2Float
+#[crate::probe::hit]
 fn byte_to_float(b: i32) -> f32 {
     b as f32 * 0.003_921_569
 }
@@ -54,17 +56,20 @@ impl TopologyMap {
     }
 
     /// port: TerrainTopologyMap.GetTopology(int,int)
+    #[crate::probe::hit]
     pub fn topology_at(&self, x: usize, z: usize) -> i32 {
         self.data[z * self.res + x]
     }
 
     /// port: TerrainTopologyMap.GetTopology(float,float)
+    #[crate::probe::hit]
     pub fn topology(&self, norm_x: f32, norm_z: f32) -> i32 {
         self.topology_at(index(self.res, norm_x), index(self.res, norm_z))
     }
 
     /// port: TerrainTopologyMapJobUtil.GetTopologyRadius — every texel within `radius`, where
     /// the distance is in texels but compared against metres squared (vanilla's).
+    #[crate::probe::hit]
     pub fn topology_radius(&self, norm_x: f32, norm_z: f32, one_over_size: f32, radius: f32) -> i32 {
         let n = one_over_size * radius;
         let (xm, zm) = (index(self.res, norm_x), index(self.res, norm_z));
@@ -112,6 +117,7 @@ impl BiomeMap {
 
     /// port: TerrainBiomeMap.GetBiomeMaxIndex(int,int,int) — ties go to the later plane, so an
     /// all-zero texel reports the last plane in `mask`.
+    #[crate::probe::hit]
     pub fn max_index_at(&self, x: usize, z: usize, mask: i32) -> usize {
         let mut best = 0u8;
         let mut result = 0;
@@ -125,12 +131,14 @@ impl BiomeMap {
     }
 
     /// port: TerrainBiomeMap.GetBiomeMaxType(float,float,int)
+    #[crate::probe::hit]
     pub fn max_type(&self, norm_x: f32, norm_z: f32, mask: i32) -> i32 {
         let (x, z) = (index(self.res, norm_x), index(self.res, norm_z));
         1 << self.max_index_at(x, z, mask)
     }
 
     /// port: TerrainBiomeMap.GetBiome(int,int,int)
+    #[crate::probe::hit]
     pub fn biome_at(&self, x: usize, z: usize, mask: i32) -> f32 {
         if let Some(i) = single_bit(mask) {
             return if i < BIOME_PLANES {
@@ -147,6 +155,7 @@ impl BiomeMap {
     }
 
     /// port: TerrainBiomeMap.GetBiome(float,float,int)
+    #[crate::probe::hit]
     pub fn biome(&self, norm_x: f32, norm_z: f32, mask: i32) -> f32 {
         self.biome_at(index(self.res, norm_x), index(self.res, norm_z), mask)
     }
@@ -173,6 +182,7 @@ impl SplatMap {
     }
 
     /// port: TerrainSplatMap.GetSplat(int,int,int) — a single unknown bit (vanilla throws) is 0.
+    #[crate::probe::hit]
     pub fn splat_at(&self, x: usize, z: usize, mask: i32) -> f32 {
         if let Some(i) = single_bit(mask) {
             return if i < SPLAT_PLANES {
@@ -189,6 +199,7 @@ impl SplatMap {
     }
 
     /// port: TerrainSplatMap.GetSplat(float,float,int) — bilinear over texel corners (`res - 1`).
+    #[crate::probe::hit]
     pub fn splat(&self, norm_x: f32, norm_z: f32, mask: i32) -> f32 {
         let last = self.res - 1;
         let fx = norm_x * last as f32;
@@ -204,6 +215,7 @@ impl SplatMap {
     }
 
     /// port: TerrainSplatMap.GetSplatMaxIndex(int,int,int)
+    #[crate::probe::hit]
     pub fn max_index_at(&self, x: usize, z: usize, mask: i32) -> usize {
         let mut best = 0u8;
         let mut result = 0;
@@ -217,6 +229,7 @@ impl SplatMap {
     }
 
     /// port: TerrainSplatMap.GetSplatMaxType(float,float,int)
+    #[crate::probe::hit]
     pub fn max_type(&self, norm_x: f32, norm_z: f32, mask: i32) -> i32 {
         let (x, z) = (index(self.res, norm_x), index(self.res, norm_z));
         1 << self.max_index_at(x, z, mask)
@@ -247,6 +260,7 @@ impl TerrainLayers {
     }
 
     /// port: TerrainMeta.NormalizeX
+    #[crate::probe::hit]
     pub fn normalize(&self, v: f32) -> f32 {
         (v + self.size * 0.5) / self.size
     }

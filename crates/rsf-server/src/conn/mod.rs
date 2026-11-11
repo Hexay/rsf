@@ -115,6 +115,7 @@ pub fn connection_mut(world: &mut World, conn: ConnId) -> Option<Mut<'_, Connect
 
 /// port: Facepunch.Network.Raknet.Server.Kick — DisconnectReason (ReliableUnordered,
 /// Immediate), close the transport, then the same cleanup as a disconnect.
+#[crate::probe::hit]
 pub fn kick(world: &mut World, conn: ConnId, reason: &str) {
     if connection(world, conn).is_none() {
         return;
@@ -132,6 +133,7 @@ pub fn kick(world: &mut World, conn: ConnId, reason: &str) {
 
 /// port: ServerMgr.OnDisconnected (+ Network.Server.RemoveConnection) — leave auth (ending the
 /// Steam session if it was ok), the player's `OnDisconnected`, forget the connection.
+#[crate::probe::hit]
 pub fn on_disconnected(world: &mut World, conn: ConnId, reason: &str) {
     let Some(&e) = world.resource::<Connections>().0.get(&conn) else {
         return;

@@ -13,6 +13,7 @@ use crate::truth::ItemDefinitions;
 /// port: PlayerInventory.MoveItem for an item in the open loot container (`loot.FindItem`): to
 /// the given player container (or the ideal one), split to `amount`. `false` when the item is
 /// not loot (the caller's normal path). Args as MoveItem.
+#[crate::probe::hit]
 pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResult<bool> {
     let mut r = NetReader::new(args);
     let (uid, container, slot) = (r.u64()?, r.u64()?, i32::from(r.i8()?));

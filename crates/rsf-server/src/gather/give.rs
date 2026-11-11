@@ -38,6 +38,7 @@ pub fn give_split(world: &mut World, player: Entity, mut item: Item, reason: Giv
 /// reason` on success (no custom item names: name ""), its held entity to the player
 /// (ItemModEntity.OnParentChanged), else `Item.Drop` at the eyes. A harvest counts
 /// `harvest.<shortname>` (life stat; no Steam/server stats or missions yet).
+#[crate::probe::hit]
 pub fn give_item(world: &mut World, player: Entity, item: Item, reason: GiveReason) {
     let (itemid, amount) = (item.itemid, item.amount);
     if matches!(reason, GiveReason::ResourceHarvested) {

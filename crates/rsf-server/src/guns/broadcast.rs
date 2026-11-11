@@ -44,6 +44,7 @@ fn world_position(world: &World, e: Entity) -> PVec3 {
 /// `server.long_distance_sounds` (and no server occlusion): `SignalFromServerEx` to the group
 /// subscribers it networks to, the fallback effect to the other subscribers and to players
 /// within `max_distance` outside the group.
+#[crate::probe::hit]
 pub fn signal_broadcast_with_fallback(
     world: &mut World,
     e: Entity,
@@ -109,6 +110,7 @@ pub fn signal_broadcast_with_fallback(
 
 /// port: Effect.server.Run(string,Vector3,Vector3,Connection,bool,List) with targets — a
 /// generic effect at `at` facing up, to `to` only.
+#[crate::probe::hit]
 fn run_for(world: &mut World, path: &str, at: PVec3, source: u64, to: Vec<ConnId>) {
     let fx = EffectData {
         pooledstringid: world.resource::<StringPool>().get(path),
@@ -130,6 +132,7 @@ fn run_for(world: &mut World, path: &str, at: PVec3, source: u64, to: Vec<ConnId
 /// port: BaseProjectile.CreateProjectileEffectClientside — a `Projectile` effect at the start
 /// position carrying the velocity and seed, sourced from the weapon (`None`: BaseMelee.CLProject's
 /// plain `Effect.Init`), to the Medium-range group of `pos`. Scale 1 (0 silenced; no weapon mods).
+#[crate::probe::hit]
 pub fn projectile_effect(
     world: &mut World,
     weapon: Option<Entity>,
@@ -144,6 +147,7 @@ pub fn projectile_effect(
 
 /// port: BaseProjectile.CreateProjectileEffectClientside as `ServerUse` calls it
 /// (`forceClientsideEffects`: scale 2, no source connection, the last hit's distance).
+#[crate::probe::hit]
 pub fn forced_projectile_effect(world: &mut World, weapon: Entity, path: &str, pos: PVec3, velocity: PVec3, seed: i32, distance: f32) {
     send_projectile_effect(world, Some(weapon), path, pos, velocity, seed, 0, 2.0, distance);
 }
@@ -198,6 +202,7 @@ pub fn mark_hostile_for(world: &mut World, player: Entity) {
 }
 
 /// port: BaseEntity.SendNetworkUpdate_Flags — `EntityFlags` to the subscribers it networks to.
+#[crate::probe::hit]
 pub fn send_flags(world: &mut World, e: Entity, flags: i32) {
     let Some(net) = world.get::<Networkable>(e).cloned() else {
         return;

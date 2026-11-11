@@ -110,6 +110,7 @@ fn vec3_list(j: Option<&Json>) -> Vec<Vec3> {
 }
 
 /// port: Construction.AttributeSetup (the fields placement reads) over the two records.
+#[crate::probe::hit]
 fn construction(
     c: &Json,
     bake: Option<&Json>,

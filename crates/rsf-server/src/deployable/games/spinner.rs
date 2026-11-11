@@ -20,6 +20,7 @@ fn can_interact(world: &World, player: Entity) -> bool {
 }
 
 /// port: SpinnerWheel.RPC_Spin — `AllowPlayerSpins` is false on the big wheel game.
+#[crate::probe::hit]
 pub fn rpc_spin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
     if !can_interact(world, rpc.player) || ctx::is(world, e, "BigWheelGame") {
@@ -44,6 +45,7 @@ pub fn rpc_spin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: SpinnerWheel.Update_Server — once a frame while it turns: slow down, `SendNetworkUpdate`.
+#[crate::probe::hit]
 pub fn spin_tick(world: &mut World, e: Entity) {
     let now = ctx::now(world);
     let Some(mut spin) = world.get::<Spin>(e).copied() else { return };
@@ -64,6 +66,7 @@ pub fn spin_tick(world: &mut World, e: Entity) {
 }
 
 /// port: SpinnerWheel.RPC_AnyoneSpin — `Reserved3` (anyone may spin).
+#[crate::probe::hit]
 pub fn rpc_anyone_spin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !can_interact(world, rpc.player) {
         return Ok(());
@@ -74,12 +77,14 @@ pub fn rpc_anyone_spin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: RustigeEgg.RPC_Spin — empty on the server.
+#[crate::probe::hit]
 pub fn egg_spin(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
 /// port: RustigeEgg.RPC_Open — opening faces the egg to the opener (`FaceEggPosition` to the group)
 /// and closes it again in 60 s; `Open` (and spinning off) locally, then an immediate update.
+#[crate::probe::hit]
 pub fn egg_open(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
     let open = rpc.read().bool().or_kick(rpc)?;
@@ -102,6 +107,7 @@ pub fn egg_open(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: RustigeEgg.CloseEgg
+#[crate::probe::hit]
 pub fn close_egg(world: &mut World, e: Entity) {
     ctx::set(world, e, OPEN, false);
 }

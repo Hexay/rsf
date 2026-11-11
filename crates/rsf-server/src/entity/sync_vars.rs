@@ -37,6 +37,7 @@ pub fn bytes_mut(world: &mut World, e: Entity) -> Option<&mut Vec<u8>> {
 
 /// port: BaseEntity.QueueSyncVar + WarmupSyncVars — the send runs 0.0333 s after the first
 /// var queued.
+#[crate::probe::hit]
 pub fn queue(world: &mut World, e: Entity, id: u8, layout: Layout) {
     let mask = world.get::<Queued>(e).map_or(0, |q| q.mask) | 1 << id;
     world.entity_mut(e).insert(Queued { mask, layout });
@@ -47,6 +48,7 @@ pub fn queue(world: &mut World, e: Entity, id: u8, layout: Layout) {
 
 /// port: BaseEntity.SV_PackedSyncVarSendQueue — the queued vars, in id order, to the group;
 /// `HandleCache` (every var ported so far `ShouldInvalidateCache`).
+#[crate::probe::hit]
 pub fn send_queue(world: &mut World, e: Entity) {
     let Some(Queued { mask, layout }) = world.entity_mut(e).take::<Queued>() else { return };
     let (Some(net), Some(b)) = (world.get::<Networkable>(e).cloned(), bytes(world, e)) else { return };

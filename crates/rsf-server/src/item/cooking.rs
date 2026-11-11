@@ -19,6 +19,7 @@ pub enum Step {
 }
 
 /// port: ItemModCookable.CycleCooking up to the product — `temperature` is `item.temperature`.
+#[crate::probe::hit]
 pub fn step(c: &Cookable, item: &Item, temperature: f32, delta: f32) -> Step {
     if !c.can_be_cooked_at(temperature) || item.cook_time < 0.0 {
         return Step::Idle { unflag: c.set_cooking_flag && item.has_flag(COOKING) };

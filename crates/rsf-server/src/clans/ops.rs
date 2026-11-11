@@ -25,6 +25,7 @@ impl Backend {
     }
 
     /// port: LocalClan.SetMotd
+    #[crate::probe::hit]
     pub fn set_motd(&mut self, id: i64, motd: &str, by: u64, now: Now) -> DbResult<ClanResult> {
         let c = clan!(self, id);
         if !c.check_role(by, |r| r.can_set_motd) {
@@ -42,6 +43,7 @@ impl Backend {
     }
 
     /// port: LocalClan.SetLogo
+    #[crate::probe::hit]
     pub fn set_logo(&mut self, id: i64, logo: &[u8], by: u64, now: Now) -> DbResult<ClanResult> {
         let c = clan!(self, id);
         if !c.check_role(by, |r| r.can_set_logo) {
@@ -59,6 +61,7 @@ impl Backend {
     }
 
     /// port: LocalClan.SetColor — `color` is `Color32.ToInt32`; the log has `ToHex` (RGB).
+    #[crate::probe::hit]
     pub fn set_color(&mut self, id: i64, color: i32, by: u64, now: Now) -> DbResult<ClanResult> {
         let c = clan!(self, id);
         if !c.check_role(by, |r| r.can_set_logo) {
@@ -82,6 +85,7 @@ impl Backend {
     }
 
     /// port: LocalClan.Invite
+    #[crate::probe::hit]
     pub fn invite(&mut self, id: i64, steam_id: u64, by: u64, now: Now) -> DbResult<ClanResult> {
         if self.is_full(id) {
             return Ok(ClanIsFull);
@@ -99,6 +103,7 @@ impl Backend {
     }
 
     /// port: LocalClan.CancelInvite — by the clan, or the invitee declining.
+    #[crate::probe::hit]
     pub fn cancel_invite(&mut self, id: i64, steam_id: u64, by: u64, now: Now) -> DbResult<ClanResult> {
         if steam_id != by && !clan!(self, id).check_role(by, |r| r.can_invite) {
             return Ok(NoPermission);
@@ -116,6 +121,7 @@ impl Backend {
     }
 
     /// port: LocalClan.AcceptInvite
+    #[crate::probe::hit]
     pub fn accept_invite(&mut self, id: i64, steam_id: u64, now: Now) -> DbResult<ClanResult> {
         if self.is_full(id) {
             return Ok(ClanIsFull);
@@ -133,6 +139,7 @@ impl Backend {
     }
 
     /// port: LocalClan.Kick — kicking oneself is leaving; the last member disbands.
+    #[crate::probe::hit]
     pub fn kick(&mut self, id: i64, steam_id: u64, by: u64, now: Now) -> DbResult<ClanResult> {
         let c = clan!(self, id);
         let Some(rank) = c.rank(steam_id) else {
@@ -171,6 +178,7 @@ impl Backend {
     }
 
     /// port: LocalClan.Disband
+    #[crate::probe::hit]
     pub fn disband(&mut self, id: i64, by: u64, now: Now) -> DbResult<ClanResult> {
         let c = clan!(self, id);
         if !c.is_leader(by) {
@@ -188,11 +196,13 @@ impl Backend {
     }
 
     /// port: LocalClan.UpdateLastSeen — written, not re-read.
+    #[crate::probe::hit]
     pub fn update_last_seen(&mut self, id: i64, steam_id: u64, now: Now) -> DbResult<ClanResult> {
         Ok(if self.db.update_member_seen(id, steam_id, now.ms)? { Success } else { NotFound })
     }
 
     /// port: LocalClan.GetLogs
+    #[crate::probe::hit]
     pub fn logs(&self, id: i64, limit: i64, by: u64) -> DbResult<Result<Vec<LogEntry>, ClanResult>> {
         let Some(c) = self.clan(id) else { return Ok(Err(Fail)) };
         if !c.check_role(by, |r| r.can_access_logs) {
@@ -202,6 +212,7 @@ impl Backend {
     }
 
     /// port: LocalClan.GetScoreEvents
+    #[crate::probe::hit]
     pub fn score_events(&self, id: i64, limit: i64, by: u64) -> DbResult<Result<Vec<ScoreEvent>, ClanResult>> {
         let Some(c) = self.clan(id) else { return Ok(Err(Fail)) };
         if !c.check_role(by, |r| r.can_access_score_events) {

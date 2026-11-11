@@ -57,6 +57,7 @@ const COLLIDER_HEIGHT: f32 = 1.8;
 /// port: BasePlayer.GetUnmountedWaterFactor — `WaterLevel.GetWaterInfo(start, end, radius)`
 /// (`InitialValidate` against the ocean at rest and the terrain height) and `WaterLevel.Factor`:
 /// how far up the player's capsule the water reaches. Never mounted or parented.
+#[crate::probe::hit]
 pub fn water_factor(world: &World, e: Entity) -> f32 {
     let p = position(world, e);
     let sleeping = world.get::<Player>(e).is_some_and(|pl| pl.has(flags::SLEEPING));
@@ -71,12 +72,14 @@ pub fn water_factor(world: &World, e: Entity) -> f32 {
 }
 
 /// port: TriggerTemperature.WorkoutTemperature (no sunlight blockers)
+#[crate::probe::hit]
 pub fn workout_temperature(t: &TemperatureTrigger, center: PVec3, at: PVec3, old: f32) -> f32 {
     let f = inverse_lerp(t.trigger_size, t.min_size, distance(center, at));
     lerp(old, t.temperature, f)
 }
 
 /// port: BaseEntity.currentTemperature — Climate, then each trigger the player overlaps.
+#[crate::probe::hit]
 pub fn current_temperature(world: &mut World, e: Entity) -> f32 {
     let hour = super::tod::hour(world);
     temperature_at_hour(world, e, hour)
@@ -110,6 +113,7 @@ fn temperature_at_hour(world: &mut World, e: Entity, hour: Option<f32>) -> f32 {
 }
 
 /// port: TriggerComfort.CalculateComfort — `others` live players also inside (sleepers half).
+#[crate::probe::hit]
 pub fn calculate_comfort(t: &ComfortTrigger, center: PVec3, at: PVec3, others: f32) -> f32 {
     let d = distance(center, at);
     let inner = t.min_comfort_range.clamp(0.0, t.trigger_size);
@@ -121,6 +125,7 @@ pub fn calculate_comfort(t: &ComfortTrigger, center: PVec3, at: PVec3, others: f
 
 /// port: BasePlayer.currentComfort — the best trigger the player overlaps (never mounted, no
 /// `Comfort` modifiers).
+#[crate::probe::hit]
 pub fn current_comfort(world: &mut World, e: Entity) -> f32 {
     let at = PVec3::from(world.get::<Transform>(e).map_or(Default::default(), |t| t.position))
         + rsf_physics::v3(0.0, 0.9, 0.0);

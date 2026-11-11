@@ -33,6 +33,7 @@ pub fn apply_change(world: &mut World, e: Entity, kind: &str, amount: f32) {
 /// port: ItemModConsume.DoAction's effect loop — each effect scaled by `scale` (the consumed
 /// share × condition), skipped when `healthFraction + pending_health.Fraction()` (clamped)
 /// exceeds its `onlyIfHealthLessThan`; negative health is a Generic hit from the player itself.
+#[crate::probe::hit]
 pub fn apply_consumable(world: &mut World, e: Entity, effects: &[ConsumableEffect], scale: f32) {
     for effect in effects {
         let pending = world

@@ -14,6 +14,7 @@ pub struct Protection(pub [f32; DAMAGE_TYPES]);
 
 impl Protection {
     /// port: ProtectionProperties.Scale(DamageTypeList,float) — each type × `1 - clamp(amount × 1, -1, 1)`.
+    #[crate::probe::hit]
     pub fn scale(&self, damage: &mut [f32; DAMAGE_TYPES]) {
         for (d, a) in damage.iter_mut().zip(self.0) {
             *d *= 1.0 - a.clamp(-1.0, 1.0);

@@ -26,6 +26,7 @@ pub fn facing(v: PVec3) -> (Quat, PVec3) {
 
 /// port: ServerProjectile.InitializeVelocity — faces `v` (`AutomaticallyRotate`) and flies at it.
 /// The caller inserts the returned body.
+#[crate::probe::hit]
 pub fn initialize_velocity(world: &mut World, e: Entity, v: PVec3) -> Body {
     let _probe = probe::call(world, "ServerProjectile.InitializeVelocity", |_| Site {
         ent: None,
@@ -54,6 +55,7 @@ pub fn spawn(world: &mut World, e: Entity) -> bool {
 }
 
 /// port: ServerProjectile.ServerInitPostNetworkGroupAssign
+#[crate::probe::hit]
 fn server_init_post_network_group_assign(world: &mut World, e: Entity) {
     let Some(b) = world.get::<Body>(e).copied() else { return };
     if b.def.server_projectile.is_some_and(|sp| sp.run_spawn_hit_checks) {
@@ -63,6 +65,7 @@ fn server_init_post_network_group_assign(world: &mut World, e: Entity) {
 
 /// port: ServerProjectile.CheckSpawnedInsideCollider — touching anything where it spawned, the
 /// first valid hit within 1 m behind it (against `direction`) is its impact.
+#[crate::probe::hit]
 fn check_spawned_inside_collider(world: &mut World, e: Entity, direction: PVec3) {
     let Some(b) = world.get::<Body>(e).copied() else { return };
     let sp = b.def.server_projectile.unwrap_or_default();
@@ -91,6 +94,7 @@ fn check_spawned_inside_collider(world: &mut World, e: Entity, direction: PVec3)
 
 /// port: MortarServerProjectile.StartLateralCurve — `false` (nothing set) unless `e` is a mortar
 /// shell (`Mortar.Fire`'s `projectile is MortarServerProjectile`).
+#[crate::probe::hit]
 pub fn start_lateral_curve(world: &mut World, e: Entity, acceleration: PVec3, duration: f32) -> bool {
     let _probe = probe::call(world, "MortarServerProjectile.StartLateralCurve", |w| Site {
         ent: None,
@@ -111,6 +115,7 @@ pub fn start_lateral_curve(world: &mut World, e: Entity, acceleration: PVec3, du
 
 /// port: ServerProjectile.GetVelocityStep / MortarServerProjectile.GetVelocityStep — gravity
 /// (`timeScale` 1), plus the lateral curve's acceleration while its time lasts.
+#[crate::probe::hit]
 fn velocity_step(world: &World, e: Entity, b: &mut Body, sp: &ServerProjectileDef) -> PVec3 {
     let gravity = GRAVITY * sp.gravity_modifier * FIXED_DT;
     if !sp.mortar {
@@ -131,6 +136,7 @@ fn velocity_step(world: &World, e: Entity, b: &mut Body, sp: &ServerProjectileDe
 
 /// port: ServerProjectile.DoMovement + DoHitDetection (no swim, no AI filter): the velocity step,
 /// the cast along the new velocity, the move along the old facing, then the new facing.
+#[crate::probe::hit]
 pub(super) fn projectile_step(world: &mut World, e: Entity, mut b: Body, sp: ServerProjectileDef, pos: PVec3) {
     let probe = probe::call(world, "ServerProjectile.DoMovement", |w| Site {
         ent: None,
@@ -171,6 +177,7 @@ pub(super) fn projectile_step(world: &mut World, e: Entity, mut b: Body, sp: Ser
 
 /// port: ServerProjectile.ProcessHit → TimedExplosive.ProjectileImpact: forward to 0.1 m short of
 /// the hit, the hit normal, then `Explode`.
+#[crate::probe::hit]
 fn process_hit(world: &mut World, e: Entity, mut b: Body, pos: PVec3, h: &Hit) {
     let at = pos + b.forward * mathf::max(0.0, h.distance - 0.1);
     set_pose(world, e, at, None);

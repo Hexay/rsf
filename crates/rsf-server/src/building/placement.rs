@@ -19,6 +19,7 @@ const ROAD_TOPOLOGY: i32 = 0x80800;
 
 /// port: Construction.TestPlacingThroughRock — the player's ducked centre must see the ray
 /// origin, and the origin the box (its ray entry, else its closest point), past no World collider.
+#[crate::probe::hit]
 fn through_rock_ok(cx: &Cx, c: &Construction, p: &Placement, target: &Target) -> bool {
     let b = obb(p.position, p.rotation, c.bounds);
     let center = crate::entity::bounds::position(cx.world, target.player).unwrap_or_default()
@@ -36,6 +37,7 @@ fn through_rock_ok(cx: &Cx, c: &Construction, p: &Placement, target: &Target) ->
 
 /// port: Construction.TestPlacingThroughWall — the first Construction hit from the ray origin
 /// to the placement is the target block itself, or within 0.2 m of the placement.
+#[crate::probe::hit]
 fn through_wall_ok(cx: &Cx, c: &Construction, p: &Placement, target: &Target) -> bool {
     let mut position = p.position;
     if let Some(off) = c.deploy_offset {
@@ -63,6 +65,7 @@ fn through_wall_ok(cx: &Cx, c: &Construction, p: &Placement, target: &Target) ->
 
 /// port: Construction.TestPlacingCloseToRoad — within 9 m above/below the terrain, the box's
 /// centre and corners keep clear of road topology by up to 3 m.
+#[crate::probe::hit]
 fn close_to_road_ok(cx: &Cx, c: &Construction, p: &Placement) -> bool {
     if c.can_place_on_roads {
         return true;
@@ -126,6 +129,7 @@ fn privilege_ok(cx: &Cx, c: &Construction, target: &Target, p: &Placement) -> Op
 
 /// port: Construction.UpdatePlacement — the accepted pose, or `None` with the error set.
 /// Deep sea, boats, tutorial islands and creative modes do not exist here.
+#[crate::probe::hit]
 pub fn update_placement(cx: &Cx, c: &Construction, target: &mut Target) -> Option<(Vec3, Quat)> {
     if !target.valid {
         return None;

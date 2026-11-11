@@ -125,6 +125,7 @@ pub fn frame(world: &mut World) {
 
 /// port: TriggerPlayerForce.ProcessContentsFixed → BasePlayer.ApplyInheritedVelocity — the
 /// recorded push, to the player's owner, while a vehicle of ours stands by it.
+#[crate::probe::hit]
 fn push(world: &mut World, userid: u64, p: &PushPin) {
     let mut q = world.query::<(&crate::entity::player::Player, &Networkable, &Transform)>();
     let Some((conn, id, pos)) = q

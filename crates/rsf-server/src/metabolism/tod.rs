@@ -25,6 +25,7 @@ pub struct TimeCurves {
 
 impl TimeCurves {
     /// port: TOD_Time.ApproximateCurve — `TimeCurve` sampled at hours 0..=24, kept rising.
+    #[crate::probe::hit]
     pub fn new(samples: &[f32; 25]) -> Self {
         let mut num = -0.01f32;
         let vals: Vec<f32> = samples
@@ -43,6 +44,7 @@ impl TimeCurves {
 }
 
 /// port: TOD_Time.CalculateLinearTangents
+#[crate::probe::hit]
 fn linear_tangents(pts: impl Iterator<Item = (f32, f32)>) -> Vec<[f32; 4]> {
     let mut k: Vec<[f32; 4]> = pts.map(|(t, v)| [t, v, 0.0, 0.0]).collect();
     for i in 0..k.len() {
@@ -69,6 +71,7 @@ fn looped(keys: &[[f32; 4]], x: f32) -> f32 {
 }
 
 /// port: DateTime.AddHours (Mono): whole milliseconds, rounded half away from zero.
+#[crate::probe::hit]
 fn add_hours(ticks: i64, hours: f64) -> i64 {
     ticks + (hours * 3_600_000.0 + if hours >= 0.0 { 0.5 } else { -0.5 }) as i64 * TICKS_PER_MS
 }
@@ -82,6 +85,7 @@ pub struct Cycle {
 
 impl Cycle {
     /// port: TOD_CycleParameters.DateTime (set) — Mono sums the parts in double, one f32 store.
+    #[crate::probe::hit]
     pub fn from_ticks(ticks: i64) -> Self {
         let (day, r) = (ticks.div_euclid(TICKS_PER_DAY), ticks.rem_euclid(TICKS_PER_DAY));
         let (h, r) = (r / 36_000_000_000, r % 36_000_000_000);
@@ -92,6 +96,7 @@ impl Cycle {
     }
 
     /// port: TOD_CycleParameters.DateTime (get)
+    #[crate::probe::hit]
     pub fn ticks(self) -> i64 {
         let midnight = self.day * TICKS_PER_DAY;
         if self.hour > 0.0 { add_hours(midnight, f64::from(self.hour)) } else { midnight }
@@ -116,6 +121,7 @@ pub struct TodClock {
 
 impl TodClock {
     /// port: EnvSync.Load — `Cycle.DateTime = DateTime.FromBinary(dateTime)`.
+    #[crate::probe::hit]
     pub fn load(binary: i64, curves: TimeCurves, day_length: f32) -> Self {
         let cycle = Cycle::from_ticks(binary & TICKS_MASK);
         let mut c = Self { cycle, fraction: 0.0, kind: binary & !TICKS_MASK, curves, day_length, loaded: None, phased: false };
@@ -129,6 +135,7 @@ impl TodClock {
     }
 
     /// port: TOD_Time.ApplyTimeCurve
+    #[crate::probe::hit]
     fn apply_time_curve(&self, delta: f32) -> f32 {
         let hour = self.cycle.hour;
         let num = looped(&self.curves.inverse, hour) + delta;
@@ -144,6 +151,7 @@ impl TodClock {
 
     /// port: TOD_Time.Update (one frame; `AddSeconds` → `AddHours` with the time curve; the
     /// OnSecond…OnSunset events have no server listener).
+    #[crate::probe::hit]
     pub fn frame(&mut self, delta: f32, day_length: f32) {
         if day_length <= 0.0 {
             return;
@@ -208,6 +216,7 @@ pub fn late_hour(world: &World) -> Option<f32> {
 /// port: EnvSync.Save's `dateTime` — on a replay's recorded frames, the loaded clock run over
 /// every frame vanilla ran before its save at `time` (the live clock's frames are shifted by the
 /// packet delay); else the live clock.
+#[crate::probe::hit]
 pub fn save_binary(world: &World, time: f32) -> Option<i64> {
     let c = world.get_resource::<TodClock>()?;
     let replayed = c.loaded.as_deref().zip(day_length(world, c.day_length)).and_then(|(l, len)| {

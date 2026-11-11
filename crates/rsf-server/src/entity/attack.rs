@@ -26,6 +26,7 @@ impl Default for AttackCooldown {
 
 /// port: AttackEntity.CalculateCooldownTime (server, scaled time, catch-up) — the next attack
 /// time after a `cooldown`, forgiving the owner's desync and one frame.
+#[crate::probe::hit]
 pub fn calculate_cooldown_time(next: f32, cooldown: f32, now: f32, desync: f32, frame: f32) -> f32 {
     let tolerance = 0.1 + cooldown * 0.1 + desync + frame;
     if next < 0.0 {
@@ -38,12 +39,14 @@ pub fn calculate_cooldown_time(next: f32, cooldown: f32, now: f32, desync: f32, 
 }
 
 /// port: BasePlayer.desyncTimeClamped — `min(max(timeSinceLastTick - deltaTime, 0), maxdesync)`.
+#[crate::probe::hit]
 pub fn desync_clamped(world: &World, player: Option<Entity>) -> Option<f32> {
     let raw = desync_raw(world, player?)?;
     Some(raw.min(MAX_DESYNC))
 }
 
 /// port: BasePlayer.desyncTimeRaw
+#[crate::probe::hit]
 pub fn desync_raw(world: &World, player: Entity) -> Option<f32> {
     let time = world.resource::<SimTime>();
     let last = world.get::<Player>(player)?.last_tick_time;
@@ -52,6 +55,7 @@ pub fn desync_raw(world: &World, player: Entity) -> Option<f32> {
 }
 
 /// port: AttackEntity.StartAttackCooldown
+#[crate::probe::hit]
 pub fn start_attack_cooldown(
     world: &mut World,
     weapon: Entity,
@@ -74,6 +78,7 @@ pub fn start_attack_cooldown(
 
 /// port: AttackEntity.OnHeldChanged — deploying or holstering a weapon restarts its clock at
 /// `deployDelay × 0.9`.
+#[crate::probe::hit]
 pub fn on_held_changed(world: &mut World, weapon: Entity, owner: Option<Entity>) {
     let deploy = world
         .get::<super::Networkable>(weapon)
@@ -90,6 +95,7 @@ pub fn on_held_changed(world: &mut World, weapon: Entity, owner: Option<Entity>)
 }
 
 /// port: AttackEntity.HasAttackCooldown
+#[crate::probe::hit]
 pub fn has_attack_cooldown(world: &World, weapon: Entity) -> bool {
     let now = world.resource::<SimTime>().seconds();
     world

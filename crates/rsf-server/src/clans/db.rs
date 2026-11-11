@@ -49,6 +49,7 @@ pub(super) fn get_i64(r: &Row, i: usize) -> rusqlite::Result<i64> {
 
 impl Db {
     /// port: LocalClanDatabase.Open — `Database.Open(path, fastMode)` then the tables.
+    #[crate::probe::hit]
     pub fn open(path: &Path) -> DbResult<Self> {
         let c = Connection::open(path)?;
         c.execute_batch("PRAGMA locking_mode = EXCLUSIVE; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;")?;
@@ -89,6 +90,7 @@ impl Db {
 
     /// port: LocalClanDatabase.CreateClan — `name_normalized` (lower-cased, NFKC) is unique among
     /// live clans.
+    #[crate::probe::hit]
     pub fn create_clan(&self, name: &str, creator: u64, now: i64) -> DbResult<Option<i64>> {
         use unicode_normalization::UnicodeNormalization;
         let normalized: String = name.to_lowercase().nfkc().collect();
@@ -101,6 +103,7 @@ impl Db {
     }
 
     /// port: LocalClanDatabase.ReadClan
+    #[crate::probe::hit]
     pub fn read_clan(&self, clan_id: i64) -> DbResult<Option<ClanData>> {
         self.c()
             .query_row(
@@ -133,21 +136,25 @@ impl Db {
     }
 
     /// port: LocalClanDatabase.UpdateClanMotd
+    #[crate::probe::hit]
     pub fn update_motd(&self, clan_id: i64, motd: &str, author: u64, now: i64) -> DbResult<bool> {
         self.update_clan("motd = ?1, motd_timestamp = ?2, motd_author = ?3", &[&motd, &now, &sid(author)], clan_id)
     }
 
     /// port: LocalClanDatabase.UpdateClanLogo
+    #[crate::probe::hit]
     pub fn update_logo(&self, clan_id: i64, logo: &[u8], now: i64) -> DbResult<bool> {
         self.update_clan("logo = ?1, logo_timestamp = ?2", &[&logo, &now], clan_id)
     }
 
     /// port: LocalClanDatabase.UpdateClanColor
+    #[crate::probe::hit]
     pub fn update_color(&self, clan_id: i64, color: i32) -> DbResult<bool> {
         self.update_clan("color = ?1", &[&color], clan_id)
     }
 
     /// port: LocalClanDatabase.DeleteClan — marked deleted; its members and invites go.
+    #[crate::probe::hit]
     pub fn delete_clan(&self, clan_id: i64, now: i64) -> DbResult<bool> {
         self.begin()?;
         if !self.update_clan("deleted = ?1", &[&now], clan_id)? {
@@ -161,6 +168,7 @@ impl Db {
     }
 
     /// port: LocalClanDatabase.FindClanByMember
+    #[crate::probe::hit]
     pub fn find_clan_by_member(&self, steam_id: u64) -> DbResult<Option<i64>> {
         let id: Option<i64> =
             self.c().query_row("SELECT clan_id FROM members WHERE user_id = ?1", [sid(steam_id)], |r| r.get(0)).optional()?;
@@ -168,6 +176,7 @@ impl Db {
     }
 
     /// port: LocalClanDatabase.ListTopClans
+    #[crate::probe::hit]
     pub fn list_top_clans(&self, limit: i64) -> DbResult<Vec<LeaderboardEntry>> {
         let c = self.c();
         let mut s = c.prepare("SELECT clan_id, name, score FROM clans WHERE deleted IS NULL ORDER BY score DESC LIMIT ?1")?;
@@ -178,6 +187,7 @@ impl Db {
     }
 
     /// port: LocalClanDatabase.CreateInvite — not for someone already in a clan.
+    #[crate::probe::hit]
     pub fn create_invite(&self, clan_id: i64, steam_id: u64, recruiter: u64, now: i64) -> DbResult<bool> {
         let n = self.c().execute(
             "INSERT OR IGNORE INTO invites (clan_id, user_id, recruiter, timestamp)
@@ -188,6 +198,7 @@ impl Db {
     }
 
     /// port: LocalClanDatabase.AcceptInvite
+    #[crate::probe::hit]
     pub fn accept_invite(&self, clan_id: i64, steam_id: u64, now: i64) -> DbResult<bool> {
         self.begin()?;
         let r = self.delete_invite(clan_id, steam_id).and_then(|ok| Ok(ok && self.create_member_lowest(clan_id, steam_id, now)?));
@@ -205,6 +216,7 @@ impl Db {
     }
 
     /// port: LocalClanDatabase.ListInvites
+    #[crate::probe::hit]
     pub fn list_invites(&self, clan_id: i64) -> DbResult<Vec<Invite>> {
         let c = self.c();
         let mut s = c.prepare("SELECT user_id, recruiter, timestamp FROM invites WHERE clan_id = ?1 ORDER BY timestamp ASC")?;
@@ -215,6 +227,7 @@ impl Db {
     }
 
     /// port: LocalClanDatabase.ListInvitationsForPlayer
+    #[crate::probe::hit]
     pub fn list_invitations(&self, steam_id: u64) -> DbResult<Vec<Invitation>> {
         let c = self.c();
         let mut s = c.prepare("SELECT clan_id, recruiter, timestamp FROM invites WHERE user_id = ?1 ORDER BY timestamp ASC")?;
@@ -225,6 +238,7 @@ impl Db {
     }
 
     /// port: LocalClanDatabase.DeleteInvite
+    #[crate::probe::hit]
     pub fn delete_invite(&self, clan_id: i64, steam_id: u64) -> DbResult<bool> {
         Ok(self.c().execute("DELETE FROM invites WHERE clan_id = ?1 AND user_id = ?2", params![clan_id, sid(steam_id)])? > 0)
     }

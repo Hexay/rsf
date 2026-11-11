@@ -8,6 +8,7 @@ pub use crate::metabolism::reset;
 pub use crate::metabolism::send::{save, send_changes};
 
 /// port: MetabolismAttribute.Add on `bleeding`.
+#[crate::probe::hit]
 pub fn add_bleeding(world: &mut World, e: Entity, amount: f32) {
     crate::metabolism::get_mut(world, e).bleeding.add(amount);
 }
@@ -18,6 +19,7 @@ pub fn set_bleeding(world: &mut World, e: Entity, value: f32) {
 }
 
 /// port: MetabolismAttribute.Subtract on `pending_health`.
+#[crate::probe::hit]
 pub fn subtract_pending_health(world: &mut World, e: Entity, amount: f32) {
     crate::metabolism::get_mut(world, e)
         .pending_health

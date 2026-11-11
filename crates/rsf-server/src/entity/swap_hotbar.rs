@@ -11,6 +11,7 @@ use crate::item::moves::{BELT, MAIN, MoveOpts, Moving};
 use crate::truth::ItemDefinitions;
 
 /// port: PlayerInventory.SwapHotbar
+#[crate::probe::hit]
 pub fn swap_hotbar(world: &mut World, player: Entity) {
     let admin = world
         .get::<Player>(player)
@@ -23,6 +24,7 @@ pub fn swap_hotbar(world: &mut World, player: Entity) {
 /// port: PlayerInventory.SwapHotbarWithMainRow — the belt's items come out slot by slot, main's
 /// row `main.capacity - belt.capacity ..` moves onto the belt's same slots, then the lifted items
 /// go into that row (else `GiveItem`, else dropped).
+#[crate::probe::hit]
 pub fn swap_hotbar_with_main_row(world: &mut World, player: Entity) {
     let Some(inv) = world.get::<PlayerInventory>(player) else {
         return;

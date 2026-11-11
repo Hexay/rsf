@@ -12,16 +12,19 @@ use crate::entity::inventory::PlayerInventory;
 pub struct ItemRemoves(pub Vec<(Entity, usize)>);
 
 /// port: ItemManager.RemoveItem — an item of `player`'s container `container`, removed now.
+#[crate::probe::hit]
 pub fn queue(world: &mut World, player: Entity, container: usize) {
     world.get_resource_or_init::<ItemRemoves>().0.push((player, container));
 }
 
 /// port: ItemManager.Heartbeat
+#[crate::probe::hit]
 pub fn heartbeat(world: &mut World) {
     do_removes(world);
 }
 
 /// port: ItemManager.DoRemoves — each queued item's container `MarkDirty`.
+#[crate::probe::hit]
 pub fn do_removes(world: &mut World) {
     let due = std::mem::take(&mut world.get_resource_or_init::<ItemRemoves>().0);
     for (player, c) in due {

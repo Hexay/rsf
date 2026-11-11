@@ -13,6 +13,7 @@ use crate::rpc_surface::dispatch::{conditions, decl_for};
 /// that does not exist is the handler's NullReferenceException (kick); an unmounted sender stops
 /// there. TODO the climb itself (line of sight, capsule and no-clip tests, dismount, move,
 /// ForcePositionTo / ForcePositionToParentOffset).
+#[crate::probe::hit]
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
     let Some(decl) = decl_for(world, target, msg.name_id).filter(|d| d.key == "BasePlayer.RPC_StartClimb") else {
         return Ok(false);

@@ -126,6 +126,7 @@ fn pos(world: &World, e: Entity) -> PVec3 {
 /// port: BaseSiegeWeapon.SERVER_StartPulling + CanPullNow + StartPulling — 3 calories, the pull
 /// point in the weapon's frame, `Reserved12`. `IsStandingOnEntity` and player modifiers are not
 /// modelled.
+#[crate::probe::hit]
 fn start_pulling(world: &mut World, player: Entity, target: Entity) {
     let mounted = world.get::<super::Mounted>(player).is_some();
     if flags::has(world, target, RESERVED12) || world.get::<Puller>(target).is_some() || mounted || !crate::base::door::can_interact(world, player, false) {
@@ -143,6 +144,7 @@ fn start_pulling(world: &mut World, player: Entity, target: Entity) {
 }
 
 /// port: BaseSiegeWeapon.StopPulling
+#[crate::probe::hit]
 fn stop_pulling(world: &mut World, target: Entity) {
     world.entity_mut(target).remove::<Puller>();
     let id = world.resource::<StringPool>().get("CLIENT_StopPulling");
@@ -162,6 +164,7 @@ fn set_reload_progress(world: &mut World, e: Entity, v: f32) {
 }
 
 /// port: Catapult.SERVER_ReloadStart + CanReload (waterlogging not modelled).
+#[crate::probe::hit]
 fn reload_start(world: &mut World, player: Entity, target: Entity) {
     let can = !flags::has(world, target, RESERVED4) && !flags::has(world, target, RESERVED12) && reload_progress(world, target) != 1.0;
     if !crate::base::door::can_interact(world, player, false) || !can {
@@ -173,12 +176,14 @@ fn reload_start(world: &mut World, player: Entity, target: Entity) {
 }
 
 /// port: Catapult.StopPlayerReload
+#[crate::probe::hit]
 fn stop_reload(world: &mut World, target: Entity) {
     world.entity_mut(target).remove::<Reloader>();
     flags::set(world, target, RESERVED4, false);
 }
 
 /// port: Catapult.ReloadProgress — the reloader stays within 5 m (2D), alive and awake.
+#[crate::probe::hit]
 fn reload_tick(world: &mut World, target: Entity, r: Reloader) {
     let d = pos(world, r.player) - pos(world, target);
     if !alive_awake(world, r.player) || (d.x * d.x + d.z * d.z).sqrt() > 5.0 {
@@ -211,6 +216,7 @@ fn door_effect(world: &mut World, ram: Entity, field: &str) {
 
 /// port: BatteringRam.OpenDoor — `Unused23` + `Reserved14`, the opening effect; the door falls
 /// (physics) and `DoorBusyTick` lands it.
+#[crate::probe::hit]
 fn open_door(world: &mut World, ram: Entity) {
     flags::set(world, ram, UNUSED23, true);
     flags::set(world, ram, RESERVED14, true);
@@ -223,6 +229,7 @@ fn open_door(world: &mut World, ram: Entity) {
 
 /// port: BatteringRam.CloseDoor — the spring pulls it shut; `DoorBusyTick`'s closed check needs
 /// the hinge angle (physics), so `Reserved14` stays until the door is back (not modelled).
+#[crate::probe::hit]
 fn close_door(world: &mut World, ram: Entity) {
     flags::set(world, ram, UNUSED23, false);
     flags::set(world, ram, RESERVED14, true);
@@ -231,6 +238,7 @@ fn close_door(world: &mut World, ram: Entity) {
 
 /// port: BatteringRam.SERVER_WantsAttack — the driver's swing: `CLIENT_Attack`, `Busy` for
 /// `timeBetweenFire`. The head's scan and damage (`ScanEntities`, `OnRamImpact`) are not ported.
+#[crate::probe::hit]
 fn wants_attack(world: &mut World, player: Entity, ram: Entity) {
     let driver = super::seats_of(world, ram)
         .into_iter()

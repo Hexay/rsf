@@ -28,6 +28,7 @@ mod signal {
 }
 
 /// port: PlayerEyes.BodyForward — `rotation * forward` (`entity::body_facing`).
+#[crate::probe::hit]
 pub fn body_forward(world: &World, e: Entity) -> rsf_physics::Vec3 {
     crate::entity::body_facing::rotation(world, e).rotate(rsf_physics::v3(0.0, 0.0, 1.0))
 }
@@ -46,6 +47,7 @@ fn owner_rpc(world: &mut World, e: Entity, name: &str, args: Vec<u8>) {
 }
 
 /// port: BasePlayer.OnAttacked — no safe zones; `info` ends scaled as Hurt left it.
+#[crate::probe::hit]
 pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
     let a = bone_area(world, info);
     if a != area::NONE {
@@ -123,6 +125,7 @@ const SCARECROW_BEANCAN_VS_PLAYER: f32 = 0.1;
 
 /// port: BasePlayer.Hurt — `Died` handling is `BasePlayer.Die` (wounding). No PvE,
 /// water guns, bee stings, modifiers, safe zones, restraints or spectators.
+#[crate::probe::hit]
 pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) {
     let total = info.damage_types.total();
     if is_dead(world, e) || (super::wounded::is_immortal_to(world, e, info) && total >= 0.0) {
@@ -163,6 +166,7 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) {
 
 /// port: BasePlayer.ScaleDamage — no NPC protection. `info.damageProperties` is the melee
 /// weapon's (`BaseMelee.damageProperties`, set by PlayerAttack).
+#[crate::probe::hit]
 pub fn scale_damage(world: &mut World, e: Entity, info: &mut HitInfo) {
     crate::vehicle::scale_damage_for_player(world, e, info);
     if info.use_protection {

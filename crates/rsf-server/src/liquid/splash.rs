@@ -34,6 +34,7 @@ fn is_liquid(world: &World, itemid: i32, names: &[&str]) -> bool {
 }
 
 /// port: BasePlayer.WantsSplash — awake, alive, and water of any kind (no safe zones yet).
+#[crate::probe::hit]
 fn player_wants(world: &World, e: Entity, itemid: i32) -> bool {
     let Some(p) = world.get::<Player>(e) else { return false };
     !p.has(flags::SLEEPING)
@@ -43,6 +44,7 @@ fn player_wants(world: &World, e: Entity, itemid: i32) -> bool {
 
 /// port: BasePlayer.DoSplash — fresh or salt water wets an unwaterproofed player by
 /// `max(amount / 100, 5)`. TODO: radioactive water's `ApplyRadiation`.
+#[crate::probe::hit]
 fn player_splash(world: &mut World, e: Entity, itemid: i32, amount: i32) -> i32 {
     if is_liquid(world, itemid, &["water", "water.salt"]) && !crate::metabolism::environment::clothing(world, e).1 {
         crate::metabolism::get_mut(world, e).wetness.add((amount as f32 * 0.01).max(5.0));
@@ -57,6 +59,7 @@ pub fn soaked(world: &World, e: Entity, water_to_extinguish: i32) -> bool {
 
 /// port: WaterBall.DoSplash — up to three rounds, each sharing what is left equally (truncated:
 /// vanilla ceils an int quotient) among the splashables that want it, in `Vis.Entities` order; true when any was taken.
+#[crate::probe::hit]
 pub fn do_splash(world: &mut World, at: PVec3, radius: f32, itemid: i32, mut amount: i32) -> bool {
     let start = amount;
     let around = crate::weapons::explosive::radius::vis_entities(world, at, radius, SPLASH_MASK);
@@ -91,6 +94,7 @@ pub fn do_splash(world: &mut World, at: PVec3, radius: f32, itemid: i32, mut amo
 
 /// port: WaterBall.OnCollisionEnter's splash — `DoSplash` 2.5 m wide, raised up to 1.875 m
 /// (short of a ceiling) above where it landed.
+#[crate::probe::hit]
 pub fn on_land(world: &mut World, ball: Entity, landed: PVec3) {
     let Some(load) = world.get::<WaterLoad>(ball).copied() else { return };
     let game = world.resource::<crate::physics::Physics>().game();

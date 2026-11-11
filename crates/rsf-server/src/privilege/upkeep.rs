@@ -38,6 +38,7 @@ pub fn is_door(world: &World, e: Entity) -> bool {
 
 /// port: BuildingPrivlidge.CalculateTaxRate — the brackets' fractions averaged over `count`
 /// (the door brackets past the second reuse bracket 1, as vanilla).
+#[crate::probe::hit]
 pub fn tax_rate(cv: &UpkeepConvars, count: usize, blocks: bool) -> f32 {
     if count == 0 {
         return if blocks {
@@ -71,6 +72,7 @@ pub fn tax_rate(cv: &UpkeepConvars, count: usize, blocks: bool) -> f32 {
 }
 
 /// port: BuildingPrivlidge.CalculateBuildingTaxRate
+#[crate::probe::hit]
 fn building_tax_rate(world: &World, tc: Entity) -> f32 {
     let blocks = members(world, building_id(world, tc))
         .into_iter()
@@ -83,6 +85,7 @@ fn building_tax_rate(world: &World, tc: Entity) -> f32 {
 }
 
 /// port: BuildingPrivlidge.CalculateDoorTaxRate
+#[crate::probe::hit]
 fn door_tax_rate(world: &World, tc: Entity) -> f32 {
     if !cv(world).use_door_upkeep_brackets {
         return building_tax_rate(world, tc);
@@ -96,6 +99,7 @@ fn door_tax_rate(world: &World, tc: Entity) -> f32 {
 }
 
 /// port: BuildingPrivlidge.CalculateUpkeepCostFraction
+#[crate::probe::hit]
 pub fn cost_fraction(world: &World, tc: Entity, doors: bool) -> f32 {
     let rate = if doors {
         door_tax_rate(world, tc)
@@ -108,6 +112,7 @@ pub fn cost_fraction(world: &World, tc: Entity, doors: bool) -> f32 {
 }
 
 /// port: BuildingPrivlidge.GetEntityUpkeepMultiplier
+#[crate::probe::hit]
 fn entity_multiplier(world: &World, tc: Entity, e: Entity, building: f32, door: f32) -> f32 {
     let high_wall = upkeep_of(world, e).is_some_and(|u| u.high_wall);
     if high_wall {
@@ -126,6 +131,7 @@ fn upkeep_of(world: &World, e: Entity) -> Option<super::defs::Upkeep> {
 
 /// port: BaseCombatEntity.BuildCost / BuildingBlock.BuildCost — a block's current grade
 /// `CostToBuild()`, else the `repair.itemTarget` blueprint's ingredients and `amountToCreate`.
+#[crate::probe::hit]
 fn build_cost(world: &World, e: Entity) -> Option<(Amounts, i32)> {
     if let (Some(b), Some(p)) = (world.get::<Block>(e), world.get::<Placed>(e)) {
         let c = &p.construction;
@@ -170,6 +176,7 @@ fn add_amount(out: &mut Amounts, itemid: i32, amount: f32) {
 }
 
 /// port: DecayEntity.CalculateUpkeepCostAmounts — the `Resources` items of the build cost.
+#[crate::probe::hit]
 pub fn entity_cost(world: &World, e: Entity, multiplier: f32, out: &mut Amounts) {
     let Some(u) = upkeep_of(world, e) else {
         return;
@@ -191,6 +198,7 @@ pub fn entity_cost(world: &World, e: Entity, multiplier: f32, out: &mut Amounts)
 }
 
 /// port: BuildingPrivlidge.CalculateUpkeepCostAmounts — one upkeep period of the whole building.
+#[crate::probe::hit]
 pub fn cost_amounts(world: &World, tc: Entity) -> Amounts {
     let mut out = Amounts::new();
     let all = members(world, building_id(world, tc));
@@ -217,6 +225,7 @@ fn inventory_amount(world: &World, tc: Entity, itemid: i32) -> i32 {
 
 /// port: BuildingPrivlidge.CalculateProtectedMinutes — the scarcest resource's cover (0 when any
 /// is missing, or nothing costs upkeep).
+#[crate::probe::hit]
 pub fn calculate_protected_minutes(world: &World, tc: Entity) -> f32 {
     let period = cv(world).period_minutes();
     let mut best = -1.0f32;
@@ -236,6 +245,7 @@ pub fn calculate_protected_minutes(world: &World, tc: Entity) -> f32 {
 
 /// port: BuildingPrivlidge.GetProtectedMinutes — recomputed at most once a minute unless forced
 /// (or marked dirty by `DelayedUpdate`).
+#[crate::probe::hit]
 pub fn protected_minutes(world: &mut World, tc: Entity, force: bool) -> f32 {
     let now = world.resource::<SimTime>().seconds();
     let Some(p) = world.get::<Privilege>(tc) else {
@@ -255,6 +265,7 @@ pub fn protected_minutes(world: &mut World, tc: Entity, force: bool) -> f32 {
 /// port: BuildingPrivlidge.PurchaseUpkeepTime(DecayEntity, float) — the entity's share of
 /// `delta` seconds is owed to the buffer whether or not the inventory covers it; whole items
 /// are taken; returns `delta` when it was covered, else 0.
+#[crate::probe::hit]
 pub fn purchase_upkeep_time(world: &mut World, tc: Entity, e: Entity, delta: f32) -> f32 {
     let (b, d) = (
         cost_fraction(world, tc, false),

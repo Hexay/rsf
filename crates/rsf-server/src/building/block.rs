@@ -127,6 +127,7 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
 
 /// port: Workbench.SaveUpgrades — slots 2..`RequiredInventorySlots`, 0 for an empty one. The
 /// deployed benches' `inventorySlots` equals `RequiredInventorySlots` (12), so capacity stands in.
+#[crate::probe::hit]
 fn upgrade_item_ids(world: &World, e: Entity) -> Vec<i32> {
     let Some(crate::loot::LootInventory(c)) = world.get::<crate::loot::LootInventory>(e) else {
         return Vec::new();
@@ -170,6 +171,7 @@ pub fn arm_window_closes(world: &mut World) {
 
 /// port: DecayEntity.StopBeingDemolishable / BuildingBlock.StopBeingRotatable — the invokes,
 /// every frame (Inbound).
+#[crate::probe::hit]
 pub fn placed_timers(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let mut due = Vec::new();
