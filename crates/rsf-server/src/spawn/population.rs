@@ -43,6 +43,11 @@ impl Population {
         layers: &TerrainLayers,
     ) -> Self {
         let distribution = SpawnDistribution::for_filter(&def.filter, def.filter_cutoff, layers);
+        Self::with_distribution(index, def, prefabs, distribution)
+    }
+
+    /// [`Population::new`] with its `SpawnDistribution::for_filter` built already.
+    pub fn with_distribution(index: usize, def: PopulationDef, prefabs: Vec<PrefabEntry>, distribution: SpawnDistribution) -> Self {
         Self {
             index,
             num_to_spawn: vec![0; prefabs.len()],

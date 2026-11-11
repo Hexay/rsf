@@ -173,7 +173,7 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
         .filter(|(_, uid, _)| c.spoil_alias.contains_key(uid) || !c.spoil_alias.values().any(|v| v == uid))
         .filter_map(|(_, uid, t)| Some((c.spoil_alias.get(&uid).copied().unwrap_or(uid), t.dt()?)))
         .collect();
-    spoil::spoil(world, &mut c.spoil_pending, &jobs);
+    spoil::spoil(world, &mut c.spoil_pending, &mut c.spoil_index, &jobs);
     let familiar = c.familiar_recorded();
     for (at, id, tick) in due(&mut c.needs, now) {
         let (Some(e), Some(dt)) = (entity(world, id), tick.dt()) else { continue };

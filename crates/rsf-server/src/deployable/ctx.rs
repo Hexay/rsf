@@ -128,6 +128,14 @@ pub fn flags(world: &World, e: Entity) -> i32 {
     crate::base::flags::get(world, e)
 }
 
+/// What [`flags`] reads, as query data (`base::flags::Parts`).
+pub type FlagParts = (Option<&'static Held>, crate::base::flags::Parts);
+
+/// [`flags`] from its [`FlagParts`].
+pub fn flags_of((held, parts): bevy_ecs::query::QueryItem<'_, '_, FlagParts>) -> i32 {
+    held.map_or_else(|| crate::base::flags::of(parts), |h| h.flags)
+}
+
 pub fn has(world: &World, e: Entity, flag: i32) -> bool {
     flags(world, e) & flag != 0
 }

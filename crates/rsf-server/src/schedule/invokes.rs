@@ -28,6 +28,9 @@ pub fn run_invokes(world: &mut World) {
             Invoke::AdminBonus => crate::vehicle::modular_car::admin_bonus(world, e),
             Invoke::Livestock(t) => crate::livestock::run_timer(world, e, t),
             Invoke::SendSyncVars => crate::entity::sync_vars::send_queue(world, e),
+            Invoke::SetFullySpun => crate::autoturret::spin::set_fully_spun(world, e),
+            Invoke::StopMainTrigger => crate::autoturret::spin::stop_main_trigger(world, e),
+            Invoke::DelayedHits => crate::autoturret::run_delayed_hits(world, e),
             Invoke::FlameTick => crate::weapons::flamethrower::flame_tick(world, e, at),
             Invoke::UseFuel => {
                 torch::use_fuel(world, e);

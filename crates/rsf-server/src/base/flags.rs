@@ -45,6 +45,19 @@ pub const RESERVED19: i32 = i32::MIN;
 #[derive(Component, Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct BaseFlags(pub i32);
 
+/// What [`get`] reads, as query data: scans over many entities look them up through a kept
+/// `QueryState` (`entity::net_cached::with_query`) instead of one `world.get` per component.
+pub type Parts = (Option<&'static Placed>, Option<&'static BaseFlags>, Option<&'static Restored>);
+
+/// [`get`] from its [`Parts`].
+pub fn of((placed, base, restored): (Option<&Placed>, Option<&BaseFlags>, Option<&Restored>)) -> i32 {
+    match (placed, base) {
+        (Some(p), _) => p.flags,
+        (None, Some(f)) => f.0,
+        (None, None) => restored.and_then(|r| r.0.base_entity.as_deref()).map_or(0, |b| b.flags),
+    }
+}
+
 pub fn get(world: &World, e: Entity) -> i32 {
     if let Some(p) = world.get::<Placed>(e) {
         return p.flags;

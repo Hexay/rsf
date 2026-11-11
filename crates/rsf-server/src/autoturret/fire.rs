@@ -17,10 +17,10 @@ const MASK: i32 = 1_220_225_793;
 const RANGE: f32 = 300.0;
 const SIGNAL_DRY_FIRE: i32 = 2;
 
-/// port: AutoTurret.FireAttachedGun (no `ITurretNotify` guns)
+/// port: AutoTurret.FireAttachedGun
 #[crate::probe::hit]
 pub fn fire_attached_gun(world: &mut World, e: Entity, b: &Brain, w: Entity, _target: Option<Entity>, damage_modifier: f32, speed_modifier: f32) {
-    if !scan::is_online(world, e) {
+    if !scan::is_online(world, e) || !super::spin::can_shoot(world, w) {
         return;
     }
     let (from, fwd) = aim::center_muzzle(world, e, b);
@@ -33,11 +33,52 @@ fn start_cooldown(world: &mut World, w: Entity, cooldown: f32) {
     world.entity_mut(w).insert(AttackCooldown { next_attack_time });
 }
 
+/// `ServerUse`'s `Invoke(ProcessHit, flight)` closures, on the gun: (due, ammo itemid, victim, hit).
+#[derive(Component, Debug, Clone, Default)]
+pub struct DelayedHits(Vec<(f32, i32, Entity, HitInfo)>);
+
+fn delay_hit(world: &mut World, w: Entity, flight: f32, ammo: i32, x: Entity, info: HitInfo) {
+    let due = world.resource::<crate::sim::SimTime>().seconds() + flight;
+    let mut q = world.get::<DelayedHits>(w).cloned().unwrap_or_default();
+    q.0.push((due, ammo, x, info));
+    schedule_next(world, w, q);
+}
+
+/// The queue back on the gun, its one invoke at the earliest due hit.
+fn schedule_next(world: &mut World, w: Entity, q: DelayedHits) {
+    use crate::entity::invoke::{Invoke, schedule};
+    let next = q.0.iter().map(|h| h.0).min_by(f32::total_cmp);
+    world.entity_mut(w).insert(q);
+    if let Some(at) = next {
+        let delay = at - world.resource::<crate::sim::SimTime>().seconds();
+        schedule(world, w, Invoke::DelayedHits, delay);
+    }
+}
+
+/// port: BaseProjectile.ServerUse's delayed `ProcessHit`: dropped when the victim is gone (the gun
+/// is, when this runs).
+#[crate::probe::hit]
+pub fn run_delayed_hits(world: &mut World, w: Entity) {
+    let now = world.resource::<crate::sim::SimTime>().seconds();
+    let Some(mut q) = world.get::<DelayedHits>(w).cloned() else { return };
+    let due: Vec<_> = q.0.iter().filter(|h| h.0 <= now).cloned().collect();
+    q.0.retain(|h| h.0 > now);
+    schedule_next(world, w, q);
+    for (_, ammo, x, info) in due {
+        if let (Some(a), true) = (ammo_def(world, ammo), world.get_entity(x).is_ok()) {
+            crate::npc::shots::process_hit(world, x, &a, info, true);
+        }
+    }
+}
+
 /// port: BaseProjectile.ServerUse(HeldEntityServerUseParams) for a turret's gun: no shield,
-/// `ColliderInfo` or NPC-faction filters; a hit is processed at once (vanilla delays one whose
-/// flight passes 0.2 s: beyond a turret's 30 m for every bullet).
+/// `ColliderInfo` or NPC-faction filters; a hit whose flight passes 0.2 s lands later
+/// ([`run_delayed_hits`]).
 #[crate::probe::hit]
 fn server_use(world: &mut World, turret: Entity, w: Entity, from: Vec3, fwd: Vec3, damage_modifier: f32, speed_modifier: f32) {
+    if let Some(f) = weapon_fields(world, w) {
+        super::spin::on_server_use(world, w, f.repeat_delay);
+    }
     let now = time(world);
     if world.get::<AttackCooldown>(w).is_some_and(|c| now < c.next_attack_time) {
         return;
@@ -82,7 +123,12 @@ fn server_use(world: &mut World, turret: Entity, w: Entity, from: Vec3, fwd: Vec
             distance = h.distance;
             crate::guns::attack::calculate_damage(&ammo.projectile, &mut info, Modifier::of(&f), 1.0);
             info.damage_types.scale_all(f.damage_scale * damage_modifier * f.turret_damage_scale);
-            crate::npc::shots::process_hit(world, x, &ammo, info, true);
+            let flight = if velocity > 0.0 { h.distance / velocity } else { 0.0 };
+            if flight > 0.2 {
+                delay_hit(world, w, flight, m.ammo_type, x, info);
+            } else {
+                crate::npc::shots::process_hit(world, x, &ammo, info, true);
+            }
             if blocks_projectiles(world, Some(x)) {
                 break;
             }

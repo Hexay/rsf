@@ -36,7 +36,10 @@ if [ $rc != 0 ]; then
   git commit -q -m "regress: re-apply $b accepts after earlier merges shifted their causes" data/regress
   FULL=1 tools/fixgate.sh | tail -n 3 || { stamp "NOT-PUSHED"; exit 1; }
 fi
-# the only ratchet: fix branches don't --update, so ceilings never conflict between branches
+# the only ratchet: fix branches don't --update, so ceilings never conflict between branches.
+# Gotcha: a stamped gate skips the build, so target/sim/replay can be an older merge's (11-11: 10 ceilings
+# ratcheted below master's real numbers): build HEAD first, a no-op when already current.
+tools/locked.sh build cargo build -q -j 4 --profile sim -p replay -p botfarm || { stamp "NOT-PUSHED: build"; exit 1; }
 tools/locked.sh gate target/sim/replay regress run --update -j "${REGRESS_J:-6}" | tail -n 1
 [ -n "$(git status --porcelain data/regress)" ] && git commit -q -m "regress: ratchet after $b" data/regress && stamp "ratcheted"
 for r in "${refs[@]}"; do

@@ -6,7 +6,7 @@ use bevy_ecs::prelude::*;
 use rsf_io::kind::Kind;
 
 use super::{Brain, aim, realtime};
-use crate::clocks::sentry::scan::{SCAN_TIMER, alive, object_visible_from, should_target, trigger_contents};
+use crate::clocks::sentry::scan::{SCAN_TIMER, alive, base_player, object_visible_from, should_target, trigger_contents};
 use crate::combat::hit::HitInfo;
 use crate::deployable::ctx;
 use crate::entity::bounds::position;
@@ -110,8 +110,11 @@ fn is_entity_hostile(world: &World, t: Entity) -> bool {
     crate::npc::is_scarecrow(world, t) || crate::combat::state::is_hostile(world, t)
 }
 
+/// `IsAuthed(BasePlayer)`: a player's or a player-type NPC's `userID`.
 fn authed(world: &World, e: Entity, t: Entity) -> bool {
-    world.get::<Player>(t).is_some_and(|p| crate::io::turret::is_authed(world, e, p.userid))
+    let npc = || world.get::<crate::entity::saved::Restored>(t)?.0.base_player.as_ref().map(|b| b.userid);
+    let user = world.get::<Player>(t).map(|p| p.userid).or_else(|| crate::npc::is(world, t).then(npc).flatten());
+    user.is_some_and(|u| crate::io::turret::is_authed(world, e, u))
 }
 
 /// port: AutoTurret.InFiringArc
@@ -138,7 +141,7 @@ pub fn target_scan(world: &mut World, e: Entity, b: &mut Brain) {
         }
     }
     let inside: Vec<Entity> = trigger_contents(world, e, SIGHT_RANGE).into_iter().filter(|&t| world.get::<Player>(t).is_some() || world.get::<crate::combat::hurt::Combat>(t).is_some()).collect();
-    if inside.iter().any(|&t| !b.inside.contains(&t) && world.get::<Player>(t).is_some() && !authed(world, e, t)) {
+    if inside.iter().any(|&t| !b.inside.contains(&t) && base_player(world, t) && !authed(world, e, t)) {
         node_mut(world, e, |t| t.auth_dirty = true);
     }
     b.inside = inside;

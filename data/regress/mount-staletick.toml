@@ -117,4 +117,5 @@ accepted = [
     "remaining mortar aim ulps move where the window first diverges (later now) and churn the rest — let through: probes≠ 2755>2631",
     "deaths2: car repel trigger and probe-pinned NPC hits move deaths onto vanilla's (other areas' causes exposed) — let through: probes≠ 3452>2755",
     "found-condition roll back (vanilla's per-item condition draws on the PopulateLoot stream; pinned calls and first mismatch unchanged, only later unpinned draws shift) — let through: state≠ 141>131",
+    "found-condition roll, pins unchanged, later unpinned draws shift [fix-turret2] — let through: state≠ 141>131",
 ]

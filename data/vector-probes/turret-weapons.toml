@@ -1,0 +1,30 @@
+# Player AutoTurret guns (data/scenarios/turret-weapons.txt): call records to read beside ours'
+# world check (`[rsf-tap]` dumps) — the minigun's spin-up, the bows' shots.
+# Capture: SYSTEM=turret-weapons tools/locked.sh vanilla sh tools/vectors-run.sh (docs/server/TURRETS.md).
+
+[[probe]]
+fn = "SpinUpWeapon.WarmupTick"
+watch = ["this.flags"]
+cap = 40
+
+[[probe]]
+fn = "SpinUpWeapon.SetFullySpun"
+
+[[probe]]
+fn = "AutoTurret.SetTarget"
+watch = ["this.target", "this.nextShotTime"]
+
+[[probe]]
+fn = "BasePlayer.ScaleDamage"
+watch = ["info.damageTypes.types", "info.HitBone", "info.boneArea", "info.ProjectileDistance", "info.Weapon"]
+cap = 20
+
+[[probe]]
+fn = "ProtectionProperties.Scale"
+watch = ["this.amounts"]
+cap = 30
+
+[[probe]]
+fn = "AutoTurret.FireAttachedGun"
+watch = ["this.aimDir", "this.nextShotTime", "this.totalAmmo"]
+cap = 60

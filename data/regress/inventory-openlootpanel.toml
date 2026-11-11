@@ -308,6 +308,7 @@ causes = [
     "ConsoleCommand missing rpc updateitem @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing spawn spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc assigntofriend extra rpc client_receiveaimdir @ industrial_autoturret_deployed: -",
     "rpc bowreload extra rpc client_domugshot @ bow_hunting.entity: RPC_WantsPush: refused",
     "rpc broadcastsignalfromclient extra rpc client_receiveteaminfo @ pooltable.mountable: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc broadcastsignalfromclient missing destroy @ compound_bow.entity: -",
@@ -343,7 +344,6 @@ causes = [
     "rpc moveitem missing rpc client_domugshot @ -: AntiHack EyeHack: Distance (flare.weapon on attack with #.#m > #m)",
     "rpc paste missing effect fleshbloodimpact @ copy_paste: -",
     "rpc reload missing rpc client_domugshot @ bow_hunting.entity: AntiHack ReloadHack: Request skipped (bow_hunting.entity)",
-    "rpc removeselfauthorize missing rpc client_receiveaimdir @ industrial_autoturret_deployed: -",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code.a.pilot: -",
     "rpc rpc_changefilters missing rpc client_domugshot @ industrialconveyor.deployed: -",
     "rpc rpc_createkey missing console note.craft_add @ lock.key: -",
@@ -416,4 +416,5 @@ causes = [
 accepted = [
     "one ForcePositionToParentOffset action moves; no terrain kill in the window, terrain checks now on vanilla slice frames — let through: differ 208>207",
     "found-condition roll back (PopulateLoot per-site stream re-aligned to vanilla: more pinned PopulateLoot/SpawnIntoContainer calls, first mismatch later or closer in time) — let through: differ 188>187",
+    "found-condition roll, PopulateLoot stream re-aligned to vanilla [fix-turret2] — let through: differ 188>187; cause back: ConsoleCommand missing rpc updateitem @ -: -",
 ]

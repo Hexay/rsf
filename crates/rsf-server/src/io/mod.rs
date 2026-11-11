@@ -21,6 +21,7 @@ use rsf_io::graph::{Clock, Io, Send};
 
 use crate::deployable::ctx;
 use crate::entity::Networkable;
+use crate::entity::net_cached::with_query;
 
 #[derive(Resource, Default)]
 pub struct IoState {
@@ -49,8 +50,13 @@ pub fn with_io<R>(world: &mut World, f: impl FnOnce(&mut Io) -> R) -> R {
     if !missing.is_empty() {
         door::find_requested(world, missing);
     }
-    if !host.is_empty() {
-        fuse::run_host_invokes(world, host);
+    for (id, method) in host {
+        let Some(e) = world.resource::<IoState>().ents.get(&id).copied() else { continue };
+        match method {
+            rsf_io::turret::SET_ONLINE_NOTIFY => crate::autoturret::spin::on_added_removed(world, e, true),
+            rsf_io::turret::SET_OFFLINE_NOTIFY => crate::autoturret::spin::on_added_removed(world, e, false),
+            _ => fuse::tick_decay(world, e),
+        }
     }
     r
 }
@@ -69,13 +75,14 @@ fn flush(world: &mut World, mut s: IoState) {
     if world.contains_resource::<crate::stability::LoadingSave>() {
         sends.clear();
     }
-    let changed: Vec<(Entity, i32)> = s
-        .io
-        .nodes
-        .values()
-        .filter_map(|n| s.ents.get(&n.id).map(|&e| (e, n.flags)))
-        .filter(|&(e, f)| world.get_entity(e).is_ok() && ctx::flags(world, e) != f)
-        .collect();
+    let changed: Vec<(Entity, i32)> = with_query::<ctx::FlagParts, (), _>(world, |q, world| {
+        let q = q.query(world);
+        s.io.nodes
+            .values()
+            .filter_map(|n| s.ents.get(&n.id).map(|&e| (e, n.flags)))
+            .filter(|&(e, f)| q.get(e).is_ok_and(|p| ctx::flags_of(p) != f))
+            .collect()
+    });
     let ents: Vec<Option<Entity>> = sends.iter().map(|(id, _)| s.ents.get(id).copied()).collect();
     world.insert_resource(s);
     for (e, new) in changed {

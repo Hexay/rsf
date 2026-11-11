@@ -29,6 +29,9 @@ impl Tick {
 pub fn due(m: &mut HashMap<String, VecDeque<Tick>>, now: Now) -> Vec<(f32, u64, Tick)> {
     let mut out = Vec::new();
     for (k, q) in m.iter_mut() {
+        if q.front().is_none_or(|t| t.due(now) == Some(false)) {
+            continue;
+        }
         let Ok(key) = k.parse::<u64>() else { continue };
         while let Some(d) = q.front().map(|t| t.due(now)) {
             match d {

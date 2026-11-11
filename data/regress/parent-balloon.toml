@@ -150,4 +150,5 @@ accepted = [
     "loot countdowns kept as (start, length): the saved rest is computed as vanilla rounds it, so it lands closer to vanilla, but a window clock offset of ~60 us now puts more piles 2 ulps off instead of within the 1-ulp allowance — let through: state≠ 593>588",
     "unsaved loot refreshes realign loot pins: differ 87->73; state churn only on oilrig/trash-pile loot rolls that differ either way — let through: state≠ 493>469",
     "found-condition roll back (PopulateLoot per-site stream re-aligned to vanilla: more pinned PopulateLoot/SpawnIntoContainer calls, first mismatch later or closer in time) — let through: state≠ 378>374",
+    "found-condition roll, PopulateLoot stream re-aligned to vanilla [fix-turret2] — let through: state≠ 378>374; cause back: rpc rpc_lead extra update @ calfmale: Rust.Ai.Gen#.LivestockAnimal.RPC_Lead: MaxDistance { max: #.#, check_parent: false }",
 ]

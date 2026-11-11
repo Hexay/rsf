@@ -14,7 +14,7 @@ use crate::combat::{damage, protection};
 use crate::entity::player::Player;
 use crate::entity::rpc::signal_broadcast;
 use crate::entity::{Networkable, Transform};
-use crate::truth::{Prefabs, Protections};
+use crate::truth::Prefabs;
 
 /// `halloween.scarecrow_body_dmg_modifier`.
 const SCARECROW_BODY_DAMAGE: f32 = 0.25;
@@ -116,11 +116,9 @@ fn scale_damage(world: &mut World, e: Entity, info: &mut HitInfo) {
         if a != area::NONE {
             let p = protection::area_protection(world, e, a);
             protection::scale(&p, info);
-        } else if let Some(p) = combat_fields(world, e)
-            .and_then(|f| f.base_protection)
-            .and_then(|n| world.resource::<Protections>().get(&n).copied())
-        {
-            protection::scale(&p.0, info);
+        } else {
+            // a BasePlayer's baseProtection is its clothing's (PreInitShared drops the prefab's)
+            protection::scale(&protection::base_protection(world, e), info);
         }
     }
     let props = info

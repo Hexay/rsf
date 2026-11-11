@@ -173,3 +173,14 @@ pub fn alive_at_start(pins: &Value) -> u64 {
     let boot = pins["world"].as_array().into_iter().flatten().filter(|p| p["at"].is_null());
     boot.filter_map(|p| p["uid"].as_u64()).chain(pins["uid_base"].as_u64()).max().unwrap_or(0)
 }
+
+/// The pins file: `pins` with `clock_ticks`, compact (tens of MB, parsed back on every replay).
+pub fn to_string(pins: &Value, clock_ticks: &crate::clock_ticks::ClockTicks) -> Result<String, String> {
+    #[derive(serde::Serialize)]
+    struct File<'a> {
+        clock_ticks: &'a crate::clock_ticks::ClockTicks<'a>,
+        #[serde(flatten)]
+        rest: &'a Value,
+    }
+    serde_json::to_string(&File { clock_ticks, rest: pins }).map_err(|e| e.to_string())
+}
