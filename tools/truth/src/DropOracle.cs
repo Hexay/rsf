@@ -9,12 +9,15 @@ namespace Rsf.Truth
 {
     /// <summary>
     /// Rigid-body oracle for the PhysX spike (research/physx-spike.md). RSF_DROP_IN: one case per line,
-    /// `name body ground px py pz qx qy qz qw vx vy vz wx wy wz steps` (decimal floats). body =
+    /// `name body ground px py pz qx qy qz qw vx vy vz wx wy wz steps` (decimal, or `#` + f32 bits in hex). body =
     /// `item:<shortname>` (Item.Drop, the real DroppedItem), `entity:<prefab>` (CreateEntity + Spawn,
     /// velocity only if nonzero) or `raw-box:hx,hy,hz[:CollisionDetectionMode]` (a bare Rigidbody +
     /// BoxCollider, Unity defaults, ContinuousSpeculative unless named). ground = `flat` or
-    /// `tilt<deg>` (a static 40×1×40 BoxCollider at y 600, tilted about z), or `world@x,z`: the real
-    /// world, the position relative to where a down ray at (x, z) hits (DropWorld.cs). Writes to RSF_DROP_OUT the global physics
+    /// `tilt<deg>` (a static 40×1×40 BoxCollider at y 600, tilted about z; `@x,y,z` moves it there),
+    /// `world@x,z`: the real world, the position relative to where a down ray at (x, z) hits
+    /// (DropWorld.cs), `at@x,z`: the same with the position absolute, or
+    /// `prefab:<path|>,<qx,qy,qz,qw,scale as hex f32>`: the flat box plus that entity spawned on
+    /// its top (DropWorld.SpawnProp, the body placed by DropWorld.Above). Writes to RSF_DROP_OUT the global physics
     /// settings, then per case the body/collider setup and the pose after every Physics.Simulate
     /// (fixedDeltaTime, simulation in Script mode). Floats are f32 bits in hex.
     /// </summary>
@@ -35,10 +38,13 @@ namespace Rsf.Truth
             Physics.simulationMode = SimulationMode.Script;
             try
             {
-                foreach (var line in lines)
+                string[] Words(string l) => l.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                for (int i = 0; i < lines.Length; i++)
                 {
-                    try { Case(sb, line.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)); }
-                    catch (Exception ex) { Debug.LogError("[rsf-truth] drop case failed: " + line + ": " + ex); }
+                    if (lines[i].StartsWith("+")) continue;
+                    var extras = lines.Skip(i + 1).TakeWhile(l => l.StartsWith("+")).Select(l => DropPile.Parse(Words(l))).ToList();
+                    try { Case(sb, Words(lines[i]), extras); }
+                    catch (Exception ex) { Debug.LogError("[rsf-truth] drop case failed: " + lines[i] + ": " + ex); }
                 }
             }
             finally { Physics.simulationMode = mode; }
@@ -75,9 +81,9 @@ namespace Rsf.Truth
             return (v?.ToString() ?? "null").Replace(' ', '_');
         }
 
-        private static void Case(StringBuilder sb, string[] t)
+        private static void Case(StringBuilder sb, string[] t, System.Collections.Generic.List<DropPile.Extra> extras)
         {
-            float F(int i) => float.Parse(t[i], System.Globalization.CultureInfo.InvariantCulture);
+            float F(int i) => DropPile.F(t[i]);
             var pos = new Vector3(F(3), F(4), F(5));
             var rot = new Quaternion(F(6), F(7), F(8), F(9));
             var vel = new Vector3(F(10), F(11), F(12));
@@ -87,56 +93,36 @@ namespace Rsf.Truth
             GameObject ground = null;
             BoxCollider gbox = null;
             RaycastHit surface = default;
-            if (t[2].StartsWith("world@") || t[2].StartsWith("auto@"))
+            var gkind = t[2].Split('@')[0];
+            var gat = t[2].Contains('@') ? t[2].Substring(t[2].IndexOf('@') + 1).Split(',') : new string[0];
+            float[] Floats(string[] s) => s.Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            if (gkind == "world" || gkind == "auto" || gkind == "at")
             {
-                var spec = t[2].Substring(t[2].IndexOf('@') + 1).Split(',');
-                var xz = spec.Take(2).Select(s => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
-                if (t[2].StartsWith("auto@")) xz = DropWorld.NearestEntity(xz[0], xz[1], spec.Length > 2 ? spec[2] : "/autospawn/");
+                var xz = Floats(gat.Take(2).ToArray());
+                if (gkind == "auto") xz = DropWorld.NearestEntity(xz[0], xz[1], gat.Length > 2 ? gat[2] : "/autospawn/");
                 if (!Physics.Raycast(new Vector3(xz[0], 1000f, xz[1]), Vector3.down, out surface, 2000f, ~0, QueryTriggerInteraction.Ignore))
                     throw new Exception("no surface under " + t[2]);
-                pos += surface.point;
+                if (gkind != "at") pos += surface.point;
             }
             else
             {
+                var g = gat.Length == 3 && !gkind.StartsWith("prefab:") ? Floats(gat) : null;
+                var centre = g != null ? new Vector3(g[0], g[1], g[2]) : GroundCentre;
                 ground = new GameObject("rsf-drop-ground");
-                ground.transform.SetPositionAndRotation(GroundCentre,
-                    t[2].StartsWith("tilt") ? Quaternion.Euler(0f, 0f, float.Parse(t[2].Substring(4))) : Quaternion.identity);
+                ground.transform.SetPositionAndRotation(centre,
+                    gkind.StartsWith("tilt") ? Quaternion.Euler(0f, 0f, float.Parse(gkind.Substring(4))) : Quaternion.identity);
                 gbox = ground.AddComponent<BoxCollider>();
                 gbox.size = new Vector3(40f, 1f, 40f);
             }
+            BaseEntity prop = null;
+            if (t[2].StartsWith("prefab:"))
+            {
+                prop = DropWorld.SpawnProp(t[2].Substring(7), GroundCentre + new Vector3(0f, 0.5f, 0f));
+                Physics.SyncTransforms();
+                pos = DropWorld.Above(prop, pos);
+            }
 
-            GameObject body;
-            BaseEntity entity = null;
-            Rigidbody rb;
-            if (t[1].StartsWith("item:"))
-            {
-                var item = ItemManager.CreateByName(t[1].Substring(5), 1);
-                entity = item.Drop(pos, vel, rot);
-                body = entity.gameObject;
-                rb = body.GetComponent<Rigidbody>();
-            }
-            else if (t[1].StartsWith("entity:"))
-            {
-                entity = GameManager.server.CreateEntity(t[1].Substring(7).Replace('|', ' '), pos, rot);
-                entity.Spawn();
-                body = entity.gameObject;
-                rb = body.GetComponent<Rigidbody>();
-                if (vel != Vector3.zero) rb.linearVelocity = vel;
-            }
-            else
-            {
-                var spec = t[1].Split(':');
-                var he = spec[1].Split(',').Select(s => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
-                body = new GameObject("rsf-drop-raw");
-                body.transform.SetPositionAndRotation(pos, rot);
-                body.AddComponent<BoxCollider>().size = new Vector3(he[0] * 2f, he[1] * 2f, he[2] * 2f);
-                rb = body.AddComponent<Rigidbody>();
-                rb.collisionDetectionMode = spec.Length > 2
-                    ? (CollisionDetectionMode)Enum.Parse(typeof(CollisionDetectionMode), spec[2])
-                    : CollisionDetectionMode.ContinuousSpeculative;
-                rb.linearVelocity = vel;
-            }
-            if (ang != Vector3.zero) rb.angularVelocity = ang;
+            var rb = DropPile.Spawn(t[1], pos, rot, vel, ang, out var entity, out var body);
             Physics.SyncTransforms();
 
             sb.Append("case ").Append(t[0]).Append(' ').Append(t[1]).Append(' ').Append(t[2]).Append(' ')
@@ -147,32 +133,44 @@ namespace Rsf.Truth
                 Mat(sb, gbox); F4(sb, gbox.contactOffset); sb.Append(' ').Append(ground.layer).Append('\n');
             }
             else DropWorld.Surface(sb, surface);
-            Body(sb, rb);
+            sb.Append("body"); BodyFields(sb, rb);
             foreach (var c in body.GetComponentsInChildren<Collider>(true)) Col(sb, rb.transform, c);
-            State(sb, 0, rb);
+            sb.Append('s'); State(sb, 0, rb);
             var path = new Bounds(rb.position, Vector3.zero);
             for (int k = 1; k <= steps; k++)
             {
+                DropPile.SpawnDue(sb, extras, k - 1);
                 Physics.Simulate(Time.fixedDeltaTime);
-                State(sb, k, rb);
+                sb.Append('s'); State(sb, k, rb);
+                DropPile.States(sb, extras, k);
                 path.Encapsulate(rb.position);
+                DropPile.Encapsulate(ref path, extras);
             }
+            DropPile.Kill(extras);
             if (ground == null) DropWorld.Near(sb, path);
+            if (prop != null)
+            {
+                foreach (var c in prop.GetComponentsInChildren<Collider>())
+                    if (c.enabled && !c.isTrigger) { Col(sb, null, c, "ncol " + SceneDump.Owner(c)); DropWorld.Rb(sb, c); }
+                prop.Kill();
+            }
             if (entity != null) entity.Kill();
             else UnityEngine.Object.DestroyImmediate(body);
             if (ground != null) UnityEngine.Object.DestroyImmediate(ground);
             Physics.SyncTransforms();
         }
 
-        private static void Body(StringBuilder sb, Rigidbody rb)
+        /// The `body` line's fields (newline included).
+        internal static void BodyFields(StringBuilder sb, Rigidbody rb)
         {
-            sb.Append("body"); F4(sb, rb.mass); V(sb, rb.inertiaTensor); Q(sb, rb.inertiaTensorRotation); V(sb, rb.centerOfMass);
+            F4(sb, rb.mass); V(sb, rb.inertiaTensor); Q(sb, rb.inertiaTensorRotation); V(sb, rb.centerOfMass);
             F4(sb, rb.linearDamping); F4(sb, rb.angularDamping); F4(sb, rb.sleepThreshold); F4(sb, rb.maxAngularVelocity);
             F4(sb, rb.maxDepenetrationVelocity);
             sb.Append(' ').Append(rb.solverIterations).Append(' ').Append(rb.solverVelocityIterations)
               .Append(' ').Append(rb.collisionDetectionMode).Append(' ').Append(rb.interpolation)
               .Append(' ').Append(rb.isKinematic ? 1 : 0).Append(' ').Append(rb.useGravity ? 1 : 0)
-              .Append(' ').Append(rb.gameObject.layer).Append(' ').Append(rb.constraints).Append('\n');
+              .Append(' ').Append(rb.gameObject.layer).Append(' ').Append(rb.constraints);
+            V(sb, rb.worldCenterOfMass); sb.Append('\n');
         }
 
         /// One collider, posed relative to `frame` (null: world), as `col` or, with `tag`, that line tag.
@@ -209,9 +207,10 @@ namespace Rsf.Truth
             sb.Append('\n');
         }
 
-        private static void State(StringBuilder sb, int k, Rigidbody rb)
+        /// A state line's fields after its tag: step, pose, velocities, sleeping (newline included).
+        internal static void State(StringBuilder sb, int k, Rigidbody rb)
         {
-            sb.Append("s ").Append(k); V(sb, rb.position); Q(sb, rb.rotation); V(sb, rb.linearVelocity); V(sb, rb.angularVelocity);
+            sb.Append(' ').Append(k); V(sb, rb.position); Q(sb, rb.rotation); V(sb, rb.linearVelocity); V(sb, rb.angularVelocity);
             sb.Append(' ').Append(rb.IsSleeping() ? 1 : 0).Append('\n');
         }
 

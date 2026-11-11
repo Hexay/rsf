@@ -1,0 +1,30 @@
+# botfarm repro script (docs/net/REPRO.md): drops and two deaths (corpse, backpack) whose PhysX
+# launch inputs the tap records (docs/server/PHYSX.md § Recorded inputs). A second run with
+# `--keep-bodies` starts from a save holding this run's bodies.
+give -151838493 300
+give -2099697608 300
+give -2072273936 3
+drop -151838493 100
+wait 1500
+drop -2099697608 100
+wait 1500
+drop -2072273936 1
+wait 1500
+drop -151838493 100
+wait 1500
+give 2068884361 1
+drop 2068884361 1
+wait 3000
+console kill
+wait 4000
+console respawn
+wait 3000
+give -932201673 50
+drop -932201673 25
+wait 1500
+drop -932201673 25
+wait 3000
+console kill
+wait 5000
+console respawn
+wait 2000

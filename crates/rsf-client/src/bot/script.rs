@@ -1,6 +1,6 @@
 //! `rsf-client bot --script <file>`: one fixed step sequence per bot instead of the scenario
 //! loop, for `botfarm repro` (docs/net/REPRO.md § Scripts). One step per line, `#` comments:
-//! `template <name>` · `teleport <x> <z>` · `give <itemid> <amount>` · `console <command…>` ·
+//! `template <name>` · `teleport <x> <z>` · `give <itemid> <amount>` · `drop <itemid> <amount>` · `console <command…>` ·
 //! `box` (place a wooden box) · `open` (open the nearest storage container, end the loot) ·
 //! `wait <ms>`. After the steps the bot writes `placed-<bot>.json` to `--out`: the entities that
 //! appeared near it since its join, for the next run's reset.
@@ -30,6 +30,8 @@ pub enum Step {
     Template(Template),
     Teleport(f32, f32),
     Give(i32, i32),
+    /// `drop <itemid> <amount>`: ItemCmd drop of the first stack holding that item.
+    Drop(i32, i32),
     Console(String),
     PlaceBox,
     Open,
@@ -49,6 +51,7 @@ pub fn parse(text: &str) -> std::result::Result<Vec<Step>, String> {
             "template" => Step::Template(Template::by_name(rest.trim()).ok_or_else(|| format!("unknown template: {line}"))?),
             "teleport" => Step::Teleport(num(w.next(), line)?, num(w.next(), line)?),
             "give" => Step::Give(num(w.next(), line)?, num(w.next(), line)?),
+            "drop" => Step::Drop(num(w.next(), line)?, num(w.next(), line)?),
             "console" if !rest.trim().is_empty() => Step::Console(rest.trim().to_owned()),
             "box" => Step::PlaceBox,
             "open" => Step::Open,
@@ -83,6 +86,18 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Give(id, n) => {
             let line = format!("inventory.giveid {id} {n}");
             bot.intent("setup", "inventory.giveid", json!([id, n]), 0, 700, |c| c.console(&line)).await.map(drop)
+        }
+        Step::Drop(id, n) => {
+            let Some(h) = bot.view().item(*id) else {
+                warn!("script: drop {id}: not in the inventory");
+                return Ok(());
+            };
+            let (item, amount) = (h.uid, (*n).min(h.amount));
+            let own = bot.view().own_id;
+            let args = json!([item, "drop", amount]);
+            bot.intent("setup", "PlayerInventory.ItemCmd", args, own, 600, |c| c.act(crate::action::Action::Drop { item, amount }))
+                .await
+                .map(drop)
         }
         Step::Console(line) => {
             let name = line.split(' ').next().unwrap_or(line);

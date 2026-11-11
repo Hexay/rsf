@@ -4,6 +4,7 @@
 use bevy_ecs::prelude::*;
 use rsf_net::DestroyMode;
 
+use crate::entity::bounds::StoredRotation;
 use crate::entity::player::Player;
 use crate::entity::{NetId, NetIndex, Networkable};
 use crate::math::Vec3;
@@ -37,15 +38,9 @@ fn prefab_by_name(prefabs: &Prefabs, name: &str) -> Result<u32, String> {
     }
 }
 
-/// `Quaternion.LookRotation(dir, up)` as Euler degrees (no roll).
-fn look_rotation(d: [f32; 3]) -> Vec3 {
-    let l = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
-    if l < 1e-6 {
-        return Vec3::new(0.0, 0.0, 0.0);
-    }
-    let yaw = d[0].atan2(d[2]).to_degrees();
-    let pitch = (-d[1] / l).asin().to_degrees();
-    Vec3::new(pitch.rem_euclid(360.0), yaw.rem_euclid(360.0), 0.0)
+/// `Quaternion.LookRotation(dir, up)` as the spawned transform keeps it.
+fn look_rotation(d: [f32; 3]) -> StoredRotation {
+    StoredRotation::new(crate::math::unity::look_rotation(rsf_physics::v3(d[0], d[1], d[2]), rsf_physics::Vec3::UP))
 }
 
 /// port: ConVar.Entity.svspawn — `name pos dir [forceUp=1]`; the reply names the entity and its
@@ -60,13 +55,18 @@ pub fn spawn(world: &mut World, args: &str) -> String {
         Ok(p) => p,
         Err(e) => return e,
     };
-    let rotation = if force_up { look_rotation(dir) } else { Vec3::new(dir[0], dir[1], dir[2]) };
+    let stored = force_up.then(|| look_rotation(dir));
+    let rotation = stored.map_or(Vec3::new(dir[0], dir[1], dir[2]), |s| s.euler);
     let position = Vec3::new(pos[0], pos[1], pos[2]);
     let one = Vec3::new(1.0, 1.0, 1.0);
     crate::entity::id_pins::before_spawn(world, args);
     let Some(e) = crate::entity::spawn::create_prefab(world, prefab, position, rotation, one) else {
         return format!("Couldn't spawn {name}");
     };
+    if let Some(s) = stored {
+        world.entity_mut(e).insert(s);
+        crate::entity::colliders::move_colliders(world, e);
+    }
     crate::building::unplanned::before_server_init(world, e);
     crate::lifecycle::server_init(world, e);
     crate::entity::network::send_network_update_immediate(world, e);

@@ -20,14 +20,17 @@ struct Args {
     duration: Option<u32>,
     rally: Option<(f32, f32)>,
     seed: Option<u64>,
+    /// Skip `rsf.clearbodies` before the start save: earlier runs' bodies enter it as saved ones.
+    keep_bodies: bool,
 }
 
 fn parse(args: Vec<String>) -> Result<Args, String> {
-    let mut a = Args { script: PathBuf::new(), reset: false, duration: None, rally: None, seed: None };
+    let mut a = Args { script: PathBuf::new(), reset: false, duration: None, rally: None, seed: None, keep_bodies: false };
     let mut it = args.into_iter();
     while let Some(f) = it.next() {
         match f.as_str() {
             "--reset" => a.reset = true,
+            "--keep-bodies" => a.keep_bodies = true,
             "--rally" => {
                 let v = it.next().unwrap_or_default();
                 let xz = v.split_once(',').and_then(|(x, z)| Some((x.parse().ok()?, z.parse().ok()?)));
@@ -92,7 +95,7 @@ pub fn run(args: Vec<String>) -> Result<(), String> {
         rally: a.rally.or_else(|| first_spot(st.rallies.as_deref()?)),
     };
     let mut ph = Phases::default();
-    let (_, bots, lines) = scenario::record_window(&st.handle, n, &dir, &mut ph, || bots::run(&cfg, &plan))
+    let (_, bots, lines) = scenario::record_window(&st.handle, n, &dir, &mut ph, a.keep_bodies, || bots::run(&cfg, &plan))
         .map_err(|e| if st.alive() { e } else { format!("VANILLA DIED during r{n} ({e}): see {}", st.handle.dir.join("server.log").display()) })?;
     st.placed.extend(placed(&dir.join("bots")));
     st.save()?;

@@ -64,7 +64,7 @@ pub fn drop_as(
     crate::lifecycle::server_init(world, e);
     reset_removal_time(world, e);
     network::send_network_update_immediate(world, e);
-    crate::item_physics::settle(world, e, rsf_physics::Vec3::ZERO, BAG, crate::item_physics::net_position::RATE);
+    crate::item_physics::settle(world, e, (rsf_physics::Vec3::ZERO, rsf_physics::Vec3::ZERO), BAG,crate::item_physics::net_position::RATE);
     Some(e)
 }
 

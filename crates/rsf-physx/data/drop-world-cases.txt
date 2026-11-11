@@ -1,0 +1,17 @@
+# DropOracle world@ cases (spots from drop-spots on 1000/12345, build 26139947): position is
+# relative to where a down ray at (x, z) hits. name body ground px py pz qx qy qz qw vx vy vz wx wy wz steps
+terr-flat-box raw-box:0.1,0.05,0.15 world@13,-123 0 2 0 0 0 0 1 0 0 0 0 0 0 96
+terr-flat-wood item:wood world@13,-123 0.5 2 0.5 0 0 0 1 0 0 0 0 0 0 96
+terr-slope17-box raw-box:0.1,0.05,0.15 world@133,-133 0 2 0 0 0 0 1 0 0 0 0 0 0 128
+terr-slope24-tumble raw-box:0.1,0.05,0.15 world@-147,-83 0 2 0 0 0.38268343 0 0.92387953 1.5 2 0.5 3 -2 1 128
+terr-slope24-ak item:rifle.ak world@-147,-83 0 2 0 0 0.38268343 0 0.92387953 2.8 0.4 2.8 0 0 0 128
+mesh-a-box raw-box:0.1,0.05,0.15 world@-37,107 0 2 0 0 0 0 1 0 0 0 0 0 0 96
+mesh-a-stones item:stones world@-37,107 0.2 2 -0.1 0 0 0 1 0 -1 0 0 0 0 96
+mesh-b-box raw-box:0.1,0.05,0.15 world@123,187 0 2 0 0 0 0 1 0 0 0 0 0 0 96
+mesh-b-tumble raw-box:0.1,0.05,0.15 world@123,187 0 2 0 0 0.38268343 0 0.92387953 1.5 2 0.5 3 -2 1 128
+# auto@x,z,filter: above the nearest entity collider whose prefab contains filter (autospawns differ per boot).
+road2-tumble raw-box:0.1,0.05,0.15 world@-61.3,-120.1 0 2 0 0 0.38268343 0 0.92387953 1.5 2 0.5 3 -2 1 128
+harbor-box raw-box:0.1,0.05,0.15 world@34.6,130.6 0 2 0 0 0 0 1 0 0 0 0 0 0 96
+lighthouse-stones item:stones world@-251.4,-90.6 0.2 2 -0.1 0 0 0 1 0 -1 0 0 0 0 96
+auto-res-box raw-box:0.1,0.05,0.15 auto@-147,-83,/autospawn/resource/ 0.2 2 0.1 0 0 0 1 0 0 0 0 0 0 128
+auto-ore-tumble raw-box:0.1,0.05,0.15 auto@60,-60,/ores/ 0 2 0 0 0.38268343 0 0.92387953 0.5 1 0.5 3 -2 1 128

@@ -112,7 +112,10 @@ target, `rt` = the realtime it read; a transpiler); SeenClockTap's `seen` (an
 `user`; `state` = the reading site: `PlayerInventory.GetDropVelocity`, `BasePlayer.GetDropVelocity`,
 `BasePlayer.CreateCorpse`, or `mark` for every player at each `rsf.mark`) — `entity::body_facing`;
 `save_body`, each dropped item, bag and corpse Rigidbody as `SaveRestore.Save` starts (`ent`,
-`pos`, `q`, `v`, `w`, `on` = sleeping): the save keeps Euler angles only (docs/server/PHYSX.md).
+`pos`, `q`, `v`, `w`, `on` = sleeping): the save keeps Euler angles only (docs/server/PHYSX.md);
+`launch`, each dropped item, bag and corpse as it spawns (`ent`, `item` = itemid or 0 for a
+corpse, world `pos`, `q`, `v`, `w`, `max` = mass bits; postfixes on `Item.Drop`,
+`ItemContainer.Drop`, `BasePlayer.CreateCorpse`, so a corpse's `v` precedes `OnKilled`'s push).
 The replay adds `save_rt_user` and `until_user` (each replayed player's `save_rt` by SteamID),
 `wall` (vanilla's wall − `Time.time` offsets, `warp::wall_offsets`: `Epoch.Current`) and
 `frame_lag` (its 1 ms packet delay).

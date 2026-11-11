@@ -16,9 +16,26 @@ pub fn rotation_of(world: &World, e: Entity) -> Quat {
     if let Some(p) = world.get::<Player>(e) {
         return euler(0.0, p.transform_yaw, 0.0);
     }
-    world.get::<Transform>(e).map_or(Quat::IDENTITY, |t| {
-        euler(t.rotation.x, t.rotation.y, t.rotation.z)
+    world.get::<Transform>(e).map_or(Quat::IDENTITY, |t| match world.get::<StoredRotation>(e) {
+        Some(s) if s.euler == t.rotation => s.q,
+        _ => euler(t.rotation.x, t.rotation.y, t.rotation.z),
     })
+}
+
+/// The quaternion Unity's transform kept when it was assigned one (`CreateEntity` with a
+/// `LookRotation`): its Euler round trip is off by ulps, which moves contacts on it. Stands while
+/// `Transform.rotation` still holds its `eulerAngles`.
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct StoredRotation {
+    pub q: Quat,
+    pub euler: crate::math::Vec3,
+}
+
+impl StoredRotation {
+    pub fn new(q: Quat) -> Self {
+        let q = crate::math::unity::transform::store(q);
+        StoredRotation { q, euler: crate::math::unity::euler_angles(q).into() }
+    }
 }
 
 /// `transform.localScale` set at spawn (ResourceEntity/BushEntity `InitShared`: the decor scale);

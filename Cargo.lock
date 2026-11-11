@@ -4981,6 +4981,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "rsf-physx"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "rsf-map",
+ "rsf-physics",
+]
+
+[[package]]
 name = "rsf-port"
 version = "0.1.0"
 dependencies = [
@@ -5017,6 +5026,7 @@ dependencies = [
  "rsf-map",
  "rsf-net",
  "rsf-physics",
+ "rsf-physx",
  "rsf-port",
  "rsf-proto",
  "rsf-raknet",

@@ -249,6 +249,11 @@ extra `position generic_world`). We have no rigid-body sim, so:
 - Not ported: `CheckValidPosition` (stuck-through-wall recovery), parenting, hoppers,
   `OnParentRemoved`'s re-arm, buried items.
 
+## Dropped items with PhysX (`item_physics::physx`, `+rsf.physx 1`, cargo feature `physx`)
+
+Off by default: fresh dropped items as PhysX 4.1.2 bodies in place of the sphere; see
+docs/server/PHYSX.md.
+
 ## Tests
 
 `tests::metabolism` (fixture `tests::metabolism_fixture`: the damage fixture + 26139947's bandage,

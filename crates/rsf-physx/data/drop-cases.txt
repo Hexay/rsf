@@ -1,0 +1,18 @@
+# DropOracle cases (tools/truth/src/DropOracle.cs): name body ground px py pz qx qy qz qw vx vy vz wx wy wz steps
+rawbox-flat raw-box:0.1,0.05,0.15 flat 0.3 602 -0.2 0 0 0 1 0 0 0 0 0 0 96
+rawbox-tumble raw-box:0.1,0.05,0.15 flat 0.3 602 -0.2 0 0.38268343 0 0.92387953 1.5 2 0.5 3 -2 1 128
+rawbox-tilt raw-box:0.1,0.05,0.15 tilt25 0.3 602 -0.2 0 0 0 1 0 0 0 0 0 0 128
+item-rock item:rock flat 0.3 602 -0.2 0 0 0 1 2 1 0 0 0 0 128
+item-wood item:wood flat 0.3 602 -0.2 0 0 0 1 0 0 0 0 0 0 128
+item-ak item:rifle.ak flat 0.3 602 -0.2 0 0.38268343 0 0.92387953 2.8 0.4 2.8 0 0 0 128
+item-bandage item:bandage tilt20 0.3 602 -0.2 0 0 0 1 0 0 0 0 0 0 128
+item-stones item:stones flat 0.3 602 -0.2 0 0 0 1 0 -1 0 0 0 0 128
+# '|' = space in prefab paths
+corpse entity:assets/prefabs/player/player_corpse.prefab flat 0.3 602 -0.2 0 0 0 1 0 0 0 0 0 0 128
+backpack entity:assets/prefabs/misc/item|drop/item_drop_backpack.prefab tilt15 0.3 602 -0.2 0 0 0 1 1 0 0 0 0 0 128
+backpack-flat entity:assets/prefabs/misc/item|drop/item_drop_backpack.prefab flat 0.3 602 -0.2 0 0 0 1 0 0 0 0 0 0 128
+# collision-mode probes on a plain box
+rawbox-cd-flat raw-box:0.1,0.05,0.15:ContinuousDynamic flat 0.3 602 -0.2 0 0 0 1 0 -6 0 0 0 0 96
+rawbox-cd-tilt raw-box:0.1,0.05,0.15:ContinuousDynamic tilt15 0.3 602 -0.2 0 0 0 1 1 0 0 0 0 0 96
+rawbox-disc-flat raw-box:0.1,0.05,0.15:Discrete flat 0.3 602 -0.2 0 0 0 1 0 0 0 0 0 0 96
+rawbox-tilt15 raw-box:0.1,0.05,0.15 tilt15 0.3 602 -0.2 0 0 0 1 0 0 0 0 0 0 96

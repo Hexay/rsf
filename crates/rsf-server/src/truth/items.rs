@@ -27,74 +27,9 @@ pub mod contents {
     pub const LIQUID: i32 = 2;
 }
 
-#[derive(Debug, Clone, Default)]
-pub struct ItemDefinition {
-    pub itemid: i32,
-    pub shortname: String,
-    pub stackable: i32,
-    pub flags: u32,
-    pub item_type: i32,
-    /// `condition.max` when `condition.enabled`.
-    pub max_condition: Option<f32>,
-    /// `ItemModEntity.entityPrefab`: the held entity spawned with the item.
-    pub held_entity: Option<u32>,
-    /// `ItemModEntity.playerOnlyEntity`: the held entity exists only while a player holds the
-    /// item in their inventory (created and killed by `OnParentChanged`).
-    pub player_only_entity: bool,
-    /// Has an `ItemModWearable`.
-    pub wearable: bool,
-    /// `ItemModWearable.protectionProperties` / `armorProperties` asset names.
-    pub wear_protection: Option<String>,
-    pub wear_armor: Option<String>,
-    /// `ItemModFoodSpoiling.TotalSpoilTimeHours`.
-    pub spoil_hours: Option<f32>,
-    /// `ItemDefinition.category` (`ItemCategory` name).
-    pub category: String,
-    /// `isHoldable`: has an `ItemModEntity`.
-    pub holdable: bool,
-    /// `isUsable`: has an `ItemModEntity` or an `ItemModConsume`.
-    pub usable: bool,
-    /// `isRedirectOf`'s itemid.
-    pub redirect_of: Option<i32>,
-    /// `steamDlc` is set (`ItemBlueprint.NeedsSteamDLC`).
-    pub steam_dlc: bool,
-    /// `displayName.english`.
-    pub display_name: String,
-    /// The eat action (`truth::consume`).
-    pub consume: Option<Box<super::consume::ConsumeDef>>,
-    /// `ItemModConsumable.effects` (medical tools apply them).
-    pub consumable: Option<Vec<super::consume::ConsumableEffect>>,
-    /// `ItemModProjectile` + its projectile prefab (`truth::projectile`).
-    pub ammo: Option<Box<super::projectile::AmmoDef>>,
-    /// `ItemModCookable` / `ItemModBurnable` (`truth::base_items`).
-    pub base: Option<Box<super::base_items::BaseItemDef>>,
-    /// `cookTimeLeft` of a new item (`base_items::created_cook_time`).
-    pub created_cook_time: f32,
-    /// `ItemModContainer` (`truth::item_container`).
-    pub container: Option<Box<super::item_container::ContainerDef>>,
-    /// Has an `ItemModConsumeContents` (the "consumecontents" command drinks from `contents`).
-    pub consume_contents: bool,
-    /// `quickDespawn`.
-    pub quick_despawn: bool,
-    /// `Item.despawnMultiplier`: from `despawnRarity`, else `rarity` (the redirect target's).
-    pub despawn_multiplier: i32,
-    /// An `ItemModAssociatedEntity` (`entity::associated`).
-    pub associated: Option<super::associated::AssociatedDef>,
-    /// `ItemModVehicleModule.entityPrefab` (`BaseVehicleModule.AssociatedItemDef`).
-    pub vehicle_module: Option<u32>,
-    /// `ItemModEngineItem` (`engineItemType`, `tier`).
-    pub engine_item: Option<(String, i32)>,
-    /// `ItemModVehicleChassis.socketsTaken`.
-    pub chassis_sockets: Option<i32>,
-    /// `ItemModCompostable.BaitValue > 0`: in `FishLookup.BaitItems`.
-    pub bait: bool,
-}
-
-impl ItemDefinition {
-    pub fn has_flag(&self, f: u32) -> bool {
-        self.flags & f != 0
-    }
-}
+#[path = "item_def.rs"]
+mod def;
+pub use def::ItemDefinition;
 
 #[derive(Resource, Debug, Clone, Default)]
 pub struct ItemDefinitions {
@@ -136,6 +71,10 @@ struct Raw {
     despawn_rarity: String,
     #[serde(rename = "itemListIndex")]
     item_list_index: Option<usize>,
+    #[serde(rename = "AlignWorldModelOnDrop", default)]
+    align_on_drop: bool,
+    #[serde(rename = "WorldModelDropOffset", default)]
+    drop_offset: serde_json::Value,
 }
 
 #[derive(Deserialize)]
@@ -233,6 +172,7 @@ impl ItemDefinitions {
                 quick_despawn: r.quick_despawn,
                 despawn_multiplier: despawn,
                 associated: super::associated::parse(&r.components, prefabs),
+                drop_align: r.align_on_drop.then(|| ["x", "y", "z"].map(|k| r.drop_offset[k].as_f64().unwrap_or(0.0) as f32)),
                 bait: r.components.iter().any(|c| {
                     kind(c) == "ItemModCompostable"
                         && c.get("BaitValue").and_then(serde_json::Value::as_f64).is_some_and(|v| v > 0.0)
