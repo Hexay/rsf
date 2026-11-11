@@ -50,6 +50,9 @@ fn main() {
     cpp.push(source.join("physx/src/device/linux/PhysXIndicatorLinux.cpp"));
     inc.push(source.join("physx/src/device"));
 
+    // `PHYSX_FLAGS`: extra compiler flags for codegen experiments (part of the core's rebuild key).
+    println!("cargo:rerun-if-env-changed=PHYSX_FLAGS");
+    let extra = std::env::var("PHYSX_FLAGS").unwrap_or_default();
     let build = || {
         let mut b = cc::Build::new();
         b.cpp(true)
@@ -71,6 +74,9 @@ fn main() {
         ] {
             b.flag(f);
         }
+        for f in extra.split_whitespace() {
+            b.flag(f);
+        }
         b
     };
     let mut shim: Vec<PathBuf> = std::fs::read_dir(manifest.join("cpp")).unwrap().flatten().map(|e| e.path()).collect();
@@ -81,7 +87,7 @@ fn main() {
     // links first so its references resolve against it.
     let out = PathBuf::from(std::env::var("OUT_DIR").unwrap());
     let stamp = out.join("physx-core.stamp");
-    let key = src.display().to_string();
+    let key = format!("{}\n{extra}", src.display());
     if std::fs::read_to_string(&stamp).ok().as_deref() != Some(key.as_str()) || !out.join("librsfphysx_core.a").is_file() {
         build().files(&cpp).compile("rsfphysx_core");
         std::fs::write(&stamp, key).unwrap();

@@ -22,5 +22,5 @@ Answers: `out/physx/s9/{com,pile,pile2}-answers.txt` (gitignored). Context: rese
   run piles one per boot.
 - **Combine modes.** Unity's PhysicsMaterialCombine (Average, Multiply, Minimum, Maximum) is not
   PxCombineMode's order (Average, Min, Multiply, Max); `statics::material` maps it now.
-- **Next probe** for the contact gap: decompile Unity's PhysX patch-friction / PCM heightfield
-  contact code from `UnityPlayer.so` (tools/il2cpp Ghidra setup) and diff against 4.1.2.
+- **Resolved in stage 10**: the gap is vanilla's per-boot variance (solver batching, RigidSim
+  ID order), not a PhysX-Custom delta: physx-stage10.md.

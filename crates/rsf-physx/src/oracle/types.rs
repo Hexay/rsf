@@ -31,6 +31,8 @@ pub struct Case {
     pub ncol_rb: Vec<(bool, bool)>,
     /// The pile's other bodies (DropPile.cs), in spawn-line order.
     pub extras: Vec<Extra>,
+    /// DropContacts.cs `ct` lines that involve a case body, unparsed (`contacts::vanilla`).
+    pub contacts: Vec<String>,
 }
 
 impl Case {

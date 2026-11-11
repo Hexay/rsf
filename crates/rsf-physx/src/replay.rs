@@ -3,7 +3,7 @@
 
 use crate::oracle::{BodyDump, Case, Collider, hex};
 use crate::statics::{StaticActor, ground_box, material};
-use crate::{Body, Pair, SceneCfg, Shape, State, World, body_flag, scene_flag};
+use crate::{Body, Pair, SceneCfg, Shape, State, World, batch, body_flag, scene_flag};
 
 pub const BASE_FLAGS: u32 = scene_flag::ENABLE_PCM | scene_flag::ENABLE_CCD;
 
@@ -38,6 +38,10 @@ pub struct Setup {
     pub ignored: u32,
     /// `SceneCfg::friction_offset_threshold`, `friction_correlation_distance`.
     pub friction: (f32, f32),
+    /// `batch::add_partners`: awake bodies elsewhere in the scene (vanilla's world has some).
+    pub partners: u32,
+    /// `batch::hold_ids`: RigidSim IDs freed after the case body joins, for later bodies to reuse.
+    pub free_ids: u32,
 }
 
 impl Default for Setup {
@@ -56,6 +60,8 @@ impl Default for Setup {
             collides: [u32::MAX; 32],
             ignored: crate::IGNORED_SUPPRESS,
             friction: (0.04, 0.025),
+            partners: 0,
+            free_ids: 0,
         }
     }
 }
@@ -154,7 +160,10 @@ pub fn build(case: &Case, setup: &Setup, bounce: f32, statics: &[StaticActor]) -
         }
     }
 
+    let held = batch::hold_ids(&mut world, setup.free_ids)?;
     let id = add_body(&mut world, &case.body, &case.colliders, case.states[0], setup)?;
+    batch::free_ids(&mut world, held);
+    batch::add_partners(&mut world, setup.partners)?;
     Ok((world, id))
 }
 

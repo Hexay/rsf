@@ -91,3 +91,7 @@ struct RsfWorld {
 };
 
 }  // extern "C"
+
+// contacts.cpp: the RSF_PX_CONTACTS dump.
+bool rsfpx_contacts_on();
+void rsfpx_contacts_attach(RsfWorld* w);

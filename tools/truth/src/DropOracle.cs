@@ -137,15 +137,19 @@ namespace Rsf.Truth
             foreach (var c in body.GetComponentsInChildren<Collider>(true)) Col(sb, rb.transform, c);
             sb.Append('s'); State(sb, 0, rb);
             var path = new Bounds(rb.position, Vector3.zero);
+            DropContacts.Begin(rb);
             for (int k = 1; k <= steps; k++)
             {
                 DropPile.SpawnDue(sb, extras, k - 1);
+                DropContacts.TrackAll(extras);
                 Physics.Simulate(Time.fixedDeltaTime);
                 sb.Append('s'); State(sb, k, rb);
                 DropPile.States(sb, extras, k);
+                DropContacts.Flush(sb, k);
                 path.Encapsulate(rb.position);
                 DropPile.Encapsulate(ref path, extras);
             }
+            DropContacts.End();
             DropPile.Kill(extras);
             if (ground == null) DropWorld.Near(sb, path);
             if (prop != null)

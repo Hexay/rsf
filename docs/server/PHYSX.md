@@ -133,6 +133,11 @@ combine modes mapped), stage 8 → now:
 Bags unchanged (s10: 12, 9 < 1 cm, median 1.5 mm). Items still split at their first terrain
 contact, before any pile contact (research/physx-stage9.md).
 
+Stage 10: that split is scene history, not PhysX code. Ours matches Unity's compile flags, and
+vanilla's own result for the same case varies per boot. It depends on the other awake bodies
+solved in the same task and on RigidSim ID reuse, which decides a dynamic pair's order.
+Details: research/physx-stage10.md.
+
 ## Not done
 
 - Contacts drive no `PhysicsEffects` and no merges. Replays pin both.

@@ -119,6 +119,12 @@ fn parse_line(a: &mut Answers, line: &str) -> Result<(), String> {
             case.ncol.push((o, collider(&mut w)?));
         }
         "nrb" => case.ncol_rb.push((w.u()? == 1, w.u()? == 1)),
+        "ct" => {
+            let t: Vec<&str> = line.split_whitespace().take(4).collect();
+            if t.len() == 4 && (!t[2].starts_with('-') || !t[3].starts_with('-')) {
+                case.contacts.push(line.to_string());
+            }
+        }
         "s" => {
             w.u()?;
             case.states.push(w.n()?);

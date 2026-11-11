@@ -19,6 +19,9 @@ static PxFilterFlags filter_shader(PxFilterObjectAttributes a0, PxFilterData f0,
         return PxFilterFlag::eDEFAULT;
     }
     flags = PxPairFlag::eCONTACT_DEFAULT | PxPairFlag::eDETECT_CCD_CONTACT;
+    if (rsfpx_contacts_on())
+        flags |= PxPairFlag::eNOTIFY_TOUCH_FOUND | PxPairFlag::eNOTIFY_TOUCH_PERSISTS | PxPairFlag::eNOTIFY_TOUCH_LOST |
+                 PxPairFlag::eNOTIFY_CONTACT_POINTS;
     return PxFilterFlag::eDEFAULT;
 }
 
@@ -155,6 +158,7 @@ RsfWorld* rsfpx_new(const RsfSceneCfg* c) {
         r.userData = nullptr;
         w->scene->addBroadPhaseRegion(r);
     }
+    rsfpx_contacts_attach(w);
     return w;
 }
 
