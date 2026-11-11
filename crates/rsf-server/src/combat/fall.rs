@@ -1,5 +1,5 @@
 //! Fall damage: the client reports its landing speed (`OnPlayerLanded`); the server's own
-//! `ServerFall` (sleepers, incapacitated) lands without damage here (no server-side falling yet).
+//! `ServerFall` (sleepers, incapacitated: `entity::server_fall`) lands through it too.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;

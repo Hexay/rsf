@@ -62,6 +62,12 @@ pub fn pin(pins: &mut Value, recs: &[Rec], origin: f64, killers: &HashMap<u64, S
         bites.retain(|b| !shot(b));
     }
     let Some(wire) = pins["npc_hits"].as_array_mut() else { return };
+    // The wire's DirectionalDamage amount is whole hp (hunt-16 s4: a scarecrow's 4.8 Slash as 5).
+    for w in wire.iter_mut() {
+        if let Some(h) = hits.iter().find(|h| seen(h, w) && w["damage_type"].as_u64() == Some(h.damage_type as u64)) {
+            w["damage"] = serde_json::json!(h.damage);
+        }
+    }
     let missed: Vec<Value> = hits
         .into_iter()
         .filter(|h| !wire.iter().any(|w| seen(h, w)))
@@ -112,6 +118,9 @@ mod tests {
         let mut pins = serde_json::json!({ "npc_hits": [{ "t": 10.02, "userid": USER }] });
         pin(&mut pins, &recs, 90.0, &killers);
         assert_eq!(pins["npc_hits"].as_array().map(Vec::len), Some(1), "the wire's DirectionalDamage has it");
+        let mut pins = serde_json::json!({ "npc_hits": [{ "t": 10.02, "userid": USER, "damage_type": 9, "damage": 5.0 }] });
+        pin(&mut pins, &recs, 90.0, &killers);
+        assert_eq!(pins["npc_hits"][0]["damage"].as_f64(), Some(f64::from(4.8f32)), "the probe's exact amount");
         assert!(hits(&recs, 90.0, &HashMap::new()).is_empty(), "no player-type NPC: a sentry or an animal");
         Ok(())
     }

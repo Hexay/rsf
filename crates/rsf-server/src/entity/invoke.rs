@@ -44,6 +44,8 @@ pub enum Invoke {
     AdminBonus,
     /// A livestock animal's delayed call (`crate::livestock::Timer`).
     Livestock(crate::livestock::Timer),
+    /// `BaseEntity.SendPackedSyncVarQueue` (`super::sync_vars`)
+    SendSyncVars,
 }
 
 impl Invoke {

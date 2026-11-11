@@ -1,5 +1,5 @@
 //! A new player's life: `ServerMgr.SpawnNewPlayer` (spawn dead → PlayerInit in Limbo →
-//! `Respawn`), `RespawnAt`, `StartSleeping` and the `ServerFall` invoke.
+//! `Respawn`), `RespawnAt` and `StartSleeping` (the fall: `server_fall`).
 
 use bevy_ecs::prelude::*;
 use rsf_net::TickStream;
@@ -96,6 +96,7 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
         life_story: None,
         parent: None,
         parent_triggers: Default::default(),
+        fall: None,
     };
     let net = Networkable {
         id,
@@ -197,12 +198,11 @@ pub fn start_sleeping(world: &mut World, e: Entity) {
     if world.get::<Player>(e).is_none_or(|p| p.has(flags::SLEEPING)) {
         return;
     }
-    super::server_fall::arm_clock(world, e);
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return;
     };
     p.set(flags::SLEEPING, true);
-    p.set(flags::SERVER_FALL, true);
+    super::server_fall::set_server_fall(world, e, true);
     if let Some(mut inv) = world.get_mut::<super::inventory::PlayerInventory>(e) {
         inv.next_update = None;
     }

@@ -21,11 +21,11 @@ console = false
 "window.sav" = "3acc97658d497dec6fc6cc063e976650f70228c698c554707f2c612007b07b6d"
 
 [expect]
-max_differ = 62
+max_differ = 55
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 382
+max_state_diffs = 380
 absent = [
     "ConsoleCommand extra destroy rustigeegg_f.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -92,17 +92,20 @@ absent = [
     "rpc moveitem extra effect fleshbloodimpact @ -: -",
     "rpc rpc_wantspush extra effect fleshbloodimpact @ ridablehorse: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "ConsoleCommand extra destroy beartrap @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy beartrap @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc doimmediatedemolish missing destroy beartrap @ beartrap: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_pickupstart missing rpc client_showformattederrortoast @ beartrap: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_requestfile extra rpc signalfromserverex @ beartrap: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
-    "ConsoleCommand extra destroy beartrap @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy lock.code @ -: -",
     "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand extra position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn submarineduo.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_passengers.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
-    "ConsoleCommand missing destroy beartrap @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy player_temp_ragdoll @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc client_horseupdate @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
@@ -113,7 +116,6 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
     "rpc dodemolish missing destroy player_temp_ragdoll @ spinner.wheel.deployed: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish extra update @ wantedposter.deployed: -",
-    "rpc doimmediatedemolish missing destroy beartrap @ beartrap: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc locksign extra effect fleshbloodimpact @ sign.neon.125x215.animated: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
     "rpc rename extra update @ modular_car_sleepingbag_campervan: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_passengers.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -123,7 +125,6 @@ causes = [
     "rpc rpc_openfuel missing update @ magnetcrane.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_opengunnerview missing rpc client_setjustattacked @ attackhelicopter.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_pickupstart missing rpc client_setjustattacked @ pooltable.mountable: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc rpc_pickupstart missing rpc client_showformattederrortoast @ beartrap: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_pickupstart missing update @ calfmale: -",
     "rpc rpc_pickupstart missing update @ magnetcrane.entity: -",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: DoDemolish rejected: CanDemolish",
@@ -135,7 +136,6 @@ causes = [
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
     "rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: -",
     "rpc serverfractionalreloadinsert missing rpc forcepositionto @ pistol_revolver.entity: RPC #: IsActiveItem failed",
-    "rpc sv_requestfile extra rpc signalfromserverex @ beartrap: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile missing rpc client_setjustattacked @ pooltable.mountable: -",
     "rpc sv_requestfile missing update @ calfmale: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_passengers.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile missing update @ magnetcrane.entity: -",

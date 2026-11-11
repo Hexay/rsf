@@ -44,6 +44,7 @@ pub mod sash;
 pub mod save;
 pub mod saved;
 pub mod spawn;
+pub mod sync_vars;
 pub mod tick;
 pub mod tick_history;
 pub mod tiles;

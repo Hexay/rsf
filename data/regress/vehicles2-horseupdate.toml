@@ -21,7 +21,7 @@ console = false
 "window.sav" = "df42d4ca7dc64e5eef58ab8fdde7c11422a0a302bf8966ed2d8a658bce4248b5"
 
 [expect]
-max_differ = 57
+max_differ = 67
 max_unmapped = 3
 max_kicked = 20
 max_unequal_probes = 0
@@ -51,7 +51,6 @@ absent = [
     "rpc server_requestmarkers missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/cannon/cannon.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc server_setcolor missing rpc client_receiveactionresult @ clan_manager: RPC #: IsActiveItem failed",
     "World extra destroy player @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
-    "rpc rpc_hack missing destroy pistol_revolver.entity @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -146,7 +145,6 @@ absent = [
     "ConsoleCommand missing rpc client_horseupdate @ -: Rust.Ai.Gen#.LivestockAnimal.RPC_Lead: MaxDistance { max: #.#, check_parent: false }",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc forcepositionto @ -: StaticInstrument.Server_StopNote: FromMounted",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "World extra destroy chair.deployed @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     "rpc clentitythrow missing rpc client_horseupdate @ halloween-stone-collectable: -",
     "rpc dodemolish missing rpc client_horseupdate @ confetticannon.deployed: RPC # rejected: MaxDistance(#)",
@@ -186,17 +184,21 @@ absent = [
     "rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc trycreateteam missing rpc client_horseupdate @ relationship_manager: -",
     "rpc updatespectatepositionfromdebugcamera missing rpc client_horseupdate @ -: BasePlayer.UpdateSpectatePositionFromDebugCamera: InputValidation([Vector#])",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add2 @ -: AntiHack AttackHack: Owner not found (cannon.deployed)",
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
+    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy player @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: RelationshipManager.SERVER_UpdatePlayerNote: CallsPerSecond(#)",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing destroy firecrackers.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing position generic_world @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_horseupdate @ -: -",
@@ -209,16 +211,19 @@ causes = [
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn creosote_bush_d @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn halloween-stone-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn player @ -: player hurt: # type # health # [player #]",
     "World extra rpc forceresetrotation @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     'World missing destroy chicken.corpse @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc itemcmd missing rpc cl_playadditivemontage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc itemcmd missing rpc client_remotecancelledgesture @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem extra effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem missing rpc client_horseupdate @ -: MoveItem: no item #",
     "rpc onprojectilericochet extra rpc forceresetrotation @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc performancereport missing rpc updateditemcontainer @ -: -",
+    "rpc rpc_hack missing destroy pistol_revolver.entity @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_lead missing update @ lamb: Rust.Ai.Gen#.LivestockAnimal.RPC_Lead: MaxDistance { max: #.#, check_parent: false }",
     'rpc rpc_lootplayer extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc rpc_reqequiphood missing destroy building_planner.entity @ player: -",
@@ -230,12 +235,15 @@ causes = [
     "rpc rpc_wantsmount extra rpc forcepositionto @ ridablehorse: player hurt: # type # health # [player #]",
     "rpc rpc_wantsmount extra update @ ridablehorse: BasePlayer.UpdateSpectatePositionFromDebugCamera: InputValidation([Vector#])",
     "rpc rpc_wantsmount extra update @ ridablehorse: MoveItem: no container #",
+    "rpc server_cancelinvitation extra destroy pistol_revolver.entity @ clan_manager: -",
     "rpc server_clearpointsofinterest missing destroy firecrackers.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
     "rpc server_getclan extra destroy chicken @ clan_manager: -",
+    "rpc server_getclan missing rpc updateditemcontainer @ clan_manager: -",
     "rpc server_getlogs extra rpc client_receiveclanlogs @ clan_manager: -",
     "rpc server_getscoreevents missing rpc client_receiveclanscoreevents @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: target not spawned",
+    "rpc serverrpc_underwearchange missing spawn chair.deployed @ -: -",
     "rpc sv_requestfile extra effect fleshbloodimpact @ piano.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc switchammoto missing destroy chicken.corpse @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc takephoto extra effect fleshbloodimpact @ instant_camera.entity: player hurt: #.# type # health #.# [player #]",
@@ -249,6 +257,8 @@ accepted = [
     "merge wave fix-vehicles4+fix-hurt: causes already accepted on master (fix-inv4: siege-anchor-s12 targetacquired, vehicles2-horseupdate montage) or cause-label shifts on entries whose totals improved; held-loot-s39 state +2 with differ -1 [merge-wave] — let through: cause back: ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: differ 121>120",
     "horse hurt multiplier halves differ (121->60); two 1-count causes exposed on newly paired actions — let through: cause back: World extra rpc forceresetrotation @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted; cause back: ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ServerFall port (casts + MovePosition per vanilla) shifts sleepers' network-group/AntiHack timing after teleports and respawns — let through: differ 70>60; state≠ 503>502; cause back: rpc rpc_hack missing destroy pistol_revolver.entity @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#); cause back: ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "deaths4 x bagpose overlap: merged tree = deaths4's own result; master's bagpose-only gain of 1-4 state not kept — let through: state≠ 495>491",
     "deaths4 x bagpose overlap: merged tree = deaths4's own result; master's bagpose-only gain of 1-4 state not kept — let through: state≠ 495>491",
+    "ServerFall port (vanilla casts + MovePosition, AntiHack TickCache.Reset) shifts sleepers' network-group and AntiHack timing after teleports/respawns — let through: cause back: rpc rpc_hack missing destroy pistol_revolver.entity @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#); cause back: ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
 ]

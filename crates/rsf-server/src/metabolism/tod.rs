@@ -203,6 +203,16 @@ pub fn hour(world: &World) -> Option<f32> {
     world.get_resource::<TodClock>().map(|c| c.cycle.hour)
 }
 
+/// `Cycle.Hour` as a `LateUpdate` (an invoke) reads it: this frame's `TOD_Time.Update` already ran.
+pub fn late_hour(world: &World) -> Option<f32> {
+    let c = world.get_resource::<TodClock>()?;
+    let Some(dt) = crate::clocks::frames::current(world) else { return Some(c.cycle.hour) };
+    let length = day_length(world, c.day_length)?;
+    let mut c = c.clone();
+    c.frame(dt, length);
+    Some(c.cycle.hour)
+}
+
 /// port: EnvSync.Save's `dateTime` — on a replay's recorded frames, the loaded clock run over
 /// every frame vanilla ran before its save at `time` (the live clock's frames are shifted by the
 /// packet delay); else the live clock.

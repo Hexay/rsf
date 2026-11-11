@@ -27,7 +27,7 @@ max_differ = 57
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1802
-max_state_diffs = 167
+max_state_diffs = 165
 absent = [
     "ConsoleCommand extra rpc client_clearteam @ -: -",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ lamb: -",

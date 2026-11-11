@@ -16,6 +16,7 @@ pub mod load;
 pub mod los;
 pub mod magazine;
 pub mod math;
+pub mod paintball;
 pub mod reload;
 pub mod update;
 pub mod verify;

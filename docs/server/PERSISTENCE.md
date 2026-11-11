@@ -137,8 +137,8 @@ saved health (staged ones restart full), health clamped to `maxHealthOverride` o
 
 ## Sleepers (`sleeper.rs`, `sleeper_loot.rs`)
 
-`BasePlayer.OnDisconnected`: alive → holstered, looting ended, `StartSleeping` (the server fall
-lands at once: no physics), not Connected, the subscriber closed; dead → killed. Others get the
+`BasePlayer.OnDisconnected`: alive → holstered, looting ended, `StartSleeping` (arms `ServerFall`:
+the sleeper drops onto what is under it, `entity::server_fall`), not Connected, the subscriber closed; dead → killed. Others get the
 network update, not a destroy. `ServerMgr.SpawnPlayerSleeping` on the user's next join: tick
 history and AntiHack reset, `PlayerInit`, `PlayerInventory.SendSnapshot`. Killed while asleep
 (the M4 hurt path) it leaves a corpse and is removed (`KillMessage`, `combat::death`); the next

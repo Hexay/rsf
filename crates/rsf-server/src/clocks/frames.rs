@@ -62,6 +62,13 @@ pub fn vanilla_now(world: &World) -> Option<f64> {
     }
 }
 
+/// The `deltaTime` of the frame whose packets ours handles now (not handed out yet: its player
+/// update comes after them).
+pub fn current(world: &World) -> Option<f32> {
+    let f = world.get_resource::<VanillaFrames>()?;
+    f.frames.get(f.next).map(|&(_, dt)| dt)
+}
+
 /// The `deltaTime`s of recorded frames not handed out yet that ran before vanilla's save at
 /// `time` (sim seconds; the end save comes a save gap after the last packet's frame).
 pub fn pending_before(world: &World, time: f32) -> Vec<f32> {

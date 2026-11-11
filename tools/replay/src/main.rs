@@ -80,6 +80,7 @@ mod save_gap;
 mod saved;
 mod server;
 mod statediff;
+mod sync_sends;
 mod teams;
 mod terrain_gate;
 mod terrain_gate_fit;

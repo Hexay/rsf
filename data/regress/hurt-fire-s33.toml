@@ -23,11 +23,11 @@ console = false
 "window.sav" = "2e9a66c80806cdab7f94b7310bbb4635c95a633958ea88c3c844d73052446739"
 
 [expect]
-max_differ = 33
+max_differ = 34
 max_unmapped = 3
 max_kicked = 10
 max_unequal_probes = 736
-max_state_diffs = 122
+max_state_diffs = 119
 absent = [
     "ConsoleCommand extra effect fire @ -: -",
     "ConsoleCommand missing effect fire @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -103,7 +103,6 @@ absent = [
     "rpc moveitem extra position generic_world @ -: MoveItem: no item #",
     "rpc onplayerreported extra rpc signalfromserverex @ -: MoveItem: no item #",
     "rpc rpc_knockdoor extra position generic_world @ door.hinged.industrial_a_c: door RPC #: MaxDistance(#)",
-    "rpc moveitem missing rpc setinheritedvelocity @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy cupboard.tool.retro.deployed @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "World missing spawn fireball @ -: -",
@@ -135,6 +134,7 @@ causes = [
     "rpc moveitem extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem extra rpc signalfromserverex @ -: MoveItem: no item #",
     "rpc moveitem missing effect explosion_underwater_surface_medium @ -: -",
+    "rpc moveitem missing rpc setinheritedvelocity @ -: MoveItem: no item #",
     "rpc reqlighttoggle extra spawn woodbox_deployed @ -: -",
     "rpc rpc_knockdoor extra rpc signalfromserverex @ door.hinged.industrial_a_c: door RPC #: MaxDistance(#)",
     "rpc rpc_reqforceswapseat extra rpc client_setjustattacked @ -: -",
@@ -151,4 +151,6 @@ causes = [
 accepted = [
     "held-entity id drift 17→7 leaves vanilla 38217 unpaired at 88.9 s: the climb stub kicks on it; differ 120→50, 42 causes gone — let through: kicked 11>10; cause back: rpc rpc_startclimb missing console chat.add @ -: -",
     "held-entity id drift 17→7 leaves vanilla 38217 unpaired at 88.9 s: the climb stub kicks on it; differ 120→50, 42 causes gone [fix-corpse] — let through: cause back: rpc moveitem missing rpc setinheritedvelocity @ -: MoveItem: no item #; cause back: rpc reqlighttoggle extra spawn woodbox_deployed @ -: -; cause back: rpc server_requestvalidmissionsupdate extra rpc client_receivevalidmissionstates @ -: -",
+    "exact probed NPC hit amounts (DirectionalDamage is whole hp): players live/die as vanilla's, more calls pair; causes shift — let through: differ 34>33; cause back: rpc moveitem missing rpc setinheritedvelocity @ -: MoveItem: no item #",
+    "exact probed NPC hit amounts: players live/die as vanilla's, more calls pair; causes shift [fix-misc16] — let through: cause back: rpc moveitem missing rpc setinheritedvelocity @ -: MoveItem: no item #",
 ]
