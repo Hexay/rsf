@@ -36,6 +36,9 @@ if [ $rc != 0 ]; then
   git commit -q -m "regress: re-apply $b accepts after earlier merges shifted their causes" data/regress
   tools/fixgate.sh | tail -n 3 || { stamp "NOT-PUSHED"; exit 1; }
 fi
+# the only ratchet: fix branches don't --update, so ceilings never conflict between branches
+tools/locked.sh gate target/sim/replay regress run --update -j "${REGRESS_J:-3}" | tail -n 1
+[ -n "$(git status --porcelain data/regress)" ] && git commit -q -m "regress: ratchet after $b" data/regress && stamp "ratcheted"
 for r in "${refs[@]}"; do
   git push -q origin "HEAD:$r" || git push -q origin "HEAD:$r" || { stamp "PUSH-FAILED $r"; exit 1; }
 done
