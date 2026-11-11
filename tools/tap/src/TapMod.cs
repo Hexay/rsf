@@ -55,6 +55,7 @@ namespace Rsf.Tap
                 }
                 LoopbackAuth.Arm(_harmony);
                 Commands.Arm(_harmony, _tap);
+                DetMode.Arm(_harmony, _dir);
                 Debug.Log("[rsf-tap] armed -> " + _dir);
             }
             catch (Exception ex) { Debug.LogError("[rsf-tap] load failed: " + ex); }
@@ -94,6 +95,7 @@ namespace Rsf.Tap
             try
             {
                 if (_tap == null) return;
+                DetMode.Frame();
                 if (!_started && Rust.Application.isServerStarted && !Rust.Application.isLoading)
                 {
                     _started = true;
@@ -140,6 +142,9 @@ namespace Rsf.Tap
             RustRelayFakePlayer.SyncWithConfig();
             Debug.Log("[rsf-tap] fake player re-created on the live server");
         }
+
+        /// Closes the capture on the next frame (RSF_DETERMINISM's frame-count end).
+        internal static void StopSoon() => _stopAt = 1e-6f;
 
         private static long EnvLong(string name, long fallback) =>
             long.TryParse(Environment.GetEnvironmentVariable(name), out var v) && v > 0 ? v : fallback;

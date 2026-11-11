@@ -198,6 +198,12 @@ bot0's ID was kicked "You are already connected as a player!". coverage.jsonl: 1
 `kick`), 4 guard tests; the owner's `inventory.giveid`, `rsf.loopbackauth` and two `rsf.mark`s ok;
 both markers in tap.jsonl; capcheck on that capture 14592/14592 exact.
 
+### Deterministic mode (`DetMode.cs`, `RSF_DETERMINISM=<seed>`; spike)
+
+Vanilla on a frame clock: `tools/determinism-run.sh` (env flags, outputs `det.jsonl`,
+`det-end.sav`, optional `det-rand.jsonl` draw census, `det-invokes.txt`). What it changes, what
+still differs and the numbers: research/determinism-spike.md.
+
 ## Traffic without a client: RustRelay fake spectator
 
 RustRelay (wiki.facepunch.com/rust/RustRelay; `Facepunch.Network/Network.Relay/RustRelay.cs`) streams
