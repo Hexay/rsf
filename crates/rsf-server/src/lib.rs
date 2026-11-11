@@ -20,6 +20,7 @@ pub mod conn;
 pub mod console;
 pub mod console_args;
 pub mod craft;
+pub mod deep_sea;
 pub mod deployable;
 pub mod determinism;
 pub mod director;
