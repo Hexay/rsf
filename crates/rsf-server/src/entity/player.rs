@@ -94,6 +94,8 @@ pub struct Player {
     /// `parentEntity` set by a `TriggerParent` (`crate::parent`); a seat's rider is `Mounted`.
     pub parent: Option<crate::parent::Parent>,
     pub parent_triggers: crate::parent::trigger::Contacts,
+    /// The `ServerFall` invoke while it runs (`super::server_fall`).
+    pub fall: Option<super::server_fall::Fall>,
 }
 
 impl Player {
@@ -254,7 +256,7 @@ pub fn end_sleeping(world: &mut World, e: Entity) {
         return;
     };
     p.set(flags::SLEEPING, false);
-    p.set(flags::SERVER_FALL, false);
+    super::server_fall::set_server_fall(world, e, false);
     world.entity_mut(e).insert(NetworkDirty);
     super::inventory::start_inventory_updates(world, e);
     super::colliders::refresh_player_collider(world, e);

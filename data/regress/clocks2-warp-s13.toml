@@ -214,6 +214,7 @@ causes = [
     "rpc server_onclientdemorecordingstatechanged extra rpc client_remotecancelledgesture @ -: -",
     "rpc server_onclientdemorecordingstatechanged missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_removepointofinterest missing spawn pistol_revolver.entity @ -: MoveItem: no item #",
+    "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_updatemarker extra rpc client_clearteam @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc setshellfuselength extra spawn spear_wooden.entity @ mortarpattern: BasePlayer.RPC_ReqRemoveHood: CallsPerSecond(#)",
     "rpc setshellfuselength missing update @ mortarpattern: PatternFirework.SetShellFuseLength: IsVisible(#.#)",

@@ -21,11 +21,11 @@ console = false
 "window.sav" = "df42d4ca7dc64e5eef58ab8fdde7c11422a0a302bf8966ed2d8a658bce4248b5"
 
 [expect]
-max_differ = 57
+max_differ = 67
 max_unmapped = 3
 max_kicked = 20
 max_unequal_probes = 6
-max_state_diffs = 495
+max_state_diffs = 496
 absent = [
     "ConsoleCommand extra destroy item_drop_backpack @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "ConsoleCommand missing rpc client_horseupdate @ -: RPC #: IsActiveItem failed",
@@ -188,6 +188,7 @@ absent = [
     "rpc updatespectatepositionfromdebugcamera missing rpc client_horseupdate @ -: BasePlayer.UpdateSpectatePositionFromDebugCamera: InputValidation([Vector#])",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add2 @ -: AntiHack AttackHack: Owner not found (cannon.deployed)",
@@ -252,4 +253,6 @@ accepted = [
     "deaths4 x bagpose overlap: merged tree = deaths4's own result; master's bagpose-only gain of 1-4 state not kept — let through: state≠ 495>491",
     "deaths4 x bagpose overlap: merged tree = deaths4's own result; master's bagpose-only gain of 1-4 state not kept — let through: state≠ 495>491",
     "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 6>0",
+    "ServerFall port (casts + MovePosition per vanilla) shifts sleepers' network-group/AntiHack timing after teleports and respawns — let through: differ 70>60; state≠ 503>502; cause back: rpc rpc_hack missing destroy pistol_revolver.entity @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#); cause back: ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "ServerFall port (vanilla casts + MovePosition, AntiHack TickCache.Reset) shifts sleepers' network-group and AntiHack timing after teleports/respawns — let through: cause back: rpc rpc_hack missing destroy pistol_revolver.entity @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#); cause back: ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
 ]

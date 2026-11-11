@@ -55,6 +55,7 @@ causes = [
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_clearmapmarkers missing destroy @ -: bite # → #: target not spawned",
     "rpc server_notifywoundedopen extra destroy spear_wooden.entity @ door.hinged.industrial_a_c: -",
 ]

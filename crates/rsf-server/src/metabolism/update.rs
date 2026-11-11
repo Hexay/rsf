@@ -5,7 +5,7 @@ use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
 
 use super::Metabolism;
-use super::environment::{clothing, current_comfort, current_temperature, water_factor};
+use super::environment::{clothing, current_comfort, late_temperature, water_factor};
 use super::send::send_changes;
 use crate::combat::convars::METABOLISM_TICK;
 use crate::combat::damage;
@@ -115,7 +115,7 @@ fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
         return super::recovery::move_oxygen(world, e, delta);
     }
     let god = crate::entity::player::is_god(world, e);
-    let env = current_temperature(world, e);
+    let env = late_temperature(world, e);
     let mut comfort_target = current_comfort(world, e);
     let (cold, waterproof) = clothing(world, e);
     let since_attacked = seconds_since_attacked(world, e);

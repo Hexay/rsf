@@ -44,4 +44,7 @@ absent = [
     "ConsoleCommand missing effect fleshbloodimpact @ -: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
 ]
-causes = ["ConsoleCommand missing spawn item_drop_backpack @ -: -"]
+causes = [
+    "ConsoleCommand missing spawn item_drop_backpack @ -: -",
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+]
