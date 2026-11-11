@@ -26,11 +26,16 @@ pub fn spawn_for_restored(world: &mut World) {
     let mut roots: Vec<(u64, Entity, u32)> = world.query::<(Entity, &Networkable)>().iter(world).map(|(e, n)| (n.id.0, e, n.prefab_id)).collect();
     roots.sort_unstable();
     let is = |world: &World, prefab: u32, t: &str| world.resource::<Prefabs>().get(prefab).is_some_and(|i| i.is(t));
+    let pins = world.get_resource::<crate::gather::pins::SpawnPins>();
+    let (uid_base, live_save) = pins.map_or((false, false), |p| (p.uid_base.is_some(), p.live_save));
+    // A window's live save: vanilla booted long before, so what boot makes (and the save cannot
+    // carry) took its ids then; markers keep the window's ids unless it pins `uid_base`.
+    let boot_only = |world: &mut World, f: &dyn Fn(&mut World)| if live_save && !uid_base { NetIds::aside(world, f) } else { f(world) };
     let spawn_all = |world: &mut World| {
         let mut post_load = Vec::new();
         for &(_, root, prefab) in &roots {
             if is(world, prefab, "NPCShopKeeper") {
-                crate::spawn_group::restored_kit(world, root, prefab);
+                boot_only(world, &|w| crate::spawn_group::restored_kit(w, root, prefab));
             }
             if is(world, prefab, "HackableLockedCrate") {
                 post_load.push(root);
@@ -38,15 +43,14 @@ pub fn spawn_for_restored(world: &mut World) {
                 spawn_filtered(world, root, kept);
             }
             if is(world, prefab, "DeepSeaManager") {
-                crate::deep_sea_portals::spawn_entrance_portals(world);
+                boot_only(world, &crate::deep_sea_portals::spawn_entrance_portals);
             }
         }
         for root in post_load {
             spawn_filtered(world, root, kept);
         }
     };
-    // A window's live save: vanilla made these before the window opened (`uid_base`).
-    if world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.uid_base.is_some()) {
+    if uid_base {
         NetIds::aside(world, spawn_all);
     } else {
         spawn_all(world);
