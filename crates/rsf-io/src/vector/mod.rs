@@ -47,6 +47,10 @@ impl Port for IoPort {
     fn normalize_static(&self, key: &str, v: &Value) -> Value {
         world::normalize(key, v)
     }
+
+    fn normalize_field(&self, _ty: &str, field: &str, v: &Value) -> Value {
+        classes::normalize(field, v)
+    }
 }
 
 fn build(v: &Vector) -> Result<Io, String> {

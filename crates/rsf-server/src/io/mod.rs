@@ -9,6 +9,7 @@ pub mod fuse;
 pub mod powergrid;
 pub mod save;
 pub mod spawn;
+pub mod turret;
 pub mod wire;
 mod wire_check;
 mod wire_reconnect;
@@ -40,7 +41,11 @@ pub fn with_io<R>(world: &mut World, f: impl FnOnce(&mut Io) -> R) -> R {
     let r = f(&mut s.io);
     let missing = std::mem::take(&mut s.io.find_door);
     let host = std::mem::take(&mut s.io.host_invokes);
+    let effects = std::mem::take(&mut s.io.effects);
     flush(world, s);
+    for (id, field) in effects {
+        turret::run_effect(world, id, field);
+    }
     if !missing.is_empty() {
         door::find_requested(world, missing);
     }

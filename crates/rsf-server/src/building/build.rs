@@ -100,6 +100,9 @@ pub fn do_build(
     if deployable_item.is_some() {
         crate::privilege::cupboard::on_deployed(world, e, b.userid);
         crate::io::door::on_deployed(world, e, target.entity(), player);
+        if crate::io::node_id(world, e).is_some() && world.get::<crate::io::turret::TurretAuth>(e).is_some() {
+            crate::deployable::electric::add_self_authorize(world, e, player);
+        }
     }
     if let Some(fx) = c.deployable.as_ref().and_then(|d| d.place_effect.clone()) {
         crate::combat::effects::run_at(world, &fx, fx_pos, fx_normal, 0);

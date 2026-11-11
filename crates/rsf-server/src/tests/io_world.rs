@@ -59,7 +59,8 @@ impl Run {
             "SetSwitch" => with_io(w, |io| rsf_io::switches::switch_set_switch(io, id, arg(0) == "true")),
             "Press" => with_io(w, |io| rsf_io::monument::press_press(io, id)),
             "SwitchPressed" => with_io(w, |io| rsf_io::switches::timer_switch_pressed(io, id)),
-            "SetCharge" => with_io(w, |io| rsf_io::battery::set_charge(io, id, arg(0).parse().unwrap())),
+            "SetPeacekeepermode" => with_io(w, |io| rsf_io::turret::set_peacekeeper_mode(io, id, arg(0) == "true")),
+            "SetCharge" =>with_io(w, |io| rsf_io::battery::set_charge(io, id, arg(0).parse().unwrap())),
             "Disconnect" => {
                 with_io(w, |io| rsf_io::conn::disconnect(io, id, arg(0).parse().unwrap(), arg(1) == "true"));
             }
@@ -157,7 +158,12 @@ fn electricity_end_state_matches_vanilla() {
     }
     let mut got = State::new();
     let mut next = 0;
-    for frame in 0..2600u32 {
+    // the run's length (det-done.json's `frames`)
+    let frames = std::fs::read_to_string(dir.join("det-done.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()?.get("frames")?.as_u64())
+        .unwrap_or(2600) as u32;
+    for frame in 0..frames {
         while next < steps.len() && steps[next].0 <= frame {
             let step = steps[next].1.clone();
             run.line(&step, &mut got);

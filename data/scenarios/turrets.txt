@@ -1,0 +1,24 @@
+# AutoTurret power scenario (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame after start> <command>`.
+# Small map (out/m2-26139947), next to the electricity grid. A generator through a switch and a
+# splitter into three turrets (40 m apart: interference neighbours); startup (2 s boot),
+# peacekeeper toggles, shutdown, a power cut while booting, then the dump.
+32 rsf.spawn gen assets/prefabs/deployable/playerioents/generators/generator.small.prefab -30 -40
+32 rsf.spawn sw assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -28 -40
+32 rsf.spawn split assets/prefabs/deployable/playerioents/splitter/splitter.prefab -26 -40
+32 rsf.spawn t1 assets/prefabs/npc/autoturret/autoturret_deployed.prefab -24 -42
+32 rsf.spawn t2 assets/prefabs/npc/autoturret/autoturret_deployed.prefab -22 -42
+32 rsf.spawn t3 assets/prefabs/npc/autoturret/autoturret_deployed.prefab -20 -42
+40 rsf.wire gen 0 sw 0
+40 rsf.wire sw 0 split 0
+40 rsf.wire split 0 t1 0
+40 rsf.wire split 1 t2 0
+40 rsf.wire split 2 t3 0
+64 rsf.call sw SetSwitch true
+200 rsf.call t1 SetPeacekeepermode false
+232 rsf.call t2 SetPeacekeepermode true
+300 rsf.call sw SetSwitch false
+400 rsf.call sw SetSwitch true
+420 rsf.call sw SetSwitch false
+520 rsf.call sw SetSwitch true
+700 rsf.call t3 SetPeacekeepermode true
+900 rsf.dumpio

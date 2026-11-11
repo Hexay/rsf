@@ -81,6 +81,7 @@ pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
         "UnpowerTime" => monument::press_unpower_time(io, id),
         "Unpress" => monument::press_unpress(io, id),
         "SetOff" => monument::dummy_set_on(io, id, false),
+        "SetOnline" => crate::turret::set_is_online(io, id, true),
         "GrantCard" => monument::card_reader_grant_card(io, id),
         "CancelAccess" => monument::card_reader_cancel_access(io, id),
         "<DoAction>b__0" => {

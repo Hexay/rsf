@@ -127,6 +127,10 @@ pub fn server_init(world: &mut World, e: Entity) {
         (g.required_powergrid_stage, g.if_powergrid_disabled, g.electric_amount) = (t.required_powergrid_stage, t.if_powergrid_disabled, t.electric_amount);
     }
     let restrictor = matches!(node.kind, Kind::FlowRestrictor { .. });
+    let turret = matches!(node.kind, Kind::AutoTurret(_));
+    if let Kind::AutoTurret(t) = &mut node.kind {
+        super::turret::load(world, e, t);
+    }
     if let Kind::FlowRestrictor { has_item } = &mut node.kind {
         *has_item = super::fuse::server_init(world, e);
     }
@@ -157,6 +161,9 @@ pub fn server_init(world: &mut World, e: Entity) {
     });
     if !loading {
         super::door::setup_initial_door_connection(world, e, id);
+        if turret {
+            super::turret::add_nearby_turrets(world, id);
+        }
     }
 }
 
@@ -186,6 +193,9 @@ pub fn post_server_load(world: &mut World) {
         if let Some(e) = world.resource::<IoState>().ents.get(&id).copied() {
             super::door::setup_initial_door_connection(world, e, id);
         }
+        if matches!(world.resource::<IoState>().io.nodes.get(&id).map(|n| &n.kind), Some(Kind::AutoTurret(_))) {
+            super::turret::add_nearby_turrets(world, id);
+        }
     }
     with_io(world, |io| {
         rsf_io::tick::settle(io);
@@ -204,6 +214,9 @@ pub fn post_server_load(world: &mut World) {
 pub fn on_kill(world: &mut World, e: Entity) {
     let Some(id) = super::node_id(world, e) else { return };
     with_io(world, |io| {
+        if matches!(io.n(id).kind, Kind::AutoTurret(_)) {
+            rsf_io::turret::remove_from_nearby_turrets(io, id);
+        }
         rsf_io::rf::do_server_destroy(io, id);
         rsf_io::conn::shutdown(io, id);
         io.m(id).destroyed = true;
