@@ -120,6 +120,9 @@ pub struct HandlerSettings {
     pub min_spawns_per_tick: i32,
     pub max_spawns_per_tick: i32,
     pub tick_interval: f32,
+    /// `CharacterSpawn` and `CharacterSpawnCutoff`: where players spawn.
+    pub character_spawn: SpawnFilter,
+    pub character_spawn_cutoff: f32,
 }
 
 impl Default for HandlerSettings {
@@ -134,6 +137,8 @@ impl Default for HandlerSettings {
             min_spawns_per_tick: 100,
             max_spawns_per_tick: 100,
             tick_interval: 60.0,
+            character_spawn: SpawnFilter::default(),
+            character_spawn_cutoff: 0.0,
         }
     }
 }

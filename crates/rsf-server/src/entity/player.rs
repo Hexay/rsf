@@ -184,7 +184,8 @@ pub fn update_network_group(world: &mut World, e: Entity) {
 /// port: BasePlayer.PlayerInit — owner, flags, a dead player to Limbo, subscriber
 /// (`net.StartSubscriber`: own group, then the near ring), own snapshot, `net_global`'s
 /// snapshot, RPC StartLoading, the admin UI commands, the craft queue (`SendToOwner`);
-/// `previousLifeStory` from the user's persistence (`combat::persistence`). No ocean patrol path
+/// `previousLifeStory` from the user's persistence (`combat::persistence`), the StatSave invoke's
+/// draws (the save itself is not ported). No ocean patrol path
 /// yet, so no ReceiveCargoPatrolPath (TODO BaseBoat.GenerateOceanPatrolPath).
 #[crate::probe::hit]
 pub fn player_init(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdentity) {
@@ -199,6 +200,9 @@ pub fn player_init(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdent
     p.set(flags::RECEIVING_SNAPSHOT, true);
     p.set(flags::IS_ADMIN, who.auth_level != 0);
     let dead = p.lifestate == life::DEAD;
+    let initial = crate::rand::unpinned_range(world, "BasePlayer.PlayerInit", 5.0, 10.0);
+    let random = crate::rand::unpinned_range(world, "BasePlayer.PlayerInit", 0.0, 6.0);
+    super::invoke_handler::invoke_randomized(world, e, "BasePlayer.StatSave", initial, 30.0, random);
     let previous = crate::combat::persistence::last_life_story(world, who.userid);
     crate::combat::state::state(world, e).previous_life = previous;
     if dead && switch_group(world, e, LIMBO_GROUP) {
@@ -265,6 +269,7 @@ pub fn end_sleeping(world: &mut World, e: Entity) {
     p.set(flags::SLEEPING, false);
     super::server_fall::set_server_fall(world, e, false);
     world.entity_mut(e).insert(NetworkDirty);
+    end_sleeping_invokes(world, e);
     super::inventory::start_inventory_updates(world, e);
     super::colliders::refresh_player_collider(world, e);
     super::antihack_life::on_end_sleeping(world, e);
@@ -273,6 +278,19 @@ pub fn end_sleeping(world: &mut World, e: Entity) {
     if let Some(conn) = world.get::<Player>(e).and_then(|p| p.owner) {
         tracing::info!("{conn:?} join: woke up (EndSleeping)");
     }
+}
+
+/// BasePlayer.EndSleeping's invokes: InventoryUpdate's repeat draw (TODO: ours' own inventory
+/// update keeps 0.1 s), and under lockstep the vanilla InvokeHandler's InventoryUpdate, TeamUpdate
+/// and UpdateClanLastSeen.
+pub fn end_sleeping_invokes(world: &mut World, e: Entity) {
+    use super::invoke_handler::invoke_randomized;
+    let r = crate::rand::unpinned_range(world, "BasePlayer.EndSleeping", 0.99, 1.01);
+    invoke_randomized(world, e, "BasePlayer.InventoryUpdate", 1.0, 0.1 * r, 0.0);
+    if crate::teams::MAX_TEAM_SIZE > 0 {
+        invoke_randomized(world, e, "BasePlayer.TeamUpdate", 1.0, 4.0, 1.0);
+    }
+    invoke_randomized(world, e, "BasePlayer.UpdateClanLastSeen", 300.0, 300.0, 60.0);
 }
 
 /// port: BasePlayer.OnDisconnected — the subscriber closed (`net.OnDisconnected` →

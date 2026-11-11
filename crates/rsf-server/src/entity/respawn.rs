@@ -37,8 +37,9 @@ pub struct SpawnPoint {
     pub yaw: f32,
 }
 
-/// port: ServerMgr.FindSpawnPoint — position from `world::spawn` (or `rsf.spawnpoint`, or the
-/// user's pinned `spawns`), yaw `Random.Range(0, 360)` as SpawnDistribution.Sample's.
+/// port: ServerMgr.FindSpawnPoint — the user's pinned `spawns`, else `rsf.spawnpoint`, else
+/// SpawnHandler.GetSpawnPoint (`populate::player_spawn`), else ours' land search from `rsf.spawn`
+/// with yaw `Random.Range(0, 360)` as SpawnDistribution.Sample's.
 #[crate::probe::hit]
 pub fn find_spawn(world: &mut World, userid: u64) -> SpawnPoint {
     let pinned = world.get_resource::<SpawnPins>().and_then(|p| p.spawn_of(userid));
@@ -47,9 +48,14 @@ pub fn find_spawn(world: &mut World, userid: u64) -> SpawnPoint {
     }
     let cfg = world.resource::<ServerConfig>();
     let (hint, forced) = (cfg.spawn_hint, cfg.spawn_point);
+    if forced.is_none() && hint.is_none()
+        && let Some((pos, yaw)) = crate::populate::player_spawn::spawn_point(world)
+    {
+        return SpawnPoint { pos, yaw };
+    }
     let pos = match forced {
         Some(([x, y, z], _)) => Vec3::new(x, y, z),
-        None => find_spawn_point(&world.resource::<WorldInfo>().height, hint),
+        None => find_spawn_point(&world.resource::<WorldInfo>().height, hint.unwrap_or_default()),
     };
     let yaw = match forced.and_then(|f| f.1) {
         Some(yaw) => yaw,
@@ -110,6 +116,12 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
     };
     let e = world.spawn((net, tf, player, inventory)).id();
     world.resource_mut::<NetIndex>().0.insert(id, e);
+    // BasePlayer.ServerInit: EnablePlayerCollider (the next spawn's CheckSphere sees it), metabolism.ServerInit
+    super::colliders::refresh_due(world, e, true);
+    let shape = super::colliders::PlayerShape::of(world, e);
+    world.entity_mut(e).insert(shape);
+    super::colliders::add_colliders(world, e);
+    crate::metabolism::reset(world, e);
     switch_group(world, e, LIMBO_GROUP);
     player_init(world, e, conn, &who);
     let options = !crate::base::respawn::spawn_options(world, who.userid).is_empty();
@@ -179,13 +191,15 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
     super::estimated::reset(world, e);
     update_network_group(world, e);
     start_sleeping(world, e);
-    let health = start_health(world, userid);
     if let Some(mut p) = world.get_mut::<Player>(e) {
         p.life_story = Some(LifeStory::default());
-        p.health = health;
         p.lifestate = life::ALIVE;
     }
     crate::combat::respawn::on_respawn_at(world, e);
+    let health = start_health(world, userid);
+    if let Some(mut p) = world.get_mut::<Player>(e) {
+        p.health = health;
+    }
     give_default_items(world, e);
     send_network_update_immediate(world, e);
     loading::start_loading(world, e);

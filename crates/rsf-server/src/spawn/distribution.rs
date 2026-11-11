@@ -80,7 +80,18 @@ impl SpawnDistribution {
     /// `NextPowerOfTwo(size / 4)` and vanilla's terrain origin.
     #[crate::probe::hit]
     pub fn for_filter(filter: &SpawnFilter, cutoff: f32, layers: &TerrainLayers) -> Self {
-        let res = ((layers.size * 0.25) as u32).next_power_of_two() as usize;
+        Self::at_res(filter, cutoff, layers, 0.25)
+    }
+
+    /// port: SpawnHandler.UpdateDistributions — `CharDistribution`, the player spawn map at
+    /// `NextPowerOfTwo(size / 2)` over `CharacterSpawn`.
+    #[crate::probe::hit]
+    pub fn for_characters(filter: &SpawnFilter, cutoff: f32, layers: &TerrainLayers) -> Self {
+        Self::at_res(filter, cutoff, layers, 0.5)
+    }
+
+    fn at_res(filter: &SpawnFilter, cutoff: f32, layers: &TerrainLayers, per_metre: f32) -> Self {
+        let res = ((layers.size * per_metre) as u32).next_power_of_two() as usize;
         let base = base_map_values(filter, cutoff, layers, res);
         let s = layers.size;
         let origin = Vec3::new(-s * 0.5, TERRAIN_Y, -s * 0.5);

@@ -95,10 +95,33 @@ impl PlayerShape {
     }
 }
 
+/// `BasePlayer.nextColliderRefreshTime`, on the invoke clock (`determinism::start::time`).
+#[derive(Component, Debug, Clone, Copy)]
+pub struct ColliderRefresh(f32);
+
+/// RefreshColliderSize's gate: forced, or the collider is enabled and its refresh is due; then
+/// the next is `0.25 ± 0.05` s on.
+pub fn refresh_due(world: &mut World, e: Entity, forced: bool) -> bool {
+    let now = crate::determinism::start::time(world);
+    let due = world.get::<EntityColliders>(e).is_some() && world.get::<ColliderRefresh>(e).is_none_or(|r| now >= r.0);
+    if !forced && !due {
+        return false;
+    }
+    let next = now + 0.25 + crate::rand::unpinned_range(world, "BasePlayer.RefreshColliderSize", -0.05, 0.05);
+    world.entity_mut(e).insert(ColliderRefresh(next));
+    true
+}
+
 /// port: BasePlayer.RefreshColliderSize(forced) — the shape for the player's state now, if its
 /// collider is enabled.
 #[crate::probe::hit]
 pub fn refresh_player_collider(world: &mut World, e: Entity) {
+    refresh_due(world, e, true);
+    set_player_shape(world, e);
+}
+
+/// RefreshColliderSize's shape part.
+pub fn set_player_shape(world: &mut World, e: Entity) {
     let shape = PlayerShape::of(world, e);
     if world.get::<EntityColliders>(e).is_none() || world.get::<PlayerShape>(e) == Some(&shape) {
         return;

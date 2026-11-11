@@ -6,6 +6,7 @@ pub mod checksum;
 pub mod height;
 pub mod layers;
 pub mod map;
+pub mod monuments;
 pub mod sav;
 pub mod spawn;
 

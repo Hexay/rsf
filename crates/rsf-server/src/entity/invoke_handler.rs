@@ -134,6 +134,16 @@ impl InvokeHandler {
 }
 
 #[crate::probe::hit]
+/// port: MonoBehaviourEx.InvokeRandomized — queued on `sender`'s list under lockstep (cadence
+/// only: `run` has the ported actions); nothing otherwise.
+pub fn invoke_randomized(world: &mut World, sender: Entity, method: &'static str, initial: f32, repeat: f32, random: f32) {
+    let Some(id) = world.get::<super::Networkable>(sender).map(|n| n.id.0) else { return };
+    if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
+        h.queue_add(InvokeAction { key: Key { sender, method }, id, initial, repeat, random });
+    }
+}
+
+#[crate::probe::hit]
 /// port: InvokeHandlerBase.LateUpdate
 pub fn late_update(world: &mut World) {
     if !world.contains_resource::<InvokeHandler>() {
@@ -210,14 +220,21 @@ fn remove_expired(world: &mut World) {
 
 /// The action: ours' port where there is one; the rest are cadence only (`determinism::start`).
 fn run(world: &mut World, a: InvokeAction) {
-    if a.key.method == "NPCShopKeeper.DelayedSleepEnd" {
-        end_sleeping(world, a);
+    let e = a.key.sender;
+    match a.key.method {
+        "NPCShopKeeper.DelayedSleepEnd" => npc_end_sleeping(world, a),
+        "BasePlayer.TeamUpdate" if world.get::<super::player::Player>(e).is_some() => {
+            crate::teams::update::team_update(world, e, false);
+        }
+        _ => {}
     }
 }
 
-/// The invoke side of NPCShopKeeper.DelayedSleepEnd → BasePlayer.EndSleeping:
-/// `RunOfflineMetabolism(false)` cancels the offline metabolism tick.
-fn end_sleeping(world: &mut World, a: InvokeAction) {
+/// The invoke side of NPCShopKeeper.DelayedSleepEnd → BasePlayer.EndSleeping: its invokes, the
+/// forced collider refresh, and `RunOfflineMetabolism(false)` cancels the offline metabolism tick.
+fn npc_end_sleeping(world: &mut World, a: InvokeAction) {
+    super::player::end_sleeping_invokes(world, a.key.sender);
+    super::colliders::refresh_due(world, a.key.sender, true);
     let key = Key { sender: a.key.sender, method: "BasePlayer.OfflineMetabolism" };
     let mut h = world.resource_mut::<InvokeHandler>();
     if let Some(&i) = h.idx.get(&key) {

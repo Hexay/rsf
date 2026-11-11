@@ -43,7 +43,7 @@ fn settings_parse_vanilla_style() {
     assert_eq!(c.bind.port(), 28955);
     assert_eq!(c.network_period(), Duration::from_secs(1) / 30);
     assert!(!c.level_transfer && !c.query);
-    assert_eq!(c.spawn_hint, (10.0, -20.0));
+    assert_eq!(c.spawn_hint, Some((10.0, -20.0)));
     let low = ["+player.tickrate_sv", "4", "+rsf.map", "x.map"].map(String::from);
     assert_eq!(
         ServerConfig::from_args(low).unwrap().player_tickrate,
