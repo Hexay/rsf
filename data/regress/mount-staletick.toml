@@ -27,7 +27,7 @@ max_differ = 25
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 3121
-max_state_diffs = 131
+max_state_diffs = 141
 absent = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -116,4 +116,5 @@ accepted = [
     "pin made on fix-mount's base before the netgroup/proj/hurt2/life5/inv5 wave; their aim/anchor and hurt shifts move a few actions, its fixed causes stay absent — let through: differ 74>71; probes≠ 2631>2000",
     "remaining mortar aim ulps move where the window first diverges (later now) and churn the rest — let through: probes≠ 2755>2631",
     "deaths2: car repel trigger and probe-pinned NPC hits move deaths onto vanilla's (other areas' causes exposed) — let through: probes≠ 3452>2755",
+    "found-condition roll back (vanilla's per-item condition draws on the PopulateLoot stream; pinned calls and first mismatch unchanged, only later unpinned draws shift) — let through: state≠ 141>131",
 ]

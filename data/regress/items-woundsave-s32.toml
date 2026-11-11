@@ -25,7 +25,7 @@ max_differ = 45
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 236
+max_state_diffs = 241
 absent = [
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console chat.add @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -162,4 +162,5 @@ causes = [
 accepted = [
     "delayed pins placed at their recorded time each frame (not the 1 Hz tick) plus probe-only unseen spawns: unpinned loot rolls move (randdiff: first parting LootSpawn.SpawnIntoContainer, pin at its time vs sim at boot); trash-pile/crate contents and loot held entities — let through: state≠ 532>515",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 293>292",
+    "found-condition roll back (vanilla's per-item condition draws on the PopulateLoot stream; pinned calls and first mismatch unchanged, only later unpinned draws shift) — let through: state≠ 241>236",
 ]

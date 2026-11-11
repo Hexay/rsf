@@ -46,6 +46,8 @@ pub struct LootTable {
     pub max_refresh: f32,
     pub initial_loot_spawn: bool,
     pub destroy_on_empty: bool,
+    /// `SpawnType` ROADSIDE or TOWN: PopulateLoot rolls each item's found condition.
+    pub found_condition: bool,
 }
 
 #[derive(Resource, Debug, Clone, Default)]
@@ -163,6 +165,7 @@ impl LootTables {
                     max_refresh: num(&rec, "maxSecondsBetweenRefresh"),
                     initial_loot_spawn: b("initialLootSpawn", true),
                     destroy_on_empty: b("destroyOnEmpty", true),
+                    found_condition: matches!(rec.get("spawnType").and_then(Value::as_str), Some("ROADSIDE" | "TOWN")),
                 },
             );
         }

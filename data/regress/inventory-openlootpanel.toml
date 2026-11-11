@@ -23,7 +23,7 @@ console = false
 "window.sav" = "02f8c4be1c123df44240db31021f0125ae04e7c0353c00c55f88b3520b8023c7"
 
 [expect]
-max_differ = 187
+max_differ = 188
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
@@ -304,6 +304,7 @@ causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: bite # → #: target not spawned",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: bite # → #: target not spawned",
+    "ConsoleCommand missing rpc updateitem @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing spawn spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc bowreload extra rpc client_domugshot @ bow_hunting.entity: RPC_WantsPush: refused",
@@ -411,4 +412,7 @@ causes = [
     "rpc updatespectatepositionfromdebugcamera extra rpc client_domugshot @ -: AntiHack ReloadHack: Request skipped (bow_hunting.entity)",
     "rpc useother missing destroy @ bandage.entity: RPC #: IsActiveItem failed",
 ]
-accepted = ["one ForcePositionToParentOffset action moves; no terrain kill in the window, terrain checks now on vanilla slice frames — let through: differ 208>207"]
+accepted = [
+    "one ForcePositionToParentOffset action moves; no terrain kill in the window, terrain checks now on vanilla slice frames — let through: differ 208>207",
+    "found-condition roll back (PopulateLoot per-site stream re-aligned to vanilla: more pinned PopulateLoot/SpawnIntoContainer calls, first mismatch later or closer in time) — let through: differ 188>187",
+]

@@ -27,7 +27,7 @@ max_differ = 56
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 359
+max_state_diffs = 362
 absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_j.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy lock.code.a.pilot @ -: FlameThrower.TogglePilotLight: IsActiveItem",
@@ -159,3 +159,4 @@ causes = [
     "rpc sv_requestfile missing spawn item_drop @ syringe_medical.entity: -",
     "rpc useself missing rpc updateditemcontainer @ syringe_medical.entity: -",
 ]
+accepted = ["found-condition roll back (vanilla's per-item condition draws on the PopulateLoot stream; pinned calls and first mismatch unchanged, only later unpinned draws shift) — let through: state≠ 362>359"]
