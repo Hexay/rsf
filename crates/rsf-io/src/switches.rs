@@ -1,7 +1,7 @@
 //! ElectricSwitch, TimerSwitch, ElectricGenerator.
 
 use crate::base::{self, mark_dirty, mark_dirty_force_update_outputs};
-use crate::graph::{BUSY, Io, ON, RESERVED8};
+use crate::graph::{BUSY, Io, ON, RESERVED8, Send};
 use crate::kind::{Generator, Kind, Timer};
 use crate::trace::{flag, int, traced};
 use crate::virt;
@@ -48,9 +48,15 @@ pub fn switch_set_switch(io: &mut Io, id: u64, state: bool) {
         }
         io.m(id).set(ON, state);
         io.m(id).set(BUSY, true);
-        io.invoke(id, "UnBusy");
+        io.invoke_in(id, "UnBusy", 0.5);
+        io.send(id, Send::Immediate);
         mark_dirty(io, id);
     })
+}
+
+/// port: ElectricSwitch.UnBusy
+pub fn switch_unbusy(io: &mut Io, id: u64) {
+    io.set_flag(id, BUSY, false);
 }
 
 fn timer(io: &Io, id: u64) -> &Timer {
@@ -107,6 +113,7 @@ pub fn timer_update_from_input(io: &mut Io, id: u64, amount: i32, slot: i32) {
             } else if running {
                 timer_end(io, id);
                 io.m(id).set(ON, false);
+                io.send(id, Send::Flags);
             }
         }
         1 if timer(io, id).input1_amount != amount as f32 => {
@@ -152,7 +159,7 @@ pub fn timer_start(io: &mut Io, id: u64) {
         let t = timer_mut(io, id);
         t.server_start_time = now;
         t.time_passed = 0.0;
-        io.invoke(id, "AdvanceTime");
+        io.invoke_repeating(id, "AdvanceTime", 0.0, 0.1);
     })
 }
 
@@ -170,14 +177,14 @@ pub fn timer_end(io: &mut Io, id: u64) {
 
 /// port: ElectricSwitch.ResetIOState
 pub fn switch_reset_io_state(io: &mut Io, id: u64) {
-    traced(io, "ElectricSwitch.ResetIOState", Some(id), Vec::new, |io| io.m(id).set(ON, false))
+    traced(io, "ElectricSwitch.ResetIOState", Some(id), Vec::new, |io| io.set_flag(id, ON, false))
 }
 
 /// port: TimerSwitch.ResetIOState
 pub fn timer_reset_io_state(io: &mut Io, id: u64) {
     traced(io, "TimerSwitch.ResetIOState", Some(id), Vec::new, |io| {
         base::reset_io_state(io, id);
-        io.m(id).set(ON, false);
+        io.set_flag(id, ON, false);
         if io.is_invoking(id, "AdvanceTime") {
             timer_end(io, id);
         }

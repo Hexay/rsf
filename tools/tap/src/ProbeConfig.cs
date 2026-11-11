@@ -19,6 +19,8 @@ namespace Rsf.Tap
         public string[] State = Array.Empty<string>();
         public string[] Graph = Array.Empty<string>();
         public string[] Statics = Array.Empty<string>();
+        /// Statics whose entities also seed the graph (e.g. RF listeners a broadcaster reaches).
+        public string[] Roots = Array.Empty<string>();
         public bool Clock, Rng, Invokes;
         /// Also probe every subclass override, each under its own `Type.Method`.
         public bool Overrides;
@@ -65,6 +67,7 @@ namespace Rsf.Tap
                     case "state": cur.State = Array(v); break;
                     case "graph": cur.Graph = Array(v); break;
                     case "statics": cur.Statics = Array(v); break;
+                    case "roots": cur.Roots = Array(v); break;
                     case "clock": cur.Clock = Bool(v, "clock"); break;
                     case "rng": cur.Rng = Bool(v, "rng"); break;
                     case "invokes": cur.Invokes = Bool(v, "invokes"); break;
@@ -80,7 +83,7 @@ namespace Rsf.Tap
             {
                 if (s.Like == null) continue;
                 var src = specs.Find(o => o.Fn == s.Like) ?? throw new FormatException($"probes: like = {s.Like}: no such probe");
-                s.State = src.State; s.Graph = src.Graph; s.Statics = src.Statics;
+                s.State = src.State; s.Graph = src.Graph; s.Statics = src.Statics; s.Roots = src.Roots;
                 s.Clock = src.Clock; s.Rng = src.Rng; s.Invokes = src.Invokes;
             }
             foreach (var s in specs)

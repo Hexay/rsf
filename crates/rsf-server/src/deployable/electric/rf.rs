@@ -52,6 +52,9 @@ fn change_allowed(world: &mut World, e: Entity) -> bool {
 fn set_frequency(world: &mut World, e: Entity, f: i32) {
     let s = Rf { frequency: f, ..rf(world, e) };
     world.entity_mut(e).insert(s);
+    if let Some(id) = crate::io::node_id(world, e) {
+        crate::io::with_io(world, |io| rsf_io::rf::set_frequency(io, id, f));
+    }
 }
 
 /// port: Detonator.SetPressed — the owner only; `On` (queued) and the attack / unpress effect on

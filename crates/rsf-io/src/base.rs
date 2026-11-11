@@ -1,6 +1,6 @@
 //! IOEntity's own logic (decomp `IOEntity.cs`). Virtual calls go through `virt`.
 
-use crate::graph::{Io, IoType, QueueType};
+use crate::graph::{Io, IoType, QueueType, Send};
 use crate::trace::{flag, int, traced};
 use crate::virt;
 
@@ -201,7 +201,7 @@ pub fn reset_io_state(io: &mut Io, id: u64) {
     traced(io, "IOEntity.ResetIOState", Some(id), Vec::new, |_| {})
 }
 
-/// port: IOEntity.ShouldUpdateOutputs — `SendIONetworkUpdate` is the host's.
+/// port: IOEntity.ShouldUpdateOutputs
 pub fn should_update_outputs(io: &mut Io, id: u64) -> bool {
     traced(io, "IOEntity.ShouldUpdateOutputs", Some(id), Vec::new, |io| {
         if io.clock.realtime - io.n(id).last_update_time < io.conv.responsetime {
@@ -210,6 +210,8 @@ pub fn should_update_outputs(io: &mut Io, id: u64) -> bool {
             return false;
         }
         io.m(id).last_update_time = io.clock.realtime;
+        // SendIONetworkUpdate (PowerCounter's override is unported)
+        io.send(id, Send::Flags);
         if io.n(id).outputs.is_empty() {
             io.m(id).ensure_outputs_updated = false;
             return false;

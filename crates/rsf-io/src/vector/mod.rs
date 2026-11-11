@@ -1,7 +1,9 @@
 //! The rsf-vectors `Port` for this crate: a vector's `pre` → an `Io`, the named fn, `Io` → observed.
 
 mod calls;
-mod fields;
+mod classes;
+pub mod fields;
+mod world;
 
 use std::collections::HashSet;
 
@@ -26,7 +28,7 @@ impl Port for IoPort {
             io.trace = Some(Trace::new(probed));
             let ret = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| call(&mut io, v.ent, &v.args)))
                 .unwrap_or_else(|p| match p.downcast_ref::<String>() {
-                    Some(s) if s.starts_with(kind::UNPORTED) => Err(format!("calls into {s}")),
+                    Some(s) if s.starts_with(kind::UNPORTED) => Err(s.clone()),
                     _ => std::panic::resume_unwind(p),
                 })?;
             Ok(observe(io, ret))
@@ -40,6 +42,10 @@ impl Port for IoPort {
     fn unordered_calls(&self, f: &str) -> bool {
         // sums over a HashSet<(IOEntity, int)>
         f == "ElectricBattery.GetDrain"
+    }
+
+    fn normalize_static(&self, key: &str, v: &Value) -> Value {
+        world::normalize(key, v)
     }
 }
 
@@ -58,6 +64,7 @@ fn build(v: &Vector) -> Result<Io, String> {
         io.rng = UnityRandom { s: r.map(|x| x as u32) };
     }
     io.conv = convars(&pre.s);
+    io.world = world::read(&pre.s);
     for n in &pre.nodes {
         let Some(id) = n.id else { return Err("node without a net id".into()) };
         let kind = if n.ty == "Door" { Some(Kind::Plain { consumption: 0 }) } else { kind::of_type(&n.ty) };
@@ -68,9 +75,10 @@ fn build(v: &Vector) -> Result<Io, String> {
         {
             return Err("powergrid state not recorded".into());
         }
-        let mut node = fields::node(id, &n.ty, kind, &n.v)?;
-        node.invokes = n.inv.iter().flatten().cloned().collect();
-        io.nodes.insert(id, node);
+        io.nodes.insert(id, fields::node(id, &n.ty, kind, &n.v)?);
+        for name in n.inv.iter().flatten() {
+            io.invokes.seed(id, name);
+        }
     }
     if let Some(q) = pre.s.get("IOEntity._processQueues").and_then(Value::as_object) {
         for t in QUEUE_ORDER {
@@ -110,7 +118,7 @@ fn observe(io: Io, ret: Option<Value>) -> Observed {
     for (id, n) in &io.nodes {
         o.nodes.insert(*id, fields::fields(n));
         if n.ty != "Door" {
-            o.inv.insert(*id, n.invokes.iter().cloned().collect());
+            o.inv.insert(*id, io.invokes.names(*id));
         }
     }
     let mut q = Map::new();
@@ -118,6 +126,7 @@ fn observe(io: Io, ret: Option<Value>) -> Observed {
         q.insert(t.name().to_string(), Value::Array(io.queues[t as usize].iter().map(|&x| if x == 0 { Value::Null } else { Value::from(x) }).collect()));
     }
     o.statics.insert("IOEntity._processQueues".into(), Value::Object(q));
+    world::write(&io.world, &mut o.statics);
     o.calls = io.trace.map(|t| t.calls).unwrap_or_default();
     o
 }

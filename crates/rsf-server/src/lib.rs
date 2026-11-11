@@ -27,6 +27,7 @@ pub mod director;
 pub mod entity;
 pub mod farming;
 pub mod gather;
+pub mod io;
 pub mod guns;
 pub mod item;
 pub mod item_act;

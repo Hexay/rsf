@@ -26,6 +26,7 @@ pub fn kill_mode(world: &mut World, e: Entity, mode: DestroyMode) {
         return;
     };
     crate::vehicle::dismount::dismount_all_players(world, e);
+    crate::io::spawn::on_kill(world, e);
     for child in super::held::children_of(world, id) {
         kill(world, child);
     }

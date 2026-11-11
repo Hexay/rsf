@@ -40,7 +40,7 @@ pub fn do_action(io: &mut Io, id: u64, action: i32) {
         let Some(door) = door else { return };
         let d = io.n(door);
         if d.has(BUSY) {
-            io.invoke(id, "<DoAction>b__0");
+            io.invoke_in(id, "<DoAction>b__0", 1.0);
             return;
         }
         let open = d.has(OPEN);
@@ -142,7 +142,7 @@ pub fn custom_do_action(io: &mut Io, id: u64, action: i32) {
         };
         if io.n(door).has(BUSY) {
             custom(io, id).delayed_action = action;
-            io.invoke(id, "DoDelayedAction");
+            io.invoke_in(id, "DoDelayedAction", 1.0);
             return;
         }
         match action {
