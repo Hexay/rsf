@@ -2,13 +2,12 @@
 //! dismount points `super::dismount_pos`. In a replay the recording decides mounts and their
 //! anchor positions (`super::pins::outcome`); unpinned, the prefab's mount anchor is used.
 
-use crate::base::flags::{IN_USE, RESERVED17};
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{BaseMountable as ProtoMountable, Entity as ProtoEntity};
 
 use super::pins::{Outcome, outcome};
-use crate::base::flags::{self, BUSY, RESERVED11};
+use crate::base::flags::{self, BUSY, IN_USE, RESERVED11, RESERVED17};
 use crate::entity::antihack::AntiHack;
 use crate::entity::network::{send_network_update_immediate, try_schedule_group_update};
 use crate::entity::player::Player;
@@ -120,17 +119,18 @@ pub(super) fn ideal_seat(world: &mut World, vehicle: Entity, player: Entity) -> 
     let aim = rsf_physics::v3(eyes.x + fwd.x, eyes.y + fwd.y, eyes.z + fwd.z);
     let want = super::pins::pinned_seat(world, userid);
     let free: Vec<Entity> = super::seats_of(world, vehicle).into_iter().filter(|&s| mounted_on(world, s).is_none()).collect();
-    let pinned: Vec<Entity> = free.iter().copied().filter(|&s| world.get::<Networkable>(s).map(|n| n.prefab_id) == want).collect();
-    let free = if pinned.is_empty() { free } else { pinned };
-    let check = !super::pins::replaying(world);
-    let (mut best, mut best_d) = (None, f32::INFINITY);
+    let is_pinned = |s: Entity| world.get::<Networkable>(s).map(|n| n.prefab_id) == want;
+    let any_pinned = free.iter().any(|&s| is_pinned(s));
+    let replaying = super::pins::replaying(world);
+    // `vanilla_d` runs clip checks as vanilla's loop (replay: only for a mount it made, by its seat).
+    let (mut best, mut best_d, mut vanilla_d) = (None, f32::INFINITY, f32::INFINITY);
     for s in free {
         let d = (anchor_position(world, s) - aim).length();
-        if d > best_d {
-            continue;
+        let clip = d <= vanilla_d && (!replaying || want.is_some()) && super::clipping::is_seat_clipping(world, vehicle, s);
+        if d <= vanilla_d && !clip {
+            vanilla_d = d;
         }
-        // `IsSeatVisible` is not ported; in a replay the recording chose the seat.
-        if check && super::clipping::is_seat_clipping(world, vehicle, s) {
+        if d > best_d || (any_pinned && !is_pinned(s)) || (!replaying && clip) {
             continue;
         }
         (best, best_d) = (Some(s), d);
@@ -158,7 +158,7 @@ pub(super) fn anchor_position(world: &World, seat: Entity) -> rsf_physics::Vec3 
 
 /// port: BaseMountable.AttemptMount — the checks with a subject here (seat taken, dead,
 /// `CanMountMountablesNow`, a gun's `BallistaGun.AttemptMount` ground and seat-clip checks);
-/// `HasValidDismountPosition`, other seats' clipping and the anchor distance are the recording's.
+/// `HasValidDismountPosition`, the seat's clipping and the anchor distance: the pin decides.
 fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
     if mounted_on(world, seat).is_some() || world.get::<Player>(player).is_none() {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: seat taken");
@@ -177,11 +177,13 @@ fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: BallistaGun.HasGround / IsSeatClipping");
         return;
     }
-    // The other mountables' clipping check runs only unpinned (physics-precision risk).
     let unpinned = matches!(pinned, Outcome::Unpinned);
-    if unpinned && world.get::<super::ballista::Gun>(seat).is_none() && super::clipping::is_seat_clipping(world, seat, seat) {
-        tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: IsSeatClipping");
-        return;
+    let accepted = !matches!(pinned, Outcome::Reject);
+    if accepted && world.get::<super::ballista::Gun>(seat).is_none() && super::clipping::is_seat_clipping(world, seat, seat) {
+        tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: IsSeatClipping (pinned: {})", !unpinned);
+        if unpinned {
+            return;
+        }
     }
     // Unpinned it decides; a replay logs where ours refuses a mount vanilla made.
     if !super::dismount_pos::has_valid_dismount_position(world, seat) && !matches!(pinned, Outcome::Reject) {

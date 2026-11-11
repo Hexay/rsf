@@ -4,6 +4,7 @@
 //! status: docs/server/VEHICLES.md.
 
 pub mod ballista;
+pub mod car_damage;
 pub mod climb;
 pub mod clipping;
 pub mod death;

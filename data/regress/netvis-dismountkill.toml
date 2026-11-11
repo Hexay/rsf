@@ -24,7 +24,7 @@ console = false
 max_differ = 54
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 0
+max_unequal_probes = 2
 max_state_diffs = 401
 absent = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
@@ -260,4 +260,5 @@ accepted = [
     "one ForcePositionToParentOffset action moves; no terrain kill in the window, terrain checks now on vanilla slice frames — let through: differ 72>71",
     "same actions; causes re-keyed by the new validate 'player hurt'/'player died' log lines — let through: cause back: rpc sv_requestfile extra update @ scraptransporthelicopter: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each — let through: state≠ 401>400",
+    "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 2>0",
 ]

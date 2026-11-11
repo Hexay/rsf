@@ -66,6 +66,8 @@ namespace Rsf.Tap
             _timerOwner = AccessTools.Field(typeof(PersistentTimer), "owner");
             Patch(typeof(PersistentTimer), "Start", nameof(TimerPrefix));
             Patch(typeof(global::AntiHack), "ValidateAgainstTerrain", nameof(TerrainPrefix));
+            Patch(typeof(GroundVehicle), "DoCollisionDamage", nameof(CollisionPrefix));
+            Patch(typeof(ModularCar), "DoCollisionDamage", nameof(CollisionPrefix));
             Debug.Log($"[rsf-tap] clock: {patched} methods patched");
             HerdTap.Arm(harmony);
         }
@@ -242,6 +244,14 @@ namespace Rsf.Tap
                     .Append(",\"ent\":").Append(p.net.ID.Value.ToString(CultureInfo.InvariantCulture))
                     .Append(",\"f\":").Append(frame.ToString(CultureInfo.InvariantCulture)));
             }
+        }
+
+        /// car_damage: a GroundVehicle's DoCollisionDamage (physics-made amount), "other" = hitEntity.
+        private static void CollisionPrefix(GroundVehicle __instance, BaseEntity hitEntity, float damage)
+        {
+            if (!RandTap.OnMain || __instance?.net == null || hitEntity?.net == null) return;
+            End(Begin("car_damage", "ent", __instance.net.ID.Value).Bits("dt", damage)
+                .Append(",\"other\":").Append(hitEntity.net.ID.Value.ToString(CultureInfo.InvariantCulture)));
         }
 
         private static void SpoilPrefix(object __instance, Item foodItem)
