@@ -35,6 +35,12 @@ pub fn children_of(world: &mut World, e: Entity) -> Vec<Entity> {
     v.into_iter().map(|(_, c)| c).collect()
 }
 
+/// Whether `e`'s prefab template makes a map marker (unsaved, re-made on load).
+pub fn has_marker_template(world: &World, e: Entity) -> bool {
+    let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else { return false };
+    world.get_resource::<ChildTemplates>().and_then(|t| t.get(prefab)).is_some_and(|d| d.iter().any(|c| c.marker && !c.skip))
+}
+
 /// `GetParentEntity`: a template child's parent, or a restored child's (its record's `parent`).
 pub fn parent_of(world: &World, e: Entity) -> Option<Entity> {
     parent_from(world.get_resource::<NetIndex>(), (world.get(e), world.get(e), world.get(e)))

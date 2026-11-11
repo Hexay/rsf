@@ -11,6 +11,8 @@ namespace Rsf.Truth
     /// </summary>
     internal static class MonumentDump
     {
+        private static string Bits(float v) => ((uint)System.BitConverter.SingleToInt32Bits(v)).ToString("x8");
+
         public static void Monuments(Out o)
         {
             var ser = new Ser(maxDepth: 1, maxList: 4);
@@ -36,6 +38,13 @@ namespace Rsf.Truth
                     rec["rootPosition"] = ser.Value(root.position);
                     rec["rootLocalPosition"] = ser.Value(root.InverseTransformPoint(tf.position));
                     rec["rootLocalRotation"] = ser.Value(Quaternion.Inverse(root.rotation) * tf.rotation);
+                    // PatrolHelicopterAI's monument filters; position as bits for its distances
+                    rec["type"] = (int)m.Type;
+                    rec["tier"] = (int)m.Tier;
+                    rec["isSafeZone"] = m.IsSafeZone;
+                    rec["allowPatrolHeliCrash"] = m.AllowPatrolHeliCrash;
+                    var p = tf.position;
+                    rec["positionBits"] = new List<object> { Bits(p.x), Bits(p.y), Bits(p.z) };
                     list.Add(rec);
                 }
             }

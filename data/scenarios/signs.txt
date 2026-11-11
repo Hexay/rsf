@@ -1,0 +1,56 @@
+# Signs scenario (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame after start> <command>`.
+# Small map (out/m2-26139947), gather spot. Wooden signs, neon signs (5 frames and 1), a photo
+# frame, a pumpkin, a skull trophy and a fish mount; a bare player.prefab (userID 0) asks the edit
+# checks: unlocked, locked by someone else (OwnerID 7), locked by itself (OwnerID 0), Reserved3,
+# then as admin. Edit history, cleared textures, then the player is killed and the end save
+# (ShouldNetworkOwnerInfo, sign/photoFrame/neonSign messages, the EaselId sync var) is compared.
+32 rsf.spawn s1 assets/prefabs/deployable/signs/sign.small.wood.prefab -50 -40
+32 rsf.spawn s2 assets/prefabs/deployable/signs/sign.large.wood.prefab -48 -40
+32 rsf.spawn n1 assets/prefabs/misc/xmas/neon_sign/sign.neon.xl.animated.prefab -46 -40
+32 rsf.spawn n2 assets/prefabs/misc/xmas/neon_sign/sign.neon.125x125.prefab -44 -40
+32 rsf.spawn pf assets/prefabs/misc/summer_dlc/photoframe/photoframe.landscape.prefab -50 -37
+32 rsf.spawn pk assets/prefabs/misc/halloween/carvablepumpkin/carvable.pumpkin.prefab -48 -37
+32 rsf.spawn sk "assets/prefabs/misc/halloween/trophy skulls/skulltrophy.deployed.prefab" -46 -37
+32 rsf.spawn fm assets/prefabs/misc/decor_dlc/huntingtrophy_fish/fishtrophy.deployed.prefab -44 -37
+32 rsf.spawn pl assets/prefabs/player/player.prefab -40 -34
+64 rsf.call s1 CanUpdateSign pl
+64 rsf.call s1 CanLockSign pl
+64 rsf.call s1 CanUnlockSign pl
+64 rsf.call pf CanUpdateSign pl
+64 rsf.call pf CanLockSign pl
+64 rsf.call pk CanUpdateSign pl
+64 rsf.call pk CanLockSign pl
+80 rsf.call s1 SetFlagLocal Locked true
+80 rsf.set s1 <OwnerID>k__BackingField 7
+80 rsf.call s2 SetFlagLocal Locked true
+80 rsf.call pf SetFlagLocal Locked true
+80 rsf.set pf <OwnerID>k__BackingField 7
+80 rsf.call pk SetFlagLocal Locked true
+96 rsf.call s1 CanUpdateSign pl
+96 rsf.call s1 CanLockSign pl
+96 rsf.call s1 CanUnlockSign pl
+96 rsf.call s2 CanUnlockSign pl
+96 rsf.call pf CanUnlockSign pl
+96 rsf.call pk CanUnlockSign pl
+112 rsf.call s2 SetFlagLocal Reserved3 true
+128 rsf.call s2 CanUnlockSign pl
+144 rsf.call s1 LogEdit pl
+144 rsf.call s2 LogEdit pl
+144 rsf.call s2 LogEdit pl
+144 rsf.call n1 LogEdit pl
+144 rsf.call pf LogEdit pl
+144 rsf.call pk LogEdit pl
+160 rsf.call n2 ClearContent
+160 rsf.call pk ClearContent
+160 rsf.call pf ClearContent
+176 rsf.call s1 ShouldNetworkOwnerInfo
+176 rsf.call pf ShouldNetworkOwnerInfo
+176 rsf.call pk ShouldNetworkOwnerInfo
+192 rsf.set pl playerFlags IsAdmin
+208 rsf.call s1 CanUpdateSign pl
+208 rsf.call s2 CanUnlockSign pl
+208 rsf.call pf CanUnlockSign pl
+208 rsf.call pk CanUpdateSign pl
+224 rsf.call pl Kill
+# ours (+rsf.scenario): save to +rsf.persist and exit, as det mode's end save at FRAMES=800
+800 rsf.end

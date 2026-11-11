@@ -1,0 +1,255 @@
+# Vector probes for vending (docs/net/PROBES.md § Vectors; docs/server/DEPLOYABLES.md § Vending):
+# VendingMachine stock, pricing, transactions and the map marker; NPCVendingMachine install, refill
+# and dynamic pricing (RNG: GetRandomEntries/GetRandomPrice, InvokeRandomized); ShopFront's two-party
+# trade. Graph: the machine, an entity arg (the buyer: its main/belt items), the shop front's two
+# traders. RPC bodies read an RPCMessage the probe can't record: data/scenarios/vending.txt calls the
+# helpers they run directly (ShopFront's Accept/Cancel take an RPCMessage built from a player tag).
+# Run: SYSTEM=vending FRAMES=1600 tools/vectors-run.sh.
+
+[[probe]]
+fn = "VendingMachine.RefreshSellOrderStockLevel"
+state = ["flags", "prefabID", "IsDestroyed", "shopName", "skinID", "transactionActive", "industrialItemIncoming",
+  "vend_sellOrderID", "vend_numberOfTransactions", "__sync_PendingItemId", "IsInDeepSeaCached", "myMarker",
+  "sellOrders.sellOrders.*.itemToSellID", "sellOrders.sellOrders.*.itemToSellAmount",
+  "sellOrders.sellOrders.*.currencyID", "sellOrders.sellOrders.*.currencyAmountPerItem",
+  "sellOrders.sellOrders.*.inStock", "sellOrders.sellOrders.*.currencyIsBP", "sellOrders.sellOrders.*.itemToSellIsBP",
+  "sellOrders.sellOrders.*.itemCondition", "sellOrders.sellOrders.*.itemConditionMax",
+  "sellOrders.sellOrders.*.instanceData", "sellOrders.sellOrders.*.attachmentsList",
+  "sellOrders.sellOrders.*.totalAttachmentSlots", "sellOrders.sellOrders.*.ammoType", "sellOrders.sellOrders.*.ammoCount",
+  "sellOrders.sellOrders.*.priceMultiplier", "sellOrders.sellOrders.*.receivedQuantityMultiplier",
+  "sellOrders.sellOrders.*.sellSkinId", "sellOrders.sellOrders.*.costSkinId",
+  "inventory.itemList.*.info.itemid", "inventory.itemList.*.info.stackable", "inventory.itemList.*.amount",
+  "inventory.itemList.*.position", "inventory.itemList.*.skin", "inventory.itemList.*.blueprintTarget",
+  "inventory.itemList.*.hasCondition", "inventory.itemList.*.condition", "inventory.itemList.*.maxCondition",
+  "inventory.capacity",
+  "inventory.containerMain.itemList.*.info.itemid", "inventory.containerMain.itemList.*.info.stackable",
+  "inventory.containerMain.itemList.*.amount", "inventory.containerMain.itemList.*.position",
+  "inventory.containerMain.itemList.*.skin", "inventory.containerMain.itemList.*.hasCondition",
+  "inventory.containerBelt.itemList.*.info.itemid", "inventory.containerBelt.itemList.*.amount",
+  "inventory.containerBelt.itemList.*.position", "UserIDString", "transform.position",
+  "allSalesData.*.TotalSales", "allSalesData.*.TotalIntervals", "allSalesData.*.SoldThisInterval",
+  "allSalesData.*.CurrentMultiplier", "allSalesData.*.IsForReceivedCurrency",
+  "timeToNextSalesUpdate", "lastHourCheck.time", "preserveSalesData", "refillTimes", "StartingStock", "BypassDynamicPricing", "RefillTime",
+  "vendingOrders.orders.*.sellItem.itemid", "vendingOrders.orders.*.sellItemAmount", "vendingOrders.orders.*.sellItemAsBP",
+  "vendingOrders.orders.*.currencyItem.itemid", "vendingOrders.orders.*.currencyAmount", "vendingOrders.orders.*.currencyAsBP",
+  "vendingOrders.orders.*.maxStock", "vendingOrders.orders.*.refillAmount", "vendingOrders.orders.*.refillDelay",
+  "vendingOrders.orders.*.randomDetails.useRandom", "vendingOrders.orders.*.randomDetails.weight",
+  "vendingOrders.orders.*.randomDetails.minPrice", "vendingOrders.orders.*.randomDetails.maxPrice",
+  "vendingOrders.orders.*.randomDetails.veryLowPriceChance", "vendingOrders.orders.*.randomDetails.veryLowPriceMin",
+  "vendingOrders.orders.*.randomDetails.veryLowPriceMax"]
+args = ["itemDef"]
+statics = ["NPCVendingMachine.DynamicPricingEnabled", "NPCVendingMachine.MinimumPriceMultiplier",
+  "NPCVendingMachine.MaximumPriceMultiplier", "NPCVendingMachine.StartingPriceMultiplier",
+  "NPCVendingMachine.PriceIncreaseAmount", "NPCVendingMachine.PriceDecreaseAmount", "ConVar.Server.Era"]
+graph = ["myMarker"]
+invokes = true
+clock = true
+rng = true
+cap = 200
+
+[[probe]]
+fn = "VendingMachine.OutOfStock"
+like = "VendingMachine.RefreshSellOrderStockLevel"
+ret = true
+cap = 100
+
+[[probe]]
+fn = "VendingMachine.CanSellOrBuyItem"
+like = "VendingMachine.RefreshSellOrderStockLevel"
+args = ["itemToSellID", "currencyID"]
+ret = true
+cap = 100
+
+[[probe]]
+fn = "VendingMachine.AddSellOrder"
+like = "VendingMachine.RefreshSellOrderStockLevel"
+args = ["itemToSellID", "itemToSellAmount", "currencyToUseID", "currencyAmount", "bpState", "sellSkinId", "costSkinId"]
+cap = 100
+
+[[probe]]
+fn = "VendingMachine.DoTransaction"
+like = "VendingMachine.RefreshSellOrderStockLevel"
+args = ["buyer", "sellOrderId", "numberOfTransactions"]
+ret = true
+cap = 100
+
+[[probe]]
+fn = "VendingMachine.UpdateEmptyFlag"
+like = "VendingMachine.RefreshSellOrderStockLevel"
+cap = 100
+
+[[probe]]
+fn = "VendingMachine.ClearPendingOrder"
+like = "VendingMachine.RefreshSellOrderStockLevel"
+cap = 100
+
+[[probe]]
+fn = "VendingMachine.FullUpdate"
+like = "VendingMachine.RefreshSellOrderStockLevel"
+cap = 100
+
+[[probe]]
+fn = "VendingMachine.UpdateMapMarker"
+like = "VendingMachine.RefreshSellOrderStockLevel"
+args = ["updatePosition"]
+cap = 100
+
+[[probe]]
+fn = "VendingMachine.IsBroadcasting"
+like = "VendingMachine.RefreshSellOrderStockLevel"
+ret = true
+cap = 50
+
+[[probe]]
+fn = "VendingMachine.GetTotalPriceForOrder"
+args = ["currencyAmountPerItem", "multiplier"]
+ret = true
+cap = 100
+
+[[probe]]
+fn = "VendingMachine.GetTotalReceivedMerchandiseForOrder"
+args = ["merchAmountPerOrder", "multiplier"]
+ret = true
+cap = 100
+
+[[probe]]
+fn = "NPCVendingMachine.Refill"
+like = "VendingMachine.RefreshSellOrderStockLevel"
+cap = 300
+
+[[probe]]
+fn = "NPCVendingMachine.GetMaxStock"
+like = "VendingMachine.RefreshSellOrderStockLevel"
+args = ["orderMaxStock"]
+ret = true
+cap = 100
+
+[[probe]]
+fn = "NPCVendingMachine.InstallFromVendingOrders"
+like = "VendingMachine.RefreshSellOrderStockLevel"
+cap = 50
+
+[[probe]]
+fn = "NPCVendingMachine.AddItemForSale"
+like = "VendingMachine.RefreshSellOrderStockLevel"
+args = ["itemID", "amountToSell", "currencyID", "currencyPerTransaction", "bpState", "maxStock"]
+cap = 100
+
+[[probe]]
+fn = "NPCVendingMachine.GetDiscountForSlot"
+like = "VendingMachine.RefreshSellOrderStockLevel"
+args = ["sellOrderSlot"]
+ret = true
+cap = 100
+
+[[probe]]
+fn = "NPCVendingMachine.GetReceivedQuantityMultiplier"
+like = "VendingMachine.RefreshSellOrderStockLevel"
+args = ["sellOrderSlot"]
+ret = true
+cap = 100
+
+[[probe]]
+fn = "NPCVendingMachine.CheckSalesDataLength"
+like = "VendingMachine.RefreshSellOrderStockLevel"
+args = ["reset"]
+cap = 100
+
+[[probe]]
+fn = "NPCVendingMachine.HourCheck"
+like = "VendingMachine.RefreshSellOrderStockLevel"
+cap = 100
+
+[[probe]]
+fn = "NPCVendingMachine.RecordSale"
+like = "VendingMachine.RefreshSellOrderStockLevel"
+args = ["index", "countReceived", "currencyUsed"]
+cap = 100
+
+[[probe]]
+fn = "NPCVendingMachine.GetBPState"
+like = "VendingMachine.RefreshSellOrderStockLevel"
+args = ["sellItemAsBP", "currencyItemAsBP"]
+ret = true
+cap = 50
+
+[[probe]]
+fn = "VendingMachineMapMarker.SetVendingMachine"
+state = ["flags", "markerShopName", "server_vendingMachine", "transform.position", "IsDestroyed"]
+args = ["vm", "shopName"]
+invokes = true
+rng = true
+cap = 50
+
+[[probe]]
+fn = "VendingMachineMapMarker.TryUpdatePosition"
+like = "VendingMachineMapMarker.SetVendingMachine"
+cap = 50
+
+[[probe]]
+fn = "ShopFront.AcceptClicked"
+state = ["flags", "prefabID", "IsDestroyed", "vendorPlayer", "customerPlayer", "swappingItems", "transform.position",
+  "inventory.flags", "inventory.capacity", "inventory.itemList.*.info.itemid", "inventory.itemList.*.amount",
+  "inventory.itemList.*.position", "customerInventory.flags", "customerInventory.itemList.*.info.itemid",
+  "customerInventory.itemList.*.amount", "customerInventory.itemList.*.position",
+  "inventory.containerMain.itemList.*.info.itemid", "inventory.containerMain.itemList.*.amount",
+  "inventory.containerMain.itemList.*.position", "inventory.containerBelt.itemList.*.info.itemid",
+  "inventory.containerBelt.itemList.*.amount", "inventory.containerBelt.itemList.*.position"]
+graph = ["vendorPlayer", "customerPlayer"]
+invokes = true
+cap = 50
+
+[[probe]]
+fn = "ShopFront.CancelClicked"
+like = "ShopFront.AcceptClicked"
+cap = 50
+
+[[probe]]
+fn = "ShopFront.ResetTrade"
+like = "ShopFront.AcceptClicked"
+cap = 50
+
+[[probe]]
+fn = "ShopFront.CompleteTrade"
+like = "ShopFront.AcceptClicked"
+cap = 50
+
+[[probe]]
+fn = "ShopFront.IsTradingPlayer"
+like = "ShopFront.AcceptClicked"
+args = ["player"]
+ret = true
+cap = 50
+
+[[probe]]
+fn = "ShopFront.IsPlayerVendor"
+like = "ShopFront.AcceptClicked"
+args = ["player"]
+ret = true
+cap = 50
+
+[[probe]]
+fn = "ShopFront.IsPlayerCustomer"
+like = "ShopFront.AcceptClicked"
+args = ["player"]
+ret = true
+cap = 50
+
+[[probe]]
+fn = "ShopFront.LootEligable"
+like = "ShopFront.AcceptClicked"
+args = ["player"]
+ret = true
+cap = 50
+
+[[probe]]
+fn = "ShopFront.PlayerInVendorPos"
+like = "ShopFront.LootEligable"
+ret = true
+cap = 50
+
+[[probe]]
+fn = "ShopFront.PlayerInCustomerPos"
+like = "ShopFront.LootEligable"
+ret = true
+cap = 50

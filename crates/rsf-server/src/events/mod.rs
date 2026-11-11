@@ -9,6 +9,7 @@ pub mod fall;
 pub mod schedule;
 pub mod supply_drop;
 pub mod supply_signal;
+pub mod heli;
 
 use bevy_ecs::prelude::*;
 
@@ -17,10 +18,10 @@ use crate::math::Vec3;
 use crate::truth::Prefabs;
 
 /// The event targets a schedule spawns (the rest are not ported).
-pub const PORTED: [&str; 1] = ["CargoPlane"];
+pub const PORTED: [&str; 2] = ["CargoPlane", "PatrolHelicopter"];
 
 /// Entity types whose raw prefab fields truth keeps for this module (`PrefabInfo::io`).
-pub const RAW_FIELD_TYPES: [&str; 2] = ["CargoPlane", "SupplySignal"];
+pub const RAW_FIELD_TYPES: [&str; 3] = ["CargoPlane", "SupplySignal", "PatrolHelicopter"];
 
 /// The module's delayed calls (`entity::invoke::Invoke::Event`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -31,6 +32,8 @@ pub enum Timer {
     CheckNightLight,
     /// `SupplySignal.FinishUp`
     FinishUp,
+    /// `PatrolHelicopterAI.DestroyMe`
+    HeliDestroy,
 }
 
 /// Startup: truth events.json's schedules (none without the file).
@@ -44,6 +47,7 @@ pub fn install(world: &mut World) {
         }
     };
     schedule::install(world, &data);
+    heli::install(world);
     world.insert_resource(data);
 }
 
@@ -51,17 +55,20 @@ pub fn install(world: &mut World) {
 pub fn server_init(world: &mut World, e: Entity) {
     cargo_plane::server_init(world, e);
     supply_drop::server_init(world, e);
+    heli::server_init(world, e);
 }
 
 /// Each frame before `Update` (Unity's `FixedUpdate`): the falling crates.
 pub fn fixed_update(world: &mut World) {
     fall::fixed_update(world);
+    heli::fixed_update(world);
 }
 
 /// Each frame (Unity `Update`, after `ServerMgr.Update`): the schedules, the planes.
 pub fn frame(world: &mut World) {
     schedule::frame(world);
     cargo_plane::update(world);
+    heli::update(world);
 }
 
 pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
@@ -69,6 +76,7 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::MakeLootable => supply_drop::make_lootable(world, e),
         Timer::CheckNightLight => supply_drop::check_night_light(world, e),
         Timer::FinishUp => crate::entity::kill::kill(world, e),
+        Timer::HeliDestroy => heli::destroy_me(world, e),
     }
 }
 

@@ -215,6 +215,9 @@ pub fn loot_tick(world: &mut World) {
             Some(&(_, d)) => d,
             None => {
                 let d = world.get_mut::<LootInventory>(src).is_some_and(|mut c| super::nested::take_dirty(&mut c.0));
+                if d {
+                    crate::deployable::display::on_loot_dirty(world, src);
+                }
                 dirty.push((src, d));
                 d
             }

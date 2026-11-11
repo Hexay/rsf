@@ -1,0 +1,22 @@
+# Patrol helicopter (docs/server/HELI.md): the scheduled event fired twice. h1 patrols (offshore
+# spawn, random/monument destinations, orbits) until its 5 min lifetime retires it (flies off,
+# DestroyMe 240 s later). h2 is hurt to ~10 % at 90 s, then a second hit takes it critical: the
+# crash flight to a monument, spinout, death (crates, fireballs, gibs). `rsf.dumpev` dumps every
+# event entity.
+# Capture: SYSTEM=patrolheli FRAMES=17700 RSF_DET_RANDLOG=1 TAP_BIN=out/tap-bin/heli tools/locked.sh vanilla sh tools/vectors-run.sh
+1 ai.think false
+# a calm sea: WaterSystem.Trace's plane branch (ours doesn't simulate waves)
+1 weather.ocean_scale 0
+1 patrolhelicopter.lifetimeminutes 5
+32 eventschedule.triggerevent event_helicopter
+33 rsf.tag h1 PatrolHelicopter
+# 1.5 s later: the two helis' 1 s wind invokes fall on different frames
+80 eventschedule.triggerevent event_helicopter
+81 rsf.tag h2 PatrolHelicopter
+2880 rsf.call h2 Hurt 9000 Generic none false
+2896 rsf.call h2 Hurt 5000 Generic none false
+33-1023/32 rsf.dumpev
+1024-17600/96 rsf.dumpev
+2881 rsf.dumpev
+2897-3600/16 rsf.dumpev
+17632-17696/32 rsf.dumpev

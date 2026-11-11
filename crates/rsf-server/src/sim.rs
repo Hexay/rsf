@@ -200,6 +200,8 @@ impl Sim {
         world.init_resource::<crate::building::skin::SkinQueue>();
         let tod = world.resource::<crate::config::ServerConfig>().truth.join("tod.json");
         crate::metabolism::sun::load(&mut world, &tod);
+        let vending = world.resource::<crate::config::ServerConfig>().truth.join("vending.json");
+        crate::deployable::display::vending_defs::load(&mut world, &vending);
         crate::farming::install(&mut world);
         if let Some(path) = world.resource::<crate::config::ServerConfig>().determ.scenario.clone()
             && let Err(e) = crate::scenario::load(&mut world, &path)
@@ -219,6 +221,7 @@ impl Sim {
         crate::children::link_restored(&mut world);
         crate::spawn_group::load_npc_defs(&mut world);
         crate::children::spawn_for_restored(&mut world);
+        crate::deployable::display::post_server_load(&mut world);
         crate::animal::puppet::init(&mut world);
         crate::determinism::shift_uids(&mut world, canary);
         // Gotcha: vanilla's draws are the window's; what startup places (restored entities,

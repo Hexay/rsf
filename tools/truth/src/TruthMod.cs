@@ -110,7 +110,9 @@ namespace Rsf.Truth
             o.Run("mapentities", MapEntityDump.MapEntities);
             o.Run("plants", PlantDump.Plants);
             o.Run("tod", TodDump.Tod);
+            o.Run("racks", RacksDump.Racks);
             o.Run("events", EventDump.Events);
+            o.Run("heli", HeliDump.Heli);
             // Last: it spawns and kills every entity prefab.
             o.Run("children", ChildrenDump.Children);
             if (Out.Only != null)

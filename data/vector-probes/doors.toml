@@ -1,0 +1,74 @@
+# Vector probes for doors (docs/net/PROBES.md § Vectors; docs/server/BASE.md § Doors): the open
+# state machine (SetOpen/CloseRequest, OnFlagsChanged's animator Busy and closer Think, the vehicle
+# push-box invokes), DoorCloser's auto-close, slots, NPC interaction. Graph: the door, its parent and
+# children (closer, knocker; a closer's own children). Args: every simple parameter (enums as ints).
+# RPC bodies take an RPCMessage the probe can't record; data/scenarios/doors.txt drives these members
+# directly instead. Run: SYSTEM=doors FRAMES=800 tools/vectors-run.sh.
+
+[[probe]]
+fn = "Door.SetOpen"
+state = ["flags", "canNpcOpen", "canHandOpen", "isSecurityDoor", "canTakeLock", "canTakeCloser", "canTakeKnocker",
+  "hasHatch", "checkPhysBoxesOnOpen", "HasVehiclePushBoxes", "openAnimLength", "closeAnimLength",
+  "animatorIsOpen", "animatorNeedsInitializing", "delay", "entitySlots.*.uid", "parentEntity.uid", "children",
+  "prefabID", "IsDestroyed"]
+graph = ["parentEntity.uid", "children"]
+invokes = true
+cap = 200
+
+[[probe]]
+fn = "Door.CloseRequest"
+like = "Door.SetOpen"
+cap = 200
+
+[[probe]]
+fn = "Door.ForceOpenNPCDoor"
+like = "Door.SetOpen"
+cap = 200
+
+[[probe]]
+fn = "Door.SetLocked"
+like = "Door.SetOpen"
+cap = 200
+
+[[probe]]
+fn = "Door.OnFlagsChanged"
+like = "Door.SetOpen"
+cap = 400
+
+[[probe]]
+fn = "Door.HasSlot"
+like = "Door.SetOpen"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "Door.InitializeNpcInteraction"
+like = "Door.SetOpen"
+cap = 200
+
+[[probe]]
+fn = "Door.get_IsNpcOpenable"
+like = "Door.SetOpen"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "Door.GetPlayerLockPermission"
+like = "Door.SetOpen"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "DoorCloser.Think"
+like = "Door.SetOpen"
+cap = 200
+
+[[probe]]
+fn = "DoorCloser.SendClose"
+like = "Door.SetOpen"
+cap = 200
+
+[[probe]]
+fn = "BaseLock.GetPlayerLockPermission"
+ret = true
+cap = 200

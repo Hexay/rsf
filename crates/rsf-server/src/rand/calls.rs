@@ -66,6 +66,16 @@ pub fn vector3_range(world: &mut World, site: &str, min: f32, max: f32) -> [f32;
     )
 }
 
+/// `Random.onUnitSphere` (two draws) in `site`.
+#[track_caller]
+pub fn on_unit_sphere(world: &mut World, site: &str) -> [f32; 3] {
+    draw_keyed_n(world, site, site, 2, Location::caller(), UnityRandom::on_unit_sphere, |g: &mut SimRng| {
+        let (z, a) = (g.range(-1.0, 1.0), g.range(0.0, std::f32::consts::TAU));
+        let r = (1.0 - z * z).sqrt();
+        [r * a.cos(), r * a.sin(), z]
+    })
+}
+
 /// Two `Random.Range(float, float)` draws in one call of `site`.
 #[track_caller]
 pub fn range2(world: &mut World, site: &str, (a0, a1): (f32, f32), (b0, b1): (f32, f32)) -> (f32, f32) {

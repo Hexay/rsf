@@ -1,0 +1,106 @@
+//! Each sign's `rsf_deploy::signs::Sign`: its prefab's slots after `ServerInit`, a restored
+//! record's messages (`Load`), live flags and owner. Kept as a [`SignState`] only once edited: a
+//! first insert moves the entity to a new archetype, which no untouched sign should.
+
+use bevy_ecs::prelude::*;
+use rsf_deploy::env::Env;
+use rsf_deploy::signs::{self, Class, Lights, Sign};
+use rsf_proto::generated::protobuf::Entity as ProtoEntity;
+use rsf_proto::generated::unityengine::Color;
+
+use super::access;
+use crate::deployable::ctx;
+use crate::entity::saved::Restored;
+
+#[derive(Component, Debug, Clone)]
+pub struct SignState(pub Sign);
+
+/// The engine side of `rsf_deploy::env::Env`.
+pub struct WorldEnv<'w>(pub &'w World);
+
+impl Env for WorldEnv<'_> {
+    fn can_build(&mut self, player: u64) -> bool {
+        crate::farming::entity_of(self.0, player).is_some_and(|p| access::can_build(self.0, p))
+    }
+}
+
+pub fn class(world: &World, e: Entity) -> Option<Class> {
+    Class::of(ctx::prefab(world, e)?.chain.iter().map(String::as_str))
+}
+
+/// The editing player as the checks read it.
+pub fn player(world: &World, p: Entity) -> signs::Player {
+    let pl = world.get::<crate::entity::player::Player>(p);
+    signs::Player {
+        id: ctx::net_id(world, p),
+        userid: pl.map_or(0, |x| x.userid),
+        flags: pl.map_or(0, |x| x.flags),
+        owner_id: 0,
+        held_item: None,
+    }
+}
+
+fn color(c: &Color) -> [f32; 4] {
+    [c.r, c.g, c.b, c.a]
+}
+
+/// port: Signage.Load / CarvablePumpkin.Load / PhotoFrame.Load / NeonSign.Load (a restored record).
+#[crate::probe::hit]
+fn load(world: &World, s: &mut Sign, msg: &ProtoEntity) {
+    // AutoLoadSyncVars: EaselId is var 0, the first 8 bytes (u64 LE)
+    if matches!(s.class, Class::Signage | Class::PhotoFrame)
+        && let Some(b) = msg.base_entity.as_deref().and_then(|b| b.sync_vars.as_deref()).and_then(|v| v.get(..8))
+    {
+        s.easel_id = b.iter().rev().fold(0, |acc, &x| acc << 8 | u64::from(x));
+    }
+    if let Some(m) = msg.sign.as_deref() {
+        signs::load_sign(&mut WorldEnv(world), s, &m.image_ids, m.imageid, &m.edit_history);
+    }
+    if let Some(m) = msg.photo_frame.as_deref() {
+        s.photo_entity = m.photo_entity_id.0;
+        s.overlay_crc = m.overlay_image_crc;
+        s.edit_history = m.edit_history.clone();
+    }
+    if let (Some(n), Some(m)) = (s.neon.as_mut(), msg.neon_sign.as_deref()) {
+        let l = m.frame_lighting.iter();
+        n.frame_lighting = Some(l.map(|l| Lights {
+            top_left: color(&l.top_left),
+            top_right: color(&l.top_right),
+            bottom_left: color(&l.bottom_left),
+            bottom_right: color(&l.bottom_right),
+        }).collect());
+        n.current_frame = m.current_frame.clamp(0, s.texture_count as i32);
+        n.animation_speed = m.animation_speed.clamp(0.5, 5.0);
+    }
+}
+
+/// `e`'s sign now, `None` when it is none of the family's classes.
+pub fn current(world: &World, e: Entity) -> Option<Sign> {
+    let mut s = match world.get::<SignState>(e) {
+        Some(s) => s.0.clone(),
+        None => {
+            let class = class(world, e)?;
+            let info = ctx::prefab(world, e)?;
+            let count = info.fields.base.paintable_sources.unwrap_or(0);
+            let mut s = Sign::new(ctx::net_id(world, e), class, count, info.is("NeonSign"));
+            if class.has_slots() {
+                signs::ensure_initialized(&mut WorldEnv(world), &mut s);
+            }
+            if let Some(r) = world.get::<Restored>(e) {
+                load(world, &mut s, &r.0);
+            }
+            s
+        }
+    };
+    s.flags = ctx::flags(world, e);
+    s.owner_id = access::owner(world, e);
+    Some(s)
+}
+
+/// Runs `f` on `e`'s sign and keeps the result; false when `e` is no sign.
+pub fn edit(world: &mut World, e: Entity, f: impl FnOnce(&mut dyn Env, &mut Sign)) -> bool {
+    let Some(mut s) = current(world, e) else { return false };
+    f(&mut WorldEnv(world), &mut s);
+    world.entity_mut(e).insert(SignState(s));
+    true
+}

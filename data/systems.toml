@@ -73,6 +73,32 @@ types = ["BaseVehicle+", "VehicleEngineController`1", "EntityFuelSystem", "Vehic
   "CarPhysics`1", "VehicleModuleEngine", "ConVar.vehicle"]
 convars = ["vehicle."]
 
+# Small deployable families (research/porting-plan.md system #4); vending is above.
+[[system]]
+name = "doors"
+types = ["Door+", "DoorKnocker", "DoorCloser"]
+
+[[system]]
+name = "signs"
+types = ["Signage+", "PhotoFrame+", "PaintedItemStorageEntity", "SkullTrophy", "CarvablePumpkin", "FishMount",
+  "HeadEntity", "BoomBox", "Cassette"]
+
+[[system]]
+name = "ovens"
+types = ["BaseOven+", "Composter"]
+
+[[system]]
+name = "traps"
+types = ["BaseTrap+", "BaseTrapTrigger+"]
+
+[[system]]
+name = "mailbox"
+types = ["Mailbox+"]
+
+[[system]]
+name = "racks"
+types = ["Mannequin", "WeaponRack+", "WeaponRackSlot", "HitchTrough"]
+
 [[pin]]
 name = "animals"
 methods = ["BaseAIBrain.*", "AnimalBrain.*", "AIBrainSenses.*", "BaseNavigator.*", "BaseAnimalNPC.*Navigat*",

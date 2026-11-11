@@ -128,7 +128,8 @@ impl InvokeHandler {
         self.keys.len()
     }
 
-    /// `IsInvoking`: listed or queued to be, and not queued for removal.
+    /// port: InvokeHandlerBase.IsInvoking — listed or queued to be, and not queued for removal.
+    #[crate::probe::hit]
     pub fn is_invoking(&self, sender: Entity, method: &'static str) -> bool {
         let k = Key { sender, method };
         (self.idx.contains_key(&k) || self.add.contains(k)) && !self.del.contains(k)
@@ -147,6 +148,11 @@ pub fn invoke_randomized(world: &mut World, sender: Entity, method: &'static str
     if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
         h.queue_add(InvokeAction { key: Key { sender, method }, id, initial, repeat, random });
     }
+}
+
+/// `IsInvoking(method)` on `sender` (false without lockstep's handler).
+pub fn is_invoking(world: &World, sender: Entity, method: &'static str) -> bool {
+    world.get_resource::<InvokeHandler>().is_some_and(|h| h.is_invoking(sender, method))
 }
 
 /// The queued adds at this frame's time: a test step runs after the frame's `late_update`,
@@ -261,10 +267,12 @@ fn run(world: &mut World, a: InvokeAction) {
     match a.key.method {
         "ItemBasedFlowRestrictor.TickPassthroughItemDecay" => crate::io::fuse::tick_decay(world, e),
         "NPCShopKeeper.DelayedSleepEnd" => npc_end_sleeping(world, a),
-        "NPCVendingMachine.InstallFromVendingOrders" => crate::deployable::display::vending_npc::install_from_vending_orders(world, e),
+        "PatrolHelicopterAI.UpdateWind" => crate::events::heli::update_wind(world, e),
+        "NPCVendingMachine.InstallFromVendingOrders" => crate::deployable::display::lockstep_install(world, e),
         "BasePlayer.TeamUpdate" if world.get::<super::player::Player>(e).is_some() => {
             crate::teams::update::team_update(world, e, false);
         }
+        "NPCVendingMachine.Refill" | "NPCVendingMachine.HourCheck" => crate::deployable::display::run_npc_invoke(world, e, a.key.method),
         m => {
             crate::autoturret::run_invoke(world, e, m);
         }

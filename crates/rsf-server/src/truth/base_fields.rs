@@ -18,6 +18,11 @@ pub struct DoorFields {
     pub close_anim_length: f32,
     pub can_take_closer: bool,
     pub can_take_knocker: bool,
+    pub can_npc_open: bool,
+    pub is_security_door: bool,
+    pub check_phys_boxes_on_open: bool,
+    /// `HasVehiclePushBoxes`
+    pub vehicle_push_boxes: bool,
 }
 
 /// `BaseLock` + `CodeLock` + `KeyLock`.
@@ -110,6 +115,12 @@ pub struct BaseFields {
     pub soil_saturation_max: Option<i32>,
     /// `PlanterBoxStatic`: `staticPlantsSpawnlist` (paths), `randomPerSlot`, `respawnCheckTimer`.
     pub static_planter: Option<(Vec<String>, bool, f32)>,
+    /// `Signage` / `CarvablePumpkin.paintableSources.Length` (no prefab sets `RequiredHeldEntity`).
+    pub paintable_sources: Option<usize>,
+    /// `WeaponRack`: `Type` (Board 0 / Stand 1), `Capacity`, `GridCellCountX/Y`, `CustomRackType`.
+    pub weapon_rack: Option<[i32; 5]>,
+    /// `Mannequin.AvailablePoses.Length`.
+    pub mannequin_poses: Option<i32>,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -155,6 +166,10 @@ impl BaseFields {
             close_anim_length: f(v, "closeAnimLength", 4.0),
             can_take_closer: b(v, "canTakeCloser", false),
             can_take_knocker: b(v, "canTakeKnocker", false),
+            can_npc_open: b(v, "canNpcOpen", true),
+            is_security_door: b(v, "isSecurityDoor", false),
+            check_phys_boxes_on_open: b(v, "checkPhysBoxesOnOpen", false),
+            vehicle_push_boxes: v.get("vehiclePhysBoxes").and_then(Value::as_array).is_some_and(|a| !a.is_empty()),
         });
         let lock = is("BaseLock").then(|| LockFields {
             item_type: item(v, "itemType"),
@@ -240,6 +255,15 @@ impl BaseFields {
                 let list = v.get("staticPlantsSpawnlist").and_then(Value::as_array).into_iter().flatten();
                 (list.filter_map(Value::as_str).map(str::to_owned).collect(), b(v, "randomPerSlot", false), f(v, "respawnCheckTimer", 30.0))
             }),
+            paintable_sources: (is("Signage") || is("CarvablePumpkin"))
+                .then(|| v.get("paintableSources").and_then(Value::as_array).map_or(0, Vec::len)),
+            weapon_rack: is("WeaponRack").then(|| {
+                let n = |k: &str, d: f32| f(v, k, d) as i32;
+                let stand = s(v, "Type").as_deref() == Some("Stand");
+                let custom = s(v, "CustomRackType").is_some_and(|c| c != "None");
+                [i32::from(stand), n("Capacity", 30.0), n("GridCellCountX", 10.0), n("GridCellCountY", 10.0), i32::from(custom)]
+            }),
+            mannequin_poses: is("Mannequin").then(|| v.get("AvailablePoses").and_then(Value::as_array).map_or(0, |a| a.len() as i32)),
         }
     }
 }

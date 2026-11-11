@@ -63,11 +63,104 @@ so IO `MarkDirty` queues are not modelled.
 | `media/` | Telephone/MobilePhone (PhoneController call state machine, TelephoneManager numbers via `crate::rand`, directory, saved numbers, names, voicemail stubs; `telephone` snapshot), boomboxes (toggle, radio URL refused, volume), megaphone, microphone stand, instruments (`Client_PlayNote`/`StopNote`) | power (deployed telephones/boomboxes stay unpowered), cassettes and voicemail storage, radio station list, hang-up on destroy |
 | `games/` | SpinnerWheel spin/anyone-spin (decelerating spin, update per frame), RustigeEgg, DartsGameBoard (single/multiplayer, scoring), BaseCardGameEntity, BaseArcadeMachine, FrankensteinTable | pool tables (ball physics), darts multiplayer join on mount, card game rounds |
 | `farm/` | Growable pick/eat/clone/remove-dying (+ `*All`) and PlanterBox saturation (`crate::farming`, docs/server/FARMING.md), ChickenCoop stats, FarmableAnimal rename/pet, Workbench upgrade panel / experiment start / tech-tree multiplier, ResearchTable.DoResearch start/finish, MixingTable.SVSwitch off; repair bench, recipes as guarded no-ops | hatching, experiment/research results, recipes, tech tree, repair costs |
-| `display/` | VendingMachine (open shop/admin, buy start + sounds, sell orders, rotate, shop name; `vendingMachine` snapshot), StashContainer.RPC_HideStash, DoorCloser.RPC_Take | vending transactions and stock, ShopFront, MarketTerminal, Mannequin, WeaponRack, mailboxes |
+| `display/` | VendingMachine/NPCVendingMachine/InvisibleVendingMachine on `rsf_deploy::vending` (§ Vending), ShopFront trades, StashContainer.RPC_HideStash, DoorCloser.RPC_Take | MarketTerminal, mailboxes |
+| `racks/` | WeaponRack mount/take/take-all/swap/unload/load-ammo, Mannequin poses/swap/ClearEquipping, HitchTrough.Save on `rsf_deploy::racks` (§ Racks) | loot-panel moves into racks, hitching |
 
 Kicks follow vanilla only where its coverage shows them (`ServerDeleteVoicemail` without a
 voicemail list, `BuyItem` past the order list). `BoomBox.ServerTogglePlay` reads with
 `Stream.ReadByte` (−1 past the end), so an empty call is not a kick.
+
+## Signs (`crates/rsf-deploy` `signs`)
+
+Engine-free port of Signage (+NeonSign), CarvablePumpkin and PhotoFrame: Can{Update,Unlock,Lock}Sign,
+LogEdit, EnsureInitialized, Set/ClearTextureCRCs, Load, Save (`sign` / `photoFrame` / `neonSign`),
+ShouldNetworkOwnerInfo (`ownerInfo` for every viewer and on disk), the `EaselId` sync var, neon
+colours and speed. `signs/state.rs` builds a sign from prefab (`paintable_sources`), flags, owner
+and a restored record, and keeps a `SignState` only after an edit (no archetype move otherwise);
+`signs/save.rs` is the Save part. `BasePlayer.CanBuild` is the one engine leaf (`rsf_deploy::env`).
+
+- Vectors: `data/vector-probes/signs.toml` + `data/scenarios/signs.txt` (signs, neon, photo frame,
+  pumpkin, skull trophy, fish mount and a bare `player.prefab`); capture
+  `SYSTEM=signs FRAMES=800 tools/vectors-run.sh`; `cargo test -p rsf-deploy --test vectors`.
+  RPC bodies take an `RPCMessage` the probe can't record: the scenario calls the helpers directly.
+- World check (2026-11-11, lockstep, `rsf.end` at 800): `sign.imageIds` (cleared → `[]`), `ownerInfo`,
+  `syncVars`, `neonSign`, `photoFrame`, Locked/Reserved3 flags and OwnerID equal vanilla's. Differ:
+  editHistory 5 vs 0 (vanilla's bare player gets a bot userID from `BasePlayer.ServerInit` /
+  `ReserveBotIds`; ours spawns no player for `player.prefab`, so the scenario's admin step also
+  can't run); n1's history absent in vanilla (its `_SaveCache` was warmed before `LogEdit`, which
+  sends no update; ours does not model stale save caches); IOEntity `ioEntity` slot names,
+  StorageContainer `maxStackSize`, container uids, spawn height ulps (other layers). A
+  subclass's own sync vars (OrnateFrame, ShutterFrame) follow EaselId: Save rewrites only its 8 bytes.
+- Deferred: FileStorage (upload CRCs = CRC32 of bytes + type byte, the Load pass that clears ids
+  whose file is gone and unlocks), editHistory networked for restored Signage, rentable shop
+  parents, FishMount.Save (`simpleInt` needs ItemModFishable), SkullTrophy.Save (network names of
+  its item), HeadEntity/PaintedItemStorageEntity/Cassette, BoomBox.CurrentRadioIp, easels,
+  neon animation (power-driven frame loop), `AdminsCanAlwaysUpdateSigns` as a convar.
+
+## Vending (`crates/rsf-deploy` `vending`)
+
+Engine-free port of VendingMachine (+NPC, Invisible), VendingMachineMapMarker and ShopFront:
+sell orders (`AddSellOrder`, `RefreshSellOrderStockLevel`, `GetItemsToSell`, `OutOfStock`,
+`CanSellOrBuyItem`, totals), `DoTransaction` and the pending order, `OnInventoryDirty` →
+`FullUpdate`, the map marker (`UpdateMapMarker`, `SetVendingMachine`), NPC machines
+(`InstallFromVendingOrders` with its random-price draws, `Refill`, `GetMaxStock`, `GetBPState`,
+dynamic pricing `HourCheck`/`SalesData`), the shop front's two-party trade (`AcceptClicked`,
+`CancelClicked`, `ResetTrade`, `CompleteTrade`). The server side is `display/vending_env.rs`
+(`WorldEnv`: flags, invokes, draws at site `NPCVendingMachine.InstallFromVendingOrders`, items in
+`vending_items.rs`), `vending_load.rs` (ServerInit/Load/PostServerLoad, NPC invokes),
+`vending_save.rs`, `vending_marker.rs`, `shopfront.rs`. NPC prefab data: truth `vending.json`
+(tools/truth VendingDump.cs: order assets, RefillTime, StartingStock, shop name, flags, phrase
+token, InvisibleVendingMachine manifest and `canRefreshOrders`; `vending_defs.rs`).
+
+- Vectors: `data/vector-probes/vending.toml` + `data/scenarios/vending.txt`; capture
+  `SYSTEM=vending FRAMES=1700 tools/vectors-run.sh`; `cargo test -p rsf-deploy --test vectors`.
+  `RefreshSellOrderStockLevel(itemDef)` is only `AddSellOrder`'s: the harness recognises it by
+  the last order's unset `receivedQuantityMultiplier`. Orders with attachments, ammo or
+  instance data, and blueprint refills, are skipped (not modelled).
+- Scenario helpers: `rsf.give <tag> <shortname> <amount> [customer]` (both sides; a shop front
+  refuses a new item: no owner player), `rsf.set` of `timeToNextSalesUpdate`, `vendorPlayer`,
+  `customerPlayer`; ours spawns `player.prefab` as a sleeper with the next bot `userID`.
+- World check (2026-11-11, lockstep, `rsf.end` at 1600): the player machine's orders, stock,
+  stats (customers, purchase history on det mode's epoch), the NPC machine's installed orders,
+  stock, sales data, shop name, token, flags and skin, the shop front's flags and the loaded
+  shopkeeper machines (orders from `vmoManifest[vmoIndex]`) equal vanilla's. Differ:
+  `timeToNextSalesUpdate` by 0.125 (HourCheck jitter, unpinned without `rsf.detfill`), the
+  restored `nextRefresh` clock by one frame (persist/clocks.rs), a fresh NPC machine's empty
+  `decayEntity`/`ioEntity` (non-construction spawns get neither), IOEntity slot names, reinstalled
+  weapons' held entities, spawn height ulps; bot players' health/metabolism/flags.
+- Deferred: MarketTerminal/Marketplace (drones), RentableShop, InvisibleVendingMachine
+  `CheckSellOrderRefresh`, blueprints (no `blueprintTarget` on server items), item volume
+  (assumed 0), deep-sea pricing bypass, the stats panels (`SV_Request*Data` answer empty),
+  `CanAcceptItem`/`CanMoveFrom` callbacks and `AutoSaveSyncVars`, ShopFront `PlayerOpenLoot` /
+  `PlayerStoppedLooting` trader assignment and the customer container in loot updates,
+  `TryUpdatePosition` for parented machines.
+
+## Racks (`crates/rsf-deploy` `racks`)
+
+Engine-free port of WeaponRack (+WeaponRackSlot: the cell grid, `GetBestPlacementCellIndex`,
+`GridCellsFree`, mount/give/swap/unload/load ammo, `OnItemAddedOrRemoved`, Load/Save), Mannequin
+(`ItemFilter` with ItemModWearable.CanExistWith, poses, `SwapPlayerInventoryWithContainer`,
+`ClearEquipping`, Save) and HitchTrough.Save. Item data: truth `racks.json` (tools/truth
+RacksDump.cs: WorldModelRackMountConfig per item, wearable occupation masks and
+`blockFromMannequin`, ItemModBackpack items). Server side `deployable/racks/`: a rack's slots
+live in its `Restored` record's `weaponRack` (`with_rack` loads, runs the port, saves back: no
+new component); a mannequin's pose in the auto-saved sync var bytes; moves go through `env.rs`
+(held entities follow: `on_entered_loot`/`on_given_to_player`). Rack lights and the trough's
+water storage are truth children.
+
+- Vectors: `data/vector-probes/racks.toml` + `data/scenarios/racks.txt`; capture
+  `SYSTEM=racks tools/vectors-run.sh`. `Server_RequestSwap` skips (its RPCMessage player is not
+  graphed; the world check covers it). Scenario item refs: `<tag>/<main|belt|wear>/<slot>` or
+  `<tag>/<slot>`; `rsf.give` creates as ItemManager.Create (held entities, contents).
+- World check (2026-11-11, lockstep, `rsf.end` at 480): the three racks' `weaponRack` slots (item,
+  grid cell, rotation, ammo, condition, reload time), inventory layout and `allowedContents`, the
+  mannequin's clothing, flags, pose sync var and container flags, the player's belt/main layout and
+  the trough's `ioEntity` equal vanilla's. Differ: item/held/child ids (vanilla's world takes more
+  ids between steps), the trough's apple spoil timer (172790 vs 172800: food spoiling does not
+  run in a hitch trough), bot player health/metabolism/flags.
+- Deferred: loot-panel moves into or out of a rack (`InventoryItemFilter`, stale `Used` slots),
+  SnowballGun ammo redirect, hitching horses, mannequin wear-conflict rules
+  (`WearItemCheck`), vectors for `LoadWeaponAmmo`/`SwapPlayerWeapon`/`MountBackSlot`.
 
 ## Replays (2026-10-30, branch on master 662b164)
 

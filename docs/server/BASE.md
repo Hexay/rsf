@@ -33,8 +33,8 @@ BuildingPrivlidge.cs (`CanAdministrate`), TriggerTemperature.cs, TriggerComfort.
 
 | Vanilla | Port |
 |---|---|
-| `Door.RPC_OpenDoor` / `RPC_CloseDoor` / `RPC_KnockDoor` / `RPC_ToggleHatch` (`MaxDistance(3)`) | `CanInteract(usableWhileCrawling)`, `canHandOpen`, not busy/locked, the lock's `OnTryToOpen`/`OnTryToClose`, `canReverseOpen` side (`Reserved1`), `Open` + `SendNetworkUpdateImmediate`; knock: `knockEffect` on the door, 0.5 s apart; hatch: `Reserved3` |
-| `AnimatedBuildingBlock.UpdateAnimationParameters` / `OnAnimatorFinished` | an `Open` change sets `Busy` (SendNetworkUpdate) for `openAnimLength` (1.25 s) / `closeAnimLength` (0.667 s) [inferred: the clip-end animation event]; the leaf colliders exist only while neither open nor busy (ours: the door prefab's baked colliders removed/added) |
+| `Door.RPC_OpenDoor` / `RPC_CloseDoor` / `RPC_KnockDoor` / `RPC_ToggleHatch` (`MaxDistance(3)`) | `CanInteract(usableWhileCrawling)`, `canHandOpen`, not busy/locked, the lock's `OnTryToOpen`/`OnTryToClose`, `canReverseOpen` side (`Reserved1`), `Open` + `SendNetworkUpdateImmediate`; knock: 0.5 s apart, a `DoorKnocker` in `LowerCenterDecoration` sends `ClientKnock(player.position)` to its group, else `knockEffect` on the door; hatch: `Reserved3` |
+| `AnimatedBuildingBlock.UpdateAnimationParameters` / `OnAnimatorFinished` | see § Doors; `Busy` lasts `openAnimLength` (1.25 s) / `closeAnimLength` (0.667 s) [inferred: the clip-end animation event]; the leaf colliders exist only while neither open nor busy (ours: the door prefab's baked colliders removed/added) |
 | `Deployer.DoDeploy` (`IsActiveItem`; `Ray`, `EntityID`) → `DoDeploy_Slot` | item amount, `CanBuild` and `IsBuildBlockedByMonument` (a 0.1 m sphere at the player in a monument-tagged Prevent_Building collider, `building::volume::build_blocked_by_monument`) → `error_buildpermission`, `HasSlot` + empty, `Distance ≤ 3` (`error_toofar`), `CanBuild(target bounds)` (`error_buildpermission`), create + parent + `OwnerID` + `OnDeployed` + spawn, `SetSlot`, place effect at the parent, `HeldEntity.UseItemAmount(1)` (the last unit: `Client_OnPreDestroyViaItemSpent` to the held entity's group first) |
 | `BaseLock.RPC_TakeLock` | unlocked + `CanRemove`: the lock item (skin) given, slot cleared, `Kill` |
 | `CodeLock.RPC_ChangeCode(String, Bit guest)` / `TryLock` / `TryUnlock` / `UnlockWithCode(String)` (`MaxDistance(3, CheckParent)`) | 4 digits (`IsNumeric`'s .NET `$`), the first code locks, code/guest code reset their list to the setter; `UnlockWithCode` whitelists/guest-lists (code-changed effect), a wrong code: denied + shock effects, `Hurt((wrong+1)×5, ElectricShock, lock, useProtection: false)`, the count resets after 60 s, warning toast past 5, `Reserved11` lockout at `codelock.maxfailedattempts` 8 for `lockoutcooldown` 900 s; `MarkGroupUpkeepDirty`; snapshot `codeLock {hasCode, hasGuestCode, hasAuth, hasGuestAuth}` per viewer |
@@ -160,11 +160,41 @@ after server hitches (`Time.maximumDeltaTime` 0.125, Bootstrap; e.g. `inventory.
 438.9 s answered 110 ms late), which moves its invoke/cook grids against ours: a lockstep replay
 cannot follow that.
 
+## Doors (`crates/rsf-deploy` `doors`, `base::door_model`)
+
+Engine-free port of Door's state machine for every subclass (gates, garage, hatch, bar, apartment
+doors): SetOpen / CloseRequest / ForceOpenNPCDoor / SetLocked, StartCheckingForBlockages (push-box
+invoke names; the boxes are engine triggers, not scheduled), OnFlagsChanged with
+AnimatedBuildingBlock.UpdateAnimationParameters (a changed open state sets `Busy`; init/first call
+snaps), DoorCloser.Think (every door flag change re-arms `SendClose`, 3 s) and SendClose (a closer
+with children re-arms, else the parent's CloseRequest), HasSlot, InitializeNpcInteraction (a door
+that can take a lock is never NPC-openable), IsNpcOpenable, GetPlayerLockPermission, Save/Load
+(`door` for every door class, `canNpcOpen` after InitializeNpcInteraction, a restored record's
+`canHandOpen`/`isSecurityDoor` kept and used by the RPCs; `apartmentDoor`). `door_model` builds the
+model from prefab fields + flags + `DoorState`; its `WorldEnv.set_flag` re-enters
+`base::on_flags_changed` as `SetFlag` does. The server's RPC guards stay in `base::door`.
+
+- Vectors: `data/vector-probes/doors.toml` + `data/scenarios/doors.txt` (wood door with closer and
+  knocker, metal door whose closer has a child, top-tier, garage, high gate, shutter, bar doors,
+  apartment door; `server.stability false`); capture `SYSTEM=doors FRAMES=800 tools/vectors-run.sh`;
+  `cargo test -p rsf-deploy --test vectors`: 77 pass, 1 skip (an OnFlagsChanged whose direct
+  callees are the nav gates' `IsNpcOpenable`, engine).
+- World check (2026-11-11, lockstep, `rsf.end` at 800): every scenario door's flags (closer
+  auto-close, the re-arming closer's door left open, ForceOpenNPCDoor's close 5 s later,
+  SetLocked), `door`, `apartmentDoor` and `entitySlots` equal vanilla's; monument doors' loaded
+  `door` messages too. Differ: two monument doors vanilla's DoorManipulators open (IO not ported
+  for manipulators; also before), the apartment door's `decayEntity`/`stabilityEntity` (ours builds
+  them only for constructions), a closer-child's network group, spawn height ulps.
+- Deferred: wounded opens (`Server_NotifyWoundedOpen`/`CheckTimedOutPlayers`: crawlers never
+  open), GestureDoor delayed open/kick, LegacyShelterDoor/DoorOneWayHandOpen/SmallRamp overrides,
+  ApartmentDoor.BreakIn, DoSimpleUpgrade, nav gates/links/NPC trigger boxes, vehicle push boxes,
+  collider roots (ours: baked colliders), disabled-explosive reparenting, room occlusion,
+  CanBeReskinned, OnPickedUp manipulators, the animator's own clip timing (`Busy` end inferred).
+
 ## Not ported / deviations
 
-Door: wounded opens (`Server_NotifyWoundedOpen`: crawlers never open), delayed opening, nav
-links, vehicle push boxes, closers/knockers/upgrades, the leaf's open pose (no collider while
-open), `BuildingDecayTouch` (stamped only). Locks: the lock's world pose (its anchor bone),
+Door: see § Doors (deferred); the leaf's open pose (no collider while open),
+`BuildingDecayTouch` (stamped only). Locks: the lock's world pose (its anchor bone),
 reskins, `DisplayingBoxStorage` updates, door group members for cupboard upkeep
 (`RefreshDoorGroupMembers`). Deployer: `DoDeploy_Regular`. Storage: swaps into an oven slot,
 item filters/blacklists of other containers, `PickupVolume`s (not baked), entity `ItemOwnership`

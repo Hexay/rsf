@@ -8,7 +8,7 @@ use super::cargo_plane::CargoPlane;
 use super::supply_drop::SupplyDrop;
 use crate::entity::Networkable;
 
-const TYPES: [&str; 3] = ["CargoPlane", "SupplyDrop", "SupplySignal"];
+const TYPES: [&str; 7] = ["CargoPlane", "SupplyDrop", "SupplySignal", "PatrolHelicopter", "LockedByEntCrate", "HelicopterDebris", "FireBall"];
 
 /// Every dump's lines, kept when present (the events world check).
 #[derive(Resource, Debug, Default)]
@@ -56,6 +56,12 @@ pub fn dump(w: &mut World) -> usize {
         }
         if let Some(d) = w.get::<SupplyDrop>(e) {
             v.extend([py_bool(d.lootable), loot(w, e)]);
+        }
+        if v[1] == "LockedByEntCrate" {
+            v.push(loot(w, e));
+        }
+        if let Some(h) = w.get::<super::heli::PatrolHeli>(e) {
+            v.push(super::heli::dump::tokens(w, e, h));
         }
         let line = v.join(" ");
         tracing::info!("[rsf-tap] ev {line}");
