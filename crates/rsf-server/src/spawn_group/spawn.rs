@@ -53,7 +53,7 @@ fn spawn(world: &mut World, i: usize, n: i32) {
         if world.resource::<Prefabs>().get(prefab).is_none() {
             continue;
         }
-        let Some((p, pos, rot)) = get_spawn_point(world, i) else { continue };
+        let Some((p, pos, rot)) = get_spawn_point(world, i, prefab) else { continue };
         let unsaved = g.block_saving && g.points[p].kind != PointKind::SpaceChecking;
         let Some(e) = create(world, prefab, pos, rot, unsaved) else { continue };
         let mut s = world.resource_mut::<SpawnGroups>();
@@ -87,16 +87,23 @@ fn get_prefab(world: &mut World, i: usize) -> Option<u32> {
 }
 
 #[crate::probe::hit]
-/// port: SpawnGroup.GetSpawnPoint — the first free point from a random start. TODO: navmesh
-/// sampling for NPCs (assumed found where the point puts them), `HasPlayersIntersecting`,
+/// port: SpawnGroup.GetSpawnPoint — the first free point from a random start. A prefab needing
+/// the navmesh samples it there: found at the point (TODO: the sampled position), except in a
+/// `no_navmesh` group, where every free point is tried and fails. TODO: `HasPlayersIntersecting`,
 /// SpaceCheckingSpawnPoint's bounds check.
-fn get_spawn_point(world: &mut World, i: usize) -> Option<(usize, Vec3, Quat)> {
-    let l = &world.resource::<SpawnGroups>().live[i];
+fn get_spawn_point(world: &mut World, i: usize, prefab: u32) -> Option<(usize, Vec3, Quat)> {
+    let s = world.resource::<SpawnGroups>();
+    let l = &s.live[i];
     let (points, free) = (l.def.points.clone(), l.free.clone());
+    let fails = l.def.no_navmesh && s.npcs.get(&prefab).is_some_and(|n| n.1);
     let start = rand::range_int(world, "SpawnGroup.GetSpawnPoint", 0, points.len() as i32) as usize;
-    let p = (0..points.len()).map(|k| (start + k) % points.len()).find(|&p| free[p])?;
-    let (pos, rot) = location(world, &points[p]);
-    Some((p, pos, rot))
+    for p in (0..points.len()).map(|k| (start + k) % points.len()).filter(|&p| free[p]) {
+        let (pos, rot) = location(world, &points[p]);
+        if !fails {
+            return Some((p, pos, rot));
+        }
+    }
+    None
 }
 
 #[crate::probe::hit]

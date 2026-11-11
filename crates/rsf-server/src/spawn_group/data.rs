@@ -51,6 +51,8 @@ pub struct Group {
     pub position: Vec3,
     pub rotation: Quat,
     pub points: Vec<Point>,
+    /// No navmesh under its points when it spawns (a sky dungeon's cells): NPCs needing one fail.
+    pub no_navmesh: bool,
 }
 
 impl Group {
@@ -183,6 +185,7 @@ fn group(v: &Value, pool: &StringPool) -> Group {
         position: vec(v, "$position"),
         rotation: quat(v, "$rotation"),
         points: arr(v, "$points").map(point).collect(),
+        no_navmesh: false,
     }
 }
 
@@ -214,14 +217,15 @@ fn same(a: Vec3, b: Vec3) -> bool {
 fn dungeons(json: &Value, pool: &StringPool, groups: &mut Vec<Group>) -> Vec<Dungeon> {
     let all: Vec<&Value> = arr(json, "groups").collect();
     let mut out = Vec::new();
-    for d in arr(json, "dungeons") {
+    for d in arr(json, "dungeons").filter(|d| arr(d, "cells").next().is_some()) {
         let mut cells = Vec::new();
         for c in arr(d, "cells") {
             let mut idx = Vec::new();
             for at in arr(c, "groups").map(|p| Vec3::new(f(p, "x"), f(p, "y"), f(p, "z"))) {
                 if let Some(g) = all.iter().find(|g| same(vec(g, "$position"), at)) {
-                    // InitSpawnGroups spawns them; vanilla's start list has no SpawnInitial of theirs
-                    groups.push(Group { force_initial: false, ..group(g, pool) });
+                    // InitSpawnGroups spawns them, before the dungeon has a navmesh (l3 census: its
+                    // scarecrows draw no ServerInit); no SpawnInitial of theirs in the start list
+                    groups.push(Group { force_initial: false, no_navmesh: true, ..group(g, pool) });
                     idx.push(groups.len() - 1);
                 }
             }
