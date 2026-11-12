@@ -160,38 +160,50 @@ fn puppet(p: AnimalPin, mut events: Vec<(f64, Event)>) -> Puppet {
     Puppet { uid: p.uid, events: events.into() }
 }
 
-/// When the next pinned event is due, as a loop deadline (`Sim::next_deadline`): vanilla's
-/// server frames are finer than our Network rate. `EntityPosition` steps ride the next frame
-/// instead (deadlines for them would multiply a replay's frames for traffic nothing compares).
-pub fn next_due(world: &World) -> Option<Duration> {
-    let p = world.get_resource::<Puppets>()?;
-    let start = p.start?;
-    let timed = |ev: &Event| !matches!(ev, Event::Step(s) if s.group.is_none());
-    let fronts = p.list.iter().filter_map(|a| a.events.iter().find(|(_, ev)| timed(ev)).map(|(t, _)| *t));
-    let t = fronts.chain(p.bites.front().map(|b| b.t)).chain(p.eggs.front().map(|e| e.t)).min_by(f64::total_cmp)?;
-    Some(at(start, t))
+/// Whether an event once had its own loop step (all but `EntityPosition` steps, which always rode
+/// the next frame).
+fn timed(ev: &Event) -> bool {
+    !matches!(ev, Event::Step(s) if s.group.is_none())
 }
 
-/// Each frame (Inbound): the pinned events now due, in time order per animal, then the bites.
+/// Start of a step (before its packets): the timed events, bites and eggs due strictly before
+/// now, applied as if their step had run. Pins make no loop deadlines: a step of their own split
+/// the frame's dt where vanilla's frames did not (RotateBallista, docs/net/REPLAY.md § One step
+/// per vanilla frame).
+pub fn catch_up(world: &mut World) {
+    apply(world, true);
+}
+
+/// Each frame (Inbound, after the packets): the pinned events now due, in time order per animal,
+/// then the bites.
 pub fn frame(world: &mut World) {
+    if apply(world, false) {
+        super::shadow::frame(world, tracked);
+    }
+}
+
+/// Applies the due events (`early`: due before now, per animal up to its last timed one);
+/// whether the pins' clock runs.
+fn apply(world: &mut World, early: bool) -> bool {
     let Some(start) = world.get_resource::<Puppets>().and_then(|p| p.start) else {
-        return;
+        return false;
     };
     let now = world.resource::<SimTime>().now;
+    let due_at = |t: f64| if early { at(start, t) < now } else { at(start, t) <= now };
     let mut due: Vec<(u64, Event)> = Vec::new();
     let mut bites = Vec::new();
     let mut eggs = Vec::new();
     {
         let mut p = world.resource_mut::<Puppets>();
         for a in &mut p.list {
-            while a.events.front().is_some_and(|(t, _)| at(start, *t) <= now) {
-                due.extend(a.events.pop_front().map(|(_, ev)| (a.uid, ev)));
-            }
+            let n = a.events.iter().take_while(|(t, _)| due_at(*t));
+            let n = if early { n.enumerate().filter(|(_, (_, ev))| timed(ev)).last().map_or(0, |(i, _)| i + 1) } else { n.count() };
+            due.extend(a.events.drain(..n).map(|(_, ev)| (a.uid, ev)));
         }
-        while p.bites.front().is_some_and(|b| at(start, b.t) <= now) {
+        while p.bites.front().is_some_and(|b| due_at(b.t)) {
             bites.extend(p.bites.pop_front());
         }
-        while p.eggs.front().is_some_and(|e| at(start, e.t) <= now) {
+        while p.eggs.front().is_some_and(|e| due_at(e.t)) {
             eggs.extend(p.eggs.pop_front());
         }
     }
@@ -214,7 +226,7 @@ pub fn frame(world: &mut World) {
     for egg in eggs {
         spawn_egg(world, &egg);
     }
-    super::shadow::frame(world, tracked);
+    true
 }
 
 /// Pinned steps still to come for `uid` (its track is not spent).
