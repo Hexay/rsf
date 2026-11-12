@@ -9,14 +9,15 @@ namespace Rsf.Tap
     /// `rsf.dumpev`: the event world check's dump (docs/server/EVENTS.md) — one line per live event
     /// entity, by net id: `[rsf-tap] ev <netid> <type> <pos> <rot xyzw> <flags> <extra>` (floats as
     /// bits). Extra: a CargoPlane's `secondsToTake secondsTaken dropped dropPosition`, a SupplyDrop's
-    /// `isLootable` and its items (`shortname:amount` by slot), a bot BasePlayer's health and lifestate.
+    /// `isLootable` and its items (`shortname:amount` by slot), a bot BasePlayer's health and lifestate,
+    /// a CargoShip's state and its riders (ScenarioCargo).
     /// </summary>
     internal static class ScenarioEvents
     {
         private static readonly string[] Types =
         {
             "CargoPlane", "SupplyDrop", "SupplySignal", "PatrolHelicopter", "LockedByEntCrate", "HelicopterDebris", "FireBall",
-            "BasePlayer", "TimedExplosive", "FlameExplosive", "BoxStorage",
+            "BasePlayer", "TimedExplosive", "FlameExplosive", "BoxStorage", "CargoShip",
         };
 
         private static uint Bits(float f) => BitConverter.ToUInt32(BitConverter.GetBytes(f), 0);
@@ -29,10 +30,16 @@ namespace Rsf.Tap
         {
             var n = 0;
             var live = BaseNetworkable.serverEntities.OfType<BaseEntity>()
-                .Where(e => !e.IsDestroyed && Types.Contains(e.GetType().Name))
+                .Where(e => !e.IsDestroyed && (Types.Contains(e.GetType().Name) || ScenarioCargo.IsShipChild(e)))
                 .OrderBy(e => e.net.ID.Value);
             foreach (var e in live)
             {
+                if (ScenarioCargo.IsShipChild(e))
+                {
+                    Debug.Log($"[rsf-tap] ev {e.net.ID.Value} {e.GetType().Name} {ScenarioCargo.Line(e)}");
+                    n++;
+                    continue;
+                }
                 var r = e.transform.rotation;
                 var extra = "";
                 switch (e)
@@ -57,6 +64,9 @@ namespace Rsf.Tap
                         break;
                     case BoxStorage b:
                         extra = $"0x{Bits(b.health):x8}";
+                        break;
+                    case CargoShip s:
+                        extra = ScenarioCargo.Extra(s);
                         break;
                 }
                 Debug.Log($"[rsf-tap] ev {e.net.ID.Value} {e.GetType().Name} {Hex(e.transform.position)} 0x{Bits(r.x):x8} 0x{Bits(r.y):x8} 0x{Bits(r.z):x8} 0x{Bits(r.w):x8} {(int)e.flags} {extra}");

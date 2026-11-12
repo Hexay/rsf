@@ -68,6 +68,7 @@ pub fn pin(args: &[String]) -> Result<(), String> {
             colliders: flag(&flags, "colliders").map(str::to_owned),
             moderators: userids(&source_report),
             console: source_report.get("console").is_some(),
+            live_animals: false,
         },
         files,
         expect: Default::default(),

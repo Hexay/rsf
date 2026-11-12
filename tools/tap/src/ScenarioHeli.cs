@@ -31,7 +31,7 @@ namespace Rsf.Tap
 
         private static uint Bits(float f) => BitConverter.ToUInt32(BitConverter.GetBytes(f), 0);
 
-        private static string Fmt(object v)
+        internal static string Fmt(object v)
         {
             switch (v)
             {
@@ -48,7 +48,7 @@ namespace Rsf.Tap
             }
         }
 
-        private static string Tokens(object o, string prefix, string[] names) =>
+        internal static string Tokens(object o, string prefix, string[] names) =>
             string.Join(" ", names.Select(n => $"{prefix}{n}={Fmt(AccessTools.Field(o.GetType(), n)?.GetValue(o))}"));
 
         public static string Extra(PatrolHelicopter h)

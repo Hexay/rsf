@@ -1,8 +1,8 @@
 # Gen2 AI decision layer (`crates/rsf-ai`, `crates/rsf-nav`)
 
 Port of vanilla's `Rust.Ai.Gen2` brains (build 26139947), engine-free, checked against vanilla's own
-runs. The server runs it for live animals behind `+rsf.ai` (§ Server); replays still pin animals
-(docs/server/ANIMALS.md § Pins). Recon: `research/ai/brain-map.md` (FSMs per species, states,
+runs. The server runs it for live animals behind `+rsf.ai` (§ Server); replays pin animals
+(docs/server/ANIMALS.md § Pins) except in `live_animals` entries. Recon: `research/ai/brain-map.md` (FSMs per species, states,
 senses, prefab params, RNG sites), `research/ai/locomotion.md` (navmesh), `research/ai/tooling.md`.
 
 ## Ported
@@ -17,12 +17,13 @@ senses, prefab params, RNG sites), `research/ai/locomotion.md` (navmesh), `resea
 | Montage clock (`RootMotionPlayer.PlayServerState.Step`) | `montage.rs` | life oracle (`isPlaying`, remaining) |
 | Guards: IsHealthBelow, HasTarget, IsAfraidOfTarget, TargetIsInSafeZone, IsTargetInWater (non-players), TargetInRange (no player prediction), IsNavmeshReady | `life/script.rs` (oracle host), `rsf-server animal/brain/host.rs` | life oracle |
 | Senses: NPCTeam stances, CanTarget, FindTarget, ShouldRefreshFast, NoteAttacker, TrySetTarget, TickTargeting (score + `BaseEntity.Distance` = OBB closest point) | `senses.rs` | life oracle |
+| Sight: `SenseComponent.Tick` (refresh interval, sphere query, `UpdateEntityVisibility` → `IsInAnyRange` cone/rectangle/touch, LOS for players, clarity), `VisibilityStatus` upkeep and forgetting, Dictionary slot order, Hurt's simulated sighting | `vision/` | sight oracle |
 | Blackboard, NPCEncounterTimer | `blackboard.rs`, `encounter.rs` | unit |
 | `UnityEngine.Random` (xorshift128) | `rng.rs` | life oracle (state after every call) |
 | Navmesh queries, corridors (`RecastWrapper.Corridor*`), runtime tile/door edits | `rsf-nav` | nav oracle |
 
-Not ported: vision (`SenseComponent` sight: the server's senses see no target), Wolf2/critter
-FSMs, steering agents' `RotateTowardsFlat`, scientists' eye-transform rotation.
+Not ported: hearing, food/fire detection, allies; the eye transform's matrix → quaternion step
+(≤ 2 ulps of clarity); Wolf2/critter FSMs, steering agents' `RotateTowardsFlat`.
 
 ## Oracles
 
@@ -36,6 +37,11 @@ FSMs, steering agents' `RotateTowardsFlat`, scientists' eye-transform rotation.
   (frame clock), `ticks.jsonl` (vanilla's agent at each tick entry), plus
   `data/ai/prefabs-26139947.jsonl` (per-class FSM/agent/state params, the server's `rsf.ai`).
   Capture and trim: research/ai-handover.md.
+- **Sight oracle** (`cargo test -p rsf-ai --test vision -- --nocapture`): every sense tick that ran
+  in `data/ai-lives/vision.jsonl` (`ai-vision`, research/ai-handover.md) re-runs from its entry
+  snapshot; memory (keys in order, every field's bits), target and next refresh must equal
+  vanilla's. Known gaps (dictionary free list after a removal, eye-rotation ulps) are tallied
+  and capped at 1 %. The capture had no players: the LOS/player paths are unchecked.
 - **Nav oracle** (`cargo test -p rsf-nav --test oracle`): vanilla's `RustNavmesh` calls, recorded
   by tools/tap `NavTap.cs` (`RSF_TAP_NAV=1`). At the det start frame `NavTileTap.cs` saves the
   default navmesh (→ `out/nav/ai3c-start-26139947.navmesh`; data and navmesh must come from the
@@ -66,15 +72,32 @@ agent + senses + montage player) and ticks it per frame after the puppets: FSM, 
 clock; the agent's pose → transform, colliders, grid group, position update; montages →
 `CL_PlayMontageDelayed` (arg `Animator.StringToHash` = CRC-32 of the clip name, checked against
 pinned RPCs) / `CL_StopMontage`. Favored terrain = topology/biome layers, water = water layer.
-Without a navmesh the graph waits in `WaitForNavmesh`, as vanilla. Gaps: no vision (no targets,
-so no Chase/Bite/Flee), death still runs `animal::on_died` (corpse at once), one Random stream
-(not `rand` sites), no navmesh for the 2000/2026 bigmap.
+Without a navmesh the graph waits in `WaitForNavmesh`, as vanilla.
 
-Pin drop (`rsf.pins animals`): none yet. Needs, in order: vision, the death flow on the brain, a
-bigmap navmesh, Random through `rand` sites, then a Gen2 state tap on the pinned windows.
+- Senses (`brain/sight.rs`): before the FSM tick, a due bite invoke, then the sense tick when its
+  refresh is due over the frame's player/brain grid (32 m cells; order within a cell by net id,
+  vanilla's is HashSet order); LOS = game physics, mask 1218519041; no smoke, safe zones,
+  vehicles or `Reserved3` combat flag. Targets feed every guard (HasTarget … CanReachTarget).
+- Bite (`brain/bite.rs`): `DoDamage` at the invoke time, range from `ServerPosition` +
+  `AttackOffset`, `OnAttacked(Damage, Bite)`. Hurt (`brain/hurt.rs`): `BaseNPC2.Hurt` →
+  NoteAttacker, simulated sighting, `AttackedTrans` + forced tick.
+- Death (`brain/death.rs`): `OnDied` keeps the animal and triggers `DeathTrans`; `State_Dead`
+  plays its clip and invokes `StartRagdoll` (corpse, `Kill` 0.5 s later). Only Chicken's
+  `State_Dead` is captured: other classes drop the corpse on the tick that enters Dead.
+- Random: every draw goes through `rand` sites (`Type.Method`, own stream, pins, draw log); the
+  host borrows the draw resources (`rand::lend`).
+- Navmeshes: `out/nav/proceduralmap.1000.12345.289.navmesh`, `…2000.2026.289.navmesh`
+  (`tools/map-sav.sh`).
+
+Pin drop: regress entries with `live_animals = true` (research/ai-handover.md § Live animals)
+run `+rsf.ai.live 1`. A trial over all entries passed 36 of 156 (baseline 156); 15 of those drop
+pins and carry the flag. The 120 others mostly gain `destroy/spawn <animal>(other)` diffs: ours
+roams elsewhere than vanilla's animal.
 
 ## Next
 
-1. Vision (`SenseComponent` sight + `TickTargeting` on live entities) on the server.
-2. Death through the brain (`State_Dead` → `StartRagdoll` invoke) instead of `animal::on_died`.
+1. Gen2 state tap on the pinned windows: compare ours' brain against vanilla's per tick in a
+   replay (start pose, roam destinations) to find why live animals leave viewers differently.
+2. Capture `State_Dead` (death clips) for bear, boar, stag, polar bear; players in a sight
+   capture (LOS, watched/aimed paths).
 3. Wolf2/critter FSMs; `MoveInternal` steering (`RotateTowardsFlat`).

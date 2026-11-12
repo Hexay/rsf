@@ -8,6 +8,7 @@ to_mark = "end-12"
 map = "proceduralmap.2000.2026.289.map"
 moderators = [76561190000000000]
 console = false
+live_animals = true
 
 [files]
 "probe.jsonl" = "5cdd32ab57c03024597e1ef266831d6e48429d180070cd76b9805523c55c1403"
@@ -20,7 +21,7 @@ console = false
 max_differ = 0
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 1676
+max_unequal_probes = 1232
 absent = [
     "ConsoleCommand missing rpc sethostilelength @ -: -",
     "rpc server_switchammoto missing rpc client_receiveaimdir @ mortar.entity: -",

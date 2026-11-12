@@ -223,8 +223,9 @@ impl Sim {
         crate::spawn_group::load_npc_defs(&mut world);
         crate::children::spawn_for_restored(&mut world);
         crate::deployable::display::post_server_load(&mut world);
-        crate::animal::puppet::init(&mut world);
+        // brains first: live AI drops the pins of the classes they cover
         crate::animal::brain::init(&mut world);
+        crate::animal::puppet::init(&mut world);
         crate::determinism::shift_uids(&mut world, canary);
         // Gotcha: vanilla's draws are the window's; what startup places (restored entities,
         // pinned ones vanilla had before the window) drew long before, so it rolls its own.

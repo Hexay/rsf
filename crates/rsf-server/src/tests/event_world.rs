@@ -110,7 +110,19 @@ fn compare(i: usize, want: &BTreeMap<String, Vec<String>>, got: &BTreeMap<String
     if fireballs(want) != fireballs(got) {
         println!("   dump {i}: fireballs {} / ours {}", fireballs(want), fireballs(got));
     }
-    for (label, v) in want.iter().filter(|(l, _)| !l.starts_with("FireBall")) {
+    let npcs = |m: &BTreeMap<String, Vec<String>>| m.keys().filter(|l| l.starts_with("ScientistNPC")).count();
+    if npcs(want) != npcs(got) {
+        println!("   dump {i}: ship NPCs {} / ours {} (not ported)", npcs(want), npcs(got));
+    }
+    let skip = |l: &str| l.starts_with("FireBall") || l.starts_with("ScientistNPC");
+    // the ship's `children=` counts its NPCs too: theirs taken off until they are ported
+    let unported = npcs(want) - npcs(got).min(npcs(want));
+    let ship_children = |v: &Vec<String>| {
+        v.iter().map(|t| t.strip_prefix("children=").and_then(|n| n.parse::<usize>().ok()).map_or(t.clone(), |n| format!("children={}", n - unported.min(n)))).collect::<Vec<_>>()
+    };
+    for (label, v) in want.iter().filter(|(l, _)| !skip(l)) {
+        let adjusted = label.starts_with("CargoShip").then(|| ship_children(v));
+        let v = adjusted.as_ref().unwrap_or(v);
         let g = got.get(label);
         let ok = match g {
             None => false,
@@ -131,13 +143,13 @@ fn compare(i: usize, want: &BTreeMap<String, Vec<String>>, got: &BTreeMap<String
         };
         total += 1;
         same += usize::from(ok);
-        if !ok && let Some(g) = g.filter(|_| label.starts_with("PatrolHelicopter")) {
+        if !ok && let Some(g) = g.filter(|_| label.starts_with("PatrolHelicopter") || label.starts_with("CargoShip")) {
             println!("!! dump {i} {label}: {}", heli_diff(v, g));
         } else if !ok {
             println!("!! dump {i} {label}: vanilla {} | ours {}", v.join(" "), g.map_or("-".into(), |g| g.join(" ")));
         }
     }
-    for (label, g) in got.iter().filter(|(l, _)| !want.contains_key(*l) && !l.starts_with("FireBall")) {
+    for (label, g) in got.iter().filter(|(l, _)| !want.contains_key(*l) && !skip(l)) {
         total += 1;
         println!("!! dump {i} {label}: only ours {}", g.join(" "));
     }
@@ -153,7 +165,7 @@ fn airdrop_matches_vanilla() {
 #[test]
 #[ignore = "needs out/truth/26139947 (+ heli.json), the m2 map + colliders and a vanilla patrolheli run"]
 fn patrolheli_matches_vanilla() {
-    world_check(&std::env::var("RSF_HELI_WORLD").unwrap_or_else(|_| format!("{OUT}/heli/cap1/server.log")));
+    world_check(&std::env::var("RSF_HELI_WORLD").unwrap_or_else(|_| format!("{OUT}/heli/cap3/server.log")));
 }
 
 #[test]
@@ -172,6 +184,12 @@ fn patrolheli_strafe_matches_vanilla() {
 #[ignore = "needs out/truth/26139947 (+ heli.json), the m2 map + colliders and a vanilla patrolheli-flee run"]
 fn patrolheli_flee_matches_vanilla() {
     world_check(&std::env::var("RSF_HELI_FLEE").unwrap_or_else(|_| format!("{OUT}/heli/flee2/server.log")));
+}
+
+#[test]
+#[ignore = "needs out/truth/26139947 (+ cargo.json, or RSF_CARGO_JSON), the m2 map + colliders and a vanilla cargoship run"]
+fn cargoship_matches_vanilla() {
+    world_check(&std::env::var("RSF_CARGO_WORLD").unwrap_or_else(|_| format!("{OUT}/events8/cargo1/server.log")));
 }
 
 /// The scenario `log_path`'s vanilla ran, on ours, every dump compared.
@@ -228,6 +246,9 @@ pub(super) fn run_scenario(log: &str, dir: &std::path::Path, install: impl FnOnc
     }
     if let Some(waves) = crate::events::heli::water::WaveHeights::load(&dir.join("probe.jsonl")) {
         w.insert_resource(waves);
+    }
+    if let Ok(p) = std::env::var("RSF_CARGO_JSON") {
+        w.insert_resource(crate::events::cargo::data::CargoData::load(std::path::Path::new(&p)).unwrap());
     }
     install(w);
     w.insert_resource(crate::scenario::Scenario::from_steps(steps));

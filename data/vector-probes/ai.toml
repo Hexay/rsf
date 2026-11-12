@@ -166,6 +166,37 @@ state = ["Target", "lastTargetTime", "lastTimeSwitchedTargetToFocusAggressor", "
 graph = ["entitiesWeAreAwareOf.*.Key"]
 clock = true
 
+# Vision (rsf-ai `vision`, data/ai-lives/vision.jsonl): the sense tick's memory before and after,
+# its fields (also the prefab's), the visibility updates it ran.
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.Tick"
+args = []
+state = ["nextRefreshTime", "_lastTickTime", "HasPlayerInVicinity", "Target", "lastTargetTime",
+  "lastTimeSwitchedTargetToFocusAggressor", "LongRangeVisionRectangle", "ShortRangeVisionCone.halfAngle",
+  "ShortRangeVisionCone.range", "touchDistance", "noiseRangeMultiplier", "hearingRange", "foodDetectionRange",
+  "fireDetectionRange", "TargetingCooldown", "SwitchTargetToFocusAggressorCooldown", "timeToForgetSightings.Value",
+  "spawnTime", "entitiesWeAreAwareOf.*.Key", "entitiesWeAreAwareOf.*.Value.clarity",
+  "entitiesWeAreAwareOf.*.Value.timeVisible", "entitiesWeAreAwareOf.*.Value.timeNotVisible",
+  "entitiesWeAreAwareOf.*.Value.timeAwareAndVisible", "entitiesWeAreAwareOf.*.Value.timeNotAwareAndVisible",
+  "entitiesWeAreAwareOf.*.Value.timeWatched", "entitiesWeAreAwareOf.*.Value.timeNotWatched",
+  "entitiesWeAreAwareOf.*.Value.timeAimedAt", "entitiesWeAreAwareOf.*.Value.timeNotAimedAt",
+  "entitiesWeAreAwareOf.*.Value.lastKnownPosition", "entitiesWeAreAwareOf.*.Value.predictedPosition",
+  "entitiesWeAreAwareOf.*.Value.isFirstAware", "entitiesWeAreAwareOf.*.Value.lastTimeSurprised",
+  "entitiesWeAreAwareOf.*.Value.IsCamping", "entitiesWeAreAwareOf.*.Key.transform.position",
+  "entitiesWeAreAwareOf.*.Key.transform.rotation", "entitiesWeAreAwareOf.*.Key.bounds.size",
+  "_alliesWeAreAwareOf.*.Key", "_alliesWeAreAwareOf.*.Value", "recentAttackers.*.Key", "recentAttackers.*.Value",
+  "baseEntity.transform.position", "baseEntity.transform.rotation", "baseEntity.transform.lossyScale",
+  "baseEntity.bounds.center", "baseEntity.bounds.extents", "baseEntity.flags", "_agent.overrideDirectionWS"]
+statics = ["TOD_Sky.Instance.IsDay", "ConVar.AI.npcReactionTime", "ConVar.AI.watchedAngle", "ConVar.AI.aimedAtAngle",
+  "UnityEngine.Time.timeAsDouble", "Rust.Ai.Gen2.SenseComponent.minRefreshIntervalSeconds",
+  "Rust.Ai.Gen2.SenseComponent.maxRefreshIntervalSeconds"]
+clock = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.UpdateEntityVisibility"
+args = ["entity", "deltaTime"]
+watch = ["entity.transform.position", "entity.transform.rotation", "entity.bounds.size"]
+
 [[probe]]
 fn = "Rust.Ai.Gen2.SenseComponent.Hurt"
 args = []

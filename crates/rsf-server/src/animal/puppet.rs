@@ -86,11 +86,19 @@ fn entity(world: &World, uid: u64) -> Option<Entity> {
 /// Startup, after the pinned world and NPCs are placed: every pinned animal and NPC takes its pose
 /// at the life's start, or hides (an NPC's children with it).
 pub fn init(world: &mut World) {
-    let Some((pins, npcs, throws)) = world.get_resource_mut::<SpawnPins>().map(|mut p| {
+    let Some((mut pins, npcs, throws)) = world.get_resource_mut::<SpawnPins>().map(|mut p| {
         (std::mem::take(&mut p.animals), std::mem::take(&mut p.npcs), std::mem::take(&mut p.npc_throws))
     }) else {
         return;
     };
+    if world.resource::<crate::config::ServerConfig>().ai.live {
+        // `rsf.ai.live`: ours' brains drive the animals they cover and land their bites
+        let live = |uid: u64| entity(world, uid).is_some_and(|e| crate::animal::brain::covers(world, e));
+        let (n, b) = (pins.pins.len(), pins.bites.len());
+        pins.pins.retain(|p| !live(p.uid));
+        pins.bites.retain(|b| !live(b.attacker));
+        tracing::info!("rsf.ai.live: {} of {n} animal pins and {} of {b} bites dropped", n - pins.pins.len(), b - pins.bites.len());
+    }
     if pins.pins.is_empty() && npcs.is_empty() && pins.eggs.is_empty() {
         return;
     }

@@ -18,8 +18,31 @@ use crate::persist::load::SavedRecord;
 
 const HACKING: i32 = RESERVED1;
 const FULLY_HACKED: i32 = RESERVED3;
-/// `requiredHackSeconds` (server var, default).
-const REQUIRED_HACK_SECONDS: f32 = 900.0;
+/// `hackablelockedcrate.requiredhackseconds`
+#[derive(Resource, Debug, Clone, Copy)]
+pub struct RequiredHackSeconds(pub f32);
+
+impl Default for RequiredHackSeconds {
+    fn default() -> Self {
+        Self(900.0)
+    }
+}
+
+pub fn required_hack_seconds(world: &World) -> f32 {
+    world.get_resource::<RequiredHackSeconds>().copied().unwrap_or_default().0
+}
+
+/// `hackablelockedcrate.requiredhackseconds <v>`: whether `name` is it.
+pub fn set_convar(world: &mut World, name: &str, value: &str) -> bool {
+    if name != "hackablelockedcrate.requiredhackseconds" {
+        return false;
+    }
+    if let Ok(v) = value.parse() {
+        world.insert_resource(RequiredHackSeconds(v));
+    }
+    true
+}
+
 /// `decaySeconds` (server var, default).
 const DECAY_SECONDS: f32 = 7200.0;
 const PERIOD: f32 = 1.0;
@@ -88,7 +111,8 @@ fn start_hacking(world: &mut World, e: Entity) {
         h.next = Some(next);
         h.snapped = snapped;
     }
-    ctx::rpc_group(world, e, "UpdateHackProgress", Args::new().i32(0).i32(REQUIRED_HACK_SECONDS as i32));
+    let required = required_hack_seconds(world);
+    ctx::rpc_group(world, e, "UpdateHackProgress", Args::new().i32(0).i32(required as i32));
     refresh_decay(world, e);
 }
 
@@ -154,10 +178,11 @@ fn snap_loaded(world: &mut World) {
 /// port: HackableLockedCrate.HackProgress
 #[crate::probe::hit]
 fn hack_progress(world: &mut World, e: Entity) {
+    let required = required_hack_seconds(world);
     let Some(mut h) = world.get_mut::<HackCrate>(e) else { return };
     h.hack_seconds += 1.0;
     let seconds = h.hack_seconds;
-    if seconds > REQUIRED_HACK_SECONDS {
+    if seconds > required {
         h.lootable = true;
         h.next = None;
         refresh_decay(world, e);
@@ -165,7 +190,7 @@ fn hack_progress(world: &mut World, e: Entity) {
         ctx::set_local(world, e, HACKING, false);
         ctx::update(world, e);
     }
-    let args = Args::new().i32(seconds as i32).i32(REQUIRED_HACK_SECONDS as i32);
+    let args = Args::new().i32(seconds as i32).i32(required as i32);
     ctx::rpc_group(world, e, "UpdateHackProgress", args);
 }
 

@@ -172,6 +172,24 @@ impl Agent {
         (!pts.is_empty()).then_some(pts)
     }
 
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.CanReach
+    /// (`SampleReachTarget`: the 2 m sample must lie within 1 m in XZ, 0.35 m when well below.)
+    pub fn can_reach(&mut self, nav: &NavMesh, target: V3) -> bool {
+        let Some(h) = self.sample(nav, target, 2.0) else { return false };
+        let lim = if target[1] - h[1] > 0.75 { 0.35 } else { 1.0 };
+        if math::distance([h[0], 0.0, h[2]], [target[0], 0.0, target[2]]) > lim {
+            return false;
+        }
+        self.calculate_path(nav, h).is_some_and(|p| p.complete)
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.Raycast
+    /// From the next position on the current poly; true = the navmesh blocks the line.
+    pub fn raycast_hits(&self, nav: &NavMesh, target: V3) -> bool {
+        let mut start = self.current_poly();
+        nav.raycast(&mut start, self.next, target, self.npc_doors()).hit
+    }
+
     /// The current path's destination (`CurPathNS.GetDestinationNS`).
     pub fn destination(&self) -> V3 {
         self.path.destination()

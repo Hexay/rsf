@@ -113,7 +113,7 @@ fn parse(kind: Kind, raw: &str) -> String {
 
 /// port: StringExtensions.ToBool(StringView)
 #[crate::probe::hit]
-fn to_bool(s: &str) -> bool {
+pub(crate) fn to_bool(s: &str) -> bool {
     match s.trim() {
         "1" | "True" => true,
         "0" | "False" | "" => false,
@@ -142,7 +142,10 @@ fn quote_safe(s: &str) -> String {
 
 /// The variables the server reads live (the same groups `ServerConfig` takes at startup).
 fn apply(world: &mut World, name: &str, value: &str) {
-    if crate::events::heli::Convars::set(world, name, value) {
+    if crate::events::heli::Convars::set(world, name, value)
+        || crate::events::cargo::Convars::set(world, name, value)
+        || crate::loot::hackable::set_convar(world, name, value)
+    {
         return;
     }
     if crate::farming::FarmConvars::owns(name) {

@@ -7,6 +7,7 @@ to_mark = "end-2"
 map = "proceduralmap.2000.2026.289.map"
 moderators = [76561190000000000]
 console = false
+live_animals = true
 
 [files]
 "probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
@@ -23,6 +24,6 @@ max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 106
+max_state_diffs = 101
 absent = ["ConsoleCommand extra rpc client_clearteam @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]"]
 causes = ["ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -"]

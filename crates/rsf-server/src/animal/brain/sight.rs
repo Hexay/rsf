@@ -1,0 +1,175 @@
+//! The sense tick on the server (rsf-ai `vision`): the entities near a brain as vanilla's player and
+//! brain grids return them, their facts and bodies, line of sight through the game physics.
+//! Gaps: no `TriggerSafeZone` (no animal is in a safe zone), no smoke, mounted players count as on
+//! foot, a player's head forward is its body rotation.
+
+use bevy_ecs::prelude::*;
+use rsf_ai::senses::{Facts, Senses};
+use rsf_ai::vision::{Body, Me, PlayerBody, SightWorld};
+use rsf_physics::Vec3 as PVec3;
+
+use super::{Ai, Parts};
+use crate::combat::hurt::Combat;
+use crate::entity::player::{Player, life, model_flags};
+use crate::entity::{NetId, NetIndex, Networkable, Transform, bounds};
+use crate::truth::Prefabs;
+
+/// `IsLineOccluded`'s mask (`1218519041`).
+const SIGHT_MASK: i32 = 1_218_519_041;
+/// `Spatial.Grid`'s cell and the server tree's world size (`EntityTree(8096)`).
+const CELL: f32 = 32.0;
+const GRID_WORLD: f32 = 8096.0;
+/// `ModelState.Flag.Sprinting`, `Aiming`.
+const SPRINTING: i32 = 0x10;
+const AIMING: i32 = 0x80;
+
+fn v(p: PVec3) -> [f32; 3] {
+    [p.x, p.y, p.z]
+}
+
+/// A brain-grid member: an animal or a player-type NPC.
+fn is_brain(world: &World, e: Entity) -> bool {
+    crate::animal::is(world, e) || crate::npc::is(world, e)
+}
+
+fn cell(x: f32) -> i32 {
+    let n = (GRID_WORLD / CELL + 0.5) as i32;
+    (((x + GRID_WORLD * 0.5) / CELL) as i32).clamp(0, n - 1)
+}
+
+/// The frame's player and brain grids: (is brain, cell x, cell z, net id), sorted.
+#[derive(Default)]
+pub struct Grids(Vec<(bool, i32, i32, u64)>);
+
+impl Grids {
+    pub fn of(world: &mut World) -> Grids {
+        let mut q = world.query::<(Entity, &Networkable, &Transform)>();
+        let mut v: Vec<_> = q
+            .iter(world)
+            .filter_map(|(e, n, t)| {
+                let brain = if world.get::<Player>(e).is_some() { false } else if is_brain(world, e) { true } else { return None };
+                Some((brain, cell(t.position.x), cell(t.position.z), n.id.0))
+            })
+            .collect();
+        v.sort_unstable();
+        Grids(v)
+    }
+
+    /// `GetPlayersAndBrainsInSphere(p, r, DistanceCheckType.None)`: every player, then every
+    /// brain, in the grid cells the square around `p` touches, cell by cell (x outer, z inner).
+    /// Within a cell vanilla's order is its HashSet's; ours goes by net id.
+    pub fn near(&self, p: [f32; 3], r: f32) -> Vec<u64> {
+        let (x0, x1, z0, z1) = (cell(p[0] - r), cell(p[0] + r), cell(p[2] - r), cell(p[2] + r));
+        self.0.iter().filter(|k| (x0..=x1).contains(&k.1) && (z0..=z1).contains(&k.2)).map(|k| k.3).collect()
+    }
+}
+
+/// Before the FSM tick: a due bite invoke (`DoDamage`), then the sense tick when its refresh
+/// interval has passed.
+pub fn perceive(world: &mut World, e: Entity, ai: &Ai, grids: &Grids, parts: &mut Parts, pose: ([f32; 3], [f32; 4]), now: f64) {
+    if parts.bite_at.is_some_and(|t| now >= t) {
+        parts.bite_at = None;
+        if let Some(t) = target_facts(world, ai, &parts.senses).map(|f| f.id) {
+            super::bite::do_damage(world, e, t, &super::bite::params(&parts.prefab), pose);
+        }
+    }
+    if now < parts.sight.next_refresh {
+        return;
+    }
+    let Some(me) = me(world, e, pose, now) else { return };
+    let near = grids.near(me.position, parts.sight.params.long_rect[2]);
+    let mut sw = ServerSight { world, ai };
+    parts.sight.tick(&mut parts.senses, &mut sw, &me, &near);
+}
+
+/// The senses' target's facts, when it can still be targeted (else the tick's `FindTarget`
+/// clears it).
+pub fn target_facts(world: &World, ai: &Ai, senses: &Senses) -> Option<Facts> {
+    let f = ServerSight { world, ai }.facts(senses.target?)?;
+    senses.can_target(Some(&f), world.resource::<crate::sim::SimTime>().now.as_secs_f64()).then_some(f)
+}
+
+pub struct ServerSight<'w> {
+    pub world: &'w World,
+    pub ai: &'w Ai,
+}
+
+impl ServerSight<'_> {
+    fn entity(&self, id: u64) -> Option<Entity> {
+        self.world.resource::<NetIndex>().0.get(&NetId(id)).copied()
+    }
+
+    /// The `SenseComponent` team of an animal's class.
+    fn team(&self, e: Entity) -> Option<String> {
+        let n = self.world.get::<Networkable>(e)?;
+        let p = self.world.resource::<Prefabs>().get(n.prefab_id)?;
+        let f = self.ai.prefabs.iter().find(|(c, _)| p.is(c))?.1;
+        f.senses.team.as_ref().map(|t| t.name.clone())
+    }
+}
+
+impl SightWorld for ServerSight<'_> {
+    fn facts(&self, id: u64) -> Option<Facts> {
+        let e = self.entity(id)?;
+        let w = self.world;
+        let pos = w.get::<Transform>(e)?.position;
+        let player = w.get::<Player>(e);
+        let npc_player = crate::npc::is(w, e);
+        Some(Facts {
+            id,
+            player: player.is_some() || npc_player,
+            npc: npc_player || crate::animal::is(w, e),
+            destroyed: false,
+            transfer_protected: false,
+            dead: player.map_or_else(|| w.get::<Combat>(e).is_some_and(|c| c.dead), |p| p.lifestate == life::DEAD),
+            in_safe_zone: false,
+            team: self.team(e),
+            position: [pos.x, pos.y, pos.z],
+        })
+    }
+
+    fn body(&self, id: u64) -> Option<Body> {
+        let e = self.entity(id)?;
+        let w = self.world;
+        let pos = w.get::<Transform>(e)?.position;
+        let n = w.get::<Networkable>(e)?;
+        let size_y = w.resource::<Prefabs>().get(n.prefab_id).and_then(|p| p.bounds).map_or(0.0, |b| b.extents.y * 2.0);
+        let r = bounds::rotation_of(w, e);
+        let player = w.get::<Player>(e).map(|p| {
+            let f = p.model_state.flags;
+            PlayerBody {
+                eyes: v(bounds::eyes_position(w, e)),
+                head_forward: v(crate::combat::player::body_forward(w, e)),
+                ducked: f & model_flags::DUCKED != 0,
+                running: f & SPRINTING != 0,
+                aiming: f & AIMING != 0,
+                scares_when_aimed: true,
+                vehicle: None,
+            }
+        });
+        Some(Body { position: [pos.x, pos.y, pos.z], rotation: [r.x, r.y, r.z, r.w], size_y, player })
+    }
+
+    fn line_occluded(&mut self, a: [f32; 3], b: [f32; 3]) -> bool {
+        let (a, b) = (rsf_physics::v3(a[0], a[1], a[2]), rsf_physics::v3(b[0], b[1], b[2]));
+        let d = b - a;
+        let len = d.length();
+        let Some(ph) = self.world.get_resource::<crate::physics::Physics>() else { return false };
+        len > 0.0 && ph.game().trace(a, d * (1.0 / len), 0.0, len, SIGHT_MASK, None).is_some()
+    }
+
+    fn smoke_between(&self, _: [f32; 3], _: [f32; 3]) -> bool {
+        false
+    }
+}
+
+/// The brain's owner for the sense tick, at the agent's pose when it has one.
+pub fn me(world: &World, e: Entity, pose: ([f32; 3], [f32; 4]), now: f64) -> Option<Me> {
+    let n = world.get::<Networkable>(e)?;
+    let b = world.resource::<Prefabs>().get(n.prefab_id)?.bounds?;
+    let s = bounds::scale_of(world, e);
+    let mut me = Me::new(n.id.0, pose.0, pose.1, v(s), v(b.center), v(b.extents));
+    me.day = !crate::metabolism::sun::is_night(world);
+    me.now = now;
+    Some(me)
+}

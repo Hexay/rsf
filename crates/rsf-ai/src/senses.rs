@@ -110,7 +110,7 @@ impl Default for Senses {
 }
 
 impl Senses {
-    fn hurt_us_recently(&self, id: u64, now: f64) -> bool {
+    pub fn hurt_us_recently(&self, id: u64, now: f64) -> bool {
         self.recent_attackers.iter().find(|a| a.0 == id).is_some_and(|a| now - a.1 < f64::from(self.forget_after))
     }
 
@@ -175,7 +175,7 @@ impl Senses {
         self.target.is_some() && self.last_target_time.is_some_and(|t| now - t < f64::from(self.targeting_cooldown))
     }
 
-    fn switched_recently(&self, now: f64) -> bool {
+    pub fn switched_recently(&self, now: f64) -> bool {
         self.target.is_some() && self.last_switch_to_aggressor.is_some_and(|t| now - t < f64::from(self.switch_cooldown))
     }
 

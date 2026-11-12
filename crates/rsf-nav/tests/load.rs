@@ -12,7 +12,7 @@ fn path(var: &str, default: &str) -> PathBuf {
 #[test]
 fn queries() {
     let lib = path("RSF_RUSTNATIVE", "/srv/agents/work/rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so");
-    let nav = path("RSF_NAVMESH", "/srv/agents/work/rf-ai/out/nav/proceduralmap.1000.12345.289.navmesh");
+    let nav = path("RSF_NAVMESH", concat!(env!("CARGO_MANIFEST_DIR"), "/../../out/nav/proceduralmap.1000.12345.289.navmesh"));
     if !lib.exists() || !nav.exists() {
         println!("skipped: no {} or {}", lib.display(), nav.display());
         return;

@@ -12,6 +12,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+live_animals = true
 
 [files]
 "probe.jsonl" = "84f16e79c265d1cb3608a04efbb8ddca4773dc6281a9ea2e35f2cf7e573de556"
@@ -24,7 +25,7 @@ console = false
 "window.sav" = "c452679844cc32a3c5022ad5d7ac1a3d87941298afc80b62b3ed510068e21077"
 
 [expect]
-max_differ = 100
+max_differ = 99
 max_unmapped = 11
 max_kicked = 15
 max_unequal_probes = 0
@@ -160,6 +161,7 @@ absent = [
     "rpc removeselfauthorize missing effect decal_bullet_flesh_entry_01 @ playerboat_privilege: player hurt: # type # health #.# [player #]",
     "rpc switchammoto missing destroy @ homing_missile_launcher.entity: player hurt: # type # health #.# [player #]",
     "rpc rpc_takeclone extra update @ corn.entity: GrowableEntity.RPC_TakeClone: IsVisible(#.#)",
+    "rpc rpc_wantsmount extra rpc signalfromserverex @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: player hurt: # type # health #.# [player #]",
@@ -232,7 +234,6 @@ causes = [
     "rpc rpc_takecloneall missing destroy @ corn.entity: GrowableEntity.RPC_TakeCloneAll: IsVisible(#.#)",
     "rpc rpc_wantsdismount missing destroy @ batteringram.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_wantsdismount missing rpc client_setjustattacked @ slotmachine: player hurt: # type # health # [player #]",
-    "rpc rpc_wantsmount extra rpc signalfromserverex @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing destroy @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc selectedrpsoption extra spawn pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",

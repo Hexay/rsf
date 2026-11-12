@@ -8,9 +8,9 @@ use super::cargo_plane::CargoPlane;
 use super::supply_drop::SupplyDrop;
 use crate::entity::Networkable;
 
-const TYPES: [&str; 11] = [
+const TYPES: [&str; 12] = [
     "CargoPlane", "SupplyDrop", "SupplySignal", "PatrolHelicopter", "LockedByEntCrate", "HelicopterDebris", "FireBall", "BasePlayer",
-    "TimedExplosive", "FlameExplosive", "BoxStorage",
+    "TimedExplosive", "FlameExplosive", "BoxStorage", "CargoShip",
 ];
 
 /// Every dump's lines, kept when present (the events world check).
@@ -25,7 +25,7 @@ fn py_bool(b: bool) -> String {
     if b { "True" } else { "False" }.into()
 }
 
-fn loot(w: &World, e: Entity) -> String {
+pub(super) fn loot(w: &World, e: Entity) -> String {
     let defs = w.resource::<crate::truth::ItemDefinitions>();
     w.get::<crate::loot::LootInventory>(e).map_or(String::new(), |inv| {
         let mut it: Vec<_> = inv.0.items.iter().collect();
@@ -41,12 +41,18 @@ pub fn dump(w: &mut World) -> usize {
         .iter(w)
         .filter_map(|(e, n)| {
             let ty = w.resource::<crate::truth::Prefabs>().get(n.prefab_id)?.type_name.clone();
-            TYPES.contains(&ty.as_str()).then_some((n.id.0, e, ty))
+            (TYPES.contains(&ty.as_str()) || super::cargo::dump::rider(w, e).is_some()).then_some((n.id.0, e, ty))
         })
         .collect();
     es.sort_unstable_by_key(|x| x.0);
     let mut lines = Vec::new();
     for (id, e, ty) in es {
+        if let Some(r) = super::cargo::dump::rider(w, e) {
+            let line = format!("{id} {ty} {}", r.join(" "));
+            tracing::info!("[rsf-tap] ev {line}");
+            lines.push(line);
+            continue;
+        }
         let p = crate::entity::bounds::position(w, e).unwrap_or_default();
         let r = crate::entity::bounds::rotation_of(w, e);
         let fl = w.get::<crate::weapons::world_object::EntityFlags>(e).map_or_else(|| crate::deployable::ctx::flags(w, e), |f| f.0);
@@ -65,6 +71,9 @@ pub fn dump(w: &mut World) -> usize {
         }
         if let Some(h) = w.get::<super::heli::PatrolHeli>(e) {
             v.push(super::heli::dump::tokens(w, e, h));
+        }
+        if let Some(s) = w.get::<super::cargo::CargoShip>(e) {
+            v.push(super::cargo::dump::tokens(w, e, s));
         }
         if v[1] == "BasePlayer" {
             v.extend([bits(crate::combat::state::health(w, e)), i32::from(crate::combat::state::is_dead(w, e)).to_string()]);

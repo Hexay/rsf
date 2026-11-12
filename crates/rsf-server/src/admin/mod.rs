@@ -46,6 +46,7 @@ const COMMANDS: &[(&str, Command)] = &[
     ("ballistagun.reload", crate::vehicle::ballista::ammo::reload_command),
     ("cannon.adminfire", crate::vehicle::ballista::ammo::admin_fire),
     ("eventschedule.triggerevent", crate::events::schedule::trigger_event_command),
+    ("cargoship.egress", crate::events::cargo::egress_command),
 ];
 
 /// The command named `name` (full, lowercase).
