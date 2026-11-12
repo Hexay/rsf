@@ -51,7 +51,12 @@ impl Prefab {
         let states = recs
             .iter()
             .filter(|r| r.method() == "OnStateEnter")
-            .filter_map(|r| Some((r.name("this.Name")?.to_owned(), r.clone())))
+            .filter_map(|r| {
+                let mut r = r.clone();
+                // instance state, not a class field: the probed animal's home (State_Roam.spawnPosition)
+                r.pre.remove("spawnPosition");
+                Some((r.name("this.Name")?.to_owned(), r))
+            })
             .collect();
         let fsm = recs.iter().find(|r| r.f == "Rust.Ai.Gen2.FSMComponent.Tick").map(|t| facts::at_tick(t, false)).unwrap_or_default();
         let senses = Senses { team: fsm.team, forget_after: fsm.forget_after, ..Senses::default() };

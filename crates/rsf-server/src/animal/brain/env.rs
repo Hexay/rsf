@@ -23,12 +23,13 @@ pub(super) fn anim_hash(name: &str) -> i32 {
 }
 
 impl Host {
-    /// `WaterLevel.GetWaterDepth(p, waves: false, volumes: false)`, approximated by the water
-    /// layer over the terrain height (no ocean level, no water volumes).
+    /// port: WaterLevel.GetWaterDepth(p, waves: false, volumes: false) — `currentDepth` (no
+    /// `WaterSystem.Collision` ignore volumes). Also stands in for `overallDepth`, which no
+    /// covered class reads (waterAvoidance 0).
+    #[crate::probe::hit]
     pub(super) fn depth(&self, p: V3) -> f32 {
         let Some(l) = &self.layers else { return 0.0 };
-        let Some(w) = &l.water else { return 0.0 };
-        (w.water_height(p[0], p[2]) - p[1]).max(0.0)
+        (l.water_level(p[0], p[2]) - p[1]).max(0.0)
     }
 
     fn time(&self) -> f32 {

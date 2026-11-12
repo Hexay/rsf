@@ -18,7 +18,6 @@ use crate::entity::regroup::grid_group;
 use crate::entity::rpc::rpc_to_group;
 use crate::entity::{Networkable, Transform, colliders};
 use crate::math::Vec3;
-use crate::clocks::pins::Tick;
 use crate::rand::lend::{Lent, give_back, lend};
 use crate::sim::SimTime;
 use crate::truth::{Prefabs, StringPool};
@@ -58,7 +57,7 @@ fn health_fraction(world: &World, e: Entity) -> f32 {
     max.filter(|&m| m > 0.0).map_or(1.0, |m| health / m)
 }
 
-pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sight::Grids, layers: &mut Option<TerrainLayers>, restore: Option<Tick>) {
+pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sight::Grids, layers: &mut Option<TerrainLayers>, restore: Option<super::restore::Entry>) {
     let Some(mut brain) = world.entity_mut(e).take::<Brain>() else { return };
     let (Some(parts), Some(tf)) = (brain.parts.take(), world.get::<Transform>(e).cloned()) else { return };
     let t = world.resource::<SimTime>();

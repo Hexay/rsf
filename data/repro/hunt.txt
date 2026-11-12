@@ -1,0 +1,29 @@
+# botfarm repro script (docs/net/REPRO.md): shoot at the bigmap animal group near the rally until
+# some die, for death clips (State_Dead), flee on low health and sight of an armed player
+# (docs/server/AI.md § Trace). `template shoot` walks to within 12 m of the nearest combat entity.
+teleport 160 -120
+wait 3000
+template shoot
+template shoot
+template shoot
+template shoot
+template shoot
+wait 2000
+template shoot
+template shoot
+template shoot
+template shoot
+template shoot
+wait 2000
+template shoot
+template shoot
+template shoot
+template shoot
+template shoot
+wait 2000
+template shoot
+template shoot
+template shoot
+template shoot
+template shoot
+wait 20000

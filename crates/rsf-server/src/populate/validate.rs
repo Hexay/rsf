@@ -13,12 +13,9 @@ use crate::spawn::quat::{Quat, add};
 use crate::spawn::{SpawnDecision, SpawnFilter, SpawnWorld};
 use crate::truth::Prefabs;
 use crate::truth::spawn_checks::{PointCheck, PrefabChecks, SpawnChecks, TerrainAnchor, TerrainFilter};
-use crate::world::height::TERRAIN_Y;
 
 /// `SpawnHandler.BoundsCheckMask`.
 const BOUNDS_CHECK_MASK: i32 = 1_277_395_713;
-/// `TerrainTopology.OCEAN | OCEANSIDE`.
-const OCEAN_TOPOLOGY: i32 = 384;
 const UP: Vec3 = Vec3 { x: 0.0, y: 1.0, z: 0.0 };
 
 fn scaled(a: Vec3, b: Vec3) -> Vec3 {
@@ -65,14 +62,8 @@ fn water_check(w: &Env, at: Vec3) -> bool {
     at.y <= water_level(w, at)
 }
 
-#[crate::probe::hit]
-/// port: WaterLevel.GetWaterLevel(pos, waves: false) — the water map, raised to the ocean at
-/// rest over Ocean | Oceanside.
 fn water_level(w: &Env, at: Vec3) -> f32 {
-    let l = w.layers;
-    let level = l.water.as_ref().map_or(TERRAIN_Y, |m| m.water_height(at.x, at.z));
-    let ocean = l.topology.topology(l.normalize(at.x), l.normalize(at.z)) & OCEAN_TOPOLOGY != 0;
-    if level < 0.0 && ocean { level.max(0.0) } else { level }
+    w.layers.water_level(at.x, at.z)
 }
 
 #[crate::probe::hit]

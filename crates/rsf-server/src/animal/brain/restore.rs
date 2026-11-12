@@ -1,56 +1,109 @@
 //! A window's mid-life brains. Vanilla saves no FSM state (a loaded animal starts over in
 //! `WaitForNavmesh`), but a window opens on a running server: its animals are mid-roam, mid-idle.
-//! With HerdTap's `gen2_state` records (each `SetState`, the pose and Random state before it),
-//! ours re-enters each animal's last state before the start save as vanilla entered it: from that
-//! pose, drawing from that Random state (roam destination, idle length, sleep chance), with the
-//! FSM clock at the entry (the first tick's dt takes the elapsed time off a montage loop); then
-//! the agent returns to the saved pose and re-paths to the same destination. Unrecorded animals
-//! start fresh. docs/server/AI.md § Mid-life restore.
+//! With HerdTap's `gen2_state` records (each `SetState`, the pose, roam home and Random state
+//! before it), ours re-enters each animal's last state before the start save as vanilla entered
+//! it: from that pose, drawing from that Random state (roam destination, idle length, sleep
+//! chance), with the FSM clock at the entry (the first tick's dt takes the elapsed time off a
+//! montage loop). A moving agent then walks vanilla's recorded frames up to the save (the
+//! `frames` clock); without them it jumps to the saved pose and re-paths. Unrecorded animals
+//! start fresh. docs/server/AI.md § Trace and mid-life restore.
 
 use std::collections::HashMap;
 
 use bevy_ecs::prelude::*;
+use rsf_ai::agent::tick::Frame;
 use rsf_ai::fsm::Fsm;
 
 use super::host::Host;
-use crate::clocks::pins::Tick;
+use crate::clocks::pins::{ClockPins, Tick};
 use crate::rand::UnityRandom;
 
-/// Per net id, the animal's last recorded state entry at or before the start save.
+/// An animal's last entry before the save and vanilla's frames from it to the save
+/// (`Time.time` at each frame's start, `deltaTime`).
+pub struct Entry {
+    pub rec: Tick,
+    frames: Vec<(f64, f32)>,
+}
+
+/// Per net id, the animal's entry still to restore.
 #[derive(Resource, Default)]
-pub struct Pending(HashMap<u64, Tick>);
+pub struct Pending(HashMap<u64, Entry>);
 
 fn bits(a: [u32; 3]) -> [f32; 3] {
     a.map(f32::from_bits)
 }
 
+/// Vanilla's frames starting in [`from`, `to`), as `clocks::frames` times them; a stretch the
+/// records miss is filled with their mean dt (the agent walks it, not exactly).
+fn frames_between(c: &ClockPins, from: f64, to: f64) -> Vec<(f64, f32)> {
+    let dts: Vec<f32> = c.frames.iter().map(|&d| f32::from_bits(d)).collect();
+    let mut rec = Vec::new();
+    for (i, &[at, tt]) in c.frame_runs.iter().enumerate() {
+        let end = c.frame_runs.get(i + 1).map_or(dts.len(), |r| r[0] as usize).min(dts.len());
+        let mut t = f64::from(f32::from_bits(tt));
+        for k in at as usize..end {
+            if k > at as usize {
+                t += f64::from(dts[k]);
+            }
+            rec.push((t, dts[k]));
+        }
+    }
+    let fill = if dts.is_empty() { 1.0 / 30.0 } else { dts.iter().map(|&d| f64::from(d)).sum::<f64>() / dts.len() as f64 };
+    let mut out = Vec::new();
+    let mut t = from;
+    for &(s, dt) in rec.iter().filter(|r| r.0 >= from && r.0 < to) {
+        while s - t > fill {
+            out.push((t, fill as f32));
+            t += fill;
+        }
+        out.push((s, dt));
+        t = s + f64::from(dt);
+    }
+    while t < to {
+        out.push((t, fill as f32));
+        t += fill;
+    }
+    out
+}
+
 /// Startup: the entries the save's time already passed (later ones are vanilla's own decisions).
 pub fn install(world: &mut World) {
     let loaded = world.get_resource::<crate::persist::clocks::LoadedAt>().map(|l| l.time);
-    let Some((loaded, mut pins)) = loaded.zip(world.get_resource_mut::<crate::gather::pins::SpawnPins>()) else { return };
+    let Some((loaded, pins)) = loaded.zip(world.get_resource::<crate::gather::pins::SpawnPins>()) else { return };
+    let c = &pins.clocks;
     let mut out = HashMap::new();
-    for (k, q) in &mut pins.clocks.gen2_state {
+    for (k, q) in &c.gen2_state {
         let (Ok(id), Some(last)) = (k.parse::<u64>(), q.iter().rfind(|t| t.tt.is_some_and(|tt| f32::from_bits(tt) <= loaded))) else { continue };
-        out.insert(id, last.clone());
+        let from = last.tt.map_or(0.0, |tt| f64::from(f32::from_bits(tt)));
+        let frames = if c.frames.is_empty() { Vec::new() } else { frames_between(c, from, f64::from(loaded)) };
+        out.insert(id, Entry { rec: last.clone(), frames });
     }
     tracing::info!("ai restore: {} animals' states before the save", out.len());
     world.insert_resource(Pending(out));
 }
 
 /// Animal `uid`'s entry, once.
-pub fn take(world: &mut World, uid: u64) -> Option<Tick> {
+pub fn take(world: &mut World, uid: u64) -> Option<Entry> {
     world.get_resource_mut::<Pending>()?.0.remove(&uid)
 }
 
 /// port: Rust.Ai.Gen2.FSMComponent.SetState (vanilla's entry of `rec.state`, replayed)
 #[crate::probe::hit]
-pub(super) fn enter(fsm: &mut Fsm<Host>, h: &mut Host, rec: &Tick) {
+pub(super) fn enter(fsm: &mut Fsm<Host>, h: &mut Host, e: &Entry) {
+    let rec = &e.rec;
     let (Some(name), Some(s0), Some(tt), Some(pos)) = (rec.state.as_deref(), rec.s0, rec.tt, rec.pos) else { return };
     if name == "Dead" {
         return;
     }
     let Some(id) = fsm.find(name) else { return tracing::warn!("ai restore: no state {name}") };
+    if let (Some(home), Some(r)) = (rec.home, h.parts.prefab.clone().states.get("Roam")) {
+        h.parts.bodies.set_home(r, bits(home));
+    }
     let entered = f64::from(f32::from_bits(tt));
+    if let Some(t) = rec.other {
+        h.parts.senses.target = Some(t);
+        h.parts.senses.last_target_time = Some(entered);
+    }
     let saved = h.parts.agent.as_ref().map(|a| a.position);
     if let (Some(a), Some(nav)) = (&mut h.parts.agent, &h.nav) {
         a.warp(nav, bits(pos));
@@ -67,10 +120,17 @@ pub(super) fn enter(fsm: &mut Fsm<Host>, h: &mut Host, rec: &Tick) {
     h.now = now;
     fsm.last_tick = Some(entered);
     fsm.next_refresh = entered;
-    let (Some(a), Some(nav), Some(p)) = (&mut h.parts.agent, &h.nav, saved) else { return };
-    let dest = a.following.then(|| a.destination());
-    a.warp(nav, p);
-    if let Some(d) = dest {
-        a.set_destination(nav, d, h.now as f32);
+    let (Some(a), Some(nav)) = (&mut h.parts.agent, &h.nav) else { return };
+    if !a.following {
+        return;
+    }
+    if e.frames.is_empty() {
+        if let Some(p) = saved {
+            a.relocate(nav, p, h.now as f32);
+        }
+        return;
+    }
+    for &(t, dt) in &e.frames {
+        a.tick(nav, Frame { dt, smooth_dt: dt, time: t as f32 });
     }
 }

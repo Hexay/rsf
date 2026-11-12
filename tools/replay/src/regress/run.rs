@@ -18,11 +18,17 @@ pub fn replay(name: &str, e: &Entry) -> Result<Outcome, String> {
     replay_in(name, e, "", "").map(|(o, _)| o)
 }
 
-/// The server's live animal AI for a map: build 26139947's prefab data, `out/nav/<map>.navmesh`
-/// (tools/map-sav.sh), the install's libRustNative (`RSF_RUSTNATIVE` overrides).
-/// The brains' trace goes to `<last>/aitrace.jsonl` (`replay aicmp`).
-fn ai_args(map: &str, last: &std::path::Path) -> String {
-    let nav = format!("out/nav/{}.navmesh", map.trim_end_matches(".map"));
+/// A capture's own navmesh (vanilla builds it at boot, not bit-identical across boots): the
+/// identity's `.navmesh` copied beside the window, which live animals then use.
+pub const WINDOW_NAVMESH: &str = "window.navmesh";
+
+/// The server's live animal AI for a map: build 26139947's prefab data, the entry's
+/// [`WINDOW_NAVMESH`] else `out/nav/<map>.navmesh` (tools/map-sav.sh), the install's
+/// libRustNative (`RSF_RUSTNATIVE` overrides). The brains' trace goes to `<last>/aitrace.jsonl`
+/// (`replay aicmp`).
+fn ai_args(map: &str, dir: &std::path::Path, last: &std::path::Path) -> String {
+    let own = dir.join(WINDOW_NAVMESH);
+    let nav = if own.is_file() { own.display().to_string() } else { format!("out/nav/{}.navmesh", map.trim_end_matches(".map")) };
     let lib = std::env::var("RSF_RUSTNATIVE").unwrap_or_else(|_| "/srv/agents/work/rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so".into());
     let trace = last.join("aitrace.jsonl");
     format!("+rsf.ai data/ai/prefabs-26139947.jsonl +rsf.navmesh {nav} +rsf.rustnative {lib} +rsf.ai.live 1 +rsf.ai.trace {} ", trace.display())
@@ -38,7 +44,7 @@ pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outc
     mods.push_str(&format!("+rsf.randlog {} {server} ", last.join("randlog.jsonl").display()));
     // RSF_REGRESS_LIVE_ANIMALS: a trial of the live AI on every entry
     if e.replay.live_animals || std::env::var_os("RSF_REGRESS_LIVE_ANIMALS").is_some() {
-        mods.push_str(&ai_args(&e.replay.map, &last));
+        mods.push_str(&ai_args(&e.replay.map, &dir, &last));
     }
     let exe = std::env::current_exe().map_err(|err| err.to_string())?;
     let mut cmd = Command::new(exe);

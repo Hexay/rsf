@@ -91,6 +91,19 @@ impl Agent {
         true
     }
 
+    /// Not vanilla: `warp` to `pos`, then the same destination re-pathed with the movement
+    /// params the state set (a window's restore moves a mid-walk animal to its saved pose).
+    pub fn relocate(&mut self, nav: &NavMesh, pos: V3, time: f32) {
+        let dest = self.following.then(|| self.destination());
+        let kept = (self.desired, self.acceleration, self.deceleration, self.auto_braking, self.stopping_override);
+        self.warp(nav, pos);
+        if let Some(d) = dest
+            && self.set_destination(nav, d, time)
+        {
+            (self.desired, self.acceleration, self.deceleration, self.auto_braking, self.stopping_override) = kept;
+        }
+    }
+
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.SetDestination
     pub fn set_destination(&mut self, nav: &NavMesh, target: V3, time: f32) -> bool {
         if self.following && math::approx_eq(self.path.destination(), target) {

@@ -11,7 +11,7 @@ use super::entry::{self, Entry, Replay};
 use super::{flag, outcome, parse_flags, run};
 
 /// Copied when present; the first two are required.
-const FILES: [&str; 7] = [
+const FILES: [&str; 8] = [
     "tap.jsonl",
     "window.sav",
     "rand.jsonl",
@@ -19,6 +19,7 @@ const FILES: [&str; 7] = [
     crate::statediff::VANILLA_END,
     crate::server::CLANS_DB,
     "window.clans.db-wal",
+    run::WINDOW_NAVMESH,
 ];
 
 pub fn pin(args: &[String]) -> Result<(), String> {

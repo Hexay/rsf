@@ -1,9 +1,47 @@
-# AI port handover (branch fix-ai5, worktree /srv/agents/work/rf-ai5)
+# AI port handover (branch fix-ai6, worktree /srv/agents/work/rf-ai6)
 
 Task: port the Gen2 animal AI decision layer exactly (research/porting-plan.md system 7).
 State, oracles, boundary, server wiring: docs/server/AI.md. Recon: research/ai/*.md.
 
-## Why live animals wander differently (fix-ai5)
+## Roam destinations (fix-ai6)
+
+Entry `ai6-roam` (repro animals.txt, new tap): aicmp 79/119 vanilla state entries ±0.5 s,
+35/39 roam destinations < 1 cm (ai5-roam-warm was 29/163, 0/16). The draws were never the
+problem: ours consumed vanilla's tagged `TrySetRoamDestination`/`SampleConnectedPositions` calls
+state for state. Causes, all fixed:
+
+1. **Home.** The server took `State_Roam.spawnPosition` from the prefab record (the probed
+   oracle animal's spawn near the origin), so every animal was "away from home" and scored
+   candidates toward (−50, −40). prefab::load drops it; HerdTap's `gen2_state` now records
+   `home` (vanilla's real one, set at the animal's first roam) and restore sets it.
+2. **Navmesh.** Vanilla builds the navmesh at boot; ours' `out/nav` one differs enough to move
+   `FindDonutPointsInCircle` results. Repro windows now copy the identity's `.navmesh` as
+   `window.navmesh` (botfarm `copy_navmesh`), `regress pin` pins it and live runs use it.
+3. **Restore of a moving agent.** `warp` resets the path and desired speed, so restored roams
+   stood still forever; and jumping to the window's first pose put ours ~1 s ahead. Restore now
+   walks the agent over vanilla's recorded frames (`frames` clock) from the entry to the save.
+4. **Prefab states missing:** no class had a `Sleep` record, Chicken no `Idle` → those states
+   never ended. Merged from a warm-vanilla probe capture (`data/vector-probes/ai-states.toml`,
+   `ai-prefab-states <probe.jsonl> data/ai/prefabs-26139947.jsonl`). Still missing: PolarBear
+   Sleep, Bear/PolarBear Flee, Boar/Stag Chase/Attack, Dead for bear/boar/stag/polar bear.
+5. **Water.** `IsInWater` ignored the ocean (chickens picked points 0.3 m under sea level):
+   `TerrainLayers::water_level` = vanilla's `GetWaterLevel` (shared with populate).
+
+Left on ai6-roam: 26105's restored first roam (Chicken, after which it drifts), 27821's 5th roam
+(9 m), and Flee/Chase entries (below).
+
+## Flee (fix-ai6, not finished)
+
+Vanilla 26091/27820 (Boar/Stag) were already in `Flee` when the window opened; ours restored them
+without a target, so the Flee failed at once. HerdTap now writes `other` = the senses' target at
+each entry and restore sets it, but no window was captured with that tap yet (tap-bin
+`out/tap-bin/ai6` has it). Next: capture with it (`data/repro/animals.txt`, `hunt.txt`) and
+check aicmp's Flee entries; 26072 (vanilla Chase/Attack at 4 s, ours none) is a sight/target gap.
+Death clips: `data/repro/hunt.txt` (`template shoot`) killed only chickens: the revolver reload
+is rejected (ReloadHack), so one magazine per run. A bear/boar/stag kill needs a better weapon
+(give + a template that reloads) or several runs.
+
+## Why live animals wander differently (fix-ai5, superseded in part above)
 
 Tool: live regress runs write `aitrace.jsonl`; `replay aicmp <last-dir>` compares it with the
 window's vanilla (AI.md § Trace and mid-life restore). Findings, in order of weight:

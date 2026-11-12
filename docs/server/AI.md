@@ -109,8 +109,14 @@ roams elsewhere than vanilla's animal.
   RandTap records the Gen2 draw sites tagged `ent`; draws.rs keys them per animal and the brain
   ticks inside `rand::with_scope(uid)`, so cross-animal tick order does not matter.
 - Restore (`brain/restore.rs`): an animal's last entry before the start save is re-entered from
-  its pose with its `s0` (`Host::forced`), FSM clock at the entry; the agent returns to the
-  current pose and re-paths to the same destination.
+  its pose with its `s0` (`Host::forced`), roam `home` and senses target (`other`), FSM clock at
+  the entry; a moving agent then walks vanilla's recorded frames up to the save (without frames:
+  jumps to the current pose and re-paths, `Agent::relocate`).
+- Navmesh: vanilla builds its own at boot, and donut sampling differs on another one. Repro
+  windows copy it as `window.navmesh`; `regress pin` pins it and live runs load it (else
+  `out/nav/<map>.navmesh`).
+- Prefab states the oracle capture lacked (Sleep, Chicken Idle) come from a warm-vanilla probe
+  capture: `data/vector-probes/ai-states.toml` → `ai-prefab-states` (research/ai-handover.md).
 - `rsf.ai.live`: an animal spawned inside the window drops its pins when its brain attaches
   (`puppet::release`).
 

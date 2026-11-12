@@ -25,6 +25,8 @@ pub struct Tick {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub target: Option<[u32; 3]>,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub home: Option<[u32; 3]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub max: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unsaved: Option<[u32; 3]>,
