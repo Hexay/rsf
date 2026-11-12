@@ -230,6 +230,34 @@ each `DoCollisionDamage` (clock `car_damage`: vehicle, hitEntity, damage), RandT
 module split and propagation, module Hurt, engine-part wear (hunt-16: the v8 engine parts' condition
 in 7 windows). Captures before 2026-11-11 have no records: those parts stay as loaded.
 
+## Engines and fuel (`engine/`, crate `rsf-vehicle`)
+
+The logic is engine-free in `crates/rsf-vehicle` and vector-checked (`task vectors`; probes
+`data/vector-probes/vehicles.toml`, scenario `data/scenarios/vehicles.txt` driven through the tap's
+`rsf.input <player> <buttons> [mouseDx]`, `rsf.fuel <vehicle> <n>`, `rsf.dumpveh`):
+`EntityFuelSystem` (HasFuel's 1–2 s cached check, a `Random.Range` draw; TryUseFuel's fractional
+`pendingFuel`; a use-up resets the check), the `VehicleEngineController` state machine as its owners
+run it (the generic can't be probed: Off → `Reserved1` + `FinishStartingEngine` after
+`engineStartupTime` → `On`; `CheckEngineState` stops it without driver, fuel, or when waterlogged),
+`PlayerServerInput` of ModularCar / Bike / Snowmobile (steer, throttle, brake, handbrake, Bike's
+`Reserved6`/`Reserved8` sprint/duck flags, the bell, start on a press), engine requirements and
+`EngineStartFailed`, ModularCar's input getters / RefreshEngineState / TickFuel /
+GetMaxDriveForce, `VehicleModuleEngine` perf fractions and fuel rate. Mono rounds float sums from
+double: the ports compute in f64 and store f32.
+
+Server (`engine/`): fuel-powered Bike and Snowmobile only — an `Engine` component (the model) from
+truth `EngineFields`, input from the mounted driver's `serverInput`, fuel burn + `CheckEngineState`
+on the 1/16 s grid in net id order, the `FinishStartingEngine` invoke. HasFuel draws from a
+per-site stream. Gaps: modular cars (need `EngineStorage.RefreshLoadoutData`: parts' `isUsable` and
+boosts), human-powered bikes (`HumanFuelSystem`: calories), Bike bunnyhop; waterlogging tests the
+vehicle's origin (truth has only the `WaterloggedPoint` transform's name — extract its local
+position); throttle/steer in `UpdateClients` still send resting values.
+
+Physics boundary (kept pinned): WheelCollider / `CarPhysics` drive forces, rigid bodies, buoyancy,
+`ProcessCollision` impulses, `GetSpeed` (the pinned track's velocity on forward). Porting the
+PhysX vehicle SDK is research/physx-stage14-vehicles.md (~6000 lines, S14a–g) — the engine-free
+layer above feeds it unchanged when it lands.
+
 ## Not ported (and why)
 
 - Deep-sea RHIBs (`rhib.deepsea`): their `rhibaidriver` child is a `BoatAI` (patrol, coordination,
@@ -239,8 +267,7 @@ in 7 windows). Captures before 2026-11-11 have no records: those parts stay as l
   a window that opens it) are not.
 
 - No data in batch-2/3 (no `EngineStartFailed`, `CLIENT_Fire` or `CLIENT_Attack` in vanilla's
-  captures; every vehicle that died outside the helicopters was an admin `entid kill`): engines
-  and fuel burn (`PlayerServerInput` driving, `VehicleEngineController`), collision damage
+  captures; every vehicle that died outside the helicopters was an admin `entid kill`): collision damage
   (`DoCollisionDamage`), deaths of non-helicopter vehicles, the catapult's `SERVER_WantsFire`
   (projectiles), the ram's `ScanEntities` / `OnRamImpact` (needs `damagePoint`, not in the truth
   dump). The ram door's fall (0.55 s to `openBounceEffect`, from one recording) and its local

@@ -161,6 +161,7 @@ tasks:
       - 'cargo test -q -j 4 -p rsf-io --test vectors -- --nocapture {{.CLI_ARGS}}'
       - 'cargo test -q -j 4 -p rsf-farm --test vectors -- --nocapture {{.CLI_ARGS}}'
       - 'cargo test -q -j 4 -p rsf-deploy --test vectors -- --nocapture {{.CLI_ARGS}}'
+      - 'cargo test -q -j 4 -p rsf-vehicle --test vectors -- --nocapture {{.CLI_ARGS}}'
       - 'cargo test -q -j 4 -p rsf-ai -- --nocapture {{.CLI_ARGS}}'
 
   vectors:capture:

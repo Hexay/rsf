@@ -1,0 +1,214 @@
+# Vector probes for vehicle engines and fuel (docs/net/PROBES.md § Vectors; docs/server/VEHICLES.md
+# § Engines and fuel): EntityFuelSystem, the VehicleEngineController state machine as its owners run
+# it (the generic controller itself can't be patched), driver input per family, VehicleModuleEngine's
+# performance and fuel rate. Graph: the vehicle, its children (modules, seats, storages, fuel tank),
+# the fuel tank through the fuel system, a player's seat. Leaves: GetSpeed (physics), WaterLevel.Test,
+# HasDriver/IsDriver. data/scenarios/vehicles.txt drives the input (`rsf.input`). Caps are low: the
+# per-fixed-step getters run thousands of times. Run: SYSTEM=vehicles FRAMES=3200
+# TAP_BIN=out/tap-bin/veh RSF_PROBE_MAX_MB=3000 tools/locked.sh vanilla sh tools/vectors-run.sh.
+
+[[probe]]
+fn = "ModularCar.PlayerServerInput"
+state = ["flags", "prefabID", "IsDestroyed", "parentEntity.uid", "children", "lifestate", "_health", "_maxHealth",
+  "engineController.FuelSystem.pendingFuel", "engineController.FuelSystem.nextFuelCheckTime",
+  "engineController.FuelSystem.cachedHasFuel", "engineController.FuelSystem.fuelStorageInstance.uid",
+  "engineController.engineStartupTime", "engineController.engineStartingFlag", "engineController.waterloggedPoint.position",
+  "inventory.itemList.*.amount", "inventory.itemList.*.info.itemid", "inventory.itemList.*.info.stackable",
+  "inventory.itemList.*.position", "allowedItem.itemid", "allowedItem.stackable",
+  "driverSeatInputs.Keys.*", "driverSeatInputs.Values.*.steerInput", "driverSeatInputs.Values.*.steerMod",
+  "driverSeatInputs.Values.*.throttleInput", "driverSeatInputs.Values.*.brakeInput",
+  "driverSeatInputs.Values.*.handbrakeInput", "lastEngineOnTime", "lastSetEngineState",
+  "_steer", "_throttle", "_brake", "timeSinceLastUsed", "timeSinceBellDing", "idleFuelPerSec", "maxFuelPerSec",
+  "poweredBy", "hasBell", "hasBunnyhop",
+  "IsUsable", "PerformanceFractionAcceleration", "PerformanceFractionTopSpeed", "PerformanceFractionFuelEconomy",
+  "OverallPerformanceFraction", "engine.engineKW", "engine.idleFuelPerSec", "engine.maxFuelPerSec", "healthFraction",
+  "mountPoints.*.isDriver", "mountPoints.*.mountable", "isUsable", "accelerationBoostPercent", "topSpeedBoostPercent",
+  "fuelEconomyBoostPercent", "mounted.uid", "_mounted"]
+graph = ["children", "parentEntity.uid", "engineController.FuelSystem.fuelStorageInstance.uid", "fuelStorageInstance.uid",
+  "mounted.uid"]
+watch = ["inputState.current.buttons", "inputState.previous.buttons", "inputState.current.mouseDelta"]
+statics = ["UnityEngine.Time.fixedDeltaTime"]
+clock = true
+rng = true
+invokes = true
+cap = 20
+
+[[probe]]
+fn = "Bike.PlayerServerInput"
+like = "ModularCar.PlayerServerInput"
+watch = ["inputState.current.buttons", "inputState.previous.buttons", "inputState.current.mouseDelta"]
+cap = 20
+
+[[probe]]
+fn = "Snowmobile.PlayerServerInput"
+like = "ModularCar.PlayerServerInput"
+watch = ["inputState.current.buttons", "inputState.previous.buttons", "inputState.current.mouseDelta"]
+cap = 20
+
+[[probe]]
+fn = "ModularCar.MeetsEngineRequirements"
+like = "ModularCar.PlayerServerInput"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "Bike.MeetsEngineRequirements"
+like = "ModularCar.PlayerServerInput"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "Snowmobile.MeetsEngineRequirements"
+like = "ModularCar.PlayerServerInput"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "ModularCar.OnEngineStartFailed"
+like = "ModularCar.PlayerServerInput"
+cap = 100
+
+[[probe]]
+fn = "Bike.OnEngineStartFailed"
+like = "ModularCar.PlayerServerInput"
+cap = 100
+
+[[probe]]
+fn = "Snowmobile.OnEngineStartFailed"
+like = "ModularCar.PlayerServerInput"
+cap = 100
+
+[[probe]]
+fn = "ModularCar.GetMaxDriveForce"
+like = "ModularCar.PlayerServerInput"
+ret = true
+cap = 4
+
+[[probe]]
+fn = "ModularCar.HasAnyWorkingEngines"
+like = "ModularCar.PlayerServerInput"
+ret = true
+cap = 6
+
+[[probe]]
+fn = "ModularCar.TickFuel"
+like = "ModularCar.PlayerServerInput"
+cap = 10
+
+[[probe]]
+fn = "ModularCar.RefreshEngineState"
+like = "ModularCar.PlayerServerInput"
+ret = true
+cap = 100
+
+[[probe]]
+fn = "ModularCar.OnFlagsChanged"
+like = "ModularCar.PlayerServerInput"
+cap = 100
+
+[[probe]]
+fn = "ModularCar.GetThrottleInput"
+like = "ModularCar.PlayerServerInput"
+ret = true
+cap = 6
+
+[[probe]]
+fn = "ModularCar.GetBrakeInput"
+like = "ModularCar.PlayerServerInput"
+ret = true
+cap = 4
+
+[[probe]]
+fn = "ModularCar.GetSteerInput"
+like = "ModularCar.PlayerServerInput"
+ret = true
+cap = 4
+
+[[probe]]
+fn = "ModularCar.GetHandbrakeInput"
+like = "ModularCar.PlayerServerInput"
+ret = true
+cap = 4
+
+[[probe]]
+fn = "ModularCar.GetFuelFraction"
+like = "ModularCar.PlayerServerInput"
+ret = true
+cap = 4
+
+[[probe]]
+fn = "VehicleModuleEngine.VehicleFixedUpdate"
+like = "ModularCar.PlayerServerInput"
+cap = 10
+
+[[probe]]
+fn = "VehicleModuleEngine.RefreshPerformanceStats"
+like = "ModularCar.PlayerServerInput"
+cap = 100
+
+[[probe]]
+fn = "VehicleModuleEngine.OnEngineStateChanged"
+like = "ModularCar.PlayerServerInput"
+cap = 100
+
+[[probe]]
+fn = "VehicleModuleEngine.GetMaxDriveForce"
+like = "ModularCar.PlayerServerInput"
+ret = true
+cap = 4
+
+[[probe]]
+fn = "EntityFuelSystem.HasFuel"
+like = "ModularCar.PlayerServerInput"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "EntityFuelSystem.TryUseFuel"
+like = "ModularCar.PlayerServerInput"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "EntityFuelSystem.GetFuelAmount"
+like = "ModularCar.PlayerServerInput"
+ret = true
+cap = 4
+
+[[probe]]
+fn = "EntityFuelSystem.GetFuelFraction"
+like = "ModularCar.PlayerServerInput"
+ret = true
+cap = 4
+
+[[probe]]
+fn = "EntityFuelSystem.AddFuel"
+like = "ModularCar.PlayerServerInput"
+cap = 50
+
+[[probe]]
+fn = "EntityFuelSystem.RemoveFuel"
+like = "ModularCar.PlayerServerInput"
+cap = 50
+
+# Leaves: the port asks the engine, the vector answers from these records.
+[[probe]]
+fn = "GroundVehicle.GetSpeed"
+overrides = true
+ret = true
+cap = 400
+
+[[probe]]
+fn = "WaterLevel.Test"
+ret = true
+cap = 400
+
+[[probe]]
+fn = "BaseVehicle.HasDriver"
+ret = true
+cap = 400
+
+[[probe]]
+fn = "BaseVehicle.IsDriver"
+ret = true
+cap = 400

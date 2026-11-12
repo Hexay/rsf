@@ -11,6 +11,7 @@ pub mod death;
 pub mod dismount;
 pub mod dismount_pos;
 pub mod dpv;
+pub mod engine;
 pub mod fire_projectile;
 pub mod horse_inventory;
 pub mod hurt;
@@ -126,6 +127,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     horse_inventory::server_init(world, e);
     mounted_weapon::server_init(world, e);
     modular_car::server_init(world, e);
+    engine::server_init(world, e);
     let Some(info) = world.resource::<Prefabs>().get(net.prefab_id) else { return };
     let rowboat = info.is("MotorRowboat");
     if info.is("BaseVehicle") {
@@ -212,12 +214,13 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut rsf_proto::gener
     vine::save(world, e, msg);
 }
 
-/// port: BasePlayer.OnReceiveTick's `GetMounted().PlayerServerInput(serverInput, this)` — the
-/// vehicle's own input (`BaseVehicleSeat`) is not ported; a gun aims.
+/// port: BasePlayer.OnReceiveTick's `GetMounted().PlayerServerInput(serverInput, this)` — a gun
+/// aims; a ported family's driver drives (`engine`).
 #[crate::probe::hit]
 pub fn player_server_input(world: &mut World, player: Entity) {
     let Some(seat) = world.get::<Mounted>(player).map(|m| m.seat) else { return };
     ballista::player_server_input(world, player, seat);
+    engine::player_server_input(world, player, seat);
 }
 
 /// port: BasePlayer.ScaleDamage's `GetMounted().ScaleDamageForPlayer(this, info)` — only the siege

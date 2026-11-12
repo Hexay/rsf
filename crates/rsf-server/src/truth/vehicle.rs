@@ -49,6 +49,8 @@ pub struct VehicleFields {
     pub gun: Option<super::ballista_fields::GunFields>,
     pub clip: SeatClip,
     pub dismount: Dismount,
+    /// Engine and fuel fields (`truth::vehicle_engine`).
+    pub engine: Option<super::vehicle_engine::EngineFields>,
 }
 
 /// `BaseMountable` / `BaseVehicle` dismount fields (`vehicle::dismount_pos`).
@@ -188,5 +190,6 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
         gun: super::ballista_fields::parse(v, chain),
         clip: seat_clip(v),
         dismount: dismount(v),
+        engine: super::vehicle_engine::parse(v, chain),
     })
 }
