@@ -50,7 +50,7 @@ static PxMaterial* material_of(RsfWorld* w, const RsfShape& s) {
 
 // Unity MeshColliderCookingOptions: 2 CookForFasterSimulation, 4 EnableMeshCleaning,
 // 8 WeldColocatedVertices, 16 UseFastMidphase. Bit 31 (ours) = BV33 even with UseFastMidphase.
-static PxCookingParams cooking_params(uint32_t unity) {
+PxCookingParams rsfpx_cooking_params(uint32_t unity) {
     PxCookingParams p{PxTolerancesScale()};
     bool bv4 = (unity & 16) && !(unity & 0x80000000u);
     p.midphaseDesc.setToDefault(bv4 ? PxMeshMidPhase::eBVH34 : PxMeshMidPhase::eBVH33);
@@ -101,7 +101,7 @@ static PxShape* shape_of(RsfWorld* w, const RsfShape& s) {
         d.triangles.count = s.ntris;
         d.triangles.stride = sizeof(uint32_t) * 3;
         d.triangles.data = s.tris;
-        w->cooking->setParams(cooking_params(s.cook_flags));
+        w->cooking->setParams(rsfpx_cooking_params(s.cook_flags));
         PxTriangleMesh* tm = w->cooking->createTriangleMesh(d, w->physics->getPhysicsInsertionCallback());
         if (!tm) return nullptr;
         if (s.mesh_key) w->meshes[s.mesh_key] = tm;

@@ -141,18 +141,7 @@ fn sphere_cast(world: &World, origin: PVec3, dir: PVec3, radius: f32, max: f32, 
         return None;
     }
     let phys = world.get_resource::<crate::physics::Physics>()?;
-    let hit = phys.world.spherecast(origin, dir, radius, max, &rsf_physics::QueryFilter::mask(mask));
-    let b = |v: PVec3| [v.x.to_bits(), v.y.to_bits(), v.z.to_bits()];
-    tracing::debug!(
-        "cast f{} {:?} {:?} {:#x} {:#x} {mask:#x} -> {:?}",
-        world.resource::<crate::sim::SimTime>().frame,
-        b(origin),
-        b(dir),
-        radius.to_bits(),
-        max.to_bits(),
-        hit.as_ref().map(|h| (h.distance.to_bits(), b(h.point), b(h.normal), h.layer, h.collider, h.triangle))
-    );
-    hit
+    phys.world.spherecast(origin, dir, radius, max, &rsf_physics::QueryFilter::mask(mask))
 }
 
 /// port: PatrolHelicopterAI.TerrainPushback

@@ -14,6 +14,7 @@ for f in stringpool.json entities.json building.json; do
 done
 
 colliders=out/physics/$build/colliders4.bin
+bv4=out/physics/$build/colliders4.bv4
 # `task physics:scene` (boots vanilla per world): the road meshes no bundle holds.
 scenes="out/m2-$build/proceduralmap.1000.12345.289.map=out/physics/$build/scene.1000.12345.txt
 out/m2-$build-2000/proceduralmap.2000.2026.289.map=out/physics/$build/scene.2000.2026.txt"
@@ -62,6 +63,13 @@ if ! fresh "$colliders"; then
   made "$colliders"
 fi
 
+# PhysX's cooked BV4 trees: mesh sphere sweeps visit triangles in their order (docs/physics/PHYSICS.md).
+if ! fresh "$bv4" || [ "$colliders" -nt "$bv4" ]; then
+  step "$bv4"
+  cargo run -q --release -j 4 -p rsf-physx --bin bv4-bake -- --library "$colliders" --out "$bv4" || die "bv4-bake failed"
+  made "$bv4"
+fi
+
 if ! fresh "$placement" "$combat"; then
   step "$placement" "$combat"
   placebake --building "$truth/building.json" --out "$placement" --combat-out "$combat" | cut -c1-300
@@ -106,7 +114,7 @@ fi
 
 echo "--- artifacts"
 status=0
-for f in "$colliders" "$placement" "$extra" "$combat" "$explosives" "$corpses" "$climate" "$unsaved" "$grid"; do
+for f in "$colliders" "$bv4" "$placement" "$extra" "$combat" "$explosives" "$corpses" "$climate" "$unsaved" "$grid"; do
   if [ -s "$f" ]; then
     printf '%-64s %12s bytes\n' "$f" "$(stat -c %s "$f")"
   else

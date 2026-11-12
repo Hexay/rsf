@@ -17,6 +17,10 @@ rsf-physics = { path = "../rsf-physics" }
 cc = { version = "1", features = ["parallel"] }
 
 [[bin]]
+name = "bv4-bake"
+path = "src/bin/bv4_bake.rs"
+
+[[bin]]
 name = "drop-spike"
 path = "src/bin/drop_spike.rs"
 

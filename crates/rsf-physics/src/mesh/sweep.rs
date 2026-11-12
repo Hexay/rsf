@@ -8,7 +8,7 @@ use super::TriMesh;
 use super::raycast::MeshHit;
 use super::sweep_scaled::{scaled_basis, sweep_sphere_scaled};
 use super::sweep_tri::{normalize, sphere_impact, sweep_sphere_vs_tri};
-use crate::math::physx::{mat33_from_quat, quat_normalized};
+use crate::math::physx::{mat33_from_quat, mat33_padded, quat_normalized};
 use crate::math::px_query::{center_extents, scene_clip};
 use crate::math::{Quat, Vec3, v3};
 
@@ -29,8 +29,8 @@ pub(crate) fn keep(dist: f32, align: f32, best: f32, best_align: f32, max: f32) 
 
 /// `Gu::computeBounds` of the mesh shape (`transformNoEmptyTestV` of the cooked local bounds):
 /// world `(min, max)`.
-fn world_bounds(mesh: &TriMesh, position: Vec3, rotation: Quat, scale: Vec3) -> (Vec3, Vec3) {
-    let r = mat33_from_quat(quat_normalized(rotation));
+pub(super) fn world_bounds(mesh: &TriMesh, position: Vec3, rotation: Quat, scale: Vec3) -> (Vec3, Vec3) {
+    let r = mat33_padded(quat_normalized(rotation));
     let m = if scale.x.to_bits() == 1f32.to_bits() && scale.y.to_bits() == 1f32.to_bits() && scale.z.to_bits() == 1f32.to_bits() {
         r
     } else {
@@ -97,32 +97,43 @@ pub fn sweep_sphere_physx(
         None => (center, dir),
     };
 
-    let mut candidates = Vec::new();
-    mesh.bvh().ray(local_o, local_d, max, radius, |i, _| {
-        candidates.push(i);
-        None
-    });
-    candidates.sort_unstable();
-
-    let (mut best, mut best_align, mut stabbed) = (f32::MAX, 2.0f32, None);
-    for i in candidates {
-        let tri = mesh.triangle(i);
+    // `triSphereSweep`: (best, best alignment, kept (distance, triangle)).
+    let mut state = (f32::MAX, 2.0f32, None);
+    let mut test = |tri: [Vec3; 3], i: u32, stabbed_out: &mut f32| {
+        let (best, best_align, stabbed) = &mut state;
         let mut normal = (tri[1] - tri[0]).cross(tri[2] - tri[0]);
         if normal.dot(local_d) > 0.0 {
-            continue;
+            return false;
         }
         normalize(&mut normal);
-        let Some(dist) = sweep_sphere_vs_tri(&tri, normal, local_o, radius, local_d) else { continue };
+        let Some(dist) = sweep_sphere_vs_tri(&tri, normal, local_o, radius, local_d) else { return false };
         let align = -normal.dot(local_d).abs();
-        if keep(dist, align, best, best_align, max) {
-            stabbed = Some((dist, i));
-            best = best.min(dist);
-            best_align = align;
+        if keep(dist, align, *best, *best_align, max) {
+            *stabbed = Some((dist, tri, i));
+            *stabbed_out = dist;
+            *best = best.min(dist);
+            *best_align = align;
+        }
+        false
+    };
+    match mesh.bv4() {
+        Some(b) => b.sweep(local_o, local_d, v3(radius, radius, radius), max, |i, s| test(b.triangle(i), b.remap[i as usize], s)),
+        None => {
+            let mut candidates = Vec::new();
+            mesh.bvh().ray(local_o, local_d, max, radius, |i, _| {
+                candidates.push(i);
+                None
+            });
+            candidates.sort_unstable();
+            let mut unused = max;
+            for i in candidates {
+                test(mesh.triangle(i), i, &mut unused);
+            }
         }
     }
 
-    let (t, triangle) = stabbed.filter(|&(t, _)| t != 0.0)?;
-    let tri = mesh.triangle(triangle).map(|v| match world {
+    let (t, tri, triangle) = state.2.filter(|&(t, _, _)| t != 0.0)?;
+    let tri = tri.map(|v| match world {
         // `PxMat44::transform`: the columns scaled and summed, then the translation.
         Some(([c0, c1, c2], p)) => c0 * v.x + c1 * v.y + c2 * v.z + p,
         None => v,

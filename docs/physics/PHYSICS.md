@@ -156,21 +156,31 @@ within 1 cm, 10.94 % bit-exact (4.18 % before lossyScale); `GetHeight` 100 %, `G
 
 ### Sphere sweeps (siege `MoveMountAnchor`, mortar `DoMovement`)
 
-**Meshes (non-convex): ported, bit-exact.** `mesh::sweep_sphere_physx` transcribes
-`sweepCapsule_MeshGeom_BV4`. At bitwise unit scale it runs BV4's sphere path: `setupWorldMatrix`,
-`triSphereSweep`/`keepTriangle` per triangle in index order, then `computeImpactDataT` in world
-space. At any other scale, including a `lossyScale` a few ulps off 1, it runs the callback path
-(`mesh/sweep_scaled.rs`: world triangles through `pose * scale`, `sweepSphereTriangle`).
-Validation (2026-11-05, hunt-7):
-- 70,000 random queries against PhysX 4.1 built from source (`-msse2 -mno-fma
-  -ffp-contract=off`, every triangle visited): all agree. Diff a set with
-  `rsf-physics sweep-check`.
-- The harness only matches with the game's pairwise quaternion normalisation
-  (`math::physx::quat_normalized`).
-- `tests/golden_sweep.rs` pins one case per contact kind, plus a vanilla anchor cast (s12).
-- The scaled path is checked against vanilla's probes only (4 guns). Its initial-overlap test uses
-  `closestPtPointTriangle2` where PhysX uses `closestPtPointTriangle`, which only matters at the
-  overlap boundary.
+**Meshes (non-convex): ported, bit-exact** (2026-11-12). `mesh::sweep_sphere_scene` is the scene
+layer (`GeomQueryAny::geomHit` clip, as for terrain below) around `mesh::sweep_sphere_physx`, which
+transcribes `sweepCapsule_MeshGeom_BV4`:
+- bitwise unit scale: BV4's sphere path (`setupWorldMatrix`, `triSphereSweep`/`keepTriangle`,
+  `computeImpactDataT` in world space);
+- any other scale, including a `lossyScale` a few ulps off 1: the callback path
+  (`mesh/sweep_scaled.rs`: `computeSweepData`'s mesh-space box sweep, world triangles through
+  `pose * scale`, `sweepSphereTriangle`, the stab distance shrunk by `distCoef`).
+- Order matters (ties, `keepTriangle`'s epsilon): both walk PhysX's cooked BV4 tree
+  (`mesh/bv4.rs`, quantized swizzled nodes, `BV4_SLABS_SORT` ordered traversal with
+  `_mm_rcp_ps`). The trees come from cooking each library mesh through PhysX 4.1.2 as Unity does:
+  `task physics:bv4` → `colliders4.bv4` beside `colliders4.bin` (`ColliderLibrary::load`
+  attaches it; meshes keyed by vertex/index hash). Without it (25675327 data) sweeps fall back to
+  index order over our own BVH, which is not exact on ties.
+- World bounds (the clip) use `Gu::computeBounds`' SSE `QuatGetMat33V` diagonal
+  (`math::physx::mat33_padded`) over the cooked local bounds; vertices use scalar `PxMat33`.
+- Static poses go through the game's pairwise quaternion normalisation
+  (`math::physx::quat_normalized`). The source-built PhysX sums sequentially, so for about half
+  the meshes it stores other bits; `mesh-sweep-check` skips those (it says how many).
+
+Oracle: `rsf-physx`'s `mesh-sweep-check [--parts P --n N]` (`UNIT=1` for unit-scale meshes)
+sweeps random spheres at World-layer meshes of the 26139947 map through PhysX 4.1.2 and ours:
+21,600 scaled + 13,600 unit queries, 0 differences in hit/miss, distance, point or normal (face
+indices are post-cook, not compared).
+`tests/golden_sweep.rs` pins one case per contact kind plus a vanilla anchor cast (s12).
 
 **Capsules: ported** (`narrow::sphere_capsule`, `sweepCapsuleCapsule` with the sphere as a
 zero-length capsule). The capsule's ends must be PhysX's (`library/place.rs`): axis =

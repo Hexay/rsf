@@ -97,3 +97,6 @@ struct RsfWorld {
 bool rsfpx_contacts_on();
 void rsfpx_events_attach(RsfWorld* w);
 void rsfpx_events_detach(RsfWorld* w);
+
+// shim.cpp: PxCookingParams for Unity's MeshColliderCookingOptions bits.
+extern "C" physx::PxCookingParams rsfpx_cooking_params(uint32_t unity);
