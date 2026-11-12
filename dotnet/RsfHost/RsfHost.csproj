@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <!-- Only .NET 10 may be installed: run on the newest runtime. -->
+    <RollForward>Major</RollForward>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>RsfHost</AssemblyName>
+    <RootNamespace>RsfHost</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Oxide.Rust brings Oxide.CSharp/Core/Common, Roslyn and the stand-in into the output. -->
+    <ProjectReference Include="../oxide/Oxide.Rust/Oxide.Rust.csproj" />
+  </ItemGroup>
+
+</Project>

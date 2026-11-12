@@ -52,6 +52,7 @@ pub mod occlusion;
 pub mod parent;
 pub mod persist;
 pub mod physics;
+pub mod plugins;
 pub mod populate;
 pub mod privilege;
 pub mod probe;

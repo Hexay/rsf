@@ -122,6 +122,8 @@ pub struct ServerConfig {
     pub clans: crate::clans::ClanConvars,
     /// `rsf.randlog`, `rsf.randstack`, `rsf.canary` (`determinism`).
     pub determ: crate::determinism::DetermConvars,
+    /// `rsf.plugins`, `rsf.pluginhost` (`plugins`).
+    pub plugins: crate::plugins::PluginConvars,
 }
 
 impl ServerConfig {
@@ -174,6 +176,7 @@ impl ServerConfig {
             rcon: Default::default(),
             clans: Default::default(),
             determ: Default::default(),
+            plugins: Default::default(),
         }
     }
 
@@ -264,6 +267,7 @@ impl ServerConfig {
                 k if crate::clans::ClanConvars::owns(k) => cfg.clans.set(k, &value).map_err(|e| bad(&e))?,
                 k if crate::animal::brain::AiConvars::owns(k) => cfg.ai.set(k, &value).map_err(|e| bad(&e))?,
                 k if crate::determinism::DetermConvars::owns(k) => cfg.determ.set(k, &value).map_err(|e| bad(&e))?,
+                k if crate::plugins::PluginConvars::owns(k) => cfg.plugins.set(k, &value).map_err(|e| bad(&e))?,
                 k if crate::admin::is_command(k) => cfg.startup.push(format!("{k} {value}")),
                 _ => return Err(format!("unknown setting {name}")),
             }

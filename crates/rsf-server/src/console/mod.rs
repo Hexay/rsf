@@ -87,11 +87,14 @@ impl Arg {
 }
 
 /// port: ConsoleSystem.RunWithResult — `None` when nothing ran (no such command, or not one this
-/// source may run); else the reply, "" for none. Player commands (they need the caller's player)
-/// first, then the admin commands, then the variables.
+/// source may run); else the reply, "" for none. Plugin commands first (`+rsf.plugins`), then
+/// player commands (they need the caller's player), then the admin commands, then the variables.
 #[crate::probe::hit]
 pub fn run(world: &mut World, source: &Source, line: &str) -> Option<String> {
     let arg = Arg::parse(source.clone(), line)?;
+    if let Some(reply) = crate::plugins::console(world, source, line) {
+        return Some(reply);
+    }
     let admin = source.is_admin(world);
     if let Source::Client(conn) = source
         && let Some(reply) = crate::conn::console::run_player(world, *conn, &arg, admin)
