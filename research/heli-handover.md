@@ -20,7 +20,13 @@ Branch `fix-events7` (from fix-events6), worktree `/srv/agents/work/rf-heli5`.
 - Terrain raycast is now PhysX-exact: strafe 77 → 170/314 (`RefreshTargetPosition` matches).
   Main, guns and flee unchanged; the reported regression was not one (scores equal the above).
 - Guns/strafe/flee share one origin: the static capsule sweep onto the harbor_2 pole (HELI.md Known
-  gaps). Flee also needs RandomDestroy in the bake (events-handover.md Next 1).
+  gaps).
+
+## Update (fix-events10)
+
+- The bake runs RandomDestroy/DestroyIfInMonumentNoBuildZone (`colliders5.bin`): flee 240 → 249.
+- Static capsule sweeps have PhysX's scene layer. The pole cast is now 1 ulp in pushVec; vanilla's
+  PhysX-Custom differs from 4.1.2 there (events-handover.md Next 1).
 
 ## Open
 

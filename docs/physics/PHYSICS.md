@@ -27,9 +27,9 @@ except two side lists: terrain-ignore volumes and Prevent_Building colliders (§
 
 ```
 rsf-physics bake --install C:\rust-builds\staging-26139947 --map out/m2-26139947/proceduralmap.1000.12345.289.map \
-    --stringpool out/truth/26139947/stringpool.json --out out/physics/26139947/colliders4.bin \
+    --stringpool out/truth/26139947/stringpool.json --out out/physics/26139947/colliders5.bin \
     --scene <map>=out/physics/26139947/scene.<size>.<seed>.txt …  # task physics:bake (after physics:scene)
-rsf-physics bench --map <map> --library out/physics/26139947/colliders4.bin
+rsf-physics bench --map <map> --library out/physics/26139947/colliders5.bin
 rsf-physics sample --map <map> --library <bin> --out probes.bin
 pwsh tools/physics-oracle.ps1 -Probes probes.bin -Answers answers.bin   # boots staging (background)
 SERVER_DIR=<install clone> tools/physics-oracle.sh probes.bin answers.bin   # Linux, under out/.vanilla.lock
@@ -72,8 +72,25 @@ logs `N world-generation` colliders). Re-dump per build and per world (both are 
 `task physics:bake` dumps' worlds: 1000/12345 (`out/m2-<build>/`) and 2000/2026 bigmap
 (`out/m2-<build>-2000/`, the botfarm/regress world).
 
-Format 04 (`WRLD`/`MATL`) is `colliders4.bin`: readers before it reject it, so 03's
-`colliders.bin` stays for branches that predate it.
+Format 05 (`DSTR`) is `colliders5.bin`; readers reject newer formats, so 04's `colliders4.bin`
+and 03's `colliders.bin` stay for branches that predate them. The `.bv4` sidecar is per file
+(`task physics:bv4`; 05's equals 04's).
+
+### Load-time destroys (`library/destroy.rs`)
+
+Prefab components that remove their GameObject's subtree in `Start`: `RandomDestroy`
+(`SeedRandom.Value(position.Seed(World.Seed + Seed)) ≤ Probability`) and
+`DestroyIfInMonumentNoBuildZone` (`IsBuildBlockedByMonument`: r 0.1 overlap with a
+Prevent_Building collider whose tag names a monument). The walk resolves `m_Script` for them and
+bakes, per prefab, each one's chain and the solid / ignore / prevent part indices under it
+(`DSTR`); `World.Seed` per `map_key` comes from the map file names given to the bake.
+`rsf_physics::map_placements` evaluates them; `from_map`, `scene-diff`, the rsf-physx oracles and
+the PhysX item cells all place map statics through it. `World.Spawn` spawns in 0.2 s wall-clock
+slices and `Start` runs after each, so a monument volume counts only for placements after it (m2:
+the lighthouse, placement 781, leaves pole 38's wires up as in vanilla). Not resolved:
+`autoFindMonument` tags (oil rigs, UW labs: no name baked). `scene-diff` 26139947: m2 ours-only
+101 → 23, bigmap 468 → 86, missing unchanged (45 / 104); what is left is other mechanisms (vine
+swinging trees, oil rig and harbor parts).
 
 ## Semantics worth knowing
 
@@ -177,7 +194,7 @@ transcribes `sweepCapsule_MeshGeom_BV4`:
 - Order matters (ties, `keepTriangle`'s epsilon): both walk PhysX's cooked BV4 tree
   (`mesh/bv4.rs`, quantized swizzled nodes, `BV4_SLABS_SORT` ordered traversal with
   `_mm_rcp_ps`). The trees come from cooking each library mesh through PhysX 4.1.2 as Unity does:
-  `task physics:bv4` → `colliders4.bv4` beside `colliders4.bin` (`ColliderLibrary::load`
+  `task physics:bv4` → `colliders5.bv4` beside `colliders5.bin` (`ColliderLibrary::load`
   attaches it; meshes keyed by vertex/index hash). Without it (25675327 data) sweeps fall back to
   index order over our own BVH, which is not exact on ties.
 - World bounds (the clip) use `Gu::computeBounds`' SSE `QuatGetMat33V` diagonal
@@ -210,11 +227,21 @@ layer-0 tube capsules: 582 later part after a turn, 3 earlier on a gun's first s
 turn, 1 unexplained; s19 has one first sweep that went to the later part); ties between
 entities or with statics keep the first hit, PhysX's pruner order there is unknown.
 
-Every library capsule takes this path (`Geom::Capsule { physx: true }`). Statics use their engine
+Every library capsule takes this path (`Geom::Capsule { physx: Some(_) }`). Statics use their engine
 lossyScale. Hand-built capsules keep the analytic ray-vs-inflated-capsule: the player
 (`entity/colliders.rs`) and a gun's rider (`ballista/collider.rs`). Their ends are not on PhysX's
-pose. **Known gap: static capsules are still not bit-exact.** The rest of this section is the
-evidence (2026-11-08, bigmap 2000/2026).
+pose. Library capsules keep PhysX's shape pose (`shape::PxSegment`: centre and
+`basis0 · halfHeight`), and their sweeps run the scene layer (`sweep_sphere_capsule_scene`): the
+capsule's `computeBounds` clip, and past `tnear > 10` the pose moved back along the sweep before
+`getCapsuleSegment` (as for terrain and meshes). Oracle `CAPS=1 mesh-sweep-check` (static
+capsules, PhysX 4.1.2): 21,952 hits, distance mismatches 16,395 → 1,549 (2026-11-12). Nearly all of
+the rest are direction-0 capsules: 4.1.2 puts p0 at `c + basis0·hh`, which is our high end. Swapping
+them gives 438 mismatches and matches 4.1.2 bit for bit on the heli's harbor_2 pole cast (17.661478),
+but vanilla's distance there is smaller still (≈17.66145; pushVec.y 1 → 2 ulp off, flee check
+249 → 240). So vanilla's PhysX-Custom build (UnityPlayer.so) is not 4.1.2 for this sweep, and the
+low-end p0 stays. Next step: disassemble its `sweepCapsuleCapsule`/`intersectRayCapsule`.
+**Known gap: static capsules are still not bit-exact against vanilla.** The rest of this section
+is the evidence (2026-11-08, bigmap 2000/2026, before the scene layer).
 
 - Probes: `sample --capsules`, 20,000 sweeps aimed at static capsules, r 0.05–0.3, from
   0.5–2 m off. Vanilla answered them through `PhysicsOracle`; its `answers.bin.caps` has one row

@@ -68,7 +68,7 @@ store; `math::unity`).
   f1872; the world check restores that save. Their colliders are compound shapes of the root
   Rigidbody (`entity::colliders::ROOT_BODY`, PHYSICS.md § Semantics).
 - Unity's native `Random` (`onUnitSphere`: wind) uses the platform libm: glibc on Linux captures.
-- Known gaps (2026-11-12; main 1855/2660, guns 151/166, strafe 170/314, flee 240/482):
+- Known gaps (2026-11-12; main 1855/2660, guns 151/166, strafe 170/314, flee 249/482):
   - h2 dumps 45–47: `destination.y` 1 ulp from `GetGroundInfo`'s ray onto a static mesh at
     (146.15, ·, −116.58); the PhysX 4.1.2 oracle agrees with ours. Transient (h2 matches again
     from dump 51).
@@ -77,18 +77,18 @@ store; `math::unity`).
     −303.38), origin bits equal. Same class as h2's: Unity's PhysX build vs the 4.1.2 source
     oracle. Dump 49 on is downstream (h1 then skims the sea).
   - Guns, strafe and flee checks all start at dump 2 from one `TerrainPushback` sphere sweep onto
-    the harbor_2 powerline pole's static CapsuleCollider: vanilla d ≈ 17.66145, ours 17.661465,
-    the 4.1.2 oracle 17.661478 (static capsule sweeps: PHYSICS.md gaps). pushVec.y 1 ulp, then
-    pos.y drifts. Guns (151/166): targets, bursts, damage and the bot's death match.
+    the harbor_2 powerline pole's static CapsuleCollider: vanilla d ≈ 17.66145, ours 17.661469,
+    the 4.1.2 oracle 17.661478. Cast bits: `42c801f6 418abd12 42702c83 3f52e051 3de71034 bf0e3e22
+    40a00000 42c30000 a10000`. pushVec.y is 1 ulp off, then pos.y drifts. Matching 4.1.2 is worse
+    (PHYSICS.md § Sphere sweeps, capsules). Guns (151/166): targets, bursts, damage and the bot's death match.
   - Strafe check (170/314, was 77 before the bit-exact terrain ray): `RefreshTargetPosition`
     now matches (x 130.0000153); the rest is the pole drift (≤ 0.1 mm) and rockets' y ulps
     downstream of it. Open: the cover box dies in rocket 3's frame in vanilla (ours one rocket
     later; one dump).
-  - Flee check (240/482): states, zones, weakspots, flee, flares, napalm and fireball counts
-    match; diffs are pose drift (≤ 6 cm early, mm later). Besides the pole: at f50
-    `TerrainPushback` hits a pole MeshCollider at 14.105 m that vanilla's `RandomDestroy` removed
-    at world load (ours bakes it: 101 ours-only colliders in `scene-diff`, mostly
-    powerline_pole_a_climbable; the bake does not run RandomDestroy/DestroyIfInMonumentNoBuildZone).
+  - Flee check (249/482): states, zones, weakspots, flee, flares, napalm and fireball counts
+    match; diffs are pose drift from the pole. The f50 pole MeshCollider that vanilla's
+    `RandomDestroy` removes is gone since the bake runs the load-time destroys (PHYSICS.md
+    § Load-time destroys; was 240).
 - Localizing a drift: a scenario `rsf.dumpev` every frame around the first differing dump (e.g.
   `2401-2600/1`), captured and replayed alike, names the first frame and field.
 

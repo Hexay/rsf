@@ -101,7 +101,8 @@ pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive:
             let half = (height * along * 0.5 - r).max(0.0);
             let shape_q = physx::quat_normalized(q);
             let axis = physx::basis_vector0(turn.map_or(shape_q, |t| shape_q.mul_native(t)));
-            // PhysX's p0 is our axis's low end (the mortar tube's hits are exact so).
+            // p0 = our axis's low end. For direction 0 that is 4.1.2's p1, yet vanilla's heli pole cast agrees
+            // better (PHYSICS.md § Sphere sweeps; mortar tube exact).
             let seg = PxSegment { center: offset(center), half: -(axis * half) };
             let (a, b) = seg.ends();
             Geom::Capsule { a, b, radius: r, physx: Some(seg) }
