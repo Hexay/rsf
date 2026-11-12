@@ -23,6 +23,10 @@ const GRID_WORLD: f32 = 8096.0;
 const SPRINTING: i32 = 0x10;
 const AIMING: i32 = 0x80;
 
+/// Teams of senses-bearing classes no brain covers (puppets), as data/ai-lives/vision.jsonl
+/// records them: boars and stags fear wolves.
+const PUPPET_TEAMS: [(&str, &str); 1] = [("Wolf2", "NPCTeam_Wolf")];
+
 fn v(p: PVec3) -> [f32; 3] {
     [p.x, p.y, p.z]
 }
@@ -103,8 +107,10 @@ impl ServerSight<'_> {
     fn team(&self, e: Entity) -> Option<String> {
         let n = self.world.get::<Networkable>(e)?;
         let p = self.world.resource::<Prefabs>().get(n.prefab_id)?;
-        let f = self.ai.prefabs.iter().find(|(c, _)| p.is(c))?.1;
-        f.senses.team.as_ref().map(|t| t.name.clone())
+        match self.ai.prefabs.iter().find(|(c, _)| p.is(c)) {
+            Some((_, f)) => f.senses.team.as_ref().map(|t| t.name.clone()),
+            None => PUPPET_TEAMS.iter().find(|(c, _)| p.is(c)).map(|t| t.1.to_owned()),
+        }
     }
 }
 

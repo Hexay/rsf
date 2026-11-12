@@ -43,7 +43,8 @@ Not ported: hearing, food/fire detection, allies; the eye transform's matrix →
   vanilla's. Known gaps (dictionary free list after a removal, eye-rotation ulps) are tallied
   and capped at 1 %. The capture had no players: the LOS/player paths are unchecked.
 - **Window oracle** (`replay aicmp`, § Trace and mid-life restore): ours' live brains against a
-  repro window's vanilla state entries (regress `ai5-roam`, `ai5-roam-warm`; script
+  repro window's vanilla state entries (regress `ai5-roam`, `ai5-roam-warm`, `ai6-roam`, `ai7-roam`
+  (first with the senses target `other`); `regress pin … --live`; script
   data/repro/animals.txt; needs this branch's tap, `TAP_BIN=out/tap-bin/<own>`).
 - **Nav oracle** (`cargo test -p rsf-nav --test oracle`): vanilla's `RustNavmesh` calls, recorded
   by tools/tap `NavTap.cs` (`RSF_TAP_NAV=1`). At the det start frame `NavTileTap.cs` saves the
@@ -81,6 +82,8 @@ Without a navmesh the graph waits in `WaitForNavmesh`, as vanilla.
   refresh is due over the frame's player/brain grid (32 m cells; order within a cell by net id,
   vanilla's is HashSet order); LOS = game physics, mask 1218519041; no smoke, safe zones,
   vehicles or `Reserved3` combat flag. Targets feed every guard (HasTarget … CanReachTarget).
+  Unbrained classes' teams (`PUPPET_TEAMS`: Wolf2 = NPCTeam_Wolf, as vision.jsonl records it) make
+  boars and stags fear pinned wolves.
 - Bite (`brain/bite.rs`): `DoDamage` at the invoke time, range from `ServerPosition` +
   `AttackOffset`, `OnAttacked(Damage, Bite)`. Hurt (`brain/hurt.rs`): `BaseNPC2.Hurt` →
   NoteAttacker, simulated sighting, `AttackedTrans` + forced tick.
@@ -92,10 +95,9 @@ Without a navmesh the graph waits in `WaitForNavmesh`, as vanilla.
 - Navmeshes: `out/nav/proceduralmap.1000.12345.289.navmesh`, `…2000.2026.289.navmesh`
   (`tools/map-sav.sh`).
 
-Pin drop: regress entries with `live_animals = true` (research/ai-handover.md § Live animals)
-run `+rsf.ai.live 1`. A trial over all entries passed 36 of 156 (baseline 156); 15 of those drop
-pins and carry the flag. The 120 others mostly gain `destroy/spawn <animal>(other)` diffs: ours
-roams elsewhere than vanilla's animal.
+Pin drop: regress entries with `live_animals = true` run `+rsf.ai.live 1`; only captures with
+`gen2_state` records may carry it (REPLAY.md § Regression set). Old captures (a trial passed 36 of
+156) mostly gain `destroy/spawn <animal>(other)` diffs: ours roams elsewhere than vanilla's animal.
 
 ## Trace and mid-life restore
 
@@ -109,8 +111,14 @@ roams elsewhere than vanilla's animal.
   RandTap records the Gen2 draw sites tagged `ent`; draws.rs keys them per animal and the brain
   ticks inside `rand::with_scope(uid)`, so cross-animal tick order does not matter.
 - Restore (`brain/restore.rs`): an animal's last entry before the start save is re-entered from
-  its pose with its `s0` (`Host::forced`), FSM clock at the entry; the agent returns to the
-  current pose and re-paths to the same destination.
+  its pose with its `s0` (`Host::forced`), roam `home` and senses target (`other`), FSM clock at
+  the entry; a moving agent then walks vanilla's recorded frames up to the save (without frames:
+  jumps to the current pose and re-paths, `Agent::relocate`).
+- Navmesh: vanilla builds its own at boot, and donut sampling differs on another one. Repro
+  windows copy it as `window.navmesh`; `regress pin` pins it and live runs load it (else
+  `out/nav/<map>.navmesh`).
+- Prefab states the oracle capture lacked (Sleep, Chicken Idle) come from a warm-vanilla probe
+  capture: `data/vector-probes/ai-states.toml` → `ai-prefab-states` (research/ai-handover.md).
 - `rsf.ai.live`: an animal spawned inside the window drops its pins when its brain attaches
   (`puppet::release`).
 

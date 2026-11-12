@@ -108,6 +108,7 @@ pub fn record_window(v: &Handle, n: u32, dir: &Path, ph: &mut Phases, keep_bodie
     let pre: &[&str] = if keep_bodies { &[] } else { &["rsf.clearbodies"] };
     timed(&mut ph.save, || v.save_after(pre, &dir.join("window.sav")))?;
     v.copy_clans(&dir.join("window.sav"))?;
+    v.copy_navmesh(&dir.join("window.sav"))?;
     let t0 = timed(&mut ph.capture, || {
         v.console(&format!("rsf.mark start-{n}"))?;
         capture::wait_mark(&tap, from, &format!("start-{n}"))

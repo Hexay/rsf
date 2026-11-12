@@ -114,6 +114,14 @@ impl Handle {
         Ok(())
     }
 
+    /// The identity's `.navmesh` (vanilla's, built at boot) copied beside `dest_sav` as
+    /// `window.navmesh`: live-animal replays path on it (replay regress `WINDOW_NAVMESH`).
+    pub fn copy_navmesh(&self, dest_sav: &Path) -> Result<(), String> {
+        let Some(src) = self.identity_file("navmesh") else { return Ok(()) };
+        let dest = dest_sav.with_file_name("window.navmesh");
+        std::fs::copy(&src, &dest).map(drop).map_err(|e| format!("{} → {}: {e}", src.display(), dest.display()))
+    }
+
     /// The clan database (`clans.289.db` and its WAL; vanilla keeps clans out of the save) copied
     /// beside `dest_sav` as `window.clans.db[-wal]`, which the replay seeds ours with. Absent
     /// before the clan system first opened it.

@@ -40,8 +40,11 @@ pub(super) fn record(world: &mut World, e: Entity) {
     let Some(parts) = brain.parts.as_ref().map(|p| &p.0) else { return };
     let Some(a) = parts.agent.as_ref() else { return };
     let (pos, rot, speed, dest) = (a.position, a.rotation, a.speed, a.following.then(|| a.destination()));
+    let flags = format!(r#""desired":{},"paused":{},"unported":"{}""#, a.desired, a.paused, a.unported.unwrap_or(""));
     let mut tr = world.resource_mut::<Trace>();
-    let changed = tr.last.get(&uid).is_none_or(|(s, _)| *s != state);
+    // the window's first tick (`t` jumps to the pins' clock) re-states every brain
+    let opened = start.is_some() && tr.last.get(&uid).is_some_and(|(_, at)| *at > t + 1.0);
+    let changed = opened || tr.last.get(&uid).is_none_or(|(s, _)| *s != state);
     let moving = speed != 0.0 && tr.last.get(&uid).is_some_and(|(_, at)| t - at >= 0.5);
     if !changed && !moving {
         return;
@@ -51,7 +54,7 @@ pub(super) fn record(world: &mut World, e: Entity) {
     let pre = if start.is_none() { r#""pre":true,"# } else { "" };
     _ = writeln!(
         tr.out,
-        r#"{{"t":{t:.4},{pre}"uid":{uid},"state":"{state}","pos":[{},{},{}],"rot":[{},{},{},{}],"dest":{dest},"speed":{speed}}}"#,
+        r#"{{"t":{t:.4},{pre}"uid":{uid},"state":"{state}","pos":[{},{},{}],"rot":[{},{},{},{}],"dest":{dest},"speed":{speed},{flags}}}"#,
         pos[0], pos[1], pos[2], rot[0], rot[1], rot[2], rot[3]
     );
 }
