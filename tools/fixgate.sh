@@ -9,7 +9,7 @@
 set -uo pipefail
 if [ "${1:-}" = --cargo ]; then
   log=$2; clippy=$3
-  pk=${PKGS:--p rsf-server -p replay -p rsf-physics -p porttags}
+  pk=${PKGS:--p rsf-server -p replay -p rsf-physics -p porttags -p rsf-ai -p rsf-nav}
   run() {
     local name=$1 t=$(date +%s) rc; shift
     "$@" >"$log/$name.txt" 2>&1; rc=$?
