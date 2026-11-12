@@ -56,14 +56,18 @@ store; `math::unity`).
   f1872; the world check restores that save. Their colliders are compound shapes of the root
   Rigidbody (`entity::colliders::ROOT_BODY`, PHYSICS.md § Semantics).
 - Unity's native `Random` (`onUnitSphere`: wind) uses the platform libm: glibc on Linux captures.
-- Known gaps (cap3 world check 1849/2660, 2026-11-12):
+- Known gaps (2026-11-12; main check 1855/2660, guns check 151/166):
   - h2 dumps 45–47: `destination.y` 1 ulp from `GetGroundInfo`'s ray onto a static mesh at
     (146.15, ·, −116.58); the PhysX 4.1.2 oracle agrees with ours. Transient (h2 matches again
     from dump 51).
-  - h1 dump 48 (f2560): pos.y 3 ulps, rot 13. Between dumps 47 and 48 h1 breaks orbit;
-    `GetAppropriatePosition`'s origin bits equal vanilla's probe and the seabed sweep agrees with
-    the oracle; no pushback hits. The probe now records its return: recapture and compare
-    the destination first. Dump 49 on is downstream (h1 then skims the sea).
+  - h1 from f2401 (per-frame dump 206): the break-orbit `GetAppropriatePosition` returns x
+    0x43cfd3aa, vanilla 0x43cfd3a9: the seabed sphere sweep's hit point at (415.65, −49.92,
+    −303.38), origin bits equal. Same class as h2's: Unity's PhysX build vs the 4.1.2 source
+    oracle. Dump 49 on is downstream (h1 then skims the sea).
+  - Guns check dump 2: `TerrainPushback`'s cast near land, pushVec.y 1 ulp; then pos.y drifts.
+    Targets, bursts, damage and the bot's death match.
+- Localizing a drift: a scenario `rsf.dumpev` every frame around the first differing dump (e.g.
+  `2401-2600/1`), captured and replayed alike, names the first frame and field.
 
 ## Checks
 
@@ -72,5 +76,9 @@ store; `math::unity`).
   exact; gibs by count, crates by flags + loot, fireballs counted only. Capture (~9 min; keep
   server.log, det-rand.jsonl, probe.jsonl): the line in the scenario. `data/vector-probes/patrolheli.toml`
   records the calls and the wave heights.
+- Guns world check (`patrolheli_guns_matches_vanilla`, `RSF_HELI_GUNS`, default
+  out/heli/guns1/server.log): data/scenarios/patrolheli-guns.txt (one heli, a bot with an AK in
+  its sight; capture line in the file, probes `patrolheli-guns.toml`). Player lines carry health
+  bits and lifestate; net ids in targets/gun tokens compare as labels.
 - Census: `ListEx.GetRandom` is inlined into its caller; `onUnitSphere` = 2 draws
   (`rand::on_unit_sphere`).

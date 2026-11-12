@@ -4,16 +4,15 @@ What's left of the patrol heli after fix-events2/3 (docs/server/HELI.md). Vanill
 `PatrolHelicopterAI.cs` (2060 lines), `HelicopterTurret.cs` (167), `PatrolHelicopter.cs`
 (out/decomp/26139947; read-only).
 
-## Open: world check state (before any of the below)
+## Status (2026-11-12, fix-events6)
 
-See research/heli-handover.md.
+Pieces 1–2 are ported (`targets.rs`, `guns.rs`; HELI.md § Ported) and checked by the guns world
+check. 3–6 are next; state in research/heli-handover.md.
 
 ## Order in `Update` (ours: `events/heli/frame.rs::tick`)
 
 `UpdateTargetList` → MoveToDestination → UpdateRotation → UpdateSpotlight → animation → AIThink
-→ `DoMachineGuns` → restricted-patrol reset → retire check. Ours lacks the first and the
-`DoMachineGuns` step. Both are no-ops with no players nearby, which is why the current scenario
-(no players) matches without them.
+→ `DoMachineGuns` → restricted-patrol reset → retire check.
 
 ## Pieces
 
@@ -49,15 +48,14 @@ See research/heli-handover.md.
 
 ## Scenario
 
-- Add a player-type target the heli will shoot. A scarecrow/scientist won't do:
+- data/scenarios/patrolheli-guns.txt: a `player.prefab` bot with an AK (threat 2) at (130, 60),
+  the heli sent there by `SetInitialDestination`. Scarecrows/scientists don't work:
   `WasAttacked` skips ScientistNPC, and `AddNewTargetsToList` needs threat level > 0.5.
-- The most likely fit is `rsf.spawn` of a BasePlayer bot holding a rifle, in the open near h1's
-  first orbit, with `ai.think false`. Probe it on vanilla first.
-- Dump the target's health each step. Add its L./R. gun fields and `_targetList`
-  (ScenarioHeli.cs already prints them).
-- Capture as in HELI.md § Checks (keep server.log, det-rand.jsonl, probe.jsonl; delete the rest).
+- Strafe needs a target lost for 6 s while a gun holds it (`UpdateTargetList`'s roll); flee
+  needs a BasePlayer initiator on the heli's damage (`rsf.call h1 Hurt` has none, so
+  `OtherDamaged`/`WeakspotDamaged` return early).
 
 ## Order of work
 
-Targets + guns (one capture), then strafe/rockets, then flee/zones, then weakspots/save. Each step
+Targets + guns (done), then strafe/rockets, then flee/zones, then weakspots/save. Each step
 gets the world check at its own scenario, `FULL=1 tools/fixgate.sh` and a push.

@@ -131,8 +131,7 @@ fn create(world: &mut World, tag: &str, path: &str, pos: crate::math::Vec3, eule
     Some(e)
 }
 
-/// A connectionless `player.prefab` (vanilla: CreateEntity + Spawn, no user): ours restores a
-/// sleeper record with an empty inventory, then wakes it with `StartHealth` (a new bot never sleeps).
+/// A connectionless `player.prefab` (a bot): an empty sleeper record, woken with `StartHealth`.
 fn player(world: &mut World, prefab: u32, pos: crate::math::Vec3, euler: crate::math::Vec3) -> Option<Entity> {
     use rsf_proto::generated::protobuf::{BaseEntity, BaseNetworkable, BasePlayer};
     let info = world.resource::<crate::truth::Prefabs>().get(prefab)?.clone();
@@ -148,10 +147,9 @@ fn player(world: &mut World, prefab: u32, pos: crate::math::Vec3, euler: crate::
     let e = crate::persist::sleeper::spawn(world, &rec);
     crate::persist::sleeper::load(world, e, &rec);
     let health = crate::rand::range(world, "BasePlayer.StartHealth", 50.0, 60.0);
-    if let Some(mut p) = world.get_mut::<crate::entity::player::Player>(e) {
-        p.set(crate::entity::player::flags::SLEEPING, false);
-        p.health = health;
-    }
+    let mut p = world.get_mut::<crate::entity::player::Player>(e)?;
+    p.set(crate::entity::player::flags::SLEEPING, false);
+    p.health = health;
     crate::entity::colliders::set_player_shape(world, e);
     crate::entity::bot_colliders::add(world, e);
     Some(e)
