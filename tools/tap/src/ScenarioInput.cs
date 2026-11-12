@@ -13,7 +13,8 @@ namespace Rsf.Tap
     /// `rsf.fuel <vehicle> <amount>` — `GetFuelSystem().AddFuel`;
     /// `rsf.dumpveh` — `[rsf-tap] veh <tag> <type> <flags> <fuel> <pendingFuel> <nextFuelCheckTime>
     /// <cachedHasFuel> <throttle> <brake> <health> <driver net id|0> <GetSpeed> <steer> <engines>` (floats
-    /// as bits) per live tagged vehicle; `engines`: [Engines], a helicopter's [Heli], a boat's [Boat].
+    /// as bits) per live tagged vehicle; `engines`: [Engines], a helicopter's [Heli], a boat's [Boat],
+    /// a submarine's [Sub], a train engine's [Train].
     /// </summary>
     internal static class ScenarioInput
     {
@@ -22,6 +23,19 @@ namespace Rsf.Tap
             add(cmd("input", "<player> <buttons|-> [mouseDx]", Input));
             add(cmd("fuel", "<vehicle> <amount>", Fuel));
             add(cmd("dumpveh", "", Dump));
+            add(cmd("torpedo", "<sub> <amount>", Torpedo));
+        }
+
+        /// `rsf.torpedo <sub> <n>`: n torpedoes into `GetTorpedoContainer()`.
+        private static void Torpedo(ConsoleSystem.Arg arg)
+        {
+            var c = (Scenario.Find(arg.GetString(0)) as BaseSubmarine)?.GetTorpedoContainer();
+            var def = ItemManager.FindItemDefinition("submarine.torpedo.straight");
+            if (c == null || def == null) { arg.ReplyWith("rsf.torpedo: no torpedo storage " + arg.GetString(0)); return; }
+            var item = ItemManager.Create(def, arg.GetInt(1, 1));
+            var ok = item.MoveToContainer(c.inventory);
+            if (!ok) item.Remove();
+            arg.ReplyWith($"rsf.torpedo {ok}");
         }
 
         private static void Input(ConsoleSystem.Arg arg)
@@ -67,7 +81,7 @@ namespace Rsf.Tap
                 var car = v as ModularCar;
                 var steer = car != null ? car.GetSteerInput() : F(v, "_steer") is float st ? st : 0f;
                 Debug.Log($"[rsf-tap] veh {kv.Key} {v.GetType().Name} {(int)v.flags} {amount} {B(pending)} {B(next)} {cached} {B(throttle)} {B(brake)} {B(v.health)} {(v.GetDriver() == null ? 0 : v.GetDriver().net.ID.Value)}"
-                    + $" {B(g != null ? g.GetSpeed() : 0f)} {B(steer)} {(v is PlayerHelicopter h ? Heli(h) : v is BaseBoat bb ? Boat(bb) : v is BaseSubmarine sb ? Sub(sb) : Engines(car))}");
+                    + $" {B(g != null ? g.GetSpeed() : 0f)} {B(steer)} {(v is PlayerHelicopter h ? Heli(h) : v is BaseBoat bb ? Boat(bb) : v is BaseSubmarine sb ? Sub(sb) : v is TrainEngine te ? Train(te) : Engines(car))}");
                 n++;
             }
             arg.ReplyWith($"rsf.dumpveh {n}");
@@ -94,6 +108,15 @@ namespace Rsf.Tap
             float G(string n) => F(s, n) is float x ? x : 0f;
             var since = F(s, "timeSinceLastUsed") is TimeSince t ? (float)t : 0f;
             return $"s={B(G("_throttle"))}:{B(G("_upDown"))}:{B(G("_rudder"))}:{B(G("_oxygen"))}:{B(G("curSubDepthY"))}:{B(since)}";
+        }
+
+        /// `t=CurThrottleSetting:buttonHoldTime:trackSpeed:localTrackSelection:FuelAmountSync:NumConnectedCarsSync:LinedUpToUnloadSync`.
+        private static string Train(TrainEngine t)
+        {
+            float G(string n) => F(t, n) is float x ? x : 0f;
+            int I(string n) => F(t, n) is int x ? x : F(t, n) is Enum e ? Convert.ToInt32(e) : 0;
+            return $"t={(int)t.CurThrottleSetting}:{B(G("buttonHoldTime"))}:{B(t.GetTrackSpeed())}:{I("localTrackSelection")}"
+                + $":{I("__sync_FuelAmountSync")}:{I("__sync_NumConnectedCarsSync")}:{I("__sync_LinedUpToUnloadSync")}";
         }
 
         /// `e=` per engine module `IsUsable:accel:top:economy:overall`, its storage's

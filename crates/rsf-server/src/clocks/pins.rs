@@ -187,6 +187,10 @@ pub struct ClockPins {
     /// bits (`vehicle::car_damage`).
     #[serde(default)]
     pub car_damage: HashMap<String, VecDeque<Tick>>,
+    /// A helicopter's `DelayedImpactDamage` per net id: `dt` = `pendingImpactDamage`, `max` =
+    /// `MaxHealth()` bits (`vehicle::heli_damage`).
+    #[serde(default)]
+    pub heli_damage: HashMap<String, VecDeque<Tick>>,
     /// Per SteamID, when vanilla's `ValidateAgainstTerrain` checked the player, pins' clock
     /// seconds ascending (`super::terrain_check_due`; independent of `recorded`).
     #[serde(default)]

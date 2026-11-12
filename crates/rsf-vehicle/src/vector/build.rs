@@ -40,6 +40,7 @@ pub fn kind_of(ty: &str) -> Option<Kind> {
         "MotorRowboat" => Some(Kind::Rowboat),
         "RHIB" => Some(Kind::Rhib),
         "BaseSubmarine" | "SubmarineDuo" => Some(Kind::Submarine),
+        "TrainEngine" => Some(Kind::Train),
         _ => None,
     }
 }
@@ -187,6 +188,7 @@ pub fn vehicle_of(snap: &Snap, n: &Node) -> Result<Vehicle, String> {
         }
         Kind::Heli => v.heli = heli(n)?,
         Kind::Submarine => v.sub = super::sub::sub_of(n)?,
+        Kind::Train => v.train = super::train::train_of(n)?,
         _ => {
             v.ride = Ride {
                 steer: f32_of(n, "_steer").ok_or("_steer")?,

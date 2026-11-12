@@ -91,6 +91,60 @@ pub trait Env {
         let _ = (ent, name, player);
         unimplemented!("ClientRPC(Player)")
     }
+    /// `GetDriver()`'s net id.
+    fn driver(&mut self, _ent: u64) -> Option<u64> {
+        None
+    }
+    /// `BasePlayer.InSafeZone()`
+    fn in_safe_zone(&mut self, _player: u64) -> bool {
+        false
+    }
+    /// A submarine's `TryFireProjectile(torpedo storage, TORPEDO, torpedoFiringPoint, …, 1, minSpeed)`.
+    fn fire_torpedo(&mut self, _ent: u64, _driver: u64, _min_speed: f32) -> bool {
+        unimplemented!("BaseMountable.TryFireProjectile")
+    }
+    /// `BasePlayer.MarkHostileFor()` (default 60 s).
+    fn mark_hostile(&mut self, _player: u64) {}
+    /// `ClientRPC(RpcTarget.NetworkGroup(name), (sbyte)arg)`.
+    fn client_rpc_sbyte(&mut self, _ent: u64, _name: &'static str, _arg: i8) {}
+    /// A `FlagsUpdateScope` opened at `old` (nested scopes may have dispatched since): sets `on`,
+    /// clears `off`, then `OnFlagsChanged(old, now)` and a network update when they differ.
+    fn flags_scope(&mut self, v: &mut Vehicle, old: i32, on: i32, off: i32);
+    /// A train's track speed the engine pins (the world check's dumps, a replay's body); `None`:
+    /// [`crate::complete_train`] integrates it.
+    fn pinned_track_speed(&mut self, _ent: u64) -> Option<f32> {
+        None
+    }
+    /// `transform.localEulerAngles.x` (the pose follows the spline: physics side).
+    fn pitch(&mut self, _ent: u64) -> f32 {
+        unimplemented!("transform.localEulerAngles")
+    }
+    /// `CompleteTrain.IsAllAsleep` (the bodies' sleep); `None`: the model's own.
+    fn train_asleep(&mut self, _ent: u64) -> Option<bool> {
+        None
+    }
+    /// `CompleteTrain.HasAnyCollisions` (the collision triggers' contents).
+    fn train_colliding(&mut self, _ent: u64) -> bool {
+        false
+    }
+    /// `CompleteTrain.ApplyCollisionsToTrackSpeed` (trigger contents, other bodies).
+    fn train_collisions(&mut self, _ent: u64, track_speed: f32) -> f32 {
+        track_speed
+    }
+    /// `CompleteTrain.CheckLinedUpToUnload` (`CoalingTower`): the lined-up car's index or -1.
+    fn train_lined_up(&mut self, _ent: u64) -> i32 {
+        -1
+    }
+    /// `TrainCar.FrontTrainCarTick` (moves the wheels along the spline).
+    fn train_move(&mut self, _ent: u64, _selection: i32, _dt: f32) {}
+    /// `CompleteTrain.AnyPlayersOnTrain` (mounted, or in a car's platform `TriggerParent`).
+    fn any_players_on_train(&mut self, ent: u64) -> bool {
+        self.any_mounted(ent)
+    }
+    /// `TrainTrackSpline.HasValidHazardWithin` from the front wheels (the spline walk).
+    fn train_hazard(&mut self, _ent: u64, _max_dist: f32, _track_speed: f32) -> bool {
+        false
+    }
 }
 
 /// A port fn's return as the probe records it (`None`: void).
@@ -119,6 +173,12 @@ impl Ret for Option<bool> {
 impl Ret for i32 {
     fn ret(&self) -> Option<Value> {
         Some(Value::from(*self))
+    }
+}
+
+impl Ret for Option<f32> {
+    fn ret(&self) -> Option<Value> {
+        self.map(rsf_vectors::format::f32_val)
     }
 }
 

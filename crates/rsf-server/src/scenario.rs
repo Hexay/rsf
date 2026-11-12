@@ -1,6 +1,6 @@
 //! `+rsf.scenario <file>`: tools/tap Scenario.cs's directed scenarios on ours — lines
 //! `<frame> <command>` run that many sim frames after boot (`+rsf.lockstep` makes a frame vanilla
-//! det mode's), console commands or the scenario helpers: `rsf.spawn`, `rsf.plant`, `rsf.set`/`rsf.call`
+//! det mode's), console commands or the scenario helpers: `rsf.spawn`, `rsf.spawnat`, `rsf.plant`, `rsf.set`/`rsf.call`
 //! (the members scenarios use), `rsf.give`, `rsf.tag`, `rsf.hit`, `rsf.dumpev` (`events::dump`),
 //! `rsf.end` (save to `+rsf.persist`, exit), the vehicle commands (`vehicle::engine::scenario`).
 //! Replies log as vanilla's `[rsf-tap] scenario` lines.
@@ -85,6 +85,7 @@ fn run(world: &mut World, cmd: &str) -> String {
     let num = |i: usize| a(i).parse::<f32>().unwrap_or(0.0);
     match a(0) {
         "rsf.spawn" => spawn(world, a(1), a(2), num(3), num(4), num(5), num(6)),
+        "rsf.spawnat" => spawn_tagged(world, "rsf.spawnat", a(1), a(2), crate::math::Vec3::new(num(3), num(4), num(5)), num(6)),
         "rsf.plant" => plant(world, a(1), a(2), a(3), [num(4), num(5), num(6)]),
         "rsf.set" => set(world, a(1), a(2), a(3)),
         "rsf.call" => call(world, a(1), a(2), &args[3.min(args.len())..]),
@@ -150,9 +151,13 @@ fn create(world: &mut World, tag: &str, path: &str, pos: crate::math::Vec3, eule
 
 fn spawn(world: &mut World, tag: &str, path: &str, x: f32, z: f32, yaw: f32, dy: f32) -> String {
     let y = world.resource::<crate::world::WorldInfo>().height.height(x, z) + dy;
-    match create(world, tag, path, crate::math::Vec3::new(x, y, z), crate::math::Vec3::new(0.0, yaw, 0.0)) {
-        Some(e) => format!("rsf.spawn {tag} = {}", net_id(world, e).unwrap_or(0)),
-        None => format!("rsf.spawn: no prefab {path}"),
+    spawn_tagged(world, "rsf.spawn", tag, path, crate::math::Vec3::new(x, y, z), yaw)
+}
+
+fn spawn_tagged(world: &mut World, cmd: &str, tag: &str, path: &str, pos: crate::math::Vec3, yaw: f32) -> String {
+    match create(world, tag, path, pos, crate::math::Vec3::new(0.0, yaw, 0.0)) {
+        Some(e) => format!("{cmd} {tag} = {}", net_id(world, e).unwrap_or(0)),
+        None => format!("{cmd}: no prefab {path}"),
     }
 }
 

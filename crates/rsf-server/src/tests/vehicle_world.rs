@@ -50,7 +50,8 @@ fn by_tag(lines: &[String], tags: &HashMap<u64, String>) -> BTreeMap<String, Vec
 }
 
 /// Vanilla's collision damage (ClockTap `car_damage` in the run's rand.jsonl: the amounts are
-/// physics) as `rsf.collide` steps at their census frames (`tt × 32`). Ids differ between the
+/// physics) as `rsf.collide` steps, a helicopter's `heli_damage` (`DelayedImpactDamage`'s pending
+/// sum) as `rsf.heli_impact`, at their census frames (`tt × 32`). Ids differ between the
 /// runs: each becomes `<tag>+<offset>` from the nearest spawned tag at or below it (a car's
 /// modules follow it in both).
 fn collision_steps(dir: &std::path::Path, vtags: &HashMap<u64, String>) -> Vec<(u32, String)> {
@@ -58,11 +59,15 @@ fn collision_steps(dir: &std::path::Path, vtags: &HashMap<u64, String>) -> Vec<(
     let named = |id: u64| vtags.iter().filter(|&(&t, _)| t <= id && id - t < 16).max_by_key(|&(&t, _)| t).map(|(&t, tag)| format!("{tag}+{}", id - t));
     let num = |v: &serde_json::Value, k: &str| v.get(k).and_then(serde_json::Value::as_u64);
     text.lines()
-        .filter(|l| l.contains("\"clock\":\"car_damage\""))
+        .filter(|l| l.contains("\"clock\":\"car_damage\"") || l.contains("\"clock\":\"heli_damage\""))
         .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
         .filter_map(|v| {
             let k = (f64::from(f32::from_bits(num(&v, "tt")? as u32)) * 32.0).round() as u32;
-            Some((k, format!("rsf.collide {} {} {}", named(num(&v, "ent")?)?, named(num(&v, "other")?)?, num(&v, "dt")?)))
+            let (ent, dt) = (named(num(&v, "ent")?)?, num(&v, "dt")?);
+            Some((k, match num(&v, "max") {
+                Some(max) => format!("rsf.heli_impact {ent} {dt} {max}"),
+                None => format!("rsf.collide {ent} {} {dt}", named(num(&v, "other")?)?),
+            }))
         })
         .collect()
 }
@@ -98,7 +103,8 @@ fn vehicles_match_vanilla() {
             let bits = u32::from_str_radix(a[SPEED].trim_start_matches("0x"), 16).unwrap_or(0);
             pins.0.insert((a[0].to_owned(), *f), f32::from_bits(bits));
             flag_pins.0.insert((a[0].to_owned(), *f), a[FLAGS].parse().unwrap_or(0));
-            if let Some(d) = a.get(ENGINES).and_then(|s| s.strip_prefix("s=")).and_then(|s| s.split(':').nth(4)) {
+            let body = |p: &str, i: usize| a.get(ENGINES).and_then(|s| s.strip_prefix(p)).and_then(|s| s.split(':').nth(i));
+            if let Some(d) = body("s=", 4).or_else(|| body("t=", 2)) {
                 depth_pins.0.insert((a[0].to_owned(), *f), f32::from_bits(u32::from_str_radix(d.trim_start_matches("0x"), 16).unwrap_or(0)));
             }
         }

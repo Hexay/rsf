@@ -28,7 +28,7 @@ namespace Rsf.Tap
     /// </summary>
     internal static class ClockTap
     {
-        private static FieldInfo _decayTick, _spoilLast, _needsTick, _timeSinceTime;
+        private static FieldInfo _decayTick, _spoilLast, _needsTick, _timeSinceTime, _pendingImpact;
 
         public static void Arm(Harmony harmony)
         {
@@ -68,6 +68,8 @@ namespace Rsf.Tap
             Patch(typeof(global::AntiHack), "ValidateAgainstTerrain", nameof(TerrainPrefix));
             Patch(typeof(GroundVehicle), "DoCollisionDamage", nameof(CollisionPrefix));
             Patch(typeof(ModularCar), "DoCollisionDamage", nameof(CollisionPrefix));
+            _pendingImpact = AccessTools.Field(typeof(BaseHelicopter), "pendingImpactDamage");
+            Patch(typeof(BaseHelicopter), "DelayedImpactDamage", nameof(HeliImpactPrefix));
             Debug.Log($"[rsf-tap] clock: {patched} methods patched");
             HerdTap.Arm(harmony);
         }
@@ -252,6 +254,15 @@ namespace Rsf.Tap
             if (!RandTap.OnMain || __instance?.net == null || hitEntity?.net == null) return;
             End(Begin("car_damage", "ent", __instance.net.ID.Value).Bits("dt", damage)
                 .Append(",\"other\":").Append(hitEntity.net.ID.Value.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        /// heli_damage: BaseHelicopter.DelayedImpactDamage's `pendingImpactDamage` (ProcessCollision's
+        /// physics-made sum, a fraction of MaxHealth), "max" = MaxHealth().
+        private static void HeliImpactPrefix(BaseHelicopter __instance)
+        {
+            if (!RandTap.OnMain || __instance?.net == null || _pendingImpact == null) return;
+            End(Begin("heli_damage", "ent", __instance.net.ID.Value).Bits("dt", (float)_pendingImpact.GetValue(__instance))
+                .Bits("max", __instance.MaxHealth()));
         }
 
         private static void SpoilPrefix(object __instance, Item foodItem)

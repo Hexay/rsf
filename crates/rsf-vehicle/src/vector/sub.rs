@@ -21,6 +21,9 @@ pub fn sub_of(n: &Node) -> Result<Sub, String> {
         idle_fuel_per_sec: f("idleFuelPerSec")?,
         max_fuel_per_sec: f("maxFuelPerSec")?,
         auto_surface: f("timeUntilAutoSurface")?,
+        torpedo_fired: f32_of(n, "timeSinceTorpedoFired").unwrap_or(0.0),
+        fail_rpc: f32_of(n, "timeSinceFailRPCSent").unwrap_or(0.0),
+        reload_time: f32_of(n, "reloadTime").unwrap_or(1.5),
     })
 }
 
@@ -34,6 +37,8 @@ pub fn sub_fields(s: &Sub) -> Vec<(&'static str, Value)> {
         ("timeSinceLastUsed", f32_val(s.last_used)),
         ("primaryFireInput", Value::Bool(s.primary_fire)),
         ("prevPrimaryFireInput", Value::Bool(s.prev_primary_fire)),
+        ("timeSinceTorpedoFired", f32_val(s.torpedo_fired)),
+        ("timeSinceFailRPCSent", f32_val(s.fail_rpc)),
     ]
 }
 
