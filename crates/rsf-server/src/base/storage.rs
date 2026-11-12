@@ -54,9 +54,9 @@ pub fn can_open(world: &mut World, player: Entity, e: Entity) -> bool {
 /// MoveItem of `amount` of the player's item `uid` into an oven being looted (`slot` -1: the
 /// oven picks); `false` when `src` is no oven (the generic deposit runs).
 pub fn deposit(world: &mut World, player: Entity, src: Entity, uid: u64, slot: i32, amount: i32) -> bool {
-    let Some(f) = oven::fields(world, src) else {
+    if oven::fields(world, src).is_none() {
         return false;
-    };
+    }
     if distance(world, src, eyes_position(world, player)) > 3.0 {
         crate::loot::panel::clear(world, player);
         return true;
@@ -74,7 +74,8 @@ pub fn deposit(world: &mut World, player: Entity, src: Entity, uid: u64, slot: i
         part = split(world, &item, part.amount);
     }
     let moved = part.amount;
-    let rest = match cook::move_into(world, src, &f, part, slot, true) {
+    let pid = crate::deployable::ctx::net_id(world, player);
+    let rest = match cook::move_into(world, src, part, slot, Some(pid)) {
         Ok(()) => 0,
         Err(i) => i.amount,
     };
@@ -126,21 +127,23 @@ pub fn taken_out(world: &World, src: Entity, item: &mut Item, split: bool) {
     if oven::fields(world, src).is_none() {
         return;
     }
-    let Some(d) = world.resource::<ItemDefinitions>().get(item.itemid) else {
+    let Some(info) = super::oven_model::info(world.resource::<ItemDefinitions>(), item.itemid) else {
         return;
     };
-    if let Some(c) = d.base.as_ref().and_then(|b| b.cookable.as_ref()) {
+    let composter = super::oven_model::kind(world, src) == rsf_deploy::ovens::Kind::Composter;
+    if let Some(c) = if composter { info.compostable } else { info.cookable } {
         item.cook_time = c.cook_time;
     }
     item.flags &= !(oven::ITEM_ON_FIRE | oven::ITEM_COOKING);
-    if split && let Some(b) = d.base.as_ref().and_then(|b| b.burnable.as_ref()) {
+    if split && let Some(b) = info.burnable {
         item.fuel = b.fuel_amount;
     }
 }
 
-/// After an item left an oven: `UpdateIsCooking`.
-pub fn after_take(world: &mut World, src: Entity) {
+/// After `item` (as it was in the oven) left it: `whole` — OnItemAddedOrRemoved(false); a part
+/// split off — OnItemRemovedFromStack's visual food count.
+pub fn after_take(world: &mut World, src: Entity, item: &Item, whole: bool) {
     if oven::fields(world, src).is_some() {
-        cook::on_removed(world, src);
+        cook::on_taken(world, src, item, whole);
     }
 }

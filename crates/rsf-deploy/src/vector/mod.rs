@@ -5,6 +5,8 @@ mod doors;
 mod item_info;
 mod mannequin;
 mod oracle;
+mod ovens;
+mod ovens_env;
 mod racks;
 mod racks_env;
 mod shopfront;
@@ -27,5 +29,10 @@ impl Port for DeployPort {
         signs::run(v, probed).or_else(|| doors::run(v, probed)).or_else(|| vending::run(v, probed)).or_else(|| shopfront::run(v, probed))
             .or_else(|| racks::run(v, probed))
             .or_else(|| mannequin::run(v, probed))
+            .or_else(|| ovens::run(v, probed))
+    }
+
+    fn ignored(&self, _ty: &str, field: &str) -> bool {
+        ovens::UNMODELLED.contains(&field)
     }
 }

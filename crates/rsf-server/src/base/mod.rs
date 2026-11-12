@@ -20,6 +20,8 @@ pub mod locker;
 pub mod mailbox;
 pub mod oven;
 pub mod oven_items;
+pub mod oven_model;
+pub mod oven_scenario;
 pub mod pickup;
 pub mod respawn;
 pub mod slots;

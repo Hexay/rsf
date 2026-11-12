@@ -38,6 +38,8 @@ pub struct Burnable {
 pub struct BaseItemDef {
     pub cookable: Option<Cookable>,
     pub burnable: Option<Burnable>,
+    /// `ItemModCompostable.TotalFertilizerProduced`
+    pub compost: Option<f32>,
 }
 
 fn f(c: &Map<String, Value>, key: &str, default: f32) -> f32 {
@@ -92,9 +94,11 @@ pub fn parse(components: &[Map<String, Value>]) -> Option<BaseItemDef> {
         byproduct_amount: f(c, "byproductAmount", 1.0) as i32,
         byproduct_chance: f(c, "byproductChance", 0.5),
     });
-    (cookable.is_some() || burnable.is_some()).then_some(BaseItemDef {
+    let compost = of("ItemModCompostable").map(|c| f(c, "TotalFertilizerProduced", 0.2));
+    (cookable.is_some() || burnable.is_some() || compost.is_some()).then_some(BaseItemDef {
         cookable,
         burnable,
+        compost,
     })
 }
 

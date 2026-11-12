@@ -141,12 +141,13 @@ fn drop_from_loot(world: &mut World, player: Entity, uid: u64, amount: Option<i3
     };
     loot.dirty = true;
     let split = item.uid != uid;
+    let orig = loot.find(uid).map_or_else(|| item.clone(), |i| loot.items[i].clone());
     crate::base::storage::taken_out(world, src, &mut item, split);
     world.entity_mut(src).insert(crate::loot::LootInventory(loot));
     crate::loot::panel::mark_dirty(world, player);
     let velocity = crate::item_physics::velocity::item_cmd_drop(world, player, angle);
     let eyes = eyes(world, player);
     world_item::drop_moving(world, item, eyes, velocity);
-    crate::base::storage::after_take(world, src);
+    crate::base::storage::after_take(world, src, &orig, !split);
     super::rpc::signal_broadcast(world, player, super::rpc::SIGNAL_GESTURE, "drop_item", 0);
 }

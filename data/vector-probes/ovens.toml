@@ -1,0 +1,176 @@
+# Vector probes for ovens (docs/net/PROBES.md § Vectors; docs/server/BASE.md § Ovens): BaseOven and
+# its subclasses (furnaces, campfire, BBQ, refinery, Stove, Composter, ElectricOven): the cook tick
+# (RunJob → Cook → IncreaseCookTime → Item.OnCycle → ItemModCookable.CycleCooking, ConsumeFuel's
+# charcoal roll), on/off, the auto state, slot rules, visual food. Graph: the oven and its children
+# (ElectricOven's IO). Item arguments are identified by `item.uid` / `item.position` (watch). SVSwitch
+# reads an RPCMessage the probe can't record: data/scenarios/ovens.txt calls StartCooking/StopCooking.
+# Run: SYSTEM=ovens FRAMES=1500 tools/vectors-run.sh.
+
+[[probe]]
+fn = "BaseOven.Cook"
+state = ["flags", "prefabID", "IsDestroyed", "children", "temperature", "fuelType.itemid", "smeltSpeed", "fuelSlots",
+  "inputSlots", "outputSlots", "allowByproductCreation", "hasOpenFlame", "visualFood", "IndustrialMode",
+  "_inputSlotIndex", "_outputSlotIndex", "lastCookUpdate", "lastCookVisualsUpdate", "spawnedIo.entityRef.uid",
+  "cookingItems.*.itemInstanceID", "cookingItems.*.slotIndex", "cookingItems.*.cookingProgress",
+  "cookingItems.*.itemID", "cookingItems.*.byproductItemID", "cookingItems.*.initialStackSize",
+  "inventory.temperature", "inventory.capacity", "inventory.itemList.*.uid", "inventory.itemList.*.info.itemid",
+  "inventory.itemList.*.amount", "inventory.itemList.*.position", "inventory.itemList.*.flags",
+  "inventory.itemList.*.fuel", "inventory.itemList.*.cookTimeLeft", "currentEnergy"]
+graph = ["children"]
+statics = ["ConVar.Creative.alwaysOnEnabled", "ConVar.Server.composterUpdateInterval"]
+clock = true
+rng = true
+invokes = true
+cap = 200
+
+[[probe]]
+fn = "BaseOven+BaseOvenWorkQueue.RunJob"
+like = "BaseOven.Cook"
+cap = 200
+
+[[probe]]
+fn = "BaseOven.IncreaseCookTime"
+like = "BaseOven.Cook"
+cap = 200
+
+[[probe]]
+fn = "BaseOven.ConsumeFuel"
+like = "BaseOven.Cook"
+watch = ["fuel.uid", "fuel.position"]
+cap = 200
+
+[[probe]]
+fn = "BaseOven.StartCooking"
+like = "BaseOven.Cook"
+overrides = true
+cap = 200
+
+[[probe]]
+fn = "BaseOven.StopCooking"
+like = "BaseOven.Cook"
+overrides = true
+cap = 200
+
+[[probe]]
+fn = "BaseOven.OvenFull"
+like = "BaseOven.Cook"
+overrides = true
+cap = 200
+
+[[probe]]
+fn = "ElectricOven.PauseCooking"
+like = "BaseOven.Cook"
+cap = 200
+
+[[probe]]
+fn = "BaseOven.UpdateIsCooking"
+like = "BaseOven.Cook"
+cap = 200
+
+[[probe]]
+fn = "BaseOven.UpdateAutoState"
+like = "BaseOven.Cook"
+cap = 200
+
+[[probe]]
+fn = "BaseOven.HasInputItems"
+like = "BaseOven.Cook"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "BaseOven.OnItemAddedOrRemoved"
+like = "BaseOven.Cook"
+overrides = true
+watch = ["item.uid", "item.position", "item.info.itemid", "item.amount"]
+cap = 200
+
+[[probe]]
+fn = "BaseOven.CookVisuals"
+like = "BaseOven.Cook"
+cap = 200
+
+[[probe]]
+fn = "BaseOven.OnItemAddedOrRemovedVisualFood"
+like = "BaseOven.Cook"
+watch = ["item.uid", "item.position", "item.info.itemid", "item.amount"]
+cap = 200
+
+[[probe]]
+fn = "BaseOven.ItemFilter"
+like = "BaseOven.Cook"
+watch = ["item.uid", "item.info.itemid", "item.amount"]
+ret = true
+cap = 200
+
+[[probe]]
+fn = "BaseOven.GetIdealSlot"
+like = "BaseOven.Cook"
+watch = ["item.uid", "item.info.itemid", "item.amount"]
+ret = true
+cap = 200
+
+[[probe]]
+fn = "BaseOven.IsBurnableItem"
+like = "BaseOven.Cook"
+watch = ["item.uid", "item.info.itemid"]
+ret = true
+cap = 200
+
+[[probe]]
+fn = "BaseOven.IsMaterialInput"
+like = "BaseOven.Cook"
+watch = ["item.uid", "item.info.itemid"]
+ret = true
+cap = 200
+
+[[probe]]
+fn = "BaseOven.IsOutputItem"
+like = "BaseOven.Cook"
+watch = ["item.uid", "item.info.itemid"]
+ret = true
+cap = 200
+
+[[probe]]
+fn = "BaseOven.get_cookingTemperature"
+like = "BaseOven.Cook"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "BaseOven.GetSmeltingSpeed"
+like = "BaseOven.Cook"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "BaseOven.GetTemperature"
+like = "BaseOven.Cook"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "BaseOven.get_CanRunWithNoFuel"
+like = "BaseOven.Cook"
+overrides = true
+ret = true
+cap = 200
+
+[[probe]]
+fn = "BaseOven.get_AutomaticallyStartCooking"
+like = "BaseOven.Cook"
+overrides = true
+ret = true
+cap = 200
+
+[[probe]]
+fn = "BaseOven.IsAlwaysOn"
+like = "BaseOven.Cook"
+ret = true
+cap = 200
+
+# engine leaves the ports answer from the record
+[[probe]]
+fn = "IOEntity.IsPowered"
+ret = true
+cap = 200

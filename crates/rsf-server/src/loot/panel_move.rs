@@ -55,10 +55,10 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         && let Some(to) = to
         && swap::from_loot(world, player, src, uid, to, slot)
     {
-        crate::base::storage::after_take(world, src);
         server_update(world, player);
         return Ok(true);
     }
+    let orig = item.clone();
     item.amount = take;
     if left > 0 {
         // Item.SplitItem: the part taken is a new item.
@@ -83,7 +83,8 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         && let Some(h) = nested::holder_mut(&mut inv.0, uid)
         && let Some(i) = h.find(uid)
     {
-        if left + rest.map_or(0, |r| r.amount) == 0 {
+        let whole = left + rest.as_ref().map_or(0, |r| r.amount) == 0;
+        if whole {
             h.items.remove(i);
         } else {
             h.items[i].amount -= given;
@@ -91,7 +92,7 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
         h.dirty = true;
         mark_dirty(world, player);
         crate::entity::held_parent::on_given_to_player(world, player, moved_uid);
-        crate::base::storage::after_take(world, src);
+        crate::base::storage::after_take(world, src, &orig, whole);
     }
     server_update(world, player);
     Ok(true)

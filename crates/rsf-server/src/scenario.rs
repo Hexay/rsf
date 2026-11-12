@@ -75,7 +75,9 @@ fn run(world: &mut World, cmd: &str) -> String {
         "rsf.call" => call(world, a(1), a(2), &args[3.min(args.len())..]),
         "rsf.give" => match find(world, a(1)) {
             Some(e) => {
-                let ok = crate::deployable::display::vending_scenario::give(world, e, a(2), a(3).parse().unwrap_or(1));
+                let n = a(3).parse().unwrap_or(1);
+                let ok = crate::base::oven_scenario::give(world, e, a(2), n, a(4).parse().unwrap_or(-1))
+                    .unwrap_or_else(|| crate::deployable::display::vending_scenario::give(world, e, a(2), n));
                 format!("rsf.give {} -> {}", a(2), if ok { "True" } else { "False" })
             }
             None => format!("rsf.give: no {}/{}", a(1), a(2)),
@@ -245,7 +247,8 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
     if let Some(reply) = crate::base::door_scenario::call(world, e, method, args, player, second) {
         return format!("rsf.call {method} -> {reply}");
     }
-    let reply = crate::deployable::display::vending_scenario::call(world, e, method, args, player).or_else(|| {
+    let reply = crate::base::oven_scenario::call(world, e, method);
+    let reply = reply.or_else(|| crate::deployable::display::vending_scenario::call(world, e, method, args, player)).or_else(|| {
         let item = |a: &String| a.split_once('/').and_then(|(t, rest)| crate::deployable::racks::scenario::item_ref(world, find(world, t)?, rest));
         let items = [0, 1].map(|i| args.get(i).and_then(item));
         crate::deployable::racks::scenario::call(world, e, method, args, [player, second], items)

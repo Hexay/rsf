@@ -70,8 +70,9 @@ fn a_furnace_smelts_ore_at_vanillas_rate_and_stops_without_fuel() {
     assert_eq!(ore_item.cook_time, 9.5, "the overflow carries: 10 − 0.5");
     assert_eq!(c.temperature, 1000.0);
     // 67 steps cook all ten (100.5 s of cook time); wood lasts 80 steps (one per 4).
-    run(&mut b, 37_000);
-    // T + 40.7 s: step 80 removed the last wood, step 81 found none.
+    // Step 80 removes the last wood; it stays findable until the 1 s heartbeat's DoRemoves, then
+    // the next step finds none.
+    run(&mut b, 38_500);
     let c = oven_items(&b, id);
     assert_eq!((amount(&c, METAL_FRAGMENTS), amount(&c, METAL_ORE), amount(&c, WOOD)), (10, 0, 0));
     let charcoal = amount(&c, CHARCOAL);
