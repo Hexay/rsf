@@ -16,6 +16,11 @@ pub fn apply(world: &mut World, fx: Effects) -> String {
             chat_add(world, p, msg);
         }
     }
+    for (user, line) in fx.client_commands {
+        if let Some(p) = crate::admin::find_by_id(world, user) {
+            crate::entity::rpc::raw_command(world, p, &line);
+        }
+    }
     for line in fx.console {
         crate::console::run_server(world, &line);
     }

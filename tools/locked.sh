@@ -11,10 +11,25 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 case ${1:-} in
   build) rels=(out/.build.lock); for ((i = 2; i <= ${BUILD_SLOTS:-2}; i++)); do rels+=("out/.build$i.lock"); done ;;
   gate) rels=(out/regress/.gate.lock) ;;
+  pending) rels=() ;;
   vanilla) rels=(out/.vanilla.lock); for ((i = 2; i <= ${VANILLA_SLOTS:-2}; i++)); do rels+=("out/.vanilla$i.lock"); done ;;
   *) sed -n '3p' "$0" >&2; exit 2 ;;
 esac
 name=$1; shift
+# Merges first: while a merge script (LOCK_PRIO=1) is alive, other build/gate requests wait
+# before queueing and, if they win the lock anyway, hand it back (exit 75) and wait again.
+pending() {
+  local f
+  for f in "$root"/out/regress/.merge-pending.*; do
+    [ -e "$f" ] || continue
+    kill -0 "${f##*.}" 2>/dev/null && return 0
+    rm -f "$f"
+  done
+  return 1
+}
+[ "$name" = pending ] && { pending; exit; }
+yield=
+[ "$name" != vanilla ] && [ -z "${LOCK_PRIO:-}" ] && yield=1
 [ $# -gt 0 ] || { sed -n '3p' "$0" >&2; exit 2; }
 locks=()
 for r in "${rels[@]}"; do
@@ -70,8 +85,14 @@ reporter=$!
 disown
 # one line per hold in out/.locks.log: requested, acquired, released (epoch s), wait/hold measurable
 ll=$root/out/.locks.log
-flock -o "$lock" sh -c 'date +%s >"$0"; exec "$@"' "$lock.$$.got" "$@"
-rc=$?
+while :; do
+  [ -n "$yield" ] && while pending; do sleep 15; done
+  flock -o "$lock" sh -c '[ -n "$1" ] && "$2" pending && exit 75; shift 2; date +%s >"$0"; exec "$@"' \
+    "$lock.$$.got" "$yield" "$0" "$@"
+  rc=$?
+  [ $rc = 75 ] && [ ! -e "$lock.$$.got" ] && continue
+  break
+done
 kill "$reporter" 2>/dev/null
 printf '%s %s %s %s rc=%s %s %s\n' "$name" "$t0" "$(cat "$lock.$$.got" 2>/dev/null || echo -)" "$(date +%s)" "$rc" \
   "$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")" "$(echo "$*" | cut -c1-120)" >>"$ll" 2>/dev/null

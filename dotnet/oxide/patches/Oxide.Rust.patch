@@ -1,3 +1,18 @@
+diff --git a/src/Libraries/Covalence/RustServer.cs b/src/Libraries/Covalence/RustServer.cs
+index 755ebd6..df22777 100644
+--- a/src/Libraries/Covalence/RustServer.cs
++++ b/src/Libraries/Covalence/RustServer.cs
+@@ -52,9 +52,7 @@ public IPAddress Address
+                         }
+                         else
+                         {
+-                            WebClient webClient = new WebClient();
+-                            IPAddress.TryParse(webClient.DownloadString("http://api.ipify.org"), out address);
+-                            Interface.Oxide.LogInfo($"IP address from external API: {address}");
++                            address = IPAddress.Any;
+                         }
+                     }
+ 
 diff --git a/src/RustHooks.cs b/src/RustHooks.cs
 index cbcd9ca..51a423d 100644
 --- a/src/RustHooks.cs

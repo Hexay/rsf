@@ -89,8 +89,7 @@ impl Runtime {
     /// Starts the runtime from `<host_dir>/<assembly>.runtimeconfig.json` and loads the assembly.
     pub fn start(host_dir: &Path, assembly: &str) -> Result<Runtime, String> {
         let root = dotnet_root().ok_or("no .NET install found (set DOTNET_ROOT)")?;
-        let fxr_path = newest_fxr(&root).ok_or_else(|| format!("no hostfxr under {}", root.display()))?;
-        let dll = host_dir.join(format!("{assembly}.dll"));
+        let fxr_path = newest_fxr(&root).ok_or_else(|| format!("no hostfxr under {}", root.display()))?;        let dll = host_dir.join(format!("{assembly}.dll"));
         let config = host_dir.join(format!("{assembly}.runtimeconfig.json"));
         for p in [&dll, &config] {
             if !p.is_file() {
