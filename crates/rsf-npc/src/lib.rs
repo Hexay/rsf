@@ -17,6 +17,7 @@ pub mod nav;
 pub mod scarecrow;
 pub mod scientist;
 pub mod sense_memory;
+pub mod sense_query;
 pub mod senses;
 mod scientist_move;
 pub mod vector;

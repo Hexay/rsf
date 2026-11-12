@@ -3,10 +3,12 @@
 
 mod bodies;
 mod build;
+mod flee_impl;
 mod host_impl;
 mod nav_impl;
 mod observe;
 mod oracle;
+mod senses;
 mod value;
 
 use std::collections::HashSet;
@@ -27,14 +29,21 @@ use crate::scientist::Scientist;
 pub struct NpcPort;
 
 /// Owner fields a callee (not the port) writes: `Senses.Update` stamps threats, `SetPlayerFlag`,
-/// `AttackTick`'s shot hits at once.
-const UNMODELLED: &[&str] = &["Brain.Senses.LastThreatTimestamp", "playerFlags", "lastDealtDamageTime", "lastDealtDamageTo"];
+/// `AttackTick`'s shot hits at once (shooter's and victim's damage fields).
+const UNMODELLED: &[&str] = &[
+    "Brain.Senses.LastThreatTimestamp", "playerFlags", "lastDealtDamageTime", "lastDealtDamageTo", "LastAttackedDir",
+    "lastAttackedTime", "lastAttacker", "_health", "healthFraction", "lifestate",
+];
 
 impl Port for NpcPort {
     fn run(&self, v: &Vector, probed: &HashSet<String>) -> Option<Result<Observed, String>> {
         match v.f.as_str() {
             "HumanNPC.ServerThink" => Some(server_think::<Scientist>(v, probed, "HumanNPC.ServerThink")),
             "ScarecrowNPC.ServerThink" => Some(server_think::<Scarecrow>(v, probed, "ScarecrowNPC.ServerThink")),
+            "AIBrainSenses.Update" | "AIBrainSenses.AiCaresAbout" | "AIBrainSenses.GetNearestPlayer"
+            | "AIBrainSenses.GetNearestThreat" | "AIBrainSenses.GetNearestTarget" | "HumanNPC.GetBestTarget" => {
+                Some(senses::run(v, probed))
+            }
             _ => None,
         }
     }

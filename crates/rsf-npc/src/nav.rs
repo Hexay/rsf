@@ -101,7 +101,11 @@ pub trait Nav {
     fn set_relaxed(&mut self, on: bool);
     /// `Physics.Linecast(a, b, mask, Ignore)`.
     fn linecast(&mut self, a: V3, b: V3, mask: i32) -> bool;
+}
 
+/// What ScarecrowBrain and BaseFleeState add: roam/flee positions, stopping distance, the
+/// scarecrow's attack side and beancans.
+pub trait FleeNav {
     /// `BasePathFinder.GetBestRoamPosition` / `GetBestRoamPositionFromAnchor`.
     fn best_roam_position(&mut self, anchor: V3, fallback: V3, min: f32, max: f32, from_anchor: bool) -> V3;
     /// `BasePathFinder.GetBestFleePosition(nav, senses, from, fallback, min, max, out result)`.
@@ -130,6 +134,6 @@ pub trait Nav {
 }
 
 /// The bodies' host: both halves.
-pub trait Npc: Host + Nav {}
+pub trait Npc: Host + Nav + FleeNav {}
 
-impl<T: Host + Nav> Npc for T {}
+impl<T: Host + Nav + FleeNav> Npc for T {}

@@ -1,0 +1,109 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Rsf.Truth
+{
+    /// <summary>
+    /// npcs.json (docs/server/AI.md § Gen1 NPC brains): per NPC prefab its <c>BaseAIBrain</c>
+    /// (design filenames, senses/heal/think params), <c>BaseNavigator</c> and agent fields; per
+    /// loaded <c>AIInformationZone</c> (world scene, keyed by root path) its box, flags and points:
+    /// cover (pose, coverDot), move (pose, radius, WaitTime, look-at points), paths as move-point
+    /// indices. Zones come from the world the truth run loaded (SEED/SIZE).
+    /// </summary>
+    internal static class NpcDump
+    {
+        public static void Npcs(Out o)
+        {
+            var ser = new Ser(maxDepth: 2, maxList: 64);
+            var prefabs = new List<object>();
+            foreach (var e in Game.Entities())
+            {
+                var go = Game.Prefab(e.Key);
+                var brain = go != null ? go.GetComponent<BaseAIBrain>() : null;
+                if (brain == null) continue;
+                var rec = Out.Obj();
+                rec["path"] = e.Key;
+                rec["prefabID"] = e.Value;
+                rec["type"] = go.GetComponent<BaseEntity>()?.GetType().Name;
+                rec["brainType"] = brain.GetType().Name;
+                rec["brain"] = ser.Fields(brain);
+                var designs = new List<object>();
+                if (brain.Designs != null)
+                    foreach (var d in brain.Designs) designs.Add(d != null ? d.Filename : null);
+                rec["designs"] = designs;
+                var nav = go.GetComponent<BaseNavigator>();
+                rec["navigatorType"] = nav != null ? nav.GetType().Name : null;
+                rec["navigator"] = nav != null ? ser.Fields(nav) : null;
+                var agent = go.GetComponent<UnityEngine.AI.NavMeshAgent>();
+                rec["agent"] = agent == null ? null : new SortedDictionary<string, object>
+                {
+                    ["speed"] = agent.speed, ["angularSpeed"] = agent.angularSpeed, ["acceleration"] = agent.acceleration,
+                    ["stoppingDistance"] = agent.stoppingDistance, ["radius"] = agent.radius, ["height"] = agent.height,
+                    ["baseOffset"] = agent.baseOffset, ["agentTypeID"] = agent.agentTypeID, ["areaMask"] = agent.areaMask,
+                    ["autoBraking"] = agent.autoBraking, ["obstacleAvoidanceType"] = agent.obstacleAvoidanceType.ToString(),
+                    ["avoidancePriority"] = agent.avoidancePriority,
+                };
+                prefabs.Add(rec);
+            }
+            var zones = new List<object>();
+            foreach (var z in AIInformationZone.zones)
+                if (z != null) zones.Add(Zone(ser, z));
+            var tree = Out.Obj();
+            tree["prefabs"] = prefabs;
+            tree["zones"] = zones;
+            o.Write("npcs.json", tree, prefabs.Count + zones.Count);
+        }
+
+        private static object Zone(Ser ser, AIInformationZone z)
+        {
+            var tf = z.transform;
+            var rec = Out.Obj();
+            rec["$root"] = tf.root.name;
+            rec["$path"] = VehicleDump.Path(tf, null);
+            rec["position"] = ser.Value(tf.position);
+            rec["rotation"] = ser.Value(tf.rotation);
+            rec["bounds"] = ser.Value(z.bounds);
+            var box = z.areaBox;
+            rec["areaBox"] = new SortedDictionary<string, object>
+            {
+                ["position"] = ser.Value(box.position), ["rotation"] = ser.Value(box.rotation), ["extents"] = ser.Value(box.extents),
+            };
+            rec["virtual"] = z.Virtual;
+            rec["shouldSleepAI"] = z.ShouldSleepAI;
+            rec["useCalculatedCoverDistances"] = z.UseCalculatedCoverDistances;
+            var cover = new List<object>();
+            foreach (var c in z.coverPoints)
+                cover.Add(c == null ? null : new SortedDictionary<string, object>
+                {
+                    ["position"] = ser.Value(c.transform.position), ["rotation"] = ser.Value(c.transform.rotation),
+                    ["coverDot"] = c.coverDot, ["active"] = c.gameObject.activeInHierarchy,
+                });
+            rec["coverPoints"] = cover;
+            var moves = new List<object>();
+            foreach (var m in z.movePoints)
+            {
+                if (m == null) { moves.Add(null); continue; }
+                var look = new List<object>();
+                if (m.LookAtPoints != null)
+                    foreach (var l in m.LookAtPoints) look.Add(l != null ? ser.Value(l.position) : null);
+                moves.Add(new SortedDictionary<string, object>
+                {
+                    ["position"] = ser.Value(m.transform.position), ["rotation"] = ser.Value(m.transform.rotation),
+                    ["radius"] = m.radius, ["waitTime"] = m.WaitTime, ["lookAtPoints"] = look,
+                    ["active"] = m.gameObject.activeInHierarchy,
+                });
+            }
+            rec["movePoints"] = moves;
+            var paths = new List<object>();
+            foreach (var p in z.paths)
+            {
+                if (p == null) continue;
+                var idx = new List<object>();
+                foreach (var pt in p.Points) idx.Add(z.movePoints.IndexOf(pt));
+                paths.Add(new SortedDictionary<string, object> { ["loopMode"] = p.LoopMode.ToString(), ["points"] = idx });
+            }
+            rec["paths"] = paths;
+            return rec;
+        }
+    }
+}
