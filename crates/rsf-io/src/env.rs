@@ -43,7 +43,7 @@ impl Env for NoEnv {
 
 /// The host's random stream for draws deep in the graph (RANDSwitch's roll inside
 /// `UpdateFromInput`), lent to the graph for one call ([`Io::draws`]).
-pub trait Draws {
+pub trait Draws: Send + Sync {
     /// `Random.Range(int min, int max)` drawn in vanilla's `site`.
     fn range_int(&mut self, site: &'static str, min: i32, max: i32) -> i32;
 

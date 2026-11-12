@@ -94,7 +94,7 @@ pub fn frame(world: &mut World, clock: rsf_io::graph::Clock) {
 }
 
 fn health_fraction(world: &World, e: Entity) -> f32 {
-    let health = world.get::<crate::combat::Combat>(e).map_or(0.0, |c| c.health);
+    let health = world.get::<crate::combat::hurt::Combat>(e).map_or(0.0, |c| c.health);
     let max = world.get::<Networkable>(e).and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id)?.start_health);
     max.filter(|&m| m > 0.0).map_or(1.0, |m| health / m)
 }
