@@ -25,6 +25,7 @@ pub mod mailbox;
 pub mod livestock;
 pub mod loot;
 pub mod medical;
+pub mod quarry;
 pub mod missions;
 pub mod npc_fields;
 pub mod modular_car;

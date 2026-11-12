@@ -226,11 +226,18 @@ fn place(world: &World, c: &mut ItemContainer, mut item: Item) -> Placed {
 }
 
 /// `MoveToContainer` or else `Item.Remove` (its held entity killed); a fully stacked item is
-/// removed too.
-fn move_or_remove(world: &mut World, c: &mut ItemContainer, item: Item) {
+/// removed too. `false`: `MoveToContainer` failed.
+pub(crate) fn move_or_remove(world: &mut World, c: &mut ItemContainer, item: Item) -> bool {
     match place(world, c, item) {
-        Placed::Inserted => {}
-        Placed::Stacked(gone) | Placed::Rest(gone) => crate::building::pay::remove_item(world, &gone),
+        Placed::Inserted => true,
+        Placed::Stacked(gone) => {
+            crate::building::pay::remove_item(world, &gone);
+            true
+        }
+        Placed::Rest(gone) => {
+            crate::building::pay::remove_item(world, &gone);
+            false
+        }
     }
 }
 

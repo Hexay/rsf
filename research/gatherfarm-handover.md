@@ -11,7 +11,13 @@ Branches: `fix-gatherfarm` (worktree /srv/agents/work/rf-gatherfarm, pushed) and
 | 2 worm/grub on pick | fixed | `rsf-farm` `harvest::distribute_items` between GiveFruit and ResetSeason on the farm's stream; chances from truth components.json (`Plants::add_dispensers`, server fills from `Prefabs`). Vector oracle no longer jumps Random to the exit state at a drop (drops draw 0: PickFruit vectors' draw counts = coin counts), so `GrowableEntity.PickFruit` 3/3 now checks the draws. Farm vectors 392 pass / 0 fail. |
 | 3 ceiling light | fixed | `farming/artificial.rs::light`: `SqrDistance` = closest point of the light's world bounds (center y −0.35, extents 0.5/0.35/0.5), managed sqrMagnitude, no LOS. Leaf is answered from the record in vectors, so not vector-checked. |
 
-Gate: see the final report / `out/gate/rf-gatherfarm-*` (selective gate). Not run:
+Gate at d7518384 (`out/gate/rf-gatherfarm-20261112-171651`): build/porttags/tests/clippy ok;
+regress 159/165 pass, 6 FAIL all on `state≠` only by +1/+2 (combat3-groundwatch-s40 849>847,
+inv5-weaponmod-s30 107>106 but differ 26<29, items2-uids-s8 147>145, mount-dpvshallow 146>144,
+vehicles2-horseupdate 497>495, world-paint 1047>1046 but differ 53→51). Not investigated: first
+suspects are `LiquidWeapon.Save` (water guns now carry `baseProjectile`; check the statediff field),
+the worm/grub draws, planter splash saturation. Accept only if the diff shows vanilla has the same
+field/value. Not run:
 `task capdiff:gather`, `task replay`, `task replay:new N=1|2`, `FULL=1 tools/fixgate.sh`.
 GATHER.md / FARMING.md not yet updated (FARMING.md § Ported: add DistributeItems to `harvest`,
 planter splashes now reachable; § Server: artificial light origin; liquid weapon in GATHER/liquid docs).

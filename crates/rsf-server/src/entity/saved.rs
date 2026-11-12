@@ -205,7 +205,7 @@ fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo) -> Entity {
     if super::colliders::root_body(info) {
         ent.insert(super::colliders::RootBody);
     }
-    if info.is("StorageContainer") || info.fields.base.container_io.is_some() {
+    if info.is("StorageContainer") || info.fields.base.container_io.is_some() || info.is("MiningQuarry") {
         ent.insert(Disk(Box::new(disk.clone())));
     }
     if let Some(s) = disk.spawnable.as_deref().filter(|s| s.population != 0) {
@@ -228,8 +228,8 @@ fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo) -> Entity {
 /// port: BaseEntity.Save — the `!forDisk` branches applied to a loaded entity's disk save:
 /// `spawnable` and `ownerInfo` are disk-only (no owner info is networked to non-owners), as are
 /// `resource` (ResourceEntity.Save), `decayEntity` timers (DecayEntity.Save), `storageBox`
-/// (StorageContainer.Save), `lootContainer` (LootContainer.Save) and `hackableLockedCrate`
-/// (HackableLockedCrate.Save). A staged resource (ores)
+/// (StorageContainer.Save), `lootContainer` (LootContainer.Save), `hackableLockedCrate`
+/// (HackableLockedCrate.Save) and `miningQuarry` (MiningQuarry.Save). A staged resource (ores)
 /// networks `{health, stage}` and restarts at full health, stage 0 (StagedResourceEntity.Load,
 /// fromDisk). `electricGenerator`/`puzzleReset` (ElectricGenerator.Save) and
 /// `vendingDynamicPricing` (NPCVendingMachine.Save) are disk-only;
@@ -247,6 +247,7 @@ pub fn network_form(disk: &ProtoEntity, info: &PrefabInfo) -> ProtoEntity {
     e.loot_container = None;
     e.base_vehicle = None;
     e.hackable_locked_crate = None;
+    e.mining_quarry = None;
     if info.is("NPCVendingMachine") {
         e.vending_dynamic_pricing = None;
     }
