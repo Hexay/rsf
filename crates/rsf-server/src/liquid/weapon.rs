@@ -156,6 +156,7 @@ fn pump_water(world: &mut World, e: Entity, f: &LiquidWeaponFields) {
 }
 
 /// port: LiquidWeapon.CurrentRange
+#[crate::probe::hit]
 fn current_range(world: &World, e: Entity, f: &LiquidWeaponFields) -> f32 {
     if !f.use_falloff_curve {
         return f.max_range;
