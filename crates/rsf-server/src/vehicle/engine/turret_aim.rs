@@ -1,7 +1,7 @@
 //! The attack heli gunner's turret input (`AttackHelicopterTurret.InputTick`): reload, fire, then
 //! the aim — the eye ray clamped to the heli's turret ranges, the gun turned at its bullet hit
 //! point, `RPCRotation` past 1°. Node poses: truth components.json `AttackHeliTurretNodes`
-//! (prefab space at rest); the gun's muzzle is the socket (`turret::update_attached_weapon`).
+//! (prefab space at rest); the gun's muzzle: `turret::aligned_muzzle`.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{QueryFilter, Quat, Vec3, v3};
@@ -74,13 +74,14 @@ fn clamp_eye_angle(heli: &[Local], dir: Vec3, pitch: (f32, f32), yaw: (f32, f32)
 }
 
 /// port: Ballistics.GetBulletHitPoint(Ray) — the first hit within 300 m, else 300 m out.
+#[crate::probe::hit]
 fn bullet_hit_point(world: &World, origin: Vec3, dir: Vec3) -> Vec3 {
     let phys = world.resource::<crate::physics::Physics>();
     phys.world.raycast(origin, dir, 300.0, &QueryFilter::mask(BULLET_MASK)).map_or(origin + dir * 300.0, |h| h.point)
 }
 
 /// port: AttackHelicopterTurret.InputTick (the gunner view is the caller's check) — whether a
-/// shot was fired. Not ported: an `ITurretNotify` gun's `WarmupTick` (spin-up weapons).
+/// shot was fired.
 #[crate::probe::hit]
 pub fn input_tick(world: &mut World, heli: Entity, e: Entity, player: Entity, g: &Gunner) -> bool {
     let mut fired = false;
@@ -90,6 +91,8 @@ pub fn input_tick(world: &mut World, heli: Entity, e: Entity, player: Entity, g:
         }
     } else if g.fire1 {
         fired = try_fire_weapon(world, e);
+    } else if let Some(w) = attached(world, e) {
+        crate::autoturret::spin::warmup_tick(world, w, false);
     }
     let aim = world.get::<crate::entity::player::Player>(player).map_or(crate::math::Vec3::ZERO, |p| p.aim_angles);
     let dir = u::rotate(u::euler(v3(aim.x, aim.y, aim.z)), v3(0.0, 0.0, 1.0));
@@ -97,7 +100,8 @@ pub fn input_tick(world: &mut World, heli: Entity, e: Entity, player: Entity, g:
     let f = crate::vehicle::prefab(world, heli).and_then(|i| i.fields.attack.clone()).unwrap_or_default();
     let heli_chain = [frame(world, heli)];
     let dir = clamp_eye_angle(&heli_chain, dir, f.turret_pitch, f.turret_yaw);
-    let hit = bullet_hit_point(world, origin, dir);
+    let mut hit = bullet_hit_point(world, origin, dir);
+    hit.y -= world.get::<Turret>(e).map_or(0.0, |t| t.muzzle.y);
     let socket = transform::world_position(&chain(world, e));
     let local = transform::inverse_transform_direction(&[frame(world, e)], hit - socket);
     let euler = u::euler_angles(u::look_rotation(local, v3(0.0, 1.0, 0.0)));
@@ -135,8 +139,14 @@ fn try_fire_weapon(world: &mut World, e: Entity) -> bool {
         if world.get::<AttackCooldown>(w).is_some_and(|c| c.next_attack_time > now(world)) {
             return false;
         }
+        crate::autoturret::spin::warmup_tick(world, w, true);
+        if !crate::autoturret::spin::can_shoot(world, w) {
+            return false;
+        }
     }
-    let c = chain(world, e);
+    let mut c = chain(world, e);
+    let muzzle = world.get::<Turret>(e).map_or(Vec3::ZERO, |t| t.muzzle);
+    c.push(Local { position: muzzle, rotation: Quat::IDENTITY, scale: ONE });
     let (from, fwd) = (transform::world_position(&c), u::rotate(transform::world_rotation(&c), v3(0.0, 0.0, 1.0)));
     crate::autoturret::fire::server_use(world, e, w, from, fwd, 1.0, 1.0);
     update_ammo_amounts(world, e);
@@ -179,7 +189,9 @@ fn try_reload(world: &mut World, e: Entity, w: Entity) -> bool {
         if crate::item::take::use_item(&mut c.0.items[i], n) {
             crate::item::removes::queue_loot(world, e, uid);
         }
-        world.get_mut::<LootInventory>(e).map(|mut c| c.0.dirty = true);
+        if let Some(mut c) = world.get_mut::<LootInventory>(e) {
+            c.0.dirty = true;
+        }
         modify_ammo_count(world, w, n);
         need -= n;
         if need <= 0 {
