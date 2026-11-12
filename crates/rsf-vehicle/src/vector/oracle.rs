@@ -22,11 +22,13 @@ pub struct VehOracle<'a> {
     /// Tank id → slot amounts (and `MaxStackable` of slot 0), changed by `UseItem`.
     pub(super) tanks: BTreeMap<u64, (Vec<i64>, i32)>,
     pub(super) used: BTreeSet<u64>,
+    /// Drivers' metabolism read or eaten by a `HumanFuelSystem`.
+    pub(super) food: BTreeMap<u64, [super::rider::Attr; 2]>,
     /// The vehicles the port ran, reported after.
     pub out: BTreeMap<u64, Vehicle>,
 }
 
-fn unrecorded(f: &str) -> ! {
+pub(super) fn unrecorded(f: &str) -> ! {
     std::panic::panic_any(format!("{UNRECORDED}{f}"))
 }
 
@@ -34,7 +36,7 @@ impl<'a> VehOracle<'a> {
     pub fn new(v: &'a Vector, probed: &HashSet<String>) -> Self {
         let inv = v.pre.nodes.iter().filter_map(|n| Some((n.id?, n.inv.iter().flatten().cloned().collect()))).collect();
         let rng = v.pre.rng.map(|s| UnityRandom { s: s.map(|x| x as u32) });
-        Self { v, trace: Trace::new(probed), rng, inv, tanks: BTreeMap::new(), used: BTreeSet::new(), out: BTreeMap::new() }
+        Self { v, trace: Trace::new(probed), rng, inv, tanks: BTreeMap::new(), used: BTreeSet::new(), food: BTreeMap::new(), out: BTreeMap::new() }
     }
 
     /// The return vanilla recorded for the depth-1 call just entered, when it is `f`: vanilla's
@@ -63,32 +65,6 @@ impl<'a> VehOracle<'a> {
             self.tanks.insert(id, (ordered, stack as i32));
         }
         self.tanks.get_mut(&id)
-    }
-
-    /// The seat `player` sits on and whether it is a driver mount point (`mountPoints` of any node).
-    fn seat(&self, player: u64) -> Option<(u64, bool)> {
-        let seat = self.v.pre.node(player).and_then(|p| i64_of(p, "mounted.uid")).filter(|&s| s != 0)? as u64;
-        for n in &self.v.pre.nodes {
-            let ms = n.v.get("mountPoints.*.mountable").and_then(Value::as_array);
-            let ds = n.v.get("mountPoints.*.isDriver").and_then(Value::as_array);
-            if let (Some(ms), Some(ds)) = (ms, ds)
-                && let Some(i) = ms.iter().position(|m| m.as_u64() == Some(seat))
-            {
-                return Some((seat, ds.get(i).and_then(Value::as_bool).unwrap_or(false)));
-            }
-        }
-        None
-    }
-
-    /// A driver mount point of `ent` whose seat node has a `_mounted` player (the player itself
-    /// need not be in the graph).
-    fn driver_seat_taken(&self, ent: u64) -> bool {
-        let Some(n) = self.v.pre.node(ent) else { return false };
-        let ms = n.v.get("mountPoints.*.mountable").and_then(Value::as_array);
-        let ds = n.v.get("mountPoints.*.isDriver").and_then(Value::as_array);
-        let (Some(ms), Some(ds)) = (ms, ds) else { return false };
-        let taken = |m: &Value| m.as_u64().and_then(|s| self.v.pre.node(s)).and_then(|s| i64_of(s, "_mounted")).is_some_and(|p| p != 0);
-        ms.iter().zip(ds).any(|(m, d)| d.as_bool() == Some(true) && taken(m))
     }
 }
 
@@ -199,6 +175,9 @@ impl Env for VehOracle<'_> {
         Some(rec.or_else(|| super::boat::stationary(self.v, ent)).unwrap_or_else(|| unrecorded("rigidBody.linearVelocity")))
     }
     fn any_mounted(&mut self, ent: u64) -> bool { super::boat::any_mounted(self.v, ent).unwrap_or_else(|| unrecorded("mountPoints.*.mountable")) }
+    fn body_asleep(&mut self, ent: u64) -> bool { super::dpv::asleep(self.v, ent).unwrap_or_else(|| unrecorded("flags")) }
+    fn driver_food(&mut self, ent: u64) -> Option<[(f32, f32); 2]> { self.driver_food_of(ent) }
+    fn eat_driver_food(&mut self, ent: u64, c: f32, h: f32) -> Option<[(f32, f32); 2]> { self.eat_food_of(ent, c, h) }
     fn sub_depth(&mut self, ent: u64) -> f32 { super::sub::depth(self.v, ent).unwrap_or_else(|| unrecorded("curSubDepthY")) }
     fn torpedo_ammo(&mut self, ent: u64) -> Option<bool> { super::sub::torpedo_ammo(self.v, ent) }
 

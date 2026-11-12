@@ -3,8 +3,10 @@
 
 mod boat;
 mod build;
+mod dpv;
 mod observe;
 mod oracle;
+mod rider;
 mod storage;
 mod sub;
 mod train;
@@ -76,6 +78,15 @@ const KNOWN: &[&str] = &[
     "TrainEngine.PlayerDismounted",
     "TrainEngine.LightToggle",
     "BaseSubmarine.LightToggle",
+    "DiverPropulsionVehicle.PlayerServerInput",
+    "DiverPropulsionVehicle.MeetsEngineRequirements",
+    "DiverPropulsionVehicle.OnEngineStartFailed",
+    "DiverPropulsionVehicle.LightToggle",
+    "DiverPropulsionVehicle.VehicleFixedUpdate",
+    "HumanFuelSystem.HasFuel",
+    "HumanFuelSystem.TryUseFuel",
+    "HumanFuelSystem.GetFuelAmount",
+    "HumanFuelSystem.GetFuelFraction",
 ];
 
 /// `engine_items`: truth items.json's engine parts (empty: the storage vectors skip).
@@ -129,6 +140,10 @@ fn input_of(v: &Vector) -> Result<InputState, String> {
 fn owner(v: &Vector) -> Result<&Node, String> {
     let this = v.this().ok_or("no this node")?;
     let is_veh = |n: &&Node| build::kind_of(&n.ty).is_some();
+    if this.ty == "HumanFuelSystem" {
+        let id = build::i64_of(this, "vehilceRef.uid").ok_or("vehilceRef not recorded")? as u64;
+        return v.pre.node(id).filter(is_veh).ok_or_else(|| "human fuel system's vehicle not in graph".into());
+    }
     if this.ty == "EntityFuelSystem" {
         let tank = v.pre.nodes.get(1).and_then(|n| n.id);
         let tank_of = |n: &Node| ["engineController.FuelSystem.", build::BOAT_FUEL].iter().find_map(|p| build::i64_of(n, &format!("{p}fuelStorageInstance.uid"))).map(|t| t as u64);
@@ -218,6 +233,14 @@ fn run(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
             None
         }
         ("MotorRowboat", "EngineOnEligible") => crate::boat::engine_on_eligible(env, &mut veh).ret(),
+        ("DiverPropulsionVehicle", "VehicleFixedUpdate") => {
+            crate::dpv::fixed_update(env, &mut veh);
+            None
+        }
+        ("DiverPropulsionVehicle", "SendClientFuelInfo") => {
+            crate::dpv::send_client_fuel_info(env, &mut veh);
+            None
+        }
         ("ModularCar", "GetThrottleInput") => car::get_throttle_input(env, &veh).ret(),
         ("ModularCar", "GetBrakeInput") => car::get_brake_input(env, &veh).ret(),
         ("ModularCar", "GetSteerInput") => car::get_steer_input(env, &veh).ret(),

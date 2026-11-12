@@ -86,7 +86,9 @@ impl Env for WorldEnv<'_> {
         let t = self.ent(tank)?;
         let c = &self.world.get::<LootInventory>(t)?.0;
         let item = &c.items[c.slot(0)?];
-        let stack = self.world.resource::<ItemDefinitions>().get(item.itemid).map_or(1, |d| d.stackable);
+        // Item.MaxStackable: the container's maxStackSize caps it (a DPV's tank: 100)
+        let def = self.world.resource::<ItemDefinitions>().get(item.itemid).map_or(1, |d| d.stackable);
+        let stack = if c.max_stack_size > 0 { c.max_stack_size.min(def) } else { def };
         Some((item.amount, stack))
     }
 

@@ -228,7 +228,10 @@ pub(super) fn print_unmatched(h: &Harness) {
 /// The scenario vanilla's `log` ran, on ours at its det frame clock with its draw census (`dir`:
 /// the run's outputs); `install` adds the check's own resources (and steps) before the first frame.
 pub(super) fn run_scenario(log: &str, dir: &std::path::Path, install: impl FnOnce(&mut bevy_ecs::world::World)) -> Harness {
-    let steps: Vec<(u32, String)> = executed(log).into_iter().map(|(f, (cmd, _))| (f, cmd)).collect();
+    let ran = executed(log);
+    // the census keys a tagged spawn's invoke jitter by vanilla's net id
+    let vanilla_ids = ran.iter().filter_map(|(_, (cmd, id))| Some((cmd.split_whitespace().nth(1)?.to_owned(), (*id)?))).collect();
+    let steps: Vec<(u32, String)> = ran.into_iter().map(|(f, (cmd, _))| (f, cmd)).collect();
     let frames = steps.last().map_or(0, |s| s.0) + 1;
     let truth_dir = truth_dir();
     let combat = format!("{OUT}/combat/26139947/combat.json");
@@ -259,6 +262,7 @@ pub(super) fn run_scenario(log: &str, dir: &std::path::Path, install: impl FnOnc
         w.insert_resource(crate::events::cargo::data::CargoData::load(std::path::Path::new(&p)).unwrap());
     }
     w.insert_resource(crate::scenario::Scenario::from_steps(steps));
+    w.insert_resource(crate::determinism::census::VanillaIds(vanilla_ids));
     install(w);
     // vanilla's 1 s ServerMgr.DoHeartbeat (ItemManager.DoRemoves) runs at whole start seconds
     h.sim.housekeeping = crate::schedule::FixedRate::new(crate::schedule::HOUSEKEEPING_PERIOD, h.now + STEP);

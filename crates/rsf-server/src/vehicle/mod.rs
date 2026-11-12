@@ -208,6 +208,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         || ballista::rpc::on_rpc(world, player, target, msg)?
         || vine::on_rpc(world, player, target, msg)?
         || engine::on_rpc(world, player, target, msg)?
+        || engine::attack::on_rpc(world, player, target, msg.name_id)
     {
         return Ok(true);
     }

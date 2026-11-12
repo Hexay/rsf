@@ -3,6 +3,7 @@
 //! [`env::WorldEnv`]. Fuel-powered bikes, snowmobiles and modular cars (`car`: engine modules,
 //! `storage`: their parts' loadout).
 
+pub mod attack;
 mod boat;
 pub mod car;
 mod dump;
@@ -48,7 +49,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         Kind::Snowmobile
     } else if info.is("ModularCar") {
         Kind::ModularCar
-    } else if info.is("PlayerHelicopterWithFlares") {
+    } else if info.is("PlayerHelicopterWithFlares") || info.is("AttackHelicopter") {
         Kind::Heli
     } else if info.is("RHIB") {
         Kind::Rhib
@@ -80,6 +81,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         crate::rand::unpinned_range(world, "DiverPropulsionVehicle.ServerInit", 30.0, 60.0);
     }
     let starting_flag = if kind == Kind::Heli { flags::RESERVED4 } else { flags::RESERVED1 };
+    let attack = info.is("AttackHelicopter");
     let now = crate::determinism::start::time(world);
     let v = Vehicle {
         id: net.id.0,
@@ -97,7 +99,17 @@ pub fn server_init(world: &mut World, e: Entity) {
             human: f.human.map(|(percent_food, ..)| rsf_vehicle::human::Human { vehicle: net.id.0, percent_food }),
             ..Default::default()
         },
-        heli: rsf_vehicle::heli::Heli { fuel_per_sec: f.max_fuel_per_sec, flares: true, last_engine_on_time: crate::sim::real_time(world, now), last_push: now, ..Default::default() },
+        heli: rsf_vehicle::heli::Heli {
+            fuel_per_sec: f.max_fuel_per_sec,
+            flares: !attack,
+            last_engine_on_time: crate::sim::real_time(world, now),
+            last_push: now,
+            attack: attack.then(|| {
+                let zero = vanilla_time_zero(world);
+                rsf_vehicle::attack_heli::Attack { failed_weapon_rpc: zero, failed_flare_rpc: zero, last_gunner_input: zero }
+            }),
+            ..Default::default()
+        },
         sub: rsf_vehicle::sub::Sub {
             reload_time: f.reload_time,
             torpedo_fired: vanilla_time_zero(world),

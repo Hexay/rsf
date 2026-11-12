@@ -1,0 +1,27 @@
+# Vehicles, part 3 (docs/server/VEHICLES.md § World check): the attack helicopter. pl1 flies it
+# (pilot seat; AttemptMount takes the nearest seat the eyes see), pl2 the gunner seat. A FORWARD
+# press starts it (5 s, lights `Reserved5` with the engine), DUCK holds it on the ground, an
+# empty rocket pod (FIRE_PRIMARY) and flare press (FIRE_SECONDARY) fail, the gunner leaves, the
+# pilot leaves: no input for 1 s stops it, the lights go off. `rsf.dumpveh` every frame:
+# `task vehicles3:world`.
+# Capture: OUT=out/vectors/vehicles3 FRAMES=720 TAP_BIN=out/tap-bin/veh11 RSF_DET_RANDLOG=1
+# RSF_DET_INVOKES=0-720 RSF_SCENARIO=$PWD/data/scenarios/vehicles3.txt
+# tools/locked.sh vanilla sh tools/determinism-run.sh
+1 ai.think false
+32 rsf.spawn ah assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab -8 -40
+32 rsf.spawn pl1 assets/prefabs/player/player.prefab -10 -38.5
+32 rsf.spawn pl2 assets/prefabs/player/player.prefab -10 -41.5
+40 rsf.fuel ah 50
+64 rsf.call ah AttemptMount pl1 False
+66 rsf.call ah AttemptMount pl2 False
+64-700/1 rsf.dumpveh
+70-79/1 rsf.input pl1 -
+80-81/1 rsf.input pl1 FORWARD
+82-299/1 rsf.input pl1 DUCK
+300-301/1 rsf.input pl1 DUCK|FIRE_PRIMARY
+302-339/1 rsf.input pl1 DUCK
+340-341/1 rsf.input pl1 DUCK|FIRE_SECONDARY
+342-499/1 rsf.input pl1 DUCK
+70-449/1 rsf.input pl2 -
+450 rsf.call pl2 EnsureDismounted
+500 rsf.call pl1 EnsureDismounted

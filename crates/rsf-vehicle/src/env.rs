@@ -112,6 +112,18 @@ pub trait Env {
     fn try_fire_flare(&mut self, _ent: u64) -> bool {
         unimplemented!("HelicopterFlares.TryFireFlare")
     }
+    /// An attack helicopter's `GetRockets().TryFireRocket(player)` (the launch is the engine's).
+    fn try_fire_attack_rocket(&mut self, _ent: u64, _player: u64) -> bool {
+        false
+    }
+    /// `GetRockets().GetRocketAmount()` of the preferred type.
+    fn attack_rocket_amount(&mut self, _ent: u64) -> i32 {
+        0
+    }
+    /// `GetRockets().TryFireFlare()`
+    fn try_fire_attack_flare(&mut self, _ent: u64) -> bool {
+        false
+    }
     /// `ClientRPC(RpcTarget.Player(name, player))`.
     fn client_rpc_player(&mut self, ent: u64, name: &'static str, player: u64) {
         let _ = (ent, name, player);

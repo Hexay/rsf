@@ -88,6 +88,7 @@ fn invalid_dismount(world: &mut World, player: Entity, seat: Entity) {
 }
 
 fn leave_seat(world: &mut World, player: Entity, seat: Entity) {
+    super::engine::attack::pre_player_dismount(world, player, seat);
     world.entity_mut(player).remove::<Mounted>();
     crate::entity::colliders::refresh_player_collider(world, player);
     if let Ok(mut s) = world.get_entity_mut(seat) {

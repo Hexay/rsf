@@ -136,9 +136,7 @@ fn vehicles_match_vanilla() {
     let dir = std::path::Path::new(&path).parent().unwrap();
     let mut collisions = collision_steps(dir, &vtags);
     collisions.extend(sub_damage_steps(&want));
-    let vanilla_ids = crate::determinism::census::VanillaIds(vtags.iter().map(|(&id, t)| (t.clone(), id)).collect());
     let mut h = run_scenario(&log, dir, |w| {
-        w.insert_resource(vanilla_ids);
         w.insert_resource(pins);
         w.insert_resource(flag_pins);
         w.insert_resource(depth_pins);

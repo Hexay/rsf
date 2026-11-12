@@ -192,6 +192,10 @@ tasks:
     desc: 'Vehicles world check, part 2 (pedal bike, tugboat, DPV): data/scenarios/vehicles2.txt on ours vs vanilla''s out/vectors/vehicles2 run (docs/server/VEHICLES.md § World check)'
     cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/vehicles2/server.log cargo test -q -j 4 -p rsf-server --profile sim --lib vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
+  vehicles3:world:
+    desc: 'Vehicles world check, part 3 (attack helicopter): data/scenarios/vehicles3.txt on ours vs vanilla''s out/vectors/vehicles3 run (docs/server/VEHICLES.md § World check)'
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/vehicles3/server.log cargo test -q -j 4 -p rsf-server --profile sim --lib vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+
   boats:world:
     desc: 'Boats world check: data/scenarios/boats.txt on ours vs vanilla''s out/vectors/boats run (docs/server/VEHICLES.md § World check)'
     cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/boats/server.log cargo test -q -j 4 -p rsf-server --profile sim --lib vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
