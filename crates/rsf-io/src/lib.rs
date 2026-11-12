@@ -11,6 +11,7 @@ pub mod catcher;
 pub mod conn;
 pub mod detector;
 pub mod dividers;
+pub mod door_pair;
 pub mod doors;
 pub mod env;
 pub mod gates;

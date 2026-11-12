@@ -125,6 +125,8 @@ pub struct Timer {
 #[derive(Debug, Clone, PartialEq)]
 pub struct DoorManipulator {
     pub target_door: Option<u64>,
+    /// `entityRef.uid` (saved; 0 = none).
+    pub entity_ref: u64,
     /// `DoorEffect`: 0 Close, 1 Open, 2 Toggle.
     pub power_action: i32,
     pub toggle: bool,
@@ -167,7 +169,7 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "ElectricalBlocker" => Kind::Blocker(Pair::default()),
         // CustomTimerSwitch only adds the SERVER_SetTime RPC
         "TimerSwitch" | "CustomTimerSwitch" => Kind::Timer(Timer { timer_length: 10.0, time_passed: 0.0, input1_amount: 0.0, server_start_time: -1.0 }),
-        "DoorManipulator" => Kind::DoorManipulator(DoorManipulator { target_door: None, power_action: 0, toggle: true }),
+        "DoorManipulator" => Kind::DoorManipulator(DoorManipulator { target_door: None, entity_ref: 0, power_action: 0, toggle: true }),
         "CustomDoorManipulator" => Kind::CustomDoor(CustomDoor::default()),
         "SimpleLight" | "PanelLight" => Kind::Light { consumption: 1 },
         "OrientableLight" => Kind::Light { consumption: 5 },

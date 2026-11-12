@@ -32,6 +32,7 @@ impl Port for IoPort {
         }
         Some(build(v).and_then(|mut io| {
             io.trace = Some(Trace::new(probed));
+            io.door_finds = Some(v.calls.iter().filter(|c| c.f == "DoorManipulator.FindDoor").map(|c| c.ret.as_ref().and_then(Value::as_u64)).collect());
             let run = |io: &mut Io| match (call, job) {
                 (Some(call), _) => call(io, v.ent, &v.args),
                 (_, Some(job)) => {

@@ -44,15 +44,14 @@ pub fn find_door(world: &World, e: Entity) -> Option<u64> {
     best.1
 }
 
-/// port: DoorManipulator.SetupInitialDoorConnection / CustomDoorManipulator's — after `Init`.
+/// port: CustomDoorManipulator.SetupInitialDoorConnection — after `Init`; DoorManipulator's is
+/// rsf_io::door_pair's.
 #[crate::probe::hit]
-pub fn setup_initial_door_connection(world: &mut World, e: Entity, id: u64) {
+pub fn setup_initial_door_connection(world: &mut World, _e: Entity, id: u64) {
     let kind = world.get_resource::<IoState>().and_then(|s| s.io.nodes.get(&id)).map(|n| n.kind.clone());
     match kind {
-        Some(Kind::DoorManipulator(d)) => {
-            let door = d.target_door.or_else(|| find_door(world, e));
-            with_io(world, |io| rsf_io::doors::set_target_door(io, id, door));
-        }
+        // a search it asks for comes back through `find_requested`
+        Some(Kind::DoorManipulator(_)) => with_io(world, |io| rsf_io::door_pair::setup_initial_door_connection(io, id)),
         Some(Kind::CustomDoor(c)) if c.target_door.is_some() => {
             with_io(world, |io| rsf_io::doors::custom_set_target_door(io, id, c.target_door));
         }

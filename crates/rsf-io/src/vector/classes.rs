@@ -61,6 +61,7 @@ pub fn read(kind: &mut Kind, ty: &str, v: &Map<String, Value>) -> Result<(), Str
         }
         Kind::DoorManipulator(d) => {
             d.target_door = v.get("targetDoor").and_then(Value::as_u64);
+            d.entity_ref = v.get("entityRef.uid").and_then(Value::as_u64).unwrap_or(0);
             d.power_action = i(v, "powerAction").unwrap_or(0);
             d.toggle = b(v, "toggle").unwrap_or(true);
         }
@@ -154,6 +155,7 @@ pub fn write(kind: &Kind, m: &mut Map<String, Value>) {
         }
         Kind::DoorManipulator(d) => {
             put(m, "targetDoor", d.target_door.map(Value::from).unwrap_or(Value::Null));
+            put(m, "entityRef.uid", d.entity_ref);
             put(m, "toggle", d.toggle);
         }
         Kind::CustomDoor(c) => {

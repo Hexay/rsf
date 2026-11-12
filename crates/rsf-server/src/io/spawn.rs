@@ -84,7 +84,8 @@ fn load(node: &mut Node, saved: &ProtoIo, proto: &mut ProtoIo) {
         p.origin_rotation = c.origin_rotation.clone();
     }
     if let (Kind::DoorManipulator(d), id) = (&mut node.kind, saved.generic_ent_ref1.0) {
-        d.target_door = (id != 0).then_some(id);
+        // DoorManipulator.Load: the ref only; SetupInitialDoorConnection resolves it
+        d.entity_ref = id;
     }
     let (i1, f1, f2) = (saved.generic_int1, saved.generic_float1, saved.generic_float2);
     match &mut node.kind {

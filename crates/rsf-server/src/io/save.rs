@@ -45,7 +45,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         Kind::PressButton(p) => io.generic_float1 = p.press_duration,
         Kind::RfBroadcaster { frequency } | Kind::RfReceiver { frequency } if info.for_disk => io.generic_int1 = *frequency,
         Kind::DoorManipulator(d) => {
-            io.generic_ent_ref1 = NetworkableId(d.target_door.unwrap_or(0));
+            io.generic_ent_ref1 = NetworkableId(d.entity_ref);
             io.generic_int1 = d.power_action;
         }
         Kind::CustomDoor(c) => io.generic_ent_ref1 = NetworkableId(c.target_door.unwrap_or(0)),

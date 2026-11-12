@@ -33,6 +33,13 @@ impl ToVal for f32 {
     }
 }
 
+/// An entity return: its net id, or null.
+impl ToVal for Option<u64> {
+    fn to_val(&self) -> Option<Value> {
+        Some(self.map_or(Value::Null, Value::from))
+    }
+}
+
 impl ToVal for [f32; 3] {
     fn to_val(&self) -> Option<Value> {
         Some(vec3(*self))

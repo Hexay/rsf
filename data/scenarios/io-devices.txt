@@ -63,7 +63,26 @@
 314 rsf.call s1 SetSwitch false
 400 rsf.call s2 SetSwitch false
 500 rsf.call s2 SetSwitch true
-600 rsf.call doork Kill
+600 rsf.call doork Kill None
+36 rsf.set #1026 powerAction Toggle
+36 rsf.set #1056 powerAction Close
+32 rsf.spawn mg assets/prefabs/deployable/playerioents/generators/generator.small.prefab -30 14
+32 rsf.spawn ms1 assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -28 14
+32 rsf.spawn ms2 assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -28 16
+40 rsf.wire mg 0 ms1 0
+40 rsf.wire mg 1 ms2 0
+40 rsf.wire ms1 0 #1026 0
+40 rsf.wire ms2 0 #1056 0
+1000 rsf.call ms1 SetSwitch true
+1004 rsf.call ms1 SetSwitch false
+1008 rsf.call ms1 SetSwitch true
+1100 rsf.call ms1 SetSwitch false
+1200 rsf.call ms1 SetSwitch true
+1300 rsf.call ms1 SetSwitch false
+1000 rsf.call ms2 SetSwitch true
+1100 rsf.call ms2 SetSwitch false
+1104 rsf.call ms2 SetSwitch true
+1200 rsf.call ms2 SetSwitch false
 640 rsf.call sk SetSwitch true
 700 rsf.call sk SetSwitch false
 96-3500/96 rsf.call wm1 GetWindSpeedScale

@@ -155,8 +155,12 @@ table! {
     "ElectricGenerator.GetHasPower" => |io, t, a| switches::generator_get_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
     "ElectricGenerator.GetPassthroughAmount" => |io, t, a| switches::generator_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
     "ElectricGenerator.UpdateOutputs" => |io, t, a| switches::generator_update_outputs(io, t?);
-    "DoorManipulator.IOStateChanged" => |io, t, a| doors::io_state_changed(io, paired(io, t?)?, int(a, "inputAmount")?, int(a, "inputSlot")?);
-    "DoorManipulator.DoAction" => |io, t, a| doors::do_action(io, paired(io, t?)?, int(a, "action")?);
+    "DoorManipulator.IOStateChanged" => |io, t, a| doors::io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "DoorManipulator.DoAction" => |io, t, a| doors::do_action(io, t?, int(a, "action")?);
+    "DoorManipulator.SetTargetDoor" => |io, t, a| doors::set_target_door(io, t?, a.get("newTargetDoor").and_then(Value::as_u64));
+    "DoorManipulator.DoActionDoorMissing" => |io, t, a| crate::door_pair::do_action_door_missing(io, t?);
+    "DoorManipulator.SetupInitialDoorConnection" => |io, t, a| crate::door_pair::setup_initial_door_connection(io, t?);
+    "DoorManipulator.Init" => |io, t, a| crate::door_pair::init(io, t?);
     "CustomDoorManipulator.UpdateFromInput" => |io, t, a| doors::custom_update_from_input(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
     "CustomDoorManipulator.UpdateHasPower" => |io, t, a| doors::custom_update_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
     "CustomDoorManipulator.IOStateChanged" => |io, t, a| doors::custom_io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
@@ -218,12 +222,4 @@ table! {
     "CeilingLight.IOStateChanged" => |io, t, a| lights::ceiling_io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
     "CeilingLight.MarkRecentlyHit" => |io, t, a| lights::mark_recently_hit(io, t?);
     "CeilingLight.ResetRecentlyHit" => |io, t, a| lights::reset_recently_hit(io, t?);
-}
-
-/// DoAction without a paired door searches with a physics query (not ported).
-fn paired(io: &Io, t: u64) -> Result<u64, String> {
-    match &io.n(t).kind {
-        crate::kind::Kind::DoorManipulator(d) if d.target_door.is_some_and(|x| io.nodes.contains_key(&x)) => Ok(t),
-        _ => Err("door search (physics)".into()),
-    }
 }

@@ -233,6 +233,8 @@ pub struct Io {
     pub catchers: BTreeMap<u64, crate::catcher::Catcher>,
     /// `DoorManipulator.DoActionDoorMissing` calls: `FindDoor` is a physics query, the host's.
     pub find_door: Vec<u64>,
+    /// `FindDoor`'s answers in call order when known up front (the vector harness's recorded ones).
+    pub door_finds: Option<std::collections::VecDeque<Option<u64>>>,
     /// Due invokes whose action is the host's (inventory), by vanilla `Type.Method`.
     pub host_invokes: Vec<(u64, &'static str)>,
     /// `Effect.server.Run` calls, by the prefab field that names the effect (the host's).
