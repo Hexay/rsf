@@ -1,7 +1,7 @@
 //! Every vanilla vector under data/vectors whose fn this crate ports must pass bit for bit
 //! (docs/net/PROBES.md § Vectors). `cargo test -p rsf-io --test vectors -- --nocapture` prints the table.
 //! Each capture with its own probe set has its own directory (a vector's callees are those its
-//! capture probed): data/vectors (electricity), data/vectors/io-queues and data/vectors/io-logic.
+//! capture probed): data/vectors (electricity), data/vectors/io-queues, io-logic and io-devices.
 
 use std::path::Path;
 
@@ -17,7 +17,7 @@ fn vectors() {
     }));
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vectors");
     let mut fails = 0;
-    for dir in [root.clone(), root.join("io-queues"), root.join("io-logic")] {
+    for dir in [root.clone(), root.join("io-queues"), root.join("io-logic"), root.join("io-devices")] {
         if !dir.is_dir() {
             continue;
         }

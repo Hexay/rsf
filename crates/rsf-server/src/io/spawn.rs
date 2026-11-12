@@ -94,6 +94,8 @@ fn load(node: &mut Node, saved: &ProtoIo, proto: &mut ProtoIo) {
         Kind::RfBroadcaster { frequency } | Kind::RfReceiver { frequency } => *frequency = i1,
         Kind::PressButton(p) => p.press_duration = f1,
         Kind::DoorManipulator(d) => d.power_action = i1,
+        // HBHFSensor.Load
+        Kind::Hbhf(h) => h.range = i1,
         Kind::CardReader => (proto.generic_int1, proto.generic_float1) = (i1, f1),
         // PowerCounter.Load
         Kind::Counter(c) => (c.counter_number, c.target_counter_number, c.reset_target_number) = (i1, saved.generic_int3, f1 as i32),
@@ -148,6 +150,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     let battery = matches!(node.kind, Kind::Battery(_));
     super::queues::host_init(world, e, &mut node.kind);
     let (solar, wheel) = (matches!(node.kind, Kind::Solar(_)), matches!(node.kind, Kind::Wheel(_)));
+    let windmill = if let Kind::Windmill(w) = &node.kind { Some(w.cached_height) } else { None };
     let owners = node.outputs.iter().map(|s| s.connected).collect();
     world.entity_mut(e).insert(IoProto(proto, owners));
     world.get_resource_or_init::<IoState>().ents.insert(id, e);
@@ -165,6 +168,9 @@ pub fn server_init(world: &mut World, e: Entity) {
         }
         if wheel {
             rsf_io::wheel::server_init(io, id);
+        }
+        if let Some(h) = windmill {
+            rsf_io::windmill::server_init(io, id, h);
         }
         if receiver && saved.is_some() {
             rsf_io::rf::receiver_signal_update(io, id, false);

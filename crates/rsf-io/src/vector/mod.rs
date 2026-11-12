@@ -36,8 +36,7 @@ impl Port for IoPort {
                 (Some(call), _) => call(io, v.ent, &v.args),
                 (_, Some(job)) => {
                     let id = v.ent.filter(|e| io.nodes.contains_key(e) || io.catchers.contains_key(e)).ok_or("no `this` node")?;
-                    job(io, &mut jobs::VectorEnv::new(v), id);
-                    Ok(None)
+                    Ok(job(io, &mut jobs::VectorEnv::new(v), id))
                 }
                 _ => unreachable!(),
             };

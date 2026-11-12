@@ -35,6 +35,10 @@ pub enum Kind {
     FlipFlop(crate::logic::FlipFlop),
     Counter(crate::logic::Counter),
     Rand(crate::logic::RandSwitch),
+    Windmill(crate::windmill::Windmill),
+    Hbhf(crate::detector::Hbhf),
+    /// CeilingLight: `consumptionAmount`, `shouldAffectGrowables`.
+    CeilingLight { consumption: i32, affects_growables: bool },
     /// A class whose logic isn't ported: present as a graph node; any virtual call into it panics
     /// with [`UNPORTED`] (the vector harness skips those vectors).
     Unported(String),
@@ -184,6 +188,9 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "ElectricalDFlipFlop" => Kind::FlipFlop(Default::default()),
         "PowerCounter" => Kind::Counter(Default::default()),
         "RANDSwitch" => Kind::Rand(Default::default()),
+        "ElectricWindmill" => Kind::Windmill(Default::default()),
+        "HBHFSensor" => Kind::Hbhf(Default::default()),
+        "CeilingLight" => Kind::CeilingLight { consumption: 2, affects_growables: true },
         _ => return None,
     })
 }
@@ -192,7 +199,7 @@ impl Kind {
     /// `ConsumptionAmount()`.
     pub fn consumption(&self) -> i32 {
         match self {
-            Kind::Plain { consumption } | Kind::Light { consumption } => *consumption,
+            Kind::Plain { consumption } | Kind::Light { consumption } | Kind::CeilingLight { consumption, .. } => *consumption,
             Kind::DoorManipulator(_)
             | Kind::CustomDoor(_)
             | Kind::CardReader
@@ -201,6 +208,7 @@ impl Kind {
             | Kind::RfBroadcaster { .. }
             | Kind::RfReceiver { .. }
             | Kind::OilSwitch
+            | Kind::Hbhf(_)
             | Kind::Wheel(_) => 1,
             Kind::Microphone { power_cost, .. } => *power_cost,
             Kind::AutoTurret(_) => 10,
@@ -216,7 +224,7 @@ impl Kind {
         }
         matches!(
             self,
-            Kind::Generator(_) | Kind::Battery(_) | Kind::Splitter | Kind::Combiner(_) | Kind::Microphone { is_static: true, .. } | Kind::Solar(_) | Kind::Wheel(_)
+            Kind::Generator(_) | Kind::Battery(_) | Kind::Splitter | Kind::Combiner(_) | Kind::Microphone { is_static: true, .. } | Kind::Solar(_) | Kind::Wheel(_) | Kind::Windmill(_)
         )
     }
 

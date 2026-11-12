@@ -1,0 +1,98 @@
+# IO devices with engine inputs (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame> <command>`.
+# Small map (out/m2-26139947), north of the electricity spot. FRAMES=3600.
+# d0/d1/d2: DoorManipulator (Close/Open/Toggle) each at its own door, power pulses incl. one
+#   while the door is busy; dk loses its door (killed) then is powered (DoActionDoorMissing).
+# wm1-wm3: wind turbines (one feeding a light); GetWindSpeedScale/GetWindAimDir sampled by call.
+# hb: HBHF sensor facing a player (others included), range set, player sleeps/wakes, killed.
+# cl: ceiling light switched; MarkRecentlyHit (reset 15 s later).
+1 env.time 12
+1 ai.think false
+32 rsf.spawn door0 assets/prefabs/building/door.hinged/door.hinged.wood.prefab -50 20.5
+32 rsf.spawn door1 assets/prefabs/building/door.hinged/door.hinged.wood.prefab -46 20.5
+32 rsf.spawn door2 assets/prefabs/building/door.hinged/door.hinged.wood.prefab -42 20.5
+32 rsf.spawn doork assets/prefabs/building/door.hinged/door.hinged.wood.prefab -38 20.5
+32 rsf.spawn d0 assets/prefabs/io/electric/switches/doormanipulator.prefab -50 20
+32 rsf.spawn d1 assets/prefabs/io/electric/switches/doormanipulator.prefab -46 20
+32 rsf.spawn d2 assets/prefabs/io/electric/switches/doormanipulator.prefab -42 20
+32 rsf.spawn dk assets/prefabs/io/electric/switches/doormanipulator.prefab -38 20
+32 rsf.spawn dg assets/prefabs/deployable/playerioents/generators/generator.small.prefab -46 14
+32 rsf.spawn dg2 assets/prefabs/deployable/playerioents/generators/generator.small.prefab -40 14
+32 rsf.spawn s0 assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -50 16
+32 rsf.spawn s1 assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -46 16
+32 rsf.spawn s2 assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -42 16
+32 rsf.spawn sk assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -38 16
+32 rsf.spawn wm1 assets/prefabs/deployable/windmill/electric.windmill.small.prefab -30 30
+32 rsf.spawn wm2 assets/prefabs/deployable/windmill/electric.windmill.small.prefab -55 45 90
+32 rsf.spawn wm3 assets/prefabs/deployable/windmill/electric.windmill.small.prefab 20 60 200 3
+32 rsf.spawn wml assets/prefabs/deployable/playerioents/lights/simplelight.prefab -28 30
+32 rsf.spawn hg assets/prefabs/deployable/playerioents/generators/generator.small.prefab -36 28
+32 rsf.spawn hs assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -36 26
+32 rsf.spawn hb "assets/prefabs/deployable/playerioents/detectors/hbhfsensor/hbhfsensor.deployed.prefab" -40 26 0 1
+32 rsf.spawn hl assets/prefabs/deployable/playerioents/lights/simplelight.prefab -42 26
+32 rsf.spawn cg assets/prefabs/deployable/playerioents/generators/generator.small.prefab -50 32
+32 rsf.spawn cs assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -50 34
+32 rsf.spawn cl "assets/prefabs/deployable/ceiling light/ceilinglight.deployed.prefab" -48 34 0 2
+36 rsf.set d0 powerAction Close
+36 rsf.set d1 powerAction Open
+36 rsf.set d2 powerAction Toggle
+36 rsf.set dk powerAction Open
+40 rsf.wire dg 0 s0 0
+40 rsf.wire dg 1 s1 0
+40 rsf.wire dg 2 s2 0
+40 rsf.wire dg2 0 sk 0
+40 rsf.wire s0 0 d0 0
+40 rsf.wire s1 0 d1 0
+40 rsf.wire s2 0 d2 0
+40 rsf.wire sk 0 dk 0
+40 rsf.wire wm1 0 wml 0
+40 rsf.wire hg 0 hs 0
+40 rsf.wire hs 0 hb 0
+40 rsf.wire hb 0 hl 0
+40 rsf.wire cg 0 cs 0
+40 rsf.wire cs 0 cl 0
+96 rsf.call s0 SetSwitch true
+96 rsf.call s1 SetSwitch true
+96 rsf.call s2 SetSwitch true
+200 rsf.call s0 SetSwitch false
+200 rsf.call s1 SetSwitch false
+200 rsf.call s2 SetSwitch false
+300 rsf.call s2 SetSwitch true
+304 rsf.call s2 SetSwitch false
+308 rsf.call s2 SetSwitch true
+310 rsf.call s1 SetSwitch true
+314 rsf.call s1 SetSwitch false
+400 rsf.call s2 SetSwitch false
+500 rsf.call s2 SetSwitch true
+600 rsf.call doork Kill
+640 rsf.call sk SetSwitch true
+700 rsf.call sk SetSwitch false
+96-3500/96 rsf.call wm1 GetWindSpeedScale
+100-3500/96 rsf.call wm2 GetWindSpeedScale
+104-3500/96 rsf.call wm3 GetWindSpeedScale
+108-3500/192 rsf.call wm1 AmIVisible
+112 rsf.call wm1 GetWindAimDir 0
+112 rsf.call wm1 GetWindAimDir 1.5
+112 rsf.call wm1 GetWindAimDir 333.25
+112 rsf.call wm1 GetWindAimDir 1799.9
+112 rsf.call wm1 GetWindAimDir 2700
+112 rsf.call wm1 GetWindAimDir 86399.5
+120 rsf.call hb SetFlagLocal Reserved4 true
+124 rsf.call hb SetRange 6
+128 rsf.call hs SetSwitch true
+160 rsf.spawn pl assets/prefabs/player/player.prefab -40 29
+164 rsf.call pl EndSleeping
+600 rsf.call pl StartSleeping
+900 rsf.call pl EndSleeping
+1200 rsf.call hs SetSwitch false
+1300 rsf.call hs SetSwitch true
+1500 rsf.call hb SetRange 1
+1700 rsf.call hb SetRange 12
+1900 rsf.call pl Kill
+2000 rsf.call hs SetSwitch false
+96 rsf.call cs SetSwitch true
+200 rsf.call cl MarkRecentlyHit
+300 rsf.call cs SetSwitch false
+400 rsf.call cs SetSwitch true
+900 rsf.call cl MarkRecentlyHit
+1000 rsf.call cl MarkRecentlyHit
+3590 rsf.dumpio

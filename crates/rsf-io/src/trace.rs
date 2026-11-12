@@ -33,6 +33,12 @@ impl ToVal for f32 {
     }
 }
 
+impl ToVal for [f32; 3] {
+    fn to_val(&self) -> Option<Value> {
+        Some(vec3(*self))
+    }
+}
+
 /// Runs `body` as vanilla's `f` on `this` (`ent`), recording it when a trace is on.
 pub fn traced<R: ToVal>(io: &mut Io, f: &str, ent: Option<u64>, args: impl FnOnce() -> Vec<(&'static str, Value)>, body: impl FnOnce(&mut Io) -> R) -> R {
     if io.trace.is_none() {

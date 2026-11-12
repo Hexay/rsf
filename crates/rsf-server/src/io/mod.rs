@@ -36,6 +36,14 @@ pub fn node_id(world: &World, e: Entity) -> Option<u64> {
     world.get_resource::<IoState>()?.io.nodes.contains_key(&id).then_some(id)
 }
 
+/// port: CeilingLight.OnDeployed — marks it recently hit (its swing settles client-side).
+pub fn ceiling_light_on_deployed(world: &mut World, e: Entity) {
+    let Some(id) = node_id(world, e) else { return };
+    if matches!(world.resource::<IoState>().io.n(id).kind, rsf_io::kind::Kind::CeilingLight { .. }) {
+        with_io(world, |io| rsf_io::lights::mark_recently_hit(io, id));
+    }
+}
+
 /// `f` on the graph at this frame's clocks, then [`flush`].
 pub fn with_io<R>(world: &mut World, f: impl FnOnce(&mut Io) -> R) -> R {
     with_io_lent(world, false, f)
@@ -66,6 +74,13 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
             rsf_io::turret::SET_OFFLINE_NOTIFY => crate::autoturret::spin::on_added_removed(world, e, false),
             // TODO: the catcher's liquid (inventory, collection rates, climate) is not ported
             rsf_io::catcher::ADD_RESOURCE | rsf_io::catcher::COLLECT => {}
+            // TODO: growables' artificial light is read live by farming; no refresh to push
+            rsf_io::lights::REFRESH_GROWABLES => {}
+            rsf_io::tick::WIND_UPDATE | rsf_io::tick::UPDATE_PASSTHROUGH => {
+                queues::with_env(world, |io, env| {
+                    rsf_io::tick::run_host_invoke(io, env, id, method);
+                });
+            }
             _ => fuse::tick_decay(world, e),
         }
     }

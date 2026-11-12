@@ -20,6 +20,8 @@ fn connect(p: &mut ProtoSlot, s: &rsf_io::graph::Slot) {
 /// PressButton.Save, RFBroadcaster.Save, RFReceiver.Save, DoorManipulator.Save
 /// port: PowerCounter.Save
 /// port: ElectricWaterWheel.Save
+/// port: ElectricWindmill.Save
+/// port: HBHFSensor.Save
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
@@ -62,6 +64,8 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         }
         // the mountable's ref is not modelled (no WaterWheelMountable child yet)
         Kind::Wheel(w) if !info.for_disk => io.generic_float1 = w.server_water_speed,
+        Kind::Windmill(w) if !info.for_disk => (io.generic_float1, io.generic_float2) = (info.time, w.server_wind_speed),
+        Kind::Hbhf(h) => io.generic_int1 = h.range,
         _ => {}
     }
     msg.io_entity = Some(Box::new(io));

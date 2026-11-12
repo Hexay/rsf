@@ -44,6 +44,7 @@ pub fn update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
         Kind::CustomDoor(_) => doors::custom_update_has_power(io, id, amount, slot),
         Kind::FlipFlop(_) | Kind::Counter(_) => logic::update_has_power_slot0(io, id, amount, slot),
         Kind::Rand(_) => gates::update_has_power(io, id, amount, slot),
+        Kind::Hbhf(_) => crate::detector::update_has_power(io, id, amount, slot),
         _ => base::update_has_power(io, id, amount, slot),
     }
 }
@@ -64,6 +65,7 @@ pub fn io_state_changed(io: &mut Io, id: u64, amount: i32, slot: i32) {
         Kind::DoorManipulator(_) => doors::io_state_changed(io, id, amount, slot),
         Kind::CustomDoor(_) => doors::custom_io_state_changed(io, id, amount, slot),
         Kind::Light { .. } => lights::io_state_changed(io, id, amount, slot),
+        Kind::CeilingLight { .. } => lights::ceiling_io_state_changed(io, id, amount, slot),
         Kind::CardReader => monument::card_reader_io_state_changed(io, id, amount, slot),
         Kind::FlowRestrictor { .. } => monument::restrictor_io_state_changed(io, id, amount, slot),
         Kind::AutoTurret(_) => turret::io_state_changed(io, id, amount, slot),
@@ -92,6 +94,8 @@ pub fn get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {
         Kind::FlipFlop(_) => logic::ff_get_passthrough_amount(io, id, slot),
         Kind::Counter(_) => logic::counter_get_passthrough_amount(io, id, slot),
         Kind::Rand(_) => logic::rand_get_passthrough_amount(io, id, slot),
+        Kind::Windmill(_) => crate::windmill::get_passthrough_amount(io, id, slot),
+        Kind::Hbhf(_) => crate::detector::get_passthrough_amount(io, id, slot),
         _ => base::get_passthrough_amount(io, id, slot),
     }
 }

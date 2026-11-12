@@ -124,7 +124,7 @@
 580 rsf.call ctr MarkDirty
 608-672/32 rsf.call cu SetSwitch true
 624-688/32 rsf.call cu SetSwitch false
-704 rsf.call ctr SetFlag Reserved3 true
+704 rsf.call ctr SetFlagLocal Reserved3 true
 708 rsf.call ctr MarkDirty
 736 rsf.call cu SetSwitch true
 752 rsf.call cu SetSwitch false
@@ -132,7 +132,7 @@
 800 rsf.call cp SetSwitch true
 832 rsf.call cx SetSwitch true
 864 rsf.call cx SetSwitch false
-896 rsf.call ctr SetFlag Reserved3 false
+896 rsf.call ctr SetFlagLocal Reserved3 false
 900 rsf.call ctr MarkDirty
 928 rsf.call cx SetSwitch true
 960 rsf.call cx SetSwitch false

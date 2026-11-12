@@ -1,0 +1,53 @@
+# IO world check (docs/net/PROBES.md § World check): a deployed button's pulse and the queue
+# order of deployed (ElectricLowPriority: prefab sourceItem) vs monument (HighPriority) IO,
+# dumped through the press. Vanilla: OUT=out/io-world-queue FRAMES=640 RSF_DET_RANDLOG=1
+# RSF_DET_INVOKES=0-640 RSF_SCENARIO=$(realpath data/scenarios/io-world-queue.txt)
+# tools/locked.sh vanilla sh tools/determinism-run.sh; ours: RSF_IO_WORLD=out/io-world-queue/server.log task io:world
+# btn (deployed, low): pulses max(2, input) for 0.5 s, on for 1 s. mbtn (monument, high, 5 s).
+# Each feeds a splitter: a deployed light, a monument door manipulator + door, an OR gate.
+1 env.time 12
+32 rsf.spawn gen assets/prefabs/deployable/playerioents/generators/generator.small.prefab -50 -60
+32 rsf.spawn btn assets/prefabs/deployable/playerioents/button/button.prefab -48 -60
+32 rsf.spawn spl assets/prefabs/deployable/playerioents/splitter/splitter.prefab -46 -60
+32 rsf.spawn la assets/prefabs/deployable/playerioents/lights/simplelight.prefab -44 -62
+32 rsf.spawn door assets/prefabs/building/door.hinged/door.hinged.wood.prefab -44 -59.5
+32 rsf.spawn dm assets/prefabs/io/electric/switches/doormanipulator.prefab -44 -60
+32 rsf.spawn orr assets/prefabs/deployable/playerioents/gates/orswitch/orswitch.entity.prefab -42 -58
+32 rsf.spawn lo assets/prefabs/deployable/playerioents/lights/simplelight.prefab -40 -58
+32 rsf.spawn gen2 assets/prefabs/deployable/playerioents/generators/generator.small.prefab -50 -70
+32 rsf.spawn mbtn assets/prefabs/io/electric/switches/pressbutton/pressbutton.prefab -48 -70
+32 rsf.spawn spl2 assets/prefabs/deployable/playerioents/splitter/splitter.prefab -46 -70
+32 rsf.spawn lb assets/prefabs/deployable/playerioents/lights/simplelight.prefab -44 -72
+32 rsf.spawn mlight assets/prefabs/io/electric/lights/simplelight.prefab -44 -68
+40 rsf.wire gen 0 btn 0
+40 rsf.wire btn 0 spl 0
+40 rsf.wire spl 0 la 0
+40 rsf.wire spl 1 dm 0
+40 rsf.wire spl 2 orr 0
+40 rsf.wire orr 0 lo 0
+40 rsf.wire gen2 0 mbtn 0
+40 rsf.wire mbtn 0 spl2 0
+40 rsf.wire spl2 0 lb 0
+40 rsf.wire spl2 1 mlight 0
+40 rsf.wire spl2 2 orr 1
+96 rsf.call btn Press
+96 rsf.call mbtn Press
+97 rsf.dumpio
+98 rsf.dumpio
+100 rsf.dumpio
+104 rsf.dumpio
+111 rsf.dumpio
+112 rsf.dumpio
+113 rsf.dumpio
+120 rsf.dumpio
+127 rsf.dumpio
+128 rsf.dumpio
+130 rsf.dumpio
+200 rsf.call btn Press
+202 rsf.call btn Press
+210 rsf.dumpio
+220 rsf.dumpio
+256 rsf.dumpio
+300 rsf.dumpio
+400 rsf.dumpio
+630 rsf.dumpio

@@ -31,9 +31,18 @@ impl Env for ServerEnv<'_> {
         crate::entity::guards::is_visible_from(self.world, e, rsf_physics::v3(p[0], p[1], p[2]), max)
     }
 
-    fn ocean_noise_speed(&mut self, _id: u64) -> f32 {
-        // TODO: Mathf.PerlinNoise is not ported; ocean wheels run at their open-water speed
-        1.0
+    fn ocean_noise_speed(&mut self, id: u64) -> f32 {
+        let Some(&e) = self.ents.get(&id) else { return 1.0 };
+        let Some(p) = self.world.get::<Transform>(e).map(|t| t.position) else { return 1.0 };
+        let scaling = crate::deployable::ctx::prefab(self.world, e)
+            .and_then(|p| p.io.as_ref()?.get("oceanPowerScaling")?.as_f64())
+            .unwrap_or(1.0) as f32;
+        rsf_io::wheel::ocean_noise_speed(super::clock(self.world).time, [p.x, p.y, p.z], scaling)
+    }
+
+    fn count_detected_players(&mut self, _id: u64) -> i32 {
+        // TODO: PlayerDetectionTrigger volumes are not in truth; no sensor sees anyone
+        0
     }
 }
 
@@ -115,7 +124,28 @@ pub fn host_init(world: &World, e: Entity, kind: &mut Kind) {
             w.is_in_water = false;
             w.mountable = None;
         }
+        Kind::Windmill(w) => {
+            if let Some(tf) = world.get::<Transform>(e) {
+                use rsf_physics::math::unity::{euler, rotate_native};
+                let p = tf.position;
+                let up = rotate_native(euler(tf.rotation.x, tf.rotation.y, tf.rotation.z), rsf_physics::v3(0.0, 1.0, 0.0));
+                (w.position, w.up) = ([p.x, p.y, p.z], [up.x, up.y, up.z]);
+                w.cached_height = windmill_height(world, e, w.position);
+            }
+        }
         _ => {}
+    }
+}
+
+/// ElectricWindmill.ServerInit's `cachedHeight`: over what a 10 m trace down hits, else the terrain.
+fn windmill_height(world: &World, e: Entity, p: [f32; 3]) -> f32 {
+    const MASK: i32 = 8_454_144;
+    let origin = rsf_physics::v3(p[0], p[1], p[2]);
+    let ignore = world.get::<Networkable>(e).map(|n| crate::entity::colliders::owner(n.id));
+    let hit = world.get_resource::<crate::physics::Physics>().and_then(|ph| ph.game().trace(origin, rsf_physics::v3(0.0, -1.0, 0.0), 0.0, 10.0, MASK, ignore));
+    match hit {
+        Some(h) => p[1] - h.point.y,
+        None => p[1] - world.resource::<crate::world::WorldInfo>().height.height(p[0], p[2]),
     }
 }
 

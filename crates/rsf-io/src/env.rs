@@ -22,6 +22,9 @@ pub trait Env {
 
     /// `ElectricWaterWheel.GetOceanNoiseSpeed` (Mathf.PerlinNoise over position and time).
     fn ocean_noise_speed(&mut self, id: u64) -> f32;
+
+    /// `HBHFSensor.CountDetectedPlayers`: awake players in its trigger it may count and sees.
+    fn count_detected_players(&mut self, id: u64) -> i32;
 }
 
 /// No engine: night, nothing visible, calm sea (unit tests, a server without a world).
@@ -38,6 +41,10 @@ impl Env for NoEnv {
 
     fn ocean_noise_speed(&mut self, _id: u64) -> f32 {
         0.0
+    }
+
+    fn count_detected_players(&mut self, _id: u64) -> i32 {
+        0
     }
 }
 

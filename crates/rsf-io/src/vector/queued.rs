@@ -55,6 +55,21 @@ pub fn read(kind: &mut Kind, v: &Map<String, Value>) -> bool {
             r.input2_amount = i(v, "input2Amount").unwrap_or(0);
             r.rand = b(v, "rand").unwrap_or(false);
         }
+        Kind::Windmill(w) => {
+            w.max_power_generation = i(v, "maxPowerGeneration").unwrap_or(w.max_power_generation);
+            w.cached_height = f(v, "cachedHeight").unwrap_or(0.0);
+            w.server_wind_speed = f(v, "serverWindSpeed").unwrap_or(0.0);
+            w.position = vec3(v, "transform.position").unwrap_or(w.position);
+            w.up = vec3(v, "transform.up").unwrap_or(w.up);
+        }
+        Kind::Hbhf(h) => {
+            h.range = i(v, "range").unwrap_or(h.range);
+            h.detected_players = i(v, "detectedPlayers").unwrap_or(0);
+        }
+        Kind::CeilingLight { consumption, affects_growables } => {
+            *consumption = i(v, "consumptionAmount").unwrap_or(*consumption);
+            *affects_growables = b(v, "shouldAffectGrowables").unwrap_or(*affects_growables);
+        }
         _ => return false,
     }
     true
@@ -89,6 +104,15 @@ pub fn write(kind: &Kind, m: &mut Map<String, Value>) -> bool {
             put(m, "input2Amount", r.input2_amount);
             put(m, "rand", r.rand);
         }
+        Kind::Windmill(w) => {
+            put(m, "cachedHeight", f32_val(w.cached_height));
+            put(m, "serverWindSpeed", f32_val(w.server_wind_speed));
+        }
+        Kind::Hbhf(h) => {
+            put(m, "range", h.range);
+            put(m, "detectedPlayers", h.detected_players);
+        }
+        Kind::CeilingLight { .. } => {}
         _ => return false,
     }
     true

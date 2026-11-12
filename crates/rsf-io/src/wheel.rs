@@ -188,6 +188,16 @@ fn is_in_open_water(io: &mut Io, env: &mut dyn Env, id: u64) -> bool {
     is_visible(io, env, id, at, 11.0)
 }
 
+/// port: ElectricWaterWheel.GetOceanNoiseSpeed — Perlin over position/512 drifting with time,
+/// centred on 0 (wide intermediates, as Mono).
+pub fn ocean_noise_speed(time: f32, position: [f32; 3], ocean_power_scaling: f32) -> f32 {
+    let num = time / 60.0;
+    let (num2, num3) = (position[0] / 512.0, position[2] / 512.0);
+    let y = (num as f64 * 0.1f32 as f64 + num3 as f64) as f32;
+    let n = crate::perlin::perlin_noise(num2 + num, y);
+    ((n as f64 - 0.5) * ocean_power_scaling as f64) as f32
+}
+
 /// `Vector3.normalized`.
 pub fn normalized(v: [f32; 3]) -> [f32; 3] {
     let m = (f64::from(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])).sqrt() as f32;

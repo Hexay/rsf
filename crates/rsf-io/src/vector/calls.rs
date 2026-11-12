@@ -4,7 +4,7 @@ use serde_json::{Map, Value};
 
 use crate::graph::{Io, QueueType};
 use crate::trace::ToVal;
-use crate::{base, battery, conn, dividers, doors, gates, lights, logic, monument, rf, switches, turret, virt};
+use crate::{base, battery, conn, detector, dividers, doors, gates, lights, logic, monument, rf, switches, turret, virt, windmill};
 
 type Args<'a> = &'a Map<String, Value>;
 pub type Call = fn(&mut Io, Option<u64>, Args) -> Result<Option<Value>, String>;
@@ -206,6 +206,18 @@ table! {
     "AutoTurret.InitiateShutdown" => |io, t, a| turret::initiate_shutdown(io, t?);
     "AutoTurret.SetIsOnline" => |io, t, a| turret::set_is_online(io, t?, boolean(a, "online")?);
     "AutoTurret.SetPeacekeepermode" => |io, t, a| turret::set_peacekeeper_mode(io, t?, boolean(a, "isOn")?);
+    "HBHFSensor.GetPassthroughAmount" => |io, t, a| detector::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "HBHFSensor.UpdateHasPower" => |io, t, a| detector::update_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "BaseDetector.OnObjects" => |io, t, a| detector::detector_on_contents(io, t?, "BaseDetector.OnObjects", true);
+    "BaseDetector.OnEmpty" => |io, t, a| detector::detector_on_contents(io, t?, "BaseDetector.OnEmpty", false);
+    "CeilingLight.RefreshGrowables" => |io, t, a| lights::refresh_growables(io, t?);
+    "HBHFSensor.SetRange" => |io, t, a| detector::set_range(io, t?, int(a, "value")?);
+    "ElectricWindmill.GetPassthroughAmount" => |io, t, a| windmill::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "ElectricWindmill.GetWindSpeedScale" => |io, t, a| windmill::wind_speed_scale(io, t?);
+    "ElectricWindmill.GetWindAimDir" => |io, t, a| windmill::wind_aim_dir(io, t?, real(a, "time")?);
+    "CeilingLight.IOStateChanged" => |io, t, a| lights::ceiling_io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "CeilingLight.MarkRecentlyHit" => |io, t, a| lights::mark_recently_hit(io, t?);
+    "CeilingLight.ResetRecentlyHit" => |io, t, a| lights::reset_recently_hit(io, t?);
 }
 
 /// DoAction without a paired door searches with a physics query (not ported).
