@@ -18,6 +18,7 @@ use crate::entity::regroup::grid_group;
 use crate::entity::rpc::rpc_to_group;
 use crate::entity::{Networkable, Transform, colliders};
 use crate::math::Vec3;
+use crate::clocks::pins::Tick;
 use crate::rand::lend::{Lent, give_back, lend};
 use crate::sim::SimTime;
 use crate::truth::{Prefabs, StringPool};
@@ -29,6 +30,8 @@ pub struct Host {
     pub(super) layers: Option<TerrainLayers>,
     /// The world's draw resources for the tick (vanilla's `Random` sites).
     pub(super) rand: Lent,
+    /// Every draw from this generator instead (vanilla's global stream, `restore::enter`).
+    pub(super) forced: Option<crate::rand::UnityRandom>,
     pub(super) now: f64,
     pub(super) dt: f32,
     pub(super) health: f32,
@@ -55,7 +58,7 @@ fn health_fraction(world: &World, e: Entity) -> f32 {
     max.filter(|&m| m > 0.0).map_or(1.0, |m| health / m)
 }
 
-pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sight::Grids, layers: &mut Option<TerrainLayers>) {
+pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sight::Grids, layers: &mut Option<TerrainLayers>, restore: Option<Tick>) {
     let Some(mut brain) = world.entity_mut(e).take::<Brain>() else { return };
     let (Some(parts), Some(tf)) = (brain.parts.take(), world.get::<Transform>(e).cloned()) else { return };
     let t = world.resource::<SimTime>();
@@ -82,6 +85,7 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
         nav: ai.nav.take().map(Excl::into_inner),
         layers: layers.take(),
         rand: lend(world),
+        forced: None,
         now,
         dt,
         health: health_fraction(world, e),
@@ -93,6 +97,9 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
     };
     if brain.fsm.current.is_none() {
         basic::start(&mut brain.fsm, &mut h);
+    }
+    if let Some(rec) = &restore {
+        super::restore::enter(&mut brain.fsm, &mut h, rec);
     }
     brain.fsm.tick(&mut h);
     h.agent_tick();
@@ -234,7 +241,10 @@ impl fsm::Host for Host {
     }
 
     fn value(&mut self, site: &'static str) -> f32 {
-        crate::rand::value(&mut self.rand.0, site_name(site))
+        match &mut self.forced {
+            Some(g) => g.value(),
+            None => crate::rand::value(&mut self.rand.0, site_name(site)),
+        }
     }
 
     fn should_refresh_fast(&mut self) -> bool {

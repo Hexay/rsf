@@ -58,15 +58,24 @@ impl AnimalEnv for Host {
     }
 
     fn draw_range(&mut self, site: &'static str, min: f32, max: f32) -> f32 {
-        crate::rand::range(&mut self.rand.0, site, min, max)
+        match &mut self.forced {
+            Some(g) => g.range(min, max),
+            None => crate::rand::range(&mut self.rand.0, site, min, max),
+        }
     }
 
     fn draw_int(&mut self, site: &'static str, min: i32, max: i32) -> i32 {
-        crate::rand::range_int(&mut self.rand.0, site, min, max)
+        match &mut self.forced {
+            Some(g) => g.range_int(min, max),
+            None => crate::rand::range_int(&mut self.rand.0, site, min, max),
+        }
     }
 
     fn draw_value(&mut self, site: &'static str) -> f32 {
-        crate::rand::value(&mut self.rand.0, site)
+        match &mut self.forced {
+            Some(g) => g.value(),
+            None => crate::rand::value(&mut self.rand.0, site),
+        }
     }
 
     fn position(&mut self) -> V3 {

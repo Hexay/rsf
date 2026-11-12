@@ -1,0 +1,4 @@
+# botfarm repro script (docs/net/REPRO.md): stand ~25 m from a bigmap group of Gen2 animals for
+# 90 s, so their brains roam, idle, sleep and react to the bot in view (docs/server/AI.md § Trace).
+teleport 160 -120
+wait 90000

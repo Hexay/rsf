@@ -42,6 +42,9 @@ Not ported: hearing, food/fire detection, allies; the eye transform's matrix →
   snapshot; memory (keys in order, every field's bits), target and next refresh must equal
   vanilla's. Known gaps (dictionary free list after a removal, eye-rotation ulps) are tallied
   and capped at 1 %. The capture had no players: the LOS/player paths are unchecked.
+- **Window oracle** (`replay aicmp`, § Trace and mid-life restore): ours' live brains against a
+  repro window's vanilla state entries (regress `ai5-roam`, `ai5-roam-warm`; script
+  data/repro/animals.txt; needs this branch's tap, `TAP_BIN=out/tap-bin/<own>`).
 - **Nav oracle** (`cargo test -p rsf-nav --test oracle`): vanilla's `RustNavmesh` calls, recorded
   by tools/tap `NavTap.cs` (`RSF_TAP_NAV=1`). At the det start frame `NavTileTap.cs` saves the
   default navmesh (→ `out/nav/ai3c-start-26139947.navmesh`; data and navmesh must come from the
@@ -94,10 +97,26 @@ run `+rsf.ai.live 1`. A trial over all entries passed 36 of 156 (baseline 156); 
 pins and carry the flag. The 120 others mostly gain `destroy/spawn <animal>(other)` diffs: ours
 roams elsewhere than vanilla's animal.
 
+## Trace and mid-life restore
+
+- `+rsf.ai.trace <file>` (regress live runs: `<last>/aitrace.jsonl`): each brain's state changes
+  and, while moving, its pose every 0.5 s (`brain/trace.rs`). `replay aicmp <last-dir>` compares
+  it with vanilla: pinned tracks (path lengths, first stray > 2 m), `gen2_state` entries matched
+  ±0.5 s, roam destinations apart.
+- Capture side (tools/tap): HerdTap writes `gen2_state` per Gen2 `SetState` (pose, `target` =
+  agent destination, `s0` = Random state before the entry) and re-writes every live animal's last
+  one at each `rsf.mark` (wild Gen2 animals are not saved; a window slice starts at its save).
+  RandTap records the Gen2 draw sites tagged `ent`; draws.rs keys them per animal and the brain
+  ticks inside `rand::with_scope(uid)`, so cross-animal tick order does not matter.
+- Restore (`brain/restore.rs`): an animal's last entry before the start save is re-entered from
+  its pose with its `s0` (`Host::forced`), FSM clock at the entry; the agent returns to the
+  current pose and re-paths to the same destination.
+- `rsf.ai.live`: an animal spawned inside the window drops its pins when its brain attaches
+  (`puppet::release`).
+
 ## Next
 
-1. Gen2 state tap on the pinned windows: compare ours' brain against vanilla's per tick in a
-   replay (start pose, roam destinations) to find why live animals leave viewers differently.
-2. Capture `State_Dead` (death clips) for bear, boar, stag, polar bear; players in a sight
+See research/ai-handover.md § Why live animals wander differently.
+1. Capture `State_Dead` (death clips) for bear, boar, stag, polar bear; players in a sight
    capture (LOS, watched/aimed paths).
-3. Wolf2/critter FSMs; `MoveInternal` steering (`RotateTowardsFlat`).
+2. Wolf2/critter FSMs; `MoveInternal` steering (`RotateTowardsFlat`).

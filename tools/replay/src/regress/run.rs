@@ -20,10 +20,12 @@ pub fn replay(name: &str, e: &Entry) -> Result<Outcome, String> {
 
 /// The server's live animal AI for a map: build 26139947's prefab data, `out/nav/<map>.navmesh`
 /// (tools/map-sav.sh), the install's libRustNative (`RSF_RUSTNATIVE` overrides).
-fn ai_args(map: &str) -> String {
+/// The brains' trace goes to `<last>/aitrace.jsonl` (`replay aicmp`).
+fn ai_args(map: &str, last: &std::path::Path) -> String {
     let nav = format!("out/nav/{}.navmesh", map.trim_end_matches(".map"));
     let lib = std::env::var("RSF_RUSTNATIVE").unwrap_or_else(|_| "/srv/agents/work/rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so".into());
-    format!("+rsf.ai data/ai/prefabs-26139947.jsonl +rsf.navmesh {nav} +rsf.rustnative {lib} +rsf.ai.live 1 ")
+    let trace = last.join("aitrace.jsonl");
+    format!("+rsf.ai data/ai/prefabs-26139947.jsonl +rsf.navmesh {nav} +rsf.rustnative {lib} +rsf.ai.live 1 +rsf.ai.trace {} ", trace.display())
 }
 
 /// [`replay`] into `last-<pid><tag>/` with `server` (`+k v …`) added; also returns the dir.
@@ -36,7 +38,7 @@ pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outc
     mods.push_str(&format!("+rsf.randlog {} {server} ", last.join("randlog.jsonl").display()));
     // RSF_REGRESS_LIVE_ANIMALS: a trial of the live AI on every entry
     if e.replay.live_animals || std::env::var_os("RSF_REGRESS_LIVE_ANIMALS").is_some() {
-        mods.push_str(&ai_args(&e.replay.map));
+        mods.push_str(&ai_args(&e.replay.map, &last));
     }
     let exe = std::env::current_exe().map_err(|err| err.to_string())?;
     let mut cmd = Command::new(exe);

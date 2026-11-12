@@ -158,6 +158,10 @@ pub struct ClockPins {
     pub herd_state: HashMap<String, VecDeque<Tick>>,
     #[serde(default)]
     pub herd_flag: HashMap<String, VecDeque<Tick>>,
+    /// Gen2 animals' FSM state entries, `s0` = the Random state before each
+    /// (`animal::brain::restore`; later ones are vanilla's for `replay aicmp` only).
+    #[serde(default)]
+    pub gen2_state: HashMap<String, VecDeque<Tick>>,
     /// A livestock animal's save cache built with its pose then (`livestock::save_pose`).
     #[serde(default)]
     pub herd_pose: HashMap<String, VecDeque<Tick>>,

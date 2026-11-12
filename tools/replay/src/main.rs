@@ -21,6 +21,7 @@
 //! `replay randdiff …`: where two draw logs part (`randdiff/mod.rs`).
 //! `replay --build-info`: `{commit, dirty, profile}` as built (botfarm's binary archive).
 
+mod aicmp;
 mod aim_ticks;
 mod align;
 mod allow;
@@ -154,6 +155,7 @@ fn main() -> ExitCode {
         Some("regress") => return regress::main(args[1..].to_vec()),
         Some("statediff") => return statediff::main(&args[1..]),
         Some("randdiff") => return randdiff::main(&args[1..]),
+        Some("aicmp") => return aicmp::main(&args[1..]),
         Some("spawndiff") => return spawndiff::main(&args[1..]),
         Some("vectors") => return rsf_vectors::cli::main(&args[1..]),
         Some("--build-info") => {

@@ -64,6 +64,11 @@ pub fn start_clock(world: &mut World) {
     }
 }
 
+/// The pins' clock origin on the sim clock, once a window opened.
+pub fn clock_start(world: &World) -> Option<Duration> {
+    world.get_resource::<Puppets>()?.start
+}
+
 /// Pin time `t` on the sim clock; the one conversion both `next_due` and `frame` use, so a
 /// deadline it names is due when the loop steps to it.
 fn at(start: Duration, t: f64) -> Duration {
@@ -77,6 +82,16 @@ fn vec3(a: [f32; 3]) -> Vec3 {
 /// Whether the pins drive net id `uid` from vanilla's wire stream (a viewer saw it).
 pub fn is_puppet(world: &World, uid: u64) -> bool {
     world.get_resource::<Puppets>().is_some_and(|p| p.list.iter().any(|a| a.uid == uid))
+}
+
+/// Drops net id `uid`'s pins and bites (`rsf.ai.live`: an animal spawned inside the window, which
+/// `init` could not see, gets a brain instead); whether it had any.
+pub fn release(world: &mut World, uid: u64) -> bool {
+    let Some(mut p) = world.get_resource_mut::<Puppets>() else { return false };
+    let n = p.list.len();
+    p.list.retain(|a| a.uid != uid);
+    p.bites.retain(|b| b.attacker != uid);
+    n != p.list.len()
 }
 
 fn entity(world: &World, uid: u64) -> Option<Entity> {
