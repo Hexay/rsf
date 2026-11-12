@@ -36,7 +36,9 @@ check. Method list: `task rsre -- packet vehicles` (out/packets/26139947/vehicle
   `fixed_update` (descending net id) vs vanilla's `AllMountables` and PlayerServerInput order.
 - s1 flags (`Reserved8` slow mode: terrain drag), `Reserved7` stationary, b2 health (landing
   damage): physics. h1 flags: wheel grounded bits flicker in vanilla while it settles/after it
-  sleeps (ours pins them on). h1 `lastEngineOnTime` 2.125 vs 2.0: vanilla's first flag change is
+  sleeps (ours pins them on for helis we spawn; save-loaded ones, `creation_frame == 0`, keep
+  their saved bits — pinning those moved 30 regress entries, vanilla's resting contacts there are
+  R1 only or none while asleep; `vehicle/update.rs`). h1 `lastEngineOnTime` 2.125 vs 2.0: vanilla's first flag change is
   its first `UpdateNetwork` (f68) after spawn.
 - f96 one-line flag/throttle diffs: our `FinishStartingEngine` invoke fires before the frame's
   scenario dump, vanilla's after.
