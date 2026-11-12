@@ -14,6 +14,7 @@ use rsf_physx::statics::{self, LIBRARY, MAP, STRINGPOOL, WorldSrc};
 use rsf_physx::{SceneCfg, World};
 
 const WORLD_LAYER: u8 = 16;
+const TERRAIN_LAYER: u8 = 23;
 
 struct Rng(u64);
 
@@ -118,10 +119,51 @@ fn oracle(a: &statics::StaticActor, rotation: Quat) -> Option<World> {
     })
 }
 
+/// `--cast "ox oy oz dx dy dz radius max mask"` (f32 bits in hex, mask in hex): one sweep through a
+/// PhysX scene of the terrain plus every map collider on the mask near it vs the static query world.
+fn cast(src: &WorldSrc, spec: &str) {
+    let n: Vec<u32> = spec.split_whitespace().map(|w| u32::from_str_radix(w.trim_start_matches("0x"), 16).expect("hex")).collect();
+    let f = |i: usize| f32::from_bits(n[i]);
+    let (origin, dir, radius, max, mask) = (v3(f(0), f(1), f(2)), v3(f(3), f(4), f(5)), f(6), f(7), n[8]);
+    let end = origin + dir * max;
+    let pad = v3(radius + 0.1, radius + 0.1, radius + 0.1);
+    let (lo, hi) = (v3(origin.x.min(end.x), origin.y.min(end.y), origin.z.min(end.z)) - pad, v3(origin.x.max(end.x), origin.y.max(end.y), origin.z.max(end.z)) + pad);
+    let mut px = World::new(&SceneCfg::default()).expect("PhysX world");
+    let terrain = statics::terrain(&src.map, statics::TerrainOpts::default()).expect("terrain");
+    px.add_static(terrain.pose, &[terrain.shape()]).expect("add terrain");
+    let mut near = Vec::new();
+    for pp in all_parts(src) {
+        let (layer, b) = (pp.part.layer, pp.geom.aabb());
+        let overlaps = b.min.x <= hi.x && b.min.y <= hi.y && b.min.z <= hi.z && b.max.x >= lo.x && b.max.y >= lo.y && b.max.z >= lo.z;
+        if layer != TERRAIN_LAYER && mask & (1 << layer) != 0 && overlaps {
+            let a = statics::actor(&pp, String::new());
+            px.add_static(a.pose, &[a.shape()]).expect("add part");
+            near.push((layer, pp.position));
+        }
+    }
+    println!("{} colliders near the cast: {near:?}", near.len());
+    let names: std::collections::HashMap<u32, &String> = src.ids.iter().map(|(k, v)| (*v, k)).collect();
+    for p in &src.map.world.prefabs {
+        let q = v3(p.position.x, p.position.y, p.position.z);
+        let t = (q - origin).dot(dir).clamp(0.0, max);
+        let d = (origin + dir * t - q).length();
+        if d < 60.0 {
+            let n = src.lib.placed_parts(p.id, q, euler(p.rotation.x, p.rotation.y, p.rotation.z), v3(p.scale.x, p.scale.y, p.scale.z)).len();
+            println!("  prefab {} at {q:?} (off {d:.1} at t {t:.1}): {n} parts", names.get(&p.id).map_or("?", |s| s.as_str()));
+        }
+    }
+    let p = px.sweep_sphere(arr(origin), radius, arr(dir), max).filter(|h| h.distance != 0.0);
+    let ours = src.physics.spherecast(origin, dir, radius, max, &rsf_physics::QueryFilter::mask(mask as i32));
+    println!("physx {p:?}\nours  {ours:?}");
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let opt = |k: &str, d: &str| args.iter().position(|a| a == k).map_or(d.to_string(), |i| args[i + 1].clone());
     let src = WorldSrc::load(&opt("--map", MAP), &opt("--library", LIBRARY), &opt("--stringpool", STRINGPOOL)).expect("world");
+    if let Some(spec) = args.iter().position(|a| a == "--cast").map(|i| args[i + 1].clone()) {
+        return cast(&src, &spec);
+    }
     let mut rng = Rng(opt("--seed", "1").parse().expect("--seed"));
     let parts: usize = opt("--parts", "200").parse().expect("--parts");
     let n: u32 = opt("--n", "200").parse().expect("--n");

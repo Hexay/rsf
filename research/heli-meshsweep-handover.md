@@ -1,55 +1,34 @@
-# Heli dump 37: mesh sphere sweeps vs PhysX (handover, 2026-11-11)
+# Patrol heli after the mesh sweep (handover, 2026-11-12)
 
-Branch `fix-events4` (off origin/fix-events3; merge master once fix-events3 lands). Worktree
-`/srv/agents/work/rf-heli2`. Not gated yet (`FULL=1 tools/fixgate.sh` still to run: every mesh
-sphere cast changed, expect siege/mortar regress movement).
+Branch `fix-events4`, worktree `/srv/agents/work/rf-heli2`. Mesh sphere sweeps are bit-exact
+vs PhysX 4.1.2 (docs/physics/PHYSICS.md § Sphere sweeps); gated `FULL=1` (156/156 regress, no
+entry moved).
 
 ## State
 
-- Heli world check: 1811/2660, first divergence still dump 37, but h2 `pushVec.y` is now
-  3 ulps off (`0x408a00a2` vs `0x408a009f`; was `0x408ad895`).
-- Heli casts f1500–1700 vs PhysX: 804 casts, 59 hits, hit/miss 0, distance 12 (ulp-level),
-  point/normal 16. Remaining diffs are on World rock `Static(5447)` (near −50, 44, −36).
-- Random sweeps (`mesh-sweep-check`, 200 parts × 200): scaled World meshes hit/miss 0,
-  distance 1306/26673; unit-scale (`UNIT=1`) hit/miss 0, distance 1232/28201. Diffs are a few
-  ulps up to ~1 cm, at shared edges/vertices where triangles nearly tie.
+- Heli world check (`out/heli/cap3`): 1841/2660, first divergence dump 40 (was 37).
+- Cause (HELI.md § Physics, known gap): from f1872 h1 flies at ~5 m over open sea. Vanilla's
+  `TerrainPushback` to-destination cast hits something ~52 m out (push.y 24 more than ours:
+  `terrainPushForce 50 × (1 − d/100)`), near (397, 1–6, −310). `mesh-sweep-check --cast` with
+  f1872's exact args: PhysX (terrain + statics) and ours both miss, no map prefab within 60 m.
+  The vanilla run has `JunkPileWater.UpdateNearbyPlayers` draws, so water junkpiles (World-layer
+  colliders floating at sea level) exist there and ours spawns none.
+- Next: recapture with water junkpiles killed at frame 1 (data/scenarios/patrolheli.txt; capture
+  line in its header, ~9 min, background), or dump their poses and spawn them on ours. Then
+  `RSF_HELI_WORLD=<abs>/out/heli/<cap>/server.log` world check (absolute path: the test's cwd is
+  the crate).
 
-## Fixed (commits 4de5ac7a, d4573b6e)
+## Tools
 
-1. Mesh sweeps lacked the scene layer's per-shape clip/offset (`GeomQueryAny::geomHit`): now
-   `math::px_query::scene_clip`, shared with the terrain; `mesh::sweep_sphere_scene` (bounds =
-   `Gu::computeBounds` of the cooked local AABB). Was ~75 % of hits off.
-2. `TriMesh::local_bounds` = vertices of non-degenerate triangles (mesh cleaning).
-3. Negative-determinant scale flips winding (`sweep_scaled`).
-4. Scaled gather ray was cut to `max/scale²` for scale > 1 (1119 hit/miss on the rock at
-   (−116, 25.3, 52), scale 1.365).
+- `mesh-sweep-check --parts 200 --n 200` (`UNIT=1`): random sweeps, PhysX vs ours. `--cast
+  "<ox oy oz dx dy dz r max mask>"` (hex bits): one cast vs terrain + static colliders on the mask.
+  Build: `(cd crates/rsf-physx && ../../tools/locked.sh build cargo build -q -j 4 --release --bin mesh-sweep-check)`.
+- To get a cast's exact args, add a temporary `tracing::debug!` of origin/dir/radius/max bits in
+  `events/heli/flight.rs::terrain_pushback` and run the world check with
+  `RUST_LOG=rsf_server::events::heli::flight=debug,rsf_server::events=warn`.
+- `colliders4.bv4` (`task physics:bv4`) must be rebaked with colliders4.bin (bake-all.sh does).
 
-## Open: the residual ~4 %
+## After dump 40
 
-Hypothesis (unconfirmed): BV4 traversal. `BV4_SphereSweepSingle` → `processStreamRayOrdered`
-visits nodes sorted by direction and shrinks the ray on every kept hit (`setupRayData` in
-`triSphereSweep`, GuBV4_SphereSweep.cpp); the scaled path's `boxSweepVsMeshCBOld` shrinks via
-`shrunkMaxT * distCoef`. `keepTriangle`'s ε window (1e-3 · max(1, d), prefer more opposing
-normal) makes the winner order- and culling-dependent. Ours visits all candidates in index order.
-
-Next discriminator: the one-triangle PhysX comparison. For a diff case, cook each candidate
-triangle as its own PhysX actor and compare with ours' one-triangle `sweep_sphere_scene`. If
-every triangle agrees bit for bit, the gap is traversal order: port BV4's ordered traversal (needs
-the cooked BV4 tree: bake it with rsf-physx, or port `BV4TriangleMeshBuilder`). If not, the
-per-triangle math (`sweepSphereVSTri`, `computeSphereTriImpactData`) differs. The existing
-`per_triangle` in the tool uses ours only; it needs `StaticActor::with_mesh` made `pub` to cook
-one triangle.
-
-## Commands (from the worktree)
-
-- Build: `cd crates/rsf-physx && ../../tools/locked.sh build cargo build -q -j 4 --release --bin mesh-sweep-check`
-- Random: `crates/rsf-physx/target/release/mesh-sweep-check --parts 200 --n 200` (`UNIT=1`
-  unit-scale meshes, `RAW=1` no scene clip, `MISS=1` print only hit/miss diffs).
-- Heli casts: run the world check with
-  `RUST_LOG="rsf_server::events::heli::flight=debug,rsf_server::events=warn" RSF_HELI_WORLD=out/heli/cap3/server.log tools/locked.sh build cargo test -q -j 4 -p rsf-server --profile sim patrolheli_matches_vanilla -- --ignored --nocapture > out/heli/ours-casts2.log`
-  (background, ~2 min), then
-  `mesh-sweep-check --casts out/heli/ours-casts2.log --from 1500 --to 1700`.
-- The heli cast trace is `events/heli/flight.rs::sphere_cast` (`cast f<frame> …`).
-
-After the sweep is exact: guns + targeting, strafe/rockets, flee/zones per
-research/heli-weapons-scope.md.
+Guns + targeting, strafe/rockets, flee/zones, weakspots/save: research/heli-weapons-scope.md
+(each needs its own vanilla capture with a player-type target; probe it on vanilla first).
