@@ -1,14 +1,13 @@
-//! An oven's container side: the oven half of `Item.MoveToContainer` (cooked items and player
-//! deposits), `OnItemAddedOrRemoved`, and dirty tracking for its looters.
+//! An oven's container side: `Item.MoveToContainer` into it (startup contents, player deposits),
+//! `OnItemAddedOrRemoved` for items players move in and out, and dirty tracking for its looters.
 
 use bevy_ecs::prelude::*;
+use rsf_deploy::ovens;
 
-use super::oven::{self, ITEM_COOKING, ITEM_ON_FIRE, can_stack, ideal_slot, item_filter};
+use super::oven_model::{item_of, with_model};
 use crate::item::Item;
 use crate::loot::LootInventory;
 use crate::loot::panel::Looting;
-use crate::truth::ItemDefinitions;
-use crate::truth::base_fields::OvenFields;
 
 /// `ItemContainer.MarkDirty` since the looters were last told (`onDirty` → `PlayerLoot.MarkDirty`).
 #[derive(Component, Debug, Default)]
@@ -22,85 +21,47 @@ pub fn touch(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(ContainerDirty);
 }
 
-/// The oven's items, mutably, with the definitions.
-pub fn with_items<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut Vec<Item>, &ItemDefinitions) -> R) -> Option<R> {
-    world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
-        let mut inv = world.get_mut::<LootInventory>(e)?;
-        Some(f(&mut inv.0.items, &defs))
-    })
-}
-
-/// port: Item.MoveToContainer into an oven — `target` -1 resolves to the highest stackable
-/// slot, then `GetIdealSlot`, then the first free slot `CanMoveTo` (ItemFilter) accepts; an
-/// occupied slot stacks (an auto-placed remainder moves on) and never swaps (TODO). The part
-/// that did not move comes back.
+/// port: Item.MoveToContainer into an oven (`target` -1: the oven picks; `player`: a player's
+/// move, whose outputs the oven refuses). The part that did not move comes back.
 #[crate::probe::hit]
-pub fn move_into(world: &mut World, e: Entity, f: &OvenFields, mut item: Item, target: i32, by_player: bool) -> Result<(), Item> {
-    let Some(c) = world.get::<LootInventory>(e).map(|c| c.0.clone()) else {
-        return Err(item);
-    };
-    let auto = target == -1;
-    let mut target = target;
-    if auto {
-        for s in c.items.iter().filter(|s| s.itemid == item.itemid) {
-            if s.position > target && can_stack(s, &item) && s.amount < c.max_stackable(s) {
-                target = s.position;
-            }
-        }
-        if target == -1 {
-            target = ideal_slot(world, f, &c, &item);
-        }
-        if target == -1 {
-            target = (0..c.capacity)
-                .find(|&i| c.slot(i).is_none() && item_filter(world, f, &item, i, by_player))
-                .unwrap_or(-1);
-        }
+pub fn move_into(world: &mut World, e: Entity, item: Item, target: i32, player: Option<u64>) -> Result<(), Item> {
+    let m = item_of(&item);
+    let back = with_model(world, e, |env, o| {
+        env.created.insert(item.uid, item.clone());
+        let r = ovens::move_to_container(env, o, m, target, player).map_err(|m| m.amount);
+        // what stays outside is the caller's again
+        env.created.retain(|uid, _| o.items.iter().any(|i| i.uid == *uid));
+        r
+    });
+    match back {
+        Some(Ok(())) => Ok(()),
+        Some(Err(n)) => Err(Item { amount: n, ..item }),
+        None => Err(item),
     }
-    if target == -1 || target >= c.capacity || !item_filter(world, f, &item, target, by_player) {
-        return Err(item);
-    }
-    if let Some(si) = c.slot(target) {
-        let s = &c.items[si];
-        let max = c.max_stackable(s);
-        if !can_stack(s, &item) || s.amount >= max {
-            return Err(item);
-        }
-        let n = (max - s.amount).min(item.amount);
-        with_items(world, e, |items, _| items[si].amount += n);
-        touch(world, e);
-        item.amount -= n;
-        if item.amount <= 0 {
-            return Ok(());
-        }
-        return if auto { move_into(world, e, f, item, -1, by_player) } else { Err(item) };
-    }
-    item.position = target;
-    let uid = item.uid;
-    with_items(world, e, |items, _| items.push(item));
-    on_added(world, e, uid);
-    Ok(())
 }
 
-/// port: BaseOven.OnItemAddedOrRemoved (added) — `cookTimeLeft = cookTime`, OnFire / Cooking
-/// cleared; `UpdateIsCooking`.
+/// port: BaseOven.OnItemAddedOrRemoved (added) of an item a player swapped in.
 #[crate::probe::hit]
 pub fn on_added(world: &mut World, e: Entity, uid: u64) {
-    with_items(world, e, |items, defs| {
-        if let Some(i) = items.iter_mut().find(|i| i.uid == uid) {
-            if let Some(c) = defs.get(i.itemid).and_then(|d| d.base.as_ref()?.cookable.as_ref()) {
-                i.cook_time = c.cook_time;
-            }
-            i.flags &= !(ITEM_ON_FIRE | ITEM_COOKING);
-        }
+    with_model(world, e, |env, o| {
+        let Some(i) = o.item(uid) else { return };
+        let it = o.items[i].clone();
+        ovens::on_item_added_or_removed(env, o, &it, true);
     });
-    touch(world, e);
-    oven::update_is_cooking(world, e);
 }
 
-/// port: BaseOven.OnItemAddedOrRemoved (removed): `UpdateIsCooking`.
+/// port: BaseOven.OnItemAddedOrRemoved (removed) / OnItemRemovedFromStack — a player took
+/// `item` out (`whole`: the stack left; else only visual food's count restarts).
 #[crate::probe::hit]
-pub fn on_removed(world: &mut World, e: Entity) {
-    oven::update_is_cooking(world, e);
+pub fn on_taken(world: &mut World, e: Entity, item: &Item, whole: bool) {
+    with_model(world, e, |env, o| {
+        if whole {
+            ovens::on_item_added_or_removed(env, o, &item_of(item), false);
+        } else if let Some(i) = o.item(item.uid) {
+            let amount = o.items[i].amount;
+            ovens::update_visual_food_amount(o, item.uid, amount);
+        }
+    });
 }
 
 /// `ItemContainer.onDirty` → `PlayerLoot.MarkDirty` of everyone looting the oven, once dirty.

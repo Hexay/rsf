@@ -15,8 +15,14 @@ struct Entry {
     s: [u32; 4],
 }
 
+/// Vanilla's transcendentals are its platform's libm (see `unity::sin`): the Linux server's block
+/// differs from the Windows one at #39.
 fn entries() -> Vec<Entry> {
-    serde_json::from_str::<Cal>(include_str!("unity_cal.json")).unwrap().cal
+    #[cfg(target_os = "linux")]
+    let text = include_str!("unity_cal_linux.json");
+    #[cfg(not(target_os = "linux"))]
+    let text = include_str!("unity_cal.json");
+    serde_json::from_str::<Cal>(text).unwrap().cal
 }
 
 fn bits(v: &[f32]) -> Vec<i32> {

@@ -119,7 +119,7 @@ fn oracle(a: &statics::StaticActor, rotation: Quat) -> Option<World> {
     })
 }
 
-/// `--cast "ox oy oz dx dy dz radius max mask"` (f32 bits in hex, mask in hex): one sweep through a
+/// `--cast "ox oy oz dx dy dz radius max mask"` (f32 bits in hex, mask in hex; radius 0: a ray): one sweep through a
 /// PhysX scene of the terrain plus every map collider on the mask near it vs the static query world.
 fn cast(src: &WorldSrc, spec: &str) {
     let n: Vec<u32> = spec.split_whitespace().map(|w| u32::from_str_radix(w.trim_start_matches("0x"), 16).expect("hex")).collect();
@@ -152,8 +152,12 @@ fn cast(src: &WorldSrc, spec: &str) {
             println!("  prefab {} at {q:?} (off {d:.1} at t {t:.1}): {n} parts", names.get(&p.id).map_or("?", |s| s.as_str()));
         }
     }
-    let p = px.sweep_sphere(arr(origin), radius, arr(dir), max).filter(|h| h.distance != 0.0);
-    let ours = src.physics.spherecast(origin, dir, radius, max, &rsf_physics::QueryFilter::mask(mask as i32));
+    let filter = rsf_physics::QueryFilter::mask(mask as i32);
+    let (p, ours) = if radius == 0.0 {
+        (px.raycast(arr(origin), arr(dir), max), src.physics.raycast(origin, dir, max, &filter))
+    } else {
+        (px.sweep_sphere(arr(origin), radius, arr(dir), max).filter(|h| h.distance != 0.0), src.physics.spherecast(origin, dir, radius, max, &filter))
+    };
     println!("physx {p:?}\nours  {ours:?}");
 }
 

@@ -28,7 +28,10 @@ pub fn from_loot(world: &mut World, player: Entity, src: Entity, uid: u64, to: u
     }
     let oven = crate::base::oven::fields(world, src);
     let back_ok = match &oven {
-        Some(f) => crate::base::oven::item_filter(world, f, &occupant, item.position, true),
+        Some(_) => {
+            let pid = crate::deployable::ctx::net_id(world, player);
+            crate::base::oven::item_filter(world, src, &occupant, item.position, Some(pid))
+        }
         None => world.get::<LootInventory>(src).is_some_and(|c| {
             !c.0.is_locked() && c.0.can_accept_item(world.resource::<ItemDefinitions>(), &occupant, item.position)
         }),
@@ -58,6 +61,7 @@ pub fn from_loot(world: &mut World, player: Entity, src: Entity, uid: u64, to: u
         c.0.dirty = true;
     }
     if oven.is_some() {
+        crate::base::storage::after_take(world, src, &item, true);
         crate::base::cook::on_added(world, src, out_uid);
     }
     on_given_to_player(world, player, uid);

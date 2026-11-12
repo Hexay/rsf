@@ -1,10 +1,9 @@
-//! A mailbox's (drop box's) `InputContainer`: made and saved; its RPCs and the input's move into
-//! the storage are not ported.
+//! A mailbox's (drop box's) `InputContainer`: made and saved. `RPC_Submit` and the rest:
+//! `deployable::mailbox`.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, Mailbox};
 
-use crate::entity::saved::Restored;
 use crate::item::ItemContainer;
 use crate::item::container::Accept;
 use crate::persist::load::SavedRecord;
@@ -13,15 +12,16 @@ use crate::persist::load::SavedRecord;
 #[derive(Component, Debug, Clone)]
 pub struct MailboxInput(pub ItemContainer);
 
-/// port: Mailbox.ServerInit (after `base.ServerInit`): `InputSlotCount` slots (the prefab's
-/// network form carries it), a fresh uid; a loaded one's from its record (`Mailbox.Load`).
+/// port: Mailbox.ServerInit (after `base.ServerInit`): `InputSlotCount` slots, a fresh uid; a
+/// loaded one's from its record (`Mailbox.Load`).
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    let is_mailbox = world
+    let slot_count = world
         .get::<crate::entity::Networkable>(e)
         .and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id))
-        .is_some_and(|i| i.is("Mailbox"));
-    if !is_mailbox || world.get::<MailboxInput>(e).is_some() {
+        .and_then(|i| i.fields.base.mailbox.as_ref().map(|m| m.input_slot_count));
+    let Some(slot_count) = slot_count else { return };
+    if world.get::<MailboxInput>(e).is_some() {
         return;
     }
     let of = |m: Option<&Mailbox>| m.and_then(|m| m.inventory.as_deref()).cloned();
@@ -29,13 +29,12 @@ pub fn server_init(world: &mut World, e: Entity) {
     let c = match saved {
         Some(p) => crate::persist::rehydrate::container(world, &p, Accept::Any),
         None => {
-            let slots = of(world.get::<Restored>(e).and_then(|r| r.0.mailbox.as_deref())).map_or(1, |p| p.slots);
             let uid = if world.get::<SavedRecord>(e).is_some() {
                 crate::entity::id_pins::take_for_loaded(world)
             } else {
                 world.resource_mut::<crate::entity::NetIds>().take().0
             };
-            ItemContainer::server_initialize(uid, slots, 0, 0, Accept::Any)
+            ItemContainer::server_initialize(uid, slot_count, 0, 0, Accept::Any)
         }
     };
     world.entity_mut(e).insert(MailboxInput(c));

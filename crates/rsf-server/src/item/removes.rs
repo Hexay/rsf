@@ -7,14 +7,31 @@ use bevy_ecs::prelude::*;
 
 use crate::entity::inventory::PlayerInventory;
 
-/// `ItemManager.ItemRemoves`: the player container each queued item still sits in.
+/// `ItemManager.ItemRemoves`: the container each queued item still sits in.
 #[derive(Resource, Debug, Default)]
-pub struct ItemRemoves(pub Vec<(Entity, usize)>);
+pub struct ItemRemoves(pub Vec<Removal>);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Removal {
+    /// A player container (removed at once; only the dirty mark waits).
+    Player(Entity, usize),
+    /// An oven, whose removed items wait in its `Oven` state (`base::cook::purge`).
+    Oven(Entity),
+}
 
 /// port: ItemManager.RemoveItem — an item of `player`'s container `container`, removed now.
 #[crate::probe::hit]
 pub fn queue(world: &mut World, player: Entity, container: usize) {
-    world.get_resource_or_init::<ItemRemoves>().0.push((player, container));
+    world.get_resource_or_init::<ItemRemoves>().0.push(Removal::Player(player, container));
+}
+
+/// port: ItemManager.RemoveItem of an oven's item (once per oven until the purge).
+#[crate::probe::hit]
+pub fn queue_oven(world: &mut World, oven: Entity) {
+    let q = &mut world.get_resource_or_init::<ItemRemoves>().0;
+    if !q.contains(&Removal::Oven(oven)) {
+        q.push(Removal::Oven(oven));
+    }
 }
 
 /// port: ItemManager.Heartbeat
@@ -27,11 +44,16 @@ pub fn heartbeat(world: &mut World) {
 #[crate::probe::hit]
 pub fn do_removes(world: &mut World) {
     let due = std::mem::take(&mut world.get_resource_or_init::<ItemRemoves>().0);
-    for (player, c) in due {
-        if let Some(mut inv) = world.get_mut::<PlayerInventory>(player)
-            && let Some(cont) = inv.containers.0.get_mut(c)
-        {
-            cont.dirty = true;
+    for r in due {
+        match r {
+            Removal::Player(player, c) => {
+                if let Some(mut inv) = world.get_mut::<PlayerInventory>(player)
+                    && let Some(cont) = inv.containers.0.get_mut(c)
+                {
+                    cont.dirty = true;
+                }
+            }
+            Removal::Oven(e) => crate::base::cook::purge(world, e),
         }
     }
 }
