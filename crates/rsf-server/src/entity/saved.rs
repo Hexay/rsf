@@ -57,9 +57,10 @@ const DEFERRED: &[(&str, &str)] = &[
 ];
 const PARENT_DEFERRED: &str = "parent deferred";
 
-/// Lockstep restores balloons too: an idle det run never moves them, and their invokes run.
+/// Lockstep restores balloons and horses too: an idle det run's invokes and ids need them; their
+/// motion (horses settle and wander) is not simulated.
 fn defer_reason(info: &PrefabInfo, lockstep: bool) -> Option<&'static str> {
-    if crate::vehicle::restorable(info) || crate::npc::restorable(info) || (lockstep && info.is("HotAirBalloon")) {
+    if crate::vehicle::restorable(info) || crate::npc::restorable(info) || (lockstep && (info.is("HotAirBalloon") || info.is("RidableHorse"))) {
         return None;
     }
     DEFERRED

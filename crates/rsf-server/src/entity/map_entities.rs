@@ -1,5 +1,5 @@
 //! The map's own entities a save load keeps (truth `mapentities.json`: sirens, alarms, oil rig
-//! radiation spheres): `SaveRestore.Load` spawns them after the save's records registered their
+//! radiation spheres; one world's, off on any other): `SaveRestore.Load` spawns them after the save's records registered their
 //! uids and before the records spawn, so they take the ids right after the highest record uid,
 //! in `FindMapEntities` order (tools/tap SpawnOrder sorts it by the dump's `key`).
 
@@ -13,6 +13,14 @@ use crate::math::Vec3;
 /// vehicles' `PreServerLoad` chassis takes): where the map entities' ids start.
 #[derive(Resource, Debug, Clone, Copy)]
 pub struct MapEntityBase(pub u64);
+
+/// The dump: one world's map entities.
+#[derive(Deserialize)]
+struct Dump {
+    seed: u32,
+    size: u32,
+    entities: Vec<Rec>,
+}
 
 #[derive(Deserialize)]
 struct Rec {
@@ -30,13 +38,18 @@ struct Rec {
 pub fn spawn(world: &mut World, boot_only: bool) {
     let Some(MapEntityBase(base)) = world.get_resource::<MapEntityBase>().copied() else { return };
     let path = world.resource::<crate::config::ServerConfig>().truth.join("mapentities.json");
-    let recs: Vec<Rec> = match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str(&t).map_err(|e| e.to_string())) {
+    let dump: Dump = match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str(&t).map_err(|e| e.to_string())) {
         Ok(r) => r,
         Err(e) => {
             tracing::warn!("map entities off: {}: {e}", path.display());
             return;
         }
     };
+    let w = world.resource::<crate::world::WorldInfo>();
+    if (dump.seed, dump.size) != (w.seed, w.size) {
+        return tracing::warn!("map entities off: data is for world {}/{}, this is {}/{}", dump.seed, dump.size, w.seed, w.size);
+    }
+    let recs = dump.entities;
     let place = |world: &mut World| {
         let mut placed = 0;
         for (k, r) in recs.iter().enumerate() {

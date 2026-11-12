@@ -157,6 +157,7 @@ pub(super) fn create(world: &mut World, prefab: u32, pos: Vec3, rot: Quat, unsav
     }
     if let Some(groups) = nested {
         npc::dwelling_server_init(world, prefab, &groups);
+        world.entity_mut(e).insert(npc::DwellingGroups(groups));
     }
     crate::children::spawn_for_group(world, e);
     if unsaved {
@@ -167,4 +168,17 @@ pub(super) fn create(world: &mut World, prefab: u32, pos: Vec3, rot: Quat, unsav
     }
     crate::entity::network::send_network_update_immediate(world, e);
     Some(e)
+}
+
+#[crate::probe::hit]
+/// port: SpawnGroup.Clear — newest first, each spawn killed and its point freed (Retire).
+pub(super) fn clear(world: &mut World, g: usize) {
+    let spawned = std::mem::take(&mut world.resource_mut::<SpawnGroups>().live[g].spawned);
+    for &(e, _) in spawned.iter().rev() {
+        if world.get_entity(e).is_ok() {
+            crate::entity::kill::kill(world, e);
+        }
+    }
+    let mut s = world.resource_mut::<SpawnGroups>();
+    s.live[g].free.iter_mut().for_each(|f| *f = true);
 }

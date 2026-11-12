@@ -38,6 +38,8 @@ pub fn kill_mode(world: &mut World, e: Entity, mode: DestroyMode) {
         kill(world, child);
     }
     crate::parent::on_parent_removed(world, e);
+    crate::spawn_group::on_destroy(world, e);
+    crate::loot::on_destroy(world, e);
     crate::farming::on_kill(world, e);
     super::bot_colliders::remove(world, e);
     // A limited held entity leaves for Limbo here: its viewers get one EntityDestroy, its owner

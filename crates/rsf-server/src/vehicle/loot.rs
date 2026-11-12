@@ -166,6 +166,13 @@ pub(super) fn driver_of(world: &mut World, vehicle: Entity) -> Option<Entity> {
         .find_map(|s| super::mount::mounted_on(world, s))
 }
 
+/// The vehicle's fuel storage child (`EntityFuelSystem.GetFuelContainer`).
+pub fn fuel_storage(world: &mut World, vehicle: Entity) -> Option<Entity> {
+    let prefab = world.get::<Networkable>(vehicle)?.prefab_id;
+    let info = world.resource::<Prefabs>().get(prefab)?.clone();
+    child_storage(world, &info, vehicle, "fuelStoragePrefab")
+}
+
 /// The vehicle's child spawned from `field`'s prefab (`fuelStorageInstance` and the like).
 fn child_storage(world: &mut World, info: &PrefabInfo, vehicle: Entity, field: &str) -> Option<Entity> {
     let want = info.fields.vehicle.as_ref()?.storages.iter().find(|(k, _)| k == field)?.1.clone();

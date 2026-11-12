@@ -103,6 +103,22 @@ pub fn dwelling_awake(world: &mut World, prefab: u32, pos: Vec3, rot: Quat) -> V
     out
 }
 
+/// A spawned NPCDwelling's live groups (`dwelling_awake`'s indices).
+#[derive(Component, Debug, Clone)]
+pub struct DwellingGroups(pub Vec<usize>);
+
+#[crate::probe::hit]
+/// port: NPCDwelling.DestroyShared → CleanupSpawned — its `spawnGroups` cleared, then its NPC
+/// spawner.
+pub fn cleanup_spawned(world: &mut World, e: Entity) {
+    let Some(DwellingGroups(groups)) = world.entity_mut(e).take::<DwellingGroups>() else { return };
+    let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else { return };
+    let Some(d) = world.resource::<SpawnGroups>().dwellings.get(&prefab).cloned() else { return };
+    for &g in d.spawn_groups.iter().chain(&d.npc_spawner) {
+        super::spawn::clear(world, groups[g]);
+    }
+}
+
 #[crate::probe::hit]
 /// port: NPCDwelling.ServerInit — its NPC spawner on a `NPCSpawnChance` roll, then each group.
 pub fn dwelling_server_init(world: &mut World, prefab: u32, groups: &[usize]) {

@@ -4,6 +4,7 @@
 
 use bevy_ecs::prelude::*;
 
+use super::spawn::clear;
 use super::{SpawnGroups, action, boat, spawn};
 use crate::entity::invoke_handler::InvokeHandler;
 use crate::rand;
@@ -97,8 +98,6 @@ fn kill_dangling(world: &mut World, generator: Entity) {
     for id in ids {
         let e = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(id)).copied();
         if let Some(e) = e.filter(|&e| world.get_entity(e).is_ok()) {
-            // TODO: generally in kill; there it also took held entities vanilla keeps (social2-poi-s38)
-            crate::loot::on_destroy(world, e);
             crate::entity::kill::kill(world, e);
         }
     }
@@ -115,19 +114,6 @@ fn on_puzzle_reset(world: &mut World, sender: Entity) {
         }
     }
     world.entity_mut(sender).insert(objects);
-}
-
-#[crate::probe::hit]
-/// port: SpawnGroup.Clear — newest first, each spawn killed and its point freed (Retire).
-fn clear(world: &mut World, g: usize) {
-    let spawned = std::mem::take(&mut world.resource_mut::<SpawnGroups>().live[g].spawned);
-    for &(e, _) in spawned.iter().rev() {
-        if world.get_entity(e).is_ok() {
-            crate::entity::kill::kill(world, e);
-        }
-    }
-    let mut s = world.resource_mut::<SpawnGroups>();
-    s.live[g].free.iter_mut().for_each(|f| *f = true);
 }
 
 #[crate::probe::hit]

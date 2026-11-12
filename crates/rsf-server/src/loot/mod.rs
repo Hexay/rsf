@@ -186,7 +186,21 @@ fn create(world: &mut World, shortname: &str, amount: i32) -> Option<Item> {
 /// `Item.MoveToContainer(container)` for a loose item: onto the highest-slot stack of the same
 /// item with room (again for the rest, as vanilla recurses; ownership migrates), else the first
 /// free slot; the rest comes back when neither.
-pub(crate) fn move_to(world: &World, c: &mut ItemContainer, mut item: Item) -> Option<Item> {
+pub(crate) fn move_to(world: &World, c: &mut ItemContainer, item: Item) -> Option<Item> {
+    match place(world, c, item) {
+        Placed::Inserted | Placed::Stacked(_) => None,
+        Placed::Rest(rest) => Some(rest),
+    }
+}
+
+/// Where `move_to` put an item: a fully stacked item is spent (vanilla `Remove`s it).
+enum Placed {
+    Inserted,
+    Stacked(Item),
+    Rest(Item),
+}
+
+fn place(world: &World, c: &mut ItemContainer, mut item: Item) -> Placed {
     let defs = world.resource::<ItemDefinitions>();
     let max = c.max_stackable(&item);
     while let Some(s) = c
@@ -201,20 +215,22 @@ pub(crate) fn move_to(world: &World, c: &mut ItemContainer, mut item: Item) -> O
         item.migrate_ownership(s, n);
         c.dirty = true;
         if item.amount == 0 {
-            return None;
+            return Placed::Stacked(item);
         }
     }
     if !c.can_accept_item(defs, &item, -1) {
-        return Some(item);
+        return Placed::Rest(item);
     }
     item.position = -1;
-    c.insert(item).err()
+    c.insert(item).map_or_else(Placed::Rest, |_| Placed::Inserted)
 }
 
-/// `MoveToContainer` or else `Item.Remove` (its held entity killed).
+/// `MoveToContainer` or else `Item.Remove` (its held entity killed); a fully stacked item is
+/// removed too.
 fn move_or_remove(world: &mut World, c: &mut ItemContainer, item: Item) {
-    if let Some(rest) = move_to(world, c, item) {
-        crate::building::pay::remove_item(world, &rest);
+    match place(world, c, item) {
+        Placed::Inserted => {}
+        Placed::Stacked(gone) | Placed::Rest(gone) => crate::building::pay::remove_item(world, &gone),
     }
 }
 

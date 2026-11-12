@@ -8,6 +8,7 @@
 //! sampling, AI brains.
 
 pub mod boat;
+mod boat_tick;
 mod chatter;
 mod data;
 pub mod junk;
@@ -150,6 +151,11 @@ fn entity_at(world: &mut World, at: crate::math::Vec3) -> Option<(Entity, u64, S
     Some((e, net.id.0, crate::determinism::start::place(world.resource::<crate::truth::StringPool>().name(net.prefab_id), t)))
 }
 
+/// The spawn-group half of an entity's DestroyShared (a dwelling's own groups).
+pub fn on_destroy(world: &mut World, e: Entity) {
+    npc::cleanup_spawned(world, e);
+}
+
 pub(crate) fn action(sender: Entity, method: &'static str, initial: f32, repeat: f32, random: f32) -> InvokeAction {
     InvokeAction { key: Key { sender, method }, id: 0, initial, repeat, random }
 }
@@ -178,6 +184,10 @@ pub fn run(world: &mut World, method: &str, sender: Entity) -> bool {
         }
         "BoatAI.SetupInternal" => {
             boat::setup_internal(world, sender);
+            true
+        }
+        "BaseVehicle.AIDriverUpdateLoop" => {
+            boat_tick::on_tick(world, sender);
             true
         }
         "ScientistNPC.PlayRadioChatter" => {
