@@ -4,10 +4,9 @@ What's left of the patrol heli after fix-events2/3 (docs/server/HELI.md). Vanill
 `PatrolHelicopterAI.cs` (2060 lines), `HelicopterTurret.cs` (167), `PatrolHelicopter.cs`
 (out/decomp/26139947; read-only).
 
-## Open: dump 40 (before any of the below)
+## Open: world check state (before any of the below)
 
-Dump 37 (mesh sweeps) is fixed. Dump 40 is water junkpiles missing from ours: see
-research/heli-meshsweep-handover.md.
+See research/heli-handover.md.
 
 ## Order in `Update` (ours: `events/heli/frame.rs::tick`)
 

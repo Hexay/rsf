@@ -8,8 +8,9 @@ use crate::replay::mat_rotate;
 /// The shape's position in the frame of a body at `p`, `q` for a collider centred `c` there
 /// (lossy-scaled): `worldToLocal · (localToWorld · c)` (`Compose::MatInv`, vanilla's).
 pub fn unity(p: [f32; 3], q: [f32; 4], c: [f32; 3]) -> [f32; 3] {
-    let inv = conj(q);
-    mul_point(inv, mul_point(q, c, p), mat_rotate(inv, p.map(|x| -x)))
+    let v = |a: [f32; 3]| rsf_physics::v3(a[0], a[1], a[2]);
+    let r = rsf_physics::math::unity::local_in_body(v(p), rsf_physics::quat(q[0], q[1], q[2], q[3]), v(c));
+    [r.x, r.y, r.z]
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,12 +39,6 @@ pub fn candidate(how: Compose, p: [f32; 3], q: [f32; 4], c: [f32; 3]) -> [f32; 3
         Compose::MatBoth => mat_rotate(conj(q), rel(mat_rotate(q, c))),
         Compose::MatInv => unity(p, q, c),
     }
-}
-
-/// `m·v + t` summed as Unity's `Matrix4x4f::MultiplyPoint3`: `((m0·x + m1·y) + m2·z) + t`.
-fn mul_point(q: [f32; 4], v: [f32; 3], t: [f32; 3]) -> [f32; 3] {
-    let r = mat_rotate(q, v);
-    [r[0] + t[0], r[1] + t[1], r[2] + t[2]]
 }
 
 fn conj(q: [f32; 4]) -> [f32; 4] {

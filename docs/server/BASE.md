@@ -74,6 +74,34 @@ Heat: the prefab's `TriggerTemperature`/`TriggerComfort` (extra.json) as the met
 Rates (furnace, smeltSpeed 3, one ore stack): 1.5 s of cook time a step → a metal fragment every
 6⅔ steps (3.33 s); a wood lasts 4 steps (2 s), 75 % charcoal.
 
+Port: `crates/rsf-deploy` `ovens` (BaseOven, Stove, Composter, ElectricOven; the server side is
+`base::oven_model::with_model`, which builds the model from the prefab fields, flags,
+`LootInventory` and the `Oven` component, then writes it back). Composting is
+`ItemModCompostable` as a CookableItemInfo (fertilizer, 300 s, 29–31°, no Cooking flag); a
+composter's `CanRunWithNoFuel`, a Stove's AlwaysOn, ElectricOven's `IsPowered` (its
+`ElectricFurnaceIO` child's `Reserved8`) and `OvenFull` → `PauseCooking` are ported. Removed items
+keep vanilla's deferred `Item.Remove`: they stay in the model's list (amount 0, position -1, still
+findable by `FindBurnable`) until the heartbeat's `DoRemoves` (`item::removes::Removal::Oven` →
+`base::cook::purge`), so the last wood burns one more step. Visual food (`cookingItems`,
+`CookVisuals`) is ported.
+
+Vectors: `data/vector-probes/ovens.toml` + `data/scenarios/ovens.txt` (furnace, large furnace,
+campfire, BBQ, refinery, composter, apartment stove, electric furnace, a full-output furnace);
+capture `SYSTEM=ovens tools/locked.sh vanilla sh tools/vectors-run.sh` (FRAMES=2600). 32 fns,
+all pass. Skipped: the first `IsOutputItem`'s material-cache build (prefab reads with no oven),
+ModularCarOven. Oracle gotchas: `IsMaterialInput` reads `cookingTemperature` twice;
+`ItemFilter` evaluates `IsOutputItem` before the player check; `CookVisuals` rounds once from
+double; a new item's uid is not compared (`inventory.itemList.*.uid`).
+
+World check (2026-11-12, lockstep, `rsf.give`/`rsf.call StartCooking|StopCooking` via
+`base::oven_scenario`, `replay statediff --show <id>` per tag): slots, cooked amounts, cook
+times, temperatures and flags match on the stove and the composter. Elsewhere only
+`Random`-driven fields differ: byproduct (charcoal) counts, the order in which output slots fill,
+and the step at which the full-output furnace stops. The charcoal rolls run on per-site streams
+and are not pinned, so which ovens they hit changes from run to run. Other differences: cooked food's spoil timer (`instanceData.dataFloat`, not part of
+this port), the stove's `decayEntity`, and the electric furnace, which is unpowered on ours
+(no `rsf.wire`, and no `ElectricFurnaceIO` in rsf-io).
+
 ## Fireworks (`base::firework`)
 
 `BaseFirework` / `RepeatingFirework` (fields in entities.json → `truth::firework`): heat damage
@@ -201,9 +229,10 @@ item filters/blacklists of other containers, `PickupVolume`s (not baked), entity
 carried into the picked-up item, deployable corpses (`spawnDeployableCorpseOnDeath`, corpse bags
 `Reserved14`). Bags: teams/friends/clans (`bagassignmode` is 0), word filter, static respawn
 areas, tutorial bags, mobile/deep-sea, `clearHostile`, nexus, the relationship manager update.
-Ovens: visual food (`baseOven.cookingItems` of campfires: empty), fire mods, splash, NPC fire
-manager, the work queue's ms budget (`server.ovencookbudgetms`; one oven per frame suffices),
-electric/always-on ovens, composters. A product that does not fit drops at the container's
+Ovens: fire mods, splash, NPC fire manager, the work queue's ms budget
+(`server.ovencookbudgetms`; one oven per frame suffices), `ElectricFurnaceIO`'s
+`UpdateHasPower` → Start/StopCooking (no IO node in rsf-io), ModularCarOven,
+CookingWorkbenchBbq's own rules (it runs as a BaseOven). A product that does not fit drops at the container's
 `dropPosition` with that vector as velocity (`loot::drop_point`). Deployables other than the door have no baked colliders
 (the physics bake's prefixes exclude `assets/prefabs/deployable/`).
 

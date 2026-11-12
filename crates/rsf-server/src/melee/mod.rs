@@ -241,6 +241,7 @@ pub fn on_attacked(world: &mut World, target: Entity, info: &mut HitInfo) {
         return crate::animal::corpse::on_attacked(world, target, info);
     }
     let node = world.get::<HotspotOwner>(target).map(|h| h.0);
+    crate::deployable::traps::on_attacked(world, target, info);
     match hurt::on_attacked(world, target, info).killed(target) {
         Some(dead) => on_died(world, dead, info),
         None => {
@@ -258,6 +259,9 @@ pub fn on_attacked(world: &mut World, target: Entity, info: &mut HitInfo) {
 /// its contents, a decay entity its debris (`DecayEntity.OnDied`); then `Kill(Gib)`, whose
 /// removal hooks re-check stability and the building split.
 pub fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
+    if crate::deployable::traps::on_died(world, e) {
+        return;
+    }
     if crate::animal::is(world, e) {
         return crate::animal::on_died(world, e, info);
     }

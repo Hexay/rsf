@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use super::{Part, PartShape, Trs};
 use crate::math::lossy::lossy_scale;
-use crate::math::unity::{mul_hierarchy, transform_point_native};
+use crate::math::unity::{local_in_body, mul_hierarchy, transform_point_native};
 use crate::math::{Quat, Vec3, physx, quat};
 use crate::mesh::TriMesh;
 use crate::narrow::gjk::Obb;
@@ -26,6 +26,26 @@ fn pose(part: &Part, root: &Trs) -> (Vec<Trs>, Vec3, Quat) {
     (levels, p, q)
 }
 
+/// `pose` for a collider under a Rigidbody on the root: the actor (`root`, rotation normalised by
+/// `setGlobalPose`) times the shape's local pose, its position Unity-rounded through world space
+/// (`unity::local_in_body`), composed as `PxTransform::transform`.
+fn body_pose(part: &Part, root: &Trs) -> (Vec3, Quat) {
+    let frame = Trs { position: Vec3::ZERO, rotation: Quat::IDENTITY, scale: root.scale };
+    let (_, lp, lq) = pose(part, &frame);
+    let lp = local_in_body(root.position, root.rotation, lp);
+    let aq = physx::quat_normalized(root.rotation);
+    (physx::rotate(aq, lp) + root.position, aq.mul_native(lq))
+}
+
+impl super::ColliderLibrary {
+    /// `instantiate_stage` for an entity whose root GameObject carries a Rigidbody: child
+    /// colliders are compound shapes on its actor (`body_pose`).
+    #[allow(clippy::too_many_arguments)]
+    pub fn instantiate_body(&self, id: u32, position: Vec3, rotation: Quat, scale: Vec3, owner: crate::Owner, stage: usize, out: &mut Vec<crate::Collider>) {
+        self.instantiate_parts(id, position, rotation, scale, (owner, true), stage, out, None);
+    }
+}
+
 /// `Transform.lossyScale` of `part` under `root`.
 pub(super) fn engine_scale(part: &Part, root: &Trs) -> Vec3 {
     transform(part, root).2
@@ -39,9 +59,11 @@ pub(super) fn transform(part: &Part, root: &Trs) -> (Vec3, Quat, Vec3) {
 
 /// `part` placed under `root`; `primitive` overrides a primitive's scale (default: the product of
 /// the chain's scales; a capsule's: the engine lossyScale). Capsules sit on PhysX's pose (PHYSICS.md
-/// § Sphere sweeps). `None` for a mesh index outside `meshes`.
-pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive: Option<Vec3>) -> Option<Geom> {
-    let (levels, p, q) = pose(part, root);
+/// § Sphere sweeps). `body`: the root carries a Rigidbody (`body_pose`). `None` for a mesh index
+/// outside `meshes`.
+pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive: Option<Vec3>, body: bool) -> Option<Geom> {
+    let (levels, p, engine_q) = pose(part, root);
+    let (p, q) = if body && !part.chain.is_empty() { body_pose(part, root) } else { (p, engine_q) };
     // Primitives keep the product of scales: the engine value made 7 regress entries' probes worse.
     let lossy = primitive.unwrap_or_else(|| levels.iter().fold(Vec3::ONE, |s, l| s.mul_elem(l.scale)));
     let offset = |center: Vec3| p + q.rotate(center.mul_elem(lossy));
@@ -63,7 +85,7 @@ pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive:
             direction,
         } => {
             // PhysX capsules lie along local X; Unity turns Y / Z onto it with a 90° shape rotation.
-            let s = primitive.unwrap_or_else(|| lossy_scale(levels.iter().map(|l| (l.rotation, l.scale)), q)).abs();
+            let s = primitive.unwrap_or_else(|| lossy_scale(levels.iter().map(|l| (l.rotation, l.scale)), engine_q)).abs();
             let h = std::f32::consts::FRAC_1_SQRT_2;
             let (turn, along, across) = match direction {
                 0 => (None, s.x, s.y.max(s.z)),
@@ -86,7 +108,7 @@ pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive:
             mesh: meshes.get(mesh as usize)?.clone(),
             position: p,
             rotation: q,
-            scale: lossy_scale(levels.iter().map(|l| (l.rotation, l.scale)), q),
+            scale: lossy_scale(levels.iter().map(|l| (l.rotation, l.scale)), engine_q),
             convex,
         },
     })

@@ -19,6 +19,8 @@ pub mod flamethrower;
 pub mod item_container;
 pub mod item_pickup;
 pub mod items;
+pub mod landmine;
+pub mod mailbox;
 pub mod livestock;
 pub mod loot;
 pub mod medical;
