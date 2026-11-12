@@ -12,6 +12,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+live_animals = true
 
 [files]
 "probe.jsonl" = "84f16e79c265d1cb3608a04efbb8ddca4773dc6281a9ea2e35f2cf7e573de556"

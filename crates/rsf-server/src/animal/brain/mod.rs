@@ -109,6 +109,12 @@ pub fn init(world: &mut World) {
     world.insert_resource(Ai { prefabs, nav: nav.map(Excl) });
 }
 
+/// Whether `+rsf.ai`'s prefab data covers animal `e`'s class.
+pub fn covers(world: &World, e: Entity) -> bool {
+    let (Some(ai), Some(n)) = (world.get_resource::<Ai>(), world.get::<Networkable>(e)) else { return false };
+    world.resource::<Prefabs>().get(n.prefab_id).is_some_and(|p| ai.prefabs.keys().any(|c| p.is(c)))
+}
+
 /// The class prefab data of animal `e`, if it should get a brain.
 fn prefab_of(world: &World, ai: &Ai, e: Entity) -> Option<Arc<Prefab>> {
     let n = world.get::<Networkable>(e)?;

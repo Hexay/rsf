@@ -8,19 +8,21 @@ Animals are `BaseNPC2` (Bear, PolarBear, Boar, Stag, Wolf2, Chicken, Squirrel, C
 Gen1 `BaseNpc` stays deferred). Saved ones are restored like any world entity
 (`entity::saved`); a replay's pinned world places the rest (`populate::pinned`, which places
 animals although no run population has them — animal populations themselves are not run: there
-is no AI to move what they would spawn). The brain port, not wired in yet: docs/server/AI.md.
+is no AI to move what they would spawn). With `+rsf.ai` ours' brain (senses, chase, bite,
+flee, death through `State_Dead`) runs unpuppeted animals; `+rsf.ai.live 1` drops a replay's
+pins for the classes it covers — docs/server/AI.md § Server.
 
 | Piece | Where |
 |---|---|
 | Damage: `BaseCombatEntity.OnAttacked` → `DoHitNotify` → `Hurt` (their `baseProtection`, `SetJustAttacked`) | generic `combat::hurt` / `combat::structure` (nothing animal-specific; `SenseComponent.NoteAttacker` and `LifeStoryShotHit` are not ported) |
-| Death: `FSMComponent.OnDied` keeps the entity for `State_Dead` → `StartRagdoll`: `DropCorpse` at its centre, corpse `parentID`, the animal's `Kill` 0.5 s later | `animal::on_died`, `animal::corpse::start_ragdoll` |
+| Death: `FSMComponent.OnDied` keeps the entity for `State_Dead` → `StartRagdoll`: `DropCorpse` at its centre, corpse `parentID`, the animal's `Kill` 0.5 s later | `animal::on_died` (a brained animal: `brain::on_died`, the clip first), `animal::corpse::start_ragdoll` |
 | Corpse: `BaseCorpse.ServerInit` (dispenser, `ResetRemovalTime` = `server.corpsedespawn`), `OnAttacked` (gather via `ResourceDispenser.DoGather`, else plain damage → `Kill(Gib)`) | `animal::corpse` (+ `gather::resource::do_gather`, which takes a combat entity's health) |
 | Bite: `State_AnimalBite.DoDamage` → `target.OnAttacked(Damage, DamageType, owner)` (`HitInfo.Init`: target position, `PointStart` the attacker's) | `animal::bite` |
 | Eating a corpse: `State_EatFood` → `baseCorpse.Hurt(2.5f)` (Generic, no attacker) | `animal::bite::eat` (when: pinned) |
 | Movement, animations, bite timing | pinned: `animal::puppet` |
 
-Not ported: the FSM, navmesh, senses, mounting; the death clip (its length is FSM data not in
-the truth dump — the corpse drops at once) [gap]; ragdoll physics (the corpse stays where it
+Not ported here (see AI.md for the brain): mounting; without a brain the death clip (FSM data not
+in the truth dump — the corpse drops at once) [gap]; ragdoll physics (the corpse stays where it
 spawned); `LootableCorpse` animal corpses and `LootSpawnSlots` (none of the corpse prefabs here
 are lootable); SyncVars (`PackedSyncVar`, critters).
 

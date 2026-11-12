@@ -7,6 +7,7 @@ to_mark = "end-2"
 map = "proceduralmap.2000.2026.289.map"
 moderators = [76561190000000000]
 console = false
+live_animals = true
 
 [files]
 "probe.jsonl" = "a4b8442de9d9faa37e2a31027054e89589e043247c6a4c10c431601933d7178c"

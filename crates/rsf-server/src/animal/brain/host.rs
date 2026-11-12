@@ -171,6 +171,7 @@ impl Host {
 
     /// port: Rust.Ai.Gen2.SenseComponent.FindTarget
     /// An untargetable target is cleared and forgotten.
+    #[crate::probe::hit]
     pub(super) fn find_target(&mut self) -> Option<Facts> {
         let s = &mut self.parts.senses;
         if s.can_target(self.target.as_ref(), self.now) {
@@ -186,6 +187,7 @@ impl Host {
 
     /// port: Rust.Ai.Gen2.Trans_TargetInRange.EvaluateInternal
     /// (`TimeToPredict` and `MaxHeightDifference` are 0 in BasicAnimalFsm.)
+    #[crate::probe::hit]
     fn target_in_range(&mut self, range: f32, offset: [f32; 3]) -> bool {
         let Some(t) = self.find_target() else { return false };
         let (pos, rot) = self.parts.agent.as_ref().map_or(self.pose, |a| (a.position, a.rotation));

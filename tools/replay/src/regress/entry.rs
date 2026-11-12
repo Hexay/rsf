@@ -38,6 +38,9 @@ pub struct Replay {
     pub moderators: Vec<u64>,
     #[serde(default)]
     pub console: bool,
+    /// Ours' animal AI runs instead of the `animals` pins (`run::ai_args`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub live_animals: bool,
 }
 
 /// Ceilings; `regress run --update` lowers them to the current numbers, never raises them;
