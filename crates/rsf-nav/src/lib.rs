@@ -4,6 +4,7 @@
 //! wrappers around them (`SamplePositionPoly`, `Raycast`, `CalculatePath`, `FindDonutPointsInCircle`).
 //! Same binary, same file, same inputs → vanilla's results (docs/server/AI.md § Navmesh).
 
+pub mod edit;
 pub mod ffi;
 
 use std::ffi::CString;

@@ -30,10 +30,11 @@ namespace Rsf.Tap
             P("Raycast", new[] { u, typeof(NavVector3), typeof(NavVector3), hit, typeof(bool) }, nameof(PreRef), nameof(Ray));
             P("CalculatePath", new[] { u, typeof(NavVector3), typeof(NavVector3), typeof(RustNavMeshPath), typeof(bool) }, nameof(PreRef), nameof(Path));
             P("FindDonutPointsInCircle", new[] { u, typeof(NavVector3), typeof(float), typeof(float), typeof(float), typeof(int), typeof(List<NavVector3>), typeof(bool) }, nameof(PreDonut), nameof(Donut));
-            Debug.Log("[rsf-tap] nav: RustNavmesh queries recorded");
+            NavTileTap.Patch(h);
+            Debug.Log("[rsf-tap] nav: RustNavmesh queries, tile and door-flag changes recorded");
         }
 
-        private static void Kv(StringBuilder sb, ref bool first, string k, object v)
+        internal static void Kv(StringBuilder sb, ref bool first, string k, object v)
         {
             if (!first) sb.Append(',');
             first = false;
@@ -49,7 +50,7 @@ namespace Rsf.Tap
             return r;
         }
 
-        private const string Fn = "Rust.Ai.Gen2.Nav.RustNavmesh.";
+        internal const string Fn ="Rust.Ai.Gen2.Nav.RustNavmesh.";
 
         // NavMeshPathStatus lives in UnityEngine.AIModule, which the tap doesn't reference
         private static readonly System.Reflection.FieldInfo Status = AccessTools.Field(typeof(RustNavMeshPath), "status");

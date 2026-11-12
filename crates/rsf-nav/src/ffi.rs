@@ -35,6 +35,27 @@ pub type FindPath =
     unsafe extern "C" fn(Ptr, *mut u64, *const V3, *const V3, *mut V3, *mut i32, *mut u64, *mut i32, i32, i32) -> u32;
 pub type FindDonut = unsafe extern "C" fn(Ptr, *mut u64, *const V3, f32, f32, f32, i32, *mut V3, *mut i32, i32) -> u8;
 pub type IsValidPolyRef = unsafe extern "C" fn(Ptr, u64) -> u8;
+pub type AddTile = unsafe extern "C" fn(Ptr, i32, i32, Ptr, i32) -> u8;
+pub type RemoveTile = unsafe extern "C" fn(Ptr, i32, i32) -> u8;
+pub type SetFlagsForRefs = unsafe extern "C" fn(Ptr, *const u64, i32, u16, u16) -> i32;
+pub type SetFlagsInObb = unsafe extern "C" fn(
+    Ptr,
+    *const V3,
+    *const V3,
+    f32,
+    f32,
+    i32,
+    u16,
+    u16,
+    *const V3,
+    *const V3,
+    i32,
+    *mut u64,
+    i32,
+    *mut i32,
+) -> i32;
+/// Detour's `dtAlloc(size, DT_ALLOC_PERM)`: tile data native frees itself.
+pub type DtAlloc = unsafe extern "C" fn(usize, i32) -> Ptr;
 
 pub struct Api {
     _lib: Library,
@@ -45,6 +66,11 @@ pub struct Api {
     pub find_path: FindPath,
     pub donut: FindDonut,
     pub valid_poly: IsValidPolyRef,
+    pub add_tile: AddTile,
+    pub remove_tile: RemoveTile,
+    pub flags_for_refs: SetFlagsForRefs,
+    pub flags_in_obb: SetFlagsInObb,
+    pub dt_alloc: DtAlloc,
 }
 
 impl Api {
@@ -67,6 +93,11 @@ impl Api {
             find_path: sym!(FindPath, b"FindPath\0"),
             donut: sym!(FindDonut, b"FindDonutPointsInCircle\0"),
             valid_poly: sym!(IsValidPolyRef, b"IsValidPolyRef\0"),
+            add_tile: sym!(AddTile, b"AddPrebuiltTileToNavMesh\0"),
+            remove_tile: sym!(RemoveTile, b"RemoveTileFromNavMesh\0"),
+            flags_for_refs: sym!(SetFlagsForRefs, b"SetPolyFlagsForRefs\0"),
+            flags_in_obb: sym!(SetFlagsInObb, b"SetPolyFlagsInObb\0"),
+            dt_alloc: sym!(DtAlloc, b"_Z7dtAllocm11dtAllocHint\0"),
             _lib: l,
         })
     }

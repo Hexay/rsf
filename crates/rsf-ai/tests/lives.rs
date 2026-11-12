@@ -21,7 +21,7 @@ fn inputs() -> Vec<PathBuf> {
 }
 
 /// Ratchet: the recorded answers may only go down.
-const MAX_ANSWERS: usize = 3035;
+const MAX_ANSWERS: usize = 2970;
 
 #[test]
 fn lives() {

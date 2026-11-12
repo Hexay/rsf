@@ -10,7 +10,8 @@ state = ["CurrentState.Name", "nextRefreshTime", "_lastTickTime", "attackRange",
   "chaseGiveUpSeconds", "cooldownSeconds", "fleeBelowHealthFraction", "sleepChance", "baseEntity.healthFraction",
   "Senses.Target", "Senses.HasPlayerInVicinity", "Senses.lastTargetTime", "Senses.lastTimeSwitchedTargetToFocusAggressor",
   "Senses.team.name", "Senses.team.players", "Senses.team.attackers", "Senses.team.attacks.*.name", "Senses.team.fears.*.name",
-  "Senses.recentAttackers.*.Key", "Senses.recentAttackers.*.Value", "Senses.timeToForgetSightings.Value"]
+  "Senses.recentAttackers.*.Key", "Senses.recentAttackers.*.Value", "Senses.timeToForgetSightings.Value",
+  "baseEntity.transform.position", "baseEntity.transform.rotation"]
 clock = true
 rng = true
 
@@ -29,6 +30,8 @@ fn = "Rust.Ai.Gen2.FSMTransitionBase.EvaluateInternal"
 overrides = true
 args = []
 ret = true
+# Trans_TargetInRange's fields (null on the other guards)
+state = ["Range", "Offset", "TimeToPredict", "MaxHeightDifference"]
 
 [[probe]]
 fn = "Rust.Ai.Gen2.FSMSlowTransitionBase.EvaluateAtInterval"
@@ -144,7 +147,7 @@ clock = true
 fn = "Rust.Ai.Gen2.SenseComponent.CanTarget"
 ret = true
 state = ["IsNpc", "IsDestroyed", "lifestate", "IsTransferProtected()", "InSafeZone()", "~SenseComponent.team.name",
-  "team.name"]
+  "team.name", "transform.position"]
 statics = ["ConVar.AI.ignoreplayers"]
 
 [[probe]]

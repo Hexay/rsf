@@ -5011,6 +5011,7 @@ dependencies = [
 name = "rsf-nav"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "libloading",
  "serde_json",
 ]

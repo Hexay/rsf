@@ -10,9 +10,10 @@ use serde_json::Value;
 use super::bodies::Bodies;
 use super::env::{EnvState, RecEnv};
 use super::facts;
-use super::record::{Rec, subtree_end, transparent};
+use super::record::{Rec, f32_hex, subtree_end, transparent};
 use crate::animal::{Kind, Leaf};
 use crate::fsm::{Host, Status};
+use crate::math::{self, V3};
 use crate::senses::Stance;
 
 pub struct Script<'a> {
@@ -108,6 +109,9 @@ impl<'a> Script<'a> {
         if let Leaf::IsHealthBelow { fraction } = *leaf {
             return Some(tick?.pre_f32("baseEntity.healthFraction")? < fraction);
         }
+        if let Leaf::TargetInRange { range, offset } = *leaf {
+            return self.target_in_range(range, offset);
+        }
         if !matches!(leaf, Leaf::HasTarget | Leaf::IsAfraidOfTarget | Leaf::TargetIsInSafeZone | Leaf::IsTargetInWater) {
             return None;
         }
@@ -123,6 +127,30 @@ impl<'a> Script<'a> {
             (Leaf::IsTargetInWater, Some(_)) => false,
             (_, Some(_)) => true,
         })
+    }
+
+    /// port: Rust.Ai.Gen2.Trans_TargetInRange.EvaluateInternal
+    /// None (answered from the record) for captures without its inputs and for predicted players.
+    fn target_in_range(&mut self, range: f32, offset: V3) -> Option<bool> {
+        let (recs, tick, g) = (self.recs, self.tick?, self.guard?);
+        let max_dy = recs[g].pre_f32("MaxHeightDifference")?;
+        let predict = recs[g].pre_f32("TimeToPredict")?;
+        let offset = recs[g].pre_v3("Offset").unwrap_or(offset);
+        let mut owner = tick.pre_v3("baseEntity.transform.position")?;
+        let q: Vec<f32> = tick.pre.get("baseEntity.transform.rotation")?.as_array()?.iter().filter_map(f32_hex).collect();
+        let q: [f32; 4] = q.try_into().ok()?;
+        let can = recs[g + 1..subtree_end(recs, g)].iter().find(|r| r.f.ends_with(".CanTarget"));
+        let Some(t) = self.env.find_target(can) else { return Some(false) };
+        if predict > 0.0 && t.non_npc_player() {
+            return None;
+        }
+        if offset != [0.0; 3] {
+            owner = math::add(owner, math::rotate(q, offset));
+        }
+        if max_dy > 0.0 && (t.position[1] - owner[1]).abs() > max_dy {
+            return Some(false);
+        }
+        Some(math::distance(t.position, owner) <= range)
     }
 }
 

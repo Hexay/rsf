@@ -41,6 +41,20 @@ pub fn normalized(v: V3) -> V3 {
     [(w(v[0]) / m) as f32, (w(v[1]) / m) as f32, (w(v[2]) / m) as f32]
 }
 
+/// `Quaternion * Vector3` (x, y, z, w); `Transform.TransformDirection` is assumed the same.
+pub fn rotate(q: [f32; 4], v: V3) -> V3 {
+    let [x, y, z, qw] = q;
+    let (x2, y2, z2) = (x * 2.0, y * 2.0, z * 2.0);
+    let (xx, yy, zz, xy, xz, yz) = (w(x * x2), w(y * y2), w(z * z2), w(x * y2), w(x * z2), w(y * z2));
+    let (wx, wy, wz) = (w(qw * x2), w(qw * y2), w(qw * z2));
+    let row = |a: f64, b: f64, c: f64| (a * w(v[0]) + b * w(v[1]) + c * w(v[2])) as f32;
+    [
+        row(1.0 - (yy + zz), xy - wz, xz + wy),
+        row(xy + wz, 1.0 - (xx + zz), yz - wx),
+        row(xz - wy, yz + wx, 1.0 - (xx + yy)),
+    ]
+}
+
 /// `NavVector3.NormalizeXZ`.
 pub fn normalize_xz(v: V3) -> V3 {
     normalized([v[0], 0.0, v[2]])
