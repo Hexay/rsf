@@ -238,6 +238,9 @@ pub fn on_attacked(world: &mut World, target: Entity, info: &mut HitInfo) {
     if world.get::<crate::events::heli::PatrolHeli>(target).is_some() {
         return crate::events::heli::on_attacked(world, target, info);
     }
+    if world.get::<crate::events::bradley::Bradley>(target).is_some() {
+        return crate::events::bradley::on_attacked(world, target, info);
+    }
     if crate::vehicle::car_damage::on_attacked(world, target, info) {
         return;
     }

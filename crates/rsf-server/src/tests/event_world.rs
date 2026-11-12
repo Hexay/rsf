@@ -13,7 +13,7 @@ use super::harness::Harness;
 use super::io_world::log::executed;
 use crate::sim::Content;
 
-const OUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out");
+pub(super) const OUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out");
 const STEP: Duration = Duration::from_nanos(31_250_000);
 
 /// One dump: `(type, fields after the type)` by net id.
@@ -168,7 +168,7 @@ fn compare(i: usize, want: &BTreeMap<String, Vec<String>>, got: &BTreeMap<String
         };
         total += 1;
         same += usize::from(ok);
-        if !ok && let Some(g) = g.filter(|_| ["PatrolHelicopter", "CargoShip", "CH47"].iter().any(|p| label.starts_with(p))) {
+        if !ok && let Some(g) = g.filter(|_| ["PatrolHelicopter", "CargoShip", "CH47", "BradleyAPC"].iter().any(|p| label.starts_with(p))) {
             println!("!! dump {i} {label}: {}", heli_diff(v, g));
         } else if !ok {
             println!("!! dump {i} {label}: vanilla {} | ours {}", v.join(" "), g.map_or("-".into(), |g| g.join(" ")));
@@ -181,50 +181,9 @@ fn compare(i: usize, want: &BTreeMap<String, Vec<String>>, got: &BTreeMap<String
     (same, total)
 }
 
-#[test]
-#[ignore = "needs out/truth/26139947, the m2 map + colliders and a vanilla airdrop run"]
-fn airdrop_matches_vanilla() {
-    world_check(&std::env::var("RSF_EV_WORLD").unwrap_or_else(|_| format!("{OUT}/vectors/airdrop/server.log")));
-}
-
-#[test]
-#[ignore = "needs out/truth/26139947 (+ heli.json), the m2 map + colliders and a vanilla patrolheli run"]
-fn patrolheli_matches_vanilla() {
-    world_check(&std::env::var("RSF_HELI_WORLD").unwrap_or_else(|_| format!("{OUT}/heli/cap3/server.log")));
-}
-
-#[test]
-#[ignore = "needs out/truth/26139947 (+ heli.json), the m2 map + colliders and a vanilla patrolheli-guns run"]
-fn patrolheli_guns_matches_vanilla() {
-    world_check(&std::env::var("RSF_HELI_GUNS").unwrap_or_else(|_| format!("{OUT}/heli/guns1/server.log")));
-}
-
-#[test]
-#[ignore = "needs out/truth/26139947 (+ heli.json), the m2 map + colliders and a vanilla patrolheli-strafe run"]
-fn patrolheli_strafe_matches_vanilla() {
-    world_check(&std::env::var("RSF_HELI_STRAFE").unwrap_or_else(|_| format!("{OUT}/heli/strafe2/server.log")));
-}
-
-#[test]
-#[ignore = "needs out/truth/26139947 (+ heli.json), the m2 map + colliders and a vanilla patrolheli-flee run"]
-fn patrolheli_flee_matches_vanilla() {
-    world_check(&std::env::var("RSF_HELI_FLEE").unwrap_or_else(|_| format!("{OUT}/heli/flee2/server.log")));
-}
-
-#[test]
-#[ignore = "needs out/truth/26139947 (+ cargo.json, or RSF_CARGO_JSON), the m2 map + colliders and a vanilla cargoship run"]
-fn cargoship_matches_vanilla() {
-    world_check(&std::env::var("RSF_CARGO_WORLD").unwrap_or_else(|_| format!("{OUT}/events8/cargo1/server.log")));
-}
-
-#[test]
-#[ignore = "needs out/truth/26139947 (+ ch47.json, or RSF_CH47_JSON), the m2 map + colliders and a vanilla ch47 run"]
-fn ch47_matches_vanilla() {
-    world_check(&std::env::var("RSF_CH47_WORLD").unwrap_or_else(|_| format!("{OUT}/events9/ch47a/server.log")));
-}
-
-/// The scenario `log_path`'s vanilla ran, on ours, every dump compared.
-fn world_check(log_path: &str) {
+/// The scenario `log_path`'s vanilla ran, on ours, every dump compared (the cases:
+/// `event_world_cases`).
+pub(super) fn world_check(log_path: &str) {
     let log = std::fs::read_to_string(log_path).expect("vanilla server.log");
     let want = vanilla_dumps(&log);
     let mut h = run_scenario(&log, std::path::Path::new(log_path).parent().unwrap(), |w| w.insert_resource(crate::events::dump::Dumps::default()));
@@ -282,6 +241,9 @@ pub(super) fn run_scenario(log: &str, dir: &std::path::Path, install: impl FnOnc
         w.insert_resource(waves);
     }
     if let Some(pins) = crate::events::ch47::pins::Ch47Pins::load(&dir.join("probe.jsonl")) {
+        w.insert_resource(pins);
+    }
+    if let Some(pins) = crate::events::bradley::pins::BradleyPins::load(&dir.join("probe.jsonl")) {
         w.insert_resource(pins);
     }
     if let Ok(p) = std::env::var("RSF_CH47_JSON") {

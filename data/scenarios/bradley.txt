@@ -1,0 +1,15 @@
+# BradleyAPC (docs/server/BRADLEY.md): b1 spawned on m2's Road 0 by `bradleyapc.spawnroadbradley`
+# (RuntimePath + interest draws) patrols. p1 (a bot with an AK) ~35 m off draws targeting, the
+# coax and the cannon until it dies. p2, 300+ m off (no scientist deploy, never visible), kills b1
+# with three `rsf.hit` explosions: the health flags, OnDied's fireballs, crates and gibs.
+# Capture: SYSTEM=bradley OUT=out/events11/bradley1 FRAMES=2400 VEC_OUT=out/events11/bradley1/vectors RSF_DET_RANDLOG=1 TAP_BIN=out/tap-bin/events11 SERVER_DIR=/srv/agents/work/rust-builds/26139947-events11 PORT=29480 tools/locked.sh vanilla sh tools/vectors-run.sh
+1 weather.ocean_scale 0
+32 bradleyapc.spawnroadbradley -1.3,18.5,-125.5 1,0,0
+33 rsf.tag b1 BradleyAPC
+40 rsf.spawn p1 assets/prefabs/player/player.prefab -12 -92
+41 rsf.give p1 rifle.ak 1
+44 rsf.spawn p2 assets/prefabs/player/player.prefab 300 -300
+1600 rsf.hit b1 p2 1000 Explosion
+1632 rsf.hit b1 p2 1000 Explosion
+1664 rsf.hit b1 p2 1000 Explosion
+33-2390/8 rsf.dumpev
