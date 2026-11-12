@@ -18,11 +18,13 @@ bytes = "1.12.1"
 fidelity = { path = "../../tools/fidelity", default-features = false }
 futures-util = { version = "0.3.34", default-features = false, features = ["sink"] }
 md-5 = "0.11.0"
+rsf-ai = { path = "../rsf-ai" }
 rsf-antihack = { path = "../rsf-antihack", default-features = false }
 rsf-deploy = { path = "../rsf-deploy" }
 rsf-farm = { path = "../rsf-farm" }
 rsf-io = { path = "../rsf-io" }
 rsf-map = { path = "../rsf-map" }
+rsf-nav = { path = "../rsf-nav" }
 rsf-net = { path = "../rsf-net" }
 rsf-physics = { path = "../rsf-physics" }
 rsf-physx = { path = "../rsf-physx", optional = true }

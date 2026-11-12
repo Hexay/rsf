@@ -91,6 +91,8 @@ pub struct ServerConfig {
     pub director_path: Option<PathBuf>,
     /// `server.stability` and the `stability.*` convars.
     pub stability: crate::stability::StabilityConvars,
+    /// `rsf.ai`, `rsf.navmesh`, `rsf.rustnative` (`animal::brain`).
+    pub ai: crate::animal::brain::AiConvars,
     /// `decay.upgrade_*`, `decay.build_twig_cost_multiplier`, `decayentity.demolish_seconds`,
     /// `server.pve`.
     pub decay: crate::building::convars::DecayConvars,
@@ -158,6 +160,7 @@ impl ServerConfig {
             director: None,
             director_path: None,
             stability: Default::default(),
+            ai: Default::default(),
             decay: Default::default(),
             upkeep: Default::default(),
             craft_instant: false,
@@ -259,6 +262,7 @@ impl ServerConfig {
                 }
                 k if crate::rcon::RconConvars::owns(k) => cfg.rcon.set(k, &value).map_err(|e| bad(&e))?,
                 k if crate::clans::ClanConvars::owns(k) => cfg.clans.set(k, &value).map_err(|e| bad(&e))?,
+                k if crate::animal::brain::AiConvars::owns(k) => cfg.ai.set(k, &value).map_err(|e| bad(&e))?,
                 k if crate::determinism::DetermConvars::owns(k) => cfg.determ.set(k, &value).map_err(|e| bad(&e))?,
                 k if crate::admin::is_command(k) => cfg.startup.push(format!("{k} {value}")),
                 _ => return Err(format!("unknown setting {name}")),

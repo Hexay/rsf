@@ -1,10 +1,12 @@
 //! Animals (`Rust.Ai.Gen2.BaseNPC2`: bears, boars, squirrels, crabs …): combat entities that take
 //! damage through the generic `BaseCombatEntity` path (`combat::hurt`, their `baseProtection`),
-//! die into their corpse (`State_Dead`, `corpse`) and are gathered from it. No AI: a replay's
-//! animals follow the recording (`puppet`, `rsf.pins` `animals`); otherwise they stand where
-//! they were saved or placed. See docs/server/ANIMALS.md.
+//! die into their corpse (`State_Dead`, `corpse`) and are gathered from it. A replay's animals
+//! follow the recording (`puppet`, `rsf.pins` `animals`); with `+rsf.ai` the others run ours'
+//! brain (`brain`, docs/server/AI.md § Server), else they stand where they were saved or placed.
+//! See docs/server/ANIMALS.md.
 
 pub mod bite;
+pub mod brain;
 pub mod chicken;
 pub mod corpse;
 pub mod pins;
