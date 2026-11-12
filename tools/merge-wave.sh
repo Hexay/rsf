@@ -23,6 +23,9 @@ git config merge.regress.driver >/dev/null || {
   exit 2
 }
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "merge-wave: tree not clean" >&2; exit 2; }
+# merges jump the build/gate queues (tools/locked.sh)
+export LOCK_PRIO=1
+mkdir -p out/regress && : >"out/regress/.merge-pending.$$" && trap 'rm -f "out/regress/.merge-pending.$$"' EXIT
 
 log=out/merge-wave/$(date +%Y%m%d-%H%M%S)
 mkdir -p "$log" out/regress

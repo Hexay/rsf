@@ -1,0 +1,54 @@
+# Vehicles, part 2 (docs/server/VEHICLES.md § World check): the families fix-vehicles11 ported.
+# pb a pedal bike (HumanFuelSystem: the rider's calories and hydration; sprint): pedal, sprint,
+# regen, idle, the rider leaves. tg a tugboat over deep flat sea (pl2 in the wheelhouse behind
+# the driver seat: AttemptMount takes the nearest seat the eyes see; inside the hull pl2 dies) (SetFuelAmount, lights off with
+# the engine, horn on FIRE_PRIMARY): engine on, lights, forward with the horn, engine off, a light
+# press that stays off, the driver leaves. dp a DPV with 2 fuel (AnyMounted, Reserved6, CL_SetFuel,
+# lights): a FORWARD press starts it, steer/rise, reverse/dive, lights, it runs dry, the rider leaves.
+# `rsf.dumpveh` every frame (a DPV: `d=UpDownInput:timeSinceLastUsed`; a pedal bike:
+# `k=SprintPercentRemaining:fuelFraction`): `task vehicles2:world`.
+# Capture: OUT=out/vectors/vehicles2 FRAMES=1600 TAP_BIN=out/tap-bin/veh11 RSF_DET_RANDLOG=1
+# RSF_DET_INVOKES=0-1600 RSF_SCENARIO=$PWD/data/scenarios/vehicles2.txt
+# tools/locked.sh vanilla sh tools/determinism-run.sh
+1 ai.think false
+1 weather.ocean_scale 0
+32 rsf.spawn pb assets/content/vehicles/bikes/pedalbike.prefab -64 -22
+32 rsf.spawn pl1 assets/prefabs/player/player.prefab -65 -22
+32 rsf.spawn tg assets/content/vehicles/boats/tugboat/tugboat.prefab -140 -320 0 23.5
+32 rsf.spawn pl2 assets/prefabs/player/player.prefab -140 -317.7 0 29.7
+32 rsf.spawn dp assets/content/vehicles/dpv/dpv.deployed.prefab -100 -300 0 23
+32 rsf.spawn pl3 assets/prefabs/player/player.prefab -100 -302 0 23
+40 rsf.fuel tg 20
+40 rsf.fuel dp 2
+64 rsf.call pb AttemptMount pl1 False
+64 rsf.call tg AttemptMount pl2 False
+64 rsf.call dp AttemptMount pl3 False
+64-1600/1 rsf.dumpveh
+# pb
+70-79/1 rsf.input pl1 -
+80-199/1 rsf.input pl1 FORWARD
+200-299/1 rsf.input pl1 FORWARD|SPRINT
+300-449/1 rsf.input pl1 FORWARD
+450-549/1 rsf.input pl1 -
+550 rsf.call pl1 EnsureDismounted
+# tg
+70-79/1 rsf.input pl2 -
+80 rsf.call tg EngineToggle True
+90 rsf.call tg LightToggle pl2
+100-149/1 rsf.input pl2 FORWARD
+150-159/1 rsf.input pl2 FORWARD|FIRE_PRIMARY
+160-299/1 rsf.input pl2 FORWARD
+300-309/1 rsf.input pl2 -
+300 rsf.call tg EngineToggle False
+310 rsf.call tg LightToggle pl2
+320 rsf.call pl2 EnsureDismounted
+# dp
+70-79/1 rsf.input pl3 -
+80-129/1 rsf.input pl3 FORWARD
+130-169/1 rsf.input pl3 FORWARD|LEFT|SPRINT
+170-219/1 rsf.input pl3 BACKWARD|RIGHT|DUCK
+220-799/1 rsf.input pl3 FORWARD
+260 rsf.call dp LightToggle pl3
+300 rsf.call dp LightToggle pl3
+800-819/1 rsf.input pl3 -
+820 rsf.call pl3 EnsureDismounted

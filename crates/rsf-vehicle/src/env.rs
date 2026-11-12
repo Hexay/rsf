@@ -24,8 +24,25 @@ pub trait Env {
     fn ground_material(&mut self, _ent: u64) -> Option<(String, bool)> {
         None
     }
+    /// `rigidBody.IsSleeping()` (a DPV's).
+    fn body_asleep(&mut self, _ent: u64) -> bool {
+        true
+    }
+    /// A DPV's `CL_SetFuel(ushort, byte)` to its network group.
+    fn client_rpc_fuel(&mut self, _ent: u64, _amount: u16, _ticks: u8) {}
+    /// `ClientRPC(NetworkGroup(name), int)`.
+    fn client_rpc_i32(&mut self, _ent: u64, _name: &'static str, _arg: i32) {}
     /// The fuel tank's slot 0: `(amount, MaxStackable())`.
     fn fuel_item(&mut self, tank: u64) -> Option<(i32, i32)>;
+    /// The vehicle's driver's `[calories, hydration]` as `(value, Fraction())`; `None`: no driver.
+    fn driver_food(&mut self, _ent: u64) -> Option<[(f32, f32); 2]> {
+        None
+    }
+    /// `calories.Subtract(calories)`, `hydration.Subtract(hydration)` on the driver: each
+    /// attribute's `(before, after)` value.
+    fn eat_driver_food(&mut self, _ent: u64, _calories: f32, _hydration: f32) -> Option<[(f32, f32); 2]> {
+        None
+    }
     /// `Item.UseItem(amount)` on the tank's slot 0; `true` when that used it up (removed it).
     fn use_item(&mut self, tank: u64, amount: i32) -> bool;
     /// One `FlagsUpdateScope` (network update): sets `on`, clears `off`; on a change the engine's

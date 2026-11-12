@@ -17,8 +17,10 @@ pub struct EngineFields {
     pub kw: i32,
     /// `Bike.hasBell`
     pub has_bell: bool,
-    /// `Bike.poweredBy == Fuel` (a human-powered bike burns calories, not fuel: not ported).
+    /// `Bike.poweredBy == Fuel`.
     pub fuel_powered: bool,
+    /// `poweredBy == Human`: `percentFood` (`HumanFuelSystem`), `sprintTime`, `sprintRegenTime`.
+    pub human: Option<(f32, f32, f32)>,
     /// `Bike.playerDamageThreshold` / `playerDeathThreshold` (a bike; `None` otherwise).
     pub bike_player_damage: Option<(f32, f32)>,
     /// `BaseSubmarine.timeUntilAutoSurface`
@@ -75,6 +77,16 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<EngineFields> {
             ..Default::default()
         });
     }
+    if is("DiverPropulsionVehicle") {
+        return Some(EngineFields {
+            startup_time: f(v, "engineStartupTime", 0.5),
+            idle_fuel_per_sec: f(v, "idleFuelPerSec", 0.03),
+            max_fuel_per_sec: f(v, "maxFuelPerSec", 0.15),
+            fuel_powered: true,
+            auto_surface: f(v, "timeUntilAutoSurface", 300.0),
+            ..Default::default()
+        });
+    }
     if is("TrainEngine") {
         return Some(EngineFields {
             startup_time: f(v, "engineStartupTime", 1.0),
@@ -98,6 +110,8 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<EngineFields> {
         kw: 0,
         has_bell: v.get("hasBell").and_then(Value::as_bool).unwrap_or(false),
         fuel_powered: v.get("poweredBy").and_then(Value::as_str).is_none_or(|p| p == "Fuel"),
+        human: (v.get("poweredBy").and_then(Value::as_str) == Some("Human"))
+            .then(|| (f(v, "percentFood", 0.5).clamp(0.0, 1.0), f(v, "sprintTime", 5.0), f(v, "sprintRegenTime", 10.0))),
         bike_player_damage: is("Bike").then(|| (f(v, "playerDamageThreshold", 40.0), f(v, "playerDeathThreshold", 75.0))),
         bad_terrain_drag: f(v, "badTerrainDrag", 1.0),
         ..Default::default()

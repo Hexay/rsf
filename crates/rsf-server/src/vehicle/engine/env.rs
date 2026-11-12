@@ -90,6 +90,18 @@ impl Env for WorldEnv<'_> {
         Some((item.amount, stack))
     }
 
+    fn driver_food(&mut self, _ent: u64) -> Option<[(f32, f32); 2]> {
+        super::human::food(self.world, self.e)
+    }
+
+    fn eat_driver_food(&mut self, _ent: u64, calories: f32, hydration: f32) -> Option<[(f32, f32); 2]> {
+        super::human::eat(self.world, self.e, calories, hydration)
+    }
+
+    fn pitch(&mut self, _ent: u64) -> f32 {
+        super::human::pitch(self.world, self.e)
+    }
+
     fn use_item(&mut self, tank: u64, amount: i32) -> bool {
         let Some(t) = self.ent(tank) else { return false };
         let Some(mut c) = self.world.get_mut::<LootInventory>(t) else { return false };
@@ -159,8 +171,7 @@ impl Env for WorldEnv<'_> {
     }
 
     fn client_rpc(&mut self, _ent: u64, name: &'static str, arg: Option<bool>) {
-        let id = self.world.resource::<StringPool>().get(name);
-        crate::entity::rpc::rpc_to_group(self.world, self.e, id, arg.map(|b| vec![u8::from(b)]).unwrap_or_default());
+        super::net::group_rpc(self.world, self.e, name, arg.map(|b| vec![u8::from(b)]).unwrap_or_default());
     }
 
     /// `waterloggedPoint.position`: truth components.json's `Waterlogged` point (older dumps lack it:
@@ -209,7 +220,24 @@ impl Env for WorldEnv<'_> {
     }
 
     fn any_mounted(&mut self, _ent: u64) -> bool {
-        super::car::seats(self.world, self.e).into_iter().any(|s| crate::vehicle::mount::mounted_on(self.world, s).is_some())
+        crate::vehicle::mount::mounted_on(self.world, self.e).is_some()
+            || super::car::seats(self.world, self.e).into_iter().any(|s| crate::vehicle::mount::mounted_on(self.world, s).is_some())
+    }
+
+    /// The world check's pinned `Reserved6` (a DPV's `IsSleeping() && !AnyMounted()`); else the flag
+    /// as it is: no body, and vanilla's stays awake from spawn and after a dismount for a while
+    /// (hunt-7 s26: 50 s, vehicles2: ~170 dumps).
+    fn body_asleep(&mut self, _ent: u64) -> bool {
+        super::dump::pinned_flags(self.world, self.e)
+            .map_or_else(|| flags::has(self.world, self.e, flags::RESERVED6), |f| f & flags::RESERVED6 != 0)
+    }
+
+    fn client_rpc_fuel(&mut self, _ent: u64, amount: u16, ticks: u8) {
+        super::net::set_fuel(self.world, self.e, amount, ticks);
+    }
+
+    fn client_rpc_i32(&mut self, _ent: u64, name: &'static str, arg: i32) {
+        super::net::group_rpc(self.world, self.e, name, arg.to_le_bytes().to_vec());
     }
 
     /// The world check's pinned depth; else the flat ocean (level 0, no waves) over the body.
@@ -267,10 +295,4 @@ impl Env for WorldEnv<'_> {
             crate::deployable::ctx::rpc_player(self.world, self.e, p, name, crate::deployable::ctx::Args::default());
         }
     }
-}
-
-/// A player's `serverInput` as `PlayerServerInput` reads it.
-pub fn input_of(world: &World, player: Entity) -> Option<rsf_vehicle::input::InputState> {
-    let p = world.get::<Player>(player)?;
-    Some(rsf_vehicle::input::InputState { buttons: p.buttons.0, previous: p.buttons.1, mouse_dx: p.mouse_delta.x, mouse_dy: p.mouse_delta.y })
 }

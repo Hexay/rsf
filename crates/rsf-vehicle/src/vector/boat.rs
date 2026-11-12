@@ -22,6 +22,7 @@ pub fn boat_of(n: &Node) -> Result<Boat, String> {
         last_had_driver: f(LAST_DRIVER)?,
         fuel_per_sec: f("fuelPerSec")?,
         last_used_fuel: f32_of(n, LAST_FUEL).unwrap_or(0.0),
+        tug: false,
     })
 }
 

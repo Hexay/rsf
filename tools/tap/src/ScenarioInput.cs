@@ -53,7 +53,8 @@ namespace Rsf.Tap
 
         private static void Fuel(ConsoleSystem.Arg arg)
         {
-            var fs = (Scenario.Find(arg.GetString(0)) as BaseVehicle)?.GetFuelSystem();
+            var target = Scenario.Find(arg.GetString(0));
+            var fs = (target as BaseVehicle)?.GetFuelSystem() ?? (target as DiverPropulsionVehicle)?.GetFuelSystem();
             if (fs == null) { arg.ReplyWith("rsf.fuel: no fuel system " + arg.GetString(0)); return; }
             fs.AddFuel(arg.GetInt(1));
             arg.ReplyWith($"rsf.fuel {fs.GetFuelAmount()}");
@@ -68,6 +69,7 @@ namespace Rsf.Tap
             var n = 0;
             foreach (var kv in Scenario.Tags.OrderBy(k => k.Key, StringComparer.Ordinal))
             {
+                if (kv.Value is DiverPropulsionVehicle d && !d.IsDestroyed) { Debug.Log($"[rsf-tap] veh {kv.Key} {Dpv(d)}"); n++; continue; }
                 if (!(kv.Value is BaseVehicle v)) continue;
                 if (v.IsDestroyed) { Debug.Log($"[rsf-tap] veh {kv.Key} gone"); continue; }
                 var fs = v.GetFuelSystem();
@@ -81,7 +83,7 @@ namespace Rsf.Tap
                 var car = v as ModularCar;
                 var steer = car != null ? car.GetSteerInput() : F(v, "_steer") is float st ? st : 0f;
                 Debug.Log($"[rsf-tap] veh {kv.Key} {v.GetType().Name} {(int)v.flags} {amount} {B(pending)} {B(next)} {cached} {B(throttle)} {B(brake)} {B(v.health)} {(v.GetDriver() == null ? 0 : v.GetDriver().net.ID.Value)}"
-                    + $" {B(g != null ? g.GetSpeed() : 0f)} {B(steer)} {(v is PlayerHelicopter h ? Heli(h) : v is BaseBoat bb ? Boat(bb) : v is BaseSubmarine sb ? Sub(sb) : v is TrainEngine te ? Train(te) : Engines(car))}");
+                    + $" {B(g != null ? g.GetSpeed() : 0f)} {B(steer)} {(v is PlayerHelicopter h ? Heli(h) : v is BaseBoat bb ? Boat(bb) : v is BaseSubmarine sb ? Sub(sb) : v is TrainEngine te ? Train(te) : v is Bike bk && bk.CanSprint ? $"k={B(bk.SprintPercentRemaining)}:{B(fs.GetFuelFraction())}" : Engines(car))}");
                 n++;
             }
             arg.ReplyWith($"rsf.dumpveh {n}");
@@ -93,6 +95,20 @@ namespace Rsf.Tap
             var s = F(h, "currentInputState");
             float G(object o, string n) => F(o, n) is float x ? x : 0f;
             return $"h={B(G(s, "throttle"))}:{B(G(s, "roll"))}:{B(G(s, "yaw"))}:{B(G(s, "pitch"))}:{F(s, "groundControl")}:{B(G(h, "lastPlayerInputTime"))}:{B(G(h, "lastEngineOnTime"))}";
+        }
+
+        /// A DPV (a BaseMountable) in the vehicle line's columns: throttle = `ThrottleInput`, brake 0,
+        /// driver = its rider, speed 0, steer = `SteerInput`, then `d=UpDownInput:timeSinceLastUsed`.
+        private static string Dpv(DiverPropulsionVehicle d)
+        {
+            var fs = d.GetFuelSystem();
+            var pending = F(fs, "pendingFuel") is float pf ? pf : 0f;
+            var next = F(fs, "nextFuelCheckTime") is float nf ? nf : 0f;
+            var cached = F(fs, "cachedHasFuel") is bool cb && cb;
+            var since = F(d, "timeSinceLastUsed") is TimeSince t ? (float)t : 0f;
+            var rider = d.GetMounted();
+            return $"DiverPropulsionVehicle {(int)d.flags} {fs.GetFuelAmount()} {B(pending)} {B(next)} {cached} {B(d.ThrottleInput)} {B(0f)} {B(d.health)} {(rider == null ? 0 : rider.net.ID.Value)}"
+                + $" {B(0f)} {B(d.SteerInput)} d={B(d.UpDownInput)}:{B(since)}";
         }
 
         /// `b=steering:gasPedal:lastHadDriverTime:targetGasPedal` (absent fields 0).

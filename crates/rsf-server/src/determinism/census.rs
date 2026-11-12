@@ -28,6 +28,20 @@ pub fn jitter_key(method: &str, id: u64) -> String {
     format!("{DO_TICK}/{method}/{id}")
 }
 
+/// A world check's vanilla net id per scenario tag: its census keys name vanilla's ids, and a
+/// tagged spawn's id differs from ours.
+#[derive(bevy_ecs::prelude::Resource, Debug, Default)]
+pub struct VanillaIds(pub HashMap<String, u64>);
+
+/// [`jitter_key`] of `sender`'s invoke under the id vanilla's census knows it by.
+pub fn census_key(world: &bevy_ecs::world::World, method: &str, sender: bevy_ecs::entity::Entity, id: u64) -> String {
+    let vanilla = world.get_resource::<VanillaIds>().and_then(|v| {
+        let (tags, _) = world.get_resource::<crate::scenario::Scenario>()?.tags();
+        v.0.get(tags.iter().find(|(_, e)| **e == sender)?.0).copied()
+    });
+    jitter_key(method, vanilla.unwrap_or(id))
+}
+
 #[derive(Deserialize)]
 struct Rec {
     f: i64,
