@@ -81,6 +81,8 @@ Without a navmesh the graph waits in `WaitForNavmesh`, as vanilla.
   refresh is due over the frame's player/brain grid (32 m cells; order within a cell by net id,
   vanilla's is HashSet order); LOS = game physics, mask 1218519041; no smoke, safe zones,
   vehicles or `Reserved3` combat flag. Targets feed every guard (HasTarget … CanReachTarget).
+  Unbrained classes' teams (`PUPPET_TEAMS`: Wolf2 = NPCTeam_Wolf, as vision.jsonl records it) make
+  boars and stags fear pinned wolves.
 - Bite (`brain/bite.rs`): `DoDamage` at the invoke time, range from `ServerPosition` +
   `AttackOffset`, `OnAttacked(Damage, Bite)`. Hurt (`brain/hurt.rs`): `BaseNPC2.Hurt` →
   NoteAttacker, simulated sighting, `AttackedTrans` + forced tick.
@@ -92,10 +94,9 @@ Without a navmesh the graph waits in `WaitForNavmesh`, as vanilla.
 - Navmeshes: `out/nav/proceduralmap.1000.12345.289.navmesh`, `…2000.2026.289.navmesh`
   (`tools/map-sav.sh`).
 
-Pin drop: regress entries with `live_animals = true` (research/ai-handover.md § Live animals)
-run `+rsf.ai.live 1`. A trial over all entries passed 36 of 156 (baseline 156); 15 of those drop
-pins and carry the flag. The 120 others mostly gain `destroy/spawn <animal>(other)` diffs: ours
-roams elsewhere than vanilla's animal.
+Pin drop: regress entries with `live_animals = true` run `+rsf.ai.live 1`; only captures with
+`gen2_state` records may carry it (REPLAY.md § Regression set). Old captures (a trial passed 36 of
+156) mostly gain `destroy/spawn <animal>(other)` diffs: ours roams elsewhere than vanilla's animal.
 
 ## Trace and mid-life restore
 

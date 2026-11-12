@@ -46,6 +46,8 @@ across action windows).
   - `rpcs`: its `CL_*` animation RPCs, re-sent to its group.
   Hidden = `limitNetworking` in Limbo (no viewer); the next pose brings it back into a group.
   A player's own `GroupLeave` of the animal's group only marks it unseen for `start`.
+  Once the track is spent, a Gen2 puppet moves silently to each later `gen2_state` entry's pose
+  (captures since fix-ai5; `animal::shadow`), so live brains still see e.g. a wolf out of view.
 - `bites[]`: landed bites `{t, attacker, target (0 = the player), damage, damage_type}`. On the
   player they are its `DirectionalDamage` (attacker = the animal nearest `PointStart`, ≤ 3 m;
   damage = the RPC's amount, i.e. after the player's protection — exact for a naked player). An

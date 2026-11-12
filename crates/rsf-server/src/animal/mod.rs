@@ -11,6 +11,7 @@ pub mod chicken;
 pub mod corpse;
 pub mod pins;
 pub mod puppet;
+pub mod shadow;
 
 use bevy_ecs::prelude::*;
 

@@ -136,7 +136,8 @@ pub async fn shoot(bot: &mut Bot) -> Result<()> {
     let bytes = attack.to_bytes().unwrap_or_default();
     bot.rpc_named(("BasePlayer", "OnProjectileAttack", ON_PROJECTILE_ATTACK), own, bytes, json!({"projectile": id, "hit": t.id}), 800)
         .await?;
-    bot.rpc_named(("BaseProjectile", "StartReload", START_RELOAD), h.entity, Vec::new(), Value::Null, 1800)
+    // Reload is refused while its cooldown (the revolver's reloadTime 3.4 s) has > 1 s left.
+    bot.rpc_named(("BaseProjectile", "StartReload", START_RELOAD), h.entity, Vec::new(), Value::Null, 2900)
         .await?;
     bot.rpc_named(("BaseProjectile", "Reload", RELOAD), h.entity, Vec::new(), Value::Null, 600)
         .await?;

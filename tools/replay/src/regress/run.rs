@@ -147,6 +147,10 @@ fn one(name: &str, mode: Mode, fresh: bool) -> Line {
     if let Err(err) = entry::verify(name, &e) {
         return fail(Status::Missing, format!("{err} (re-pin from {})", e.source));
     }
+    let legacy_live = entry::check_live(name, &e).err();
+    if let (Some(err), Mode::Accept(_)) = (&legacy_live, mode) {
+        return fail(Status::Error, format!("--accept refused: {err}"));
+    }
     let key = match cache::key(&e) {
         Ok(k) => k,
         Err(err) => return fail(Status::Error, err),
@@ -186,6 +190,9 @@ fn one(name: &str, mode: Mode, fresh: bool) -> Line {
         vec![format!("accepted {}", worse.join("; "))]
     };
     let worse = if worse.is_empty() { String::new() } else { format!(" — WORSE: {}", worse.join("; ")) };
+    if let Some(err) = legacy_live {
+        note.push_str(&format!(" — WARN: {err}"));
+    }
     line(status, name, &format!("{}{worse}{note} [{:.1}s{cached}]", outcome::summary(&o), t.elapsed().as_secs_f64()))
 }
 

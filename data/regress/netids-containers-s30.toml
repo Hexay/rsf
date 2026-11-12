@@ -11,7 +11,6 @@ moderators = [
     76561190000000002,
 ]
 console = false
-live_animals = true
 
 [files]
 "probe.jsonl" = "c1eb267e5591220a0ab685b6c899f25e7e4d46bcab9968c44c1bd45306889ae7"
@@ -24,7 +23,7 @@ live_animals = true
 "window.sav" = "b99c6f6fe2401e8495cd8cc08a44518dd5a7f208e300e6721804dbe9082be471"
 
 [expect]
-max_differ = 65
+max_differ = 64
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -52,7 +51,6 @@ absent = [
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy chicken @ -: AntiHack ReloadHack: Fractional reload not allowed (pistol_revolver.entity)",
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
     "ConsoleCommand extra destroy pooltable.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
@@ -107,4 +105,3 @@ causes = [
     "rpc switchammoto extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc togglefiremode extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
-accepted = ["live animals on a capture without gen2 records: real roam home (was the probed animal's), Sleep/Chicken Idle now end, ocean water: wild animals roam elsewhere than vanilla's unrecorded ones — let through: differ 65>64"]

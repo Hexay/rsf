@@ -143,6 +143,23 @@ pub fn verify(name: &str, e: &Entry) -> Result<(), String> {
     Ok(())
 }
 
+/// `live_animals` wants a capture with HerdTap's `gen2_state` records in `rand.jsonl` (REPLAY.md
+/// § Regression set); `Err` = it lacks them.
+pub fn check_live(name: &str, e: &Entry) -> Result<(), String> {
+    use std::io::BufRead;
+    if !e.replay.live_animals {
+        return Ok(());
+    }
+    let p = store(name).join("rand.jsonl");
+    let f = std::fs::File::open(&p).map_err(|err| format!("{}: {err}", p.display()))?;
+    for l in std::io::BufReader::new(f).lines() {
+        if l.map_err(|err| format!("{}: {err}", p.display()))?.contains("\"clock\":\"gen2_state\"") {
+            return Ok(());
+        }
+    }
+    Err("live_animals on a capture without gen2_state records".into())
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
