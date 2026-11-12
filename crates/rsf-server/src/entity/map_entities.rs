@@ -1,5 +1,5 @@
 //! The map's own entities a save load keeps (truth `mapentities.json`: sirens, alarms, oil rig
-//! radiation spheres): `SaveRestore.Load` spawns them after the save's records registered their
+//! radiation spheres; one world's, off on any other): `SaveRestore.Load` spawns them after the save's records registered their
 //! uids and before the records spawn, so they take the ids right after the highest record uid,
 //! in `FindMapEntities` order (tools/tap SpawnOrder sorts it by the dump's `key`).
 
@@ -9,9 +9,18 @@ use serde::Deserialize;
 use super::NetId;
 use crate::math::Vec3;
 
-/// The highest save-record uid (`InitLoad` → `RegisterUID`): where the map entities' ids start.
+/// Vanilla's lastUID after the records registered (`InitLoad` → `RegisterUID`, and the modular
+/// vehicles' `PreServerLoad` chassis takes): where the map entities' ids start.
 #[derive(Resource, Debug, Clone, Copy)]
 pub struct MapEntityBase(pub u64);
+
+/// The dump: one world's map entities.
+#[derive(Deserialize)]
+struct Dump {
+    seed: u32,
+    size: u32,
+    entities: Vec<Rec>,
+}
 
 #[derive(Deserialize)]
 struct Rec {
@@ -23,27 +32,42 @@ struct Rec {
 
 /// port: SaveRestore.SpawnMapEntities — each kept map entity `SpawnAsMapEntity`'d, ids from
 /// [`MapEntityBase`] on. Their ServerInit runs with the records' (`lifecycle::init_restored`).
+/// `boot_only` (a running server's save, `SpawnPins::live_save`): vanilla made them at its own
+/// boot, so they take ids aside (`NetIds::aside`) and window-made ids stay vanilla's.
 #[crate::probe::hit]
-pub fn spawn(world: &mut World) {
+pub fn spawn(world: &mut World, boot_only: bool) {
     let Some(MapEntityBase(base)) = world.get_resource::<MapEntityBase>().copied() else { return };
     let path = world.resource::<crate::config::ServerConfig>().truth.join("mapentities.json");
-    let recs: Vec<Rec> = match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str(&t).map_err(|e| e.to_string())) {
+    let dump: Dump = match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str(&t).map_err(|e| e.to_string())) {
         Ok(r) => r,
         Err(e) => {
             tracing::warn!("map entities off: {}: {e}", path.display());
             return;
         }
     };
-    let mut placed = 0;
-    for (k, r) in recs.iter().enumerate() {
-        let id = NetId(base + 1 + k as u64);
-        // vanilla takes these (TakeUID), ours registers them after the records' item uids
-        crate::determinism::spawnlog::took(id.0, std::panic::Location::caller());
-        let rot = crate::math::unity::euler_angles(rsf_physics::quat(r.rot[0], r.rot[1], r.rot[2], r.rot[3]));
-        let pos = Vec3::new(r.pos[0], r.pos[1], r.pos[2]);
-        if super::spawn::create_prefab_as(world, Some(id), r.prefab_id, pos, rot.into(), Vec3::new(1.0, 1.0, 1.0)).is_some() {
-            placed += 1;
-        }
+    let w = world.resource::<crate::world::WorldInfo>();
+    if (dump.seed, dump.size) != (w.seed, w.size) {
+        return tracing::warn!("map entities off: data is for world {}/{}, this is {}/{}", dump.seed, dump.size, w.seed, w.size);
     }
+    let recs = dump.entities;
+    let place = |world: &mut World| {
+        let mut placed = 0;
+        for (k, r) in recs.iter().enumerate() {
+            let id = (!boot_only).then(|| NetId(base + 1 + k as u64));
+            if let Some(id) = id {
+                // vanilla takes these (TakeUID), ours registers them after the records' item uids
+                crate::determinism::spawnlog::took(id.0, std::panic::Location::caller());
+            }
+            let rot = crate::math::unity::euler_angles(rsf_physics::quat(r.rot[0], r.rot[1], r.rot[2], r.rot[3]));
+            let pos = Vec3::new(r.pos[0], r.pos[1], r.pos[2]);
+            // kept map entities are the `DisableSave` ones (ClearMapEntities): never in the save list
+            let unsaved = crate::persist::save_list::Unsaved;
+            if super::spawn::create_prefab_with(world, id, r.prefab_id, pos, rot.into(), Vec3::new(1.0, 1.0, 1.0), unsaved).is_some() {
+                placed += 1;
+            }
+        }
+        placed
+    };
+    let placed = if boot_only { super::NetIds::aside(world, place) } else { place(world) };
     tracing::info!("map entities: {placed}/{} from {}", recs.len(), base + 1);
 }

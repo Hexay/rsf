@@ -57,9 +57,10 @@ const DEFERRED: &[(&str, &str)] = &[
 ];
 const PARENT_DEFERRED: &str = "parent deferred";
 
-/// Lockstep restores balloons too: an idle det run never moves them, and their invokes run.
+/// Lockstep restores balloons and horses too: an idle det run's invokes and ids need them; their
+/// motion (horses settle and wander) is not simulated.
 fn defer_reason(info: &PrefabInfo, lockstep: bool) -> Option<&'static str> {
-    if crate::vehicle::restorable(info) || crate::npc::restorable(info) || (lockstep && info.is("HotAirBalloon")) {
+    if crate::vehicle::restorable(info) || crate::npc::restorable(info) || (lockstep && (info.is("HotAirBalloon") || info.is("RidableHorse"))) {
         return None;
     }
     DEFERRED
@@ -82,6 +83,9 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
     *world.resource_mut::<NetIds>() = NetIds::default();
     let mut seen = HashSet::new();
     let mut records = Vec::new();
+    // vanilla's lastUID here counts entity uids and PreServerLoad takes only: item uids register later
+    let mut last = 0;
+    let mut chassis = crate::vehicle::modular_load::LoadedChassis::default();
     for e in &sav.entities {
         let Some(bn) = e.base_networkable.as_deref() else {
             continue;
@@ -96,10 +100,16 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
         };
         world.resource_mut::<NetIds>().register(NetId(bn.uid.0));
         crate::persist::load::register_uids(&mut world.resource_mut::<NetIds>(), e);
+        last = last.max(bn.uid.0);
+        if info.is("BaseModularVehicle") {
+            last += 1;
+            chassis.take(bn.uid.0, last);
+        }
         records.push((e, info));
     }
-    let record_max = records.iter().filter_map(|(e, _)| e.base_networkable.as_deref()).map(|b| b.uid.0).max().unwrap_or(1024);
-    world.insert_resource(super::map_entities::MapEntityBase(record_max));
+    world.insert_resource(chassis);
+    let base = if records.is_empty() { 1024 } else { last };
+    world.insert_resource(super::map_entities::MapEntityBase(base));
     let lockstep = world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0);
     let kept = kept_uids(&records, lockstep);
     let mut billboards = 0;

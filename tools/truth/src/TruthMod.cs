@@ -98,6 +98,7 @@ namespace Rsf.Truth
             o.Run("damagetypes", WorldDataDump.DamageTypes);
             o.Run("protection", WorldDataDump.Protection);
             o.Run("loot", WorldDataDump.Loot);
+            o.Run("lootfill", WorldDataDump.LootFills);
             o.Run("spawns", WorldDataDump.Spawns);
             o.Run("missions", MissionDump.Missions);
             o.Run("unitymath", MathOracle.Dump);

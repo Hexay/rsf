@@ -31,7 +31,11 @@ namespace Rsf.Truth
                 list.Add(rec);
             }
             var sorted = list.OrderBy(r => (string)r["key"], StringComparer.Ordinal).ToList();
-            o.Write("mapentities.json", sorted, sorted.Count);
+            var tree = Out.Obj();
+            tree["seed"] = World.Seed;
+            tree["size"] = World.Size;
+            tree["entities"] = sorted;
+            o.Write("mapentities.json", tree, sorted.Count);
         }
 
         private static string Hex(float v) => BitConverter.SingleToInt32Bits(v).ToString("x8");

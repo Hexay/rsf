@@ -1,7 +1,7 @@
 //! An oil rig's `ScientistBoatOilrigManager` (a puzzle reset object): each reset spawns three
 //! RHIBs around the rig (`BoatGroupSpawner` → `BoatAI.SpawnBoatGroup`), each boat's `BoatAI`
 //! sets up 1 s later and fills the boat with scientists 1 s after that (`SpawnAllScientists`).
-//! No AI: the boats don't steer, their AI tick and checks are cadence only. TODO:
+//! No AI: the boats don't steer; their AI tick only tops up fuel (`boat_tick`). TODO:
 //! DeepSeaManager.RegisterRHIBs, MoveTo / SetProtectionArea / LoadMode, the end-of-frame
 //! brain disable.
 
@@ -105,7 +105,7 @@ fn find_spawn_position(world: &mut World, centre: (f32, f32), radius: f32) -> Op
 #[crate::probe::hit]
 /// port: BoatAI.SpawnBoatGroup — three RHIBs (`spawnsPT` false) in a wedge: 10 m ahead, and 5 m
 /// back 7.5 m to either side; each spawns (SpawnEntityAt) with its children, whose `BoatAI`
-/// ServerInit runs `SetupAI` (`_autoInit`). No LootFill on these prefabs.
+/// ServerInit runs `SetupAI` (`_autoInit`), then its `LootFill.FillLoot`.
 fn spawn_group_at(world: &mut World, at: (f32, f32), rot: rsf_physics::Quat) -> Vec<Entity> {
     let Some(prefab) = world.resource::<Prefabs>().id_of(RHIB) else { return Vec::new() };
     let fwd = unity::rotate(rot, v3(0.0, 0.0, 1.0));
@@ -119,6 +119,7 @@ fn spawn_group_at(world: &mut World, at: (f32, f32), rot: rsf_physics::Quat) -> 
         let Some(e) = spawn::create(world, prefab, p, q, false) else { continue };
         crate::children::spawn_for(world, e);
         setup_ai(world, e);
+        crate::loot::fill::fill_loot_later(world, e);
         out.push(e);
     }
     out
@@ -152,7 +153,9 @@ pub fn setup_internal(world: &mut World, ai: Entity) {
         return;
     }
     invoke_randomized(world, boat, "BaseVehicle.AIDriverUpdateLoop", 0.0, 0.0, 0.05);
-    let resume = crate::determinism::start::time(world) + 1.0;
+    let now = crate::determinism::start::time(world);
+    world.entity_mut(boat).insert(super::boat_tick::AiDriver { spawned: now });
+    let resume = now + 1.0;
     world.get_resource_or_insert_with(Waiting::default).0.push((resume, ai));
     invoke_randomized(world, ai, "BoatAI.NightCheck", 0.0, 30.0, 0.05);
     invoke_randomized(world, ai, "BoatAI.TargetCheck", 0.0, 5.0, 0.1);

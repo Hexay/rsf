@@ -25,7 +25,7 @@ max_differ = 192
 max_unmapped = 31
 max_kicked = 7
 max_unequal_probes = 0
-max_state_diffs = 575
+max_state_diffs = 592
 absent = [
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
     "rpc server_cancelinvite missing rpc client_receiveactionresult @ clan_manager: -",
@@ -229,4 +229,5 @@ accepted = [
     "s38 port: our player dies on a junk y=1e30 tick that vanilla's batched frame undid with the next tick (replay split frames); vanilla's throw-aftermath now keeps ours dead — let through: differ 192>145; unmapped 31>13; cause back: ConsoleCommand missing destroy junkpile_d @ -: -; cause back: ConsoleCommand missing spawn player @ -: -; cause back: ConsoleCommand missing destroy crate_tools @ -: -",
     "s38 port: our player dies on a junk y=1e30 tick that vanilla's batched frame undid with the next tick (replay split frames); vanilla's throw-aftermath now keeps ours dead [fix-s38] — let through: cause back: ConsoleCommand missing destroy junkpile_d @ -: -; cause back: ConsoleCommand missing spawn player @ -: -; cause back: ConsoleCommand missing destroy crate_tools @ -: -",
     "ServerFall port (vanilla casts + MovePosition, AntiHack TickCache.Reset) shifts sleepers' network-group and AntiHack timing after teleports/respawns — let through: cause back: ConsoleCommand missing destroy junkpile_d @ -: -; cause back: ConsoleCommand missing spawn player @ -: -; cause back: ConsoleCommand missing destroy crate_tools @ -: -",
+    "storage destroy now kills its items' held entities (StorageContainer.DoServerDestroy); ours kills a player_corpse and its backpack at f813 that vanilla keeps, so 17 held entities no longer leak into the end state — let through: state≠ 592>575",
 ]

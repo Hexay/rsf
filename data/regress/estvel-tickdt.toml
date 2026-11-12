@@ -28,7 +28,7 @@ max_differ = 37
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 1590
-max_state_diffs = 531
+max_state_diffs = 523
 absent = [
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
