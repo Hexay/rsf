@@ -22,6 +22,7 @@ public unsafe struct HostApi
     public delegate* unmanaged<Str, void> RunConsole;
     public delegate* unmanaged<ulong, Str, void> Chat;
     public delegate* unmanaged<Str, byte, void> HookSubscribed;
+    public delegate* unmanaged<ulong, Str, void> ClientCommand;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -31,6 +32,7 @@ public struct BootConfig
     public Str HostDir;
     public Str ServerName;
     public Str Hooks;
+    public Str Info;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -41,6 +43,7 @@ public struct CommandCall
     public Str UserName;
     public int AuthLevel;
     public int Source;
+    public int Channel;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -53,12 +56,15 @@ public unsafe struct ManagedApi
     public delegate* unmanaged<int> Shutdown;
     public delegate* unmanaged<CommandCall*, int> Console;
     public delegate* unmanaged<CommandCall*, int> Chat;
+    public delegate* unmanaged<CommandCall*, int> PlayerConnected;
+    public delegate* unmanaged<CommandCall*, int> PlayerDisconnected;
+    public delegate* unmanaged<int> Report;
 }
 
 /// Calls into the Rust host. Sim thread only.
 public static unsafe class Host
 {
-    public const uint AbiVersion = 1;
+    public const uint AbiVersion = 2;
     internal static HostApi Api;
 
     public static void Log(int level, string msg) => Send(msg, s => Api.Log(level, s));
@@ -68,6 +74,7 @@ public static unsafe class Host
     public static void Reply(string msg) => Send(msg, s => Api.Reply(s));
     public static void RunConsole(string line) => Send(line, s => Api.RunConsole(s));
     public static void Chat(ulong userId, string msg) => Send(msg, s => Api.Chat(userId, s));
+    public static void ClientCommand(ulong userId, string line) => Send(line, s => Api.ClientCommand(userId, s));
     public static void HookSubscribed(string hook, bool on) => Send(hook, s => Api.HookSubscribed(s, on ? (byte)1 : (byte)0));
 
     static void Send(string text, Action<Str> call)
