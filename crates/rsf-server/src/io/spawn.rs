@@ -55,6 +55,7 @@ fn template(fields: &Map<String, Value>) -> ProtoIo {
     }
 }
 
+/// port: PowerCounter.Load
 /// port: IOEntity.Load(fromDisk) — the saved outputs replace the prefab's (a different non-zero
 /// count resizes them); `IOSlot.Clear` on a lineless one is overwritten by the saved ref right
 /// after, so every wire stays. Then the classes' generic fields.
@@ -94,6 +95,8 @@ fn load(node: &mut Node, saved: &ProtoIo, proto: &mut ProtoIo) {
         Kind::PressButton(p) => p.press_duration = f1,
         Kind::DoorManipulator(d) => d.power_action = i1,
         Kind::CardReader => (proto.generic_int1, proto.generic_float1) = (i1, f1),
+        // PowerCounter.Load
+        Kind::Counter(c) => (c.counter_number, c.target_counter_number, c.reset_target_number) = (i1, saved.generic_int3, f1 as i32),
         Kind::CustomDoor(c) => {
             proto.generic_int1 = i1;
             c.target_door = (saved.generic_ent_ref1.0 != 0).then_some(saved.generic_ent_ref1.0);
@@ -112,6 +115,9 @@ pub fn server_init(world: &mut World, e: Entity) {
         return super::door::server_init(world, e, id);
     }
     let Some(fields) = p.io.clone() else { return };
+    if rsf_io::catcher::is_catcher(&p.type_name) {
+        return super::queues::catcher_server_init(world, e, id, &fields);
+    }
     let Some(mut node) = rsf_io::prefab::node_of_prefab(id, &p.type_name, &fields) else { return };
     let baked = p.flags;
     let saved = world.get::<SavedRecord>(e).and_then(|r| r.0.io_entity.as_deref().cloned());
@@ -140,6 +146,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
     let receiver = matches!(node.kind, Kind::RfReceiver { .. });
     let battery = matches!(node.kind, Kind::Battery(_));
+    super::queues::host_init(world, e, &mut node.kind);
+    let (solar, wheel) = (matches!(node.kind, Kind::Solar(_)), matches!(node.kind, Kind::Wheel(_)));
     let owners = node.outputs.iter().map(|s| s.connected).collect();
     world.entity_mut(e).insert(IoProto(proto, owners));
     world.get_resource_or_init::<IoState>().ents.insert(id, e);
@@ -150,7 +158,13 @@ pub fn server_init(world: &mut World, e: Entity) {
             rsf_io::tick::restrictor_server_init(io, id);
         }
         if battery {
-            io.discharge.push(id);
+            io.work.get(rsf_io::workq::Which::Discharge).add(id);
+        }
+        if solar {
+            rsf_io::solar::server_init(io, id);
+        }
+        if wheel {
+            rsf_io::wheel::server_init(io, id);
         }
         if receiver && saved.is_some() {
             rsf_io::rf::receiver_signal_update(io, id, false);
@@ -212,6 +226,14 @@ pub fn post_server_load(world: &mut World) {
 /// discharge queue with it).
 #[crate::probe::hit]
 pub fn on_kill(world: &mut World, e: Entity) {
+    let id = world.get::<Networkable>(e).map(|n| n.id.0);
+    if let Some(id) = id
+        && world.get_resource::<IoState>().is_some_and(|s| s.io.catchers.contains_key(&id))
+    {
+        with_io(world, |io| rsf_io::catcher::do_server_destroy(io, id));
+        world.resource_mut::<IoState>().ents.remove(&id);
+        return;
+    }
     let Some(id) = super::node_id(world, e) else { return };
     with_io(world, |io| {
         if matches!(io.n(id).kind, Kind::AutoTurret(_)) {
@@ -221,7 +243,7 @@ pub fn on_kill(world: &mut World, e: Entity) {
         rsf_io::conn::shutdown(io, id);
         io.m(id).destroyed = true;
         io.invokes.forget(id);
-        io.discharge.retain(|&b| b != id);
+        io.work.forget(id);
         // the client has its EntityDestroy; SendNetworkUpdate* skip a destroyed entity
         io.sends.retain(|&(s, _)| s != id);
     });

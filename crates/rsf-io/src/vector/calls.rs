@@ -4,7 +4,7 @@ use serde_json::{Map, Value};
 
 use crate::graph::{Io, QueueType};
 use crate::trace::ToVal;
-use crate::{base, battery, conn, dividers, doors, gates, lights, monument, rf, switches, turret, virt};
+use crate::{base, battery, conn, dividers, doors, gates, lights, logic, monument, rf, switches, turret, virt};
 
 type Args<'a> = &'a Map<String, Value>;
 pub type Call = fn(&mut Io, Option<u64>, Args) -> Result<Option<Value>, String>;
@@ -96,6 +96,23 @@ table! {
     "ORSwitch.WantsPower" => |io, t, a| gates::wants_power(io, t?, int(a, "inputIndex")?);
     "XORSwitch.WantsPower" => |io, t, a| gates::wants_power(io, t?, int(a, "inputIndex")?);
     "ElectricalBlocker.WantsPower" => |io, t, a| gates::wants_power(io, t?, int(a, "inputIndex")?);
+    "RANDSwitch.UpdateFromInput" => |io, t, a| logic::rand_update_from_input(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "RANDSwitch.UpdateBlocked" => |io, t, a| logic::rand_update_blocked(io, t?);
+    "RANDSwitch.RandomRoll" => |io, t, a| logic::random_roll(io, t?);
+    "RANDSwitch.GetPassthroughAmount" => |io, t, a| logic::rand_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "RANDSwitch.WantsPower" => |io, t, a| logic::rand_wants_power(io, t?, int(a, "inputIndex")?);
+    "ElectricalDFlipFlop.UpdateFromInput" => |io, t, a| logic::ff_update_from_input(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "ElectricalDFlipFlop.UpdateHasPower" => |io, t, a| logic::update_has_power_slot0(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "ElectricalDFlipFlop.UpdateState" => |io, t, a| logic::ff_update_state(io, t?);
+    "ElectricalDFlipFlop.UpdateOutputs" => |io, t, a| logic::ff_update_outputs(io, t?);
+    "ElectricalDFlipFlop.GetPassthroughAmount" => |io, t, a| logic::ff_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "ElectricalDFlipFlop.WantsPower" => |io, t, a| virt::wants_power(io, t?, int(a, "inputIndex")?);
+    "PowerCounter.UpdateFromInput" => |io, t, a| logic::counter_update_from_input(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "PowerCounter.UpdateHasPower" => |io, t, a| logic::update_has_power_slot0(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "PowerCounter.GetPassthroughAmount" => |io, t, a| logic::counter_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "PowerCounter.WantsPower" => |io, t, a| logic::counter_wants_power(io, t?, int(a, "inputIndex")?);
+    "SolarPanel.GetPassthroughAmount" => |io, t, a| crate::solar::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "ElectricWaterWheel.GetPassthroughAmount" => |io, t, a| crate::wheel::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
     "ANDSwitch.GetPassthroughAmount" => |io, t, a| gates::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
     "ORSwitch.GetPassthroughAmount" => |io, t, a| gates::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
     "XORSwitch.GetPassthroughAmount" => |io, t, a| gates::get_passthrough_amount(io, t?, int(a, "outputSlot")?);

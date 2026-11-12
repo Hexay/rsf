@@ -30,6 +30,11 @@ pub enum Kind {
     OilSwitch,
     Microphone { power_cost: i32, is_static: bool },
     AutoTurret(Turret),
+    Solar(crate::solar::Solar),
+    Wheel(crate::wheel::Wheel),
+    FlipFlop(crate::logic::FlipFlop),
+    Counter(crate::logic::Counter),
+    Rand(crate::logic::RandSwitch),
     /// A class whose logic isn't ported: present as a graph node; any virtual call into it panics
     /// with [`UNPORTED`] (the vector harness skips those vectors).
     Unported(String),
@@ -174,6 +179,11 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "OilSwitchBroadcast" => Kind::OilSwitch,
         "MicrophoneStandIOEntity" => Kind::Microphone { power_cost: 5, is_static: false },
         "AutoTurret" => Kind::AutoTurret(Turret::default()),
+        "SolarPanel" => Kind::Solar(Default::default()),
+        "ElectricWaterWheel" => Kind::Wheel(Default::default()),
+        "ElectricalDFlipFlop" => Kind::FlipFlop(Default::default()),
+        "PowerCounter" => Kind::Counter(Default::default()),
+        "RANDSwitch" => Kind::Rand(Default::default()),
         _ => return None,
     })
 }
@@ -190,7 +200,8 @@ impl Kind {
             | Kind::FlowRestrictor { .. }
             | Kind::RfBroadcaster { .. }
             | Kind::RfReceiver { .. }
-            | Kind::OilSwitch => 1,
+            | Kind::OilSwitch
+            | Kind::Wheel(_) => 1,
             Kind::Microphone { power_cost, .. } => *power_cost,
             Kind::AutoTurret(_) => 10,
             Kind::Unported(_) => self.unported(),
@@ -203,7 +214,10 @@ impl Kind {
         if let Kind::Unported(_) = self {
             self.unported();
         }
-        matches!(self, Kind::Generator(_) | Kind::Battery(_) | Kind::Splitter | Kind::Combiner(_) | Kind::Microphone { is_static: true, .. })
+        matches!(
+            self,
+            Kind::Generator(_) | Kind::Battery(_) | Kind::Splitter | Kind::Combiner(_) | Kind::Microphone { is_static: true, .. } | Kind::Solar(_) | Kind::Wheel(_)
+        )
     }
 
     /// Panics for an `Unported` class (see [`UNPORTED`]); returns for any other.

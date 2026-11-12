@@ -156,9 +156,10 @@ impl Io {
                 // Mono sums in double and rounds once (rsf-server `invoke_handler::reschedule`)
                 let mut next = (f64::from(time) + f64::from(a.repeat) - f64::from(late % a.repeat)) as f32;
                 if a.random > 0.0 {
-                    next += match jitter.as_mut() {
-                        Some(j) => j(a.id, &a.name, a.random),
-                        None => self.rng.range(-a.random, a.random),
+                    next += match (jitter.as_mut(), self.draws.as_mut()) {
+                        (Some(j), _) => j(a.id, &a.name, a.random),
+                        (None, Some(d)) => d.0.jitter(a.id, &a.name, a.random),
+                        (None, None) => self.rng.range(-a.random, a.random),
                     };
                 }
                 self.invokes.cur[i].1 = next;

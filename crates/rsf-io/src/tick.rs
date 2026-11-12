@@ -1,20 +1,21 @@
-//! One server frame of IO: `ServerMgr.Update`'s battery discharge queue and `IOEntity.ProcessQueue`,
-//! then the IO entities' invokes (`InvokeHandler.LateUpdate`). Budgets are wall time in vanilla;
-//! each queue here runs to the end (vanilla's behaviour under RSF_DETERMINISM).
+//! One server frame of IO: `ServerMgr.Update`'s work queues (battery discharge, solar panels,
+//! water catchers), `IOEntity.ProcessQueue`, the water wheels' queue, then the IO entities'
+//! invokes (`InvokeHandler.LateUpdate`). Budgets are wall time in vanilla; each queue here runs to
+//! the end (vanilla's behaviour under RSF_DETERMINISM).
 
+use crate::env::Env;
 use crate::graph::{Clock, Io};
 use crate::kind::Kind;
-use crate::{base, battery, doors, gates, monument, switches};
+use crate::workq::{Which, run_list};
+use crate::{base, battery, catcher, doors, gates, monument, solar, switches, wheel};
 
-pub fn frame(io: &mut Io, clock: Clock) {
+pub fn frame(io: &mut Io, env: &mut dyn Env, clock: Clock) {
     io.clock = clock;
-    let batteries: Vec<u64> = io.discharge.clone();
-    for id in batteries {
-        if io.nodes.get(&id).is_some_and(|n| !n.destroyed) {
-            battery::discharge_run_job(io, id);
-        }
-    }
+    run_list(io, env, Which::Discharge, |io, _, id| battery::discharge_run_job(io, id));
+    run_list(io, env, Which::Solar, |io, env, id| solar::run_job(io, env, id));
+    run_list(io, env, Which::Catcher, |io, env, id| catcher::run_job(io, env, id));
     base::process_queue(io);
+    run_list(io, env, Which::Wheel, |io, env, id| wheel::run_job(io, env, id));
 }
 
 /// A restored graph's energies as the live server had them. A save keeps flags but not

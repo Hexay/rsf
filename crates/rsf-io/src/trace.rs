@@ -59,3 +59,8 @@ pub fn flag(v: bool) -> Value {
 pub fn float(v: f32) -> Value {
     rsf_vectors::format::f32_val(v)
 }
+
+/// A `Vector3` as the probe writes it.
+pub fn vec3(v: [f32; 3]) -> Value {
+    Value::Array(v.iter().map(|&x| float(x)).collect())
+}

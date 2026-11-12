@@ -51,6 +51,8 @@ fn player_exit(world: &mut World, e: Entity) {
     ctx::set(world, e, RESERVED5, false);
 }
 
+/// port: SearchLight.Update — this tick, scheduled only while a user holds the light.
+/// port: SearchLight.IsMounted — a `SearchLightUser`.
 /// port: SearchLight.MountedUpdate — every frame while used: the user gone, asleep, dead,
 /// wounded or 2 m off frees it, else the aim moves (a queued update).
 #[crate::probe::hit]

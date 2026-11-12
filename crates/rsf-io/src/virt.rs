@@ -2,7 +2,7 @@
 
 use crate::graph::Io;
 use crate::kind::Kind;
-use crate::{base, battery, conn, dividers, doors, gates, lights, monument, rf, switches, turret};
+use crate::{base, battery, conn, dividers, doors, gates, lights, logic, monument, rf, switches, turret};
 
 fn kind(io: &Io, id: u64) -> &Kind {
     let k = &io.n(id).kind;
@@ -17,6 +17,9 @@ pub fn update_from_input(io: &mut Io, id: u64, amount: i32, slot: i32) {
         Kind::Xor(_) => gates::xor_update_from_input(io, id, amount, slot),
         Kind::Combiner(_) => gates::combiner_update_from_input(io, id, amount, slot),
         Kind::Blocker(_) => gates::blocker_update_from_input(io, id, amount, slot),
+        Kind::FlipFlop(_) => logic::ff_update_from_input(io, id, amount, slot),
+        Kind::Counter(_) => logic::counter_update_from_input(io, id, amount, slot),
+        Kind::Rand(_) => logic::rand_update_from_input(io, id, amount, slot),
         Kind::Timer(_) => switches::timer_update_from_input(io, id, amount, slot),
         Kind::CustomDoor(_) => doors::custom_update_from_input(io, id, amount, slot),
         Kind::RfBroadcaster { .. } => rf::broadcaster_update_from_input(io, id, amount, slot),
@@ -28,6 +31,7 @@ pub fn update_from_input(io: &mut Io, id: u64, amount: i32, slot: i32) {
 pub fn update_outputs(io: &mut Io, id: u64) {
     match kind(io, id) {
         Kind::Generator(_) => switches::generator_update_outputs(io, id),
+        Kind::FlipFlop(_) => logic::ff_update_outputs(io, id),
         _ => base::update_outputs(io, id),
     }
 }
@@ -38,6 +42,8 @@ pub fn update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
         Kind::Switch => switches::switch_update_has_power(io, id, amount, slot),
         Kind::Timer(_) => switches::timer_update_has_power(io, id, amount, slot),
         Kind::CustomDoor(_) => doors::custom_update_has_power(io, id, amount, slot),
+        Kind::FlipFlop(_) | Kind::Counter(_) => logic::update_has_power_slot0(io, id, amount, slot),
+        Kind::Rand(_) => gates::update_has_power(io, id, amount, slot),
         _ => base::update_has_power(io, id, amount, slot),
     }
 }
@@ -54,7 +60,7 @@ pub fn get_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) -> bool {
 pub fn io_state_changed(io: &mut Io, id: u64, amount: i32, slot: i32) {
     match kind(io, id) {
         Kind::Battery(_) => battery::io_state_changed(io, id, amount, slot),
-        Kind::Or(_) | Kind::Xor(_) | Kind::Blocker(_) => gates::io_state_changed(io, id, amount, slot),
+        Kind::Or(_) | Kind::Xor(_) | Kind::Blocker(_) | Kind::Rand(_) => gates::io_state_changed(io, id, amount, slot),
         Kind::DoorManipulator(_) => doors::io_state_changed(io, id, amount, slot),
         Kind::CustomDoor(_) => doors::custom_io_state_changed(io, id, amount, slot),
         Kind::Light { .. } => lights::io_state_changed(io, id, amount, slot),
@@ -81,6 +87,11 @@ pub fn get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {
         Kind::Microphone { .. } => monument::mic_get_passthrough_amount(io, id, slot),
         Kind::AutoTurret(_) => turret::get_passthrough_amount(io, id, slot),
         Kind::RfReceiver { .. } => rf::receiver_get_passthrough_amount(io, id, slot),
+        Kind::Solar(_) => crate::solar::get_passthrough_amount(io, id, slot),
+        Kind::Wheel(_) => crate::wheel::get_passthrough_amount(io, id, slot),
+        Kind::FlipFlop(_) => logic::ff_get_passthrough_amount(io, id, slot),
+        Kind::Counter(_) => logic::counter_get_passthrough_amount(io, id, slot),
+        Kind::Rand(_) => logic::rand_get_passthrough_amount(io, id, slot),
         _ => base::get_passthrough_amount(io, id, slot),
     }
 }
@@ -122,6 +133,9 @@ pub fn wants_power(io: &mut Io, id: u64, input: i32) -> bool {
         Kind::RfReceiver { .. } => crate::trace::traced(io, "RFReceiver.WantsPower", Some(id), || vec![("inputIndex", crate::trace::int(input))], |io| io.n(id).has(crate::graph::ON)),
         Kind::RfBroadcaster { .. } => crate::trace::traced(io, "RFBroadcaster.WantsPower", Some(id), || vec![("inputIndex", crate::trace::int(input))], |_| true),
         Kind::And(_) | Kind::Or(_) | Kind::Xor(_) | Kind::Blocker(_) => gates::wants_power(io, id, input),
+        Kind::Counter(_) => logic::counter_wants_power(io, id, input),
+        Kind::Rand(_) => logic::rand_wants_power(io, id, input),
+        Kind::FlipFlop(_) => crate::trace::traced(io, "ElectricalDFlipFlop.WantsPower", Some(id), || vec![("inputIndex", crate::trace::int(input))], |_| input == 0),
         _ => crate::trace::traced(io, "IOEntity.WantsPower", Some(id), || vec![("inputIndex", crate::trace::int(input))], |_| true),
     }
 }

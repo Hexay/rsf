@@ -18,6 +18,8 @@ fn connect(p: &mut ProtoSlot, s: &rsf_io::graph::Slot) {
 
 /// port: IOEntity.Save, ElectricBattery.Save, TimerSwitch.Save, ElectricalBranch.Save,
 /// PressButton.Save, RFBroadcaster.Save, RFReceiver.Save, DoorManipulator.Save
+/// port: PowerCounter.Save
+/// port: ElectricWaterWheel.Save
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
@@ -45,6 +47,21 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
             io.generic_int1 = d.power_action;
         }
         Kind::CustomDoor(c) => io.generic_ent_ref1 = NetworkableId(c.target_door.unwrap_or(0)),
+        Kind::Counter(c) => {
+            // GetPassthroughAmount(0), read-only: PowerCounter's, then IOEntity's
+            let used = n.cached_outputs_used.max(1);
+            let through = if n.has(rsf_io::graph::RESERVED3) {
+                n.current_energy.max(0)
+            } else if c.counter_number >= c.target_counter_number && !n.outputs.is_empty() {
+                n.current_energy.max(0) / used
+            } else {
+                0
+            };
+            (io.generic_int1, io.generic_int2, io.generic_int3) = (c.counter_number, through, c.target_counter_number);
+            io.generic_float1 = c.reset_target_number as f32;
+        }
+        // the mountable's ref is not modelled (no WaterWheelMountable child yet)
+        Kind::Wheel(w) if !info.for_disk => io.generic_float1 = w.server_water_speed,
         _ => {}
     }
     msg.io_entity = Some(Box::new(io));

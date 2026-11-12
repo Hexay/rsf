@@ -97,6 +97,9 @@ pub fn read(kind: &mut Kind, ty: &str, v: &Map<String, Value>) -> Result<(), Str
             // the field initializer (truth's prefab fields lack it): a first target is aimed at at once
             t.target_visible = b(v, "targetVisible").unwrap_or(true);
         }
+        k @ (Kind::Solar(_) | Kind::Wheel(_) | Kind::FlipFlop(_) | Kind::Counter(_) | Kind::Rand(_)) => {
+            super::queued::read(k, v);
+        }
         Kind::Plain { .. } | Kind::Light { .. } | Kind::Switch | Kind::Splitter | Kind::CardReader | Kind::OilSwitch | Kind::Unported(_) => {}
     }
     Ok(())
@@ -170,6 +173,9 @@ pub fn write(kind: &Kind, m: &mut Map<String, Value>) {
             put(m, "isLootable", t.is_lootable);
             put(m, "authDirty", t.auth_dirty);
             put(m, "targetVisible", t.target_visible);
+        }
+        k @ (Kind::Solar(_) | Kind::Wheel(_) | Kind::FlipFlop(_) | Kind::Counter(_) | Kind::Rand(_)) => {
+            super::queued::write(k, m);
         }
         Kind::Plain { .. }
         | Kind::Light { .. }

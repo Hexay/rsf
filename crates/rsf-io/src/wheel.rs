@@ -1,0 +1,201 @@
+//! ElectricWaterWheel: a root powered by river/ocean flow or by a player turning it, refreshed
+//! from `ElectricWaterWheel.UpdateWorkQueue`. `GetWaterInfo` (water level, topology, flow) is the
+//! host's, made at `ServerInit`.
+
+use crate::base::mark_dirty;
+use crate::env::Env;
+use crate::graph::{Io, Send};
+use crate::kind::{self, Kind};
+use crate::solar::{dot, is_visible};
+use crate::trace::traced;
+use crate::workq::Which;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Wheel {
+    pub max_power_generation_from_water: i32,
+    pub max_power_generation_from_manual_use: i32,
+    pub manual_power_lerp_speed: f32,
+    pub fetched_water_info: bool,
+    pub is_in_water: bool,
+    pub server_water_speed: f32,
+    pub water_flow_direction: [f32; 3],
+    pub topology: i32,
+    /// `_waterAlignment` once `waterFlowAlignment` cached it.
+    pub water_alignment: Option<f32>,
+    /// `TimeSince` stored `Time.time`s.
+    pub time_since_water_update: f32,
+    pub time_since_power_update: f32,
+    pub is_in_open_water: bool,
+    /// `alignWithWaterDirectionAnchor.forward`, `waterSamplePoint.position` (the host's transforms).
+    pub anchor_forward: [f32; 3],
+    pub sample_position: [f32; 3],
+    /// The child WaterWheelMountable: `AnyMounted()`, `HasFlag(Reserved11)` (None: no child).
+    pub mountable: Option<(bool, bool)>,
+}
+
+impl Default for Wheel {
+    fn default() -> Self {
+        Self {
+            max_power_generation_from_water: 100,
+            max_power_generation_from_manual_use: 100,
+            manual_power_lerp_speed: 0.25,
+            fetched_water_info: false,
+            is_in_water: false,
+            server_water_speed: 0.0,
+            water_flow_direction: [0.0; 3],
+            topology: 0,
+            water_alignment: None,
+            time_since_water_update: 0.0,
+            time_since_power_update: 0.0,
+            is_in_open_water: true,
+            anchor_forward: [0.0, 0.0, 1.0],
+            sample_position: [0.0; 3],
+            mountable: None,
+        }
+    }
+}
+
+fn w(io: &Io, id: u64) -> &Wheel {
+    match &io.n(id).kind {
+        Kind::Wheel(w) => w,
+        k => panic!("{id} is not an ElectricWaterWheel: {k:?}"),
+    }
+}
+
+fn wm(io: &mut Io, id: u64) -> &mut Wheel {
+    match &mut io.m(id).kind {
+        Kind::Wheel(w) => w,
+        _ => unreachable!(),
+    }
+}
+
+impl Wheel {
+    /// `IsInOcean`: Ocean, Oceanside, Offshore or Beach topology.
+    pub fn in_ocean(&self) -> bool {
+        self.topology & (0x80 | 0x10 | 0x100 | 0x8) != 0
+    }
+
+    /// `IsInRiver`: River or Riverside.
+    pub fn in_river(&self) -> bool {
+        self.topology & (0x4000 | 0x8000) != 0
+    }
+}
+
+/// port: ElectricWaterWheel.ServerInit (after the host's `GetWaterInfo`) — speed 1, queued.
+pub fn server_init(io: &mut Io, id: u64) {
+    wm(io, id).server_water_speed = 1.0;
+    io.work.get(Which::Wheel).add(id);
+}
+
+/// port: ElectricWaterWheel.WaterWheelUpdateWorkQueue.RunJob
+pub fn run_job(io: &mut Io, env: &mut dyn Env, id: u64) {
+    power_update(io, id);
+    if w(io, id).is_in_water {
+        water_update(io, env, id);
+    }
+}
+
+/// port: ElectricWaterWheel.GetWaterFlowAlignment (cached by `waterFlowAlignment`)
+fn water_flow_alignment(io: &mut Io, id: u64) -> f32 {
+    let p = wm(io, id);
+    if let Some(a) = p.water_alignment {
+        return a;
+    }
+    let a = if p.water_flow_direction == [0.0; 3] || (!p.in_river() && !p.in_ocean()) {
+        0.0
+    } else {
+        dot(p.water_flow_direction, p.anchor_forward)
+    };
+    p.water_alignment = Some(a);
+    a
+}
+
+/// `Mathf.Lerp`.
+fn lerp(a: f32, b: f32, t: f32) -> f32 {
+    a + (b - a) * t.clamp(0.0, 1.0)
+}
+
+/// port: ElectricWaterWheel.PowerUpdate — once a second: a turned wheel eases toward its manual
+/// maximum, an unmounted one in water takes flow × alignment, else it eases to 0.
+pub fn power_update(io: &mut Io, id: u64) {
+    traced(io, "ElectricWaterWheel.PowerUpdate", Some(id), Vec::new, |io| {
+        let t = io.clock.time;
+        if t - w(io, id).time_since_power_update < 1.0 {
+            return;
+        }
+        if !w(io, id).fetched_water_info {
+            std::panic::panic_any(format!("{}ElectricWaterWheel.GetWaterInfo outside ServerInit", kind::UNPORTED));
+        }
+        let cur = io.n(id).current_energy;
+        let p = w(io, id).clone();
+        let (mounted, turning) = p.mountable.unwrap_or((false, false));
+        let num = if mounted && turning {
+            let dt = io.clock.delta * p.manual_power_lerp_speed;
+            lerp(cur as f32, p.max_power_generation_from_manual_use as f32, dt).ceil() as i32
+        } else if !mounted && p.is_in_water {
+            let mut n = water_flow_alignment(io, id).abs() * p.max_power_generation_from_water as f32;
+            if !p.is_in_open_water {
+                n *= 0.1;
+            }
+            if p.in_ocean() {
+                n *= p.server_water_speed.abs();
+            } else if !p.in_river() {
+                n = 0.0;
+            }
+            n.clamp(0.0, p.max_power_generation_from_water as f32).ceil() as i32
+        } else {
+            lerp(cur as f32, 0.0, io.clock.delta * 5.0).floor() as i32
+        };
+        let changed = cur != num;
+        io.m(id).current_energy = num;
+        if changed {
+            mark_dirty(io, id);
+            io.send(id, Send::Update);
+        }
+        wm(io, id).time_since_power_update = t;
+    })
+}
+
+/// port: ElectricWaterWheel.WaterUpdate — every 15 s: open water (nothing within 10 m upstream)
+/// runs at full speed, else a tenth; the open ocean scales it by noise.
+pub fn water_update(io: &mut Io, env: &mut dyn Env, id: u64) {
+    traced(io, "ElectricWaterWheel.WaterUpdate", Some(id), Vec::new, |io| {
+        let t = io.clock.time;
+        if t - w(io, id).time_since_water_update < 15.0 {
+            return;
+        }
+        let open = is_in_open_water(io, env, id);
+        let mut speed = if open { 1.0 } else { 0.1 };
+        let p = w(io, id);
+        if p.in_ocean() && !p.in_river() {
+            speed *= env.ocean_noise_speed(id);
+        }
+        let p = wm(io, id);
+        p.is_in_open_water = open;
+        p.server_water_speed = speed;
+        if speed < 1.0 {
+            io.send(id, Send::Update);
+        }
+        wm(io, id).time_since_water_update = t;
+    })
+}
+
+/// port: ElectricWaterWheel.IsInOpenWater
+fn is_in_open_water(io: &mut Io, env: &mut dyn Env, id: u64) -> bool {
+    let p = w(io, id);
+    let d = normalized(p.water_flow_direction);
+    let at = [0, 1, 2].map(|k| p.sample_position[k] - d[k] * 10.0);
+    is_visible(io, env, id, at, 11.0)
+}
+
+/// `Vector3.normalized`.
+pub fn normalized(v: [f32; 3]) -> [f32; 3] {
+    let m = (f64::from(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])).sqrt() as f32;
+    if m > 1e-5 { v.map(|x| x / m) } else { [0.0; 3] }
+}
+
+/// port: ElectricWaterWheel.GetPassthroughAmount — output 0 carries `currentEnergy`.
+pub fn get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {
+    let args = || vec![("outputSlot", crate::trace::int(slot))];
+    traced(io, "ElectricWaterWheel.GetPassthroughAmount", Some(id), args, |io| if slot != 0 { 0 } else { io.n(id).current_energy })
+}
