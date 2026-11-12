@@ -14,7 +14,7 @@
 32 rsf.spawn pb assets/content/vehicles/bikes/pedalbike.prefab -64 -22
 32 rsf.spawn pl1 assets/prefabs/player/player.prefab -65 -22
 32 rsf.spawn tg assets/content/vehicles/boats/tugboat/tugboat.prefab -140 -320 0 23.5
-32 rsf.spawn pl2 assets/prefabs/player/player.prefab -140 -317 0 21
+32 rsf.spawn pl2 assets/prefabs/player/player.prefab -160 -320 0 22
 32 rsf.spawn dp assets/content/vehicles/dpv/dpv.deployed.prefab -100 -300 0 23
 32 rsf.spawn pl3 assets/prefabs/player/player.prefab -100 -302 0 23
 40 rsf.fuel tg 20
