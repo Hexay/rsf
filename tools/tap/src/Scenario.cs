@@ -118,7 +118,7 @@ namespace Rsf.Tap
         }
 
         /// A new stack into a player's inventory (GiveItem), with `customer` a ShopFront's
-        /// customerInventory, else the entity's `inventory` (`Item.MoveToContainer`, slot -1: any).
+        /// customerInventory, `input` a Mailbox's InputContainer, else the entity's `inventory` (`Item.MoveToContainer`, slot -1: any).
         private static void Give(ConsoleSystem.Arg arg)
         {
             var e = Find(arg.GetString(0));
@@ -127,7 +127,8 @@ namespace Rsf.Tap
             var item = ItemManager.Create(def, arg.GetInt(2, 1));
             bool ok;
             if (e is BasePlayer p) ok = p.inventory.GiveItem(item);
-            else if (e is ShopFront sf && arg.GetString(3) == "customer") ok = item.MoveToContainer(sf.customerInventory);            else if (e is IItemContainerEntity ic && ic.inventory != null) ok = item.MoveToContainer(ic.inventory, arg.GetInt(3, -1));
+            else if (e is ShopFront sf && arg.GetString(3) == "customer") ok = item.MoveToContainer(sf.customerInventory);
+            else if (e is Mailbox mb && arg.GetString(3) == "input") ok = item.MoveToContainer(mb.InputContainer);            else if (e is IItemContainerEntity ic && ic.inventory != null) ok = item.MoveToContainer(ic.inventory, arg.GetInt(3, -1));
             else ok = false;
             if (!ok) item.Remove();
             arg.ReplyWith($"rsf.give {arg.GetString(1)} -> {ok}");

@@ -1,5 +1,5 @@
 //! Deployable and electrical `[RPC_Server]` families (switches, lights, signs, phones, media,
-//! games, farming, shops, displays, racks, traps): the call resolves to its declaring class through
+//! games, farming, shops, displays, racks, traps, mailboxes): the call resolves to its declaring class through
 //! surface.json, that declaration's guards run as the generated `OnRpcMessage` runs them, then
 //! the family's port. Status and what is not ported: docs/server/DEPLOYABLES.md.
 
@@ -9,6 +9,7 @@ pub mod display;
 pub mod electric;
 pub mod farm;
 pub mod games;
+pub mod mailbox;
 pub mod media;
 pub mod racks;
 pub mod signs;
@@ -34,6 +35,7 @@ fn handler(key: &str) -> Option<Handler> {
         .or_else(|| display::handler(key))
         .or_else(|| racks::handler(key))
         .or_else(|| traps::handler(key))
+        .or_else(|| mailbox::handler(key))
         .or_else(|| (key == "HackableLockedCrate.RPC_Hack").then_some(crate::loot::hackable::rpc_hack as Handler))
 }
 
@@ -79,6 +81,18 @@ pub fn server_init(world: &mut World, e: Entity) {
     traps::server_init(world, e);
 }
 
+/// `rsf.call` of a trap or mailbox method (`+rsf.scenario`; `first`: the first argument's tagged
+/// entity); the reply, empty for a void method.
+pub fn scenario_call(world: &mut World, e: Entity, method: &str, args: &[String], first: Option<Entity>) -> Option<String> {
+    traps::scenario::call(world, e, method, args, first).or_else(|| mailbox::scenario::call(world, e, method, args, first))
+}
+
+/// `rsf.give <tag> <item> <n> [to]` into a mailbox (`to` = `input`: its InputContainer), a shop
+/// or a storage.
+pub fn scenario_give(world: &mut World, e: Entity, item: &str, n: i32, to: &str) -> bool {
+    mailbox::scenario::give(world, e, item, n, to).unwrap_or_else(|| display::vending_scenario::give(world, e, item, n))
+}
+
 /// The families' part of `Save` (network or disk).
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     electric::save(world, e, info, msg);
@@ -89,6 +103,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     display::save(world, e, info, msg);
     racks::save(world, e, info, msg);
     traps::save(world, e, info, msg);
+    mailbox::save(world, e, msg);
 }
 
 /// A client RPC on a world or held entity; `false` when no family ports it.

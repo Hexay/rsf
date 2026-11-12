@@ -63,9 +63,10 @@ so IO `MarkDirty` queues are not modelled.
 | `media/` | Telephone/MobilePhone (PhoneController call state machine, TelephoneManager numbers via `crate::rand`, directory, saved numbers, names, voicemail stubs; `telephone` snapshot), boomboxes (toggle, radio URL refused, volume), megaphone, microphone stand, instruments (`Client_PlayNote`/`StopNote`) | power (deployed telephones/boomboxes stay unpowered), cassettes and voicemail storage, radio station list, hang-up on destroy |
 | `games/` | SpinnerWheel spin/anyone-spin (decelerating spin, update per frame), RustigeEgg, DartsGameBoard (single/multiplayer, scoring), BaseCardGameEntity, BaseArcadeMachine, FrankensteinTable | pool tables (ball physics), darts multiplayer join on mount, card game rounds |
 | `farm/` | Growable pick/eat/clone/remove-dying (+ `*All`) and PlanterBox saturation (`crate::farming`, docs/server/FARMING.md), ChickenCoop stats, FarmableAnimal rename/pet, Workbench upgrade panel / experiment start / tech-tree multiplier, ResearchTable.DoResearch start/finish, MixingTable.SVSwitch off; repair bench, recipes as guarded no-ops | hatching, experiment/research results, recipes, tech tree, repair costs |
-| `display/` | VendingMachine/NPCVendingMachine/InvisibleVendingMachine on `rsf_deploy::vending` (§ Vending), ShopFront trades, StashContainer.RPC_HideStash, DoorCloser.RPC_Take | MarketTerminal, mailboxes |
+| `display/` | VendingMachine/NPCVendingMachine/InvisibleVendingMachine on `rsf_deploy::vending` (§ Vending), ShopFront trades, StashContainer.RPC_HideStash, DoorCloser.RPC_Take | MarketTerminal |
 | `racks/` | WeaponRack mount/take/take-all/swap/unload/load-ammo, Mannequin poses/swap/ClearEquipping, HitchTrough.Save on `rsf_deploy::racks` (§ Racks) | loot-panel moves into racks, hitching |
 | `traps/` | BearTrap.RPC_Arm, Landmine.RPC_Disarm, ServerInit, invokes, OnAttacked/OnDied, Save on `rsf_deploy::traps` (§ Traps) | the trigger volume, seismic sensors |
+| `mailbox/` | Mailbox/DropBox/ApartmentMailbox RPC_Submit, the full flag, owner panel, PlayerStoppedLooting, ApartmentMailbox.Save on `rsf_deploy::mailbox` (§ Mailboxes) | a visitor's InputContainer session, apartment rooms |
 
 Kicks follow vanilla only where its coverage shows them (`ServerDeleteVoicemail` without a
 voicemail list, `BuyItem` past the order list). `BoomBox.ServerTogglePlay` reads with
@@ -193,6 +194,37 @@ only). Server side `deployable/traps/`: `with_trap` builds the model from flags 
 - Deferred: the `BaseTrapTrigger` volume (nothing enters a trap on its own; ObjectEntered/OnEmpty
   run only from `+rsf.scenario`), `SeismicSensor.Notify`, `Landmine.OnGroundMissing`, pickup
   (`CanCompletePickup` is `base::pickup`'s).
+
+## Mailboxes (`crates/rsf-deploy` `mailbox`)
+
+Engine-free port of Mailbox (+DropBox, ApartmentMailbox): `PlayerIsOwner` (Mailbox: `CanBuild`;
+DropBox: `PlayerBehind` = behind the box with line of sight from the eyes to `EyePoint`, mask
+2162688; ApartmentMailbox: its `Room`'s auth, none outside an apartment), `RPC_Submit` (refused
+while `IsFull`) → `SubmitInputItems` (each input item the inventory takes, the drop sound, a
+non-owner's sets `On` and a note gives `SEND_MAIL`), `OnItemAddedOrRemoved` → `MarkFull`
+(`Reserved1` = `shouldMarkAsFull` and no free slot) for both containers, `ItemFilter`
+(`allowedItems`), `PlayerStoppedLooting` (auto-submit, a full box drops slot 0, `Open` off, an
+owner's clears `On`), `PlayerOpenLoot` (the owner's `ownerPanel`), `CanOpenLootPanel`. Server side
+`deployable/mailbox/`: no component (flags and the two containers are the state: `LootInventory`,
+`base::mailbox::MailboxInput`); hooks in `loot::panel` (open, close), `loot::deposit` and
+`base::storage::after_take` (added/removed). `InputSlotCount` and the panel/sound fields come from
+entities.json; DropBox's `EyePoint` (0, 0, −0.5) is the vectors' recorded position (no child
+transforms in truth).
+
+- Vectors: `data/vector-probes/mailbox.toml` + `data/scenarios/mailbox.txt`; capture
+  `SYSTEM=mailbox FRAMES=320 tools/vectors-run.sh`. RPC_Submit reads only `msg.player`: the
+  scenario calls it with a player tag; `rsf.give <box> <item> <n> input` fills the InputContainer
+  (both sides). RPC_Submit vectors whose owner check is nested under SubmitInputItems skip.
+- World check (2026-11-12, lockstep, `rsf.end` at 300): the three boxes' flags (mb1 full, ap On,
+  db Open after the owner's PlayerOpenLoot), inventory and InputContainer contents and slots equal
+  vanilla's; the full box's dropped note is a world item on both sides (unpaired: its id follows
+  the item uids). Differ: item and container uids (id allocation), ap's empty
+  `decayEntity` (vanilla saves one; ours spawns the apartment prefab without), bot
+  health/metabolism/flags, spawn heights (ulps).
+- Deferred: a visitor's session on the InputContainer (`AddContainers`: the loot session holds one
+  `LootInventory`, so a visitor's open — `panelName`, refused when full — shows the inventory;
+  refusing it outright lost RPC_OpenLootPanel in regress `estvel-tickdt`), ApartmentRoom auth and `roomId`,
+  `ApartmentMailbox.Load` of `roomNumber`, `twitch_dropbox` specifics.
 
 ## Replays (2026-10-30, branch on master 662b164)
 

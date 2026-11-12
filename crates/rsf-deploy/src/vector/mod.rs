@@ -3,6 +3,7 @@
 mod bag;
 mod doors;
 mod item_info;
+mod mailbox;
 mod mannequin;
 mod oracle;
 mod ovens;
@@ -32,6 +33,7 @@ impl Port for DeployPort {
             .or_else(|| mannequin::run(v, probed))
             .or_else(|| ovens::run(v, probed))
             .or_else(|| traps::run(v, probed))
+            .or_else(|| mailbox::run(v, probed))
     }
 
     fn ignored(&self, _ty: &str, field: &str) -> bool {

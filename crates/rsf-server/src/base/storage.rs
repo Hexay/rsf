@@ -140,9 +140,12 @@ pub fn taken_out(world: &World, src: Entity, item: &mut Item, split: bool) {
     }
 }
 
-/// After `item` (as it was in the oven) left it: `whole` — OnItemAddedOrRemoved(false); a part
-/// split off — OnItemRemovedFromStack's visual food count.
+/// After `item` left a looted container: `whole` — OnItemAddedOrRemoved(false) (a mailbox's full
+/// flag, an oven's); a part split off — an oven's OnItemRemovedFromStack visual food count.
 pub fn after_take(world: &mut World, src: Entity, item: &Item, whole: bool) {
+    if whole {
+        crate::deployable::mailbox::on_item_added_or_removed(world, src, false);
+    }
     if oven::fields(world, src).is_some() {
         cook::on_taken(world, src, item, whole);
     }

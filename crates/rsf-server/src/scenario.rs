@@ -77,7 +77,7 @@ fn run(world: &mut World, cmd: &str) -> String {
             Some(e) => {
                 let n = a(3).parse().unwrap_or(1);
                 let ok = crate::base::oven_scenario::give(world, e, a(2), n, a(4).parse().unwrap_or(-1))
-                    .unwrap_or_else(|| crate::deployable::display::vending_scenario::give(world, e, a(2), n));
+                    .unwrap_or_else(|| crate::deployable::scenario_give(world, e, a(2), n, a(4)));
                 format!("rsf.give {} -> {}", a(2), if ok { "True" } else { "False" })
             }
             None => format!("rsf.give: no {}/{}", a(1), a(2)),
@@ -243,7 +243,7 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
     if let Some(reply) = crate::deployable::signs::scenario::call(world, e, method, player) {
         return format!("rsf.call {method} -> {reply}");
     }
-    if let Some(reply) = crate::deployable::traps::scenario::call(world, e, method, args, player) {
+    if let Some(reply) = crate::deployable::scenario_call(world, e, method, args, player) {
         return if reply.is_empty() { format!("rsf.call {method}") } else { format!("rsf.call {method} -> {reply}") };
     }
     let second = args.get(1).and_then(|t| find(world, t));
