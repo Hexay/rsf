@@ -67,8 +67,8 @@ pub fn tokens(world: &World, e: Entity, h: &PatrolHeli) -> String {
         ("lastDamageTime", f(h.last_damage_time)),
         ("spawnTime", f(h.spawn_time)),
         ("_targetList", h.targets.len().to_string()),
-        ("dangerZones", "0".into()),
-        ("noGoZones", "0".into()),
+        ("dangerZones", h.zones.danger.len().to_string()),
+        ("noGoZones", h.zones.no_go.len().to_string()),
         ("reachedSpinoutLocation", b(h.reached_spinout_location)),
         ("deathTimeout", f(h.death_timeout)),
         ("didImpact", b(h.did_impact)),
@@ -76,9 +76,7 @@ pub fn tokens(world: &World, e: Entity, h: &PatrolHeli) -> String {
         ("leftTubeFiredLast", b(h.left_tube_fired_last)),
     ];
     let health = crate::combat::state::health(world, e);
-    let weak = crate::events::raw_field(world, e, "weakspots")
-        .and_then(|w| w.as_array().map(|a| a.iter().filter_map(|s| s.get("health")?.as_f64()).map(|x| f(x as f32)).collect::<Vec<_>>().join(",")))
-        .unwrap_or_default();
+    let weak = h.weakspots.iter().map(|w| f(w.health)).collect::<Vec<_>>().join(",");
     let id = |e: Option<Entity>| e.and_then(|e| world.get::<crate::entity::Networkable>(e)).map_or(0, |n| n.id.0);
     let gun = |p: &str, g: &super::guns::Gun| {
         format!(

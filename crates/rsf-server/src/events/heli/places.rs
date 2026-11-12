@@ -109,11 +109,21 @@ pub fn generate_random_destination(world: &mut World, h: &mut PatrolHeli, force_
     over_monument(world, mons[i].position, 45.0)
 }
 
-/// port: PatrolHelicopterAI.FindValidDestination — the first of 5 outside every no-go zone.
+/// port: PatrolHelicopterAI.FindValidDestination — the first of 5 outside every no-go zone, else
+/// a monument (the no-go zones cleared when it is in one too).
 #[crate::probe::hit]
 fn find_valid_destination(world: &mut World, h: &mut PatrolHeli) -> PVec3 {
-    // no-go zones come from damage (not ported): the first try always passes
-    generate_random_destination(world, h, false)
+    for _ in 0..5 {
+        let v = generate_random_destination(world, h, false);
+        if !super::zones::in_no_go(h, v) {
+            return v;
+        }
+    }
+    let v = generate_random_destination(world, h, true);
+    if super::zones::in_no_go(h, v) {
+        h.zones.no_go.clear();
+    }
+    v
 }
 
 /// port: PatrolHelicopterAI.GetRandomPatrolDestination — after a flee, 65–130 m toward it.

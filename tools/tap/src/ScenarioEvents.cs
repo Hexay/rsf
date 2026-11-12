@@ -16,7 +16,7 @@ namespace Rsf.Tap
         private static readonly string[] Types =
         {
             "CargoPlane", "SupplyDrop", "SupplySignal", "PatrolHelicopter", "LockedByEntCrate", "HelicopterDebris", "FireBall",
-            "BasePlayer",
+            "BasePlayer", "TimedExplosive", "FlameExplosive", "BoxStorage",
         };
 
         private static uint Bits(float f) => BitConverter.ToUInt32(BitConverter.GetBytes(f), 0);
@@ -54,6 +54,9 @@ namespace Rsf.Tap
                         break;
                     case BasePlayer pl:
                         extra = $"0x{Bits(pl.health):x8} {(int)pl.lifestate}";
+                        break;
+                    case BoxStorage b:
+                        extra = $"0x{Bits(b.health):x8}";
                         break;
                 }
                 Debug.Log($"[rsf-tap] ev {e.net.ID.Value} {e.GetType().Name} {Hex(e.transform.position)} 0x{Bits(r.x):x8} 0x{Bits(r.y):x8} 0x{Bits(r.z):x8} 0x{Bits(r.w):x8} {(int)e.flags} {extra}");

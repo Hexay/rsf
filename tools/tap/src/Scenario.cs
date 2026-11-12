@@ -86,6 +86,7 @@ namespace Rsf.Tap
             add(Cmd("dumpev", "", ScenarioEvents.Dump));
             add(Cmd("give", "<tag> <shortname> <amount> [slot|customer]", Give));
             add(Cmd("auth", "<turret> <player tag>", Auth));
+            add(Cmd("hit", "<tag> <attacker> <amount> <DamageType> [bone]", ScenarioHit.Hit));
         }
 
         /// The player's userID into the turret's `authorizedPlayers` (AddSelfAuthorize without
@@ -287,7 +288,7 @@ namespace Rsf.Tap
             return (e as StorageContainer)?.inventory?.GetSlot(slot);
         }
 
-        private static BaseEntity Find(string tag)
+        internal static BaseEntity Find(string tag)
         {
             if (tag.StartsWith("#", StringComparison.Ordinal) && ulong.TryParse(tag.Substring(1), out var id))
                 return BaseNetworkable.serverEntities.Find(new NetworkableId(id)) as BaseEntity;

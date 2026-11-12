@@ -11,7 +11,7 @@ store; `math::unity`).
   serialized fields (floats as hex), the muzzle / rocket tube / rotor pose chains, the server gib
   pieces (`gibs`) and `PatrolHelicopter`'s fields (`heli`). truth `monuments.json` (+ type, tier,
   safe zone, `allowPatrolHeliCrash`, position bits): destinations and crash sites.
-- `patrolhelicopter.*` convars: `heli::Convars`.
+- `heli.*` convars (`[Factory("heli")]`): `heli::Convars` (`convars.rs`).
 
 ## Ported
 
@@ -39,10 +39,22 @@ store; `math::unity`).
   muzzle chain under the animated rotor pivot; `FireGun`: a 2° cone (`bulletAccuracy`) from 2 m
   past the muzzle, 300 m trace, `bulletDamage × bulletDamageScale` via `OnAttacked`, a flesh
   impact on players, `FireGun(left, end)` RPC.
-- Not ported: strafe/rockets/napalm (a lost gun target logs `State_Strafe_Enter not ported`),
-  flee and danger/no-go zones (fed by player damage: `OtherDamaged`, `WeakspotDamaged`,
-  `WasAttacked`), safe zones/deep sea in the target filters, the `helicopter` save msg / map
-  marker, the lock fireball's parenting (spawned at the crate), `deepsea.enabled 0`.
+- `strafe.rs`: `StartStrafe` (a gun target lost 6 s, or the top danger zone's player in
+  `UpdateTargetList`; napalm = `!ValidRocketTarget` or the 0.75 roll), `State_Strafe_*`,
+  `State_OrbitStrafe_*`, `RefreshTargetPosition`, `CanSeeForStrafe`, `FireRocket` (tube chain
+  under the rotor pivot, 3.9–4.1° cone, `launcher::launch` → `ServerProjectile`; a rocket keeps
+  its `LookRotation` quaternion: `StoredRotation`).
+- `zones.rs`: `DangerZone`s, `UpdateDangerZones`/`UpdateNoGoZones`, `FindTargetWithZones` (patrol
+  orbits the top zone). `hits.rs`: `PatrolHelicopter.Hurt` (weakspots by hit bone, their
+  destruction, `OtherDamaged`/`WeakspotDamaged`), `OnAttacked` → `WasAttacked`. `flee.rs`:
+  `NoGoZoneAdded` → `State_Flee_*` (flares, flee marker, restricted patrol), `TryMove`.
+  `save.rs`: the `helicopter` save message.
+- Target filters: no-go zones and `DeepSeaManager.DeepSeaBounds` (static: centre (−5900, 0, 0),
+  size 4000).
+- Not ported: safe zones in the target filters (ours has no `TriggerSafeZone` volumes: needs
+  monument trigger data from a bigmap truth dump), a zone's parent entity, `CreateMapMarker`, the
+  `FleeMarkerId` syncvar, `SeekerTarget`, the lock fireball's parenting (spawned at the crate),
+  `deepsea.enabled 0`. Orbit strafe is ported but no capture exercises it yet.
 
 ## Physics
 
@@ -66,6 +78,16 @@ store; `math::unity`).
     oracle. Dump 49 on is downstream (h1 then skims the sea).
   - Guns check dump 2: `TerrainPushback`'s cast near land, pushVec.y 1 ulp; then pos.y drifts.
     Targets, bursts, damage and the bot's death match.
+  - Strafe check (77/314): every heli diff is that drift (≤ 0.1 mm) plus `strafe_target_position`
+    from `RefreshTargetPosition`'s `GetGroundInfo` (vanilla x 130.0000153, y 16 ulp; not
+    oracle-checked); the rockets inherit ulps from both. States, rocket count/timing/paths and
+    the bot's death match. Open: the cover box dies in rocket 3's frame in vanilla (ours: 173
+    raw → 118 damage of its 300, dead one rocket later; one dump).
+  - Flee check (240/482): states, zones, weakspots, flee, flares, the napalm strafe and fireball
+    counts match; diffs are pose drift (≤ 6 cm early, mm later), so targets/gun times one frame
+    apart. Origin: flee f50 `TerrainPushback`'s destination cast hits a harbor World mesh at
+    14.105 m in ours and the 4.1.2 oracle (`--cast "42c801f6 418abd12 42702c83 3f6c3f69
+    3e151298 beb6952b 40a00000 42c30000 00a10000"`); vanilla's push implies ~0.2 m farther.
 - Localizing a drift: a scenario `rsf.dumpev` every frame around the first differing dump (e.g.
   `2401-2600/1`), captured and replayed alike, names the first frame and field.
 
@@ -80,5 +102,10 @@ store; `math::unity`).
   out/heli/guns1/server.log): data/scenarios/patrolheli-guns.txt (one heli, a bot with an AK in
   its sight; capture line in the file, probes `patrolheli-guns.toml`). Player lines carry health
   bits and lifestate; net ids in targets/gun tokens compare as labels.
+- Strafe / flee world checks (`patrolheli_strafe_matches_vanilla`, `RSF_HELI_STRAFE`, default
+  out/heli/strafe2; `patrolheli_flee_matches_vanilla`, `RSF_HELI_FLEE`, out/heli/flee2):
+  data/scenarios/patrolheli-strafe.txt (guns off, a box hides the bot), patrolheli-flee.txt
+  (`rsf.hit`: `OnAttacked` from a bot onto a hit bone). Rockets, napalm and boxes are dumped.
+  Projectiles step on lockstep's `fixedTime` grid (`body_pins::next_fixed_step`).
 - Census: `ListEx.GetRandom` is inlined into its caller; `onUnitSphere` = 2 draws
   (`rand::on_unit_sphere`).

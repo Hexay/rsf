@@ -5,7 +5,7 @@ use bevy_ecs::prelude::*;
 use rsf_physics::{Vec3 as PVec3, v3};
 
 use super::flight::{at_destination, distance, distance_2d, set_target_destination, throttle_for_distance};
-use super::{PatrolHeli, State, places, realtime};
+use super::{PatrolHeli, State, places, realtime, strafe};
 use crate::math::mathf;
 use crate::math::unity;
 
@@ -19,10 +19,13 @@ pub fn exit_current_state(world: &mut World, h: &mut PatrolHeli) {
     if h.is_retiring || h.is_dead {
         return;
     }
-    if h.state == State::Orbit {
-        orbit_leave(h);
+    match h.state {
+        State::Orbit => orbit_leave(h),
+        State::Strafe => strafe::strafe_leave(world, h),
+        State::OrbitStrafe => strafe::orbit_strafe_leave(world, h),
+        State::Flee => super::flee::flee_leave(world, h),
+        _ => {}
     }
-    let _ = world;
     h.state = State::Idle;
 }
 
@@ -60,7 +63,7 @@ pub fn retire(world: &mut World, h: &mut PatrolHeli, e: Entity) {
 
 /// port: PatrolHelicopterAI.AIThink
 #[crate::probe::hit]
-pub fn think(world: &mut World, h: &mut PatrolHeli) {
+pub fn think(world: &mut World, e: Entity, h: &mut PatrolHeli) {
     let time = realtime(world);
     let passed = time - h.last_think_time;
     h.last_think_time = time;
@@ -68,9 +71,10 @@ pub fn think(world: &mut World, h: &mut PatrolHeli) {
         State::Move | State::Flee => update_move(world, h),
         State::Orbit => orbit_update(world, h, passed, 1.0, true),
         State::Patrol => patrol_think(world, h),
+        State::Strafe => strafe::strafe_think(world, e, h),
+        State::OrbitStrafe => strafe::orbit_strafe_think(world, e, h, passed),
         State::Death => h.natural_death = super::death::death_think(world, h),
-        State::Idle | State::Strafe | State::OrbitStrafe => {
-            // State_Idle_Think (strafe: not ported, it idles back to patrol)
+        State::Idle => {
             exit_current_state(world, h);
             patrol_enter(world, h);
         }
@@ -81,9 +85,7 @@ pub fn think(world: &mut World, h: &mut PatrolHeli) {
 #[crate::probe::hit]
 pub fn move_enter(world: &mut World, h: &mut PatrolHeli, to: PVec3) {
     h.state = State::Move;
-    h.destination_min_dist = 10.0;
-    set_target_destination(world, h, to, 5.0, 30.0);
-    h.target_throttle_speed = throttle_for_distance(distance(h.pos, h.destination));
+    super::flee::try_move(world, h, to);
 }
 
 /// port: PatrolHelicopterAI.UpdateMove (Move/Flee think) — idle on arrival.
@@ -107,8 +109,7 @@ pub fn patrol_enter(world: &mut World, h: &mut PatrolHeli) {
 }
 
 /// port: PatrolHelicopterAI.State_Patrol_Think — half throttle until 25 m out, orbit on arrival;
-/// no targets: the interest zone follows the heli. With targets it orbits one only in a danger
-/// zone (none here: zones come from player damage), so it keeps the zone.
+/// no targets: the interest zone follows the heli; else it orbits the target in the top danger zone.
 #[crate::probe::hit]
 fn patrol_think(world: &mut World, h: &mut PatrolHeli) {
     let num = distance_2d(h.pos, h.destination);
@@ -121,6 +122,12 @@ fn patrol_think(world: &mut World, h: &mut PatrolHeli) {
     }
     if h.targets.is_empty() {
         h.interest_zone_origin = h.pos;
+    } else if let Some(v) = super::zones::find_target_with_zones(world, h) {
+        // OrbitInterestZone
+        h.interest_zone_origin = v;
+        exit_current_state(world, h);
+        h.max_orbit_duration = 10.0;
+        orbit_enter(world, h, 80.0);
     }
 }
 
@@ -140,7 +147,7 @@ fn orbit_leave(h: &mut PatrolHeli) {
     clear_aim_target(h);
 }
 
-fn clear_aim_target(h: &mut PatrolHeli) {
+pub(super) fn clear_aim_target(h: &mut PatrolHeli) {
     h.has_aim_target = false;
     h.aim_target = PVec3::ZERO;
 }
@@ -157,7 +164,7 @@ fn orbit_position(h: &PatrolHeli, rate: f32) -> PVec3 {
 
 /// port: PatrolHelicopterAI.OrbitInit
 #[crate::probe::hit]
-fn orbit_init(world: &mut World, h: &mut PatrolHeli, orbit_distance: f32, min_dist_facing: f32) {
+pub(super) fn orbit_init(world: &mut World, h: &mut PatrolHeli, orbit_distance: f32, min_dist_facing: f32) {
     h.orbit_points_reached = 0;
     h.breaking_orbit = false;
     h.has_entered_orbit = false;
@@ -177,7 +184,7 @@ fn orbit_init(world: &mut World, h: &mut PatrolHeli, orbit_distance: f32, min_di
 /// port: PatrolHelicopterAI.OrbitUpdate — circle at half speed; break off after 15 points
 /// without targets, or after the orbit's time.
 #[crate::probe::hit]
-fn orbit_update(world: &mut World, h: &mut PatrolHeli, passed: f32, min_dist_facing: f32, can_break: bool) {
+pub(super) fn orbit_update(world: &mut World, h: &mut PatrolHeli, passed: f32, min_dist_facing: f32, can_break: bool) {
     if h.breaking_orbit {
         if at_destination(h) {
             exit_current_state(world, h);

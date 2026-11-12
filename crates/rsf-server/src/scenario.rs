@@ -1,8 +1,7 @@
 //! `+rsf.scenario <file>`: tools/tap Scenario.cs's directed scenarios on ours — lines
 //! `<frame> <command>` run that many sim frames after boot (`+rsf.lockstep` makes a frame vanilla
-//! det mode's), console commands or the scenario helpers: `rsf.spawn`, `rsf.plant` (Spawn, then
-//! SetParent), `rsf.set`/`rsf.call` for the members their scenarios use (farming, deployables,
-//! an explosive's `SetFuse`/`Explode`), `rsf.give`, `rsf.tag`, `rsf.dumpev` (`events::dump`), and
+//! det mode's), console commands or the scenario helpers: `rsf.spawn`, `rsf.plant`, `rsf.set`/`rsf.call`
+//! (the members scenarios use), `rsf.give`, `rsf.tag`, `rsf.hit`, `rsf.dumpev` (`events::dump`),
 //! `rsf.end` (save to `+rsf.persist`, exit). Replies log as vanilla's `[rsf-tap] scenario` lines.
 
 use std::collections::HashMap;
@@ -84,10 +83,11 @@ fn run(world: &mut World, cmd: &str) -> String {
         },
         "rsf.dumpev" => format!("rsf.dumpev {}", crate::events::dump::dump(world)),
         "rsf.tag" => tag(world, a(1), a(2)),
+        "rsf.hit" => crate::combat::hit::scenario_hit(world, find(world, a(1)), find(world, a(2)), num(3), a(4), a(5)),
         "rsf.end" => {
             let saved = crate::persist::save_now(world);
             tracing::info!("scenario end: saved {saved}");
-            std::process::exit(if saved { 0 } else { 1 });
+            std::process::exit(i32::from(!saved));
         }
         _ => crate::console::run_server(world, cmd).unwrap_or_default(),
     }

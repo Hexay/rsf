@@ -1,0 +1,27 @@
+# Patrol heli danger zones and flee (data/scenarios/patrolheli-flee.txt): call records to read
+# beside ours' event world check.
+
+[[probe]]
+fn = "PatrolHelicopterAI.UpdateDangerZones"
+cap = 20
+
+[[probe]]
+fn = "PatrolHelicopterAI.State_Flee_Enter"
+cap = 5
+
+[[probe]]
+fn = "PatrolHelicopterAI.StartStrafe"
+cap = 10
+
+[[probe]]
+fn = "PatrolHelicopterAI.FireRocket"
+cap = 60
+
+[[probe]]
+fn = "PatrolHelicopterAI.GetAppropriatePosition"
+cap = 40
+ret = true
+
+[[probe]]
+fn = "Rust.Water5.OceanSimulation.GetHeight"
+ret = true

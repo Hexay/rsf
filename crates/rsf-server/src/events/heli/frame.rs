@@ -50,7 +50,7 @@ fn tick(world: &mut World, e: Entity, h: &mut PatrolHeli) {
     let time = crate::determinism::start::time(world);
     let dt = world.resource::<crate::sim::SimTime>().delta;
     anim::update(&world.resource::<data::HeliData>().params.anim, h, time, dt);
-    states::think(world, h);
+    states::think(world, e, h);
     guns::do_machine_guns(world, e, h);
     if (f64::from(time) - f64::from(h.restricted_since)) as f32 > 240.0 && h.restricted_patrol_size {
         h.restricted_patrol_size = false;

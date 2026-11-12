@@ -140,6 +140,15 @@ pub fn is_building_authed_at(world: &World, player: Entity, obb: &Obb) -> bool {
     privilege_at(world, obb, None).is_some_and(|p| privilege_can_build(world, p, player))
 }
 
+/// port: BasePlayer.IsNearEnemyBase(bool cached) — a cupboard over the player it isn't authed on
+/// that anyone is; no vehicle or entity privilege.
+#[crate::probe::hit]
+pub fn is_near_enemy_base(world: &World, player: Entity) -> bool {
+    let Some(p) = player_obb(world, player).and_then(|o| privilege_at(world, &o, None)) else { return false };
+    let userid = world.get::<Player>(player).map_or(0, |p| p.userid);
+    world.get::<Privilege>(p).is_some_and(|c| !c.is_authed(userid) && c.any_authed())
+}
+
 /// port: BasePlayer.CanPlaceBuildingPrivilege(position, rotation, bounds) — no cupboard there.
 #[crate::probe::hit]
 pub fn can_place_building_privilege(world: &World, obb: &Obb) -> bool {

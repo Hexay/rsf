@@ -1,0 +1,47 @@
+# Patrol heli strafe and rockets (data/scenarios/patrolheli-strafe.txt): call records to read beside
+# ours' event world check.
+
+[[probe]]
+fn = "PatrolHelicopterAI.PlayerVisible"
+cap = 60
+ret = true
+
+[[probe]]
+fn = "PatrolHelicopterAI.StartStrafe"
+cap = 10
+
+[[probe]]
+fn = "PatrolHelicopterAI.CanSeeForStrafe"
+cap = 100
+ret = true
+
+[[probe]]
+fn = "PatrolHelicopterAI.FireRocket"
+cap = 60
+
+[[probe]]
+fn = "PatrolHelicopterAI.State_OrbitStrafe_Enter"
+cap = 10
+
+[[probe]]
+fn = "AimConeUtil.GetModifiedAimConeDirection"
+cap = 100
+ret = true
+
+[[probe]]
+fn = "ServerProjectile.InitializeVelocity"
+cap = 60
+
+[[probe]]
+fn = "HelicopterTurret.UpdateTargetFromList"
+cap = 40
+ret = true
+
+[[probe]]
+fn = "PatrolHelicopterAI.GetAppropriatePosition"
+cap = 40
+ret = true
+
+[[probe]]
+fn = "Rust.Water5.OceanSimulation.GetHeight"
+ret = true
