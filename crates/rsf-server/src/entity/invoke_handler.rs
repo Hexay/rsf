@@ -261,7 +261,7 @@ fn remove_expired(world: &mut World) {
 /// The action: ours' port where there is one; the rest are cadence only (`determinism::start`).
 fn run(world: &mut World, a: InvokeAction) {
     let e = a.key.sender;
-    if crate::spawn_group::run(world, a.key.method, e) {
+    if crate::spawn_group::run(world, a.key.method, e) || crate::events::cargo::run_method(world, e, a.key.method) {
         return;
     }
     match a.key.method {

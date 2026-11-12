@@ -1,0 +1,32 @@
+# Cargo ship (data/scenarios/cargoship.txt): call records to read beside ours' event world check.
+
+[[probe]]
+fn = "TerrainMeta.RandomPointOffshore"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "WaterLevel.GetWaterSurface"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "CargoShip.GetClosestNodeToUs"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "CargoShip.SpawnCrate"
+cap = 60
+
+[[probe]]
+fn = "CargoShip.OnArrivedAtHarbor"
+cap = 10
+
+[[probe]]
+fn = "CargoShip.StartEgress"
+cap = 10
+
+[[probe]]
+fn = "CargoShip.HandleNodeArrival"
+cap = 60

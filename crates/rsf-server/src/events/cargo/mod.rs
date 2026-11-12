@@ -1,0 +1,190 @@
+//! The cargo ship (`CargoShip`, docs/server/EVENTS.md § Cargo ship): spawned offshore by the
+//! `event_cargoship` event, it walks `TerrainMeta.Path.OceanPatrolFar` backwards by moving its
+//! transform each fixed step (no PhysX), docks once at each harbor, spawns its loot rounds and
+//! egresses. Float maths follows Mono (wide within a statement, narrowed per store: `math::unity`).
+
+mod convars;
+pub mod data;
+pub mod dump;
+mod harbor;
+mod loot;
+mod movement;
+mod save;
+mod timers;
+
+pub use convars::Convars;
+pub use movement::fixed_update;
+pub use save::save;
+pub use timers::{Timer, run_method, run_timer};
+
+use bevy_ecs::prelude::*;
+use rsf_physics::{Quat, Vec3 as PVec3, v3};
+
+use crate::math::unity::transform::{inverse_transform_point, local, world_position};
+use timers::{cancel, repeating, timer};
+
+/// CargoShip's runtime fields (vanilla names in the dump: `events::cargo::dump`).
+#[derive(Component, Debug, Clone)]
+pub struct CargoShip {
+    pub pos: PVec3,
+    pub rot: Quat,
+    pub target_node: i32,
+    pub layout: u32,
+    /// `currentHarborApproachNode`
+    pub harbor_node: i32,
+    pub harbor_index: i32,
+    /// `isDoingHarborApproach`
+    pub approaching: bool,
+    pub dock_count: i32,
+    pub look_ahead: bool,
+    pub lifetime: f32,
+    pub velocity: PVec3,
+    pub throttle: f32,
+    pub turn_speed: f32,
+    pub turn_scale: f32,
+    pub loot_rounds_passed: i32,
+    pub horn_count: i32,
+    pub radiation: f32,
+    pub egressing: bool,
+    pub last_speed: f32,
+    /// `availableCrateSpawnIndices`
+    pub crate_slots: Vec<usize>,
+}
+
+impl CargoShip {
+    fn new(pos: PVec3, rot: Quat, layout: u32, slots: usize) -> Self {
+        Self {
+            pos,
+            rot,
+            target_node: -1,
+            layout,
+            harbor_node: 0,
+            harbor_index: 0,
+            approaching: false,
+            dock_count: 0,
+            look_ahead: false,
+            lifetime: 0.0,
+            velocity: PVec3::ZERO,
+            throttle: 0.0,
+            turn_speed: 0.0,
+            turn_scale: 0.0,
+            loot_rounds_passed: 0,
+            horn_count: 0,
+            radiation: 0.0,
+            egressing: false,
+            last_speed: 0.3,
+            crate_slots: (0..slots).collect(),
+        }
+    }
+}
+
+pub fn install(world: &mut World) {
+    data::install(world);
+    world.init_resource::<Convars>();
+}
+
+/// port: WaterLevel.GetWaterSurface(pos, waves: false, volumes: false) — the water map, raised
+/// to the ocean (level 0) over Ocean | Oceanside topology.
+#[crate::probe::hit]
+pub fn water_surface(world: &World, p: PVec3) -> f32 {
+    let Some(l) = world.get_resource::<crate::world::layers::TerrainLayers>() else { return 0.0 };
+    let level = l.water.as_ref().map_or(crate::world::height::TERRAIN_Y, |m| m.water_height(p.x, p.z));
+    let ocean = l.topology.topology(l.normalize(p.x), l.normalize(p.z)) & 384 != 0;
+    if level < 0.0 && ocean { level.max(0.0) } else { level }
+}
+
+/// port: CargoShip.TriggeredEventSpawn — before `Spawn`: offshore at the water surface; with the
+/// event off, `DelayedDestroy` in 1 s. CalculateHarborApproachNodes is truth's (`data`).
+#[crate::probe::hit]
+pub fn triggered_event_spawn(world: &mut World, e: Entity) {
+    if !super::is(world, e, "CargoShip") {
+        return;
+    }
+    let mut p = super::heli::places::random_point_offshore(world);
+    p.y = water_surface(world, p);
+    if let Some(mut tf) = world.get_mut::<crate::entity::Transform>(e) {
+        tf.position = p.into();
+    }
+    let c = *world.resource::<Convars>();
+    if !c.event_enabled || c.event_duration_minutes == 0.0 {
+        timer(world, e, Timer::DelayedDestroy, 1.0);
+    }
+}
+
+/// port: CargoShip.Spawn (the layout draw) + CargoShip.ServerInit — FindInitialNode in 2 s, the
+/// hull set on the water line, the crate slots, StartEgress when docking is done, the loot rounds.
+/// SpawnSubEntities and CreateMapMarker are children.json's; BuildingCheck is not ported.
+#[crate::probe::hit]
+pub fn server_init(world: &mut World, e: Entity) {
+    if !super::is(world, e, "CargoShip") || world.get::<CargoShip>(e).is_some() {
+        return;
+    }
+    let layouts = world.resource::<data::CargoData>().layouts;
+    let layout = crate::rand::range_int(world, "CargoShip.Spawn", 0, layouts) as u32;
+    timer(world, e, Timer::FindInitialNode, 2.0);
+    let pos = crate::entity::bounds::position(world, e).unwrap_or_default();
+    let rot = crate::entity::bounds::rotation_of(world, e);
+    let root = local(pos, rot);
+    let d = world.resource::<data::CargoData>();
+    let chain: Vec<_> = std::iter::once(root).chain(d.water_line.iter().copied()).collect();
+    let line = inverse_transform_point(&[root], world_position(&chain));
+    let slots = d.crate_spawns.len();
+    let surface = water_surface(world, pos);
+    let pos = v3(pos.x, surface - line.y, pos.z);
+    let s = CargoShip::new(pos, root.rotation, layout, slots);
+    movement::write_pose(world, e, &s);
+    if harbor::finished_docking(world, &s) {
+        let at = loot::event_time_remaining(world, &s).max(120.0);
+        timer(world, e, Timer::StartEgress, at);
+    }
+    world.entity_mut(e).insert(s);
+    let spacing = world.resource::<Convars>().loot_round_spacing_minutes;
+    repeating(world, e, Timer::RespawnLoot, 10.0, (60.0 * f64::from(spacing)) as f32);
+    let tick = world.resource::<crate::truth::Prefabs>().get(world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.prefab_id)).and_then(|p| p.position_tick);
+    if let Some((rate, fixed)) = tick {
+        crate::item_physics::net_position::start_with(world, e, rate, fixed);
+    }
+}
+
+/// An invoke's action.
+fn run(world: &mut World, e: Entity, t: Timer) {
+    match t {
+        Timer::FindInitialNode => movement::find_initial_node(world, e),
+        Timer::StartEgress => loot::start_egress(world, e),
+        Timer::DelayedDestroy => crate::entity::kill::kill(world, e),
+        Timer::RespawnLoot => loot::respawn_loot_tick(world, e),
+        Timer::PlayHorn => harbor::play_horn(world, e),
+        Timer::UpdateRadiation => loot::update_radiation(world, e),
+        Timer::LeaveHarbor => harbor::leave_harbor(world, e),
+        Timer::PreHarborLeaveHorn => harbor::play_horn(world, e),
+    }
+}
+
+/// `f` on the ship's state, then its pose written back to the transform.
+fn with_ship<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut World, &mut CargoShip) -> R) -> Option<R> {
+    let mut s = world.get::<CargoShip>(e)?.clone();
+    let r = f(world, &mut s);
+    if world.get_entity(e).is_ok() {
+        movement::write_pose(world, e, &s);
+        world.entity_mut(e).insert(s);
+    }
+    Some(r)
+}
+
+/// port: CargoShip.egress (`cargoship.egress`) — StartEgress on every ship not egressing.
+#[crate::probe::hit]
+pub fn egress_command(world: &mut World, _arg: &crate::console::Arg) -> String {
+    let ships: Vec<Entity> = world.query::<(Entity, &CargoShip)>().iter(world).filter(|(_, s)| !s.egressing).map(|(e, _)| e).collect();
+    for e in ships {
+        loot::start_egress(world, e);
+    }
+    String::new()
+}
+
+/// `rsf.call` on a ship: `TriggeredEventSpawnDockingTest <harbor index>`.
+pub fn scenario_call(world: &mut World, e: Entity, method: &str, args: &[String]) -> bool {
+    match method {
+        "TriggeredEventSpawnDockingTest" => args.first().and_then(|a| a.parse().ok()).is_some_and(|i| harbor::docking_test(world, e, i)),
+        _ => false,
+    }
+}
