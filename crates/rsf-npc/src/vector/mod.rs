@@ -1,8 +1,10 @@
 //! The rsf-vectors `Port` for Gen1 brains: `HumanNPC.ServerThink` (think gate, `DoThink`,
 //! senses leaf, state body, `AIEvents.Tick`, state switches) on ScientistBrain designs.
 
+mod bodies;
 mod build;
 mod host_impl;
+mod nav_impl;
 mod observe;
 mod oracle;
 mod value;
@@ -16,16 +18,25 @@ use serde_json::Value;
 pub use oracle::UNRECORDED;
 use oracle::Oracle;
 
+use bodies::VecBodies;
+
 use crate::host::Host;
+use crate::scarecrow::Scarecrow;
+use crate::scientist::Scientist;
 
 pub struct NpcPort;
 
-/// Owner fields a callee (not the port) writes: `Senses.Update` stamps threats, `SetPlayerFlag`.
-const UNMODELLED: &[&str] = &["Brain.Senses.LastThreatTimestamp", "playerFlags"];
+/// Owner fields a callee (not the port) writes: `Senses.Update` stamps threats, `SetPlayerFlag`,
+/// `AttackTick`'s shot hits at once.
+const UNMODELLED: &[&str] = &["Brain.Senses.LastThreatTimestamp", "playerFlags", "lastDealtDamageTime", "lastDealtDamageTo"];
 
 impl Port for NpcPort {
     fn run(&self, v: &Vector, probed: &HashSet<String>) -> Option<Result<Observed, String>> {
-        (v.f == "HumanNPC.ServerThink").then(|| server_think(v, probed))
+        match v.f.as_str() {
+            "HumanNPC.ServerThink" => Some(server_think::<Scientist>(v, probed, "HumanNPC.ServerThink")),
+            "ScarecrowNPC.ServerThink" => Some(server_think::<Scarecrow>(v, probed, "ScarecrowNPC.ServerThink")),
+            _ => None,
+        }
     }
 
     fn ignored(&self, _ty: &str, field: &str) -> bool {
@@ -34,18 +45,16 @@ impl Port for NpcPort {
 }
 
 /// port: HumanNPC.ServerThink
-fn server_think(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
+/// Also `ScarecrowNPC.ServerThink` (the same body over its own brain).
+fn server_think<B: VecBodies>(v: &Vector, probed: &HashSet<String>, fname: &'static str) -> Result<Observed, String> {
     let owner = v.ent.ok_or("no this id")?;
     let mut o = Oracle::new(v, probed, owner);
     let name = build::design_name(&o)?;
-    if name.starts_with("scarecrow") {
-        return Err("ScarecrowBrain not ported".into());
-    }
-    let mut brain = build::brain(&mut o, &name)?;
+    let mut brain = build::brain::<B>(&mut o, &name)?;
     let pre_state = brain.core.current;
     let delta = v.args.get("delta").cloned().unwrap_or(Value::Null);
     let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        o.trace.enter("HumanNPC.ServerThink", Some(owner), &[("delta", delta)]);
+        o.trace.enter(fname, Some(owner), &[("delta", delta)]);
         if brain.should_server_think(o.time()) {
             brain.do_think(&mut o);
         }

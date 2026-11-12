@@ -20,13 +20,37 @@ pub struct Oracle<'a> {
     pub rng: UnityRandom,
     pub owner: u64,
     pub points: Points,
+    /// The owner is a `ScarecrowNPC` (its `IAIAttack` names).
+    pub scarecrow: bool,
+    /// Owner fields the port writes: `flags`, `Brain.Navigator.StoppingDistance`.
+    pub flags: i64,
+    pub stopping: f32,
 }
 
 impl<'a> Oracle<'a> {
     pub fn new(v: &'a Vector, probed: &HashSet<String>, owner: u64) -> Self {
         let s = v.pre.rng.unwrap_or_default();
         let rng = UnityRandom { s: [s[0] as u32, s[1] as u32, s[2] as u32, s[3] as u32] };
-        Self { v, used: HashMap::new(), trace: Trace::new(probed), rng, owner, points: Points::default() }
+        let node = v.pre.node(owner);
+        let scarecrow = node.is_some_and(|n| n.ty == "ScarecrowNPC");
+        let field = |k: &str| node.and_then(|n| n.v.get(k));
+        let flags = field("flags").and_then(Value::as_i64).unwrap_or(0);
+        let stopping = field("Brain.Navigator.StoppingDistance").and_then(rsf_vectors::format::f32_of).unwrap_or(0.0);
+        let points = Points::default();
+        Self { v, used: HashMap::new(), trace: Trace::new(probed), rng, owner, points, scarecrow, flags, stopping }
+    }
+
+    /// Whether the next unanswered recorded callee is `fname` (a gate the probe cannot read).
+    pub fn next_is(&self, fname: &str) -> bool {
+        let done: usize = self.used.values().sum();
+        self.v.calls.get(done).is_some_and(|c| c.f == fname)
+    }
+
+    /// Argument `arg` of the next unanswered `fname` call.
+    pub fn next_arg_v3(&self, fname: &str, arg: &str) -> Option<V3> {
+        let n = self.used.get(fname).copied().unwrap_or(0);
+        let c = self.v.calls.iter().filter(|c| c.f == fname).nth(n)?;
+        c.args.get(arg).and_then(v3)
     }
 
     pub fn rng_state(&self) -> [i64; 4] {

@@ -101,6 +101,32 @@ pub trait Nav {
     fn set_relaxed(&mut self, on: bool);
     /// `Physics.Linecast(a, b, mask, Ignore)`.
     fn linecast(&mut self, a: V3, b: V3, mask: i32) -> bool;
+
+    /// `BasePathFinder.GetBestRoamPosition` / `GetBestRoamPositionFromAnchor`.
+    fn best_roam_position(&mut self, anchor: V3, fallback: V3, min: f32, max: f32, from_anchor: bool) -> V3;
+    /// `BasePathFinder.GetBestFleePosition(nav, senses, from, fallback, min, max, out result)`.
+    fn best_flee_position(&mut self, from: u64, fallback: V3, min: f32, max: f32) -> Option<V3>;
+    /// `BaseNavigator.UpdateIntervalElapsed`.
+    fn update_interval_elapsed(&mut self, interval: f32) -> bool;
+    /// `BaseNavigator.StoppingDistance`; the setter writes the agent's too.
+    fn stopping_distance(&mut self) -> f32;
+    fn set_stopping_distance(&mut self, d: f32);
+
+    /// `ScarecrowNPC`: `Flags.Reserved3` (a `FlagsUpdateScope`, network update).
+    fn set_reserved3(&mut self, on: bool);
+    /// `IAIAttack.CanAttack` / `StartAttacking` / `StopAttacking`.
+    fn can_attack(&mut self, target: u64) -> bool;
+    fn start_attacking(&mut self, target: u64);
+    fn stop_attacking(&mut self);
+    /// `AI.npc_use_thrown_weapons && Halloween.scarecrows_throw_beancans && Time.time >=
+    /// ScarecrowNPC.NextBeanCanAllowedTime`.
+    fn beancans_allowed(&mut self) -> bool;
+    /// `NPCPlayer.TryUseThrownWeapon(target, attackRate)`.
+    fn try_use_thrown_weapon(&mut self, target: u64, attack_rate: f32) -> bool;
+    /// `modelState.aiming`.
+    fn aiming(&mut self) -> bool;
+    /// `ScarecrowNPC.RoamAroundHomePoint`.
+    fn roam_around_home_point(&mut self) -> bool;
 }
 
 /// The bodies' host: both halves.

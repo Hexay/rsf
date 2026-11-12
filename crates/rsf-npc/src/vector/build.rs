@@ -1,20 +1,17 @@
-//! A `HumanNPC.ServerThink` vector's `pre` → a [`Brain`]: the design from the install's
+//! A `ServerThink` vector's `pre` → a [`Brain`]: the design from the install's
 //! `cfg/ai/<Designs[loadedDesignIndex].Filename>`, the current container's event fields, memory,
-//! and the current state's body fields.
+//! and the current state's body fields ([`VecBodies::from_pre`]).
 
 use std::path::PathBuf;
 
 use serde_json::Value;
 
+use super::bodies::VecBodies;
 use super::oracle::Oracle;
 use super::value::{f, v3};
 use crate::brain::{Brain, Core};
 use crate::design::{AiState, Design};
 use crate::memory::Memory;
-use crate::scientist::Scientist;
-
-/// `StateStatus.Error`.
-const ERROR: i64 = 2;
 
 fn install() -> PathBuf {
     std::env::var("RSF_INSTALL").map_or_else(|_| PathBuf::from("/srv/agents/work/rust-builds/26139947"), PathBuf::from)
@@ -30,7 +27,7 @@ fn arr<'a>(o: &'a Oracle, k: &str) -> Vec<&'a Value> {
     o.this_v(k).and_then(Value::as_array).map(|a| a.iter().collect()).unwrap_or_default()
 }
 
-pub fn brain(o: &mut Oracle, name: &str) -> Result<Brain<Scientist>, String> {
+pub fn brain<B: VecBodies>(o: &mut Oracle, name: &str) -> Result<Brain<B>, String> {
     let bytes = std::fs::read(install().join("cfg/ai").join(name)).map_err(|e| format!("design {name}: {e}"))?;
     let design = Design::decode(&bytes)?;
     let g = |k: &str| o.this_v(k).map_or(0.0, f);
@@ -58,7 +55,7 @@ pub fn brain(o: &mut Oracle, name: &str) -> Result<Brain<Scientist>, String> {
     };
     events(o, &mut core)?;
     memory(o, &mut core.memory);
-    let bodies = bodies(o, core.current);
+    let bodies = B::from_pre(o, core.current);
     Ok(Brain { core, bodies })
 }
 
@@ -104,44 +101,4 @@ fn memory(o: &mut Oracle, m: &mut Memory) {
     let handles: Vec<Option<u64>> = pts.iter().map(|x| o.handle(x)).collect();
     m.ai_point.slots = std::array::from_fn(|i| handles.get(i).copied().flatten());
     m.ai_point.set_at = times(o, "Brain.Events.Memory.AIPoint.slotSetTimestamps");
-}
-
-fn bodies(o: &mut Oracle, cur: Option<AiState>) -> Scientist {
-    let g = |o: &Oracle, k: &str| o.this_v(&format!("Brain.CurrentState.{k}")).map_or(0.0, f);
-    let error = o.this_v("Brain.CurrentState.status").and_then(Value::as_i64) == Some(ERROR);
-    let mut s = Scientist::default();
-    s.common.time_in_state = g(o, "TimeInState");
-    match cur {
-        Some(AiState::Chase) => {
-            s.chase.error = error;
-            s.chase.next_position_update_time = g(o, "nextPositionUpdateTime");
-        }
-        Some(AiState::Combat) => {
-            s.combat.next_action_time = g(o, "nextActionTime");
-            s.combat.start = o.this_v("Brain.CurrentState.combatStartPosition").and_then(v3).unwrap_or_default();
-        }
-        Some(AiState::Roam) => {
-            s.roam.error = error;
-            let p = o.this_v("Brain.CurrentState.roamPoint").cloned();
-            s.roam.point = p.and_then(|p| o.handle(&p));
-            s.roam.base.next_roam_position_time = g(o, "nextRoamPositionTime");
-            s.roam.base.last_destination_time = g(o, "lastDestinationTime");
-        }
-        Some(AiState::TakeCover) => s.take_cover.error = error,
-        Some(AiState::Dismounted) => s.dismounted.error = error,
-        Some(AiState::NavigateHome) => s.navigate_home.error = error,
-        Some(AiState::FollowPath) => {
-            let fp = &mut s.follow_path;
-            fp.error = error;
-            let path = o.this_v("Brain.CurrentState.path").cloned();
-            fp.path = path.and_then(|p| o.handle(&p));
-            let tp = o.this_v("Brain.CurrentState.currentTargetPoint").cloned();
-            fp.target_point = tp.and_then(|p| o.handle(&p));
-            fp.wait = g(o, "currentWaitTime");
-            fp.direction = o.this_v("Brain.CurrentState.pathDirection").and_then(Value::as_i64).unwrap_or(0) as i32;
-            fp.node = o.this_v("Brain.CurrentState.currentNodeIndex").and_then(Value::as_i64).unwrap_or(0) as i32;
-        }
-        _ => {}
-    }
-    s
 }

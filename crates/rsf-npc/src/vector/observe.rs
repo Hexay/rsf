@@ -7,19 +7,20 @@
 use rsf_vectors::format::f32_val;
 use serde_json::{Map, Value};
 
+use super::bodies::{Out, VecBodies};
 use super::oracle::Oracle;
 use super::value::{opt_id, v3_val};
 use crate::brain::Brain;
 use crate::design::AiState;
 use crate::event::EventKind;
-use crate::scientist::Scientist;
 
-const ERROR: i64 = 2;
-const RUNNING: i64 = 0;
-
-pub fn node(o: &Oracle, b: &Brain<Scientist>, pre_state: Option<AiState>) -> Map<String, Value> {
+pub fn node<B: VecBodies>(o: &Oracle, b: &Brain<B>, pre_state: Option<AiState>) -> Map<String, Value> {
     let c = &b.core;
     let mut m = Map::new();
+    if o.scarecrow {
+        m.insert("flags".into(), Value::from(o.flags));
+        m.insert("Brain.Navigator.StoppingDistance".into(), f32_val(o.stopping));
+    }
     let mut put = |k: &str, v: Value| {
         m.insert(k.to_string(), v);
     };
@@ -86,62 +87,32 @@ fn stamps(o: &Oracle, k: &str, ours: &[f32; 8]) -> Value {
     Value::Array(out.collect())
 }
 
-fn state_fields(o: &Oracle, b: &Brain<Scientist>, pre_state: Option<AiState>, m: &mut Map<String, Value>) {
-    let s = &b.bodies;
+fn state_fields<B: VecBodies>(o: &Oracle, b: &Brain<B>, pre_state: Option<AiState>, m: &mut Map<String, Value>) {
     let cur = b.core.current;
     let other = b.core.switches > 0 && cur != pre_state;
     let post = |k: &str| o.v.post.node(o.owner).and_then(|n| n.v.get(k)).cloned();
-    let pre = |k: &str| o.this_v(k).cloned().unwrap_or(Value::Null);
-    let mut put = |k: &str, v: Value| {
-        m.insert(format!("Brain.CurrentState.{k}"), v);
-    };
-    put("TimeInState", f32_val(s.common.time_in_state));
     let exit = "Brain.CurrentState._lastStateExitTime";
-    let exit_v = if other { post(exit) } else if b.core.switches > 0 { Some(f32_val(o.v.pre.time().unwrap_or(0.0))) } else { Some(pre(exit)) };
-    if let Some(v) = exit_v {
-        put("_lastStateExitTime", v);
-    }
-    let status = |e: bool| Value::from(if e { ERROR } else { RUNNING });
-    let stale = |k: &str, ours: Value, put: &mut dyn FnMut(&str, Value)| {
-        let v = if other { post(&format!("Brain.CurrentState.{k}")).unwrap_or(Value::Null) } else { ours };
-        put(k, v);
+    let exit_v = if other {
+        post(exit)
+    } else if b.core.switches > 0 {
+        Some(f32_val(o.v.pre.time().unwrap_or(0.0)))
+    } else {
+        Some(o.this_v(exit).cloned().unwrap_or(Value::Null))
     };
-    match cur {
-        Some(AiState::Chase) => {
-            put("status", status(s.chase.error));
-            put("nextPositionUpdateTime", f32_val(s.chase.next_position_update_time));
-        }
-        Some(AiState::Combat) => {
-            put("combatStartPosition", v3_val(s.combat.start));
-            stale("nextActionTime", f32_val(s.combat.next_action_time), &mut put);
-        }
-        Some(AiState::Roam) => {
-            put("status", status(s.roam.error));
-            put("roamPoint", o.points.value(s.roam.point));
-            put("nextRoamPositionTime", f32_val(s.roam.base.next_roam_position_time));
-            put("lastDestinationTime", f32_val(s.roam.base.last_destination_time));
-        }
-        Some(AiState::TakeCover) => put("status", status(s.take_cover.error)),
-        Some(AiState::Dismounted) => put("status", status(s.dismounted.error)),
-        Some(AiState::NavigateHome) => put("status", status(s.navigate_home.error)),
-        Some(AiState::FollowPath) => {
-            let fp = &s.follow_path;
-            put("status", status(fp.error));
-            put("path", o.points.value(fp.path));
-            stale("currentNodeIndex", Value::from(fp.node), &mut put);
-            stale("currentTargetPoint", o.points.value(fp.target_point), &mut put);
-            stale("currentWaitTime", f32_val(fp.wait), &mut put);
-            stale("pathDirection", Value::from(fp.direction), &mut put);
-        }
-        _ => {}
+    let mut out = Out { o, other, m };
+    out.put("TimeInState", f32_val(b.bodies.time_in_state()));
+    if let Some(v) = exit_v {
+        out.put("_lastStateExitTime", v);
     }
+    b.bodies.state_fields(cur, &mut out);
     for k in STATE_KEYS {
         m.entry(format!("Brain.CurrentState.{k}")).or_insert(Value::Null);
     }
 }
 
-/// Every state-body path of data/vector-probes/npc.toml: null on a state class without it.
+/// Every state-body path of data/vector-probes/npc*.toml: null on a state class without it.
 const STATE_KEYS: &[&str] = &[
     "status", "nextPositionUpdateTime", "nextActionTime", "combatStartPosition", "nextRoamPositionTime",
     "lastDestinationTime", "roamPoint", "currentNodeIndex", "currentWaitTime", "pathDirection", "currentTargetPoint", "path",
+    "originalStoppingDistance", "throwDelayTime", "useBeanCan", "nextInterval", "stopFleeDistance",
 ];

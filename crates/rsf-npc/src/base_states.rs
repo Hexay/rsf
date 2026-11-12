@@ -6,6 +6,7 @@ use rsf_ai::math::{distance, normalized, V3};
 use crate::brain::Core;
 use crate::design::AiState;
 use crate::event::Status;
+use crate::math::distance_2d;
 use crate::nav::{Npc, Speed};
 use crate::scientist::input_target;
 
@@ -89,6 +90,60 @@ pub fn move_towards_think(core: &Core, h: &mut dyn Npc) -> Status {
         Status::Finished
     } else {
         Status::Running
+    }
+}
+
+/// `BaseFleeState`.
+#[derive(Debug, Clone)]
+pub struct Flee {
+    pub next_interval: f32,
+    pub stop_distance: f32,
+}
+
+impl Default for Flee {
+    fn default() -> Self {
+        Self { next_interval: 2.0, stop_distance: 0.0 }
+    }
+}
+
+impl Flee {
+    /// port: BaseAIBrain+BaseFleeState.StateEnter
+    pub fn enter(&mut self, core: &Core, h: &mut dyn Npc) {
+        let target = input_target(core);
+        if let Some(t) = target {
+            let me = h.position(core.owner).unwrap_or_default();
+            let them = h.position(t).unwrap_or_default();
+            let r = h.range("BaseAIBrain+BaseFleeState.StateEnter", 80.0, 100.0);
+            self.stop_distance = r + distance_2d(me, them).clamp(0.0, 50.0);
+        }
+        self.flee_from(core, target, h);
+    }
+
+    /// port: BaseAIBrain+BaseFleeState.StateThink
+    pub fn think(&mut self, core: &Core, h: &mut dyn Npc) -> Status {
+        let Some(t) = input_target(core) else { return Status::Finished };
+        let me = h.position(core.owner).unwrap_or_default();
+        if distance_2d(me, h.position(t).unwrap_or_default()) >= self.stop_distance {
+            return Status::Finished;
+        }
+        let due = h.update_interval_elapsed(self.next_interval) || !h.moving();
+        if due && !self.flee_from(core, Some(t), h) {
+            return Status::Error;
+        }
+        Status::Running
+    }
+
+    /// port: BaseAIBrain+BaseFleeState.FleeFrom
+    fn flee_from(&mut self, core: &Core, from: Option<u64>, h: &mut dyn Npc) -> bool {
+        let Some(from) = from else { return false };
+        self.next_interval = h.range("BaseAIBrain+BaseFleeState.FleeFrom", 3.0, 6.0);
+        let home = core.memory.position.get(4).unwrap_or_default();
+        let Some(to) = h.best_flee_position(from, home, 50.0, 100.0) else { return false };
+        let ok = h.set_destination(to, Speed::Fast, 0.0);
+        if !ok {
+            h.stop();
+        }
+        ok
     }
 }
 

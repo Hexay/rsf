@@ -33,28 +33,124 @@ state = ["transform.position", "healthFraction", "_health", "lifestate", "player
   "Brain.Navigator.PathFindChaseLOSAttemptCount", "Brain.Navigator.CanUseRandomMovePointIfNonFound",
   "Brain.Navigator.MaxRoamDistanceFromHome", "Brain.Navigator.BestRoamPointMaxDistance",
   "Brain.Navigator.BestCoverPointMaxDistance", "Brain.Navigator.FaceMoveTowardsTarget",
-  "Brain.Navigator.MoveTowardsSpeed"]
+  "Brain.Navigator.MoveTowardsSpeed",
+  "flags", "modelState.aiming", "RoamAroundHomePoint", "Brain.Navigator.StoppingDistance",
+  "Brain.CurrentState.originalStoppingDistance", "Brain.CurrentState.throwDelayTime",
+  "Brain.CurrentState.useBeanCan", "Brain.CurrentState.nextInterval", "Brain.CurrentState.stopFleeDistance"]
 graph = ["Brain.Events.Memory.Entity.slots"]
 clock = true
 rng = true
 cap = 120
 
+# ScarecrowBrain (crates/rsf-npc scarecrow.rs): the same think over its own states and IAIAttack.
+[[probe]]
+fn = "ScarecrowNPC.ServerThink"
+like = "HumanNPC.ServerThink"
+cap = 120
+
+[[probe]]
+fn = "ScarecrowNPC.CanAttack"
+ret = true
+
+[[probe]]
+fn = "ScarecrowNPC.StartAttacking"
+
+[[probe]]
+fn = "ScarecrowNPC.StopAttacking"
+
+[[probe]]
+fn = "ScarecrowNPC.IsTargetInRange"
+args = ["entity"]
+ret = true
+
+[[probe]]
+fn = "ScarecrowNPC.CanSeeTarget"
+ret = true
+
+[[probe]]
+fn = "NPCPlayer.TryUseThrownWeapon"
+ret = true
+rng = true
+
+[[probe]]
+fn = "BaseNavigator.UpdateIntervalElapsed"
+ret = true
+
+[[probe]]
+fn = "BasePathFinder.GetBestRoamPosition"
+overrides = true
+ret = true
+rng = true
+
+[[probe]]
+fn = "BasePathFinder.GetBestRoamPositionFromAnchor"
+overrides = true
+ret = true
+rng = true
+
+[[probe]]
+fn = "BasePathFinder.GetBestFleePosition"
+overrides = true
+ret = true
+rng = true
+
+# Senses (crates/rsf-npc senses.rs): `this` is the AIBrainSenses (no net id), its owner and the
+# remembered entities are graph nodes. The grid query's candidates are AiCaresAbout's calls.
 [[probe]]
 fn = "AIBrainSenses.Update"
 args = []
+state = ["nextUpdateTime", "nextKnownPlayersLOSUpdateTime", "LastThreatTimestamp", "MemoryDuration",
+  "maxRange", "targetLostRange", "refreshKnownLOS", "senseTypes", "knownPlayersLOSUpdateInterval",
+  "Memory.All.*.Entity", "Memory.All.*.Position", "Memory.All.*.Timestamp", "Memory.Players.*",
+  "Memory.Targets.*", "Memory.Threats.*", "Memory.Friendlies.*", "Memory.LOS.*",
+  "transform.position", "prefabID", "_health", "lifestate", "playerFlags"]
+graph = ["owner", "Memory.Players.*", "Memory.All.*.Entity"]
+statics = ["ConVar.AI.ignoreplayers", "AIBrainSenses.UpdateInterval"]
+clock = true
 rng = true
+cap = 400
+
+[[probe]]
+fn = "AIBrainSenses.AiCaresAbout"
+args = ["entity"]
+ret = true
+state = ["maxRange", "visionCone", "checkVision", "checkLOS", "ignoreNonVisionSneakers", "listenRange",
+  "hostileTargetsOnly", "senseFriendlies", "ignoreSafeZonePlayers", "ignoreTutorialPlayers", "senseTypes",
+  "brain.IgnoreSneakersMaxDistance", "brain.IgnoreNonVisionMaxDistance", "Memory.LOS.*",
+  "transform.position", "prefabID", "_health", "lifestate", "playerFlags", "flags", "modelState.ducked",
+  "eyes.bodyRotation", "IsNpc"]
+graph = ["owner"]
+statics = ["ConVar.AI.accuratevisiondistance"]
+clock = true
+cap = 400
+
+[[probe]]
+fn = "HumanNPC.CanSeeTarget"
+ret = true
+
+[[probe]]
+fn = "BasePlayer.InSafeZone"
+ret = true
+cap = 50
 
 [[probe]]
 fn = "AIBrainSenses.GetNearestPlayer"
 ret = true
+state = ["maxRange", "Memory.Players.*", "Memory.Targets.*", "Memory.Threats.*", "transform.position", "_health"]
+graph = ["owner", "Memory.Players.*", "Memory.Targets.*", "Memory.Threats.*"]
+cap = 200
 
 [[probe]]
 fn = "AIBrainSenses.GetNearestThreat"
+like = "AIBrainSenses.GetNearestPlayer"
 ret = true
+cap = 200
 
 [[probe]]
 fn = "AIBrainSenses.GetNearestTarget"
+like = "AIBrainSenses.GetNearestPlayer"
 ret = true
+cap = 200
 
 [[probe]]
 fn = "Rust.Ai.SimpleAIMemory.IsLOS"
@@ -63,6 +159,10 @@ ret = true
 [[probe]]
 fn = "HumanNPC.GetBestTarget"
 ret = true
+state = ["transform.position", "_health", "eyes.position", "eyes.bodyRotation", "Brain.SenseRange",
+  "Brain.VisionCone", "Brain.Senses.Memory.Players.*", "Brain.Senses.Memory.LOS.*"]
+graph = ["Brain.Senses.Memory.Players.*"]
+cap = 300
 
 [[probe]]
 fn = "HumanNPC.IsTargetInRange"
