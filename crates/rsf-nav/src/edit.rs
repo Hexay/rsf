@@ -42,21 +42,30 @@ impl NavMesh {
         };
         if !ok {
             self.remove_tile(tx, ty);
+            return false;
         }
-        ok
+        self.change_version += 1;
+        self.data_version += 1;
+        true
     }
 
     /// port: Rust.Ai.Gen2.Nav.RustNavmesh.FailTile
+    /// The data version moves only when the slot held a tile (`tile.hasData`).
     pub fn remove_tile(&mut self, tx: i32, ty: i32) -> bool {
         // SAFETY: handle from LoadNavMesh; an empty slot is a no-op failure.
-        unsafe { (self.api.remove_tile)(self.handle, tx, ty) != 0 }
+        let had = unsafe { (self.api.remove_tile)(self.handle, tx, ty) != 0 };
+        self.change_version += 1;
+        self.data_version += i32::from(had);
+        had
     }
 
     /// port: Rust.Ai.Gen2.Nav.RustNavmesh.SetDoorPolyFlagsForRefs
     pub fn set_door_flags_for_refs(&mut self, refs: &[u64], state: i32) -> i32 {
         let (set, clear) = door_masks(state);
         // SAFETY: refs.len() readable refs.
-        unsafe { (self.api.flags_for_refs)(self.handle, refs.as_ptr(), refs.len() as i32, set, clear) }
+        let n = unsafe { (self.api.flags_for_refs)(self.handle, refs.as_ptr(), refs.len() as i32, set, clear) };
+        self.change_version += i32::from(n > 0);
+        n
     }
 
     /// port: Rust.Ai.Gen2.Nav.RustNavmesh.SetDoorPolyFlags
@@ -87,6 +96,7 @@ impl NavMesh {
             )
         };
         out.truncate((n.max(0) as usize).min(d.max_out));
+        self.change_version += i32::from(r > 0);
         (r, out)
     }
 }

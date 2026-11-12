@@ -7,23 +7,12 @@
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use base64::Engine;
 use rsf_nav::NavMesh;
-use rsf_nav::edit::DoorObb;
+use rsf_nav::replay::{self, SALT, f, ours_ref, v3};
 use serde_json::{Map, Value};
 
 fn path(var: &str, default: &str) -> PathBuf {
     std::env::var_os(var).map_or_else(|| default.into(), Into::into)
-}
-
-fn f(v: &Value) -> Option<f32> {
-    let s = v.as_str()?.strip_prefix("0x")?;
-    u32::from_str_radix(s, 16).ok().map(f32::from_bits)
-}
-
-fn v3(v: Option<&Value>) -> Option<[f32; 3]> {
-    let a = v?.as_array()?;
-    Some([f(a.first()?)?, f(a.get(1)?)?, f(a.get(2)?)?])
 }
 
 fn bits(p: [f32; 3]) -> [u32; 3] {
@@ -32,59 +21,6 @@ fn bits(p: [f32; 3]) -> [u32; 3] {
 
 fn list(v: Option<&Value>) -> Option<Vec<[u32; 3]>> {
     v?.as_array()?.iter().map(|x| v3(Some(x)).map(bits)).collect()
-}
-
-fn int(v: &Map<String, Value>, k: &str) -> i32 {
-    v.get(k).and_then(Value::as_i64).unwrap_or(0) as i32
-}
-
-/// A poly ref's salt (top 16 bits) counts a tile's runtime rebuilds: vanilla's differ from a freshly
-/// loaded file's, the tile and poly don't.
-const SALT: u64 = 0xFFFF << 48;
-
-/// Vanilla's ref under our salt (a ref no salt makes valid stays as it was).
-fn ours_ref(m: &NavMesh, r: u64) -> u64 {
-    if r == 0 {
-        return 0;
-    }
-    (1..=0xFFFFu64).map(|s| (r & !SALT) | s << 48).find(|&x| m.is_valid_poly(x)).unwrap_or(r)
-}
-
-/// Replays a recorded navmesh change; Some(difference) when ours disagreed with the record.
-fn apply(m: &mut NavMesh, name: &str, v: &Map<String, Value>) -> Option<String> {
-    match name {
-        "AddTile" => {
-            let data = base64::engine::general_purpose::STANDARD.decode(v.get("data")?.as_str()?).ok()?;
-            m.add_tile(int(v, "tx"), int(v, "ty"), &data);
-        }
-        "FailTile" => {
-            m.remove_tile(int(v, "tx"), int(v, "ty"));
-        }
-        "SetDoorPolyFlagsForRefs" => {
-            let refs: Vec<u64> = v.get("refs")?.as_array()?.iter().filter_map(Value::as_u64).map(|r| ours_ref(m, r)).collect();
-            m.set_door_flags_for_refs(&refs, int(v, "state"));
-        }
-        "SetDoorPolyFlags" => {
-            let a = v.get("axis")?.as_array()?;
-            let d = DoorObb {
-                center: v3(v.get("center"))?,
-                half_extents: v3(v.get("halfExtents"))?,
-                axis: [f(a.first()?)?, f(a.get(1)?)?],
-                state: int(v, "state"),
-                area: int(v, "area"),
-                owner: v3(v.get("ownerPos"))?,
-                owners: v.get("owners")?.as_array()?.iter().filter_map(|x| v3(Some(x))).collect(),
-                max_out: int(v, "maxOutRefs").max(0) as usize,
-            };
-            let (_, refs) = m.set_door_flags(&d);
-            let want = int(v, "outRefCount");
-            if refs.len() as i32 != want.min(d.max_out as i32) {
-                return Some(format!("ours changed {} polys, vanilla {want}", refs.len()));
-            }
-        }
-        _ => {}
-    }
-    None
 }
 
 /// The difference, if any.
@@ -133,59 +69,36 @@ fn check(m: &NavMesh, name: &str, v: &Map<String, Value>) -> Option<Option<Strin
     Some(diff)
 }
 
-/// The default navmesh's records, in seq order.
-fn records(text: &str) -> Vec<(u64, String, Map<String, Value>)> {
-    let mut v: Vec<_> = text
-        .lines()
-        .filter_map(|line| {
-            let mut j: Value = serde_json::from_str(line).ok()?;
-            let name = j.get("fn")?.as_str()?.strip_prefix("Rust.Ai.Gen2.Nav.RustNavmesh.")?.to_string();
-            let Value::Object(v) = j.get_mut("v")?.take() else { return None };
-            // monument navmeshes (oil rigs, labs, dungeons) are built at boot, not in the saved file
-            if v.get("nav").and_then(Value::as_str).is_some_and(|n| n != "default") {
-                return None;
-            }
-            Some((j.get("seq").and_then(Value::as_u64).unwrap_or(0), name, v))
-        })
-        .collect();
-    v.sort_by_key(|r| r.0);
-    v
-}
-
 #[test]
 fn oracle() {
     let lib = path("RSF_RUSTNATIVE", "/srv/agents/work/rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so");
-    let nav = path("RSF_NAVMESH", concat!(env!("CARGO_MANIFEST_DIR"), "/../../out/nav/ai-start-26139947.navmesh"));
+    let nav = path("RSF_NAVMESH", concat!(env!("CARGO_MANIFEST_DIR"), "/../../out/nav/ai3c-start-26139947.navmesh"));
     let probes = path("RSF_NAV_PROBES", concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/ai-lives/nav.jsonl"));
     let (Ok(text), true, true) = (std::fs::read_to_string(&probes), lib.exists(), nav.exists()) else {
         println!("skipped: needs {}, {}, {}", probes.display(), lib.display(), nav.display());
         return;
     };
     let mut m = NavMesh::load(&lib, &nav, 4).unwrap_or_else(|e| panic!("{e}"));
-    let recs = records(&text);
-    let start = recs.iter().find(|r| r.1 == "Save").map_or(0, |r| r.0);
+    let all = replay::records(&text);
+    let n = all.len();
+    let recs = replay::from_save(all);
     let mut tally: BTreeMap<String, (usize, usize)> = BTreeMap::new();
-    let mut before = 0;
-    for (seq, name, v) in &recs {
-        if *seq < start {
-            before += 1;
-            continue;
-        }
-        let res = match apply(&mut m, name, v) {
+    for r in &recs {
+        let res = match replay::apply(&mut m, &r.name, &r.v) {
             Some(d) => Some(Some(d)),
-            None => check(&m, name, v),
+            None => check(&m, &r.name, &r.v),
         };
-        let t = tally.entry(name.clone()).or_default();
+        let t = tally.entry(r.name.clone()).or_default();
         t.0 += 1;
         if let Some(Some(d)) = res {
             t.1 += 1;
             if t.1 <= 3 || std::env::var_os("RSF_NAV_ALL").is_some() {
-                println!("FAIL {name} #{seq}: {d}");
+                println!("FAIL {} #{}: {d}", r.name, r.seq);
             }
         }
     }
     let fails: usize = tally.values().map(|t| t.1).sum();
-    println!("{before} records before the start save skipped");
+    println!("{} records before the start save skipped", n - recs.len());
     for (k, (n, bad)) in &tally {
         println!("{k}: {n} calls, {bad} differ");
     }
