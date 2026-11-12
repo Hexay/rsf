@@ -24,7 +24,7 @@ live_animals = true
 "window.sav" = "da5844249ae3763c4cd2ae9aa19c0bc38767c20f6095398cec0ae7a5814dd699"
 
 [expect]
-max_differ = 44
+max_differ = 59
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -59,7 +59,13 @@ absent = [
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
+    "ConsoleCommand extra destroy bear @ -: -",
+    "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: -",
@@ -70,24 +76,32 @@ causes = [
     "ConsoleCommand missing rpc updateitem @ -: -",
     "ConsoleCommand missing spawn fuel_storage @ -: -",
     "ConsoleCommand missing spawn item_drop @ -: -",
+    "rpc broadcastsignalfromclient extra destroy bear @ waterjug.entity: -",
     "rpc broadcastsignalfromclient extra rpc client_changeskin @ cassetterecorder.weapon: -",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc itemcmd extra rpc updateditemcontainer @ -: -",
     "rpc itemcmd missing destroy @ -: -",
     "rpc itemcmd missing rpc updateitem @ -: -",
+    "rpc moveitem extra destroy bear @ -: bite # → #: target not spawned",
     "rpc moveitem extra rpc client_recievelocalrelationships @ -: AntiHack AttackHack: Owner not found (cannon.deployed)",
+    "rpc moveitem extra rpc client_setjustattacked @ -: -",
+    "rpc moveitem extra rpc client_setjustattacked @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc playerattack missing rpc client_setjustattacked @ vineswingmountable: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc pumpwater missing rpc signalfromserver @ watergun.entity: -",
     "rpc reqlighttoggleentity extra destroy metalshield.entity @ -: -",
+    "rpc rpc_hack extra rpc client_setjustattacked @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_lootplayer missing rpc updateitem @ player: -",
+    "rpc rpc_pickupstart extra rpc client_setjustattacked @ vineswingmountable: -",
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_reqremovecuffs missing update @ player: BasePlayer.RPC_ReqRemoveCuffs: IsVisible(#.#)",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_spin extra rpc client_setjustattacked @ slotmachine: RPC #: IsActiveItem failed",
     "rpc server_changewallpapertoolskin extra rpc client_changeskin @ wallpaper.tool.entity: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule",
     "rpc server_changewallpapertoolskin extra spawn cctv_deployed @ wallpaper.tool.entity: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
     "rpc server_createclan missing spawn item_drop @ clan_manager: -",
     "rpc server_setenginestatus missing update @ jackhammer.entity: -",
     "rpc server_setmotd missing rpc signalfromserver @ clan_manager: -",
+    "rpc serverrpc_underwearchange extra rpc client_setjustattacked @ player: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
     "rpc startopendesigner extra destroy metalshield.entity @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "rpc stopfiring missing update @ watergun.entity: AntiHack CooldownHack: T-#.#s (torch.entity)",
@@ -99,3 +113,4 @@ causes = [
     "rpc throwcontents extra rpc updateditemcontainer @ watergun.entity: -",
     "rpc updatespectatepositionfromdebugcamera extra spawn mortarpattern @ -: -",
 ]
+accepted = ["live animals on a capture without gen2 records: real roam home (was the probed animal's), Sleep/Chicken Idle now end, ocean water: wild animals roam elsewhere than vanilla's unrecorded ones — let through: differ 59>44"]

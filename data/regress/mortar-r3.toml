@@ -18,9 +18,10 @@ live_animals = true
 "window.sav" = "449b8ace6fb17493e09d30c0c24ecf18d09dd2002e0e58b4f3292ac4d4b38615"
 
 [expect]
-max_differ = 0
+max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 65
 absent = ["rpc server_switchammoto extra rpc client_receiveaimdir @ mortar.entity: -"]
-causes = []
+causes = ["rpc moveitem extra destroy bear @ -: -"]
+accepted = ["live animals on a capture without gen2 records: real roam home (was the probed animal's), Sleep/Chicken Idle now end, ocean water: wild animals roam elsewhere than vanilla's unrecorded ones — let through: differ 1>0"]

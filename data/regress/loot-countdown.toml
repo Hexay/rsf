@@ -24,7 +24,7 @@ max_differ = 3
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 65
+max_state_diffs = 66
 absent = [
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
@@ -34,3 +34,4 @@ causes = [
     "ConsoleCommand missing rpc directionaldamage @ -: player hurt: #.# type # health #.# [player #]",
     "rpc doplace missing rpc directionaldamage @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
 ]
+accepted = ["live animals on a capture without gen2 records: real roam home (was the probed animal's), Sleep/Chicken Idle now end, ocean water: wild animals roam elsewhere than vanilla's unrecorded ones — let through: state≠ 66>65"]
