@@ -35,7 +35,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     if !world.resource::<Prefabs>().get(prefab).is_some_and(|i| i.is("MetalDetectorSource")) {
         return;
     }
-    crate::entity::held::set_limit_networking(world, e, true);
+    // Gotcha: vanilla sets it before Spawn's UpdateNetworkGroup, so no subscriber gets a destroy.
+    world.entity_mut(e).insert(crate::entity::saved::LimitNetworking);
     let radius = crate::rand::unpinned_range(world, "MetalDetectorSource.ServerInit", RADIUS.0, RADIUS.1);
     world.entity_mut(e).insert(MetalDetectorSource { radius, locations: Vec::new() });
     reset_timeout(world, e);

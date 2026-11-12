@@ -69,3 +69,8 @@ tools/locked.sh vanilla tools/determinism-run.sh` (2880 frames: 160 s wall).
 - A truth dir with old-format `vending.json` silently disables NPC vending installs.
 - det-spawns frames: ours' `frame` reads one above vanilla's `f` for the same frame.
 - BoundsCheckEx compares the collider's layer *index* with the mask: any odd layer it queries rejects.
+- A `ServerInit` that sets `limitNetworking` runs before vanilla's `UpdateNetworkGroup`: insert
+  `LimitNetworking` directly, not `set_limit_networking` (that sends subscribers a destroy). It cost
+  +2 differ on 8 regress windows whose pins place metal_detector_source mid-window.
+- mold "undefined symbol" in `librsf_server` with `CARGO_INCREMENTAL=0`: a bad sccache entry;
+  rebuild with `SCCACHE_RECACHE=1` after touching `crates/rsf-server/src/lib.rs`.
