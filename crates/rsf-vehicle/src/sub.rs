@@ -102,10 +102,7 @@ pub fn on_flags_changed(env: &mut dyn Env, v: &mut Vehicle, old: i32, next: i32)
 /// 300 s unused. Torpedo fire, collision damage and the body's forces are not ported.
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     traced(env, "BaseSubmarine.VehicleFixedUpdate", Some(v.id), &[], |env| {
-        if let Some(s) = traced(env, "BaseVehicle.DetermineIfStationary", Some(v.id), &[], |env| env.stationary(v.id)) {
-            let (on, off) = crate::boat::split(&[(RESERVED7, s)]);
-            env.set_flags(v, on, off);
-        }
+        crate::base::stationary_scope(env, v, true);
         if v.flags & RESERVED7 != 0 && v.flags & ON == 0 {
             return;
         }

@@ -189,6 +189,7 @@ impl Sim {
         world.insert_resource(content.truth.convars);
         world.insert_resource(content.truth.missions);
         world.insert_resource(content.truth.usernames);
+        world.insert_resource(content.truth.terrain);
         crate::entity::map_entities::spawn(&mut world, content.pins.live_save);
         let mut pins = content.pins;
         let tags = std::mem::take(&mut pins.clocks.draw_tags);
@@ -256,11 +257,13 @@ impl Sim {
         crate::determinism::spawnlog::set_frame(time.frame);
         let _probes = crate::probe::scope(&self.world);
         self.world.resource_mut::<Inbox>().0.extend(events);
+        let housekeeping = self.housekeeping.due(now);
+        self.world.insert_resource(crate::item::removes::HeartbeatDue(housekeeping));
         self.world.run_schedule(Inbound);
         if self.network.due(now) {
             self.world.run_schedule(Network);
         }
-        if self.housekeeping.due(now) {
+        if housekeeping {
             self.world.run_schedule(Housekeeping);
         }
         crate::determinism::spawnlog::flush(&self.world);

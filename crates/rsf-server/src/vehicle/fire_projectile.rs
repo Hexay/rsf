@@ -73,8 +73,22 @@ fn fire(
             v = v + firing_dir * (0.0 - short);
         }
     }
-    let body = server_projectile::initialize_velocity(world, e, v);
+    let mut body = server_projectile::initialize_velocity(world, e, v);
+    if let Some(t) = sp.torpedo {
+        body.velocity = torpedo_inaccuracy(world, at, body.velocity, t);
+    }
     world.entity_mut(e).insert((Explosive::new(shooter), body));
     server_projectile::spawn(world, e);
     Some(e)
+}
+
+/// port: TorpedoServerProjectile.InitializeVelocity's turn (after the base call, so the facing
+/// stays the aim's): `GetWithInaccuracy` about up by up to `Lerp(shallow, deep, InverseLerp(cutoff,
+/// cutoff + 2, depth))`°. Depth is under the ocean at rest (level 0): waves are not modelled.
+#[crate::probe::hit]
+fn torpedo_inaccuracy(world: &mut World, at: PVec3, v: PVec3, [shallow, deep, cutoff]: [f32; 3]) -> PVec3 {
+    let t = crate::math::mathf::inverse_lerp_exact(cutoff, cutoff + 2.0, 0.0 - at.y);
+    let max = crate::math::mathf::lerp_exact(shallow, deep, t);
+    let angle = crate::rand::range(world, "Vector3Ex.GetWithInaccuracy", 0.0 - max, max);
+    u::rotate(u::angle_axis(angle, rsf_physics::v3(0.0, 1.0, 0.0)), v)
 }

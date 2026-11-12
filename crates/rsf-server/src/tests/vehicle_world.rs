@@ -64,10 +64,11 @@ fn collision_steps(dir: &std::path::Path, vtags: &HashMap<u64, String>) -> Vec<(
         .filter_map(|v| {
             let k = (f64::from(f32::from_bits(num(&v, "tt")? as u32)) * 32.0).round() as u32;
             let (ent, dt) = (named(num(&v, "ent")?)?, num(&v, "dt")?);
-            Some((k, match num(&v, "max") {
-                Some(max) => format!("rsf.heli_impact {ent} {dt} {max}"),
-                None => format!("rsf.collide {ent} {} {dt}", named(num(&v, "other")?)?),
-            }))
+            // DelayedImpactDamage is an Invoke: it runs in LateUpdate, after frame k's dump
+            Some(match num(&v, "max") {
+                Some(max) => (k + 1, format!("rsf.heli_impact {ent} {dt} {max}")),
+                None => (k, format!("rsf.collide {ent} {} {dt}", named(num(&v, "other")?)?)),
+            })
         })
         .collect()
 }

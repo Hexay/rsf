@@ -30,10 +30,17 @@ pub struct Heli {
     pub cache_grounded: bool,
     /// `timeSinceLastPush`'s zero time (`ServerInit`: never pushed).
     pub last_push: f32,
+    /// `SleepWheels` disabled the wheel colliders (`vehicle.disable_wheels_when_sleeping`, on by
+    /// default): no wheel is grounded until `TryWakeWheels`.
+    pub wheels_asleep: bool,
 }
 
-/// `IsGrounded()`, the engine's answer, kept in `cacheGrounded`.
+/// `IsGrounded()`: `cacheGrounded` while stationary, else the engine's answer, kept there.
 fn is_grounded(env: &mut dyn Env, v: &mut Vehicle) -> bool {
+    if v.flags & crate::base::RESERVED7 != 0 {
+        let g = v.heli.cache_grounded;
+        return traced(env, "PlayerHelicopter.IsGrounded", Some(v.id), &[], |_| g);
+    }
     let g = leaf(env, "PlayerHelicopter.IsGrounded", Some(v.id), |e, id| e.is_grounded(id));
     v.heli.cache_grounded = g;
     g
@@ -146,9 +153,11 @@ pub fn set_default_input_state(env: &mut dyn Env, v: &mut Vehicle) {
 /// port: PlayerHelicopter.VehicleFixedUpdate + BaseHelicopter.VehicleFixedUpdate — the stale
 /// input reset, `MovementUpdate`'s grounded checks (engine on) or the handbrake's (no driver),
 /// `Reserved6` = night, `CheckEngineState`, then `TickFuel(fuelPerSec)`; forces and wheels are
-/// physics.
+/// physics. First `TryWakeWheels` / `SleepWheels` on the last step's `Reserved7`.
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     traced(env, "PlayerHelicopter.VehicleFixedUpdate", Some(v.id), &[], |env| {
+        v.heli.wheels_asleep = v.flags & crate::base::RESERVED7 != 0;
+        crate::base::stationary_scope(env, v, false);
         if env.time() > v.heli.last_player_input_time + 0.5 {
             set_default_input_state(env, v);
         }

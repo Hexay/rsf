@@ -36,6 +36,7 @@ pub mod radiation;
 pub mod rarity;
 pub mod spawn_checks;
 pub mod spawns;
+pub mod terrain;
 pub mod usernames;
 pub mod vehicle;
 pub mod vehicle_engine;
@@ -71,6 +72,8 @@ pub struct Truth {
     pub missions: missions::MissionData,
     /// RandomUsernames.json, optional (without it a corpse's `streamerName` is "").
     pub usernames: usernames::RandomUsernames,
+    /// terrain.json, optional (without it every terrain hit reads as the default surface).
+    pub terrain: terrain::TerrainMaterials,
 }
 
 /// `StringPool.Get`, both ways: lowercase name ↔ pooled id (effects and materials travel by it).
@@ -150,6 +153,9 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     if let Ok(text) = read(usernames::FILE) {
         truth.usernames = usernames::RandomUsernames::from_json(&text)?;
     }
+    if let Ok(text) = read(terrain::FILE) {
+        truth.terrain = terrain::TerrainMaterials::from_json(&text)?;
+    }
     Ok(truth)
 }
 
@@ -176,6 +182,7 @@ pub fn parse(texts: &[String]) -> Result<Truth, Error> {
         convars: Default::default(),
         missions: Default::default(),
         usernames: Default::default(),
+        terrain: Default::default(),
     })
 }
 
