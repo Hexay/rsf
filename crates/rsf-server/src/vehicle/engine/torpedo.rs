@@ -8,6 +8,7 @@ use crate::loot::LootInventory;
 
 /// port: BaseMountable.TryFireProjectile(StorageContainer,AmmoTypes,…) — the storage's last
 /// torpedo with an amount, its `ItemModProjectile` prefab fired, then `UseItem()`.
+#[crate::probe::hit]
 pub fn try_fire(world: &mut World, sub: Entity, driver: Option<Entity>, min_speed: f32) -> bool {
     let Some(info) = crate::vehicle::prefab(world, sub).cloned() else { return false };
     let Some(storage) = crate::vehicle::loot::child_storage(world, &info, sub, "torpedoStoragePrefab") else { return false };

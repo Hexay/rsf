@@ -15,6 +15,7 @@ pub const HAZARDS: &str = "TrainEngine.CheckForHazards";
 /// port: TrainEngine.InitShared's controller (1 s startup on the prefab's `engineStartupTime`) and
 /// `Load`'s throttle; the body's mass is not in the truth dump, so the track speed is the body's
 /// (`Env::pinned_track_speed`).
+#[crate::probe::hit]
 pub fn model(world: &World, e: Entity, f: &EngineFields) -> Train {
     let saved = world.get::<SavedRecord>(e).and_then(|r| r.0.train_engine.as_ref().map(|t| t.throttle_setting));
     Train {
