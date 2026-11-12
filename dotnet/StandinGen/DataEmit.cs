@@ -57,7 +57,8 @@ sealed class DataEmit(Signatures sig, TypeNames tn, TypeSelection sel, ImplIndex
             var ps = indexer && ty != null ? sig.Params(p.Parameters, false, norm) : "";
             var sigText = indexer ? $"{ty}[{string.Join(", ", norm)}]" : ty ?? "";
             if (ty == null || ps == null) { u.Drop(kind, p.Name, sigText, sig.Missing!); continue; }
-            if (!isExplicit && (indexer ? impl.HasMethod(u.Key, "this", norm) : impl.HasName(u.Key, p.Name)))
+            var implName = isExplicit && !indexer ? "~" + Meta.Ident(acc.Overrides[0].Name[4..]) : p.Name;
+            if ((!isExplicit || !indexer) && (indexer ? impl.HasMethod(u.Key, "this", norm) : impl.HasName(u.Key, implName)))
             {
                 u.Add(kind, p.Name, sigText, "", "impl");
                 continue;
@@ -72,11 +73,14 @@ sealed class DataEmit(Signatures sig, TypeNames tn, TypeSelection sel, ImplIndex
             bool body = true;
             var mods = isExplicit ? "" : sig.Modifiers(acc, u, out body);
             var label = $"{u.Label}.{p.Name}";
-            string Accessor(string k) => body ? $"{k} {{ throw __rsf.Of(\"{label}\"); }}" : k + ";";
+            // Vanilla auto-properties of plain data types are data, as fields are.
+            bool auto = body && !indexer && !isExplicit && !sel.IsUnityObject(u.Def)
+                && u.Def.Fields.Any(f => f.Name == $"<{p.Name}>k__BackingField");
+            string Accessor(string k) => body && !auto ? $"{k} {{ throw __rsf.Of(\"{label}\"); }}" : k + ";";
             var accessors = (p.GetMethod != null ? Accessor("get") + " " : "") + (p.SetMethod != null && !ty.StartsWith("ref ") ? Accessor("set") + " " : "");
             var attr = indexer && !isExplicit && p.Name != "Item" ? $"[global::System.Runtime.CompilerServices.IndexerName(\"{p.Name}\")] " : "";
             var paramPart = indexer ? $"[{ps}]" : "";
-            u.Add(kind, p.Name, sigText, $"{attr}{mods} {ty} {name}{paramPart} {{ {accessors}}}".TrimStart());
+            u.Add(kind, p.Name, sigText, $"{attr}{mods} {ty} {name}{paramPart} {{ {accessors}}}".TrimStart(), auto ? "data" : "throw");
         }
     }
 

@@ -36,7 +36,8 @@ sealed class MemberEmit(Signatures sig, ImplIndex impl)
         var ret = ps == null ? null : sig.Return(m.ReturnType);
         var sigText = $"{ret}({string.Join(", ", norm)})";
         if (ps == null || ret == null) { u.Drop(kind, m.Name, sigText, sig.Missing ?? "unrenderable"); return; }
-        if (!isExplicit && impl.HasMethod(u.Key, m.Name, norm)) { u.Add(kind, m.Name, sigText, "", "impl"); return; }
+        var implName = isExplicit ? "~" + Meta.Ident(m.Overrides[0].Name) : m.Name;
+        if (impl.HasMethod(u.Key, implName, norm)) { u.Add(kind, m.Name, sigText, "", "impl"); return; }
 
         string name = Meta.Ident(m.Name);
         if (isExplicit)

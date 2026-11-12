@@ -10,6 +10,29 @@ index b561c26..6201024 100644
              string payload = $"v=1&tid={trackingId}&cid={Identifier}&t=screenview&cd={Covalence.Game}+{Covalence.Server.Version}";
              payload += $"&an=Oxide&av={OxideMod.Version}&ul={Lang.GetServerLanguage()}";
              //payload += string.Join("&", Tags.Select(kv => kv.Key + "=" + kv.Value).ToArray());
+diff --git a/src/Libraries/WebRequests.cs b/src/Libraries/WebRequests.cs
+index 82c66ff..028c020 100644
+--- a/src/Libraries/WebRequests.cs
++++ b/src/Libraries/WebRequests.cs
+@@ -388,7 +388,7 @@ public WebRequests()
+             maxWorkerThreads = (int)(maxWorkerThreads * 0.75);
+ 
+             // Start worker thread
+-            workerthread = new Thread(Worker);
++            workerthread = new Thread(Worker) { IsBackground = true };
+             workerthread.Start();
+         }
+ 
+@@ -404,8 +404,7 @@ public override void Shutdown()
+ 
+             shutdown = true;
+             workevent.Set();
+-            Thread.Sleep(250);
+-            workerthread.Abort();
++            workerthread.Join(250);
+         }
+ 
+         /// <summary>
 diff --git a/src/OxideMod.cs b/src/OxideMod.cs
 index a55e347..b9cc389 100644
 --- a/src/OxideMod.cs

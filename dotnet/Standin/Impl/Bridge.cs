@@ -10,5 +10,9 @@ namespace Rsf.Standin
         /// (user id, message); 0 = every player.
         public static Action<ulong, string> Chat = (_, _) => { };
         public static Action<int, string> Log = (_, _) => { };
+        /// A console command run on one client (BasePlayer.SendConsoleCommand).
+        public static Action<ulong, string> ClientCommand = (_, _) => { };
+        public static string SaveFileName = "proceduralmap.0.0.289.sav";
+        public static string BuildNumber = "0";
     }
 }
