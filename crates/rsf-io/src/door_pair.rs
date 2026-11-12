@@ -48,10 +48,10 @@ pub fn do_action_door_missing(io: &mut Io, id: u64) {
 pub fn setup_initial_door_connection(io: &mut Io, id: u64) {
     traced(io, "DoorManipulator.SetupInitialDoorConnection", Some(id), Vec::new, |io| {
         let (target, r) = pair(io, id);
-        if target.is_none() && !valid(io, r) {
-            if let Some(door) = find_door(io, id) {
-                set_target_door(io, id, door);
-            }
+        if target.is_none() && !valid(io, r)
+            && let Some(door) = find_door(io, id)
+        {
+            set_target_door(io, id, door);
         }
         let (target, r) = pair(io, id);
         if let (Some(t), false) = (target, valid(io, r))
