@@ -9,6 +9,8 @@ use crate::kind::Kind;
 use crate::workq::{Which, run_list};
 use crate::{base, battery, catcher, doors, gates, monument, solar, switches, wheel};
 
+// gotcha: the closures pin `dyn Env`'s object lifetime; the bare fn items don't coerce
+#[allow(clippy::redundant_closure)]
 pub fn frame(io: &mut Io, env: &mut dyn Env, clock: Clock) {
     io.clock = clock;
     run_list(io, env, Which::Discharge, |io, _, id| battery::discharge_run_job(io, id));
