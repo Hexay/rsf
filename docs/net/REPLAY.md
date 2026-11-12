@@ -114,7 +114,8 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     ours allocated differently before a bot's spawn, the spawned root and every pin keyed by its
     id line up. Other unported allocations still shift the ids after them until the next spawn
     line or placed pin. A ridden gun's `SendAimDir` runs at vanilla's
-    `client_receiveaimdir` times (`ballista_sends`): its invoke jitter is seeded by net id.
+    `client_receiveaimdir` times (`ballista_sends`): its invoke jitter is seeded by net id;
+  `OnPlayerMounted`'s own send is left out (`aim_ticks::sends`), as ours sends it at its mount.
     Saving follows vanilla's `enableSaving`: a pin `unsaved` (alive
     at boot with a uid below the .sav's newest, so alive when it was written yet absent) or loot /
     an `ItemPickup` no population has (SpawnGroup spawns: radtown, junkpile contents) leaves the
@@ -284,9 +285,20 @@ unchanged (the gate's).
   wall-clock warp put a long frame's packets up to 24 ms off it, a frame before or after
   `clocks::frames`' life-story frames), so `client::queue` makes them due together and they
   reach one sim step, members tied on a due time in vanilla's arrival order. A junk tick and its
-  correction 0.1 ms later then cancel in one `FinalizeTick`, as vanilla's. Older captures keep
-  per-packet times: a fixed sub-ms gap is not vanilla's frame boundary (`git log --grep
-  coalesc`).
+  correction 0.1 ms later then cancel in one `FinalizeTick`, as vanilla's (social2-poi-s38's
+  x=1e30 tick: 192 → 125 differ). Older captures take their frames from ClockTap's records
+  (`frames.rs`; `--frames false` turns it off): vanilla reads a frame's packets before it writes
+  any record of that frame, so a packet's frame is the first recorded frame after it (every
+  packet of 10 stamped windows agreed). Only where the records before and after the packet are
+  of adjacent frames (`Time.time`s under two of the capture's shortest frames apart): turret-only
+  stretches skip ~20 frames, and lumping their packets answered a join's gives in one frame
+  where vanilla took several. A derived frame starts at its first packet's warped time, not its
+  `Time.time`: the frame after a hitch keeps a `Time.time` one step on (the next catches up), up
+  to 60 ms behind the warp every pin and probe is on (hang-spread-s29's shots ran that early).
+  Captures without records keep per-packet times: a fixed sub-ms gap is not vanilla's frame
+  boundary (`git log --grep coalesc`). Ours stamps one frame's responses alike, so probes'
+  user-less records (`probes::slot_of`) break a tie between members' windows by vanilla's later
+  action, as vanilla's side does.
 - **Window from a save** (`marks.rs`): `--from-mark` opens at the first marker with that label
   (`rsf_net::tap::parse_line` → `Line::Mark`), `--to-mark` closes at the first one after.
   `--save` is the `.sav` the orchestrator copied right before the start marker: preconnected
