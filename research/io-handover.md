@@ -1,51 +1,52 @@
-# Electricity handover (fix-io3)
+# Electricity handover (fix-io4)
 
-Branch `fix-io3` (worktree `/srv/agents/work/rf-io3`), from fix-io2, origin/master merged.
-Every port carries `/// port:`; checked by `cargo test -p rsf-io --test vectors` (dirs `data/vectors`,
-`io-queues`, `io-logic`, `io-devices`) and the IO world check (`task` io world, `RSF_IO_WORLD`).
+Branch `fix-io4` (worktree `/srv/agents/work/rf-io4`), from fix-io3, origin/master merged
+(fix-gatherfarm not on master yet: sprinklers untouched). Every port carries `/// port:`; checked by
+`cargo test -p rsf-io --test vectors` (dirs `data/vectors`, `io-queues`, `io-logic`, `io-devices`,
+`io-kinetic`). fix-io3's notes: git history of this file.
 
-## Done (fix-io3)
+## Done (fix-io4)
 
-1. **Memory cell** (`ElectricalDFlipFlop`, `logic.rs`). Dedicated rigs in `data/scenarios/io-logic.txt`
-   (m1 priority sequences, m2 unpowered set/reset, m3 outputs looped to own inputs). Confirmed:
-   Set > Reset > Toggle; Toggle flips on every powered input-0 update (MarkDirty re-sends nothing);
-   output 0 before output 1; short circuit sends 0. `GetDesiredState` is traced. All pass:
-   GetDesiredState 27, UpdateState 39, UpdateFromInput 54, UpdateOutputs 58.
-2. **HBHFSensor** (`detector.rs`): UpdatePassthroughAmount (count via `Env::count_detected_players`),
-   BaseDetector OnObjects/OnEmpty invokes, SetRange clamp, passthrough, Save/Load (genericInt1).
-3. **PowerCounter**: display mode (Reserved3), 999 clamp, 0 floor, reset target; every captured call
-   passes (io-logic).
-4. **DoorManipulator** pairing (`door_pair.rs`): FindDoor (host physics query; vectors replay its
-   recorded rets), SetupInitialDoorConnection, DoActionDoorMissing, Init, SetTargetDoor; entityRef save.
-   Vectors on monument manipulators #1026/#1056 (spawned unframed doors die in vanilla).
-5. **ElectricWindmill** (`windmill.rs`, `perlin.rs`): `Mathf.PerlinNoise` ported from the Linux
-   UnityPlayer.so (3D improved Perlin at z=0 over |x|,|y|, double-hashed corners, `(n+0.69)/1.483`, no
-   clamp; 6000/6000 native points). WindUpdate, AmIVisible, GetWindSpeedScale 60/60, GetWindAimDir.
-   Server: cached height from a GamePhysics trace, WindUpdate as a host invoke. The wheel's
-   GetOceanNoiseSpeed uses the same Perlin (`wheel::ocean_noise_speed`).
-6. **CeilingLight** (`lights.rs`): IOStateChanged, MarkRecentlyHit (on deploy, 15 s reset),
-   ResetRecentlyHit, RefreshGrowables (host no-op TODO).
-7. **RAND switch**: `rsf.call rnd RandomRoll` records the draw directly: RandomRoll 27 pass.
+1. **HBHFSensor on the server** (`crates/rsf-server/src/io/detector.rs`): the
+   `PlayerDetectionTrigger` is a SphereCollider r = 13 on the prefab root, Player layer (client
+   bundle via `rsf-assets-scan --prefab …hbhfsensor.deployed.prefab`; truth components.json lacks
+   it). Each Network run: overlap → OnObjects / OnEmpty through rsf-io; `CountDetectedPlayers`:
+   dead/sleeping skipped, `GetPrivilege` once (boats not modelled), Reserved3/4 filters,
+   `IsVisible(eye, closest, range)` + `CanSee(closest, closest+0.5·dir)`. Not vector-checked
+   (server side); rsf-io's sensor vectors are fix-io3's.
+2. **CeilingLight.RefreshGrowables** → `farming::artificial::ceiling_light_refresh`
+   (Vis.Entities mask 524288 around the light − `ceilinglightheightoffset`) →
+   `rsf_farm::planter::ceiling_light_refresh` (`PlanterBox.ForceLightUpdate` once per planter,
+   `CalculateQualities(false, true)`, Dirty). Not vector-checked.
+3. **Kinetic path** (`rsf-io/src/kinetic.rs`): ProgressDoor IOInput/AddEnergy/ResetIOState,
+   SlidingProgressDoor Spawn/ServerUpdate/UpdateProgress, WheelSwitch IOInput/SetRotateProgress/
+   StoppedRotatingCheck/BeginRotate/CancelPlayerRotation/RotateProgress/Powered; server RPCs,
+   rotator check (host invoke), sphereEntity save/load. Capture `data/vectors/io-kinetic`
+   (389 vectors): ProgressDoor.IOInput 4/0, SlidingProgressDoor.UpdateProgress 8/0,
+   SlidingProgressDoor.ServerUpdate 10 pass / 1 fail (not triaged). The dir is NOT in
+   `tests/vectors.rs` yet: its fluid vectors fail where they reach unported classes
+   (IOEntity.GetCurrentEnergy 2, IOEntity.MarkDirty 4, Splitter.GetPassthroughAmount 2: a
+   FluidSplitter typed as Splitter). Add it once those are ported or skipped. WheelSwitch rows
+   were cut from the run's output: rerun
+   `cargo test -p rsf-io --test vectors -- --nocapture` with the dir added.
 
-Vector totals: data/vectors 951/0, io-queues 228/3 (known gaps), io-logic 724/0, io-devices 482/0.
-World check: `data/scenarios/io-world-queue.txt` (deployed button pulse, low vs high priority
-queues, monument button/light/manipulator), vanilla run `out/io-world-queue`: 12/12 identical; io-world2 25/25.
-Gate: `tools/fixgate.sh` green on 9c3f716c (selected all 165 regress entries: 165 pass, no accepts).
-
-Gotchas: `queues::with_env` must flush through a non-generic fn (with_io's host invokes call
-with_env; a closure there recursed instantiation). Vector door nodes get `Busy` on an Open flip
-(the host's animator, `vector/mod.rs::start_door_animators`).
+Census (`task rsre -- census 26139947 out/census/26139947.raw.json`): electricity called-unported
+went from 363 to 357.
 
 ## Open (next)
 
-- HBHF on the server: `ServerEnv::count_detected_players` returns 0 (TODO): needs the detector's
-  trigger volume (not in truth) and player occupancy.
-- Vectors: FindDoor nested inside DoAction is not recorded (probe only direct callees), so those
-  DoAction/Init cases skip. Probe FindDoor as its own fn or record nested rets.
-- Not started: CCTV_RC, ModularCarGarage, SpinnerWheel, SlidingProgressDoor queues.
-- Catcher liquid (ADD_RESOURCE/COLLECT host invokes ignored), wheel `wwm` mountable: the io-queues
-  known gaps.
-- CeilingLight RefreshGrowables: farming reads artificial light live; no push.
-- `queues::SAMPLER_LOCAL` is a placeholder sun-sampler transform.
-- Census not regenerated: `task rsre -- census`.
-- Fluid network / sprinklers (needs fix-gatherfarm).
+- Queue types not started: CCTV_RC (no remote control on the server: ServerTick's only
+  observable is Locked while viewed), ModularCarGarage (vehicles' lift, 1254 lines), SpinnerWheel
+  (Signage subclass).
+- Fluid network: `data/vectors/io-kinetic` already holds LiquidContainer (UpdateOutputs,
+  PushLiquidThroughOutputs, UpdateDrainAmount, CalculateCurrentEnergy, OnItemAddedOrRemoved,
+  UpdatePushLiquidTargets), WaterCatcher.AddResource/CollectWater, Sprinkler (DoSplash,
+  RefreshSprinklerState, SetFuelType, UpdateHasPower), WaterPump (CreateWater, UpdateOutputs),
+  FluidSplitter vectors — port against them. Sprinkler splash → farming splash path after
+  fix-gatherfarm lands.
+- Catcher liquid (io-queues known gap): `collectionRates` "Water Catcher Collection Rates" =
+  base 0.25, fog 2, rain 500, snow 0.5 (rsf-assets-scan --behaviour WaterCatcherCollectRate;
+  static producers: base 10/6/20). Needs `Climate.GetFog/GetRain/GetSnow` recorded (probe them
+  with `ret = true`) and `TestIsOutside`; the io-queues vectors imply fog ≈ 0.35.
+- Wheel `wwm` mountable (io-queues known gap), `queues::SAMPLER_LOCAL` placeholder,
+  FindDoor nested in DoAction not recorded (fix-io3 notes).
