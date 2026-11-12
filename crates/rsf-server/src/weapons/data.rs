@@ -20,6 +20,9 @@ pub struct ServerProjectileDef {
     pub run_spawn_hit_checks: bool,
     /// A `MortarServerProjectile` (`serverProjectileType`): takes a lateral curve.
     pub mortar: bool,
+    /// A `TorpedoServerProjectile`'s `shallowWaterInaccuracy`, `deepWaterInaccuracy`,
+    /// `shallowWaterCutoff`.
+    pub torpedo: Option<[f32; 3]>,
 }
 
 impl Default for ServerProjectileDef {
@@ -33,6 +36,7 @@ impl Default for ServerProjectileDef {
             initial_velocity: PVec3::ZERO,
             run_spawn_hit_checks: false,
             mortar: false,
+            torpedo: None,
         }
     }
 }
@@ -103,6 +107,9 @@ pub fn parse(json: &str) -> Result<HashMap<u32, BodyDef>, String> {
                 initial_velocity: sp.get("initialVelocity").and_then(vec3).unwrap_or(d.initial_velocity),
                 run_spawn_hit_checks: flag(sp, "runSpawnHitChecks"),
                 mortar: p["serverProjectileType"].as_str() == Some("MortarServerProjectile"),
+                torpedo: (p["serverProjectileType"].as_str() == Some("TorpedoServerProjectile")).then(|| {
+                    [f(sp, "shallowWaterInaccuracy").unwrap_or(0.0), f(sp, "deepWaterInaccuracy").unwrap_or(0.0), f(sp, "shallowWaterCutoff").unwrap_or(2.0)]
+                }),
             });
         }
         if let Some(rb) = p.get("rigidbody") {

@@ -29,6 +29,7 @@ const ROCKET_LIKE: ServerProjectileDef = ServerProjectileDef {
     initial_velocity: Vec3::ZERO,
     run_spawn_hit_checks: false,
     mortar: false,
+    torpedo: None,
 };
 
 fn fly_as(b: &mut Builder, sp: ServerProjectileDef) {

@@ -1,34 +1,30 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles9` (fix-vehicles8 + origin/master), worktree /srv/agents/work/rf-veh9.
-Status and design: docs/server/VEHICLES.md § Engines and fuel, § Trains, § World check,
-§ Collision damage. Method list: `task rsre -- packet vehicles`.
+Branch `fix-vehicles10` (from fix-vehicles9: it was not on origin/master yet), worktree
+/srv/agents/work/rf-veh10. Status and design: docs/server/VEHICLES.md § Engines and fuel,
+§ Terrain, § Trains, § World check, § Collision damage. Method list: `task rsre -- packet vehicles`.
 
-## Done (fix-vehicles9)
+## Done (fix-vehicles10)
 
-- Trains (`rsf-vehicle` `train.rs` + `complete_train.rs`, server `engine/train.rs`): the 1000 map's
-  tunnels have track (no 2000 world needed). Vectors data/vector-probes/trains.toml (all pass),
-  `task trains:world` 1937/1937. `rsf.spawnat` (tap + ours) places the workcart and its driver
-  underground: `GetIdealMountPoint` needs the seat visible from the player's eyes.
-- Heli collision damage: ClockTap `heli_damage` (`DelayedImpactDamage` prefix: pending sum, max
-  health) → `heli_damage.rs` (Hurt + `PlayerHelicopter.OnDied` riders); vehicles.txt drops a
-  minicopter (h2) at f2800. `task vehicles:world` 18701/25208 (h2.health: 2 lines left).
-- Submarine torpedo fire + `TorpedoFireFailed` + `LightToggle` (vectors pass; `task sub:world`
-  3137/3137). Launch: `engine/torpedo.rs`; used-up torpedo stays listed until DoRemoves.
-- Goal 4: `FinishStartingEngine` runs in a late invoke phase (vanilla's InvokeHandler.LateUpdate
-  after the Update-phase scenario step) — the one-frame engine-start offset is gone.
+- Train sync vars sent (`store_syncs`: fuel/cars packed via WarmupSyncVars, lined-up at once).
+- Torpedo firing point from truth (`TorpedoFiringPoint`, VehicleDump) + `GetWithInaccuracy` turn
+  on the server stream (`fire_projectile::torpedo_inaccuracy`). `task sub:world` 3137/3137.
+- `CheckInvalidBoat`/`BoatActualDeath` in the late invoke phase (decompile: LateUpdate is DoTick's
+  only caller); DoRemoves heartbeat moved before the scenario step (`removes::heartbeat_slot`).
+- World check: Reserved7 for every family (engine on or off), heli wheel sleep, terrain check +
+  snowmobile slow mode (truth terrain.json, `WorldDataDump.Terrain`), heli `lastEngineOnTime` from
+  realtime. `task vehicles:world` 18701 → 21932/25208; `--lib` so it exits 0.
 
 ## Open
 
-- Train sync vars: the port queues `SendPackedSyncVarQueue`; the server does not send a train's
-  `PackedSyncVar` yet (entity/sync_vars.rs needs a TrainEngine layout). Recent drivers
-  (`ClearRecentDriver`) likewise only queued.
-- Torpedo: no `torpedoFiringPoint` pose in truth (add to tools/truth VehicleDump), no
-  `TorpedoServerProjectile` flight; its `GetWithInaccuracy` draw is missing on the server stream
-  (the vector oracle takes it).
-- Vehicles world check left: h1/s1/c1 flags (wheel/grounded/stationary physics), h2 engines/flags
-  after the drop (`SetDefaultInputState`/`IsGrounded`), h2.health 2 lines at f2877.
-- `CheckInvalidBoat` / `BoatActualDeath` stay in the early invoke phase (unverified).
+- vehicles world check left (3276 lines, all minicopter): see VEHICLES.md § World check — next
+  step is `PlayerHelicopter.UpdateNetwork` as a lockstep invoke + a recapture with
+  `RSF_DET_INVOKES` (fixes most `lastEngineOnTime` lines); h2's fall and wheel contacts are physics.
+- Goal 3 (not started): pedal bike `HumanFuelSystem` (TryUseFuel quirk `pendingFuel += seconds +
+  fuelUsedPerSecond`), DPV engine/fuel/input (`UpdateMovementState` R6, burn Lerp(idle,max,|throttle|),
+  `MeetsEngineRequirements` = AnyMounted, LightToggle R5), HotAirBalloon completion, Tugboat (runs
+  as `Kind::Rowboat`: its SetFuelAmount/lights/decay overrides missing), AttackHelicopter, horses,
+  PlayerBoat, Kayak, MLRS, siege engines. Recon: out/packets/26139947/vehicles.{md,json}.
 
 ## Probe recipe (short det capture, own clone)
 
@@ -41,4 +37,6 @@ probes `cap = 0`; ported fns must be `traced`. A vector lists only top-level cal
 in a probed callee is never recorded (the oracle needs a graph fallback). A vector's `post` holds
 only changed fields (fall back to `pre`). Flags: `Reserved5` = 0x800 (0x2000 is `Busy`). A family's
 fuel vectors carry its probe set: don't append them to another capture's EntityFuelSystem files.
-Two captures can't share one server clone at once (the second fails in 1 s).
+Two captures can't share one server clone at once (the second fails in 1 s). A truth run on a
+private clone: stage the output, `RSF_REGRESS_TRUTH=<staged> FULL=1 tools/fixgate.sh`, then
+install with the old file as `.prev`.

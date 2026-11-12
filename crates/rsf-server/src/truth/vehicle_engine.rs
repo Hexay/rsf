@@ -29,6 +29,8 @@ pub struct EngineFields {
     pub engine_force: f32,
     pub max_speed: f32,
     pub slowed_max_vel: f32,
+    /// `Snowmobile.badTerrainDrag`
+    pub bad_terrain_drag: f32,
 }
 
 fn f(v: &Value, k: &str, d: f32) -> f32 {
@@ -97,6 +99,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<EngineFields> {
         has_bell: v.get("hasBell").and_then(Value::as_bool).unwrap_or(false),
         fuel_powered: v.get("poweredBy").and_then(Value::as_str).is_none_or(|p| p == "Fuel"),
         bike_player_damage: is("Bike").then(|| (f(v, "playerDamageThreshold", 40.0), f(v, "playerDeathThreshold", 75.0))),
+        bad_terrain_drag: f(v, "badTerrainDrag", 1.0),
         ..Default::default()
     })
 }

@@ -1,11 +1,13 @@
 //! Train engines (workcart, locomotive) on crate rsf-vehicle's `train` (docs/server/VEHICLES.md
 //! § Trains): the model from the prefab and the save, the hazard check invoke, the dismount hook.
 
+use std::ops::Range;
+
 use bevy_ecs::prelude::*;
 use rsf_vehicle::Vehicle;
 use rsf_vehicle::train::Train;
 
-use crate::entity::invoke_handler;
+use crate::entity::{invoke_handler, sync_vars};
 use crate::persist::load::SavedRecord;
 use crate::truth::vehicle_engine::EngineFields;
 
@@ -26,15 +28,53 @@ pub fn model(world: &World, e: Entity, f: &EngineFields) -> Train {
         max_speed: f.max_speed,
         slowed_max_vel: f.slowed_max_vel,
         health_fraction: 1.0,
+        syncs: saved_syncs(world, e),
         ..Default::default()
     }
 }
 
-/// The live `healthFraction` before a model call.
-pub fn refresh(world: &World, e: Entity, v: &mut Vehicle) {
+/// `AutoLoadSyncVars`: the three ints (`syncVars`), else their defaults.
+fn saved_syncs(world: &World, e: Entity) -> [i32; 3] {
+    let int = |b: &[u8], i: usize| b.get(i * 4..i * 4 + 4).and_then(|s| s.try_into().ok()).map_or(0, i32::from_le_bytes);
+    sync_vars::bytes(world, e).map_or([0; 3], |b| [int(b, 0), int(b, 1), int(b, 2)])
+}
+
+fn layout(b: &[u8]) -> Option<Vec<Range<usize>>> {
+    (b.len() >= 12).then(|| vec![0..4, 4..8, 8..12])
+}
+
+/// The live `healthFraction` before a model call; the sync vars as they stand.
+pub fn refresh(world: &World, e: Entity, v: &mut Vehicle) -> [i32; 3] {
     let max = crate::clocks::decay::max_health(world, e);
     if max > 0.0 {
         v.train.health_fraction = crate::combat::state::health(world, e) / max;
+    }
+    v.train.syncs
+}
+
+/// port: TrainEngine.FuelAmountSync / NumConnectedCarsSync (queued) and LinedUpToUnloadSync (sent at
+/// once) setters, for the vars a model call changed.
+#[crate::probe::hit]
+pub fn store_syncs(world: &mut World, e: Entity, old: [i32; 3], new: [i32; 3]) {
+    if old == new {
+        return;
+    }
+    let Some(mut rec) = world.get_mut::<crate::entity::saved::Restored>(e) else { return };
+    let Some(base) = rec.0.base_entity.as_deref_mut() else { return };
+    let b = base.sync_vars.get_or_insert_with(Vec::new);
+    b.resize(b.len().max(12), 0);
+    for (i, x) in new.iter().enumerate() {
+        b[i * 4..i * 4 + 4].copy_from_slice(&x.to_le_bytes());
+    }
+    for id in 0..3u8 {
+        if old[id as usize] == new[id as usize] {
+            continue;
+        }
+        if id < 2 {
+            sync_vars::queue(world, e, id, layout);
+        } else {
+            sync_vars::send_now(world, e, id, layout);
+        }
     }
 }
 

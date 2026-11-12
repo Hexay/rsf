@@ -100,13 +100,14 @@ pub fn update_clients(world: &mut World, e: Entity) {
     let Some(kind) = world.get::<Vehicle>(e).map(|v| v.kind) else { return };
     // port: PlayerHelicopter.UpdateNetwork — the body is not simulated: a heli we spawned rests on
     // all wheels; a save-restored one keeps its saved wheel flags (vanilla's resting contacts are
-    // physics: a front wheel only, none while asleep); a network update with a driver, else only
-    // on a flag change
+    // physics: a front wheel only); none while `SleepWheels` has them off; a network update with
+    // a driver, else only on a flag change
     if kind == Kind::PlayerHelicopter {
         let mut changed = false;
-        if world.get::<crate::entity::Networkable>(e).is_some_and(|n| n.creation_frame != 0) {
+        let asleep = world.get::<super::engine::Engine>(e).is_some_and(|en| en.0.heli.wheels_asleep);
+        if asleep || world.get::<crate::entity::Networkable>(e).is_some_and(|n| n.creation_frame != 0) {
             for f in [crate::base::flags::RESERVED1, crate::base::flags::RESERVED2, crate::base::flags::RESERVED3] {
-                changed |= crate::base::flags::set_local(world, e, f, true);
+                changed |= crate::base::flags::set_local(world, e, f, !asleep);
             }
         }
         if changed {

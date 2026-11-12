@@ -74,6 +74,14 @@ impl Env for WorldEnv<'_> {
         crate::rand::range(self.world, "EntityFuelSystem.HasFuel", min, max)
     }
 
+    fn random_range_at(&mut self, site: &'static str, min: f32, max: f32) -> f32 {
+        crate::rand::range(self.world, site, min, max)
+    }
+
+    fn ground_material(&mut self, _ent: u64) -> Option<(String, bool)> {
+        super::ground::ground_material(self.world, self.e)
+    }
+
     fn fuel_item(&mut self, tank: u64) -> Option<(i32, i32)> {
         let t = self.ent(tank)?;
         let c = &self.world.get::<LootInventory>(t)?.0;
