@@ -74,6 +74,8 @@ const HELI_OUTSIDE_MINUTES: f32 = 480.0;
 const HELI_INSIDE_MINUTES: f32 = 2880.0;
 const BOAT_OUTSIDE_MINUTES: f32 = 180.0;
 const BOAT_DEEP_MINUTES: f32 = 120.0;
+/// `WaterVehicleDecay`'s `decayTickRate` (both callers pass 60).
+const BOAT_DECAY_TICK: f32 = 60.0;
 
 /// port: Bike.BikeDecay / PlayerHelicopter.DecayTick past their gates: `Hurt(MaxHealth × frac,
 /// Decay, this, useProtection: false)`.
@@ -96,7 +98,7 @@ fn water_vehicle_decay(world: &mut World, e: Entity, outside: bool) {
         minutes = minutes.min(BOAT_DEEP_MINUTES / (0.1 + 0.9 * t));
     }
     if minutes.is_finite() {
-        self_decay(world, e, 60.0 / 60.0 / minutes);
+        self_decay(world, e, BOAT_DECAY_TICK / 60.0 / minutes);
     }
 }
 
