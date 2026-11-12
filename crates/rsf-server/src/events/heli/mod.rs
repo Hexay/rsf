@@ -9,8 +9,10 @@ mod death;
 pub mod dump;
 mod flight;
 mod frame;
+mod guns;
 mod places;
 mod states;
+mod targets;
 pub mod water;
 mod wreck;
 
@@ -96,6 +98,10 @@ pub struct PatrolHeli {
     pub anim: anim::Anim,
     /// `State_Death_Think` called `KillOfNaturalCauses` (run once the frame's state is stored).
     pub natural_death: bool,
+    /// `_targetList`
+    pub targets: Vec<targets::TargetInfo>,
+    /// `leftGun`, `rightGun`
+    pub guns: [guns::Gun; 2],
 }
 
 impl PatrolHeli {
@@ -155,6 +161,8 @@ impl PatrolHeli {
             spotlight_target: PVec3::ZERO,
             anim: anim::Anim { last_position: pos, rotor_pivot: Quat::IDENTITY, ..Default::default() },
             natural_death: false,
+            targets: Vec::new(),
+            guns: Default::default(),
         }
     }
 }
@@ -250,6 +258,21 @@ fn with_heli<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut World, &mut Pa
     flight::write_pose(world, e, &h);
     world.entity_mut(e).insert(h);
     Some(r)
+}
+
+/// `rsf.call` on a heli: `Hurt <amount> Generic none <useProtection>`, `SetInitialDestination
+/// <x,y,z> [mapScaleDistance]`.
+pub fn scenario_call(world: &mut World, e: Entity, method: &str, args: &[String]) -> bool {
+    let arg = |i: usize| args.get(i).map_or("", String::as_str);
+    match method {
+        "Hurt" => arg(0).parse::<f32>().is_ok_and(|amount| hurt_generic(world, e, amount, arg(3).eq_ignore_ascii_case("true"))),
+        "SetInitialDestination" => {
+            let c: Vec<f32> = arg(0).split(',').filter_map(|x| x.parse().ok()).collect();
+            let scale = arg(1).parse().unwrap_or(0.25);
+            c.len() == 3 && with_heli(world, e, |w, h| states::set_initial_destination(w, h, v3(c[0], c[1], c[2]), scale)).is_some()
+        }
+        _ => false,
+    }
 }
 
 /// port: PatrolHelicopterAI.DestroyMe

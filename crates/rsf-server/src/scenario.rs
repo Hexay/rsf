@@ -130,7 +130,7 @@ fn create(world: &mut World, tag: &str, path: &str, pos: crate::math::Vec3, eule
 }
 
 /// A connectionless `player.prefab` (vanilla: CreateEntity + Spawn, no user): ours restores a
-/// sleeper record with an empty inventory.
+/// sleeper record with an empty inventory, then wakes it with `StartHealth` (a new bot never sleeps).
 fn player(world: &mut World, prefab: u32, pos: crate::math::Vec3, euler: crate::math::Vec3) -> Option<Entity> {
     use rsf_proto::generated::protobuf::{BaseEntity, BaseNetworkable, BasePlayer};
     let info = world.resource::<crate::truth::Prefabs>().get(prefab)?.clone();
@@ -145,6 +145,13 @@ fn player(world: &mut World, prefab: u32, pos: crate::math::Vec3, euler: crate::
     rec.base_player = Some(Box::new(BasePlayer { userid, name: Some(userid.to_string()), ..Default::default() }));
     let e = crate::persist::sleeper::spawn(world, &rec);
     crate::persist::sleeper::load(world, e, &rec);
+    let health = crate::rand::range(world, "BasePlayer.StartHealth", 50.0, 60.0);
+    if let Some(mut p) = world.get_mut::<crate::entity::player::Player>(e) {
+        p.set(crate::entity::player::flags::SLEEPING, false);
+        p.health = health;
+    }
+    crate::entity::colliders::set_player_shape(world, e);
+    crate::entity::bot_colliders::add(world, e);
     Some(e)
 }
 
@@ -276,11 +283,6 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
             crate::weapons::explosive::explode_virtual(world, e);
             true
         }
-        // BaseCombatEntity.Hurt(amount, type, attacker, useProtection): Generic, no attacker
-        "Hurt" => match args.first().and_then(|s| s.parse::<f32>().ok()) {
-            Some(amount) => crate::events::heli::hurt_generic(world, e, amount, flag_arg(3)),
-            None => false,
-        },
         "Fertilize" => with_farm(world, |fm, env| rsf_farm::growth::fertilize(fm, env, id)).is_some(),
         "PickFruit" => with_farm(world, |fm, env| rsf_farm::harvest::pick_fruit(fm, env, id, None, flag_arg(1))).is_some(),
         "RemoveDying" => with_farm(world, |fm, env| rsf_farm::harvest::remove_dying(fm, env, id, None)).is_some(),
@@ -288,7 +290,7 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
             Some(s) => with_farm(world, |fm, env| rsf_farm::growth::change_state(fm, env, id, s, flag_arg(1), false)).is_some(),
             None => false,
         },
-        _ => false,
+        _ => crate::events::heli::scenario_call(world, e, method, args),
     };
     if done { format!("rsf.call {method}") } else { format!("rsf.call: no {method}/{} on {tag}", args.len()) }
 }

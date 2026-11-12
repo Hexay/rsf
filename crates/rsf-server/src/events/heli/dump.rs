@@ -1,6 +1,6 @@
 //! The heli's `rsf.dumpev` tokens: tools/tap ScenarioHeli.cs's `name=value` list, same names and
-//! order (floats/vectors as bits, lists as counts, entities as net ids). Fields of parts not
-//! ported yet print vanilla's initial values.
+//! order (floats/vectors as bits, lists as counts, entities as net ids; the target list as
+//! `netid:lastSeen:visibleFor:nextLOS`). Fields of parts not ported yet print vanilla's initial values.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3 as PVec3};
@@ -66,7 +66,7 @@ pub fn tokens(world: &World, e: Entity, h: &PatrolHeli) -> String {
         ("lastNapalmTime", f(h.last_napalm_time)),
         ("lastDamageTime", f(h.last_damage_time)),
         ("spawnTime", f(h.spawn_time)),
-        ("_targetList", "0".into()),
+        ("_targetList", h.targets.len().to_string()),
         ("dangerZones", "0".into()),
         ("noGoZones", "0".into()),
         ("reachedSpinoutLocation", b(h.reached_spinout_location)),
@@ -79,10 +79,15 @@ pub fn tokens(world: &World, e: Entity, h: &PatrolHeli) -> String {
     let weak = crate::events::raw_field(world, e, "weakspots")
         .and_then(|w| w.as_array().map(|a| a.iter().filter_map(|s| s.get("health")?.as_f64()).map(|x| f(x as f32)).collect::<Vec<_>>().join(",")))
         .unwrap_or_default();
-    let gun = |p: &str| {
-        let ninf = f(f32::NEG_INFINITY);
-        format!("{p}._target=0 {p}.lastBurstTime={ninf} {p}.lastFireTime={ninf} {p}.lastSeenTargetTime={ninf} {p}.targetVisible=False")
+    let id = |e: Option<Entity>| e.and_then(|e| world.get::<crate::entity::Networkable>(e)).map_or(0, |n| n.id.0);
+    let gun = |p: &str, g: &super::guns::Gun| {
+        format!(
+            "{p}._target={} {p}.lastBurstTime={} {p}.lastFireTime={} {p}.lastSeenTargetTime={} {p}.targetVisible={}",
+            id(g.target), f(g.last_burst), f(g.last_fire), f(g.last_seen), b(g.visible)
+        )
     };
+    let targets: Vec<String> = h.targets.iter().map(|t| format!("{}:{}:{}:{}", id(Some(t.ply)), f(t.last_seen), f(t.visible_for), f(t.next_los))).collect();
+    let targets = if targets.is_empty() { "-".into() } else { targets.join(",") };
     let ai: Vec<String> = ai.iter().map(|(k, x)| format!("{k}={x}")).collect();
-    format!("{} health={} weakspots={weak} targets=- {} {}", ai.join(" "), f(health), gun("L"), gun("R"))
+    format!("{} health={} weakspots={weak} targets={targets} {} {}", ai.join(" "), f(health), gun("L", &h.guns[0]), gun("R", &h.guns[1]))
 }

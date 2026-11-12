@@ -27,9 +27,22 @@ store; `math::unity`).
   nearest crash-site monument within 1200 m, the spinout (8× rotation, a ground point 20–60 m off,
   10 s), `KillOfNaturalCauses`, `OnDied`: explosion marker, 10 gibs (`wreck::create_gibs`),
   8 fireballs, 4 `LockedByEntCrate`s locked by a fireball (`wreck.rs`, 1 s `Think`).
-- Not ported: targets and door guns, strafe/rockets/napalm, flee and danger/no-go zones, the
-  `helicopter` save msg / map marker, the lock fireball's parenting (spawned at the crate),
-  `deepsea.enabled 0`.
+- `targets.rs`: `UpdateTargetList` (first in `Update`): players in the player grid's 32 m cells
+  covering 150 m (`GetPlayersInSphere`, no distance check) with `GetThreatLevel` > 0.5 (cached
+  30 s: a belt gun 2, three worn items 1, asleep 0) and `PlayerVisible` (a trace from 6 m under
+  the heli to the eyes, first hit the player; night: within 40 m of the interest zone); a
+  line-of-sight check each second, dropped after 6 s unseen or dead. Each kept target makes
+  `CanStrafe`/`CanUseNapalm`'s draws. With targets, patrol keeps its interest zone and orbits
+  don't break after 15 points.
+- `guns.rs`: `DoMachineGuns` (after `AIThink`), both `HelicopterTurret`s: a random visible
+  target in the gun's 80° side arc, bursts (3 s every 7 s, 0.09 s a shot) on `Time.time`, the
+  muzzle chain under the animated rotor pivot; `FireGun`: a 2° cone (`bulletAccuracy`) from 2 m
+  past the muzzle, 300 m trace, `bulletDamage × bulletDamageScale` via `OnAttacked`, a flesh
+  impact on players, `FireGun(left, end)` RPC.
+- Not ported: strafe/rockets/napalm (a lost gun target logs `State_Strafe_Enter not ported`),
+  flee and danger/no-go zones (fed by player damage: `OtherDamaged`, `WeakspotDamaged`,
+  `WasAttacked`), safe zones/deep sea in the target filters, the `helicopter` save msg / map
+  marker, the lock fireball's parenting (spawned at the crate), `deepsea.enabled 0`.
 
 ## Physics
 

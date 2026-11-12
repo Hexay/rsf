@@ -1,0 +1,12 @@
+# Patrol heli targets and door guns (docs/server/HELI.md): one heli sent over flat land
+# (SetInitialDestination, mapScaleDistance 0: it appears 10 m over the point) near a bot player
+# holding a rifle (threat 2): the heli targets it, both door guns burst at it until it dies.
+# Capture: SYSTEM=patrolheli-guns OUT=out/heli/guns1 FRAMES=2700 RSF_DET_RANDLOG=1 TAP_BIN=out/tap-bin/heli tools/locked.sh vanilla sh tools/vectors-run.sh
+1 ai.think false
+1 weather.ocean_scale 0
+32 eventschedule.triggerevent event_helicopter
+33 rsf.tag h1 PatrolHelicopter
+36 rsf.spawn pl assets/prefabs/player/player.prefab 130 60
+40 rsf.give pl rifle.ak 1
+48 rsf.call h1 SetInitialDestination 100,5,60 0
+33-2600/16 rsf.dumpev
