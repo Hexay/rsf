@@ -262,13 +262,15 @@ pub fn load(world: &mut World, e: Entity, saved: Option<i32>) {
     }
 }
 
-/// port: LiquidWeapon.Save — the pressure as the primary magazine's contents.
+/// port: LiquidWeapon.Save — the pressure as the primary magazine's contents. A loaded gun not
+/// yet rehydrated (in a box, on the ground) keeps its record's pressure.
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     if fields(world, e).is_none() {
         return;
     }
-    let contents = gun(world, e).pressure;
+    let saved = || msg.base_projectile.as_deref()?.primary_magazine.as_deref().map(|m| m.contents);
+    let contents = world.get::<LiquidGun>(e).map(|g| g.pressure).or_else(saved).unwrap_or(0);
     msg.base_projectile = Some(Box::new(ProtoProjectile {
         primary_magazine: Some(Box::new(ProtoMagazine { capacity: 0, contents, ammo_type: 0 })),
     }));
