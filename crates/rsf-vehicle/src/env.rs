@@ -1,0 +1,99 @@
+//! What a port asks the engine, and the vector harness's call trace (`rsf_vectors::Trace`).
+
+use rsf_vectors::Trace;
+use serde_json::Value;
+
+use crate::Vehicle;
+
+pub trait Env {
+    fn trace(&mut self) -> Option<&mut Trace> {
+        None
+    }
+    /// `Time.time`
+    fn time(&self) -> f32;
+    /// `Time.fixedDeltaTime`
+    fn fixed_dt(&self) -> f32;
+    /// `UnityEngine.Random.Range(min, max)` on the shared stream.
+    fn random_range(&mut self, min: f32, max: f32) -> f32;
+    /// The fuel tank's slot 0: `(amount, MaxStackable())`.
+    fn fuel_item(&mut self, tank: u64) -> Option<(i32, i32)>;
+    /// `Item.UseItem(amount)` on the tank's slot 0; `true` when that used it up (removed it).
+    fn use_item(&mut self, tank: u64, amount: i32) -> bool;
+    /// One `FlagsUpdateScope` (network update): sets `on`, clears `off`; on a change the engine's
+    /// `OnFlagsChanged` dispatch (`crate::on_flags_changed`).
+    fn set_flags(&mut self, v: &mut Vehicle, on: i32, off: i32);
+    fn invoke(&mut self, ent: u64, method: &'static str, delay: f32);
+    fn cancel_invoke(&mut self, ent: u64, method: &'static str);
+    /// `ClientRPC(RpcTarget.NetworkGroup(name), arg?)`.
+    fn client_rpc(&mut self, ent: u64, name: &'static str, arg: Option<bool>);
+    /// `WaterLevel.Test(waterloggedPoint.position, waves, volumes, owner)`.
+    fn water_test(&mut self, ent: u64) -> bool;
+    /// The vehicle's `GetSpeed()` (its rigid body).
+    fn speed(&mut self, ent: u64) -> f32;
+    fn has_driver(&mut self, ent: u64) -> bool;
+    fn is_driver(&mut self, ent: u64, player: u64) -> bool;
+    /// `GetPlayerSeatInfo(player)`: the seat and its `isDriver`.
+    fn seat_of(&mut self, ent: u64, player: u64) -> Option<(u64, bool)>;
+}
+
+/// A port fn's return as the probe records it (`None`: void).
+pub trait Ret {
+    fn ret(&self) -> Option<Value>;
+}
+
+impl Ret for () {
+    fn ret(&self) -> Option<Value> {
+        None
+    }
+}
+
+impl Ret for bool {
+    fn ret(&self) -> Option<Value> {
+        Some(Value::Bool(*self))
+    }
+}
+
+impl Ret for i32 {
+    fn ret(&self) -> Option<Value> {
+        Some(Value::from(*self))
+    }
+}
+
+impl Ret for f32 {
+    fn ret(&self) -> Option<Value> {
+        Some(rsf_vectors::format::f32_val(*self))
+    }
+}
+
+/// `body` as vanilla's `f` on `ent`, entered and left in the trace.
+pub fn traced<E: Env + ?Sized, T: Ret>(env: &mut E, f: &str, ent: Option<u64>, args: &[(&str, Value)], body: impl FnOnce(&mut E) -> T) -> T {
+    if let Some(t) = env.trace() {
+        t.enter(f, ent, args);
+    }
+    let r = body(env);
+    if let Some(t) = env.trace() {
+        t.exit(r.ret());
+    }
+    r
+}
+
+/// port: GroundVehicle.GetSpeed — the engine's answer, traced as `ty`'s.
+pub fn get_speed(env: &mut dyn Env, f: &'static str, ent: u64) -> f32 {
+    traced(env, f, Some(ent), &[], |env| env.speed(ent))
+}
+
+/// port: BaseVehicle.HasDriver — the engine's answer, traced.
+pub fn has_driver(env: &mut dyn Env, ent: u64) -> bool {
+    traced(env, "BaseVehicle.HasDriver", Some(ent), &[], |env| env.has_driver(ent))
+}
+
+/// port: BaseVehicle.IsDriver — the engine's answer, traced.
+pub fn is_driver(env: &mut dyn Env, ent: u64, player: u64) -> bool {
+    traced(env, "BaseVehicle.IsDriver", Some(ent), &[], |env| env.is_driver(ent, player))
+}
+
+/// port: VehicleEngineController.IsWaterlogged — `WaterLevel.Test` when the prefab has a
+/// `waterloggedPoint`.
+pub fn is_waterlogged(env: &mut dyn Env, v: &Vehicle) -> bool {
+    v.engine.waterlogged_point && traced(env, "WaterLevel.Test", None, &[], |env| env.water_test(v.id))
+}

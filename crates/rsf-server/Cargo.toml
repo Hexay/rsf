@@ -22,6 +22,7 @@ rsf-ai = { path = "../rsf-ai" }
 rsf-antihack = { path = "../rsf-antihack", default-features = false }
 rsf-deploy = { path = "../rsf-deploy" }
 rsf-farm = { path = "../rsf-farm" }
+rsf-vehicle = { path = "../rsf-vehicle" }
 rsf-io = { path = "../rsf-io" }
 rsf-map = { path = "../rsf-map" }
 rsf-nav = { path = "../rsf-nav" }

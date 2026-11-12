@@ -301,7 +301,7 @@ fn in_parents(world: &World, player: Entity, host: Entity) -> bool {
 
 /// port: GroundVehicle.GetSpeed — the pinned body's velocity along its forward.
 #[crate::probe::hit]
-fn speed(world: &World, e: Entity) -> f32 {
+pub fn speed(world: &World, e: Entity) -> f32 {
     let Some(v) = world.get::<Track>(e).and_then(Track::velocity) else { return 0.0 };
     let fwd = rotation_of(world, e).rotate(rsf_physics::v3(0.0, 0.0, 1.0));
     v.dot(fwd)
