@@ -1,0 +1,73 @@
+//! What the managed side may read of the server's world during a call: entity snapshots for
+//! proxies (`FindObjectsOfType`, hook arguments) and the sky clock. The server installs a
+//! [`WorldView`] around each call (`with_view`); outside one, reads come back empty.
+
+use std::cell::Cell;
+
+/// One networked entity as a proxy needs it (dotnet/RsfHost/Native.cs `EntityInfo`).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct EntityInfo {
+    pub net_id: u64,
+    pub prefab_id: u32,
+    /// `BaseEntity.flags`.
+    pub flags: i32,
+    /// `OwnerID`.
+    pub owner_id: u64,
+    /// A player's SteamID; 0 for other entities.
+    pub user_id: u64,
+    pub position: [f32; 3],
+    /// Euler degrees.
+    pub rotation: [f32; 3],
+    /// `BaseCombatEntity.health` (0 for non-combat entities).
+    pub health: f32,
+    /// Parent entity's net id (0 = none).
+    pub parent: u64,
+}
+
+/// `TOD_Sky.Cycle`: hour and date.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SkyTime {
+    pub hour: f32,
+    pub day: i32,
+    pub month: i32,
+    pub year: i32,
+}
+
+pub trait WorldView {
+    /// Every networked entity.
+    fn entities(&mut self, out: &mut Vec<EntityInfo>);
+    fn entity(&mut self, net_id: u64) -> Option<EntityInfo>;
+    fn sky(&mut self) -> Option<SkyTime>;
+}
+
+thread_local! {
+    static VIEW: Cell<Option<*mut (dyn WorldView + 'static)>> = const { Cell::new(None) };
+}
+
+/// Runs `f` with `view` readable by host callbacks on this thread.
+pub fn with_view<R>(view: &mut dyn WorldView, f: impl FnOnce() -> R) -> R {
+    // SAFETY: the pointer is only dereferenced by `read_view` on this thread while `f` runs, and
+    // `view` outlives `f`; the guard restores the previous value even on unwind.
+    let ptr: *mut (dyn WorldView + 'static) = unsafe { std::mem::transmute(view) };
+    let prev = VIEW.with(|v| v.replace(Some(ptr)));
+    struct Restore(Option<*mut (dyn WorldView + 'static)>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            VIEW.with(|v| v.set(self.0));
+        }
+    }
+    let _restore = Restore(prev);
+    f()
+}
+
+/// `f` over the current view, or None outside `with_view`.
+pub(crate) fn read_view<R>(f: impl FnOnce(&mut dyn WorldView) -> R) -> Option<R> {
+    let ptr = VIEW.with(|v| v.take())?;
+    // SAFETY: set by `with_view` for the duration of the enclosing call; taken (not copied) so a
+    // re-entrant read sees None instead of aliasing it.
+    let r = f(unsafe { &mut *ptr });
+    VIEW.with(|v| v.set(Some(ptr)));
+    Some(r)
+}

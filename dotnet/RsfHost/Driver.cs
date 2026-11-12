@@ -20,6 +20,7 @@ static class Driver
             AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(hostDir, name + ".dll"));
         HookSync.Init(hooks);
         ConfigureStandin(info);
+        WorldSync.Boot();
         StartOxide();
         Host.Info($"Oxide {OxideMod.Version} on .NET {Environment.Version}: {Interface.Oxide.RootPluginManager.GetPlugins().Count()} plugins");
     }
@@ -71,7 +72,10 @@ static class Driver
         now = t;
         var dt = lastFrame == 0 ? 0f : (float)(t - lastFrame);
         lastFrame = t;
+        WorldSync.BeforeFrame();
+        Rsf.Standin.Behaviours.Tick((float)(t - started));
         Interface.Oxide.OnFrame(dt);
+        WorldSync.AfterFrame();
         HookSync.Refresh();
     }
 

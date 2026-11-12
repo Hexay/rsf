@@ -1,15 +1,24 @@
 //! `+rsf.plugins`: real Oxide in the server, two top-50 uMod plugins from out/modscan/src/oxide
-//! (`tools/modscan/fetch.sh`) plus one of ours for a timer, a console command and chat. The only
-//! test in this binary that boots CoreCLR (one runtime per process). Skips without .NET, the built
-//! host (`task plugins:build`) or the fetched plugins.
+//! (`tools/modscan/fetch.sh`) plus two of ours: a timer, a console command and chat; and the
+//! entity hooks (spawn, damage scaled or cancelled, a cancelled kill). The only test in this
+//! binary that boots CoreCLR (one runtime per process). Skips without .NET, the built host
+//! (`task plugins:build`; `RSF_PLUGIN_HOST` overrides the directory) or the fetched plugins.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use bevy_ecs::prelude::*;
 use rsf_net::{ConsoleCommandC2S, Payload};
 
 use super::craft_fixture::lines;
+use super::damage_fixture::player;
 use super::harness::Harness;
+use crate::combat::damage;
+use crate::combat::hit::HitInfo;
+use crate::entity::player::Player;
+use crate::entity::{NetIndex, NetId, Networkable};
+use crate::math::Vec3;
+use crate::testing::synthetic::BARREL;
 
 const REAL: [&str; 2] = ["NoGiveNotices", "BGrade"];
 
@@ -31,13 +40,50 @@ namespace Oxide.Plugins
 }
 "#;
 
+/// Players take half damage, other entities none; the entity named by `rsf.keep` survives Kill.
+const ENTITIES: &str = r#"
+namespace Oxide.Plugins
+{
+    [Info("RsfEntities", "rsf", "1.0.0")]
+    class RsfEntities : RustPlugin
+    {
+        int barrels;
+        ulong keep;
+
+        void OnEntitySpawned(BaseNetworkable entity)
+        {
+            if (entity.prefabID == 966676416) barrels++;
+        }
+
+        object OnEntityTakeDamage(BaseCombatEntity entity, HitInfo info)
+        {
+            if (!(entity is BasePlayer)) return true;
+            for (var i = 0; i < info.damageTypes.types.Length; i++) info.damageTypes.types[i] *= 0.5f;
+            return null;
+        }
+
+        object OnEntityKill(BaseNetworkable entity) => entity.net.ID.Value == keep ? (object)false : null;
+
+        [ConsoleCommand("rsf.keep")]
+        void Keep(ConsoleSystem.Arg arg) { keep = ulong.Parse(arg.GetString(0)); arg.ReplyWith("ok"); }
+
+        [ConsoleCommand("rsf.barrels")]
+        void Barrels(ConsoleSystem.Arg arg) => arg.ReplyWith(barrels.ToString());
+    }
+}
+"#;
+
 fn repo() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
+fn host_dir() -> PathBuf {
+    std::env::var_os("RSF_PLUGIN_HOST").map_or_else(|| repo().join(crate::plugins::DEFAULT_PLUGIN_HOST), PathBuf::from)
+}
+
 /// The Oxide root with the plugins, or why the test skips.
 fn setup() -> Result<PathBuf, String> {
-    let host = repo().join(crate::plugins::DEFAULT_PLUGIN_HOST);
+    let host = host_dir();
     if !rsf_plugins::available(&host) {
         return Err(format!("no .NET or no host in {}", host.display()));
     }
@@ -50,6 +96,7 @@ fn setup() -> Result<PathBuf, String> {
         std::fs::copy(&from, dir.join(format!("{name}.cs"))).map_err(|e| format!("{}: {e}", from.display()))?;
     }
     std::fs::write(dir.join("RsfTimer.cs"), OURS).map_err(|e| e.to_string())?;
+    std::fs::write(dir.join("RsfEntities.cs"), ENTITIES).map_err(|e| e.to_string())?;
     Ok(root)
 }
 
@@ -57,23 +104,47 @@ fn chat(h: &mut Harness, line: &str) -> Vec<String> {
     lines(&h.send(1, ConsoleCommandC2S(format!("chat.say \"{line}\"")).encode().unwrap()))
 }
 
+fn run(h: &mut Harness, line: &str) -> Option<String> {
+    crate::console::run_server(h.sim.world_mut(), line)
+}
+
+/// A loot barrel (`LootContainer`, 35 hp) spawned and initialised; its net id.
+fn barrel(h: &mut Harness, x: f32) -> u64 {
+    let w = h.sim.world_mut();
+    let one = Vec3::new(1.0, 1.0, 1.0);
+    let e = crate::entity::spawn::spawn_prefab(w, BARREL, Vec3::new(x, 10.0, 0.0), Vec3::ZERO, one).unwrap();
+    crate::lifecycle::server_init(w, e);
+    w.get::<Networkable>(e).unwrap().id.0
+}
+
+fn entity(h: &Harness, id: u64) -> Option<Entity> {
+    h.sim.world().resource::<NetIndex>().0.get(&NetId(id)).copied()
+}
+
+fn generic(amount: f32) -> HitInfo {
+    let mut info = HitInfo { use_protection: false, ..Default::default() };
+    info.damage_types.0[damage::GENERIC] = amount;
+    info
+}
+
 #[test]
-fn oxide_plugins_load_and_answer_console_chat_and_timers() {
+fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
+    let _ = tracing_subscriber::fmt().with_env_filter("warn,rsf_server::plugins=info").with_test_writer().try_init();
     let root = match setup() {
         Ok(r) => r,
         Err(why) => return eprintln!("skipped: {why}"),
     };
-    let host = repo().join(crate::plugins::DEFAULT_PLUGIN_HOST);
+    let host = host_dir();
     let mut h = Harness::with(|c| {
         c.plugins.dir = Some(root.clone());
         c.plugins.host = host;
+        c.truth = repo().join("out/truth/26139947");
     });
     h.advance(Duration::from_millis(50));
     h.join(1, 7);
 
-    let out = crate::console::run_server(h.sim.world_mut(), "rsf.plugincount");
-    // RustCore + the three of the directory.
-    assert_eq!(out.as_deref(), Some("4"), "every plugin loaded (see the [plugins] log)");
+    // RustCore + the four of the directory.
+    assert_eq!(run(&mut h, "rsf.plugincount").as_deref(), Some("5"), "every plugin loaded (see the [plugins] log)");
 
     assert_eq!(chat(&mut h, "/echo a b"), [r#"chat.add "2" "0" "a b""#]);
 
@@ -82,5 +153,36 @@ fn oxide_plugins_load_and_answer_console_chat_and_timers() {
         ticks.extend(lines(&h.advance(Duration::from_millis(50))));
     }
     assert!(ticks.contains(&r#"chat.add "2" "0" "tick player7""#.to_owned()), "{ticks:?}");
+
+    entity_hooks(&mut h);
     let _ = std::fs::remove_dir_all(Path::new(&root));
+}
+
+fn entity_hooks(h: &mut Harness) {
+    let before: u32 = run(h, "rsf.barrels").unwrap().parse().unwrap();
+    let (kept, killed) = (barrel(h, 20.0), barrel(h, 24.0));
+    assert_eq!(run(h, "rsf.barrels"), Some((before + 2).to_string()), "OnEntitySpawned per barrel");
+
+    let e = entity(h, kept).unwrap();
+    let w = h.sim.world_mut();
+    let hp = crate::combat::state::health(w, e);
+    crate::combat::structure::hurt(w, e, &mut generic(10.0));
+    assert_eq!(crate::combat::state::health(w, e), hp, "OnEntityTakeDamage cancelled the barrel's");
+
+    let p = player(h, 1);
+    let w = h.sim.world_mut();
+    let hp = w.get::<Player>(p).unwrap().health;
+    let mut info = generic(10.0);
+    crate::combat::player::hurt(w, p, &mut info);
+    assert_eq!(info.damage_types.0[damage::GENERIC], 5.0, "the plugin's scaled damage is what Hurt used");
+    assert_eq!(w.get::<Player>(p).unwrap().health, hp - 5.0, "OnEntityTakeDamage halved the player's");
+
+    assert_eq!(run(h, &format!("rsf.keep {kept}")).as_deref(), Some("ok"));
+    for id in [kept, killed] {
+        let e = entity(h, id).unwrap();
+        crate::entity::kill::kill(h.sim.world_mut(), e);
+    }
+    assert!(entity(h, kept).is_some(), "OnEntityKill cancelled its kill");
+    assert!(entity(h, killed).is_none());
+    h.advance(Duration::from_millis(50));
 }

@@ -52,6 +52,29 @@ Stand-in generation rules:
 | server tick | `sim` step end → `plugins::frame` | Oxide `OnFrame` (timers) |
 | shutdown | `plugins::shutdown` | `IOnServerShutdown`, then unload |
 
+## Entity hooks
+
+`plugins/hooks.rs`, one function per hook. Each starts with its `subscribed` bit, so a site costs
+one load and branch when no plugin listens (plugins off: never set; no resource, query or draw is
+added). Effects are queued and applied by the next `plugins::frame`, never inside a spawn, kill or
+hit. During every managed call the host is out of `Plugins` and `plugins/view.rs` serves world
+reads (entities by net id, `TOD_Sky.Cycle`); a hook reached from inside a call is skipped.
+
+| vanilla point | ours | hook, semantics |
+|---|---|---|
+| BaseNetworkable.Spawn end | `Networkable` on_add notes it; fires at its `send_network_update_immediate`, else its kill or the step's end | `OnEntitySpawned` |
+| BaseNetworkable.Kill start | `entity::kill::kill_mode` | `OnEntityKill`; non-null cancels |
+| BaseCombatEntity.Hurt start (non-players) | `combat::hurt::base_hurt` | `OnEntityTakeDamage` via `IOnBaseCombatEntityHurt`; non-null cancels, scaled damage is used |
+| BasePlayer.Hurt start | `combat::player::hurt` | `OnEntityTakeDamage` via `IOnBasePlayerHurt`; as above |
+| BaseCombatEntity.Die (alive) | `combat::hurt::die` (initiator = `lastAttacker`), `combat::wounded::base_die` | `OnEntityDeath` |
+| BasePlayer.StartSleeping | `entity::respawn::start_sleeping`, `persist::sleeper::on_disconnected` | `OnPlayerSleep` |
+| BasePlayer.EndSleeping end | `entity::player::end_sleeping` | `OnPlayerSleepEnded` |
+| BasePlayer.RespawnAt end | `entity::respawn::respawn_at` | `OnPlayerRespawned` |
+
+Not covered: bespoke damage paths that bypass `base_hurt` (patrol heli, decay ticks, horse
+decay, figurines) and entities loaded from a save (the host boots after the load).
+A plugin's `TOD_Sky.Cycle` write lands on `TodClock` (`plugins/effects.rs`).
+
 Plugin output comes back as `Effects` (`plugins/effects.rs`):
 - chat: Oxide.Rust's raw `chat.add 2 0`, to one player or broadcast;
 - client console commands;

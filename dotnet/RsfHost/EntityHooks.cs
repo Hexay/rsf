@@ -1,0 +1,48 @@
+using Oxide.Core;
+
+namespace RsfHost;
+
+/// The server's entity hook sites (crates/rsf-server/src/plugins/hooks.rs): Oxide's hook names and
+/// arguments; damage goes through RustCore's I-hooks as the patched game calls them (Rust.opj).
+static unsafe class EntityHooks
+{
+    /// 1 = a plugin returned non-null.
+    public static bool Call(string hook, EntityInfo* ent, EntityInfo* other, HitAbi* hit)
+    {
+        var target = Entities.Of(*ent);
+        var by = other == null ? null : Entities.Of(*other) as BaseEntity;
+        object? r;
+        switch (hook)
+        {
+            case "OnEntityTakeDamage":
+                var info = Hit(target, by, hit);
+                r = Interface.CallHook(target is BasePlayer ? "IOnBasePlayerHurt" : "IOnBaseCombatEntityHurt", target, info);
+                if (hit != null)
+                    for (var i = 0; i < Math.Min(hit->DamageLen, (uint)info.damageTypes.types.Length); i++) hit->Damage[i] = info.damageTypes.types[i];
+                break;
+            case "OnEntityDeath":
+                r = Interface.CallHook(hook, target, Hit(target, by, hit));
+                break;
+            case "OnEntityKill":
+                r = Interface.CallHook(hook, target);
+                if (r == null && target is not BasePlayer) Entities.Destroyed(ent->NetId);
+                break;
+            default:
+                r = Interface.CallHook(hook, target);
+                break;
+        }
+        return r != null;
+    }
+
+    static HitInfo Hit(BaseNetworkable? target, BaseEntity? by, HitAbi* hit)
+    {
+        var info = new HitInfo { Initiator = by, HitEntity = target as BaseEntity };
+        if (hit == null) return info;
+        for (var i = 0; i < Math.Min(hit->DamageLen, (uint)info.damageTypes.types.Length); i++) info.damageTypes.types[i] = hit->Damage[i];
+        info.HitPositionWorld = new UnityEngine.Vector3(hit->Hx, hit->Hy, hit->Hz);
+        info.HitBone = hit->HitBone;
+        if (hit->WeaponPrefab != 0 && Entities.Prefabs.TryGetValue(hit->WeaponPrefab, out var w) && w.Type != null)
+            info.WeaponPrefab = Rsf.Standin.Proxy.Create(w.Type) as BaseEntity;
+        return info;
+    }
+}

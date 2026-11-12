@@ -1,0 +1,84 @@
+using System.Collections;
+using System.Globalization;
+using System.Reflection;
+using System.Text.Json;
+using Rsf.Standin;
+
+namespace RsfHost;
+
+/// Fills stand-in objects from the truth dump's serialized form (`{"$type": T, field: value…}` in
+/// entities.json fields and items.json components): primitives, enums, Unity vectors, GameObjectRef paths,
+/// arrays/lists and nested objects. A value it cannot convert leaves the field default.
+static class TruthObjects
+{
+    const BindingFlags Inst = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+    static readonly Assembly Standin = typeof(BaseEntity).Assembly;
+
+    public static object? Create(JsonElement e, Type fallback)
+    {
+        var t = e.TryGetProperty("$type", out var tn) && Standin.GetType(tn.GetString() ?? "") is { } named ? named : fallback;
+        var o = Proxy.Create(t);
+        if (o != null) Populate(o, e);
+        return o;
+    }
+
+    public static void Populate(object target, JsonElement fields)
+    {
+        if (fields.ValueKind != JsonValueKind.Object) return;
+        foreach (var p in fields.EnumerateObject())
+        {
+            if (p.Name.StartsWith('$')) continue;
+            if (target.GetType().GetField(p.Name, Inst) is not { IsInitOnly: false } f) continue;
+            try { if (Convert(p.Value, f.FieldType, f.GetValue(target)) is var (ok, v) && ok) f.SetValue(target, v); }
+            catch (Exception) { }
+        }
+        if (target is UnityEngine.Object u && fields.TryGetProperty("$name", out var n)) u.name = n.GetString();
+    }
+
+    static (bool, object?) Convert(JsonElement v, Type t, object? current)
+    {
+        if (v.ValueKind == JsonValueKind.Null) return (!t.IsValueType, null);
+        if (t == typeof(string)) return (true, v.ValueKind == JsonValueKind.String ? v.GetString() : v.ToString());
+        if (t.IsEnum)
+            return v.ValueKind == JsonValueKind.Number ? (true, Enum.ToObject(t, v.GetInt64()))
+                : Enum.TryParse(t, v.GetString(), out var en) ? (true, en) : (false, null);
+        if (t.IsPrimitive)
+            return v.ValueKind switch
+            {
+                JsonValueKind.True or JsonValueKind.False => (true, System.Convert.ChangeType(v.GetBoolean(), t)),
+                JsonValueKind.Number => (true, System.Convert.ChangeType(v.GetDouble(), t, CultureInfo.InvariantCulture)),
+                JsonValueKind.String => (true, System.Convert.ChangeType(v.GetString(), t, CultureInfo.InvariantCulture)),
+                _ => (false, null),
+            };
+        if (t == typeof(GameObjectRef) && v.ValueKind == JsonValueKind.String) return (true, Prefabs.Ref(v.GetString()!));
+        if (t.IsArray && v.ValueKind == JsonValueKind.Array)
+        {
+            var et = t.GetElementType()!;
+            var items = v.EnumerateArray().Select(x => Convert(x, et, null)).Where(x => x.Item1).Select(x => x.Item2).ToList();
+            var arr = Array.CreateInstance(et, items.Count);
+            for (var i = 0; i < items.Count; i++) arr.SetValue(items[i], i);
+            return (true, arr);
+        }
+        if (typeof(IList).IsAssignableFrom(t) && t.IsGenericType && v.ValueKind == JsonValueKind.Array)
+        {
+            var list = (IList)Activator.CreateInstance(t)!;
+            foreach (var x in v.EnumerateArray()) if (Convert(x, t.GetGenericArguments()[0], null) is (true, var item)) list.Add(item);
+            return (true, list);
+        }
+        if (v.ValueKind != JsonValueKind.Object)
+            // "Type:name" references to assets: an unpopulated proxy carrying the name.
+            return typeof(UnityEngine.Object).IsAssignableFrom(t) && v.ValueKind == JsonValueKind.String && Proxy.Create(t) is UnityEngine.Object o
+                ? (true, Named(o, v.GetString()!)) : (false, null);
+        if (v.TryGetProperty("$type", out _)) return (true, Create(v, t));
+        var target = current ?? (t.IsValueType ? Activator.CreateInstance(t) : Proxy.Create(t));
+        if (target == null) return (false, null);
+        Populate(target, v);
+        return (true, target);
+    }
+
+    static UnityEngine.Object Named(UnityEngine.Object o, string s)
+    {
+        o.name = s[(s.IndexOf(':') + 1)..];
+        return o;
+    }
+}

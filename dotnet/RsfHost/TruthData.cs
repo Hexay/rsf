@@ -10,8 +10,9 @@ static class TruthData
     public static void Load(string dir)
     {
         if (!Directory.Exists(dir)) { Host.Warn($"no truth dir {dir}: ItemManager and StringPool stay empty"); return; }
-        LoadItems(Path.Combine(dir, "items.json"));
         LoadStringPool(Path.Combine(dir, "stringpool.json"));
+        Prefabs.Load(dir);
+        LoadItems(Path.Combine(dir, "items.json"));
     }
 
     static void LoadItems(string path)
@@ -33,6 +34,7 @@ static class TruthData
             };
             if (e.TryGetProperty("category", out var c) && Enum.TryParse<ItemCategory>(c.GetString(), out var cat)) d.category = cat;
             d.name = d.shortname + ".item";
+            Prefabs.AttachItemMods(d, e);
             list.Add(d);
         }
         ItemManager.itemList = list;

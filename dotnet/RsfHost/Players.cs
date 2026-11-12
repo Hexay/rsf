@@ -31,6 +31,15 @@ static class Players
         return p;
     }
 
+    /// A player seen only as an entity (a hook argument): known proxy, else a sleeper's.
+    public static BasePlayer OfId(ulong userId)
+    {
+        if (byId.TryGetValue(userId, out var p)) return p;
+        p = Of(new Caller("", userId, userId.ToString(), 0, Caller.Client, 0));
+        BasePlayer.sleepingPlayerList.Add(p);
+        return p;
+    }
+
     public static void Connected(Caller c)
     {
         var p = Of(c);
