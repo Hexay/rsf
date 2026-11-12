@@ -54,6 +54,8 @@ pub trait Host {
         None
     }
 
+    /// `AIBrainSenses.Update` (each think, before the state).
+    fn senses_update(&mut self);
     /// `AIBrainSenses` queries.
     fn nearest_player(&mut self, range: f32) -> Option<u64>;
     fn nearest_threat(&mut self, range: f32) -> Option<u64>;

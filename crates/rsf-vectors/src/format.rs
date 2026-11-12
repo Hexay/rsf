@@ -67,6 +67,10 @@ pub struct Call {
     pub args: Map<String, Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ret: Option<Value>,
+    /// `Random.state` after the call, when the callee's own probe records `rng`: a port that
+    /// answers a drawing callee from the record resumes from it. Not compared.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rng: Option<[i64; 4]>,
 }
 
 impl Vector {

@@ -56,7 +56,8 @@ pub fn extract(probe: &Path, out: &Path, opt: &Options) -> Result<Summary, Strin
         let mut args = rec.get("v").and_then(Value::as_object).cloned().unwrap_or_default();
         let ret = args.remove("ret");
         if depth > 0 {
-            pending[depth].push(Pending { call: Call { f: f.clone(), ent, args: args.clone(), ret: ret.clone() }, skip });
+            let rng = rec.pointer("/post/rng").and_then(|r| serde_json::from_value(r.clone()).ok());
+            pending[depth].push(Pending { call: Call { f: f.clone(), ent, args: args.clone(), ret: ret.clone(), rng }, skip });
         }
         if skip || rec.get("threw").is_some() {
             continue;

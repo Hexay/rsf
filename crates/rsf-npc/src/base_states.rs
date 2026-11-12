@@ -139,11 +139,12 @@ impl FollowPath {
         }
         // Gotcha: vanilla throws here (null point) after a path end; ours reports Error.
         let (Some(path), Some(point)) = (self.path, self.target_point) else { return Status::Error };
-        if self.wait <= 0.0 && h.point_has_look_at_points(point) {
-            if let Some(look) = h.point_random_look_at(point) {
-                let me = h.position(core.owner).unwrap_or_default();
-                h.set_facing_direction(normalized([look[0] - me[0], 0.0, look[2] - me[2]]));
-            }
+        if self.wait <= 0.0
+            && h.point_has_look_at_points(point)
+            && let Some(look) = h.point_random_look_at(point)
+        {
+            let me = h.position(core.owner).unwrap_or_default();
+            h.set_facing_direction(normalized([look[0] - me[0], 0.0, look[2] - me[2]]));
         }
         let wait_time = h.point_wait_time(point);
         if wait_time > 0.0 {

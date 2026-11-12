@@ -7,10 +7,11 @@ use rsf_ai::math::V3;
 use crate::host::Host;
 
 /// `BaseNavigator.NavigationSpeed`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Speed {
     Slowest,
     Slow,
+    #[default]
     Normal,
     Fast,
 }
@@ -29,12 +30,6 @@ pub struct NavParams {
     pub best_cover_point_max_distance: f32,
     pub face_move_towards_target: bool,
     pub move_towards_speed: Speed,
-}
-
-impl Default for Speed {
-    fn default() -> Self {
-        Speed::Normal
-    }
 }
 
 /// `GetBestMovePointNear`'s mode flags.

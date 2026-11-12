@@ -52,6 +52,8 @@ pub struct Core {
     pub path_finder: bool,
     pub heal_below_health_fraction: f32,
     pub heal_chance: f32,
+    /// State entries so far (traces and the oracle's stale-field rule).
+    pub switches: u32,
 }
 
 impl Core {
@@ -74,21 +76,22 @@ impl<B: Bodies> Brain<B> {
     }
 
     /// port: BaseAIBrain.DoThink
-    pub fn do_think(&mut self, h: &mut dyn Npc, senses: &mut dyn FnMut(&mut Core, &mut dyn Npc)) {
+    pub fn do_think(&mut self, h: &mut dyn Npc) {
         let delta = h.time() - self.core.last_think_time;
-        self.think(delta, h, senses);
+        self.think(delta, h);
     }
 
     /// port: BaseAIBrain.Think
-    /// `UseAIDesign` brains; `senses` = `Senses.Update` + `UpdateGroup`. Gotcha: `lastThinkTime`
-    /// is written before the sleeping check, so a sleeping brain's next delta stays one rate.
-    pub fn think(&mut self, delta: f32, h: &mut dyn Npc, senses: &mut dyn FnMut(&mut Core, &mut dyn Npc)) {
+    /// `UseAIDesign` brains. Gotcha: `lastThinkTime` is written before the sleeping check, so a
+    /// sleeping brain's next delta stays one rate.
+    // TODO: UpdateGroup (MaxGroupSize > 0 brains).
+    pub fn think(&mut self, delta: f32, h: &mut dyn Npc) {
         self.core.last_think_time = h.time();
         if self.core.sleeping || self.core.disabled {
             return;
         }
         self.core.age += delta;
-        senses(&mut self.core, h);
+        h.senses_update();
         let Some(cur) = self.core.current else { return };
         self.update_aggression_timer(delta);
         let status = self.bodies.think(cur, delta, &mut self.core, h);
@@ -143,6 +146,7 @@ impl<B: Bodies> Brain<B> {
             self.bodies.leave(cur, &mut self.core, h);
         }
         self.add_events(container, h);
+        self.core.switches += 1;
         self.core.current = Some(s);
         self.bodies.enter(s, &mut self.core, h);
         self.core.current_container = container;

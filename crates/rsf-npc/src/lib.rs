@@ -16,3 +16,4 @@ pub mod memory;
 pub mod nav;
 pub mod scientist;
 mod scientist_move;
+pub mod vector;

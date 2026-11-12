@@ -79,7 +79,7 @@ impl Trace {
         self.depth += 1;
         if self.depth == 1 {
             let args = args.iter().map(|(k, v)| (k.to_string(), v.clone())).collect();
-            self.calls.push(Call { f: f.to_string(), ent, args, ret: None });
+            self.calls.push(Call { f: f.to_string(), ent, args, ret: None, rng: None });
         }
     }
 
