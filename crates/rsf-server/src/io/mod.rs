@@ -4,6 +4,7 @@
 //! turns its recorded sends into messages ([`with_io`]). Classes rsf-io does not port get no node:
 //! their wires are invisible to the graph. See docs/server/DEPLOYABLES.md § IO graph.
 
+pub mod detector;
 pub mod door;
 pub mod fuse;
 pub mod powergrid;
@@ -75,8 +76,8 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
             rsf_io::turret::SET_OFFLINE_NOTIFY => crate::autoturret::spin::on_added_removed(world, e, false),
             // TODO: the catcher's liquid (inventory, collection rates, climate) is not ported
             rsf_io::catcher::ADD_RESOURCE | rsf_io::catcher::COLLECT => {}
-            // TODO: growables' artificial light is read live by farming; no refresh to push
-            rsf_io::lights::REFRESH_GROWABLES => {}
+            rsf_io::lights::REFRESH_GROWABLES => crate::farming::artificial::ceiling_light_refresh(world, e),
+            rsf_io::kinetic::ROTATE_CHECK => crate::deployable::electric::kinetic::rotate_progress(world, e, id),
             rsf_io::tick::WIND_UPDATE | rsf_io::tick::UPDATE_PASSTHROUGH => {
                 queues::with_env(world, |io, env| {
                     rsf_io::tick::run_host_invoke(io, env, id, method);

@@ -162,6 +162,8 @@ pub fn reset_io_state(io: &mut Io, id: u64) {
         Kind::RfReceiver { .. } => monument::reset_on(io, id, "RFReceiver.ResetIOState"),
         Kind::FlowRestrictor { .. } => monument::restrictor_reset_io_state(io, id),
         Kind::OilSwitch => monument::oil_reset_io_state(io, id),
+        Kind::ProgressDoor(_) => crate::kinetic::progress_reset_io_state(io, id),
+        Kind::WheelSwitch(_) => crate::kinetic::cancel_player_rotation(io, id),
         _ => base::reset_io_state(io, id),
     }
 }

@@ -1,0 +1,55 @@
+//! Fields ↔ state for the kinetic classes (ProgressDoor, SlidingProgressDoor, WheelSwitch).
+
+use rsf_vectors::format::f32_val;
+use serde_json::{Map, Value};
+
+use super::fields::{f, put};
+use crate::kind::Kind;
+
+/// A `Vector3` as the probe writes it (three float bit strings) or as truth does (`{x,y,z}`).
+fn v3(v: &Map<String, Value>, k: &str) -> Option<[f32; 3]> {
+    if let Some(o) = v.get(k).and_then(Value::as_object) {
+        let c = |a: &str| o.get(a).and_then(Value::as_f64).map(|x| x as f32);
+        return Some([c("x")?, c("y")?, c("z")?]);
+    }
+    super::queued::vec3(v, k)
+}
+
+pub fn read(kind: &mut Kind, v: &Map<String, Value>) {
+    match kind {
+        Kind::ProgressDoor(d) => {
+            d.stored_energy = f(v, "storedEnergy").unwrap_or(0.0);
+            d.energy_for_open = f(v, "energyForOpen").unwrap_or(d.energy_for_open);
+            d.seconds_to_close = f(v, "secondsToClose").unwrap_or(d.seconds_to_close);
+            if let Some(s) = d.sliding.as_mut() {
+                s.open_position = v3(v, "openPosition").unwrap_or_default();
+                s.closed_position = v3(v, "closedPosition").unwrap_or_default();
+                s.door_local = v3(v, "doorObject.transform.localPosition").unwrap_or(s.closed_position);
+                s.last_energy_time = f(v, "lastEnergyTime").unwrap_or(0.0);
+                s.last_server_update_time = f(v, "lastServerUpdateTime").unwrap_or(0.0);
+                s.phys_box = v.get("vehiclePhysBox.ContentsCount").and_then(Value::as_i64).map(|n| n as i32);
+            }
+        }
+        Kind::WheelSwitch(w) => {
+            w.rotate_progress = f(v, "rotateProgress").unwrap_or(0.0);
+            w.kinetic_energy_per_sec = f(v, "kineticEnergyPerSec").unwrap_or(w.kinetic_energy_per_sec);
+            w.rotator = v.get("rotatorPlayer").and_then(Value::as_u64);
+        }
+        _ => {}
+    }
+}
+
+pub fn write(kind: &Kind, m: &mut Map<String, Value>) {
+    match kind {
+        Kind::ProgressDoor(d) => {
+            put(m, "storedEnergy", f32_val(d.stored_energy));
+            if let Some(s) = &d.sliding {
+                put(m, "lastEnergyTime", f32_val(s.last_energy_time));
+                put(m, "lastServerUpdateTime", f32_val(s.last_server_update_time));
+                put(m, "doorObject.transform.localPosition", crate::trace::vec3(s.door_local));
+            }
+        }
+        Kind::WheelSwitch(w) => put(m, "rotateProgress", f32_val(w.rotate_progress)),
+        _ => {}
+    }
+}
