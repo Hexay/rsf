@@ -1,0 +1,97 @@
+//! A loaded modular vehicle's inventory, as `SaveRestore.Load` rebuilds it (the containers are
+//! never saved): `PreServerLoad`'s chassis item, `PostServerLoad`'s `GiveUIDs`, and the module
+//! items each module's `ModuleEntityAdded` invoke creates.
+
+use std::collections::HashMap;
+
+use bevy_ecs::prelude::*;
+
+use super::modular_car::ModularInventory;
+use crate::entity::{NetIds, Networkable};
+use crate::item::container::Accept;
+use crate::item::{Item, ItemContainer};
+use crate::truth::{ItemDefinitions, Prefabs};
+
+/// Each loaded car's chassis item uid, by the car's net id.
+#[derive(Resource, Debug, Default)]
+pub struct LoadedChassis(HashMap<u64, u64>);
+
+impl LoadedChassis {
+    /// port: BaseModularVehicle.PreServerLoad — `new ModularVehicleInventory(giveUID: false)`'s
+    /// chassis item, `ItemManager.Create` taking `id` (vanilla's lastUID + 1 mid-registration).
+    /// Not registered: `id` ≤ the map entities' base, below every later take, and a window's
+    /// live save must not mark ids vanilla gave out at its own boot.
+    #[crate::probe::hit]
+    pub fn take(&mut self, car: u64, id: u64) {
+        crate::determinism::spawnlog::took(id, std::panic::Location::caller());
+        self.0.insert(car, id);
+    }
+}
+
+/// `BaseModularVehicle.AssociatedItemInstance`: a loaded car's chassis item, in no container
+/// (`isLoadingSave` skips its move into the chassis container).
+#[derive(Component, Debug, Clone)]
+pub struct AssociatedItem(pub Item);
+
+fn sockets(world: &World, e: Entity) -> Option<i32> {
+    super::prefab(world, e).and_then(|i| i.fields.base.modular.as_ref()).map(|m| m.sockets).filter(|&s| s > 0)
+}
+
+/// port: BaseModularVehicle.PostServerLoad — `Inventory.GiveUIDs` (module container, then
+/// chassis container) on the inventory `PreServerLoad` made, with its chassis item.
+#[crate::probe::hit]
+pub fn post_server_load(world: &mut World, car: Entity) {
+    let Some(n) = sockets(world, car) else { return };
+    if world.get::<ModularInventory>(car).is_some() {
+        return;
+    }
+    let uid = world.resource_mut::<NetIds>().take().0;
+    let modules = ItemContainer::server_initialize(uid, n, 0, 0, Accept::Any);
+    let uid = world.resource_mut::<NetIds>().take().0;
+    let chassis = ItemContainer::server_initialize(uid, 1, 0, 0, Accept::Any);
+    let id = world.get::<Networkable>(car).map(|n| n.id.0);
+    let item_uid = id.and_then(|id| world.get_resource::<LoadedChassis>()?.0.get(&id).copied());
+    let defs = world.resource::<ItemDefinitions>();
+    let item = defs.iter().find(|d| d.chassis_sockets == Some(n)).zip(item_uid).map(|(d, uid)| Item::new(uid, d, 1, 0));
+    let mut ent = world.entity_mut(car);
+    ent.insert(ModularInventory { modules, chassis });
+    if let Some(item) = item {
+        ent.insert(AssociatedItem(item));
+    }
+}
+
+/// port: BaseModularVehicle.ModuleEntityAdded → ModularVehicleInventory.TrySyncModuleInventory
+/// for a loaded module (its socket slot empty): the module item created, condition = the
+/// module's health, into the module container. Slot: the first free one, not
+/// `TryDeduceSocketIndex`'s socket nearest the module.
+#[crate::probe::hit]
+pub fn module_added(world: &mut World, car: Entity, module: Entity) {
+    let Some(prefab) = world.get::<Networkable>(module).map(|n| n.prefab_id) else { return };
+    if world.get::<ModularInventory>(car).is_none() || !world.resource::<Prefabs>().get(prefab).is_some_and(|p| p.is("BaseVehicleModule")) {
+        return;
+    }
+    let def = world.resource::<ItemDefinitions>().iter().find(|d| d.vehicle_module == Some(prefab)).map(|d| d.itemid);
+    let Some(mut item) = def.and_then(|d| crate::item_create::create(world, d, 1)) else { return };
+    let health = crate::combat::state::health(world, module);
+    if let Some((c, _)) = item.condition.as_mut() {
+        *c = health;
+    }
+    if let Some(mut inv) = world.get_mut::<ModularInventory>(car) {
+        let _ = inv.modules.insert(item);
+    }
+}
+
+/// Every loaded module whose parent is a modular car, in spawn (net id) order: the order
+/// `OnChildAdded` queued their `ModuleEntityAdded` invokes.
+pub fn modules_added(world: &mut World) {
+    let mut es: Vec<(u64, Entity)> = world.query::<(Entity, &Networkable)>().iter(world).map(|(e, n)| (n.id.0, e)).collect();
+    es.sort_unstable();
+    for (_, module) in es {
+        if world.get::<crate::persist::disk::DiskOnly>(module).is_none() {
+            continue;
+        }
+        if let Some(car) = super::parent_of(world, module).filter(|&c| world.get::<ModularInventory>(c).is_some()) {
+            module_added(world, car, module);
+        }
+    }
+}

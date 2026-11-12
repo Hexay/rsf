@@ -172,6 +172,10 @@ pub fn run(world: &mut World, method: &str, sender: Entity) -> bool {
             puzzle::force_reset(world, sender);
             true
         }
+        "LootFill.DelayFill" => {
+            crate::loot::fill::delay_fill(world, sender);
+            true
+        }
         "BoatAI.SetupInternal" => {
             boat::setup_internal(world, sender);
             true

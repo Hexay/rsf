@@ -487,7 +487,11 @@ start uid) by label and names the first missing / extra / out-of-order take, the
 boot with the next few, where ours' id drift changes, missing/extra counts per label, save
 records only one side spawned and kills differing per frame and prefab. Vanilla's boot
 map-entity order is normalized by the tap (`SpawnOrder`, sorted by prefab@position); ours spawns
-truth `mapentities.json` in that order (`entity/map_entities.rs`).
+truth `mapentities.json` in that order (`entity/map_entities.rs`); they are never saved
+(`DisableSave`), and a window's live save spawns them with ids aside (vanilla made them at its
+own boot). Boot also covers modular cars' chassis/`GiveUIDs`/module items
+(`vehicle/modular_load.rs`); deep-sea boats' `LootFill` needs truth `lootfill.json`
+(`loot/fill.rs`).
 
 ## Order canaries (`+rsf.canary`, `regress run --canary`)
 

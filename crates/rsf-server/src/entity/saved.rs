@@ -82,6 +82,9 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
     *world.resource_mut::<NetIds>() = NetIds::default();
     let mut seen = HashSet::new();
     let mut records = Vec::new();
+    // vanilla's lastUID here counts entity uids and PreServerLoad takes only: item uids register later
+    let mut last = 0;
+    let mut chassis = crate::vehicle::modular_load::LoadedChassis::default();
     for e in &sav.entities {
         let Some(bn) = e.base_networkable.as_deref() else {
             continue;
@@ -96,10 +99,16 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
         };
         world.resource_mut::<NetIds>().register(NetId(bn.uid.0));
         crate::persist::load::register_uids(&mut world.resource_mut::<NetIds>(), e);
+        last = last.max(bn.uid.0);
+        if info.is("BaseModularVehicle") {
+            last += 1;
+            chassis.take(bn.uid.0, last);
+        }
         records.push((e, info));
     }
-    let record_max = records.iter().filter_map(|(e, _)| e.base_networkable.as_deref()).map(|b| b.uid.0).max().unwrap_or(1024);
-    world.insert_resource(super::map_entities::MapEntityBase(record_max));
+    world.insert_resource(chassis);
+    let base = if records.is_empty() { 1024 } else { last };
+    world.insert_resource(super::map_entities::MapEntityBase(base));
     let lockstep = world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0);
     let kept = kept_uids(&records, lockstep);
     let mut billboards = 0;

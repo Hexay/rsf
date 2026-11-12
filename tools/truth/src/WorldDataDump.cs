@@ -73,6 +73,32 @@ namespace Rsf.Truth
             o.Write("loot.json", list, list.Count);
         }
 
+        /// <summary>
+        /// lootfill.json: each entity prefab's LootFill component (deep-sea RHIBs), loot.json's row
+        /// shape plus <c>storage</c>, the prefab of the StorageContainer its DelayFill fills.
+        /// </summary>
+        public static void LootFills(Out o)
+        {
+            var ser = new Ser(maxDepth: 40, maxList: 1024, typeof(LootSpawn));
+            var list = new List<object>();
+            foreach (var e in Game.Entities())
+            {
+                var go = Game.Prefab(e.Key);
+                var fill = go != null ? go.GetComponent<LootFill>() : null;
+                if (fill == null) continue;
+                var loot = Out.Obj();
+                if (fill.LootDefinition != null) loot["lootDefinition"] = ser.Value(fill.LootDefinition);
+                if (fill.LootSpawnSlots != null && fill.LootSpawnSlots.Length > 0) loot["LootSpawnSlots"] = ser.Value(fill.LootSpawnSlots);
+                var d = Out.Obj();
+                d["prefab"] = e.Key;
+                d["storage"] = fill.StorageContainer != null ? fill.StorageContainer.PrefabName : null;
+                d["loot"] = loot;
+                d["maxDefinitionsToSpawn"] = fill.MaxDefinitionsToSpawn;
+                list.Add(d);
+            }
+            o.Write("lootfill.json", list, list.Count);
+        }
+
         /// <summary>SpawnHandler's world populations (SpawnPopulations + ConvarSpawnPopulations).</summary>
         public static void Spawns(Out o)
         {
