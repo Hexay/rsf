@@ -38,12 +38,19 @@ store; `math::unity`).
   ported); ours traces the calm plane unless `WaveHeights` pins vanilla's `GetHeight` returns.
 - Sphere sweeps against the terrain and static meshes (`GetAppropriatePosition`,
   `TerrainPushback`) are PhysX-exact (docs/physics/PHYSICS.md § Sphere sweeps). Check one cast:
-  `mesh-sweep-check --cast "<origin> <dir> <radius> <max> <mask>"` (hex bits).
-- Known gap: vanilla's sea has water junkpiles (`JunkPileWater`, spawn populations) that ours
-  lacks. From f1872 (cap3) h1 flies low over the sea and vanilla's to-destination cast hits one
-  (~52 m out, near (397, 1–6, −310)); terrain + statics miss in PhysX too. The world check
-  (cap3: 1841/2660) first diverges at dump 40 from it. Fix: a capture with water junkpiles
-  removed at frame 1, or their poses dumped and spawned on ours.
+  `mesh-sweep-check --cast "<origin> <dir> <radius> <max> <mask>"` (hex bits; radius 0 = ray).
+- Water junkpiles: vanilla boots the m2 save, whose `JunkPileWater`s sit in h1's casts from
+  f1872; the world check restores that save. Their colliders are compound shapes of the root
+  Rigidbody (`entity::colliders::ROOT_BODY`, PHYSICS.md § Semantics).
+- Unity's native `Random` (`onUnitSphere`: wind) uses the platform libm: glibc on Linux captures.
+- Known gaps (cap3 world check 1849/2660, 2026-11-12):
+  - h2 dumps 45–47: `destination.y` 1 ulp from `GetGroundInfo`'s ray onto a static mesh at
+    (146.15, ·, −116.58); the PhysX 4.1.2 oracle agrees with ours. Transient (h2 matches again
+    from dump 51).
+  - h1 dump 48 (f2560): pos.y 3 ulps, rot 13. Between dumps 47 and 48 h1 breaks orbit;
+    `GetAppropriatePosition`'s origin bits equal vanilla's probe and the seabed sweep agrees with
+    the oracle; no pushback hits. The probe now records its return: recapture and compare
+    the destination first. Dump 49 on is downstream (h1 then skims the sea).
 
 ## Checks
 
