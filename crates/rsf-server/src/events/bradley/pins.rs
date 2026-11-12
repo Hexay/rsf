@@ -2,7 +2,8 @@
 //! velocity as PhysX left them before the step) and `BradleyAPC.LateUpdate` records (the frame's
 //! interpolated transform: the body interpolates). The n-th Bradley ours spawns takes the n-th
 //! recorded body; its k-th fixed step reads FixedUpdate record k and leaves record k+1 (the step's
-//! physics); its k-th LateUpdate reads LateUpdate record k.
+//! physics); frame k after the spawn frame reads LateUpdate record k before `Update` (Unity
+//! applies interpolation then, so `Update` and `LateUpdate` both see it).
 
 use std::io::BufRead;
 
@@ -83,7 +84,8 @@ fn cursor(world: &mut World, e: Entity) -> Option<Cursor> {
         return Some(c);
     }
     let mut pins = world.get_resource_mut::<BradleyPins>()?;
-    let c = Cursor { body: pins.assigned, fixed: 0, late: 0 };
+    // LateUpdate record 0 is the spawn frame's (the spawn pose itself)
+    let c = Cursor { body: pins.assigned, fixed: 0, late: 1 };
     pins.assigned += 1;
     world.entity_mut(e).insert(c);
     Some(c)

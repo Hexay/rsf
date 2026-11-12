@@ -108,7 +108,6 @@ fn fire_gun_test(world: &mut World, e: Entity, b: &mut Bradley) {
     }
     let muzzle_rot = world_rotation(world, b, "CannonMuzzle");
     let dir = crate::weapons::launcher::aim_cone_direction(world, 2.0, rotate(muzzle_rot, FORWARD));
-    let at = world_position(world, b, "CannonMuzzle");
-    let shell = world.resource::<BradleyData>().s("mainCannonProjectile");
+    let at = world_position(world, b, "CannonMuzzle");    let shell = world.resource::<BradleyData>().s("mainCannonProjectile");
     crate::weapons::launcher::launch(world, Some(e), &shell, at, dir, 1.0);
 }

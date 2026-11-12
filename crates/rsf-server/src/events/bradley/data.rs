@@ -51,6 +51,10 @@ impl BradleyData {
         self.fields.get(name).and_then(Value::as_i64).map_or(default, |x| x as i32)
     }
 
+    pub fn b(&self, name: &str, default: bool) -> bool {
+        self.fields.get(name).and_then(Value::as_bool).unwrap_or(default)
+    }
+
     pub fn v(&self, name: &str) -> PVec3 {
         self.fields.get(name).and_then(vec).unwrap_or(v3(0.0, 0.0, 1.0))
     }

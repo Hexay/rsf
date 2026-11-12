@@ -87,7 +87,7 @@ impl Bradley {
             patrol: None,
             path: Vec::new(),
             index: -1,
-            looping: false,
+            looping: d.b("pathLooping", true),
             destination: pos,
             final_destination: pos,
             throttle: d.f("throttle", 0.0),

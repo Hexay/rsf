@@ -53,8 +53,7 @@ impl Shared {
         let span = &self.fill[self.next..];
         let n = span.iter().take_while(|d| d.f == f).count();
         self.taken.resize(n, false);
-        let hit = (0..n).find(|&i| !self.taken[i] && span[i].key == key);
-        match hit {
+        let hit = (0..n).find(|&i| !self.taken[i] && span[i].key == key);        match hit {
             Some(i) => {
                 self.g.s = span[i].s0;
                 let rest: Vec<usize> = (i..n).filter(|&j| !self.taken[j] && span[j].key == key).take(n_draws).collect();

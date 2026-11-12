@@ -67,15 +67,17 @@ impl Labels {
         out.into_iter().map(|(l, v)| (l, v.iter().map(|t| self.ids_in(t)).collect())).collect()
     }
 
-    /// A heli's gun target / target list token with its net ids as labels.
+    /// A heli's or Bradley's gun target / target list token with its net ids as labels.
     fn ids_in(&self, t: &str) -> String {
-        let Some((k, v)) = t.split_once('=').filter(|(k, _)| ["L._target", "R._target", "targets"].contains(k)) else { return t.to_owned() };
+        let Some((k, v)) = t.split_once('=').filter(|(k, _)| ["L._target", "R._target", "targets", "mainGunTarget"].contains(k)) else { return t.to_owned() };
         let label = |id: &str| id.parse().ok().and_then(|id| self.0.get(&id)).cloned().unwrap_or_else(|| id.to_owned());
-        let v: Vec<String> = v.split(',').map(|e| match e.split_once(':') {
+        // Bradley target entries (`id:time:damage:x,y,z`) are `;`-joined, the heli's `,`-joined
+        let sep = if v.split(',').next().is_some_and(|e| e.matches(':').count() > 1) { ';' } else { ',' };
+        let v: Vec<String> = v.split(sep).map(|e| match e.split_once(':') {
             Some((id, rest)) => format!("{}:{rest}", label(id)),
             None => label(e),
         }).collect();
-        format!("{k}={}", v.join(","))
+        format!("{k}={}", v.join(&sep.to_string()))
     }
 }
 
@@ -186,7 +188,10 @@ fn compare(i: usize, want: &BTreeMap<String, Vec<String>>, got: &BTreeMap<String
 pub(super) fn world_check(log_path: &str) {
     let log = std::fs::read_to_string(log_path).expect("vanilla server.log");
     let want = vanilla_dumps(&log);
-    let mut h = run_scenario(&log, std::path::Path::new(log_path).parent().unwrap(), |w| w.insert_resource(crate::events::dump::Dumps::default()));
+    let mut h = run_scenario(&log, std::path::Path::new(log_path).parent().unwrap(), |w| {
+        w.insert_resource(crate::events::dump::Dumps::default());
+        w.insert_resource(vanilla_ids(&log));
+    });
     let ours: Vec<Dump> = h.sim.world_mut().remove_resource::<crate::events::dump::Dumps>().unwrap().0.iter().map(|d| d.iter().filter_map(|l| parse(l)).collect()).collect();
     let (mut lv, mut lo) = (Labels::default(), Labels::default());
     let (mut same, mut total) = (0, 0);
@@ -199,6 +204,17 @@ pub(super) fn world_check(log_path: &str) {
     print_unmatched(&h);
     assert_eq!(want.len(), ours.len(), "dump counts differ");
     assert_eq!(same, total);
+}
+
+/// Vanilla's net id per scenario tag (`-> rsf.tag b1 = 3572`, `-> rsf.spawn p1 = 4016`).
+fn vanilla_ids(log: &str) -> crate::determinism::census::VanillaIds {
+    let ids = log.lines().filter_map(|l| {
+        let (_, reply) = l.split_once("-> rsf.")?;
+        let mut p = reply.split_whitespace();
+        let (_, tag, eq, id) = (p.next()?, p.next()?, p.next()?, p.next()?);
+        (eq == "=").then_some((tag.to_owned(), id.parse().ok()?))
+    });
+    crate::determinism::census::VanillaIds(ids.collect())
 }
 
 /// The draws the census holds no vanilla match for (the first few).

@@ -74,11 +74,7 @@ pub fn late_update(world: &mut World) {
     let mut all: Vec<(u64, Entity)> = with_query::<(Entity, &crate::entity::Networkable, &Bradley), (), _>(world, |q, w| q.iter(w).map(|(e, n, _)| (n.id.0, e)).collect());
     all.sort_unstable();
     for (_, e) in all {
-        super::with_bradley(world, e, |world, b| {
-            super::pins::take_late(world, e, b);
-            late(world, b);
-        });
-        super::pins::write_pose(world, e);
+        super::with_bradley(world, e, |world, b| late(world, b));
     }
 }
 
@@ -89,7 +85,7 @@ fn late(world: &World, b: &mut Bradley) {
     let dt = now - b.last_late_update;
     b.last_late_update = now;
     let step = (f64::from(std::f32::consts::PI * 2.0 / 3.0) * f64::from(dt)) as f32;
-    b.aim = rotate_towards(b.aim, b.desired_aim, step, 0.0);
+    b.aim = crate::math::unity::native_vec::rotate_towards(b.aim, b.desired_aim, step, 0.0);
     let (yaw, pitch) = aim_weapon_at(world, b, "mainTurret", b.aim, -90.0, 90.0, 360.0);
     b.parts[0] = yaw;
     b.parts[2] = pitch;
@@ -117,53 +113,4 @@ fn aim_weapon_at(world: &World, b: &Bradley, yaw_field: &str, dir: PVec3, min_pi
     let yaw = transform::store(euler(v3(0.0, clamp(e.y, -max_yaw, max_yaw), 0.0)));
     let pitch = transform::store(euler(v3(clamp(e.x, min_pitch, max_pitch), 0.0, 0.0)));
     (yaw, pitch)
-}
-
-/// port: Vector3.RotateTowards (UnityPlayer `RotateTowards`: axis-angle matrix from the normalized
-/// cross; [inferred from Unity's reference source, not disassembled]).
-#[crate::probe::hit]
-pub fn rotate_towards(from: PVec3, to: PVec3, max_rad: f32, max_mag: f32) -> PVec3 {
-    const EPS: f32 = 0.00001;
-    let (lm, rm) = (magnitude(from), magnitude(to));
-    if !(lm > EPS && rm > EPS) {
-        return move_towards(from, to, max_mag);
-    }
-    let (ln, rn) = (from * (1.0 / lm), to * (1.0 / rm));
-    let d = dot_v(ln, rn);
-    if d > 1.0 - EPS {
-        return move_towards(from, to, max_mag);
-    }
-    let angle = if d < -1.0 + EPS { max_rad } else { min(max_rad, d.acos()) };
-    let axis = if d < -1.0 + EPS { ortho_normal(ln) } else { normalized_v(cross(ln, rn)) };
-    let (s, c) = angle.sin_cos();
-    let (x, y, z) = (axis.x, axis.y, axis.z);
-    let k = 1.0 - c;
-    let r = v3(
-        (k * x * x + c) * ln.x + (k * x * y - s * z) * ln.y + (k * x * z + s * y) * ln.z,
-        (k * x * y + s * z) * ln.x + (k * y * y + c) * ln.y + (k * y * z - s * x) * ln.z,
-        (k * x * z - s * y) * ln.x + (k * y * z + s * x) * ln.y + (k * z * z + c) * ln.z,
-    );
-    let delta = rm - lm;
-    let m = if delta > 0.0 { lm + delta.min(max_mag) } else { lm - (-delta).min(max_mag) };
-    r * m
-}
-
-fn cross(a: PVec3, b: PVec3) -> PVec3 {
-    v3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x)
-}
-
-fn ortho_normal(n: PVec3) -> PVec3 {
-    if n.z.abs() > std::f32::consts::FRAC_1_SQRT_2 {
-        let k = 1.0 / (n.y * n.y + n.z * n.z).sqrt();
-        v3(0.0, -n.z * k, n.y * k)
-    } else {
-        let k = 1.0 / (n.x * n.x + n.y * n.y).sqrt();
-        v3(-n.y * k, n.x * k, 0.0)
-    }
-}
-
-fn move_towards(from: PVec3, to: PVec3, max: f32) -> PVec3 {
-    let d = to - from;
-    let sq = dot_v(d, d);
-    if sq > max * max { from + d * (max / sq.sqrt()) } else { to }
 }
