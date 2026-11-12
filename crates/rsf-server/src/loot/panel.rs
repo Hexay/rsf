@@ -57,7 +57,9 @@ pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool 
     if !is_visible_two_way(world, target, player, 3.0) || !lootable || !can_interact(world, player) {
         return true;
     }
-    player_open_loot(world, player, target);
+    if crate::deployable::mailbox::player_open_loot(world, target, player).is_none() {
+        player_open_loot(world, player, target);
+    }
     true
 }
 
@@ -66,6 +68,11 @@ pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool 
 /// when `storage` is no storage container with an inventory or a gate refused.
 #[crate::probe::hit]
 pub fn player_open_loot(world: &mut World, player: Entity, target: Entity) -> bool {
+    open_loot_panel(world, player, target, None)
+}
+
+/// [`player_open_loot`] with `panelToOpen` (`None`: the prefab's `panelName`).
+pub fn open_loot_panel(world: &mut World, player: Entity, target: Entity, panel: Option<&str>) -> bool {
     let Some(s) = world
         .get::<Networkable>(target)
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
@@ -83,7 +90,7 @@ pub fn player_open_loot(world: &mut World, player: Entity, target: Entity) -> bo
     });
     set_open(world, target, true);
     send_update(world, player);
-    open_panel(world, player, &s.panel_name);
+    open_panel(world, player, panel.filter(|p| !p.is_empty()).unwrap_or(&s.panel_name));
     true
 }
 
@@ -174,7 +181,7 @@ pub fn clear(world: &mut World, player: Entity) {
     if crate::combat::corpse_loot::is_corpse(world, source) {
         return crate::combat::corpse_loot::stopped_looting(world, source);
     }
-    if super::container_io::keeps_open(world, source) {
+    if super::container_io::keeps_open(world, source) || crate::deployable::mailbox::player_stopped_looting(world, source, player) {
         return;
     }
     set_open(world, source, false);

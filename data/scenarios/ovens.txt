@@ -1,0 +1,60 @@
+# Ovens scenario (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame after start> <command>`.
+# Small map (out/m2-26139947), gather spot. Ovens: fu furnace (metal + sulfur ore, wood), fl large
+# furnace (startup wood, hq + metal ore), cf campfire (startup wood, chicken; stopped and relit), bq
+# BBQ (3 wood: runs out of fuel), rf refinery (crude oil), co composter (auto start: horse dung,
+# plant fibre, mushrooms → fertilizer), st apartment stove (auto start, no fuel), ef electric
+# furnace (no power: StartCooking refused; a test generator wired to its IO child; outputs full →
+# OvenFull → PauseCooking), fs furnace with full output slots (OvenFull → StopCooking, product
+# dropped). The end save compares the containers, fuel, flags and dropped items.
+32 rsf.spawn fu assets/prefabs/deployable/furnace/furnace.prefab -50 -60
+32 rsf.spawn fl assets/prefabs/deployable/furnace.large/furnace.large.prefab -44 -60
+32 rsf.spawn cf assets/prefabs/deployable/campfire/campfire.prefab -38 -60
+32 rsf.spawn bq assets/prefabs/deployable/bbq/bbq.deployed.prefab -34 -60
+32 rsf.spawn rf "assets/prefabs/deployable/oil refinery/refinery_small_deployed.prefab" -50 -54
+32 rsf.spawn co assets/prefabs/deployable/composter/composter.prefab -44 -54
+32 rsf.spawn st assets/prefabs/apartment/stove/apartment.stove.prefab -38 -54
+32 rsf.spawn ef assets/prefabs/deployable/playerioents/electricfurnace/electricfurnace.deployed.prefab -34 -54
+32 rsf.spawn gen assets/prefabs/deployable/playerioents/generators/generator.small.prefab -31 -54
+32 rsf.spawn fs assets/prefabs/deployable/furnace/furnace.prefab -50 -48
+40 rsf.tag efio ElectricFurnaceIO
+48 rsf.give fu wood 20
+48 rsf.give fu metal.ore 30
+48 rsf.give fu sulfur.ore 12
+48 rsf.give fl hq.metal.ore 10
+48 rsf.give fl metal.ore 100
+48 rsf.give cf chicken.raw 3
+48 rsf.give bq wood 3
+48 rsf.give bq bearmeat 2
+48 rsf.give bq fish.raw 4
+48 rsf.give rf crude.oil 20
+48 rsf.give co horsedung 2
+48 rsf.give co plantfiber 30
+48 rsf.give co mushroom 3
+48 rsf.give st chicken.raw 5
+48 rsf.give ef metal.ore 20
+48 rsf.give ef metal.fragments 997 2
+48 rsf.give ef sulfur 1000 3
+48 rsf.give ef metal.refined 100 4
+48 rsf.give fs wood 10
+48 rsf.give fs metal.fragments 999 3
+48 rsf.give fs charcoal 1000 4
+48 rsf.give fs sulfur 1000 5
+48 rsf.give fs metal.ore 5
+64 rsf.call fu StartCooking
+64 rsf.call fl StartCooking
+64 rsf.call cf StartCooking
+64 rsf.call bq StartCooking
+64 rsf.call rf StartCooking
+64 rsf.call fs StartCooking
+64 rsf.call ef StartCooking
+96 rsf.wire gen 0 efio 0
+800 rsf.call cf StopCooking
+832 rsf.give cf wood 2
+864 rsf.call cf StartCooking
+1200 rsf.call fu StopCooking
+1232 rsf.give fu metal.ore 10
+1264 rsf.call fu StartCooking
+1600 rsf.give co horsedung 1
+2000 rsf.call fl StopCooking
+# ours (+rsf.scenario): save to +rsf.persist and exit, as det mode's end save at FRAMES=2560
+2560 rsf.end
