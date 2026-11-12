@@ -38,6 +38,19 @@ public partial class PlayerInventory
     }
 }
 
+public partial class Item
+{
+    static ulong rsfUids;
+
+    // Vanilla takes the uid from Net.sv and runs the mods' OnItemCreated; a plugin's item only lives in the host.
+    public void Initialize(ItemDefinition template)
+    {
+        uid = new ItemId(++rsfUids);
+        // The fields, not the setters: those run OnChanged (ItemMods, the parent container).
+        if (info?.condition != null) _condition = _maxCondition = info.condition.max;
+    }
+}
+
 public partial class BaseCombatEntity
 {
     // Vanilla clamps to MaxHealth() too; the server's setter does (combat::state::set_any_health).

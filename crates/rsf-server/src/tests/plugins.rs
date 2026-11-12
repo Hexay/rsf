@@ -205,11 +205,13 @@ fn write_back(h: &mut Harness) {
     assert!(out.iter().any(|l| l.starts_with(r#"note.inv "-151838493" "100""#)), "{out:?}");
 
     let reply = run(h, "rsf.sun").unwrap();
-    let (sunrise, time) = reply.split_once(' ').unwrap();
+    let Some((sunrise, time)) = reply.split_once(' ') else { panic!("rsf.sun: {reply}") };
     let w = h.sim.world();
-    let c = w.resource::<crate::metabolism::tod::TodClock>().cycle;
-    let sky = w.resource::<crate::metabolism::sun::Sky>();
-    let (want, _) = crate::metabolism::sun::sun_times(sky, c.date(), c.hour);
+    // The harness has no sky clock: the proxy keeps 7 (with one, the server's `sun_times`).
+    let want = match (w.get_resource::<crate::metabolism::tod::TodClock>(), w.get_resource::<crate::metabolism::sun::Sky>()) {
+        (Some(c), Some(sky)) => crate::metabolism::sun::sun_times(sky, c.cycle.date(), c.cycle.hour).0,
+        _ => 7.0,
+    };
     assert!((sunrise.parse::<f32>().unwrap() - want).abs() < 0.01, "{reply} vs {want}");
     assert!(time.parse::<f32>().unwrap() > 0.0, "{reply}");
 }
