@@ -46,6 +46,7 @@ impl Type {
     pub const OBSCURE_VISION: i32 = 7;
     pub const HARVESTING: i32 = 15;
     pub const DIGESTION_BOOST: i32 = 16;
+    pub const FARMING_BETTER_GENES: i32 = 19;
     pub const HORSE_GALLOP_SPEED: i32 = 20;
     pub const HORSE_DUNG_PRODUCTION_BOOST: i32 = 21;
     pub const RADIATION: i32 = 25;

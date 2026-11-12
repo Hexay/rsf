@@ -189,6 +189,24 @@ pub fn receive_instance_data(world: &mut World, e: Entity, data: i32) {
     });
 }
 
+/// port: GrowableEntity.OnDeployed's genes — the planter's `Farming_BetterGenes` modifier, when
+/// set and the seed had no instance data, rolls `GenerateFavourableGenes(this, value)`
+/// (SendNetworkUpdate).
+#[crate::probe::hit]
+pub fn on_deployed_genes(world: &mut World, e: Entity, player: Entity, had_instance_data: bool) {
+    let kind = crate::truth::modifier_defs::Type::FARMING_BETTER_GENES;
+    let value = world.get::<crate::modifiers::PlayerModifiers>(player).map_or(0.0, |m| m.get_value(kind, 0.0));
+    let Some(id) = net_id(world, e).filter(|_| value != 0.0 && !had_instance_data) else { return };
+    with_farm(world, |fm, _| {
+        let Some(w) = fm.growables.contains_key(&id).then(|| fm.props(id).genes).flatten() else { return };
+        let mut genes = fm.g(id).genes;
+        genes.generate_favourable(&w, value, &mut fm.rng);
+        fm.gm(id).genes = genes;
+        fm.effects.push(rsf_farm::model::Effect::Dirty(id));
+    });
+    crate::deployable::ctx::update(world, e);
+}
+
 fn planttick(world: &World) -> f32 {
     world.get_resource::<FarmConvars>().map_or(60.0, |c| c.0.planttick)
 }
