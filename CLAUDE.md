@@ -94,6 +94,8 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   small deployable families, a module each (`signs`: docs/server/DEPLOYABLES.md § Signs; `doors`:
   BASE.md § Doors); `crates/rsf-vehicle` = engines, fuel, driver input (docs/server/VEHICLES.md
   § Engines and fuel) — see `docs/net/PROBES.md` § Vectors, § World check.
+- `tools/modscan` — Oxide plugin / HarmonyMod API usage scanner (Roslyn over the install's assemblies);
+  inputs `tools/modscan/fetch.sh`, `task modscan` → `out/modscan/` — see `research/12-mod-compat.md`.
 - `tools/fuzz` — robustness fuzzer, ours only: junk/adversarial input into the in-process Sim and
   rsf-raknet's state machine; minimized cases in `out/fuzz/<sig>/`, `task fuzz -- --seconds N`,
   `fuzz repro <case.json>`; allow-list `data/fuzz-allow.toml` — see `docs/server/FUZZ.md`.
