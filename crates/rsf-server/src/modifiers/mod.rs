@@ -151,6 +151,11 @@ impl PlayerModifiers {
         self.dirty = true;
     }
 
+    /// What `SendChangesToClient` leaves: not dirty.
+    pub fn mark_sent(&mut self) {
+        self.dirty = false;
+    }
+
     /// port: BaseModifiers.RemoveAll
     #[crate::probe::hit]
     pub fn remove_all(&mut self) {

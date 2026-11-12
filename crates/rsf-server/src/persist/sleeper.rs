@@ -117,6 +117,10 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
     if let Some(m) = bp.modifiers.as_deref() {
         crate::modifiers::load(world, e, m, true);
     }
+    // A replayed window's save is a running server's: vanilla sent these modifiers long before.
+    if world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {
+        crate::modifiers::get_mut(world, e).mark_sent();
+    }
     if let Some(prev) = bp.previous_life.as_deref() {
         state(world, e).previous_life = Some(prev.clone());
         crate::combat::persistence::add_saved_life_story(world, bp.userid, prev.clone());
