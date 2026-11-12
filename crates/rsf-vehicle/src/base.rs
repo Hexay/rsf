@@ -1,0 +1,21 @@
+//! `BaseVehicle.VehicleFixedUpdate`'s part every family runs first (through `base.` calls).
+
+use crate::Vehicle;
+use crate::env::{Env, traced};
+
+pub const RESERVED7: i32 = 0x8000;
+
+/// port: BaseVehicle.VehicleFixedUpdate — the `Reserved7` scope (`DetermineIfStationary`: the body
+/// asleep and nobody mounted; the engine's answer, `None` keeps the flag). The seat clipping check
+/// and `OnServerWake` are physics. `traced`: the family's probes record `DetermineIfStationary`.
+pub fn stationary_scope(env: &mut dyn Env, v: &mut Vehicle, traced_call: bool) {
+    let s = if traced_call {
+        traced(env, "BaseVehicle.DetermineIfStationary", Some(v.id), &[], |env| env.stationary(v.id))
+    } else {
+        env.stationary(v.id)
+    };
+    if let Some(s) = s {
+        let (on, off) = if s { (RESERVED7, 0) } else { (0, RESERVED7) };
+        env.set_flags(v, on, off);
+    }
+}

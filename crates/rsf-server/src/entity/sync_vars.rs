@@ -61,3 +61,17 @@ pub fn send_queue(world: &mut World, e: Entity) {
     }
     super::net_cache::invalidate(world, e);
 }
+
+/// port: BaseEntity.SV_SyncVarSend — var `id` alone, now, as `SyncVar`; `HandleCache` as above.
+#[crate::probe::hit]
+pub fn send_now(world: &mut World, e: Entity, id: u8, layout: Layout) {
+    let (Some(net), Some(b)) = (world.get::<Networkable>(e).cloned(), bytes(world, e)) else { return };
+    let (Some(r), Some(g)) = (layout(b), net.group) else { return };
+    let Some(value) = r.get(id as usize).map(|r| b[r.clone()].to_vec()) else { return };
+    let msg = rsf_net::SyncVar { entity: net.id.0, var: id, value };
+    let subs = world.resource::<Groups>().subscribers(g).to_vec();
+    if let Some(data) = crate::net::encode(&msg) {
+        world.resource_mut::<Outbox>().broadcast(subs, &data, SendInfo::RELIABLE);
+    }
+    super::net_cache::invalidate(world, e);
+}

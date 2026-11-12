@@ -4,6 +4,7 @@
 //! [`vector`] checks every port against the trace-oracle vectors under data/vectors
 //! (docs/net/PROBES.md § Vectors).
 
+pub mod base;
 pub mod boat;
 pub mod car;
 pub mod engine;
@@ -17,6 +18,7 @@ pub mod module_engine;
 pub mod ride;
 pub mod rng;
 pub mod sub;
+pub mod terrain;
 pub mod train;
 pub mod complete_train;
 pub mod vector;
@@ -71,6 +73,7 @@ pub struct Vehicle {
     pub boat: boat::Boat,
     pub sub: sub::Sub,
     pub train: train::Train,
+    pub terrain: terrain::Terrain,
 }
 
 /// The owner's `IEngineControllerUser.MeetsEngineRequirements`.

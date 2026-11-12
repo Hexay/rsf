@@ -15,6 +15,15 @@ pub trait Env {
     fn fixed_dt(&self) -> f32;
     /// `UnityEngine.Random.Range(min, max)` on the shared stream.
     fn random_range(&mut self, min: f32, max: f32) -> f32;
+    /// [`Env::random_range`] drawn in `site`.
+    fn random_range_at(&mut self, _site: &'static str, min: f32, max: f32) -> f32 {
+        self.random_range(min, max)
+    }
+    /// `VehicleTerrainHandler.DoTerrainCheck`'s ray: the hit collider's material name (lowercase)
+    /// and its `TreatSnowAsIce` tag; `None`: no hit.
+    fn ground_material(&mut self, _ent: u64) -> Option<(String, bool)> {
+        None
+    }
     /// The fuel tank's slot 0: `(amount, MaxStackable())`.
     fn fuel_item(&mut self, tank: u64) -> Option<(i32, i32)>;
     /// `Item.UseItem(amount)` on the tank's slot 0; `true` when that used it up (removed it).

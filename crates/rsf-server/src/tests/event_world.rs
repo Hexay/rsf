@@ -75,8 +75,13 @@ impl Labels {
     }
 }
 
+/// RSF_WORLD_TRUTH: a staged truth dump (before it replaces out/truth).
+fn truth_dir() -> String {
+    std::env::var("RSF_WORLD_TRUTH").unwrap_or_else(|_| format!("{OUT}/truth/26139947"))
+}
+
 fn content() -> Content {
-    let truth = crate::truth::load(std::path::Path::new(&format!("{OUT}/truth/26139947"))).unwrap();
+    let truth = crate::truth::load(std::path::Path::new(&truth_dir())).unwrap();
     let map = crate::physics::parse_map(std::path::Path::new(&format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map"))).unwrap();
     let layers = crate::world::layers::TerrainLayers::from_map(&map).ok();
     let colliders = format!("{OUT}/../{}", crate::config::DEFAULT_COLLIDERS);
@@ -215,6 +220,8 @@ fn world_check(log_path: &str) {
 pub(super) fn print_unmatched(h: &Harness) {
     if let Some(s) = h.sim.world().get_resource::<crate::rand::shared::Shared>().filter(|s| !s.unmatched.is_empty()) {
         println!("draws vanilla doesn't make (frame, key; the first few): {:?}", &s.unmatched[..s.unmatched.len().min(8)]);
+        let sites: Vec<_> = s.unmatched.iter().filter(|(_, k)| !k.starts_with(crate::determinism::census::DO_TICK)).take(8).collect();
+        println!("  of them not invoke jitter: {sites:?}");
     }
 }
 
@@ -223,7 +230,7 @@ pub(super) fn print_unmatched(h: &Harness) {
 pub(super) fn run_scenario(log: &str, dir: &std::path::Path, install: impl FnOnce(&mut bevy_ecs::world::World)) -> Harness {
     let steps: Vec<(u32, String)> = executed(log).into_iter().map(|(f, (cmd, _))| (f, cmd)).collect();
     let frames = steps.last().map_or(0, |s| s.0) + 1;
-    let truth_dir = format!("{OUT}/truth/26139947");
+    let truth_dir = truth_dir();
     let combat = format!("{OUT}/combat/26139947/combat.json");
     // lockstep's restore: balloons (HasFuel drawers) and horses too
     let mut h = Harness::with_content(|c| { c.truth = truth_dir.into(); c.combat = Some(combat.into()); c.determ.lockstep = STEP.as_secs_f64() }, content());

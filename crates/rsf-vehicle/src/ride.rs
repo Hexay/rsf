@@ -95,9 +95,13 @@ pub fn throttle_input(v: &Vehicle) -> f32 {
     if engine::state(v) == EngineState::On { v.ride.throttle } else { 0.0 }
 }
 
-/// port: Bike.VehicleFixedUpdate / Snowmobile.VehicleFixedUpdate — the fuel burn while `On` and
-/// `CheckEngineState`; physics, sprint and terrain are the engine's.
+/// port: Bike.VehicleFixedUpdate / Snowmobile.VehicleFixedUpdate — BaseVehicle's `Reserved7`, a
+/// snowmobile's terrain drag, the terrain check, the fuel burn while `On` and `CheckEngineState`;
+/// physics and sprint are the engine's.
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
+    crate::base::stationary_scope(env, v, false);
+    crate::terrain::snowmobile_drag(env, v);
+    crate::terrain::fixed_update(env, v);
     if v.flags & crate::flags::ON != 0 {
         let rate = lerp(v.ride.idle_fuel_per_sec, v.ride.max_fuel_per_sec, throttle_input(v).abs());
         engine::tick_fuel(env, v, rate);

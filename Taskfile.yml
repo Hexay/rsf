@@ -39,6 +39,23 @@ tasks:
       - dotnet build tools/modscan/Modscan.csproj -c Release -nologo -v q
       - 'dotnet tools/modscan/bin/Release/net9.0/modscan.dll --managed {{.MANAGED}} --oxide out/modscan/ref/oxide --opj out/modscan/ref/Rust.opj --plugins out/modscan/src/oxide --harmony out/modscan/src/harmony --out out/modscan/usage.json --tables out/modscan/tables.md'
 
+  standin:
+    desc: 'signatures-only stand-in of the game managed API → out/standin/<build>/Assembly-CSharp.dll + report.txt (dotnet/StandinGen; impls dotnet/Standin/Impl)'
+    vars:
+      MANAGED: '{{.MANAGED | default (printf "/srv/agents/work/rust-builds/%s/RustDedicated_Data/Managed" .PROTO_BUILD)}}'
+    cmds:
+      # Impl files reference Oxide.Core (BasePlayer.IPlayer); Oxide.Core does not depend on the stand-in.
+      - dotnet build dotnet/oxide/Oxide.Core/Oxide.Core.csproj -c Release -nologo -v q -m:2 -o out/plugins/oxide-core-ref
+      - dotnet build dotnet/StandinGen/StandinGen.csproj -c Release -nologo -v q -m:2
+      - 'dotnet dotnet/StandinGen/bin/Release/net9.0/standingen.dll --managed {{.MANAGED}} --impl dotnet/Standin/Impl --out out/standin/{{.PROTO_BUILD}} --ref out/plugins/oxide-core-ref/Oxide.Core.dll --ref out/plugins/oxide-core-ref/Oxide.Common.dll'
+
+  plugins:build:
+    desc: 'Oxide plugin host → out/plugins/<build>/ (RsfHost + Oxide from out/oxide-src + stand-in; docs/server/PLUGINS.md); +rsf.plugins needs it'
+    cmds:
+      - dotnet/oxide/fetch.sh
+      - task: standin
+      - dotnet build dotnet/RsfHost/RsfHost.csproj -c Release -nologo -v q -m:2 -o out/plugins/{{.PROTO_BUILD}}
+
   proto:schema:
     desc: extract the ProtoBuf schema of a build into data/schema/<build>/
     cmds: ['dotnet run --project tools/protoschema -c Release -- extract "{{.RUST_SERVER_DIR}}"']
@@ -186,7 +203,7 @@ tasks:
 
   vehicles:world:
     desc: 'Vehicles world check: data/scenarios/vehicles.txt on ours vs vanilla''s out/vectors/vehicles run, per-frame dumps (docs/server/VEHICLES.md § World check)'
-    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --lib vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   boats:world:
     desc: 'Boats world check: data/scenarios/boats.txt on ours vs vanilla''s out/vectors/boats run (docs/server/VEHICLES.md § World check)'

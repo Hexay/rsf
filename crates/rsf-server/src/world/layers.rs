@@ -228,6 +228,12 @@ impl SplatMap {
         result
     }
 
+    /// port: TerrainSplatMap.GetSplatMaxIndex(float,float,int)
+    #[crate::probe::hit]
+    pub fn max_index(&self, norm_x: f32, norm_z: f32, mask: i32) -> usize {
+        self.max_index_at(index(self.res, norm_x), index(self.res, norm_z), mask)
+    }
+
     /// port: TerrainSplatMap.GetSplatMaxType(float,float,int)
     #[crate::probe::hit]
     pub fn max_type(&self, norm_x: f32, norm_z: f32, mask: i32) -> i32 {
