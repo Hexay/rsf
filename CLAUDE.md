@@ -96,6 +96,10 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   § Engines and fuel) — see `docs/net/PROBES.md` § Vectors, § World check.
 - `tools/modscan` — Oxide plugin / HarmonyMod API usage scanner (Roslyn over the install's assemblies);
   inputs `tools/modscan/fetch.sh`, `task modscan` → `out/modscan/` — see `research/12-mod-compat.md`.
+- `crates/rsf-plugins` + `dotnet/` — Oxide/uMod plugin host (`+rsf.plugins <dir>`, off by default):
+  embedded CoreCLR, Oxide built from source (`task plugins:build`, never vendored), stand-in
+  Assembly-CSharp; top-50 load check `task modscan:load` (background) → `out/modscan/load.md` —
+  see `docs/server/PLUGINS.md`.
 - `tools/fuzz` — robustness fuzzer, ours only: junk/adversarial input into the in-process Sim and
   rsf-raknet's state machine; minimized cases in `out/fuzz/<sig>/`, `task fuzz -- --seconds N`,
   `fuzz repro <case.json>`; allow-list `data/fuzz-allow.toml` — see `docs/server/FUZZ.md`.
