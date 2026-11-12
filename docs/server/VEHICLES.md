@@ -204,7 +204,8 @@ vanilla's `Spawn` sets once its template children exist (`children::spawn_filter
 `spawned::link`): `baseVehicle.mountPoints` (disk only; each mount point's seat by prefab, in
 spawn order), `vehicleModule.socketIndex` −1 for an unattached module, `simpleUID` (the
 `VehicleModuleStorage` storage unit), `camperModule` (locker, bbq, storage). A module's
-`baseCombat.health` starts at its item condition (`combat::hurt::start_health`). A loaded vehicle
+`baseCombat.health` starts at its item condition: `SetUpModule` (`modular_car::set_up_module`)
+overrides the template child's saved health (the truth run's own roll). A loaded vehicle
 keeps its record. Not modelled: whether `storageUnitPoint` is active (an unattached fuel tank's
 vanilla `simpleUID` can be 0).
 
@@ -216,6 +217,11 @@ the probe records (tools/replay `decay_ticks.rs`). A car's modules each take the
 `MaxHealth` (item condition) / `modularcar.outsidedecayminutes`, × 0.1 inside; a balloon (dormant
 record) `MaxHealth / hotairballoon.outsidedecayminutes` outside or fully inflated, no protection.
 Not modelled: a dead car's decay (no `IsOutside` call), the inflated balloon's push.
+`Bike.BikeDecay` (`MaxHealth / 1440` outside, none inside), `PlayerHelicopter.DecayTick` (`/480`
+outside, `/2880` inside) and `BaseBoat.WaterVehicleDecay` (rowboat, RHIB, submarine: `/180`
+outside, none inside, past 12 m of ocean depth the `deepwaterdecayminutes` rate; depth = ocean over
+terrain, no waves) on the same records, as `Hurt(Decay, this, useProtection: false)`. A decay run
+that makes no `IsOutside` call (a boat with `preventDecayIndoors` off) is not recorded.
 `BaseSiegeWeapon.DecayTick` the same way (past 5 min unused): `MaxHealth / 600`, × 0.1 inside
 (`vehicle::siege_tower`). `SiegeTower.Hurt` passes its scaled `HitInfo` to each drawbridge door
 (`ProtectedHurt`), a door's hit goes to the tower. Gotcha: decay zeroed by the door's protection
@@ -228,7 +234,12 @@ The amount is physics (`ProcessCollision` impulses, `OnHurtTriggerOccupant`): Cl
 each `DoCollisionDamage` (clock `car_damage`: vehicle, hitEntity, damage), RandTap the draws of
 `EngineStorage.OnModuleDamaged` / `ModularCar.PropagateDamageToModules`. From there it is ported:
 module split and propagation, module Hurt, engine-part wear (hunt-16: the v8 engine parts' condition
-in 7 windows). Captures before 2026-11-11 have no records: those parts stay as loaded.
+in 7 windows). Captures before 2026-11-11 have no records: those parts stay as loaded. An attack on
+a car's module (`melee::on_attacked` → `car_damage::on_attacked`) takes the same module chain; a
+module never dies (its `Die` is empty) and the car dies once every module is at 0
+(`ModuleReachedZeroHealth`; `OnDied`'s dismounts and lock removal not ported). A bike's riders
+take `Bike.DoCollisionDamage`'s share past `playerDamageThreshold` (driver `(d − t) / 2`,
+passengers half, 9999 past `playerDeathThreshold`; the ragdoll is not ported).
 
 ## Engines and fuel (`engine/`, crate `rsf-vehicle`)
 
@@ -269,8 +280,14 @@ fixed-step order is `AllMountables` from the end (newest first), then balloons. 
 leaves the tank — `OnFuelAddedRemoved` resets the check — only at the 1 s heartbeat's DoRemoves.
 The boat model runs under lockstep only: in replays a loaded deep-sea RHIB loses `On` at the first
 step (vanilla's BoatAI keeps it driven) and a boat spawned mid-window gains `Reserved3` (the drift)
-where vanilla's sends nothing — 5 regress entries gained one extra update each (open).
-Gaps: AttackHelicopter (weapons, gunner), helicopter decay / collision damage, human-powered bikes
+where vanilla's sends nothing — 5 regress entries gained one extra update each (open). With the
+unsaved `lastHadDriverTime` put at vanilla's `Time.time` 0 (`vanilla_time_zero`: the drift from the
+first step) the same 5 still gain one `update(target)` right after an RPC on a boat (2026-11-12:
+sja3-npcshots-s25 #47 and vehicles4-helispawn-s27 #37 `rpc_wantsmount`, deaths2-carrepel-s31 #133,
+inv5-beartrap-s31 #142 `rpc_wantspush` on a PT boat, decay-vehicles-s20 #28): probe
+`MotorRowboat.SetFlags` there next.
+Gaps: AttackHelicopter (weapons, gunner), helicopter collision damage (`DelayedImpactDamage`:
+the impact sum is physics and has no ClockTap record yet), human-powered bikes
 (`HumanFuelSystem`), Bike bunnyhop, `ToggleAutoHover`. Waterlogging uses truth components.json's
 `Waterlogged` point (tools/truth `VehicleDump`), else the vehicle's origin. Installed in the shared
 out/truth/26139947 on 2026-11-12 (regress 156/156 on it first; the old file is
@@ -289,9 +306,8 @@ test's default; `RSF_VEH_WORLD` points elsewhere). The harness runs lockstep's s
 (`start::start_invokes`: the oil rig's puzzle reset spawns three BoatAI RHIBs at f128, the first
 HasFuel drawers), restores the save's balloon, puts the heartbeat on whole start seconds, and
 replays vanilla's collision damage (rand.jsonl `car_damage`) as `rsf.collide <tag+offset> …`
-steps. 2026-11-12: 9831/21735 (default capture; 12936/24840 with `rb`, out/veh6/cap3). Left:
-em2's health from f64 (start health or the f46 hit; probe the module's Hurt) and with it c2's
-engine fractions, the heli's wheel flags (`Reserved1–3` vs `Reserved7`), `Reserved7` stationary
+steps. 2026-11-12: 15593/21735 (default capture). Left: the heli's wheel flags and
+`SetDefaultInputState` roll/pitch (`IsGrounded`, physics) (`Reserved1–3` vs `Reserved7`), `Reserved7` stationary
 and the snowmobile's `Reserved8` (physics), FinishStartingEngine landing before the f96 dump
 (moving the scenario before invokes broke more than it fixed).
 

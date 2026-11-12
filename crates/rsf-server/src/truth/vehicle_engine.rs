@@ -19,6 +19,8 @@ pub struct EngineFields {
     pub has_bell: bool,
     /// `Bike.poweredBy == Fuel` (a human-powered bike burns calories, not fuel: not ported).
     pub fuel_powered: bool,
+    /// `Bike.playerDamageThreshold` / `playerDeathThreshold` (a bike; `None` otherwise).
+    pub bike_player_damage: Option<(f32, f32)>,
 }
 
 fn f(v: &Value, k: &str, d: f32) -> f32 {
@@ -63,5 +65,6 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<EngineFields> {
         kw: 0,
         has_bell: v.get("hasBell").and_then(Value::as_bool).unwrap_or(false),
         fuel_powered: v.get("poweredBy").and_then(Value::as_str).is_none_or(|p| p == "Fuel"),
+        bike_player_damage: is("Bike").then(|| (f(v, "playerDamageThreshold", 40.0), f(v, "playerDeathThreshold", 75.0))),
     })
 }

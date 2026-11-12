@@ -55,6 +55,50 @@ fn vehicle_decay(world: &mut World, e: Entity, outside: bool) {
     } else if info.is("BaseSiegeWeapon") {
         let max = max_health(world, e);
         crate::vehicle::siege_tower::decay_tick(world, e, outside, max);
+    } else if info.is("Bike") {
+        if outside {
+            self_decay(world, e, 1.0 / BIKE_DECAY_MINUTES);
+        }
+    } else if info.is("PlayerHelicopter") {
+        self_decay(world, e, 1.0 / if outside { HELI_OUTSIDE_MINUTES } else { HELI_INSIDE_MINUTES });
+    } else if info.is("MotorRowboat") || info.is("BaseSubmarine") {
+        water_vehicle_decay(world, e, outside);
+    }
+}
+
+/// `bike.outsidedecayminutes`; `minicopter`/`PlayerHelicopter` `outsidedecayminutes`,
+/// `insidedecayminutes`; `motorrowboat` (and `basesubmarine`) `outsidedecayminutes`,
+/// `deepwaterdecayminutes`.
+const BIKE_DECAY_MINUTES: f32 = 1440.0;
+const HELI_OUTSIDE_MINUTES: f32 = 480.0;
+const HELI_INSIDE_MINUTES: f32 = 2880.0;
+const BOAT_OUTSIDE_MINUTES: f32 = 180.0;
+const BOAT_DEEP_MINUTES: f32 = 120.0;
+/// `WaterVehicleDecay`'s `decayTickRate` (both callers pass 60).
+const BOAT_DECAY_TICK: f32 = 60.0;
+
+/// port: Bike.BikeDecay / PlayerHelicopter.DecayTick past their gates: `Hurt(MaxHealth × frac,
+/// Decay, this, useProtection: false)`.
+#[crate::probe::hit]
+fn self_decay(world: &mut World, e: Entity, frac: f32) {
+    let amount = max_health(world, e) * frac;
+    hurt_decay(world, e, amount, Some(e), false);
+}
+
+/// port: BaseBoat.WaterVehicleDecay past its gate (60 s ticks; MotorRowboat.BoatDecay,
+/// BaseSubmarine.SubmarineDecay): `IsOutside` (recorded) or never, and past 12 m of water the deep
+/// rate. Depth = ocean over terrain where `GetWaterInfo` is valid (no waves, rivers or lakes).
+#[crate::probe::hit]
+fn water_vehicle_decay(world: &mut World, e: Entity, outside: bool) {
+    let mut minutes = if outside { BOAT_OUTSIDE_MINUTES } else { f32::INFINITY };
+    let p = crate::entity::bounds::position(world, e).unwrap_or_default();
+    let depth = if crate::liquid::water::test(world, p) { (-world.resource::<crate::world::WorldInfo>().height.height(p.x, p.z)).max(0.0) } else { 0.0 };
+    if depth > 12.0 {
+        let t = ((depth - 12.0) / 4.0).clamp(0.0, 1.0);
+        minutes = minutes.min(BOAT_DEEP_MINUTES / (0.1 + 0.9 * t));
+    }
+    if minutes.is_finite() {
+        self_decay(world, e, BOAT_DECAY_TICK / 60.0 / minutes);
     }
 }
 
