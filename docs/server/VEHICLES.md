@@ -204,7 +204,8 @@ vanilla's `Spawn` sets once its template children exist (`children::spawn_filter
 `spawned::link`): `baseVehicle.mountPoints` (disk only; each mount point's seat by prefab, in
 spawn order), `vehicleModule.socketIndex` −1 for an unattached module, `simpleUID` (the
 `VehicleModuleStorage` storage unit), `camperModule` (locker, bbq, storage). A module's
-`baseCombat.health` starts at its item condition (`combat::hurt::start_health`). A loaded vehicle
+`baseCombat.health` starts at its item condition: `SetUpModule` (`modular_car::set_up_module`)
+overrides the template child's saved health (the truth run's own roll). A loaded vehicle
 keeps its record. Not modelled: whether `storageUnitPoint` is active (an unattached fuel tank's
 vanilla `simpleUID` can be 0).
 
@@ -228,7 +229,10 @@ The amount is physics (`ProcessCollision` impulses, `OnHurtTriggerOccupant`): Cl
 each `DoCollisionDamage` (clock `car_damage`: vehicle, hitEntity, damage), RandTap the draws of
 `EngineStorage.OnModuleDamaged` / `ModularCar.PropagateDamageToModules`. From there it is ported:
 module split and propagation, module Hurt, engine-part wear (hunt-16: the v8 engine parts' condition
-in 7 windows). Captures before 2026-11-11 have no records: those parts stay as loaded.
+in 7 windows). Captures before 2026-11-11 have no records: those parts stay as loaded. An attack on
+a car's module (`melee::on_attacked` → `car_damage::on_attacked`) takes the same module chain; a
+module never dies (its `Die` is empty) and the car dies once every module is at 0
+(`ModuleReachedZeroHealth`; `OnDied`'s dismounts and lock removal not ported).
 
 ## Engines and fuel (`engine/`, crate `rsf-vehicle`)
 
@@ -289,9 +293,8 @@ test's default; `RSF_VEH_WORLD` points elsewhere). The harness runs lockstep's s
 (`start::start_invokes`: the oil rig's puzzle reset spawns three BoatAI RHIBs at f128, the first
 HasFuel drawers), restores the save's balloon, puts the heartbeat on whole start seconds, and
 replays vanilla's collision damage (rand.jsonl `car_damage`) as `rsf.collide <tag+offset> …`
-steps. 2026-11-12: 9831/21735 (default capture; 12936/24840 with `rb`, out/veh6/cap3). Left:
-em2's health from f64 (start health or the f46 hit; probe the module's Hurt) and with it c2's
-engine fractions, the heli's wheel flags (`Reserved1–3` vs `Reserved7`), `Reserved7` stationary
+steps. 2026-11-12: 15593/21735 (default capture). Left: the heli's wheel flags and
+`SetDefaultInputState` roll/pitch (`IsGrounded`, physics) (`Reserved1–3` vs `Reserved7`), `Reserved7` stationary
 and the snowmobile's `Reserved8` (physics), FinishStartingEngine landing before the f96 dump
 (moving the scenario before invokes broke more than it fixed).
 

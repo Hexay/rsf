@@ -93,7 +93,7 @@ pub fn weapon_is(world: &World, info: &HitInfo, type_name: &str) -> bool {
 /// port: BaseVehicleModule.MaxHealth / ModularCar.MaxHealth — the associated item's `condition.max`
 /// (a module's item, a car's chassis); None for other entities.
 #[crate::probe::hit]
-fn vehicle_module_max_health(world: &World, prefab_id: u32) -> Option<f32> {
+pub(crate) fn vehicle_module_max_health(world: &World, prefab_id: u32) -> Option<f32> {
     let defs = world.get_resource::<crate::truth::ItemDefinitions>()?;
     let chassis = world.resource::<Prefabs>().get(prefab_id).filter(|p| p.is("ModularCar")).and_then(|p| p.fields.repair_item.as_deref());
     match chassis {

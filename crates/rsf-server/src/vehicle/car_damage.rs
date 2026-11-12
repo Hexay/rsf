@@ -62,6 +62,42 @@ fn hurt(world: &mut World, e: Entity, mut info: HitInfo) -> HitInfo {
     info
 }
 
+/// port: BaseCombatEntity.OnAttacked on a car's module — `DoHitNotify` while alive, then the
+/// module's Hurt (`module_hurt`). False when `module` is not on a car.
+#[crate::probe::hit]
+pub fn on_attacked(world: &mut World, module: Entity, info: &HitInfo) -> bool {
+    let Some(car) = crate::children::parent_of(world, module).filter(|&c| is(world, module, "BaseVehicleModule") && is(world, c, "ModularCar")) else {
+        return false;
+    };
+    if !is_dead(world, module) {
+        crate::combat::hurt::do_hit_notify(world, module, info);
+    }
+    module_hurt(world, car, module, info.clone(), true);
+    true
+}
+
+/// port: BaseCombatEntity.Hurt on a module: its `Die` is empty, so it stays alive at 0; the health
+/// setter's `BaseVehicleModule.OnHealthChanged` → `ModularCar.ModuleReachedZeroHealth`.
+#[crate::probe::hit]
+fn module_base_hurt(world: &mut World, car: Entity, module: Entity, mut info: HitInfo) -> HitInfo {
+    if is_dead(world, module) {
+        return info;
+    }
+    if crate::combat::hurt::base_hurt(world, module, &mut info, |w, i| crate::combat::structure::scale_damage(w, module, i)) && !is_dead(world, car) {
+        module_reached_zero_health(world, car, &info);
+    }
+    info
+}
+
+/// port: ModularCar.ModuleReachedZeroHealth — every module at 0: the car dies (`OnDied` with
+/// `vehicle.carwrecks` and modules: a network update; its dismounts and lock removal not ported).
+#[crate::probe::hit]
+fn module_reached_zero_health(world: &mut World, car: Entity, _info: &HitInfo) {
+    if children(world, car, "BaseVehicleModule").into_iter().all(|m| health(world, m) <= 0.0) && crate::combat::hurt::die(world, car) {
+        world.entity_mut(car).insert(crate::entity::NetworkDirty);
+    }
+}
+
 /// port: VehicleModuleEngine.Hurt → BaseVehicleModule.Hurt (`ModularCar.ModuleHurt`'s
 /// `PropagateDamageToModules` while `propagate`, i.e. not `AcceptPropagatedDamage`), then base
 /// Hurt, then an engine's `EngineStorage.OnModuleDamaged` with the scaled total (a dead module's
@@ -71,7 +107,7 @@ fn module_hurt(world: &mut World, car: Entity, module: Entity, info: HitInfo, pr
     if !is_dead(world, car) && propagate && info.damage_types.get(DECAY) == 0.0 {
         propagate_damage(world, car, &info, module);
     }
-    let info = hurt(world, module, info);
+    let info = module_base_hurt(world, car, module, info);
     let total = info.damage_types.total();
     if is(world, module, "VehicleModuleEngine")
         && info.damage_types.majority() != DECAY

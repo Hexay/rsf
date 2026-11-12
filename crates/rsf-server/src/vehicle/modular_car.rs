@@ -62,20 +62,36 @@ pub fn server_init(world: &mut World, e: Entity) {
 
 /// port: SpawnPreassignedModules' per-socket `ItemManager.Create` (condition × the start health
 /// roll) and `TryAddModule`, whose module entity is `module` — a template child of `car`.
+/// Returns the item's condition for `set_up_module`.
 #[crate::probe::hit]
-pub fn before_module(world: &mut World, car: Entity, module: u32) {
+pub fn before_module(world: &mut World, car: Entity, module: u32) -> Option<f32> {
     if world.get::<ModularInventory>(car).is_none() || !world.resource::<Prefabs>().get(module).is_some_and(|p| p.is("BaseVehicleModule")) {
-        return;
+        return None;
     }
-    let Some(s) = fields(world, car).and_then(|m| m.spawn) else { return };
+    let s = fields(world, car).and_then(|m| m.spawn)?;
     let def = world.resource::<ItemDefinitions>().iter().find(|d| d.vehicle_module == Some(module)).map(|d| d.itemid);
-    let Some(mut item) = create(world, def, 1) else { return };
+    let mut item = create(world, def, 1)?;
     let health = crate::rand::range(world, SPAWN_ROLLS, s.min_start_health, s.max_start_health);
     if let Some((c, max)) = item.condition.as_mut() {
         *c = *max * health;
     }
+    let condition = item.condition.map(|(c, _)| c);
     if let Some(mut inv) = world.get_mut::<ModularInventory>(car) {
         let _ = inv.modules.insert(item);
+    }
+    condition
+}
+
+/// port: BaseModularVehicle.SetUpModule — `InitializeHealth(item condition)` (the template
+/// child's own saved health is the truth run's roll), a network update when below max.
+#[crate::probe::hit]
+pub fn set_up_module(world: &mut World, module: Entity, condition: f32) {
+    let max = super::prefab(world, module).map(|i| i.id).and_then(|id| crate::combat::hurt::vehicle_module_max_health(world, id));
+    let Some(mut c) = world.get_mut::<crate::combat::hurt::Combat>(module) else { return };
+    c.health = condition;
+    c.dead = false;
+    if max.is_some_and(|m| condition < m) {
+        world.entity_mut(module).insert(NetworkDirty);
     }
 }
 

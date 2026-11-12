@@ -70,12 +70,18 @@ pub(super) fn spawn_filtered(world: &mut World, root: Entity, keep: impl Fn(&Chi
             made.push(None);
             continue;
         }
-        if matches!(d.attach, Attach::Parent { index: 0, .. }) {
-            crate::vehicle::modular_car::before_module(world, root, d.prefab);
-        }
+        let condition = if matches!(d.attach, Attach::Parent { index: 0, .. }) {
+            crate::vehicle::modular_car::before_module(world, root, d.prefab)
+        } else {
+            None
+        };
         let frame = parent.map_or(base, |(p, _)| p);
         let at = Made { e: root, pos: frame.pos + rot(frame.rot, d.pos), rot: mul(frame.rot, d.rot) };
-        made.push(spawn_one(world, d, at, parent, root));
+        let m = spawn_one(world, d, at, parent, root);
+        if let (Some(c), Some(m)) = (condition, m) {
+            crate::vehicle::modular_car::set_up_module(world, m.e, c);
+        }
+        made.push(m);
     }
     let mut kids: Vec<Vec<Entity>> = vec![Vec::new(); made.len()];
     for (j, d) in defs.iter().enumerate() {
