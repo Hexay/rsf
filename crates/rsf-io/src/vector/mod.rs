@@ -14,7 +14,7 @@ use rsf_vectors::format::f32_of;
 use rsf_vectors::{Trace, Vector};
 use serde_json::{Map, Value};
 
-use crate::graph::{Convars, Io, QUEUE_ORDER};
+use crate::graph::{BUSY, Convars, Io, OPEN, QUEUE_ORDER};
 use crate::kind::{self, Kind};
 use crate::rng::UnityRandom;
 
@@ -41,11 +41,13 @@ impl Port for IoPort {
                 }
                 _ => unreachable!(),
             };
+            let pre_open = door_open(&io);
             let ret = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(&mut io)))
                 .unwrap_or_else(|p| match p.downcast_ref::<String>() {
                     Some(s) if s.starts_with(kind::UNPORTED) => Err(s.clone()),
                     _ => std::panic::resume_unwind(p),
                 })?;
+            start_door_animators(&mut io, &pre_open);
             Ok(observe(io, ret))
         }))
     }
@@ -113,6 +115,20 @@ fn build(v: &Vector) -> Result<Io, String> {
         }
     }
     Ok(io)
+}
+
+fn door_open(io: &Io) -> Vec<(u64, bool)> {
+    io.nodes.values().filter(|n| n.ty == "Door").map(|n| (n.id, n.has(OPEN))).collect()
+}
+
+/// The host's door reaction to its `Open` flip (`rsf_deploy::doors::open::update_animation_parameters`):
+/// an idle door's animator starts, `Busy` on.
+fn start_door_animators(io: &mut Io, pre: &[(u64, bool)]) {
+    for &(id, open) in pre {
+        if io.nodes.get(&id).is_some_and(|n| n.has(OPEN) != open) {
+            io.m(id).set(BUSY, true);
+        }
+    }
 }
 
 fn convars(s: &Map<String, Value>) -> Convars {

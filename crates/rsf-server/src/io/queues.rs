@@ -192,5 +192,10 @@ pub fn with_env(world: &mut World, f: impl FnOnce(&mut Io, &mut dyn Env)) {
     return_draws(world, &mut s.io);
     s.ents = ents;
     world.insert_resource(s);
+    flush_graph(world);
+}
+
+// non-generic: with_io's host invokes call with_env, so a generic closure here recurses forever
+fn flush_graph(world: &mut World) {
     super::with_io(world, |_| {});
 }
