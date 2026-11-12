@@ -48,6 +48,7 @@ absent = [
     "rpc sv_requestfile extra destroy pistol_revolver.entity @ 2module_camper: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra effect fleshbloodimpact @ -: -",
     "ConsoleCommand missing rpc updateloot @ -: AntiHack EffectHack: Tried to run an impact effect outside of entity 'player' bounds by #.#m",
+    "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
@@ -55,6 +56,7 @@ causes = [
     "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/npc/sam_site_turret/sam_site_turret_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn timer @ -: -",
     "ConsoleCommand missing destroy generic_world @ -: -",
     "ConsoleCommand missing destroy generic_world @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing effect electric-spotlight-reorient @ -: DoDemolish rejected: CanDemolish",
@@ -91,7 +93,6 @@ causes = [
     "rpc rpc_stringholdstatus missing destroy pooltable.mountable @ compound_bow.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsmount extra rpc forcepositiontoparentoffset @ 2module_camper: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sendfilling missing update @ watergun.entity: -",
-    "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.tripod.deployed: RPC # rejected: MaxDistance(#)",
     "rpc serverfractionalreloadinsert extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack ReloadHack: Fractional reload not allowed (bow_hunting.entity)",
     "rpc serverfractionalreloadinsert missing effect generic1 @ pistol_revolver.entity: AntiHack ReloadHack: Fractional reload not allowed (pistol_revolver.entity)",

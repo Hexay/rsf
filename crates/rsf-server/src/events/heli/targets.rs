@@ -116,14 +116,44 @@ fn remove_target(h: &mut PatrolHeli, i: usize) {
     h.targets.remove(i);
 }
 
-/// port: PatrolHelicopterAI.UpdateTargetList — a strafe it would start (a gun's target lost for
-/// 6 s) is not ported: logged, the heli keeps its state.
+/// port: PatrolHelicopterAI.TryAddTarget
+#[crate::probe::hit]
+pub fn try_add(world: &World, h: &mut PatrolHeli, ply: Entity) -> bool {
+    if h.targets.iter().any(|t| t.ply == ply) {
+        return false;
+    }
+    h.targets.push(TargetInfo { ply, last_seen: f32::INFINITY, visible_for: 0.0, next_los: realtime(world) + 1.5 });
+    true
+}
+
+fn pos(world: &World, e: Entity) -> PVec3 {
+    crate::entity::bounds::position(world, e).unwrap_or_default()
+}
+
+/// port: DeepSeaManager.IsInsideDeepSea(Vector3) — the static `DeepSeaBounds` (centre
+/// (−5900, 0, 0), 4000 m a side).
+#[crate::probe::hit]
+pub fn in_deep_sea(p: PVec3) -> bool {
+    let inside = |v: f32, c: f32| (c - 2000.0..=c + 2000.0).contains(&v);
+    inside(p.x, -5900.0) && inside(p.y, 0.0) && inside(p.z, 0.0)
+}
+
+/// A target the list drops or never takes: in a no-go zone or the deep sea. Gotcha: safe zones
+/// (`InSafeZone`: TriggerSafeZone volumes of monuments) are not ported.
+fn excluded(world: &World, h: &PatrolHeli, ply: Entity) -> bool {
+    let p = pos(world, ply);
+    super::zones::in_no_go(h, p) || in_deep_sea(p)
+}
+
+/// port: PatrolHelicopterAI.UpdateTargetList — a gun's target lost for 6 s, else the target in the
+/// highest-scoring danger zone, may start a strafe.
 #[crate::probe::hit]
 pub fn update_target_list(world: &mut World, h: &mut PatrolHeli) {
     let mut strafe = None;
+    let mut zone_pick: Option<(Entity, f32)> = None;
     for i in (0..h.targets.len()).rev() {
         let ply = h.targets[i].ply;
-        if !live(world, ply) {
+        if !live(world, ply) || excluded(world, h, ply) {
             remove_target(h, i);
             continue;
         }
@@ -133,8 +163,7 @@ pub fn update_target_list(world: &mut World, h: &mut PatrolHeli) {
             let roll = crate::rand::range(world, TARGETS, 0.0, 1.0) >= 0.0;
             let gun_target = h.guns.iter().any(|g| g.target == Some(ply));
             if (can_strafe(world, h) || can_use_napalm(world, h)) && is_alive(h) && strafe.is_none() && !dead && gun_target && roll {
-                // shouldUseNapalm = !ValidRocketTarget || Range > 0.75 (IsNearEnemyBase: not ported, valid)
-                let napalm = crate::rand::range(world, TARGETS, 0.0, 1.0) > 0.75;
+                let napalm = !super::strafe::valid_rocket_target(world, ply) || crate::rand::range(world, TARGETS, 0.0, 1.0) > 0.75;
                 strafe = Some((ply, napalm));
             }
             remove_target(h, i);
@@ -142,14 +171,23 @@ pub fn update_target_list(world: &mut World, h: &mut PatrolHeli) {
                 g.target = None;
             }
         }
-        // the danger-zone strafe pick: never in a zone here, its draws stay
-        if strafe.is_none() {
-            let _ = can_strafe(world, h) || can_use_napalm(world, h);
+        if strafe.is_none() && (can_strafe(world, h) || can_use_napalm(world, h)) && is_alive(h) {
+            let now = f64::from(realtime(world));
+            let due = now - f64::from(h.last_napalm_time) > 20.0 || now - f64::from(h.last_strafe_time) > 15.0;
+            let zone = super::zones::in_danger(h, pos(world, ply)).filter(|_| due);
+            if let Some(z) = zone.filter(|z| z.score > zone_pick.map_or(0.0, |p| p.1)) {
+                zone_pick = Some((ply, z.score));
+            }
         }
+    }
+    if let Some((ply, _)) = zone_pick.filter(|_| strafe.is_none()) {
+        let napalm = !super::strafe::valid_rocket_target(world, ply) || crate::rand::range(world, TARGETS, 0.0, 1.0) > 0.75;
+        strafe = Some((ply, napalm));
     }
     add_new_targets(world, h);
     if let Some((ply, napalm)) = strafe.filter(|_| !h.is_retiring && !h.is_dead) {
-        tracing::warn!(?ply, napalm, "heli: State_Strafe_Enter not ported");
+        super::states::exit_current_state(world, h);
+        super::strafe::strafe_enter(world, h, ply, napalm);
     }
 }
 
@@ -177,10 +215,10 @@ pub fn players_in_grid(world: &mut World, pos: PVec3, radius: f32) -> Vec<Entity
 #[crate::probe::hit]
 fn add_new_targets(world: &mut World, h: &mut PatrolHeli) {
     for ply in players_in_grid(world, h.pos, 150.0) {
-        if h.targets.iter().any(|t| t.ply == ply) || threat_level(world, ply) <= 0.5 || !player_visible(world, h, ply) {
+        if excluded(world, h, ply) || h.targets.iter().any(|t| t.ply == ply) || threat_level(world, ply) <= 0.5 || !player_visible(world, h, ply) {
             continue;
         }
-        h.targets.push(TargetInfo { ply, last_seen: f32::INFINITY, visible_for: 0.0, next_los: realtime(world) + 1.5 });
+        try_add(world, h, ply);
     }
 }
 

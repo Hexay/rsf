@@ -131,14 +131,15 @@ pub struct Diff {
 }
 
 /// The slot of `r` (window `w` of a slot): the latest-starting window holding `r.t` of a member
-/// whose player it is; a record with no player may belong to any member.
+/// whose player it is; a record with no player may belong to any member. Ours' windows of
+/// actions it ran in one frame start together: the later vanilla action wins, as on vanilla's side.
 fn slot_of(slots: &[Slot], r: &Rec, w: fn(&Slot) -> (f64, f64)) -> Option<usize> {
     slots
         .iter()
         .enumerate()
         .filter(|(_, s)| r.user.is_none_or(|u| u == s.user))
         .filter(|(_, s)| (w(s).0..w(s).1).contains(&r.t))
-        .max_by(|a, b| w(a.1).0.total_cmp(&w(b.1).0))
+        .max_by(|a, b| w(a.1).0.total_cmp(&w(b.1).0).then(a.1.van.0.total_cmp(&b.1.van.0)))
         .map(|(i, _)| i)
 }
 

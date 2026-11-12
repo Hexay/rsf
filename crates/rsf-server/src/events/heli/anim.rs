@@ -51,3 +51,14 @@ pub fn update(p: &AnimParams, h: &mut PatrolHeli, time: f32, dt: f32) {
     a.smoothed_time = lerp_exact(a.smoothed_time, time, p.sway_smoothing_factor * dt);
     a.last_position = h.pos;
 }
+
+/// A transform's pose chain under the heli (`links` from the rotor pivot down), the pivot as
+/// animated.
+pub fn rotor_chain(h: &PatrolHeli, links: &[unity::transform::Local]) -> Vec<unity::transform::Local> {
+    let mut chain = vec![unity::transform::Local { position: h.pos, rotation: h.rot, scale: PVec3::ONE }];
+    chain.extend(links.iter().copied());
+    if let Some(pivot) = chain.get_mut(1) {
+        pivot.rotation = h.anim.rotor_pivot;
+    }
+    chain
+}

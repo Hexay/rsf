@@ -5,7 +5,7 @@
 //! Also `ballista_sends`: when the stream shows the rider's gun's `CLIENT_ReceiveAimDir`.
 //! Riderless ticks go with their Ballista's `vehicle_tracks` entry (`gun_ticks`).
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::Path;
 
 use capdiff::names::Names;
@@ -34,19 +34,44 @@ const SAME_SEND: f64 = 0.001;
 
 /// Per rider, the pins-clock times of every `CLIENT_ReceiveAimDir` of a gun it rode in the life:
 /// its `SendAimDir` invoke's sends (vanilla jitters that invoke off the global `Random` stream;
-/// rsf_server::vehicle::ballista `frame`), plus immediate ones, which re-send nothing.
+/// rsf_server::vehicle::ballista `frame`), plus other immediate ones, which re-send nothing.
+/// `OnPlayerMounted`'s send — the gun's first after the snapshot showing a player on it, with no
+/// `ServerTick` invoke between (that RPC handler runs before the frame's invokes; up to 8 ms
+/// apart in a long frame) — is left out: ours sends it at its own mount, and the pin, due a sim
+/// frame later when ours mounted at the frame's start, re-sent an aim the rider had moved since.
 pub fn sends(recs: &[Rec], plan: &Plan, life: &Life, names: &Names) -> BTreeMap<String, Vec<f64>> {
     let mut guns: BTreeMap<u64, BTreeSet<u64>> = BTreeMap::new();
-    for r in recs.iter().filter(|r| r.user != 0 && r.ent != 0) {
-        guns.entry(r.user).or_default().insert(r.ent);
+    let mut ticks: HashMap<u64, Vec<f64>> = HashMap::new();
+    for r in recs.iter().filter(|r| r.ent != 0) {
+        if r.user != 0 {
+            guns.entry(r.user).or_default().insert(r.ent);
+        }
+        if r.aim == "tick" {
+            ticks.entry(r.ent).or_default().push(r.t - plan.session.start);
+        }
     }
+    let ticked = |gun: u64, a: f64, b: f64| ticks.get(&gun).is_some_and(|v| v.iter().any(|&t| a < t && t < b));
+    let (mut seat_of, mut mounted_at) = (HashMap::<u64, u64>::new(), HashMap::<u64, f64>::new());
+    let mut skipped: HashMap<u64, f64> = HashMap::new();
     let mut out: BTreeMap<String, Vec<f64>> = BTreeMap::new();
     for p in plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
-        if p.t < life.finish_loading || p.t >= life.end {
-            continue;
+        if let Some(Packet::Entities(e)) = &p.packet
+            && let Some(bp) = &e.entity.base_player
+            && seat_of.insert(bp.userid, bp.mounted.0) != Some(bp.mounted.0)
+            && bp.mounted.0 != 0
+        {
+            mounted_at.insert(bp.mounted.0, p.t);
         }
         let Some(Packet::RpcMessage(m)) = &p.packet else { continue };
         if !names.get(m.name_id).eq_ignore_ascii_case("client_receiveaimdir") {
+            continue;
+        }
+        if let Some(at) = mounted_at.remove(&m.entity)
+            && !ticked(m.entity, at, p.t)
+        {
+            skipped.insert(m.entity, p.t);
+        }
+        if skipped.get(&m.entity).is_some_and(|&s| p.t - s <= SAME_SEND) || p.t < life.finish_loading || p.t >= life.end {
             continue;
         }
         let t = p.t - life.finish_loading;

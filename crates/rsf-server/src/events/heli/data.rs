@@ -49,6 +49,10 @@ pub struct Params {
     pub wind_vec: PVec3,
     pub rocket: String,
     pub rocket_napalm: String,
+    pub time_between_rockets: f32,
+    pub time_between_rockets_orbit: f32,
+    /// `PatrolHelicopter.rocket_fire_effect`
+    pub rocket_fire_effect: String,
     pub guns: [Turret; 2],
     /// `rocket_tube_left`/`_right` pose chains.
     pub tubes: [Vec<Local>; 2],
@@ -113,6 +117,9 @@ fn params(j: &Value) -> Params {
         wind_vec: ai.get("windVec").and_then(vec).unwrap_or(PVec3::ZERO),
         rocket: s("rocketProjectile"),
         rocket_napalm: s("rocketProjectile_Napalm"),
+        time_between_rockets: f("timeBetweenRockets", 0.2),
+        time_between_rockets_orbit: f("timeBetweenRocketsOrbit", 0.5),
+        rocket_fire_effect: j["heli"].get("rocket_fire_effect").and_then(Value::as_str).unwrap_or_default().to_owned(),
         guns: [turret(&j["leftGun"], t), turret(&j["rightGun"], t)],
         tubes: [chain(t, "rocket_tube_left"), chain(t, "rocket_tube_right")],
         anim: {

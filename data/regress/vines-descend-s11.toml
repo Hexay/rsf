@@ -75,7 +75,6 @@ absent = [
     "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: RPC_PickupStart: MaxDistance(#)",
     "rpc server_removepointofinterest extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_requesttrees missing destroy fuel_storage @ tree_manager: -",
     "rpc serverpetchicken missing destroy cassetterecorder.deployed @ simplechicken.entity: RPC_PickupStart: MaxDistance(#)",
     "rpc setcurrentuser missing destroy cassetterecorder.deployed @ telephone.deployed: RPC_PickupStart: MaxDistance(#)",
     "rpc sv_descend missing rpc forcepositionto @ vineswingmountable: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -115,8 +114,11 @@ absent = [
     "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ corn.entity: -",
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: GrowableEntity.RPC_EatFruit: no stage resources (growth not modelled)",
     "rpc sv_requestfile missing update @ magnetcrane.entity: GrowableEntity.RPC_TakeCloneAll: no stage resources (growth not modelled)",
+    "ConsoleCommand missing destroy sculpture.rock.deployed @ -: -",
+    "rpc server_requesttrees extra destroy sculpture.rock.deployed @ tree_manager: -",
 ]
 causes = [
+    "ConsoleCommand extra destroy fuel_storage @ -: -",
     "ConsoleCommand extra destroy lock.code @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
@@ -124,7 +126,6 @@ causes = [
     "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
     "ConsoleCommand missing destroy chair.deployed @ -: -",
     "ConsoleCommand missing destroy chair.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy sculpture.rock.deployed @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc cleararea missing update @ boatbuildingstation.deployed: -",
@@ -149,6 +150,7 @@ causes = [
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: -",
     "rpc server_requestopenpanel extra effect fleshbloodimpact @ rfbroadcaster: player hurt: # type # health #.# [player #]",
     "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
-    "rpc server_requesttrees extra destroy sculpture.rock.deployed @ tree_manager: -",
+    "rpc server_requesttrees missing destroy fuel_storage @ tree_manager: -",
     "rpc sv_requestfile missing update @ magnetcrane.entity: RPC # rejected: MaxDistance(#)",
 ]
+accepted = ["frame batching: the fuel_storage destroy cause at tree_manager regroups; 2 causes gone — let through: cause back: rpc server_requesttrees missing destroy fuel_storage @ tree_manager: -"]
