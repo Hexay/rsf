@@ -27,6 +27,8 @@ pub struct JoinOptions {
     /// Ask for the prefab/path lists when `Approval.levelTransfer` is set, as a real client may.
     pub request_world: bool,
     pub global_networking: bool,
+    /// ClientReady's info sets `global.god` (`BasePlayer.IsGod` for an admin).
+    pub god: bool,
 }
 
 impl Default for JoinOptions {
@@ -40,6 +42,7 @@ impl Default for JoinOptions {
             request_world: true,
             // The real client's ClientReady leaves it false (out/tap/25675327-realclient).
             global_networking: false,
+            god: false,
         }
     }
 }
@@ -95,11 +98,16 @@ impl Handshake {
     }
 
     pub fn ready(&self) -> Ready {
+        let mut client_info = vec![ClientReadyClientInfo {
+            name: Some("client.headless".into()),
+            value: Some("rsf-client".into()),
+        }];
+        if self.opts.god {
+            // `Connection.info.GetBool` is `bool.TryParse`: "1" reads false.
+            client_info.push(ClientReadyClientInfo { name: Some("global.god".into()), value: Some("True".into()) });
+        }
         Ready(ClientReady {
-            client_info: vec![ClientReadyClientInfo {
-                name: Some("client.headless".into()),
-                value: Some("rsf-client".into()),
-            }],
+            client_info,
             global_networking: self.opts.global_networking,
             party: None,
         })

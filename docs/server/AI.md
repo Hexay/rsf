@@ -88,8 +88,10 @@ Without a navmesh the graph waits in `WaitForNavmesh`, as vanilla.
   `AttackOffset`, `OnAttacked(Damage, Bite)`. Hurt (`brain/hurt.rs`): `BaseNPC2.Hurt` →
   NoteAttacker, simulated sighting, `AttackedTrans` + forced tick.
 - Death (`brain/death.rs`): `OnDied` keeps the animal and triggers `DeathTrans`; `State_Dead`
-  plays its clip and invokes `StartRagdoll` (corpse, `Kill` 0.5 s later). Only Chicken's
-  `State_Dead` is captured: other classes drop the corpse on the tick that enters Dead.
+  plays its clip and invokes `StartRagdoll` (corpse, `Kill` 0.5 s later). On the dedicated
+  server every captured `State_Dead` (Chicken, Boar, Stag; ai8 hunt probes) has no death
+  `RootMotionData`, so `PlayDeathAnim` ragdolls at once: vanilla's corpse spawns 40–90 ms after
+  the last pose (botfarm ai8/r2). The corpse's rigidbody: docs/server/ANIMALS.md.
 - Random: every draw goes through `rand` sites (`Type.Method`, own stream, pins, draw log); the
   host borrows the draw resources (`rand::lend`).
 - Navmeshes: `out/nav/proceduralmap.1000.12345.289.navmesh`, `…2000.2026.289.navmesh`
@@ -112,8 +114,14 @@ Pin drop: regress entries with `live_animals = true` run `+rsf.ai.live 1`; only 
   ticks inside `rand::with_scope(uid)`, so cross-animal tick order does not matter.
 - Restore (`brain/restore.rs`): an animal's last entry before the start save is re-entered from
   its pose with its `s0` (`Host::forced`), roam `home` and senses target (`other`), FSM clock at
-  the entry; a moving agent then walks vanilla's recorded frames up to the save (without frames:
-  jumps to the current pose and re-paths, `Agent::relocate`).
+  the entry, and the senses' tick phase (`sense`: `nextRefreshTime`, `LastTickTime`, written by
+  HerdTap's re-write at each `rsf.mark`, captures since fix-ai8); a moving agent then walks
+  vanilla's recorded frames up to the save (without frames: jumps to the current pose and
+  re-paths, `Agent::relocate`). An animal first recorded after the save (its state then is
+  unknown) waits until that entry and enters it the same way.
+- Puppets' hidden stretches (`animal::shadow`): a pinned animal no viewer sees yet (no `start`)
+  or that left to Limbo follows its `gen2_state` poses, as after its track ends; before, ours
+  held it at its first sighting (ai7-roam: wolves stood next to bear 28806 15 s early).
 - Navmesh: vanilla builds its own at boot, and donut sampling differs on another one. Repro
   windows copy it as `window.navmesh`; `regress pin` pins it and live runs load it (else
   `out/nav/<map>.navmesh`).

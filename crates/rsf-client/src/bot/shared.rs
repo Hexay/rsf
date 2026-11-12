@@ -44,6 +44,8 @@ pub struct BotConfig {
     pub rallies: Option<PathBuf>,
     /// Fixed steps instead of the scenario loop (`script.rs`).
     pub script: Option<PathBuf>,
+    /// ClientReady's info carries `global.god` (a script's `god` line): `BasePlayer.IsGod`.
+    pub god: bool,
 }
 
 impl BotConfig {

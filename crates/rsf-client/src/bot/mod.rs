@@ -35,9 +35,10 @@ pub use shared::BotConfig;
 use crate::error::Result;
 
 /// Runs every bot until `duration`, then prints the action × outcome histogram.
-pub async fn run(cfg: BotConfig) -> Result<()> {
+pub async fn run(mut cfg: BotConfig) -> Result<()> {
     crate::target::check_target(cfg.server)?;
     let steps = cfg.script.as_deref().map(script::load).transpose()?.map(Rc::new);
+    cfg.god |= steps.as_ref().is_some_and(|s| s.iter().any(|s| matches!(s, script::Step::God)));
     let surface = surface::Surface::load(cfg.surface.as_deref())?;
     let coverage = surface::Coverage::load(cfg.coverage.as_deref())?;
     let truth = truth::Truth::load(&cfg.truth)?;

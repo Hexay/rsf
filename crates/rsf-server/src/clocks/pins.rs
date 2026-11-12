@@ -35,6 +35,9 @@ pub struct Tick {
     /// gen2_state: `State_Roam.spawnPosition` once set (the roam's home).
     #[serde(default)]
     pub home: Option<[u32; 3]>,
+    /// gen2_state rewritten at a mark: the senses' `nextRefreshTime`, `LastTickTime` (f64 bits).
+    #[serde(default)]
+    pub sense: Option<[u64; 2]>,
     /// horse_decay: `MaxHealth()` and the unsaved (lastRiddenTime, lastEatTime, nextDecayTime).
     #[serde(default)]
     pub max: Option<u32>,

@@ -118,3 +118,13 @@ fn rejects_encryption_and_out_of_order() {
         Err(ClientError::Protocol(_))
     ));
 }
+
+#[test]
+fn god_rides_client_ready_info() {
+    let info = |god| {
+        let h = Handshake::new(creds(), JoinOptions { god, ..JoinOptions::default() });
+        h.ready().0.client_info.iter().map(|i| (i.name.clone().unwrap_or_default(), i.value.clone().unwrap_or_default())).collect::<Vec<_>>()
+    };
+    assert!(!info(false).iter().any(|(n, _)| n == "global.god"));
+    assert!(info(true).contains(&("global.god".into(), "True".into())));
+}

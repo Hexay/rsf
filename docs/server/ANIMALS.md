@@ -19,11 +19,11 @@ pins for the classes it covers — docs/server/AI.md § Server.
 | Corpse: `BaseCorpse.ServerInit` (dispenser, `ResetRemovalTime` = `server.corpsedespawn`), `OnAttacked` (gather via `ResourceDispenser.DoGather`, else plain damage → `Kill(Gib)`) | `animal::corpse` (+ `gather::resource::do_gather`, which takes a combat entity's health) |
 | Bite: `State_AnimalBite.DoDamage` → `target.OnAttacked(Damage, DamageType, owner)` (`HitInfo.Init`: target position, `PointStart` the attacker's) | `animal::bite` |
 | Eating a corpse: `State_EatFood` → `baseCorpse.Hurt(2.5f)` (Generic, no attacker) | `animal::bite::eat` (when: pinned) |
+| Corpse rigidbody: `SetupRigidBody`'s launch draws, the `corpses.json` box, position ticks at 0.1 s | `item_physics::settle` (sphere of the box's middle half extent; PhysX box with `+rsf.physx 1`; a replay pins vanilla's poses, `item_tracks`) |
 | Movement, animations, bite timing | pinned: `animal::puppet` |
 
 Not ported here (see AI.md for the brain): mounting; without a brain the death clip (FSM data not
-in the truth dump — the corpse drops at once) [gap]; ragdoll physics (the corpse stays where it
-spawned); `LootableCorpse` animal corpses and `LootSpawnSlots` (none of the corpse prefabs here
+in the truth dump — the corpse drops at once) [gap]; `LootableCorpse` animal corpses and `LootSpawnSlots` (none of the corpse prefabs here
 are lootable); SyncVars (`PackedSyncVar`, critters).
 
 ## Pins (`rsf.pins` → `animals`)
