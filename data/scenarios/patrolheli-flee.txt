@@ -1,0 +1,21 @@
+# Patrol heli danger zones, weakspots and flee (docs/server/HELI.md): as patrolheli-strafe (guns
+# off), then bots "shoot" the heli (`rsf.hit`: OnAttacked with the bot as initiator). pl, inside the
+# harbor's crash-site bounds (its zone never turns no-go): a main rotor hit (weakspot 0), a body
+# hit, a tail rotor hit that destroys weakspot 1; the danger zone starts a strafe. p2, away from
+# monuments: six main rotor hits take its zone past 35 % of start health: a no-go zone, flares, the
+# flee and the restricted patrol.
+# Capture: SYSTEM=patrolheli-flee OUT=out/heli/flee2 FRAMES=3300 VEC_OUT=out/heli/flee2/vectors RSF_DET_RANDLOG=1 TAP_BIN=out/tap-bin/heli5 tools/locked.sh vanilla sh tools/vectors-run.sh
+1 ai.think false
+1 weather.ocean_scale 0
+1 heli.guns 0
+32 eventschedule.triggerevent event_helicopter
+33 rsf.tag h1 PatrolHelicopter
+36 rsf.spawn pl assets/prefabs/player/player.prefab 130 60
+37 rsf.spawn p2 assets/prefabs/player/player.prefab 300 -300
+40 rsf.give pl rifle.ak 1
+48 rsf.call h1 SetInitialDestination 100,5,60 0
+200 rsf.hit h1 pl 300 Bullet main_rotor_col
+216 rsf.hit h1 pl 1000 Bullet
+232 rsf.hit h1 pl 600 Bullet tail_rotor_col
+1600-1640/8 rsf.hit h1 p2 90 Bullet main_rotor_col
+33-3200/16 rsf.dumpev

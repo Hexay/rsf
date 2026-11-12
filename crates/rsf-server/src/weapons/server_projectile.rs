@@ -34,10 +34,11 @@ pub fn initialize_velocity(world: &mut World, e: Entity, v: PVec3) -> Body {
         v: vec![("overrideVel", v.into())],
     });
     let body = Body::new(world, e, v);
-    let euler = u::euler_angles(facing(v).0);
+    let stored = crate::entity::bounds::StoredRotation::new(facing(v).0);
     if let Some(mut t) = world.get_mut::<Transform>(e) {
-        t.rotation = euler.into();
+        t.rotation = stored.euler;
     }
+    world.entity_mut(e).insert(stored);
     body
 }
 
@@ -164,14 +165,17 @@ pub(super) fn projectile_step(world: &mut World, e: Entity, mut b: Body, sp: Ser
         return;
     }
     let at = pos + b.forward * dist;
-    let mut rotation = None;
+    let mut stored = None;
     if !u::eq_v(b.velocity, PVec3::ZERO) {
         let (q, forward) = facing(b.velocity);
         b.forward = forward;
-        rotation = Some(u::euler_angles(q));
+        stored = Some(crate::entity::bounds::StoredRotation::new(q));
     }
     world.entity_mut(e).insert(b);
-    set_pose(world, e, at, rotation);
+    set_pose(world, e, at, stored.map(|s| s.euler.into()));
+    if let Some(s) = stored {
+        world.entity_mut(e).insert(s);
+    }
     probe::ret(probe, true);
 }
 

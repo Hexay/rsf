@@ -68,8 +68,7 @@ pub fn radius_damage(world: &mut World, p: &RadiusDamage) {
         h.hit_position_world = closest;
         h.hit_normal_world = normalized(pos - closest);
         h.point_start = pos;
-        h.point_end = closest;
-        hits.push((t, h));
+        h.point_end = closest;        hits.push((t, h));
     }
     for (t, mut h) in hits {
         if p.ignore_attacking_player && p.attacker == Some(t) {

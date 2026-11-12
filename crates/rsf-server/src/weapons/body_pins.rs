@@ -73,8 +73,8 @@ pub(crate) fn clock(world: &World) -> Option<f64> {
 }
 
 /// The first fixed step after now: on the recording's `FixedUpdate` grid when pinned (vanilla
-/// steps every rigidbody on one global grid; the nearest recorded sample in time places it), else
-/// one step from now.
+/// steps every rigidbody on one global grid; the nearest recorded sample in time places it), on
+/// lockstep's grid, else one step from now.
 pub fn next_fixed_step(world: &World) -> f32 {
     let now = world.resource::<crate::sim::SimTime>().seconds();
     let dt = super::flight::FIXED_DT;
@@ -87,6 +87,11 @@ pub fn next_fixed_step(world: &World) -> f32 {
         (Some(phase), Some(clock)) => {
             let grid = now - clock as f32 + phase as f32;
             grid + ((now - grid) / dt).floor() * dt + dt
+        }
+        // lockstep: Time.fixedTime's grid from the start frame; this frame's step already ran
+        _ if world.contains_resource::<crate::determinism::start::StartFrame>() => {
+            let t = crate::determinism::start::time(world);
+            now - t + ((t / dt).floor() + 1.0) * dt
         }
         _ => now + dt,
     }

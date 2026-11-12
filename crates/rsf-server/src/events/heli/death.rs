@@ -17,19 +17,6 @@ const ON_DIED: &str = "PatrolHelicopter.OnDied";
 /// StartSpinout's `GetGroundInfo` mask.
 const SPINOUT_MASK: i32 = 1237003025;
 
-/// port: PatrolHelicopter.Hurt — critical at a hit ≥ health (health set to 10000 first), then
-/// BaseCombatEntity.Hurt. No attacker: no danger zones, no weakspot bones.
-#[crate::probe::hit]
-pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) {
-    if info.damage_types.total() >= crate::combat::state::health(world, e) {
-        crate::combat::hurt::set_health(world, e, 10000.0);
-        super::with_heli(world, e, critical_damage);
-    }
-    if crate::combat::structure::hurt(world, e, info) == crate::combat::hurt::Outcome::Died {
-        on_died(world, e, info);
-    }
-}
-
 /// `Hurt(amount, Generic, null, useProtection)` (the scenario's).
 pub fn hurt_generic(world: &mut World, e: Entity, amount: f32, use_protection: bool) -> bool {
     if world.get::<PatrolHeli>(e).is_none() {
@@ -38,7 +25,7 @@ pub fn hurt_generic(world: &mut World, e: Entity, amount: f32, use_protection: b
     let at = crate::entity::bounds::position(world, e).unwrap_or_default();
     let mut info = HitInfo::new_damage(None, e, crate::combat::damage::GENERIC, amount, at, at);
     info.use_protection = use_protection;
-    hurt(world, e, &mut info);
+    super::hits::hurt(world, e, &mut info);
     true
 }
 
@@ -127,7 +114,7 @@ pub fn kill_of_natural_causes(world: &mut World, e: Entity) {
 /// port: PatrolHelicopter.OnDied — explosion marker; (not decay) 8 fireballs flung out; 4 crates
 /// 2–3 m out, each locked by a fireball on it; then the kill. Server gibs not ported.
 #[crate::probe::hit]
-fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
+pub(super) fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
     let Some(h) = world.get::<PatrolHeli>(e).cloned() else { return };
     let field = |w: &World, k: &str| crate::events::raw_field(w, e, k).and_then(|v| v.as_str().map(str::to_owned));
     if let Some(marker) = field(world, "debrisFieldMarker") {

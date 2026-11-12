@@ -99,7 +99,12 @@ pub fn sv_launch(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> R
     if let Some(h) = world.resource::<Physics>().world.raycast(eye, dir, ahead, &filter) {
         ahead = h.distance - 0.1;
     }
-    if launch(world, player, w, &ammo.projectile_object, eye + dir * ahead, dir).is_none() {
+    let mult = world
+        .get::<Networkable>(w)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .and_then(|p| p.fields.weapon.launcher_speed_multiplier)
+        .unwrap_or(1.0);
+    if launch(world, Some(player), &ammo.projectile_object, eye + dir * ahead, dir, mult).is_none() {
         return Ok(());
     }
     let delay = weapon_fields(world, w).map_or(0.0, |f| f.repeat_delay);
@@ -112,23 +117,18 @@ pub fn sv_launch(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> R
 }
 
 /// The rocket: created at `at`, `creatorEntity` the shooter, `InitializeVelocity(dir × speed ×
-/// initialSpeedMultiplier)` (facing it), spawned (`server_projectile::spawn`).
-fn launch(world: &mut World, player: Entity, w: Entity, path: &str, at: PVec3, dir: PVec3) -> Option<Entity> {
+/// mult)` (facing it), spawned (`server_projectile::spawn`).
+pub fn launch(world: &mut World, creator: Option<Entity>, path: &str, at: PVec3, dir: PVec3, mult: f32) -> Option<Entity> {
     let prefab = world.resource::<Prefabs>().id_of(path)?;
     let one = crate::math::Vec3::new(1.0, 1.0, 1.0);
     let e = spawn::create_prefab(world, prefab, at.into(), crate::math::Vec3::ZERO, one)?;
-    let mult = world
-        .get::<Networkable>(w)
-        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
-        .and_then(|p| p.fields.weapon.launcher_speed_multiplier)
-        .unwrap_or(1.0);
     let speed = Body::new(world, e, PVec3::ZERO)
         .def
         .server_projectile
         .unwrap_or_default()
         .speed;
     let body = server_projectile::initialize_velocity(world, e, dir * speed * mult);
-    world.entity_mut(e).insert((Explosive::new(Some(player)), body));
+    world.entity_mut(e).insert((Explosive::new(creator), body));
     server_projectile::spawn(world, e);
     Some(e)
 }

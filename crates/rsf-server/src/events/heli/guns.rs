@@ -41,12 +41,7 @@ fn turret(world: &World, left: bool) -> &Turret {
 
 /// `muzzleTransform.position`: its chain under the heli, the rotor pivot as animated.
 pub fn muzzle(world: &World, h: &PatrolHeli, left: bool) -> PVec3 {
-    let mut chain = vec![transform::Local { position: h.pos, rotation: h.rot, scale: PVec3::ONE }];
-    chain.extend(turret(world, left).muzzle.iter().copied());
-    if let Some(pivot) = chain.get_mut(1) {
-        pivot.rotation = h.anim.rotor_pivot;
-    }
-    transform::world_position(&chain)
+    transform::world_position(&super::anim::rotor_chain(h, &turret(world, left).muzzle))
 }
 
 /// `HasTarget` (Unity's null: a destroyed target is none).

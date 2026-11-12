@@ -235,6 +235,9 @@ pub fn on_attacked(world: &mut World, target: Entity, info: &mut HitInfo) {
     if crate::npc::is(world, target) {
         return crate::npc::damage::on_attacked(world, target, info);
     }
+    if world.get::<crate::events::heli::PatrolHeli>(target).is_some() {
+        return crate::events::heli::on_attacked(world, target, info);
+    }
     if world.get::<crate::animal::corpse::AnimalCorpse>(target).is_some()
         || world.get::<crate::combat::corpse::PlayerCorpse>(target).is_some()
     {
