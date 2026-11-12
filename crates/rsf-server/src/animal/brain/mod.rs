@@ -179,7 +179,7 @@ pub fn frame(world: &mut World) {
                 trace::record(world, e);
                 continue;
             }
-            restore::Due::Enter(r) => Some(r),
+            restore::Due::Enter(r) => Some(*r),
             restore::Due::Run => None,
         };
         crate::rand::with_scope(world, uid, |w| host::tick(w, e, &mut ai, &grids, &mut layers, rec));

@@ -40,7 +40,7 @@ pub enum Due {
     Run,
     /// Its first recorded entry is still ahead.
     Wait,
-    Enter(Entry),
+    Enter(Box<Entry>),
 }
 
 fn bits(a: [u32; 3]) -> [f32; 3] {
@@ -107,13 +107,13 @@ pub fn install(world: &mut World) {
 pub fn take(world: &mut World, uid: u64, now: f64) -> Due {
     let Some(mut p) = world.get_resource_mut::<Pending>() else { return Due::Run };
     if let Some(e) = p.before.remove(&uid) {
-        return Due::Enter(e);
+        return Due::Enter(Box::new(e));
     }
     let Some(tt) = p.after.get(&uid).and_then(|e| e.rec.tt) else { return Due::Run };
     if now < f64::from(f32::from_bits(tt)) {
         return Due::Wait;
     }
-    p.after.remove(&uid).map_or(Due::Run, Due::Enter)
+    p.after.remove(&uid).map_or(Due::Run, |e| Due::Enter(Box::new(e)))
 }
 
 /// port: Rust.Ai.Gen2.FSMComponent.SetState (vanilla's entry of `rec.state`, replayed)
