@@ -1,6 +1,7 @@
 # Vehicles, part 3 (docs/server/VEHICLES.md § World check): the attack helicopter. pl1 flies it
-# (pilot seat; AttemptMount takes the nearest seat the eyes see: at z −38.5 that is the gunner's),
-# pl2 the gunner seat. A FORWARD press starts it (5 s, lights `Reserved5` with the engine), DUCK
+# (pilot seat; AttemptMount takes the nearest seat the eyes see), pl2 the gunner seat. Faced
+# south (yaw 180): north, a rock 1 m off the left pod stops ours' level rocket (vanilla's body
+# rests nose-up, physics). A FORWARD press starts it (5 s, lights `Reserved5` with the engine), DUCK
 # holds it on the ground, an empty rocket pod (FIRE_PRIMARY) and flare press (FIRE_SECONDARY)
 # fail; then 3 HV rockets and 2 flares go into the pod: FIRE_PRIMARY held fires the rockets 0.5 s
 # apart, a flare press fires one, the next within 30 s fails. The gunner leaves, the pilot leaves:
@@ -10,9 +11,9 @@
 # RSF_DET_INVOKES=0-720 RSF_SCENARIO=$PWD/data/scenarios/vehicles3.txt
 # tools/locked.sh vanilla sh tools/determinism-run.sh
 1 ai.think false
-32 rsf.spawn ah assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab -8 -40
-32 rsf.spawn pl1 assets/prefabs/player/player.prefab -10 -41.5
-32 rsf.spawn pl2 assets/prefabs/player/player.prefab -10 -38.5
+32 rsf.spawn ah assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab -8 -40 180
+32 rsf.spawn pl1 assets/prefabs/player/player.prefab -6 -38.5
+32 rsf.spawn pl2 assets/prefabs/player/player.prefab -6 -41.5
 40 rsf.fuel ah 50
 41 rsf.tag rk AttackHelicopterRockets
 64 rsf.call ah AttemptMount pl1 False

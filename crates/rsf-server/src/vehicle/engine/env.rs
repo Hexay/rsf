@@ -159,9 +159,10 @@ impl Env for WorldEnv<'_> {
     }
 
     /// The body is not simulated: a helicopter stays where it was put, on the ground.
-    /// No body: any wheel rests (a prefab without wheels never does).
+    /// No body: any wheel rests (a helicopter without `wheels` never does).
     fn is_grounded(&mut self, _ent: u64) -> bool {
-        crate::vehicle::prefab(self.world, self.e).is_some_and(|i| i.fields.vehicle.as_ref().is_some_and(|v| !v.wheel_flags.is_empty()))
+        let Some(i) = crate::vehicle::prefab(self.world, self.e) else { return true };
+        !i.is("PlayerHelicopter") || i.fields.vehicle.as_ref().is_some_and(|v| !v.wheel_flags.is_empty())
     }
 
     fn up_dots(&mut self, _ent: u64) -> (f32, f32) {
