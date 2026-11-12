@@ -1,37 +1,36 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles13` (origin/master merged), worktree /srv/agents/work/rf-veh13. Status and
-design: docs/server/VEHICLES.md § Engines and fuel, § World check. Method list:
-`task rsre -- packet vehicles`.
+Branch `fix-vehicles14` (origin/master merged), worktree /srv/agents/work/rf-veh14. Status and
+design: docs/server/VEHICLES.md § Engines and fuel (AttackHelicopter), § World check. Method
+list: `task rsre -- packet vehicles`.
 
-## Done (fix-vehicles13)
+## Done (fix-vehicles14)
 
-- vehicles3 captured (out/vectors/vehicles3, tap `out/tap-bin/veh13`). The first capture showed
-  vanilla's `AttemptMount` put pl1 on the gunner seat (nearest the eyes), so the engine never
-  started: players swapped, rockets and flares added (`rsf.tag rk AttackHelicopterRockets`,
-  `rsf.give rk …`); dumps add ` a=GetRocketAmount:rocketsSinceReload:HasFlareAmmo`.
-  `task vehicles3:world`: **632/637**. Other world checks unchanged: vehicles 24865/25208,
-  vehicles2 4611/4611, boats 6674/6674, submarine 3137/3137, trains 1937/1937. Gate (selective,
-  ran all 165 regress entries) green at 1e522400, no Regress-Accept needed.
-- The attack heli has no wheels (truth `wheels: []`): never `IsGrounded`, no wheel flags
-  (`VehicleFields::wheel_flags`).
-- Attack heli pod ported (`engine/rockets.rs`): rockets, flares, ammo type / reload RPCs; muzzle,
-  flare and turret poses added to components.json (tools/truth `VehicleDump` `AttackHeli*`;
-  installed 2026-11-12, additive, old file `components.json.prev`).
-- `DiverPropulsionVehicle.SendClientFuelInfo` vector-checked (probe/oracle carry the tank's
-  `maxStackSize`; DPV files recaptured from out/vectors/vehicles2-vec13).
-- HotAirBalloon `EngineSwitch` / `ScheduleOff` (unit-tested: the tap cannot send RPCs).
+- Projectiles step in the FixedUpdate slot (`weapons::fixed_step`, before Update): vehicles3's
+  rocket hits and heli death were one frame late on ours (not early). vehicles3 **635/637**.
+- `AttackHelicopterTurret` ported (`engine/turret.rs`, `turret_aim.rs`): gun state invoke (its
+  jitter on the shared stream), `UpdateAttachedWeapon` as a lockstep one-shot invoke, ammo
+  amounts, gunner aim/`RPCRotation`, `TryFireWeapon`, reload; the gunner's rockets
+  (`PassengerInput`); the pod's `OnItemAddedOrRemoved` (`ResetFiringTimes`).
+- vehicles4 captured (data/scenarios/vehicles4.txt, out/vectors/vehicles4, tap
+  `out/tap-bin/veh14`): tap `rsf.input` takes `pitch,yaw` aim angles, the heli dump appends
+  ` g=GunState:clip:inventory:lastSentX:lastSentY:GunX:GunY`; the gunner view opens through
+  `rsf.call ah RPC_OpenGunnerView pl2`. `task vehicles4:world`: **594/637**.
+- Census: an untagged child of a tagged spawn takes vanilla's id at the same offset
+  (`census::census_key`), and `rsf.tag` replies join `VanillaIds` — without it the turret's
+  jitter draws missed from f40 on.
+- Other world checks unchanged: vehicles 24865/25208, vehicles2 4611/4611, boats 6674/6674,
+  submarine 3137/3137, trains 1937/1937.
+- Gate: plain `tools/fixgate.sh` on the merge (8b612bad); result in out/gate/rf-veh14-20261112-222135/.
 
 ## Open
 
-- vehicles3 diffs left (5): ah throttle f64–65 (ours 0, vanilla −1 before anyone mounts); rocket
-  damage at f362 and f378 and the death at f394 land one frame early on ours — check the
-  projectile's flight/`DelayedImpactDamage` timing against vanilla's ServerProjectile.
-- Attack heli turret (`AttackHelicopterTurret`): `RefreshGunState` (InvokeRandomized 0/0.25/0.05:
-  a jitter draw per turret), gunner aim (`ClampEyeAngle`, `RPCRotation`), `TryFireWeapon` (held
-  entity `ServerUse`), the gunner's rockets; the pod's `OnItemAddedOrRemoved`. A scenario for the
-  gunner view needs a tap command that sends an RPC (or `SetFlag Reserved9`).
-- Left in vehicles world check: physics only (h2's fall, h1's resting tilt) — VEHICLES.md.
+- vehicles3/4 left: the riderless throttle (`SetDefaultInputState`: ours not `IsGrounded` at
+  f64–65 and after both riders leave, f660–700 in vehicles4; vanilla grounded → throttle 0).
+  Physics (the body's resting contact) unless the cached-grounded path is wrong; check
+  `heli::is_grounded`'s `Reserved7` cache vs vanilla's `cacheGrounded` first.
+- Turret: g= angles not compared (they follow the resting body); `muzzleYOffset` (no gun muzzle
+  in truth: add it to tools/truth `VehicleDump`), `WarmupTick`, safe zone.
 - Not started: horses, PlayerBoat, Kayak (mostly physics + a drag `TimeCachedValue` draw; its
   `ServerInit` draw), MLRS, siege engines; balloon `UpdateIsGrounded`/equipment (recon:
   out/packets/26139947/vehicles.{md,json}, generated before most ports — regenerate).
