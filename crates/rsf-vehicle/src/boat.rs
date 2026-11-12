@@ -121,7 +121,7 @@ fn set_flags(env: &mut dyn Env, v: &mut Vehicle) {
     })
 }
 
-fn split(want: &[(i32, bool)]) -> (i32, i32) {
+pub(crate) fn split(want: &[(i32, bool)]) -> (i32, i32) {
     let (mut on, mut off) = (0, 0);
     for &(f, set) in want {
         if set { on |= f } else { off |= f }
@@ -175,7 +175,7 @@ pub fn rowboat_fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
             (v.boat.gas_pedal, v.boat.steering) = (0.0, 0.0);
         }
         // BaseVehicle.VehicleFixedUpdate's own scope
-        if let Some(s) = env.boat_stationary(v.id) {
+        if let Some(s) = env.stationary(v.id) {
             apply(env, v, &[(RESERVED7, s)]);
         }
         let since = env.time() - v.boat.last_had_driver;

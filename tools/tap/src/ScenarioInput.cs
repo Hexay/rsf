@@ -67,7 +67,7 @@ namespace Rsf.Tap
                 var car = v as ModularCar;
                 var steer = car != null ? car.GetSteerInput() : F(v, "_steer") is float st ? st : 0f;
                 Debug.Log($"[rsf-tap] veh {kv.Key} {v.GetType().Name} {(int)v.flags} {amount} {B(pending)} {B(next)} {cached} {B(throttle)} {B(brake)} {B(v.health)} {(v.GetDriver() == null ? 0 : v.GetDriver().net.ID.Value)}"
-                    + $" {B(g != null ? g.GetSpeed() : 0f)} {B(steer)} {(v is PlayerHelicopter h ? Heli(h) : v is BaseBoat bb ? Boat(bb) : Engines(car))}");
+                    + $" {B(g != null ? g.GetSpeed() : 0f)} {B(steer)} {(v is PlayerHelicopter h ? Heli(h) : v is BaseBoat bb ? Boat(bb) : v is BaseSubmarine sb ? Sub(sb) : Engines(car))}");
                 n++;
             }
             arg.ReplyWith($"rsf.dumpveh {n}");
@@ -86,6 +86,14 @@ namespace Rsf.Tap
         {
             float G(string n) => F(b, n) is float x ? x : 0f;
             return $"b={B(b.steering)}:{B(b.gasPedal)}:{B(G("lastHadDriverTime"))}:{B(G("targetGasPedal"))}";
+        }
+
+        /// `s=_throttle:_upDown:_rudder:_oxygen:curSubDepthY:timeSinceLastUsed`.
+        private static string Sub(BaseSubmarine s)
+        {
+            float G(string n) => F(s, n) is float x ? x : 0f;
+            var since = F(s, "timeSinceLastUsed") is TimeSince t ? (float)t : 0f;
+            return $"s={B(G("_throttle"))}:{B(G("_upDown"))}:{B(G("_rudder"))}:{B(G("_oxygen"))}:{B(G("curSubDepthY"))}:{B(since)}";
         }
 
         /// `e=` per engine module `IsUsable:accel:top:economy:overall`, its storage's

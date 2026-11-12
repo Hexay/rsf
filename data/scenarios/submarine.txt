@@ -1,0 +1,23 @@
+# Submarine (docs/server/VEHICLES.md § World check): a solo sub on a flat sea (weather.ocean_scale 0)
+# over ~23 m of water south of the boats' beach, spawned at the surface (dy = −terrain height).
+# The driver presses forward with no fuel (EngineStartFailed), is fuelled, starts the engine (the
+# lights come on), dives (oxygen drains), surfaces turning, reverses, idles and leaves: the engine
+# stops, the sub settles (`Reserved7`). `rsf.dumpveh` every frame: the world check (`task sub:world`).
+# Capture: SYSTEM=submarine FRAMES=3200 TAP_BIN=out/tap-bin/veh8 RSF_DET_RANDLOG=1
+# VEC_OUT=out/vectors/submarine-vec tools/locked.sh vanilla sh tools/vectors-run.sh
+1 ai.think false
+1 weather.ocean_scale 0
+32 rsf.spawn sb assets/content/vehicles/submarine/submarinesolo.entity.prefab -112 -304 0 23.12
+32 rsf.spawn pl assets/prefabs/player/player.prefab -112 -307 0 23.5
+64 rsf.call sb AttemptMount pl False
+64-3200/1 rsf.dumpveh
+70-79/1 rsf.input pl -
+80-89/1 rsf.input pl FORWARD
+90-99/1 rsf.input pl -
+100 rsf.fuel sb 20
+110-199/1 rsf.input pl FORWARD
+200-799/1 rsf.input pl FORWARD|DUCK
+800-1199/1 rsf.input pl SPRINT|LEFT
+1200-1399/1 rsf.input pl BACKWARD|RIGHT
+1400-1499/1 rsf.input pl -
+1500 rsf.call pl EnsureDismounted

@@ -149,7 +149,9 @@ pub fn update_clients(world: &mut World, e: Entity) {
         }
         Kind::Submarine => {
             let fuel = fuel_amount(world, e);
-            ("SubmarineUpdate", Args(Vec::new()).f(0.0).b(THROTTLE_AND_BRAKE_IDLE | (7 << 4)).i(fuel).f(1.0))
+            let [rudder, throttle, up_down, oxygen] = super::engine::sub_inputs(world, e).unwrap_or([0.0, 0.0, 0.0, 1.0]);
+            let byte = |x: f32| ((f64::from(x) + 1.0) * 7.0) as u8;
+            ("SubmarineUpdate", Args(Vec::new()).f(rudder).b(byte(throttle).wrapping_add(byte(up_down) << 4)).i(fuel).f(oxygen))
         }
         Kind::ModularCar => {
             let fuel = (fuel_fraction(world, e) * 255.0) as u8;

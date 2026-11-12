@@ -5,6 +5,7 @@ mod boat;
 mod build;
 mod oracle;
 mod storage;
+mod sub;
 
 use std::collections::HashSet;
 
@@ -60,6 +61,11 @@ const KNOWN: &[&str] = &[
     "RHIB.VehicleFixedUpdate",
     "MotorRowboat.EngineToggle",
     "MotorRowboat.EngineOnEligible",
+    "BaseSubmarine.PlayerServerInput",
+    "BaseSubmarine.MeetsEngineRequirements",
+    "BaseSubmarine.OnEngineStartFailed",
+    "BaseSubmarine.VehicleFixedUpdate",
+    "BaseSubmarine.ServerFlagsChanged",
 ];
 
 /// `engine_items`: truth items.json's engine parts (empty: the storage vectors skip).
@@ -178,6 +184,14 @@ fn run(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
         }
         ("MotorRowboat", "EngineToggle") => {
             crate::boat::engine_toggle(env, &mut veh, v.args.get("wantsOn").and_then(Value::as_bool).ok_or("arg wantsOn")?);
+            None
+        }
+        ("BaseSubmarine", "VehicleFixedUpdate") => {
+            crate::sub::fixed_update(env, &mut veh);
+            None
+        }
+        ("BaseSubmarine", "ServerFlagsChanged") => {
+            crate::sub::on_flags_changed(env, &mut veh, arg_i64(v, "old")? as i32, arg_i64(v, "next")? as i32);
             None
         }
         ("MotorRowboat", "EngineOnEligible") => crate::boat::engine_on_eligible(env, &mut veh).ret(),

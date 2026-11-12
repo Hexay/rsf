@@ -25,6 +25,10 @@ pub struct SpeedPins(pub HashMap<(String, u32), f32>);
 #[derive(Resource, Debug, Default)]
 pub struct FlagPins(pub HashMap<(String, u32), i32>);
 
+/// Vanilla's submarine `curSubDepthY` per (tag, frame), from its dumps (water raycasts, physics).
+#[derive(Resource, Debug, Default)]
+pub struct DepthPins(pub HashMap<(String, u32), f32>);
+
 /// Every `rsf.dumpveh`'s lines (after `veh `), for the world check.
 #[derive(Resource, Debug, Default)]
 pub struct Dumps(pub Vec<Vec<String>>);

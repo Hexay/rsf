@@ -50,9 +50,20 @@ pub trait Env {
     fn up_y(&mut self, _ent: u64) -> f32 {
         unimplemented!("transform.up")
     }
-    /// `MotorRowboat.DetermineIfStationary` (the body's velocity, no riders); `None`: the
-    /// `Reserved7` flag stays as it is.
-    fn boat_stationary(&mut self, _ent: u64) -> Option<bool> {
+    /// `DetermineIfStationary` (a boat's: the body's velocity, else the body asleep; no riders);
+    /// `None`: the `Reserved7` flag stays as it is.
+    fn stationary(&mut self, _ent: u64) -> Option<bool> {
+        None
+    }
+    fn any_mounted(&mut self, _ent: u64) -> bool {
+        unimplemented!("AnyMounted")
+    }
+    /// A submarine's `curSubDepthY` after `UpdateWaterInfo` (water surface over its position).
+    fn sub_depth(&mut self, _ent: u64) -> f32 {
+        unimplemented!("BaseSubmarine.UpdateWaterInfo")
+    }
+    /// `GetTorpedoContainer()?.inventory.HasAmmo(TORPEDO)`; `None`: no container.
+    fn torpedo_ammo(&mut self, _ent: u64) -> Option<bool> {
         None
     }
     /// `buoyancy.submergedFraction > 0.85`; `None`: `Reserved9` stays as it is.
@@ -96,6 +107,12 @@ impl Ret for () {
 impl Ret for bool {
     fn ret(&self) -> Option<Value> {
         Some(Value::Bool(*self))
+    }
+}
+
+impl Ret for Option<bool> {
+    fn ret(&self) -> Option<Value> {
+        self.map(Value::Bool)
     }
 }
 

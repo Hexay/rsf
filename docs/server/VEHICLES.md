@@ -284,13 +284,26 @@ leaves the tank — `OnFuelAddedRemoved` resets the check — only at the 1 s he
 after a mount or push on a boat); `Set` writes at once, so `Reserved2`/`Reserved12` read the new
 `On`; `Reserved8` = `RecentlyPushed` (`push::recently_pushed`). `Reserved7` (`DetermineIfStationary`:
 velocity, riders) and `Reserved9` (`submergedFraction > 0.85`) are physics: kept as they are
-(`Env::boat_stationary`/`boat_submerged` → `None`), pinned in the world check. Boats run in
+(`Env::stationary`/`boat_submerged` → `None`), pinned in the world check. Boats run in
 replays since 2026-11-12 (`vanilla_time_zero` gives the unsaved `lastHadDriverTime` vanilla's
 `Time.time` 0). A loaded boat's `PostServerLoad` (`boat_load.rs`): `CheckInvalidBoat` after 1 s
 (fuel tank or `storageUnitPrefab` child missing → `ActualDeath` a second later), a dead one's corpse
 state (`Broken`, `ActualDeath` after `vehicle.boat_corpse_seconds`). Vectors:
 data/vector-probes/boats.toml on data/scenarios/boats.txt (`IsFlipped` unprobed: its calls follow
 the clipping `CheckBox`; the oracle answers upright).
+Submarines (`rsf-vehicle` `sub.rs`; solo and duo, controller with `Reserved1` starting):
+`PlayerServerInput` (up/down, throttle, rudder, fire; a fresh move press starts an engine that is
+off; every input resets `timeSinceLastUsed`), `MeetsEngineRequirements` = AnyMounted,
+`ServerFlagsChanged` (lights `Reserved5` on with `On`), `VehicleFixedUpdate` (BaseVehicle's
+`Reserved7`; nothing while stationary and off; oxygen: refills at the surface, drains below with a
+rider, `oxygenminutes` 10; `CheckEngineState`; the burn `Lerp(idle, max, |throttle|)`; `Reserved6` =
+a torpedo in the torpedo storage; lights off 300 s unused). `curSubDepthY` (water raycast) is the
+engine's: the flat ocean (level 0) over the body, pinned in the world check. `SubmarineUpdate`
+sends the live rudder, packed throttle/`GetUpDownInput` (auto-surface 0.15 past
+`timeUntilAutoSurface`), fuel and oxygen. Not ported: torpedo fire (`TryFireProjectile`,
+`TorpedoFired`/`TorpedoFireFailed`), `LightToggle`, collision damage (`ProcessCollision` impulses),
+the body's forces. Vectors: data/vector-probes/submarine.toml on data/scenarios/submarine.txt (the
+one collision-damage tick dropped from data/vectors: physics).
 Gaps: AttackHelicopter (weapons, gunner), helicopter collision damage (`DelayedImpactDamage`:
 the impact sum is physics and has no ClockTap record yet), human-powered bikes
 (`HumanFuelSystem`), Bike bunnyhop, `ToggleAutoHover`. Waterlogging uses truth components.json's
@@ -320,6 +333,12 @@ Boats: data/scenarios/boats.txt (flat sea via `weather.ocean_scale 0`, a rowboat
 spawned at the surface off the south beach, driven, toggled, left to drift and cut out; dumps
 add `b=steering:gasPedal:lastHadDriverTime:targetGasPedal`; `Reserved7`/`Reserved9` pinned from
 the next dump), `task boats:world`: 6674/6674 (2026-11-12).
+
+Submarine: data/scenarios/submarine.txt (a solo sub over ~23 m of flat sea: a start without fuel,
+fuelled, started, a dive into the seabed, surfacing, reverse, the driver leaves); dumps add
+`s=_throttle:_upDown:_rudder:_oxygen:curSubDepthY:timeSinceLastUsed`; depth and `Reserved7` pinned
+from the next dump, its collision damage (health drops) replayed as `rsf.collide sb sb`. `task
+sub:world`: 3136/3137 (2026-11-12; left: FinishStartingEngine one dump early, as above).
 
 Physics boundary (kept pinned): WheelCollider / `CarPhysics` drive forces, rigid bodies, buoyancy,
 `ProcessCollision` impulses, `GetSpeed` (the pinned track's velocity on forward). Porting the

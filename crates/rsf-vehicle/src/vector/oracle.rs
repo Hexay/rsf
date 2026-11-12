@@ -121,6 +121,7 @@ impl<'a> VehOracle<'a> {
                 crate::Kind::ModularCar => super::build::seat_inputs_fields(v),
                 crate::Kind::Heli => super::build::heli_fields(v),
                 crate::Kind::Rowboat | crate::Kind::Rhib => super::boat::boat_fields(&v.boat),
+                crate::Kind::Submarine => super::sub::sub_fields(&v.sub),
                 _ => Vec::new(),
             };
             for (k, x) in extra {
@@ -254,9 +255,14 @@ impl Env for VehOracle<'_> {
         1.0
     }
 
-    fn boat_stationary(&mut self, ent: u64) -> Option<bool> {
-        Some(super::boat::stationary(self.v, ent).unwrap_or_else(|| unrecorded("rigidBody.linearVelocity")))
+    /// A submarine's: the probed leaf (the body asleep is physics); a boat's: its velocity.
+    fn stationary(&mut self, ent: u64) -> Option<bool> {
+        let rec = self.recorded("BaseVehicle.DetermineIfStationary").and_then(|x| x.as_bool());
+        Some(rec.or_else(|| super::boat::stationary(self.v, ent)).unwrap_or_else(|| unrecorded("rigidBody.linearVelocity")))
     }
+    fn any_mounted(&mut self, ent: u64) -> bool { super::boat::any_mounted(self.v, ent).unwrap_or_else(|| unrecorded("mountPoints.*.mountable")) }
+    fn sub_depth(&mut self, ent: u64) -> f32 { super::sub::depth(self.v, ent).unwrap_or_else(|| unrecorded("curSubDepthY")) }
+    fn torpedo_ammo(&mut self, ent: u64) -> Option<bool> { super::sub::torpedo_ammo(self.v, ent) }
 
     fn boat_submerged(&mut self, ent: u64) -> Option<bool> {
         Some(super::boat::submerged(self.v, ent).unwrap_or_else(|| unrecorded("buoyancy.submergedFraction")))

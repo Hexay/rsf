@@ -35,9 +35,13 @@ pub fn stationary(v: &Vector, ent: u64) -> Option<bool> {
     let n = node(v, ent)?;
     let vel: Vec<f64> = n.v.get("rigidBody.linearVelocity")?.as_array()?.iter().filter_map(f32_of_value).map(f64::from).collect();
     let sqr = vel.iter().map(|x| x * x).sum::<f64>() as f32;
-    let seats = n.v.get("mountPoints.*.mountable")?.as_array()?;
-    let mounted = seats.iter().filter_map(Value::as_u64).filter_map(|s| node(v, s)).any(|s| s.v.get("_mounted").and_then(Value::as_u64).is_some_and(|p| p != 0));
-    Some(sqr < 0.5 && !mounted)
+    Some(sqr < 0.5 && !any_mounted(v, ent)?)
+}
+
+/// `AnyMounted()`: a seat (`mountPoints.*.mountable`) with a `_mounted` player.
+pub fn any_mounted(v: &Vector, ent: u64) -> Option<bool> {
+    let seats = node(v, ent)?.v.get("mountPoints.*.mountable")?.as_array()?;
+    Some(seats.iter().filter_map(Value::as_u64).filter_map(|s| node(v, s)).any(|s| s.v.get("_mounted").and_then(Value::as_u64).is_some_and(|p| p != 0)))
 }
 
 /// `buoyancy.submergedFraction > 0.85`

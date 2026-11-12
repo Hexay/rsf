@@ -162,8 +162,24 @@ impl Env for WorldEnv<'_> {
     }
 
     /// The world check's pinned `Reserved7` (velocity is physics); else as it is.
-    fn boat_stationary(&mut self, _ent: u64) -> Option<bool> {
+    fn stationary(&mut self, _ent: u64) -> Option<bool> {
         super::dump::pinned_flags(self.world, self.e).map(|f| f & flags::RESERVED7 != 0)
+    }
+
+    fn any_mounted(&mut self, _ent: u64) -> bool {
+        super::car::seats(self.world, self.e).into_iter().any(|s| crate::vehicle::mount::mounted_on(self.world, s).is_some())
+    }
+
+    /// The world check's pinned depth; else the flat ocean (level 0, no waves) over the body.
+    fn sub_depth(&mut self, _ent: u64) -> f32 {
+        super::dump::pinned_depth(self.world, self.e).unwrap_or_else(|| -crate::entity::bounds::world_frame(self.world, self.e).0.y)
+    }
+
+    /// The torpedo storage only takes torpedoes: any item is ammo.
+    fn torpedo_ammo(&mut self, _ent: u64) -> Option<bool> {
+        let info = crate::vehicle::prefab(self.world, self.e)?.clone();
+        let s = crate::vehicle::loot::child_storage(self.world, &info, self.e, "torpedoStoragePrefab")?;
+        Some(self.world.get::<LootInventory>(s).is_some_and(|c| c.0.items.iter().any(|i| i.amount > 0)))
     }
 
     /// The world check's pinned `Reserved9` (buoyancy is physics); else as it is.
