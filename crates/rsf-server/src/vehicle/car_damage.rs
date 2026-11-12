@@ -28,6 +28,7 @@ fn children(world: &mut World, e: Entity, t: &str) -> Vec<Entity> {
 /// the vehicle the initiator, no protection.
 #[crate::probe::hit]
 pub fn do_collision_damage(world: &mut World, vehicle: Entity, hit: Entity, damage: f32) {
+    bike_rider_damage(world, vehicle, damage);
     if !is(world, vehicle, "ModularCar") {
         hurt(world, vehicle, hit_info(vehicle, vehicle, COLLISION, damage));
         return;
@@ -44,6 +45,28 @@ pub fn do_collision_damage(world: &mut World, vehicle: Entity, hit: Entity, dama
         for m in modules {
             module_hurt(world, vehicle, m, hit_info(vehicle, m, COLLISION, amount), false);
         }
+    }
+}
+
+/// port: Bike.DoCollisionDamage's riders (`bike.doplayerdamage`): past `playerDamageThreshold`
+/// the driver takes `(damage − threshold) / 2`, passengers half that, 9999 past
+/// `playerDeathThreshold`; Collision from the bike, no protection. The ragdoll past
+/// `bike.playerdamageragdolltheshold` is not ported.
+#[crate::probe::hit]
+fn bike_rider_damage(world: &mut World, bike: Entity, damage: f32) {
+    let Some((threshold, death)) = super::prefab(world, bike).and_then(|i| i.fields.vehicle.as_ref()?.engine?.bike_player_damage) else {
+        return;
+    };
+    if damage <= threshold {
+        return;
+    }
+    let driver = if damage > death { 9999.0 } else { (damage - threshold) / 2.0 };
+    let passenger = if damage > death { 9999.0 } else { driver * 0.5 };
+    for seat in super::seats_of(world, bike) {
+        let Some(p) = super::mount::mounted_on(world, seat) else { continue };
+        let amount = if super::is_driver_seat(world, bike, seat) { driver } else { passenger };
+        let mut info = hit_info(bike, p, COLLISION, amount);
+        crate::combat::player::hurt(world, p, &mut info);
     }
 }
 

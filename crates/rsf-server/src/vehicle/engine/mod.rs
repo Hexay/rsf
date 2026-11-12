@@ -50,12 +50,12 @@ pub fn server_init(world: &mut World, e: Entity) {
     };
     let Some(f) = info.fields.vehicle.as_ref().and_then(|v| v.engine).filter(|f| f.fuel_powered) else { return };
     if !kind.has_controller() {
-        // Gotcha: lockstep only — replays' loaded AI RHIBs and spawned boats change flags vanilla's
-        // don't (regress, 2026-11-12; docs/server/VEHICLES.md § Engines and fuel)
+        // Gotcha: lockstep only — in replays an extra flags update follows a mount/push on a boat
+        // (5 regress entries +1 differ, 2026-11-12; docs/server/VEHICLES.md § Engines and fuel)
         if !world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0) {
             return;
         }
-        let boat = rsf_vehicle::boat::Boat { fuel_per_sec: f.max_fuel_per_sec, ..Default::default() };
+        let boat = rsf_vehicle::boat::Boat { fuel_per_sec: f.max_fuel_per_sec, last_had_driver: vanilla_time_zero(world), ..Default::default() };
         world.entity_mut(e).insert(Engine(Vehicle { id: net.id.0, kind, boat, ..Default::default() }));
         return;
     }
@@ -73,6 +73,20 @@ pub fn server_init(world: &mut World, e: Entity) {
         ..Default::default()
     };
     world.entity_mut(e).insert(Engine(v));
+}
+
+/// Vanilla's `Time.time` 0 (an unsaved time field's default) on our model clock: lockstep runs on
+/// vanilla's clock; a replay's is offset by vanilla's uptime (`frame_origin`), else assumed ≥ 1 h.
+fn vanilla_time_zero(world: &World) -> f32 {
+    if world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0) {
+        return 0.0;
+    }
+    let now = crate::determinism::start::time(world);
+    let origin = world.get_resource::<crate::gather::pins::SpawnPins>().and_then(|p| p.clocks.frame_origin);
+    match origin.and_then(|_| crate::clocks::frames::vanilla_now(world)) {
+        Some(v) => (f64::from(now) - v) as f32,
+        None => now - 3600.0,
+    }
 }
 
 /// The fuel tank's item uids at the last look.
