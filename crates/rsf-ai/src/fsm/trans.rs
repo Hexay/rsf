@@ -1,0 +1,173 @@
+//! `FSMTransitionBase` and the generic guards (`Trans_And/Or`, `Trans_RandomChance`,
+//! `Trans_ElapsedTime[Randomized]`, `Trans_Cooldown`, `Trans_Triggerable[_HitInfo]`,
+//! `Trans_TriggeredWithin`, `Trans_Dead`, `Trans_AlwaysValid`, `FSMSlowTransitionBase`). The rest
+//! read the world: [`TransKind::Leaf`], answered by the host.
+
+use super::{Fsm, Host, TransId};
+
+pub struct Trans<L, P> {
+    pub inverted: bool,
+    pub kind: TransKind<L, P>,
+}
+
+pub enum TransKind<L, P> {
+    And(Vec<TransId>),
+    Or(Vec<TransId>),
+    RandomChance { chance: f32, triggered: bool },
+    ElapsedTime { duration: f64, start: f64 },
+    ElapsedTimeRandomized { min: f64, max: f64, duration: f64, start: f64 },
+    Cooldown { cooldown: f32, only_when_started: bool, last: Option<f64> },
+    Triggerable { triggered: bool, param: Option<P> },
+    TriggeredWithin { window: f32, last: Option<f64> },
+    Dead,
+    AlwaysValid,
+    Leaf(L),
+    /// `FSMSlowTransitionBase`: the leaf's result held for 1 s of `Time.timeAsDouble`.
+    Slow { leaf: L, cached: bool, last: Option<f64> },
+}
+
+/// `FSMSlowTransitionBase.cacheLifeTime`.
+const SLOW_CACHE: f64 = 1.0;
+
+impl<L, P> TransKind<L, P> {
+    /// The class whose `EvaluateInternal` runs (a subclass without its own reports its base's).
+    pub fn class<H: Host<Leaf = L>>(&self) -> &'static str {
+        match self {
+            Self::And(_) => "Rust.Ai.Gen2.Trans_And",
+            Self::Or(_) => "Rust.Ai.Gen2.Trans_Or",
+            Self::RandomChance { .. } => "Rust.Ai.Gen2.Trans_RandomChance",
+            Self::ElapsedTime { .. } | Self::ElapsedTimeRandomized { .. } => "Rust.Ai.Gen2.Trans_ElapsedTime",
+            Self::Cooldown { .. } => "Rust.Ai.Gen2.Trans_Cooldown",
+            Self::Triggerable { .. } => "Rust.Ai.Gen2.Trans_Triggerable",
+            Self::TriggeredWithin { .. } => "Rust.Ai.Gen2.Trans_TriggeredWithin",
+            Self::Dead => "Rust.Ai.Gen2.Trans_Dead",
+            Self::AlwaysValid => "Rust.Ai.Gen2.Trans_AlwaysValid",
+            Self::Leaf(l) => H::leaf_class(l),
+            Self::Slow { .. } => "Rust.Ai.Gen2.FSMSlowTransitionBase",
+        }
+    }
+}
+
+impl<H: Host> Fsm<H> {
+    fn parts(&self, t: TransId) -> Option<Vec<TransId>> {
+        match &self.trans[t.0 as usize].kind {
+            TransKind::And(v) | TransKind::Or(v) => Some(v.clone()),
+            _ => None,
+        }
+    }
+
+    /// `FSMTransitionBase.Evaluate`.
+    pub fn evaluate(&mut self, host: &mut H, t: TransId, payload: &mut H::Payload) -> bool {
+        let now = host.now();
+        host.eval_begin(self.trans[t.0 as usize].kind.class::<H>());
+        let inner = match &mut self.trans[t.0 as usize].kind {
+            TransKind::And(v) => {
+                let v = v.clone();
+                v.iter().all(|&p| self.evaluate(host, p, payload))
+            }
+            TransKind::Or(v) => {
+                let v = v.clone();
+                v.iter().any(|&p| self.evaluate(host, p, payload))
+            }
+            TransKind::RandomChance { triggered, .. } => *triggered,
+            TransKind::ElapsedTime { duration, start } | TransKind::ElapsedTimeRandomized { duration, start, .. } => {
+                now >= *start + *duration
+            }
+            TransKind::Cooldown { cooldown, last, .. } => last.is_none_or(|l| now - l >= f64::from(*cooldown)),
+            TransKind::Triggerable { triggered, param } => {
+                if *triggered && let Some(p) = param.take() {
+                    *payload = p;
+                }
+                *triggered
+            }
+            TransKind::TriggeredWithin { window, last } => last.is_some_and(|l| now - l <= f64::from(*window)),
+            TransKind::Dead | TransKind::AlwaysValid => true,
+            TransKind::Leaf(l) => host.eval(l, payload),
+            TransKind::Slow { leaf, cached, last } => {
+                if last.is_none_or(|l| now - l > SLOW_CACHE) {
+                    *cached = host.eval(leaf, payload);
+                    *last = Some(now);
+                }
+                *cached
+            }
+        };
+        host.eval_end(inner);
+        inner != self.trans[t.0 as usize].inverted
+    }
+
+    /// `OnStateEnter` of a guard (composites forward in add order).
+    pub fn trans_enter(&mut self, host: &mut H, t: TransId) {
+        if let Some(v) = self.parts(t) {
+            return v.iter().for_each(|&p| self.trans_enter(host, p));
+        }
+        let now = host.now();
+        match &mut self.trans[t.0 as usize].kind {
+            TransKind::RandomChance { chance, triggered } => {
+                *triggered = host.value("Rust.Ai.Gen2.Trans_RandomChance.OnStateEnter") <= *chance;
+            }
+            TransKind::ElapsedTime { start, .. } => *start = now,
+            TransKind::ElapsedTimeRandomized { min, max, duration, start } => {
+                let r = host.value("Rust.Ai.Gen2.Trans_ElapsedTimeRandomized.OnStateEnter");
+                *duration = *min + f64::from(r) * (*max - *min);
+                *start = now;
+            }
+            TransKind::Triggerable { triggered, .. } => *triggered = false,
+            TransKind::TriggeredWithin { last, .. } => *last = None,
+            TransKind::Leaf(l) | TransKind::Slow { leaf: l, .. } => host.leaf_enter(l),
+            _ => {}
+        }
+    }
+
+    /// `OnStateExit` of a guard.
+    pub fn trans_exit(&mut self, host: &mut H, t: TransId) {
+        if let Some(v) = self.parts(t) {
+            return v.iter().for_each(|&p| self.trans_exit(host, p));
+        }
+        match &mut self.trans[t.0 as usize].kind {
+            TransKind::RandomChance { triggered, .. } | TransKind::Triggerable { triggered, .. } => *triggered = false,
+            TransKind::TriggeredWithin { last, .. } => *last = None,
+            TransKind::Leaf(l) | TransKind::Slow { leaf: l, .. } => host.leaf_exit(l),
+            _ => {}
+        }
+    }
+
+    /// `OnTransitionTaken`.
+    pub fn trans_taken(&mut self, host: &mut H, t: TransId) {
+        if let Some(v) = self.parts(t) {
+            return v.iter().for_each(|&p| self.trans_taken(host, p));
+        }
+        let now = host.now();
+        match &mut self.trans[t.0 as usize].kind {
+            TransKind::Cooldown { only_when_started: false, last, .. } => *last = Some(now),
+            TransKind::Leaf(l) | TransKind::Slow { leaf: l, .. } => host.leaf_taken(l),
+            _ => {}
+        }
+    }
+
+    /// `OnTransitionConfirmed`.
+    pub fn trans_confirmed(&mut self, host: &mut H, t: TransId) {
+        if let Some(v) = self.parts(t) {
+            return v.iter().for_each(|&p| self.trans_confirmed(host, p));
+        }
+        let now = host.now();
+        match &mut self.trans[t.0 as usize].kind {
+            TransKind::Cooldown { only_when_started: true, last, .. } => *last = Some(now),
+            TransKind::Leaf(l) | TransKind::Slow { leaf: l, .. } => host.leaf_confirmed(l),
+            _ => {}
+        }
+    }
+
+    /// `Trans_Triggerable.Trigger([payload])` / `Trans_TriggeredWithin.Trigger()`.
+    pub fn trigger(&mut self, now: f64, t: TransId, payload: Option<H::Payload>) {
+        match &mut self.trans[t.0 as usize].kind {
+            TransKind::Triggerable { triggered, param } => {
+                if payload.is_some() {
+                    *param = payload;
+                }
+                *triggered = true;
+            }
+            TransKind::TriggeredWithin { last, .. } => *last = Some(now),
+            _ => {}
+        }
+    }
+}

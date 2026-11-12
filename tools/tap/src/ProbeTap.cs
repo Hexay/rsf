@@ -82,11 +82,13 @@ namespace Rsf.Tap
                 var dot = spec.Fn.LastIndexOf('.');
                 var type = AccessTools.TypeByName(spec.Fn.Substring(0, dot));
                 var name = spec.Fn.Substring(dot + 1);
-                var methods = type == null ? new List<MethodInfo>()
-                    : AccessTools.GetDeclaredMethods(type).Where(m => m.Name == name && !m.IsAbstract && !m.IsGenericMethodDefinition).ToList();
-                if (methods.Count == 0) Debug.LogWarning("[rsf-tap] probe fn missing: " + spec.Fn);
+                var declared = type == null ? new List<MethodInfo>()
+                    : AccessTools.GetDeclaredMethods(type).Where(m => m.Name == name && !m.IsGenericMethodDefinition).ToList();
+                var methods = declared.Where(m => !m.IsAbstract).ToList();
+                if (declared.Count == 0) Debug.LogWarning("[rsf-tap] probe fn missing: " + spec.Fn);
                 var targets = methods.Select(m => (spec.Fn, m)).ToList();
-                if (spec.Overrides && type != null) targets.AddRange(Overrides(type, methods));
+                // an abstract base (FSMSlowTransitionBase.EvaluateAtInterval) still names its overrides
+                if (spec.Overrides && type != null) targets.AddRange(Overrides(type, declared));
                 var budget = new Budget { Cap = spec.Cap };
                 var vector = VectorSpec.Bind(spec);
                 foreach (var (fn, m) in targets)
@@ -162,7 +164,7 @@ namespace Rsf.Tap
             sb.Append("{\"t\":").Append(TapWriter.Format(now)).Append(",\"seq\":").Append(_seq++).Append(",\"fn\":");
             ProbeValue.Str(sb, b.Fn);
             sb.Append(",\"depth\":").Append(_depth++).Append(",\"ent\":");
-            ProbeValue.Append(sb, __instance as BaseNetworkable);
+            ProbeValue.Append(sb, OwnerOf(__instance));
             var user = b.UserArg >= 0 ? __args[b.UserArg] as BasePlayer : __instance as BasePlayer;
             sb.Append(",\"user\":");
             if (user == null) sb.Append("null");
@@ -181,6 +183,19 @@ namespace Rsf.Tap
                 __state.Pre = pre.ToString();
             }
             _ticks += Stopwatch.GetTimestamp() - t0;
+        }
+
+        /// `ent`: the networkable `this`, or for Gen2 AI parts (FSM states, transitions, components) their owner.
+        private static BaseNetworkable OwnerOf(object o)
+        {
+            switch (o)
+            {
+                case BaseNetworkable n: return n;
+                case Rust.Ai.Gen2.FSMStateBase s: return s.Owner;
+                case Rust.Ai.Gen2.FSMTransitionBase t: return t.Owner;
+                case UnityEngine.Component c when c.GetType().Namespace == "Rust.Ai.Gen2": return c.GetComponent<BaseNetworkable>();
+                default: return null;
+            }
         }
 
         /// Past the fn's cap this wall second: the first call over it writes the `capped` marker

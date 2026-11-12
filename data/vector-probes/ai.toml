@@ -1,0 +1,79 @@
+# Gen2 animal FSM life traces (docs/server/AI.md § Oracle): every FSM tick of every animal with its
+# guard answers, state statuses, state changes and the Random state around them. Uncapped: the
+# check replays each animal's whole life in order. `ent` = the owner (ProbeTap.OwnerOf).
+# Capture: SYSTEM=ai TAP_BIN=out/tap-bin/ai tools/locked.sh vanilla sh tools/vectors-run.sh
+
+[[probe]]
+fn = "Rust.Ai.Gen2.FSMComponent.Tick"
+state = ["CurrentState.Name", "nextRefreshTime", "_lastTickTime", "attackRange", "attackIntervalSeconds",
+  "chaseGiveUpSeconds", "cooldownSeconds", "fleeBelowHealthFraction", "sleepChance"]
+clock = true
+rng = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.FSMComponent.SetState"
+watch = ["newState.Name", "this.CurrentState.Name"]
+clock = true
+rng = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.FSMComponent.ForceTickOnTheNextUpdate"
+args = []
+
+[[probe]]
+fn = "Rust.Ai.Gen2.FSMTransitionBase.EvaluateInternal"
+overrides = true
+args = []
+ret = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.FSMSlowTransitionBase.EvaluateAtInterval"
+overrides = true
+args = []
+ret = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.FSMStateBase.OnStateEnter"
+overrides = true
+args = []
+watch = ["this.Name"]
+ret = true
+rng = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.FSMStateBase.OnStateUpdate"
+overrides = true
+watch = ["this.Name"]
+ret = true
+rng = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.FSMStateBase.OnStateExit"
+overrides = true
+watch = ["this.Name"]
+rng = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.BasicAnimalFsm.Hurt"
+args = []
+watch = ["hitInfo.Initiator"]
+clock = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.BasicAnimalFsm.OnDied"
+args = []
+clock = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.CanTarget"
+ret = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.get_ShouldRefreshFast"
+args = []
+ret = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.NPCEncounterTimer.GiveUp"
+args = []
+watch = ["this.encounterRemainingTimeSeconds"]
