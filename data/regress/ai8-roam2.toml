@@ -21,10 +21,10 @@ live_animals = true
 "window.sav" = "4c54e32edb87458696050f8b25c44058ae962120283b05ff4e3f749967f661e0"
 
 [expect]
-max_differ = 1
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 43
-absent = []
-causes = ["ConsoleCommand extra destroy stag @ -: -"]
+absent = ["ConsoleCommand extra destroy stag @ -: -"]
+causes = []
