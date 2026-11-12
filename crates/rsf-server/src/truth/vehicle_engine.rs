@@ -1,0 +1,51 @@
+//! Engine and fuel prefab fields (`vehicle::engine`, crate rsf-vehicle): `GroundVehicle`'s
+//! controller arguments, the bikes' and snowmobile's fuel rates, `VehicleModuleEngine.engine`.
+
+use serde_json::Value;
+
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct EngineFields {
+    /// `engineStartupTime`
+    pub startup_time: f32,
+    /// `waterloggedPoint != null`
+    pub waterlogged_point: bool,
+    /// `idleFuelPerSec` / `maxFuelPerSec` (vehicle) or `engine.*` (engine module).
+    pub idle_fuel_per_sec: f32,
+    pub max_fuel_per_sec: f32,
+    /// `engine.engineKW` (engine module).
+    pub kw: i32,
+    /// `Bike.hasBell`
+    pub has_bell: bool,
+    /// `Bike.poweredBy == Fuel` (a human-powered bike burns calories, not fuel: not ported).
+    pub fuel_powered: bool,
+}
+
+fn f(v: &Value, k: &str, d: f32) -> f32 {
+    v.get(k).and_then(Value::as_f64).map_or(d, |x| x as f32)
+}
+
+/// `None` unless the prefab is a `GroundVehicle` or a `VehicleModuleEngine`.
+pub fn parse(v: &Value, chain: &[String]) -> Option<EngineFields> {
+    let is = |t: &str| chain.iter().any(|c| c == t);
+    if is("VehicleModuleEngine") {
+        let e = v.get("engine")?;
+        return Some(EngineFields {
+            kw: e.get("engineKW").and_then(Value::as_i64).unwrap_or(0) as i32,
+            idle_fuel_per_sec: f(e, "idleFuelPerSec", 0.25),
+            max_fuel_per_sec: f(e, "maxFuelPerSec", 0.25),
+            ..Default::default()
+        });
+    }
+    if !is("GroundVehicle") {
+        return None;
+    }
+    Some(EngineFields {
+        startup_time: f(v, "engineStartupTime", 0.5),
+        waterlogged_point: v.get("waterloggedPoint").is_some_and(|p| !p.is_null()),
+        idle_fuel_per_sec: f(v, "idleFuelPerSec", 0.03),
+        max_fuel_per_sec: f(v, "maxFuelPerSec", 0.15),
+        kw: 0,
+        has_bell: v.get("hasBell").and_then(Value::as_bool).unwrap_or(false),
+        fuel_powered: v.get("poweredBy").and_then(Value::as_str).is_none_or(|p| p == "Fuel"),
+    })
+}

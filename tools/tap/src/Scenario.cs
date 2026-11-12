@@ -23,7 +23,7 @@ namespace Rsf.Tap
     /// </summary>
     internal static class Scenario
     {
-        private static readonly Dictionary<string, BaseEntity> Tags = new Dictionary<string, BaseEntity>();
+        internal static readonly Dictionary<string, BaseEntity> Tags =new Dictionary<string, BaseEntity>();
         private static List<(int Frame, string Cmd)> _steps;
         private static int _next, _start = -1;
 
@@ -87,6 +87,7 @@ namespace Rsf.Tap
             add(Cmd("give", "<tag> <shortname> <amount> [slot|customer]", Give));
             add(Cmd("auth", "<turret> <player tag>", Auth));
             add(Cmd("hit", "<tag> <attacker> <amount> <DamageType> [bone]", ScenarioHit.Hit));
+            ScenarioInput.Register(add, Cmd);
         }
 
         /// The player's userID into the turret's `authorizedPlayers` (AddSelfAuthorize without

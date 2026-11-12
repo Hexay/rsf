@@ -1,0 +1,79 @@
+//! `VehicleModuleEngine`: an engine module's performance from its `EngineStorage` parts and
+//! health, its drive force and fuel rate.
+
+use crate::env::{Env, traced};
+use crate::math::lerp;
+
+/// The `EngineStorage` (parts container) values the module reads.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct EngineParts {
+    pub is_usable: bool,
+    pub acceleration_boost: f32,
+    pub top_speed_boost: f32,
+    pub fuel_economy_boost: f32,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct EngineModule {
+    pub id: u64,
+    /// `engine.engineKW`, `idleFuelPerSec`, `maxFuelPerSec`
+    pub kw: i32,
+    pub idle_fuel_per_sec: f32,
+    pub max_fuel_per_sec: f32,
+    pub health_fraction: f32,
+    pub is_usable: bool,
+    pub perf_acceleration: f32,
+    pub perf_top_speed: f32,
+    pub perf_fuel_economy: f32,
+    pub perf_overall: f32,
+}
+
+/// port: VehicleModuleEngine.GetMaxDriveForce
+pub fn get_max_drive_force(env: &mut dyn Env, m: &EngineModule) -> f32 {
+    traced(env, "VehicleModuleEngine.GetMaxDriveForce", Some(m.id), &[], |_| {
+        if !m.is_usable { 0.0 } else { (m.kw as f64 * 12.75f32 as f64 * m.perf_top_speed as f64) as f32 }
+    })
+}
+
+/// port: VehicleModuleEngine.RefreshPerformanceStats — `parts` = `GetContainer() as EngineStorage`.
+pub fn refresh_performance_stats(env: &mut dyn Env, m: &mut EngineModule, parts: Option<EngineParts>) {
+    traced(env, "VehicleModuleEngine.RefreshPerformanceStats", Some(m.id), &[], |_| {
+        match parts {
+            None => {
+                m.is_usable = false;
+                m.perf_acceleration = 0.0;
+                m.perf_top_speed = 0.0;
+                m.perf_fuel_economy = 0.0;
+            }
+            Some(p) => {
+                m.is_usable = p.is_usable;
+                m.perf_acceleration = performance_fraction(m, p.acceleration_boost);
+                m.perf_top_speed = performance_fraction(m, p.top_speed_boost);
+                m.perf_fuel_economy = performance_fraction(m, p.fuel_economy_boost);
+            }
+        }
+        m.perf_overall = ((m.perf_acceleration as f64 + m.perf_top_speed as f64 + m.perf_fuel_economy as f64) / 3.0) as f32;
+    })
+}
+
+/// port: VehicleModuleEngine.OnEngineStateChanged
+pub fn on_engine_state_changed(env: &mut dyn Env, m: &mut EngineModule, parts: Option<EngineParts>, old: i32, new: i32) {
+    let args = [("oldState", serde_json::Value::from(old)), ("newState", serde_json::Value::from(new))];
+    traced(env, "VehicleModuleEngine.OnEngineStateChanged", Some(m.id), &args, |env| refresh_performance_stats(env, m, parts))
+}
+
+/// port: VehicleModuleEngine.GetPerformanceFraction
+fn performance_fraction(m: &EngineModule, boost: f32) -> f32 {
+    if !m.is_usable {
+        return 0.0;
+    }
+    let health = lerp(0.0, 0.25, m.health_fraction) as f64;
+    let parts = if m.health_fraction != 0.0 { boost as f64 * 0.75f32 as f64 } else { 0.0 };
+    (health + parts) as f32
+}
+
+/// `VehicleModuleEngine.VehicleFixedUpdate`'s fuel rate at `throttle` (its `GetThrottleInput`).
+pub fn fuel_per_second(m: &EngineModule, throttle: f32) -> f32 {
+    let rate = lerp(m.idle_fuel_per_sec, m.max_fuel_per_sec, throttle.abs());
+    rate / m.perf_fuel_economy
+}

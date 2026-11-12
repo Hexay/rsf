@@ -38,6 +38,7 @@ pub mod spawn_checks;
 pub mod spawns;
 pub mod usernames;
 pub mod vehicle;
+pub mod vehicle_engine;
 pub mod vehicle_parts;
 pub mod weapon;
 
