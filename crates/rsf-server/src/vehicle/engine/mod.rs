@@ -18,6 +18,8 @@ pub mod storage;
 mod tank;
 mod torpedo;
 pub mod train;
+pub mod turret;
+mod turret_aim;
 
 use bevy_ecs::prelude::*;
 use rsf_vehicle::{Kind, Vehicle};

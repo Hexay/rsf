@@ -44,6 +44,10 @@ fn by_tag(lines: &[String], tags: &HashMap<u64, String>) -> BTreeMap<String, Vec
             if let Some(d) = a.get_mut(DRIVER) {
                 *d = d.parse().ok().and_then(|id| tags.get(&id)).cloned().unwrap_or_else(|| d.clone());
             }
+            // the turret's angles follow the heli's resting body (physics): GunState:clip:inventory only
+            for f in a.iter_mut().filter(|f| f.starts_with("g=")) {
+                *f = f.split(':').take(3).collect::<Vec<_>>().join(":");
+            }
             (a[0].clone(), a)
         })
         .collect()

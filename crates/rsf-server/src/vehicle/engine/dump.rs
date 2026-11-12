@@ -84,7 +84,7 @@ fn fields(world: &mut World, e: Entity, tag: &str) -> String {
                 Some((pod, def)) => {
                     let since = world.get::<super::rockets::Pod>(pod).map_or(0, |p| p.since_reload);
                     let (n, flare) = (super::rockets::rocket_amount(world, pod, &def), super::rockets::has_flare_ammo(world, pod, &def));
-                    format!("{heli} a={n}:{since}:{}", cs(flare))
+                    format!("{heli} a={n}:{since}:{}{}", cs(flare), super::turret::dump(world, e))
                 }
                 None => heli,
             }

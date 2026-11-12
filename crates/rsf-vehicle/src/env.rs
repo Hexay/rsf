@@ -112,6 +112,15 @@ pub trait Env {
     fn try_fire_flare(&mut self, _ent: u64) -> bool {
         unimplemented!("HelicopterFlares.TryFireFlare")
     }
+    /// An attack helicopter's `GetTurret().InputTick(gunnerInputState)`: reload, fire, aim (the
+    /// engine's); whether it fired.
+    fn turret_input_tick(&mut self, _ent: u64, _fire1: bool, _reload: bool, _player: u64) -> bool {
+        false
+    }
+    /// `turret.UpdateAmmoAmounts()`, then `turret.InventoryAmmo`.
+    fn turret_inventory_ammo(&mut self, _ent: u64) -> i32 {
+        0
+    }
     /// An attack helicopter's `GetRockets().TryFireRocket(player)` (the launch is the engine's).
     fn try_fire_attack_rocket(&mut self, _ent: u64, _player: u64) -> bool {
         false

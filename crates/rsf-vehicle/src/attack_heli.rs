@@ -1,7 +1,7 @@
 //! `AttackHelicopter` over [`crate::heli`]: lights with the engine, the pilot's rocket and flare
 //! triggers (launches through `Env::try_fire_attack_rocket` / `try_fire_attack_flare`: the
-//! server's `engine/rockets.rs`), the gunner view flag. The turret and the gunner's aim are not
-//! ported.
+//! server's `engine/rockets.rs`), the gunner view flag and the gunner's input (the turret's
+//! `InputTick` through `Env::turret_input_tick`: the server's `engine/turret*.rs`).
 
 use crate::engine::{self, EngineState};
 use crate::env::{Env, traced};
@@ -73,12 +73,31 @@ fn failed_rpc(env: &mut dyn Env, v: &mut Vehicle, name: &'static str, player: u6
     }
 }
 
-/// port: AttackHelicopter.PassengerInput — the gunner's input time; firing from the gunner view
-/// is the turret's (not ported).
-pub fn passenger_input(env: &mut dyn Env, v: &mut Vehicle) {
+/// port: AttackHelicopter.PassengerInput — the gunner's input time; with the engine on and the
+/// gunner view open the turret's `InputTick` (a fresh FIRE_PRIMARY that fired nothing:
+/// `WeaponFireFailed` on the turret's inventory ammo), then the pod's (FIRE_SECONDARY held fires a
+/// rocket; a fresh press that can't: `WeaponFireFailed`). Not ported: a view-closed gunner's
+/// `WarmupTick(false)` on a spin-up gun.
+pub fn passenger_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputState, player: u64) {
     let now = env.time();
     if let Some(a) = v.heli.attack.as_mut() {
         a.last_gunner_input = now;
+    }
+    if v.flags & crate::flags::ON == 0 || v.flags & RESERVED9 == 0 {
+        return;
+    }
+    let (fire1, fire2, reload) = (input.is_down(button::FIRE_PRIMARY), input.is_down(button::FIRE_SECONDARY), input.is_down(button::RELOAD));
+    if env.turret_input_tick(v.id, fire1, reload, player) {
+        env.mark_all_mounted_hostile(v.id);
+    } else if input.just_pressed(button::FIRE_PRIMARY) {
+        let ammo = env.turret_inventory_ammo(v.id);
+        weapon_fire_failed(env, v, ammo, player);
+    }
+    if fire2 && env.try_fire_attack_rocket(v.id, player) {
+        env.mark_all_mounted_hostile(v.id);
+    } else if input.just_pressed(button::FIRE_SECONDARY) {
+        let ammo = env.attack_rocket_amount(v.id);
+        weapon_fire_failed(env, v, ammo, player);
     }
 }
 

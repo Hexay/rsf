@@ -81,7 +81,7 @@ pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputStat
                 pilot_input(env, v, input, player);
             }
         } else if v.heli.attack.is_some() {
-            crate::attack_heli::passenger_input(env, v);
+            crate::attack_heli::passenger_input(env, v, input, player);
         }
     })
 }

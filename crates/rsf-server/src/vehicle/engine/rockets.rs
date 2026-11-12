@@ -26,6 +26,50 @@ fn since(now: f32, at: Option<f32>) -> f32 {
     at.map_or(9999.0, |t| now - t)
 }
 
+/// The pod's item uids as last polled (`OnItemAddedOrRemoved`).
+#[derive(Component, Debug, Default, Clone)]
+pub struct Seen(Vec<u64>);
+
+/// A spawned or loaded pod: its state, and the item poll from what it holds now.
+pub fn server_init(world: &mut World, e: Entity) {
+    if crate::vehicle::prefab(world, e).is_some_and(|i| i.is("AttackHelicopterRockets")) {
+        let uids = world.get::<LootInventory>(e).map(|c| c.0.items.iter().map(|i| i.uid).collect()).unwrap_or_default();
+        world.entity_mut(e).insert((Pod::default(), Seen(uids)));
+    }
+}
+
+/// port: AttackHelicopterRockets.OnItemAddedOrRemoved — a poll each frame after the Update-phase
+/// moves: an added item zeroes `rocketsSinceReload` and, within a firing interval of the last
+/// rocket or flare, `ResetFiringTimes` (and its RPC); any change `SendNetworkUpdate`. A stack
+/// merged into an existing one adds no item, as in vanilla.
+pub fn poll(world: &mut World) {
+    let pods: Vec<Entity> = crate::entity::net_cached::with_query::<Entity, With<Seen>, _>(world, |q, w| q.iter(w).collect());
+    let now = crate::determinism::start::time(world);
+    for pod in pods {
+        let uids: Vec<u64> = world.get::<LootInventory>(pod).map(|c| c.0.items.iter().map(|i| i.uid).collect()).unwrap_or_default();
+        let Some(mut seen) = world.get_mut::<Seen>(pod) else { continue };
+        if seen.0 == uids {
+            continue;
+        }
+        let added = uids.iter().any(|u| !seen.0.contains(u));
+        seen.0 = uids;
+        let def = crate::vehicle::prefab(world, pod).and_then(|i| i.fields.attack.as_ref()?.rockets.clone());
+        if let (true, Some(def)) = (added, def) {
+            let mut p = world.get::<Pod>(pod).copied().unwrap_or_default();
+            p.since_reload = 0;
+            let recent = since(now, p.flare_at) < def.time_between_flares || since(now, p.rocket_at) < def.time_between_rockets;
+            if recent {
+                (p.rocket_at, p.flare_at) = (None, None);
+            }
+            world.entity_mut(pod).insert(p);
+            if recent {
+                super::net::group_rpc(world, pod, "ResetFiringTimes", Vec::new());
+            }
+        }
+        world.entity_mut(pod).insert(crate::entity::NetworkDirty);
+    }
+}
+
 /// The heli's pod entity and its truth fields.
 pub fn pod_of(world: &mut World, heli: Entity) -> Option<(Entity, RocketPod)> {
     let info = crate::vehicle::prefab(world, heli).cloned()?;

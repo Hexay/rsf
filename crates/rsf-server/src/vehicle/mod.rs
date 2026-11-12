@@ -134,6 +134,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     mounted_weapon::server_init(world, e);
     modular_car::server_init(world, e);
     engine::server_init(world, e);
+    engine::turret::server_init(world, e);
+    engine::rockets::server_init(world, e);
     let Some(info) = world.resource::<Prefabs>().get(net.prefab_id) else { return };
     let rowboat = info.is("MotorRowboat");
     if info.is("BaseVehicle") {
@@ -180,6 +182,8 @@ pub fn frame(world: &mut World) {
             reschedule(world, e, now);
         }
     }
+    engine::turret::poll(world);
+    engine::rockets::poll(world);
     track::frame(world);
     vine::frame(world);
     mount::sync(world);

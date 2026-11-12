@@ -60,6 +60,8 @@ pub enum Invoke {
     BoatActualDeath,
     /// `HotAirBalloon.ScheduleOff` (`vehicle::engine::boat`)
     BalloonScheduleOff,
+    /// `AttackHelicopterTurret.RefreshGunState` outside lockstep (`vehicle::engine::turret`)
+    HeliTurretRefresh,
 }
 
 impl Invoke {

@@ -12,6 +12,9 @@ pub struct AttackFields {
     pub flare_fx: Option<String>,
     pub pilot_flare: Option<String>,
     pub flare_launch_vel: f32,
+    /// `turretPitchClamp` / `turretYawClamp` (min, max degrees).
+    pub turret_pitch: (f32, f32),
+    pub turret_yaw: (f32, f32),
 }
 
 #[derive(Debug, Clone, Default)]
@@ -30,6 +33,10 @@ pub struct RocketPod {
 pub fn parse(v: &Value, chain: &[String]) -> Option<AttackFields> {
     let f = |k: &str, d: f64| v.get(k).and_then(Value::as_f64).unwrap_or(d) as f32;
     let s = |k: &str| v.get(k).and_then(Value::as_str).map(|p| ref_name(p).to_owned());
+    let pair = |k: &str, d: (f32, f32)| {
+        let c = |a: &str, d: f32| v.get(k).and_then(|o| o.get(a)).and_then(Value::as_f64).map_or(d, |x| x as f32);
+        (c("x", d.0), c("y", d.1))
+    };
     if chain.iter().any(|c| c == "AttackHelicopterRockets") {
         return Some(AttackFields {
             rockets: Some(RocketPod {
@@ -50,5 +57,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<AttackFields> {
         flare_fx: s("flareFireFX"),
         pilot_flare: s("pilotFlare"),
         flare_launch_vel: f("flareLaunchVel", 10.0),
+        turret_pitch: pair("turretPitchClamp", (-15.0, 70.0)),
+        turret_yaw: pair("turretYawClamp", (-90.0, 90.0)),
     })
 }

@@ -49,6 +49,7 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
         last_tick_time: None,
         buttons: (0, 0),
         mouse_delta: crate::math::Vec3::ZERO,
+        aim_angles: crate::math::Vec3::ZERO,
         missions: false,
         life_story: None,
         parent: None,

@@ -264,6 +264,15 @@ impl Env for WorldEnv<'_> {
         super::rockets::try_fire_rocket(self.world, self.e, shooter, now)
     }
 
+    fn turret_input_tick(&mut self, _ent: u64, fire1: bool, reload: bool, player: u64) -> bool {
+        let p = self.ent(player);
+        super::turret::input_tick(self.world, self.e, p, fire1, reload)
+    }
+
+    fn turret_inventory_ammo(&mut self, _ent: u64) -> i32 {
+        super::turret::inventory_ammo(self.world, self.e)
+    }
+
     fn attack_rocket_amount(&mut self, _ent: u64) -> i32 {
         super::rockets::pod_of(self.world, self.e).map_or(0, |(pod, def)| super::rockets::rocket_amount(self.world, pod, &def))
     }

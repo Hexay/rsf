@@ -48,13 +48,18 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
                 super::rockets::start_reload(world, target, now);
             }
         }
-        _ => {
-            let open = rpc == "RPC_OpenGunnerView";
-            let passenger = is_passenger(world, target, player);
-            with_engine(world, target, |env, v| rsf_vehicle::attack_heli::set_gunner_view(env, v, open, passenger, false));
-        }
+        _ => gunner_view(world, target, player, rpc == "RPC_OpenGunnerView"),
     }
     true
+}
+
+/// The gunner view RPCs' body, past the `IsVisible` guard (a scenario's `rsf.call` skips it).
+pub fn gunner_view(world: &mut World, target: Entity, player: Entity, open: bool) {
+    if !attack(world, target) {
+        return;
+    }
+    let passenger = is_passenger(world, target, player);
+    with_engine(world, target, |env, v| rsf_vehicle::attack_heli::set_gunner_view(env, v, open, passenger, false));
 }
 
 /// `PrePlayerDismount(player, seat)` on the seat's attack helicopter.
