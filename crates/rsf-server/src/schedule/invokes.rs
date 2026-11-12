@@ -73,6 +73,12 @@ fn run(world: &mut World, late: bool) {
                 schedule(world, e, kind, next);
                 crate::liquid::weapon::fire_tick(world, e);
             }
+            Invoke::ProcessResources => {
+                let rate = crate::deployable::quarry::fields(world, e).map_or(5.0, |f| f.process_rate);
+                let next = at + rate - world.resource::<SimTime>().seconds();
+                schedule(world, e, kind, next);
+                crate::deployable::quarry::process_resources(world, e);
+            }
         }
     }
 }

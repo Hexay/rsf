@@ -97,6 +97,7 @@ mod persist_vanilla;
 mod pins;
 mod privilege;
 mod privilege_fixture;
+mod quarry;
 mod query;
 mod rpc;
 mod rpc_errors;

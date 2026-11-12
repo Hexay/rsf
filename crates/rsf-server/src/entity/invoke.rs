@@ -30,6 +30,8 @@ pub enum Invoke {
     FillCheck,
     /// `LiquidWeapon.FireTick` (repeating every `FireRate` while firing)
     LiquidFireTick,
+    /// `MiningQuarry.ProcessResources` (repeating every `processRate` while on)
+    ProcessResources,
     /// `WaterBall.OnCollisionEnter` (at its swept landing time)
     WaterBallLand,
     /// `GroundWatch.OnPhysicsNeighbourChanged` (a retry)
