@@ -48,6 +48,14 @@ impl Scenario {
         Self { steps, ..Default::default() }
     }
 
+    /// Pending `extra` steps, each ahead of its frame's own (a world check's pinned physics).
+    pub fn add_steps(&mut self, extra: Vec<(u32, String)>) {
+        let rest = self.steps.split_off(self.next);
+        let mut merged: Vec<(u32, bool, String)> = extra.into_iter().map(|(f, c)| (f, false, c)).chain(rest.into_iter().map(|(f, c)| (f, true, c))).collect();
+        merged.sort_by_key(|s| (s.0, s.1));
+        self.steps.extend(merged.into_iter().map(|(f, _, c)| (f, c)));
+    }
+
     /// The tagged entities, by tag; `frame`: the scenario frame now running.
     pub fn tags(&self) -> (&HashMap<String, Entity>, u32) {
         (&self.tags, self.frame.saturating_sub(1))

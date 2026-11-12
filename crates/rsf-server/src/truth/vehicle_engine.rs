@@ -25,7 +25,8 @@ fn f(v: &Value, k: &str, d: f32) -> f32 {
     v.get(k).and_then(Value::as_f64).map_or(d, |x| x as f32)
 }
 
-/// `None` unless the prefab is a `GroundVehicle` or a `VehicleModuleEngine`.
+/// `None` unless the prefab is a `GroundVehicle`, `PlayerHelicopter`, `MotorRowboat`,
+/// `HotAirBalloon` or a `VehicleModuleEngine`.
 pub fn parse(v: &Value, chain: &[String]) -> Option<EngineFields> {
     let is = |t: &str| chain.iter().any(|c| c == t);
     if is("VehicleModuleEngine") {
@@ -46,6 +47,10 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<EngineFields> {
             fuel_powered: true,
             ..Default::default()
         });
+    }
+    if is("MotorRowboat") || is("HotAirBalloon") {
+        // no controller: the fuel system and `fuelPerSec` only
+        return Some(EngineFields { max_fuel_per_sec: f(v, "fuelPerSec", 0.1), fuel_powered: true, ..Default::default() });
     }
     if !is("GroundVehicle") {
         return None;

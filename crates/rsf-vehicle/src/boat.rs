@@ -1,0 +1,187 @@
+//! `MotorRowboat` (rowboat, RHIB) and `HotAirBalloon`: the driver's input, the per-fixed-step
+//! flags and the fuel burn. Buoyancy, drag, thrust, the balloon's lift and inflation, `Reserved9`
+//! (submerged), `Reserved7` (grounded) and `Reserved8` are the engine's, not ported.
+
+use crate::env::{Env, is_driver, traced};
+use crate::flags::{ON, RESERVED6};
+use crate::fuel;
+use crate::input::{InputState, button};
+use crate::math::{clamp, clamp01};
+use crate::{Kind, Vehicle};
+
+const RESERVED2: i32 = 0x100;
+const RESERVED3: i32 = 0x200;
+const RESERVED4: i32 = 0x400;
+const RESERVED12: i32 = 0x20_0000;
+
+/// A boat's unsaved steering state (`BaseBoat`), or a balloon's fuel rate.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Boat {
+    pub steering: f32,
+    pub gas_pedal: f32,
+    /// RHIB: `targetGasPedal`.
+    pub target_gas: f32,
+    /// `lastHadDriverTime` (unsaved: 0 after a spawn or load).
+    pub last_had_driver: f32,
+    /// `fuelPerSec`
+    pub fuel_per_sec: f32,
+    /// `timeSinceLastUsedFuel`'s zero time (`BoatDecay`'s gate; not ported yet).
+    pub last_used_fuel: f32,
+}
+
+/// `Mathf.InverseLerp`
+fn inverse_lerp(a: f32, b: f32, v: f32) -> f32 {
+    if a != b { clamp01(((v as f64 - a as f64) / (b as f64 - a as f64)) as f32) } else { 0.0 }
+}
+
+/// `Mathf.MoveTowards`
+fn move_towards(current: f32, target: f32, max_delta: f32) -> f32 {
+    if (target - current).abs() <= max_delta {
+        return target;
+    }
+    let sign = if target - current >= 0.0 { 1.0 } else { -1.0 };
+    (current as f64 + sign * max_delta as f64) as f32
+}
+
+fn axis(input: &InputState, plus: i32, plus_v: f32, minus: i32, minus_v: f32) -> f32 {
+    if input.is_down(plus) {
+        plus_v
+    } else if input.is_down(minus) {
+        minus_v
+    } else {
+        0.0
+    }
+}
+
+fn is_rhib(v: &Vehicle) -> bool {
+    v.kind == Kind::Rhib
+}
+
+/// port: BaseBoat.PlayerServerInput → MotorRowboat.DriverInput (BaseBoat's, then the heartbeat) /
+/// RHIB.DriverInput (its target gas pedal and steering after the base's).
+pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputState, player: u64) {
+    traced(env, "BaseBoat.PlayerServerInput", Some(v.id), &[], |env| {
+        if !is_driver(env, v.id, player) {
+            return;
+        }
+        let b = &mut v.boat;
+        b.gas_pedal = axis(input, button::FORWARD, 1.0, button::BACKWARD, -0.5);
+        b.steering = axis(input, button::LEFT, 1.0, button::RIGHT, -1.0);
+        b.last_had_driver = env.time();
+        if is_rhib(v) {
+            v.boat.target_gas = v.boat.gas_pedal;
+        }
+    })
+}
+
+fn engine_on(v: &Vehicle) -> bool {
+    v.flags & ON != 0
+}
+
+/// port: MotorRowboat.EngineOnEligible (BaseBoat's: on, not flipped, alive; then fuel and a driver
+/// within 75 s).
+fn engine_on_eligible(env: &mut dyn Env, v: &mut Vehicle) -> bool {
+    let id = v.id;
+    traced(env, "MotorRowboat.EngineOnEligible", Some(id), &[], |env| {
+        if !(engine_on(v) && env.up_y(id) > 0.175 && !v.dead) {
+            return false;
+        }
+        fuel::has_fuel(env, &mut v.fuel, false) && env.time() - v.boat.last_had_driver < 75.0
+    })
+}
+
+/// port: MotorRowboat.SetFlags — one scope: every `Set` reads the flags from before it.
+fn set_flags(env: &mut dyn Env, v: &mut Vehicle) {
+    traced(env, "MotorRowboat.SetFlags", Some(v.id), &[], |env| {
+        let on = engine_on(v);
+        let eligible = engine_on_eligible(env, v);
+        let has_fuel = fuel::has_fuel(env, &mut v.fuel, false);
+        let b = v.boat;
+        let want = [
+            (RESERVED3, b.steering > 0.0),
+            (RESERVED4, b.steering < 0.0),
+            (ON, eligible),
+            (RESERVED2, on && b.gas_pedal != 0.0),
+            (RESERVED12, on && b.gas_pedal < 0.0),
+            (RESERVED6, has_fuel),
+        ];
+        apply(env, v, &want);
+    })
+}
+
+fn apply(env: &mut dyn Env, v: &mut Vehicle, want: &[(i32, bool)]) {
+    let (mut on, mut off) = (0, 0);
+    for &(f, set) in want {
+        if set { on |= f } else { off |= f }
+    }
+    if v.flags | on != v.flags || v.flags & !off != v.flags {        env.set_flags(v, on, off);
+    }
+}
+
+/// port: BoatAI.OnTick's boat calls past its gates — `DriverHeartbeat`, then `StartEngine` while
+/// off. The AI's steering and gas pedal are not ported.
+pub fn ai_tick(env: &mut dyn Env, v: &mut Vehicle) {
+    v.boat.last_had_driver = env.time();
+    if !engine_on(v) {
+        engine_toggle(env, v, true);
+    }
+}
+
+/// port: MotorRowboat.EngineToggle — `On` as wanted if a forced `HasFuel` passes (the body's
+/// wake-up is the engine's).
+pub fn engine_toggle(env: &mut dyn Env, v: &mut Vehicle, wants_on: bool) {
+    traced(env, "MotorRowboat.EngineToggle", Some(v.id), &[("wantsOn", serde_json::Value::Bool(wants_on))], |env| {
+        if fuel::has_fuel(env, &mut v.fuel, true) {
+            apply(env, v, &[(ON, wants_on)]);
+        }
+    })
+}
+
+/// port: MotorRowboat.VehicleFixedUpdate (RHIB's gas pedal easing first, then BaseBoat's input
+/// reset) — the steering drift without a driver, `SetFlags`, the fuel burn while on. Transfer
+/// protection and the flipped boat's `DismountAllPlayers` are not ported.
+pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
+    let name = if is_rhib(v) { "RHIB.VehicleFixedUpdate" } else { "MotorRowboat.VehicleFixedUpdate" };
+    traced(env, name, Some(v.id), &[], |env| {
+        let dt = env.fixed_dt();
+        if is_rhib(v) {
+            v.boat.gas_pedal = move_towards(v.boat.gas_pedal, v.boat.target_gas, dt);
+        }
+        // BaseBoat.VehicleFixedUpdate: no input while the engine is off
+        if !engine_on(v) {
+            (v.boat.gas_pedal, v.boat.steering) = (0.0, 0.0);
+        }
+        let since = env.time() - v.boat.last_had_driver;
+        if since > 15.0 {
+            v.boat.steering += inverse_lerp(15.0, 30.0, since);
+            // Gotcha: vanilla's arguments are swapped (`Clamp(-1, 1, steering)`): always 1 here.
+            v.boat.steering = clamp(-1.0, 1.0, v.boat.steering);
+            if since > 75.0 {
+                v.boat.gas_pedal = 0.0;
+            }
+        }
+        set_flags(env, v);
+        if engine_on(v) {
+            let k = if v.flags & RESERVED2 != 0 { 1.0 } else { 0.0333 };
+            fuel::try_use_fuel(env, &mut v.fuel, dt * k, v.boat.fuel_per_sec);
+            v.boat.last_used_fuel = env.time();
+        }
+    })
+}
+
+/// port: HotAirBalloon.FixedUpdate — the engine stops without fuel or when waterlogged, burns
+/// while on (`IsOn` before the scope applies), `Reserved6` = fuel.
+pub fn balloon_fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
+    traced(env, "HotAirBalloon.FixedUpdate", Some(v.id), &[], |env| {
+        let mut want = Vec::with_capacity(2);
+        if !fuel::has_fuel(env, &mut v.fuel, false) || traced(env, "WaterLevel.Test", None, &[], |env| env.water_test(v.id)) {
+            want.push((ON, false));
+        }
+        if engine_on(v) {
+            let dt = env.fixed_dt();
+            fuel::try_use_fuel(env, &mut v.fuel, dt, v.boat.fuel_per_sec);
+        }
+        want.push((RESERVED6, fuel::has_fuel(env, &mut v.fuel, false)));
+        apply(env, v, &want);
+    })
+}

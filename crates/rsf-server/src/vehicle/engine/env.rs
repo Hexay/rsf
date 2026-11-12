@@ -66,6 +66,7 @@ impl Env for WorldEnv<'_> {
         c.0.dirty = true;
         if used_up {
             c.0.remove(uid);
+            super::defer_fuel_removal(self.world, self.e, uid);
         }
         used_up
     }
@@ -135,6 +136,11 @@ impl Env for WorldEnv<'_> {
     fn up_dots(&mut self, _ent: u64) -> (f32, f32) {
         let (_, q) = crate::entity::bounds::world_frame(self.world, self.e);
         (q.rotate(rsf_physics::v3(1.0, 0.0, 0.0)).y, q.rotate(rsf_physics::v3(0.0, 0.0, 1.0)).y)
+    }
+
+    fn up_y(&mut self, _ent: u64) -> f32 {
+        let (_, q) = crate::entity::bounds::world_frame(self.world, self.e);
+        q.rotate(rsf_physics::v3(0.0, 1.0, 0.0)).y
     }
 
     fn is_night(&mut self) -> bool {

@@ -4,6 +4,7 @@
 //! [`vector`] checks every port against the trace-oracle vectors under data/vectors
 //! (docs/net/PROBES.md § Vectors).
 
+pub mod boat;
 pub mod car;
 pub mod engine;
 pub mod engine_storage;
@@ -35,6 +36,17 @@ pub enum Kind {
     Snowmobile,
     /// `PlayerHelicopter` (minicopter, scrap transport).
     Heli,
+    /// `MotorRowboat` / `RHIB` / `HotAirBalloon`: no engine controller (`boat`).
+    Rowboat,
+    Rhib,
+    Balloon,
+}
+
+impl Kind {
+    /// Runs `VehicleEngineController` (the rest only own a fuel system).
+    pub fn has_controller(self) -> bool {
+        !matches!(self, Kind::Rowboat | Kind::Rhib | Kind::Balloon)
+    }
 }
 
 /// One engine-driven vehicle's server state.
@@ -49,6 +61,7 @@ pub struct Vehicle {
     pub car: car::Car,
     pub ride: ride::Ride,
     pub heli: heli::Heli,
+    pub boat: boat::Boat,
 }
 
 /// The owner's `IEngineControllerUser.MeetsEngineRequirements`.
@@ -83,6 +96,8 @@ pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &input::In
     match v.kind {
         Kind::ModularCar => car::player_server_input(env, v, input, player),
         Kind::Heli => heli::player_server_input(env, v, input, player),
+        Kind::Rowboat | Kind::Rhib => boat::player_server_input(env, v, input, player),
+        Kind::Balloon => {}
         _ => ride::player_server_input(env, v, input, player),
     }
 }

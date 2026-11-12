@@ -54,6 +54,10 @@ pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outc
     if let Some(c) = e.replay.colliders.clone().or_else(|| std::env::var("RSF_REGRESS_COLLIDERS").ok()) {
         cmd.args(["--colliders", &c]);
     }
+    // RSF_REGRESS_TRUTH: a trial truth dump (a staged truth run's impact before installing it)
+    if let Ok(t) = std::env::var("RSF_REGRESS_TRUTH") {
+        cmd.args(["--truth", &t]);
+    }
     if e.replay.console {
         cmd.arg("--console");
     }

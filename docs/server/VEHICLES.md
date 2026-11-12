@@ -260,6 +260,16 @@ wheels' grounded flags set: no body). An `Engine` component holds the model; inp
 driver's `serverInput`; the 1/16 s grid in net id order, descending; the model's clock is vanilla's
 `Time.time` (`determinism::start::time`). `UpdateClients` sends the live throttle/brake/steer and
 handbrake. A car's health is its chassis item's `condition.max` (`ModularCar.StartHealth`).
+Boats and balloons (`rsf-vehicle` `boat.rs`, no controller): MotorRowboat / RHIB
+`VehicleFixedUpdate` (RHIB gas easing, BaseBoat's input reset while off, the driverless steering
+drift — vanilla's swapped `Clamp` — `SetFlags` in one scope, the fuel burn), `EngineToggle`
+(forced HasFuel; BoatAI's `StartEngine` at SetupInternal and on each tick past 5 s, with
+`DriverHeartbeat`), `HotAirBalloon.FixedUpdate` (a MonoBehaviour: after every mountable). The
+fixed-step order is `AllMountables` from the end (newest first), then balloons. A used-up fuel item
+leaves the tank — `OnFuelAddedRemoved` resets the check — only at the 1 s heartbeat's DoRemoves.
+The boat model runs under lockstep only: in replays a loaded deep-sea RHIB loses `On` at the first
+step (vanilla's BoatAI keeps it driven) and a boat spawned mid-window gains `Reserved3` (the drift)
+where vanilla's sends nothing — 5 regress entries gained one extra update each (open).
 Gaps: AttackHelicopter (weapons, gunner), helicopter decay / collision damage, human-powered bikes
 (`HumanFuelSystem`), Bike bunnyhop, `ToggleAutoHover`. Waterlogging uses truth components.json's
 `Waterlogged` point (tools/truth `VehicleDump`), else the vehicle's origin: the shared out/truth
@@ -274,10 +284,15 @@ health, driver, speed, steer, engines / `h=` heli input). `GetSpeed` is pinned f
 dumps. The scenario commands (`rsf.input`, `rsf.fuel`, `rsf.dumpveh`, `rsf.give` into an engine
 slot, `AttemptMount` via `GetIdealMountPointFor`, `EnsureDismounted`) are in
 `engine/scenario.rs`. Capture: the command in the scenario header (`OUT=out/vectors/vehicles`, the
-test's default; `RSF_VEH_WORLD` points elsewhere). Remaining differences are physics: the cars'
-collision part wear (c1 f286), module start health and the bike's landing damage (draw order /
-contact), `Reserved7` stationary and the snowmobile's `Reserved8` terrain slow mode, HasFuel's
-1–2 s draw order between vehicles, invokes landing one frame earlier than the dump (f96).
+test's default; `RSF_VEH_WORLD` points elsewhere). The harness runs lockstep's start invokes
+(`start::start_invokes`: the oil rig's puzzle reset spawns three BoatAI RHIBs at f128, the first
+HasFuel drawers), restores the save's balloon, puts the heartbeat on whole start seconds, and
+replays vanilla's collision damage (rand.jsonl `car_damage`) as `rsf.collide <tag+offset> …`
+steps. 2026-11-12: 9831/21735 (default capture; 12936/24840 with `rb`, out/veh6/cap3). Left:
+em2's health from f64 (start health or the f46 hit; probe the module's Hurt) and with it c2's
+engine fractions, the heli's wheel flags (`Reserved1–3` vs `Reserved7`), `Reserved7` stationary
+and the snowmobile's `Reserved8` (physics), FinishStartingEngine landing before the f96 dump
+(moving the scenario before invokes broke more than it fixed).
 
 Physics boundary (kept pinned): WheelCollider / `CarPhysics` drive forces, rigid bodies, buoyancy,
 `ProcessCollision` impulses, `GetSpeed` (the pinned track's velocity on forward). Porting the

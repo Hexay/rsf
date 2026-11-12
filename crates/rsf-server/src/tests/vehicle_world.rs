@@ -44,6 +44,24 @@ fn by_tag(lines: &[String], tags: &HashMap<u64, String>) -> BTreeMap<String, Vec
         .collect()
 }
 
+/// Vanilla's collision damage (ClockTap `car_damage` in the run's rand.jsonl: the amounts are
+/// physics) as `rsf.collide` steps at their census frames (`tt × 32`). Ids differ between the
+/// runs: each becomes `<tag>+<offset>` from the nearest spawned tag at or below it (a car's
+/// modules follow it in both).
+fn collision_steps(dir: &std::path::Path, vtags: &HashMap<u64, String>) -> Vec<(u32, String)> {
+    let Ok(text) = std::fs::read_to_string(dir.join("rand.jsonl")) else { return Vec::new() };
+    let named = |id: u64| vtags.iter().filter(|&(&t, _)| t <= id && id - t < 16).max_by_key(|&(&t, _)| t).map(|(&t, tag)| format!("{tag}+{}", id - t));
+    let num = |v: &serde_json::Value, k: &str| v.get(k).and_then(serde_json::Value::as_u64);
+    text.lines()
+        .filter(|l| l.contains("\"clock\":\"car_damage\""))
+        .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
+        .filter_map(|v| {
+            let k = (f64::from(f32::from_bits(num(&v, "tt")? as u32)) * 32.0).round() as u32;
+            Some((k, format!("rsf.collide {} {} {}", named(num(&v, "ent")?)?, named(num(&v, "other")?)?, num(&v, "dt")?)))
+        })
+        .collect()
+}
+
 #[test]
 #[ignore = "needs out/truth/26139947, the m2 map + colliders and a vanilla vehicles run"]
 fn vehicles_match_vanilla() {
@@ -58,9 +76,15 @@ fn vehicles_match_vanilla() {
         }
     }
     let vtags: HashMap<u64, String> = executed(&log).into_iter().filter_map(|(_, (cmd, id))| Some((id?, cmd.split_whitespace().nth(1)?.to_owned()))).collect();
-    let mut h = run_scenario(&log, std::path::Path::new(&path).parent().unwrap(), |w| {
+    let dir = std::path::Path::new(&path).parent().unwrap();
+    let collisions = collision_steps(dir, &vtags);
+    let mut h = run_scenario(&log, dir, |w| {
         w.insert_resource(pins);
         w.insert_resource(Dumps::default());
+        w.resource_mut::<crate::scenario::Scenario>().add_steps(collisions);
+        // e.g. the oil rig's puzzle reset: three RHIBs at f128, HasFuel drawers first in order
+        let h = crate::determinism::start::start_invokes(w);
+        w.insert_resource(h);
     });
     let w = h.sim.world_mut();
     let otags: HashMap<u64, String> = w.resource::<crate::scenario::Scenario>().tags().0.iter().filter_map(|(t, &e)| Some((w.get::<crate::entity::Networkable>(e)?.id.0, t.clone()))).collect();

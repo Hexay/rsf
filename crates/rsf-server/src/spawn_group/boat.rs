@@ -159,7 +159,9 @@ pub fn setup_internal(world: &mut World, ai: Entity) {
     world.get_resource_or_insert_with(Waiting::default).0.push((resume, ai));
     invoke_randomized(world, ai, "BoatAI.NightCheck", 0.0, 30.0, 0.05);
     invoke_randomized(world, ai, "BoatAI.TargetCheck", 0.0, 5.0, 0.1);
-    rand::range(world, "EntityFuelSystem.HasFuel", 1.0, 2.0);
+    if !crate::vehicle::engine::boat_engine_toggle(world, boat, true) {
+        rand::range(world, "EntityFuelSystem.HasFuel", 1.0, 2.0);
+    }
     // WanderState.Enter: _timeToWait, _wanderAngle, _nextMacroInterval
     rand::range(world, "WanderState.Enter", 120.0, 320.0);
     rand::range(world, "WanderState.Enter", -5.0, 5.0);

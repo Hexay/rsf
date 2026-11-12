@@ -109,6 +109,10 @@ pub fn update_clients(world: &mut World, e: Entity) {
                 changed |= crate::base::flags::set_local(world, e, f, true);
             }
         }
+        if changed {
+            let new = crate::base::flags::get(world, e);
+            super::engine::on_flags_changed(world, e, new);
+        }
         if changed || super::engine::car::has_driver(world, e) {
             world.entity_mut(e).insert(crate::entity::NetworkDirty);
         }

@@ -2,7 +2,7 @@
 //! § World check): `rsf.input <player> <buttons|-> [mouseDx]` (`serverInput.Flip`, then the mounted
 //! seat's `PlayerServerInput`), `rsf.fuel <vehicle> <n>` (`AddFuel`), `rsf.dumpveh` ([`dump`]),
 //! `rsf.give` into an engine storage's slot, `rsf.call <vehicle> AttemptMount <player> False` and
-//! `rsf.call <player> EnsureDismounted`.
+//! `rsf.call <player> EnsureDismounted`; `rsf.collide` is ours only (vanilla's collisions, pinned).
 
 use std::collections::HashMap;
 
@@ -50,8 +50,24 @@ pub fn run(world: &mut World, args: &[String], find: Find) -> Option<String> {
         "rsf.input" => input(world, find(world, a(1)), a(2), a(3).parse().unwrap_or(0.0)).unwrap_or_else(|| format!("rsf.input: no player {}", a(1))),
         "rsf.fuel" => fuel(world, find(world, a(1)), a(2).parse().unwrap_or(0)).unwrap_or_else(|| format!("rsf.fuel: no fuel system {}", a(1))),
         "rsf.dumpveh" => format!("rsf.dumpveh {}", super::dump::dump(world)),
+        "rsf.collide" => collide(world, a(1), a(2), a(3), find).unwrap_or_else(|| format!("rsf.collide: no {} / {}", a(1), a(2))),
         _ => return None,
     })
+}
+
+/// `<tag>+<offset>`: the tagged entity's net id plus the offset.
+fn tagged(world: &World, s: &str, find: Find) -> Option<Entity> {
+    let (tag, off) = s.split_once('+').unwrap_or((s, "0"));
+    let id = world.get::<Networkable>(find(world, tag)?)?.id.0 + off.parse::<u64>().ok()?;
+    world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(id)).copied()
+}
+
+/// `rsf.collide <vehicle> <hit> <damage bits>`: a vanilla collision's damage (world check pin).
+fn collide(world: &mut World, v: &str, hit: &str, bits: &str, find: Find) -> Option<String> {
+    let (v, hit) = (tagged(world, v, find)?, tagged(world, hit, find)?);
+    let damage = f32::from_bits(bits.parse().ok()?);
+    crate::vehicle::car_damage::do_collision_damage(world, v, hit, damage);
+    Some(format!("rsf.collide {damage}"))
 }
 
 fn input(world: &mut World, p: Option<Entity>, buttons: &str, mouse_dx: f32) -> Option<String> {

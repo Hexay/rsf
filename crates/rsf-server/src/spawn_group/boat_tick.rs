@@ -1,6 +1,7 @@
 //! A BoatGroupSpawner boat's AI driver tick (`BaseVehicle.AIDriverUpdateLoop`, every frame →
-//! `BoatAI.OnTick`). Only the fuel top-up is ported. TODO: IsScientistDriverDead → RemoveAI,
-//! DriverHeartbeat, AvoidObstacles, RunThink, StartEngine and the state update.
+//! `BoatAI.OnTick`). Ported: the fuel top-up, DriverHeartbeat and StartEngine
+//! (`engine::boat_ai_tick`). TODO: IsScientistDriverDead → RemoveAI, AvoidObstacles, RunThink
+//! and the state update.
 
 use bevy_ecs::prelude::*;
 
@@ -27,6 +28,7 @@ pub fn on_tick(world: &mut World, boat: Entity) {
         return;
     }
     ensure_has_fuel(world, boat);
+    crate::vehicle::engine::boat_ai_tick(world, boat);
 }
 
 #[crate::probe::hit]

@@ -42,6 +42,10 @@ pub trait Env {
     fn up_dots(&mut self, _ent: u64) -> (f32, f32) {
         unimplemented!("tilt")
     }
+    /// `Dot(up, transform.up)` (`IsFlipped`).
+    fn up_y(&mut self, _ent: u64) -> f32 {
+        unimplemented!("transform.up")
+    }
     /// `TOD_Sky.Instance.IsNight`
     fn is_night(&mut self) -> bool {
         unimplemented!("TOD_Sky.IsNight")

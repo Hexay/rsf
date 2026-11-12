@@ -219,13 +219,14 @@ pub(super) fn print_unmatched(h: &Harness) {
 }
 
 /// The scenario vanilla's `log` ran, on ours at its det frame clock with its draw census (`dir`:
-/// the run's outputs); `install` adds the check's own resources before the first frame.
+/// the run's outputs); `install` adds the check's own resources (and steps) before the first frame.
 pub(super) fn run_scenario(log: &str, dir: &std::path::Path, install: impl FnOnce(&mut bevy_ecs::world::World)) -> Harness {
     let steps: Vec<(u32, String)> = executed(log).into_iter().map(|(f, (cmd, _))| (f, cmd)).collect();
     let frames = steps.last().map_or(0, |s| s.0) + 1;
     let truth_dir = format!("{OUT}/truth/26139947");
     let combat = format!("{OUT}/combat/26139947/combat.json");
-    let mut h = Harness::with_content(|c| { c.truth = truth_dir.into(); c.combat = Some(combat.into()) }, content());
+    // lockstep's restore: balloons (HasFuel drawers) and horses too
+    let mut h = Harness::with_content(|c| { c.truth = truth_dir.into(); c.combat = Some(combat.into()); c.determ.lockstep = STEP.as_secs_f64() }, content());
     let w = h.sim.world_mut();
     // the m2 map's heights, not the harness's synthetic terrain (scenario spawns stand on them)
     w.insert_resource(crate::world::map::load(std::path::Path::new(&format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map")), None).unwrap());
@@ -250,8 +251,10 @@ pub(super) fn run_scenario(log: &str, dir: &std::path::Path, install: impl FnOnc
     if let Ok(p) = std::env::var("RSF_CARGO_JSON") {
         w.insert_resource(crate::events::cargo::data::CargoData::load(std::path::Path::new(&p)).unwrap());
     }
-    install(w);
     w.insert_resource(crate::scenario::Scenario::from_steps(steps));
+    install(w);
+    // vanilla's 1 s ServerMgr.DoHeartbeat (ItemManager.DoRemoves) runs at whole start seconds
+    h.sim.housekeeping = crate::schedule::FixedRate::new(crate::schedule::HOUSEKEEPING_PERIOD, h.now + STEP);
     let filter = std::env::var("RUST_LOG").unwrap_or_else(|_| "rsf_server::scenario=info,rsf_server::events=warn".into());
     let sub = tracing_subscriber::fmt().with_env_filter(filter).with_test_writer().with_ansi(false).finish();
     tracing::subscriber::with_default(sub, || {
