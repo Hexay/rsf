@@ -1,7 +1,9 @@
-//! The attack helicopter's gunner view (`rsf-vehicle` `attack_heli`): its RPCs and a passenger's
-//! dismount. Safe zones are not ported (`InSafeZone` false).
+//! The attack helicopter's RPCs (`rsf-vehicle` `attack_heli`; the pod: `rockets`): gunner view,
+//! rocket ammo type and reload, and a passenger's dismount. Safe zones are not ported
+//! (`InSafeZone` false).
 
 use bevy_ecs::prelude::*;
+use rsf_net::RpcMessage;
 
 use super::{Engine, with_engine};
 
@@ -15,25 +17,43 @@ fn is_passenger(world: &mut World, vehicle: Entity, player: Entity) -> bool {
     seat.is_some_and(|s| super::car::seats(world, vehicle).contains(&s) && !super::car::is_driver_seat(world, s))
 }
 
-/// port: AttackHelicopter.RPC_OpenGunnerView / RPC_CloseGunnerView (`IsVisible(3)`); `false` for
-/// another RPC.
+/// `GetDriver() == player`
+fn is_driver(world: &mut World, vehicle: Entity, player: Entity) -> bool {
+    let seats = super::car::seats(world, vehicle);
+    seats.into_iter().any(|s| super::car::is_driver_seat(world, s) && crate::vehicle::mount::mounted_on(world, s) == Some(player))
+}
+
+/// port: AttackHelicopter.RPC_OpenGunnerView / RPC_CloseGunnerView / RPC_SetRocketAmmoType /
+/// RPC_TriggerRocketReload (each `IsVisible(3)`); `false` for another RPC.
 #[crate::probe::hit]
-pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> bool {
+pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> bool {
     let pool = world.resource::<crate::truth::StringPool>();
-    let open = match name {
-        n if n == pool.get("RPC_OpenGunnerView") => true,
-        n if n == pool.get("RPC_CloseGunnerView") => false,
-        _ => return false,
-    };
-    if !attack(world, target) {
-        return false;
-    }
+    let name = msg.name_id;
+    let rpc = ["RPC_OpenGunnerView", "RPC_CloseGunnerView", "RPC_SetRocketAmmoType", "RPC_TriggerRocketReload"].into_iter().find(|n| pool.get(n) == name);
+    let Some(rpc) = rpc.filter(|_| attack(world, target)) else { return false };
     if !crate::entity::guards::is_visible(world, target, player, 3.0) {
-        tracing::debug!(target: "rsf_server::validate", "gunner view RPC: attribute guard");
+        tracing::debug!(target: "rsf_server::validate", "{rpc}: attribute guard");
         return true;
     }
-    let passenger = is_passenger(world, target, player);
-    with_engine(world, target, |env, v| rsf_vehicle::attack_heli::set_gunner_view(env, v, open, passenger, false));
+    match rpc {
+        "RPC_SetRocketAmmoType" => {
+            let Some(t) = msg.args.get(..4).map(|b| i32::from_le_bytes([b[0], b[1], b[2], b[3]])) else { return true };
+            if is_driver(world, target, player) {
+                super::rockets::set_ammo_type(world, target, t);
+            }
+        }
+        "RPC_TriggerRocketReload" => {
+            if is_driver(world, target, player) {
+                let now = crate::determinism::start::time(world);
+                super::rockets::start_reload(world, target, now);
+            }
+        }
+        _ => {
+            let open = rpc == "RPC_OpenGunnerView";
+            let passenger = is_passenger(world, target, player);
+            with_engine(world, target, |env, v| rsf_vehicle::attack_heli::set_gunner_view(env, v, open, passenger, false));
+        }
+    }
     true
 }
 

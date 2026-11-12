@@ -71,7 +71,15 @@ fn fields(world: &mut World, e: Entity, tag: &str) -> String {
         Some((rsf_vehicle::Kind::ModularCar, _)) => engines(world, e),
         Some((rsf_vehicle::Kind::Heli, h)) => {
             let gc = cs(h.ground_control);
-            format!("h={}:{}:{}:{}:{gc}:{}:{}", b(h.throttle), b(h.roll), b(h.yaw), b(h.pitch), b(h.last_player_input_time), b(h.last_engine_on_time))
+            let heli = format!("h={}:{}:{}:{}:{gc}:{}:{}", b(h.throttle), b(h.roll), b(h.yaw), b(h.pitch), b(h.last_player_input_time), b(h.last_engine_on_time));
+            match super::rockets::pod_of(world, e) {
+                Some((pod, def)) => {
+                    let since = world.get::<super::rockets::Pod>(pod).map_or(0, |p| p.since_reload);
+                    let (n, flare) = (super::rockets::rocket_amount(world, pod, &def), super::rockets::has_flare_ammo(world, pod, &def));
+                    format!("{heli} a={n}:{since}:{}", cs(flare))
+                }
+                None => heli,
+            }
         }
         Some((rsf_vehicle::Kind::Rowboat | rsf_vehicle::Kind::Rhib, _)) => {
             let bt = model.as_ref().map(|v| v.boat).unwrap_or_default();

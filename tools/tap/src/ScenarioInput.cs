@@ -94,7 +94,10 @@ namespace Rsf.Tap
         {
             var s = F(h, "currentInputState");
             float G(object o, string n) => F(o, n) is float x ? x : 0f;
-            return $"h={B(G(s, "throttle"))}:{B(G(s, "roll"))}:{B(G(s, "yaw"))}:{B(G(s, "pitch"))}:{F(s, "groundControl")}:{B(G(h, "lastPlayerInputTime"))}:{B(G(h, "lastEngineOnTime"))}";
+            var heli = $"h={B(G(s, "throttle"))}:{B(G(s, "roll"))}:{B(G(s, "yaw"))}:{B(G(s, "pitch"))}:{F(s, "groundControl")}:{B(G(h, "lastPlayerInputTime"))}:{B(G(h, "lastEngineOnTime"))}";
+            // the attack heli's pod: ` a=GetRocketAmount:rocketsSinceReload:HasFlareAmmo`
+            var r = (h as AttackHelicopter)?.GetRockets();
+            return r == null ? heli : $"{heli} a={r.GetRocketAmount()}:{F(r, "rocketsSinceReload")}:{r.HasFlareAmmo()}";
         }
 
         /// A DPV (a BaseMountable) in the vehicle line's columns: throttle = `ThrottleInput`, brake 0,

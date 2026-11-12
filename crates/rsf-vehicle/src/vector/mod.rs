@@ -83,6 +83,7 @@ const KNOWN: &[&str] = &[
     "DiverPropulsionVehicle.OnEngineStartFailed",
     "DiverPropulsionVehicle.LightToggle",
     "DiverPropulsionVehicle.VehicleFixedUpdate",
+    "DiverPropulsionVehicle.SendClientFuelInfo",
     "HumanFuelSystem.HasFuel",
     "HumanFuelSystem.TryUseFuel",
     "HumanFuelSystem.GetFuelAmount",

@@ -14,7 +14,7 @@ state = ["flags", "prefabID", "IsDestroyed", "parentEntity.uid", "children", "li
   "engineController.FuelSystem.cachedHasFuel", "engineController.FuelSystem.fuelStorageInstance.uid",
   "engineController.engineStartupTime", "engineController.engineStartingFlag",
   "engineController.waterloggedPoint.position", "inventory.itemList.*.amount", "inventory.itemList.*.info.itemid",
-  "inventory.itemList.*.info.stackable", "inventory.itemList.*.position", "allowedItem.itemid",
+  "inventory.itemList.*.info.stackable", "inventory.itemList.*.position", "inventory.maxStackSize", "allowedItem.itemid",
   "allowedItem.stackable", "_throttle", "_steer", "_upDown", "timeSinceLastUsed", "idleFuelPerSec", "maxFuelPerSec",
   "timeUntilAutoSurface", "_brake", "hasBell", "timeSinceBellDing", "poweredBy", "percentFood",
   "sprintTime", "sprintRegenTime", "SprintPercentRemaining", "wasWantingSlopeSprint",

@@ -55,7 +55,12 @@ impl<'a> VehOracle<'a> {
             let n = self.v.pre.node(id)?;
             let amounts: Vec<i64> = n.v.get("inventory.itemList.*.amount")?.as_array()?.iter().filter_map(Value::as_i64).collect();
             let pos: Vec<i64> = n.v.get("inventory.itemList.*.position").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_i64).collect()).unwrap_or_default();
-            let stack = n.v.get("inventory.itemList.*.info.stackable").and_then(Value::as_array).and_then(|a| a.first()).and_then(Value::as_i64).unwrap_or(0);
+            let def = n.v.get("inventory.itemList.*.info.stackable").and_then(Value::as_array).and_then(|a| a.first()).and_then(Value::as_i64).unwrap_or(0);
+            // Item.MaxStackable: the container's maxStackSize caps it (a DPV's tank: 100)
+            let stack = match n.v.get("inventory.maxStackSize").and_then(Value::as_i64) {
+                Some(m) if m > 0 => m.min(def),
+                _ => def,
+            };
             // slot 0 = the item at position 0
             let slot0 = pos.iter().position(|&p| p == 0);
             let ordered = match slot0 {

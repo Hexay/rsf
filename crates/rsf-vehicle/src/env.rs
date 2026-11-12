@@ -143,6 +143,8 @@ pub trait Env {
     }
     /// `BasePlayer.MarkHostileFor()` (default 60 s).
     fn mark_hostile(&mut self, _player: u64) {}
+    /// `AttackHelicopter.MarkAllMountedPlayersAsHostile`: every seat's rider.
+    fn mark_all_mounted_hostile(&mut self, _ent: u64) {}
     /// `ClientRPC(RpcTarget.NetworkGroup(name), (sbyte)arg)`.
     fn client_rpc_sbyte(&mut self, _ent: u64, _name: &'static str, _arg: i8) {}
     /// A `FlagsUpdateScope` opened at `old` (nested scopes may have dispatched since): sets `on`,

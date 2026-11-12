@@ -1,6 +1,7 @@
 //! `AttackHelicopter` over [`crate::heli`]: lights with the engine, the pilot's rocket and flare
-//! triggers' failure RPCs, the gunner view flag. Rocket and flare launches, the turret and the
-//! gunner's aim are the engine's (`Env::try_fire_attack_rocket`, `try_fire_attack_flare`).
+//! triggers (launches through `Env::try_fire_attack_rocket` / `try_fire_attack_flare`: the
+//! server's `engine/rockets.rs`), the gunner view flag. The turret and the gunner's aim are not
+//! ported.
 
 use crate::engine::{self, EngineState};
 use crate::env::{Env, traced};
@@ -42,9 +43,13 @@ pub fn pilot_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputState, playe
     if v.flags & crate::flags::ON == 0 {
         return;
     }
-    if input.is_down(button::FIRE_PRIMARY) && !env.try_fire_attack_rocket(v.id, player) && input.just_pressed(button::FIRE_PRIMARY) {
-        let ammo = env.attack_rocket_amount(v.id);
-        weapon_fire_failed(env, v, ammo, player);
+    if input.is_down(button::FIRE_PRIMARY) {
+        if env.try_fire_attack_rocket(v.id, player) {
+            env.mark_all_mounted_hostile(v.id);
+        } else if input.just_pressed(button::FIRE_PRIMARY) {
+            let ammo = env.attack_rocket_amount(v.id);
+            weapon_fire_failed(env, v, ammo, player);
+        }
     }
     if input.just_pressed(button::FIRE_SECONDARY) && !env.try_fire_attack_flare(v.id) {
         failed_rpc(env, v, "FlareFireFailed", player, |a| &mut a.failed_flare_rpc);

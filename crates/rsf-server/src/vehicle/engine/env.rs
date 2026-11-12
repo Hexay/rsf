@@ -6,59 +6,16 @@ use rsf_vehicle::Vehicle;
 use rsf_vehicle::env::Env;
 
 use crate::base::flags;
-use crate::entity::invoke::{self, Invoke};
+use crate::entity::invoke;
 use crate::entity::net_cached::with_query;
 use crate::entity::player::Player;
-use crate::entity::{NetId, NetIndex, Networkable};
+use crate::entity::Networkable;
 use crate::loot::LootInventory;
 use crate::truth::{ItemDefinitions, StringPool};
-use crate::vehicle::mount::Mounted;
 
 pub struct WorldEnv<'w> {
     pub world: &'w mut World,
     pub e: Entity,
-}
-
-impl WorldEnv<'_> {
-    fn ent(&self, id: u64) -> Option<Entity> {
-        self.world.resource::<NetIndex>().0.get(&NetId(id)).copied()
-    }
-
-    fn invoke_of(method: &str) -> Option<Invoke> {
-        (method == rsf_vehicle::engine::FINISH_STARTING).then_some(Invoke::FinishStartingEngine)
-    }
-
-    /// `player`'s seat when it belongs to vehicle `ent` (a car: on one of its modules), with its
-    /// `isDriver`.
-    fn seat(&self, ent: u64, player: u64) -> Option<(Entity, bool)> {
-        let (v, p) = (self.ent(ent)?, self.ent(player)?);
-        let seat = self.world.get::<Mounted>(p)?.seat;
-        (super::car::car_of(self.world, seat) == Some(v)).then(|| (seat, super::car::is_driver_seat(self.world, seat)))
-    }
-
-    /// `FlagsUpdateScope.Dispose`: on a change `OnFlagsChanged`, then a snapshot (`full`) or an
-    /// `EntityFlags` message.
-    fn scope(&mut self, v: &mut Vehicle, old: i32, on: i32, off: i32, full: bool) {
-        for bit in (0..32).map(|b| 1i32 << b) {
-            if on & bit != 0 {
-                flags::set_local(self.world, self.e, bit, true);
-            } else if off & bit != 0 {
-                flags::set_local(self.world, self.e, bit, false);
-            }
-        }
-        v.flags = flags::get(self.world, self.e);
-        if v.flags == old {
-            return;
-        }
-        rsf_vehicle::on_flags_changed(self, v, old, v.flags);
-        if full {
-            self.world.entity_mut(self.e).insert(crate::entity::NetworkDirty);
-        } else {
-            crate::entity::net_cache::invalidate(self.world, self.e);
-            let now = flags::get(self.world, self.e);
-            crate::guns::broadcast::send_flags(self.world, self.e, now);
-        }
-    }
 }
 
 impl Env for WorldEnv<'_> {
@@ -202,8 +159,9 @@ impl Env for WorldEnv<'_> {
     }
 
     /// The body is not simulated: a helicopter stays where it was put, on the ground.
+    /// No body: any wheel rests (a prefab without wheels never does).
     fn is_grounded(&mut self, _ent: u64) -> bool {
-        true
+        crate::vehicle::prefab(self.world, self.e).is_some_and(|i| i.fields.vehicle.as_ref().is_some_and(|v| !v.wheel_flags.is_empty()))
     }
 
     fn up_dots(&mut self, _ent: u64) -> (f32, f32) {
@@ -290,6 +248,28 @@ impl Env for WorldEnv<'_> {
         if let Some(p) = self.ent(player) {
             crate::combat::state::mark_hostile_for(self.world, p, 60.0);
         }
+    }
+
+    fn mark_all_mounted_hostile(&mut self, _ent: u64) {
+        for seat in super::car::seats(self.world, self.e) {
+            if let Some(p) = crate::vehicle::mount::mounted_on(self.world, seat) {
+                crate::combat::state::mark_hostile_for(self.world, p, 60.0);
+            }
+        }
+    }
+
+    fn try_fire_attack_rocket(&mut self, _ent: u64, player: u64) -> bool {
+        let (shooter, now) = (self.ent(player), self.time());
+        super::rockets::try_fire_rocket(self.world, self.e, shooter, now)
+    }
+
+    fn attack_rocket_amount(&mut self, _ent: u64) -> i32 {
+        super::rockets::pod_of(self.world, self.e).map_or(0, |(pod, def)| super::rockets::rocket_amount(self.world, pod, &def))
+    }
+
+    fn try_fire_attack_flare(&mut self, _ent: u64) -> bool {
+        let now = self.time();
+        super::rockets::try_fire_flare(self.world, self.e, now)
     }
 
     fn client_rpc_player(&mut self, _ent: u64, name: &'static str, player: u64) {
