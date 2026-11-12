@@ -4,7 +4,7 @@ namespace StandinGen;
 
 /// Fields (as properties), constants, enum members, properties, indexers and events.
 /// Fields of UnityEngine.Object-derived types throw (their state lives in the ECS); fields of every other type
-/// are plain data and become auto-properties.
+/// are plain data and stay fields.
 sealed class DataEmit(Signatures sig, TypeNames tn, TypeSelection sel, ImplIndex impl)
 {
     public void Fields(TypeUnit u)
@@ -36,7 +36,8 @@ sealed class DataEmit(Signatures sig, TypeNames tn, TypeSelection sel, ImplIndex
             var label = $"{u.Label}.{f.Name}";
             var st = f.IsStatic ? " static" : "";
             if (unityObject) u.Add(kind, f.Name, ty, $"public{st} {ty} {name} {{ get {{ throw __rsf.Get(\"{label}\"); }} set {{ throw __rsf.Set(\"{label}\"); }} }}");
-            else u.Add(kind, f.Name, ty, $"public{st} {ty} {name} {{ get; set; }}", "data");
+            // A real field, not an auto-property: plugins pass vanilla fields by ref/out.
+            else u.Add(kind, f.Name, ty, $"public{st} {ty} {name};", "data");
         }
     }
 

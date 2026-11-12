@@ -57,7 +57,9 @@ impl PluginHost {
     pub fn start(s: &Settings) -> Result<(PluginHost, Effects), String> {
         std::fs::create_dir_all(s.root.join("plugins")).map_err(|e| format!("{}: {e}", s.root.display()))?;
         altstack::ensure_large()?;
-        let runtime = hostfxr::Runtime::start(&s.host_dir, HOST_ASSEMBLY)?;
+        // hostfxr and LoadFromAssemblyPath need absolute paths (the default is cwd-relative).
+        let host_dir = std::fs::canonicalize(&s.host_dir).map_err(|e| format!("{}: {e}", s.host_dir.display()))?;
+        let runtime = hostfxr::Runtime::start(&host_dir, HOST_ASSEMBLY)?;
         let init = runtime.function(ENTRY_TYPE, "Init")?;
         // SAFETY: Entry.Init is `[UnmanagedCallersOnly] int Init(HostApi*, ManagedApi*)`.
         let init: InitFn = unsafe { std::mem::transmute::<*mut std::ffi::c_void, InitFn>(init) };
@@ -69,7 +71,7 @@ impl PluginHost {
             return Err(format!("RsfHost.Entry.Init failed ({rc}): ABI {} expected", abi::ABI_VERSION));
         }
         let h = PluginHost { _runtime: runtime, api, _not_send: std::marker::PhantomData };
-        let (root, dir) = (s.root.to_string_lossy(), s.host_dir.to_string_lossy());
+        let (root, dir) = (s.root.to_string_lossy(), host_dir.to_string_lossy());
         let hooks = Hook::ALL.iter().map(|h| h.name()).collect::<Vec<_>>().join("\n");
         let info = s.info.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join("\n");
         let cfg = BootConfig {

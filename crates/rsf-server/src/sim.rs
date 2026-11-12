@@ -168,7 +168,7 @@ impl Sim {
         crate::probe::install(&mut world, &cfg);
         crate::rand::log::install(&mut world, cfg.determ.randlog.as_deref(), cfg.determ.randstack);
         crate::determinism::spawnlog::install(cfg.determ.randlog.as_deref());
-        crate::plugins::install(&mut world, &cfg.plugins, &cfg.hostname);
+        crate::plugins::install(&mut world, &cfg);
         world.insert_resource(cfg);
         world.insert_resource(map);
         crate::occlusion::install(&mut world);

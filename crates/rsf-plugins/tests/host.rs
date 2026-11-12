@@ -20,6 +20,9 @@ namespace Oxide.Plugins
         [ChatCommand("hi")]
         void Hi(BasePlayer player, string command, string[] args) => player.ChatMessage("hello " + player.displayName);
 
+        [ConsoleCommand("rsf.item")]
+        void ItemName(ConsoleSystem.Arg arg) => arg.ReplyWith(ItemManager.FindItemDefinition(arg.GetString(0))?.displayName.english ?? "none");
+
         void OnPlayerConnected(BasePlayer player) => joins++;
 
         object OnPlayerChat(BasePlayer player, string message, ConVar.Chat.ChatChannel channel) =>
@@ -45,7 +48,12 @@ fn boots_oxide_and_runs_a_plugin() -> Result<(), String> {
     let root = std::env::temp_dir().join(format!("rsf-plugins-host-{}", std::process::id()));
     std::fs::create_dir_all(root.join("plugins")).map_err(|e| e.to_string())?;
     std::fs::write(root.join("plugins/RsfProbe.cs"), PLUGIN).map_err(|e| e.to_string())?;
-    let info = vec![("server.port".into(), "28015".into()), ("rsf.build".into(), "26139947".into())];
+    let truth = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../out/truth/26139947");
+    let info = vec![
+        ("server.port".into(), "28015".into()),
+        ("rsf.build".into(), "26139947".into()),
+        ("rsf.truth".into(), truth.to_string_lossy().into_owned()),
+    ];
     let s = Settings { root: root.clone(), host_dir: dir, server_name: "test".into(), info };
     let (mut host, _) = match PluginHost::start(&s) {
         // out/ is shared between worktrees: a host built from another branch's ABI is not ours to test.
@@ -62,6 +70,10 @@ fn boots_oxide_and_runs_a_plugin() -> Result<(), String> {
     let fx = host.console("rsf.ping", &Caller::SERVER).ok_or("rsf.ping not handled")?;
     assert_eq!(fx.replies, vec!["pong 1".to_string()]);
     assert!(host.console("no.such.command", &Caller::SERVER).is_none());
+    if truth.join("items.json").is_file() {
+        let fx = host.console("rsf.item autoturret", &Caller::SERVER).ok_or("rsf.item not handled")?;
+        assert_eq!(fx.replies, vec!["Auto Turret".to_string()]);
+    }
 
     let fx = host.chat("/hi", &alice, 0).ok_or("chat command not taken")?;
     assert_eq!(fx.chat, vec![(alice.user_id, "hello alice".to_string())]);

@@ -31,7 +31,9 @@ sealed class MemberEmit(Signatures sig, ImplIndex impl)
         if (!isExplicit && !Meta.IsIdent(m.Name)) { u.Drop(kind, m.Name, "", "bad name: " + m.Name); return; }
 
         var norm = new List<string>();
-        bool ext = Meta.HasAttr(m, "ExtensionAttribute") && u.Parent == null && u.Def.IsAbstract && u.Def.IsSealed && !u.Def.HasGenericParameters;
+        // Everything is public in the stand-in: a non-public extension would clash with public ones
+        // (Facepunch.Pool.Contains vs UnityEngine.StringEx.Contains), so it stays a plain static.
+        bool ext = m.IsPublic && Meta.HasAttr(m, "ExtensionAttribute") && u.Parent == null && u.Def.IsAbstract && u.Def.IsSealed && !u.Def.HasGenericParameters;
         var ps = sig.Params(m.Parameters, ext, norm);
         var ret = ps == null ? null : sig.Return(m.ReturnType);
         var sigText = $"{ret}({string.Join(", ", norm)})";

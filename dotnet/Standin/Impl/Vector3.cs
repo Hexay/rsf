@@ -27,9 +27,10 @@ namespace UnityEngine
         public static Vector3 positiveInfinity => new(float.PositiveInfinity, float.PositiveInfinity, float.PositiveInfinity);
         public static Vector3 negativeInfinity => new(float.NegativeInfinity, float.NegativeInfinity, float.NegativeInfinity);
 
-        public float sqrMagnitude => x * x + y * y + z * z;
-        public float magnitude => (float)Math.Sqrt(sqrMagnitude);
-        public Vector3 normalized => Normalize(this);
+        // Plugin configs serialize vectors with Newtonsoft: only x, y, z (normalized would loop).
+        [Newtonsoft.Json.JsonIgnore] public float sqrMagnitude => x * x + y * y + z * z;
+        [Newtonsoft.Json.JsonIgnore] public float magnitude => (float)Math.Sqrt(sqrMagnitude);
+        [Newtonsoft.Json.JsonIgnore] public Vector3 normalized => Normalize(this);
 
         public void Set(float newX, float newY, float newZ) { x = newX; y = newY; z = newZ; }
         public void Scale(Vector3 scale) { x *= scale.x; y *= scale.y; z *= scale.z; }

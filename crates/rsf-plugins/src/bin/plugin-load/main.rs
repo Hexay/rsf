@@ -13,8 +13,10 @@ use std::time::{Duration, Instant};
 
 use rsf_plugins::{Caller, PluginHost, SOURCE_CLIENT, Settings};
 
-const CHILD_TIMEOUT: Duration = Duration::from_secs(180);
+const CHILD_TIMEOUT: Duration = Duration::from_secs(120);
 const REPORT_PREFIX: &str = "RSF-LOAD-REPORT ";
+/// Item definitions and the StringPool (run from the repo root, as the task does).
+const TRUTH: &str = "out/truth/26139947";
 
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -71,6 +73,7 @@ fn run_child(host: &Path, file: &str) -> Result<rank::Run, String> {
         }
         if Instant::now() > deadline {
             let _ = child.kill();
+            let _ = child.wait();
             return Err("timeout".into());
         }
         std::thread::sleep(Duration::from_millis(100));
@@ -90,7 +93,9 @@ fn child(host: &Path, file: &str) -> Result<(), String> {
         let name = Path::new(file).file_name().ok_or("bad file")?;
         std::fs::copy(file, root.join("plugins").join(name)).map_err(|e| e.to_string())?;
     }
-    let s = Settings { root: root.clone(), host_dir: host.into(), server_name: "rsf plugin-load".into(), info: vec![] };
+    let truth = std::path::absolute(TRUTH).map_err(|e| e.to_string())?.to_string_lossy().into_owned();
+    let info = vec![("rsf.truth".to_owned(), truth)];
+    let s = Settings { root: root.clone(), host_dir: host.into(), server_name: "rsf plugin-load".into(), info };
     let (mut h, _) = PluginHost::start(&s)?;
     h.server_initialized();
     let who = Caller { user_id: 76561198000000001, user_name: "probe", auth_level: 2, source: SOURCE_CLIENT };
@@ -101,6 +106,11 @@ fn child(host: &Path, file: &str) -> Result<(), String> {
     }
     let report = h.report().ok_or("no report")?;
     println!("{REPORT_PREFIX}{report}");
+    // A plugin's Unload may block; the report is out, so do not let that cost the timeout.
+    std::thread::spawn(|| {
+        std::thread::sleep(Duration::from_secs(10));
+        std::process::exit(0)
+    });
     h.shutdown();
     let _ = std::fs::remove_dir_all(root);
     Ok(())

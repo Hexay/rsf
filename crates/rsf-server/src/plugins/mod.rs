@@ -58,9 +58,22 @@ unsafe impl Send for Plugins {}
 unsafe impl Sync for Plugins {}
 
 /// Registers the host when `rsf.plugins` is set; it boots on the first step.
-pub fn install(world: &mut World, cfg: &PluginConvars, server_name: &str) {
-    let Some(root) = &cfg.dir else { return };
-    let settings = Settings { root: root.clone(), host_dir: cfg.host.clone(), server_name: server_name.to_owned() };
+pub fn install(world: &mut World, cfg: &crate::config::ServerConfig) {
+    let Some(root) = &cfg.plugins.dir else { return };
+    let info = [
+        ("server.hostname", cfg.hostname.clone()),
+        ("server.ip", cfg.bind.ip().to_string()),
+        ("server.port", cfg.bind.port().to_string()),
+        ("server.maxplayers", cfg.max_players.to_string()),
+        ("server.identity", cfg.identity.clone()),
+        ("rsf.truth", absolute(&cfg.truth)),
+    ];
+    let settings = Settings {
+        root: root.clone(),
+        host_dir: cfg.plugins.host.clone(),
+        server_name: cfg.hostname.clone(),
+        info: info.into_iter().map(|(k, v)| (k.to_owned(), v)).collect(),
+    };
     world.insert_resource(Plugins { settings: Some(settings), host: None });
 }
 
@@ -101,22 +114,50 @@ pub fn console(world: &mut World, source: &Source, line: &str) -> Option<String>
     Some(effects::apply(world, fx))
 }
 
-/// A player's `/command` chat line; true when a plugin chat command took it.
-pub fn chat_command(world: &mut World, player: Entity, text: &str) -> bool {
-    if world.get_resource::<Plugins>().is_none_or(|p| p.host.is_none()) {
-        return false;
-    }
-    let Some(p) = world.get::<Player>(player) else { return false };
-    let (user_id, name) = (p.userid, p.name.clone());
-    let auth = p.owner.and_then(|c| crate::conn::connection(world, c)).map_or(0, |c| c.auth_level as i32);
+/// port: the IOnPlayerChat call Oxide patches into ConVar.Chat.sayAs — true when the line must not
+/// be broadcast (a `/command`, or a plugin returned a bool).
+pub fn chat(world: &mut World, player: Entity, text: &str, channel: i32) -> bool {
+    let Some((user_id, name, auth)) = player_identity(world, player) else { return false };
     let who = Caller { user_id, user_name: &name, auth_level: auth, source: rsf_plugins::SOURCE_CLIENT };
-    match with_host(world, |h| h.chat_command(text, &who)).flatten() {
+    match with_host(world, |h| h.chat(text, &who, channel)).flatten() {
         Some(fx) => {
             effects::apply(world, fx);
             true
         }
         None => false,
     }
+}
+
+/// port: the IOnPlayerConnected call at the end of BasePlayer.PlayerInit.
+pub fn player_connected(world: &mut World, player: Entity) {
+    let Some((user_id, name, auth)) = player_identity(world, player) else { return };
+    let addr = world
+        .get::<Player>(player)
+        .and_then(|p| p.owner)
+        .and_then(|c| crate::conn::connection(world, c))
+        .map(|c| c.addr.to_string())
+        .unwrap_or_default();
+    let who = Caller { user_id, user_name: &name, auth_level: auth, source: rsf_plugins::SOURCE_CLIENT };
+    if let Some(fx) = with_host(world, |h| h.player_connected(&who, &addr)) {
+        effects::apply(world, fx);
+    }
+}
+
+/// port: the OnPlayerDisconnected call at the start of BasePlayer.OnDisconnected.
+pub fn player_disconnected(world: &mut World, player: Entity, reason: &str) {
+    let Some((user_id, name, auth)) = player_identity(world, player) else { return };
+    let who = Caller { user_id, user_name: &name, auth_level: auth, source: rsf_plugins::SOURCE_CLIENT };
+    if let Some(fx) = with_host(world, |h| h.player_disconnected(&who, reason)) {
+        effects::apply(world, fx);
+    }
+}
+
+/// (user id, name, auth level) when the host runs and `player` is a player.
+fn player_identity(world: &World, player: Entity) -> Option<(u64, String, i32)> {
+    world.get_resource::<Plugins>()?.host.as_ref()?;
+    let p = world.get::<Player>(player)?;
+    let auth = p.owner.and_then(|c| crate::conn::connection(world, c)).map_or(0, |c| c.auth_level as i32);
+    Some((p.userid, p.name.clone(), auth))
 }
 
 /// OnServerSave.
@@ -134,6 +175,10 @@ pub fn shutdown(world: &mut World) {
     if let Some(mut p) = world.get_resource_mut::<Plugins>() {
         p.host = None;
     }
+}
+
+fn absolute(p: &std::path::Path) -> String {
+    std::path::absolute(p).unwrap_or_else(|_| p.to_owned()).to_string_lossy().into_owned()
 }
 
 fn with_host<R>(world: &mut World, f: impl FnOnce(&mut PluginHost) -> R) -> Option<R> {

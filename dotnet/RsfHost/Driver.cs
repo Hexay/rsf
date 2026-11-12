@@ -35,19 +35,20 @@ static class Driver
         {
             if (key == "rsf.savefile") Rsf.Standin.Bridge.SaveFileName = value;
             else if (key == "rsf.build") Rsf.Standin.Bridge.BuildNumber = value;
+            else if (key == "rsf.truth") TruthData.Load(value);
             else SetConvar(key, value);
         }
     }
 
-    /// `server.hostname` → the stand-in's `ConVar.Server.hostname` (data properties).
+    /// `server.hostname` → the stand-in's `ConVar.Server.hostname` (a data field).
     static void SetConvar(string key, string value)
     {
         var dot = key.IndexOf('.');
         if (dot <= 0) return;
         var typeName = "ConVar." + char.ToUpperInvariant(key[0]) + key[1..dot];
-        var prop = typeof(BasePlayer).Assembly.GetType(typeName)?.GetProperty(key[(dot + 1)..], BindingFlags.Public | BindingFlags.Static);
-        if (prop == null || !prop.CanWrite) { Host.Warn($"no stand-in convar {key}"); return; }
-        try { prop.SetValue(null, Convert.ChangeType(value, prop.PropertyType, System.Globalization.CultureInfo.InvariantCulture)); }
+        var field = typeof(BasePlayer).Assembly.GetType(typeName)?.GetField(key[(dot + 1)..], BindingFlags.Public | BindingFlags.Static);
+        if (field == null) { Host.Warn($"no stand-in convar {key}"); return; }
+        try { field.SetValue(null, Convert.ChangeType(value, field.FieldType, System.Globalization.CultureInfo.InvariantCulture)); }
         catch (Exception e) { Host.Warn($"convar {key}={value}: {e.Message}"); }
     }
 
