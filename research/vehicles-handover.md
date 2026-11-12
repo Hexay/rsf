@@ -10,7 +10,9 @@ design: docs/server/VEHICLES.md § Engines and fuel, § World check. Method list
   vanilla's `AttemptMount` put pl1 on the gunner seat (nearest the eyes), so the engine never
   started: players swapped, rockets and flares added (`rsf.tag rk AttackHelicopterRockets`,
   `rsf.give rk …`); dumps add ` a=GetRocketAmount:rocketsSinceReload:HasFlareAmmo`.
-  `task vehicles3:world`: SCORE3.
+  `task vehicles3:world`: **632/637**. Other world checks unchanged: vehicles 24865/25208,
+  vehicles2 4611/4611, boats 6674/6674, submarine 3137/3137, trains 1937/1937. Gate (selective,
+  ran all 165 regress entries) green at 1e522400, no Regress-Accept needed.
 - The attack heli has no wheels (truth `wheels: []`): never `IsGrounded`, no wheel flags
   (`VehicleFields::wheel_flags`).
 - Attack heli pod ported (`engine/rockets.rs`): rockets, flares, ammo type / reload RPCs; muzzle,
@@ -22,7 +24,9 @@ design: docs/server/VEHICLES.md § Engines and fuel, § World check. Method list
 
 ## Open
 
-- vehicles3 diffs left: LEFT3.
+- vehicles3 diffs left (5): ah throttle f64–65 (ours 0, vanilla −1 before anyone mounts); rocket
+  damage at f362 and f378 and the death at f394 land one frame early on ours — check the
+  projectile's flight/`DelayedImpactDamage` timing against vanilla's ServerProjectile.
 - Attack heli turret (`AttackHelicopterTurret`): `RefreshGunState` (InvokeRandomized 0/0.25/0.05:
   a jitter draw per turret), gunner aim (`ClampEyeAngle`, `RPCRotation`), `TryFireWeapon` (held
   entity `ServerUse`), the gunner's rockets; the pod's `OnItemAddedOrRemoved`. A scenario for the

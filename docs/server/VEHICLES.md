@@ -362,7 +362,10 @@ alternate right first (components.json `AttackHeliRocketMuzzles`, tools/truth `V
 `RPCFlareFired`. `LaunchFlare`'s two `HeliPilotFlare`s are server-only seeker targets (no
 entity): not created. Not ported: the turret (`AttackHelicopterTurret`: `RefreshGunState`
 invoke, aim, `TryFireWeapon`), the gunner's rockets, the pod's `OnItemAddedOrRemoved`
-(`ResetFiringTimes`), `Reserved10` safe zone, gunner input reset.
+(`ResetFiringTimes`), `Reserved10` safe zone, gunner input reset. World check `task
+vehicles3:world` (2026-11-12): **632/637** — left: the riderless throttle at f64–65 (ours 0,
+vanilla −1: the body's resting state) and both rocket hits plus the death one frame early on
+ours (f362/f378/f394: explosion timing vs vanilla's projectile flight).
 HotAirBalloon (`rsf-vehicle` `balloon.rs`, server `engine/boat.rs`): `EngineSwitch` (IsVisible 3;
 `On` = the bit, `ScheduleOff` 60 s later as a late invoke, cancelled when switched off;
 `OnlyOwnerAccessible` not ported), unit-tested only (the tap cannot send the RPC). Not ported:
