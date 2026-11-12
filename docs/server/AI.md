@@ -135,7 +135,7 @@ Pin drop: regress entries with `live_animals = true` run `+rsf.ai.live 1`; only 
 ## Gen1 NPC brains (`crates/rsf-npc`)
 
 Port of `BaseAIBrain` with `UseAIDesign` (HumanNPC: scientists, tunnel/underwater dwellers, bandit
-guards; ScarecrowNPC next). Recon: `research/ai/human-brain-map.md` (think loop, designs, events,
+guards; ScarecrowNPC). Recon: `research/ai/human-brain-map.md` (think loop, designs, events,
 senses, Random sites), `research/ai/human-nav-weapons.md` (navigator, aim/fire, doors, zones).
 Replays still puppet NPCs (docs/server/NPCS.md); no server wiring yet (research/npc-handover.md).
 
@@ -145,10 +145,14 @@ Replays still puppet NPCs (docs/server/NPCS.md); no server wiring yet (research/
 | `BaseAIEvent` + all 27 subclasses (rates, Reset draws, Execute) | `event.rs`, `event_input.rs` |
 | `AIEvents.Tick` (And blocks, first passing trigger wins), `AIMemory` banks | `events.rs`, `memory.rs` |
 | `Think`, `SwitchToState` (both overloads, `OnStateChanged` → Relaxed), aggression timer, blinding | `brain.rs` |
-| ScientistBrain states (Chase, Combat, CombatStationary, Cover, TakeCover, Roam, Dismounted, MoveToVector3, Blinded, KillSelf, MountAPC) + base FollowPath / MoveTowards / NavigateHome / Mounted | `scientist.rs`, `scientist_move.rs`, `base_states.rs` |
+| ScientistBrain states (Chase, Combat, CombatStationary, Cover, TakeCover, Roam, Dismounted, MoveToVector3, Blinded, KillSelf, MountAPC) + base FollowPath / MoveTowards / NavigateHome / Mounted / Flee | `scientist.rs`, `scientist_move.rs`, `base_states.rs` |
+| ScarecrowBrain states (Idle, Chase + beancans, Attack, Roam, BaseFlee) | `scarecrow.rs` |
+| Senses: `AIBrainSenses` Update/AiCaresAbout/known-players LOS, `SimpleAIMemory`, GetNearest* (vanilla's "last in range" bug kept), `HumanNPC.GetBestTarget` — oracle not converged | `senses.rs`, `sense_memory.rs`, `sense_query.rs` |
 
 The engine is two traits: `host::Host` (clock, Random, entity facts, senses, `IAIAttack`) and
-`nav::Nav` (`BaseNavigator`, `HumanPathFinder`, `AIInformationZone` points, HumanNPC actions).
+`nav::Nav` (`BaseNavigator`, `HumanPathFinder`, `AIInformationZone` points, HumanNPC actions),
+plus `nav::FleeNav` (roam/flee positions, stopping distance, the scarecrow's attack side) and
+`senses::SenseHost` (grids, entity facts, sight).
 
 **Oracle** (`cargo test -p rsf-npc --test vectors -- --nocapture`, in `task vectors`;
 `RSF_NPC_VECTORS=<dir>` another capture, `RSF_NPC_ALL=1` every failure): `HumanNPC.ServerThink`
@@ -159,8 +163,13 @@ Gotchas: `AIMemoryBank.Set` / `TimeSinceThreat` read the wall clock (tap `rrt`),
 stamped is checked, not the stamp; after a switch the entered state's fields its entry does not
 write and its events' `ShouldExecute` are leftovers of its last activation (copied from vanilla's
 post). AI scene objects travel as `{iid, pos, r, wait}` (tap `ProbeValue`).
-Checked in: 201/201 thinks (Idle, Roam, TakeCover, FollowPath on scientists, tunnel and underwater
-dwellers); no Combat/Chase/Cover yet (no target passed GetBestTarget). Next: research/npc-handover.md.
+Checked in: `HumanNPC.ServerThink` 404/404 (every scientist/dweller state incl. Combat, Chase,
+Cover, TakeCover), `ScarecrowNPC.ServerThink` 20/20 (Idle/Roam/Chase), `HumanNPC.GetBestTarget`
+2/2. Combat coverage needs targets inside SenseRange and the vision cone: scenario
+`data/scenarios/npc-combat.txt` (tunnel dwellers' stations carry the zones). Senses vectors
+(`AIBrainSenses.*`, `vector/senses.rs`; `this` is the id-less senses node, rsf-vectors
+`Observed::this_node`) are captured (out/vectors/npc4) but not passing yet. Truth `npcs.json`
+(`tools/truth/src/NpcDump.cs`) is written, not run. Next: research/npc-handover.md.
 
 ## Next
 

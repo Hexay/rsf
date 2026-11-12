@@ -22,7 +22,7 @@ and `Combat`, never `Player` (no connection, tick, AntiHack or metabolism).
 | Movement, look, flags, model state, held item, AI signals (`Signal.Attack` swings), strikes on players | pinned: `animal::puppet` (`npcs`), `combat::npc_hits` |
 
 Not wired: AI (the decision layer is ported engine-free in `crates/rsf-npc`, docs/server/AI.md §
-Gen1 NPC brains; senses, navigation, weapons and the server host are not), worn-item condition loss (the
+Gen1 NPC brains: scientist and scarecrow brains, senses; navigation, weapons and the server host are not), worn-item condition loss (the
 snapshots carry vanilla's wear: `snaps`), `HumanNPC` mounting, the NPC's own `Hurt` →
 `Senses.Memory`.
 
