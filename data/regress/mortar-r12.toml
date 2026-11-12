@@ -21,7 +21,7 @@ live_animals = true
 max_differ = 0
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 1676
+max_unequal_probes = 1232
 absent = [
     "ConsoleCommand missing rpc sethostilelength @ -: -",
     "rpc server_switchammoto missing rpc client_receiveaimdir @ mortar.entity: -",
