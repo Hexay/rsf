@@ -80,6 +80,7 @@ pub fn ammo_amounts(world: &World, e: Entity) -> (i32, i32) {
 }
 
 /// port: AttackHelicopterTurret.UpdateAmmoAmounts
+#[crate::probe::hit]
 pub fn update_ammo_amounts(world: &mut World, e: Entity) {
     let (clip, inv) = ammo_amounts(world, e);
     if let Some(mut t) = world.get_mut::<Turret>(e) {
@@ -88,6 +89,7 @@ pub fn update_ammo_amounts(world: &mut World, e: Entity) {
 }
 
 /// port: BaseProjectile.ServerIsReloading
+#[crate::probe::hit]
 pub fn is_reloading(world: &World, e: Entity, w: Entity) -> bool {
     let reload = weapon_fields(world, w).map_or(0.0, |f| f.reload_time);
     world.get::<Turret>(e).and_then(|t| t.reload_at).is_some_and(|at| now(world) < at + reload)
@@ -127,6 +129,7 @@ fn items(world: &World, e: Entity) -> Vec<(u64, bool)> {
 /// neither); one with an entity: `UpdateAttachedWeapon` now if one is pending, again in 0.5 s
 /// (lockstep: on the shared invoke list, which orders it against `RefreshGunState`); then
 /// `UpdateAmmoAmounts`. A poll: every turret, each frame after the Update-phase moves.
+#[crate::probe::hit]
 pub fn poll(world: &mut World) {
     let turrets: Vec<Entity> = crate::entity::net_cached::with_query::<Entity, With<Turret>, _>(world, |q, w| q.iter(w).collect());
     let t = now(world);

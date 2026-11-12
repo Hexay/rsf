@@ -42,6 +42,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 /// moves: an added item zeroes `rocketsSinceReload` and, within a firing interval of the last
 /// rocket or flare, `ResetFiringTimes` (and its RPC); any change `SendNetworkUpdate`. A stack
 /// merged into an existing one adds no item, as in vanilla.
+#[crate::probe::hit]
 pub fn poll(world: &mut World) {
     let pods: Vec<Entity> = crate::entity::net_cached::with_query::<Entity, With<Seen>, _>(world, |q, w| q.iter(w).collect());
     let now = crate::determinism::start::time(world);

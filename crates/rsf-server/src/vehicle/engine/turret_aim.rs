@@ -74,6 +74,7 @@ fn clamp_eye_angle(heli: &[Local], dir: Vec3, pitch: (f32, f32), yaw: (f32, f32)
 }
 
 /// port: Ballistics.GetBulletHitPoint(Ray) — the first hit within 300 m, else 300 m out.
+#[crate::probe::hit]
 fn bullet_hit_point(world: &World, origin: Vec3, dir: Vec3) -> Vec3 {
     let phys = world.resource::<crate::physics::Physics>();
     phys.world.raycast(origin, dir, 300.0, &QueryFilter::mask(BULLET_MASK)).map_or(origin + dir * 300.0, |h| h.point)
