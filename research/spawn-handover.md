@@ -48,4 +48,8 @@ installed in out/truth.)
 - Spawn-group roots get `children::spawn_for_group` (markers + embedded + nested), not
   `spawn_for`: a dwelling's loose templates are its spawn groups', and full `spawn_for` adds
   RHIB/crate extras.
+- `mapentities.json` is NOT in out/truth (2026-11-12): installing it moved 128/156 regress entries,
+  each +32 state≠ "extra sirenlightorange/alarmsound/oil_rig_radiation" (vanilla's window state
+  capture lacks map entities). Fix the state capture/statediff (or skip map entities in windows)
+  before installing; spawngroups.json is installed.
 - A truth dir with old-format `vending.json` silently disables NPC vending installs.
