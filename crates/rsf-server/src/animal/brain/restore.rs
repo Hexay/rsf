@@ -24,6 +24,8 @@ use crate::rand::UnityRandom;
 pub struct Entry {
     pub rec: Tick,
     frames: Vec<(f64, f32)>,
+    /// First recorded after the save: entered at its own time, from its own pose.
+    after: bool,
 }
 
 /// Per net id, the animal's entry still to restore.
@@ -90,13 +92,13 @@ pub fn install(world: &mut World) {
         let Ok(id) = k.parse::<u64>() else { continue };
         let Some(last) = q.iter().rfind(|t| t.tt.is_some_and(|tt| f32::from_bits(tt) <= loaded)) else {
             if let Some(first) = q.iter().find(|t| t.tt.is_some() && t.state.as_deref() != Some("Dead")) {
-                p.after.insert(id, Entry { rec: first.clone(), frames: Vec::new() });
+                p.after.insert(id, Entry { rec: first.clone(), frames: Vec::new(), after: true });
             }
             continue;
         };
         let from = last.tt.map_or(0.0, |tt| f64::from(f32::from_bits(tt)));
         let frames = if c.frames.is_empty() { Vec::new() } else { frames_between(c, from, f64::from(loaded)) };
-        p.before.insert(id, Entry { rec: last.clone(), frames });
+        p.before.insert(id, Entry { rec: last.clone(), frames, after: false });
     }
     tracing::info!("ai restore: {} animals' states before the save, {} first entered after it", p.before.len(), p.after.len());
     world.insert_resource(p);
@@ -114,6 +116,19 @@ pub fn take(world: &mut World, uid: u64, now: f64) -> Due {
         return Due::Wait;
     }
     p.after.remove(&uid).map_or(Due::Run, |e| Due::Enter(Box::new(e)))
+}
+
+/// Vanilla's FSM ticks from an entry over `frames`: the transition forced a tick on the next frame,
+/// then one at the first frame `SLOW_REFRESH` on; when the next one is due. Ours' first tick still
+/// counts from the entry (one dt over the skipped ticks). Without frames, at once.
+fn refresh_phase(entered: f64, frames: &[(f64, f32)]) -> f64 {
+    let mut next = entered;
+    for &(t, _) in frames.iter().filter(|f| f.0 > entered) {
+        if t >= next {
+            next = t + rsf_ai::fsm::SLOW_REFRESH;
+        }
+    }
+    next
 }
 
 /// port: Rust.Ai.Gen2.FSMComponent.SetState (vanilla's entry of `rec.state`, replayed)
@@ -152,9 +167,9 @@ pub(super) fn enter(fsm: &mut Fsm<Host>, h: &mut Host, e: &Entry) {
     h.forced = None;
     h.now = now;
     fsm.last_tick = Some(entered);
-    fsm.next_refresh = entered;
+    fsm.next_refresh = refresh_phase(entered, &e.frames);
     let (Some(a), Some(nav)) = (&mut h.parts.agent, &h.nav) else { return };
-    if !a.following {
+    if !a.following || e.after {
         return;
     }
     if e.frames.is_empty() {

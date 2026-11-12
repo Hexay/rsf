@@ -12,7 +12,6 @@ moderators = [
     76561190000000002,
 ]
 console = false
-live_animals = true
 
 [files]
 "probe.jsonl" = "84f16e79c265d1cb3608a04efbb8ddca4773dc6281a9ea2e35f2cf7e573de556"
@@ -25,7 +24,7 @@ live_animals = true
 "window.sav" = "c452679844cc32a3c5022ad5d7ac1a3d87941298afc80b62b3ed510068e21077"
 
 [expect]
-max_differ = 99
+max_differ = 100
 max_unmapped = 11
 max_kicked = 15
 max_unequal_probes = 0
@@ -161,7 +160,6 @@ absent = [
     "rpc removeselfauthorize missing effect decal_bullet_flesh_entry_01 @ playerboat_privilege: player hurt: # type # health #.# [player #]",
     "rpc switchammoto missing destroy @ homing_missile_launcher.entity: player hurt: # type # health #.# [player #]",
     "rpc rpc_takeclone extra update @ corn.entity: GrowableEntity.RPC_TakeClone: IsVisible(#.#)",
-    "rpc rpc_wantsmount extra rpc signalfromserverex @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: player hurt: # type # health #.# [player #]",
@@ -234,6 +232,7 @@ causes = [
     "rpc rpc_takecloneall missing destroy @ corn.entity: GrowableEntity.RPC_TakeCloneAll: IsVisible(#.#)",
     "rpc rpc_wantsdismount missing destroy @ batteringram.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_wantsdismount missing rpc client_setjustattacked @ slotmachine: player hurt: # type # health # [player #]",
+    "rpc rpc_wantsmount extra rpc signalfromserverex @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing destroy @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc selectedrpsoption extra spawn pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
@@ -257,4 +256,6 @@ accepted = [
     "exact probed NPC hit amounts (DirectionalDamage is whole hp): players live/die as vanilla's, more calls pair; causes shift — let through: cause back: ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
     "growables now grow; restored plants' RunUpdate invoke phase is unpinned (one planttick behind vanilla's pre-window phase) — let through: differ 101>100",
     "growables now grow; restored plants' RunUpdate invoke phase is unpinned (one planttick behind vanilla's pre-window phase) [fix-lockstep] — let through: differ 101>100; cause back: rpc rpc_takeclone extra update @ corn.entity: GrowableEntity.RPC_TakeClone: IsVisible(#.#)",
+    "back on pins (live animals there had no gen2_state records): a Tunnel Dweller-area hit lands in vanilla's next action with pinned animals, as before the live flag (pinned ceiling 100) — let through: differ 100>99; cause back: rpc rpc_wantsmount extra rpc signalfromserverex @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
+    "back on pins: the coordinator's goal (live animals there had no gen2_state records); the pinned number is the replay grid's phase with pin-deadline steps, the live ceiling was set without them (fix-ai9 trial without pin deadlines: mortar 1232 but 48 other entries moved by phase) — let through: state≠ 453>451",
 ]

@@ -44,7 +44,7 @@ Not ported: hearing, food/fire detection, allies; the eye transform's matrix →
   and capped at 1 %. The capture had no players: the LOS/player paths are unchecked.
 - **Window oracle** (`replay aicmp`, § Trace and mid-life restore): ours' live brains against a
   repro window's vanilla state entries (regress `ai5-roam`, `ai5-roam-warm`, `ai6-roam`, `ai7-roam`
-  (first with the senses target `other`); `regress pin … --live`; script
+  (first with the senses target `other`), `ai8-*`, `ai9-bears` (bear deaths); `regress pin … --live`; script
   data/repro/animals.txt; needs this branch's tap, `TAP_BIN=out/tap-bin/<own>`).
 - **Nav oracle** (`cargo test -p rsf-nav --test oracle`): vanilla's `RustNavmesh` calls, recorded
   by tools/tap `NavTap.cs` (`RSF_TAP_NAV=1`). At the det start frame `NavTileTap.cs` saves the
@@ -89,7 +89,7 @@ Without a navmesh the graph waits in `WaitForNavmesh`, as vanilla.
   NoteAttacker, simulated sighting, `AttackedTrans` + forced tick.
 - Death (`brain/death.rs`): `OnDied` keeps the animal and triggers `DeathTrans`; `State_Dead`
   plays its clip and invokes `StartRagdoll` (corpse, `Kill` 0.5 s later). On the dedicated
-  server every captured `State_Dead` (Chicken, Boar, Stag; ai8 hunt probes) has no death
+  server every captured `State_Dead` (all five classes; ai8/ai9 hunt probes) has no death
   `RootMotionData`, so `PlayDeathAnim` ragdolls at once: vanilla's corpse spawns 40–90 ms after
   the last pose (botfarm ai8/r2). The corpse's rigidbody: docs/server/ANIMALS.md.
 - Random: every draw goes through `rand` sites (`Type.Method`, own stream, pins, draw log); the
@@ -117,8 +117,10 @@ Pin drop: regress entries with `live_animals = true` run `+rsf.ai.live 1`; only 
   the entry, and the senses' tick phase (`sense`: `nextRefreshTime`, `LastTickTime`, written by
   HerdTap's re-write at each `rsf.mark`, captures since fix-ai8); a moving agent then walks
   vanilla's recorded frames up to the save (without frames: jumps to the current pose and
-  re-paths, `Agent::relocate`). An animal first recorded after the save (its state then is
-  unknown) waits until that entry and enters it the same way.
+  re-paths, `Agent::relocate`). The FSM's next refresh follows vanilla's ticks over those frames
+  (a forced tick the frame after the entry, then every 0.5 s), else every restored brain shares
+  ours' restore phase. An animal first recorded after the save (its state then is unknown)
+  waits until that entry and enters it from its own pose.
 - Puppets' hidden stretches (`animal::shadow`): a pinned animal no viewer sees yet (no `start`)
   or that left to Limbo follows its `gen2_state` poses, as after its track ends; before, ours
   held it at its first sighting (ai7-roam: wolves stood next to bear 28806 15 s early).
