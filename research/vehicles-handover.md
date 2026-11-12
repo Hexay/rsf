@@ -34,9 +34,8 @@ Status and design: docs/server/VEHICLES.md § Engines and fuel, § World check. 
 
 ## Next (goals 2–3 of the brief)
 
-1. Waterlogged truth: staged copy out/veh6/truth-wl/26139947 (shared truth + out/truth-veh2's
-   components.json). `RSF_REGRESS_TRUTH=$PWD/out/veh6/truth-wl/26139947 task regress`; if nothing
-   moves away from vanilla, keep out/truth/26139947/components.json as `.prev` and copy it in.
+1. Done 2026-11-12: Waterlogged truth installed (regress 156/156 with `RSF_REGRESS_TRUTH`, only
+   "better" moves; `components.json.prev` kept).
 2. Boats/RHIB/sub (RPC_EngineToggle, BoatDecay/WaterVehicleDecay, CheckInvalidBoat, BaseSubmarine
    ~450 lines), trains/workcart (~500), decay + collision damage (Bike.DoCollisionDamage, heli
    DelayedImpactDamage ~350). A boat scenario needs `dy` to float, `weather.ocean_scale 0` and a

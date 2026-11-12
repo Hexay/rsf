@@ -272,8 +272,9 @@ step (vanilla's BoatAI keeps it driven) and a boat spawned mid-window gains `Res
 where vanilla's sends nothing — 5 regress entries gained one extra update each (open).
 Gaps: AttackHelicopter (weapons, gunner), helicopter decay / collision damage, human-powered bikes
 (`HumanFuelSystem`), Bike bunnyhop, `ToggleAutoHover`. Waterlogging uses truth components.json's
-`Waterlogged` point (tools/truth `VehicleDump`), else the vehicle's origin: the shared out/truth
-lacks it until a truth run is installed.
+`Waterlogged` point (tools/truth `VehicleDump`), else the vehicle's origin. Installed in the shared
+out/truth/26139947 on 2026-11-12 (regress 156/156 on it first; the old file is
+components.json.prev).
 
 ## World check (`task vehicles:world`)
 
