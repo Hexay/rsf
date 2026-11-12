@@ -1,7 +1,7 @@
 //! Ours' net-id stream (`det-spawns.jsonl` beside `rsf.randlog`), tools/tap SpawnLog's shape:
 //! `{"ev":"uid","frame","id","site"}` per [`NetIds::take`](crate::entity::NetIds::take) (site =
 //! its caller), `{"ev":"spawn","frame","id","prefab","parent","pos"}` per `Networkable` added,
-//! `{"ev":"kill","frame","id","prefab"}` per one removed. `frame` is the sim frame (boot = 0);
+//! `{"ev":"kill","frame","id","prefab","site"}` per one removed (site = `entity::kill`'s caller). `frame` is the sim frame (boot = 0);
 //! `replay spawndiff` aligns it with vanilla's (docs/net/REPLAY.md § Spawn stream).
 //!
 //! `take` has no world, so events queue in a static and [`flush`] writes them each step.
@@ -19,6 +19,8 @@ use crate::entity::{Networkable, Transform};
 static ON: AtomicBool = AtomicBool::new(false);
 static FRAME: AtomicU64 = AtomicU64::new(0);
 static LOG: Mutex<Option<Log>> = Mutex::new(None);
+/// The running `entity::kill`'s caller: a kill's `site`.
+static KILL_SITE: Mutex<Option<&'static Location<'static>>> = Mutex::new(None);
 
 struct Log {
     w: Box<dyn Write + Send>,
@@ -28,7 +30,7 @@ struct Log {
 enum Ev {
     Uid(u64, &'static Location<'static>),
     Spawn(Entity, u64, u32),
-    Kill(u64, u32),
+    Kill(u64, u32, Option<&'static Location<'static>>),
 }
 
 /// Opens `det-spawns.jsonl` in the randlog's directory when `rsf.randlog` is set.
@@ -71,7 +73,13 @@ pub fn spawned(e: Entity, n: &Networkable) {
 }
 
 pub fn killed(n: &Networkable) {
-    push(Ev::Kill(n.id.0, n.prefab_id));
+    let at = *KILL_SITE.lock().unwrap_or_else(|e| e.into_inner());
+    push(Ev::Kill(n.id.0, n.prefab_id, at));
+}
+
+/// Sets the running kill's caller; the previous one back.
+pub fn kill_site(at: Option<&'static Location<'static>>) -> Option<&'static Location<'static>> {
+    std::mem::replace(&mut *KILL_SITE.lock().unwrap_or_else(|e| e.into_inner()), at)
 }
 
 /// Writes what's queued; a spawn's position and parent are read now (end of its frame).
@@ -92,7 +100,10 @@ pub fn flush(world: &World) {
                     .map_or(0, |n| n.id.0);
                 serde_json::json!({ "ev": "spawn", "frame": frame, "id": id, "prefab": prefab, "parent": parent, "pos": pos })
             }
-            Ev::Kill(id, prefab) => serde_json::json!({ "ev": "kill", "frame": frame, "id": id, "prefab": prefab }),
+            Ev::Kill(id, prefab, at) => {
+                let site = at.map_or_else(String::new, |a| format!("{}:{}", a.file(), a.line()));
+                serde_json::json!({ "ev": "kill", "frame": frame, "id": id, "prefab": prefab, "site": site })
+            }
         };
         _ = writeln!(l.w, "{rec}");
     }

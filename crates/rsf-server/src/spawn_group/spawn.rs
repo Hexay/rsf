@@ -13,6 +13,8 @@ use crate::truth::Prefabs;
 
 /// BaseSpawnPoint.DropToGround's `GetGroundInfo` mask.
 const GROUND_MASK: i32 = 1_235_288_065;
+/// `ai.npc_junkpilespawn_chance`.
+const NPC_JUNKPILE_SPAWN_CHANCE: f32 = 0.07;
 
 fn def(world: &World, i: usize) -> Group {
     world.resource::<SpawnGroups>().live[i].def.clone()
@@ -44,9 +46,13 @@ pub fn spawn_tick(world: &mut World, i: usize) {
 }
 
 #[crate::probe::hit]
-/// port: SpawnGroup.Spawn(int) — a generic point stays taken after `ObjectSpawned`.
+/// port: SpawnGroup.Spawn(int) — a generic point stays taken after `ObjectSpawned`;
+/// JunkpileNPCSpawner's override spawns only within `ai.npc_junkpilespawn_chance`.
 fn spawn(world: &mut World, i: usize, n: i32) {
     let g = def(world, i);
+    if g.use_spawn_chance && rand::value(world, "JunkpileNPCSpawner.Spawn") > NPC_JUNKPILE_SPAWN_CHANCE {
+        return;
+    }
     let alive = world.resource::<SpawnGroups>().live[i].spawned.len() as i32;
     for _ in 0..n.min(g.max_population - alive) {
         let Some(prefab) = get_prefab(world, i) else { continue };

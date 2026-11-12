@@ -78,4 +78,18 @@ impl HeightMap {
         let v = self.normalize(z).clamp(0.0, 1.0);
         TERRAIN_Y + self.height01(u, v) * TERRAIN_HEIGHT
     }
+
+    /// port: TerrainWaterMap.GetHeight(Vector3) over the "water" layer (no DeepSea: inside the map).
+    #[crate::probe::hit]
+    pub fn water_height(&self, x: f32, z: f32) -> f32 {
+        let last = self.res - 1;
+        let (fx, fz) = (self.normalize(x) * last as f32, self.normalize(z) * last as f32);
+        let (x0, z0) = ((fx as i32).clamp(0, last as i32) as usize, (fz as i32).clamp(0, last as i32) as usize);
+        let (x1, z1) = ((x0 + 1).min(last), (z0 + 1).min(last));
+        let h = |x: usize, z: usize| f32::from(self.data[z * self.res + x]) * SHORT_TO_FLOAT;
+        let lerp = |a: f32, b: f32, t: f32| a + (b - a) * t.clamp(0.0, 1.0);
+        let (tx, tz) = (fx - x0 as f32, fz - z0 as f32);
+        let h01 = lerp(lerp(h(x0, z0), h(x1, z0), tx), lerp(h(x0, z1), h(x1, z1), tx), tz);
+        TERRAIN_Y + h01 * TERRAIN_HEIGHT
+    }
 }

@@ -147,6 +147,7 @@ impl SpawnDistribution {
         radius: f32,
         filter: Option<(&SpawnFilter, f32)>,
     ) -> Option<(Vec3, Quat)> {
+        rng.site("SpawnDistribution.Sample");
         for _ in 0..SAMPLE_TRIES {
             let mut x = self.origin.x + node.x as f32 * self.cell.x;
             let mut z = self.origin.z + node.y as f32 * self.cell.z;
