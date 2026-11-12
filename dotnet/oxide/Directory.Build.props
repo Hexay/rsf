@@ -7,7 +7,9 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <!-- Extensions read their version and AssemblyCompany at load (CSharpExtension/RustExtension cctors). -->
+    <Company>Oxide Team and Contributors</Company>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <OxideSrc>$(MSBuildThisFileDirectory)../../out/oxide-src</OxideSrc>
     <StandinDir>$(MSBuildThisFileDirectory)../../out/standin/26139947</StandinDir>

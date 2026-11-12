@@ -9,9 +9,12 @@ public partial class ConsoleSystem
 {
     public static string Run(Option options, string strCommand, params object[] args)
     {
-        Bridge.RunConsole(args.Length == 0 ? strCommand : strCommand + " " + string.Join(" ", Array.ConvertAll(args, Quote)));
+        Bridge.RunConsole(BuildCommand(strCommand, args));
         return "";
     }
+
+    public static string BuildCommand(string strCommand, params object[] args) =>
+        args.Length == 0 ? strCommand : strCommand + " " + string.Join(" ", Array.ConvertAll(args, Quote));
 
     static string Quote(object a) => a?.ToString() is { } s && s.Contains(' ') ? "\"" + s + "\"" : a?.ToString() ?? "";
 

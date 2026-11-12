@@ -97,7 +97,7 @@ fn say_as(world: &mut World, player: Entity, ch: Channel, message: &str) -> bool
         .chars()
         .take(128)
         .collect();
-    if text.starts_with('/') && crate::plugins::chat_command(world, player, &text) {
+    if crate::plugins::chat(world, player, &text, ch as i32) {
         return false;
     }
     if text.is_empty() || text.starts_with('/') || text.starts_with('\\') {

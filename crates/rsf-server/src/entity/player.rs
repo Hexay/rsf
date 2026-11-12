@@ -226,6 +226,7 @@ pub fn player_init(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdent
     }
     crate::craft::crafter::send_to_owner(world, e);
     crate::teams::update::on_player_init(world, e);
+    crate::plugins::player_connected(world, e);
 }
 
 /// port: ServerMgr.SpawnPlayerSleeping — PlayerInit into this user's sleeper (`persist::sleeper`),

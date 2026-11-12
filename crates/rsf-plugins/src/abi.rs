@@ -7,7 +7,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use crate::hooks::{Hook, set_subscribed};
 
-pub const ABI_VERSION: u32 = 1;
+pub const ABI_VERSION: u32 = 2;
 
 /// UTF-8, not NUL-terminated; valid for the duration of the call only.
 #[repr(C)]
@@ -42,6 +42,7 @@ pub struct HostApi {
     pub run_console: extern "C" fn(line: Str),
     pub chat: extern "C" fn(user_id: u64, msg: Str),
     pub hook_subscribed: extern "C" fn(name: Str, on: u8),
+    pub client_command: extern "C" fn(user_id: u64, line: Str),
 }
 
 /// Paths and identity the managed side boots Oxide with.
@@ -54,6 +55,8 @@ pub struct BootConfig {
     pub server_name: Str,
     /// `Hook` names, newline-separated: the hooks whose subscription changes are reported.
     pub hooks: Str,
+    /// `key=value` lines: server convars and build info the stand-in reports (Settings::info).
+    pub info: Str,
 }
 
 /// Who ran a console line or said a chat line.
@@ -65,6 +68,8 @@ pub struct CommandCall {
     pub user_name: Str,
     pub auth_level: i32,
     pub source: i32,
+    /// Chat: vanilla's `ConVar.Chat.ChatChannel`; console: 0.
+    pub channel: i32,
 }
 
 pub const SOURCE_SERVER: i32 = 0;
@@ -73,6 +78,7 @@ pub const SOURCE_CLIENT: i32 = 2;
 
 /// Entry points the managed `Init` fills. Each returns < 0 on a managed exception (already logged).
 #[repr(C)]
+#[derive(Default)]
 pub struct ManagedApi {
     pub boot: Option<unsafe extern "C" fn(*const BootConfig) -> i32>,
     pub frame: Option<unsafe extern "C" fn(now: f64) -> i32>,
@@ -81,7 +87,14 @@ pub struct ManagedApi {
     pub shutdown: Option<unsafe extern "C" fn() -> i32>,
     /// 1 = a plugin handled it, 0 = not a plugin command.
     pub console: Option<unsafe extern "C" fn(*const CommandCall) -> i32>,
+    /// 1 = a plugin (or a chat command) took the line: do not broadcast it.
     pub chat: Option<unsafe extern "C" fn(*const CommandCall) -> i32>,
+    /// `line` = the player's address.
+    pub player_connected: Option<unsafe extern "C" fn(*const CommandCall) -> i32>,
+    /// `line` = the disconnect reason.
+    pub player_disconnected: Option<unsafe extern "C" fn(*const CommandCall) -> i32>,
+    /// Replies one JSON line: loaded plugins, plugin errors, stand-in members hit (`modscan:load`).
+    pub report: Option<unsafe extern "C" fn() -> i32>,
 }
 
 pub type InitFn = unsafe extern "C" fn(*const HostApi, *mut ManagedApi) -> i32;
@@ -93,6 +106,8 @@ pub struct Effects {
     pub console: Vec<String>,
     /// (user id, message); user 0 = everyone.
     pub chat: Vec<(u64, String)>,
+    /// (user id, built command line) to run on that client.
+    pub client_commands: Vec<(u64, String)>,
 }
 
 thread_local! {
@@ -139,6 +154,10 @@ extern "C" fn chat(user_id: u64, msg: Str) {
     guarded(|| OUTBOX.with(|o| o.borrow_mut().chat.push((user_id, arg(msg)))))
 }
 
+extern "C" fn client_command(user_id: u64, line: Str) {
+    guarded(|| OUTBOX.with(|o| o.borrow_mut().client_commands.push((user_id, arg(line)))))
+}
+
 extern "C" fn hook_subscribed(name: Str, on: u8) {
     guarded(|| {
         if let Some(h) = Hook::from_name(&arg(name)) {
@@ -148,5 +167,5 @@ extern "C" fn hook_subscribed(name: Str, on: u8) {
 }
 
 pub fn host_api() -> HostApi {
-    HostApi { abi_version: ABI_VERSION, log, reply, run_console, chat, hook_subscribed }
+    HostApi { abi_version: ABI_VERSION, log, reply, run_console, chat, hook_subscribed, client_command }
 }
