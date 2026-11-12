@@ -114,7 +114,7 @@ pub fn console(world: &mut World, source: &Source, line: &str) -> Option<String>
     Some(effects::apply(world, fx))
 }
 
-/// port: the IOnPlayerChat call Oxide patches into ConVar.Chat.sayAs — true when the line must not
+/// The IOnPlayerChat call Oxide patches into ConVar.Chat.sayAs — true when the line must not
 /// be broadcast (a `/command`, or a plugin returned a bool).
 pub fn chat(world: &mut World, player: Entity, text: &str, channel: i32) -> bool {
     let Some((user_id, name, auth)) = player_identity(world, player) else { return false };
@@ -128,7 +128,7 @@ pub fn chat(world: &mut World, player: Entity, text: &str, channel: i32) -> bool
     }
 }
 
-/// port: the IOnPlayerConnected call at the end of BasePlayer.PlayerInit.
+/// The IOnPlayerConnected call at the end of BasePlayer.PlayerInit.
 pub fn player_connected(world: &mut World, player: Entity) {
     let Some((user_id, name, auth)) = player_identity(world, player) else { return };
     let addr = world
@@ -143,7 +143,7 @@ pub fn player_connected(world: &mut World, player: Entity) {
     }
 }
 
-/// port: the OnPlayerDisconnected call at the start of BasePlayer.OnDisconnected.
+/// The OnPlayerDisconnected call at the start of BasePlayer.OnDisconnected.
 pub fn player_disconnected(world: &mut World, player: Entity, reason: &str) {
     let Some((user_id, name, auth)) = player_identity(world, player) else { return };
     let who = Caller { user_id, user_name: &name, auth_level: auth, source: rsf_plugins::SOURCE_CLIENT };
