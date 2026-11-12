@@ -26,9 +26,14 @@ planter splashes now reachable; § Server: artificial light origin; liquid weapo
 
 Chainsaw engine RPCs/ammo/hit flags (item 4), ResourceGatherItemConfig hotspot bypass in
 `TreeEntity/OreResourceEntity.OnAttacked` (item 5, claim confirmed in the decompile), tea/yield
-modifiers + `CalculateGatherBonus` (item 6). At handover it had no commits yet and was finishing
-its own test/clippy run; check `git -C /srv/agents/work/rf-gatherfarm-tools log origin/master..` and
-its working tree. Expect conflicts with fix-gatherfarm in `entity/invoke.rs`,
+modifiers + `CalculateGatherBonus` (item 6). Done in one commit `e193d20c` (pushed): chainsaw
+(`weapons/chainsaw*.rs`, `truth/chainsaw.rs`; player owners), bypass (`gather/bypass.rs`,
+`truth/gather_items.rs`; Jackhammer `Server_SetEngineStatus`), `PlayerModifiers` (add/remove/tick/
+save/load, `UpdateModifiers` RPC, consumables, `keepteaondeath`) + `gather/yield_bonus.rs`.
+rsf-server tests 507 pass, clippy clean; `hurt-chainsaw-s25` state≠ 143→141 (not `--update`d).
+Deferred: NPC chainsaw, CollectedForCrafting, non-yield modifier effects, softcore gather rate.
+Notes: `data/replay-allow.toml` "rpc updatemodifiers(own)" entry is now stale (ours sends it);
+`entity/held.rs` and `truth/fields.rs` are at 300 lines (split before adding). Expect conflicts with fix-gatherfarm in `entity/invoke.rs`,
 `schedule/invokes.rs`, `persist/rehydrate.rs` (both add held-entity hooks): keep both sides.
 
 ## Next
