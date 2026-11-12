@@ -94,11 +94,11 @@ ModularCarOven. Oracle gotchas: `IsMaterialInput` reads `cookingTemperature` twi
 double; a new item's uid is not compared (`inventory.itemList.*.uid`).
 
 World check (2026-11-12, lockstep, `rsf.give`/`rsf.call StartCooking|StopCooking` via
-`base::oven_scenario`, `replay statediff --show <id>` per tag): slots, amounts, cook times,
-temperatures and flags match on the refinery, BBQ, stove and composter. Byproduct counts and
-output slot order differ on the furnaces and campfire, and the full-output furnace stops one
-step later on ours: these all come from `Random` draws (charcoal rolls; per-site streams, not
-pinned). Other differences: cooked food's spoil timer (`instanceData.dataFloat`, not part of
+`base::oven_scenario`, `replay statediff --show <id>` per tag): slots, cooked amounts, cook
+times, temperatures and flags match on the stove and the composter. Elsewhere only
+`Random`-driven fields differ: byproduct (charcoal) counts, the order in which output slots fill,
+and the step at which the full-output furnace stops. The charcoal rolls run on per-site streams
+and are not pinned, so which ovens they hit changes from run to run. Other differences: cooked food's spoil timer (`instanceData.dataFloat`, not part of
 this port), the stove's `decayEntity`, and the electric furnace, which is unpowered on ours
 (no `rsf.wire`, and no `ElectricFurnaceIO` in rsf-io).
 
