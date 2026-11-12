@@ -59,6 +59,7 @@ pub(super) fn layers(res: usize, topo: impl Fn(usize, usize) -> i32) -> TerrainL
         topology: TopologyMap::new(res, topology).unwrap(),
         biome: BiomeMap::new(res, west(1, 4)).unwrap(),
         splat: SplatMap::new(res, west(4, SPLAT_PLANES)).unwrap(),
+        water: None,
     }
 }
 

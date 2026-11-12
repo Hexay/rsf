@@ -103,6 +103,7 @@ impl Population {
     /// port: DensitySpawnPopulation.TryTakeRandomPrefab — an index into `prefabs`.
     #[crate::probe::hit]
     pub fn try_take_random_prefab(&mut self, ctx: &mut SpawnContext) -> Option<usize> {
+        ctx.rng.site("DensitySpawnPopulation.TryTakeRandomPrefab");
         let mut r = ctx.rng.range_i(0, self.sum_to_spawn);
         for (i, n) in self.num_to_spawn.iter_mut().enumerate() {
             r -= *n;
@@ -167,6 +168,7 @@ impl Population {
             ctx.handler.min_spawns_per_tick,
             ctx.handler.max_spawns_per_tick,
         );
+        ctx.rng.site("SpawnHandler.SpawnRepeating");
         let n = ctx.rng.range_i(n.min(lo), n.min(hi));
         self.fill(ctx, n, false, try_spawn)
     }
@@ -230,6 +232,7 @@ impl Population {
         let mut out = Vec::new();
         while num_to_fill >= self.def.cluster_size_max && budget > 0 && self.sum_to_spawn > 0 {
             let node = self.distribution.sample_node(ctx.rng);
+            ctx.rng.site("DensitySpawnPopulation.SubFill");
             let cluster = ctx
                 .rng
                 .range_i(self.def.cluster_size_min, self.def.cluster_size_max + 1);
