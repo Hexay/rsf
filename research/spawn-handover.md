@@ -49,12 +49,15 @@ tools/locked.sh vanilla tools/determinism-run.sh` (2880 frames: 160 s wall).
 
 - Horse AI motion (`RidableHorse.MovementsUpdate`, `UpdateOnTerrain`) — now the first spawn
   divergence via BoundsCheck. Then MDS kills, then whatever spawndiff shows next.
-- social2-poi-s38 corpse at f785: killed by `item_physics/net_position.rs:83` (ValidBounds on
-  TransformChanged — vanilla would do the same) because ours' player 34185 reaches x=1e30 and
-  dies there (`valid_bounds` at 2.72 s after its join). Vanilla's probe has no
-  UpdatePositionFromTick at 1e30 and its first 34185 corpse is at (-310,16,-300), ours' second
-  death. Find which tick/teleport path lets 1e30 in (AntiHack `should_ignore` for a moderator
-  right after wake?) — decode the conn's PlayerTicks around 2.7 s.
+- social2-poi-s38 corpse at f785 (player 34185 dies at x=1e30, 2.72 s after join): the bot sends
+  a fuzz tick at x=1e30 (tap t=…244.68601) and a normal one 90 µs later (…244.6861). Both pass
+  `UpdatePositionFromTick` in both servers (moderator's 2 s `UsedAdminCheat` window after the
+  first `ShouldIgnore`). Vanilla takes both in one frame, so the 1e30 point is only a
+  TickInterpolator waypoint: FinalizeTick ends at the second tick and its `UpdateEstimatedVelocity`
+  currentPos never leaves (704.9,3.8,-681.5). The replay runs one sim frame per arriving tick, so
+  ours finalizes at 1e30 and ValidBounds kills (correct for a lone tick). The fix belongs in
+  tools/replay frame grouping (same-conn packets µs apart → one frame); it moves every entry, so
+  it needs its own branch + full regress. Same cause as the fix-mount FLYING-bit note.
 - Bigmap (2000/2026) map entities: `out/truth-s10/mapentities.json` (truth run on that world,
   tagged) is not installed; the loader takes one world — add world selection, then a full regress.
 - Validate TODOs: EnvironmentVolumeCheck (no volumes), SpawnableBoundsBlocker, safe zones,
