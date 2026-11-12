@@ -4,6 +4,7 @@
 mod build;
 mod dynamic;
 mod ignores;
+mod margin;
 mod prevent;
 mod query;
 

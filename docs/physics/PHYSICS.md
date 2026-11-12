@@ -125,6 +125,10 @@ Format 04 (`WRLD`/`MATL`) is `colliders4.bin`: readers before it reject it, so 0
   `autoFindMonument` not resolved — oil rigs, underwater labs). `PhysicsWorld::prevent_building
   (&Volume)` lists the ones a volume overlaps; `DeployVolume.Check` (Collide) reads it. 26139947
   map: harbor_2, lighthouse, substation, fishing village and oil rig volumes.
+- **`TerrainMargin` planes.** `PhysicsWorld::from_map` appends the 8 terrain-sized planes ringing
+  the map (layer 16, y = heightmap texel (0,0)) after the library statics (`world/margin.rs`);
+  the built-in Plane mesh isn't in the bundles, so it is a table read from the install's
+  `unity default resources`. Single-sided: rays from below pass, as in Unity.
 - **Unity starting-inside rule.** A ray starting inside a collider, or a sweep starting in overlap,
   does not hit it. The terrain overlaps only where a volume meets its surface (no thickness).
 - **Narrowphase.** Mesh raycasts are the PhysX 4.1 BV4 port (bit-exact; ties on the lower
@@ -294,7 +298,7 @@ Vanilla's dropped items, bags and corpses are PhysX rigidbodies; ours are `item_
 
 - Missing geometry: road meshes come from the scene dump (§ Scene dump). `junkpile_base` belongs
   to the junkpile entities (library, dynamic). Runtime-enabled monument meshes (underwater-lab
-  hatch tubes, oil-rig tubes, harbor barbed wire) and `TerrainMargin` planes are still absent;
+  hatch tubes, oil-rig tubes, harbor barbed wire) are still absent;
   the spike's `scene-diff` lists them (research/physx-spike.md on branch spike-physx).
 - Terrain hits differ by >1 cm on 24 probes: PhysX heightfield cell diagonal and i16 quantisation
   are modelled (diagonal (x,z)–(x+1,z+1)), not transcribed.

@@ -17,7 +17,8 @@ namespace Rsf.Tap
         private static readonly string[] Types =
         {
             "CargoPlane", "SupplyDrop", "SupplySignal", "PatrolHelicopter", "LockedByEntCrate", "HelicopterDebris", "FireBall",
-            "BasePlayer", "TimedExplosive", "FlameExplosive", "BoxStorage", "CargoShip",
+            "BasePlayer", "TimedExplosive", "FlameExplosive", "BoxStorage", "CargoShip", "CH47HelicopterAIController",
+            "HackableLockedCrate",
         };
 
         private static uint Bits(float f) => BitConverter.ToUInt32(BitConverter.GetBytes(f), 0);
@@ -30,13 +31,20 @@ namespace Rsf.Tap
         {
             var n = 0;
             var live = BaseNetworkable.serverEntities.OfType<BaseEntity>()
-                .Where(e => !e.IsDestroyed && (Types.Contains(e.GetType().Name) || ScenarioCargo.IsShipChild(e)))
+                .Where(e => !e.IsDestroyed && (Types.Contains(e.GetType().Name) || ScenarioCargo.IsShipChild(e) || ScenarioCh47.CarrierOf(e) != null))
                 .OrderBy(e => e.net.ID.Value);
             foreach (var e in live)
             {
                 if (ScenarioCargo.IsShipChild(e))
                 {
                     Debug.Log($"[rsf-tap] ev {e.net.ID.Value} {e.GetType().Name} {ScenarioCargo.Line(e)}");
+                    n++;
+                    continue;
+                }
+                var carrier = ScenarioCh47.CarrierOf(e);
+                if (carrier != null)
+                {
+                    Debug.Log($"[rsf-tap] ev {e.net.ID.Value} {e.GetType().Name} {ScenarioCh47.Line(e, carrier)}");
                     n++;
                     continue;
                 }
@@ -64,6 +72,12 @@ namespace Rsf.Tap
                         break;
                     case BoxStorage b:
                         extra = $"0x{Bits(b.health):x8}";
+                        break;
+                    case CH47HelicopterAIController ch:
+                        extra = ScenarioCh47.Extra(ch);
+                        break;
+                    case HackableLockedCrate hc:
+                        extra = ScenarioCh47.Crate(hc);
                         break;
                     case CargoShip s:
                         extra = ScenarioCargo.Extra(s);

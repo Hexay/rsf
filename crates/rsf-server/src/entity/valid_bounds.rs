@@ -41,12 +41,22 @@ pub fn kill_invalid_positions(world: &mut World) {
     let mut out: Vec<Entity> = super::net_cached::with_query::<(Entity, &Transform, &Player), With<PositionDirty>, _>(world, |q, world| {
         q.iter(world).filter(|(_, tf, p)| !inside(size, tf.position) && p.lifestate != life::DEAD).map(|(e, ..)| e).collect()
     });
+    let npcs: Vec<Entity> = super::net_cached::with_query::<(Entity, &Transform, &crate::combat::hurt::Combat), (With<PositionDirty>, With<crate::npc::Npc>), _>(world, |q, world| {
+        q.iter(world).filter(|(_, tf, c)| !inside(size, tf.position) && !c.dead).map(|(e, ..)| e).collect()
+    });
+    out.extend(npcs);
     out.sort_by_key(|&e| world.get::<super::Networkable>(e).map(|n| n.id));
     for e in out {
         let p = world.get::<Transform>(e).map(|t| t.position);
         tracing::debug!("valid_bounds: {:?} at {p:?} is outside the world; dies", world.get::<super::Networkable>(e).map(|n| n.id));
         world.entity_mut(e).remove::<PositionDirty>();
-        crate::combat::wounded::die(world, e, None);
+        if crate::npc::is(world, e) {
+            if crate::combat::hurt::die(world, e) {
+                crate::npc::corpse::on_killed(world, e);
+            }
+        } else {
+            crate::combat::wounded::die(world, e, None);
+        }
     }
 }
 

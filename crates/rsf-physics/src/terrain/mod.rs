@@ -103,6 +103,16 @@ impl Terrain {
             .interpolated_height(self.normalize_x(x), self.normalize_z(z))
     }
 
+    /// port: TerrainHeightMap.GetHeight(int, int) — one heightmap texel, no interpolation.
+    pub fn texel_height(&self, x: i32, z: i32) -> f32 {
+        (self.position.y as f64 + self.h01_at(z * self.res + x) as f64 * SIZE_Y as f64) as f32
+    }
+
+    /// `TerrainMeta.Center.x` (and `.z`): `Position + Size * 0.5`.
+    pub fn center_xz(&self) -> f32 {
+        self.position.x + self.size * 0.5
+    }
+
     /// `TerrainMeta.OutOfBounds` (x/z outside the terrain square).
     pub fn out_of_bounds(&self, x: f32, z: f32) -> bool {
         x < self.position.x

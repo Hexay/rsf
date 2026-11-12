@@ -294,7 +294,7 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
             Some(s) => with_farm(world, |fm, env| rsf_farm::growth::change_state(fm, env, id, s, flag_arg(1), false)).is_some(),
             None => false,
         },
-        _ => crate::events::heli::scenario_call(world, e, method, args) || crate::events::cargo::scenario_call(world, e, method, args),
+        _ => crate::events::heli::scenario_call(world, e, method, args) || crate::events::cargo::scenario_call(world, e, method, args) || crate::events::ch47::scenario_call(world, e, method, args),
     };
     if done { format!("rsf.call {method}") } else { format!("rsf.call: no {method}/{} on {tag}", args.len()) }
 }

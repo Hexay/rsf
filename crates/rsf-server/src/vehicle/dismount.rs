@@ -183,15 +183,14 @@ pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: 
     }
     move_position(world, player, res);
     send_network_update_immediate(world, player);
-    let (Some(conn), Some(id)) = (
+    if let (Some(conn), Some(id)) = (
         world.get::<Player>(player).and_then(|p| p.owner),
         world.get::<Networkable>(player).map(|n| n.id),
-    ) else {
-        return;
-    };
-    client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, FORCE_POSITION_TO, vector_arg(res));
-    let reset = world.resource::<StringPool>().get("ForceResetRotation");
-    rpc_to_group(world, player, reset, Vec::new());
+    ) {
+        client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, FORCE_POSITION_TO, vector_arg(res));
+        let reset = world.resource::<StringPool>().get("ForceResetRotation");
+        rpc_to_group(world, player, reset, Vec::new());
+    }
     update_mount_flags(world, seat);
     world.entity_mut(seat).insert(NetworkDirty);
 }

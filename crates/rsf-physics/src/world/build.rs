@@ -48,6 +48,8 @@ impl PhysicsWorld {
         let before = statics.len();
         library.instantiate_world(crate::library::map_key(map), &mut statics, &mut excludes);
         report.generated = statics.len() - before;
+        // After every library collider, so their static indices don't move.
+        statics.extend(super::margin::terrain_margins(&terrain));
         report.colliders = statics.len();
         let mut world = PhysicsWorld::new(Some(terrain), statics);
         for (i, x) in (0u32..).zip(excludes) {
