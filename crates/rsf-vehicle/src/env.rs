@@ -22,6 +22,10 @@ pub trait Env {
     /// One `FlagsUpdateScope` (network update): sets `on`, clears `off`; on a change the engine's
     /// `OnFlagsChanged` dispatch (`crate::on_flags_changed`).
     fn set_flags(&mut self, v: &mut Vehicle, on: i32, off: i32);
+    /// [`Env::set_flags`] in `SendNetworkUpdate_Flags` mode: an `EntityFlags` message, no snapshot.
+    fn set_flags_only(&mut self, v: &mut Vehicle, on: i32, off: i32) {
+        self.set_flags(v, on, off)
+    }
     fn invoke(&mut self, ent: u64, method: &'static str, delay: f32);
     fn cancel_invoke(&mut self, ent: u64, method: &'static str);
     /// `ClientRPC(RpcTarget.NetworkGroup(name), arg?)`.
@@ -45,6 +49,30 @@ pub trait Env {
     /// `Dot(up, transform.up)` (`IsFlipped`).
     fn up_y(&mut self, _ent: u64) -> f32 {
         unimplemented!("transform.up")
+    }
+    /// `DetermineIfStationary` (a boat's: the body's velocity, else the body asleep; no riders);
+    /// `None`: the `Reserved7` flag stays as it is.
+    fn stationary(&mut self, _ent: u64) -> Option<bool> {
+        None
+    }
+    fn any_mounted(&mut self, _ent: u64) -> bool {
+        unimplemented!("AnyMounted")
+    }
+    /// A submarine's `curSubDepthY` after `UpdateWaterInfo` (water surface over its position).
+    fn sub_depth(&mut self, _ent: u64) -> f32 {
+        unimplemented!("BaseSubmarine.UpdateWaterInfo")
+    }
+    /// `GetTorpedoContainer()?.inventory.HasAmmo(TORPEDO)`; `None`: no container.
+    fn torpedo_ammo(&mut self, _ent: u64) -> Option<bool> {
+        None
+    }
+    /// `buoyancy.submergedFraction > 0.85`; `None`: `Reserved9` stays as it is.
+    fn boat_submerged(&mut self, _ent: u64) -> Option<bool> {
+        None
+    }
+    /// `BaseVehicle.RecentlyPushed` (a push within 1 s).
+    fn recently_pushed(&mut self, _ent: u64) -> bool {
+        false
     }
     /// `TOD_Sky.Instance.IsNight`
     fn is_night(&mut self) -> bool {
@@ -79,6 +107,12 @@ impl Ret for () {
 impl Ret for bool {
     fn ret(&self) -> Option<Value> {
         Some(Value::Bool(*self))
+    }
+}
+
+impl Ret for Option<bool> {
+    fn ret(&self) -> Option<Value> {
+        self.map(Value::Bool)
     }
 }
 

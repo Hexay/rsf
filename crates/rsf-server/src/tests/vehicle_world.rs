@@ -1,20 +1,25 @@
 //! Vehicles world check (docs/server/VEHICLES.md § World check): data/scenarios/vehicles.txt on
 //! ours as vanilla ran it (`event_world::run_scenario`), each `rsf.dumpveh` line compared with
 //! vanilla's `[rsf-tap] veh` line of the same tag (`RSF_VEH_WORLD`, default
-//! out/vectors/vehicles/server.log; `RSF_VEH_SHOW=n` lines per tag). `GetSpeed` is the rigid body's: pinned from vanilla's dumps.
+//! out/vectors/vehicles/server.log; `RSF_VEH_SHOW=n` lines per tag). `GetSpeed` and a boat's
+//! `Reserved7`/`Reserved9` and a submarine's depth are the rigid body's: pinned from vanilla's
+//! dumps.
 //! Driver net ids compare as tags. `task vehicles:world`.
 
 use std::collections::{BTreeMap, HashMap};
 
 use super::event_world::{print_unmatched, run_scenario};
 use super::io_world::log::executed;
-use crate::vehicle::engine::scenario::{Dumps, SpeedPins};
+use crate::vehicle::engine::scenario::{DepthPins, Dumps, FlagPins, SpeedPins};
 
 const OUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out");
 const FIELDS: [&str; 14] =
     ["tag", "type", "flags", "fuel", "pendingFuel", "nextFuelCheckTime", "cachedHasFuel", "throttle", "brake", "health", "driver", "speed", "steer", "engines"];
+const FLAGS: usize = 2;
+const HEALTH: usize = 9;
 const DRIVER: usize = 10;
 const SPEED: usize = 11;
+const ENGINES: usize = 13;
 
 /// Vanilla's dumps: `(frame, lines after "veh ")`; a block closes at its `rsf.dumpveh` reply.
 fn vanilla_dumps(log: &str) -> Vec<(u32, Vec<String>)> {
@@ -62,24 +67,50 @@ fn collision_steps(dir: &std::path::Path, vtags: &HashMap<u64, String>) -> Vec<(
         .collect()
 }
 
+/// A submarine's collision damage (`maxDamageThisTick` from contact impulses: physics) as
+/// `rsf.collide <tag> <tag>` at the frames its dumped health drops by that amount.
+fn sub_damage_steps(want: &[(u32, Vec<String>)]) -> Vec<(u32, String)> {
+    let mut last: HashMap<String, f32> = HashMap::new();
+    let mut out = Vec::new();
+    for (f, lines) in want {
+        for a in lines.iter().map(|l| l.split_whitespace().collect::<Vec<_>>()).filter(|a| a.len() > HEALTH && a[1] == "BaseSubmarine") {
+            let h = f32::from_bits(u32::from_str_radix(a[HEALTH].trim_start_matches("0x"), 16).unwrap_or(0));
+            if let Some(&old) = last.get(a[0])
+                && h < old
+            {
+                out.push((*f, format!("rsf.collide {0} {0} {1}", a[0], (old - h).to_bits())));
+            }
+            last.insert(a[0].to_owned(), h);
+        }
+    }
+    out
+}
+
 #[test]
 #[ignore = "needs out/truth/26139947, the m2 map + colliders and a vanilla vehicles run"]
 fn vehicles_match_vanilla() {
     let path = std::env::var("RSF_VEH_WORLD").unwrap_or_else(|_| format!("{OUT}/vectors/vehicles/server.log"));
     let log = std::fs::read_to_string(&path).expect("vanilla server.log");
     let want = vanilla_dumps(&log);
-    let mut pins = SpeedPins::default();
+    let (mut pins, mut flag_pins, mut depth_pins) = (SpeedPins::default(), FlagPins::default(), DepthPins::default());
     for (f, lines) in &want {
         for a in lines.iter().map(|l| l.split_whitespace().collect::<Vec<_>>()).filter(|a| a.len() > SPEED) {
             let bits = u32::from_str_radix(a[SPEED].trim_start_matches("0x"), 16).unwrap_or(0);
             pins.0.insert((a[0].to_owned(), *f), f32::from_bits(bits));
+            flag_pins.0.insert((a[0].to_owned(), *f), a[FLAGS].parse().unwrap_or(0));
+            if let Some(d) = a.get(ENGINES).and_then(|s| s.strip_prefix("s=")).and_then(|s| s.split(':').nth(4)) {
+                depth_pins.0.insert((a[0].to_owned(), *f), f32::from_bits(u32::from_str_radix(d.trim_start_matches("0x"), 16).unwrap_or(0)));
+            }
         }
     }
     let vtags: HashMap<u64, String> = executed(&log).into_iter().filter_map(|(_, (cmd, id))| Some((id?, cmd.split_whitespace().nth(1)?.to_owned()))).collect();
     let dir = std::path::Path::new(&path).parent().unwrap();
-    let collisions = collision_steps(dir, &vtags);
+    let mut collisions = collision_steps(dir, &vtags);
+    collisions.extend(sub_damage_steps(&want));
     let mut h = run_scenario(&log, dir, |w| {
         w.insert_resource(pins);
+        w.insert_resource(flag_pins);
+        w.insert_resource(depth_pins);
         w.insert_resource(Dumps::default());
         w.resource_mut::<crate::scenario::Scenario>().add_steps(collisions);
         // e.g. the oil rig's puzzle reset: three RHIBs at f128, HasFuel drawers first in order

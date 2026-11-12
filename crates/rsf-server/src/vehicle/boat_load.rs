@@ -1,0 +1,68 @@
+//! A loaded `MotorRowboat`'s `PostServerLoad`: the invalid-boat check one second on (its fuel
+//! tank or storage unit child missing: `ActualDeath` a second later) and a dead boat's corpse
+//! state (`Broken`, `ActualDeath` after `vehicle.boat_corpse_seconds`).
+
+use bevy_ecs::prelude::*;
+use rsf_net::DestroyMode;
+
+use crate::base::flags::{self, BROKEN};
+use crate::entity::invoke::{self, Invoke};
+use crate::entity::saved::Restored;
+use crate::entity::{NetId, NetIndex};
+
+/// `vehicle.boat_corpse_seconds`
+const BOAT_CORPSE_SECONDS: f32 = 300.0;
+
+fn is_boat(world: &World, e: Entity) -> bool {
+    super::prefab(world, e).is_some_and(|i| i.is("MotorRowboat"))
+}
+
+/// port: MotorRowboat.PostServerLoad
+#[crate::probe::hit]
+pub fn post_load(world: &mut World, e: Entity) {
+    if !is_boat(world, e) {
+        return;
+    }
+    invoke::schedule(world, e, Invoke::CheckInvalidBoat, 1.0);
+    if crate::combat::state::health(world, e) <= 0.0 {
+        invoke::schedule(world, e, Invoke::BoatActualDeath, BOAT_CORPSE_SECONDS);
+        // SendNetworkUpdate returns early while the save loads
+        flags::set_local(world, e, BROKEN, true);
+    }
+}
+
+/// port: MotorRowboat.CheckInvalidBoat — a prefab's fuel tank or storage unit gone: the saved
+/// `EntityRef` (`motorBoat.fuelStorageID` / `storageid`) not a live entity; a boat without that
+/// record, not among the children (a deep-sea RHIB's storages need not be its children).
+#[crate::probe::hit]
+pub fn check_invalid_boat(world: &mut World, e: Entity) {
+    // Gotcha: a replay's save is a live server's snapshot (vanilla checked at its own boot); an AI
+    // RHIB's storages are not in it (hurt-fire-s33).
+    let lockstep = world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0);
+    if !lockstep && world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.clocks.frame_origin.is_some()) {
+        return;
+    }
+    let Some(info) = super::prefab(world, e).cloned() else { return };
+    let saved = world.get::<Restored>(e).and_then(|r| r.0.motor_boat.as_deref()).map(|m| (m.fuel_storage_id.0, m.storageid.0));
+    let missing = |world: &mut World, field: &str| {
+        let wants = info.fields.vehicle.as_ref().is_some_and(|v| v.storages.iter().any(|(k, _)| k == field));
+        let id = saved.map(|(fuel, unit)| if field == "fuelStoragePrefab" { fuel } else { unit });
+        wants
+            && match id {
+                Some(id) => !world.resource::<NetIndex>().0.contains_key(&NetId(id)),
+                None => super::loot::child_storage(world, &info, e, field).is_none(),
+            }
+    };
+    let (fuel, unit) = (missing(world, "fuelStoragePrefab"), missing(world, "storageUnitPrefab"));
+    if fuel || unit {
+        let id = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0);
+        tracing::debug!(target: "rsf_server::validate", "Destroying invalid boat {id} {} (fuel {fuel}, storage {unit}, saved {saved:?})", info.path);
+        invoke::schedule(world, e, Invoke::BoatActualDeath, 1.0);
+    }
+}
+
+/// port: MotorRowboat.ActualDeath — `Kill(Gib)`.
+#[crate::probe::hit]
+pub fn actual_death(world: &mut World, e: Entity) {
+    crate::entity::kill::kill_mode(world, e, DestroyMode::GIB);
+}

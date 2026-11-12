@@ -34,6 +34,31 @@ impl WorldEnv<'_> {
         let seat = self.world.get::<Mounted>(p)?.seat;
         (super::car::car_of(self.world, seat) == Some(v)).then(|| (seat, super::car::is_driver_seat(self.world, seat)))
     }
+
+    /// `FlagsUpdateScope.Dispose`: on a change `OnFlagsChanged`, then a snapshot (`full`) or an
+    /// `EntityFlags` message.
+    fn flags_scope(&mut self, v: &mut Vehicle, on: i32, off: i32, full: bool) {
+        let old = flags::get(self.world, self.e);
+        for bit in (0..32).map(|b| 1i32 << b) {
+            if on & bit != 0 {
+                flags::set_local(self.world, self.e, bit, true);
+            } else if off & bit != 0 {
+                flags::set_local(self.world, self.e, bit, false);
+            }
+        }
+        v.flags = flags::get(self.world, self.e);
+        if v.flags == old {
+            return;
+        }
+        rsf_vehicle::on_flags_changed(self, v, old, v.flags);
+        if full {
+            self.world.entity_mut(self.e).insert(crate::entity::NetworkDirty);
+        } else {
+            crate::entity::net_cache::invalidate(self.world, self.e);
+            let now = flags::get(self.world, self.e);
+            crate::guns::broadcast::send_flags(self.world, self.e, now);
+        }
+    }
 }
 
 impl Env for WorldEnv<'_> {
@@ -72,18 +97,11 @@ impl Env for WorldEnv<'_> {
     }
 
     fn set_flags(&mut self, v: &mut Vehicle, on: i32, off: i32) {
-        let old = flags::get(self.world, self.e);
-        for bit in (0..32).map(|b| 1i32 << b) {
-            if on & bit != 0 {
-                flags::set(self.world, self.e, bit, true);
-            } else if off & bit != 0 {
-                flags::set(self.world, self.e, bit, false);
-            }
-        }
-        v.flags = flags::get(self.world, self.e);
-        if v.flags != old {
-            rsf_vehicle::on_flags_changed(self, v, old, v.flags);
-        }
+        self.flags_scope(v, on, off, true);
+    }
+
+    fn set_flags_only(&mut self, v: &mut Vehicle, on: i32, off: i32) {
+        self.flags_scope(v, on, off, false);
     }
 
     fn invoke(&mut self, _ent: u64, method: &'static str, delay: f32) {
@@ -141,6 +159,36 @@ impl Env for WorldEnv<'_> {
     fn up_y(&mut self, _ent: u64) -> f32 {
         let (_, q) = crate::entity::bounds::world_frame(self.world, self.e);
         q.rotate(rsf_physics::v3(0.0, 1.0, 0.0)).y
+    }
+
+    /// The world check's pinned `Reserved7` (velocity is physics); else as it is.
+    fn stationary(&mut self, _ent: u64) -> Option<bool> {
+        super::dump::pinned_flags(self.world, self.e).map(|f| f & flags::RESERVED7 != 0)
+    }
+
+    fn any_mounted(&mut self, _ent: u64) -> bool {
+        super::car::seats(self.world, self.e).into_iter().any(|s| crate::vehicle::mount::mounted_on(self.world, s).is_some())
+    }
+
+    /// The world check's pinned depth; else the flat ocean (level 0, no waves) over the body.
+    fn sub_depth(&mut self, _ent: u64) -> f32 {
+        super::dump::pinned_depth(self.world, self.e).unwrap_or_else(|| -crate::entity::bounds::world_frame(self.world, self.e).0.y)
+    }
+
+    /// The torpedo storage only takes torpedoes: any item is ammo.
+    fn torpedo_ammo(&mut self, _ent: u64) -> Option<bool> {
+        let info = crate::vehicle::prefab(self.world, self.e)?.clone();
+        let s = crate::vehicle::loot::child_storage(self.world, &info, self.e, "torpedoStoragePrefab")?;
+        Some(self.world.get::<LootInventory>(s).is_some_and(|c| c.0.items.iter().any(|i| i.amount > 0)))
+    }
+
+    /// The world check's pinned `Reserved9` (buoyancy is physics); else as it is.
+    fn boat_submerged(&mut self, _ent: u64) -> Option<bool> {
+        super::dump::pinned_flags(self.world, self.e).map(|f| f & flags::RESERVED9 != 0)
+    }
+
+    fn recently_pushed(&mut self, _ent: u64) -> bool {
+        crate::vehicle::push::recently_pushed(self.world, self.e)
     }
 
     fn is_night(&mut self) -> bool {

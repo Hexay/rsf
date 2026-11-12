@@ -1,0 +1,40 @@
+# Boats (docs/server/VEHICLES.md § World check): flat sea (weather.ocean_scale 0) off the south
+# beach, boats spawned at the surface (dy = −terrain height). bt a rowboat: mount, engine on
+# (EngineToggle), forward, steer both ways, reverse (Reserved12), idle, engine off, the driver
+# leaves: the drift (steering past 15 s) and the 75 s cut. rh a RHIB with 2 fuel: target gas
+# easing, the driver leaves with the engine on, it idles on (75 s) until the fuel runs out.
+# Players spawn behind the driver seat (`GetIdealMountPointFor`). `rsf.dumpveh` every frame: the
+# world check (`task boats:world`).
+# Capture: SYSTEM=boats FRAMES=3400 TAP_BIN=out/tap-bin/veh8 RSF_DET_RANDLOG=1
+# VEC_OUT=out/vectors/boats-vec tools/locked.sh vanilla sh tools/vectors-run.sh (then copy the
+# MotorRowboat.* / RHIB.* vectors into data/vectors; the fuel ones' probe set differs)
+1 ai.think false
+1 weather.ocean_scale 0
+32 rsf.spawn bt assets/content/vehicles/boats/rowboat/rowboat.prefab -112 -228 0 2.24
+32 rsf.spawn rh assets/content/vehicles/boats/rhib/rhib.prefab -132 -236 0 2.7
+32 rsf.spawn pl1 assets/prefabs/player/player.prefab -112 -233 0 2.4
+32 rsf.spawn pl2 assets/prefabs/player/player.prefab -132.06 -237 0 2.7
+40 rsf.fuel bt 50
+40 rsf.fuel rh 2
+64 rsf.call bt AttemptMount pl1 False
+64 rsf.call rh AttemptMount pl2 False
+64-3400/1 rsf.dumpveh
+# bt
+70-79/1 rsf.input pl1 -
+80 rsf.call bt EngineToggle True
+90-159/1 rsf.input pl1 FORWARD
+160-199/1 rsf.input pl1 FORWARD|LEFT
+200-239/1 rsf.input pl1 FORWARD|RIGHT
+240-279/1 rsf.input pl1 BACKWARD
+280-399/1 rsf.input pl1 -
+400 rsf.call bt EngineToggle False
+410-449/1 rsf.input pl1 FORWARD
+450 rsf.call pl1 EnsureDismounted
+# rh
+70-79/1 rsf.input pl2 -
+80 rsf.call rh EngineToggle True
+90-139/1 rsf.input pl2 FORWARD
+140-169/1 rsf.input pl2 -
+170-199/1 rsf.input pl2 BACKWARD|LEFT
+200-209/1 rsf.input pl2 -
+210 rsf.call pl2 EnsureDismounted

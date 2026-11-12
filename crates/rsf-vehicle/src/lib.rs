@@ -16,6 +16,7 @@ pub mod math;
 pub mod module_engine;
 pub mod ride;
 pub mod rng;
+pub mod sub;
 pub mod vector;
 
 use env::Env;
@@ -40,6 +41,8 @@ pub enum Kind {
     Rowboat,
     Rhib,
     Balloon,
+    /// `BaseSubmarine` (solo, duo).
+    Submarine,
 }
 
 impl Kind {
@@ -62,6 +65,7 @@ pub struct Vehicle {
     pub ride: ride::Ride,
     pub heli: heli::Heli,
     pub boat: boat::Boat,
+    pub sub: sub::Sub,
 }
 
 /// The owner's `IEngineControllerUser.MeetsEngineRequirements`.
@@ -69,6 +73,7 @@ pub fn meets_engine_requirements(env: &mut dyn Env, v: &Vehicle) -> bool {
     match v.kind {
         Kind::ModularCar => car::meets_engine_requirements(env, v),
         Kind::Heli => heli::meets_engine_requirements(env, v),
+        Kind::Submarine => sub::meets_engine_requirements(env, v),
         _ => ride::meets_engine_requirements(env, v),
     }
 }
@@ -78,6 +83,7 @@ pub fn on_engine_start_failed(env: &mut dyn Env, v: &Vehicle) {
     match v.kind {
         Kind::ModularCar => car::on_engine_start_failed(env, v),
         Kind::Heli => heli::on_engine_start_failed(env, v),
+        Kind::Submarine => sub::on_engine_start_failed(env, v),
         _ => ride::on_engine_start_failed(env, v),
     }
 }
@@ -87,6 +93,7 @@ pub fn on_flags_changed(env: &mut dyn Env, v: &mut Vehicle, old: i32, next: i32)
     match v.kind {
         Kind::ModularCar => car::on_flags_changed(env, v, old, next),
         Kind::Heli => heli::on_flags_changed(env, v),
+        Kind::Submarine => sub::on_flags_changed(env, v, old, next),
         _ => {}
     }
 }
@@ -98,6 +105,7 @@ pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &input::In
         Kind::Heli => heli::player_server_input(env, v, input, player),
         Kind::Rowboat | Kind::Rhib => boat::player_server_input(env, v, input, player),
         Kind::Balloon => {}
+        Kind::Submarine => sub::player_server_input(env, v, input, player),
         _ => ride::player_server_input(env, v, input, player),
     }
 }

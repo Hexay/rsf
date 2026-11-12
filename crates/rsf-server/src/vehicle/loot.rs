@@ -174,7 +174,7 @@ pub fn fuel_storage(world: &mut World, vehicle: Entity) -> Option<Entity> {
 }
 
 /// The vehicle's child spawned from `field`'s prefab (`fuelStorageInstance` and the like).
-fn child_storage(world: &mut World, info: &PrefabInfo, vehicle: Entity, field: &str) -> Option<Entity> {
+pub(super) fn child_storage(world: &mut World, info: &PrefabInfo, vehicle: Entity, field: &str) -> Option<Entity> {
     let want = info.fields.vehicle.as_ref()?.storages.iter().find(|(k, _)| k == field)?.1.clone();
     // A prefab-nested storage is dumped as `Type:name`.
     let name = want.rsplit(':').next().unwrap_or(&want).to_owned();

@@ -272,20 +272,40 @@ driver's `serverInput`; the 1/16 s grid in net id order, descending; the model's
 `Time.time` (`determinism::start::time`). `UpdateClients` sends the live throttle/brake/steer and
 handbrake. A car's health is its chassis item's `condition.max` (`ModularCar.StartHealth`).
 Boats and balloons (`rsf-vehicle` `boat.rs`, no controller): MotorRowboat / RHIB
-`VehicleFixedUpdate` (RHIB gas easing, BaseBoat's input reset while off, the driverless steering
-drift — vanilla's swapped `Clamp` — `SetFlags` in one scope, the fuel burn), `EngineToggle`
-(forced HasFuel; BoatAI's `StartEngine` at SetupInternal and on each tick past 5 s, with
+`VehicleFixedUpdate` (RHIB gas easing around the base call, BaseBoat's input reset while off,
+BaseVehicle's `Reserved7` scope, the driverless steering drift — vanilla's swapped `Clamp` —
+`SetFlags`, the fuel burn), `EngineToggle` (forced HasFuel; `RPC_EngineToggle` from the driver,
+off in a dry dock; BoatAI's `StartEngine` at SetupInternal and on each tick past 5 s, with
 `DriverHeartbeat`), `HotAirBalloon.FixedUpdate` (a MonoBehaviour: after every mountable). The
 fixed-step order is `AllMountables` from the end (newest first), then balloons. A used-up fuel item
 leaves the tank — `OnFuelAddedRemoved` resets the check — only at the 1 s heartbeat's DoRemoves.
-The boat model runs under lockstep only: in replays a loaded deep-sea RHIB loses `On` at the first
-step (vanilla's BoatAI keeps it driven) and a boat spawned mid-window gains `Reserved3` (the drift)
-where vanilla's sends nothing — 5 regress entries gained one extra update each (open). With the
-unsaved `lastHadDriverTime` put at vanilla's `Time.time` 0 (`vanilla_time_zero`: the drift from the
-first step) the same 5 still gain one `update(target)` right after an RPC on a boat (2026-11-12:
-sja3-npcshots-s25 #47 and vehicles4-helispawn-s27 #37 `rpc_wantsmount`, deaths2-carrepel-s31 #133,
-inv5-beartrap-s31 #142 `rpc_wantspush` on a PT boat, decay-vehicles-s20 #28): probe
-`MotorRowboat.SetFlags` there next.
+`SetFlags` is one `SendNetworkUpdate_Flags` scope: an `EntityFlags` message, never a snapshot
+(`Env::set_flags_only`; as a full update it cost 5 regress entries one extra `update(target)` each
+after a mount or push on a boat); `Set` writes at once, so `Reserved2`/`Reserved12` read the new
+`On`; `Reserved8` = `RecentlyPushed` (`push::recently_pushed`). `Reserved7` (`DetermineIfStationary`:
+velocity, riders) and `Reserved9` (`submergedFraction > 0.85`) are physics: kept as they are
+(`Env::stationary`/`boat_submerged` → `None`), pinned in the world check. Boats run in
+replays since 2026-11-12 (`vanilla_time_zero` gives the unsaved `lastHadDriverTime` vanilla's
+`Time.time` 0). A loaded boat's `PostServerLoad` (`boat_load.rs`): `CheckInvalidBoat` after 1 s
+(the saved `fuelStorageID` / `storageid` not live → `ActualDeath` a second later; not in replays:
+a botfarm window's save is a live server's snapshot, and a BoatGroupSpawner RHIB's storages are
+not in it — hurt-fire-s33), a dead one's corpse
+state (`Broken`, `ActualDeath` after `vehicle.boat_corpse_seconds`). Vectors:
+data/vector-probes/boats.toml on data/scenarios/boats.txt (`IsFlipped` unprobed: its calls follow
+the clipping `CheckBox`; the oracle answers upright).
+Submarines (`rsf-vehicle` `sub.rs`; solo and duo, controller with `Reserved1` starting):
+`PlayerServerInput` (up/down, throttle, rudder, fire; a fresh move press starts an engine that is
+off; every input resets `timeSinceLastUsed`), `MeetsEngineRequirements` = AnyMounted,
+`ServerFlagsChanged` (lights `Reserved5` on with `On`), `VehicleFixedUpdate` (BaseVehicle's
+`Reserved7`; nothing while stationary and off; oxygen: refills at the surface, drains below with a
+rider, `oxygenminutes` 10; `CheckEngineState`; the burn `Lerp(idle, max, |throttle|)`; `Reserved6` =
+a torpedo in the torpedo storage; lights off 300 s unused). `curSubDepthY` (water raycast) is the
+engine's: the flat ocean (level 0) over the body, pinned in the world check. `SubmarineUpdate`
+sends the live rudder, packed throttle/`GetUpDownInput` (auto-surface 0.15 past
+`timeUntilAutoSurface`), fuel and oxygen. Not ported: torpedo fire (`TryFireProjectile`,
+`TorpedoFired`/`TorpedoFireFailed`), `LightToggle`, collision damage (`ProcessCollision` impulses),
+the body's forces. Vectors: data/vector-probes/submarine.toml on data/scenarios/submarine.txt (the
+one collision-damage tick dropped from data/vectors: physics).
 Gaps: AttackHelicopter (weapons, gunner), helicopter collision damage (`DelayedImpactDamage`:
 the impact sum is physics and has no ClockTap record yet), human-powered bikes
 (`HumanFuelSystem`), Bike bunnyhop, `ToggleAutoHover`. Waterlogging uses truth components.json's
@@ -310,6 +330,17 @@ steps. 2026-11-12: 15593/21735 (default capture). Left: the heli's wheel flags a
 `SetDefaultInputState` roll/pitch (`IsGrounded`, physics) (`Reserved1–3` vs `Reserved7`), `Reserved7` stationary
 and the snowmobile's `Reserved8` (physics), FinishStartingEngine landing before the f96 dump
 (moving the scenario before invokes broke more than it fixed).
+
+Boats: data/scenarios/boats.txt (flat sea via `weather.ocean_scale 0`, a rowboat and a RHIB
+spawned at the surface off the south beach, driven, toggled, left to drift and cut out; dumps
+add `b=steering:gasPedal:lastHadDriverTime:targetGasPedal`; `Reserved7`/`Reserved9` pinned from
+the next dump), `task boats:world`: 6674/6674 (2026-11-12).
+
+Submarine: data/scenarios/submarine.txt (a solo sub over ~23 m of flat sea: a start without fuel,
+fuelled, started, a dive into the seabed, surfacing, reverse, the driver leaves); dumps add
+`s=_throttle:_upDown:_rudder:_oxygen:curSubDepthY:timeSinceLastUsed`; depth and `Reserved7` pinned
+from the next dump, its collision damage (health drops) replayed as `rsf.collide sb sb`. `task
+sub:world`: 3136/3137 (2026-11-12; left: FinishStartingEngine one dump early, as above).
 
 Physics boundary (kept pinned): WheelCollider / `CarPhysics` drive forces, rigid bodies, buoyancy,
 `ProcessCollision` impulses, `GetSpeed` (the pinned track's velocity on forward). Porting the

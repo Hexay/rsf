@@ -112,7 +112,8 @@ fn is_staged(world: &World, e: Entity) -> bool {
 /// clocks (DecayEntity.Load), a cupboard's recent group members (BuildingPrivlidge.Load), a
 /// resource's saved health (ResourceEntity.Load; a staged one restarts full), health clamped to
 /// the grade's max (BaseCombatEntity.PostServerLoad), a siege gun's first turn
-/// (`vehicle::ballista::post_load`). Then the records go.
+/// (`vehicle::ballista::post_load`), a boat's invalid check (`vehicle::boat_load`). Then the
+/// records go.
 #[crate::probe::hit]
 pub fn post_load(world: &mut World) {
     let mut es: Vec<(u64, Entity)> = world
@@ -161,6 +162,7 @@ pub fn post_load(world: &mut World) {
             }
         }
         crate::vehicle::ballista::post_load(world, e);
+        crate::vehicle::boat_load::post_load(world, e);
     }
     super::sleeper::post_load(world, &sleepers);
 }

@@ -13,6 +13,10 @@ use crate::truth::StringPool;
 #[derive(Component, Debug, Clone, Copy)]
 pub struct LastPush(f32);
 
+/// `BaseVehicle.RecentlyPushed` (a push under 1 s ago).
+pub fn recently_pushed(world: &World, e: Entity) -> bool {
+    world.get::<LastPush>(e).is_some_and(|l| world.resource::<SimTime>().seconds() - l.0 < 1.0)
+}
 
 /// port: BaseVehicle.RPC_WantsPush (MaxDistance 5) — not mounted, not pushed within 1 s,
 /// `CanPushNow` (engine off; a siege weapon not being pulled), a rigidbody of its own (not a car

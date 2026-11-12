@@ -1,0 +1,67 @@
+# Vector probes for boats (docs/net/PROBES.md § Vectors; docs/server/VEHICLES.md § Engines and fuel):
+# MotorRowboat / RHIB driver input, fixed step, flags, engine toggle, with their fuel system.
+# Graph: the boat, its children (seats, fuel tank), the tank through the fuel system. Leaves:
+# HasDriver/IsDriver. `BaseVehicle.IsFlipped` is not probed: besides EngineOnEligible's it runs
+# once per clipping check on a mounted boat (`CheckBox`, physics). data/scenarios/boats.txt drives it. Run:
+# SYSTEM=boats FRAMES=3400 TAP_BIN=out/tap-bin/veh8 RSF_DET_RANDLOG=1 VEC_OUT=out/vectors/boats-vec
+# tools/locked.sh vanilla sh tools/vectors-run.sh.
+
+[[probe]]
+fn = "MotorRowboat.VehicleFixedUpdate"
+state = ["flags", "prefabID", "IsDestroyed", "parentEntity.uid", "children", "lifestate", "_health", "_maxHealth",
+  "fuelSystem.pendingFuel", "fuelSystem.nextFuelCheckTime", "fuelSystem.cachedHasFuel",
+  "fuelSystem.fuelStorageInstance.uid", "inventory.itemList.*.amount", "inventory.itemList.*.info.itemid",
+  "inventory.itemList.*.info.stackable", "inventory.itemList.*.position", "allowedItem.itemid",
+  "allowedItem.stackable", "steering", "gasPedal", "targetGasPedal", "lastHadDriverTime", "fuelPerSec",
+  "timeSinceLastUsedFuel", "healthFraction", "mountPoints.*.isDriver", "mountPoints.*.mountable", "mounted.uid",
+  "_mounted", "timeSinceLastPush", "rigidBody.linearVelocity", "buoyancy.submergedFraction"]
+graph = ["children", "parentEntity.uid", "fuelSystem.fuelStorageInstance.uid", "fuelStorageInstance.uid", "mounted.uid"]
+statics = ["UnityEngine.Time.fixedDeltaTime"]
+clock = true
+rng = true
+invokes = true
+overrides = true
+cap = 10
+
+[[probe]]
+fn = "MotorRowboat.PlayerServerInput"
+like = "MotorRowboat.VehicleFixedUpdate"
+watch = ["inputState.current.buttons", "inputState.previous.buttons", "inputState.current.mouseDelta"]
+overrides = false
+cap = 20
+
+[[probe]]
+fn = "MotorRowboat.EngineToggle"
+like = "MotorRowboat.VehicleFixedUpdate"
+overrides = false
+cap = 100
+
+[[probe]]
+fn = "MotorRowboat.EngineOnEligible"
+like = "MotorRowboat.VehicleFixedUpdate"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "EntityFuelSystem.HasFuel"
+like = "MotorRowboat.VehicleFixedUpdate"
+overrides = false
+ret = true
+cap = 20
+
+[[probe]]
+fn = "EntityFuelSystem.TryUseFuel"
+like = "MotorRowboat.VehicleFixedUpdate"
+overrides = false
+ret = true
+cap = 20
+
+[[probe]]
+fn = "BaseVehicle.HasDriver"
+ret = true
+cap = 0
+
+[[probe]]
+fn = "BaseVehicle.IsDriver"
+ret = true
+cap = 0

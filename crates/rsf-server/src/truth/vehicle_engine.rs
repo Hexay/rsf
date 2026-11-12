@@ -21,6 +21,8 @@ pub struct EngineFields {
     pub fuel_powered: bool,
     /// `Bike.playerDamageThreshold` / `playerDeathThreshold` (a bike; `None` otherwise).
     pub bike_player_damage: Option<(f32, f32)>,
+    /// `BaseSubmarine.timeUntilAutoSurface`
+    pub auto_surface: f32,
 }
 
 fn f(v: &Value, k: &str, d: f32) -> f32 {
@@ -28,7 +30,7 @@ fn f(v: &Value, k: &str, d: f32) -> f32 {
 }
 
 /// `None` unless the prefab is a `GroundVehicle`, `PlayerHelicopter`, `MotorRowboat`,
-/// `HotAirBalloon` or a `VehicleModuleEngine`.
+/// `HotAirBalloon`, `BaseSubmarine` or a `VehicleModuleEngine`.
 pub fn parse(v: &Value, chain: &[String]) -> Option<EngineFields> {
     let is = |t: &str| chain.iter().any(|c| c == t);
     if is("VehicleModuleEngine") {
@@ -54,6 +56,16 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<EngineFields> {
         // no controller: the fuel system and `fuelPerSec` only
         return Some(EngineFields { max_fuel_per_sec: f(v, "fuelPerSec", 0.1), fuel_powered: true, ..Default::default() });
     }
+    if is("BaseSubmarine") {
+        return Some(EngineFields {
+            startup_time: f(v, "engineStartupTime", 0.5),
+            idle_fuel_per_sec: f(v, "idleFuelPerSec", 0.03),
+            max_fuel_per_sec: f(v, "maxFuelPerSec", 0.15),
+            fuel_powered: true,
+            auto_surface: f(v, "timeUntilAutoSurface", 300.0),
+            ..Default::default()
+        });
+    }
     if !is("GroundVehicle") {
         return None;
     }
@@ -66,5 +78,6 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<EngineFields> {
         has_bell: v.get("hasBell").and_then(Value::as_bool).unwrap_or(false),
         fuel_powered: v.get("poweredBy").and_then(Value::as_str).is_none_or(|p| p == "Fuel"),
         bike_player_damage: is("Bike").then(|| (f(v, "playerDamageThreshold", 40.0), f(v, "playerDeathThreshold", 75.0))),
+        auto_surface: 0.0,
     })
 }

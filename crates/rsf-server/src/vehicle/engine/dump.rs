@@ -7,7 +7,7 @@ use bevy_ecs::prelude::*;
 
 use super::Engine;
 use super::car::{ModuleEngine, children};
-use super::scenario::{Dumps, SpeedPins};
+use super::scenario::{DepthPins, Dumps, FlagPins, SpeedPins};
 use super::storage::Loadout;
 use crate::entity::Networkable;
 use crate::loot::LootInventory;
@@ -67,6 +67,11 @@ fn fields(world: &mut World, e: Entity, tag: &str) -> String {
             let gc = cs(h.ground_control);
             format!("h={}:{}:{}:{}:{gc}:{}:{}", b(h.throttle), b(h.roll), b(h.yaw), b(h.pitch), b(h.last_player_input_time), b(h.last_engine_on_time))
         }
+        Some((rsf_vehicle::Kind::Rowboat | rsf_vehicle::Kind::Rhib, _)) => {
+            let bt = model.as_ref().map(|v| v.boat).unwrap_or_default();
+            format!("b={}:{}:{}:{}", b(bt.steering), b(bt.gas_pedal), b(bt.last_had_driver), b(bt.target_gas))
+        }
+        Some((rsf_vehicle::Kind::Submarine, _)) => sub(world, model.as_ref().map(|v| v.sub).unwrap_or_default()),
         _ => "-".into(),
     };
     format!(
@@ -109,15 +114,37 @@ fn engines(world: &mut World, car: Entity) -> String {
     format!("e={}", out.join(";"))
 }
 
+/// `s=throttle:upDown:rudder:oxygen:curSubDepthY:timeSinceLastUsed` (`_upDown`, the field).
+fn sub(world: &World, s: rsf_vehicle::sub::Sub) -> String {
+    let since = crate::determinism::start::time(world) - s.last_used;
+    format!("s={}:{}:{}:{}:{}:{}", b(s.throttle), b(s.up_down), b(s.rudder), b(s.oxygen), b(s.depth), b(since))
+}
+
 fn pinned(world: &World, tag: &str) -> Option<f32> {
     let frame = world.get_resource::<crate::scenario::Scenario>()?.tags().1;
     world.get_resource::<SpeedPins>()?.0.get(&(tag.to_owned(), frame)).copied()
 }
 
+fn tag_of(world: &World, e: Entity) -> Option<String> {
+    let (tags, _) = world.get_resource::<crate::scenario::Scenario>()?.tags();
+    Some(tags.iter().find(|(_, x)| **x == e)?.0.clone())
+}
+
 /// The world check's pinned `GetSpeed` of `e` this frame (by its tag).
 pub fn pinned_speed(world: &World, e: Entity) -> Option<f32> {
     world.get_resource::<SpeedPins>()?;
-    let (tags, _) = world.get_resource::<crate::scenario::Scenario>()?.tags();
-    let tag = tags.iter().find(|(_, x)| **x == e)?.0.clone();
-    pinned(world, &tag)
+    pinned(world, &tag_of(world, e)?)
+}
+
+/// The world check's pinned flags of `e` for a fixed step: the next dump's (the step runs before
+/// the scenario's frame counter moves on).
+pub fn pinned_flags(world: &World, e: Entity) -> Option<i32> {
+    let frame = world.get_resource::<crate::scenario::Scenario>()?.tags().1 + 1;
+    world.get_resource::<FlagPins>()?.0.get(&(tag_of(world, e)?, frame)).copied()
+}
+
+/// The world check's pinned `curSubDepthY` of `e` for a fixed step (as [`pinned_flags`]).
+pub fn pinned_depth(world: &World, e: Entity) -> Option<f32> {
+    let frame = world.get_resource::<crate::scenario::Scenario>()?.tags().1 + 1;
+    world.get_resource::<DepthPins>()?.0.get(&(tag_of(world, e)?, frame)).copied()
 }

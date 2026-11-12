@@ -9,8 +9,8 @@ use rsf_vectors::format::f32_val;
 use rsf_vectors::{Node, Vector};
 use serde_json::{Map, Value};
 
-use super::build::{engine_module, f32_of, i64_of};
-use super::oracle::{VehOracle, module_fields};
+use super::build::{engine_module, f32_of, i64_of, module_fields};
+use super::oracle::VehOracle;
 use crate::engine_storage::{self, Part, PartKind, Storage};
 use crate::module_engine::EngineParts;
 

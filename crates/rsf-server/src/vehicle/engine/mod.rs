@@ -45,16 +45,13 @@ pub fn server_init(world: &mut World, e: Entity) {
         Kind::Rowboat
     } else if info.is("HotAirBalloon") {
         Kind::Balloon
+    } else if info.is("BaseSubmarine") {
+        Kind::Submarine
     } else {
         return;
     };
     let Some(f) = info.fields.vehicle.as_ref().and_then(|v| v.engine).filter(|f| f.fuel_powered) else { return };
     if !kind.has_controller() {
-        // Gotcha: lockstep only — in replays an extra flags update follows a mount/push on a boat
-        // (5 regress entries +1 differ, 2026-11-12; docs/server/VEHICLES.md § Engines and fuel)
-        if !world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0) {
-            return;
-        }
         let boat = rsf_vehicle::boat::Boat { fuel_per_sec: f.max_fuel_per_sec, last_had_driver: vanilla_time_zero(world), ..Default::default() };
         world.entity_mut(e).insert(Engine(Vehicle { id: net.id.0, kind, boat, ..Default::default() }));
         return;
@@ -70,6 +67,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         engine: rsf_vehicle::engine::EngineDef { startup_time: f.startup_time, starting_flag, waterlogged_point: f.waterlogged_point },
         ride: rsf_vehicle::ride::Ride { idle_fuel_per_sec: f.idle_fuel_per_sec, max_fuel_per_sec: f.max_fuel_per_sec, has_bell: f.has_bell, ..Default::default() },
         heli: rsf_vehicle::heli::Heli { fuel_per_sec: f.max_fuel_per_sec, flares: true, last_engine_on_time: now, last_push: now, ..Default::default() },
+        sub: rsf_vehicle::sub::Sub::new(now, f.idle_fuel_per_sec, f.max_fuel_per_sec, f.auto_surface),
         ..Default::default()
     };
     world.entity_mut(e).insert(Engine(v));
@@ -150,7 +148,7 @@ pub fn player_dismounted(world: &mut World, seat: Entity) {
 /// steps (`AllMountables` from the last registered: net id order, descending) for running engines — a
 /// car's modules' fuel burn (`VehicleModuleEngine.VehicleFixedUpdate`) before its own
 /// `CheckEngineState`; a bike's or snowmobile's burn and check (an engine off does nothing there);
-/// a helicopter's and a boat's every step. Then the balloons' own `FixedUpdate` (a MonoBehaviour's:
+/// a helicopter's, a boat's and a submarine's every step. Then the balloons' own `FixedUpdate` (a MonoBehaviour's:
 /// after ServerMgr's, vanilla's census).
 #[crate::probe::hit]
 pub fn fixed_update(world: &mut World) {
@@ -163,7 +161,7 @@ pub fn fixed_update(world: &mut World) {
     due.sort_unstable_by_key(|a| std::cmp::Reverse(a.0));
     let (balloons, mountables): (Vec<_>, Vec<_>) = due.into_iter().partition(|d| d.2 == Kind::Balloon);
     for (_, e, kind) in mountables.into_iter().chain(balloons) {
-        let off = kind.has_controller() && kind != Kind::Heli && world.get::<Engine>(e).is_some_and(|en| rsf_vehicle::engine::state_from(&en.0.engine, flags::get(world, e)) == rsf_vehicle::engine::EngineState::Off);
+        let off = kind.has_controller() && !matches!(kind, Kind::Heli | Kind::Submarine) && world.get::<Engine>(e).is_some_and(|en| rsf_vehicle::engine::state_from(&en.0.engine, flags::get(world, e)) == rsf_vehicle::engine::EngineState::Off);
         if off {
             continue;
         }
@@ -172,6 +170,7 @@ pub fn fixed_update(world: &mut World) {
                 Kind::Heli => return rsf_vehicle::heli::fixed_update(env, v),
                 Kind::Rowboat | Kind::Rhib => return rsf_vehicle::boat::fixed_update(env, v),
                 Kind::Balloon => return rsf_vehicle::boat::balloon_fixed_update(env, v),
+                Kind::Submarine => return rsf_vehicle::sub::fixed_update(env, v),
                 Kind::ModularCar => {}
                 _ => return rsf_vehicle::ride::fixed_update(env, v),
             }
@@ -194,6 +193,15 @@ pub fn driving_inputs(world: &mut World, e: Entity) -> Option<([f32; 3], bool)> 
         Kind::ModularCar => ([car::get_throttle_input(env, &v), car::get_brake_input(env, &v), car::get_steer_input(env, &v)], car::get_handbrake_input(env, &v)),
         _ => ([rsf_vehicle::ride::throttle_input(&v), v.ride.brake, v.ride.steer], false),
     })
+}
+
+/// A submarine's `[RudderInput, ThrottleInput, UpDownInput, Oxygen]` now.
+pub fn sub_inputs(world: &mut World, e: Entity) -> Option<[f32; 4]> {
+    let mut v = world.get::<Engine>(e)?.0.clone();
+    v.flags = flags::get(world, e);
+    let on = rsf_vehicle::engine::state(&v) == rsf_vehicle::engine::EngineState::On;
+    let up_down = rsf_vehicle::sub::up_down_input(&v, crate::determinism::start::time(world));
+    Some([v.sub.rudder, if on { v.sub.throttle } else { 0.0 }, up_down, v.sub.oxygen])
 }
 
 /// The tank's `onItemAddedRemoved` now (an item just added): the model's next `HasFuel` re-checks.
@@ -221,6 +229,22 @@ pub fn fuel_removed(world: &mut World, e: Entity) {
 /// `MotorRowboat.EngineToggle` on `e`; `false` when it has no boat engine.
 pub fn boat_engine_toggle(world: &mut World, e: Entity, wants_on: bool) -> bool {
     with_engine(world, e, |env, v| rsf_vehicle::boat::engine_toggle(env, v, wants_on)).is_some()
+}
+
+/// port: MotorRowboat.RPC_EngineToggle — the driver's wanted state (off in a dry dock: parented)
+/// when it differs from `On`; `false` for another RPC.
+#[crate::probe::hit]
+pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &rsf_net::RpcMessage) -> Result<bool, crate::entity::rpc_server::RpcError> {
+    if msg.name_id != world.resource::<crate::truth::StringPool>().get("RPC_EngineToggle")
+        || !world.get::<Engine>(target).is_some_and(|en| matches!(en.0.kind, Kind::Rowboat | Kind::Rhib))
+    {
+        return Ok(false);
+    }
+    let wants = rsf_net::NetReader::new(&msg.args).bool()? && crate::vehicle::parent_of(world, target).is_none();
+    if super::loot::driver_of(world, target) == Some(player) && wants != flags::has(world, target, flags::ON) {
+        boat_engine_toggle(world, target, wants);
+    }
+    Ok(true)
 }
 
 /// `BoatAI.OnTick`'s heartbeat and engine start on `e`'s boat engine.

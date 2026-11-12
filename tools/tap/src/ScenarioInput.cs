@@ -13,7 +13,7 @@ namespace Rsf.Tap
     /// `rsf.fuel <vehicle> <amount>` — `GetFuelSystem().AddFuel`;
     /// `rsf.dumpveh` — `[rsf-tap] veh <tag> <type> <flags> <fuel> <pendingFuel> <nextFuelCheckTime>
     /// <cachedHasFuel> <throttle> <brake> <health> <driver net id|0> <GetSpeed> <steer> <engines>` (floats
-    /// as bits) per live tagged vehicle; `engines`: [Engines], a helicopter's [Heli].
+    /// as bits) per live tagged vehicle; `engines`: [Engines], a helicopter's [Heli], a boat's [Boat].
     /// </summary>
     internal static class ScenarioInput
     {
@@ -67,7 +67,7 @@ namespace Rsf.Tap
                 var car = v as ModularCar;
                 var steer = car != null ? car.GetSteerInput() : F(v, "_steer") is float st ? st : 0f;
                 Debug.Log($"[rsf-tap] veh {kv.Key} {v.GetType().Name} {(int)v.flags} {amount} {B(pending)} {B(next)} {cached} {B(throttle)} {B(brake)} {B(v.health)} {(v.GetDriver() == null ? 0 : v.GetDriver().net.ID.Value)}"
-                    + $" {B(g != null ? g.GetSpeed() : 0f)} {B(steer)} {(v is PlayerHelicopter h ? Heli(h) : Engines(car))}");
+                    + $" {B(g != null ? g.GetSpeed() : 0f)} {B(steer)} {(v is PlayerHelicopter h ? Heli(h) : v is BaseBoat bb ? Boat(bb) : v is BaseSubmarine sb ? Sub(sb) : Engines(car))}");
                 n++;
             }
             arg.ReplyWith($"rsf.dumpveh {n}");
@@ -79,6 +79,21 @@ namespace Rsf.Tap
             var s = F(h, "currentInputState");
             float G(object o, string n) => F(o, n) is float x ? x : 0f;
             return $"h={B(G(s, "throttle"))}:{B(G(s, "roll"))}:{B(G(s, "yaw"))}:{B(G(s, "pitch"))}:{F(s, "groundControl")}:{B(G(h, "lastPlayerInputTime"))}:{B(G(h, "lastEngineOnTime"))}";
+        }
+
+        /// `b=steering:gasPedal:lastHadDriverTime:targetGasPedal` (absent fields 0).
+        private static string Boat(BaseBoat b)
+        {
+            float G(string n) => F(b, n) is float x ? x : 0f;
+            return $"b={B(b.steering)}:{B(b.gasPedal)}:{B(G("lastHadDriverTime"))}:{B(G("targetGasPedal"))}";
+        }
+
+        /// `s=_throttle:_upDown:_rudder:_oxygen:curSubDepthY:timeSinceLastUsed`.
+        private static string Sub(BaseSubmarine s)
+        {
+            float G(string n) => F(s, n) is float x ? x : 0f;
+            var since = F(s, "timeSinceLastUsed") is TimeSince t ? (float)t : 0f;
+            return $"s={B(G("_throttle"))}:{B(G("_upDown"))}:{B(G("_rudder"))}:{B(G("_oxygen"))}:{B(G("curSubDepthY"))}:{B(since)}";
         }
 
         /// `e=` per engine module `IsUsable:accel:top:economy:overall`, its storage's

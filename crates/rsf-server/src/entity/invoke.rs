@@ -55,6 +55,9 @@ pub enum Invoke {
     Event(crate::events::Timer),
     /// `VehicleEngineController.FinishStartingEngine` (`vehicle::engine`)
     FinishStartingEngine,
+    /// `MotorRowboat.CheckInvalidBoat` / `ActualDeath` (`vehicle::boat_load`)
+    CheckInvalidBoat,
+    BoatActualDeath,
 }
 
 impl Invoke {
