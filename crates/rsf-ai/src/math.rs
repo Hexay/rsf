@@ -78,6 +78,34 @@ pub fn lerp(a: f32, b: f32, t: f32) -> f32 {
     (w(a) + (w(b) - w(a)) * w(clamp01(t))) as f32
 }
 
+/// `Mathf.SmoothDamp`.
+pub fn smooth_damp(current: f32, target: f32, vel: &mut f32, smooth: f32, max_speed: f32, dt: f32) -> f32 {
+    let smooth = smooth.max(0.0001);
+    let n = (2.0 / w(smooth)) as f32;
+    let n2 = (w(n) * w(dt)) as f32;
+    let x = w(n2);
+    let n3 = (1.0 / (1.0 + x + w(0.48f32) * x * x + w(0.235f32) * x * x * x)) as f32;
+    let n5 = (w(max_speed) * w(smooth)) as f32;
+    let value = ((w(current) - w(target)) as f32).clamp(-n5, n5);
+    let goal = target;
+    let target = (w(current) - w(value)) as f32;
+    let n6 = ((w(*vel) + w(n) * w(value)) * w(dt)) as f32;
+    let old = *vel;
+    *vel = ((w(*vel) - w(n) * w(n6)) * w(n3)) as f32;
+    let mut out = (w(target) + (w(value) + w(n6)) * w(n3)) as f32;
+    if (w(goal) - w(current) > 0.0) == (out > goal) {
+        out = goal;
+        *vel = if dt != 0.0 { ((w(out) - w(goal)) / w(dt)) as f32 } else { old };
+    }
+    out
+}
+
+/// `Vector3 ==` (approximate: squared distance below 1e-10).
+pub fn approx_eq(a: V3, b: V3) -> bool {
+    let d = sub(a, b);
+    ((w(d[0]) * w(d[0]) + w(d[1]) * w(d[1]) + w(d[2]) * w(d[2])) as f32) < 9.999_999_4e-11
+}
+
 /// `Mathx.RemapValClamped`.
 pub fn remap_clamped(v: f32, a: f32, b: f32, c: f32, d: f32) -> f32 {
     if a == b {

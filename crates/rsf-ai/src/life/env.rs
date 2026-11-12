@@ -1,97 +1,40 @@
-//! The oracle's [`AnimalEnv`]: a ported state body's engine leaves answered from the records
-//! nested in vanilla's call of that body, in order. Every answer is tallied (the count of what
-//! the oracle still takes from vanilla instead of computing); a leaf ours calls that vanilla
-//! didn't, or with other arguments, fails the life.
-
-use std::collections::BTreeMap;
+//! The oracle's [`AnimalEnv`]: a ported state body's engine leaves, from the records nested in
+//! vanilla's call of that body, in order. With a navmesh at hand ([`super::loco`]) the agent and
+//! navmesh leaves are ours and the records only confirm them; the rest are answered from the
+//! records and tallied. A leaf ours calls that vanilla didn't, or with other arguments, fails the
+//! life.
 
 use serde_json::Value;
 
-use super::facts;
 use super::record::{Rec, f32_hex, subtree_end, v3};
+use super::state::EnvState;
+use crate::agent::DestParams;
+use crate::agent::burst::Quat;
 use crate::animal::env::{AnimalEnv, Gait, MontageId};
 use crate::math::V3;
-use crate::montage::{Clip, Montage};
+use crate::montage::Clip;
 use crate::rng::UnityRandom;
-use crate::senses::{Facts, Senses};
-
-/// A montage ours started: its clock and the next frame its `PlayServerTick` steps.
-#[derive(Debug, Clone)]
-pub struct Clock {
-    pub m: Montage,
-    pub next_frame: u64,
-}
-
-/// The oracle state that outlives one call: Random, time, montage clocks, tallies.
-#[derive(Debug, Default)]
-pub struct EnvState {
-    pub rng: UnityRandom,
-    pub now: f64,
-    pub frame: u64,
-    /// `Time.deltaTime` (the deterministic capture's fixed frame).
-    pub dt: f32,
-    pub montages: Vec<Clock>,
-    pub senses: Senses,
-    pub bite_due: Option<f64>,
-    pub tally: BTreeMap<String, usize>,
-    /// What ours computed and vanilla's record confirmed, by kind.
-    pub checked: BTreeMap<String, usize>,
-    pub err: Option<String>,
-}
-
-impl EnvState {
-    pub fn answer(&mut self, what: &str) {
-        *self.tally.entry(what.into()).or_default() += 1;
-    }
-
-    pub fn checked(&mut self, what: &str) {
-        *self.checked.entry(what.into()).or_default() += 1;
-    }
-
-    pub fn fail(&mut self, msg: String) {
-        self.err.get_or_insert(msg);
-    }
-
-    /// `Senses.FindTarget` = `CanTarget(Target)`, vanilla's call `r` giving the target's facts;
-    /// ours' CanTarget must agree with its result.
-    pub fn find_target(&mut self, r: Option<&Rec>) -> Option<Facts> {
-        let Some(r) = r else {
-            self.fail("ours called SenseComponent.CanTarget, vanilla did not".into());
-            return None;
-        };
-        let f = facts::facts(r);
-        if f.as_ref().map(|f| f.id) != self.senses.target {
-            self.fail(format!("CanTarget #{} on {:?}, ours' target {:?}", r.seq, f.as_ref().map(|f| f.id), self.senses.target));
-        }
-        let ours = self.senses.find_target(f.as_ref(), self.now).is_some();
-        self.checked("senses:CanTarget");
-        if Some(ours) != r.ret().and_then(Value::as_bool) {
-            self.fail(format!("CanTarget #{}: ours {ours}", r.seq));
-        }
-        f.filter(|_| ours)
-    }
-}
 
 pub struct RecEnv<'a, 's> {
     recs: &'a [Rec],
     cur: usize,
     end: usize,
-    call: &'a Rec,
-    pub st: &'s mut EnvState,
+    pub(super) call: &'a Rec,
+    pub st: &'s mut EnvState<'a>,
 }
 
-fn bits(a: V3) -> [u32; 3] {
+pub(super) fn bits(a: V3) -> [u32; 3] {
     a.map(f32::to_bits)
 }
 
 impl<'a, 's> RecEnv<'a, 's> {
     /// The body of `recs[i]` (its nested records).
-    pub fn new(recs: &'a [Rec], i: usize, st: &'s mut EnvState) -> Self {
+    pub fn new(recs: &'a [Rec], i: usize, st: &'s mut EnvState<'a>) -> Self {
         Self { recs, cur: i + 1, end: subtree_end(recs, i), call: &recs[i], st }
     }
 
     /// The next nested record of `suffix` matching `pred`, its own subtree skipped.
-    fn find(&mut self, suffix: &str, pred: impl Fn(&Rec) -> bool) -> Option<&'a Rec> {
+    pub(super) fn find(&mut self, suffix: &str, pred: impl Fn(&Rec) -> bool) -> Option<&'a Rec> {
         let recs = self.recs;
         let i = (self.cur..self.end).find(|&i| recs[i].f.ends_with(suffix) && pred(&recs[i]))?;
         self.cur = subtree_end(recs, i);
@@ -99,7 +42,7 @@ impl<'a, 's> RecEnv<'a, 's> {
     }
 
     /// `find`, tallied; vanilla not calling it fails the life.
-    fn leaf(&mut self, suffix: &str, pred: impl Fn(&Rec) -> bool) -> Option<&'a Rec> {
+    pub(super) fn leaf(&mut self, suffix: &str, pred: impl Fn(&Rec) -> bool) -> Option<&'a Rec> {
         let r = self.find(suffix, pred);
         match r {
             Some(_) => self.st.answer(&format!("leaf:{suffix}")),
@@ -108,24 +51,34 @@ impl<'a, 's> RecEnv<'a, 's> {
         r
     }
 
-    fn ret_bool(r: Option<&Rec>) -> bool {
+    /// `find` for a call ours computes: vanilla not making it fails the life.
+    pub(super) fn ours(&mut self, suffix: &str, pred: impl Fn(&Rec) -> bool) -> Option<&'a Rec> {
+        let r = self.find(suffix, pred);
+        if r.is_none() {
+            self.st.fail(format!("ours called {suffix} in {}, vanilla did not", self.call.f));
+        }
+        r
+    }
+
+    pub(super) fn ret_bool(r: Option<&Rec>) -> bool {
         r.and_then(|r| r.ret()?.as_bool()).unwrap_or(false)
     }
 
-    fn check(&mut self, ok: bool, what: &str) {
+    pub(super) fn check(&mut self, ok: bool, what: &str) {
         self.st.checked(what);
         if !ok {
-            self.st.fail(format!("{what} differs in {}", self.call.f));
+            self.st.fail(format!("{what} differs in {} #{}", self.call.f, self.call.seq));
         }
     }
 
     /// The nested record of `suffix`, without moving the cursor.
-    fn peek(&self, suffix: &str) -> Option<&'a Rec> {
+    pub(super) fn peek(&self, suffix: &str) -> Option<&'a Rec> {
         self.recs[self.cur..self.end].iter().find(|r| r.f.ends_with(suffix))
     }
 
-    fn clock(&mut self, id: MontageId) -> Option<&mut Clock> {
-        self.st.montages.get_mut(id as usize)
+    /// `Time.time`.
+    pub(super) fn time(&self) -> f32 {
+        self.st.now as f32
     }
 }
 
@@ -139,7 +92,10 @@ impl AnimalEnv for RecEnv<'_, '_> {
     }
 
     fn position(&mut self) -> V3 {
-        self.call.pre_v3("Owner.transform.position").unwrap_or_default()
+        let theirs = self.call.pre_v3("Owner.transform.position").unwrap_or_default();
+        let Some(ours) = self.st.loco.as_ref().map(|l| l.agent.position) else { return theirs };
+        self.check(bits(ours) == bits(theirs), "agent: Owner.transform.position");
+        ours
     }
 
     fn roam_reset(&mut self) {
@@ -147,22 +103,14 @@ impl AnimalEnv for RecEnv<'_, '_> {
     }
 
     fn nav_position(&mut self) -> V3 {
-        self.call.pre_v3("Agent.nextPosition.Value").unwrap_or_default()
+        let theirs = self.call.pre_v3("Agent.nextPosition.Value").unwrap_or_default();
+        let Some(ours) = self.st.loco.as_ref().map(|l| l.agent.next_position()) else { return theirs };
+        self.check(bits(ours) == bits(theirs), "agent: nextPosition");
+        ours
     }
 
     fn donut_points(&mut self, center: V3, max_radius: f32, min_radius: f32, angle: f32, count: i32) -> Option<Vec<V3>> {
-        let r = self.leaf(".FindDonutPointsInCircle", |_| true)?;
-        let f = |k: &str| r.v.get(k).and_then(f32_hex).map(f32::to_bits);
-        let same = r.v_v3("center").map(bits) == Some(bits(center))
-            && f("maxRadius") == Some(max_radius.to_bits())
-            && f("minRadius") == Some(min_radius.to_bits())
-            && f("angleOffset") == Some(angle.to_bits())
-            && r.v.get("count").and_then(Value::as_i64) == Some(i64::from(count));
-        self.check(same, "FindDonutPointsInCircle's arguments");
-        if !Self::ret_bool(Some(r)) {
-            return None;
-        }
-        Some(r.v.get("points")?.as_array()?.iter().filter_map(v3).collect())
+        self.loco_donut(center, max_radius, min_radius, angle, count)
     }
 
     fn shuffled(&mut self, _points: Vec<V3>) -> Option<Vec<V3>> {
@@ -181,12 +129,14 @@ impl AnimalEnv for RecEnv<'_, '_> {
         0.0
     }
 
-    fn sample_position(&mut self, _p: V3, _max_distance: f32) -> Option<V3> {
-        let r = self.leaf(".SamplePositionPoly", |_| true)?;
-        Self::ret_bool(Some(r)).then(|| r.v_v3("hit")).flatten()
+    fn sample_position(&mut self, p: V3, max_distance: f32) -> Option<V3> {
+        self.loco_sample(p, max_distance)
     }
 
     fn can_swim(&mut self) -> bool {
+        if let Some(l) = &self.st.loco {
+            return l.agent.p.can_swim;
+        }
         let r = self.peek(".TrySetRoamDestination").or(self.recs[..self.cur].iter().rev().find(|r| r.f.ends_with(".TrySetRoamDestination")));
         r.and_then(|r| r.pre.get("Agent.canSwim")?.as_bool()).unwrap_or(false)
     }
@@ -197,14 +147,8 @@ impl AnimalEnv for RecEnv<'_, '_> {
         Self::ret_bool(r)
     }
 
-    fn set_destination(&mut self, p: V3, auto_braking: bool) -> bool {
-        let r = self.leaf(".SetDestinationWithParams", |r| r.v.contains_key("targetPositionNS.Value"));
-        let same = r.is_some_and(|r| {
-            r.v_v3("targetPositionNS.Value").map(bits) == Some(bits(p))
-                && r.v.get("autoBraking").and_then(Value::as_bool) == Some(auto_braking)
-        });
-        self.check(same, "SetDestinationWithParams' arguments");
-        Self::ret_bool(r)
+    fn set_destination(&mut self, p: V3, auto_braking: bool, d: DestParams) -> bool {
+        self.loco_destination(p, auto_braking, d)
     }
 
     fn set_speed_ratio(&mut self, ratio: f32, min: Gait, max: Gait) {
@@ -215,48 +159,77 @@ impl AnimalEnv for RecEnv<'_, '_> {
                 && r.v.get("maxSpeed").and_then(Value::as_i64) == Some(i64::from(max))
         });
         self.check(same, "SetSpeedRatio's arguments");
+        if let Some(l) = &mut self.st.loco {
+            l.agent.set_speed_ratio(ratio, min, max);
+        }
     }
 
     fn has_path(&mut self) -> bool {
-        self.st.answer("leaf:hasPath");
-        self.call.pre.get("Agent.hasPath").and_then(Value::as_bool).unwrap_or(false)
-    }
-
-    fn reset_path(&mut self) {}
-
-    fn play_montage(&mut self, clip: &Clip, speed: f32, pause_agent: bool) -> MontageId {
-        let r = self.find(".PlayServerAndTakeFromPool", |_| true);
-        let same = r.is_some_and(|r| {
-            r.v.get("data.length").and_then(f32_hex).map(f32::to_bits) == Some(clip.length.to_bits())
-                && r.v.get("playbackSpeed").and_then(f32_hex).map(f32::to_bits) == Some(speed.to_bits())
-                && r.v.get("pauseAgent").and_then(Value::as_bool) == Some(pause_agent)
-        });
-        self.check(same, "the montage played");
-        // PlayServer stops whatever the player was playing
-        for c in &mut self.st.montages {
-            c.m.playing = false;
-        }
-        self.st.montages.push(Clock { m: Montage::start(clip.length, speed), next_frame: self.st.frame });
-        (self.st.montages.len() - 1) as MontageId
-    }
-
-    fn montage_playing(&mut self, id: MontageId) -> bool {
-        let (frame, dt) = (self.st.frame, self.st.dt);
-        let Some(c) = self.clock(id) else { return false };
-        while c.next_frame < frame {
-            c.m.tick(dt);
-            c.next_frame += 1;
-        }
-        let ours = c.m.playing;
-        if let Some(t) = self.call.pre.get("animState.isPlaying").and_then(Value::as_bool) {
-            self.check(t == ours, "montage isPlaying");
-        }
+        let theirs = self.call.pre.get("Agent.hasPath").and_then(Value::as_bool).unwrap_or(false);
+        let Some(ours) = self.st.loco.as_ref().map(|l| l.agent.following) else {
+            self.st.answer("leaf:hasPath");
+            return theirs;
+        };
+        self.check(ours == theirs, "agent: hasPath");
         ours
     }
 
+    fn reset_path(&mut self) {
+        if let Some(l) = &mut self.st.loco {
+            l.agent.reset_path();
+        } else if let Some(c) = &mut self.st.corpse {
+            // the dying state's exit, after OnDied dropped the agent: `_desiredSpeed = 0`
+            c.speed = 0.0;
+        }
+    }
+
+    fn play_montage(&mut self, clip: &Clip, speed: f32, pause_agent: bool) -> MontageId {
+        self.rec_play_montage(clip, speed, pause_agent)
+    }
+
+    fn montage_playing(&mut self, id: MontageId) -> bool {
+        self.rec_montage_playing(id)
+    }
+
     fn stop_montage(&mut self, id: MontageId, _interrupt: bool) {
-        if let Some(c) = self.clock(id) {
-            c.m.playing = false;
+        self.rec_stop_montage(id);
+    }
+
+    fn play_root_motion(&mut self, clip: &Clip) -> MontageId {
+        self.rec_play_root_motion(clip.length)
+    }
+
+    fn death_hit(&mut self) -> Option<V3> {
+        self.rec_death_hit()
+    }
+
+    fn agent_speed(&mut self) -> f32 {
+        self.rec_agent_speed()
+    }
+
+    fn gait_speed(&mut self, gait: Gait) -> f32 {
+        self.rec_gait_speed(gait)
+    }
+
+    fn forward(&mut self) -> V3 {
+        self.rec_forward()
+    }
+
+    fn swimming(&mut self) -> bool {
+        self.st.answer("leaf:IsSwimming");
+        self.peek(".PlayDeathAnim").and_then(|r| r.v.get("this.Agent.IsSwimming")?.as_bool()).unwrap_or(false)
+    }
+
+    fn invoke_ragdoll(&mut self, delay: f32) {
+        self.st.ragdoll_due = Some(self.st.now + f64::from(delay));
+    }
+
+    fn start_ragdoll(&mut self) {
+        self.ours(".StartRagdoll", |_| true);
+        // the corpse's loot slots draw (LootSpawnSlots: not in the capture)
+        if let Some(s) = self.call.post_rng {
+            self.st.rng = s;
+            self.st.answer("leaf:StartRagdoll loot draws");
         }
     }
 
@@ -273,23 +246,38 @@ impl AnimalEnv for RecEnv<'_, '_> {
         self.st.bite_due = None;
     }
 
-    fn chase_enter(&mut self) -> u8 {
-        self.base_call(".OnStateEnter")
+    fn find_target_position(&mut self) -> Option<V3> {
+        let r = self.find(".CanTarget", |_| true);
+        self.st.find_target(r).map(|f| f.position)
     }
 
-    fn chase_update(&mut self, _dt: f32) -> u8 {
-        self.base_call(".OnStateUpdate")
+    fn clear_target(&mut self) {
+        self.st.senses.clear_target();
     }
 
-    fn chase_exit(&mut self) {
-        self.base_call(".OnStateExit");
+    fn rotation(&mut self) -> Quat {
+        if let Some(l) = &self.st.loco {
+            return l.agent.rotation;
+        }
+        let q = self.call.pre.get("Owner.transform.rotation").and_then(Value::as_array);
+        let q: Vec<f32> = q.into_iter().flatten().filter_map(f32_hex).collect();
+        q.try_into().unwrap_or([0.0, 0.0, 0.0, 1.0])
+    }
+
+    fn set_rotation(&mut self, q: Quat) {
+        if let Some(l) = &mut self.st.loco {
+            l.agent.rotation = q;
+        }
+    }
+
+    fn angular_speed(&mut self) -> f32 {
+        self.st.loco.as_ref().map_or(0.0, |l| l.agent.p.angular_speed)
     }
 }
 
 impl RecEnv<'_, '_> {
-    /// The body's `base.X()` call (the first nested record of that method), answered.
-    fn base_call(&mut self, method: &str) -> u8 {
-        let r = self.leaf(method, |_| true);
-        r.and_then(|r| r.ret()?.as_u64()).unwrap_or(0) as u8
+    /// Vanilla's donut points of record `r`.
+    pub(super) fn donut_of(r: &Rec) -> Option<Vec<V3>> {
+        Some(r.v.get("points")?.as_array()?.iter().filter_map(v3).collect())
     }
 }

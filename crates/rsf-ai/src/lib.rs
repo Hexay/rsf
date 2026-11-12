@@ -4,6 +4,7 @@
 //! senses and navmesh, and answers them through [`fsm::Host`]. Checked against trace-oracle vectors
 //! and unit tests built from the decompile's semantics (docs/server/AI.md).
 
+pub mod agent;
 pub mod animal;
 pub mod blackboard;
 pub mod encounter;
@@ -11,5 +12,6 @@ pub mod fsm;
 pub mod life;
 pub mod math;
 pub mod montage;
+pub mod prefab;
 pub mod rng;
 pub mod senses;

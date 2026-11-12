@@ -6,6 +6,8 @@ version.workspace = true
 publish.workspace = true
 
 [dependencies]
+rsf-nav = { path = "../rsf-nav" }
+rsf-physics = { path = "../rsf-physics" }
 rsf-vectors = { path = "../rsf-vectors" }
 serde_json = "1"
 

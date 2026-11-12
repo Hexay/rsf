@@ -7,8 +7,9 @@ use std::collections::HashMap;
 
 use serde_json::Value;
 
-use super::bodies::Bodies;
-use super::env::{EnvState, RecEnv};
+use crate::animal::bodies::Bodies;
+use super::env::RecEnv;
+use super::state::EnvState;
 use super::facts;
 use super::record::{Rec, f32_hex, subtree_end, transparent};
 use crate::animal::{Kind, Leaf};
@@ -19,7 +20,7 @@ use crate::senses::Stance;
 pub struct Script<'a> {
     pub recs: &'a [Rec],
     pub pos: usize,
-    pub env: EnvState,
+    pub env: EnvState<'a>,
     pub bodies: Bodies,
     /// The current tick's record (its entry state: health, senses).
     pub tick: Option<&'a Rec>,
@@ -83,13 +84,6 @@ impl<'a> Script<'a> {
         let mut env = RecEnv::new(self.recs, i, &mut self.env);
         let ours = self.bodies.run(&mut env, r, kind, name, method, dt);
         let theirs = Status(r.ret().and_then(Value::as_u64).unwrap_or(0) as u8);
-        let Some(ours) = ours else {
-            self.env.answer(&format!("state:{}", r.f));
-            if let Some(s) = r.post_rng {
-                self.env.rng = s;
-            }
-            return theirs;
-        };
         self.env.checked(&format!("body:{}", r.f));
         if method != ".OnStateExit" && ours != theirs {
             self.fail(format!("{} {name}: status {ours:?}, vanilla {theirs:?}", r.f));
@@ -97,7 +91,7 @@ impl<'a> Script<'a> {
         if r.post_rng.is_some_and(|s| s != self.env.rng) {
             self.fail(format!("{} {name}: Random state differs", r.f));
         }
-        if let Some(msg) = self.bodies.check_post(&mut self.env, r, kind) {
+        if let Some(msg) = check_post(&self.bodies, &mut self.env, r, kind) {
             self.fail(format!("{} {name}: {msg}", r.f));
         }
         ours
@@ -106,6 +100,10 @@ impl<'a> Script<'a> {
     /// The sense-reading guards, on vanilla's `CanTarget` facts (None: not ported).
     fn ported_guard(&mut self, leaf: &Leaf) -> Option<bool> {
         let tick = self.tick;
+        if let (Leaf::IsNavmeshReady, Some(l)) = (leaf, &mut self.env.loco) {
+            // `AI.move` on, the default navmesh built (loaded)
+            return Some(l.agent.is_on_navmesh(&l.nav));
+        }
         if let Leaf::IsHealthBelow { fraction } = *leaf {
             return Some(tick?.pre_f32("baseEntity.healthFraction")? < fraction);
         }
@@ -152,6 +150,20 @@ impl<'a> Script<'a> {
         }
         Some(math::distance(t.position, owner) <= range)
     }
+}
+
+/// Ours' state fields against vanilla's at the call's exit.
+fn check_post(b: &Bodies, env: &mut EnvState, r: &Rec, kind: Kind) -> Option<String> {
+    let name = r.name("this.Name")?;
+    if matches!(kind, Kind::Idle | Kind::Sleep) {
+        let l = &b.loops.iter().find(|l| l.0 == name)?.1;
+        let theirs = r.post_f32("remaining")?;
+        env.checked("montage remaining");
+        if theirs.to_bits() != l.remaining.to_bits() {
+            return Some(format!("remaining {}, vanilla {theirs}", l.remaining));
+        }
+    }
+    None
 }
 
 impl Host for Script<'_> {

@@ -47,12 +47,15 @@ args = []
 watch = ["this.Name"]
 ret = true
 state = ["remaining", "MinDuration", "MaxDuration", "PlaybackSpeed", "FallbackDuration", "remainingFallback",
-  "Animations.*.length", "Animation.length", "animState.isPlaying", "animState.elapsedTime",
+  "Animations.*.length", "Animation.length", "Animations.*.name", "Animation.name", "animState.isPlaying",
+  "animState.elapsedTime", "staticDeathAnim.inPlaceAnimation.name", "forwardMotionDeathAnim.inPlaceAnimation.name",
+  "swimmingDeathAnim.inPlaceAnimation.name",
   "distanceRange", "homeRadius", "minSpeed", "maxSpeed", "useDistanceRangeMinforMinSpeed", "waterAvoidance",
   "spawnPosition", "Damage", "DamageAtClipFraction", "Range", "AttackOffset", "ragdollWhenAnimRemainingTimeIsBelow",
   "peacefulNaturalDeath", "staticDeathAnim.inPlaceAnimation.length", "forwardMotionDeathAnim.inPlaceAnimation.length",
   "swimmingDeathAnim.inPlaceAnimation.length", "desiredDistance", "distance", "maxAttempts", "attempts",
-  "startDistance", "speed", "offNavmeshSampleRadius", "Agent.hasPath", "Agent.speed", "Agent.nextPosition.Value",
+  "startDistance", "speed", "offNavmeshSampleRadius", "succeedWhenDestinationIsReached", "stopAtDestination",
+  "accelerationOverride", "decelerationOverride", "stoppingDistanceOverride", "clearSensesTargetOnExit", "Agent.hasPath", "Agent.speed", "Agent.nextPosition.Value",
   "Owner.transform.position", "Owner.transform.rotation"]
 clock = true
 rng = true
@@ -157,7 +160,9 @@ state = ["Target", "lastTargetTime", "lastTimeSwitchedTargetToFocusAggressor", "
   "SwitchTargetToFocusAggressorCooldown", "baseEntity.transform.position", "transform.position",
   "entitiesWeAreAwareOf.*.Key", "entitiesWeAreAwareOf.*.Value.clarity", "entitiesWeAreAwareOf.*.Value.timeVisible",
   "entitiesWeAreAwareOf.*.Value.timeNotVisible", "entitiesWeAreAwareOf.*.Value.lastKnownPosition",
-  "entitiesWeAreAwareOf.*.Value.predictedPosition"]
+  "entitiesWeAreAwareOf.*.Value.predictedPosition", "entitiesWeAreAwareOf.*.Value.IsVisible",
+  "entitiesWeAreAwareOf.*.Key.transform.position", "baseEntity.transform.rotation", "baseEntity.transform.lossyScale",
+  "baseEntity.bounds.center", "baseEntity.bounds.extents", "lockState.IsLocked"]
 graph = ["entitiesWeAreAwareOf.*.Key"]
 clock = true
 
@@ -185,6 +190,47 @@ ret = true
 fn = "Rust.Ai.Gen2.NPCEncounterTimer.GiveUp"
 args = []
 watch = ["this.encounterRemainingTimeSeconds"]
+
+# Locomotion (rsf-ai `nav::agent`): the agent each frame (prefab fields + path-following state;
+# ai-lives keeps a life's first record, the rest is for debugging divergences), the warps.
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.Tick"
+args = []
+state = ["_nextPositionNS.Value", "previousPositionNS.Value", "currentSpeed", "dampVelocity", "followingPath",
+  "hasCachedSteeringForward", "cachedSteeringForwardNS.Value", "_desiredSpeed", "_autoBraking", "corners.*.Value",
+  "lastCornerIsEnd", "cornersDirty", "remainingCornerTailDistance", "lastCornerPullTime", "hasPendingOptimize",
+  "_isStopped", "currentDeviation", "_stoppingDistanceOverride", "lastFullPlanTime", "IsPaused", "currentPolyRef",
+  "CurPathNS.corners.*.Value", "baseEntity.transform.position", "baseEntity.transform.rotation",
+  "sneakSpeed", "walkSpeed", "jogSpeed", "runSpeed", "sprintSpeed", "fullSprintSpeed", "_acceleration.Value",
+  "_acceleration.DefaultValue", "deceleration.Value", "deceleration.DefaultValue", "emergencyDeceleration",
+  "_angularSpeed", "maxTurnRadius", "_baseOffset", "canSteer", "canSwim", "canOpenDoors", "minimumGait", "gaitPenalty",
+  "letUnityMoveAgentIfPossible", "_stoppingDistance", "_updatePosition", "_updateRotation", "preferedTopology",
+  "preferedBiome", "isScientist", "npcDoorsOpenForEntity", "overrideDirectionWS", "swimSpeed", "swimSprintSpeed"]
+statics = ["UnityEngine.Time.smoothDeltaTime", "UnityEngine.Time.deltaTime", "ConVar.AI.batch_navmesh_pathfollowing"]
+clock = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.Warp"
+ret = true
+state = ["_nextPositionNS.Value", "baseEntity.transform.position", "baseEntity.transform.rotation", "followingPath"]
+clock = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.Pause"
+args = []
+ret = true
+clock = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.Unpause"
+args = []
+ret = true
+clock = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RootMotionPlayer.PlayServerTick"
+args = []
+clock = true
 
 # Navmesh queries (rsf-nav's oracle) come from tools/tap NavTap with RSF_TAP_NAV=1: out params
 # need typed postfixes, a generic probe would drop the callee's out writes.

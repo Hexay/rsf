@@ -4888,6 +4888,8 @@ dependencies = [
 name = "rsf-ai"
 version = "0.1.0"
 dependencies = [
+ "rsf-nav",
+ "rsf-physics",
  "rsf-vectors",
  "serde_json",
 ]
@@ -5074,12 +5076,14 @@ dependencies = [
  "futures-util",
  "inventory",
  "md-5",
+ "rsf-ai",
  "rsf-antihack",
  "rsf-client",
  "rsf-deploy",
  "rsf-farm",
  "rsf-io",
  "rsf-map",
+ "rsf-nav",
  "rsf-net",
  "rsf-physics",
  "rsf-physx",

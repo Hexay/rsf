@@ -1,14 +1,16 @@
-//! The ported state bodies of one animal, their prefab fields read from vanilla's first record
-//! of each state (the truth dump has no FSM data).
+//! One animal's state bodies, each built from its prefab fields as vanilla's probe recorded them
+//! at the state's first call (the truth dump has no FSM data): the oracle passes that record, the
+//! server its prefab's ([`super::prefab`]).
 
 use serde_json::Value;
 
-use super::env::{EnvState, RecEnv};
-use super::record::{Rec, f32_hex};
-use crate::animal::Kind;
-use crate::animal::env::WaterAvoidance;
-use crate::animal::states::{Bite, MontageLoop, Roam};
+use super::Kind;
+use super::chase::{Flee, MoveToTarget};
+use super::dead::Dead;
+use super::env::{AnimalEnv, WaterAvoidance};
+use super::states::{Bite, MontageLoop, Roam};
 use crate::fsm::Status;
+use crate::life::record::{Rec, f32_hex};
 use crate::montage::Clip;
 
 #[derive(Debug, Default)]
@@ -17,18 +19,43 @@ pub struct Bodies {
     pub loops: Vec<(String, MontageLoop)>,
     pub roam: Option<Roam>,
     pub bite: Option<Bite>,
+    pub chase: Option<MoveToTarget>,
+    pub flee: Option<Flee>,
+    pub dead: Option<Dead>,
+}
+
+fn dead(r: &Rec) -> Dead {
+    Dead {
+        static_clip: clips(r, "staticDeathAnim.inPlaceAnimation").pop(),
+        forward_clip: clips(r, "forwardMotionDeathAnim.inPlaceAnimation").pop(),
+        swimming_clip: clips(r, "swimmingDeathAnim.inPlaceAnimation").pop(),
+        ragdoll_below: f(r, "ragdollWhenAnimRemainingTimeIsBelow", 0.5),
+        interp: 0.1,
+        anim: None,
+    }
 }
 
 fn f(r: &Rec, k: &str, d: f32) -> f32 {
     r.pre_f32(k).unwrap_or(d)
 }
 
-fn clips(v: Option<&Value>) -> Vec<Clip> {
-    match v {
-        Some(Value::Array(a)) => a.iter().filter_map(f32_hex).map(|length| Clip { name: String::new(), length }).collect(),
-        Some(v) => f32_hex(v).map(|length| Clip { name: String::new(), length }).into_iter().collect(),
+/// The clips of field `k` (`Animations.*` or `Animation`): lengths, and names when recorded.
+fn clips(r: &Rec, k: &str) -> Vec<Clip> {
+    let list = |v: Option<&Value>| match v {
+        Some(Value::Array(a)) => a.clone(),
+        Some(v) => vec![v.clone()],
         None => Vec::new(),
-    }
+    };
+    let names = list(r.pre.get(&format!("{k}.name")));
+    let lengths = list(r.pre.get(&format!("{k}.length")));
+    lengths
+        .iter()
+        .enumerate()
+        .filter_map(|(i, l)| {
+            let name = names.get(i).and_then(Value::as_str).unwrap_or_default().to_owned();
+            Some(Clip { name, length: f32_hex(l)? })
+        })
+        .collect()
 }
 
 fn montage_loop(r: &Rec, random: bool) -> MontageLoop {
@@ -37,7 +64,7 @@ fn montage_loop(r: &Rec, random: bool) -> MontageLoop {
         max: f(r, "MaxDuration", 14.0),
         speed: f(r, "PlaybackSpeed", 1.0),
         fallback: f(r, "FallbackDuration", 1.0),
-        clips: clips(r.pre.get(if random { "Animations.*.length" } else { "Animation.length" })),
+        clips: clips(r, if random { "Animations.*" } else { "Animation" }),
         random,
         ..Default::default()
     }
@@ -58,9 +85,42 @@ fn roam(r: &Rec) -> Roam {
     }
 }
 
+fn flag(r: &Rec, k: &str, d: bool) -> bool {
+    r.pre.get(k).and_then(Value::as_bool).unwrap_or(d)
+}
+
+fn int(r: &Rec, k: &str, d: i64) -> i64 {
+    r.pre.get(k).and_then(Value::as_i64).unwrap_or(d)
+}
+
+fn move_to(r: &Rec) -> MoveToTarget {
+    MoveToTarget {
+        gait: int(r, "speed", 5) as i32,
+        succeed_at_destination: flag(r, "succeedWhenDestinationIsReached", true),
+        stop_at_destination: flag(r, "stopAtDestination", true),
+        acceleration: f(r, "accelerationOverride", 0.0),
+        deceleration: f(r, "decelerationOverride", 0.0),
+        stopping_distance: f(r, "stoppingDistanceOverride", 0.0),
+        off_navmesh_radius: r.pre_f32("offNavmeshSampleRadius"),
+    }
+}
+
+fn flee(r: &Rec) -> Flee {
+    Flee {
+        desired_distance: f(r, "desiredDistance", 50.0),
+        distance: f(r, "distance", 20.0),
+        gait: int(r, "speed", 4) as i32,
+        max_attempts: int(r, "maxAttempts", 3) as i32,
+        water: WaterAvoidance::from_i64(int(r, "waterAvoidance", 0)),
+        clear_target_on_exit: flag(r, "clearSensesTargetOnExit", false),
+        ..Default::default()
+    }
+}
+
 fn bite(r: &Rec) -> Bite {
     Bite {
-        clip: clips(r.pre.get("Animation.length")).into_iter().next(),
+        chase: move_to(r),
+        clip: clips(r, "Animation").into_iter().next(),
         speed: f(r, "PlaybackSpeed", 1.0),
         fallback: f(r, "FallbackDuration", 1.0),
         damage_at: f(r, "DamageAtClipFraction", 0.35),
@@ -81,9 +141,9 @@ impl Bodies {
         &mut self.loops[i].1
     }
 
-    /// Runs ours for `method` of state `name`; None = that body is not ported.
-    pub fn run(&mut self, env: &mut RecEnv, r: &Rec, kind: Kind, name: &str, method: &str, dt: f32) -> Option<Status> {
-        let s = match (kind, method) {
+    /// Runs ours for `method` of state `name`.
+    pub fn run(&mut self, env: &mut impl AnimalEnv, r: &Rec, kind: Kind, name: &str, method: &str, dt: f32) -> Status {
+        match (kind, method) {
             (Kind::Nothing, _) => Status::NONE,
             (Kind::Idle | Kind::Sleep, m) => {
                 let l = self.montage(r, name, kind == Kind::Idle);
@@ -118,22 +178,39 @@ impl Bodies {
                     }
                 }
             }
-            _ => return None,
-        };
-        Some(s)
-    }
-
-    /// Ours' state fields against vanilla's at the call's exit.
-    pub fn check_post(&self, env: &mut EnvState, r: &Rec, kind: Kind) -> Option<String> {
-        let name = r.name("this.Name")?;
-        if matches!(kind, Kind::Idle | Kind::Sleep) {
-            let l = &self.loops.iter().find(|l| l.0 == name)?.1;
-            let theirs = r.post_f32("remaining")?;
-            env.checked("montage remaining");
-            if theirs.to_bits() != l.remaining.to_bits() {
-                return Some(format!("remaining {}, vanilla {theirs}", l.remaining));
+            (Kind::Chase, m) => {
+                let c = self.chase.get_or_insert_with(|| move_to(r));
+                match m {
+                    ".OnStateEnter" => c.enter(env),
+                    ".OnStateUpdate" => c.update(env, dt),
+                    _ => {
+                        c.exit(env);
+                        Status::NONE
+                    }
+                }
+            }
+            (Kind::Dead, m) => {
+                let d = self.dead.get_or_insert_with(|| dead(r));
+                match m {
+                    ".OnStateEnter" => d.enter(env),
+                    ".OnStateUpdate" => Status::NONE,
+                    _ => {
+                        d.exit(env);
+                        Status::NONE
+                    }
+                }
+            }
+            (Kind::Flee, m) => {
+                let fl = self.flee.get_or_insert_with(|| flee(r));
+                match m {
+                    ".OnStateEnter" => fl.enter(env),
+                    ".OnStateUpdate" => fl.update(env),
+                    _ => {
+                        fl.exit(env);
+                        Status::NONE
+                    }
+                }
             }
         }
-        None
     }
 }

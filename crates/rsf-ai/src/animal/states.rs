@@ -1,7 +1,9 @@
 //! The BasicAnimalFsm states' bodies (`State_*`): their own logic and draws, with the engine
 //! behind [`AnimalEnv`]. Fields are the prefab's serialized values plus the state's runtime vars.
 
+use super::chase::MoveToTarget;
 use super::env::{AnimalEnv, Gait, MontageId, WaterAvoidance};
+use crate::agent::DestParams;
 use super::eqs::{sample_navigable, sort_by_score_desc};
 use crate::fsm::Status;
 use crate::math::{self, V3};
@@ -48,9 +50,11 @@ impl Default for Roam {
     }
 }
 
-/// `State_AnimalBite` (its chase base is the env's).
+/// `State_AnimalBite`.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Bite {
+    /// Its `State_AnimalChase` base, with the bite's own fields.
+    pub chase: MoveToTarget,
     pub clip: Option<Clip>,
     pub speed: f32,
     pub fallback: f32,
@@ -173,7 +177,7 @@ impl Roam {
                     None => continue,
                 }
             };
-            if (env.can_swim() || !env.in_water(dest)) && env.set_destination(dest, true) {
+            if (env.can_swim() || !env.in_water(dest)) && env.set_destination(dest, true, DestParams::default()) {
                 let from = if self.use_min_for_min_speed { self.distance[0] } else { 0.0 };
                 env.set_speed_ratio(math::inverse_lerp(from, self.distance[1], dist), self.min_speed, self.max_speed);
                 return true;
@@ -210,7 +214,7 @@ impl Bite {
                 self.remaining_fallback = self.fallback;
             }
         }
-        Status(env.chase_enter())
+        self.chase.enter(env)
     }
 
     /// port: Rust.Ai.Gen2.State_AnimalBite.ScheduleDamage
@@ -225,7 +229,7 @@ impl Bite {
 
     /// port: Rust.Ai.Gen2.State_AnimalBite.OnStateUpdate
     pub fn update(&mut self, env: &mut impl AnimalEnv, dt: f32) -> Status {
-        if Status(env.chase_update(dt)) == Status::FAILURE {
+        if self.chase.update(env, dt) == Status::FAILURE {
             return Status::FAILURE;
         }
         if let Some(a) = self.anim {
@@ -239,6 +243,6 @@ impl Bite {
     pub fn exit(&mut self, env: &mut impl AnimalEnv) {
         env.cancel_bite();
         stop(env, &mut self.anim, true);
-        env.chase_exit();
+        self.chase.exit(env);
     }
 }

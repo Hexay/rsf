@@ -2,6 +2,8 @@
 //! navmesh, terrain, the montage player and the entity. The server answers it from its world;
 //! the life oracle from vanilla's nested records (`life::env`).
 
+use crate::agent::DestParams;
+use crate::agent::burst::Quat;
 use crate::math::V3;
 use crate::montage::Clip;
 use crate::rng::UnityRandom;
@@ -57,8 +59,9 @@ pub trait AnimalEnv {
     fn can_swim(&mut self) -> bool;
     /// `Agent.IsInWater`.
     fn in_water(&mut self, p: V3) -> bool;
-    /// `Agent.SetDestinationWithParams(p, autoBraking, …)` with every other parameter null.
-    fn set_destination(&mut self, p: V3, auto_braking: bool) -> bool;
+    /// `Agent.SetDestinationWithParams(p, autoBraking, gait, acceleration, deceleration, null,
+    /// null, stoppingDistance)`.
+    fn set_destination(&mut self, p: V3, auto_braking: bool, d: DestParams) -> bool;
     /// `Agent.SetSpeedRatio(ratio, min, max)`.
     fn set_speed_ratio(&mut self, ratio: f32, min: Gait, max: Gait);
     fn has_path(&mut self) -> bool;
@@ -73,11 +76,32 @@ pub trait AnimalEnv {
 
     /// `Senses.FindTarget`.
     fn find_target(&mut self) -> Option<u64>;
+    /// `Senses.FindTargetPosition` (nav space = world space).
+    fn find_target_position(&mut self) -> Option<V3>;
+    /// `Senses.ClearTarget`.
+    fn clear_target(&mut self);
     /// `Owner.Invoke(DoDamage, delay)` (None: `DoDamage` at once) / `CancelInvoke(DoDamage)`.
     fn invoke_bite(&mut self, delay: Option<f32>);
     fn cancel_bite(&mut self);
-    /// `State_AnimalChase`'s own enter/update/exit (the bite's base; not ported).
-    fn chase_enter(&mut self) -> u8;
-    fn chase_update(&mut self, dt: f32) -> u8;
-    fn chase_exit(&mut self);
+
+    /// `Owner.transform.rotation`.
+    fn rotation(&mut self) -> Quat;
+    fn set_rotation(&mut self, q: Quat);
+    /// `Agent.angularSpeed`.
+    fn angular_speed(&mut self) -> f32;
+
+    /// The killing `HitInfo.attackNormal`; None = died of natural causes (no hit).
+    fn death_hit(&mut self) -> Option<V3>;
+    /// `Agent.speed` (the desired speed).
+    fn agent_speed(&mut self) -> f32;
+    fn gait_speed(&mut self, gait: Gait) -> f32;
+    /// `Owner.transform.forward`.
+    fn forward(&mut self) -> V3;
+    /// `Agent.IsSwimming`.
+    fn swimming(&mut self) -> bool;
+    /// `PlayServerAndTakeFromPool(RootMotionData)`; `clip` = its `inPlaceAnimation`.
+    fn play_root_motion(&mut self, clip: &Clip) -> MontageId;
+    /// `Owner.Invoke(StartRagdoll, delay)` / `StartRagdoll()` now.
+    fn invoke_ragdoll(&mut self, delay: f32);
+    fn start_ragdoll(&mut self);
 }

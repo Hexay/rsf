@@ -2,6 +2,9 @@
 //! states and the world-reading guards is the host's (senses, navmesh, montages).
 
 pub mod basic;
+pub mod bodies;
+pub mod chase;
+pub mod dead;
 pub mod env;
 pub mod eqs;
 pub mod states;
