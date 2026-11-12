@@ -44,8 +44,8 @@ pub fn derive(recs: &mut [Record], clocks: &[Rec]) {
 mod tests {
     use super::*;
 
-    fn pkt(t: f64) -> Record {
-        tap::parse(&format!("{{\"t\":{t},\"conn\":1,\"dir\":\"in\",\"type\":\"Tick\",\"len\":1,\"raw\":\"8c\"}}")).unwrap()
+    fn pkt(t: f64) -> Result<Record, String> {
+        tap::parse(&format!("{{\"t\":{t},\"conn\":1,\"dir\":\"in\",\"type\":\"Tick\",\"len\":1,\"raw\":\"8c\"}}"))
     }
 
     fn clock(t: f64, tt: f32) -> Rec {
@@ -53,12 +53,13 @@ mod tests {
     }
 
     #[test]
-    fn packets_before_a_frames_first_record_share_its_frame() {
+    fn packets_before_a_frames_first_record_share_its_frame() -> Result<(), String> {
         // 1.008 → 1.020 may hide unrecorded frames: its packet keeps its own time.
         let clocks = [clock(10.0, 1.0), clock(10.004, 1.004), clock(10.008, 1.008), clock(10.020, 1.020)];
-        let mut recs = vec![pkt(9.0), pkt(10.0021), pkt(10.0022), pkt(10.005), pkt(10.01), pkt(11.0)];
+        let mut recs = vec![pkt(9.0)?, pkt(10.0021)?, pkt(10.0022)?, pkt(10.005)?, pkt(10.01)?, pkt(11.0)?];
         derive(&mut recs, &clocks);
         let got: Vec<Option<(f64, f32)>> = recs.iter().map(|r| r.frame.map(|f| (f.start, f.time))).collect();
         assert_eq!(got, [None, Some((10.0021, 1.004)), Some((10.0021, 1.004)), Some((10.005, 1.008)), None, None]);
+        Ok(())
     }
 }
