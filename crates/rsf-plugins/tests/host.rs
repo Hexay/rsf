@@ -12,8 +12,8 @@ fn host_dir() -> PathBuf {
 }
 
 #[test]
-#[ignore = "Oxide boot SIGSEGVs (2026-11-12): research/plugins-handover.md"]
 fn boots_and_answers_a_console_command() -> Result<(), String> {
+    let _ = tracing_subscriber::fmt().with_test_writer().try_init();
     let dir = host_dir();
     if !rsf_plugins::available(&dir) {
         eprintln!("skipped: no .NET runtime or no host in {}", dir.display());

@@ -5048,8 +5048,10 @@ dependencies = [
 name = "rsf-plugins"
 version = "0.1.0"
 dependencies = [
+ "libc",
  "libloading",
  "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]

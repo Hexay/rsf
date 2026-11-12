@@ -2,6 +2,7 @@
 //! enabled), running dotnet/RsfHost on the caller's (sim) thread. See docs/server/PLUGINS.md.
 
 pub mod abi;
+mod altstack;
 pub mod hooks;
 mod hostfxr;
 
@@ -50,6 +51,7 @@ impl PluginHost {
     /// Starts the runtime, hands over the ABI, boots Oxide and loads `<root>/plugins/*.cs`.
     pub fn start(s: &Settings) -> Result<(PluginHost, Effects), String> {
         std::fs::create_dir_all(s.root.join("plugins")).map_err(|e| format!("{}: {e}", s.root.display()))?;
+        altstack::ensure_large()?;
         let runtime = hostfxr::Runtime::start(&s.host_dir, HOST_ASSEMBLY)?;
         let init = runtime.function(ENTRY_TYPE, "Init")?;
         // SAFETY: Entry.Init is `[UnmanagedCallersOnly] int Init(HostApi*, ManagedApi*)`.
