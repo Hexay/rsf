@@ -102,12 +102,29 @@ item sends `WorldItem.SendItemUpdate` (RPC `UpdateItem`) 0.1 s after it is creat
 on; 26139947's dump predates that, so its entries were added from the server bundles
 (`rsf-assets-scan --prefab`, marked `"$source": "rsf-assets-scan"`; chances print to 3 decimals).
 Delayed calls (`entity::invoke`, run by `schedule::invokes`): tree kill/bonus game, ore bonus
-respawn, staged-network update, `SendItemUpdate`, `UseFuel`.
+respawn, staged-network update, `SendItemUpdate`, `UseFuel`, `MiningQuarry.ProcessResources`.
 Hackable crates (`loot/hackable.rs`, restored from the save like any loot container):
 `RPC_Hack` (IsVisible 3) → `StartHacking` (Reserved1, `UpdateHackProgress(0, 900)`), the 1 s
 `HackProgress` invoke (`hackSeconds`, `UpdateHackProgress` to the group, Reserved3 + lootable past
 900), `RefreshDecay`, disk `hackableLockedCrate`; a replay snaps the invoke to vanilla's runs
 (`rsf.pins` `hack_ticks`). Not ported: land check, laptop hits, the looted flag/marker kill.
+
+## Quarries (`deployable/quarry/`)
+
+`MiningQuarry` (miningquarry_static, pumpjack-static, the deployed mining.pumpjack; fields
+`truth::quarry`): ServerInit's static deposit (`UpdateStaticDeposit`'s fixed table per
+`staticType`, then crude oil / low grade; `canExtractSolid/Liquid` pick), the three children
+from children.json (switch, hopper, fuel storage; restored quarries get them in
+`children::restored`, ids set aside in a live window), the fuel storage's diesel-only
+`CanAcceptItem`, `EngineSwitch.StartEngine/StopEngine` (MaxDistance 3) → `FuelCheck` (one
+`diesel_barrel` = `workPerFuel`) → `SetOn` (`On` on quarry and switch, `ProcessResources`
+repeating every `processRate`: `workToAdd` onto each entry, whole `workNeeded`s into the hopper,
+a full hopper stops it). Disk `miningQuarry {extractor, staticType}` (network form strips it);
+`PostServerLoad` restarts a running engine (not in a replayed window). Tests: `tests/quarry.rs`.
+Not ported: deployed extractors' `ResourceDepositManager` deposits and `SurveyCrater` clearing
+(they burn fuel and produce nothing), softcore `gather_rate`, the running phase of a quarry in a
+window save. Not world-checked: no vanilla capture of a quarry yet (the bigmap world, 2000/2026,
+has three static quarries and a pump jack).
 
 ## Spawn populations (`spawn/`, `populate/`)
 

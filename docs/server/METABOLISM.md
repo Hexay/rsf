@@ -67,7 +67,9 @@ PlayerInventory.cs (GetDropVelocity).
   `BaseLiquidVessel.ThrowContents` / `SendFilling` / `FillCheck` / lidless spill (`liquid/`;
   the `WaterBall`'s flight is swept at spawn; its `DoSplash` reaches players — wetness
   `max(amount / 100, 5)`, so soaked: cold below 1 °C follows — and fireballs only
-  (`liquid/splash.rs`); faced `LiquidContainer`s not found),
+  (`liquid/splash.rs`); faced `LiquidContainer`s not found), `LiquidWeapon` water guns
+  (`liquid/weapon.rs`: Start/StopFiring, PumpWater, `FireTick` repeat, `CurrentRange`, the
+  fun-water splash and `Fun_Water` radius damage; pressure saved as the magazine's contents),
   `BaseMelee.CLEntityThrow`'s guard half (the boomerang throw is not ported). `Cow.MilkCow` is
   not ported: in the windows only the AI's reaction (`OnGrabbedBy`) is observable.
 - `CalculateRecoveryChance` now reads the real calories/hydration (and the overfed chance).
