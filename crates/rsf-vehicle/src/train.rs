@@ -21,7 +21,6 @@ const MIN_THROTTLE: i32 = 0;
 /// `Player.clientTickInterval` (convar `player.tickrate` 32).
 const CLIENT_TICK_INTERVAL: f32 = 1.0 / 32.0;
 pub const CHECK_FOR_HAZARDS: &str = "CheckForHazards";
-const RESERVED7: i32 = 0x8000;
 const CLEAR_RECENT_DRIVER: &str = "ClearRecentDriver";
 const SEND_SYNC_VARS: &str = "SendPackedSyncVarQueue";
 
@@ -215,10 +214,7 @@ pub fn check_for_hazards(env: &mut dyn Env, v: &mut Vehicle) {
 /// the burn and the sync vars; off: the lights out once nobody drives.
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     traced(env, "TrainEngine.VehicleFixedUpdate", Some(v.id), &[], |env| {
-        if let Some(s) = traced(env, "BaseVehicle.DetermineIfStationary", Some(v.id), &[], |env| env.stationary(v.id)) {
-            let (on, off) = crate::boat::split(&[(RESERVED7, s)]);
-            env.set_flags(v, on, off);
-        }
+        crate::base::stationary_scope(env, v, true);
         let dt = env.fixed_dt();
         complete_train::update_tick(env, v, dt);
         engine::check_engine_state(env, v);
@@ -227,8 +223,8 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
             engine::tick_fuel(env, v, per_second);
             let fuel = crate::fuel::get_fuel_amount(env, &v.fuel);
             let syncs = [fuel, 1, v.train.ct.lined_up];
-            if syncs != v.train.syncs {
-                // QueueSyncVar → WarmupSyncVars (the server does not send a train's yet)
+            if syncs[..2] != v.train.syncs[..2] {
+                // QueueSyncVar → WarmupSyncVars; LinedUpToUnloadSync goes out at once (SV_SyncVarSend)
                 env.invoke(v.id, SEND_SYNC_VARS, 0.0333);
             }
             v.train.syncs = syncs;

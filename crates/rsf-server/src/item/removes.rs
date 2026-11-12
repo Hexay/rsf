@@ -56,6 +56,19 @@ pub fn heartbeat(world: &mut World) {
     do_removes(world);
 }
 
+/// The 1 s `ServerMgr.DoHeartbeat` is due this step (`Sim::step`, on the Housekeeping clock).
+#[derive(Resource, Debug, Default)]
+pub struct HeartbeatDue(pub bool);
+
+/// `ServerMgr.DoHeartbeat` in its slot: a Unity `InvokeRepeating`, it runs after the frame's
+/// FixedUpdate and before `ServerMgr.Update` (vanilla's vehicles det run: a used-up fuel item's
+/// `OnFuelAddedRemoved` lands between the two).
+pub fn heartbeat_slot(world: &mut World) {
+    if world.remove_resource::<HeartbeatDue>().is_some_and(|d| d.0) {
+        heartbeat(world);
+    }
+}
+
 /// port: ItemManager.DoRemoves — each queued item's container `MarkDirty`.
 #[crate::probe::hit]
 pub fn do_removes(world: &mut World) {

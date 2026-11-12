@@ -6,6 +6,7 @@
 pub mod car;
 mod dump;
 mod env;
+mod ground;
 pub mod scenario;
 pub mod storage;
 mod torpedo;
@@ -26,7 +27,7 @@ pub struct Engine(pub Vehicle);
 /// port: GroundVehicle.InitShared's / PlayerHelicopter.InitShared's `VehicleEngineController` (Bike,
 /// Snowmobile, ModularCar, minicopter and scrap heli: `Reserved4` starting) — the model, off; an
 /// engine module's and an engine storage's own state. A helicopter's `lastEngineOnTime` is
-/// `ServerInit`'s (`realtimeSinceStartup` there: our clock).
+/// `ServerInit`'s `realtimeSinceStartup` (`OnFlagsChanged` sets `Time.time`).
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     car::module_init(world, e);
@@ -70,7 +71,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         kind,
         engine: rsf_vehicle::engine::EngineDef { startup_time: f.startup_time, starting_flag, waterlogged_point: f.waterlogged_point },
         ride: rsf_vehicle::ride::Ride { idle_fuel_per_sec: f.idle_fuel_per_sec, max_fuel_per_sec: f.max_fuel_per_sec, has_bell: f.has_bell, ..Default::default() },
-        heli: rsf_vehicle::heli::Heli { fuel_per_sec: f.max_fuel_per_sec, flares: true, last_engine_on_time: now, last_push: now, ..Default::default() },
+        heli: rsf_vehicle::heli::Heli { fuel_per_sec: f.max_fuel_per_sec, flares: true, last_engine_on_time: crate::sim::real_time(world, now), last_push: now, ..Default::default() },
         sub: rsf_vehicle::sub::Sub {
             reload_time: f.reload_time,
             torpedo_fired: vanilla_time_zero(world),
@@ -78,6 +79,7 @@ pub fn server_init(world: &mut World, e: Entity) {
             ..rsf_vehicle::sub::Sub::new(now, f.idle_fuel_per_sec, f.max_fuel_per_sec, f.auto_surface)
         },
         train: train::model(world, e, &f),
+        terrain: rsf_vehicle::terrain::Terrain::new(vanilla_time_zero(world), f.bad_terrain_drag),
         ..Default::default()
     };
     world.entity_mut(e).insert(Engine(v));
@@ -124,11 +126,10 @@ fn with_engine<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut WorldEnv, &m
     if v.kind == Kind::ModularCar {
         v.car.modules = car::modules(world, e);
     }
-    if v.kind == Kind::Train {
-        train::refresh(world, e, &mut v);
-    }
+    let syncs = (v.kind == Kind::Train).then(|| train::refresh(world, e, &mut v));
     let r = f(&mut WorldEnv { world, e }, &mut v);
     car::store_modules(world, &v);
+    if let Some(old) = syncs { train::store_syncs(world, e, old, v.train.syncs) }
     world.get_mut::<Engine>(e)?.0 = v;
     Some(r)
 }
@@ -168,11 +169,11 @@ pub fn player_dismounted(world: &mut World, seat: Entity) {
 }
 
 /// port: BaseMountable.FixedUpdateCycle — each frame the engine storages' polls; on vanilla's 1/16 s
-/// steps (`AllMountables` from the last registered: net id order, descending) for running engines — a
-/// car's modules' fuel burn (`VehicleModuleEngine.VehicleFixedUpdate`) before its own
-/// `CheckEngineState`; a bike's or snowmobile's burn and check (an engine off does nothing there);
-/// a helicopter's, a boat's and a submarine's every step. Then the balloons' own `FixedUpdate` (a MonoBehaviour's:
-/// after ServerMgr's, vanilla's census).
+/// steps (`AllMountables` from the last registered: net id order, descending), engines on or off —
+/// BaseVehicle's `Reserved7`, a car's modules' fuel burn (`VehicleModuleEngine.VehicleFixedUpdate`)
+/// before its own `CheckEngineState`, a bike's or snowmobile's burn and check, a helicopter's, a
+/// boat's, a submarine's and a train's step. Then the balloons' own `FixedUpdate` (a
+/// MonoBehaviour's: after ServerMgr's, vanilla's census).
 #[crate::probe::hit]
 pub fn fixed_update(world: &mut World) {
     storage::poll(world);
@@ -183,11 +184,7 @@ pub fn fixed_update(world: &mut World) {
     let mut due: Vec<(u64, Entity, Kind)> = with_query::<(Entity, &Networkable, &Engine), (), _>(world, |q, w| q.iter(w).map(|(e, n, en)| (n.id.0, e, en.0.kind)).collect());
     due.sort_unstable_by_key(|a| std::cmp::Reverse(a.0));
     let (balloons, mountables): (Vec<_>, Vec<_>) = due.into_iter().partition(|d| d.2 == Kind::Balloon);
-    for (_, e, kind) in mountables.into_iter().chain(balloons) {
-        let off = kind.has_controller() && !matches!(kind, Kind::Heli | Kind::Submarine | Kind::Train) &&world.get::<Engine>(e).is_some_and(|en| rsf_vehicle::engine::state_from(&en.0.engine, flags::get(world, e)) == rsf_vehicle::engine::EngineState::Off);
-        if off {
-            continue;
-        }
+    for (_, e, _) in mountables.into_iter().chain(balloons) {
         with_engine(world, e, |env, v| {
             match v.kind {
                 Kind::Heli => return rsf_vehicle::heli::fixed_update(env, v),
@@ -198,13 +195,14 @@ pub fn fixed_update(world: &mut World) {
                     rsf_vehicle::train::fixed_update(env, v);
                     return rsf_vehicle::complete_train::reset_update_tick(v);
                 }
-                Kind::ModularCar => {}
+                Kind::ModularCar => rsf_vehicle::base::stationary_scope(env, v, false),
                 _ => return rsf_vehicle::ride::fixed_update(env, v),
             }
             for i in (0..v.car.modules.len()).rev() {
                 rsf_vehicle::car::module_fixed_update(env, v, i);
             }
             rsf_vehicle::engine::check_engine_state(env, v);
+            rsf_vehicle::terrain::fixed_update(env, v);
         });
     }
 }
