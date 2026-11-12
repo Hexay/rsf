@@ -197,9 +197,11 @@ async fn fire_at(bot: &mut Bot, held: u64, t: &Near) -> Result<()> {
 }
 
 async fn reload(bot: &mut Bot, held: u64) -> Result<()> {
-    // Reload is refused while its cooldown (the revolver's reloadTime 3.4 s) has > 1 s left.
-    bot.rpc_named(("BaseProjectile", "StartReload", START_RELOAD), held, Vec::new(), Value::Null, 2900)
+    // Reload is refused while its cooldown (the revolver's reloadTime 3.4 s) has > 1 s left; an
+    // RPC's settle time ends early on the server's answer, so the wait is explicit.
+    bot.rpc_named(("BaseProjectile", "StartReload", START_RELOAD), held, Vec::new(), Value::Null, 300)
         .await?;
+    bot.idle(2600).await?;
     bot.rpc_named(("BaseProjectile", "Reload", RELOAD), held, Vec::new(), Value::Null, 600)
         .await?;
     Ok(())

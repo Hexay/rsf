@@ -1,7 +1,28 @@
-# AI port handover (branch fix-ai6, worktree /srv/agents/work/rf-ai6)
+# AI port handover (branch fix-ai7, worktree /srv/agents/work/rf-ai7)
 
 Task: port the Gen2 animal AI decision layer exactly (research/porting-plan.md system 7).
 State, oracles, boundary, server wiring: docs/server/AI.md. Recon: research/ai/*.md.
+
+## fix-ai7
+
+- Old captures (no `gen2_state`) are back on pins; `live_animals` there = regress WARN and no
+  `--accept` (REPLAY.md § Regression set). 4 legacy holders still fail pinned (corpse ragdoll and
+  other pin gaps): converting them needs the ragdoll pose or accepts the coordinator approves.
+- Fixed: puppet teams (Wolf2 = NPCTeam_Wolf) so deer/boars fear pinned wolves; spent puppet
+  tracks follow `gen2_state` poses (`animal::shadow`); `attackOffset` in TargetInRange (bears
+  bite at vanilla's range). ai5-roam-warm back to 31.
+- `ai7-roam` (repro animals.txt, tap with `other`): `replay aicmp out/regress/ai7-roam/last-*`.
+  Left: 28806 (wolf-adjacent bear) chases 15 s early (vanilla Idle at 21.5 → Chase 32.1: a
+  target ours sees first; check `other` of vanilla's chase vs ours' sight memory); 28874/28877
+  vanilla Flee at 55–56 s ours misses (a predator out of view? shadows only move after the track
+  ends); restored roams in 28817 end ~3 s late (restore walk).
+- Hunt: `template hunt` (fight.rs) reloads correctly (StartReload → Reload ≥ 2.4 s later); the
+  bot still dies to bears (no god mode in rsf-client: `global.god` is a client convar sent in
+  ClientReady info — add it to the bot's info for hunts). Captures: out/botfarm/ai7/r*.
+- Vanilla clone `/srv/agents/work/rust-builds/26139947-ai7`, port 29560, `BOTFARM_REPRO_RUN=ai7`,
+  `TAP_BIN=out/tap-bin/ai7`; rsf-client must be built (`-p rsf-client`) and libsteam_api.so copied
+  into target/sim (botfarm `stage_steam_lib` looks in target/sim/build, absent with the shared
+  build dir).
 
 ## Roam destinations (fix-ai6)
 

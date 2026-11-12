@@ -381,7 +381,7 @@ Only captures whose `rand.jsonl` has `gen2_state` records (tap since fix-ai5) sh
 elsewhere ours' brains start fresh and an AI fix can only move them away from vanilla's unrecorded
 animals. `run` marks such an entry `WARN` and refuses `--accept` on it (`entry::check_live`); drop
 the flag instead; `regress pin … --live` sets it and refuses such a capture. Legacy holders whose pinned replay still fails its ceilings (pin gaps, e.g. no
-corpse ragdoll): deaths4-sleeperwound-s23, hurt-chainsaw-s25, mortar-r12, tapclock-saveclock-r2.
+corpse ragdoll): deaths4-sleeperwound-s23, hurt-chainsaw-s25, mortar-r12.
 `RSF_REGRESS_TRUTH=<dir>` replays every entry on a staged truth dump (a truth run's impact before
 it replaces out/truth).
 
