@@ -287,6 +287,7 @@ fn leave_in_place(world: &mut World, player: Entity, m: Mounted, seat_ok: bool) 
 }
 
 /// port: BasePlayer.OnDied's `EnsureDismounted` for an NPC, which is killed right after: lite.
+#[crate::probe::hit]
 pub fn dismount_dying_npc(world: &mut World, npc: Entity) {
     if let Some(m) = world.get::<Mounted>(npc).copied() {
         let seat_ok = world.get::<Rider>(m.seat).is_some_and(|r| r.0 == npc);
