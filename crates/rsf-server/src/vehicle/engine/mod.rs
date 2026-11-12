@@ -66,6 +66,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     } else {
         return;
     };
+    let attack = info.is("AttackHelicopter");
     let Some(f) = info.fields.vehicle.as_ref().and_then(|v| v.engine).filter(|f| f.fuel_powered || f.human.is_some()) else { return };
     if !kind.has_controller() {
         let tug = info.is("Tugboat");
@@ -81,7 +82,6 @@ pub fn server_init(world: &mut World, e: Entity) {
         crate::rand::unpinned_range(world, "DiverPropulsionVehicle.ServerInit", 30.0, 60.0);
     }
     let starting_flag = if kind == Kind::Heli { flags::RESERVED4 } else { flags::RESERVED1 };
-    let attack = info.is("AttackHelicopter");
     let now = crate::determinism::start::time(world);
     let v = Vehicle {
         id: net.id.0,

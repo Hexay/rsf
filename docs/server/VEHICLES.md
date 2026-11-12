@@ -339,8 +339,19 @@ the world check, else the flag stays as it is — vanilla's stays awake from the
 mount and tank change, the ServerInit decay draw. Not ported: `CL_UpdateCosmetics`, water
 depth/dismount, `CL_MountingBlocked`. Tugboat (`boat.rs`, `Boat.tug`): `SetFuelAmount` around the
 base step, lights off with the engine, `LightToggle` (driver only), horn `Reserved18` on
-FIRE_PRIMARY. World check: `task vehicles2:world` (data/scenarios/vehicles2.txt).
-Gaps: AttackHelicopter (weapons, gunner), Bike bunnyhop, `ToggleAutoHover`. Waterlogging uses truth components.json's
+FIRE_PRIMARY. World check: `task vehicles2:world` (data/scenarios/vehicles2.txt). Vectors:
+data/vector-probes/vehicles2.toml (same scenario; the oracle reads the driver's metabolism, a DPV's
+body sleep from post `Reserved6`): DPV input/requirements/light/fixed step and `HumanFuelSystem.*`
+pass. A fuel item's `MaxStackable` is capped by the tank's `maxStackSize` (DPV: 100).
+`DiverPropulsionVehicle.SendClientFuelInfo` is not vector-checked (the probe lacks the tank's
+`maxStackSize`).
+AttackHelicopter (`attack_heli.rs`, `Heli::attack`; server `engine/attack.rs`): a heli engine
+without flares; `OnFlagsChanged` lights (`Reserved5` while starting/on), `PilotInput`'s
+`WeaponFireFailed`/`FlareFireFailed` (rocket/flare launches: `Env` leaves, false), the gunner's
+input time, `RPC_Open/CloseGunnerView` and `PrePlayerDismount` (`Reserved9`; no safe zones).
+Not checked yet: data/scenarios/vehicles3.txt + `task vehicles3:world` need their vanilla capture
+(header). Not ported: rockets/turret, `Reserved10` safe zone, gunner reset.
+Gaps: Bike bunnyhop, `ToggleAutoHover`. Waterlogging uses truth components.json's
 `Waterlogged` point (tools/truth `VehicleDump`), else the vehicle's origin. Installed in the shared
 out/truth/26139947 on 2026-11-12 (regress 156/156 on it first); again with `TorpedoFiringPoint`
 and the new terrain.json the same day (regress 164/164 staged; the old file is
@@ -398,8 +409,8 @@ steps, and its helicopter impacts (`heli_damage`) as `rsf.heli_impact` a frame l
 (`DelayedImpactDamage` is an `Invoke`: LateUpdate, after that frame's dump). Each tag's first
 dumped flags are pinned back to its spawn's second step (the body's state before the first dump
 is physics: h1 sleeps, so no wheel flags). The census keys `DoTick` jitter draws by vanilla's net
-ids; `census::VanillaIds` maps a tag to vanilla's id (ours differ: the heli's `UpdateNetwork`
-ran unpinned before). The capture needs `RSF_DET_INVOKES`. 2026-11-12: **24865/25208**
+ids; `census::VanillaIds` maps a tag to vanilla's id (`event_world::run_scenario` fills it from
+the log's tagged spawns for every scenario world check). The capture needs `RSF_DET_INVOKES`. 2026-11-12: **24865/25208**
 (21910 before fix-vehicles11; 18701 before fix-vehicles10; needs truth terrain.json). Ported on
 the way: BaseVehicle's `Reserved7` scope for every family, engine on or off (`rsf-vehicle`
 `base.rs`); the heli's `SleepWheels`/`TryWakeWheels` (no wheel flag while stationary),
