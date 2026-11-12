@@ -30,6 +30,7 @@ namespace UnityEngine
         public Vector2(float x, float y) { this.x = x; this.y = y; }
         [Newtonsoft.Json.JsonIgnore] public float sqrMagnitude => x * x + y * y;
         [Newtonsoft.Json.JsonIgnore] public float magnitude => (float)Math.Sqrt(sqrMagnitude);
+        [Newtonsoft.Json.JsonIgnore] public Vector2 normalized => magnitude > 1e-5f ? this / magnitude : zero;
         public static Vector2 zero => new(0f, 0f);
         public static Vector2 one => new(1f, 1f);
         public static float Distance(Vector2 a, Vector2 b) => (a - b).magnitude;
