@@ -1,33 +1,30 @@
-# AI port handover (branch fix-ai, worktree /srv/agents/work/rf-ai)
+# AI port handover (branch fix-ai3, worktree /srv/agents/work/rf-ai3)
 
 Task: port the Gen2 animal AI decision layer exactly (research/porting-plan.md system 7).
-Recon: research/ai/brain-map.md (FSMs, states, senses, prefab params), research/ai/locomotion.md
-(navmesh = Facepunch's libRustNative.so, callable from ours), research/ai/tooling.md (recipe).
+State, oracles, boundary, server wiring and next steps: docs/server/AI.md. Recon: research/ai/*.md.
 
-## Done
+## Re-run the oracles
 
-- F1 `crates/rsf-ai`: FSM core (`fsm/`), generic guards, blackboard, encounter timer,
-  `animal::basic` = BasicAnimalFsm graph. Oracle = life traces: `data/vector-probes/ai.toml` +
-  `data/scenarios/ai.txt` on deterministic vanilla (`SYSTEM=ai TAP_BIN=out/tap-bin/ai FRAMES=3200
-  PORT=29420 VEC_OUT=out/vectors/ai/vec tools/locked.sh vanilla sh tools/vectors-run.sh`), trimmed
-  by `cargo run -p rsf-ai --bin ai-lives -- out/vectors/ai/probe.jsonl data/ai-lives/basic.jsonl`,
-  checked by `cargo test -p rsf-ai --test lives` (14 lives pass: guards, state changes,
-  nextRefreshTime, _lastTickTime, Random). Tap: Gen2 probes' `ent` = owner (ProbeTap.OwnerOf);
-  abstract bases name their overrides.
+- Capture (≈4 min, background, needs a free install clone; ports 29440/29442 are taken, use 29460):
+  `RSF_PROBE_MAX_MB=3072 SERVER_DIR=<clone> PORT=29460 FRAMES=3200 VEC_OUT=out/vectors/ai/vec
+  SYSTEM=ai TAP_BIN=out/tap-bin/ai RSF_TAP_NAV=1 KEEP_NAVMESH=1 tools/locked.sh vanilla sh
+  tools/vectors-run.sh`. Lives are deterministic; the start navmesh is not (differs per run), so
+  replace data and navmesh together.
+- Trim: `grep -v` depth-0 `SenseComponent.(CanTarget|ClearTarget)` → probe-f.jsonl →
+  `ai-lives probe-f.jsonl data/ai-lives/basic.jsonl` (also writes nav.jsonl, clock.jsonl and
+  `data/ai/prefabs-26139947.jsonl`); copy `start.navmesh` to `out/nav/ai3c-start-26139947.navmesh`
+  (rename the tests' default with it).
+- ticks.jsonl: the capture's `RustNavMeshAgent.Tick` lines of the lives' entities, `pre` cut to
+  `clk` + `_nextPositionNS.Value`, `baseEntity.transform.{position,rotation}`, `followingPath`,
+  `currentSpeed` (a 30-line Python filter; ~10 MB for 14 lives).
 
-- F2 `crates/rsf-nav`: libloading over the install's `libRustNative.so` (RecastWrapper
-  signatures). Oracle `tests/oracle.rs` = vanilla's own calls (tools/tap NavTap, `RSF_TAP_NAV=1`;
-  `KEEP_NAVMESH=1 tools/tap-run.sh` keeps the end-of-run `.navmesh`, copy to out/nav/) →
-  data/ai-lives/nav.jsonl. Bit-exact positions/paths/hits on the main navmesh ("default") once
-  the salt (top 16 ref bits = per-tile rebuild count) is ignored; 51/773 calls differ, all in tiles
-  rebuilt between query and save (ratchet `DRIFT`). Boundary: exact given the query-time navmesh;
-  runtime tile rebuilds are not ported. Gotcha: generic `object[] __args` finalizers lose callee
-  out-param writes — NavTap uses typed `ref` postfixes.
+## Gotchas
 
-## Next
-
-1. Query-time navmesh: tap tile rebuilds (or save at boot) to take DRIFT to 0.
-2. States' engine-free parts (Roam scoring/draws, MontageLoop durations, Bite schedule, Dead)
-   → the life oracle answers fewer calls from records.
-3. Senses (CanTarget, stance, VisibilityStatus, TickTargeting, Hurt draw).
-4. Server integration; replays keep `animals` pins until movement is exact.
+- Probe `state` lands in `pre.nodes[*].v` (this + args); a CanTarget record's first node is the
+  SenseComponent, the target is the node with an id.
+- Prefab fields not in `BasicParams` (e.g. TargetInRange `Offset`) come from the guard record.
+- ai-lives writes records in completion order (children before their parent tick).
+- Generic `object[] __args` finalizers lose callee out-param writes: NavTap uses typed `ref` postfixes.
+- `OnDied` drops the oracle's agent (death root motion is not ported); the dying state's exit still
+  zeroes `_desiredSpeed` (`ResetPath`), which `State_Dead` reads.
+- A `StartRagdoll` with no clip runs inside `State_Dead.OnStateEnter`: its loot draws move Random.

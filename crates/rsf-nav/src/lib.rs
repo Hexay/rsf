@@ -4,6 +4,9 @@
 //! wrappers around them (`SamplePositionPoly`, `Raycast`, `CalculatePath`, `FindDonutPointsInCircle`).
 //! Same binary, same file, same inputs → vanilla's results (docs/server/AI.md § Navmesh).
 
+pub mod corridor;
+pub mod edit;
+pub mod replay;
 pub mod ffi;
 
 use std::ffi::CString;
@@ -25,6 +28,11 @@ pub const MAX_DONUT: usize = 64;
 pub struct NavMesh {
     api: Api,
     handle: Ptr,
+    /// `TileChangeVersion`: bumped by every tile landing and poly-flag write (agents re-check
+    /// their corridors on a change).
+    pub change_version: i32,
+    /// `TileDataVersion`: bumped when a tile's data changed (agents re-check their anchor).
+    pub data_version: i32,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -53,7 +61,7 @@ impl NavMesh {
         if handle.is_null() {
             return Err(format!("LoadNavMesh failed: {}", navmesh.display()));
         }
-        Ok(Self { api, handle })
+        Ok(Self { api, handle, change_version: 0, data_version: 0 })
     }
 
     /// port: Rust.Ai.Gen2.Nav.RustNavmesh.SamplePositionPoly

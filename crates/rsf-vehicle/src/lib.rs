@@ -1,0 +1,78 @@
+//! Vanilla's vehicle engines, fuel and driver input, engine-free (docs/server/VEHICLES.md § Engines
+//! and fuel): `EntityFuelSystem`, `VehicleEngineController`, each family's `PlayerServerInput`
+//! decisions and engine requirements. Rigid bodies, wheels and water are the engine's ([`env::Env`]).
+//! [`vector`] checks every port against the trace-oracle vectors under data/vectors
+//! (docs/net/PROBES.md § Vectors).
+
+pub mod car;
+pub mod engine;
+pub mod env;
+pub mod fuel;
+pub mod input;
+pub mod math;
+pub mod module_engine;
+pub mod ride;
+pub mod rng;
+pub mod vector;
+
+use env::Env;
+
+/// `BaseEntity.Flags` the families read.
+pub mod flags {
+    pub const ON: i32 = 0x2;
+    pub const RESERVED1: i32 = 0x80;
+    pub const RESERVED6: i32 = 0x4000;
+    pub const RESERVED8: i32 = 0x1_0000;
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Kind {
+    #[default]
+    ModularCar,
+    Bike,
+    Snowmobile,
+}
+
+/// One engine-driven vehicle's server state.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Vehicle {
+    pub id: u64,
+    pub kind: Kind,
+    pub flags: i32,
+    pub dead: bool,
+    pub fuel: fuel::FuelSystem,
+    pub engine: engine::EngineDef,
+    pub car: car::Car,
+    pub ride: ride::Ride,
+}
+
+/// The owner's `IEngineControllerUser.MeetsEngineRequirements`.
+pub fn meets_engine_requirements(env: &mut dyn Env, v: &Vehicle) -> bool {
+    match v.kind {
+        Kind::ModularCar => car::meets_engine_requirements(env, v),
+        _ => ride::meets_engine_requirements(env, v),
+    }
+}
+
+/// The owner's `IEngineControllerUser.OnEngineStartFailed`.
+pub fn on_engine_start_failed(env: &mut dyn Env, v: &Vehicle) {
+    match v.kind {
+        Kind::ModularCar => car::on_engine_start_failed(env, v),
+        _ => ride::on_engine_start_failed(env, v),
+    }
+}
+
+/// The owner's `OnFlagsChanged` past the engine's own (`v.flags` is `next`).
+pub fn on_flags_changed(env: &mut dyn Env, v: &mut Vehicle, old: i32, next: i32) {
+    if v.kind == Kind::ModularCar {
+        car::on_flags_changed(env, v, old, next);
+    }
+}
+
+/// `GetMounted().PlayerServerInput(serverInput, player)` on the vehicle.
+pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &input::InputState, player: u64) {
+    match v.kind {
+        Kind::ModularCar => car::player_server_input(env, v, input, player),
+        _ => ride::player_server_input(env, v, input, player),
+    }
+}

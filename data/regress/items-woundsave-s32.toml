@@ -114,9 +114,9 @@ absent = [
     "rpc server_onclientdemorecordingstatechanged missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_playnote missing rpc signalfromserverex @ xylophone.deployed: StaticInstrument.Server_PlayNote: FromMounted",
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: -",
+    "ConsoleCommand extra destroy lock.code @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
 ]
 causes = [
-    "ConsoleCommand extra destroy lock.code @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "ConsoleCommand extra destroy lock.key @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -125,6 +125,7 @@ causes = [
     "ConsoleCommand missing console note.craft_done @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy generic_deploy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy lock.code @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "ConsoleCommand missing position generic_world @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",

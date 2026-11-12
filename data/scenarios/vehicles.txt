@@ -1,0 +1,65 @@
+# Vehicle engines and fuel (docs/server/VEHICLES.md § Engines and fuel): bots mounted on ground
+# vehicles send input every frame (`rsf.input`). c1 an admin car (T1 parts + fuel): start, throttle,
+# steer, brake, mouse steer, idle burn, a dismount stops the engine, a remount restarts it. c2 a
+# spawned car with fuel but no engine parts: starts fail (EngineStartFailed true). b1 a motorbike:
+# start, sprint/duck flags, reverse/brake, idle. s1 a snowmobile without fuel: fails until fuelled.
+# b2 a motorbike with 1 fuel: runs dry while idling and stops. `rsf.dumpveh` every second.
+# Capture: SYSTEM=vehicles FRAMES=3200 TAP_BIN=out/tap-bin/veh RSF_DET_RANDLOG=1 tools/locked.sh vanilla sh tools/vectors-run.sh
+1 ai.think false
+32 rsf.spawn c1 assets/content/vehicles/modularcar/admin_prefabs/2_modules/car_2mod_01.prefab -50 -40
+32 rsf.spawn c2 assets/content/vehicles/modularcar/2module_car_spawned.entity.prefab -36 -40
+32 rsf.spawn b1 assets/content/vehicles/bikes/motorbike.prefab -50 -22
+32 rsf.spawn s1 assets/content/vehicles/snowmobiles/snowmobile.prefab -36 -22
+32 rsf.spawn b2 assets/content/vehicles/bikes/motorbike.prefab -22 -22
+32 rsf.spawn pl1 assets/prefabs/player/player.prefab -51.5 -39
+32 rsf.spawn pl2 assets/prefabs/player/player.prefab -37.5 -39
+32 rsf.spawn pl3 assets/prefabs/player/player.prefab -51 -22
+32 rsf.spawn pl4 assets/prefabs/player/player.prefab -37 -22
+32 rsf.spawn pl5 assets/prefabs/player/player.prefab -23 -22
+40 rsf.fuel c2 50
+40 rsf.fuel b1 20
+40 rsf.fuel b2 1
+64 rsf.call c1 AttemptMount pl1 False
+64 rsf.call c2 AttemptMount pl2 False
+64 rsf.call b1 AttemptMount pl3 False
+64 rsf.call s1 AttemptMount pl4 False
+64 rsf.call b2 AttemptMount pl5 False
+64-3168/32 rsf.dumpveh
+# c1
+70-79/1 rsf.input pl1 -
+80-111/1 rsf.input pl1 FORWARD
+112-175/1 rsf.input pl1 -
+176-207/1 rsf.input pl1 FORWARD|LEFT
+208-239/1 rsf.input pl1 BACKWARD
+240-303/1 rsf.input pl1 FIRE_THIRD 3
+304-1699/1 rsf.input pl1 DUCK|SPRINT
+1700 rsf.call pl1 EnsureDismounted
+1900 rsf.call c1 AttemptMount pl1 False
+1910-1999/1 rsf.input pl1 -
+2000-2031/1 rsf.input pl1 BACKWARD
+2032-3168/1 rsf.input pl1 RIGHT
+# c2
+70-79/1 rsf.input pl2 -
+80-89/1 rsf.input pl2 FORWARD
+90-119/1 rsf.input pl2 -
+120-129/1 rsf.input pl2 BACKWARD
+130-3168/1 rsf.input pl2 -
+# b1
+70-79/1 rsf.input pl3 -
+80-111/1 rsf.input pl3 FORWARD
+112-299/1 rsf.input pl3 -
+300-339/1 rsf.input pl3 SPRINT|DUCK
+340-399/1 rsf.input pl3 LEFT
+400-431/1 rsf.input pl3 BACKWARD
+432-3168/1 rsf.input pl3 -
+# s1
+70-79/1 rsf.input pl4 -
+80-89/1 rsf.input pl4 FORWARD
+90-599/1 rsf.input pl4 -
+600 rsf.fuel s1 5
+700-731/1 rsf.input pl4 FORWARD
+732-3168/1 rsf.input pl4 -
+# b2
+70-79/1 rsf.input pl5 -
+80-95/1 rsf.input pl5 FORWARD
+96-3168/1 rsf.input pl5 -

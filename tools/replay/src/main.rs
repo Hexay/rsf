@@ -37,6 +37,7 @@ mod end_save;
 mod events;
 mod fast;
 mod fire;
+mod frames;
 mod group;
 mod hack_ticks;
 mod plant_ticks;
@@ -211,6 +212,9 @@ fn run(sink: &LogSink) -> Result<bool, String> {
     let wall = warp::wall_offsets(&clocks);
     recs.iter_mut().filter_map(|r| r.frame.as_mut()).for_each(|f| f.start = warp.frame_start(f));
     recs.iter_mut().map(|r| &mut r.t).chain(marks.iter_mut().map(|m| &mut m.t)).chain(rand.iter_mut().map(|r| &mut r.t)).chain(aim.iter_mut().map(|r| &mut r.t)).chain(clocks.iter_mut().map(|r| &mut r.t)).for_each(|t| *t = warp.at(*t));
+    if a.get("frames") != Some("false") {
+        frames::derive(&mut recs, &clocks);
+    }
     clocks.extend([loot_ticks::derive(&a.capture, &clocks, &rand, |t| warp.at(t)), decay_ticks::derive(&a.capture, &clocks, |t| warp.at(t))].concat());
     let out = a.path("out", "out/replay/latest");
     std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;

@@ -1,12 +1,17 @@
 # Gen2 animal FSM life traces (docs/server/AI.md § Oracle): every FSM tick of every animal with its
 # guard answers, state statuses, state changes and the Random state around them. Uncapped: the
-# check replays each animal's whole life in order. `ent` = the owner (ProbeTap.OwnerOf).
-# Capture: SYSTEM=ai TAP_BIN=out/tap-bin/ai tools/locked.sh vanilla sh tools/vectors-run.sh
+# check replays each animal's whole life in order. `ent` = the owner (ProbeTap.OwnerOf); records
+# without one (NavTap's) belong to the enclosing call.
+# Capture: SYSTEM=ai TAP_BIN=out/tap-bin/ai RSF_TAP_NAV=1 KEEP_NAVMESH=1 tools/locked.sh vanilla sh tools/vectors-run.sh
 
 [[probe]]
 fn = "Rust.Ai.Gen2.FSMComponent.Tick"
 state = ["CurrentState.Name", "nextRefreshTime", "_lastTickTime", "attackRange", "attackIntervalSeconds",
-  "chaseGiveUpSeconds", "cooldownSeconds", "fleeBelowHealthFraction", "sleepChance"]
+  "chaseGiveUpSeconds", "cooldownSeconds", "fleeBelowHealthFraction", "sleepChance", "baseEntity.healthFraction",
+  "Senses.Target", "Senses.HasPlayerInVicinity", "Senses.lastTargetTime", "Senses.lastTimeSwitchedTargetToFocusAggressor",
+  "Senses.team.name", "Senses.team.players", "Senses.team.attackers", "Senses.team.attacks.*.name", "Senses.team.fears.*.name",
+  "Senses.recentAttackers.*.Key", "Senses.recentAttackers.*.Value", "Senses.timeToForgetSightings.Value",
+  "baseEntity.transform.position", "baseEntity.transform.rotation"]
 clock = true
 rng = true
 
@@ -25,6 +30,8 @@ fn = "Rust.Ai.Gen2.FSMTransitionBase.EvaluateInternal"
 overrides = true
 args = []
 ret = true
+# Trans_TargetInRange's fields (null on the other guards)
+state = ["Range", "Offset", "TimeToPredict", "MaxHeightDifference"]
 
 [[probe]]
 fn = "Rust.Ai.Gen2.FSMSlowTransitionBase.EvaluateAtInterval"
@@ -32,12 +39,25 @@ overrides = true
 args = []
 ret = true
 
+# State bodies (rsf-ai `animal::states`): the state object's fields, the owner's agent pose.
 [[probe]]
 fn = "Rust.Ai.Gen2.FSMStateBase.OnStateEnter"
 overrides = true
 args = []
 watch = ["this.Name"]
 ret = true
+state = ["remaining", "MinDuration", "MaxDuration", "PlaybackSpeed", "FallbackDuration", "remainingFallback",
+  "Animations.*.length", "Animation.length", "Animations.*.name", "Animation.name", "animState.isPlaying",
+  "animState.elapsedTime", "staticDeathAnim.inPlaceAnimation.name", "forwardMotionDeathAnim.inPlaceAnimation.name",
+  "swimmingDeathAnim.inPlaceAnimation.name",
+  "distanceRange", "homeRadius", "minSpeed", "maxSpeed", "useDistanceRangeMinforMinSpeed", "waterAvoidance",
+  "spawnPosition", "Damage", "DamageAtClipFraction", "Range", "AttackOffset", "ragdollWhenAnimRemainingTimeIsBelow",
+  "peacefulNaturalDeath", "staticDeathAnim.inPlaceAnimation.length", "forwardMotionDeathAnim.inPlaceAnimation.length",
+  "swimmingDeathAnim.inPlaceAnimation.length", "desiredDistance", "distance", "maxAttempts", "attempts",
+  "startDistance", "speed", "offNavmeshSampleRadius", "succeedWhenDestinationIsReached", "stopAtDestination",
+  "accelerationOverride", "decelerationOverride", "stoppingDistanceOverride", "clearSensesTargetOnExit", "Agent.hasPath", "Agent.speed", "Agent.nextPosition.Value",
+  "Owner.transform.position", "Owner.transform.rotation"]
+clock = true
 rng = true
 
 [[probe]]
@@ -45,13 +65,74 @@ fn = "Rust.Ai.Gen2.FSMStateBase.OnStateUpdate"
 overrides = true
 watch = ["this.Name"]
 ret = true
-rng = true
+like = "Rust.Ai.Gen2.FSMStateBase.OnStateEnter"
 
 [[probe]]
 fn = "Rust.Ai.Gen2.FSMStateBase.OnStateExit"
 overrides = true
 watch = ["this.Name"]
+like = "Rust.Ai.Gen2.FSMStateBase.OnStateEnter"
+
+[[probe]]
+fn = "Rust.Ai.Gen2.State_Roam.TrySetRoamDestination"
+ret = true
+state = ["spawnPosition", "homeRadius", "distanceRange", "waterAvoidance", "Owner.transform.position",
+  "Agent.nextPosition.Value", "Agent.canSwim", "Agent.preferedTopology", "Agent.preferedBiome"]
+clock = true
 rng = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.IsPositionOnFavoredTerrain"
+ret = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.IsInWater"
+ret = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.SetDestinationWithParams"
+args = ["autoBraking"]
+watch = ["targetPositionNS.Value"]
+ret = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.SetSpeedRatio"
+
+[[probe]]
+fn = "Eqs.SamplePositionsInDonutShape"
+args = []
+
+[[probe]]
+fn = "Eqs.SamplePositionsInMultiDonutShape"
+args = []
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RootMotionPlayer.PlayServerAndTakeFromPool"
+watch = ["data.name", "data.length", "data.inPlaceAnimation.name", "data.inPlaceAnimation.length"]
+
+[[probe]]
+fn = "Rust.Ai.Gen2.State_AnimalBite.ScheduleDamage"
+args = []
+statics = ["ConVar.AI.defaultInterpolationDelay"]
+clock = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.State_AnimalBite.DoDamage"
+args = []
+clock = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.State_Dead.PlayDeathAnim"
+args = ["diedOfNaturalCauses"]
+watch = ["payload.hitInfo.attackNormal", "this.Owner.transform.forward", "this.Agent.speed", "this.Agent.runSpeed",
+  "this.Agent.canSwim", "this.Agent.IsSwimming"]
+statics = ["ConVar.AI.defaultInterpolationDelay"]
+clock = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.State_Dead.StartRagdoll"
+args = []
+clock = true
 
 [[probe]]
 fn = "Rust.Ai.Gen2.BasicAnimalFsm.Hurt"
@@ -64,9 +145,41 @@ fn = "Rust.Ai.Gen2.BasicAnimalFsm.OnDied"
 args = []
 clock = true
 
+# Senses (rsf-ai `senses`): CanTarget's entity facts, targeting's memory.
 [[probe]]
 fn = "Rust.Ai.Gen2.SenseComponent.CanTarget"
 ret = true
+state = ["IsNpc", "IsDestroyed", "lifestate", "IsTransferProtected()", "InSafeZone()", "~SenseComponent.team.name",
+  "team.name", "transform.position"]
+statics = ["ConVar.AI.ignoreplayers"]
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.TickTargeting"
+args = []
+state = ["Target", "lastTargetTime", "lastTimeSwitchedTargetToFocusAggressor", "TargetingCooldown",
+  "SwitchTargetToFocusAggressorCooldown", "baseEntity.transform.position", "transform.position",
+  "entitiesWeAreAwareOf.*.Key", "entitiesWeAreAwareOf.*.Value.clarity", "entitiesWeAreAwareOf.*.Value.timeVisible",
+  "entitiesWeAreAwareOf.*.Value.timeNotVisible", "entitiesWeAreAwareOf.*.Value.lastKnownPosition",
+  "entitiesWeAreAwareOf.*.Value.predictedPosition", "entitiesWeAreAwareOf.*.Value.IsVisible",
+  "entitiesWeAreAwareOf.*.Key.transform.position", "baseEntity.transform.rotation", "baseEntity.transform.lossyScale",
+  "baseEntity.bounds.center", "baseEntity.bounds.extents", "lockState.IsLocked"]
+graph = ["entitiesWeAreAwareOf.*.Key"]
+clock = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.Hurt"
+args = []
+watch = ["hitInfo.Initiator", "hitInfo.Initiator.transform.position"]
+state = ["Target", "lastTargetTime", "lastTimeSwitchedTargetToFocusAggressor", "baseEntity.transform.position"]
+clock = true
+rng = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.TrySetTarget"
+ret = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.SenseComponent.ClearTarget"
 
 [[probe]]
 fn = "Rust.Ai.Gen2.SenseComponent.get_ShouldRefreshFast"
@@ -77,6 +190,47 @@ ret = true
 fn = "Rust.Ai.Gen2.NPCEncounterTimer.GiveUp"
 args = []
 watch = ["this.encounterRemainingTimeSeconds"]
+
+# Locomotion (rsf-ai `nav::agent`): the agent each frame (prefab fields + path-following state;
+# ai-lives keeps a life's first record, the rest is for debugging divergences), the warps.
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.Tick"
+args = []
+state = ["_nextPositionNS.Value", "previousPositionNS.Value", "currentSpeed", "dampVelocity", "followingPath",
+  "hasCachedSteeringForward", "cachedSteeringForwardNS.Value", "_desiredSpeed", "_autoBraking", "corners.*.Value",
+  "lastCornerIsEnd", "cornersDirty", "remainingCornerTailDistance", "lastCornerPullTime", "hasPendingOptimize",
+  "_isStopped", "currentDeviation", "_stoppingDistanceOverride", "lastFullPlanTime", "IsPaused", "currentPolyRef",
+  "CurPathNS.corners.*.Value", "baseEntity.transform.position", "baseEntity.transform.rotation",
+  "sneakSpeed", "walkSpeed", "jogSpeed", "runSpeed", "sprintSpeed", "fullSprintSpeed", "_acceleration.Value",
+  "_acceleration.DefaultValue", "deceleration.Value", "deceleration.DefaultValue", "emergencyDeceleration",
+  "_angularSpeed", "maxTurnRadius", "_baseOffset", "canSteer", "canSwim", "canOpenDoors", "minimumGait", "gaitPenalty",
+  "letUnityMoveAgentIfPossible", "_stoppingDistance", "_updatePosition", "_updateRotation", "preferedTopology",
+  "preferedBiome", "isScientist", "npcDoorsOpenForEntity", "overrideDirectionWS", "swimSpeed", "swimSprintSpeed"]
+statics = ["UnityEngine.Time.smoothDeltaTime", "UnityEngine.Time.deltaTime", "ConVar.AI.batch_navmesh_pathfollowing"]
+clock = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.Warp"
+ret = true
+state = ["_nextPositionNS.Value", "baseEntity.transform.position", "baseEntity.transform.rotation", "followingPath"]
+clock = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.Pause"
+args = []
+ret = true
+clock = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.Unpause"
+args = []
+ret = true
+clock = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RootMotionPlayer.PlayServerTick"
+args = []
+clock = true
 
 # Navmesh queries (rsf-nav's oracle) come from tools/tap NavTap with RSF_TAP_NAV=1: out params
 # need typed postfixes, a generic probe would drop the callee's out writes.

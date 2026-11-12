@@ -1,0 +1,170 @@
+//! A vector's `pre` nodes → the crate's model: vehicles (car modules and engine parts, single-rider
+//! fields), fuel systems, tanks.
+
+use rsf_vectors::{Node, Snap};
+use serde_json::Value;
+
+use crate::car::{Car, Module, SeatInputs};
+use crate::engine::{EngineDef, EngineState};
+use crate::fuel::FuelSystem;
+use crate::module_engine::{EngineModule, EngineParts};
+use crate::ride::Ride;
+use crate::{Kind, Vehicle};
+
+pub fn f32_of(n: &Node, k: &str) -> Option<f32> {
+    n.v.get(k).and_then(rsf_vectors::format::f32_of)
+}
+
+pub fn i64_of(n: &Node, k: &str) -> Option<i64> {
+    n.v.get(k).and_then(Value::as_i64)
+}
+
+pub fn bool_of(n: &Node, k: &str) -> Option<bool> {
+    n.v.get(k).and_then(Value::as_bool)
+}
+
+fn ids(n: &Node, k: &str) -> Vec<u64> {
+    n.v.get(k).and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_u64).collect()).unwrap_or_default()
+}
+
+fn list<T>(n: &Node, k: &str, f: impl Fn(&Value) -> Option<T>) -> Vec<T> {
+    n.v.get(k).and_then(Value::as_array).map(|a| a.iter().filter_map(f).collect()).unwrap_or_default()
+}
+
+pub fn kind_of(ty: &str) -> Option<Kind> {
+    match ty {
+        "ModularCar" => Some(Kind::ModularCar),
+        "Bike" => Some(Kind::Bike),
+        "Snowmobile" => Some(Kind::Snowmobile),
+        _ => None,
+    }
+}
+
+/// An `EntityFuelSystem`'s fields under `prefix` (`engineController.FuelSystem.` on its owner, ``
+/// on the system itself).
+pub fn fuel_of(n: &Node, prefix: &str) -> Result<FuelSystem, String> {
+    let k = |s: &str| format!("{prefix}{s}");
+    Ok(FuelSystem {
+        tank: i64_of(n, &k("fuelStorageInstance.uid")).filter(|&t| t != 0).map(|t| t as u64),
+        pending_fuel: f32_of(n, &k("pendingFuel")).ok_or("pendingFuel not recorded")?,
+        next_fuel_check_time: f32_of(n, &k("nextFuelCheckTime")).ok_or("nextFuelCheckTime not recorded")?,
+        cached_has_fuel: bool_of(n, &k("cachedHasFuel")).ok_or("cachedHasFuel not recorded")?,
+    })
+}
+
+fn engine_module(n: &Node) -> Option<EngineModule> {
+    Some(EngineModule {
+        id: n.id?,
+        kw: i64_of(n, "engine.engineKW")? as i32,
+        idle_fuel_per_sec: f32_of(n, "engine.idleFuelPerSec")?,
+        max_fuel_per_sec: f32_of(n, "engine.maxFuelPerSec")?,
+        health_fraction: f32_of(n, "healthFraction")?,
+        is_usable: bool_of(n, "IsUsable")?,
+        perf_acceleration: f32_of(n, "PerformanceFractionAcceleration")?,
+        perf_top_speed: f32_of(n, "PerformanceFractionTopSpeed")?,
+        perf_fuel_economy: f32_of(n, "PerformanceFractionFuelEconomy")?,
+        perf_overall: f32_of(n, "OverallPerformanceFraction")?,
+    })
+}
+
+fn parts(n: &Node) -> Option<EngineParts> {
+    Some(EngineParts {
+        is_usable: bool_of(n, "isUsable")?,
+        acceleration_boost: f32_of(n, "accelerationBoostPercent")?,
+        top_speed_boost: f32_of(n, "topSpeedBoostPercent")?,
+        fuel_economy_boost: f32_of(n, "fuelEconomyBoostPercent")?,
+    })
+}
+
+/// The car's attached modules: its children of a `BaseVehicleModule` type, in child order.
+fn modules(snap: &Snap, car: &Node) -> Result<Vec<Module>, String> {
+    let mut out = Vec::new();
+    for id in ids(car, "children") {
+        let Some(m) = snap.node(id) else { continue };
+        if !m.ty.starts_with("VehicleModule") {
+            continue;
+        }
+        let engine = if m.ty == "VehicleModuleEngine" { Some(engine_module(m).ok_or("engine module fields")?) } else { None };
+        let parts = ids(m, "children").into_iter().filter_map(|c| snap.node(c)).find(|c| c.ty == "EngineStorage").and_then(parts);
+        out.push(Module { id, engine, parts });
+    }
+    Ok(out)
+}
+
+fn seats(n: &Node) -> Vec<(u64, SeatInputs)> {
+    let keys = ids(n, "driverSeatInputs.Keys.*");
+    let fl = |k: &str| list(n, k, rsf_vectors::format::f32_of);
+    let bl = |k: &str| list(n, k, Value::as_bool);
+    let (steer, throttle, brake) = (fl("driverSeatInputs.Values.*.steerInput"), fl("driverSeatInputs.Values.*.throttleInput"), fl("driverSeatInputs.Values.*.brakeInput"));
+    let (smod, hb) = (bl("driverSeatInputs.Values.*.steerMod"), bl("driverSeatInputs.Values.*.handbrakeInput"));
+    keys.iter()
+        .enumerate()
+        .map(|(i, &s)| {
+            let g = |v: &Vec<f32>| v.get(i).copied().unwrap_or(0.0);
+            let b = |v: &Vec<bool>| v.get(i).copied().unwrap_or(false);
+            (s, SeatInputs { steer: g(&steer), steer_mod: b(&smod), brake: g(&brake), throttle: g(&throttle), handbrake: b(&hb) })
+        })
+        .collect()
+}
+
+fn engine_state(i: i64) -> EngineState {
+    match i {
+        1 => EngineState::Starting,
+        2 => EngineState::On,
+        _ => EngineState::Off,
+    }
+}
+
+/// A vehicle node (`ModularCar`, `Bike`, `Snowmobile`) of `snap`.
+pub fn vehicle_of(snap: &Snap, n: &Node) -> Result<Vehicle, String> {
+    let kind = kind_of(&n.ty).ok_or_else(|| format!("{} is not a ported vehicle", n.ty))?;
+    let mut v = Vehicle {
+        id: n.id.ok_or("vehicle node id")?,
+        kind,
+        flags: i64_of(n, "flags").unwrap_or(0) as i32,
+        dead: i64_of(n, "lifestate").unwrap_or(0) != 0,
+        fuel: fuel_of(n, "engineController.FuelSystem.")?,
+        engine: EngineDef {
+            startup_time: f32_of(n, "engineController.engineStartupTime").ok_or("engineStartupTime")?,
+            starting_flag: i64_of(n, "engineController.engineStartingFlag").ok_or("engineStartingFlag")? as i32,
+            waterlogged_point: n.v.get("engineController.waterloggedPoint.position").is_some_and(|p| !p.is_null()),
+        },
+        ..Default::default()
+    };
+    match kind {
+        Kind::ModularCar => {
+            v.car = Car {
+                seats: seats(n),
+                modules: modules(snap, n)?,
+                last_engine_on_time: f32_of(n, "lastEngineOnTime").ok_or("lastEngineOnTime")?,
+                last_set_engine_state: engine_state(i64_of(n, "lastSetEngineState").ok_or("lastSetEngineState")?),
+            };
+        }
+        _ => {
+            v.ride = Ride {
+                steer: f32_of(n, "_steer").ok_or("_steer")?,
+                throttle: f32_of(n, "_throttle").ok_or("_throttle")?,
+                brake: f32_of(n, "_brake").ok_or("_brake")?,
+                last_used: f32_of(n, "timeSinceLastUsed").unwrap_or(0.0),
+                idle_fuel_per_sec: f32_of(n, "idleFuelPerSec").ok_or("idleFuelPerSec")?,
+                max_fuel_per_sec: f32_of(n, "maxFuelPerSec").ok_or("maxFuelPerSec")?,
+                has_bell: bool_of(n, "hasBell").unwrap_or(false),
+                bell_ding: f32_of(n, "timeSinceBellDing").unwrap_or(0.0),
+            };
+        }
+    }
+    Ok(v)
+}
+
+pub fn seat_inputs_fields(v: &Vehicle) -> Vec<(&'static str, Value)> {
+    let f = |g: fn(&SeatInputs) -> f32| Value::Array(v.car.seats.iter().map(|(_, s)| rsf_vectors::format::f32_val(g(s))).collect());
+    let b = |g: fn(&SeatInputs) -> bool| Value::Array(v.car.seats.iter().map(|(_, s)| Value::Bool(g(s))).collect());
+    vec![
+        ("driverSeatInputs.Keys.*", Value::Array(v.car.seats.iter().map(|(k, _)| Value::from(*k)).collect())),
+        ("driverSeatInputs.Values.*.steerInput", f(|s| s.steer)),
+        ("driverSeatInputs.Values.*.throttleInput", f(|s| s.throttle)),
+        ("driverSeatInputs.Values.*.brakeInput", f(|s| s.brake)),
+        ("driverSeatInputs.Values.*.steerMod", b(|s| s.steer_mod)),
+        ("driverSeatInputs.Values.*.handbrakeInput", b(|s| s.handbrake)),
+    ]
+}

@@ -22,7 +22,7 @@ console = false
 "window.sav" = "c74cf35c1f61e2bc17d00f39c509f6837465a53429258826a978f04d7c946115"
 
 [expect]
-max_differ = 33
+max_differ = 31
 max_unmapped = 7
 max_kicked = 14
 max_unequal_probes = 0
@@ -93,11 +93,12 @@ absent = [
     "rpc switchammoto missing spawn spear_wooden.entity @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_onclientdemorecordingstatechanged missing rpc client_recievelocalrelationships @ -: AntiHack ProjectileHack: Not throwable (spear_wooden.entity)",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
+    "rpc itemcmd missing spawn pistol_revolver.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra spawn hemp-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra spawn pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy player @ -: -",
     "ConsoleCommand missing rpc addui @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc addui @ -: player hurt: # type # health # [player #]",
@@ -112,7 +113,6 @@ causes = [
     "rpc consume extra destroy food_pie_generic.entity @ food_pie_generic.entity: -",
     "rpc doplace missing spawn ridablehorse @ building_planner.entity: -",
     "rpc ignite missing rpc client_receiveteaminfo @ torch.entity: -",
-    "rpc itemcmd missing spawn pistol_revolver.entity @ -: -",
     "rpc rpc_lootcorpse extra rpc updateditemcontainer @ player_corpse: -",
     "rpc rpc_wantsdismount missing destroy player @ chair.deployed: -",
     "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",

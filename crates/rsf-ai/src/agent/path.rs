@@ -1,0 +1,179 @@
+//! Planning: sampling, `SetDestination` (moving-target patch, full plan), `SetPath`, anchoring.
+
+use rsf_nav::NavMesh;
+
+use super::{Agent, Gait, NavPath};
+use crate::math::{self, V3};
+
+/// `SetDestinationWithParams`' optional parameters (None = keep the agent's).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct DestParams {
+    pub gait: Option<Gait>,
+    pub acceleration: Option<f32>,
+    pub deceleration: Option<f32>,
+    pub stopping: Option<f32>,
+}
+
+impl Agent {
+    /// `SamplePositionInternal` (extents `maxDistance` on each axis).
+    pub(super) fn sample_inner(&self, nav: &NavMesh, p: V3, max: f32, gated: bool) -> Option<(V3, u64)> {
+        nav.sample_position(p, [max; 3], gated, self.npc_doors())
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.SamplePositionPoly
+    pub fn sample_poly(&mut self, nav: &NavMesh, p: V3, max: f32, gated: bool) -> Option<(V3, u64)> {
+        let hit = self.sample_inner(nav, p, max, gated)?;
+        if max > 1.0 && (f64::from(hit.0[1]) - f64::from(p[1])).abs() as f32 > 1.0 {
+            // the GamePhysics ground trace and its 1 m re-sample
+            self.unported("SamplePositionPoly: SampleGroundPositionWithPhysics");
+        }
+        Some(hit)
+    }
+
+    /// `SamplePosition(positionNS, out hit, maxDistance)`.
+    pub fn sample(&mut self, nav: &NavMesh, p: V3, max: f32) -> Option<V3> {
+        self.sample_poly(nav, p, max, false).map(|h| h.0)
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.EnsureAnchorValid
+    pub(super) fn ensure_anchor_valid(&mut self, nav: &NavMesh) {
+        let poly = self.current_poly();
+        if poly != 0 && nav.is_valid_poly(poly) {
+            return;
+        }
+        match self.sample_poly(nav, self.next, 2.5, true).filter(|h| h.1 != 0) {
+            Some((h, p)) => {
+                self.next = h;
+                self.anchor(p, h);
+                self.prev = h;
+                self.reset_path();
+            }
+            None => {
+                self.try_bind(nav);
+                self.reset_path();
+            }
+        }
+        if self.current_poly() != 0 && !self.paused {
+            self.sync_world();
+        }
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.CalculatePath
+    pub fn calculate_path(&mut self, nav: &NavMesh, target: V3) -> Option<NavPath> {
+        self.ensure_anchor_valid(nav);
+        let mut start = self.current_poly();
+        self.plan(nav, &mut start, self.next, target)
+    }
+
+    fn plan(&self, nav: &NavMesh, start: &mut u64, from: V3, to: V3) -> Option<NavPath> {
+        let p = nav.calculate_path(start, from, to, self.npc_doors())?;
+        Some(NavPath { corners: p.corners, polys: p.polys, complete: !p.partial })
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.SetDestinationWithParams
+    pub fn set_destination_with(&mut self, nav: &NavMesh, target: V3, auto_braking: bool, d: DestParams, time: f32) -> bool {
+        if !self.set_destination(nav, target, time) {
+            return false;
+        }
+        self.auto_braking = auto_braking;
+        self.stopping_override = d.stopping.unwrap_or(-1.0);
+        if let Some(g) = d.gait {
+            self.set_gait(g);
+        }
+        if let Some(a) = d.acceleration {
+            // the `acceleration` setter writes both (letUnityMoveAgentIfPossible off)
+            self.acceleration = a;
+            self.deceleration = a;
+        }
+        if let Some(x) = d.deceleration {
+            self.deceleration = x;
+        }
+        true
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.SetDestination
+    pub fn set_destination(&mut self, nav: &NavMesh, target: V3, time: f32) -> bool {
+        if self.following && math::approx_eq(self.path.destination(), target) {
+            return true;
+        }
+        if self.try_patch_moving_destination(nav, target, time) {
+            return true;
+        }
+        match self.calculate_path(nav, target) {
+            Some(p) if p.complete => self.set_path(nav, p, time),
+            _ => false,
+        }
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.TryPatchMovingDestination
+    fn try_patch_moving_destination(&mut self, nav: &NavMesh, target: V3, time: f32) -> bool {
+        if (f64::from(time) - f64::from(self.last_full_plan)) as f32 >= 1.0 {
+            return false;
+        }
+        let following = self.following;
+        if following {
+            if !self.path.complete || self.path.corners.is_empty() || math::distance(self.path.destination(), target) > 3.0 {
+                return false;
+            }
+        } else {
+            let poly = self.current_poly();
+            if poly == 0 || math::distance(self.next, target) > 3.0 {
+                return false;
+            }
+            self.anchor(poly, self.next);
+        }
+        let doors = self.npc_doors();
+        let Some(got) = nav.corridor_move_target(&mut self.corridor, target, doors) else { return false };
+        let d = math::sub(got, target);
+        if d[0].abs() > 0.5 || d[1].abs() > 2.0 || d[2].abs() > 0.5 {
+            return false;
+        }
+        if following {
+            if let Some(last) = self.path.corners.last_mut() {
+                *last = got;
+            }
+        } else {
+            self.path = NavPath { corners: vec![self.next, got], polys: Vec::new(), complete: true };
+        }
+        self.following = true;
+        self.dirty = true;
+        self.stopped = false;
+        true
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.SetPath
+    pub fn set_path(&mut self, nav: &NavMesh, mut p: NavPath, time: f32) -> bool {
+        let poly = self.current_poly();
+        if p.polys.first().is_none_or(|&f| f != poly) {
+            let mut start = poly;
+            match self.plan(nav, &mut start, self.next, p.destination()) {
+                Some(s) if s.complete => p = s,
+                _ => {
+                    self.reset_path();
+                    return false;
+                }
+            }
+        }
+        self.corridor.set_path(&p.polys, p.destination());
+        self.path = p;
+        self.following = true;
+        self.dirty = true;
+        self.stopped = false;
+        self.last_full_plan = time;
+        true
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.SampleConnectedPositions
+    /// The centre overload, its angle already drawn; None = none found.
+    pub fn donut(&self, nav: &NavMesh, center: V3, max: f32, min: f32, angle: f32, count: i32) -> Option<Vec<V3>> {
+        let poly = self.current_poly();
+        let mut start = if poly != 0 && math::distance(center, self.next) <= max { poly } else { 0 };
+        let pts = nav.donut_points(&mut start, center, max, min, angle, count.max(0) as usize, self.npc_doors());
+        (!pts.is_empty()).then_some(pts)
+    }
+
+    /// The current path's destination (`CurPathNS.GetDestinationNS`).
+    pub fn destination(&self) -> V3 {
+        self.path.destination()
+    }
+}

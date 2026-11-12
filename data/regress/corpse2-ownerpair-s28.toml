@@ -23,12 +23,15 @@ console = false
 "window.sav" = "c31265616352bfa5ae9d7c8a4648197ac3224931ded988f6e7e13de2b6f39cb8"
 
 [expect]
-max_differ = 69
+max_differ = 68
 max_unmapped = 6
 max_kicked = 16
 max_unequal_probes = 55
 max_state_diffs = 334
-absent = ["rpc requestrespawninformation extra spawn mortarpattern @ -: -"]
+absent = [
+    "rpc requestrespawninformation extra spawn mortarpattern @ -: -",
+    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
+]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
@@ -84,7 +87,6 @@ causes = [
     "rpc requestanimalstats extra update @ calfmale: -",
     "rpc rpc_lead extra update @ calfmale: -",
     'rpc rpc_pickupstart extra destroy player @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
-    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_deleterole extra spawn american_beech_e @ clan_manager: -",
     "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",

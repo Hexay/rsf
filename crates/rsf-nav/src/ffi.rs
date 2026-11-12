@@ -35,6 +35,56 @@ pub type FindPath =
     unsafe extern "C" fn(Ptr, *mut u64, *const V3, *const V3, *mut V3, *mut i32, *mut u64, *mut i32, i32, i32) -> u32;
 pub type FindDonut = unsafe extern "C" fn(Ptr, *mut u64, *const V3, f32, f32, f32, i32, *mut V3, *mut i32, i32) -> u8;
 pub type IsValidPolyRef = unsafe extern "C" fn(Ptr, u64) -> u8;
+pub type AddTile = unsafe extern "C" fn(Ptr, i32, i32, Ptr, i32) -> u8;
+pub type RemoveTile = unsafe extern "C" fn(Ptr, i32, i32) -> u8;
+pub type SetFlagsForRefs = unsafe extern "C" fn(Ptr, *const u64, i32, u16, u16) -> i32;
+pub type SetFlagsInObb = unsafe extern "C" fn(
+    Ptr,
+    *const V3,
+    *const V3,
+    f32,
+    f32,
+    i32,
+    u16,
+    u16,
+    *const V3,
+    *const V3,
+    i32,
+    *mut u64,
+    i32,
+    *mut i32,
+) -> i32;
+/// Detour's `dtAlloc(size, DT_ALLOC_PERM)`: tile data native frees itself.
+pub type DtAlloc = unsafe extern "C" fn(usize, i32) -> Ptr;
+pub type Create = unsafe extern "C" fn() -> Ptr;
+pub type Free = unsafe extern "C" fn(Ptr);
+pub type MoveWithQuery = unsafe extern "C" fn(Ptr, Ptr, Ptr, *const V3, *const V3, f32, *mut V3, i32) -> i32;
+pub type CorridorReset = unsafe extern "C" fn(Ptr, u64, *const V3);
+pub type CorridorSetPath = unsafe extern "C" fn(Ptr, *const u64, i32, *const V3) -> u8;
+pub type CorridorMove = unsafe extern "C" fn(Ptr, Ptr, *const V3, *mut V3, *mut u64, i32) -> u8;
+pub type CorridorMoveTarget = unsafe extern "C" fn(Ptr, Ptr, *const V3, *mut V3, i32) -> u8;
+pub type CorridorOptimizeAndMove = unsafe extern "C" fn(Ptr, Ptr, *const V3, f32, *const V3, *mut V3, *mut u64, i32) -> u8;
+pub type CorridorFindCorners = unsafe extern "C" fn(Ptr, Ptr, *mut V3, i32, *mut u8) -> i32;
+pub type CorridorIsValid = unsafe extern "C" fn(Ptr, Ptr, i32, i32, u32, *mut u32) -> u8;
+pub type CorridorFirstPoly = unsafe extern "C" fn(Ptr) -> u64;
+
+/// The `dtPathCorridor` exports (`RustNavMeshAgent`'s path following).
+#[derive(Clone, Copy)]
+pub struct CorridorApi {
+    pub create: Create,
+    pub free: Free,
+    pub create_query: Create,
+    pub free_query: Free,
+    pub move_with_query: MoveWithQuery,
+    pub reset: CorridorReset,
+    pub set_path: CorridorSetPath,
+    pub move_to: CorridorMove,
+    pub move_target: CorridorMoveTarget,
+    pub optimize_and_move: CorridorOptimizeAndMove,
+    pub find_corners: CorridorFindCorners,
+    pub is_valid: CorridorIsValid,
+    pub first_poly: CorridorFirstPoly,
+}
 
 pub struct Api {
     _lib: Library,
@@ -45,6 +95,12 @@ pub struct Api {
     pub find_path: FindPath,
     pub donut: FindDonut,
     pub valid_poly: IsValidPolyRef,
+    pub add_tile: AddTile,
+    pub remove_tile: RemoveTile,
+    pub flags_for_refs: SetFlagsForRefs,
+    pub flags_in_obb: SetFlagsInObb,
+    pub dt_alloc: DtAlloc,
+    pub corridor: CorridorApi,
 }
 
 impl Api {
@@ -67,6 +123,26 @@ impl Api {
             find_path: sym!(FindPath, b"FindPath\0"),
             donut: sym!(FindDonut, b"FindDonutPointsInCircle\0"),
             valid_poly: sym!(IsValidPolyRef, b"IsValidPolyRef\0"),
+            add_tile: sym!(AddTile, b"AddPrebuiltTileToNavMesh\0"),
+            remove_tile: sym!(RemoveTile, b"RemoveTileFromNavMesh\0"),
+            flags_for_refs: sym!(SetFlagsForRefs, b"SetPolyFlagsForRefs\0"),
+            flags_in_obb: sym!(SetFlagsInObb, b"SetPolyFlagsInObb\0"),
+            dt_alloc: sym!(DtAlloc, b"_Z7dtAllocm11dtAllocHint\0"),
+            corridor: CorridorApi {
+                create: sym!(Create, b"CreateCorridor\0"),
+                free: sym!(Free, b"FreeCorridor\0"),
+                create_query: sym!(Create, b"CreateMovementQuery\0"),
+                free_query: sym!(Free, b"FreeMovementQuery\0"),
+                move_with_query: sym!(MoveWithQuery, b"CorridorMoveWithQuery\0"),
+                reset: sym!(CorridorReset, b"CorridorReset\0"),
+                set_path: sym!(CorridorSetPath, b"CorridorSetPath\0"),
+                move_to: sym!(CorridorMove, b"CorridorMove\0"),
+                move_target: sym!(CorridorMoveTarget, b"CorridorMoveTargetPosition\0"),
+                optimize_and_move: sym!(CorridorOptimizeAndMove, b"CorridorOptimizeAndMove\0"),
+                find_corners: sym!(CorridorFindCorners, b"CorridorFindCorners\0"),
+                is_valid: sym!(CorridorIsValid, b"CorridorIsValid\0"),
+                first_poly: sym!(CorridorFirstPoly, b"CorridorGetFirstPoly\0"),
+            },
             _lib: l,
         })
     }

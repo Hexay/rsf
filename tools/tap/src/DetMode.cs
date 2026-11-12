@@ -109,6 +109,7 @@ namespace Rsf.Tap
             if (_hashEvery > 0 && f % _hashEvery == 0) sb.Append(",\"h\":\"").Append(EntityHash().ToString("x16")).Append('"');
             _out.WriteLine(sb.Append('}').ToString());
             if (f == 0 && Environment.GetEnvironmentVariable("RSF_DET_START_SAVE") == "1") SaveTo("det-start.sav");
+            if (f == 0 && Environment.GetEnvironmentVariable("RSF_TAP_NAV") == "1") NavTileTap.SaveStart(_dir);
             if (f == 0 || f >= _frames) Dump(f);
             if (f >= _frames) Finish(f);
         }

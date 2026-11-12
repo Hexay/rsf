@@ -1,0 +1,271 @@
+//! `RustNavMeshAgent` without Unity's navmesh (`AI.useUnityNavmesh` off): a native Detour
+//! corridor per agent (rsf-nav, vanilla's own libRustNative), path planning, the per-frame path
+//! following (the batched Burst job: `burst`), pause/warp. World space = nav space (no independent
+//! navmeshes). Not ported: the unbatched Mono path (swimmers, door openers, scientists), swimming,
+//! the physics ground resample in `SamplePositionPoly` (docs/server/AI.md § Locomotion boundary).
+
+pub mod burst;
+mod path;
+pub mod rotation;
+pub mod tick;
+
+pub use path::DestParams;
+
+use rsf_nav::NavMesh;
+use rsf_nav::corridor::{Corridor, MovementQuery};
+
+use crate::math::{self, V3};
+use burst::Quat;
+
+/// `RustNavMeshAgent.Speeds` (Sneak … FullSprint).
+pub type Gait = i32;
+
+/// The prefab's serialized agent fields.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Params {
+    pub speeds: [f32; 6],
+    pub acceleration: f32,
+    pub deceleration: f32,
+    pub emergency_deceleration: f32,
+    pub angular_speed: f32,
+    pub max_turn_radius: f32,
+    pub base_offset: f32,
+    pub can_steer: bool,
+    pub can_swim: bool,
+    pub can_open_doors: bool,
+    pub minimum_gait: Gait,
+    pub stopping_distance: f32,
+    pub update_position: bool,
+    pub update_rotation: bool,
+    pub npc_doors_open_for_entity: bool,
+}
+
+/// `RustNavMeshPath`.
+#[derive(Debug, Clone, Default)]
+pub struct NavPath {
+    pub corners: Vec<V3>,
+    pub polys: Vec<u64>,
+    pub complete: bool,
+}
+
+impl NavPath {
+    /// `GetDestinationNS`.
+    pub fn destination(&self) -> V3 {
+        self.corners.last().copied().unwrap_or_default()
+    }
+}
+
+pub struct Agent {
+    pub p: Params,
+    corridor: Corridor,
+    query: MovementQuery,
+    /// `_nextPositionNS`.
+    pub next: V3,
+    prev: V3,
+    /// The owner's transform.
+    pub position: V3,
+    pub rotation: Quat,
+    /// `currentSpeed`.
+    pub speed: f32,
+    damp: f32,
+    /// `_desiredSpeed` (`speed`).
+    pub desired: f32,
+    acceleration: f32,
+    deceleration: f32,
+    auto_braking: bool,
+    /// `followingPath` (`hasPath`).
+    pub following: bool,
+    path: NavPath,
+    corners: Vec<V3>,
+    tail: f32,
+    last_is_end: bool,
+    dirty: bool,
+    last_pull: V3,
+    last_pull_time: f32,
+    seen_tiles: i32,
+    anchor_data: i32,
+    stamp: u32,
+    last_npc_doors: bool,
+    pending_optimize: Option<V3>,
+    stopping_override: f32,
+    last_full_plan: f32,
+    deviation: f32,
+    /// `cachedSteeringForwardNS` when `hasCachedSteeringForward`.
+    cached_forward: Option<V3>,
+    stopped: bool,
+    pub velocity: V3,
+    pub gait_penalty: i32,
+    /// `pausingSources` (only the root-motion player pauses these agents).
+    pub paused: bool,
+    /// The first unported branch this agent took (the oracle fails the life on it).
+    pub unported: Option<&'static str>,
+}
+
+impl Agent {
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.OnEnable
+    /// Spawned at `position`/`rotation`, bound to `nav` (`TryBindNavmesh`).
+    pub fn new(nav: &NavMesh, p: Params, position: V3, rotation: Quat) -> Self {
+        let mut a = Self {
+            corridor: nav.create_corridor(),
+            query: nav.create_movement_query(),
+            next: position,
+            prev: position,
+            position,
+            rotation,
+            speed: 0.0,
+            damp: 0.0,
+            desired: 0.0,
+            acceleration: p.acceleration,
+            deceleration: p.deceleration,
+            auto_braking: true,
+            following: false,
+            path: NavPath::default(),
+            corners: Vec::new(),
+            tail: 0.0,
+            last_is_end: false,
+            dirty: true,
+            last_pull: [0.0; 3],
+            last_pull_time: 0.0,
+            seen_tiles: -1,
+            anchor_data: -1,
+            stamp: 0,
+            last_npc_doors: false,
+            pending_optimize: None,
+            stopping_override: -1.0,
+            last_full_plan: f32::NEG_INFINITY,
+            deviation: 0.0,
+            cached_forward: None,
+            stopped: false,
+            velocity: [0.0; 3],
+            gait_penalty: 0,
+            paused: false,
+            unported: None,
+            p,
+        };
+        a.try_bind(nav);
+        a.prev = a.next;
+        a.sync_world();
+        a
+    }
+
+    fn unported(&mut self, what: &'static str) {
+        self.unported.get_or_insert(what);
+    }
+
+    pub fn npc_doors(&self) -> bool {
+        self.p.can_open_doors || self.p.npc_doors_open_for_entity
+    }
+
+    /// `currentPolyRef`.
+    pub fn current_poly(&self) -> u64 {
+        self.corridor.first_poly()
+    }
+
+    /// `nextPosition`.
+    pub fn next_position(&self) -> V3 {
+        if self.current_poly() != 0 { self.next } else { self.position }
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.TryBindNavmesh
+    fn try_bind(&mut self, nav: &NavMesh) {
+        self.seen_tiles = -1;
+        self.stamp = 0;
+        self.anchor_data = -1;
+        self.next = self.position;
+        let hit = self.sample_inner(nav, self.next, 10.0, true);
+        if let Some((h, _)) = hit {
+            self.next = h;
+        }
+        self.anchor(hit.map_or(0, |h| h.1), self.next);
+        self.prev = self.next;
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.AnchorCorridor
+    fn anchor(&mut self, poly: u64, pos: V3) {
+        self.corridor.reset(poly, pos);
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.SyncWorldPosWithNavPos
+    fn sync_world(&mut self) {
+        if self.p.update_position {
+            self.position = math::add(self.next, [0.0, self.p.base_offset, 0.0]);
+        }
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.ResetPath
+    pub fn reset_path(&mut self) {
+        self.path = NavPath::default();
+        self.following = false;
+        self.corners.clear();
+        self.dirty = true;
+        self.last_is_end = false;
+        self.pending_optimize = None;
+        self.anchor(self.current_poly(), self.next);
+        self.auto_braking = true;
+        self.desired = 0.0;
+        self.acceleration = self.p.acceleration;
+        self.deceleration = self.p.deceleration;
+        self.deviation = 0.0;
+        self.stopping_override = -1.0;
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.isOnNavMesh
+    pub fn is_on_navmesh(&mut self, nav: &NavMesh) -> bool {
+        let poly = self.current_poly();
+        if poly == 0 {
+            self.try_bind(nav);
+        } else if nav.is_valid_poly(poly) {
+            return true;
+        }
+        self.sample(nav, self.next, 2.0).is_some()
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.Pause
+    pub fn pause(&mut self) {
+        if !self.paused {
+            self.paused = true;
+            self.reset_path();
+        }
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.Unpause
+    /// Re-projects onto the navmesh at the transform (`Warp`; swimming is not ported).
+    pub fn unpause(&mut self, nav: &NavMesh) {
+        if self.paused {
+            self.paused = false;
+            self.warp(nav, self.position);
+        }
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.Warp
+    pub fn warp(&mut self, nav: &NavMesh, pos: V3) -> bool {
+        let Some((h, poly)) = self.sample_poly(nav, pos, 1.0, false) else { return false };
+        self.next = h;
+        self.anchor(poly, h);
+        self.reset_path();
+        self.sync_world();
+        true
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.SetGait
+    pub fn set_gait(&mut self, gait: Gait) {
+        let g = (gait - self.gait_penalty).clamp(self.p.minimum_gait, 5);
+        self.desired = self.p.speeds[g as usize];
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.SetSpeedRatio
+    pub fn set_speed_ratio(&mut self, ratio: f32, min: Gait, max: Gait) {
+        let g = math::lerp(min as f32, max as f32, ratio).floor() as i32;
+        self.set_gait(g.clamp(min, max));
+    }
+
+    /// `currentStoppingDistance`.
+    fn stopping(&self) -> f32 {
+        if self.stopping_override >= 0.0 { self.stopping_override } else { self.p.stopping_distance }
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.RestingDistance
+    fn resting(&self, stopping: f32) -> f32 {
+        if self.p.can_steer { self.p.max_turn_radius.max(stopping) } else { stopping }
+    }
+}

@@ -23,9 +23,9 @@ console = false
 "window.sav" = "319612fb9172780a08a501b921c2858e9d136198fac2ae13c220a0b401e2995e"
 
 [expect]
-max_differ = 81
+max_differ = 83
 max_unmapped = 3
-max_kicked = 26
+max_kicked = 27
 max_unequal_probes = 0
 max_state_diffs = 432
 absent = [
@@ -322,4 +322,5 @@ accepted = [
     "merge churn: cause accepted on the pre-wave base (a0ad8eb), dropped by a wave branch's older ceilings — let through: cause back: rpc rename extra update @ modular_car_sleepingbag_campervan: ClanManager.Server_SwapRoles: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "merge churn: cause accepted on master (5afc9dd), dropped by fix-corpse/fix-mount's older ceilings — let through: cause back: rpc rename extra update @ modular_car_sleepingbag_campervan: ClanManager.Server_SwapRoles: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: cause back: ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "frame batching changes the sim frame count, moving the unpinned AntiHack terrain timeslice (one more InsideTerrain kick); a join chat.add crosses the 50 ms burst boundary — let through: differ 83>81; kicked 27>26",
 ]

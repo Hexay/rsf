@@ -26,6 +26,7 @@ pub fn run_invokes(world: &mut World) {
             Invoke::SpawnLoot(_) => crate::loot::refresh::countdown_ran_out(world, e),
             Invoke::AttachWeapons => crate::vehicle::mounted_weapon::attach_weapons(world, e),
             Invoke::AdminBonus => crate::vehicle::modular_car::admin_bonus(world, e),
+            Invoke::FinishStartingEngine => crate::vehicle::engine::finish_starting_engine(world, e),
             Invoke::Livestock(t) => crate::livestock::run_timer(world, e, t),
             Invoke::Event(t) => crate::events::run_timer(world, e, t),
             Invoke::SendSyncVars => crate::entity::sync_vars::send_queue(world, e),

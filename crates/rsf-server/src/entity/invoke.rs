@@ -53,6 +53,8 @@ pub enum Invoke {
     DelayedHits,
     /// A scheduled event entity's delayed call (`crate::events::Timer`).
     Event(crate::events::Timer),
+    /// `VehicleEngineController.FinishStartingEngine` (`vehicle::engine`)
+    FinishStartingEngine,
 }
 
 impl Invoke {
