@@ -168,6 +168,7 @@ impl Sim {
         crate::probe::install(&mut world, &cfg);
         crate::rand::log::install(&mut world, cfg.determ.randlog.as_deref(), cfg.determ.randstack);
         crate::determinism::spawnlog::install(cfg.determ.randlog.as_deref());
+        crate::plugins::install(&mut world, &cfg.plugins, &cfg.hostname);
         world.insert_resource(cfg);
         world.insert_resource(map);
         crate::occlusion::install(&mut world);
@@ -266,6 +267,7 @@ impl Sim {
         if housekeeping {
             self.world.run_schedule(Housekeeping);
         }
+        crate::plugins::frame(&mut self.world);
         crate::determinism::spawnlog::flush(&self.world);
         self.world.resource_mut::<Outbox>().take()
     }
@@ -274,6 +276,7 @@ impl Sim {
     /// Shutting Down") and `server.save` (the kicked are sleepers by then).
     pub fn shutdown(&mut self, now: Duration, events: Vec<NetEvent>) -> Vec<NetCommand> {
         let mut out = self.step(now, events);
+        crate::plugins::shutdown(&mut self.world);
         let mut conns: Vec<_> = self
             .world
             .resource::<Connections>()

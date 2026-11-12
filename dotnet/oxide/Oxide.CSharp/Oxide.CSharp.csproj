@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- CompilerService (out-of-process Oxide.Compiler) and its pipe transport are replaced by ours. -->
+    <Compile Include="$(OxideSrc)/Oxide.CSharp/src/**/*.cs"
+             Exclude="$(OxideSrc)/Oxide.CSharp/src/CompilerService.cs;$(OxideSrc)/Oxide.CSharp/src/ObjectStream/ObjectStream*.cs;$(OxideSrc)/Oxide.CSharp/src/ObjectStream/IO/**;$(OxideSrc)/Oxide.CSharp/src/ObjectStream/Threading/**" />
+    <Compile Include="*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Oxide.Core/Oxide.Core.csproj" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+  </ItemGroup>
+</Project>

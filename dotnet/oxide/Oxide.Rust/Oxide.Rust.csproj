@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Against the generated stand-in (task standin), not the game's assemblies; no OxidePatcher step. -->
+  <ItemGroup><Compile Include="$(OxideSrc)/Oxide.Rust/src/**/*.cs" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Oxide.CSharp/Oxide.CSharp.csproj" />
+    <Reference Include="Assembly-CSharp"><HintPath>$(StandinDir)/Assembly-CSharp.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

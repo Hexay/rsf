@@ -1,0 +1,13 @@
+diff --git a/src/RustHooks.cs b/src/RustHooks.cs
+index cbcd9ca..51a423d 100644
+--- a/src/RustHooks.cs
++++ b/src/RustHooks.cs
+@@ -728,7 +728,7 @@ private object IOnCupboardAuthorize(ulong userID, BasePlayer player, BuildingPri
+         #region Deprecated Hooks
+ 
+         [HookMethod("OnMountedWeaponReload")]
+-        private object OnMountedWeaponReload(BaseMountedWeapon weapon, BasePlayer player)
++        private object OnMountedWeaponReload(BaseEntity weapon, BasePlayer player)
+         {
+             return Interface.Oxide.CallDeprecatedHook("OnBallistaGunReload", "OnMountedWeaponReload(BaseMountedWeapon weapon, BasePlayer player)", Eoy, weapon, player);
+         }
