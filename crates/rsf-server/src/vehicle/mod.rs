@@ -18,6 +18,7 @@ mod hurt_contents;
 pub mod keycode;
 pub mod loot;
 pub mod modular_car;
+pub mod modular_load;
 pub mod mount;
 pub mod mounted_weapon;
 pub mod npc_mount;
