@@ -3,8 +3,12 @@
 # steer, brake, mouse steer, idle burn, a dismount stops the engine, a remount restarts it. c2 a
 # spawned car with fuel but no engine parts: starts fail (EngineStartFailed true). b1 a motorbike:
 # start, sprint/duck flags, reverse/brake, idle. s1 a snowmobile without fuel: fails until fuelled.
-# b2 a motorbike with 1 fuel: runs dry while idling and stops. `rsf.dumpveh` every second.
-# Capture: SYSTEM=vehicles FRAMES=3200 TAP_BIN=out/tap-bin/veh RSF_DET_RANDLOG=1 tools/locked.sh vanilla sh tools/vectors-run.sh
+# b2 a motorbike with 1 fuel: runs dry while idling and stops. c2's engine gets its parts one by
+# one (es2, the newest EngineStorage), starts, then its module (em2) is shot twice (part wear,
+# OnModuleDamaged). h1 a minicopter: a FORWARD press starts it (5 s), DUCK holds it on the ground
+# (ground control), a flare press with no flares fails, the pilot leaves: no input for 1 s stops it.
+# `rsf.dumpveh` every frame: the world check (`task vehicles:world`).
+# Capture: SYSTEM=vehicles FRAMES=3200 TAP_BIN=out/tap-bin/veh RSF_DET_RANDLOG=1 RSF_PROBE_MAX_MB=3000 tools/locked.sh vanilla sh tools/vectors-run.sh
 1 ai.think false
 32 rsf.spawn c1 assets/content/vehicles/modularcar/admin_prefabs/2_modules/car_2mod_01.prefab -50 -40
 32 rsf.spawn c2 assets/content/vehicles/modularcar/2module_car_spawned.entity.prefab -36 -40
@@ -16,15 +20,21 @@
 32 rsf.spawn pl3 assets/prefabs/player/player.prefab -51 -22
 32 rsf.spawn pl4 assets/prefabs/player/player.prefab -37 -22
 32 rsf.spawn pl5 assets/prefabs/player/player.prefab -23 -22
+32 rsf.spawn h1 assets/content/vehicles/minicopter/minicopter.entity.prefab -8 -40
+32 rsf.spawn pl6 assets/prefabs/player/player.prefab -9.5 -40.4
+40 rsf.fuel h1 50
 40 rsf.fuel c2 50
 40 rsf.fuel b1 20
 40 rsf.fuel b2 1
+48 rsf.tag es2 EngineStorage
+48 rsf.tag em2 VehicleModuleEngine
 64 rsf.call c1 AttemptMount pl1 False
 64 rsf.call c2 AttemptMount pl2 False
 64 rsf.call b1 AttemptMount pl3 False
 64 rsf.call s1 AttemptMount pl4 False
 64 rsf.call b2 AttemptMount pl5 False
-64-3168/32 rsf.dumpveh
+64 rsf.call h1 AttemptMount pl6 False
+64-3168/1 rsf.dumpveh
 # c1
 70-79/1 rsf.input pl1 -
 80-111/1 rsf.input pl1 FORWARD
@@ -43,7 +53,18 @@
 80-89/1 rsf.input pl2 FORWARD
 90-119/1 rsf.input pl2 -
 120-129/1 rsf.input pl2 BACKWARD
-130-3168/1 rsf.input pl2 -
+130-539/1 rsf.input pl2 -
+400 rsf.give es2 crankshaft1 1 0
+420 rsf.give es2 carburetor1 1 1
+440 rsf.give es2 sparkplug2 1 2
+460 rsf.give es2 valve3 1 3
+500 rsf.give es2 piston1 1 4
+540-571/1 rsf.input pl2 FORWARD
+572-599/1 rsf.input pl2 -
+600-631/1 rsf.input pl2 FORWARD|RIGHT
+632-3168/1 rsf.input pl2 -
+2400 rsf.hit em2 pl2 60 Bullet
+2700 rsf.hit em2 pl2 150 Bullet
 # b1
 70-79/1 rsf.input pl3 -
 80-111/1 rsf.input pl3 FORWARD
@@ -63,3 +84,10 @@
 70-79/1 rsf.input pl5 -
 80-95/1 rsf.input pl5 FORWARD
 96-3168/1 rsf.input pl5 -
+# h1
+70-79/1 rsf.input pl6 -
+80-81/1 rsf.input pl6 FORWARD
+82-299/1 rsf.input pl6 DUCK
+300-301/1 rsf.input pl6 DUCK|FIRE_SECONDARY
+302-599/1 rsf.input pl6 DUCK 3
+600 rsf.call pl6 EnsureDismounted

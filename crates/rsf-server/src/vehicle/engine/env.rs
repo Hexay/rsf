@@ -10,7 +10,6 @@ use crate::entity::invoke::{self, Invoke};
 use crate::entity::player::Player;
 use crate::entity::{NetId, NetIndex, Networkable};
 use crate::loot::LootInventory;
-use crate::sim::SimTime;
 use crate::truth::{ItemDefinitions, StringPool};
 use crate::vehicle::mount::Mounted;
 
@@ -28,17 +27,18 @@ impl WorldEnv<'_> {
         (method == rsf_vehicle::engine::FINISH_STARTING).then_some(Invoke::FinishStartingEngine)
     }
 
-    /// `player`'s seat when it belongs to vehicle `ent`, with its `isDriver`.
+    /// `player`'s seat when it belongs to vehicle `ent` (a car: on one of its modules), with its
+    /// `isDriver`.
     fn seat(&self, ent: u64, player: u64) -> Option<(Entity, bool)> {
         let (v, p) = (self.ent(ent)?, self.ent(player)?);
         let seat = self.world.get::<Mounted>(p)?.seat;
-        (crate::vehicle::vehicle_of(self.world, seat) == Some(v)).then(|| (seat, crate::vehicle::is_driver_seat(self.world, v, seat)))
+        (super::car::car_of(self.world, seat) == Some(v)).then(|| (seat, super::car::is_driver_seat(self.world, seat)))
     }
 }
 
 impl Env for WorldEnv<'_> {
     fn time(&self) -> f32 {
-        self.world.resource::<SimTime>().seconds()
+        crate::determinism::start::time(self.world)
     }
 
     fn fixed_dt(&self) -> f32 {
@@ -102,18 +102,20 @@ impl Env for WorldEnv<'_> {
         crate::entity::rpc::rpc_to_group(self.world, self.e, id, arg.map(|b| vec![u8::from(b)]).unwrap_or_default());
     }
 
-    /// TODO: truth has only the `WaterloggedPoint` transform's name; this tests the vehicle's origin.
+    /// `waterloggedPoint.position`: truth components.json's `Waterlogged` point (older dumps lack it:
+    /// the vehicle's origin).
     fn water_test(&mut self, _ent: u64) -> bool {
-        let p = crate::entity::bounds::world_frame(self.world, self.e).0;
-        crate::liquid::water::test(self.world, p)
+        let (p, q) = crate::entity::bounds::world_frame(self.world, self.e);
+        let local = crate::vehicle::prefab(self.world, self.e).and_then(|i| i.components.waterlogged);
+        crate::liquid::water::test(self.world, local.map_or(p, |l| p + q.rotate(l)))
     }
 
     fn speed(&mut self, _ent: u64) -> f32 {
-        crate::vehicle::hurt::speed(self.world, self.e)
+        super::dump::pinned_speed(self.world, self.e).unwrap_or_else(|| crate::vehicle::hurt::speed(self.world, self.e))
     }
 
     fn has_driver(&mut self, _ent: u64) -> bool {
-        crate::vehicle::has_driver(self.world, self.e)
+        super::car::has_driver(self.world, self.e)
     }
 
     fn is_driver(&mut self, ent: u64, player: u64) -> bool {
@@ -124,10 +126,36 @@ impl Env for WorldEnv<'_> {
         let (seat, d) = self.seat(ent, player)?;
         Some((self.world.get::<Networkable>(seat)?.id.0, d))
     }
+
+    /// The body is not simulated: a helicopter stays where it was put, on the ground.
+    fn is_grounded(&mut self, _ent: u64) -> bool {
+        true
+    }
+
+    fn up_dots(&mut self, _ent: u64) -> (f32, f32) {
+        let (_, q) = crate::entity::bounds::world_frame(self.world, self.e);
+        (q.rotate(rsf_physics::v3(1.0, 0.0, 0.0)).y, q.rotate(rsf_physics::v3(0.0, 0.0, 1.0)).y)
+    }
+
+    fn is_night(&mut self) -> bool {
+        crate::metabolism::sun::is_night(self.world)
+    }
+
+    /// The flare storage's launch is not ported: an empty storage fails, as vanilla's does.
+    fn try_fire_flare(&mut self, _ent: u64) -> bool {
+        let storage = super::car::children(self.world, self.e, "StorageContainer").into_iter().find(|&s| crate::vehicle::prefab(self.world, s).is_some_and(|i| i.path.contains("flare")));
+        storage.and_then(|s| self.world.get::<LootInventory>(s)).is_some_and(|c| !c.0.items.is_empty())
+    }
+
+    fn client_rpc_player(&mut self, _ent: u64, name: &'static str, player: u64) {
+        if let Some(p) = self.ent(player) {
+            crate::deployable::ctx::rpc_player(self.world, self.e, p, name, crate::deployable::ctx::Args::default());
+        }
+    }
 }
 
 /// A player's `serverInput` as `PlayerServerInput` reads it.
 pub fn input_of(world: &World, player: Entity) -> Option<rsf_vehicle::input::InputState> {
     let p = world.get::<Player>(player)?;
-    Some(rsf_vehicle::input::InputState { buttons: p.buttons.0, previous: p.buttons.1, mouse_dx: p.mouse_delta.x })
+    Some(rsf_vehicle::input::InputState { buttons: p.buttons.0, previous: p.buttons.1, mouse_dx: p.mouse_delta.x, mouse_dy: p.mouse_delta.y })
 }

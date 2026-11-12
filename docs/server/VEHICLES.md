@@ -242,16 +242,42 @@ run it (the generic can't be probed: Off → `Reserved1` + `FinishStartingEngine
 `PlayerServerInput` of ModularCar / Bike / Snowmobile (steer, throttle, brake, handbrake, Bike's
 `Reserved6`/`Reserved8` sprint/duck flags, the bell, start on a press), engine requirements and
 `EngineStartFailed`, ModularCar's input getters / RefreshEngineState / TickFuel /
-GetMaxDriveForce, `VehicleModuleEngine` perf fractions and fuel rate. Mono rounds float sums from
-double: the ports compute in f64 and store f32.
+GetMaxDriveForce, `VehicleModuleEngine` perf fractions and fuel rate, `EngineStorage.RefreshLoadoutData`
+(parts → `isUsable`, boosts; part kinds/tiers from truth items.json `ItemModEngineItem`),
+minicopter / scrap heli (`heli.rs`: PilotInput incl. ground control and the flare-failed RPC,
+MeetsEngineRequirements' 1 s input grace, SetDefaultInputState, VehicleFixedUpdate's night flag
+and constant `fuelPerSec` burn, OnFlagsChanged's `lastEngineOnTime`). Mono rounds float sums from
+double: the ports compute in f64 and store f32. Leaves vanilla records (`GetSpeed`,
+`WaterLevel.Test`, `HasDriver`, `IsGrounded`, `TOD_Sky.get_IsNight`, `TryFireFlare`) are probed
+uncapped: a capped second drops the callee from every vector in it.
 
-Server (`engine/`): fuel-powered Bike and Snowmobile only — an `Engine` component (the model) from
-truth `EngineFields`, input from the mounted driver's `serverInput`, fuel burn + `CheckEngineState`
-on the 1/16 s grid in net id order, the `FinishStartingEngine` invoke. HasFuel draws from a
-per-site stream. Gaps: modular cars (need `EngineStorage.RefreshLoadoutData`: parts' `isUsable` and
-boosts), human-powered bikes (`HumanFuelSystem`: calories), Bike bunnyhop; waterlogging tests the
-vehicle's origin (truth has only the `WaterloggedPoint` transform's name — extract its local
-position); throttle/steer in `UpdateClients` still send resting values.
+Server (`engine/`): fuel bikes, snowmobiles, modular cars (`car.rs`: modules' fuel burn in reverse
+order before the car's `CheckEngineState`; seats live on modules, so `HasDriver`, mount flags and
+`allMountPoints` go car → modules; `CheckEnableCentralLocking`'s `Reserved2`), engine storages
+(`storage.rs`: refreshed on any item change by a per-frame poll and by `OnModuleDamaged`; saved as
+`engineStorage`), minicopter / scrap heli (`Reserved4` starting, 5 s; `UpdateNetwork` keeps the
+wheels' grounded flags set: no body). An `Engine` component holds the model; input from the mounted
+driver's `serverInput`; the 1/16 s grid in net id order, descending; the model's clock is vanilla's
+`Time.time` (`determinism::start::time`). `UpdateClients` sends the live throttle/brake/steer and
+handbrake. A car's health is its chassis item's `condition.max` (`ModularCar.StartHealth`).
+Gaps: AttackHelicopter (weapons, gunner), helicopter decay / collision damage, human-powered bikes
+(`HumanFuelSystem`), Bike bunnyhop, `ToggleAutoHover`. Waterlogging uses truth components.json's
+`Waterlogged` point (tools/truth `VehicleDump`), else the vehicle's origin: the shared out/truth
+lacks it until a truth run is installed.
+
+## World check (`task vehicles:world`)
+
+`tests/vehicle_world.rs` replays vanilla's det run of data/scenarios/vehicles.txt on ours (the
+event_world harness: det clock, draw census, invoke order) and diffs each `rsf.dumpveh` line per
+tag (`[rsf-tap] veh`: flags, fuel, pending fuel, next check, cached HasFuel, throttle, brake,
+health, driver, speed, steer, engines / `h=` heli input). `GetSpeed` is pinned from vanilla's
+dumps. The scenario commands (`rsf.input`, `rsf.fuel`, `rsf.dumpveh`, `rsf.give` into an engine
+slot, `AttemptMount` via `GetIdealMountPointFor`, `EnsureDismounted`) are in
+`engine/scenario.rs`. Capture: the command in the scenario header (`OUT=out/vectors/vehicles`, the
+test's default; `RSF_VEH_WORLD` points elsewhere). Remaining differences are physics: the cars'
+collision part wear (c1 f286), module start health and the bike's landing damage (draw order /
+contact), `Reserved7` stationary and the snowmobile's `Reserved8` terrain slow mode, HasFuel's
+1–2 s draw order between vehicles, invokes landing one frame earlier than the dump (f96).
 
 Physics boundary (kept pinned): WheelCollider / `CarPhysics` drive forces, rigid bodies, buoyancy,
 `ProcessCollision` impulses, `GetSpeed` (the pinned track's velocity on forward). Porting the

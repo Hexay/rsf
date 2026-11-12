@@ -176,6 +176,10 @@ tasks:
     desc: 'Events world check: the airdrop scenario on ours vs vanilla''s out/vectors/airdrop run (docs/server/EVENTS.md)'
     cmds: ['cargo test -q -j 4 -p rsf-server --profile sim event_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
+  vehicles:world:
+    desc: 'Vehicles world check: data/scenarios/vehicles.txt on ours vs vanilla''s out/vectors/vehicles run, per-frame dumps (docs/server/VEHICLES.md § World check)'
+    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+
   capcheck:real:
     desc: capcheck both real-client captures (vanilla and ours)
     cmds:

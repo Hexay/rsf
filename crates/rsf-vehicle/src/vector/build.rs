@@ -36,6 +36,7 @@ pub fn kind_of(ty: &str) -> Option<Kind> {
         "ModularCar" => Some(Kind::ModularCar),
         "Bike" => Some(Kind::Bike),
         "Snowmobile" => Some(Kind::Snowmobile),
+        "Minicopter" | "ScrapTransportHelicopter" => Some(Kind::Heli),
         _ => None,
     }
 }
@@ -52,7 +53,7 @@ pub fn fuel_of(n: &Node, prefix: &str) -> Result<FuelSystem, String> {
     })
 }
 
-fn engine_module(n: &Node) -> Option<EngineModule> {
+pub fn engine_module(n: &Node) -> Option<EngineModule> {
     Some(EngineModule {
         id: n.id?,
         kw: i64_of(n, "engine.engineKW")? as i32,
@@ -140,6 +141,7 @@ pub fn vehicle_of(snap: &Snap, n: &Node) -> Result<Vehicle, String> {
                 last_set_engine_state: engine_state(i64_of(n, "lastSetEngineState").ok_or("lastSetEngineState")?),
             };
         }
+        Kind::Heli => v.heli = heli(n)?,
         _ => {
             v.ride = Ride {
                 steer: f32_of(n, "_steer").ok_or("_steer")?,
@@ -154,6 +156,42 @@ pub fn vehicle_of(snap: &Snap, n: &Node) -> Result<Vehicle, String> {
         }
     }
     Ok(v)
+}
+
+pub const HELI_INPUT: [&str; 4] = ["currentInputState.throttle", "currentInputState.roll", "currentInputState.yaw", "currentInputState.pitch"];
+pub const HELI_CACHED: [&str; 3] = ["cachedRoll", "cachedYaw", "cachedPitch"];
+
+fn heli(n: &Node) -> Result<crate::heli::Heli, String> {
+    let f = |k: &str| f32_of(n, k).ok_or_else(|| format!("{k} not recorded"));
+    Ok(crate::heli::Heli {
+        throttle: f(HELI_INPUT[0])?,
+        roll: f(HELI_INPUT[1])?,
+        yaw: f(HELI_INPUT[2])?,
+        pitch: f(HELI_INPUT[3])?,
+        ground_control: bool_of(n, "currentInputState.groundControl").ok_or("groundControl")?,
+        cached: [f(HELI_CACHED[0])?, f(HELI_CACHED[1])?, f(HELI_CACHED[2])?],
+        last_player_input_time: f("lastPlayerInputTime")?,
+        last_engine_on_time: f("lastEngineOnTime")?,
+        auto_hover: bool_of(n, "autoHover").ok_or("autoHover")?,
+        fuel_per_sec: f("fuelPerSec")?,
+        flares: true,
+        failed_flare_rpc: f32_of(n, "timeSinceFailedFlareRPC").unwrap_or(0.0),
+        cache_grounded: bool_of(n, "cacheGrounded").unwrap_or(false),
+        last_push: f("timeSinceLastPush")?,
+    })
+}
+
+pub fn heli_fields(v: &Vehicle) -> Vec<(&'static str, Value)> {
+    let h = &v.heli;
+    let f = rsf_vectors::format::f32_val;
+    let mut out: Vec<(&'static str, Value)> = HELI_INPUT.iter().zip([h.throttle, h.roll, h.yaw, h.pitch]).map(|(k, x)| (*k, f(x))).collect();
+    out.extend(HELI_CACHED.iter().zip(h.cached).map(|(k, x)| (*k, f(x))));
+    out.push(("currentInputState.groundControl", Value::Bool(h.ground_control)));
+    out.push(("lastPlayerInputTime", f(h.last_player_input_time)));
+    out.push(("lastEngineOnTime", f(h.last_engine_on_time)));
+    out.push(("timeSinceFailedFlareRPC", f(h.failed_flare_rpc)));
+    out.push(("cacheGrounded", Value::Bool(h.cache_grounded)));
+    out
 }
 
 pub fn seat_inputs_fields(v: &Vehicle) -> Vec<(&'static str, Value)> {

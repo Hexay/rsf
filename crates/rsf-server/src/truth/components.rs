@@ -48,6 +48,8 @@ pub struct Components {
     /// A mountable's anchor and dismount points (newer dumps only).
     pub mount: Option<super::vehicle_parts::MountParts>,
     pub hurt_triggers: Vec<super::vehicle_parts::HurtTrigger>,
+    /// A ground vehicle's `waterloggedPoint` in prefab space (newer dumps only).
+    pub waterlogged: Option<rsf_physics::Vec3>,
     /// `TriggerParent`s (newer dumps only).
     pub parent_triggers: Vec<super::parent_triggers::ParentTrigger>,
     /// A BallistaGun's (Cannon, Mortar) named nodes and collider (newer dumps only).
@@ -200,6 +202,7 @@ fn parse_components(list: &[Value]) -> Components {
             "TriggerWorkbench" => out.workbench_trigger = trigger_box(c),
             "RandomItemDispenser" => out.random_items = Some(random_items(c)),
             "MountPoints" => out.mount = Some(super::vehicle_parts::mount_parts(c)),
+            "Waterlogged" => out.waterlogged = super::vehicle_parts::vec3(c.get("position")),
             "TriggerHurtNotChild" => out.hurt_triggers.extend(super::vehicle_parts::hurt_trigger(c)),
             "BallistaNodes" => out.ballista = super::ballista_nodes::parse(c),
             t if t.starts_with("TriggerParent") => out.parent_triggers.extend(super::parent_triggers::parse(c)),

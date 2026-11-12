@@ -60,7 +60,7 @@ fn vehicle_decay(world: &mut World, e: Entity, outside: bool) {
 
 /// `maxHealthOverride`, else a module's item condition (`BaseVehicleModule.MaxHealth`), else the
 /// prefab's health.
-fn max_health(world: &World, e: Entity) -> f32 {
+pub(crate) fn max_health(world: &World, e: Entity) -> f32 {
     let over = world.get::<Restored>(e).and_then(|r| r.0.base_combat.as_deref()).map_or(0.0, |c| c.max_health_override);
     if over > 0.0 {
         return over;
@@ -68,9 +68,9 @@ fn max_health(world: &World, e: Entity) -> f32 {
     let Some(info) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)) else {
         return 0.0;
     };
-    if info.is("BaseVehicleModule")
+    if (info.is("BaseVehicleModule") || info.is("ModularCar"))
         && let Some(item) = info.fields.repair_item.as_deref()
-        && let Some(max) = world.resource::<crate::truth::ItemDefinitions>().by_name(item.strip_prefix("item:").unwrap_or(item)).and_then(|d| d.max_condition)
+        && let Some(max) = world.resource::<crate::truth::ItemDefinitions>().by_name(item.strip_prefix("item:").unwrap_or(item)).map(|d| d.condition_max).filter(|&m| m > 0.0)
     {
         return max;
     }

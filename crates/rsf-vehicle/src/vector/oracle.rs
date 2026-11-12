@@ -39,12 +39,15 @@ impl<'a> VehOracle<'a> {
         Self { v, trace: Trace::new(probed), rng, inv, tanks: BTreeMap::new(), used: BTreeSet::new(), out: BTreeMap::new() }
     }
 
-    /// The return vanilla recorded for the depth-1 call just entered, when it is `f`.
+    /// The return vanilla recorded for the depth-1 call just entered, when it is `f`: vanilla's
+    /// n-th call of `f` for our n-th (other callees may differ in between).
     fn recorded(&self, f: &str) -> Option<Value> {
-        let i = self.trace.calls.len().checked_sub(1)?;
-        let c = &self.trace.calls[i];
-        let w = self.v.calls.get(i)?;
-        (c.f == f && c.ret.is_none() && w.f == f).then(|| w.ret.clone()).flatten()
+        let c = self.trace.calls.last()?;
+        if c.f != f || c.ret.is_some() {
+            return None;
+        }
+        let n = self.trace.calls.iter().filter(|c| c.f == f).count();
+        self.v.calls.iter().filter(|w| w.f == f).nth(n - 1).and_then(|w| w.ret.clone())
     }
 
     fn tank(&mut self, id: u64) -> Option<&mut (Vec<i64>, i32)> {
@@ -79,6 +82,17 @@ impl<'a> VehOracle<'a> {
         None
     }
 
+    /// A driver mount point of `ent` whose seat node has a `_mounted` player (the player itself
+    /// need not be in the graph).
+    fn driver_seat_taken(&self, ent: u64) -> bool {
+        let Some(n) = self.v.pre.node(ent) else { return false };
+        let ms = n.v.get("mountPoints.*.mountable").and_then(Value::as_array);
+        let ds = n.v.get("mountPoints.*.isDriver").and_then(Value::as_array);
+        let (Some(ms), Some(ds)) = (ms, ds) else { return false };
+        let taken = |m: &Value| m.as_u64().and_then(|s| self.v.pre.node(s)).and_then(|s| i64_of(s, "_mounted")).is_some_and(|p| p != 0);
+        ms.iter().zip(ds).any(|(m, d)| d.as_bool() == Some(true) && taken(m))
+    }
+
     pub fn observe(self, ret: Option<Value>) -> Observed {
         let mut o = Observed { ret, calls: self.trace.calls, ..Default::default() };
         let pre = &self.v.pre;
@@ -101,27 +115,30 @@ impl<'a> VehOracle<'a> {
             put("_brake", f32_val(v.ride.brake));
             put("timeSinceLastUsed", f32_val(v.ride.last_used));
             put("timeSinceBellDing", f32_val(v.ride.bell_ding));
-            if v.kind == crate::Kind::ModularCar {
-                for (k, x) in super::build::seat_inputs_fields(v) {
-                    put(k, x);
-                }
+            let extra = match v.kind {
+                crate::Kind::ModularCar => super::build::seat_inputs_fields(v),
+                crate::Kind::Heli => super::build::heli_fields(v),
+                _ => Vec::new(),
+            };
+            for (k, x) in extra {
+                put(k, x);
             }
             o.nodes.insert(*id, m);
             for md in &v.car.modules {
                 let Some(e) = md.engine else { continue };
-                let mut m = Map::new();
-                m.insert("IsUsable".into(), Value::Bool(e.is_usable));
-                m.insert("PerformanceFractionAcceleration".into(), f32_val(e.perf_acceleration));
-                m.insert("PerformanceFractionTopSpeed".into(), f32_val(e.perf_top_speed));
-                m.insert("PerformanceFractionFuelEconomy".into(), f32_val(e.perf_fuel_economy));
-                m.insert("OverallPerformanceFraction".into(), f32_val(e.perf_overall));
-                o.nodes.insert(e.id, m);
+                o.nodes.insert(e.id, module_fields(&e));
             }
         }
         for id in &self.used {
             if let Some((amounts, _)) = self.tanks.get(id) {
                 let mut m = Map::new();
                 m.insert("inventory.itemList.*.amount".into(), Value::from(amounts.clone()));
+                // a used-up item leaves its slot at once (`Remove` → position -1)
+                let pos = pre.node(*id).and_then(|n| n.v.get("inventory.itemList.*.position")).and_then(Value::as_array);
+                if let Some(pos) = pos.filter(|_| amounts.first() == Some(&0)) {
+                    let p: Vec<i64> = pos.iter().filter_map(Value::as_i64).map(|p| if p == 0 { -1 } else { p }).collect();
+                    m.insert("inventory.itemList.*.position".into(), Value::from(p));
+                }
                 o.nodes.insert(*id, m);
             }
         }
@@ -166,11 +183,8 @@ impl Env for VehOracle<'_> {
         let Some((amounts, _)) = self.tank(tank) else { return false };
         let Some(a) = amounts.first_mut() else { return false };
         *a = (*a - amount as i64).max(0);
-        let gone = *a == 0;
-        if gone {
-            amounts.remove(0);
-        }
-        gone
+        // `Item.Remove` is deferred to `DoRemoves`: the item stays listed at 0 this frame
+        *a == 0
     }
 
     fn set_flags(&mut self, v: &mut Vehicle, on: i32, off: i32) {
@@ -206,7 +220,7 @@ impl Env for VehOracle<'_> {
             return b;
         }
         let drives = |p: &rsf_vectors::Node| p.id.is_some_and(|id| self.seat(id).is_some_and(|(_, d)| d) && seat_of_vehicle(self.v, id, ent));
-        self.v.pre.nodes.iter().any(|p| p.ty == "BasePlayer" && drives(p))
+        self.v.pre.nodes.iter().any(|p| p.ty == "BasePlayer" && drives(p)) || self.driver_seat_taken(ent)
     }
 
     fn is_driver(&mut self, ent: u64, player: u64) -> bool {
@@ -219,6 +233,52 @@ impl Env for VehOracle<'_> {
     fn seat_of(&mut self, _ent: u64, player: u64) -> Option<(u64, bool)> {
         self.seat(player)
     }
+
+    /// Unrecorded (nested in a probed callee): a stationary (`Reserved7`) helicopter's
+    /// `cacheGrounded`, what `IsGrounded` returns then; a moving one's wheels are physics.
+    fn is_grounded(&mut self, ent: u64) -> bool {
+        if let Some(b) = self.recorded("PlayerHelicopter.IsGrounded").and_then(|x| x.as_bool()) {
+            return b;
+        }
+        let n = self.v.pre.node(ent);
+        let stationary = n.and_then(|n| i64_of(n, "flags")).is_some_and(|f| f & 0x8000 != 0);
+        n.and_then(|n| super::build::bool_of(n, "cacheGrounded")).filter(|_| stationary).unwrap_or_else(|| unrecorded("PlayerHelicopter.IsGrounded"))
+    }
+
+    fn up_dots(&mut self, _ent: u64) -> (f32, f32) {
+        unrecorded("helicopter tilt")
+    }
+
+    fn is_night(&mut self) -> bool {
+        self.leaf_bool("TOD_Sky.get_IsNight")
+    }
+
+    fn flares_of(&mut self, ent: u64) -> Option<u64> {
+        self.v.pre.nodes.iter().find(|n| n.ty == "HelicopterFlares" && i64_of(n, "parentEntity.uid") == Some(ent as i64))?.id
+    }
+
+    fn try_fire_flare(&mut self, _ent: u64) -> bool {
+        self.leaf_bool("HelicopterFlares.TryFireFlare")
+    }
+
+    fn client_rpc_player(&mut self, _ent: u64, _name: &'static str, _player: u64) {}
+}
+
+impl VehOracle<'_> {
+    fn leaf_bool(&self, f: &str) -> bool {
+        self.recorded(f).and_then(|x| x.as_bool()).unwrap_or_else(|| unrecorded(f))
+    }
+}
+
+/// An engine module's performance fields as the probe records them.
+pub fn module_fields(e: &crate::module_engine::EngineModule) -> Map<String, Value> {
+    let mut m = Map::new();
+    m.insert("IsUsable".into(), Value::Bool(e.is_usable));
+    m.insert("PerformanceFractionAcceleration".into(), f32_val(e.perf_acceleration));
+    m.insert("PerformanceFractionTopSpeed".into(), f32_val(e.perf_top_speed));
+    m.insert("PerformanceFractionFuelEconomy".into(), f32_val(e.perf_fuel_economy));
+    m.insert("OverallPerformanceFraction".into(), f32_val(e.perf_overall));
+    m
 }
 
 /// The player's seat hangs under vehicle `ent` (its parent chain).
