@@ -49,15 +49,17 @@ fn on(world: &World, e: Entity) -> bool {
     crate::base::flags::has(world, e, crate::base::flags::ON)
 }
 
-/// port: GrowableEntity.CalculateArtificialLightExposure — 1 when a ceiling light that is on is
-/// within `server.ceilinglightgrowablerange`.
+/// port: GrowableEntity.CalculateArtificialLightExposure — 1 when a ceiling light that is on has
+/// its world bounds (`SqrDistance`: `ClosestPoint`) within `server.ceilinglightgrowablerange`; no
+/// line of sight.
 #[crate::probe::hit]
 pub fn light(world: &World, at: Vec3) -> f32 {
     let Some(prefab) = world.get_resource::<Artificial>().and_then(|a| a.ceiling_light) else { return 0.0 };
     let range = convar(world, "server.ceilinglightgrowablerange", 3.0);
     let lit = world.iter_entities().any(|r| {
         r.get::<Networkable>().is_some_and(|n| n.prefab_id == prefab)
-            && r.get::<Transform>().is_some_and(|t| (Vec3::from(t.position) - at).length_squared() <= range * range)
+            && rsf_physics::vanilla::sqr_magnitude_managed(crate::entity::bounds::closest_point(world, r.id(), at) - at)
+                <= (f64::from(range) * f64::from(range)) as f32
             && on(world, r.id())
     });
     if lit { 1.0 } else { 0.0 }
