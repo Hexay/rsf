@@ -1,0 +1,29 @@
+note = "repro animals.txt on a warm vanilla: Gen2 animals mid-life at the start (gen2_state snapshot at the mark → restore), per-animal AI draws"
+source = "out/botfarm/ai5/r2"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+live_animals = true
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "b53f582ca790b68d5fdfe0fdde634360b347ca66217d906d8ff4ee6a0f2d32b0"
+"tap.jsonl" = "252dd860880ffdf3273c7215562c11209102461fbe85d989d2d0d58b0acde84e"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "8b2d7a7fe69edc78db3c2853f742af05d9af2b17b780a3322f7de43da7067fe3"
+"window.end.sav" = "e4944d085a9cbd9c2308e8fb6ce98c55f3c94fa9048b313500ed69c31426175c"
+"window.sav" = "8afd299097ac771dd33d56d0a2c03a1acd4b4248697fd25bf155cc1d0e83c5a9"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 31
+absent = []
+causes = []
