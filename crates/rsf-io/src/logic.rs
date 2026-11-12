@@ -82,15 +82,17 @@ pub fn update_has_power_slot0(io: &mut Io, id: u64, amount: i32, slot: i32) {
 }
 
 /// port: ElectricalDFlipFlop.GetDesiredState
-fn desired_state(io: &mut Io, id: u64) -> bool {
-    let f = ff(io, id).clone();
-    let on = io.n(id).is_on();
-    match (f.set_amount > 0, f.reset_amount > 0) {
-        (true, _) => true,
-        (false, true) => false,
-        (false, false) if f.toggle_amount > 0 => !on,
-        (false, false) => on,
-    }
+pub fn desired_state(io: &mut Io, id: u64) -> bool {
+    traced(io, "ElectricalDFlipFlop.GetDesiredState", Some(id), Vec::new, |io| {
+        let f = ff(io, id).clone();
+        let on = io.n(id).is_on();
+        match (f.set_amount > 0, f.reset_amount > 0) {
+            (true, _) => true,
+            (false, true) => false,
+            (false, false) if f.toggle_amount > 0 => !on,
+            (false, false) => on,
+        }
+    })
 }
 
 /// port: ElectricalDFlipFlop.UpdateState

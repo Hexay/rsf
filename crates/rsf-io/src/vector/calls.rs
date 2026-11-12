@@ -104,6 +104,7 @@ table! {
     "ElectricalDFlipFlop.UpdateFromInput" => |io, t, a| logic::ff_update_from_input(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
     "ElectricalDFlipFlop.UpdateHasPower" => |io, t, a| logic::update_has_power_slot0(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
     "ElectricalDFlipFlop.UpdateState" => |io, t, a| logic::ff_update_state(io, t?);
+    "ElectricalDFlipFlop.GetDesiredState" => |io, t, a| logic::desired_state(io, t?);
     "ElectricalDFlipFlop.UpdateOutputs" => |io, t, a| logic::ff_update_outputs(io, t?);
     "ElectricalDFlipFlop.GetPassthroughAmount" => |io, t, a| logic::ff_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
     "ElectricalDFlipFlop.WantsPower" => |io, t, a| virt::wants_power(io, t?, int(a, "inputIndex")?);

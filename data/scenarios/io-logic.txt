@@ -1,0 +1,150 @@
+# Stateful logic, dedicated cases (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame> <command>`.
+# Small map (out/m2-26139947), electricity spot. FRAMES=1800.
+# m1: memory cell, input 0 powered; Set > Reset > Toggle priority, toggle held while input 0 is
+#   re-sent (power pulses, then same-amount MarkDirty re-sends): flips on every update.
+# m2: set/reset change while input 0 is dead, then power. m3: both outputs loop back (short).
+# ctr: counter, target 2 / reset target 5: count past target, down past 0, reset above target,
+#   clamp at 999, display (passthrough) mode via Reserved3. rnd: RAND switch rolls + RandomRoll calls.
+1 env.time 12
+32 rsf.spawn m1g assets/prefabs/deployable/playerioents/generators/generator.small.prefab -50 -20
+32 rsf.spawn m1p assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -48 -20
+32 rsf.spawn m1c assets/prefabs/deployable/playerioents/generators/generator.small.prefab -50 -14
+32 rsf.spawn m1s assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -48 -16
+32 rsf.spawn m1r assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -48 -14
+32 rsf.spawn m1t assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -48 -12
+32 rsf.spawn m1 assets/prefabs/deployable/playerioents/gates/dflipflop/electrical.memorycell.deployed.prefab -46 -16
+32 rsf.spawn m1a assets/prefabs/deployable/playerioents/lights/simplelight.prefab -44 -17
+32 rsf.spawn m1b assets/prefabs/deployable/playerioents/lights/simplelight.prefab -44 -15
+32 rsf.spawn m2g assets/prefabs/deployable/playerioents/generators/generator.small.prefab -40 -20
+32 rsf.spawn m2p assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -38 -20
+32 rsf.spawn m2s assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -38 -18
+32 rsf.spawn m2r assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -38 -16
+32 rsf.spawn m2 assets/prefabs/deployable/playerioents/gates/dflipflop/electrical.memorycell.deployed.prefab -36 -18
+32 rsf.spawn m2a assets/prefabs/deployable/playerioents/lights/simplelight.prefab -34 -19
+32 rsf.spawn m2b assets/prefabs/deployable/playerioents/lights/simplelight.prefab -34 -17
+32 rsf.spawn m3g assets/prefabs/deployable/playerioents/generators/generator.small.prefab -40 -10
+32 rsf.spawn m3p assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -38 -10
+32 rsf.spawn m3 assets/prefabs/deployable/playerioents/gates/dflipflop/electrical.memorycell.deployed.prefab -36 -10
+32 rsf.spawn cg assets/prefabs/deployable/playerioents/generators/generator.small.prefab -50 -4
+32 rsf.spawn cp assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -48 -4
+32 rsf.spawn cc assets/prefabs/deployable/playerioents/generators/generator.small.prefab -50 2
+32 rsf.spawn cu assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -48 0
+32 rsf.spawn cd assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -48 2
+32 rsf.spawn cx assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -48 4
+32 rsf.spawn ctr assets/prefabs/deployable/playerioents/counter/counter.prefab -46 0
+32 rsf.spawn cl assets/prefabs/deployable/playerioents/lights/simplelight.prefab -44 0
+32 rsf.spawn rg assets/prefabs/deployable/playerioents/generators/generator.small.prefab -40 0
+32 rsf.spawn rp assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -38 -2
+32 rsf.spawn rroll assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -38 0
+32 rsf.spawn rz assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -38 2
+32 rsf.spawn rnd assets/prefabs/deployable/playerioents/gates/randswitch/electrical.random.switch.deployed.prefab -36 0
+32 rsf.spawn rl assets/prefabs/deployable/playerioents/lights/simplelight.prefab -34 0
+36 rsf.set ctr targetCounterNumber 2
+36 rsf.set ctr resetTargetNumber 5
+40 rsf.wire m1g 0 m1p 0
+40 rsf.wire m1p 0 m1 0
+40 rsf.wire m1c 0 m1s 0
+40 rsf.wire m1c 1 m1r 0
+40 rsf.wire m1c 2 m1t 0
+40 rsf.wire m1s 0 m1 1
+40 rsf.wire m1r 0 m1 2
+40 rsf.wire m1t 0 m1 3
+40 rsf.wire m1 0 m1a 0
+40 rsf.wire m1 1 m1b 0
+40 rsf.wire m2g 0 m2p 0
+40 rsf.wire m2g 1 m2s 0
+40 rsf.wire m2g 2 m2r 0
+40 rsf.wire m2p 0 m2 0
+40 rsf.wire m2s 0 m2 1
+40 rsf.wire m2r 0 m2 2
+40 rsf.wire m2 0 m2a 0
+40 rsf.wire m2 1 m2b 0
+40 rsf.wire m3g 0 m3p 0
+40 rsf.wire m3p 0 m3 0
+40 rsf.wire m3 0 m3 1
+40 rsf.wire m3 1 m3 3
+40 rsf.wire cg 0 cp 0
+40 rsf.wire cp 0 ctr 0
+40 rsf.wire cc 0 cu 0
+40 rsf.wire cc 1 cd 0
+40 rsf.wire cc 2 cx 0
+40 rsf.wire cu 0 ctr 1
+40 rsf.wire cd 0 ctr 2
+40 rsf.wire cx 0 ctr 3
+40 rsf.wire ctr 0 cl 0
+40 rsf.wire rg 0 rp 0
+40 rsf.wire rg 1 rroll 0
+40 rsf.wire rg 2 rz 0
+40 rsf.wire rp 0 rnd 0
+40 rsf.wire rroll 0 rnd 1
+40 rsf.wire rz 0 rnd 2
+40 rsf.wire rnd 0 rl 0
+96 rsf.call m1p SetSwitch true
+128 rsf.call m1r SetSwitch true
+160 rsf.call m1s SetSwitch true
+192 rsf.call m1s SetSwitch false
+224 rsf.call m1r SetSwitch false
+256 rsf.call m1s SetSwitch true
+288 rsf.call m1r SetSwitch true
+320 rsf.call m1s SetSwitch false
+352 rsf.call m1r SetSwitch false
+384 rsf.call m1s SetSwitch true
+416 rsf.call m1t SetSwitch true
+448 rsf.call m1t SetSwitch false
+480 rsf.call m1s SetSwitch false
+512 rsf.call m1r SetSwitch true
+544 rsf.call m1t SetSwitch true
+576 rsf.call m1t SetSwitch false
+608 rsf.call m1r SetSwitch false
+640 rsf.call m1t SetSwitch true
+672 rsf.call m1t SetSwitch false
+704 rsf.call m1t SetSwitch true
+736-896/64 rsf.call m1p SetSwitch false
+768-928/64 rsf.call m1p SetSwitch true
+960-1056/32 rsf.call m1p MarkDirty
+1088 rsf.call m1t SetSwitch false
+1120 rsf.call m1p MarkDirty
+96 rsf.call m2s SetSwitch true
+128 rsf.call m2p SetSwitch true
+160 rsf.call m2p SetSwitch false
+192 rsf.call m2s SetSwitch false
+224 rsf.call m2r SetSwitch true
+256 rsf.call m2p SetSwitch true
+288 rsf.call m2r SetSwitch false
+96 rsf.call m3p SetSwitch true
+160 rsf.call m3p SetSwitch false
+96 rsf.call cp SetSwitch true
+128-288/32 rsf.call cu SetSwitch true
+144-304/32 rsf.call cu SetSwitch false
+320-480/32 rsf.call cd SetSwitch true
+336-496/32 rsf.call cd SetSwitch false
+512 rsf.call cx SetSwitch true
+544 rsf.call cx SetSwitch false
+576 rsf.set ctr counterNumber 998
+580 rsf.call ctr MarkDirty
+608-672/32 rsf.call cu SetSwitch true
+624-688/32 rsf.call cu SetSwitch false
+704 rsf.call ctr SetFlag Reserved3 true
+708 rsf.call ctr MarkDirty
+736 rsf.call cu SetSwitch true
+752 rsf.call cu SetSwitch false
+768 rsf.call cp SetSwitch false
+800 rsf.call cp SetSwitch true
+832 rsf.call cx SetSwitch true
+864 rsf.call cx SetSwitch false
+896 rsf.call ctr SetFlag Reserved3 false
+900 rsf.call ctr MarkDirty
+928 rsf.call cx SetSwitch true
+960 rsf.call cx SetSwitch false
+992 rsf.call cd SetSwitch true
+1008 rsf.call cd SetSwitch false
+96 rsf.call rp SetSwitch true
+128-768/40 rsf.call rroll SetSwitch true
+148-788/40 rsf.call rroll SetSwitch false
+800 rsf.call rz SetSwitch true
+840 rsf.call rz SetSwitch false
+900-1220/40 rsf.call rnd RandomRoll
+1300 rsf.call rroll SetSwitch true
+1340 rsf.call rp SetSwitch false
+1380 rsf.call rp SetSwitch true
+1790 rsf.dumpio
