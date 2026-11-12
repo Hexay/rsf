@@ -61,8 +61,13 @@ impl Prefab {
         let fsm = recs.iter().find(|r| r.f == "Rust.Ai.Gen2.FSMComponent.Tick").map(|t| facts::at_tick(t, false)).unwrap_or_default();
         let senses = Senses { team: fsm.team, forget_after: fsm.forget_after, ..Senses::default() };
         let sight = recs.iter().find(|r| r.f == life::vision::TICK).map(life::vision::params).unwrap_or_default();
+        let mut basic = basic_params(recs);
+        // BasicAnimalFsm.attackOffset goes to both the bite state and Trans_TargetInRange
+        if let Some(o) = recs.iter().filter(|r| r.method() == "OnStateEnter").find_map(|r| r.pre_v3("AttackOffset")) {
+            basic.attack_offset = o;
+        }
         Prefab {
-            basic: basic_params(recs),
+            basic,
             agent: agent_rec.and_then(loco::params),
             states,
             topology: i("preferedTopology"),

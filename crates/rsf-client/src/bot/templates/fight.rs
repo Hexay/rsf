@@ -100,25 +100,47 @@ pub async fn shoot(bot: &mut Bot) -> Result<()> {
     bot.holster().await
 }
 
-/// `template hunt` (scripts only): the revolver at the nearest bear, polar bear, boar or stag (else
-/// any Gen2 animal) until it is gone from view (dead) or 32 shots, reloading every magazine.
+/// Live Gen2 animals the client knows (any distance), nearest first.
+fn animals(bot: &mut Bot) -> Result<Vec<Near>> {
+    let me = bot.view().pos;
+    let sh = bot.sh.clone();
+    let t = &sh.truth;
+    let mut out: Vec<Near> = bot
+        .client()?
+        .cache
+        .iter()
+        .filter(|e| e.parent == 0 && t.is(e.prefab_id, "BaseNPC2"))
+        .map(|e| {
+            let d = ((e.pos.x - me.x).powi(2) + (e.pos.y - me.y).powi(2) + (e.pos.z - me.z).powi(2)).sqrt();
+            Near { id: e.id, prefab: e.prefab_id, pos: e.pos.clone(), flags: e.flags, dist: d, parent: 0, player: None }
+        })
+        .collect();
+    out.sort_by(|a, b| a.dist.total_cmp(&b.dist));
+    Ok(out)
+}
+
+/// `template hunt` (scripts only): the revolver at the nearest stag, boar, polar bear or bear (else
+/// any Gen2 animal), from within 20 m (a bear's charge kills the bot at melee range), until it is
+/// gone (dead) or 32 shots; a reload first (the kit's revolver comes empty) and every magazine.
 pub async fn hunt(bot: &mut Bot) -> Result<()> {
     const MAGAZINE: u32 = 8;
     bot.ensure_item(item::PISTOL_AMMO, 64).await?;
     let Some(h) = bot.wield(item::REVOLVER, 1).await? else {
         return Ok(());
     };
+    let all = animals(bot)?;
     let t = &bot.sh.truth;
-    let animals: Vec<Near> = bot.view().near.iter().filter(|n| n.parent == 0 && t.is(n.prefab, "BaseNPC2")).cloned().collect();
-    let big = |n: &&Near| ["Bear", "PolarBear", "Boar", "Stag"].iter().any(|c| t.is(n.prefab, c));
-    let Some(id) = animals.iter().find(big).or(animals.first()).map(|n| n.id) else {
+    // Least dangerous first: a bear's charge kills the bot before 8 revolver hits kill it.
+    let pick = ["Stag", "Boar", "PolarBear", "Bear"].iter().find_map(|c| all.iter().find(|n| t.is(n.prefab, c)));
+    let Some(id) = pick.or(all.first()).map(|n| n.id) else {
         bot.note("template", "hunt", json!("no animal"), &Outcome::failed("no animal"));
         return bot.holster().await;
     };
+    reload(bot, h.entity).await?;
     for shot in 1..=32 {
-        let Some(n) = bot.view().near.iter().find(|n| n.id == id).cloned() else { break };
-        if n.dist > 10.0 {
-            bot.go_to(&n.pos, 8.0).await?;
+        let Some(n) = animals(bot)?.into_iter().find(|n| n.id == id) else { break };
+        if n.dist > 20.0 {
+            bot.go_to(&n.pos, 15.0).await?;
         }
         fire_at(bot, h.entity, &n).await?;
         if shot % MAGAZINE == 0 {

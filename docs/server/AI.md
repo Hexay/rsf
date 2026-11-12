@@ -43,7 +43,8 @@ Not ported: hearing, food/fire detection, allies; the eye transform's matrix →
   vanilla's. Known gaps (dictionary free list after a removal, eye-rotation ulps) are tallied
   and capped at 1 %. The capture had no players: the LOS/player paths are unchecked.
 - **Window oracle** (`replay aicmp`, § Trace and mid-life restore): ours' live brains against a
-  repro window's vanilla state entries (regress `ai5-roam`, `ai5-roam-warm`; script
+  repro window's vanilla state entries (regress `ai5-roam`, `ai5-roam-warm`, `ai6-roam`, `ai7-roam`
+  (first with the senses target `other`); `regress pin … --live`; script
   data/repro/animals.txt; needs this branch's tap, `TAP_BIN=out/tap-bin/<own>`).
 - **Nav oracle** (`cargo test -p rsf-nav --test oracle`): vanilla's `RustNavmesh` calls, recorded
   by tools/tap `NavTap.cs` (`RSF_TAP_NAV=1`). At the det start frame `NavTileTap.cs` saves the
