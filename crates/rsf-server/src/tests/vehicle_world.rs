@@ -92,6 +92,25 @@ fn sub_damage_steps(want: &[(u32, Vec<String>)]) -> Vec<(u32, String)> {
     out
 }
 
+/// Each tag's first dumped flags pinned back to its spawn's second step: the body's state before
+/// the first dump is physics. A heli lands awake (one step on its wheels caches `IsGrounded`), then
+/// sleeps (`Reserved7`, `SleepWheels`: vanilla's h1 has no wheel flags at its first dump).
+fn backfill_first_dump(pins: &mut FlagPins, spawns: &HashMap<String, u32>) {
+    let mut first: HashMap<String, (u32, i32)> = HashMap::new();
+    for ((tag, f), &flags) in &pins.0 {
+        let e = first.entry(tag.clone()).or_insert((*f, flags));
+        if *f < e.0 {
+            *e = (*f, flags);
+        }
+    }
+    for (tag, (f0, flags)) in first {
+        // a pin at f is the step in frame f − 1: the spawn's first step (s + 1) stays awake
+        for f in spawns.get(&tag).map_or(f0, |s| s + 3)..f0 {
+            pins.0.insert((tag.clone(), f), flags);
+        }
+    }
+}
+
 #[test]
 #[ignore = "needs out/truth/26139947, the m2 map + colliders and a vanilla vehicles run"]
 fn vehicles_match_vanilla() {
@@ -110,11 +129,16 @@ fn vehicles_match_vanilla() {
             }
         }
     }
-    let vtags: HashMap<u64, String> = executed(&log).into_iter().filter_map(|(_, (cmd, id))| Some((id?, cmd.split_whitespace().nth(1)?.to_owned()))).collect();
+    let ran = executed(&log);
+    let spawns: HashMap<String, u32> = ran.iter().filter(|(_, (_, id))| id.is_some()).filter_map(|(f, (cmd, _))| Some((cmd.split_whitespace().nth(1)?.to_owned(), *f))).collect();
+    backfill_first_dump(&mut flag_pins, &spawns);
+    let vtags: HashMap<u64, String> = ran.into_iter().filter_map(|(_, (cmd, id))| Some((id?, cmd.split_whitespace().nth(1)?.to_owned()))).collect();
     let dir = std::path::Path::new(&path).parent().unwrap();
     let mut collisions = collision_steps(dir, &vtags);
     collisions.extend(sub_damage_steps(&want));
+    let vanilla_ids = crate::determinism::census::VanillaIds(vtags.iter().map(|(&id, t)| (t.clone(), id)).collect());
     let mut h = run_scenario(&log, dir, |w| {
+        w.insert_resource(vanilla_ids);
         w.insert_resource(pins);
         w.insert_resource(flag_pins);
         w.insert_resource(depth_pins);

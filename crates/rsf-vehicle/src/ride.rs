@@ -5,7 +5,7 @@ use crate::engine::{self, EngineState};
 use crate::env::{Env, get_speed, has_driver, is_driver, traced};
 use crate::flags::{RESERVED6, RESERVED8};
 use crate::input::{InputState, button};
-use crate::math::{clamp, lerp};
+use crate::math::{clamp, clamp01, lerp};
 use crate::{Kind, Vehicle};
 
 /// The single-driver ground vehicles' input and prefab fields.
@@ -22,6 +22,11 @@ pub struct Ride {
     /// Bike: `hasBell`, `timeSinceBellDing`'s zero time.
     pub has_bell: bool,
     pub bell_ding: f32,
+    /// A human-powered bike (`CanSprint`): `sprintTime`, `sprintRegenTime`.
+    pub sprint: Option<(f32, f32)>,
+    /// `SprintPercentRemaining` (1 at `ServerInit`), `wasWantingSlopeSprint`.
+    pub sprint_left: f32,
+    pub slope_sprint: bool,
 }
 
 fn name(v: &Vehicle, m: &'static str) -> &'static str {
@@ -96,15 +101,51 @@ pub fn throttle_input(v: &Vehicle) -> f32 {
 }
 
 /// port: Bike.VehicleFixedUpdate / Snowmobile.VehicleFixedUpdate — BaseVehicle's `Reserved7`, a
-/// snowmobile's terrain drag, the terrain check, the fuel burn while `On` and `CheckEngineState`;
-/// physics and sprint are the engine's.
+/// snowmobile's terrain drag, the terrain check, the fuel burn while `On`, a pedal bike's sprint,
+/// `CheckEngineState`, the sprint's regen and `IsSprinting`; physics is the engine's.
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     crate::base::stationary_scope(env, v, false);
     crate::terrain::snowmobile_drag(env, v);
     crate::terrain::fixed_update(env, v);
+    let dt = f64::from(env.fixed_dt());
+    let mut sprinting = false;
     if v.flags & crate::flags::ON != 0 {
         let rate = lerp(v.ride.idle_fuel_per_sec, v.ride.max_fuel_per_sec, throttle_input(v).abs());
         engine::tick_fuel(env, v, rate);
+        if let Some((time, _)) = v.ride.sprint
+            && env.is_grounded(v.id)
+            && wants_sprint(env, v)
+        {
+            v.ride.sprint_left = clamp01((f64::from(v.ride.sprint_left) - dt / f64::from(time)) as f32);
+            sprinting = v.ride.sprint_left > 0.0;
+        }
     }
     engine::check_engine_state(env, v);
+    if let Some((_, regen)) = v.ride.sprint {
+        if !sprinting && v.ride.sprint_left < 1.0 {
+            v.ride.sprint_left = clamp01((f64::from(v.ride.sprint_left) + dt / f64::from(regen)) as f32);
+        }
+        set_flag(env, v, RESERVED9, sprinting);
+    }
+}
+
+/// `Bike.Flag_IsSprinting`
+const RESERVED9: i32 = 0x2_0000;
+
+/// port: Bike.WantsSprint — sprint held, or slow, pedalling and pointing downhill (`localEulerAngles.x`
+/// past −23°, held until −18°).
+fn wants_sprint(env: &mut dyn Env, v: &mut Vehicle) -> bool {
+    let speed = get_speed(env, "GroundVehicle.GetSpeed", v.id);
+    if v.flags & RESERVED6 != 0 {
+        return true;
+    }
+    if speed > 5.0 || throttle_input(v) <= 0.5 || v.ride.brake > 0.0 {
+        return false;
+    }
+    let mut x = env.pitch(v.id);
+    if x > 180.0 {
+        x -= 360.0;
+    }
+    v.ride.slope_sprint = if v.ride.slope_sprint { x <= -18.0 } else { x <= -23.0 };
+    v.ride.slope_sprint
 }
