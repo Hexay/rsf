@@ -180,7 +180,9 @@ fn try_reload(world: &mut World, e: Entity, w: Entity) -> bool {
         if crate::item::take::use_item(&mut c.0.items[i], n) {
             crate::item::removes::queue_loot(world, e, uid);
         }
-        world.get_mut::<LootInventory>(e).map(|mut c| c.0.dirty = true);
+        if let Some(mut c) = world.get_mut::<LootInventory>(e) {
+            c.0.dirty = true;
+        }
         modify_ammo_count(world, w, n);
         need -= n;
         if need <= 0 {
