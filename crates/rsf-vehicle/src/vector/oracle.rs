@@ -244,7 +244,7 @@ impl Env for VehOracle<'_> {
         let fired = self.leaf_bool("BaseMountable.TryFireProjectile");
         let storage = self.v.pre.node(ent).and_then(|n| n.v.get("torpedoStorageInstance.uid")).and_then(Value::as_u64);
         if let Some(s) = storage.filter(|_| fired) {
-            (self.random_range(0.0, 1.0), self.random_range(0.0, 1.0));
+            for _ in 0..2 { self.random_range(0.0, 1.0); }
             self.used.insert(s);
             if let Some(a) = self.tank(s).and_then(|(a, _)| a.iter_mut().rev().find(|a| **a > 0)) {
                 *a -= 1;
