@@ -85,14 +85,14 @@ impl UnityRandom {
     }
 }
 
-// f32 sin/cos/pow come from the platform libm: glibc's sinf is an ulp off vanilla's on cal #39.
-// Evaluating in f64 and rounding matches every cal entry (verified on Linux only).
+// Unity's native Random calls the platform's f32 libm, as ours does: glibc sinf/cosf match the
+// Linux server's cal block and the heli's wind draws (cap3), not the correctly rounded f64 value.
 fn sin(a: f32) -> f32 {
-    f64::from(a).sin() as f32
+    a.sin()
 }
 
 fn cos(a: f32) -> f32 {
-    f64::from(a).cos() as f32
+    a.cos()
 }
 
 #[cfg(test)]

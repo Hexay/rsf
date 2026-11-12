@@ -99,6 +99,12 @@ Format 04 (`WRLD`/`MATL`) is `colliders4.bin`: readers before it reject it, so 0
   against the Linux oracle rows (`lossy_scale` in rsf-server's `unity_math_cal.json`) except for
   mirrored chains. Primitives keep the product of local scales: the engine value there made
   regress probes worse (world-paint 1504→1790), and the oracle buckets did not move.
+- **Rigidbody compound shapes.** Child colliders of an entity's root Rigidbody are shapes of one
+  actor: Unity hands PhysX the shape's local position as worldToLocal·(localToWorld·c) in f32
+  (`math::unity::local_in_body`) and the actor pose `getNormalized`, then `PxTransform::transform`
+  (`ColliderLibrary::instantiate_body`). Far from the origin this lands on the world's ulp grid,
+  not on the static chain composition. Server entities opt in by type
+  (`rsf-server entity::colliders::ROOT_BODY`, today `JunkPileWater` only).
 - **`Collider.excludeLayers`** is baked per part (colliders.bin `RSFPHY03`); map statics keep
   theirs by collider index (`PhysicsWorld::static_excludes`), entity colliders through the
   library by prefab. AntiHack's `IsColliderBlocking` skips either when it excludes layer 12.

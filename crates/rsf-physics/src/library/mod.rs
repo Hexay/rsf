@@ -190,7 +190,7 @@ impl ColliderLibrary {
         stage: usize,
         out: &mut Vec<Collider>,
     ) {
-        self.instantiate_parts(id, position, rotation, scale, owner, stage, out, None);
+        self.instantiate_parts(id, position, rotation, scale, (owner, false), stage, out, None);
     }
 
     /// `instantiate` that also pushes each placed collider's `excludeLayers` to `excludes`, in
@@ -204,7 +204,7 @@ impl ColliderLibrary {
         out: &mut Vec<Collider>,
         excludes: &mut Vec<i32>,
     ) {
-        self.instantiate_parts(id, position, rotation, scale, 0, 0, out, Some(excludes));
+        self.instantiate_parts(id, position, rotation, scale, (0, false), 0, out, Some(excludes));
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -214,7 +214,7 @@ impl ColliderLibrary {
         position: Vec3,
         rotation: Quat,
         scale: Vec3,
-        owner: Owner,
+        (owner, body): (Owner, bool),
         stage: usize,
         out: &mut Vec<Collider>,
         mut excludes: Option<&mut Vec<i32>>,
@@ -250,7 +250,7 @@ impl ColliderLibrary {
                 }
                 _ => part,
             };
-            if let Some(geom) = place::place(&self.meshes, part, &root, None) {
+            if let Some(geom) = place::place(&self.meshes, part, &root, None, body) {
                 out.push(Collider {
                     geom,
                     layer: part.layer,
@@ -266,7 +266,7 @@ impl ColliderLibrary {
     /// One part under `root` (a caller that poses the part's chain itself); `primitive` overrides
     /// a primitive's scale. `None` for a mesh index outside the library.
     pub fn place_part(&self, part: &Part, root: &Trs, primitive: Option<Vec3>) -> Option<crate::shape::Geom> {
-        place::place(&self.meshes, part, root, primitive)
+        place::place(&self.meshes, part, root, primitive, false)
     }
 
     /// `Transform.lossyScale` of one part under `root`.
@@ -283,7 +283,7 @@ impl ColliderLibrary {
             scale,
         };
         for part in self.ignores.get(&id).into_iter().flatten() {
-            if let Some(geom) = place::place(&self.meshes, part, &root, None) {
+            if let Some(geom) = place::place(&self.meshes, part, &root, None, false) {
                 out.push(Collider { geom, layer: part.layer, owner: 0 });
             }
         }

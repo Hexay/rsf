@@ -202,6 +202,9 @@ fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo) -> Entity {
     if bn.group == LIMBO_GROUP || info.is("HeldEntity") {
         ent.insert(LimitNetworking);
     }
+    if super::colliders::root_body(info) {
+        ent.insert(super::colliders::RootBody);
+    }
     if info.is("StorageContainer") || info.fields.base.container_io.is_some() {
         ent.insert(Disk(Box::new(disk.clone())));
     }
