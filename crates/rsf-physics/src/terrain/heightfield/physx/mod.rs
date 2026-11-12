@@ -4,9 +4,11 @@
 //! transcribe PhysX 4.1.2 (GuHeightFieldUtil.h, GuSweepsHF.cpp, NpSceneQueries.cpp): see
 //! docs/physics/PHYSICS.md § Sphere sweeps.
 
+mod ray;
 mod sweep;
 mod trace;
 
+pub use ray::PxRay;
 pub use sweep::PxSweep;
 
 use crate::math::{Vec3, v3};

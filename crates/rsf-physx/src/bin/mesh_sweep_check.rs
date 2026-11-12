@@ -138,7 +138,8 @@ fn cast(src: &WorldSrc, spec: &str) {
         if layer != TERRAIN_LAYER && mask & (1 << layer) != 0 && overlaps {
             let a = statics::actor(&pp, String::new());
             px.add_static(a.pose, &[a.shape()]).expect("add part");
-            near.push((layer, pp.position));
+            let kind = format!("{:?}", pp.geom).split([' ', '(', '{']).next().unwrap_or("?").to_string();
+            near.push((layer, kind, pp.position));
         }
     }
     println!("{} colliders near the cast: {near:?}", near.len());

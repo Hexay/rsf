@@ -40,7 +40,8 @@ pub(crate) fn intersect_ray_triangle_enlarged(
     Some((t * inv_det, u * inv_det, v * inv_det))
 }
 
-pub(crate) fn intersect_ray_triangle(
+#[cfg(test)]
+fn intersect_ray_triangle(
     origin: Vec3,
     dir: Vec3,
     abc: [Vec3; 3],
