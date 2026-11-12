@@ -32,6 +32,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &rsf_net::
 
 /// port: HotAirBalloon.EngineSwitch's RPC (`IsVisible(3)`, the bit = wanted `On`); `false` when
 /// `target` is no balloon.
+#[crate::probe::hit]
 fn balloon_engine_switch(world: &mut World, player: Entity, target: Entity, msg: &rsf_net::RpcMessage) -> Result<bool, crate::entity::rpc_server::RpcError> {
     if !world.get::<Engine>(target).is_some_and(|en| en.0.kind == Kind::Balloon) {
         return Ok(false);

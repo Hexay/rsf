@@ -39,6 +39,7 @@ fn itemid(world: &World, shortname: &str) -> i32 {
 }
 
 /// port: AttackHelicopterRockets.GetRocketAmount — HV or incendiary only by preference.
+#[crate::probe::hit]
 pub fn rocket_amount(world: &World, pod: Entity, def: &RocketPod) -> i32 {
     let preferred = world.get::<Pod>(pod).map_or(0, |p| p.preferred);
     let Some(c) = world.get::<LootInventory>(pod) else { return 0 };
@@ -55,12 +56,14 @@ fn is_rocket(world: &World, itemid: i32) -> bool {
 }
 
 /// port: AttackHelicopterRockets.HasFlareAmmo
+#[crate::probe::hit]
 pub fn has_flare_ammo(world: &World, pod: Entity, def: &RocketPod) -> bool {
     let flare = itemid(world, &def.flare);
     world.get::<LootInventory>(pod).is_some_and(|c| c.0.items.iter().any(|i| i.itemid == flare))
 }
 
 /// port: AttackHelicopterRockets.IsReloading / CanFireRocket
+#[crate::probe::hit]
 fn can_fire_rocket(world: &World, pod: Entity, def: &RocketPod, now: f32) -> bool {
     let p = world.get::<Pod>(pod).copied().unwrap_or_default();
     let fired = since(now, p.rocket_at);
@@ -73,6 +76,7 @@ fn can_fire_rocket(world: &World, pod: Entity, def: &RocketPod, now: f32) -> boo
 /// `TryFireProjectile` (the heli's `FilterServerProjectileAmmo`: the preferred type), then the
 /// tube effect, `RPCRocketFired(short amount, int ammoItemId, int rocketsSinceReload)`.
 /// `InSafeZone` is false (no safe zones).
+#[crate::probe::hit]
 pub fn try_fire_rocket(world: &mut World, heli: Entity, shooter: Option<Entity>, now: f32) -> bool {
     let Some((pod, def)) = pod_of(world, heli) else { return false };
     if !can_fire_rocket(world, pod, &def, now) {
@@ -113,6 +117,7 @@ fn rocket_fired_rpc(world: &mut World, pod: Entity, def: &RocketPod) {
 }
 
 /// port: AttackHelicopterRockets.TryGetAmmoDef — the last rocket listed (any amount).
+#[crate::probe::hit]
 fn last_rocket(world: &World, pod: Entity) -> Option<i32> {
     let c = world.get::<LootInventory>(pod)?;
     c.0.items.iter().rev().find(|i| is_rocket(world, i.itemid)).map(|i| i.itemid)
@@ -132,6 +137,7 @@ fn muzzle(world: &World, pod: Entity, n: usize) -> (rsf_physics::Vec3, rsf_physi
 }
 
 /// port: AttackHelicopterRockets.SetAmmoType — then `SendNetworkUpdate`.
+#[crate::probe::hit]
 pub fn set_ammo_type(world: &mut World, heli: Entity, preferred: i32) {
     let Some((pod, _)) = pod_of(world, heli) else { return };
     let mut p = world.get::<Pod>(pod).copied().unwrap_or_default();
@@ -141,6 +147,7 @@ pub fn set_ammo_type(world: &mut World, heli: Entity, preferred: i32) {
 
 /// port: AttackHelicopterRockets.StartReload — a part-used clip with rockets left, not reloading:
 /// `rocketsSinceReload = rocketsPerReload`, `RPCRocketFired`, `SendNetworkUpdate`.
+#[crate::probe::hit]
 pub fn start_reload(world: &mut World, heli: Entity, now: f32) {
     let Some((pod, def)) = pod_of(world, heli) else { return };
     let mut p = world.get::<Pod>(pod).copied().unwrap_or_default();
@@ -156,6 +163,7 @@ pub fn start_reload(world: &mut World, heli: Entity, now: f32) {
 
 /// port: ItemContainer.TryTakeOne + Item.Remove — the first listed stack of `itemid`: over 1, one
 /// split off (`CreateByItemID` takes a uid) and dropped; else the stack goes at DoRemoves.
+#[crate::probe::hit]
 fn try_take_one(world: &mut World, storage: Entity, itemid: i32) -> bool {
     let Some(mut c) = world.get_mut::<LootInventory>(storage) else { return false };
     let Some(i) = c.0.items.iter().position(|i| i.itemid == itemid) else { return false };
@@ -172,6 +180,7 @@ fn try_take_one(world: &mut World, storage: Entity, itemid: i32) -> bool {
 
 /// port: AttackHelicopterRockets.TryFireFlare — past `timeBetweenFlares` with a flare: take one,
 /// `LaunchFlare` (its effect on bone `FlareLaunchPos`), `RPCFlareFired(HasFlareAmmo())`.
+#[crate::probe::hit]
 pub fn try_fire_flare(world: &mut World, heli: Entity, now: f32) -> bool {
     let Some((pod, def)) = pod_of(world, heli) else { return false };
     let mut p = world.get::<Pod>(pod).copied().unwrap_or_default();
