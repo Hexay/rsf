@@ -3,6 +3,7 @@
 
 mod build;
 mod oracle;
+mod storage;
 
 use std::collections::HashSet;
 
@@ -17,6 +18,7 @@ use crate::{car, fuel, module_engine};
 use oracle::VehOracle;
 
 pub use oracle::UNRECORDED;
+pub use storage::{EngineItems, load_engine_items};
 
 const KNOWN: &[&str] = &[
     "ModularCar.PlayerServerInput",
@@ -46,13 +48,38 @@ const KNOWN: &[&str] = &[
     "EntityFuelSystem.TryUseFuel",
     "EntityFuelSystem.GetFuelAmount",
     "EntityFuelSystem.GetFuelFraction",
+    "BaseHelicopter.PlayerServerInput",
+    "PlayerHelicopter.MeetsEngineRequirements",
+    "PlayerHelicopter.OnEngineStartFailed",
+    "PlayerHelicopter.SetDefaultInputState",
+    "PlayerHelicopter.VehicleFixedUpdate",
+    "PlayerHelicopter.OnFlagsChanged",
 ];
 
-pub struct VehiclePort;
+/// `engine_items`: truth items.json's engine parts (empty: the storage vectors skip).
+#[derive(Default)]
+pub struct VehiclePort {
+    pub engine_items: EngineItems,
+}
 
 impl Port for VehiclePort {
     fn run(&self, v: &Vector, probed: &HashSet<String>) -> Option<Result<Observed, String>> {
-        KNOWN.contains(&v.f.as_str()).then(|| run(v, probed))
+        if v.f == "EngineStorage.RefreshLoadoutData" {
+            return Some(skip_unrecorded(|| storage::run(v, probed, &self.engine_items)));
+        }
+        KNOWN.contains(&v.f.as_str()).then(|| skip_unrecorded(|| run(v, probed)))
+    }
+}
+
+/// A leaf the vector holds no answer for ([`UNRECORDED`]) skips the vector; other panics stay.
+fn skip_unrecorded(f: impl FnOnce() -> Result<Observed, String>) -> Result<Observed, String> {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)) {
+        Ok(r) => r,
+        Err(p) => match p.downcast::<String>() {
+            Ok(s) if s.starts_with(UNRECORDED) => Err(*s),
+            Ok(s) => std::panic::resume_unwind(s),
+            Err(p) => std::panic::resume_unwind(p),
+        },
     }
 }
 
@@ -65,11 +92,13 @@ fn arg_i64(v: &Vector, k: &str) -> Result<i64, String> {
 }
 
 fn input_of(v: &Vector) -> Result<InputState, String> {
-    let dx = v.args.get("inputState.current.mouseDelta").and_then(Value::as_array).and_then(|a| a.first()).and_then(f32_of);
+    let d = v.args.get("inputState.current.mouseDelta").and_then(Value::as_array).ok_or("arg inputState.current.mouseDelta not recorded")?;
+    let axis = |i: usize| d.get(i).and_then(f32_of).ok_or("mouseDelta axis");
     Ok(InputState {
         buttons: arg_i64(v, "inputState.current.buttons")? as i32,
         previous: arg_i64(v, "inputState.previous.buttons")? as i32,
-        mouse_dx: dx.ok_or("arg inputState.current.mouseDelta not recorded")?,
+        mouse_dx: axis(0)?,
+        mouse_dy: axis(1)?,
     })
 }
 
@@ -119,6 +148,18 @@ fn run(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
         ("ModularCar", "OnFlagsChanged") => {
             let (old, next) = (arg_i64(v, "old")? as i32, arg_i64(v, "next")? as i32);
             car::on_flags_changed(env, &mut veh, old, next);
+            None
+        }
+        ("PlayerHelicopter", "SetDefaultInputState") => {
+            crate::heli::set_default_input_state(env, &mut veh);
+            None
+        }
+        ("PlayerHelicopter", "VehicleFixedUpdate") => {
+            crate::heli::fixed_update(env, &mut veh);
+            None
+        }
+        ("PlayerHelicopter", "OnFlagsChanged") => {
+            crate::heli::on_flags_changed(env, &mut veh);
             None
         }
         ("ModularCar", "GetThrottleInput") => car::get_throttle_input(env, &veh).ret(),

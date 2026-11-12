@@ -74,6 +74,21 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
     // the piles' Awake draws are load-time: before the shared stream, and before tick::install
     crate::spawn_group::junk::install(world);
     world.insert_resource(Shared::new(seed, frame, draws));
+    let h = start_invokes(world);
+    world.insert_resource(h);
+    crate::io::fuse::hand_decay_to_lockstep(world);
+    crate::deployable::display::hand_install_to_lockstep(world);
+    crate::spawn_group::tick::install(world);
+    if let Some(uid) = load_or_off("rsf.detids", c.ids.as_deref(), start_uid) {
+        let mut ids = world.resource_mut::<crate::entity::NetIds>();
+        tracing::info!("lockstep: net ids continue after vanilla's {uid} (ours {})", ids.last());
+        ids.take_next_as(uid + 1);
+    }
+}
+
+/// The start frame's invoke list: [`TABLE`]'s and the spawn groups' / puzzle tickers', in
+/// canonical order, each at its start due.
+pub fn start_invokes(world: &mut World) -> InvokeHandler {
     let mut list = boot_invokes(world);
     for (type_name, method, place, a) in crate::spawn_group::boot_invokes(world) {
         let site = format!("{type_name}/{method}/{place}");
@@ -87,15 +102,7 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
         tracing::debug!(target: "lockstep", "start invoke {} {due} {site} {}", a.key.method, a.id);
         h.insert(a, due);
     }
-    world.insert_resource(h);
-    crate::io::fuse::hand_decay_to_lockstep(world);
-    crate::deployable::display::hand_install_to_lockstep(world);
-    crate::spawn_group::tick::install(world);
-    if let Some(uid) = load_or_off("rsf.detids", c.ids.as_deref(), start_uid) {
-        let mut ids = world.resource_mut::<crate::entity::NetIds>();
-        tracing::info!("lockstep: net ids continue after vanilla's {uid} (ours {})", ids.last());
-        ids.take_next_as(uid + 1);
-    }
+    h
 }
 
 /// The det run's last uid given at its start frame (det.jsonl `f` 0).

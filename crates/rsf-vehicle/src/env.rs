@@ -34,6 +34,35 @@ pub trait Env {
     fn is_driver(&mut self, ent: u64, player: u64) -> bool;
     /// `GetPlayerSeatInfo(player)`: the seat and its `isDriver`.
     fn seat_of(&mut self, ent: u64, player: u64) -> Option<(u64, bool)>;
+    /// `PlayerHelicopter.IsGrounded()` (wheels or a raycast).
+    fn is_grounded(&mut self, _ent: u64) -> bool {
+        unimplemented!("PlayerHelicopter.IsGrounded")
+    }
+    /// `(Dot(up, transform.right), Dot(up, transform.forward))`.
+    fn up_dots(&mut self, _ent: u64) -> (f32, f32) {
+        unimplemented!("tilt")
+    }
+    /// `Dot(up, transform.up)` (`IsFlipped`).
+    fn up_y(&mut self, _ent: u64) -> f32 {
+        unimplemented!("transform.up")
+    }
+    /// `TOD_Sky.Instance.IsNight`
+    fn is_night(&mut self) -> bool {
+        unimplemented!("TOD_Sky.IsNight")
+    }
+    /// `GetFlares()`'s net id.
+    fn flares_of(&mut self, _ent: u64) -> Option<u64> {
+        None
+    }
+    /// `GetFlares().TryFireFlare()`
+    fn try_fire_flare(&mut self, _ent: u64) -> bool {
+        unimplemented!("HelicopterFlares.TryFireFlare")
+    }
+    /// `ClientRPC(RpcTarget.Player(name, player))`.
+    fn client_rpc_player(&mut self, ent: u64, name: &'static str, player: u64) {
+        let _ = (ent, name, player);
+        unimplemented!("ClientRPC(Player)")
+    }
 }
 
 /// A port fn's return as the probe records it (`None`: void).

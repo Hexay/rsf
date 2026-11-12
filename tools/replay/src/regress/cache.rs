@@ -13,7 +13,7 @@ use super::entry::{self, Entry};
 use super::outcome::Outcome;
 
 const BAKES: [&str; 8] = ["out/truth", "out/physics", "out/building", "out/combat", "out/climate", "out/occlusion", "out/ledger", "out/nav"];
-const ENV: [&str; 6] = ["RSF_TRUTH", "RSF_MAP", "RSF_COLLIDERS", "STATEDIFF_EXAMPLES", "RSF_REGRESS_LIVE_ANIMALS", "RSF_RUSTNATIVE"];
+const ENV: [&str; 7] = ["RSF_TRUTH", "RSF_REGRESS_TRUTH", "RSF_MAP", "RSF_COLLIDERS", "STATEDIFF_EXAMPLES", "RSF_REGRESS_LIVE_ANIMALS", "RSF_RUSTNATIVE"];
 /// Cached outcomes kept per entry (newest first): one per recent binary.
 const KEEP: usize = 6;
 

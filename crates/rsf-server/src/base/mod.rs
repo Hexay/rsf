@@ -101,6 +101,7 @@ pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
     heat::sync(world, e);
     crate::entity::cast_noclip::on_flags_changed(world, e);
     crate::vehicle::vine::on_flags_changed(world, e, new);
+    crate::vehicle::engine::on_flags_changed(world, e, new);
 }
 
 /// Per frame (Inbound): door animations, code-lock lockouts, the oven cook queue, fireworks.

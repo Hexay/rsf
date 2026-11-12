@@ -11,6 +11,8 @@ pub struct ItemDefinition {
     pub item_type: i32,
     /// `condition.max` when `condition.enabled`.
     pub max_condition: Option<f32>,
+    /// `condition.max` even when disabled (a car's chassis: `ModularCar.MaxHealth`).
+    pub condition_max: f32,
     /// `condition.foundCondition` (`fractionMin`, `fractionMax`).
     pub found_condition: (f32, f32),
     /// `ItemModEntity.entityPrefab`: the held entity spawned with the item.

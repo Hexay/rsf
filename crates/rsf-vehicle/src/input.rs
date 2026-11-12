@@ -6,6 +6,8 @@ pub struct InputState {
     pub previous: i32,
     /// `current.mouseDelta.x`
     pub mouse_dx: f32,
+    /// `current.mouseDelta.y` (a helicopter's pitch).
+    pub mouse_dy: f32,
 }
 
 impl InputState {

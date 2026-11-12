@@ -1,37 +1,50 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles`, worktree /srv/agents/work/rf-veh. Status and design: docs/server/VEHICLES.md
-§ Engines and fuel. Method list: `task rsre -- packet vehicles` (out/packets/26139947/vehicles.md;
-gotcha: it marks all of MotorRowboat ported from one type tag at dismount_pos.rs:158, and lists the
-ported car_damage.rs PropagateDamageToModules as unported).
+Branch `fix-vehicles6` (from fix-vehicles5 + origin/master), worktree /srv/agents/work/rf-veh6.
+Status and design: docs/server/VEHICLES.md § Engines and fuel, § World check. Method list:
+`task rsre -- packet vehicles` (out/packets/26139947/vehicles.md).
 
-## Done (family 1: ground engine core)
+## Done
 
 - crates/rsf-vehicle: fuel system, engine state machine, ModularCar/Bike/Snowmobile input and
-  requirements, car getters, VehicleModuleEngine perf/fuel. Vectors: `task vectors`.
-- Server: fuel-powered Bike + Snowmobile run it (`vehicle/engine/`). No regress entry moved; no
-  pin existed for engines/fuel (vehicle flags and fuel were never pinned), so none removed.
+  requirements, car getters, VehicleModuleEngine perf/fuel, `EngineStorage.RefreshLoadoutData`,
+  minicopter/scrap heli (`heli.rs`), rowboat/RHIB/balloon (`boat.rs`: fixed update, SetFlags,
+  EngineToggle, BoatAI's heartbeat + StartEngine). `task vectors` passes.
+- Server (`vehicle/engine/`): the above; boats under lockstep only (see VEHICLES.md); fuel
+  use-up deferred to the heartbeat's DoRemoves (`item::removes` `Removal::Fuel`); heli
+  `lastEngineOnTime` from UpdateNetwork's flag change; `rsf.collide` scenario pin.
+- World check harness (tests/event_world.rs `run_scenario`, tests/vehicle_world.rs): lockstep
+  restore (balloon), `start::start_invokes` (vehicles only: puzzle-reset RHIBs), heartbeat on whole
+  start seconds, collision pins from rand.jsonl `car_damage`. Score 1353 → **9831/21735**
+  (default capture); 12936/24840 on out/veh6/cap3 (has the `rb` tag; delete when done).
+- `RSF_REGRESS_TRUTH=<dir>`: regress on a staged truth (tools/replay regress/run.rs).
+
+## What diverges
+
+- em2 health from f64 (vanilla 91.75, ours 101.03 after the pinned f46 hits; ours started at
+  113.85): start health draws match vanilla's census (draws 2 and 4 of each record; draw 3 is the
+  nested DecayEntity). Probe `BaseCombatEntity.Hurt` / `ModularCar.ModuleHurt` on em2 at f46 next.
+  c2 engine fractions (from f501) follow from it.
+- h1 flags: wheel grounded bits (physics). s1 `Reserved8`, c1 `Reserved7` f1704: physics.
+- f96: FinishStartingEngine lands before the dump (vanilla: after). Moving `scenario::frame`
+  ahead of `run_invokes` dropped the score to 877 — the order is subtler (DoTick vs LateUpdate).
+- Boats in replays: a loaded deep-sea RHIB drops `On` on its first step and a mid-window spawned
+  boat gains `Reserved3`; vanilla's send nothing (inv5-beartrap-s31 #142, decay-vehicles-s20 #28,
+  …). Port BoatAI's driving (gas/steer → R2/R3/R4) and check vanilla's spawned-boat clock first.
+
+## Next (goals 2–3 of the brief)
+
+1. Done 2026-11-12: Waterlogged truth installed (regress 156/156 with `RSF_REGRESS_TRUTH`, only
+   "better" moves; `components.json.prev` kept).
+2. Boats/RHIB/sub (RPC_EngineToggle, BoatDecay/WaterVehicleDecay, CheckInvalidBoat, BaseSubmarine
+   ~450 lines), trains/workcart (~500), decay + collision damage (Bike.DoCollisionDamage, heli
+   DelayedImpactDamage ~350). A boat scenario needs `dy` to float, `weather.ocean_scale 0` and a
+   dumpveh boat branch.
 
 ## Capture recipe
 
-`SYSTEM=vehicles FRAMES=3200 PORT=29540 OUT=out/vectors/<x> VEC_OUT=out/vectors/<x>-vec
-SERVER_DIR=<private clone of the 26139947 install> TAP_BIN=out/tap-bin/veh RSF_PROBE_MAX_MB=3000
-tools/locked.sh vanilla sh tools/vectors-run.sh` (~5 min, ~450 MB probe log: delete after).
-Gotchas: probe `like` copies state/graph/statics/clock/rng/invokes but NOT `watch` — repeat it;
-per-fixed-step getters run thousands of times, keep caps ≤ 20 or the 1 GB default truncates.
-`RSF_VECTORS_DIR=<dir> cargo test -p rsf-vehicle --test vectors` checks a fresh capture.
-
-## Next, by value/effort
-
-1. Modular car on the server: port `EngineStorage.RefreshLoadoutData` (parts → isUsable, boosts)
-   with vectors, then run the car model (`car::*` already verified) from `vehicle/engine/`.
-2. World check: mirror `rsf.input` / `rsf.fuel` / `rsf.dumpveh` and `rsf.call AttemptMount |
-   EnsureDismounted` in ours (`scenario.rs` is at 300 lines: put them in `vehicle/engine/`), then
-   diff the `[rsf-tap] veh` lines per frame like event_world (docs/server/HELI.md).
-3. Extract `WaterloggedPoint` local positions in truth (stage privately; never overwrite
-   out/truth) and test there.
-4. Feed live throttle/steer/brake into `update.rs` UpdateClients (today resting constants).
-5. Helicopters (PilotInput, PlayerHelicopter.DecayTick, BaseHelicopter.DelayedImpactDamage),
-   boats/sub (rowboat EngineToggle, WaterVehicleDecay; their EntityFuelSystem vectors already
-   skip as "owner not ported"), trains (throttle stepping, DecayTick, ApplyCollisionDamage),
-   Bike/Snowmobile decay, Bike.DoCollisionDamage. Physics (WheelCollider, buoyancy) stays pinned.
+data/scenarios/vehicles.txt's header (`OUT=out/vectors/vehicles`, private clone + port,
+`RSF_DET_INVOKES=0-3200`, ~5 min; delete probe.jsonl after). HasFuel order analysis:
+`PROBES` with `EntityFuelSystem.HasFuel` watching `this.fuelStorageInstance.uid` and
+`this.nextFuelCheckTime`; a draw's owner is the tank whose next check equals `f/32 + Range(1,2)`.
+Gotchas: probe `like` does not copy `watch`; leaf probes `cap = 0`; ported fns must be `traced`.

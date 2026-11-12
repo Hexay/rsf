@@ -23,7 +23,10 @@ state = ["flags", "prefabID", "IsDestroyed", "parentEntity.uid", "children", "li
   "IsUsable", "PerformanceFractionAcceleration", "PerformanceFractionTopSpeed", "PerformanceFractionFuelEconomy",
   "OverallPerformanceFraction", "engine.engineKW", "engine.idleFuelPerSec", "engine.maxFuelPerSec", "healthFraction",
   "mountPoints.*.isDriver", "mountPoints.*.mountable", "isUsable", "accelerationBoostPercent", "topSpeedBoostPercent",
-  "fuelEconomyBoostPercent", "mounted.uid", "_mounted"]
+  "fuelEconomyBoostPercent", "mounted.uid", "_mounted",
+  "currentInputState.throttle", "currentInputState.roll", "currentInputState.yaw", "currentInputState.pitch",
+  "currentInputState.groundControl", "cachedRoll", "cachedYaw", "cachedPitch", "lastPlayerInputTime", "autoHover",
+  "fuelPerSec", "timeSinceFailedFlareRPC", "cacheGrounded", "timeSinceLastPush"]
 graph = ["children", "parentEntity.uid", "engineController.FuelSystem.fuelStorageInstance.uid", "fuelStorageInstance.uid",
   "mounted.uid"]
 watch = ["inputState.current.buttons", "inputState.previous.buttons", "inputState.current.mouseDelta"]
@@ -191,24 +194,89 @@ fn = "EntityFuelSystem.RemoveFuel"
 like = "ModularCar.PlayerServerInput"
 cap = 50
 
-# Leaves: the port asks the engine, the vector answers from these records.
+# Helicopters (minicopter, scrap): pilot input, engine requirements, the fixed update's default input,
+# night flag and fuel burn.
+[[probe]]
+fn = "BaseHelicopter.PlayerServerInput"
+like = "ModularCar.PlayerServerInput"
+watch = ["inputState.current.buttons", "inputState.previous.buttons", "inputState.current.mouseDelta"]
+cap = 20
+
+[[probe]]
+fn = "PlayerHelicopter.MeetsEngineRequirements"
+like = "ModularCar.PlayerServerInput"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "PlayerHelicopter.OnEngineStartFailed"
+like = "ModularCar.PlayerServerInput"
+cap = 100
+
+[[probe]]
+fn = "PlayerHelicopter.SetDefaultInputState"
+like = "ModularCar.PlayerServerInput"
+cap = 10
+
+[[probe]]
+fn = "PlayerHelicopter.VehicleFixedUpdate"
+like = "ModularCar.PlayerServerInput"
+cap = 10
+
+[[probe]]
+fn = "PlayerHelicopter.OnFlagsChanged"
+like = "ModularCar.PlayerServerInput"
+cap = 100
+
+# Parts → isUsable and boosts, then the parent module's RefreshPerformanceStats (graph: the module).
+[[probe]]
+fn = "EngineStorage.RefreshLoadoutData"
+state = ["flags", "prefabID", "parentEntity.uid", "children", "isUsable", "accelerationBoostPercent",
+  "topSpeedBoostPercent", "fuelEconomyBoostPercent", "accelerationBoostSlots", "topSpeedBoostSlots",
+  "fuelEconomyBoostSlots", "inventory.capacity", "inventory.itemList.*.info.itemid", "inventory.itemList.*.amount",
+  "inventory.itemList.*.condition", "inventory.itemList.*.hasCondition", "inventory.itemList.*.position",
+  "IsUsable", "PerformanceFractionAcceleration", "PerformanceFractionTopSpeed", "PerformanceFractionFuelEconomy",
+  "OverallPerformanceFraction", "engine.engineKW", "engine.idleFuelPerSec", "engine.maxFuelPerSec", "healthFraction"]
+graph = ["parentEntity.uid"]
+clock = true
+rng = true
+invokes = true
+cap = 200
+
+# Leaves: the port asks the engine, the vector answers from these records. Uncapped: a capped
+# second drops the callee from every vector in it (a det run does ~30 frames per wall second).
 [[probe]]
 fn = "GroundVehicle.GetSpeed"
 overrides = true
 ret = true
-cap = 400
+cap = 0
 
 [[probe]]
 fn = "WaterLevel.Test"
 ret = true
-cap = 400
+cap = 0
 
 [[probe]]
 fn = "BaseVehicle.HasDriver"
 ret = true
-cap = 400
+cap = 0
 
 [[probe]]
 fn = "BaseVehicle.IsDriver"
 ret = true
-cap = 400
+cap = 0
+
+[[probe]]
+fn = "PlayerHelicopter.IsGrounded"
+ret = true
+cap = 0
+
+[[probe]]
+fn = "TOD_Sky.get_IsNight"
+ret = true
+cap = 0
+
+[[probe]]
+fn = "HelicopterFlares.TryFireFlare"
+ret = true
+cap = 0

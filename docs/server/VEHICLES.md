@@ -242,16 +242,58 @@ run it (the generic can't be probed: Off → `Reserved1` + `FinishStartingEngine
 `PlayerServerInput` of ModularCar / Bike / Snowmobile (steer, throttle, brake, handbrake, Bike's
 `Reserved6`/`Reserved8` sprint/duck flags, the bell, start on a press), engine requirements and
 `EngineStartFailed`, ModularCar's input getters / RefreshEngineState / TickFuel /
-GetMaxDriveForce, `VehicleModuleEngine` perf fractions and fuel rate. Mono rounds float sums from
-double: the ports compute in f64 and store f32.
+GetMaxDriveForce, `VehicleModuleEngine` perf fractions and fuel rate, `EngineStorage.RefreshLoadoutData`
+(parts → `isUsable`, boosts; part kinds/tiers from truth items.json `ItemModEngineItem`),
+minicopter / scrap heli (`heli.rs`: PilotInput incl. ground control and the flare-failed RPC,
+MeetsEngineRequirements' 1 s input grace, SetDefaultInputState, VehicleFixedUpdate's night flag
+and constant `fuelPerSec` burn, OnFlagsChanged's `lastEngineOnTime`). Mono rounds float sums from
+double: the ports compute in f64 and store f32. Leaves vanilla records (`GetSpeed`,
+`WaterLevel.Test`, `HasDriver`, `IsGrounded`, `TOD_Sky.get_IsNight`, `TryFireFlare`) are probed
+uncapped: a capped second drops the callee from every vector in it.
 
-Server (`engine/`): fuel-powered Bike and Snowmobile only — an `Engine` component (the model) from
-truth `EngineFields`, input from the mounted driver's `serverInput`, fuel burn + `CheckEngineState`
-on the 1/16 s grid in net id order, the `FinishStartingEngine` invoke. HasFuel draws from a
-per-site stream. Gaps: modular cars (need `EngineStorage.RefreshLoadoutData`: parts' `isUsable` and
-boosts), human-powered bikes (`HumanFuelSystem`: calories), Bike bunnyhop; waterlogging tests the
-vehicle's origin (truth has only the `WaterloggedPoint` transform's name — extract its local
-position); throttle/steer in `UpdateClients` still send resting values.
+Server (`engine/`): fuel bikes, snowmobiles, modular cars (`car.rs`: modules' fuel burn in reverse
+order before the car's `CheckEngineState`; seats live on modules, so `HasDriver`, mount flags and
+`allMountPoints` go car → modules; `CheckEnableCentralLocking`'s `Reserved2`), engine storages
+(`storage.rs`: refreshed on any item change by a per-frame poll and by `OnModuleDamaged`; saved as
+`engineStorage`), minicopter / scrap heli (`Reserved4` starting, 5 s; `UpdateNetwork` keeps the
+wheels' grounded flags set: no body). An `Engine` component holds the model; input from the mounted
+driver's `serverInput`; the 1/16 s grid in net id order, descending; the model's clock is vanilla's
+`Time.time` (`determinism::start::time`). `UpdateClients` sends the live throttle/brake/steer and
+handbrake. A car's health is its chassis item's `condition.max` (`ModularCar.StartHealth`).
+Boats and balloons (`rsf-vehicle` `boat.rs`, no controller): MotorRowboat / RHIB
+`VehicleFixedUpdate` (RHIB gas easing, BaseBoat's input reset while off, the driverless steering
+drift — vanilla's swapped `Clamp` — `SetFlags` in one scope, the fuel burn), `EngineToggle`
+(forced HasFuel; BoatAI's `StartEngine` at SetupInternal and on each tick past 5 s, with
+`DriverHeartbeat`), `HotAirBalloon.FixedUpdate` (a MonoBehaviour: after every mountable). The
+fixed-step order is `AllMountables` from the end (newest first), then balloons. A used-up fuel item
+leaves the tank — `OnFuelAddedRemoved` resets the check — only at the 1 s heartbeat's DoRemoves.
+The boat model runs under lockstep only: in replays a loaded deep-sea RHIB loses `On` at the first
+step (vanilla's BoatAI keeps it driven) and a boat spawned mid-window gains `Reserved3` (the drift)
+where vanilla's sends nothing — 5 regress entries gained one extra update each (open).
+Gaps: AttackHelicopter (weapons, gunner), helicopter decay / collision damage, human-powered bikes
+(`HumanFuelSystem`), Bike bunnyhop, `ToggleAutoHover`. Waterlogging uses truth components.json's
+`Waterlogged` point (tools/truth `VehicleDump`), else the vehicle's origin. Installed in the shared
+out/truth/26139947 on 2026-11-12 (regress 156/156 on it first; the old file is
+components.json.prev).
+
+## World check (`task vehicles:world`)
+
+`tests/vehicle_world.rs` replays vanilla's det run of data/scenarios/vehicles.txt on ours (the
+event_world harness: det clock, draw census, invoke order) and diffs each `rsf.dumpveh` line per
+tag (`[rsf-tap] veh`: flags, fuel, pending fuel, next check, cached HasFuel, throttle, brake,
+health, driver, speed, steer, engines / `h=` heli input). `GetSpeed` is pinned from vanilla's
+dumps. The scenario commands (`rsf.input`, `rsf.fuel`, `rsf.dumpveh`, `rsf.give` into an engine
+slot, `AttemptMount` via `GetIdealMountPointFor`, `EnsureDismounted`) are in
+`engine/scenario.rs`. Capture: the command in the scenario header (`OUT=out/vectors/vehicles`, the
+test's default; `RSF_VEH_WORLD` points elsewhere). The harness runs lockstep's start invokes
+(`start::start_invokes`: the oil rig's puzzle reset spawns three BoatAI RHIBs at f128, the first
+HasFuel drawers), restores the save's balloon, puts the heartbeat on whole start seconds, and
+replays vanilla's collision damage (rand.jsonl `car_damage`) as `rsf.collide <tag+offset> …`
+steps. 2026-11-12: 9831/21735 (default capture; 12936/24840 with `rb`, out/veh6/cap3). Left:
+em2's health from f64 (start health or the f46 hit; probe the module's Hurt) and with it c2's
+engine fractions, the heli's wheel flags (`Reserved1–3` vs `Reserved7`), `Reserved7` stationary
+and the snowmobile's `Reserved8` (physics), FinishStartingEngine landing before the f96 dump
+(moving the scenario before invokes broke more than it fixed).
 
 Physics boundary (kept pinned): WheelCollider / `CarPhysics` drive forces, rigid bodies, buoyancy,
 `ProcessCollision` impulses, `GetSpeed` (the pinned track's velocity on forward). Porting the

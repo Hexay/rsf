@@ -1,0 +1,159 @@
+//! tools/tap ScenarioInput.cs's vehicle commands on ours (the world check, docs/server/VEHICLES.md
+//! § World check): `rsf.input <player> <buttons|-> [mouseDx]` (`serverInput.Flip`, then the mounted
+//! seat's `PlayerServerInput`), `rsf.fuel <vehicle> <n>` (`AddFuel`), `rsf.dumpveh` ([`dump`]),
+//! `rsf.give` into an engine storage's slot, `rsf.call <vehicle> AttemptMount <player> False` and
+//! `rsf.call <player> EnsureDismounted`; `rsf.collide` is ours only (vanilla's collisions, pinned).
+
+use std::collections::HashMap;
+
+use bevy_ecs::prelude::*;
+
+use crate::entity::Networkable;
+use crate::entity::player::Player;
+use crate::loot::LootInventory;
+use crate::truth::ItemDefinitions;
+
+type Find = fn(&World, &str) -> Option<Entity>;
+
+/// Vanilla's `GetSpeed` per (vehicle tag, scenario frame), from its dumps: the rigid body is
+/// physics, so the world check answers `GetSpeed` with it.
+#[derive(Resource, Debug, Default)]
+pub struct SpeedPins(pub HashMap<(String, u32), f32>);
+
+/// Every `rsf.dumpveh`'s lines (after `veh `), for the world check.
+#[derive(Resource, Debug, Default)]
+pub struct Dumps(pub Vec<Vec<String>>);
+
+/// `BUTTON` by name (the names the scenarios use).
+fn button(name: &str) -> i32 {
+    use rsf_vehicle::input::button::*;
+    match name.to_ascii_uppercase().as_str() {
+        "FORWARD" => FORWARD,
+        "BACKWARD" => BACKWARD,
+        "LEFT" => LEFT,
+        "RIGHT" => RIGHT,
+        "JUMP" => JUMP,
+        "DUCK" => DUCK,
+        "SPRINT" => SPRINT,
+        "USE" => USE,
+        "FIRE_PRIMARY" => FIRE_PRIMARY,
+        "FIRE_SECONDARY" => FIRE_SECONDARY,
+        "RELOAD" => RELOAD,
+        "FIRE_THIRD" => FIRE_THIRD,
+        _ => 0,
+    }
+}
+
+pub fn run(world: &mut World, args: &[String], find: Find) -> Option<String> {
+    let a = |i: usize| args.get(i).map_or("", String::as_str);
+    Some(match a(0) {
+        "rsf.input" => input(world, find(world, a(1)), a(2), a(3).parse().unwrap_or(0.0)).unwrap_or_else(|| format!("rsf.input: no player {}", a(1))),
+        "rsf.fuel" => fuel(world, find(world, a(1)), a(2).parse().unwrap_or(0)).unwrap_or_else(|| format!("rsf.fuel: no fuel system {}", a(1))),
+        "rsf.dumpveh" => format!("rsf.dumpveh {}", super::dump::dump(world)),
+        "rsf.collide" => collide(world, a(1), a(2), a(3), find).unwrap_or_else(|| format!("rsf.collide: no {} / {}", a(1), a(2))),
+        _ => return None,
+    })
+}
+
+/// `<tag>+<offset>`: the tagged entity's net id plus the offset.
+fn tagged(world: &World, s: &str, find: Find) -> Option<Entity> {
+    let (tag, off) = s.split_once('+').unwrap_or((s, "0"));
+    let id = world.get::<Networkable>(find(world, tag)?)?.id.0 + off.parse::<u64>().ok()?;
+    world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(id)).copied()
+}
+
+/// `rsf.collide <vehicle> <hit> <damage bits>`: a vanilla collision's damage (world check pin).
+fn collide(world: &mut World, v: &str, hit: &str, bits: &str, find: Find) -> Option<String> {
+    let (v, hit) = (tagged(world, v, find)?, tagged(world, hit, find)?);
+    let damage = f32::from_bits(bits.parse().ok()?);
+    crate::vehicle::car_damage::do_collision_damage(world, v, hit, damage);
+    Some(format!("rsf.collide {damage}"))
+}
+
+fn input(world: &mut World, p: Option<Entity>, buttons: &str, mouse_dx: f32) -> Option<String> {
+    let p = p.filter(|&p| world.get::<Player>(p).is_some())?;
+    let bits = buttons.split('|').filter(|n| *n != "-").fold(0, |b, n| b | button(n));
+    let mut pl = world.get_mut::<Player>(p)?;
+    pl.buttons = (bits, pl.buttons.0);
+    pl.mouse_delta.x = mouse_dx;
+    pl.mouse_delta.y = 0.0;
+    pl.mouse_delta.z = 0.0;
+    let seat = world.get::<crate::vehicle::mount::Mounted>(p).map(|m| m.seat);
+    crate::vehicle::player_server_input(world, p);
+    let id = seat.and_then(|s| world.get::<Networkable>(s)).map_or(0, |n| n.id.0);
+    Some(format!("rsf.input {bits} -> {id}"))
+}
+
+/// port: EntityFuelSystem.AddFuel — `AddItem(allowedItem, amount)` into the tank.
+#[crate::probe::hit]
+fn fuel(world: &mut World, v: Option<Entity>, amount: i32) -> Option<String> {
+    let v = v?;
+    let tank = crate::vehicle::loot::fuel_storage(world, v)?;
+    super::fuel_added(world, v);
+    let name = crate::vehicle::prefab(world, tank).and_then(|i| i.fields.base.storage_allowed_items.first().cloned())?;
+    let id = world.resource::<ItemDefinitions>().by_name(&name)?.itemid;
+    let mut c = world.get::<LootInventory>(tank)?.0.clone();
+    if let Some(item) = crate::item_create::create(world, id, amount) {
+        let _ = crate::loot::move_to(world, &mut c, item);
+    }
+    let total: i32 = c.items.iter().filter(|i| i.itemid == id).map(|i| i.amount).sum();
+    world.entity_mut(tank).insert(LootInventory(c));
+    super::fuel_added(world, v);
+    Some(format!("rsf.fuel {total}"))
+}
+
+/// `rsf.give <storage> <part> <n> <slot>` into an `EngineStorage` (`MoveToContainer(inventory, slot)`;
+/// the slot type filter is not checked). `None` when `e` is no engine storage.
+pub fn give(world: &mut World, e: Entity, shortname: &str, amount: i32, slot: i32) -> Option<bool> {
+    world.get::<super::storage::Loadout>(e)?;
+    let id = world.resource::<ItemDefinitions>().by_name(shortname)?.itemid;
+    let Some(mut item) = crate::item_create::create(world, id, amount) else { return Some(false) };
+    item.position = slot;
+    let mut c = world.get::<LootInventory>(e)?.0.clone();
+    let ok = c.insert(item).is_ok();
+    world.entity_mut(e).insert(LootInventory(c));
+    Some(ok)
+}
+
+/// port: BaseVehicle.GetIdealMountPointFor — the free seat whose anchor is nearest a metre ahead
+/// of the eyes (the last of equals); seat clipping is not checked.
+#[crate::probe::hit]
+fn ideal_seat(world: &mut World, v: Entity, player: Entity) -> Option<Entity> {
+    let eyes = crate::entity::bounds::eyes_position(world, player);
+    let fwd = crate::math::Vec3::forward_from_euler(world.get::<Player>(player)?.view_angles);
+    let aim = rsf_physics::v3(eyes.x + fwd.x, eyes.y + fwd.y, eyes.z + fwd.z);
+    let mut best = (None, f32::INFINITY);
+    for s in super::car::seats(world, v) {
+        if crate::vehicle::mount::mounted_on(world, s).is_some() {
+            continue;
+        }
+        let d = (crate::vehicle::mount::anchor_position(world, s) - aim).length();
+        if d <= best.1 {
+            best = (Some(s), d);
+        }
+    }
+    best.0
+}
+
+/// `BaseVehicle.AttemptMount(player, false)` (the ideal free seat; a snowmobile's driver seat
+/// first) and `BasePlayer.EnsureDismounted`.
+pub fn call(world: &mut World, e: Entity, method: &str, player: Option<Entity>) -> bool {
+    match (method, player) {
+        ("AttemptMount", Some(p)) => {
+            let seat = match crate::vehicle::snowmobile::seat(world, e, p) {
+                Some(s) => s,
+                None => ideal_seat(world, e, p),
+            };
+            if let Some(s) = seat {
+                let anchor = crate::vehicle::mount::anchor_position(world, s).into();
+                crate::vehicle::mount::mount_player(world, p, s, anchor);
+            }
+            true
+        }
+        ("EnsureDismounted", _) if world.get::<Player>(e).is_some() => {
+            crate::vehicle::mount::ensure_dismounted(world, e);
+            true
+        }
+        _ => false,
+    }
+}

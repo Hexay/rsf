@@ -25,6 +25,8 @@ pub struct ModularFields {
     pub engine_slots: Vec<String>,
     /// `EngineStorage.internalDamageMultiplier`.
     pub internal_damage: f32,
+    /// `EngineStorage.accelerationBoostSlots`, `topSpeedBoostSlots`, `fuelEconomyBoostSlots`.
+    pub boost_slots: [i32; 3],
 }
 
 pub fn parse(v: &Value, chain: &[String]) -> Option<ModularFields> {
@@ -55,5 +57,5 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<ModularFields> {
             .map(|a| a.iter().filter_map(|s| Some(s.as_str()?.to_owned())).collect())
             .unwrap_or_default(),
         internal_damage: v.get("internalDamageMultiplier").and_then(Value::as_f64).unwrap_or(0.5) as f32,
-    })
+        boost_slots: ["accelerationBoostSlots", "topSpeedBoostSlots", "fuelEconomyBoostSlots"].map(|k| v.get(k).and_then(Value::as_i64).unwrap_or(0) as i32),    })
 }

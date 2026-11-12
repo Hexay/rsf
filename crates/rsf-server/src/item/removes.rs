@@ -17,6 +17,14 @@ pub enum Removal {
     Player(Entity, usize),
     /// An oven, whose removed items wait in its `Oven` state (`base::cook::purge`).
     Oven(Entity),
+    /// A vehicle's used-up fuel item (`vehicle::engine::fuel_removed`).
+    Fuel(Entity),
+}
+
+/// port: ItemManager.RemoveItem of a vehicle's used-up fuel item.
+#[crate::probe::hit]
+pub fn queue_fuel(world: &mut World, vehicle: Entity) {
+    world.get_resource_or_init::<ItemRemoves>().0.push(Removal::Fuel(vehicle));
 }
 
 /// port: ItemManager.RemoveItem — an item of `player`'s container `container`, removed now.
@@ -54,6 +62,7 @@ pub fn do_removes(world: &mut World) {
                 }
             }
             Removal::Oven(e) => crate::base::cook::purge(world, e),
+            Removal::Fuel(e) => crate::vehicle::engine::fuel_removed(world, e),
         }
     }
 }

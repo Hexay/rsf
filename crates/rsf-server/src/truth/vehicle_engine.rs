@@ -1,5 +1,5 @@
-//! Engine and fuel prefab fields (`vehicle::engine`, crate rsf-vehicle): `GroundVehicle`'s
-//! controller arguments, the bikes' and snowmobile's fuel rates, `VehicleModuleEngine.engine`.
+//! Engine and fuel prefab fields (`vehicle::engine`, crate rsf-vehicle): `GroundVehicle`'s and
+//! `PlayerHelicopter`'s controller arguments, the fuel rates, `VehicleModuleEngine.engine`.
 
 use serde_json::Value;
 
@@ -9,7 +9,8 @@ pub struct EngineFields {
     pub startup_time: f32,
     /// `waterloggedPoint != null`
     pub waterlogged_point: bool,
-    /// `idleFuelPerSec` / `maxFuelPerSec` (vehicle) or `engine.*` (engine module).
+    /// `idleFuelPerSec` / `maxFuelPerSec` (vehicle) or `engine.*` (engine module); a helicopter's
+    /// `fuelPerSec` is the max.
     pub idle_fuel_per_sec: f32,
     pub max_fuel_per_sec: f32,
     /// `engine.engineKW` (engine module).
@@ -24,7 +25,8 @@ fn f(v: &Value, k: &str, d: f32) -> f32 {
     v.get(k).and_then(Value::as_f64).map_or(d, |x| x as f32)
 }
 
-/// `None` unless the prefab is a `GroundVehicle` or a `VehicleModuleEngine`.
+/// `None` unless the prefab is a `GroundVehicle`, `PlayerHelicopter`, `MotorRowboat`,
+/// `HotAirBalloon` or a `VehicleModuleEngine`.
 pub fn parse(v: &Value, chain: &[String]) -> Option<EngineFields> {
     let is = |t: &str| chain.iter().any(|c| c == t);
     if is("VehicleModuleEngine") {
@@ -35,6 +37,20 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<EngineFields> {
             max_fuel_per_sec: f(e, "maxFuelPerSec", 0.25),
             ..Default::default()
         });
+    }
+    if is("PlayerHelicopter") {
+        // the controller's arguments are constants in InitShared: 5 s, `waterSample`
+        return Some(EngineFields {
+            startup_time: 5.0,
+            waterlogged_point: v.get("waterSample").is_some_and(|p| !p.is_null()),
+            max_fuel_per_sec: f(v, "fuelPerSec", 0.25),
+            fuel_powered: true,
+            ..Default::default()
+        });
+    }
+    if is("MotorRowboat") || is("HotAirBalloon") {
+        // no controller: the fuel system and `fuelPerSec` only
+        return Some(EngineFields { max_fuel_per_sec: f(v, "fuelPerSec", 0.1), fuel_powered: true, ..Default::default() });
     }
     if !is("GroundVehicle") {
         return None;

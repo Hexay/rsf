@@ -12,7 +12,8 @@ namespace Rsf.Tap
     /// then `GetMounted().PlayerServerInput` as `BasePlayer.OnReceiveTick` does;
     /// `rsf.fuel <vehicle> <amount>` — `GetFuelSystem().AddFuel`;
     /// `rsf.dumpveh` — `[rsf-tap] veh <tag> <type> <flags> <fuel> <pendingFuel> <nextFuelCheckTime>
-    /// <cachedHasFuel> <throttle> <brake> <health> <driver net id|0>` (floats as bits) per live tagged vehicle.
+    /// <cachedHasFuel> <throttle> <brake> <health> <driver net id|0> <GetSpeed> <steer> <engines>` (floats
+    /// as bits) per live tagged vehicle; `engines`: [Engines], a helicopter's [Heli].
     /// </summary>
     internal static class ScenarioInput
     {
@@ -63,10 +64,36 @@ namespace Rsf.Tap
                 var g = v as GroundVehicle;
                 var throttle = g != null ? g.GetThrottleInput() : 0f;
                 var brake = g != null ? g.GetBrakeInput() : 0f;
-                Debug.Log($"[rsf-tap] veh {kv.Key} {v.GetType().Name} {(int)v.flags} {amount} {B(pending)} {B(next)} {cached} {B(throttle)} {B(brake)} {B(v.health)} {(v.GetDriver() == null ? 0 : v.GetDriver().net.ID.Value)}");
+                var car = v as ModularCar;
+                var steer = car != null ? car.GetSteerInput() : F(v, "_steer") is float st ? st : 0f;
+                Debug.Log($"[rsf-tap] veh {kv.Key} {v.GetType().Name} {(int)v.flags} {amount} {B(pending)} {B(next)} {cached} {B(throttle)} {B(brake)} {B(v.health)} {(v.GetDriver() == null ? 0 : v.GetDriver().net.ID.Value)}"
+                    + $" {B(g != null ? g.GetSpeed() : 0f)} {B(steer)} {(v is PlayerHelicopter h ? Heli(h) : Engines(car))}");
                 n++;
             }
             arg.ReplyWith($"rsf.dumpveh {n}");
+        }
+
+        /// `h=throttle:roll:yaw:pitch:groundControl:lastPlayerInputTime:lastEngineOnTime`.
+        private static string Heli(PlayerHelicopter h)
+        {
+            var s = F(h, "currentInputState");
+            float G(object o, string n) => F(o, n) is float x ? x : 0f;
+            return $"h={B(G(s, "throttle"))}:{B(G(s, "roll"))}:{B(G(s, "yaw"))}:{B(G(s, "pitch"))}:{F(s, "groundControl")}:{B(G(h, "lastPlayerInputTime"))}:{B(G(h, "lastEngineOnTime"))}";
+        }
+
+        /// `e=` per engine module `IsUsable:accel:top:economy:overall`, its storage's
+        /// `isUsable:accel:top:economy` and each part `slot@itemid@condition` (`-` for none).
+        private static string Engines(ModularCar car)
+        {
+            if (car == null) return "-";
+            var mods = car.AttachedModuleEntities.OfType<VehicleModuleEngine>().Select(m =>
+            {
+                var s = m.children.OfType<Rust.Modular.EngineStorage>().FirstOrDefault();
+                var parts = s == null ? "-" : string.Join(",", s.inventory.itemList.OrderBy(i => i.position).Select(i => $"{i.position}@{i.info.itemid}@{B(i.condition)}"));
+                var st = s == null ? "-" : $"{s.isUsable}:{B(s.accelerationBoostPercent)}:{B(s.topSpeedBoostPercent)}:{B(s.fuelEconomyBoostPercent)}";
+                return $"{m.IsUsable}:{B(m.PerformanceFractionAcceleration)}:{B(m.PerformanceFractionTopSpeed)}:{B(m.PerformanceFractionFuelEconomy)}:{B(m.OverallPerformanceFraction)}/{st}/{parts}";
+            });
+            return "e=" + string.Join(";", mods);
         }
     }
 }
