@@ -1,0 +1,39 @@
+# Patrol heli targets and door guns (data/scenarios/patrolheli-guns.txt): call records to read
+# beside ours' event world check.
+
+[[probe]]
+fn = "PatrolHelicopterAI.PlayerVisible"
+cap = 60
+ret = true
+
+[[probe]]
+fn = "PatrolHelicopterAI.FireGun"
+cap = 200
+
+[[probe]]
+fn = "AimConeUtil.GetModifiedAimConeDirection"
+cap = 200
+ret = true
+
+[[probe]]
+fn = "HelicopterTurret.UpdateTargetFromList"
+cap = 40
+ret = true
+
+[[probe]]
+fn = "HelicopterTurret.UpdateTargetVisibility"
+cap = 100
+
+[[probe]]
+fn = "BasePlayer.GetThreatLevel"
+cap = 40
+ret = true
+
+[[probe]]
+fn = "PatrolHelicopterAI.GetAppropriatePosition"
+cap = 40
+ret = true
+
+[[probe]]
+fn = "Rust.Water5.OceanSimulation.GetHeight"
+ret = true

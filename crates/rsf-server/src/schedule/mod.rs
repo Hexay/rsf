@@ -129,6 +129,7 @@ pub fn add_schedules(world: &mut World) {
             trees::send_pending_trees,
             (
                 crate::entity::holster::watch_holdables,
+                crate::populate::tick::mid_frame,
                 crate::spawn_group::tick::mid_frame,
                 crate::spawn_group::boat::mid_frame,
                 crate::entity::invoke_handler::late_update,
@@ -137,6 +138,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::spawn_group::junk::end_of_frame,
                 crate::spawn_group::tick::end_of_frame,
                 crate::spawn_group::boat::end_of_frame,
+                crate::populate::tick::end_of_frame,
             )
                 .chain(),
         )
@@ -163,7 +165,7 @@ pub fn add_schedules(world: &mut World) {
             auth::routine::kick_auth_timed_out,
             housekeeping::log_status,
             crate::item::removes::heartbeat,
-            crate::populate::spawn_tick,
+            crate::populate::drain_despawned,
             crate::persist::save_regularly,
         )
             .chain(),

@@ -49,7 +49,8 @@ struct Labels(BTreeMap<u64, String>, BTreeMap<String, usize>);
 
 impl Labels {
     fn relabel(&mut self, d: &Dump) -> BTreeMap<String, Vec<String>> {
-        d.iter()
+        let out: BTreeMap<String, Vec<String>> = d
+            .iter()
             .map(|(id, (ty, v))| {
                 let label = self.0.entry(*id).or_insert_with(|| {
                     let n = self.1.entry(ty.clone()).or_default();
@@ -58,7 +59,19 @@ impl Labels {
                 });
                 (label.clone(), v.clone())
             })
-            .collect()
+            .collect();
+        out.into_iter().map(|(l, v)| (l, v.iter().map(|t| self.ids_in(t)).collect())).collect()
+    }
+
+    /// A heli's gun target / target list token with its net ids as labels.
+    fn ids_in(&self, t: &str) -> String {
+        let Some((k, v)) = t.split_once('=').filter(|(k, _)| ["L._target", "R._target", "targets"].contains(k)) else { return t.to_owned() };
+        let label = |id: &str| id.parse().ok().and_then(|id| self.0.get(&id)).cloned().unwrap_or_else(|| id.to_owned());
+        let v: Vec<String> = v.split(',').map(|e| match e.split_once(':') {
+            Some((id, rest)) => format!("{}:{rest}", label(id)),
+            None => label(e),
+        }).collect();
+        format!("{k}={}", v.join(","))
     }
 }
 
@@ -143,6 +156,12 @@ fn patrolheli_matches_vanilla() {
     world_check(&std::env::var("RSF_HELI_WORLD").unwrap_or_else(|_| format!("{OUT}/heli/cap1/server.log")));
 }
 
+#[test]
+#[ignore = "needs out/truth/26139947 (+ heli.json), the m2 map + colliders and a vanilla patrolheli-guns run"]
+fn patrolheli_guns_matches_vanilla() {
+    world_check(&std::env::var("RSF_HELI_GUNS").unwrap_or_else(|_| format!("{OUT}/heli/guns1/server.log")));
+}
+
 /// The scenario `log_path`'s vanilla ran, on ours, every dump compared.
 fn world_check(log_path: &str) {
     let log = std::fs::read_to_string(log_path).expect("vanilla server.log");
@@ -153,6 +172,8 @@ fn world_check(log_path: &str) {
     let mut h = Harness::with_content(|c| c.truth = truth_dir.into(), content());
     let dir = std::path::Path::new(log_path).parent().unwrap();
     let w = h.sim.world_mut();
+    // the m2 map's heights, not the harness's synthetic terrain (scenario spawns stand on them)
+    w.insert_resource(crate::world::map::load(std::path::Path::new(&format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map")), None).unwrap());
     // vanilla's DetClock realtime runs 3600 s ahead of the frame clock
     w.insert_resource(crate::sim::RealTimeSkew(3600.0));
     let start = w.resource::<crate::sim::SimTime>().frame + 1;

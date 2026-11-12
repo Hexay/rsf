@@ -252,7 +252,9 @@ On the sender's own player (`FromOwner`):
 `proceduralmap.<size>.<seed>.<save protocol>.map` (a disagreeing `server.seed` or a file name size
 that differs from `WorldData.size` is an error). `World.Checksum` is ported
 (`WorldSerialization.Hash` + `Checksum`: id LE + top three bytes of each transform float, MD5).
-Heights: `HeightMapData.GetHeight01` bilinear over the shorts × `3.051944e-5`, × 1000 − 500.
+Heights: `HeightMapData.GetHeight01` bilinear over the shorts × `3.051944e-5`, × 1000 − 500,
+each statement in double and narrowed once as Mono runs it (bit-exact to vanilla's
+`GetHeight`; per-op f32 was 15 ulps off at a scenario spawn, 2026-11-12).
 The −500 is inferred: vanilla 1000/12345's height layer spans −50..+51 m, the same range as its
 prefabs' y, and the median |decor y − terrain| over its 685 Decor prefabs is 0.49 m (ignored
 test). Our checksum for that map is `7e32b7168bfb0b5e447f87c0ca126e7d` (unverified, see below).

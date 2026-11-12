@@ -1,78 +1,91 @@
-//! One fill of the populations and the spawn of each decision.
+//! The fills of the populations and the spawn of each decision.
+
+use std::cell::RefCell;
 
 use bevy_ecs::prelude::*;
 
 use super::env::Env;
+use super::rng::WorldRng;
 use super::{Spawner, decor_scale};
 use crate::entity::bounds::EntityScale;
 use crate::entity::spawn::{Spawnable, spawn_prefab_as};
 use crate::entity::{NetId, Transform, colliders};
 use crate::math::Vec3;
 use crate::physics::Physics;
-use crate::spawn::{SpawnContext, SpawnConvars};
+use crate::spawn::{SpawnContext, SpawnConvars, SpawnDecision, SpawnRng};
 use crate::world::WorldInfo;
 
-/// One fill of every population: `SpawnInitial` or `SpawnRepeating`, each decision spawned now.
-pub(super) fn run(world: &mut World, initial: bool) {
+/// `SpawnHandler.FillPopulations` at startup, over the seeded spawner stream.
+pub(super) fn initial(world: &mut World) {
     let Some(mut s) = world.remove_resource::<Spawner>() else {
         return;
     };
-    let phys = world.resource::<Physics>().clone();
-    let players = world
-        .resource::<crate::entity::groups::SubscriberIndex>()
-        .0
-        .len() as u32;
-    let layers = s.layers.clone();
-    let w = Env {
-        phys: &phys,
-        layers: &layers,
-    };
     let mut rng = s.rng.clone();
+    let world = RefCell::new(world);
+    let placed = with_ctx(&world, &mut s, &mut rng, None, true);
+    s.rng = rng;
+    log_placed(placed, "initial fill");
+    world.into_inner().insert_resource(s);
+}
+
+/// `SpawnHandler.SpawnRepeating` of population `pop`, drawing from the unpinned stream.
+pub(super) fn repeat(world: &mut World, pop: usize) {
+    let Some(mut s) = world.remove_resource::<Spawner>() else {
+        return;
+    };
+    let world = RefCell::new(world);
+    let mut rng = WorldRng { world: &world, site: "" };
+    let placed = with_ctx(&world, &mut s, &mut rng, Some(pop), false);
+    log_placed(placed, &s.handler.populations[pop].def.name);
+    world.into_inner().insert_resource(s);
+}
+
+fn log_placed(placed: usize, what: &str) {
+    if placed > 0 {
+        tracing::info!("spawn: {placed} entities placed ({what})");
+    }
+}
+
+/// Runs every population's initial fill (`pop` None) or one population's repeating fill; the
+/// number placed.
+fn with_ctx(world: &RefCell<&mut World>, s: &mut Spawner, rng: &mut dyn SpawnRng, pop: Option<usize>, initial: bool) -> usize {
+    let phys = world.borrow().resource::<Physics>().clone();
+    let players = world.borrow().resource::<crate::entity::groups::SubscriberIndex>().0.len() as u32;
+    let layers = s.layers.clone();
+    let w = Env { phys: &phys, layers: &layers };
     let settings = s.handler.settings.clone();
     let convars = SpawnConvars::default();
-    let mut ctx = SpawnContext {
-        world: &w,
-        rng: &mut rng,
-        handler: &settings,
-        convars: &convars,
-        players,
-    };
-    let ids: Vec<u32> = s
-        .handler
-        .populations
-        .iter()
-        .map(|p| p.def.filename_string_id)
-        .collect();
-    let mut try_spawn = |d: &crate::spawn::SpawnDecision| -> bool {
+    let mut ctx = SpawnContext { world: &w, rng, handler: &settings, convars: &convars, players };
+    let ids: Vec<u32> = s.handler.populations.iter().map(|p| p.def.filename_string_id).collect();
+    let filters: Vec<_> = s.handler.populations.iter().map(|p| p.def.filter).collect();
+    let checks = s.checks.clone();
+    let mut try_spawn = |d: &SpawnDecision| -> bool {
+        if !super::validate::validate(&world.borrow(), &checks, &filters[d.population], d, &w) {
+            tracing::debug!("spawn: prefab {} rejected at {:?}", d.prefab_id, d.position);
+            return false;
+        }
         let tf = Transform { position: d.position, rotation: d.rotation.to_euler() };
-        place(world, None, d.prefab_id, tf, ids[d.population], &w, !initial)
+        let mut world = world.borrow_mut();
+        let Some(e) = place(&mut world, None, d.prefab_id, tf, ids[d.population], &w, !initial) else { return false };
+        if !initial {
+            crate::spawn_group::junk::spawned(&mut world, e);
+        }
+        true
     };
-    let placed = if initial {
-        s.handler.fill_populations(&mut ctx, &mut try_spawn)
-    } else {
-        s.handler.spawn_tick(&mut ctx, &mut try_spawn)
-    };
-    if !placed.is_empty() {
-        tracing::info!(
-            "spawn: {} entities placed ({})",
-            placed.len(),
-            if initial { "initial fill" } else { "tick" }
-        );
+    match pop {
+        None => s.handler.fill_populations(&mut ctx, &mut try_spawn).len(),
+        Some(i) => s.handler.populations[i].spawn_repeating(&mut ctx, &mut try_spawn).len(),
     }
-    s.rng = rng;
-    world.insert_resource(s);
 }
 
 /// Spawns a population's prefab (`id`: a net id taken beforehand) with its decor scale; at runtime
 /// (`children`) its `ServerInit` children too — at startup `children::spawn_for_restored` makes
 /// what the save lacks.
-pub(super) fn place(world: &mut World, id: Option<NetId>, prefab: u32, tf: Transform, population: u32, w: &Env, children: bool) -> bool {
+pub(super) fn place(world: &mut World, id: Option<NetId>, prefab: u32, tf: Transform, population: u32, w: &Env, children: bool) -> Option<Entity> {
     let seed = world.resource::<WorldInfo>().seed;
     let scale = decor_scale(world, prefab, tf.position, tf.rotation, seed, w)
         .unwrap_or(Vec3::new(1.0, 1.0, 1.0));
-    let Some(e) = spawn_prefab_as(world, id, prefab, tf.position, tf.rotation, scale) else {
-        return false;
-    };
+    let e = spawn_prefab_as(world, id, prefab, tf.position, tf.rotation, scale)?;
     if scale != Vec3::new(1.0, 1.0, 1.0) {
         world.entity_mut(e).insert(EntityScale(scale.into()));
         colliders::move_colliders(world, e);
@@ -86,5 +99,5 @@ pub(super) fn place(world: &mut World, id: Option<NetId>, prefab: u32, tf: Trans
     if children {
         crate::children::spawn_for(world, e);
     }
-    true
+    Some(e)
 }

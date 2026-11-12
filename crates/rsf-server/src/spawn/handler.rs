@@ -56,19 +56,6 @@ impl SpawnHandler {
         out
     }
 
-    /// One `SpawnTick` pass (every `spawn.tick_populations` s): `SpawnRepeating` per population.
-    pub fn spawn_tick(
-        &mut self,
-        ctx: &mut SpawnContext,
-        try_spawn: &mut TrySpawn,
-    ) -> Vec<SpawnDecision> {
-        let mut out = Vec::new();
-        for p in &mut self.populations {
-            out.extend(p.spawn_repeating(ctx, try_spawn));
-        }
-        out
-    }
-
     /// port: SpawnHandler.EnforceLimits(bool) — `(population, how many to kill)`; vanilla kills
     /// the first `n` of `FindObjectsByType` (unordered).
     #[crate::probe::hit]

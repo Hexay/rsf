@@ -49,7 +49,8 @@ impl HeightMap {
     /// port: TerrainMeta.NormalizeX
     #[crate::probe::hit]
     pub fn normalize(&self, v: f32) -> f32 {
-        (v + self.size * 0.5) / self.size
+        // (x - Position.x) * OneOverSize.x
+        ((f64::from(v) - f64::from(self.size * -0.5)) * f64::from(1.0 / self.size)) as f32
     }
 
     /// port: TerrainHeightMapJobs.HeightMapData.GetHeight01(Vector2,ReadOnly,int)
@@ -65,10 +66,11 @@ impl HeightMap {
         let dx = usize::from(fx < last as f32);
         let dz = if fz < last as f32 { self.res } else { 0 };
         let i = z * self.res + x;
-        let h = |i: usize| f32::from(self.data[i]) * SHORT_TO_FLOAT;
-        let top = (h(i + dx) - h(i)) * tx + h(i);
-        let bottom = (h(i + dz + dx) - h(i + dz)) * tx + h(i + dz);
-        (bottom - top) * tz + top
+        // Mono: each statement in double, narrowed once (the bottom row is never stored)
+        let h = |i: usize| f64::from(f32::from(self.data[i]) * SHORT_TO_FLOAT);
+        let (tx, tz) = (f64::from(tx), f64::from(tz));
+        let top = f64::from(((h(i + dx) - h(i)) * tx + h(i)) as f32);
+        (((h(i + dz + dx) - h(i + dz)) * tx + h(i + dz) - top) * tz + top) as f32
     }
 
     /// port: TerrainHeightMap.GetHeight(Vector3) — world x/z in, world y out.
@@ -76,6 +78,20 @@ impl HeightMap {
     pub fn height(&self, x: f32, z: f32) -> f32 {
         let u = self.normalize(x).clamp(0.0, 1.0);
         let v = self.normalize(z).clamp(0.0, 1.0);
-        TERRAIN_Y + self.height01(u, v) * TERRAIN_HEIGHT
+        (f64::from(TERRAIN_Y) + f64::from(self.height01(u, v)) * f64::from(TERRAIN_HEIGHT)) as f32
+    }
+
+    /// port: TerrainWaterMap.GetHeight(Vector3) over the "water" layer (no DeepSea: inside the map).
+    #[crate::probe::hit]
+    pub fn water_height(&self, x: f32, z: f32) -> f32 {
+        let last = self.res - 1;
+        let (fx, fz) = (self.normalize(x) * last as f32, self.normalize(z) * last as f32);
+        let (x0, z0) = ((fx as i32).clamp(0, last as i32) as usize, (fz as i32).clamp(0, last as i32) as usize);
+        let (x1, z1) = ((x0 + 1).min(last), (z0 + 1).min(last));
+        let h = |x: usize, z: usize| f32::from(self.data[z * self.res + x]) * SHORT_TO_FLOAT;
+        let lerp = |a: f32, b: f32, t: f32| a + (b - a) * t.clamp(0.0, 1.0);
+        let (tx, tz) = (fx - x0 as f32, fz - z0 as f32);
+        let h01 = lerp(lerp(h(x0, z0), h(x1, z0), tx), lerp(h(x0, z1), h(x1, z1), tx), tz);
+        TERRAIN_Y + h01 * TERRAIN_HEIGHT
     }
 }

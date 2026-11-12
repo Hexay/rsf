@@ -31,6 +31,8 @@ pub trait SpawnRng {
     fn range_f(&mut self, min: f32, max: f32) -> f32;
     /// `Random.Range(int, int)`: `max` exclusive; `min` when `max <= min`.
     fn range_i(&mut self, min: i32, max: i32) -> i32;
+    /// The vanilla method (`Type.Method`) the next draws are made in.
+    fn site(&mut self, _site: &'static str) {}
 }
 
 /// `TerrainMeta` and `UnityEngine.Physics` as spawning sees them.

@@ -107,7 +107,8 @@ pub fn patrol_enter(world: &mut World, h: &mut PatrolHeli) {
 }
 
 /// port: PatrolHelicopterAI.State_Patrol_Think — half throttle until 25 m out, orbit on arrival;
-/// no targets: the interest zone follows the heli.
+/// no targets: the interest zone follows the heli. With targets it orbits one only in a danger
+/// zone (none here: zones come from player damage), so it keeps the zone.
 #[crate::probe::hit]
 fn patrol_think(world: &mut World, h: &mut PatrolHeli) {
     let num = distance_2d(h.pos, h.destination);
@@ -118,7 +119,9 @@ fn patrol_think(world: &mut World, h: &mut PatrolHeli) {
         h.max_orbit_duration = 20.0;
         orbit_enter(world, h, 75.0);
     }
-    h.interest_zone_origin = h.pos;
+    if h.targets.is_empty() {
+        h.interest_zone_origin = h.pos;
+    }
 }
 
 /// port: PatrolHelicopterAI.State_Orbit_Enter
@@ -171,8 +174,8 @@ fn orbit_init(world: &mut World, h: &mut PatrolHeli, orbit_distance: f32, min_di
     set_target_destination(world, h, p, 20.0, min_dist_facing);
 }
 
-/// port: PatrolHelicopterAI.OrbitUpdate — circle at half speed; break off after 15 points (no
-/// targets) or the orbit's time.
+/// port: PatrolHelicopterAI.OrbitUpdate — circle at half speed; break off after 15 points
+/// without targets, or after the orbit's time.
 #[crate::probe::hit]
 fn orbit_update(world: &mut World, h: &mut PatrolHeli, passed: f32, min_dist_facing: f32, can_break: bool) {
     if h.breaking_orbit {
@@ -189,7 +192,7 @@ fn orbit_update(world: &mut World, h: &mut PatrolHeli, passed: f32, min_dist_fac
             h.has_entered_orbit = true;
             h.orbit_start_time = realtime(world);
         }
-        if !h.is_retiring && can_break && h.orbit_points_reached > 15 {
+        if h.targets.is_empty() && !h.is_retiring && can_break && h.orbit_points_reached > 15 {
             return start_break_orbit(world, h);
         }
         let max_speed = world.resource::<super::data::HeliData>().params.max_speed;

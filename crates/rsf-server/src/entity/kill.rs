@@ -9,6 +9,7 @@ use crate::net::{SendInfo, encode};
 
 /// port: BaseNetworkable.Kill(DestroyMode.None)
 #[crate::probe::hit]
+#[track_caller]
 pub fn kill(world: &mut World, e: Entity) {
     kill_mode(world, e, DestroyMode::NONE);
 }
@@ -21,7 +22,14 @@ pub fn kill(world: &mut World, e: Entity) {
 /// subscribers a second EntityDestroy, mode 0 (Networkable.cs:62-73, BaseNetworkable.cs:1451-1462;
 /// vanilla captures carry both). Queued snapshots of it are skipped when flushed.
 #[crate::probe::hit]
+#[track_caller]
 pub fn kill_mode(world: &mut World, e: Entity, mode: DestroyMode) {
+    let prev = crate::determinism::spawnlog::kill_site(Some(std::panic::Location::caller()));
+    destroy(world, e, mode);
+    crate::determinism::spawnlog::kill_site(prev);
+}
+
+fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else {
         return;
     };
