@@ -7,6 +7,8 @@ use rsf_net::DestroyMode;
 
 use crate::base::flags::{self, BROKEN};
 use crate::entity::invoke::{self, Invoke};
+use crate::entity::saved::Restored;
+use crate::entity::{NetId, NetIndex};
 
 /// `vehicle.boat_corpse_seconds`
 const BOAT_CORPSE_SECONDS: f32 = 300.0;
@@ -29,17 +31,32 @@ pub fn post_load(world: &mut World, e: Entity) {
     }
 }
 
-/// port: MotorRowboat.CheckInvalidBoat — a prefab's fuel tank or storage unit not among the
-/// children.
+/// port: MotorRowboat.CheckInvalidBoat — a prefab's fuel tank or storage unit gone: the saved
+/// `EntityRef` (`motorBoat.fuelStorageID` / `storageid`) not a live entity; a boat without that
+/// record, not among the children (a deep-sea RHIB's storages need not be its children).
 #[crate::probe::hit]
 pub fn check_invalid_boat(world: &mut World, e: Entity) {
+    // Gotcha: a replay's save is a live server's snapshot (vanilla checked at its own boot); an AI
+    // RHIB's storages are not in it (hurt-fire-s33).
+    let lockstep = world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0);
+    if !lockstep && world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.clocks.frame_origin.is_some()) {
+        return;
+    }
     let Some(info) = super::prefab(world, e).cloned() else { return };
+    let saved = world.get::<Restored>(e).and_then(|r| r.0.motor_boat.as_deref()).map(|m| (m.fuel_storage_id.0, m.storageid.0));
     let missing = |world: &mut World, field: &str| {
         let wants = info.fields.vehicle.as_ref().is_some_and(|v| v.storages.iter().any(|(k, _)| k == field));
-        wants && super::loot::child_storage(world, &info, e, field).is_none()
+        let id = saved.map(|(fuel, unit)| if field == "fuelStoragePrefab" { fuel } else { unit });
+        wants
+            && match id {
+                Some(id) => !world.resource::<NetIndex>().0.contains_key(&NetId(id)),
+                None => super::loot::child_storage(world, &info, e, field).is_none(),
+            }
     };
-    if missing(world, "fuelStoragePrefab") || missing(world, "storageUnitPrefab") {
-        tracing::debug!(target: "rsf_server::validate", "Destroying invalid boat");
+    let (fuel, unit) = (missing(world, "fuelStoragePrefab"), missing(world, "storageUnitPrefab"));
+    if fuel || unit {
+        let id = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0);
+        tracing::debug!(target: "rsf_server::validate", "Destroying invalid boat {id} {} (fuel {fuel}, storage {unit}, saved {saved:?})", info.path);
         invoke::schedule(world, e, Invoke::BoatActualDeath, 1.0);
     }
 }

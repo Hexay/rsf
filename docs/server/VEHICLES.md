@@ -287,7 +287,9 @@ velocity, riders) and `Reserved9` (`submergedFraction > 0.85`) are physics: kept
 (`Env::stationary`/`boat_submerged` → `None`), pinned in the world check. Boats run in
 replays since 2026-11-12 (`vanilla_time_zero` gives the unsaved `lastHadDriverTime` vanilla's
 `Time.time` 0). A loaded boat's `PostServerLoad` (`boat_load.rs`): `CheckInvalidBoat` after 1 s
-(fuel tank or `storageUnitPrefab` child missing → `ActualDeath` a second later), a dead one's corpse
+(the saved `fuelStorageID` / `storageid` not live → `ActualDeath` a second later; not in replays:
+a botfarm window's save is a live server's snapshot, and a BoatGroupSpawner RHIB's storages are
+not in it — hurt-fire-s33), a dead one's corpse
 state (`Broken`, `ActualDeath` after `vehicle.boat_corpse_seconds`). Vectors:
 data/vector-probes/boats.toml on data/scenarios/boats.txt (`IsFlipped` unprobed: its calls follow
 the clipping `CheckBox`; the oracle answers upright).
