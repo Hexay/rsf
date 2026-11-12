@@ -1,7 +1,30 @@
-# AI port handover (branch fix-ai8, worktree /srv/agents/work/rf-ai8)
+# AI port handover (branch fix-ai9, worktree /srv/agents/work/rf-ai9)
 
 Task: port the Gen2 animal AI decision layer exactly (research/porting-plan.md system 7).
 State, oracles, boundary, server wiring: docs/server/AI.md. Recon: research/ai/*.md.
+
+## fix-ai9
+
+- Pins make no loop steps (`puppet::catch_up`, docs/server/ANIMALS.md § Pins): mortar-r12 pinned
+  1232 probes (was 1676). mortar-r12, deaths4-sleeperwound-s23, hurt-chainsaw-s25 back on pins;
+  deaths4 100 / chainsaw 32 accepted = their pinned ceilings before the live flag (live's 99/31
+  came from unrecorded animals). Left: deaths4's extra player hit in conn …868 #89 (a projectile
+  hit lands one action early; live run is 102 there), chainsaw's two extra `destroy chicken`
+  (ours sends it at #7 and #89; pinned uids with group-9094608 snapshot runs at those times).
+- Restore: after-save entries keep their own pose (28817 first roam dest 86.7 m → 0); FSM refresh
+  phase walked over vanilla's frames. aicmp states master → fix-ai9: ai7-roam 141→161/196,
+  ai8-roam2 116→152/207, ai8-herd 117→136/171, ai8-hunt 92→97/116, ai6-roam 78→82/119.
+- Tried, reverted: brains on vanilla's clock (hold at `frame_origin` until ours opens the window,
+  then o + pins' clock; ours opens 0.03–0.08 s late). Early entries became exact but roam
+  arrivals then cross a 0.5 s refresh later (ai6-roam 82→67). Roam walks still end up to ~1 s
+  early/late (28817: 13.1 s vanilla vs 12.0 s ours): the locomotion is the next lead, not timing.
+- Prefab records added (`data/repro/hunt-bears.txt`, god hunt with stags/boars/polar bears
+  cleared over RCON first): Bear/PolarBear Flee + Dead, PolarBear Sleep, Boar Attack/Cooldown.
+  Stag Chase/Attack missing: NPCTeam_Deer fears players and attackers, so a stag chases only when
+  every Flee point is in water (State_Flee failure); ~27 stag flees never failed.
+- `ai9-bears` (live, out/botfarm/ai9/r3): bears 27805/27807 die through vanilla State_Dead;
+  ours' 27807 keeps attacking (vanilla Flee 15.6 → Dead 19.9): the bot's hits miss ours' bear
+  (strays at 16 s). aicmp 83/142.
 
 ## fix-ai8
 
