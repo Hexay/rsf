@@ -9,13 +9,14 @@ namespace Rsf.Tap
     /// `rsf.dumpev`: the event world check's dump (docs/server/EVENTS.md) — one line per live event
     /// entity, by net id: `[rsf-tap] ev <netid> <type> <pos> <rot xyzw> <flags> <extra>` (floats as
     /// bits). Extra: a CargoPlane's `secondsToTake secondsTaken dropped dropPosition`, a SupplyDrop's
-    /// `isLootable` and its items (`shortname:amount` by slot).
+    /// `isLootable` and its items (`shortname:amount` by slot), a bot BasePlayer's health and lifestate.
     /// </summary>
     internal static class ScenarioEvents
     {
         private static readonly string[] Types =
         {
             "CargoPlane", "SupplyDrop", "SupplySignal", "PatrolHelicopter", "LockedByEntCrate", "HelicopterDebris", "FireBall",
+            "BasePlayer",
         };
 
         private static uint Bits(float f) => BitConverter.ToUInt32(BitConverter.GetBytes(f), 0);
@@ -50,6 +51,9 @@ namespace Rsf.Tap
                     case LockedByEntCrate c:
                         var loot = c.inventory?.itemList.OrderBy(i => i.position).Select(i => $"{i.info.shortname}:{i.amount}") ?? Enumerable.Empty<string>();
                         extra = string.Join(",", loot);
+                        break;
+                    case BasePlayer pl:
+                        extra = $"0x{Bits(pl.health):x8} {(int)pl.lifestate}";
                         break;
                 }
                 Debug.Log($"[rsf-tap] ev {e.net.ID.Value} {e.GetType().Name} {Hex(e.transform.position)} 0x{Bits(r.x):x8} 0x{Bits(r.y):x8} 0x{Bits(r.z):x8} 0x{Bits(r.w):x8} {(int)e.flags} {extra}");

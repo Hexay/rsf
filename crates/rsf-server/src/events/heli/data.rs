@@ -57,6 +57,8 @@ pub struct Params {
     pub gibs: Vec<(PVec3, Quat)>,
     /// `servergibs` (the HelicopterDebris prefab).
     pub gib_prefab: String,
+    /// `PatrolHelicopter.bulletDamage`
+    pub bullet_damage: f32,
 }
 
 /// A `MonumentInfo` as the heli filters it.
@@ -124,6 +126,7 @@ fn params(j: &Value) -> Params {
         },
         gibs: j["gibs"].as_array().into_iter().flatten().filter_map(|g| Some((vec(g.get("position")?)?, rot(g.get("rotation")?)?))).collect(),
         gib_prefab: j["heli"].get("servergibs").and_then(Value::as_str).unwrap_or_default().to_owned(),
+        bullet_damage: j["heli"].get("bulletDamage").and_then(bits).unwrap_or(20.0),
     }
 }
 

@@ -4,7 +4,7 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::{Vec3 as PVec3, v3};
 
-use super::{Convars, PatrolHeli, anim, data, death, flight, realtime, states, with_heli, wreck};
+use super::{Convars, PatrolHeli, anim, data, death, flight, guns, realtime, states, targets, with_heli, wreck};
 use crate::entity::Networkable;
 use crate::entity::net_cached::with_query;
 
@@ -43,6 +43,7 @@ pub fn fixed_update(world: &mut World) {
 }
 
 fn tick(world: &mut World, e: Entity, h: &mut PatrolHeli) {
+    targets::update_target_list(world, h);
     flight::move_to_destination(world, h);
     flight::update_rotation(world, h);
     update_spotlight(world, h);
@@ -50,6 +51,7 @@ fn tick(world: &mut World, e: Entity, h: &mut PatrolHeli) {
     let dt = world.resource::<crate::sim::SimTime>().delta;
     anim::update(&world.resource::<data::HeliData>().params.anim, h, time, dt);
     states::think(world, h);
+    guns::do_machine_guns(world, e, h);
     if (f64::from(time) - f64::from(h.restricted_since)) as f32 > 240.0 && h.restricted_patrol_size {
         h.restricted_patrol_size = false;
         h.restricted_since = time;
