@@ -33,10 +33,10 @@ events, plus their later snapshots; their children follow their group.
 
 Vanilla's animal AI rolls with `UnityEngine.Random` on a navmesh we lack, so a replay pins what
 it did (`tools/replay/src/animals.rs` → `animal::pins`), on a clock that starts at the first
-player's FinishLoading (`puppet::on_enter_game`). Pins make no loop steps of their own: a step
-applies, before its packets (`puppet::catch_up`), every event due earlier, and after them those due
-at its time, so they keep their order with the client's packets while frames stay vanilla's
-(a pin deadline split the frame's dt: mortar-r12's RotateBallista, probes≠ 1676 → 1232).
+player's FinishLoading (`puppet::on_enter_game`); each pending pin time but an `EntityPosition`
+step is a loop deadline (`Sim::next_deadline`), so they land on vanilla's timeline, not the 16 Hz
+Network rate (vanilla's frames are finer: at the Network rate ~70 ms of lag pushed montage RPCs
+across action windows).
 
 - `pins[]` per animal uid (`assets/rust.ai/agents/*`, corpses excluded):
   - `start`: its pose and group at FinishLoading if a viewer saw it then, else it hides;

@@ -288,12 +288,13 @@ impl Sim {
         out
     }
 
-    /// The next frame (or a sooner fixed-rate schedule or weapon event); the runtime sleeps until
+    /// The next frame (or a sooner fixed-rate schedule or pinned event); the runtime sleeps until
     /// then or a packet.
     pub fn next_deadline(&self) -> Duration {
+        let pinned = crate::animal::puppet::next_due(&self.world).unwrap_or(Duration::MAX);
         let weapons = crate::weapons::next_due(&self.world).unwrap_or(Duration::MAX);
         let frame = self.world.resource::<SimTime>().now + crate::determinism::frame_step(&self.world, FRAME);
-        self.network.next().min(self.housekeeping.next()).min(weapons).min(frame)
+        self.network.next().min(self.housekeeping.next()).min(pinned).min(weapons).min(frame)
     }
 
     /// A server-console line (`console::run_server`); what it sends goes out with the next step.

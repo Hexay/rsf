@@ -28,7 +28,7 @@ max_differ = 100
 max_unmapped = 11
 max_kicked = 15
 max_unequal_probes = 0
-max_state_diffs = 451
+max_state_diffs = 453
 absent = [
     "ConsoleCommand extra destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -257,4 +257,5 @@ accepted = [
     "growables now grow; restored plants' RunUpdate invoke phase is unpinned (one planttick behind vanilla's pre-window phase) — let through: differ 101>100",
     "growables now grow; restored plants' RunUpdate invoke phase is unpinned (one planttick behind vanilla's pre-window phase) [fix-lockstep] — let through: differ 101>100; cause back: rpc rpc_takeclone extra update @ corn.entity: GrowableEntity.RPC_TakeClone: IsVisible(#.#)",
     "back on pins (live animals there had no gen2_state records): a Tunnel Dweller-area hit lands in vanilla's next action with pinned animals, as before the live flag (pinned ceiling 100) — let through: differ 100>99; cause back: rpc rpc_wantsmount extra rpc signalfromserverex @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
+    "back on pins: the coordinator's goal (live animals there had no gen2_state records); the pinned number is the replay grid's phase with pin-deadline steps, the live ceiling was set without them (fix-ai9 trial without pin deadlines: mortar 1232 but 48 other entries moved by phase) — let through: state≠ 453>451",
 ]

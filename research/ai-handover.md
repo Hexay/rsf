@@ -5,12 +5,18 @@ State, oracles, boundary, server wiring: docs/server/AI.md. Recon: research/ai/*
 
 ## fix-ai9
 
-- Pins make no loop steps (`puppet::catch_up`, docs/server/ANIMALS.md § Pins): mortar-r12 pinned
-  1232 probes (was 1676). mortar-r12, deaths4-sleeperwound-s23, hurt-chainsaw-s25 back on pins;
-  deaths4 100 / chainsaw 32 accepted = their pinned ceilings before the live flag (live's 99/31
-  came from unrecorded animals). Left: deaths4's extra player hit in conn …868 #89 (a projectile
-  hit lands one action early; live run is 102 there), chainsaw's two extra `destroy chicken`
-  (ours sends it at #7 and #89; pinned uids with group-9094608 snapshot runs at those times).
+- Frame splits from pin deadlines, tried and reverted. (a) No pin deadlines (a step applies
+  events due earlier before its packets, those due at it after): mortar-r12 pinned 1676 → 1232,
+  but 48 of 165 entries moved by ±1–5 (35 better, 48 worse): the 240 fps grid restarts at every
+  step (`now + FRAME`), so dropping the deadline steps re-phases every frame after them (chicken
+  destroys, subscription updates move across action windows). (b) Keep the deadline steps but
+  skip ballista ServerTicks in them: mortar stays 1676, so its 1232 is grid phase, not the dt
+  split. The real fix is ours' frames on vanilla's frame times (`clocks::frames` data; only 63 of
+  167 entries have `save_rt` frame records; older ones only the packet frames `frames.rs`
+  derives) — expect a full-set re-ratchet. mortar-r12, deaths4-sleeperwound-s23 and
+  hurt-chainsaw-s25 are back on pins with accepts at their pinned numbers (1676 / 100 / 32).
+  Their pinned gaps: deaths4 conn …868 #89 one extra player hit (a projectile hit lands one
+  action early), chainsaw two extra `destroy chicken` (#7, #89).
 - Restore: after-save entries keep their own pose (28817 first roam dest 86.7 m → 0); FSM refresh
   phase walked over vanilla's frames. aicmp states master → fix-ai9: ai7-roam 141→161/196,
   ai8-roam2 116→152/207, ai8-herd 117→136/171, ai8-hunt 92→97/116, ai6-roam 78→82/119.
@@ -24,7 +30,7 @@ State, oracles, boundary, server wiring: docs/server/AI.md. Recon: research/ai/*
   every Flee point is in water (State_Flee failure); ~27 stag flees never failed.
 - `ai9-bears` (live, out/botfarm/ai9/r3): bears 27805/27807 die through vanilla State_Dead;
   ours' 27807 keeps attacking (vanilla Flee 15.6 → Dead 19.9): the bot's hits miss ours' bear
-  (strays at 16 s). aicmp 83/142.
+  (strays at 16 s). aicmp 83/142 (pinned with the reverted no-deadline build).
 
 ## fix-ai8
 
