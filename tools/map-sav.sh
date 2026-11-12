@@ -1,6 +1,6 @@
 #!/bin/sh
 # Linux port of tools/map-sav.ps1: boots vanilla on our test map (1000/12345), lets spawn
-# populations fill, copies the newest autosave .sav and the generated .map to OUT, then stops
+# populations fill, copies the newest autosave .sav (+ its .navmesh) and the generated .map to OUT, then stops
 # the server and deletes the identity. The world rsf-server loads with `+rsf.save`
 # (docs/server/SERVER.md). Unlike the .ps1 it never sends `server.save` over web RCON: autosaves
 # every 60 s, and populations are full once two consecutive counts agree within 1 %.
@@ -44,6 +44,8 @@ sav=$(ls -t "$idir"/*.sav 2>/dev/null | head -n 1)
 [ -n "$sav" ] || die "no .sav in $idir"
 # Vanilla's own names (proceduralmap.<size>.<seed>.<save protocol>.*): what config defaults expect.
 cp "$sav" "$out/"
+nav=$(ls -t "$idir"/*.navmesh 2>/dev/null | head -n 1)
+[ -n "$nav" ] && cp "$nav" "$out/"
 map=$(find "$SERVER_DIR/server" -name "proceduralmap.$size.$seed.*.map" -newer "$stamp" | head -n 1)
 [ -n "$map" ] && cp "$map" "$out/"
 # Vanilla writes its occlusion grid into the identity at boot; ours can't compute it (OCCLUSION.md).
@@ -52,3 +54,4 @@ mkdir -p "$occ" && find "$idir" -name "proceduralmap.$size.$seed.*_occlusion_*.d
 echo "save counts: $(counts | tr '\n' ' ')"
 echo "sav: $(basename "$sav") $(stat -c %s "$sav") bytes"
 echo "map: ${map:-none written since boot}"
+echo "navmesh: ${nav:-none}"
