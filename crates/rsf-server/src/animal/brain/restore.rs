@@ -41,11 +41,11 @@ fn frames_between(c: &ClockPins, from: f64, to: f64) -> Vec<(f64, f32)> {
     for (i, &[at, tt]) in c.frame_runs.iter().enumerate() {
         let end = c.frame_runs.get(i + 1).map_or(dts.len(), |r| r[0] as usize).min(dts.len());
         let mut t = f64::from(f32::from_bits(tt));
-        for k in at as usize..end {
+        for (k, &dt) in dts.iter().enumerate().take(end).skip(at as usize) {
             if k > at as usize {
-                t += f64::from(dts[k]);
+                t += f64::from(dt);
             }
-            rec.push((t, dts[k]));
+            rec.push((t, dt));
         }
     }
     let fill = if dts.is_empty() { 1.0 / 30.0 } else { dts.iter().map(|&d| f64::from(d)).sum::<f64>() / dts.len() as f64 };
