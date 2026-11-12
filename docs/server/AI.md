@@ -1,8 +1,8 @@
 # Gen2 AI decision layer (`crates/rsf-ai`, `crates/rsf-nav`)
 
 Port of vanilla's `Rust.Ai.Gen2` brains (build 26139947), engine-free, checked against vanilla's own
-runs. The server runs it for live animals behind `+rsf.ai` (§ Server); replays still pin animals
-(docs/server/ANIMALS.md § Pins). Recon: `research/ai/brain-map.md` (FSMs per species, states,
+runs. The server runs it for live animals behind `+rsf.ai` (§ Server); replays pin animals
+(docs/server/ANIMALS.md § Pins) except in `live_animals` entries. Recon: `research/ai/brain-map.md` (FSMs per species, states,
 senses, prefab params, RNG sites), `research/ai/locomotion.md` (navmesh), `research/ai/tooling.md`.
 
 ## Ported
@@ -17,12 +17,13 @@ senses, prefab params, RNG sites), `research/ai/locomotion.md` (navmesh), `resea
 | Montage clock (`RootMotionPlayer.PlayServerState.Step`) | `montage.rs` | life oracle (`isPlaying`, remaining) |
 | Guards: IsHealthBelow, HasTarget, IsAfraidOfTarget, TargetIsInSafeZone, IsTargetInWater (non-players), TargetInRange (no player prediction), IsNavmeshReady | `life/script.rs` (oracle host), `rsf-server animal/brain/host.rs` | life oracle |
 | Senses: NPCTeam stances, CanTarget, FindTarget, ShouldRefreshFast, NoteAttacker, TrySetTarget, TickTargeting (score + `BaseEntity.Distance` = OBB closest point) | `senses.rs` | life oracle |
+| Sight: `SenseComponent.Tick` (refresh interval, sphere query, `UpdateEntityVisibility` → `IsInAnyRange` cone/rectangle/touch, LOS for players, clarity), `VisibilityStatus` upkeep and forgetting, Dictionary slot order, Hurt's simulated sighting | `vision/` | sight oracle |
 | Blackboard, NPCEncounterTimer | `blackboard.rs`, `encounter.rs` | unit |
 | `UnityEngine.Random` (xorshift128) | `rng.rs` | life oracle (state after every call) |
 | Navmesh queries, corridors (`RecastWrapper.Corridor*`), runtime tile/door edits | `rsf-nav` | nav oracle |
 
-Not ported: vision (`SenseComponent` sight: the server's senses see no target), Wolf2/critter
-FSMs, steering agents' `RotateTowardsFlat`, scientists' eye-transform rotation.
+Not ported: hearing, food/fire detection, allies; the eye transform's matrix → quaternion step
+(≤ 2 ulps of clarity); Wolf2/critter FSMs, steering agents' `RotateTowardsFlat`.
 
 ## Oracles
 
@@ -36,6 +37,15 @@ FSMs, steering agents' `RotateTowardsFlat`, scientists' eye-transform rotation.
   (frame clock), `ticks.jsonl` (vanilla's agent at each tick entry), plus
   `data/ai/prefabs-26139947.jsonl` (per-class FSM/agent/state params, the server's `rsf.ai`).
   Capture and trim: research/ai-handover.md.
+- **Sight oracle** (`cargo test -p rsf-ai --test vision -- --nocapture`): every sense tick that ran
+  in `data/ai-lives/vision.jsonl` (`ai-vision`, research/ai-handover.md) re-runs from its entry
+  snapshot; memory (keys in order, every field's bits), target and next refresh must equal
+  vanilla's. Known gaps (dictionary free list after a removal, eye-rotation ulps) are tallied
+  and capped at 1 %. The capture had no players: the LOS/player paths are unchecked.
+- **Window oracle** (`replay aicmp`, § Trace and mid-life restore): ours' live brains against a
+  repro window's vanilla state entries (regress `ai5-roam`, `ai5-roam-warm`, `ai6-roam`, `ai7-roam`
+  (first with the senses target `other`), `ai8-*`, `ai9-bears` (bear deaths); `regress pin … --live`; script
+  data/repro/animals.txt; needs this branch's tap, `TAP_BIN=out/tap-bin/<own>`).
 - **Nav oracle** (`cargo test -p rsf-nav --test oracle`): vanilla's `RustNavmesh` calls, recorded
   by tools/tap `NavTap.cs` (`RSF_TAP_NAV=1`). At the det start frame `NavTileTap.cs` saves the
   default navmesh (→ `out/nav/ai3c-start-26139947.navmesh`; data and navmesh must come from the
@@ -66,15 +76,65 @@ agent + senses + montage player) and ticks it per frame after the puppets: FSM, 
 clock; the agent's pose → transform, colliders, grid group, position update; montages →
 `CL_PlayMontageDelayed` (arg `Animator.StringToHash` = CRC-32 of the clip name, checked against
 pinned RPCs) / `CL_StopMontage`. Favored terrain = topology/biome layers, water = water layer.
-Without a navmesh the graph waits in `WaitForNavmesh`, as vanilla. Gaps: no vision (no targets,
-so no Chase/Bite/Flee), death still runs `animal::on_died` (corpse at once), one Random stream
-(not `rand` sites), no navmesh for the 2000/2026 bigmap.
+Without a navmesh the graph waits in `WaitForNavmesh`, as vanilla.
 
-Pin drop (`rsf.pins animals`): none yet. Needs, in order: vision, the death flow on the brain, a
-bigmap navmesh, Random through `rand` sites, then a Gen2 state tap on the pinned windows.
+- Senses (`brain/sight.rs`): before the FSM tick, a due bite invoke, then the sense tick when its
+  refresh is due over the frame's player/brain grid (32 m cells; order within a cell by net id,
+  vanilla's is HashSet order); LOS = game physics, mask 1218519041; no smoke, safe zones,
+  vehicles or `Reserved3` combat flag. Targets feed every guard (HasTarget … CanReachTarget).
+  Unbrained classes' teams (`PUPPET_TEAMS`: Wolf2 = NPCTeam_Wolf, as vision.jsonl records it) make
+  boars and stags fear pinned wolves.
+- Bite (`brain/bite.rs`): `DoDamage` at the invoke time, range from `ServerPosition` +
+  `AttackOffset`, `OnAttacked(Damage, Bite)`. Hurt (`brain/hurt.rs`): `BaseNPC2.Hurt` →
+  NoteAttacker, simulated sighting, `AttackedTrans` + forced tick.
+- Death (`brain/death.rs`): `OnDied` keeps the animal and triggers `DeathTrans`; `State_Dead`
+  plays its clip and invokes `StartRagdoll` (corpse, `Kill` 0.5 s later). On the dedicated
+  server every captured `State_Dead` (all five classes; ai8/ai9 hunt probes) has no death
+  `RootMotionData`, so `PlayDeathAnim` ragdolls at once: vanilla's corpse spawns 40–90 ms after
+  the last pose (botfarm ai8/r2). The corpse's rigidbody: docs/server/ANIMALS.md.
+- Random: every draw goes through `rand` sites (`Type.Method`, own stream, pins, draw log); the
+  host borrows the draw resources (`rand::lend`).
+- Navmeshes: `out/nav/proceduralmap.1000.12345.289.navmesh`, `…2000.2026.289.navmesh`
+  (`tools/map-sav.sh`).
+
+Pin drop: regress entries with `live_animals = true` run `+rsf.ai.live 1`; only captures with
+`gen2_state` records may carry it (REPLAY.md § Regression set). Old captures (a trial passed 36 of
+156) mostly gain `destroy/spawn <animal>(other)` diffs: ours roams elsewhere than vanilla's animal.
+
+## Trace and mid-life restore
+
+- `+rsf.ai.trace <file>` (regress live runs: `<last>/aitrace.jsonl`): each brain's state changes
+  and, while moving, its pose every 0.5 s (`brain/trace.rs`). `replay aicmp <last-dir>` compares
+  it with vanilla: pinned tracks (path lengths, first stray > 2 m), `gen2_state` entries matched
+  ±0.5 s, roam destinations apart.
+- Capture side (tools/tap): HerdTap writes `gen2_state` per Gen2 `SetState` (pose, `target` =
+  agent destination, `s0` = Random state before the entry) and re-writes every live animal's last
+  one at each `rsf.mark` (wild Gen2 animals are not saved; a window slice starts at its save).
+  RandTap records the Gen2 draw sites tagged `ent`; draws.rs keys them per animal and the brain
+  ticks inside `rand::with_scope(uid)`, so cross-animal tick order does not matter.
+- Restore (`brain/restore.rs`): an animal's last entry before the start save is re-entered from
+  its pose with its `s0` (`Host::forced`), roam `home` and senses target (`other`), FSM clock at
+  the entry, and the senses' tick phase (`sense`: `nextRefreshTime`, `LastTickTime`, written by
+  HerdTap's re-write at each `rsf.mark`, captures since fix-ai8); a moving agent then walks
+  vanilla's recorded frames up to the save (without frames: jumps to the current pose and
+  re-paths, `Agent::relocate`). The FSM's next refresh follows vanilla's ticks over those frames
+  (a forced tick the frame after the entry, then every 0.5 s), else every restored brain shares
+  ours' restore phase. An animal first recorded after the save (its state then is unknown)
+  waits until that entry and enters it from its own pose.
+- Puppets' hidden stretches (`animal::shadow`): a pinned animal no viewer sees yet (no `start`)
+  or that left to Limbo follows its `gen2_state` poses, as after its track ends; before, ours
+  held it at its first sighting (ai7-roam: wolves stood next to bear 28806 15 s early).
+- Navmesh: vanilla builds its own at boot, and donut sampling differs on another one. Repro
+  windows copy it as `window.navmesh`; `regress pin` pins it and live runs load it (else
+  `out/nav/<map>.navmesh`).
+- Prefab states the oracle capture lacked (Sleep, Chicken Idle) come from a warm-vanilla probe
+  capture: `data/vector-probes/ai-states.toml` → `ai-prefab-states` (research/ai-handover.md).
+- `rsf.ai.live`: an animal spawned inside the window drops its pins when its brain attaches
+  (`puppet::release`).
 
 ## Next
 
-1. Vision (`SenseComponent` sight + `TickTargeting` on live entities) on the server.
-2. Death through the brain (`State_Dead` → `StartRagdoll` invoke) instead of `animal::on_died`.
-3. Wolf2/critter FSMs; `MoveInternal` steering (`RotateTowardsFlat`).
+See research/ai-handover.md § Why live animals wander differently.
+1. Capture `State_Dead` (death clips) for bear, boar, stag, polar bear; players in a sight
+   capture (LOS, watched/aimed paths).
+2. Wolf2/critter FSMs; `MoveInternal` steering (`RotateTowardsFlat`).

@@ -70,11 +70,13 @@ fn damage_type(v: Option<&Value>) -> Option<usize> {
     }
 }
 
+/// A dumped `Pose` (`position`, `rotation`).
+pub(super) fn pose(a: &Value) -> Option<(Vec3, Quat)> {
+    Some((vec3(a.get("position"))?, quat(a.get("rotation"))))
+}
+
 pub fn mount_parts(c: &Value) -> MountParts {
-    let anchor = c
-        .get("mountAnchor")
-        .filter(|a| !a.is_null())
-        .and_then(|a| Some((vec3(a.get("position"))?, quat(a.get("rotation")))));
+    let anchor = c.get("mountAnchor").filter(|a| !a.is_null()).and_then(pose);
     let points = |key: &str| -> Vec<Vec3> {
         c.get(key).and_then(Value::as_array).map(|a| a.iter().filter_map(|p| vec3(Some(p))).collect()).unwrap_or_default()
     };

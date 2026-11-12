@@ -1,0 +1,30 @@
+note = "repro animals.txt, tap with sense"
+source = "out/botfarm/ai8/r2"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+live_animals = true
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "211dc4a3690a24f0d10da977fd992a4db1b7e96949ce16409a30549f54f67216"
+"tap.jsonl" = "2ce0b4f28ff7435736b9dc1186beeef672763be8359f1cd4664833eed6e37648"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "7ccb224acf01f0ee77d9497b48189afd5f0a55b31539732e2128dfd339a0c8ca"
+"window.end.sav" = "b6ee4ff772a54dba230d87a834b8476e34074ee5c7fca54df278e0e8d91c05c7"
+"window.navmesh" = "e37db040753abadb14e99c182c9c0504ab1fcfde03ca5ea8630156bcc54f7a47"
+"window.sav" = "4c54e32edb87458696050f8b25c44058ae962120283b05ff4e3f749967f661e0"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 43
+absent = ["ConsoleCommand extra destroy stag @ -: -"]
+causes = []

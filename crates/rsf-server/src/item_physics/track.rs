@@ -30,6 +30,9 @@ pub struct TrackPin {
     #[serde(default)]
     pub at: Option<f64>,
     pub spawn: [f32; 3],
+    /// A corpse's dead entity (`corpse.parentID`).
+    #[serde(default)]
+    pub parent: Option<u64>,
     pub steps: VecDeque<StepPin>,
 }
 
@@ -76,6 +79,13 @@ pub fn take_fresh(world: &mut World, e: Entity) -> Option<TrackPin> {
     let (Some(n), Some(tf)) = (world.get::<Networkable>(e), world.get::<Transform>(e)) else { return None };
     let (prefab, p) = (n.prefab_id, tf.position);
     let near = |s: [f32; 3]| (rsf_physics::v3(s[0], s[1], s[2]) - rsf_physics::Vec3::from(p)).length() <= SPAWN_DISTANCE;
+    // A corpse of an entity both sides share is its own, wherever ours died (livestock drift).
+    let parent = world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.corpse.as_ref()).map(|c| c.parent_id.0).filter(|&p| p != 0);
+    if let Some(p) = parent
+        && let Some(k) = take(world, |k| k.at.is_some() && k.prefab == prefab && k.parent == Some(p))
+    {
+        return Some(k);
+    }
     match world.get::<PinnedBody>(e).map(|b| b.0) {
         Some(uid) => take(world, |k| k.at.is_some() && k.uid == uid),
         None => take(world, |k| k.prefab == prefab && k.at.is_some_and(|a| (a - t).abs() <= SPAWN_TIME) && near(k.spawn)),

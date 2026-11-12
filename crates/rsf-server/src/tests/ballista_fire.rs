@@ -64,6 +64,7 @@ const CANNONBALL: ServerProjectileDef = ServerProjectileDef {
     initial_velocity: Vec3::ZERO,
     run_spawn_hit_checks: false,
     mortar: false,
+    torpedo: None,
 };
 
 /// A mounted rider on a ballista loaded by `AdminReload`.

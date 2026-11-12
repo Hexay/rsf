@@ -79,8 +79,13 @@ impl Labels {
     }
 }
 
+/// RSF_WORLD_TRUTH: a staged truth dump (before it replaces out/truth).
+fn truth_dir() -> String {
+    std::env::var("RSF_WORLD_TRUTH").unwrap_or_else(|_| format!("{OUT}/truth/26139947"))
+}
+
 fn content() -> Content {
-    let truth = crate::truth::load(std::path::Path::new(&format!("{OUT}/truth/26139947"))).unwrap();
+    let truth = crate::truth::load(std::path::Path::new(&truth_dir())).unwrap();
     let map = crate::physics::parse_map(std::path::Path::new(&format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map"))).unwrap();
     let layers = crate::world::layers::TerrainLayers::from_map(&map).ok();
     let colliders = format!("{OUT}/../{}", crate::config::DEFAULT_COLLIDERS);
@@ -222,12 +227,39 @@ fn ch47_matches_vanilla() {
 fn world_check(log_path: &str) {
     let log = std::fs::read_to_string(log_path).expect("vanilla server.log");
     let want = vanilla_dumps(&log);
-    let steps: Vec<(u32, String)> = executed(&log).into_iter().map(|(f, (cmd, _))| (f, cmd)).collect();
+    let mut h = run_scenario(&log, std::path::Path::new(log_path).parent().unwrap(), |w| w.insert_resource(crate::events::dump::Dumps::default()));
+    let ours: Vec<Dump> = h.sim.world_mut().remove_resource::<crate::events::dump::Dumps>().unwrap().0.iter().map(|d| d.iter().filter_map(|l| parse(l)).collect()).collect();
+    let (mut lv, mut lo) = (Labels::default(), Labels::default());
+    let (mut same, mut total) = (0, 0);
+    for (i, (v, o)) in want.iter().zip(&ours).enumerate() {
+        let (s, t) = compare(i, &lv.relabel(v), &lo.relabel(o));
+        same += s;
+        total += t;
+    }
+    println!("events world check: {same}/{total} identical over {} dumps", want.len());
+    print_unmatched(&h);
+    assert_eq!(want.len(), ours.len(), "dump counts differ");
+    assert_eq!(same, total);
+}
+
+/// The draws the census holds no vanilla match for (the first few).
+pub(super) fn print_unmatched(h: &Harness) {
+    if let Some(s) = h.sim.world().get_resource::<crate::rand::shared::Shared>().filter(|s| !s.unmatched.is_empty()) {
+        println!("draws vanilla doesn't make (frame, key; the first few): {:?}", &s.unmatched[..s.unmatched.len().min(8)]);
+        let sites: Vec<_> = s.unmatched.iter().filter(|(_, k)| !k.starts_with(crate::determinism::census::DO_TICK)).take(8).collect();
+        println!("  of them not invoke jitter: {sites:?}");
+    }
+}
+
+/// The scenario vanilla's `log` ran, on ours at its det frame clock with its draw census (`dir`:
+/// the run's outputs); `install` adds the check's own resources (and steps) before the first frame.
+pub(super) fn run_scenario(log: &str, dir: &std::path::Path, install: impl FnOnce(&mut bevy_ecs::world::World)) -> Harness {
+    let steps: Vec<(u32, String)> = executed(log).into_iter().map(|(f, (cmd, _))| (f, cmd)).collect();
     let frames = steps.last().map_or(0, |s| s.0) + 1;
-    let truth_dir = format!("{OUT}/truth/26139947");
+    let truth_dir = truth_dir();
     let combat = format!("{OUT}/combat/26139947/combat.json");
-    let mut h = Harness::with_content(|c| { c.truth = truth_dir.into(); c.combat = Some(combat.into()) }, content());
-    let dir = std::path::Path::new(log_path).parent().unwrap();
+    // lockstep's restore: balloons (HasFuel drawers) and horses too
+    let mut h = Harness::with_content(|c| { c.truth = truth_dir.into(); c.combat = Some(combat.into()); c.determ.lockstep = STEP.as_secs_f64() }, content());
     let w = h.sim.world_mut();
     // the m2 map's heights, not the harness's synthetic terrain (scenario spawns stand on them)
     w.insert_resource(crate::world::map::load(std::path::Path::new(&format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map")), None).unwrap());
@@ -258,8 +290,10 @@ fn world_check(log_path: &str) {
     if let Ok(p) = std::env::var("RSF_CARGO_JSON") {
         w.insert_resource(crate::events::cargo::data::CargoData::load(std::path::Path::new(&p)).unwrap());
     }
-    w.insert_resource(crate::events::dump::Dumps::default());
     w.insert_resource(crate::scenario::Scenario::from_steps(steps));
+    install(w);
+    // vanilla's 1 s ServerMgr.DoHeartbeat (ItemManager.DoRemoves) runs at whole start seconds
+    h.sim.housekeeping = crate::schedule::FixedRate::new(crate::schedule::HOUSEKEEPING_PERIOD, h.now + STEP);
     let filter = std::env::var("RUST_LOG").unwrap_or_else(|_| "rsf_server::scenario=info,rsf_server::events=warn".into());
     let sub = tracing_subscriber::fmt().with_env_filter(filter).with_test_writer().with_ansi(false).finish();
     tracing::subscriber::with_default(sub, || {
@@ -268,18 +302,5 @@ fn world_check(log_path: &str) {
             crate::entity::invoke_handler::apply_adds_now(h.sim.world_mut());
         }
     });
-    let ours: Vec<Dump> = h.sim.world_mut().remove_resource::<crate::events::dump::Dumps>().unwrap().0.iter().map(|d| d.iter().filter_map(|l| parse(l)).collect()).collect();
-    let (mut lv, mut lo) = (Labels::default(), Labels::default());
-    let (mut same, mut total) = (0, 0);
-    for (i, (v, o)) in want.iter().zip(&ours).enumerate() {
-        let (s, t) = compare(i, &lv.relabel(v), &lo.relabel(o));
-        same += s;
-        total += t;
-    }
-    println!("events world check: {same}/{total} identical over {} dumps", want.len());
-    if let Some(s) = h.sim.world().get_resource::<crate::rand::shared::Shared>().filter(|s| !s.unmatched.is_empty()) {
-        println!("draws vanilla doesn't make (frame, key; the first few): {:?}", &s.unmatched[..s.unmatched.len().min(8)]);
-    }
-    assert_eq!(want.len(), ours.len(), "dump counts differ");
-    assert_eq!(same, total);
+    h
 }

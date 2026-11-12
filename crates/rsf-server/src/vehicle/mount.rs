@@ -260,15 +260,15 @@ pub(super) fn move_position(world: &mut World, player: Entity, to: Vec3) {
 }
 
 /// port: BaseMountable.UpdateMountFlags + BaseVehicle.UpdateMountFlags — the seat's `Busy`; the
-/// vehicle's `InUse` (anyone), `Reserved11` (full), `Reserved17` (a driver).
+/// vehicle's (a car's, not its module's) `InUse`, `Reserved11` (full), `Reserved17` (a driver).
 #[crate::probe::hit]
 pub(super) fn update_mount_flags(world: &mut World, seat: Entity) {
     let busy = mounted_on(world, seat).is_some();
     flags::set(world, seat, BUSY, busy);
-    let Some(v) = super::vehicle_of(world, seat).filter(|&v| v != seat) else { return };
-    let seats = super::seats_of(world, v);
+    let Some(v) = super::engine::car::car_of(world, seat).filter(|&v| v != seat) else { return };
+    let seats = super::engine::car::seats(world, v);
     let n = seats.iter().filter(|&&s| mounted_on(world, s).is_some()).count();
-    let driver = super::has_driver(world, v);
+    let driver = super::engine::car::has_driver(world, v);
     flags::set(world, v, IN_USE, n > 0);
     flags::set(world, v, RESERVED11, n > 0 && n == seats.len());
     flags::set(world, v, RESERVED17, driver);

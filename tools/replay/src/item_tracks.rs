@@ -1,5 +1,5 @@
-//! rsf.pins `item_tracks` (rsf_server::item_physics::track): each dropped item's, dropped bag's
-//! and player corpse's poses as vanilla's rigidbody moved them (tumbling, rolling, re-woken by a
+//! rsf.pins `item_tracks` (rsf_server::item_physics::track): each dropped item's, dropped bag's,
+//! player and animal corpse's poses as vanilla's rigidbody moved them (tumbling, rolling, re-woken by a
 //! pile shifting), which no sphere of ours reproduces.
 
 use std::collections::{HashMap, HashSet};
@@ -25,12 +25,18 @@ pub struct Track {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub at: Option<f64>,
     pub spawn: [f32; 3],
+    /// A corpse's `corpse.parentID`: the dead entity, whose id ours shares when it was pinned.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parent: Option<u64>,
     pub steps: Vec<Step>,
 }
 
 /// The bodies `rsf_server::item_physics` settles.
 fn is_body(path: &str) -> bool {
-    path.ends_with("/generic_world.prefab") || path.contains("/item_drop") || path.ends_with("/player_corpse.prefab")
+    path.ends_with("/generic_world.prefab")
+        || path.contains("/item_drop")
+        || path.ends_with("/player_corpse.prefab")
+        || (path.starts_with("assets/rust.ai/agents/") && path.ends_with(".corpse.prefab") && !path.contains("/npcplayer/"))
 }
 
 #[derive(Default)]
@@ -66,7 +72,8 @@ pub fn item_tracks(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>
                     }
                     let at = (fresh && !saved.contains(&uid)).then_some(p.t - fl);
                     slot.insert(Seen { index: out.len(), stamp: f32::MIN });
-                    out.push(Track { uid, prefab: n.prefab_id, at, spawn: pos, steps: Vec::new() });
+                    let parent = e.entity.corpse.as_deref().map(|c| c.parent_id.0).filter(|&p| p != 0);
+                    out.push(Track { uid, prefab: n.prefab_id, at, spawn: pos, parent, steps: Vec::new() });
                 }
                 (uid, pos, rot)
             }

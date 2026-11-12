@@ -8,7 +8,16 @@ use crate::gather::{ore, stage, tree};
 use crate::sim::SimTime;
 
 pub fn run_invokes(world: &mut World) {
-    for (_, at, e, kind) in take_due(world) {
+    run(world, false);
+}
+
+/// The [`Invoke::late`] kinds, in `InvokeHandler.LateUpdate`'s slot of the frame.
+pub fn run_late_invokes(world: &mut World) {
+    run(world, true);
+}
+
+fn run(world: &mut World, late: bool) {
+    for (_, at, e, kind) in take_due(world, late) {
         if world.get_entity(e).is_err() {
             continue;
         }
@@ -27,6 +36,8 @@ pub fn run_invokes(world: &mut World) {
             Invoke::AttachWeapons => crate::vehicle::mounted_weapon::attach_weapons(world, e),
             Invoke::AdminBonus => crate::vehicle::modular_car::admin_bonus(world, e),
             Invoke::FinishStartingEngine => crate::vehicle::engine::finish_starting_engine(world, e),
+            Invoke::CheckInvalidBoat => crate::vehicle::boat_load::check_invalid_boat(world, e),
+            Invoke::BoatActualDeath => crate::vehicle::boat_load::actual_death(world, e),
             Invoke::Livestock(t) => crate::livestock::run_timer(world, e, t),
             Invoke::Event(t) => crate::events::run_timer(world, e, t),
             Invoke::SendSyncVars => crate::entity::sync_vars::send_queue(world, e),

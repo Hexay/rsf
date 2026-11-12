@@ -5,7 +5,7 @@
 //! ClockTap); without them (live play, older captures) they stay as loaded. See
 //! docs/server/PERSISTENCE.md § Disk form.
 
-mod decay;
+pub(crate) mod decay;
 mod due;
 pub mod frames;
 mod horse;
@@ -206,6 +206,11 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
     for (_, id, tick) in due(&mut c.car_damage, now) {
         let (Some(v), Some(hit), Some(d)) = (entity(world, id), tick.other.and_then(|h| entity(world, h)), tick.dt()) else { continue };
         crate::rand::with_scope(world, Some(id), |w| crate::vehicle::car_damage::do_collision_damage(w, v, hit, d));
+    }
+    for (_, id, tick) in due(&mut c.heli_damage, now) {
+        let (Some(h), Some(d)) = (entity(world, id), tick.dt()) else { continue };
+        let max = tick.max.map(f32::from_bits);
+        crate::rand::with_scope(world, Some(id), |w| crate::vehicle::heli_damage::delayed_impact_damage(w, h, d, max));
     }
     for (_, id, tick) in due(&mut c.herd_state, now) {
         crate::livestock::herd::enter_state(world, id, &tick);

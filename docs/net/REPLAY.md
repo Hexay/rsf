@@ -375,7 +375,15 @@ for a reviewed trade, e.g. a fix that pairs more actions and so exposes other ar
 Seeded with the siege windows of 2026-11-03: repro r1/r3/r6/r11/r12 (mortar), r2/r5/r10
 (ballista), r7 (console-spawned guns), siege-wire s1–s4 (6 bots, 50–90 s each; the set takes
 ~2 min at -j 4, ~1 GB per replay). An entry with a pinned `window.end.sav` replays with
-`--save-end` (§ World-state diff).
+`--save-end` (§ World-state diff). `live_animals = true` under `[replay]` (trial on all:
+`RSF_REGRESS_LIVE_ANIMALS=1`) runs ours' animal AI instead of their pins (docs/server/AI.md § Server).
+Only captures whose `rand.jsonl` has `gen2_state` records (tap since fix-ai5) should carry it:
+elsewhere ours' brains start fresh and an AI fix can only move them away from vanilla's unrecorded
+animals. `run` marks such an entry `WARN` and refuses `--accept` on it (`entry::check_live`); drop
+the flag instead; `regress pin … --live` sets it and refuses such a capture. No entry runs live
+without the records since fix-ai9.
+`RSF_REGRESS_TRUTH=<dir>` replays every entry on a staged truth dump (a truth run's impact before
+it replaces out/truth).
 
 ### Outcome cache (`regress/cache.rs`)
 

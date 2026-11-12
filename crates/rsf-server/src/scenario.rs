@@ -1,8 +1,11 @@
 //! `+rsf.scenario <file>`: tools/tap Scenario.cs's directed scenarios on ours — lines
 //! `<frame> <command>` run that many sim frames after boot (`+rsf.lockstep` makes a frame vanilla
-//! det mode's), console commands or the scenario helpers: `rsf.spawn`, `rsf.plant`, `rsf.set`/`rsf.call`
+//! det mode's), console commands or the scenario helpers: `rsf.spawn`, `rsf.spawnat`, `rsf.plant`, `rsf.set`/`rsf.call`
 //! (the members scenarios use), `rsf.give`, `rsf.tag`, `rsf.hit`, `rsf.dumpev` (`events::dump`),
-//! `rsf.end` (save to `+rsf.persist`, exit). Replies log as vanilla's `[rsf-tap] scenario` lines.
+//! `rsf.end` (save to `+rsf.persist`, exit), the vehicle commands (`vehicle::engine::scenario`).
+//! Replies log as vanilla's `[rsf-tap] scenario` lines.
+
+mod bot;
 
 use std::collections::HashMap;
 
@@ -44,6 +47,19 @@ impl Scenario {
     pub fn from_steps(steps: Vec<(u32, String)>) -> Self {
         Self { steps, ..Default::default() }
     }
+
+    /// Pending `extra` steps, each ahead of its frame's own (a world check's pinned physics).
+    pub fn add_steps(&mut self, extra: Vec<(u32, String)>) {
+        let rest = self.steps.split_off(self.next);
+        let mut merged: Vec<(u32, bool, String)> = extra.into_iter().map(|(f, c)| (f, false, c)).chain(rest.into_iter().map(|(f, c)| (f, true, c))).collect();
+        merged.sort_by_key(|s| (s.0, s.1));
+        self.steps.extend(merged.into_iter().map(|(f, _, c)| (f, c)));
+    }
+
+    /// The tagged entities, by tag; `frame`: the scenario frame now running.
+    pub fn tags(&self) -> (&HashMap<String, Entity>, u32) {
+        (&self.tags, self.frame.saturating_sub(1))
+    }
 }
 
 /// Each sim frame: the steps now due.
@@ -69,13 +85,15 @@ fn run(world: &mut World, cmd: &str) -> String {
     let num = |i: usize| a(i).parse::<f32>().unwrap_or(0.0);
     match a(0) {
         "rsf.spawn" => spawn(world, a(1), a(2), num(3), num(4), num(5), num(6)),
+        "rsf.spawnat" => spawn_tagged(world, "rsf.spawnat", a(1), a(2), crate::math::Vec3::new(num(3), num(4), num(5)), num(6)),
         "rsf.plant" => plant(world, a(1), a(2), a(3), [num(4), num(5), num(6)]),
         "rsf.set" => set(world, a(1), a(2), a(3)),
         "rsf.call" => call(world, a(1), a(2), &args[3.min(args.len())..]),
         "rsf.give" => match find(world, a(1)) {
             Some(e) => {
-                let n = a(3).parse().unwrap_or(1);
-                let ok = crate::base::oven_scenario::give(world, e, a(2), n, a(4).parse().unwrap_or(-1))
+                let (n, slot) = (a(3).parse().unwrap_or(1), a(4).parse().unwrap_or(-1));
+                let ok = crate::base::oven_scenario::give(world, e, a(2), n, slot)
+                    .or_else(|| crate::vehicle::engine::scenario::give(world, e, a(2), n, slot))
                     .unwrap_or_else(|| crate::deployable::scenario_give(world, e, a(2), n, a(4)));
                 format!("rsf.give {} -> {}", a(2), if ok { "True" } else { "False" })
             }
@@ -89,7 +107,7 @@ fn run(world: &mut World, cmd: &str) -> String {
             tracing::info!("scenario end: saved {saved}");
             std::process::exit(i32::from(!saved));
         }
-        _ => crate::console::run_server(world, cmd).unwrap_or_default(),
+        _ => crate::vehicle::engine::scenario::run(world, &args, find).or_else(|| crate::console::run_server(world, cmd)).unwrap_or_default(),
     }
 }
 
@@ -117,7 +135,7 @@ fn find(world: &World, tag: &str) -> Option<Entity> {
 fn create(world: &mut World, tag: &str, path: &str, pos: crate::math::Vec3, euler: crate::math::Vec3) -> Option<Entity> {
     let prefab = world.resource::<crate::truth::Prefabs>().id_of(path)?;
     if prefab == crate::entity::player::PLAYER_PREFAB {
-        let e = player(world, prefab, pos, euler)?;
+        let e = bot::player(world, prefab, pos, euler)?;
         world.resource_mut::<Scenario>().tags.insert(tag.to_owned(), e);
         return Some(e);
     }
@@ -131,55 +149,15 @@ fn create(world: &mut World, tag: &str, path: &str, pos: crate::math::Vec3, eule
     Some(e)
 }
 
-/// A connectionless `player.prefab` (a bot): an empty sleeper record, woken with `StartHealth`.
-fn player(world: &mut World, prefab: u32, pos: crate::math::Vec3, euler: crate::math::Vec3) -> Option<Entity> {
-    use rsf_proto::generated::protobuf::{BaseEntity, BaseNetworkable, BasePlayer};
-    let info = world.resource::<crate::truth::Prefabs>().get(prefab)?.clone();
-    let id = world.resource_mut::<crate::entity::NetIds>().take();
-    let terrain = world.resource::<crate::world::WorldInfo>().height.height(pos.x, pos.z);
-    let range = crate::entity::spawn::network_range(&info);
-    let group = world.resource::<crate::entity::visibility::VisibilityGrid>().group_id(pos, terrain, range);
-    let mut rec = crate::entity::spawn::network_template(world, prefab, &info, crate::math::Vec3::new(1.0, 1.0, 1.0));
-    rec.base_networkable = Some(Box::new(BaseNetworkable { uid: rsf_proto::generated::global::NetworkableId(id.0), group, prefab_id: prefab }));
-    rec.base_entity = Some(Box::new(BaseEntity { pos: pos.proto(), rot: euler.proto(), ..Default::default() }));
-    let userid = bot_id(world);
-    rec.base_player = Some(Box::new(BasePlayer { userid, name: Some(userid.to_string()), ..Default::default() }));
-    let e = crate::persist::sleeper::spawn(world, &rec);
-    crate::persist::sleeper::load(world, e, &rec);
-    let health = crate::rand::range(world, "BasePlayer.StartHealth", 50.0, 60.0);
-    let mut p = world.get_mut::<crate::entity::player::Player>(e)?;
-    p.set(crate::entity::player::flags::SLEEPING, false);
-    p.health = health;
-    crate::entity::colliders::set_player_shape(world, e);
-    crate::entity::bot_colliders::add(world, e);
-    Some(e)
-}
-
-/// port: BasePlayer.ServerInit's bot `userID` — the highest free id below the used ones
-/// (`ReserveBotIds`' `freeBotIds`), else the next past them. Killed bots' ids are not returned.
-#[crate::probe::hit]
-fn bot_id(world: &mut World) -> u64 {
-    // NPC players keep theirs in the restored record
-    let npcs: Vec<u64> = world.query::<&crate::entity::saved::Restored>().iter(world).filter_map(|r| Some(r.0.base_player.as_ref()?.userid)).collect();
-    let players = world.query::<&crate::entity::player::Player>().iter(world).map(|p| p.userid).collect::<Vec<_>>();
-    let mut used: Vec<u64> = npcs.into_iter().chain(players).filter(|&u| u != 0 && u < 10_000_000).collect();
-    used.sort_unstable();
-    let mut next = 1;
-    let mut free = None;
-    for u in used {
-        if u > next {
-            free = Some(u - 1);
-        }
-        next = next.max(u + 1);
-    }
-    free.unwrap_or(next)
-}
-
 fn spawn(world: &mut World, tag: &str, path: &str, x: f32, z: f32, yaw: f32, dy: f32) -> String {
     let y = world.resource::<crate::world::WorldInfo>().height.height(x, z) + dy;
-    match create(world, tag, path, crate::math::Vec3::new(x, y, z), crate::math::Vec3::new(0.0, yaw, 0.0)) {
-        Some(e) => format!("rsf.spawn {tag} = {}", net_id(world, e).unwrap_or(0)),
-        None => format!("rsf.spawn: no prefab {path}"),
+    spawn_tagged(world, "rsf.spawn", tag, path, crate::math::Vec3::new(x, y, z), yaw)
+}
+
+fn spawn_tagged(world: &mut World, cmd: &str, tag: &str, path: &str, pos: crate::math::Vec3, yaw: f32) -> String {
+    match create(world, tag, path, pos, crate::math::Vec3::new(0.0, yaw, 0.0)) {
+        Some(e) => format!("{cmd} {tag} = {}", net_id(world, e).unwrap_or(0)),
+        None => format!("{cmd}: no prefab {path}"),
     }
 }
 
@@ -294,7 +272,12 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
             Some(s) => with_farm(world, |fm, env| rsf_farm::growth::change_state(fm, env, id, s, flag_arg(1), false)).is_some(),
             None => false,
         },
-        _ => crate::events::heli::scenario_call(world, e, method, args) || crate::events::cargo::scenario_call(world, e, method, args) || crate::events::ch47::scenario_call(world, e, method, args),
+        _ => {
+            crate::events::heli::scenario_call(world, e, method, args)
+                || crate::events::cargo::scenario_call(world, e, method, args)
+                || crate::events::ch47::scenario_call(world, e, method, args)
+                || crate::vehicle::engine::scenario::call(world, e, method, player, args)
+        }
     };
     if done { format!("rsf.call {method}") } else { format!("rsf.call: no {method}/{} on {tag}", args.len()) }
 }

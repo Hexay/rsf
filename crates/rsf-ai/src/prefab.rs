@@ -9,7 +9,9 @@ use serde_json::Value;
 use crate::agent::Params;
 use crate::animal::basic::BasicParams;
 use crate::life::record::Rec;
-use crate::life::{basic_params, loco};
+use crate::life::{self, basic_params, facts, loco};
+use crate::senses::Senses;
+use crate::vision;
 
 #[derive(Debug, Clone)]
 pub struct Prefab {
@@ -20,6 +22,11 @@ pub struct Prefab {
     /// `RustNavMeshAgent.preferedTopology` / `preferedBiome` (favored terrain masks).
     pub topology: i32,
     pub biome: i32,
+    /// The `SenseComponent`'s team and forget time (first FSM tick), nothing targeted.
+    pub senses: Senses,
+    /// Sight fields (the class's first `SenseComponent.Tick`, ai-vision's senses.jsonl), else
+    /// the decompile's defaults.
+    pub sight: vision::Params,
 }
 
 /// The key a prefabs.jsonl line carries: the owner entity's class (`Boar`, `Chicken` …).
@@ -44,8 +51,29 @@ impl Prefab {
         let states = recs
             .iter()
             .filter(|r| r.method() == "OnStateEnter")
-            .filter_map(|r| Some((r.name("this.Name")?.to_owned(), r.clone())))
+            .filter_map(|r| {
+                let mut r = r.clone();
+                // instance state, not a class field: the probed animal's home (State_Roam.spawnPosition)
+                r.pre.remove("spawnPosition");
+                Some((r.name("this.Name")?.to_owned(), r))
+            })
             .collect();
-        Prefab { basic: basic_params(recs), agent: agent_rec.and_then(loco::params), states, topology: i("preferedTopology"), biome: i("preferedBiome") }
+        let fsm = recs.iter().find(|r| r.f == "Rust.Ai.Gen2.FSMComponent.Tick").map(|t| facts::at_tick(t, false)).unwrap_or_default();
+        let senses = Senses { team: fsm.team, forget_after: fsm.forget_after, ..Senses::default() };
+        let sight = recs.iter().find(|r| r.f == life::vision::TICK).map(life::vision::params).unwrap_or_default();
+        let mut basic = basic_params(recs);
+        // BasicAnimalFsm.attackOffset goes to both the bite state and Trans_TargetInRange
+        if let Some(o) = recs.iter().filter(|r| r.method() == "OnStateEnter").find_map(|r| r.pre_v3("AttackOffset")) {
+            basic.attack_offset = o;
+        }
+        Prefab {
+            basic,
+            agent: agent_rec.and_then(loco::params),
+            states,
+            topology: i("preferedTopology"),
+            biome: i("preferedBiome"),
+            senses,
+            sight,
+        }
     }
 }

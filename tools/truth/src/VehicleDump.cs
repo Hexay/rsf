@@ -6,11 +6,15 @@ namespace Rsf.Truth
 {
     /// <summary>
     /// The vehicle parts of components.json, in prefab space: a mountable's <c>mountAnchor</c> and
-    /// <c>dismountPositions</c> (BaseMountable.MountPlayer / GetDismountPosition), and every
-    /// <c>TriggerHurtNotChild</c> (siege weapons, vehicles) with its collider.
+    /// <c>dismountPositions</c> (BaseMountable.MountPlayer / GetDismountPosition), a ground vehicle's
+    /// <c>waterloggedPoint</c>, a submarine's <c>torpedoFiringPoint</c>, and every <c>TriggerHurtNotChild</c> (siege weapons, vehicles) with its
+    /// collider.
     /// </summary>
     internal static class VehicleDump
     {
+        private static readonly System.Reflection.FieldInfo WaterloggedPoint = HarmonyLib.AccessTools.Field(typeof(GroundVehicle), "waterloggedPoint");
+        private static readonly System.Reflection.FieldInfo TorpedoFiringPoint = HarmonyLib.AccessTools.Field(typeof(BaseSubmarine), "torpedoFiringPoint");
+
         public static void Add(Ser ser, GameObject go, BaseEntity ent, List<object> comps)
         {
             if (ent is BaseMountable m)
@@ -33,6 +37,21 @@ namespace Rsf.Truth
                 comps.Add(d);
             }
             if (ent is BallistaGun gun) BallistaDump.Add(ser, go, gun, comps);
+            // VehicleEngineController.IsWaterlogged tests this point (GroundVehicle.waterloggedPoint).
+            if (ent is GroundVehicle gv && WaterloggedPoint.GetValue(gv) is Transform wp && wp != null)
+            {
+                var d = Obj("Waterlogged");
+                d["position"] = ser.Value(go.transform.InverseTransformPoint(wp.position));
+                d["$path"] = Path(wp, go.transform);
+                comps.Add(d);
+            }
+            // BaseSubmarine.SteeringAndFiring launches from torpedoFiringPoint.position / .forward.
+            if (ent is BaseSubmarine sub && TorpedoFiringPoint.GetValue(sub) is Transform tp && tp != null)
+            {
+                var d = Pose(ser, go.transform, tp);
+                d["$type"] = "TorpedoFiringPoint";
+                comps.Add(d);
+            }
             foreach (var h in go.GetComponentsInChildren<TriggerHurtNotChild>(true))
             {
                 var d = ser.Expand(h);

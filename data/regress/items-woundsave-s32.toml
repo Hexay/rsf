@@ -25,7 +25,7 @@ max_differ = 45
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 239
+max_state_diffs = 238
 absent = [
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console chat.add @ -: AntiHack ProjectileHack: Missing ID (#)",

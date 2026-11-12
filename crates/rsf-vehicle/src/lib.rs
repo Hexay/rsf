@@ -4,15 +4,23 @@
 //! [`vector`] checks every port against the trace-oracle vectors under data/vectors
 //! (docs/net/PROBES.md § Vectors).
 
+pub mod base;
+pub mod boat;
 pub mod car;
 pub mod engine;
+pub mod engine_storage;
 pub mod env;
 pub mod fuel;
+pub mod heli;
 pub mod input;
 pub mod math;
 pub mod module_engine;
 pub mod ride;
 pub mod rng;
+pub mod sub;
+pub mod terrain;
+pub mod train;
+pub mod complete_train;
 pub mod vector;
 
 use env::Env;
@@ -31,6 +39,23 @@ pub enum Kind {
     ModularCar,
     Bike,
     Snowmobile,
+    /// `PlayerHelicopter` (minicopter, scrap transport).
+    Heli,
+    /// `MotorRowboat` / `RHIB` / `HotAirBalloon`: no engine controller (`boat`).
+    Rowboat,
+    Rhib,
+    Balloon,
+    /// `BaseSubmarine` (solo, duo).
+    Submarine,
+    /// `TrainEngine` (workcart, locomotive).
+    Train,
+}
+
+impl Kind {
+    /// Runs `VehicleEngineController` (the rest only own a fuel system).
+    pub fn has_controller(self) -> bool {
+        !matches!(self, Kind::Rowboat | Kind::Rhib | Kind::Balloon)
+    }
 }
 
 /// One engine-driven vehicle's server state.
@@ -44,12 +69,20 @@ pub struct Vehicle {
     pub engine: engine::EngineDef,
     pub car: car::Car,
     pub ride: ride::Ride,
+    pub heli: heli::Heli,
+    pub boat: boat::Boat,
+    pub sub: sub::Sub,
+    pub train: train::Train,
+    pub terrain: terrain::Terrain,
 }
 
 /// The owner's `IEngineControllerUser.MeetsEngineRequirements`.
 pub fn meets_engine_requirements(env: &mut dyn Env, v: &Vehicle) -> bool {
     match v.kind {
         Kind::ModularCar => car::meets_engine_requirements(env, v),
+        Kind::Heli => heli::meets_engine_requirements(env, v),
+        Kind::Submarine => sub::meets_engine_requirements(env, v),
+        Kind::Train => train::meets_engine_requirements(env, v),
         _ => ride::meets_engine_requirements(env, v),
     }
 }
@@ -58,14 +91,30 @@ pub fn meets_engine_requirements(env: &mut dyn Env, v: &Vehicle) -> bool {
 pub fn on_engine_start_failed(env: &mut dyn Env, v: &Vehicle) {
     match v.kind {
         Kind::ModularCar => car::on_engine_start_failed(env, v),
+        Kind::Heli => heli::on_engine_start_failed(env, v),
+        Kind::Submarine => sub::on_engine_start_failed(env, v),
+        Kind::Train => {}
         _ => ride::on_engine_start_failed(env, v),
     }
 }
 
 /// The owner's `OnFlagsChanged` past the engine's own (`v.flags` is `next`).
 pub fn on_flags_changed(env: &mut dyn Env, v: &mut Vehicle, old: i32, next: i32) {
-    if v.kind == Kind::ModularCar {
-        car::on_flags_changed(env, v, old, next);
+    match v.kind {
+        Kind::ModularCar => car::on_flags_changed(env, v, old, next),
+        Kind::Heli => heli::on_flags_changed(env, v),
+        Kind::Submarine => sub::on_flags_changed(env, v, old, next),
+        Kind::Train => train::on_flags_changed(env, v, old, next),
+        _ => {}
+    }
+}
+
+/// `BaseVehicleSeat.LightToggle` → the vehicle's (`BasePlayer.LightToggle` while mounted).
+pub fn light_toggle(env: &mut dyn Env, v: &mut Vehicle, player: u64) {
+    match v.kind {
+        Kind::Train => train::light_toggle(env, v, player),
+        Kind::Submarine => sub::light_toggle(env, v, player),
+        _ => {}
     }
 }
 
@@ -73,6 +122,11 @@ pub fn on_flags_changed(env: &mut dyn Env, v: &mut Vehicle, old: i32, next: i32)
 pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &input::InputState, player: u64) {
     match v.kind {
         Kind::ModularCar => car::player_server_input(env, v, input, player),
+        Kind::Heli => heli::player_server_input(env, v, input, player),
+        Kind::Rowboat | Kind::Rhib => boat::player_server_input(env, v, input, player),
+        Kind::Balloon => {}
+        Kind::Submarine => sub::player_server_input(env, v, input, player),
+        Kind::Train => train::player_server_input(env, v, input, player),
         _ => ride::player_server_input(env, v, input, player),
     }
 }

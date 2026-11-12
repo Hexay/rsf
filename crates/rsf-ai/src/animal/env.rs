@@ -6,7 +6,6 @@ use crate::agent::DestParams;
 use crate::agent::burst::Quat;
 use crate::math::V3;
 use crate::montage::Clip;
-use crate::rng::UnityRandom;
 
 /// `RustNavMeshAgent.Speeds`.
 pub type Gait = i32;
@@ -38,7 +37,12 @@ pub type MontageId = u32;
 pub trait AnimalEnv {
     /// `Time.timeAsDouble`.
     fn now(&self) -> f64;
-    fn rng(&mut self) -> &mut UnityRandom;
+    /// `Random.Range(min, max)` in vanilla method `site` (`Type.Method`, rsf-server's rand sites).
+    fn draw_range(&mut self, site: &'static str, min: f32, max: f32) -> f32;
+    /// `Random.Range(int, int)`.
+    fn draw_int(&mut self, site: &'static str, min: i32, max: i32) -> i32;
+    /// `Random.value`.
+    fn draw_value(&mut self, site: &'static str) -> f32;
     /// `Owner.transform.position`.
     fn position(&mut self) -> V3;
 

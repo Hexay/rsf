@@ -35,6 +35,7 @@ pub fn parse(mut it: impl Iterator<Item = String>) -> Result<(BotConfig, bool), 
         rally: None,
         rallies: None,
         script: None,
+        god: false,
     };
     let mut verbose = false;
     while let Some(flag) = it.next() {

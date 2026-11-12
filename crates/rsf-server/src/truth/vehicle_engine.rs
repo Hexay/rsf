@@ -1,5 +1,5 @@
-//! Engine and fuel prefab fields (`vehicle::engine`, crate rsf-vehicle): `GroundVehicle`'s
-//! controller arguments, the bikes' and snowmobile's fuel rates, `VehicleModuleEngine.engine`.
+//! Engine and fuel prefab fields (`vehicle::engine`, crate rsf-vehicle): `GroundVehicle`'s and
+//! `PlayerHelicopter`'s controller arguments, the fuel rates, `VehicleModuleEngine.engine`.
 
 use serde_json::Value;
 
@@ -9,7 +9,8 @@ pub struct EngineFields {
     pub startup_time: f32,
     /// `waterloggedPoint != null`
     pub waterlogged_point: bool,
-    /// `idleFuelPerSec` / `maxFuelPerSec` (vehicle) or `engine.*` (engine module).
+    /// `idleFuelPerSec` / `maxFuelPerSec` (vehicle) or `engine.*` (engine module); a helicopter's
+    /// `fuelPerSec` is the max.
     pub idle_fuel_per_sec: f32,
     pub max_fuel_per_sec: f32,
     /// `engine.engineKW` (engine module).
@@ -18,13 +19,26 @@ pub struct EngineFields {
     pub has_bell: bool,
     /// `Bike.poweredBy == Fuel` (a human-powered bike burns calories, not fuel: not ported).
     pub fuel_powered: bool,
+    /// `Bike.playerDamageThreshold` / `playerDeathThreshold` (a bike; `None` otherwise).
+    pub bike_player_damage: Option<(f32, f32)>,
+    /// `BaseSubmarine.timeUntilAutoSurface`
+    pub auto_surface: f32,
+    /// `BaseSubmarine.reloadTime` (torpedoes).
+    pub reload_time: f32,
+    /// `TrainEngine.engineForce` / `maxSpeed` / `engineSlowedMaxVel`.
+    pub engine_force: f32,
+    pub max_speed: f32,
+    pub slowed_max_vel: f32,
+    /// `Snowmobile.badTerrainDrag`
+    pub bad_terrain_drag: f32,
 }
 
 fn f(v: &Value, k: &str, d: f32) -> f32 {
     v.get(k).and_then(Value::as_f64).map_or(d, |x| x as f32)
 }
 
-/// `None` unless the prefab is a `GroundVehicle` or a `VehicleModuleEngine`.
+/// `None` unless the prefab is a `GroundVehicle`, `PlayerHelicopter`, `MotorRowboat`,
+/// `HotAirBalloon`, `BaseSubmarine`, `TrainEngine` or a `VehicleModuleEngine`.
 pub fn parse(v: &Value, chain: &[String]) -> Option<EngineFields> {
     let is = |t: &str| chain.iter().any(|c| c == t);
     if is("VehicleModuleEngine") {
@@ -33,6 +47,43 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<EngineFields> {
             kw: e.get("engineKW").and_then(Value::as_i64).unwrap_or(0) as i32,
             idle_fuel_per_sec: f(e, "idleFuelPerSec", 0.25),
             max_fuel_per_sec: f(e, "maxFuelPerSec", 0.25),
+            ..Default::default()
+        });
+    }
+    if is("PlayerHelicopter") {
+        // the controller's arguments are constants in InitShared: 5 s, `waterSample`
+        return Some(EngineFields {
+            startup_time: 5.0,
+            waterlogged_point: v.get("waterSample").is_some_and(|p| !p.is_null()),
+            max_fuel_per_sec: f(v, "fuelPerSec", 0.25),
+            fuel_powered: true,
+            ..Default::default()
+        });
+    }
+    if is("MotorRowboat") || is("HotAirBalloon") {
+        // no controller: the fuel system and `fuelPerSec` only
+        return Some(EngineFields { max_fuel_per_sec: f(v, "fuelPerSec", 0.1), fuel_powered: true, ..Default::default() });
+    }
+    if is("BaseSubmarine") {
+        return Some(EngineFields {
+            startup_time: f(v, "engineStartupTime", 0.5),
+            idle_fuel_per_sec: f(v, "idleFuelPerSec", 0.03),
+            max_fuel_per_sec: f(v, "maxFuelPerSec", 0.15),
+            fuel_powered: true,
+            auto_surface: f(v, "timeUntilAutoSurface", 300.0),
+            reload_time: f(v, "reloadTime", 1.5),
+            ..Default::default()
+        });
+    }
+    if is("TrainEngine") {
+        return Some(EngineFields {
+            startup_time: f(v, "engineStartupTime", 1.0),
+            idle_fuel_per_sec: f(v, "idleFuelPerSec", 0.05),
+            max_fuel_per_sec: f(v, "maxFuelPerSec", 0.15),
+            fuel_powered: true,
+            engine_force: f(v, "engineForce", 50000.0),
+            max_speed: f(v, "maxSpeed", 12.0),
+            slowed_max_vel: f(v, "engineSlowedMaxVel", 4.0),
             ..Default::default()
         });
     }
@@ -47,5 +98,8 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<EngineFields> {
         kw: 0,
         has_bell: v.get("hasBell").and_then(Value::as_bool).unwrap_or(false),
         fuel_powered: v.get("poweredBy").and_then(Value::as_str).is_none_or(|p| p == "Fuel"),
+        bike_player_damage: is("Bike").then(|| (f(v, "playerDamageThreshold", 40.0), f(v, "playerDeathThreshold", 75.0))),
+        bad_terrain_drag: f(v, "badTerrainDrag", 1.0),
+        ..Default::default()
     })
 }

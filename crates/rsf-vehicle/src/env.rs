@@ -15,6 +15,15 @@ pub trait Env {
     fn fixed_dt(&self) -> f32;
     /// `UnityEngine.Random.Range(min, max)` on the shared stream.
     fn random_range(&mut self, min: f32, max: f32) -> f32;
+    /// [`Env::random_range`] drawn in `site`.
+    fn random_range_at(&mut self, _site: &'static str, min: f32, max: f32) -> f32 {
+        self.random_range(min, max)
+    }
+    /// `VehicleTerrainHandler.DoTerrainCheck`'s ray: the hit collider's material name (lowercase)
+    /// and its `TreatSnowAsIce` tag; `None`: no hit.
+    fn ground_material(&mut self, _ent: u64) -> Option<(String, bool)> {
+        None
+    }
     /// The fuel tank's slot 0: `(amount, MaxStackable())`.
     fn fuel_item(&mut self, tank: u64) -> Option<(i32, i32)>;
     /// `Item.UseItem(amount)` on the tank's slot 0; `true` when that used it up (removed it).
@@ -22,6 +31,10 @@ pub trait Env {
     /// One `FlagsUpdateScope` (network update): sets `on`, clears `off`; on a change the engine's
     /// `OnFlagsChanged` dispatch (`crate::on_flags_changed`).
     fn set_flags(&mut self, v: &mut Vehicle, on: i32, off: i32);
+    /// [`Env::set_flags`] in `SendNetworkUpdate_Flags` mode: an `EntityFlags` message, no snapshot.
+    fn set_flags_only(&mut self, v: &mut Vehicle, on: i32, off: i32) {
+        self.set_flags(v, on, off)
+    }
     fn invoke(&mut self, ent: u64, method: &'static str, delay: f32);
     fn cancel_invoke(&mut self, ent: u64, method: &'static str);
     /// `ClientRPC(RpcTarget.NetworkGroup(name), arg?)`.
@@ -34,6 +47,113 @@ pub trait Env {
     fn is_driver(&mut self, ent: u64, player: u64) -> bool;
     /// `GetPlayerSeatInfo(player)`: the seat and its `isDriver`.
     fn seat_of(&mut self, ent: u64, player: u64) -> Option<(u64, bool)>;
+    /// `PlayerHelicopter.IsGrounded()` (wheels or a raycast).
+    fn is_grounded(&mut self, _ent: u64) -> bool {
+        unimplemented!("PlayerHelicopter.IsGrounded")
+    }
+    /// `(Dot(up, transform.right), Dot(up, transform.forward))`.
+    fn up_dots(&mut self, _ent: u64) -> (f32, f32) {
+        unimplemented!("tilt")
+    }
+    /// `Dot(up, transform.up)` (`IsFlipped`).
+    fn up_y(&mut self, _ent: u64) -> f32 {
+        unimplemented!("transform.up")
+    }
+    /// `DetermineIfStationary` (a boat's: the body's velocity, else the body asleep; no riders);
+    /// `None`: the `Reserved7` flag stays as it is.
+    fn stationary(&mut self, _ent: u64) -> Option<bool> {
+        None
+    }
+    fn any_mounted(&mut self, _ent: u64) -> bool {
+        unimplemented!("AnyMounted")
+    }
+    /// A submarine's `curSubDepthY` after `UpdateWaterInfo` (water surface over its position).
+    fn sub_depth(&mut self, _ent: u64) -> f32 {
+        unimplemented!("BaseSubmarine.UpdateWaterInfo")
+    }
+    /// `GetTorpedoContainer()?.inventory.HasAmmo(TORPEDO)`; `None`: no container.
+    fn torpedo_ammo(&mut self, _ent: u64) -> Option<bool> {
+        None
+    }
+    /// `buoyancy.submergedFraction > 0.85`; `None`: `Reserved9` stays as it is.
+    fn boat_submerged(&mut self, _ent: u64) -> Option<bool> {
+        None
+    }
+    /// `BaseVehicle.RecentlyPushed` (a push within 1 s).
+    fn recently_pushed(&mut self, _ent: u64) -> bool {
+        false
+    }
+    /// `TOD_Sky.Instance.IsNight`
+    fn is_night(&mut self) -> bool {
+        unimplemented!("TOD_Sky.IsNight")
+    }
+    /// `GetFlares()`'s net id.
+    fn flares_of(&mut self, _ent: u64) -> Option<u64> {
+        None
+    }
+    /// `GetFlares().TryFireFlare()`
+    fn try_fire_flare(&mut self, _ent: u64) -> bool {
+        unimplemented!("HelicopterFlares.TryFireFlare")
+    }
+    /// `ClientRPC(RpcTarget.Player(name, player))`.
+    fn client_rpc_player(&mut self, ent: u64, name: &'static str, player: u64) {
+        let _ = (ent, name, player);
+        unimplemented!("ClientRPC(Player)")
+    }
+    /// `GetDriver()`'s net id.
+    fn driver(&mut self, _ent: u64) -> Option<u64> {
+        None
+    }
+    /// `BasePlayer.InSafeZone()`
+    fn in_safe_zone(&mut self, _player: u64) -> bool {
+        false
+    }
+    /// A submarine's `TryFireProjectile(torpedo storage, TORPEDO, torpedoFiringPoint, …, 1, minSpeed)`.
+    fn fire_torpedo(&mut self, _ent: u64, _driver: u64, _min_speed: f32) -> bool {
+        unimplemented!("BaseMountable.TryFireProjectile")
+    }
+    /// `BasePlayer.MarkHostileFor()` (default 60 s).
+    fn mark_hostile(&mut self, _player: u64) {}
+    /// `ClientRPC(RpcTarget.NetworkGroup(name), (sbyte)arg)`.
+    fn client_rpc_sbyte(&mut self, _ent: u64, _name: &'static str, _arg: i8) {}
+    /// A `FlagsUpdateScope` opened at `old` (nested scopes may have dispatched since): sets `on`,
+    /// clears `off`, then `OnFlagsChanged(old, now)` and a network update when they differ.
+    fn flags_scope(&mut self, v: &mut Vehicle, old: i32, on: i32, off: i32);
+    /// A train's track speed the engine pins (the world check's dumps, a replay's body); `None`:
+    /// [`crate::complete_train`] integrates it.
+    fn pinned_track_speed(&mut self, _ent: u64) -> Option<f32> {
+        None
+    }
+    /// `transform.localEulerAngles.x` (the pose follows the spline: physics side).
+    fn pitch(&mut self, _ent: u64) -> f32 {
+        unimplemented!("transform.localEulerAngles")
+    }
+    /// `CompleteTrain.IsAllAsleep` (the bodies' sleep); `None`: the model's own.
+    fn train_asleep(&mut self, _ent: u64) -> Option<bool> {
+        None
+    }
+    /// `CompleteTrain.HasAnyCollisions` (the collision triggers' contents).
+    fn train_colliding(&mut self, _ent: u64) -> bool {
+        false
+    }
+    /// `CompleteTrain.ApplyCollisionsToTrackSpeed` (trigger contents, other bodies).
+    fn train_collisions(&mut self, _ent: u64, track_speed: f32) -> f32 {
+        track_speed
+    }
+    /// `CompleteTrain.CheckLinedUpToUnload` (`CoalingTower`): the lined-up car's index or -1.
+    fn train_lined_up(&mut self, _ent: u64) -> i32 {
+        -1
+    }
+    /// `TrainCar.FrontTrainCarTick` (moves the wheels along the spline).
+    fn train_move(&mut self, _ent: u64, _selection: i32, _dt: f32) {}
+    /// `CompleteTrain.AnyPlayersOnTrain` (mounted, or in a car's platform `TriggerParent`).
+    fn any_players_on_train(&mut self, ent: u64) -> bool {
+        self.any_mounted(ent)
+    }
+    /// `TrainTrackSpline.HasValidHazardWithin` from the front wheels (the spline walk).
+    fn train_hazard(&mut self, _ent: u64, _max_dist: f32, _track_speed: f32) -> bool {
+        false
+    }
 }
 
 /// A port fn's return as the probe records it (`None`: void).
@@ -53,9 +173,21 @@ impl Ret for bool {
     }
 }
 
+impl Ret for Option<bool> {
+    fn ret(&self) -> Option<Value> {
+        self.map(Value::Bool)
+    }
+}
+
 impl Ret for i32 {
     fn ret(&self) -> Option<Value> {
         Some(Value::from(*self))
+    }
+}
+
+impl Ret for Option<f32> {
+    fn ret(&self) -> Option<Value> {
+        self.map(rsf_vectors::format::f32_val)
     }
 }
 

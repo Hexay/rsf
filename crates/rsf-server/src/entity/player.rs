@@ -123,8 +123,8 @@ impl Player {
 }
 
 /// port: BasePlayer.IsGod — an admin or developer, connected, whose client info has
-/// `global.god` on (ClientReady's info, `BasePlayer.SetGod`'s "1"/"0"; ToBool [inferred: "1" or
-/// "true" in any case]).
+/// `global.god` on (ClientReady's info; `Connection.info.GetBool` = `bool.TryParse`: "true" in
+/// any case, whitespace trimmed — `ServerSetGod`'s "1" reads false).
 #[crate::probe::hit]
 pub fn is_god(world: &World, e: Entity) -> bool {
     let Some(p) = world.get::<Player>(e) else {
@@ -136,7 +136,7 @@ pub fn is_god(world: &World, e: Entity) -> bool {
     p.owner
         .and_then(|c| crate::conn::connection(world, c))
         .and_then(|c| c.info.get("global.god"))
-        .is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+        .is_some_and(|v| v.trim().eq_ignore_ascii_case("true"))
 }
 
 /// `BaseNetworkable.networkRange` for players.

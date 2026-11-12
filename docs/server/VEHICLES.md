@@ -204,7 +204,8 @@ vanilla's `Spawn` sets once its template children exist (`children::spawn_filter
 `spawned::link`): `baseVehicle.mountPoints` (disk only; each mount point's seat by prefab, in
 spawn order), `vehicleModule.socketIndex` −1 for an unattached module, `simpleUID` (the
 `VehicleModuleStorage` storage unit), `camperModule` (locker, bbq, storage). A module's
-`baseCombat.health` starts at its item condition (`combat::hurt::start_health`). A loaded vehicle
+`baseCombat.health` starts at its item condition: `SetUpModule` (`modular_car::set_up_module`)
+overrides the template child's saved health (the truth run's own roll). A loaded vehicle
 keeps its record. Not modelled: whether `storageUnitPoint` is active (an unattached fuel tank's
 vanilla `simpleUID` can be 0).
 
@@ -216,6 +217,11 @@ the probe records (tools/replay `decay_ticks.rs`). A car's modules each take the
 `MaxHealth` (item condition) / `modularcar.outsidedecayminutes`, × 0.1 inside; a balloon (dormant
 record) `MaxHealth / hotairballoon.outsidedecayminutes` outside or fully inflated, no protection.
 Not modelled: a dead car's decay (no `IsOutside` call), the inflated balloon's push.
+`Bike.BikeDecay` (`MaxHealth / 1440` outside, none inside), `PlayerHelicopter.DecayTick` (`/480`
+outside, `/2880` inside) and `BaseBoat.WaterVehicleDecay` (rowboat, RHIB, submarine: `/180`
+outside, none inside, past 12 m of ocean depth the `deepwaterdecayminutes` rate; depth = ocean over
+terrain, no waves) on the same records, as `Hurt(Decay, this, useProtection: false)`. A decay run
+that makes no `IsOutside` call (a boat with `preventDecayIndoors` off) is not recorded.
 `BaseSiegeWeapon.DecayTick` the same way (past 5 min unused): `MaxHealth / 600`, × 0.1 inside
 (`vehicle::siege_tower`). `SiegeTower.Hurt` passes its scaled `HitInfo` to each drawbridge door
 (`ProtectedHurt`), a door's hit goes to the tower. Gotcha: decay zeroed by the door's protection
@@ -228,7 +234,12 @@ The amount is physics (`ProcessCollision` impulses, `OnHurtTriggerOccupant`): Cl
 each `DoCollisionDamage` (clock `car_damage`: vehicle, hitEntity, damage), RandTap the draws of
 `EngineStorage.OnModuleDamaged` / `ModularCar.PropagateDamageToModules`. From there it is ported:
 module split and propagation, module Hurt, engine-part wear (hunt-16: the v8 engine parts' condition
-in 7 windows). Captures before 2026-11-11 have no records: those parts stay as loaded.
+in 7 windows). Captures before 2026-11-11 have no records: those parts stay as loaded. An attack on
+a car's module (`melee::on_attacked` → `car_damage::on_attacked`) takes the same module chain; a
+module never dies (its `Die` is empty) and the car dies once every module is at 0
+(`ModuleReachedZeroHealth`; `OnDied`'s dismounts and lock removal not ported). A bike's riders
+take `Bike.DoCollisionDamage`'s share past `playerDamageThreshold` (driver `(d − t) / 2`,
+passengers half, 9999 past `playerDeathThreshold`; the ragdoll is not ported).
 
 ## Engines and fuel (`engine/`, crate `rsf-vehicle`)
 
@@ -242,16 +253,177 @@ run it (the generic can't be probed: Off → `Reserved1` + `FinishStartingEngine
 `PlayerServerInput` of ModularCar / Bike / Snowmobile (steer, throttle, brake, handbrake, Bike's
 `Reserved6`/`Reserved8` sprint/duck flags, the bell, start on a press), engine requirements and
 `EngineStartFailed`, ModularCar's input getters / RefreshEngineState / TickFuel /
-GetMaxDriveForce, `VehicleModuleEngine` perf fractions and fuel rate. Mono rounds float sums from
-double: the ports compute in f64 and store f32.
+GetMaxDriveForce, `VehicleModuleEngine` perf fractions and fuel rate, `EngineStorage.RefreshLoadoutData`
+(parts → `isUsable`, boosts; part kinds/tiers from truth items.json `ItemModEngineItem`),
+minicopter / scrap heli (`heli.rs`: PilotInput incl. ground control and the flare-failed RPC,
+MeetsEngineRequirements' 1 s input grace, SetDefaultInputState, VehicleFixedUpdate's night flag
+and constant `fuelPerSec` burn, OnFlagsChanged's `lastEngineOnTime`). Mono rounds float sums from
+double: the ports compute in f64 and store f32. Leaves vanilla records (`GetSpeed`,
+`WaterLevel.Test`, `HasDriver`, `IsGrounded`, `TOD_Sky.get_IsNight`, `TryFireFlare`) are probed
+uncapped: a capped second drops the callee from every vector in it.
 
-Server (`engine/`): fuel-powered Bike and Snowmobile only — an `Engine` component (the model) from
-truth `EngineFields`, input from the mounted driver's `serverInput`, fuel burn + `CheckEngineState`
-on the 1/16 s grid in net id order, the `FinishStartingEngine` invoke. HasFuel draws from a
-per-site stream. Gaps: modular cars (need `EngineStorage.RefreshLoadoutData`: parts' `isUsable` and
-boosts), human-powered bikes (`HumanFuelSystem`: calories), Bike bunnyhop; waterlogging tests the
-vehicle's origin (truth has only the `WaterloggedPoint` transform's name — extract its local
-position); throttle/steer in `UpdateClients` still send resting values.
+Server (`engine/`): fuel bikes, snowmobiles, modular cars (`car.rs`: modules' fuel burn in reverse
+order before the car's `CheckEngineState`; seats live on modules, so `HasDriver`, mount flags and
+`allMountPoints` go car → modules; `CheckEnableCentralLocking`'s `Reserved2`), engine storages
+(`storage.rs`: refreshed on any item change by a per-frame poll and by `OnModuleDamaged`; saved as
+`engineStorage`), minicopter / scrap heli (`Reserved4` starting, 5 s; `UpdateNetwork` sets the
+wheels' grounded flags — no body: a spawned heli rests on all wheels — and clears them while
+`SleepWheels` has them off). An `Engine` component holds the model; input from the mounted
+driver's `serverInput`; the 1/16 s grid in net id order, descending; the model's clock is vanilla's
+`Time.time` (`determinism::start::time`). `UpdateClients` sends the live throttle/brake/steer and
+handbrake. A car's health is its chassis item's `condition.max` (`ModularCar.StartHealth`).
+Boats and balloons (`rsf-vehicle` `boat.rs`, no controller): MotorRowboat / RHIB
+`VehicleFixedUpdate` (RHIB gas easing around the base call, BaseBoat's input reset while off,
+BaseVehicle's `Reserved7` scope, the driverless steering drift — vanilla's swapped `Clamp` —
+`SetFlags`, the fuel burn), `EngineToggle` (forced HasFuel; `RPC_EngineToggle` from the driver,
+off in a dry dock; BoatAI's `StartEngine` at SetupInternal and on each tick past 5 s, with
+`DriverHeartbeat`), `HotAirBalloon.FixedUpdate` (a MonoBehaviour: after every mountable). The
+fixed-step order is `AllMountables` from the end (newest first), then balloons. A used-up fuel item
+leaves the tank — `OnFuelAddedRemoved` resets the check — only at the 1 s heartbeat's DoRemoves.
+`SetFlags` is one `SendNetworkUpdate_Flags` scope: an `EntityFlags` message, never a snapshot
+(`Env::set_flags_only`; as a full update it cost 5 regress entries one extra `update(target)` each
+after a mount or push on a boat); `Set` writes at once, so `Reserved2`/`Reserved12` read the new
+`On`; `Reserved8` = `RecentlyPushed` (`push::recently_pushed`). `Reserved7` (`DetermineIfStationary`:
+velocity, riders) and `Reserved9` (`submergedFraction > 0.85`) are physics: kept as they are
+(`Env::stationary`/`boat_submerged` → `None`), pinned in the world check. Boats run in
+replays since 2026-11-12 (`vanilla_time_zero` gives the unsaved `lastHadDriverTime` vanilla's
+`Time.time` 0). A loaded boat's `PostServerLoad` (`boat_load.rs`): `CheckInvalidBoat` after 1 s
+(the saved `fuelStorageID` / `storageid` not live → `ActualDeath` a second later; not in replays:
+a botfarm window's save is a live server's snapshot, and a BoatGroupSpawner RHIB's storages are
+not in it — hurt-fire-s33), a dead one's corpse
+state (`Broken`, `ActualDeath` after `vehicle.boat_corpse_seconds`). Vectors:
+data/vector-probes/boats.toml on data/scenarios/boats.txt (`IsFlipped` unprobed: its calls follow
+the clipping `CheckBox`; the oracle answers upright).
+Submarines (`rsf-vehicle` `sub.rs`; solo and duo, controller with `Reserved1` starting):
+`PlayerServerInput` (up/down, throttle, rudder, fire; a fresh move press starts an engine that is
+off; every input resets `timeSinceLastUsed`), `MeetsEngineRequirements` = AnyMounted,
+`ServerFlagsChanged` (lights `Reserved5` on with `On`), `VehicleFixedUpdate` (BaseVehicle's
+`Reserved7`; nothing while stationary and off; oxygen: refills at the surface, drains below with a
+rider, `oxygenminutes` 10; `CheckEngineState`; the burn `Lerp(idle, max, |throttle|)`; `Reserved6` =
+a torpedo in the torpedo storage; lights off 300 s unused). `curSubDepthY` (water raycast) is the
+engine's: the flat ocean (level 0) over the body, pinned in the world check. `SubmarineUpdate`
+sends the live rudder, packed throttle/`GetUpDownInput` (auto-surface 0.15 past
+`timeUntilAutoSurface`), fuel and oxygen. Torpedo fire (the driver's primary fire, in the water
+and past `reloadTime`: `InSafeZone` only resets the reload — no safe zones here; else
+`TryFireProjectile` at `GetSpeed() + 2`, `MarkHostileFor`, `TorpedoFired`; a fresh press that
+launched nothing tells the driver `TorpedoFireFailed`, at most every 0.5 s) and `LightToggle`
+(the driver's `Reserved5`). The launch (`engine/torpedo.rs`): the storage's last loaded
+torpedo's `ItemModProjectile` prefab via `fire_projectile`, then `UseItem`; a used-up torpedo
+stays listed at 0 until DoRemoves (`removes::queue_loot`), so `HasAmmo`/`Reserved6` still sees
+it. The firing point is truth components.json's `TorpedoFiringPoint` pose (tools/truth
+`VehicleDump`); `TorpedoServerProjectile.InitializeVelocity`'s turn (`fire_projectile.rs`
+`torpedo_inaccuracy`: `Lerp(shallow, deep, InverseLerp(cutoff, cutoff + 2, depth))` degrees about
+up, a `Vector3Ex.GetWithInaccuracy` draw on the server stream; depth under the ocean at rest).
+Gap: the projectile's water steering in flight.
+Not ported: collision damage (`ProcessCollision` impulses), the body's forces. Vectors:
+data/vector-probes/submarine.toml on data/scenarios/submarine.txt (the one collision-damage tick
+dropped from data/vectors: physics; `rsf.torpedo <sub> <n>` loads torpedoes).
+Helicopter collision damage (`heli_damage.rs`): the impact sum is physics, so ClockTap records
+`BaseHelicopter.DelayedImpactDamage`'s `pendingImpactDamage` (and `MaxHealth`) as clock
+`heli_damage`; replays pin it like `car_damage`, and the world check replays it as
+`rsf.heli_impact <tag> <dt bits> <max bits>`. Ported: Hurt(pending × MaxHealth, Explosion, self,
+no protection); `PlayerHelicopter.OnDied` gives riders 1000 Explosion, then the death effects;
+the death pins skip a helicopter already dead (`death::Died`). Gap: a decayed helicopter dies
+through `melee::on_died` (no explosion).
+Gaps: AttackHelicopter (weapons, gunner), human-powered bikes
+(`HumanFuelSystem`), Bike bunnyhop, `ToggleAutoHover`. Waterlogging uses truth components.json's
+`Waterlogged` point (tools/truth `VehicleDump`), else the vehicle's origin. Installed in the shared
+out/truth/26139947 on 2026-11-12 (regress 156/156 on it first); again with `TorpedoFiringPoint`
+and the new terrain.json the same day (regress 164/164 staged; the old file is
+components.json.prev).
+
+## Terrain (`rsf-vehicle` `terrain.rs`; server `engine/ground.rs`)
+
+`VehicleTerrainHandler.FixedUpdate` for bikes, snowmobiles and modular cars: while not stationary,
+every 0.25 s ± a `Random.Range(-0.025, 0.025)` draw (site `VehicleTerrainHandler.DoTerrainCheck`)
+a ray 0.5 m up the vehicle's up and 1.5 m down it (mask 161546241) names the surface: terrain =
+truth terrain.json's splat material at `GetSplatMaxIndex(point)` (tools/truth `WorldDataDump.Terrain`),
+road names `rock`/`concrete`/`gravel`/`metal`/`path` → Road, `snow`/`sand`, `zero friction`;
+no hit → ungrounded. Gap: another collider's PhysicMaterial name is not in the bake (Default),
+and `TreatSnowAsIce` tags are unknown. The snowmobile's `GetModifiedDrag` (on `CarPhysics`'
+0.25 s drag refresh, body awake): off snow/sand/ice and grounded, `prevTerrainModDrag` moves to
+`badTerrainDrag` (truth, 1.5) at 0.33/s; `InSlowMode` (`Reserved8`) once it gets there. The
+damping it sets and `SetTempDrag` (hurt-trigger contacts) are physics.
+
+## Trains (`rsf-vehicle` `train.rs`, `complete_train.rs`; server `engine/train.rs`)
+
+The 1000 map has no surface rails, but its tunnel network does (the spawn population puts two
+workcarts there at t≈64 s); the 2000 world is not needed. Ported (vector-checked,
+data/vector-probes/trains.toml on data/scenarios/trains.txt): `TrainEngine.PlayerServerInput`
+(throttle steps per press and per 0.55 s held, the `SetThrottle` / `SetTrackSelection` RPCs, the
+horn `Reserved8`), `MeetsEngineRequirements` (a driver or a set throttle, and someone aboard:
+mounted or in the platform's `TriggerParent`), `ServerFlagsChanged` (lights `Reserved5` and the
+`CheckForHazards` InvokeRandomized with the engine; off clears `Reserved6`), `CheckForHazards`
+(`HasValidHazardWithin` over `Lerp(40, 325, |speed| × 0.05)`), `PlayerDismounted` (horn off;
+BaseVehicle's `ClearRecentDriver` invoke), `LightToggle`, `VehicleFixedUpdate` (BaseVehicle's
+`Reserved7`, `CompleteTrain.UpdateTick` for one car — forces from pitch and throttle, damping,
+the ±24 clamp, sleep after 10 s still —, the engine check, the burn `Lerp(idle, max, |throttle|)`,
+the sync vars: `FuelAmountSync` / `NumConnectedCarsSync` queue a `PackedSyncVar` through
+`WarmupSyncVars`, `LinedUpToUnloadSync` goes out at once as a `SyncVar` — `engine/train.rs`
+`store_syncs`, `entity::sync_vars::send_now`; the three LE i32s are the saved `syncVars`). Physics stays the engine's: the spline walk (`FrontTrainCarTick`), collisions,
+`IsAllAsleep`; truth has no rigid-body mass or damping, so the server takes the track speed from
+the world check's pins or the body (`Env::pinned_track_speed`); the integration is vector-only.
+Not ported: coupling (a workcart has none), the coaling tower's unload line-up, hazard spline
+walks (pinned `Reserved6`). World check: `task trains:world` (`rsf.spawnat` puts a workcart and its driver on
+the tunnel track; dumps add `t=throttle:holdTime:trackSpeed:selection:fuel:cars:linedUp`).
+
+## World check (`task vehicles:world`)
+
+`tests/vehicle_world.rs` replays vanilla's det run of data/scenarios/vehicles.txt on ours (the
+event_world harness: det clock, draw census, invoke order) and diffs each `rsf.dumpveh` line per
+tag (`[rsf-tap] veh`: flags, fuel, pending fuel, next check, cached HasFuel, throttle, brake,
+health, driver, speed, steer, engines / `h=` heli input). `GetSpeed` is pinned from vanilla's
+dumps. The scenario commands (`rsf.input`, `rsf.fuel`, `rsf.dumpveh`, `rsf.give` into an engine
+slot, `AttemptMount` via `GetIdealMountPointFor`, `EnsureDismounted`) are in
+`engine/scenario.rs`. Capture: the command in the scenario header (`OUT=out/vectors/vehicles`, the
+test's default; `RSF_VEH_WORLD` points elsewhere). The harness runs lockstep's start invokes
+(`start::start_invokes`: the oil rig's puzzle reset spawns three BoatAI RHIBs at f128, the first
+HasFuel drawers), restores the save's balloon, puts the heartbeat on whole start seconds, and
+replays vanilla's collision damage (rand.jsonl `car_damage`) as `rsf.collide <tag+offset> …`
+steps, and its helicopter impacts (`heli_damage`) as `rsf.heli_impact` a frame later
+(`DelayedImpactDamage` is an `Invoke`: LateUpdate, after that frame's dump). 2026-11-12:
+21932/25208 (18701 before fix-vehicles10; needs truth terrain.json). Ported on the way:
+BaseVehicle's `Reserved7` scope for every family, engine on or off (`rsf-vehicle` `base.rs`);
+the heli's `SleepWheels`/`TryWakeWheels` (no wheel flag while stationary) and `IsGrounded`'s
+`cacheGrounded` while stationary; `lastEngineOnTime` = `realtimeSinceStartup` at `ServerInit`;
+the terrain check and the snowmobile's slow mode (§ Terrain). Left, all minicopter (3276 lines):
+- `lastEngineOnTime` (h1 2931, h2 339): `OnFlagsChanged` stamps `Time.time` on any flag change
+  while off, here the wheel flags `UpdateNetwork` sets (vanilla f68, ours f67; f796 vs f799).
+  `UpdateNetwork` is an `InvokeRandomized(0, 0.2, 0.05)`: vanilla's jitter is a `DoTick` draw on
+  the shared stream, ours a vehicle-local cadence (`vehicle::reschedule`). Exact needs: run it as
+  a lockstep invoke (`invoke_handler::invoke_randomized`, `run` → `update::update_clients`) and a
+  vehicles recapture with `RSF_DET_INVOKES` so the census orders the DoTick draws (the current
+  capture has none: its DoTick draws can't be attributed to an entity).
+- h2's wheel flags and `throttle = -1` until f2913: h2 spawns 25 m up and falls; we have no body,
+  so its wheels "rest" from the spawn and `IsGrounded` is true. Exact needs the rigid body
+  (gravity, PhysX `WheelCollider` contact: research/physx-stage14-vehicles.md) or pinned contacts.
+- h1 `Reserved1–3` (12 lines) and roll/pitch f66–69 (4): vanilla's body fell asleep before the
+  first dump (ours wakes it until `Reserved7` is pinned), and after `TryWakeWheels` its wheels
+  report `isGrounded` only after two physics steps (the `SetDefaultInputState` tilt reads it).
+  Exact needs `WheelCollider` contact timing (PhysX vehicle SDK) and the body's sleep threshold
+  (`Rigidbody.sleepThreshold`, PhysX `wakeCounter`); a tap pin of `isGrounded` per wheel would do
+  for the check.
+
+Invoke order: vanilla runs `Invoke` one-shots in
+`InvokeHandler.LateUpdate`, after the Update-phase scenario step and dump, so
+`FinishStartingEngine` runs in a late phase (`Invoke::late`, `schedule::invokes::run_late_invokes`,
+before `invoke_handler::late_update`); `CheckInvalidBoat` / `BoatActualDeath` too (both are
+`Invoke`s, and `InvokeHandlerBase.LateUpdate` is `DoTick`'s only caller). `ServerMgr.DoHeartbeat`
+(an `InvokeRepeating`: DoRemoves) runs after FixedUpdate, before `ServerMgr.Update`
+(`item::removes::heartbeat_slot` in Inbound after the invokes, lockstep only; a used-up fuel
+item's `OnFuelAddedRemoved` landed one dump late from Housekeeping, where window replays keep it).
+
+Boats: data/scenarios/boats.txt (flat sea via `weather.ocean_scale 0`, a rowboat and a RHIB
+spawned at the surface off the south beach, driven, toggled, left to drift and cut out; dumps
+add `b=steering:gasPedal:lastHadDriverTime:targetGasPedal`; `Reserved7`/`Reserved9` pinned from
+the next dump), `task boats:world`: 6674/6674 (2026-11-12).
+
+Submarine: data/scenarios/submarine.txt (a solo sub over ~23 m of flat sea: a start without fuel,
+fuelled, started, a dive into the seabed, surfacing, reverse, the driver leaves); dumps add
+`s=_throttle:_upDown:_rudder:_oxygen:curSubDepthY:timeSinceLastUsed`; depth and `Reserved7` pinned
+from the next dump, its collision damage (health drops) replayed as `rsf.collide sb sb`. `task
+sub:world`: 3137/3137 (2026-11-12, with two torpedo launches, a failed press and the light
+toggled twice). `task trains:world`: 1937/1937 (§ Trains).
 
 Physics boundary (kept pinned): WheelCollider / `CarPhysics` drive forces, rigid bodies, buoyancy,
 `ProcessCollision` impulses, `GetSpeed` (the pinned track's velocity on forward). Porting the

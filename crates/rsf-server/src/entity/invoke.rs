@@ -55,12 +55,21 @@ pub enum Invoke {
     Event(crate::events::Timer),
     /// `VehicleEngineController.FinishStartingEngine` (`vehicle::engine`)
     FinishStartingEngine,
+    /// `MotorRowboat.CheckInvalidBoat` / `ActualDeath` (`vehicle::boat_load`)
+    CheckInvalidBoat,
+    BoatActualDeath,
 }
 
 impl Invoke {
     /// Callers that guard with `IsInvoking` / a pending flag keep the first call.
     fn keeps_first(self) -> bool {
         matches!(self, Self::UpdateNetworkStage | Self::SendItemUpdate)
+    }
+
+    /// Run in `InvokeHandler.LateUpdate`'s slot (`schedule::invokes::run_late_invokes`), after the
+    /// frame's Update work, as vanilla's are; the rest still run early in the frame.
+    pub fn late(self) -> bool {
+        matches!(self, Self::FinishStartingEngine | Self::CheckInvalidBoat | Self::BoatActualDeath)
     }
 }
 
@@ -92,18 +101,18 @@ pub fn due_at(world: &World, e: Entity, kind: Invoke) -> Option<f32> {
     world.get::<Invokes>(e)?.0.iter().find(|(_, k)| *k == kind).map(|(at, _)| *at)
 }
 
-/// Takes every invoke due at `now`: `(net id, due time, entity, kind)` in entity-id then time
-/// order.
-pub fn take_due(world: &mut World) -> Vec<(u64, f32, Entity, Invoke)> {
+/// Takes every invoke due at `now` whose [`Invoke::late`] is `late`: `(net id, due time, entity,
+/// kind)` in entity-id then time order.
+pub fn take_due(world: &mut World, late: bool) -> Vec<(u64, f32, Entity, Invoke)> {
     let now = world.resource::<SimTime>().seconds();
     let mut due = Vec::new();
     with_query::<(Entity, &super::Networkable, &mut Invokes), (), _>(world, |q, world| {
         for (e, net, mut inv) in q.iter_mut(world) {
-            if inv.0.iter().all(|&(at, _)| at > now) {
+            if inv.0.iter().all(|&(at, kind)| at > now || kind.late() != late) {
                 continue;
             }
             inv.0.retain(|&(at, kind)| {
-                let fire = at <= now;
+                let fire = at <= now && kind.late() == late;
                 if fire {
                     due.push((net.id.0, at, e, kind));
                 }

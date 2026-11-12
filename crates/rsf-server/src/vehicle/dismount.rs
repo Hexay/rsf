@@ -94,6 +94,7 @@ fn leave_seat(world: &mut World, player: Entity, seat: Entity) {
         s.remove::<Rider>();
     }
     super::ballista::on_dismounted(world, seat);
+    super::engine::player_dismounted(world, seat);
 }
 
 /// port: BasePlayer.StartSleeping's `EnsureDismounted` (a disconnect) — off a seat that does not
@@ -183,14 +184,12 @@ pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: 
     }
     move_position(world, player, res);
     send_network_update_immediate(world, player);
-    if let (Some(conn), Some(id)) = (
-        world.get::<Player>(player).and_then(|p| p.owner),
-        world.get::<Networkable>(player).map(|n| n.id),
-    ) {
+    if let (Some(conn), Some(id)) = (world.get::<Player>(player).and_then(|p| p.owner), world.get::<Networkable>(player).map(|n| n.id)) {
         client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, FORCE_POSITION_TO, vector_arg(res));
         let reset = world.resource::<StringPool>().get("ForceResetRotation");
         rpc_to_group(world, player, reset, Vec::new());
     }
+    // a bot without a connection still leaves the vehicle's flags right
     update_mount_flags(world, seat);
     world.entity_mut(seat).insert(NetworkDirty);
 }

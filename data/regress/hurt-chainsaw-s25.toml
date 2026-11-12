@@ -74,6 +74,8 @@ absent = [
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc moveitem extra spawn vending_mapmarker @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc playerattack extra destroy bear @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "ConsoleCommand missing destroy chicken @ -: AntiHack EyeHack: Distance (firecrackers.entity on attack with #.#m > #m)",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
@@ -107,4 +109,7 @@ causes = [
     "rpc server_togglebroadcasting missing destroy confetticannon.deployed @ megaphone.weapon: -",
     "rpc sv_requestfile missing destroy confetticannon.deployed @ tool_camera: -",
 ]
-accepted = ["inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each — let through: state≠ 148>147"]
+accepted = [
+    "inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each — let through: state≠ 148>147",
+    "back on pins (live animals there had no gen2_state records): a pinned chicken gets two extra destroys (pin gap, cause not found), as before the live flag (pinned ceiling 32) — let through: differ 32>31; cause back: ConsoleCommand extra destroy chicken @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity); cause back: rpc reload extra destroy chicken @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+]

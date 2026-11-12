@@ -90,14 +90,16 @@ pub fn weapon_is(world: &World, info: &HitInfo, type_name: &str) -> bool {
         .is_some_and(|p| p.is(type_name))
 }
 
-/// port: BaseVehicleModule.MaxHealth — its item's `condition.max`; None for other entities.
+/// port: BaseVehicleModule.MaxHealth / ModularCar.MaxHealth — the associated item's `condition.max`
+/// (a module's item, a car's chassis); None for other entities.
 #[crate::probe::hit]
-fn vehicle_module_max_health(world: &World, prefab_id: u32) -> Option<f32> {
-    world
-        .get_resource::<crate::truth::ItemDefinitions>()?
-        .iter()
-        .find(|d| d.vehicle_module == Some(prefab_id))
-        .and_then(|d| d.max_condition)
+pub(crate) fn vehicle_module_max_health(world: &World, prefab_id: u32) -> Option<f32> {
+    let defs = world.get_resource::<crate::truth::ItemDefinitions>()?;
+    let chassis = world.resource::<Prefabs>().get(prefab_id).filter(|p| p.is("ModularCar")).and_then(|p| p.fields.repair_item.as_deref());
+    match chassis {
+        Some(name) => defs.by_name(name.strip_prefix("item:").unwrap_or(name)).map(|d| d.condition_max).filter(|&m| m > 0.0),
+        None => defs.iter().find(|d| d.vehicle_module == Some(prefab_id)).and_then(|d| d.max_condition),
+    }
 }
 
 /// port: BaseCombatEntity.Load + PostServerLoad — the saved health (clamped to `MaxHealth`: the
@@ -132,10 +134,11 @@ pub fn server_init(world: &mut World, e: Entity) {
     });
 }
 
-/// port: BaseCombatEntity.StartHealth — a vehicle module's is its item condition (`BaseVehicleModule`).
+/// port: BaseCombatEntity.StartHealth — a vehicle module's is its item condition (`BaseVehicleModule`),
+/// a car's its chassis item's (`ModularCar.StartHealth`).
 #[crate::probe::hit]
 pub fn start_health(world: &World, prefab_id: u32, info: &crate::truth::PrefabInfo) -> f32 {
-    let module = info.is("BaseVehicleModule").then(|| vehicle_module_max_health(world, prefab_id)).flatten();
+    let module = (info.is("BaseVehicleModule") || info.is("ModularCar")).then(|| vehicle_module_max_health(world, prefab_id)).flatten();
     module.unwrap_or(info.start_health.unwrap_or_default())
 }
 

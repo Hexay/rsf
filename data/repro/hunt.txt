@@ -1,0 +1,13 @@
+# botfarm repro script (docs/net/REPRO.md): shoot the bigmap animal group near the rally dead,
+# for death clips (State_Dead), flee on low health and sight of an armed player
+# (docs/server/AI.md § Trace). `template hunt` empties revolver magazines (reloading) into the
+# nearest stag/boar/polar bear/bear the client knows until it is gone.
+god
+teleport 160 -120
+wait 3000
+template hunt
+wait 2000
+template hunt
+wait 2000
+template hunt
+wait 20000

@@ -243,6 +243,11 @@ absent = [
     "rpc sv_requestfile missing effect decal_bullet_flesh_exit_01 @ wallpaper.tool.entity: -",
     "rpc sv_requestfile missing effect decal_bullet_flesh_exit_01 @ waterbucket.entity: -",
     "rpc removeselfauthorize missing rpc client_receiveaimdir @ industrial_autoturret_deployed: -",
+    "ConsoleCommand extra destroy bear @ -: -",
+    "ConsoleCommand extra destroy bear @ -: bite # → #: target not spawned",
+    "ConsoleCommand extra destroy bear @ -: player hurt: # type # health #.# [player #]",
+    "rpc broadcastsignalfromclient missing destroy bear @ building_planner.entity: -",
+    "rpc server_requestdata missing destroy bear @ spookyspeaker: -",
 ]
 causes = [
     "ConsoleCommand extra destroy spray.decal @ -: bite # → #: target not spawned",
@@ -417,4 +422,5 @@ accepted = [
     "one ForcePositionToParentOffset action moves; no terrain kill in the window, terrain checks now on vanilla slice frames — let through: differ 208>207",
     "found-condition roll back (PopulateLoot per-site stream re-aligned to vanilla: more pinned PopulateLoot/SpawnIntoContainer calls, first mismatch later or closer in time) — let through: differ 188>187",
     "found-condition roll, PopulateLoot stream re-aligned to vanilla [fix-turret2] — let through: differ 188>187; cause back: ConsoleCommand missing rpc updateitem @ -: -",
+    "fix-ai5: rsf.ai.live now also drives the 20 animals spawned inside the window (puppet::release), which wander unlike vanilla's (no gen2_state in this capture) — let through: differ 192>188 — let through: differ 192>188",
 ]

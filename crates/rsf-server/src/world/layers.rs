@@ -228,6 +228,12 @@ impl SplatMap {
         result
     }
 
+    /// port: TerrainSplatMap.GetSplatMaxIndex(float,float,int)
+    #[crate::probe::hit]
+    pub fn max_index(&self, norm_x: f32, norm_z: f32, mask: i32) -> usize {
+        self.max_index_at(index(self.res, norm_x), index(self.res, norm_z), mask)
+    }
+
     /// port: TerrainSplatMap.GetSplatMaxType(float,float,int)
     #[crate::probe::hit]
     pub fn max_type(&self, norm_x: f32, norm_z: f32, mask: i32) -> i32 {
@@ -267,5 +273,14 @@ impl TerrainLayers {
     #[crate::probe::hit]
     pub fn normalize(&self, v: f32) -> f32 {
         (v + self.size * 0.5) / self.size
+    }
+
+    /// port: WaterLevel.GetWaterLevel(pos, waves: false) — the water map, raised to the ocean at
+    /// rest over Ocean | Oceanside (topology mask 384).
+    #[crate::probe::hit]
+    pub fn water_level(&self, x: f32, z: f32) -> f32 {
+        let level = self.water.as_ref().map_or(super::height::TERRAIN_Y, |m| m.water_height(x, z));
+        let ocean = self.topology.topology(self.normalize(x), self.normalize(z)) & 384 != 0;
+        if level < 0.0 && ocean { level.max(0.0) } else { level }
     }
 }

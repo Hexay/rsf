@@ -36,9 +36,32 @@ pub fn kind_of(ty: &str) -> Option<Kind> {
         "ModularCar" => Some(Kind::ModularCar),
         "Bike" => Some(Kind::Bike),
         "Snowmobile" => Some(Kind::Snowmobile),
+        "Minicopter" | "ScrapTransportHelicopter" => Some(Kind::Heli),
+        "MotorRowboat" => Some(Kind::Rowboat),
+        "RHIB" => Some(Kind::Rhib),
+        "BaseSubmarine" | "SubmarineDuo" => Some(Kind::Submarine),
+        "TrainEngine" => Some(Kind::Train),
         _ => None,
     }
 }
+
+/// The player's seat hangs under vehicle `ent` (its parent chain).
+pub fn seat_of_vehicle(v: &rsf_vectors::Vector, player: u64, ent: u64) -> bool {
+    let mut id = v.pre.node(player).and_then(|p| i64_of(p, "mounted.uid")).unwrap_or(0) as u64;
+    for _ in 0..4 {
+        if id == ent {
+            return true;
+        }
+        id = match v.pre.node(id).and_then(|n| i64_of(n, "parentEntity.uid")) {
+            Some(p) if p != 0 => p as u64,
+            _ => return false,
+        };
+    }
+    false
+}
+
+/// A boat's `EntityFuelSystem` field prefix (others': `engineController.FuelSystem.`).
+pub const BOAT_FUEL: &str = "fuelSystem.";
 
 /// An `EntityFuelSystem`'s fields under `prefix` (`engineController.FuelSystem.` on its owner, ``
 /// on the system itself).
@@ -52,7 +75,7 @@ pub fn fuel_of(n: &Node, prefix: &str) -> Result<FuelSystem, String> {
     })
 }
 
-fn engine_module(n: &Node) -> Option<EngineModule> {
+pub fn engine_module(n: &Node) -> Option<EngineModule> {
     Some(EngineModule {
         id: n.id?,
         kw: i64_of(n, "engine.engineKW")? as i32,
@@ -65,6 +88,18 @@ fn engine_module(n: &Node) -> Option<EngineModule> {
         perf_fuel_economy: f32_of(n, "PerformanceFractionFuelEconomy")?,
         perf_overall: f32_of(n, "OverallPerformanceFraction")?,
     })
+}
+
+/// An engine module's performance fields as the probe records them.
+pub fn module_fields(e: &EngineModule) -> serde_json::Map<String, Value> {
+    let f = rsf_vectors::format::f32_val;
+    let mut m = serde_json::Map::new();
+    m.insert("IsUsable".into(), Value::Bool(e.is_usable));
+    m.insert("PerformanceFractionAcceleration".into(), f(e.perf_acceleration));
+    m.insert("PerformanceFractionTopSpeed".into(), f(e.perf_top_speed));
+    m.insert("PerformanceFractionFuelEconomy".into(), f(e.perf_fuel_economy));
+    m.insert("OverallPerformanceFraction".into(), f(e.perf_overall));
+    m
 }
 
 fn parts(n: &Node) -> Option<EngineParts> {
@@ -118,6 +153,17 @@ fn engine_state(i: i64) -> EngineState {
 /// A vehicle node (`ModularCar`, `Bike`, `Snowmobile`) of `snap`.
 pub fn vehicle_of(snap: &Snap, n: &Node) -> Result<Vehicle, String> {
     let kind = kind_of(&n.ty).ok_or_else(|| format!("{} is not a ported vehicle", n.ty))?;
+    if matches!(kind, Kind::Rowboat | Kind::Rhib) {
+        return Ok(Vehicle {
+            id: n.id.ok_or("vehicle node id")?,
+            kind,
+            flags: i64_of(n, "flags").unwrap_or(0) as i32,
+            dead: i64_of(n, "lifestate").unwrap_or(0) != 0,
+            fuel: fuel_of(n, BOAT_FUEL)?,
+            boat: super::boat::boat_of(n)?,
+            ..Default::default()
+        });
+    }
     let mut v = Vehicle {
         id: n.id.ok_or("vehicle node id")?,
         kind,
@@ -140,6 +186,9 @@ pub fn vehicle_of(snap: &Snap, n: &Node) -> Result<Vehicle, String> {
                 last_set_engine_state: engine_state(i64_of(n, "lastSetEngineState").ok_or("lastSetEngineState")?),
             };
         }
+        Kind::Heli => v.heli = heli(n)?,
+        Kind::Submarine => v.sub = super::sub::sub_of(n)?,
+        Kind::Train => v.train = super::train::train_of(n)?,
         _ => {
             v.ride = Ride {
                 steer: f32_of(n, "_steer").ok_or("_steer")?,
@@ -154,6 +203,43 @@ pub fn vehicle_of(snap: &Snap, n: &Node) -> Result<Vehicle, String> {
         }
     }
     Ok(v)
+}
+
+pub const HELI_INPUT: [&str; 4] = ["currentInputState.throttle", "currentInputState.roll", "currentInputState.yaw", "currentInputState.pitch"];
+pub const HELI_CACHED: [&str; 3] = ["cachedRoll", "cachedYaw", "cachedPitch"];
+
+fn heli(n: &Node) -> Result<crate::heli::Heli, String> {
+    let f = |k: &str| f32_of(n, k).ok_or_else(|| format!("{k} not recorded"));
+    Ok(crate::heli::Heli {
+        throttle: f(HELI_INPUT[0])?,
+        roll: f(HELI_INPUT[1])?,
+        yaw: f(HELI_INPUT[2])?,
+        pitch: f(HELI_INPUT[3])?,
+        ground_control: bool_of(n, "currentInputState.groundControl").ok_or("groundControl")?,
+        cached: [f(HELI_CACHED[0])?, f(HELI_CACHED[1])?, f(HELI_CACHED[2])?],
+        last_player_input_time: f("lastPlayerInputTime")?,
+        last_engine_on_time: f("lastEngineOnTime")?,
+        auto_hover: bool_of(n, "autoHover").ok_or("autoHover")?,
+        fuel_per_sec: f("fuelPerSec")?,
+        flares: true,
+        failed_flare_rpc: f32_of(n, "timeSinceFailedFlareRPC").unwrap_or(0.0),
+        cache_grounded: bool_of(n, "cacheGrounded").unwrap_or(false),
+        last_push: f("timeSinceLastPush")?,
+        wheels_asleep: false,
+    })
+}
+
+pub fn heli_fields(v: &Vehicle) -> Vec<(&'static str, Value)> {
+    let h = &v.heli;
+    let f = rsf_vectors::format::f32_val;
+    let mut out: Vec<(&'static str, Value)> = HELI_INPUT.iter().zip([h.throttle, h.roll, h.yaw, h.pitch]).map(|(k, x)| (*k, f(x))).collect();
+    out.extend(HELI_CACHED.iter().zip(h.cached).map(|(k, x)| (*k, f(x))));
+    out.push(("currentInputState.groundControl", Value::Bool(h.ground_control)));
+    out.push(("lastPlayerInputTime", f(h.last_player_input_time)));
+    out.push(("lastEngineOnTime", f(h.last_engine_on_time)));
+    out.push(("timeSinceFailedFlareRPC", f(h.failed_flare_rpc)));
+    out.push(("cacheGrounded", Value::Bool(h.cache_grounded)));
+    out
 }
 
 pub fn seat_inputs_fields(v: &Vehicle) -> Vec<(&'static str, Value)> {

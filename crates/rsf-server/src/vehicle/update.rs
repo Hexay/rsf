@@ -1,6 +1,8 @@
-//! The per-vehicle `UpdateClients` RPCs. Driving inputs, wheel speeds and joint angles come from
-//! rigidbody physics we do not run: at rest they are vanilla's resting values (no throttle or
-//! steer, still wheels, the ram's closed door at 90°); fuel and time are ours.
+//! The per-vehicle `UpdateClients` RPCs. Throttle, brake, a snowmobile's steer input and a car's
+//! handbrake come from the engine model (`engine::driving_inputs`; a vehicle without one sends
+//! them at rest); wheel speeds, steer angles and joint angles come from rigidbody physics we do
+//! not run: vanilla's resting values (still wheels, the ram's closed door at 90°); fuel and time
+//! are ours.
 
 use bevy_ecs::prelude::*;
 
@@ -70,6 +72,17 @@ fn any_mounted(world: &mut World, vehicle: Entity) -> bool {
     super::seats_of(world, vehicle).into_iter().any(|s| super::mount::mounted_on(world, s).is_some())
 }
 
+/// `(byte)((throttle + 1) * 7) + ((byte)(brake * 15) << 4)` from the engine model, at rest
+/// without one; with the steer input and handbrake.
+fn inputs(world: &mut World, e: Entity) -> (u8, f32, bool) {
+    let Some(([throttle, brake, steer], handbrake)) = super::engine::driving_inputs(world, e) else {
+        return (THROTTLE_AND_BRAKE_IDLE, 0.0, false);
+    };
+    let t = ((f64::from(throttle) + 1.0) * 7.0) as u8;
+    let b = (f64::from(brake) * 15.0) as u8;
+    (t.wrapping_add(b << 4), steer, handbrake)
+}
+
 /// The horse's `currentStamina` / `currentMaxStamina` as restored (field defaults 10).
 fn horse_stamina(world: &World, e: Entity) -> (f32, f32) {
     world
@@ -85,17 +98,33 @@ fn horse_stamina(world: &World, e: Entity) -> (f32, f32) {
 #[crate::probe::hit]
 pub fn update_clients(world: &mut World, e: Entity) {
     let Some(kind) = world.get::<Vehicle>(e).map(|v| v.kind) else { return };
+    // port: PlayerHelicopter.UpdateNetwork — the body is not simulated: a heli we spawned rests on
+    // all wheels; a save-restored one keeps its saved wheel flags (vanilla's resting contacts are
+    // physics: a front wheel only); none while `SleepWheels` has them off; a network update with
+    // a driver, else only on a flag change
+    if kind == Kind::PlayerHelicopter {
+        let mut changed = false;
+        let asleep = world.get::<super::engine::Engine>(e).is_some_and(|en| en.0.heli.wheels_asleep);
+        if asleep || world.get::<crate::entity::Networkable>(e).is_some_and(|n| n.creation_frame != 0) {
+            for f in [crate::base::flags::RESERVED1, crate::base::flags::RESERVED2, crate::base::flags::RESERVED3] {
+                changed |= crate::base::flags::set_local(world, e, f, !asleep);
+            }
+        }
+        if changed {
+            let new = crate::base::flags::get(world, e);
+            super::engine::on_flags_changed(world, e, new);
+        }
+        if changed || super::engine::car::has_driver(world, e) {
+            world.entity_mut(e).insert(crate::entity::NetworkDirty);
+        }
+        return;
+    }
     let sends = match kind {
         Kind::BatteringRam => true,
         Kind::Horse => any_mounted(world, e),
-        _ => super::has_driver(world, e),
+        _ => super::engine::car::has_driver(world, e),
     };
     if !sends {
-        return;
-    }
-    // port: PlayerHelicopter.UpdateNetwork — the wheels' grounded flags are physics.
-    if kind == Kind::PlayerHelicopter {
-        world.entity_mut(e).insert(crate::entity::NetworkDirty);
         return;
     }
     let t = network_time(world);
@@ -107,7 +136,7 @@ pub fn update_clients(world: &mut World, e: Entity) {
         }
         Kind::Bike { sidecar, sprint } => {
             let fuel = if sprint { 1.0 } else { (fuel_amount(world, e) as f32 / 100.0).clamp(0.0, 1.0) };
-            let a = Args(Vec::new()).f(t).f(0.0).b(THROTTLE_AND_BRAKE_IDLE).f(0.0).f(fuel);
+            let a = Args(Vec::new()).f(t).f(0.0).b(inputs(world, e).0).f(0.0).f(fuel);
             match (sidecar, sprint) {
                 (true, _) => ("BikeUpdateSC", a.f(0.0)),
                 (false, true) => ("BikeUpdateSP", a.f(1.0)),
@@ -116,15 +145,19 @@ pub fn update_clients(world: &mut World, e: Entity) {
         }
         Kind::Snowmobile => {
             let fuel = fuel_fraction(world, e);
-            ("SnowmobileUpdate", Args(Vec::new()).f(0.0).b(THROTTLE_AND_BRAKE_IDLE).f(0.0).f(fuel))
+            let (tb, steer, _) = inputs(world, e);
+            ("SnowmobileUpdate", Args(Vec::new()).f(steer).b(tb).f(0.0).f(fuel))
         }
         Kind::Submarine => {
             let fuel = fuel_amount(world, e);
-            ("SubmarineUpdate", Args(Vec::new()).f(0.0).b(THROTTLE_AND_BRAKE_IDLE | (7 << 4)).i(fuel).f(1.0))
+            let [rudder, throttle, up_down, oxygen] = super::engine::sub_inputs(world, e).unwrap_or([0.0, 0.0, 0.0, 1.0]);
+            let byte = |x: f32| ((f64::from(x) + 1.0) * 7.0) as u8;
+            ("SubmarineUpdate", Args(Vec::new()).f(rudder).b(byte(throttle).wrapping_add(byte(up_down) << 4)).i(fuel).f(oxygen))
         }
         Kind::ModularCar => {
             let fuel = (fuel_fraction(world, e) * 255.0) as u8;
-            ("ModularCarUpdate", Args(Vec::new()).f(0.0).b(THROTTLE_AND_BRAKE_IDLE).f(0.0).b(fuel).bool(false))
+            let (tb, _, handbrake) = inputs(world, e);
+            ("ModularCarUpdate", Args(Vec::new()).f(0.0).b(tb).f(0.0).b(fuel).bool(handbrake))
         }
         Kind::DiverPropulsion => ("CL_UpdateCosmetics", Args(Vec::new()).i(pack_neutral_inputs())),
         Kind::Horse => {

@@ -6,7 +6,8 @@ use bevy_ecs::prelude::*;
 use rsf_ai::agent::tick::Frame;
 use rsf_ai::animal::{Kind, Leaf, basic};
 use rsf_ai::fsm::{self, Status};
-use rsf_ai::rng::UnityRandom;
+use rsf_ai::math;
+use rsf_ai::senses::{Facts, Stance};
 use rsf_nav::NavMesh;
 
 use super::{Ai, Brain, Excl, Parts};
@@ -17,6 +18,7 @@ use crate::entity::regroup::grid_group;
 use crate::entity::rpc::rpc_to_group;
 use crate::entity::{Networkable, Transform, colliders};
 use crate::math::Vec3;
+use crate::rand::lend::{Lent, give_back, lend};
 use crate::sim::SimTime;
 use crate::truth::{Prefabs, StringPool};
 use crate::world::layers::TerrainLayers;
@@ -25,14 +27,28 @@ pub struct Host {
     pub(super) parts: Parts,
     pub(super) nav: Option<NavMesh>,
     pub(super) layers: Option<TerrainLayers>,
-    pub(super) rng: UnityRandom,
+    /// The world's draw resources for the tick (vanilla's `Random` sites).
+    pub(super) rand: Lent,
+    /// Every draw from this generator instead (vanilla's global stream, `restore::enter`).
+    pub(super) forced: Option<crate::rand::UnityRandom>,
     pub(super) now: f64,
     pub(super) dt: f32,
     pub(super) health: f32,
     /// The owner's pose when it has no agent.
     pub(super) pose: ([f32; 3], [f32; 4]),
+    /// The senses' target as the tick found it (its facts).
+    pub(super) target: Option<Facts>,
+    /// A bite with no delay (`ScheduleDamage` → `DoDamage` at once).
+    pub(super) bite_now: bool,
+    /// `StartRagdoll` with no delay.
+    pub(super) ragdoll_now: bool,
     /// RPCs to the owner's group: (name, args).
     pub(super) sends: Vec<(&'static str, Vec<u8>)>,
+}
+
+/// The rand site of a namespaced `Rust.Ai.Gen2.Type.Method` (rand sites are `Type.Method`).
+pub(super) fn site_name(s: &str) -> &str {
+    s.strip_prefix("Rust.Ai.Gen2.").unwrap_or(s)
 }
 
 fn health_fraction(world: &World, e: Entity) -> f32 {
@@ -41,46 +57,74 @@ fn health_fraction(world: &World, e: Entity) -> f32 {
     max.filter(|&m| m > 0.0).map_or(1.0, |m| health / m)
 }
 
-pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, layers: &mut Option<TerrainLayers>) {
-    if world.get::<Combat>(e).is_some_and(|c| c.dead) {
-        return;
-    }
+pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sight::Grids, layers: &mut Option<TerrainLayers>, restore: Option<super::restore::Entry>) {
     let Some(mut brain) = world.entity_mut(e).take::<Brain>() else { return };
     let (Some(parts), Some(tf)) = (brain.parts.take(), world.get::<Transform>(e).cloned()) else { return };
     let t = world.resource::<SimTime>();
     let (now, dt) = (t.now.as_secs_f64(), t.delta);
     let r = tf.rotation;
     let q = crate::math::unity::euler(rsf_physics::v3(r.x, r.y, r.z));
+    let mut parts = parts.into_inner();
+    let pose = parts.agent.as_ref().map_or(([tf.position.x, tf.position.y, tf.position.z], [q.x, q.y, q.z, q.w]), |a| (a.position, a.rotation));
+    if parts.ragdoll_at.is_some_and(|t| now >= t) {
+        parts.ragdoll_at = None;
+        brain.parts = Some(Excl(parts));
+        world.entity_mut(e).insert(brain);
+        return super::death::start_ragdoll(world, e);
+    }
+    if world.get::<Combat>(e).is_some_and(|c| c.dead) && brain.fsm.current == Some(brain.handles.dead) {
+        brain.parts = Some(Excl(parts));
+        world.entity_mut(e).insert(brain);
+        return;
+    }
+    super::sight::perceive(world, e, ai, grids, &mut parts, pose, now);
+    let target = super::sight::target_facts(world, ai, &parts.senses);
     let mut h = Host {
-        parts: parts.into_inner(),
+        parts,
         nav: ai.nav.take().map(Excl::into_inner),
         layers: layers.take(),
-        rng: ai.rng,
+        rand: lend(world),
+        forced: None,
         now,
         dt,
         health: health_fraction(world, e),
-        pose: ([tf.position.x, tf.position.y, tf.position.z], [q.x, q.y, q.z, q.w]),
+        pose,
+        target,
+        bite_now: false,
+        ragdoll_now: false,
         sends: Vec::new(),
     };
     if brain.fsm.current.is_none() {
         basic::start(&mut brain.fsm, &mut h);
+    }
+    if let Some(rec) = &restore {
+        super::restore::enter(&mut brain.fsm, &mut h, rec);
     }
     brain.fsm.tick(&mut h);
     h.agent_tick();
     h.montage_tick();
     ai.nav = h.nav.take().map(Excl);
     *layers = h.layers.take();
-    ai.rng = h.rng;
-    let pose = h.parts.agent.as_ref().map(|a| (a.position, a.rotation));
+    give_back(world, std::mem::replace(&mut h.rand, Lent(World::new())));
+    let pose = h.parts.agent.as_ref().map_or(h.pose, |a| (a.position, a.rotation));
+    let moved = h.parts.agent.is_some();
     let sends = std::mem::take(&mut h.sends);
+    let bite = h.bite_now.then(|| h.target.as_ref().map(|f| f.id)).flatten().map(|t| (t, super::bite::params(&h.parts.prefab)));
+    let ragdoll = h.ragdoll_now;
     brain.parts = Some(Excl(h.parts));
     world.entity_mut(e).insert(brain);
-    if let Some(p) = pose {
-        place(world, e, p);
+    if moved {
+        place(world, e, pose);
     }
     for (name, args) in sends {
         let id = world.resource::<StringPool>().get(name);
         rpc_to_group(world, e, id, args);
+    }
+    if let Some((t, b)) = bite {
+        super::bite::do_damage(world, e, t, &b, pose);
+    }
+    if ragdoll {
+        super::death::start_ragdoll(world, e);
     }
 }
 
@@ -131,8 +175,32 @@ impl Host {
         }
     }
 
-    /// The guards ours can answer on the server; the sense guards see no target until perception
-    /// (`SenseComponent` vision) is ported.
+    /// port: Rust.Ai.Gen2.SenseComponent.FindTarget
+    /// An untargetable target is cleared and forgotten.
+    #[crate::probe::hit]
+    pub(super) fn find_target(&mut self) -> Option<Facts> {
+        let s = &mut self.parts.senses;
+        if s.can_target(self.target.as_ref(), self.now) {
+            return self.target.clone();
+        }
+        if let Some(t) = s.target {
+            self.parts.sight.memory.remove(t);
+        }
+        s.clear_target();
+        self.target = None;
+        None
+    }
+
+    /// port: Rust.Ai.Gen2.Trans_TargetInRange.EvaluateInternal
+    /// (`TimeToPredict` and `MaxHeightDifference` are 0 in BasicAnimalFsm.)
+    #[crate::probe::hit]
+    fn target_in_range(&mut self, range: f32, offset: [f32; 3]) -> bool {
+        let Some(t) = self.find_target() else { return false };
+        let (pos, rot) = self.parts.agent.as_ref().map_or(self.pose, |a| (a.position, a.rotation));
+        let from = if offset != [0.0; 3] { math::add(pos, math::rotate(rot, offset)) } else { pos };
+        math::distance(t.position, from) <= range
+    }
+
     fn guard(&mut self, leaf: &Leaf) -> bool {
         match *leaf {
             Leaf::IsNavmeshReady => match (&mut self.parts.agent, &self.nav) {
@@ -144,7 +212,20 @@ impl Host {
                 let p = self.parts.agent.as_ref().map_or(self.pose.0, |a| a.position);
                 self.depth(p) >= if min_depth > 0.0 { min_depth } else { 0.3 }
             }
-            _ => false,
+            Leaf::HasTarget => self.find_target().is_some(),
+            Leaf::IsAfraidOfTarget => self.find_target().is_some_and(|f| self.parts.senses.stance_toward(&f, self.now) == Stance::Fear),
+            Leaf::TargetIsInSafeZone => self.find_target().is_some_and(|f| f.in_safe_zone),
+            // a player's `isInWaterCached` (the 1 s cache is not kept)
+            Leaf::IsTargetInWater => self.find_target().is_some_and(|f| f.non_npc_player() && self.depth(f.position) >= 0.3),
+            Leaf::TargetInRange { range, offset } => self.target_in_range(range, offset),
+            Leaf::HasStraightPathToTarget => match (self.find_target(), &self.parts.agent, &self.nav) {
+                (Some(f), Some(a), Some(nav)) => !a.raycast_hits(nav, f.position),
+                _ => false,
+            },
+            Leaf::CanReachTarget => match (self.find_target(), &mut self.parts.agent, &self.nav) {
+                (Some(f), Some(a), Some(nav)) => a.can_reach(nav, f.position),
+                _ => false,
+            },
         }
     }
 }
@@ -158,12 +239,16 @@ impl fsm::Host for Host {
         self.now
     }
 
-    fn value(&mut self, _site: &'static str) -> f32 {
-        self.rng.value()
+    fn value(&mut self, site: &'static str) -> f32 {
+        match &mut self.forced {
+            Some(g) => g.value(),
+            None => crate::rand::value(&mut self.rand.0, site_name(site)),
+        }
     }
 
     fn should_refresh_fast(&mut self) -> bool {
-        false
+        let player = self.target.as_ref().is_some_and(Facts::non_npc_player);
+        self.parts.senses.should_refresh_fast(self.parts.sight.has_player, player)
     }
 
     fn enter(&mut self, name: &str, s: &mut Kind, _p: &()) -> Status {
@@ -190,7 +275,13 @@ impl fsm::Host for Host {
 impl Host {
     fn body(&mut self, name: &str, kind: Kind, method: &str, dt: f32) -> Status {
         let prefab = self.parts.prefab.clone();
-        let Some(rec) = prefab.states.get(name) else { return Status::NONE };
+        let Some(rec) = prefab.states.get(name) else {
+            // no captured State_Dead (its clips): the corpse at once, as without a clip
+            if kind == Kind::Dead && method.ends_with(".OnStateEnter") {
+                self.ragdoll_now = true;
+            }
+            return Status::NONE;
+        };
         let mut bodies = std::mem::take(&mut self.parts.bodies);
         let s = bodies.run(self, rec, kind, name, method, dt);
         self.parts.bodies = bodies;

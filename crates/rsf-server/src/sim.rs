@@ -137,7 +137,7 @@ pub struct Content {
 pub struct Sim {
     world: World,
     network: FixedRate,
-    housekeeping: FixedRate,
+    pub(crate) housekeeping: FixedRate,
 }
 
 impl Sim {
@@ -168,6 +168,7 @@ impl Sim {
         crate::probe::install(&mut world, &cfg);
         crate::rand::log::install(&mut world, cfg.determ.randlog.as_deref(), cfg.determ.randstack);
         crate::determinism::spawnlog::install(cfg.determ.randlog.as_deref());
+        crate::plugins::install(&mut world, &cfg.plugins, &cfg.hostname);
         world.insert_resource(cfg);
         world.insert_resource(map);
         crate::occlusion::install(&mut world);
@@ -189,6 +190,7 @@ impl Sim {
         world.insert_resource(content.truth.convars);
         world.insert_resource(content.truth.missions);
         world.insert_resource(content.truth.usernames);
+        world.insert_resource(content.truth.terrain);
         crate::entity::map_entities::spawn(&mut world, content.pins.live_save);
         let mut pins = content.pins;
         let tags = std::mem::take(&mut pins.clocks.draw_tags);
@@ -223,8 +225,9 @@ impl Sim {
         crate::spawn_group::load_npc_defs(&mut world);
         crate::children::spawn_for_restored(&mut world);
         crate::deployable::display::post_server_load(&mut world);
-        crate::animal::puppet::init(&mut world);
+        // brains first: live AI drops the pins of the classes they cover
         crate::animal::brain::init(&mut world);
+        crate::animal::puppet::init(&mut world);
         crate::determinism::shift_uids(&mut world, canary);
         // Gotcha: vanilla's draws are the window's; what startup places (restored entities,
         // pinned ones vanilla had before the window) drew long before, so it rolls its own.
@@ -255,13 +258,16 @@ impl Sim {
         crate::determinism::spawnlog::set_frame(time.frame);
         let _probes = crate::probe::scope(&self.world);
         self.world.resource_mut::<Inbox>().0.extend(events);
+        let housekeeping = self.housekeeping.due(now);
+        self.world.insert_resource(crate::item::removes::HeartbeatDue(housekeeping));
         self.world.run_schedule(Inbound);
         if self.network.due(now) {
             self.world.run_schedule(Network);
         }
-        if self.housekeeping.due(now) {
+        if housekeeping {
             self.world.run_schedule(Housekeeping);
         }
+        crate::plugins::frame(&mut self.world);
         crate::determinism::spawnlog::flush(&self.world);
         self.world.resource_mut::<Outbox>().take()
     }
@@ -270,6 +276,7 @@ impl Sim {
     /// Shutting Down") and `server.save` (the kicked are sleepers by then).
     pub fn shutdown(&mut self, now: Duration, events: Vec<NetEvent>) -> Vec<NetCommand> {
         let mut out = self.step(now, events);
+        crate::plugins::shutdown(&mut self.world);
         let mut conns: Vec<_> = self
             .world
             .resource::<Connections>()

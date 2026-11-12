@@ -29,7 +29,7 @@ namespace Rsf.Tap
                     finalizer: finalizer == null ? null : new HarmonyMethod(typeof(HerdTap), finalizer));
                 patched++;
             }
-            Patch(typeof(FSMComponent), "SetState", null, nameof(StatePostfix));
+            Patch(typeof(FSMComponent), "SetState", nameof(StatePrefix), nameof(StatePostfix));
             Patch(typeof(LivestockAnimal), "SetGrazing", nameof(GrazingPrefix));
             Patch(typeof(LivestockAnimal), "SetDrinking", nameof(DrinkingPrefix));
             Patch(typeof(LivestockAnimal), "SetSleeping", nameof(SleepingPrefix));
@@ -45,13 +45,69 @@ namespace Rsf.Tap
             Debug.Log($"[rsf-tap] herd: {patched} methods patched");
         }
 
-        private static void StatePostfix(FSMComponent __instance)
+        private static void StatePrefix(out UnityEngine.Random.State __state) => __state = UnityEngine.Random.state;
+
+        private static void StatePostfix(FSMComponent __instance, UnityEngine.Random.State __state)
         {
+            if (RandTap.OnMain && __instance.CurrentState?.Owner is BaseNPC2 npc && !(npc is LivestockAnimal) && npc.net != null)
+            {
+                Gen2State(__instance, npc, __state);
+                return;
+            }
             if (!RandTap.OnMain || !(__instance.CurrentState?.Owner is LivestockAnimal a) || a.net == null) return;
             var t = a.transform;
             ClockTap.End(ClockTap.Begin("herd_state", "ent", a.net.ID.Value).Vec("pos", t.position).Vec("rot", t.rotation.eulerAngles)
                 .Append(",\"state\":\"").Append(__instance.CurrentState.Name).Append('"'));
         }
+
+        // gen2_state: a Gen2 animal entering a state, its pose and the Random state before the entry
+        // ("s0": ours re-enters it from there at a window's start, rsf_server animal::brain::restore).
+        private static void Gen2State(FSMComponent fsm, BaseNPC2 npc, UnityEngine.Random.State before)
+        {
+            var t = npc.transform;
+            var sb = ClockTap.Begin("gen2_state", "ent", npc.net.ID.Value).Vec("pos", t.position).Vec("rot", t.rotation.eulerAngles);
+            // "target": the agent's destination once the state entered (a roam's pick)
+            var agent = npc.GetComponent<RustNavMeshAgent>();
+            if (agent != null && agent.hasPath) sb.Vec("target", agent.destinationWS);
+            // "home": the roam's home, set at the animal's first roam ever (before most windows)
+            if (fsm is BasicAnimalFsm b && b.roam != null && RoamHome(b.roam) is Vector3 home) sb.Vec("home", home);
+            // "other": the senses' target then (a restored Flee/Chase needs it)
+            var senses = npc.GetComponent<SenseComponent>();
+            if (senses != null && SenseTarget(senses) is BaseEntity tgt && tgt.net != null)
+                sb.Append(",\"other\":").Append(tgt.net.ID.Value.ToString(CultureInfo.InvariantCulture));
+            var line = sb.Append(",\"s0\":").Append(RandTap.Ints(before))
+                .Append(",\"state\":\"").Append(fsm.CurrentState.Name).Append("\"}").ToString();
+            Gen2Last[npc.net.ID.Value] = line;
+            RandTap.Write(line);
+        }
+
+        private static readonly AccessTools.FieldRef<SenseComponent, BaseEntity> SenseTarget = AccessTools.FieldRefAccess<SenseComponent, BaseEntity>("Target");
+        private static readonly AccessTools.FieldRef<State_Roam, Vector3?> RoamHome = AccessTools.FieldRefAccess<State_Roam, Vector3?>("spawnPosition");
+
+        // Each live animal's last entry, written again at every rsf.mark: a window's slice starts at
+        // its save, long after most animals entered their state (wild Gen2 animals are not saved).
+        private static readonly System.Collections.Generic.Dictionary<ulong, string> Gen2Last = new System.Collections.Generic.Dictionary<ulong, string>();
+
+        public static void Mark()
+        {
+            if (!RandTap.OnMain) return;
+            foreach (var kv in Gen2Last)
+                if (BaseNetworkable.serverEntities.Find(new NetworkableId(kv.Key)) is BaseNPC2 npc && npc.IsValid())
+                    RandTap.Write(WithSense(kv.Value, npc.GetComponent<SenseComponent>()));
+        }
+
+        // "sense": the senses' tick phase at the mark (nextRefreshTime, LastTickTime as f64 bits):
+        // a restored brain's first sense tick lands where vanilla's next one did.
+        private static string WithSense(string line, SenseComponent s)
+        {
+            if (s == null) return line;
+            double? last = SenseLast(s);
+            string Bits(double d) => ((ulong)BitConverter.DoubleToInt64Bits(d)).ToString(CultureInfo.InvariantCulture);
+            return line.Substring(0, line.Length - 1) + ",\"sense\":[" + Bits(SenseNext(s)) + "," + Bits(last ?? SenseNext(s)) + "]}";
+        }
+
+        private static readonly AccessTools.FieldRef<SenseComponent, double> SenseNext = AccessTools.FieldRefAccess<SenseComponent, double>("nextRefreshTime");
+        private static readonly AccessTools.FieldRef<SenseComponent, double?> SenseLast = AccessTools.FieldRefAccess<SenseComponent, double?>("_lastTickTime");
 
         // Only calls that change the flag: the setters run every FSM tick with the same value.
         private static void Flag(LivestockAnimal a, BaseEntity.Flags flag, bool on)

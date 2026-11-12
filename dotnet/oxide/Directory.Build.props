@@ -1,0 +1,23 @@
+<Project>
+  <!-- Oxide built from out/oxide-src (dotnet/oxide/fetch.sh) for net9; see docs/server/PLUGINS.md. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <OxideSrc>$(MSBuildThisFileDirectory)../../out/oxide-src</OxideSrc>
+    <StandinDir>$(MSBuildThisFileDirectory)../../out/standin/26139947</StandinDir>
+    <NoWarn>$(NoWarn);CS0618;CS0612;CS1591;CS0168;CS0219;CS0414;CS0649;CS0169;CS0067;CS0108;CS0114;CS8632;CS1701;CS1702;NU1903;NU1902;SYSLIB0003;SYSLIB0011;SYSLIB0012;SYSLIB0014;SYSLIB0050;SYSLIB0051</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Oxide.References' contents, aliased as the sources expect (`extern alias References`). -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.1" Aliases="References" />
+    <PackageReference Include="protobuf-net" Version="3.2.45" Aliases="References" />
+    <PackageReference Include="protobuf-net.Core" Version="3.2.45" Aliases="References" />
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" Aliases="References" />
+  </ItemGroup>
+</Project>

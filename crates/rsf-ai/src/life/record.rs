@@ -26,6 +26,8 @@ pub struct Rec {
     pub nodes: Vec<Value>,
     pub post: Map<String, Value>,
     pub this_type: Option<String>,
+    /// The probe's `statics` at entry.
+    pub statics: Map<String, Value>,
 }
 
 fn rng(s: Option<&Value>) -> Option<UnityRandom> {
@@ -76,6 +78,7 @@ impl Rec {
             pre: this_fields(pre),
             nodes: pre.and_then(|p| p.get("nodes")?.as_array().cloned()).unwrap_or_default(),
             post: this_fields(j.get("post")),
+            statics: pre.and_then(|p| p.get("s")?.as_object().cloned()).unwrap_or_default(),
         })
     }
 

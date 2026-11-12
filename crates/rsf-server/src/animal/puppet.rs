@@ -64,6 +64,11 @@ pub fn start_clock(world: &mut World) {
     }
 }
 
+/// The pins' clock origin on the sim clock, once a window opened.
+pub fn clock_start(world: &World) -> Option<Duration> {
+    world.get_resource::<Puppets>()?.start
+}
+
 /// Pin time `t` on the sim clock; the one conversion both `next_due` and `frame` use, so a
 /// deadline it names is due when the loop steps to it.
 fn at(start: Duration, t: f64) -> Duration {
@@ -79,6 +84,16 @@ pub fn is_puppet(world: &World, uid: u64) -> bool {
     world.get_resource::<Puppets>().is_some_and(|p| p.list.iter().any(|a| a.uid == uid))
 }
 
+/// Drops net id `uid`'s pins and bites (`rsf.ai.live`: an animal spawned inside the window, which
+/// `init` could not see, gets a brain instead); whether it had any.
+pub fn release(world: &mut World, uid: u64) -> bool {
+    let Some(mut p) = world.get_resource_mut::<Puppets>() else { return false };
+    let n = p.list.len();
+    p.list.retain(|a| a.uid != uid);
+    p.bites.retain(|b| b.attacker != uid);
+    n != p.list.len()
+}
+
 fn entity(world: &World, uid: u64) -> Option<Entity> {
     world.resource::<NetIndex>().0.get(&NetId(uid)).copied()
 }
@@ -86,11 +101,19 @@ fn entity(world: &World, uid: u64) -> Option<Entity> {
 /// Startup, after the pinned world and NPCs are placed: every pinned animal and NPC takes its pose
 /// at the life's start, or hides (an NPC's children with it).
 pub fn init(world: &mut World) {
-    let Some((pins, npcs, throws)) = world.get_resource_mut::<SpawnPins>().map(|mut p| {
+    let Some((mut pins, npcs, throws)) = world.get_resource_mut::<SpawnPins>().map(|mut p| {
         (std::mem::take(&mut p.animals), std::mem::take(&mut p.npcs), std::mem::take(&mut p.npc_throws))
     }) else {
         return;
     };
+    if world.resource::<crate::config::ServerConfig>().ai.live {
+        // `rsf.ai.live`: ours' brains drive the animals they cover and land their bites
+        let live = |uid: u64| entity(world, uid).is_some_and(|e| crate::animal::brain::covers(world, e));
+        let (n, b) = (pins.pins.len(), pins.bites.len());
+        pins.pins.retain(|p| !live(p.uid));
+        pins.bites.retain(|b| !live(b.attacker));
+        tracing::info!("rsf.ai.live: {} of {n} animal pins and {} of {b} bites dropped", n - pins.pins.len(), b - pins.bites.len());
+    }
     if pins.pins.is_empty() && npcs.is_empty() && pins.eggs.is_empty() {
         return;
     }
@@ -124,6 +147,8 @@ pub fn init(world: &mut World) {
     let mut eggs = pins.eggs;
     eggs.sort_by(|a, b| a.t.total_cmp(&b.t));
     tracing::info!("pins: {} animals and npcs ({n} npc parts), {} bites, {} eggs", list.len(), bites.len(), eggs.len());
+    let uids: Vec<u64> = list.iter().map(|p| p.uid).collect();
+    super::shadow::init(world, &uids);
     world.insert_resource(Puppets { list, bites: bites.into(), eggs: eggs.into(), start: None });
 }
 
@@ -189,6 +214,14 @@ pub fn frame(world: &mut World) {
     for egg in eggs {
         spawn_egg(world, &egg);
     }
+    super::shadow::frame(world, tracked);
+}
+
+/// Pinned steps still to come for `uid` (its track is not spent).
+fn tracked(world: &World, uid: u64) -> bool {
+    world.get_resource::<Puppets>().is_some_and(|p| {
+        p.list.iter().any(|a| a.uid == uid && a.events.iter().any(|(_, ev)| matches!(ev, Event::Step(_))))
+    })
 }
 
 /// A pinned pose: moved there; out of hiding into its group (vanilla's when the step came from

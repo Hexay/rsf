@@ -4,6 +4,7 @@
 //! status: docs/server/VEHICLES.md.
 
 pub mod ballista;
+pub mod boat_load;
 pub mod car_damage;
 pub mod climb;
 pub mod clipping;
@@ -13,6 +14,7 @@ pub mod dismount_pos;
 pub mod dpv;
 pub mod engine;
 pub mod fire_projectile;
+pub mod heli_damage;
 pub mod horse_inventory;
 pub mod hurt;
 mod hurt_contents;
@@ -196,10 +198,10 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         || keycode::on_rpc(world, player, target, msg)?
         || push::on_rpc(world, player, target, msg.name_id)
         || siege::on_rpc(world, player, target, msg.name_id)
+        || ballista::rpc::on_rpc(world, player, target, msg)?
+        || vine::on_rpc(world, player, target, msg)?
+        || engine::on_rpc(world, player, target, msg)?
     {
-        return Ok(true);
-    }
-    if ballista::rpc::on_rpc(world, player, target, msg)? || vine::on_rpc(world, player, target, msg)? {
         return Ok(true);
     }
     mount::on_rpc(world, player, target, msg.name_id)
@@ -212,6 +214,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut rsf_proto::gener
     horse_inventory::save(world, e, info, msg);
     ballista::save(world, e, msg);
     vine::save(world, e, msg);
+    engine::storage::save(world, e, msg);
 }
 
 /// port: BasePlayer.OnReceiveTick's `GetMounted().PlayerServerInput(serverInput, this)` — a gun

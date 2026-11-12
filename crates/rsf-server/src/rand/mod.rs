@@ -14,6 +14,7 @@
 //! inner one, or opening after a nested call that our port happens to draw first.
 
 mod calls;
+pub mod lend;
 pub mod log;
 pub mod shared;
 mod site_rng;

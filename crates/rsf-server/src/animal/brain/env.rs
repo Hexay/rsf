@@ -1,13 +1,12 @@
 //! The state bodies' leaves on the server ([`AnimalEnv`] for the brain's host): ours' agent on the
-//! default navmesh, the map's layers, the montage player (its RPCs queued). Perception is not
-//! ported: the senses have no target, so the target leaves answer none.
+//! default navmesh, the map's layers, the montage player (its RPCs queued), the senses' target
+//! (sight.rs), the bite invoke (bite.rs).
 
 use rsf_ai::agent::DestParams;
 use rsf_ai::agent::burst::Quat;
 use rsf_ai::animal::env::{AnimalEnv, Gait, MontageId};
 use rsf_ai::math::V3;
 use rsf_ai::montage::{Clip, Montage};
-use rsf_ai::rng::UnityRandom;
 
 use super::host::Host;
 
@@ -24,12 +23,13 @@ pub(super) fn anim_hash(name: &str) -> i32 {
 }
 
 impl Host {
-    /// `WaterLevel.GetWaterDepth(p, waves: false, volumes: false)`, approximated by the water
-    /// layer over the terrain height (no ocean level, no water volumes).
+    /// port: WaterLevel.GetWaterDepth(p, waves: false, volumes: false) — `currentDepth` (no
+    /// `WaterSystem.Collision` ignore volumes). Also stands in for `overallDepth`, which no
+    /// covered class reads (waterAvoidance 0).
+    #[crate::probe::hit]
     pub(super) fn depth(&self, p: V3) -> f32 {
         let Some(l) = &self.layers else { return 0.0 };
-        let Some(w) = &l.water else { return 0.0 };
-        (w.water_height(p[0], p[2]) - p[1]).max(0.0)
+        (l.water_level(p[0], p[2]) - p[1]).max(0.0)
     }
 
     fn time(&self) -> f32 {
@@ -58,8 +58,25 @@ impl AnimalEnv for Host {
         self.now
     }
 
-    fn rng(&mut self) -> &mut UnityRandom {
-        &mut self.rng
+    fn draw_range(&mut self, site: &'static str, min: f32, max: f32) -> f32 {
+        match &mut self.forced {
+            Some(g) => g.range(min, max),
+            None => crate::rand::range(&mut self.rand.0, site, min, max),
+        }
+    }
+
+    fn draw_int(&mut self, site: &'static str, min: i32, max: i32) -> i32 {
+        match &mut self.forced {
+            Some(g) => g.range_int(min, max),
+            None => crate::rand::range_int(&mut self.rand.0, site, min, max),
+        }
+    }
+
+    fn draw_value(&mut self, site: &'static str) -> f32 {
+        match &mut self.forced {
+            Some(g) => g.value(),
+            None => crate::rand::value(&mut self.rand.0, site),
+        }
     }
 
     fn position(&mut self) -> V3 {
@@ -155,20 +172,32 @@ impl AnimalEnv for Host {
     }
 
     fn find_target(&mut self) -> Option<u64> {
-        None
+        Host::find_target(self).map(|f| f.id)
     }
 
     fn find_target_position(&mut self) -> Option<V3> {
-        None
+        Host::find_target(self).map(|f| f.position)
     }
 
+    // `ClearTarget()` forgets the target too
     fn clear_target(&mut self) {
+        if let Some(t) = self.parts.senses.target {
+            self.parts.sight.memory.remove(t);
+        }
         self.parts.senses.clear_target();
+        self.target = None;
     }
 
-    fn invoke_bite(&mut self, _delay: Option<f32>) {}
+    fn invoke_bite(&mut self, delay: Option<f32>) {
+        match delay {
+            Some(d) => self.parts.bite_at = Some(self.now + f64::from(d)),
+            None => self.bite_now = true,
+        }
+    }
 
-    fn cancel_bite(&mut self) {}
+    fn cancel_bite(&mut self) {
+        self.parts.bite_at = None;
+    }
 
     fn rotation(&mut self) -> Quat {
         self.parts.agent.as_ref().map_or(self.pose.1, |a| a.rotation)
@@ -184,21 +213,23 @@ impl AnimalEnv for Host {
         self.parts.agent.as_ref().map_or(0.0, |a| a.p.angular_speed)
     }
 
-    // Death runs through `animal::on_died` (the corpse at once) until the brain owns it.
     fn death_hit(&mut self) -> Option<V3> {
-        None
+        self.parts.death_hit
     }
 
     fn agent_speed(&mut self) -> f32 {
-        self.parts.agent.as_ref().map_or(0.0, |a| a.desired)
+        let dying = self.parts.corpse.map(|c| c.speed);
+        dying.or(self.parts.agent.as_ref().map(|a| a.desired)).unwrap_or(0.0)
     }
 
     fn gait_speed(&mut self, gait: Gait) -> f32 {
-        self.parts.agent.as_ref().map_or(0.0, |a| a.p.speeds[gait.clamp(0, 5) as usize])
+        let speeds = self.parts.corpse.map(|c| c.speeds).or(self.parts.agent.as_ref().map(|a| a.p.speeds));
+        speeds.map_or(0.0, |s| s[gait.clamp(0, 5) as usize])
     }
 
     fn forward(&mut self) -> V3 {
-        rsf_ai::math::rotate(self.rotation(), [0.0, 0.0, 1.0])
+        let q = self.parts.corpse.map_or_else(|| self.rotation(), |c| c.rotation);
+        rsf_ai::math::rotate(q, [0.0, 0.0, 1.0])
     }
 
     fn swimming(&mut self) -> bool {
@@ -209,9 +240,13 @@ impl AnimalEnv for Host {
         self.play(clip, 1.0, true)
     }
 
-    fn invoke_ragdoll(&mut self, _delay: f32) {}
+    fn invoke_ragdoll(&mut self, delay: f32) {
+        self.parts.ragdoll_at = Some(self.now + f64::from(delay));
+    }
 
-    fn start_ragdoll(&mut self) {}
+    fn start_ragdoll(&mut self) {
+        self.ragdoll_now = true;
+    }
 }
 
 #[cfg(test)]

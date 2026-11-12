@@ -15,8 +15,9 @@ use crate::surface::Surface;
 use crate::throughput::{timed, unix_now};
 
 /// Big files of a scenario that neither diverged nor added coverage.
-const PRUNE: [&str; 7] = [
+const PRUNE: [&str; 8] = [
     "tap.jsonl",
+    "window.navmesh",
     "rand.jsonl",
     "window.sav",
     "replay/ours.jsonl",

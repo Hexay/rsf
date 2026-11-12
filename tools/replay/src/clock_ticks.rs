@@ -36,6 +36,12 @@ pub struct Rec {
     pub fwd: Option<[u32; 3]>,
     #[serde(default)]
     pub target: Option<[u32; 3]>,
+    /// gen2_state: the roam's home (`State_Roam.spawnPosition`).
+    #[serde(default)]
+    pub home: Option<[u32; 3]>,
+    /// gen2_state at a mark: the senses' `nextRefreshTime`, `LastTickTime` (f64 bits).
+    #[serde(default)]
+    pub sense: Option<[u64; 2]>,
     #[serde(default)]
     pub max: Option<u32>,
     #[serde(default)]
@@ -145,6 +151,8 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
                 target0: r.target0,
                 fwd: r.fwd,
                 target: r.target,
+                home: r.home,
+                sense: r.sense,
                 max: r.max,
                 unsaved: r.unsaved,
                 rt: r.rt,

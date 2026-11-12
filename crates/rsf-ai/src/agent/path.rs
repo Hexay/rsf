@@ -91,6 +91,19 @@ impl Agent {
         true
     }
 
+    /// Not vanilla: `warp` to `pos`, then the same destination re-pathed with the movement
+    /// params the state set (a window's restore moves a mid-walk animal to its saved pose).
+    pub fn relocate(&mut self, nav: &NavMesh, pos: V3, time: f32) {
+        let dest = self.following.then(|| self.destination());
+        let kept = (self.desired, self.acceleration, self.deceleration, self.auto_braking, self.stopping_override);
+        self.warp(nav, pos);
+        if let Some(d) = dest
+            && self.set_destination(nav, d, time)
+        {
+            (self.desired, self.acceleration, self.deceleration, self.auto_braking, self.stopping_override) = kept;
+        }
+    }
+
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.SetDestination
     pub fn set_destination(&mut self, nav: &NavMesh, target: V3, time: f32) -> bool {
         if self.following && math::approx_eq(self.path.destination(), target) {
@@ -170,6 +183,24 @@ impl Agent {
         let mut start = if poly != 0 && math::distance(center, self.next) <= max { poly } else { 0 };
         let pts = nav.donut_points(&mut start, center, max, min, angle, count.max(0) as usize, self.npc_doors());
         (!pts.is_empty()).then_some(pts)
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.CanReach
+    /// (`SampleReachTarget`: the 2 m sample must lie within 1 m in XZ, 0.35 m when well below.)
+    pub fn can_reach(&mut self, nav: &NavMesh, target: V3) -> bool {
+        let Some(h) = self.sample(nav, target, 2.0) else { return false };
+        let lim = if target[1] - h[1] > 0.75 { 0.35 } else { 1.0 };
+        if math::distance([h[0], 0.0, h[2]], [target[0], 0.0, target[2]]) > lim {
+            return false;
+        }
+        self.calculate_path(nav, h).is_some_and(|p| p.complete)
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.Raycast
+    /// From the next position on the current poly; true = the navmesh blocks the line.
+    pub fn raycast_hits(&self, nav: &NavMesh, target: V3) -> bool {
+        let mut start = self.current_poly();
+        nav.raycast(&mut start, self.next, target, self.npc_doors()).hit
     }
 
     /// The current path's destination (`CurPathNS.GetDestinationNS`).

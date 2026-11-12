@@ -68,8 +68,9 @@ fn performance_fraction(m: &EngineModule, boost: f32) -> f32 {
         return 0.0;
     }
     let health = lerp(0.0, 0.25, m.health_fraction) as f64;
-    let parts = if m.health_fraction != 0.0 { boost as f64 * 0.75f32 as f64 } else { 0.0 };
-    (health + parts) as f32
+    // Gotcha: the ternary lands in a float local (rounded) before the double sum.
+    let parts = if m.health_fraction != 0.0 { (boost as f64 * 0.75f32 as f64) as f32 } else { 0.0 };
+    (health + parts as f64) as f32
 }
 
 /// `VehicleModuleEngine.VehicleFixedUpdate`'s fuel rate at `throttle` (its `GetThrottleInput`).

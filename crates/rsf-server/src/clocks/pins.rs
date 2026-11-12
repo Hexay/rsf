@@ -32,6 +32,12 @@ pub struct Tick {
     pub fwd: Option<[u32; 3]>,
     #[serde(default)]
     pub target: Option<[u32; 3]>,
+    /// gen2_state: `State_Roam.spawnPosition` once set (the roam's home).
+    #[serde(default)]
+    pub home: Option<[u32; 3]>,
+    /// gen2_state rewritten at a mark: the senses' `nextRefreshTime`, `LastTickTime` (f64 bits).
+    #[serde(default)]
+    pub sense: Option<[u64; 2]>,
     /// horse_decay: `MaxHealth()` and the unsaved (lastRiddenTime, lastEatTime, nextDecayTime).
     #[serde(default)]
     pub max: Option<u32>,
@@ -158,6 +164,10 @@ pub struct ClockPins {
     pub herd_state: HashMap<String, VecDeque<Tick>>,
     #[serde(default)]
     pub herd_flag: HashMap<String, VecDeque<Tick>>,
+    /// Gen2 animals' FSM state entries, `s0` = the Random state before each
+    /// (`animal::brain::restore`; later ones are vanilla's for `replay aicmp` only).
+    #[serde(default)]
+    pub gen2_state: HashMap<String, VecDeque<Tick>>,
     /// A livestock animal's save cache built with its pose then (`livestock::save_pose`).
     #[serde(default)]
     pub herd_pose: HashMap<String, VecDeque<Tick>>,
@@ -177,6 +187,10 @@ pub struct ClockPins {
     /// bits (`vehicle::car_damage`).
     #[serde(default)]
     pub car_damage: HashMap<String, VecDeque<Tick>>,
+    /// A helicopter's `DelayedImpactDamage` per net id: `dt` = `pendingImpactDamage`, `max` =
+    /// `MaxHealth()` bits (`vehicle::heli_damage`).
+    #[serde(default)]
+    pub heli_damage: HashMap<String, VecDeque<Tick>>,
     /// Per SteamID, when vanilla's `ValidateAgainstTerrain` checked the player, pins' clock
     /// seconds ascending (`super::terrain_check_due`; independent of `recorded`).
     #[serde(default)]

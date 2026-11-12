@@ -9,16 +9,22 @@ pub struct AiConvars {
     pub navmesh: Option<PathBuf>,
     /// `rsf.rustnative <libRustNative.so>`: the player's install's library (never shipped).
     pub rustnative: Option<PathBuf>,
+    /// `rsf.ai.live 1`: a replay's `animals` pins are dropped (no puppets, no pinned animal bites).
+    pub live: bool,
+    /// `rsf.ai.trace <file.jsonl>`: each brain's state changes and moving poses (`brain::trace`).
+    pub trace: Option<PathBuf>,
 }
 
 impl AiConvars {
     pub fn owns(name: &str) -> bool {
-        matches!(name, "rsf.ai" | "rsf.navmesh" | "rsf.rustnative")
+        matches!(name, "rsf.ai" | "rsf.navmesh" | "rsf.rustnative" | "rsf.ai.live" | "rsf.ai.trace")
     }
 
     pub fn set(&mut self, name: &str, value: &str) -> Result<(), String> {
         let path = Some(PathBuf::from(value));
         match name {
+            "rsf.ai.live" => self.live = matches!(value, "1" | "true"),
+            "rsf.ai.trace" => self.trace = path,
             "rsf.ai" => self.prefabs = path,
             "rsf.navmesh" => self.navmesh = path,
             "rsf.rustnative" => self.rustnative = path,

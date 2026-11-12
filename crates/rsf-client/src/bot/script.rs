@@ -2,7 +2,7 @@
 //! loop, for `botfarm repro` (docs/net/REPRO.md § Scripts). One step per line, `#` comments:
 //! `template <name>` · `teleport <x> <z>` · `give <itemid> <amount>` · `drop <itemid> <amount>` · `console <command…>` ·
 //! `box` (place a wooden box) · `open` (open the nearest storage container, end the loot) ·
-//! `wait <ms>`. After the steps the bot writes `placed-<bot>.json` to `--out`: the entities that
+//! `wait <ms>` · `god` (join with `global.god` on). After the steps the bot writes `placed-<bot>.json` to `--out`: the entities that
 //! appeared near it since its join, for the next run's reset.
 
 use std::path::Path;
@@ -36,6 +36,8 @@ pub enum Step {
     PlaceBox,
     Open,
     Wait(u64),
+    /// `god`: joins with `global.god` on (applied at the join, wherever the line stands).
+    God,
 }
 
 fn num<T: std::str::FromStr>(s: Option<&str>, line: &str) -> std::result::Result<T, String> {
@@ -56,6 +58,7 @@ pub fn parse(text: &str) -> std::result::Result<Vec<Step>, String> {
             "box" => Step::PlaceBox,
             "open" => Step::Open,
             "wait" => Step::Wait(num(w.next(), line)?),
+            "god" => Step::God,
             _ => return Err(format!("unknown script line: {line}")),
         });
     }
@@ -106,6 +109,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::PlaceBox => bot.place_box().await.map(drop),
         Step::Open => open_nearest(bot).await,
         Step::Wait(ms) => bot.idle(*ms).await,
+        Step::God => Ok(()),
     }
 }
 

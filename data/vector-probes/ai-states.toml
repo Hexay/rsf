@@ -1,0 +1,32 @@
+# Gen2 state bodies' prefab fields on a warm repro vanilla (`botfarm repro up --probes`): each
+# state entry with the fields rsf-ai's bodies read, for the (class, state) pairs data/ai/prefabs
+# lacks (Sleep, Chicken Idle, Bear Flee, Dead). Same state list as ai.toml's OnStateEnter, plus
+# the owner's prefab (the class). Merge: research/ai-handover.md § Prefab states.
+
+[[probe]]
+fn = "Rust.Ai.Gen2.FSMStateBase.OnStateEnter"
+overrides = true
+args = []
+watch = ["this.Name", "this.Owner.ShortPrefabName"]
+ret = true
+state = ["remaining", "MinDuration", "MaxDuration", "PlaybackSpeed", "FallbackDuration", "remainingFallback",
+  "Animations.*.length", "Animation.length", "Animations.*.name", "Animation.name", "animState.isPlaying",
+  "animState.elapsedTime", "staticDeathAnim.inPlaceAnimation.name", "forwardMotionDeathAnim.inPlaceAnimation.name",
+  "swimmingDeathAnim.inPlaceAnimation.name",
+  "distanceRange", "homeRadius", "minSpeed", "maxSpeed", "useDistanceRangeMinforMinSpeed", "waterAvoidance",
+  "Damage", "DamageAtClipFraction", "Range", "AttackOffset", "ragdollWhenAnimRemainingTimeIsBelow",
+  "peacefulNaturalDeath", "staticDeathAnim.inPlaceAnimation.length", "forwardMotionDeathAnim.inPlaceAnimation.length",
+  "swimmingDeathAnim.inPlaceAnimation.length", "desiredDistance", "distance", "maxAttempts", "attempts",
+  "startDistance", "speed", "offNavmeshSampleRadius", "succeedWhenDestinationIsReached", "stopAtDestination",
+  "accelerationOverride", "decelerationOverride", "stoppingDistanceOverride", "clearSensesTargetOnExit", "Agent.hasPath", "Agent.speed", "Agent.nextPosition.Value",
+  "Owner.transform.position", "Owner.transform.rotation"]
+clock = true
+rng = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.State_Dead.PlayDeathAnim"
+args = ["diedOfNaturalCauses"]
+watch = ["payload.hitInfo.attackNormal", "this.Owner.transform.forward", "this.Agent.speed", "this.Agent.runSpeed",
+  "this.Agent.canSwim", "this.Agent.IsSwimming", "this.Owner.ShortPrefabName"]
+statics = ["ConVar.AI.defaultInterpolationDelay"]
+clock = true

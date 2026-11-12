@@ -83,10 +83,11 @@ impl Bot {
     pub async fn connect(&mut self) -> Result<()> {
         self.sh.join_slot().await;
         let (tx, rx) = unbounded_channel();
-        let opts = ClientOptions {
+        let mut opts = ClientOptions {
             packet_tap: Some(tx),
             ..ClientOptions::default()
         };
+        opts.join.god = self.sh.cfg.god;
         let mut client = Client::join(self.sh.cfg.server, self.auth()?, opts).await?;
         self.userid = client.cache.own_userid();
         client.wake(Duration::from_secs(5)).await?;
