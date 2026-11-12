@@ -131,12 +131,13 @@ fn egress_think(world: &mut World, e: Entity, h: &mut Ch47) {
     if h.brain.killing {
         return;
     }
-    if h.pos.y < 85.0 && !h.brain.egress_alt {
-        if closest_landing_zone(world, h.pos).is_some_and(|z| distance_2d(z.position, h.pos) < 20.0) {
-            let y = (wide(super::water_or_terrain_surface(world, h.pos)) + 100.0) as f32;
-            h.move_target = v3(h.pos.x, y, h.pos.z);
-            return;
-        }
+    if h.pos.y < 85.0
+        && !h.brain.egress_alt
+        && closest_landing_zone(world, h.pos).is_some_and(|z| distance_2d(z.position, h.pos) < 20.0)
+    {
+        let y = (wide(super::water_or_terrain_surface(world, h.pos)) + 100.0) as f32;
+        h.move_target = v3(h.pos.x, y, h.pos.z);
+        return;
     }
     h.brain.egress_alt = true;
     h.move_target = h.brain.mip;

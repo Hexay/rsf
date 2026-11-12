@@ -85,7 +85,7 @@ pub fn rider(world: &World, c: Entity) -> Option<Vec<String>> {
     }
     let m = world.get::<crate::vehicle::mount::Mounted>(c)?;
     let h = world.get::<Ch47>(m.root)?;
-    let p: PVec3 = crate::entity::bounds::position(world, c)?.into();
+    let p: PVec3 = crate::entity::bounds::position(world, c)?;
     let r = crate::vehicle::mount::anchor_rotation(world, m.seat);
     let root = crate::math::unity::transform::local(h.pos, h.rot);
     let lp = crate::math::unity::transform::inverse_transform_point(&[root], p);

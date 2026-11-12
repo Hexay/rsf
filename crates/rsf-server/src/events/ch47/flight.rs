@@ -108,17 +108,17 @@ fn set_default_input_state(p: &Params, h: &mut Ch47) {
     let num7 = inverse_lerp_exact(0.0, 25.0, num3);
     let tilt = p.max_tilt_angle;
     let scaled = |a: f32, b: f32, c: f32| (wide(a) * wide(b) * wide(c)) as f32;
-    let mut i = super::Input::default();
-    i.pitch = if num6 > 0.0 {
+    let pitch = if num6 > 0.0 {
         scaled(num6, inverse_lerp_exact(-tilt, 0.0, num2), num7)
     } else {
         scaled(num6, 1.0 - inverse_lerp_exact(0.0, tilt, num2), num7)
     };
-    i.roll = if num5 > 0.0 {
+    let roll = if num5 > 0.0 {
         scaled(num5, inverse_lerp_exact(-tilt, 0.0, num), num7)
     } else {
         scaled(num5, 1.0 - inverse_lerp_exact(0.0, tilt, num), num7)
     };
+    let mut i = super::Input { pitch, roll, ..Default::default() };
     let num12 = 1.0 - inverse_lerp_exact(10.0, 30.0, (num4 - h.pos.y).abs());
     i.pitch *= num12;
     i.roll *= num12;

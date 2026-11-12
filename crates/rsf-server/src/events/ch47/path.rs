@@ -33,7 +33,7 @@ pub fn random_patrol_point(world: &mut World, visited: &mut Vec<PVec3>) -> PVec3
             visited.clear();
             let n = monuments.len() as i32;
             let start = crate::rand::range_int(world, VALID, 0, n);
-            chosen = (0..n).map(|i| monuments[((i + start) % n) as usize].clone())
+            chosen = (0..n).map(|i| monuments[((i + start) % n) as usize])
                 .find(|m| m.kind != CAVE && m.kind != WATER_WELL && m.tier != TIER0 && !m.safe_zone)
                 .map(|m| m.position);
         }
