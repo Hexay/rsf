@@ -1,36 +1,35 @@
-# Events handover (fix-events8)
+# Events handover (fix-events9)
 
-State of the scheduled-events port (research/porting-plan.md system 6) after the cargo ship.
-Docs: docs/server/EVENTS.md (cargo ship, CH47/Bradley scope), docs/server/HELI.md.
+State of the scheduled-events port (research/porting-plan.md system 6) after the CH47.
+Docs: docs/server/EVENTS.md (cargo ship, CH47, Bradley scope), docs/server/HELI.md.
 
 ## Done
 
-- Cargo ship (`events/cargo/`): spawn, patrol, harbor approach/dock/leave, loot rounds, horn,
-  egress, save. World check `cargoship_matches_vanilla` (`out/events8/cargo1`, scenario
-  data/scenarios/cargoship.txt): 11763/11763 over 530 dumps; per-frame recapture around the egress
-  zig-zag 11608/11608. Truth `cargo.json` installed as a new file in `out/truth/26139947`.
-- `Transform.Rotate(axis, deg, World)` on a root: UnityPlayer.so `RotateAroundInternal`
-  disassembled (icall table `unitymath_icalls.json` → objdump); `rotate_around_root` in
-  rsf-physics. Its sincos is a polynomial with absolute (not relative) error: small turns are off
-  by up to ~6 ulps from libm, which is why a libm spelling drifted.
-- Crate pose: the slot's world rotation stored (normalized) before SetParent's local rotation.
-- A rotation already stored must not go through `StoredRotation::new` again (normalize is not
-  idempotent: 1-ulp flicker in the dumps).
-- Heli leftover: `entity/save.rs` split (`save_player.rs`).
+- Cargo ship (`events/cargo/`): world check `cargoship_matches_vanilla` 11763/11763.
+- CH47 (`events/ch47/`): spawn + crew, `CH47AIBrain` states, `VehicleFixedUpdate`, crate drop,
+  landing/dismount. World check `ch47_matches_vanilla` (`out/events9/ch47a`) 6081/6081 (was
+  5351 at the WIP checkpoint). Pins: poses per fixed step, override-altitude snap (EVENTS.md § CH47).
+  Truth `ch47.json` installed in `out/truth/26139947` (from out/events9/truth).
+- `TerrainMargin` planes (rsf-physics `world/margin.rs`): the crate lands off-map like vanilla.
+- PhysX heightfield raycast ported bit-exact (`terrain/heightfield/physx/ray.rs`; PHYSICS.md).
 
 ## Next
 
-1. Cargo scientists: 14 `NPCSpawner`s per layout (spawngroups.json, `$root` cargoshiptest; vanilla
-   shows 15 — find the 15th), `SpawnInitial` at 1 s, `dropToGround` onto the hull and parented
-   by the ship's `TriggerParent`s. Needs the ship's colliders in physics (moving). The world check
-   subtracts vanilla's NPCs from `children=` until then.
-2. CH47 decision layer (`CH47AIBrain`), then Bradley (EVENTS.md § Scope).
-3. Heli: the strafe cover box dies one rocket early in vanilla (HELI.md Known gaps): probe the box's
-   `BaseCombatEntity.Hurt` in a strafe recapture.
+1. Bake: `RandomDestroy` / `DestroyIfInMonumentNoBuildZone` (SeedEx.Seed + SeedRandom.Value
+   over World.Seed; Rust users of SeedRandom: combat/drop_container.rs) — 101 ours-only colliders
+   in `scene-diff`. colliders4.bin readers reject unknown sections: a new section needs a
+   colliders5.bin. Fixes the flee check's extra pole mesh.
+2. Bradley: plan and method map in research/bradley-recon.md (road Bradley on m2 Road_0, poses
+   pinned like the CH47, `BradleyDump.cs`).
+3. Cargo scientists: 14 `NPCSpawner`s per layout, `SpawnInitial` at 1 s, dropped onto the hull and
+   parented by its `TriggerParent`s; needs the ship's colliders (moving). The world check leaves
+   vanilla's NPCs out of `children=` until then.
 
 ## Gotchas
 
-- Per-frame dumps: a scenario range needs the step (`33-370/1`, not `33-370`: the tap rejects it).
-- Captures without `RSF_DET_RANDLOG=1` cannot be world-checked (the census is loaded from the dir).
-- `task events:world` baseline (all six checks): airdrop 67/67, cargo 11763/11763, heli main
-  1855/2660, guns 151/166, strafe 77/314, flee 240/482 (heli numbers as heli-handover.md).
+- Per-frame dumps: a scenario range needs the step (`33-370/1`).
+- Captures without `RSF_DET_RANDLOG=1` cannot be world-checked.
+- The cargo check prints unmatched `EntityFuelSystem.HasFuel` draws (f346, f406) since master's
+  vehicles merge; the score is unaffected. Check before trusting a cargo census diff.
+- `task events:world` (2026-11-12): airdrop 67/67, cargo 11763/11763, ch47 6081/6081, heli main
+  1855/2660, guns 151/166, strafe 170/314, flee 240/482.

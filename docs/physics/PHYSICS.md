@@ -251,10 +251,16 @@ Oracle: `rsf-physx`'s `hf-sweep-check` runs random sweeps over the 26139947 map 
 100,000 queries, 0 differences in hit/miss, distance, point, normal or face, raw and through
 `World::spherecast`. It needs the Ray's managed normalisation (`World::cast`) fed to PhysX too.
 
-**Terrain rays: not bit-exact.** `raycast_heightField` walks the same DDA without the overlap
-extent (`faceHit`, `intersectRayTriangle` with a 1e-4 enlarge, the normal from
-`getNormalAtShapePoint`), a separate transcription. `hf-sweep-check --rays`: hit/miss always
-agree, distance bits differ on ~93 % of hits (vanilla oracle: all within 1 cm).
+**Terrain rays: ported, bit-exact** (2026-11-12). `terrain/heightfield/physx/ray.rs` transcribes
+`raycast_heightField` (the 1.01-inflated local bounds and `rayAABBIntersect2` pretest, the
+`GU_RAY_SURFACE_OFFSET` far-start offset and clipped length) and `traceSegment<_, false, false>`
+(per cell, both triangles in (u, h, v) space, `intersectRayTriangle` enlarged 1e-4, back faces
+culled, the nearer of the two); the callback's distance is the shape-space hit projected on the
+unnormalised local ray, the point `pose + hit`, the normal `getNormalAtShapePoint`. Oracle
+`hf-sweep-check --rays`: 20,000 rays, 8,093 hits, 0 differences in hit/miss, distance, point or
+normal (before: ~93 % of hits off in distance bits). The heli strafe check's
+`RefreshTargetPosition` ground point now matches vanilla's bits (x 130.0000153, from
+`(x / rowScale) · rowScale`).
 
 **Boxes: not bit-exact.** Box sweeps go through the SIMD `gjkRaycastPenetration`, which needs a
 transcription of its own.
