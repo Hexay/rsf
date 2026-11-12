@@ -268,7 +268,8 @@ order before the car's `CheckEngineState`; seats live on modules, so `HasDriver`
 (`storage.rs`: refreshed on any item change by a per-frame poll and by `OnModuleDamaged`; saved as
 `engineStorage`), minicopter / scrap heli (`Reserved4` starting, 5 s; `UpdateNetwork` sets the
 wheels' grounded flags — no body: a spawned heli rests on all wheels — and clears them while
-`SleepWheels` has them off). An `Engine` component holds the model; input from the mounted
+`SleepWheels` has them off; a woken wheel reports `IsGrounded` only after one simulate,
+`Heli::wheels_off_last_step`). An `Engine` component holds the model; input from the mounted
 driver's `serverInput`; the 1/16 s grid in net id order, descending; the model's clock is vanilla's
 `Time.time` (`determinism::start::time`). `UpdateClients` sends the live throttle/brake/steer and
 handbrake. A car's health is its chassis item's `condition.max` (`ModularCar.StartHealth`).
@@ -325,8 +326,21 @@ Helicopter collision damage (`heli_damage.rs`): the impact sum is physics, so Cl
 no protection); `PlayerHelicopter.OnDied` gives riders 1000 Explosion, then the death effects;
 the death pins skip a helicopter already dead (`death::Died`). Gap: a decayed helicopter dies
 through `melee::on_died` (no explosion).
-Gaps: AttackHelicopter (weapons, gunner), human-powered bikes
-(`HumanFuelSystem`), Bike bunnyhop, `ToggleAutoHover`. Waterlogging uses truth components.json's
+Pedal bike (`rsf-vehicle` `human.rs`; server `engine/human.rs`): `HumanFuelSystem` (the driver's
+calories and hydration by truth `percentFood`; quirk: `pendingFuel += seconds + fuelUsedPerSecond`,
+so past 1 it eats every tick), sprint (`ride.rs`: `SprintPercentRemaining`, `WantsSprint`'s slope
+hysteresis from the body's `localEulerAngles.x`, `Reserved9`), `GetFuelFraction` in
+`BikeUpdateSP`. Scenario bots get `BasePlayer.ServerInit`'s metabolism `Reset` (its draws).
+DPV (`dpv.rs`, `Kind::Dpv`, inputs in `Sub`; not a BaseVehicle): `PlayerServerInput` (a fresh
+FORWARD/BACKWARD starts it), `MeetsEngineRequirements` = AnyMounted, `CL_EngineStartFailed`,
+`UpdateMovementState` (`Reserved6` = asleep and unmounted; the body's sleep is physics: pinned in
+the world check, else the flag stays as it is — vanilla's stays awake from the spawn, hunt-7 s26
+50 s), `CheckEngineState`, the burn → `CL_SetFuel`, `LightToggle` (`Reserved5`), fuel info on
+mount and tank change, the ServerInit decay draw. Not ported: `CL_UpdateCosmetics`, water
+depth/dismount, `CL_MountingBlocked`. Tugboat (`boat.rs`, `Boat.tug`): `SetFuelAmount` around the
+base step, lights off with the engine, `LightToggle` (driver only), horn `Reserved18` on
+FIRE_PRIMARY. World check: `task vehicles2:world` (data/scenarios/vehicles2.txt).
+Gaps: AttackHelicopter (weapons, gunner), Bike bunnyhop, `ToggleAutoHover`. Waterlogging uses truth components.json's
 `Waterlogged` point (tools/truth `VehicleDump`), else the vehicle's origin. Installed in the shared
 out/truth/26139947 on 2026-11-12 (regress 156/156 on it first); again with `TorpedoFiringPoint`
 and the new terrain.json the same day (regress 164/164 staged; the old file is
@@ -381,28 +395,26 @@ test's default; `RSF_VEH_WORLD` points elsewhere). The harness runs lockstep's s
 HasFuel drawers), restores the save's balloon, puts the heartbeat on whole start seconds, and
 replays vanilla's collision damage (rand.jsonl `car_damage`) as `rsf.collide <tag+offset> …`
 steps, and its helicopter impacts (`heli_damage`) as `rsf.heli_impact` a frame later
-(`DelayedImpactDamage` is an `Invoke`: LateUpdate, after that frame's dump). 2026-11-12:
-21932/25208 (18701 before fix-vehicles10; needs truth terrain.json). Ported on the way:
-BaseVehicle's `Reserved7` scope for every family, engine on or off (`rsf-vehicle` `base.rs`);
-the heli's `SleepWheels`/`TryWakeWheels` (no wheel flag while stationary) and `IsGrounded`'s
-`cacheGrounded` while stationary; `lastEngineOnTime` = `realtimeSinceStartup` at `ServerInit`;
-the terrain check and the snowmobile's slow mode (§ Terrain). Left, all minicopter (3276 lines):
-- `lastEngineOnTime` (h1 2931, h2 339): `OnFlagsChanged` stamps `Time.time` on any flag change
-  while off, here the wheel flags `UpdateNetwork` sets (vanilla f68, ours f67; f796 vs f799).
-  `UpdateNetwork` is an `InvokeRandomized(0, 0.2, 0.05)`: vanilla's jitter is a `DoTick` draw on
-  the shared stream, ours a vehicle-local cadence (`vehicle::reschedule`). Exact needs: run it as
-  a lockstep invoke (`invoke_handler::invoke_randomized`, `run` → `update::update_clients`) and a
-  vehicles recapture with `RSF_DET_INVOKES` so the census orders the DoTick draws (the current
-  capture has none: its DoTick draws can't be attributed to an entity).
-- h2's wheel flags and `throttle = -1` until f2913: h2 spawns 25 m up and falls; we have no body,
-  so its wheels "rest" from the spawn and `IsGrounded` is true. Exact needs the rigid body
-  (gravity, PhysX `WheelCollider` contact: research/physx-stage14-vehicles.md) or pinned contacts.
-- h1 `Reserved1–3` (12 lines) and roll/pitch f66–69 (4): vanilla's body fell asleep before the
-  first dump (ours wakes it until `Reserved7` is pinned), and after `TryWakeWheels` its wheels
-  report `isGrounded` only after two physics steps (the `SetDefaultInputState` tilt reads it).
-  Exact needs `WheelCollider` contact timing (PhysX vehicle SDK) and the body's sleep threshold
-  (`Rigidbody.sleepThreshold`, PhysX `wakeCounter`); a tap pin of `isGrounded` per wheel would do
-  for the check.
+(`DelayedImpactDamage` is an `Invoke`: LateUpdate, after that frame's dump). Each tag's first
+dumped flags are pinned back to its spawn's second step (the body's state before the first dump
+is physics: h1 sleeps, so no wheel flags). The census keys `DoTick` jitter draws by vanilla's net
+ids; `census::VanillaIds` maps a tag to vanilla's id (ours differ: the heli's `UpdateNetwork`
+ran unpinned before). The capture needs `RSF_DET_INVOKES`. 2026-11-12: **24865/25208**
+(21910 before fix-vehicles11; 18701 before fix-vehicles10; needs truth terrain.json). Ported on
+the way: BaseVehicle's `Reserved7` scope for every family, engine on or off (`rsf-vehicle`
+`base.rs`); the heli's `SleepWheels`/`TryWakeWheels` (no wheel flag while stationary),
+`IsGrounded`'s `cacheGrounded` while stationary and its one-step contact delay after a wake;
+`lastEngineOnTime` = `realtimeSinceStartup` at `ServerInit`, restamped on every flag change while
+off; the heli's `UpdateNetwork` as a lockstep invoke; the terrain check and the snowmobile's slow
+mode (§ Terrain). Left, physics only (343 lines):
+- h2 (339 engines, 124 flags, f2801–3139): h2 spawns 25 m up and falls, landing at f2913; no body,
+  so its wheels rest from the spawn (flags and a `lastEngineOnTime` stamp at f2800, vanilla's at
+  the landing). Exact needs the rigid body (gravity, PhysX `WheelCollider` contact:
+  research/physx-stage14-vehicles.md) or pinned per-wheel `isGrounded`.
+- h1 roll/pitch f66–69 (4): vanilla's resting body is tilted (`Dot(up, right)`/`Dot(up,
+  forward)` ≠ 0 in `SetDefaultInputState`); ours sits level. Needs the body's resting pose.
+
+`task vehicles2:world` (pedal bike, tugboat, DPV; out/vectors/vehicles2): **4611/4611**.
 
 Invoke order: vanilla runs `Invoke` one-shots in
 `InvokeHandler.LateUpdate`, after the Update-phase scenario step and dump, so

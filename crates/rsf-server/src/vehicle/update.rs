@@ -7,6 +7,7 @@
 use bevy_ecs::prelude::*;
 
 use super::{Kind, Vehicle};
+use crate::entity::invoke_handler;
 use crate::entity::rpc::rpc_to_group;
 use crate::loot::LootInventory;
 use crate::sim::SimTime;
@@ -72,6 +73,33 @@ fn any_mounted(world: &mut World, vehicle: Entity) -> bool {
     super::seats_of(world, vehicle).into_iter().any(|s| super::mount::mounted_on(world, s).is_some())
 }
 
+pub const HELI_UPDATE: &str = "PlayerHelicopter.UpdateNetwork";
+
+/// port: PlayerHelicopter.ServerInit — `InvokeRandomized(UpdateNetwork, 0, 0.2, 0.05)` and
+/// `InvokeRandomized(DecayTick, Random.Range(30, 60), 60, 6)`. Under lockstep both go on the
+/// shared invoke list (their jitter is a DoTick draw; DecayTick is cadence only: its gate holds
+/// for 600 s past `ServerInit`'s `realtimeSinceStartup`); else UpdateNetwork keeps the vehicle's
+/// own cadence (`vehicle::frame`).
+#[crate::probe::hit]
+pub fn heli_server_init(world: &mut World, e: Entity) {
+    let decay = crate::rand::unpinned_range(world, "PlayerHelicopter.ServerInit", 30.0, 60.0);
+    if !world.contains_resource::<invoke_handler::InvokeHandler>() {
+        return;
+    }
+    invoke_handler::invoke_randomized(world, e, HELI_UPDATE, 0.0, 0.2, 0.05);
+    invoke_handler::invoke_randomized(world, e, "PlayerHelicopter.DecayTick", decay, 60.0, 6.0);
+    if let Some(mut v) = world.get_mut::<Vehicle>(e) {
+        v.lockstep = true;
+    }
+}
+
+/// Lockstep's [`HELI_UPDATE`] invoke; a replay's pinned runs replace it (`track::UpdatePins`).
+pub fn heli_update_invoke(world: &mut World, e: Entity) {
+    if world.get::<super::track::UpdatePins>(e).is_none() {
+        update_clients(world, e);
+    }
+}
+
 /// `(byte)((throttle + 1) * 7) + ((byte)(brake * 15) << 4)` from the engine model, at rest
 /// without one; with the steer input and handbrake.
 fn inputs(world: &mut World, e: Entity) -> (u8, f32, bool) {
@@ -135,11 +163,12 @@ pub fn update_clients(world: &mut World, e: Entity) {
             ("CLIENT_BatteringRamUpdate", a)
         }
         Kind::Bike { sidecar, sprint } => {
-            let fuel = if sprint { 1.0 } else { (fuel_amount(world, e) as f32 / 100.0).clamp(0.0, 1.0) };
+            let model = super::engine::bike_fuel_and_sprint(world, e);
+            let fuel = model.map_or_else(|| (fuel_amount(world, e) as f32 / 100.0).clamp(0.0, 1.0), |m| m.0);
             let a = Args(Vec::new()).f(t).f(0.0).b(inputs(world, e).0).f(0.0).f(fuel);
             match (sidecar, sprint) {
                 (true, _) => ("BikeUpdateSC", a.f(0.0)),
-                (false, true) => ("BikeUpdateSP", a.f(1.0)),
+                (false, true) => ("BikeUpdateSP", a.f(model.map_or(1.0, |m| m.1))),
                 (false, false) => ("BikeUpdate", a),
             }
         }

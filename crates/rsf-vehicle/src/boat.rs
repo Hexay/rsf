@@ -30,7 +30,13 @@ pub struct Boat {
     pub fuel_per_sec: f32,
     /// `timeSinceLastUsedFuel`'s zero time (`BoatDecay`'s gate; not ported yet).
     pub last_used_fuel: f32,
+    /// A `Tugboat` (a MotorRowboat with its own fuel RPC, lights and horn).
+    pub tug: bool,
 }
+
+/// `Tugboat.LightsAreOn` / `Flag_Horn`
+const RESERVED5: i32 = 0x800;
+const RESERVED18: i32 = 0x4000_0000;
 
 /// `Mathf.InverseLerp`
 fn inverse_lerp(a: f32, b: f32, v: f32) -> f32 {
@@ -73,6 +79,37 @@ pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputStat
         b.last_had_driver = env.time();
         if is_rhib(v) {
             v.boat.target_gas = v.boat.gas_pedal;
+        }
+        // port: Tugboat.DriverInput — the horn follows FIRE_PRIMARY
+        let horn = input.is_down(button::FIRE_PRIMARY);
+        if v.boat.tug && horn != (v.flags & RESERVED18 != 0) {
+            apply(env, v, &[(RESERVED18, horn)]);
+        }
+    })
+}
+
+/// port: Tugboat.LightToggle — the driver's; off while the engine is.
+pub fn tug_light_toggle(env: &mut dyn Env, v: &mut Vehicle, player: u64) {
+    traced(env, "Tugboat.LightToggle", Some(v.id), &[], |env| {
+        if is_driver(env, v.id, player) {
+            let on = engine_on(v) && v.flags & RESERVED5 == 0;
+            apply(env, v, &[(RESERVED5, on)]);
+        }
+    })
+}
+
+/// port: Tugboat.VehicleFixedUpdate — `SetFuelAmount(int)` when the base's step changed the
+/// amount, then the lights go off with the engine.
+fn tug_fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
+    traced(env, "Tugboat.VehicleFixedUpdate", Some(v.id), &[], |env| {
+        let before = fuel::get_fuel_amount(env, &v.fuel);
+        rowboat_fixed_update(env, v);
+        let after = fuel::get_fuel_amount(env, &v.fuel);
+        if after != before {
+            env.client_rpc_i32(v.id, "SetFuelAmount", after);
+        }
+        if v.flags & RESERVED5 != 0 && !engine_on(v) {
+            apply(env, v, &[(RESERVED5, false)]);
         }
     })
 }
@@ -157,6 +194,9 @@ pub fn engine_toggle(env: &mut dyn Env, v: &mut Vehicle, wants_on: bool) {
 /// reset) — the steering drift without a driver, `SetFlags`, the fuel burn while on. Transfer
 /// protection and the flipped boat's `DismountAllPlayers` are not ported.
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
+    if v.boat.tug {
+        return tug_fixed_update(env, v);
+    }
     if !is_rhib(v) {
         return rowboat_fixed_update(env, v);
     }
