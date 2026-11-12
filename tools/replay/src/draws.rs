@@ -163,7 +163,7 @@ mod tests {
     }
 
     fn rec(site: &str, depth: u32, n: u32) -> Rec {
-        Rec { t: 0.0, site: site.into(), depth, s0: [n; 4], s1: [n; 4], tag: 0 }
+        Rec { t: 0.0, site: site.into(), depth, s0: [n; 4], s1: [n; 4], ent: None, tag: 0 }
     }
 
     #[test]
