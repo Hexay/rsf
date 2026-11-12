@@ -37,6 +37,7 @@ pub fn node_id(world: &World, e: Entity) -> Option<u64> {
 }
 
 /// port: CeilingLight.OnDeployed — marks it recently hit (its swing settles client-side).
+#[crate::probe::hit]
 pub fn ceiling_light_on_deployed(world: &mut World, e: Entity) {
     let Some(id) = node_id(world, e) else { return };
     if matches!(world.resource::<IoState>().io.n(id).kind, rsf_io::kind::Kind::CeilingLight { .. }) {
