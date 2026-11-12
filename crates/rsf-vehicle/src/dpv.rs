@@ -24,7 +24,7 @@ pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputStat
         let s = &mut v.sub;
         s.last_used = env.time();
         s.throttle = axis(input.is_down(button::FORWARD), input.is_down(button::BACKWARD));
-        s.rudder = -axis(input.is_down(button::LEFT), input.is_down(button::RIGHT));
+        s.rudder = if input.is_down(button::LEFT) { -1.0 } else if input.is_down(button::RIGHT) { 1.0 } else { 0.0 };
         s.up_down = axis(input.is_down(button::SPRINT), input.is_down(button::DUCK));
         if engine::state(v) == EngineState::Off && (input.just_pressed(button::FORWARD) || input.just_pressed(button::BACKWARD)) {
             engine::try_start_engine(env, v);

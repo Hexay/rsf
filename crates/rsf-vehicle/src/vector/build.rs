@@ -228,6 +228,7 @@ fn heli(n: &Node) -> Result<crate::heli::Heli, String> {
         cache_grounded: bool_of(n, "cacheGrounded").unwrap_or(false),
         last_push: f("timeSinceLastPush")?,
         wheels_asleep: false,
+        wheels_off_last_step: false,
     })
 }
 

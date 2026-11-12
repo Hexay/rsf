@@ -1,6 +1,7 @@
 # Vehicles, part 2 (docs/server/VEHICLES.md § World check): the families fix-vehicles11 ported.
 # pb a pedal bike (HumanFuelSystem: the rider's calories and hydration; sprint): pedal, sprint,
-# regen, idle, the rider leaves. tg a tugboat over deep flat sea (SetFuelAmount, lights off with
+# regen, idle, the rider leaves. tg a tugboat over deep flat sea (pl2 in the wheelhouse behind
+# the driver seat: AttemptMount takes the nearest seat the eyes see; inside the hull pl2 dies) (SetFuelAmount, lights off with
 # the engine, horn on FIRE_PRIMARY): engine on, lights, forward with the horn, engine off, a light
 # press that stays off, the driver leaves. dp a DPV with 2 fuel (AnyMounted, Reserved6, CL_SetFuel,
 # lights): a FORWARD press starts it, steer/rise, reverse/dive, lights, it runs dry, the rider leaves.
@@ -14,7 +15,7 @@
 32 rsf.spawn pb assets/content/vehicles/bikes/pedalbike.prefab -64 -22
 32 rsf.spawn pl1 assets/prefabs/player/player.prefab -65 -22
 32 rsf.spawn tg assets/content/vehicles/boats/tugboat/tugboat.prefab -140 -320 0 23.5
-32 rsf.spawn pl2 assets/prefabs/player/player.prefab -160 -320 0 22
+32 rsf.spawn pl2 assets/prefabs/player/player.prefab -140 -317.7 0 29.7
 32 rsf.spawn dp assets/content/vehicles/dpv/dpv.deployed.prefab -100 -300 0 23
 32 rsf.spawn pl3 assets/prefabs/player/player.prefab -100 -302 0 23
 40 rsf.fuel tg 20
