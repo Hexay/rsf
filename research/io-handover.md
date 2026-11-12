@@ -30,6 +30,7 @@ Every port carries `/// port:`; checked by `cargo test -p rsf-io --test vectors`
 Vector totals: data/vectors 951/0, io-queues 228/3 (known gaps), io-logic 724/0, io-devices 482/0.
 World check: `data/scenarios/io-world-queue.txt` (deployed button pulse, low vs high priority
 queues, monument button/light/manipulator), vanilla run `out/io-world-queue`: 12/12 identical; io-world2 25/25.
+Gate: `tools/fixgate.sh` green on 9c3f716c (selected all 165 regress entries: 165 pass, no accepts).
 
 Gotchas: `queues::with_env` must flush through a non-generic fn (with_io's host invokes call
 with_env; a closure there recursed instantiation). Vector door nodes get `Busy` on an Open flip
