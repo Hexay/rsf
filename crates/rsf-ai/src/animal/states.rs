@@ -80,7 +80,7 @@ impl MontageLoop {
         if self.clips.is_empty() {
             return None;
         }
-        let i = env.rng().range_int(0, self.clips.len() as i32);
+        let i = env.draw_int("ArrayEx.GetRandom", 0, self.clips.len() as i32);
         self.clips.get(i as usize).cloned()
     }
 
@@ -98,7 +98,7 @@ impl MontageLoop {
 
     /// port: Rust.Ai.Gen2.State_AnimalMontageLoop.OnStateEnter
     pub fn enter(&mut self, env: &mut impl AnimalEnv) -> Status {
-        self.remaining = env.rng().range(self.min, self.max);
+        self.remaining = env.draw_range("State_AnimalMontageLoop.OnStateEnter", self.min, self.max);
         let clip = self.animation(env);
         self.play(env, clip);
         Status::NONE
@@ -139,7 +139,7 @@ impl Roam {
     /// port: Rust.Ai.Gen2.State_Roam.TrySetRoamDestination
     fn try_set_destination(&mut self, env: &mut impl AnimalEnv) -> bool {
         let next = env.nav_position();
-        let dist = env.rng().range(self.distance[0], self.distance[1]);
+        let dist = env.draw_range("State_Roam.TrySetRoamDestination", self.distance[0], self.distance[1]);
         let (points, connected) = sample_navigable(env, next, dist, dist, 8);
         let home = self.spawn.unwrap_or_else(|| env.position());
         let away = math::distance(home, env.position()) > self.home_radius;
@@ -153,7 +153,7 @@ impl Roam {
                     s += 0.25;
                 }
             } else {
-                s += env.rng().value();
+                s += env.draw_value("State_Roam.TrySetRoamDestination");
                 if env.favored_terrain(p) {
                     s += 10.0;
                 }

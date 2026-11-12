@@ -13,7 +13,6 @@ use crate::agent::burst::Quat;
 use crate::animal::env::{AnimalEnv, Gait, MontageId};
 use crate::math::V3;
 use crate::montage::Clip;
-use crate::rng::UnityRandom;
 
 pub struct RecEnv<'a, 's> {
     recs: &'a [Rec],
@@ -87,8 +86,16 @@ impl AnimalEnv for RecEnv<'_, '_> {
         self.st.now
     }
 
-    fn rng(&mut self) -> &mut UnityRandom {
-        &mut self.st.rng
+    fn draw_range(&mut self, _: &'static str, min: f32, max: f32) -> f32 {
+        self.st.rng.range(min, max)
+    }
+
+    fn draw_int(&mut self, _: &'static str, min: i32, max: i32) -> i32 {
+        self.st.rng.range_int(min, max)
+    }
+
+    fn draw_value(&mut self, _: &'static str) -> f32 {
+        self.st.rng.value()
     }
 
     fn position(&mut self) -> V3 {

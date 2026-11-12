@@ -14,6 +14,7 @@ pub mod record;
 pub mod script;
 pub mod state;
 pub mod targeting;
+pub mod vision;
 
 use std::collections::BTreeMap;
 

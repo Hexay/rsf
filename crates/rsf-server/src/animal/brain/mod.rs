@@ -3,9 +3,16 @@
 //! replay puppets. Off by default: replays pin animals (`rsf.pins` `animals`). Per frame, as
 //! vanilla: FSM tick, agent tick, then the montage clock. See docs/server/AI.md § Server.
 
+mod bite;
 mod convars;
+mod death;
 mod env;
 mod host;
+mod hurt;
+mod sight;
+
+pub use death::on_died;
+pub use hurt::on_hurt;
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -17,8 +24,8 @@ use rsf_ai::animal::bodies::Bodies;
 use rsf_ai::fsm::Fsm;
 use rsf_ai::montage::Montage;
 use rsf_ai::prefab::Prefab;
-use rsf_ai::rng::UnityRandom;
 use rsf_ai::senses::Senses;
+use rsf_ai::vision::Sight;
 use rsf_nav::NavMesh;
 
 pub use convars::AiConvars;
@@ -43,13 +50,12 @@ impl<T> Excl<T> {
 use crate::entity::{Networkable, Transform};
 use crate::truth::Prefabs;
 
-/// The brains' shared world: prefab data by class, the default navmesh, `UnityEngine.Random`.
+/// The brains' shared world: prefab data by class, the default navmesh. Their `Random` draws go
+/// through `rand` sites (host.rs).
 #[derive(Resource)]
 pub struct Ai {
     pub prefabs: HashMap<String, Arc<Prefab>>,
     pub nav: Option<Excl<NavMesh>>,
-    /// TODO: route through `rand` sites (draw logs, lockstep) instead of one stream.
-    pub rng: UnityRandom,
 }
 
 /// A montage ours' player started: its clock and whether it paused the agent.
@@ -65,6 +71,15 @@ pub(crate) struct Parts {
     pub bodies: Bodies,
     pub agent: Option<Agent>,
     pub senses: Senses,
+    pub sight: Sight,
+    /// The bite's `DoDamage` invoke time.
+    pub bite_at: Option<f64>,
+    /// The killing hit's `attackNormal` (`DeathTrans`' payload).
+    pub death_hit: Option<[f32; 3]>,
+    /// The agent as `OnDied` dropped it (the death clip's speed and facing).
+    pub corpse: Option<rsf_ai::life::state::Corpse>,
+    /// `State_Dead`'s `StartRagdoll` invoke time.
+    pub ragdoll_at: Option<f64>,
     pub clips: Vec<Clip>,
     /// `RootMotionPlayer.currentPlayState`.
     pub current: Option<usize>,
@@ -73,7 +88,6 @@ pub(crate) struct Parts {
 #[derive(Component)]
 pub struct Brain {
     fsm: Fsm<Host>,
-    #[allow(dead_code)]
     handles: BasicHandles,
     parts: Option<Excl<Parts>>,
 }
@@ -91,9 +105,8 @@ pub fn init(world: &mut World) {
         (Some(lib), Some(mesh)) => NavMesh::load(&lib, &mesh, 1).map_err(|e| tracing::warn!("rsf.navmesh: {e}")).ok(),
         _ => None,
     };
-    let seed = world.get_resource::<crate::world::WorldInfo>().map_or(0, |w| w.seed);
     tracing::info!("ai: {} animal classes, navmesh {}", prefabs.len(), nav.is_some());
-    world.insert_resource(Ai { prefabs, nav: nav.map(Excl), rng: UnityRandom { s: [seed, 0x6c07_8965, 0x5d58_8b65, 0x2c7b_5c6b] } });
+    world.insert_resource(Ai { prefabs, nav: nav.map(Excl) });
 }
 
 /// The class prefab data of animal `e`, if it should get a brain.
@@ -122,7 +135,8 @@ fn attach(world: &mut World, ai: &mut Ai) {
             _ => None,
         };
         let (fsm, handles) = basic::build::<Host>(&prefab.basic);
-        let parts = Parts { prefab, bodies: Bodies::default(), agent, senses: Senses::default(), clips: Vec::new(), current: None };
+        let sight = Sight { params: prefab.sight.clone(), ..Sight::default() };
+        let parts = Parts { senses: prefab.senses.clone(), prefab, bodies: Bodies::default(), agent, sight, bite_at: None, death_hit: None, corpse: None, ragdoll_at: None, clips: Vec::new(), current: None };
         world.entity_mut(e).insert(Brain { fsm, handles, parts: Some(Excl(parts)) });
     }
 }
@@ -133,8 +147,9 @@ pub fn frame(world: &mut World) {
     attach(world, &mut ai);
     let mut layers = world.remove_resource::<crate::world::layers::TerrainLayers>();
     let brains: Vec<Entity> = world.query_filtered::<Entity, With<Brain>>().iter(world).collect();
+    let grids = sight::Grids::of(world);
     for e in brains {
-        host::tick(world, e, &mut ai, &mut layers);
+        host::tick(world, e, &mut ai, &grids, &mut layers);
     }
     if let Some(l) = layers {
         world.insert_resource(l);

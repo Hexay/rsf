@@ -6,13 +6,14 @@ use crate::math::{self, V3};
 /// port: Eqs.SampleNavigablePositions
 /// (points, whether they came from the navmesh); the fallback donut is unvalidated.
 pub fn sample_navigable(env: &mut impl AnimalEnv, center: V3, outer: f32, inner: f32, n: i32) -> (Vec<V3>, bool) {
-    let angle = env.rng().range(0.0, std::f32::consts::TAU);
+    let angle = env.draw_range("RustNavMeshAgent.SampleConnectedPositions", 0.0, std::f32::consts::TAU);
     if let Some(p) = env.donut_points(center, outer, inner, angle, n) {
         return (p, true);
     }
-    let a = env.rng().range(0.0, std::f32::consts::TAU);
-    let mut pts = Vec::new();
     let (rings, per) = if inner <= 0.0 || approximately(inner, outer) { (1, n) } else { (2, (n / 2).max(1)) };
+    let site = if rings == 1 { "Eqs.SamplePositionsInDonutShape" } else { "Eqs.SamplePositionsInMultiDonutShape" };
+    let a = env.draw_range(site, 0.0, std::f32::consts::TAU);
+    let mut pts = Vec::new();
     let w = f64::from;
     for i in 0..rings {
         let r = if rings == 1 { outer } else { math::lerp(inner, outer, (w(i as f32) / w((rings - 1) as f32)) as f32) };

@@ -49,6 +49,9 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
         super::player::hurt(world, p, &mut hit);
         return Outcome::Alive;
     }
+    if world.get::<crate::animal::brain::Brain>(e).is_some() {
+        crate::animal::brain::on_hurt(world, e, info.initiator);
+    }
     if base_hurt(world, e, info, |w, i| scale_damage(w, e, i)) && die(world, e) {
         return Outcome::Died;
     }

@@ -28,11 +28,14 @@ pub fn is(world: &World, e: Entity) -> bool {
 }
 
 /// port: BaseCombatEntity.OnDied for a `BaseNPC2` — its `FSMComponent.OnDied` keeps it alive for
-/// `State_Dead.OnStateEnter`: the corpse when its type has one, else `Kill`. The death clip
-/// (`PlayDeathAnim`, whose length lives in the prefab's FSM, not in the truth dump) is skipped:
-/// the corpse drops at once, as for a state without one. No achievements, stats or life story.
+/// `State_Dead.OnStateEnter`: the corpse when its type has one, else `Kill`. A brained animal
+/// dies through its FSM (`brain::on_died`: the death clip, then the corpse); otherwise the clip
+/// is skipped and the corpse drops at once. No achievements, stats or life story.
 #[crate::probe::hit]
-pub fn on_died(world: &mut World, e: Entity, _info: &HitInfo) {
+pub fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
+    if world.get::<brain::Brain>(e).is_some() {
+        return brain::on_died(world, e, info);
+    }
     if !corpse::start_ragdoll(world, e) {
         crate::entity::kill::kill(world, e);
     }
