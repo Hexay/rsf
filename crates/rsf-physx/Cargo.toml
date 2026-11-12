@@ -17,6 +17,10 @@ rsf-physics = { path = "../rsf-physics" }
 cc = { version = "1", features = ["parallel"] }
 
 [[bin]]
+name = "bv4-bake"
+path = "src/bin/bv4_bake.rs"
+
+[[bin]]
 name = "drop-spike"
 path = "src/bin/drop_spike.rs"
 
@@ -27,6 +31,10 @@ path = "src/bin/drop_spots.rs"
 [[bin]]
 name = "hf-sweep-check"
 path = "src/bin/hf_sweep_check.rs"
+
+[[bin]]
+name = "mesh-sweep-check"
+path = "src/bin/mesh_sweep_check.rs"
 
 [[bin]]
 name = "scene-diff"

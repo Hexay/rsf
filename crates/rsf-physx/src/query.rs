@@ -34,3 +34,16 @@ impl World {
         (hit != 0).then_some(h)
     }
 }
+
+unsafe extern "C" {
+    fn rsfpx_static_info(w: *mut c_void, id: u32, out: *mut f32) -> i32;
+}
+
+impl World {
+    /// Static `id`'s first shape (`static_info.cpp`): global pose (p, q xyzw), the cooked triangle
+    /// mesh's local bounds (min, max; empty otherwise), world bounds at inflation 1 (min, max).
+    pub fn static_info(&self, id: u32) -> Option<[f32; 19]> {
+        let mut o = [0f32; 19];
+        (unsafe { rsfpx_static_info(self.0, id, o.as_mut_ptr()) } != 0).then_some(o)
+    }
+}

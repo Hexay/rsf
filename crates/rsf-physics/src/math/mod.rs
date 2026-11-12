@@ -3,6 +3,7 @@
 
 pub mod lossy;
 pub mod physx;
+pub(crate) mod px_query;
 pub mod slerp;
 pub mod unity;
 mod vec;

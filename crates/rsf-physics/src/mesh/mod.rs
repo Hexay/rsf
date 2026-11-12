@@ -1,6 +1,7 @@
 //! Triangle meshes as a `MeshCollider` holds them: mesh-local (unscaled vertex space) vertices,
 //! a triangle BVH in that space, and the cooking-time `geomEpsilon`.
 
+pub mod bv4;
 mod ray_capsule;
 mod raycast;
 pub(crate) mod sweep;
@@ -9,7 +10,7 @@ pub(crate) mod sweep_tri;
 mod triangle;
 
 pub use raycast::{MeshHit, raycast_physx};
-pub use sweep::sweep_sphere_physx;
+pub use sweep::{sweep_sphere_physx, sweep_sphere_scene};
 pub(crate) use triangle::intersect_ray_triangle;
 
 use std::sync::OnceLock;
@@ -23,6 +24,9 @@ pub struct TriMesh {
     triangles: Vec<[u32; 3]>,
     /// Built on first query: a world loads thousands of meshes and a replay touches few.
     bvh: OnceLock<Bvh>,
+    /// PhysX's cooked tree, from the library's `.bv4` sidecar: sweeps visit triangles in its order.
+    bv4: OnceLock<bv4::Bv4>,
+    cooked_bounds: OnceLock<Aabb>,
     local_bounds: Aabb,
     geom_epsilon: f32,
 }
@@ -39,12 +43,16 @@ impl TriMesh {
         {
             return None;
         }
-        let local_bounds = Aabb::of_points(vertices.iter().copied());
+        // Cooking's mesh cleaning drops degenerate triangles, then every vertex no triangle uses.
+        let kept = triangles.iter().map(|t| t.map(|i| vertices[i as usize])).filter(|[a, b, c]| a != b && b != c && a != c);
+        let local_bounds = Aabb::of_points(kept.flatten());
         let geom_epsilon = geom_epsilon(&local_bounds);
         Some(TriMesh {
             vertices,
             triangles,
             bvh: OnceLock::new(),
+            bv4: OnceLock::new(),
+            cooked_bounds: OnceLock::new(),
             local_bounds,
             geom_epsilon,
         })
@@ -82,12 +90,24 @@ impl TriMesh {
         self.triangles[i as usize].map(|v| self.vertices[v as usize])
     }
 
+    /// The cooked mesh's local AABB (`TriangleMesh::mAABB`): the vertices of its kept triangles.
     pub fn local_bounds(&self) -> Aabb {
-        self.local_bounds
+        self.cooked_bounds.get().copied().unwrap_or(self.local_bounds)
     }
 
     pub(crate) fn bvh(&self) -> &Bvh {
         self.bvh.get_or_init(|| self.build_bvh())
+    }
+
+    pub fn bv4(&self) -> Option<&bv4::Bv4> {
+        self.bv4.get()
+    }
+
+    /// False when one is already set. Its vertices (cooking keeps only referenced ones) become
+    /// the local bounds.
+    pub fn set_bv4(&self, tree: bv4::Bv4) -> bool {
+        let bounds = Aabb::of_points(tree.vertices.iter().copied());
+        self.bv4.set(tree).is_ok() && self.cooked_bounds.set(bounds).is_ok()
     }
 
     pub fn memory_bytes(&self) -> usize {

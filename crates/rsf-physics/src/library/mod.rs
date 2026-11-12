@@ -139,8 +139,18 @@ impl ColliderLibrary {
         &self.meshes
     }
 
+    /// Also attaches PhysX's cooked mesh trees from the `.bv4` sidecar beside it when present
+    /// (`mesh::bv4`); without it mesh sweeps keep the index-order fallback.
     pub fn load(path: &std::path::Path) -> std::io::Result<ColliderLibrary> {
-        codec::decode(&std::fs::read(path)?)
+        let lib = codec::decode(&std::fs::read(path)?)?;
+        if let Ok(bytes) = std::fs::read(Self::bv4_path(path)) {
+            crate::mesh::bv4::read_sidecar(&bytes, &lib.meshes).map_err(std::io::Error::other)?;
+        }
+        Ok(lib)
+    }
+
+    pub fn bv4_path(colliders: &std::path::Path) -> std::path::PathBuf {
+        colliders.with_extension("bv4")
     }
 
     pub fn save(&self, path: &std::path::Path) -> std::io::Result<()> {

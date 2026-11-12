@@ -3,18 +3,12 @@
 //! `sweepCapsule_HeightFieldGeom` with a zero-length capsule (GuSweepsHF.cpp), and per batch
 //! `sweepCapsuleTriangles_Precise` → `sweepSphereTriangles` (GuSweepSphereTriangle.cpp).
 
-use super::{PxField, center_extents, px_min, ray_aabb2};
-use crate::math::{Vec3, v3};
+use super::{PxField, center_extents};
+use crate::math::Vec3;
+use crate::math::px_query::{scene_clip, splat};
 use crate::mesh::sweep::keep;
 use crate::mesh::sweep_scaled::reject;
 use crate::mesh::sweep_tri::{sphere_impact, sweep_sphere_vs_tri};
-
-/// `PX_MAX_SWEEP_DISTANCE`.
-const MAX_SWEEP_DISTANCE: f32 = 1e8;
-/// `SQ_PRUNER_INFLATION`.
-const PRUNER_INFLATION: f32 = 1.01;
-/// `GU_RAY_SURFACE_OFFSET`.
-const SURFACE_OFFSET: f32 = 10.0;
 
 /// A blocking sweep hit. `distance == 0` is an initial overlap (normal `-dir`, no position).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -28,10 +22,6 @@ pub struct PxSweep {
 enum Batch {
     Overlap(usize),
     Hit(PxSweep),
-}
-
-fn splat(s: f32) -> Vec3 {
-    v3(s, s, s)
 }
 
 /// `sweepSphereTriangles` (no cached index, single-sided, closest hit, initial overlap tested).
@@ -73,23 +63,10 @@ impl PxField {
     /// `PxScene::sweep(PxSphereGeometry(radius), origin, dir, max)` with the terrain as the only
     /// shape: the closest blocking hit, the initial-overlap one included.
     pub(crate) fn sweep_sphere(&self, origin: Vec3, radius: f32, dir: Vec3, max: f32) -> Option<PxSweep> {
-        let shrunk = px_min(max, MAX_SWEEP_DISTANCE);
-        let e0 = radius * PRUNER_INFLATION;
-        let (c0, x0) = center_extents(origin - splat(e0), origin + splat(e0));
-        let (lo1, hi1) = self.world_bounds();
-        let (c1, x1) = center_extents(lo1, hi1);
-        let comb = (x0 + x1) * 1.01;
-        let (hit, tnear, tfar) = ray_aabb2(-comb, comb, c0 - c1, dir, shrunk);
-        if !hit && tnear > tfar {
-            return None;
-        }
-        let shifted = tnear > SURFACE_OFFSET;
-        let offset = if shifted { tnear - SURFACE_OFFSET } else { 0.0 };
-        let offset_vec = if shifted { dir * offset } else { Vec3::ZERO };
-        let distance = px_min(tfar, shrunk) - offset;
-        let mut h = self.sweep_capsule(self.pose - offset_vec, origin, radius, dir, distance)?;
-        h.distance += offset;
-        h.point = h.point + offset_vec;
+        let clip = scene_clip(origin, radius, dir, max, self.world_bounds())?;
+        let mut h = self.sweep_capsule(self.pose - clip.shift, origin, radius, dir, clip.distance)?;
+        h.distance += clip.offset;
+        h.point = h.point + clip.shift;
         Some(h)
     }
 

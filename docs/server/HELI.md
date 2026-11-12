@@ -36,8 +36,14 @@ store; `math::unity`).
 - The wreck (gibs, fireballs, crates) is PhysX: ours rolls vanilla's draws, then `item_physics`.
 - `water.rs`: vanilla's sea has waves even at `weather.ocean_scale 0` (`OceanSimulation`, not
   ported); ours traces the calm plane unless `WaveHeights` pins vanilla's `GetHeight` returns.
-- Known gap: sphere sweeps against the terrain heightfield (`GetAppropriatePosition`,
-  `TerrainPushback`) are not PhysX-exact; the world check diverges from the first terrain hit.
+- Sphere sweeps against the terrain and static meshes (`GetAppropriatePosition`,
+  `TerrainPushback`) are PhysX-exact (docs/physics/PHYSICS.md § Sphere sweeps). Check one cast:
+  `mesh-sweep-check --cast "<origin> <dir> <radius> <max> <mask>"` (hex bits).
+- Known gap: vanilla's sea has water junkpiles (`JunkPileWater`, spawn populations) that ours
+  lacks. From f1872 (cap3) h1 flies low over the sea and vanilla's to-destination cast hits one
+  (~52 m out, near (397, 1–6, −310)); terrain + statics miss in PhysX too. The world check
+  (cap3: 1841/2660) first diverges at dump 40 from it. Fix: a capture with water junkpiles
+  removed at frame 1, or their poses dumped and spawned on ours.
 
 ## Checks
 

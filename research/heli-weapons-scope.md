@@ -4,19 +4,10 @@ What's left of the patrol heli after fix-events2/3 (docs/server/HELI.md). Vanill
 `PatrolHelicopterAI.cs` (2060 lines), `HelicopterTurret.cs` (167), `PatrolHelicopter.cs`
 (out/decomp/26139947; read-only).
 
-## Open: dump 37 (before any of the below)
+## Open: dump 40 (before any of the below)
 
-The world check (`out/heli/cap3`) is 1811/2660 identical, and it first diverges at dump 37
-(f1185, h2 `pushVec.y` a few ulps off). Terrain sphere sweeps are now PhysX-exact (fix-events3,
-`hf-sweep-check`). From f1120, h2's TerrainPushback casts hit **World (layer 16) meshes**, e.g.
-the rocks near (-85, 47, -108), as well as the terrain.
-
-- Suspect: the scaled-mesh sweep path (`mesh/sweep_scaled.rs`, checked against only 4 guns'
-  probes) or the baked static pose/scale of those rocks.
-- Next step: probe `UnityEngine.Physics.SphereCast` returns in vanilla (or replay these exact
-  casts through the rsf-physx scene with the vanilla scene dump) and compare per cast.
-- Debug aid: a `tracing::debug!` of each hit (layer, triangle) in `heli/flight.rs::sphere_cast`,
-  run with `RUST_LOG=rsf_server::events::heli=debug`.
+Dump 37 (mesh sweeps) is fixed. Dump 40 is water junkpiles missing from ours: see
+research/heli-meshsweep-handover.md.
 
 ## Order in `Update` (ours: `events/heli/frame.rs::tick`)
 

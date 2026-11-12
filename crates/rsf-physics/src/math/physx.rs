@@ -19,6 +19,19 @@ pub fn mat33_from_quat(q: Quat) -> [Vec3; 3] {
     ]
 }
 
+/// `PxMat33Padded(q)` (SSE `QuatGetMat33V`): the diagonal is `v·2v + (2w·w − 1)`, unlike
+/// `PxMat33(q)`'s `1 − aa − bb`; off-diagonals equal `mat33_from_quat`'s. Gu::computeBounds uses it.
+pub fn mat33_padded(q: Quat) -> [Vec3; 3] {
+    let (x2, y2, z2, w2) = (q.x + q.x, q.y + q.y, q.z + q.z, q.w + q.w);
+    // `V4MulAdd(q2, w, (0, 0, 0, -1))`: the `+ 0.0` turns a -0 product into +0 as SSE does.
+    let (xw, yw, zw, ww) = (x2 * q.w + 0.0, y2 * q.w + 0.0, z2 * q.w + 0.0, w2 * q.w + -1.0);
+    [
+        v3(q.x * x2 + ww, q.y * x2 + zw, q.z * x2 + -yw),
+        v3(q.x * y2 + -zw, q.y * y2 + ww, q.z * y2 + xw),
+        v3(q.x * z2 + yw, q.y * z2 + -xw, q.z * z2 + ww),
+    ]
+}
+
 /// `PxQuat::getNormalized`: reciprocal-then-multiply, with the magnitude summed pairwise
 /// `(x²+y²)+(z²+w²)`. `NpRigidStatic::setGlobalPose` stores the pose through this, so every
 /// consumer of a static actor's rotation must use it.
