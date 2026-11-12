@@ -216,17 +216,28 @@ evidence (2026-11-08, bigmap 2000/2026).
   Unity-axis rounding. Exact hits: analytic sweep on the old ends 2,968; PhysX sweep on the old
   ends 3,369; PhysX on vanilla's inputs 6,188.
 
-**Terrain and boxes: not bit-exact.** Tried compiling PhysX 4.1's own `Gu::sweepSphereTriangles` (`-msse2
--mno-fma -ffp-contract=off`) and feeding it our terrain triangles around 7,045 vanilla terrain-hit
-sweeps: 95.2 % exact distances, 99.4 % exact points. That needs heightScale `1000/32766`
-(vertex y = `POSITION_Y + s·(SIZE_Y/32766)`, not `s·SHORT_2_FLOAT·SIZE_Y`) and PhysX's vertex
-order per cell (rotate ours by 2 on even triangles, by 1 on odd). The other 4.8 % is
-`sweepCapsule_HeightFieldGeom` itself: `traceSegment` walks the cells in batches, each batch sweeps
-from scratch with the full distance, and a later batch wins a tie (`<=`). Those `keepTriangle`
-1e-3 ties come out differently unless the trace order is transcribed. The siege probe pairs are
-not on terrain anyway. Hunt-4 s37's first 1-ulp anchor diff sits on a flat y 18.737 surface, and
-s9's on an entity collider. Box sweeps go through the SIMD `gjkRaycastPenetration`, which needs
-a transcription of its own. Changing the heightScale also moves terrain rays, which are within 1 cm today.
+**Terrain: ported, bit-exact** (2026-11-11). `terrain/heightfield/physx/` transcribes the whole
+`PxScene::sweep` path for a sphere against the TerrainCollider:
+- the PxHeightField as Unity builds it (research/physx-spike.md § Facts): rows along x, tess bit
+  set, heightScale `SIZE_Y/32766`, samples = the `.map` "terrain" shorts;
+- the scene layer (`GeomQueryAny::geomHit`): the sweep clipped to `tfar` of the combined bounds,
+  and past `tnear > 10` the heightfield moved back along the ray by `tnear − 10`, added back after;
+- `sweepCapsule_HeightFieldGeom`: the zero-length capsule falls to `sweepSphereTriangles`. Each
+  batch of ≤ 64 triangles from `traceSegment<…, false, true>` (`trace.rs`, the inflated DDA)
+  sweeps from scratch with the full distance, and a later batch wins a tie (`<=`).
+
+Oracle: `rsf-physx`'s `hf-sweep-check` runs random sweeps over the 26139947 map through PhysX
+4.1.2 from source and through ours (r 0.05–5, down/oblique/near-horizontal/any, up to 200 m):
+100,000 queries, 0 differences in hit/miss, distance, point, normal or face, raw and through
+`World::spherecast`. It needs the Ray's managed normalisation (`World::cast`) fed to PhysX too.
+
+**Terrain rays: not bit-exact.** `raycast_heightField` walks the same DDA without the overlap
+extent (`faceHit`, `intersectRayTriangle` with a 1e-4 enlarge, the normal from
+`getNormalAtShapePoint`), a separate transcription. `hf-sweep-check --rays`: hit/miss always
+agree, distance bits differ on ~93 % of hits (vanilla oracle: all within 1 cm).
+
+**Boxes: not bit-exact.** Box sweeps go through the SIMD `gjkRaycastPenetration`, which needs a
+transcription of its own.
 
 ## Dropped bodies (2026-11-04, build 26139947, botfarm hunt-3)
 

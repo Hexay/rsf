@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5fa2f401b741581c160926143676e07a44e828b7661303647f0519570a740b0f"
 
 [expect]
-max_differ = 60
+max_differ = 57
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 4
@@ -46,6 +46,9 @@ absent = [
     "rpc sv_requestfile missing update @ cow: -",
     "rpc sv_requestfile missing update @ cow: player hurt: # type # health #.# [player #]",
     "rpc clearlist missing update @ industrial_autoturret_deployed: -",
+    "ConsoleCommand missing effect mannequin-change-pose @ -: DoDemolish rejected: CanDemolish",
+    "rpc moveitem missing effect mannequin-change-pose @ -: DoDemolish rejected: CanDemolish",
+    "rpc server_changepose missing effect mannequin-change-pose @ mannequin_deployed: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy jellyfish @ -: -",
@@ -53,7 +56,6 @@ causes = [
     "ConsoleCommand missing destroy chair.deployed @ -: -",
     "ConsoleCommand missing destroy player_temp_ragdoll @ -: -",
     "ConsoleCommand missing effect lock.code.updated @ -: -",
-    "ConsoleCommand missing effect mannequin-change-pose @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc cl_updatenearest @ -: RPC_WantsPush: refused",
     "ConsoleCommand missing rpc client_horseupdate @ -: -",
     "ConsoleCommand missing rpc destroyentity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -69,7 +71,6 @@ causes = [
     "rpc doimmediatedemolish missing rpc rpcsyncjoints @ electrical.branch.deployed: -",
     "rpc moveitem extra rpc updateloot @ -: -",
     "rpc moveitem missing destroy chair.deployed @ -: CarvablePumpkin.UpdateSign: frame out of range",
-    "rpc moveitem missing effect mannequin-change-pose @ -: DoDemolish rejected: CanDemolish",
     "rpc rpc_assist missing rpc rpc_triggeralarm @ player: -",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
@@ -85,7 +86,6 @@ causes = [
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
     "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: -",
-    "rpc server_changepose missing effect mannequin-change-pose @ mannequin_deployed: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "rpc serverfractionalreloadinsert missing rpc rpc_triggeralarm @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc serverrequestemojidata missing rpc rpc_triggeralarm @ player: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",

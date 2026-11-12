@@ -27,7 +27,7 @@ max_differ = 24
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 212
-max_state_diffs = 136
+max_state_diffs = 134
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand missing effect attack @ -: -",

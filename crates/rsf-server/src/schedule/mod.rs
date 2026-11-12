@@ -133,8 +133,9 @@ pub fn add_schedules(world: &mut World) {
                 crate::spawn_group::boat::mid_frame,
                 crate::entity::invoke_handler::late_update,
                 crate::io::late_update,
-                crate::spawn_group::tick::end_of_frame,
+                // vanilla's det-spawns: junk piles' resumes come before SpawnGroupTick's
                 crate::spawn_group::junk::end_of_frame,
+                crate::spawn_group::tick::end_of_frame,
                 crate::spawn_group::boat::end_of_frame,
             )
                 .chain(),

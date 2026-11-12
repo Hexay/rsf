@@ -128,6 +128,7 @@ absent = [
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: StaticInstrument.Server_PlayNote: FromMounted",
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: GrowableEntity.RPC_RemoveDying: not dying (growth not modelled)",
     "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ potato.entity: -",
+    "ConsoleCommand missing spawn drone.storage @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code @ -: -",
@@ -141,8 +142,8 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateitem @ -: -",
     "ConsoleCommand missing rpc updateitem @ -: RPC_StartClimb: not mounted",
-    "ConsoleCommand missing spawn drone.storage @ -: -",
     "ConsoleCommand missing spawn homing_missile_launcher.entity @ -: -",
+    "ConsoleCommand missing spawn ridablehorse @ -: -",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: AntiHack ProjectileHack: Missing ID (#)",
     "rpc consume missing rpc updateditemcontainer @ food_pie_generic.entity: DoDemolish rejected: CanDemolish",

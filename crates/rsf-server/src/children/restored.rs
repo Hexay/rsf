@@ -1,0 +1,58 @@
+//! What the restored records' `ServerInit` and `PostServerLoad` make at boot that the save cannot
+//! carry, in vanilla's order (SaveRestore.Load spawns the records in file = net id order, then
+//! runs each one's PostServerLoad): shopkeepers' kits, map markers, the deep sea's portals, then
+//! hackable crates' markers. Other unsaved children (monument spawn groups) come from their
+//! own systems. TODO: modular cars' chassis items (PreServerLoad), `GiveUIDs` containers and
+//! `ModuleEntityAdded` module items.
+
+use bevy_ecs::prelude::*;
+
+use super::spawn::spawn_filtered;
+use super::templates::{ChildDef, ChildTemplates};
+use crate::entity::{NetIds, Networkable};
+use crate::truth::Prefabs;
+
+fn kept(d: &ChildDef) -> bool {
+    !d.skip && !d.saved && d.marker
+}
+
+fn has_kept(world: &World, prefab: u32) -> bool {
+    world.get_resource::<ChildTemplates>().and_then(|t| t.get(prefab)).is_some_and(|d| d.iter().any(kept))
+}
+
+#[crate::probe::hit]
+/// port: SaveRestore.Load's boot spawns of the restored records (see the module doc).
+pub fn spawn_for_restored(world: &mut World) {
+    let mut roots: Vec<(u64, Entity, u32)> = world.query::<(Entity, &Networkable)>().iter(world).map(|(e, n)| (n.id.0, e, n.prefab_id)).collect();
+    roots.sort_unstable();
+    let is = |world: &World, prefab: u32, t: &str| world.resource::<Prefabs>().get(prefab).is_some_and(|i| i.is(t));
+    let pins = world.get_resource::<crate::gather::pins::SpawnPins>();
+    let (uid_base, live_save) = pins.map_or((false, false), |p| (p.uid_base.is_some(), p.live_save));
+    // A window's live save: vanilla booted long before, so what boot makes (and the save cannot
+    // carry) took its ids then; markers keep the window's ids unless it pins `uid_base`.
+    let boot_only = |world: &mut World, f: &dyn Fn(&mut World)| if live_save && !uid_base { NetIds::aside(world, f) } else { f(world) };
+    let spawn_all = |world: &mut World| {
+        let mut post_load = Vec::new();
+        for &(_, root, prefab) in &roots {
+            if is(world, prefab, "NPCShopKeeper") {
+                boot_only(world, &|w| crate::spawn_group::restored_kit(w, root, prefab));
+            }
+            if is(world, prefab, "HackableLockedCrate") {
+                post_load.push(root);
+            } else if has_kept(world, prefab) {
+                spawn_filtered(world, root, kept);
+            }
+            if is(world, prefab, "DeepSeaManager") {
+                boot_only(world, &crate::deep_sea_portals::spawn_entrance_portals);
+            }
+        }
+        for root in post_load {
+            spawn_filtered(world, root, kept);
+        }
+    };
+    if uid_base {
+        NetIds::aside(world, spawn_all);
+    } else {
+        spawn_all(world);
+    }
+}

@@ -6,6 +6,7 @@
 
 pub mod census;
 pub mod input;
+pub mod spawnlog;
 pub mod start;
 
 use std::path::PathBuf;
