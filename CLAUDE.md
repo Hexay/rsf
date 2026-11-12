@@ -92,7 +92,8 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   checked offline by `task vectors`. `crates/rsf-io` = electricity power flow (engine-free;
   the server's `io/` drives it, docs/server/DEPLOYABLES.md § IO graph); `crates/rsf-deploy` =
   small deployable families, a module each (`signs`: docs/server/DEPLOYABLES.md § Signs; `doors`:
-  BASE.md § Doors) — see `docs/net/PROBES.md` § Vectors, § World check.
+  BASE.md § Doors); `crates/rsf-vehicle` = engines, fuel, driver input (docs/server/VEHICLES.md
+  § Engines and fuel) — see `docs/net/PROBES.md` § Vectors, § World check.
 - `tools/fuzz` — robustness fuzzer, ours only: junk/adversarial input into the in-process Sim and
   rsf-raknet's state machine; minimized cases in `out/fuzz/<sig>/`, `task fuzz -- --seconds N`,
   `fuzz repro <case.json>`; allow-list `data/fuzz-allow.toml` — see `docs/server/FUZZ.md`.
