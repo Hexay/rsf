@@ -230,6 +230,7 @@ pub(super) fn mount_player(world: &mut World, player: Entity, seat: Entity, anch
     send_network_update_immediate(world, player);
     update_mount_flags(world, seat);
     super::ballista::on_mounted(world, seat);
+    super::engine::on_player_mounted(world, seat);
     world.entity_mut(seat).insert(NetworkDirty);
 }
 

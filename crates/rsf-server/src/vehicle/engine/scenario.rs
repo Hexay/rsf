@@ -174,7 +174,8 @@ pub fn call(world: &mut World, e: Entity, method: &str, player: Option<Entity>, 
         ("AttemptMount", Some(p)) => {
             let seat = match crate::vehicle::snowmobile::seat(world, e, p) {
                 Some(s) => s,
-                None => ideal_seat(world, e, p),
+                // a DPV is ridden on itself
+                None => ideal_seat(world, e, p).or_else(|| (world.get::<super::Engine>(e).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::Dpv) && crate::vehicle::mount::mounted_on(world, e).is_none()).then_some(e)),
             };
             if let Some(s) = seat {
                 let anchor = crate::vehicle::mount::anchor_position(world, s).into();

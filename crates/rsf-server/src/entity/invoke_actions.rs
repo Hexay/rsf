@@ -1,0 +1,39 @@
+//! What lockstep's `InvokeHandler` runs per invoke (`invoke_handler::do_tick`): ours' port where
+//! there is one; the rest are cadence only (`determinism::start`).
+
+use bevy_ecs::prelude::*;
+
+use super::invoke_handler::{InvokeAction, cancel_invoke};
+
+pub(super) fn run(world: &mut World, a: InvokeAction) {
+    let e = a.key.sender;
+    if crate::spawn_group::run(world, a.key.method, e) || crate::events::cargo::run_method(world, e, a.key.method) || crate::events::ch47::run_method(world, e, a.key.method) {
+        return;
+    }
+    match a.key.method {
+        "ItemBasedFlowRestrictor.TickPassthroughItemDecay" => crate::io::fuse::tick_decay(world, e),
+        "NPCShopKeeper.DelayedSleepEnd" => npc_end_sleeping(world, a),
+        "PatrolHelicopterAI.UpdateWind" => crate::events::heli::update_wind(world, e),
+        crate::vehicle::engine::train::HAZARDS => crate::vehicle::engine::train::check_for_hazards(world, e),
+        crate::vehicle::update::HELI_UPDATE => crate::vehicle::update::heli_update_invoke(world, e),
+        "MetalDetectorSource.SpawnSources" => crate::metal_detector_source::spawn_sources(world, e),
+        "MetalDetectorSource.Timeout" => super::kill::kill(world, e),
+        "NPCVendingMachine.InstallFromVendingOrders" => crate::deployable::display::lockstep_install(world, e),
+        "BasePlayer.TeamUpdate" if world.get::<super::player::Player>(e).is_some() => {
+            crate::teams::update::team_update(world, e, false);
+        }
+        "NPCVendingMachine.Refill" | "NPCVendingMachine.HourCheck" => crate::deployable::display::run_npc_invoke(world, e, a.key.method),
+        m => {
+            crate::autoturret::run_invoke(world, e, m);
+        }
+    }
+}
+
+/// The invoke side of NPCShopKeeper.DelayedSleepEnd → BasePlayer.EndSleeping: its invokes, the
+/// forced collider refresh, and `RunOfflineMetabolism(false)` cancels the offline metabolism tick.
+fn npc_end_sleeping(world: &mut World, a: InvokeAction) {
+    super::player::end_sleeping_invokes(world, a.key.sender);
+    super::colliders::refresh_due(world, a.key.sender, true);
+    super::bot_colliders::add(world, a.key.sender);
+    cancel_invoke(world, a.key.sender, "BasePlayer.OfflineMetabolism");
+}

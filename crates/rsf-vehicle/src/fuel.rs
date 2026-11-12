@@ -1,11 +1,13 @@
 //! `EntityFuelSystem`: the fuel tank child (slot 0), the cached `HasFuel` check and fractional burn.
+//! A pedal bike's `HumanFuelSystem` takes each call instead (`human`).
 
 use serde_json::Value;
 
 use crate::env::{Env, traced};
+use crate::human::{self, Human};
 use crate::math::{clamp01, floor_to_int};
 
-/// A vehicle's `EntityFuelSystem` (unsaved: a load starts it fresh).
+/// A vehicle's `EntityFuelSystem` (unsaved: a load starts it fresh), or its `HumanFuelSystem`.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct FuelSystem {
     /// `fuelStorageInstance`: the tank's net id.
@@ -13,10 +15,14 @@ pub struct FuelSystem {
     pub pending_fuel: f32,
     pub next_fuel_check_time: f32,
     pub cached_has_fuel: bool,
+    pub human: Option<Human>,
 }
 
 /// port: EntityFuelSystem.GetFuelAmount
 pub fn get_fuel_amount(env: &mut dyn Env, fs: &FuelSystem) -> i32 {
+    if let Some(h) = fs.human {
+        return human::get_fuel_amount(env, h);
+    }
     traced(env, "EntityFuelSystem.GetFuelAmount", None, &[], |env| amount(env, fs))
 }
 
@@ -29,6 +35,9 @@ fn amount(env: &mut dyn Env, fs: &FuelSystem) -> i32 {
 
 /// port: EntityFuelSystem.GetFuelFraction
 pub fn get_fuel_fraction(env: &mut dyn Env, fs: &FuelSystem) -> f32 {
+    if let Some(h) = fs.human {
+        return human::get_fuel_fraction(env, h);
+    }
     traced(env, "EntityFuelSystem.GetFuelFraction", None, &[], |env| match fs.tank.and_then(|t| env.fuel_item(t)) {
         Some((n, max)) if n >= 1 => clamp01(n as f32 / max as f32),
         _ => 0.0,
@@ -38,6 +47,9 @@ pub fn get_fuel_fraction(env: &mut dyn Env, fs: &FuelSystem) -> f32 {
 /// port: EntityFuelSystem.HasFuel — re-checked when `Time.time` passes the cached check, then
 /// again 1–2 s later (`Random.Range(1, 2)`, the shared stream).
 pub fn has_fuel(env: &mut dyn Env, fs: &mut FuelSystem, force: bool) -> bool {
+    if let Some(h) = fs.human {
+        return human::has_fuel(env, h, force);
+    }
     traced(env, "EntityFuelSystem.HasFuel", None, &[("forceCheck", Value::Bool(force))], |env| {
         let now = env.time();
         if now > fs.next_fuel_check_time || force {
@@ -50,6 +62,9 @@ pub fn has_fuel(env: &mut dyn Env, fs: &mut FuelSystem, force: bool) -> bool {
 
 /// port: EntityFuelSystem.TryUseFuel — the analytics are not ported.
 pub fn try_use_fuel(env: &mut dyn Env, fs: &mut FuelSystem, seconds: f32, per_second: f32) -> i32 {
+    if let Some(h) = fs.human {
+        return human::try_use_fuel(env, h, &mut fs.pending_fuel, seconds, per_second);
+    }
     let args = [("seconds", rsf_vectors::format::f32_val(seconds)), ("fuelUsedPerSecond", rsf_vectors::format::f32_val(per_second))];
     traced(env, "EntityFuelSystem.TryUseFuel", None, &args, |env| {
         let Some(tank) = fs.tank else { return 0 };
