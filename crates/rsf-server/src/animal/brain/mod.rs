@@ -9,7 +9,9 @@ mod death;
 mod env;
 mod host;
 mod hurt;
+mod restore;
 mod sight;
+mod trace;
 
 pub use death::on_died;
 pub use hurt::on_hurt;
@@ -107,6 +109,8 @@ pub fn init(world: &mut World) {
     };
     tracing::info!("ai: {} animal classes, navmesh {}", prefabs.len(), nav.is_some());
     world.insert_resource(Ai { prefabs, nav: nav.map(Excl) });
+    trace::install(world);
+    restore::install(world);
 }
 
 /// Whether `+rsf.ai`'s prefab data covers animal `e`'s class.
@@ -121,7 +125,12 @@ fn prefab_of(world: &World, ai: &Ai, e: Entity) -> Option<Arc<Prefab>> {
     if crate::animal::puppet::is_puppet(world, n.id.0) || world.get::<crate::combat::hurt::Combat>(e).is_some_and(|c| c.dead) {
         return None;
     }
-    let p = world.resource::<Prefabs>().get(n.prefab_id)?;
+    class_of(world, ai, e)
+}
+
+/// The prefab data of animal `e`'s class, if `+rsf.ai` covers it.
+fn class_of(world: &World, ai: &Ai, e: Entity) -> Option<Arc<Prefab>> {
+    let p = world.resource::<Prefabs>().get(world.get::<Networkable>(e)?.prefab_id)?;
     ai.prefabs.iter().find(|(c, _)| p.is(c)).map(|(_, f)| f.clone())
 }
 
@@ -131,6 +140,13 @@ fn attach(world: &mut World, ai: &mut Ai) {
     for e in fresh {
         if !crate::animal::is(world, e) {
             continue;
+        }
+        if world.resource::<crate::config::ServerConfig>().ai.live
+            && let Some(uid) = world.get::<Networkable>(e).map(|n| n.id.0)
+            && class_of(world, ai, e).is_some()
+            && crate::animal::puppet::release(world, uid)
+        {
+            tracing::info!("rsf.ai.live: {uid} spawned in the window, its pins dropped");
         }
         let Some(prefab) = prefab_of(world, ai, e) else { continue };
         let Some(tf) = world.get::<Transform>(e).cloned() else { continue };
@@ -155,8 +171,13 @@ pub fn frame(world: &mut World) {
     let brains: Vec<Entity> = world.query_filtered::<Entity, With<Brain>>().iter(world).collect();
     let grids = sight::Grids::of(world);
     for e in brains {
-        host::tick(world, e, &mut ai, &grids, &mut layers);
+        // draws keyed per animal, as RandTap tags vanilla's Gen2 calls
+        let uid = world.get::<Networkable>(e).map(|n| n.id.0);
+        let rec = uid.and_then(|u| restore::take(world, u));
+        crate::rand::with_scope(world, uid, |w| host::tick(w, e, &mut ai, &grids, &mut layers, rec));
+        trace::record(world, e);
     }
+    trace::flush(world);
     if let Some(l) = layers {
         world.insert_resource(l);
     }

@@ -35,13 +35,15 @@ fn hurt(world: &mut World, e: Entity, ai: &Ai, brain: &mut Brain, aid: u64) {
         }
     };
     let Some(me) = me(world, e, pose, now) else { return };
+    let uid = world.get::<crate::entity::Networkable>(e).map(|n| n.id.0);
     let mut lent = crate::rand::lend::lend(world);
     let sw = ServerSight { world, ai };
     let facts = sw.facts(aid);
     if let Some(f) = &facts {
         parts.senses.note_attacker(f, me.id, now);
     }
-    parts.sight.hurt(&mut parts.senses, &sw, &me, aid, || crate::rand::range(&mut lent.0, "SenseComponent.Hurt", 0.0, 360.0));
+    let draw = || crate::rand::with_scope(&mut lent.0, uid, |w| crate::rand::range(w, "SenseComponent.Hurt", 0.0, 360.0));
+    parts.sight.hurt(&mut parts.senses, &sw, &me, aid, draw);
     let attacked = parts.senses.can_target(facts.as_ref(), now);
     crate::rand::lend::give_back(world, lent);
     if attacked {

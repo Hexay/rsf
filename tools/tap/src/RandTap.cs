@@ -47,6 +47,9 @@ namespace Rsf.Tap
             "BallistaGun.ServerInit", "BallistaGun.OnPlayerMounted", "Mortar.GetRandomFireOffset",
             "Mortar.ApplyServerPitchRecoil", "ItemContainer.RemoveFractionOfContainer",
             "BaseCorpse.SetupRigidBody", "EngineStorage.OnModuleDamaged", "ModularCar.PropagateDamageToModules",
+            "State_Roam.TrySetRoamDestination", "Trans_RandomChance.OnStateEnter",
+            "Trans_ElapsedTimeRandomized.OnStateEnter", "State_AnimalMontageLoop.OnStateEnter",
+            "RustNavMeshAgent.SampleConnectedPositions", "SenseComponent.Hurt", "State_Dead.StartRagdoll",
         };
 
         private static readonly FieldInfo[] StateFields =
@@ -95,7 +98,20 @@ namespace Rsf.Tap
             _ticks += Stopwatch.GetTimestamp() - t0;
         }
 
-        private static Exception Finalizer(Exception __exception, Random.State __state, MethodBase __originalMethod)
+        // A Gen2 AI draw's animal ("ent": rsf-server keys these calls per brain, draws.rs).
+        private static ulong Gen2Owner(object instance)
+        {
+            BaseEntity e = instance switch
+            {
+                Rust.Ai.Gen2.FSMStateBase s => s.Owner,
+                Rust.Ai.Gen2.FSMTransitionBase t => t.Owner,
+                EntityComponent<BaseEntity> c => c.GetComponent<BaseEntity>(),
+                _ => null,
+            };
+            return e?.net?.ID.Value ?? 0;
+        }
+
+        private static Exception Finalizer(Exception __exception, Random.State __state, MethodBase __originalMethod, object __instance)
         {
             if (Thread.CurrentThread.ManagedThreadId != _mainThread) return __exception;
             var t0 = Stopwatch.GetTimestamp();
@@ -107,7 +123,9 @@ namespace Rsf.Tap
                 var site = __originalMethod.DeclaringType?.Name + "." + __originalMethod.Name;
                 Write(new StringBuilder(160).Append("{\"t\":").Append(Now())
                     .Append(",\"site\":\"").Append(site).Append("\",\"depth\":").Append(_depth)
-                    .Append(",\"s0\":").Append(Ints(__state)).Append(",\"s1\":").Append(Ints(s1)).Append('}').ToString());
+                    .Append(",\"s0\":").Append(Ints(__state)).Append(",\"s1\":").Append(Ints(s1))
+                    .Append(__originalMethod.DeclaringType?.Namespace == "Rust.Ai.Gen2" && Gen2Owner(__instance) is var ent && ent != 0 ? ",\"ent\":" + ent.ToString(CultureInfo.InvariantCulture) : "")
+                    .Append('}').ToString());
                 _records++;
             }
             _ticks += Stopwatch.GetTimestamp() - t0;

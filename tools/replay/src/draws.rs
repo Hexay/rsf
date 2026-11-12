@@ -20,7 +20,11 @@ pub struct Rec {
     pub depth: u32,
     pub s0: [u32; 4],
     pub s1: [u32; 4],
-    /// The loot container whose `SpawnLoot` made this call (`tag_loot`), 0 = none.
+    /// A Gen2 AI call's animal (RandTap `Gen2Owner`).
+    #[serde(default)]
+    pub ent: Option<u64>,
+    /// The loot container whose `SpawnLoot` made this call (`tag_loot`), the Gen2 animal (`ent`),
+    /// 0 = none.
     #[serde(skip)]
     pub tag: u64,
 }
@@ -97,7 +101,7 @@ pub fn load(capture: &str) -> Result<Vec<Rec>, String> {
             continue;
         }
         let mut r: Rec = serde_json::from_str(line).map_err(|e| format!("{}:{}: {e}", path.display(), i + 1))?;
-        r.tag = car_tag(&r, car);
+        r.tag = r.ent.unwrap_or_else(|| car_tag(&r, car));
         out.push(r);
     }
     tag_loot(&mut out, &loot);
@@ -159,7 +163,7 @@ mod tests {
     }
 
     fn rec(site: &str, depth: u32, n: u32) -> Rec {
-        Rec { t: 0.0, site: site.into(), depth, s0: [n; 4], s1: [n; 4], tag: 0 }
+        Rec { t: 0.0, site: site.into(), depth, s0: [n; 4], s1: [n; 4], ent: None, tag: 0 }
     }
 
     #[test]

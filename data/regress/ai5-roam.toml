@@ -1,0 +1,29 @@
+note = "repro animals.txt: bot 90 s by a bigmap group of Gen2 animals; gen2_state + per-animal AI draws (live-animal restore)"
+source = "out/botfarm/ai5/r1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+live_animals = true
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "0dbf7ff059aa84e63bdfe72b6cb4bc680a7fcca19a31d98f71ea15777f1cbcc8"
+"tap.jsonl" = "85809d934d08b1af9bb43cabb0f751930c4c9aaa01ef81965e37ae30e5e6a8ac"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "45084c7c8e56bd32828caca47125e85fde082ef3b44ed7ef0846b3b1f92ec8ea"
+"window.end.sav" = "f05ef34c40d40b260c342ea3980d16da9e02143311cbd822bb3e4823ef0d53fd"
+"window.sav" = "6be96f4a6c3348eab832b4e44f9f5c391ed079782eb0a54d49ceecd0baba024b"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 51
+absent = []
+causes = []
