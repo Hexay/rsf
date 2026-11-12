@@ -24,7 +24,7 @@ console = false
 "window.sav" = "97ad56fd8633908887d178c7506a048c1b6f13d297a472506ba9b4650d611336"
 
 [expect]
-max_differ = 48
+max_differ = 43
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 2944
@@ -40,6 +40,7 @@ absent = [
     "rpc doplace missing effect frame_place @ building_planner.entity: -",
     "rpc moveitem extra destroy @ -: eat → #: no corpse there",
     "rpc moveitem missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -78,6 +79,5 @@ causes = [
     "rpc moveitem missing destroy player @ -: -",
     "rpc onprojectilericochet missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_keepalive missing spawn halloween-bone-collectable @ player: -",
-    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
     "rpc rpc_wantsmount missing rpc updateditemcontainer @ mortar.entity: -",
 ]

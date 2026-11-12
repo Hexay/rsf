@@ -24,7 +24,7 @@ console = false
 "window.sav" = "f24793388342e8a6c10e0146be1545d27c18ef8b4109ec10bcbd9b8bb230e507"
 
 [expect]
-max_differ = 38
+max_differ = 31
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 5610
@@ -33,6 +33,9 @@ absent = [
     'ConsoleCommand extra destroy chicken @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Sewer Branch"))',
     "ConsoleCommand extra destroy mp5.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_g.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy mortar_shell_basic @ -: -",
+    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ ballistagun.static.entity: -",
+    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
+    'rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -60,9 +63,6 @@ causes = [
     'rpc moveitem missing rpc client_receiveteaminfo @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     "rpc rpc_wantsdismount extra rpc client_receiveteaminfo @ ballistagun.static.entity: -",
     "rpc rpc_wantsmount extra destroy bear @ mortar.entity: -",
-    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ ballistagun.static.entity: -",
-    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
-    'rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
     "rpc server_reloadstart extra rpc client_receiveteaminfo @ mortar.entity: -",
     "rpc server_reloadstart missing effect explosion_underwater_surface_medium @ ballistagun.static.entity: SERVER_ReloadStart: attribute guard",
     "rpc server_reloadstart missing effect explosion_underwater_surface_medium @ mortar.entity: -",

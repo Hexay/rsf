@@ -40,11 +40,6 @@ fn hurt_prefab(world: &World, e: Entity) -> Option<&crate::truth::PrefabInfo> {
     world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
 }
 
-/// `triggers(world, e).len()`.
-fn trigger_count(world: &World, e: Entity) -> usize {
-    hurt_prefab(world, e).map_or(0, |p| p.components.hurt_triggers.len())
-}
-
 /// The entity's hurt triggers; a toggled one is kept inactive (empty box) so indices stay stable.
 fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
     let Some(p) = hurt_prefab(world, e) else {
@@ -126,12 +121,7 @@ pub(crate) fn physics_stepped(world: &World) -> bool {
     world.get_resource::<PhysicsStep>().is_some_and(|s| s.stepped)
 }
 
-/// port: TriggerBase.OnEntityEnter/Leave (each physics step) + OnObjects/OnEmpty
-/// (`InvokeRepeating(OnTick, 0, 1 / DamageTickRate)` while occupied) + TriggerHurtNotChild.OnTick.
-#[crate::probe::hit]
-pub fn frame(world: &mut World) {
-    let now = world.resource::<SimTime>().seconds();
-    let step = physics_step_due(world);
+fn hosts(world: &mut World) -> Vec<(u64, Entity)> {
     let mut hosts: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable), With<super::Vehicle>, _>(world, |q, world| {
         let Some(prefabs) = world.get_resource::<Prefabs>() else { return Vec::new() };
         q.iter(world)
@@ -140,32 +130,52 @@ pub fn frame(world: &mut World) {
             .collect()
     });
     hosts.sort_unstable();
-    for (_, host) in hosts {
+    hosts
+}
+
+/// port: TriggerBase.OnEntityEnter/Leave (each physics step) + OnObjects/OnEmpty. The `OnTick`
+/// invokes they start run later in the frame ([`ticks`]).
+#[crate::probe::hit]
+pub fn frame(world: &mut World) {
+    let now = world.resource::<SimTime>().seconds();
+    if !physics_step_due(world) {
+        return;
+    }
+    for (_, host) in hosts(world) {
         let mut state = world.get_mut::<HurtState>(host).map(|mut s| std::mem::take(&mut s.0)).unwrap_or_default();
-        // With no overlap test this frame and nobody inside, the loop below only clears timers.
-        let quiet = !step && state.iter().all(|st| st.entered.is_empty());
-        let list = if quiet { Vec::new() } else { triggers(world, host) };
-        state.resize(if quiet { trigger_count(world, host) } else { list.len() }, TriggerState::default());
-        if quiet {
-            state.iter_mut().for_each(|st| st.next_tick = None);
-        }
+        let list = triggers(world, host);
+        state.resize(list.len(), TriggerState::default());
         for ((t, on), st) in list.iter().zip(state.iter_mut()) {
-            if step {
-                let first = if st.stepped { now } else { f32::NEG_INFINITY };
-                st.active_since = if *on { Some(st.active_since.unwrap_or(first)) } else { None };
-                st.stepped = true;
-                // `SetActive` toggles in FixedUpdate, before the step's overlap: it applies at once
-                // (an off trigger empties), only the occupants' positions lag a step.
-                let now_inside = occupants(world, host, t);
-                let seen = std::mem::replace(&mut st.seen, now_inside);
-                let inside: Vec<Entity> = if *on { seen.into_iter().filter(|&p| collider_on(world, p)).collect() } else { Vec::new() };
-                st.entered.retain(|p| inside.contains(&p));
-                for p in &inside {
-                    st.entered.enter(*p, now);
-                }
-            } else {
-                st.entered.retain(|p| collider_on(world, p));
+            let first = if st.stepped { now } else { f32::NEG_INFINITY };
+            st.active_since = if *on { Some(st.active_since.unwrap_or(first)) } else { None };
+            st.stepped = true;
+            // `SetActive` toggles in FixedUpdate, before the step's overlap: it applies at once
+            // (an off trigger empties), only the occupants' positions lag a step.
+            let now_inside = occupants(world, host, t);
+            let seen = std::mem::replace(&mut st.seen, now_inside);
+            let inside: Vec<Entity> = if *on { seen.into_iter().filter(|&p| collider_on(world, p)).collect() } else { Vec::new() };
+            st.entered.retain(|p| inside.contains(&p));
+            for p in &inside {
+                st.entered.enter(*p, now);
             }
+        }
+        if world.get_entity(host).is_ok() {
+            world.entity_mut(host).insert(HurtState(state));
+        }
+    }
+}
+
+/// port: TriggerHurtNotChild.OnTick (`InvokeRepeating(OnTick, 0, 1 / DamageTickRate)` while
+/// occupied). Gotcha: invokes run after the physics step's every enter, so a player that
+/// step's `TriggerParent` parented on the host is spared (`parent::trigger::frame` runs first).
+#[crate::probe::hit]
+pub fn ticks(world: &mut World) {
+    let now = world.resource::<SimTime>().seconds();
+    for (_, host) in hosts(world) {
+        let Some(mut state) = world.get_mut::<HurtState>(host).map(|mut s| std::mem::take(&mut s.0)) else { continue };
+        let list = hurt_prefab(world, host).map_or(Vec::new(), |p| p.components.hurt_triggers.clone());
+        for (t, st) in list.iter().zip(state.iter_mut()) {
+            st.entered.retain(|p| collider_on(world, p));
             if st.entered.is_empty() {
                 st.next_tick = None;
                 continue;

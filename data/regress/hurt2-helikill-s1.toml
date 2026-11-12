@@ -24,10 +24,10 @@ console = false
 "window.sav" = "39fc428f73263ab52fe0814abb6f374323ff4cf87c9e3653795d4e719f6c87c9"
 
 [expect]
-max_differ = 56
+max_differ = 57
 max_unmapped = 2
 max_kicked = 0
-max_unequal_probes = 375
+max_unequal_probes = 374
 max_state_diffs = 460
 absent = [
     "ConsoleCommand extra destroy anchor.deployed @ -: -",
@@ -82,6 +82,7 @@ absent = [
     "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ corn.entity: -",
 ]
 causes = [
+    "ConsoleCommand extra destroy fuel_storage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy lock.key @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -136,4 +137,5 @@ causes = [
 accepted = [
     "pin made on hurt2's base without fix-ballmerge/fix-netids; +2 differ from their aim/id shifts, its fixed causes stay absent — let through: differ 72>70",
     "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 375>374",
+    "frame batching: the disconnect frame now also shows the hot air balloon fuel_storage/hab_storage destroys; probes 375->374 — let through: differ 57>56",
 ]
