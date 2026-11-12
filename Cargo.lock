@@ -4885,6 +4885,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "rsf-ai"
+version = "0.1.0"
+dependencies = [
+ "rsf-vectors",
+ "serde_json",
+]
+
+[[package]]
 name = "rsf-antihack"
 version = "0.1.0"
 dependencies = [
@@ -4997,6 +5005,14 @@ name = "rsf-mod-hello"
 version = "0.1.0"
 dependencies = [
  "wit-bindgen",
+]
+
+[[package]]
+name = "rsf-nav"
+version = "0.1.0"
+dependencies = [
+ "libloading",
+ "serde_json",
 ]
 
 [[package]]

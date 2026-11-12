@@ -34,7 +34,8 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   (`base/`: doors, code/key locks in entity slots, boxes, bags/respawn, ovens; extra data =
   `out/building/<build>/extra.json` from `placebake --extra`): `docs/server/BASE.md`. Animals
   (`animal/`: BaseNPC2 damage, corpse + gather, bites; no AI — replays pin movement/montages/bites,
-  `rsf.pins` `animals`): `docs/server/ANIMALS.md`. Player-type NPCs (`npc/`: scarecrows,
+  `rsf.pins` `animals`): `docs/server/ANIMALS.md`; brain port (`crates/rsf-ai` FSMs,
+  `crates/rsf-nav` over vanilla's libRustNative): `docs/server/AI.md`. Player-type NPCs (`npc/`: scarecrows,
   scientists, shopkeepers; damage, corpse; no AI — replays puppet them, `rsf.pins` `npcs`):
   `docs/server/NPCS.md`. Vehicles and siege weapons (`vehicle/`: update
   RPCs, mounting, loot RPCs, hurt triggers, siege pull/reload/door, siege guns; replays pin rigid-body poses, collisions, mount
