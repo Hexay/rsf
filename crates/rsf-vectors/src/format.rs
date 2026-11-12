@@ -41,6 +41,9 @@ pub struct Snap {
     /// Entry only: `[Time.time bits, realtimeSinceStartup bits, frameCount]`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub clk: Option<(Value, Value, i64)>,
+    /// Entry only: Unity's own `realtimeSinceStartup` bits (the wall clock even under det mode).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rrt: Option<Value>,
     /// `UnityEngine.Random.state` words.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rng: Option<[i64; 4]>,

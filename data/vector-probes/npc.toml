@@ -9,6 +9,7 @@
 fn = "HumanNPC.ServerThink"
 state = ["transform.position", "healthFraction", "_health", "lifestate", "playerFlags", "prefabID",
   "lastAttackedTime", "lastAttacker", "lastDealtDamageTime", "lastDealtDamageTo", "lastThinkTime",
+  "eyes.bodyRotation", "LastAttackedDir",
   "Brain.Designs.*.Filename", "Brain.loadedDesignIndex", "Brain.currentStateContainerID",
   "Brain.CurrentState.StateType", "Brain.CurrentState.TimeInState", "Brain.CurrentState._lastStateExitTime",
   "Brain.CurrentState.status", "Brain.CurrentState.nextPositionUpdateTime", "Brain.CurrentState.nextActionTime",

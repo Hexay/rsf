@@ -21,6 +21,27 @@ fn vectors() {
         Err(e) => panic!("{e}"),
     };
     println!("{}", rep.render());
+    if std::env::var_os("RSF_NPC_ALL").is_some() {
+        print_all_fails(&dir);
+    }
     let (_, fail, _) = rep.totals();
     assert_eq!(fail, 0, "vector failures (table above)");
+}
+
+/// `RSF_NPC_ALL=1`: every failing vector, not only each fn's first.
+fn print_all_fails(dir: &Path) {
+    let all: Vec<_> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .filter_map(Result::ok)
+        .filter_map(|e| rsf_vectors::format::load(&e.path()).ok())
+        .flatten()
+        .collect();
+    let mut probed: std::collections::HashSet<String> = all.iter().map(|v| v.f.clone()).collect();
+    probed.extend(all.iter().flat_map(|v| v.calls.iter().map(|c| c.f.clone())));
+    for v in &all {
+        if let rsf_vectors::Outcome::Fail(e) = rsf_vectors::check::check(&NpcPort, v, &probed) {
+            println!("FAIL {}: {e}", v.src);
+        }
+    }
 }

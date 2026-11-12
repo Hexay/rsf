@@ -30,7 +30,7 @@ impl<'a> Oracle<'a> {
     }
 
     pub fn rng_state(&self) -> [i64; 4] {
-        self.rng.s.map(|x| i64::from(x as i32))
+        self.rng.s.map(i64::from)
     }
 
     /// A leaf: trace it with our args, answer its recorded return, resume Random after it.

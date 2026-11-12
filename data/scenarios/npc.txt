@@ -9,4 +9,7 @@
 32 rsf.spawn s3 assets/rust.ai/agents/npcplayer/humannpc/scientist/scientistnpc_junkpile_pistol.prefab -56 -36
 32 rsf.spawn sc assets/prefabs/npc/scarecrow/scarecrow.prefab -60 -46
 640 rsf.spawn pl assets/prefabs/player/player.prefab -34 -30
+644 rsf.call pl EndSleeping
 1600 rsf.call s2 Hurt 10 Bullet pl
+2000 rsf.spawn p2 assets/prefabs/player/player.prefab -70 -60
+2004 rsf.call p2 EndSleeping

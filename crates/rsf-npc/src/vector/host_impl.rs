@@ -41,8 +41,10 @@ impl Host for Oracle<'_> {
         self.v.pre.time().unwrap_or_else(|| unrecorded("clock"))
     }
 
+    /// Unity's wall clock when recorded (`rrt`), else the det frame clock.
     fn realtime(&self) -> f32 {
-        self.v.pre.realtime().unwrap_or_else(|| unrecorded("clock"))
+        let rrt = self.v.pre.rrt.as_ref().and_then(rsf_vectors::format::f32_of);
+        rrt.or_else(|| self.v.pre.realtime()).unwrap_or_else(|| unrecorded("clock"))
     }
 
     fn range(&mut self, _site: &'static str, min: f32, max: f32) -> f32 {
@@ -350,7 +352,11 @@ impl Nav for Oracle<'_> {
     }
 
     fn eyes_body_forward(&mut self) -> V3 {
-        unrecorded("eyes.BodyForward")
+        let q = self.this_v("eyes.bodyRotation").and_then(Value::as_array).and_then(|a| {
+            let c: Vec<f32> = a.iter().filter_map(rsf_vectors::format::f32_of).collect();
+            (c.len() == 4).then(|| [c[0], c[1], c[2], c[3]])
+        });
+        q.map_or_else(|| unrecorded("eyes.bodyRotation"), |q| rsf_ai::math::rotate(q, [0.0, 0.0, 1.0]))
     }
 
     fn last_attacked_dir(&mut self) -> V3 {

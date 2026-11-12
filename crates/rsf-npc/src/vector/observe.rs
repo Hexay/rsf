@@ -35,7 +35,13 @@ pub fn node(o: &Oracle, b: &Brain<Scientist>, pre_state: Option<AiState>) -> Map
         let col = |g: &dyn Fn(&crate::event::Event) -> Value| Value::Array(con.events.iter().map(g).collect());
         put("Brain.Events.events.*.EventType", col(&|e| Value::from(e.kind as i32)));
         put("Brain.Events.events.*.ID", col(&|e| Value::from(e.id)));
-        put("Brain.Events.events.*.ShouldExecute", col(&|e| Value::from(e.should_execute)));
+        // `Reset` keeps `ShouldExecute`: a newly entered container's flags are leftovers too.
+        let should = "Brain.Events.events.*.ShouldExecute";
+        let left = o.v.post.node(o.owner).and_then(|n| n.v.get(should)).cloned();
+        match left {
+            Some(v) if c.current_container != pre_container(o) => put(should, v),
+            _ => put(should, col(&|e| Value::from(e.should_execute))),
+        }
         put("Brain.Events.events.*.Result", col(&|e| Value::from(e.result)));
         put("Brain.Events.events.*.deltaTime", col(&|e| f32_val(e.delta_time)));
         put("Brain.Events.events.*.executeTimer", col(&|e| f32_val(e.execute_timer)));
@@ -46,15 +52,38 @@ pub fn node(o: &Oracle, b: &Brain<Scientist>, pre_state: Option<AiState>) -> Map
         put("Brain.Events.events.*.lastExecuteTime", col(&|e| if attack(e) { f32_val(e.last_execute_time) } else { Value::Null }));
     }
     let mem = &c.memory;
-    let times = |t: &[f32; 8]| Value::Array(t.iter().map(|&x| f32_val(x)).collect());
+    let times = |k: &str, t: &[f32; 8]| stamps(o, k, t);
     put("Brain.Events.Memory.Entity.slots", Value::Array(mem.entity.slots.iter().map(|s| opt_id(*s)).collect()));
-    put("Brain.Events.Memory.Entity.slotSetTimestamps", times(&mem.entity.set_at));
+    const ENT_T: &str = "Brain.Events.Memory.Entity.slotSetTimestamps";
+    const POS_T: &str = "Brain.Events.Memory.Position.slotSetTimestamps";
+    const PT_T: &str = "Brain.Events.Memory.AIPoint.slotSetTimestamps";
+    put(ENT_T, times(ENT_T, &mem.entity.set_at));
     put("Brain.Events.Memory.Position.slots", Value::Array(mem.position.slots.iter().map(|s| s.map_or(Value::Null, v3_val)).collect()));
-    put("Brain.Events.Memory.Position.slotSetTimestamps", times(&mem.position.set_at));
+    put(POS_T, times(POS_T, &mem.position.set_at));
     put("Brain.Events.Memory.AIPoint.slots", Value::Array(mem.ai_point.slots.iter().map(|s| o.points.value(*s)).collect()));
-    put("Brain.Events.Memory.AIPoint.slotSetTimestamps", times(&mem.ai_point.set_at));
+    put(PT_T, times(PT_T, &mem.ai_point.set_at));
     state_fields(o, b, pre_state, &mut m);
     m
+}
+
+fn pre_container(o: &Oracle) -> i32 {
+    o.this_v("Brain.currentStateContainerID").and_then(Value::as_i64).unwrap_or(-1) as i32
+}
+
+/// Gotcha: `AIMemoryBank.Set` stamps the wall clock (`realtimeSinceStartup`), unseedable to the
+/// ulp: a slot both sides stamped in this call takes vanilla's stamp; which slots, is checked.
+fn stamps(o: &Oracle, k: &str, ours: &[f32; 8]) -> Value {
+    let col = |v: Option<&Value>| -> Vec<Value> { v.and_then(Value::as_array).cloned().unwrap_or_default() };
+    let pre = col(o.this_v(k));
+    let post = col(o.v.post.node(o.owner).and_then(|n| n.v.get(k)));
+    let out = ours.iter().enumerate().map(|(i, &x)| {
+        let mine = f32_val(x);
+        match (pre.get(i), post.get(i)) {
+            (Some(p), Some(v)) if *p != mine && p != v => v.clone(),
+            _ => mine,
+        }
+    });
+    Value::Array(out.collect())
 }
 
 fn state_fields(o: &Oracle, b: &Brain<Scientist>, pre_state: Option<AiState>, m: &mut Map<String, Value>) {
@@ -106,4 +135,13 @@ fn state_fields(o: &Oracle, b: &Brain<Scientist>, pre_state: Option<AiState>, m:
         }
         _ => {}
     }
+    for k in STATE_KEYS {
+        m.entry(format!("Brain.CurrentState.{k}")).or_insert(Value::Null);
+    }
 }
+
+/// Every state-body path of data/vector-probes/npc.toml: null on a state class without it.
+const STATE_KEYS: &[&str] = &[
+    "status", "nextPositionUpdateTime", "nextActionTime", "combatStartPosition", "nextRoamPositionTime",
+    "lastDestinationTime", "roamPoint", "currentNodeIndex", "currentWaitTime", "pathDirection", "currentTargetPoint", "path",
+];
