@@ -42,7 +42,7 @@ namespace Rsf.Truth
             o.Write("heli.json", root, go == null ? 0 : 1);
         }
 
-        private static SortedDictionary<string, object> Fields(object c, Transform root, SortedDictionary<string, object> transforms)
+        internal static SortedDictionary<string, object> Fields(object c, Transform root, SortedDictionary<string, object> transforms)
         {
             var r = Out.Obj();
             if (c == null) return r;
@@ -82,7 +82,11 @@ namespace Rsf.Truth
             return r;
         }
 
-        private static void Chain(Transform t, Transform root, SortedDictionary<string, object> transforms)
+        private static void Chain(Transform t, Transform root, SortedDictionary<string, object> transforms) =>
+            transforms[t.name] = ChainOf(t, root);
+
+        /// <summary>The local poses from below <paramref name="root"/> down to <paramref name="t"/>.</summary>
+        internal static List<object> ChainOf(Transform t, Transform root)
         {
             var chain = new List<object>();
             for (var n = t; n != null && n != root; n = n.parent)
@@ -94,7 +98,7 @@ namespace Rsf.Truth
                 l["scale"] = V(n.localScale);
                 chain.Insert(0, l);
             }
-            transforms[t.name] = chain;
+            return chain;
         }
     }
 }

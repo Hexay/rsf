@@ -1,0 +1,95 @@
+//! The cargo ship's data: truth cargo.json (tools/truth CargoDump): the prefab's pose chains
+//! (crate spawns, water line), `TerrainMeta.Path.OceanPatrolFar`, the registered harbors with
+//! their approach node (CalculateHarborApproachNodes' LineOfSightRadius picks, taken as dumped)
+//! and the FerryAvoid trigger spheres. World-dependent: dumped on the world it runs.
+
+use bevy_ecs::prelude::*;
+use rsf_physics::{Vec3 as PVec3, v3};
+use serde_json::Value;
+
+use crate::events::heli::data::{bits, chain_of, vec};
+use crate::math::unity::transform::Local;
+
+/// One `CargoShip.harbors` entry: its `BasePath` nodes (position, `maxVelocityOnApproach`).
+#[derive(Debug, Clone)]
+pub struct Harbor {
+    pub approach_node: usize,
+    pub nodes: Vec<(PVec3, f32)>,
+}
+
+/// A FerryAvoid trigger sphere in world space.
+#[derive(Debug, Clone, Copy)]
+pub struct Avoid {
+    pub center: PVec3,
+    pub radius: f32,
+}
+
+#[derive(Resource, Debug, Clone, Default)]
+pub struct CargoData {
+    pub patrol: Vec<PVec3>,
+    pub harbors: Vec<Harbor>,
+    pub avoid: Vec<Avoid>,
+    /// `crateSpawns`' pose chains, list order.
+    pub crate_spawns: Vec<Vec<Local>>,
+    pub water_line: Vec<Local>,
+    pub layouts: i32,
+    pub locked_crate: String,
+    pub elite_crate: String,
+    pub military_crate: String,
+    pub junk_crate: String,
+}
+
+impl CargoData {
+    pub fn from_json(j: &Value) -> Self {
+        let arr = |k: &str| j.get(k).and_then(Value::as_array).cloned().unwrap_or_default();
+        let ship = j.get("ship").cloned().unwrap_or(Value::Null);
+        let path = |k: &str| ship.get(k).and_then(Value::as_str).unwrap_or_default().to_owned();
+        let transforms = j.get("transforms").cloned().unwrap_or(Value::Null);
+        let water_line = ship.get("waterLine").and_then(Value::as_str).and_then(|n| transforms.get(n)).map(chain_of).unwrap_or_default();
+        Self {
+            patrol: arr("oceanPatrolFar").iter().filter_map(vec).collect(),
+            harbors: arr("harbors").iter().filter_map(harbor).collect(),
+            avoid: arr("ferryAvoid").iter().filter_map(avoid).collect(),
+            crate_spawns: arr("crateSpawns").iter().map(chain_of).collect(),
+            water_line,
+            layouts: j.get("layouts").and_then(Value::as_i64).unwrap_or(2) as i32,
+            locked_crate: path("lockedCratePrefab"),
+            elite_crate: path("eliteCratePrefab"),
+            military_crate: path("militaryCratePrefab"),
+            junk_crate: path("junkCratePrefab"),
+        }
+    }
+
+    pub fn load(path: &std::path::Path) -> Result<Self, String> {
+        let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let j: Value = serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+        Ok(Self::from_json(&j))
+    }
+}
+
+fn harbor(h: &Value) -> Option<Harbor> {
+    let nodes = h.get("nodes")?.as_array()?.iter().filter_map(|n| Some((vec(n.get("position")?)?, bits(n.get("maxVelocityOnApproach")?)?))).collect();
+    Some(Harbor { approach_node: usize::try_from(h.get("approachNode")?.as_i64()?).ok()?, nodes })
+}
+
+/// An enabled trigger `SphereCollider` (the only FerryAvoid shape in 26139947's monuments).
+fn avoid(c: &Value) -> Option<Avoid> {
+    if c.get("type")?.as_str()? != "SphereCollider" || !c.get("isTrigger")?.as_bool()? || !c.get("enabled")?.as_bool()? {
+        return None;
+    }
+    let (pos, local, s) = (vec(c.get("position")?)?, vec(c.get("center")?)?, vec(c.get("lossyScale")?)?);
+    let rot = crate::events::heli::data::rot(c.get("rotation")?)?;
+    let center = pos + rot.rotate(v3(local.x * s.x, local.y * s.y, local.z * s.z));
+    let scale = s.x.abs().max(s.y.abs()).max(s.z.abs());
+    Some(Avoid { center, radius: bits(c.get("radius")?)? * scale })
+}
+
+/// Startup: `<truth>/cargo.json` (empty without it: no patrol path, the ship stays put).
+pub fn install(world: &mut World) {
+    let path = world.resource::<crate::config::ServerConfig>().truth.join("cargo.json");
+    let data = CargoData::load(&path).unwrap_or_else(|e| {
+        tracing::debug!("cargo: {e}");
+        CargoData::default()
+    });
+    world.insert_resource(data);
+}

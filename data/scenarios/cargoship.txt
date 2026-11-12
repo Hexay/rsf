@@ -1,0 +1,17 @@
+# Cargo ship (docs/server/EVENTS.md § Cargo ship): the scheduled event spawns it offshore, then
+# `TriggeredEventSpawnDockingTest 0` (before FindInitialNode's 2 s invoke) moves it 5 patrol nodes
+# before harbor_2's approach node: patrol, the harbor approach, docking (loot refresh, horns),
+# leaving, the end of the approach, egress (radiation, FerryAvoid rays) and DelayedDestroy. Loot
+# rounds every 2 min. `rsf.dumpev` dumps the ship's state and its crates/NPCs by local pose.
+# Capture: SYSTEM=cargoship OUT=out/events8/cargo1 FRAMES=17000 VEC_OUT=out/events8/cargo1/vectors RSF_DET_RANDLOG=1 TAP_BIN=out/tap-bin/events8 SERVER_DIR=/srv/agents/work/rust-builds/26139947-events8 PORT=29440 tools/locked.sh vanilla sh tools/vectors-run.sh
+1 ai.think false
+1 weather.ocean_scale 0
+1 cargoship.dock_time 70
+1 cargoship.loot_round_spacing_minutes 2
+1 cargoship.event_duration_minutes 5
+1 cargoship.egress_duration_minutes 1
+1 hackablelockedcrate.requiredhackseconds 20
+32 eventschedule.triggerevent event_cargoship
+33 rsf.tag c1 CargoShip
+40 rsf.call c1 TriggeredEventSpawnDockingTest 0
+33-16992/32 rsf.dumpev

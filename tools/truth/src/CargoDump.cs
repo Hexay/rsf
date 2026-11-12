@@ -1,0 +1,118 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using HarmonyLib;
+using UnityEngine;
+
+namespace Rsf.Truth
+{
+    /// <summary>
+    /// cargo.json: the cargo ship event's data (docs/server/EVENTS.md § Cargo ship). `ship`:
+    /// CargoShip's serialized fields (HeliDump.Fields), the pose chains of the transforms they name
+    /// (`transforms`) and of each `crateSpawns` entry (`crateSpawns`, in list order), `layouts`.
+    /// World-dependent (run on the world the check uses): `oceanPatrolFar` (generated at boot),
+    /// `harbors` (CargoShip.harbors after CalculateHarborApproachNodes: approach node, path nodes'
+    /// positions and maxVelocityOnApproach, the harbor transform), `ferryAvoid` (every collider
+    /// tagged FerryAvoid: shape, world pose). Floats as hex bits.
+    /// </summary>
+    internal static class CargoDump
+    {
+        private const string Path = "assets/content/vehicles/boats/cargoship/cargoshiptest.prefab";
+
+        private static string H(float v) => ((uint)BitConverter.SingleToInt32Bits(v)).ToString("x8");
+
+        private static List<object> V(Vector3 v) => new List<object> { H(v.x), H(v.y), H(v.z) };
+
+        private static List<object> Q(Quaternion q) => new List<object> { H(q.x), H(q.y), H(q.z), H(q.w) };
+
+        public static void Cargo(Out o)
+        {
+            var root = Out.Obj();
+            var go = Game.Prefab(Path);
+            var ship = go == null ? null : go.GetComponent<CargoShip>();
+            if (ship != null)
+            {
+                var transforms = Out.Obj();
+                root["ship"] = HeliDump.Fields(ship, go.transform, transforms);
+                root["transforms"] = transforms;
+                var crates = new List<object>();
+                foreach (var t in ship.crateSpawns) crates.Add(HeliDump.ChainOf(t, go.transform));
+                root["crateSpawns"] = crates;
+                root["layouts"] = ship.layouts?.Length ?? 0;
+            }
+            // internal field
+            var path = TerrainMeta.Path == null ? null
+                : (List<Vector3>)AccessTools.Field(typeof(TerrainPath), "OceanPatrolFar").GetValue(TerrainMeta.Path);
+            var patrol = new List<object>();
+            if (path != null) foreach (var p in path) patrol.Add(V(p));
+            root["oceanPatrolFar"] = patrol;
+            root["harbors"] = Harbors();
+            root["ferryAvoid"] = FerryAvoid();
+            o.Write("cargo.json", root, ship == null ? 0 : 1);
+        }
+
+        private static List<object> Harbors()
+        {
+            var r = new List<object>();
+            AccessTools.Method(typeof(CargoShip), "CalculateHarborApproachNodes").Invoke(null, null);
+            var list = (IList)AccessTools.Field(typeof(CargoShip), "harbors").GetValue(null);
+            foreach (var h in list)
+            {
+                var t = h.GetType();
+                var bp = (BasePath)AccessTools.Field(t, "harborPath").GetValue(h);
+                var tf = (Transform)AccessTools.Field(t, "harborTransform").GetValue(h);
+                var rec = Out.Obj();
+                rec["approachNode"] = (int)AccessTools.Field(t, "approachNode").GetValue(h);
+                rec["transform"] = tf == null ? null : tf.name;
+                rec["transformPosition"] = tf == null ? null : V(tf.position);
+                var nodes = new List<object>();
+                if (bp != null)
+                {
+                    foreach (var n in bp.nodes)
+                    {
+                        var nr = Out.Obj();
+                        nr["position"] = V(n.Position);
+                        nr["maxVelocityOnApproach"] = H(n.maxVelocityOnApproach);
+                        nodes.Add(nr);
+                    }
+                }
+                rec["nodes"] = nodes;
+                rec["hasProximityManager"] = bp != null && bp.GetComponent<HarborProximityManager>() != null;
+                r.Add(rec);
+            }
+            return r;
+        }
+
+        private static List<object> FerryAvoid()
+        {
+            var r = new List<object>();
+            foreach (var go in GameObject.FindGameObjectsWithTag("FerryAvoid"))
+            {
+                foreach (var c in go.GetComponents<Collider>())
+                {
+                    var tf = c.transform;
+                    var rec = Out.Obj();
+                    rec["root"] = tf.root.name;
+                    rec["name"] = tf.name;
+                    rec["type"] = c.GetType().Name;
+                    rec["isTrigger"] = c.isTrigger;
+                    rec["enabled"] = c.enabled && go.activeInHierarchy;
+                    rec["layer"] = go.layer;
+                    rec["position"] = V(tf.position);
+                    rec["rotation"] = Q(tf.rotation);
+                    rec["lossyScale"] = V(tf.lossyScale);
+                    rec["boundsCenter"] = V(c.bounds.center);
+                    rec["boundsSize"] = V(c.bounds.size);
+                    switch (c)
+                    {
+                        case BoxCollider b: rec["center"] = V(b.center); rec["size"] = V(b.size); break;
+                        case SphereCollider s: rec["center"] = V(s.center); rec["radius"] = H(s.radius); break;
+                        case CapsuleCollider k: rec["center"] = V(k.center); rec["radius"] = H(k.radius); rec["height"] = H(k.height); rec["direction"] = k.direction; break;
+                    }
+                    r.Add(rec);
+                }
+            }
+            return r;
+        }
+    }
+}

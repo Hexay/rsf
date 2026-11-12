@@ -1,7 +1,9 @@
 //! Scheduled events (docs/server/EVENTS.md): the world's `EventSchedule`s (`schedule`) and the
 //! airdrop — `CargoPlane` (`cargo_plane`), its `SupplyDrop` (`supply_drop`) and the
-//! `SupplySignal` that calls one (`supply_signal`).
+//! `SupplySignal` that calls one (`supply_signal`); the patrol heli (`heli`), the cargo ship
+//! (`cargo`).
 
+pub mod cargo;
 pub mod cargo_plane;
 pub mod data;
 pub mod dump;
@@ -18,7 +20,7 @@ use crate::math::Vec3;
 use crate::truth::Prefabs;
 
 /// The event targets a schedule spawns (the rest are not ported).
-pub const PORTED: [&str; 2] = ["CargoPlane", "PatrolHelicopter"];
+pub const PORTED: [&str; 3] = ["CargoPlane", "PatrolHelicopter", "CargoShip"];
 
 /// Entity types whose raw prefab fields truth keeps for this module (`PrefabInfo::io`).
 pub const RAW_FIELD_TYPES: [&str; 3] = ["CargoPlane", "SupplySignal", "PatrolHelicopter"];
@@ -36,6 +38,7 @@ pub enum Timer {
     HeliDestroy,
     /// `PatrolHelicopter.ClearFlares`
     HeliClearFlares,
+    Cargo(cargo::Timer),
 }
 
 /// Startup: truth events.json's schedules (none without the file).
@@ -50,6 +53,7 @@ pub fn install(world: &mut World) {
     };
     schedule::install(world, &data);
     heli::install(world);
+    cargo::install(world);
     world.insert_resource(data);
 }
 
@@ -58,12 +62,20 @@ pub fn server_init(world: &mut World, e: Entity) {
     cargo_plane::server_init(world, e);
     supply_drop::server_init(world, e);
     heli::server_init(world, e);
+    cargo::server_init(world, e);
 }
 
-/// Each frame before `Update` (Unity's `FixedUpdate`): the falling crates.
+/// `TriggeredEventSpawn` (the `TriggeredEventPrefab`'s message before `Spawn`).
+pub fn triggered_event_spawn(world: &mut World, e: Entity) {
+    cargo::triggered_event_spawn(world, e);
+}
+
+/// Each frame before `Update` (Unity's `FixedUpdate`): the falling crates, the heli's impact
+/// check, the cargo ship.
 pub fn fixed_update(world: &mut World) {
     fall::fixed_update(world);
     heli::fixed_update(world);
+    cargo::fixed_update(world);
 }
 
 /// Each frame (Unity `Update`, after `ServerMgr.Update`): the schedules, the planes.
@@ -80,6 +92,7 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::FinishUp => crate::entity::kill::kill(world, e),
         Timer::HeliDestroy => heli::destroy_me(world, e),
         Timer::HeliClearFlares => heli::clear_flares(world, e),
+        Timer::Cargo(t) => cargo::run_timer(world, e, t),
     }
 }
 

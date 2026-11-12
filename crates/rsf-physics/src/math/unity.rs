@@ -35,6 +35,34 @@ pub fn normalize_on_store(q: Quat) -> Quat {
     quat(lane(q.x, xz, 0.0), lane(q.y, yw, 0.0), lane(q.z, xz, 0.0), lane(q.w, yw, 1.0))
 }
 
+/// UnityPlayer.so's SIMD `sin(2π·t)`: `t + off` folded to a quarter turn (`cvtps2dq` round), then an
+/// odd polynomial — absolute error ~2⁻²⁴, so tiny angles lose relative bits. `off` −0.25 = sin, 0 = cos.
+fn sin_turns(t: f32, off: f32) -> f32 {
+    let x = t + off;
+    let x5 = 0.25 - (x - x.round_ties_even()).abs();
+    let c = |b: u32| f32::from_bits(b);
+    let y = x5 * x5;
+    let (y2, p4) = (y * y, y * c(0xc225_5ddc) + c(0x40c9_0fda));
+    let p = (y * c(0xc299_2322) + c(0x42a3_3422)) * y2 + p4;
+    ((y2 * y2) * c(0x421e_a0cd) + p) * x5
+}
+
+/// `Transform.RotateAroundInternal(axis, rad)` on a root transform (`Rotate(axis, deg, World)`;
+/// UnityPlayer.so, checked bit-exact on per-step cargo ship dumps): the axis normalized per lane,
+/// the half-angle quaternion via [`sin_turns`], premultiplied, normalized on store.
+pub fn rotate_around_root(q: Quat, axis: Vec3, rad: f32) -> Quat {
+    let lanes = |m: [f32; 4]| [(m[2] + m[3]) + (m[0] + m[1]), (m[3] + m[0]) + (m[1] + m[2])];
+    let a = [axis.x, axis.y, axis.z];
+    let d = lanes([a[0] * a[0], a[1] * a[1], a[2] * a[2], 0.0]);
+    let v: [f32; 3] = std::array::from_fn(|i| if 1e-30 < d[i % 2] { rad * ((1.0 / d[i % 2].sqrt()) * a[i]) } else { 0.0 });
+    let m = lanes([v[0] * v[0], v[1] * v[1], v[2] * v[2], 0.0]).map(f32::sqrt);
+    let turns = |m: f32| (m * 0.5) * f32::from_bits(0x3e22_f983);
+    let s = sin_turns(turns(m[0]), -0.25);
+    let lane = |i: usize| if m[i % 2] == 0.0 { 0.0 } else { (s * v[i]) / m[i % 2] };
+    let w = if m[1] == 0.0 { 1.0 } else { sin_turns(turns(m[1]), 0.0) };
+    normalize_on_store(mul_hierarchy(quat(lane(0), lane(1), lane(2), w), q))
+}
+
 /// The hierarchy's quaternion product `a * b` (`Transform.rotation` per level, Linux UnityPlayer.so
 /// SIMD order; rsf-server's `transform` oracle rows). Fold it child-upward: `root * (r1 * (r2 * …))`.
 pub fn mul_hierarchy(a: Quat, b: Quat) -> Quat {
@@ -136,6 +164,17 @@ mod tests {
         let q = euler(0.0, 90.0, 0.0);
         let half = (90.0f32 * (std::f32::consts::PI / 180.0)) / 2.0;
         assert_eq!(q, quat(0.0, half.sin(), 0.0, half.cos()));
+    }
+
+    #[test]
+    fn rotate_around_matches_a_vanilla_cargo_ship_step() {
+        let b = |x: u32, y: u32, z: u32, w: u32| quat(f32::from_bits(x), f32::from_bits(y), f32::from_bits(z), f32::from_bits(w));
+        let deg = 0.0625 * f32::from_bits(0x3bdc_4bc6);
+        let q = rotate_around_root(b(0x3a4a_39ed, 0xbde7_7a29, 0x38b8_08ae, 0x3f7e_5c07), v3(0.0, 1.0, 0.0), deg * 0.017_453_292);
+        assert_eq!(q, b(0x3a4a_39f3, 0xbde7_7842, 0x38b8_072b, 0x3f7e_5c0e));
+        let deg = 0.0625 * f32::from_bits(0xbd61_31b9);
+        let q = rotate_around_root(b(0x1dfd_a878, 0xbead_9e29, 0x9a12_b36b, 0x3f70_d515), v3(0.0, 1.0, 0.0), deg * 0.017_453_292);
+        assert_eq!(q, b(0x1dfd_a878, 0xbead_a1da, 0x9a11_ba63, 0x3f70_d469));
     }
 
     #[test]

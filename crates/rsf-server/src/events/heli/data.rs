@@ -9,16 +9,16 @@ use serde_json::Value;
 
 use crate::math::unity::transform::Local;
 
-fn bits(v: &Value) -> Option<f32> {
+pub(crate) fn bits(v: &Value) -> Option<f32> {
     v.as_str().and_then(|s| u32::from_str_radix(s, 16).ok()).map(f32::from_bits)
 }
 
-fn vec(v: &Value) -> Option<PVec3> {
+pub(crate) fn vec(v: &Value) -> Option<PVec3> {
     let a = v.as_array()?;
     Some(v3(bits(a.first()?)?, bits(a.get(1)?)?, bits(a.get(2)?)?))
 }
 
-fn rot(v: &Value) -> Option<Quat> {
+pub(crate) fn rot(v: &Value) -> Option<Quat> {
     let a = v.as_array()?;
     Some(quat(bits(a.first()?)?, bits(a.get(1)?)?, bits(a.get(2)?)?, bits(a.get(3)?)?))
 }
@@ -83,7 +83,12 @@ pub struct HeliData {
 }
 
 fn chain(t: &Value, name: &str) -> Vec<Local> {
-    t.get(name).and_then(Value::as_array).into_iter().flatten().filter_map(|n| {
+    t.get(name).map(chain_of).unwrap_or_default()
+}
+
+/// A dumped pose chain (HeliDump.ChainOf: root's child first).
+pub(crate) fn chain_of(c: &Value) -> Vec<Local> {
+    c.as_array().into_iter().flatten().filter_map(|n| {
         Some(Local { position: vec(n.get("position")?)?, rotation: rot(n.get("rotation")?)?, scale: vec(n.get("scale")?)? })
     }).collect()
 }

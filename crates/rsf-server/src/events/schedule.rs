@@ -115,9 +115,9 @@ pub fn trigger(world: &mut World, i: usize) {
     }
 }
 
-/// port: TriggeredEventPrefab.RunEvent — `CreateEntity` + `Spawn`, then the world notification.
-/// `TriggeredEventSpawn`/`PostSpawn` messages and `Kill` are not ported, nor other event types,
-/// nor targets outside `super::PORTED` (they would sit inert).
+/// port: TriggeredEventPrefab.RunEvent — `CreateEntity`, `TriggeredEventSpawn`, `Spawn`, then the
+/// world notification. `TriggeredEventPostSpawn` (no ported receiver) and `Kill` are not ported,
+/// nor other event types, nor targets outside `super::PORTED` (they would sit inert).
 #[crate::probe::hit]
 fn run_event(world: &mut World, ev: &TriggeredEvent) {
     let prefabs = world.resource::<crate::truth::Prefabs>();
@@ -127,7 +127,7 @@ fn run_event(world: &mut World, ev: &TriggeredEvent) {
         return;
     };
     tracing::info!("[event] {path}");
-    let Some(e) = super::spawn(world, path, Vec3::new(0.0, 0.0, 0.0)) else { return };
+    let Some(e) = super::spawn_with(world, path, Vec3::new(0.0, 0.0, 0.0), super::triggered_event_spawn) else { return };
     if ev.should_broadcast_spawn {
         let at = world.get::<Transform>(e).map_or(Vec3::new(0.0, 0.0, 0.0), |t| t.position);
         send_world_notification(world, ev.notification_type, at);
