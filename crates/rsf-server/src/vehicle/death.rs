@@ -42,11 +42,19 @@ pub fn frame(world: &mut World) {
         None => return,
     };
     for d in due {
+        if world.get_resource::<Died>().is_some_and(|s| s.0.contains(&d.uid)) {
+            continue;
+        }
         if let Some(e) = find(world, &d) {
             on_died(world, e);
         }
     }
 }
+
+/// Net ids that died through [`on_died`]: a helicopter killed by its pinned impact damage
+/// (`heli_damage`) skips its death pin (whose position fallback could take another).
+#[derive(Resource, Debug, Default)]
+pub struct Died(pub std::collections::HashSet<u64>);
 
 fn find(world: &mut World, d: &DeathPin) -> Option<Entity> {
     let by_uid = world.resource::<NetIndex>().0.get(&NetId(d.uid)).copied();
@@ -68,8 +76,11 @@ fn find(world: &mut World, d: &DeathPin) -> Option<Entity> {
 /// BaseCombatEntity.OnDied's `Kill(Gib)`; other vehicles only the latter. The seats' riders are
 /// put off by the kill (`dismount::dismount_all_players`).
 #[crate::probe::hit]
-fn on_died(world: &mut World, e: Entity) {
+pub(crate) fn on_died(world: &mut World, e: Entity) {
     let Some(info) = super::prefab(world, e).cloned() else { return };
+    if let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) {
+        world.get_resource_or_insert_with(Died::default).0.insert(id);
+    }
     if info.is("BaseHelicopter") {
         let pos: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into());
         if let Some(fx) = info.fields.vehicle.as_ref().and_then(|v| v.explosion_effect.clone()) {

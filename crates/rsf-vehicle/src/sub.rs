@@ -30,6 +30,10 @@ pub struct Sub {
     pub idle_fuel_per_sec: f32,
     pub max_fuel_per_sec: f32,
     pub auto_surface: f32,
+    /// `timeSinceTorpedoFired` / `timeSinceFailRPCSent` zero times, `reloadTime`.
+    pub torpedo_fired: f32,
+    pub fail_rpc: f32,
+    pub reload_time: f32,
 }
 
 impl Sub {
@@ -122,12 +126,18 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
             let per_second = crate::math::lerp(v.sub.idle_fuel_per_sec, v.sub.max_fuel_per_sec, v.sub.throttle.abs());
             engine::tick_fuel(env, v, per_second);
         }
+        if v.flags & ON != 0 && v.sub.depth > 0.2 {
+            // the thrust's rudder torque reads it (physics)
+            crate::env::get_speed(env, "BaseSubmarine.GetSpeed", v.id);
+        }
         let mut want = Vec::with_capacity(2);
         if let Some(ammo) = env.torpedo_ammo(v.id) {
             want.push((RESERVED6, ammo));
         }
-        if !driven {
-            v.sub.primary_fire = false;
+        match env.driver(v.id).filter(|_| driven) {
+            Some(d) if v.sub.primary_fire => fire_torpedo(env, v, d),
+            Some(_) => {}
+            None => v.sub.primary_fire = false,
         }
         v.sub.prev_primary_fire = v.sub.primary_fire;
         if env.time() - v.sub.last_used > 300.0 && v.flags & RESERVED5 != 0 {
@@ -137,6 +147,47 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
         if on | off != 0 {
             env.set_flags(v, on, off);
         }
+    })
+}
+
+/// `VehicleFixedUpdate`'s fire: in the water (`curSubDepthY` > 0.2) and reloaded, a driver in a safe
+/// zone only resets the reload; else `TryFireProjectile` (the launch is the engine's) at
+/// `GetSpeed() + 2` minimum speed, `TorpedoFired` on a launch. A fresh press that launched nothing
+/// tells the driver `TorpedoFireFailed` (at most every 0.5 s).
+fn fire_torpedo(env: &mut dyn Env, v: &mut Vehicle, driver: u64) {
+    let now = env.time();
+    let mut failed = true;
+    if v.sub.depth > 0.2 && now - v.sub.torpedo_fired >= v.sub.reload_time {
+        if traced(env, "BasePlayer.InSafeZone", Some(driver), &[], |env| env.in_safe_zone(driver)) {
+            v.sub.torpedo_fired = now;
+        } else {
+            let speed = crate::env::get_speed(env, "BaseSubmarine.GetSpeed", v.id);
+            let min_speed = (f64::from(speed) + 2.0) as f32;
+            let args = [("minSpeed", rsf_vectors::format::f32_val(min_speed))];
+            let fired = traced(env, "BaseMountable.TryFireProjectile", Some(v.id), &args, |env| env.fire_torpedo(v.id, driver, min_speed));
+            if fired {
+                v.sub.torpedo_fired = now;
+                failed = false;
+                env.mark_hostile(driver);
+                env.client_rpc(v.id, "TorpedoFired", None);
+            }
+        }
+    }
+    if !v.sub.prev_primary_fire && failed && now - v.sub.fail_rpc > 0.5 {
+        v.sub.fail_rpc = now;
+        env.client_rpc_player(v.id, "TorpedoFireFailed", driver);
+    }
+}
+
+/// port: BaseSubmarine.LightToggle — the driver's.
+pub fn light_toggle(env: &mut dyn Env, v: &mut Vehicle, player: u64) {
+    traced(env, "BaseSubmarine.LightToggle", Some(v.id), &[], |env| {
+        if !is_driver(env, v.id, player) {
+            return;
+        }
+        let old = v.flags;
+        let (on, off) = if old & RESERVED5 != 0 { (0, RESERVED5) } else { (RESERVED5, 0) };
+        env.flags_scope(v, old, on, off);
     })
 }
 

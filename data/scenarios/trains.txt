@@ -1,0 +1,41 @@
+# Trains (docs/server/VEHICLES.md § Trains): a workcart spawned on the 1000 map's tunnel track (no
+# surface rails there; the spawn population's own two carts come at t≈64 s, after the last frame,
+# where its scene dump put one). The driver presses forward with no fuel
+# (nothing: OnEngineStartFailed is empty), is fuelled, starts it (1 s startup; lights and the hazard
+# check come on), steps the throttle up a notch per press and per 0.55 s held, sounds the horn
+# with the left track picked, toggles the lights twice, runs back through zero to full reverse,
+# steps back to zero and leaves: no driver and no throttle, the engine stops (lights off
+# driverless); the train coasts, then sleeps.
+# `rsf.dumpveh` every frame: the world check (`task trains:world`).
+# Capture: SYSTEM=trains FRAMES=2000TAP_BIN=out/tap-bin/veh9 RSF_DET_RANDLOG=1
+# VEC_OUT=out/vectors/trains-vec SERVER_DIR=/srv/agents/work/rust-builds/26139947-veh9 PORT=29760
+# tools/locked.sh vanilla sh tools/vectors-run.sh
+1 ai.think false
+16 rsf.spawnat wc assets/content/vehicles/trains/workcart/workcart.entity.prefab 89.5061493 -44.7099991 152.999924 90
+32 rsf.spawnat pl assets/prefabs/player/player.prefab 89.5 -44.2 153
+64 rsf.call wc AttemptMount pl False
+64-2000/1 rsf.dumpveh
+70-79/1 rsf.input pl -
+80-89/1 rsf.input pl FORWARD
+90-99/1 rsf.input pl -
+100 rsf.fuel wc 40
+110-119/1 rsf.input pl FORWARD
+120-159/1 rsf.input pl -
+160-209/1 rsf.input pl FORWARD
+210-239/1 rsf.input pl -
+240-279/1 rsf.input pl FIRE_PRIMARY|LEFT
+280-299/1 rsf.input pl RIGHT
+300 rsf.call wc LightToggle pl
+300-379/1 rsf.input pl -
+340 rsf.call wc LightToggle pl
+380-389/1 rsf.input pl BACKWARD
+390-399/1 rsf.input pl -
+400-469/1 rsf.input pl BACKWARD
+470-559/1 rsf.input pl -
+560-569/1 rsf.input pl FORWARD
+570-579/1 rsf.input pl -
+580-589/1 rsf.input pl FORWARD
+590-599/1 rsf.input pl -
+600-609/1 rsf.input pl FORWARD
+610-640/1 rsf.input pl -
+640 rsf.call pl EnsureDismounted

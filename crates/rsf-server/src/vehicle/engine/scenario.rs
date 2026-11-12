@@ -25,7 +25,8 @@ pub struct SpeedPins(pub HashMap<(String, u32), f32>);
 #[derive(Resource, Debug, Default)]
 pub struct FlagPins(pub HashMap<(String, u32), i32>);
 
-/// Vanilla's submarine `curSubDepthY` per (tag, frame), from its dumps (water raycasts, physics).
+/// Vanilla's body-side value per (tag, frame), from its dumps: a submarine's `curSubDepthY` (water
+/// raycasts), a train's track speed (its body's mass is not in the truth dump).
 #[derive(Resource, Debug, Default)]
 pub struct DepthPins(pub HashMap<(String, u32), f32>);
 
@@ -59,7 +60,15 @@ pub fn run(world: &mut World, args: &[String], find: Find) -> Option<String> {
         "rsf.input" => input(world, find(world, a(1)), a(2), a(3).parse().unwrap_or(0.0)).unwrap_or_else(|| format!("rsf.input: no player {}", a(1))),
         "rsf.fuel" => fuel(world, find(world, a(1)), a(2).parse().unwrap_or(0)).unwrap_or_else(|| format!("rsf.fuel: no fuel system {}", a(1))),
         "rsf.dumpveh" => format!("rsf.dumpveh {}", super::dump::dump(world)),
+        "rsf.torpedo" => torpedo(world, find(world, a(1)), a(2).parse().unwrap_or(1)).unwrap_or_else(|| format!("rsf.torpedo: no torpedo storage {}", a(1))),
         "rsf.collide" => collide(world, a(1), a(2), a(3), find).unwrap_or_else(|| format!("rsf.collide: no {} / {}", a(1), a(2))),
+        "rsf.heli_impact" => match (tagged(world, a(1), find), a(2).parse().ok().map(f32::from_bits)) {
+            (Some(h), Some(d)) => {
+                crate::vehicle::heli_damage::delayed_impact_damage(world, h, d, a(3).parse().ok().map(f32::from_bits));
+                format!("rsf.heli_impact {d}")
+            }
+            _ => format!("rsf.heli_impact: no {}", a(1)),
+        },
         _ => return None,
     })
 }
@@ -111,6 +120,18 @@ fn fuel(world: &mut World, v: Option<Entity>, amount: i32) -> Option<String> {
     Some(format!("rsf.fuel {total}"))
 }
 
+/// `rsf.torpedo <sub> <n>`: n straight torpedoes into `GetTorpedoContainer()`.
+fn torpedo(world: &mut World, sub: Option<Entity>, amount: i32) -> Option<String> {
+    let sub = sub?;
+    let info = crate::vehicle::prefab(world, sub)?.clone();
+    let storage = crate::vehicle::loot::child_storage(world, &info, sub, "torpedoStoragePrefab")?;
+    let id = world.resource::<ItemDefinitions>().by_name("submarine.torpedo.straight")?.itemid;
+    let mut c = world.get::<LootInventory>(storage)?.0.clone();
+    let ok = crate::item_create::create(world, id, amount).is_some_and(|item| crate::loot::move_to(world, &mut c, item).is_none());
+    world.entity_mut(storage).insert(LootInventory(c));
+    Some(format!("rsf.torpedo {}", if ok { "True" } else { "False" }))
+}
+
 /// `rsf.give <storage> <part> <n> <slot>` into an `EngineStorage` (`MoveToContainer(inventory, slot)`;
 /// the slot type filter is not checked). `None` when `e` is no engine storage.
 pub fn give(world: &mut World, e: Entity, shortname: &str, amount: i32, slot: i32) -> Option<bool> {
@@ -145,7 +166,8 @@ fn ideal_seat(world: &mut World, v: Entity, player: Entity) -> Option<Entity> {
 }
 
 /// `BaseVehicle.AttemptMount(player, false)` (the ideal free seat; a snowmobile's driver seat
-/// first), `BasePlayer.EnsureDismounted` and `MotorRowboat.EngineToggle(True|False)`.
+/// first), `LightToggle(player)`, `BasePlayer.EnsureDismounted` and
+/// `MotorRowboat.EngineToggle(True|False)`.
 pub fn call(world: &mut World, e: Entity, method: &str, player: Option<Entity>, args: &[String]) -> bool {
     match (method, player) {
         ("EngineToggle", _) => super::boat_engine_toggle(world, e, args.first().is_some_and(|a| a.eq_ignore_ascii_case("true"))),
@@ -158,6 +180,10 @@ pub fn call(world: &mut World, e: Entity, method: &str, player: Option<Entity>, 
                 let anchor = crate::vehicle::mount::anchor_position(world, s).into();
                 crate::vehicle::mount::mount_player(world, p, s, anchor);
             }
+            true
+        }
+        ("LightToggle", Some(p)) => {
+            super::light_toggle(world, e, p);
             true
         }
         ("EnsureDismounted", _) if world.get::<Player>(e).is_some() => {

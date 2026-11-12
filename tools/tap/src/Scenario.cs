@@ -18,7 +18,8 @@ namespace Rsf.Tap
     /// (IOEntity.ConnectTo, as WireTool.RPC_MakeConnection), `rsf.call <tag> <Method> [args…]` and
     /// `rsf.set <tag> <field> <value>` (reflection on the entity or its other components; args parse
     /// to the parameter types, a Vector3 as `x,y,z`, a GameObject as a tag's), `rsf.give <tag> <shortname> <amount>
-    /// [slot|customer]` (a new stack into it), `rsf.tag <tag> <Type>` (the newest entity of a
+    /// [slot|customer]` (a new stack into it), `rsf.spawnat <tag> <prefab> <x> <y> <z> [yaw]`,
+    /// `rsf.tag <tag> <Type>` (the newest entity of a
     /// type, e.g. an event's spawn). Tags name entities spawned by rsf.spawn or rsf.tag, or `#<netid>`.
     /// </summary>
     internal static class Scenario
@@ -77,6 +78,7 @@ namespace Rsf.Tap
         public static void Register(Action<ConsoleSystem.Command> add)
         {
             add(Cmd("spawn", "<tag> <prefab> <x> <z> [yaw] [dy]", Spawn));
+            add(Cmd("spawnat", "<tag> <prefab> <x> <y> <z> [yaw]", SpawnAt));
             add(Cmd("plant", "<tag> <parent> <prefab> <lx> <ly> <lz>", Plant));
             add(Cmd("wire", "<from> <out> <to> <in>", Wire));
             add(Cmd("call", "<tag> <Method> [args…]", Call));
@@ -182,11 +184,23 @@ namespace Rsf.Tap
             var tag = arg.GetString(0);
             var pos = new Vector3(arg.GetFloat(2), 0, arg.GetFloat(3));
             pos.y = TerrainMeta.HeightMap.GetHeight(pos) + arg.GetFloat(5, 0f);
-            var e = GameManager.server.CreateEntity(arg.GetString(1), pos, Quaternion.Euler(0, arg.GetFloat(4, 0f), 0));
-            if (e == null) { arg.ReplyWith("rsf.spawn: no prefab " + arg.GetString(1)); return; }
+            SpawnTagged(arg, "rsf.spawn", tag, pos, arg.GetFloat(4, 0f));
+        }
+
+        /// `rsf.spawnat`: at an absolute point (under the terrain: the train tunnels).
+        private static void SpawnAt(ConsoleSystem.Arg arg)
+        {
+            var pos = new Vector3(arg.GetFloat(2), arg.GetFloat(3), arg.GetFloat(4));
+            SpawnTagged(arg, "rsf.spawnat", arg.GetString(0), pos, arg.GetFloat(5, 0f));
+        }
+
+        private static void SpawnTagged(ConsoleSystem.Arg arg, string cmd, string tag, Vector3 pos, float yaw)
+        {
+            var e = GameManager.server.CreateEntity(arg.GetString(1), pos, Quaternion.Euler(0, yaw, 0));
+            if (e == null) { arg.ReplyWith($"{cmd}: no prefab " + arg.GetString(1)); return; }
             e.Spawn();
             Tags[tag] = e;
-            arg.ReplyWith($"rsf.spawn {tag} = {e.net.ID.Value}");
+            arg.ReplyWith($"{cmd} {tag} = {e.net.ID.Value}");
         }
 
         /// A child at a parent-local point, Spawned then parented as Planner.DoBuild does (seeds in planters).

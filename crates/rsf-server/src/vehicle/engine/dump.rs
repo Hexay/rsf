@@ -72,6 +72,11 @@ fn fields(world: &mut World, e: Entity, tag: &str) -> String {
             format!("b={}:{}:{}:{}", b(bt.steering), b(bt.gas_pedal), b(bt.last_had_driver), b(bt.target_gas))
         }
         Some((rsf_vehicle::Kind::Submarine, _)) => sub(world, model.as_ref().map(|v| v.sub).unwrap_or_default()),
+        Some((rsf_vehicle::Kind::Train, _)) => {
+            let t = model.as_ref().map(|v| v.train).unwrap_or_default();
+            let [fuel, cars, lined] = t.syncs;
+            format!("t={}:{}:{}:{}:{fuel}:{cars}:{lined}", t.throttle, b(t.button_hold), b(t.ct.track_speed), t.track_selection)
+        }
         _ => "-".into(),
     };
     format!(
@@ -143,7 +148,8 @@ pub fn pinned_flags(world: &World, e: Entity) -> Option<i32> {
     world.get_resource::<FlagPins>()?.0.get(&(tag_of(world, e)?, frame)).copied()
 }
 
-/// The world check's pinned `curSubDepthY` of `e` for a fixed step (as [`pinned_flags`]).
+/// The world check's pinned `curSubDepthY` (a train's track speed) of `e` for a fixed step (as
+/// [`pinned_flags`]).
 pub fn pinned_depth(world: &World, e: Entity) -> Option<f32> {
     let frame = world.get_resource::<crate::scenario::Scenario>()?.tags().1 + 1;
     world.get_resource::<DepthPins>()?.0.get(&(tag_of(world, e)?, frame)).copied()
