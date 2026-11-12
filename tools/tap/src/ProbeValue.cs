@@ -136,8 +136,13 @@ namespace Rsf.Tap
         private static Func<object, object> Getter(Type type, string name)
         {
             if (Getters.TryGetValue((type, name), out var g)) return g;
-            var f = AccessTools.Field(type, name);
-            if (f != null) g = f.GetValue;
+            // `Name()`: a parameterless method; `~Type`: a component of a Component's GameObject
+            var call = name.EndsWith("()", StringComparison.Ordinal) ? AccessTools.Method(type, name.Substring(0, name.Length - 2), Type.EmptyTypes) : null;
+            var comp = name.StartsWith("~", StringComparison.Ordinal) ? AccessTools.TypeByName(name.Substring(1)) : null;
+            var f = call == null && comp == null ? AccessTools.Field(type, name) : null;
+            if (call != null) g = o => call.Invoke(o, null);
+            else if (comp != null) g = o => o is Component c ? c.GetComponent(comp) : null;
+            else if (f != null) g = f.GetValue;
             else
             {
                 var getter = AccessTools.Property(type, name)?.GetGetMethod(true);

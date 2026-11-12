@@ -2,6 +2,9 @@
 //! states and the world-reading guards is the host's (senses, navmesh, montages).
 
 pub mod basic;
+pub mod env;
+pub mod eqs;
+pub mod states;
 
 /// A state's behaviour (`State_*`); containers and `WaitForNavmesh`/`Cooldown` are `Nothing`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -16,8 +16,14 @@ pub struct Rec {
     pub post_rng: Option<UnityRandom>,
     /// `Time.time` at entry.
     pub time: Option<f32>,
+    /// `Time.frameCount` at entry.
+    pub frame: Option<u64>,
+    /// `depth` counts the owner's own calls only ([`inherit_owners`]).
+    pub local: bool,
     /// `this`'s node fields at entry / exit.
     pub pre: Map<String, Value>,
+    /// Every node of the entry snapshot (`this` first, then entity args and graph nodes).
+    pub nodes: Vec<Value>,
     pub post: Map<String, Value>,
     pub this_type: Option<String>,
 }
@@ -52,8 +58,12 @@ impl Rec {
             return None;
         }
         let pre = j.get("pre");
-        let time = pre.and_then(|p| p.get("clk")?.as_array()?.first().and_then(f32_hex));
+        let clk = pre.and_then(|p| p.get("clk")?.as_array());
+        let time = clk.and_then(|c| c.first().and_then(f32_hex));
+        let frame = clk.and_then(|c| c.get(2)?.as_u64());
         Some(Rec {
+            frame,
+            local: j.get("local").is_some(),
             seq: j.get("seq")?.as_u64()?,
             f: j.get("fn")?.as_str()?.to_owned(),
             depth: j.get("depth")?.as_i64()?,
@@ -64,6 +74,7 @@ impl Rec {
             time,
             this_type: pre.and_then(|p| p.get("nodes")?.as_array()?.first()?.get("type")?.as_str().map(str::to_owned)),
             pre: this_fields(pre),
+            nodes: pre.and_then(|p| p.get("nodes")?.as_array().cloned()).unwrap_or_default(),
             post: this_fields(j.get("post")),
         })
     }
@@ -79,11 +90,37 @@ impl Rec {
     pub fn method(&self) -> &str {
         self.f.rsplit('.').next().unwrap_or("")
     }
+
+    pub fn pre_nodes(&self) -> Option<&[Value]> {
+        (!self.nodes.is_empty()).then_some(self.nodes.as_slice())
+    }
+
+    /// A field of `this` at entry.
+    pub fn pre_f32(&self, k: &str) -> Option<f32> {
+        self.pre.get(k).and_then(f32_hex)
+    }
+
+    pub fn post_f32(&self, k: &str) -> Option<f32> {
+        self.post.get(k).and_then(f32_hex)
+    }
+
+    pub fn pre_v3(&self, k: &str) -> Option<[f32; 3]> {
+        v3(self.pre.get(k)?)
+    }
+
+    pub fn v_v3(&self, k: &str) -> Option<[f32; 3]> {
+        v3(self.v.get(k)?)
+    }
 }
 
-/// Calls whose nested records stay in the stream (the FSM's own structure); every other kept
-/// record hides what it calls (a state's internals, a guard's sense queries).
-fn transparent(f: &str) -> bool {
+pub fn v3(v: &Value) -> Option<[f32; 3]> {
+    let a = v.as_array()?;
+    Some([f32_hex(a.first()?)?, f32_hex(a.get(1)?)?, f32_hex(a.get(2)?)?])
+}
+
+/// Calls the FSM walks into (its own structure); every other call's subtree belongs to that
+/// call (a state's body, a guard's sense queries) and is read only by its port.
+pub fn transparent(f: &str) -> bool {
     matches!(
         f,
         "Rust.Ai.Gen2.FSMComponent.Tick"
@@ -95,25 +132,35 @@ fn transparent(f: &str) -> bool {
     )
 }
 
-/// One entity's stream (records already sorted by `seq` = call order), opaque calls' subtrees cut.
-pub fn stream(recs: impl IntoIterator<Item = Rec>) -> Vec<Rec> {
-    let mut out = Vec::new();
-    let mut cut: Option<i64> = None;
-    for r in recs {
-        if let Some(d) = cut {
-            if r.depth > d {
-                continue;
-            }
-            cut = None;
+/// Index past `s[i]`'s subtree.
+pub fn subtree_end(s: &[Rec], i: usize) -> usize {
+    let d = s[i].depth;
+    i + 1 + s[i + 1..].iter().take_while(|x| x.depth > d).count()
+}
+
+/// Gives records without an owner (NavTap's) the owner of the call they nest in, and turns the
+/// probe's global call depth into the depth among the owner's own calls (a bite's `Hurt` of its
+/// target nests in the biter's `DoDamage`, not in the target's last tick). `recs` sorted by `seq`
+/// (call order); records already `local` (ai-lives' output) are kept as they are.
+pub fn inherit_owners(recs: &mut [Rec]) {
+    // (global depth, owner, local depth)
+    let mut open: Vec<(i64, Option<u64>, i64)> = Vec::new();
+    for r in recs.iter_mut().filter(|r| !r.local) {
+        while open.last().is_some_and(|o| o.0 >= r.depth) {
+            open.pop();
         }
-        // checked through nextRefreshTime, not as a call
-        if r.f == "Rust.Ai.Gen2.FSMComponent.ForceTickOnTheNextUpdate" {
-            continue;
+        if r.ent.is_none() {
+            r.ent = open.last().and_then(|o| o.1);
         }
-        if !transparent(&r.f) {
-            cut = Some(r.depth);
-        }
-        out.push(r);
+        let local = open.iter().rev().find(|o| o.1 == r.ent).map_or(0, |o| o.2 + 1);
+        open.push((r.depth, r.ent, local));
+        r.depth = local;
+        r.local = true;
     }
-    out
+}
+
+/// One entity's stream (records already sorted by `seq` = call order).
+pub fn stream(recs: impl IntoIterator<Item = Rec>) -> Vec<Rec> {
+    // checked through nextRefreshTime, not as a call
+    recs.into_iter().filter(|r| r.f != "Rust.Ai.Gen2.FSMComponent.ForceTickOnTheNextUpdate").collect()
 }

@@ -1,8 +1,12 @@
 //! The FSM oracle (docs/server/AI.md § Oracle): replays each animal's life from vanilla's probe
 //! records — its `InitShared`, every `FSMComponent.Tick`, hurts and death — through the port, with
-//! states' statuses and world-reading guards answered from the records, and checks every guard
-//! result, state change, `nextRefreshTime`, `_lastTickTime` and the Random state after each tick.
+//! unported state bodies and world-reading guards answered from the records (tallied), and checks
+//! every guard result, state change, status, `nextRefreshTime`, `_lastTickTime` and the Random
+//! state after each call.
 
+pub mod bodies;
+pub mod env;
+pub mod facts;
 pub mod record;
 pub mod script;
 
@@ -20,6 +24,10 @@ pub struct Life {
     pub ent: u64,
     pub ticks: usize,
     pub states: usize,
+    /// What the port took from the records instead of computing, by kind.
+    pub tally: BTreeMap<String, usize>,
+    /// What ours computed that the records confirmed, by kind.
+    pub checked: BTreeMap<String, usize>,
     /// None = the whole recorded life matched.
     pub err: Option<String>,
 }
@@ -28,6 +36,7 @@ pub struct Life {
 pub fn by_entity(text: &str) -> BTreeMap<u64, Vec<Rec>> {
     let mut all: Vec<Rec> = text.lines().filter_map(Rec::parse).collect();
     all.sort_by_key(|r| r.seq);
+    record::inherit_owners(&mut all);
     let mut m: BTreeMap<u64, Vec<Rec>> = BTreeMap::new();
     for r in all {
         if let Some(e) = r.ent {
@@ -75,49 +84,81 @@ pub fn replay_basic(ent: u64, recs: Vec<Rec>) -> Option<Life> {
     let mut life = Life { ent, ..Default::default() };
     let mut h = Script::new(&s);
     h.pos = start;
-    h.now = f64::from(first.time.unwrap_or(0.0));
-    h.rng = first.pre_rng.unwrap_or_default();
+    h.env.now = f64::from(first.time.unwrap_or(0.0));
+    h.env.frame = first.frame.unwrap_or(0);
+    h.env.rng = first.pre_rng.unwrap_or_default();
     let (mut f, handles) = basic::build::<Script>(p);
     basic::start(&mut f, &mut h);
-    while h.err.is_none() && h.pos < s.len() {
+    while h.env.err.is_none() && h.pos < s.len() {
         let r = &s[h.pos];
-        let end = h.pos + 1 + s[h.pos + 1..].iter().take_while(|x| x.depth > r.depth).count();
-        match r.method() {
-            "Tick" if r.f == TICK => {
+        let end = record::subtree_end(&s, h.pos);
+        let at = |h: &mut Script| {
+            h.env.now = f64::from(r.time.unwrap_or(0.0));
+            h.env.frame = r.frame.unwrap_or(h.env.frame);
+        };
+        match r.f.as_str() {
+            TICK => {
                 h.pos += 1;
-                h.now = f64::from(r.time.unwrap_or(0.0));
-                h.rng = r.pre_rng.unwrap_or(h.rng);
+                at(&mut h);
+                h.env.rng = r.pre_rng.unwrap_or(h.env.rng);
+                h.env.senses = facts::at_tick(r, false);
+                h.tick = Some(r);
                 let before = f.history.len();
                 f.tick(&mut h);
                 life.ticks += 1;
                 life.states += f.history.len().saturating_sub(before);
                 check_tick(&mut h, &f, r, end);
             }
-            "Hurt" => {
+            "Rust.Ai.Gen2.BasicAnimalFsm.Hurt" => {
                 h.pos += 1;
-                h.now = f64::from(r.time.unwrap_or(0.0));
-                let can = s[h.pos..end].iter().find(|x| x.method() == "CanTarget").and_then(|x| x.ret()?.as_bool());
-                if can == Some(true) {
-                    f.trigger(h.now, handles.attacked, None);
+                at(&mut h);
+                let can = s[h.pos..end].iter().find(|x| x.method() == "CanTarget");
+                let attacker = can.and_then(facts::facts);
+                if let Some(a) = &attacker {
+                    h.env.senses.note_attacker(a, ent, h.env.now);
+                }
+                let ours = h.env.senses.can_target(attacker.as_ref(), h.env.now);
+                h.env.checked("senses:Hurt.CanTarget");
+                if can.and_then(|x| x.ret()?.as_bool()) != Some(ours) {
+                    h.fail(format!("Hurt #{}: CanTarget(attacker) ours {ours}", r.seq));
+                }
+                if ours {
+                    f.trigger(h.env.now, handles.attacked, None);
                     if f.current != Some(handles.dead) {
                         f.force_tick();
                     }
                 }
                 h.pos = end;
             }
-            "OnDied" => {
-                f.trigger(h.now, handles.death, Some(()));
+            "Rust.Ai.Gen2.BasicAnimalFsm.OnDied" => {
+                f.trigger(h.env.now, handles.death, Some(()));
+                h.pos = end;
+            }
+            "Rust.Ai.Gen2.State_AnimalBite.DoDamage" => {
+                check_bite(&mut h, r);
                 h.pos = end;
             }
             _ => h.pos = end,
         }
     }
-    life.err = h.err;
+    life.err = h.env.err.take();
+    life.tally = std::mem::take(&mut h.env.tally);
+    life.checked = std::mem::take(&mut h.env.checked);
     Some(life)
 }
 
+/// `DoDamage` runs on the first frame at or past the due time ours' `ScheduleDamage` set.
+fn check_bite(h: &mut Script, r: &Rec) {
+    let (Some(due), Some(t)) = (h.env.bite_due.take(), r.time) else { return };
+    let t = f64::from(t);
+    h.env.checked("bite DoDamage time");
+    if !(t >= due && t - f64::from(h.env.dt) < due) {
+        h.fail(format!("DoDamage at {t}, ours due {due}"));
+    }
+}
+
 fn check_tick(h: &mut Script, f: &Fsm<Script>, r: &Rec, end: usize) {
-    if h.err.is_some() {
+    if h.env.err.is_some() {
         return;
     }
     if h.pos < end {
@@ -136,7 +177,7 @@ fn check_tick(h: &mut Script, f: &Fsm<Script>, r: &Rec, end: usize) {
     if ltt != f.last_tick {
         return h.fail(format!("tick #{}: _lastTickTime {:?}, vanilla {ltt:?}", r.seq, f.last_tick));
     }
-    if r.post_rng.is_some_and(|s| s != h.rng) {
+    if r.post_rng.is_some_and(|s| s != h.env.rng) {
         h.fail(format!("tick #{}: Random state differs", r.seq));
     }
 }

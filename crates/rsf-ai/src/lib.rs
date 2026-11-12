@@ -9,4 +9,7 @@ pub mod blackboard;
 pub mod encounter;
 pub mod fsm;
 pub mod life;
+pub mod math;
+pub mod montage;
 pub mod rng;
+pub mod senses;
