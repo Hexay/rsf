@@ -38,6 +38,7 @@ fn run(world: &mut World, late: bool) {
             Invoke::FinishStartingEngine => crate::vehicle::engine::finish_starting_engine(world, e),
             Invoke::CheckInvalidBoat => crate::vehicle::boat_load::check_invalid_boat(world, e),
             Invoke::BoatActualDeath => crate::vehicle::boat_load::actual_death(world, e),
+            Invoke::BalloonScheduleOff => crate::vehicle::engine::boat::balloon_schedule_off(world, e),
             Invoke::Livestock(t) => crate::livestock::run_timer(world, e, t),
             Invoke::Event(t) => crate::events::run_timer(world, e, t),
             Invoke::SendSyncVars => crate::entity::sync_vars::send_queue(world, e),

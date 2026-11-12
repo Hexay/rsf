@@ -1,41 +1,41 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles12` (origin/master merged), worktree /srv/agents/work/rf-veh12. Status and
+Branch `fix-vehicles13` (origin/master merged), worktree /srv/agents/work/rf-veh13. Status and
 design: docs/server/VEHICLES.md § Engines and fuel, § World check. Method list:
 `task rsre -- packet vehicles`.
 
-## Done (fix-vehicles12)
+## Done (fix-vehicles13)
 
-- Scenario world checks re-run with and without the bots' metabolism `Reset` (2026-11-12, same
-  scores both ways): io 25/25, airdrop 67/67, cargo 11763/11763, vehicles 24865/25208, vehicles2
-  4611/4611 (3074 without the reset), boats 6674/6674, sub 3137/3137, trains 1937/1937.
-- Patrol heli checks are red on this tree and were red before any change here (heli 1855/2660,
-  guns 151/166, strafe 77/314, flee 240/482). First diff: 1-ulp `pushVec.y`/`pos.y` at dump 2,
-  physics, not draws; not the truth's components.json (same on `.prev`). Candidates since
-  b769cd5c touching physics/height: 3914eb0e (cargo ship), 78b8ab1b (spawn). Events agent's.
-- `event_world::run_scenario` fills `census::VanillaIds` from the log's tagged spawns (every
-  scenario world check; vehicle_world no longer sets its own).
-- Vectors: data/vector-probes/vehicles2.toml (capture: out/vectors/vehicles2-vec). DPV
-  PlayerServerInput / MeetsEngineRequirements / LightToggle / VehicleFixedUpdate and
-  HumanFuelSystem.* pass (66). Oracle: `vector/rider.rs` (driver metabolism), `vector/dpv.rs`.
-- Fix from the vectors: a fuel item's MaxStackable takes the tank's `maxStackSize` (DPV
-  `CL_SetFuel` ticks were 2/500, vanilla 2/100).
-- AttackHelicopter port (`rsf-vehicle` `attack_heli.rs`, server `engine/attack.rs`): engine,
-  lights, fire-failed RPCs, gunner view. Unchecked: see Open.
+- vehicles3 captured (out/vectors/vehicles3, tap `out/tap-bin/veh13`). The first capture showed
+  vanilla's `AttemptMount` put pl1 on the gunner seat (nearest the eyes), so the engine never
+  started: players swapped, rockets and flares added (`rsf.tag rk AttackHelicopterRockets`,
+  `rsf.give rk …`); dumps add ` a=GetRocketAmount:rocketsSinceReload:HasFlareAmmo`.
+  `task vehicles3:world`: SCORE3.
+- The attack heli has no wheels (truth `wheels: []`): never `IsGrounded`, no wheel flags
+  (`VehicleFields::wheel_flags`).
+- Attack heli pod ported (`engine/rockets.rs`): rockets, flares, ammo type / reload RPCs; muzzle,
+  flare and turret poses added to components.json (tools/truth `VehicleDump` `AttackHeli*`;
+  installed 2026-11-12, additive, old file `components.json.prev`).
+- `DiverPropulsionVehicle.SendClientFuelInfo` vector-checked (probe/oracle carry the tank's
+  `maxStackSize`; DPV files recaptured from out/vectors/vehicles2-vec13).
+- HotAirBalloon `EngineSwitch` / `ScheduleOff` (unit-tested: the tap cannot send RPCs).
 
 ## Open
 
-- Capture data/scenarios/vehicles3.txt (header line, ~10 min on an own clone) and run
-  `task vehicles3:world`; fix seats/positions if AttemptMount picks differently.
-- `DiverPropulsionVehicle.SendClientFuelInfo` vectors: add the tank's `inventory.maxStackSize` to
-  the probe state and the oracle's `tank()`, recapture, copy the file.
+- vehicles3 diffs left: LEFT3.
+- Attack heli turret (`AttackHelicopterTurret`): `RefreshGunState` (InvokeRandomized 0/0.25/0.05:
+  a jitter draw per turret), gunner aim (`ClampEyeAngle`, `RPCRotation`), `TryFireWeapon` (held
+  entity `ServerUse`), the gunner's rockets; the pod's `OnItemAddedOrRemoved`. A scenario for the
+  gunner view needs a tap command that sends an RPC (or `SetFlag Reserved9`).
 - Left in vehicles world check: physics only (h2's fall, h1's resting tilt) — VEHICLES.md.
-- Not started: hot air balloon remainder, horses, PlayerBoat, Kayak (mostly physics + a drag
-  `TimeCachedValue` draw), MLRS, siege engines (recon: out/packets/26139947/vehicles.{md,json}).
+- Not started: horses, PlayerBoat, Kayak (mostly physics + a drag `TimeCachedValue` draw; its
+  `ServerInit` draw), MLRS, siege engines; balloon `UpdateIsGrounded`/equipment (recon:
+  out/packets/26139947/vehicles.{md,json}, generated before most ports — regenerate).
 
 ## Probe recipe (short det capture, own clone)
 
 See git show a470e268:research/vehicles-handover.md § Probe recipe. vectors-run.sh copies
-26139947 to `SERVER_DIR` (reflink); delete the clone after. A 1600-frame capture took 20 min
-under memory pressure. Copy only the new family's vector files into data/vectors (fuel files
-carry their capture's probe set).
+26139947 to `SERVER_DIR` (reflink); delete the clone after. Pass `OUT=` to vectors-run.sh: its
+default `out/vectors/$SYSTEM` is the world check's capture. A components-only truth run:
+`SERVER_DIR=<clone> DEST=out/truth-stage/x RSF_TRUTH_ONLY=components tools/truth-run.sh` (~3
+min; a C# build error still deploys the previous DLL — check the build line).

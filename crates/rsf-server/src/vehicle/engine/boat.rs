@@ -15,6 +15,9 @@ pub fn boat_engine_toggle(world: &mut World, e: Entity, wants_on: bool) -> bool 
 /// when it differs from `On`; `false` for another RPC.
 #[crate::probe::hit]
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &rsf_net::RpcMessage) -> Result<bool, crate::entity::rpc_server::RpcError> {
+    if msg.name_id == world.resource::<crate::truth::StringPool>().get("EngineSwitch") {
+        return balloon_engine_switch(world, player, target, msg);
+    }
     if msg.name_id != world.resource::<crate::truth::StringPool>().get("RPC_EngineToggle")
         || !world.get::<Engine>(target).is_some_and(|en| matches!(en.0.kind, Kind::Rowboat | Kind::Rhib))
     {
@@ -25,6 +28,26 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &rsf_net::
         boat_engine_toggle(world, target, wants);
     }
     Ok(true)
+}
+
+/// port: HotAirBalloon.EngineSwitch's RPC (`IsVisible(3)`, the bit = wanted `On`); `false` when
+/// `target` is no balloon.
+fn balloon_engine_switch(world: &mut World, player: Entity, target: Entity, msg: &rsf_net::RpcMessage) -> Result<bool, crate::entity::rpc_server::RpcError> {
+    if !world.get::<Engine>(target).is_some_and(|en| en.0.kind == Kind::Balloon) {
+        return Ok(false);
+    }
+    if !crate::entity::guards::is_visible(world, target, player, 3.0) {
+        tracing::debug!(target: "rsf_server::validate", "EngineSwitch: attribute guard");
+        return Ok(true);
+    }
+    let on = rsf_net::NetReader::new(&msg.args).bool()?;
+    with_engine(world, target, |env, v| rsf_vehicle::balloon::engine_switch(env, v, on));
+    Ok(true)
+}
+
+/// The `ScheduleOff` invoke on balloon `e`.
+pub fn balloon_schedule_off(world: &mut World, e: Entity) {
+    with_engine(world, e, |env, v| rsf_vehicle::balloon::schedule_off(env, v));
 }
 
 /// `BoatAI.OnTick`'s heartbeat and engine start on `e`'s boat engine.

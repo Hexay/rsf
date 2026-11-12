@@ -15,7 +15,11 @@ impl WorldEnv<'_> {
     }
 
     pub(super) fn invoke_of(method: &str) -> Option<Invoke> {
-        (method == rsf_vehicle::engine::FINISH_STARTING).then_some(Invoke::FinishStartingEngine)
+        match method {
+            m if m == rsf_vehicle::engine::FINISH_STARTING => Some(Invoke::FinishStartingEngine),
+            rsf_vehicle::balloon::SCHEDULE_OFF => Some(Invoke::BalloonScheduleOff),
+            _ => None,
+        }
     }
 
     /// `player`'s seat when it belongs to vehicle `ent` (a car: on one of its modules), with its

@@ -4,7 +4,7 @@
 //! `storage`: their parts' loadout).
 
 pub mod attack;
-mod boat;
+pub mod boat;
 pub mod car;
 mod dump;
 mod env;

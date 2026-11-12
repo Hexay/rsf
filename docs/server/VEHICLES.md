@@ -342,15 +342,31 @@ base step, lights off with the engine, `LightToggle` (driver only), horn `Reserv
 FIRE_PRIMARY. World check: `task vehicles2:world` (data/scenarios/vehicles2.txt). Vectors:
 data/vector-probes/vehicles2.toml (same scenario; the oracle reads the driver's metabolism, a DPV's
 body sleep from post `Reserved6`): DPV input/requirements/light/fixed step and `HumanFuelSystem.*`
-pass. A fuel item's `MaxStackable` is capped by the tank's `maxStackSize` (DPV: 100).
-`DiverPropulsionVehicle.SendClientFuelInfo` is not vector-checked (the probe lacks the tank's
-`maxStackSize`).
-AttackHelicopter (`attack_heli.rs`, `Heli::attack`; server `engine/attack.rs`): a heli engine
-without flares; `OnFlagsChanged` lights (`Reserved5` while starting/on), `PilotInput`'s
-`WeaponFireFailed`/`FlareFireFailed` (rocket/flare launches: `Env` leaves, false), the gunner's
-input time, `RPC_Open/CloseGunnerView` and `PrePlayerDismount` (`Reserved9`; no safe zones).
-Not checked yet: data/scenarios/vehicles3.txt + `task vehicles3:world` need their vanilla capture
-(header). Not ported: rockets/turret, `Reserved10` safe zone, gunner reset.
+pass. A fuel item's `MaxStackable` is capped by the tank's `maxStackSize` (DPV: 100; the probe
+records `inventory.maxStackSize`, the oracle's `tank()` caps by it): `SendClientFuelInfo` passes.
+AttackHelicopter (`attack_heli.rs`, `Heli::attack`; server `engine/attack.rs`, `engine/rockets.rs`):
+a heli engine without flares and without wheels (truth `wheels[].groundedFlag` per prefab,
+`VehicleFields::wheel_flags`: none, so never `IsGrounded` and no wheel flags; `SetDefaultInputState`
+gives throttle −1 riderless); `OnFlagsChanged` lights (`Reserved5` while starting/on), `PilotInput`
+(FIRE_PRIMARY held → `TryFireRocket`, then `MarkAllMountedPlayersAsHostile`; a fresh press that
+fires nothing → `WeaponFireFailed` when the pod is empty; a FIRE_SECONDARY press → `TryFireFlare`,
+else `FlareFireFailed`), the gunner's input time, `RPC_Open/CloseGunnerView`,
+`RPC_SetRocketAmmoType` / `RPC_TriggerRocketReload` (driver, IsVisible 3) and `PrePlayerDismount`
+(`Reserved9`; no safe zones). The pod (`AttackHelicopterRockets`, `rockets::Pod` on the
+`rocketStoragePrefab` child; fields: truth `attack_heli.rs`): `CanFireRocket`/`IsReloading`
+(0.5 s apart, 6 per 8 s reload), `GetRocketAmount` by `preferredRocketType`, the muzzles
+alternate right first (components.json `AttackHeliRocketMuzzles`, tools/truth `VehicleDump`),
+`TryFireProjectile` (shared with the torpedo, `engine/torpedo.rs`; the heli's
+`FilterServerProjectileAmmo`) at `GetSpeed() + 2`, the tube effect on bone `MuzzleL/R`,
+`RPCRocketFired`; flares: `TryTakeOne` (a split takes a uid), the effect on `FlareLaunchPos`,
+`RPCFlareFired`. `LaunchFlare`'s two `HeliPilotFlare`s are server-only seeker targets (no
+entity): not created. Not ported: the turret (`AttackHelicopterTurret`: `RefreshGunState`
+invoke, aim, `TryFireWeapon`), the gunner's rockets, the pod's `OnItemAddedOrRemoved`
+(`ResetFiringTimes`), `Reserved10` safe zone, gunner input reset.
+HotAirBalloon (`rsf-vehicle` `balloon.rs`, server `engine/boat.rs`): `EngineSwitch` (IsVisible 3;
+`On` = the bit, `ScheduleOff` 60 s later as a late invoke, cancelled when switched off;
+`OnlyOwnerAccessible` not ported), unit-tested only (the tap cannot send the RPC). Not ported:
+`UpdateIsGrounded` (overlap + global broadcast), equipment, `PostServerLoad`.
 Gaps: Bike bunnyhop, `ToggleAutoHover`. Waterlogging uses truth components.json's
 `Waterlogged` point (tools/truth `VehicleDump`), else the vehicle's origin. Installed in the shared
 out/truth/26139947 on 2026-11-12 (regress 156/156 on it first); again with `TorpedoFiringPoint`
