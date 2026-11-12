@@ -11,6 +11,7 @@ use super::env::{AnimalEnv, WaterAvoidance};
 use super::states::{Bite, MontageLoop, Roam};
 use crate::fsm::Status;
 use crate::life::record::{Rec, f32_hex};
+use crate::math::V3;
 use crate::montage::Clip;
 
 #[derive(Debug, Default)]
@@ -139,6 +140,11 @@ impl Bodies {
             }
         };
         &mut self.loops[i].1
+    }
+
+    /// Sets the roam's home (`State_Roam.spawnPosition`) of an animal that roamed before ours runs it.
+    pub fn set_home(&mut self, r: &Rec, home: V3) {
+        self.roam.get_or_insert_with(|| roam(r)).spawn = Some(home);
     }
 
     /// Runs ours for `method` of state `name`.

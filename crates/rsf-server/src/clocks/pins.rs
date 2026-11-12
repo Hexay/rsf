@@ -32,6 +32,9 @@ pub struct Tick {
     pub fwd: Option<[u32; 3]>,
     #[serde(default)]
     pub target: Option<[u32; 3]>,
+    /// gen2_state: `State_Roam.spawnPosition` once set (the roam's home).
+    #[serde(default)]
+    pub home: Option<[u32; 3]>,
     /// horse_decay: `MaxHealth()` and the unsaved (lastRiddenTime, lastEatTime, nextDecayTime).
     #[serde(default)]
     pub max: Option<u32>,

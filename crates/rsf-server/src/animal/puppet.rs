@@ -147,6 +147,8 @@ pub fn init(world: &mut World) {
     let mut eggs = pins.eggs;
     eggs.sort_by(|a, b| a.t.total_cmp(&b.t));
     tracing::info!("pins: {} animals and npcs ({n} npc parts), {} bites, {} eggs", list.len(), bites.len(), eggs.len());
+    let uids: Vec<u64> = list.iter().map(|p| p.uid).collect();
+    super::shadow::init(world, &uids);
     world.insert_resource(Puppets { list, bites: bites.into(), eggs: eggs.into(), start: None });
 }
 
@@ -212,6 +214,14 @@ pub fn frame(world: &mut World) {
     for egg in eggs {
         spawn_egg(world, &egg);
     }
+    super::shadow::frame(world, tracked);
+}
+
+/// Pinned steps still to come for `uid` (its track is not spent).
+fn tracked(world: &World, uid: u64) -> bool {
+    world.get_resource::<Puppets>().is_some_and(|p| {
+        p.list.iter().any(|a| a.uid == uid && a.events.iter().any(|(_, ev)| matches!(ev, Event::Step(_))))
+    })
 }
 
 /// A pinned pose: moved there; out of hiding into its group (vanilla's when the step came from

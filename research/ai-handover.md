@@ -1,9 +1,70 @@
-# AI port handover (branch fix-ai5, worktree /srv/agents/work/rf-ai5)
+# AI port handover (branch fix-ai7, worktree /srv/agents/work/rf-ai7)
 
 Task: port the Gen2 animal AI decision layer exactly (research/porting-plan.md system 7).
 State, oracles, boundary, server wiring: docs/server/AI.md. Recon: research/ai/*.md.
 
-## Why live animals wander differently (fix-ai5)
+## fix-ai7
+
+- Old captures (no `gen2_state`) are back on pins; `live_animals` there = regress WARN and no
+  `--accept` (REPLAY.md § Regression set). 4 legacy holders still fail pinned (corpse ragdoll and
+  other pin gaps): converting them needs the ragdoll pose or accepts the coordinator approves.
+- Fixed: puppet teams (Wolf2 = NPCTeam_Wolf) so deer/boars fear pinned wolves; spent puppet
+  tracks follow `gen2_state` poses (`animal::shadow`); `attackOffset` in TargetInRange (bears
+  bite at vanilla's range). ai5-roam-warm back to 31.
+- `ai7-roam` (repro animals.txt, tap with `other`): `replay aicmp out/regress/ai7-roam/last-*`.
+  Left: 28806 (wolf-adjacent bear) chases 15 s early (vanilla Idle at 21.5 → Chase 32.1: a
+  target ours sees first; check `other` of vanilla's chase vs ours' sight memory); 28874/28877
+  vanilla Flee at 55–56 s ours misses (a predator out of view? shadows only move after the track
+  ends); restored roams in 28817 end ~3 s late (restore walk).
+- Hunt: `template hunt` (fight.rs) reloads correctly (StartReload → Reload ≥ 2.4 s later); the
+  bot still dies to bears (no god mode in rsf-client: `global.god` is a client convar sent in
+  ClientReady info — add it to the bot's info for hunts). Captures: out/botfarm/ai7/r*.
+- Hunt capture with 3 stag deaths: out/botfarm/ai7/r9 (not pinned: 17 differ on pins; no probes,
+  so no Stag `State_Dead` prefab record yet: `up --probes data/vector-probes/ai-states.toml`).
+- Vanilla clone (deleted; `cp -a --reflink=always` it again) `…/26139947-ai7`, port 29560, `BOTFARM_REPRO_RUN=ai7`,
+  `TAP_BIN=out/tap-bin/ai7`; rsf-client must be built (`-p rsf-client`) and libsteam_api.so copied
+  into target/sim (botfarm `stage_steam_lib` looks in target/sim/build, absent with the shared
+  build dir).
+
+## Roam destinations (fix-ai6)
+
+Entry `ai6-roam` (repro animals.txt, new tap): aicmp 79/119 vanilla state entries ±0.5 s,
+35/39 roam destinations < 1 cm (ai5-roam-warm was 29/163, 0/16). The draws were never the
+problem: ours consumed vanilla's tagged `TrySetRoamDestination`/`SampleConnectedPositions` calls
+state for state. Causes, all fixed:
+
+1. **Home.** The server took `State_Roam.spawnPosition` from the prefab record (the probed
+   oracle animal's spawn near the origin), so every animal was "away from home" and scored
+   candidates toward (−50, −40). prefab::load drops it; HerdTap's `gen2_state` now records
+   `home` (vanilla's real one, set at the animal's first roam) and restore sets it.
+2. **Navmesh.** Vanilla builds the navmesh at boot; ours' `out/nav` one differs enough to move
+   `FindDonutPointsInCircle` results. Repro windows now copy the identity's `.navmesh` as
+   `window.navmesh` (botfarm `copy_navmesh`), `regress pin` pins it and live runs use it.
+3. **Restore of a moving agent.** `warp` resets the path and desired speed, so restored roams
+   stood still forever; and jumping to the window's first pose put ours ~1 s ahead. Restore now
+   walks the agent over vanilla's recorded frames (`frames` clock) from the entry to the save.
+4. **Prefab states missing:** no class had a `Sleep` record, Chicken no `Idle` → those states
+   never ended. Merged from a warm-vanilla probe capture (`data/vector-probes/ai-states.toml`,
+   `ai-prefab-states <probe.jsonl> data/ai/prefabs-26139947.jsonl`). Still missing: PolarBear
+   Sleep, Bear/PolarBear Flee, Boar/Stag Chase/Attack, Dead for bear/boar/stag/polar bear.
+5. **Water.** `IsInWater` ignored the ocean (chickens picked points 0.3 m under sea level):
+   `TerrainLayers::water_level` = vanilla's `GetWaterLevel` (shared with populate).
+
+Left on ai6-roam: 26105's restored first roam (Chicken, after which it drifts), 27821's 5th roam
+(9 m), and Flee/Chase entries (below).
+
+## Flee (fix-ai6, not finished)
+
+Vanilla 26091/27820 (Boar/Stag) were already in `Flee` when the window opened; ours restored them
+without a target, so the Flee failed at once. HerdTap now writes `other` = the senses' target at
+each entry and restore sets it, but no window was captured with that tap yet (tap-bin
+`out/tap-bin/ai6` has it). Next: capture with it (`data/repro/animals.txt`, `hunt.txt`) and
+check aicmp's Flee entries; 26072 (vanilla Chase/Attack at 4 s, ours none) is a sight/target gap.
+Death clips: `data/repro/hunt.txt` (`template shoot`) killed only chickens: the revolver reload
+is rejected (ReloadHack), so one magazine per run. A bear/boar/stag kill needs a better weapon
+(give + a template that reloads) or several runs.
+
+## Why live animals wander differently (fix-ai5, superseded in part above)
 
 Tool: live regress runs write `aitrace.jsonl`; `replay aicmp <last-dir>` compares it with the
 window's vanilla (AI.md § Trace and mid-life restore). Findings, in order of weight:

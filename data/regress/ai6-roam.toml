@@ -1,0 +1,30 @@
+note = "repro animals.txt on a warm vanilla (fix-ai6 tap: gen2_state home, window.navmesh); live AI"
+source = "out/botfarm/ai6/r3"
+
+[replay]
+from_mark = "start-3"
+to_mark = "end-3"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+live_animals = true
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "1fa6d2e62192bd39cf680e56604dee54aa420925161eaa7bca4643bb4febfbe3"
+"tap.jsonl" = "8e95841569f80909733efdf2136c29d2f5ee51498a93d4faf2dcf3babacaabcd"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "d79cece05c2b55952e37af8e4f77d0fa73c20d62f5faec17d68955d0db677f74"
+"window.end.sav" = "ee7cb73940a43c94f3e913a4a3a847ac90cb61a64e972dc24ea754c0df6a022b"
+"window.navmesh" = "1bba479fe4c05c300fafe84a1c5eee78855ac75ce195bcc792edfd159ef8abfd"
+"window.sav" = "234c5f0ce4492c2dc611e4a1a63fa0d0005e69de8399a942072ee92ed5f31538"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 41
+absent = []
+causes = []

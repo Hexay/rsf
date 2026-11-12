@@ -11,7 +11,7 @@ use super::entry::{self, Entry, Replay};
 use super::{flag, outcome, parse_flags, run};
 
 /// Copied when present; the first two are required.
-const FILES: [&str; 7] = [
+const FILES: [&str; 8] = [
     "tap.jsonl",
     "window.sav",
     "rand.jsonl",
@@ -19,12 +19,13 @@ const FILES: [&str; 7] = [
     crate::statediff::VANILLA_END,
     crate::server::CLANS_DB,
     "window.clans.db-wal",
+    run::WINDOW_NAVMESH,
 ];
 
 pub fn pin(args: &[String]) -> Result<(), String> {
-    let (pos, flags) = parse_flags(args, &[])?;
+    let (pos, flags) = parse_flags(args, &["live"])?;
     let [src, name] = pos.as_slice() else {
-        return Err("usage: regress pin <run-dir> <name> [--map F] [--colliders F] [--note TEXT] [--from-mark L --to-mark L]".into());
+        return Err("usage: regress pin <run-dir> <name> [--live] [--map F] [--colliders F] [--note TEXT] [--from-mark L --to-mark L]".into());
     };
     let src = Path::new(src);
     if entry::toml_path(name).exists() {
@@ -68,11 +69,12 @@ pub fn pin(args: &[String]) -> Result<(), String> {
             colliders: flag(&flags, "colliders").map(str::to_owned),
             moderators: userids(&source_report),
             console: source_report.get("console").is_some(),
-            live_animals: false,
+            live_animals: flag(&flags, "live").is_some(),
         },
         files,
         expect: Default::default(),
     };
+    entry::check_live(name, &e)?;
     let o = run::replay(name, &e)?;
     e.expect = outcome::baseline(&o);
     // Causes the capture's own replay had that ours no longer has: fixes since, kept fixed.
