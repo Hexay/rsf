@@ -142,6 +142,7 @@ fn do_attack_shared(world: &mut World, weapon: Entity, melee: &MeleeFields, info
     update_item_condition(world, weapon, melee, info);
     let owner = owner_player(world, weapon);
     start_attack_cooldown(world, weapon, owner, melee.repeat_delay);
+    crate::weapons::chainsaw::do_attack_shared(world, weapon, info.hit_material);
 }
 
 /// port: Handcuffs.DoAttackShared — no damage, effects, condition loss or attack cooldown: only

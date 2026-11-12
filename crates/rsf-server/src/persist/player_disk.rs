@@ -9,7 +9,7 @@ use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{
     BaseCombat, BasePlayer, Entity as ProtoEntity, ItemCrafter as ProtoCrafter, ItemCrafterTask,
-    PlayerLifeStory, PlayerModifiers,
+    PlayerLifeStory,
 };
 
 use super::Persist;
@@ -84,7 +84,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         .get::<PlayerInventory>(e)
         .map(|i| Box::new(i.save(true, true)));
     bp.metabolism = Some(Box::new(crate::combat::metabolism::save(world, e)));
-    bp.modifiers = Some(Box::new(PlayerModifiers::default()));
+    bp.modifiers = Some(Box::new(crate::modifiers::save(world, e, true)));
     bp.missions = None;
     let respawned = world.get::<crate::combat::respawn::RespawnId>(e).map(|r| r.0.clone());
     bp.respawn_id = Some(respawned.clone().unwrap_or_default());

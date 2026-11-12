@@ -114,6 +114,9 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
     if let Some(m) = bp.metabolism.as_deref() {
         crate::metabolism::load(world, e, m);
     }
+    if let Some(m) = bp.modifiers.as_deref() {
+        crate::modifiers::load(world, e, m, true);
+    }
     if let Some(prev) = bp.previous_life.as_deref() {
         state(world, e).previous_life = Some(prev.clone());
         crate::combat::persistence::add_saved_life_story(world, bp.userid, prev.clone());

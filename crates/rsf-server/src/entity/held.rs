@@ -84,6 +84,7 @@ pub fn spawn(world: &mut World, prefab: u32, item_uid: u64) -> NetId {
     switch_group(world, e, LIMBO_GROUP);
     crate::guns::magazine::server_init(world, e);
     crate::weapons::flamethrower::server_init(world, e, None);
+    crate::weapons::chainsaw::server_init(world, e, None);
     id
 }
 
@@ -180,6 +181,8 @@ pub fn unparent(world: &mut World, e: Entity) {
 /// current bone: `UpdatedVisibleHolsteredItems` moves it to the hand.
 #[crate::probe::hit]
 pub fn set_held(world: &mut World, e: Entity, held: bool) {
+    crate::weapons::chainsaw::set_held(world, e, held);
+    crate::weapons::jackhammer::set_held(world, e, held);
     crate::deployable::electric::detonator_set_held(world, e, held);
     if !held {
         super::holster::update_visibility_invis(world, e);

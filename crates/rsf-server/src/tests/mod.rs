@@ -54,6 +54,7 @@ mod explosive_fall;
 mod explosives;
 mod fuzz;
 mod gather;
+mod gather_tools;
 mod ground_watch;
 mod guns;
 mod guns_fixture;
