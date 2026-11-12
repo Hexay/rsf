@@ -140,7 +140,9 @@ fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink, mut s
             } else if s.next < s.queue.len() {
                 s.due().map(|d| (i, false, d))
             } else {
-                s.m.leaves.and_then(|t| s.c.due(t, Anchor::FinishLoading, &s.m.life)).map(|d| (i, false, d))
+                // Its stamp is vanilla's last send to it, inside the frame that disconnected it.
+                let in_frame = |d: f64| rsf_server::clocks::grid::floor(ls.sim.world(), secs(d) + LATENCY).map_or(d, |g| (g - LATENCY).as_secs_f64());
+                s.m.leaves.and_then(|t| s.c.due(t, Anchor::FinishLoading, &s.m.life)).map(|d| (i, false, in_frame(d)))
             };
             let first = |d: &(usize, bool, f64), e: (usize, bool, f64)| d.2 < e.2 || (d.2 == e.2 && !d.1 && !e.1 && s.arrival() < seats[e.0].arrival());
             if let Some(d) = d.filter(|d| due.is_none_or(|e| first(d, e))) {
@@ -152,13 +154,11 @@ fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink, mut s
         }
         // Everything due at or before vanilla's save moment has run; the next thing is after it.
         let save_at = save.as_deref().filter(|s| s.pending()).and_then(|s| s.due(origin, g.origin()));
-        // A frame at the window's opening and at the save, so both land on vanilla's clock.
+        // A frame at the window's opening and at the save, so both land on vanilla's clock (on the
+        // grid too: the save's timers run on the world clock, ahead of the packets' by ours' late opening).
         let exact = [(origin.is_none() && ls.now < preroll).then_some(preroll), save_at.filter(|&at| ls.now < at)];
-        let step_at = exact
-            .into_iter()
-            .flatten()
-            .fold(wire.next().unwrap_or(Duration::MAX).min(ls.sim.next_deadline()), Duration::min)
-            .max(ls.now);
+        let (grid, free) = next_step(ls, &wire, seats);
+        let step_at = exact.into_iter().flatten().fold(free, Duration::min).max(ls.now);
         let next = due.map_or(step_at, |x| secs(x.2).max(ls.now).min(step_at));
         if let (Some(at), Some(s)) = (save_at, save.as_deref_mut())
             && next > at
@@ -200,7 +200,8 @@ fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink, mut s
             break;
         }
         ls.now = step_at;
-        let (inbound, closed) = ls.step(sink, wire.take_until(step_at));
+        let reach = if grid == Some(step_at) { rsf_server::clocks::grid::REACH } else { Duration::ZERO };
+        let (inbound, closed) = ls.step(sink, wire.take_until(step_at + reach));
         let arrive = step_at + LATENCY;
         for (conn, b) in inbound {
             let Some(s) = seats.iter_mut().find(|s| s.conn == conn) else { continue };
@@ -232,6 +233,21 @@ fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink, mut s
     Ok(origin.map(|o| ls.base + o))
 }
 
+/// The next step of the free clock, or on vanilla's frame grid (`rsf.framegrid`) its next frame
+/// (returned first too) and nothing between: packets, pins and ours' timers wait for it. A join's
+/// handshake replies are ours' own client's, not vanilla's: they step on arrival, else each round
+/// trip waits a frame (a 0.125 s save hitch's at the window's opening).
+fn next_step(ls: &Lockstep, wire: &InFlight, seats: &[Seat]) -> (Option<Duration>, Duration) {
+    let world = ls.sim.world();
+    let grid = rsf_server::clocks::grid::next_after(world, world.resource::<rsf_server::sim::SimTime>().now);
+    let joining: Vec<ConnId> = seats.iter().filter(|s| s.connected && !s.gone && s.c.fl_at.is_none()).map(|s| s.conn).collect();
+    let free = match grid {
+        Some(g) => wire.next_for(|c| joining.contains(&c)).map_or(g, |w| w.min(g)),
+        None => wire.next().unwrap_or(Duration::MAX).min(ls.sim.next_deadline()),
+    };
+    (grid, free)
+}
+
 /// Once the reference player is in game — the lead, or for a window every member already in
 /// game when it opened — starts the pins' clock and the shared one, and wakes the players who
 /// were awake then. Returns the origin, sim seconds.
@@ -248,6 +264,7 @@ fn open_window(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], now: Duration) 
     };
     let world = ls.sim.world_mut();
     rsf_server::populate::pinned::start_clock(world);
+    rsf_server::clocks::grid::start(world);
     for s in seats.iter().filter(|s| s.m.awake) {
         let userid = s.m.plan.session.userid;
         let mut q = world.query::<(Entity, &Player)>();

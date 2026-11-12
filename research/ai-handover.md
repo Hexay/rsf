@@ -3,6 +3,33 @@
 Task: port the Gen2 animal AI decision layer exactly (research/porting-plan.md system 7).
 State, oracles, boundary, server wiring: docs/server/AI.md. Recon: research/ai/*.md.
 
+## fix-ai10
+
+- Frame grid (goal 1), opt-in: `+rsf.framegrid 1` / regress `frame_grid = true` /
+  `RSF_REGRESS_FRAME_GRID=1` (REPLAY.md § Frame grid, `clocks/grid.rs`). Trial on all 165 vs the
+  free clock (fix-ai9 binary): 111 unchanged (all free-clock entries + 9 grid ones), 10 better,
+  23 worse, 21 mixed; differ 7719 → 7812, state 35548 → 35777, probes 83672 → 85784. Opted in:
+  the 7 better with no action-level away-move (ai8-roam, ai8-roam2, corpse2-ownerpair-s28,
+  ids3-spoil, metab-respawn-s30, metab2-posy-s24, msgs-holster-s36).
+- Fixed on the way (each was an away-move): end save on the world clock (exact step kept; the
+  packets' clock is ours' late opening ahead, loot-countdown 72 ms: saving on the grid frame put
+  every timer 24 ms off); joiners' handshakes step on arrival (a 0.125 s save-hitch frame
+  delayed every join); member disconnects in the frame of their last send (+1 frame of life
+  seconds on 33 entries).
+- Left (away-moves, not accepted): mount-dpvshallow +38 (first: `destroy(other)` ×3 extra at
+  conn …4385's join, then other players' destroys/deaths), deaths4-sleeperwound-s23 +11 (a
+  PlayerRepelTrigger hurt tick 1 s early: the player enters the ram's trigger a physics step
+  earlier: fixed-step phase `body_pins::next_fixed_step` vs grid frames), deaths4-corpseorder-s8
+  +12/state +90, rotport-canrotate-s36 +11/state +36, probes on life6-lifeclock (+982),
+  proj2-pitchsetter, inv5-weaponmod, hurt-fire, build2-portal. Lead: the world clock (timers,
+  fixed steps, ClockTap ticks) and the packets' clock differ by ours' late opening (δ = open −
+  frame_origin mapping, tens of ms); on the free clock steps at every packet hid it, on the grid
+  frames sit on the packets' clock. Per-entry tools: `tools/regress-keep.sh <tag> <bin> <entries>`
+  (copies report.json before shared prunes), `tools/actdiff.py`, `tools/statemoves.py`,
+  `tools/replay-with.sh` (an entry with another binary).
+- mortar-r12 has no frame records (free clock, unchanged 1676); deaths4-sleeperwound-s23 and
+  hurt-chainsaw-s25 get worse on the grid (above), so they stay off it.
+
 ## fix-ai9
 
 - Frame splits from pin deadlines, tried and reverted. (a) No pin deadlines (a step applies

@@ -2,6 +2,7 @@ note = "hunt-13 s28: a fresh id keeps its pair only with the same corpse owner; 
 source = "out/botfarm/hunt-13/s28"
 
 [replay]
+frame_grid = true
 from_mark = "start-28"
 to_mark = "end-28"
 map = "proceduralmap.2000.2026.289.map"

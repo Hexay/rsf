@@ -2,6 +2,7 @@ note = "hunt-14: ServerFall lands sleepers by sphere/ray cast (player baseEntity
 source = "out/botfarm/hunt-14/s24"
 
 [replay]
+frame_grid = true
 from_mark = "start-24"
 to_mark = "end-24"
 map = "proceduralmap.2000.2026.289.map"
