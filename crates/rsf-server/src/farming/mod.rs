@@ -54,7 +54,14 @@ pub fn install(world: &mut World) {
     }
 }
 
-pub fn install_plants(world: &mut World, plants: Plants) {
+pub fn install_plants(world: &mut World, mut plants: Plants) {
+    if let Some(prefabs) = world.get_resource::<crate::truth::Prefabs>() {
+        for &id in plants.by_prefab.keys() {
+            let Some(r) = prefabs.get(id).and_then(|p| p.components.random_items.as_ref()) else { continue };
+            let chances = r.chances.iter().map(|c| (c.item.clone(), c.amount, c.chance)).collect();
+            plants.dispensers.insert(id, rsf_farm::props::Dispenser { chances, only_award_one: r.only_award_one });
+        }
+    }
     let mut fm = Farm { plants: Arc::new(plants), ..Default::default() };
     if let Some(defs) = world.get_resource::<crate::truth::ItemDefinitions>() {
         fm.condition_items = defs.iter().filter(|d| d.max_condition.is_some()).map(|d| d.shortname.clone()).collect();

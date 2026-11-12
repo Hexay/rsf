@@ -37,6 +37,7 @@ pub fn pick_fruit(fm: &mut Farm, env: &mut dyn Env, id: u64, player: Option<u64>
         }
         fm.gm(id).harvests += 1;
         give_fruit(fm, env, id, player, current_pick_amount(fm, id), eat);
+        distribute_items(fm, env, id, player);
         reset_season(fm, env, id);
         pick_effect(fm, id);
         let props = fm.props(id);
@@ -75,6 +76,22 @@ fn give_fruit(fm: &mut Farm, env: &mut dyn Env, id: u64, player: Option<u64>, am
         match player {
             Some(p) if eat => fm.effects.push(Effect::Eat { from: id, player: p, item: item.clone(), amount: each }),
             _ => give(fm, env, Effect::Give { from: id, player, item: item.clone(), amount: each, genes: None, condition: scale }),
+        }
+    }
+}
+
+/// port: RandomItemDispenser.DistributeItems — each chance in order on the global Random
+/// (`TryAward`: won when `Chance >= Range(0, 1)`), stopping at the first win when `OnlyAwardOne`;
+/// no tutorial players, so `IgnoreInTutorial` never skips.
+fn distribute_items(fm: &mut Farm, env: &mut dyn Env, id: u64, player: Option<u64>) {
+    let Some(d) = fm.plants.dispensers.get(&fm.g(id).prefab).cloned() else { return };
+    for (item, amount, chance) in d.chances {
+        if chance < fm.rng.range(0.0, 1.0) {
+            continue;
+        }
+        give(fm, env, Effect::Give { from: id, player, item, amount, genes: None, condition: None });
+        if d.only_award_one {
+            break;
         }
     }
 }
