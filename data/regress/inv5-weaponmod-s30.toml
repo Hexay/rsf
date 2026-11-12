@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f70f4da7d29e5a131c43a17395d39e55c26bbbf55f84a34596f6e9209ec15105"
 
 [expect]
-max_differ = 28
+max_differ = 29
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 86
@@ -83,6 +83,7 @@ causes = [
     "ConsoleCommand missing rpc signalfromserver @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn confetticannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc clentitythrow extra destroy carvable.pumpkin @ industrial_torch.entity: AntiHack ProjectileHack: Not throwable (industrial_torch.entity)",
     "rpc itemcmd extra spawn codelockedhackablecrate_ghostship @ -: -",
     "rpc pumpwater missing rpc signalfromserver @ watergun.entity: -",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
@@ -93,3 +94,4 @@ causes = [
     "rpc serverfractionalreloadinsert missing spawn pistol_revolver.entity @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc stopfiring missing update @ watergun.entity: -",
 ]
+accepted = ["frame batching: a batched frame's window shows pumpkin and scientist destroys — let through: differ 29>28"]

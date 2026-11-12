@@ -25,7 +25,7 @@ console = false
 max_differ = 55
 max_unmapped = 30
 max_kicked = 14
-max_unequal_probes = 6
+max_unequal_probes = 16
 max_state_diffs = 540
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -159,4 +159,5 @@ causes = [
 accepted = [
     "AntiHack terrain_kill now suicides (vanilla Hurt(1000,Suicide)); life state follows vanilla's InsideTerrain kills, timeslice phase differs — let through: unmapped 31>30",
     "ServerFall landing: player pos.y 3 ulps from rsf-physics sphere-sweep distance at the 0.55 boundary — let through: state≠ 552>551",
+    "frame batching: same-frame actions share one ours_t, so BallistaGun.ClampYaw probes pair to the later vanilla action — let through: probes≠ 16>6",
 ]

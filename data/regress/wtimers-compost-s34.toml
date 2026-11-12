@@ -26,7 +26,7 @@ console = false
 max_differ = 27
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 1353
+max_unequal_probes = 1400
 max_state_diffs = 171
 absent = [
     'rpc doplace extra rpc updatehackprogress @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
@@ -63,3 +63,4 @@ causes = [
     "rpc server_fireclientprojectile missing destroy @ ballistagun.static.entity: SERVER_FireClientProjectile: attribute guard",
     "rpc startreload extra update @ m249.entity: -",
 ]
+accepted = ["frame batching: launch timing at frame start moves DoMovement probe values — let through: probes≠ 1400>1353"]

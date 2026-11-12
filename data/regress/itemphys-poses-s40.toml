@@ -24,7 +24,7 @@ console = false
 "window.sav" = "2d6ecf972a69c56279e1dfd7b1fdbac7b550513dfcd678203659dec432312456"
 
 [expect]
-max_differ = 80
+max_differ = 81
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -153,6 +153,7 @@ causes = [
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc clearlist missing update @ cupboard.tool.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc dodemolish missing console gametip.showtoast_translated @ cupboard.tool.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc dodrink extra rpc client_stopfillingsounds @ waterjug.entity: -",
     "rpc dodrop extra destroy cupboard.tool.deployed @ cassetterecorder.weapon: AntiHack EyeHack: NoClip (cutoff) (cassetterecorder.weapon on attack) Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc doimmediatedemolish extra rpc updateditemcontainer @ command.block.deployed: -",
     "rpc itemcmd missing destroy cupboard.tool.deployed @ -: -",
@@ -193,3 +194,4 @@ causes = [
     "rpc throwcontents missing rpc updateditemcontainer @ waterpistol.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc useself missing destroy @ bandage.entity: RPC #: IsActiveItem failed",
 ]
+accepted = ["frame batching: a window starting at its frame's first packet catches a held stopfillingsounds — let through: differ 81>80"]
