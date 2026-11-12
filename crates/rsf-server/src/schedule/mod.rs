@@ -94,7 +94,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::events::fixed_update,
                 crate::vehicle::engine::fixed_update,
                 invokes::run_invokes,
-                crate::item::removes::heartbeat_slot,
+                crate::item::removes::heartbeat_slot.run_if(resource_exists::<StartFrame>),
                 crate::metabolism::offline::run,
                 crate::farming::frame,
                 crate::scenario::frame,
@@ -176,6 +176,7 @@ pub fn add_schedules(world: &mut World) {
             housekeeping::kick_unresponsive,
             auth::routine::kick_auth_timed_out,
             housekeeping::log_status,
+            crate::item::removes::heartbeat.run_if(not(resource_exists::<StartFrame>)),
             crate::populate::drain_despawned,
             crate::persist::save_regularly,
         )

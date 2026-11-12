@@ -35,7 +35,7 @@ pub fn model(world: &World, e: Entity, f: &EngineFields) -> Train {
 
 /// `AutoLoadSyncVars`: the three ints (`syncVars`), else their defaults.
 fn saved_syncs(world: &World, e: Entity) -> [i32; 3] {
-    let int = |b: &[u8], i: usize| b.get(i * 4..i * 4 + 4).map_or(0, |s| i32::from_le_bytes(s.try_into().unwrap()));
+    let int = |b: &[u8], i: usize| b.get(i * 4..i * 4 + 4).and_then(|s| s.try_into().ok()).map_or(0, i32::from_le_bytes);
     sync_vars::bytes(world, e).map_or([0; 3], |b| [int(b, 0), int(b, 1), int(b, 2)])
 }
 

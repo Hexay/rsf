@@ -328,7 +328,8 @@ through `melee::on_died` (no explosion).
 Gaps: AttackHelicopter (weapons, gunner), human-powered bikes
 (`HumanFuelSystem`), Bike bunnyhop, `ToggleAutoHover`. Waterlogging uses truth components.json's
 `Waterlogged` point (tools/truth `VehicleDump`), else the vehicle's origin. Installed in the shared
-out/truth/26139947 on 2026-11-12 (regress 156/156 on it first; the old file is
+out/truth/26139947 on 2026-11-12 (regress 156/156 on it first); again with `TorpedoFiringPoint`
+and the new terrain.json the same day (regress 164/164 staged; the old file is
 components.json.prev).
 
 ## Terrain (`rsf-vehicle` `terrain.rs`; server `engine/ground.rs`)
@@ -409,8 +410,8 @@ Invoke order: vanilla runs `Invoke` one-shots in
 before `invoke_handler::late_update`); `CheckInvalidBoat` / `BoatActualDeath` too (both are
 `Invoke`s, and `InvokeHandlerBase.LateUpdate` is `DoTick`'s only caller). `ServerMgr.DoHeartbeat`
 (an `InvokeRepeating`: DoRemoves) runs after FixedUpdate, before `ServerMgr.Update`
-(`item::removes::heartbeat_slot` in Inbound after the invokes; a used-up fuel item's
-`OnFuelAddedRemoved` landed one dump late from Housekeeping).
+(`item::removes::heartbeat_slot` in Inbound after the invokes, lockstep only; a used-up fuel
+item's `OnFuelAddedRemoved` landed one dump late from Housekeeping, where window replays keep it).
 
 Boats: data/scenarios/boats.txt (flat sea via `weather.ocean_scale 0`, a rowboat and a RHIB
 spawned at the surface off the south beach, driven, toggled, left to drift and cut out; dumps
