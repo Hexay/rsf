@@ -1,0 +1,30 @@
+note = "repro animals.txt, tap with sense"
+source = "out/botfarm/ai8/r1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+live_animals = true
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "46ae58e8d8f2bef0f621566e52e48c85582930067aa362ce3ca9c1a73dd4616e"
+"tap.jsonl" = "e68a98473fe322e98c80d526653bffab71edbc9af8b8e48e5a8756e4de8beca7"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "7ccb224acf01f0ee77d9497b48189afd5f0a55b31539732e2128dfd339a0c8ca"
+"window.end.sav" = "93d123522a52c846f4d1517a968f75b41236876b97e27d60308fb6334ecd27df"
+"window.navmesh" = "ffb137809dff4023f7b0a3bfb4d2436bcbd88b07067b962db3365c97bb56a479"
+"window.sav" = "23c96309a303f605f57f9925db52c9eed4dcb062a360bcd78826b7c1d00f0d46"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 57
+absent = []
+causes = []

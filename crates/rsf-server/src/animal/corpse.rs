@@ -1,6 +1,7 @@
 //! An animal's corpse (`BaseCorpse` with its `ResourceDispenser`): dropped where it died,
 //! gathered like a tree or ore node (`gather::resource::do_gather`, `Flesh`), removed after
-//! `server.corpsedespawn` from its last hit. No ragdoll physics: it stays where it spawned.
+//! `server.corpsedespawn` from its last hit. Its rigidbody falls and rests as an `item_physics`
+//! body (sphere, PhysX box, or a replay's recorded poses).
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::NetworkableId;
@@ -53,11 +54,27 @@ pub fn start_ragdoll(world: &mut World, e: Entity) -> bool {
     }
     server_init(world, c, prefab);
     crate::entity::network::send_network_update_immediate(world, c);
+    let launch = crate::item_physics::velocity::corpse_launch(world);
+    let shape = body(world, prefab);
+    crate::item_physics::settle(world, c, launch, shape, crate::item_physics::net_position::RATE);
     schedule(world, e, Invoke::Kill, 0.5);
     true
 }
 
-/// port: BaseCorpse.ServerInit — `ResetRemovalTime`, the `ResourceDispenser`; no rigidbody.
+/// `SetupRigidBody`'s box (`corpses.json`) as the sphere `item_physics` settles: its middle half
+/// extent, centred on the transform, `linearDamping` 0.5 [approximation; a replay pins the
+/// recorded poses, `item_physics::track`].
+fn body(world: &World, prefab: u32) -> crate::item_physics::Shape {
+    let radius = world.get_resource::<crate::combat::data::CombatData>().and_then(|d| d.corpses.get(&prefab)).map_or(0.14, |b| {
+        let mut h = [b.half.x, b.half.y, b.half.z];
+        h.sort_by(f32::total_cmp);
+        h[1]
+    });
+    crate::item_physics::Shape { radius, offset: 0.0, drag: 0.5 }
+}
+
+/// port: BaseCorpse.ServerInit — `ResetRemovalTime`, the `ResourceDispenser`; the rigidbody is
+/// `start_ragdoll`'s `settle`.
 #[crate::probe::hit]
 fn server_init(world: &mut World, c: Entity, prefab: u32) {
     crate::lifecycle::server_init(world, c);

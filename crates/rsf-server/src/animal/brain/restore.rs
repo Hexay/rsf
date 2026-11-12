@@ -4,9 +4,10 @@
 //! before it), ours re-enters each animal's last state before the start save as vanilla entered
 //! it: from that pose, drawing from that Random state (roam destination, idle length, sleep
 //! chance), with the FSM clock at the entry (the first tick's dt takes the elapsed time off a
-//! montage loop). A moving agent then walks vanilla's recorded frames up to the save (the
-//! `frames` clock); without them it jumps to the saved pose and re-paths. Unrecorded animals
-//! start fresh. docs/server/AI.md § Trace and mid-life restore.
+//! montage loop), and the senses' tick phase when the mark recorded it. An animal first recorded
+//! after the save waits for that entry and enters it the same way. A moving agent then walks
+//! vanilla's recorded frames up to the save (the `frames` clock); without them it jumps to the
+//! saved pose and re-paths. Unrecorded animals start fresh. docs/server/AI.md § Trace and mid-life restore.
 
 use std::collections::HashMap;
 
@@ -27,7 +28,20 @@ pub struct Entry {
 
 /// Per net id, the animal's entry still to restore.
 #[derive(Resource, Default)]
-pub struct Pending(HashMap<u64, Entry>);
+pub struct Pending {
+    before: HashMap<u64, Entry>,
+    /// Animals first recorded after the save: their state then is unknown, so the brain waits
+    /// for that first entry and enters it as a restore.
+    after: HashMap<u64, Entry>,
+}
+
+/// What a brain does this frame.
+pub enum Due {
+    Run,
+    /// Its first recorded entry is still ahead.
+    Wait,
+    Enter(Box<Entry>),
+}
 
 fn bits(a: [u32; 3]) -> [f32; 3] {
     a.map(f32::from_bits)
@@ -71,20 +85,35 @@ pub fn install(world: &mut World) {
     let loaded = world.get_resource::<crate::persist::clocks::LoadedAt>().map(|l| l.time);
     let Some((loaded, pins)) = loaded.zip(world.get_resource::<crate::gather::pins::SpawnPins>()) else { return };
     let c = &pins.clocks;
-    let mut out = HashMap::new();
+    let mut p = Pending::default();
     for (k, q) in &c.gen2_state {
-        let (Ok(id), Some(last)) = (k.parse::<u64>(), q.iter().rfind(|t| t.tt.is_some_and(|tt| f32::from_bits(tt) <= loaded))) else { continue };
+        let Ok(id) = k.parse::<u64>() else { continue };
+        let Some(last) = q.iter().rfind(|t| t.tt.is_some_and(|tt| f32::from_bits(tt) <= loaded)) else {
+            if let Some(first) = q.iter().find(|t| t.tt.is_some() && t.state.as_deref() != Some("Dead")) {
+                p.after.insert(id, Entry { rec: first.clone(), frames: Vec::new() });
+            }
+            continue;
+        };
         let from = last.tt.map_or(0.0, |tt| f64::from(f32::from_bits(tt)));
         let frames = if c.frames.is_empty() { Vec::new() } else { frames_between(c, from, f64::from(loaded)) };
-        out.insert(id, Entry { rec: last.clone(), frames });
+        p.before.insert(id, Entry { rec: last.clone(), frames });
     }
-    tracing::info!("ai restore: {} animals' states before the save", out.len());
-    world.insert_resource(Pending(out));
+    tracing::info!("ai restore: {} animals' states before the save, {} first entered after it", p.before.len(), p.after.len());
+    world.insert_resource(p);
 }
 
-/// Animal `uid`'s entry, once.
-pub fn take(world: &mut World, uid: u64) -> Option<Entry> {
-    world.get_resource_mut::<Pending>()?.0.remove(&uid)
+/// Animal `uid`'s restore at sim time `now`: its entry before the save (once), or, for one first
+/// recorded after it, a wait until that entry's time.
+pub fn take(world: &mut World, uid: u64, now: f64) -> Due {
+    let Some(mut p) = world.get_resource_mut::<Pending>() else { return Due::Run };
+    if let Some(e) = p.before.remove(&uid) {
+        return Due::Enter(Box::new(e));
+    }
+    let Some(tt) = p.after.get(&uid).and_then(|e| e.rec.tt) else { return Due::Run };
+    if now < f64::from(f32::from_bits(tt)) {
+        return Due::Wait;
+    }
+    p.after.remove(&uid).map_or(Due::Run, |e| Due::Enter(Box::new(e)))
 }
 
 /// port: Rust.Ai.Gen2.FSMComponent.SetState (vanilla's entry of `rec.state`, replayed)
@@ -103,6 +132,10 @@ pub(super) fn enter(fsm: &mut Fsm<Host>, h: &mut Host, e: &Entry) {
     if let Some(t) = rec.other {
         h.parts.senses.target = Some(t);
         h.parts.senses.last_target_time = Some(entered);
+    }
+    if let Some([next, last]) = rec.sense {
+        h.parts.sight.next_refresh = f64::from_bits(next);
+        h.parts.sight.last_tick = Some(f64::from_bits(last));
     }
     let saved = h.parts.agent.as_ref().map(|a| a.position);
     if let (Some(a), Some(nav)) = (&mut h.parts.agent, &h.nav) {

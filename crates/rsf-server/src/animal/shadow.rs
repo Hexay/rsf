@@ -1,8 +1,9 @@
 //! Pinned Gen2 animals after their track ends: the recording sees an animal only while it is in a
 //! viewer's network range, but vanilla's HerdTap `gen2_state` records (docs/server/AI.md § Trace)
-//! keep its pose at every state entry. Once a puppet's track is spent, ours moves it silently to
-//! each later entry's pose at its `Time.time`, so live brains still see it (a deer fleeing a wolf
-//! out of the bot's view). No network traffic: no viewer had it in vanilla either.
+//! keep its pose at every state entry. While a puppet is hidden (before its first sighting, or
+//! after it left the viewers) or once its track is spent, ours moves it silently to each entry's
+//! pose at its `Time.time`, so live brains still see it where vanilla's were (a deer fleeing a
+//! wolf out of the bot's view). No network traffic: no viewer had it in vanilla either.
 
 use std::collections::VecDeque;
 
@@ -53,10 +54,11 @@ pub fn frame(world: &mut World, tracked: impl Fn(&World, u64) -> bool) {
         }
     }
     for s in due {
-        if tracked(world, s.uid) {
+        let Some(e) = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(s.uid)).copied() else { continue };
+        // A hidden puppet (no viewer yet, or gone to Limbo) would otherwise wait at its first sighting.
+        if tracked(world, s.uid) && world.get::<crate::entity::saved::LimitNetworking>(e).is_none() {
             continue;
         }
-        let Some(e) = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(s.uid)).copied() else { continue };
         if let Some(mut tf) = world.get_mut::<Transform>(e) {
             tf.position = vec3(s.pos);
             tf.rotation = vec3(s.rot);

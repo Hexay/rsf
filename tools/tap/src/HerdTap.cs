@@ -92,8 +92,22 @@ namespace Rsf.Tap
         {
             if (!RandTap.OnMain) return;
             foreach (var kv in Gen2Last)
-                if (BaseNetworkable.serverEntities.Find(new NetworkableId(kv.Key)) is BaseNPC2 npc && npc.IsValid()) RandTap.Write(kv.Value);
+                if (BaseNetworkable.serverEntities.Find(new NetworkableId(kv.Key)) is BaseNPC2 npc && npc.IsValid())
+                    RandTap.Write(WithSense(kv.Value, npc.GetComponent<SenseComponent>()));
         }
+
+        // "sense": the senses' tick phase at the mark (nextRefreshTime, LastTickTime as f64 bits):
+        // a restored brain's first sense tick lands where vanilla's next one did.
+        private static string WithSense(string line, SenseComponent s)
+        {
+            if (s == null) return line;
+            double? last = SenseLast(s);
+            string Bits(double d) => ((ulong)BitConverter.DoubleToInt64Bits(d)).ToString(CultureInfo.InvariantCulture);
+            return line.Substring(0, line.Length - 1) + ",\"sense\":[" + Bits(SenseNext(s)) + "," + Bits(last ?? SenseNext(s)) + "]}";
+        }
+
+        private static readonly AccessTools.FieldRef<SenseComponent, double> SenseNext = AccessTools.FieldRefAccess<SenseComponent, double>("nextRefreshTime");
+        private static readonly AccessTools.FieldRef<SenseComponent, double?> SenseLast = AccessTools.FieldRefAccess<SenseComponent, double?>("_lastTickTime");
 
         // Only calls that change the flag: the setters run every FSM tick with the same value.
         private static void Flag(LivestockAnimal a, BaseEntity.Flags flag, bool on)

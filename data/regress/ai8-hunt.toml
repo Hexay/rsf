@@ -1,0 +1,43 @@
+note = "repro hunt.txt(god), tap with sense"
+source = "out/botfarm/ai8/r3"
+
+[replay]
+from_mark = "start-3"
+to_mark = "end-3"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+live_animals = true
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "5294395eb376c9fab85474a0c3b0038be228e2b19145820c6f2473d1fa9b8ddd"
+"tap.jsonl" = "b877fddd87359dfd39cbb4f879ab1ffd7069759192ea16a1c9e85b0126a0d3b1"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "7ccb224acf01f0ee77d9497b48189afd5f0a55b31539732e2128dfd339a0c8ca"
+"window.end.sav" = "80dc110e436faa53ec88b7be44447bdf71277de26fee312c61effe89fcd482fe"
+"window.navmesh" = "99e96e9463c3f7c45121ab11e491283c6e8fb74b084b1017c58ec8ba74d44045"
+"window.sav" = "4a823f12538535f166ae32954eb0f14c79d43201338f3d7374850dee98d9b833"
+
+[expect]
+max_differ = 16
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 38
+absent = ["rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity out of network range"]
+causes = [
+    "rpc onprojectileattack missing destroy bear @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #.#m in #.#s)",
+    "rpc onprojectileattack missing effect generic1 @ -: -",
+    "rpc onprojectileattack missing effect generic2 @ -: -",
+    "rpc onprojectileattack missing effect generic2 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #.#m in #.#s)",
+    "rpc onprojectileattack missing effect generic2 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on boar with #.#m > #.#m in #.#s)",
+    "rpc onprojectileattack missing effect generic3 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #.#m in #.#s)",
+    "rpc onprojectileattack missing effect generic3 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on boar with #.#m > #.#m in #.#s)",
+    "rpc onprojectileattack missing effect generic4 @ -: -",
+    "rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #.#m in #.#s)",
+    "rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on boar with #.#m > #.#m in #.#s)",
+    "rpc startreload extra rpc signalfromserverex @ pistol_revolver.entity: -",
+    "rpc startreload missing destroy bear @ pistol_revolver.entity: -",
+]

@@ -173,7 +173,15 @@ pub fn frame(world: &mut World) {
     for e in brains {
         // draws keyed per animal, as RandTap tags vanilla's Gen2 calls
         let uid = world.get::<Networkable>(e).map(|n| n.id.0);
-        let rec = uid.and_then(|u| restore::take(world, u));
+        let now = world.resource::<crate::sim::SimTime>().now.as_secs_f64();
+        let rec = match uid.map_or(restore::Due::Run, |u| restore::take(world, u, now)) {
+            restore::Due::Wait => {
+                trace::record(world, e);
+                continue;
+            }
+            restore::Due::Enter(r) => Some(*r),
+            restore::Due::Run => None,
+        };
         crate::rand::with_scope(world, uid, |w| host::tick(w, e, &mut ai, &grids, &mut layers, rec));
         trace::record(world, e);
     }

@@ -157,7 +157,7 @@ extra `position generic_world`). We have no rigid-body sim, so:
   drag/buoyancy, no waking once asleep (a body sleeps after 0.4 s in contact below the 0.05
   energy threshold and loses its `ItemBody`).
 - **Poses pinned in a replay** (`track`, tools/replay `item_tracks.rs`, `rsf.pins`
-  `item_tracks`): a dropped item's, bag's or player corpse's recorded poses (spawn snapshot, then
+  `item_tracks`): a dropped item's, bag's, player or animal corpse's recorded poses (spawn snapshot, then
   each `EntityPosition`, deduplicated by its stamp across the replayed clients) replace the
   sphere: a fresh item claims the track of its `impacts` uid, a fresh bag/corpse the recorded
   spawn of its prefab (≤ 1 m, ±1 s), a saved one its uid; it loses its `ItemBody`, takes each pose

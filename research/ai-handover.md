@@ -1,7 +1,26 @@
-# AI port handover (branch fix-ai7, worktree /srv/agents/work/rf-ai7)
+# AI port handover (branch fix-ai8, worktree /srv/agents/work/rf-ai8)
 
 Task: port the Gen2 animal AI decision layer exactly (research/porting-plan.md system 7).
 State, oracles, boundary, server wiring: docs/server/AI.md. Recon: research/ai/*.md.
+
+## fix-ai8
+
+- Corpse: vanilla's server State_Dead has no death clips; the corpse spawns at CenterPoint and
+  BaseCorpse.SetupRigidBody launches it (ported, `animal/corpse.rs`; replay pins animal corpse
+  tracks, claimed by parent id). Pinned: loot-countdown 70→64, tapclock-saveclock-r2 106→99.
+- The 3 WARN entries stay `live_animals`: pinned they still miss (mortar-r12 probes 1676 vs 1232:
+  RotateBallista dt follows frame splits from puppet deadlines, neither pins nor live match
+  vanilla's 3/446; deaths4 differ 100 vs 99, slotmachine cause; hurt-chainsaw chicken destroy
+  cause). Not the corpse. Tried: lerping puppets between EntityPosition steps (no gain, dropped).
+- God bot: script step `god` (`global.god` "True"). Hunts with probes got Stag/Boar Dead, Boar
+  Chase. Still missing: Bear/PolarBear Dead, Bear Flee, PolarBear Sleep, Stag Chase/Attack (needs
+  a bear-area god hunt with `--probes data/vector-probes/ai-states.toml`).
+- ai7-roam aicmp 141/196 states, 56/71 dests: 28806 chase 33.4 vs 32.1 (was 15 s early: hidden
+  puppets now shadow `gen2_state`), 28874/28877 flee at 54.4/56.4 vs 55.3/56.3. 28817 waits for its
+  first post-save entry but still enters at −1.0 and its roams end ~1 s early: check `take`'s clock.
+- HerdTap marks carry `sense` (SenseComponent tick phase); restore applies it. New live entries
+  on the sense tap: ai8-roam (16/41), ai8-roam2 (126/207), ai8-hunt (92/116, 16 differ),
+  ai8-herd (117/171) — aicmp state entries ±0.5 s.
 
 ## fix-ai7
 
