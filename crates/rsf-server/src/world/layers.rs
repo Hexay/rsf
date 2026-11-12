@@ -244,6 +244,8 @@ pub struct TerrainLayers {
     pub topology: TopologyMap,
     pub biome: BiomeMap,
     pub splat: SplatMap,
+    /// `TerrainMeta.WaterMap` (the "water" layer).
+    pub water: Option<super::HeightMap>,
 }
 
 impl TerrainLayers {
@@ -257,6 +259,7 @@ impl TerrainLayers {
             topology: TopologyMap::from_layer(layer("topology")?).ok_or("bad topology layer")?,
             biome: BiomeMap::from_layer(layer("biome")?).ok_or("bad biome layer")?,
             splat: SplatMap::from_layer(layer("splat")?).ok_or("bad splat layer")?,
+            water: map.layer("water").and_then(|b| super::HeightMap::from_layer(map.world.size, b)),
         })
     }
 

@@ -34,6 +34,7 @@ pub mod projectile_mods;
 pub mod protection;
 pub mod radiation;
 pub mod rarity;
+pub mod spawn_checks;
 pub mod spawns;
 pub mod usernames;
 pub mod vehicle;

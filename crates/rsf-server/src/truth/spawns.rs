@@ -43,9 +43,7 @@ const TOPOLOGY: [&str; 31] = [
 /// `TerrainBiome.Enum`.
 const BIOME: [&str; 6] = ["Arid", "Temperate", "Tundra", "Arctic", "Jungle", "DeepSea"];
 /// `TerrainSplat.Enum`.
-const SPLAT: [&str; 8] = [
-    "Dirt", "Snow", "Sand", "Rock", "Grass", "Forest", "Stones", "Gravel",
-];
+const SPLAT: [&str; 8] = ["Dirt", "Snow", "Sand", "Rock", "Grass", "Forest", "Stones", "Gravel"];
 
 #[derive(Debug, Clone, Default)]
 pub struct SpawnPopulations {
@@ -54,6 +52,8 @@ pub struct SpawnPopulations {
     pub populations: Vec<PopulationDef>,
     /// `SpawnHandler.ConvarSpawnPopulations`, file order (target density = their convar).
     pub convar_populations: Vec<PopulationDef>,
+    /// spawnchecks.json beside it (`SpawnHandler.Validate`'s attributes); empty when absent.
+    pub checks: std::sync::Arc<super::spawn_checks::SpawnChecks>,
 }
 
 impl SpawnPopulations {
@@ -66,6 +66,7 @@ impl SpawnPopulations {
             handler: raw.handler.into_settings()?,
             populations: defs(raw.populations)?,
             convar_populations: defs(raw.convar_populations)?,
+            checks: Default::default(),
         })
     }
 

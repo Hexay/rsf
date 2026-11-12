@@ -137,9 +137,9 @@ fn compare(i: usize, want: &BTreeMap<String, Vec<String>>, got: &BTreeMap<String
             println!("!! dump {i} {label}: vanilla {} | ours {}", v.join(" "), g.map_or("-".into(), |g| g.join(" ")));
         }
     }
-    for label in got.keys().filter(|l| !want.contains_key(*l) && !l.starts_with("FireBall")) {
+    for (label, g) in got.iter().filter(|(l, _)| !want.contains_key(*l) && !l.starts_with("FireBall")) {
         total += 1;
-        println!("!! dump {i} {label}: only ours");
+        println!("!! dump {i} {label}: only ours {}", g.join(" "));
     }
     (same, total)
 }
@@ -162,6 +162,18 @@ fn patrolheli_guns_matches_vanilla() {
     world_check(&std::env::var("RSF_HELI_GUNS").unwrap_or_else(|_| format!("{OUT}/heli/guns1/server.log")));
 }
 
+#[test]
+#[ignore = "needs out/truth/26139947 (+ heli.json), the m2 map + colliders and a vanilla patrolheli-strafe run"]
+fn patrolheli_strafe_matches_vanilla() {
+    world_check(&std::env::var("RSF_HELI_STRAFE").unwrap_or_else(|_| format!("{OUT}/heli/strafe2/server.log")));
+}
+
+#[test]
+#[ignore = "needs out/truth/26139947 (+ heli.json), the m2 map + colliders and a vanilla patrolheli-flee run"]
+fn patrolheli_flee_matches_vanilla() {
+    world_check(&std::env::var("RSF_HELI_FLEE").unwrap_or_else(|_| format!("{OUT}/heli/flee2/server.log")));
+}
+
 /// The scenario `log_path`'s vanilla ran, on ours, every dump compared.
 fn world_check(log_path: &str) {
     let log = std::fs::read_to_string(log_path).expect("vanilla server.log");
@@ -169,13 +181,17 @@ fn world_check(log_path: &str) {
     let steps: Vec<(u32, String)> = executed(&log).into_iter().map(|(f, (cmd, _))| (f, cmd)).collect();
     let frames = steps.last().map_or(0, |s| s.0) + 1;
     let truth_dir = format!("{OUT}/truth/26139947");
-    let mut h = Harness::with_content(|c| c.truth = truth_dir.into(), content());
+    let combat = format!("{OUT}/combat/26139947/combat.json");
+    let mut h = Harness::with_content(|c| { c.truth = truth_dir.into(); c.combat = Some(combat.into()) }, content());
     let dir = std::path::Path::new(log_path).parent().unwrap();
     let w = h.sim.world_mut();
     // the m2 map's heights, not the harness's synthetic terrain (scenario spawns stand on them)
     w.insert_resource(crate::world::map::load(std::path::Path::new(&format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map")), None).unwrap());
     // vanilla's DetClock realtime runs 3600 s ahead of the frame clock
     w.insert_resource(crate::sim::RealTimeSkew(3600.0));
+    // runtime::install_world_data's step: explosives.json (rocket bodies) with the bone areas
+    let data = crate::combat::data::from_config(w.resource::<crate::config::ServerConfig>(), w.resource::<crate::truth::StringPool>()).unwrap();
+    w.insert_resource(data);
     let start = w.resource::<crate::sim::SimTime>().frame + 1;
     crate::spawn_group::load(w);
     w.insert_resource(crate::determinism::start::StartFrame { frame: start, dt: STEP.as_secs_f64() });

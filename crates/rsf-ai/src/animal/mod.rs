@@ -1,0 +1,55 @@
+//! Animal FSMs (`Rust.Ai.Gen2`): the state and transition kinds the graphs use. Behaviour of the
+//! states and the world-reading guards is the host's (senses, navmesh, montages).
+
+pub mod basic;
+pub mod env;
+pub mod eqs;
+pub mod states;
+
+/// A state's behaviour (`State_*`); containers and `WaitForNavmesh`/`Cooldown` are `Nothing`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    Nothing,
+    Roam,
+    Idle,
+    Sleep,
+    Chase,
+    Attack,
+    Flee,
+    Dead,
+}
+
+/// World-reading guards (`Trans_*`); the host answers them.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Leaf {
+    IsNavmeshReady,
+    IsAfraidOfTarget,
+    HasTarget,
+    /// `Trans_IsInWater_Slow`.
+    IsInWater { min_depth: f32 },
+    IsTargetInWater,
+    IsHealthBelow { fraction: f32 },
+    TargetIsInSafeZone,
+    TargetInRange { range: f32, offset: [f32; 3] },
+    HasStraightPathToTarget,
+    /// `Trans_CanReachTarget_Slow`.
+    CanReachTarget,
+}
+
+impl Leaf {
+    /// Vanilla's transition class (`Host::leaf_class`).
+    pub fn class(&self) -> &'static str {
+        match self {
+            Self::IsNavmeshReady => "Rust.Ai.Gen2.Trans_IsNavmeshReady",
+            Self::IsAfraidOfTarget => "Rust.Ai.Gen2.Trans_IsAfraidOfTarget",
+            Self::HasTarget => "Rust.Ai.Gen2.Trans_HasTarget",
+            Self::IsInWater { .. } => "Rust.Ai.Gen2.Trans_IsInWater_Slow",
+            Self::IsTargetInWater => "Rust.Ai.Gen2.Trans_IsTargetInWater",
+            Self::IsHealthBelow { .. } => "Rust.Ai.Gen2.Trans_IsHealthBelowPercentage",
+            Self::TargetIsInSafeZone => "Rust.Ai.Gen2.Trans_TargetIsInSafeZone",
+            Self::TargetInRange { .. } => "Rust.Ai.Gen2.Trans_TargetInRange",
+            Self::HasStraightPathToTarget => "Rust.Ai.Gen2.Trans_HasStraightPathToTarget",
+            Self::CanReachTarget => "Rust.Ai.Gen2.Trans_CanReachTarget_Slow",
+        }
+    }
+}

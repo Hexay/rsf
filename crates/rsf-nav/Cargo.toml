@@ -1,0 +1,16 @@
+[package]
+name = "rsf-nav"
+description = "Vanilla's Gen2 navmesh queries through Facepunch's own libRustNative (loaded from the player's install) on vanilla's saved .navmesh"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+libloading = "0.8"
+
+[dev-dependencies]
+serde_json = "1"
+base64 = "0.22"
+
+[lints]
+workspace = true

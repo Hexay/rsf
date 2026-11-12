@@ -1,0 +1,14 @@
+# Animal AI scenario (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame after start> <command>`.
+# Small map (out/m2-26139947), the gather spot: one of each BasicAnimalFsm species plus a wolf,
+# within sensing range of each other (stances decide fights), on top of the save's own animals.
+# Late: damage from the bear (Hurt → AttackedTrans), then a death (OnDied → Dead).
+# (The FSM fields are prefab values: the Tick probe records them.)
+32 rsf.spawn bear assets/rust.ai/agents/bear/bear.prefab -50 -40
+32 rsf.spawn boar assets/rust.ai/agents/boar/boar.prefab -40 -30
+32 rsf.spawn stag assets/rust.ai/agents/stag/stag.prefab -60 -30
+32 rsf.spawn ch1 assets/rust.ai/agents/chicken/chicken.prefab -45 -50
+32 rsf.spawn ch2 assets/rust.ai/agents/chicken/chicken.prefab -44 -50
+32 rsf.spawn wolf assets/rust.ai/agents/wolf/wolf2.prefab -70 -40
+32 rsf.spawn pbear assets/rust.ai/agents/bear/polarbear.prefab -30 -60
+1600 rsf.call stag Hurt 20 Generic bear
+2400 rsf.call ch2 Hurt 1000 Generic

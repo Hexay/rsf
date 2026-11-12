@@ -56,7 +56,13 @@ fn start(cfg: &ServerConfig) -> Started {
     let path = key.truth.join("spawns.json");
     let spawns = thread::spawn(move || -> Result<_, Error> {
         let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        SpawnPopulations::from_json(&text)
+        let mut defs = SpawnPopulations::from_json(&text)?;
+        let checks = path.with_file_name("spawnchecks.json");
+        match std::fs::read_to_string(&checks) {
+            Ok(text) => defs.checks = std::sync::Arc::new(truth::spawn_checks::SpawnChecks::from_json(&text)?),
+            Err(e) => tracing::warn!("{}: {e} (spawns unvalidated)", checks.display()),
+        }
+        Ok(defs)
     });
     Started { key, map, truth, parsed, spawns }
 }

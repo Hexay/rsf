@@ -1,0 +1,189 @@
+//! `FSMComponent` + `FSMStateBase` + `FSMTransitionBase`: a state tree whose leaf is the current
+//! state; ancestors are containers whose transitions apply to every descendant. Graph built once
+//! (each species' `InitShared`), run by [`Fsm::tick`]. States' behaviour and engine-reading
+//! transitions belong to the [`Host`]; the generic guards live in [`trans`].
+
+mod run;
+pub mod trans;
+
+pub use trans::{Trans, TransKind};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct StateId(pub u16);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct TransId(pub u16);
+
+/// `EFSMStateStatus` (flags).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Status(pub u8);
+
+impl Status {
+    pub const NONE: Self = Self(0);
+    pub const SUCCESS: Self = Self(1);
+    pub const FAILURE: Self = Self(2);
+    /// `AddEndTransition`'s mask.
+    pub const ANY: Self = Self(3);
+}
+
+/// What the FSM needs from its owner. `State`/`Leaf` are the host's state and transition kinds.
+pub trait Host {
+    type State;
+    type Leaf;
+    type Payload: Clone + Default;
+
+    /// `Time.timeAsDouble`.
+    fn now(&self) -> f64;
+    /// `UnityEngine.Random.value`, drawn at `site` (vanilla's `Type.Method`).
+    fn value(&mut self, site: &'static str) -> f32;
+    /// `SenseComponent.ShouldRefreshFast`.
+    fn should_refresh_fast(&mut self) -> bool;
+    fn on_ticked(&mut self, _dt: f32) {}
+    fn enter(&mut self, name: &str, state: &mut Self::State, payload: &Self::Payload) -> Status;
+    fn update(&mut self, name: &str, state: &mut Self::State, dt: f32) -> Status;
+    fn exit(&mut self, name: &str, state: &mut Self::State);
+    fn eval(&mut self, leaf: &mut Self::Leaf, payload: &mut Self::Payload) -> bool;
+    /// Vanilla's class declaring the leaf's `EvaluateInternal` (`EvaluateAtInterval` when slow).
+    fn leaf_class(_leaf: &Self::Leaf) -> &'static str {
+        ""
+    }
+    /// Oracle hooks: a guard's `EvaluateInternal` (class as vanilla's probe names it) begins / returns
+    /// its un-inverted result; `SetState` begins / returns.
+    fn eval_begin(&mut self, _class: &'static str) {}
+    fn eval_end(&mut self, _ret: bool) {}
+    fn set_state_begin(&mut self, _name: &str) {}
+    fn set_state_end(&mut self) {}
+    fn leaf_enter(&mut self, _leaf: &mut Self::Leaf) {}
+    fn leaf_exit(&mut self, _leaf: &mut Self::Leaf) {}
+    fn leaf_taken(&mut self, _leaf: &mut Self::Leaf) {}
+    fn leaf_confirmed(&mut self, _leaf: &mut Self::Leaf) {}
+    /// `RedirectStateChange`.
+    fn redirect(&mut self, to: StateId) -> StateId {
+        to
+    }
+    /// A state became current (for traces and the wire's state-entry pins).
+    fn entered(&mut self, _name: &str) {}
+}
+
+pub struct StateNode<S> {
+    pub name: String,
+    pub parent: Option<StateId>,
+    pub data: S,
+    pub transitions: Vec<(TransId, StateId)>,
+    /// `(guard, dst, mask)`: `AddEndTransition` = ANY, `AddFailureTransition` = FAILURE.
+    pub end: Vec<(Option<TransId>, StateId, Status)>,
+}
+
+pub struct Fsm<H: Host> {
+    pub states: Vec<StateNode<H::State>>,
+    pub trans: Vec<Trans<H::Leaf, H::Payload>>,
+    pub current: Option<StateId>,
+    pub running: bool,
+    pub last_tick: Option<f64>,
+    pub next_refresh: f64,
+    /// `sameFrameStateChangesHistory`.
+    pub history: Vec<StateId>,
+    pub pending: Option<(StateId, H::Payload, Option<TransId>)>,
+}
+
+/// `maxStateChangesPerTick`.
+pub const MAX_STATE_CHANGES: usize = 3;
+/// `FSMComponent.maxRefreshIntervalSeconds`.
+pub const SLOW_REFRESH: f64 = 0.5;
+
+impl<H: Host> Default for Fsm<H> {
+    fn default() -> Self {
+        Self {
+            states: Vec::new(),
+            trans: Vec::new(),
+            current: None,
+            running: false,
+            last_tick: None,
+            next_refresh: 0.0,
+            history: Vec::new(),
+            pending: None,
+        }
+    }
+}
+
+impl<H: Host> Fsm<H> {
+    pub fn state(&mut self, name: &str, data: H::State) -> StateId {
+        self.states.push(StateNode { name: name.into(), parent: None, data, transitions: Vec::new(), end: Vec::new() });
+        StateId(self.states.len() as u16 - 1)
+    }
+
+    pub fn guard(&mut self, kind: TransKind<H::Leaf, H::Payload>) -> TransId {
+        self.trans.push(Trans { inverted: false, kind });
+        TransId(self.trans.len() as u16 - 1)
+    }
+
+    /// `~t`: flips `Inverted` in place, as vanilla's operator does.
+    pub fn not(&mut self, t: TransId) -> TransId {
+        let tr = &mut self.trans[t.0 as usize];
+        tr.inverted = !tr.inverted;
+        t
+    }
+
+    pub fn and(&mut self, parts: &[TransId]) -> TransId {
+        self.guard(TransKind::And(parts.to_vec()))
+    }
+
+    pub fn or(&mut self, parts: &[TransId]) -> TransId {
+        self.guard(TransKind::Or(parts.to_vec()))
+    }
+
+    pub fn children(&mut self, parent: StateId, kids: &[StateId]) {
+        for k in kids {
+            self.states[k.0 as usize].parent = Some(parent);
+        }
+    }
+
+    pub fn tick_to(&mut self, from: StateId, to: StateId, t: TransId) {
+        self.states[from.0 as usize].transitions.push((t, to));
+    }
+
+    /// `AddEndTransition`.
+    pub fn end_to(&mut self, from: StateId, to: StateId, t: Option<TransId>) {
+        self.states[from.0 as usize].end.push((t, to, Status::ANY));
+    }
+
+    /// `AddFailureTransition`.
+    pub fn fail_to(&mut self, from: StateId, to: StateId, t: Option<TransId>) {
+        self.states[from.0 as usize].end.push((t, to, Status::FAILURE));
+    }
+
+    pub fn current_name(&self) -> Option<&str> {
+        self.current.map(|s| self.states[s.0 as usize].name.as_str())
+    }
+
+    pub fn find(&self, name: &str) -> Option<StateId> {
+        self.states.iter().position(|s| s.name == name).map(|i| StateId(i as u16))
+    }
+
+    /// `FindAncestry`: root first, `s` last.
+    pub fn ancestry(&self, s: StateId) -> Vec<StateId> {
+        let mut v = vec![s];
+        let mut p = self.states[s.0 as usize].parent;
+        while let Some(x) = p {
+            v.push(x);
+            p = self.states[x.0 as usize].parent;
+        }
+        v.reverse();
+        v
+    }
+
+    /// `ForceTickOnTheNextUpdate`.
+    pub fn force_tick(&mut self) {
+        self.next_refresh = 0.0;
+    }
+
+    /// `SetFsmActive`; the caller adds/removes it from its work queue.
+    pub fn set_active(&mut self, active: bool) {
+        if active != self.running {
+            self.running = active;
+            if active {
+                self.last_tick = None;
+            }
+        }
+    }
+}

@@ -156,3 +156,17 @@ impl HitInfo {
         .any(|p| !p.is_finite())
     }
 }
+
+/// `rsf.hit <tag> <attacker> <amount> <DamageType> [bone]` (tools/tap ScenarioHit.cs): `OnAttacked`
+/// with `HitInfo(attacker, target, type, amount, target position)` and that hit bone.
+pub fn scenario_hit(world: &mut World, target: Option<Entity>, attacker: Option<Entity>, amount: f32, ty: &str, bone: &str) -> String {
+    let (Some(e), Some(t)) = (target, crate::truth::fields::damage_type(ty)) else { return "rsf.hit: no target or type".into() };
+    let at = crate::entity::bounds::position(world, e).unwrap_or_default();
+    let start = attacker.and_then(|a| crate::entity::bounds::position(world, a)).unwrap_or_default();
+    let mut info = HitInfo::new_damage(attacker, e, t, amount, at, start);
+    if !bone.is_empty() {
+        info.hit_bone = world.resource::<crate::truth::StringPool>().get(bone);
+    }
+    crate::melee::on_attacked(world, e, &mut info);
+    format!("rsf.hit {} -> {}", world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0), info.hit_bone)
+}

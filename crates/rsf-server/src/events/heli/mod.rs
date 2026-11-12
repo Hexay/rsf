@@ -4,24 +4,33 @@
 //! Float maths follows Mono (wide within a statement, narrowed per store: `math::unity`).
 
 mod anim;
+mod convars;
 pub mod data;
 mod death;
 pub mod dump;
+mod flee;
 mod flight;
 mod frame;
 mod guns;
+mod hits;
 mod places;
+mod save;
 mod states;
+mod strafe;
 mod targets;
 pub mod water;
 mod wreck;
+mod zones;
 
+pub use convars::Convars;
 pub use death::hurt_generic;
+pub use flee::clear_flares;
+pub use hits::on_attacked;
+pub use save::save;
 pub use frame::{fixed_update, update};
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3 as PVec3, v3};
-
 
 /// `PatrolHelicopterAI.aiState`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -86,6 +95,10 @@ pub struct PatrolHeli {
     pub last_rocket_time: f32,
     pub num_rockets_left: i32,
     pub strafe_target_position: PVec3,
+    pub strafe_target: Option<Entity>,
+    pub cached_strafe_pos: PVec3,
+    pub pass_napalm: bool,
+    pub did_get_to_destination: bool,
     pub putting_distance: bool,
     pub get_out_of_strafe_distance: f32,
     pub use_napalm: bool,
@@ -102,6 +115,10 @@ pub struct PatrolHeli {
     pub targets: Vec<targets::TargetInfo>,
     /// `leftGun`, `rightGun`
     pub guns: [guns::Gun; 2],
+    pub zones: zones::Zones,
+    pub weakspots: Vec<hits::Weakspot>,
+    /// `fleeMapMarkerInstance`
+    pub flee_marker: Option<Entity>,
 }
 
 impl PatrolHeli {
@@ -151,6 +168,10 @@ impl PatrolHeli {
             last_rocket_time: 0.0,
             num_rockets_left: 12,
             strafe_target_position: PVec3::ZERO,
+            strafe_target: None,
+            cached_strafe_pos: PVec3::ZERO,
+            pass_napalm: false,
+            did_get_to_destination: false,
             putting_distance: false,
             get_out_of_strafe_distance: 15.0,
             use_napalm: false,
@@ -163,39 +184,10 @@ impl PatrolHeli {
             natural_death: false,
             targets: Vec::new(),
             guns: Default::default(),
+            zones: Default::default(),
+            weakspots: Vec::new(),
+            flee_marker: None,
         }
-    }
-}
-
-/// `ConVar.PatrolHelicopter`.
-#[derive(Resource, Debug, Clone, Copy)]
-pub struct Convars {
-    pub lifetime_minutes: f32,
-    pub guns: i32,
-    pub bullet_damage_scale: f32,
-    pub bullet_accuracy: f32,
-}
-
-impl Default for Convars {
-    fn default() -> Self {
-        Self { lifetime_minutes: 30.0, guns: 1, bullet_damage_scale: 1.0, bullet_accuracy: 2.0 }
-    }
-}
-
-impl Convars {
-    /// `patrolhelicopter.*`: whether `name` is one (then set from `value`).
-    pub fn set(world: &mut World, name: &str, value: &str) -> bool {
-        let Some(field) = name.strip_prefix("patrolhelicopter.") else { return false };
-        let mut c = world.get_resource_or_insert_with(Convars::default);
-        let (fl, int) = (value.parse::<f32>().ok(), value.parse::<f32>().ok().map(|v| v as i32));
-        match field {
-            "lifetimeminutes" => c.lifetime_minutes = fl.unwrap_or(c.lifetime_minutes),
-            "guns" => c.guns = int.unwrap_or(c.guns),
-            "bulletdamagescale" => c.bullet_damage_scale = fl.unwrap_or(c.bullet_damage_scale),
-            "bulletaccuracy" => c.bullet_accuracy = fl.unwrap_or(c.bullet_accuracy),
-            _ => return false,
-        }
-        true
     }
 }
 
@@ -225,7 +217,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
     let pos = crate::entity::bounds::position(world, e).unwrap_or_default();
     let max_rot = world.resource::<data::HeliData>().params.max_rotation_speed;
-    let h = PatrolHeli::new(pos, realtime(world), crate::determinism::start::time(world), max_rot);
+    let mut h = PatrolHeli::new(pos, realtime(world), crate::determinism::start::time(world), max_rot);
+    h.weakspots = hits::weakspots(world, e);
     world.entity_mut(e).insert(h);
     let repeat = 1.0 / world.resource::<data::HeliData>().params.wind_frequency;
     crate::entity::invoke_handler::invoke_randomized(world, e, UPDATE_WIND, 0.0, repeat, 0.0);

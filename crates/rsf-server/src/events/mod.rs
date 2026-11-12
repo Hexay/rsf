@@ -34,6 +34,8 @@ pub enum Timer {
     FinishUp,
     /// `PatrolHelicopterAI.DestroyMe`
     HeliDestroy,
+    /// `PatrolHelicopter.ClearFlares`
+    HeliClearFlares,
 }
 
 /// Startup: truth events.json's schedules (none without the file).
@@ -77,6 +79,7 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::CheckNightLight => supply_drop::check_night_light(world, e),
         Timer::FinishUp => crate::entity::kill::kill(world, e),
         Timer::HeliDestroy => heli::destroy_me(world, e),
+        Timer::HeliClearFlares => heli::clear_flares(world, e),
     }
 }
 

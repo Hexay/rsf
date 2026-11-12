@@ -1,0 +1,13 @@
+[package]
+name = "rsf-ai"
+description = "Vanilla's Gen2 AI decision layer (FSMComponent, transitions, senses, animal FSMs), engine-free and checked against trace-oracle vectors"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+rsf-vectors = { path = "../rsf-vectors" }
+serde_json = "1"
+
+[lints]
+workspace = true

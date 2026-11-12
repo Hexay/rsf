@@ -28,6 +28,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::autoturret::server_init(world, e);
     crate::deep_sea::server_init(world, e);
     crate::radiation_sphere::server_init(world, e);
+    crate::metal_detector_source::server_init(world, e);
     crate::weapons::fire_pins::server_init_loaded(world, e);
     // port: BuildingBlock.ServerInit's UpdateSkin (a restored block's Load(fromDisk) one too): the
     // links exist by now, unlinked while a save loads, as vanilla's are.

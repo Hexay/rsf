@@ -268,6 +268,8 @@ fn run(world: &mut World, a: InvokeAction) {
         "ItemBasedFlowRestrictor.TickPassthroughItemDecay" => crate::io::fuse::tick_decay(world, e),
         "NPCShopKeeper.DelayedSleepEnd" => npc_end_sleeping(world, a),
         "PatrolHelicopterAI.UpdateWind" => crate::events::heli::update_wind(world, e),
+        "MetalDetectorSource.SpawnSources" => crate::metal_detector_source::spawn_sources(world, e),
+        "MetalDetectorSource.Timeout" => super::kill::kill(world, e),
         "NPCVendingMachine.InstallFromVendingOrders" => crate::deployable::display::lockstep_install(world, e),
         "BasePlayer.TeamUpdate" if world.get::<super::player::Player>(e).is_some() => {
             crate::teams::update::team_update(world, e, false);

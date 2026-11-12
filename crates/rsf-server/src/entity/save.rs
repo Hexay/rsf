@@ -82,6 +82,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     crate::io::save::save(world, e, info, &mut msg);
     crate::loot::hackable::save(world, e, info, &mut msg);
     crate::npc::save(world, e, info.time, &mut msg);
+    crate::events::heli::save(world, e, &mut msg);
     if let Some(p) = world.get::<Player>(e) {
         if !info.for_disk && let Some(b) = msg.base_entity.as_deref_mut() {
             b.rot = p.network_rotation().proto();
