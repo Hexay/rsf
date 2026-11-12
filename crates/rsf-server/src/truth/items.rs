@@ -165,6 +165,7 @@ impl ItemDefinitions {
                     contents::GENERIC
                 },
                 max_condition: r.condition.as_ref().filter(|c| c.enabled).map(|c| c.max),
+                condition_max: r.condition.as_ref().map_or(0.0, |c| c.max),
                 found_condition: r.condition.as_ref().and_then(|c| c.found).map_or((1.0, 1.0), |f| (f.min, f.max)),
                 held_entity: held,
                 player_only_entity,

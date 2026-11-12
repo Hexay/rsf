@@ -5,7 +5,7 @@
 //! ClockTap); without them (live play, older captures) they stay as loaded. See
 //! docs/server/PERSISTENCE.md § Disk form.
 
-mod decay;
+pub(crate) mod decay;
 mod due;
 pub mod frames;
 mod horse;

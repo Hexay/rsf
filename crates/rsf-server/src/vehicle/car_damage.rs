@@ -1,8 +1,8 @@
 //! Ground vehicles' collision damage on vanilla's recorded runs (clock `car_damage`, tools/tap
 //! ClockTap): the amount is physics (contact impulses, `OnHurtTriggerOccupant`) and pinned; what
 //! a hit does from `DoCollisionDamage` on is ported — module propagation and engine-part wear.
-//! Not modelled: a dead car's `deathDamageCounter` gib, `DoExplosionForce`, `RefreshLoadoutData`
-//! (boosts change only when a part breaks), module item condition sync.
+//! Not modelled: a dead car's `deathDamageCounter` gib, `DoExplosionForce`, module item condition
+//! sync.
 
 use bevy_ecs::prelude::*;
 
@@ -131,4 +131,5 @@ fn on_module_damaged(world: &mut World, storage: Entity, damage: f32) {
         *cond = next.clamp(0.0, *max);
     }
     world.entity_mut(storage).insert(LootInventory(c));
+    super::engine::storage::refresh_loadout_data(world, storage);
 }

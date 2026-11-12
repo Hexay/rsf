@@ -31,6 +31,14 @@ tasks:
     deps: [rsre:build]
     cmds: ['dotnet tools/rsre/bin/Release/net9.0/rsre.dll surface {{.PROTO_BUILD}} --check']
 
+  modscan:
+    desc: 'Oxide plugin / Harmony mod API usage → out/modscan/usage.json + tables.md (sources: tools/modscan/fetch.sh; research/12-mod-compat.md)'
+    vars:
+      MANAGED: '{{.MANAGED | default (printf "/srv/agents/work/rust-builds/%s/RustDedicated_Data/Managed" .PROTO_BUILD)}}'
+    cmds:
+      - dotnet build tools/modscan/Modscan.csproj -c Release -nologo -v q
+      - 'dotnet tools/modscan/bin/Release/net9.0/modscan.dll --managed {{.MANAGED}} --oxide out/modscan/ref/oxide --opj out/modscan/ref/Rust.opj --plugins out/modscan/src/oxide --harmony out/modscan/src/harmony --out out/modscan/usage.json --tables out/modscan/tables.md'
+
   proto:schema:
     desc: extract the ProtoBuf schema of a build into data/schema/<build>/
     cmds: ['dotnet run --project tools/protoschema -c Release -- extract "{{.RUST_SERVER_DIR}}"']
@@ -175,6 +183,10 @@ tasks:
   events:world:
     desc: 'Events world check: the airdrop scenario on ours vs vanilla''s out/vectors/airdrop run (docs/server/EVENTS.md)'
     cmds: ['cargo test -q -j 4 -p rsf-server --profile sim event_world -- --ignored --nocapture {{.CLI_ARGS}}']
+
+  vehicles:world:
+    desc: 'Vehicles world check: data/scenarios/vehicles.txt on ours vs vanilla''s out/vectors/vehicles run, per-frame dumps (docs/server/VEHICLES.md § World check)'
+    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   capcheck:real:
     desc: capcheck both real-client captures (vanilla and ours)

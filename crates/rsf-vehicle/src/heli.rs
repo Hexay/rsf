@@ -1,0 +1,173 @@
+//! `PlayerHelicopter` (minicopter, scrap transport; `PlayerHelicopterWithFlares`): the pilot's
+//! input, engine requirements, the fixed-update default input, night flag and fuel burn.
+//! Thrust, wheels and tilt are physics: the engine answers `IsGrounded` and the tilt.
+
+use crate::engine::{self, EngineState};
+use crate::env::{Env, has_driver, is_driver, traced};
+use crate::flags::RESERVED6;
+use crate::input::{InputState, button};
+use crate::math::clamp;
+use crate::Vehicle;
+
+/// `currentInputState`, the cached animation inputs and the server fields.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Heli {
+    pub throttle: f32,
+    pub roll: f32,
+    pub yaw: f32,
+    pub pitch: f32,
+    pub ground_control: bool,
+    /// `cachedRoll`, `cachedYaw`, `cachedPitch`.
+    pub cached: [f32; 3],
+    pub last_player_input_time: f32,
+    pub last_engine_on_time: f32,
+    pub auto_hover: bool,
+    pub fuel_per_sec: f32,
+    /// `PlayerHelicopterWithFlares` (its `timeSinceFailedFlareRPC` zero time).
+    pub flares: bool,
+    pub failed_flare_rpc: f32,
+    /// `cacheGrounded`: `IsGrounded`'s last answer.
+    pub cache_grounded: bool,
+    /// `timeSinceLastPush`'s zero time (`ServerInit`: never pushed).
+    pub last_push: f32,
+}
+
+/// `IsGrounded()`, the engine's answer, kept in `cacheGrounded`.
+fn is_grounded(env: &mut dyn Env, v: &mut Vehicle) -> bool {
+    let g = leaf(env, "PlayerHelicopter.IsGrounded", Some(v.id), |e, id| e.is_grounded(id));
+    v.heli.cache_grounded = g;
+    g
+}
+
+impl Heli {
+    fn reset_input(&mut self) {
+        (self.throttle, self.roll, self.yaw, self.pitch, self.ground_control) = (0.0, 0.0, 0.0, 0.0, false);
+    }
+}
+
+/// An engine-answered bool, traced as vanilla's `f`.
+fn leaf(env: &mut dyn Env, f: &str, ent: Option<u64>, q: fn(&mut dyn Env, u64) -> bool) -> bool {
+    traced(env, f, ent, &[], |env| q(env, ent.unwrap_or(0)))
+}
+
+fn fire_flare(env: &mut dyn Env, heli: u64) -> bool {
+    let flares = env.flares_of(heli);
+    leaf(env, "HelicopterFlares.TryFireFlare", flares, |e, id| e.try_fire_flare(id))
+}
+
+fn axis(plus: bool, minus: bool) -> f32 {
+    f32::from(u8::from(plus)) - f32::from(u8::from(minus))
+}
+
+/// port: BaseHelicopter.PlayerServerInput — the driver's `PilotInput` unless hovering; a
+/// passenger's input is nothing on these.
+pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputState, player: u64) {
+    traced(env, "BaseHelicopter.PlayerServerInput", Some(v.id), &[], |env| {
+        if is_driver(env, v.id, player) && !v.heli.auto_hover {
+            pilot_input(env, v, input, player);
+        }
+    })
+}
+
+/// port: BaseHelicopter.PilotInput + PlayerHelicopter.PilotInput + PlayerHelicopterWithFlares.PilotInput
+fn pilot_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputState, player: u64) {
+    let h = &mut v.heli;
+    h.reset_input();
+    h.throttle = axis(input.is_down(button::FORWARD), input.is_down(button::BACKWARD) || input.is_down(button::DUCK));
+    h.pitch = clamp(input.mouse_dy, -1.0, 1.0);
+    h.roll = clamp(-input.mouse_dx, -1.0, 1.0);
+    h.yaw = axis(input.is_down(button::RIGHT), input.is_down(button::LEFT));
+    h.last_player_input_time = env.time();
+    if engine::state(v) == EngineState::Off && input.just_pressed(button::FORWARD) {
+        engine::try_start_engine(env, v);
+    }
+    let h = &mut v.heli;
+    h.ground_control = input.is_down(button::DUCK);
+    if h.ground_control {
+        h.roll = 0.0;
+        h.throttle = axis(input.is_down(button::FORWARD), input.is_down(button::BACKWARD));
+    }
+    h.cached = [h.roll, h.yaw, h.pitch];
+    if h.flares && engine::state(v) == EngineState::On && input.just_pressed(button::FIRE_SECONDARY) && !fire_flare(env, v.id) {
+        let now = env.time();
+        if now - v.heli.failed_flare_rpc > 1.0 {
+            env.client_rpc_player(v.id, "ClientFlareFireFailed", player);
+            v.heli.failed_flare_rpc = now;
+        }
+    }
+}
+
+/// port: PlayerHelicopter.MeetsEngineRequirements
+pub fn meets_engine_requirements(env: &mut dyn Env, v: &Vehicle) -> bool {
+    traced(env, "PlayerHelicopter.MeetsEngineRequirements", Some(v.id), &[], |env| {
+        if v.heli.auto_hover {
+            return true;
+        }
+        if engine::state(v) == EngineState::Off {
+            return has_driver(env, v.id);
+        }
+        has_driver(env, v.id) || env.time() <= v.heli.last_player_input_time + 1.0
+    })
+}
+
+/// port: PlayerHelicopter.OnEngineStartFailed — nothing.
+pub fn on_engine_start_failed(env: &mut dyn Env, v: &Vehicle) {
+    traced(env, "PlayerHelicopter.OnEngineStartFailed", Some(v.id), &[], |_| ())
+}
+
+/// port: PlayerHelicopter.OnFlagsChanged — the time of every flag change with the engine off.
+pub fn on_flags_changed(env: &mut dyn Env, v: &mut Vehicle) {
+    traced(env, "PlayerHelicopter.OnFlagsChanged", Some(v.id), &[], |env| {
+        if engine::state(v) == EngineState::Off {
+            v.heli.last_engine_on_time = env.time();
+        }
+    })
+}
+
+/// port: PlayerHelicopter.SetDefaultInputState — on the ground nothing; a driver levels the tilt
+/// (`Dot(up, right)`, `Dot(up, forward)` from the engine); none: throttle −1.
+pub fn set_default_input_state(env: &mut dyn Env, v: &mut Vehicle) {
+    traced(env, "PlayerHelicopter.SetDefaultInputState", Some(v.id), &[], |env| {
+        v.heli.reset_input();
+        v.heli.cached = [0.0; 3];
+        if is_grounded(env, v) {
+            return;
+        }
+        if has_driver(env, v.id) {
+            let (right, forward) = env.up_dots(v.id);
+            v.heli.roll = f32::from(u8::from(right < 0.0)) - f32::from(u8::from(right > 0.0));
+            v.heli.pitch = if forward < 0.0 { -1.0 } else if forward > 0.0 { 1.0 } else { 0.0 };
+        } else {
+            v.heli.throttle = -1.0;
+        }
+    })
+}
+
+/// port: PlayerHelicopter.VehicleFixedUpdate + BaseHelicopter.VehicleFixedUpdate — the stale
+/// input reset, `MovementUpdate`'s grounded checks (engine on) or the handbrake's (no driver),
+/// `Reserved6` = night, `CheckEngineState`, then `TickFuel(fuelPerSec)`; forces and wheels are
+/// physics.
+pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
+    traced(env, "PlayerHelicopter.VehicleFixedUpdate", Some(v.id), &[], |env| {
+        if env.time() > v.heli.last_player_input_time + 0.5 {
+            set_default_input_state(env, v);
+        }
+        if v.flags & crate::flags::ON != 0 {
+            is_grounded(env, v);
+            if v.heli.ground_control {
+                is_grounded(env, v);
+            }
+        } else if !has_driver(env, v.id) && env.time() - v.heli.last_push > 2.0 {
+            // ApplyHandbrake
+            is_grounded(env, v);
+        }
+        if leaf(env, "TOD_Sky.get_IsNight", None, |e, _| e.is_night()) {
+            env.set_flags(v, RESERVED6, 0);
+        } else {
+            env.set_flags(v, 0, RESERVED6);
+        }
+        engine::check_engine_state(env, v);
+        let rate = v.heli.fuel_per_sec;
+        engine::tick_fuel(env, v, rate);
+    })
+}
