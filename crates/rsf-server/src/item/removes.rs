@@ -19,6 +19,14 @@ pub enum Removal {
     Oven(Entity),
     /// A vehicle's used-up fuel item (`vehicle::engine::fuel_removed`).
     Fuel(Entity),
+    /// A used-up item (`uid`) left listed at 0 in a storage until now (a submarine's torpedo).
+    Loot(Entity, u64),
+}
+
+/// port: ItemManager.RemoveItem of a storage's used-up item, which stays listed until DoRemoves.
+#[crate::probe::hit]
+pub fn queue_loot(world: &mut World, storage: Entity, uid: u64) {
+    world.get_resource_or_init::<ItemRemoves>().0.push(Removal::Loot(storage, uid));
 }
 
 /// port: ItemManager.RemoveItem of a vehicle's used-up fuel item.
@@ -63,6 +71,12 @@ pub fn do_removes(world: &mut World) {
             }
             Removal::Oven(e) => crate::base::cook::purge(world, e),
             Removal::Fuel(e) => crate::vehicle::engine::fuel_removed(world, e),
+            Removal::Loot(e, uid) => {
+                if let Some(mut c) = world.get_mut::<crate::loot::LootInventory>(e) {
+                    c.0.remove(uid);
+                    c.0.dirty = true;
+                }
+            }
         }
     }
 }

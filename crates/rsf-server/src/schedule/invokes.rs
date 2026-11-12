@@ -8,7 +8,16 @@ use crate::gather::{ore, stage, tree};
 use crate::sim::SimTime;
 
 pub fn run_invokes(world: &mut World) {
-    for (_, at, e, kind) in take_due(world) {
+    run(world, false);
+}
+
+/// The [`Invoke::late`] kinds, in `InvokeHandler.LateUpdate`'s slot of the frame.
+pub fn run_late_invokes(world: &mut World) {
+    run(world, true);
+}
+
+fn run(world: &mut World, late: bool) {
+    for (_, at, e, kind) in take_due(world, late) {
         if world.get_entity(e).is_err() {
             continue;
         }

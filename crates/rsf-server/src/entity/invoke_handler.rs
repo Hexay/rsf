@@ -150,6 +150,14 @@ pub fn invoke_randomized(world: &mut World, sender: Entity, method: &'static str
     }
 }
 
+/// `CancelInvoke(method)` on `sender` (nothing without lockstep's handler).
+pub fn cancel_invoke(world: &mut World, sender: Entity, method: &'static str) {
+    let Some(mut h) = world.get_resource_mut::<InvokeHandler>() else { return };
+    if let Some(a) = h.idx.get(&Key { sender, method }).map(|&i| h.keys[i]) {
+        h.queue_remove(a);
+    }
+}
+
 /// `IsInvoking(method)` on `sender` (false without lockstep's handler).
 pub fn is_invoking(world: &World, sender: Entity, method: &'static str) -> bool {
     world.get_resource::<InvokeHandler>().is_some_and(|h| h.is_invoking(sender, method))
@@ -268,6 +276,7 @@ fn run(world: &mut World, a: InvokeAction) {
         "ItemBasedFlowRestrictor.TickPassthroughItemDecay" => crate::io::fuse::tick_decay(world, e),
         "NPCShopKeeper.DelayedSleepEnd" => npc_end_sleeping(world, a),
         "PatrolHelicopterAI.UpdateWind" => crate::events::heli::update_wind(world, e),
+        crate::vehicle::engine::train::HAZARDS => crate::vehicle::engine::train::check_for_hazards(world, e),
         "MetalDetectorSource.SpawnSources" => crate::metal_detector_source::spawn_sources(world, e),
         "MetalDetectorSource.Timeout" => super::kill::kill(world, e),
         "NPCVendingMachine.InstallFromVendingOrders" => crate::deployable::display::lockstep_install(world, e),
@@ -287,10 +296,5 @@ fn npc_end_sleeping(world: &mut World, a: InvokeAction) {
     super::player::end_sleeping_invokes(world, a.key.sender);
     super::colliders::refresh_due(world, a.key.sender, true);
     super::bot_colliders::add(world, a.key.sender);
-    let key = Key { sender: a.key.sender, method: "BasePlayer.OfflineMetabolism" };
-    let mut h = world.resource_mut::<InvokeHandler>();
-    if let Some(&i) = h.idx.get(&key) {
-        let tick = h.keys[i];
-        h.queue_remove(tick);
-    }
+    cancel_invoke(world, a.key.sender, "BasePlayer.OfflineMetabolism");
 }

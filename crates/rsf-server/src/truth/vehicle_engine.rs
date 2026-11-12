@@ -23,6 +23,12 @@ pub struct EngineFields {
     pub bike_player_damage: Option<(f32, f32)>,
     /// `BaseSubmarine.timeUntilAutoSurface`
     pub auto_surface: f32,
+    /// `BaseSubmarine.reloadTime` (torpedoes).
+    pub reload_time: f32,
+    /// `TrainEngine.engineForce` / `maxSpeed` / `engineSlowedMaxVel`.
+    pub engine_force: f32,
+    pub max_speed: f32,
+    pub slowed_max_vel: f32,
 }
 
 fn f(v: &Value, k: &str, d: f32) -> f32 {
@@ -30,7 +36,7 @@ fn f(v: &Value, k: &str, d: f32) -> f32 {
 }
 
 /// `None` unless the prefab is a `GroundVehicle`, `PlayerHelicopter`, `MotorRowboat`,
-/// `HotAirBalloon`, `BaseSubmarine` or a `VehicleModuleEngine`.
+/// `HotAirBalloon`, `BaseSubmarine`, `TrainEngine` or a `VehicleModuleEngine`.
 pub fn parse(v: &Value, chain: &[String]) -> Option<EngineFields> {
     let is = |t: &str| chain.iter().any(|c| c == t);
     if is("VehicleModuleEngine") {
@@ -63,6 +69,19 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<EngineFields> {
             max_fuel_per_sec: f(v, "maxFuelPerSec", 0.15),
             fuel_powered: true,
             auto_surface: f(v, "timeUntilAutoSurface", 300.0),
+            reload_time: f(v, "reloadTime", 1.5),
+            ..Default::default()
+        });
+    }
+    if is("TrainEngine") {
+        return Some(EngineFields {
+            startup_time: f(v, "engineStartupTime", 1.0),
+            idle_fuel_per_sec: f(v, "idleFuelPerSec", 0.05),
+            max_fuel_per_sec: f(v, "maxFuelPerSec", 0.15),
+            fuel_powered: true,
+            engine_force: f(v, "engineForce", 50000.0),
+            max_speed: f(v, "maxSpeed", 12.0),
+            slowed_max_vel: f(v, "engineSlowedMaxVel", 4.0),
             ..Default::default()
         });
     }
@@ -78,6 +97,6 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<EngineFields> {
         has_bell: v.get("hasBell").and_then(Value::as_bool).unwrap_or(false),
         fuel_powered: v.get("poweredBy").and_then(Value::as_str).is_none_or(|p| p == "Fuel"),
         bike_player_damage: is("Bike").then(|| (f(v, "playerDamageThreshold", 40.0), f(v, "playerDeathThreshold", 75.0))),
-        auto_surface: 0.0,
+        ..Default::default()
     })
 }

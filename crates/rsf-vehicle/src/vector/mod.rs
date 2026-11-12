@@ -3,9 +3,11 @@
 
 mod boat;
 mod build;
+mod observe;
 mod oracle;
 mod storage;
 mod sub;
+mod train;
 
 use std::collections::HashSet;
 
@@ -66,6 +68,14 @@ const KNOWN: &[&str] = &[
     "BaseSubmarine.OnEngineStartFailed",
     "BaseSubmarine.VehicleFixedUpdate",
     "BaseSubmarine.ServerFlagsChanged",
+    "TrainEngine.PlayerServerInput",
+    "TrainEngine.MeetsEngineRequirements",
+    "TrainEngine.VehicleFixedUpdate",
+    "TrainEngine.ServerFlagsChanged",
+    "TrainEngine.CheckForHazards",
+    "TrainEngine.PlayerDismounted",
+    "TrainEngine.LightToggle",
+    "BaseSubmarine.LightToggle",
 ];
 
 /// `engine_items`: truth items.json's engine parts (empty: the storage vectors skip).
@@ -145,6 +155,10 @@ fn run(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
             crate::player_server_input(env, &mut veh, &input_of(v)?, player);
             None
         }
+        (_, "LightToggle") => {
+            crate::light_toggle(env, &mut veh, arg_i64(v, "player")? as u64);
+            None
+        }
         (_, "MeetsEngineRequirements") => crate::meets_engine_requirements(env, &veh).ret(),
         (_, "OnEngineStartFailed") => {
             crate::on_engine_start_failed(env, &veh);
@@ -188,6 +202,15 @@ fn run(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
         }
         ("BaseSubmarine", "VehicleFixedUpdate") => {
             crate::sub::fixed_update(env, &mut veh);
+            None
+        }
+        ("TrainEngine", m @ ("VehicleFixedUpdate" | "ServerFlagsChanged" | "CheckForHazards" | "PlayerDismounted")) => {
+            match m {
+                "VehicleFixedUpdate" => crate::train::fixed_update(env, &mut veh),
+                "CheckForHazards" => crate::train::check_for_hazards(env, &mut veh),
+                "PlayerDismounted" => crate::train::player_dismounted(env, &mut veh),
+                _ => crate::train::on_flags_changed(env, &mut veh, arg_i64(v, "old")? as i32, arg_i64(v, "next")? as i32),
+            }
             None
         }
         ("BaseSubmarine", "ServerFlagsChanged") => {

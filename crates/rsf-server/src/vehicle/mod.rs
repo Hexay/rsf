@@ -14,6 +14,7 @@ pub mod dismount_pos;
 pub mod dpv;
 pub mod engine;
 pub mod fire_projectile;
+pub mod heli_damage;
 pub mod horse_inventory;
 pub mod hurt;
 mod hurt_contents;

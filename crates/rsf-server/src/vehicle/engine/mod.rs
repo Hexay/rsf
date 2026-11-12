@@ -8,6 +8,8 @@ mod dump;
 mod env;
 pub mod scenario;
 pub mod storage;
+mod torpedo;
+pub mod train;
 
 use bevy_ecs::prelude::*;
 use rsf_vehicle::{Kind, Vehicle};
@@ -47,6 +49,8 @@ pub fn server_init(world: &mut World, e: Entity) {
         Kind::Balloon
     } else if info.is("BaseSubmarine") {
         Kind::Submarine
+    } else if info.is("TrainEngine") {
+        Kind::Train
     } else {
         return;
     };
@@ -67,7 +71,13 @@ pub fn server_init(world: &mut World, e: Entity) {
         engine: rsf_vehicle::engine::EngineDef { startup_time: f.startup_time, starting_flag, waterlogged_point: f.waterlogged_point },
         ride: rsf_vehicle::ride::Ride { idle_fuel_per_sec: f.idle_fuel_per_sec, max_fuel_per_sec: f.max_fuel_per_sec, has_bell: f.has_bell, ..Default::default() },
         heli: rsf_vehicle::heli::Heli { fuel_per_sec: f.max_fuel_per_sec, flares: true, last_engine_on_time: now, last_push: now, ..Default::default() },
-        sub: rsf_vehicle::sub::Sub::new(now, f.idle_fuel_per_sec, f.max_fuel_per_sec, f.auto_surface),
+        sub: rsf_vehicle::sub::Sub {
+            reload_time: f.reload_time,
+            torpedo_fired: vanilla_time_zero(world),
+            fail_rpc: vanilla_time_zero(world),
+            ..rsf_vehicle::sub::Sub::new(now, f.idle_fuel_per_sec, f.max_fuel_per_sec, f.auto_surface)
+        },
+        train: train::model(world, e, &f),
         ..Default::default()
     };
     world.entity_mut(e).insert(Engine(v));
@@ -114,6 +124,9 @@ fn with_engine<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut WorldEnv, &m
     if v.kind == Kind::ModularCar {
         v.car.modules = car::modules(world, e);
     }
+    if v.kind == Kind::Train {
+        train::refresh(world, e, &mut v);
+    }
     let r = f(&mut WorldEnv { world, e }, &mut v);
     car::store_modules(world, &v);
     world.get_mut::<Engine>(e)?.0 = v;
@@ -133,10 +146,20 @@ pub fn player_server_input(world: &mut World, player: Entity, seat: Entity) {
     with_engine(world, vehicle, |env, v| rsf_vehicle::player_server_input(env, v, &input, id));
 }
 
+/// port: BaseVehicleSeat.LightToggle — the mounted vehicle's.
+#[crate::probe::hit]
+pub fn light_toggle(world: &mut World, vehicle: Entity, player: Entity) {
+    let Some(id) = world.get::<Networkable>(player).map(|n| n.id.0) else { return };
+    with_engine(world, vehicle, |env, v| rsf_vehicle::light_toggle(env, v, id));
+}
+
 /// port: ModularCar.PlayerDismounted — `driverSeatInputs.Remove(seat)`, `CheckEnableCentralLocking`.
 #[crate::probe::hit]
 pub fn player_dismounted(world: &mut World, seat: Entity) {
     let (Some(vehicle), Some(id)) = (engine_of(world, seat), world.get::<Networkable>(seat).map(|n| n.id.0)) else { return };
+    if world.get::<Engine>(vehicle).is_some_and(|en| en.0.kind == Kind::Train) {
+        return train::player_dismounted(world, vehicle);
+    }
     let Some(mut en) = world.get_mut::<Engine>(vehicle) else { return };
     if en.0.kind == Kind::ModularCar {
         rsf_vehicle::car::seat_dismounted(&mut en.0, id);
@@ -161,7 +184,7 @@ pub fn fixed_update(world: &mut World) {
     due.sort_unstable_by_key(|a| std::cmp::Reverse(a.0));
     let (balloons, mountables): (Vec<_>, Vec<_>) = due.into_iter().partition(|d| d.2 == Kind::Balloon);
     for (_, e, kind) in mountables.into_iter().chain(balloons) {
-        let off = kind.has_controller() && !matches!(kind, Kind::Heli | Kind::Submarine) && world.get::<Engine>(e).is_some_and(|en| rsf_vehicle::engine::state_from(&en.0.engine, flags::get(world, e)) == rsf_vehicle::engine::EngineState::Off);
+        let off = kind.has_controller() && !matches!(kind, Kind::Heli | Kind::Submarine | Kind::Train) &&world.get::<Engine>(e).is_some_and(|en| rsf_vehicle::engine::state_from(&en.0.engine, flags::get(world, e)) == rsf_vehicle::engine::EngineState::Off);
         if off {
             continue;
         }
@@ -171,6 +194,10 @@ pub fn fixed_update(world: &mut World) {
                 Kind::Rowboat | Kind::Rhib => return rsf_vehicle::boat::fixed_update(env, v),
                 Kind::Balloon => return rsf_vehicle::boat::balloon_fixed_update(env, v),
                 Kind::Submarine => return rsf_vehicle::sub::fixed_update(env, v),
+                Kind::Train => {
+                    rsf_vehicle::train::fixed_update(env, v);
+                    return rsf_vehicle::complete_train::reset_update_tick(v);
+                }
                 Kind::ModularCar => {}
                 _ => return rsf_vehicle::ride::fixed_update(env, v),
             }
@@ -191,6 +218,7 @@ pub fn driving_inputs(world: &mut World, e: Entity) -> Option<([f32; 3], bool)> 
     let env = &mut WorldEnv { world, e };
     Some(match v.kind {
         Kind::ModularCar => ([car::get_throttle_input(env, &v), car::get_brake_input(env, &v), car::get_steer_input(env, &v)], car::get_handbrake_input(env, &v)),
+        Kind::Train => ([0.0; 3], false),
         _ => ([rsf_vehicle::ride::throttle_input(&v), v.ride.brake, v.ride.steer], false),
     })
 }

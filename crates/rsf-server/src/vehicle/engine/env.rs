@@ -7,6 +7,7 @@ use rsf_vehicle::env::Env;
 
 use crate::base::flags;
 use crate::entity::invoke::{self, Invoke};
+use crate::entity::net_cached::with_query;
 use crate::entity::player::Player;
 use crate::entity::{NetId, NetIndex, Networkable};
 use crate::loot::LootInventory;
@@ -37,8 +38,7 @@ impl WorldEnv<'_> {
 
     /// `FlagsUpdateScope.Dispose`: on a change `OnFlagsChanged`, then a snapshot (`full`) or an
     /// `EntityFlags` message.
-    fn flags_scope(&mut self, v: &mut Vehicle, on: i32, off: i32, full: bool) {
-        let old = flags::get(self.world, self.e);
+    fn scope(&mut self, v: &mut Vehicle, old: i32, on: i32, off: i32, full: bool) {
         for bit in (0..32).map(|b| 1i32 << b) {
             if on & bit != 0 {
                 flags::set_local(self.world, self.e, bit, true);
@@ -97,23 +97,57 @@ impl Env for WorldEnv<'_> {
     }
 
     fn set_flags(&mut self, v: &mut Vehicle, on: i32, off: i32) {
-        self.flags_scope(v, on, off, true);
+        let old = flags::get(self.world, self.e);
+        self.scope(v, old, on, off, true);
     }
 
     fn set_flags_only(&mut self, v: &mut Vehicle, on: i32, off: i32) {
-        self.flags_scope(v, on, off, false);
+        let old = flags::get(self.world, self.e);
+        self.scope(v, old, on, off, false);
+    }
+
+    fn flags_scope(&mut self, v: &mut Vehicle, old: i32, on: i32, off: i32) {
+        self.scope(v, old, on, off, true);
     }
 
     fn invoke(&mut self, _ent: u64, method: &'static str, delay: f32) {
+        if method == rsf_vehicle::train::CHECK_FOR_HAZARDS {
+            return super::train::schedule_hazards(self.world, self.e, true);
+        }
         if let Some(k) = Self::invoke_of(method) {
             invoke::schedule(self.world, self.e, k, delay);
         }
     }
 
     fn cancel_invoke(&mut self, _ent: u64, method: &'static str) {
+        if method == rsf_vehicle::train::CHECK_FOR_HAZARDS {
+            return super::train::schedule_hazards(self.world, self.e, false);
+        }
         if let Some(k) = Self::invoke_of(method) {
             invoke::cancel(self.world, self.e, k);
         }
+    }
+
+    fn client_rpc_sbyte(&mut self, _ent: u64, name: &'static str, arg: i8) {
+        let id = self.world.resource::<StringPool>().get(name);
+        crate::entity::rpc::rpc_to_group(self.world, self.e, id, vec![arg as u8]);
+    }
+
+    /// The world check's pinned speed, else the body's (a replay's track): the truth dump has no
+    /// rigid body mass to integrate with.
+    fn pinned_track_speed(&mut self, _ent: u64) -> Option<f32> {
+        Some(super::dump::pinned_depth(self.world, self.e).unwrap_or_else(|| crate::vehicle::hurt::speed(self.world, self.e)))
+    }
+
+    /// `AnyMounted`, or a player parented to the car (its platform `TriggerParent`).
+    fn any_players_on_train(&mut self, ent: u64) -> bool {
+        let e = self.e;
+        self.any_mounted(ent) || with_query::<&Player, (), _>(self.world, |q, w| q.iter(w).any(|p| p.parent.is_some_and(|x| x.entity == e)))
+    }
+
+    /// The world check's pinned `Reserved6`; else none (the spline walk is not ported).
+    fn train_hazard(&mut self, _ent: u64, _max_dist: f32, _track_speed: f32) -> bool {
+        super::dump::pinned_flags(self.world, self.e).is_some_and(|f| f & flags::RESERVED6 != 0)
     }
 
     fn client_rpc(&mut self, _ent: u64, name: &'static str, arg: Option<bool>) {
@@ -175,11 +209,12 @@ impl Env for WorldEnv<'_> {
         super::dump::pinned_depth(self.world, self.e).unwrap_or_else(|| -crate::entity::bounds::world_frame(self.world, self.e).0.y)
     }
 
-    /// The torpedo storage only takes torpedoes: any item is ammo.
+    /// The torpedo storage only takes torpedoes: any listed item is ammo (`HasAmmo` ignores the
+    /// amount: a used-up one counts until DoRemoves).
     fn torpedo_ammo(&mut self, _ent: u64) -> Option<bool> {
         let info = crate::vehicle::prefab(self.world, self.e)?.clone();
         let s = crate::vehicle::loot::child_storage(self.world, &info, self.e, "torpedoStoragePrefab")?;
-        Some(self.world.get::<LootInventory>(s).is_some_and(|c| c.0.items.iter().any(|i| i.amount > 0)))
+        Some(self.world.get::<LootInventory>(s).is_some_and(|c| !c.0.items.is_empty()))
     }
 
     /// The world check's pinned `Reserved9` (buoyancy is physics); else as it is.
@@ -199,6 +234,24 @@ impl Env for WorldEnv<'_> {
     fn try_fire_flare(&mut self, _ent: u64) -> bool {
         let storage = super::car::children(self.world, self.e, "StorageContainer").into_iter().find(|&s| crate::vehicle::prefab(self.world, s).is_some_and(|i| i.path.contains("flare")));
         storage.and_then(|s| self.world.get::<LootInventory>(s)).is_some_and(|c| !c.0.items.is_empty())
+    }
+
+    fn driver(&mut self, _ent: u64) -> Option<u64> {
+        let seats = super::car::seats(self.world, self.e);
+        let seat = seats.into_iter().find(|&s| super::car::is_driver_seat(self.world, s))?;
+        let p = crate::vehicle::mount::mounted_on(self.world, seat)?;
+        Some(self.world.get::<Networkable>(p)?.id.0)
+    }
+
+    fn fire_torpedo(&mut self, _ent: u64, driver: u64, min_speed: f32) -> bool {
+        let d = self.ent(driver);
+        super::torpedo::try_fire(self.world, self.e, d, min_speed)
+    }
+
+    fn mark_hostile(&mut self, player: u64) {
+        if let Some(p) = self.ent(player) {
+            crate::combat::state::mark_hostile_for(self.world, p, 60.0);
+        }
     }
 
     fn client_rpc_player(&mut self, _ent: u64, name: &'static str, player: u64) {

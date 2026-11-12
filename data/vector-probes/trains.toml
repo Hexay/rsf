@@ -1,0 +1,131 @@
+# Vector probes for train engines (docs/net/PROBES.md § Vectors; docs/server/VEHICLES.md § Trains):
+# TrainEngine driver input (throttle notches, horn, track selection), fixed step (the CompleteTrain
+# tick, engine check, fuel burn, sync vars, lights), flags hook, hazard check, engine requirements.
+# Graph: the engine, its children (seat, fuel storage). Leaves: the CompleteTrain physics side
+# (sleep, collision triggers, unloader, the spline move), the hazard walk, HasDriver/IsDriver.
+# data/scenarios/trains.txt drives it. Run:
+# SYSTEM=trains FRAMES=2400 TAP_BIN=out/tap-bin/veh9 RSF_DET_RANDLOG=1 VEC_OUT=out/vectors/trains-vec
+# SERVER_DIR=/srv/agents/work/rust-builds/26139947-veh9 PORT=29760 tools/locked.sh vanilla sh tools/vectors-run.sh
+
+[[probe]]
+fn = "TrainEngine.VehicleFixedUpdate"
+state = ["flags", "prefabID", "IsDestroyed", "parentEntity.uid", "children", "lifestate", "_health", "_maxHealth",
+  "healthFraction", "engineController.FuelSystem.pendingFuel", "engineController.FuelSystem.nextFuelCheckTime",
+  "engineController.FuelSystem.cachedHasFuel", "engineController.FuelSystem.fuelStorageInstance.uid",
+  "engineController.engineStartupTime", "engineController.engineStartingFlag",
+  "engineController.waterloggedPoint.position", "inventory.itemList.*.amount", "inventory.itemList.*.info.itemid",
+  "inventory.itemList.*.info.stackable", "inventory.itemList.*.position", "allowedItem.itemid",
+  "allowedItem.stackable", "CurThrottleSetting", "buttonHoldTime", "localTrackSelection", "idleFuelPerSec",
+  "maxFuelPerSec", "engineForce", "maxSpeed", "engineSlowedMaxVel", "rigidBody.mass", "rigidBody.linearDamping",
+  "transform.localEulerAngles", "completeTrain.trackSpeed", "completeTrain.prevTrackSpeed",
+  "completeTrain.lastMovingTime", "completeTrain.TotalForces", "completeTrain.TotalMass",
+  "completeTrain.ranUpdateTick", "completeTrain.LinedUpToUnload", "completeTrain.NumTrainCars",
+  "__sync_FuelAmountSync", "__sync_NumConnectedCarsSync", "__sync_LinedUpToUnloadSync",
+  "mountPoints.*.isDriver", "mountPoints.*.mountable", "mounted.uid", "_mounted"]
+graph = ["children", "parentEntity.uid", "engineController.FuelSystem.fuelStorageInstance.uid", "fuelStorageInstance.uid",
+  "mounted.uid"]
+statics = ["UnityEngine.Time.fixedDeltaTime"]
+clock = true
+rng = true
+invokes = true
+cap = 10
+
+[[probe]]
+fn = "TrainEngine.PlayerServerInput"
+like = "TrainEngine.VehicleFixedUpdate"
+watch = ["inputState.current.buttons", "inputState.previous.buttons", "inputState.current.mouseDelta"]
+cap = 20
+
+[[probe]]
+fn = "TrainEngine.ServerFlagsChanged"
+like = "TrainEngine.VehicleFixedUpdate"
+cap = 100
+
+[[probe]]
+fn = "TrainEngine.CheckForHazards"
+like = "TrainEngine.VehicleFixedUpdate"
+cap = 10
+
+[[probe]]
+fn = "TrainEngine.MeetsEngineRequirements"
+like = "TrainEngine.VehicleFixedUpdate"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "TrainEngine.PlayerDismounted"
+like = "TrainEngine.VehicleFixedUpdate"
+cap = 10
+
+[[probe]]
+fn = "EntityFuelSystem.HasFuel"
+like = "TrainEngine.VehicleFixedUpdate"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "EntityFuelSystem.TryUseFuel"
+like = "TrainEngine.VehicleFixedUpdate"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "CompleteTrain.IsAllAsleep"
+ret = true
+cap = 0
+
+[[probe]]
+fn = "CompleteTrain.HasAnyCollisions"
+ret = true
+cap = 0
+
+[[probe]]
+fn = "CompleteTrain.ApplyCollisionsToTrackSpeed"
+ret = true
+cap = 0
+
+[[probe]]
+fn = "CompleteTrain.CheckLinedUpToUnload"
+args = []
+ret = true
+cap = 0
+
+[[probe]]
+fn = "CompleteTrain.AnyPlayersOnTrain"
+ret = true
+cap = 0
+
+[[probe]]
+fn = "TrainCar.FrontTrainCarTick"
+cap = 0
+
+[[probe]]
+fn = "TrainTrackSpline.HasValidHazardWithin"
+args = []
+ret = true
+cap = 0
+
+[[probe]]
+fn = "TrainEngine.LightToggle"
+like = "TrainEngine.VehicleFixedUpdate"
+cap = 10
+
+[[probe]]
+fn = "EntityFuelSystem.GetFuelAmount"
+ret = true
+cap = 0
+
+[[probe]]
+fn = "BaseVehicle.DetermineIfStationary"
+ret = true
+cap = 0
+
+[[probe]]
+fn = "BaseVehicle.HasDriver"
+ret = true
+cap = 0
+
+[[probe]]
+fn = "BaseVehicle.IsDriver"
+ret = true
+cap = 0

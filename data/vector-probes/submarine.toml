@@ -1,9 +1,10 @@
 # Vector probes for submarines (docs/net/PROBES.md § Vectors; docs/server/VEHICLES.md § Engines and fuel):
 # BaseSubmarine driver input, fixed step (oxygen, engine check, fuel burn, light/torpedo flags),
 # the lights on with the engine, engine requirements. Graph: the sub, its children (seat, fuel and
-# torpedo storages). Leaves: HasDriver/IsDriver, DetermineIfStationary (the body asleep).
+# torpedo storages), the torpedo fire and the light toggle. Leaves: HasDriver/IsDriver,
+# DetermineIfStationary (the body asleep), InSafeZone, TryFireProjectile (the launch), GetSpeed.
 # data/scenarios/submarine.txt drives it. Run:
-# SYSTEM=submarine FRAMES=3200 TAP_BIN=out/tap-bin/veh8 RSF_DET_RANDLOG=1 VEC_OUT=out/vectors/submarine-vec
+# SYSTEM=submarine FRAMES=3200 TAP_BIN=out/tap-bin/veh9RSF_DET_RANDLOG=1 VEC_OUT=out/vectors/submarine-vec
 # tools/locked.sh vanilla sh tools/vectors-run.sh.
 
 [[probe]]
@@ -16,7 +17,8 @@ state = ["flags", "prefabID", "IsDestroyed", "parentEntity.uid", "children", "li
   "inventory.itemList.*.info.stackable", "inventory.itemList.*.position", "allowedItem.itemid",
   "allowedItem.stackable", "_throttle", "_upDown", "_rudder", "_oxygen", "curSubDepthY", "timeSinceLastUsed",
   "primaryFireInput", "prevPrimaryFireInput", "idleFuelPerSec", "maxFuelPerSec", "timeUntilAutoSurface",
-  "torpedoStorageInstance.uid", "mountPoints.*.isDriver", "mountPoints.*.mountable", "mounted.uid", "_mounted"]
+  "torpedoStorageInstance.uid", "timeSinceTorpedoFired", "timeSinceFailRPCSent", "reloadTime",
+  "mountPoints.*.isDriver", "mountPoints.*.mountable", "mounted.uid", "_mounted"]
 graph = ["children", "parentEntity.uid", "engineController.FuelSystem.fuelStorageInstance.uid", "fuelStorageInstance.uid",
   "torpedoStorageInstance.uid", "mounted.uid"]
 statics = ["UnityEngine.Time.fixedDeltaTime"]
@@ -58,6 +60,26 @@ fn = "EntityFuelSystem.TryUseFuel"
 like = "BaseSubmarine.VehicleFixedUpdate"
 ret = true
 cap = 20
+
+[[probe]]
+fn = "BaseSubmarine.LightToggle"
+like = "BaseSubmarine.VehicleFixedUpdate"
+cap = 10
+
+[[probe]]
+fn = "BasePlayer.InSafeZone"
+ret = true
+cap = 0
+
+[[probe]]
+fn = "BaseMountable.TryFireProjectile"
+ret = true
+cap = 0
+
+[[probe]]
+fn = "BaseSubmarine.GetSpeed"
+ret = true
+cap = 0
 
 [[probe]]
 fn = "BaseVehicle.DetermineIfStationary"

@@ -4,12 +4,10 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-use rsf_vectors::check::Observed;
-use rsf_vectors::format::f32_val;
 use rsf_vectors::{Trace, Vector};
-use serde_json::{Map, Value};
+use serde_json::Value;
 
-use super::build::{i64_of, module_fields, seat_of_vehicle};
+use super::build::{i64_of, seat_of_vehicle};
 use crate::Vehicle;
 use crate::env::Env;
 use crate::rng::UnityRandom;
@@ -17,13 +15,13 @@ use crate::rng::UnityRandom;
 pub const UNRECORDED: &str = "leaf not recorded: ";
 
 pub struct VehOracle<'a> {
-    v: &'a Vector,
+    pub(super) v: &'a Vector,
     pub trace: Trace,
-    rng: Option<UnityRandom>,
-    inv: BTreeMap<u64, BTreeSet<String>>,
+    pub(super) rng: Option<UnityRandom>,
+    pub(super) inv: BTreeMap<u64, BTreeSet<String>>,
     /// Tank id → slot amounts (and `MaxStackable` of slot 0), changed by `UseItem`.
-    tanks: BTreeMap<u64, (Vec<i64>, i32)>,
-    used: BTreeSet<u64>,
+    pub(super) tanks: BTreeMap<u64, (Vec<i64>, i32)>,
+    pub(super) used: BTreeSet<u64>,
     /// The vehicles the port ran, reported after.
     pub out: BTreeMap<u64, Vehicle>,
 }
@@ -91,66 +89,6 @@ impl<'a> VehOracle<'a> {
         let (Some(ms), Some(ds)) = (ms, ds) else { return false };
         let taken = |m: &Value| m.as_u64().and_then(|s| self.v.pre.node(s)).and_then(|s| i64_of(s, "_mounted")).is_some_and(|p| p != 0);
         ms.iter().zip(ds).any(|(m, d)| d.as_bool() == Some(true) && taken(m))
-    }
-
-    pub fn observe(self, ret: Option<Value>) -> Observed {
-        let mut o = Observed { ret, calls: self.trace.calls, ..Default::default() };
-        let pre = &self.v.pre;
-        let has = |id: u64, k: &str| pre.node(id).and_then(|n| n.v.get(k)).is_some_and(|x| !x.is_null());
-        for (id, v) in &self.out {
-            let mut m = Map::new();
-            let mut put = |k: &str, x: Value| {
-                if has(*id, k) {
-                    m.insert(k.into(), x);
-                }
-            };
-            put("flags", Value::from(v.flags));
-            for p in ["engineController.FuelSystem.", super::build::BOAT_FUEL] {
-                put(&format!("{p}pendingFuel"), f32_val(v.fuel.pending_fuel));
-                put(&format!("{p}nextFuelCheckTime"), f32_val(v.fuel.next_fuel_check_time));
-                put(&format!("{p}cachedHasFuel"), Value::Bool(v.fuel.cached_has_fuel));
-            }
-            put("lastEngineOnTime", f32_val(v.car.last_engine_on_time));
-            put("lastSetEngineState", Value::from(v.car.last_set_engine_state as i32));
-            put("_steer", f32_val(v.ride.steer));
-            put("_throttle", f32_val(v.ride.throttle));
-            put("_brake", f32_val(v.ride.brake));
-            put("timeSinceLastUsed", f32_val(v.ride.last_used));
-            put("timeSinceBellDing", f32_val(v.ride.bell_ding));
-            let extra = match v.kind {
-                crate::Kind::ModularCar => super::build::seat_inputs_fields(v),
-                crate::Kind::Heli => super::build::heli_fields(v),
-                crate::Kind::Rowboat | crate::Kind::Rhib => super::boat::boat_fields(&v.boat),
-                crate::Kind::Submarine => super::sub::sub_fields(&v.sub),
-                _ => Vec::new(),
-            };
-            for (k, x) in extra {
-                put(k, x);
-            }
-            o.nodes.insert(*id, m);
-            for md in &v.car.modules {
-                let Some(e) = md.engine else { continue };
-                o.nodes.insert(e.id, module_fields(&e));
-            }
-        }
-        for id in &self.used {
-            if let Some((amounts, _)) = self.tanks.get(id) {
-                let mut m = Map::new();
-                m.insert("inventory.itemList.*.amount".into(), Value::from(amounts.clone()));
-                // a used-up item leaves its slot at once (`Remove` → position -1)
-                let pos = pre.node(*id).and_then(|n| n.v.get("inventory.itemList.*.position")).and_then(Value::as_array);
-                if let Some(pos) = pos.filter(|_| amounts.first() == Some(&0)) {
-                    let p: Vec<i64> = pos.iter().filter_map(Value::as_i64).map(|p| if p == 0 { -1 } else { p }).collect();
-                    m.insert("inventory.itemList.*.position".into(), Value::from(p));
-                }
-                o.nodes.insert(*id, m);
-            }
-        }
-        for (id, names) in self.inv {
-            o.inv.insert(id, names.into_iter().collect());
-        }
-        o.rng = self.rng.map(|r| r.s.map(i64::from));
-        o
     }
 }
 
@@ -289,6 +227,70 @@ impl Env for VehOracle<'_> {
     }
 
     fn client_rpc_player(&mut self, _ent: u64, _name: &'static str, _player: u64) {}
+
+    /// The driving player in the graph; a taken driver seat whose player is not: id 0.
+    fn driver(&mut self, ent: u64) -> Option<u64> {
+        let drives = |p: &rsf_vectors::Node| p.id.filter(|&id| self.seat(id).is_some_and(|(_, d)| d) && seat_of_vehicle(self.v, id, ent));
+        self.v.pre.nodes.iter().filter(|p| p.ty == "BasePlayer").find_map(drives).or_else(|| self.driver_seat_taken(ent).then_some(0))
+    }
+
+    fn in_safe_zone(&mut self, _player: u64) -> bool {
+        self.leaf_bool("BasePlayer.InSafeZone")
+    }
+
+    /// A launch draws the torpedo's aim (`GetWithInaccuracy`) and fuse (`GetRandomTimerTime`) and
+    /// uses one of the storage's last loaded torpedo (`FindAmmo` order).
+    fn fire_torpedo(&mut self, ent: u64, _driver: u64, _min_speed: f32) -> bool {
+        let fired = self.leaf_bool("BaseMountable.TryFireProjectile");
+        let storage = self.v.pre.node(ent).and_then(|n| n.v.get("torpedoStorageInstance.uid")).and_then(Value::as_u64);
+        if let Some(s) = storage.filter(|_| fired) {
+            (self.random_range(0.0, 1.0), self.random_range(0.0, 1.0));
+            self.used.insert(s);
+            if let Some(a) = self.tank(s).and_then(|(a, _)| a.iter_mut().rev().find(|a| **a > 0)) {
+                *a -= 1;
+            }
+        }
+        fired
+    }
+
+    fn flags_scope(&mut self, v: &mut Vehicle, old: i32, on: i32, off: i32) {
+        v.flags = (v.flags | on) & !off;
+        if v.flags != old {
+            let next = v.flags;
+            crate::on_flags_changed(self, v, old, next);
+        }
+    }
+
+    fn pitch(&mut self, ent: u64) -> f32 {
+        super::train::pitch(self.v, ent).unwrap_or_else(|| unrecorded("transform.localEulerAngles"))
+    }
+
+    fn train_asleep(&mut self, _ent: u64) -> Option<bool> {
+        Some(self.leaf_bool("CompleteTrain.IsAllAsleep"))
+    }
+
+    fn train_colliding(&mut self, _ent: u64) -> bool {
+        self.leaf_bool("CompleteTrain.HasAnyCollisions")
+    }
+
+    fn train_collisions(&mut self, _ent: u64, _track_speed: f32) -> f32 {
+        let f = "CompleteTrain.ApplyCollisionsToTrackSpeed";
+        self.recorded(f).and_then(|x| rsf_vectors::format::f32_of(&x)).unwrap_or_else(|| unrecorded(f))
+    }
+
+    fn train_lined_up(&mut self, _ent: u64) -> i32 {
+        let f = "CompleteTrain.CheckLinedUpToUnload";
+        self.recorded(f).and_then(|x| x.as_i64()).map_or_else(|| unrecorded(f), |x| x as i32)
+    }
+
+    /// Nested in a recorded `MeetsEngineRequirements` it is not recorded: the graph's riders.
+    fn any_players_on_train(&mut self, ent: u64) -> bool {
+        self.recorded("CompleteTrain.AnyPlayersOnTrain").and_then(|x| x.as_bool()).unwrap_or_else(|| self.any_mounted(ent))
+    }
+
+    fn train_hazard(&mut self, _ent: u64, _max_dist: f32, _track_speed: f32) -> bool {
+        self.leaf_bool("TrainTrackSpline.HasValidHazardWithin")
+    }
 }
 
 impl VehOracle<'_> {

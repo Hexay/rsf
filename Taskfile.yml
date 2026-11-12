@@ -196,6 +196,10 @@ tasks:
     desc: 'Submarine world check: data/scenarios/submarine.txt on ours vs vanilla''s out/vectors/submarine run (docs/server/VEHICLES.md § World check)'
     cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/submarine/server.log cargo test -q -j 4 -p rsf-server --profile sim --lib vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
+  trains:world:
+    desc: 'Trains world check: data/scenarios/trains.txt on ours vs vanilla''s out/vectors/trains run (docs/server/VEHICLES.md § World check)'
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/trains/server.log cargo test -q -j 4 -p rsf-server --profile sim --lib vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+
   capcheck:real:
     desc: capcheck both real-client captures (vanilla and ours)
     cmds:

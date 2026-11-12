@@ -7,9 +7,10 @@
 # one (es2, the newest EngineStorage), starts, then its module (em2) is shot twice (part wear,
 # OnModuleDamaged). h1 a minicopter: a FORWARD press starts it (5 s), DUCK holds it on the ground
 # (ground control), a flare press with no flares fails, the pilot leaves: no input for 1 s stops it.
-# rb the save's rowboat (idle: steering drift, flags, fuel checks).
+# rb the save's rowboat (idle: steering drift, flags, fuel checks). h2 a minicopter dropped from
+# 25 m: its landing's `DelayedImpactDamage` (the impact sum is physics: replayed from ClockTap).
 # `rsf.dumpveh` every frame: the world check (`task vehicles:world`).
-# Capture: SYSTEM=vehicles FRAMES=3200 TAP_BIN=out/tap-bin/veh RSF_DET_RANDLOG=1 RSF_PROBE_MAX_MB=3000 tools/locked.sh vanilla sh tools/vectors-run.sh
+# Capture: SYSTEM=vehicles FRAMES=3200 TAP_BIN=out/tap-bin/veh9 RSF_DET_RANDLOG=1 RSF_PROBE_MAX_MB=3000 tools/locked.sh vanilla sh tools/vectors-run.sh
 1 ai.think false
 32 rsf.spawn c1 assets/content/vehicles/modularcar/admin_prefabs/2_modules/car_2mod_01.prefab -50 -40
 32 rsf.spawn c2 assets/content/vehicles/modularcar/2module_car_spawned.entity.prefab -36 -40
@@ -93,3 +94,4 @@
 300-301/1 rsf.input pl6 DUCK|FIRE_SECONDARY
 302-599/1 rsf.input pl6 DUCK 3
 600 rsf.call pl6 EnsureDismounted
+2800 rsf.spawn h2 assets/content/vehicles/minicopter/minicopter.entity.prefab 30 -40 0 25
