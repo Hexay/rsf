@@ -1,4 +1,4 @@
-# Gen2 AI decision layer (`crates/rsf-ai`, `crates/rsf-nav`)
+# AI decision layers: Gen2 (`crates/rsf-ai`, `crates/rsf-nav`), Gen1 NPCs (`crates/rsf-npc`)
 
 Port of vanilla's `Rust.Ai.Gen2` brains (build 26139947), engine-free, checked against vanilla's own
 runs. The server runs it for live animals behind `+rsf.ai` (§ Server); replays pin animals
@@ -131,6 +131,36 @@ Pin drop: regress entries with `live_animals = true` run `+rsf.ai.live 1`; only 
   capture: `data/vector-probes/ai-states.toml` → `ai-prefab-states` (research/ai-handover.md).
 - `rsf.ai.live`: an animal spawned inside the window drops its pins when its brain attaches
   (`puppet::release`).
+
+## Gen1 NPC brains (`crates/rsf-npc`)
+
+Port of `BaseAIBrain` with `UseAIDesign` (HumanNPC: scientists, tunnel/underwater dwellers, bandit
+guards; ScarecrowNPC next). Recon: `research/ai/human-brain-map.md` (think loop, designs, events,
+senses, Random sites), `research/ai/human-nav-weapons.md` (navigator, aim/fire, doors, zones).
+Replays still puppet NPCs (docs/server/NPCS.md); no server wiring yet (research/npc-handover.md).
+
+| Piece | Where |
+|---|---|
+| `AIDesign` from the install's `cfg/ai/<Filename>` (rsf-proto codec), containers in file order | `design.rs` (`tests/designs.rs`: all 34 decode) |
+| `BaseAIEvent` + all 27 subclasses (rates, Reset draws, Execute) | `event.rs`, `event_input.rs` |
+| `AIEvents.Tick` (And blocks, first passing trigger wins), `AIMemory` banks | `events.rs`, `memory.rs` |
+| `Think`, `SwitchToState` (both overloads, `OnStateChanged` → Relaxed), aggression timer, blinding | `brain.rs` |
+| ScientistBrain states (Chase, Combat, CombatStationary, Cover, TakeCover, Roam, Dismounted, MoveToVector3, Blinded, KillSelf, MountAPC) + base FollowPath / MoveTowards / NavigateHome / Mounted | `scientist.rs`, `scientist_move.rs`, `base_states.rs` |
+
+The engine is two traits: `host::Host` (clock, Random, entity facts, senses, `IAIAttack`) and
+`nav::Nav` (`BaseNavigator`, `HumanPathFinder`, `AIInformationZone` points, HumanNPC actions).
+
+**Oracle** (`cargo test -p rsf-npc --test vectors -- --nocapture`, in `task vectors`;
+`RSF_NPC_VECTORS=<dir>` another capture, `RSF_NPC_ALL=1` every failure): `HumanNPC.ServerThink`
+vectors (`data/vector-probes/npc.toml`, scenario `data/scenarios/npc.txt`, `SYSTEM=npc
+tools/vectors-run.sh`) carry the brain's fields on the NPC's node (`Brain.…`); every engine leaf is
+answered from the recorded callees, whose own `rng` the port resumes from (rsf-vectors `Call.rng`).
+Gotchas: `AIMemoryBank.Set` / `TimeSinceThreat` read the wall clock (tap `rrt`), so which slots get
+stamped is checked, not the stamp; after a switch the entered state's fields its entry does not
+write and its events' `ShouldExecute` are leftovers of its last activation (copied from vanilla's
+post). AI scene objects travel as `{iid, pos, r, wait}` (tap `ProbeValue`).
+Checked in: 201/201 thinks (Idle, Roam, TakeCover, FollowPath on scientists, tunnel and underwater
+dwellers); no Combat/Chase/Cover yet (no target passed GetBestTarget). Next: research/npc-handover.md.
 
 ## Next
 

@@ -21,7 +21,8 @@ and `Combat`, never `Player` (no connection, tick, AntiHack or metabolism).
 | Gunshots the AI fired (`BaseProjectile.ServerUse`): vanilla's aim, seed, damage scale and accepted hits (entity + point, from each hit's `IsVisible(eyes, point, 300)` probe: our trace met vehicles and mounted players vanilla's did not, hunt-15 s35/s40); `CalculateDamage` × scale, `OnAttacked` + `ServerProjectileHit` on non-players, the Flesh impact on players and NPCs (normal from our collider on that ray; players' damage stays `npc_hits`'), then the forced projectile effect (scale 2, `distanceOverride`). Hits delayed past 0.2 s of flight land at the shot | pinned: `npc::shots` (`npc_shots`) |
 | Movement, look, flags, model state, held item, AI signals (`Signal.Attack` swings), strikes on players | pinned: `animal::puppet` (`npcs`), `combat::npc_hits` |
 
-Not ported: AI (brains, navigation, senses, target choice), worn-item condition loss (the
+Not wired: AI (the decision layer is ported engine-free in `crates/rsf-npc`, docs/server/AI.md §
+Gen1 NPC brains; senses, navigation, weapons and the server host are not), worn-item condition loss (the
 snapshots carry vanilla's wear: `snaps`), `HumanNPC` mounting, the NPC's own `Hurt` →
 `Senses.Memory`.
 

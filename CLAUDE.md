@@ -37,7 +37,7 @@ parity first. Direction, decisions and Phase 0 findings: `research/00-SYNTHESIS.
   `rsf.pins` `animals`): `docs/server/ANIMALS.md`; brain port (`crates/rsf-ai` FSMs,
   `crates/rsf-nav` over vanilla's libRustNative): `docs/server/AI.md`. Player-type NPCs (`npc/`: scarecrows,
   scientists, shopkeepers; damage, corpse; no AI — replays puppet them, `rsf.pins` `npcs`):
-  `docs/server/NPCS.md`. Vehicles and siege weapons (`vehicle/`: update
+  `docs/server/NPCS.md`; Gen1 brain port (`crates/rsf-npc`, not wired): AI.md § Gen1 NPC brains. Vehicles and siege weapons (`vehicle/`: update
   RPCs, mounting, loot RPCs, hurt triggers, siege pull/reload/door, siege guns; replays pin rigid-body poses, collisions, mount
   decisions, helicopter deaths; anchors/triggers = truth components.json): `docs/server/VEHICLES.md`.
   Scheduled events (`events/`: EventSchedule, airdrop plane/signal/drop; truth events.json;
