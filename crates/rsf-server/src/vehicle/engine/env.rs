@@ -224,10 +224,12 @@ impl Env for WorldEnv<'_> {
             || super::car::seats(self.world, self.e).into_iter().any(|s| crate::vehicle::mount::mounted_on(self.world, s).is_some())
     }
 
-    /// The world check's pinned `Reserved6` (a DPV's `IsSleeping() && !AnyMounted()`); else asleep
-    /// (no body).
+    /// The world check's pinned `Reserved6` (a DPV's `IsSleeping() && !AnyMounted()`); else the flag
+    /// as it is: no body, and vanilla's stays awake from spawn and after a dismount for a while
+    /// (hunt-7 s26: 50 s, vehicles2: ~170 dumps).
     fn body_asleep(&mut self, _ent: u64) -> bool {
-        super::dump::pinned_flags(self.world, self.e).is_none_or(|f| f & flags::RESERVED6 != 0)
+        super::dump::pinned_flags(self.world, self.e)
+            .map_or_else(|| flags::has(self.world, self.e, flags::RESERVED6), |f| f & flags::RESERVED6 != 0)
     }
 
     fn client_rpc_fuel(&mut self, _ent: u64, amount: u16, ticks: u8) {
