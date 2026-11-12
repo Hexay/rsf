@@ -22,6 +22,10 @@ pub enum Invoke {
     UseFuel,
     /// `FlameThrower.FlameTick` (repeating every 0.15 s)
     FlameTick,
+    /// `Chainsaw.EngineTick` / `AttackTick` (repeating every second), `DisableHitEffects`
+    ChainsawEngineTick,
+    ChainsawAttackTick,
+    ChainsawDisableHitEffects,
     /// `BaseLiquidVessel.FillCheck` (repeating every 0.3 s while filling)
     FillCheck,
     /// `LiquidWeapon.FireTick` (repeating every `FireRate` while firing)
@@ -71,7 +75,7 @@ impl Invoke {
     /// Run in `InvokeHandler.LateUpdate`'s slot (`schedule::invokes::run_late_invokes`), after the
     /// frame's Update work, as vanilla's are; the rest still run early in the frame.
     pub fn late(self) -> bool {
-        matches!(self, Self::FinishStartingEngine)
+        matches!(self, Self::FinishStartingEngine | Self::CheckInvalidBoat | Self::BoatActualDeath)
     }
 }
 

@@ -225,6 +225,7 @@ fn heli(n: &Node) -> Result<crate::heli::Heli, String> {
         failed_flare_rpc: f32_of(n, "timeSinceFailedFlareRPC").unwrap_or(0.0),
         cache_grounded: bool_of(n, "cacheGrounded").unwrap_or(false),
         last_push: f("timeSinceLastPush")?,
+        wheels_asleep: false,
     })
 }
 

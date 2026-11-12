@@ -76,7 +76,13 @@ vanilla's `note.inv` for that same action holds exactly 1 of the item (`gather::
 crack sounds, birds (`SeedRandom`), `TreeFall` + kill 2.5 s later. `OreResourceEntity`: the
 hotspot minigame (first hit counts as a hotspot hit, the next spot on the same ray 0.25 s later,
 then turned sideways; hits within 1.5 × 0.15 m chain ×1.5…×3), `PlayBonusLevelSound`,
-`bonus_fail`; `StagedResourceEntity` stages networked with health. Combat entities
+`bonus_fail`; `StagedResourceEntity` stages networked with health. Hotspot-bypass tools
+(`ResourceGatherItemConfig`: chainsaw on trees ×≤1.667, jackhammer on ore ×≤1.4, and their
+redirects; `truth::gather_items`, `gather::bypass`): every gathering hit is a bonus hit — trees
+send `HotspotHit` at the hit point and spawn no marker, ores chain `bonusesKilled`. Yield
+modifiers (`gather::yield_bonus`, `modifiers`): `CalculateGatherBonus` adds the gatherer's
+`Wood_Yield` / `Ore_Yield` / `Harvesting` share (fractions carried per type) to each give and
+finish bonus; no softcore `gather_rate`. Combat entities
 (`combat/hurt.rs`): protection, `HitNotify`, `Client_SetJustAttacked`, death; loot containers
 drop their contents (`DropUtil.DropItems`) and gib.
 

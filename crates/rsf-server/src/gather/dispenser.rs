@@ -133,7 +133,7 @@ impl Dispenser {
     }
 
     /// port: ResourceDispenser.AssignFinishBonus (amounts) — `ceil((int)amount × clamp01(f))` of
-    /// each bonus item; no gather-yield modifiers or softcore rate.
+    /// each bonus item; the caller adds the yield bonus (`yield_bonus`); no softcore rate.
     #[crate::probe::hit]
     pub fn finish_bonus(&self, fraction: f32) -> Vec<(i32, i32)> {
         let fraction = if self.force_full_finish_bonus {
@@ -154,9 +154,9 @@ impl Dispenser {
     }
 }
 
-/// port: ResourceDispenser.GiveResourceFromItem — the amount given (before modifier bonuses and
-/// the softcore gather rate, neither of which applies here), or `None`. `coin`: the pinned
-/// outcome of the `f < 1` roll.
+/// port: ResourceDispenser.GiveResourceFromItem — the amount given before the yield bonus (the
+/// caller's, `yield_bonus`; no softcore gather rate), or `None`. `coin`: the pinned outcome of
+/// the `f < 1` roll.
 #[allow(clippy::too_many_arguments)]
 #[crate::probe::hit]
 fn give_from_item(

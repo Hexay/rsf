@@ -6,9 +6,21 @@ using UnityEngine;
 
 namespace Rsf.Truth
 {
-    /// <summary>protection.json, damagetypes.json, loot.json and spawns.json.</summary>
+    /// <summary>protection.json, damagetypes.json, loot.json, spawns.json and terrain.json.</summary>
     internal static class WorldDataDump
     {
+        /// <summary>terrain.json: the splats' PhysicMaterial names (TerrainPhysics.GetMaterial →
+        /// <c>materials[GetSplatMaxIndex]</c>, as VehicleTerrainHandler reads them: GetNameLower).</summary>
+        public static void Terrain(Out o)
+        {
+            var mats = TerrainMeta.Config != null ? TerrainMeta.Config.GetPhysicMaterials() : new PhysicsMaterial[0];
+            var names = mats.Select(m => (object)(m == null ? null : m.GetNameLower())).ToList();
+            var root = Out.Obj();
+            root["splatMaterials"] = names;
+            root["waterMaterial"] = TerrainMeta.Config != null && TerrainMeta.Config.WaterMaterial != null ? TerrainMeta.Config.WaterMaterial.GetNameLower() : null;
+            o.Write("terrain.json", root, names.Count);
+        }
+
         public static void DamageTypes(Out o)
         {
             var list = Enum.GetValues(typeof(DamageType)).Cast<DamageType>()

@@ -45,6 +45,16 @@ fn run(world: &mut World, late: bool) {
             Invoke::StopMainTrigger => crate::autoturret::spin::stop_main_trigger(world, e),
             Invoke::DelayedHits => crate::autoturret::run_delayed_hits(world, e),
             Invoke::FlameTick => crate::weapons::flamethrower::flame_tick(world, e, at),
+            Invoke::ChainsawEngineTick | Invoke::ChainsawAttackTick => {
+                // Rescheduled first: the tick may stop the engine, which cancels it.
+                schedule(world, e, kind, at + 1.0 - world.resource::<SimTime>().seconds());
+                if kind == Invoke::ChainsawEngineTick {
+                    crate::weapons::chainsaw::engine_tick(world, e);
+                } else {
+                    crate::weapons::chainsaw::attack_tick(world, e);
+                }
+            }
+            Invoke::ChainsawDisableHitEffects => crate::weapons::chainsaw::disable_hit_effects(world, e),
             Invoke::UseFuel => {
                 torch::use_fuel(world, e);
                 // InvokeRepeating keeps its own period, not the frame it ran on.

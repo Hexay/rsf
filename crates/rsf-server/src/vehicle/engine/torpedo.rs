@@ -1,5 +1,5 @@
-//! `BaseSubmarine`'s torpedo launch (`rsf_vehicle::sub`'s fire decision asks it). Gap: truth has no
-//! `torpedoFiringPoint` pose, so the sub's origin and forward stand in; a projectile prefab we
+//! `BaseSubmarine`'s torpedo launch (`rsf_vehicle::sub`'s fire decision asks it) from truth's
+//! `torpedoFiringPoint` (a dump without it: the sub's origin and forward); a projectile prefab we
 //! cannot create still counts as fired (the item is used), as vanilla's always is.
 
 use bevy_ecs::prelude::*;
@@ -16,8 +16,11 @@ pub fn try_fire(world: &mut World, sub: Entity, driver: Option<Entity>, min_spee
     let ammo = c.0.items.iter().rev().filter(|i| i.amount > 0).find_map(|i| Some((i.uid, crate::guns::magazine::ammo_def(world, i.itemid)?)));
     let Some((uid, def)) = ammo else { return false };
     let Some(prefab) = world.resource::<crate::truth::Prefabs>().id_of(&def.projectile_object) else { return false };
-    let (pos, q) = crate::entity::bounds::world_frame(world, sub);
-    let dir = q.rotate(rsf_physics::v3(0.0, 0.0, 1.0));
+    let (root, q) = crate::entity::bounds::world_frame(world, sub);
+    let (pos, dir) = match info.components.torpedo_point {
+        Some((p, r)) => (root + q.rotate(p), q.mul_native(r).rotate(rsf_physics::v3(0.0, 0.0, 1.0))),
+        None => (root, q.rotate(rsf_physics::v3(0.0, 0.0, 1.0))),
+    };
     crate::vehicle::fire_projectile::fire_projectile(world, sub, prefab, pos, dir, driver, 1.0, min_speed);
     let Some(mut c) = world.get_mut::<LootInventory>(storage) else { return true };
     let Some(i) = c.0.items.iter().position(|i| i.uid == uid) else { return true };

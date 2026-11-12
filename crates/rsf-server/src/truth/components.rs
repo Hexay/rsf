@@ -11,7 +11,7 @@ use crate::Error;
 use rsf_physics::vanilla::Bounds;
 
 /// `ResourceDispenser.GatherType`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum GatherType {
     Tree = 0,
     Ore = 1,
@@ -50,6 +50,8 @@ pub struct Components {
     pub hurt_triggers: Vec<super::vehicle_parts::HurtTrigger>,
     /// A ground vehicle's `waterloggedPoint` in prefab space (newer dumps only).
     pub waterlogged: Option<rsf_physics::Vec3>,
+    /// A submarine's `torpedoFiringPoint` pose in prefab space (newer dumps only).
+    pub torpedo_point: Option<(rsf_physics::Vec3, rsf_physics::Quat)>,
     /// `TriggerParent`s (newer dumps only).
     pub parent_triggers: Vec<super::parent_triggers::ParentTrigger>,
     /// A BallistaGun's (Cannon, Mortar) named nodes and collider (newer dumps only).
@@ -203,6 +205,7 @@ fn parse_components(list: &[Value]) -> Components {
             "RandomItemDispenser" => out.random_items = Some(random_items(c)),
             "MountPoints" => out.mount = Some(super::vehicle_parts::mount_parts(c)),
             "Waterlogged" => out.waterlogged = super::vehicle_parts::vec3(c.get("position")),
+            "TorpedoFiringPoint" => out.torpedo_point = super::vehicle_parts::pose(c),
             "TriggerHurtNotChild" => out.hurt_triggers.extend(super::vehicle_parts::hurt_trigger(c)),
             "BallistaNodes" => out.ballista = super::ballista_nodes::parse(c),
             t if t.starts_with("TriggerParent") => out.parent_triggers.extend(super::parent_triggers::parse(c)),
@@ -213,8 +216,9 @@ fn parse_components(list: &[Value]) -> Components {
     out
 }
 
-/// Merges components.json into `prefabs`: bounds and components per prefab id.
-pub fn apply(json: &str, prefabs: &mut Prefabs) -> Result<(), Error> {
+/// Merges components.json into `prefabs`: bounds and components per prefab id. Returns its
+/// `resourceGatherItemConfig` (`truth::gather_items`).
+pub fn apply(json: &str, prefabs: &mut Prefabs) -> Result<Option<Value>, Error> {
     let root: Value = serde_json::from_str(json).map_err(|e| format!("components.json: {e}"))?;
     let list = root
         .get("prefabs")
@@ -244,5 +248,5 @@ pub fn apply(json: &str, prefabs: &mut Prefabs) -> Result<(), Error> {
             info.components = parse_components(c);
         }
     }
-    Ok(())
+    Ok(root.get("resourceGatherItemConfig").cloned())
 }

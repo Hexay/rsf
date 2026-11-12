@@ -15,7 +15,10 @@ pub mod debris;
 pub mod fields;
 pub mod fireball;
 pub mod firework;
+pub mod chainsaw;
 pub mod flamethrower;
+pub mod gather_items;
+pub mod modifier_defs;
 pub mod item_container;
 pub mod item_pickup;
 pub mod items;
@@ -38,6 +41,7 @@ pub mod radiation;
 pub mod rarity;
 pub mod spawn_checks;
 pub mod spawns;
+pub mod terrain;
 pub mod usernames;
 pub mod vehicle;
 pub mod vehicle_engine;
@@ -73,6 +77,8 @@ pub struct Truth {
     pub missions: missions::MissionData,
     /// RandomUsernames.json, optional (without it a corpse's `streamerName` is "").
     pub usernames: usernames::RandomUsernames,
+    /// terrain.json, optional (without it every terrain hit reads as the default surface).
+    pub terrain: terrain::TerrainMaterials,
 }
 
 /// `StringPool.Get`, both ways: lowercase name ↔ pooled id (effects and materials travel by it).
@@ -152,6 +158,9 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     if let Ok(text) = read(usernames::FILE) {
         truth.usernames = usernames::RandomUsernames::from_json(&text)?;
     }
+    if let Ok(text) = read(terrain::FILE) {
+        truth.terrain = terrain::TerrainMaterials::from_json(&text)?;
+    }
     Ok(truth)
 }
 
@@ -162,8 +171,9 @@ pub fn parse(texts: &[String]) -> Result<Truth, Error> {
     };
     let pool = string_pool(pool)?;
     let mut prefabs = Prefabs::from_json(entities, &pool)?;
-    components::apply(comps, &mut prefabs)?;
-    let items = ItemDefinitions::from_json(items, &prefabs)?;
+    let bypass = components::apply(comps, &mut prefabs)?;
+    let mut items = ItemDefinitions::from_json(items, &prefabs)?;
+    items.hotspot_bypass = gather_items::HotspotBypass::parse(bypass.as_ref(), &items);
     let protection = Protections::from_json(protection)?;
     Ok(Truth {
         items,
@@ -178,6 +188,7 @@ pub fn parse(texts: &[String]) -> Result<Truth, Error> {
         convars: Default::default(),
         missions: Default::default(),
         usernames: Default::default(),
+        terrain: Default::default(),
     })
 }
 
