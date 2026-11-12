@@ -24,7 +24,7 @@ and next steps: `research/plugins-handover.md`.
 |---|---|
 | hostfxr boot, C ABI (`ABI_VERSION`), hook bitset, large sigaltstack per calling thread | `crates/rsf-plugins` (`hostfxr.rs`, `abi.rs`, `hooks.rs`, `altstack.rs`, `lib.rs`) |
 | server glue: boot on the first step, frame, entry points, effects | `crates/rsf-server/src/plugins/` |
-| managed driver: Oxide boot and frame, console and chat dispatch, player proxies, load report | `dotnet/RsfHost` (`Driver`, `Commands`, `Players`, `TruthData`, `LoadReport`) |
+| managed driver: Oxide boot and frame, console and chat dispatch, player proxies, load report | `dotnet/RsfHost` (`Driver`, `Commands`, `Players`, `Entities`, `EntityHooks`, `Prefabs`, `WorldSync`, `TruthData`, `LoadReport`) |
 | stand-in Assembly-CSharp: vanilla signatures; unimplemented members throw `Rsf.Standin.NotImpl` (logged as hits) | `dotnet/StandinGen` → `out/standin/<build>/`; hand impls in `dotnet/Standin/Impl` |
 
 Gotchas:
@@ -34,11 +34,35 @@ Gotchas:
   the starting thread has it, so call the host from that thread alone (the sim thread).
 
 Stand-in generation rules:
-- Non-Unity types keep real fields and auto-properties.
-- Members of `UnityEngine.Object`-derived types throw.
-- Static field initializers are not emitted.
+- Every field is a real field with vanilla's initializer (decompiled in-process by
+  ICSharpCode.Decompiler, `StandinGen/Bodies.cs`); a non-literal initializer runs under
+  `NotImpl.Init`, so one that throws leaves the field default. Auto-properties and field-like
+  events are data on every type.
+- Plain data types (`TypeSelection.RunsVanilla`: game types not derived from `UnityEngine.Object`)
+  run vanilla's decompiled ctors, methods, accessors and static ctor. `UnityEngine.Object` types
+  throw, except members whose IL only reaches the BCL, data types, impls or other such members
+  (`Purity.cs`: PrefabName, HasFlag, health getters…).
+- A decompiled body that fails to compile falls back to the throwing body (`report.txt` counts and
+  groups them).
 - An impl partial displaces the generated member by name or signature. Explicit interface members
   are keyed `~Name`.
+- Empty facade assemblies (`facades/`) named after the merged game/engine assemblies (plus
+  `System.Drawing`) satisfy plugins' `// Reference:` file check.
+- `task plugins:build STANDIN=out/x/standin PLUGINHOST=out/x/host` (and `modscan:load PLUGINHOST=…
+  LOADOUT=…`) builds a worktree's own host instead of the shared `out/plugins/<build>`.
+
+Proxies (`dotnet/Standin/Impl` + `dotnet/RsfHost`):
+- Unity component model: `GameObject` holds its components (`GetComponent*`, `AddComponent`),
+  `Transform` holds a world pose; plugin `MonoBehaviour`s get Awake/OnEnable/Start/Update/OnDestroy,
+  `Invoke*` timers and per-frame coroutines (`Behaviours.cs`, ticked from `Driver.Frame`).
+- Entities: `RsfHost/Entities.cs` keeps one proxy per net id of the vanilla type from truth
+  entities.json, refreshed from `HostApi.entities/entity` (`rsf_plugins::WorldView`).
+  `FindObjectsOfType` and `Resources.FindObjectsOfTypeAll` list them.
+- Prefab templates (`GameManager.FindPrefab`, `GameObjectRef`) and item mods
+  (`ItemDefinition.GetComponent<ItemModX>`) are built from truth's serialized fields
+  (`TruthObjects.cs`); `GameManifest.Current` lists the prefabs.
+- `SingletonComponent<T>.Instance` is an unpopulated proxy for every T; `TOD_Sky.Instance.Cycle`
+  follows the server's sky clock and plugin changes go back as `Effects.sky` (`WorldSync.cs`).
 
 ## Server call sites
 
