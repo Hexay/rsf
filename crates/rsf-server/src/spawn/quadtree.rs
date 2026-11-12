@@ -84,6 +84,7 @@ impl ByteQuadtree {
         let c = [child(0, 0), child(1, 0), child(0, 1), child(1, 1)];
         let v = c.map(|c| self.value(c));
         let total = (v[0] + v[1] + v[2] + v[3]) as f32;
+        rng.site("Element.get_RandChild");
         let r = rng.value();
         if v[0] as f32 / total >= r {
             c[0]

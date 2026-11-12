@@ -1,18 +1,21 @@
 //! The live `SpawnHandler` (`spawn` is the pure port): built at startup over the map's layers,
 //! counting the save's spawnables, `EnforceLimits`, the initial fill (skipped when a save
-//! loaded — ServerMgr.cs:620-645), then `SpawnTick` every `spawn.tick_populations` s. Only
-//! populations whose every prefab is a type the server simulates are run (`skipped`). A recorded
-//! world (`rsf.pins`) replaces the fill and the ticks (`pinned`).
+//! loaded — ServerMgr.cs:620-645), then `SpawnTick` ([`tick`]). Only populations whose every
+//! prefab is a type the server simulates are run (`skipped`). A recorded world (`rsf.pins`)
+//! replaces the fill and the ticks (`pinned`).
 
 mod env;
 mod fill;
 pub mod junkpile;
 pub mod pinned;
 pub mod player_spawn;
+mod rng;
+pub mod tick;
+mod validate;
 
 use bevy_ecs::prelude::*;
 use env::Env;
-use fill::{place, run};
+use fill::place;
 
 use crate::entity::bounds::EntityScale;
 use crate::entity::spawn::{Despawned, Spawnable};
@@ -20,7 +23,6 @@ use crate::entity::{Networkable, Transform, colliders, kill};
 use crate::gather::pins::SpawnPins;
 use crate::math::Vec3;
 use crate::physics::Physics;
-use crate::sim::SimTime;
 use crate::spawn::decor::{DecorComponent, scale_only};
 use crate::spawn::quat::Quat;
 use crate::spawn::{SpawnContext, SpawnConvars, SpawnDistribution, SpawnHandler, XorshiftRng};
@@ -36,6 +38,7 @@ const SIMULATED: &[&str] = &[
     "BushEntity",
     "LootContainer",
     "JunkPile",
+    "MetalDetectorSource",
 ];
 
 /// Whether the prefab is an entity type in [`SIMULATED`].
@@ -53,7 +56,9 @@ pub struct Spawner {
     pub characters: SpawnDistribution,
     layers: TerrainLayers,
     rng: XorshiftRng,
-    next_tick: f32,
+    /// `AllSpawnPopulations` order: the running population of each entry, if any.
+    slots: Vec<Option<usize>>,
+    checks: std::sync::Arc<crate::truth::spawn_checks::SpawnChecks>,
     /// Populations not run, with the type that stops them.
     pub skipped: Vec<(String, String)>,
     /// The prefabs of the skipped populations.
@@ -70,12 +75,21 @@ impl Spawner {
 /// Builds the spawner and registers the save's spawnables; with no save, the initial fill.
 pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers, loaded_save: bool) {
     let prefabs = world.resource::<Prefabs>().clone();
+    let checks = defs.checks.clone();
     let known: Vec<(u32, String)> = prefabs.iter().map(|p| (p.id, p.path.clone())).collect();
+    let vars = world.get_resource::<crate::conn::convars::ConsoleVars>();
+    // port: ConvarControlledSpawnPopulation.TargetDensity — the convar's value
+    let convar_density = |mut d: crate::spawn::PopulationDef| {
+        let v = d.population_convar.as_deref().and_then(|n| vars?.get(&n.to_lowercase())?.parse().ok());
+        d.target_density = v.unwrap_or(d.target_density);
+        d
+    };
     let all: Vec<_> = defs
         .populations
         .into_iter()
-        .chain(defs.convar_populations)
+        .chain(defs.convar_populations.into_iter().map(convar_density))
         .collect();
+    let names: Vec<String> = all.iter().map(|d| d.name.clone()).collect();
     let h = &defs.handler;
     let (spawn_filter, cutoff) = (h.character_spawn, h.character_spawn_cutoff);
     let (characters, mut handler) = std::thread::scope(|s| {
@@ -108,12 +122,14 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers, lo
         tracing::debug!("spawn: skipped {name} ({t})");
     }
     let seed = world.resource::<WorldInfo>().seed;
+    let slots = names.iter().map(|n| handler.populations.iter().position(|p| &p.def.name == n)).collect();
     let mut spawner = Spawner {
         handler,
         layers,
         characters,
         rng: XorshiftRng(seed.max(1)),
-        next_tick: crate::spawn::SpawnConvars::default().tick_populations,
+        slots,
+        checks,
         skipped,
         skipped_prefabs,
     };
@@ -129,11 +145,12 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers, lo
         }
     }
     world.insert_resource(spawner);
+    world.init_resource::<tick::PopulationTick>();
     enforce_limits(world, &saved);
     if world.get_resource::<SpawnPins>().is_some_and(SpawnPins::pins_world) {
         pinned::init(world);
     } else if !loaded_save {
-        run(world, true);
+        fill::initial(world);
     }
 }
 
@@ -218,9 +235,8 @@ fn enforce_limits(world: &mut World, saved: &[(Entity, Spawnable)]) {
     }
 }
 
-/// The spawn tick (Housekeeping, 1 Hz): despawned spawnables leave their populations; every
-/// `spawn.tick_populations` seconds each population refills (`SpawnRepeating`).
-pub fn spawn_tick(world: &mut World) {
+/// Despawned spawnables leave their populations (Housekeeping, and before each fill).
+pub fn drain_despawned(world: &mut World) {
     let despawned = world
         .get_resource_mut::<Despawned>()
         .map(|mut d| std::mem::take(&mut d.0));
@@ -230,18 +246,5 @@ pub fn spawn_tick(world: &mut World) {
                 s.handler.remove_instance(i, d.prefab, d.position);
             }
         }
-    }
-    let now = world.resource::<SimTime>().seconds();
-    if world.contains_resource::<pinned::Delayed>() {
-        return;
-    }
-    let due = world
-        .get_resource::<Spawner>()
-        .is_some_and(|s| now >= s.next_tick);
-    if due {
-        if let Some(mut s) = world.get_resource_mut::<Spawner>() {
-            s.next_tick = now + SpawnConvars::default().tick_populations;
-        }
-        run(world, false);
     }
 }

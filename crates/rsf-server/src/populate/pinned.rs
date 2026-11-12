@@ -254,7 +254,7 @@ fn spawn(world: &mut World, pins: &[WorldPin], children: bool) -> usize {
         if !children {
             world.resource_mut::<NetIds>().rebase(p.uid);
         }
-        let ok = place(world, Some(NetId(p.uid)), p.prefab, tf, id, &w, children);
+        let ok = place(world, Some(NetId(p.uid)), p.prefab, tf, id, &w, children).is_some();
         world.resource_mut::<NetIds>().restore();
         if ok {
             if p.unsaved || (pop.is_none() && (pickup || spawn_group_loot(world, p.prefab))) {

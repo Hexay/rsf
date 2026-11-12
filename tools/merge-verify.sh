@@ -50,5 +50,9 @@ stamp "PUSHED to ${refs[*]}"
 [ -x target/sim/botfarm ] && target/sim/botfarm archive --exe target/sim/replay 2>&1 | tail -n 1
 w=$(git worktree list --porcelain | awk -v b="refs/heads/$b" '/^worktree /{p=$2} $0=="branch "b{print p}')
 # agents keep working in their worktree after pushing: only a clean one goes, never --force
-[ -n "$w" ] && git merge-base --is-ancestor "$(git -C "$w" rev-parse HEAD)" HEAD && [ -z "$(git -C "$w" status --porcelain --untracked-files=no)" ] && git worktree remove "$w" && echo "removed $w"
+[ -n "$w" ] && git merge-base --is-ancestor "$(git -C "$w" rev-parse HEAD)" HEAD && [ -z "$(git -C "$w" status --porcelain --untracked-files=no)" ] || exit 0
+# Gotcha: CARGO_BUILD_BUILD_DIR is per workspace path, so a removed worktree's 5–28 GB build dir is orphaned (11-12: disk hit 0)
+bd=$( (cd "$w" && cargo metadata -q --format-version 1 --no-deps) | python3 -I -c 'import json,sys; print(json.load(sys.stdin).get("build_directory") or "")')
+[ -L "$w/out" ] && rm "$w/out"
+git worktree remove "$w" && echo "removed $w" && case $bd in /srv/agents/cache/cargo/*) rm -rf "$bd" && echo "removed $bd" ;; esac
 exit 0

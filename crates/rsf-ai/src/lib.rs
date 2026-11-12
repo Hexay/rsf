@@ -1,0 +1,12 @@
+//! Vanilla's Gen2 AI decision layer (`Rust.Ai.Gen2`), engine-free: the hierarchical FSM
+//! (`FSMComponent`, `FSMStateBase`, `FSMTransitionBase` and the generic guards), the blackboard and
+//! the encounter timer. The host (the server, or the vector harness) owns entities, time, Random,
+//! senses and navmesh, and answers them through [`fsm::Host`]. Checked against trace-oracle vectors
+//! and unit tests built from the decompile's semantics (docs/server/AI.md).
+
+pub mod animal;
+pub mod blackboard;
+pub mod encounter;
+pub mod fsm;
+pub mod life;
+pub mod rng;

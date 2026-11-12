@@ -8,7 +8,7 @@ Animals are `BaseNPC2` (Bear, PolarBear, Boar, Stag, Wolf2, Chicken, Squirrel, C
 Gen1 `BaseNpc` stays deferred). Saved ones are restored like any world entity
 (`entity::saved`); a replay's pinned world places the rest (`populate::pinned`, which places
 animals although no run population has them — animal populations themselves are not run: there
-is no AI to move what they would spawn).
+is no AI to move what they would spawn). The brain port, not wired in yet: docs/server/AI.md.
 
 | Piece | Where |
 |---|---|

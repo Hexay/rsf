@@ -44,6 +44,8 @@ pub struct Group {
     pub active: bool,
     /// NPCSpawner.shouldFillOnSpawn (SpawnInitial sets `fillOnSpawn` from it).
     pub fill_on_spawn: bool,
+    /// JunkpileNPCSpawner.UseSpawnChance.
+    pub use_spawn_chance: bool,
     pub prevent_duplicates: bool,
     pub block_saving: bool,
     pub respawn_min: f32,
@@ -181,6 +183,7 @@ fn group(v: &Value, pool: &StringPool) -> Group {
         wants_initial: b(v, "wantsInitialSpawn"),
         active: b(v, "isSpawnerActive"),
         fill_on_spawn: b(v, "shouldFillOnSpawn"),
+        use_spawn_chance: b(v, "UseSpawnChance"),
         prevent_duplicates: b(v, "preventDuplicates"),
         block_saving: b(v, "shouldBlockSpawnedEntitySaving"),
         respawn_min: f(v, "respawnDelayMin"),
@@ -243,7 +246,7 @@ pub fn parse(json: &Value, pool: &StringPool) -> Data {
     let mut groups: Vec<Group> = arr(json, "groups").filter(|g| scene(g) && b(g, "$registered")).map(|g| group(g, pool)).collect();
     let dungeons = dungeons(json, pool, &mut groups);
     let dwellings = arr(json, "prefabs")
-        .filter(|p| matches!(p.get("$type").and_then(Value::as_str), Some("NPCDwelling" | "JunkPile" | "JunkPileWater")))
+        .filter(|p| matches!(p.get("$type").and_then(Value::as_str), Some("NPCDwelling" | "JunkPile" | "JunkPileWater" | "DiveSite")))
         .filter_map(|p| Some((pool.get(p.get("path")?.as_str()?), dwelling(p, pool))))
         .collect();
     // PuzzleReset.Start: InvokeRandomized(ResetTick, …, resetTickTime (private, 10), 0.5) when it ever resets

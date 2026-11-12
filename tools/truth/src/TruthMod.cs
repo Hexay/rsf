@@ -109,6 +109,7 @@ namespace Rsf.Truth
             o.Run("spawngroups", SpawnGroupDump.SpawnGroups);
             o.Run("vending", VendingDump.Vending);
             o.Run("mapentities", MapEntityDump.MapEntities);
+            o.Run("spawnchecks", SpawnCheckDump.SpawnChecks);
             o.Run("plants", PlantDump.Plants);
             o.Run("tod", TodDump.Tod);
             o.Run("racks", RacksDump.Racks);

@@ -44,6 +44,7 @@ pub mod loot;
 pub mod math;
 pub mod melee;
 pub mod metabolism;
+pub mod metal_detector_source;
 pub mod net;
 pub mod notify;
 pub mod npc;

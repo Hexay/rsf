@@ -82,11 +82,13 @@ namespace Rsf.Tap
                 var dot = spec.Fn.LastIndexOf('.');
                 var type = AccessTools.TypeByName(spec.Fn.Substring(0, dot));
                 var name = spec.Fn.Substring(dot + 1);
-                var methods = type == null ? new List<MethodInfo>()
-                    : AccessTools.GetDeclaredMethods(type).Where(m => m.Name == name && !m.IsAbstract && !m.IsGenericMethodDefinition).ToList();
-                if (methods.Count == 0) Debug.LogWarning("[rsf-tap] probe fn missing: " + spec.Fn);
+                var declared = type == null ? new List<MethodInfo>()
+                    : AccessTools.GetDeclaredMethods(type).Where(m => m.Name == name && !m.IsGenericMethodDefinition).ToList();
+                var methods = declared.Where(m => !m.IsAbstract).ToList();
+                if (declared.Count == 0) Debug.LogWarning("[rsf-tap] probe fn missing: " + spec.Fn);
                 var targets = methods.Select(m => (spec.Fn, m)).ToList();
-                if (spec.Overrides && type != null) targets.AddRange(Overrides(type, methods));
+                // an abstract base (FSMSlowTransitionBase.EvaluateAtInterval) still names its overrides
+                if (spec.Overrides && type != null) targets.AddRange(ProbeTargets.Overrides(type, declared));
                 var budget = new Budget { Cap = spec.Cap };
                 var vector = VectorSpec.Bind(spec);
                 foreach (var (fn, m) in targets)
@@ -103,21 +105,7 @@ namespace Rsf.Tap
                 }
             }
             Debug.Log($"[rsf-tap] probes: {patched} methods patched from {path}");
-        }
-
-        /// Every subclass's declared override of `methods` (same name and parameters), as `Sub.Method`.
-        private static IEnumerable<(string, MethodInfo)> Overrides(Type type, List<MethodInfo> methods)
-        {
-            Type[] all;
-            try { all = type.Assembly.GetTypes(); }
-            catch (ReflectionTypeLoadException ex) { all = ex.Types.Where(t => t != null).ToArray(); }
-            foreach (var sub in all.Where(t => t.IsSubclassOf(type)))
-                foreach (var m in methods)
-                {
-                    var ps = m.GetParameters().Select(p => p.ParameterType).ToArray();
-                    var o = sub.GetMethod(m.Name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly, null, ps, null);
-                    if (o != null && !o.IsAbstract) yield return (sub.FullName + "." + m.Name, o);
-                }
+            if (Environment.GetEnvironmentVariable("RSF_TAP_NAV") == "1") NavTap.Patch(harmony);
         }
 
         private static Bound Bind(ProbeSpec spec, string fn, MethodInfo m, Budget budget, VectorSpec vector)
@@ -162,7 +150,7 @@ namespace Rsf.Tap
             sb.Append("{\"t\":").Append(TapWriter.Format(now)).Append(",\"seq\":").Append(_seq++).Append(",\"fn\":");
             ProbeValue.Str(sb, b.Fn);
             sb.Append(",\"depth\":").Append(_depth++).Append(",\"ent\":");
-            ProbeValue.Append(sb, __instance as BaseNetworkable);
+            ProbeValue.Append(sb, ProbeTargets.OwnerOf(__instance));
             var user = b.UserArg >= 0 ? __args[b.UserArg] as BasePlayer : __instance as BasePlayer;
             sb.Append(",\"user\":");
             if (user == null) sb.Append("null");
@@ -270,6 +258,18 @@ namespace Rsf.Tap
                 }
                 else _dropped++;
             }
+        }
+
+        /// A record built outside the generic probes (NavTap); `v` writes the object's members.
+        public static void Raw(string fn, Action<StringBuilder> v)
+        {
+            if (_out == null || Thread.CurrentThread.ManagedThreadId != _mainThread) return;
+            var sb = new StringBuilder(256);
+            sb.Append("{\"t\":").Append(TapWriter.Format(TapWriter.Seconds())).Append(",\"seq\":").Append(_seq++).Append(",\"fn\":");
+            ProbeValue.Str(sb, fn);
+            sb.Append(",\"depth\":").Append(_depth).Append(",\"ent\":null,\"user\":null,\"v\":{");
+            v(sb);
+            Write(sb.Append("}}\n"));
         }
 
         public static void Flush()
