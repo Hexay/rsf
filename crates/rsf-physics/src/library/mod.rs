@@ -8,6 +8,7 @@ mod behaviours;
 mod codec;
 mod codec_sections;
 mod components;
+mod destroy;
 mod names;
 mod place;
 mod prevent;
@@ -18,6 +19,7 @@ mod walk_prefab;
 
 pub use actors::{PhysMaterial, PlacedPart, WorldPart};
 pub use bake::{BakeInput, BakeReport, bake};
+pub use destroy::{DestroyKind, Destroyed, Destroyer, drop_indices, position_seed, seed_value};
 pub use names::read_stringpool;
 pub use scene::{import_scene, map_key};
 pub use walk::Skipped;
@@ -32,7 +34,7 @@ use crate::mesh::TriMesh;
 use crate::shape::{Collider, Owner};
 
 /// The current format's file under `out/physics/<build>/` (format 03 was `colliders.bin`).
-pub const LIBRARY_FILE: &str = "colliders4.bin";
+pub const LIBRARY_FILE: &str = "colliders5.bin";
 
 /// A Transform's serialized local position, rotation and scale.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -99,6 +101,10 @@ pub struct ColliderLibrary {
     part_materials: HashMap<u32, Vec<u16>>,
     /// Colliders made at world generation, not from a prefab (`scene::import_scene`).
     world: Vec<WorldPart>,
+    /// Per prefab, its `RandomDestroy`/`DestroyIfInMonumentNoBuildZone` components (`destroy`).
+    destroyers: HashMap<u32, Vec<destroy::Destroyer>>,
+    /// `World.Seed` by `map_key`, for the maps the bake was given.
+    seeds: HashMap<u64, u32>,
 }
 
 impl ColliderLibrary {
@@ -272,29 +278,5 @@ impl ColliderLibrary {
     /// `Transform.lossyScale` of one part under `root`.
     pub fn part_scale(&self, part: &Part, root: &Trs) -> Vec3 {
         place::engine_scale(part, root)
-    }
-
-    /// Prefab `id`'s `TerrainCollisionTrigger` volumes at a placement, as `instantiate` places
-    /// colliders (owner 0).
-    pub fn instantiate_ignores(&self, id: u32, position: Vec3, rotation: Quat, scale: Vec3, out: &mut Vec<Collider>) {
-        let root = Trs {
-            position,
-            rotation: normalize_on_store(rotation),
-            scale,
-        };
-        for part in self.ignores.get(&id).into_iter().flatten() {
-            if let Some(geom) = place::place(&self.meshes, part, &root, None, false) {
-                out.push(Collider { geom, layer: part.layer, owner: 0 });
-            }
-        }
-    }
-
-    /// Prefab `id`'s terrain-ignore volumes.
-    pub fn ignores(&self, id: u32) -> &[Part] {
-        self.ignores.get(&id).map_or(&[], Vec::as_slice)
-    }
-
-    pub fn ignore_count(&self) -> usize {
-        self.ignores.values().map(Vec::len).sum()
     }
 }

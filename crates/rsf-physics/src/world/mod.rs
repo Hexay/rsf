@@ -8,7 +8,7 @@ mod margin;
 mod prevent;
 mod query;
 
-pub use build::MapBuild;
+pub use build::{MapBuild, MapPlacement, map_placements};
 pub use dynamic::DynamicHandle;
 
 use std::sync::{PoisonError, RwLock, RwLockReadGuard};

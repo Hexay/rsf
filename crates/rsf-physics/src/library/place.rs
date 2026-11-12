@@ -8,12 +8,12 @@ use crate::math::unity::{local_in_body, mul_hierarchy, transform_point_native};
 use crate::math::{Quat, Vec3, physx, quat};
 use crate::mesh::TriMesh;
 use crate::narrow::gjk::Obb;
-use crate::shape::Geom;
+use crate::shape::{Geom, PxSegment};
 
 /// World position and rotation of `part` under `root`: the chain composed child-upward, as
 /// Transform.position / .rotation walk the hierarchy natively.
-fn pose(part: &Part, root: &Trs) -> (Vec<Trs>, Vec3, Quat) {
-    let levels: Vec<Trs> = std::iter::once(*root).chain(part.chain.iter().copied()).collect();
+fn pose(chain: &[Trs], root: &Trs) -> (Vec<Trs>, Vec3, Quat) {
+    let levels: Vec<Trs> = std::iter::once(*root).chain(chain.iter().copied()).collect();
     let (mut p, mut q) = (Vec3::ZERO, Quat::IDENTITY);
     for (k, level) in levels.iter().enumerate().rev() {
         if k == levels.len() - 1 {
@@ -31,7 +31,7 @@ fn pose(part: &Part, root: &Trs) -> (Vec<Trs>, Vec3, Quat) {
 /// (`unity::local_in_body`), composed as `PxTransform::transform`.
 fn body_pose(part: &Part, root: &Trs) -> (Vec3, Quat) {
     let frame = Trs { position: Vec3::ZERO, rotation: Quat::IDENTITY, scale: root.scale };
-    let (_, lp, lq) = pose(part, &frame);
+    let (_, lp, lq) = pose(&part.chain, &frame);
     let lp = local_in_body(root.position, root.rotation, lp);
     let aq = physx::quat_normalized(root.rotation);
     (physx::rotate(aq, lp) + root.position, aq.mul_native(lq))
@@ -46,6 +46,11 @@ impl super::ColliderLibrary {
     }
 }
 
+/// `Transform.position` of the GameObject at `chain` under `root`.
+pub(super) fn chain_position(chain: &[Trs], root: &Trs) -> Vec3 {
+    pose(chain, root).1
+}
+
 /// `Transform.lossyScale` of `part` under `root`.
 pub(super) fn engine_scale(part: &Part, root: &Trs) -> Vec3 {
     transform(part, root).2
@@ -53,7 +58,7 @@ pub(super) fn engine_scale(part: &Part, root: &Trs) -> Vec3 {
 
 /// The collider GameObject's world position, rotation and `lossyScale` under `root`.
 pub(super) fn transform(part: &Part, root: &Trs) -> (Vec3, Quat, Vec3) {
-    let (levels, p, q) = pose(part, root);
+    let (levels, p, q) = pose(&part.chain, root);
     (p, q, lossy_scale(levels.iter().map(|l| (l.rotation, l.scale)), q))
 }
 
@@ -62,7 +67,7 @@ pub(super) fn transform(part: &Part, root: &Trs) -> (Vec3, Quat, Vec3) {
 /// § Sphere sweeps). `body`: the root carries a Rigidbody (`body_pose`). `None` for a mesh index
 /// outside `meshes`.
 pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive: Option<Vec3>, body: bool) -> Option<Geom> {
-    let (levels, p, engine_q) = pose(part, root);
+    let (levels, p, engine_q) = pose(&part.chain, root);
     let (p, q) = if body && !part.chain.is_empty() { body_pose(part, root) } else { (p, engine_q) };
     // Primitives keep the product of scales: the engine value made 7 regress entries' probes worse.
     let lossy = primitive.unwrap_or_else(|| levels.iter().fold(Vec3::ONE, |s, l| s.mul_elem(l.scale)));
@@ -96,13 +101,10 @@ pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive:
             let half = (height * along * 0.5 - r).max(0.0);
             let shape_q = physx::quat_normalized(q);
             let axis = physx::basis_vector0(turn.map_or(shape_q, |t| shape_q.mul_native(t)));
-            let (c, a) = (offset(center), axis * half);
-            Geom::Capsule {
-                a: c - a,
-                b: c + a,
-                radius: r,
-                physx: true,
-            }
+            // PhysX's p0 is our axis's low end (the mortar tube's hits are exact so).
+            let seg = PxSegment { center: offset(center), half: -(axis * half) };
+            let (a, b) = seg.ends();
+            Geom::Capsule { a, b, radius: r, physx: Some(seg) }
         }
         PartShape::Mesh { mesh, convex } => Geom::Mesh {
             mesh: meshes.get(mesh as usize)?.clone(),

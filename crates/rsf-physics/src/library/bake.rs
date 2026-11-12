@@ -10,6 +10,7 @@ use rsf_assets::Library;
 use super::actors::NO_MATERIAL;
 use super::scene::intern;
 use super::walk::{RawKind, RawPart, Site, Skipped, Sources};
+use super::destroy::Destroyer;
 use super::{ColliderLibrary, NO_MESH, Part, PartShape};
 use crate::mesh::TriMesh;
 
@@ -40,6 +41,8 @@ pub struct BakeReport {
     /// Prevent_Building colliders (triggers too), and those naming their monument.
     pub prevent_building: usize,
     pub prevent_named: usize,
+    /// `RandomDestroy`/`DestroyIfInMonumentNoBuildZone` components holding colliders.
+    pub destroyers: usize,
     /// Distinct PhysicMaterials, and material references that did not resolve (default kept).
     pub materials: usize,
     pub unresolved_materials: usize,
@@ -78,6 +81,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     let mut stages = HashMap::new();
     let mut ignores = HashMap::new();
     let mut prevent = HashMap::new();
+    let mut destroy = HashMap::new();
     let mut mesh_index: HashMap<Site, Option<u32>> = HashMap::new();
     let mut meshes = Vec::new();
     let mut material_index: HashMap<Site, u16> = HashMap::new();
@@ -90,15 +94,24 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
             continue;
         };
         let mut best: Vec<RawPart> = Vec::new();
+        let mut best_destroyers = Vec::new();
         let mut best_site = sites[0];
         let solid = |parts: &[RawPart]| parts.iter().filter(|p| p.kind == RawKind::Solid).count();
         for &site in sites {
-            let found = sources.walk(site, &mut report.skipped);
+            let (found, destroyers) = sources.walk(site, &mut report.skipped);
             if solid(&found) > solid(&best) || (best.is_empty() && !found.is_empty()) {
                 best = found;
+                best_destroyers = destroyers;
                 best_site = site;
             }
         }
+        let mut destroyers: Vec<Destroyer> = best_destroyers
+            .into_iter()
+            .map(|(kind, chain)| Destroyer { kind, chain, solids: Vec::new(), ignores: Vec::new(), prevent: Vec::new() })
+            .collect();
+        let mut note = |raw: &[u16], pick: fn(&mut Destroyer) -> &mut Vec<u32>, index: usize| {
+            raw.iter().for_each(|&d| pick(&mut destroyers[usize::from(d)]).push(index as u32));
+        };
         let mut cache = MeshCache {
             index: &mut mesh_index,
             meshes: &mut meshes,
@@ -128,13 +141,17 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
             match raw.kind {
                 RawKind::TerrainIgnore => {
                     report.terrain_ignores += 1;
+                    note(&raw.destroyers, |d| &mut d.ignores, volumes.len());
                     volumes.push(Part { layer: raw.layer, exclude_layers: 0, chain: raw.chain, shape });
                     continue;
                 }
                 RawKind::PreventBuilding(monument) => {
                     report.prevent_building += 1;
-                    report.prevent_named += usize::from(!monument.is_empty());                    let part = Part { layer: raw.layer, exclude_layers: 0, chain: raw.chain, shape };
-                    prevent.entry(*id).or_insert_with(Vec::new).push((part, monument));
+                    report.prevent_named += usize::from(!monument.is_empty());
+                    let part = Part { layer: raw.layer, exclude_layers: 0, chain: raw.chain, shape };
+                    let list = prevent.entry(*id).or_insert_with(Vec::new);
+                    note(&raw.destroyers, |d| &mut d.prevent, list.len());
+                    list.push((part, monument));
                     continue;
                 }
                 RawKind::Solid => {}
@@ -155,6 +172,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
                 })
             });
             part_mats.push(material);
+            note(&raw.destroyers, |d| &mut d.solids, parts.len());
             parts.push(Part {
                 layer: raw.layer,
                 exclude_layers: raw.exclude_layers,
@@ -164,6 +182,11 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         }
         if !volumes.is_empty() {
             ignores.insert(*id, volumes);
+        }
+        destroyers.retain(|d| !(d.solids.is_empty() && d.ignores.is_empty() && d.prevent.is_empty()));
+        if !destroyers.is_empty() {
+            report.destroyers += destroyers.len();
+            destroy.insert(*id, destroyers);
         }
         if part_mats.iter().any(|&m| m != NO_MATERIAL) {
             part_materials.insert(*id, part_mats);
@@ -185,6 +208,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     lib.stages = stages;
     lib.ignores = ignores;
     lib.prevent = prevent;
+    lib.destroyers = destroy;
     report.materials = materials.len();
     lib.materials = materials;
     lib.part_materials = part_materials;

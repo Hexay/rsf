@@ -93,10 +93,7 @@ fn is_unit(s: Vec3) -> bool {
 /// Every map placement and world-generation collider, placed.
 fn all_parts(src: &WorldSrc) -> Vec<PlacedPart<'_>> {
     let mut out = Vec::new();
-    for p in &src.map.world.prefabs {
-        let rot = euler(p.rotation.x, p.rotation.y, p.rotation.z);
-        out.extend(src.lib.placed_parts(p.id, v3(p.position.x, p.position.y, p.position.z), rot, v3(p.scale.x, p.scale.y, p.scale.z)));
-    }
+    out.extend(src.map_parts().into_iter().map(|(_, _, pp)| pp));
     out.extend(src.world_parts().into_iter().map(|(pp, _)| pp));
     out
 }
@@ -162,6 +159,40 @@ fn cast(src: &WorldSrc, spec: &str) {
     println!("physx {p:?}\nours  {ours:?}");
 }
 
+/// `CAPS=1`: sweeps aimed at static capsules (any layer), PhysX 4.1.2's scene of that capsule
+/// alone vs `Geom::sweep_sphere_hit`. Origins 0.5–60 m back, so the scene layer's far-start
+/// shift is exercised.
+fn capsules(src: &WorldSrc, rng: &mut Rng, parts: usize, n: u32) {
+    let caps: Vec<PlacedPart> = all_parts(src).into_iter().filter(|pp| matches!(pp.geom, Geom::Capsule { physx: Some(_), .. })).collect();
+    println!("{} static capsules", caps.len());
+    let (mut t, mut skipped) = (Tally::default(), 0);
+    for _ in 0..parts.min(caps.len()) {
+        let pp = &caps[(rng.next() % caps.len() as u64) as usize];
+        let a = statics::actor(pp, String::new());
+        let px = oracle(&a, Quat { x: a.pose[3], y: a.pose[4], z: a.pose[5], w: a.pose[6] });
+        skipped += u32::from(px.is_none());
+        let Some(px) = &px else { continue };
+        let b = pp.geom.aabb();
+        let before = t.mismatches();
+        for _ in 0..n {
+            let target = v3(rng.range(b.min.x, b.max.x), rng.range(b.min.y, b.max.y), rng.range(b.min.z, b.max.z));
+            let dir = normalized_managed(v3(rng.range(-1.0, 1.0), rng.range(-1.0, 0.6), rng.range(-1.0, 1.0)));
+            let back = rng.range(0.5, 60.0);
+            let origin = target - dir * back;
+            let radius = 0.05 * 100f32.powf(rng.unit());
+            let max = back + rng.range(-10.0, 40.0).max(0.5 - back);
+            let p = px.sweep_sphere(arr(origin), radius, arr(dir), max).filter(|h| h.distance != 0.0);
+            t.compare((origin, dir, radius, max), p, pp.geom.sweep_sphere_hit(radius, origin, dir, max));
+        }
+        if t.mismatches() > before && std::env::var_os("VERBOSE").is_some() {
+            let a = statics::actor(pp, String::new());
+            println!("  part {:?} lossy {:?} shape {:?}: {} mismatches\n    ours {:?}\n    actor {:?} r {} hh {}", pp.part.shape, pp.lossy, pp.part.layer, t.mismatches() - before, pp.geom, a.pose, a.shape.a, a.shape.b);
+        }
+    }
+    t.print("sweep (static capsules)");
+    println!("{skipped} parts skipped (pose normalises to other bits)");
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let opt = |k: &str, d: &str| args.iter().position(|a| a == k).map_or(d.to_string(), |i| args[i + 1].clone());
@@ -173,6 +204,9 @@ fn main() {
     let parts: usize = opt("--parts", "200").parse().expect("--parts");
     let n: u32 = opt("--n", "200").parse().expect("--n");
 
+    if std::env::var_os("CAPS").is_some_and(|v| !v.is_empty()) {
+        return capsules(&src, &mut rng, parts, n);
+    }
     let unit = std::env::var_os("UNIT").is_some_and(|v| !v.is_empty());
     let meshes: Vec<PlacedPart> = all_parts(&src)
         .into_iter()
