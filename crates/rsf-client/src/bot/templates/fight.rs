@@ -95,6 +95,41 @@ pub async fn shoot(bot: &mut Bot) -> Result<()> {
     if t.dist > 12.0 {
         bot.go_to(&t.pos, 8.0).await?;
     }
+    fire_at(bot, h.entity, &t).await?;
+    reload(bot, h.entity).await?;
+    bot.holster().await
+}
+
+/// `template hunt` (scripts only): the revolver at the nearest bear, polar bear, boar or stag (else
+/// any Gen2 animal) until it is gone from view (dead) or 32 shots, reloading every magazine.
+pub async fn hunt(bot: &mut Bot) -> Result<()> {
+    const MAGAZINE: u32 = 8;
+    bot.ensure_item(item::PISTOL_AMMO, 64).await?;
+    let Some(h) = bot.wield(item::REVOLVER, 1).await? else {
+        return Ok(());
+    };
+    let t = &bot.sh.truth;
+    let animals: Vec<Near> = bot.view().near.iter().filter(|n| n.parent == 0 && t.is(n.prefab, "BaseNPC2")).cloned().collect();
+    let big = |n: &&Near| ["Bear", "PolarBear", "Boar", "Stag"].iter().any(|c| t.is(n.prefab, c));
+    let Some(id) = animals.iter().find(big).or(animals.first()).map(|n| n.id) else {
+        bot.note("template", "hunt", json!("no animal"), &Outcome::failed("no animal"));
+        return bot.holster().await;
+    };
+    for shot in 1..=32 {
+        let Some(n) = bot.view().near.iter().find(|n| n.id == id).cloned() else { break };
+        if n.dist > 10.0 {
+            bot.go_to(&n.pos, 8.0).await?;
+        }
+        fire_at(bot, h.entity, &n).await?;
+        if shot % MAGAZINE == 0 {
+            reload(bot, h.entity).await?;
+        }
+    }
+    bot.holster().await
+}
+
+/// One revolver shot at `t` (`CLProject`) and its reported hit (`OnProjectileAttack`).
+async fn fire_at(bot: &mut Bot, held: u64, t: &Near) -> Result<()> {
     let aim = Vector3 { y: t.pos.y + 1.0, ..t.pos.clone() };
     bot.face(&aim)?;
     let from = eye(&bot.view());
@@ -113,7 +148,7 @@ pub async fn shoot(bot: &mut Bot) -> Result<()> {
         }],
     };
     let bytes = shot.to_bytes().unwrap_or_default();
-    bot.rpc_named(("BaseProjectile", "CLProject", CL_PROJECT), h.entity, bytes, json!({"projectile": id, "target": t.id}), 200)
+    bot.rpc_named(("BaseProjectile", "CLProject", CL_PROJECT), held, bytes, json!({"projectile": id, "target": t.id}), 200)
         .await?;
     let hit = Vector3 { x: aim.x - dir.x * 0.2, y: aim.y - dir.y * 0.2, z: aim.z - dir.z * 0.2 };
     let attack = PlayerProjectileAttack {
@@ -136,10 +171,14 @@ pub async fn shoot(bot: &mut Bot) -> Result<()> {
     let bytes = attack.to_bytes().unwrap_or_default();
     bot.rpc_named(("BasePlayer", "OnProjectileAttack", ON_PROJECTILE_ATTACK), own, bytes, json!({"projectile": id, "hit": t.id}), 800)
         .await?;
+    Ok(())
+}
+
+async fn reload(bot: &mut Bot, held: u64) -> Result<()> {
     // Reload is refused while its cooldown (the revolver's reloadTime 3.4 s) has > 1 s left.
-    bot.rpc_named(("BaseProjectile", "StartReload", START_RELOAD), h.entity, Vec::new(), Value::Null, 2900)
+    bot.rpc_named(("BaseProjectile", "StartReload", START_RELOAD), held, Vec::new(), Value::Null, 2900)
         .await?;
-    bot.rpc_named(("BaseProjectile", "Reload", RELOAD), h.entity, Vec::new(), Value::Null, 600)
+    bot.rpc_named(("BaseProjectile", "Reload", RELOAD), held, Vec::new(), Value::Null, 600)
         .await?;
-    bot.holster().await
+    Ok(())
 }
