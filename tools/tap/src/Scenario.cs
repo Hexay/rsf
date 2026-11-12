@@ -17,7 +17,7 @@ namespace Rsf.Tap
     /// <prefab> <lx> <ly> <lz>` (Spawn, then SetParent, as Planner.DoBuild), `rsf.wire <from> <out> <to> <in>`
     /// (IOEntity.ConnectTo, as WireTool.RPC_MakeConnection), `rsf.call <tag> <Method> [args…]` and
     /// `rsf.set <tag> <field> <value>` (reflection on the entity or its other components; args parse
-    /// to the parameter types, a Vector3 as `x,y,z`), `rsf.give <tag> <shortname> <amount>
+    /// to the parameter types, a Vector3 as `x,y,z`, a GameObject as a tag's), `rsf.give <tag> <shortname> <amount>
     /// [slot|customer]` (a new stack into it), `rsf.tag <tag> <Type>` (the newest entity of a
     /// type, e.g. an event's spawn). Tags name entities spawned by rsf.spawn or rsf.tag, or `#<netid>`.
     /// </summary>
@@ -127,8 +127,7 @@ namespace Rsf.Tap
             var item = ItemManager.Create(def, arg.GetInt(2, 1));
             bool ok;
             if (e is BasePlayer p) ok = p.inventory.GiveItem(item);
-            else if (e is ShopFront sf && arg.GetString(3) == "customer") ok = item.MoveToContainer(sf.customerInventory);
-            else if (e is IItemContainerEntity ic && ic.inventory != null) ok = item.MoveToContainer(ic.inventory, arg.GetInt(3, -1));
+            else if (e is ShopFront sf && arg.GetString(3) == "customer") ok = item.MoveToContainer(sf.customerInventory);            else if (e is IItemContainerEntity ic && ic.inventory != null) ok = item.MoveToContainer(ic.inventory, arg.GetInt(3, -1));
             else ok = false;
             if (!ok) item.Remove();
             arg.ReplyWith($"rsf.give {arg.GetString(1)} -> {ok}");
@@ -263,6 +262,8 @@ namespace Rsf.Tap
             if (t == typeof(bool)) return s == "1" || s.Equals("true", StringComparison.OrdinalIgnoreCase);
             if (t.IsEnum) return Enum.Parse(t, s, true);
             if (typeof(BaseEntity).IsAssignableFrom(t)) return Find(s);
+            // a trigger's enter (BaseTrap.ObjectEntered): the tagged entity's GameObject
+            if (t == typeof(GameObject)) return Find(s)?.gameObject;
             if (t == typeof(Item)) return FindItem(s);
             // an RPC body that reads no payload, sent by the tagged player
             if (t == typeof(BaseEntity.RPCMessage)) return new BaseEntity.RPCMessage { player = Find(s) as BasePlayer };

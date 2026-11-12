@@ -11,6 +11,7 @@ mod racks;
 mod racks_env;
 mod shopfront;
 mod signs;
+mod traps;
 mod vending;
 mod vending_env;
 mod vending_node;
@@ -30,9 +31,10 @@ impl Port for DeployPort {
             .or_else(|| racks::run(v, probed))
             .or_else(|| mannequin::run(v, probed))
             .or_else(|| ovens::run(v, probed))
+            .or_else(|| traps::run(v, probed))
     }
 
     fn ignored(&self, _ty: &str, field: &str) -> bool {
-        ovens::UNMODELLED.contains(&field)
+        ovens::UNMODELLED.contains(&field) || field == traps::HURT_TARGET
     }
 }

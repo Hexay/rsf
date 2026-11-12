@@ -8,6 +8,7 @@ pub mod ovens;
 pub mod racks;
 pub mod rng;
 pub mod signs;
+pub mod traps;
 pub mod vector;
 pub mod vending;
 

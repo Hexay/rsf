@@ -106,6 +106,7 @@ pub struct BaseFields {
     /// `Door.useCastNoClipChecks` / `BuildingBlock.useCastNoClipChecks`.
     pub use_cast_noclip_checks: bool,
     pub firework: Option<super::firework::FireworkFields>,
+    pub landmine: Option<super::landmine::LandmineFields>,
     pub container_io: Option<super::container_io::ContainerIoFields>,
     /// `MountedWeapon._weapon` / `_weapon2` (shortnames, nulls dropped), each with its
     /// `_attachPoint` / `_attachPoint2` transform name.
@@ -242,6 +243,7 @@ impl BaseFields {
             },
             use_cast_noclip_checks: b(v, "useCastNoClipChecks", false),
             firework: super::firework::parse(v, chain),
+            landmine: super::landmine::parse(v, chain),
             container_io: super::container_io::parse(v, chain),
             mounted_weapons: if is("MountedWeapon") {
                 let gun = |w: &str, a: &str| Some((item(v, w)?, item(v, a).unwrap_or_default()));

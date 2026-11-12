@@ -1,0 +1,151 @@
+# Vector probes for traps (docs/net/PROBES.md § Vectors; docs/server/DEPLOYABLES.md § Traps): BaseTrap,
+# BearTrap and Landmine — arm/fire/trigger/disarm state machine (flags On = armed, Open = triggered),
+# `blocked`, `triggerPlayerID`, the invokes (Arm, DelayedFire, TryExplode, Explode), RPC_Disarm's 15 %
+# roll. Callee probes pin what the traps hand the engine: the bear trap's hit on its target and its
+# own Hurt(25) (BaseEntity.OnAttacked overrides, BaseCombatEntity.Hurt), the landmine's
+# RadiusDamage list and radii, SeismicSensor.Notify, GiveItem, Kill. The trigger volume is the
+# engine's: data/scenarios/traps.txt calls ObjectEntered/OnEmpty with a player tag.
+# Run: SYSTEM=traps FRAMES=420 tools/vectors-run.sh.
+
+[[probe]]
+fn = "BaseTrap.Arm"
+state = ["flags", "prefabID", "IsDestroyed", "blocked", "triggerPlayerID", "hurtTarget.transform.position",
+  "transform.position", "explosionRadius", "minExplosionRadius", "vibrationLevel", "damageTypes.*.type",
+  "damageTypes.*.amount", "UserIDString"]
+args = []
+invokes = true
+rng = true
+overrides = true
+cap = 200
+
+[[probe]]
+fn = "BaseTrap.ObjectEntered"
+like = "BaseTrap.Arm"
+overrides = true
+cap = 200
+
+[[probe]]
+fn = "BaseTrap.OnEmpty"
+like = "BaseTrap.Arm"
+overrides = true
+cap = 200
+
+[[probe]]
+fn = "BearTrap.ServerInit"
+like = "BaseTrap.Arm"
+cap = 50
+
+[[probe]]
+fn = "BearTrap.Fire"
+like = "BaseTrap.Arm"
+cap = 200
+
+[[probe]]
+fn = "BearTrap.DelayedFire"
+like = "BaseTrap.Arm"
+cap = 200
+
+[[probe]]
+fn = "BearTrap.RadialResetCorpses"
+like = "BaseTrap.Arm"
+args = ["duration"]
+cap = 200
+
+# overrides of BaseEntity.OnAttacked (below): this one first, with the trap's state
+[[probe]]
+fn = "BearTrap.OnAttacked"
+like = "BaseTrap.Arm"
+args = []
+watch = ["info.damageTypes.types.*", "info.Initiator", "info.HitPositionWorld"]
+cap = 200
+
+[[probe]]
+fn = "BearTrap.RPC_Arm"
+like = "BaseTrap.Arm"
+cap = 200
+
+[[probe]]
+fn = "BearTrap.Armed"
+like = "BaseTrap.Arm"
+ret = true
+cap = 100
+
+[[probe]]
+fn = "Landmine.ServerInit"
+like = "BaseTrap.Arm"
+cap = 50
+
+[[probe]]
+fn = "Landmine.Trigger"
+like = "BaseTrap.Arm"
+args = ["ply"]
+cap = 200
+
+[[probe]]
+fn = "Landmine.TryExplode"
+like = "BaseTrap.Arm"
+cap = 200
+
+[[probe]]
+fn = "Landmine.Explode"
+like = "BaseTrap.Arm"
+cap = 200
+
+[[probe]]
+fn = "Landmine.OnDied"
+like = "BaseTrap.Arm"
+cap = 200
+
+[[probe]]
+fn = "Landmine.RPC_Disarm"
+like = "BaseTrap.Arm"
+watch = ["rpc.player", "rpc.player.UserIDString"]
+cap = 200
+
+[[probe]]
+fn = "Landmine.Armed"
+like = "BaseTrap.Arm"
+ret = true
+cap = 100
+
+[[probe]]
+fn = "Landmine.Triggered"
+like = "BaseTrap.Arm"
+ret = true
+cap = 100
+
+# callees: what the traps hand the engine (recorded as the direct callees of the fns above)
+
+[[probe]]
+fn = "BaseEntity.OnAttacked"
+args = []
+watch = ["info.damageTypes.types.*", "info.Initiator", "info.HitPositionWorld"]
+overrides = true
+cap = 100
+
+[[probe]]
+fn = "BaseCombatEntity.Hurt"
+args = ["amount", "type", "attacker", "useProtection"]
+cap = 100
+
+[[probe]]
+fn = "DamageUtil.RadiusDamage"
+args = ["attackingPlayer", "pos", "minradius", "radius", "layers", "useLineOfSight"]
+watch = ["damage.*.type", "damage.*.amount"]
+cap = 100
+
+[[probe]]
+fn = "SeismicSensor.Notify"
+args = ["position", "value"]
+cap = 100
+
+[[probe]]
+fn = "BasePlayer.GiveItem"
+args = ["reason"]
+watch = ["item.info.itemid", "item.amount"]
+cap = 100
+
+[[probe]]
+fn = "BaseNetworkable.Kill"
+args = ["mode"]
+cap = 100

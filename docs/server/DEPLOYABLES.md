@@ -65,6 +65,7 @@ so IO `MarkDirty` queues are not modelled.
 | `farm/` | Growable pick/eat/clone/remove-dying (+ `*All`) and PlanterBox saturation (`crate::farming`, docs/server/FARMING.md), ChickenCoop stats, FarmableAnimal rename/pet, Workbench upgrade panel / experiment start / tech-tree multiplier, ResearchTable.DoResearch start/finish, MixingTable.SVSwitch off; repair bench, recipes as guarded no-ops | hatching, experiment/research results, recipes, tech tree, repair costs |
 | `display/` | VendingMachine/NPCVendingMachine/InvisibleVendingMachine on `rsf_deploy::vending` (§ Vending), ShopFront trades, StashContainer.RPC_HideStash, DoorCloser.RPC_Take | MarketTerminal, mailboxes |
 | `racks/` | WeaponRack mount/take/take-all/swap/unload/load-ammo, Mannequin poses/swap/ClearEquipping, HitchTrough.Save on `rsf_deploy::racks` (§ Racks) | loot-panel moves into racks, hitching |
+| `traps/` | BearTrap.RPC_Arm, Landmine.RPC_Disarm, ServerInit, invokes, OnAttacked/OnDied, Save on `rsf_deploy::traps` (§ Traps) | the trigger volume, seismic sensors |
 
 Kicks follow vanilla only where its coverage shows them (`ServerDeleteVoicemail` without a
 voicemail list, `BuyItem` past the order list). `BoomBox.ServerTogglePlay` reads with
@@ -161,6 +162,37 @@ water storage are truth children.
 - Deferred: loot-panel moves into or out of a rack (`InventoryItemFilter`, stale `Used` slots),
   SnowballGun ammo redirect, hitching horses, mannequin wear-conflict rules
   (`WearItemCheck`), vectors for `LoadWeaponAmmo`/`SwapPlayerWeapon`/`MountBackSlot`.
+
+## Traps (`crates/rsf-deploy` `traps`)
+
+Engine-free port of BaseTrap.Arm and its deployables: BearTrap (ServerInit → Arm + 120 s
+corpse reset; `ObjectEntered` while armed → `DelayedFire` 0.05 s later: the entered entity's
+`OnAttacked` with Bite 50 + Stab 30 at the trap's position, a 1800 s corpse reset, `Fire`, `Hurt(25)`
+on itself; `OnAttacked` springs it on a melee hit over 20 or any over 30; `RPC_Arm`) and Landmine
+(ServerInit: `On` off, `Arm` 1.5 s later; entered before that → `blocked`, Arm cancelled, re-armed
+by `OnEmpty`; entered armed → `Trigger` (`Open`, `triggerPlayerID`); `OnEmpty` triggered →
+`TryExplode` 0.05 s; `Explode`: health to max, the effect, `RadiusDamage` (damageTypes from
+entities.json, 2–3 m, mask 2263296, line of sight) — it hits the mine itself, whose `OnDied`
+draws `Random.Range(0.1, 0.3)` for an `Explode` the `Kill` then cancels; `OnDied` → `Explode` after
+that draw; `RPC_Disarm` by anyone but the trigger player: 15 % (`Random.Range(0, 100)`) it goes
+off, else the `trap.landmine` item (PickedUp) and `Kill`; `Save`: `landmine.triggeredID`, network
+only). Server side `deployable/traps/`: `with_trap` builds the model from flags and `TrapState`
+(inserted only once a field is set), hooks in `melee::on_attacked` / `melee::on_died`.
+
+- Vectors: `data/vector-probes/traps.toml` + `data/scenarios/traps.txt`; capture
+  `SYSTEM=traps FRAMES=420 tools/vectors-run.sh`. The callee probes (BaseEntity.OnAttacked
+  overrides, BaseCombatEntity.Hurt, DamageUtil.RadiusDamage, SeismicSensor.Notify,
+  BasePlayer.GiveItem, Kill) pin the hit, Hurt, radius-damage list/radii, item and kill args; their
+  own vectors are not kept. `Random.state` is unmodelled where the draws are the engine's
+  (DecayEntity.ServerInit, a player's OnAttacked, RadiusDamage's self-hit).
+- World check (2026-11-12, lockstep, `rsf.end` at 420): b1's flags and health (175 after Hurt 25),
+  m4's flags (On|Open), the blasts' victims (m1/m2/m3 exploded, b2 and p2 killed, m5 disarmed into
+  p4's belt) equal vanilla's. Differ: pl — vanilla's scenario bot is awake and goes wounded at 11
+  hp, ours is spawned Sleeping (not `EligibleForWounding`) and dies; bot health/metabolism/flags,
+  ids, spawn heights (≤ 23 ulps).
+- Deferred: the `BaseTrapTrigger` volume (nothing enters a trap on its own; ObjectEntered/OnEmpty
+  run only from `+rsf.scenario`), `SeismicSensor.Notify`, `Landmine.OnGroundMissing`, pickup
+  (`CanCompletePickup` is `base::pickup`'s).
 
 ## Replays (2026-10-30, branch on master 662b164)
 
