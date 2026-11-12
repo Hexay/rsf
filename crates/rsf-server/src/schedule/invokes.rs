@@ -57,6 +57,12 @@ fn run(world: &mut World, late: bool) {
                 schedule(world, e, kind, next);
                 crate::liquid::fill::fill_check(world, e);
             }
+            Invoke::LiquidFireTick => {
+                let rate = crate::liquid::weapon::fields(world, e).map_or(0.2, |f| f.fire_rate);
+                let next = at + rate - world.resource::<SimTime>().seconds();
+                schedule(world, e, kind, next);
+                crate::liquid::weapon::fire_tick(world, e);
+            }
         }
     }
 }

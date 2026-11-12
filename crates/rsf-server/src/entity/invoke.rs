@@ -24,6 +24,8 @@ pub enum Invoke {
     FlameTick,
     /// `BaseLiquidVessel.FillCheck` (repeating every 0.3 s while filling)
     FillCheck,
+    /// `LiquidWeapon.FireTick` (repeating every `FireRate` while firing)
+    LiquidFireTick,
     /// `WaterBall.OnCollisionEnter` (at its swept landing time)
     WaterBallLand,
     /// `GroundWatch.OnPhysicsNeighbourChanged` (a retry)

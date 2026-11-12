@@ -20,6 +20,7 @@ pub mod item_container;
 pub mod item_pickup;
 pub mod items;
 pub mod landmine;
+pub mod liquid_weapon;
 pub mod mailbox;
 pub mod livestock;
 pub mod loot;

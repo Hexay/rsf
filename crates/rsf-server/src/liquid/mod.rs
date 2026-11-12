@@ -6,6 +6,7 @@ pub mod fill;
 pub mod splash;
 pub mod throw;
 pub mod water;
+pub mod weapon;
 
 use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;
@@ -38,12 +39,16 @@ pub fn on_held_changed(world: &mut World, e: Entity) {
         fill::stop_filling(world, e);
     }
     throw::on_held_changed_lidless(world, e, disabled);
+    weapon::on_held_changed(world, e);
 }
 
 /// The vessels' `DoDrink` and `SendFilling`; `false` for another target or RPC.
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
     if !is_vessel(world, target) {
         return Ok(false);
+    }
+    if weapon::on_rpc(world, player, target, msg) {
+        return Ok(true);
     }
     let owned = crate::entity::held::owner_player(world, target) == Some(player);
     if msg.name_id == rpc_id(world, "DoDrink") {
