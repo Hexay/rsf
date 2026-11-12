@@ -17,8 +17,8 @@ pub trait Env {
     fn random_range(&mut self, min: f32, max: f32) -> f32;
     /// The fuel tank's slot 0: `(amount, MaxStackable())`.
     fn fuel_item(&mut self, tank: u64) -> Option<(i32, i32)>;
-    /// `Item.UseItem(amount)` on the tank's slot 0.
-    fn use_item(&mut self, tank: u64, amount: i32);
+    /// `Item.UseItem(amount)` on the tank's slot 0; `true` when that used it up (removed it).
+    fn use_item(&mut self, tank: u64, amount: i32) -> bool;
     /// One `FlagsUpdateScope` (network update): sets `on`, clears `off`; on a change the engine's
     /// `OnFlagsChanged` dispatch (`crate::on_flags_changed`).
     fn set_flags(&mut self, v: &mut Vehicle, on: i32, off: i32);

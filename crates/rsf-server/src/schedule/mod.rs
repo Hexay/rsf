@@ -92,6 +92,7 @@ pub fn add_schedules(world: &mut World) {
             crate::building::block::placed_timers,
             (
                 crate::events::fixed_update,
+                crate::vehicle::engine::fixed_update,
                 invokes::run_invokes,
                 crate::metabolism::offline::run,
                 crate::farming::frame,

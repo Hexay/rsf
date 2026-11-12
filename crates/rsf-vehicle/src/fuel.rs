@@ -60,7 +60,9 @@ pub fn try_use_fuel(env: &mut dyn Env, fs: &mut FuelSystem, seconds: f32, per_se
         fs.pending_fuel = (fs.pending_fuel as f64 + seconds as f64 * per_second as f64) as f32;
         if fs.pending_fuel >= 1.0 {
             let used = floor_to_int(fs.pending_fuel);
-            env.use_item(tank, used);
+            if env.use_item(tank, used) {
+                on_fuel_added_removed(fs);
+            }
             fs.pending_fuel -= used as f32;
             return used;
         }

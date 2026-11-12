@@ -158,16 +158,19 @@ impl Env for VehOracle<'_> {
         amounts.first().map(|&a| (a as i32, *stack))
     }
 
-    fn use_item(&mut self, tank: u64, amount: i32) {
+    fn use_item(&mut self, tank: u64, amount: i32) -> bool {
         if amount <= 0 {
-            return;
+            return false;
         }
         self.used.insert(tank);
-        if let Some((amounts, _)) = self.tank(tank)
-            && let Some(a) = amounts.first_mut()
-        {
-            *a = (*a - amount as i64).max(0);
+        let Some((amounts, _)) = self.tank(tank) else { return false };
+        let Some(a) = amounts.first_mut() else { return false };
+        *a = (*a - amount as i64).max(0);
+        let gone = *a == 0;
+        if gone {
+            amounts.remove(0);
         }
+        gone
     }
 
     fn set_flags(&mut self, v: &mut Vehicle, on: i32, off: i32) {
