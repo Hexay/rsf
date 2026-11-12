@@ -39,6 +39,12 @@ tasks:
       - dotnet build tools/modscan/Modscan.csproj -c Release -nologo -v q
       - 'dotnet tools/modscan/bin/Release/net9.0/modscan.dll --managed {{.MANAGED}} --oxide out/modscan/ref/oxide --opj out/modscan/ref/Rust.opj --plugins out/modscan/src/oxide --harmony out/modscan/src/harmony --out out/modscan/usage.json --tables out/modscan/tables.md'
 
+  modscan:load:
+    desc: 'load each out/modscan/src/oxide plugin into the plugin host (task plugins:build first) → out/modscan/load.md + load.json: load count, ranked blocking stand-in members (background: ~5 min)'
+    cmds:
+      - cargo build -j 4 -p rsf-plugins --bin plugin-load
+      - 'target/debug/plugin-load --host out/plugins/{{.PROTO_BUILD}} --plugins out/modscan/src/oxide --out out/modscan {{.CLI_ARGS}}'
+
   standin:
     desc: 'signatures-only stand-in of the game managed API → out/standin/<build>/Assembly-CSharp.dll + report.txt (dotnet/StandinGen; impls dotnet/Standin/Impl)'
     vars:

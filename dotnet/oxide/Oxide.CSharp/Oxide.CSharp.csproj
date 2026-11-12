@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><Version>2.0.4149</Version></PropertyGroup>
   <ItemGroup>
     <!-- CompilerService (out-of-process Oxide.Compiler) and its pipe transport are replaced by ours. -->
     <Compile Include="$(OxideSrc)/Oxide.CSharp/src/**/*.cs"

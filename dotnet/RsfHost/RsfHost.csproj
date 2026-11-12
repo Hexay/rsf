@@ -15,6 +15,8 @@
   <ItemGroup>
     <!-- Oxide.Rust brings Oxide.CSharp/Core/Common, Roslyn and the stand-in into the output. -->
     <ProjectReference Include="../oxide/Oxide.Rust/Oxide.Rust.csproj" />
+    <!-- Players/Commands build stand-in objects (BasePlayer proxies, ConsoleSystem.Arg). -->
+    <Reference Include="Assembly-CSharp"><HintPath>$(MSBuildThisFileDirectory)../../out/standin/26139947/Assembly-CSharp.dll</HintPath></Reference>
   </ItemGroup>
 
 </Project>

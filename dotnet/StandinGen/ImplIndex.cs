@@ -75,7 +75,10 @@ sealed partial class ImplIndex
     {
         switch (m)
         {
-            case MethodDeclarationSyntax md when md.ExplicitInterfaceSpecifier == null: AddMethod(type, md.Identifier.Text, md.ParameterList); break;
+            // Explicit interface members are keyed "~Name" without the interface: one impl displaces every
+            // generated explicit member of that name and parameters.
+            case MethodDeclarationSyntax md: AddMethod(type, (md.ExplicitInterfaceSpecifier == null ? "" : "~") + md.Identifier.Text, md.ParameterList); break;
+            case PropertyDeclarationSyntax p when p.ExplicitInterfaceSpecifier != null: names.Add(type + "|~" + p.Identifier.Text); break;
             case ConstructorDeclarationSyntax cd when !cd.Modifiers.Any(SyntaxKind.StaticKeyword): AddMethod(type, ".ctor", cd.ParameterList); break;
             case OperatorDeclarationSyntax od:
                 var arity = od.ParameterList.Parameters.Count;

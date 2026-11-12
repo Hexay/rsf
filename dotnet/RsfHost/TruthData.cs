@@ -1,0 +1,65 @@
+using System.Text.Json;
+using Rsf.Standin;
+
+namespace RsfHost;
+
+/// Game data the stand-in serves as plain objects, read from the truth dump (`rsf.truth`, the
+/// server's `+rsf.truth`): item definitions (items.json) and the StringPool (stringpool.json).
+static class TruthData
+{
+    public static void Load(string dir)
+    {
+        if (!Directory.Exists(dir)) { Host.Warn($"no truth dir {dir}: ItemManager and StringPool stay empty"); return; }
+        LoadItems(Path.Combine(dir, "items.json"));
+        LoadStringPool(Path.Combine(dir, "stringpool.json"));
+    }
+
+    static void LoadItems(string path)
+    {
+        if (!File.Exists(path)) return;
+        using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
+        var list = new List<ItemDefinition>();
+        foreach (var e in doc.RootElement.EnumerateArray())
+        {
+            var d = new ItemDefinition(default(Chain))
+            {
+                itemid = e.GetProperty("itemid").GetInt32(),
+                shortname = e.GetProperty("shortname").GetString() ?? "",
+                displayName = Phrase(e, "displayName"),
+                displayDescription = Phrase(e, "displayDescription"),
+                stackable = e.TryGetProperty("stackable", out var s) ? s.GetInt32() : 1,
+                maxDraggable = e.TryGetProperty("maxDraggable", out var m) ? m.GetInt32() : 0,
+                hidden = e.TryGetProperty("hidden", out var h) && h.GetBoolean(),
+            };
+            if (e.TryGetProperty("category", out var c) && Enum.TryParse<ItemCategory>(c.GetString(), out var cat)) d.category = cat;
+            d.name = d.shortname + ".item";
+            list.Add(d);
+        }
+        ItemManager.itemList = list;
+        ItemManager.itemDictionary = list.ToDictionary(d => d.itemid);
+        ItemManager.itemDictionaryByName = list.GroupBy(d => d.shortname).ToDictionary(g => g.Key, g => g.First());
+    }
+
+    static Translate.Phrase Phrase(JsonElement e, string key)
+    {
+        var text = e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : "";
+        return new Translate.Phrase(default(Chain)) { token = key, english = text ?? "" };
+    }
+
+    static void LoadStringPool(string path)
+    {
+        if (!File.Exists(path)) return;
+        using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
+        var toString = new Dictionary<uint, string>();
+        var toNumber = new Dictionary<string, uint>();
+        foreach (var pair in doc.RootElement.GetProperty("byId").EnumerateArray())
+        {
+            var (id, s) = (pair[0].GetUInt32(), pair[1].GetString() ?? "");
+            toString[id] = s;
+            toNumber[s] = id;
+        }
+        StringPool.toString = toString;
+        StringPool.toNumber = toNumber;
+        StringPool.initialized = true;
+    }
+}
