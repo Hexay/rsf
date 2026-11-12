@@ -20,6 +20,11 @@ type Find = fn(&World, &str) -> Option<Entity>;
 #[derive(Resource, Debug, Default)]
 pub struct SpeedPins(pub HashMap<(String, u32), f32>);
 
+/// Vanilla's flags per (vehicle tag, scenario frame), from its dumps: a boat's body flags
+/// (`Reserved7` stationary, `Reserved9` submerged) are physics, so the world check takes them.
+#[derive(Resource, Debug, Default)]
+pub struct FlagPins(pub HashMap<(String, u32), i32>);
+
 /// Every `rsf.dumpveh`'s lines (after `veh `), for the world check.
 #[derive(Resource, Debug, Default)]
 pub struct Dumps(pub Vec<Vec<String>>);
@@ -136,9 +141,10 @@ fn ideal_seat(world: &mut World, v: Entity, player: Entity) -> Option<Entity> {
 }
 
 /// `BaseVehicle.AttemptMount(player, false)` (the ideal free seat; a snowmobile's driver seat
-/// first) and `BasePlayer.EnsureDismounted`.
-pub fn call(world: &mut World, e: Entity, method: &str, player: Option<Entity>) -> bool {
+/// first), `BasePlayer.EnsureDismounted` and `MotorRowboat.EngineToggle(True|False)`.
+pub fn call(world: &mut World, e: Entity, method: &str, player: Option<Entity>, args: &[String]) -> bool {
     match (method, player) {
+        ("EngineToggle", _) => super::boat_engine_toggle(world, e, args.first().is_some_and(|a| a.eq_ignore_ascii_case("true"))),
         ("AttemptMount", Some(p)) => {
             let seat = match crate::vehicle::snowmobile::seat(world, e, p) {
                 Some(s) => s,

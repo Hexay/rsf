@@ -1,18 +1,20 @@
 //! Vehicles world check (docs/server/VEHICLES.md § World check): data/scenarios/vehicles.txt on
 //! ours as vanilla ran it (`event_world::run_scenario`), each `rsf.dumpveh` line compared with
 //! vanilla's `[rsf-tap] veh` line of the same tag (`RSF_VEH_WORLD`, default
-//! out/vectors/vehicles/server.log; `RSF_VEH_SHOW=n` lines per tag). `GetSpeed` is the rigid body's: pinned from vanilla's dumps.
+//! out/vectors/vehicles/server.log; `RSF_VEH_SHOW=n` lines per tag). `GetSpeed` and a boat's
+//! `Reserved7`/`Reserved9` are the rigid body's: pinned from vanilla's dumps.
 //! Driver net ids compare as tags. `task vehicles:world`.
 
 use std::collections::{BTreeMap, HashMap};
 
 use super::event_world::{print_unmatched, run_scenario};
 use super::io_world::log::executed;
-use crate::vehicle::engine::scenario::{Dumps, SpeedPins};
+use crate::vehicle::engine::scenario::{Dumps, FlagPins, SpeedPins};
 
 const OUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out");
 const FIELDS: [&str; 14] =
     ["tag", "type", "flags", "fuel", "pendingFuel", "nextFuelCheckTime", "cachedHasFuel", "throttle", "brake", "health", "driver", "speed", "steer", "engines"];
+const FLAGS: usize = 2;
 const DRIVER: usize = 10;
 const SPEED: usize = 11;
 
@@ -68,11 +70,12 @@ fn vehicles_match_vanilla() {
     let path = std::env::var("RSF_VEH_WORLD").unwrap_or_else(|_| format!("{OUT}/vectors/vehicles/server.log"));
     let log = std::fs::read_to_string(&path).expect("vanilla server.log");
     let want = vanilla_dumps(&log);
-    let mut pins = SpeedPins::default();
+    let (mut pins, mut flag_pins) = (SpeedPins::default(), FlagPins::default());
     for (f, lines) in &want {
         for a in lines.iter().map(|l| l.split_whitespace().collect::<Vec<_>>()).filter(|a| a.len() > SPEED) {
             let bits = u32::from_str_radix(a[SPEED].trim_start_matches("0x"), 16).unwrap_or(0);
             pins.0.insert((a[0].to_owned(), *f), f32::from_bits(bits));
+            flag_pins.0.insert((a[0].to_owned(), *f), a[FLAGS].parse().unwrap_or(0));
         }
     }
     let vtags: HashMap<u64, String> = executed(&log).into_iter().filter_map(|(_, (cmd, id))| Some((id?, cmd.split_whitespace().nth(1)?.to_owned()))).collect();
@@ -80,6 +83,7 @@ fn vehicles_match_vanilla() {
     let collisions = collision_steps(dir, &vtags);
     let mut h = run_scenario(&log, dir, |w| {
         w.insert_resource(pins);
+        w.insert_resource(flag_pins);
         w.insert_resource(Dumps::default());
         w.resource_mut::<crate::scenario::Scenario>().add_steps(collisions);
         // e.g. the oil rig's puzzle reset: three RHIBs at f128, HasFuel drawers first in order

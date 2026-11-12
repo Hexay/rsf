@@ -22,6 +22,10 @@ pub trait Env {
     /// One `FlagsUpdateScope` (network update): sets `on`, clears `off`; on a change the engine's
     /// `OnFlagsChanged` dispatch (`crate::on_flags_changed`).
     fn set_flags(&mut self, v: &mut Vehicle, on: i32, off: i32);
+    /// [`Env::set_flags`] in `SendNetworkUpdate_Flags` mode: an `EntityFlags` message, no snapshot.
+    fn set_flags_only(&mut self, v: &mut Vehicle, on: i32, off: i32) {
+        self.set_flags(v, on, off)
+    }
     fn invoke(&mut self, ent: u64, method: &'static str, delay: f32);
     fn cancel_invoke(&mut self, ent: u64, method: &'static str);
     /// `ClientRPC(RpcTarget.NetworkGroup(name), arg?)`.
@@ -45,6 +49,19 @@ pub trait Env {
     /// `Dot(up, transform.up)` (`IsFlipped`).
     fn up_y(&mut self, _ent: u64) -> f32 {
         unimplemented!("transform.up")
+    }
+    /// `MotorRowboat.DetermineIfStationary` (the body's velocity, no riders); `None`: the
+    /// `Reserved7` flag stays as it is.
+    fn boat_stationary(&mut self, _ent: u64) -> Option<bool> {
+        None
+    }
+    /// `buoyancy.submergedFraction > 0.85`; `None`: `Reserved9` stays as it is.
+    fn boat_submerged(&mut self, _ent: u64) -> Option<bool> {
+        None
+    }
+    /// `BaseVehicle.RecentlyPushed` (a push within 1 s).
+    fn recently_pushed(&mut self, _ent: u64) -> bool {
+        false
     }
     /// `TOD_Sky.Instance.IsNight`
     fn is_night(&mut self) -> bool {

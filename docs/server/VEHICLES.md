@@ -272,20 +272,25 @@ driver's `serverInput`; the 1/16 s grid in net id order, descending; the model's
 `Time.time` (`determinism::start::time`). `UpdateClients` sends the live throttle/brake/steer and
 handbrake. A car's health is its chassis item's `condition.max` (`ModularCar.StartHealth`).
 Boats and balloons (`rsf-vehicle` `boat.rs`, no controller): MotorRowboat / RHIB
-`VehicleFixedUpdate` (RHIB gas easing, BaseBoat's input reset while off, the driverless steering
-drift — vanilla's swapped `Clamp` — `SetFlags` in one scope, the fuel burn), `EngineToggle`
-(forced HasFuel; BoatAI's `StartEngine` at SetupInternal and on each tick past 5 s, with
+`VehicleFixedUpdate` (RHIB gas easing around the base call, BaseBoat's input reset while off,
+BaseVehicle's `Reserved7` scope, the driverless steering drift — vanilla's swapped `Clamp` —
+`SetFlags`, the fuel burn), `EngineToggle` (forced HasFuel; `RPC_EngineToggle` from the driver,
+off in a dry dock; BoatAI's `StartEngine` at SetupInternal and on each tick past 5 s, with
 `DriverHeartbeat`), `HotAirBalloon.FixedUpdate` (a MonoBehaviour: after every mountable). The
 fixed-step order is `AllMountables` from the end (newest first), then balloons. A used-up fuel item
 leaves the tank — `OnFuelAddedRemoved` resets the check — only at the 1 s heartbeat's DoRemoves.
-The boat model runs under lockstep only: in replays a loaded deep-sea RHIB loses `On` at the first
-step (vanilla's BoatAI keeps it driven) and a boat spawned mid-window gains `Reserved3` (the drift)
-where vanilla's sends nothing — 5 regress entries gained one extra update each (open). With the
-unsaved `lastHadDriverTime` put at vanilla's `Time.time` 0 (`vanilla_time_zero`: the drift from the
-first step) the same 5 still gain one `update(target)` right after an RPC on a boat (2026-11-12:
-sja3-npcshots-s25 #47 and vehicles4-helispawn-s27 #37 `rpc_wantsmount`, deaths2-carrepel-s31 #133,
-inv5-beartrap-s31 #142 `rpc_wantspush` on a PT boat, decay-vehicles-s20 #28): probe
-`MotorRowboat.SetFlags` there next.
+`SetFlags` is one `SendNetworkUpdate_Flags` scope: an `EntityFlags` message, never a snapshot
+(`Env::set_flags_only`; as a full update it cost 5 regress entries one extra `update(target)` each
+after a mount or push on a boat); `Set` writes at once, so `Reserved2`/`Reserved12` read the new
+`On`; `Reserved8` = `RecentlyPushed` (`push::recently_pushed`). `Reserved7` (`DetermineIfStationary`:
+velocity, riders) and `Reserved9` (`submergedFraction > 0.85`) are physics: kept as they are
+(`Env::boat_stationary`/`boat_submerged` → `None`), pinned in the world check. Boats run in
+replays since 2026-11-12 (`vanilla_time_zero` gives the unsaved `lastHadDriverTime` vanilla's
+`Time.time` 0). A loaded boat's `PostServerLoad` (`boat_load.rs`): `CheckInvalidBoat` after 1 s
+(fuel tank or `storageUnitPrefab` child missing → `ActualDeath` a second later), a dead one's corpse
+state (`Broken`, `ActualDeath` after `vehicle.boat_corpse_seconds`). Vectors:
+data/vector-probes/boats.toml on data/scenarios/boats.txt (`IsFlipped` unprobed: its calls follow
+the clipping `CheckBox`; the oracle answers upright).
 Gaps: AttackHelicopter (weapons, gunner), helicopter collision damage (`DelayedImpactDamage`:
 the impact sum is physics and has no ClockTap record yet), human-powered bikes
 (`HumanFuelSystem`), Bike bunnyhop, `ToggleAutoHover`. Waterlogging uses truth components.json's
@@ -310,6 +315,11 @@ steps. 2026-11-12: 15593/21735 (default capture). Left: the heli's wheel flags a
 `SetDefaultInputState` roll/pitch (`IsGrounded`, physics) (`Reserved1–3` vs `Reserved7`), `Reserved7` stationary
 and the snowmobile's `Reserved8` (physics), FinishStartingEngine landing before the f96 dump
 (moving the scenario before invokes broke more than it fixed).
+
+Boats: data/scenarios/boats.txt (flat sea via `weather.ocean_scale 0`, a rowboat and a RHIB
+spawned at the surface off the south beach, driven, toggled, left to drift and cut out; dumps
+add `b=steering:gasPedal:lastHadDriverTime:targetGasPedal`; `Reserved7`/`Reserved9` pinned from
+the next dump), `task boats:world`: 6674/6674 (2026-11-12).
 
 Physics boundary (kept pinned): WheelCollider / `CarPhysics` drive forces, rigid bodies, buoyancy,
 `ProcessCollision` impulses, `GetSpeed` (the pinned track's velocity on forward). Porting the

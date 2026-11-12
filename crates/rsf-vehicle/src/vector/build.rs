@@ -37,9 +37,29 @@ pub fn kind_of(ty: &str) -> Option<Kind> {
         "Bike" => Some(Kind::Bike),
         "Snowmobile" => Some(Kind::Snowmobile),
         "Minicopter" | "ScrapTransportHelicopter" => Some(Kind::Heli),
+        "MotorRowboat" => Some(Kind::Rowboat),
+        "RHIB" => Some(Kind::Rhib),
         _ => None,
     }
 }
+
+/// The player's seat hangs under vehicle `ent` (its parent chain).
+pub fn seat_of_vehicle(v: &rsf_vectors::Vector, player: u64, ent: u64) -> bool {
+    let mut id = v.pre.node(player).and_then(|p| i64_of(p, "mounted.uid")).unwrap_or(0) as u64;
+    for _ in 0..4 {
+        if id == ent {
+            return true;
+        }
+        id = match v.pre.node(id).and_then(|n| i64_of(n, "parentEntity.uid")) {
+            Some(p) if p != 0 => p as u64,
+            _ => return false,
+        };
+    }
+    false
+}
+
+/// A boat's `EntityFuelSystem` field prefix (others': `engineController.FuelSystem.`).
+pub const BOAT_FUEL: &str = "fuelSystem.";
 
 /// An `EntityFuelSystem`'s fields under `prefix` (`engineController.FuelSystem.` on its owner, ``
 /// on the system itself).
@@ -66,6 +86,18 @@ pub fn engine_module(n: &Node) -> Option<EngineModule> {
         perf_fuel_economy: f32_of(n, "PerformanceFractionFuelEconomy")?,
         perf_overall: f32_of(n, "OverallPerformanceFraction")?,
     })
+}
+
+/// An engine module's performance fields as the probe records them.
+pub fn module_fields(e: &EngineModule) -> serde_json::Map<String, Value> {
+    let f = rsf_vectors::format::f32_val;
+    let mut m = serde_json::Map::new();
+    m.insert("IsUsable".into(), Value::Bool(e.is_usable));
+    m.insert("PerformanceFractionAcceleration".into(), f(e.perf_acceleration));
+    m.insert("PerformanceFractionTopSpeed".into(), f(e.perf_top_speed));
+    m.insert("PerformanceFractionFuelEconomy".into(), f(e.perf_fuel_economy));
+    m.insert("OverallPerformanceFraction".into(), f(e.perf_overall));
+    m
 }
 
 fn parts(n: &Node) -> Option<EngineParts> {
@@ -119,6 +151,17 @@ fn engine_state(i: i64) -> EngineState {
 /// A vehicle node (`ModularCar`, `Bike`, `Snowmobile`) of `snap`.
 pub fn vehicle_of(snap: &Snap, n: &Node) -> Result<Vehicle, String> {
     let kind = kind_of(&n.ty).ok_or_else(|| format!("{} is not a ported vehicle", n.ty))?;
+    if matches!(kind, Kind::Rowboat | Kind::Rhib) {
+        return Ok(Vehicle {
+            id: n.id.ok_or("vehicle node id")?,
+            kind,
+            flags: i64_of(n, "flags").unwrap_or(0) as i32,
+            dead: i64_of(n, "lifestate").unwrap_or(0) != 0,
+            fuel: fuel_of(n, BOAT_FUEL)?,
+            boat: super::boat::boat_of(n)?,
+            ..Default::default()
+        });
+    }
     let mut v = Vehicle {
         id: n.id.ok_or("vehicle node id")?,
         kind,

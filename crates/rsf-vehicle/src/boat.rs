@@ -1,6 +1,6 @@
 //! `MotorRowboat` (rowboat, RHIB) and `HotAirBalloon`: the driver's input, the per-fixed-step
-//! flags and the fuel burn. Buoyancy, drag, thrust, the balloon's lift and inflation, `Reserved9`
-//! (submerged), `Reserved7` (grounded) and `Reserved8` are the engine's, not ported.
+//! flags and the fuel burn. Buoyancy, drag, thrust and the balloon's lift and inflation are the
+//! engine's; `Reserved7` (stationary) and `Reserved9` (submerged) come from it (`Env`).
 
 use crate::env::{Env, is_driver, traced};
 use crate::flags::{ON, RESERVED6};
@@ -12,6 +12,9 @@ use crate::{Kind, Vehicle};
 const RESERVED2: i32 = 0x100;
 const RESERVED3: i32 = 0x200;
 const RESERVED4: i32 = 0x400;
+const RESERVED7: i32 = 0x8000;
+const RESERVED8: i32 = 0x1_0000;
+const RESERVED9: i32 = 0x2_0000;
 const RESERVED12: i32 = 0x20_0000;
 
 /// A boat's unsaved steering state (`BaseBoat`), or a balloon's fuel rate.
@@ -60,7 +63,7 @@ fn is_rhib(v: &Vehicle) -> bool {
 /// port: BaseBoat.PlayerServerInput → MotorRowboat.DriverInput (BaseBoat's, then the heartbeat) /
 /// RHIB.DriverInput (its target gas pedal and steering after the base's).
 pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputState, player: u64) {
-    traced(env, "BaseBoat.PlayerServerInput", Some(v.id), &[], |env| {
+    traced(env, "MotorRowboat.PlayerServerInput", Some(v.id), &[], |env| {
         if !is_driver(env, v.id, player) {
             return;
         }
@@ -80,42 +83,55 @@ fn engine_on(v: &Vehicle) -> bool {
 
 /// port: MotorRowboat.EngineOnEligible (BaseBoat's: on, not flipped, alive; then fuel and a driver
 /// within 75 s).
-fn engine_on_eligible(env: &mut dyn Env, v: &mut Vehicle) -> bool {
+pub fn engine_on_eligible(env: &mut dyn Env, v: &mut Vehicle) -> bool {
     let id = v.id;
     traced(env, "MotorRowboat.EngineOnEligible", Some(id), &[], |env| {
-        if !(engine_on(v) && env.up_y(id) > 0.175 && !v.dead) {
+        if !(engine_on(v) && !is_flipped(env, id) && !v.dead) {
             return false;
         }
         fuel::has_fuel(env, &mut v.fuel, false) && env.time() - v.boat.last_had_driver < 75.0
     })
 }
 
-/// port: MotorRowboat.SetFlags — one scope: every `Set` reads the flags from before it.
+/// `BaseVehicle.IsFlipped` (the body's pose).
+fn is_flipped(env: &mut dyn Env, id: u64) -> bool {
+    traced(env, "BaseVehicle.IsFlipped", Some(id), &[], |env| env.up_y(id) <= 0.175)
+}
+
+/// port: MotorRowboat.SetFlags — one scope (one `EntityFlags` message); `Set` writes at once, so
+/// `EngineOn()` past `Set(On, …)` reads the new `On`.
 fn set_flags(env: &mut dyn Env, v: &mut Vehicle) {
     traced(env, "MotorRowboat.SetFlags", Some(v.id), &[], |env| {
-        let on = engine_on(v);
-        let eligible = engine_on_eligible(env, v);
-        let has_fuel = fuel::has_fuel(env, &mut v.fuel, false);
+        let on = engine_on_eligible(env, v);
         let b = v.boat;
-        let want = [
+        let mut want = vec![
             (RESERVED3, b.steering > 0.0),
             (RESERVED4, b.steering < 0.0),
-            (ON, eligible),
+            (ON, on),
             (RESERVED2, on && b.gas_pedal != 0.0),
             (RESERVED12, on && b.gas_pedal < 0.0),
-            (RESERVED6, has_fuel),
         ];
-        apply(env, v, &want);
+        if let Some(s) = env.boat_submerged(v.id) {
+            want.push((RESERVED9, s));
+        }
+        want.push((RESERVED6, fuel::has_fuel(env, &mut v.fuel, false)));
+        want.push((RESERVED8, env.recently_pushed(v.id)));
+        let (on, off) = split(&want);
+        env.set_flags_only(v, on, off);
     })
 }
 
-fn apply(env: &mut dyn Env, v: &mut Vehicle, want: &[(i32, bool)]) {
+fn split(want: &[(i32, bool)]) -> (i32, i32) {
     let (mut on, mut off) = (0, 0);
     for &(f, set) in want {
         if set { on |= f } else { off |= f }
     }
-    if v.flags | on != v.flags || v.flags & !off != v.flags {        env.set_flags(v, on, off);
-    }
+    (on, off)
+}
+
+fn apply(env: &mut dyn Env, v: &mut Vehicle, want: &[(i32, bool)]) {
+    let (on, off) = split(want);
+    env.set_flags(v, on, off);
 }
 
 /// port: BoatAI.OnTick's boat calls past its gates — `DriverHeartbeat`, then `StartEngine` while
@@ -141,15 +157,26 @@ pub fn engine_toggle(env: &mut dyn Env, v: &mut Vehicle, wants_on: bool) {
 /// reset) — the steering drift without a driver, `SetFlags`, the fuel burn while on. Transfer
 /// protection and the flipped boat's `DismountAllPlayers` are not ported.
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
-    let name = if is_rhib(v) { "RHIB.VehicleFixedUpdate" } else { "MotorRowboat.VehicleFixedUpdate" };
-    traced(env, name, Some(v.id), &[], |env| {
+    if !is_rhib(v) {
+        return rowboat_fixed_update(env, v);
+    }
+    traced(env, "RHIB.VehicleFixedUpdate", Some(v.id), &[], |env| {
+        v.boat.gas_pedal = move_towards(v.boat.gas_pedal, v.boat.target_gas, env.fixed_dt());
+        rowboat_fixed_update(env, v);
+    })
+}
+
+/// `MotorRowboat.VehicleFixedUpdate` itself (a RHIB's base call).
+pub fn rowboat_fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
+    traced(env, "MotorRowboat.VehicleFixedUpdate", Some(v.id), &[], |env| {
         let dt = env.fixed_dt();
-        if is_rhib(v) {
-            v.boat.gas_pedal = move_towards(v.boat.gas_pedal, v.boat.target_gas, dt);
-        }
         // BaseBoat.VehicleFixedUpdate: no input while the engine is off
         if !engine_on(v) {
             (v.boat.gas_pedal, v.boat.steering) = (0.0, 0.0);
+        }
+        // BaseVehicle.VehicleFixedUpdate's own scope
+        if let Some(s) = env.boat_stationary(v.id) {
+            apply(env, v, &[(RESERVED7, s)]);
         }
         let since = env.time() - v.boat.last_had_driver;
         if since > 15.0 {

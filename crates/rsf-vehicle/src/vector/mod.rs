@@ -1,6 +1,7 @@
 //! The rsf-vectors `Port` for this crate: rebuilds the vehicle a vector's fn runs on (the owner for
 //! `EntityFuelSystem` and `VehicleModuleEngine` fns), runs the port, reports through [`oracle`].
 
+mod boat;
 mod build;
 mod oracle;
 mod storage;
@@ -54,6 +55,11 @@ const KNOWN: &[&str] = &[
     "PlayerHelicopter.SetDefaultInputState",
     "PlayerHelicopter.VehicleFixedUpdate",
     "PlayerHelicopter.OnFlagsChanged",
+    "MotorRowboat.PlayerServerInput",
+    "MotorRowboat.VehicleFixedUpdate",
+    "RHIB.VehicleFixedUpdate",
+    "MotorRowboat.EngineToggle",
+    "MotorRowboat.EngineOnEligible",
 ];
 
 /// `engine_items`: truth items.json's engine parts (empty: the storage vectors skip).
@@ -109,8 +115,8 @@ fn owner(v: &Vector) -> Result<&Node, String> {
     let is_veh = |n: &&Node| build::kind_of(&n.ty).is_some();
     if this.ty == "EntityFuelSystem" {
         let tank = v.pre.nodes.get(1).and_then(|n| n.id);
-        let key = "engineController.FuelSystem.fuelStorageInstance.uid";
-        return v.pre.nodes.iter().filter(is_veh).find(|n| tank.is_some() && build::i64_of(n, key).map(|t| t as u64) == tank).ok_or_else(|| format!("fuel system owner {} not ported", v.pre.nodes.get(2).map_or("?", |n| n.ty.as_str())));
+        let tank_of = |n: &Node| ["engineController.FuelSystem.", build::BOAT_FUEL].iter().find_map(|p| build::i64_of(n, &format!("{p}fuelStorageInstance.uid"))).map(|t| t as u64);
+        return v.pre.nodes.iter().filter(is_veh).find(|n| tank.is_some() && tank_of(n) == tank).ok_or_else(|| format!("fuel system owner {} not ported", v.pre.nodes.get(2).map_or("?", |n| n.ty.as_str())));
     }
     if this.ty == "VehicleModuleEngine" {
         let id = this.id.ok_or("module id")?;
@@ -162,6 +168,19 @@ fn run(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
             crate::heli::on_flags_changed(env, &mut veh);
             None
         }
+        ("RHIB", "VehicleFixedUpdate") => {
+            crate::boat::fixed_update(env, &mut veh);
+            None
+        }
+        ("MotorRowboat", "VehicleFixedUpdate") => {
+            crate::boat::rowboat_fixed_update(env, &mut veh);
+            None
+        }
+        ("MotorRowboat", "EngineToggle") => {
+            crate::boat::engine_toggle(env, &mut veh, v.args.get("wantsOn").and_then(Value::as_bool).ok_or("arg wantsOn")?);
+            None
+        }
+        ("MotorRowboat", "EngineOnEligible") => crate::boat::engine_on_eligible(env, &mut veh).ret(),
         ("ModularCar", "GetThrottleInput") => car::get_throttle_input(env, &veh).ret(),
         ("ModularCar", "GetBrakeInput") => car::get_brake_input(env, &veh).ret(),
         ("ModularCar", "GetSteerInput") => car::get_steer_input(env, &veh).ret(),

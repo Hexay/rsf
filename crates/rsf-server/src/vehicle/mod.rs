@@ -4,6 +4,7 @@
 //! status: docs/server/VEHICLES.md.
 
 pub mod ballista;
+pub mod boat_load;
 pub mod car_damage;
 pub mod climb;
 pub mod clipping;
@@ -198,6 +199,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         || siege::on_rpc(world, player, target, msg.name_id)
         || ballista::rpc::on_rpc(world, player, target, msg)?
         || vine::on_rpc(world, player, target, msg)?
+        || engine::on_rpc(world, player, target, msg)?
     {
         return Ok(true);
     }

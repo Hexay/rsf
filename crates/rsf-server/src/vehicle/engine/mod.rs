@@ -50,11 +50,6 @@ pub fn server_init(world: &mut World, e: Entity) {
     };
     let Some(f) = info.fields.vehicle.as_ref().and_then(|v| v.engine).filter(|f| f.fuel_powered) else { return };
     if !kind.has_controller() {
-        // Gotcha: lockstep only — in replays an extra flags update follows a mount/push on a boat
-        // (5 regress entries +1 differ, 2026-11-12; docs/server/VEHICLES.md § Engines and fuel)
-        if !world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0) {
-            return;
-        }
         let boat = rsf_vehicle::boat::Boat { fuel_per_sec: f.max_fuel_per_sec, last_had_driver: vanilla_time_zero(world), ..Default::default() };
         world.entity_mut(e).insert(Engine(Vehicle { id: net.id.0, kind, boat, ..Default::default() }));
         return;
@@ -221,6 +216,22 @@ pub fn fuel_removed(world: &mut World, e: Entity) {
 /// `MotorRowboat.EngineToggle` on `e`; `false` when it has no boat engine.
 pub fn boat_engine_toggle(world: &mut World, e: Entity, wants_on: bool) -> bool {
     with_engine(world, e, |env, v| rsf_vehicle::boat::engine_toggle(env, v, wants_on)).is_some()
+}
+
+/// port: MotorRowboat.RPC_EngineToggle — the driver's wanted state (off in a dry dock: parented)
+/// when it differs from `On`; `false` for another RPC.
+#[crate::probe::hit]
+pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &rsf_net::RpcMessage) -> Result<bool, crate::entity::rpc_server::RpcError> {
+    if msg.name_id != world.resource::<crate::truth::StringPool>().get("RPC_EngineToggle")
+        || !world.get::<Engine>(target).is_some_and(|en| matches!(en.0.kind, Kind::Rowboat | Kind::Rhib))
+    {
+        return Ok(false);
+    }
+    let wants = rsf_net::NetReader::new(&msg.args).bool()? && crate::vehicle::parent_of(world, target).is_none();
+    if super::loot::driver_of(world, target) == Some(player) && wants != flags::has(world, target, flags::ON) {
+        boat_engine_toggle(world, target, wants);
+    }
+    Ok(true)
 }
 
 /// `BoatAI.OnTick`'s heartbeat and engine start on `e`'s boat engine.

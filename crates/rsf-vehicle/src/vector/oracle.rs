@@ -9,7 +9,7 @@ use rsf_vectors::format::f32_val;
 use rsf_vectors::{Trace, Vector};
 use serde_json::{Map, Value};
 
-use super::build::i64_of;
+use super::build::{i64_of, module_fields, seat_of_vehicle};
 use crate::Vehicle;
 use crate::env::Env;
 use crate::rng::UnityRandom;
@@ -105,9 +105,11 @@ impl<'a> VehOracle<'a> {
                 }
             };
             put("flags", Value::from(v.flags));
-            put("engineController.FuelSystem.pendingFuel", f32_val(v.fuel.pending_fuel));
-            put("engineController.FuelSystem.nextFuelCheckTime", f32_val(v.fuel.next_fuel_check_time));
-            put("engineController.FuelSystem.cachedHasFuel", Value::Bool(v.fuel.cached_has_fuel));
+            for p in ["engineController.FuelSystem.", super::build::BOAT_FUEL] {
+                put(&format!("{p}pendingFuel"), f32_val(v.fuel.pending_fuel));
+                put(&format!("{p}nextFuelCheckTime"), f32_val(v.fuel.next_fuel_check_time));
+                put(&format!("{p}cachedHasFuel"), Value::Bool(v.fuel.cached_has_fuel));
+            }
             put("lastEngineOnTime", f32_val(v.car.last_engine_on_time));
             put("lastSetEngineState", Value::from(v.car.last_set_engine_state as i32));
             put("_steer", f32_val(v.ride.steer));
@@ -118,6 +120,7 @@ impl<'a> VehOracle<'a> {
             let extra = match v.kind {
                 crate::Kind::ModularCar => super::build::seat_inputs_fields(v),
                 crate::Kind::Heli => super::build::heli_fields(v),
+                crate::Kind::Rowboat | crate::Kind::Rhib => super::boat::boat_fields(&v.boat),
                 _ => Vec::new(),
             };
             for (k, x) in extra {
@@ -245,6 +248,24 @@ impl Env for VehOracle<'_> {
         n.and_then(|n| super::build::bool_of(n, "cacheGrounded")).filter(|_| stationary).unwrap_or_else(|| unrecorded("PlayerHelicopter.IsGrounded"))
     }
 
+    /// Upright: `IsFlipped` is not probed (its other calls hang on clipping physics) and no
+    /// scenario boat flips.
+    fn up_y(&mut self, _ent: u64) -> f32 {
+        1.0
+    }
+
+    fn boat_stationary(&mut self, ent: u64) -> Option<bool> {
+        Some(super::boat::stationary(self.v, ent).unwrap_or_else(|| unrecorded("rigidBody.linearVelocity")))
+    }
+
+    fn boat_submerged(&mut self, ent: u64) -> Option<bool> {
+        Some(super::boat::submerged(self.v, ent).unwrap_or_else(|| unrecorded("buoyancy.submergedFraction")))
+    }
+
+    fn recently_pushed(&mut self, ent: u64) -> bool {
+        super::boat::recently_pushed(self.v, ent, self.time()).unwrap_or_else(|| unrecorded("timeSinceLastPush"))
+    }
+
     fn up_dots(&mut self, _ent: u64) -> (f32, f32) {
         unrecorded("helicopter tilt")
     }
@@ -268,30 +289,4 @@ impl VehOracle<'_> {
     fn leaf_bool(&self, f: &str) -> bool {
         self.recorded(f).and_then(|x| x.as_bool()).unwrap_or_else(|| unrecorded(f))
     }
-}
-
-/// An engine module's performance fields as the probe records them.
-pub fn module_fields(e: &crate::module_engine::EngineModule) -> Map<String, Value> {
-    let mut m = Map::new();
-    m.insert("IsUsable".into(), Value::Bool(e.is_usable));
-    m.insert("PerformanceFractionAcceleration".into(), f32_val(e.perf_acceleration));
-    m.insert("PerformanceFractionTopSpeed".into(), f32_val(e.perf_top_speed));
-    m.insert("PerformanceFractionFuelEconomy".into(), f32_val(e.perf_fuel_economy));
-    m.insert("OverallPerformanceFraction".into(), f32_val(e.perf_overall));
-    m
-}
-
-/// The player's seat hangs under vehicle `ent` (its parent chain).
-fn seat_of_vehicle(v: &Vector, player: u64, ent: u64) -> bool {
-    let mut id = v.pre.node(player).and_then(|p| i64_of(p, "mounted.uid")).unwrap_or(0) as u64;
-    for _ in 0..4 {
-        if id == ent {
-            return true;
-        }
-        id = match v.pre.node(id).and_then(|n| i64_of(n, "parentEntity.uid")) {
-            Some(p) if p != 0 => p as u64,
-            _ => return false,
-        };
-    }
-    false
 }
