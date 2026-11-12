@@ -77,3 +77,6 @@ ret = true
 fn = "Rust.Ai.Gen2.NPCEncounterTimer.GiveUp"
 args = []
 watch = ["this.encounterRemainingTimeSeconds"]
+
+# Navmesh queries (rsf-nav's oracle) come from tools/tap NavTap with RSF_TAP_NAV=1: out params
+# need typed postfixes, a generic probe would drop the callee's out writes.

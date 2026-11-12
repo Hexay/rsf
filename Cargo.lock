@@ -5008,6 +5008,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "rsf-nav"
+version = "0.1.0"
+dependencies = [
+ "libloading",
+ "serde_json",
+]
+
+[[package]]
 name = "rsf-net"
 version = "0.1.0"
 dependencies = [

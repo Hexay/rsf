@@ -46,6 +46,8 @@ mkdir -p "$(dirname "$bin")" "$mods"
 cleanup() {
   vanilla_stop
   [ -d "$tapdir" ] && find "$tapdir" -maxdepth 1 -type f -exec cp {} "$dest/" \;
+  # KEEP_NAVMESH=1: the end save's <save>.navmesh (rsf-nav's input)
+  [ -n "$KEEP_NAVMESH" ] && find "$idir" -maxdepth 1 -name '*.navmesh' -exec cp {} "$dest/" \;
   # The install is shared with other captures; leave nothing of ours behind.
   rm -rf "$idir" "$tapdir" "$mods/RsfTap.dll"
 }
