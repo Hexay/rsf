@@ -85,7 +85,8 @@ impl SenseMemory {
         let mut i = 0;
         while i < self.all.len() {
             let s = self.all[i];
-            if !(f64::from(rt) - f64::from(s.ts) >= f64::from(seconds_old)) {
+            let old = f64::from(rt) - f64::from(s.ts) >= f64::from(seconds_old);
+            if !old {
                 i += 1;
                 continue;
             }
