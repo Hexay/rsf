@@ -9,6 +9,7 @@ cap = 40
 [[probe]]
 fn = "PatrolHelicopterAI.GetAppropriatePosition"
 cap = 40
+ret = true
 
 [[probe]]
 fn = "PatrolHelicopterAI.SetInitialDestination"

@@ -94,6 +94,27 @@ pub fn rotate_native(q: Quat, p: Vec3) -> Vec3 {
     )
 }
 
+/// `Matrix4x4.Rotate(q)` times `v`, rows summed `(m0·x + m1·y) + m2·z` (`MultiplyPoint3`).
+pub fn matrix_rotate(q: Quat, v: Vec3) -> Vec3 {
+    let (x, y, z, w) = (q.x, q.y, q.z, q.w);
+    let (x2, y2, z2) = (x * 2.0, y * 2.0, z * 2.0);
+    let (xx, yy, zz, xy, xz, yz, wx, wy, wz) = (x * x2, y * y2, z * z2, x * y2, x * z2, y * z2, w * x2, w * y2, w * z2);
+    let row = |a: f32, b: f32, c: f32| a * v.x + b * v.y + c * v.z;
+    v3(
+        row(1.0 - (yy + zz), xy - wz, xz + wy),
+        row(xy + wz, 1.0 - (xx + zz), yz - wx),
+        row(xz - wy, yz + wx, 1.0 - (xx + yy)),
+    )
+}
+
+/// A collider point `c` (in a body's frame) as Unity hands PhysX the shape's local position: out
+/// through the body's localToWorld (`p`, `q`) and back through its worldToLocal, in f32. Far from
+/// the origin it lands on the world's ulp grid (research/physx-spike.md § Mapping 1).
+pub fn local_in_body(p: Vec3, q: Quat, c: Vec3) -> Vec3 {
+    let inv = Quat { x: -q.x, y: -q.y, z: -q.z, w: q.w };
+    matrix_rotate(inv, matrix_rotate(q, c) + p) + matrix_rotate(inv, -p)
+}
+
 /// `Vector3.normalized` under Mono: wide magnitude narrowed to float, zero at or below `kEpsilon`
 /// (1e-5), then wide divides. `new Ray(origin, dir)` normalises its direction this way.
 pub fn normalized_managed(v: Vec3) -> Vec3 {

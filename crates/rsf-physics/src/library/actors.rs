@@ -86,7 +86,7 @@ impl ColliderLibrary {
     /// World `map`'s generated colliders as map statics (owner 0, no `excludeLayers`).
     pub fn instantiate_world(&self, map: u64, out: &mut Vec<crate::shape::Collider>, excludes: &mut Vec<i32>) {
         for w in self.world.iter().filter(|w| w.map == map) {
-            if let Some(geom) = place::place(&self.meshes, &w.part, &w.root, None) {
+            if let Some(geom) = place::place(&self.meshes, &w.part, &w.root, None, false) {
                 out.push(crate::shape::Collider { geom, layer: w.part.layer, owner: 0 });
                 excludes.push(0);
             }
@@ -99,7 +99,7 @@ impl ColliderLibrary {
     }
 
     fn placed<'a>(&'a self, part: &'a Part, root: &Trs, material: Option<PhysMaterial>) -> Option<PlacedPart<'a>> {
-        let geom = place::place(&self.meshes, part, root, None)?;
+        let geom = place::place(&self.meshes, part, root, None, false)?;
         let (position, rotation, lossy) = place::transform(part, root);
         Some(PlacedPart { position, rotation, lossy, part, material, geom })
     }

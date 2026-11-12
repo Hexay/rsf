@@ -68,7 +68,9 @@ fn content() -> Content {
     let layers = crate::world::layers::TerrainLayers::from_map(&map).ok();
     let colliders = format!("{OUT}/../{}", crate::config::DEFAULT_COLLIDERS);
     let physics = crate::physics::load(&map, Some(std::path::Path::new(&colliders))).ok();
-    Content { truth, physics, layers, ..Default::default() }
+    // vanilla booted this save (tools/determinism-run.sh): its water junkpiles are in the heli's casts
+    let save = crate::world::sav::load(std::path::Path::new(&format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.sav"))).ok();
+    Content { truth, physics, layers, save, ..Default::default() }
 }
 
 /// A heli line's differing fields: `name vanilla/ours` (the pose by component).
@@ -154,9 +156,11 @@ fn world_check(log_path: &str) {
     // vanilla's DetClock realtime runs 3600 s ahead of the frame clock
     w.insert_resource(crate::sim::RealTimeSkew(3600.0));
     let start = w.resource::<crate::sim::SimTime>().frame + 1;
+    crate::spawn_group::load(w);
+    w.insert_resource(crate::determinism::start::StartFrame { frame: start, dt: STEP.as_secs_f64() });
+    crate::spawn_group::junk::install(w);
     let draws = crate::determinism::census::load(dir).expect("the run's draw census");
     w.insert_resource(crate::rand::shared::Shared::new(1, start, draws));
-    w.insert_resource(crate::determinism::start::StartFrame { frame: start, dt: STEP.as_secs_f64() });
     w.insert_resource(crate::entity::invoke_handler::InvokeHandler::default());
     if let Some(o) = crate::determinism::census::invoke_order(dir) {
         w.insert_resource(o);

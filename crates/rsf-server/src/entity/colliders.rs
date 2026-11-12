@@ -21,6 +21,22 @@ pub fn owner(id: NetId) -> Owner {
     id.0
 }
 
+/// Entity types whose root Rigidbody (kinematic, not simulated by ours) holds child colliders as
+/// compound shapes. TODO: vehicles and siege weapons too, once their replays are checked against it.
+const ROOT_BODY: &[&str] = &["JunkPileWater"];
+
+pub fn root_body(info: &crate::truth::PrefabInfo) -> bool {
+    ROOT_BODY.iter().any(|t| info.is(t))
+}
+
+/// [`root_body`] for entities restored before the `Prefabs` resource exists.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct RootBody;
+
+fn on_body(world: &World, e: Entity, prefab: u32) -> bool {
+    world.get::<RootBody>(e).is_some() || world.get_resource::<crate::truth::Prefabs>().and_then(|p| p.get(prefab)).is_some_and(root_body)
+}
+
 /// Instantiates `e`'s prefab colliders where it stands; nothing for a prefab without any.
 pub fn add_colliders(world: &mut World, e: Entity) {
     let Some(phys) = world.get_resource::<Physics>().cloned() else {
@@ -30,15 +46,12 @@ pub fn add_colliders(world: &mut World, e: Entity) {
         return;
     };
     let mut parts = Vec::new();
-    phys.library.instantiate_stage(
-        net.prefab_id,
-        tf.position.into(),
-        rotation_of(world, e),
-        scale_of(world, e),
-        owner(net.id),
-        world.get::<ColliderStage>(e).map_or(0, |s| s.0),
-        &mut parts,
-    );
+    let (at, rot, scale, stage) = (tf.position.into(), rotation_of(world, e), scale_of(world, e), world.get::<ColliderStage>(e).map_or(0, |s| s.0));
+    if on_body(world, e, net.prefab_id) {
+        phys.library.instantiate_body(net.prefab_id, at, rot, scale, owner(net.id), stage, &mut parts);
+    } else {
+        phys.library.instantiate_stage(net.prefab_id, at, rot, scale, owner(net.id), stage, &mut parts);
+    }
     let is_player = net.prefab_id == super::player::PLAYER_PREFAB || crate::npc::is(world, e);
     let mut shape = None;
     if parts.is_empty() && is_player {
