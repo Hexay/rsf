@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><RootNamespace>Oxide</RootNamespace></PropertyGroup>
+  <ItemGroup><Compile Include="$(OxideSrc)/Oxide.Common/src/**/*.cs" /></ItemGroup>
+</Project>

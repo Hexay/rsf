@@ -1,0 +1,61 @@
+using System.Diagnostics;
+using StandinGen;
+
+const string Usage = """
+    standingen --managed <RustDedicated_Data/Managed> --impl <dir of hand-written partials> --out <dir> [--rounds N] [--ref <dll>]...
+    Writes <out>/src/*.cs, Assembly-CSharp.dll, members.tsv and report.txt: a signatures-only stand-in of the
+    game's managed API (bodies throw Rsf.Standin.NotImpl) with the impl dir's members compiled in.
+    standingen smoke <out dir> <dir of .cs>   compile check against a generated stand-in
+    """;
+
+if (args is ["smoke", var smokeOut, var smokeSrc]) return Smoke.Run(smokeOut, smokeSrc);
+var opt = new Dictionary<string, string>();
+var extraRefs = new List<string>();
+for (int i = 0; i + 1 < args.Length; i += 2)
+    if (args[i] == "--ref") extraRefs.Add(args[i + 1]);
+    else opt[args[i].TrimStart('-')] = args[i + 1];
+if (new[] { "managed", "impl", "out" }.Any(k => !opt.ContainsKey(k))) { Console.Error.WriteLine(Usage); return 2; }
+int maxRounds = opt.TryGetValue("rounds", out var r) ? int.Parse(r) : 16;
+var outDir = opt["out"];
+var srcDir = Path.Combine(outDir, "src");
+
+var sw = Stopwatch.StartNew();
+void Step(string what) => Console.Error.WriteLine($"[{sw.Elapsed.TotalSeconds,6:F1}s] {what}");
+
+var ext = ExternalIndex.Load();
+var sel = TypeSelection.Load(opt["managed"], ext);
+Step($"selected {sel.Emit.Count} types ({sel.Duplicates.Count} duplicate names)");
+var impl = ImplIndex.Load(opt["impl"], Compiler.ParseOptions);
+var types = new TypeEmit(sel, impl);
+types.Build();
+var files = SourceFile.Split(types.Top);
+Step($"built {types.All.Count} types, {types.All.Sum(u => u.Members.Count)} members into {files.Count} files");
+
+var compiler = new Compiler(ext, extraRefs);
+bool ok = compiler.Run(files, impl, maxRounds);
+Step(ok ? "compile clean" : $"compile FAILED ({compiler.Unresolved.Count} unresolved errors)");
+
+if (Directory.Exists(srcDir)) foreach (var f in Directory.GetFiles(srcDir, "*.cs")) File.Delete(f);
+Directory.CreateDirectory(srcDir);
+foreach (var f in files) File.WriteAllText(Path.Combine(srcDir, f.Name), f.Text);
+if (ok)
+{
+    var errs = compiler.Emit(Path.Combine(outDir, "Assembly-CSharp.dll"));
+    foreach (var e in errs.Take(20)) Console.Error.WriteLine(e);
+    ok = errs.Count == 0;
+    File.Copy(ext.NewtonsoftPath, Path.Combine(outDir, "Newtonsoft.Json.dll"), true);
+    Step(ok ? "emitted Assembly-CSharp.dll" : "emit FAILED");
+}
+
+Report.WriteMembers(Path.Combine(outDir, "members.tsv"), types.All);
+var peakMb = File.ReadLines("/proc/self/status").FirstOrDefault(l => l.StartsWith("VmHWM:"))?.Split(' ', StringSplitOptions.RemoveEmptyEntries)[1] is { } kb
+    ? long.Parse(kb) / 1024 : -1;
+var srcMb = files.Sum(f => (long)f.Text.Length) / 1_000_000.0;
+Report.Write(Path.Combine(outDir, "report.txt"),
+[
+    $"stand-in of {opt["managed"]} (impl {opt["impl"]})",
+    $"result: {(ok ? "clean compile" : "FAILED")}; wall {sw.Elapsed.TotalSeconds:F0}s; peak RSS {peakMb} MB; {files.Count} files, {srcMb:F1} MB source",
+], sel, types.All, compiler);
+Step($"wrote {outDir}/report.txt (peak RSS {peakMb} MB)");
+foreach (var e in compiler.Unresolved.Take(20)) Console.Error.WriteLine(e);
+return ok ? 0 : 1;

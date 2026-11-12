@@ -1,0 +1,93 @@
+//! Hook subscription bitset: a hook site checks `subscribed(Hook::X)` (one load + branch) before
+//! crossing into .NET. The managed side reports 0 ↔ ≥1 subscriber transitions by hook name.
+
+use std::sync::atomic::{AtomicU64, Ordering};
+
+macro_rules! hooks {
+    ($($name:ident),* $(,)?) => {
+        /// Hooks with a Rust-side site. Oxide names; order is the bit index.
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        #[repr(u32)]
+        pub enum Hook { $($name),* }
+
+        impl Hook {
+            pub const ALL: &[Hook] = &[$(Hook::$name),*];
+
+            pub fn name(self) -> &'static str {
+                match self { $(Hook::$name => stringify!($name)),* }
+            }
+
+            pub fn from_name(name: &str) -> Option<Hook> {
+                match name { $(stringify!($name) => Some(Hook::$name),)* _ => None }
+            }
+        }
+    };
+}
+
+hooks! {
+    OnServerInitialized,
+    OnServerSave,
+    OnServerShutdown,
+    OnNewSave,
+    OnPlayerConnected,
+    OnPlayerDisconnected,
+    OnPlayerChat,
+    OnServerCommand,
+    OnEntitySpawned,
+    OnEntityKill,
+    OnEntityTakeDamage,
+    OnEntityDeath,
+    OnPlayerSleep,
+    OnPlayerSleepEnded,
+    OnPlayerRespawned,
+}
+
+const WORDS: usize = 4;
+const _: () = assert!(Hook::ALL.len() <= WORDS * 64);
+
+static SUBSCRIBED: [AtomicU64; WORDS] = [const { AtomicU64::new(0) }; WORDS];
+
+#[inline]
+pub fn subscribed(hook: Hook) -> bool {
+    let i = hook as usize;
+    SUBSCRIBED[i / 64].load(Ordering::Relaxed) & (1 << (i % 64)) != 0
+}
+
+pub fn set_subscribed(hook: Hook, on: bool) {
+    let i = hook as usize;
+    let bit = 1u64 << (i % 64);
+    if on {
+        SUBSCRIBED[i / 64].fetch_or(bit, Ordering::Relaxed);
+    } else {
+        SUBSCRIBED[i / 64].fetch_and(!bit, Ordering::Relaxed);
+    }
+}
+
+pub fn clear_all() {
+    for w in &SUBSCRIBED {
+        w.store(0, Ordering::Relaxed);
+    }
+}
+
+/// Every subscribed hook, for logs and tests.
+pub fn subscribed_hooks() -> Vec<Hook> {
+    Hook::ALL.iter().copied().filter(|&h| subscribed(h)).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_round_trip_and_bits_toggle() {
+        for &h in Hook::ALL {
+            assert_eq!(Hook::from_name(h.name()), Some(h));
+        }
+        assert!(!subscribed(Hook::OnEntityDeath));
+        set_subscribed(Hook::OnEntityDeath, true);
+        assert!(subscribed(Hook::OnEntityDeath));
+        assert!(!subscribed(Hook::OnEntityKill));
+        set_subscribed(Hook::OnEntityDeath, false);
+        assert!(!subscribed(Hook::OnEntityDeath));
+    }
+}
