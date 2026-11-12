@@ -1,0 +1,44 @@
+# Mailbox scenario (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame after start> <command>`.
+# Small map (out/m2-26139947), gather spot. RPC_Submit reads only `msg.player`, so it is called with
+# a player tag; `rsf.give <box> <item> <n> input` fills the InputContainer. mb1 mailbox (owner =
+# CanBuild, no cupboard: everyone): pa submits a note (no On), 11 notes fill it (Reserved1 at 12), a
+# submit while full is refused, PlayerStoppedLooting while full drops slot 0 (Reserved1 off), a
+# resubmit fills it again. ap apartment mailbox (no Room: nobody owns it): pb's note sets On, wood is
+# filtered out of its input. db dropbox (owner = behind it with line of sight to EyePoint): pc in
+# front submits two stacks (On), pd behind stops looting (On off), then opens it (the owner's panel).
+32 rsf.spawn mb1 assets/prefabs/deployable/mailbox/mailbox.deployed.prefab -54 -90
+32 rsf.spawn ap assets/prefabs/apartment/apartment.mailbox_slide.prefab -44 -90
+32 rsf.spawn db assets/prefabs/deployable/dropbox/dropbox.deployed.prefab -34 -90
+32 rsf.spawn pa assets/prefabs/player/player.prefab -54 -88.5
+32 rsf.spawn pb assets/prefabs/player/player.prefab -44 -88.5
+32 rsf.spawn pc assets/prefabs/player/player.prefab -34 -88.5
+32 rsf.spawn pd assets/prefabs/player/player.prefab -34 -91.5
+40 rsf.give mb1 note 1 input
+44 rsf.call mb1 RPC_Submit pa
+48 rsf.give mb1 note 1
+49 rsf.give mb1 note 1
+50 rsf.give mb1 note 1
+51 rsf.give mb1 note 1
+52 rsf.give mb1 note 1
+53 rsf.give mb1 note 1
+54 rsf.give mb1 note 1
+55 rsf.give mb1 note 1
+56 rsf.give mb1 note 1
+57 rsf.give mb1 note 1
+58 rsf.give mb1 note 1
+64 rsf.give mb1 note 1 input
+68 rsf.call mb1 RPC_Submit pa
+76 rsf.call mb1 PlayerStoppedLooting pa
+84 rsf.call mb1 RPC_Submit pa
+96 rsf.give ap note 1 input
+100 rsf.call ap RPC_Submit pb
+104 rsf.call ap PlayerStoppedLooting pb
+108 rsf.give ap wood 10 input
+120 rsf.give db wood 100 input
+121 rsf.give db stones 50 input
+124 rsf.call db RPC_Submit pc
+132 rsf.call db PlayerStoppedLooting pd
+136 rsf.call db PlayerOpenLoot pd
+140 rsf.call mb1 CanOpenLootPanel pa mailboxentry
+141 rsf.call ap CanOpenLootPanel pb generic_resizable
+300 rsf.end

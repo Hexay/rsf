@@ -1,0 +1,37 @@
+# Traps scenario (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame after start> <command>`.
+# Small map (out/m2-26139947), gather spot. The trigger volume is the engine's, so ObjectEntered /
+# OnEmpty are called with a player tag (players stand clear of every trigger). b1 bear trap: armed
+# at ServerInit, steps on pl (DelayedFire: Bite 50 + Stab 30 on pl, Hurt 25 on itself, Fire),
+# ignored while sprung, re-armed by RPC_Arm. m4 landmine: entered before its 1.5 s Arm (blocked,
+# Arm cancelled), re-armed by OnEmpty, a disarm refused while untriggered, triggered last (saved
+# On|Open). m1: triggered by p2, its own disarm refused, exploded by OnEmpty (RadiusDamage on p2
+# and the armed bear trap b2 → Fire). m2, m5: triggered by p3, disarmed by p4 (the 15 % roll:
+# explode or the item to p4). m3: Hurt to death → OnDied → Explode after Random.Range(0.1, 0.3).
+32 rsf.spawn b1 "assets/prefabs/deployable/bear trap/beartrap.prefab" -54 -70
+32 rsf.spawn m1 assets/prefabs/deployable/landmine/landmine.prefab -46 -70
+32 rsf.spawn b2 "assets/prefabs/deployable/bear trap/beartrap.prefab" -45 -70
+32 rsf.spawn m2 assets/prefabs/deployable/landmine/landmine.prefab -38 -70
+32 rsf.spawn m3 assets/prefabs/deployable/landmine/landmine.prefab -30 -70
+32 rsf.spawn m4 assets/prefabs/deployable/landmine/landmine.prefab -22 -70
+32 rsf.spawn m5 assets/prefabs/deployable/landmine/landmine.prefab -14 -70
+32 rsf.spawn pl assets/prefabs/player/player.prefab -54 -80
+32 rsf.spawn p2 assets/prefabs/player/player.prefab -46 -68.5
+32 rsf.spawn p3 assets/prefabs/player/player.prefab -38 -80
+32 rsf.spawn p4 assets/prefabs/player/player.prefab -30 -80
+40 rsf.call b1 ObjectEntered pl
+44 rsf.call m4 ObjectEntered p3
+64 rsf.call m4 OnEmpty
+72 rsf.call b1 ObjectEntered pl
+96 rsf.call b1 RPC_Arm p4
+104 rsf.call m1 ObjectEntered p2
+112 rsf.call m1 RPC_Disarm p2
+120 rsf.call m1 OnEmpty
+140 rsf.call m2 ObjectEntered p3
+148 rsf.call m2 RPC_Disarm p4
+160 rsf.call m3 Hurt 200 Generic none true
+176 rsf.call m4 RPC_Disarm p4
+200 rsf.call m4 ObjectEntered p3
+208 rsf.call m5 ObjectEntered p3
+216 rsf.call m5 RPC_Disarm p4
+# ours (+rsf.scenario): save to +rsf.persist and exit, as det mode's end save at FRAMES=420
+420 rsf.end

@@ -1,0 +1,144 @@
+# Vector probes for mailboxes (docs/net/PROBES.md § Vectors; docs/server/DEPLOYABLES.md § Mailboxes):
+# Mailbox, DropBox, ApartmentMailbox — RPC_Submit/SubmitInputItems (input → inventory, On for a
+# non-owner), the full flag (Reserved1: OnItemAddedOrRemoved → MarkFull), ItemFilter, PlayerIsOwner
+# per type, PlayerStoppedLooting (full: slot 0 dropped; owner: On off), the panel choice. Callee
+# probes pin what the mailbox hands the engine: the moves, the drop sound, the achievement, the
+# drop, DropBox's line of sight. RPC_Submit reads only `msg.player`: data/scenarios/mailbox.txt
+# calls it with a player tag.
+# Run: SYSTEM=mailbox FRAMES=320 tools/vectors-run.sh.
+
+[[probe]]
+fn = "Mailbox.RPC_Submit"
+state = ["flags", "prefabID", "IsDestroyed", "shouldMarkAsFull", "autoSubmitWhenClosed", "InputSlotCount",
+  "ownerPanel", "panelName", "allowedItems.*.itemid", "transform.position", "transform.forward", "EyePoint.position",
+  "Room", "RoomNumber", "inventory.capacity", "inventory.itemList.*.uid", "inventory.itemList.*.info.itemid",
+  "inventory.itemList.*.amount", "inventory.itemList.*.position", "InputContainer.capacity",
+  "InputContainer.itemList.*.uid", "InputContainer.itemList.*.info.itemid", "InputContainer.itemList.*.amount",
+  "InputContainer.itemList.*.position"]
+args = []
+watch = ["msg.player", "msg.player.UserIDString"]
+rng = true
+overrides = true
+cap = 200
+
+[[probe]]
+fn = "Mailbox.SubmitInputItems"
+like = "Mailbox.RPC_Submit"
+watch = ["fromPlayer", "fromPlayer.UserIDString"]
+cap = 200
+
+[[probe]]
+fn = "Mailbox.PlayerIsOwner"
+like = "Mailbox.RPC_Submit"
+watch = ["player", "player.UserIDString"]
+ret = true
+overrides = true
+cap = 200
+
+[[probe]]
+fn = "Mailbox.PlayerStoppedLooting"
+like = "Mailbox.PlayerIsOwner"
+watch = ["player", "player.UserIDString"]
+ret = false
+cap = 200
+
+[[probe]]
+fn = "Mailbox.PlayerOpenLoot"
+like = "Mailbox.PlayerIsOwner"
+args = ["panelToOpen", "doPositionChecks"]
+watch = ["player", "player.UserIDString"]
+ret = true
+cap = 200
+
+[[probe]]
+fn = "Mailbox.CanOpenLootPanel"
+like = "Mailbox.PlayerIsOwner"
+args = ["panelName"]
+watch = ["player", "player.UserIDString"]
+ret = true
+cap = 200
+
+[[probe]]
+fn = "Mailbox.IsFull"
+like = "Mailbox.RPC_Submit"
+watch = []
+ret = true
+cap = 200
+
+[[probe]]
+fn = "Mailbox.HasFreeSpace"
+like = "Mailbox.IsFull"
+cap = 200
+
+[[probe]]
+fn = "Mailbox.MarkFull"
+like = "Mailbox.IsFull"
+args = ["full"]
+cap = 200
+
+[[probe]]
+fn = "Mailbox.OnItemAddedOrRemoved"
+like = "Mailbox.IsFull"
+args = ["added"]
+watch = ["item.uid", "item.info.itemid", "item.amount"]
+cap = 200
+
+[[probe]]
+fn = "Mailbox.ItemFilter"
+like = "Mailbox.IsFull"
+args = ["targetSlot"]
+watch = ["item.uid", "item.info.itemid"]
+cap = 200
+
+[[probe]]
+fn = "DropBox.PlayerBehind"
+watch = ["player", "player.transform.position", "player.eyes.position", "this.transform.position",
+  "this.transform.forward", "this.EyePoint.position"]
+ret = true
+cap = 200
+
+[[probe]]
+fn = "Mailbox.ServerInit"
+like = "Mailbox.IsFull"
+cap = 50
+
+[[probe]]
+fn = "Mailbox.Save"
+like = "Mailbox.IsFull"
+cap = 50
+
+# callees
+[[probe]]
+fn = "Item.MoveToContainer"
+args = ["iTargetPos", "allowStack", "ignoreStackLimit", "allowSwap"]
+watch = ["this.uid", "this.info.itemid", "this.amount", "newcontainer.uid"]
+ret = true
+cap = 400
+
+[[probe]]
+fn = "Item.Drop"
+args = ["vPos", "vVelocity"]
+watch = ["this.uid", "this.info.itemid", "this.amount"]
+cap = 200
+
+[[probe]]
+fn = "BasePlayer.GiveAchievement"
+args = ["name"]
+cap = 200
+
+[[probe]]
+fn = "BasePlayer.CanBuild"
+args = []
+ret = true
+cap = 400
+
+[[probe]]
+fn = "GamePhysics.LineOfSight"
+ret = true
+cap = 400
+
+[[probe]]
+fn = "StorageContainer.PlayerOpenLoot"
+args = ["panelToOpen", "doPositionChecks"]
+ret = true
+cap = 200
