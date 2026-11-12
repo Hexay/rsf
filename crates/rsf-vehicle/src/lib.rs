@@ -7,11 +7,13 @@
 pub mod base;
 pub mod boat;
 pub mod car;
+pub mod dpv;
 pub mod engine;
 pub mod engine_storage;
 pub mod env;
 pub mod fuel;
 pub mod heli;
+pub mod human;
 pub mod input;
 pub mod math;
 pub mod module_engine;
@@ -49,6 +51,8 @@ pub enum Kind {
     Submarine,
     /// `TrainEngine` (workcart, locomotive).
     Train,
+    /// `DiverPropulsionVehicle`.
+    Dpv,
 }
 
 impl Kind {
@@ -82,6 +86,7 @@ pub fn meets_engine_requirements(env: &mut dyn Env, v: &Vehicle) -> bool {
         Kind::ModularCar => car::meets_engine_requirements(env, v),
         Kind::Heli => heli::meets_engine_requirements(env, v),
         Kind::Submarine => sub::meets_engine_requirements(env, v),
+        Kind::Dpv => dpv::meets_engine_requirements(env, v),
         Kind::Train => train::meets_engine_requirements(env, v),
         _ => ride::meets_engine_requirements(env, v),
     }
@@ -93,6 +98,7 @@ pub fn on_engine_start_failed(env: &mut dyn Env, v: &Vehicle) {
         Kind::ModularCar => car::on_engine_start_failed(env, v),
         Kind::Heli => heli::on_engine_start_failed(env, v),
         Kind::Submarine => sub::on_engine_start_failed(env, v),
+        Kind::Dpv => dpv::on_engine_start_failed(env, v),
         Kind::Train => {}
         _ => ride::on_engine_start_failed(env, v),
     }
@@ -114,6 +120,8 @@ pub fn light_toggle(env: &mut dyn Env, v: &mut Vehicle, player: u64) {
     match v.kind {
         Kind::Train => train::light_toggle(env, v, player),
         Kind::Submarine => sub::light_toggle(env, v, player),
+        Kind::Dpv => dpv::light_toggle(env, v),
+        Kind::Rowboat if v.boat.tug => boat::tug_light_toggle(env, v, player),
         _ => {}
     }
 }
@@ -126,6 +134,7 @@ pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &input::In
         Kind::Rowboat | Kind::Rhib => boat::player_server_input(env, v, input, player),
         Kind::Balloon => {}
         Kind::Submarine => sub::player_server_input(env, v, input, player),
+        Kind::Dpv => dpv::player_server_input(env, v, input),
         Kind::Train => train::player_server_input(env, v, input, player),
         _ => ride::player_server_input(env, v, input, player),
     }

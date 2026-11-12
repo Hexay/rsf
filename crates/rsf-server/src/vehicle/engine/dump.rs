@@ -1,7 +1,7 @@
 //! `rsf.dumpveh` as tools/tap ScenarioInput.cs logs it: per live tagged `BaseVehicle` (tag order)
 //! `veh <tag> <type> <flags> <fuel> <pendingFuel> <nextFuelCheckTime> <cachedHasFuel> <throttle>
-//! <brake> <health> <driver> <speed> <steer> <engines>` (a helicopter's `h=` input state), floats
-//! as bits.
+//! <brake> <health> <driver> <speed> <steer> <engines>` (a helicopter's `h=` input state, a pedal
+//! bike's `k=SprintPercentRemaining:HumanFuelSystem.GetFuelFraction`), floats as bits.
 
 use bevy_ecs::prelude::*;
 
@@ -33,7 +33,7 @@ pub fn dump(world: &mut World) -> usize {
             lines.push(format!("{tag} gone"));
             continue;
         }
-        let Some(ty) = crate::vehicle::prefab(world, e).filter(|i| i.is("BaseVehicle")).map(|i| i.type_name.clone()) else { continue };
+        let Some(ty) = crate::vehicle::prefab(world, e).filter(|i| i.is("BaseVehicle") || i.is("DiverPropulsionVehicle")).map(|i| i.type_name.clone()) else { continue };
         lines.push(format!("{tag} {ty} {}", fields(world, e, &tag)));
     }
     for l in &lines {
@@ -52,12 +52,18 @@ fn fields(world: &mut World, e: Entity, tag: &str) -> String {
     let amount = tank.and_then(|t| world.get::<LootInventory>(t)).map_or(-1, |c| c.0.items.iter().map(|i| i.amount).sum::<i32>());
     let model = world.get::<Engine>(e).map(|en| en.0.clone());
     let fs = model.as_ref().map(|v| v.fuel).unwrap_or_default();
+    let human = fs.human.map(|h| {
+        let env = &mut super::env::WorldEnv { world, e };
+        (rsf_vehicle::human::get_fuel_amount(env, h), rsf_vehicle::human::get_fuel_fraction(env, h))
+    });
+    let amount = human.map_or(amount, |h| h.0);
     let [throttle, brake, steer] = super::driving_inputs(world, e).map_or([0.0; 3], |i| i.0);
     let health = crate::combat::state::health(world, e);
     let driver = super::car::seats(world, e)
         .into_iter()
         .filter(|&s| super::car::is_driver_seat(world, s))
         .find_map(|s| mounted_on(world, s))
+        .or_else(|| mounted_on(world, e))
         .and_then(|p| world.get::<Networkable>(p))
         .map_or(0, |n| n.id.0);
     let speed = pinned(world, tag).unwrap_or_else(|| crate::vehicle::hurt::speed(world, e));
@@ -72,12 +78,21 @@ fn fields(world: &mut World, e: Entity, tag: &str) -> String {
             format!("b={}:{}:{}:{}", b(bt.steering), b(bt.gas_pedal), b(bt.last_had_driver), b(bt.target_gas))
         }
         Some((rsf_vehicle::Kind::Submarine, _)) => sub(world, model.as_ref().map(|v| v.sub).unwrap_or_default()),
+        Some((rsf_vehicle::Kind::Dpv, _)) => {
+            let mut v = model.clone().unwrap_or_default();
+            v.flags = flags;
+            let now = crate::determinism::start::time(world);
+            format!("d={}:{}", b(rsf_vehicle::sub::up_down_input(&v, now)), b(now - v.sub.last_used))
+        }
         Some((rsf_vehicle::Kind::Train, _)) => {
             let t = model.as_ref().map(|v| v.train).unwrap_or_default();
             let [fuel, cars, lined] = t.syncs;
             format!("t={}:{}:{}:{}:{fuel}:{cars}:{lined}", t.throttle, b(t.button_hold), b(t.ct.track_speed), t.track_selection)
         }
-        _ => "-".into(),
+        _ => match (human, model.as_ref()) {
+            (Some((_, fraction)), Some(v)) => format!("k={}:{}", b(v.ride.sprint_left), b(fraction)),
+            _ => "-".into(),
+        },
     };
     format!(
         "{flags} {amount} {} {} {} {} {} {} {driver} {} {} {engines}",

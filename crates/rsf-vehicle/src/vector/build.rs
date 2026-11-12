@@ -72,6 +72,7 @@ pub fn fuel_of(n: &Node, prefix: &str) -> Result<FuelSystem, String> {
         pending_fuel: f32_of(n, &k("pendingFuel")).ok_or("pendingFuel not recorded")?,
         next_fuel_check_time: f32_of(n, &k("nextFuelCheckTime")).ok_or("nextFuelCheckTime not recorded")?,
         cached_has_fuel: bool_of(n, &k("cachedHasFuel")).ok_or("cachedHasFuel not recorded")?,
+        human: None,
     })
 }
 
@@ -199,6 +200,7 @@ pub fn vehicle_of(snap: &Snap, n: &Node) -> Result<Vehicle, String> {
                 max_fuel_per_sec: f32_of(n, "maxFuelPerSec").ok_or("maxFuelPerSec")?,
                 has_bell: bool_of(n, "hasBell").unwrap_or(false),
                 bell_ding: f32_of(n, "timeSinceBellDing").unwrap_or(0.0),
+                ..Default::default()
             };
         }
     }
