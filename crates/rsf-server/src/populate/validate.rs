@@ -123,7 +123,7 @@ fn terrain_check(p: &PointCheck, w: &Env, filter: &SpawnFilter, at: Vec3) -> boo
         return false;
     }
     let h = w.height(at.x, at.z);
-    !(at.y - p.extents > h) && !(at.y + p.extents < h)
+    at.y - p.extents <= h && at.y + p.extents >= h
 }
 
 #[crate::probe::hit]

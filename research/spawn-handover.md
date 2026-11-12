@@ -1,4 +1,4 @@
-# Spawn stream handover (fix-spawn9, 2026-11-12)
+# Spawn stream handover (fix-spawn10, 2026-11-12)
 
 Tool: `replay spawndiff <vanilla det-spawns|dir> <ours|dir> [--frames N]` — docs/net/REPLAY.md
 § Spawn stream. Vanilla references (m2 world 1000/12345, normalized boot order, randlog + spawns):
@@ -13,49 +13,59 @@ target/sim/replay spawndiff out/det/<ref> out/det/<name> --frames <N>
 ```
 A longer reference: `OUT=out/det/<ref> FRAMES=<N> RSF_DET_RANDLOG=1 RSF_DET_SPAWNS=<N>
 tools/locked.sh vanilla tools/determinism-run.sh` (2880 frames: 160 s wall).
+`RUST_LOG=info,rsf_server::populate=debug` logs each Validate reject (prefab, position, bounds hit).
 
-## State
+## State (vs sp3, 2880 frames)
 
-- vs sp2 (960 frames): save records 995/995, kills 55/55, no divergence after boot.
-- vs sp3 (2880 frames): first after boot f1919 (ours) / f1921 (vanilla), `SpawnPopulationBase.Fill`
-  (SpawnHandler's population tick): mushroom-cluster-5/-6 interleave differently and ours lacks
-  123 containers, 43 crate_underwater_basic, 35 metal_detector_source, 37 loot barrels, 10
-  vehicle_parts (their loot items too), and has extra junkpiles/collectables; kills 55/57 (f2031
-  metal_detector_source ×2).
-- Boot: −2 drift from the shopkeeper loadout pick (vanilla's boot RNG is unseeded and unlogged;
-  not fixable, the kit is discarded anyway).
+- Takes vanilla 2366 / ours 2336 (fix-spawn9: 1733); save records 995/995; kills 57/56.
+- Population tick timing, mushrooms → potato, dive sites, junk piles and their groups (underwater
+  crates, loot, barrels, vehicle_parts, scientists by spawn chance) match.
+- First after boot: f1923 `halloween-wood-collectable` @141.2,5.6,20.3 — vanilla spawns it, ours'
+  BoundsCheck rejects it on the ridablehorse (net 2556, layer 15) standing 1.5 m away. Horse AI is
+  not run (vanilla's roams), so its collider sits where the save put it. The rest of that
+  population shifts by one take (3 sulfur/1 metal extra, 2 wood/1 bone/1 stone missing).
+- f2031 metal_detector_source kills: vanilla 2, ours 0 there and 1 at f2041. Ours' sources sit ~0.4 m
+  off vanilla's (95.60 vs 95.99) — likely the halloween shift's knock-on (ids, distribution);
+  re-check after the horse.
+- Missing by label otherwise: 7 containers, boar/bear (animal populations not run), workcarts.
+- Boot: −2 drift from the shopkeeper loadout pick (unseeded vanilla boot RNG; not fixable).
 
-## Done in fix-spawn9
+## Done in fix-spawn10
 
-- `mapentities.json` installed in out/truth/26139947, tagged `{seed, size, entities}` (the truth
-  dumper writes that now); ours spawns it only on that world. The untagged list put the m2 oil
-  rigs' sirens into the 2000/2026 regress windows (+1 differ ×3: join snapshots delayed EnterGame).
-  Older binaries fail to parse the tagged file and run without map entities, as before.
-- NPCDwelling.DestroyShared → CleanupSpawned (`spawn_group::on_destroy` from kill).
-- StorageContainer.DoServerDestroy in `entity::kill`: a destroyed container's items are removed and
-  their held entities killed (vanilla: Pool.Free → EnterPool → Clear → ItemModEntity.OnRemove).
-  social2-poi-s38 +17 state≠ accepted: ours kills a player_corpse (and the backpack it drops) at
-  f813 that vanilla keeps, so its held entities stopped leaking — the corpse lifetime is the cause.
-- LootSpawn's MoveToContainer removes a fully stacked item (`loot::place`, f160 flashbangs).
-- BoatAI.OnTick → EnsureHasFuel (`spawn_group/boat_tick.rs`, f320).
-- Lockstep restores RidableHorse records and their saddles (`entity/saved.rs`), like balloons.
+- `populate/tick.rs`: SpawnHandler.SpawnTick — wait `tick_populations`, then one
+  AllSpawnPopulations slot per frame end (slot 0 mid-frame), unrun populations still take their frame.
+- Population draws go through the unpinned stream with vanilla's site names (`SpawnRng::site`).
+- Convar populations take the convar's density (`metaldetectorsource.population` 1200).
+- `populate/validate.rs`: SpawnHandler.Validate from truth `spawnchecks.json` (new
+  `tools/truth/src/SpawnCheckDump.cs`; installed as a new file in out/truth/26139947). Water level
+  reads the map's "water" layer (`TerrainLayers.water`). TODOs in the module doc.
+- Population-spawned junk piles / dive sites: `spawn_group::junk::spawned` (StartTimeout,
+  CheckEmpty, coroutine groups, KillIfOnSleepingBag draw, JunkPileWater check). DiveSite counts as
+  a dwelling. JunkpileNPCSpawner's `UseSpawnChance` (`ai.npc_junkpilespawn_chance` 0.07).
+- `metal_detector_source.rs`: ServerInit, SpawnSources/TrySpawnSource/Validate, KillIfNoSources.
+- Kill records in det-spawns carry `site` (the Rust caller of `kill`).
 
 ## Next
 
-- SpawnHandler population fill at f1921 (sp3): which populations fill in what order, and the
-  missing ones (underwater crates, roadside barrels, metal detector sources). Ours fills from
-  `entity/spawn.rs:138`; vanilla `SpawnHandler.SpawnTick` → `SpawnPopulationBase.Fill` →
-  `ISpawnHandler.TrySpawn`. Then the f2031 metal_detector_source kills.
-- Horses' AI motion is not run (randdiff: `RidableHorse.MovementsUpdate`, `UpdateOnTerrain`).
-- Bigmap (2000/2026) map entities: needs a truth dump on that world; the loader takes one world.
-- randdiff attributes vanilla's unattributed `InvokeHandlerBase`1.DoTick` draws (10006) apart from
-  ours' per-invoke keys (`BaseVehicle.AIDriverUpdateLoop` 3 vs 2400): an attribution artifact of
-  the census, not a port gap, as far as checked.
+- Horse AI motion (`RidableHorse.MovementsUpdate`, `UpdateOnTerrain`) — now the first spawn
+  divergence via BoundsCheck. Then MDS kills, then whatever spawndiff shows next.
+- social2-poi-s38 corpse at f785: killed by `item_physics/net_position.rs:83` (ValidBounds on
+  TransformChanged — vanilla would do the same) because ours' player 34185 reaches x=1e30 and
+  dies there (`valid_bounds` at 2.72 s after its join). Vanilla's probe has no
+  UpdatePositionFromTick at 1e30 and its first 34185 corpse is at (-310,16,-300), ours' second
+  death. Find which tick/teleport path lets 1e30 in (AntiHack `should_ignore` for a moderator
+  right after wake?) — decode the conn's PlayerTicks around 2.7 s.
+- Bigmap (2000/2026) map entities: `out/truth-s10/mapentities.json` (truth run on that world,
+  tagged) is not installed; the loader takes one world — add world selection, then a full regress.
+- Validate TODOs: EnvironmentVolumeCheck (no volumes), SpawnableBoundsBlocker, safe zones,
+  WaterSystem.Collision ignores, CheckTopologyRadius, TerrainAnchor Radius (none in the data).
 
 ## Gotchas
 
 - A live-save replay window must take boot-only ids aside (`children/restored.rs` `boot_only`).
 - Spawn-group roots get `children::spawn_for_group`, not `spawn_for`.
 - Boat AI, puzzle resets and spawn-group invokes exist only under lockstep (`InvokeHandler`):
-  regress replays never run them.
+  regress replays never run them; `junk::spawned` needs the SpawnGroups resource (absent on 2000/2026).
 - A truth dir with old-format `vending.json` silently disables NPC vending installs.
+- det-spawns frames: ours' `frame` reads one above vanilla's `f` for the same frame.
+- BoundsCheckEx compares the collider's layer *index* with the mask: any odd layer it queries rejects.
