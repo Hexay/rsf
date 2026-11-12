@@ -58,6 +58,7 @@ static class Entities
     public static void Destroyed(ulong netId)
     {
         if (!byId.Remove(netId, out var p)) return;
+        WriteBack.Forget(p);
         p.rsfDestroyed = true;
         p.isSpawned = false;
     }
@@ -71,13 +72,16 @@ static class Entities
         p.isSpawned = true;
         p.transform.position = new UnityEngine.Vector3(e.Px, e.Py, e.Pz);
         p.transform.eulerAngles = new UnityEngine.Vector3(e.Rx, e.Ry, e.Rz);
+        // A player's EntityInfo.Flags are its PlayerFlags (rsf-server plugins/view.rs).
+        if (p is BasePlayer bp) bp.playerFlags = (BasePlayer.PlayerFlags)e.Flags;
         if (p is BaseEntity be)
         {
-            be.flags = (BaseEntity.Flags)e.Flags;
+            if (p is not BasePlayer) be.flags = (BaseEntity.Flags)e.Flags;
             be.OwnerID = e.OwnerId;
             be.parentEntity.uid = new NetworkableId(e.Parent);
         }
         if (p is BaseCombatEntity c) c._health = e.Health;
+        WriteBack.Seen(p, e);
         return p;
     }
 }

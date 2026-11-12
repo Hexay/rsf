@@ -51,6 +51,8 @@ static class TruthObjects
                 _ => (false, null),
             };
         if (t == typeof(GameObjectRef) && v.ValueKind == JsonValueKind.String) return (true, Prefabs.Ref(v.GetString()!));
+        if (t == typeof(ItemDefinition) && v.ValueKind == JsonValueKind.String && v.GetString()!.StartsWith("item:"))
+            return (true, ItemManager.FindItemDefinition(v.GetString()![5..]));
         if (t.IsArray && v.ValueKind == JsonValueKind.Array)
         {
             var et = t.GetElementType()!;

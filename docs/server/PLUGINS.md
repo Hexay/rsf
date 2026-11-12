@@ -41,7 +41,11 @@ Stand-in generation rules:
 - Plain data types (`TypeSelection.RunsVanilla`: game types not derived from `UnityEngine.Object`)
   run vanilla's decompiled ctors, methods, accessors and static ctor. `UnityEngine.Object` types
   throw, except members whose IL only reaches the BCL, data types, impls or other such members
-  (`Purity.cs`: PrefabName, HasFlag, health getters…).
+  (`Purity.cs`: PrefabName, HasFlag, health getters…). An iterator's state machine counts as pure
+  while it is being checked (its GetEnumerator news itself: `BasePlayer.allPlayerList`).
+- Engine value types and static classes of UnityEngine.CoreModule (`IsEngineManaged`: Color,
+  Vector4, Quaternion, Rect, Assert…) run their decompiled bodies, ctors and static initializers
+  when Purity accepts them; externs (no IL) throw unless an impl displaces them (`Time.cs`).
 - A decompiled body that fails to compile falls back to the throwing body (`report.txt` counts and
   groups them).
 - An impl partial displaces the generated member by name or signature. Explicit interface members
@@ -61,8 +65,22 @@ Proxies (`dotnet/Standin/Impl` + `dotnet/RsfHost`):
 - Prefab templates (`GameManager.FindPrefab`, `GameObjectRef`) and item mods
   (`ItemDefinition.GetComponent<ItemModX>`) are built from truth's serialized fields
   (`TruthObjects.cs`); `GameManifest.Current` lists the prefabs.
-- `SingletonComponent<T>.Instance` is an unpopulated proxy for every T; `TOD_Sky.Instance.Cycle`
-  follows the server's sky clock and plugin changes go back as `Effects.sky` (`WorldSync.cs`).
+- `SingletonComponent<T>.Instance` and static `ServerInstance` properties (RelationshipManager)
+  are unpopulated proxies; `TOD_Sky.Instance.Cycle` follows the server's sky clock and plugin
+  changes go back as `Effects.sky`; `SunriseTime`/`SunsetTime` are the server's
+  (`metabolism::sun::sun_times`, a port of UpdateCelestials) (`WorldSync.cs`).
+- `UnityEngine.Time` is the server's sim clock since boot (`RsfClock`, set per frame);
+  `realtimeSinceStartup` too, so replays stay deterministic. Coroutines honour `WaitForSeconds`,
+  `WaitUntil`, `WaitWhile` (`Yields.cs`).
+- Player proxies and the player prefab template carry `PlayerMetabolism` and `PlayerInventory`
+  (three empty containers; not mirrored from the server yet). `ItemManager.bpList` and
+  `ItemDefinition.Blueprint` come from truth blueprints.json.
+- Write-back (`RsfHost/WriteBack.cs`): after every managed call, each entity proxy's position,
+  flags (a player's PlayerFlags) and health are diffed against the server's last values; changes
+  go out as `EntityWrite`s and apply through `plugins/writes.rs` (players: `BasePlayer.Teleport`;
+  flags: `SetFlag` per bit; health: the clamped setter). `BasePlayer.GiveItem` and
+  `PlayerInventory.GiveItem` queue `ItemGive`s (`give_split`, `note.inv`). Other field writes
+  (items, PersistantPlayerInfo, skins) stay in the proxy.
 
 ## Server call sites
 
@@ -94,16 +112,23 @@ reads (entities by net id, `TOD_Sky.Cycle`); a hook reached from inside a call i
 | BasePlayer.StartSleeping | `entity::respawn::start_sleeping`, `persist::sleeper::on_disconnected` | `OnPlayerSleep` |
 | BasePlayer.EndSleeping end | `entity::player::end_sleeping` | `OnPlayerSleepEnded` |
 | BasePlayer.RespawnAt end | `entity::respawn::respawn_at` | `OnPlayerRespawned` |
+| SaveRestore.Load (plugins load before it) | `plugins::boot`, before OnServerInitialized | `OnEntitySpawned` per entity, net id order |
+| StorageContainer / ContainerIOEntity.PlayerOpenLoot start, LootableCorpse.RPC_LootCorpse | `loot::panel::open_loot_panel`, `container_io::rpc_open_loot`, `corpse_loot::rpc_loot_corpse` | `CanLootEntity(player, entity)`; non-null: not opened |
+| PlayerLoot.StartLootingEntity | `loot::panel::start_looting` (every loot source) | `OnLootEntity(player, entity)` |
+| PlayerStoppedLooting start | `loot::panel::clear` | `OnLootEntityEnd(player, entity)` |
+| CollectibleEntity.DoPickup | `loot::pickup::collectible_pickup` | `OnCollectiblePickup(collectible, player, false)`; non-null cancels |
 
-Not covered: bespoke damage paths that bypass `base_hurt` (patrol heli, decay ticks, horse
-decay, figurines) and entities loaded from a save (the host boots after the load).
+Decay (`privilege::decay::hurt_decay`) and the patrol heli's `Hurt` reach `base_hurt`, so they fire
+OnEntityTakeDamage. Not covered: direct health setters outside Hurt (horse/siege decay ticks,
+sign decor wear, traps' repair) and `eat` of OnCollectiblePickup (always false).
 A plugin's `TOD_Sky.Cycle` write lands on `TodClock` (`plugins/effects.rs`).
 
 Plugin output comes back as `Effects` (`plugins/effects.rs`):
 - chat: Oxide.Rust's raw `chat.add 2 0`, to one player or broadcast;
 - client console commands;
 - server console lines;
-- replies.
+- replies;
+- entity writes and item gives (`plugins/writes.rs`).
 
 Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the truth dir,
 `TruthData` loads `items.json` into ItemManager and `stringpool.json` into StringPool.
@@ -114,7 +139,12 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
   replies, chat commands, IOnPlayerChat, item lookup and the report. It skips without .NET or the
   host, and when `out/plugins` holds another branch's ABI.
 - `crates/rsf-server/src/tests/plugins.rs`: two real top-50 plugins (`out/modscan/src/oxide`, from
-  `tools/modscan/fetch.sh`) plus a timer plugin of ours, run through the server harness.
+  `tools/modscan/fetch.sh`) plus plugins of ours (timer, entity hooks, write-back, give, sunrise),
+  run through the server harness; skips on another ABI. A worktree's own host:
+  `RSF_PLUGIN_HOST=out/x/host`. Run by hand, the test binary needs libsteam_api.so:
+  `LD_LIBRARY_PATH=<build_directory>/<profile>/build/steamworks-sys-*/out` (`build_directory` from
+  `cargo metadata --format-version 1 --no-deps`, under `/srv/agents/cache/cargo/`;
+  `tools/fixgate.sh` sets it).
 - `task modscan:load` (background, ~3 min) runs the `plugin-load` binary. It loads each top-50
   plugin in its own process, with OnServerInitialized, a player joining and chatting, and 30
   frames. Output is `out/modscan/load.md` + `load.json`: status per plugin

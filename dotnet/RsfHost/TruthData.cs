@@ -13,6 +13,24 @@ static class TruthData
         LoadStringPool(Path.Combine(dir, "stringpool.json"));
         Prefabs.Load(dir);
         LoadItems(Path.Combine(dir, "items.json"));
+        LoadBlueprints(Path.Combine(dir, "blueprints.json"));
+    }
+
+    /// ItemManager.bpList and each definition's ItemBlueprint component (ItemDefinition.Blueprint).
+    static void LoadBlueprints(string path)
+    {
+        if (!File.Exists(path)) return;
+        using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
+        var list = new List<ItemBlueprint>();
+        foreach (var e in doc.RootElement.GetProperty("blueprints").EnumerateArray())
+        {
+            if (ItemManager.FindItemDefinition(e.GetProperty("$itemid").GetInt32()) is not { } def) continue;
+            if (TruthObjects.Create(e, typeof(ItemBlueprint)) is not ItemBlueprint bp) continue;
+            bp._targetItem = def;
+            def.gameObject.Attach(bp);
+            list.Add(bp);
+        }
+        ItemManager.bpList = list;
     }
 
     static void LoadItems(string path)

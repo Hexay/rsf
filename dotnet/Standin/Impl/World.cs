@@ -17,7 +17,7 @@ namespace Rsf.Standin
     }
 
     /// What the stand-in reads of the server; set by RsfHost (the stand-in cannot reference it).
-    public static class RsfWorld
+    public static partial class RsfWorld
     {
         /// Proxies of every live server entity.
         public static Func<IEnumerable<UnityEngine.Object>> Live = () => Array.Empty<UnityEngine.Object>();
@@ -74,6 +74,7 @@ public partial class GameManager
 public partial class GameManifest
 {
     public static GameManifest Current => RsfWorld.Manifest;
+    public static void Load() { }
 }
 
 public partial class TOD_Sky

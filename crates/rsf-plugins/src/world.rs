@@ -25,7 +25,7 @@ pub struct EntityInfo {
     pub parent: u64,
 }
 
-/// `TOD_Sky.Cycle`: hour and date.
+/// `TOD_Sky.Cycle`: hour and date; `SunriseTime`/`SunsetTime` are read-only (ignored on a set).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct SkyTime {
@@ -33,6 +33,8 @@ pub struct SkyTime {
     pub day: i32,
     pub month: i32,
     pub year: i32,
+    pub sunrise: f32,
+    pub sunset: f32,
 }
 
 pub trait WorldView {

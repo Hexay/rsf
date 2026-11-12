@@ -14,6 +14,8 @@ static class WorldSync
     {
         RsfWorld.Live = () => Entities.All();
         RsfWorld.Sky = Sky();
+        RsfWorld.Give = (user, item, amount, skin, reason) =>
+            Host.GiveItem(new ItemGive { UserId = user, ItemId = item, Amount = amount, Skin = skin, Reason = reason });
         Singletons();
     }
 
@@ -24,7 +26,7 @@ static class WorldSync
         var components = (TOD_Components)Proxy.Create(typeof(TOD_Components));
         Set(components, "Time", Proxy.Create(typeof(TOD_Time)));
         Set(sky, "Components", components);
-        // TODO: vanilla derives these from latitude/longitude and the date (TOD_Sky.UpdateCelestials).
+        // Until the first frame: the server's are set by BeforeFrame.
         Set(sky, "SunriseTime", 7f);
         Set(sky, "SunsetTime", 19f);
         return sky;
@@ -35,6 +37,8 @@ static class WorldSync
         if (cycle == null || RsfWorld.Sky == null || Host.Sky() is not { } t) return;
         (cycle.Hour, cycle.Day, cycle.Month, cycle.Year) = (t.Hour, t.Day, t.Month, t.Year);
         last = (t.Hour, t.Day, t.Month, t.Year);
+        Set(RsfWorld.Sky, "SunriseTime", t.Sunrise);
+        Set(RsfWorld.Sky, "SunsetTime", t.Sunset);
         var day = t.Hour >= RsfWorld.Sky.SunriseTime && t.Hour < RsfWorld.Sky.SunsetTime;
         Set(RsfWorld.Sky, "IsDay", day);
         Set(RsfWorld.Sky, "IsNight", !day);
@@ -54,6 +58,11 @@ static class WorldSync
         foreach (var t in typeof(BaseEntity).Assembly.GetTypes())
         {
             if (t.IsAbstract || t.IsGenericTypeDefinition) continue;
+            // Server-side singleton entities (RelationshipManager.ServerInstance…).
+            if (t.GetProperty("ServerInstance", BindingFlags.Public | BindingFlags.Static) is { CanWrite: true } si && si.PropertyType == t && si.GetValue(null) == null)
+                try { si.SetValue(null, Proxy.Create(t)); } catch (Exception e) { Host.Warn($"server instance {t.Name}: {e.InnerException?.Message ?? e.Message}"); }
+            else if (t.GetField("ServerInstance", BindingFlags.Public | BindingFlags.Static) is { } sf && sf.FieldType == t && sf.GetValue(null) == null)
+                try { sf.SetValue(null, Proxy.Create(t)); } catch (Exception e) { Host.Warn($"server instance {t.Name}: {e.InnerException?.Message ?? e.Message}"); }
             for (var b = t.BaseType; b != null; b = b.BaseType)
             {
                 if (!b.IsGenericType || b.GetGenericTypeDefinition() != typeof(SingletonComponent<>) || b.GetGenericArguments()[0] != t) continue;

@@ -16,7 +16,12 @@ namespace Rsf.Standin
         static readonly List<UnityEngine.Behaviour> live = new();
         static readonly List<UnityEngine.Behaviour> starting = new();
         static readonly List<Timer> timers = new();
-        static readonly List<(UnityEngine.MonoBehaviour Owner, IEnumerator Routine)> routines = new();
+        static readonly List<Routine> routines = new();
+
+        sealed record Routine(UnityEngine.MonoBehaviour Owner, IEnumerator Steps)
+        {
+            public float ResumeAt;
+        }
 
         public static float Now { get; private set; }
 
@@ -66,10 +71,17 @@ namespace Rsf.Standin
         public static bool Pending(object owner, object key) =>
             timers.Any(t => ReferenceEquals(t.Owner, owner) && (key == null || Equals(t.Key, key)));
 
-        public static void Start(UnityEngine.MonoBehaviour owner, IEnumerator routine) => routines.Add((owner, routine));
+        public static void Start(UnityEngine.MonoBehaviour owner, IEnumerator routine) => routines.Add(new Routine(owner, routine));
 
         public static void Stop(UnityEngine.MonoBehaviour owner, IEnumerator routine) =>
-            routines.RemoveAll(r => ReferenceEquals(r.Owner, owner) && (routine == null || ReferenceEquals(r.Routine, routine)));
+            routines.RemoveAll(r => ReferenceEquals(r.Owner, owner) && (routine == null || ReferenceEquals(r.Steps, routine)));
+
+        /// A custom yield whose keepWaiting throws (not implemented) stops waiting.
+        static bool Waiting(object current)
+        {
+            try { return current is UnityEngine.CustomYieldInstruction { keepWaiting: true }; }
+            catch (Exception) { return false; }
+        }
 
         public static void Tick(float now)
         {
@@ -88,12 +100,14 @@ namespace Rsf.Standin
                 if (t.Repeat > 0) t.Due = now + t.Repeat; else timers.Remove(t);
                 try { t.Run(); } catch (Exception e) { Bridge.Log(3, "invoke: " + e); }
             }
-            // A coroutine resumes once per frame whatever it yielded (WaitForSeconds is not timed yet).
+            // A coroutine resumes on the next frame, after a WaitForSeconds' time or once a custom yield stops waiting.
             foreach (var r in routines.ToList())
             {
+                if (r.ResumeAt > now || Waiting(r.Steps.Current)) continue;
                 bool more;
-                try { more = r.Routine.MoveNext(); } catch (Exception e) { Bridge.Log(3, "coroutine: " + e); more = false; }
+                try { more = r.Steps.MoveNext(); } catch (Exception e) { Bridge.Log(3, "coroutine: " + e); more = false; }
                 if (!more) routines.Remove(r);
+                else if (r.Steps.Current is UnityEngine.WaitForSeconds w) r.ResumeAt = now + w.m_Seconds;
             }
         }
     }

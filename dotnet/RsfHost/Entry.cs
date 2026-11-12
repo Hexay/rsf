@@ -90,6 +90,7 @@ public static unsafe class Entry
         try
         {
             a();
+            WriteBack.Flush();
             return 0;
         }
         catch (Exception e)

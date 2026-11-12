@@ -27,6 +27,28 @@ public unsafe struct HostApi
     public delegate* unmanaged<ulong, EntityInfo*, byte> Entity;
     public delegate* unmanaged<SkyTime*, byte> Sky;
     public delegate* unmanaged<SkyTime*, void> SetSky;
+    public delegate* unmanaged<EntityWrite*, void> EntityWrite;
+    public delegate* unmanaged<ItemGive*, void> GiveItem;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct EntityWrite
+{
+    public const uint Position = 0, Flags = 1, Health = 2;
+    public ulong NetId;
+    public uint Kind;
+    public int NewFlags;
+    public float X, Y, Z;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct ItemGive
+{
+    public ulong UserId;
+    public int ItemId;
+    public int Amount;
+    public ulong Skin;
+    public int Reason;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -48,6 +70,7 @@ public struct SkyTime
 {
     public float Hour;
     public int Day, Month, Year;
+    public float Sunrise, Sunset;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -100,7 +123,7 @@ public unsafe struct ManagedApi
 /// Calls into the Rust host. Sim thread only.
 public static unsafe class Host
 {
-    public const uint AbiVersion = 3;
+    public const uint AbiVersion = 4;
     internal static HostApi Api;
 
     public static void Log(int level, string msg) => Send(msg, s => Api.Log(level, s));
@@ -141,6 +164,16 @@ public static unsafe class Host
     public static void SetSky(SkyTime t)
     {
         if (Api.SetSky != null) Api.SetSky(&t);
+    }
+
+    public static void Write(EntityWrite w)
+    {
+        if (Api.EntityWrite != null) Api.EntityWrite(&w);
+    }
+
+    public static void GiveItem(ItemGive g)
+    {
+        if (Api.GiveItem != null) Api.GiveItem(&g);
     }
 
     static void Send(string text, Action<Str> call)

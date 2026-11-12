@@ -27,6 +27,13 @@ static unsafe class EntityHooks
                 r = Interface.CallHook(hook, target);
                 if (r == null && target is not BasePlayer) Entities.Destroyed(ent->NetId);
                 break;
+            // (BasePlayer player, entity): the server passes the looter as `other`.
+            case "CanLootEntity" or "OnLootEntity" or "OnLootEntityEnd":
+                r = Interface.CallHook(hook, by, target);
+                break;
+            case "OnCollectiblePickup":
+                r = Interface.CallHook(hook, target, by, false);
+                break;
             default:
                 r = Interface.CallHook(hook, target);
                 break;

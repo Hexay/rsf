@@ -80,18 +80,25 @@ pub fn open_loot_panel(world: &mut World, player: Entity, target: Entity, panel:
     else {
         return false;
     };
+    if crate::plugins::hooks::can_loot_entity(world, player, target) {
+        return false;
+    }
     if world.get::<LootInventory>(target).is_none() || !crate::base::storage::can_open(world, player, target) {
         return false;
     }
     clear(world, player);
-    world.entity_mut(player).insert(Looting {
-        source: Some(target),
-        send_at: None,
-    });
+    start_looting(world, player, target);
     set_open(world, target, true);
     send_update(world, player);
     open_panel(world, player, panel.filter(|p| !p.is_empty()).unwrap_or(&s.panel_name));
     true
+}
+
+/// port: PlayerLoot.StartLootingEntity — `entitySource` (the caller has cleared the previous
+/// loot), then OnLootEntity.
+pub fn start_looting(world: &mut World, player: Entity, source: Entity) {
+    world.entity_mut(player).insert(Looting { source: Some(source), send_at: None });
+    crate::plugins::hooks::loot_entity(world, player, source);
 }
 
 /// `RPC_OpenLootPanel(panel)` to the looter.
@@ -178,6 +185,7 @@ pub fn clear(world: &mut World, player: Entity) {
     if world.get_entity(source).is_err() || world.get::<Player>(source).is_some() {
         return;
     }
+    crate::plugins::hooks::loot_entity_end(world, player, source);
     if crate::combat::corpse_loot::is_corpse(world, source) {
         return crate::combat::corpse_loot::stopped_looting(world, source);
     }

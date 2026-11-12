@@ -5,12 +5,15 @@ pub mod abi;
 mod altstack;
 pub mod hooks;
 mod hostfxr;
+mod outbox;
 mod world;
 
 use std::path::{Path, PathBuf};
 
-pub use abi::{CommandCall, Effects, SOURCE_CLIENT, SOURCE_RCON, SOURCE_SERVER};
-use abi::{BootConfig, HitAbi, InitFn, ManagedApi, Str, host_api, take_effects};
+pub use abi::{CommandCall, SOURCE_CLIENT, SOURCE_RCON, SOURCE_SERVER};
+use abi::{BootConfig, HitAbi, InitFn, ManagedApi, Str, host_api};
+pub use outbox::{EntityWrite, Effects, ItemGive, WRITE_FLAGS, WRITE_HEALTH, WRITE_POSITION};
+use outbox::take_effects;
 pub use hooks::{Hook, subscribed};
 pub use world::{EntityInfo, SkyTime, WorldView, with_view};
 

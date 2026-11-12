@@ -46,6 +46,7 @@ static class Prefabs
             }
             c.name = Path.GetFileNameWithoutExtension(path);
             go = c.gameObject;
+            if (c is BasePlayer p) Players.AttachParts(p);
         }
         templates[path] = go;
         return go;

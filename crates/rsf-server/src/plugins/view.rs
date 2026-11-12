@@ -32,7 +32,11 @@ impl WorldView for View<'_> {
 pub(super) fn sky(world: &World) -> Option<SkyTime> {
     let c = world.get_resource::<crate::metabolism::tod::TodClock>()?.cycle;
     let (year, month, day) = c.date();
-    Some(SkyTime { hour: c.hour, day, month, year })
+    // Without truth's tod.json: the previous fixed 7/19.
+    let (sunrise, sunset) = world
+        .get_resource::<crate::metabolism::sun::Sky>()
+        .map_or((7.0, 19.0), |s| crate::metabolism::sun::sun_times(s, (year, month, day), c.hour));
+    Some(SkyTime { hour: c.hour, day, month, year, sunrise, sunset })
 }
 
 /// `e` as a proxy sees it; None for a non-networked entity.

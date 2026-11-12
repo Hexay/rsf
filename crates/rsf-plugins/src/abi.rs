@@ -2,14 +2,14 @@
 //! bump `ABI_VERSION` on any layout change). Every call is on the sim thread; the managed side
 //! catches its own exceptions, the host callbacks catch panics.
 
-use std::cell::RefCell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use crate::hooks::{Hook, set_subscribed};
+pub use crate::outbox::{EntityWrite, ItemGive};
 pub use crate::world::{EntityInfo, SkyTime};
 use crate::world::read_view;
 
-pub const ABI_VERSION: u32 = 3;
+pub const ABI_VERSION: u32 = 4;
 
 /// UTF-8, not NUL-terminated; valid for the duration of the call only.
 #[repr(C)]
@@ -53,6 +53,9 @@ pub struct HostApi {
     pub sky: extern "C" fn(out: *mut SkyTime) -> u8,
     /// A plugin set `TOD_Sky.Cycle`.
     pub set_sky: extern "C" fn(time: *const SkyTime),
+    /// A plugin changed an entity proxy's position, flags or health.
+    pub entity_write: extern "C" fn(w: *const EntityWrite),
+    pub give_item: extern "C" fn(g: *const ItemGive),
 }
 
 /// `HitInfo` of a damage hook. `damage` (`damageTypes.types`, `damage_len` entries) is in/out:
@@ -124,35 +127,14 @@ pub struct ManagedApi {
 
 pub type InitFn = unsafe extern "C" fn(*const HostApi, *mut ManagedApi) -> i32;
 
-/// What plugins asked the server to do during one managed call.
-#[derive(Default, Debug, Clone, PartialEq)]
-pub struct Effects {
-    pub replies: Vec<String>,
-    pub console: Vec<String>,
-    /// (user id, message); user 0 = everyone.
-    pub chat: Vec<(u64, String)>,
-    /// (user id, built command line) to run on that client.
-    pub client_commands: Vec<(u64, String)>,
-    /// The last `TOD_Sky.Cycle` a plugin set.
-    pub sky: Option<SkyTime>,
-}
-
-thread_local! {
-    static OUTBOX: RefCell<Effects> = RefCell::default();
-}
-
-pub fn take_effects() -> Effects {
-    OUTBOX.with(|o| std::mem::take(&mut *o.borrow_mut()))
-}
-
-fn guarded(f: impl FnOnce()) {
+pub(crate) fn guarded(f: impl FnOnce()) {
     if catch_unwind(AssertUnwindSafe(f)).is_err() {
         tracing::error!("plugins: panic in a host callback");
     }
 }
 
 /// A string argument of a host callback.
-fn arg(s: Str) -> String {
+pub(crate) fn arg(s: Str) -> String {
     // SAFETY: the managed side passes a pinned UTF-8 buffer that lives for the callback.
     unsafe { s.read() }
 }
@@ -167,22 +149,6 @@ extern "C" fn log(level: i32, msg: Str) {
             _ => tracing::error!("[plugins] {m}"),
         }
     })
-}
-
-extern "C" fn reply(msg: Str) {
-    guarded(|| OUTBOX.with(|o| o.borrow_mut().replies.push(arg(msg))))
-}
-
-extern "C" fn run_console(line: Str) {
-    guarded(|| OUTBOX.with(|o| o.borrow_mut().console.push(arg(line))))
-}
-
-extern "C" fn chat(user_id: u64, msg: Str) {
-    guarded(|| OUTBOX.with(|o| o.borrow_mut().chat.push((user_id, arg(msg)))))
-}
-
-extern "C" fn client_command(user_id: u64, line: Str) {
-    guarded(|| OUTBOX.with(|o| o.borrow_mut().client_commands.push((user_id, arg(line)))))
 }
 
 extern "C" fn hook_subscribed(name: Str, on: u8) {
@@ -233,16 +199,8 @@ extern "C" fn sky(out: *mut SkyTime) -> u8 {
     }
 }
 
-extern "C" fn set_sky(time: *const SkyTime) {
-    if time.is_null() {
-        return;
-    }
-    // SAFETY: valid for the call.
-    let t = unsafe { *time };
-    guarded(|| OUTBOX.with(|o| o.borrow_mut().sky = Some(t)))
-}
-
 pub fn host_api() -> HostApi {
+    use crate::outbox::{chat, client_command, entity_write, give_item, reply, run_console, set_sky};
     HostApi {
         abi_version: ABI_VERSION,
         log,
@@ -255,5 +213,7 @@ pub fn host_api() -> HostApi {
         entity,
         sky,
         set_sky,
+        entity_write,
+        give_item,
     }
 }

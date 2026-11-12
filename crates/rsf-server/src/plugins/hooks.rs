@@ -62,6 +62,21 @@ pub(super) fn flush_spawned(world: &mut World) {
     }
 }
 
+/// OnEntitySpawned for what exists when the host boots (the save's entities, the map's): Oxide's
+/// plugins load before SaveRestore.Load, so vanilla fires it for each before OnServerInitialized.
+/// In net id order (the save's).
+pub(super) fn spawned_before_boot(world: &mut World) {
+    if !subscribed(Hook::OnEntitySpawned) {
+        return;
+    }
+    let Some(index) = world.get_resource::<crate::entity::NetIndex>() else { return };
+    let mut all: Vec<_> = index.0.iter().map(|(id, &e)| (id.0, e)).collect();
+    all.sort_unstable_by_key(|&(id, _)| id);
+    for (_, e) in all {
+        call(world, Hook::OnEntitySpawned, e, None, None);
+    }
+}
+
 /// OnEntityKill — start of BaseNetworkable.Kill; true = a plugin cancelled the kill.
 pub fn entity_kill(world: &mut World, e: Entity) -> bool {
     entity_spawned(world, e);
@@ -113,6 +128,33 @@ pub fn player_sleep_ended(world: &mut World, e: Entity) {
 /// OnPlayerRespawned — end of BasePlayer.RespawnAt.
 pub fn player_respawned(world: &mut World, e: Entity) {
     simple(world, Hook::OnPlayerRespawned, e);
+}
+
+/// CanLootEntity(player, entity) — start of StorageContainer/ContainerIOEntity.PlayerOpenLoot and
+/// in LootableCorpse.RPC_LootCorpse before its loot checks. True = a plugin returned non-null:
+/// vanilla returns that bool unopened, so the loot does not open either way.
+pub fn can_loot_entity(world: &mut World, player: Entity, target: Entity) -> bool {
+    subscribed(Hook::CanLootEntity) && call(world, Hook::CanLootEntity, target, Some(player), None)
+}
+
+/// OnLootEntity(player, entity) — PlayerLoot.StartLootingEntity, once the source is set.
+pub fn loot_entity(world: &mut World, player: Entity, target: Entity) {
+    if subscribed(Hook::OnLootEntity) {
+        call(world, Hook::OnLootEntity, target, Some(player), None);
+    }
+}
+
+/// OnLootEntityEnd(player, entity) — start of the source's PlayerStoppedLooting.
+pub fn loot_entity_end(world: &mut World, player: Entity, target: Entity) {
+    if subscribed(Hook::OnLootEntityEnd) {
+        call(world, Hook::OnLootEntityEnd, target, Some(player), None);
+    }
+}
+
+/// OnCollectiblePickup(collectible, player, eat) — start of CollectibleEntity.DoPickup once it
+/// has items; true = a plugin returned non-null (no pickup). `eat` reaches plugins as false.
+pub fn collectible_pickup(world: &mut World, e: Entity, player: Entity) -> bool {
+    subscribed(Hook::OnCollectiblePickup) && call(world, Hook::OnCollectiblePickup, e, Some(player), None)
 }
 
 fn hit_parts(world: &World, info: &HitInfo) -> ([f32; 3], u32, u32) {

@@ -107,6 +107,11 @@ sealed class TypeSelection
     /// Plain data types of the game run their decompiled vanilla bodies; UnityEngine.Object types (ECS-backed) throw.
     public bool RunsVanilla(TypeDefinition d) => IsIncluded(Asm(d)) && !d.IsInterface && !IsUnityObject(d);
 
+    /// Engine value types and static classes (Color, Vector4, Quaternion, Assert…): members whose IL Purity
+    /// accepts run vanilla; externs (no IL) throw unless an impl displaces them.
+    public static bool IsEngineManaged(TypeDefinition d) =>
+        Asm(d) == "UnityEngine.CoreModule" && (d.IsValueType && !d.IsEnum || d.IsAbstract && d.IsSealed);
+
     /// True when a virtual of this name/arity first comes from an external base (its access must then be kept).
     public bool OverridesExternal(MethodDefinition m)
     {

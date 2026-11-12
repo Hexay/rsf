@@ -27,7 +27,7 @@ var sel = TypeSelection.Load(opt["managed"], ext);
 Step($"selected {sel.Emit.Count} types ({sel.Duplicates.Count} duplicate names)");
 var impl = ImplIndex.Load(opt["impl"], Compiler.ParseOptions);
 var bodies = Bodies.Load(opt["managed"], sel.Order
-    .Where(d => d.DeclaringType == null && TypeSelection.IsIncluded(TypeSelection.Asm(d)))
+    .Where(d => d.DeclaringType == null && (TypeSelection.IsIncluded(TypeSelection.Asm(d)) || TypeSelection.IsEngineManaged(d)))
     .GroupBy(TypeSelection.Asm).ToDictionary(g => g.Key, g => g.Select(d => d.FullName).ToList()),
     opt.TryGetValue("threads", out var th) ? int.Parse(th) : 4);
 Step($"decompiled bodies ({bodies.Failed} types failed)");

@@ -72,6 +72,9 @@ static class Driver
         now = t;
         var dt = lastFrame == 0 ? 0f : (float)(t - lastFrame);
         lastFrame = t;
+        Rsf.Standin.RsfClock.Now = t - started;
+        Rsf.Standin.RsfClock.Delta = dt;
+        Rsf.Standin.RsfClock.Frame++;
         WorldSync.BeforeFrame();
         Rsf.Standin.Behaviours.Tick((float)(t - started));
         Interface.Oxide.OnFrame(dt);

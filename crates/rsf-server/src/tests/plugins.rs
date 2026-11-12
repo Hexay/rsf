@@ -69,6 +69,33 @@ namespace Oxide.Plugins
 
         [ConsoleCommand("rsf.barrels")]
         void Barrels(ConsoleSystem.Arg arg) => arg.ReplyWith(barrels.ToString());
+
+        [ConsoleCommand("rsf.write")]
+        void Write(ConsoleSystem.Arg arg)
+        {
+            var id = ulong.Parse(arg.GetString(0));
+            foreach (var e in UnityEngine.Object.FindObjectsOfType<BaseCombatEntity>())
+            {
+                if (e.net.ID.Value != id) continue;
+                e.transform.position = new UnityEngine.Vector3(30f, 12f, 4f);
+                e.SetHealth(7f);
+            }
+            arg.ReplyWith("ok");
+        }
+
+        [ConsoleCommand("rsf.give")]
+        void Give(ConsoleSystem.Arg arg)
+        {
+            try
+            {
+                BasePlayer.FindByID(ulong.Parse(arg.GetString(0))).GiveItem(ItemManager.CreateByName("wood", 100));
+                arg.ReplyWith("ok");
+            }
+            catch (System.Exception e) { arg.ReplyWith(e.ToString()); }
+        }
+
+        [ConsoleCommand("rsf.sun")]
+        void Sun(ConsoleSystem.Arg arg) => arg.ReplyWith(TOD_Sky.Instance.SunriseTime.ToString("R") + " " + UnityEngine.Time.time.ToString("R"));
     }
 }
 "#;
@@ -141,6 +168,10 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
         c.truth = repo().join("out/truth/26139947");
     });
     h.advance(Duration::from_millis(50));
+    // out/ is shared between worktrees: a host of another branch's ABI is not ours to test.
+    if let Some(e) = crate::plugins::boot_error(h.sim.world()).filter(|e| e.contains("ABI")) {
+        return eprintln!("skipped: {e} (rebuild: task plugins:build)");
+    }
     h.join(1, 7);
 
     // RustCore + the four of the directory.
@@ -155,7 +186,32 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     assert!(ticks.contains(&r#"chat.add "2" "0" "tick player7""#.to_owned()), "{ticks:?}");
 
     entity_hooks(&mut h);
+    write_back(&mut h);
     let _ = std::fs::remove_dir_all(Path::new(&root));
+}
+
+/// Plugin writes to proxies reach the server; TOD sunrise and Time.time come from it.
+fn write_back(h: &mut Harness) {
+    let id = barrel(h, 28.0);
+    assert_eq!(run(h, &format!("rsf.write {id}")).as_deref(), Some("ok"));
+    let e = entity(h, id).unwrap();
+    let w = h.sim.world();
+    assert_eq!(w.get::<crate::entity::Transform>(e).unwrap().position, Vec3::new(30.0, 12.0, 4.0));
+    assert_eq!(crate::combat::state::health(w, e), 7.0);
+
+    let user = h.sim.world().get::<Player>(player(h, 1)).unwrap().userid;
+    assert_eq!(run(h, &format!("rsf.give {user}")).as_deref(), Some("ok"));
+    let out = lines(&h.advance(Duration::from_millis(50)));
+    assert!(out.iter().any(|l| l.starts_with(r#"note.inv "-151838493" "100""#)), "{out:?}");
+
+    let reply = run(h, "rsf.sun").unwrap();
+    let (sunrise, time) = reply.split_once(' ').unwrap();
+    let w = h.sim.world();
+    let c = w.resource::<crate::metabolism::tod::TodClock>().cycle;
+    let sky = w.resource::<crate::metabolism::sun::Sky>();
+    let (want, _) = crate::metabolism::sun::sun_times(sky, c.date(), c.hour);
+    assert!((sunrise.parse::<f32>().unwrap() - want).abs() < 0.01, "{reply} vs {want}");
+    assert!(time.parse::<f32>().unwrap() > 0.0, "{reply}");
 }
 
 fn entity_hooks(h: &mut Harness) {

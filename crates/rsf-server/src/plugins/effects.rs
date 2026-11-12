@@ -27,6 +27,12 @@ pub fn apply(world: &mut World, fx: Effects) -> String {
     if let Some(t) = fx.sky {
         set_sky(world, t);
     }
+    for w in fx.writes {
+        super::writes::entity(world, w);
+    }
+    for g in fx.gives {
+        super::writes::give(world, g);
+    }
     fx.replies.join("\n")
 }
 

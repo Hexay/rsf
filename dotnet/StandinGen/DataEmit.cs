@@ -48,7 +48,7 @@ sealed partial class DataEmit(Signatures sig, TypeNames tn, TypeSelection sel, I
     /// Decompiled vanilla initializer; anything but a literal or a BCL `new` runs under NotImpl.Init.
     string? Initializer(TypeUnit u, FieldDefinition f, TypeReference t, string ty)
     {
-        if (!u.Included || u.Kind != "class" && !f.IsStatic || t is PointerType) return null;
+        if (!u.Included && !TypeSelection.IsEngineManaged(u.Def) || u.Kind != "class" && !f.IsStatic || t is PointerType) return null;
         if (sel.Resolve(t) is { } td && Meta.HasAttr(td, "IsByRefLikeAttribute")) return null;
         if (bodies.FieldInit(f) is not { } init) return null;
         if (Literal().IsMatch(init) || BclNew().IsMatch(init)) return init;
@@ -90,7 +90,7 @@ sealed partial class DataEmit(Signatures sig, TypeNames tn, TypeSelection sel, I
             var label = $"{u.Label}.{p.Name}";
             // Vanilla auto-properties are data, as fields are.
             bool auto = body && !indexer && !isExplicit && u.Def.Fields.Any(f => f.Name == $"<{p.Name}>k__BackingField");
-            bool real = body && !auto && u.Included;
+            bool real = body && !auto && (u.Included || TypeSelection.IsEngineManaged(u.Def));
             bool Runs(MethodDefinition m) => sel.RunsVanilla(u.Def) || purity.IsPure(m);
             string Accessor(string k, MethodDefinition? m, bool vanilla) =>
                 !body || auto ? k + ";" : vanilla && m != null && Runs(m) && bodies.Body(m) is { } b ? k + " " + b : $"{k} {{ throw __rsf.Of(\"{label}\"); }}";

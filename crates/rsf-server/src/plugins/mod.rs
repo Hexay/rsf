@@ -5,6 +5,7 @@
 mod effects;
 pub mod hooks;
 mod view;
+mod writes;
 
 use std::path::PathBuf;
 
@@ -56,6 +57,13 @@ struct Plugins {
     queued: Vec<Effects>,
     /// Spawned, OnEntitySpawned not yet fired (`hooks::entity_spawned`).
     spawned: Vec<Entity>,
+    /// Why the host did not start (tests skip on another branch's ABI in the shared out/plugins).
+    boot_error: Option<String>,
+}
+
+/// Why the plugin host failed to boot, if it did.
+pub fn boot_error(world: &World) -> Option<&str> {
+    world.get_resource::<Plugins>()?.boot_error.as_deref()
 }
 
 // SAFETY: the host is only reached through exclusive `&mut World` access (never from a system),
@@ -81,7 +89,7 @@ pub fn install(world: &mut World, cfg: &crate::config::ServerConfig) {
         server_name: cfg.hostname.clone(),
         info: info.into_iter().map(|(k, v)| (k.to_owned(), v)).collect(),
     };
-    world.insert_resource(Plugins { settings: Some(settings), host: None, queued: Vec::new(), spawned: Vec::new() });
+    world.insert_resource(Plugins { settings: Some(settings), host: None, queued: Vec::new(), spawned: Vec::new(), boot_error: None });
 }
 
 /// End of every step: boot (then OnServerInitialized) on the first, the step's unfired spawns,
@@ -103,10 +111,12 @@ fn boot(world: &mut World, s: &Settings) -> Vec<Effects> {
     match rsf_plugins::with_view(&mut view::View(world), || PluginHost::start(s)) {
         Ok((host, fx)) => {
             world.resource_mut::<Plugins>().host = Some(host);
+            hooks::spawned_before_boot(world);
             std::iter::once(fx).chain(with_host(world, PluginHost::server_initialized)).collect()
         }
         Err(e) => {
             tracing::error!("plugins: {e}; running without plugins");
+            world.resource_mut::<Plugins>().boot_error = Some(e);
             Vec::new()
         }
     }

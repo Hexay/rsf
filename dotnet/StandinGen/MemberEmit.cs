@@ -22,7 +22,7 @@ sealed class MemberEmit(Signatures sig, ImplIndex impl, TypeSelection sel, Bodie
     static string Body(string label, bool body) => body ? $" {{ throw __rsf.Of(\"{label}\"); }}" : ";";
 
     string? Vanilla(TypeUnit u, MethodDefinition m) =>
-        sel.RunsVanilla(u.Def) || u.Included && !m.IsConstructor && purity.IsPure(m) ? bodies.Body(m) : null;
+        sel.RunsVanilla(u.Def) || (u.Included && !m.IsConstructor || TypeSelection.IsEngineManaged(u.Def)) && purity.IsPure(m) ? bodies.Body(m) : null;
 
     /// Adds the member with its vanilla body when there is one, else the throwing text.
     void AddBodied(TypeUnit u, string kind, MethodDefinition m, string sigText, string head, string thrown, string? vanilla)
@@ -84,7 +84,7 @@ sealed class MemberEmit(Signatures sig, ImplIndex impl, TypeSelection sel, Bodie
         if (impl.HasMethod(u.Key, ".ctor", norm)) { u.Add("ctor", ".ctor", sigText, "", "impl"); return; }
         var init = u.Kind == "class" ? "\u0002" : "";
         var thrown = $"public {u.Name}({ps}){init}{Body(u.Label + "..ctor", true)}";
-        if (!sel.RunsVanilla(u.Def)) { u.Add("ctor", ".ctor", sigText, thrown); return; }
+        if (!sel.RunsVanilla(u.Def) && !(TypeSelection.IsEngineManaged(u.Def) && purity.IsPure(m))) { u.Add("ctor", ".ctor", sigText, thrown); return; }
         // ILSpy drops trivial default ctors: an empty body with the implicit base() is what vanilla runs.
         var vanilla = $"public {u.Name}({ps}){bodies.CtorInit(m)} {bodies.Body(m) ?? "{ }"}";
         u.Add("ctor", ".ctor", sigText, vanilla, "body").Fallback = thrown;
