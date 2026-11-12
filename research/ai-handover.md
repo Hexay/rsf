@@ -19,7 +19,9 @@ State, oracles, boundary, server wiring: docs/server/AI.md. Recon: research/ai/*
 - Hunt: `template hunt` (fight.rs) reloads correctly (StartReload → Reload ≥ 2.4 s later); the
   bot still dies to bears (no god mode in rsf-client: `global.god` is a client convar sent in
   ClientReady info — add it to the bot's info for hunts). Captures: out/botfarm/ai7/r*.
-- Vanilla clone `/srv/agents/work/rust-builds/26139947-ai7`, port 29560, `BOTFARM_REPRO_RUN=ai7`,
+- Hunt capture with 3 stag deaths: out/botfarm/ai7/r9 (not pinned: 17 differ on pins; no probes,
+  so no Stag `State_Dead` prefab record yet: `up --probes data/vector-probes/ai-states.toml`).
+- Vanilla clone (deleted; `cp -a --reflink=always` it again) `…/26139947-ai7`, port 29560, `BOTFARM_REPRO_RUN=ai7`,
   `TAP_BIN=out/tap-bin/ai7`; rsf-client must be built (`-p rsf-client`) and libsteam_api.so copied
   into target/sim (botfarm `stage_steam_lib` looks in target/sim/build, absent with the shared
   build dir).
