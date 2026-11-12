@@ -105,7 +105,7 @@ fn find_spawn_position(world: &mut World, centre: (f32, f32), radius: f32) -> Op
 #[crate::probe::hit]
 /// port: BoatAI.SpawnBoatGroup — three RHIBs (`spawnsPT` false) in a wedge: 10 m ahead, and 5 m
 /// back 7.5 m to either side; each spawns (SpawnEntityAt) with its children, whose `BoatAI`
-/// ServerInit runs `SetupAI` (`_autoInit`). No LootFill on these prefabs.
+/// ServerInit runs `SetupAI` (`_autoInit`), then its `LootFill.FillLoot`.
 fn spawn_group_at(world: &mut World, at: (f32, f32), rot: rsf_physics::Quat) -> Vec<Entity> {
     let Some(prefab) = world.resource::<Prefabs>().id_of(RHIB) else { return Vec::new() };
     let fwd = unity::rotate(rot, v3(0.0, 0.0, 1.0));
@@ -119,6 +119,7 @@ fn spawn_group_at(world: &mut World, at: (f32, f32), rot: rsf_physics::Quat) -> 
         let Some(e) = spawn::create(world, prefab, p, q, false) else { continue };
         crate::children::spawn_for(world, e);
         setup_ai(world, e);
+        crate::loot::fill::fill_loot_later(world, e);
         out.push(e);
     }
     out

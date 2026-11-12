@@ -115,6 +115,19 @@ pub fn create_prefab_as(
     rotation: Vec3,
     scale: Vec3,
 ) -> Option<Entity> {
+    create_prefab_with(world, id, prefab, position, rotation, scale, ())
+}
+
+/// [`create_prefab_as`] with `extra` in the spawn bundle (seen by `Networkable`'s insert hooks).
+pub fn create_prefab_with(
+    world: &mut World,
+    id: Option<super::NetId>,
+    prefab: u32,
+    position: Vec3,
+    rotation: Vec3,
+    scale: Vec3,
+    extra: impl Bundle,
+) -> Option<Entity> {
     let info = world.resource::<Prefabs>().get(prefab)?.clone();
     let id = match id {
         // port: Network.Server.CreateNetworkable(uid)'s RegisterUID
@@ -132,7 +145,7 @@ pub fn create_prefab_as(
     };
     let tf = Transform { position, rotation };
     let template = Restored(network_template(world, prefab, &info, scale));
-    let e = world.spawn((net, tf, template)).id();
+    let e = world.spawn((net, tf, template, extra)).id();
     world.resource_mut::<NetIndex>().0.insert(id, e);
     let terrain = world
         .resource::<WorldInfo>()

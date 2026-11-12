@@ -4,6 +4,7 @@
 pub mod container_io;
 pub mod deposit;
 pub mod drone;
+pub mod fill;
 pub mod hackable;
 pub mod nested;
 pub mod panel;
@@ -25,6 +26,7 @@ const SPAWN_INTO: &str = "LootSpawn.SpawnIntoContainer";
 const DROP_ITEMS: &str = "DropUtil.DropItems";
 use crate::truth::loot::{LootSpawn, LootTables};
 use crate::truth::{ItemDefinitions, Prefabs};
+pub(crate) use fill::{apply_npc_loot, fill_loot};
 
 /// `StorageContainer.inventory`.
 #[derive(Component, Debug, Clone)]
@@ -102,13 +104,7 @@ pub(crate) fn spawn_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) 
     let Some(t) = world.resource::<LootTables>().0.get(&prefab).cloned() else {
         return;
     };
-    if !t.slots.is_empty() {
-        spawn_slots(world, &t.slots, c, "LootContainer.PopulateLoot", "LootContainer.FillLoot");
-    } else if let Some(d) = &t.definition {
-        for _ in 0..t.max_definitions_to_spawn {
-            spawn_into(world, d, c);
-        }
-    }
+    fill_loot(world, &t, c, "LootContainer.PopulateLoot");
     if t.found_condition {
         roll_found_conditions(world, c);
     }
@@ -130,35 +126,11 @@ fn roll_found_conditions(world: &mut World, c: &mut ItemContainer) {
     }
 }
 
-/// Each slot's `numberToSpawn` rolls against its `probability`.
-fn spawn_slots(world: &mut World, slots: &[crate::truth::loot::LootSlot], c: &mut ItemContainer, site: &str, key: &str) {
-    for slot in slots {
-        for _ in 0..slot.number_to_spawn {
-            if rand::range_as(world, site, key, 0.0, 1.0) <= slot.probability {
-                spawn_into(world, &slot.definition, c);
-            }
-        }
-    }
-}
-
-/// port: ScarecrowNPC/HumanNPC.ApplyLoot (`site`, their census key) — `LootSpawnSlots`, then a
-/// soul-released scarecrow's `bonusLootSlots`. TODO: HumanNPC's `onlyWithLoadoutNamed` filter.
-#[crate::probe::hit]
-pub(crate) fn apply_npc_loot(world: &mut World, prefab: u32, c: &mut ItemContainer, site: &str, bonus: bool) {
-    let Some(t) = world.resource::<LootTables>().0.get(&prefab).cloned() else {
-        return;
-    };
-    spawn_slots(world, &t.slots, c, site, site);
-    if bonus {
-        spawn_slots(world, &t.bonus_slots, c, site, site);
-    }
-}
-
 /// port: LootSpawn.SpawnIntoContainer — a weighted sub-category (`1 + extraSpawns` times),
 /// else each ranged item in stacks (the tree comes era-filtered: `truth::loot`); no game-mode
 /// weights or blueprints (TODO).
 #[crate::probe::hit]
-fn spawn_into(world: &mut World, spawn: &LootSpawn, c: &mut ItemContainer) {
+pub(super) fn spawn_into(world: &mut World, spawn: &LootSpawn, c: &mut ItemContainer) {
     if !spawn.sub.is_empty() {
         let mut total: i32 = spawn.sub.iter().map(|s| s.0).sum();
         let r = rand::range_int_as(world, SPAWN_INTO, "LootSpawn.SubCategoryIntoContainer", 0, total);
@@ -260,6 +232,16 @@ pub fn drop_point(world: &World, e: Entity) -> (rsf_physics::Vec3, rsf_physics::
     let q = crate::building::geom::euler(tf.rotation.into());
     let v = crate::building::geom::rot(q, rsf_physics::v3(local[0], local[1], local[2]));
     (rsf_physics::Vec3::from(tf.position) + v, v)
+}
+
+/// port: StorageContainer.DoServerDestroy — `Pool.Free(inventory)`: each item still in it
+/// removed (`Item.Remove`: its held entity killed).
+#[crate::probe::hit]
+pub fn on_destroy(world: &mut World, e: Entity) {
+    let Some(LootInventory(c)) = world.entity_mut(e).take::<LootInventory>() else { return };
+    for item in &c.items {
+        crate::building::pay::remove_item(world, item);
+    }
 }
 
 /// port: StorageContainer.OnDied → DropItems: a `LootContainer` (`ShouldDropItemsIndividually`)

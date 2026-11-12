@@ -54,9 +54,10 @@ fn position_of(place: &str) -> Option<crate::math::Vec3> {
 #[crate::probe::hit]
 /// port: ElectricGenerator.ForcePuzzleReset → PuzzleReset.TryForceReset — DoReset(skipAlerts),
 /// then ResetTimer. TODO: the players-within-distance block (none under lockstep), DoReset's IO
-/// reset, sleepers cleanup and `danglingSpawnedInstances`.
+/// reset and sleepers cleanup.
 pub fn force_reset(world: &mut World, entity: Entity) {
     let Some(PuzzleOf(sender)) = world.get::<PuzzleOf>(entity).copied() else { return };
+    kill_dangling(world, entity);
     let groups = world.get::<Puzzle>(sender).map(|p| p.0.clone()).unwrap_or_default();
     for &g in &groups {
         clear(world, g);
@@ -69,6 +70,37 @@ pub fn force_reset(world: &mut World, entity: Entity) {
     if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
         // ResetTimer: CancelInvoke(ResetTick) + InvokeRandomized(ResetTick, r, resetTickTime, 0.5)
         h.queue_add(action(sender, "PuzzleReset.ResetTick", r, 10.0, 0.5));
+    }
+}
+
+/// The loaded `puzzleReset.danglingSpawnedInstances` of a generator, taken once.
+#[derive(Component, Debug, Clone)]
+pub struct Dangling(pub Vec<u64>);
+
+#[crate::probe::hit]
+/// port: PuzzleReset.DoReset's `danglingSpawnedInstances` — the save's spawn-group entities
+/// (Load), each still valid killed, the list then freed.
+fn kill_dangling(world: &mut World, generator: Entity) {
+    // a window's live save: vanilla's boot reset ran long before, the list is the save's own
+    if world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {
+        return;
+    }
+    let ids = match world.entity_mut(generator).take::<Dangling>() {
+        Some(Dangling(ids)) => ids,
+        None => world
+            .get::<crate::persist::disk::DiskOnly>(generator)
+            .and_then(|r| r.0.puzzle_reset.as_ref())
+            .map(|p| p.dangling_spawned_instances.iter().map(|i| i.0).collect())
+            .unwrap_or_default(),
+    };
+    world.entity_mut(generator).insert(Dangling(Vec::new()));
+    for id in ids {
+        let e = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(id)).copied();
+        if let Some(e) = e.filter(|&e| world.get_entity(e).is_ok()) {
+            // TODO: generally in kill; there it also took held entities vanilla keeps (social2-poi-s38)
+            crate::loot::on_destroy(world, e);
+            crate::entity::kill::kill(world, e);
+        }
     }
 }
 

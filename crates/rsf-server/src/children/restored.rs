@@ -1,9 +1,9 @@
 //! What the restored records' `ServerInit` and `PostServerLoad` make at boot that the save cannot
 //! carry, in vanilla's order (SaveRestore.Load spawns the records in file = net id order, then
 //! runs each one's PostServerLoad): shopkeepers' kits, map markers, the deep sea's portals, then
-//! hackable crates' markers. Other unsaved children (monument spawn groups) come from their
-//! own systems. TODO: modular cars' chassis items (PreServerLoad), `GiveUIDs` containers and
-//! `ModuleEntityAdded` module items.
+//! modular cars' `GiveUIDs` and hackable crates' markers, then the cars' module items (their
+//! modules' `ModuleEntityAdded` invokes). Other unsaved children (monument spawn groups) come
+//! from their own systems.
 
 use bevy_ecs::prelude::*;
 
@@ -37,8 +37,11 @@ pub fn spawn_for_restored(world: &mut World) {
             if is(world, prefab, "NPCShopKeeper") {
                 boot_only(world, &|w| crate::spawn_group::restored_kit(w, root, prefab));
             }
+            if is(world, prefab, "BaseModularVehicle") {
+                post_load.push((root, prefab));
+            }
             if is(world, prefab, "HackableLockedCrate") {
-                post_load.push(root);
+                post_load.push((root, prefab));
             } else if has_kept(world, prefab) {
                 spawn_filtered(world, root, kept);
             }
@@ -46,9 +49,14 @@ pub fn spawn_for_restored(world: &mut World) {
                 boot_only(world, &crate::deep_sea_portals::spawn_entrance_portals);
             }
         }
-        for root in post_load {
-            spawn_filtered(world, root, kept);
+        for (root, prefab) in post_load {
+            if is(world, prefab, "BaseModularVehicle") {
+                boot_only(world, &|w| crate::vehicle::modular_load::post_server_load(w, root));
+            } else {
+                spawn_filtered(world, root, kept);
+            }
         }
+        boot_only(world, &crate::vehicle::modular_load::modules_added);
     };
     if uid_base {
         NetIds::aside(world, spawn_all);

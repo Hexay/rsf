@@ -189,7 +189,7 @@ impl Sim {
         world.insert_resource(content.truth.convars);
         world.insert_resource(content.truth.missions);
         world.insert_resource(content.truth.usernames);
-        crate::entity::map_entities::spawn(&mut world);
+        crate::entity::map_entities::spawn(&mut world, content.pins.live_save);
         let mut pins = content.pins;
         let tags = std::mem::take(&mut pins.clocks.draw_tags);
         let draws = crate::rand::Draws::tagged(std::mem::take(&mut pins.draws), &tags);
@@ -202,6 +202,7 @@ impl Sim {
         crate::metabolism::sun::load(&mut world, &tod);
         let vending = world.resource::<crate::config::ServerConfig>().truth.join("vending.json");
         crate::deployable::display::vending_defs::load(&mut world, &vending);
+        crate::loot::fill::load(&mut world);
         crate::farming::install(&mut world);
         if let Some(path) = world.resource::<crate::config::ServerConfig>().determ.scenario.clone()
             && let Err(e) = crate::scenario::load(&mut world, &path)
