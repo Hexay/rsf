@@ -45,6 +45,7 @@ pub mod swap_hotbar;
 pub mod rpc_server;
 pub mod sash;
 pub mod save;
+mod save_player;
 pub mod saved;
 pub mod spawn;
 pub mod sync_vars;
