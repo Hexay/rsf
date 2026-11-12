@@ -24,7 +24,7 @@ console = false
 "window.sav" = "e8b9c1f4420f1f990041ee5ca3bfea6ab3302957f761e4dd08f29bf4fd56bc68"
 
 [expect]
-max_differ = 37
+max_differ = 35
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 1590
@@ -40,6 +40,8 @@ absent = [
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_clearpointsofinterest missing rpc client_recievelocalrelationships @ -: -",
     "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ potato.entity: -",
+    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
+    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console gametip.showtoast_translated @ -: -",
@@ -69,8 +71,6 @@ causes = [
     "rpc rpc_openloot extra rpc client_receiveteaminfo @ gearbox: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: -",
     "rpc rpc_wantsdismount extra rpc client_receiveteaminfo @ dpv.deployed: DoDemolish rejected: CanDemolish",
-    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
-    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
     "rpc server_requesttrees extra rpc updateitem @ tree_manager: -",
     "rpc server_setplayernotes missing rpc client_receiveteaminfo @ clan_manager: DoDemolish rejected: CanDemolish",

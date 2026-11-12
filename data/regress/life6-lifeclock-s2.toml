@@ -24,7 +24,7 @@ console = false
 "window.sav" = "53c27a85c3883f867d6ba70f6c8ce0b3290d1ab2b1989abeb10bad749b5ed7c1"
 
 [expect]
-max_differ = 58
+max_differ = 56
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 1793
@@ -40,6 +40,8 @@ absent = [
     "rpc playerattack missing rpc updateditemcontainer @ player: -",
     "rpc rpc_reqforcemountnearest missing update @ player: BasePlayer.RPC_ReqForceMountNearest: MaxDistance { max: #.#, check_parent: false }",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ ballistagun.static.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -85,8 +87,6 @@ causes = [
     "rpc rpc_pickupstart missing rpc client_recievelocalrelationships @ fluidswitch: -",
     "rpc rpc_requestcancelgame missing effect pool-table-rack @ pooltable.deployed: -",
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
-    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ ballistagun.static.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_fireclientprojectile missing rpc updateditemcontainer @ ballistagun.static.entity: -",
     "rpc server_reloadstart missing rpc updateditemcontainer @ mortar.entity: CarvablePumpkin.UnLockSign: CanUnlockSign",

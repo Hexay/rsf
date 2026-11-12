@@ -24,12 +24,15 @@ console = false
 "window.sav" = "d5efb2d1271d7856289b8a048f5d82cd6352a1ee8329f1eb3c48a58e13005170"
 
 [expect]
-max_differ = 28
+max_differ = 27
 max_unmapped = 3
 max_kicked = 18
 max_unequal_probes = 1749
 max_state_diffs = 128
-absent = ["rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -"]
+absent = [
+    "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
+]
 causes = [
     "ConsoleCommand extra destroy @ -: bite # → #: target not spawned",
     "ConsoleCommand extra destroy lock.code @ -: -",
@@ -53,7 +56,6 @@ causes = [
     "rpc requestrespawninformation missing rpc onrespawninformation @ -: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: BasePlayer.Server_AddPing: CallsPerSecond(#)",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
-    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_clearmapmarkers missing destroy @ -: bite # → #: target not spawned",
     "rpc server_notifywoundedopen extra destroy spear_wooden.entity @ door.hinged.industrial_a_c: -",

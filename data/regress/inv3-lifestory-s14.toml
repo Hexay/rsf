@@ -23,7 +23,7 @@ console = false
 "window.sav" = "734830997c6ba24cf9e760c3d811b3abbb7ae9b11994a67017529f7e049f771d"
 
 [expect]
-max_differ = 31
+max_differ = 30
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 375
@@ -57,6 +57,7 @@ absent = [
     "ConsoleCommand missing effect attack @ -: -",
     "rpc doplace missing effect beancan_grenade_explosion @ building_planner.entity: -",
     "rpc server_reloadstart extra rpc client_setjustattacked @ mortar.entity: -",
+    "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -69,7 +70,6 @@ causes = [
     "ConsoleCommand missing effect beancan_grenade_explosion @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect beancan_grenade_explosion @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect bounce @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc sethostilelength @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

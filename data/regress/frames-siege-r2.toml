@@ -23,7 +23,7 @@ console = false
 "window.sav" = "8efff4056671df01100e64fd73edff12b988d084be822478bb4e17faa19c24ef"
 
 [expect]
-max_differ = 18
+max_differ = 17
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -35,6 +35,7 @@ absent = [
     "rpc server_reloadstart extra rpc client_startreloading @ ballistagun.static.entity: -",
     "rpc server_switchammoto missing console echo @ ballistagun.static.entity: -",
     "rpc moveitem missing rpc client_recievelocalrelationships @ -: -",
+    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -51,5 +52,4 @@ causes = [
     "rpc moveitem extra destroy building_planner.entity @ -: -",
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Blocked by Tree"))',
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
-    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
 ]

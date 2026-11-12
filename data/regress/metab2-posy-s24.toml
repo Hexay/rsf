@@ -23,7 +23,7 @@ console = false
 "window.sav" = "0412615cc1d4b7caf232c5a350e2e8fd5d513cddd596d248518e70b911b88f65"
 
 [expect]
-max_differ = 32
+max_differ = 29
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1271
@@ -34,6 +34,7 @@ absent = [
     'rpc doplace missing effect pistolbullet @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     'rpc moveitem extra rpc signalfromserverex @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
     "rpc server_reloadstart missing effect pistolbullet @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -65,5 +66,4 @@ causes = [
     'rpc moveitem extra effect pistolbullet @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
     "rpc moveitem extra spawn pistol_revolver.entity @ -: -",
     "rpc onprojectilericochet extra destroy chicken @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
 ]
