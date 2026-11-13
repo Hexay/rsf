@@ -25,17 +25,21 @@ research/ai/human-nav-weapons.md (file:line refs into out/decomp).
     `zone::ZoneHost`, `path_finder::PathHost`, `thrown::ThrowHost`, `reload::ReloadHost`.
   - Not ported: SetDestination's base-nav / A* branches — no vector reaches them (all 313
     SetDestination vectors have CanUseNavMesh; needs pets or cargo scientists in a scenario).
+- fix-npc4: the ports above wired into `Live` (`zones.rs`, `points.rs`, `throw.rs`, `arms.rs`);
+  Human think queue on spliced frames; spawn-group NPCs' brains attach the frame they spawn;
+  HumanNPC.Hurt → memory; lastAttacker / lastDealtDamage* / LastAttackedDir; scenario `Hurt`,
+  `_health`, `EndSleeping`; the world check runs the start invokes + spawn-group tick.
 
 ## World check numbers (npcw1, 11 dumps, 387 vanilla NPC-dumps)
 
-Only the scenario's 6 NPCs (3 scientists, 3 scarecrows) exist on ours: the save's spawn-group
-NPCs (8 tunnel dwellers, 4 underwater dwellers, 7 scarecrows) are vanilla-only (321 rows) — the
-harness does not spawn them; find why first. Of the 66 paired rows: state 44, container 44,
-position < 1 m 18, health 61, has-target 34. The census flags ours' scarecrows'
-`BaseAIBrain.TickMovement` invoke draws at f64 as ones vanilla does not make (its start delay or
-phase differs for ScarecrowNPC). First divergences: ScientistNPC#1 enters Combat at
-f120 (vanilla still Idle; think timing / AIThinkManager visit or first-think delta), the
-junkpile scientist's FollowPath (paths not loaded), scarecrows Idle→Chase timing.
+Before fix-npc4: 66 paired (state 44, pos<1m 18, health 61, target 34). Now 383 paired (the
+4 vanilla-only rows are a ScarecrowNPC spawned late, dump 7+): state 290, container 290,
+position < 1 m 171, health 383, has-target 309. Open divergences at dump 1 (f120):
+ScientistNPC#1 Combat on `pl` (vanilla Idle and never targets pl; suspect vision/LOS),
+ScarecrowNPC#3 Chase vs vanilla Attack, several TunnelDwellers Roam/Combat vs Idle. Census:
+vanilla's TickMovement first runs at f64 for scarecrows and scientists then jitters; ours' phase
+differs. Junkpile FollowPath: npcs.json `paths` is empty for every zone, so it stays Error on
+both sides (vanilla state 20) — not a divergence.
 
 ## Install at merge
 
@@ -51,13 +55,10 @@ takes a second path. The rebuilt truth extractor (defaultDesign) goes out with t
 
 ## Next, in order
 
-1. Server: route `npc/brain/points.rs` through the zone / roam-point / path-finder ports
-   (implement `ZoneHost`, `PathHost` on `Live`: terrain/biome/topology predicates exist for
-   animals in `animal/brain/env.rs`; one persistent `rsf_npc::zone::Zone` per zone, its grid
-   needs the zone's `CellSize` in NpcDump), `thrown` (`ThrowHost`; the throw itself =
-   `npc::throws` downstream) and `reload` (`ReloadHost`, replacing arms.rs' stand-in).
-2. World check: spawn the save's spawn-group NPCs in the harness; then the first divergences
-   above. Brain-host gaps are TODOs in code (NPCS.md § Live brains).
+1. World check: the open divergences above (diff ours' and vanilla's det-rand per frame around
+   f64–f120). Zone grid needs the zone's `CellSize` in NpcDump; `RoamAroundHomePoint` too.
+2. Brain-host gaps, TODOs in code (NPCS.md § Live brains): ducking, gestures, safe zones,
+   healing, scarecrow melee strike, think budget.
 3. NPCDoorTriggerBox vectors (probe OnTriggerEnter / TryOpenDoorFor in a tunnel-door scenario).
 4. A scenario with a cargo scientist / pet for SetDestination's A* / base-nav branches.
 
