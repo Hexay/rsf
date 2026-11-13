@@ -9,6 +9,7 @@ mod lights;
 mod rf;
 mod turret;
 
+pub use cctv::loaded_zoom;
 pub use rf::detonator_set_held;
 pub use turret::add_self_authorize;
 

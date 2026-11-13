@@ -28,6 +28,14 @@ fn field<'a>(world: &'a World, e: Entity, name: &str) -> Option<&'a serde_json::
     ctx::prefab(world, e)?.io.as_ref()?.get(name)
 }
 
+/// CCTV_RC.Load's `fovScaleIndex`: `Mathf.Clamp((int)zoom, 0, fovScales.Length - 1)`, min tested
+/// first, so without fovScales 0 → -1 but -1 → 0.
+pub fn loaded_zoom(info: &crate::truth::PrefabInfo, zoom: f32) -> i32 {
+    let scales = info.io.as_ref().and_then(|m| m.get("fovScales")?.as_array().map(Vec::len)).unwrap_or(0) as i32;
+    let z = zoom as i32;
+    if z < 0 { 0 } else { z.min(scales - 1) }
+}
+
 /// port: ComputerStation.IsValidIdentifier
 #[crate::probe::hit]
 pub fn is_valid_identifier(s: &str) -> bool {
@@ -52,14 +60,11 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
     let identifier = field(world, e, "rcIdentifier").and_then(|v| v.as_str()).unwrap_or("").to_string();
     let is_static = field(world, e, "isStatic").and_then(|v| v.as_bool()).unwrap_or(false);
-    let scales = field(world, e, "fovScales").and_then(|v| v.as_array()).map_or(0, Vec::len) as i32;
     world.entity_mut(e).insert(Camera { identifier: identifier.clone(), is_static, ..Default::default() });
     if let Some(rc) = world.get::<SavedRecord>(e).and_then(|r| r.0.rc_entity.as_deref().cloned()) {
+        let zoom = ctx::prefab(world, e).map_or(0, |p| loaded_zoom(p, rc.zoom));
         if let Some(mut c) = world.get_mut::<Camera>(e) {
-            (c.pitch, c.yaw) = (rc.aim.x, rc.aim.y);
-            // Mathf.Clamp(int): min tested first, so without fovScales 0 → -1 but -1 → 0
-            let z = rc.zoom as i32;
-            c.zoom = if z < 0 { 0 } else { z.min(scales - 1) };
+            (c.pitch, c.yaw, c.zoom) = (rc.aim.x, rc.aim.y, zoom);
         }
         if let Some(id) = rc.identifier.filter(|s| is_valid_identifier(s)) {
             update_identifier(world, e, id);
@@ -73,11 +78,11 @@ pub fn server_init(world: &mut World, e: Entity) {
 }
 
 /// port: CCTV_RC.Save, PoweredRemoteControlEntity.Save — the identifier on disk or for a static
-/// camera; aim and zoom always.
+/// camera; aim and zoom always; `password` "" (the pooled message's reset value).
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(c) = world.get::<Camera>(e) else { return };
     let identifier = (info.for_disk || c.is_static).then(|| c.identifier.clone());
     let aim = Vector3 { x: c.pitch, y: c.yaw, z: 0.0 };
-    msg.rc_entity = Some(Box::new(RCEntity { aim, zoom: c.zoom as f32, identifier, password: None }));
+    msg.rc_entity = Some(Box::new(RCEntity { aim, zoom: c.zoom as f32, identifier, password: Some(String::new()) }));
 }
