@@ -439,6 +439,31 @@ out/truth/26139947 on 2026-11-12 (regress 156/156 on it first); again with `Torp
 and the new terrain.json the same day (regress 164/164 staged; the old file is
 components.json.prev).
 
+## Player boats (`rsf-vehicle` `player_boat/`)
+
+Engine-free, vector-checked (data/vector-probes/playerboat.toml on data/scenarios/playerboat.txt;
+2026-11-13: 64 pass, 2 skip): `CheckForPlayersAboard` (`AnyPlayersOnBoat` a leaf: driver, block
+`TriggerParent`s, ramp/plank/ladder riders; the grace window; `approxTimestampNoPlayersAboard` =
+realtime), `NeedsPowerDown`/`PowerDown` (every sail `Raise(null)`, every engine `TurnOff`, each
+wheel's `ResetSteering` — no wheel, no steering reset), `CurrentThrust` (anchored 0; `SailThrust`
+and `EngineThrust` each a float sum), `EngineOn` (thrust, or the rudder past 0.02),
+`EngineOnEligible` (`IsFlipped` unprobed: upright), `CalculateDesiredDrag` (no thrust 1.5, else
+`DragByAngle.GetDrag` over the baked table — the bake is spherecasts against the hull: an input),
+`BoatDecay` (→ `WaterVehicleDecay(60, timeSinceLastUsed, decayminutes ×2, decaystartdelayminutes)`),
+`Sail.Lower`/`Raise` (Busy + Lowering/Raising, `timeUntilLoweredRaised`, the `OnFully…` invoke;
+the thrust ramps over it), `SmallEngine.TurnOn`/`TurnOff`/`TryUseFuel` (quirk: a dry tank sets
+`Reserved4`, then turns it off; the burn runs either way). `CalculateAdjustedMaxVelocity` is ported
+but skips: its `GetCoarseDistancesToShoreIndirect` needs `TerrainTexturing`'s shore map, which truth
+lacks (also `HandleBeachedPushing`, `CheckDriftToShore`). The tap builds the boat:
+`rsf.bbsat <tag> <station> <prefab> <u> <v> <w> [yaw]` (a piece at build-area-local coordinates; a
+block gets its own building), `rsf.call <station> FinishBuilding`, `rsf.tag pb PlayerBoat`;
+`rsf.dumpboat` logs the boat's and its pieces' state. Not ported, server side: boat building
+(`BoatBuildingStation`, blocks, `Init`: health/mass/buoyancy, parenting, deploy-and-edit), the
+forces, anchors, cannons, wrecks. Lockstep start table: a loaded PlayerBoat's
+`CheckForPlayersAboard` (2 s ± 0.2) and `BoatDecay` (60 ± 6), every loaded BaseBoat's
+`CheckDriftToShore` (120 ± 12): cadence only (their reschedule draws); the drift itself is not
+ported (shore map, `HasConnections`).
+
 ## Terrain (`rsf-vehicle` `terrain.rs`; server `engine/ground.rs`)
 
 `VehicleTerrainHandler.FixedUpdate` for bikes, snowmobiles and modular cars: while not stationary,

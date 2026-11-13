@@ -41,7 +41,7 @@ impl<'a> VehOracle<'a> {
 
     /// The return vanilla recorded for the depth-1 call just entered, when it is `f`: vanilla's
     /// n-th call of `f` for our n-th (other callees may differ in between).
-    fn recorded(&self, f: &str) -> Option<Value> {
+    pub(super) fn recorded(&self, f: &str) -> Option<Value> {
         let c = self.trace.calls.last()?;
         if c.f != f || c.ret.is_some() {
             return None;
@@ -278,7 +278,7 @@ impl Env for VehOracle<'_> {
 }
 
 impl VehOracle<'_> {
-    fn leaf_bool(&self, f: &str) -> bool {
+    pub(super) fn leaf_bool(&self, f: &str) -> bool {
         self.recorded(f).and_then(|x| x.as_bool()).unwrap_or_else(|| unrecorded(f))
     }
 }
