@@ -26,7 +26,7 @@ use std::panic::Location;
 
 use bevy_ecs::prelude::*;
 
-pub use calls::{on_unit_sphere, range_then_int, range2, vector3_range};
+pub use calls::{on_unit_sphere, range_then_int, range2, rotation, vector3_range};
 pub use site_rng::{Draw, SiteRng, put, take};
 pub use streams::SimStreams;
 pub use unity::UnityRandom;

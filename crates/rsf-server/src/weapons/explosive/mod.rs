@@ -181,6 +181,8 @@ pub fn tick(world: &mut World) {
 pub fn explode_virtual(world: &mut World, e: Entity) {
     if crate::events::supply_signal::is_supply_signal(world, e) {
         crate::events::supply_signal::explode(world, e);
+    } else if crate::deployable::quarry::survey::is_survey_charge(world, e) {
+        crate::deployable::quarry::survey::explode(world, e);
     } else if crate::events::smoke_grenade::is_smoke_grenade(world, e) {
         crate::events::smoke_grenade::explode(world, e);
     } else {
