@@ -14,7 +14,7 @@ use crate::entity::{NetworkDirty, Networkable};
 use crate::item::Item;
 use crate::item::moves::{MoveOpts, Moving};
 use crate::item::save::save_container;
-use crate::loot::panel::{Looting, clear, mark_dirty, send_update};
+use crate::loot::panel::{clear, mark_dirty, send_update};
 use crate::loot::pickup::can_interact;
 use crate::net::Outbox;
 use crate::sim::SimTime;
@@ -71,11 +71,15 @@ pub fn rpc_loot_corpse(world: &mut World, looter: Entity, corpse: Entity) -> boo
     if !is_corpse(world, corpse) {
         return false;
     }
-    if !is_visible(world, corpse, looter, 3.0) || !can_interact(world, looter) || !can_loot(world, corpse) {
+    if !is_visible(world, corpse, looter, 3.0)
+        || !can_interact(world, looter)
+        || crate::plugins::hooks::can_loot_entity(world, looter, corpse)
+        || !can_loot(world, corpse)
+    {
         return true;
     }
     clear(world, looter);
-    world.entity_mut(looter).insert(Looting { source: Some(corpse), send_at: None });
+    crate::loot::panel::start_looting(world, looter, corpse);
     crate::base::flags::set(world, corpse, OPEN, true);
     send_update(world, looter);
     let (Some(conn), Some(id)) = (

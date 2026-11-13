@@ -36,6 +36,8 @@ pub struct Heli {
     /// The wheels were off through the last physics step: a woken `WheelCollider` reports
     /// `isGrounded` only after a simulate (vanilla h1: woken f68, grounded f70).
     pub wheels_off_last_step: bool,
+    /// An `AttackHelicopter`'s fields.
+    pub attack: Option<crate::attack_heli::Attack>,
 }
 
 /// `IsGrounded()`: `cacheGrounded` while stationary, else the engine's answer, kept there.
@@ -74,8 +76,12 @@ fn axis(plus: bool, minus: bool) -> f32 {
 /// passenger's input is nothing on these.
 pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputState, player: u64) {
     traced(env, "BaseHelicopter.PlayerServerInput", Some(v.id), &[], |env| {
-        if is_driver(env, v.id, player) && !v.heli.auto_hover {
-            pilot_input(env, v, input, player);
+        if is_driver(env, v.id, player) {
+            if !v.heli.auto_hover {
+                pilot_input(env, v, input, player);
+            }
+        } else if v.heli.attack.is_some() {
+            crate::attack_heli::passenger_input(env, v, input, player);
         }
     })
 }
@@ -105,6 +111,9 @@ fn pilot_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputState, player: u
             env.client_rpc_player(v.id, "ClientFlareFireFailed", player);
             v.heli.failed_flare_rpc = now;
         }
+    }
+    if v.heli.attack.is_some() {
+        crate::attack_heli::pilot_input(env, v, input, player);
     }
 }
 

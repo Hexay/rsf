@@ -47,8 +47,11 @@ static class Report
             var ms = members.Where(m => m.Unit.Included == included).ToList();
             var ok = ms.Where(Emitted).ToList();
             sb.AppendLine($"members ({(included ? "included" : "closure")}): {ok.Count} emitted "
-                + $"(throw {ok.Count(m => m.Status == "throw")}, data {ok.Count(m => m.Status == "data")}, impl {ok.Count(m => m.Status == "impl")}), "
-                + $"{ms.Count - ok.Count} dropped");
+                + $"(throw {ok.Count(m => m.Status == "throw")}, data {ok.Count(m => m.Status == "data")}, body {ok.Count(m => m.Status == "body")}, "
+                + $"impl {ok.Count(m => m.Status == "impl")}), {ms.Count - ok.Count} dropped; "
+                + $"{ms.Count(m => m.BodyError != null)} vanilla bodies/initializers fell back");
+            foreach (var g in ms.Where(m => m.BodyError != null).GroupBy(m => m.BodyError![..m.BodyError!.IndexOf(':')]).OrderByDescending(g => g.Count()).Take(8))
+                sb.AppendLine($"  {g.Count(),7}  fallback {g.Key}");
             foreach (var g in ms.Where(m => m.Dropped != null).GroupBy(m => Category(m.Dropped!)).OrderByDescending(g => g.Count()).Take(30))
                 sb.AppendLine($"  {g.Count(),7}  {g.Key}");
         }

@@ -95,12 +95,14 @@ fn ground_gap(world: &World, e: Entity, f: &Fall) -> Option<(f32, f32)> {
         QueryFilter::mask(f.mask).ignoring(crate::entity::colliders::owner(n.id))
     });
     let bottom = f.com_y - f.com_offset + f.box_center.y - f.half.y;
+    // a fast body (a CH47's crate) ends a step metres into the ground: probe from above that step
+    let back = (-f.vy * FIXED_DT).max(0.0);
     let grounds: Vec<f32> = [(0.0, 0.0), (-1.0, -1.0), (-1.0, 1.0), (1.0, -1.0), (1.0, 1.0)]
         .iter()
         .filter_map(|(dx, dz)| {
             let x = p.x + f.box_center.x + dx * f.half.x;
-            let origin = v3(x, bottom + 2.0, p.z + f.box_center.z + dz * f.half.z);
-            phys.world.raycast(origin, v3(0.0, -1.0, 0.0), 3.0, &filter).map(|h| origin.y - h.distance)
+            let origin = v3(x, bottom + 2.0 + back, p.z + f.box_center.z + dz * f.half.z);
+            phys.world.raycast(origin, v3(0.0, -1.0, 0.0), 3.0 + back, &filter).map(|h| origin.y - h.distance)
         })
         .collect();
     let top = grounds.iter().copied().reduce(f32::max)?;

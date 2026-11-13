@@ -250,6 +250,12 @@ impl TodClock {
         self.kind = binary & !TICKS_MASK;
         self.loaded = None;
     }
+
+    /// Sets `Hour` and the date (days since 0001-01-01) field by field, as a plugin does.
+    pub fn set_cycle(&mut self, day: i64, hour: f32) {
+        self.cycle = Cycle { day, hour };
+        self.loaded = None;
+    }
 }
 
 #[cfg(test)]

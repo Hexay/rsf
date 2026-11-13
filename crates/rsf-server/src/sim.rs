@@ -252,8 +252,9 @@ impl Sim {
 
     /// One loop: Inbound always, then Network and Housekeeping if due. Returns the commands.
     pub fn step(&mut self, now: Duration, events: Vec<NetEvent>) -> Vec<NetCommand> {
+        let grid_dt = crate::clocks::grid::dt_at(&self.world, now);
         let mut time = self.world.resource_mut::<SimTime>();
-        time.delta = now.saturating_sub(time.now).as_secs_f32();
+        time.delta = grid_dt.unwrap_or_else(|| now.saturating_sub(time.now).as_secs_f32());
         time.now = now;
         time.frame += 1;
         crate::determinism::spawnlog::set_frame(time.frame);
@@ -296,8 +297,11 @@ impl Sim {
     }
 
     /// The next frame (or a sooner fixed-rate schedule or pinned event); the runtime sleeps until
-    /// then or a packet.
+    /// then or a packet. On a replay's frame grid only vanilla's next frame (`clocks::grid`).
     pub fn next_deadline(&self) -> Duration {
+        if let Some(at) = crate::clocks::grid::next_after(&self.world, self.world.resource::<SimTime>().now) {
+            return at;
+        }
         let pinned = crate::animal::puppet::next_due(&self.world).unwrap_or(Duration::MAX);
         let weapons = crate::weapons::next_due(&self.world).unwrap_or(Duration::MAX);
         let frame = self.world.resource::<SimTime>().now + crate::determinism::frame_step(&self.world, FRAME);

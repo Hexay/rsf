@@ -72,8 +72,11 @@ pub fn counter_set_target(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> 
         return Ok(());
     }
     let mut r = rpc.read();
-    let _target = r.i32().or_kick(rpc)?.clamp(1, 999);
-    let _reset = r.i32().or_kick(rpc)?.clamp(0, 999);
+    let target = r.i32().or_kick(rpc)?.clamp(1, 999);
+    let reset = r.i32().or_kick(rpc)?.clamp(0, 999);
+    if let Some(id) = crate::io::node_id(world, rpc.target) {
+        crate::io::with_io(world, |io| rsf_io::logic::counter_set_target(io, id, target, reset));
+    }
     ctx::update(world, rpc.target);
     Ok(())
 }
@@ -87,6 +90,9 @@ pub fn counter_toggle_display(world: &mut World, rpc: &Rpc) -> Result<(), RpcErr
     }
     let on = rpc.read().bool().or_kick(rpc)?;
     ctx::set_local(world, rpc.target, RESERVED3, on);
+    if let Some(id) = crate::io::node_id(world, rpc.target) {
+        crate::io::with_io(world, |io| rsf_io::base::mark_dirty(io, id));
+    }
     ctx::update(world, rpc.target);
     Ok(())
 }

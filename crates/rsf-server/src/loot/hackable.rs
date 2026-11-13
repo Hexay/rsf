@@ -1,7 +1,8 @@
 //! `HackableLockedCrate` (codelockedhackablecrate, _oilrig, _ghostship): `RPC_Hack`, the 1 s
 //! `HackProgress` invoke and its `UpdateHackProgress` broadcast, the unlock, the decay timer and
 //! the disk record. A replay snaps the invoke onto vanilla's runs (`rsf.pins` `hack_ticks`): the
-//! save does not carry its phase. Not ported: dropped crates' land check, achievements, clan
+//! save does not carry its phase. A CH47's dropped crate lands by `events::fall` (`land`). Not
+//! ported: the land check's effect, achievements, clan
 //! score, the laptop hit (`OnAttacked` on `laptopcollision`), `OnItemAddedOrRemoved`'s marker kill.
 
 use bevy_ecs::prelude::*;
@@ -57,6 +58,32 @@ pub struct HackCrate {
     next: Option<f32>,
     /// `next` was set while the pins' clock ran (a loaded crate's first run is set before).
     snapped: bool,
+    was_dropped: bool,
+    has_landed: bool,
+}
+
+/// `SetWasDropped`'s mark, set before `Spawn` (a CH47's crate).
+#[derive(Component, Debug, Clone, Copy)]
+struct WasDropped;
+
+/// port: HackableLockedCrate.SetWasDropped
+#[crate::probe::hit]
+pub fn set_was_dropped(world: &mut World, e: Entity) {
+    world.entity_mut(e).insert(WasDropped);
+}
+
+/// port: HackableLockedCrate.LandCheck's hit — `hasLanded` (its effect has no subject here). The
+/// fall stands in for the 0.015 s ray: it lands where the ray would hit.
+#[crate::probe::hit]
+pub fn land(world: &mut World, e: Entity) {
+    if let Some(mut h) = world.get_mut::<HackCrate>(e) {
+        h.has_landed = true;
+    }
+}
+
+/// `(isLootable, wasDropped, hasLanded, hackSeconds)` for the events dump.
+pub fn dump_state(world: &World, e: Entity) -> Option<(bool, bool, bool, f32)> {
+    world.get::<HackCrate>(e).map(|h| (h.lootable, h.was_dropped, h.has_landed, h.hack_seconds))
 }
 
 /// `isLootable` of a hackable crate; `None` for anything else.
@@ -74,12 +101,15 @@ pub fn server_init(world: &mut World, e: Entity) {
     let saved = world.get::<SavedRecord>(e).and_then(|r| r.0.hackable_locked_crate.as_deref()).cloned().unwrap_or_default();
     let next = ctx::has(world, e, HACKING).then(|| first_run(world, e));
     let lootable = ctx::has(world, e, FULLY_HACKED);
+    let was_dropped = world.get::<WasDropped>(e).is_some();
     world.entity_mut(e).insert(HackCrate {
         hack_seconds: saved.hack_seconds,
         original_hacker: saved.original_hacker_player_id,
         lootable,
         next,
         snapped: false,
+        was_dropped,
+        has_landed: false,
     });
     refresh_decay(world, e);
 }

@@ -1,10 +1,11 @@
-//! The MonoBehaviours the prefab walk reads, recognised by their serialized fields (the walk does
-//! not resolve `m_Script`): `RealmedCollider`, the terrain-ignore volumes and
-//! `PreventBuildingMonumentTag`.
+//! The MonoBehaviours the prefab walk reads, recognised by their serialized fields (`m_Script` is
+//! resolved only to confirm a destroying component): `RealmedCollider`, the terrain-ignore
+//! volumes, `PreventBuildingMonumentTag`, `RandomDestroy`, `DestroyIfInMonumentNoBuildZone`.
 
 use rsf_assets::{AssetRef, Value};
 
 use super::PartShape;
+use super::destroy::DestroyKind;
 use super::components::{CLASS_BOX_COLLIDER, vec3};
 use crate::math::Vec3;
 
@@ -71,6 +72,28 @@ impl TerrainVolume {
 pub(super) fn monument_tag(v: &Value<'_>) -> Option<Option<AssetRef>> {
     (own_fields(v) == ["AttachedMonument", "autoFindMonument"])
         .then(|| v.get("AttachedMonument").and_then(Value::as_asset_ref))
+}
+
+/// A destroying component (`destroy`) by its fields and script (`script` resolves `m_Script`,
+/// only for the field sets that can match); `None` for any other MonoBehaviour or a disabled one
+/// (`Start` never runs).
+pub(super) fn destroy_kind(v: &Value<'_>, script: impl FnOnce() -> Option<String>) -> Option<DestroyKind> {
+    if v.get("m_Enabled").and_then(Value::as_i64).unwrap_or(1) == 0 {
+        return None;
+    }
+    let fields = own_fields(v);
+    let random = fields == ["Probability", "Seed"];
+    if !random && !fields.is_empty() {
+        return None;
+    }
+    match script()?.as_str() {
+        "RandomDestroy" if random => Some(DestroyKind::Random {
+            seed: v.get("Seed").and_then(Value::as_i64)? as u32,
+            probability: v.get("Probability").and_then(Value::as_f64)? as f32,
+        }),
+        "DestroyIfInMonumentNoBuildZone" if !random => Some(DestroyKind::NoBuildZone),
+        _ => None,
+    }
 }
 
 /// A `MonumentInfo`'s `displayPhrase` English (`legacyEnglish`; what `translated` is on a server).

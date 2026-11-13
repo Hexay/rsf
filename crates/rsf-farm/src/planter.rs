@@ -50,6 +50,34 @@ pub fn refresh_growables(fm: &mut Farm, env: &mut dyn Env, p: u64, ignore: Optio
     })
 }
 
+/// port: PlanterBox.ForceLightUpdate
+pub fn force_light_update(fm: &mut Farm, p: u64) {
+    let pl = fm.pm(p);
+    for c in [&mut pl.sun, &mut pl.art_light].into_iter().flatten() {
+        c.force_next_run = true;
+    }
+}
+
+/// port: CeilingLight.RefreshGrowables — past its `Vis.Entities` (`found`, the host's): each
+/// planter once re-samples its light, each growable recalculates with a forced artificial light
+/// and sends an update.
+pub fn ceiling_light_refresh(fm: &mut Farm, env: &mut dyn Env, found: &[u64]) {
+    let mut planters = Vec::new();
+    for &id in found {
+        if !fm.growables.contains_key(&id) {
+            continue;
+        }
+        if let Some(p) = crate::exposure::get_planter(fm, env, id)
+            && !planters.contains(&p)
+        {
+            planters.push(p);
+            force_light_update(fm, p);
+        }
+        crate::quality::calculate_qualities(fm, env, id, false, true, false);
+        fm.effects.push(Effect::Dirty(id));
+    }
+}
+
 /// `ObjectWorkQueue.Add`: once per entity until it runs.
 pub fn queue_add(fm: &mut Farm, id: u64) {
     if !fm.queue.contains(&id) {

@@ -152,3 +152,26 @@ fn stages_swap_and_disable_the_resource_mesh_collider() {
     assert_eq!(mesh_of(1), (4, vec![1]));
     assert_eq!(mesh_of(2), (3, vec![]));
 }
+
+#[test]
+fn destroyers_and_seeds_round_trip_and_remove_their_parts() {
+    use crate::library::{DestroyKind, Destroyer, drop_indices};
+    let mut lib = library();
+    let d = |kind, solids: Vec<u32>| Destroyer { kind, chain: parts()[1].chain.clone(), solids, ignores: vec![], prevent: vec![0] };
+    lib.destroyers = HashMap::from([(
+        42,
+        vec![
+            d(DestroyKind::Random { seed: 3, probability: 1.0 }, vec![1, 2]),
+            d(DestroyKind::Random { seed: 3, probability: 0.0 }, vec![0]),
+            d(DestroyKind::NoBuildZone, vec![2, 3]),
+        ],
+    )]);
+    lib.seeds = HashMap::from([(1 << 40 | 7, 12345)]);
+    let back = decode(&encode(&lib)).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!((back.destroyers(42), back.world_seed(1 << 40 | 7)), (lib.destroyers(42), Some(12345)));
+    let gone = back.destroyed(42, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE, 12345, |at| at == v3(1.0, 2.0, 3.0));
+    assert_eq!((gone.solids, gone.prevent), (vec![1, 2, 3], vec![0]));
+    let mut v = vec!['a', 'b', 'c', 'd', 'e', 'f'];
+    drop_indices(&mut v, 2, &[0, 2, 3]);
+    assert_eq!(v, ['a', 'b', 'd']);
+}

@@ -1,0 +1,142 @@
+//! What the CH47 carries: its gunners (`SpawnScientists`, mounted on the seat nearest a metre ahead
+//! of their eyes), the dismount on landing, `DelayedKill`, the anger invokes (their brain toggles
+//! have no subject: ours runs no NPC AI), the drop door and the locked crate.
+
+use bevy_ecs::prelude::*;
+use rsf_physics::{Vec3 as PVec3, v3};
+
+use super::{Ch47, Timer, cancel, timer};
+use crate::events::heli::flight::distance;
+use crate::vehicle::mount::mounted_on;
+
+/// `mountPoints.Count`
+const MOUNT_POINTS: i32 = 12;
+/// HackableLockedCrate.LandCheck's ray mask.
+const LAND_MASK: i32 = 1084293377;
+
+/// port: CH47HelicopterAIController.CheckSpawnScientists
+#[crate::probe::hit]
+pub fn check_spawn_scientists(world: &mut World, e: Entity) {
+    let t = if crate::entity::valid_bounds::test(world, e) { Timer::SpawnScientists } else { Timer::CheckSpawnScientists };
+    timer(world, e, t, 2.0);
+}
+
+/// port: CH47HelicopterAIController.SpawnScientists — landing: `dismountablePrefab`s by the zone's
+/// dropoff scale; else four `scientistPrefab`s ahead; one behind either way.
+#[crate::probe::hit]
+pub fn spawn_scientists(world: &mut World, e: Entity) {
+    let Some(h) = world.get::<Ch47>(e).cloned() else { return };
+    let p = super::data::params(world, e);
+    let fwd = super::flight::forward(&h);
+    let (prefab, ahead) = if h.should_land {
+        let scale = super::brain::closest_landing_zone(world, h.landing_target).map_or(1.0, |z| z.dropoff_scale);
+        (p.dismountable, crate::math::mathf::floor_to_int((MOUNT_POINTS - 2) as f32 * scale))
+    } else {
+        (p.scientist, 4)
+    };
+    for _ in 0..ahead {
+        spawn_internal(world, e, h.pos + fwd * 10.0, &prefab);
+    }
+    spawn_internal(world, e, h.pos - fwd * 15.0, &prefab);
+}
+
+/// port: CH47HelicopterAIController.SpawnInternal (HumanNPC branch) — spawned, then
+/// `BaseVehicle.AttemptMount`.
+#[crate::probe::hit]
+fn spawn_internal(world: &mut World, e: Entity, at: PVec3, path: &str) {
+    let Some(prefab) = world.resource::<crate::truth::Prefabs>().id_of(path) else { return };
+    let Some(npc) = crate::spawn_group::create_spawned(world, prefab, at.into()) else { return };
+    if let Some(seat) = ideal_seat(world, e, at) {
+        crate::vehicle::npc_mount::attempt_mount_unchecked(world, npc, seat);
+    }
+}
+
+/// port: BaseVehicle.GetIdealMountPoint(eyes, eyes + HeadForward) for a just-spawned NPC (eyes
+/// 1.5 m up, facing +z): the free seat whose anchor is nearest (later seats win ties), not clipping.
+/// `IsSeatVisible` is off for the CH47 (`clippingAndVisChecks`).
+#[crate::probe::hit]
+fn ideal_seat(world: &mut World, e: Entity, at: PVec3) -> Option<Entity> {
+    let aim = at + v3(0.0, 1.5, 1.0);
+    let mut best = (f32::INFINITY, None);
+    for s in crate::vehicle::seats_of(world, e) {
+        if mounted_on(world, s).is_some() {
+            continue;
+        }
+        let d = distance(crate::vehicle::npc_mount::mount_anchor(world, s).into(), aim);
+        if d > best.0 || crate::vehicle::clipping::is_seat_clipping(world, e, s) {
+            continue;
+        }
+        best = (d, Some(s));
+    }
+    best.1
+}
+
+/// port: CH47HelicopterAIController.TryDismountOne — the first occupied seat in mount point order.
+#[crate::probe::hit]
+pub fn try_dismount_one(world: &mut World, e: Entity) -> bool {
+    let Some(seat) = crate::vehicle::seats_of(world, e).into_iter().find(|&s| mounted_on(world, s).is_some()) else { return false };
+    crate::vehicle::dismount::dismount_all_players(world, seat);
+    true
+}
+
+/// port: CH47HelicopterAIController.DelayedKill — `DismountAllPlayers` (each living rider hurt for
+/// 10000 Explosion, unprotected), then `Kill`.
+#[crate::probe::hit]
+pub fn delayed_kill(world: &mut World, e: Entity) {
+    for seat in crate::vehicle::seats_of(world, e) {
+        let Some(rider) = mounted_on(world, seat) else { continue };
+        let at = crate::entity::bounds::position(world, rider).unwrap_or_default();
+        let mut info = crate::combat::hit::HitInfo::new_damage(Some(e), rider, crate::combat::damage::EXPLOSION, 10000.0, at, at);
+        info.use_protection = false;
+        crate::npc::damage::hurt(world, rider, &mut info);
+    }
+    crate::entity::kill::kill(world, e);
+}
+
+/// port: CH47HelicopterAIController.InitiateAnger — `UnHostile` in 120 s.
+#[crate::probe::hit]
+pub fn initiate_anger(world: &mut World, e: Entity) {
+    cancel(world, e, Timer::UnHostile);
+    timer(world, e, Timer::UnHostile, 120.0);
+}
+
+/// port: CH47HelicopterAIController.CancelAnger — never attacked: `SecondsSinceAttacked` is ∞.
+#[crate::probe::hit]
+pub fn cancel_anger(world: &mut World, e: Entity) {
+    un_hostile(world, e);
+    cancel(world, e, Timer::UnHostile);
+}
+
+/// port: CH47HelicopterAIController.UnHostile — the riders' brains off (no AI here).
+#[crate::probe::hit]
+pub fn un_hostile(_world: &mut World, _e: Entity) {}
+
+/// port: CH47HelicopterAIController.SetDropDoorOpen
+#[crate::probe::hit]
+pub fn set_drop_door(world: &mut World, e: Entity, open: bool) {
+    crate::base::flags::set(world, e, crate::base::flags::RESERVED8, open);
+}
+
+/// port: CH47HelicopterAIController.DropCrate — the locked crate 5 m below at a random yaw,
+/// `SetWasDropped`; it falls (`events::fall`) and lands where LandCheck's ray would.
+#[crate::probe::hit]
+pub fn drop_crate(world: &mut World, e: Entity, h: &mut Ch47) {
+    if h.num_crates <= 0 {
+        return;
+    }
+    let yaw = crate::rand::range(world, "CH47HelicopterAIController.DropCrate", 0.0, 360.0);
+    let path = super::data::params(world, e).locked_crate;
+    let rot = crate::entity::bounds::StoredRotation::new(crate::math::unity::euler(v3(0.0, yaw, 0.0)));
+    let pos = h.pos + v3(0.0, -1.0, 0.0) * 5.0;
+    let crate_e = crate::events::spawn_with(world, &path, pos.into(), |w, c| {
+        if let Some(mut tf) = w.get_mut::<crate::entity::Transform>(c) {
+            tf.rotation = rot.euler;
+        }
+        w.entity_mut(c).insert(rot);
+        crate::loot::hackable::set_was_dropped(w, c);
+    });
+    if let (Some(c), Some(body)) = (crate_e, world.resource::<super::data::Ch47Data>().crate_body) {
+        crate::events::fall::start(world, c, &body, LAND_MASK, crate::loot::hackable::land);
+    }
+    h.num_crates -= 1;
+}

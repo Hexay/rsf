@@ -43,6 +43,8 @@ pub(super) struct RawPart {
     pub kind: RawKind,
     /// `Collider.sharedMaterial` (`m_Material`); `None` = the default material.
     pub material: Option<Site>,
+    /// Indices into the walk's destroyers whose GameObject holds this collider's.
+    pub destroyers: Vec<u16>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -133,6 +135,13 @@ impl<'a> Sources<'a> {
             section,
             path_id: r.path_id,
         })
+    }
+
+    /// A MonoBehaviour's script class (`Namespace.Class`), through its `m_Script` MonoScript.
+    pub(super) fn script(&self, site: Site, v: &Value<'_>) -> Option<String> {
+        let r = v.get("m_Script")?.as_asset_ref()?;
+        let at = self.res.resolve(site.section, r).ok()??;
+        rsf_assets::behaviour::script_name(&self.res, at).ok()
     }
 
     /// A `PhysicsMaterial` asset's values.

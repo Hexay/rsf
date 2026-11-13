@@ -12,6 +12,7 @@ sealed partial class ImplIndex
     public readonly List<SyntaxTree> Trees = [];
     readonly HashSet<string> names = new(StringComparer.Ordinal);
     readonly HashSet<string> methods = new(StringComparer.Ordinal);
+    readonly HashSet<string> methodNames = new(StringComparer.Ordinal);
 
     static readonly Dictionary<string, string> Keywords = new()
     {
@@ -40,6 +41,9 @@ sealed partial class ImplIndex
     }
 
     public bool HasName(string type, string name) => names.Contains(type + "|" + name);
+
+    /// Any hand-written member of this name (any overload; accessors by property name).
+    public bool HasAny(string type, string name) => names.Contains(type + "|" + name) || methodNames.Contains(type + "|" + name);
 
     public bool HasMethod(string type, string name, IEnumerable<string> norm) =>
         methods.Contains(type + "|" + name + "|" + string.Join(",", norm));
@@ -106,5 +110,6 @@ sealed partial class ImplIndex
             return NormParam(mod, p.Type?.ToString() ?? "");
         });
         methods.Add(type + "|" + name + "|" + string.Join(",", norm));
+        methodNames.Add(type + "|" + name);
     }
 }

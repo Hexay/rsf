@@ -17,7 +17,7 @@ use crate::item_physics::{AIR_DRAG, FIXED_DT, ITEM_RADIUS, MASK};
 const OUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out");
 const CAPTURE: &str = "corpus/2026-10-27-vanilla-m5-realclient-1/tap.jsonl";
 const MAP: &str = "m2-26139947/proceduralmap.1000.12345.289.map";
-const COLLIDERS: &str = "physics/26139947/colliders4.bin";
+const COLLIDERS: &str = "physics/26139947/colliders5.bin";
 /// One item per kind of miss: a tumble's re-contact (8638, 8822), a bounce down rocks (8876), a
 /// pile (8904, 8912).
 const ITEMS: [u64; 5] = [8638, 8822, 8876, 8904, 8912];

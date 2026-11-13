@@ -52,6 +52,9 @@ pub struct Components {
     pub waterlogged: Option<rsf_physics::Vec3>,
     /// A submarine's `torpedoFiringPoint` pose in prefab space (newer dumps only).
     pub torpedo_point: Option<(rsf_physics::Vec3, rsf_physics::Quat)>,
+    /// The attack heli's Transform fields (`AttackHeli*` dumps: `rocketMuzzlePositions`,
+    /// `left/rightFlareLaunchPos`, the turret's nodes) as prefab-space poses, by field name.
+    pub named_poses: Vec<(String, Vec<(rsf_physics::Vec3, rsf_physics::Quat)>)>,
     /// `TriggerParent`s (newer dumps only).
     pub parent_triggers: Vec<super::parent_triggers::ParentTrigger>,
     /// A BallistaGun's (Cannon, Mortar) named nodes and collider (newer dumps only).
@@ -208,6 +211,7 @@ fn parse_components(list: &[Value]) -> Components {
             "TorpedoFiringPoint" => out.torpedo_point = super::vehicle_parts::pose(c),
             "TriggerHurtNotChild" => out.hurt_triggers.extend(super::vehicle_parts::hurt_trigger(c)),
             "BallistaNodes" => out.ballista = super::ballista_nodes::parse(c),
+            t if t.starts_with("AttackHeli") => out.named_poses.extend(super::vehicle_parts::named_poses(c)),
             t if t.starts_with("TriggerParent") => out.parent_triggers.extend(super::parent_triggers::parse(c)),
             t if t.starts_with("Decor") => out.decor.push(c.clone()),
             _ => {}

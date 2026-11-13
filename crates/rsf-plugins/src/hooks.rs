@@ -40,6 +40,10 @@ hooks! {
     OnPlayerSleep,
     OnPlayerSleepEnded,
     OnPlayerRespawned,
+    CanLootEntity,
+    OnLootEntity,
+    OnLootEntityEnd,
+    OnCollectiblePickup,
 }
 
 const WORDS: usize = 4;

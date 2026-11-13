@@ -66,6 +66,10 @@ pub enum Invoke {
     /// `MotorRowboat.CheckInvalidBoat` / `ActualDeath` (`vehicle::boat_load`)
     CheckInvalidBoat,
     BoatActualDeath,
+    /// `HotAirBalloon.ScheduleOff` (`vehicle::engine::boat`)
+    BalloonScheduleOff,
+    /// `AttackHelicopterTurret.RefreshGunState` outside lockstep (`vehicle::engine::turret`)
+    HeliTurretRefresh,
 }
 
 impl Invoke {
@@ -77,7 +81,7 @@ impl Invoke {
     /// Run in `InvokeHandler.LateUpdate`'s slot (`schedule::invokes::run_late_invokes`), after the
     /// frame's Update work, as vanilla's are; the rest still run early in the frame.
     pub fn late(self) -> bool {
-        matches!(self, Self::FinishStartingEngine | Self::CheckInvalidBoat | Self::BoatActualDeath)
+        matches!(self, Self::FinishStartingEngine | Self::CheckInvalidBoat | Self::BoatActualDeath | Self::BalloonScheduleOff)
     }
 }
 

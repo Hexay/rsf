@@ -32,6 +32,30 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
 - WireTool (`io/wire*.rs`): WireStarted, MakeConnection, RequestClear (+ reconnect message),
   CancelPendingWire, RequestChangeColor. Not ported: monument IO triggers, door line anchors,
   parenting/boat checks, industrial line of sight, RequestClear's LOS/visibility.
+- Engine-input devices (rsf-io; engine answers through `rsf_io::env::Env`, `io::queues::ServerEnv`):
+  ElectricWindmill (`windmill.rs`: WindUpdate invoke, AmIVisible, Perlin wind; `cachedHeight` =
+  a 10 m ground trace at ServerInit), HBHFSensor (`detector.rs`; server `io/detector.rs`: the
+  `PlayerDetectionTrigger` = a 13 m sphere on the root, from the client bundle — not in truth —,
+  re-tested each Network run for OnObjects/OnEmpty; `CountDetectedPlayers` with privilege, flags,
+  `IsVisible` + `CanSee`), CeilingLight (`lights.rs`; `RefreshGrowables` → host
+  `farming::artificial::ceiling_light_refresh`: Vis.Entities on the growable layer, then
+  `rsf_farm::planter::ceiling_light_refresh`).
+- Kinetic path (`kinetic.rs`, `IOEntity.IOInput` float energy, not the power queue): WheelSwitch
+  (BeginRotate/CancelRotate RPCs in `deployable/electric/kinetic.rs`, the rotator check a host
+  invoke), ProgressDoor / SlidingProgressDoor (monument blast doors: 10 Hz `ServerUpdate`, bleeds
+  `energyForOpen/secondsToClose` per real second back down its output). Save/Load:
+  `sphereEntity.radius` (the door saves it, never loads it). Electric power on a wheel's slot 1
+  reaches `IOInput` only through a kinetic chain (vanilla: a powered switch does not crank it).
+  Vectors: `data/vectors/io-kinetic` (scenario `io-kinetic.txt`, also records the fluid network;
+  not in the vectors gate yet: research/io-handover.md).
+  `Mathf.PerlinNoise` = `rsf_io::perlin` (read from UnityPlayer.so, checked against the native
+  icall); it also drives the water wheel's ocean noise. Engine-asking invokes (WindUpdate, the
+  sensor's recount) run as host invokes with the env (`tick::run_host_invoke`).
+- DoorManipulator pairing (`door_pair.rs`): `entityRef` (saved) apart from `targetDoor`; Init →
+  SetupInitialDoorConnection → FindDoor, which the host answers (`io::door::find_requested`).
+- Vectors: data/vectors (electricity), `io-queues`, `io-logic` (memory cell / counter / RAND, every
+  call of the capture kept), `io-devices`, `io-kinetic`; the world check scenario `data/scenarios/io-world-queue.txt`
+  (deployed button pulse, low vs high priority queues).
 - Invoke jitter: under lockstep (`rand::shared`) each repeat draws `DoTick`'s key from the shared
   stream (census-filled: vanilla's number); otherwise from the graph's own stream.
 - Not wired: detonator frequency persistence, the 0.25 s delay before CustomDoor pairing.

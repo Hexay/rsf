@@ -4,9 +4,11 @@
 //! turns its recorded sends into messages ([`with_io`]). Classes rsf-io does not port get no node:
 //! their wires are invisible to the graph. See docs/server/DEPLOYABLES.md § IO graph.
 
+pub mod detector;
 pub mod door;
 pub mod fuse;
 pub mod powergrid;
+pub mod queues;
 pub mod save;
 pub mod spawn;
 pub mod turret;
@@ -35,11 +37,28 @@ pub fn node_id(world: &World, e: Entity) -> Option<u64> {
     world.get_resource::<IoState>()?.io.nodes.contains_key(&id).then_some(id)
 }
 
+/// port: CeilingLight.OnDeployed — marks it recently hit (its swing settles client-side).
+#[crate::probe::hit]
+pub fn ceiling_light_on_deployed(world: &mut World, e: Entity) {
+    let Some(id) = node_id(world, e) else { return };
+    if matches!(world.resource::<IoState>().io.n(id).kind, rsf_io::kind::Kind::CeilingLight { .. }) {
+        with_io(world, |io| rsf_io::lights::mark_recently_hit(io, id));
+    }
+}
+
 /// `f` on the graph at this frame's clocks, then [`flush`].
 pub fn with_io<R>(world: &mut World, f: impl FnOnce(&mut Io) -> R) -> R {
+    with_io_lent(world, false, f)
+}
+
+/// [`with_io`] with the world's draws lent to the graph for `f` (`always`, else only when a
+/// RANDSwitch may roll: `queues::lend_draws`).
+pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) -> R) -> R {
     let mut s = world.remove_resource::<IoState>().unwrap_or_default();
     s.io.clock = clock(world);
+    queues::lend_draws(world, &mut s.io, always);
     let r = f(&mut s.io);
+    queues::return_draws(world, &mut s.io);
     let missing = std::mem::take(&mut s.io.find_door);
     let host = std::mem::take(&mut s.io.host_invokes);
     let effects = std::mem::take(&mut s.io.effects);
@@ -55,16 +74,26 @@ pub fn with_io<R>(world: &mut World, f: impl FnOnce(&mut Io) -> R) -> R {
         match method {
             rsf_io::turret::SET_ONLINE_NOTIFY => crate::autoturret::spin::on_added_removed(world, e, true),
             rsf_io::turret::SET_OFFLINE_NOTIFY => crate::autoturret::spin::on_added_removed(world, e, false),
+            // TODO: the catcher's liquid (inventory, collection rates, climate) is not ported
+            rsf_io::catcher::ADD_RESOURCE | rsf_io::catcher::COLLECT => {}
+            rsf_io::lights::REFRESH_GROWABLES => crate::farming::artificial::ceiling_light_refresh(world, e),
+            rsf_io::kinetic::ROTATE_CHECK => crate::deployable::electric::kinetic::rotate_progress(world, e, id),
+            rsf_io::tick::WIND_UPDATE | rsf_io::tick::UPDATE_PASSTHROUGH => {
+                queues::with_env(world, |io, env| {
+                    rsf_io::tick::run_host_invoke(io, env, id, method);
+                });
+            }
             _ => fuse::tick_decay(world, e),
         }
     }
     r
 }
 
-fn clock(world: &World) -> Clock {
+pub(super) fn clock(world: &World) -> Clock {
     let t = world.resource::<crate::sim::SimTime>();
     let time = t.seconds();
-    Clock { realtime: crate::sim::real_time(world, time), time, frame: t.frame as i32 }
+    let delta = t.delta;
+    Clock { realtime: crate::sim::real_time(world, time), time, frame: t.frame as i32, delta }
 }
 
 /// The graph's flags onto the entities (`OnFlagsChanged` runs), then its sends in call order:
@@ -77,9 +106,12 @@ fn flush(world: &mut World, mut s: IoState) {
     }
     let changed: Vec<(Entity, i32)> = with_query::<ctx::FlagParts, (), _>(world, |q, world| {
         let q = q.query(world);
+        let catchers = s.io.catchers.iter().map(|(&id, c)| (id, c.flags));
         s.io.nodes
             .values()
-            .filter_map(|n| s.ents.get(&n.id).map(|&e| (e, n.flags)))
+            .map(|n| (n.id, n.flags))
+            .chain(catchers)
+            .filter_map(|(id, f)| s.ents.get(&id).map(|&e| (e, f)))
             .filter(|&(e, f)| q.get(e).is_ok_and(|p| ctx::flags_of(p) != f))
             .collect()
     });
@@ -130,22 +162,24 @@ pub fn additional_data(io: &mut Io, id: u64, slot: i32, input: bool) -> (i32, i3
 /// `BaseEntity.SetFlag` on an entity with a node: the graph sees the new flags.
 pub fn mirror_flags(world: &mut World, e: Entity, flags: i32) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
-    if let Some(mut s) = world.get_resource_mut::<IoState>()
-        && let Some(n) = s.io.nodes.get_mut(&id)
-    {
+    let Some(mut s) = world.get_resource_mut::<IoState>() else { return };
+    if let Some(n) = s.io.nodes.get_mut(&id) {
         n.flags = flags;
+    } else if let Some(c) = s.io.catchers.get_mut(&id) {
+        c.flags = flags;
     }
 }
 
-/// Per frame (Inbound), as `ServerMgr.Update` ends: the battery discharge queue, then
-/// `IOEntity.ProcessQueue`.
+/// Per frame (Inbound), in `ServerMgr.Update`: the IO work queues and `IOEntity.ProcessQueue`
+/// (rsf_io::tick::frame).
 pub fn frame(world: &mut World) {
-    if world.get_resource::<IoState>().is_none_or(|s| s.io.nodes.is_empty()) {
+    if world.get_resource::<IoState>().is_none_or(|s| s.io.nodes.is_empty() && s.io.catchers.is_empty()) {
         return;
     }
     fuse::poll(world);
     let c = clock(world);
-    with_io(world, |io| rsf_io::tick::frame(io, c));
+    queues::frame(world, c);
+    with_io(world, |_| {});
 }
 
 /// Per frame, last (`InvokeHandler.LateUpdate`): the IO entities' invokes.
@@ -154,16 +188,7 @@ pub fn late_update(world: &mut World) {
         return;
     }
     let c = clock(world);
-    if !world.contains_resource::<crate::rand::shared::Shared>() {
-        return with_io(world, |io| rsf_io::tick::late_update(io, c, None));
-    }
-    // lockstep: the repeats' jitter is the shared stream's DoTick draw
-    let mut s = world.remove_resource::<IoState>().unwrap_or_default();
-    let mut jitter = |id: u64, name: &str, r: f32| {
-        let key = crate::determinism::census::jitter_key(rsf_io::tick::method(name), id);
-        crate::rand::keyed_range(world, crate::determinism::census::DO_TICK, &key, -r, r)
-    };
-    rsf_io::tick::late_update(&mut s.io, c, Some(&mut jitter));
-    world.insert_resource(s);
-    with_io(world, |_| {});
+    // lockstep: the repeats' jitter is the shared stream's DoTick draw (queues::LentDraws)
+    let lockstep = world.contains_resource::<crate::rand::shared::Shared>();
+    with_io_lent(world, lockstep, |io| rsf_io::tick::late_update(io, c, None));
 }

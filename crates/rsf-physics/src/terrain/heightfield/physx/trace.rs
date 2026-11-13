@@ -175,12 +175,12 @@ fn difference(current: Rect, previous: Rect) -> Option<Line> {
     })
 }
 
-fn floor_down(x: f32) -> f32 {
+pub(super) fn floor_down(x: f32) -> f32 {
     let f = x.floor();
     if f == x { f - 1.0 } else { f }
 }
 
-fn ceil_up(x: f32) -> f32 {
+pub(super) fn ceil_up(x: f32) -> f32 {
     let f = x.ceil();
     if f == x { f + 1.0 } else { f }
 }

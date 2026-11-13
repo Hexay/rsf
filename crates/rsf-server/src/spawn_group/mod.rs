@@ -160,6 +160,11 @@ pub(crate) fn action(sender: Entity, method: &'static str, initial: f32, repeat:
     InvokeAction { key: Key { sender, method }, id: 0, initial, repeat, random }
 }
 
+/// A non-group `CreateEntity` + `Spawn` with a group spawn's ServerInit (an NPC's draws, loadout).
+pub fn create_spawned(world: &mut World, prefab: u32, pos: crate::math::Vec3) -> Option<Entity> {
+    spawn::create(world, prefab, pos, crate::spawn::quat::Quat::IDENTITY, false)
+}
+
 /// Runs the invoke's action when it is a spawn group's or puzzle reset's.
 pub fn run(world: &mut World, method: &str, sender: Entity) -> bool {
     match method {

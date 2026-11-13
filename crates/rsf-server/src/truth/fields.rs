@@ -156,8 +156,9 @@ pub struct Fields {
     pub flamethrower: Option<super::flamethrower::FlameThrowerFields>,
     pub chainsaw: Option<super::chainsaw::ChainsawFields>,
     pub item_pickup: Option<super::item_pickup::ItemPickupFields>,
-    /// Vehicles and mountables (`truth::vehicle`).
+    /// Vehicles and mountables (`truth::vehicle`); the attack heli and its pod (`truth::attack_heli`).
     pub vehicle: Option<super::vehicle::VehicleFields>,
+    pub attack: Option<super::attack_heli::AttackFields>,
     pub livestock: Option<super::livestock::LivestockFields>,
     pub npc: super::npc_fields::NpcFields,
 }
@@ -170,9 +171,7 @@ fn f(v: &Value, key: &str, default: f32) -> f32 {
     }
 }
 
-fn b(v: &Value, key: &str, default: bool) -> bool {
-    v.get(key).and_then(Value::as_bool).unwrap_or(default)
-}
+fn b(v: &Value, key: &str, default: bool) -> bool { v.get(key).and_then(Value::as_bool).unwrap_or(default) }
 
 fn s(v: &Value, key: &str) -> Option<String> {
     v.get(key).and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_owned)
@@ -293,6 +292,7 @@ impl Fields {
             chainsaw: super::chainsaw::parse(v, chain),
             item_pickup: super::item_pickup::parse(v, chain),
             vehicle: super::vehicle::parse(v, chain),
+            attack: super::attack_heli::parse(v, chain),
             livestock: super::livestock::parse(v, chain),
             npc: super::npc_fields::parse(v, chain),
         }

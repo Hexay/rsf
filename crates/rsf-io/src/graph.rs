@@ -179,6 +179,8 @@ pub struct Clock {
     pub realtime: f32,
     pub time: f32,
     pub frame: i32,
+    /// `Time.deltaTime`.
+    pub delta: f32,
 }
 
 /// A network send vanilla makes for an entity; the host turns these into messages.
@@ -209,6 +211,8 @@ pub struct World {
     pub oil_production_start_delay: f32,
     /// `AutoTurret.GlobalPowerCounter`.
     pub turret_power_counter: i32,
+    /// `WaterCatcher.ForceEnableConditionalSpawning`.
+    pub force_enable_conditional_spawning: bool,
 }
 
 #[derive(Debug, Default)]
@@ -223,14 +227,20 @@ pub struct Io {
     pub world: World,
     /// Sends since the host last drained them, in call order.
     pub sends: Vec<(u64, Send)>,
-    /// `ElectricBattery.DischargeQueue`, in `ServerInit` order.
-    pub discharge: Vec<u64>,
+    /// The IO classes' `PersistentObjectWorkQueue`s.
+    pub work: crate::workq::Queues,
+    /// Water catchers by net id (outside the power graph: see `catcher`).
+    pub catchers: BTreeMap<u64, crate::catcher::Catcher>,
     /// `DoorManipulator.DoActionDoorMissing` calls: `FindDoor` is a physics query, the host's.
     pub find_door: Vec<u64>,
+    /// `FindDoor`'s answers in call order when known up front (the vector harness's recorded ones).
+    pub door_finds: Option<std::collections::VecDeque<Option<u64>>>,
     /// Due invokes whose action is the host's (inventory), by vanilla `Type.Method`.
     pub host_invokes: Vec<(u64, &'static str)>,
     /// `Effect.server.Run` calls, by the prefab field that names the effect (the host's).
     pub effects: Vec<(u64, &'static str)>,
+    /// The host's random stream while lent (`Io::range_int`).
+    pub draws: Option<crate::env::HostDraws>,
     /// Records probed calls when checking vectors.
     pub trace: Option<Trace>,
 }

@@ -41,6 +41,7 @@ pub fn kind_of(ty: &str) -> Option<Kind> {
         "RHIB" => Some(Kind::Rhib),
         "BaseSubmarine" | "SubmarineDuo" => Some(Kind::Submarine),
         "TrainEngine" => Some(Kind::Train),
+        "DiverPropulsionVehicle" => Some(Kind::Dpv),
         _ => None,
     }
 }
@@ -170,7 +171,10 @@ pub fn vehicle_of(snap: &Snap, n: &Node) -> Result<Vehicle, String> {
         kind,
         flags: i64_of(n, "flags").unwrap_or(0) as i32,
         dead: i64_of(n, "lifestate").unwrap_or(0) != 0,
-        fuel: fuel_of(n, "engineController.FuelSystem.")?,
+        fuel: match super::dpv::human_fuel(n) {
+            Some(f) => f,
+            None => fuel_of(n, "engineController.FuelSystem.")?,
+        },
         engine: EngineDef {
             startup_time: f32_of(n, "engineController.engineStartupTime").ok_or("engineStartupTime")?,
             starting_flag: i64_of(n, "engineController.engineStartingFlag").ok_or("engineStartingFlag")? as i32,
@@ -190,6 +194,7 @@ pub fn vehicle_of(snap: &Snap, n: &Node) -> Result<Vehicle, String> {
         Kind::Heli => v.heli = heli(n)?,
         Kind::Submarine => v.sub = super::sub::sub_of(n)?,
         Kind::Train => v.train = super::train::train_of(n)?,
+        Kind::Dpv => v.sub = super::dpv::dpv_of(n)?,
         _ => {
             v.ride = Ride {
                 steer: f32_of(n, "_steer").ok_or("_steer")?,
@@ -202,6 +207,7 @@ pub fn vehicle_of(snap: &Snap, n: &Node) -> Result<Vehicle, String> {
                 bell_ding: f32_of(n, "timeSinceBellDing").unwrap_or(0.0),
                 ..Default::default()
             };
+            super::dpv::human_bike(n, &mut v)?;
         }
     }
     Ok(v)
@@ -229,6 +235,7 @@ fn heli(n: &Node) -> Result<crate::heli::Heli, String> {
         last_push: f("timeSinceLastPush")?,
         wheels_asleep: false,
         wheels_off_last_step: false,
+        attack: None,
     })
 }
 
