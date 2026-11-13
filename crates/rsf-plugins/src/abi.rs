@@ -10,7 +10,7 @@ pub use crate::outbox::{EntityWrite, ItemGive, PacketAbi};
 pub use crate::world::{EntityInfo, SkyTime};
 pub use crate::reads::ItemInfo;
 
-pub const ABI_VERSION: u32 = 6;
+pub const ABI_VERSION: u32 = 8;
 
 /// UTF-8, not NUL-terminated; valid for the duration of the call only.
 #[repr(C)]
@@ -63,7 +63,7 @@ pub struct HostApi {
     /// `BasePlayer.SendEntitySnapshot`: the server's snapshot of `net_id` to that player.
     pub send_snapshot: extern "C" fn(user_id: u64, net_id: u64),
     /// The stand-in body of a routed method (`sites::original`).
-    pub original: extern "C" fn(call: *const RouteAbi),
+    pub original: extern "C" fn(call: *mut RouteAbi),
     /// Fills up to `cap` SteamIDs of `group`'s subscribers; returns how many there are.
     pub group_subscribers: extern "C" fn(group: u32, out: *mut u64, cap: usize) -> usize,
     /// A player's entity by SteamID; 1 = found.
@@ -72,6 +72,9 @@ pub struct HostApi {
     pub metabolism: extern "C" fn(user_id: u64, out: *mut f32, n: usize) -> u8,
     /// Fills up to `cap` of a player's items (main, belt, wear); returns how many there are.
     pub inventory: extern "C" fn(user_id: u64, out: *mut ItemInfo, cap: usize) -> usize,
+    /// A team by id (`by_user` = 0) or a player's team by SteamID: fills `[id, leader, members…]`
+    /// up to `cap`; returns the full length (0 = none).
+    pub team: extern "C" fn(key: u64, by_user: u8, out: *mut u64, cap: usize) -> usize,
 }
 
 /// A Harmony-routed call (`sites::Route`); strings valid for the call.
@@ -82,9 +85,13 @@ pub struct RouteAbi {
     pub ent: u64,
     pub other: u64,
     pub vec: [f32; 3],
+    pub vec2: [f32; 3],
     pub f: [f32; 2],
     pub i: [i64; 2],
     pub s: [Str; 2],
+    /// A non-void site's result (bool = 0/1): our port's into the stand-in body (`original`),
+    /// the patched method's out of `routed`.
+    pub ret: f64,
 }
 
 /// `HitInfo` of a damage hook. `damage` (`damageTypes.types`, `damage_len` entries) is in/out:
@@ -119,12 +126,20 @@ pub struct HookAbi {
     pub third: *const EntityInfo,
     pub hit: *mut HitAbi,
     pub item: *mut HookItem,
-    /// OnCollectiblePickup's `eat`; CanBuild's socket-free bit.
+    /// In: OnCollectiblePickup's `eat`; CanBuild's socket-free bit. Out: a plugin's `bool` result
+    /// (0/1), else -1.
     pub flag: i32,
-    /// CanBuild's construction prefab id.
+    /// CanBuild's construction prefab id; OnStructureUpgrade's grade.
     pub prefab: u32,
     /// CanBuild's target position; OnPlayerHealthChange's (old, new, 0).
     pub position: [f32; 3],
+    /// OnStructureUpgrade's skin; CanMoveItem's item uid; a team hook's other SteamID;
+    /// OnCupboardAssign's SteamID.
+    pub value: u64,
+    /// A team hook's team id (`team` reads it); CanMoveItem's target container id.
+    pub value2: u64,
+    /// CanMoveItem's (slot, amount, modifier); OnTeamMemberInvite's offline bit in `[0]`.
+    pub ints: [i32; 3],
 }
 
 /// Paths and identity the managed side boots Oxide with.
@@ -181,7 +196,7 @@ pub struct ManagedApi {
     /// its default).
     pub entity_hook: Option<unsafe extern "C" fn(hook: u32, args: *mut HookAbi) -> i32>,
     /// Calls the patched stand-in method. 1 = called, 0 = no proxy for it (the port runs itself).
-    pub routed: Option<unsafe extern "C" fn(call: *const RouteAbi) -> i32>,
+    pub routed: Option<unsafe extern "C" fn(call: *mut RouteAbi) -> i32>,
 }
 
 pub type InitFn = unsafe extern "C" fn(*const HostApi, *mut ManagedApi) -> i32;
@@ -223,7 +238,7 @@ extern "C" fn hook_subscribed(name: Str, on: u8) {
 
 pub fn host_api() -> HostApi {
     use crate::outbox::{chat, client_command, entity_write, give_item, reply, run_console, send_packet, send_snapshot, set_sky};
-    use crate::reads::{entities, entity, group_subscribers, inventory, metabolism, player, sky};
+    use crate::reads::{entities, entity, group_subscribers, inventory, metabolism, player, sky, team};
     HostApi {
         abi_version: ABI_VERSION,
         log,
@@ -245,5 +260,6 @@ pub fn host_api() -> HostApi {
         player,
         metabolism,
         inventory,
+        team,
     }
 }

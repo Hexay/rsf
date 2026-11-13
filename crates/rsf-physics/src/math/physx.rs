@@ -41,6 +41,14 @@ pub fn quat_normalized(q: Quat) -> Quat {
     quat(q.x * s, q.y * s, q.z * s, q.w * s)
 }
 
+/// `quat_normalized` with the magnitude summed in order `((x²+y²)+z²)+w²`: the pose Unity gives a
+/// static collider's actor (PHYSICS.md § Sphere sweeps, capsules; fitted on live PxShapes).
+pub fn quat_normalized_seq(q: Quat) -> Quat {
+    let mag_sq = q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w;
+    let s = 1.0f32 / mag_sq.sqrt();
+    quat(q.x * s, q.y * s, q.z * s, q.w * s)
+}
+
 /// `PxQuat::getBasisVector0`, the axis a capsule shape lies along.
 pub fn basis_vector0(q: Quat) -> Vec3 {
     let (x2, w2) = (q.x * 2.0, q.w * 2.0);

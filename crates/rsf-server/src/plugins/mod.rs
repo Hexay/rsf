@@ -2,6 +2,8 @@
 //! thread's first step. Off by default: without the flag there is no `Plugins` resource and every
 //! entry point here returns at its first lookup. docs/server/PLUGINS.md.
 
+pub mod action_hooks;
+pub mod team_hooks;
 mod effects;
 pub mod hooks;
 mod net;

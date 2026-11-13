@@ -64,7 +64,7 @@ fn bradley_guns_matches_vanilla() {
 #[test]
 #[ignore = "needs out/truth/26139947 (+ bradley.json), the m2 map + colliders and a vanilla bradley-road run"]
 fn bradley_road_matches_vanilla() {
-    check("RSF_BRADLEY_ROAD", "events12/road1/server.log");
+    check("RSF_BRADLEY_ROAD", "events13/road2/server.log");
 }
 
 #[test]

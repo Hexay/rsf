@@ -6,6 +6,7 @@ use bevy_ecs::prelude::*;
 use rsf_net::{NetError, NetReader};
 use rsf_physics::Vec3 as PVec3;
 use rsf_physics::math::unity::normalized_managed as normalized;
+use rsf_plugins::Hook;
 
 use super::explosive::{self, Explosive, stick};
 use super::flight::Body;
@@ -18,6 +19,7 @@ use crate::entity::{NetId, NetIndex, Networkable, Transform, estimated, kill, ne
 use crate::guns::eye::validate_eye_pos;
 use crate::guns::verify::short_name;
 use crate::net::Outbox;
+use crate::plugins::action_hooks::explosive as explosive_hook;
 use crate::physics::Physics;
 use crate::truth::weapon::ThrownFields;
 use crate::truth::{Prefabs, StringPool};
@@ -77,7 +79,9 @@ pub fn do_throw(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> Re
     let velocity = inherited
         + dir * f.max_throw_velocity * scale
         + estimated::get(world, player).velocity * 0.5;
-    if do_throw_impl(world, player, w, &f, eye, dir, velocity, id).is_none() {
+    let thrown = do_throw_impl(world, player, w, &f, eye, dir, velocity, id);
+    explosive_hook(world, Hook::OnExplosiveThrown, player, thrown, w);
+    if thrown.is_none() {
         send_throw_result(world, player, id, None);
     } else {
         use_item_amount(world, w, 1);
@@ -190,6 +194,7 @@ pub fn do_drop(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> Res
     }
     spawn_thrown(world, e, player, id);
     start_attack_cooldown(world, w, Some(player), f.repeat_delay);
+    explosive_hook(world, Hook::OnExplosiveDropped, player, Some(e), w);
     use_item_amount(world, w, 1);
     Ok(())
 }

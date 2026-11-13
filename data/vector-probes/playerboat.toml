@@ -1,0 +1,119 @@
+# Vector probes for PlayerBoat's engine-free parts (docs/net/PROBES.md § Vectors; docs/server/VEHICLES.md
+# § Player boats): the aboard check and power-down, thrust/engine-on, the drag and max-velocity
+# caches' updates, decay, and the sails' / small engines' flag changes. Graph: the boat, its pieces
+# (blocks, wheel, sails, engines, the engines' tanks). Leaves: AnyPlayersOnBoat (triggers),
+# WaterLevel depth, WaterVehicleDecay (ported in the server). data/scenarios/playerboat.txt drives it. Run:
+# SYSTEM=playerboat FRAMES=1400 TAP_BIN=out/tap-bin/veh18 RSF_DET_RANDLOG=1 VEC_OUT=out/vectors/playerboat-vec
+# tools/locked.sh vanilla sh tools/vectors-run.sh
+
+[[probe]]
+fn = "PlayerBoat.CheckForPlayersAboard"
+state = ["flags", "prefabID", "IsDestroyed", "parentEntity.uid", "children", "lifestate", "_health", "_maxHealth",
+  "steering", "cachedPlayersAboard", "approxTimestampNoPlayersAboard", "powerDownGraceExpireTimestamp",
+  "<Anchored>k__BackingField", "timeSinceLastUsed", "dragByAngle.dragByDirectionOfTravel",
+  "dragByAngle.directionIncrements", "rigidBody.linearVelocity", "transform.forward", "transform.up",
+  "planeFitPoints.*.position", "maxThrust", "RaiseDuration", "LowerDuration", "timeUntilLoweredRaised",
+  "ServerSteeringRotation", "fuelPerSec", "fuelSystem.pendingFuel", "fuelSystem.nextFuelCheckTime",
+  "fuelSystem.cachedHasFuel", "fuelSystem.fuelStorageInstance.uid", "inventory.itemList.*.amount",
+  "inventory.itemList.*.info.itemid", "inventory.itemList.*.info.stackable", "inventory.itemList.*.position",
+  "inventory.maxStackSize", "allowedItem.itemid", "allowedItem.stackable", "ParentBoat.uid"]
+graph = ["children", "parentEntity.uid", "fuelSystem.fuelStorageInstance.uid"]
+statics = ["PlayerBoat.PowerdownOnNoPlayers", "PlayerBoat.VelocityMax", "PlayerBoat.decayminutes",
+  "PlayerBoat.decaystartdelayminutes", "Sail.MaxThrustMultiplier", "SmallEngine.MaxThrustMultiplier",
+  "UnityEngine.Time.fixedDeltaTime"]
+clock = true
+rng = true
+invokes = true
+cap = 20
+
+[[probe]]
+fn = "PlayerBoat.PowerDown"
+like = "PlayerBoat.CheckForPlayersAboard"
+cap = 20
+
+[[probe]]
+fn = "PlayerBoat.CurrentThrust"
+like = "PlayerBoat.CheckForPlayersAboard"
+ret = true
+cap = 4
+
+[[probe]]
+fn = "PlayerBoat.EngineOn"
+like = "PlayerBoat.CheckForPlayersAboard"
+ret = true
+cap = 4
+
+[[probe]]
+fn = "PlayerBoat.EngineOnEligible"
+like = "PlayerBoat.CheckForPlayersAboard"
+ret = true
+cap = 4
+
+[[probe]]
+fn = "PlayerBoat.CalculateDesiredDrag"
+like = "PlayerBoat.CheckForPlayersAboard"
+ret = true
+cap = 8
+
+[[probe]]
+fn = "PlayerBoat.CalculateAdjustedMaxVelocity"
+like = "PlayerBoat.CheckForPlayersAboard"
+ret = true
+cap = 8
+
+[[probe]]
+fn = "PlayerBoat.BoatDecay"
+like = "PlayerBoat.CheckForPlayersAboard"
+cap = 20
+
+[[probe]]
+fn = "Sail.Lower"
+like = "PlayerBoat.CheckForPlayersAboard"
+cap = 20
+
+[[probe]]
+fn = "Sail.Raise"
+like = "PlayerBoat.CheckForPlayersAboard"
+cap = 20
+
+[[probe]]
+fn = "SmallEngine.TurnOn"
+like = "PlayerBoat.CheckForPlayersAboard"
+overrides = false
+cap = 20
+
+[[probe]]
+fn = "SmallEngine.TurnOff"
+like = "PlayerBoat.CheckForPlayersAboard"
+overrides = false
+cap = 20
+
+[[probe]]
+fn = "SmallEngine.TryUseFuel"
+like = "PlayerBoat.CheckForPlayersAboard"
+ret = true
+cap = 8
+
+[[probe]]
+fn = "PlayerBoat.AnyPlayersOnBoat"
+ret = true
+cap = 0
+
+[[probe]]
+fn = "WaterLevel.GetOverallWaterDepth"
+ret = true
+cap = 0
+
+[[probe]]
+fn = "BaseBoat.WaterVehicleDecay"
+cap = 0
+
+[[probe]]
+fn = "EntityFuelSystem.HasFuel"
+ret = true
+cap = 0
+
+[[probe]]
+fn = "EntityFuelSystem.TryUseFuel"
+ret = true
+cap = 0

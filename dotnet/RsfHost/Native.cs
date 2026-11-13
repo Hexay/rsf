@@ -36,6 +36,7 @@ public unsafe struct HostApi
     public delegate* unmanaged<ulong, EntityInfo*, byte> Player;
     public delegate* unmanaged<ulong, float*, nuint, byte> Metabolism;
     public delegate* unmanaged<ulong, ItemInfo*, nuint, nuint> Inventory;
+    public delegate* unmanaged<ulong, byte, ulong*, nuint, nuint> Team;
 }
 
 /// Routing.cs says which slot holds what per site.
@@ -45,9 +46,12 @@ public unsafe struct RouteAbi
     public Str Site;
     public ulong Ent, Other;
     public fixed float Vec[3];
+    public fixed float Vec2[3];
     public fixed float F[2];
     public fixed long I[2];
     public Str S0, S1;
+    /// A non-void site's result (bool = 0/1), both ways.
+    public double Ret;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -76,9 +80,14 @@ public unsafe struct HookAbi
     public EntityInfo* Third;
     public HitAbi* Hit;
     public HookItem* Item;
+    /// In: a hook's flag. Out: the plugin's bool result (0/1), else -1.
     public int Flag;
     public uint Prefab;
     public float Px, Py, Pz;
+    public ulong Value;
+    /// A team hook's team id; CanMoveItem's container id.
+    public ulong Value2;
+    public int I0, I1, I2;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -177,7 +186,7 @@ public unsafe struct ManagedApi
 /// Calls into the Rust host. Sim thread only.
 public static unsafe class Host
 {
-    public const uint AbiVersion = 6;
+    public const uint AbiVersion = 8;
     internal static HostApi Api;
 
     public static void Log(int level, string msg) => Send(msg, s => Api.Log(level, s));
@@ -195,6 +204,10 @@ public static unsafe class Host
 
     public static ulong[] GroupSubscribers(uint group) =>
         Api.GroupSubscribers == null ? [] : Fill<ulong>(16, (p, cap) => Api.GroupSubscribers(group, p, cap));
+
+    /// `[id, leader, members…]` of a team by id, or of a player's (`byUser`); empty for none.
+    public static ulong[] Team(ulong key, bool byUser) =>
+        Api.Team == null ? [] : Fill<ulong>(16, (p, cap) => Api.Team(key, byUser ? (byte)1 : (byte)0, p, cap));
 
     internal delegate nuint Lister<T>(T* buf, nuint cap) where T : unmanaged;
 

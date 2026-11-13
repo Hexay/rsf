@@ -75,6 +75,21 @@ impl<B: Bodies> Brain<B> {
         time > self.core.last_think_time + self.core.think_rate
     }
 
+    /// port: BaseAIBrain.LoadAIDesign
+    /// `AIDesign.Load` resets every container's events (each Timer draws), then the default
+    /// container's state is entered (its events reset again).
+    pub fn load_design(&mut self, design: Design, h: &mut dyn Npc) {
+        self.core.design = design;
+        let time = h.time();
+        self.core.design.reset_all(time, &mut |a, b| h.range("TimerAIEvent.Reset", a, b));
+        let d = self.core.design.default_container;
+        if let Some(ci) = self.core.design.container(d)
+            && let Some(s) = self.core.design.containers[ci].state
+        {
+            self.switch_to_state(s, d, h);
+        }
+    }
+
     /// port: BaseAIBrain.DoThink
     pub fn do_think(&mut self, h: &mut dyn Npc) {
         let delta = h.time() - self.core.last_think_time;

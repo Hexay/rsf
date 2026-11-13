@@ -1,11 +1,12 @@
 //! Harmony routing (docs/server/PLUGINS.md § Harmony routing): a port whose vanilla method a plugin
 //! patched calls the patched stand-in method instead of running its body; the stand-in's body
-//! comes back here (`original`) with the arguments the prefixes left. Each entry returns false
-//! when unpatched (one load + branch) or when the host cannot route it (no host, a call already in
-//! flight, no proxy): the port then runs its body itself.
+//! comes back here (`original`) with the arguments the prefixes left. Each entry returns
+//! false/None when unpatched (one load + branch) or when the host cannot route it (no host, a call
+//! already in flight, no proxy): the port then runs its body itself.
 
 use bevy_ecs::prelude::*;
 use rsf_plugins::{Route, Site, patched};
+use rsf_proto::generated::global::{EffectData, NetworkableId};
 
 use super::{Plugins, with_host};
 use crate::entity::{NetId, NetIndex, Networkable};
@@ -13,7 +14,8 @@ use crate::math::Vec3;
 
 /// BasePlayer.Teleport(Vector3): `vec` = position.
 pub fn teleport(world: &mut World, e: Entity, to: Vec3) -> bool {
-    patched(Site::BasePlayerTeleport) && call(world, Site::BasePlayerTeleport, e, Route { vec: [to.x, to.y, to.z], ..Route::default() })
+    patched(Site::BasePlayerTeleport)
+        && call(world, Site::BasePlayerTeleport, Some(e), Route { vec: [to.x, to.y, to.z], ..Route::default() }).is_some()
 }
 
 /// BaseEntity.SignalBroadcast(Signal,string,Connection,string,float): `i` = (signal, source
@@ -28,30 +30,101 @@ pub fn signal_broadcast(world: &mut World, e: Entity, signal: i32, source: u64, 
         f: [max_distance, 0.0],
         ..Route::default()
     };
-    call(world, Site::BaseEntitySignalBroadcast, e, call_args)
+    call(world, Site::BaseEntitySignalBroadcast, Some(e), call_args).is_some()
 }
 
-fn call(world: &mut World, site: Site, e: Entity, mut args: Route) -> bool {
-    let Some(net) = world.get::<Networkable>(e) else { return false };
-    args.ent = net.id.0;
-    let Some(fx) = with_host(world, |h| h.routed(site, &args)).flatten() else { return false };
+/// EffectNetwork.Send(Effect,EntityNetworkRange) (static, a gate): `s[0]` = effect path, `i` =
+/// (source user id, bone), `vec`/`vec2` = world position/normal, `other` = the attached entity's
+/// net id. `Some(false)`: a prefix skipped it.
+pub fn effect_send(world: &mut World, path: &str, fx: &EffectData, attached: Option<Entity>) -> Option<bool> {
+    if !patched(Site::EffectNetworkSend) {
+        return None;
+    }
+    let other = attached.and_then(|e| world.get::<Networkable>(e)).map_or(0, |n| n.id.0);
+    let call_args = Route {
+        other,
+        vec: [fx.origin.x, fx.origin.y, fx.origin.z],
+        vec2: [fx.normal.x, fx.normal.y, fx.normal.z],
+        i: [fx.source as i64, fx.bone.into()],
+        s: [path.to_owned(), String::new()],
+        ..Route::default()
+    };
+    call(world, Site::EffectNetworkSend, None, call_args).map(|ran| ran != 0.0)
+}
+
+/// Item.SetItemOwnership(BasePlayer,Translate.Phrase) (a gate): `ent` = item uid, `i[0]` = item
+/// id, `other` = the player's net id, `s[0]` = the phrase token. `Some(false)`: a prefix skipped it.
+pub fn item_ownership(world: &mut World, uid: u64, itemid: i32, player: Entity, phrase: &str) -> Option<bool> {
+    if !patched(Site::ItemSetItemOwnership) {
+        return None;
+    }
+    let other = world.get::<Networkable>(player)?.id.0;
+    let call_args = Route { ent: uid, other, i: [itemid.into(), 0], s: [phrase.to_owned(), String::new()], ..Route::default() };
+    call(world, Site::ItemSetItemOwnership, None, call_args).map(|ran| ran != 0.0)
+}
+
+/// BasePlayer.CanBeLooted(BasePlayer) (a query): `other` = the looter's net id.
+pub fn can_be_looted(world: &mut World, target: Entity, looter: Entity) -> Option<bool> {
+    if !patched(Site::BasePlayerCanBeLooted) {
+        return None;
+    }
+    let other = world.get::<Networkable>(looter)?.id.0;
+    call(world, Site::BasePlayerCanBeLooted, Some(target), Route { other, ..Route::default() }).map(|r| r != 0.0)
+}
+
+/// The patched method's `ret`; `e` = the instance (None: static, or `args.ent` set by the caller).
+fn call(world: &mut World, site: Site, e: Option<Entity>, mut args: Route) -> Option<f64> {
+    if let Some(e) = e {
+        args.ent = world.get::<Networkable>(e)?.id.0;
+    }
+    let fx = with_host(world, |h| h.routed(site, &mut args)).flatten()?;
     if let Some(mut p) = world.get_resource_mut::<Plugins>() {
         p.queued.push(fx);
     }
-    true
+    Some(args.ret)
 }
 
-/// The vanilla body of `site` (our port, unrouted) with the arguments the patched method passed.
-pub(super) fn original(world: &mut World, site: Site, call: &Route) {
-    let Some(e) = world.get_resource::<NetIndex>().and_then(|i| i.0.get(&NetId(call.ent)).copied()) else { return };
+fn entity(world: &World, id: u64) -> Option<Entity> {
+    world.get_resource::<NetIndex>()?.0.get(&NetId(id)).copied()
+}
+
+/// The vanilla body of `site` (our port, unrouted) with the arguments the patched method passed;
+/// its result (0 for void). A gate here is a plugin's own call.
+pub(super) fn original(world: &mut World, site: Site, call: &Route) -> f64 {
+    let e = entity(world, call.ent);
     match site {
         Site::BasePlayerTeleport => {
             let [x, y, z] = call.vec;
-            crate::entity::antihack::teleport_unrouted(world, e, Vec3::new(x, y, z));
+            if let Some(e) = e {
+                crate::entity::antihack::teleport_unrouted(world, e, Vec3::new(x, y, z));
+            }
         }
         Site::BaseEntitySignalBroadcast => {
             let fallback = (!call.s[1].is_empty()).then_some(call.s[1].as_str());
-            crate::guns::broadcast::signal_broadcast_unrouted(world, e, call.i[0] as i32, call.i[1] as u64, fallback, call.f[0]);
+            if let Some(e) = e {
+                crate::guns::broadcast::signal_broadcast_unrouted(world, e, call.i[0] as i32, call.i[1] as u64, fallback, call.f[0]);
+            }
+        }
+        Site::EffectNetworkSend => {
+            let v = |[x, y, z]: [f32; 3]| rsf_proto::generated::unityengine::Vector3 { x, y, z };
+            let attached = entity(world, call.other);
+            let fx = EffectData {
+                origin: v(call.vec),
+                normal: v(call.vec2),
+                source: call.i[0] as u64,
+                bone: call.i[1] as u32,
+                entity: NetworkableId(call.other),
+                ..Default::default()
+            };
+            crate::combat::effects::send_unrouted(world, &call.s[0], fx, attached);
+        }
+        // A plugin's own call on an item proxy: the item is not in the world to change.
+        Site::ItemSetItemOwnership => {}
+        Site::BasePlayerCanBeLooted => {
+            let looter = entity(world, call.other);
+            let ok = e.zip(looter).is_some_and(|(t, l)| crate::persist::sleeper_loot::can_be_looted_unrouted(world, t, l));
+            return f64::from(u8::from(ok));
         }
     }
+    0.0
 }

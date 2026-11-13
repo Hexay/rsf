@@ -58,7 +58,8 @@ namespace Rsf.Tap
         private static void Fuel(ConsoleSystem.Arg arg)
         {
             var target = Scenario.Find(arg.GetString(0));
-            var fs = (target as BaseVehicle)?.GetFuelSystem() ?? (target as DiverPropulsionVehicle)?.GetFuelSystem();
+            var fs = (target as BaseVehicle)?.GetFuelSystem() ?? (target as DiverPropulsionVehicle)?.GetFuelSystem()
+                ?? F(target as SmallEngine, "fuelSystem") as IFuelSystem;
             if (fs == null) { arg.ReplyWith("rsf.fuel: no fuel system " + arg.GetString(0)); return; }
             fs.AddFuel(arg.GetInt(1));
             arg.ReplyWith($"rsf.fuel {fs.GetFuelAmount()}");

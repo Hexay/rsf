@@ -12,6 +12,8 @@ namespace RsfHost;
 static unsafe class Routing
 {
     static HashSet<string> reported = new();
+    /// The `Ret` of the last Original in this Invoke: a void site's answer (a gate's 1 = body reached).
+    static double reached;
 
     /// `Type.Method(ParamType,…)`, the key crates/rsf-plugins/src/sites.rs matches.
     public static string Key(MethodBase m) =>
@@ -29,28 +31,60 @@ static unsafe class Routing
     /// false = no proxy to call it on (the server runs its port itself).
     public static bool Invoke(RouteAbi* a)
     {
+        reached = 0;
         switch (a->Site.ToString())
         {
             case Sites.Teleport:
                 if (Entities.Find(a->Ent) is not BasePlayer p) return false;
                 p.Teleport(new UnityEngine.Vector3(a->Vec[0], a->Vec[1], a->Vec[2]));
-                return true;
+                break;
             case Sites.SignalBroadcast:
                 if (Entities.Find(a->Ent) is not BaseEntity e) return false;
                 var source = a->I[1] == 0 ? null : Players.OfId((ulong)a->I[1]).Connection;
                 e.SignalBroadcast((BaseEntity.Signal)a->I[0], a->S0.ToString(), source, a->S1.ToString(), a->F[0]);
+                break;
+            case Sites.EffectSend:
+                EffectNetwork.Send(Effect(a));
+                break;
+            case Sites.ItemOwnership:
+                if (Entities.Find(a->Other) is not BasePlayer owner || ItemManager.CreateByItemID((int)a->I[0]) is not { } item) return false;
+                item.uid = new ItemId { Value = a->Ent };
+                var token = a->S0.ToString();
+                item.SetItemOwnership(owner, new Translate.Phrase(token, token));
+                break;
+            case Sites.CanBeLooted:
+                if (Entities.Find(a->Ent) is not BasePlayer target || Entities.Find(a->Other) is not BasePlayer looter) return false;
+                a->Ret = target.CanBeLooted(looter) ? 1 : 0;
                 return true;
             default:
                 return false;
         }
+        a->Ret = reached;
+        return true;
     }
 
-    /// Bridge.Original: a routed method's stand-in body, with the arguments its prefixes left.
-    public static void Original(string site, object instance, object?[] args)
+    static Effect Effect(RouteAbi* a) => new()
+    {
+        pooledString = a->S0.ToString(),
+        source = (ulong)a->I[0],
+        bone = (uint)a->I[1],
+        worldPos = new UnityEngine.Vector3(a->Vec[0], a->Vec[1], a->Vec[2]),
+        worldNrm = new UnityEngine.Vector3(a->Vec2[0], a->Vec2[1], a->Vec2[2]),
+        entity = new NetworkableId(a->Other),
+    };
+
+    /// Bridge.Original: a routed method's stand-in body, with the arguments its prefixes left; the port's result.
+    public static double Original(string site, object instance, object?[] args)
     {
         var call = new RouteAbi();
         string s0 = "", s1 = "";
-        call.Ent = (instance as BaseNetworkable)?.net?.ID.Value ?? 0;
+        call.Ent = instance switch
+        {
+            BaseNetworkable n => n.net?.ID.Value ?? 0,
+            Item i => i.uid.Value,
+            _ => 0,
+        };
+        if (instance != null && call.Ent == 0 || Host.Api.Original == null) return 0;
         switch (site)
         {
             case Sites.Teleport:
@@ -64,10 +98,25 @@ static unsafe class Routing
                 s1 = args[3] as string ?? "";
                 call.F[0] = (float)args[4]!;
                 break;
+            case Sites.EffectSend:
+                if (args[0] is not Effect fx) return 0;
+                s0 = fx.pooledString ?? "";
+                (call.I[0], call.I[1]) = ((long)fx.source, fx.bone);
+                (call.Vec[0], call.Vec[1], call.Vec[2]) = (fx.worldPos.x, fx.worldPos.y, fx.worldPos.z);
+                (call.Vec2[0], call.Vec2[1], call.Vec2[2]) = (fx.worldNrm.x, fx.worldNrm.y, fx.worldNrm.z);
+                call.Other = fx.entity.Value;
+                break;
+            case Sites.ItemOwnership:
+                call.Other = (args[0] as BaseNetworkable)?.net?.ID.Value ?? 0;
+                call.I[0] = (instance as Item)?.info?.itemid ?? 0;
+                s0 = (args[1] as Translate.Phrase)?.token ?? "";
+                break;
+            case Sites.CanBeLooted:
+                call.Other = (args[0] as BaseNetworkable)?.net?.ID.Value ?? 0;
+                break;
             default:
-                return;
+                return 0;
         }
-        if (call.Ent == 0 || Host.Api.Original == null) return;
         byte[] site8 = Encoding.UTF8.GetBytes(site), b0 = Encoding.UTF8.GetBytes(s0), b1 = Encoding.UTF8.GetBytes(s1);
         fixed (byte* ps = site8, p0 = b0, p1 = b1)
         {
@@ -76,7 +125,8 @@ static unsafe class Routing
             call.S1 = new Str { Ptr = p1, Len = (nuint)b1.Length };
             Host.Api.Original(&call);
         }
-        // The port may have moved it: postfixes and the write-back see the server's state.
-        Entities.Find(call.Ent);
+        // The port may have changed it: postfixes and the write-back see the server's state.
+        if (call.Ent != 0 && instance is BaseNetworkable) Entities.Find(call.Ent);
+        return reached = call.Ret;
     }
 }

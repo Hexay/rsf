@@ -3,29 +3,36 @@
 #   src/oxide/*.cs          top 50 Rust plugins on umod.org by downloads (top50.tsv = rank, name, url, downloads)
 #   src/harmony/<grp>__<m>/ Harmony sample: vanilla HarmonyMods + Oxide-hosted Harmony plugins (public GitHub)
 #   ref/                    Oxide.Rust release DLLs + Rust.opj (hook definitions)
-# Sequential, 1 s between requests. Usage: tools/modscan/fetch.sh [oxide-release-tag]
+#   src/oxide-top<N>/*.cs   with TOP=<N> (≠ 50): the top N instead, only the plugins (resumable)
+# Sequential, 1 s between requests. Usage: [TOP=200] tools/modscan/fetch.sh [oxide-release-tag]
 set -euo pipefail
 O=out/modscan; S=$O/src; H=$S/harmony-repos
 TAG=${1:-2.0.7900}
+TOP=${TOP:-50}
+P=$S/oxide; [ "$TOP" != 50 ] && P=$S/oxide-top$TOP
 UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36"
-mkdir -p "$S/oxide" "$H" "$O/ref"
+mkdir -p "$P" "$H" "$O/ref"
 
-get() { curl -sfL -A "$UA" "$@"; sleep 1; }
+get() { curl -sfL --retry 6 --retry-delay 20 -A "$UA" "$@"; sleep 1; }  # umod answers 429 when rushed
 
-for p in 1 2 3 4 5 6; do
+pages=$(( TOP * 12 / 100 + 1 ))  # 10 per page; a few entries are not downloadable
+for p in $(seq 1 "$pages"); do
+  [ -s "$O/page$p.json" ] && [ "$TOP" != 50 ] && continue
   get "https://umod.org/plugins/search.json?query=&page=$p&sort=downloads&sortdir=desc&categories%5B%5D=rust" > "$O/page$p.json"
 done
-python3 -I - "$O" <<'EOF'
+python3 -I - "$O" "$TOP" "$pages" <<'EOF'
 import json, sys
-o = sys.argv[1]
-rows = [x for p in range(1, 7) for x in json.load(open(f'{o}/page{p}.json'))['data'] if x['distribution'] == 'download'][:50]
-with open(f'{o}/top50.tsv', 'w') as f:
+o, top, pages = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+rows = [x for p in range(1, pages + 1) for x in json.load(open(f'{o}/page{p}.json'))['data'] if x['distribution'] == 'download'][:top]
+with open(f'{o}/top{top}.tsv', 'w') as f:
     for i, r in enumerate(rows):
         f.write(f"{i+1}\t{r['name']}\t{r['download_url']}\t{r['downloads']}\t{r['latest_release_at']}\n")
 EOF
 while IFS=$'\t' read -r _ name url _ _; do
-  get -o "$S/oxide/$name.cs" "$url" || echo "FAIL $name (umod rate-limits: rerun later)"
-done < "$O/top50.tsv"
+  [ "$TOP" != 50 ] && [ -s "$P/$name.cs" ] && continue
+  get -o "$P/$name.cs" "$url" || echo "FAIL $name (umod rate-limits: rerun later)"
+done < "$O/top$TOP.tsv"
+[ "$TOP" != 50 ] && { echo "plugins: $(ls "$P" | wc -l) in $P"; exit 0; }
 
 get -o "$O/ref/oxide.zip" "https://github.com/OxideMod/Oxide.Rust/releases/download/$TAG/Oxide.Rust-linux.zip"
 unzip -qjo "$O/ref/oxide.zip" 'RustDedicated_Data/Managed/Oxide.*.dll' -d "$O/ref/oxide"

@@ -1,47 +1,50 @@
-# Oxide plugin host: handover (2026-11-13, fix-plugins6)
+# Oxide plugin host: handover (2026-11-13, fix-plugins9)
 
-Branch `fix-plugins6` (from fix-plugins5, master merged), worktree `/srv/agents/work/rf-plugins5`.
-Its own outputs are in `out/plugins6/` (`standin/`, `host/`, `load/`). How it works:
-`docs/server/PLUGINS.md`. Oxide recon: `research/plugins-oxide-recon.md`.
+Branch `fix-plugins9` (from origin/master 58baf80b), worktree `/srv/agents/work/rf-plugins5`.
+**Not gated**: pushed at the token budget. The plugin test passes (`tests::plugins`, own host
+`out/plugins6/host`); run `tools/fixgate.sh` before merging. Outputs: `out/plugins6/`. How it
+works: `docs/server/PLUGINS.md` (not yet updated for this branch: see below).
 
 ## State
 
-- Top 50 (`task modscan:load PLUGINHOST=out/plugins6/host LOADOUT=out/plugins6/load`):
-  **40/50 load (ok 40, degraded 0)**; compile 10. Trajectory of ok: 26 → 35 → 37 → 39 → 40
-  (HumanNPC: `GameManifest.GUIDToObject`).
-- The 10 compile failures were each checked against the 26139947 decomp and install; all are
-  vanilla drift. Examples: no public `BaseEntity.SetFlag`, `FileStorage` signatures,
-  `NetworkableId` vs `uint`, `SamSite.serverTargets`, `TreeEntity.treeAdditions`,
-  `NPCTalking.ConversationHost`, no `string.IsNullOrEmpty()` extension anywhere. Two had a cause
-  on our surface, now fixed; what remains for each is drift:
-  - XPerience: Oxide.MySql was missing; it is now built into the host.
-  - SignArtist: a Unity protected virtual was made public; the stand-in now keeps it protected.
-  The full error table is in `out/plugins6/load/load.md`.
-- ABI 6. It adds `RouteAbi` and `original`/`routed` (Harmony routing), `group_subscribers`,
-  `player`, `EntityInfo.group`, and the `metabolism`/`inventory` reads. The shared
-  `out/plugins/26139947` must be rebuilt (`task plugins:build`) once this branch merges; before
-  that, binaries on another ABI skip the plugin test.
-- One-plugin diagnosis: `target/debug/plugin-load --one <file.cs> --host <dir>`.
+- ABI 8 (HostApi `team`, HookAbi `value2`/`ints`): the shared `out/plugins/26139947` needs
+  `task plugins:build` after merge (it was rebuilt for ABI 7 from 58baf80b).
+- Last full load check (fix-plugins8): top 50 40/50 (ok 40), top 200 155/200 (ok 140). Not rerun
+  on this branch.
+- One plugin: `RSF_PLUGIN_LOAD_KEEP=1 target/debug/plugin-load --one <file.cs> --host <dir>`;
+  the kept root's `logs/` has stack traces (delete it afterwards).
 
 ## Done this branch
 
-- Harmony routing (PLUGINS.md § Harmony routing): BasePlayer.Teleport and
-  BaseEntity.SignalBroadcast. Vanish's real Teleport prefix runs at our port
-  (`tests/plugins/harmony.rs`).
-- Post-hooks: OnDispenserGathered, OnDispenserBonusReceived, OnCollectiblePickedup.
-- `net.group` on proxies (NetGroups), so `RpcTarget.NetworkGroup` ClientRPCs reach the group. This
-  also fixed the stand-in `BasePlayer.net` shadowing `BaseNetworkable.net`.
-- PlayerSync: metabolism and inventory read into player proxies; metabolism writes go back
-  (`WRITE_METABOLISM`). OnPlayerHealthChange fires from `combat::state::set_any_health`.
-- Oxide.MySql (pin 611f50e) is a core extension in the host.
+- Hooks fired at vanilla points (`plugins/action_hooks.rs`, `plugins/team_hooks.rs`):
+  OnExplosiveThrown/Dropped (`weapons/thrown.rs`), OnTurretTarget (autoturret + sentry
+  `set_target`), CanMoveItem (`rpc_inventory::move_item`, player-owned items only; loot-panel moves
+  do not fire it), OnCupboardAuthorize/Assign/Deauthorize/ClearList (`privilege/rpc.rs`), team
+  hooks OnTeamCreate/Created/Leave/AcceptInvite/RejectInvite/Kick/MemberInvite/MemberPromote
+  (`teams/console.rs`, `teams::set_leader`). Promote fires only while the new leader's entity
+  exists; OnTeamDisband/Disbanded not fired.
+- `RelationshipManager.FindTeam/FindPlayersTeam` read the server's teams (`Impl/Teams.cs`).
+- `TerrainMeta.Path` with truth monuments.json as MonumentInfo proxies (`RsfHost/Monuments.cs`;
+  the truth's world, not necessarily the server's map); Transform rotation/scale/TransformPoint;
+  a component's name is its GameObject's.
+- Tests: `tests/plugins/teams.rs` (OnTeamCreated + FindPlayersTeam, OnTeamLeave cancel,
+  CanMoveItem cancel).
+
+## Diagnosis of the 7 (+ MonumentFinder), this branch's host
+
+- Now load clean: MonumentFinder (TerrainMeta.Path), Inbound, DiscordLogger.
+- BuildingSkins: needs ImageLibrary (one-at-a-time dependency, not ours).
+- Still NRE inside plugin code, cause not traced (no inner frame: a null from our surface):
+  Build (OnServerInitialized), CustomVendingSetup (NextTick in OnServerInitialized),
+  Authentication (OnPlayerChat), GrTeleport (CreateSpawnGrid timer). Next step: read each
+  method in `out/modscan/src/oxide-top200/<P>.cs` for the null game singleton/field.
 
 ## Remaining
 
-- PersistantPlayerInfo: needs a server-side per-player blueprint/persistence store
-  (`PlayerBlueprints`, UserPersistance). The proxy keeps its default.
-- More routing sites: add each to `rsf_plugins::sites!`, `plugins/route.rs`, `Routing.cs` and
-  `Impl/Routed.cs`. Pick them from the top-50's Harmony targets (`out/modscan`). Non-void sites
-  need a result slot in `RouteAbi`.
-- Inventory write-back beyond GiveItem (an item's amount or removal on the proxy) is not
-  applied.
-- Non-player health setters outside Hurt fire no hook (decay ticks, sign wear, trap repair).
+- Update docs/server/PLUGINS.md: the new hooks table rows, `team` read, monuments.
+- Gate, merge, shared host rebuild (ABI 8).
+- Dungeon cells/links, roads, rails on TerrainPath; World.SpawnedPrefabs is empty.
+- Hooks inside a managed call are skipped (CanLootPlayer while CanBeLooted is routed).
+- Older items: PersistantPlayerInfo store, inventory write-back beyond GiveItem, non-player
+  health setters outside Hurt, `Physics.defaultPhysicsScene`, `WWWForm`, EnvSync,
+  `TOD_Time.ProgressTime` writes; `vehicle/mount.rs` over 300 lines.

@@ -21,7 +21,8 @@ sealed class Purity(TypeSelection sel, ImplIndex impl)
     bool Compute(MethodDefinition m)
     {
         if (!m.HasBody || m.IsAbstract) return false;
-        if (m.IsConstructor && !m.DeclaringType.Name.Contains('<') && (m.IsStatic || !m.DeclaringType.IsValueType)) return false;
+        if (m.IsConstructor && !m.DeclaringType.Name.Contains('<') && (m.IsStatic || !m.DeclaringType.IsValueType)
+            && m.DeclaringType.BaseType?.FullName != "System.Attribute") return false;
         foreach (var ins in m.Body.Instructions)
             if (ins.OpCode.Code is Code.Call or Code.Callvirt or Code.Newobj or Code.Ldftn or Code.Ldvirtftn
                 && ins.Operand is MethodReference callee && !CalleeOk(callee, ins.OpCode.Code == Code.Newobj))

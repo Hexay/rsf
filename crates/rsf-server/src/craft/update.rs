@@ -144,9 +144,7 @@ fn finish_crafting(world: &mut World, player: Entity, bp: &Blueprint, task: &mut
         *c = *m;
     }
     crate::item_create::virgin_spawn(world, &mut item, true);
-    if let Some(name) = world.get::<Player>(player).map(|p| p.name.clone()) {
-        item.set_ownership(&name, OWNERSHIP_CRAFTED);
-    }
+    crate::item_create::set_ownership_by(world, &mut item, player, OWNERSHIP_CRAFTED);
     for (ingredient, n) in bp.ingredients() {
         let mut need = n;
         for taken in task.taken.iter_mut() {

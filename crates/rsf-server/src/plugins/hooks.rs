@@ -12,19 +12,24 @@ use crate::combat::hit::HitInfo;
 
 /// `hook` on `e` (and `other`: the attacker, looter or builder); true = a plugin returned
 /// non-null.
-fn call(world: &mut World, hook: Hook, e: Entity, other: Option<Entity>, args: Args) -> bool {
-    let Some(ent) = view::info(world, e) else { return false };
-    let args = Args { other: other.and_then(|o| view::info(world, o)), ..args };
-    let Some((handled, fx)) = with_host(world, |h| h.entity_hook(hook, &ent, args)) else {
-        return false;
-    };
-    if let Some(mut p) = world.get_resource_mut::<Plugins>() {
-        p.queued.push(fx);
-    }
-    handled
+pub(super) fn call(world: &mut World, hook: Hook, e: Entity, other: Option<Entity>, args: Args) -> bool {
+    call_out(world, hook, e, other, args).0
 }
 
-fn simple(world: &mut World, hook: Hook, e: Entity) {
+/// As `call`, plus the plugin's `bool` result if it returned one.
+pub(super) fn call_out(world: &mut World, hook: Hook, e: Entity, other: Option<Entity>, args: Args) -> (bool, Option<bool>) {
+    let Some(ent) = view::info(world, e) else { return (false, None) };
+    let args = Args { other: other.and_then(|o| view::info(world, o)), ..args };
+    let Some(out) = with_host(world, |h| h.entity_hook(hook, &ent, args)) else {
+        return (false, None);
+    };
+    if let Some(mut p) = world.get_resource_mut::<Plugins>() {
+        p.queued.push(out.fx);
+    }
+    (out.handled, out.value)
+}
+
+pub(super) fn simple(world: &mut World, hook: Hook, e: Entity) {
     if subscribed(hook) {
         call(world, hook, e, None, Args::default());
     }
@@ -218,7 +223,7 @@ pub fn entity_built(world: &mut World, planner: Entity, player: Entity, built: E
     }
 }
 
-fn hit_parts(world: &World, info: &HitInfo) -> ([f32; 3], u32, u32) {
+pub(super) fn hit_parts(world: &World, info: &HitInfo) -> ([f32; 3], u32, u32) {
     let p = info.hit_position_world;
     let weapon = info.weapon.and_then(|w| world.get::<crate::entity::Networkable>(w));
     ([p.x, p.y, p.z], info.hit_bone, weapon.map_or(0, |n| n.prefab_id))

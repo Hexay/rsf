@@ -11,6 +11,9 @@ namespace Rsf.Standin
     {
         public const string Teleport = "BasePlayer.Teleport(Vector3)";
         public const string SignalBroadcast = "BaseEntity.SignalBroadcast(Signal,String,Connection,String,Single)";
+        public const string EffectSend = "EffectNetwork.Send(Effect,EntityNetworkRange)";
+        public const string ItemOwnership = "Item.SetItemOwnership(BasePlayer,Phrase)";
+        public const string CanBeLooted = "BasePlayer.CanBeLooted(BasePlayer)";
     }
 }
 
@@ -20,6 +23,9 @@ public partial class BasePlayer
 {
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void Teleport(Vector3 position) => Bridge.Original(Sites.Teleport, this, new object[] { position });
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override bool CanBeLooted(BasePlayer player) => Bridge.Original(Sites.CanBeLooted, this, new object[] { player }) != 0;
 }
 
 public partial class BaseEntity
@@ -27,4 +33,19 @@ public partial class BaseEntity
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void SignalBroadcast(Signal signal, string arg, Connection sourceConnection, string fallbackEffect, float maxDistance = 0f) =>
         Bridge.Original(Sites.SignalBroadcast, this, new object[] { signal, arg, sourceConnection, fallbackEffect, maxDistance });
+}
+
+public static partial class EffectNetwork
+{
+    // The server sends it: `broadcast` and `targets` are not passed (docs/server/PLUGINS.md § Harmony routing).
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static void Send(Effect effect, EntityNetworkRange networkRange = (EntityNetworkRange)1) =>
+        Bridge.Original(Sites.EffectSend, null, new object[] { effect, networkRange });
+}
+
+public partial class Item
+{
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void SetItemOwnership(BasePlayer player, Translate.Phrase reason) =>
+        Bridge.Original(Sites.ItemOwnership, this, new object[] { player, reason });
 }
