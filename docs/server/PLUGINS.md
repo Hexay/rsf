@@ -37,6 +37,10 @@ Gotchas:
   the starting thread has it, so call the host from that thread alone (the sim thread).
 
 Stand-in generation rules:
+- Members are public, as Oxide's Publicizer makes them, except where its rule keeps the access. A
+  `protected` virtual of a `Unity*` assembly (which the Publicizer skips) stays protected, and so do
+  overrides of it and of external protected members. This is why SignArtist's `protected override
+  ReceiveData` compiles (`Signatures.Access`, `TypeSelection.KeepsProtected`).
 - Every field is a real field with vanilla's initializer (decompiled in-process by
   ICSharpCode.Decompiler, `StandinGen/Bodies.cs`); a non-literal initializer runs under
   `NotImpl.Init`, so one that throws leaves the field default. Auto-properties and field-like
