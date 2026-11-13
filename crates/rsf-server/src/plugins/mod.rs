@@ -9,6 +9,7 @@ pub mod team_hooks;
 mod calls;
 mod effects;
 pub mod hooks;
+pub mod item_hooks;
 mod net;
 mod queries;
 pub mod route;
@@ -109,6 +110,7 @@ pub fn frame(world: &mut World) {
     let settings = p.settings.take();
     let mut fx = settings.map(|s| boot(world, s)).unwrap_or_default();
     hooks::flush_spawned(world);
+    item_hooks::fire_container_moves(world);
     let now = world.resource::<SimTime>().now.as_secs_f64();
     let frame_fx = with_host(world, |h| h.frame(now));
     fx.append(&mut world.resource_mut::<Plugins>().queued);

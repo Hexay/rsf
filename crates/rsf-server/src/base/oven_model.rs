@@ -233,6 +233,11 @@ impl OvenEnv for WorldEnv<'_> {
     fn dirty(&mut self, _o: &ovens::Oven) {
         touch(self.world, self.e);
     }
+
+    fn on_fuel_consume(&mut self, _o: &ovens::Oven, fuel: &OvenItem) -> bool {
+        let item = rsf_plugins::HookItem { item_id: fuel.itemid, amount: fuel.amount, skin: fuel.skin };
+        crate::plugins::action_hooks::fuel_consume(self.world, self.e, fuel.uid, item)
+    }
 }
 
 /// An item definition as the ovens read it (compostable: fertilizer, 300 s, 29–31°).
