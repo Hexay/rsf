@@ -7,7 +7,7 @@ use crate::Error;
 use crate::spawn::{HandlerSettings, PopulationDef, SpawnFilter};
 
 /// `TerrainTopology.Enum`, bit `i` = name `i`.
-const TOPOLOGY: [&str; 31] = [
+pub(crate) const TOPOLOGY: [&str; 31] = [
     "Field",
     "Cliff",
     "Summit",
@@ -41,7 +41,7 @@ const TOPOLOGY: [&str; 31] = [
     "Hilltop",
 ];
 /// `TerrainBiome.Enum`.
-const BIOME: [&str; 6] = ["Arid", "Temperate", "Tundra", "Arctic", "Jungle", "DeepSea"];
+pub(crate) const BIOME: [&str; 6] = ["Arid", "Temperate", "Tundra", "Arctic", "Jungle", "DeepSea"];
 /// `TerrainSplat.Enum`.
 const SPLAT: [&str; 8] = ["Dirt", "Snow", "Sand", "Rock", "Grass", "Forest", "Stones", "Gravel"];
 
@@ -77,7 +77,7 @@ impl SpawnPopulations {
 }
 
 /// A `[Flags]` enum as Unity's `ToString` writes it: comma-separated names, or the raw int.
-fn parse_flags(v: &Value, names: &[&str], what: &str) -> Result<i32, Error> {
+pub(crate) fn parse_flags(v: &Value, names: &[&str], what: &str) -> Result<i32, Error> {
     if let Some(n) = v.as_i64() {
         return Ok(n as i32);
     }

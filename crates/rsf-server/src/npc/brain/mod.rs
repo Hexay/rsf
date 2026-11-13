@@ -13,6 +13,8 @@ mod nav;
 mod points;
 mod sense;
 mod shoot;
+mod throw;
+mod zones;
 
 use std::sync::Arc;
 
@@ -38,6 +40,8 @@ pub struct NpcAi {
     pub data: NpcData,
     pub nav: Option<Excl<NavMesh>>,
     pub used: std::collections::HashMap<u64, (u64, f32)>,
+    /// Each zone's picker state (`data::Zone::picker`), indexed as `data.zones`.
+    pub zones: Vec<rsf_npc::zone::Zone>,
 }
 
 /// The brain's class (`HumanNPC.Brain` = ScientistBrain, `ScarecrowNPC.Brain` = ScarecrowBrain).
@@ -74,6 +78,14 @@ pub(crate) struct Body {
     pub braking: bool,
     /// `BaseAIBrain.lastMovementTickTime` (realtime).
     pub last_move_tick: f32,
+    /// `HumanNPC.cachedInfoZone` / `nextZoneSearchTime`.
+    pub info_zone: Option<usize>,
+    pub next_zone_search: f32,
+    pub thrower: rsf_npc::thrown::Thrower,
+    /// `DoThrow`'s coroutine: (thrown weapon, target, due).
+    pub throwing: Option<(u64, u64, f32)>,
+    /// `modelState.aiming`.
+    pub aiming: bool,
 }
 
 #[derive(Component)]
@@ -103,7 +115,8 @@ pub fn init(world: &mut World) {
         _ => None,
     };
     tracing::info!("npc ai: {} brain prefabs, {} zones, navmesh {}", data.classes.len(), data.zones.len(), nav.is_some());
-    world.insert_resource(NpcAi { data, nav: nav.map(Excl::new), used: Default::default() });
+    let zones = data.zones.iter().enumerate().map(|(i, z)| z.picker(i)).collect();
+    world.insert_resource(NpcAi { data, nav: nav.map(Excl::new), used: Default::default(), zones });
 }
 
 fn uid(world: &World, e: Entity) -> Option<u64> {
@@ -145,6 +158,11 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
             facing: Facing::None,
             braking: false,
             last_move_tick: crate::sim::real_time(world, now),
+            info_zone: None,
+            next_zone_search: 0.0,
+            thrower: Default::default(),
+            throwing: None,
+            aiming: false,
             class: class.clone(),
         };
         let core = Core { owner: id, design: class.design.clone(), think_rate: 0.25, can_be_blinded: class.prefab.can_be_blinded, heal_below_health_fraction: class.prefab.heal_below, heal_chance: class.prefab.heal_chance, ..Default::default() };
@@ -182,8 +200,8 @@ fn load_design<B: Bodies>(b: &mut Brain<B>, h: &mut dyn Npc) {
 fn with_host<R>(world: &mut World, e: Entity, ai: &mut NpcAi, brain: &mut NpcBrain, f: impl FnOnce(&mut Kind, &mut Live) -> R) -> Option<R> {
     let mut body = brain.body.take()?.into_inner();
     let id = uid(world, e)?;
-    let NpcAi { data, nav, used } = ai;
-    let mut h = Live { w: world, e, uid: id, b: &mut body, nav: nav.as_mut().map(|n| n.get_mut() as &NavMesh), data, used };
+    let NpcAi { data, nav, used, zones } = ai;
+    let mut h = Live { w: world, e, uid: id, b: &mut body, nav: nav.as_mut().map(|n| n.get_mut() as &NavMesh), data, used, zones };
     let r = f(&mut brain.kind, &mut h);
     brain.body = Some(Excl::new(body));
     Some(r)
@@ -207,6 +225,7 @@ pub fn frame(world: &mut World) {
                 _ => {}
             }
             arms::trigger_repeat(h);
+            throw::due(h);
             h.agent_frame();
             if let Some(due) = h.b.next_move.filter(|&d| t >= d) {
                 h.b.next_move = Some(due + 0.1);
@@ -223,6 +242,21 @@ pub fn tick_movement(world: &mut World, e: Entity) {
     let Some(mut ai) = world.remove_resource::<NpcAi>() else { return };
     if let Some(mut brain) = world.entity_mut(e).take::<NpcBrain>() {
         with_host(world, e, &mut ai, &mut brain, |_, h| h.do_movement_tick());
+        world.entity_mut(e).insert(brain);
+    }
+    world.insert_resource(ai);
+}
+
+/// `HumanNPC.Hurt`'s tail: `Brain.Senses.Memory.SetKnown(initiator, this, null)` (not itself).
+pub fn on_hurt(world: &mut World, e: Entity, initiator: Option<Entity>) {
+    let Some(by) = initiator.filter(|&a| a != e).and_then(|a| uid(world, a)) else { return };
+    let Some(mut ai) = world.remove_resource::<NpcAi>() else { return };
+    if let Some(mut brain) = world.entity_mut(e).take::<NpcBrain>() {
+        with_host(world, e, &mut ai, &mut brain, |_, h| {
+            let mut s = std::mem::take(&mut h.b.senses);
+            s.set_known_with(by, h, false);
+            h.b.senses = s;
+        });
         world.entity_mut(e).insert(brain);
     }
     world.insert_resource(ai);
