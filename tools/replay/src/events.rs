@@ -201,6 +201,8 @@ pub fn collect(s: &Session, names: &Names) -> Events {
             Some(Packet::Effect(e)) => {
                 ev(format!("effect {}", short(&names.get(e.0.pooledstringid))), e.0.entity.0);
             }
+            // A relayed voice packet, keyed by its size and speaker.
+            Some(Packet::VoiceDataS2C(v)) => ev(format!("voice {}", v.data.len()), v.entity),
             _ => {}
         }
     }
