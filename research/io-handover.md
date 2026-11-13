@@ -1,54 +1,54 @@
-# Electricity handover (fix-io10)
+# Electricity handover (fix-io11)
 
-Branch `fix-io10` (worktree `/srv/agents/work/rf-io6`), from fix-io9 + master. Every port carries
+Branch `fix-io11` (worktree `/srv/agents/work/rf-io6`), from fix-io10 + master. Every port carries
 `/// port:`; IO ports are checked by `cargo test -p rsf-io --test vectors` (dirs `data/vectors`,
 `io-queues`, `io-logic`, `io-devices`, `io-kinetic`, `io-climate`, `io-biofuel`, `io-powergrid`;
 `RSF_IO_VECTORS=<absolute dir>` runs one — a relative path silently runs none). Earlier work: git
-history of this file. Docs: docs/server/DEPLOYABLES.md § IO graph (Biofuel, Powergrid bullets).
+history of this file. Docs: docs/server/DEPLOYABLES.md § IO graph (Biofuel, Powergrid bullets),
+docs/server/PERSISTENCE.md § Disk form (spoil).
 
-## Done (fix-io10)
+## Done (fix-io11)
 
-1. **PowergridManager against vanilla**: truth `powergridstages.json` (stages 1/4/10/18 fuses;
-   now also RecyclerConfig's per-type `requiredPowergridStageToUse`: red = 4) and
-   `powerlinespawns.json` (m2 world: 4 spawns). Vectors `data/vectors/io-powergrid` 12/12 (the
-   port's stage parse took only the expanded key). World checks (ours: `+rsf.lockstep 0.03125
-   +rsf.detfill/detids <vanilla dir> +rsf.scenario … +rsf.persist <f>`, then `replay statediff
-   <det-end.sav> <f> --show <id>`): `io-powergrid` (vanilla `out/vectors/io-powergrid-w`) and
-   `io-powergrid2` (`out/vectors/io-powergrid2`: burnt fuse, stages 4/3/4, the m2 recycler 1168).
-   Fixed: the decay tick is now lockstep's jittered invoke (`determinism::start` TABLE; ours
-   ran it unjittered: one frame of decay short), the stage queue runs after
-   `IOEntity.ProcessQueue`. Ported: burnt fuse `Item.Drop`, WaterCatcher / Recycler /
-   RentableShop stage reactions (`io/grid_queue.rs`), `PowergridManager.Save` (`fuseItemIds`),
-   fresh-world manager + powerline access points (`io/grid_spawn.rs`). Left: the second fuse's
-   item uid (below) and the access point's `decayEntity`.
-2. **Biofuel cookTimeLeft**: no code change; the old capture lacked `det-invokes.txt`, so the
-   ProcessFood jitter draws weren't keyed. Re-captured `out/vectors/io-biofuel-w` (RANDLOG +
-   INVOKES): `cookTimeLeft`, sync vars, flags equal.
+1. **Food spoiling** (`clocks/spoil_queue.rs`): where no capture pins the spoil jobs (live play,
+   lockstep world checks, captures without ClockTap spoil records; `ClockPins::spoil_recorded`)
+   ours runs `FoodSpoilingWorkQueue` itself: every food item in every holder once per frame,
+   `dt` = `Time.time` since its last job (`lastUpdated`, 0 on the first), values moved without
+   change detection (vanilla's `setDirty` false). World check `io-biofuel-w`: both generators'
+   food `dataFloat` now equal vanilla's (was 172800 vs 172784.4). Left in that diff: a trash
+   pile's food, frozen in vanilla's det-end.sav by its save cache (its `countdownTimeRemaining`
+   is frozen the same way) — not a spoil difference.
+2. **Uid takes**: biofuel fuel merging onto the stack still takes `ItemManager.Create`'s uid
+   (`Biofuel::merged`; 9 takes in io-biofuel); a loot pager (`ItemModPager`, missing from
+   `truth::associated` KINDS) now creates its `pager.entity`, which was the powergrid fuse's
+   off-by-one. `replay spawndiff out/vectors/io11-pg-spawns <ours>`: "first after boot: none".
+   Both worlds now pair every vanilla entity (were 23/39 missing).
+3. **Leftovers**: every fresh DecayEntity's template carries `decayEntity {}` (DecayEntity.Save;
+   crates, the static access point); a spawned recycler is told the stage and sets
+   `RecyclerTypeSyncVar` from truth `recyclerType` (`grid_queue::server_init`). World check
+   `data/scenarios/io-powergrid3.txt` (vanilla `out/vectors/io-powergrid3`): red at stage 0, red
+   and green at stage 4 — flags, sync vars, decayEntity equal (the old binary had none).
 
 ## Open (next)
 
-- Gotcha: `+rsf.persist <f>` loads `<f>` when it exists — delete it before each world-check run
-  or ours boots from its last end state (net ids shift by thousands).
-- Item uids: the second given fuse 4811 vs ours 4810, biofuel items 4828 vs 4821 (one uid take
-  vanilla makes and ours doesn't, before the scenario's give).
-- A spawned non-construction DecayEntity (the scenario's static access point) lacks
-  `decayEntity {}` in ours' save/snapshot (only `building::unplanned` deployables get `Decay`).
-- Food spoil under lockstep: vanilla's FoodSpoilingWorkQueue reaches every food item every frame
-  in these worlds (dataFloat = 172800 − (last job − first job); first job the give frame, last
-  the frame before the end save: bf1 corn 499 frames, bf2 apple 1543). Ours spoils only on
-  recorded clock jobs. Port: when the pins hold no spoil jobs, a job per food item per frame with
-  `TimeSince` per uid; mind the biofuel node writing its item copies back over LootInventory.
-- Not live-checked: catchers and rentable shops on the grid (m2 has none; needs the bigmap);
-  live-deployed recyclers aren't told the stage at spawn.
-- Census next (electricity, out/census/26139947.md): CCTV `ServerTick` (#16–17, #19; observable
-  via `Locked` while viewed, needs ComputerStation viewing); ItemRestrictedWheelSwitch (water
-  treatment GearBox; #39 TickDestroyPassthroughItem, not ported at all: BeginRotate/RotateProgress
-  0.1 s invoke, outputtedPower decay, rotateProgress/outputtedPower sync vars); #36–37 Workbench
-  and #38/#40 Save methods are other areas or tag-only. ModularCarGarage = vehicles.
+- Gotcha: `+rsf.persist <f>` loads `<f>` when it exists — delete it before each world-check run.
+- CCTV `ServerTick` (#16–17, #19): `UpdateRotation` lerps private transforms; the only observable
+  effect is `Locked` from `IsObstructedByGeometry` (OverlapSphere r 0.17 + 0.2 m trace, mask
+  2162688) while `Reserved5` (viewers) is set — needs ComputerStation viewing first (not ported;
+  the tap's `rsf.call` cannot build a `CameraViewerId`). Porting the tick alone is dead code.
+- Water-treatment GearBox (`ItemRestrictedWheelSwitch` : ItemBasedFlowRestrictor, prefab
+  `GearBox.prefab`: gears, powerOutput 6, rotateSpeed 0.01, maxPowerOutputThreshold 180, decay
+  0.1/s, destroyPassthroughItemEveryXSeconds 30): not started. Needs an rsf-io kind (restrictor +
+  rotation), BeginRotate/CancelRotate RPCs (IsVisible 3), RotateProgress 0.1 s repeat (rotator
+  alive, awake, ≤ 2 m 2D, `Reserved1`), IOInput down the output, DecayMaxPowerOutput (10 s, 1 s),
+  TickDestroyPassthroughItem (1 s, `UseItem`), auto-saved sync vars rotateProgress /
+  outputtedPower. Scenario: the tap's `rsf.call gb BeginRotate pl` builds the RPCMessage; check
+  `rsf.give` reaches its inventory (IItemContainerEntity).
+- Item uid order inside vanilla's frame-288 boat burst (rhib drybox items) and a 3-take event
+  one frame late in ours (vanilla f319, ours f320: fuel_storage items) — not IO.
+- `pager.entity` `ioEntity.genericInt1` (its RF frequency) unset in ours.
+- Not live-checked: catchers and rentable shops on the grid (m2 has none; needs the bigmap).
 
 ## Install at merge
 
-- `out/truth-stage/io10/powergridstages/powergridstages.json` and `powerlinespawns.json` →
-  `out/truth/26139947/` (the regress runs used `RSF_REGRESS_TRUTH=out/truth-stage/io10/truth`).
-- New vanilla captures: `out/vectors/io-powergrid` (vectors), `io-powergrid-w`, `io-powergrid2`,
-  `io-biofuel-w` (world-check references). The `26139947-io10` install clone is deleted.
+- New vanilla captures (world-check references): `out/vectors/io11-pg-spawns` (io-powergrid
+  with `det-spawns.jsonl`), `out/vectors/io-powergrid3`. No truth changes.
