@@ -64,7 +64,11 @@ pub fn take_dirty(s: &mut IoState) -> Vec<(Entity, Slot)> {
 /// Slot 0 of each container made what the graph holds.
 pub fn write_back(world: &mut World, dirty: Vec<(Entity, Slot)>) {
     for (e, want) in dirty {
-        if world.get_entity(e).is_err() || slot0(world, e) == want {
+        if world.get_entity(e).is_err() {
+            continue;
+        }
+        if slot0(world, e) == want {
+            refresh_water_level(world, e, true);
             continue;
         }
         let itemid = want.as_ref().and_then(|(s, _)| world.resource::<ItemDefinitions>().by_name(s).map(|d| d.itemid));
@@ -95,6 +99,41 @@ pub fn write_back(world: &mut World, dirty: Vec<(Entity, Slot)>) {
             let _ = inv.0.insert(item);
         }
         super::fuse::mark_looters(world, e);
+        refresh_water_level(world, e, true);
+    }
+}
+
+fn water_layout(b: &[u8]) -> Option<Vec<std::ops::Range<usize>>> {
+    (!b.is_empty()).then(|| vec![0..1])
+}
+
+/// port: LiquidContainer.RefreshWaterLevel — `WaterLevel`, the auto-saved sync var 0 every
+/// LiquidContainer writes (0 unless `replicateWaterLevel`); `queue`: QueueSyncVar on a change.
+#[crate::probe::hit]
+pub fn refresh_water_level(world: &mut World, e: Entity, queue: bool) {
+    let field = |n: &str| crate::deployable::ctx::prefab(world, e).and_then(|p| p.io.as_ref()?.get(n).cloned());
+    let replicate = field("replicateWaterLevel").and_then(|v| v.as_bool()).unwrap_or(false);
+    let max = field("maxStackSize").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+    let count = slot0(world, e).map_or(0, |(_, n)| n);
+    let Some(b) = crate::entity::sync_vars::bytes_mut(world, e).filter(|b| !b.is_empty()) else {
+        if let Some(mut rec) = world.get_mut::<crate::entity::saved::Restored>(e)
+            && let Some(base) = rec.0.base_entity.as_deref_mut()
+        {
+            base.sync_vars = Some(vec![0]);
+            return refresh_water_level(world, e, queue);
+        }
+        return;
+    };
+    if !replicate || max <= 0 {
+        return;
+    }
+    let level = if count > 0 { ((count as f32 / max as f32 * 255.0).ceil() as i32).clamp(1, 255) as u8 } else { 0 };
+    if b[0] == level {
+        return;
+    }
+    b[0] = level;
+    if queue {
+        crate::entity::sync_vars::queue(world, e, 0, water_layout);
     }
 }
 

@@ -65,20 +65,28 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   `savedOilProductionWarmUp` (genericFloat1; the warm-up is not ported). The server `Env` answers
   `Climate.GetFog/GetRain/GetSnow` (`metabolism::weather`: the `weather.*` overrides only, no
   preset fade), `TestIsOutside` (SphereCast up, mask 161546513) and `water_at` (the pump's
-  origin). Sprinkler splash targets (`io/splash.rs`): `SplashableGrid` (planters only) around the
+  origin). Sprinkler splash targets (`io/splash.rs`): `SplashableGrid` (planters, and
+  `io/splash_targets.rs`: BaseOven, Candle, DeployableSiegeExplosive, SprayCanSpray, which join
+  only on OnDeployed / PostServerLoad — a bare spawn never does) around the
   moved `DynamicSplashTrigger` (capsule r 3, h 1; Eyes (0, 0.5, 0); both from io-kinetic's
   recorded state), kept when the trigger's OBB meets their `WorldSpaceBounds`; planters take
   `PlanterBox.WantsSplash/DoSplash` (rsf-farm); `IsVisible` resolves non-IO targets by net id.
   `Sprinkler.Save/Load` keep `currentFuelType`. Not modelled: the trigger's contents (players),
-  other grid splashables, a tilted sprinkler's trigger bounds.
+  torches, paddling pools, beehives, a tilted sprinkler's trigger bounds. `LiquidContainer`
+  writes its `WaterLevel` auto-save sync var (`io/liquid.rs` `refresh_water_level`); the
+  scenario's `rsf.wire` is `ConnectTo`'s 3-argument overload (`wire::connect_plain`: origin and
+  line-end rotation saved).
 - Splash world check (2026-11-13): `data/scenarios/io-splash.txt` (`rsf.wire` runs under
   `+rsf.scenario` too) on vanilla (`OUT=out/vectors/io-splash FRAMES=1600 RSF_SCENARIO=…
   tools/locked.sh vanilla sh tools/determinism-run.sh`) and ours (`+rsf.lockstep 0.03125
   +rsf.detfill/detids out/vectors/io-splash +rsf.scenario … +rsf.persist <f>`), then
   `replay statediff <det-end.sav> <f> --show <id>`: the in-reach planter 285 (19 splashes of 15)
-  on both, the edge and far ones 0, sprinklers equal. The catcher still differs in its syncVars
-  and output `originPosition`/`worldSpaceRotation`. Vanilla's disk save reuses the save cache, so
+  on both, the edge and far ones 0, sprinklers equal. Vanilla's disk save reuses the save cache, so
   the scenario calls `SendNetworkUpdate` on the planters first (see the scenario header).
+  `data/scenarios/io-splash2.txt` (vanilla `out/vectors/io-splash2`, FRAMES=1200, with
+  `RSF_DET_RANDLOG=1`), 2026-11-13: the registered campfire, candle and siege explosive put out,
+  the unregistered campfire still cooking, the catcher (syncVars, output origin and rotation) and
+  sprinkler equal vanilla's; only the charcoal's item uid differs.
 - Water wheel mountable: `waterWheelMountableRef` (= the child's id, linked by `io/wheel.rs`
   once the child exists; sent as genericEntRef1), `wwm` cached by the getter; the seat
   (`vehicle/waterwheel.rs`: `PlayerServerInput` drains, toast, `Reserved11`; open-side mount

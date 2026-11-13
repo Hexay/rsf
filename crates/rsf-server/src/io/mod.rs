@@ -13,6 +13,7 @@ pub mod queues;
 pub mod save;
 pub mod spawn;
 mod splash;
+pub mod splash_targets;
 pub mod turret;
 mod wheel;
 pub mod wire;

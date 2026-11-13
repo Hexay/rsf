@@ -212,6 +212,9 @@ pub fn server_init(world: &mut World, e: Entity) {
             rsf_io::conn::init(io, id);
         }
     });
+    if liquid {
+        super::liquid::refresh_water_level(world, e, false);
+    }
     if !loading {
         super::door::setup_initial_door_connection(world, e, id);
         if turret {
