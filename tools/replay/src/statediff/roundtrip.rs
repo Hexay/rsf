@@ -43,7 +43,7 @@ pub fn save(vanilla: &Path, map: Option<&str>, server: Option<&str>, out: &Path)
 /// What vanilla's `Load(fromDisk)` resets: `BuildingBlock.Load` (Reserved1), `DecayEntity.Load`
 /// when `IsDemolishSupported` (Reserved2), `BasePlayer.Load` (asleep, not Connected) and
 /// `ItemCrafter.Load` (an overdue task restarts unstarted: `remainingTime` 0); `DeepSeaManager`'s
-/// countdown re-roll; `CCTV_RC.Load`'s zoom clamp.
+/// countdown re-roll.
 fn loaded(world: &bevy_ecs::world::World, vanilla: &Path) -> Result<Vec<u8>, String> {
     let sav = rsf_server::world::sav::load(vanilla).map_err(|e| e.to_string())?;
     let (prefabs, defs) = (world.resource::<Prefabs>(), world.get_resource::<BuildingDefs>());
@@ -77,11 +77,6 @@ fn vanilla_load(e: &mut Entity, info: &rsf_server::truth::PrefabInfo, can_be_dem
         {
             v.copy_from_slice(&min.to_le_bytes());
         }
-    }
-    if info.is("CCTV_RC")
-        && let Some(rc) = e.rc_entity.as_mut()
-    {
-        rc.zoom = rsf_server::deployable::electric::loaded_zoom(info, rc.zoom) as f32;
     }
     if rsf_server::persist::sleeper::is_sleeper_record(e, info)
         && let Some(p) = e.base_player.as_mut()

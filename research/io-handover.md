@@ -36,7 +36,7 @@ the shared `out/census/26139947.{json,md}` afterwards): electricity called-unpor
 ## Open (next)
 
 - **CCTV_RC**: `deployable/electric/cctv.rs` (session 2, last commit) ports rcEntity save/load,
-  `#ID`, the zoom clamp quirk; raw prefab fields via `events::RAW_FIELD_TYPES`. Next:
+  `#ID`, password "", zoom kept as loaded (no Load clamp: end saves keep -1); raw prefab fields via `events::RAW_FIELD_TYPES`. Next:
   Server_SetDir / Server_SetID / SERVER_RequestOpenRCPanel, the RC registry (`IDInUse`,
   InstallControllable on power). Viewing needs ComputerStation (`ServerTick`'s Locked is never
   observable without it). No vectors yet: needs a probe set + scenario (deployed cam, static
