@@ -150,6 +150,10 @@ Replays still puppet NPCs (docs/server/NPCS.md); no server wiring yet (research/
 | Senses: `AIBrainSenses` Update/AiCaresAbout (incl. `CanLastNoiseBeHeard`)/known-players LOS, `SimpleAIMemory`, GetNearest* (vanilla's "last in range" bug kept), `HumanNPC.GetBestTarget` | `senses.rs`, `sense_memory.rs`, `sense_query.rs` |
 | `BaseNavigator` destination layer: SetDestination (both overloads; NavMesh branch only), SampleDestination, SetCurrentNavigationType, SetNavMeshEnabled, PlaceOnNavMesh, Warp, Stop, over `AgentHost` (rsf-ai's agent on the server) | `navigator.rs` |
 | Fire timeline: `HumanNPC.TickAttack`, `NPCPlayer.ShotTest`/`TriggerDown`/`CancelBurst` over `Arms` (the shot = `ServerUse`, engine) | `weapons.rs` |
+| `AIInformationZone.GetBestMovePointNear` (returnRandom's 2048-slot buffer bug kept) / `GetBestCoverPoint` (straight distance: `distancesToCover` never filled) over `zone::ZoneHost`; `AIInformationGrid` Init, cells, shared result buffers | `zone.rs`, `zone_grid.rs` |
+| `HumanPathFinder.GetBestRoamPoint` over the same `ZoneHost` | `roam_point.rs` |
+| `BasePathFinder` GetRandomPositionAround, GetPointOnCircle, GetBestRoamPosition(+FromAnchor), GetBestFleePosition/TestFleeDirection over `path_finder::PathHost` (navmesh sample + terrain/water predicates) | `path_finder.rs` |
+| `NPCPlayer.TryUseThrownWeapon` (both overloads), `HasThrownItemCooldown` over `thrown::ThrowHost`; `AttemptReload` + `CanReload` overrides over `reload::ReloadHost`; Random by site: `draws::Draws` | `thrown.rs`, `reload.rs`, `draws.rs` |
 | Prefab brain/navigator config from truth `npcs.json` | `prefab.rs` |
 | `NPCDoorTriggerBox` OnTriggerEnter / TryOpenDoorFor (no vectors yet) | `crates/rsf-deploy` `doors::npc_trigger` |
 
@@ -177,7 +181,11 @@ Gotchas:
 - `AttackEntity.ServerUse` never binds as a probe: the shot's recorded callees are copied up to
   TriggerDown's next own call; rng and invokes after a shot come from post.
 - AI scene objects travel as `{iid, pos, r, wait}` (tap `ProbeValue`).
-Capture npc7 (FRAMES=4800, `--cap 3000 --per-shape 40`): 5674 pass / 0 fail / 551 skip
+Capture npc8 (same recipe; zone / path-finder / throw / reload probes carry state): 6289 pass / 0
+fail / 90 skip, incl. GetBestMovePointNear 72, GetBestCoverPoint 10, GetBestRoamPoint 140,
+GetRandomPositionAround 100, GetBestRoamPosition 17 / FromAnchor 79, GetBestFleePosition 14,
+TryUseThrownWeapon 26, AttemptReload 5. Unexercised: zone grids (no npc8 zone has one) and
+`returnRandom`. Capture npc7 (FRAMES=4800, `--cap 3000 --per-shape 40`): 5674 pass / 0 fail / 551 skip
 (ServerThink human 1280 + scarecrow 944 incl. Attack/Flee, Senses Update 1588 / AiCaresAbout 293 /
 GetNearestTarget 130, GetBestTarget 476, SetDestination 233 + Stop 80, AttackTick 278,
 TriggerDown 372; skips = the SetDestination NavigationSpeed overload, checked through its float call,
