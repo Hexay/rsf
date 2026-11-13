@@ -158,6 +158,7 @@ pub fn player_server_input(world: &mut World, player: Entity, seat: Entity) {
 
 /// The MLRSs' `VehicleFixedUpdate` on vanilla's 1/16 s grid, in net id order, descending.
 pub fn fixed_update(world: &mut World) {
+    link_storages(world);
     let time = crate::determinism::start::time(world);
     if (f64::from(time) * 16.0).fract() != 0.0 || crate::determinism::start::off_fixed_grid(world) {
         return;
@@ -166,6 +167,19 @@ pub fn fixed_update(world: &mut World) {
     due.sort_unstable_by_key(|a| std::cmp::Reverse(a.0));
     for (_, e) in due {
         vehicle_fixed_update(world, e, time);
+    }
+}
+
+/// port: MLRS.OnChildAdded — the storages' ids once spawned (a fresh MLRS's children follow its
+/// ServerInit), saved by `Save` whether or not a fixed step ran.
+#[crate::probe::hit]
+fn link_storages(world: &mut World) {
+    let todo: Vec<Entity> = with_query::<(Entity, &Networkable, &Mlrs), (), _>(world, |q, w| q.iter(w).filter(|(.., m)| m.storage_ids == (0, 0)).map(|(e, ..)| e).collect());
+    for e in todo {
+        let ids = fire::storage_ids(world, e);
+        if let Some(mut m) = world.get_mut::<Mlrs>(e) {
+            m.storage_ids = ids;
+        }
     }
 }
 

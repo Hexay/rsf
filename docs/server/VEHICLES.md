@@ -511,7 +511,9 @@ entities.json (`truth::mlrs_fields`) and components.json `MLRSNodes` (`hRotator`
     heartbeat; then `Broken`.
   - `AdminFixUp`.
   - `Save`/`Load` (`mlrs/save.rs`). A save's MLRSs init after the combat data (rocket
-    projectile) is installed: `mlrs::init_restored` from `runtime::install_world_data`. `lastSent*` is taken when ours marks the entity dirty.
+    projectile) is installed: `mlrs::init_restored` from `runtime::install_world_data`.
+  - `OnChildAdded`: the storages' ids, linked every frame until spawned (`link_storages`), so a
+    fresh MLRS saves them though no fixed step ran. `lastSent*` is taken when ours marks the entity dirty.
     Gotcha: every load restores the launcher settled on its target (as in a window's live save).
     A boot's `Load` re-aims at `TrueHitPos` instead; doing that in a replay makes the first step
     realign and send an update vanilla never sent.
