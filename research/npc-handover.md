@@ -109,7 +109,9 @@ target 365 (fix-npc7's ungated clock try was 304/375/366).
 
 ## fix-npc9
 
-npcw1 now: state 306, container 306, pos 177, health 383, target 371 (fix-npc8: 299/299/180/383/365).
+Gated bdb68353 (regress 165/165). npcw1 after the master merge: state 300, container 300, pos 186,
+health 383, target 367 (fix-npc8: 299/299/180/383/365; pre-merge this branch scored 306/306/177/383/371,
+so the merged master moved −6 state: start there).
 - Dwelling AI points (`npc/brain/dwelling.rs`, NPCS.md § Live brains): TD#7's far roam point was
   zone 4 missing 25 dwelling move points (81 vs vanilla's 106), not its rotation. Now 106.
 - TD#7 still stalls in Roam: its target is off ours' navmesh (NPCS.md § Live brains, Navmesh).
