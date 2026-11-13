@@ -197,6 +197,7 @@ tasks:
       - 'cargo test -q -j 4 -p rsf-deploy --test vectors -- --nocapture {{.CLI_ARGS}}'
       - 'cargo test -q -j 4 -p rsf-vehicle --test vectors -- --nocapture {{.CLI_ARGS}}'
       - 'cargo test -q -j 4 -p rsf-ai -- --nocapture {{.CLI_ARGS}}'
+      - 'cargo test -q -j 4 -p rsf-npc -- --nocapture {{.CLI_ARGS}}'
 
   vectors:capture:
     desc: 'deterministic vanilla + scenario + vector probes → data/vectors (SYSTEM=electricity; background it)'
@@ -209,6 +210,14 @@ tasks:
   events:world:
     desc: 'Events world check: the airdrop scenario on ours vs vanilla''s out/vectors/airdrop run (docs/server/EVENTS.md)'
     cmds: ['cargo test -q -j 4 -p rsf-server --profile sim event_world -- --ignored --nocapture {{.CLI_ARGS}}']
+
+  npc:world:
+    desc: 'NPC world check: data/scenarios/npc-combat.txt with live brains vs vanilla''s out/vectors/npcw1 run (docs/server/NPCS.md § Live brains)'
+    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --lib npc_world -- --ignored --nocapture {{.CLI_ARGS}}']
+
+  bradley:world:
+    desc: 'Bradley world checks: data/scenarios/bradley.txt, bradley-guns.txt, bradley-road.txt on ours vs vanilla''s out/events11/12 runs (docs/server/BRADLEY.md)'
+    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --lib event_world_cases::bradley -- --ignored --nocapture {{.CLI_ARGS}}']
 
   vehicles:world:
     desc: 'Vehicles world check: data/scenarios/vehicles.txt on ours vs vanilla''s out/vectors/vehicles run, per-frame dumps (docs/server/VEHICLES.md § World check)'
@@ -229,6 +238,10 @@ tasks:
   boats:world:
     desc: 'Boats world check: data/scenarios/boats.txt on ours vs vanilla''s out/vectors/boats run (docs/server/VEHICLES.md § World check)'
     cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/boats/server.log cargo test -q -j 4 -p rsf-server --profile sim --lib vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+
+  kayak:world:
+    desc: 'Kayak world check: data/scenarios/kayak.txt on ours vs vanilla''s out/vectors/kayak run (docs/server/VEHICLES.md § World check)'
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/kayak/server.log cargo test -q -j 4 -p rsf-server --profile sim --lib vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   sub:world:
     desc: 'Submarine world check: data/scenarios/submarine.txt on ours vs vanilla''s out/vectors/submarine run (docs/server/VEHICLES.md § World check)'

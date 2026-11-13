@@ -72,8 +72,8 @@ pub fn verify_client_rpc(world: &World, player: Entity, weapon: Entity) -> bool 
     }
 }
 
-/// port: Chainsaw.VerifyClientAttack — its engine on and attacking (`On`, `Busy`). TODO: the
-/// engine RPCs (`Server_StartEngine`, `Server_SetAttacking`) are not ported, so ours never is.
+/// port: Chainsaw.VerifyClientAttack — its engine on and attacking (`On`, `Busy`:
+/// `weapons::chainsaw`).
 #[crate::probe::hit]
 fn chainsaw_ready(world: &World, weapon: Entity) -> bool {
     const ON_BUSY: i32 = crate::base::flags::ON | crate::base::flags::BUSY;

@@ -76,7 +76,13 @@ vanilla's `note.inv` for that same action holds exactly 1 of the item (`gather::
 crack sounds, birds (`SeedRandom`), `TreeFall` + kill 2.5 s later. `OreResourceEntity`: the
 hotspot minigame (first hit counts as a hotspot hit, the next spot on the same ray 0.25 s later,
 then turned sideways; hits within 1.5 × 0.15 m chain ×1.5…×3), `PlayBonusLevelSound`,
-`bonus_fail`; `StagedResourceEntity` stages networked with health. Combat entities
+`bonus_fail`; `StagedResourceEntity` stages networked with health. Hotspot-bypass tools
+(`ResourceGatherItemConfig`: chainsaw on trees ×≤1.667, jackhammer on ore ×≤1.4, and their
+redirects; `truth::gather_items`, `gather::bypass`): every gathering hit is a bonus hit — trees
+send `HotspotHit` at the hit point and spawn no marker, ores chain `bonusesKilled`. Yield
+modifiers (`gather::yield_bonus`, `modifiers`): `CalculateGatherBonus` adds the gatherer's
+`Wood_Yield` / `Ore_Yield` / `Harvesting` share (fractions carried per type) to each give and
+finish bonus; no softcore `gather_rate`. Combat entities
 (`combat/hurt.rs`): protection, `HitNotify`, `Client_SetJustAttacked`, death; loot containers
 drop their contents (`DropUtil.DropItems`) and gib.
 
@@ -96,12 +102,38 @@ item sends `WorldItem.SendItemUpdate` (RPC `UpdateItem`) 0.1 s after it is creat
 on; 26139947's dump predates that, so its entries were added from the server bundles
 (`rsf-assets-scan --prefab`, marked `"$source": "rsf-assets-scan"`; chances print to 3 decimals).
 Delayed calls (`entity::invoke`, run by `schedule::invokes`): tree kill/bonus game, ore bonus
-respawn, staged-network update, `SendItemUpdate`, `UseFuel`.
+respawn, staged-network update, `SendItemUpdate`, `UseFuel`, `MiningQuarry.ProcessResources`.
 Hackable crates (`loot/hackable.rs`, restored from the save like any loot container):
 `RPC_Hack` (IsVisible 3) → `StartHacking` (Reserved1, `UpdateHackProgress(0, 900)`), the 1 s
 `HackProgress` invoke (`hackSeconds`, `UpdateHackProgress` to the group, Reserved3 + lootable past
 900), `RefreshDecay`, disk `hackableLockedCrate`; a replay snaps the invoke to vanilla's runs
 (`rsf.pins` `hack_ticks`). Not ported: land check, laptop hits, the looted flag/marker kill.
+
+## Quarries (`deployable/quarry/`)
+
+`MiningQuarry` (miningquarry_static, pumpjack-static, the deployed mining_quarry and
+mining.pumpjack; fields `truth::quarry`); the deposit and tick logic is engine-free in rsf-deploy
+`quarry`. ServerInit: BaseResourceExtractor's `SurveyCrater` kill within 3 m, then a static
+quarry's own deposit (`UpdateStaticDeposit`'s fixed table per `staticType`, then crude oil / low
+grade; `canExtractSolid/Liquid` pick), else its 20 m cell's `ResourceDepositManager` deposit
+(`GetOrCreate`: `CreateFromPosition` seeded by the cell and `World.Seed + World.Salt`, salt =
+`server.salt`, default 1; biome/topology rolls for oil, metal, sulfur, HQM; shared by every
+extractor in the cell, never saved; vanilla never depletes `amount`), the three children
+from children.json (switch, hopper, fuel storage; restored quarries get them in
+`children::restored`, ids set aside in a live window), the fuel storage's diesel-only
+`CanAcceptItem`, `EngineSwitch.StartEngine/StopEngine` (MaxDistance 3) → `FuelCheck` (one
+`diesel_barrel` = `workPerFuel`) → `SetOn` (`On` on quarry and switch, `ProcessResources`
+repeating every `processRate`: `workToAdd` onto each entry, whole `workNeeded`s into the hopper,
+a full hopper stops it). Disk `miningQuarry {extractor, staticType}` (network form strips it);
+`PostServerLoad` restarts a running engine (not in a replayed window). Tests: `tests/quarry.rs`.
+Vanilla check (2026-11-13): data/scenarios/quarry.txt (small map: eight deployed quarries, three
+pump jacks, static quarries of every `staticType`, a static pump jack) →
+`SYSTEM=quarry FRAMES=2400 tools/vectors-run.sh` → `MiningQuarry.ProcessResources` /
+`FuelCheck` vectors pass in `task vectors` (rsf-deploy); `tests::quarry_vanilla` (ignored, needs
+out/m2-26139947) redraws every deployed quarry's deposit from the map bit for bit
+(`scan` there lists candidate spots). Not ported: `SurveyCharge` (explosion, crater, ore
+drops), softcore `gather_rate` (in the tick, untested), the running phase of a quarry in a
+window save. No botfarm repro of a placed quarry yet.
 
 ## Spawn populations (`spawn/`, `populate/`)
 

@@ -16,7 +16,7 @@ pub struct Info {
     pub block_from_mannequin: bool,
 }
 
-fn read(name: &str) -> Option<Value> {
+pub(super) fn read(name: &str) -> Option<Value> {
     let path = format!("{}/../../out/truth/26139947/{name}", env!("CARGO_MANIFEST_DIR"));
     serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
 }

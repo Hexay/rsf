@@ -21,11 +21,11 @@ console = false
 "window.sav" = "63ca71caf33f438ab05fc47170542bc0bf17c7557fefe297e560b5a136169389"
 
 [expect]
-max_differ = 53
+max_differ = 51
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 468
-max_state_diffs = 1046
+max_state_diffs = 1045
 absent = [
     "ConsoleCommand extra rpc cl_playadditivemontage @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -129,6 +129,8 @@ absent = [
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: GrowableEntity.RPC_RemoveDying: not dying (growth not modelled)",
     "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ potato.entity: -",
     "ConsoleCommand missing spawn drone.storage @ -: -",
+    "rpc dodrink missing update @ watergun.entity: -",
+    "rpc stopfiring missing update @ watergun.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code @ -: -",
@@ -147,7 +149,6 @@ causes = [
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: AntiHack ProjectileHack: Missing ID (#)",
     "rpc consume missing rpc updateditemcontainer @ food_pie_generic.entity: DoDemolish rejected: CanDemolish",
-    "rpc dodrink missing update @ watergun.entity: -",
     "rpc doimmediatedemolish missing destroy sheep.corpse @ drone.storage: -",
     "rpc doplace missing effect handcuffs-break @ building_planner.entity: RPC_StartClimb: not mounted",
     "rpc itemcmd extra rpc updateditemcontainer @ -: -",
@@ -169,7 +170,6 @@ causes = [
     "rpc rpc_wantsmount extra destroy calfmale @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc rpc_triggeralarm @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_cancelgesture missing effect handcuffs-break @ -: -",
-    "rpc stopfiring missing update @ watergun.entity: -",
     "rpc sv_requestfile missing destroy calfmale @ advendcalendar.deployed: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ slotmachine: -",

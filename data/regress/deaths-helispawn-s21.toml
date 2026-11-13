@@ -23,11 +23,11 @@ console = false
 "window.sav" = "3a3bb498ed9577bf7f9b4a15b9e7020f6ef0ebbba73a44f40486280013cb8d3f"
 
 [expect]
-max_differ = 36
+max_differ = 32
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 147
+max_state_diffs = 146
 absent = [
     "ConsoleCommand extra destroy homing_missile_launcher.entity @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -169,6 +169,10 @@ absent = [
     "rpc beginrotate missing update @ wheelswitch: -",
     "rpc cancelrotate missing update @ wheelswitch: -",
     "rpc rpc_pickupstart missing update @ wheelswitch: -",
+    "rpc itemcmd missing rpc signalfromserver @ -: -",
+    "rpc pumpwater missing rpc signalfromserver @ waterpistol.entity: -",
+    "rpc servertoggleplay missing rpc signalfromserver @ modular_car_radio: -",
+    "rpc stopfiring missing update @ waterpistol.entity: -",
 ]
 causes = [
     "ConsoleCommand extra console gametip.showtoast_translated @ -: -",
@@ -184,9 +188,7 @@ causes = [
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc broadcastsignalfromclient missing update @ siegetower.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ crate_underwater_basic: -",
-    "rpc itemcmd missing rpc signalfromserver @ -: -",
     "rpc moveitem missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc pumpwater missing rpc signalfromserver @ waterpistol.entity: -",
     "rpc requestanimalstats missing update @ calf: -",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/playerioents/commandblock/command.block.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "rpc rpc_changefilters missing update @ industrialconveyor.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -198,8 +200,6 @@ causes = [
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_rear_seats.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
-    "rpc servertoggleplay missing rpc signalfromserver @ modular_car_radio: -",
-    "rpc stopfiring missing update @ waterpistol.entity: -",
     "rpc sv_requestfile extra destroy reinforcedwoodshield.entity @ scrapframe.xl: -",
     "rpc sv_requestfile missing destroy @ rustigeegg_g.deployed: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "rpc sv_requestfile missing effect lock.code.updated @ waterpistol.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/playerioents/commandblock/command.block.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",

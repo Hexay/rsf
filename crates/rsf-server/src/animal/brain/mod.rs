@@ -40,6 +40,10 @@ pub struct Excl<T>(T);
 unsafe impl<T: Send> Sync for Excl<T> {}
 
 impl<T> Excl<T> {
+    pub fn new(t: T) -> Self {
+        Self(t)
+    }
+
     pub fn get_mut(&mut self) -> &mut T {
         &mut self.0
     }

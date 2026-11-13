@@ -17,6 +17,7 @@ pub mod fuel;
 pub mod heli;
 pub mod human;
 pub mod input;
+pub mod kayak;
 pub mod math;
 pub mod module_engine;
 pub mod ride;
@@ -55,12 +56,14 @@ pub enum Kind {
     Train,
     /// `DiverPropulsionVehicle`.
     Dpv,
+    /// `Kayak`: paddled, no fuel (`kayak`).
+    Kayak,
 }
 
 impl Kind {
     /// Runs `VehicleEngineController` (the rest only own a fuel system).
     pub fn has_controller(self) -> bool {
-        !matches!(self, Kind::Rowboat | Kind::Rhib | Kind::Balloon)
+        !matches!(self, Kind::Rowboat | Kind::Rhib | Kind::Balloon | Kind::Kayak)
     }
 }
 
@@ -80,6 +83,7 @@ pub struct Vehicle {
     pub sub: sub::Sub,
     pub train: train::Train,
     pub terrain: terrain::Terrain,
+    pub kayak: kayak::Kayak,
 }
 
 /// The owner's `IEngineControllerUser.MeetsEngineRequirements`.
@@ -136,6 +140,7 @@ pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &input::In
         Kind::Heli => heli::player_server_input(env, v, input, player),
         Kind::Rowboat | Kind::Rhib => boat::player_server_input(env, v, input, player),
         Kind::Balloon => {}
+        Kind::Kayak => kayak::player_server_input(env, v, input, player),
         Kind::Submarine => sub::player_server_input(env, v, input, player),
         Kind::Dpv => dpv::player_server_input(env, v, input),
         Kind::Train => train::player_server_input(env, v, input, player),

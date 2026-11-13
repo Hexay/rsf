@@ -1,0 +1,446 @@
+# Gen1 NPC brains (docs/server/AI.md § Gen1 NPC brains; crates/rsf-npc): one vector per
+# `HumanNPC.ServerThink` with the brain's fields on the NPC's node (`Brain.…`; the brain is a
+# component without a net id), the remembered entities as graph, and the engine leaves the port
+# answers from the record: senses queries, attack side, navigator, pathfinder, zones/points.
+# Callees that draw Random record `rng` (the port resumes from their post state).
+# Capture: SYSTEM=npc TAP_BIN=out/tap-bin/npc1 FRAMES=3200 tools/locked.sh vanilla sh tools/vectors-run.sh
+
+[[probe]]
+fn = "HumanNPC.ServerThink"
+state = ["transform.position", "healthFraction", "_health", "lifestate", "playerFlags", "prefabID",
+  "lastAttackedTime", "lastAttacker", "lastDealtDamageTime", "lastDealtDamageTo", "lastThinkTime",
+  "eyes.bodyRotation", "LastAttackedDir",
+  "Brain.Designs.*.Filename", "Brain.loadedDesignIndex", "Brain.currentStateContainerID",
+  "Brain.CurrentState.StateType", "Brain.CurrentState.TimeInState", "Brain.CurrentState._lastStateExitTime",
+  "Brain.CurrentState.status", "Brain.CurrentState.nextPositionUpdateTime", "Brain.CurrentState.nextActionTime",
+  "Brain.CurrentState.combatStartPosition", "Brain.CurrentState.nextRoamPositionTime",
+  "Brain.CurrentState.lastDestinationTime", "Brain.CurrentState.roamPoint", "Brain.CurrentState.currentNodeIndex",
+  "Brain.CurrentState.currentWaitTime", "Brain.CurrentState.pathDirection", "Brain.CurrentState.currentTargetPoint",
+  "Brain.CurrentState.path",
+  "Brain.Age", "Brain.lastThinkTime", "Brain.thinkRate", "Brain.sleeping", "Brain.disabled", "Brain.unblindTime",
+  "Brain.CanBeBlinded", "Brain.HealBelowHealthFraction", "Brain.HealChance", "Brain.PathFinder",
+  "Brain.Senses.TimeInAgressiveState", "Brain.Senses.LastThreatTimestamp", "Brain.Senses.TargetLostRange",
+  "Brain.Senses.ignoreSafeZonePlayers", "Brain.Events.CurrentInputMemorySlot",
+  "Brain.Events.events.*.EventType", "Brain.Events.events.*.ID", "Brain.Events.events.*.ShouldExecute",
+  "Brain.Events.events.*.Result", "Brain.Events.events.*.deltaTime", "Brain.Events.events.*.executeTimer",
+  "Brain.Events.events.*.currentDuration", "Brain.Events.events.*.elapsedDuration",
+  "Brain.Events.events.*.lastExecuteTime",
+  "Brain.Events.Memory.Entity.slots", "Brain.Events.Memory.Entity.slotSetTimestamps",
+  "Brain.Events.Memory.Position.slots", "Brain.Events.Memory.Position.slotSetTimestamps",
+  "Brain.Events.Memory.AIPoint.slots", "Brain.Events.Memory.AIPoint.slotSetTimestamps",
+  "Brain.Navigator.FaceTargetChaseDistance", "Brain.Navigator.BestMovementPointMaxDistance",
+  "Brain.Navigator.CanPathFindToChaseTargetIfNoMovePoint", "Brain.Navigator.PathFindChaseLOSDistanceMultiplier",
+  "Brain.Navigator.PathFindChaseLOSAttemptCount", "Brain.Navigator.CanUseRandomMovePointIfNonFound",
+  "Brain.Navigator.MaxRoamDistanceFromHome", "Brain.Navigator.BestRoamPointMaxDistance",
+  "Brain.Navigator.BestCoverPointMaxDistance", "Brain.Navigator.FaceMoveTowardsTarget",
+  "Brain.Navigator.MoveTowardsSpeed",
+  "flags", "modelState.aiming", "RoamAroundHomePoint", "Brain.Navigator.StoppingDistance",
+  "Brain.CurrentState.originalStoppingDistance", "Brain.CurrentState.throwDelayTime",
+  "Brain.CurrentState.useBeanCan", "Brain.CurrentState.nextInterval", "Brain.CurrentState.stopFleeDistance"]
+graph = ["Brain.Events.Memory.Entity.slots"]
+clock = true
+rng = true
+cap = 120
+
+# ScarecrowBrain (crates/rsf-npc scarecrow.rs): the same think over its own states and IAIAttack.
+[[probe]]
+fn = "ScarecrowNPC.ServerThink"
+like = "HumanNPC.ServerThink"
+cap = 120
+
+[[probe]]
+fn = "ScarecrowNPC.CanAttack"
+ret = true
+
+[[probe]]
+fn = "ScarecrowNPC.StartAttacking"
+
+[[probe]]
+fn = "ScarecrowNPC.StopAttacking"
+
+[[probe]]
+fn = "ScarecrowNPC.IsTargetInRange"
+args = ["entity"]
+ret = true
+
+[[probe]]
+fn = "ScarecrowNPC.CanSeeTarget"
+ret = true
+
+# crates/rsf-npc thrown.rs: both overloads bind (`item.uid` null = the BaseEntity one); IsVisible
+# is answered by whether UseThrownWeapon follows.
+[[probe]]
+fn = "NPCPlayer.TryUseThrownWeapon"
+ret = true
+rng = true
+clock = true
+args = ["target", "attackRate"]
+watch = ["item.uid"]
+state = ["transform.position", "lastThrowTime", "FindThrownWeapon().uid"]
+statics = ["ScarecrowNPC.NextBeanCanAllowedTime", "ConVar.Halloween.scarecrow_throw_beancan_global_delay"]
+cap = 40
+
+[[probe]]
+fn = "NPCPlayer.UseThrownWeapon"
+ret = true
+
+[[probe]]
+fn = "BaseNavigator.UpdateIntervalElapsed"
+ret = true
+
+# crates/rsf-npc path_finder.rs: the navigator's own leaves; a predicate's `position` is the
+# sample GetNearestNavmeshPosition returned through `out`.
+[[probe]]
+fn = "BasePathFinder.GetBestRoamPosition"
+overrides = true
+ret = true
+rng = true
+watch = ["navigator.transform.position"]
+
+[[probe]]
+fn = "BasePathFinder.GetBestRoamPositionFromAnchor"
+overrides = true
+ret = true
+rng = true
+watch = ["navigator.transform.position"]
+
+[[probe]]
+fn = "BasePathFinder.GetBestFleePosition"
+overrides = true
+ret = true
+rng = true
+watch = ["navigator.transform.position", "fleeFrom.transform.position"]
+
+[[probe]]
+fn = "BaseNavigator.GetNearestNavmeshPosition"
+args = ["target", "maxRange"]
+ret = true
+
+[[probe]]
+fn = "BaseNavigator.IsPositionABiomeRequirement"
+ret = true
+
+[[probe]]
+fn = "BaseNavigator.IsAcceptableWaterDepth"
+ret = true
+
+[[probe]]
+fn = "BaseNavigator.IsPositionPreventTopology"
+ret = true
+
+[[probe]]
+fn = "BaseNavigator.IsPositionABiomePreference"
+ret = true
+
+[[probe]]
+fn = "BaseNavigator.IsPositionATopologyPreference"
+ret = true
+
+# Senses (crates/rsf-npc senses.rs): `this` is the AIBrainSenses (no net id), its owner and the
+# remembered entities are graph nodes. The grid query's candidates are AiCaresAbout's calls.
+[[probe]]
+fn = "AIBrainSenses.Update"
+args = []
+state = ["nextUpdateTime", "nextKnownPlayersLOSUpdateTime", "LastThreatTimestamp", "MemoryDuration",
+  "maxRange", "targetLostRange", "refreshKnownLOS", "senseTypes", "knownPlayersLOSUpdateInterval",
+  "Memory.All.*.Entity", "Memory.All.*.Position", "Memory.All.*.Timestamp", "Memory.Players.*",
+  "Memory.Targets.*", "Memory.Threats.*", "Memory.Friendlies.*", "Memory.LOS.*",
+  "transform.position", "prefabID", "_health", "lifestate", "playerFlags"]
+graph = ["owner", "Memory.Players.*", "Memory.All.*.Entity"]
+statics = ["ConVar.AI.ignoreplayers", "AIBrainSenses.UpdateInterval"]
+clock = true
+rng = true
+cap = 400
+
+[[probe]]
+fn = "AIBrainSenses.AiCaresAbout"
+args = ["entity"]
+ret = true
+state = ["maxRange", "visionCone", "checkVision", "checkLOS", "ignoreNonVisionSneakers", "listenRange",
+  "hostileTargetsOnly", "senseFriendlies", "ignoreSafeZonePlayers", "ignoreTutorialPlayers", "senseTypes",
+  "brain.IgnoreSneakersMaxDistance", "brain.IgnoreNonVisionMaxDistance", "Memory.LOS.*",
+  "transform.position", "prefabID", "_health", "lifestate", "playerFlags", "flags", "modelState.ducked",
+  "eyes.bodyRotation", "IsNpc", "lastNoiseTime", "LastNoisePosition"]
+graph = ["owner"]
+statics = ["ConVar.AI.accuratevisiondistance"]
+clock = true
+cap = 400
+
+[[probe]]
+fn = "HumanNPC.CanSeeTarget"
+ret = true
+
+[[probe]]
+fn = "BasePlayer.InSafeZone"
+ret = true
+
+[[probe]]
+fn = "AIBrainSenses.GetNearestPlayer"
+ret = true
+state = ["maxRange", "Memory.Players.*", "Memory.Targets.*", "Memory.Threats.*", "transform.position", "_health"]
+graph = ["owner", "Memory.Players.*", "Memory.Targets.*", "Memory.Threats.*"]
+cap = 200
+
+[[probe]]
+fn = "AIBrainSenses.GetNearestThreat"
+like = "AIBrainSenses.GetNearestPlayer"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "AIBrainSenses.GetNearestTarget"
+like = "AIBrainSenses.GetNearestPlayer"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "Rust.Ai.SimpleAIMemory.IsLOS"
+ret = true
+
+[[probe]]
+fn = "HumanNPC.GetBestTarget"
+ret = true
+state = ["transform.position", "_health", "eyes.position", "eyes.bodyRotation", "Brain.SenseRange",
+  "Brain.VisionCone", "Brain.Senses.Memory.Players.*", "Brain.Senses.Memory.LOS.*"]
+graph = ["Brain.Senses.Memory.Players.*"]
+cap = 300
+
+[[probe]]
+fn = "HumanNPC.IsTargetInRange"
+args = ["entity"]
+ret = true
+
+[[probe]]
+fn = "HumanNPC.AttackTick"
+rng = true
+clock = true
+invokes = true
+args = ["delta", "target", "targetIsLOS"]
+state = ["targetAimedDuration", "triggerEndTime", "nextTriggerTime", "lastGunShotTime", "shortRange",
+  "attackLengthMaxShortRangeScale", "damageScale", "transform.position", "eyes.position", "eyes.bodyRotation", "CenterPoint()",
+  "GetHeldEntity()", "GetHeldEntity().primaryMagazine.contents", "GetHeldEntity().NextAttackTime",
+  "GetHeldEntity().attackLengthMin", "GetHeldEntity().attackLengthMax", "GetHeldEntity().attackSpacing",
+  "GetHeldEntity().ammo"]
+cap = 400
+
+[[probe]]
+fn = "NPCPlayer.TriggerDown"
+like = "HumanNPC.AttackTick"
+args = []
+cap = 400
+
+[[probe]]
+fn = "AttackEntity.ServerUse"
+overrides = true
+
+[[probe]]
+fn = "BaseProjectile.ServerReload"
+
+[[probe]]
+fn = "FlameThrower.ServerReload"
+
+[[probe]]
+fn = "HumanNPC.GetAmmoFraction"
+ret = true
+
+[[probe]]
+fn = "NPCPlayer.IsReloading"
+ret = true
+
+[[probe]]
+fn = "NPCPlayer.AttemptReload"
+rng = true
+state = ["GetAttackEntity()", "GetAttackEntity().primaryMagazine.contents", "GetAttackEntity().primaryMagazine.capacity",
+  "GetAttackEntity().ammo", "GetAttackEntity().maxAmmo"]
+
+[[probe]]
+fn = "NPCPlayer.AmmoFractionRemaining"
+overrides = true
+ret = true
+
+[[probe]]
+fn = "HumanNPC.SetDucked"
+
+[[probe]]
+fn = "BasePlayer.Server_StartGesture"
+
+[[probe]]
+fn = "BasePlayer.Server_CancelGesture"
+
+[[probe]]
+fn = "BasePlayer.SetPlayerFlag"
+
+[[probe]]
+fn = "HumanNPC.GetInformationZone"
+ret = true
+
+[[probe]]
+fn = "HumanNPC.FindHealingItem"
+ret = true
+
+[[probe]]
+fn = "HumanNPC.UseHealingItem"
+rng = true
+
+[[probe]]
+fn = "BaseNavigator.SetDestination"
+ret = true
+rng = true
+args = ["pos", "speed", "speedFraction", "updateInterval", "navmeshSampleDistance"]
+state = ["lastSetDestinationTime", "paused", "currentSpeedFraction", "Destination", "CurrentNavigationType",
+  "LastUsedNavigationType", "stuckTimer", "stuckCheckPosition", "CanUseNavMesh", "CanUseBaseNav", "CanUseAStar",
+  "CanUseCustomNav", "StoppingDistance", "FastSpeedFraction", "NormalSpeedFraction", "SlowSpeedFraction",
+  "SlowestSpeedFraction", "SpeedBasedAvoidancePriority", "StuckOffNavmesh", "transform.position",
+  "Agent.enabled", "Agent.isStopped", "Agent.avoidancePriority", "Agent.npcDoorsWillOpen",
+  "path.status"]
+statics = ["ConVar.AI.move", "ConVar.AI.navthink", "ConVar.AI.useUnityNavmesh", "Rust.Ai.AiManager.nav_disable",
+  "ConVar.AI.setdestinationsamplenavmesh", "ConVar.AI.usecalculatepath", "ConVar.AI.usesetdestinationfallback"]
+clock = true
+cap = 400
+
+[[probe]]
+fn = "BaseNavigator.Stop"
+like = "BaseNavigator.SetDestination"
+cap = 400
+
+[[probe]]
+fn = "BaseNavigator.SetNavMeshEnabled"
+args = ["flag"]
+
+[[probe]]
+fn = "BaseNavigator.PlaceOnNavMesh"
+ret = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.get_isOnNavMesh"
+ret = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.SamplePosition"
+args = ["positionWS", "maxDistance"]
+ret = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshHelpers.CalculatePath"
+args = ["sourcePositionWS", "targetPositionWS", "allowNpcDoors"]
+ret = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.SetPath"
+ret = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.SetDestination"
+ret = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.Warp"
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.TryEnableInternalUnityAgent"
+
+[[probe]]
+fn = "BaseNavigator.get_Moving"
+ret = true
+
+[[probe]]
+fn = "BaseNavigator.SetCurrentSpeed"
+
+[[probe]]
+fn = "BaseNavigator.SetFacingDirectionEntity"
+
+[[probe]]
+fn = "BaseNavigator.SetFacingDirectionOverride"
+
+[[probe]]
+fn = "BaseNavigator.ClearFacingDirectionOverride"
+
+[[probe]]
+fn = "BaseNavigator.SetBrakingEnabled"
+
+[[probe]]
+fn = "BaseNavigator.get_Path"
+ret = true
+
+[[probe]]
+fn = "BasePathFinder.GetRandomPositionAround"
+overrides = true
+ret = true
+rng = true
+
+# crates/rsf-npc zone.rs / roam_point.rs: the zone's points with their user and parent-active bit,
+# and its AIInformationGrid cells (each a HashSet in insertion order). HumanPathFinder reads the
+# zone off its npc (GetInformationZone may refresh the cache mid-call: post has it).
+[[probe]]
+fn = "BasePathFinder.GetBestRoamPoint"
+overrides = true
+ret = true
+rng = true
+state = ["npc.VirtualInfoZone", "npc.cachedInfoZone", "npc.cachedInfoZone.movePointArray.*",
+  "npc.cachedInfoZone.movePointArray.*.currentUser", "npc.cachedInfoZone.movePointArray.*.transform.parent.gameObject.activeSelf",
+  "npc.cachedInfoZone.grid.CellSize", "npc.cachedInfoZone.grid.xCellCount", "npc.cachedInfoZone.grid.zCellCount",
+  "npc.cachedInfoZone.grid.origin", "npc.cachedInfoZone.grid.Cells.*.MovePoints.Items"]
+statics = ["ConVar.AI.usegrid", "WaterSystem.OceanLevel"]
+cap = 40
+
+[[probe]]
+fn = "AIInformationZone.GetForPoint"
+ret = true
+
+[[probe]]
+fn = "AIInformationZone.GetBestMovePointNear"
+ret = true
+rng = true
+state = ["transform.position", "movePointArray.*", "movePointArray.*.currentUser",
+  "movePointArray.*.transform.parent.gameObject.activeSelf", "grid.CellSize", "grid.xCellCount", "grid.zCellCount",
+  "grid.origin", "grid.Cells.*.MovePoints.Items"]
+statics = ["ConVar.AI.usegrid", "WaterSystem.OceanLevel", "AIInformationZone.UseSimpleLOSCheck"]
+cap = 40
+
+[[probe]]
+fn = "AIInformationZone.GetBestCoverPoint"
+ret = true
+rng = true
+state = ["transform.position", "coverPointArray.*", "coverPointArray.*.currentUser", "coverPointArray.*.transform.forward",
+  "coverPointArray.*.coverDot", "grid.CellSize", "grid.xCellCount", "grid.zCellCount", "grid.origin",
+  "grid.Cells.*.CoverPoints.Items", "isDirty", "UseCalculatedCoverDistances"]
+statics = ["ConVar.AI.usegrid"]
+cap = 40
+
+[[probe]]
+fn = "AIInformationZone.GetNearestPath"
+ret = true
+
+[[probe]]
+fn = "AIPoint.SetUsedBy"
+
+[[probe]]
+fn = "AIPoint.ClearIfUsedBy"
+
+[[probe]]
+fn = "AIMovePointPath.FindNearestPointIndex"
+ret = true
+
+[[probe]]
+fn = "AIMovePointPath.FindNearestPoint"
+ret = true
+
+[[probe]]
+fn = "AIMovePointPath.GetNextPointIndex"
+ret = true
+
+[[probe]]
+fn = "AIMovePointPath.GetPointAtIndex"
+ret = true
+
+[[probe]]
+fn = "AIMovePoint.HasLookAtPoints"
+ret = true
+
+[[probe]]
+fn = "AIMovePoint.GetRandomLookAtPoint"
+ret = true
+rng = true
+
+[[probe]]
+fn = "BaseNetworkable.Kill"

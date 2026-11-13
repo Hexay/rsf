@@ -171,6 +171,11 @@ namespace Rsf.Tap
                     return;
                 case Enum e: sb.Append(Convert.ToInt64(e, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture)); return;
                 case ulong u: sb.Append(u.ToString(CultureInfo.InvariantCulture)); return;
+                // Gen1 AI scene objects (no net id): identity + what the brain reads off them.
+                case AIMovePoint mp: AiPoint(sb, mp, mp.radius, mp.WaitTime); return;
+                case AIPoint p: AiPoint(sb, p, 0f, 0f); return;
+                case AIInformationZone z: AiPoint(sb, z, 0f, 0f); return;
+                case AIMovePointPath path: AiPoint(sb, path, 0f, 0f); return;
                 case IConvertible c when o.GetType().IsPrimitive:
                     sb.Append(c.ToInt64(CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture)); return;
                 case System.Collections.IDictionary d:
@@ -203,6 +208,17 @@ namespace Rsf.Tap
                     else sb.Append("null");
                     return;
             }
+        }
+
+        private static void AiPoint(StringBuilder sb, Component c, float radius, float wait)
+        {
+            sb.Append("{\"iid\":").Append(c.GetInstanceID().ToString(CultureInfo.InvariantCulture)).Append(",\"pos\":");
+            Append(sb, c.transform.position);
+            sb.Append(",\"r\":");
+            Bits(sb, radius);
+            sb.Append(",\"wait\":");
+            Bits(sb, wait);
+            sb.Append('}');
         }
 
         private static void Bits(StringBuilder sb, float f) =>

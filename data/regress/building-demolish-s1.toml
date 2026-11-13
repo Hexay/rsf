@@ -23,7 +23,7 @@ console = false
 "window.sav" = "02f8c4be1c123df44240db31021f0125ae04e7c0353c00c55f88b3520b8023c7"
 
 [expect]
-max_differ = 188
+max_differ = 186
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
@@ -237,6 +237,8 @@ absent = [
     "rpc sv_requestfile missing effect decal_bullet_flesh_exit_01 @ waterbucket.entity: -",
     "rpc removeselfauthorize missing rpc client_receiveaimdir @ industrial_autoturret_deployed: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: AttackHelicopter.RPC_SetRocketAmmoType: IsVisible(#.#)",
+    "rpc sendfilling missing update @ waterpistol.entity: torpedoStoragePrefab loot RPC: vehicle refused",
+    "rpc stopfiring missing update @ waterpistol.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy spray.decal @ -: bite # → #: target not spawned",
@@ -366,7 +368,6 @@ causes = [
     "rpc rpc_wantsmount missing destroy door.hinged.industrial_a_c @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ 1module_cockpit_with_engine: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sendfilling missing destroy submarineduo.entity @ waterbucket.entity: -",
-    "rpc sendfilling missing update @ waterpistol.entity: torpedoStoragePrefab loot RPC: vehicle refused",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: RPC_SetRocketAmmoType: attribute guard",
     "rpc server_createclan missing destroy @ clan_manager: MoveItem: no container #",
     "rpc server_createrole missing rpc updateditemcontainer @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/drumkit/drumkit.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -390,7 +391,6 @@ causes = [
     "rpc setwantson missing rpc updateditemcontainer @ spookyspeaker: -",
     "rpc setwantson missing update @ spookyspeaker: bite # → #: target not spawned",
     "rpc startdurationplace missing effect decal_bullet_flesh_exit_01 @ wallpaper.tool.entity: -",
-    "rpc stopfiring missing update @ waterpistol.entity: -",
     "rpc sv_openstorage extra rpc updateditemcontainer @ drone.deployed: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
     "rpc sv_requestfile extra rpc client_domugshot @ anchor.deployed: -",
     "rpc sv_requestfile extra rpc updateditemcontainer @ waterpistol.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",

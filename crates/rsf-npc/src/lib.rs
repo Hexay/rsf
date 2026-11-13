@@ -1,0 +1,34 @@
+//! Vanilla's Gen1 AI decision layer for player-type NPCs (`BaseAIBrain` with `UseAIDesign`:
+//! scientists, scarecrows, tunnel/underwater dwellers, bandit guards), engine-free. The design
+//! (`cfg/ai/<name>` protobuf) drives state changes through `AIEvents`; the host answers clock,
+//! Random, entity facts, senses and attack queries through [`host::Host`]. Checked against
+//! trace-oracle vectors (docs/server/AI.md § Gen1 NPC brains).
+
+pub mod agent_host;
+pub mod base_states;
+pub mod brain;
+pub mod design;
+pub mod draws;
+pub mod event;
+mod event_input;
+pub mod events;
+pub mod host;
+pub mod math;
+pub mod memory;
+pub mod nav;
+pub mod navigator;
+pub mod path_finder;
+pub mod prefab;
+pub mod reload;
+pub mod roam_point;
+pub mod scarecrow;
+pub mod scientist;
+pub mod sense_memory;
+pub mod sense_query;
+pub mod senses;
+mod scientist_move;
+pub mod thrown;
+pub mod vector;
+pub mod weapons;
+pub mod zone;
+pub mod zone_grid;

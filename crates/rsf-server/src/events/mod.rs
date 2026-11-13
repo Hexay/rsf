@@ -1,8 +1,9 @@
 //! Scheduled events (docs/server/EVENTS.md): the world's `EventSchedule`s (`schedule`) and the
 //! airdrop — `CargoPlane` (`cargo_plane`), its `SupplyDrop` (`supply_drop`) and the
 //! `SupplySignal` that calls one (`supply_signal`); the patrol heli (`heli`), the cargo ship
-//! (`cargo`), the CH47 (`ch47`).
+//! (`cargo`), the CH47 (`ch47`), the road Bradley (`bradley`).
 
+pub mod bradley;
 pub mod cargo;
 pub mod cargo_plane;
 pub mod ch47;
@@ -10,6 +11,7 @@ pub mod data;
 pub mod dump;
 pub mod fall;
 pub mod schedule;
+pub mod smoke_grenade;
 pub mod supply_drop;
 pub mod supply_signal;
 pub mod heli;
@@ -24,7 +26,7 @@ use crate::truth::Prefabs;
 pub const PORTED: [&str; 4] = ["CargoPlane", "PatrolHelicopter", "CargoShip", "CH47HelicopterAIController"];
 
 /// Entity types whose raw prefab fields truth keeps for this module (`PrefabInfo::io`).
-pub const RAW_FIELD_TYPES: [&str; 6] = ["CargoPlane", "SupplySignal", "PatrolHelicopter", "CH47HelicopterAIController", "WaterWheelMountable", "CCTV_RC"];
+pub const RAW_FIELD_TYPES: [&str; 7] = ["CargoPlane", "SupplySignal", "PatrolHelicopter", "CH47HelicopterAIController", "BradleyAPC", "WaterWheelMountable", "CCTV_RC"];
 
 /// The module's delayed calls (`entity::invoke::Invoke::Event`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -41,6 +43,7 @@ pub enum Timer {
     HeliClearFlares,
     Cargo(cargo::Timer),
     Ch47(ch47::Timer),
+    Bradley(bradley::Timer),
 }
 
 /// Startup: truth events.json's schedules (none without the file).
@@ -57,6 +60,7 @@ pub fn install(world: &mut World) {
     heli::install(world);
     cargo::install(world);
     ch47::install(world);
+    bradley::install(world);
     world.insert_resource(data);
 }
 
@@ -67,6 +71,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     heli::server_init(world, e);
     cargo::server_init(world, e);
     ch47::server_init(world, e);
+    bradley::server_init(world, e);
 }
 
 /// `TriggeredEventSpawn` (the `TriggeredEventPrefab`'s message before `Spawn`).
@@ -76,12 +81,13 @@ pub fn triggered_event_spawn(world: &mut World, e: Entity) {
 }
 
 /// Each frame before `Update` (Unity's `FixedUpdate`): the falling crates, the heli's impact
-/// check, the cargo ship, the CH47s.
+/// check, the cargo ship, the CH47s, the Bradleys.
 pub fn fixed_update(world: &mut World) {
     fall::fixed_update(world);
     heli::fixed_update(world);
     cargo::fixed_update(world);
     ch47::fixed_update(world);
+    bradley::fixed_update(world);
 }
 
 /// Each frame (Unity `Update`, after `ServerMgr.Update`): the schedules, the planes.
@@ -100,6 +106,7 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::HeliClearFlares => heli::clear_flares(world, e),
         Timer::Cargo(t) => cargo::run_timer(world, e, t),
         Timer::Ch47(t) => ch47::run_timer(world, e, t),
+        Timer::Bradley(t) => bradley::run_timer(world, e, t),
     }
 }
 

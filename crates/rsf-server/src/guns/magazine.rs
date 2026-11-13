@@ -74,8 +74,8 @@ pub fn server_init(world: &mut World, weapon: Entity) {
     ));
 }
 
-/// port: Item.Save's `ammoCount` — `contents + 1` for a gun's held entity, a flamethrower's
-/// `ammo + 1`, 0 otherwise.
+/// port: Item.Save's `ammoCount` — `contents + 1` for a gun's held entity, a chainsaw's or
+/// flamethrower's `ammo + 1`, 0 otherwise.
 #[crate::probe::hit]
 pub fn item_ammo_count(world: &World, held: u64) -> i32 {
     let Some(&e) = world.resource::<NetIndex>().0.get(&NetId(held)) else {
@@ -84,6 +84,7 @@ pub fn item_ammo_count(world: &World, held: u64) -> i32 {
     world
         .get::<Magazine>(e)
         .map(|m| m.contents)
+        .or_else(|| crate::weapons::chainsaw::ammo(world, e))
         .or_else(|| crate::weapons::flamethrower::ammo(world, e))
         .map_or(0, |n| n + 1)
 }

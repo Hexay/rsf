@@ -25,7 +25,7 @@ max_differ = 55
 max_unmapped = 6
 max_kicked = 17
 max_unequal_probes = 0
-max_state_diffs = 697
+max_state_diffs = 696
 absent = [
     "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
     "ConsoleCommand extra destroy lr300.entity @ -: -",
@@ -137,6 +137,7 @@ absent = [
     "rpc itemcmd missing spawn torch.entity @ -: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc server_setattacking missing destroy @ chainsaw.entity: Chainsaw.Server_SetAttacking: IsActiveItem",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -181,7 +182,7 @@ causes = [
     "rpc server_getclanmetadata missing rpc signalfromserverex @ clan_manager: -",
     "rpc server_invite extra rpc client_clearteam @ clan_manager: ClanManager.Server_Invite: CallsPerSecond(#)",
     "rpc server_playnote missing rpc signalfromserverex @ piano.deployed: StaticInstrument.Server_PlayNote: FromMounted",
-    "rpc server_setattacking missing destroy @ chainsaw.entity: Chainsaw.Server_SetAttacking: IsActiveItem",
+    "rpc server_setattacking missing destroy @ chainsaw.entity: Chainsaw: IsActiveItem failed",
     "rpc server_updatemarker extra rpc client_clearteam @ -: -",
     "rpc server_updateplayernote missing rpc client_recievelocalrelationships @ relationship_manager: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc setshellfuselength extra rpc client_recievelocalrelationships @ generic_deploy: -",

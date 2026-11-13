@@ -1,0 +1,56 @@
+# Gen1 NPC combat coverage (docs/server/AI.md § Gen1 NPC brains): as npc.txt, but awake bare
+# players spawn within SenseRange in front of the roaming scientists and next to the save's
+# tunnel dwellers (their stations carry AIInformationZones: Chase/TakeCover moves). Once the
+# NPCs kill a target, a farther one (beyond EngagementRange) drives Combat → Chase.
+16 ai.sleepwake false
+32 rsf.spawn s1 assets/rust.ai/agents/npcplayer/humannpc/scientist/scientistnpc_roam.prefab -50 -40
+32 rsf.spawn s2 assets/rust.ai/agents/npcplayer/humannpc/scientist/scientistnpc_roam.prefab -46 -44
+32 rsf.spawn s3 assets/rust.ai/agents/npcplayer/humannpc/scientist/scientistnpc_junkpile_pistol.prefab -56 -36
+32 rsf.spawn sc assets/prefabs/npc/scarecrow/scarecrow.prefab -60 -46
+96 rsf.spawn pl assets/prefabs/player/player.prefab -47 -36
+100 rsf.call pl EndSleeping
+96 rsf.spawnat t1 assets/prefabs/player/player.prefab 50.5 -43.4 97.7 0
+100 rsf.call t1 EndSleeping
+96 rsf.spawnat t2 assets/prefabs/player/player.prefab 142 -43.4 93 0
+100 rsf.call t2 EndSleeping
+1200 rsf.spawn p2 assets/prefabs/player/player.prefab -75 -62
+1204 rsf.call p2 EndSleeping
+1200 rsf.spawnat t3 assets/prefabs/player/player.prefab 80 -43.4 98 0
+1204 rsf.call t3 EndSleeping
+1600 rsf.call s2 Hurt 10 Bullet p2
+2400 rsf.spawnat t4 assets/prefabs/player/player.prefab 20 -43.4 100 0
+2404 rsf.call t4 EndSleeping
+# scarecrows: one with a target at arm's length, one with targets farther off (Chase, beancans)
+96 rsf.spawn p0 assets/prefabs/player/player.prefab -57 -44
+100 rsf.call p0 EndSleeping
+32 rsf.spawn sd assets/prefabs/npc/scarecrow/scarecrow.prefab 30 -60
+200 rsf.spawn p5 assets/prefabs/player/player.prefab 38 -52
+204 rsf.call p5 EndSleeping
+1400 rsf.spawn p6 assets/prefabs/player/player.prefab 18 -70
+1404 rsf.call p6 EndSleeping
+# more far targets for Combat → Chase
+1800 rsf.spawnat t5 assets/prefabs/player/player.prefab 100 -43.4 100 0
+1804 rsf.call t5 EndSleeping
+2800 rsf.spawnat t6 assets/prefabs/player/player.prefab 125 -43.4 108 0
+2804 rsf.call t6 EndSleeping
+3400 rsf.spawn p7 assets/prefabs/player/player.prefab -80 -20
+3404 rsf.call p7 EndSleeping
+4000 rsf.spawnat t7 assets/prefabs/player/player.prefab 60 -43.4 98 0
+4004 rsf.call t7 EndSleeping
+# scarecrow Attack, then its Timer(60) → Flee: a target 1 m in front that does not die (raw _health)
+32 rsf.spawn sa assets/prefabs/npc/scarecrow/scarecrow.prefab 34 -80
+96 rsf.spawn p8 assets/prefabs/player/player.prefab 34 -79
+100 rsf.call p8 EndSleeping
+104 rsf.set p8 _health 1000000
+# NPC world check dumps (rsf.dumpnpc; tests/npc_world.rs)
+40 rsf.dumpnpc
+120 rsf.dumpnpc
+300 rsf.dumpnpc
+600 rsf.dumpnpc
+1000 rsf.dumpnpc
+1500 rsf.dumpnpc
+2000 rsf.dumpnpc
+2600 rsf.dumpnpc
+3200 rsf.dumpnpc
+4000 rsf.dumpnpc
+4700 rsf.dumpnpc

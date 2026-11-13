@@ -89,7 +89,7 @@ fn self_decay(world: &mut World, e: Entity, frac: f32) {
 /// BaseSubmarine.SubmarineDecay): `IsOutside` (recorded) or never, and past 12 m of water the deep
 /// rate. Depth = ocean over terrain where `GetWaterInfo` is valid (no waves, rivers or lakes).
 #[crate::probe::hit]
-fn water_vehicle_decay(world: &mut World, e: Entity, outside: bool) {
+pub(crate) fn water_vehicle_decay(world: &mut World, e: Entity, outside: bool) {
     let mut minutes = if outside { BOAT_OUTSIDE_MINUTES } else { f32::INFINITY };
     let p = crate::entity::bounds::position(world, e).unwrap_or_default();
     let depth = if crate::liquid::water::test(world, p) { (-world.resource::<crate::world::WorldInfo>().height.height(p.x, p.z)).max(0.0) } else { 0.0 };

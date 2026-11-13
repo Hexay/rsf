@@ -8,6 +8,7 @@ mod mannequin;
 mod oracle;
 mod ovens;
 mod ovens_env;
+mod quarry;
 mod racks;
 mod racks_env;
 mod shopfront;
@@ -34,6 +35,7 @@ impl Port for DeployPort {
             .or_else(|| ovens::run(v, probed))
             .or_else(|| traps::run(v, probed))
             .or_else(|| mailbox::run(v, probed))
+            .or_else(|| quarry::run(v, probed))
     }
 
     fn ignored(&self, _ty: &str, field: &str) -> bool {

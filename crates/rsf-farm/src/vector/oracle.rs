@@ -72,9 +72,9 @@ impl Env for Oracle<'_> {
         }
     }
 
-    /// Replays the DroppedItem's recorded `WaterLevel.Test`s (for an entity outside the graph) and
-    /// syncs Random to vanilla's exit state, ≤ 64 draws ahead (no farming draw follows a drop).
-    fn dropped(&mut self, rng: &mut UnityRandom, mut trace: Option<&mut Trace>) {
+    /// Replays the DroppedItem's recorded `WaterLevel.Test`s (for an entity outside the graph). A
+    /// drop draws nothing from the global Random (every PickFruit vector's draw count is its coins').
+    fn dropped(&mut self, _rng: &mut UnityRandom, mut trace: Option<&mut Trace>) {
         const TEST: &str = "WaterLevel.Test";
         let n = self.used.entry(TEST).or_default();
         while let Some(c) = self.v.calls.iter().filter(|c| c.f == TEST).nth(*n) {
@@ -88,15 +88,6 @@ impl Env for Oracle<'_> {
                 t.exit(c.ret.clone());
             }
             *n += 1;
-        }
-        let Some(want) = self.v.post.rng.map(|s| s.map(|x| x as u32)) else { return };
-        let mut r = *rng;
-        for _ in 0..=64 {
-            if r.s == want {
-                *rng = r;
-                return;
-            }
-            r.next_u32();
         }
     }
 }

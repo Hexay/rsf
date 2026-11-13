@@ -33,6 +33,8 @@ pub struct ConsumeDef {
     pub amount_to_consume: i32,
     pub condition_fraction_to_lose: f32,
     pub effects: Vec<ConsumableEffect>,
+    /// `ItemModConsumable.modifiers` (teas).
+    pub modifiers: Vec<super::modifier_defs::ModifierDef>,
 }
 
 fn f(v: &Value, k: &str) -> f32 {
@@ -94,6 +96,7 @@ pub fn parse(comps: &[Map<String, Value>]) -> Option<ConsumeDef> {
             .unwrap_or(1) as i32,
         condition_fraction_to_lose: f(&consumable, "conditionFractionToLose"),
         effects: effects_of(&consumable),
+        modifiers: super::modifier_defs::parse_defs(consumable.get("modifiers")),
     })
 }
 

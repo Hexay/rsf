@@ -23,11 +23,11 @@ console = false
 "window.sav" = "8dc72c8417edc6194987bd5634424a27e8e56190bd20dff3bde5b2de84514b75"
 
 [expect]
-max_differ = 115
+max_differ = 113
 max_unmapped = 0
 max_kicked = 1
 max_unequal_probes = 0
-max_state_diffs = 286
+max_state_diffs = 285
 absent = [
     "ConsoleCommand missing destroy 50cal.single.entity @ -: -",
     "rpc broadcastsignalfromclient missing destroy 50cal.single.entity @ chippyarcademachine: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -36,6 +36,8 @@ absent = [
     "ConsoleCommand missing spawn attackhelicopter.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_cancelinvitation missing destroy circle_balloon.deployed @ clan_manager: -",
     "rpc server_requesttrees missing destroy door.double.hinged.bardoors @ tree_manager: -",
+    "rpc broadcastsignalfromclient missing update @ watergun.entity: -",
+    "rpc stopfiring missing update @ watergun.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: DoDemolish rejected: CanDemolish",
@@ -80,7 +82,6 @@ causes = [
     "rpc broadcastsignalfromclient missing destroy weaponrack_single1.deployed @ building_planner.entity: -",
     "rpc broadcastsignalfromclient missing rpc signalfromserverex @ instant_camera.entity: -",
     "rpc broadcastsignalfromclient missing spawn waterpurifier.deployed @ handcuffs.entity: -",
-    "rpc broadcastsignalfromclient missing update @ watergun.entity: -",
     "rpc clentitythrow missing destroy counter @ flashlight.entity: AntiHack ProjectileHack: Not throwable (flashlight.entity)",
     "rpc clentitythrow missing destroy spraylinedecal @ handcuffs.entity: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
     "rpc dodemolish missing rpc client_setjustattacked @ jukebox.deployed: DoDemolish rejected: CanDemolish",
@@ -122,7 +123,6 @@ causes = [
     "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: -",
     "rpc serverrequestemojidata missing destroy electric.digitalclock.deployed @ player: -",
     "rpc startfiring missing destroy smartalarm @ watergun.entity: -",
-    "rpc stopfiring missing update @ watergun.entity: -",
     "rpc sv_descend missing console chat.add @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_drink missing destroy vineswingmountable @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
     "rpc sv_requestfile extra rpc updateditemcontainer @ easter_basket.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

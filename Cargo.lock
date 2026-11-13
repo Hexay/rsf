@@ -5026,6 +5026,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "rsf-npc"
+version = "0.1.0"
+dependencies = [
+ "rsf-ai",
+ "rsf-proto",
+ "rsf-vectors",
+ "serde_json",
+]
+
+[[package]]
 name = "rsf-physics"
 version = "0.1.0"
 dependencies = [
@@ -5097,6 +5107,7 @@ dependencies = [
  "rsf-map",
  "rsf-nav",
  "rsf-net",
+ "rsf-npc",
  "rsf-physics",
  "rsf-physx",
  "rsf-plugins",

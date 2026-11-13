@@ -1,0 +1,111 @@
+//! `SenseHost` for [`Live`]: the player and brain grids, candidates' facts, the owner's eyes and
+//! sight (game physics LOS). Gaps: no safe zones, noise, hostility timers.
+
+use bevy_ecs::prelude::*;
+use rsf_ai::math::{V3, distance};
+use rsf_npc::senses::{Facts, SenseHost};
+
+use super::Live;
+use super::host::{pv, v};
+use crate::entity::player::{Player, model_flags};
+use crate::entity::{Networkable, Transform, bounds};
+
+/// `IsPlayerVisibleToUs`'s mask.
+const LOS_MASK: i32 = 0x48A1_2001;
+/// The server tree's grid (`Spatial.Grid`, 32 m cells over 8096 m).
+const CELL: f32 = 32.0;
+const GRID_WORLD: f32 = 8096.0;
+
+fn cell(x: f32) -> i32 {
+    (((x + GRID_WORLD * 0.5) / CELL) as i32).clamp(0, (GRID_WORLD / CELL + 0.5) as i32 - 1)
+}
+
+impl Live<'_> {
+    pub(super) fn eyes(&self) -> V3 {
+        pv(bounds::eyes_position(self.w, self.e))
+    }
+
+    pub(super) fn body_forward(&self) -> V3 {
+        pv(crate::combat::player::body_forward(self.w, self.e))
+    }
+
+    /// Players or brains within `range` of `p`, in grid order (cell x, cell z; net id within a
+    /// cell, vanilla's is HashSet order).
+    fn in_sphere(&mut self, p: V3, range: f32, brains: bool) -> Vec<u64> {
+        let mut q = self.w.query::<(Entity, &Networkable, &Transform)>();
+        let w = &*self.w;
+        let mut out: Vec<(i32, i32, u64)> = q
+            .iter(w)
+            .filter(|(e, ..)| if brains { crate::npc::is(w, *e) || crate::animal::is(w, *e) } else { w.get::<Player>(*e).is_some() })
+            .filter(|(_, _, t)| distance(v(t.position), p) <= range)
+            .map(|(_, n, t)| (cell(t.position.x), cell(t.position.z), n.id.0))
+            .collect();
+        out.sort_unstable();
+        out.into_iter().map(|k| k.2).collect()
+    }
+
+    /// Eyes to the target's eyes (a player) or centre, unoccluded.
+    pub(super) fn sees(&self, id: u64) -> bool {
+        let Some(t) = self.ent(id) else { return false };
+        let to = if self.is_player_like(t) { bounds::eyes_position(self.w, t) } else { bounds::center_point(self.w, t) };
+        !self.trace_hits(self.eyes(), pv(to), LOS_MASK)
+    }
+}
+
+impl SenseHost for Live<'_> {
+    fn time(&self) -> f32 {
+        self.now()
+    }
+    fn realtime(&self) -> f32 {
+        self.rt()
+    }
+    fn owner_pos(&mut self) -> V3 {
+        self.me()
+    }
+    fn owner_forward(&mut self) -> V3 {
+        self.body_forward()
+    }
+    fn facts(&mut self, id: u64) -> Option<Facts> {
+        let e = self.ent(id)?;
+        let w = &*self.w;
+        let pos = v(w.get::<Transform>(e)?.position);
+        let prefab_id = w.get::<Networkable>(e).map_or(0, |n| n.prefab_id);
+        let (health, _, dead) = self.health_of(e);
+        let npc_player = crate::npc::is(w, e);
+        let animal = crate::animal::is(w, e);
+        let player = w.get::<Player>(e);
+        Some(Facts {
+            pos,
+            health,
+            prefab_id,
+            transfer_protected: false,
+            player: player.is_some() || npc_player,
+            npc: npc_player || animal,
+            pet: false,
+            scarecrow: crate::npc::is_scarecrow(w, e),
+            base_npc: animal,
+            combat: player.is_some() || w.get::<crate::combat::hurt::Combat>(e).is_some(),
+            dead,
+            in_tutorial: false,
+            ducked: player.is_some_and(|p| p.model_state.flags & model_flags::DUCKED != 0),
+        })
+    }
+    fn players_in_sphere(&mut self, pos: V3, range: f32) -> Vec<u64> {
+        self.in_sphere(pos, range, false)
+    }
+    fn brains_in_sphere(&mut self, pos: V3, range: f32) -> Vec<u64> {
+        self.in_sphere(pos, range, true)
+    }
+    fn in_safe_zone(&mut self, _id: u64) -> bool {
+        false
+    }
+    fn last_noise(&mut self, id: u64) -> (f32, V3) {
+        (f32::NEG_INFINITY, self.pos_of(id).unwrap_or_default())
+    }
+    fn is_hostile(&mut self, _id: u64) -> bool {
+        false
+    }
+    fn can_see(&mut self, id: u64) -> bool {
+        self.sees(id)
+    }
+}

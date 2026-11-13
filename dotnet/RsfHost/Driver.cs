@@ -21,6 +21,7 @@ static class Driver
         HookSync.Init(hooks);
         ConfigureStandin(info);
         WorldSync.Boot();
+        NetServer.Install(info);
         StartOxide();
         Host.Info($"Oxide {OxideMod.Version} on .NET {Environment.Version}: {Interface.Oxide.RootPluginManager.GetPlugins().Count()} plugins");
     }
@@ -37,6 +38,7 @@ static class Driver
             if (key == "rsf.savefile") Rsf.Standin.Bridge.SaveFileName = value;
             else if (key == "rsf.build") Rsf.Standin.Bridge.BuildNumber = value;
             else if (key == "rsf.truth") TruthData.Load(value);
+            else if (key == "rsf.community") continue;
             else SetConvar(key, value);
         }
     }

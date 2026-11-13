@@ -1,0 +1,12 @@
+# BradleyAPC targeting and guns (docs/server/BRADLEY.md): b1 as data/scenarios/bradley.txt drives east
+# along Road 0; p1 and p3 (bots, p1 with an AK) wait 15 m north of the road it passes: the target
+# list and its sort, visibility, the main gun (coax and cannon shells) on the first target and the
+# top turret on the second, until both die.
+# Capture: SYSTEM=bradley-guns OUT=out/events11/guns2 FRAMES=1600 VEC_OUT=out/events11/guns2/vectors RSF_DET_RANDLOG=1 RSF_DET_INVOKES=0-1600 TAP_BIN=out/tap-bin/events11 SERVER_DIR=/srv/agents/work/rust-builds/26139947-events11 PORT=29480 PROBES=data/vector-probes/bradley.toml tools/locked.sh vanilla sh tools/vectors-run.sh
+1 weather.ocean_scale 0
+32 bradleyapc.spawnroadbradley -1.3,18.5,-125.5 1,0,0
+33 rsf.tag b1 BradleyAPC
+40 rsf.spawn p1 assets/prefabs/player/player.prefab 70 -120
+41 rsf.give p1 rifle.ak 1
+42 rsf.spawn p3 assets/prefabs/player/player.prefab 78 -118
+33-1590/8 rsf.dumpev

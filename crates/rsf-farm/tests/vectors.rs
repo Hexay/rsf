@@ -12,8 +12,14 @@ use rsf_farm::vector::{FarmPort, oracle};
 fn vectors() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let plants = root.join("out/truth/26139947/plants.json");
+    let components = std::fs::read_to_string(root.join("out/truth/26139947/components.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok());
     let plants = match Plants::load(&plants) {
-        Ok(p) => Arc::new(p),
+        Ok(mut p) => {
+            p.add_dispensers(components.as_ref().expect("truth components.json"));
+            Arc::new(p)
+        }
         Err(e) => {
             println!("skipped: {e} (run `task truth` for build 26139947)");
             return;

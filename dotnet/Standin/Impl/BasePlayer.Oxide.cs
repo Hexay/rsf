@@ -22,8 +22,10 @@ public partial class BasePlayer
     public Network.Connection Connection => net?.connection;
     public Network.Networkable net { get; set; }
     public bool IsSleeping() => !rsfConnected;
-    // TODO: CUI and entity snapshots once entities have proxies.
-    public void SendEntitySnapshot(BaseNetworkable ent) { }
+    public void SendEntitySnapshot(BaseNetworkable ent)
+    {
+        if (ent?.net != null) Bridge.SendSnapshot(userID, ent.net.ID.Value);
+    }
     public void ChatMessage(string msg) => Bridge.Chat(userID, msg);
     public void SendConsoleCommand(string command, params object[] obj) => Bridge.ClientCommand(userID, ConsoleSystem.BuildCommand(command, obj));
     public void Kick(string reason, bool reserveSlot = true) => Bridge.RunConsole(ConsoleSystem.BuildCommand("kick", UserIDString, reason));

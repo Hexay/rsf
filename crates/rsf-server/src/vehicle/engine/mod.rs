@@ -11,6 +11,7 @@ mod env;
 mod env_helpers;
 mod ground;
 mod human;
+pub mod kayak;
 mod net;
 pub mod rockets;
 pub mod scenario;
@@ -67,6 +68,11 @@ pub fn server_init(world: &mut World, e: Entity) {
         Kind::Train
     } else if info.is("DiverPropulsionVehicle") {
         Kind::Dpv
+    } else if info.is("Kayak") {
+        // Kayak.ServerInit: `timeSinceLastUsed = 0`
+        let kayak = rsf_vehicle::kayak::Kayak { last_used: crate::determinism::start::time(world), ..Default::default() };
+        world.entity_mut(e).insert(Engine(Vehicle { id: net.id.0, kind: Kind::Kayak, kayak, ..Default::default() }));
+        return kayak::server_init(world, e);
     } else {
         return;
     };
@@ -217,6 +223,7 @@ pub fn fixed_update(world: &mut World) {
                 Kind::Balloon => return rsf_vehicle::boat::balloon_fixed_update(env, v),
                 Kind::Submarine => return rsf_vehicle::sub::fixed_update(env, v),
                 Kind::Dpv => return rsf_vehicle::dpv::fixed_update(env, v),
+                Kind::Kayak => return rsf_vehicle::kayak::fixed_update(env, v),
                 Kind::Train => {
                     rsf_vehicle::train::fixed_update(env, v);
                     return rsf_vehicle::complete_train::reset_update_tick(v);
