@@ -48,7 +48,8 @@ this file.
 
 ## Gate state
 
-See the last commit message / report.
+`tools/fixgate.sh` green at 72a97d5a (out/gate/rf-io6-20261113-105628): regress 165/165.
+rsf-deploy is outside the gate's package list: `cargo clippy/test -p rsf-deploy` by hand.
 
 ## Install at merge
 
