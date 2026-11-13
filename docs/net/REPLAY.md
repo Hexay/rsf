@@ -309,7 +309,11 @@ unchanged (the gate's).
   `PostServerLoad` hiding them (vanilla never reloaded), and sleepers' modifiers count as sent,
   except for the users in `modifiers_unsent_users` (`modifier_sends.rs`: vanilla sent
   `UpdateModifiers` within 1 s of their first FinishLoading, i.e. it booted since they last
-  played). A botfarm segment (`--segment`,
+  played). `enter_games_by_user` (`modifier_sends::enter_games`): each FinishLoading's send on
+  the pins' clock. Vanilla's join frame spends ~0.1 s of realtime on the snapshot before its
+  player update runs EnterGame, and `lastPlayerTick` counts from that realtime; ours enters at
+  once, so its next update (the modifiers' first send) went a period early, before the client's
+  first action (`entity::admission::enter_game_at`). A botfarm segment (`--segment`,
   docs/net/BOTFARM-RUN.md § Segments) is the same shape mid-window: `--from-mark seg-<n>-<k>
   --to-mark segend-<n>-<k+1> --save seg-<k>.sav --save-end seg-<k+1>.sav --save-mark
   segend-<n>-<k+1>`; the pins (draws included) are cut to the window, so no trimming is needed.

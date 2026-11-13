@@ -57,7 +57,8 @@ pub fn gather_players_to_update(world: &mut World) {
         if now < last + i {
             continue;
         }
-        let last = match segs.as_deref().and_then(|s| grid_after(world, s, now + i / 2.0)) {
+        let after = enter_game_at(world, e, now).map_or(now + i / 2.0, |r| r + i);
+        let last = match segs.as_deref().and_then(|s| grid_after(world, s, after)) {
             Some(next) => next - i,
             None => {
                 let mut l = last;
@@ -92,6 +93,23 @@ fn grid_after(world: &World, segs: &[[f64; 2]], t: f64) -> Option<f64> {
     let (period, base) = (2.0 * i, now - clock + phase - SEND_LAG);
     let k = ((t - base) / period).floor() + 1.0;
     Some(base + k * period)
+}
+
+/// When this admission enters `e` into the game: vanilla's pinned FinishLoading nearest `now`, sim
+/// seconds. Vanilla's join frame builds the snapshot before its update runs (~0.1 s of realtime,
+/// which `lastPlayerTick` counts from), ours at once; its next update is the first grid point
+/// past that realtime plus one interval.
+fn enter_game_at(world: &World, e: Entity, now: f64) -> Option<f64> {
+    let p = world.get::<Player>(e).filter(|p| p.has(flags::RECEIVING_SNAPSHOT))?;
+    let clock = crate::populate::pinned::clock(world)?;
+    let pins = world.get_resource::<crate::gather::pins::SpawnPins>()?;
+    let at = |t: f64| now - clock + t - SEND_LAG;
+    pins.notify
+        .enter_games_of(p.userid)
+        .iter()
+        .map(|&t| at(t))
+        .filter(|&t| t > now - 0.25 && t < now + 0.5)
+        .min_by(|a, b| (a - now).abs().total_cmp(&(b - now).abs()))
 }
 
 /// Tests: `e`'s next update runs on the next frame (as a new player's first one).
