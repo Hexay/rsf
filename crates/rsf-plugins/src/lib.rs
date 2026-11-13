@@ -6,6 +6,7 @@ mod altstack;
 pub mod hooks;
 mod hostfxr;
 mod outbox;
+mod reads;
 pub mod sites;
 mod world;
 
@@ -13,7 +14,8 @@ use std::path::{Path, PathBuf};
 
 pub use abi::{CommandCall, HookItem, SOURCE_CLIENT, SOURCE_RCON, SOURCE_SERVER};
 use abi::{BootConfig, HitAbi, HookAbi, InitFn, ManagedApi, Str, host_api};
-pub use outbox::{EntityWrite, Effects, ItemGive, Packet, WRITE_FLAGS, WRITE_HEALTH, WRITE_POSITION};
+pub use outbox::{EntityWrite, Effects, ItemGive, Packet, WRITE_FLAGS, WRITE_HEALTH, WRITE_METABOLISM, WRITE_POSITION};
+pub use reads::{ItemInfo, METABOLISM, Metabolism};
 use outbox::take_effects;
 pub use hooks::{Hook, subscribed};
 pub use sites::{Route, Site, patched};

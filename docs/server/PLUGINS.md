@@ -72,15 +72,23 @@ Proxies (`dotnet/Standin/Impl` + `dotnet/RsfHost`):
 - `UnityEngine.Time` is the server's sim clock since boot (`RsfClock`, set per frame);
   `realtimeSinceStartup` too, so replays stay deterministic. Coroutines honour `WaitForSeconds`,
   `WaitUntil`, `WaitWhile` (`Yields.cs`).
-- Player proxies and the player prefab template carry `PlayerMetabolism` and `PlayerInventory`
-  (three empty containers; not mirrored from the server yet). `ItemManager.bpList` and
+- Player proxies and the player prefab template carry `PlayerMetabolism` and `PlayerInventory`.
+  `RsfHost/PlayerSync.cs` fills them from the server once per managed call:
+  - Metabolism: 13 attributes as (value, min, max), in `rsf_plugins::METABOLISM` order
+    (`HostApi.metabolism`).
+  - Inventory: the main/belt/wear items as `ItemInfo` (`HostApi.inventory`). The containers are
+    rebuilt only when that list changed.
+  `Players.RefreshAll` re-reads every connected player at frame start. `ItemManager.bpList` and
   `ItemDefinition.Blueprint` come from truth blueprints.json.
+  `PersistantPlayerInfo` is not mirrored: the server has no per-player blueprint store yet.
+- `GameManifest.GUIDToObject` resolves through `GUIDToPath` to the prefab template (HumanNPC loads).
 - Write-back (`RsfHost/WriteBack.cs`): after every managed call, each entity proxy's position,
   flags (a player's PlayerFlags) and health are diffed against the server's last values; changes
   go out as `EntityWrite`s and apply through `plugins/writes.rs` (players: `BasePlayer.Teleport`;
-  flags: `SetFlag` per bit; health: the clamped setter). `BasePlayer.GiveItem` and
-  `PlayerInventory.GiveItem` queue `ItemGive`s (`give_split`, `note.inv`). Other field writes
-  (items, PersistantPlayerInfo, skins) stay in the proxy.
+  flags: `SetFlag` per bit; health: the clamped setter; metabolism values: `WRITE_METABOLISM`, which
+  marks it dirty). `BasePlayer.GiveItem` and `PlayerInventory.GiveItem` queue `ItemGive`s
+  (`give_split`, `note.inv`). Other field writes (item fields, PersistantPlayerInfo, skins) stay
+  in the proxy.
 
 Network and CUI (`RsfHost/NetServer.cs`, `plugins/net.rs`):
 - The stand-in's `Network.Net.sv` is `NetServer`: vanilla's own NetWrite/ClientRPC bodies build
@@ -151,6 +159,7 @@ reads (entities by net id, `TOD_Sky.Cycle`); a hook reached from inside a call i
 | BaseNetworkable.Kill start | `entity::kill::kill_mode` | `OnEntityKill`; non-null cancels |
 | BaseCombatEntity.Hurt start (non-players) | `combat::hurt::base_hurt` | `OnEntityTakeDamage` via `IOnBaseCombatEntityHurt`; non-null cancels, scaled damage is used |
 | BasePlayer.Hurt start | `combat::player::hurt` | `OnEntityTakeDamage` via `IOnBasePlayerHurt`; as above |
+| BasePlayer.OnHealthChanged start | `combat::state::set_any_health` (players, every setter path) | `OnPlayerHealthChange(player, old, new)`; non-null skips the life-story and metabolism updates |
 | BaseCombatEntity.Die (alive) | `combat::hurt::die` (initiator = `lastAttacker`), `combat::wounded::base_die` | `OnEntityDeath` |
 | BasePlayer.StartSleeping | `entity::respawn::start_sleeping`, `persist::sleeper::on_disconnected` | `OnPlayerSleep` |
 | BasePlayer.EndSleeping end | `entity::player::end_sleeping` | `OnPlayerSleepEnded` |
@@ -174,8 +183,8 @@ set. CanBuild's `Construction` carries `prefabID` and `fullName`; its `Target` c
 `entity`, `position` and `player`.
 
 Decay (`privilege::decay::hurt_decay`) and the patrol heli's `Hurt` reach `base_hurt`, so they fire
-OnEntityTakeDamage. Not covered: direct health setters outside Hurt (horse/siege decay ticks,
-sign decor wear, traps' repair).
+OnEntityTakeDamage. A player's health set outside Hurt fires OnPlayerHealthChange. Non-player
+setters outside Hurt fire no hook (horse/siege decay ticks, sign decor wear, traps' repair).
 A plugin's `TOD_Sky.Cycle` write lands on `TodClock` (`plugins/effects.rs`).
 
 Plugin output comes back as `Effects` (`plugins/effects.rs`):
@@ -200,7 +209,8 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
   the wire, a network-group ClientRPC, the community snapshot on join, gather (triples a pine's
   wood), a pickup it blocks, the post-hooks, and the CanBuild/OnEntityBuilt arguments.
   `tests/plugins/harmony.rs` runs Vanish's real Teleport prefix at our port (original run,
-  skipped, and a plugin's own call). Skips on another ABI. A worktree's own host:
+  skipped, and a plugin's own call). `tests/plugins/player.rs` checks the metabolism and inventory
+  sync, a metabolism write-back, and OnPlayerHealthChange. Skips on another ABI. A worktree's own host:
   `RSF_PLUGIN_HOST=out/x/host`. Run by hand, the test binary needs libsteam_api.so:
   `LD_LIBRARY_PATH=<build_directory>/<profile>/build/steamworks-sys-*/out` (`build_directory` from
   `cargo metadata --format-version 1 --no-deps`, under `/srv/agents/cache/cargo/`;

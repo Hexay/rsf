@@ -2,7 +2,9 @@
 //! proxies and hook arguments, and the sky clock; a routed method's body runs through it.
 
 use bevy_ecs::prelude::*;
-use rsf_plugins::{EntityInfo, Route, Site, SkyTime, WorldView};
+use rsf_plugins::{EntityInfo, ItemInfo, Route, Site, SkyTime, WorldView};
+
+use crate::entity::inventory::PlayerInventory;
 
 use crate::entity::player::Player;
 use crate::entity::groups::{Groups, SubscriberIndex};
@@ -26,6 +28,23 @@ impl WorldView for View<'_> {
 
     fn player(&mut self, user_id: u64) -> Option<EntityInfo> {
         info(self.0, crate::admin::find_by_id(self.0, user_id)?)
+    }
+
+    fn metabolism(&mut self, user_id: u64) -> Option<rsf_plugins::Metabolism> {
+        let e = crate::admin::find_by_id(self.0, user_id)?;
+        let mut m = self.0.get::<crate::metabolism::Metabolism>(e)?.clone();
+        Some(m.all_mut().map(|a| [a.value, a.min, a.max]))
+    }
+
+    fn inventory(&mut self, user_id: u64, out: &mut Vec<ItemInfo>) {
+        let Some(inv) = crate::admin::find_by_id(self.0, user_id).and_then(|e| self.0.get::<PlayerInventory>(e)) else { return };
+        for (container, c) in inv.containers.0.iter().enumerate() {
+            out.extend(c.items.iter().map(|i| {
+                let (condition, max_condition) = i.condition.unwrap_or_default();
+                let (uid, skin, item_id, amount, slot) = (i.uid, i.skin, i.itemid, i.amount, i.position);
+                ItemInfo { uid, skin, item_id, amount, container: container as i32, slot, condition, max_condition }
+            }));
+        }
     }
 
     fn sky(&mut self) -> Option<SkyTime> {

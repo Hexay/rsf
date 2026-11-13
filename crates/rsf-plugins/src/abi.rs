@@ -8,7 +8,7 @@ use crate::hooks::{Hook, set_subscribed};
 use crate::sites::{Site, set_patched};
 pub use crate::outbox::{EntityWrite, ItemGive, PacketAbi};
 pub use crate::world::{EntityInfo, SkyTime};
-use crate::world::{WorldView, read_view};
+pub use crate::reads::ItemInfo;
 
 pub const ABI_VERSION: u32 = 6;
 
@@ -68,6 +68,10 @@ pub struct HostApi {
     pub group_subscribers: extern "C" fn(group: u32, out: *mut u64, cap: usize) -> usize,
     /// A player's entity by SteamID; 1 = found.
     pub player: extern "C" fn(user_id: u64, out: *mut EntityInfo) -> u8,
+    /// A player's `reads::METABOLISM` (value, min, max) triples; `n` = how many fit. 1 = found.
+    pub metabolism: extern "C" fn(user_id: u64, out: *mut f32, n: usize) -> u8,
+    /// Fills up to `cap` of a player's items (main, belt, wear); returns how many there are.
+    pub inventory: extern "C" fn(user_id: u64, out: *mut ItemInfo, cap: usize) -> usize,
 }
 
 /// A Harmony-routed call (`sites::Route`); strings valid for the call.
@@ -119,7 +123,7 @@ pub struct HookAbi {
     pub flag: i32,
     /// CanBuild's construction prefab id.
     pub prefab: u32,
-    /// CanBuild's target position.
+    /// CanBuild's target position; OnPlayerHealthChange's (old, new, 0).
     pub position: [f32; 3],
 }
 
@@ -217,57 +221,9 @@ extern "C" fn hook_subscribed(name: Str, on: u8) {
     })
 }
 
-/// What `read` lists, copied into the managed buffer `out` (`cap` long); how many there are.
-fn fill<T: Copy>(out: *mut T, cap: usize, read: impl FnOnce(&mut dyn WorldView, &mut Vec<T>)) -> usize {
-    let mut all = Vec::new();
-    guarded(|| {
-        read_view(|v| read(v, &mut all));
-    });
-    if !out.is_null() {
-        // SAFETY: the managed side passes a buffer of `cap` T.
-        let buf = unsafe { std::slice::from_raw_parts_mut(out, cap) };
-        let n = cap.min(all.len());
-        buf[..n].copy_from_slice(&all[..n]);
-    }
-    all.len()
-}
-
-extern "C" fn entities(out: *mut EntityInfo, cap: usize) -> usize {
-    fill(out, cap, |v, all| v.entities(all))
-}
-
-extern "C" fn group_subscribers(group: u32, out: *mut u64, cap: usize) -> usize {
-    fill(out, cap, |v, all| v.subscribers(group, all))
-}
-
-/// What `read` finds, into the managed `out`; 1 = found.
-fn one<T>(out: *mut T, read: impl FnOnce(&mut dyn WorldView) -> Option<T>) -> u8 {
-    let mut found = None;
-    guarded(|| found = read_view(read).flatten());
-    match (found, out.is_null()) {
-        (Some(v), false) => {
-            // SAFETY: `out` points at one T.
-            unsafe { *out = v };
-            1
-        }
-        _ => 0,
-    }
-}
-
-extern "C" fn entity(net_id: u64, out: *mut EntityInfo) -> u8 {
-    one(out, |v| v.entity(net_id))
-}
-
-extern "C" fn player(user_id: u64, out: *mut EntityInfo) -> u8 {
-    one(out, |v| v.player(user_id))
-}
-
-extern "C" fn sky(out: *mut SkyTime) -> u8 {
-    one(out, |v| v.sky())
-}
-
 pub fn host_api() -> HostApi {
     use crate::outbox::{chat, client_command, entity_write, give_item, reply, run_console, send_packet, send_snapshot, set_sky};
+    use crate::reads::{entities, entity, group_subscribers, inventory, metabolism, player, sky};
     HostApi {
         abi_version: ABI_VERSION,
         log,
@@ -287,5 +243,7 @@ pub fn host_api() -> HostApi {
         original: crate::sites::original,
         group_subscribers,
         player,
+        metabolism,
+        inventory,
     }
 }

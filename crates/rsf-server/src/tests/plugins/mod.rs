@@ -6,6 +6,7 @@
 
 mod harmony;
 mod hooks;
+mod player;
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -129,6 +130,7 @@ fn setup() -> Result<PathBuf, String> {
     std::fs::write(dir.join("RsfEntities.cs"), ENTITIES).map_err(|e| e.to_string())?;
     std::fs::write(dir.join("RsfHooks.cs"), hooks::HOOKS).map_err(|e| e.to_string())?;
     std::fs::write(dir.join("RsfHarmony.cs"), harmony::HARMONY).map_err(|e| e.to_string())?;
+    std::fs::write(dir.join("RsfPlayer.cs"), player::PLAYER).map_err(|e| e.to_string())?;
     Ok(root)
 }
 
@@ -181,8 +183,8 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     let mut p = super::gather::holding_rock(h);
     hooks::community_snapshot_on_join(&p, &join);
 
-    // RustCore + the seven of the directory.
-    assert_eq!(run(&mut p.h, "rsf.plugincount").as_deref(), Some("8"), "every plugin loaded (see the [plugins] log)");
+    // RustCore + the eight of the directory.
+    assert_eq!(run(&mut p.h, "rsf.plugincount").as_deref(), Some("9"), "every plugin loaded (see the [plugins] log)");
     // Swings right after the rock is held, as tests/gather.rs does.
     hooks::gather_and_pickup(&mut p);
     let h = &mut p.h;
@@ -201,6 +203,7 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     hooks::group_rpc(&mut p);
     hooks::build(&mut p);
     harmony::vanish_teleport(&mut p.h);
+    player::sync(&mut p.h);
     let _ =std::fs::remove_dir_all(Path::new(&root));
 }
 

@@ -79,6 +79,7 @@ static class Driver
         Rsf.Standin.RsfClock.Delta = dt;
         Rsf.Standin.RsfClock.Frame++;
         WorldSync.BeforeFrame();
+        Players.RefreshAll();
         Rsf.Standin.Behaviours.Tick((float)(t - started));
         Interface.Oxide.OnFrame(dt);
         WorldSync.AfterFrame();

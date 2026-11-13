@@ -51,6 +51,7 @@ hooks! {
     OnDispenserGathered,
     OnDispenserBonusReceived,
     OnCollectiblePickedup,
+    OnPlayerHealthChange,
 }
 
 const WORDS: usize = 4;

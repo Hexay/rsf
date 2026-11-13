@@ -41,6 +41,10 @@ static unsafe class EntityHooks
             case "CanBuild":
                 r = Interface.CallHook(hook, target, Building.Construction(a->Prefab), Building.Target(a, by));
                 break;
+            // (player, old, new): the server passes the values in `position`.
+            case "OnPlayerHealthChange":
+                r = Interface.CallHook(hook, target, a->Px, a->Py);
+                break;
             case "OnEntityBuilt":
                 r = a->Third == null ? null : Interface.CallHook(hook, target, Entities.Of(*a->Third)?.gameObject);
                 break;

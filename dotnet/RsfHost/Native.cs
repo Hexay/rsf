@@ -34,6 +34,8 @@ public unsafe struct HostApi
     public delegate* unmanaged<RouteAbi*, void> Original;
     public delegate* unmanaged<uint, ulong*, nuint, nuint> GroupSubscribers;
     public delegate* unmanaged<ulong, EntityInfo*, byte> Player;
+    public delegate* unmanaged<ulong, float*, nuint, byte> Metabolism;
+    public delegate* unmanaged<ulong, ItemInfo*, nuint, nuint> Inventory;
 }
 
 /// Routing.cs says which slot holds what per site.
@@ -82,7 +84,8 @@ public unsafe struct HookAbi
 [StructLayout(LayoutKind.Sequential)]
 public struct EntityWrite
 {
-    public const uint Position = 0, Flags = 1, Health = 2;
+    /// Metabolism: NewFlags = PlayerSync attribute index, X = value.
+    public const uint Position = 0, Flags = 1, Health = 2, Metabolism = 3;
     public ulong NetId;
     public uint Kind;
     public int NewFlags;
@@ -193,10 +196,10 @@ public static unsafe class Host
     public static ulong[] GroupSubscribers(uint group) =>
         Api.GroupSubscribers == null ? [] : Fill<ulong>(16, (p, cap) => Api.GroupSubscribers(group, p, cap));
 
-    delegate nuint Lister<T>(T* buf, nuint cap) where T : unmanaged;
+    internal delegate nuint Lister<T>(T* buf, nuint cap) where T : unmanaged;
 
     /// A list callback: called again with a bigger buffer when the first was short.
-    static T[] Fill<T>(int size, Lister<T> list) where T : unmanaged
+    internal static T[] Fill<T>(int size, Lister<T> list) where T : unmanaged
     {
         var buf = new T[size];
         while (true)

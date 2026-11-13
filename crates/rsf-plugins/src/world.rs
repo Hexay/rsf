@@ -47,6 +47,9 @@ pub trait WorldView {
     fn entity(&mut self, net_id: u64) -> Option<EntityInfo>;
     /// A player's entity by SteamID.
     fn player(&mut self, user_id: u64) -> Option<EntityInfo>;
+    fn metabolism(&mut self, user_id: u64) -> Option<crate::reads::Metabolism>;
+    /// A player's items, main then belt then wear.
+    fn inventory(&mut self, user_id: u64, out: &mut Vec<crate::reads::ItemInfo>);
     fn sky(&mut self) -> Option<SkyTime>;
     /// The SteamIDs of a network group's subscribers.
     fn subscribers(&mut self, group: u32, out: &mut Vec<u64>);

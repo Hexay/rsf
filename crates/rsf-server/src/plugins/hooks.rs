@@ -192,6 +192,14 @@ pub fn collectible_pickedup(world: &mut World, e: Entity, player: Entity, item: 
     }
 }
 
+/// OnPlayerHealthChange(player, old, new) — start of BasePlayer.OnHealthChanged (the health setter
+/// changed it: hurt, heals, metabolism, plugins); true = non-null: the rest of OnHealthChanged is
+/// skipped (the value stays changed).
+pub fn player_health_change(world: &mut World, e: Entity, old: f32, new: f32) -> bool {
+    subscribed(Hook::OnPlayerHealthChange)
+        && call(world, Hook::OnPlayerHealthChange, e, None, Args { position: [old, new, 0.0], ..Args::default() })
+}
+
 /// CanBuild(planner, construction, target) — Planner.DoBuild(CreateBuilding) once the target is
 /// filled in; true = non-null: nothing is built. `target` = the socket/parent entity.
 pub fn can_build(world: &mut World, planner: Entity, player: Entity, prefab: u32, target: Option<Entity>, position: [f32; 3]) -> bool {
