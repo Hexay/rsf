@@ -45,10 +45,12 @@ pub(crate) fn compare(argv: &[String]) -> Result<(), String> {
     let mut dump = String::new();
     for (i, (p, a)) in probes.iter().zip(&answers).enumerate() {
         let filter = QueryFilter::mask(p.mask);
+        // PhysicsOracle casts `new Ray(origin, dir)`: normalised once there, once more in the query
+        let dir = rsf_physics::math::unity::normalized_managed(p.dir);
         let ours = if p.radius > 0.0 {
-            world.spherecast(p.origin, p.dir, p.radius, p.max, &filter)
+            world.spherecast(p.origin, dir, p.radius, p.max, &filter)
         } else {
-            world.raycast(p.origin, p.dir, p.max, &filter)
+            world.raycast(p.origin, dir, p.max, &filter)
         };
         let kind = if p.radius > 0.0 { format!("sweep r{}", p.radius) } else { "ray".into() };
         let on = match (a.hit, &ours) {

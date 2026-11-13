@@ -66,7 +66,7 @@ namespace Rsf.Truth
             }
             // One line per CapsuleCollider hit: its transform, lossyScale, collider fields and bounds.
             File.WriteAllText(output + ".caps", caps.ToString());
-            File.WriteAllText(output + ".terrain", PxTerrain.Lines());
+            File.WriteAllText(output + ".terrain", PxTerrain.Lines(output + ".samples"));
             File.WriteAllText(output + ".done", count.ToString());
             Debug.Log($"[rsf-truth] physics oracle answered {count} probes");
         }

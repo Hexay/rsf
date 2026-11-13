@@ -11,7 +11,9 @@ namespace Rsf.Truth
     /// </summary>
     internal static class PxTerrain
     {
-        internal static string Lines()
+        /// `samples`: where the first heightfield's raw PxHeightFieldSamples go (HeightField word 20 =
+        /// mData.samples, word 26 = mSampleStride, word 27 = mNbSamples).
+        internal static string Lines(string samples)
         {
             var sb = new StringBuilder();
             foreach (var tc in Object.FindObjectsByType<TerrainCollider>(FindObjectsSortMode.None))
@@ -32,6 +34,10 @@ namespace Rsf.Truth
                     if (p <= 0x10000 || PxIds.U(p) < 0) continue;
                     sb.Append(" ptr ").Append(w);
                     for (int i = 0; i < 96; i++) sb.Append(' ').Append(((uint)PxIds.U(p + 4 * i)).ToString("x8"));
+                    if (w != 40 || samples == null) continue;
+                    var raw = PxIds.Bytes(PxIds.P(p + 80), (int)(PxIds.U(p + 104) * PxIds.U(p + 108)));
+                    if (raw != null) System.IO.File.WriteAllBytes(samples, raw);
+                    samples = null;
                 }
                 sb.Append('\n');
             }
