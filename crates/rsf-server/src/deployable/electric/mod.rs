@@ -3,6 +3,7 @@
 //! unwired.
 
 mod controls;
+pub mod kinetic;
 mod lights;
 mod rf;
 mod turret;
@@ -22,6 +23,8 @@ use crate::entity::save::SaveInfo;
 pub fn handler(key: &str) -> Option<Handler> {
     Some(match key {
         "IOEntity.Server_RequestData" => server_request_data,
+        "WheelSwitch.BeginRotate" => kinetic::begin_rotate,
+        "WheelSwitch.CancelRotate" => kinetic::cancel_rotate,
         "ElectricSwitch.RPC_Switch" => rpc_switch,
         "SmartSwitch.ToggleSwitch" => controls::smart_toggle,
         "ElectricalBranch.RPC_SetBranchOffPower" => controls::set_branch_off_power,

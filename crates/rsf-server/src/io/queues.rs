@@ -40,9 +40,8 @@ impl Env for ServerEnv<'_> {
         rsf_io::wheel::ocean_noise_speed(super::clock(self.world).time, [p.x, p.y, p.z], scaling)
     }
 
-    fn count_detected_players(&mut self, _id: u64) -> i32 {
-        // TODO: PlayerDetectionTrigger volumes are not in truth; no sensor sees anyone
-        0
+    fn count_detected_players(&mut self, id: u64) -> i32 {
+        super::detector::count_detected_players(self.world, self.ents, id)
     }
 }
 

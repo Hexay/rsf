@@ -4,7 +4,7 @@ use serde_json::{Map, Value};
 
 use crate::graph::{Io, QueueType};
 use crate::trace::ToVal;
-use crate::{base, battery, conn, detector, dividers, doors, gates, lights, logic, monument, rf, switches, turret, virt, windmill};
+use crate::{base, battery, conn, detector, dividers, doors, gates, kinetic, lights, logic, monument, rf, switches, turret, virt, windmill};
 
 type Args<'a> = &'a Map<String, Value>;
 pub type Call = fn(&mut Io, Option<u64>, Args) -> Result<Option<Value>, String>;
@@ -222,4 +222,13 @@ table! {
     "CeilingLight.IOStateChanged" => |io, t, a| lights::ceiling_io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
     "CeilingLight.MarkRecentlyHit" => |io, t, a| lights::mark_recently_hit(io, t?);
     "CeilingLight.ResetRecentlyHit" => |io, t, a| lights::reset_recently_hit(io, t?);
+    "ProgressDoor.IOInput" => |io, t, a| kinetic::progress_io_input(io, t?, real(a, "inputAmount")?, int(a, "slot")?);
+    "WheelSwitch.IOInput" => |io, t, a| kinetic::wheel_io_input(io, t?, int(a, "inputType")?, real(a, "inputAmount")?, int(a, "slot")?);
+    "ProgressDoor.ResetIOState" => |io, t, a| kinetic::progress_reset_io_state(io, t?);
+    "SlidingProgressDoor.ServerUpdate" => |io, t, a| kinetic::server_update(io, t?);
+    "SlidingProgressDoor.UpdateProgress" => |io, t, a| kinetic::update_progress(io, t?);
+    "WheelSwitch.SetRotateProgress" => |io, t, a| kinetic::set_rotate_progress(io, t?, real(a, "newValue")?);
+    "WheelSwitch.StoppedRotatingCheck" => |io, t, a| kinetic::stopped_rotating_check(io, t?);
+    "WheelSwitch.CancelPlayerRotation" => |io, t, a| kinetic::cancel_player_rotation(io, t?);
+    "WheelSwitch.Powered" => |io, t, a| kinetic::powered(io, t?);
 }

@@ -39,6 +39,9 @@ pub enum Kind {
     Hbhf(crate::detector::Hbhf),
     /// CeilingLight: `consumptionAmount`, `shouldAffectGrowables`.
     CeilingLight { consumption: i32, affects_growables: bool },
+    /// ProgressDoor / SlidingProgressDoor, WheelSwitch: the kinetic path (`kinetic`).
+    ProgressDoor(crate::kinetic::ProgressDoor),
+    WheelSwitch(crate::kinetic::WheelSwitch),
     /// A class whose logic isn't ported: present as a graph node; any virtual call into it panics
     /// with [`UNPORTED`] (the vector harness skips those vectors).
     Unported(String),
@@ -193,6 +196,9 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "ElectricWindmill" => Kind::Windmill(Default::default()),
         "HBHFSensor" => Kind::Hbhf(Default::default()),
         "CeilingLight" => Kind::CeilingLight { consumption: 2, affects_growables: true },
+        "ProgressDoor" => Kind::ProgressDoor(Default::default()),
+        "SlidingProgressDoor" => Kind::ProgressDoor(crate::kinetic::ProgressDoor { sliding: Some(Default::default()), ..Default::default() }),
+        "WheelSwitch" => Kind::WheelSwitch(Default::default()),
         _ => return None,
     })
 }
@@ -211,6 +217,8 @@ impl Kind {
             | Kind::RfReceiver { .. }
             | Kind::OilSwitch
             | Kind::Hbhf(_)
+            | Kind::ProgressDoor(_)
+            | Kind::WheelSwitch(_)
             | Kind::Wheel(_) => 1,
             Kind::Microphone { power_cost, .. } => *power_cost,
             Kind::AutoTurret(_) => 10,

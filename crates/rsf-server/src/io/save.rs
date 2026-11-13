@@ -68,5 +68,14 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         Kind::Hbhf(h) => io.generic_int1 = h.range,
         _ => {}
     }
+    // SlidingProgressDoor.Save / WheelSwitch.Save
+    let radius = match &n.kind {
+        Kind::ProgressDoor(d) if d.sliding.is_some() => Some(d.stored_energy),
+        Kind::WheelSwitch(w) => Some(w.rotate_progress),
+        _ => None,
+    };
+    if let Some(radius) = radius {
+        msg.sphere_entity = Some(Box::new(rsf_proto::generated::protobuf::SphereEntity { radius }));
+    }
     msg.io_entity = Some(Box::new(io));
 }
