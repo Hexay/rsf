@@ -56,7 +56,8 @@ pub fn extract(probe: &Path, out: &Path, opt: &Options) -> Result<Summary, Strin
         let mut args = rec.get("v").and_then(Value::as_object).cloned().unwrap_or_default();
         let ret = args.remove("ret");
         if depth > 0 {
-            pending[depth].push(Pending { call: Call { f: f.clone(), ent, args: args.clone(), ret: ret.clone() }, skip });
+            let rng = rec.pointer("/post/rng").and_then(|r| serde_json::from_value(r.clone()).ok());
+            pending[depth].push(Pending { call: Call { f: f.clone(), ent, args: args.clone(), ret: ret.clone(), rng }, skip });
         }
         if skip || rec.get("threw").is_some() {
             continue;
@@ -115,7 +116,7 @@ fn diff(pre: &Snap, post: Snap) -> Snap {
         .collect();
     let s = post.s.into_iter().filter(|(k, val)| pre.s.get(k) != Some(val)).collect();
     let rng = if post.rng != pre.rng { post.rng } else { None };
-    Snap { nodes, s, clk: None, rng }
+    Snap { nodes, s, clk: None, rrt: None, rng }
 }
 
 /// The outcome's shape: `this` type, what changed (positions, not values), return value, callees.

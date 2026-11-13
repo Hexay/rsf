@@ -112,8 +112,8 @@ pub fn can_consume(world: &World, player: Entity) -> bool {
 }
 
 /// port: ItemModConsume.DoAction — the consume effect over the player's head, the consumable's
-/// effects (`metabolism::consume`), the products, then the item used (or its condition lost).
-/// No missions or modifiers. `pinned`: a replay's products for this action (`gather::pins`),
+/// effects (`metabolism::consume`) and modifiers, the products, then the item used (or its
+/// condition lost). No missions. `pinned`: a replay's products for this action (`gather::pins`),
 /// which replace the `Random.Range` rolls.
 #[crate::probe::hit]
 fn do_action(world: &mut World, player: Entity, t: Target, def: &ConsumeDef, pinned: Option<&[(i32, i32)]>) {
@@ -171,6 +171,7 @@ fn consume_effects(world: &mut World, player: Entity, item: &Item, def: &Consume
     };
     let scale = used / per * fraction;
     crate::metabolism::consume::apply_consumable(world, player, &def.effects, scale);
+    crate::modifiers::add_to_player(world, player, &def.modifiers);
     for p in &def.product {
         let id = world.resource::<ItemDefinitions>().by_name(&p.item).map(|d| d.itemid);
         let n = match pinned {

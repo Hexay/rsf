@@ -4,6 +4,7 @@
 //! clears it at the clip's end (docs/server/BASE.md § Doors).
 
 mod closer;
+pub mod npc_trigger;
 mod open;
 mod save;
 mod slots;

@@ -3,6 +3,7 @@
 # server until the dump's manifest.json appears, copies the dump to out/truth/<build>/ and
 # undeploys. See docs/truth/TRUTH-EXTRACTOR.md.
 # usage: SERVER_DIR=<install> [TIMEOUT=1200] [DEST=dir] [SEED=1 SIZE=1000] [SAVE=x.sav] [RSF_TRUTH_ONLY=a,b]
+#        [TRUTH_BIN=dir (default out/truth-bin/<build>: a branch's mod builds elsewhere)]
 #        tools/truth-run.sh   (from the checkout root)
 . tools/vanilla-lib.sh
 vanilla_check_idle
@@ -10,7 +11,7 @@ build=$(vanilla_build)
 dest=${DEST:-out/truth/$build}
 mkdir -p "$dest" || exit 1
 dest=$(realpath "$dest")
-bin=$(realpath -m "out/truth-bin/$build")
+bin=$(realpath -m "${TRUTH_BIN:-out/truth-bin/$build}")
 
 # Per install: the mod binds to the game DLLs' members directly.
 dotnet build tools/truth/RsfTruth.csproj -c Release -nologo -v q \

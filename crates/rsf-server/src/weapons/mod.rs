@@ -5,6 +5,7 @@
 
 pub mod body_pins;
 pub mod bow;
+pub mod chainsaw;
 pub mod data;
 pub mod effects;
 pub mod explosive;
@@ -12,6 +13,7 @@ pub mod fire_pins;
 pub mod fireball;
 pub mod flight;
 pub mod flamethrower;
+pub mod jackhammer;
 pub mod launcher;
 pub mod radius_damage;
 pub mod server_projectile;
@@ -89,6 +91,14 @@ pub fn on_weapon_rpc(
                 flamethrower::on_rpc(world, target, msg)?;
             }
         }
+        chainsaw::DO_RELOAD | chainsaw::SET_ATTACKING | chainsaw::START_ENGINE | chainsaw::STOP_ENGINE if is("Chainsaw") => {
+            if active(world, player, target, "Chainsaw") {
+                chainsaw::on_rpc(world, target, msg)?;
+            }
+        }
+        jackhammer::SERVER_SET_ENGINE_STATUS if is("Jackhammer") => {
+            jackhammer::server_set_engine_status(world, target, msg)?;
+        }
         explosive::dud::RPC_PICKUP if is("DudTimedExplosive") => {
             explosive::dud::rpc_pickup(world, player, target);
         }
@@ -154,4 +164,5 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     world_object::save(world, e, msg);
     explosive::save(world, e, msg);
     flamethrower::save(world, e, msg);
+    chainsaw::save(world, e, msg);
 }

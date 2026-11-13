@@ -24,6 +24,9 @@ pub struct Observed {
     pub rng: Option<[i64; 4]>,
     pub ret: Option<Value>,
     pub calls: Vec<Call>,
+    /// `this` when it has no net id (a component such as `AIBrainSenses`): compared with the
+    /// id-less node, as `nodes` are.
+    pub this_node: Option<Map<String, Value>>,
 }
 
 pub trait Port {
@@ -79,7 +82,7 @@ impl Trace {
         self.depth += 1;
         if self.depth == 1 {
             let args = args.iter().map(|(k, v)| (k.to_string(), v.clone())).collect();
-            self.calls.push(Call { f: f.to_string(), ent, args, ret: None });
+            self.calls.push(Call { f: f.to_string(), ent, args, ret: None, rng: None });
         }
     }
 
@@ -111,33 +114,17 @@ pub fn check(port: &dyn Port, v: &Vector, probed: &HashSet<String>) -> Outcome {
 }
 
 fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
+    if let Some(m) = &obs.this_node
+        && let Some(n) = v.pre.nodes.iter().find(|n| n.id.is_none())
+    {
+        let changed = v.post.nodes.iter().find(|p| p.id.is_none());
+        compare_fields(port, &n.ty, "this", &n.v, changed.map(|c| &c.v), Some(m))?;
+    }
     for n in &v.pre.nodes {
         let Some(id) = n.id else { continue };
         let changed = v.post.node(id);
         let ours = obs.nodes.get(&id);
-        if let Some(ch) = changed {
-            for (k, want) in &ch.v {
-                let want = &port.normalize_field(&n.ty, k, want);
-                match ours.and_then(|m| m.get(k)) {
-                    Some(got) if got == want => {}
-                    Some(got) => return Err(format!("{}#{id}.{k}: vanilla {want} ours {got}", n.ty)),
-                    None if port.ignored(&n.ty, k) => {}
-                    None => return Err(format!("{}#{id}.{k}: vanilla wrote {want}, not modelled", n.ty)),
-                }
-            }
-        }
-        if let Some(m) = ours {
-            for (k, got) in m {
-                if changed.is_some_and(|c| c.v.contains_key(k)) {
-                    continue;
-                }
-                if let Some(old) = n.v.get(k).map(|o| port.normalize_field(&n.ty, k, o))
-                    && &old != got
-                {
-                    return Err(format!("{}#{id}.{k}: vanilla kept {old} ours {got}", n.ty));
-                }
-            }
-        }
+        compare_fields(port, &n.ty, &id.to_string(), &n.v, changed.map(|c| &c.v), ours)?;
         if let (Some(got), Some(old)) = (obs.inv.get(&id), &n.inv) {
             let want = changed.and_then(|c| c.inv.as_ref()).unwrap_or(old);
             if got != want {
@@ -177,6 +164,39 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
         return Ok(());
     }
     compare_calls(&v.calls, &obs.calls)
+}
+
+/// One node: every field vanilla wrote equals ours (or is ignored), none it kept did we change.
+fn compare_fields(
+    port: &dyn Port,
+    ty: &str,
+    id: &str,
+    pre: &Map<String, Value>,
+    changed: Option<&Map<String, Value>>,
+    ours: Option<&Map<String, Value>>,
+) -> Result<(), String> {
+    if let Some(ch) = changed {
+        for (k, want) in ch {
+            let want = &port.normalize_field(ty, k, want);
+            match ours.and_then(|m| m.get(k)) {
+                Some(got) if got == want => {}
+                Some(got) => return Err(format!("{ty}#{id}.{k}: vanilla {want} ours {got}")),
+                None if port.ignored(ty, k) => {}
+                None => return Err(format!("{ty}#{id}.{k}: vanilla wrote {want}, not modelled")),
+            }
+        }
+    }
+    for (k, got) in ours.into_iter().flatten() {
+        if changed.is_some_and(|c| c.contains_key(k)) {
+            continue;
+        }
+        if let Some(old) = pre.get(k).map(|o| port.normalize_field(ty, k, o))
+            && &old != got
+        {
+            return Err(format!("{ty}#{id}.{k}: vanilla kept {old} ours {got}"));
+        }
+    }
+    Ok(())
 }
 
 fn compare_calls(want: &[Call], got: &[Call]) -> Result<(), String> {

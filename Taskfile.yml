@@ -197,6 +197,7 @@ tasks:
       - 'cargo test -q -j 4 -p rsf-deploy --test vectors -- --nocapture {{.CLI_ARGS}}'
       - 'cargo test -q -j 4 -p rsf-vehicle --test vectors -- --nocapture {{.CLI_ARGS}}'
       - 'cargo test -q -j 4 -p rsf-ai -- --nocapture {{.CLI_ARGS}}'
+      - 'cargo test -q -j 4 -p rsf-npc -- --nocapture {{.CLI_ARGS}}'
 
   vectors:capture:
     desc: 'deterministic vanilla + scenario + vector probes → data/vectors (SYSTEM=electricity; background it)'

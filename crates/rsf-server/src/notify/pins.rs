@@ -19,6 +19,10 @@ pub struct NotifyPins {
     /// Per entity net id, when vanilla sent its `PackedSyncVar`, on its `Time.time` (`deep_sea`).
     #[serde(default)]
     sync_sends: HashMap<String, Vec<f64>>,
+    /// Users whose modifiers vanilla had not sent when the window opened (tools/replay
+    /// `modifier_sends`).
+    #[serde(default)]
+    modifiers_unsent_users: Vec<u64>,
 }
 
 fn of(map: &HashMap<String, Vec<f64>>, userid: u64) -> &[f64] {
@@ -32,6 +36,10 @@ impl NotifyPins {
 
     pub fn mission_at_once_of(&self, userid: u64) -> &[f64] {
         of(&self.mission_at_once_by_user, userid)
+    }
+
+    pub fn modifiers_unsent(&self, userid: u64) -> bool {
+        self.modifiers_unsent_users.contains(&userid)
     }
 
     pub fn sync_sends_of(&self, entity: u64) -> &[f64] {

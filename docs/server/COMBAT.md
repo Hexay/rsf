@@ -446,6 +446,16 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   0.45 s past 1.1 m (in a replay with `fireballs` pins only a pinned one: hunt-13 s10's extra
   flamethrower fireball burned backpacks 4× vanilla's), condition. Fuel goes out as the primary magazine's contents and the item's
   `ammoCount`. Sim time for vanilla's `realtimeSinceStartup`; no NPC owners.
+- `Chainsaw` (`weapons::chainsaw`, `chainsaw_fuel`; truth fields `truth::chainsaw`): engine
+  `On` / attack `Busy` (`VerifyClientAttack` needs both) through `Server_StartEngine` (0.25 s of
+  fuel, `engineStartChance` draw at site `Chainsaw.Server_StartEngine`, on after 3 failures),
+  `Server_StopEngine`, `Server_SetAttacking`; 1 s `EngineTick` (0.05) / `AttackTick`
+  (`fuelPerSec`) → `ReduceAmmo` (empty stops the engine); holstering stops it; `DoReload` only
+  1.125–9 s (`reloadDuration` × ¼…2) after the client's `Reload` signal; hits set
+  `Reserved8` flesh / `Reserved7` wood / `Reserved6` else, cleared 0.5 s later; `unload_ammo`;
+  fuel saved as the primary magazine. NPC paths (`ServerNPCStart`, `ServerUse`) and
+  `CollectedForCrafting` (also the flamethrower's) are not ported. `Jackhammer`
+  (`weapons::jackhammer`): `Server_SetEngineStatus` (unguarded) = `Reserved8`, off on holster.
 - FireBall beyond impacts (`fireball`, `fire_pins`): `TryToSpread` spawns `spreadSubEntity`
   0.25 m up, flung off a 45° cone at 5–8 m/s (generation never grows: vanilla's
   `SendMessage("SetGeneration", float)` misses the `int` overload); `DoRadialDamage` skips

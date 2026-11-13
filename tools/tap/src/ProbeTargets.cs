@@ -32,8 +32,19 @@ namespace Rsf.Tap
                 case Rust.Ai.Gen2.FSMStateBase s: return s.Owner;
                 case Rust.Ai.Gen2.FSMTransitionBase t: return t.Owner;
                 case UnityEngine.Component c when c.GetType().Namespace == "Rust.Ai.Gen2": return c.GetComponent<BaseNetworkable>();
+                case BaseAIBrain b: return b.GetBaseEntity();
+                case BaseNavigator n: return n.BaseEntity;
+                case BaseAIBrain.BasicAIState s: return s.brain != null ? s.brain.GetBaseEntity() : null;
+                case BaseAIEvent e: return e.Owner;
+                case AIEvents ev: return OwnerOfEvents(ev);
+                case AIBrainSenses se: return SensesOwner.GetValue(se) as BaseNetworkable;
                 default: return null;
             }
         }
+
+        private static readonly FieldInfo SensesOwner = typeof(AIBrainSenses).GetField("owner", BindingFlags.Instance | BindingFlags.NonPublic);
+
+        /// Entity slot 4 holds the owner (`AIEvents.Init`).
+        private static BaseNetworkable OwnerOfEvents(AIEvents ev) => ev.Memory.Entity.Get(4);
     }
 }

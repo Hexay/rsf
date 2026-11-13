@@ -7,7 +7,7 @@ namespace Rsf.Truth
     /// <summary>
     /// The vehicle parts of components.json, in prefab space: a mountable's <c>mountAnchor</c> and
     /// <c>dismountPositions</c> (BaseMountable.MountPlayer / GetDismountPosition), a ground vehicle's
-    /// <c>waterloggedPoint</c>, a submarine's <c>torpedoFiringPoint</c>, and every <c>TriggerHurtNotChild</c> (siege weapons, vehicles) with its
+    /// <c>waterloggedPoint</c>, a submarine's <c>torpedoFiringPoint</c>, a turret gun's <c>MuzzlePoint</c>, and every <c>TriggerHurtNotChild</c> (siege weapons, vehicles) with its
     /// collider.
     /// </summary>
     internal static class VehicleDump
@@ -56,6 +56,8 @@ namespace Rsf.Truth
             if (ent is AttackHelicopterRockets) Poses(ser, go, ent, comps, "AttackHeliRocketMuzzles", "rocketMuzzlePositions");
             if (ent is AttackHelicopter) Poses(ser, go, ent, comps, "AttackHeliFlarePoints", "leftFlareLaunchPos", "rightFlareLaunchPos");
             if (ent is AttackHelicopterTurret) Poses(ser, go, ent, comps, "AttackHeliTurretNodes", "turretSocket", "turretHorizontal", "turretVertical");
+            // AutoTurret.TryAddWeaponToTurret aligns a turret gun by its MuzzleTransform (muzzleYOffset).
+            if (ent is BaseProjectile bp && bp.IsUsableByTurret) Poses(ser, go, ent, comps, "TurretMuzzle", "MuzzlePoint");
             foreach (var h in go.GetComponentsInChildren<TriggerHurtNotChild>(true))
             {
                 var d = ser.Expand(h);

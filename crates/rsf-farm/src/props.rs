@@ -70,9 +70,37 @@ pub struct Plants {
     pub by_prefab: BTreeMap<u32, PlantProperties>,
     /// Prefab id → path.
     pub paths: BTreeMap<u32, String>,
+    /// Prefab id → its `RandomItemDispenser` (truth components.json, [`Plants::add_dispensers`]).
+    pub dispensers: BTreeMap<u32, Dispenser>,
+}
+
+/// `RandomItemDispenser`: `Chances` (shortname, amount, chance) in order, `OnlyAwardOne`.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Dispenser {
+    pub chances: Vec<(String, i32, f32)>,
+    pub only_award_one: bool,
 }
 
 impl Plants {
+    /// The growables' `RandomItemDispenser`s from truth components.json (`prefabs[].components[]`).
+    pub fn add_dispensers(&mut self, components: &Value) {
+        for p in components.get("prefabs").and_then(Value::as_array).into_iter().flatten() {
+            let Some(id) = p.get("prefabID").and_then(Value::as_u64).map(|x| x as u32) else { continue };
+            if !self.by_prefab.contains_key(&id) {
+                continue;
+            }
+            let comps = p.get("components").and_then(Value::as_array).into_iter().flatten();
+            for c in comps.filter(|c| c.get("$type").and_then(Value::as_str) == Some("RandomItemDispenser")) {
+                let chances = c.get("Chances").and_then(Value::as_array).into_iter().flatten();
+                let chances = chances
+                    .filter_map(|k| Some((s(k, "Item")?, i(k, "Amount").ok()?, f(k, "Chance").ok()?)))
+                    .collect();
+                let only_award_one = c.get("OnlyAwardOne").and_then(Value::as_bool).unwrap_or(true);
+                self.dispensers.insert(id, Dispenser { chances, only_award_one });
+            }
+        }
+    }
+
     pub fn get(&self, prefab: u32) -> Option<&PlantProperties> {
         self.by_prefab.get(&prefab)
     }

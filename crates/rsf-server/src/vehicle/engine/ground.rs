@@ -27,3 +27,16 @@ pub fn ground_material(world: &World, e: Entity) -> Option<(String, bool)> {
     let i = l.splat.max_index(l.normalize(hit.point.x), l.normalize(hit.point.z), -1);
     Some((m.splat.get(i).cloned().unwrap_or_default(), false))
 }
+
+/// port: PlayerHelicopter.IsGrounded's wheel-less branch — `Physics.Raycast(position + up × 0.1,
+/// down, 0.5)` on the default layers. Unity skips a collider holding the origin: the heli's own.
+#[crate::probe::hit]
+pub fn heli_ray_grounded(world: &World, e: Entity) -> bool {
+    let (pos, _) = crate::entity::bounds::world_frame(world, e);
+    let mut filter = QueryFilter::default();
+    if let Some(n) = world.get::<crate::entity::Networkable>(e) {
+        filter = filter.ignoring(crate::entity::colliders::owner(n.id));
+    }
+    let down = v3(0.0, -1.0, 0.0);
+    world.get_resource::<Physics>().is_some_and(|p| p.world.raycast(pos + v3(0.0, 0.1, 0.0), down, 0.5, &filter).is_some())
+}
