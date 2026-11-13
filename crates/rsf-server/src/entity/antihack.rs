@@ -282,6 +282,7 @@ pub fn teleport_unrouted(world: &mut World, e: Entity, to: crate::math::Vec3) {
         crate::parent::set_local(world, e, l);
     }
     move_to(world, e, to.into(), now);
+    super::player_grid::move_player(world, e);
     crate::parent::trigger::force_update(world, e);
     force(world, e, ForceRpc::PositionTo, to.into());
 }

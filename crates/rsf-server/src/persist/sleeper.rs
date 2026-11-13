@@ -55,6 +55,7 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
         parent: None,
         parent_triggers: Default::default(),
         fall: None,
+        grid_cell: Some(crate::entity::player_grid::cell(pos)),
     };
     let net = Networkable {
         id,
