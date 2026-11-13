@@ -76,6 +76,7 @@ pub fn fixed_update(world: &mut World) {
             crate::entity::kill::kill(world, e);
         }
     }
+    crate::spawn_group::anchored::enter_triggers(world);
 }
 
 /// port: CargoShip.UpdateMovement — true when the egress left the world (`Kill`).
