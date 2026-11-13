@@ -37,7 +37,7 @@ namespace Rsf.Truth
                 var heli = go.GetComponent<PatrolHelicopter>();
                 root["heli"] = Fields(heli, go.transform, transforms);
                 root["transforms"] = transforms;
-                root["gibs"] = Gibs(heli);
+                root["gibs"] = Gibs(heli?.servergibs);
             }
             o.Write("heli.json", root, go == null ? 0 : 1);
         }
@@ -66,10 +66,10 @@ namespace Rsf.Truth
         }
 
         /// <summary>ServerGib.CreateGibs' pieces: each gib source MeshRenderer's local pose, in order.</summary>
-        private static List<object> Gibs(PatrolHelicopter heli)
+        internal static List<object> Gibs(GameObjectRef gibs)
         {
             var r = new List<object>();
-            var src = heli?.servergibs?.Get()?.GetComponent<ServerGib>()?._gibSource;
+            var src = gibs?.Get()?.GetComponent<ServerGib>()?._gibSource;
             if (src == null) return r;
             foreach (var m in src.GetComponentsInChildren<MeshRenderer>(includeInactive: true))
             {

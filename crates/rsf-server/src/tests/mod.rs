@@ -84,6 +84,7 @@ mod item_physics_vanilla;
 mod io_world;
 mod event_world;
 mod npc_world;
+mod event_world_cases;
 mod vehicle_world;
 mod io_wire;
 mod join;

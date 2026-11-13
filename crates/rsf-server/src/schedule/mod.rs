@@ -146,6 +146,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::spawn_group::tick::mid_frame,
                 crate::spawn_group::boat::mid_frame,
                 invokes::run_late_invokes,
+                crate::events::bradley::late_update,
                 crate::entity::invoke_handler::late_update,
                 crate::npc::brain::attach_spawned,
                 crate::io::late_update,
