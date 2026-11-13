@@ -233,6 +233,11 @@ impl ColliderLibrary {
             rotation: normalize_on_store(rotation),
             scale,
         };
+        let form = match (body, owner) {
+            (true, _) => place::Form::Body,
+            (false, 0) => place::Form::Static,
+            _ => place::Form::Entity,
+        };
         let stages = self.stages(id);
         let swap = |mesh: u32| -> Option<u32> {
             let (Some(first), Some(now)) = (stages.first(), stages.get(stage)) else {
@@ -256,7 +261,7 @@ impl ColliderLibrary {
                 }
                 _ => part,
             };
-            if let Some(geom) = place::place(&self.meshes, part, &root, None, body) {
+            if let Some(geom) = place::place(&self.meshes, part, &root, None, form) {
                 out.push(Collider {
                     geom,
                     layer: part.layer,
@@ -272,7 +277,7 @@ impl ColliderLibrary {
     /// One part under `root` (a caller that poses the part's chain itself); `primitive` overrides
     /// a primitive's scale. `None` for a mesh index outside the library.
     pub fn place_part(&self, part: &Part, root: &Trs, primitive: Option<Vec3>) -> Option<crate::shape::Geom> {
-        place::place(&self.meshes, part, root, primitive, false)
+        place::place(&self.meshes, part, root, primitive, place::Form::Entity)
     }
 
     /// `Transform.lossyScale` of one part under `root`.

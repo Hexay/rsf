@@ -76,7 +76,7 @@ pub(super) fn start(world: &mut World, e: Entity, trigger: Entity, prefabs: Vec<
         c.attacked_target_since = now;
         c.deploy_since = now;
         c.valid_target_since = now;
-        // TODO: AIRoot.SetActive(true) (the NPC side's virtual zone)
+        // AIRoot.SetActive(true): the zone each scientist gets in `spawn_scientist`
         c.mounting = false;
         c.deployed = true;
         c.deploying = true;
@@ -183,12 +183,17 @@ fn step(world: &mut World, co: &mut Co, at_end: bool) -> bool {
     true
 }
 
-/// port: BradleyAPC.SpawnScientist — created at the position, spawned, `EquipTest`, active.
-/// Road spawns' `Animal` agent type and `MovementTickStartDelay = 0` are the NPC side's.
+/// port: BradleyAPC.SpawnScientist — created at the position with the AIRoot zone and the brain
+/// overrides (before the brain attaches), spawned, `EquipTest`, active.
 #[crate::probe::hit]
 fn spawn_scientist(world: &mut World, e: Entity, path: &str, at: PVec3) -> Option<Entity> {
     let prefab = world.resource::<crate::truth::Prefabs>().id_of(path)?;
     let s = crate::spawn_group::create_spawned(world, prefab, at.into())?;
+    use crate::npc::brain::overrides::{SpawnOverride, set_spawn_override, set_virtual_info_zone};
+    let zone = world.resource::<super::data::BradleyData>().crew.zone.clone();
+    set_virtual_info_zone(world, s, e, zone);
+    // `RoadSpawned` is true for every Bradley (its field initialiser).
+    set_spawn_override(world, s, SpawnOverride { movement_tick_start_delay: Some(0.0), road_spawned: true });
     crate::npc::brain::events_api::deployed_by(world, s, e);
     crate::npc::equip::equip_weapon(world, s);
     with_crew(world, e, |_, c| c.active.push(s));

@@ -73,6 +73,9 @@ fn sync(world: &World, e: Entity, b: &mut Brain) {
 /// port: AutoTurret.SetTarget
 #[crate::probe::hit]
 pub fn set_target(world: &mut World, e: Entity, b: &mut Brain, new: Option<Entity>) {
+    if crate::plugins::action_hooks::turret_target(world, e, new) {
+        return;
+    }
     let changed = new != b.target;
     if changed {
         b.next_shot += 0.1;

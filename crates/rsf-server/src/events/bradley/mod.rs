@@ -12,6 +12,7 @@ pub mod deploy;
 mod drive;
 pub mod dump;
 mod guns;
+mod hull;
 mod movement;
 pub mod path;
 pub mod pins;
@@ -19,6 +20,7 @@ pub mod road;
 pub mod scientists;
 mod targets;
 mod turret;
+mod zone;
 
 use std::sync::Arc;
 

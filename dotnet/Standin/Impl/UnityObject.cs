@@ -5,7 +5,18 @@ namespace UnityEngine
     public partial class Object
     {
         public bool rsfDestroyed;
-        public string name { get; set; }
+        internal string rsfName;
+
+        // A component's name is its GameObject's, once it has one.
+        public string name
+        {
+            get => this is Component { rsfGameObject: { } go } ? go.rsfName : rsfName;
+            set
+            {
+                if (this is Component { rsfGameObject: { } go }) go.rsfName = value;
+                else rsfName = value;
+            }
+        }
         int rsfId = System.Threading.Interlocked.Increment(ref rsfNextId);
         static int rsfNextId;
 

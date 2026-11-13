@@ -16,6 +16,7 @@ static class WorldSync
         RsfWorld.Sky = Sky();
         RsfWorld.Give = (user, item, amount, skin, reason) =>
             Host.GiveItem(new ItemGive { UserId = user, ItemId = item, Amount = amount, Skin = skin, Reason = reason });
+        RsfWorld.Team = Host.Team;
         Singletons();
         // TODO: skins.asset from truth; empty keeps ForItem's callers (WeaponDamageScaler) off FileSystem.Load.
         var skins = (ItemSkinDirectory)Proxy.Create(typeof(ItemSkinDirectory));
