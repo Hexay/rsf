@@ -58,6 +58,11 @@ in `HookAbi.flag` (`HookOut::value`).
 | BasePlayer.RPC_ItemCmd, item found | `entity::rpc_item_cmd` | `OnItemAction(item, command, player)`; non-null: nothing done |
 | ItemCrafter.CraftItem start / task made | `craft::crafter::craft_item_with` | `CanCraft(crafter, blueprint, amount, free)` (a `bool` is the answer), `OnItemCraft(task, player, null)` (a `bool` returns early) |
 | ItemCrafter.FinishCrafting, item created | `craft::update::finish_crafting` | `OnItemCraftFinished(task, item, crafter)`; item amount/skin changed in place |
+| Deployer.DoDeploy_Slot, child slotted, before UseItemAmount | `base::deployer::deploy_slot` | `OnItemDeployed(deployer, parent, deployed)` |
+| GrowableEntity.PickFruit, past CanPick | `farming::rpc::harvest` (`gather_hooked`) | `OnGrowableGather(growable, player, eat)`; non-null: not picked |
+| BasePlayer.Respawn, before RespawnAt | `entity::respawn::respawn` | `OnPlayerRespawn(player, spawnPoint)`; a returned SpawnPoint is used (`HookOut::position`/`ints`) |
+| SleepingBag.SpawnPlayer, bag found | `base::respawn::spawn_player` | `OnPlayerRespawn(player, bag)`; a returned SleepingBag replaces it (`HookOut::id`) |
+| BaseCombatEntity.DoRepair, past `repair.enabled` | `combat::repair::do_repair` | `OnStructureRepair(entity, player)`; non-null: no repair |
 | RelationshipManager.DisbandTeam start / end | `teams::disband` (the last member left) | `OnTeamDisband(team)` (non-null: kept, empty), `OnTeamDisbanded(team)` (memberless proxy) |
 
 Item hooks pass a `HookItem` (id, amount, skin) in and out. The host creates an Item from it, and

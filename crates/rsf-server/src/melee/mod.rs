@@ -177,15 +177,9 @@ fn hammer_attack_shared(world: &mut World, weapon: Entity, melee: &MeleeFields, 
     {
         return;
     }
-    let repairable = info.hit_entity.is_some_and(|t| {
-        world.get::<hurt::Combat>(t).is_some()
-            && world
-                .get::<Networkable>(t)
-                .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
-                .is_some_and(|p| p.fields.repair_enabled)
-    });
-    if repairable {
-        tracing::debug!("Hammer: DoRepair not ported");
+    // TODO: ShouldRepairViaParent (BoatBuildingBlock: boats are not ported).
+    if let (Some(owner), Some(target)) = (owner_player(world, weapon), info.hit_entity.filter(|_| combat)) {
+        crate::combat::repair::do_repair(world, owner, target);
     }
     info.do_decals = false;
     impact_effect(world, info, melee.strike_fx.as_deref());
