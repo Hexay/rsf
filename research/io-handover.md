@@ -50,6 +50,12 @@ Census (`task rsre -- census 26139947 out/census/26139947.raw.json --repo <workt
 - Census top unported electricity: TriggerBase.HasAnyContents, ModularCarGarage.*, Climate
   weather getters, PowergridManager.Server_GetPowerPlantInsertedFuses, CCTV_RC.*.
 
+## Gate state
+
+`tools/fixgate.sh` did not complete: the run was killed while queued for the shared build lock,
+so no stage ran. Checked separately at 05009853: rsf-server `--profile sim` build clean, porttags lint
+0 missing, rsf-io clippy clean, rsf-io vectors as above. Run `tools/fixgate.sh` before merge.
+
 ## Install at merge
 
 Nothing shared: no out/truth, out/physics or bake changes.
