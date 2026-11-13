@@ -20,6 +20,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         crate::vehicle::update::HELI_UPDATE => crate::vehicle::update::heli_update_invoke(world, e),
         crate::vehicle::engine::turret::REFRESH => crate::vehicle::engine::turret::refresh_gun_state(world, e),
         crate::vehicle::engine::turret::ATTACH => crate::vehicle::engine::turret::update_attached_weapon(world, e),
+        crate::vehicle::engine::kayak::DECAY => crate::vehicle::engine::kayak::boat_decay(world, e),
         "MetalDetectorSource.SpawnSources" => crate::metal_detector_source::spawn_sources(world, e),
         "MetalDetectorSource.Timeout" => super::kill::kill(world, e),
         "NPCVendingMachine.InstallFromVendingOrders" => crate::deployable::display::lockstep_install(world, e),

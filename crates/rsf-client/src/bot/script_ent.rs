@@ -1,0 +1,140 @@
+//! Script steps aimed at an entity named by its prefab file name (truth `entities.json`, case
+//! ignored): `place`, `fill`, `rpc` (docs/net/REPRO.md § Scripts).
+
+use rsf_net::Vector3;
+use serde_json::{Value, json};
+
+use super::agent::Bot;
+use super::observe::Outcome;
+use super::view::{NEARBY, Near};
+use crate::error::Result;
+
+/// `StorageContainer.RPC_OpenLoot` (surface id, used when the surface lacks the name).
+pub const RPC_OPEN_LOOT: u32 = 331_989_034;
+/// Within `RPC_Server.MaxDistance(3)` / `IsVisible(3)` of the target with room to spare.
+const STAND: f32 = 1.5;
+
+/// The one prefab id whose file name is `short`.
+fn prefab_id(bot: &Bot, short: &str) -> Option<u32> {
+    let mut ids = bot.sh.truth.prefabs.iter().filter(|(_, p)| p.short.eq_ignore_ascii_case(short)).map(|(id, _)| *id);
+    let id = ids.next()?;
+    ids.next().is_none().then_some(id)
+}
+
+/// The nearest entity whose prefab file name is `short`, a child placed with its parent's yaw
+/// (the view drops it).
+fn nearest(bot: &mut Bot, short: &str) -> Option<Near> {
+    let v = bot.view();
+    let t = &bot.sh.truth;
+    let mut n = v.near.iter().find(|n| n.dist < NEARBY && t.short(n.prefab).eq_ignore_ascii_case(short))?.clone();
+    if n.parent != 0 && n.parent != v.own_id {
+        let c = bot.client().ok()?;
+        let (p, e) = (c.cache.get(n.parent)?, c.cache.get(n.id)?);
+        let (s, k) = p.rot.y.to_radians().sin_cos();
+        let (x, z) = (e.pos.x * k + e.pos.z * s, -e.pos.x * s + e.pos.z * k);
+        n.pos = Vector3 { x: p.pos.x + x, y: p.pos.y + e.pos.y, z: p.pos.z + z };
+    }
+    Some(n)
+}
+
+fn missing(bot: &mut Bot, step: &str, what: &str) -> Result<()> {
+    bot.note("script", step, Value::Null, &Outcome::failed(format!("{what} not found")));
+    Ok(())
+}
+
+async fn approach(bot: &mut Bot, n: &Near) -> Result<()> {
+    bot.go_to(&n.pos, STAND).await?;
+    bot.face(&Vector3 { y: n.pos.y + 0.3, ..n.pos.clone() })
+}
+
+/// `place <itemid> <prefab> [ahead]`: Planner DoPlace of the item's deployable on the ground
+/// `ahead` m (default 4) from us; waits for it to spawn.
+pub async fn place(bot: &mut Bot, item: i32, short: &str, ahead: f32) -> Result<()> {
+    let Some(prefab) = prefab_id(bot, short) else { return missing(bot, "place", short) };
+    let Some(h) = bot.wield(item, 1).await? else { return missing(bot, "place", "item") };
+    let before = bot.view();
+    let at = bot.ground_ahead(ahead);
+    let o = bot.place_on_ground(h.entity, prefab, &at).await?;
+    for _ in 0..8 {
+        if bot.new_entity(&before, prefab, ahead + 8.0).is_some() || !o.toasts.is_empty() {
+            break;
+        }
+        bot.idle(150).await?;
+    }
+    bot.holster().await
+}
+
+/// `socket <itemid> <prefab> <target prefab> <socket name>`: Planner DoPlace of the item's
+/// deployable onto the nearest target's female socket (a quarry onto `survey_crater/sockets/snapto`).
+pub async fn place_socket(bot: &mut Bot, item: i32, short: &str, (target, socket): (&str, &str)) -> Result<()> {
+    let Some(prefab) = prefab_id(bot, short) else { return missing(bot, "socket", short) };
+    let Some(t) = nearest(bot, target) else { return missing(bot, "socket", target) };
+    let Some(sid) = bot.sh.truth.names.iter().find(|(_, n)| n.as_str() == socket).map(|(id, _)| *id) else {
+        return missing(bot, "socket", socket);
+    };
+    let Some(h) = bot.wield(item, 1).await? else { return missing(bot, "socket", "item") };
+    approach(bot, &t).await?;
+    let up = rsf_proto::generated::unityengine::Vector3 { x: 0.0, y: 1.0, z: 0.0 };
+    bot.place_on(h.entity, prefab, &t.pos, (t.id, sid), up).await?;
+    bot.idle(600).await?;
+    bot.holster().await
+}
+
+/// `spawn <prefab> [ahead]`: admin `entity.spawn` of the prefab on the ground `ahead` m (default
+/// 4) from us.
+pub async fn spawn(bot: &mut Bot, short: &str, ahead: f32) -> Result<()> {
+    let Some(prefab) = prefab_id(bot, short) else { return missing(bot, "spawn", short) };
+    let at = bot.ground_ahead(ahead);
+    bot.spawn_entity(prefab, &at).await.map(drop)
+}
+
+/// `flat <x> <z> <radius>`: teleports to the flattest dry spot within `radius` of (x, z): the
+/// least height spread over a 14 m square (a quarry's footprint, its SocketMod checks), on a
+/// 10 m grid. Needs the map.
+pub async fn teleport_flat(bot: &mut Bot, x: f32, z: f32, radius: f32) -> Result<()> {
+    let spread = |bot: &Bot, cx: f32, cz: f32| -> Option<f32> {
+        let (mut lo, mut hi) = (f32::MAX, f32::MIN);
+        for i in -7..=7 {
+            for j in -7..=7 {
+                let h = bot.sh.ground(cx + i as f32, cz + j as f32)?;
+                (lo, hi) = (lo.min(h), hi.max(h));
+            }
+        }
+        (lo > 3.0).then_some(hi - lo)
+    };
+    let n = (radius / 10.0) as i32;
+    let best = (-n..=n)
+        .flat_map(|i| (-n..=n).map(move |j| (x + i as f32 * 10.0, z + j as f32 * 10.0)))
+        .filter_map(|(cx, cz)| Some((spread(bot, cx, cz)?, cx, cz)))
+        .min_by(|a, b| a.0.total_cmp(&b.0));
+    let Some((s, cx, cz)) = best else { return missing(bot, "flat", "dry ground") };
+    bot.note("script", "flat", json!([cx, cz, s]), &Outcome::default());
+    bot.teleport(cx, 0.0, cz).await.map(drop)
+}
+
+/// `fill <prefab> <itemid> [amount]`: opens the nearest `prefab`'s loot, moves our stack of the
+/// item into it (all of it when no amount), ends the loot.
+pub async fn fill(bot: &mut Bot, short: &str, item: i32, amount: u32) -> Result<()> {
+    let Some(n) = nearest(bot, short) else { return missing(bot, "fill", short) };
+    let Some(h) = bot.ensure_item(item, (amount as i32).max(1)).await? else { return missing(bot, "fill", "item") };
+    approach(bot, &n).await?;
+    bot.rpc_named(("StorageContainer", "RPC_OpenLoot", RPC_OPEN_LOOT), n.id, Vec::new(), Value::Null, 900).await?;
+    if let Some(&c) = bot.view().loot_containers.first() {
+        let own = bot.view().own_id;
+        let args = json!([h.uid, c, -1, amount]);
+        bot.intent("rpc", "PlayerInventory.MoveItem", args, own, 600, |cl| {
+            cl.act(crate::action::Action::MoveItem { item: h.uid, container: c, slot: -1, amount })
+        })
+        .await?;
+    }
+    bot.end_loot().await.map(drop)
+}
+
+/// `rpc <prefab> <Type.Method> [id]`: the method on the nearest `prefab`, no arguments (`id`
+/// when the surface lacks the name).
+pub async fn rpc(bot: &mut Bot, short: &str, method: &str, id: u32) -> Result<()> {
+    let Some(n) = nearest(bot, short) else { return missing(bot, "rpc", short) };
+    let (ty, name) = method.split_once('.').unwrap_or(("", method));
+    approach(bot, &n).await?;
+    bot.rpc_named((ty, name, id), n.id, Vec::new(), Value::Null, 1000).await.map(drop)
+}

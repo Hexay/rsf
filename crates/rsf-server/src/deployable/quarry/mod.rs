@@ -1,10 +1,13 @@
-//! `MiningQuarry` (monument quarries and pump jacks, the deployed pump jack) and its
+//! `MiningQuarry` (monument quarries and pump jacks, the deployed quarry and pump jack) and its
 //! `EngineSwitch`: diesel in the fuel storage child buys work, `ProcessResources` turns work into
-//! the deposit's items in the hopper child. Static deposits only: a deployed extractor's
-//! `ResourceDepositManager` deposit (and `SurveyCrater` clearing) is not ported (TODO), so it burns
-//! fuel and produces nothing. Docs: docs/server/GATHER.md § Quarries.
+//! the deposit's items in the hopper child (rsf-deploy `quarry`). A static quarry owns its fixed
+//! table; a deployed one shares its 20 m cell's `ResourceDepositManager` deposit. Docs:
+//! docs/server/GATHER.md § Quarries.
 
 mod deposit;
+pub mod scenario;
+pub mod survey;
+mod tick;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, MiningQuarry as ProtoQuarry, ResourceExtractor};
@@ -19,7 +22,8 @@ use crate::item::container::Accept;
 use crate::loot::LootInventory;
 use crate::truth::ItemDefinitions;
 use crate::truth::quarry::QuarryFields;
-pub use deposit::Entry;
+pub use deposit::{LayerEnv, Linked, ResourceDeposits, get_or_create, salt};
+pub use rsf_deploy::quarry::{Deposit, Entry};
 
 pub fn handler(key: &str) -> Option<Handler> {
     Some(match key {
@@ -34,7 +38,7 @@ pub fn handler(key: &str) -> Option<Handler> {
 pub struct Quarry {
     pub pending_work: f32,
     pub static_type: i32,
-    pub deposit: Option<Vec<Entry>>,
+    pub deposit: Option<Linked>,
     pub engine_switch: Option<Entity>,
     pub hopper: Option<Entity>,
     pub fuel_storage: Option<Entity>,
@@ -44,16 +48,55 @@ pub fn fields(world: &World, e: Entity) -> Option<QuarryFields> {
     ctx::prefab(world, e)?.fields.base.quarry.clone()
 }
 
-/// port: MiningQuarry.ServerInit (before `SpawnChildEntities`) — a static quarry's fixed deposit.
+/// The deposit a quarry reads (a copy; `None` when unlinked).
+pub fn deposit_of(world: &World, e: Entity) -> Option<Deposit> {
+    match world.get::<Quarry>(e)?.deposit.as_ref()? {
+        Linked::Own(d) => Some(d.clone()),
+        Linked::Cell(c) => world.get_resource::<ResourceDeposits>()?.0.get(c).cloned(),
+    }
+}
+
+/// port: MiningQuarry.ServerInit (before `SpawnChildEntities`) — after BaseResourceExtractor's
+/// crater clearing, a static quarry's fixed deposit, else its cell's (`GetOrCreate`).
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(f) = fields(world, e) else { return };
+    let Some(pos) = world.get::<crate::entity::Transform>(e).map(|t| t.position) else { return };
+    clear_craters(world, pos);
     let saved = world.get::<Disk>(e).and_then(|d| d.0.mining_quarry.as_deref().map(|q| q.static_type));
-    let mut q = Quarry { static_type: saved.unwrap_or(f.static_type), ..Quarry::default() };
-    if f.is_static {
-        q.deposit = Some(deposit::static_deposit(world.resource::<ItemDefinitions>(), q.static_type));
+    let static_type = saved.unwrap_or(f.static_type);
+    let deposit = if f.is_static {
+        Linked::Own(deposit::static_deposit(world, static_type))
+    } else {
+        Linked::Cell(get_or_create(world, [pos.x, pos.y, pos.z]))
+    };
+    world.entity_mut(e).insert(Quarry { static_type, deposit: Some(deposit), ..Quarry::default() });
+}
+
+/// port: BaseResourceExtractor.ServerInit — every `SurveyCrater` within 3 m (Vis.Entities, layer
+/// Default) killed.
+#[crate::probe::hit]
+fn clear_craters(world: &mut World, pos: crate::math::Vec3) {
+    let near = crate::weapons::explosive::radius::vis_entities(world, rsf_physics::v3(pos.x, pos.y, pos.z), 3.0, 1);
+    for c in near {
+        if ctx::prefab(world, c).is_some_and(|p| p.type_name == "SurveyCrater") {
+            crate::entity::kill::kill(world, c);
+        }
     }
-    world.entity_mut(e).insert(q);
+}
+
+/// port: MiningQuarry.UpdateStaticDeposit — a static quarry's table redrawn for its `staticType`
+/// (work counters back to 0).
+#[crate::probe::hit]
+pub fn update_static_deposit(world: &mut World, e: Entity) {
+    if !fields(world, e).is_some_and(|f| f.is_static) {
+        return;
+    }
+    let Some(t) = world.get::<Quarry>(e).map(|q| q.static_type) else { return };
+    let d = deposit::static_deposit(world, t);
+    if let Some(mut q) = world.get_mut::<Quarry>(e) {
+        q.deposit = Some(Linked::Own(d));
+    }
 }
 
 /// port: MiningQuarry.ServerInit (after `SpawnChildEntities`) — finds the three children, sets the
@@ -102,9 +145,9 @@ fn load(world: &mut World, e: Entity) {
     }
 }
 
-/// port: MiningQuarry.PostServerLoad — `EngineSwitch(HasFlag(On))` (the deposit is ServerInit's).
-/// Not in a replayed window (a running server's snapshot): a running engine there keeps its flag
-/// but no `ProcessResources` phase (TODO pin it).
+/// port: MiningQuarry.PostServerLoad — `EngineSwitch(HasFlag(On))` (UpdateStaticDeposit after it
+/// redraws what ServerInit drew). Not in a replayed window (a running server's snapshot): a
+/// running engine there keeps its flag but no `ProcessResources` phase (TODO pin it).
 #[crate::probe::hit]
 pub fn post_server_load(world: &mut World) {
     if world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {
@@ -163,57 +206,32 @@ fn switch_rpc(world: &mut World, rpc: &Rpc, on: bool) -> Result<(), RpcError> {
     Ok(())
 }
 
-/// port: MiningQuarry.FuelCheck — pending work left, else one `diesel_barrel` (the fuel
-/// storage's first) used for `workPerFuel`.
+/// port: MiningQuarry.FuelCheck (rsf-deploy `quarry::fuel_check`).
 #[crate::probe::hit]
 pub fn fuel_check(world: &mut World, e: Entity) -> bool {
-    let Some(q) = world.get::<Quarry>(e).cloned() else { return false };
-    if q.pending_work > 0.0 {
-        return true;
-    }
-    let per_fuel = fields(world, e).map_or(1000.0, |f| f.work_per_fuel);
-    let diesel = world.resource::<ItemDefinitions>().by_name("diesel_barrel").map(|d| d.itemid);
-    let Some(mut inv) = q.fuel_storage.and_then(|c| world.get_mut::<LootInventory>(c)) else { return false };
-    let Some(i) = inv.0.items.iter().position(|it| Some(it.itemid) == diesel && it.amount >= 1) else {
-        return false;
-    };
-    // Item.Remove's DoRemoves delay is not modelled: a spent barrel leaves at once.
-    if crate::item::take::use_item(&mut inv.0.items[i], 1) {
-        inv.0.items.remove(i);
-    }
-    inv.0.dirty = true;
+    let (Some(def), Some(mut pending)) = (tick::def(world, e), world.get::<Quarry>(e).map(|q| q.pending_work)) else { return false };
+    let id = ctx::net_id(world, e);
+    let ok = rsf_deploy::quarry::fuel_check(&mut tick::WorldQuarry { world, e }, id, &def, &mut pending);
     if let Some(mut q) = world.get_mut::<Quarry>(e) {
-        q.pending_work += per_fuel;
+        q.pending_work = pending;
     }
-    true
+    ok
 }
 
-/// port: MiningQuarry.ProcessResources — `workToAdd` of the pending work onto every extractable
-/// entry; each whole `workNeeded` crossed is one item into the hopper. An item the hopper refuses
-/// is removed and the engine stops. Softcore's gather rate is not modelled.
+/// port: MiningQuarry.ProcessResources (rsf-deploy `quarry::process_resources`); no hopper or
+/// deposit: nothing.
 #[crate::probe::hit]
 pub fn process_resources(world: &mut World, e: Entity) {
-    let Some(q) = world.get::<Quarry>(e).cloned() else { return };
-    let (Some(deposit), Some(hopper)) = (q.deposit, q.hopper) else { return };
-    let Some(f) = fields(world, e) else { return };
-    if !fuel_check(world, e) {
-        set_on(world, e, false);
-    }
-    let pending = world.get::<Quarry>(e).map_or(0.0, |q| q.pending_work);
-    let work = f.work_to_add.min(pending);
-    let (deposit, made) = deposit::add_work(deposit, work, f.can_extract_liquid, f.can_extract_solid);
+    let Some(mut q) = world.get::<Quarry>(e).cloned() else { return };
+    let (Some(mut linked), Some(_), Some(def)) = (q.deposit.take(), q.hopper, tick::def(world, e)) else { return };
+    let Some(mut d) = deposit::take(world, &mut linked) else { return };
+    let id = ctx::net_id(world, e);
+    let mut pending = q.pending_work;
+    rsf_deploy::quarry::process_resources(&mut tick::WorldQuarry { world, e }, id, &def, &mut pending, Some(&mut d));
+    deposit::put(world, &mut linked, d);
     if let Some(mut q) = world.get_mut::<Quarry>(e) {
-        q.pending_work -= work;
-        q.deposit = Some(deposit);
-    }
-    for (itemid, n) in made {
-        let Some(item) = crate::item_create::create(world, itemid, n) else { continue };
-        let Some(LootInventory(mut c)) = world.entity_mut(hopper).take::<LootInventory>() else { return };
-        let moved = crate::loot::move_or_remove(world, &mut c, item);
-        world.entity_mut(hopper).insert(LootInventory(c));
-        if !moved {
-            set_on(world, e, false);
-        }
+        q.pending_work = pending;
+        q.deposit = Some(linked);
     }
 }
 

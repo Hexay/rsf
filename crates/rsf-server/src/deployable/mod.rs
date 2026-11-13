@@ -82,12 +82,15 @@ pub fn server_init(world: &mut World, e: Entity) {
     racks::server_init(world, e);
     traps::server_init(world, e);
     quarry::server_init(world, e);
+    quarry::survey::crater_server_init(world, e);
 }
 
 /// `rsf.call` of a trap or mailbox method (`+rsf.scenario`; `first`: the first argument's tagged
 /// entity); the reply, empty for a void method.
 pub fn scenario_call(world: &mut World, e: Entity, method: &str, args: &[String], first: Option<Entity>) -> Option<String> {
-    traps::scenario::call(world, e, method, args, first).or_else(|| mailbox::scenario::call(world, e, method, args, first))
+    traps::scenario::call(world, e, method, args, first)
+        .or_else(|| mailbox::scenario::call(world, e, method, args, first))
+        .or_else(|| quarry::scenario::call(world, e, method, args))
 }
 
 /// `rsf.give <tag> <item> <n> [to]` into a mailbox (`to` = `input`: its InputContainer), a shop

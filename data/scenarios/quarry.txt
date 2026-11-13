@@ -1,0 +1,75 @@
+# Quarry scenario (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame after start> <command>`.
+# Small map (out/m2-26139947). Deployed quarries on cells whose deposits differ (scan:
+# tests::quarry_vanilla::scan): dq1/dq2 stones + sulfur, dq3 stones + hqm, dq4 + dq6 share one cell,
+# dq7 runs on a set pendingWork with no diesel (runs out, SetOn false), dq8 no fuel (stays off).
+# Pump jacks: pj1/pj2 on oil cells, pj3 on a stones cell (makes nothing). Static quarries s0
+# (prefab type), s1 Basic, s2 Sulfur, s3 HQM (staticType + UpdateStaticDeposit), static pump
+# jack sp; s3 gets two barrels and a short pendingWork, so its second barrel is used in the run.
+# The fuel storage is a quarry's newest ResourceExtractorFuelStorage child (spawned after the hopper).
+32 rsf.spawn dq1 assets/prefabs/deployable/quarry/mining_quarry.prefab 70 -130
+33 rsf.tag dq1f ResourceExtractorFuelStorage
+34 rsf.spawn dq2 assets/prefabs/deployable/quarry/mining_quarry.prefab 110 -130
+35 rsf.tag dq2f ResourceExtractorFuelStorage
+36 rsf.spawn dq3 assets/prefabs/deployable/quarry/mining_quarry.prefab -170 -50
+37 rsf.tag dq3f ResourceExtractorFuelStorage
+38 rsf.spawn dq4 assets/prefabs/deployable/quarry/mining_quarry.prefab -90 -50
+39 rsf.tag dq4f ResourceExtractorFuelStorage
+40 rsf.spawn dq6 assets/prefabs/deployable/quarry/mining_quarry.prefab -84 -56
+41 rsf.tag dq6f ResourceExtractorFuelStorage
+42 rsf.spawn dq7 assets/prefabs/deployable/quarry/mining_quarry.prefab 30 -50
+43 rsf.spawn dq8 assets/prefabs/deployable/quarry/mining_quarry.prefab 70 -50
+44 rsf.spawn pj1 "assets/prefabs/deployable/oil jack/mining.pumpjack.prefab" 110 -90
+45 rsf.tag pj1f ResourceExtractorFuelStorage
+46 rsf.spawn pj2 "assets/prefabs/deployable/oil jack/mining.pumpjack.prefab" 110 -50
+47 rsf.tag pj2f ResourceExtractorFuelStorage
+48 rsf.spawn pj3 "assets/prefabs/deployable/oil jack/mining.pumpjack.prefab" -130 -10
+49 rsf.tag pj3f ResourceExtractorFuelStorage
+50 rsf.spawn s0 assets/bundled/prefabs/static/miningquarry_static.prefab -130 30
+51 rsf.tag s0f ResourceExtractorFuelStorage
+52 rsf.spawn s1 assets/bundled/prefabs/static/miningquarry_static.prefab -90 30
+53 rsf.tag s1f ResourceExtractorFuelStorage
+54 rsf.spawn s2 assets/bundled/prefabs/static/miningquarry_static.prefab -170 30
+55 rsf.tag s2f ResourceExtractorFuelStorage
+56 rsf.spawn s3 assets/bundled/prefabs/static/miningquarry_static.prefab -50 30
+57 rsf.tag s3f ResourceExtractorFuelStorage
+58 rsf.spawn sp assets/bundled/prefabs/static/pumpjack-static.prefab -170 70
+59 rsf.tag spf ResourceExtractorFuelStorage
+64 rsf.set s1 staticType 1
+64 rsf.call s1 UpdateStaticDeposit
+64 rsf.set s2 staticType 2
+64 rsf.call s2 UpdateStaticDeposit
+64 rsf.set s3 staticType 3
+64 rsf.call s3 UpdateStaticDeposit
+72 rsf.give dq1f diesel_barrel 1
+72 rsf.give dq2f diesel_barrel 1
+72 rsf.give dq3f diesel_barrel 1
+72 rsf.give dq4f diesel_barrel 1
+72 rsf.give dq6f diesel_barrel 1
+72 rsf.give pj1f diesel_barrel 1
+72 rsf.give pj2f diesel_barrel 1
+72 rsf.give pj3f diesel_barrel 1
+72 rsf.give s0f diesel_barrel 1
+72 rsf.give s1f diesel_barrel 1
+72 rsf.give s2f diesel_barrel 1
+72 rsf.give s3f diesel_barrel 2
+72 rsf.give spf diesel_barrel 1
+72 rsf.set dq7 pendingWork 20
+80 rsf.call dq1 EngineSwitch true
+80 rsf.call dq2 EngineSwitch true
+80 rsf.call dq3 EngineSwitch true
+80 rsf.call dq4 EngineSwitch true
+84 rsf.call dq6 EngineSwitch true
+80 rsf.call dq7 EngineSwitch true
+80 rsf.call dq8 EngineSwitch true
+80 rsf.call pj1 EngineSwitch true
+80 rsf.call pj2 EngineSwitch true
+80 rsf.call pj3 EngineSwitch true
+80 rsf.call s0 EngineSwitch true
+80 rsf.call s1 EngineSwitch true
+80 rsf.call s2 EngineSwitch true
+80 rsf.call s3 EngineSwitch true
+80 rsf.call sp EngineSwitch true
+96 rsf.set s3 pendingWork 30
+2000 rsf.call dq1 EngineSwitch false
+# ours (+rsf.scenario): save to +rsf.persist and exit, as det mode's end save at FRAMES=2400
+2400 rsf.end

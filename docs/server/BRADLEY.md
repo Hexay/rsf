@@ -8,12 +8,15 @@ fields, transform chains of the turret parts and muzzles, bounds, body, gibs, sh
 
 - `road.rs`: `TerrainMeta.Path.Roads` (`.map` paths whose name contains "Road"), the admin command
   `bradleyapc.spawnroadbradley <pos> <dir>`, and `SpawnRoadDrivingBradley` (nearest road →
-  `RuntimePath`, interest-node draws).
+  `RuntimePath`, interest-node draws), and `RoadBradleys.RunEvent` (event `event_roadbradley`:
+  `ceil(size/1000)·2` Bradleys minus live ones, random road and point each).
 - `path.rs`: `RuntimePath` (links in insertion order), `GetRandomInterestNodeAwayFrom`, A*
   (`AStarPath`, unstable `List.Sort` via `math::dotnet_sort`), engagement paths.
 - `movement.rs`: `UpdateMovement_Patrol` / `_Hunt`, `AdvancePathMovement`, `PathDirection`.
-- `drive.rs`: `FixedUpdate` on the 1/16 s grid, in net id order. The order is `DoSimpleAI` →
-  `DoPhysicsMove` → `DoWeapons` → `DoHealing`. Then, every frame, the hull's interpolated pose.
+- `drive.rs`: `FixedUpdate` on the 1/16 s grid, in net id order. Every hull first takes its pinned
+  body pose (so `AvoidObstacles` sees the others where PhysX has them), then `DoSimpleAI` (with
+  `AvoidObstacles`) → `DoPhysicsMove` → `DoWeapons` → `DoHealing`. Then, every frame, the hull's
+  interpolated pose.
 - `turret.rs`: `DoWeaponAiming`, `LateUpdate` (`RotateTowards`, the top turret `Lerp`, three
   `AimWeaponAt`). `RotateTowards` is native: `math::unity::native_vec`, transcribed from
   UnityPlayer.so.
@@ -23,6 +26,14 @@ fields, transform chains of the turret parts and muzzles, bounds, body, gibs, sh
   (the cannon shell through `weapons::launcher::launch`).
 - `death.rs`: `Hurt`, `OnAttacked`, `OnHealthChanged` flags, `DoHealing`, `BuildingCheck`, and
   `OnDied` (gibs via `heli::wreck::create_gibs_from`, fireballs, locked crates).
+- `scientists.rs`: `TrySpawnScientists` (from `OnAttacked`; spawn groups by health fraction plus
+  remounted prefabs), `CanDeployScientists` (ground ray from each hull spawn point, navmesh
+  sample), `UpdateDeployed`/`UpdateMountScientists` before `DoSimpleAI` (which clears the path
+  while deployed or mounting), `OnScientistMounted`, `KillSpawnedScientists` (design 1).
+  Data = bradley.json `scientists` (spawn groups, hull-local spawn points, the AIRoot zone).
+- `deploy.rs`: the `DeployScientists` and `RecallSpawnedScientists` coroutines (`mid_frame` =
+  `WaitForSeconds`, `end_of_frame` = `WaitForEndOfFrame`), `SpawnScientist`, `InitScientist`.
+  Smoke = `events::smoke_grenade`. The NPC brain half is `npc::brain::events_api`.
 - `pins.rs`: see § Pins.
 - `dump.rs`: the `rsf.dumpev` tokens. The tap side is `ScenarioBradley.cs`.
 
@@ -44,10 +55,21 @@ Without probe records, the hull keeps the last pinned pose.
 |---|---|---|---|
 | `bradley_matches_vanilla` | data/scenarios/bradley.txt | out/events11/bradley1 | 2065/2065 over 295 dumps |
 | `bradley_guns_matches_vanilla` | data/scenarios/bradley-guns.txt | out/events11/guns2 | 429/429 over 195 dumps |
+| `bradley_road_matches_vanilla` | data/scenarios/bradley-road.txt | out/events12/road1 | 875/880 over 220 dumps |
+| `bradley_crew_matches_vanilla` | data/scenarios/bradley-crew.txt | out/events12/crew1 | live brains; see below |
 
 - **bradley.txt**: patrol, then a kill by `rsf.hit … Explosion` with gibs, fireballs and crates.
 - **bradley-guns.txt**: the target list, coax, cannon shells, and the top turret on a second
   player.
+- **bradley-road.txt**: `eventschedule.triggerevent event_roadbradley` (two Bradleys) plus two
+  spawned head-on, so `AvoidObstacles` fires. The 5 diffs are dumps 74–77 (t≈21): ours' trace
+  from #2 misses #4's hull for two steps where vanilla's hits (convex sweep or pose, unresolved).
+- **bradley-crew.txt** (live NPC brains, navmesh, staged bradley.json via `RSF_BRADLEY_JSON`): the
+  `crew=` token (mounting, deployed, deploying, active, remount list, spawned groups; only once any
+  is set, so older captures stay comparable). The first deploy (smoke, two scientists, spawn
+  timing) matches. Vanilla's scientists kill p1 before the second hit (no initiator, no second
+  deploy); ours do not, so ours deploys group 2 and diverges from there: NPC combat parity
+  (docs/server/NPCS.md), not the APC. Vanilla also has one more coax shot right after the first hit.
 - Capture lines are in the scenario files. Guns needs `RSF_DET_INVOKES`: vanilla runs
   `UpdateTargetVisibilities` before `UpdateTargetList` in the list (swap-removes), and that sets
   the new target's `lastSeenPosition`.
@@ -60,15 +82,19 @@ Without probe records, the hull keeps the last pinned pose.
   cannon fire in the same frame, they must not share a draw (`rand::inside_unit_circle`).
 - `throttle = (0.1f + …)`: the literal is f32, widened (`wide(0.1)`), not f64 `0.1`.
 - `pathLooping` starts true (prefab value). Paths built by the AI set it false.
+- `AvoidObstacles` is `SphereCastNonAlloc`: a collider the sphere starts in is a hit at distance 0,
+  point from `ClosestPointOnBounds`; ours checks that by overlap first (`drive.rs`).
 - `TargetInfo.EnterPool` does not reset `damageReceivedFrom`, so a pooled target carries stale
   damage. This is not modelled (single Bradley).
 
 ## Gaps
 
-- `AvoidObstacles` reacts only to another Bradley ahead, so it is a no-op here (one Bradley).
-- Scientist deployment (`TrySpawnScientists`, mount/deploy states). The scenarios attack from
-  beyond 50 m.
-- The `RoadBradleys` event trigger (wipe-offset gated; ours skips it, `events/schedule.rs`).
-  `BradleySpawner` (launch site) is not on any test map.
+- Scientists: the AIRoot `VirtualInfoZone` (posed on the hull) and the spawn-time overrides
+  (`MovementTickStartDelay = 0`) wait for the NPC side's `npc::brain::overrides` (fix-npc4).
+  Without a navmesh `CanDeployScientists`' sample passes. Spawn points are posed as
+  `pos + rot·local` (managed math, not `Transform.TransformPoint`).
+- The scheduled `RoadBradleys` run is wipe-offset gated: `EventScheduleWipeOffset` needs
+  `WipeTimer.serverinstance`, which no test map places, so ours skips it (`events/schedule.rs`);
+  `eventschedule.triggerevent` runs it. `BradleySpawner` (launch site) is not on any test map.
 - The opposite-direction branch of `RotateTowards` is Unity's reference source, not checked
   against the disassembly.

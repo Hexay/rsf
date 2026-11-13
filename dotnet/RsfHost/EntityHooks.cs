@@ -1,4 +1,5 @@
 using Oxide.Core;
+using Rsf.Standin;
 
 namespace RsfHost;
 
@@ -7,32 +8,41 @@ namespace RsfHost;
 static unsafe class EntityHooks
 {
     /// 1 = a plugin returned non-null.
-    public static bool Call(string hook, EntityInfo* ent, EntityInfo* other, HitAbi* hit)
+    public static bool Call(string hook, HookAbi* a)
     {
-        var target = Entities.Of(*ent);
-        var by = other == null ? null : Entities.Of(*other) as BaseEntity;
+        var target = Entities.Of(*a->Ent);
+        var by = a->Other == null ? null : Entities.Of(*a->Other) as BaseEntity;
         object? r;
         switch (hook)
         {
             case "OnEntityTakeDamage":
-                var info = Hit(target, by, hit);
+                var info = Hit(target, by, a->Hit);
                 r = Interface.CallHook(target is BasePlayer ? "IOnBasePlayerHurt" : "IOnBaseCombatEntityHurt", target, info);
-                if (hit != null)
-                    for (var i = 0; i < Math.Min(hit->DamageLen, (uint)info.damageTypes.types.Length); i++) hit->Damage[i] = info.damageTypes.types[i];
+                if (a->Hit != null)
+                    for (var i = 0; i < Math.Min(a->Hit->DamageLen, (uint)info.damageTypes.types.Length); i++) a->Hit->Damage[i] = info.damageTypes.types[i];
                 break;
             case "OnEntityDeath":
-                r = Interface.CallHook(hook, target, Hit(target, by, hit));
+                r = Interface.CallHook(hook, target, Hit(target, by, a->Hit));
                 break;
             case "OnEntityKill":
                 r = Interface.CallHook(hook, target);
-                if (r == null && target is not BasePlayer) Entities.Destroyed(ent->NetId);
+                if (r == null && target is not BasePlayer) Entities.Destroyed(a->Ent->NetId);
                 break;
             // (BasePlayer player, entity): the server passes the looter as `other`.
             case "CanLootEntity" or "OnLootEntity" or "OnLootEntityEnd":
                 r = Interface.CallHook(hook, by, target);
                 break;
             case "OnCollectiblePickup":
-                r = Interface.CallHook(hook, target, by, false);
+                r = Interface.CallHook(hook, target, by, a->Flag != 0);
+                break;
+            case "OnDispenserGather" or "OnDispenserBonus":
+                r = Gather.Call(hook, target, by, a);
+                break;
+            case "CanBuild":
+                r = Interface.CallHook(hook, target, Building.Construction(a->Prefab), Building.Target(a, by));
+                break;
+            case "OnEntityBuilt":
+                r = a->Third == null ? null : Interface.CallHook(hook, target, Entities.Of(*a->Third)?.gameObject);
                 break;
             default:
                 r = Interface.CallHook(hook, target);
@@ -49,7 +59,7 @@ static unsafe class EntityHooks
         info.HitPositionWorld = new UnityEngine.Vector3(hit->Hx, hit->Hy, hit->Hz);
         info.HitBone = hit->HitBone;
         if (hit->WeaponPrefab != 0 && Entities.Prefabs.TryGetValue(hit->WeaponPrefab, out var w) && w.Type != null)
-            info.WeaponPrefab = Rsf.Standin.Proxy.Create(w.Type) as BaseEntity;
+            info.WeaponPrefab = Proxy.Create(w.Type) as BaseEntity;
         return info;
     }
 }

@@ -86,7 +86,7 @@ namespace Rsf.Tap
                 var car = v as ModularCar;
                 var steer = car != null ? car.GetSteerInput() : F(v, "_steer") is float st ? st : 0f;
                 Debug.Log($"[rsf-tap] veh {kv.Key} {v.GetType().Name} {(int)v.flags} {amount} {B(pending)} {B(next)} {cached} {B(throttle)} {B(brake)} {B(v.health)} {(v.GetDriver() == null ? 0 : v.GetDriver().net.ID.Value)}"
-                    + $" {B(g != null ? g.GetSpeed() : 0f)} {B(steer)} {(v is PlayerHelicopter h ? Heli(h) : v is BaseBoat bb ? Boat(bb) : v is BaseSubmarine sb ? Sub(sb) : v is TrainEngine te ? Train(te) : v is Bike bk && bk.CanSprint ? $"k={B(bk.SprintPercentRemaining)}:{B(fs.GetFuelFraction())}" : Engines(car))}");
+                    + $" {B(g != null ? g.GetSpeed() : 0f)} {B(steer)} {(v is PlayerHelicopter h ? Heli(h) : v is Kayak ky ? KayakState(ky) : v is BaseBoat bb ? Boat(bb) : v is BaseSubmarine sb ? Sub(sb) : v is TrainEngine te ? Train(te) : v is Bike bk && bk.CanSprint ? $"k={B(bk.SprintPercentRemaining)}:{B(fs.GetFuelFraction())}" : Engines(car))}");
                 n++;
             }
             arg.ReplyWith($"rsf.dumpveh {n}");
@@ -130,6 +130,16 @@ namespace Rsf.Tap
         {
             float G(string n) => F(b, n) is float x ? x : 0f;
             return $"b={B(b.steering)}:{B(b.gasPedal)}:{B(G("lastHadDriverTime"))}:{B(G("targetGasPedal"))}";
+        }
+
+        /// `y=playerPaddleCooldowns[0]:[1]:timeSinceLastUsed:<fixedDragUpdate cooldown:cachedValue | ->`.
+        private static string KayakState(Kayak k)
+        {
+            float S(object o) => o is TimeSince t ? (float)t : 0f;
+            var cd = F(k, "playerPaddleCooldowns") as TimeSince[];
+            var drag = F(k, "fixedDragUpdate");
+            var d = drag == null ? "-" : $"{B(S(F(drag, "cooldown")))}:{B(F(drag, "cachedValue") is float c ? c : 0f)}";
+            return $"y={B(S(cd?[0]))}:{B(S(cd?[1]))}:{B(S(F(k, "timeSinceLastUsed")))}:{d}";
         }
 
         /// `s=_throttle:_upDown:_rudder:_oxygen:curSubDepthY:timeSinceLastUsed`.

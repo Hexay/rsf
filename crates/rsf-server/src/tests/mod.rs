@@ -101,6 +101,8 @@ mod plugins;
 mod privilege;
 mod privilege_fixture;
 mod quarry;
+mod quarry_vanilla;
+mod survey_vanilla;
 mod query;
 mod rpc;
 mod rpc_errors;

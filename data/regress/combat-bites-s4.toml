@@ -148,6 +148,7 @@ absent = [
     "rpc rpc_wantsmount missing console echo @ mortar.entity: -",
     "rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: -",
     "rpc starttutorial missing destroy @ -: -",
+    "ConsoleCommand missing destroy generic_world @ -: MoveItem: no item #",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -181,13 +182,13 @@ causes = [
     "ConsoleCommand missing console chat.add @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy bear @ -: AntiHack EyeHack: Distance (survey_charge on attack with #.#m > #m)",
     "ConsoleCommand missing destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave"))',
-    "ConsoleCommand missing destroy generic_world @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy mortar_shell_basic @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

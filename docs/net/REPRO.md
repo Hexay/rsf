@@ -49,7 +49,12 @@ and port sets `BOTFARM_REPRO_RUN=<name>` (state in `out/botfarm/<name>/`, lock o
 One step per line, `#` comments (`crates/rsf-client/src/bot/script.rs`):
 `template <name>` (any bot template: `siege`, `box_loot`, …) · `teleport <x> <z>` ·
 `give <itemid> <amount>` · `drop <itemid> <amount>` (ItemCmd drop) · `console <command…>` · `box`
-(place a wooden box) · `open` (open the nearest storage container, end loot) · `wait <ms>` ·
+(place a wooden box) · `open` (open the nearest storage container, end loot) · aimed at a prefab
+file name (`script_ent.rs`): `place <itemid> <prefab> [ahead]` (DoPlace on the ground),
+`socket <itemid> <prefab> <target prefab> <socket>` (DoPlace onto the nearest target's female
+socket), `spawn <prefab> [ahead]` (`entity.spawn`), `flat <x> <z> <radius>` (teleport to the
+flattest dry 14 m square), `fill <prefab> <itemid> [amount]` (loot it, move the stack in),
+`rpc <prefab> <Type.Method> [id]` (no-arg RPC on the nearest one) · `wait <ms>` ·
 `god` (the bot joins with `global.god` "True" in ClientReady's info: `IsGod` for the owner bot;
 vanilla's `GetBool` is `bool.TryParse`, so "1" reads false).
 Examples in `data/repro/`. `run --keep-bodies` skips the `rsf.clearbodies` before the start save,

@@ -381,9 +381,30 @@ heli excluded as a parent; empty clip → reload), aim from `serverInput.aimAngl
 shot, `WarmupTick(false)` while not firing or on detach (`autoturret::spin`). Not ported:
 `Reserved10` / `InSafeZone` (no `TriggerSafeZone` volumes in truth or anywhere in the server), gunner
 input reset. World checks (2026-11-13, staged truth out/truth-stage/veh15-full): `task vehicles3:world`
-**637/637**; `task vehicles4:world` (turret and gunner; out/vectors/vehicles4) **635/637**. Projectiles
+**637/637**; `task vehicles4:world` (turret and gunner; out/vectors/vehicles4) **635/637**: the two
+left (f658–659, `h=` throttle −1 vs ours 0) are physics. The first stale-input
+`SetDefaultInputState` after both riders left finds vanilla's body off the ground for one step
+(its 0.5 m raycast misses; the stale DUCK input kept `ApplyForceWithoutWheels`' hover force on
+until then); ours has no body, so it stays grounded. Exact needs the body or a pinned
+`IsGrounded`. Projectiles
 step in the FixedUpdate slot (`weapons::fixed_step`, before Update): rocket hits and the heli's
 death land on vanilla's frame.
+Kayak (`rsf-vehicle` `kayak.rs`, `Kind::Kayak`; server `engine/kayak.rs`): no fuel, no controller.
+`BaseBoat.PlayerServerInput` → `Kayak.DriverInput` (both seats drive): `timeSinceLastUsed`, then
+with a held paddle (active belt item `paddle` with its held entity) a stroke per seat
+(`GetPlayerSeat`: seats in net id order) past `maxPaddleFrequency` 0.5 s: `OnPaddled(dir, seat)`
+(0 left, 1 right, 2/3 backwards; LEFT or FIRE_PRIMARY first); the impulse, the turn and the
+velocity steer are the body's. `VehicleFixedUpdate`: BaseVehicle's `Reserved7` scope, then
+`fixedDragUpdate` (`TimeCachedValue`: 0.5 s + `Random.Range(0, 0.2)`; drag 1 / 0.05 / 0.1 by
+riders, to the body). Gotcha: the generic `TimeCachedValue<T>.Get` is not patched by the census,
+so its draw logs as `ServerMgr.FixedUpdate`. `ServerInit`'s `BoatDecay` (→ `WaterVehicleDecay`
+with MotorRowboat's convars, 45 min unused) and `LowPriorityCheck` (buoyancy priority: cadence
+only) invokes; loaded kayaks get both from the start table. Not ported: `DoPushAction`'s forces,
+the flipped `DismountAllPlayers`, the tutorial cinematic, `TravelDistanceUpdate` (stats only).
+World check: data/scenarios/kayak.txt (paddle via `rsf.call <p> UpdateActiveItem <p>/belt/0`;
+dumps add `y=`), `task kayak:world` **637/637** (2026-11-13). Gotcha: by the south beach statics
+(layers 16/28) clip vanilla's front seat off at once and block ours' dismount points (no body
+drift: ours kills the rider), so the scenario sits in open water.
 HotAirBalloon (`rsf-vehicle` `balloon.rs`, server `engine/boat.rs`): `EngineSwitch` (IsVisible 3;
 `On` = the bit, `ScheduleOff` 60 s later as a late invoke, cancelled when switched off;
 `OnlyOwnerAccessible` not ported), unit-tested only (the tap cannot send the RPC). Not ported:

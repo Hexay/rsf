@@ -21,6 +21,7 @@ pub struct BradleyData {
     pub mass: f32,
     /// The server gib pieces' local poses.
     pub gibs: Vec<(PVec3, Quat)>,
+    pub crew: super::scientists::CrewData,
 }
 
 impl BradleyData {
@@ -39,6 +40,7 @@ impl BradleyData {
             extents: b("extents"),
             center: b("center"),
             mass: v.get("body").and_then(|b| b.get("mass")).and_then(bits).unwrap_or(3500.0),
+            crew: super::scientists::CrewData::parse(&v),
             gibs: v.get("gibs").and_then(Value::as_array).into_iter().flatten().filter_map(|g| Some((vec(g.get("position")?)?, rot(g.get("rotation")?)?))).collect(),
         })
     }

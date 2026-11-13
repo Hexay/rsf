@@ -163,6 +163,9 @@ impl Nav for Live<'_> {
             crate::npc::corpse::on_killed(self.w, self.e);
         }
     }
+    fn mount_apc(&mut self, apc: Option<u64>) {
+        super::events_api::mount_apc(self, apc)
+    }
     fn set_relaxed(&mut self, _on: bool) {}
     fn linecast(&mut self, a: V3, b: V3, mask: i32) -> bool {
         self.trace_hits(a, b, if mask == 0 { SIGHT_MASK } else { mask })

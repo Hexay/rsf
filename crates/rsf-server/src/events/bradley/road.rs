@@ -82,6 +82,35 @@ pub fn spawn_road_driving_bradley(world: &mut World, pos: PVec3, rot: Quat) -> O
     Some(e)
 }
 
+/// `RoadBradleys.spawnedAPCs` (one `RoadBradleys` event per world: `event_roadbradley`).
+#[derive(Resource, Debug, Default)]
+pub struct RoadBradleys(pub Vec<Entity>);
+
+/// port: RoadBradleys.RunEvent — up to `GetDesiredNumber` (`ceil(World.Size / 1000) × 2`) live
+/// Bradleys, each at a random point of a random road. `StaticBradleyCount` gates only the
+/// unported travelling vendor.
+#[crate::probe::hit]
+pub fn run_road_bradleys(world: &mut World) {
+    let mut spawned = world.remove_resource::<RoadBradleys>().unwrap_or_default();
+    spawned.0.retain(|&e| world.get_entity(e).is_ok());
+    let size = world.get_resource::<crate::world::WorldInfo>().map_or(0, |w| w.size);
+    let want = (size as f32 / 1000.0).ceil() as i32 * 2 - spawned.0.len() as i32;
+    let roads = roads(world);
+    if want > 0 && !roads.is_empty() {
+        tracing::info!("[event] {PREFAB}");
+        tracing::info!("Spawning :{want}Bradleys");
+        for _ in 0..want {
+            let road = &roads[crate::rand::range_int(world, "RoadBradleys.RunEvent", 0, roads.len() as i32) as usize];
+            let at = road.points[crate::rand::range_int(world, "RoadBradleys.RunEvent", 0, road.points.len() as i32) as usize];
+            match spawn_road_driving_bradley(world, at, Quat::IDENTITY) {
+                Some(e) => spawned.0.push(e),
+                None => tracing::info!("Failed to spawn bradley at: {at:?}"),
+            }
+        }
+    }
+    world.insert_resource(spawned);
+}
+
 fn parse_v3(s: &str) -> Option<PVec3> {
     let c: Vec<f32> = s.trim_matches(|c| c == '(' || c == ')').split(',').map(|x| x.trim().parse().ok()).collect::<Option<_>>()?;
     (c.len() == 3).then(|| v3(c[0], c[1], c[2]))

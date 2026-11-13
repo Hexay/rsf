@@ -145,13 +145,14 @@ impl Bot {
     /// Planner `DoPlace` of `block` (a deployable prefab) on the terrain at `at`.
     pub async fn place_on_ground(&mut self, held: u64, block: u32, at: &Vector3) -> Result<Outcome> {
         let normal = self.terrain_normal(at.x, at.z);
-        self.place_on(held, block, at, 0, normal).await
+        self.place_on(held, block, at, (0, 0), normal).await
     }
 
-    /// Planner `DoPlace` of `block` on the surface of entity `target` (0 = the terrain) at `at`.
+    /// Planner `DoPlace` of `block` on the surface of entity `target` (0 = the terrain) at `at`,
+    /// onto its female socket `socket` (StringPool id; 0 = none).
     /// Gotcha: with a target, DoPlace reads ray/position/normal in its local space
     /// (`transform.TransformPoint`); the target's pose is taken as upright (yaw only).
-    pub async fn place_on(&mut self, held: u64, block: u32, at: &Vector3, target: u64, normal: PVec3) -> Result<Outcome> {
+    pub async fn place_on(&mut self, held: u64, block: u32, at: &Vector3, (target, socket): (u64, u32), normal: PVec3) -> Result<Outcome> {
         self.face(at)?;
         let v = self.view();
         let from = eye(&v);
@@ -171,7 +172,8 @@ impl Bot {
         let msg = CreateBuilding {
             block_id: block,
             entity: rsf_proto::generated::global::NetworkableId(target),
-            onterrain: true,
+            socket,
+            onterrain: socket == 0,
             position: v3(at),
             normal,
             ray: Ray {

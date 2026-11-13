@@ -238,8 +238,30 @@ capsules, PhysX 4.1.2): 21,952 hits, distance mismatches 16,395 → 1,549 (2026-
 the rest are direction-0 capsules: 4.1.2 puts p0 at `c + basis0·hh`, which is our high end. Swapping
 them gives 438 mismatches and matches 4.1.2 bit for bit on the heli's harbor_2 pole cast (17.661478),
 but vanilla's distance there is smaller still (≈17.66145; pushVec.y 1 → 2 ulp off, flee check
-249 → 240). So vanilla's PhysX-Custom build (UnityPlayer.so) is not 4.1.2 for this sweep, and the
-low-end p0 stays. Next step: disassemble its `sweepCapsuleCapsule`/`intersectRayCapsule`.
+249 → 240). The low-end p0 stays.
+
+**The sweep maths is not the gap (2026-11-13).** The native oracle (§ Native oracle) runs
+UnityPlayer.so's own `sweepCapsuleCapsule` on ours' inputs: bit-equal to ours on the pole cast
+(t 0x41478a5e, normal too). So the difference is in the inputs: the capsule's shape pose (centre,
+axis, radius, half height) and the scene clip built from its bounds. Vanilla's exact pole distance
+is 17.661425 (ours 17.661469). Vanilla oracle `sample --capsules-far` (8,000 sweeps from 0.5–60 m
+back, r 0.05–5, out/events12/caps): 3,041 capsule hits, 2,080 bit-exact. Per probe, ours' segment
+re-bounded through Unity's `Bounds.SetMinMax` vs the oracle's `Collider.bounds` (`.caps`): when
+centre and extents both match, 86 % of distances are exact; when the centre is off, about 10 %.
+No formula over the collider's world transform (Unity's or PhysX's quaternion rotate, TRS matrix,
+cross-product forms; pairwise/sequential/no normalisation; turn order) matches every bounds centre
+(best 391/477 distinct capsules; extents 437/477). Next step: read the live PxShape (actor global
+pose, shape local pose, geometry) from the truth mod through the native `Collider` pointer.
+
+### Native oracle (`tools/unity-native/physx_oracle.c`)
+
+UnityPlayer.so is stripped but its PhysX functions are plain C++: dlopen it and call one by offset
+(no engine init needed). Find a function by its constants and call graph: `.eh_frame` FDEs give
+function ranges (`readelf --debug-dump=frames`), rip-relative loads name the f32 literals (e.g.
+`intersectRayCapsuleInternal` = the only function loading 1e-3, −1e-3, 1e-6 and 1 − ε together;
+its 0x2038880 wrapper is `intersectRayCapsule`; the function calling that four times in a row is
+`sweepCapsuleCapsule`, 0x2113ce0). Offsets are per build. `rsf-physics probe --cast "<hex>"` runs
+one cast on ours, `--batch <probes.bin>` every probe of a set with the hit capsule's segment.
 **Known gap: static capsules are still not bit-exact against vanilla.** The rest of this section
 is the evidence (2026-11-08, bigmap 2000/2026, before the scene layer).
 

@@ -20,6 +20,8 @@ const FRAME_PLACE: &str = "assets/bundled/prefabs/fx/build/frame_place.prefab";
 /// Who builds and with what: the owner player and the planner's item.
 #[derive(Debug, Clone, Copy)]
 pub struct Builder {
+    /// The held `Planner` entity.
+    pub planner: Entity,
     pub player: Entity,
     pub userid: u64,
     pub item_uid: u64,
