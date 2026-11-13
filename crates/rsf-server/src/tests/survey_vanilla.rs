@@ -29,7 +29,8 @@ fn survey_draws_match_vanilla() {
     let text = std::fs::read_to_string(format!("{ROOT}/data/vectors/SurveyCharge.Explode.jsonl")).unwrap();
     let mut vs: Vec<Value> = text.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
     vs.sort_by_key(|v| v["pre"]["clk"][2].as_u64());
-    let (mut cells, mut craters): (HashMap<(i32, i32), Deposit>, Vec<[f32; 3]>) = Default::default();
+    let mut cells: HashMap<(i32, i32), Deposit> = HashMap::new();
+    let mut craters: Vec<[f32; 3]> = Vec::new();
     let mut fails = Vec::new();
     for v in &vs {
         let this = v["ent"].as_u64();
