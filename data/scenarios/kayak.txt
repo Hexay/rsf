@@ -1,0 +1,39 @@
+# Kayak (docs/server/VEHICLES.md § World check): flat sea (weather.ocean_scale 0), open water
+# south of the beach (statics by the shore clip the front seat and block the dismount points), a
+# kayak at the surface (y 0). pl1 (back seat) holds a paddle from the start (`rsf.call <p> UpdateActiveItem <p>/belt/0`), pl2 (front seat) only from f150:
+# its earlier strokes only stamp `timeSinceLastUsed`. Strokes every direction (LEFT/RIGHT,
+# FIRE_PRIMARY/SECONDARY, with BACKWARD) under the 0.5 s per-seat cooldown, FORWARD alone (no
+# stroke); the riders leave one by one (`fixedDragUpdate`: 0.1 → 0.05 → 1). Dumps add
+# ` y=cooldown0:cooldown1:timeSinceLastUsed:<drag cooldown:drag | ->` (TimeSince values):
+# `task kayak:world`.
+# Capture: OUT=out/vectors/kayak FRAMES=720 TAP_BIN=out/tap-bin/veh16 RSF_DET_RANDLOG=1
+# RSF_DET_INVOKES=0-720 RSF_SCENARIO=$PWD/data/scenarios/kayak.txt
+# tools/locked.sh vanilla sh tools/determinism-run.sh
+1 ai.think false
+1 weather.ocean_scale 0
+32 rsf.spawnat ky assets/content/vehicles/boats/kayak/kayak.prefab -112 0 -300 0
+32 rsf.spawnat pl1 assets/prefabs/player/player.prefab -112 0.16 -301.6
+32 rsf.spawnat pl2 assets/prefabs/player/player.prefab -112 0.16 -300.2
+40 rsf.give pl1 paddle 1
+40 rsf.give pl2 paddle 1
+48 rsf.call pl1 UpdateActiveItem pl1/belt/0
+64 rsf.call ky AttemptMount pl1 False
+66 rsf.call ky AttemptMount pl2 False
+64-700/1 rsf.dumpveh
+# pl1
+70-79/1 rsf.input pl1 -
+80-119/1 rsf.input pl1 LEFT
+120-159/1 rsf.input pl1 RIGHT|BACKWARD
+160-199/1 rsf.input pl1 FIRE_PRIMARY|BACKWARD
+200-239/1 rsf.input pl1 FIRE_SECONDARY
+240-259/1 rsf.input pl1 FORWARD
+260-279/1 rsf.input pl1 LEFT|RIGHT
+280-399/1 rsf.input pl1 -
+400 rsf.call pl1 EnsureDismounted
+# pl2
+70-149/1 rsf.input pl2 LEFT
+150 rsf.call pl2 UpdateActiveItem pl2/belt/0
+151-259/1 rsf.input pl2 RIGHT
+260-299/1 rsf.input pl2 LEFT|BACKWARD
+300-319/1 rsf.input pl2 -
+320 rsf.call pl2 EnsureDismounted

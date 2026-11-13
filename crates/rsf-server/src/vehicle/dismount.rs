@@ -72,7 +72,8 @@ pub fn dismount_all_players(world: &mut World, seat: Entity) {
 #[crate::probe::hit]
 fn invalid_dismount(world: &mut World, player: Entity, seat: Entity) {
     let Some(res) = world.get::<crate::entity::Transform>(player).map(|t| t.position) else { return };
-    tracing::debug!(target: "rsf_server::validate", "DismountPlayer: invalid dismount point, killing the player");
+    let why = super::dismount_pos::explain(world, seat);
+    tracing::debug!(target: "rsf_server::validate", "DismountPlayer: invalid dismount point, killing the player — {why}");
     leave_seat(world, player, seat);
     pause_dismount_object(world, player);
     move_position(world, player, res);
