@@ -91,6 +91,7 @@ pub fn scenario_call(world: &mut World, e: Entity, method: &str, args: &[String]
     traps::scenario::call(world, e, method, args, first)
         .or_else(|| mailbox::scenario::call(world, e, method, args, first))
         .or_else(|| quarry::scenario::call(world, e, method, args))
+        .or_else(|| electric::cctv_scenario::call(world, e, method, args, first))
 }
 
 /// `rsf.give <tag> <item> <n> [to]` into a mailbox (`to` = `input`: its InputContainer), a shop

@@ -69,8 +69,8 @@ impl Env for ServerEnv<'_> {
         super::splash::candidates(self.world, eyes, up)
     }
 
-    fn wants_splash(&mut self, t: Splashable, liquid: &str, _amount: i32) -> bool {
-        super::splash::wants(self.world, t, liquid)
+    fn wants_splash(&mut self, t: Splashable, liquid: &str, amount: i32) -> bool {
+        super::splash::wants(self.world, t, liquid, amount)
     }
 
     fn do_splash(&mut self, t: Splashable, liquid: &str, amount: i32) -> i32 {
