@@ -131,21 +131,8 @@ fn compare(i: usize, want: &BTreeMap<String, Vec<String>>, got: &BTreeMap<String
     if fireballs(want) != fireballs(got) {
         println!("   dump {i}: fireballs {} / ours {}", fireballs(want), fireballs(got));
     }
-    // a ship rider's line has `local` after its flags (a CH47 rider's `ch47`)
-    let ship_npc = |l: &str, v: &Vec<String>| l.starts_with("ScientistNPC") && v.get(8).is_some_and(|t| t == "local");
-    let npcs = |m: &BTreeMap<String, Vec<String>>| m.iter().filter(|(l, v)| ship_npc(l, v)).count();
-    if npcs(want) != npcs(got) {
-        println!("   dump {i}: ship NPCs {} / ours {} (not ported)", npcs(want), npcs(got));
-    }
-    let skip = |l: &str| l.starts_with("FireBall") || want.get(l).or(got.get(l)).is_some_and(|v| ship_npc(l, v));
-    // the ship's `children=` counts its NPCs too: theirs taken off until they are ported
-    let unported = npcs(want) - npcs(got).min(npcs(want));
-    let ship_children = |v: &Vec<String>| {
-        v.iter().map(|t| t.strip_prefix("children=").and_then(|n| n.parse::<usize>().ok()).map_or(t.clone(), |n| format!("children={}", n - unported.min(n)))).collect::<Vec<_>>()
-    };
+    let skip = |l: &str| l.starts_with("FireBall");
     for (label, v) in want.iter().filter(|(l, _)| !skip(l)) {
-        let adjusted = label.starts_with("CargoShip").then(|| ship_children(v));
-        let v = adjusted.as_ref().unwrap_or(v);
         let g = got.get(label);
         let ok = match g {
             None => false,
@@ -166,6 +153,10 @@ fn compare(i: usize, want: &BTreeMap<String, Vec<String>>, got: &BTreeMap<String
             // float noise per dump in vanilla too: the pose by tolerance, the rest exact
             Some(g) if label.starts_with("HackableLockedCrate") => v[7..] == g[7..] && pose_cm(v, g) < 25.0 && rot_close(v, g),
             Some(g) if v.get(8).is_some_and(|t| t == "ch47") => v[7..] == g[7..] && pose_cm(v, g) < 1.0 && rot_close(v, g),
+            // a ship NPC's deck hit is ulps off on some of the hull's shapes (EVENTS.md § Cargo ship)
+            Some(g) if label.starts_with("ScientistNPC") && v.get(8).is_some_and(|t| t == "local") => {
+                v[7..] == g[7..] && pose_cm(v, g) < 1.0 && rot_close(v, g)
+            }
             Some(g) => v == g,
         };
         total += 1;
