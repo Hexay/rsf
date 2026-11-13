@@ -56,9 +56,7 @@ pub fn radius_damage(world: &mut World, p: &RadiusDamage) {
         if p.extended_los && !extended_line_of_sight(world, t, pos) {
             continue;
         }
-        let visible = is_visible_from(world, t, pos, f32::INFINITY);
-        tracing::debug!(target: "rsf_server::radius_damage", "{t:?} at {pos:?}: closest {closest:?} d {d} falloff {falloff} visible {visible}");
-        if !visible {
+        if !is_visible_from(world, t, pos, f32::INFINITY) {
             continue;
         }
         let player = world.get::<Player>(t).is_some();
