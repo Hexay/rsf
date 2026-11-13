@@ -12,9 +12,11 @@ Its own outputs are in `out/plugins6/` (`standin/`, `host/`, `load/`). How it wo
 - The 10 compile failures were each checked against the 26139947 decomp and install; all are
   vanilla drift. Examples: no public `BaseEntity.SetFlag`, `FileStorage` signatures,
   `NetworkableId` vs `uint`, `SamSite.serverTargets`, `TreeEntity.treeAdditions`,
-  `NPCTalking.ConversationHost`, no `string.IsNullOrEmpty()` extension anywhere. XPerience was
-  missing Oxide.MySql, which is now built into the host; what remains for it is
-  `IsNullOrEmpty` drift.
+  `NPCTalking.ConversationHost`, no `string.IsNullOrEmpty()` extension anywhere. Two had a cause
+  on our surface, now fixed; what remains for each is drift:
+  - XPerience: Oxide.MySql was missing; it is now built into the host.
+  - SignArtist: a Unity protected virtual was made public; the stand-in now keeps it protected.
+  The full error table is in `out/plugins6/load/load.md`.
 - ABI 6. It adds `RouteAbi` and `original`/`routed` (Harmony routing), `group_subscribers`,
   `player`, `EntityInfo.group`, and the `metabolism`/`inventory` reads. The shared
   `out/plugins/26139947` must be rebuilt (`task plugins:build`) once this branch merges; before
