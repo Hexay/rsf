@@ -59,6 +59,7 @@ namespace Rsf.Truth
                             c.bounds.extents.x, c.bounds.extents.y, c.bounds.extents.z,
                         })
                             caps.Append(' ').Append(((uint)BitConverter.SingleToInt32Bits(f)).ToString("x8"));
+                        PxShapes.Append(caps, c);
                         caps.Append('\n');
                     }
                 }

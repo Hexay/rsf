@@ -89,21 +89,39 @@ pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive:
             height,
             direction,
         } => {
-            // PhysX capsules lie along local X; Unity turns Y / Z onto it with a 90° shape rotation.
+            // PhysX capsules lie along local X; Unity turns Y / Z onto it with a 90° rotation.
             let s = primitive.unwrap_or_else(|| lossy_scale(levels.iter().map(|l| (l.rotation, l.scale)), engine_q)).abs();
             let h = std::f32::consts::FRAC_1_SQRT_2;
-            let (turn, along, across) = match direction {
-                0 => (None, s.x, s.y.max(s.z)),
-                1 => (Some(quat(0.0, 0.0, h, h)), s.y, s.x.max(s.z)),
-                _ => (Some(quat(0.0, -h, 0.0, h)), s.z, s.x.max(s.y)),
+            let (along, across) = match direction {
+                0 => (s.x, s.y.max(s.z)),
+                1 => (s.y, s.x.max(s.z)),
+                _ => (s.z, s.x.max(s.y)),
             };
             let r = radius * across;
-            let half = (height * along * 0.5 - r).max(0.0);
-            let shape_q = physx::quat_normalized(q);
-            let axis = physx::basis_vector0(turn.map_or(shape_q, |t| shape_q.mul_native(t)));
-            // p0 = our axis's low end. For direction 0 that is 4.1.2's p1, yet vanilla's heli pole cast agrees
-            // better (PHYSICS.md § Sphere sweeps; mortar tube exact).
-            let seg = PxSegment { center: offset(center), half: -(axis * half) };
+            let half = height * along * 0.5 - r;
+            let seg = if body {
+                let turn = match direction {
+                    0 => None,
+                    1 => Some(quat(0.0, 0.0, h, h)),
+                    _ => Some(quat(0.0, -h, 0.0, h)),
+                };
+                let shape_q = physx::quat_normalized(q);
+                let axis = physx::basis_vector0(turn.map_or(shape_q, |t| shape_q.mul_native(t)));
+                PxSegment { center: offset(center), half: -(axis * half.max(0.0)) }
+            } else {
+                // A static collider's actor carries the whole pose (its shape's local pose is the
+                // identity): TransformPoint(center) and the normalised turned rotation (PHYSICS.md
+                // § Sphere sweeps, capsules).
+                let turn = match direction {
+                    0 => None,
+                    1 => Some(quat(0.0, 0.0, -h, h)),
+                    _ => Some(quat(0.0, h, 0.0, h)),
+                };
+                let aq = physx::quat_normalized_seq(turn.map_or(q, |t| q.mul_native(t)));
+                let mut chain = part.chain.clone();
+                chain.push(Trs { position: center, rotation: Quat::IDENTITY, scale: Vec3::ONE });
+                PxSegment { center: pose(&chain, root).1, half: physx::basis_vector0(aq) * half.max(5e-6) }
+            };
             let (a, b) = seg.ends();
             Geom::Capsule { a, b, radius: r, physx: Some(seg) }
         }
