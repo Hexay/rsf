@@ -65,12 +65,12 @@ pub(super) fn transform(part: &Part, root: &Trs) -> (Vec3, Quat, Vec3) {
 /// How a part's actor got its pose (capsules differ, PHYSICS.md § Sphere sweeps, capsules).
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Form {
-    /// Created where it stands.
+    /// A map static (owner 0).
     Static,
     /// The root carries a Rigidbody (`body_pose`).
     Body,
-    /// Re-posed by a caller after its transform moved (gun nodes).
-    Moved,
+    /// An entity's collider, also when a caller re-poses it (`place_part`: gun nodes).
+    Entity,
 }
 
 /// `part` placed under `root`; `primitive` overrides a primitive's scale (default: the product of
@@ -109,8 +109,8 @@ pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive:
             };
             let r = radius * across;
             let half = height * along * 0.5 - r;
-            // Moved: the guns' re-posed tubes tie and match vanilla's anchor snap only in this form
-            // (regress estvel-tickdt); no live readout of a moved collider yet.
+            // Entity: the guns' tubes tie and match vanilla's anchor snap only in this form (PHYSICS.md
+            // § Sphere sweeps, capsules).
             let seg = if form != Form::Static {
                 let turn = match direction {
                     0 => None,

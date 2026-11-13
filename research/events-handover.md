@@ -42,6 +42,14 @@ Docs:
 
 ## Next
 
+0. **bradley_crew** (36/761, Bradley side): vanilla fires one more coax shot at t = 3.8125 s
+   (`numCoaxBursted` 11 vs 10, `nextCoaxTime` 3.8625 vs 3.8). Ours' `VisibilityTest` fails there:
+   both the eyes and the feet `IsVisible` rays from p1 (10, 20.66, −112) to the moving turret hit a
+   tree (layer 30, ours net id 2340) at (9.21, 20.33, −116.27), 4.34 m out; vanilla's rays pass
+   for one more tick. So it is the tree collider's geometry or pose (capsule? the save tree's
+   placement), not the coax logic. Next: print the tree's geom and prefab, compare it with
+   vanilla's collider (truth physics oracle / `scene-diff`).
+
 1. **Sphere vs box sweeps** (heli strafe/flee): the strafe check's first diff (dump 18; per-frame
    capture out/events13/strafe-dbg, frame 320) is `GetAppropriatePosition`'s 5 m sphere cast
    down (`heli/places.rs`) landing on a flat box face of a dynamic entity at (177.73, ·, −113.67):
