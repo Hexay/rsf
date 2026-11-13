@@ -30,6 +30,15 @@ pub enum Kind {
     OilSwitch,
     Microphone { power_cost: i32, is_static: bool },
     AutoTurret(Turret),
+    Solar(crate::solar::Solar),
+    Wheel(crate::wheel::Wheel),
+    FlipFlop(crate::logic::FlipFlop),
+    Counter(crate::logic::Counter),
+    Rand(crate::logic::RandSwitch),
+    Windmill(crate::windmill::Windmill),
+    Hbhf(crate::detector::Hbhf),
+    /// CeilingLight: `consumptionAmount`, `shouldAffectGrowables`.
+    CeilingLight { consumption: i32, affects_growables: bool },
     /// A class whose logic isn't ported: present as a graph node; any virtual call into it panics
     /// with [`UNPORTED`] (the vector harness skips those vectors).
     Unported(String),
@@ -116,6 +125,8 @@ pub struct Timer {
 #[derive(Debug, Clone, PartialEq)]
 pub struct DoorManipulator {
     pub target_door: Option<u64>,
+    /// `entityRef.uid` (saved; 0 = none).
+    pub entity_ref: u64,
     /// `DoorEffect`: 0 Close, 1 Open, 2 Toggle.
     pub power_action: i32,
     pub toggle: bool,
@@ -158,7 +169,7 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "ElectricalBlocker" => Kind::Blocker(Pair::default()),
         // CustomTimerSwitch only adds the SERVER_SetTime RPC
         "TimerSwitch" | "CustomTimerSwitch" => Kind::Timer(Timer { timer_length: 10.0, time_passed: 0.0, input1_amount: 0.0, server_start_time: -1.0 }),
-        "DoorManipulator" => Kind::DoorManipulator(DoorManipulator { target_door: None, power_action: 0, toggle: true }),
+        "DoorManipulator" => Kind::DoorManipulator(DoorManipulator { target_door: None, entity_ref: 0, power_action: 0, toggle: true }),
         "CustomDoorManipulator" => Kind::CustomDoor(CustomDoor::default()),
         "SimpleLight" | "PanelLight" => Kind::Light { consumption: 1 },
         "OrientableLight" => Kind::Light { consumption: 5 },
@@ -174,6 +185,14 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "OilSwitchBroadcast" => Kind::OilSwitch,
         "MicrophoneStandIOEntity" => Kind::Microphone { power_cost: 5, is_static: false },
         "AutoTurret" => Kind::AutoTurret(Turret::default()),
+        "SolarPanel" => Kind::Solar(Default::default()),
+        "ElectricWaterWheel" => Kind::Wheel(Default::default()),
+        "ElectricalDFlipFlop" => Kind::FlipFlop(Default::default()),
+        "PowerCounter" => Kind::Counter(Default::default()),
+        "RANDSwitch" => Kind::Rand(Default::default()),
+        "ElectricWindmill" => Kind::Windmill(Default::default()),
+        "HBHFSensor" => Kind::Hbhf(Default::default()),
+        "CeilingLight" => Kind::CeilingLight { consumption: 2, affects_growables: true },
         _ => return None,
     })
 }
@@ -182,7 +201,7 @@ impl Kind {
     /// `ConsumptionAmount()`.
     pub fn consumption(&self) -> i32 {
         match self {
-            Kind::Plain { consumption } | Kind::Light { consumption } => *consumption,
+            Kind::Plain { consumption } | Kind::Light { consumption } | Kind::CeilingLight { consumption, .. } => *consumption,
             Kind::DoorManipulator(_)
             | Kind::CustomDoor(_)
             | Kind::CardReader
@@ -190,7 +209,9 @@ impl Kind {
             | Kind::FlowRestrictor { .. }
             | Kind::RfBroadcaster { .. }
             | Kind::RfReceiver { .. }
-            | Kind::OilSwitch => 1,
+            | Kind::OilSwitch
+            | Kind::Hbhf(_)
+            | Kind::Wheel(_) => 1,
             Kind::Microphone { power_cost, .. } => *power_cost,
             Kind::AutoTurret(_) => 10,
             Kind::Unported(_) => self.unported(),
@@ -203,7 +224,10 @@ impl Kind {
         if let Kind::Unported(_) = self {
             self.unported();
         }
-        matches!(self, Kind::Generator(_) | Kind::Battery(_) | Kind::Splitter | Kind::Combiner(_) | Kind::Microphone { is_static: true, .. })
+        matches!(
+            self,
+            Kind::Generator(_) | Kind::Battery(_) | Kind::Splitter | Kind::Combiner(_) | Kind::Microphone { is_static: true, .. } | Kind::Solar(_) | Kind::Wheel(_) | Kind::Windmill(_)
+        )
     }
 
     /// Panics for an `Unported` class (see [`UNPORTED`]); returns for any other.

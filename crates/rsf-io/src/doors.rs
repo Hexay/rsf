@@ -26,9 +26,10 @@ fn set_open(io: &mut Io, door: u64, open: bool) {
 
 /// port: DoorManipulator.SetTargetDoor
 pub fn set_target_door(io: &mut Io, id: u64, door: Option<u64>) {
-    traced(io, "DoorManipulator.SetTargetDoor", Some(id), Vec::new, |io| {
+    traced(io, "DoorManipulator.SetTargetDoor", Some(id), || vec![("newTargetDoor", door.map_or(serde_json::Value::Null, serde_json::Value::from))], |io| {
         let Kind::DoorManipulator(d) = &mut io.m(id).kind else { return };
         let old = std::mem::replace(&mut d.target_door, door);
+        d.entity_ref = door.unwrap_or(0);
         let action = d.power_action;
         io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(ON, door.is_some()));
         if old != door && door.is_some() {
@@ -54,18 +55,15 @@ pub fn io_state_changed(io: &mut Io, id: u64, amount: i32, slot: i32) {
 pub fn do_action(io: &mut Io, id: u64, action: i32) {
     traced(io, "DoorManipulator.DoAction", Some(id), || vec![("action", int(action))], |io| {
         let powered = io.n(id).has(RESERVED8);
-        let (door, toggle) = match &io.n(id).kind {
+        let current = |io: &Io| match &io.n(id).kind {
             Kind::DoorManipulator(d) => (d.target_door, d.toggle),
             _ => (None, true),
         };
-        let Some(door) = door.filter(|t| io.nodes.get(t).is_none_or(|n| !n.destroyed)) else {
-            // DoActionDoorMissing: FindDoor, then SetTargetDoor (its DoAction) — the host's
-            if io.trace.is_some() {
-                std::panic::panic_any(format!("{UNPORTED}DoorManipulator.FindDoor"));
-            }
-            io.find_door.push(id);
-            return;
-        };
+        if current(io).0.filter(|t| io.nodes.get(t).is_none_or(|n| !n.destroyed)).is_none() {
+            crate::door_pair::do_action_door_missing(io, id);
+        }
+        let (door, toggle) = current(io);
+        let Some(door) = door.filter(|t| io.nodes.get(t).is_none_or(|n| !n.destroyed)) else { return };
         // a vector's door outside its graph
         if !io.nodes.contains_key(&door) {
             return;

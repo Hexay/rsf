@@ -12,7 +12,7 @@ fn class(io: &Io, id: u64) -> &'static str {
         Kind::Or(_) => "ORSwitch",
         Kind::Xor(_) => "XORSwitch",
         Kind::Combiner(_) => "ElectricalCombiner",
-        Kind::Blocker(_) => "ElectricalBlocker",
+        Kind::Blocker(_) | Kind::Rand(_) => "ElectricalBlocker",
         _ => "IOEntity",
     }
 }
@@ -28,6 +28,7 @@ fn pair(io: &Io, id: u64) -> (i32, i32) {
         Kind::And(p) | Kind::Or(p) | Kind::Blocker(p) => (p.input1_amount, p.input2_amount),
         Kind::Xor(x) => (x.input1_amount, x.input2_amount),
         Kind::Combiner(c) => (c[0], c[1]),
+        Kind::Rand(r) => (r.input1_amount, r.input2_amount),
         _ => (0, 0),
     }
 }
@@ -56,7 +57,7 @@ pub fn update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
     let f = name(io, id, "UpdateHasPower");
     traced(io, &f, Some(id), || vec![("inputAmount", int(amount)), ("inputSlot", int(slot))], |io| {
         let (a, b) = pair(io, id);
-        let p = if matches!(io.n(id).kind, Kind::Blocker(_)) { b > 0 } else { a > 0 || b > 0 };
+        let p = if matches!(io.n(id).kind, Kind::Blocker(_) | Kind::Rand(_)) { b > 0 } else { a > 0 || b > 0 };
         io.m(id).set(RESERVED8, p);
     })
 }
@@ -215,6 +216,9 @@ pub fn combiner_update_from_input(io: &mut Io, id: u64, amount: i32, slot: i32) 
 
 /// port: ElectricalBlocker.UpdateFromInput — input 1 blocks, input 0 is power.
 pub fn blocker_update_from_input(io: &mut Io, id: u64, amount: i32, slot: i32) {
+    if matches!(io.n(id).kind, Kind::Rand(_)) {
+        return crate::logic::rand_blocker_update_from_input(io, id, amount, slot);
+    }
     traced(io, "ElectricalBlocker.UpdateFromInput", Some(id), || vec![("inputAmount", int(amount)), ("inputSlot", int(slot))], |io| match slot {
         1 => {
             store(io, id, 0, amount);

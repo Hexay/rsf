@@ -32,6 +32,19 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
 - WireTool (`io/wire*.rs`): WireStarted, MakeConnection, RequestClear (+ reconnect message),
   CancelPendingWire, RequestChangeColor. Not ported: monument IO triggers, door line anchors,
   parenting/boat checks, industrial line of sight, RequestClear's LOS/visibility.
+- Engine-input devices (rsf-io; engine answers through `rsf_io::env::Env`, `io::queues::ServerEnv`):
+  ElectricWindmill (`windmill.rs`: WindUpdate invoke, AmIVisible, Perlin wind; `cachedHeight` =
+  a 10 m ground trace at ServerInit), HBHFSensor (`detector.rs`; the player count
+  `CountDetectedPlayers` and trigger enter/leave are not wired: no trigger volumes in truth),
+  CeilingLight (`lights.rs`; `RefreshGrowables` is a host request, farming reads lights live).
+  `Mathf.PerlinNoise` = `rsf_io::perlin` (read from UnityPlayer.so, checked against the native
+  icall); it also drives the water wheel's ocean noise. Engine-asking invokes (WindUpdate, the
+  sensor's recount) run as host invokes with the env (`tick::run_host_invoke`).
+- DoorManipulator pairing (`door_pair.rs`): `entityRef` (saved) apart from `targetDoor`; Init →
+  SetupInitialDoorConnection → FindDoor, which the host answers (`io::door::find_requested`).
+- Vectors: data/vectors (electricity), `io-queues`, `io-logic` (memory cell / counter / RAND, every
+  call of the capture kept), `io-devices`; the world check scenario `data/scenarios/io-world-queue.txt`
+  (deployed button pulse, low vs high priority queues).
 - Invoke jitter: under lockstep (`rand::shared`) each repeat draws `DoTick`'s key from the shared
   stream (census-filled: vanilla's number); otherwise from the graph's own stream.
 - Not wired: detonator frequency persistence, the 0.25 s delay before CustomDoor pairing.

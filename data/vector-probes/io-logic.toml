@@ -1,0 +1,63 @@
+# Vector probes for the stateful logic gates' dedicated cases (memory cell, counter, RAND switch) —
+# docs/net/PROBES.md § Vectors. Scenario data/scenarios/io-logic.txt; own vector dir:
+#   SYSTEM=io-logic FRAMES=1800 VEC_OUT=data/vectors/io-logic tools/locked.sh vanilla sh tools/vectors-run.sh
+# RANDSwitch.RandomRoll is inlined in UpdateBlocked; the scenario's `rsf.call rnd RandomRoll`
+# (reflection) records it on its own.
+
+[[probe]]
+fn = "IOEntity.UpdateFromInput"
+overrides = true
+state = ["@IOEntity", "flags", "IsDestroyed", "sourceItem.itemid", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "healthFraction", "transform.position", "transform.rotation"]
+graph = ["inputs.*.connectedTo.entityRef.uid", "outputs.*.connectedTo.entityRef.uid"]
+statics = ["IOEntity._processQueues", "IOEntity.responsetime", "IOEntity.backtracking", "IOEntity._infinitePower", "UnityEngine.Time.deltaTime"]
+clock = true
+rng = true
+invokes = true
+cap = 200
+
+[[probe]]
+fn = "IOEntity.UpdateOutputs"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+cap = 200
+
+[[probe]]
+fn = "IOEntity.UpdateHasPower"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+cap = 200
+
+[[probe]]
+fn = "IOEntity.GetPassthroughAmount"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+cap = 200
+
+[[probe]]
+fn = "IOEntity.WantsPower"
+overrides = true
+like = "IOEntity.UpdateFromInput"
+cap = 200
+
+[[probe]]
+fn = "IOEntity.MarkDirty"
+like = "IOEntity.UpdateFromInput"
+cap = 200
+
+[[probe]]
+fn = "ElectricalDFlipFlop.UpdateState"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "ElectricalDFlipFlop.GetDesiredState"
+like = "IOEntity.UpdateFromInput"
+ret = true
+
+[[probe]]
+fn = "RANDSwitch.UpdateBlocked"
+like = "IOEntity.UpdateFromInput"
+
+[[probe]]
+fn = "RANDSwitch.RandomRoll"
+like = "IOEntity.UpdateFromInput"
+ret = true
