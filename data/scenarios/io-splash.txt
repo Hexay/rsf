@@ -1,0 +1,23 @@
+# Sprinkler splash world check (RSF_SCENARIO + `+rsf.scenario`, docs/server/DEPLOYABLES.md § IO graph).
+# Small map (out/m2-26139947), the io-kinetic spot. FRAMES=1600. A watered catcher → splitter → two
+# sprinklers; empty small planters (no plant drinks, no rain): pl in both sprinklers' reach, pl2 at
+# sp2's edge, pl3 out of reach. End-state `resource.stage` = 15 × the splashes each planter took.
+# Gotcha: vanilla's disk save reuses an entity's save cache; a planter only invalidates it once a
+# minute (DoSplash), so the SendNetworkUpdate calls before the end (ours saves live state).
+1 env.time 12
+32 rsf.spawn wc1 "assets/prefabs/deployable/water catcher/water_catcher_small.prefab" -6 -30
+32 rsf.spawn fsp assets/prefabs/deployable/playerioents/fluidsplitter/fluidsplitter.prefab -6 -27
+32 rsf.spawn sp1 assets/prefabs/deployable/playerioents/sprinkler/electric.sprinkler.deployed.prefab -4 -24
+32 rsf.spawn sp2 assets/prefabs/deployable/playerioents/sprinkler/electric.sprinkler.deployed.prefab -8 -24
+32 rsf.spawn pl assets/prefabs/deployable/planters/planter.small.deployed.prefab -4 -21
+32 rsf.spawn pl2 assets/prefabs/deployable/planters/planter.small.deployed.prefab -8 -20
+32 rsf.spawn pl3 assets/prefabs/deployable/planters/planter.small.deployed.prefab -4 -14
+40 rsf.wire wc1 0 fsp 0
+40 rsf.wire fsp 0 sp1 0
+40 rsf.wire fsp 1 sp2 0
+64 rsf.give wc1 water 2000
+1590 rsf.dumpio
+1595 rsf.call pl SendNetworkUpdate
+1595 rsf.call pl2 SendNetworkUpdate
+1595 rsf.call pl3 SendNetworkUpdate
+1600 rsf.end

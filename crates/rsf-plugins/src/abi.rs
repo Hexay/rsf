@@ -10,7 +10,7 @@ pub use crate::outbox::{EntityWrite, ItemGive, PacketAbi};
 pub use crate::world::{EntityInfo, SkyTime};
 pub use crate::reads::ItemInfo;
 
-pub const ABI_VERSION: u32 = 7;
+pub const ABI_VERSION: u32 = 9;
 
 /// UTF-8, not NUL-terminated; valid for the duration of the call only.
 #[repr(C)]
@@ -72,6 +72,11 @@ pub struct HostApi {
     pub metabolism: extern "C" fn(user_id: u64, out: *mut f32, n: usize) -> u8,
     /// Fills up to `cap` of a player's items (main, belt, wear); returns how many there are.
     pub inventory: extern "C" fn(user_id: u64, out: *mut ItemInfo, cap: usize) -> usize,
+    /// A team by id (`by_user` = 0) or a player's team by SteamID: fills `[id, leader, members…]`
+    /// up to `cap`; returns the full length (0 = none).
+    pub team: extern "C" fn(key: u64, by_user: u8, out: *mut u64, cap: usize) -> usize,
+    /// `TerrainMeta` map `kind` (`world::Terrain`) at world x/z into `out`; 1 = sampled.
+    pub terrain: extern "C" fn(kind: u8, x: f32, z: f32, out: *mut f64) -> u8,
 }
 
 /// A Harmony-routed call (`sites::Route`); strings valid for the call.
@@ -130,8 +135,13 @@ pub struct HookAbi {
     pub prefab: u32,
     /// CanBuild's target position; OnPlayerHealthChange's (old, new, 0).
     pub position: [f32; 3],
-    /// OnStructureUpgrade's skin.
+    /// OnStructureUpgrade's skin; CanMoveItem's item uid; a team hook's other SteamID;
+    /// OnCupboardAssign's SteamID.
     pub value: u64,
+    /// A team hook's team id (`team` reads it); CanMoveItem's target container id.
+    pub value2: u64,
+    /// CanMoveItem's (slot, amount, modifier); OnTeamMemberInvite's offline bit in `[0]`.
+    pub ints: [i32; 3],
 }
 
 /// Paths and identity the managed side boots Oxide with.
@@ -230,7 +240,7 @@ extern "C" fn hook_subscribed(name: Str, on: u8) {
 
 pub fn host_api() -> HostApi {
     use crate::outbox::{chat, client_command, entity_write, give_item, reply, run_console, send_packet, send_snapshot, set_sky};
-    use crate::reads::{entities, entity, group_subscribers, inventory, metabolism, player, sky};
+    use crate::reads::{entities, entity, group_subscribers, inventory, metabolism, player, sky, team, terrain};
     HostApi {
         abi_version: ABI_VERSION,
         log,
@@ -252,5 +262,7 @@ pub fn host_api() -> HostApi {
         player,
         metabolism,
         inventory,
+        team,
+        terrain,
     }
 }

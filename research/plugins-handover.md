@@ -1,47 +1,45 @@
-# Oxide plugin host: handover (2026-11-13, fix-plugins8)
+# Oxide plugin host: handover (2026-11-13, fix-plugins9)
 
-Branch `fix-plugins8` (master 0a333217 merged), worktree `/srv/agents/work/rf-plugins5`.
-Its own outputs are in `out/plugins6/` (`standin/`, `host/`, `load/` top-50, `load200/` top-200).
-How it works: `docs/server/PLUGINS.md`. Oxide recon: `research/plugins-oxide-recon.md`.
+Branch `fix-plugins9`, worktree `/srv/agents/work/rf-plugins5`. 463d0caf (ABI 8: team hooks,
+cupboard/turret/explosive hooks, TerrainMeta.Path monuments) is merged (8944ab5c) and the shared
+host is rebuilt for ABI 8. The follow-ups on top raise the ABI to **9** (`HostApi.terrain`): after
+they merge, the shared `out/plugins/26139947` needs `task plugins:build` again. Branch-local host:
+`out/plugins6/host`. How it works: `docs/server/PLUGINS.md`.
 
 ## State
 
-- Top 50: **40/50 load (ok 40)**, compile 10 (drift). Top 200: **155/200 load (ok 140, degraded
-  15)**, compile 34, failed 11 (was 154, ok 131); failures are mostly one-at-a-time dependencies,
-  Oxide.Ext.Discord, and missing API keys.
-- Load check: `out/plugins6/load/load.md` (top 50), `out/plugins6/load200/load.md` (top 200, sources
-  from `TOP=200 tools/modscan/fetch.sh`). Rerun: `target/debug/plugin-load --host out/plugins6/host
-  --plugins <dir> --out <dir>`; one plugin: `--one <file.cs>`.
-- ABI 7 (`RouteAbi.vec2`/`ret`, `HookAbi.value`, hook bool results). The shared
-  `out/plugins/26139947` must be rebuilt (`task plugins:build`) once this branch merges.
-- Top-50 compile failures are vanilla drift (checked against the 26139947 decomp); so are the
-  top-200 ones seen (NetworkableId vs uint, FileStorage signatures, MiniCopter, NPCPlayerApex,
-  ClientRPCPlayer, StringView).
+- Top-200 load (`out/plugins6/load200`, ABI 9 host): 155/200 load, ok 146, degraded 9
+  (fix-plugins8: 155 / ok 140). Compile failures (34) are plugins written for other builds
+  (e.g. ImageLibrary's `FileStorage.HasFiles` is not in 26139947), not stand-in gaps.
+- One plugin: `RSF_PLUGIN_LOAD_KEEP=1 target/debug/plugin-load --one <file.cs> --host <dir>`;
+  the kept root's `logs/` has stack traces and `Puts` output (delete it afterwards). A probe
+  plugin printing `X == null` for suspect singletons finds a no-inner-frame NRE fastest.
 
-## Done this branch
+## Done on the follow-up commit
 
-- Harmony routing site kinds (Call / Query / Gate) and a result slot; new sites
-  EffectNetwork.Send, Item.SetItemOwnership, BasePlayer.CanBeLooted (Vanish's patches).
-- Hooks fired at vanilla call sites: OnPlayerDeath, OnPlayerAttack, OnHammerHit, CanLootPlayer,
-  CanMountEntity, OnEntityMounted, CanDismountEntity, OnEntityDismounted, OnOvenToggle,
-  OnStructureUpgrade (PLUGINS.md § Entity hooks).
-- Surface: `OXIDE_PUBLICIZED` (+ game version symbols) defined; Quaternion and Random externs in
-  managed code; attribute ctors run vanilla; DontDestroyOnLoad, WaitForEndOfFrame/FixedUpdate;
-  sky objects findable (`FindObjectOfType<TOD_Time>`); an empty `ItemSkinDirectory`.
+- CanMoveItem also for loot-panel moves (`loot::panel::move_from_loot`: box, sleeper, corpse;
+  item passed as `HookItem`, host builds an Item with the server's uid, no parent).
+- OnTeamDisband / OnTeamDisbanded (`teams::disband`, needs the last leader's entity).
+- The 4 startup NREs: Build = `FileSystem.Backend` null (now a backend whose cache keys are the
+  truth prefab paths); CustomVendingSetup = `player.inventory.loot` null (now an empty
+  PlayerLoot); Authentication = plugin-load never woke its player (it now fires
+  OnPlayerSleepEnded); GrTeleport = `TerrainMeta.HeightMap/WaterMap` null (now served, see below)
+  and next blocks on `NavMesh.SamplePosition`.
+- `TerrainMeta.HeightMap/WaterMap/TopologyMap.GetHeight/GetTopology` and
+  `WaterLevel.GetWaterLevel` read the server's maps (`HostApi.terrain`, `rsf_plugins::Terrain`);
+  `TerrainMeta.Size/Position` from `server.worldsize`. HeightMap is used by 21 of the top 200.
+- ZoneManagerAutoZones regressed with the monument proxies (null `displayPhrase`): now an empty
+  Phrase; `tools/truth` MonumentDump emits `displayToken`/`displayEnglish` for the next truth run.
 
 ## Remaining
 
-- Top-200 hook ranking, still unfired: OnExplosiveThrown, OnTurretTarget, CanMoveItem,
-  OnTeamAcceptInvite/Leave/Kick, OnCupboardAuthorize, OnPlayerVoice, OnPlayerLootEnd,
-  OnItemCraftFinished, OnEntityEnter, CanCraft, OnItemDeployed, OnLootSpawn.
-- A hook reached inside a managed call is skipped: CanLootPlayer does not fire while CanBeLooted is
-  routed.
-- Top-200 world surface: `TerrainMeta.Path` (monuments; MonumentFinder, a common dependency),
-  `Physics.defaultPhysicsScene` (BuildingWorkbench), `WWWForm` (AdminLogger), EnvSync
-  (ClearNight), `TOD_Time.ProgressTime` writes are not applied (AlwaysDay). NREs not yet traced:
-  Build, Inbound, DiscordLogger (OnServerInitialized), Authentication (OnPlayerChat),
-  BuildingSkins (OnPlayerConnected), CustomVendingSetup, GrTeleport (CreateSpawnGrid).
-- Not routed: list/string results (GetConnectionsWithin, Chat.GetNameColor).
-- PersistantPlayerInfo needs a server-side blueprint store; inventory write-back beyond GiveItem;
-  non-player health setters outside Hurt fire no hook.
-- `vehicle/mount.rs` is over 300 lines (was before this branch).
+- Stand-in gaps, one plugin each: `WWWForm` (AdminLogger), `Physics.defaultPhysicsScene`
+  (BuildingWorkbench), `NavMesh.SamplePosition` (GrTeleport, would need rsf-nav), EnvSync
+  (ClearNight).
+- Truth re-extract for monument display phrases; dungeon cells/links, roads, rails on
+  TerrainPath; World.SpawnedPrefabs empty; BiomeMap/AlphaMap and normalized-coord overloads.
+- Hooks needing a player entity are skipped without one (Promote, Disband).
+- Hooks inside a managed call are skipped (CanLootPlayer while CanBeLooted is routed).
+- Older items: PersistantPlayerInfo store, inventory write-back beyond GiveItem, open loot panel
+  not mirrored into `PlayerLoot`, non-player health setters outside Hurt, `TOD_Time.ProgressTime`
+  writes; `vehicle/mount.rs` over 300 lines.

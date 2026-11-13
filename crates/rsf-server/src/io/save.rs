@@ -22,6 +22,7 @@ fn connect(p: &mut ProtoSlot, s: &rsf_io::graph::Slot) {
 /// port: ElectricWaterWheel.Save
 /// port: ElectricWindmill.Save
 /// port: HBHFSensor.Save
+/// port: Sprinkler.Save
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
@@ -81,6 +82,13 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         Kind::WheelSwitch(w) => Some(w.rotate_progress),
         _ => None,
     };
+    if let Kind::Sprinkler(s) = &n.kind
+        && info.for_disk
+    {
+        let defs = world.resource::<crate::truth::ItemDefinitions>();
+        let current_fuel_type = s.fuel_type.as_deref().and_then(|f| defs.by_name(f)).map_or(0, |d| d.itemid);
+        msg.sprinkler = Some(Box::new(rsf_proto::generated::protobuf::Sprinkler { current_fuel_type }));
+    }
     if let Some(radius) = radius {
         msg.sphere_entity = Some(Box::new(rsf_proto::generated::protobuf::SphereEntity { radius }));
     }

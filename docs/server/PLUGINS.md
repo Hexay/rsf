@@ -25,9 +25,12 @@ and next steps: `research/plugins-handover.md`.
 
 | part | where |
 |---|---|
-| hostfxr boot, C ABI (`ABI_VERSION`), hook bitset, large sigaltstack per calling thread | `crates/rsf-plugins` (`hostfxr.rs`, `abi.rs`, `hooks.rs`, `altstack.rs`, `lib.rs`) |
+| hostfxr boot, C ABI (`ABI_VERSION` 9), hook bitset, large sigaltstack per calling thread | `crates/rsf-plugins` (`hostfxr.rs`, `abi.rs`, `hooks.rs`, `altstack.rs`, `lib.rs`) |
 | server glue: boot on the first step, frame, entry points, effects | `crates/rsf-server/src/plugins/` |
-| managed driver: Oxide boot and frame, console and chat dispatch, player proxies, load report | `dotnet/RsfHost` (`Driver`, `Commands`, `Players`, `Entities`, `EntityHooks`, `Routing`, `Prefabs`, `WorldSync`, `TruthData`, `LoadReport`) |
+| managed driver: Oxide boot and frame, console and chat dispatch, player proxies, load report | `dotnet/RsfHost` (`Driver`, `Commands`, `Players`, `Entities`, `EntityHooks`, `Routing`, `Prefabs`, `WorldSync`, `TruthData`, `Monuments`, `LoadReport`) |
+
+A host built for another `ABI_VERSION` refuses to boot: after a merge that raises it, rebuild the
+shared host (`task plugins:build`).
 | stand-in Assembly-CSharp: vanilla signatures; unimplemented members throw `Rsf.Standin.NotImpl` (logged as hits) | `dotnet/StandinGen` → `out/standin/<build>/`; hand impls in `dotnet/Standin/Impl` |
 
 Gotchas:
@@ -76,8 +79,25 @@ Proxies (`dotnet/Standin/Impl` + `dotnet/RsfHost`):
 - Prefab templates (`GameManager.FindPrefab`, `GameObjectRef`) and item mods
   (`ItemDefinition.GetComponent<ItemModX>`) are built from truth's serialized fields
   (`TruthObjects.cs`); `GameManifest.Current` lists the prefabs.
-- `SingletonComponent<T>.Instance` and static `ServerInstance` properties (RelationshipManager)
-  are unpopulated proxies; `TOD_Sky.Instance.Cycle` follows the server's sky clock and plugin
+- `GameObject`/`Transform`: world position, rotation, scale, `TransformPoint`; a component's
+  `name` is its GameObject's.
+- `TerrainMeta.Path.Monuments`/`Landmarks` are MonumentInfo proxies from truth `monuments.json`
+  (`RsfHost/Monuments.cs`: name = prefab path, pose, type, tier, bounds, safe zone), also found by
+  `FindObjectsOfType<MonumentInfo>`. They are the truth's world, not necessarily the server's map.
+  Dungeon cells/links, roads and rails stay empty. `displayPhrase` comes from truth's
+  `displayToken`/`displayEnglish` (empty until truth is re-extracted with them).
+- `TerrainMeta.HeightMap`/`WaterMap`/`TopologyMap` sample the server's maps through
+  `HostApi.terrain` (`rsf_plugins::Terrain`: `GetHeight(Vector3)`, `GetTopology(Vector3[, mask])`,
+  `WaterLevel.GetWaterLevel`; `Standin/Impl/Terrain.cs`); `TerrainMeta.Size`/`Position` follow
+  `server.worldsize`. Other overloads (normalized coords, slopes) and BiomeMap/AlphaMap are not
+  served.
+- `FileSystem.Backend.cache` holds the truth prefab paths as keys (values null; loads throw).
+- `PlayerInventory.loot` is a `PlayerLoot` that is always empty (the open panel is not mirrored).
+- `RelationshipManager.FindTeam`/`FindPlayersTeam` read the server's team (`HostApi.team`:
+  id, leader, members) into one `PlayerTeam` proxy per id (`Standin/Impl/Teams.cs`); a plugin's
+  edits to it stay in the proxy.
+- `SingletonComponent<T>.Instance` and static `ServerInstance` properties are otherwise
+  unpopulated proxies; `TOD_Sky.Instance.Cycle` follows the server's sky clock and plugin
   changes go back as `Effects.sky`; `SunriseTime`/`SunsetTime` are the server's
   (`metabolism::sun::sun_times`, a port of UpdateCelestials) (`WorldSync.cs`).
 - `UnityEngine.Time` is the server's sim clock since boot (`RsfClock`, set per frame);
@@ -209,12 +229,27 @@ in `HookAbi.flag` (`HookOut::value`).
 | BaseMountable.DismountPlayer start / end | `vehicle::dismount::dismount_player` | `CanDismountEntity(player, mountable)` (non-null: stays), `OnEntityDismounted` |
 | BaseOven.SVSwitch start | `base::oven::sv_switch` | `OnOvenToggle(oven, player)`; non-null: no switch |
 | BuildingBlock.DoUpgradeToGrade, after CanChangeToGrade | `building::hammer::do_upgrade_to_grade` | `OnStructureUpgrade(block, player, grade, skin)`; non-null: no upgrade |
+| ThrownWeapon.DoThrow after DoThrowImpl / DoDrop after SpawnThrownEntity | `weapons::thrown` | `OnExplosiveThrown` / `OnExplosiveDropped(player, entity, weapon)` |
+| AutoTurret.SetTarget start | `autoturret::scan::set_target`, `clocks::sentry::scan::set_target` | `OnTurretTarget(turret, target)`; non-null: target kept |
+| PlayerInventory.MoveItem, item found (player's or the open loot source's) | `entity::rpc_inventory::move_item`, `loot::panel::move_from_loot` | `CanMoveItem(item, inventory, container, slot, amount, modifier)`; non-null: not moved |
+| BuildingPrivlidge.AddAuthorize (self / other) | `privilege::rpc::add_authorize` | `OnCupboardAuthorize(cupboard, player)` / `OnCupboardAssign(cupboard, id, player)`; non-null: not added |
+| RemoveSelfAuthorize / ClearList after CanAdministrate | `privilege::rpc::on_rpc` | `OnCupboardDeauthorize` / `OnCupboardClearList(cupboard, player)`; non-null: unchanged |
+| RelationshipManager.TryCreateTeam start / end | `teams::console::try_create_team` | `OnTeamCreate(player)` (non-null: no team), `OnTeamCreated(player, team)` |
+| `leaveteam`, `acceptinvite`/`rejectinvite`, `kickmember` | `teams::console` | `OnTeamLeave(team, player)`, `OnTeamAcceptInvite(team, player)`, `OnTeamRejectInvite(player, team)`, `OnTeamKick(team, leader, target)`; non-null cancels |
+| `sendinvite` / `sendofflineinvite`, target qualifies | `teams::console` | `OnTeamMemberInvite(team, leader, target, offline)`; non-null: no invite |
+| PlayerTeam.SetTeamLeader start | `teams::set_leader` | `OnTeamMemberPromote(team, newLeader)`; non-null: leader kept |
+| RelationshipManager.DisbandTeam start / end | `teams::disband` (the last member left) | `OnTeamDisband(team)` (non-null: kept, empty), `OnTeamDisbanded(team)` (memberless proxy) |
 
 Item hooks pass a `HookItem` (id, amount, skin) in and out. The host creates an Item from it, and
 the server applies what comes back: a new item id creates a new item, and amount 0 means nothing
 is given. The `ResourceDispenser` argument is a component on the entity proxy, with `gatherType`
 set. CanBuild's `Construction` carries `prefabID` and `fullName`; its `Target` carries `valid`,
-`entity`, `position` and `player`.
+`entity`, `position` and `player`. CanMoveItem's item is the player proxy's, or for a loot item
+one built from its `HookItem` with the server's uid and no parent (loot containers are not
+mirrored). A team hook's `PlayerTeam` is read from the server by id (`HookAbi.value2`).
+
+Gaps: OnTeamMemberPromote and OnTeamDisband/Disbanded fire only while the (new or last) leader's
+player entity exists, since a hook needs an entity; CanMoveItem's loot item has no `parent`.
 
 Decay (`privilege::decay::hurt_decay`) and the patrol heli's `Hurt` reach `base_hurt`, so they fire
 OnEntityTakeDamage. A player's health set outside Hurt fires OnPlayerHealthChange. Non-player
@@ -245,19 +280,25 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
   `tests/plugins/harmony.rs` runs Vanish's real Teleport prefix at our port (original run,
   skipped, and a plugin's own call), Vanish's gate prefixes (effect, ownership) and a CanBeLooted
   postfix. `tests/plugins/player.rs` checks the metabolism and inventory sync, a metabolism
-  write-back, OnPlayerHealthChange, CanLootPlayer's bool and an OnPlayerDeath cancel. Skips on another ABI. A worktree's own host:
+  write-back, OnPlayerHealthChange, CanLootPlayer's bool and an OnPlayerDeath cancel.
+  `tests/plugins/teams.rs`: OnTeamCreated with FindPlayersTeam, an OnTeamLeave cancel, the disband
+  pair, CanMoveItem refusing a player's and a loot item's move. Skips on another ABI. A worktree's own host:
   `RSF_PLUGIN_HOST=out/x/host`. Run by hand, the test binary needs libsteam_api.so:
   `LD_LIBRARY_PATH=<build_directory>/<profile>/build/steamworks-sys-*/out` (`build_directory` from
   `cargo metadata --format-version 1 --no-deps`, under `/srv/agents/cache/cargo/`;
   `tools/fixgate.sh` sets it).
 - `task modscan:load` (background, ~3 min) runs the `plugin-load` binary. It loads each top-50
-  plugin in its own process, with OnServerInitialized, a player joining and chatting, and 30
-  frames. Output is `out/modscan/load.md` + `load.json`: status per plugin
+  plugin in its own process, with OnServerInitialized, a player joining, waking
+  (OnPlayerSleepEnded) and chatting, and 30 frames. No world: entity and terrain reads come back
+  empty. Output is `out/modscan/load.md` + `load.json`: status per plugin
   (ok | degraded | compile | failed | crash), ranked blocking stand-in members, and compile errors.
   `-- --only <Name>` runs one plugin. Wider sets: `TOP=200 tools/modscan/fetch.sh` (resumable,
   into `out/modscan/src/oxide-top200`), then `task modscan:load PLUGINS=out/modscan/src/oxide-top200`.
   Loading one plugin at a time fails plugins that depend on another (ImageLibrary, ZoneManager,
   Clans), and a first-run "configuration file is corrupt" notice counts as degraded.
+  Last top-200 run (fix-plugins9, ABI 9): 155 load, ok 146; open stand-in gaps: `WWWForm`
+  (AdminLogger), `Physics.defaultPhysicsScene` (BuildingWorkbench), `NavMesh.SamplePosition`
+  (GrTeleport), EnvSync (ClearNight).
 - Some plugins also fail against vanilla 26139947, because they were written for older builds:
   - `SetFlag` on entities;
   - `Pool.FreeList`;

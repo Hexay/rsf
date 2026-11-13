@@ -2,7 +2,7 @@
 //! proxies and hook arguments, and the sky clock; a routed method's body runs through it.
 
 use bevy_ecs::prelude::*;
-use rsf_plugins::{EntityInfo, ItemInfo, Route, Site, SkyTime, WorldView};
+use rsf_plugins::{EntityInfo, ItemInfo, Route, Site, SkyTime, Terrain, WorldView};
 
 use crate::entity::inventory::PlayerInventory;
 
@@ -49,6 +49,29 @@ impl WorldView for View<'_> {
 
     fn sky(&mut self) -> Option<SkyTime> {
         sky(self.0)
+    }
+
+    fn team(&mut self, key: u64, by_user: bool, out: &mut Vec<u64>) {
+        let Some(teams) = self.0.get_resource::<crate::teams::Teams>() else { return };
+        let id = if by_user { teams.players_team(key) } else { Some(key) };
+        if let Some(t) = id.and_then(|id| teams.find(id)) {
+            out.extend([t.id, t.leader]);
+            out.extend(&t.members);
+        }
+    }
+
+    fn terrain(&mut self, kind: Terrain, x: f32, z: f32) -> Option<f64> {
+        let w = &*self.0;
+        let layers = || w.get_resource::<crate::world::layers::TerrainLayers>();
+        Some(match kind {
+            Terrain::Height => w.get_resource::<crate::world::WorldInfo>()?.height.height(x, z).into(),
+            Terrain::WaterMap => layers()?.water.as_ref()?.water_height(x, z).into(),
+            Terrain::Topology => {
+                let l = layers()?;
+                l.topology.topology(l.normalize(x), l.normalize(z)).into()
+            }
+            Terrain::WaterLevel => layers()?.water_level(x, z).into(),
+        })
     }
 
     fn subscribers(&mut self, group: u32, out: &mut Vec<u64>) {

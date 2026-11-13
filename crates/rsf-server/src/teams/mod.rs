@@ -174,7 +174,7 @@ pub fn remove_player(world: &mut World, team: u64, userid: u64) -> bool {
     if leader == userid {
         match next {
             Some(n) => set_leader(world, team, n),
-            None => disband(world, team),
+            None => disband(world, team, leader),
         }
     }
     mark_dirty(world, team);
@@ -184,6 +184,9 @@ pub fn remove_player(world: &mut World, team: u64, userid: u64) -> bool {
 /// port: PlayerTeam.SetTeamLeader
 #[crate::probe::hit]
 pub fn set_leader(world: &mut World, team: u64, leader: u64) {
+    if crate::plugins::team_hooks::member_promote(world, team, leader) {
+        return;
+    }
     if let Some(t) = teams(world).find_mut(team) {
         t.leader = leader;
     }
@@ -192,8 +195,13 @@ pub fn set_leader(world: &mut World, team: u64, leader: u64) {
 
 /// port: RelationshipManager.DisbandTeam
 #[crate::probe::hit]
-fn disband(world: &mut World, team: u64) {
+fn disband(world: &mut World, team: u64, leader: u64) {
+    use crate::plugins::team_hooks::disband as hook;
+    if hook(world, rsf_plugins::Hook::OnTeamDisband, team, leader) {
+        return;
+    }
     teams(world).teams.retain(|t| t.id != team);
+    hook(world, rsf_plugins::Hook::OnTeamDisbanded, team, leader);
 }
 
 /// port: PlayerTeam.MarkDirty — every member found gets `UpdateTeam(teamID)`.

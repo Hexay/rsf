@@ -36,6 +36,8 @@ public unsafe struct HostApi
     public delegate* unmanaged<ulong, EntityInfo*, byte> Player;
     public delegate* unmanaged<ulong, float*, nuint, byte> Metabolism;
     public delegate* unmanaged<ulong, ItemInfo*, nuint, nuint> Inventory;
+    public delegate* unmanaged<ulong, byte, ulong*, nuint, nuint> Team;
+    public delegate* unmanaged<byte, float, float, double*, byte> Terrain;
 }
 
 /// Routing.cs says which slot holds what per site.
@@ -84,6 +86,9 @@ public unsafe struct HookAbi
     public uint Prefab;
     public float Px, Py, Pz;
     public ulong Value;
+    /// A team hook's team id; CanMoveItem's container id.
+    public ulong Value2;
+    public int I0, I1, I2;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -182,7 +187,7 @@ public unsafe struct ManagedApi
 /// Calls into the Rust host. Sim thread only.
 public static unsafe class Host
 {
-    public const uint AbiVersion = 7;
+    public const uint AbiVersion = 9;
     internal static HostApi Api;
 
     public static void Log(int level, string msg) => Send(msg, s => Api.Log(level, s));
@@ -200,6 +205,10 @@ public static unsafe class Host
 
     public static ulong[] GroupSubscribers(uint group) =>
         Api.GroupSubscribers == null ? [] : Fill<ulong>(16, (p, cap) => Api.GroupSubscribers(group, p, cap));
+
+    /// `[id, leader, members…]` of a team by id, or of a player's (`byUser`); empty for none.
+    public static ulong[] Team(ulong key, bool byUser) =>
+        Api.Team == null ? [] : Fill<ulong>(16, (p, cap) => Api.Team(key, byUser ? (byte)1 : (byte)0, p, cap));
 
     internal delegate nuint Lister<T>(T* buf, nuint cap) where T : unmanaged;
 
@@ -237,6 +246,13 @@ public static unsafe class Host
     public static void SetSky(SkyTime t)
     {
         if (Api.SetSky != null) Api.SetSky(&t);
+    }
+
+    /// `kind` as rsf_plugins::Terrain; null without a map.
+    public static double? Terrain(byte kind, float x, float z)
+    {
+        double v;
+        return Api.Terrain != null && Api.Terrain(kind, x, z, &v) == 1 ? v : null;
     }
 
     public static void Write(EntityWrite w)

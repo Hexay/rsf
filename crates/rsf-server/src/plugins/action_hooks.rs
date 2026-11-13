@@ -83,3 +83,38 @@ pub fn structure_upgrade(world: &mut World, block: Entity, player: Entity, grade
     subscribed(Hook::OnStructureUpgrade)
         && call(world, Hook::OnStructureUpgrade, block, Some(player), Args { prefab: grade as u32, value: skin, ..Args::default() })
 }
+
+/// OnExplosiveThrown / OnExplosiveDropped(player, entity, weapon) — ThrownWeapon.DoThrow after
+/// `DoThrowImpl` (the entity may be none), DoDrop after `SpawnThrownEntity`. Result ignored.
+pub fn explosive(world: &mut World, hook: Hook, player: Entity, thrown: Option<Entity>, weapon: Entity) {
+    if subscribed(hook) {
+        let third = super::view::info(world, weapon);
+        call(world, hook, player, thrown, Args { third, ..Args::default() });
+    }
+}
+
+/// OnTurretTarget(turret, target) — start of AutoTurret.SetTarget (target may be none).
+pub fn turret_target(world: &mut World, turret: Entity, target: Option<Entity>) -> bool {
+    subscribed(Hook::OnTurretTarget) && call(world, Hook::OnTurretTarget, turret, target, Args::default())
+}
+
+/// PlayerInventory.MoveItem's arguments as read.
+pub struct MoveArgs {
+    pub uid: u64,
+    pub container: u64,
+    pub slot: i32,
+    pub amount: i32,
+    pub modifier: i32,
+}
+
+/// CanMoveItem(item, inventory, container, slot, amount, modifier) — PlayerInventory.MoveItem once
+/// the item is found: non-null refuses the move. `loot` = an item of the open loot source (the
+/// host builds it from a `HookItem`); none = the player's own (its proxy's).
+pub fn can_move_item(world: &mut World, player: Entity, m: &MoveArgs, loot: Option<&crate::item::Item>) -> bool {
+    if !subscribed(Hook::CanMoveItem) {
+        return false;
+    }
+    let mut item = loot.map(|i| rsf_plugins::HookItem { item_id: i.itemid, amount: i.amount, skin: i.skin });
+    let args = Args { value: m.uid, value2: m.container, ints: [m.slot, m.amount, m.modifier], item: item.as_mut(), ..Args::default() };
+    call(world, Hook::CanMoveItem, player, None, args)
+}

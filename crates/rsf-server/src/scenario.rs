@@ -99,6 +99,13 @@ fn run(world: &mut World, cmd: &str) -> String {
             }
             None => format!("rsf.give: no {}/{}", a(1), a(2)),
         },
+        "rsf.wire" => {
+            let node = |t: &str| find(world, t).and_then(|e| crate::io::node_id(world, e));
+            let Some((from, to)) = node(a(1)).zip(node(a(3))) else { return "rsf.wire: not IO entities".into() };
+            let (out, inp) = (a(2).parse().unwrap_or(0), a(4).parse().unwrap_or(0));
+            crate::io::with_io(world, |io| rsf_io::conn::connect_to(io, from, to, out, inp));
+            "rsf.wire ok".into()
+        }
         "rsf.dumpev" => format!("rsf.dumpev {}", crate::events::dump::dump(world)),
         "rsf.dumpnpc" => format!("rsf.dumpnpc {}", crate::npc::brain::dump::dump(world)),
         "rsf.tag" => tag(world, a(1), a(2)),

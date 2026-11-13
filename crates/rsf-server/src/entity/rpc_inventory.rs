@@ -11,6 +11,7 @@ use super::NetIds;
 use crate::building::errors::show_toast;
 use crate::item::{Item, item_flags};
 use crate::item::moves::{BELT, MAIN, MoveOpts, Moving, WEAR};
+use crate::plugins::action_hooks::MoveArgs;
 use crate::truth::ItemDefinitions;
 
 pub use super::rpc_item_cmd::item_cmd;
@@ -49,14 +50,17 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
         return Ok(());
     };
     let item = cs.0[from].items[i].clone();
-    if item.has_flag(item_flags::IS_LOCKED) || cs.0[from].is_locked() {
+    let locked = item.has_flag(item_flags::IS_LOCKED) || cs.0[from].is_locked();
+    let (max_stack, active) = (cs.0[from].max_stackable(&item).max(1), inv.active_item == uid);
+    let m = MoveArgs { uid, container, slot, amount, modifier };
+    if crate::plugins::action_hooks::can_move_item(world, player, &m, None) || locked {
         return Ok(());
     }
     if amount <= 0 {
         amount = item.amount;
     }
-    amount = amount.clamp(1, cs.0[from].max_stackable(&item).max(1));
-    if inv.active_item == uid {
+    amount = amount.clamp(1, max_stack);
+    if active {
         update_active_item(world, player, 0);
     }
     // An invalid container with a loot panel open goes to the loot source unless Alt is held;

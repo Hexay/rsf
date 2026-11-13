@@ -60,7 +60,7 @@ memory (`on_hurt`); `BaseCombatEntity.Hurt` keeps `lastAttacker`, `lastDealtDama
 | Event entities' calls (Bradley `InitScientist`, recall, `MountAPC` hand-back, `LoadAIDesignAtIndex`) | `events_api.rs` |
 
 Gaps (TODO in code): ducking, gestures, Relaxed, healing, safe zones, noise, hostility,
-scarecrow melee strike, networked `aiming`, FlameThrower reload, `RoamAroundHomePoint` and the
+Chainsaw attack status/engine, networked `aiming`, FlameThrower reload, `RoamAroundHomePoint` and the
 zone point grid (not in npcs.json), the shot's ColliderInfo `Shootable` check and > 0.2 s flight
 delay.
 

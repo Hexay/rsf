@@ -19,7 +19,7 @@ pub use reads::{ItemInfo, METABOLISM, Metabolism};
 use outbox::take_effects;
 pub use hooks::{Hook, subscribed};
 pub use sites::{Route, Site, patched};
-pub use world::{EntityInfo, NO_GROUP, SkyTime, WorldView, with_view};
+pub use world::{EntityInfo, NO_GROUP, SkyTime, Terrain, WorldView, with_view};
 
 /// A damage hook's `HitInfo`; plugins may scale `damage` in place.
 pub struct Hit<'a> {
@@ -41,6 +41,8 @@ pub struct Args<'a> {
     pub prefab: u32,
     pub position: [f32; 3],
     pub value: u64,
+    pub value2: u64,
+    pub ints: [i32; 3],
 }
 
 /// An entity hook's answer: `handled` = a plugin returned non-null; `value` = its `bool`, if
@@ -207,6 +209,8 @@ impl PluginHost {
             prefab: args.prefab,
             position: args.position,
             value: args.value,
+            value2: args.value2,
+            ints: args.ints,
         };
         // SAFETY: as `frame`; every pointer outlives the call, `hit.damage` and `item` are
         // exclusively borrowed.

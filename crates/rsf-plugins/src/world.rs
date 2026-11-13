@@ -29,6 +29,26 @@ pub struct EntityInfo {
 
 pub const NO_GROUP: u32 = u32::MAX;
 
+/// What `HostApi.terrain` samples (RsfHost/Terrain.cs uses the same numbers).
+#[repr(u8)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Terrain {
+    /// `TerrainHeightMap.GetHeight(Vector3)`.
+    Height = 0,
+    /// `TerrainWaterMap.GetHeight(Vector3)`.
+    WaterMap = 1,
+    /// `TerrainTopologyMap.GetTopology(Vector3)`: the bit mask.
+    Topology = 2,
+    /// `WaterLevel.GetWaterLevel(pos, waves: false)`.
+    WaterLevel = 3,
+}
+
+impl Terrain {
+    pub fn from_u8(v: u8) -> Option<Self> {
+        [Self::Height, Self::WaterMap, Self::Topology, Self::WaterLevel].get(v as usize).copied()
+    }
+}
+
 /// `TOD_Sky.Cycle`: hour and date; `SunriseTime`/`SunsetTime` are read-only (ignored on a set).
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -51,6 +71,10 @@ pub trait WorldView {
     /// A player's items, main then belt then wear.
     fn inventory(&mut self, user_id: u64, out: &mut Vec<crate::reads::ItemInfo>);
     fn sky(&mut self) -> Option<SkyTime>;
+    /// A team by id, or a player's by SteamID (`by_user`): `[id, leader, members…]`, empty for none.
+    fn team(&mut self, key: u64, by_user: bool, out: &mut Vec<u64>);
+    /// `TerrainMeta`'s maps at world x/z ([`Terrain`]); none without a map.
+    fn terrain(&mut self, kind: Terrain, x: f32, z: f32) -> Option<f64>;
     /// The SteamIDs of a network group's subscribers.
     fn subscribers(&mut self, group: u32, out: &mut Vec<u64>);
     /// A routed method's own body (our port), as its patched stand-in reached it; its result
