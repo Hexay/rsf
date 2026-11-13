@@ -53,9 +53,18 @@ impl Harness {
         content: Content,
         auth: Box<dyn crate::conn::auth::Auth>,
     ) -> Self {
+        Self::on_map(f, content, auth, from_bytes(&synthetic_map(SIZE, -20.0, 30.0), SEED).unwrap())
+    }
+
+    /// Boots on `map` instead of the synthetic one.
+    pub fn on_map(
+        f: impl FnOnce(&mut ServerConfig),
+        content: Content,
+        auth: Box<dyn crate::conn::auth::Auth>,
+        map: crate::world::WorldInfo,
+    ) -> Self {
         let mut cfg = ServerConfig::new("synthetic.map");
         f(&mut cfg);
-        let map = from_bytes(&synthetic_map(SIZE, -20.0, 30.0), SEED).unwrap();
         let mut sim = Sim::new(cfg, map, auth, content);
         // The first Network/Housekeeping runs are due at 0: get them out of the way.
         sim.step(Duration::ZERO, Vec::new());

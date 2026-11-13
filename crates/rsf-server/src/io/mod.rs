@@ -12,6 +12,8 @@ pub mod powergrid;
 pub mod queues;
 pub mod save;
 pub mod spawn;
+mod splash;
+pub mod splash_targets;
 pub mod turret;
 mod wheel;
 pub mod wire;
@@ -48,6 +50,19 @@ pub fn ceiling_light_on_deployed(world: &mut World, e: Entity) {
     }
 }
 
+/// `rsf.call` for `+rsf.scenario`: OnDeployed (only the splash grid registration), CollectWater.
+pub fn scenario_call(world: &mut World, e: Entity, method: &str) -> bool {
+    match method {
+        "OnDeployed" => splash_targets::register(world, e),
+        "CollectWater" => match node_id(world, e) {
+            Some(id) => queues::with_env(world, |io, env| rsf_io::catcher::collect_water(io, env, id)),
+            None => return false,
+        },
+        _ => return false,
+    }
+    true
+}
+
 /// `f` on the graph at this frame's clocks, then [`flush`].
 pub fn with_io<R>(world: &mut World, f: impl FnOnce(&mut Io) -> R) -> R {
     with_io_lent(world, false, f)
@@ -79,6 +94,10 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
             // TODO: Hurt(DecayPerSplash) (every ported sprinkler has 0)
             rsf_io::sprinkler::HURT => {}
             rsf_io::lights::REFRESH_GROWABLES => crate::farming::artificial::ceiling_light_refresh(world, e),
+            rsf_io::kind::UPDATE_RC_ACCESS => {
+                let powered = world.resource::<IoState>().io.n(id).has(rsf_io::graph::RESERVED8);
+                crate::deployable::electric::update_rc_access(world, e, powered);
+            }
             rsf_io::kinetic::ROTATE_CHECK => crate::deployable::electric::kinetic::rotate_progress(world, e, id),
             rsf_io::tick::WIND_UPDATE | rsf_io::tick::UPDATE_PASSTHROUGH | rsf_io::tick::CREATE_WATER | rsf_io::tick::DO_SPLASH => {
                 queues::with_env(world, |io, env| {

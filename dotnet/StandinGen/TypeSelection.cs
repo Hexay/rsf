@@ -112,7 +112,11 @@ sealed class TypeSelection
     /// Attributes of any external assembly too (JetBrains' UsedImplicitly on a plugin method).
     public static bool IsEngineManaged(TypeDefinition d) =>
         Asm(d) == "UnityEngine.CoreModule" && (d.IsValueType && !d.IsEnum || d.IsAbstract && d.IsSealed)
-        || d.BaseType?.FullName == "System.Attribute";
+        || d.BaseType?.FullName == "System.Attribute" || ServedQueries.Contains(d.FullName);
+
+    /// Query types whose externs Impl/Physics.cs serves from the server: their vanilla overloads run on top.
+    static readonly HashSet<string> ServedQueries =
+        ["UnityEngine.Physics", "UnityEngine.PhysicsScene", "UnityEngine.RaycastHit", "UnityEngine.AI.NavMesh", "UnityEngine.AI.NavMeshHit"];
 
     /// Oxide's Publicizer skips assemblies named `Unity*`: their protected members stay protected for plugins
     /// (SignArtist's `protected override DownloadHandlerScript.ReceiveData`).

@@ -99,6 +99,13 @@ fn run(world: &mut World, cmd: &str) -> String {
             }
             None => format!("rsf.give: no {}/{}", a(1), a(2)),
         },
+        "rsf.wire" => {
+            let node = |t: &str| find(world, t).filter(|&e| crate::io::node_id(world, e).is_some());
+            let Some((from, to)) = node(a(1)).zip(node(a(3))) else { return "rsf.wire: not IO entities".into() };
+            let (out, inp) = (a(2).parse().unwrap_or(0), a(4).parse().unwrap_or(0));
+            crate::io::wire::connect_plain(world, from, to, out, inp);
+            "rsf.wire ok".into()
+        }
         "rsf.dumpev" => format!("rsf.dumpev {}", crate::events::dump::dump(world)),
         "rsf.dumpnpc" => format!("rsf.dumpnpc {}", crate::npc::brain::dump::dump(world)),
         "rsf.tag" => tag(world, a(1), a(2)),
@@ -140,12 +147,7 @@ fn create(world: &mut World, tag: &str, path: &str, pos: crate::math::Vec3, eule
         world.resource_mut::<Scenario>().tags.insert(tag.to_owned(), e);
         return Some(e);
     }
-    let e = crate::entity::spawn::create_prefab(world, prefab, pos, euler, crate::math::Vec3::new(1.0, 1.0, 1.0))?;
-    crate::building::unplanned::before_server_init(world, e);
-    crate::lifecycle::server_init(world, e);
-    crate::spawn_group::npc_server_init(world, e);
-    crate::entity::network::send_network_update_immediate(world, e);
-    crate::children::spawn_for(world, e);
+    let e = crate::entity::spawn::create_entity(world, prefab, pos, euler)?;
     world.resource_mut::<Scenario>().tags.insert(tag.to_owned(), e);
     Some(e)
 }
@@ -257,6 +259,7 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
             crate::entity::kill::kill(world, e);
             true
         }
+        "OnDeployed" | "CollectWater" => crate::io::scenario_call(world, e, method),
         "SetFuse" => match args.first().and_then(|s| s.parse::<f32>().ok()) {
             Some(fuse) => {
                 crate::weapons::explosive::set_fuse(world, e, fuse);

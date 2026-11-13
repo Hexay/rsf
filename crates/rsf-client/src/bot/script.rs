@@ -39,8 +39,11 @@ pub enum Step {
     Open,
     Place(i32, String, f32),
     Socket(i32, String, String, String),
-    Spawn(String, f32),
+    /// `spawn <prefab> [ahead] [x z]`: at (x, z) when given, else `ahead` m off in a random direction.
+    Spawn(String, f32, Option<(f32, f32)>),
     Flat(f32, f32, f32),
+    Clear(f32),
+    Beside(String),
     Fill(String, i32, u32),
     Rpc(String, String, u32),
     Wait(u64),
@@ -71,8 +74,18 @@ pub fn parse(text: &str) -> std::result::Result<Vec<Step>, String> {
             "open" => Step::Open,
             "place" => Step::Place(num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(4.0), |s| num(Some(s), line))?),
             "socket" => Step::Socket(num(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)?),
-            "spawn" => Step::Spawn(word(w.next(), line)?, w.next().map_or(Ok(4.0), |s| num(Some(s), line))?),
+            "spawn" => {
+                let prefab = word(w.next(), line)?;
+                let ahead = w.next().map_or(Ok(4.0), |s| num(Some(s), line))?;
+                let at = match w.next() {
+                    Some(x) => Some((num(Some(x), line)?, num(w.next(), line)?)),
+                    None => None,
+                };
+                Step::Spawn(prefab, ahead, at)
+            }
             "flat" => Step::Flat(num(w.next(), line)?, num(w.next(), line)?, num(w.next(), line)?),
+            "clear" => Step::Clear(num(w.next(), line)?),
+            "beside" => Step::Beside(word(w.next(), line)?),
             "fill" => Step::Fill(word(w.next(), line)?, num(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "rpc" => Step::Rpc(word(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "wait" => Step::Wait(num(w.next(), line)?),
@@ -128,8 +141,10 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Open => open_nearest(bot).await,
         Step::Place(item, prefab, ahead) => script_ent::place(bot, *item, prefab, *ahead).await,
         Step::Socket(item, prefab, target, socket) => script_ent::place_socket(bot, *item, prefab, (target, socket)).await,
-        Step::Spawn(prefab, ahead) => script_ent::spawn(bot, prefab, *ahead).await,
+        Step::Spawn(prefab, ahead, at) => script_ent::spawn(bot, prefab, *ahead, *at).await,
         Step::Flat(x, z, r) => script_ent::teleport_flat(bot, *x, *z, *r).await,
+        Step::Clear(radius) => script_ent::clear(bot, *radius).await,
+        Step::Beside(prefab) => script_ent::beside(bot, prefab).await,
         Step::Fill(prefab, item, n) => script_ent::fill(bot, prefab, *item, *n).await,
         Step::Rpc(prefab, method, id) => script_ent::rpc(bot, prefab, method, *id).await,
         Step::Wait(ms) => bot.idle(*ms).await,

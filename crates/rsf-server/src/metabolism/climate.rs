@@ -57,10 +57,13 @@ pub fn load(world: &mut World, path: &std::path::Path) {
     match Climate::from_json(&text) {
         Ok(c) => {
             let mut q = world.query::<&Restored>();
-            let date_time = q.iter(world).find_map(|r| r.0.environment.as_ref().map(|e| e.date_time));
-            if let Some(dt) = date_time {
+            let env = q.iter(world).find_map(|r| r.0.environment.as_ref().map(|e| (e.date_time, e.rain_grace_start_ticks)));
+            if let Some((dt, grace)) = env {
                 world.insert_resource(TodClock::load(dt, TimeCurves::new(&c.time_curve), c.day_length_minutes));
+                super::rain_grace::restore(world, grace);
             }
+            let truth = world.get_resource::<crate::config::ServerConfig>().map(|c| c.truth.join("weather.json"));
+            truth.inspect(|p| super::weather::load(world, p));
             world.insert_resource(c);
             tracing::info!("climate {}: TOD hour at startup {:?}", path.display(), super::tod::hour(world));
         }

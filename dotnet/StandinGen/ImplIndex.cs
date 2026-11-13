@@ -13,6 +13,7 @@ sealed partial class ImplIndex
     readonly HashSet<string> names = new(StringComparer.Ordinal);
     readonly HashSet<string> methods = new(StringComparer.Ordinal);
     readonly HashSet<string> methodNames = new(StringComparer.Ordinal);
+    readonly HashSet<string> finals = new(StringComparer.Ordinal);
 
     static readonly Dictionary<string, string> Keywords = new()
     {
@@ -81,8 +82,12 @@ sealed partial class ImplIndex
         {
             // Explicit interface members are keyed "~Name" without the interface: one impl displaces every
             // generated explicit member of that name and parameters.
-            case MethodDeclarationSyntax md: AddMethod(type, (md.ExplicitInterfaceSpecifier == null ? "" : "~") + md.Identifier.Text, md.ParameterList); break;
+            case MethodDeclarationSyntax md:
+                var mkey = AddMethod(type, (md.ExplicitInterfaceSpecifier == null ? "" : "~") + md.Identifier.Text, md.ParameterList, IsFinal(md));
+                if (md.ExplicitInterfaceSpecifier == null && IsPlain(md.Modifiers)) Declared(mkey, md);
+                break;
             case PropertyDeclarationSyntax p when p.ExplicitInterfaceSpecifier != null: names.Add(type + "|~" + p.Identifier.Text); break;
+            case PropertyDeclarationSyntax p when IsPlain(p.Modifiers): names.Add(type + "|" + p.Identifier.Text); Declared(type + "|" + p.Identifier.Text, p); break;
             case ConstructorDeclarationSyntax cd when !cd.Modifiers.Any(SyntaxKind.StaticKeyword): AddMethod(type, ".ctor", cd.ParameterList); break;
             case OperatorDeclarationSyntax od:
                 var arity = od.ParameterList.Parameters.Count;
@@ -101,7 +106,7 @@ sealed partial class ImplIndex
         }
     }
 
-    void AddMethod(string type, string name, BaseParameterListSyntax ps)
+    string AddMethod(string type, string name, BaseParameterListSyntax ps, bool final = false)
     {
         var norm = ps.Parameters.Select(p =>
         {
@@ -109,7 +114,23 @@ sealed partial class ImplIndex
                 : p.Modifiers.Any(SyntaxKind.InKeyword) ? "in " : "";
             return NormParam(mod, p.Type?.ToString() ?? "");
         });
-        methods.Add(type + "|" + name + "|" + string.Join(",", norm));
+        var key = type + "|" + name + "|" + string.Join(",", norm);
+        methods.Add(key);
         methodNames.Add(type + "|" + name);
+        if (final) finals.Add(key);
+        return key;
     }
+
+    static bool IsFinal(MethodDeclarationSyntax md) =>
+        md.ExplicitInterfaceSpecifier == null && !md.Modifiers.Any(k => k.IsKind(SyntaxKind.VirtualKeyword) || k.IsKind(SyntaxKind.OverrideKeyword)
+            || k.IsKind(SyntaxKind.AbstractKeyword) || k.IsKind(SyntaxKind.StaticKeyword));
+
+    /// No modifier that fixes virtual-ness: ImplVirtual may give it vanilla's.
+    static bool IsPlain(SyntaxTokenList mods) => !mods.Any(k => k.IsKind(SyntaxKind.VirtualKeyword) || k.IsKind(SyntaxKind.OverrideKeyword)
+        || k.IsKind(SyntaxKind.AbstractKeyword) || k.IsKind(SyntaxKind.StaticKeyword) || k.IsKind(SyntaxKind.SealedKeyword)
+        || k.IsKind(SyntaxKind.NewKeyword));
+
+    /// A non-virtual impl of a vanilla virtual method: it serves the whole hierarchy, so overrides are dropped.
+    public bool IsFinal(string type, string name, IEnumerable<string> norm) =>
+        finals.Contains(type + "|" + name + "|" + string.Join(",", norm));
 }

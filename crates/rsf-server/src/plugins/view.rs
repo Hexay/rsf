@@ -2,7 +2,7 @@
 //! proxies and hook arguments, and the sky clock; a routed method's body runs through it.
 
 use bevy_ecs::prelude::*;
-use rsf_plugins::{EntityInfo, ItemInfo, Route, Site, SkyTime, WorldView};
+use rsf_plugins::{EntityInfo, ItemInfo, Route, Site, SkyTime, Terrain, WorldView};
 
 use crate::entity::inventory::PlayerInventory;
 
@@ -60,6 +60,20 @@ impl WorldView for View<'_> {
         }
     }
 
+    fn terrain(&mut self, kind: Terrain, x: f32, z: f32) -> Option<f64> {
+        let w = &*self.0;
+        let layers = || w.get_resource::<crate::world::layers::TerrainLayers>();
+        Some(match kind {
+            Terrain::Height => w.get_resource::<crate::world::WorldInfo>()?.height.height(x, z).into(),
+            Terrain::WaterMap => layers()?.water.as_ref()?.water_height(x, z).into(),
+            Terrain::Topology => {
+                let l = layers()?;
+                l.topology.topology(l.normalize(x), l.normalize(z)).into()
+            }
+            Terrain::WaterLevel => layers()?.water_level(x, z).into(),
+        })
+    }
+
     fn subscribers(&mut self, group: u32, out: &mut Vec<u64>) {
         let w = &*self.0;
         let (Some(groups), Some(index)) = (w.get_resource::<Groups>(), w.get_resource::<SubscriberIndex>()) else { return };
@@ -69,6 +83,24 @@ impl WorldView for View<'_> {
 
     fn original(&mut self, site: Site, call: &Route) -> f64 {
         super::route::original(self.0, site, call)
+    }
+
+    fn physics(&mut self, q: &rsf_plugins::PhysicsQuery, out: &mut Vec<rsf_plugins::PhysicsHit>) {
+        super::queries::physics(self.0, q, out);
+    }
+
+    fn nav_sample(&mut self, pos: [f32; 3], max_distance: f32, _area_mask: i32) -> Option<rsf_plugins::NavHit> {
+        super::queries::nav_sample(self.0, pos, max_distance)
+    }
+
+    fn spawn(&mut self, prefab_id: u32, [x, y, z]: [f32; 3], [rx, ry, rz]: [f32; 3]) -> Option<EntityInfo> {
+        // A player needs a connection or a bot's setup (scenario.rs); plugins' NPC players are not served.
+        if prefab_id == crate::entity::player::PLAYER_PREFAB {
+            return None;
+        }
+        let pos = crate::math::Vec3::new(x, y, z);
+        let e = crate::entity::spawn::create_entity(self.0, prefab_id, pos, crate::math::Vec3::new(rx, ry, rz))?;
+        info(self.0, e)
     }
 }
 

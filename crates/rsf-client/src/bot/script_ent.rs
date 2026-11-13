@@ -13,6 +13,11 @@ use crate::error::Result;
 pub const RPC_OPEN_LOOT: u32 = 331_989_034;
 /// Within `RPC_Server.MaxDistance(3)` / `IsVisible(3)` of the target with room to spare.
 const STAND: f32 = 1.5;
+/// Within `Construction.maxplaceDistance` (10 m) of a socket target, outside its collider and a
+/// quarry's DeployVolume (±8 m along the view).
+const SOCKET_STAND: f32 = 9.5;
+/// `PlayerEyes` height of a standing player.
+const EYES: f32 = 1.5;
 
 /// The one prefab id whose file name is `short`.
 fn prefab_id(bot: &Bot, short: &str) -> Option<u32> {
@@ -43,8 +48,29 @@ fn missing(bot: &mut Bot, step: &str, what: &str) -> Result<()> {
 }
 
 async fn approach(bot: &mut Bot, n: &Near) -> Result<()> {
-    bot.go_to(&n.pos, STAND).await?;
+    approach_within(bot, n, STAND).await
+}
+
+async fn approach_within(bot: &mut Bot, n: &Near, stand: f32) -> Result<()> {
+    bot.go_to(&n.pos, stand).await?;
     bot.face(&Vector3 { y: n.pos.y + 0.3, ..n.pos.clone() })
+}
+
+/// `beside <prefab>`: admin teleport 1 m past the nearest one, outward from its parent's centre
+/// (else from our side), eyes at its height but not below ground: a child up on a deployable (a
+/// quarry's switch 9.5 m up) that walking cannot reach.
+pub async fn beside(bot: &mut Bot, short: &str) -> Result<()> {
+    let Some(n) = nearest(bot, short) else { return missing(bot, "beside", short) };
+    let from = match bot.client().ok().and_then(|c| c.cache.get(n.parent)) {
+        Some(p) if n.parent != 0 => p.pos.clone(),
+        _ => bot.view().pos,
+    };
+    let (dx, dz) = (n.pos.x - from.x, n.pos.z - from.z);
+    let l = dx.hypot(dz).max(1e-3);
+    let (x, z) = (n.pos.x + dx / l, n.pos.z + dz / l);
+    let y = (n.pos.y - EYES).max(bot.sh.ground(x, z).map_or(f32::MIN, |g| g + 0.05));
+    bot.teleport_exact(x, y, z).await?;
+    bot.face(&n.pos)
 }
 
 /// `place <itemid> <prefab> [ahead]`: Planner DoPlace of the item's deployable on the ground
@@ -73,7 +99,8 @@ pub async fn place_socket(bot: &mut Bot, item: i32, short: &str, (target, socket
         return missing(bot, "socket", socket);
     };
     let Some(h) = bot.wield(item, 1).await? else { return missing(bot, "socket", "item") };
-    approach(bot, &t).await?;
+    // Gotcha: walking up to a crater ends inside its collider: AntiHack NoClip, then the placement fails.
+    approach_within(bot, &t, SOCKET_STAND).await?;
     let up = rsf_proto::generated::unityengine::Vector3 { x: 0.0, y: 1.0, z: 0.0 };
     bot.place_on(h.entity, prefab, &t.pos, (t.id, sid), up).await?;
     bot.idle(600).await?;
@@ -82,9 +109,15 @@ pub async fn place_socket(bot: &mut Bot, item: i32, short: &str, (target, socket
 
 /// `spawn <prefab> [ahead]`: admin `entity.spawn` of the prefab on the ground `ahead` m (default
 /// 4) from us.
-pub async fn spawn(bot: &mut Bot, short: &str, ahead: f32) -> Result<()> {
+pub async fn spawn(bot: &mut Bot, short: &str, ahead: f32, at: Option<(f32, f32)>) -> Result<()> {
     let Some(prefab) = prefab_id(bot, short) else { return missing(bot, "spawn", short) };
-    let at = bot.ground_ahead(ahead);
+    let at = match at {
+        Some((x, z)) => match bot.sh.ground(x, z) {
+            Some(y) => Vector3 { x, y, z },
+            None => return missing(bot, "spawn", "map"),
+        },
+        None => bot.ground_ahead(ahead),
+    };
     bot.spawn_entity(prefab, &at).await.map(drop)
 }
 
@@ -110,6 +143,25 @@ pub async fn teleport_flat(bot: &mut Bot, x: f32, z: f32, radius: f32) -> Result
     let Some((s, cx, cz)) = best else { return missing(bot, "flat", "dry ground") };
     bot.note("script", "flat", json!([cx, cz, s]), &Outcome::default());
     bot.teleport(cx, 0.0, cz).await.map(drop)
+}
+
+/// `clear <radius>`: `entid kill` of every root non-player entity in view within `radius` m (ores,
+/// trees, animals in a deployable's way), survey craters left alone.
+pub async fn clear(bot: &mut Bot, radius: f32) -> Result<()> {
+    let v = bot.view();
+    let t = &bot.sh.truth;
+    let ids: Vec<u64> = v
+        .near
+        .iter()
+        .filter(|n| n.dist < radius && n.parent == 0 && n.player.is_none() && !t.short(n.prefab).eq_ignore_ascii_case("survey_crater"))
+        .map(|n| n.id)
+        .collect();
+    bot.note("script", "clear", json!([v.near.len(), ids.len()]), &Outcome::default());
+    for id in ids {
+        let line = format!("entid kill {id}");
+        bot.intent("console", "entid", json!(line), 0, 300, |c| c.console(&line)).await?;
+    }
+    Ok(())
 }
 
 /// `fill <prefab> <itemid> [amount]`: opens the nearest `prefab`'s loot, moves our stack of the

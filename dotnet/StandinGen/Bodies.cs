@@ -23,6 +23,7 @@ sealed class Bodies
     static string Key(IMemberDefinition m) => Key(((MemberReference)m).Module.Assembly.Name.Name, m.MetadataToken.ToInt32());
 
     public string? FieldInit(FieldDefinition f) => inits.GetValueOrDefault(Key(f));
+    public string? PropertyInit(PropertyDefinition p) => inits.GetValueOrDefault(Key(p));
 
     /// The method's block (`{ ... }`), or null when it has none (abstract, auto accessor, removed default ctor).
     public string? Body(MethodDefinition m) => bodies.GetValueOrDefault(Key(m));
@@ -67,6 +68,9 @@ sealed class Bodies
             {
                 case VariableInitializer vi when vi.Parent is FieldDeclaration fd && !vi.Initializer.IsNull:
                     if ((vi.GetSymbol() ?? fd.GetSymbol()) is IField f) inits[Token(asm, f)] = Print(vi.Initializer);
+                    break;
+                case PropertyDeclaration pd when !pd.Initializer.IsNull && pd.GetSymbol() is IProperty p:
+                    inits[Token(asm, p)] = Print(pd.Initializer);
                     break;
                 case ConstructorDeclaration cd when cd.GetSymbol() is IMethod m:
                     bodies[Token(asm, m)] = Print(cd.Body);

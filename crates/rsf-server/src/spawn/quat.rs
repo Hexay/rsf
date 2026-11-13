@@ -154,7 +154,17 @@ impl Quat {
             let m00 = 1.0 - 2.0 * (y * y + z * z);
             ((-m20).atan2(m00), 0.0)
         };
-        let wrap = |r: f32| r.to_degrees().rem_euclid(360.0);
+        // Unity's MakePositive: only below −0.0057° flips (a placed quarry's x = −2.5e-6 stays).
+        let wrap = |r: f32| {
+            let a = r.to_degrees();
+            if a < -0.005729578 {
+                a + 360.0
+            } else if a > 359.99427 {
+                a - 360.0
+            } else {
+                a
+            }
+        };
         Vec3::new(wrap(ex), wrap(ey), wrap(ez))
     }
 }

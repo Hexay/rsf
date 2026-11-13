@@ -2,7 +2,7 @@
 //! outside one. Players' metabolism and inventory mirror into their proxies (RsfHost/PlayerSync.cs).
 
 use crate::abi::guarded;
-use crate::world::{EntityInfo, SkyTime, WorldView, read_view};
+use crate::world::{EntityInfo, SkyTime, Terrain, WorldView, read_view};
 
 /// One inventory item (RsfHost/PlayerSync.cs `ItemInfo`).
 #[repr(C)]
@@ -96,6 +96,10 @@ pub(crate) extern "C" fn player(user_id: u64, out: *mut EntityInfo) -> u8 {
 
 pub(crate) extern "C" fn sky(out: *mut SkyTime) -> u8 {
     one(out, |v| v.sky())
+}
+
+pub(crate) extern "C" fn terrain(kind: u8, x: f32, z: f32, out: *mut f64) -> u8 {
+    one(out, |v| v.terrain(Terrain::from_u8(kind)?, x, z))
 }
 
 /// `out` holds `n` (value, min, max) triples; fewer than [`METABOLISM`] is refused.

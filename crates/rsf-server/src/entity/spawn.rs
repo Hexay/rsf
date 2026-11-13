@@ -106,6 +106,18 @@ pub fn create_prefab(
     create_prefab_as(world, None, prefab, position, rotation, scale)
 }
 
+/// [`spawn_prefab`] for any prefab type: `ServerInit` (the
+/// type's state, NPC spawn-group init), the first network update, then its children.
+pub fn create_entity(world: &mut World, prefab: u32, position: Vec3, rotation: Vec3) -> Option<Entity> {
+    let e = create_prefab(world, prefab, position, rotation, Vec3::new(1.0, 1.0, 1.0))?;
+    crate::building::unplanned::before_server_init(world, e);
+    crate::lifecycle::server_init(world, e);
+    crate::spawn_group::npc_server_init(world, e);
+    super::network::send_network_update_immediate(world, e);
+    crate::children::spawn_for(world, e);
+    Some(e)
+}
+
 /// [`create_prefab`] with a net id taken beforehand (`NetIds::register`), or a fresh one.
 pub fn create_prefab_as(
     world: &mut World,

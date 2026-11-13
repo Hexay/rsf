@@ -133,7 +133,6 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers, lo
         skipped,
         skipped_prefabs,
     };
-    apply_restored_scale(world, &spawner);
     let saved: Vec<(Entity, Spawnable)> = world
         .query::<(Entity, &Spawnable)>()
         .iter(world)
@@ -154,15 +153,12 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers, lo
     }
 }
 
-/// port: ResourceEntity/BushEntity.InitShared for restored ones — the decor scale.
+/// port: ResourceEntity/BushEntity.InitShared for restored ones — the decor scale. A disk save
+/// keeps no scale, so without it a restored tree has the prefab's 1 (spawn populations or not).
 #[crate::probe::hit]
-fn apply_restored_scale(world: &mut World, s: &Spawner) {
-    let seed = world.resource::<WorldInfo>().seed;
-    let phys = world.resource::<Physics>().clone();
-    let w = Env {
-        phys: &phys,
-        layers: &s.layers,
-    };
+pub fn apply_restored_scale(world: &mut World, layers: &TerrainLayers) {
+    let (Some(seed), Some(phys)) = (world.get_resource::<WorldInfo>().map(|w| w.seed), world.get_resource::<Physics>().cloned()) else { return };
+    let w = Env { phys: &phys, layers };
     let mut q = world.query::<(Entity, &Networkable, &Transform)>();
     let list: Vec<_> = q
         .iter(world)
@@ -170,8 +166,7 @@ fn apply_restored_scale(world: &mut World, s: &Spawner) {
         .collect();
     for (e, id, prefab, tf) in list {
         if let Some(scale) = decor_scale(world, prefab, tf.position, tf.rotation, seed, &w) {
-            tracing::debug!("decor scale of {id} (prefab {prefab}) at {:?}: {scale:?}", tf.position);
-            world.entity_mut(e).insert(EntityScale(scale.into()));
+            tracing::debug!("decor scale of {id} (prefab {prefab}) at {:?}: {scale:?}", tf.position);            world.entity_mut(e).insert(EntityScale(scale.into()));
             colliders::move_colliders(world, e);
         }
     }

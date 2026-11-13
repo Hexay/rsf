@@ -11,10 +11,70 @@ index b561c26..6201024 100644
              payload += $"&an=Oxide&av={OxideMod.Version}&ul={Lang.GetServerLanguage()}";
              //payload += string.Join("&", Tags.Select(kv => kv.Key + "=" + kv.Value).ToArray());
 diff --git a/src/Libraries/WebRequests.cs b/src/Libraries/WebRequests.cs
-index 82c66ff..028c020 100644
+index 82c66ff..59a0f60 100644
 --- a/src/Libraries/WebRequests.cs
 +++ b/src/Libraries/WebRequests.cs
-@@ -388,7 +388,7 @@ public WebRequests()
+@@ -24,6 +24,21 @@ public enum RequestMethod
+     /// <summary>
+     /// The WebRequests library
+     /// </summary>
++    /// <summary>
++    /// rsf: the one exit of a plugin's HTTP (webrequests, UnityWebRequest; docs/server/PLUGINS.md § Outbound HTTP).
++    /// Nothing leaves the machine and no name is resolved: the request is logged and `complete` gets
++    /// (0, "") on a later tick, as for an unreachable host. Real sends would replace this body (WebRequest.StartHttp).
++    /// </summary>
++    public static class OutboundHttp
++    {
++        public static void Send(string method, string url, string plugin, Action<int, string> complete)
++        {
++            string host = Uri.TryCreate(url, UriKind.Absolute, out Uri uri) ? uri.Host : "(invalid url)";
++            Interface.Oxide.LogInfo($"[rsf] outbound HTTP {method} {host} from {plugin ?? "?"}: not sent (outbound HTTP is off)");
++            Interface.Oxide.NextTick(() => complete(0, string.Empty));
++        }
++    }
++
+     public class WebRequests : Library
+     {
+         private static readonly Covalence.Covalence covalence = Interface.Oxide.GetLibrary<Covalence.Covalence>();
+@@ -118,6 +133,14 @@ public WebRequest(string url, Action<int, string> callback, Plugin owner)
+             /// Used by the worker thread to start the request
+             /// </summary>
+             public void Start()
++            {
++                sent = true;
++                OutboundHttp.Send(Method, Url, Owner?.Name, (code, text) => { ResponseCode = code; ResponseText = text; OnComplete(); });
++            }
++
++            private bool sent;
++
++            private void StartHttp()
+             {
+                 try
+                 {
+@@ -298,12 +321,13 @@ private void OnComplete()
+                 registeredWaitHandle?.Unregister(waitHandle);
+                 Interface.Oxide.NextTick(() =>
+                 {
+-                    if (request == null)
++                    if (request == null && !sent)
+                     {
+                         return;
+                     }
+ 
+                     request = null;
++                    sent = false;
+                     Owner?.TrackStart();
+                     try
+                     {
+@@ -331,6 +355,7 @@ private void OnComplete()
+             /// <param name="manager"></param>
+             private void owner_OnRemovedFromManager(Plugin sender, PluginManager manager)
+             {
++                sent = false;
+                 if (request == null)
+                 {
+                     return;
+@@ -388,7 +413,7 @@ public WebRequests()
              maxWorkerThreads = (int)(maxWorkerThreads * 0.75);
  
              // Start worker thread
@@ -23,7 +83,7 @@ index 82c66ff..028c020 100644
              workerthread.Start();
          }
  
-@@ -404,8 +404,7 @@ public override void Shutdown()
+@@ -404,8 +429,7 @@ public override void Shutdown()
  
              shutdown = true;
              workevent.Set();
