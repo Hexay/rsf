@@ -227,6 +227,7 @@ impl Sim {
         crate::deployable::display::post_server_load(&mut world);
         // brains first: live AI drops the pins of the classes they cover
         crate::animal::brain::init(&mut world);
+        crate::npc::brain::init(&mut world);
         crate::animal::puppet::init(&mut world);
         crate::determinism::shift_uids(&mut world, canary);
         // Gotcha: vanilla's draws are the window's; what startup places (restored entities,

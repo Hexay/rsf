@@ -4,6 +4,7 @@
 //! (`animal::puppet`); what happens to them (damage, death, the corpse) is ours (`damage`).
 //! See docs/server/NPCS.md.
 
+pub mod brain;
 pub mod corpse;
 pub mod damage;
 pub mod equip;

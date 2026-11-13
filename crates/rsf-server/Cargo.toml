@@ -27,6 +27,7 @@ rsf-io = { path = "../rsf-io" }
 rsf-map = { path = "../rsf-map" }
 rsf-nav = { path = "../rsf-nav" }
 rsf-net = { path = "../rsf-net" }
+rsf-npc = { path = "../rsf-npc" }
 rsf-physics = { path = "../rsf-physics" }
 rsf-physx = { path = "../rsf-physx", optional = true }
 # Loads .NET at runtime only, under `+rsf.plugins`: no build-time SDK dependency.

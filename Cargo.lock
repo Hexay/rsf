@@ -5107,6 +5107,7 @@ dependencies = [
  "rsf-map",
  "rsf-nav",
  "rsf-net",
+ "rsf-npc",
  "rsf-physics",
  "rsf-physx",
  "rsf-plugins",

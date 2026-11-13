@@ -42,3 +42,15 @@
 96 rsf.spawn p8 assets/prefabs/player/player.prefab 34 -79
 100 rsf.call p8 EndSleeping
 104 rsf.set p8 _health 1000000
+# NPC world check dumps (rsf.dumpnpc; tests/npc_world.rs)
+40 rsf.dumpnpc
+120 rsf.dumpnpc
+300 rsf.dumpnpc
+600 rsf.dumpnpc
+1000 rsf.dumpnpc
+1500 rsf.dumpnpc
+2000 rsf.dumpnpc
+2600 rsf.dumpnpc
+3200 rsf.dumpnpc
+4000 rsf.dumpnpc
+4700 rsf.dumpnpc
