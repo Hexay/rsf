@@ -8,6 +8,7 @@ use rsf_physics::Vec3 as PVec3;
 use super::{net_id, with_farm};
 use crate::base::slots::Child;
 use crate::entity::Transform;
+use crate::entity::bounds::WorldTransform;
 use crate::math::unity::{euler, euler_angles};
 
 /// Whether `DoBuild` parents a `setSocketParent` deployable to `target`
@@ -21,7 +22,7 @@ pub fn supports_child_deployables(world: &World, target_prefab: u32) -> bool {
 #[crate::probe::hit]
 pub fn set_parent(world: &mut World, e: Entity, parent: Entity) {
     let (Some(id), Some(pid)) = (net_id(world, e), net_id(world, parent)) else { return };
-    world.entity_mut(e).insert(Child { parent: crate::entity::NetId(pid), bone: 0 });
+    world.entity_mut(e).insert((Child { parent: crate::entity::NetId(pid), bone: 0 }, WorldTransform));
     super::fertilizer::sync(world, parent);
     with_farm(world, |fm, env| {
         if !fm.growables.contains_key(&id) {

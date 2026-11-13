@@ -213,6 +213,7 @@ pub fn on_physics_neighbour_changed(world: &mut World, e: Entity) {
             continue;
         }
         fails.0[i] += 1;
+        tracing::debug!(target: "rsf_server::building", "GroundWatch failed: prefab {prefab} at {:?}", pose_of(world, e).map(|p| p.0));
         if fails.0[i] >= GROUNDWATCH_FAILS {
             world.entity_mut(e).insert(fails);
             return on_ground_missing(world, e, set.destroy);
