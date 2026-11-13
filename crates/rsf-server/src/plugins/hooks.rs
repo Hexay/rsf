@@ -175,6 +175,31 @@ pub fn dispenser_bonus(world: &mut World, e: Entity, player: Entity, gather_type
     }
 }
 
+/// OnDispenserGathered / OnDispenserBonusReceived(dispenser, player, item) — after
+/// OnDispenserGather (null) / OnDispenserBonus and the ownership, before the give; `item` changes
+/// in place.
+pub fn dispenser_gathered(world: &mut World, hook: Hook, e: Entity, player: Entity, gather_type: i32, item: &mut HookItem) {
+    if subscribed(hook) {
+        call(world, hook, e, Some(player), Args { item: Some(item), flag: gather_type, ..Args::default() });
+    }
+}
+
+/// OnCollectiblePickedup(collectible, player, item) — CollectibleEntity.DoPickup, per item just
+/// before `GiveItem`; `item` changes in place.
+pub fn collectible_pickedup(world: &mut World, e: Entity, player: Entity, item: &mut HookItem) {
+    if subscribed(Hook::OnCollectiblePickedup) {
+        call(world, Hook::OnCollectiblePickedup, e, Some(player), Args { item: Some(item), ..Args::default() });
+    }
+}
+
+/// OnPlayerHealthChange(player, old, new) — start of BasePlayer.OnHealthChanged (the health setter
+/// changed it: hurt, heals, metabolism, plugins); true = non-null: the rest of OnHealthChanged is
+/// skipped (the value stays changed).
+pub fn player_health_change(world: &mut World, e: Entity, old: f32, new: f32) -> bool {
+    subscribed(Hook::OnPlayerHealthChange)
+        && call(world, Hook::OnPlayerHealthChange, e, None, Args { position: [old, new, 0.0], ..Args::default() })
+}
+
 /// CanBuild(planner, construction, target) — Planner.DoBuild(CreateBuilding) once the target is
 /// filled in; true = non-null: nothing is built. `target` = the socket/parent entity.
 pub fn can_build(world: &mut World, planner: Entity, player: Entity, prefab: u32, target: Option<Entity>, position: [f32; 3]) -> bool {

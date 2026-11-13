@@ -17,6 +17,8 @@
   <ItemGroup>
     <!-- Oxide.Rust brings Oxide.CSharp/Core/Common, Roslyn and the stand-in into the output. -->
     <ProjectReference Include="../oxide/Oxide.Rust/Oxide.Rust.csproj" />
+    <!-- In the extension dir, Oxide loads it as a core extension (Oxide.Core.MySql, MySqlConnector for plugins). -->
+    <ProjectReference Include="../oxide/Oxide.MySql/Oxide.MySql.csproj" />
     <!-- Players/Commands build stand-in objects (BasePlayer proxies, ConsoleSystem.Arg). -->
     <Reference Include="Assembly-CSharp"><HintPath>$(StandinDir)/Assembly-CSharp.dll</HintPath></Reference>
     <None Include="$(StandinDir)/facades/*.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />

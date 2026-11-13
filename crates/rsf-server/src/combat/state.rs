@@ -104,9 +104,10 @@ pub fn set_any_health(world: &mut World, e: Entity, value: f32) {
     let old = p.health;
     p.health = value.clamp(0.0, PLAYER_MAX_HEALTH);
     let new = p.health;
-    if new == old {
+    if new == old || crate::plugins::hooks::player_health_change(world, e, old, new) {
         return;
     }
+    let Some(mut p) = world.get_mut::<Player>(e) else { return };
     if let Some(story) = p.life_story.as_mut() {
         if old > new {
             story.total_damage_taken += old - new;

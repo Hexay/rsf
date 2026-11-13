@@ -67,13 +67,18 @@ static class Entities
     {
         p.net ??= new Network.Networkable();
         p.net.ID = new NetworkableId(e.NetId);
+        p.net.group = NetGroups.Of(e.Group);
         p.prefabID = e.PrefabId;
         if (prefabs.TryGetValue(e.PrefabId, out var pf)) p._prefabName = pf.Path;
         p.isSpawned = true;
         p.transform.position = new UnityEngine.Vector3(e.Px, e.Py, e.Pz);
         p.transform.eulerAngles = new UnityEngine.Vector3(e.Rx, e.Ry, e.Rz);
         // A player's EntityInfo.Flags are its PlayerFlags (rsf-server plugins/view.rs).
-        if (p is BasePlayer bp) bp.playerFlags = (BasePlayer.PlayerFlags)e.Flags;
+        if (p is BasePlayer bp)
+        {
+            bp.playerFlags = (BasePlayer.PlayerFlags)e.Flags;
+            PlayerSync.Refresh(bp, e.NetId);
+        }
         if (p is BaseEntity be)
         {
             if (p is not BasePlayer) be.flags = (BaseEntity.Flags)e.Flags;

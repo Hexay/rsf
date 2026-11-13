@@ -1,10 +1,12 @@
-//! `+rsf.plugins`: real Oxide in the server, two top-50 uMod plugins from out/modscan/src/oxide
-//! (`tools/modscan/fetch.sh`) plus two of ours: a timer, a console command and chat; and the
-//! entity hooks (spawn, damage scaled or cancelled, a cancelled kill). The only test in this
+//! `+rsf.plugins`: real Oxide in the server, three top-50 uMod plugins from out/modscan/src/oxide
+//! (`tools/modscan/fetch.sh`; Vanish for Harmony routing) plus ours: a timer, a console command and
+//! chat; the entity hooks (spawn, damage scaled or cancelled, a cancelled kill). The only test in this
 //! binary that boots CoreCLR (one runtime per process). Skips without .NET, the built host
 //! (`task plugins:build`; `RSF_PLUGIN_HOST` overrides the directory) or the fetched plugins.
 
+mod harmony;
 mod hooks;
+mod player;
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -22,7 +24,7 @@ use crate::entity::{NetIndex, NetId, Networkable};
 use crate::math::Vec3;
 use crate::testing::synthetic::BARREL;
 
-const REAL: [&str; 2] = ["NoGiveNotices", "BGrade"];
+const REAL: [&str; 3] = ["NoGiveNotices", "BGrade", "Vanish"];
 
 const OURS: &str = r#"
 namespace Oxide.Plugins
@@ -127,6 +129,8 @@ fn setup() -> Result<PathBuf, String> {
     std::fs::write(dir.join("RsfTimer.cs"), OURS).map_err(|e| e.to_string())?;
     std::fs::write(dir.join("RsfEntities.cs"), ENTITIES).map_err(|e| e.to_string())?;
     std::fs::write(dir.join("RsfHooks.cs"), hooks::HOOKS).map_err(|e| e.to_string())?;
+    std::fs::write(dir.join("RsfHarmony.cs"), harmony::HARMONY).map_err(|e| e.to_string())?;
+    std::fs::write(dir.join("RsfPlayer.cs"), player::PLAYER).map_err(|e| e.to_string())?;
     Ok(root)
 }
 
@@ -179,8 +183,8 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     let mut p = super::gather::holding_rock(h);
     hooks::community_snapshot_on_join(&p, &join);
 
-    // RustCore + the five of the directory.
-    assert_eq!(run(&mut p.h, "rsf.plugincount").as_deref(), Some("6"), "every plugin loaded (see the [plugins] log)");
+    // RustCore + the eight of the directory.
+    assert_eq!(run(&mut p.h, "rsf.plugincount").as_deref(), Some("9"), "every plugin loaded (see the [plugins] log)");
     // Swings right after the rock is held, as tests/gather.rs does.
     hooks::gather_and_pickup(&mut p);
     let h = &mut p.h;
@@ -196,8 +200,11 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     entity_hooks(h);
     write_back(h);
     hooks::cui(&mut p);
+    hooks::group_rpc(&mut p);
     hooks::build(&mut p);
-    let _ = std::fs::remove_dir_all(Path::new(&root));
+    harmony::vanish_teleport(&mut p.h);
+    player::sync(&mut p.h);
+    let _ =std::fs::remove_dir_all(Path::new(&root));
 }
 
 /// Plugin writes to proxies reach the server; TOD sunrise and Time.time come from it.

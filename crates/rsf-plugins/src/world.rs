@@ -23,7 +23,11 @@ pub struct EntityInfo {
     pub health: f32,
     /// Parent entity's net id (0 = none).
     pub parent: u64,
+    /// `net.group.ID` ([`NO_GROUP`] = none; 0 is the global group).
+    pub group: u32,
 }
+
+pub const NO_GROUP: u32 = u32::MAX;
 
 /// `TOD_Sky.Cycle`: hour and date; `SunriseTime`/`SunsetTime` are read-only (ignored on a set).
 #[repr(C)]
@@ -41,7 +45,16 @@ pub trait WorldView {
     /// Every networked entity.
     fn entities(&mut self, out: &mut Vec<EntityInfo>);
     fn entity(&mut self, net_id: u64) -> Option<EntityInfo>;
+    /// A player's entity by SteamID.
+    fn player(&mut self, user_id: u64) -> Option<EntityInfo>;
+    fn metabolism(&mut self, user_id: u64) -> Option<crate::reads::Metabolism>;
+    /// A player's items, main then belt then wear.
+    fn inventory(&mut self, user_id: u64, out: &mut Vec<crate::reads::ItemInfo>);
     fn sky(&mut self) -> Option<SkyTime>;
+    /// The SteamIDs of a network group's subscribers.
+    fn subscribers(&mut self, group: u32, out: &mut Vec<u64>);
+    /// A routed method's own body (our port), as its patched stand-in reached it.
+    fn original(&mut self, site: crate::sites::Site, call: &crate::sites::Route);
 }
 
 thread_local! {

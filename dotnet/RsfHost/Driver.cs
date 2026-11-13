@@ -33,6 +33,7 @@ static class Driver
         Rsf.Standin.Bridge.Chat = Host.Chat;
         Rsf.Standin.Bridge.ClientCommand = Host.ClientCommand;
         Rsf.Standin.Bridge.Log = Host.Log;
+        Rsf.Standin.Bridge.Original = Routing.Original;
         foreach (var (key, value) in info)
         {
             if (key == "rsf.savefile") Rsf.Standin.Bridge.SaveFileName = value;
@@ -78,16 +79,19 @@ static class Driver
         Rsf.Standin.RsfClock.Delta = dt;
         Rsf.Standin.RsfClock.Frame++;
         WorldSync.BeforeFrame();
+        Players.RefreshAll();
         Rsf.Standin.Behaviours.Tick((float)(t - started));
         Interface.Oxide.OnFrame(dt);
         WorldSync.AfterFrame();
         HookSync.Refresh();
+        Routing.Refresh();
     }
 
     public static void ServerInitialized()
     {
         Interface.CallHook("IOnServerInitialized");
         HookSync.Refresh();
+        Routing.Refresh();
     }
 
     public static void ServerSave() => Interface.CallHook("OnServerSave");
