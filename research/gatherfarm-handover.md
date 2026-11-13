@@ -36,10 +36,10 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
      EnterGame came 0.49 s after its Ready (it had come at once): the pinned R0 pushed the
      schedule of an admission that did not enter the game.
    - v3 (working tree, last commit): the rephase runs only after `enter_game_of` actually
-     entered (`rephase_after_enter`, from `connected_players_update`). Not yet compiled when the
-     pass ended (build lock queued behind merges). Next: build, then
-     `target/sim/replay regress run --fresh livestock-herd misc15-familiarity mutate-r2 ai5-roam loot-countdown mutate-r5`,
-     then the full set. If `client_receivevalidmissionstates` keys still move, compare
+     entered (`rephase_after_enter`, from `connected_players_update`). Builds; those 6 entries
+     (livestock-herd, misc15-familiarity, mutate-r2/r5, ai5-roam, loot-countdown) all PASS,
+     without the allow (ai5-roam state 51→50). Next: the full set (`tools/fixgate.sh` with
+     FULL=1), then `cargo test -p rsf-deploy`. If `client_receivevalidmissionstates` keys still move, compare
      `notify::missions` (request-driven; `mission_at_once` / `pinned_completion`) with the join's
      update order. If it cannot be made green, revert to the allow (git show b9a2ce46~1:data/replay-allow.toml).
 2. **Quarry repro: not placing yet.** Each refusal is vanilla's and ours agrees (0 differ):

@@ -5,14 +5,16 @@
 # river, rail, beach or cliff topology within it, ≥ 150 m from monuments and substations (the
 # Harbor shore, monument pads and slopes all refused: "Cannot build this close to",
 # "error_notstableenough").
-flat -260 490 6
+# The crater goes on the checked cell itself; the bot stands 9.2 m off, outside the quarry's
+# DeployVolume ("Blocked by Player").
+teleport -269.2 490
 wait 2000
 # the quarry's 15 m SphereCheck: "Blocked by Ore/Frog/Tree"
-clear 22
+clear 25
 wait 500
-spawn survey_crater 9.2
+spawn survey_crater 0 -260 490
 wait 1000
-clear 22
+clear 25
 wait 300
 socket 1052926200 mining_quarry survey_crater survey_crater/sockets/snapto
 wait 1000

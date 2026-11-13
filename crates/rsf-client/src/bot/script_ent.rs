@@ -90,9 +90,15 @@ pub async fn place_socket(bot: &mut Bot, item: i32, short: &str, (target, socket
 
 /// `spawn <prefab> [ahead]`: admin `entity.spawn` of the prefab on the ground `ahead` m (default
 /// 4) from us.
-pub async fn spawn(bot: &mut Bot, short: &str, ahead: f32) -> Result<()> {
+pub async fn spawn(bot: &mut Bot, short: &str, ahead: f32, at: Option<(f32, f32)>) -> Result<()> {
     let Some(prefab) = prefab_id(bot, short) else { return missing(bot, "spawn", short) };
-    let at = bot.ground_ahead(ahead);
+    let at = match at {
+        Some((x, z)) => match bot.sh.ground(x, z) {
+            Some(y) => Vector3 { x, y, z },
+            None => return missing(bot, "spawn", "map"),
+        },
+        None => bot.ground_ahead(ahead),
+    };
     bot.spawn_entity(prefab, &at).await.map(drop)
 }
 
