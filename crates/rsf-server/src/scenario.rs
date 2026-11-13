@@ -193,7 +193,8 @@ fn set(world: &mut World, tag: &str, field: &str, value: &str) -> String {
         _ => {
             let other = find(world, value);
             let set = crate::npc::scenario::set(world, e, field, value)
-                .or_else(|| crate::deployable::quarry::scenario::set(world, e, field, value));
+                .or_else(|| crate::deployable::quarry::scenario::set(world, e, field, value))
+                .or_else(|| crate::io::biofuel::scenario_set(world, e, field, value));
             match set.or_else(|| crate::deployable::display::vending_scenario::set(world, e, field, value, other)) {
                 Some(true) => {}
                 Some(false) => return bad(),
@@ -259,7 +260,7 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
             crate::entity::kill::kill(world, e);
             true
         }
-        "OnDeployed" | "CollectWater" => crate::io::scenario_call(world, e, method),
+        "OnDeployed" | "CollectWater" | "SetStirred" => crate::io::scenario_call(world, e, method, flag_arg(0)),
         "SetFuse" => match args.first().and_then(|s| s.parse::<f32>().ok()) {
             Some(fuse) => {
                 crate::weapons::explosive::set_fuse(world, e, fuse);

@@ -113,6 +113,18 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   static cameras' `rcEntity` (aim bits, identifier, zoom) equal vanilla's det-end.sav.
   No viewing (ComputerStation), no `Hurt` → `TryDisableCamera` (no captured prefab has
   `disableWhenShot`), no CargoShip camera aim.
+- Biofuel: `rsf_io::biofuel` (CanAcceptItem, yields, UpdateProcessingProgress, item callbacks)
+  + `biofuel_process` (ProcessFood invoke, OutputProcessedFuel, stir charge, DoRemoves); the node
+  mirrors the generator's `LootInventory` (`io/biofuel.rs`: written back after each graph call,
+  player moves polled per frame into `sync_items`), StirCharge/ProcessedFuel are its auto-saved
+  sync vars. `RPC_Stir` (`deployable/electric/biofuel.rs`) mounts the `BiofuelStirMount` child
+  (spawned from truth children.json); `rpc_timer_forgiveness` is its default 1. `PlayerOpenLoot`
+  runs UpdateProcessingProgress (`loot/container_io.rs`). Calories/organic class come from
+  items.json (`rsf_io::biofuel::food`). Vectors `data/vectors/io-biofuel` (scenario
+  `data/scenarios/io-biofuel.txt`); world check 2026-11-13: both generators' sync vars, flags,
+  item amounts and fuel equal vanilla's det-end.sav. Open: the half-cooked waste item's
+  `cookTimeLeft` (1.125 vs 1.34375: the last ProcessFood's elapsed), item uids, given food's
+  spoil timer (`clocks/spoil.rs` follows vanilla's recorded jobs only).
 - DoorManipulator pairing (`door_pair.rs`): `entityRef` (saved) apart from `targetDoor`; Init →
   SetupInitialDoorConnection → FindDoor, which the host answers (`io::door::find_requested`).
 - Vectors: data/vectors (electricity), `io-queues`, `io-logic` (memory cell / counter / RAND, every

@@ -1,5 +1,6 @@
 //! The rsf-vectors `Port` for this crate: a vector's `pre` → an `Io`, the named fn, `Io` → observed.
 
+mod biofuel;
 mod calls;
 pub mod climate;
 mod fluid;
@@ -61,6 +62,7 @@ impl Port for IoPort {
                     _ => std::panic::resume_unwind(p),
                 })?;
             start_door_animators(&mut io, &pre_open);
+            biofuel::queue_sync_vars(&mut io);
             Ok(observe(io, ret))
         }))
     }

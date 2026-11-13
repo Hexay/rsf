@@ -1,0 +1,30 @@
+# BiofuelGenerator (rsf_io::biofuel; docs/server/DEPLOYABLES.md § Biofuel). Small map, FRAMES=1600.
+# bf1 powered (test generator), its Needs Stirring output → a light; processInterval 2 so units
+# cook in seconds. Slots: apple (yield 1), corn (1.875), fish.raw (override 0.25). Stirred by
+# SetStirred (the mount skipped). At 1100 more apples stack on (OnFoodAdded: unstirred), dung
+# goes into the freed slot, fuelPerStir 2 → a 2-unit charge runs out (NeedsStir lights `la`).
+# bf2 unpowered, stirred, with food: nothing cooks. End: both saved fresh (SendNetworkUpdate).
+1 env.time 12
+32 rsf.spawn gen assets/prefabs/deployable/playerioents/generators/generator.small.prefab -50 -80
+32 rsf.spawn bf1 "assets/prefabs/deployable/biofuel generator/biofuel_generator.deployed.prefab" -47 -80
+32 rsf.spawn bf2 "assets/prefabs/deployable/biofuel generator/biofuel_generator.deployed.prefab" -47 -86
+32 rsf.spawn la assets/prefabs/deployable/playerioents/lights/simplelight.prefab -44 -80
+40 rsf.wire gen 0 bf1 0
+40 rsf.wire bf1 0 la 0
+48 rsf.set bf1 processInterval 2
+48 rsf.set bf2 processInterval 2
+56 rsf.give bf1 apple 5
+56 rsf.give bf1 corn 3
+56 rsf.give bf1 fish.raw 4
+56 rsf.give bf2 apple 3
+64 rsf.call bf1 SetStirred true
+64 rsf.call bf2 SetStirred true
+1100 rsf.give bf1 corn 2
+1100 rsf.give bf1 horsedung 3
+1102 rsf.give bf1 corn 1
+1104 rsf.set bf1 fuelPerStir 2
+1120 rsf.call bf1 SetStirred true
+1590 rsf.call bf1 SendNetworkUpdate
+1590 rsf.call bf2 SendNetworkUpdate
+1590 rsf.call la SendNetworkUpdate
+1600 rsf.end

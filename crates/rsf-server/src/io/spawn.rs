@@ -173,6 +173,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     super::queues::host_init(world, e, &mut node.kind);
     let liquid = matches!(node.kind, Kind::Liquid(_));
     let start = super::liquid::seed(world, e, &mut node.kind, world.get::<SavedRecord>(e).is_some());
+    let (biofuel, restored, loading) = (matches!(node.kind, Kind::Biofuel(_)), world.get::<SavedRecord>(e).is_some(), world.contains_resource::<crate::stability::LoadingSave>());
+    super::biofuel::seed(world, e, &mut node.kind, restored, loading);
     let (solar, wheel) = (matches!(node.kind, Kind::Solar(_)), matches!(node.kind, Kind::Wheel(_)));
     let windmill = if let Kind::Windmill(w) = &node.kind { Some(w.cached_height) } else { None };
     let owners = node.outputs.iter().map(|s| s.connected).collect();
@@ -186,6 +188,9 @@ pub fn server_init(world: &mut World, e: Entity) {
         }
         if catcher {
             rsf_io::catcher::server_init(io, env, id);
+        }
+        if biofuel {
+            rsf_io::biofuel_items::server_init(io, id);
         }
         if restrictor {
             rsf_io::tick::restrictor_server_init(io, id);
@@ -262,6 +267,7 @@ pub fn post_server_load(world: &mut World) {
             }
         }
     });
+    super::biofuel::post_server_load(world);
 }
 
 /// port: IOEntity.DoServerDestroy → Shutdown; the node leaves the graph (its invokes and the

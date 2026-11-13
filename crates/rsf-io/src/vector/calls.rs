@@ -254,4 +254,23 @@ table! {
         });
         sprinkler::set_fuel_type(io, t?, fuel.as_deref(), a.get("source").and_then(Value::as_u64))
     };
+    "BiofuelGenerator.ProcessFood" => |io, t, a| match real(a, "elapsed") {
+        Ok(e) => crate::biofuel_process::process_food(io, t?, e),
+        Err(_) => crate::biofuel_process::process_food_invoke(io, t?),
+    };
+    "BiofuelGenerator.OutputProcessedFuel" => |io, t, a| crate::biofuel_process::output_processed_fuel(io, t?);
+    "BiofuelGenerator.UpdateProcessingProgress" => |io, t, a| crate::biofuel::update_processing_progress(io, t?);
+    "BiofuelGenerator.CanProcessFood" => |io, t, a| crate::biofuel::can_process_food(io, t?);
+    "BiofuelGenerator.SetStirred" => |io, t, a| crate::biofuel_items::set_stirred(io, t?, boolean(a, "stirred")?);
+    "BiofuelGenerator.UpdateStirCharge" => |io, t, a| crate::biofuel_process::update_stir_charge(io, t?);
+    "BiofuelGenerator.UpdateHasPower" => |io, t, a| crate::biofuel::update_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "BiofuelGenerator.GetPassthroughAmount" => |io, t, a| crate::biofuel::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "BiofuelGenerator.DesiredPower" => |io, t, a| crate::biofuel::desired_power(io, t?, int(a, "inputIndex")?);
+    "BiofuelGenerator.PostServerLoad" => |io, t, a| crate::biofuel_items::post_server_load(io, t?);
+    "BiofuelGenerator.OnItemAddedOrRemoved" => |io, t, a| super::biofuel::on_item_added_or_removed(io, t?, a, boolean(a, "added")?)?;
+    "BiofuelGenerator.OnFoodAdded" => |io, t, a| {
+        let t = t?;
+        let k = super::biofuel::item_index(io, t, a)?;
+        crate::biofuel_items::on_food_added(io, t, k, int(a, "amount")?)
+    };
 }
