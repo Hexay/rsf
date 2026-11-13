@@ -2,6 +2,7 @@
 //! tool. A class rsf-io ports drives its node (`crate::io`); the others keep flags only, as if
 //! unwired.
 
+mod cctv;
 mod controls;
 pub mod kinetic;
 mod lights;
@@ -92,10 +93,13 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
     }
 }
 
-pub fn server_init(_world: &mut World, _e: Entity) {}
+pub fn server_init(world: &mut World, e: Entity) {
+    cctv::server_init(world, e);
+}
 
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     crate::io::turret::save(world, e, info, msg);
+    cctv::save(world, e, info, msg);
 }
 
 /// `player.CanBuild()`.

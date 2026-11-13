@@ -29,8 +29,9 @@ pub struct Wheel {
     /// `alignWithWaterDirectionAnchor.forward`, `waterSamplePoint.position` (the host's transforms).
     pub anchor_forward: [f32; 3],
     pub sample_position: [f32; 3],
-    /// The child WaterWheelMountable: `AnyMounted()`, `HasFlag(Reserved11)` (None: no child).
-    pub mountable: Option<(bool, bool)>,
+    /// `waterWheelMountableRef` (set by `OnChildAdded`) and `wwm`, its cache (net ids).
+    pub mountable_ref: Option<u64>,
+    pub wwm: Option<u64>,
 }
 
 impl Default for Wheel {
@@ -50,7 +51,8 @@ impl Default for Wheel {
             is_in_open_water: true,
             anchor_forward: [0.0, 0.0, 1.0],
             sample_position: [0.0; 3],
-            mountable: None,
+            mountable_ref: None,
+            wwm: None,
         }
     }
 }
@@ -89,10 +91,22 @@ pub fn server_init(io: &mut Io, id: u64) {
 
 /// port: ElectricWaterWheel.WaterWheelUpdateWorkQueue.RunJob
 pub fn run_job(io: &mut Io, env: &mut dyn Env, id: u64) {
-    power_update(io, id);
+    power_update(io, env, id);
     if w(io, id).is_in_water {
         water_update(io, env, id);
     }
+}
+
+/// port: ElectricWaterWheel.get_waterWheelMountable — `wwm`, resolved from the ref while unset
+/// (or gone); `(AnyMounted(), HasFlag(Reserved11))` of it.
+fn water_wheel_mountable(io: &mut Io, env: &mut dyn Env, id: u64) -> Option<(bool, bool)> {
+    let p = w(io, id);
+    if let Some(s) = p.wwm.and_then(|m| env.wheel_mountable(m)) {
+        return Some(s);
+    }
+    let found = p.mountable_ref.filter(|&m| env.wheel_mountable(m).is_some());
+    wm(io, id).wwm = found;
+    found.and_then(|m| env.wheel_mountable(m))
 }
 
 /// port: ElectricWaterWheel.GetWaterFlowAlignment (cached by `waterFlowAlignment`)
@@ -117,7 +131,7 @@ fn lerp(a: f32, b: f32, t: f32) -> f32 {
 
 /// port: ElectricWaterWheel.PowerUpdate — once a second: a turned wheel eases toward its manual
 /// maximum, an unmounted one in water takes flow × alignment, else it eases to 0.
-pub fn power_update(io: &mut Io, id: u64) {
+pub fn power_update(io: &mut Io, env: &mut dyn Env, id: u64) {
     traced(io, "ElectricWaterWheel.PowerUpdate", Some(id), Vec::new, |io| {
         let t = io.clock.time;
         if t - w(io, id).time_since_power_update < 1.0 {
@@ -128,7 +142,7 @@ pub fn power_update(io: &mut Io, id: u64) {
         }
         let cur = io.n(id).current_energy;
         let p = w(io, id).clone();
-        let (mounted, turning) = p.mountable.unwrap_or((false, false));
+        let (mounted, turning) = water_wheel_mountable(io, env, id).unwrap_or((false, false));
         let num = if mounted && turning {
             let dt = io.clock.delta * p.manual_power_lerp_speed;
             lerp(cur as f32, p.max_power_generation_from_manual_use as f32, dt).ceil() as i32

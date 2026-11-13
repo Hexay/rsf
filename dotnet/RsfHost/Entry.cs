@@ -24,7 +24,17 @@ public static unsafe class Entry
         managed->PlayerDisconnected = &PlayerDisconnected;
         managed->Report = &Report;
         managed->EntityHook = &EntityHook;
+        managed->Routed = &Routed;
         return 0;
+    }
+
+    [UnmanagedCallersOnly]
+    static int Routed(RouteAbi* call)
+    {
+        var called = false;
+        var rc = Guard(() => called = Routing.Invoke(call));
+        HookSync.Refresh();
+        return rc < 0 ? rc : called ? 1 : 0;
     }
 
     [UnmanagedCallersOnly]
@@ -87,6 +97,7 @@ public static unsafe class Entry
 
     static int Guard(Action a)
     {
+        NetGroups.Epoch++;
         try
         {
             a();

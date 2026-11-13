@@ -4,7 +4,7 @@ use serde_json::{Map, Value};
 
 use crate::graph::{Io, QueueType};
 use crate::trace::ToVal;
-use crate::{base, battery, conn, detector, dividers, doors, gates, kinetic, lights, logic, monument, rf, switches, turret, virt, windmill};
+use crate::{base, battery, catcher, conn, detector, dividers, doors, gates, kinetic, lights, liquid, liquid_drain, liquid_push, logic, monument, pump, rf, sprinkler, switches, turret, virt, windmill};
 
 type Args<'a> = &'a Map<String, Value>;
 pub type Call = fn(&mut Io, Option<u64>, Args) -> Result<Option<Value>, String>;
@@ -231,4 +231,27 @@ table! {
     "WheelSwitch.StoppedRotatingCheck" => |io, t, a| kinetic::stopped_rotating_check(io, t?);
     "WheelSwitch.CancelPlayerRotation" => |io, t, a| kinetic::cancel_player_rotation(io, t?);
     "WheelSwitch.Powered" => |io, t, a| kinetic::powered(io, t?);
+    "LiquidContainer.OnItemAddedOrRemoved" => |io, t, a| liquid::on_item_added_or_removed(io, t?, boolean(a, "added")?);
+    "LiquidContainer.GetCurrentEnergy" => |io, t, a| liquid::get_current_energy(io, t?);
+    "LiquidContainer.CalculateCurrentEnergy" => |io, t, a| liquid::calculate_current_energy(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "LiquidContainer.UpdateOutputs" => |io, t, a| liquid::update_outputs(io, t?);
+    "LiquidContainer.OnCircuitChanged" => |io, t, a| liquid::on_circuit_changed(io, t?, boolean(a, "forceUpdate")?);
+    "LiquidContainer.UpdateDrainAmount" => |io, t, a| liquid_drain::update_drain_amount(io, t?);
+    "LiquidContainer.DeductFuel" => |io, t, a| liquid_drain::deduct_fuel(io, t?);
+    "LiquidContainer.UpdatePushLiquidTargets" => |io, t, a| liquid_push::update_push_liquid_targets(io, t?);
+    "LiquidContainer.PushLiquidThroughOutputs" => |io, t, a| liquid_push::push_liquid_through_outputs(io, t?);
+    "WaterCatcher.AddResource" => |io, t, a| catcher::add_resource(io, t?, int(a, "iAmount")?);
+    "WaterPump.GetPassthroughAmount" => |io, t, a| pump::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "WaterPump.UpdateOutputs" => |io, t, a| pump::update_outputs(io, t?);
+    "WaterPump.OnFlagsChanged" => |io, t, a| pump::on_flags_changed(io, t?, int(a, "old")?);
+    "Sprinkler.UpdateHasPower" => |io, t, a| sprinkler::update_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "Sprinkler.CalculateCurrentEnergy" => |io, t, a| sprinkler::calculate_current_energy(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "Sprinkler.RefreshSprinklerState" => |io, t, a| sprinkler::refresh_sprinkler_state(io, t?, int(a, "availableFlow").ok());
+    "Sprinkler.SetFuelType" => |io, t, a| {
+        let fuel = a.get("source").and_then(Value::as_u64).and_then(|s| io.nodes.get(&s)).and_then(|n| match &n.kind {
+            crate::kind::Kind::Liquid(x) => x.item.as_ref().map(|i| i.short.clone()),
+            _ => None,
+        });
+        sprinkler::set_fuel_type(io, t?, fuel.as_deref(), a.get("source").and_then(Value::as_u64))
+    };
 }

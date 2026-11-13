@@ -1,52 +1,47 @@
-# Oxide plugin host: handover (2026-11-13, fix-plugins5)
+# Oxide plugin host: handover (2026-11-13, fix-plugins8)
 
-Branch `fix-plugins5` (from fix-plugins4), worktree `/srv/agents/work/rf-plugins5`. It keeps its
-own outputs in `out/plugins5/` (`standin2/`, `host2/` = current; `host/` is a copy for the server
-test; `load/`). How it works: `docs/server/PLUGINS.md`. Oxide recon: `research/plugins-oxide-recon.md`.
+Branch `fix-plugins8` (master 0a333217 merged), worktree `/srv/agents/work/rf-plugins5`.
+Its own outputs are in `out/plugins6/` (`standin/`, `host/`, `load/` top-50, `load200/` top-200).
+How it works: `docs/server/PLUGINS.md`. Oxide recon: `research/plugins-oxide-recon.md`.
 
 ## State
 
-- Top 50 (`task modscan:load PLUGINHOST=out/plugins5/host2 LOADOUT=out/plugins5/load`):
-  **40/50 load (ok 39, degraded 1)**; compile 10, failed 0, crash 0. Trajectory of ok: 26
-  (fix-plugins3) → 35 (fix-plugins4) → 37 (CUI + Harmony 2.4.2) → 39 (Assert.IsNotNull no-op).
-  The 10 compile failures are vanilla API drift, as before.
-- ABI 5: `HookAbi` (one struct for every entity hook: other/third entity, hit, item, flag,
-  prefab, position), `HookItem`, `send_packet`, `send_snapshot`. fix-plugins4 is on master; the
-  shared `out/plugins/26139947` was rebuilt from rf-plugins5 (`task plugins:build`, ABI 5), so
-  master's ABI 4 binaries skip the plugin test until fix-plugins5 merges. Tests skip on an ABI mismatch.
-- One-plugin diagnosis: `RSF_PLUGIN_LOAD_KEEP=1 target/debug/plugin-load --one <file.cs> --host <dir>`.
-  To read the Oxide-patched game code (where a hook sits), decompile
-  `out/modscan/ref/oxide-patched/Assembly-CSharp.dll` with ICSharpCode.Decompiler (a 10-line
-  console app, not checked in).
+- Top 50: **40/50 load (ok 40)**, compile 10 (drift). Top 200: **155/200 load (ok 140, degraded
+  15)**, compile 34, failed 11 (was 154, ok 131); failures are mostly one-at-a-time dependencies,
+  Oxide.Ext.Discord, and missing API keys.
+- Load check: `out/plugins6/load/load.md` (top 50), `out/plugins6/load200/load.md` (top 200, sources
+  from `TOP=200 tools/modscan/fetch.sh`). Rerun: `target/debug/plugin-load --host out/plugins6/host
+  --plugins <dir> --out <dir>`; one plugin: `--one <file.cs>`.
+- ABI 7 (`RouteAbi.vec2`/`ret`, `HookAbi.value`, hook bool results). The shared
+  `out/plugins/26139947` must be rebuilt (`task plugins:build`) once this branch merges.
+- Top-50 compile failures are vanilla drift (checked against the 26139947 decomp); so are the
+  top-200 ones seen (NetworkableId vs uint, FileStorage signatures, MiniCopter, NPCPlayerApex,
+  ClientRPCPlayer, StringView).
 
 ## Done this branch
 
-- CUI: the stand-in `Net.sv` is `RsfHost/NetServer.cs`, so vanilla's NetWrite/ClientRPC code
-  writes the packets and the server sends the bytes as they are. The server spawns the
-  CommunityEntity at boot when plugins are on (`plugins/net.rs`), with a `NetIds::aside` id, so
-  turning plugins on does not shift other entities' ids. `SendEntitySnapshot` is real.
-  InfoPanel, ZLevelsRemastered and Skins now load ok.
-- Hooks: OnDispenserGather, OnDispenserBonus (item in/out), OnCollectiblePickup with the real
-  `eat`, CanBuild, OnEntityBuilt.
-- Harmony: Lib.Harmony 2.3.1.1 → 2.4.2. Vanish's patches now apply, and Vanish is ok.
-- `Assert.IsNull/IsNotNull(…, message)` are `[Conditional]` no-ops, like IsTrue/IsFalse.
-- Server test (`tests/plugins/`): CUI bytes on the wire, the community snapshot on join, gather
-  ×3, a blocked and then an allowed pickup, the CanBuild/OnEntityBuilt arguments and cancel.
+- Harmony routing site kinds (Call / Query / Gate) and a result slot; new sites
+  EffectNetwork.Send, Item.SetItemOwnership, BasePlayer.CanBeLooted (Vanish's patches).
+- Hooks fired at vanilla call sites: OnPlayerDeath, OnPlayerAttack, OnHammerHit, CanLootPlayer,
+  CanMountEntity, OnEntityMounted, CanDismountEntity, OnEntityDismounted, OnOvenToggle,
+  OnStructureUpgrade (PLUGINS.md § Entity hooks).
+- Surface: `OXIDE_PUBLICIZED` (+ game version symbols) defined; Quaternion and Random externs in
+  managed code; attribute ctors run vanilla; DontDestroyOnLoad, WaitForEndOfFrame/FixedUpdate;
+  sky objects findable (`FindObjectOfType<TOD_Time>`); an empty `ItemSkinDirectory`.
 
 ## Remaining
 
-- HumanNPC: NRE in OnServerInitialized (its Harmony patch on `BasePlayer.get_IsBot` now applies;
-  the NRE is the next problem, not yet looked at).
-- Harmony routing (goal 3, not started). The plan for patching stand-in methods: managed reports
-  patched methods (`Harmony.GetAllPatchedMethods`) through `hook_subscribed` into a second `Site`
-  bitset. A ported function, e.g. `entity::antihack::teleport`
-  (BasePlayer.Teleport, patched by Vanish), checks `patched(Site::X)`. When set, it calls the
-  stand-in method through a new managed entry point, so prefix/postfix run. The original's effect
-  comes back as the usual write-back and is applied with an unrouted variant (writes.rs must call
-  that variant, or it recurses). Non-void targets need `__result` marshalled per site.
-- Inventory/metabolism mirroring into proxies, PersistantPlayerInfo, and health setters outside
-  Hurt firing hooks (goal 4): not started.
-- OnDispenserGathered, OnDispenserBonusReceived and OnCollectiblePickedup (post-hooks) have no
-  sites yet.
-- `RpcTarget.NetworkGroup(funcName)` ClientRPCs from proxies NRE: proxies have no `net.group`.
-- API drift (compile, 10): not ours to fix; see PLUGINS.md § Tests.
+- Top-200 hook ranking, still unfired: OnExplosiveThrown, OnTurretTarget, CanMoveItem,
+  OnTeamAcceptInvite/Leave/Kick, OnCupboardAuthorize, OnPlayerVoice, OnPlayerLootEnd,
+  OnItemCraftFinished, OnEntityEnter, CanCraft, OnItemDeployed, OnLootSpawn.
+- A hook reached inside a managed call is skipped: CanLootPlayer does not fire while CanBeLooted is
+  routed.
+- Top-200 world surface: `TerrainMeta.Path` (monuments; MonumentFinder, a common dependency),
+  `Physics.defaultPhysicsScene` (BuildingWorkbench), `WWWForm` (AdminLogger), EnvSync
+  (ClearNight), `TOD_Time.ProgressTime` writes are not applied (AlwaysDay). NREs not yet traced:
+  Build, Inbound, DiscordLogger (OnServerInitialized), Authentication (OnPlayerChat),
+  BuildingSkins (OnPlayerConnected), CustomVendingSetup, GrTeleport (CreateSpawnGrid).
+- Not routed: list/string results (GetConnectionsWithin, Chat.GetNameColor).
+- PersistantPlayerInfo needs a server-side blueprint store; inventory write-back beyond GiveItem;
+  non-player health setters outside Hurt fire no hook.
+- `vehicle/mount.rs` is over 300 lines (was before this branch).

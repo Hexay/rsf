@@ -133,15 +133,9 @@ pub fn load_ai_design_at_index(world: &mut World, e: Entity, index: usize) -> bo
     with_brain(world, e, |kind, h| {
         let Some(name) = h.b.class.prefab.designs.get(index) else { return false };
         let Ok(design) = std::fs::read(dir.join(name)).map_err(|e| e.to_string()).and_then(|b| Design::decode(&b)) else { return false };
-        let core = core_mut(kind);
-        core.design = design;
-        let d = core.design.default_container;
-        let state = core.design.container(d).and_then(|ci| core.design.containers[ci].state);
-        if let Some(s) = state {
-            match kind {
-                Kind::Scientist(b) => b.switch_to_state(s, d, h),
-                Kind::Scarecrow(b) => b.switch_to_state(s, d, h),
-            };
+        match kind {
+            Kind::Scientist(b) => b.load_design(design, h),
+            Kind::Scarecrow(b) => b.load_design(design, h),
         }
         true
     })

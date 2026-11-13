@@ -32,6 +32,10 @@ namespace Oxide.Plugins
             CuiHelper.DestroyUi(player, new List<string> { "a", "b" });
         }
 
+        [ChatCommand("grp")]
+        void Grp(BasePlayer player, string command, string[] args) =>
+            player.ClientRPC(RpcTarget.NetworkGroup("SignalFromServer", player), 3, 0UL);
+
         object OnDispenserGather(ResourceDispenser dispenser, BaseEntity entity, Item item)
         {
             seen += $"gather {dispenser.gatherType} {item.info.shortname} {item.amount};";
@@ -39,10 +43,18 @@ namespace Oxide.Plugins
             return null;
         }
 
+        void OnDispenserGathered(ResourceDispenser dispenser, BaseEntity entity, Item item) => seen += $"gathered {item.amount};";
+
         object OnCollectiblePickup(CollectibleEntity entity, BasePlayer player, bool eat)
         {
             seen += $"pickup {eat};";
             return block ? (object)true : null;
+        }
+
+        void OnCollectiblePickedup(CollectibleEntity entity, BasePlayer player, Item item)
+        {
+            seen += $"pickedup {item.info.shortname} {item.amount};";
+            item.amount++;
         }
 
         // The test's "planner" is a barrel: BaseEntity, not Planner.
@@ -107,21 +119,34 @@ pub(super) fn cui(p: &mut Player) {
     assert_eq!(got, want);
 }
 
-/// OnDispenserGather triples a pine's wood; OnCollectiblePickup blocks a hemp pickup, then lets it.
+/// `/grp`: a ClientRPC to the player's network group reaches its subscribers (the player itself).
+pub(super) fn group_rpc(p: &mut Player) {
+    let me = super::super::damage_fixture::player(&p.h, 1);
+    let id = p.h.sim.world().get::<Networkable>(me).unwrap().id.0;
+    // `StringPool.Get("SignalFromServer")` (truth stringpool.json; the harness pool lacks it).
+    let name = 1_474_532_722;
+    let out = p.h.send(1, ConsoleCommandC2S("chat.say \"/grp\"".into()).encode().unwrap());
+    let pks = packets(&out, 1);
+    let sent = pks.iter().any(|pk| matches!(pk, Packet::RpcMessage(r) if r.entity == id && r.name_id == name));
+    assert!(sent, "group ClientRPC to the subscriber: {:?} want {id} {name}", super::super::harness::names(&pks));
+}
+
+/// OnDispenserGather triples a pine's wood (OnDispenserGathered sees it); OnCollectiblePickup blocks
+/// a hemp pickup, then lets it, and OnCollectiblePickedup adds one cloth.
 pub(super) fn gather_and_pickup(p: &mut Player) {
     let tree = p.spawn(PINE, Vec3::new(1.0, 0.0, 0.0));
     let out = p.swing(tree, rsf_physics::v3(-0.3, 2.5, 0.0));
     let seen = hooks(p, "");
     let names = super::super::harness::names(&packets(&out, 1));
-    assert_eq!((notes(&out), seen.as_str()), (vec![(WOOD, 15)], "gather Tree wood 5;"), "{names:?}");
+    assert_eq!((notes(&out), seen.as_str()), (vec![(WOOD, 15)], "gather Tree wood 5;gathered 15;"), "{names:?}");
 
     let hemp = p.spawn(HEMP, Vec3::new(1.0, 0.0, 1.0));
     let pick = RpcMessage { entity: hemp, name_id: PICKUP, args: Vec::new() }.encode().unwrap();
     hooks(p, "block");
     assert!(notes(&p.h.send(1, pick.clone())).is_empty(), "OnCollectiblePickup cancelled it");
     assert_eq!(hooks(p, "open"), "pickup False;");
-    assert_eq!(notes(&p.h.send(1, pick))[0], (CLOTH, 10));
-    assert_eq!(hooks(p, ""), "pickup False;");
+    assert_eq!(notes(&p.h.send(1, pick))[0], (CLOTH, 11), "OnCollectiblePickedup added one");
+    assert_eq!(hooks(p, ""), "pickup False;pickedup cloth 10;pickedup seed.hemp 1;");
 }
 
 /// CanBuild's arguments and its cancel, OnEntityBuilt's GameObject (the hook functions, called as

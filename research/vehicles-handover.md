@@ -1,41 +1,59 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles16` (from origin/master 985b256c, which holds fix-vehicles15), worktree
-/srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Engines and fuel (Kayak,
-AttackHelicopter), § World check. Method list: `task rsre -- packet vehicles` (regenerate
-out/packets/26139947/vehicles.md: it predates most ports).
+Branch `fix-vehicles18` (from origin/fix-vehicles17, origin/master merged at f15a0e76), worktree
+/srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
+fuel (Kayak, AttackHelicopter), § Player boats, § World check. Method list: `task rsre -- packet
+vehicles` (regenerate out/packets/26139947/vehicles.md: it predates most ports).
 
 ## Install at merge
 
-Nothing: no truth change (the shared out/truth/26139947/components.json already holds veh15's).
-Tap bin `out/tap-bin/veh16` (Kayak dump, `ItemId` scenario args) is built from this branch.
+Nothing in truth. Tap bin `out/tap-bin/veh18` is built from this branch (tools/tap
+`ScenarioBoat.cs`: `rsf.bbsat`, `rsf.dumpboat`; `rsf.fuel` takes a SmallEngine). New vectors in
+data/vectors (`PlayerBoat.*`, `Sail.*`, `SmallEngine.*`).
 
-## Done (fix-vehicles16)
+## Done
 
-- Kayak, wired from fix-vehicles15's drafts: `DriverInput` strokes and per-seat cooldowns,
-  `OnPaddled`, `fixedDragUpdate`, `BoatDecay` / `LowPriorityCheck` invokes (fresh: ServerInit;
-  loaded: start table). Draw site confirmed from the capture: `ServerMgr.FixedUpdate` (the
-  generic `TimeCachedValue<T>.Get` is not census-patched). Paddle equip probed: `rsf.call <p>
-  UpdateActiveItem <p>/belt/0` works on both sides (tap `Parse` takes an `ItemId` as an item ref).
-  `task kayak:world` **637/637** (out/vectors/kayak).
-- vehicles4's 2 lines (f658–659): analysed, physics (VEHICLES.md § Engines and fuel, after the
-  vehicles3/4 scores). Not fixable without the body or a pinned `IsGrounded`; a cheap next step is
-  a ` gr=` IsGrounded column in the tap's heli dump and a pin like `FlagPins`.
-- `DismountPlayer`'s kill branch logs each point's verdict (`dismount_pos::explain`).
+- fix-vehicles17: RidableHorse (`task horse:world` 1001/1001, vectors 25/25).
+- fix-vehicles18: PlayerBoat engine-free port (`rsf-vehicle` `player_boat/`), vectors 64 pass /
+  2 skip (out/vectors/playerboat-vec2 → data/vectors; capture out/vectors/playerboat). Lockstep
+  start-table rows: loaded PlayerBoat `CheckForPlayersAboard`/`BoatDecay`, loaded BaseBoat
+  `CheckDriftToShore` (cadence only).
 
-## Open
+## Open (in the brief's order)
 
-- Kayak vectors: no probes/oracle yet (data/vector-probes has no kayak.toml); the world check covers
-  the ported state bit for bit. Needs `Kind::Kayak` in rsf-vehicle `vector/` (`KNOWN`, build,
-  oracle answers for `holding_paddle` / `seat_index` / `num_mounted`).
+PlayerBoat.cs is 2420 lines: read it in ranged slices (method list: `grep -nE '^\t(public|private|protected)[^=;]*\('`)
+or through `task rsre -- xref`, never whole.
+
+- PlayerBoat, server side: nothing runs it yet. Needs boat building first (`BoatBuildingStation`
+  ServerInit/EnterEditMode/FinishBuilding/CreateBoat, `BoatBuildingBlock` health/mass,
+  `PlayerBoat.Init`: parenting blocks and deployables, `CalculateHealth/Mass/Buoyancy`,
+  `SwitchToVehicle`), then an ECS model (pieces = children by type, the vector builder in
+  `vector/player_boat.rs` shows the fields) and a world check on data/scenarios/playerboat.txt
+  (dumps exist: `[rsf-tap] pboat`). Vanilla's build area is 18 × 10.5 × 33 m, centred 18 m behind a
+  deployed station (log of the capture).
+- Shore map: `TerrainTexturing` mainland/deep-sea `ShoreVectors` (+ `ShoreMapSize`,
+  `ShoreDistanceScale`, deep-sea bounds) are not in truth. Unblocks `CalculateAdjustedMaxVelocity`'s
+  2 skipped vectors, `HandleBeachedPushing` and `BaseBoat.CheckDriftToShore` (also needs
+  `HasConnections` and a TraceAll). Add to tools/truth (`WorldDataDump`), stage, then port
+  `GetCoarseVectorToShore`/`GetCoarseDistanceToShore` (bilinear over the map, TerrainTexturing.cs
+  76–209).
+- MLRS (MLRS.cs, 812 lines): `PlayerServerInput` (up/down/left/right → inputs), `VehicleFixedUpdate`
+  (broken timer, `UpdateStorageState` flags `Reserved8`, target moves 75 m/s clamped to the terrain
+  and `GetWaterOrTerrainSurface`, `HitPosToRotation` via `Ballistics.GetAimToTarget`, realigning,
+  `TryGetPhysicsProjectileHitPos` is physics), `Fire`/`FireNextRocket` (0.5 s, `insideUnitCircle`
+  draws, `TryFireProjectile` shared with the torpedo), `EndFiring` (aiming module condition,
+  Broken). Not started.
+- Siege engines: not started (beyond what § Siege guns lists).
+- HotAirBalloon `UpdateIsGrounded`: `OverlapSphere(groundSample, 1.25, 1218511105)` then
+  `CheckGlobal` → `EnableGlobalBroadcast`. `groundSample`'s local pose is not in truth (add to
+  tools/truth `VehicleDump`); ours has only `groups::set_global_broadcast` (no unset). Equipment
+  (`HotAirBalloonEquipment`, armor): not started.
+- Kayak vectors: no probes/oracle yet (`Kind::Kayak` in `vector/`).
+- Horse leftovers: leading, hitching, equipment/double saddle, `ReplenishStaminaCore`, towing,
+  ragdoll, collision damage; saved horses stay dormant records.
 - Turret `InSafeZone` (`Reserved10`): needs `TriggerSafeZone` volumes (truth has none).
-- BaseBoat `CheckDriftToShore`: unregistered for every boat. Fresh boats' first run is at 7200 s,
-  loaded ones' at 120 s (`InvokeRandomized(…, 120, 120, 12)`: a start-table row is the cheap,
-  census-relevant part); the drift itself needs `TerrainTexturing.GetCoarseVectorToShore` (not in
-  truth) and `HasConnections`.
-- Not started: horses (RidableHorse: vanilla's run them, the kayak capture shows
-  `RidableHorse.MovementsUpdate` / `UpdateOnTerrain` draws every fixed step), PlayerBoat, MLRS,
-  siege engines; balloon `UpdateIsGrounded`/equipment.
+- vehicles4's 2 lines (f658–659): physics; a ` gr=` IsGrounded column + pin would close them.
+- mount.rs is over 300 lines (pre-existing): split it on the next change there.
 
 ## Probe recipe (short det capture, own clone)
 
@@ -43,5 +61,8 @@ Tap bin `out/tap-bin/veh16` (Kayak dump, `ItemId` scenario args) is built from t
 then from the worktree: `OUT=out/vectors/<sys> FRAMES=720 PORT=<free> SERVER_DIR=<clone>
 TAP_BIN=out/tap-bin/<name> RSF_DET_RANDLOG=1 RSF_DET_INVOKES=0-720 RSF_SCENARIO=$PWD/data/scenarios/<sys>.txt
 tools/locked.sh vanilla sh tools/determinism-run.sh` (~2–3 min, background); delete the clone
-after. More: git show a470e268:research/vehicles-handover.md § Probe recipe. A scenario near the
-shore meets static colliders (seat clipping, dismount points): use open water (`rsf.spawnat … y 0`).
+after. Vectors: `SYSTEM=<sys> … tools/locked.sh vanilla sh tools/vectors-run.sh` (same scenario,
+writes data/vectors/; ~2 min for 1400 frames). A probe's `graph` needs `parentEntity.uid` for
+a piece's vectors to reach its vehicle. A scenario near the shore meets static colliders (seat
+clipping, dismount points): use open water (`rsf.spawnat … y 0`); a horse wants flat field (map
+query: `(-45,100)`).

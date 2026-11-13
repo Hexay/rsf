@@ -1,0 +1,153 @@
+//! `RidableHorse`'s server side (docs/server/VEHICLES.md § Horses; the model:
+//! `rsf_vehicle::horse`): `ServerInit`'s draws and invokes, the body the fixed step sees (the
+//! world check's pins from vanilla's ` p=` dumps; without them a resting body), the dump's ` r=`.
+
+use std::collections::HashMap;
+
+use bevy_ecs::prelude::*;
+use rsf_vehicle::horse::{BREEDS, Body, Horse};
+use rsf_vehicle::{Kind, Vehicle};
+
+use super::Engine;
+use crate::base::flags;
+use crate::entity::Networkable;
+use crate::entity::invoke_handler::{InvokeHandler, invoke_randomized};
+use crate::persist::load::SavedRecord;
+
+pub const UPDATE: &str = "RidableHorse.UpdateClients";
+pub const DECAY: &str = "RidableHorse.HorseDecay";
+const SITE: &str = "RidableHorse.ServerInit";
+
+/// Vanilla's horse body per (tag, scenario frame), from the world check's ` p=` dumps, and the
+/// avoidance state after each step (` r=` field 13).
+#[derive(Resource, Debug, Default)]
+pub struct HorsePins(pub HashMap<(String, u32), Pin>);
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Pin {
+    pub asleep: bool,
+    pub grounded: bool,
+    pub normal_variation: f32,
+    pub x: f32,
+    pub z: f32,
+    pub avoid_dir: i32,
+    pub forward_speed: f32,
+    pub angular_speed: f32,
+    pub stand_clear: bool,
+    pub avoiding: bool,
+}
+
+/// port: RidableHorse.ServerInit — `SetBreed(Random.Range(0, breeds.Length))`, then (after
+/// base.ServerInit) `InvokeRandomized(UpdateClients, 0, 0.333, 0.1)` and
+/// `InvokeRandomized(HorseDecay, Random.Range(30, 60), 60, 6)` (lockstep's invoke list; else the
+/// vehicle's own `UpdateClients` cadence, `vehicle::frame`). A loaded horse stays a save record
+/// (`vehicle::restorable`).
+#[crate::probe::hit]
+pub fn server_init(world: &mut World, e: Entity) {
+    if world.get::<SavedRecord>(e).is_some() {
+        return;
+    }
+    let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
+    let breed = crate::rand::unpinned_range_int(world, SITE, 0, BREEDS as i32);
+    // SpawnWildSaddle → SetSeatCount(1)
+    flags::set_local(world, e, flags::RESERVED9, true);
+    let decay = crate::rand::unpinned_range(world, SITE, 30.0, 60.0);
+    // a replay pins the body (`vehicle_tracks`) and the updates (`track::UpdatePins`): no model
+    if world.contains_resource::<crate::gather::pins::SpawnPins>() {
+        return;
+    }
+    world.entity_mut(e).insert(Engine(Vehicle { id, kind: Kind::Horse, horse: Horse::new(breed), ..Default::default() }));
+    if !world.contains_resource::<InvokeHandler>() {
+        return;
+    }
+    invoke_randomized(world, e, UPDATE, 0.0, 0.333, 0.1);
+    invoke_randomized(world, e, DECAY, decay, 60.0, 6.0);
+    if let Some(mut v) = world.get_mut::<crate::vehicle::Vehicle>(e) {
+        v.lockstep = true;
+    }
+}
+
+/// port: RidableHorse.AttemptMount — a single saddle's seat is `mountPoints[0]` (the mount checks
+/// and the double saddle are not ported).
+#[crate::probe::hit]
+pub fn saddle(world: &mut World, e: Entity) -> Option<Entity> {
+    if !world.get::<Engine>(e).is_some_and(|en| en.0.kind == Kind::Horse) || !flags::has(world, e, flags::RESERVED9) {
+        return None;
+    }
+    super::car::seats(world, e).first().copied()
+}
+
+/// port: RidableHorse.MaxMounted (`GetSeatCapacity`: double saddle 2, single 1, none 0); `None`
+/// for anything but a horse.
+#[crate::probe::hit]
+pub fn max_mounted(world: &World, e: Entity) -> Option<usize> {
+    crate::vehicle::prefab(world, e).filter(|i| i.is("RidableHorse"))?;
+    Some(if flags::has(world, e, flags::RESERVED10) {
+        2
+    } else {
+        usize::from(flags::has(world, e, flags::RESERVED9))
+    })
+}
+
+/// The pin at the scenario frame `k` frames on (0: the body before this step, 1: after it).
+fn pin(world: &World, e: Entity, k: u32) -> Option<Pin> {
+    let (tags, frame) = world.get_resource::<crate::scenario::Scenario>()?.tags();
+    let tag = tags.iter().find(|(_, x)| **x == e)?.0.clone();
+    world.get_resource::<HorsePins>()?.0.get(&(tag, frame + k)).copied()
+}
+
+/// `TopologyMap.GetTopology(transform.position)`
+fn topology(world: &World, x: f32, z: f32) -> i32 {
+    world.get_resource::<crate::populate::Spawner>().map(|s| s.layers()).map_or(0, |l| l.topology.topology(l.normalize(x), l.normalize(z)))
+}
+
+/// What the fixed step sees: the pinned body (sleep, spin, position before the step; rays, casts
+/// and the avoidance outcome of the step), else a resting body where it stands.
+pub fn body(world: &World, e: Entity) -> Body {
+    let (Some(before), Some(after)) = (pin(world, e, 0), pin(world, e, 1)) else {
+        let p = crate::entity::bounds::world_frame(world, e).0;
+        return Body { topology: topology(world, p.x, p.z), ..Default::default() };
+    };
+    Body {
+        asleep: Some(before.asleep),
+        angular_speed: before.angular_speed,
+        forward_speed: before.forward_speed,
+        topology: topology(world, before.x, before.z),
+        grounded: after.grounded,
+        normal_variation: after.normal_variation,
+        last_sample_hit: true,
+        obstacle: after.avoiding,
+        avoid_dir: after.avoid_dir,
+        stand_clear: before.stand_clear,
+    }
+}
+
+fn b(f: f32) -> String {
+    format!("0x{:08x}", f.to_bits())
+}
+
+fn cs(v: bool) -> &'static str {
+    if v { "True" } else { "False" }
+}
+
+/// The dump's ` r=` (tools/tap ScenarioHorse.cs).
+pub fn dump(h: &Horse) -> String {
+    let f = [h.stamina, h.max_stamina, h.throttle, h.steer, h.steer_down, h.sprint_hold, h.last_duck_tap].map(b).join(":");
+    format!(
+        "r={}:{f}:{}:{}:{}:{}:{}:{}:{}:{}:{}:{}:{}:{}:{}",
+        h.gait,
+        cs(h.duck_double_tapped),
+        b(h.next_terrain_check),
+        cs(h.on_ideal),
+        b(h.next_ground_check),
+        b(h.next_avoid_check),
+        u8::from(h.avoiding),
+        b(h.last_moving),
+        b(h.last_rough),
+        cs(h.standing),
+        b(h.next_stand),
+        b(h.last_ridden),
+        cs(h.was_sleeping),
+        h.breed
+    )
+}

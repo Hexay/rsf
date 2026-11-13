@@ -3,8 +3,9 @@ using Rsf.Standin;
 
 namespace RsfHost;
 
-/// OnDispenserGather / OnDispenserBonus: the entity's `ResourceDispenser` (attached to its proxy on first use)
-/// and a host-side Item of the server's; what plugins leave in it goes back through `HookAbi.Item`.
+/// Item hooks (OnDispenser*: the entity's `ResourceDispenser`, attached to its proxy on first use;
+/// OnCollectiblePickedup: the collectible) with a host-side Item of the server's; what plugins leave in it goes
+/// back through `HookAbi.Item`.
 static unsafe class Gather
 {
     public static object? Call(string hook, BaseNetworkable? target, BaseEntity? player, HookAbi* a)
@@ -12,7 +13,8 @@ static unsafe class Gather
         if (a->Item == null || target == null) return null;
         var item = ItemManager.CreateByItemID(a->Item->ItemId, a->Item->Amount, a->Item->Skin);
         if (item == null) return null;
-        var r = Interface.CallHook(hook, Dispenser(target, a->Flag), player, item);
+        object first = hook.StartsWith("OnDispenser") ? Dispenser(target, a->Flag) : target;
+        var r = Interface.CallHook(hook, first, player, item);
         // AssignFinishBonus: a returned Item replaces the bonus item.
         if (hook == "OnDispenserBonus" && r is Item other) item = other;
         if (item.info != null) *a->Item = new HookItem { ItemId = item.info.itemid, Amount = item.amount, Skin = item.skin };

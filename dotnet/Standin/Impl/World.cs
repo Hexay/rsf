@@ -75,6 +75,10 @@ public partial class GameManifest
 {
     public static GameManifest Current => RsfWorld.Manifest;
     public static void Load() { }
+
+    // ResourceRef.Get: there is no FileSystem; a guid known as a prefab path is that prefab's template.
+    internal static UnityEngine.Object GUIDToObject(string guid) =>
+        GUIDToPath(guid) is { Length: > 0 } path ? RsfWorld.Prefab(path) : null;
 }
 
 public partial class TOD_Sky

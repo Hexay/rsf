@@ -84,9 +84,11 @@ sealed class Signatures(TypeNames tn, TypeSelection sel)
         return clauses.Count == 0 ? "" : " " + string.Join(" ", clauses);
     }
 
-    /// Everything is public except overrides of external protected members, which must keep their access.
+    /// Everything is public (Oxide publicizes the game) except protected virtuals of `Unity*` types and overrides
+    /// of external or `Unity*` protected members, which must keep their access.
     string Access(MethodDefinition m) =>
-        !m.IsPublic && m.IsVirtual && !m.IsNewSlot && sel.OverridesExternal(m) ? "protected" : "public";
+        m.IsVirtual && TypeSelection.KeepsProtected(m)
+        || !m.IsPublic && m.IsVirtual && !m.IsNewSlot && sel.OverridesExternal(m) ? "protected" : "public";
 
     public string Modifiers(MethodDefinition m, TypeUnit u, out bool body)
     {

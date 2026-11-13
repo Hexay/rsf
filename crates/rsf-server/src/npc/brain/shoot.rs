@@ -1,6 +1,9 @@
 //! port: BaseProjectile.ServerUse for a live NPC owner: cooldown, ammo, `Signal.Attack`, each
-//! projectile's aim cone and `TraceAll`, the first entity it meets hit (`ProcessHit`), then the
-//! forced projectile effect. Downstream of the aim this is `npc::shots`' pinned path.
+//! projectile's aim cone and `TraceAll`; hits without an entity, non-Horror NPCs and points the
+//! entity is not visible at from the eyes are passed through, the first other is hit
+//! (`ProcessHit`, immediate: no ColliderInfo `Shootable` check, no > 0.2 s flight delay) and
+//! stops it unless it lets projectiles through. Then the forced projectile effect. Downstream of
+//! the aim this is `npc::shots`' pinned path.
 
 use rsf_ai::math::V3;
 use rsf_physics::{Vec3, v3};
@@ -53,10 +56,15 @@ pub(super) fn server_use(h: &mut Live, damage_scale: f32) {
     let scale = damage_scale * fields.damage_scale * ai.map_or(1.0, |a| a.npc_damage_scale);
     for _ in 0..ammo.num_projectiles.max(1) {
         let dir = crate::weapons::launcher::aim_cone_direction(h.w, cone, v3(fwd[0], fwd[1], fwd[2]));
-        let hit = trace_all(h.w, from, dir, RANGE, MASK).into_iter().find(|(_, e)| e.is_some_and(|x| x != h.e && x != gun));
-        if let Some((hit, Some(x))) = hit
-            && !crate::npc::is(h.w, x)
-        {
+        for (hit, x) in trace_all(h.w, from, dir, RANGE, MASK) {
+            // TraceAll ignores the owner; the gun is skipped as a child of a player
+            let Some(x) = x.filter(|&x| x != h.e && x != gun) else { continue };
+            if crate::npc::is(h.w, x) && !crate::npc::is_scarecrow(h.w, x) {
+                continue;
+            }
+            if !crate::entity::guards::visible_from(h.w, x, from, hit.point, RANGE) {
+                continue;
+            }
             let mut info = HitInfo {
                 initiator: Some(h.e),
                 weapon: Some(gun),
@@ -72,6 +80,9 @@ pub(super) fn server_use(h: &mut Live, damage_scale: f32) {
             crate::guns::attack::calculate_damage(&ammo.projectile, &mut info, Modifier::of(&fields), 1.0);
             info.damage_types.scale_all(scale);
             crate::npc::shots::process_hit(h.w, x, &ammo, info, true);
+            if h.w.get_entity(x).is_err() || crate::clocks::sentry::scan::blocks_projectiles(h.w, Some(x)) {
+                break;
+            }
         }
         let seed = crate::rand::range_int(h.w, "BaseProjectile.ServerUse", 1, 100);
         let velocity: Vec3 = dir * ammo.projectile_velocity * fields.projectile_velocity_scale;

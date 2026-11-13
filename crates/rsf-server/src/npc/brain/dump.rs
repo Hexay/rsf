@@ -29,7 +29,8 @@ pub fn dump(world: &mut World) -> usize {
             let health = world.get::<crate::combat::hurt::Combat>(e).map_or(0.0, |c| c.health);
             let p = t.position;
             let state = core.current.map_or(-1, |s| s.as_i32());
-            let target = core.memory.entity.get(0).unwrap_or(0);
+            // a destroyed entity is Unity-null: 0, as the tap
+            let target = core.memory.entity.get(0).filter(|id| world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(*id)).is_some_and(|&e| world.get_entity(e).is_ok())).unwrap_or(0);
             let line = format!("{} {ty} {} {} {} {state} {} {} {target}", n.id.0, bits(p.x), bits(p.y), bits(p.z), core.current_container, bits(health));
             (n.id.0, line)
         })

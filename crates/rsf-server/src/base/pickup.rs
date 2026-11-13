@@ -140,9 +140,7 @@ fn pickup_start(world: &mut World, player: Entity, e: Entity, p: &PrefabInfo, f:
         return;
     };
     item.skin = world.get::<crate::building::Placed>(e).map_or(0, |pl| pl.skin);
-    if let Some(name) = world.get::<Player>(player).map(|p| p.name.clone()) {
-        item.set_ownership(&name, OWNERSHIP_PICKED_UP);
-    }
+    crate::item_create::set_ownership_by(world, &mut item, player, OWNERSHIP_PICKED_UP);
     if f.set_condition_from_health
         && let Some((c, max)) = item.condition.as_mut()
     {

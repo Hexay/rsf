@@ -7,7 +7,7 @@
 [[probe]]
 fn = "IOEntity.UpdateFromInput"
 overrides = true
-state = ["@IOEntity", "flags", "IsDestroyed", "sourceItem.itemid", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "sunSampler.forward", "sunSampler.position", "healthFraction", "waterFlowDirection", "alignWithWaterDirectionAnchor.forward", "waterSamplePoint.position", "waterWheelMountable.flags", "waterWheelMountable._mounted", "inventory.itemList.*.amount", "pushTargets.Count", "transform.position", "transform.rotation"]
+state = ["@IOEntity", "flags", "IsDestroyed", "sourceItem.itemid", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "sunSampler.forward", "sunSampler.position", "healthFraction", "waterFlowDirection", "alignWithWaterDirectionAnchor.forward", "waterSamplePoint.position", "waterWheelMountable.flags", "waterWheelMountable._mounted", "waterWheelMountableRef.uid", "inventory.itemList.*.amount", "pushTargets.Count", "transform.position", "transform.rotation"]
 graph = ["inputs.*.connectedTo.entityRef.uid", "outputs.*.connectedTo.entityRef.uid"]
 statics = ["IOEntity._processQueues", "IOEntity.responsetime", "IOEntity.backtracking", "IOEntity._infinitePower", "TOD_Sky.Instance.IsNight", "TOD_Sky.Instance.SunDirection", "UnityEngine.Time.deltaTime", "WaterCatcher.ForceEnableConditionalSpawning"]
 clock = true

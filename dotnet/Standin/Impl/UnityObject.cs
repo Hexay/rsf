@@ -24,5 +24,8 @@ namespace UnityEngine
         }
 
         public static bool operator !=(Object x, Object y) => !(x == y);
+
+        // No scene loads on the server: every object already outlives one.
+        public static void DontDestroyOnLoad(Object target) { }
     }
 }
