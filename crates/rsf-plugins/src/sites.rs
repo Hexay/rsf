@@ -11,8 +11,20 @@ use crate::abi::{RouteAbi, arg, guarded};
 use crate::outbox::push;
 use crate::world::read_view;
 
+/// How a site's stand-in body (`original`) runs our port.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    /// In its routed call at once; a plugin's own call is queued.
+    Call,
+    /// At once, also for a plugin's own call: its result (`Route::ret`) is the answer.
+    Query,
+    /// The port's arguments are local data: in its routed call only `ret` = 1 (the port then runs
+    /// its body itself); a plugin's own call is queued and rebuilt from the slots.
+    Gate,
+}
+
 macro_rules! sites {
-    ($($name:ident = $key:literal),* $(,)?) => {
+    ($($name:ident = $key:literal $kind:ident),* $(,)?) => {
         /// Ported methods Harmony patches can reach. The key is RsfHost/Routing.cs's
         /// `Type.Method(ParamType,…)` (CLR type names).
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -29,13 +41,20 @@ macro_rules! sites {
             pub fn from_key(key: &str) -> Option<Site> {
                 match key { $($key => Some(Site::$name),)* _ => None }
             }
+
+            pub fn kind(self) -> Kind {
+                match self { $(Site::$name => Kind::$kind),* }
+            }
         }
     };
 }
 
 sites! {
-    BasePlayerTeleport = "BasePlayer.Teleport(Vector3)",
-    BaseEntitySignalBroadcast = "BaseEntity.SignalBroadcast(Signal,String,Connection,String,Single)",
+    BasePlayerTeleport = "BasePlayer.Teleport(Vector3)" Call,
+    BaseEntitySignalBroadcast = "BaseEntity.SignalBroadcast(Signal,String,Connection,String,Single)" Call,
+    EffectNetworkSend = "EffectNetwork.Send(Effect,EntityNetworkRange)" Gate,
+    ItemSetItemOwnership = "Item.SetItemOwnership(BasePlayer,Phrase)" Gate,
+    BasePlayerCanBeLooted = "BasePlayer.CanBeLooted(BasePlayer)" Query,
 }
 
 const _: () = assert!(Site::ALL.len() <= 64);
@@ -64,31 +83,52 @@ pub fn clear_all() {
 /// RsfHost/Routing.cs). Entities by net id; connections by user id.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Route {
+    /// 0 for a static method.
     pub ent: u64,
     pub other: u64,
     pub vec: [f32; 3],
+    pub vec2: [f32; 3],
     pub f: [f32; 2],
     pub i: [i64; 2],
     pub s: [String; 2],
+    /// See `RouteAbi::ret`.
+    pub ret: f64,
 }
 
 impl Route {
-    pub(crate) fn abi<R>(&self, site: Site, f: impl FnOnce(&mut RouteAbi) -> R) -> R {
+    /// Runs `f` on the ABI view of this call; `ret` takes the value it left.
+    pub(crate) fn abi<R>(&mut self, site: Site, f: impl FnOnce(&mut RouteAbi) -> R) -> R {
         use crate::abi::Str;
-        let mut a = RouteAbi {
-            site: Str::of(site.key()),
-            ent: self.ent,
-            other: self.other,
-            vec: self.vec,
-            f: self.f,
-            i: self.i,
-            s: [Str::of(&self.s[0]), Str::of(&self.s[1])],
+        let (out, ret) = {
+            let mut a = RouteAbi {
+                site: Str::of(site.key()),
+                ent: self.ent,
+                other: self.other,
+                vec: self.vec,
+                vec2: self.vec2,
+                f: self.f,
+                i: self.i,
+                s: [Str::of(&self.s[0]), Str::of(&self.s[1])],
+                ret: self.ret,
+            };
+            let out = f(&mut a);
+            (out, a.ret)
         };
-        f(&mut a)
+        self.ret = ret;
+        out
     }
 
     fn of(a: &RouteAbi) -> Route {
-        Route { ent: a.ent, other: a.other, vec: a.vec, f: a.f, i: a.i, s: [arg(a.s[0]), arg(a.s[1])] }
+        Route {
+            ent: a.ent,
+            other: a.other,
+            vec: a.vec,
+            vec2: a.vec2,
+            f: a.f,
+            i: a.i,
+            s: [arg(a.s[0]), arg(a.s[1])],
+            ret: a.ret,
+        }
     }
 }
 
@@ -105,20 +145,26 @@ pub(crate) fn routing<R>(site: Site, ent: u64, f: impl FnOnce() -> R) -> R {
     out
 }
 
-/// The stand-in body of a routed method was reached: inside its own routed call (once) our port
-/// runs now, on the world the call site holds; otherwise it is queued for the next frame.
-pub(crate) extern "C" fn original(a: *const RouteAbi) {
+/// The stand-in body of a routed method was reached; what runs is the site's `Kind`. "Now" is on
+/// the world the call site holds, its result into `ret`; queued calls run after the managed call.
+pub(crate) extern "C" fn original(a: *mut RouteAbi) {
     if a.is_null() {
         return;
     }
     guarded(|| {
         // SAFETY: valid for the call, strings included.
-        let a = unsafe { &*a };
+        let a = unsafe { &mut *a };
         let Some(site) = Site::from_key(&arg(a.site)) else { return };
         let call = Route::of(a);
-        let now = ROUTING.with(|r| r.get() == Some((site, call.ent)) && r.take().is_some());
-        if !(now && read_view(|v| v.original(site, &call)).is_some()) {
-            push(|fx| fx.calls.push((site, call)));
+        let own = ROUTING.with(|r| r.get() == Some((site, call.ent)) && r.take().is_some());
+        match (site.kind(), own) {
+            (Kind::Gate, true) => a.ret = 1.0,
+            (kind, own) if kind == Kind::Query || own => match read_view(|v| v.original(site, &call)) {
+                Some(ret) => a.ret = ret,
+                None if kind == Kind::Call => push(|fx| fx.calls.push((site, call))),
+                None => {}
+            },
+            _ => push(|fx| fx.calls.push((site, call))),
         }
     })
 }

@@ -212,7 +212,7 @@ pub fn wheel_io_input(io: &mut Io, id: u64, ty: i32, amount: f32, slot: i32) -> 
                 io.invoke_repeating(id, POWERED, 0.0, PROGRESS_TICK_RATE);
             }
         }
-        (amount - 1.0).clamp(0.0, amount)
+        crate::base::clamp_f(amount - 1.0, 0.0, amount)
     })
 }
 
@@ -231,7 +231,7 @@ pub fn set_rotate_progress(io: &mut Io, id: u64, value: f32) {
 
 /// port: WheelSwitch.StoppedRotatingCheck
 pub fn stopped_rotating_check(io: &mut Io, id: u64) {
-    io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(RESERVED4, false));
+    traced(io, "WheelSwitch.StoppedRotatingCheck", Some(id), Vec::new, |io| io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(RESERVED4, false)));
 }
 
 /// port: WheelSwitch.BeginRotate — once, by `player`.
@@ -246,10 +246,12 @@ pub fn begin_rotate(io: &mut Io, id: u64, player: u64) {
 
 /// port: WheelSwitch.CancelPlayerRotation (CancelRotate, ResetIOState) — zero down the outputs.
 pub fn cancel_player_rotation(io: &mut Io, id: u64) {
-    io.cancel_invoke(id, ROTATE_PROGRESS);
-    io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(RESERVED1, false));
-    push_outputs(io, id, 0.0, true);
-    wheel(io, id).rotator = None;
+    traced(io, "WheelSwitch.CancelPlayerRotation", Some(id), Vec::new, |io| {
+        io.cancel_invoke(id, ROTATE_PROGRESS);
+        io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(RESERVED1, false));
+        push_outputs(io, id, 0.0, true);
+        wheel(io, id).rotator = None;
+    })
 }
 
 /// port: WheelSwitch.RotateProgress — past the host's rotator test ([`ROTATE_CHECK`]): a tick of
@@ -265,8 +267,10 @@ pub fn rotate_progress(io: &mut Io, id: u64) {
 
 /// port: WheelSwitch.Powered
 pub fn powered(io: &mut Io, id: u64) {
-    let tick = wheel(io, id).kinetic_energy_per_sec * PROGRESS_TICK_RATE;
-    push_outputs(io, id, tick, true);
-    let p = wheel(io, id).rotate_progress;
-    set_rotate_progress(io, id, p + 0.1);
+    traced(io, "WheelSwitch.Powered", Some(id), Vec::new, |io| {
+        let tick = wheel(io, id).kinetic_energy_per_sec * PROGRESS_TICK_RATE;
+        push_outputs(io, id, tick, true);
+        let p = wheel(io, id).rotate_progress;
+        set_rotate_progress(io, id, p + 0.1);
+    })
 }

@@ -62,10 +62,17 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
             (io.generic_int1, io.generic_int2, io.generic_int3) = (c.counter_number, through, c.target_counter_number);
             io.generic_float1 = c.reset_target_number as f32;
         }
-        // the mountable's ref is not modelled (no WaterWheelMountable child yet)
-        Kind::Wheel(w) if !info.for_disk => io.generic_float1 = w.server_water_speed,
+        Kind::Wheel(w) if !info.for_disk => {
+            io.generic_float1 = w.server_water_speed;
+            io.generic_ent_ref1 = NetworkableId(w.mountable_ref.unwrap_or(0));
+        }
         Kind::Windmill(w) if !info.for_disk => (io.generic_float1, io.generic_float2) = (info.time, w.server_wind_speed),
         Kind::Hbhf(h) => io.generic_int1 = h.range,
+        Kind::Liquid(x) => {
+            if let Some(v) = x.catcher.as_ref().and_then(|c| rsf_io::catcher::save_generic_float1(c, info.for_disk)) {
+                io.generic_float1 = v;
+            }
+        }
         _ => {}
     }
     // SlidingProgressDoor.Save / WheelSwitch.Save

@@ -52,6 +52,16 @@ hooks! {
     OnDispenserBonusReceived,
     OnCollectiblePickedup,
     OnPlayerHealthChange,
+    OnPlayerDeath,
+    CanLootPlayer,
+    CanMountEntity,
+    OnEntityMounted,
+    CanDismountEntity,
+    OnEntityDismounted,
+    OnOvenToggle,
+    OnStructureUpgrade,
+    OnPlayerAttack,
+    OnHammerHit,
 }
 
 const WORDS: usize = 4;

@@ -25,6 +25,56 @@ pub trait Env {
 
     /// `HBHFSensor.CountDetectedPlayers`: awake players in its trigger it may count and sees.
     fn count_detected_players(&mut self, id: u64) -> i32;
+
+    /// WaterWheelMountable `id`'s `(AnyMounted(), HasFlag(Reserved11))`; `None`: no such entity.
+    fn wheel_mountable(&mut self, _id: u64) -> Option<(bool, bool)> {
+        None
+    }
+
+    /// `Climate.GetFog` / `GetRain` / `GetSnow` at `pos`.
+    fn climate(&mut self, _what: Climate, _pos: [f32; 3]) -> f32 {
+        0.0
+    }
+
+    /// `WaterCatcher.TestIsOutside(transform, offset, size, distance)` for catcher `id`.
+    fn is_outside(&mut self, _id: u64, _offset: [f32; 3], _size: f32, _distance: f32) -> bool {
+        false
+    }
+
+    /// `WaterResource.SV_GetAtPoint(WaterResourceLocation.position)` under pump `id` (a shortname).
+    fn water_at(&mut self, _id: u64) -> Option<String> {
+        None
+    }
+
+    /// Sprinkler `id`'s cache refresh up to the line-of-sight test: the grid query, the trigger
+    /// OBB and `CanEverSplashEntity` (`players`: a player may be splashed).
+    fn splash_candidates(&mut self, _id: u64, _eyes: [f32; 3], _up: [f32; 3], _players: bool) -> Vec<Splashable> {
+        Vec::new()
+    }
+
+    /// `ISplashable.WantsSplash(def, amount)`.
+    fn wants_splash(&mut self, _target: Splashable, _liquid: &str, _amount: i32) -> bool {
+        false
+    }
+
+    /// `ISplashable.DoSplash(def, amount)`: the amount taken.
+    fn do_splash(&mut self, _target: Splashable, _liquid: &str, _amount: i32) -> i32 {
+        0
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Climate {
+    Fog,
+    Rain,
+    Snow,
+}
+
+/// A splash target: the entity and its ISplashable class (the traced `Class.WantsSplash`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Splashable {
+    pub id: u64,
+    pub class: &'static str,
 }
 
 /// No engine: night, nothing visible, calm sea (unit tests, a server without a world).
@@ -87,5 +137,10 @@ impl crate::graph::Io {
             return d.0.range(site, min, max);
         }
         env.range(site, id, min, max).unwrap_or_else(|| self.rng.range(min, max))
+    }
+
+    /// `Random.value` in `site` (bit-equal to `Range(1, 0)`: `(1 - t)·0 + t·1`).
+    pub fn value(&mut self, env: &mut (impl Env + ?Sized), site: &'static str, id: u64) -> f32 {
+        self.range(env, site, id, 1.0, 0.0)
     }
 }

@@ -15,6 +15,14 @@ pub const IN_ROOT: &str = "inputs.*.rootConnectionsOnly";
 pub const OUT_ID: &str = "outputs.*.connectedTo.entityRef.uid";
 pub const OUT_SLOT: &str = "outputs.*.connectedToSlot";
 pub const OUT_TYPE: &str = "outputs.*.type";
+pub const IN_HANDLE: &str = "inputs.*.handlePosition";
+pub const OUT_HANDLE: &str = "outputs.*.handlePosition";
+
+/// A list of `Vector3`/`Quaternion` float bit strings.
+pub(super) fn floats<const N: usize>(v: &Value) -> Option<[f32; N]> {
+    let x: Vec<f32> = v.as_array()?.iter().filter_map(f32_of).collect();
+    <[f32; N]>::try_from(x).ok()
+}
 
 pub(super) fn i(v: &Map<String, Value>, k: &str) -> Option<i32> {
     v.get(k)?.as_i64().map(|x| x as i32)
@@ -36,7 +44,7 @@ pub(super) fn put(m: &mut Map<String, Value>, k: &str, v: impl Into<Value>) {
     m.insert(k.to_string(), v.into());
 }
 
-fn slots(v: &Map<String, Value>, ids: &str, to: &str, ty: &str, main: Option<&str>, root: Option<&str>) -> Result<Vec<Slot>, String> {
+fn slots(v: &Map<String, Value>, ids: &str, to: &str, ty: &str, main: Option<&str>, root: Option<&str>, handle: &str) -> Result<Vec<Slot>, String> {
     let ids = list(v, ids);
     let at = |k: Option<&str>, n: usize| k.and_then(|k| list(v, k).get(n)).cloned().unwrap_or(Value::Null);
     ids.iter()
@@ -49,6 +57,7 @@ fn slots(v: &Map<String, Value>, ids: &str, to: &str, ty: &str, main: Option<&st
                 ty,
                 main_power_slot: at(main, n).as_bool().unwrap_or(false),
                 root_connections_only: at(root, n).as_bool().unwrap_or(false),
+                handle: floats(&at(Some(handle), n)).unwrap_or_default(),
             })
         })
         .collect()
@@ -65,8 +74,10 @@ pub fn node(id: u64, ty: &str, mut kind: Kind, v: &Map<String, Value>) -> Result
         destroyed: b(v, "IsDestroyed").unwrap_or(false),
         io_type: i(v, "ioType").map(i64::from).and_then(IoType::from_i64).unwrap_or(IoType::Electric),
         source_item: v.get("sourceItem.itemid").is_some_and(|x| !x.is_null()),
-        inputs: slots(v, IN_ID, IN_SLOT, IN_TYPE, Some(IN_MAIN), Some(IN_ROOT))?,
-        outputs: slots(v, OUT_ID, OUT_SLOT, OUT_TYPE, None, None)?,
+        inputs: slots(v, IN_ID, IN_SLOT, IN_TYPE, Some(IN_MAIN), Some(IN_ROOT), IN_HANDLE)?,
+        outputs: slots(v, OUT_ID, OUT_SLOT, OUT_TYPE, None, None, OUT_HANDLE)?,
+        pos: v.get("transform.position").and_then(floats).unwrap_or_default(),
+        rot: v.get("transform.rotation").and_then(floats).unwrap_or([0.0, 0.0, 0.0, 1.0]),
         cached_outputs_used: i(v, "cachedOutputsUsed").unwrap_or(0),
         last_passthrough_energy: i(v, "lastPassthroughEnergy").unwrap_or(-1),
         last_energy: i(v, "lastEnergy").unwrap_or(0),

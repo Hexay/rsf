@@ -99,6 +99,7 @@ fn leave_seat(world: &mut World, player: Entity, seat: Entity) {
     }
     super::ballista::on_dismounted(world, seat);
     super::engine::player_dismounted(world, seat);
+    super::waterwheel::on_player_dismounted(world, seat);
 }
 
 /// port: BasePlayer.StartSleeping's `EnsureDismounted` (a disconnect) — off a seat that does not
@@ -177,8 +178,12 @@ fn pause_dismount_object(world: &mut World, player: Entity) {
 /// then the mount flags.
 #[crate::probe::hit]
 pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: Option<Vec3>) {
+    if crate::plugins::action_hooks::can_dismount(world, player, seat) {
+        return;
+    }
     let Some(res) = dismount_point(world, player, seat, pinned) else {
-        return invalid_dismount(world, player, seat);
+        invalid_dismount(world, player, seat);
+        return crate::plugins::action_hooks::dismounted(world, seat, player);
     };
     pause_antihack(world, player, res);
     leave_seat(world, player, seat);
@@ -196,4 +201,5 @@ pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: 
     // a bot without a connection still leaves the vehicle's flags right
     update_mount_flags(world, seat);
     world.entity_mut(seat).insert(NetworkDirty);
+    crate::plugins::action_hooks::dismounted(world, seat, player);
 }

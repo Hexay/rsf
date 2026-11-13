@@ -35,10 +35,15 @@ gets a `NpcBrain` at its first frame, spawn-group NPCs the frame they spawn (`at
 after the invokes) (`InitializeAI`: senses, home in memory slot 4, default state, then
 `InvokeRandomized(TickMovement, MovementTickStartDelay, 0.1, 0.01)`); a replay's pins for it are
 dropped. Per frame: think when `ShouldServerThink` on the Human queue's frames only
-(`AI.spliceupdates`: odd frames from the det start; no 2 ms budget), the trigger repeat, a due
-throw, the agent tick; the movement tick (invoke under lockstep, else every 0.1 s) sets
-`_desiredSpeed = Speed · fraction`, stops on arrival and writes `ServerPosition` and
-`ServerRotation` (aim = velocity or the facing override). `HumanNPC.Hurt` puts the attacker in
+(`AI.spliceupdates`: odd frames from the det start; no 2 ms budget: under DetClock
+`AIThinkManager.DoProcessing`'s realtime is frozen within a frame, so every queued brain thinks —
+capture npcw2, `data/vector-probes/npc-think.toml`: `lastIndex` 0 after all 3202 calls), the
+trigger repeat, a due throw, the agent tick; the movement tick (invoke under lockstep, else every
+0.1 s), for any alive NPC, sets `_desiredSpeed = Speed · fraction`, stops on arrival and writes
+`ServerPosition` on a NavMesh move, and `ServerRotation` from `SetAimDirection` (the facing
+override, else the move's velocity; `ModifyAIAim` sway, `aim.rs`) — a stopped NPC re-aims too.
+`LoadAIDesign` resets every container's events first (each Timer draws: `AIDesign.Load`), then
+enters the default state. `HumanNPC.Hurt` puts the attacker in
 memory (`on_hurt`); `BaseCombatEntity.Hurt` keeps `lastAttacker`, `lastDealtDamage*`,
 `LastAttackedDir` in `CombatState`.
 
@@ -56,7 +61,8 @@ memory (`on_hurt`); `BaseCombatEntity.Hurt` keeps `lastAttacker`, `lastDealtDama
 
 Gaps (TODO in code): ducking, gestures, Relaxed, healing, safe zones, noise, hostility,
 scarecrow melee strike, networked `aiming`, FlameThrower reload, `RoamAroundHomePoint` and the
-zone point grid (not in npcs.json), AIThinkManager budget.
+zone point grid (not in npcs.json), the shot's ColliderInfo `Shootable` check and > 0.2 s flight
+delay.
 
 World check (`task npc:world`, `tests/npc_world.rs`): data/scenarios/npc-combat.txt on ours vs
 vanilla's det run `out/vectors/npcw1` (`rsf.dumpnpc` = tools/tap `ScenarioNpcs.cs`; capture:

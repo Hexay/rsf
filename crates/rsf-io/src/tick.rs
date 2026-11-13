@@ -7,12 +7,14 @@ use crate::env::Env;
 use crate::graph::{Clock, Io};
 use crate::kind::Kind;
 use crate::workq::{Which, run_list};
-use crate::{base, battery, catcher, detector, doors, gates, kinetic, lights, monument, solar, switches, wheel, windmill};
+use crate::{base, battery, catcher, detector, doors, gates, kinetic, lights, liquid, monument, pump, solar, sprinkler, switches, wheel, windmill};
 
 // gotcha: the closures pin `dyn Env`'s object lifetime; the bare fn items don't coerce
 #[allow(clippy::redundant_closure)]
 pub fn frame(io: &mut Io, env: &mut dyn Env, clock: Clock) {
     io.clock = clock;
+    // TODO: ItemManager.DoRemoves' place in vanilla's frame (here: before the work queues)
+    crate::liquid::do_removes(io);
     run_list(io, env, Which::Discharge, |io, _, id| battery::discharge_run_job(io, id));
     run_list(io, env, Which::Solar, |io, env, id| solar::run_job(io, env, id));
     run_list(io, env, Which::Catcher, |io, env, id| catcher::run_job(io, env, id));
@@ -70,6 +72,9 @@ pub fn method(name: &str) -> &'static str {
         DECAY => "ItemBasedFlowRestrictor.TickPassthroughItemDecay",
         windmill::WIND_UPDATE => WIND_UPDATE,
         detector::UPDATE_PASSTHROUGH => UPDATE_PASSTHROUGH,
+        pump::CREATE_WATER => CREATE_WATER,
+        sprinkler::DO_SPLASH => DO_SPLASH,
+        liquid::PUSH_LIQUID => "LiquidContainer.PushLiquidThroughOutputs",
         _ => "",
     }
 }
@@ -106,7 +111,11 @@ pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
         kinetic::POWERED => kinetic::powered(io, id),
         kinetic::STOPPED_ROTATING_CHECK => kinetic::stopped_rotating_check(io, id),
         kinetic::ROTATE_PROGRESS => io.host_invokes.push((id, kinetic::ROTATE_CHECK)),
-        DECAY | windmill::WIND_UPDATE | detector::UPDATE_PASSTHROUGH => io.host_invokes.push((id, method(name))),
+        liquid::UPDATE_DRAIN_AMOUNT => crate::liquid_drain::update_drain_amount(io, id),
+        liquid::DEDUCT_FUEL => crate::liquid_drain::deduct_fuel(io, id),
+        liquid::UPDATE_PUSH_TARGETS => crate::liquid_push::update_push_liquid_targets(io, id),
+        liquid::PUSH_LIQUID => crate::liquid_push::push_liquid_through_outputs(io, id),
+        DECAY | windmill::WIND_UPDATE | detector::UPDATE_PASSTHROUGH | pump::CREATE_WATER | sprinkler::DO_SPLASH => io.host_invokes.push((id, method(name))),
         _ => debug_assert!(false, "unknown IO invoke {name}"),
     }
 }
@@ -114,12 +123,16 @@ pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
 /// Host invokes that ask the engine: the host runs them with its [`Env`] ([`run_host_invoke`]).
 pub const WIND_UPDATE: &str = "ElectricWindmill.WindUpdate";
 pub const UPDATE_PASSTHROUGH: &str = "HBHFSensor.UpdatePassthroughAmount";
+pub const CREATE_WATER: &str = "WaterPump.CreateWater";
+pub const DO_SPLASH: &str = "Sprinkler.DoSplash";
 
 /// Runs a host invoke that needs the engine; false for one that isn't the graph's.
 pub fn run_host_invoke(io: &mut Io, env: &mut dyn Env, id: u64, method: &str) -> bool {
     match method {
         WIND_UPDATE => windmill::wind_update(io, env, id),
         UPDATE_PASSTHROUGH => detector::update_passthrough_amount(io, env, id),
+        CREATE_WATER => pump::create_water(io, env, id),
+        DO_SPLASH => sprinkler::do_splash(io, env, id),
         _ => return false,
     }
     true

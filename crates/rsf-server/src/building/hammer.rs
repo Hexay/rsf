@@ -60,6 +60,9 @@ pub fn do_upgrade_to_grade(
         // TODO: DeployVolume.LastDeployHit's BlockedByPlayer toast (teams are not ported).
         return reject("CanChangeToGrade");
     }
+    if crate::plugins::action_hooks::structure_upgrade(world, block, player, to, to_skin) {
+        return Ok(());
+    }
     let cfg = world.resource::<ServerConfig>().decay.clone();
     let cost =
         world
