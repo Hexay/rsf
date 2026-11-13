@@ -44,6 +44,10 @@ hooks! {
     OnLootEntity,
     OnLootEntityEnd,
     OnCollectiblePickup,
+    OnDispenserGather,
+    OnDispenserBonus,
+    CanBuild,
+    OnEntityBuilt,
 }
 
 const WORDS: usize = 4;

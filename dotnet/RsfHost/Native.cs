@@ -29,6 +29,39 @@ public unsafe struct HostApi
     public delegate* unmanaged<SkyTime*, void> SetSky;
     public delegate* unmanaged<EntityWrite*, void> EntityWrite;
     public delegate* unmanaged<ItemGive*, void> GiveItem;
+    public delegate* unmanaged<PacketAbi*, void> SendPacket;
+    public delegate* unmanaged<ulong, ulong, void> SendSnapshot;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct PacketAbi
+{
+    public ulong* Users;
+    public nuint UserCount;
+    public byte* Data;
+    public nuint Len;
+    public byte Method, Priority, Channel;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct HookItem
+{
+    public int ItemId;
+    public int Amount;
+    public ulong Skin;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct HookAbi
+{
+    public EntityInfo* Ent;
+    public EntityInfo* Other;
+    public EntityInfo* Third;
+    public HitAbi* Hit;
+    public HookItem* Item;
+    public int Flag;
+    public uint Prefab;
+    public float Px, Py, Pz;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -117,13 +150,13 @@ public unsafe struct ManagedApi
     public delegate* unmanaged<CommandCall*, int> PlayerConnected;
     public delegate* unmanaged<CommandCall*, int> PlayerDisconnected;
     public delegate* unmanaged<int> Report;
-    public delegate* unmanaged<uint, EntityInfo*, EntityInfo*, HitAbi*, int> EntityHook;
+    public delegate* unmanaged<uint, HookAbi*, int> EntityHook;
 }
 
 /// Calls into the Rust host. Sim thread only.
 public static unsafe class Host
 {
-    public const uint AbiVersion = 4;
+    public const uint AbiVersion = 5;
     internal static HostApi Api;
 
     public static void Log(int level, string msg) => Send(msg, s => Api.Log(level, s));
@@ -174,6 +207,22 @@ public static unsafe class Host
     public static void GiveItem(ItemGive g)
     {
         if (Api.GiveItem != null) Api.GiveItem(&g);
+    }
+
+    public static void SendPacket(ReadOnlySpan<ulong> users, ReadOnlySpan<byte> data, byte method, byte priority, byte channel)
+    {
+        if (Api.SendPacket == null) return;
+        fixed (ulong* u = users)
+        fixed (byte* d = data)
+        {
+            var p = new PacketAbi { Users = u, UserCount = (nuint)users.Length, Data = d, Len = (nuint)data.Length, Method = method, Priority = priority, Channel = channel };
+            Api.SendPacket(&p);
+        }
+    }
+
+    public static void SendSnapshot(ulong userId, ulong netId)
+    {
+        if (Api.SendSnapshot != null) Api.SendSnapshot(userId, netId);
     }
 
     static void Send(string text, Action<Str> call)

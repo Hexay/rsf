@@ -82,6 +82,20 @@ Proxies (`dotnet/Standin/Impl` + `dotnet/RsfHost`):
   `PlayerInventory.GiveItem` queue `ItemGive`s (`give_split`, `note.inv`). Other field writes
   (items, PersistantPlayerInfo, skins) stay in the proxy.
 
+Network and CUI (`RsfHost/NetServer.cs`, `plugins/net.rs`):
+- The stand-in's `Network.Net.sv` is `NetServer`: vanilla's own NetWrite/ClientRPC bodies build
+  each packet, and `ProcessWrite` hands the bytes plus the recipients' SteamIDs to the server
+  (`Effects.packets`), which sends them unchanged. `BaseNetwork.Multithreading` is off.
+- At boot the server spawns the `CommunityEntity` (`community.prefab`) if the save did not restore
+  one (only with plugins on), and passes its net id as `rsf.community`, so
+  `CommunityEntity.ServerInstance` is its proxy. CuiHelper's AddUI/DestroyUI/DestroyUIs are
+  vanilla's ClientRPCs from it. `BasePlayer.SendEntitySnapshot` (Oxide sends the community
+  entity on connect) goes to the server's `send_snapshot`. The StringPool lookup ignores case,
+  as vanilla's does.
+- Harmony is Lib.Harmony 2.4.2. 2.3.x threw on every patch under .NET 9+ (abstract
+  `LocalBuilder`). Patches apply to stand-in methods, so they run when managed code calls them.
+  Server-side calls are not routed through them yet (see the handover).
+
 ## Server call sites
 
 | vanilla point | ours | Oxide hook |
@@ -116,11 +130,21 @@ reads (entities by net id, `TOD_Sky.Cycle`); a hook reached from inside a call i
 | StorageContainer / ContainerIOEntity.PlayerOpenLoot start, LootableCorpse.RPC_LootCorpse | `loot::panel::open_loot_panel`, `container_io::rpc_open_loot`, `corpse_loot::rpc_loot_corpse` | `CanLootEntity(player, entity)`; non-null: not opened |
 | PlayerLoot.StartLootingEntity | `loot::panel::start_looting` (every loot source) | `OnLootEntity(player, entity)` |
 | PlayerStoppedLooting start | `loot::panel::clear` | `OnLootEntityEnd(player, entity)` |
-| CollectibleEntity.DoPickup | `loot::pickup::collectible_pickup` | `OnCollectiblePickup(collectible, player, false)`; non-null cancels |
+| CollectibleEntity.DoPickup | `loot::pickup::collectible_pickup` | `OnCollectiblePickup(collectible, player, eat)`; non-null cancels |
+| ResourceDispenser.GiveResourceFromItem, item created | `gather::resource::do_gather` → `give::through_hook` | `OnDispenserGather(dispenser, player, item)`; plugins change the item in place; non-null: not given |
+| ResourceDispenser.AssignFinishBonus, per item | as above | `OnDispenserBonus(dispenser, player, item)`; a returned `Item` replaces it |
+| Planner.DoBuild(CreateBuilding), target filled | `building::planner::do_build_msg` | `CanBuild(planner, construction, target)`; non-null: nothing built |
+| Planner.DoBuild(Target), after DoPlacement | `building::build::do_build` | `OnEntityBuilt(planner, gameObject)` |
+
+Item hooks pass a `HookItem` (id, amount, skin) in and out. The host creates an Item from it, and
+the server applies what comes back: a new item id creates a new item, and amount 0 means nothing
+is given. The `ResourceDispenser` argument is a component on the entity proxy, with `gatherType`
+set. CanBuild's `Construction` carries `prefabID` and `fullName`; its `Target` carries `valid`,
+`entity`, `position` and `player`.
 
 Decay (`privilege::decay::hurt_decay`) and the patrol heli's `Hurt` reach `base_hurt`, so they fire
 OnEntityTakeDamage. Not covered: direct health setters outside Hurt (horse/siege decay ticks,
-sign decor wear, traps' repair) and `eat` of OnCollectiblePickup (always false).
+sign decor wear, traps' repair).
 A plugin's `TOD_Sky.Cycle` write lands on `TodClock` (`plugins/effects.rs`).
 
 Plugin output comes back as `Effects` (`plugins/effects.rs`):
@@ -128,7 +152,8 @@ Plugin output comes back as `Effects` (`plugins/effects.rs`):
 - client console commands;
 - server console lines;
 - replies;
-- entity writes and item gives (`plugins/writes.rs`).
+- entity writes and item gives (`plugins/writes.rs`);
+- packets and entity snapshots (`plugins/net.rs`).
 
 Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the truth dir,
 `TruthData` loads `items.json` into ItemManager and `stringpool.json` into StringPool.
@@ -140,7 +165,9 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
   host, and when `out/plugins` holds another branch's ABI.
 - `crates/rsf-server/src/tests/plugins.rs`: two real top-50 plugins (`out/modscan/src/oxide`, from
   `tools/modscan/fetch.sh`) plus plugins of ours (timer, entity hooks, write-back, give, sunrise),
-  run through the server harness; skips on another ABI. A worktree's own host:
+  run through the server harness. The `RsfHooks` plugin (`tests/plugins/hooks.rs`) covers CUI on
+  the wire, the community snapshot on join, gather (triples a pine's wood), a pickup it blocks,
+  and the CanBuild/OnEntityBuilt arguments. Skips on another ABI. A worktree's own host:
   `RSF_PLUGIN_HOST=out/x/host`. Run by hand, the test binary needs libsteam_api.so:
   `LD_LIBRARY_PATH=<build_directory>/<profile>/build/steamworks-sys-*/out` (`build_directory` from
   `cargo metadata --format-version 1 --no-deps`, under `/srv/agents/cache/cargo/`;

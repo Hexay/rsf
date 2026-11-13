@@ -21,6 +21,7 @@ static class Driver
         HookSync.Init(hooks);
         ConfigureStandin(info);
         WorldSync.Boot();
+        NetServer.Install(info);
         StartOxide();
         Host.Info($"Oxide {OxideMod.Version} on .NET {Environment.Version}: {Interface.Oxide.RootPluginManager.GetPlugins().Count()} plugins");
     }

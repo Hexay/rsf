@@ -1,56 +1,51 @@
-# Oxide plugin host: handover (2026-11-12, fix-plugins4)
+# Oxide plugin host: handover (2026-11-13, fix-plugins5)
 
-Branch `fix-plugins4`, worktree `/srv/agents/work/rf-plugins4` (own outputs in `out/plugins4/`:
-`standin/`, `host/`, `load/`, `probe/`). How it works: `docs/server/PLUGINS.md`. Oxide recon:
-`research/plugins-oxide-recon.md`.
+Branch `fix-plugins5` (from fix-plugins4), worktree `/srv/agents/work/rf-plugins5`. It keeps its
+own outputs in `out/plugins5/` (`standin2/`, `host2/` = current; `host/` is a copy for the server
+test; `load/`). How it works: `docs/server/PLUGINS.md`. Oxide recon: `research/plugins-oxide-recon.md`.
 
 ## State
 
-- Top 50 (`task modscan:load PLUGINHOST=out/plugins4/host LOADOUT=out/plugins4/load`): **40/50 load
-  (ok 35, degraded 5)**; compile 10, failed 0, crash 0. Trajectory: 34 → 39 (26 ok, fix-plugins3)
-  → 40 (35 ok) here; the 10 compile failures are API drift, so every plugin that compiles loads.
-- ABI 4 (`EntityWrite`, `ItemGive`, `SkyTime.sunrise/sunset`). The shared `out/plugins/26139947`
-  is still ABI 2 until fix-plugins3/4 reach master and someone runs `task plugins:build`; tests
-  skip on an ABI mismatch.
-- Diagnosis: Oxide's CSPlugin rethrow keeps the plugin's stack (`ExceptionDispatchInfo`, in
-  `dotnet/oxide/patches/Oxide.Core.patch`), so load.md problems show the failing plugin frame.
-  For one plugin: `RSF_PLUGIN_LOAD_KEEP=1 target/debug/plugin-load --one <file.cs> --host <dir>`.
-- Server plugin test by hand needs libsteam_api.so on the loader path (PLUGINS.md § Tests).
+- Top 50 (`task modscan:load PLUGINHOST=out/plugins5/host2 LOADOUT=out/plugins5/load`):
+  **40/50 load (ok 39, degraded 1)**; compile 10, failed 0, crash 0. Trajectory of ok: 26
+  (fix-plugins3) → 35 (fix-plugins4) → 37 (CUI + Harmony 2.4.2) → 39 (Assert.IsNotNull no-op).
+  The 10 compile failures are vanilla API drift, as before.
+- ABI 5: `HookAbi` (one struct for every entity hook: other/third entity, hit, item, flag,
+  prefab, position), `HookItem`, `send_packet`, `send_snapshot`. The shared `out/plugins/26139947`
+  stays at ABI 2 until fix-plugins3/4/5 reach master and someone runs `task plugins:build`.
+  Tests skip on an ABI mismatch.
+- One-plugin diagnosis: `RSF_PLUGIN_LOAD_KEEP=1 target/debug/plugin-load --one <file.cs> --host <dir>`.
+  To read the Oxide-patched game code (where a hook sits), decompile
+  `out/modscan/ref/oxide-patched/Assembly-CSharp.dll` with ICSharpCode.Decompiler (a 10-line
+  console app, not checked in).
 
 ## Done this branch
 
-- Fixed: ChestStackMultiplier (GameManifest.Load no-op; its "timeout" did not reproduce alone,
-  ~8 s), RemoverTool/AutoDoors/DangerousTreasures/Godmode (player parts on the prefab template),
-  BlueprintManager (bpList from truth), AdminRadar (`ServerInstance` singletons).
-- Engine: CoreModule value types/static classes run vanilla (Color, Vector4, Quaternion, Assert…);
-  Time from the server clock; iterator getters pure (allPlayerList); timed coroutine yields;
-  `Assert.IsTrue/IsFalse` are `[Conditional]` no-ops as vanilla; `Debug.Assert` logs;
-  `Item.Initialize` without Net.sv (plugin-created items).
-- Write-back: position/flags/health diff, GiveItem; TOD sunrise/sunset ported.
-- Hooks: OnEntitySpawned for pre-boot entities; CanLootEntity, OnLootEntity, OnLootEntityEnd,
-  OnCollectiblePickup.
+- CUI: the stand-in `Net.sv` is `RsfHost/NetServer.cs`, so vanilla's NetWrite/ClientRPC code
+  writes the packets and the server sends the bytes as they are. The server spawns the
+  CommunityEntity at boot when plugins are on (`plugins/net.rs`). `SendEntitySnapshot` is real.
+  InfoPanel, ZLevelsRemastered and Skins now load ok.
+- Hooks: OnDispenserGather, OnDispenserBonus (item in/out), OnCollectiblePickup with the real
+  `eat`, CanBuild, OnEntityBuilt.
+- Harmony: Lib.Harmony 2.3.1.1 → 2.4.2. Vanish's patches now apply, and Vanish is ok.
+- `Assert.IsNull/IsNotNull(…, message)` are `[Conditional]` no-ops, like IsTrue/IsFalse.
+- Server test (`tests/plugins/`): CUI bytes on the wire, the community snapshot on join, gather
+  ×3, a blocked and then an allowed pickup, the CanBuild/OnEntityBuilt arguments and cancel.
 
-## Remaining blockers
+## Remaining
 
-- CUI: InfoPanel, ZLevelsRemastered (and likely Skins) NRE in `CuiHelper.AddUi/DestroyUi` →
-  `CommunityEntity.ServerInstance.ClientRPC` (`Net.sv` null). Vanilla spawns a CommunityEntity at
-  boot; we do not. Needs: the server's community entity, then ClientRPC("AddUI"/"DestroyUI") from
-  the proxy as an effect to that player.
-- Harmony (Vanish, HumanNPC): patching stand-in methods throws HarmonyException.
-- API drift vs 26139947 (compile, 10): SetFlag, Pool.FreeList, ConversationHost, NetworkableId,
-  FileStorage.GetCrc, SamSite.serverTargets, string.IsNullOrEmpty extension, SignArtist CS0507,
-  XPerience needs Oxide.MySql.
-- Proxies are not mirrored for inventories (empty containers) or metabolism values; item moves
-  between proxy containers do not reach the server.
-
-## Next
-
-1. OnDispenserGather / OnDispenserBonus (GatherManager, #1): Rust.opj puts it in
-   `ResourceDispenser.GiveResourceFromItem` after the item is created (`this, player, item`), and
-   plugins change `item.amount` — needs an item in/out ABI (item id + amount pointer) and a
-   ResourceDispenser proxy on the entity; our site is `gather/dispenser.rs` (`give_from_item`'s
-   caller, before `give_item`).
-2. CanBuild / OnEntityBuilt (`building/planner.rs` DoBuild(CreateBuilding), `building/build.rs`).
-3. Mirror the server's inventory (containers, items) and metabolism into player proxies; item
-   moves/removals back to the server. PersistantPlayerInfo (blueprints) still proxy-only.
-4. API drift (compile failures) is not ours to fix; see PLUGINS.md § Tests.
+- HumanNPC: NRE in OnServerInitialized (its Harmony patch on `BasePlayer.get_IsBot` now applies;
+  the NRE is the next problem, not yet looked at).
+- Harmony routing (goal 3, not started). The plan for patching stand-in methods: managed reports
+  patched methods (`Harmony.GetAllPatchedMethods`) through `hook_subscribed` into a second `Site`
+  bitset. A ported function, e.g. `entity::antihack::teleport`
+  (BasePlayer.Teleport, patched by Vanish), checks `patched(Site::X)`. When set, it calls the
+  stand-in method through a new managed entry point, so prefix/postfix run. The original's effect
+  comes back as the usual write-back and is applied with an unrouted variant (writes.rs must call
+  that variant, or it recurses). Non-void targets need `__result` marshalled per site.
+- Inventory/metabolism mirroring into proxies, PersistantPlayerInfo, and health setters outside
+  Hurt firing hooks (goal 4): not started.
+- OnDispenserGathered, OnDispenserBonusReceived and OnCollectiblePickedup (post-hooks) have no
+  sites yet.
+- `RpcTarget.NetworkGroup(funcName)` ClientRPCs from proxies NRE: proxies have no `net.group`.
+- API drift (compile, 10): not ours to fix; see PLUGINS.md § Tests.

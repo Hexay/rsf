@@ -89,6 +89,7 @@ pub fn do_build(
         return;
     };
     crate::entity::cast_noclip::mark_placed(world, e);
+    crate::plugins::hooks::entity_built(world, b.planner, player, e);
     // TODO: SetParent of setSocketParent deployables onto building blocks (planters only so far).
     if target.should_parent
         && let Some(t) = target.entity()
