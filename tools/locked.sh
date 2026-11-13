@@ -77,8 +77,13 @@ t0=$(date +%s)
     h=$(holders "$lock" | head -1)
     [ -n "$h" ] && [ "$(awk '/^PPid:/{print $2}' "/proc/$h/status" 2>/dev/null)" = $$ ] && exit 0
     # flock forks its command when it gets the lock: the child's age is the hold time
-    c=$(pgrep -P "${h:-0}" | head -1)
-    echo "locked.sh: $name lock busy for $(($(date +%s) - t0)) s, held by pid ${h:-?} for $(ps -o etime= -p "${c:-0}" 2>/dev/null | tr -d ' '): $(ps -o args= -p "${h:-0}" 2>/dev/null | cut -c1-160)" >&2
+    # no holder found: pgrep -P 0 would report kthreadd's age as the hold time
+    if [ -n "$h" ]; then
+      c=$(pgrep -P "$h" | head -1)
+      echo "locked.sh: $name lock busy for $(($(date +%s) - t0)) s, held by pid $h for $(ps -o etime= -p "${c:-0}" 2>/dev/null | tr -d ' '): $(ps -o args= -p "$h" 2>/dev/null | cut -c1-160)" >&2
+    else
+      echo "locked.sh: $name lock busy for $(($(date +%s) - t0)) s, holder not found (see out/.locks.log)" >&2
+    fi
   done
 ) </dev/null >&2 &
 reporter=$!
