@@ -34,6 +34,10 @@ path. Rebuild `out/truth-bin/26139947` from this branch's `tools/truth` (NpcDump
 
 ## Next, in order
 
+0. Once fix-events10 is on master: merge origin/master (TruthMod.cs conflict = keep both
+   `o.Run("ch47", …)` and `o.Run("npcs", …)`), build, plain `tools/fixgate.sh` (all 165 regress
+   entries run: Cargo.lock gains rsf-npc). Last gate: build/test/clippy ok, regress stopped at
+   64/165 (all PASS) when preempted.
 1. Server host behind a live-brain flag (puppets stay default in replays): implement `Host`,
    `Nav`, `FleeNav`, `SenseHost`, `AgentHost` (rsf-ai agent + rsf-nav), `Arms` over the ECS;
    `truth::` loader for npcs.json → `prefab::parse_all`. Then a world check (scenario compare).
