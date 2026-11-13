@@ -9,7 +9,7 @@ use rsf_vectors::Trace;
 use crate::cache::TimeCached;
 use crate::genes::Genes;
 use crate::props::{PlantProperties, Plants};
-use crate::rng::UnityRandom;
+use crate::rng::{Rand, Seek, UnityRandom};
 
 /// `BaseEntity.Flags.Reserved1` = `GrowableEntity.GodSpawn`.
 pub const GOD_SPAWN: i32 = 0x80;
@@ -225,6 +225,8 @@ pub struct Farm {
     /// `Time.time`
     pub time: f32,
     pub rng: UnityRandom,
+    /// The host's [`Seek`] while it lends its own stream (lockstep).
+    pub seeker: Option<Box<dyn Seek>>,
     pub conv: Convars,
     /// `TOD_Sky.Instance.Cycle.Hour` / `.IsNight`
     pub hour: f32,
@@ -270,5 +272,10 @@ impl Farm {
     /// `growDeltaTime` = planttick × planttickscale.
     pub fn grow_dt(&self) -> f32 {
         self.conv.planttick * self.conv.planttickscale
+    }
+
+    /// [`Self::rng`] for a keyed draw (through [`Self::seeker`]).
+    pub fn draws(&mut self) -> Rand<'_> {
+        Rand { g: &mut self.rng, seek: self.seeker.as_deref_mut().map(|s| s as &mut dyn Seek) }
     }
 }

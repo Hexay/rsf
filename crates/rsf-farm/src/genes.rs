@@ -2,7 +2,7 @@
 //! previous type (what crossbreeding replaced).
 
 use crate::props::GeneWeight;
-use crate::rng::UnityRandom;
+use crate::rng::Rand;
 
 pub const EMPTY: i32 = 0;
 pub const WATER_REQUIREMENT: i32 = 1;
@@ -74,7 +74,7 @@ impl Genes {
     }
 
     /// port: GrowableGenes.GenerateRandom — one weighted draw per slot (`firstSet`).
-    pub fn generate_random(&mut self, weights: &[GeneWeight; 5], rng: &mut UnityRandom) {
+    pub fn generate_random(&mut self, weights: &[GeneWeight; 5], rng: &mut Rand) {
         for (slot, g) in self.0.iter_mut().enumerate() {
             let w = slot_weights(weights, slot);
             g.set(pick_weighted(&w, rng), true);
@@ -82,7 +82,7 @@ impl Genes {
     }
 
     /// port: GrowableGenes.GenerateFavourableGenes
-    pub fn generate_favourable(&mut self, weights: &[GeneWeight; 5], chance: f32, rng: &mut UnityRandom) {
+    pub fn generate_favourable(&mut self, weights: &[GeneWeight; 5], chance: f32, rng: &mut Rand) {
         for (slot, g) in self.0.iter_mut().enumerate() {
             let w = slot_weights(weights, slot);
             g.set(pick_favourable(&w, chance, rng), true);
@@ -114,9 +114,9 @@ fn slot_weights(weights: &[GeneWeight; 5], slot: usize) -> [(f32, i32); 6] {
 }
 
 /// port: GrowableGenes.PickWeightedGeneType
-fn pick_weighted(w: &[(f32, i32); 6], rng: &mut UnityRandom) -> i32 {
+fn pick_weighted(w: &[(f32, i32); 6], rng: &mut Rand) -> i32 {
     let total = w.iter().fold(0.0f32, |a, x| a + x.0);
-    let pick = rng.range(0.0, total);
+    let pick = rng.range("GrowableGenes.PickWeightedGeneType", 0.0, total);
     let mut acc = 0.0f32;
     for &(weight, ty) in w {
         acc += weight;
@@ -129,12 +129,12 @@ fn pick_weighted(w: &[(f32, i32); 6], rng: &mut UnityRandom) -> i32 {
 
 /// port: GrowableGenes.PickFavourableGeneType (`chance` < 0: PlanterBoxStatic.FavourableGeneChance,
 /// resolved by the caller)
-fn pick_favourable(w: &[(f32, i32); 6], chance: f32, rng: &mut UnityRandom) -> i32 {
+fn pick_favourable(w: &[(f32, i32); 6], chance: f32, rng: &mut Rand) -> i32 {
     let (pos, neg): (Vec<_>, Vec<_>) = w.iter().copied().partition(|x| is_positive(x.1));
     let sum_pos = pos.iter().fold(0.0f32, |a, x| a + x.0);
     let sum_neg = neg.iter().fold(0.0f32, |a, x| a + x.0);
     let scale = remap_clamped(chance.clamp(0.0, 1.0), 0.0, 1.0, 1.0, 0.0);
-    let pick = rng.range(0.0, (f64::from(sum_pos) + f64::from(sum_neg) * f64::from(scale)) as f32);
+    let pick = rng.range("GrowableGenes.PickFavourableGeneType", 0.0, (f64::from(sum_pos) + f64::from(sum_neg) * f64::from(scale)) as f32);
     let mut acc = 0.0f32;
     for (weight, ty) in pos {
         acc += weight;
