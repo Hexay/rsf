@@ -77,7 +77,10 @@ pub fn build(
     gives.sort_by(|x, y| x.0.total_cmp(&y.0));
     consumes.sort_by(|x, y| x.0.total_cmp(&y.0));
     let (saved_fires, spreads) = crate::fire_saved::saved_fireballs(plan, span, names, saved);
-    let npcs = npcs::npcs(plan, span, saved, names);
+    let mut npcs = npcs::npcs(plan, span, saved, names);
+    let joins = joins(g);
+    a.pins.iter_mut().for_each(|p| start_at_join(&mut p.start, &mut p.track, &joins));
+    npcs.iter_mut().filter(|n| n.parent == 0).for_each(|n| start_at_join(&mut n.start, &mut n.track, &joins));
     let throws = npc_throws::throws(plan, span, saved, names, &npcs);
     npc_hits::drop_thrown(&mut hits, &throws);
     let contacts: Vec<f64> = missions::contacts_sends(plan, names).into_iter().map(|t| t - g.origin()).collect();
@@ -153,6 +156,23 @@ pub fn build(
     out["spawn_ids"] = json!(spawned.into_iter().map(|(_, a, id)| (a, id)).collect::<Vec<_>>());
     out["animals"]["eggs"] = json!(crate::eggs::eggs(plan, span, names));
     out
+}
+
+/// Each member joining inside the window: its `[Ready, FinishLoading]` on the pins' clock.
+fn joins(g: &Group) -> Vec<(f64, f64)> {
+    let o = g.origin();
+    let inside = g.members.iter().filter(|m| !m.preconnected);
+    inside.map(|m| (m.unix(m.plan.ready) - o, m.unix(m.life.finish_loading) - o)).collect()
+}
+
+/// First seen in a join's snapshot (a window's pins' clock starts before anyone joined): vanilla
+/// had it in the world all along, so it starts posed there instead of hidden, and the joiner's
+/// snapshot is no update of ours (world-paint's lamb).
+fn start_at_join(start: &mut Option<animals::Step>, track: &mut Vec<animals::Step>, joins: &[(f64, f64)]) {
+    let joined = |s: &animals::Step| s.group.is_some() && joins.iter().any(|&(r, f)| s.t >= r && s.t <= f);
+    if start.is_none() && track.first().is_some_and(joined) {
+        *start = Some(track.remove(0));
+    }
 }
 
 /// Animals and corpses vanilla's pinned bites and eats name that ours cannot have: in neither
