@@ -10,8 +10,10 @@ static class WriteBack
 
     static readonly Dictionary<BaseNetworkable, Snap> seen = new(ReferenceEqualityComparer.Instance);
 
+    /// After Refresh set the server's pose: read back, since a plugin-parented proxy stores it parent-local
+    /// (rounding would read as a move).
     public static void Seen(BaseNetworkable p, in EntityInfo e) =>
-        seen[p] = new Snap(e.NetId, new UnityEngine.Vector3(e.Px, e.Py, e.Pz), e.Flags, e.Health);
+        seen[p] = new Snap(e.NetId, p.transform.position, e.Flags, e.Health);
 
     public static void Forget(BaseNetworkable p) => seen.Remove(p);
 

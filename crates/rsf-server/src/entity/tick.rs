@@ -69,6 +69,13 @@ fn on_receive_tick(
         p.mouse_delta = Vec3::from_proto(&input.mouse_delta);
         p.aim_angles = Vec3::from_proto(&input.aim_angles);
     }
+    let (buttons, aim) = (p.buttons, [p.aim_angles.x, p.aim_angles.y, p.aim_angles.z]);
+    if crate::plugins::player_hooks::player_input(world, e, buttons, aim) {
+        return;
+    }
+    let Some(p) = world.get::<Player>(e) else {
+        return;
+    };
     if p.has(flags::RECEIVING_SNAPSHOT) || p.lifestate == life::DEAD {
         return;
     }

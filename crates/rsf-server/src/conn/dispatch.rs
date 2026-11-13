@@ -68,8 +68,8 @@ fn route(world: &mut World, conn: ConnId, data: &[u8]) {
         MessageType::ConsoleCommand if connected => {
             super::console::on_client_command(world, conn, data)
         }
-        // Handled by vanilla, not yet here (TODO voice); EAC is never exchanged on an insecure
-        // server.
+        MessageType::VoiceData if connected => super::voice::on_player_voice(world, conn, data),
+        // EAC is never exchanged on an insecure server.
         MessageType::ConsoleCommand | MessageType::VoiceData | MessageType::EAC => {}
         MessageType::Ready
         | MessageType::Tick

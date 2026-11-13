@@ -55,6 +55,14 @@ sites! {
     EffectNetworkSend = "EffectNetwork.Send(Effect,EntityNetworkRange)" Gate,
     ItemSetItemOwnership = "Item.SetItemOwnership(BasePlayer,Phrase)" Gate,
     BasePlayerCanBeLooted = "BasePlayer.CanBeLooted(BasePlayer)" Query,
+    ItemCrafterGetScaledDuration = "ItemCrafter.GetScaledDuration(ItemBlueprint,Single,Boolean)" Query,
+    CollectibleEntityDoPickup = "CollectibleEntity.DoPickup(BasePlayer,Boolean)" Call,
+    // Plugin calls (Standin/Impl/Calls.cs): our code does not route them.
+    BaseEntitySetParent = "BaseEntity.SetParent(BaseEntity,UInt32,Boolean,Boolean)" Call,
+    BaseCombatEntityHurt = "BaseCombatEntity.Hurt(Single,DamageType,BaseEntity,Boolean)" Call,
+    BasePlayerEndLooting = "BasePlayer.EndLooting()" Call,
+    PlayerLootClear = "PlayerLoot.Clear()" Call,
+    BasePlayerEnsureDismounted = "BasePlayer.EnsureDismounted()" Call,
 }
 
 const _: () = assert!(Site::ALL.len() <= 64);

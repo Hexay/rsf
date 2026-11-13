@@ -4,6 +4,7 @@
 //! `Kill`, and the types that kill what they made in `DestroyShared`). Docs:
 //! docs/server/CHILDREN.md.
 
+pub mod parenting;
 pub mod restored;
 pub mod spawn;
 pub mod templates;

@@ -28,6 +28,10 @@ public partial class BaseNetworkable
     public void Spawn()
     {
         if (isSpawned) return;
-        if (!RsfWorld.Spawn(this)) Debug.LogWarning($"Spawn: the server did not spawn {PrefabName}");
+        var be = this as BaseEntity;
+        var (parent, bone) = be == null ? (null, 0u) : (be.parentEntity.ent_cached, be.parentBone);
+        if (!RsfWorld.Spawn(this)) { Debug.LogWarning($"Spawn: the server did not spawn {PrefabName}"); return; }
+        // Spawned at the world pose its proxy parent gave it, then parented (vanilla's OnParentSpawning order).
+        if (parent != null && parent.isSpawned) be.SetParent(parent, bone, worldPositionStays: true);
     }
 }

@@ -92,6 +92,11 @@ public unsafe struct HookAbi
     /// A team hook's team id; CanMoveItem's container id.
     public ulong Value2;
     public int I0, I1, I2;
+    /// OnItemAction's action.
+    public Str Text;
+    /// OnPlayerVoice's data.
+    public byte* Bytes;
+    public nuint BytesLen;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -190,7 +195,7 @@ public unsafe struct ManagedApi
 /// Calls into the Rust host. Sim thread only.
 public static unsafe partial class Host
 {
-    public const uint AbiVersion = 10;
+    public const uint AbiVersion = 11;
     internal static HostApi Api;
 
     public static void Log(int level, string msg) => Send(msg, s => Api.Log(level, s));

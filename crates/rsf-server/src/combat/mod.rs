@@ -19,6 +19,7 @@ pub mod effects;
 pub mod fall;
 pub mod hit;
 pub mod hurt;
+pub mod hurt_call;
 pub mod metabolism;
 pub mod npc_hits;
 pub mod persistence;

@@ -3,7 +3,9 @@
 //! entry point here returns at its first lookup. docs/server/PLUGINS.md.
 
 pub mod action_hooks;
+pub mod player_hooks;
 pub mod team_hooks;
+mod calls;
 mod effects;
 pub mod hooks;
 mod net;
