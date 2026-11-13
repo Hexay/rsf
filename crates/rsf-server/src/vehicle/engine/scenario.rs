@@ -57,7 +57,7 @@ fn button(name: &str) -> i32 {
 pub fn run(world: &mut World, args: &[String], find: Find) -> Option<String> {
     let a = |i: usize| args.get(i).map_or("", String::as_str);
     Some(match a(0) {
-        "rsf.input" => input(world, find(world, a(1)), a(2), a(3).parse().unwrap_or(0.0)).unwrap_or_else(|| format!("rsf.input: no player {}", a(1))),
+        "rsf.input" => input(world, find(world, a(1)), a(2), a(3).parse().unwrap_or(0.0), a(4)).unwrap_or_else(|| format!("rsf.input: no player {}", a(1))),
         "rsf.fuel" => fuel(world, find(world, a(1)), a(2).parse().unwrap_or(0)).unwrap_or_else(|| format!("rsf.fuel: no fuel system {}", a(1))),
         "rsf.dumpveh" => format!("rsf.dumpveh {}", super::dump::dump(world)),
         "rsf.torpedo" => torpedo(world, find(world, a(1)), a(2).parse().unwrap_or(1)).unwrap_or_else(|| format!("rsf.torpedo: no torpedo storage {}", a(1))),
@@ -88,7 +88,7 @@ fn collide(world: &mut World, v: &str, hit: &str, bits: &str, find: Find) -> Opt
     Some(format!("rsf.collide {damage}"))
 }
 
-fn input(world: &mut World, p: Option<Entity>, buttons: &str, mouse_dx: f32) -> Option<String> {
+fn input(world: &mut World, p: Option<Entity>, buttons: &str, mouse_dx: f32, aim: &str) -> Option<String> {
     let p = p.filter(|&p| world.get::<Player>(p).is_some())?;
     let bits = buttons.split('|').filter(|n| *n != "-").fold(0, |b, n| b | button(n));
     let mut pl = world.get_mut::<Player>(p)?;
@@ -96,6 +96,9 @@ fn input(world: &mut World, p: Option<Entity>, buttons: &str, mouse_dx: f32) -> 
     pl.mouse_delta.x = mouse_dx;
     pl.mouse_delta.y = 0.0;
     pl.mouse_delta.z = 0.0;
+    if let Some((x, y)) = aim.split_once(',').and_then(|(x, y)| Some((x.parse().ok()?, y.parse().ok()?))) {
+        pl.aim_angles = crate::math::Vec3::new(x, y, 0.0);
+    }
     let seat = world.get::<crate::vehicle::mount::Mounted>(p).map(|m| m.seat);
     crate::vehicle::player_server_input(world, p);
     let id = seat.and_then(|s| world.get::<Networkable>(s)).map_or(0, |n| n.id.0);
@@ -167,7 +170,7 @@ fn ideal_seat(world: &mut World, v: Entity, player: Entity) -> Option<Entity> {
 
 /// `BaseVehicle.AttemptMount(player, false)` (the ideal free seat; a snowmobile's driver seat
 /// first), `LightToggle(player)`, `BasePlayer.EnsureDismounted` and
-/// `MotorRowboat.EngineToggle(True|False)`.
+/// `MotorRowboat.EngineToggle(True|False)`, `AttackHelicopter.RPC_Open|CloseGunnerView(player)`.
 pub fn call(world: &mut World, e: Entity, method: &str, player: Option<Entity>, args: &[String]) -> bool {
     match (method, player) {
         ("EngineToggle", _) => super::boat_engine_toggle(world, e, args.first().is_some_and(|a| a.eq_ignore_ascii_case("true"))),
@@ -181,6 +184,10 @@ pub fn call(world: &mut World, e: Entity, method: &str, player: Option<Entity>, 
                 let anchor = crate::vehicle::mount::anchor_position(world, s).into();
                 crate::vehicle::mount::mount_player(world, p, s, anchor);
             }
+            true
+        }
+        ("RPC_OpenGunnerView" | "RPC_CloseGunnerView", Some(p)) => {
+            super::attack::gunner_view(world, e, p, method == "RPC_OpenGunnerView");
             true
         }
         ("LightToggle", Some(p)) => {

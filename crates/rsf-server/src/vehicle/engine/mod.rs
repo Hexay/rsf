@@ -3,18 +3,23 @@
 //! [`env::WorldEnv`]. Fuel-powered bikes, snowmobiles and modular cars (`car`: engine modules,
 //! `storage`: their parts' loadout).
 
-mod boat;
+pub mod attack;
+pub mod boat;
 pub mod car;
 mod dump;
 mod env;
+mod env_helpers;
 mod ground;
 mod human;
 mod net;
+pub mod rockets;
 pub mod scenario;
 pub mod storage;
 mod tank;
 mod torpedo;
 pub mod train;
+pub mod turret;
+mod turret_aim;
 
 use bevy_ecs::prelude::*;
 use rsf_vehicle::{Kind, Vehicle};
@@ -48,7 +53,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         Kind::Snowmobile
     } else if info.is("ModularCar") {
         Kind::ModularCar
-    } else if info.is("PlayerHelicopterWithFlares") {
+    } else if info.is("PlayerHelicopterWithFlares") || info.is("AttackHelicopter") {
         Kind::Heli
     } else if info.is("RHIB") {
         Kind::Rhib
@@ -65,6 +70,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     } else {
         return;
     };
+    let attack = info.is("AttackHelicopter");
     let Some(f) = info.fields.vehicle.as_ref().and_then(|v| v.engine).filter(|f| f.fuel_powered || f.human.is_some()) else { return };
     if !kind.has_controller() {
         let tug = info.is("Tugboat");
@@ -97,7 +103,17 @@ pub fn server_init(world: &mut World, e: Entity) {
             human: f.human.map(|(percent_food, ..)| rsf_vehicle::human::Human { vehicle: net.id.0, percent_food }),
             ..Default::default()
         },
-        heli: rsf_vehicle::heli::Heli { fuel_per_sec: f.max_fuel_per_sec, flares: true, last_engine_on_time: crate::sim::real_time(world, now), last_push: now, ..Default::default() },
+        heli: rsf_vehicle::heli::Heli {
+            fuel_per_sec: f.max_fuel_per_sec,
+            flares: !attack,
+            last_engine_on_time: crate::sim::real_time(world, now),
+            last_push: now,
+            attack: attack.then(|| {
+                let zero = vanilla_time_zero(world);
+                rsf_vehicle::attack_heli::Attack { failed_weapon_rpc: zero, failed_flare_rpc: zero, last_gunner_input: zero }
+            }),
+            ..Default::default()
+        },
         sub: rsf_vehicle::sub::Sub {
             reload_time: f.reload_time,
             torpedo_fired: vanilla_time_zero(world),

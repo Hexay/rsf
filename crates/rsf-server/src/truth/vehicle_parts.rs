@@ -75,6 +75,12 @@ pub(super) fn pose(a: &Value) -> Option<(Vec3, Quat)> {
     Some((vec3(a.get("position"))?, quat(a.get("rotation"))))
 }
 
+/// Every array field of an `AttackHeli*` dump: its poses (a null entry dropped).
+pub(super) fn named_poses(c: &Value) -> Vec<(String, Vec<(Vec3, Quat)>)> {
+    let fields = c.as_object().into_iter().flatten().filter(|(k, _)| !k.starts_with('$'));
+    fields.filter_map(|(k, a)| Some((k.clone(), a.as_array()?.iter().filter_map(pose).collect()))).collect()
+}
+
 pub fn mount_parts(c: &Value) -> MountParts {
     let anchor = c.get("mountAnchor").filter(|a| !a.is_null()).and_then(pose);
     let points = |key: &str| -> Vec<Vec3> {

@@ -87,6 +87,8 @@ pub struct Player {
     pub buttons: (i32, i32),
     /// `serverInput.current.mouseDelta`.
     pub mouse_delta: crate::math::Vec3,
+    /// `serverInput.current.aimAngles`.
+    pub aim_angles: crate::math::Vec3,
     /// `PlayerState.missions` exists (created by EnterGame's wipe; saved for the owner).
     pub missions: bool,
     /// `lifeStory`: set by RespawnAt, `None` while dead.
