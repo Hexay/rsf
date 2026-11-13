@@ -23,11 +23,11 @@ console = false
 "window.sav" = "a7d4e45fd10833ffb4962f885c079d9ed0e4299bce5ba9c7a99d53f68ed9b9c4"
 
 [expect]
-max_differ = 101
+max_differ = 91
 max_unmapped = 11
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 268
+max_state_diffs = 226
 absent = [
     "ConsoleCommand extra console echo @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -90,6 +90,29 @@ absent = [
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: -",
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy food_pie_generic.entity @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand extra destroy player @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra effect targetlost @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra effect targetlost @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_firegun @ -: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy chicken @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy food_pie_generic.entity @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing destroy player @ -: -",
+    "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy player @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_batteringramupdate @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_clearteam @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_setpetprefabid @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc broadcastsignalfromclient missing effect generic1 @ mace.entity: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc clentitythrow missing destroy mace.entity @ food_pie_generic.entity: AntiHack ProjectileHack: Not throwable (food_pie_generic.entity)",
+    "rpc itemcmd missing position generic_world @ -: player hurt: # type # health #.# [player #]",
+    "rpc playerattack missing effect generic1 @ player_corpse: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc server_removepointofinterest missing rpc signalfromserverex @ -: -",
+    "rpc serverfractionalreloadinsert extra rpc signalfromserverex @ minigun.entity: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
+    "rpc sv_requestfile missing console echo @ scrapframe.small: player hurt: #.# type # health #.# [player #]",
+    "rpc switchammoto missing position generic_world @ minigun.entity: player hurt: # type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: player hurt: # type # health #.# [player #]",
@@ -184,4 +207,7 @@ causes = [
     "rpc sv_requestfile missing rpc client_setjustattacked @ paintballgun.entity: -",
     "rpc switchammoto missing position generic_world @ minigun.entity: player hurt: # type # health #.# [player #]",
 ]
-accepted = ["deaths2 cold-damage TakeDamageHit no longer pinned as bites on 33979 (80.57/80.77): no wounded, as vanilla; our missing item_drop stat now shifts deaths one index [fix-deaths2] — let through: state≠ 283>281"]
+accepted = [
+    "deaths2 cold-damage TakeDamageHit no longer pinned as bites on 33979 (80.57/80.77): no wounded, as vanilla; our missing item_drop stat now shifts deaths one index [fix-deaths2] — let through: state≠ 283>281",
+    "per-type AntiHackPadding (PlayerCorpse 0.9): the melee hit on a player_corpse at +57.903 now passes (was MeleeHack 0.287 m > 0.1) and its LookupEffect draw lands at vanilla's +57.903 (11/11 calls, was 10/11); the later pairs from +80.8 still differ in time from vanilla's (pre-existing minigun/wolf divergence at #98-#101), and the combat after it shifts deaths (randdiff vs rand.jsonl; handover Open 5) — let through: cause back: ConsoleCommand extra destroy player @ -: -; cause back: ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+]
