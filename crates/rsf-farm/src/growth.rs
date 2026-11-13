@@ -52,7 +52,7 @@ fn growth_bonus(fm: &Farm, id: u64, overall: f32) -> f32 {
 pub fn update_health_and_yield(fm: &mut Farm, env: &mut dyn Env, id: u64, overall: f32, increase: f32) {
     let args = || vec![("overallQuality", crate::trace::float(overall)), ("actualStageAgeIncrease", crate::trace::float(increase))];
     traced(fm, env, "GrowableEntity.UpdateHealthAndYield", Some(id), args, |fm, env| {
-        if get_planter(fm, env, id).is_none() && fm.rng.range(0.0, 1.0) <= fm.conv.non_planter_death_chance_per_tick {
+        if get_planter(fm, env, id).is_none() && fm.draws().range("GrowableEntity.UpdateHealthAndYield", 0.0, 1.0) <= fm.conv.non_planter_death_chance_per_tick {
             fm.gm(id).health = 0.0;
             return;
         }
