@@ -1,62 +1,61 @@
-# Oxide plugin host: handover (2026-11-13, fix-plugins12)
+# Oxide plugin host: handover (2026-11-13, fix-plugins13)
 
-Branch `fix-plugins12`, worktree `/srv/agents/work/rf-plugins5`. ABI is **12** (`HostApi.container`
-/ `set_container`); the stand-in changed too (`Standin/Impl/Containers.cs`), so the shared
-`out/plugins/26139947` needs `task plugins:build` after the merge. Branch-local host:
-`out/plugins12/host` (STANDIN=out/plugins12/standin). How it works: `docs/server/PLUGINS.md`; hook
-sites: `docs/server/PLUGINS-HOOKS.md`; Harmony routing and plugin calls: `docs/server/PLUGINS-HARMONY.md`.
+Branch `fix-plugins13` (from fix-plugins12 + master), worktree `/srv/agents/work/rf-plugins5`.
+ABI stays **12** (no `HostAbi`/`HookAbi` layout change; `HookOut` gained Rust-side `position`,
+`ints`, `id` read back from the same struct). Stand-in changed (`Standin/Impl/Calls.cs`,
+`Routed.cs`, new `SendMessage.cs`) and RsfHost changed (`PlayerHooks.cs`, `Routing.cs`,
+`EntityHooks.cs`): the shared `out/plugins/26139947` needs `task plugins:build` after the merge.
+Branch-local host: `out/plugins13/host` (STANDIN=out/plugins13/standin); tests: `out/plugins13/t.sh`.
+No truth to install.
 
-**Truth to install at merge:** `out/plugins12/truth/bones.json` → `out/truth/26139947/bones.json`
-(BoneDump, `RSF_TRUTH_ONLY=bones`). Optional: without it a SetParent bone is the parent's root.
+## Done on fix-plugins13
 
-## Done on fix-plugins12
+- Plugin calls BasePlayer.Die, BaseMountable.DismountPlayer (only the mounted player; `lite` runs
+  the full dismount), BaseOven.StartCooking/StopCooking (`plugins/calls.rs`); Component/GameObject
+  SendMessage/BroadcastMessage/SendMessageUpwards (`Standin/Impl/SendMessage.cs`).
+- Hooks (`plugins/spawn_hooks.rs`, placements from `out/modscan/ref/Rust.opj`): OnItemDeployed
+  (DoDeploy_Slot), OnGrowableGather (PickFruit past CanPick), OnPlayerRespawn (BasePlayer.Respawn:
+  SpawnPoint; SleepingBag.SpawnPlayer: a returned bag replaces it), OnStructureRepair.
+- Hammer repair ported: `combat/repair.rs` (BUILDING.md § Hammer). Types with their own
+  DoRepair/BuildCost (`OWN_REPAIR`: vehicles, siege, constructables, boats) are skipped.
+  `truth::repair_fields` replaces `fields.repair_enabled/repair_item`; items carry
+  `repair_as_component`.
+- Repro script steps (`rsf-client bot/script.rs`): `voice <bytes>`, `swing <itemid> <prefab> [n]`,
+  `only <bot> <step…>`. Scripts `data/repro/voice.txt` (`up --bots 2`), `data/repro/repair.txt`.
+- Plugin test `tests/plugins/spawn.rs`: Die, SendMessage, OnPlayerRespawn's SpawnPoint.
 
-- Storage container mirror: `StorageContainer.inventory` reads the server's `LootInventory` once per
-  managed call; a plugin's changes go back whole (`plugins/writes.rs apply_set`). OnLootSpawn applies
-  them at once, before the vanilla refill decision (BetterLoot/MagicLoot fills reach crates;
-  LootMultiplier-style later edits too). `tests/plugins/loot.rs`. Item definitions now carry
-  `itemMods` (Item.OnChanged/Remove NRE'd without them).
-- Voice relay (server parity): `conn::voice::received_voice`, port of BasePlayer.OnReceivedVoice
-  (100 m, +50 VoiceRangeBoost, 8096-byte cap, speaker included). `tests/voice.rs`. Not checked
-  against a vanilla capture yet: botfarm `mutate` sends raw VoiceData, so a repro window is the way.
-- SetParent onto a bone: rest poses from truth bones.json (`truth::bones`, ReparentToTargetBone);
-  the server player prefab has no Model, so a player's bone is its root (as vanilla).
-- Flaky outbound-HTTP assertion in `tests/plugins/world.rs` now polls up to 100 frames.
+## Voice relay vs vanilla (repro r1, 2 bots)
 
-## Known gaps
+Layout (`VoiceData`: entity id u64 + BytesWithSize), the 8096 cap (8097 dropped), the speaker
+included and the 100 m range all match. One difference, not fixed: vanilla's PlayerGrid moves a
+player only in `NetworkPositionTick` (a tick that changed position/view angles) or at
+ServerInit/StopSpectating, so after an admin teleport with no moving tick a player is still in its
+old grid cell: vanilla did not relay to bot 1 (not even its own voice) at the rally and at 60 m,
+ours did. Fix belongs in `events::heli::targets::players_in_grid` (shared with the patrol heli):
+keep a per-player grid position updated where ours runs the tick's position change. The replay
+diff does not compare relayed VoiceData (0 diffs reported while the sends differed): compare the
+`out` VoiceData rows of `tap.jsonl` vs `replay/ours.jsonl` by hand.
 
-- Bone children do not follow a moving parent on the server (`entity::bounds::level` keeps the
-  world pose for bone != 0); the proxy's local pose stays root-relative.
-- Containers mirrored: StorageContainer only (not corpses, DroppedItemContainer, item contents).
-  `LootContainer.PopulateLoot`/`SpawnLoot` still throw (SimpleLoot).
+## Not done / next
 
-## Next (goal 4, not gated)
-
-`out/plugins12/goal4-wip.patch` + `out/plugins12/SendMessage.cs` (managed side only, untested):
-- Plugin calls BasePlayer.Die, BaseMountable.DismountPlayer, BaseOven.StartCooking/StopCooking
-  (Calls.cs/Routed.cs/Routing.cs). Rust side to add: `sites.rs` keys (`BasePlayer.Die(HitInfo)`,
-  `BaseMountable.DismountPlayer(BasePlayer,Boolean)`, `BaseOven.StartCooking()`, `…StopCooking()`),
-  route.rs arm → calls.rs: `combat::wounded::die(e, None)`, `vehicle::dismount::dismount_player`
-  (only if `mount::mounted_on(seat) == player`), `base::oven::start_cooking/stop_cooking`.
-- `Component/GameObject.SendMessage` (reflection over the GameObject's MonoBehaviours).
-- Hooks OnItemDeployed (`base::deployer::deploy_slot`, before `use_item_amount`; args deployer,
-  parent, lock), OnGrowableGather (`farming::rpc::harvest`, before `pick_fruit`), OnPlayerRespawn
-  (`entity::respawn::respawn` and `base::respawn::spawn_player`; needs `HookOut` to return
-  `position` and `ints`: yaw as f32 bits in I0). Append the three to `rsf-plugins` `hooks!`.
-- Not cheap: OnPlayerViolation (AddViolation lives in rsf-antihack, needs an env callback),
-  OnStructureRepair (DoRepair is not ported), OnItemUse (`item::take::use_item` has no world),
-  OnFuelConsume (inside rsf-deploy ovens; needs an env method), CanAcceptItem/OnItemAdded/Removed
-  (every container op).
-- Harmony routes still open: ResourceDispenser.GiveResourceFromItem / AssignFinishBonus,
-  Chat.sayImpl / Broadcast, BasePlayer.PlayerInit, SaveRestore.Load / DoAutomatedSave.
-- Top-200 load check not rerun this round (last, fix-plugins11: 156 load / 149 ok):
-  `task modscan:load PLUGINS=out/modscan/src/oxide-top200 PLUGINHOST=out/plugins12/host LOADOUT=…`.
-- Older: truth re-extract for monument display phrases; TerrainPath roads/rails; hooks needing a
-  player entity are skipped without one; hooks inside a managed call are skipped; net_env not
-  spawned without a save (entity/global.rs TODO).
+- Repair vs vanilla: `data/repro/repair.txt` did not exercise DoRepair yet: the box was not in
+  view for the first swings ("woodbox_deployed not found": add a wait after `box`) and vanilla's
+  MeleeHack rejected the hammer swings ("Entity too far away 0.53 m > 0.1 m"): `fight::swing_at`
+  aims at pos.y+1 and its hit point is off a box's collider. Aim at the box centre with the hit
+  point on its surface, then compare health/`note.inv` per swing. No vector probes for
+  DoRepair/RepairCost yet. Mathf.RoundToInt is taken as half-to-even; float products as f32.
+- OnItemDeployed, OnGrowableGather, the bag OnPlayerRespawn, OnStructureRepair, DismountPlayer and
+  the oven calls are not exercised by the plugin test (the harness has no campfire prefab).
+- Top-200 load check not rerun (last, fix-plugins11: 156 load / 149 ok):
+  `task modscan:load PLUGINS=out/modscan/src/oxide-top200 PLUGINHOST=out/plugins13/host LOADOUT=…`.
+- From before: OnPlayerViolation (rsf-antihack env callback), OnItemUse, OnFuelConsume,
+  CanAcceptItem/OnItemAdded/Removed; Harmony routes ResourceDispenser.GiveResourceFromItem /
+  AssignFinishBonus, Chat.sayImpl / Broadcast, BasePlayer.PlayerInit, SaveRestore.Load /
+  DoAutomatedSave; bone children don't follow a moving parent; containers mirrored for
+  StorageContainer only; `LootContainer.PopulateLoot`/`SpawnLoot` throw.
 
 ## Tools
 
 - One plugin: `RSF_PLUGIN_LOAD_KEEP=1 target/debug/plugin-load --one <file.cs> --host <dir>`.
-- Plugin + voice tests against the branch host: `out/plugins12/t.sh [filters]`. A failed run keeps
-  `/tmp/rsf-server-plugins-<pid>/oxide/logs` (plugin stack traces); delete it afterwards.
+- botfarm repro in a worktree needs `target/sim/libsteam_api.so` (copy it from the cargo build
+  dir's `steamworks-sys-*/out`; `stage_steam_lib` looks only under `target/sim/build`).
