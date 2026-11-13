@@ -68,8 +68,17 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   origin). Sprinkler splash targets (`io/splash.rs`): `SplashableGrid` (planters only) around the
   moved `DynamicSplashTrigger` (capsule r 3, h 1; Eyes (0, 0.5, 0); both from io-kinetic's
   recorded state), kept when the trigger's OBB meets their `WorldSpaceBounds`; planters take
-  `PlanterBox.WantsSplash/DoSplash` (rsf-farm). Not modelled: the trigger's contents (players),
+  `PlanterBox.WantsSplash/DoSplash` (rsf-farm); `IsVisible` resolves non-IO targets by net id.
+  `Sprinkler.Save/Load` keep `currentFuelType`. Not modelled: the trigger's contents (players),
   other grid splashables, a tilted sprinkler's trigger bounds.
+- Splash world check (2026-11-13): `data/scenarios/io-splash.txt` (`rsf.wire` runs under
+  `+rsf.scenario` too) on vanilla (`OUT=out/vectors/io-splash FRAMES=1600 RSF_SCENARIO=…
+  tools/locked.sh vanilla sh tools/determinism-run.sh`) and ours (`+rsf.lockstep 0.03125
+  +rsf.detfill/detids out/vectors/io-splash +rsf.scenario … +rsf.persist <f>`), then
+  `replay statediff <det-end.sav> <f> --show <id>`: the in-reach planter 285 (19 splashes of 15)
+  on both, the edge and far ones 0, sprinklers equal. The catcher still differs in its syncVars
+  and output `originPosition`/`worldSpaceRotation`. Vanilla's disk save reuses the save cache, so
+  the scenario calls `SendNetworkUpdate` on the planters first (see the scenario header).
 - Water wheel mountable: `waterWheelMountableRef` (= the child's id, linked by `io/wheel.rs`
   once the child exists; sent as genericEntRef1), `wwm` cached by the getter; the seat
   (`vehicle/waterwheel.rs`: `PlayerServerInput` drains, toast, `Reserved11`; open-side mount
@@ -78,11 +87,11 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   icall); it also drives the water wheel's ocean noise. Engine-asking invokes (WindUpdate, the
   sensor's recount) run as host invokes with the env (`tick::run_host_invoke`).
 - CCTV_RC (`deployable/electric/cctv.rs`, no node): rcEntity aim/zoom always, the identifier on
-  disk or for a static camera (`#ID` → net id at spawn), password "" (pooled message). The loaded
-  zoom is kept as saved: vanilla's Load clamp (`Mathf.Clamp(int)`, no fovScales: 0 → -1, -1 → 0)
-  is not applied, since window saves are live snapshots (static cameras end windows at -1); a
-  real restart from a vanilla .sav differs there. No viewing (ComputerStation), no
-  Server_SetDir / Server_SetID yet.
+  disk or for a static camera (`#ID` → net id at spawn), password "" (pooled message). A restart
+  (any `.sav` but a window's live one, `SpawnPins::live_save`) applies vanilla's Load clamp
+  (`Mathf.Clamp(int)`, no fovScales: 0 → -1, -1 → 0, so a static camera flips per restart, as
+  the m2 save → det-end.sav shows); a window replay keeps the raw zoom (static cameras end
+  windows at -1). No viewing (ComputerStation), no Server_SetDir / Server_SetID yet.
 - DoorManipulator pairing (`door_pair.rs`): `entityRef` (saved) apart from `targetDoor`; Init →
   SetupInitialDoorConnection → FindDoor, which the host answers (`io::door::find_requested`).
 - Vectors: data/vectors (electricity), `io-queues`, `io-logic` (memory cell / counter / RAND, every

@@ -27,7 +27,9 @@ impl Env for ServerEnv<'_> {
     }
 
     fn is_visible(&mut self, id: u64, p: [f32; 3], max: f32) -> bool {
-        let Some(&e) = self.ents.get(&id) else { return false };
+        // a splash target is no IO entity
+        let e = self.ents.get(&id).copied().or_else(|| self.world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(id)).copied());
+        let Some(e) = e else { return false };
         crate::entity::guards::is_visible_from(self.world, e, rsf_physics::v3(p[0], p[1], p[2]), max)
     }
 
