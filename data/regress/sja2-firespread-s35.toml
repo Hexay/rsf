@@ -177,7 +177,6 @@ absent = [
     "rpc sv_requestfile missing rpc signalfromserverex @ pipetool.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc stopfiring missing update @ waterpistol.entity: -",
-    "ConsoleCommand missing effect fire @ -: DismountPlayer: invalid dismount point, killing the player",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: player hurt: #.# type # health #.# [player #]",
@@ -211,7 +210,7 @@ causes = [
     "ConsoleCommand missing effect fire @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing effect fire @ -: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "ConsoleCommand missing effect fire @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "ConsoleCommand missing effect fire @ -: DismountPlayer: invalid dismount point, killing the player — cardtable.deployed.prefab: (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok",
+    "ConsoleCommand missing effect fire @ -: DismountPlayer: invalid dismount point, killing the player",
     "ConsoleCommand missing effect fire @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect lock.code.updated @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
