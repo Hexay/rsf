@@ -22,7 +22,7 @@ console = false
 "window.sav" = "c74cf35c1f61e2bc17d00f39c509f6837465a53429258826a978f04d7c946115"
 
 [expect]
-max_differ = 31
+max_differ = 30
 max_unmapped = 7
 max_kicked = 14
 max_unequal_probes = 0
@@ -95,6 +95,7 @@ absent = [
     "rpc server_onclientdemorecordingstatechanged missing rpc client_recievelocalrelationships @ -: AntiHack ProjectileHack: Not throwable (spear_wooden.entity)",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
     "rpc itemcmd missing spawn pistol_revolver.entity @ -: -",
+    "rpc server_requesttrees extra spawn bear @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: player hurt: # type # health # [player #]",
@@ -118,7 +119,6 @@ causes = [
     "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: ClanManager.Server_CancelInvite: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
-    "rpc server_requesttrees extra spawn bear @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc server_swaproles missing rpc client_receiveteaminfo @ clan_manager: ClanManager.Server_SwapRoles: CallsPerSecond(#)",
 ]
 accepted = [

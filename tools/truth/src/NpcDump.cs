@@ -43,10 +43,55 @@ namespace Rsf.Truth
             var zones = new List<object>();
             foreach (var z in AIInformationZone.zones)
                 if (z != null) zones.Add(Zone(ser, z));
+            var dwellings = new List<object>();
+            foreach (var e in Game.Entities())
+            {
+                var go = Game.Prefab(e.Key);
+                var dw = go != null ? go.GetComponent<NPCDwelling>() : null;
+                if (dw != null) dwellings.Add(Dwelling(ser, e.Key, e.Value, dw, go.transform));
+            }
             var tree = Out.Obj();
             tree["prefabs"] = prefabs;
             tree["zones"] = zones;
-            o.Write("npcs.json", tree, prefabs.Count + zones.Count);
+            tree["dwellings"] = dwellings;
+            o.Write("npcs.json", tree, prefabs.Count + zones.Count + dwellings.Count);
+        }
+
+        /// <summary>
+        /// An NPCDwelling prefab's <c>movePoints</c> / <c>coverPoints</c> in prefab space, as its
+        /// ServerInit hands them to <c>AIInformationZone.AddDynamicAIPoints</c>.
+        /// </summary>
+        private static object Dwelling(Ser ser, string path, uint id, NPCDwelling dw, Transform root)
+        {
+            var inv = Quaternion.Inverse(root.rotation);
+            object Pos(Vector3 p) => ser.Value(root.InverseTransformPoint(p));
+            bool Active(Transform t) => t.parent == null || t.parent.gameObject.activeSelf;
+            var moves = new List<object>();
+            foreach (var m in dw.movePoints ?? new AIMovePoint[0])
+            {
+                if (m == null) { moves.Add(null); continue; }
+                var look = new List<object>();
+                if (m.LookAtPoints != null)
+                    foreach (var l in m.LookAtPoints) look.Add(l != null ? Pos(l.position) : null);
+                moves.Add(new SortedDictionary<string, object>
+                {
+                    ["position"] = Pos(m.transform.position), ["rotation"] = ser.Value(inv * m.transform.rotation),
+                    ["radius"] = m.radius, ["waitTime"] = m.WaitTime, ["lookAtPoints"] = look, ["active"] = Active(m.transform),
+                });
+            }
+            var cover = new List<object>();
+            foreach (var c in dw.coverPoints ?? new AICoverPoint[0])
+                cover.Add(c == null ? null : new SortedDictionary<string, object>
+                {
+                    ["position"] = Pos(c.transform.position), ["rotation"] = ser.Value(inv * c.transform.rotation),
+                    ["coverDot"] = c.coverDot, ["active"] = Active(c.transform),
+                });
+            var rec = Out.Obj();
+            rec["path"] = path;
+            rec["prefabID"] = id;
+            rec["movePoints"] = moves;
+            rec["coverPoints"] = cover;
+            return rec;
         }
 
         private static object Zone(Ser ser, AIInformationZone z)

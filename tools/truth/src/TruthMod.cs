@@ -106,6 +106,7 @@ namespace Rsf.Truth
             o.Run("unitymath_icalls", MathIcalls.Dump);
             o.Run("radiation", RadiationDump.Radiation);
             o.Run("powergrid", PowergridDump.Powergrid);
+            o.Run("powergridstages", PowergridDump.Stages);
             o.Run("monuments", MonumentDump.Monuments);
             o.Run("spawngroups", SpawnGroupDump.SpawnGroups);
             o.Run("vending", VendingDump.Vending);

@@ -56,6 +56,7 @@ memory (`on_hurt`); `BaseCombatEntity.Hurt` keeps `lastAttacker`, `lastDealtDama
 | `ZoneHost`, `PathHost`, `Draws`: npcs.json zones (`GetForPoint`, 5 s zone cache), move/cover/roam/flee pickers, `AIMovePointPath`s | `zones.rs`, `points.rs`, `data.rs` |
 | `ThrowHost` (`TryUseThrownWeapon`, `ServerThrow`, scarecrow beancan delay), `ReloadHost` | `throw.rs`, `arms.rs` |
 | Event spawn overrides (pub): `set_virtual_info_zone` / `clear_virtual_info_zone` (`VirtualInfoZone`: points local to a parent entity, posed from its current `Transform` on each lookup; no paths), `set_spawn_override` (`MovementTickStartDelay`; `road_spawned` is inert, RustNative ignores agent type and area mask). Set before the brain attaches | `overrides.rs` |
+| Dwelling points (`NPCDwelling.ServerInit` → `AddDynamicAIPoints`): truth npcs.json `dwellings` (prefab-space move/cover points) posed and joined to the zone `GetForPoint` picks, each kept if `ValidateAIPoint`'s CheckSphere (mask 65537, the dwelling's own colliders off) is clear; removed on the dwelling's kill (slots kept, marked gone) | `dwelling.rs` |
 | `SenseHost` (grids by distance, cell then net id; `CanSeeTarget` per owner type) | `sense.rs` |
 | `AgentHost` (rsf-ai `Agent` on rsf-nav), movement tick, body placement | `agent.rs` |
 | `Arms`, `BaseProjectile.ServerUse` (aim cone, `TraceAll`, `process_hit`, projectile effect) | `arms.rs`, `shoot.rs` |
@@ -64,7 +65,10 @@ memory (`on_hurt`); `BaseCombatEntity.Hurt` keeps `lastAttacker`, `lastDealtDama
 Gaps (TODO in code): ducking, gestures, Relaxed, healing, safe zones, noise, hostility,
 Chainsaw attack status/engine, networked `aiming`, FlameThrower reload, `RoamAroundHomePoint` and the
 zone point grid (not in npcs.json), the shot's ColliderInfo `Shootable` check and > 0.2 s flight
-delay.
+delay. Navmesh: TunnelDweller#7's roam target (x < 180) is off ours' static navmesh, so it stalls
+in Roam; vanilla's own `DefaultNavmesh` saved late in the run (tap `RSF_TAP_NAVSAVE=<frame>` →
+`start.navmesh`) doesn't reach it either, so the tunnel area is likely on the runtime-built
+dungeon navmesh (DetMode `NavBuilding`), unported.
 
 World check (`task npc:world`, `tests/npc_world.rs`): data/scenarios/npc-combat.txt on ours vs
 vanilla's det run `out/vectors/npcw1` (`rsf.dumpnpc` = tools/tap `ScenarioNpcs.cs`; capture:

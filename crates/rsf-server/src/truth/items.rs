@@ -184,6 +184,7 @@ impl ItemDefinitions {
                     .map(|h| h as f32),
                 consume: super::consume::parse(&r.components).map(Box::new),
                 consumable: super::consume::consumable_effects(&r.components),
+                biofuel: rsf_io::biofuel::food(&r.category, &r.components),
                 ammo: super::projectile::ammo(&r.components, &r.projectile).map(Box::new),
                 created_cook_time: super::base_items::created_cook_time(
                     &r.components,

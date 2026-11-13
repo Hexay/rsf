@@ -112,8 +112,9 @@ pub struct DwellingGroups(pub Vec<usize>);
 
 #[crate::probe::hit]
 /// port: NPCDwelling.DestroyShared → CleanupSpawned — its `spawnGroups` cleared, then its NPC
-/// spawner.
+/// spawner; its zone points leave.
 pub fn cleanup_spawned(world: &mut World, e: Entity) {
+    crate::npc::brain::dwelling::remove_points(world, e);
     let Some(DwellingGroups(groups)) = world.entity_mut(e).take::<DwellingGroups>() else { return };
     let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else { return };
     let Some(d) = world.resource::<SpawnGroups>().dwellings.get(&prefab).cloned() else { return };
