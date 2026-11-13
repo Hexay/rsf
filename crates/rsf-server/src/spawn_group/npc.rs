@@ -47,7 +47,7 @@ pub fn gen2_init(world: &mut World, e: Entity, prefab: u32) {
 #[crate::probe::hit]
 /// port: NPCPlayer.ServerInit's draws — `randomOffset`, BasePlayer.ServerInit's forced collider
 /// refresh and metabolism reset, EquipLoadout's pick — and its invokes (`ServerThink_Internal`
-/// only when not load balanced: never here). The inventory's containers take their uids in
+/// only when not load balanced: ScarecrowNPC). The inventory's containers take their uids in
 /// BasePlayer.ServerInit, the loadout's items after ([`loadout`]).
 pub fn server_init(world: &mut World, e: Entity, prefab: u32) {
     rand::unpinned_range(world, "NPCPlayer.ServerInit", 0.0, 1.0);
@@ -60,6 +60,9 @@ pub fn server_init(world: &mut World, e: Entity, prefab: u32) {
     if !loadouts.is_empty() {
         let pick = rand::range_int(world, "NPCPlayer.EquipLoadout", 0, loadouts.len() as i32) as usize;
         loadout::give(world, e, &loadouts[pick]);
+    }
+    if !crate::npc::brain::load_balanced(world, prefab) {
+        invoke_randomized(world, e, crate::npc::brain::SERVER_THINK, 0.0, 0.1, 0.0);
     }
     invoke_randomized(world, e, "NPCPlayer.EquipTest", 0.25, -1.0, 0.0);
     // PositionTickRate 0.1, random = 0.1f * 0.1f rounded from double

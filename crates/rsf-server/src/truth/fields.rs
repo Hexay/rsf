@@ -70,6 +70,8 @@ pub struct MeleeFields {
     pub strike_fx: Option<String>,
     /// `TorchWeapon.litStrikeFX`.
     pub lit_strike_fx: Option<String>,
+    pub ai_strike_delay: f32,
+    pub attack_radius: f32,
 }
 
 /// `ResourceEntity` / `TreeEntity` / `OreResourceEntity` fields.
@@ -217,6 +219,8 @@ impl Fields {
             gathering: [gather(v, "Tree"), gather(v, "Ore"), gather(v, "Flesh")],
             strike_fx: s(v, "strikeFX"),
             lit_strike_fx: s(v, "litStrikeFX"),
+            ai_strike_delay: f(v, "aiStrikeDelay", 0.2),
+            attack_radius: f(v, "attackRadius", 0.3),
         });
         let resource = is("ResourceEntity").then(|| ResourceFields {
             base_protection: s(v, "baseProtection").map(|p| ref_name(&p).to_owned()),

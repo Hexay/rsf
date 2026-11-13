@@ -125,8 +125,13 @@ fn owner(world: &World, h: &rsf_physics::Hit) -> Option<Entity> {
 
 /// Every hit of `GamePhysics.TraceAll` (unordered, then sorted by distance).
 pub fn trace_all(world: &World, from: Vec3, dir: Vec3, len: f32, mask: i32) -> Vec<(rsf_physics::Hit, Option<Entity>)> {
+    trace_all_r(world, from, dir, 0.0, len, mask)
+}
+
+/// `GamePhysics.TraceAll` with a radius (a sphere sweep when > 0).
+pub fn trace_all_r(world: &World, from: Vec3, dir: Vec3, radius: f32, len: f32, mask: i32) -> Vec<(rsf_physics::Hit, Option<Entity>)> {
     let mut hits = Vec::new();
-    world.resource::<Physics>().game().trace_all_unordered(from, dir, 0.0, len, mask, None, &mut hits);
+    world.resource::<Physics>().game().trace_all_unordered(from, dir, radius, len, mask, None, &mut hits);
     hits.sort_by(|a, b| a.distance.total_cmp(&b.distance));
     hits.into_iter().map(|h| { let o = owner(world, &h); (h, o) }).collect()
 }

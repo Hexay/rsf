@@ -10,7 +10,7 @@ use super::Live;
 use super::host::pv;
 use crate::entity::attack::AttackCooldown;
 use crate::entity::inventory::PlayerInventory;
-use crate::entity::{NetId, NetIndex, Networkable, Transform};
+use crate::entity::{NetId, NetIndex, Networkable};
 use crate::guns::magazine::Magazine;
 use crate::item::moves::BELT;
 use crate::truth::Prefabs;
@@ -79,26 +79,17 @@ fn server_reload(h: &mut Live, gun: Entity) {
 
 impl Live<'_> {
     /// port: HumanNPC.IsTargetInRange
-    /// (`EngagementRange` = effectiveRange × (aiOnlyInRange ? 1 : 2) × the brain's AttackRangeMultiplier.)
+    /// (`EngagementRange` = effectiveRange × (aiOnlyInRange ? 1 : 2) × the brain's AttackRangeMultiplier,
+    /// SenseRange unarmed.)
     #[crate::probe::hit]
     pub(super) fn target_in_range(&self, target: u64) -> (bool, f32) {
         let Some(t) = self.pos_of(target) else { return (false, 0.0) };
         let d = distance(t, self.me());
-        let mult = self.b.class.prefab.attack_range_multiplier;
-        let range = held(self.w, self.e).and_then(|g| ai_attack(self.w, g)).map_or(0.0, |a| a.effective_range * if a.ai_only_in_range { 1.0 } else { 2.0 } * mult);
+        let p = &self.b.class.prefab;
+        let range = held(self.w, self.e)
+            .and_then(|g| ai_attack(self.w, g))
+            .map_or(p.senses.max_range, |a| a.effective_range * if a.ai_only_in_range { 1.0 } else { 2.0 } * p.attack_range_multiplier);
         (d <= range, d)
-    }
-
-    /// `ScarecrowNPC.StartAttacking`: face the target, `ServerUse` (the melee strike is the
-    /// replay-pinned `Signal.Attack` path's; TODO: BaseMelee.ServerUse_Strike live).
-    pub(super) fn melee_attack(&mut self, target: u64) {
-        if let Some(to) = self.pos_of(target) {
-            let d = rsf_ai::math::sub(to, self.me());
-            let yaw = d[0].atan2(d[2]).to_degrees();
-            if let Some(mut tf) = self.w.get_mut::<Transform>(self.e) {
-                tf.rotation = crate::math::Vec3::new(0.0, yaw, 0.0);
-            }
-        }
     }
 }
 
