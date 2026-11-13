@@ -94,6 +94,7 @@ pub fn do_repair(world: &mut World, player: Entity, e: Entity) {
 }
 
 /// port: BaseCombatEntity.OnRepairFailed — the failed effect, then the toast.
+#[crate::probe::hit]
 fn failed(world: &mut World, player: Entity, e: Entity, r: &Repair, phrase: (&str, &str), args: &[String]) {
     effect(world, e, r.failed_effect.as_deref().unwrap_or(FX_FAILED));
     show_toast(world, player, phrase, args);
