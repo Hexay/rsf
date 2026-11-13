@@ -30,8 +30,25 @@ static unsafe class EntityHooks
                 CopyDamage(attack, a->Hit);
                 break;
             // (target, other) in the order the server passes them.
-            case "CanLootPlayer" or "CanMountEntity" or "OnEntityMounted" or "CanDismountEntity" or "OnEntityDismounted" or "OnOvenToggle":
+            case "CanLootPlayer" or "CanMountEntity" or "OnEntityMounted" or "CanDismountEntity" or "OnEntityDismounted" or "OnOvenToggle"
+                or "OnCupboardAuthorize" or "OnCupboardDeauthorize" or "OnCupboardClearList":
                 r = Interface.CallHook(hook, target, by);
+                break;
+            case "OnTurretTarget":
+                r = Interface.CallHook(hook, target, by as BaseCombatEntity);
+                break;
+            case "OnCupboardAssign":
+                r = Interface.CallHook(hook, target, a->Value, by);
+                break;
+            // (player, thrown entity, weapon).
+            case "OnExplosiveThrown" or "OnExplosiveDropped":
+                r = Interface.CallHook(hook, target, by, a->Third == null ? null : Entities.Of(*a->Third));
+                break;
+            case "CanMoveItem":
+                r = MoveItem(target as BasePlayer, a);
+                break;
+            case "OnTeamCreated" or "OnTeamLeave" or "OnTeamAcceptInvite" or "OnTeamRejectInvite" or "OnTeamKick" or "OnTeamMemberInvite" or "OnTeamMemberPromote":
+                r = Team(hook, target as BasePlayer, a);
                 break;
             case "OnStructureUpgrade":
                 r = Interface.CallHook(hook, target, by, (BuildingGrade.Enum)a->Prefab, a->Value);
@@ -66,6 +83,32 @@ static unsafe class EntityHooks
         }
         a->Flag = r is bool b ? (b ? 1 : 0) : -1;
         return r != null;
+    }
+
+    /// The item is the player proxy's (PlayerSync), found by uid.
+    static object? MoveItem(BasePlayer? player, HookAbi* a)
+    {
+        var inv = player?.inventory;
+        var item = new[] { inv?.containerMain, inv?.containerBelt, inv?.containerWear }
+            .SelectMany(c => c?.itemList ?? new List<Item>()).FirstOrDefault(i => i.uid.Value == a->Value);
+        if (item == null) return null;
+        return Interface.CallHook("CanMoveItem", item, inv, new ItemContainerId(a->Value2), a->I0, a->I1, (ItemMoveModifier)a->I2);
+    }
+
+    /// The `PlayerTeam` is read from the server by id (`Value2`); `Value` = the other SteamID.
+    static object? Team(string hook, BasePlayer? player, HookAbi* a)
+    {
+        var team = RelationshipManager.ServerInstance?.FindTeam(a->Value2);
+        if (team == null) return null;
+        return hook switch
+        {
+            "OnTeamCreated" => Interface.CallHook(hook, player, team),
+            "OnTeamRejectInvite" => Interface.CallHook(hook, player, team),
+            "OnTeamKick" => Interface.CallHook(hook, team, player, a->Value),
+            "OnTeamMemberInvite" => Interface.CallHook(hook, team, player, a->Value, a->I0 != 0),
+            "OnTeamMemberPromote" => Interface.CallHook(hook, team, a->Value),
+            _ => Interface.CallHook(hook, team, player),
+        };
     }
 
     static void CopyDamage(HitInfo info, HitAbi* hit)

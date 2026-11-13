@@ -51,6 +51,15 @@ impl WorldView for View<'_> {
         sky(self.0)
     }
 
+    fn team(&mut self, key: u64, by_user: bool, out: &mut Vec<u64>) {
+        let Some(teams) = self.0.get_resource::<crate::teams::Teams>() else { return };
+        let id = if by_user { teams.players_team(key) } else { Some(key) };
+        if let Some(t) = id.and_then(|id| teams.find(id)) {
+            out.extend([t.id, t.leader]);
+            out.extend(&t.members);
+        }
+    }
+
     fn subscribers(&mut self, group: u32, out: &mut Vec<u64>) {
         let w = &*self.0;
         let (Some(groups), Some(index)) = (w.get_resource::<Groups>(), w.get_resource::<SubscriberIndex>()) else { return };

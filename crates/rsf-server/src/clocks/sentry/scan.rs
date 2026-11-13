@@ -86,6 +86,9 @@ pub fn has_target(world: &World, s: &Sentry) -> bool {
 /// port: AutoTurret.SetTarget — no IO outputs on the sentries.
 #[crate::probe::hit]
 pub fn set_target(world: &mut World, e: Entity, s: &mut Sentry, new: Option<Entity>, now: f32) {
+    if crate::plugins::action_hooks::turret_target(world, e, new) {
+        return;
+    }
     if new != s.target {
         let path = if new.is_none() { TARGET_LOST } else { TARGET_ACQUIRED };
         let at = position(world, e).unwrap_or_default();

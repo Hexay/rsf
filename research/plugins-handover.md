@@ -1,47 +1,50 @@
-# Oxide plugin host: handover (2026-11-13, fix-plugins8)
+# Oxide plugin host: handover (2026-11-13, fix-plugins9)
 
-Branch `fix-plugins8` (master 0a333217 merged), worktree `/srv/agents/work/rf-plugins5`.
-Its own outputs are in `out/plugins6/` (`standin/`, `host/`, `load/` top-50, `load200/` top-200).
-How it works: `docs/server/PLUGINS.md`. Oxide recon: `research/plugins-oxide-recon.md`.
+Branch `fix-plugins9` (from origin/master 58baf80b), worktree `/srv/agents/work/rf-plugins5`.
+**Not gated**: pushed at the token budget. The plugin test passes (`tests::plugins`, own host
+`out/plugins6/host`); run `tools/fixgate.sh` before merging. Outputs: `out/plugins6/`. How it
+works: `docs/server/PLUGINS.md` (not yet updated for this branch: see below).
 
 ## State
 
-- Top 50: **40/50 load (ok 40)**, compile 10 (drift). Top 200: **155/200 load (ok 140, degraded
-  15)**, compile 34, failed 11 (was 154, ok 131); failures are mostly one-at-a-time dependencies,
-  Oxide.Ext.Discord, and missing API keys.
-- Load check: `out/plugins6/load/load.md` (top 50), `out/plugins6/load200/load.md` (top 200, sources
-  from `TOP=200 tools/modscan/fetch.sh`). Rerun: `target/debug/plugin-load --host out/plugins6/host
-  --plugins <dir> --out <dir>`; one plugin: `--one <file.cs>`.
-- ABI 7 (`RouteAbi.vec2`/`ret`, `HookAbi.value`, hook bool results). The shared
-  `out/plugins/26139947` must be rebuilt (`task plugins:build`) once this branch merges.
-- Top-50 compile failures are vanilla drift (checked against the 26139947 decomp); so are the
-  top-200 ones seen (NetworkableId vs uint, FileStorage signatures, MiniCopter, NPCPlayerApex,
-  ClientRPCPlayer, StringView).
+- ABI 8 (HostApi `team`, HookAbi `value2`/`ints`): the shared `out/plugins/26139947` needs
+  `task plugins:build` after merge (it was rebuilt for ABI 7 from 58baf80b).
+- Last full load check (fix-plugins8): top 50 40/50 (ok 40), top 200 155/200 (ok 140). Not rerun
+  on this branch.
+- One plugin: `RSF_PLUGIN_LOAD_KEEP=1 target/debug/plugin-load --one <file.cs> --host <dir>`;
+  the kept root's `logs/` has stack traces (delete it afterwards).
 
 ## Done this branch
 
-- Harmony routing site kinds (Call / Query / Gate) and a result slot; new sites
-  EffectNetwork.Send, Item.SetItemOwnership, BasePlayer.CanBeLooted (Vanish's patches).
-- Hooks fired at vanilla call sites: OnPlayerDeath, OnPlayerAttack, OnHammerHit, CanLootPlayer,
-  CanMountEntity, OnEntityMounted, CanDismountEntity, OnEntityDismounted, OnOvenToggle,
-  OnStructureUpgrade (PLUGINS.md § Entity hooks).
-- Surface: `OXIDE_PUBLICIZED` (+ game version symbols) defined; Quaternion and Random externs in
-  managed code; attribute ctors run vanilla; DontDestroyOnLoad, WaitForEndOfFrame/FixedUpdate;
-  sky objects findable (`FindObjectOfType<TOD_Time>`); an empty `ItemSkinDirectory`.
+- Hooks fired at vanilla points (`plugins/action_hooks.rs`, `plugins/team_hooks.rs`):
+  OnExplosiveThrown/Dropped (`weapons/thrown.rs`), OnTurretTarget (autoturret + sentry
+  `set_target`), CanMoveItem (`rpc_inventory::move_item`, player-owned items only; loot-panel moves
+  do not fire it), OnCupboardAuthorize/Assign/Deauthorize/ClearList (`privilege/rpc.rs`), team
+  hooks OnTeamCreate/Created/Leave/AcceptInvite/RejectInvite/Kick/MemberInvite/MemberPromote
+  (`teams/console.rs`, `teams::set_leader`). Promote fires only while the new leader's entity
+  exists; OnTeamDisband/Disbanded not fired.
+- `RelationshipManager.FindTeam/FindPlayersTeam` read the server's teams (`Impl/Teams.cs`).
+- `TerrainMeta.Path` with truth monuments.json as MonumentInfo proxies (`RsfHost/Monuments.cs`;
+  the truth's world, not necessarily the server's map); Transform rotation/scale/TransformPoint;
+  a component's name is its GameObject's.
+- Tests: `tests/plugins/teams.rs` (OnTeamCreated + FindPlayersTeam, OnTeamLeave cancel,
+  CanMoveItem cancel).
+
+## Diagnosis of the 7 (+ MonumentFinder), this branch's host
+
+- Now load clean: MonumentFinder (TerrainMeta.Path), Inbound, DiscordLogger.
+- BuildingSkins: needs ImageLibrary (one-at-a-time dependency, not ours).
+- Still NRE inside plugin code, cause not traced (no inner frame: a null from our surface):
+  Build (OnServerInitialized), CustomVendingSetup (NextTick in OnServerInitialized),
+  Authentication (OnPlayerChat), GrTeleport (CreateSpawnGrid timer). Next step: read each
+  method in `out/modscan/src/oxide-top200/<P>.cs` for the null game singleton/field.
 
 ## Remaining
 
-- Top-200 hook ranking, still unfired: OnExplosiveThrown, OnTurretTarget, CanMoveItem,
-  OnTeamAcceptInvite/Leave/Kick, OnCupboardAuthorize, OnPlayerVoice, OnPlayerLootEnd,
-  OnItemCraftFinished, OnEntityEnter, CanCraft, OnItemDeployed, OnLootSpawn.
-- A hook reached inside a managed call is skipped: CanLootPlayer does not fire while CanBeLooted is
-  routed.
-- Top-200 world surface: `TerrainMeta.Path` (monuments; MonumentFinder, a common dependency),
-  `Physics.defaultPhysicsScene` (BuildingWorkbench), `WWWForm` (AdminLogger), EnvSync
-  (ClearNight), `TOD_Time.ProgressTime` writes are not applied (AlwaysDay). NREs not yet traced:
-  Build, Inbound, DiscordLogger (OnServerInitialized), Authentication (OnPlayerChat),
-  BuildingSkins (OnPlayerConnected), CustomVendingSetup, GrTeleport (CreateSpawnGrid).
-- Not routed: list/string results (GetConnectionsWithin, Chat.GetNameColor).
-- PersistantPlayerInfo needs a server-side blueprint store; inventory write-back beyond GiveItem;
-  non-player health setters outside Hurt fire no hook.
-- `vehicle/mount.rs` is over 300 lines (was before this branch).
+- Update docs/server/PLUGINS.md: the new hooks table rows, `team` read, monuments.
+- Gate, merge, shared host rebuild (ABI 8).
+- Dungeon cells/links, roads, rails on TerrainPath; World.SpawnedPrefabs is empty.
+- Hooks inside a managed call are skipped (CanLootPlayer while CanBeLooted is routed).
+- Older items: PersistantPlayerInfo store, inventory write-back beyond GiveItem, non-player
+  health setters outside Hurt, `Physics.defaultPhysicsScene`, `WWWForm`, EnvSync,
+  `TOD_Time.ProgressTime` writes; `vehicle/mount.rs` over 300 lines.

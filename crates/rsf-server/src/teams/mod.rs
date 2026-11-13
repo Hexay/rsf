@@ -184,6 +184,9 @@ pub fn remove_player(world: &mut World, team: u64, userid: u64) -> bool {
 /// port: PlayerTeam.SetTeamLeader
 #[crate::probe::hit]
 pub fn set_leader(world: &mut World, team: u64, leader: u64) {
+    if crate::plugins::team_hooks::member_promote(world, team, leader) {
+        return;
+    }
     if let Some(t) = teams(world).find_mut(team) {
         t.leader = leader;
     }
