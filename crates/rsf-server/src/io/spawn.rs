@@ -143,6 +143,13 @@ pub fn server_init(world: &mut World, e: Entity) {
     if let Kind::FlowRestrictor { has_item } = &mut node.kind {
         *has_item = super::fuse::server_init(world, e);
     }
+    // WheelSwitch.Load (SlidingProgressDoor.Load reads nothing back)
+    if let Kind::WheelSwitch(w) = &mut node.kind
+        && let Some(r) = world.get::<SavedRecord>(e).and_then(|r| r.0.sphere_entity.as_ref().map(|s| s.radius))
+    {
+        w.rotate_progress = r;
+    }
+    let sliding = matches!(&node.kind, Kind::ProgressDoor(d) if d.sliding.is_some());
     let mut proto = template(&fields);
     if let Some(s) = &saved {
         load(&mut node, s, &mut proto);
@@ -172,6 +179,9 @@ pub fn server_init(world: &mut World, e: Entity) {
         }
         if let Some(h) = windmill {
             rsf_io::windmill::server_init(io, id, h);
+        }
+        if sliding {
+            rsf_io::kinetic::sliding_spawn(io, id);
         }
         if receiver && saved.is_some() {
             rsf_io::rf::receiver_signal_update(io, id, false);

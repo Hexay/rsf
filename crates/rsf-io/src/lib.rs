@@ -18,6 +18,7 @@ pub mod gates;
 pub mod graph;
 pub mod invoke;
 pub mod kind;
+pub mod kinetic;
 pub mod lights;
 pub mod logic;
 pub mod monument;

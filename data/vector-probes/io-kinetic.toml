@@ -1,0 +1,125 @@
+# Vector probes for kinetic IO (ProgressDoor, SlidingProgressDoor, WheelSwitch) and the fluid
+# network (LiquidContainer, WaterCatcher, Sprinkler, FluidSplitter, WaterPump) — docs/net/PROBES.md
+# § Vectors. Scenario data/scenarios/io-kinetic.txt; capture into data/vectors/io-kinetic/:
+#   SYSTEM=io-kinetic FRAMES=3200 VEC_OUT=data/vectors/io-kinetic tools/locked.sh vanilla sh tools/vectors-run.sh
+
+[[probe]]
+fn = "IOEntity.IOInput"
+overrides = true
+state = ["@IOEntity", "flags", "IsDestroyed", "sourceItem.itemid", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "outputs.*.handlePosition", "doorObject.transform.localPosition", "vehiclePhysBox.ContentsCount", "inventory.itemList.*.amount", "inventory.itemList.*.info.shortname", "inventory.maxStackSize", "pushTargets.Count", "transform.position", "transform.rotation"]
+graph = ["inputs.*.connectedTo.entityRef.uid", "outputs.*.connectedTo.entityRef.uid"]
+statics = ["IOEntity._processQueues", "IOEntity.responsetime", "IOEntity.backtracking", "IOEntity._infinitePower", "UnityEngine.Time.deltaTime", "WaterCatcher.ForceEnableConditionalSpawning"]
+clock = true
+rng = true
+invokes = true
+cap = 100
+
+[[probe]]
+fn = "IOEntity.UpdateFromInput"
+overrides = true
+like = "IOEntity.IOInput"
+cap = 100
+
+[[probe]]
+fn = "IOEntity.UpdateOutputs"
+overrides = true
+like = "IOEntity.IOInput"
+cap = 100
+
+[[probe]]
+fn = "IOEntity.UpdateHasPower"
+overrides = true
+like = "IOEntity.IOInput"
+cap = 100
+
+[[probe]]
+fn = "IOEntity.GetPassthroughAmount"
+overrides = true
+like = "IOEntity.IOInput"
+cap = 100
+
+[[probe]]
+fn = "IOEntity.CalculateCurrentEnergy"
+overrides = true
+like = "IOEntity.IOInput"
+cap = 100
+
+[[probe]]
+fn = "IOEntity.GetCurrentEnergy"
+overrides = true
+like = "IOEntity.IOInput"
+cap = 100
+
+[[probe]]
+fn = "IOEntity.MarkDirty"
+like = "IOEntity.IOInput"
+cap = 100
+
+[[probe]]
+fn = "ProgressDoor.UpdateProgress"
+overrides = true
+like = "IOEntity.IOInput"
+
+[[probe]]
+fn = "ProgressDoor.ResetIOState"
+like = "IOEntity.IOInput"
+
+[[probe]]
+fn = "SlidingProgressDoor.ServerUpdate"
+like = "IOEntity.IOInput"
+
+[[probe]]
+fn = "WheelSwitch.SetRotateProgress"
+like = "IOEntity.IOInput"
+
+[[probe]]
+fn = "WheelSwitch.Powered"
+like = "IOEntity.IOInput"
+
+[[probe]]
+fn = "WheelSwitch.StoppedRotatingCheck"
+like = "IOEntity.IOInput"
+
+[[probe]]
+fn = "WheelSwitch.CancelPlayerRotation"
+like = "IOEntity.IOInput"
+
+[[probe]]
+fn = "LiquidContainer.PushLiquidThroughOutputs"
+like = "IOEntity.IOInput"
+
+[[probe]]
+fn = "LiquidContainer.UpdatePushLiquidTargets"
+like = "IOEntity.IOInput"
+
+[[probe]]
+fn = "LiquidContainer.UpdateDrainAmount"
+like = "IOEntity.IOInput"
+
+[[probe]]
+fn = "LiquidContainer.OnItemAddedOrRemoved"
+like = "IOEntity.IOInput"
+
+[[probe]]
+fn = "WaterCatcher.CollectWater"
+like = "IOEntity.IOInput"
+
+[[probe]]
+fn = "WaterCatcher.AddResource"
+like = "IOEntity.IOInput"
+
+[[probe]]
+fn = "Sprinkler.DoSplash"
+like = "IOEntity.IOInput"
+
+[[probe]]
+fn = "Sprinkler.RefreshSprinklerState"
+like = "IOEntity.IOInput"
+
+[[probe]]
+fn = "Sprinkler.SetFuelType"
+like = "IOEntity.IOInput"
+
+[[probe]]
+fn = "WaterPump.CreateWater"
+like = "IOEntity.IOInput"

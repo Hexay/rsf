@@ -80,6 +80,11 @@ pub struct BodyDef {
     pub center_of_mass: [f32; 3],
 }
 
+/// A dumped body record (events.json `bodies` shape, also truth ch47.json `crate`).
+pub fn body_def(v: &serde_json::Value) -> Option<BodyDef> {
+    RawBody::deserialize(v).ok().map(RawBody::into_def)
+}
+
 fn v3(v: &[String]) -> [f32; 3] {
     [0, 1, 2].map(|i| v.get(i).map_or(0.0, |s| bits(s)))
 }

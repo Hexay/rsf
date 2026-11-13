@@ -2,6 +2,7 @@
 
 mod calls;
 mod jobs;
+mod kinetic;
 mod queued;
 mod classes;
 pub mod fields;

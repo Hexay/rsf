@@ -12,7 +12,7 @@ use crate::math::{Aabb, Quat, Vec3};
 use crate::mesh::{TriMesh, raycast_physx, sweep_sphere_scene};
 use crate::narrow::cast::{cast_convex, ray_capsule, ray_obb, ray_sphere};
 use crate::narrow::gjk::{Obb, Support, distance};
-use crate::narrow::sphere_capsule::sweep_sphere_capsule;
+use crate::narrow::sphere_capsule::sweep_sphere_capsule_scene;
 
 /// A collider's geometry, already in world space. Meshes keep their pose so the PhysX-exact
 /// raycast can run in vertex space.
@@ -23,13 +23,13 @@ pub enum Geom {
         center: Vec3,
         radius: f32,
     },
-    /// `physx`: the ends are PhysX's shape pose (`library::place`), so sphere sweeps take PhysX's
-    /// sweep; hand-built capsules (players, a gun's rider) keep the analytic one.
+    /// `physx`: PhysX's shape pose (`library::place`; `a`, `b` = its `p0`, `p1`), so sphere sweeps
+    /// take PhysX's scene sweep; hand-built capsules (players, a gun's rider) keep the analytic one.
     Capsule {
         a: Vec3,
         b: Vec3,
         radius: f32,
-        physx: bool,
+        physx: Option<PxSegment>,
     },
     /// `scale` is the `PxMeshScale` (`lossyScale`); `convex` is `MeshCollider.convex`.
     Mesh {
@@ -39,6 +39,20 @@ pub enum Geom {
         scale: Vec3,
         convex: bool,
     },
+}
+
+/// A capsule's PhysX shape pose: `pose.p` and `getCapsuleHalfHeightVector` (`basis0 · halfHeight`);
+/// `getCapsuleSegment`'s ends are `center ± half`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PxSegment {
+    pub center: Vec3,
+    pub half: Vec3,
+}
+
+impl PxSegment {
+    pub fn ends(self) -> (Vec3, Vec3) {
+        (self.center + self.half, self.center - self.half)
+    }
 }
 
 /// Who a collider belongs to: an entity id for server entities, `0` for world geometry.
@@ -171,6 +185,11 @@ impl Geom {
         }
     }
 
+    /// `sweep_sphere` as `(distance, point, normal)`, for oracles outside the crate.
+    pub fn sweep_sphere_hit(&self, radius: f32, origin: Vec3, dir: Vec3, max: f32) -> Option<(f32, Vec3, Vec3)> {
+        self.sweep_sphere(radius, origin, dir, max).map(|h| (h.t, h.point, h.normal))
+    }
+
     /// A sphere of `radius` swept along unit `dir`; `point` is the contact on this collider.
     pub(crate) fn sweep_sphere(
         &self,
@@ -189,15 +208,15 @@ impl Geom {
             Geom::Sphere { center, radius: r } => {
                 ray_sphere(origin, dir, max, *center, r + radius).map(contact)
             }
-            Geom::Capsule { a, b, radius: r, physx: true } => {
-                sweep_sphere_capsule(origin, radius, dir, max, *a, *b, *r).map(|(t, point, normal)| ShapeHit {
+            Geom::Capsule { radius: r, physx: Some(seg), .. } => {
+                sweep_sphere_capsule_scene(origin, radius, dir, max, *seg, *r).map(|(t, point, normal)| ShapeHit {
                     t,
                     point,
                     normal,
                     feature: u32::MAX,
                 })
             }
-            Geom::Capsule { a, b, radius: r, physx: false } => {
+            Geom::Capsule { a, b, radius: r, physx: None } => {
                 ray_capsule(origin, dir, max, *a, *b, r + radius).map(contact)
             }
             Geom::Box(obb) => cast_convex(obb, radius, origin, dir, max).map(contact),

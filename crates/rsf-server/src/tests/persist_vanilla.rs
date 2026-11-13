@@ -31,7 +31,7 @@ fn cfg(save: &Path) -> ServerConfig {
     let mut c = ServerConfig::new(out.join("m2-26139947/proceduralmap.1000.12345.289.map"));
     c.save = Some(save.to_path_buf());
     c.truth = out.join("truth/26139947");
-    c.colliders = Some(out.join("physics/26139947/colliders4.bin"));
+    c.colliders = Some(out.join("physics/26139947/colliders5.bin"));
     c.building = Some(out.join("building/26139947/placement.json"));
     c.combat = Some(out.join("combat/26139947/combat.json"));
     c

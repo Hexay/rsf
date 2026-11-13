@@ -7,7 +7,7 @@ use super::invoke_handler::{InvokeAction, cancel_invoke};
 
 pub(super) fn run(world: &mut World, a: InvokeAction) {
     let e = a.key.sender;
-    if crate::spawn_group::run(world, a.key.method, e) || crate::events::cargo::run_method(world, e, a.key.method) {
+    if crate::spawn_group::run(world, a.key.method, e) || crate::events::cargo::run_method(world, e, a.key.method) || crate::events::ch47::run_method(world, e, a.key.method) {
         return;
     }
     match a.key.method {

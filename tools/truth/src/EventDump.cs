@@ -66,7 +66,7 @@ namespace Rsf.Truth
             o.Write("events.json", root, schedules.Count);
         }
 
-        private static SortedDictionary<string, object> Body(GameObject go)
+        internal static SortedDictionary<string, object> Body(GameObject go)
         {
             var b = Out.Obj();
             var rb = go.GetComponent<Rigidbody>();

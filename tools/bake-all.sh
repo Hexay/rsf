@@ -13,8 +13,8 @@ for f in stringpool.json entities.json building.json; do
   [ -f "$truth/$f" ] || die "no $truth/$f (tools/truth-run.sh)"
 done
 
-colliders=out/physics/$build/colliders4.bin
-bv4=out/physics/$build/colliders4.bv4
+colliders=out/physics/$build/colliders5.bin
+bv4=out/physics/$build/colliders5.bv4
 # `task physics:scene` (boots vanilla per world): the road meshes no bundle holds.
 scenes="out/m2-$build/proceduralmap.1000.12345.289.map=out/physics/$build/scene.1000.12345.txt
 out/m2-$build-2000/proceduralmap.2000.2026.289.map=out/physics/$build/scene.2000.2026.txt"

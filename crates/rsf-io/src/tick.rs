@@ -7,7 +7,7 @@ use crate::env::Env;
 use crate::graph::{Clock, Io};
 use crate::kind::Kind;
 use crate::workq::{Which, run_list};
-use crate::{base, battery, catcher, detector, doors, gates, lights, monument, solar, switches, wheel, windmill};
+use crate::{base, battery, catcher, detector, doors, gates, kinetic, lights, monument, solar, switches, wheel, windmill};
 
 // gotcha: the closures pin `dyn Env`'s object lifetime; the bare fn items don't coerce
 #[allow(clippy::redundant_closure)]
@@ -102,6 +102,10 @@ pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
             }
         }
         lights::RESET_RECENTLY_HIT => lights::reset_recently_hit(io, id),
+        kinetic::SERVER_UPDATE => kinetic::server_update(io, id),
+        kinetic::POWERED => kinetic::powered(io, id),
+        kinetic::STOPPED_ROTATING_CHECK => kinetic::stopped_rotating_check(io, id),
+        kinetic::ROTATE_PROGRESS => io.host_invokes.push((id, kinetic::ROTATE_CHECK)),
         DECAY | windmill::WIND_UPDATE | detector::UPDATE_PASSTHROUGH => io.host_invokes.push((id, method(name))),
         _ => debug_assert!(false, "unknown IO invoke {name}"),
     }

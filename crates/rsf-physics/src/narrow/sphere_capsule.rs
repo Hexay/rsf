@@ -4,6 +4,8 @@
 //! the extruded quad is degenerate for a sphere), then takes the contact from `edgeEdgeDist`.
 
 use crate::math::Vec3;
+use crate::math::px_query::{scene_clip, splat};
+use crate::shape::PxSegment;
 use crate::mesh::sweep_tri::{normalize, point_segment_squared, ray_capsule};
 
 /// `edgeEdgeDist`: closest points of segments `p + a·[0,1]` and `q + b·[0,1]`.
@@ -30,6 +32,24 @@ pub(crate) fn edge_edge_dist(p: Vec3, a: Vec3, q: Vec3, b: Vec3) -> (Vec3, Vec3)
         0.0
     };
     (p + a * t, q + b * u)
+}
+
+/// `sweep_sphere_capsule` as `PxScene::sweep` runs it (`GeomQueryAny::geomHit`): the capsule's
+/// `Gu::computeBounds` (`|half| + radius`) clips the sweep, a far start moves the shape pose back,
+/// and the segment comes from that moved pose (`getCapsuleSegment`).
+pub(crate) fn sweep_sphere_capsule_scene(
+    center: Vec3,
+    radius: f32,
+    dir: Vec3,
+    max: f32,
+    seg: PxSegment,
+    capsule_radius: f32,
+) -> Option<(f32, Vec3, Vec3)> {
+    let ext = seg.half.abs() + splat(capsule_radius);
+    let clip = scene_clip(center, radius, dir, max, (seg.center - ext, seg.center + ext))?;
+    let (p0, p1) = PxSegment { center: seg.center - clip.shift, half: seg.half }.ends();
+    let (t, point, normal) = sweep_sphere_capsule(center, radius, dir, clip.distance, p0, p1, capsule_radius)?;
+    Some((t + clip.offset, point + clip.shift, normal))
 }
 
 /// `(distance, point, normal)` of a sphere at `center` swept along unit `dir` against the capsule
