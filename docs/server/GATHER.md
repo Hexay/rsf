@@ -111,9 +111,14 @@ Hackable crates (`loot/hackable.rs`, restored from the save like any loot contai
 
 ## Quarries (`deployable/quarry/`)
 
-`MiningQuarry` (miningquarry_static, pumpjack-static, the deployed mining.pumpjack; fields
-`truth::quarry`): ServerInit's static deposit (`UpdateStaticDeposit`'s fixed table per
-`staticType`, then crude oil / low grade; `canExtractSolid/Liquid` pick), the three children
+`MiningQuarry` (miningquarry_static, pumpjack-static, the deployed mining_quarry and
+mining.pumpjack; fields `truth::quarry`); the deposit and tick logic is engine-free in rsf-deploy
+`quarry`. ServerInit: BaseResourceExtractor's `SurveyCrater` kill within 3 m, then a static
+quarry's own deposit (`UpdateStaticDeposit`'s fixed table per `staticType`, then crude oil / low
+grade; `canExtractSolid/Liquid` pick), else its 20 m cell's `ResourceDepositManager` deposit
+(`GetOrCreate`: `CreateFromPosition` seeded by the cell and `World.Seed + World.Salt`, salt =
+`server.salt`, default 1; biome/topology rolls for oil, metal, sulfur, HQM; shared by every
+extractor in the cell, never saved; vanilla never depletes `amount`), the three children
 from children.json (switch, hopper, fuel storage; restored quarries get them in
 `children::restored`, ids set aside in a live window), the fuel storage's diesel-only
 `CanAcceptItem`, `EngineSwitch.StartEngine/StopEngine` (MaxDistance 3) → `FuelCheck` (one
@@ -121,10 +126,14 @@ from children.json (switch, hopper, fuel storage; restored quarries get them in
 repeating every `processRate`: `workToAdd` onto each entry, whole `workNeeded`s into the hopper,
 a full hopper stops it). Disk `miningQuarry {extractor, staticType}` (network form strips it);
 `PostServerLoad` restarts a running engine (not in a replayed window). Tests: `tests/quarry.rs`.
-Not ported: deployed extractors' `ResourceDepositManager` deposits and `SurveyCrater` clearing
-(they burn fuel and produce nothing), softcore `gather_rate`, the running phase of a quarry in a
-window save. Not world-checked: no vanilla capture of a quarry yet (the bigmap world, 2000/2026,
-has three static quarries and a pump jack).
+Vanilla check (2026-11-13): data/scenarios/quarry.txt (small map: eight deployed quarries, three
+pump jacks, static quarries of every `staticType`, a static pump jack) →
+`SYSTEM=quarry FRAMES=2400 tools/vectors-run.sh` → `MiningQuarry.ProcessResources` /
+`FuelCheck` vectors pass in `task vectors` (rsf-deploy); `tests::quarry_vanilla` (ignored, needs
+out/m2-26139947) redraws every deployed quarry's deposit from the map bit for bit
+(`scan` there lists candidate spots). Not ported: `SurveyCharge` (explosion, crater, ore
+drops), softcore `gather_rate` (in the tick, untested), the running phase of a quarry in a
+window save. No botfarm repro of a placed quarry yet.
 
 ## Spawn populations (`spawn/`, `populate/`)
 
