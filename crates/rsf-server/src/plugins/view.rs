@@ -92,6 +92,16 @@ impl WorldView for View<'_> {
     fn nav_sample(&mut self, pos: [f32; 3], max_distance: f32, _area_mask: i32) -> Option<rsf_plugins::NavHit> {
         super::queries::nav_sample(self.0, pos, max_distance)
     }
+
+    fn spawn(&mut self, prefab_id: u32, [x, y, z]: [f32; 3], [rx, ry, rz]: [f32; 3]) -> Option<EntityInfo> {
+        // A player needs a connection or a bot's setup (scenario.rs); plugins' NPC players are not served.
+        if prefab_id == crate::entity::player::PLAYER_PREFAB {
+            return None;
+        }
+        let pos = crate::math::Vec3::new(x, y, z);
+        let e = crate::entity::spawn::create_entity(self.0, prefab_id, pos, crate::math::Vec3::new(rx, ry, rz))?;
+        info(self.0, e)
+    }
 }
 
 /// `TOD_Sky.Cycle`; None without a sky clock.

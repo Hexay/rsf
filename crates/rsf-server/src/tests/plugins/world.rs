@@ -1,7 +1,8 @@
 //! A plugin's `Physics.Raycast` / `OverlapSphere` against the server's physics, `NavMesh` without a
 //! navmesh, `serverEntities` listing and finding the server's entities, and outbound HTTP failing
-//! locally (Oxide webrequest and UnityWebRequest).
+//! locally (Oxide webrequest and UnityWebRequest), and a HarmonyMods/ DLL loaded and patching.
 
+use std::path::Path;
 use std::time::Duration;
 
 use super::super::harness::Harness;
@@ -48,6 +49,14 @@ namespace Oxide.Plugins
             arg.ReplyWith($"{BaseNetworkable.serverEntities.Count > 0} {found?.net.ID == id} {listed}");
         }
 
+        [ConsoleCommand("rsf.spawn")]
+        void SpawnOne(ConsoleSystem.Arg arg)
+        {
+            var e = GameManager.server.CreateEntity("assets/bundled/prefabs/autospawn/resource/loot/loot-barrel-1.prefab", new Vector3(arg.GetFloat(0), 10f, 0f));
+            e.Spawn();
+            arg.ReplyWith($"{e.net?.ID.Value ?? 0} {e is LootContainer} {BaseNetworkable.serverEntities.Find(e.net.ID) == e}");
+        }
+
         [ConsoleCommand("rsf.http")]
         void Http(ConsoleSystem.Arg arg)
         {
@@ -57,6 +66,15 @@ namespace Oxide.Plugins
                 ServerMgr.Instance.StartCoroutine(Unity());
             }
             arg.ReplyWith(http);
+        }
+
+        [ConsoleCommand("rsf.harmonymods")]
+        void HarmonyMods(ConsoleSystem.Arg arg)
+        {
+            var mods = string.Join(",", HarmonyLoader.GetHarmonyMods().Select(m => m.Name));
+            // Reflection enters the method itself, so the mod's detour runs even where the JIT would inline.
+            var suicide = typeof(BasePlayer).GetMethod("CanSuicide").Invoke(BasePlayer.activePlayerList[0], null);
+            arg.ReplyWith($"{mods} {suicide}");
         }
 
         IEnumerator Unity()
@@ -94,6 +112,30 @@ pub(super) fn physics(h: &mut Harness) {
 
 pub(super) fn realm(h: &mut Harness, id: u64) {
     assert_eq!(run(h, &format!("rsf.realm {id}")).as_deref(), Some("True True True"), "serverEntities lists and finds it");
+}
+
+/// `CreateEntity` + `Spawn`: the server spawns the barrel now, and the proxy is that entity's.
+pub(super) fn spawn(h: &mut Harness) {
+    let reply = run(h, "rsf.spawn 34").unwrap_or_default();
+    let (id, rest) = reply.split_once(' ').unwrap_or_default();
+    assert_eq!(rest, "True True", "{reply}");
+    let e = super::entity(h, id.parse().unwrap()).expect("spawned on the server");
+    let w = h.sim.world();
+    assert_eq!(w.get::<crate::entity::Networkable>(e).unwrap().prefab_id, crate::testing::synthetic::BARREL);
+    assert_eq!(w.get::<crate::entity::Transform>(e).unwrap().position.x, 34.0);
+}
+
+/// `task plugins:build`'s sample HarmonyMod into `<server>/HarmonyMods`, next to the Oxide root.
+pub(super) fn install_harmony_mod(host: &Path, oxide: &Path) -> Result<(), String> {
+    let mods = oxide.parent().ok_or("oxide root has no parent")?.join("HarmonyMods");
+    std::fs::create_dir_all(&mods).map_err(|e| e.to_string())?;
+    let dll = host.join("testmods/RsfHarmonyMod.dll");
+    std::fs::copy(&dll, mods.join("RsfHarmonyMod.dll")).map(drop).map_err(|e| format!("{}: {e}", dll.display()))
+}
+
+/// Vanilla's HarmonyLoader loaded it at boot: listed, and its `CanSuicide` prefix answers.
+pub(super) fn harmony_mod(h: &mut Harness) {
+    assert_eq!(run(h, "rsf.harmonymods").as_deref(), Some("RsfHarmonyMod False"));
 }
 
 pub(super) fn outbound(h: &mut Harness) {

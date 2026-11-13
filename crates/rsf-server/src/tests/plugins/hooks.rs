@@ -66,6 +66,12 @@ namespace Oxide.Plugins
 
         void OnEntityBuilt(BaseEntity planner, UnityEngine.GameObject go) => seen += $"built {go.ToBaseEntity().net.ID.Value};";
 
+        object CanPickupEntity(BasePlayer player, BaseCombatEntity e)
+        {
+            seen += $"canpickup {player.userID} {e.net.ID.Value};";
+            return block ? (object)false : null;
+        }
+
         [ConsoleCommand("rsf.hooks")]
         void Hooks(ConsoleSystem.Arg arg)
         {
@@ -149,8 +155,8 @@ pub(super) fn gather_and_pickup(p: &mut Player) {
     assert_eq!(hooks(p, ""), "pickup False;pickedup cloth 10;pickedup seed.hemp 1;");
 }
 
-/// CanBuild's arguments and its cancel, OnEntityBuilt's GameObject (the hook functions, called as
-/// the planner calls them).
+/// CanBuild's arguments and its cancel, OnEntityBuilt's GameObject, CanPickupEntity's bool (the
+/// hook functions, called as their sites call them).
 pub(super) fn build(p: &mut Player) {
     let (planner, target) = (p.spawn(BARREL, Vec3::new(3.0, 0.0, 0.0)), p.spawn(BARREL, Vec3::new(4.0, 0.0, 0.0)));
     let w = p.h.sim.world_mut();
@@ -164,4 +170,10 @@ pub(super) fn build(p: &mut Player) {
     let w = p.h.sim.world_mut();
     assert!(crate::plugins::hooks::can_build(w, pe, player, 1234, None, [0.0; 3]), "CanBuild cancelled");
     hooks(p, "open");
+    let w = p.h.sim.world_mut();
+    assert_eq!(crate::plugins::action_hooks::can_pickup_entity(w, player, te), None, "CanPickupEntity: no answer");
+    hooks(p, "block");
+    let w = p.h.sim.world_mut();
+    assert_eq!(crate::plugins::action_hooks::can_pickup_entity(w, player, te), Some(false));
+    assert_eq!(hooks(p, "open"), format!("canpickup 7 {target};"));
 }

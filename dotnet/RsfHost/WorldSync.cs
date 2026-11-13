@@ -15,6 +15,8 @@ static class WorldSync
         RsfWorld.Live = () => Entities.All();
         RsfWorld.SyncEntities = Entities.SyncRealm;
         RsfWorld.FindEntity = id => Entities.Find(id);
+        RsfWorld.CreateEntity = Entities.Create;
+        RsfWorld.Spawn = Entities.Spawn;
         RsfWorld.Sky = Sky();
         RsfWorld.Give = (user, item, amount, skin, reason) =>
             Host.GiveItem(new ItemGive { UserId = user, ItemId = item, Amount = amount, Skin = skin, Reason = reason });

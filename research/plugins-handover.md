@@ -1,45 +1,51 @@
-# Oxide plugin host: handover (2026-11-13, fix-plugins9)
+# Oxide plugin host: handover (2026-11-13, fix-plugins10)
 
-Branch `fix-plugins9`, worktree `/srv/agents/work/rf-plugins5`. 463d0caf (ABI 8: team hooks,
-cupboard/turret/explosive hooks, TerrainMeta.Path monuments) is merged (8944ab5c) and the shared
-host is rebuilt for ABI 8. The follow-ups on top raise the ABI to **9** (`HostApi.terrain`): after
-they merge, the shared `out/plugins/26139947` needs `task plugins:build` again. Branch-local host:
-`out/plugins6/host`. How it works: `docs/server/PLUGINS.md`.
+Branch `fix-plugins10`, worktree `/srv/agents/work/rf-plugins5`. ABI is **10** (`HostApi.physics`,
+`nav_sample`, `spawn`): after the merge the shared `out/plugins/26139947` needs
+`task plugins:build`. Branch-local host: `out/plugins10/host` (STANDIN=out/plugins10/standin).
+How it works: `docs/server/PLUGINS.md`; hook sites: `docs/server/PLUGINS-HOOKS.md`.
 
 ## State
 
-- Top-200 load (`out/plugins6/load200`, ABI 9 host): 155/200 load, ok 146, degraded 9
-  (fix-plugins8: 155 / ok 140). Compile failures (34) are plugins written for other builds
-  (e.g. ImageLibrary's `FileStorage.HasFiles` is not in 26139947), not stand-in gaps.
+- Top-200 load (`out/plugins10/load200`): LOAD200.
 - One plugin: `RSF_PLUGIN_LOAD_KEEP=1 target/debug/plugin-load --one <file.cs> --host <dir>`;
-  the kept root's `logs/` has stack traces and `Puts` output (delete it afterwards). A probe
-  plugin printing `X == null` for suspect singletons finds a no-inner-frame NRE fastest.
+  the kept root's `logs/` has stack traces and `Puts` output (delete it afterwards).
+- Wider corpus: `task modscan PLUGINS=out/modscan/src/oxide-top500 MODSCANOUT=out/plugins10/modscan500`
+  (top 500 + the 66 HarmonyMods sample in one usage.json). Ranking stand-in members that still
+  throw = usage.json `Uses` × the stand-in's `members.tsv` rows whose every overload is `throw`.
 
-## Done on the follow-up commit
+## Done on fix-plugins10
 
-- CanMoveItem also for loot-panel moves (`loot::panel::move_from_loot`: box, sleeper, corpse;
-  item passed as `HookItem`, host builds an Item with the server's uid, no parent).
-- OnTeamDisband / OnTeamDisbanded (`teams::disband`, needs the last leader's entity).
-- The 4 startup NREs: Build = `FileSystem.Backend` null (now a backend whose cache keys are the
-  truth prefab paths); CustomVendingSetup = `player.inventory.loot` null (now an empty
-  PlayerLoot); Authentication = plugin-load never woke its player (it now fires
-  OnPlayerSleepEnded); GrTeleport = `TerrainMeta.HeightMap/WaterMap` null (now served, see below)
-  and next blocks on `NavMesh.SamplePosition`.
-- `TerrainMeta.HeightMap/WaterMap/TopologyMap.GetHeight/GetTopology` and
-  `WaterLevel.GetWaterLevel` read the server's maps (`HostApi.terrain`, `rsf_plugins::Terrain`);
-  `TerrainMeta.Size/Position` from `server.worldsize`. HeightMap is used by 21 of the top 200.
-- ZoneManagerAutoZones regressed with the monument proxies (null `displayPhrase`): now an empty
-  Phrase; `tools/truth` MonumentDump emits `displayToken`/`displayEnglish` for the next truth run.
+- Physics/PhysicsScene queries and `NavMesh.SamplePosition` over rsf-physics / rsf-nav;
+  `serverEntities`; trivial component ctors (TriggerBase subclasses); outbound HTTP sink (nothing
+  leaves the machine); ClearNight's EnvSync (serverEntities was never filled; plugin-load now has
+  a fresh world's important entities).
+- Goal-2 members by corpus rank: CreateEntity + Spawn (real server spawn, 88 mods), and
+  SendNetworkUpdate, SetPlayerFlag, Command, SetFlagLocal, collider/rigidbody settings,
+  ColorUtility, InvokeRandomized/InvokeHandler, Transform pose helpers, Application.dataPath,
+  BasePlayer.MaxHealth. Overrides of a served base member no longer throw (`BaseHasImpl`).
+- HarmonyMods/*.dll load at boot through vanilla's HarmonyLoader (sample mod in
+  `dotnet/HarmonyModSample`, tested in `tests/plugins/world.rs`).
+- CanPickupEntity at `base::pickup::pickup_start`.
 
-## Remaining
+## Remaining (ranked, 2026-11-13, top 500 + HarmonyMods sample)
 
-- Stand-in gaps, one plugin each: `WWWForm` (AdminLogger), `Physics.defaultPhysicsScene`
-  (BuildingWorkbench), `NavMesh.SamplePosition` (GrTeleport, would need rsf-nav), EnvSync
-  (ClearNight).
-- Truth re-extract for monument display phrases; dungeon cells/links, roads, rails on
-  TerrainPath; World.SpawnedPrefabs empty; BiomeMap/AlphaMap and normalized-coord overloads.
-- Hooks needing a player entity are skipped without one (Promote, Disband).
-- Hooks inside a managed call are skipped (CanLootPlayer while CanBeLooted is routed).
-- Older items: PersistantPlayerInfo store, inventory write-back beyond GiveItem, open loot panel
-  not mirrored into `PlayerLoot`, non-player health setters outside Hurt, `TOD_Time.ProgressTime`
-  writes; `vehicle/mount.rs` over 300 lines.
+- Throwing members: BaseEntity.SetParent 54 (needs parenting on the server), HeldEntity.GetItem
+  25 (needs `ownerItemUID` on the proxy + `PlayerInventory.FindItemByUID`), BasePlayer.EndLooting
+  23 and PlayerLoot.Clear 11 (open loot panel not mirrored), BaseCombatEntity.Hurt 13,
+  EnsureDismounted 12 / DismountPlayer 9, IItemContainerEntity.inventory 11,
+  Component.SendMessage 11, BasePlayer.Die 9, BaseOven.StartCooking/StopCooking 8/7.
+- Hooks plugins implement with no fire site (mods implementing it): OnPlayerLootEnd 13,
+  OnPlayerInput 12, OnPlayerVoice 11, OnItemCraftFinished 11, OnLootSpawn 10, OnPlayerViolation 9,
+  OnItemAction 9, CanCraft 9, CanUseLockedEntity 9, OnNpcTarget 9, OnStructureRepair 9,
+  OnItemRemovedFromContainer / OnPlayerRespawn / CanAcceptItem / OnItemDeployed / OnItemUse /
+  OnFuelConsume / OnItemAddedToContainer / OnGrowableGather / OnItemCraft 8 each. Fired =
+  string literals in rsf-server/rsf-plugins/RsfHost + the `hooks!` list + what Oxide.Rust's
+  `[HookMethod]` handlers call. Craft hooks need an `ItemCraftTask` proxy.
+- Harmony: patches reach server code only at the 5 routed sites. The HarmonyMods sample patches
+  137 distinct methods, none in more than 2 mods: top were ResourceDispenser.GiveResourceFromItem /
+  AssignFinishBonus, CollectibleEntity.DoPickup, ItemCrafter.GetScaledDuration, Chat.sayImpl /
+  Broadcast, BasePlayer.PlayerInit, SaveRestore.Load / DoAutomatedSave. Routing grows per target.
+- Older: truth re-extract for monument display phrases; TerrainPath roads/rails; hooks needing a
+  player entity skipped without one; hooks inside a managed call skipped; inventory write-back
+  beyond GiveItem; net_env not spawned without a save (entity/global.rs TODO).

@@ -23,6 +23,7 @@ static class Driver
         ConfigureStandin(info);
         WorldSync.Boot();
         NetServer.Install(info);
+        LoadHarmonyMods();
         StartOxide();
         Host.Info($"Oxide {OxideMod.Version} on .NET {Environment.Version}: {Interface.Oxide.RootPluginManager.GetPlugins().Count()} plugins");
     }
@@ -56,6 +57,9 @@ static class Driver
         try { field.SetValue(null, Convert.ChangeType(value, field.FieldType, System.Globalization.CultureInfo.InvariantCulture)); }
         catch (Exception e) { Host.Warn($"convar {key}={value}: {e.Message}"); }
     }
+
+    /// Vanilla's `<server>/HarmonyMods/*.dll` (Bootstrap.StartupShared), before Oxide as in vanilla.
+    static void LoadHarmonyMods() => HarmonyLoader.LoadHarmonyMods();
 
     static void StartOxide()
     {

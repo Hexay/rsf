@@ -82,6 +82,8 @@ pub struct HostApi {
     pub physics: extern "C" fn(q: *const PhysicsQuery, out: *mut PhysicsHit, cap: usize) -> usize,
     /// `NavMesh.SamplePosition`; 1 = found.
     pub nav_sample: extern "C" fn(pos: *const [f32; 3], max_distance: f32, area_mask: i32, out: *mut NavHit) -> u8,
+    /// Spawns `prefab_id` at `pose` (position, Euler degrees) now; 1 = spawned.
+    pub spawn: extern "C" fn(prefab_id: u32, pose: *const [f32; 6], out: *mut EntityInfo) -> u8,
 }
 
 /// A Harmony-routed call (`sites::Route`); strings valid for the call.
@@ -271,5 +273,6 @@ pub fn host_api() -> HostApi {
         terrain,
         physics: crate::queries::physics,
         nav_sample: crate::queries::nav_sample,
+        spawn: crate::queries::spawn,
     }
 }

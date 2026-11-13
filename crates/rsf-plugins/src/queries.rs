@@ -98,6 +98,22 @@ pub(crate) extern "C" fn physics(q: *const PhysicsQuery, out: *mut PhysicsHit, c
     all.len()
 }
 
+/// `BaseNetworkable.Spawn` of a plugin's `CreateEntity` proxy: the server spawns it now (so the
+/// plugin reads its net id right after); 1 = spawned, `out` = its snapshot.
+pub(crate) extern "C" fn spawn(prefab_id: u32, pose: *const [f32; 6], out: *mut crate::world::EntityInfo) -> u8 {
+    if pose.is_null() || out.is_null() {
+        return 0;
+    }
+    // SAFETY: position then Euler degrees from the managed caller.
+    let p = unsafe { *pose };
+    let mut found = None;
+    guarded(|| found = read_view(|v| v.spawn(prefab_id, [p[0], p[1], p[2]], [p[3], p[4], p[5]])).flatten());
+    let Some(info) = found else { return 0 };
+    // SAFETY: `out` points at one EntityInfo.
+    unsafe { *out = info };
+    1
+}
+
 /// 1 = a navmesh point within `max_distance` of `pos`.
 pub(crate) extern "C" fn nav_sample(pos: *const [f32; 3], max_distance: f32, area_mask: i32, out: *mut NavHit) -> u8 {
     if pos.is_null() || out.is_null() {

@@ -66,6 +66,7 @@ tasks:
       - dotnet/oxide/fetch.sh
       - task: standin
       - dotnet build dotnet/RsfHost/RsfHost.csproj -c Release -nologo -v q -m:2 -p:StandinDir={{.ROOT_DIR}}/{{.STANDIN}} -o {{.PLUGINHOST}}
+      - dotnet build dotnet/HarmonyModSample/RsfHarmonyMod.csproj -c Release -nologo -v q -p:StandinDir={{.ROOT_DIR}}/{{.STANDIN}} -o {{.PLUGINHOST}}/testmods
 
   proto:schema:
     desc: extract the ProtoBuf schema of a build into data/schema/<build>/

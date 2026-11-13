@@ -40,6 +40,28 @@ static class Entities
 
     public static BaseNetworkable? Find(ulong netId) => Host.Entity(netId) is { } e ? Of(e) : null;
 
+    /// `GameManager.CreateEntity`: an unspawned proxy of the prefab's vanilla type at the pose.
+    public static BaseEntity? Create(string path, UnityEngine.Vector3 pos, UnityEngine.Quaternion rot)
+    {
+        var id = prefabs.FirstOrDefault(kv => kv.Value.Path == path).Key;
+        if (id == 0 || prefabs[id].Type is not { IsAbstract: false } t || !typeof(BaseEntity).IsAssignableFrom(t)) return null;
+        var p = (BaseEntity)Proxy.Create(t);
+        p.prefabID = id;
+        p._prefabName = path;
+        p.transform.position = pos;
+        p.transform.rotation = rot;
+        return p;
+    }
+
+    /// `Spawn`: the server spawns it now and this proxy becomes that entity's.
+    public static bool Spawn(BaseNetworkable p)
+    {
+        if (Host.Spawn(p.prefabID, p.transform.position, p.transform.eulerAngles) is not { } e) return false;
+        byId[e.NetId] = p;
+        Refresh(p, e);
+        return true;
+    }
+
     static int realmEpoch = -1;
 
     /// `serverEntities`' list (Standin/Impl/EntityRealm.cs): every live proxy, refilled once per managed call.

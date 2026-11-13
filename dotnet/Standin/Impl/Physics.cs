@@ -80,6 +80,36 @@ namespace UnityEngine
             PhysicsScene.Colliders(RsfPhysics.Overlap(kind, a, b, q, radius, mask, true)).Select(h => RsfPhysics.ColliderOf(h)).ToArray();
     }
 
+    /// Query hits are never triggers (the server's world has none).
+    public partial class Collider
+    {
+        public bool isTrigger { get; set; }
+        public bool enabled { get; set; } = true;
+        public Bounds bounds => new(transform.position, Vector3.zero);
+    }
+
+    // Plugin-made trigger volumes and bodies keep their settings; the server simulates neither.
+    public partial class SphereCollider
+    {
+        public float radius { get; set; } = 0.5f;
+        public Vector3 center { get; set; }
+    }
+
+    public partial class Rigidbody
+    {
+        public Vector3 linearVelocity { get; set; }
+        public Vector3 velocity { get => linearVelocity; set => linearVelocity = value; }
+        public Vector3 angularVelocity { get; set; }
+        public bool isKinematic { get; set; }
+        public bool useGravity { get; set; } = true;
+        public float linearDamping { get; set; }
+        public float drag { get => linearDamping; set => linearDamping = value; }
+        public float angularDrag { get; set; } = 0.05f;
+        public float mass { get; set; } = 1f;
+        public void AddForce(Vector3 force) { }
+        public void AddForce(Vector3 force, ForceMode mode) { }
+    }
+
     public partial struct RaycastHit
     {
         public Collider collider => RsfPhysics.ByHandle(m_Collider.GetRawData());

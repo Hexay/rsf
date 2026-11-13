@@ -40,6 +40,7 @@ public unsafe struct HostApi
     public delegate* unmanaged<byte, float, float, double*, byte> Terrain;
     public delegate* unmanaged<Rsf.Standin.PhysicsQuery*, Rsf.Standin.PhysicsHit*, nuint, nuint> Physics;
     public delegate* unmanaged<float*, float, int, Rsf.Standin.NavHit*, byte> NavSample;
+    public delegate* unmanaged<uint, float*, EntityInfo*, byte> Spawn;
 }
 
 /// Routing.cs says which slot holds what per site.

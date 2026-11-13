@@ -105,7 +105,20 @@ Proxies (`dotnet/Standin/Impl` + `dotnet/RsfHost`):
   `Count` refill the list with every entity proxy once per managed call
   (`Standin/Impl/EntityRealm.cs`, `Entities.SyncRealm`).
 - A game component's trivial default ctor runs (only field initializers), so plugin subclasses
-  of `TriggerBase` etc. construct (`MemberEmit.Ctor`).
+  of `TriggerBase` etc. construct (`MemberEmit.Ctor`). Auto-properties keep vanilla's
+  initializers, as fields do. A throwing override whose base has an impl of the same signature is
+  dropped, so the impl serves the subclasses; a non-virtual impl of a vanilla virtual method
+  drops every override (`MemberEmit.BaseHasImpl`, `ImplIndex.IsFinal`).
+- `GameManager.CreateEntity` + `Spawn()` spawn on the server at once (`HostApi.spawn` →
+  `entity::spawn::create_entity`, the scenario creator's path); the proxy becomes that entity's.
+  Player prefabs are refused. `Spawn` is final (`Standin/Impl/Spawn.cs`): a plugin class
+  overriding it does not compile.
+- Served plainly (`Standin/Impl/Unity.cs`, `Components.cs`, `Physics.cs`, `ColorUtility.cs`,
+  `Behaviours.cs`): `SetPlayerFlag`/`HasPlayerFlag`, `SetFlagLocal`, `SendNetworkUpdate` (a no-op:
+  write-back sends), `BasePlayer.Command`, `Transform.SetPositionAndRotation`/`Rotate`,
+  `ColorUtility.TryParseHtmlString`, `InvokeRandomized` (no variance draw) and `InvokeHandler`,
+  `Application.dataPath` (`<server>/RustDedicated_Data`), plugin-made colliders' and rigidbodies'
+  settings (`isTrigger`, `radius`, `velocity`, `isKinematic`; nothing simulates them).
 - `FileSystem.Backend.cache` holds the truth prefab paths as keys (values null; loads throw).
 - `PlayerInventory.loot` is a `PlayerLoot` that is always empty (the open panel is not mirrored).
 - `RelationshipManager.FindTeam`/`FindPlayersTeam` read the server's team (`HostApi.team`:
@@ -192,6 +205,14 @@ prefixes (skips, `ref` arguments) and postfixes run around our port:
 Not routed: methods with a list or string result (`BaseNetworkable.GetConnectionsWithin`,
 `Chat.GetNameColor`) and unported targets (BetterLoot's dispensers, HumanNPC's `IsBot`).
 
+HarmonyMods: `<server>/HarmonyMods/*.dll` (the Oxide root's sibling) load at boot, before Oxide,
+through vanilla's decompiled `HarmonyLoader` (`IHarmonyModHooks.OnLoaded`, `PatchAll`). Two members
+differ (`Standin/Impl/HarmonyLoader.cs`): it drives the host's 0Harmony instead of a byte copy
+of the install's, and `LoadAssembly` is vanilla's Cecil rename. Their patches land on stand-in
+methods like a plugin's: managed callers see them, server code only at the routed sites above. Of
+137 patch targets in the HarmonyMods sample (`out/modscan/src/harmony`) none repeats in more than
+two mods, so routing grows per target, not per mod.
+
 ## Server call sites
 
 | vanilla point | ours | Oxide hook |
@@ -251,8 +272,9 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
   `tests/plugins/teams.rs`: OnTeamCreated with FindPlayersTeam, an OnTeamLeave cancel, the disband
   pair, CanMoveItem refusing a player's and a loot item's move. `tests/plugins/world.rs`:
   `Physics.Raycast`/`OverlapSphere`/`PhysicsScene` against the server's ray, `NavMesh` without a
-  navmesh, `serverEntities` Find/enumeration, both outbound HTTP paths failing locally. Skips on
-  another ABI. A worktree's own host:
+  navmesh, `serverEntities` Find/enumeration, `CreateEntity`+`Spawn`, both outbound HTTP paths
+  failing locally, and the sample HarmonyMod (`dotnet/HarmonyModSample`, built by
+  `plugins:build` into `<host>/testmods`) loaded with its prefix answering. Skips on another ABI. A worktree's own host:
   `RSF_PLUGIN_HOST=out/x/host`. Run by hand, the test binary needs libsteam_api.so:
   `LD_LIBRARY_PATH=<build_directory>/<profile>/build/steamworks-sys-*/out` (`build_directory` from
   `cargo metadata --format-version 1 --no-deps`, under `/srv/agents/cache/cargo/`;

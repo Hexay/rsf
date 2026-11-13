@@ -21,6 +21,7 @@ in `HookAbi.flag` (`HookOut::value`).
 | BasePlayer.StartSleeping | `entity::respawn::start_sleeping`, `persist::sleeper::on_disconnected` | `OnPlayerSleep` |
 | BasePlayer.EndSleeping end | `entity::player::end_sleeping` | `OnPlayerSleepEnded` |
 | BasePlayer.RespawnAt end | `entity::respawn::respawn_at` | `OnPlayerRespawned` |
+| BaseCombatEntity.CanCompletePickup start (after the subclass checks) | `base::pickup::pickup_start` | `CanPickupEntity(player, entity)`; `false` refuses with no toast |
 | SaveRestore.Load (plugins load before it) | `plugins::boot`, before OnServerInitialized | `OnEntitySpawned` per entity, net id order |
 | StorageContainer / ContainerIOEntity.PlayerOpenLoot start, LootableCorpse.RPC_LootCorpse | `loot::panel::open_loot_panel`, `container_io::rpc_open_loot`, `corpse_loot::rpc_loot_corpse` | `CanLootEntity(player, entity)`; non-null: not opened |
 | PlayerLoot.StartLootingEntity | `loot::panel::start_looting` (every loot source) | `OnLootEntity(player, entity)` |

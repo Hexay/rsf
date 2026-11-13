@@ -121,7 +121,9 @@ fn setup() -> Result<PathBuf, String> {
         return Err(format!("no .NET or no host in {}", host.display()));
     }
     let src = repo().join("out/modscan/src/oxide");
-    let root = std::env::temp_dir().join(format!("rsf-server-plugins-{}", std::process::id()));
+    // `<server>/oxide`, as vanilla's layout: HarmonyMods/ is its sibling.
+    let root = std::env::temp_dir().join(format!("rsf-server-plugins-{}", std::process::id())).join("oxide");
+    world::install_harmony_mod(&host, &root)?;
     let dir = root.join("plugins");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     for name in REAL {
@@ -214,8 +216,10 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     world::physics(&mut p.h);
     let id = barrel(&mut p.h, 31.0);
     world::realm(&mut p.h, id);
+    world::spawn(&mut p.h);
     world::outbound(&mut p.h);
-    let _ =std::fs::remove_dir_all(Path::new(&root));
+    world::harmony_mod(&mut p.h);
+    let _ = std::fs::remove_dir_all(root.parent().unwrap_or(Path::new(&root)));
 }
 
 /// Plugin writes to proxies reach the server; TOD sunrise and Time.time come from it.

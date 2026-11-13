@@ -139,6 +139,13 @@ namespace UnityEngine
         }
         public Vector3 TransformDirection(Vector3 d) => rotation * d;
         public Vector3 InverseTransformDirection(Vector3 d) => Quaternion.Inverse(rotation) * d;
+        public void SetPositionAndRotation(Vector3 position, Quaternion rotation) { this.position = position; this.rotation = rotation; }
+        public bool hasChanged { get; set; }
+        public void Rotate(Vector3 eulers, Space relativeTo) =>
+            rotation = relativeTo == Space.Self ? rotation * Quaternion.Euler(eulers) : Quaternion.Euler(eulers) * rotation;
+        public void Rotate(Vector3 eulers) => Rotate(eulers, Space.Self);
+        public void Rotate(float xAngle, float yAngle, float zAngle, Space relativeTo) => Rotate(new Vector3(xAngle, yAngle, zAngle), relativeTo);
+        public void Rotate(float xAngle, float yAngle, float zAngle) => Rotate(new Vector3(xAngle, yAngle, zAngle), Space.Self);
         public Transform parent { get => null; set { } }
         public Transform root => this;
         public int childCount => 0;

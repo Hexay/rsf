@@ -86,6 +86,10 @@ pub trait WorldView {
     fn nav_sample(&mut self, _pos: [f32; 3], _max_distance: f32, _area_mask: i32) -> Option<crate::queries::NavHit> {
         None
     }
+    /// A plugin's `CreateEntity` + `Spawn`; none for an unknown prefab or without a world.
+    fn spawn(&mut self, _prefab_id: u32, _position: [f32; 3], _euler: [f32; 3]) -> Option<EntityInfo> {
+        None
+    }
 }
 
 thread_local! {

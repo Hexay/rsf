@@ -59,6 +59,9 @@ sealed class MemberEmit(Signatures sig, ImplIndex impl, TypeSelection sel, Bodie
             name = en;
         }
         bool isOverride = m.IsVirtual && !m.IsNewSlot;
+        // A throwing override would hide its base's hand-written impl from virtual calls; a final impl
+        // (ImplIndex.IsFinal) replaces every override, vanilla bodies included.
+        if (isOverride && !isExplicit && BaseHasImpl(u.Def, m.Name, norm, Vanilla(u, m) != null)) { u.Drop(kind, m.Name, sigText, "base impl"); return; }
         var lost = new List<string>();
         var gps = Signatures.GenericParams(m.GenericParameters, false);
         var cons = isExplicit || isOverride ? "" : sig.Constraints(m.GenericParameters, lost);
@@ -72,6 +75,13 @@ sealed class MemberEmit(Signatures sig, ImplIndex impl, TypeSelection sel, Bodie
             _ => $"{mods} {ret} {name}{gps}({ps}){cons}",
         };
         AddBodied(u, kind, m, sigText, head.TrimStart(), Body($"{u.Label}.{m.Name}", body), body ? Vanilla(u, m) : null);
+    }
+
+    bool BaseHasImpl(TypeDefinition d, string name, List<string> norm, bool finalOnly)
+    {
+        for (var b = d.BaseType == null ? null : sel.Resolve(d.BaseType); b != null; b = b.BaseType == null ? null : sel.Resolve(b.BaseType))
+            if (finalOnly ? impl.IsFinal(b.FullName, name, norm) : impl.HasMethod(b.FullName, name, norm)) return true;
+        return false;
     }
 
     void Ctor(TypeUnit u, MethodDefinition m)
