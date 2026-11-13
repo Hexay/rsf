@@ -20,6 +20,7 @@ pub mod road;
 pub mod scientists;
 mod targets;
 mod turret;
+mod zone;
 
 use std::sync::Arc;
 

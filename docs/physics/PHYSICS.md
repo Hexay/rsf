@@ -225,7 +225,10 @@ pole cast is exact (17.661425). `probe --batch` casts as the oracle does, throug
 managed normalisation runs once more there (`PhysicsScene.SphereCast` normalises `direction /
 magnitude`; `Raycast` normalises and builds a `Ray` again). Without it 173 of these differ.
 
-**Capsules on a Rigidbody** keep the earlier model (`body` in `place`): axis =
+**Capsules on a Rigidbody, and re-posed ones** (`place::Form::Body` / `Moved`: `place_part`, the
+guns' nodes) keep the earlier model. The static form on the moved gun tubes broke their
+layer-0/13 tie and the anchor snap (regress estvel-tickdt: 14 exact `MoveMountAnchor` calls lost);
+a live readout of a moved collider would settle which pose Unity writes there. Axis =
 `getBasisVector0(quat_normalized(world q) × turn)`, turn Y: +90° about Z, Z: −90° about Y, ends
 `center ∓ axis·halfHeight`. The scale is frozen at the
 time the collider was created. PhysX keeps the geometry's scale from collider creation, so a gun's

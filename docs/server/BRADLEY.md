@@ -33,7 +33,9 @@ fields, transform chains of the turret parts and muzzles, bounds, body, gibs, sh
   while deployed or mounting), `OnScientistMounted`, `KillSpawnedScientists` (design 1).
   Data = bradley.json `scientists` (spawn groups, hull-local spawn points, the AIRoot zone).
 - `deploy.rs`: the `DeployScientists` and `RecallSpawnedScientists` coroutines (`mid_frame` =
-  `WaitForSeconds`, `end_of_frame` = `WaitForEndOfFrame`), `SpawnScientist`, `InitScientist`.
+  `WaitForSeconds`, `end_of_frame` = `WaitForEndOfFrame`), `SpawnScientist` (sets the AIRoot
+  zone as `VirtualInfoZone` and `MovementTickStartDelay = 0` through `npc::brain::overrides`
+  before the brain attaches), `InitScientist`.
   Smoke = `events::smoke_grenade`. The NPC brain half is `npc::brain::events_api`.
 - `pins.rs`: see § Pins.
 - `dump.rs`: the `rsf.dumpev` tokens. The tap side is `ScenarioBradley.cs`.
@@ -91,8 +93,8 @@ Without probe records, the hull keeps the last pinned pose.
 
 ## Gaps
 
-- Scientists: the AIRoot `VirtualInfoZone` (posed on the hull) and the spawn-time overrides
-  (`MovementTickStartDelay = 0`) wait for the NPC side's `npc::brain::overrides` (fix-npc4).
+- Scientists' AIRoot zone (`bradley/zone.rs`): every point counts as active (the dump reads
+  `activeInHierarchy` under the inactive AIRoot); `SetMovePointTerrainYOnEnable` is not ported.
   Without a navmesh `CanDeployScientists`' sample passes. Spawn points are posed as
   `pos + rot·local` (managed math, not `Transform.TransformPoint`).
 - The scheduled `RoadBradleys` run is wipe-offset gated: `EventScheduleWipeOffset` needs

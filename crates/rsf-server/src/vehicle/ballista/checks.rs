@@ -89,13 +89,6 @@ pub fn move_mount_anchor(world: &World, e: Entity, gun: &mut Gun) {
     let original = gun.def.nodes.nodes[anchor].local.position;
     let origin = transform_point(&c, original) + UP * 0.8;
     let Some(hit) = sphere_cast(world, origin, 0.05, v3(0.0, -1.0, 0.0), 2.0) else { return };
-    if std::env::var_os("RSF_ANCHOR_DBG").is_some() {
-        let geom = match hit.collider {
-            rsf_physics::ColliderRef::Dynamic(h) => world.resource::<Physics>().world.dynamic(h).map(|c| format!("{:?}", c.geom)),
-            _ => None,
-        };
-        eprintln!("ANCHOR {:?} {:?} owner {:?} layer {:?} d {:08x} pt {:08x} geom {:?}", origin, hit.collider, hit.owner, hit.layer, hit.distance.to_bits(), hit.point.y.to_bits(), geom);
-    }
     let y2 = transform_point(&c, original).y;
     if (hit.point.y - y2).abs() < 0.5 {
         gun.pose.anchor = transform::inverse_transform_point(&c, hit.point);

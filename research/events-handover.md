@@ -19,7 +19,8 @@ Docs:
   - Static capsules bit-exact: live PxShapes read through the truth mod (`PxShapes.cs`) show the
     shape-local pose is the identity and the actor holds `TransformPoint(center)` and the
     sequentially normalised `rotation × turn` (turn signs were flipped in ours). PHYSICS.md
-    § Sphere sweeps, capsules. Heli guns check now exact.
+    § Sphere sweeps, capsules. Heli guns check now exact. Re-posed capsules (`place_part`: gun
+    nodes) keep the old form: the static one broke the guns' anchor snap (regress estvel-tickdt).
   - `probe --batch` casts through `new Ray` like the oracle (one more managed normalisation).
   - Bradley road: the m2 pedal bike (#2543) blocked ours' trace (vanilla shoves it). The scenario
     kills it first; recaptured out/events13/road2. The turret convex follows `mainTurret`'s yaw
@@ -55,10 +56,8 @@ Docs:
 2. Rays: `PhysicsScene.Raycast` normalises twice (`direction / magnitude`, then `new Ray`) where
    `SphereCast` normalises once; `World::cast` does one for both. Worth a vanilla ray oracle run
    before changing it (n2 ≠ n3 for ~1.7 % of directions).
-3. Merge `npc::brain::overrides` once fix-npc4 is on master (not pushed as of 2026-11-13) and set
-   it in `deploy::spawn_scientist` (`set_virtual_info_zone` from bradley.json `scientists.zone`,
-   `clear` on deactivate, `set_spawn_override(movement_tick_start_delay: 0, road_spawned: true)`),
-   then cargo-ship scientists (14 `NPCSpawner`s per layout, each with its own `VirtualInfoZone`,
+3. Cargo-ship scientists (Bradley ones are wired: `deploy::spawn_scientist` sets the AIRoot zone,
+   `bradley/zone.rs`, and the overrides) (14 `NPCSpawner`s per layout, each with its own `VirtualInfoZone`,
    plus `TriggerParent` local space).
 4. Remaining capsule misses (12 of 3,041): our lossyScale on mirrored chains.
 5. `scene-diff` ours-only: vine trees, oil-rig groups, harbor parts, `autoFindMonument` names.
