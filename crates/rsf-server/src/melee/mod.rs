@@ -119,6 +119,11 @@ fn do_attack_shared(world: &mut World, weapon: Entity, melee: &MeleeFields, info
     if prefab_is(world, weapon, "Handcuffs") {
         return handcuffs_attack_shared(world, info);
     }
+    if let Some(owner) = owner_player(world, weapon)
+        && crate::plugins::action_hooks::player_attack(world, owner, info)
+    {
+        return;
+    }
     info.damage_types.add(&melee.damage_types);
     // TorchWeapon.GetAttackStats: a lit torch adds 1 Heat.
     if torch::is_lit_torch(world, weapon) {
@@ -166,6 +171,12 @@ fn prefab_is(world: &World, e: Entity, t: &str) -> bool {
 /// `repair.enabled` repair; loot containers do not).
 #[crate::probe::hit]
 fn hammer_attack_shared(world: &mut World, weapon: Entity, melee: &MeleeFields, info: &mut HitInfo) {
+    let combat = info.hit_entity.is_some_and(|t| world.get::<hurt::Combat>(t).is_some());
+    if let Some(owner) = owner_player(world, weapon).filter(|_| combat)
+        && crate::plugins::action_hooks::hammer_hit(world, owner, info)
+    {
+        return;
+    }
     let repairable = info.hit_entity.is_some_and(|t| {
         world.get::<hurt::Combat>(t).is_some()
             && world

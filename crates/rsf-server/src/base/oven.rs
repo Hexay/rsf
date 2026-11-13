@@ -90,7 +90,7 @@ pub fn stop_cooking(world: &mut World, e: Entity) {
 /// toasts "Container locked"; `needsBuildingPrivilegeToUse` needs `CanBuild`.
 #[crate::probe::hit]
 pub fn sv_switch(world: &mut World, player: Entity, e: Entity, on: bool) {
-    if on == is_on(world, e) {
+    if crate::plugins::action_hooks::oven_toggle(world, e, player) || on == is_on(world, e) {
         return;
     }
     if !super::lock::entity_lock_permission(world, e, player) {

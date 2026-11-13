@@ -4,7 +4,8 @@
 #   cut (the door bleeds back into the wheel); bd2/ws2: the wheel turned by call; bd3 alone, charged
 #   by rsf.set, closing with nothing on its output.
 # Fluid: a small catcher with water → splitter → two sprinklers (one beside a planted planter),
-#   a water barrel fed from a second catcher, a water pump on power (dry spot).
+#   a water barrel fed from a second catcher (its push targets refreshed by OnCircuitChanged),
+#   a water pump on power (dry spot); fog and rain from frame 1100 for the catchers' collects.
 1 env.time 12
 32 rsf.spawn bd assets/content/structures/interactive_garage_door/sliding_blast_door.prefab -20 -30
 32 rsf.spawn ws assets/prefabs/io/kinetic/wheelswitch.prefab -16 -30
@@ -39,12 +40,15 @@
 64 rsf.call swk SetSwitch true
 64 rsf.give wc1 water 2000
 64 rsf.give wc2 water 400
+70 rsf.call wc2 OnCircuitChanged true
 96 rsf.call ws2 Powered
 99 rsf.call ws2 Powered
 102 rsf.call ws2 Powered
 200 rsf.set bd3 storedEnergy 8
 640 rsf.call swk SetSwitch false
 800 rsf.call ws2 CancelPlayerRotation
+1100 weather.fog 0.4
+1100 weather.rain 0.6
 1200 rsf.call wc1 CollectWater
 1300 rsf.call wc2 CollectWater
 2400 rsf.call swk SetSwitch true

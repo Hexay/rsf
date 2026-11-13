@@ -4,8 +4,10 @@
 mod boat;
 mod build;
 mod dpv;
+mod horse;
 mod observe;
 mod oracle;
+mod player_boat;
 mod rider;
 mod storage;
 mod sub;
@@ -88,6 +90,9 @@ const KNOWN: &[&str] = &[
     "HumanFuelSystem.TryUseFuel",
     "HumanFuelSystem.GetFuelAmount",
     "HumanFuelSystem.GetFuelFraction",
+    "RidableHorse.PlayerServerInput",
+    "RidableHorse.UpdateStamina",
+    "RidableHorse.ReplenishStamina",
 ];
 
 /// `engine_items`: truth items.json's engine parts (empty: the storage vectors skip).
@@ -100,6 +105,9 @@ impl Port for VehiclePort {
     fn run(&self, v: &Vector, probed: &HashSet<String>) -> Option<Result<Observed, String>> {
         if v.f == "EngineStorage.RefreshLoadoutData" {
             return Some(skip_unrecorded(|| storage::run(v, probed, &self.engine_items)));
+        }
+        if player_boat::handles(&v.f) {
+            return Some(skip_unrecorded(|| player_boat::run(v, probed)));
         }
         KNOWN.contains(&v.f.as_str()).then(|| skip_unrecorded(|| run(v, probed)))
     }
@@ -231,6 +239,15 @@ fn run(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
         }
         ("BaseSubmarine", "ServerFlagsChanged") => {
             crate::sub::on_flags_changed(env, &mut veh, arg_i64(v, "old")? as i32, arg_i64(v, "next")? as i32);
+            None
+        }
+        ("RidableHorse", "UpdateStamina") => {
+            let swimming = crate::horse_move::swimming(&veh);
+            crate::horse::update_stamina(env, &mut veh, arg_f32(v, "delta")?, swimming);
+            None
+        }
+        ("RidableHorse", "ReplenishStamina") => {
+            crate::horse::replenish_stamina(env, &mut veh, arg_f32(v, "amount")?);
             None
         }
         ("MotorRowboat", "EngineOnEligible") => crate::boat::engine_on_eligible(env, &mut veh).ret(),

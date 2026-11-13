@@ -15,10 +15,14 @@ pub mod engine_storage;
 pub mod env;
 pub mod fuel;
 pub mod heli;
+pub mod horse;
+mod horse_input;
+pub mod horse_move;
 pub mod human;
 pub mod input;
 pub mod kayak;
 pub mod math;
+pub mod player_boat;
 pub mod module_engine;
 pub mod ride;
 pub mod rng;
@@ -58,12 +62,14 @@ pub enum Kind {
     Dpv,
     /// `Kayak`: paddled, no fuel (`kayak`).
     Kayak,
+    /// `RidableHorse` (`horse`).
+    Horse,
 }
 
 impl Kind {
     /// Runs `VehicleEngineController` (the rest only own a fuel system).
     pub fn has_controller(self) -> bool {
-        !matches!(self, Kind::Rowboat | Kind::Rhib | Kind::Balloon | Kind::Kayak)
+        !matches!(self, Kind::Rowboat | Kind::Rhib | Kind::Balloon | Kind::Kayak | Kind::Horse)
     }
 }
 
@@ -84,6 +90,7 @@ pub struct Vehicle {
     pub train: train::Train,
     pub terrain: terrain::Terrain,
     pub kayak: kayak::Kayak,
+    pub horse: horse::Horse,
 }
 
 /// The owner's `IEngineControllerUser.MeetsEngineRequirements`.
@@ -141,6 +148,7 @@ pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &input::In
         Kind::Rowboat | Kind::Rhib => boat::player_server_input(env, v, input, player),
         Kind::Balloon => {}
         Kind::Kayak => kayak::player_server_input(env, v, input, player),
+        Kind::Horse => horse::player_server_input(env, v, input, player),
         Kind::Submarine => sub::player_server_input(env, v, input, player),
         Kind::Dpv => dpv::player_server_input(env, v, input),
         Kind::Train => train::player_server_input(env, v, input, player),

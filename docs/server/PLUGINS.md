@@ -37,6 +37,14 @@ Gotchas:
   the starting thread has it, so call the host from that thread alone (the sim thread).
 
 Stand-in generation rules:
+- Members are public, as Oxide's Publicizer makes them, except where its rule keeps the access. A
+  `protected` virtual of a `Unity*` assembly (which the Publicizer skips) stays protected, and so do
+  overrides of it and of external protected members. This is why SignArtist's `protected override
+  ReceiveData` compiles (`Signatures.Access`, `TypeSelection.KeepsProtected`). Plugins compile
+  with `OXIDE_PUBLICIZED` defined, as Oxide does with Publicize on (MonumentAddons' overrides).
+- Attribute ctors and pure engine members run vanilla (`IsEngineManaged`, `Purity`); engine
+  externs plugins hit have managed impls (`Impl/Quaternion.cs`, `Impl/Random.cs`; Random is
+  System.Random, not Unity's stream).
 - Every field is a real field with vanilla's initializer (decompiled in-process by
   ICSharpCode.Decompiler, `StandinGen/Bodies.cs`); a non-literal initializer runs under
   `NotImpl.Init`, so one that throws leaves the field default. Auto-properties and field-like
@@ -128,13 +136,26 @@ prefixes (skips, `ref` arguments) and postfixes run around our port:
   itself queues the port (`Effects::calls`, applied after the call).
 - A routed call inside another managed call (a hook, the original) is not routed: the port runs
   as is. Plugin position writes use `teleport_unrouted` (a field write runs no patch).
-- `RouteAbi` slots per site: `plugins/route.rs` and `Routing.cs`. Non-void sites need a result
-  slot (none yet).
+- `RouteAbi` slots per site: `plugins/route.rs` and `Routing.cs`. `ret` (f64) carries a result
+  both ways. `routed` returns `None` when the managed call threw: the port then runs its body.
+- A site's kind (`sites!`) decides what `original` does:
+  - `Call`: inside its own routed call the port runs at once; a plugin's own call is queued.
+  - `Query`: the port runs at once, also for a plugin's own call; the result goes back in `ret`.
+  - `Gate`: inside its own routed call only `ret = 1` is set, and the caller then runs its own
+    body. A plugin's own call is queued and rebuilt from the slots. The rebuild is lossy: an
+    `EffectNetwork.Send` loses broadcast/targets; `Item.SetItemOwnership` is a no-op (the item is
+    not in the world).
 
-| site | ours | top-50 patch |
-|---|---|---|
-| BasePlayer.Teleport(Vector3) | `entity::antihack::teleport` | Vanish (prefix: vanished players move without the original) |
-| BaseEntity.SignalBroadcast(Signal,string,Connection,string,float) | `guns::broadcast::signal_broadcast_with_fallback` | Vanish (prefix: drops a vanished player's signals) |
+| site | kind | ours | top-200 patch |
+|---|---|---|---|
+| BasePlayer.Teleport(Vector3) | Call | `entity::antihack::teleport` | Vanish (prefix: vanished players move without the original) |
+| BaseEntity.SignalBroadcast(Signal,string,Connection,string,float) | Call | `guns::broadcast::signal_broadcast_with_fallback` | Vanish (prefix: drops a vanished player's signals) |
+| EffectNetwork.Send(Effect,EntityNetworkRange) | Gate | `combat::effects::send` | Vanish (prefix: hides a vanished player's effects) |
+| Item.SetItemOwnership(BasePlayer,Phrase) | Gate | `item_create::set_ownership_by` | Vanish (prefix: no ownership while vanished) |
+| BasePlayer.CanBeLooted(BasePlayer) | Query | `persist::sleeper_loot::can_be_looted` | Vanish (postfix: a vanished player is not lootable) |
+
+Not routed: methods with a list or string result (`BaseNetworkable.GetConnectionsWithin`,
+`Chat.GetNameColor`) and unported targets (BetterLoot's dispensers, HumanNPC's `IsBot`).
 
 ## Server call sites
 
@@ -154,7 +175,9 @@ prefixes (skips, `ref` arguments) and postfixes run around our port:
 one load and branch when no plugin listens (plugins off: never set; no resource, query or draw is
 added). Effects are queued and applied by the next `plugins::frame`, never inside a spawn, kill or
 hit. During every managed call the host is out of `Plugins` and `plugins/view.rs` serves world
-reads (entities by net id, `TOD_Sky.Cycle`); a hook reached from inside a call is skipped.
+reads (entities by net id, `TOD_Sky.Cycle`); a hook reached from inside a call is skipped (so
+CanLootPlayer does not fire while CanBeLooted is Harmony-routed). A hook's `bool` result comes back
+in `HookAbi.flag` (`HookOut::value`).
 
 | vanilla point | ours | hook, semantics |
 |---|---|---|
@@ -178,6 +201,14 @@ reads (entities by net id, `TOD_Sky.Cycle`); a hook reached from inside a call i
 | ResourceDispenser.AssignFinishBonus, per item | as above | `OnDispenserBonus(dispenser, player, item)`; a returned `Item` replaces it; then `OnDispenserBonusReceived` (same arguments) |
 | Planner.DoBuild(CreateBuilding), target filled | `building::planner::do_build_msg` | `CanBuild(planner, construction, target)`; non-null: nothing built |
 | Planner.DoBuild(Target), after DoPlacement | `building::build::do_build` | `OnEntityBuilt(planner, gameObject)` |
+| BasePlayer.Die start | `combat::wounded::die` | `OnPlayerDeath(player, info)`; non-null: the player does not die |
+| BaseMelee.DoAttackShared, after the Hammer/Handcuffs dispatch | `melee::do_attack_shared` | `OnPlayerAttack(owner, info)`; non-null: no attack |
+| Hammer.DoAttackShared, hit a combat entity | `melee::hammer_attack_shared` | `OnHammerHit(owner, info)`; non-null: no repair |
+| BasePlayer.CanBeLooted | `persist::sleeper_loot::can_be_looted_unrouted` | `CanLootPlayer(target, looter)`; a `bool` is the answer |
+| BaseMountable.MountPlayer start / end | `vehicle::mount::mount_player` | `CanMountEntity(player, mountable)` (non-null: not mounted), `OnEntityMounted` |
+| BaseMountable.DismountPlayer start / end | `vehicle::dismount::dismount_player` | `CanDismountEntity(player, mountable)` (non-null: stays), `OnEntityDismounted` |
+| BaseOven.SVSwitch start | `base::oven::sv_switch` | `OnOvenToggle(oven, player)`; non-null: no switch |
+| BuildingBlock.DoUpgradeToGrade, after CanChangeToGrade | `building::hammer::do_upgrade_to_grade` | `OnStructureUpgrade(block, player, grade, skin)`; non-null: no upgrade |
 
 Item hooks pass a `HookItem` (id, amount, skin) in and out. The host creates an Item from it, and
 the server applies what comes back: a new item id creates a new item, and amount 0 means nothing
@@ -212,8 +243,9 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
   the wire, a network-group ClientRPC, the community snapshot on join, gather (triples a pine's
   wood), a pickup it blocks, the post-hooks, and the CanBuild/OnEntityBuilt arguments.
   `tests/plugins/harmony.rs` runs Vanish's real Teleport prefix at our port (original run,
-  skipped, and a plugin's own call). `tests/plugins/player.rs` checks the metabolism and inventory
-  sync, a metabolism write-back, and OnPlayerHealthChange. Skips on another ABI. A worktree's own host:
+  skipped, and a plugin's own call), Vanish's gate prefixes (effect, ownership) and a CanBeLooted
+  postfix. `tests/plugins/player.rs` checks the metabolism and inventory sync, a metabolism
+  write-back, OnPlayerHealthChange, CanLootPlayer's bool and an OnPlayerDeath cancel. Skips on another ABI. A worktree's own host:
   `RSF_PLUGIN_HOST=out/x/host`. Run by hand, the test binary needs libsteam_api.so:
   `LD_LIBRARY_PATH=<build_directory>/<profile>/build/steamworks-sys-*/out` (`build_directory` from
   `cargo metadata --format-version 1 --no-deps`, under `/srv/agents/cache/cargo/`;
@@ -222,7 +254,10 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
   plugin in its own process, with OnServerInitialized, a player joining and chatting, and 30
   frames. Output is `out/modscan/load.md` + `load.json`: status per plugin
   (ok | degraded | compile | failed | crash), ranked blocking stand-in members, and compile errors.
-  `-- --only <Name>` runs one plugin.
+  `-- --only <Name>` runs one plugin. Wider sets: `TOP=200 tools/modscan/fetch.sh` (resumable,
+  into `out/modscan/src/oxide-top200`), then `task modscan:load PLUGINS=out/modscan/src/oxide-top200`.
+  Loading one plugin at a time fails plugins that depend on another (ImageLibrary, ZoneManager,
+  Clans), and a first-run "configuration file is corrupt" notice counts as degraded.
 - Some plugins also fail against vanilla 26139947, because they were written for older builds:
   - `SetFlag` on entities;
   - `Pool.FreeList`;

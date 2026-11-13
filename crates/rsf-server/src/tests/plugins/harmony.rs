@@ -5,6 +5,7 @@
 use std::time::Duration;
 
 use rsf_net::Packet;
+use rsf_physics::Vec3 as PVec3;
 use rsf_plugins::{Site, patched};
 
 use super::super::damage_fixture::player;
@@ -15,15 +16,34 @@ use crate::entity::player::Player;
 use crate::math::Vec3;
 
 pub(super) const HARMONY: &str = r#"
+using HarmonyLib;
+using Oxide.Core.Plugins;
+
 namespace Oxide.Plugins
 {
     [Info("RsfHarmony", "rsf", "1.0.0")]
     class RsfHarmony : RustPlugin
     {
+        static bool lootable;
+
+        [HarmonyPatch(typeof(BasePlayer), "CanBeLooted", typeof(BasePlayer)), AutoPatch]
+        static class CanBeLooted_Patch
+        {
+            static void Postfix(ref bool __result) { if (lootable) __result = true; }
+        }
+
+        [ConsoleCommand("rsf.lootable")]
+        void Lootable(ConsoleSystem.Arg arg) { lootable = arg.GetString(0) == "1"; arg.ReplyWith("ok"); }
+
         [ConsoleCommand("rsf.hide")]
         void Hide(ConsoleSystem.Arg arg)
         {
-            BasePlayer.FindByID(ulong.Parse(arg.GetString(0)))._limitedNetworking = arg.GetString(1) == "1";
+            var p = BasePlayer.FindByID(ulong.Parse(arg.GetString(0)));
+            var hide = arg.GetString(1) == "1";
+            p._limitedNetworking = hide;
+            // Vanish's own list (its Disappear needs more of the game than a test sets up).
+            var list = plugins.Find("Vanish").GetType().GetField("_hiddenPlayers").GetValue(null);
+            list.GetType().GetMethod(hide ? "Add" : "Remove").Invoke(list, new object[] { p });
             arg.ReplyWith("ok");
         }
 
@@ -76,3 +96,41 @@ pub(super) fn vanish_teleport(h: &mut Harness) {
     run(h, &format!("rsf.tp {user} 11 10 5"));
     assert_eq!(at(h), Vec3::new(11.0, 10.0, 5.0));
 }
+
+/// Gates (Vanish's prefixes skip a hidden player's ownership and effects) and a query (our postfix
+/// overrides CanBeLooted's result).
+pub(super) fn gates_and_query(h: &mut Harness) {
+    for site in [Site::ItemSetItemOwnership, Site::EffectNetworkSend, Site::BasePlayerCanBeLooted] {
+        assert!(patched(site), "{site:?} patched");
+    }
+    let p = player(h, 1);
+    let user = h.sim.world().get::<Player>(p).unwrap().userid;
+    for (hidden, owners, effects) in [(false, 1, 1), (true, 0, 0)] {
+        run(h, &format!("rsf.hide {user} {}", u8::from(hidden)));
+        let w = h.sim.world_mut();
+        let mut item = crate::item_create::create(w, ROCK, 1).unwrap();
+        crate::item_create::set_ownership_by(w, &mut item, p, crate::craft::update::OWNERSHIP_CRAFTED);
+        assert_eq!(item.ownership.as_ref().map_or(0, Vec::len), owners, "hidden {hidden}: ownership");
+
+        h.advance(Duration::from_millis(50));
+        let w = h.sim.world_mut();
+        let pool = w.resource::<crate::truth::StringPool>().get(HEADSHOT);
+        let up = PVec3::from(Vec3::new(0.0, 1.0, 0.0));
+        crate::combat::effects::run_on(w, HEADSHOT, p, 0, PVec3::from(Vec3::ZERO), up, user, 0);
+        let out = h.advance(Duration::from_millis(50));
+        let sent = packets(&out, 1).iter().filter(|k| matches!(k, Packet::Effect(e) if e.0.pooledstringid == pool)).count();
+        let seen: Vec<_> = packets(&out, 1).iter().filter_map(|k| match k { Packet::Effect(e) => Some(e.0.pooledstringid), _ => None }).collect();
+        assert_eq!(sent, effects, "hidden {hidden}: effect {pool}; seen {seen:?}");
+    }
+    run(h, &format!("rsf.hide {user} 0"));
+
+    let w = h.sim.world_mut();
+    assert!(!crate::persist::sleeper_loot::can_be_looted(w, p, p), "the original's answer");
+    run(h, "rsf.lootable 1");
+    assert!(crate::persist::sleeper_loot::can_be_looted(h.sim.world_mut(), p, p), "the postfix's __result");
+    run(h, "rsf.lootable 0");
+}
+
+const ROCK: i32 = 963_906_841;
+/// In the harness's StringPool (tests/item_actions.rs).
+const HEADSHOT: &str = "assets/bundled/prefabs/fx/gestures/eat_generic.prefab";

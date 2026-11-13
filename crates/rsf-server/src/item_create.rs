@@ -40,6 +40,18 @@ fn add_contents(world: &mut World, item: &mut Item, capacity: Option<i32>) {
     item.contents = Some(Box::new(contents::create(def, defs, capacity, uid)));
 }
 
+/// port: Item.SetItemOwnership(BasePlayer,Translate.Phrase) — by the player's name; nothing
+/// without a player. `phrase` = the phrase's token.
+#[crate::probe::hit]
+pub fn set_ownership_by(world: &mut World, item: &mut Item, player: Entity, phrase: &str) {
+    let Some(name) = world.get::<crate::entity::player::Player>(player).map(|p| p.name.clone()) else {
+        return;
+    };
+    if crate::plugins::route::item_ownership(world, item.uid, item.itemid, player, phrase) != Some(false) {
+        item.set_ownership(&name, phrase);
+    }
+}
+
 /// port: Item.OnVirginSpawn(creatingPlayer) — `ItemModContainer.OnVirginItem`: each default
 /// content created and moved in; an armour-slot item made by a player first rolls its slot count
 /// (`Crafting_Quality` modifiers are not modelled: improve chance 0).

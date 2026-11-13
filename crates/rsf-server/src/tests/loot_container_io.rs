@@ -65,6 +65,6 @@ fn a_water_barrel_opens_its_one_liquid_slot() {
     let loot = PlayerUpdateLoot::decode(&loot.last().expect("UpdateLoot").args, rsf_proto::Limits::NONE).unwrap();
     let c = &loot.containers[0];
     assert_eq!((c.slots, c.max_stack_size, c.allowed_contents), (1, 20000, 2));
-    assert!(c.contents.is_empty());
+    assert!(c.contents.is_empty(), "{:?}", c.contents);
     assert!(crate::base::flags::has(f.h.sim.world(), e, crate::base::flags::OPEN), "open while looted");
 }

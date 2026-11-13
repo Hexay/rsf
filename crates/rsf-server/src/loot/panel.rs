@@ -117,7 +117,13 @@ pub(crate) fn open_panel(world: &mut World, player: Entity, panel: &str) {
 }
 
 pub(crate) fn set_open(world: &mut World, e: Entity, open: bool) {
-    crate::building::block::set_flag(world, e, OPEN, open);
+    if world.get::<crate::building::block::Placed>(e).is_some() {
+        crate::building::block::set_flag(world, e, OPEN, open);
+        // an IO node's flags overwrite the entity's at the next graph flush
+        crate::io::mirror_flags(world, e, crate::base::flags::get(world, e));
+    } else {
+        crate::deployable::ctx::set_local(world, e, OPEN, open);
+    }
     if let Some(mut r) = world.get_mut::<Restored>(e)
         && let Some(b) = r.0.base_entity.as_mut()
     {

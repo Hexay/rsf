@@ -22,7 +22,7 @@ impl Env for ServerEnv<'_> {
             Leaf::ArtificialLight => super::artificial::light(self.world, at),
             Leaf::ArtificialTemperature => super::artificial::temperature(self.world, at),
             Leaf::Temperature => crate::metabolism::climate::temperature(self.world, at).unwrap_or(15.0),
-            Leaf::Rain => rain(self.world, at),
+            Leaf::Rain => crate::metabolism::weather::rain(self.world, at),
             Leaf::Outside => 1.0,
             Leaf::GroundType => ground_type_value(self.world, at),
             Leaf::Biome => biome(self.world, at) as f32,
@@ -52,24 +52,6 @@ fn ground_type_value(world: &World, at: PVec3) -> f32 {
         32 => 0.2,
         _ => 0.5,
     }
-}
-
-/// port: Climate.GetRain — `WeatherState.Rain` here is only the `weather.rain` override (≥ 0):
-/// weather presets and their fades are not modelled (0 without the override).
-#[crate::probe::hit]
-fn rain(world: &World, at: PVec3) -> f32 {
-    let vars = world.get_resource::<crate::conn::convars::ConsoleVars>();
-    let rain = vars.and_then(|v| v.get("weather.rain")).and_then(|v| v.parse::<f32>().ok()).unwrap_or(-1.0);
-    if rain < 0.0 {
-        return 0.0;
-    }
-    let (t, arctic) = world.get_resource::<Spawner>().map_or((0.0, 0.0), |sp| {
-        let l = sp.layers();
-        let (x, z) = (l.normalize(at.x), l.normalize(at.z));
-        (l.biome.biome(x, z, 1), l.biome.biome(x, z, 8))
-    });
-    let lerp = (1.0 + (0.5 - 1.0) * f64::from(t.clamp(0.0, 1.0))) as f32;
-    (f64::from(rain) * f64::from(lerp) * (1.0 - f64::from(arctic))) as f32
 }
 
 /// `TerrainMeta.BiomeMap.GetBiomeMaxType(pos)` (Temperate when no map is loaded).

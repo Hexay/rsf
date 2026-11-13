@@ -35,6 +35,7 @@ pub mod spawned;
 pub mod track;
 pub mod update;
 pub mod vine;
+pub mod waterwheel;
 
 use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;
@@ -146,6 +147,9 @@ pub fn server_init(world: &mut World, e: Entity) {
         if kind == Kind::PlayerHelicopter {
             update::heli_server_init(world, e);
         }
+        if kind == Kind::Horse {
+            engine::horse::server_init(world, e);
+        }
     }
     if rowboat {
         // port: MotorRowboat.ServerInit's InvokeRandomized(BoatDecay, Random.Range(30, 60), …): the draw
@@ -236,6 +240,7 @@ pub fn player_server_input(world: &mut World, player: Entity) {
     let Some(seat) = world.get::<Mounted>(player).map(|m| m.seat) else { return };
     ballista::player_server_input(world, player, seat);
     engine::player_server_input(world, player, seat);
+    waterwheel::player_server_input(world, player, seat);
 }
 
 /// port: BasePlayer.ScaleDamage's `GetMounted().ScaleDamageForPlayer(this, info)` — only the siege

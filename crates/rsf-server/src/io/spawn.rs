@@ -63,7 +63,7 @@ fn template(fields: &Map<String, Value>) -> ProtoIo {
 fn load(node: &mut Node, saved: &ProtoIo, proto: &mut ProtoIo) {
     let n = saved.outputs.len();
     if n > 0 && n != node.outputs.len() {
-        let blank = Slot { connected: None, connected_to_slot: 0, ty: IoType::Electric, main_power_slot: false, root_connections_only: false };
+        let blank = Slot { connected: None, connected_to_slot: 0, ty: IoType::Electric, main_power_slot: false, root_connections_only: false, handle: [0.0; 3] };
         node.outputs.resize(n, blank);
         proto.outputs.resize_with(n, Default::default);
     }
@@ -104,6 +104,11 @@ fn load(node: &mut Node, saved: &ProtoIo, proto: &mut ProtoIo) {
             proto.generic_int1 = i1;
             c.target_door = (saved.generic_ent_ref1.0 != 0).then_some(saved.generic_ent_ref1.0);
         }
+        Kind::Liquid(x) => {
+            if let Some(c) = x.catcher.as_mut() {
+                rsf_io::catcher::load(c, f1, true);
+            }
+        }
         _ => {}
     }
 }
@@ -118,10 +123,12 @@ pub fn server_init(world: &mut World, e: Entity) {
         return super::door::server_init(world, e, id);
     }
     let Some(fields) = p.io.clone() else { return };
-    if rsf_io::catcher::is_catcher(&p.type_name) {
-        return super::queues::catcher_server_init(world, e, id, &fields);
-    }
+    let catcher = rsf_io::catcher::is_catcher(&p.type_name);
     let Some(mut node) = rsf_io::prefab::node_of_prefab(id, &p.type_name, &fields) else { return };
+    if let Some(tf) = world.get::<crate::entity::Transform>(e) {
+        let q = rsf_physics::math::unity::euler(tf.rotation.x, tf.rotation.y, tf.rotation.z);
+        (node.pos, node.rot) = ([tf.position.x, tf.position.y, tf.position.z], [q.x, q.y, q.z, q.w]);
+    }
     let baked = p.flags;
     let saved = world.get::<SavedRecord>(e).and_then(|r| r.0.io_entity.as_deref().cloned());
     if world.get::<SavedRecord>(e).is_none() && baked != 0 {
@@ -157,14 +164,22 @@ pub fn server_init(world: &mut World, e: Entity) {
     let receiver = matches!(node.kind, Kind::RfReceiver { .. });
     let battery = matches!(node.kind, Kind::Battery(_));
     super::queues::host_init(world, e, &mut node.kind);
+    let liquid = matches!(node.kind, Kind::Liquid(_));
+    let start = super::liquid::seed(world, e, &mut node.kind, world.get::<SavedRecord>(e).is_some());
     let (solar, wheel) = (matches!(node.kind, Kind::Solar(_)), matches!(node.kind, Kind::Wheel(_)));
     let windmill = if let Kind::Windmill(w) = &node.kind { Some(w.cached_height) } else { None };
     let owners = node.outputs.iter().map(|s| s.connected).collect();
     world.entity_mut(e).insert(IoProto(proto, owners));
     world.get_resource_or_init::<IoState>().ents.insert(id, e);
     let loading = world.get_resource::<crate::stability::LoadingSave>().is_some();
-    with_io(world, |io| {
+    super::queues::with_env(world, |io, env| {
         io.nodes.insert(id, node);
+        if liquid {
+            super::liquid::server_init(io, id, start);
+        }
+        if catcher {
+            rsf_io::catcher::server_init(io, env, id);
+        }
         if restrictor {
             rsf_io::tick::restrictor_server_init(io, id);
         }
@@ -243,14 +258,6 @@ pub fn post_server_load(world: &mut World) {
 /// discharge queue with it).
 #[crate::probe::hit]
 pub fn on_kill(world: &mut World, e: Entity) {
-    let id = world.get::<Networkable>(e).map(|n| n.id.0);
-    if let Some(id) = id
-        && world.get_resource::<IoState>().is_some_and(|s| s.io.catchers.contains_key(&id))
-    {
-        with_io(world, |io| rsf_io::catcher::do_server_destroy(io, id));
-        world.resource_mut::<IoState>().ents.remove(&id);
-        return;
-    }
     let Some(id) = super::node_id(world, e) else { return };
     with_io(world, |io| {
         if matches!(io.n(id).kind, Kind::AutoTurret(_)) {

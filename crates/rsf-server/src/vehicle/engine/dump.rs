@@ -74,7 +74,9 @@ fn fields(world: &mut World, e: Entity, tag: &str) -> String {
         .or_else(|| mounted_on(world, e))
         .and_then(|p| world.get::<Networkable>(p))
         .map_or(0, |n| n.id.0);
-    let speed = pinned(world, tag).unwrap_or_else(|| crate::vehicle::hurt::speed(world, e));
+    // the tap's `GetSpeed` column is a GroundVehicle's: 0 for a horse
+    let horse = model.as_ref().is_some_and(|v| v.kind == rsf_vehicle::Kind::Horse);
+    let speed = if horse { 0.0 } else { pinned(world, tag).unwrap_or_else(|| crate::vehicle::hurt::speed(world, e)) };
     let engines = match model.as_ref().map(|v| (v.kind, v.heli)) {
         Some((rsf_vehicle::Kind::ModularCar, _)) => engines(world, e),
         Some((rsf_vehicle::Kind::Heli, h)) => {
@@ -93,6 +95,7 @@ fn fields(world: &mut World, e: Entity, tag: &str) -> String {
             let bt = model.as_ref().map(|v| v.boat).unwrap_or_default();
             format!("b={}:{}:{}:{}", b(bt.steering), b(bt.gas_pedal), b(bt.last_had_driver), b(bt.target_gas))
         }
+        Some((rsf_vehicle::Kind::Horse, _)) => super::horse::dump(&model.as_ref().map(|v| v.horse).unwrap_or_default()),
         Some((rsf_vehicle::Kind::Kayak, _)) => kayak(world, model.as_ref().map(|v| v.kayak).unwrap_or_default()),
         Some((rsf_vehicle::Kind::Submarine, _)) => sub(world, model.as_ref().map(|v| v.sub).unwrap_or_default()),
         Some((rsf_vehicle::Kind::Dpv, _)) => {

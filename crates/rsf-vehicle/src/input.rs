@@ -23,6 +23,10 @@ impl InputState {
         self.is_down(b) && !self.was_down(b)
     }
 
+    pub fn just_released(&self, b: i32) -> bool {
+        !self.is_down(b) && self.was_down(b)
+    }
+
     /// The steer every ground vehicle takes: mouse steering while FIRE_THIRD is held
     /// (`steer + mouseDelta.x * 0.1`), else LEFT −1 / RIGHT +1 / 0.
     pub fn steer(&self, steer: f32) -> f32 {

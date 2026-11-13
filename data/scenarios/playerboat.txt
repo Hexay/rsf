@@ -1,0 +1,35 @@
+# Player boat (docs/server/VEHICLES.md § Player boats): flat sea, open water. A deployed boat building
+# station (edit mode from its ServerInit), one hull block, a steering wheel, a small engine and a sail
+# put in its build area (`rsf.bbsat`), FinishBuilding past the 5 s edit cooldown makes the PlayerBoat
+# (tagged pb). pl1 takes the wheel, the engine runs dry (1 fuel), the sail lowers, the rudder turns;
+# pl1 leaves: the aboard check powers it down. Then a forced PowerDown, a deadzone rudder and
+# direct BoatDecay calls. `rsf.dumpboat` every 8 frames.
+# Capture: SYSTEM=playerboat FRAMES=1400 TAP_BIN=out/tap-bin/veh18 RSF_DET_RANDLOG=1
+# VEC_OUT=out/vectors/playerboat-vec tools/locked.sh vanilla sh tools/vectors-run.sh
+1 ai.think false
+1 weather.ocean_scale 0
+32 rsf.spawnat bbs "assets/prefabs/deployable/boat building platform/boatbuildingstation.deployed.prefab" -112 0 -300 0
+40 rsf.bbsat blk bbs "assets/prefabs/building boat/hull.square/hull_square.prefab" 0 0 0
+40 rsf.bbsat whl bbs "assets/prefabs/deployable/boatbuilding/steeringwheel/steeringwheel.deployed.prefab" 0 0 0.1
+40 rsf.bbsat eng bbs "assets/prefabs/deployable/boatbuilding/smallengine/smallengine.deployed.prefab" 0 0 -0.1 180
+40 rsf.bbsat sl bbs "assets/prefabs/deployable/boatbuilding/sail/sail.deployed.prefab" 0.1 0 0
+40 rsf.bbsat pl1 bbs assets/prefabs/player/player.prefab 0 0 0.05
+240 rsf.call bbs FinishBuilding
+241 rsf.tag pb PlayerBoat
+64-1400/8 rsf.dumpboat
+250 rsf.fuel eng 1
+260 rsf.call whl MountPlayer pl1
+300 rsf.call eng TurnOn
+320 rsf.set pb steering 0.5
+400 rsf.call sl Lower pl1
+500 rsf.call pl1 EnsureDismounted
+700 rsf.fuel eng 5
+710 rsf.call eng TurnOn
+720 rsf.call sl Lower none
+760 rsf.call pb PowerDown True
+800 rsf.set pb steering 0.01
+820 rsf.call eng TurnOn
+900 rsf.call pb BoatDecay
+1000 rsf.set pb steering -0.3
+1100 rsf.call pb BoatDecay
+1200 rsf.call sl Lower none

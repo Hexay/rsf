@@ -58,8 +58,8 @@ impl WorldView for View<'_> {
         out.extend(users.map(|p| p.userid));
     }
 
-    fn original(&mut self, site: Site, call: &Route) {
-        super::route::original(self.0, site, call);
+    fn original(&mut self, site: Site, call: &Route) -> f64 {
+        super::route::original(self.0, site, call)
     }
 }
 

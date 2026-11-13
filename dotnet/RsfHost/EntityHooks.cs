@@ -18,11 +18,23 @@ static unsafe class EntityHooks
             case "OnEntityTakeDamage":
                 var info = Hit(target, by, a->Hit);
                 r = Interface.CallHook(target is BasePlayer ? "IOnBasePlayerHurt" : "IOnBaseCombatEntityHurt", target, info);
-                if (a->Hit != null)
-                    for (var i = 0; i < Math.Min(a->Hit->DamageLen, (uint)info.damageTypes.types.Length); i++) a->Hit->Damage[i] = info.damageTypes.types[i];
+                CopyDamage(info, a->Hit);
                 break;
-            case "OnEntityDeath":
+            case "OnEntityDeath" or "OnPlayerDeath":
                 r = Interface.CallHook(hook, target, Hit(target, by, a->Hit));
+                break;
+            // (player, info): the hit entity is `third`; damage in/out.
+            case "OnPlayerAttack" or "OnHammerHit":
+                var attack = Hit(a->Third == null ? null : Entities.Of(*a->Third), by, a->Hit);
+                r = Interface.CallHook(hook, target, attack);
+                CopyDamage(attack, a->Hit);
+                break;
+            // (target, other) in the order the server passes them.
+            case "CanLootPlayer" or "CanMountEntity" or "OnEntityMounted" or "CanDismountEntity" or "OnEntityDismounted" or "OnOvenToggle":
+                r = Interface.CallHook(hook, target, by);
+                break;
+            case "OnStructureUpgrade":
+                r = Interface.CallHook(hook, target, by, (BuildingGrade.Enum)a->Prefab, a->Value);
                 break;
             case "OnEntityKill":
                 r = Interface.CallHook(hook, target);
@@ -52,7 +64,14 @@ static unsafe class EntityHooks
                 r = Interface.CallHook(hook, target);
                 break;
         }
+        a->Flag = r is bool b ? (b ? 1 : 0) : -1;
         return r != null;
+    }
+
+    static void CopyDamage(HitInfo info, HitAbi* hit)
+    {
+        if (hit == null) return;
+        for (var i = 0; i < Math.Min(hit->DamageLen, (uint)info.damageTypes.types.Length); i++) hit->Damage[i] = info.damageTypes.types[i];
     }
 
     static HitInfo Hit(BaseNetworkable? target, BaseEntity? by, HitAbi* hit)

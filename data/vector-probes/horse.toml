@@ -1,0 +1,38 @@
+# Vector probes for RidableHorse (docs/net/PROBES.md § Vectors; docs/server/VEHICLES.md § Horses):
+# the rider's input (throttle, steer, sprint press/release/hold gaits, the DUCK double tap) and
+# stamina (drain at a gallop, replenish moving core into stamina). The fixed step's body (rays,
+# casts, velocity) is physics: the world check covers it. Graph: the horse, its seat, the rider.
+# Leaves: IsDriver. data/scenarios/horse.txt drives it. Run:
+# SYSTEM=horse FRAMES=1240 TAP_BIN=out/tap-bin/veh17 RSF_DET_RANDLOG=1 VEC_OUT=out/vectors/horse-vec
+# tools/locked.sh vanilla sh tools/vectors-run.sh
+
+[[probe]]
+fn = "RidableHorse.PlayerServerInput"
+state = ["flags", "prefabID", "IsDestroyed", "parentEntity.uid", "children", "lifestate", "currentGait",
+  "currentStamina", "currentMaxStamina", "throttleInput", "steerInput", "steerInputDownTime",
+  "sprintInputHoldTime", "lastDuckTapTime", "duckDoubleTapped", "duckInputDown", "forwardInputDown",
+  "backwardInputDown", "onIdealTerrain", "currentBreedIndex", "mountPoints.*.isDriver",
+  "mountPoints.*.mountable", "mounted.uid", "_mounted"]
+graph = ["children", "parentEntity.uid", "mounted.uid"]
+watch = ["inputState.current.buttons", "inputState.previous.buttons", "inputState.current.mouseDelta"]
+clock = true
+rng = true
+invokes = true
+cap = 40
+
+[[probe]]
+fn = "RidableHorse.UpdateStamina"
+like = "RidableHorse.PlayerServerInput"
+watch = []
+cap = 40
+
+[[probe]]
+fn = "RidableHorse.ReplenishStamina"
+like = "RidableHorse.PlayerServerInput"
+watch = []
+cap = 40
+
+[[probe]]
+fn = "BaseVehicle.IsDriver"
+ret = true
+cap = 0
