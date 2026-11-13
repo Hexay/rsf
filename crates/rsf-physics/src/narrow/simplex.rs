@@ -55,6 +55,8 @@ fn segment(s: &mut Simplex) -> Vec3 {
         s.size = 1;
         return a;
     }
+    // FClamp = FMax(FMin(..)): clamp() would keep a NaN
+    #[allow(clippy::manual_clamp)]
     let t = (nom / denom).min(1.0).max(0.0);
     scale_add(ab, t, a)
 }

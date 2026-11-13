@@ -288,6 +288,16 @@ Oracle: `rsf-physx`'s `hf-sweep-check` runs random sweeps over the 26139947 map 
 100,000 queries, 0 differences in hit/miss, distance, point, normal or face, raw and through
 `World::spherecast`. It needs the Ray's managed normalisation (`World::cast`) fed to PhysX too.
 
+**Terrain sweeps vs vanilla: not exact** (2026-11-13). Vanilla answers 4,002 terrain probes
+(out/events14/hf/{probes,answers}.bin; down r 5 / 195 m like `GetAppropriatePosition`, plus oblique
+r 0.05–5; probes 0 and 1 are the strafe check's casts; `rsf-physics compare` reads them): hit/miss
+100 %, shared hits 51.2 % bit-exact,
+98.7 % ≤ 4 ulp. Some hits have equal distances but different points. Dropping the scene layer's
+`tnear > 10` shift makes 62.7 % exact, including the heli strafe cast, but puts 4 % over 1 cm.
+So Unity's clip probably uses other heightfield bounds (an offset other than ours), not no
+clip. Unity's sweepCapsule_HeightFieldGeom is in the same table as the box one (slot 6 at reloc
+0x2249468); a native oracle needs a Gu::HeightField built in UnityPlayer.so.
+
 **Terrain rays: ported, bit-exact** (2026-11-12). `terrain/heightfield/physx/ray.rs` transcribes
 `raycast_heightField` (the 1.01-inflated local bounds and `rayAABBIntersect2` pretest, the
 `GU_RAY_SURFACE_OFFSET` far-start offset and clipped length) and `traceSegment<_, false, false>`

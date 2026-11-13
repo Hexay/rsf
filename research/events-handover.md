@@ -1,4 +1,4 @@
-# Events handover (fix-events13)
+# Events handover (fix-events14)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -15,58 +15,52 @@ Docs:
 - fix-events11: the Bradley (`events/bradley/`, BRADLEY.md).
 - fix-events12: `RoadBradleys.RunEvent`, `AvoidObstacles`, Bradley scientists (Bradley side), the
   native PhysX oracle.
-- fix-events13:
-  - Static capsules bit-exact: live PxShapes read through the truth mod (`PxShapes.cs`) show the
-    shape-local pose is the identity and the actor holds `TransformPoint(center)` and the
-    sequentially normalised `rotation × turn` (turn signs were flipped in ours). PHYSICS.md
-    § Sphere sweeps, capsules. Heli guns check now exact. Re-posed capsules (`place_part`: gun
-    nodes) keep the old form: the static one broke the guns' anchor snap (regress estvel-tickdt).
-  - `probe --batch` casts through `new Ray` like the oracle (one more managed normalisation).
-  - Bradley road: the m2 pedal bike (#2543) blocked ours' trace (vanilla shoves it). The scenario
-    kills it first; recaptured out/events13/road2. The turret convex follows `mainTurret`'s yaw
-    (`bradley/hull.rs`).
+- fix-events13: static capsules bit-exact (live PxShapes), Bradley road 880/880.
+- fix-events14:
+  - **Sphere-vs-box sweeps are PhysX-exact** (`narrow::sphere_box`, `aos`, `simplex`).
+    - `sweepCapsule_BoxGeom` → `gjkRaycastPenetration` transcribed with SSE semantics.
+    - `rsf-physics box-sweep-check --oracle out/unity-native/physx_oracle` runs UnityPlayer.so's
+      own function (0x203a660): 20,000 cases, 0 diffs.
+    - Static boxes sit on the actor pose like static capsules (caps set 91.16 → 91.96 % exact).
+  - **bradley_crew root cause.** Restored ResourceEntity/BushEntity get their decor scale
+    (`populate::apply_restored_scale`, now in `Sim::new` with or without spawn populations). The
+    event world checks boot on the real m2 map (`Harness::on_map`); the harness's synthetic seed
+    4242 gave the wrong scale. Tree 2340 now = vanilla's 0.7666, and the coax matches.
+  - Terrain sweeps vs vanilla measured (PHYSICS.md § Native oracle, terrain vs vanilla). They
+    are the strafe/flee first diffs.
+  - Cargo `spawnGroups` dumped (`CargoDump.cs`) and staged.
 
 ## World checks
 
 | Check | Score |
 |---|---|
 | bradley / guns | 2065/2065, 429/429 |
-| bradley road | 880/880 (out/events13/road2) |
-| bradley crew (live brains) | NPC combat, owned by the NPC agent |
-| airdrop, cargo, ch47 | unchanged (exact) |
+| bradley road | 880/880 |
+| bradley crew | 67/730; was 36/761 (first diff: NPC brain, frame 225) |
+| airdrop, cargo, ch47 | exact (67/67, 11763/11763, 6081/6081) |
 | heli main / guns / strafe / flee | 1868/2660, 166/166, 186/314, 249/482 |
 
 ## Install at merge
 
-- Nothing: fix-events13 adds no truth (fix-events12's bradley.json is installed).
+- out/truth-stage/events14/cargo.json → out/truth/26139947/cargo.json. It adds `spawnGroups`;
+  nothing reads them yet.
 
 ## Next
 
-0. **bradley_crew** (36/761, Bradley side): vanilla fires one more coax shot at t = 3.8125 s
-   (`numCoaxBursted` 11 vs 10, `nextCoaxTime` 3.8625 vs 3.8). Ours' `VisibilityTest` fails there:
-   both the eyes and the feet `IsVisible` rays from p1 (10, 20.66, −112) to the moving turret hit a
-   tree (layer 30, ours net id 2340) at (9.21, 20.33, −116.27), 4.34 m out; vanilla's rays pass
-   for one more tick. So it is the tree collider's geometry or pose (capsule? the save tree's
-   placement), not the coax logic. Next: print the tree's geom and prefab, compare it with
-   vanilla's collider (truth physics oracle / `scene-diff`).
-
-1. **Sphere vs box sweeps** (heli strafe/flee): the strafe check's first diff (dump 18; per-frame
-   capture out/events13/strafe-dbg, frame 320) is `GetAppropriatePosition`'s 5 m sphere cast
-   down (`heli/places.rs`) landing on a flat box face of a dynamic entity at (177.73, ·, −113.67):
-   the destination x equals the origin x, and the static-only `rsf-physics probe --cast` there
-   hits terrain instead. Ours' point.y is ~1e-5 off. Box sweeps go through our generic GJK; PhysX
-   runs `sweepCapsule_BoxGeom` → `gjkRaycastPenetration<CapsuleV, BoxV>` (source:
-   out/physx/src/physx/source/geomutils/src/{GuSweepTests.cpp,gjk/GuGJKRaycast.h,gjk/GuGJKSimplex.*}).
-   Transcribe it (SSE semantics: `V3Dot` pairwise, `V3Normalize` = a / sqrt) and check against the
-   native oracle (find `sweepCapsule_BoxGeom` in UnityPlayer.so). The capsule oracle set's worst
-   non-capsule buckets are boxes too (Cover, Collision, Posts at harbor_2). The flee check (dump
-   11) is probably the same; confirm with a per-frame capture.
-2. Rays: `PhysicsScene.Raycast` normalises twice (`direction / magnitude`, then `new Ray`) where
-   `SphereCast` normalises once; `World::cast` does one for both. Worth a vanilla ray oracle run
-   before changing it (n2 ≠ n3 for ~1.7 % of directions).
-3. Cargo-ship scientists (Bradley ones are wired: `deploy::spawn_scientist` sets the AIRoot zone,
-   `bradley/zone.rs`, and the overrides) (14 `NPCSpawner`s per layout, each with its own `VirtualInfoZone`,
-   plus `TriggerParent` local space).
+1. **Terrain sweeps (heli strafe dump 18, flee dump 11, main's seabed cast).**
+   - `GetAppropriatePosition`'s cast hits terrain. Ours equals PhysX 4.1.2 source
+     (`hf-sweep-check --one "ox oy oz dx dy dz r max"`), but vanilla doesn't.
+   - The oracle set is out/events14/hf (`rsf-physics compare --probes … --answers …`): 51 % exact
+     as is, 62.7 % without the `tnear > 10` shift (strafe cast probe 0 exact then).
+   - Suspect the heightfield's world bounds in `scene_clip`: Unity may create the PxHeightField
+     and then `modifySamples` without shrinking bounds, or pad them.
+   - Fit the bounds top/bottom on the down probes, or build a native oracle (slot 6 of the capsule
+     sweep table, needs a Gu::HeightField).
+2. **Bradley crew**: from frame 225 ours draws `ScientistNPC.EquipWeapon` and vanilla doesn't
+   (NPC brain, NPC agent's area).
+3. **Cargo-ship scientists**: spawn groups as staged (EVENTS.md § Cargo ship): NPCSpawner per
+   layout on activation, `SpawnInitial` at 1 s, `GenericSpawnPoint.dropToGround` onto the hull,
+   `TriggerParent` local space. Needs a new cargo capture with the scientists in the dumps.
 4. Remaining capsule misses (12 of 3,041): our lossyScale on mirrored chains.
 5. `scene-diff` ours-only: vine trees, oil-rig groups, harbor parts, `autoFindMonument` names.
 
@@ -82,3 +76,7 @@ Docs:
   minutes after you start it. Don't edit crates while it waits.
 - A body with interpolation (Bradley): `Update` sees the interpolated pose (BRADLEY.md § Pins).
 - The native `sweepCapsuleCapsule`'s first capsule is the shape, the second the swept sphere.
+- The native box sweep's distance-0 hits are initial overlaps: Unity drops them.
+- `tools/physics-oracle.sh` takes `SAVE=<.sav>` to boot vanilla on a save.
+- World seed: anything seeded by World.Seed (decor, spawns) at boot needs the real map's
+  WorldInfo before `Sim::new`, not after.
