@@ -19,6 +19,38 @@ pub struct NpcPrefab {
     pub senses: Params,
     pub nav: NavParams,
     pub navigator: Navigator,
+    /// The Gen2 `RustNavMeshAgent` the navigator drives.
+    pub agent: Option<rsf_ai::agent::Params>,
+    pub can_be_blinded: bool,
+    pub heal_below: f32,
+    pub heal_chance: f32,
+    pub movement_tick_start_delay: f32,
+    /// `BaseNavigator.Speed` (UpdateSpeed: `Agent.speed = Speed · fraction`).
+    pub speed: f32,
+}
+
+/// `RustNavMeshAgent`'s serialized fields as NpcDump writes them.
+fn agent(a: &Value) -> Option<rsf_ai::agent::Params> {
+    let f = |k: &str| a.get(k).and_then(|v| v.get("defaultValue").or(Some(v))).and_then(Value::as_f64).map(|x| x as f32);
+    const GAITS: [&str; 6] = ["Sneak", "Walk", "Jog", "Run", "Sprint", "FullSprint"];
+    let gait = a.get("minimumGait").and_then(Value::as_str).and_then(|g| GAITS.iter().position(|x| *x == g)).unwrap_or(0) as i32;
+    Some(rsf_ai::agent::Params {
+        speeds: [f("sneakSpeed")?, f("walkSpeed")?, f("jogSpeed")?, f("runSpeed")?, f("sprintSpeed")?, f("fullSprintSpeed")?],
+        acceleration: f("_acceleration")?,
+        deceleration: f("deceleration")?,
+        emergency_deceleration: f("emergencyDeceleration")?,
+        angular_speed: f("_angularSpeed")?,
+        max_turn_radius: f("maxTurnRadius")?,
+        base_offset: f("_baseOffset")?,
+        can_steer: flag(a, "canSteer"),
+        can_swim: flag(a, "canSwim"),
+        can_open_doors: flag(a, "canOpenDoors"),
+        minimum_gait: gait,
+        stopping_distance: f("_stoppingDistance")?,
+        update_position: flag(a, "_updatePosition"),
+        update_rotation: flag(a, "_updateRotation"),
+        npc_doors_open_for_entity: flag(a, "npcDoorsOpenForEntity"),
+    })
 }
 
 fn num(v: &Value, k: &str, d: f32) -> f32 {
@@ -123,6 +155,12 @@ pub fn parse(rec: &Value) -> Option<NpcPrefab> {
         senses,
         nav,
         navigator,
+        agent: rec.get("agent").filter(|a| a.is_object()).and_then(agent),
+        can_be_blinded: flag(b, "CanBeBlinded"),
+        heal_below: num(b, "HealBelowHealthFraction", 0.5),
+        heal_chance: num(b, "HealChance", 0.5),
+        movement_tick_start_delay: num(b, "MovementTickStartDelay", 1.0),
+        speed: num(n, "Speed", 5.0),
     })
 }
 

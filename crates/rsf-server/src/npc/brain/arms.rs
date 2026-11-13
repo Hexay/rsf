@@ -1,0 +1,144 @@
+//! `Arms` for [`Live`]: the held weapon (`AttackEntity` + magazine), range, reloads and the
+//! trigger. The 0.01 s `TriggerDown` repeat runs once per frame while held (frame.rs's caller).
+
+use bevy_ecs::prelude::*;
+use rsf_ai::math::{V3, distance};
+use rsf_npc::weapons::{Arms, Fire, Weapon, WeaponKind};
+
+use super::Live;
+use super::host::pv;
+use crate::entity::attack::AttackCooldown;
+use crate::entity::inventory::PlayerInventory;
+use crate::entity::{NetId, NetIndex, Networkable, Transform};
+use crate::guns::magazine::Magazine;
+use crate::item::moves::BELT;
+use crate::truth::Prefabs;
+use crate::truth::npc_fields::AiAttack;
+
+/// The NPC's active item's held entity.
+pub(super) fn held(world: &World, npc: Entity) -> Option<Entity> {
+    let inv = world.get::<PlayerInventory>(npc)?;
+    let item = inv.containers.0[BELT].items.iter().find(|i| i.uid == inv.active_item)?;
+    world.resource::<NetIndex>().0.get(&NetId(item.held_entity)).copied()
+}
+
+fn ai_attack(world: &World, gun: Entity) -> Option<AiAttack> {
+    world.resource::<Prefabs>().get(world.get::<Networkable>(gun)?.prefab_id)?.fields.npc.ai_attack
+}
+
+/// `HumanNPC`'s fire fields (shortRange, damageScale, …) at InitializeAI.
+pub(super) fn fire_of(world: &World, npc: Entity) -> Fire {
+    let h = world.get::<Networkable>(npc).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)?.fields.npc.human);
+    Fire {
+        short_range: h.map_or(10.0, |h| h.short_range),
+        attack_length_max_short_range_scale: h.map_or(1.0, |h| h.attack_length_max_short_range_scale),
+        damage_scale: h.map_or(1.0, |h| h.damage_scale),
+        last_gun_shot_time: f32::NEG_INFINITY,
+        ..Fire::default()
+    }
+}
+
+/// `HumanNPC.AmmoFractionRemaining`.
+pub(super) fn ammo_fraction(world: &World, npc: Entity) -> f32 {
+    held(world, npc).and_then(|g| world.get::<Magazine>(g)).map_or(0.0, |m| if m.capacity > 0 { m.contents as f32 / m.capacity as f32 } else { 0.0 })
+}
+
+/// port: NPCPlayer.AttemptReload (TODO: rsf-npc's port; the `contents < capacity` gate here).
+#[crate::probe::hit]
+pub(super) fn attempt_reload(h: &mut Live) {
+    let Some(g) = held(h.w, h.e) else { return };
+    if h.w.get::<Magazine>(g).is_some_and(|m| m.contents < m.capacity) {
+        server_reload(h, g);
+    }
+}
+
+/// port: BaseProjectile.ServerReload (an NPC's: infinite ammo)
+#[crate::probe::hit]
+fn server_reload(h: &mut Live, gun: Entity) {
+    let reload = crate::guns::magazine::weapon_fields(h.w, gun).map_or(1.0, |f| f.reload_time);
+    let next_attack_time = h.now() + reload;
+    h.w.entity_mut(gun).insert(AttackCooldown { next_attack_time });
+    if let Some(c) = h.w.get::<Magazine>(gun).map(|m| m.capacity) {
+        crate::guns::magazine::set_ammo_count(h.w, gun, c);
+    }
+}
+
+impl Live<'_> {
+    /// port: HumanNPC.IsTargetInRange
+    /// (`EngagementRange` = effectiveRange × (aiOnlyInRange ? 1 : 2) × AttackRangeMultiplier 1.)
+    #[crate::probe::hit]
+    pub(super) fn target_in_range(&self, target: u64) -> (bool, f32) {
+        let Some(t) = self.pos_of(target) else { return (false, 0.0) };
+        let d = distance(t, self.me());
+        let range = held(self.w, self.e).and_then(|g| ai_attack(self.w, g)).map_or(0.0, |a| a.effective_range * if a.ai_only_in_range { 1.0 } else { 2.0 });
+        (d <= range, d)
+    }
+
+    /// `ScarecrowNPC.StartAttacking`: face the target, `ServerUse` (the melee strike is the
+    /// replay-pinned `Signal.Attack` path's; TODO: BaseMelee.ServerUse_Strike live).
+    pub(super) fn melee_attack(&mut self, target: u64) {
+        if let Some(to) = self.pos_of(target) {
+            let d = rsf_ai::math::sub(to, self.me());
+            let yaw = d[0].atan2(d[2]).to_degrees();
+            if let Some(mut tf) = self.w.get_mut::<Transform>(self.e) {
+                tf.rotation = crate::math::Vec3::new(0.0, yaw, 0.0);
+            }
+        }
+    }
+}
+
+impl Arms for Live<'_> {
+    fn time(&self) -> f32 {
+        self.now()
+    }
+    fn eyes_position(&mut self) -> V3 {
+        self.eyes()
+    }
+    fn eyes_forward(&mut self) -> V3 {
+        super::shoot::eyes_forward(self)
+    }
+    fn center_point(&mut self, target: u64) -> V3 {
+        self.ent(target).map_or([0.0; 3], |t| pv(crate::entity::bounds::center_point(self.w, t)))
+    }
+    fn is_target_in_range(&mut self, target: u64) -> (bool, f32) {
+        self.target_in_range(target)
+    }
+    fn weapon(&mut self) -> Option<Weapon> {
+        let g = held(self.w, self.e)?;
+        let a = ai_attack(self.w, g)?;
+        let kind = match self.w.get::<Magazine>(g) {
+            Some(m) => WeaponKind::Projectile { contents: m.contents, next_attack_time: self.w.get::<AttackCooldown>(g).map_or(f32::NEG_INFINITY, |c| c.next_attack_time) },
+            None => WeaponKind::Other,
+        };
+        Some(Weapon { kind, attack_length_min: a.attack_length_min, attack_length_max: a.attack_length_max, attack_spacing: a.attack_spacing })
+    }
+    fn server_reload(&mut self) {
+        if let Some(g) = held(self.w, self.e) {
+            server_reload(self, g);
+        }
+    }
+    fn server_use(&mut self, damage_scale: f32) {
+        super::shoot::server_use(self, damage_scale);
+    }
+    fn is_invoking_trigger_down(&mut self) -> bool {
+        self.b.trigger_held
+    }
+    fn invoke_trigger_down(&mut self) {
+        self.b.trigger_held = true;
+    }
+    fn cancel_trigger_down(&mut self) {
+        self.b.trigger_held = false;
+    }
+    fn range(&mut self, min: f32, max: f32) -> f32 {
+        crate::rand::range(self.w, "NPCPlayer.ShotTest", min, max)
+    }
+}
+
+/// The repeating `TriggerDown` invoke's run for this frame.
+pub(super) fn trigger_repeat(h: &mut Live) {
+    if h.b.trigger_held {
+        let mut f = h.b.fire;
+        f.trigger_down(h);
+        h.b.fire = f;
+    }
+}

@@ -229,6 +229,11 @@ pub(super) fn print_unmatched(h: &Harness) {
 /// The scenario vanilla's `log` ran, on ours at its det frame clock with its draw census (`dir`:
 /// the run's outputs); `install` adds the check's own resources (and steps) before the first frame.
 pub(super) fn run_scenario(log: &str, dir: &std::path::Path, install: impl FnOnce(&mut bevy_ecs::world::World)) -> Harness {
+    run_scenario_cfg(log, dir, |_| {}, install)
+}
+
+/// [`run_scenario`] with `cfg` applied to the server's config before boot.
+pub(super) fn run_scenario_cfg(log: &str, dir: &std::path::Path, cfg: impl FnOnce(&mut crate::config::ServerConfig), install: impl FnOnce(&mut bevy_ecs::world::World)) -> Harness {
     let ran = executed(log);
     // the census keys a tagged spawn's invoke jitter by vanilla's net id
     let mut vanilla_ids: std::collections::HashMap<String, u64> = ran.iter().filter_map(|(_, (cmd, id))| Some((cmd.split_whitespace().nth(1)?.to_owned(), (*id)?))).collect();
@@ -240,7 +245,7 @@ pub(super) fn run_scenario(log: &str, dir: &std::path::Path, install: impl FnOnc
     let truth_dir = truth_dir();
     let combat = format!("{OUT}/combat/26139947/combat.json");
     // lockstep's restore: balloons (HasFuel drawers) and horses too
-    let mut h = Harness::with_content(|c| { c.truth = truth_dir.into(); c.combat = Some(combat.into()); c.determ.lockstep = STEP.as_secs_f64() }, content());
+    let mut h = Harness::with_content(|c| { c.truth = truth_dir.into(); c.combat = Some(combat.into()); c.determ.lockstep = STEP.as_secs_f64(); cfg(c) }, content());
     let w = h.sim.world_mut();
     // the m2 map's heights, not the harness's synthetic terrain (scenario spawns stand on them)
     w.insert_resource(crate::world::map::load(std::path::Path::new(&format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map")), None).unwrap());
