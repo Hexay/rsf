@@ -39,11 +39,16 @@ impl rsf_deploy::env::Env for CamEnv<'_> {
         crate::farming::entity_of(self.0, player).is_some_and(|p| crate::privilege::lookup::is_building_authed(self.0, p))
     }
 
-    /// port: RemoteControlEntity.FindByID — over the installed cameras.
     fn id_in_use(&mut self, id: &str) -> bool {
-        let mut q = self.0.try_query::<&Camera>().expect("Camera registered");
-        q.iter(self.0).any(|c| c.installed && c.identifier == id)
+        find_by_id(self.0, id)
     }
+}
+
+/// port: RemoteControlEntity.FindByID — over the installed cameras.
+#[crate::probe::hit]
+fn find_by_id(world: &World, id: &str) -> bool {
+    let mut q = world.try_query::<&Camera>().expect("Camera registered");
+    q.iter(world).any(|c| c.installed && c.identifier == id)
 }
 
 fn field<'a>(world: &'a World, e: Entity, name: &str) -> Option<&'a serde_json::Value> {
