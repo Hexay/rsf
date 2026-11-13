@@ -19,6 +19,19 @@ fn def(world: &World, itemid: i32) -> Option<AssociatedDef> {
     world.resource::<ItemDefinitions>().get(itemid)?.associated
 }
 
+// Gotcha: a thread-local, not a Resource (a new resource reorders queries).
+thread_local!(static FROM_SAVE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
+
+/// Runs `f` creating no associated entities when `on`: a replay's pre-window unsaved spawn (a
+/// spawn group's crate) re-rolls its loot, and every associated entity alive at the window start
+/// is already in the window save (vanilla saves them whatever holds the item).
+pub fn from_save<R>(world: &mut World, on: bool, f: impl FnOnce(&mut World) -> R) -> R {
+    let was = FROM_SAVE.replace(on);
+    let r = f(world);
+    FROM_SAVE.set(was);
+    r
+}
+
 /// port: ItemModAssociatedEntity.OnItemCreated → CreateAssociatedEntity — none when the item
 /// already carries instance data; spawned at the origin, its id in `instanceData.subEntity`.
 #[crate::probe::hit]
@@ -26,7 +39,7 @@ pub fn on_item_created(world: &mut World, item: &mut Item) {
     let Some(d) = def(world, item.itemid).filter(|d| d.auto_create) else {
         return;
     };
-    if item.instance_data.is_some() {
+    if item.instance_data.is_some() || FROM_SAVE.get() {
         return;
     }
     let one = Vec3::new(1.0, 1.0, 1.0);
