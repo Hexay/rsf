@@ -203,6 +203,7 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     hooks::group_rpc(&mut p);
     hooks::build(&mut p);
     harmony::vanish_teleport(&mut p.h);
+    harmony::gates_and_query(&mut p.h);
     player::sync(&mut p.h);
     let _ =std::fs::remove_dir_all(Path::new(&root));
 }

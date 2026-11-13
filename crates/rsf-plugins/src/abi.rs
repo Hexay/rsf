@@ -10,7 +10,7 @@ pub use crate::outbox::{EntityWrite, ItemGive, PacketAbi};
 pub use crate::world::{EntityInfo, SkyTime};
 pub use crate::reads::ItemInfo;
 
-pub const ABI_VERSION: u32 = 6;
+pub const ABI_VERSION: u32 = 7;
 
 /// UTF-8, not NUL-terminated; valid for the duration of the call only.
 #[repr(C)]
@@ -63,7 +63,7 @@ pub struct HostApi {
     /// `BasePlayer.SendEntitySnapshot`: the server's snapshot of `net_id` to that player.
     pub send_snapshot: extern "C" fn(user_id: u64, net_id: u64),
     /// The stand-in body of a routed method (`sites::original`).
-    pub original: extern "C" fn(call: *const RouteAbi),
+    pub original: extern "C" fn(call: *mut RouteAbi),
     /// Fills up to `cap` SteamIDs of `group`'s subscribers; returns how many there are.
     pub group_subscribers: extern "C" fn(group: u32, out: *mut u64, cap: usize) -> usize,
     /// A player's entity by SteamID; 1 = found.
@@ -82,9 +82,13 @@ pub struct RouteAbi {
     pub ent: u64,
     pub other: u64,
     pub vec: [f32; 3],
+    pub vec2: [f32; 3],
     pub f: [f32; 2],
     pub i: [i64; 2],
     pub s: [Str; 2],
+    /// A non-void site's result (bool = 0/1): our port's into the stand-in body (`original`),
+    /// the patched method's out of `routed`.
+    pub ret: f64,
 }
 
 /// `HitInfo` of a damage hook. `damage` (`damageTypes.types`, `damage_len` entries) is in/out:
@@ -181,7 +185,7 @@ pub struct ManagedApi {
     /// its default).
     pub entity_hook: Option<unsafe extern "C" fn(hook: u32, args: *mut HookAbi) -> i32>,
     /// Calls the patched stand-in method. 1 = called, 0 = no proxy for it (the port runs itself).
-    pub routed: Option<unsafe extern "C" fn(call: *const RouteAbi) -> i32>,
+    pub routed: Option<unsafe extern "C" fn(call: *mut RouteAbi) -> i32>,
 }
 
 pub type InitFn = unsafe extern "C" fn(*const HostApi, *mut ManagedApi) -> i32;

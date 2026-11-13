@@ -206,13 +206,16 @@ impl PluginHost {
 
     /// The patched stand-in method of `site` (Harmony prefix → our port via `original` → postfix).
     /// None = the host has no proxy for it, so the caller runs its port itself.
-    pub fn routed(&mut self, site: Site, call: &Route) -> Option<Effects> {
+    /// `call.ret` comes back as the patched method's result.
+    pub fn routed(&mut self, site: Site, call: &mut Route) -> Option<Effects> {
+        let ent = call.ent;
         let rc = call.abi(site, |a| {
             // SAFETY: as `frame`; `a` and its strings outlive the call.
-            sites::routing(site, call.ent, || Self::call(self.api.routed, |f| unsafe { f(a) }))
+            sites::routing(site, ent, || Self::call(self.api.routed, |f| unsafe { f(a) }))
         });
         let fx = take_effects();
-        (rc != 0).then_some(fx)
+        // < 0: the managed call threw; the port runs its body itself.
+        (rc > 0).then_some(fx)
     }
 
     fn command(&mut self, f: Option<CallFn>, line: &str, who: &Caller, channel: i32) -> Option<Effects> {

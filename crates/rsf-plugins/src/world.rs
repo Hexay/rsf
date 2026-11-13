@@ -53,8 +53,9 @@ pub trait WorldView {
     fn sky(&mut self) -> Option<SkyTime>;
     /// The SteamIDs of a network group's subscribers.
     fn subscribers(&mut self, group: u32, out: &mut Vec<u64>);
-    /// A routed method's own body (our port), as its patched stand-in reached it.
-    fn original(&mut self, site: crate::sites::Site, call: &crate::sites::Route);
+    /// A routed method's own body (our port), as its patched stand-in reached it; its result
+    /// (`Route::ret`; 0 for void).
+    fn original(&mut self, site: crate::sites::Site, call: &crate::sites::Route) -> f64;
 }
 
 thread_local! {

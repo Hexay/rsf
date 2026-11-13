@@ -10,6 +10,8 @@ vars:
   # Plugin host outputs; a worktree may build its own (STANDIN=out/x/standin PLUGINHOST=out/x/host).
   STANDIN: '{{.STANDIN | default (printf "out/standin/%s" .PROTO_BUILD)}}'
   PLUGINHOST: '{{.PLUGINHOST | default (printf "out/plugins/%s" .PROTO_BUILD)}}'
+  # Plugin sources for modscan / modscan:load; TOP=200 tools/modscan/fetch.sh fills out/modscan/src/oxide-top200.
+  PLUGINS: '{{.PLUGINS | default "out/modscan/src/oxide"}}'
 
 env:
   # net9.0 tools on a box with only a newer runtime (Linux devbox has .NET 10).
@@ -40,13 +42,13 @@ tasks:
       MANAGED: '{{.MANAGED | default (printf "/srv/agents/work/rust-builds/%s/RustDedicated_Data/Managed" .PROTO_BUILD)}}'
     cmds:
       - dotnet build tools/modscan/Modscan.csproj -c Release -nologo -v q
-      - 'dotnet tools/modscan/bin/Release/net9.0/modscan.dll --managed {{.MANAGED}} --oxide out/modscan/ref/oxide --opj out/modscan/ref/Rust.opj --plugins out/modscan/src/oxide --harmony out/modscan/src/harmony --out out/modscan/usage.json --tables out/modscan/tables.md'
+      - 'dotnet tools/modscan/bin/Release/net9.0/modscan.dll --managed {{.MANAGED}} --oxide out/modscan/ref/oxide --opj out/modscan/ref/Rust.opj --plugins {{.PLUGINS}} --harmony out/modscan/src/harmony --out {{.MODSCANOUT | default "out/modscan"}}/usage.json --tables {{.MODSCANOUT | default "out/modscan"}}/tables.md'
 
   modscan:load:
     desc: 'load each out/modscan/src/oxide plugin into the plugin host (task plugins:build first) → out/modscan/load.md + load.json: load count, ranked blocking stand-in members (background: ~5 min)'
     cmds:
       - cargo build -j 4 -p rsf-plugins --bin plugin-load
-      - 'target/debug/plugin-load --host {{.PLUGINHOST}} --plugins out/modscan/src/oxide --out {{.LOADOUT | default "out/modscan"}} {{.CLI_ARGS}}'
+      - 'target/debug/plugin-load --host {{.PLUGINHOST}} --plugins {{.PLUGINS}} --out {{.LOADOUT | default "out/modscan"}} {{.CLI_ARGS}}'
 
   standin:
     desc: 'signatures-only stand-in of the game managed API → out/standin/<build>/Assembly-CSharp.dll + report.txt (dotnet/StandinGen; impls dotnet/Standin/Impl)'

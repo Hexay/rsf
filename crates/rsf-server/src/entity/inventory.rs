@@ -84,9 +84,9 @@ pub fn give_default_items(world: &mut World, player: Entity) {
     for e in held {
         super::kill::kill(world, e);
     }
-    let Some(name) = world.get::<Player>(player).map(|p| p.name.clone()) else {
+    if world.get::<Player>(player).is_none() {
         return;
-    };
+    }
     if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
         for c in &mut inv.containers.0 {
             if !c.items.is_empty() {
@@ -102,7 +102,7 @@ pub fn give_default_items(world: &mut World, player: Entity) {
             continue;
         };
         let mut item = item;
-        item.set_ownership(&name, OWNERSHIP_BORN);
+        crate::item_create::set_ownership_by(world, &mut item, player, OWNERSHIP_BORN);
         let held = item.held_entity;
         let given = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
             world
