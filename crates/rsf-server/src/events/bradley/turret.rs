@@ -8,9 +8,9 @@ use rsf_physics::{Quat, Vec3 as PVec3, v3};
 use super::data::BradleyData;
 use super::{Bradley, time};
 use crate::entity::net_cached::with_query;
-use crate::math::mathf::{clamp, clamp01, min};
+use crate::math::mathf::{clamp, clamp01};
 use crate::math::unity::transform::{self, Local};
-use crate::math::unity::{FORWARD, dot_v, euler, euler_angles, look_rotation, magnitude, normalized_v, rotate};
+use crate::math::unity::{FORWARD, euler, euler_angles, look_rotation, normalized_v, rotate};
 
 /// The dynamic parts, `Bradley::parts` order: (field, transform name).
 const PARTS: [&str; 5] = ["mainTurret", "CannonPitch", "coaxPitch", "topTurretYaw", "topTurretPitch"];
