@@ -45,3 +45,16 @@ ret = true
 [[probe]]
 fn = "Rust.Water5.OceanSimulation.GetHeight"
 ret = true
+
+[[probe]]
+fn = "TimedExplosive.Explode"
+cap = 60
+
+[[probe]]
+fn = "BaseEntity.IsVisible"
+cap = 200
+ret = true
+
+[[probe]]
+fn = "BaseCombatEntity.OnHealthChanged"
+cap = 100

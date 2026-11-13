@@ -50,9 +50,11 @@ fn children(world: &World, e: Entity) -> usize {
 }
 
 /// A rider's fields after its type (ScenarioCargo.Line): local pose, flags, `local`, loot. Riders
-/// are the ship's loot containers (vanilla also lists its NPCPlayers, not ported).
+/// are the ship's loot containers and NPCs.
 pub fn rider(world: &World, c: Entity) -> Option<Vec<String>> {
-    world.get::<crate::loot::LootInventory>(c)?;
+    if world.get::<crate::loot::LootInventory>(c).is_none() && !crate::npc::is(world, c) {
+        return None;
+    }
     let p = world.get::<crate::weapons::world_object::Parented>(c)?;
     world.get::<CargoShip>(p.parent)?;
     let (lp, lq) = (p.local_pos, p.local_rot);
