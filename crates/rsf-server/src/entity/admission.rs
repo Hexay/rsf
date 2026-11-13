@@ -155,7 +155,9 @@ pub fn connected_players_update(world: &mut World) {
         let loading = |world: &World| world.get::<Player>(e).is_some_and(|p| p.has(flags::RECEIVING_SNAPSHOT));
         let was = loading(world);
         super::loading::enter_game_of(world, e);
-        if was && !loading(world) {
+        // A dead joiner enters again after its respawn: rephase only that second, alive entry.
+        let alive = world.get::<Player>(e).is_some_and(|p| p.lifestate == life::ALIVE);
+        if was && !loading(world) && alive {
             rephase_after_enter(world, e);
         }
     }
