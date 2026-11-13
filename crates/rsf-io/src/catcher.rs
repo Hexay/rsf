@@ -27,6 +27,10 @@ pub struct Catcher {
     /// `collectionRates`: base, fog, rain, snow ("Water Catcher Collection Rates", the asset
     /// every ported catcher names: rsf-assets-scan --behaviour WaterCatcherCollectRate).
     pub rates: [f32; 4],
+    /// Oil pumps: `requireOilSwitchActive`, `savedOilProductionWarmUp` (the warm-up itself and
+    /// `currentOilRigMultiplier` are not ported: the multiplier stays 0).
+    pub require_oil_switch_active: bool,
+    pub saved_oil_production_warm_up: f32,
 }
 
 impl Default for Catcher {
@@ -44,7 +48,22 @@ impl Default for Catcher {
             rain_test_size: 1.0,
             lock_inventory: false,
             rates: [0.25, 2.0, 500.0, 0.5],
+            require_oil_switch_active: false,
+            saved_oil_production_warm_up: -1.0,
         }
+    }
+}
+
+/// port: WaterCatcher.Save — an oil pump's `ioEntity.genericFloat1`: the saved warm-up on disk,
+/// else 0 (not warming up without the multiplier).
+pub fn save_generic_float1(c: &Catcher, for_disk: bool) -> Option<f32> {
+    c.require_oil_switch_active.then_some(if for_disk { c.saved_oil_production_warm_up } else { 0.0 })
+}
+
+/// port: WaterCatcher.Load
+pub fn load(c: &mut Catcher, generic_float1: f32, from_disk: bool) {
+    if c.require_oil_switch_active && from_disk {
+        c.saved_oil_production_warm_up = generic_float1;
     }
 }
 

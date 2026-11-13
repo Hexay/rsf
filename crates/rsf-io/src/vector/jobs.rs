@@ -17,7 +17,7 @@ pub type Job = fn(&mut Io, &mut dyn Env, u64) -> Option<Value>;
 pub fn get(f: &str) -> Option<Job> {
     Some(match f {
         "SolarPanel.SunUpdate" => |io, env, id| ToVal::to_val(&solar::sun_update(io, env, id)),
-        "ElectricWaterWheel.PowerUpdate" => |io, _, id| ToVal::to_val(&wheel::power_update(io, id)),
+        "ElectricWaterWheel.PowerUpdate" => |io, env, id| ToVal::to_val(&wheel::power_update(io, env, id)),
         "ElectricWaterWheel.WaterUpdate" => |io, env, id| ToVal::to_val(&wheel::water_update(io, env, id)),
         "WaterCatcher.CollectWater" => |io, env, id| ToVal::to_val(&catcher::collect_water(io, env, id)),
         "ElectricWindmill.WindUpdate" => |io, env, id| ToVal::to_val(&windmill::wind_update(io, env, id)),
@@ -35,6 +35,8 @@ pub struct VectorEnv {
     sun: Option<Sun>,
     visible: std::vec::IntoIter<Option<bool>>,
     counts: std::vec::IntoIter<Option<i32>>,
+    /// The wheel's resolved WaterWheelMountable: `(AnyMounted(), Reserved11)`.
+    mountable: Option<(bool, bool)>,
     pub fluid: FluidAnswers,
 }
 
@@ -59,7 +61,12 @@ impl VectorEnv {
             let held = v.post.nodes.iter().chain(&v.pre.nodes).filter(|n| n.id == v.ent).find_map(|n| n.v.get("detectedPlayers")?.as_i64());
             counts.push(held.map(|x| x as i32));
         }
-        Self { sun, visible: visible.into_iter(), counts: counts.into_iter(), fluid: FluidAnswers::new(v) }
+        let me = v.pre.nodes.iter().find(|n| n.id == v.ent).map(|n| &n.v);
+        let mountable = me.and_then(|m| {
+            let flags = m.get("waterWheelMountable.flags")?.as_i64()?;
+            Some((m.get("waterWheelMountable._mounted").is_some_and(|x| !x.is_null()), flags & 0x8_0000 != 0))
+        });
+        Self { sun, visible: visible.into_iter(), counts: counts.into_iter(), mountable, fluid: FluidAnswers::new(v) }
     }
 }
 
@@ -82,6 +89,10 @@ impl Env for VectorEnv {
 
     fn count_detected_players(&mut self, _id: u64) -> i32 {
         self.counts.next().flatten().unwrap_or_else(|| unported("HBHFSensor.CountDetectedPlayers not recorded"))
+    }
+
+    fn wheel_mountable(&mut self, _id: u64) -> Option<(bool, bool)> {
+        self.mountable
     }
 
     fn climate(&mut self, what: Climate, _pos: [f32; 3]) -> f32 {

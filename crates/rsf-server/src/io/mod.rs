@@ -7,11 +7,13 @@
 pub mod detector;
 pub mod door;
 pub mod fuse;
+pub mod liquid;
 pub mod powergrid;
 pub mod queues;
 pub mod save;
 pub mod spawn;
 pub mod turret;
+mod wheel;
 pub mod wire;
 mod wire_check;
 mod wire_reconnect;
@@ -114,7 +116,9 @@ fn flush(world: &mut World, mut s: IoState) {
             .collect()
     });
     let ents: Vec<Option<Entity>> = sends.iter().map(|(id, _)| s.ents.get(id).copied()).collect();
+    let liquids = liquid::take_dirty(&mut s);
     world.insert_resource(s);
+    liquid::write_back(world, liquids);
     for (e, new) in changed {
         let old = ctx::flags(world, e);
         ctx::set_local(world, e, new & !old, true);
@@ -173,6 +177,8 @@ pub fn frame(world: &mut World) {
         return;
     }
     fuse::poll(world);
+    liquid::poll(world);
+    wheel::link_mountables(world);
     let c = clock(world);
     queues::frame(world, c);
     with_io(world, |_| {});

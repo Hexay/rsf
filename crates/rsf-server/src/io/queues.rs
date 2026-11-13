@@ -43,6 +43,43 @@ impl Env for ServerEnv<'_> {
     fn count_detected_players(&mut self, id: u64) -> i32 {
         super::detector::count_detected_players(self.world, self.ents, id)
     }
+
+    fn wheel_mountable(&mut self, id: u64) -> Option<(bool, bool)> {
+        super::wheel::mountable_state(self.world, id)
+    }
+
+    fn climate(&mut self, what: rsf_io::env::Climate, pos: [f32; 3]) -> f32 {
+        use crate::metabolism::weather;
+        let at = rsf_physics::v3(pos[0], pos[1], pos[2]);
+        match what {
+            rsf_io::env::Climate::Fog => weather::fog(self.world, at),
+            rsf_io::env::Climate::Rain => weather::rain(self.world, at),
+            rsf_io::env::Climate::Snow => weather::snow(self.world, at),
+        }
+    }
+
+    fn is_outside(&mut self, id: u64, offset: [f32; 3], size: f32, distance: f32) -> bool {
+        let Some(tf) = self.ents.get(&id).and_then(|&e| self.world.get::<Transform>(e)) else { return false };
+        test_is_outside(self.world, tf, offset, size, distance)
+    }
+
+    // TODO: WaterResourceLocation's offset (a child transform, not in truth): the pump's origin
+    fn water_at(&mut self, id: u64) -> Option<String> {
+        let p = self.world.get::<Transform>(*self.ents.get(&id)?)?.position;
+        let item = crate::liquid::water::type_at(self.world, rsf_physics::v3(p.x, p.y, p.z))?;
+        Some(self.world.resource::<crate::truth::ItemDefinitions>().get(item)?.shortname.clone())
+    }
+}
+
+/// port: WaterCatcher.TestIsOutside — nothing on its mask straight above the offset point.
+#[crate::probe::hit]
+fn test_is_outside(world: &World, tf: &Transform, offset: [f32; 3], size: f32, distance: f32) -> bool {
+    use rsf_physics::math::unity::{euler, rotate_native};
+    const MASK: i32 = 161_546_513;
+    let o = rotate_native(euler(tf.rotation.x, tf.rotation.y, tf.rotation.z), rsf_physics::v3(offset[0], offset[1], offset[2]));
+    let origin = rsf_physics::v3(tf.position.x + o.x, tf.position.y + o.y, tf.position.z + o.z);
+    let Some(phys) = world.get_resource::<crate::physics::Physics>() else { return true };
+    phys.world.spherecast(origin, rsf_physics::v3(0.0, 1.0, 0.0), size, distance, &rsf_physics::QueryFilter::mask(MASK)).is_none()
 }
 
 /// The world's random draws lent to the graph (RANDSwitch rolls inside `UpdateFromInput`, the
@@ -121,7 +158,6 @@ pub fn host_init(world: &World, e: Entity, kind: &mut Kind) {
             // (manual power and the ease to 0 are exact; flow power is not)
             w.fetched_water_info = true;
             w.is_in_water = false;
-            w.mountable = None;
         }
         Kind::Windmill(w) => {
             if let Some(tf) = world.get::<Transform>(e) {

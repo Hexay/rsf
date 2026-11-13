@@ -35,10 +35,6 @@ fn vectors() {
 }
 
 /// Fails allowed per fn for state not modelled yet (research/io-handover.md § Open).
-fn known_gap(f: &str) -> usize {
-    match f {
-        // TODO: wheel mountable (`wwm`) not wired
-        "ElectricWaterWheel.PowerUpdate" => 1,
-        _ => 0,
-    }
+fn known_gap(_f: &str) -> usize {
+    0
 }

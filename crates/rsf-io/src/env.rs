@@ -26,6 +26,11 @@ pub trait Env {
     /// `HBHFSensor.CountDetectedPlayers`: awake players in its trigger it may count and sees.
     fn count_detected_players(&mut self, id: u64) -> i32;
 
+    /// WaterWheelMountable `id`'s `(AnyMounted(), HasFlag(Reserved11))`; `None`: no such entity.
+    fn wheel_mountable(&mut self, _id: u64) -> Option<(bool, bool)> {
+        None
+    }
+
     /// `Climate.GetFog` / `GetRain` / `GetSnow` at `pos`.
     fn climate(&mut self, _what: Climate, _pos: [f32; 3]) -> f32 {
         0.0

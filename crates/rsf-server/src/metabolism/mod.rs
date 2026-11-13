@@ -17,6 +17,7 @@ pub mod sun;
 pub mod tod;
 mod tod_phase;
 pub mod update;
+pub mod weather;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::PlayerMetabolism as ProtoMetabolism;

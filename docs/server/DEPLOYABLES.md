@@ -58,8 +58,18 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   (`RefreshSprinklerState`, `DoSplash` over `Env::splash_candidates` / `wants_splash` /
   `do_splash`). Fluid outputs pass nothing uphill of their handle (`AllowLiquidPassthrough`,
   threshold 1 m; powered containers disregard gravity). A FluidSplitter is a `Splitter`.
-  Server: catchers spawn as nodes; the LootInventory is not mirrored from `Liquid::item` yet, the
-  server `Env` answers no climate, water or splash targets (research/io-handover.md).
+  Server (`io/liquid.rs`): `Liquid::item` and the `LootInventory` slot 0 are kept equal — graph
+  changes written back after each graph call (a new item takes its uid there), player moves
+  polled per frame into `liquid::set_item`; a restored container seeds the node silently, a fresh
+  one's `startingAmount` item runs `OnItemAddedOrRemoved`. Oil pumps save/load
+  `savedOilProductionWarmUp` (genericFloat1; the warm-up is not ported). The server `Env` answers
+  `Climate.GetFog/GetRain/GetSnow` (`metabolism::weather`: the `weather.*` overrides only, no
+  preset fade), `TestIsOutside` (SphereCast up, mask 161546513) and `water_at` (the pump's
+  origin); splash targets wait for rsf-farm's planter (research/io-handover.md).
+- Water wheel mountable: `waterWheelMountableRef` (= the child's id, linked by `io/wheel.rs`
+  once the child exists; sent as genericEntRef1), `wwm` cached by the getter; the seat
+  (`vehicle/waterwheel.rs`: `PlayerServerInput` drains, toast, `Reserved11`; open-side mount
+  check; dismount clears) answers `Env::wheel_mountable`.
   `Mathf.PerlinNoise` = `rsf_io::perlin` (read from UnityPlayer.so, checked against the native
   icall); it also drives the water wheel's ocean noise. Engine-asking invokes (WindUpdate, the
   sensor's recount) run as host invokes with the env (`tick::run_host_invoke`).

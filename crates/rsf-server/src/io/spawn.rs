@@ -104,6 +104,11 @@ fn load(node: &mut Node, saved: &ProtoIo, proto: &mut ProtoIo) {
             proto.generic_int1 = i1;
             c.target_door = (saved.generic_ent_ref1.0 != 0).then_some(saved.generic_ent_ref1.0);
         }
+        Kind::Liquid(x) => {
+            if let Some(c) = x.catcher.as_mut() {
+                rsf_io::catcher::load(c, f1, true);
+            }
+        }
         _ => {}
     }
 }
@@ -159,6 +164,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     let receiver = matches!(node.kind, Kind::RfReceiver { .. });
     let battery = matches!(node.kind, Kind::Battery(_));
     super::queues::host_init(world, e, &mut node.kind);
+    let liquid = matches!(node.kind, Kind::Liquid(_));
+    let start = super::liquid::seed(world, e, &mut node.kind, world.get::<SavedRecord>(e).is_some());
     let (solar, wheel) = (matches!(node.kind, Kind::Solar(_)), matches!(node.kind, Kind::Wheel(_)));
     let windmill = if let Kind::Windmill(w) = &node.kind { Some(w.cached_height) } else { None };
     let owners = node.outputs.iter().map(|s| s.connected).collect();
@@ -167,7 +174,9 @@ pub fn server_init(world: &mut World, e: Entity) {
     let loading = world.get_resource::<crate::stability::LoadingSave>().is_some();
     super::queues::with_env(world, |io, env| {
         io.nodes.insert(id, node);
-        // TODO: the liquid inventory isn't mirrored into the LootInventory (Item uids)
+        if liquid {
+            super::liquid::server_init(io, id, start);
+        }
         if catcher {
             rsf_io::catcher::server_init(io, env, id);
         }

@@ -60,6 +60,8 @@ pub fn read(kind: &mut Kind, v: &Map<String, Value>) {
                 c.rain_test_position = v.get("rainTestPosition").and_then(floats).unwrap_or(c.rain_test_position);
                 c.rain_test_size = f(v, "rainTestSize").unwrap_or(c.rain_test_size);
                 c.lock_inventory = b(v, "lockInventory").unwrap_or(false);
+                c.require_oil_switch_active = b(v, "requireOilSwitchActive").unwrap_or(false);
+                c.saved_oil_production_warm_up = f(v, "savedOilProductionWarmUp").unwrap_or(-1.0);
             }
         }
         Kind::Sprinkler(s) => {
