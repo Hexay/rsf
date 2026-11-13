@@ -92,7 +92,7 @@ pub(super) fn cui(p: &mut Player) {
     let rpcs: Vec<RpcMessage> = packets(&out, 1)
         .into_iter()
         .filter_map(|pk| match pk {
-            Packet::RpcMessage(r) if r.entity == id => Some(r),
+            Packet::RpcMessage(r) if r.entity == id => Some(*r),
             _ => None,
         })
         .collect();
