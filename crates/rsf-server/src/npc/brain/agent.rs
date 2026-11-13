@@ -20,6 +20,15 @@ pub(super) fn aim_euler(d: V3) -> Vec3 {
     Vec3::new(pitch, yaw, 0.0)
 }
 
+/// The agent component's `OnEnable` at instantiation: `TrySyncWorldPosWithNavPos` moves the body
+/// onto its sampled navmesh point plus `baseOffset`.
+pub(super) fn sync_spawn_pose(world: &mut bevy_ecs::world::World, e: bevy_ecs::entity::Entity, agent: Option<&rsf_ai::agent::Agent>) {
+    let Some(a) = agent.filter(|a| a.p.update_position) else { return };
+    let Some(mut t) = world.get_mut::<Transform>(e) else { return };
+    t.position = Vec3::new(a.position[0], a.position[1], a.position[2]);
+    colliders::move_colliders(world, e);
+}
+
 impl Live<'_> {
     /// `RustNavMeshAgent.TickEnabledComponents`' step for this agent.
     pub fn agent_frame(&mut self) {

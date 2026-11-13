@@ -229,6 +229,23 @@ impl Navigator {
         self.paused = false;
     }
 
+    /// port: BaseNavigator.Pause
+    pub fn pause(&mut self, h: &mut dyn AgentHost) {
+        if self.current != NavType::None {
+            self.stop(h);
+            self.paused = true;
+        }
+    }
+
+    /// port: BaseNavigator.Resume
+    pub fn resume(&mut self, h: &mut dyn AgentHost) {
+        if self.paused {
+            let (dest, fraction) = (self.destination, self.current_speed_fraction);
+            self.set_destination(h, dest, fraction, 0.0, 0.0);
+            self.paused = false;
+        }
+    }
+
     /// port: BaseNavigator.get_Moving
     pub fn moving(&self) -> bool {
         self.current != NavType::None

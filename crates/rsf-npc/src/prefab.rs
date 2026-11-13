@@ -22,6 +22,8 @@ pub struct NpcPrefab {
     /// The Gen2 `RustNavMeshAgent` the navigator drives.
     pub agent: Option<rsf_ai::agent::Params>,
     pub can_be_blinded: bool,
+    /// `BaseAIBrain.AllowedToSleep`.
+    pub allowed_to_sleep: bool,
     pub heal_below: f32,
     pub heal_chance: f32,
     /// `BaseAIBrain.AttackRangeMultiplier` (`EngagementRange`).
@@ -162,6 +164,7 @@ pub fn parse(rec: &Value) -> Option<NpcPrefab> {
         navigator,
         agent: rec.get("agent").filter(|a| a.is_object()).and_then(agent),
         can_be_blinded: flag(b, "CanBeBlinded"),
+        allowed_to_sleep: b.get("AllowedToSleep").and_then(Value::as_bool).unwrap_or(true),
         heal_below: num(b, "HealBelowHealthFraction", 0.5),
         heal_chance: num(b, "HealChance", 0.5),
         attack_range_multiplier: num(b, "AttackRangeMultiplier", 1.0),

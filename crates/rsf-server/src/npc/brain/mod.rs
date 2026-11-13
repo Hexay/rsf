@@ -17,6 +17,7 @@ pub mod overrides;
 mod points;
 mod sense;
 mod shoot;
+mod sleep;
 mod strike;
 mod think;
 mod throw;
@@ -125,6 +126,7 @@ pub fn init(world: &mut World) {
     };
     tracing::info!("npc ai: {} brain prefabs, {} zones, navmesh {}", data.classes.len(), data.zones.len(), nav.is_some());
     let zones = data.zones.iter().enumerate().map(|(i, z)| z.picker(i)).collect();
+    world.insert_resource(sleep::ZoneSleep::new(&data.zones));
     world.insert_resource(NpcAi { data, nav: nav.map(Excl::new), used: Default::default(), zones });
 }
 
@@ -154,13 +156,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
             (Some(nav), Some(p)) => Some(Agent::new(nav.get_mut(), p, home, [q.x, q.y, q.z, q.w])),
             _ => None,
         };
-        // the agent component's OnEnable (TrySyncWorldPosWithNavPos) runs at instantiation
-        if let Some(a) = agent.as_ref().filter(|a| a.p.update_position)
-            && let Some(mut t) = world.get_mut::<Transform>(e)
-        {
-            t.position = crate::math::Vec3::new(a.position[0], a.position[1], a.position[2]);
-            crate::entity::colliders::move_colliders(world, e);
-        }
+        agent::sync_spawn_pose(world, e, agent.as_ref());
         let now = crate::determinism::start::time(world);
         let delay = overrides::tick_start_delay(world, e, class.prefab.movement_tick_start_delay);
         let body = Body {
@@ -185,9 +181,12 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
         let core = Core { owner: id, design: class.design.clone(), think_rate: 0.25, can_be_blinded: class.prefab.can_be_blinded, heal_below_health_fraction: class.prefab.heal_below, heal_chance: class.prefab.heal_chance, ..Default::default() };
         let kind = if class.prefab.ty == "ScarecrowNPC" { Kind::Scarecrow(Brain { core, bodies: Scarecrow::default() }) } else { Kind::Scientist(Brain { core, bodies: Scientist::default() }) };
         let mut brain = NpcBrain { kind, body: Some(Excl::new(body)) };
-        with_host(world, e, ai, &mut brain, |kind, h| match kind {
-            Kind::Scientist(b) => load_design(b, h),
-            Kind::Scarecrow(b) => load_design(b, h),
+        with_host(world, e, ai, &mut brain, |kind, h| {
+            match kind {
+                Kind::Scientist(b) => load_design(b, h),
+                Kind::Scarecrow(b) => load_design(b, h),
+            }
+            sleep::register(kind, h);
         });
         world.entity_mut(e).insert((brain, crate::entity::attack::LockstepAttackClock));
         crate::entity::invoke_handler::invoke_randomized(world, e, TICK_MOVEMENT, delay, 0.1, 0.010_000_001);
@@ -225,6 +224,7 @@ fn with_host<R>(world: &mut World, e: Entity, ai: &mut NpcAi, brain: &mut NpcBra
 pub fn frame(world: &mut World) {
     let Some(mut ai) = world.remove_resource::<NpcAi>() else { return };
     attach(world, &mut ai);
+    sleep::frame(world, &mut ai);
     let human_tick = think::human_queue_frame(world);
     // AIThinkManager's queue order: ascending net id every frame (capture npcw2)
     let mut brains: Vec<(u64, Entity)> =
