@@ -3,14 +3,16 @@
 //! unwired.
 
 mod cctv;
+pub mod cctv_aim;
 mod cctv_rpc;
+pub mod cctv_scenario;
 mod controls;
 pub mod kinetic;
 mod lights;
 mod rf;
 mod turret;
 
-pub use cctv::loaded_zoom;
+pub use cctv::{loaded_zoom, update_rc_access};
 pub use rf::detonator_set_held;
 pub use turret::add_self_authorize;
 
@@ -68,6 +70,7 @@ pub fn handler(key: &str) -> Option<Handler> {
         "PoweredRemoteControlEntity.Server_SetID" => cctv_rpc::server_set_id,
         "PoweredRemoteControlEntity.Server_AdminUpdateIdentifier" => cctv_rpc::admin_update_identifier,
         "PoweredRemoteControlEntity.SERVER_RequestOpenRCPanel" => cctv_rpc::request_open_rc_panel,
+        "CCTV_RC.Server_SetDir" => cctv_aim::server_set_dir,
         "WireTool.RPC_WireStarted" => crate::io::wire::rpc_wire_started,
         "WireTool.RPC_MakeConnection" => crate::io::wire::rpc_make_connection,
         "WireTool.RPC_RequestClear" => crate::io::wire::rpc_request_clear,

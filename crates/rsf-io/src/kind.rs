@@ -47,8 +47,13 @@ pub enum Kind {
     Sprinkler(Box<crate::sprinkler::Sprinkler>),
     /// A class whose logic isn't ported: present as a graph node; any virtual call into it panics
     /// with [`UNPORTED`] (the vector harness skips those vectors).
+    /// CCTV_RC (PoweredRemoteControlEntity): power is the host's RC registry ([`UPDATE_RC_ACCESS`]).
+    Cctv,
     Unported(String),
 }
+
+/// `PoweredRemoteControlEntity.UpdateRCAccess(IsPowered())` after UpdateHasPower: a host request.
+pub const UPDATE_RC_ACCESS: &str = "PoweredRemoteControlEntity.UpdateRCAccess";
 
 /// Panic payload prefix for state the port doesn't model (a call into an `Unported` class, …).
 pub const UNPORTED: &str = "unported: ";
@@ -206,6 +211,7 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "WaterCatcher" => Kind::Liquid(Box::new(crate::liquid::Liquid { catcher: Some(Default::default()), ..Default::default() })),
         "WaterPump" => Kind::Liquid(Box::new(crate::liquid::Liquid { pump: Some(Default::default()), ..Default::default() })),
         "Sprinkler" => Kind::Sprinkler(Default::default()),
+        "CCTV_RC" => Kind::Cctv,
         _ => return None,
     })
 }
@@ -229,6 +235,7 @@ impl Kind {
             | Kind::Wheel(_) => 1,
             Kind::Liquid(x) => x.pump.as_ref().map_or(1, |p| p.power_consumption),
             Kind::Sprinkler(_) => 2,
+            Kind::Cctv => 3,
             Kind::Microphone { power_cost, .. } => *power_cost,
             Kind::AutoTurret(_) => 10,
             Kind::Unported(_) => self.unported(),
