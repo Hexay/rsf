@@ -75,10 +75,21 @@ pub(super) fn pose(a: &Value) -> Option<(Vec3, Quat)> {
     Some((vec3(a.get("position"))?, quat(a.get("rotation"))))
 }
 
-/// Every array field of an `AttackHeli*` dump: its poses (a null entry dropped).
+/// Every array field of a node-pose dump (`AttackHeli*`, `*Nodes`): its prefab-space poses (a
+/// null entry dropped), and as `<field>.local` its local TRS where dumped.
 pub(super) fn named_poses(c: &Value) -> Vec<(String, Vec<(Vec3, Quat)>)> {
+    let local = |a: &Value| Some((vec3(a.get("localPosition"))?, quat(a.get("localRotation"))));
     let fields = c.as_object().into_iter().flatten().filter(|(k, _)| !k.starts_with('$'));
-    fields.filter_map(|(k, a)| Some((k.clone(), a.as_array()?.iter().filter_map(pose).collect()))).collect()
+    let mut out = Vec::new();
+    for (k, a) in fields {
+        let Some(list) = a.as_array() else { continue };
+        out.push((k.clone(), list.iter().filter_map(pose).collect()));
+        let locals: Vec<_> = list.iter().filter_map(local).collect();
+        if !locals.is_empty() {
+            out.push((format!("{k}.local"), locals));
+        }
+    }
+    out
 }
 
 pub fn mount_parts(c: &Value) -> MountParts {

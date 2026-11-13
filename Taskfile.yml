@@ -246,6 +246,10 @@ tasks:
     desc: 'Kayak world check: data/scenarios/kayak.txt on ours vs vanilla''s out/vectors/kayak run (docs/server/VEHICLES.md § World check)'
     cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/kayak/server.log cargo test -q -j 4 -p rsf-server --profile sim --lib vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
+  mlrs:world:
+    desc: 'MLRS world check: data/scenarios/mlrs.txt on ours vs vanilla''s out/vectors/mlrs run (docs/server/VEHICLES.md § MLRS)'
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/mlrs/server.log cargo test -q -j 4 -p rsf-server --profile sim --lib vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+
   horse:world:
     desc: 'Horse world check: data/scenarios/horse.txt on ours vs vanilla''s out/vectors/horse run (docs/server/VEHICLES.md § Horses)'
     cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/horse/server.log cargo test -q -j 4 -p rsf-server --profile sim --lib vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
@@ -323,6 +327,14 @@ tasks:
     cmds:
       - ORACLE=scene MAP=out/m2-{{.PROTO_BUILD}}/proceduralmap.1000.12345.289.map tools/locked.sh vanilla tools/physics-oracle.sh - out/physics/{{.PROTO_BUILD}}/scene.1000.12345.txt
       - ORACLE=scene MAP=out/m2-{{.PROTO_BUILD}}-2000/proceduralmap.2000.2026.289.map tools/locked.sh vanilla tools/physics-oracle.sh - out/physics/{{.PROTO_BUILD}}/scene.2000.2026.txt
+
+  physics:pruner:
+    desc: 'boot vanilla on the m2 save and dump its static pruner tree beside the colliders (OUT=<dir> to stage elsewhere; docs/physics/PHYSICS.md § Pruner order; background)'
+    platforms: [linux]
+    vars: {DIR: '{{.OUT | default (printf "out/physics/%s" .PROTO_BUILD)}}'}
+    cmds:
+      - mkdir -p {{.DIR}}/pruner-scene
+      - RSF_PRUNER_OUT=$(realpath -m {{.DIR}}/pruner.1000.12345.txt) ORACLE=scene SAVE=out/m2-{{.PROTO_BUILD}}/proceduralmap.1000.12345.289.sav MAP=out/m2-{{.PROTO_BUILD}}/proceduralmap.1000.12345.289.map tools/locked.sh vanilla tools/physics-oracle.sh - {{.DIR}}/pruner-scene/scene.txt
 
   physics:bake:
     desc: bake prefab + server-entity colliders for the test map from the install's bundles, plus both worlds' road meshes (physics:scene first)

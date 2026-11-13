@@ -68,8 +68,14 @@ store; `math::unity`).
   f1872; the world check restores that save. Their colliders are compound shapes of the root
   Rigidbody (`entity::colliders::ROOT_BODY`, PHYSICS.md § Semantics).
 - Unity's native `Random` (`onUnitSphere`: wind) uses the platform libm: glibc on Linux captures.
-- Known gaps (2026-11-13; main 1947/2660, guns 166/166, strafe 671/677, flee 482/482; main's
-  first diff: h1 `rot.y`/`rot.w` from dump 124):
+- Known gaps (2026-11-13; main 1947/2660, guns 166/166, strafe 672/672, flee 482/482; main's
+  first diff: h1 `rot.y`/`rot.w` from dump 124; casts walk vanilla's pruner tree,
+  docs/physics/PHYSICS.md § Pruner order):
+  - Main's gibs: 4 of vanilla's 10 sink through the terrain (PhysX convex vs heightfield, no
+    ignore volume) and die at y < −500 before f3808; ours rest on it (588 entries).
+  - Main's h1 rotation: first differs at f5550 (per-frame recapture), where vanilla's rotation
+    leaves a Lerp fixed point and turns x/z to −0, which native `Lerp` + store cannot do from
+    +0: another writer (research/events-handover.md § Next).
   - The harbor_2 pole's `TerrainPushback` capsule sweep is exact since static capsules sit on
     Unity's actor pose (PHYSICS.md § Sphere sweeps, capsules); the guns check is exact.
   - `GetAppropriatePosition`'s terrain sweeps are exact (PHYSICS.md § Native oracle, terrain vs
@@ -77,11 +83,11 @@ store; `math::unity`).
   - h1 from f2401 (per-frame dump 206): the break-orbit `GetAppropriatePosition` returns x
     0x43cfd3aa, vanilla 0x43cfd3a9: the seabed sphere sweep's hit point at (415.65, −49.92,
     −303.38), origin bits equal; main's first diff (dump 48) on is downstream (h1 skims the sea).
-  - Strafe (strafe3 671/677, one cause): the rockets' splash is exact (vanilla's probes: rocket
-    4787 takes the box 300 → 181.8 and kills the bot, as ours). Vanilla's box then dies at depth 0
-    with no explosion (`OnHealthChanged` 181.8 → 0, f700→f701) while the dead bot leaves the dump
-    (limbo group, `BasePlayer` 11490) a frame later than ours; the trigger is not found yet (the
-    bot is not destroyed, so not `UpdateSurroundingsOnDestroy`; the box has no ground under it).
+  - Strafe box (exact): rocket 4787 takes the box 300 → 181.8 and kills the bot; the dead bot
+    (no connection) runs `Invoke(KillMessage, 0)` in LateUpdate (`Invoke::KillMessage`, after the
+    frame's dump), its `DestroyShared` queues `UpdateSurroundingsOnDestroy`, and the next frame's
+    `NotifyNeighbours` runs the box's `GroundWatch`: no ground, `DestroyOnGroundMissing` → `Die`.
+    The event checks load the building data into `Content` for it.
 - Localizing a drift: a scenario `rsf.dumpev` every frame around the first differing dump (e.g.
   `2401-2600/1`), captured and replayed alike, names the first frame and field.
 
@@ -97,7 +103,8 @@ store; `math::unity`).
   its sight; capture line in the file, probes `patrolheli-guns.toml`). Player lines carry health
   bits and lifestate; net ids in targets/gun tokens compare as labels.
 - Strafe / flee world checks (`patrolheli_strafe_matches_vanilla`, `RSF_HELI_STRAFE`, default
-  out/heli/strafe3: per-frame dumps f674–f704, `Explode`/`OnHealthChanged` probes; `patrolheli_flee_matches_vanilla`, `RSF_HELI_FLEE`, out/heli/flee2):
+  out/heli/strafe3: per-frame dumps f674–f704, `Explode`/`OnHealthChanged` probes; `patrolheli_flee_matches_vanilla`, `RSF_HELI_FLEE`, out/heli/flee2;
+  `RSF_WORLD_PRUNER` = a staged pruner dump for every event check):
   data/scenarios/patrolheli-strafe.txt (guns off, a box hides the bot), patrolheli-flee.txt
   (`rsf.hit`: `OnAttacked` from a bot onto a hit bone). Rockets, napalm and boxes are dumped.
   Projectiles step on lockstep's `fixedTime` grid (`body_pins::next_fixed_step`).

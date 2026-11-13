@@ -40,14 +40,12 @@ main check (h2, dump 37) needs it first. Findings from UnityPlayer.so (fix-event
   downward sweep visits them first: all 5 probes in 5 of 6 orders. Near-horizontal casts depend
   on the sibling's centre, which moves with the order (Δx 106–372 m): no global rule.
 
-## Port plan
+## Status (fix-events17)
 
-1. rsf-physics: the b2 tree (insert/remove/rotate/find-sibling, f32) and its sweep/ray traversal.
-2. `World::cast` (world/query.rs) walks one static tree (terrain, map statics, Rigidbody-less entity
-   colliders) calling the narrow phase / heightfield per leaf in visit order, then the dynamic
-   AABB tree for Rigidbody colliders.
-3. Data: a truth-mod dump of the live BVHPruner (`PrunerExt[0].pruner`: nodes at +0x38, root at
-   +0x40; leaf handles → payloads via +0x20/+0x18; payloads → Colliders as `PxShapes.cs` does),
-   baked per world as the base topology; entities insert with the ported insert in spawn order.
-4. Interim: the terrain as one leaf whose turn among the statics follows its dumped ancestors'
-   sibling centres.
+Live read confirmed type 3: the pruner is found from the Sc::Scene by its vtable (GOT 0x222e270
++ 0x10), PrunerExt 0x21b0 past Sc::Scene; payload word 0 = NpShape + 48. Leaf flag = node byte
+0x26 bit 2. Done: the dump (`PxPruner.cs`), the walk (native-exact), leaf matching, `World::cast`
+order (docs/physics/PHYSICS.md § Pruner order). Not done:
+- b2 insert/remove for entities spawned after the dump (`b2tree.py` in the fix-events16
+  scratchpad is a model, unverified); our entity colliders stay in the dynamic set after the tree.
+- A bigmap dump (regress world); the dynamic AABBPruner's order (dynamic ties).

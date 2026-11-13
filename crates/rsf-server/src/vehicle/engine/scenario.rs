@@ -179,8 +179,11 @@ pub fn call(world: &mut World, e: Entity, method: &str, player: Option<Entity>, 
         ("AttemptMount", Some(p)) => {
             let seat = match crate::vehicle::snowmobile::seat(world, e, p) {
                 Some(s) => s,
-                // a DPV is ridden on itself
-                None => super::horse::saddle(world, e).or_else(|| ideal_seat(world, e, p)).or_else(|| (world.get::<super::Engine>(e).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::Dpv) && crate::vehicle::mount::mounted_on(world, e).is_none()).then_some(e)),
+                // a DPV and an MLRS are ridden on themselves
+                None => super::horse::saddle(world, e).or_else(|| ideal_seat(world, e, p)).or_else(|| {
+                    let own = world.get::<super::Engine>(e).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::Dpv) || world.get::<crate::vehicle::mlrs::Mlrs>(e).is_some();
+                    (own && crate::vehicle::mount::mounted_on(world, e).is_none()).then_some(e)
+                }),
             };
             if let Some(s) = seat {
                 let anchor = crate::vehicle::mount::anchor_position(world, s).into();
@@ -190,6 +193,14 @@ pub fn call(world: &mut World, e: Entity, method: &str, player: Option<Entity>, 
         }
         ("RPC_OpenGunnerView" | "RPC_CloseGunnerView", Some(p)) => {
             super::attack::gunner_view(world, e, p, method == "RPC_OpenGunnerView");
+            true
+        }
+        ("AdminFixUp", _) => {
+            crate::vehicle::mlrs::fire::admin_fix_up(world, e);
+            true
+        }
+        ("Fire", Some(p)) if world.get::<crate::vehicle::mlrs::Mlrs>(e).is_some() => {
+            crate::vehicle::mlrs::fire::fire(world, e, p);
             true
         }
         ("LightToggle", Some(p)) => {

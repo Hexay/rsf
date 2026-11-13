@@ -44,8 +44,8 @@ fn global() -> Result<&'static str, String> {
     static G: OnceLock<Result<String, String>> = OnceLock::new();
     G.get_or_init(|| {
         let mut h = blake3::Hasher::new();
-        // the file each entry's replay child runs (run::replay_in), not the parent's image
-        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        // the image each entry's replay child runs (run::replay_in)
+        let exe = super::child::self_exe()?;
         h.update(entry::checksum(&exe)?.as_bytes());
         let mut bakes = Vec::new();
         for root in BAKES {

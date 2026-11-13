@@ -50,11 +50,14 @@ namespace Rsf.Truth
         public void Write(string file, object tree, int count) =>
             WriteText(file, JsonConvert.SerializeObject(tree, Settings) + "\n", count);
 
-        public void WriteText(string file, string text, int count)
+        public void WriteText(string file, string text, int count) =>
+            WriteBytes(file, System.Text.Encoding.UTF8.GetBytes(text), count);
+
+        public void WriteBytes(string file, byte[] bytes, int count)
         {
             var path = Path.Combine(_dir, file);
             var tmp = path + ".tmp";
-            File.WriteAllText(tmp, text);
+            File.WriteAllBytes(tmp, bytes);
             if (File.Exists(path)) File.Delete(path);
             File.Move(tmp, path);
             if (count >= 0) Counts[file] = count;

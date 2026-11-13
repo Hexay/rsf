@@ -1,12 +1,12 @@
 //! `regress run`: every entry (or the named ones) replayed in parallel, one line each.
 
 use std::path::PathBuf;
-use std::process::{Child, Command, ExitStatus, Stdio};
+use std::process::{Command, Stdio};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
-use super::cache;
+use super::{cache, child};
 use super::entry::{self, Entry};
 use super::outcome::{self, Outcome};
 use super::{DEFAULT_JOBS, flag, parse_flags};
@@ -50,8 +50,9 @@ pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outc
     if e.replay.frame_grid || std::env::var_os("RSF_REGRESS_FRAME_GRID").is_some() {
         mods.push_str("+rsf.framegrid 1 ");
     }
-    let exe = std::env::current_exe().map_err(|err| err.to_string())?;
-    let mut cmd = Command::new(exe);
+    let mut cmd = Command::new(child::self_exe()?);
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::arg0(&mut cmd, std::env::current_exe().map_err(|err| err.to_string())?);
     cmd.arg(dir.join("tap.jsonl"))
         .args(["--fast", "--session", "all", "--from-mark", &e.replay.from_mark, "--to-mark", &e.replay.to_mark])
         .arg("--save")
@@ -80,9 +81,9 @@ pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outc
     let log_path = last.with_extension("log");
     let log = std::fs::File::create(&log_path).map_err(|err| format!("{}: {err}", log_path.display()))?;
     let err_log = log.try_clone().map_err(|err| err.to_string())?;
-    let mut child = cmd.stdin(Stdio::null()).stdout(log).stderr(err_log).spawn().map_err(|err| err.to_string())?;
+    let mut child = cmd.stdin(Stdio::null()).stdout(log).stderr(err_log).spawn().map_err(|err| format!("spawn {}: {err}", cmd.get_program().display()))?;
     let limit = Duration::from_secs(TIMEOUT_S.load(Ordering::Relaxed));
-    let Some(status) = wait_bounded(&mut child, limit).map_err(|err| err.to_string())? else {
+    let Some(status) = child::wait_bounded(&mut child, limit, &log_path).map_err(|err| err.to_string())? else {
         return Err(format!("replay timed out after {} s, killed (see {})", limit.as_secs(), log_path.display()));
     };
     match status.code() {
@@ -105,22 +106,6 @@ pub const COVERAGE: &str = "coverage.json";
 
 /// Per-entry replay limit (`--timeout S`): a hung replay must not hold the gate lock.
 pub(super) static TIMEOUT_S: AtomicU64 = AtomicU64::new(600);
-
-/// `None` when `child` was still running at `limit` (it is killed then).
-fn wait_bounded(child: &mut Child, limit: Duration) -> std::io::Result<Option<ExitStatus>> {
-    let end = Instant::now() + limit;
-    loop {
-        if let Some(s) = child.try_wait()? {
-            return Ok(Some(s));
-        }
-        if Instant::now() >= end {
-            _ = child.kill();
-            _ = child.wait();
-            return Ok(None);
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
-}
 
 pub(super) enum Status {
     Pass,

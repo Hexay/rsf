@@ -36,7 +36,8 @@ pub(crate) fn compare(argv: &[String]) -> Result<(), String> {
         return Err(format!("{} probes but {} answers", probes.len(), answers.len()));
     }
     let map = load_map(&required(argv, "--map")?)?;
-    let (world, _) = PhysicsWorld::from_map(&map, &load_library(&required(argv, "--library")?)?)?;
+    let (mut world, _) = PhysicsWorld::from_map(&map, &load_library(&required(argv, "--library")?)?)?;
+    crate::load_tree(argv, &mut world)?;
     let terrain = world.terrain().ok_or("no terrain")?;
     let (mut all, mut layer_ok) = (Tally::default(), 0);
     let (mut h_exact, mut n_exact, mut h_close) = (0, 0, 0);

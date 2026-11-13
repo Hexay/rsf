@@ -26,6 +26,8 @@ pub struct VehOracle<'a> {
     pub(super) food: BTreeMap<u64, [super::rider::Attr; 2]>,
     /// The vehicles the port ran, reported after.
     pub out: BTreeMap<u64, Vehicle>,
+    /// Truth's shore map for `GetCoarse…ToShore` (none: those leaves are unrecorded).
+    pub shore: Option<&'a crate::shore::Shore>,
 }
 
 pub(super) fn unrecorded(f: &str) -> ! {
@@ -36,7 +38,7 @@ impl<'a> VehOracle<'a> {
     pub fn new(v: &'a Vector, probed: &HashSet<String>) -> Self {
         let inv = v.pre.nodes.iter().filter_map(|n| Some((n.id?, n.inv.iter().flatten().cloned().collect()))).collect();
         let rng = v.pre.rng.map(|s| UnityRandom { s: s.map(|x| x as u32) });
-        Self { v, trace: Trace::new(probed), rng, inv, tanks: BTreeMap::new(), used: BTreeSet::new(), food: BTreeMap::new(), out: BTreeMap::new() }
+        Self { v, trace: Trace::new(probed), rng, inv, tanks: BTreeMap::new(), used: BTreeSet::new(), food: BTreeMap::new(), out: BTreeMap::new(), shore: None }
     }
 
     /// The return vanilla recorded for the depth-1 call just entered, when it is `f`: vanilla's

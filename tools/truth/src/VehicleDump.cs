@@ -58,6 +58,12 @@ namespace Rsf.Truth
             if (ent is AttackHelicopterTurret) Poses(ser, go, ent, comps, "AttackHeliTurretNodes", "turretSocket", "turretHorizontal", "turretVertical");
             // AutoTurret.TryAddWeaponToTurret aligns a turret gun by its MuzzleTransform (muzzleYOffset).
             if (ent is BaseProjectile bp && bp.IsUsableByTurret) Poses(ser, go, ent, comps, "TurretMuzzle", "MuzzlePoint");
+            // HotAirBalloon.UpdateIsGrounded / MLRS aim chain / BatteringRam.ScanEntities / Catapult fire / siege explosive.
+            if (ent is HotAirBalloon) Poses(ser, go, ent, comps, "BalloonNodes", "groundSample", "engineHeight", "buoyancyPoint");
+            if (ent is MLRS) Poses(ser, go, ent, comps, "MLRSNodes", "hRotator", "vRotator", "firingPoint");
+            if (ent is BatteringRam) Poses(ser, go, ent, comps, "RamNodes", "damagePoint");
+            if (ent is Catapult) Poses(ser, go, ent, comps, "CatapultNodes", "muzzle");
+            if (ent is DeployableSiegeExplosive) Poses(ser, go, ent, comps, "SiegeExplosiveNodes", "ExplosionSpawnPoint");
             foreach (var h in go.GetComponentsInChildren<TriggerHurtNotChild>(true))
             {
                 var d = ser.Expand(h);
