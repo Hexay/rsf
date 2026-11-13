@@ -8,6 +8,7 @@ pub mod ballista_nodes;
 pub mod base_fields;
 pub mod base_items;
 pub mod blueprints;
+pub mod bones;
 pub mod components;
 pub mod consume;
 pub mod container_io;
