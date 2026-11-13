@@ -25,6 +25,8 @@ const TABLE: &[(&str, &str, f32, f32, f32)] = &[
     ("RadiationSphere", "RadiationSphere.UpdateRadiation", 5.0, 5.0, 0.5),
     ("JunkPileWater", "JunkPileWater.EnqueueNearPlayersCheck", 0.0, 0.75, 0.25),
     ("ItemBasedFlowRestrictor", "ItemBasedFlowRestrictor.TickPassthroughItemDecay", 1.0, 1.0, 0.015),
+    // ServerTick (every frame) stays io::grid's own
+    ("PowergridManager", "PowergridManager.ServerFuseDeteriorationTick", 1.0, 1.0, 0.015),
     ("NPCVendingMachine", "NPCVendingMachine.HourCheck", 1.0, 15.0, 0.1),
     // PostServerLoad; spawn_group::puzzle resets a generator's puzzle
     ("ElectricGenerator", "ElectricGenerator.ForcePuzzleReset", 4.0, -1.0, 0.0),

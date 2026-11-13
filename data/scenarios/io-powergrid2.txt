@@ -1,0 +1,22 @@
+# PowergridManager's reactions (server io/grid_queue.rs, io/grid_decay.rs; docs/server/DEPLOYABLES.md
+# § Powergrid), FRAMES=1200. A fuse with a 2 s lifespan burns out (Item.Drop at the box's front,
+# Client_FuseExpended); simulated fuses take the grid to stage 4, 3, 4: recyclers (a red one needs
+# 4: Reserved11, CurrentReceivedPowergridStage), rentable shops (Reserved12), conditional water
+# catchers (Reserved3). End: the tagged entities saved fresh (vanilla's disk save reuses the cache).
+1 env.time 12
+32 rsf.spawn fb assets/prefabs/io/electric/switches/fusebox/powergrid_fusebox_small.prefab -50 -74
+32 rsf.spawn ap assets/prefabs/io/electric/generators/powergrid_powerline_io.static.prefab -46 -74
+40 rsf.tag rc Recycler
+40 rsf.tag sh RentableShopVendingMachine
+40 rsf.tag wc WaterCatcher
+64 rsf.give fb fuse.highgrade 1
+100 powergrid.fuselifespanseconds 2
+500 powergrid.simulatepowerplantfuses 20
+700 powergrid.simulatepowerplantfuses 10
+900 powergrid.simulatepowerplantfuses 20
+1190 rsf.call fb SendNetworkUpdate
+1190 rsf.call ap SendNetworkUpdate
+1190 rsf.call rc SendNetworkUpdate
+1190 rsf.call sh SendNetworkUpdate
+1190 rsf.call wc SendNetworkUpdate
+1200 rsf.end

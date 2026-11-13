@@ -10,6 +10,8 @@ pub mod door;
 pub mod fuse;
 pub mod grid;
 pub mod grid_decay;
+pub mod grid_queue;
+pub mod grid_spawn;
 pub mod liquid;
 pub mod powergrid;
 pub mod queues;
@@ -203,17 +205,19 @@ pub fn mirror_flags(world: &mut World, e: Entity, flags: i32) {
 /// Per frame (Inbound), in `ServerMgr.Update`: the IO work queues and `IOEntity.ProcessQueue`
 /// (rsf_io::tick::frame).
 pub fn frame(world: &mut World) {
-    grid::frame(world);
-    if world.get_resource::<IoState>().is_none_or(|s| s.io.nodes.is_empty()) {
-        return;
+    let stage_queue = grid::frame(world);
+    if world.get_resource::<IoState>().is_some_and(|s| !s.io.nodes.is_empty()) {
+        fuse::poll(world);
+        liquid::poll(world);
+        biofuel::poll(world);
+        wheel::link_mountables(world);
+        let c = clock(world);
+        queues::frame(world, c);
+        with_io(world, |_| {});
     }
-    fuse::poll(world);
-    liquid::poll(world);
-    biofuel::poll(world);
-    wheel::link_mountables(world);
-    let c = clock(world);
-    queues::frame(world, c);
-    with_io(world, |_| {});
+    if let Some(stage) = stage_queue {
+        grid_queue::run_stage_queue(world, stage);
+    }
 }
 
 /// Per frame, last (`InvokeHandler.LateUpdate`): the IO entities' invokes.
