@@ -32,11 +32,11 @@ fn has_passthrough_item(world: &World, e: Entity) -> bool {
 /// `PassthroughItemId`'s value: slot 0's item when it is a valid one (condition aside).
 fn passthrough_item_id(world: &World, e: Entity) -> i32 {
     let Some(c) = world.get::<LootInventory>(e).map(|c| &c.0) else { return 0 };
-    c.slot(0).map(|i| c.items[i].itemid).filter(|id| c.allowed_items.contains(id)).map_or(0, |id| id as i32)
+    c.slot(0).map(|i| c.items[i].itemid).filter(|id| c.allowed_items.contains(id)).unwrap_or(0)
 }
 
 fn fuse_layout(b: &[u8]) -> Option<Vec<std::ops::Range<usize>>> {
-    (b.len() >= 4).then(|| vec![0..4])
+    (b.len() >= 4).then(|| std::iter::once(0..4).collect())
 }
 
 /// port: ItemBasedFlowRestrictor.RefreshCurrentPassthroughItemId — a fuse box's var is
