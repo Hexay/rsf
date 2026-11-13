@@ -5,7 +5,7 @@ use serde_json::{Map, Value};
 
 use crate::graph::{IoType, Node};
 use crate::kind::{Kind, of_type};
-use crate::vector::fields::{IN_ID, IN_MAIN, IN_ROOT, IN_SLOT, IN_TYPE, OUT_ID, OUT_SLOT, OUT_TYPE, node};
+use crate::vector::fields::{IN_HANDLE, IN_ID, IN_MAIN, IN_ROOT, IN_SLOT, IN_TYPE, OUT_HANDLE, OUT_ID, OUT_SLOT, OUT_TYPE, node};
 use rsf_vectors::format::f32_val;
 
 /// `DoorManipulator.DoorEffect` by value.
@@ -51,6 +51,8 @@ pub fn door_node(id: u64, flags: i32) -> Node {
         last_update_time: 0.0,
         last_update_blocked_frame: 0,
         ensure_outputs_updated: false,
+        pos: [0.0; 3],
+        rot: [0.0, 0.0, 0.0, 1.0],
     }
 }
 
@@ -84,6 +86,22 @@ pub fn node_of_prefab(id: u64, ty: &str, fields: &Map<String, Value>) -> Option<
     m.insert(OUT_ID.into(), col(&outs, &zero));
     m.insert(OUT_SLOT.into(), col(&outs, &zero));
     m.insert(OUT_TYPE.into(), col(&outs, &|s| io_type(&get("type")(s))));
+    let handle = |s: &Value| {
+        let h = get("handlePosition")(s);
+        Value::Array(["x", "y", "z"].iter().map(|k| f32_val(h.get(k).and_then(Value::as_f64).unwrap_or(0.0) as f32)).collect())
+    };
+    m.insert(IN_HANDLE.into(), col(&ins, &handle));
+    m.insert(OUT_HANDLE.into(), col(&outs, &handle));
+    // ItemDefinition fields: truth's "item:<shortname>" → the vectors' shortname paths
+    let short = |v: &Value| v.as_str().and_then(|s| s.strip_prefix("item:")).map(|s| Value::from(s.to_string()));
+    if let Some(items) = fields.get("ValidItems").and_then(Value::as_array) {
+        m.insert("ValidItems.*.shortname".into(), Value::Array(items.iter().filter_map(short).collect()));
+    }
+    for k in ["defaultLiquid", "itemToCreate"] {
+        if let Some(s) = fields.get(k).and_then(short) {
+            m.insert(format!("{k}.shortname"), s);
+        }
+    }
     // a fresh entity: no `lastPassthroughEnergy` yet (vanilla's field initializer)
     m.remove("lastPassthroughEnergy");
     node(id, ty, kind, &m).ok()

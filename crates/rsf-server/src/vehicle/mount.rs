@@ -173,6 +173,9 @@ pub fn anchor_rotation(world: &World, seat: Entity) -> rsf_physics::Quat {
 /// `HasValidDismountPosition`, the seat's clipping and the anchor distance: the pin decides.
 #[crate::probe::hit]
 fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
+    if !super::waterwheel::attempt_mount(world, player, seat) {
+        return;
+    }
     if mounted_on(world, seat).is_some() || world.get::<Player>(player).is_none() {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: seat taken");
         return;

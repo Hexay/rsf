@@ -1,0 +1,235 @@
+//! LiquidContainer (water barrels, catchers, pumps): the one-slot liquid inventory, the drain onto
+//! fluid consumers (`UpdateDrainAmount` / `DeductFuel`) and the energy it reports. Pushing into
+//! other containers: `liquid_push`. The host mirrors [`Liquid::item`] into its ItemContainer
+//! whenever [`Liquid::dirty`] is set, and reports player moves through [`set_item`].
+
+use crate::base;
+use crate::graph::{Io, ON, Send};
+use crate::kind::Kind;
+use crate::trace::{flag, traced};
+use crate::virt;
+
+/// `inventory.itemList[0]`: a liquid by shortname.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Item {
+    pub short: String,
+    pub amount: i32,
+    /// `Item.Remove()` queued (ItemManager removes it, and calls `OnItemAddedOrRemoved`, later).
+    pub removing: bool,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Liquid {
+    pub item: Option<Item>,
+    /// `inventory.maxStackSize` (liquids stack to it: their `stackable` is int.MaxValue).
+    pub max_stack: i32,
+    /// `ValidItems` shortnames (empty: any liquid).
+    pub valid_items: Vec<String>,
+    pub default_liquid: Option<String>,
+    pub starting_amount: i32,
+    pub autofill_outputs: bool,
+    pub autofill_tick_rate: f32,
+    pub autofill_tick_amount: i32,
+    pub max_output_flow: i32,
+    pub current_drain_amount: i32,
+    /// `connectedList` / `pushTargets` (HashSets never removed from but cleared: insertion order).
+    pub connected_list: Vec<u64>,
+    pub push_targets: Vec<u64>,
+    /// `TimeUntil waterTransferStartTime` / `lastOutputDrainUpdate` (realtime).
+    pub water_transfer_start_time: f32,
+    pub last_output_drain_update: f32,
+    pub pump: Option<crate::pump::Pump>,
+    pub catcher: Option<crate::catcher::Catcher>,
+    /// The inventory changed since the host last mirrored it.
+    pub dirty: bool,
+}
+
+impl Default for Liquid {
+    fn default() -> Self {
+        Self {
+            item: None,
+            max_stack: 0,
+            valid_items: Vec::new(),
+            default_liquid: None,
+            starting_amount: 0,
+            autofill_outputs: false,
+            autofill_tick_rate: 2.0,
+            autofill_tick_amount: 2,
+            max_output_flow: 6,
+            current_drain_amount: 0,
+            connected_list: Vec::new(),
+            push_targets: Vec::new(),
+            water_transfer_start_time: 0.0,
+            last_output_drain_update: 0.0,
+            pump: None,
+            catcher: None,
+            dirty: false,
+        }
+    }
+}
+
+pub const UPDATE_DRAIN_AMOUNT: &str = "UpdateDrainAmount";
+pub const UPDATE_PUSH_TARGETS: &str = "UpdatePushLiquidTargets";
+pub const PUSH_LIQUID: &str = "PushLiquidThroughOutputs";
+pub const DEDUCT_FUEL: &str = "DeductFuel";
+
+pub fn l(io: &Io, id: u64) -> &Liquid {
+    match &io.n(id).kind {
+        Kind::Liquid(x) => x,
+        k => panic!("{id} is not a LiquidContainer: {k:?}"),
+    }
+}
+
+pub fn lm(io: &mut Io, id: u64) -> &mut Liquid {
+    match &mut io.m(id).kind {
+        Kind::Liquid(x) => x,
+        k => panic!("{id} is not a LiquidContainer: {k:?}"),
+    }
+}
+
+pub fn is_liquid(io: &Io, id: u64) -> bool {
+    matches!(io.n(id).kind, Kind::Liquid(_))
+}
+
+/// `GetLiquidCount()`.
+pub fn count(io: &Io, id: u64) -> i32 {
+    l(io, id).item.as_ref().map_or(0, |i| i.amount)
+}
+
+/// `ItemContainer.CanAcceptItem(null, item, 0)` for a liquid (`allowedContents` = Liquid on
+/// every ported container; `ValidItems` through LiquidContainer's `canAcceptItem`).
+pub fn accepts(io: &Io, id: u64, short: &str) -> bool {
+    let v = &l(io, id).valid_items;
+    v.is_empty() || v.iter().any(|s| s == short)
+}
+
+/// `inventory.AddItem(def, amount)` (LimitStack.Existing, one slot): onto a stack of the same
+/// liquid up to `maxStackSize`, else a new item when the slot is free (`OnItemAddedOrRemoved`).
+pub fn add_item(io: &mut Io, id: u64, short: &str, amount: i32) {
+    if amount == 0 {
+        return;
+    }
+    let x = lm(io, id);
+    x.dirty = true;
+    match x.item.as_mut() {
+        Some(i) if i.short == short => {
+            if i.amount < x.max_stack {
+                i.amount = (i.amount + amount).min(x.max_stack);
+            }
+        }
+        Some(_) => {}
+        None => {
+            x.item = Some(Item { short: short.to_string(), amount, removing: false });
+            on_item_added_or_removed(io, id, true);
+        }
+    }
+}
+
+/// The host's inventory changed under a player (looting, drinking, a jug): `item` is the new
+/// slot 0; `OnItemAddedOrRemoved` when it appeared or went.
+pub fn set_item(io: &mut Io, id: u64, item: Option<(String, i32)>) {
+    let x = lm(io, id);
+    let had = x.item.is_some();
+    x.item = item.map(|(short, amount)| Item { short, amount, removing: false });
+    let has = x.item.is_some();
+    if had != has {
+        on_item_added_or_removed(io, id, has);
+    }
+}
+
+/// `ItemManager.DoRemoves` for queued `Item.Remove()`s (call once per frame).
+pub fn do_removes(io: &mut Io) {
+    let ids: Vec<u64> = io.nodes.iter().filter(|(_, n)| matches!(&n.kind, Kind::Liquid(x) if x.item.as_ref().is_some_and(|i| i.removing))).map(|(&id, _)| id).collect();
+    for id in ids {
+        lm(io, id).item = None;
+        lm(io, id).dirty = true;
+        on_item_added_or_removed(io, id, false);
+    }
+}
+
+/// `Item.Remove()`.
+pub fn remove_item(io: &mut Io, id: u64) {
+    if let Some(i) = lm(io, id).item.as_mut() {
+        i.removing = true;
+    }
+}
+
+/// port: LiquidContainer.OnItemAddedOrRemoved
+pub fn on_item_added_or_removed(io: &mut Io, id: u64, added: bool) {
+    traced(io, "LiquidContainer.OnItemAddedOrRemoved", Some(id), || vec![("added", flag(added))], |io| {
+        update_on_flag(io, id);
+        base::mark_dirty_force_update_outputs(io, id);
+        io.invoke_in(id, UPDATE_DRAIN_AMOUNT, 0.1);
+        for c in l(io, id).connected_list.clone() {
+            if io.nodes.get(&c).is_some_and(|n| !n.destroyed) {
+                base::send_changed_to_root(io, c, true);
+            }
+        }
+        if l(io, id).item.is_some() && l(io, id).autofill_outputs {
+            io.invoke_in(id, UPDATE_PUSH_TARGETS, 0.1);
+        }
+        if added {
+            let t = io.clock.time;
+            lm(io, id).water_transfer_start_time = t + 10.0;
+        }
+    })
+}
+
+/// port: LiquidContainer.UpdateOnFlag — On while slot 0 holds liquid.
+pub fn update_on_flag(io: &mut Io, id: u64) {
+    let on = l(io, id).item.as_ref().is_some_and(|i| i.amount > 0);
+    io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(ON, on));
+}
+
+/// port: LiquidContainer.GetCurrentEnergy
+pub fn get_current_energy(io: &mut Io, id: u64) -> i32 {
+    traced(io, "LiquidContainer.GetCurrentEnergy", Some(id), Vec::new, |io| base::clamp(count(io, id), 0, l(io, id).max_output_flow))
+}
+
+/// port: LiquidContainer.CalculateCurrentEnergy
+pub fn calculate_current_energy(io: &mut Io, id: u64, amount: i32, slot: i32) -> i32 {
+    let args = || vec![("inputAmount", crate::trace::int(amount)), ("inputSlot", crate::trace::int(slot))];
+    traced(io, "LiquidContainer.CalculateCurrentEnergy", Some(id), args, |io| {
+        if l(io, id).item.is_none() { base::calculate_current_energy(io, id, amount, slot) } else { virt::get_current_energy(io, id) }
+    })
+}
+
+/// port: LiquidContainer.UpdateOutputs — the base pass, then (at most every 0.2 s real time) the
+/// drains are dropped and recounted 0.1 s later.
+pub fn update_outputs(io: &mut Io, id: u64) {
+    traced(io, "LiquidContainer.UpdateOutputs", Some(id), Vec::new, |io| {
+        base::update_outputs(io, id);
+        let rt = io.clock.realtime;
+        if rt - l(io, id).last_output_drain_update >= 0.2 {
+            lm(io, id).last_output_drain_update = rt;
+            clear_drains(io, id);
+            io.invoke_in(id, UPDATE_DRAIN_AMOUNT, 0.1);
+        }
+    })
+}
+
+/// port: LiquidContainer.OnCircuitChanged (+ RefreshDrainsAndPushTargets)
+pub fn on_circuit_changed(io: &mut Io, id: u64, force: bool) {
+    traced(io, "LiquidContainer.OnCircuitChanged", Some(id), || vec![("forceUpdate", flag(force))], |io| {
+        base::on_circuit_changed(io, id, force);
+        refresh_drains_and_push_targets(io, id);
+    })
+}
+
+/// port: LiquidContainer.RefreshDrainsAndPushTargets (also `OnOutputDisconnected`'s)
+pub fn refresh_drains_and_push_targets(io: &mut Io, id: u64) {
+    clear_drains(io, id);
+    io.invoke_in(id, UPDATE_DRAIN_AMOUNT, 0.1);
+    if l(io, id).autofill_outputs && l(io, id).item.is_some() {
+        io.invoke_in(id, UPDATE_PUSH_TARGETS, 0.1);
+    }
+}
+
+/// port: LiquidContainer.ClearDrains
+fn clear_drains(io: &mut Io, id: u64) {
+    for c in std::mem::take(&mut lm(io, id).connected_list) {
+        if io.nodes.get(&c).is_some_and(|n| !n.destroyed) {
+            virt::set_fuel_type(io, c, None, None);
+        }
+    }
+}

@@ -32,6 +32,8 @@ pub fn update_outputs(io: &mut Io, id: u64) {
     match kind(io, id) {
         Kind::Generator(_) => switches::generator_update_outputs(io, id),
         Kind::FlipFlop(_) => logic::ff_update_outputs(io, id),
+        Kind::Liquid(x) if x.pump.is_some() => crate::pump::update_outputs(io, id),
+        Kind::Liquid(_) => crate::liquid::update_outputs(io, id),
         _ => base::update_outputs(io, id),
     }
 }
@@ -45,6 +47,14 @@ pub fn update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
         Kind::FlipFlop(_) | Kind::Counter(_) => logic::update_has_power_slot0(io, id, amount, slot),
         Kind::Rand(_) => gates::update_has_power(io, id, amount, slot),
         Kind::Hbhf(_) => crate::detector::update_has_power(io, id, amount, slot),
+        Kind::Sprinkler(_) => crate::sprinkler::update_has_power(io, id, amount, slot),
+        Kind::Liquid(x) if x.pump.is_some() => {
+            let old = io.n(id).flags;
+            base::update_has_power(io, id, amount, slot);
+            if io.n(id).flags != old {
+                on_flags_changed(io, id, old);
+            }
+        }
         _ => base::update_has_power(io, id, amount, slot),
     }
 }
@@ -96,6 +106,7 @@ pub fn get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {
         Kind::Rand(_) => logic::rand_get_passthrough_amount(io, id, slot),
         Kind::Windmill(_) => crate::windmill::get_passthrough_amount(io, id, slot),
         Kind::Hbhf(_) => crate::detector::get_passthrough_amount(io, id, slot),
+        Kind::Liquid(x) if x.pump.is_some() => crate::pump::get_passthrough_amount(io, id, slot),
         _ => base::get_passthrough_amount(io, id, slot),
     }
 }
@@ -105,6 +116,7 @@ pub fn get_current_energy(io: &mut Io, id: u64) -> i32 {
         Kind::Battery(_) => battery::get_current_energy(io, id),
         Kind::Generator(_) => switches::generator_get_current_energy(io, id),
         Kind::PowergridAccess { .. } => monument::access_get_current_energy(io, id),
+        Kind::Liquid(_) => crate::liquid::get_current_energy(io, id),
         _ => base::get_current_energy(io, id),
     }
 }
@@ -115,6 +127,8 @@ pub fn calculate_current_energy(io: &mut Io, id: u64, amount: i32, slot: i32) ->
         Kind::Switch => switches::switch_calculate_current_energy(io, id, amount, slot),
         Kind::PowergridAccess { .. } => monument::access_calculate_current_energy(io, id, amount, slot),
         Kind::Microphone { .. } => monument::mic_calculate_current_energy(io, id, amount, slot),
+        Kind::Liquid(_) => crate::liquid::calculate_current_energy(io, id, amount, slot),
+        Kind::Sprinkler(_) => crate::sprinkler::calculate_current_energy(io, id, amount, slot),
         _ => base::calculate_current_energy(io, id, amount, slot),
     }
 }
@@ -123,6 +137,7 @@ pub fn desired_power(io: &mut Io, id: u64, input: i32) -> i32 {
     match kind(io, id) {
         Kind::Battery(_) => battery::desired_power(io, id, input),
         Kind::Microphone { .. } => monument::mic_desired_power(io, id, input),
+        Kind::Sprinkler(_) => crate::sprinkler::desired_power(io, id, input),
         _ => base::desired_power(io, id, input),
     }
 }
@@ -172,7 +187,24 @@ pub fn on_circuit_changed(io: &mut Io, id: u64, force: bool) {
     match kind(io, id) {
         Kind::Battery(_) => battery::on_circuit_changed(io, id, force),
         Kind::Splitter => dividers::splitter_on_circuit_changed(io, id, force),
+        Kind::Liquid(_) => crate::liquid::on_circuit_changed(io, id, force),
         _ => base::on_circuit_changed(io, id, force),
+    }
+}
+
+/// `OnFlagsChanged(old, next)` of the classes whose override the graph models.
+pub fn on_flags_changed(io: &mut Io, id: u64, old: i32) {
+    if let Kind::Liquid(x) = &io.n(id).kind
+        && x.pump.is_some()
+    {
+        crate::pump::on_flags_changed(io, id, old);
+    }
+}
+
+/// `SetFuelType(def, source)`: empty in the base.
+pub fn set_fuel_type(io: &mut Io, id: u64, def: Option<&str>, source: Option<u64>) {
+    if let Kind::Sprinkler(_) = kind(io, id) {
+        crate::sprinkler::set_fuel_type(io, id, def, source);
     }
 }
 
