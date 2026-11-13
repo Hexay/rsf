@@ -121,6 +121,7 @@ mod users_cfg;
 mod vanilla;
 mod vanilla_world;
 mod visibility;
+mod voice;
 mod weapons;
 mod weapons_fixture;
 mod wound_pins;

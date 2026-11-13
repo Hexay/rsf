@@ -7,7 +7,9 @@
 use bevy_ecs::prelude::*;
 use rsf_plugins::{Args, Hook, HookItem, subscribed};
 
-use super::hooks::{call, call_out};
+use super::hooks::{call, call_out, take_container_sets};
+use crate::item::ItemContainer;
+use crate::loot::LootInventory;
 
 /// A craft task as the hooks see it.
 pub struct Task {
@@ -55,9 +57,32 @@ pub fn item_action(world: &mut World, player: Entity, uid: u64, action: &str) ->
     subscribed(Hook::OnItemAction) && call(world, Hook::OnItemAction, player, None, Args { value: uid, text: action, ..Args::default() })
 }
 
-/// OnLootSpawn(container) — LootContainer.SpawnLoot before the refill: non-null skips it.
+/// OnLootSpawn(container) — LootContainer.SpawnLoot before the refill: non-null skips it. The
+/// plugin's own fill of `inventory` lands before the refill goes on, as in vanilla.
 pub fn loot_spawn(world: &mut World, container: Entity) -> bool {
-    subscribed(Hook::OnLootSpawn) && call(world, Hook::OnLootSpawn, container, None, Args::default())
+    if !subscribed(Hook::OnLootSpawn) {
+        return false;
+    }
+    let Some(LootInventory(mut c)) = world.get::<LootInventory>(container).cloned() else { return false };
+    let skip = loot_spawn_init(world, container, &mut c);
+    world.entity_mut(container).insert(LootInventory(c));
+    skip
+}
+
+/// OnLootSpawn at ServerInit's fill, before `c` is the entity's: it is there for the call, so the
+/// plugin's `inventory` reads it; its edits apply to `c` at once.
+pub fn loot_spawn_init(world: &mut World, container: Entity, c: &mut ItemContainer) -> bool {
+    if !subscribed(Hook::OnLootSpawn) {
+        return false;
+    }
+    world.entity_mut(container).insert(LootInventory(c.clone()));
+    let skip = call(world, Hook::OnLootSpawn, container, None, Args::default());
+    world.entity_mut(container).remove::<LootInventory>();
+    let net_id = world.get::<crate::entity::Networkable>(container).map_or(0, |n| n.id.0);
+    for set in take_container_sets(world, net_id) {
+        super::writes::apply_set(world, c, &set);
+    }
+    skip
 }
 
 /// CanCraft(crafter, blueprint, amount, free) — start of ItemCrafter.CanCraft: a `bool` is the answer.

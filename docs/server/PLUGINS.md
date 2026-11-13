@@ -25,7 +25,7 @@ and next steps: `research/plugins-handover.md`.
 
 | part | where |
 |---|---|
-| hostfxr boot, C ABI (`ABI_VERSION` 11), hook bitset, large sigaltstack per calling thread | `crates/rsf-plugins` (`hostfxr.rs`, `abi.rs`, `hooks.rs`, `altstack.rs`, `lib.rs`) |
+| hostfxr boot, C ABI (`ABI_VERSION` 12), hook bitset, large sigaltstack per calling thread | `crates/rsf-plugins` (`hostfxr.rs`, `abi.rs`, `hooks.rs`, `altstack.rs`, `lib.rs`) |
 | server glue: boot on the first step, frame, entry points, effects | `crates/rsf-server/src/plugins/` |
 | managed driver: Oxide boot and frame, console and chat dispatch, player proxies, load report | `dotnet/RsfHost` (`Driver`, `Commands`, `Players`, `Entities`, `EntityHooks`, `Routing`, `Prefabs`, `WorldSync`, `TruthData`, `Monuments`, `LoadReport`) |
 
@@ -153,8 +153,14 @@ Proxies (`dotnet/Standin/Impl` + `dotnet/RsfHost`):
   go out as `EntityWrite`s and apply through `plugins/writes.rs` (players: `BasePlayer.Teleport`;
   flags: `SetFlag` per bit; health: the clamped setter; metabolism values: `WRITE_METABOLISM`, which
   marks it dirty). `BasePlayer.GiveItem` and `PlayerInventory.GiveItem` queue `ItemGive`s
-  (`give_split`, `note.inv`). Other field writes (item fields, PersistantPlayerInfo, skins) stay
-  in the proxy.
+  (`give_split`, `note.inv`). Other field writes (player item fields, PersistantPlayerInfo, skins)
+  stay in the proxy.
+- Storage containers (`RsfHost/ContainerSync.cs`, `Standin/Impl/Containers.cs`): the
+  `StorageContainer.inventory` getter mirrors the server's `LootInventory` (`HostApi.container`)
+  once per managed call, kept as is while it matches. After the call a changed container (items,
+  amounts, skins, slots, capacity) goes back whole (`set_container` → `plugins/writes.rs
+  apply_set`: same uid and item = kept, others removed, new ones get server uids). Items with
+  `Item.Remove` pending (position -1) count as gone. OnLootSpawn applies its edits at once.
 
 Network and CUI (`RsfHost/NetServer.cs`, `plugins/net.rs`):
 - The stand-in's `Network.Net.sv` is `NetServer`: vanilla's own NetWrite/ClientRPC bodies build
@@ -237,7 +243,9 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
   postfix. `tests/plugins/player.rs` checks the metabolism and inventory sync, a metabolism
   write-back, OnPlayerHealthChange, CanLootPlayer's bool and an OnPlayerDeath cancel.
   `tests/plugins/teams.rs`: OnTeamCreated with FindPlayersTeam, an OnTeamLeave cancel, the disband
-  pair, CanMoveItem refusing a player's and a loot item's move. `tests/plugins/world.rs`:
+  pair, CanMoveItem refusing a player's and a loot item's move. `tests/plugins/loot.rs`: a
+  BetterLoot-style OnLootSpawn fill at spawn and refresh, a LootMultiplier-style edit after it.
+  `tests/plugins/world.rs`:
   `Physics.Raycast`/`OverlapSphere`/`PhysicsScene` against the server's ray, `NavMesh` without a
   navmesh, `serverEntities` Find/enumeration, `CreateEntity`+`Spawn`, both outbound HTTP paths
   failing locally, and the sample HarmonyMod (`dotnet/HarmonyModSample`, built by
@@ -256,7 +264,7 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
   into `out/modscan/src/oxide-top200`), then `task modscan:load PLUGINS=out/modscan/src/oxide-top200`.
   Loading one plugin at a time fails plugins that depend on another (ImageLibrary, ZoneManager,
   Clans), and a first-run "configuration file is corrupt" notice counts as degraded.
-  Last top-200 run (fix-plugins10, ABI 10): 156 load, ok 149; no degraded plugin is a stand-in
+  Last top-200 run (fix-plugins11, ABI 11; not rerun on 12): 156 load, ok 149; no degraded plugin is a stand-in
   gap (open gaps by corpus rank: `research/plugins-handover.md`).
 - Some plugins also fail against vanilla 26139947, because they were written for older builds:
   - `SetFlag` on entities;
