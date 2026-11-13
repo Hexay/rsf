@@ -1,7 +1,7 @@
 # Oxide plugin host: handover (2026-11-13, fix-plugins15)
 
-Branch `fix-plugins15` (from fix-plugins14), worktree `/srv/agents/work/rf-plugins5`. Not yet
-merged with master (fix-plugins14 had not landed there): merge origin/master once it has.
+Branch `fix-plugins15` (fix-plugins14 + origin/master 6497b0f8), worktree
+`/srv/agents/work/rf-plugins5`.
 ABI stays **12**. Stand-in unchanged (out/plugins13/standin). RsfHost changed (`ItemHooks.cs`,
 `EntityHooks.cs`): the shared `out/plugins/26139947` needs `task plugins:build` after the merge.
 Branch host: `out/plugins15/host`; tests: `out/plugins15/t.sh`; gate with
