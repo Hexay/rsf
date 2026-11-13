@@ -1,0 +1,148 @@
+//! Vanilla's Bradley hull poses (probe.jsonl): `BradleyAPC.FixedUpdate` records (transform and
+//! velocity as PhysX left them before the step) and `BradleyAPC.LateUpdate` records (the frame's
+//! interpolated transform: the body interpolates). The n-th Bradley ours spawns takes the n-th
+//! recorded body; its k-th fixed step reads FixedUpdate record k and leaves record k+1 (the step's
+//! physics); frame k after the spawn frame reads LateUpdate record k before `Update` (Unity
+//! applies interpolation then, so `Update` and `LateUpdate` both see it).
+
+use std::io::BufRead;
+
+use bevy_ecs::prelude::*;
+use rsf_physics::{Quat, Vec3 as PVec3, quat, v3};
+
+use super::Bradley;
+
+const FIXED: &str = "BradleyAPC.FixedUpdate";
+const LATE: &str = "BradleyAPC.LateUpdate";
+
+#[derive(Debug, Clone, Copy)]
+pub struct Pose {
+    pub pos: PVec3,
+    pub rot: Quat,
+    pub vel: PVec3,
+}
+
+#[derive(Debug, Default)]
+struct Body {
+    ent: u64,
+    fixed: Vec<Pose>,
+    late: Vec<Pose>,
+}
+
+#[derive(Resource, Debug, Default)]
+pub struct BradleyPins {
+    bodies: Vec<Body>,
+    assigned: usize,
+}
+
+#[derive(Component, Debug, Clone, Copy)]
+struct Cursor {
+    body: usize,
+    fixed: usize,
+    late: usize,
+}
+
+fn bits(v: &serde_json::Value) -> Option<f32> {
+    u32::from_str_radix(v.as_str()?.trim_start_matches("0x"), 16).ok().map(f32::from_bits)
+}
+
+fn arr<const N: usize>(v: &serde_json::Value) -> Option<[f32; N]> {
+    let a = v.as_array()?;
+    let mut out = [0.0; N];
+    for (i, x) in out.iter_mut().enumerate() {
+        *x = bits(a.get(i)?)?;
+    }
+    Some(out)
+}
+
+impl BradleyPins {
+    /// The run's records, streamed (none: `None`).
+    pub fn load(probe_jsonl: &std::path::Path) -> Option<Self> {
+        let file = std::fs::File::open(probe_jsonl).ok()?;
+        let mut bodies: Vec<Body> = Vec::new();
+        for line in std::io::BufReader::new(file).lines().map_while(Result::ok).filter(|l| l.contains(FIXED) || l.contains(LATE)) {
+            let Ok(r) = serde_json::from_str::<serde_json::Value>(&line) else { continue };
+            let (Some(ent), v) = (r["ent"].as_u64(), &r["v"]) else { continue };
+            let (Some(p), Some(q)) = (arr::<3>(&v["this.transform.position"]), arr::<4>(&v["this.transform.rotation"])) else { continue };
+            let vel = arr::<3>(&v["this.myRigidBody.linearVelocity"]).map_or(PVec3::ZERO, |l| v3(l[0], l[1], l[2]));
+            let pose = Pose { pos: v3(p[0], p[1], p[2]), rot: quat(q[0], q[1], q[2], q[3]), vel };
+            let i = match bodies.iter().position(|b| b.ent == ent) {
+                Some(i) => i,
+                None => {
+                    bodies.push(Body { ent, ..Default::default() });
+                    bodies.len() - 1
+                }
+            };
+            if r["fn"] == FIXED { bodies[i].fixed.push(pose) } else { bodies[i].late.push(pose) }
+        }
+        (!bodies.is_empty()).then_some(BradleyPins { bodies, assigned: 0 })
+    }
+}
+
+fn cursor(world: &mut World, e: Entity) -> Option<Cursor> {
+    if let Some(c) = world.get::<Cursor>(e).copied() {
+        return Some(c);
+    }
+    let mut pins = world.get_resource_mut::<BradleyPins>()?;
+    // LateUpdate record 0 is the spawn frame's (the spawn pose itself)
+    let c = Cursor { body: pins.assigned, fixed: 0, late: 1 };
+    pins.assigned += 1;
+    world.entity_mut(e).insert(c);
+    Some(c)
+}
+
+fn pose(world: &World, c: Cursor, fixed: bool, k: usize) -> Option<Pose> {
+    let b = world.get_resource::<BradleyPins>()?.bodies.get(c.body)?;
+    if fixed { b.fixed.get(k) } else { b.late.get(k) }.copied()
+}
+
+fn set(b: &mut Bradley, p: &Pose, vel: bool) {
+    b.pos = p.pos;
+    b.rot = p.rot;
+    if vel {
+        b.vel = p.vel;
+    }
+}
+
+/// The step's pose from the pins; false when nothing pins this Bradley.
+pub fn take(world: &mut World, e: Entity, b: &mut Bradley) -> bool {
+    let Some(c) = cursor(world, e) else { return false };
+    let Some(p) = pose(world, c, true, c.fixed) else { return false };
+    set(b, &p, true);
+    true
+}
+
+/// After the step: the next record (the step's physics).
+pub fn advance(world: &mut World, e: Entity, b: &mut Bradley) {
+    let Some(mut c) = world.get::<Cursor>(e).copied() else { return };
+    c.fixed += 1;
+    world.entity_mut(e).insert(c);
+    if let Some(p) = pose(world, c, true, c.fixed) {
+        set(b, &p, true);
+    }
+}
+
+/// The frame's interpolated pose for `LateUpdate`.
+pub fn take_late(world: &mut World, e: Entity, b: &mut Bradley) {
+    let Some(mut c) = cursor(world, e) else { return };
+    if let Some(p) = pose(world, c, false, c.late) {
+        set(b, &p, false);
+    }
+    c.late += 1;
+    world.entity_mut(e).insert(c);
+}
+
+/// The hull's pose into its transform (the pinned rotation stored as is).
+pub fn write_pose(world: &mut World, e: Entity) {
+    let Some((pos, rot)) = world.get::<Bradley>(e).map(|b| (b.pos, b.rot)) else { return };
+    // already as Unity stored it: no second normalize
+    let stored = crate::entity::bounds::StoredRotation { q: rot, euler: crate::math::unity::euler_angles(rot).into() };
+    if let Some(mut tf) = world.get_mut::<crate::entity::Transform>(e) {
+        tf.position = pos.into();
+        tf.rotation = stored.euler;
+    }
+    if let Some(mut t) = world.get_mut::<crate::item_physics::net_position::PositionTick>(e) {
+        t.changed = true;
+    }
+    world.entity_mut(e).insert(stored);
+}

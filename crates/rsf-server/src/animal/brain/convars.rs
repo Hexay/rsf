@@ -13,11 +13,17 @@ pub struct AiConvars {
     pub live: bool,
     /// `rsf.ai.trace <file.jsonl>`: each brain's state changes and moving poses (`brain::trace`).
     pub trace: Option<PathBuf>,
+    /// `rsf.npc.live 1`: live Gen1 brains for NPCs (`npc::brain`); a replay's `npcs` pins dropped.
+    pub npc_live: bool,
+    /// `rsf.npcs <npcs.json>` (default: the truth dir's).
+    pub npcs: Option<PathBuf>,
+    /// `rsf.npc.designs <cfg/ai dir>` (default: beside `rsf.rustnative`'s install).
+    pub npc_designs: Option<PathBuf>,
 }
 
 impl AiConvars {
     pub fn owns(name: &str) -> bool {
-        matches!(name, "rsf.ai" | "rsf.navmesh" | "rsf.rustnative" | "rsf.ai.live" | "rsf.ai.trace")
+        matches!(name, "rsf.ai" | "rsf.navmesh" | "rsf.rustnative" | "rsf.ai.live" | "rsf.ai.trace" | "rsf.npc.live" | "rsf.npcs" | "rsf.npc.designs")
     }
 
     pub fn set(&mut self, name: &str, value: &str) -> Result<(), String> {
@@ -25,6 +31,9 @@ impl AiConvars {
         match name {
             "rsf.ai.live" => self.live = matches!(value, "1" | "true"),
             "rsf.ai.trace" => self.trace = path,
+            "rsf.npc.live" => self.npc_live = matches!(value, "1" | "true"),
+            "rsf.npcs" => self.npcs = path,
+            "rsf.npc.designs" => self.npc_designs = path,
             "rsf.ai" => self.prefabs = path,
             "rsf.navmesh" => self.navmesh = path,
             "rsf.rustnative" => self.rustnative = path,

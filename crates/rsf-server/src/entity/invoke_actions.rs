@@ -7,7 +7,9 @@ use super::invoke_handler::{InvokeAction, cancel_invoke};
 
 pub(super) fn run(world: &mut World, a: InvokeAction) {
     let e = a.key.sender;
-    if crate::spawn_group::run(world, a.key.method, e) || crate::events::cargo::run_method(world, e, a.key.method) || crate::events::ch47::run_method(world, e, a.key.method) {
+    if crate::spawn_group::run(world, a.key.method, e) || crate::events::cargo::run_method(world, e, a.key.method) || crate::events::ch47::run_method(world, e, a.key.method)
+        || crate::events::bradley::run_method(world, e, a.key.method)
+    {
         return;
     }
     match a.key.method {
@@ -18,6 +20,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         crate::vehicle::update::HELI_UPDATE => crate::vehicle::update::heli_update_invoke(world, e),
         crate::vehicle::engine::turret::REFRESH => crate::vehicle::engine::turret::refresh_gun_state(world, e),
         crate::vehicle::engine::turret::ATTACH => crate::vehicle::engine::turret::update_attached_weapon(world, e),
+        crate::vehicle::engine::kayak::DECAY => crate::vehicle::engine::kayak::boat_decay(world, e),
         "MetalDetectorSource.SpawnSources" => crate::metal_detector_source::spawn_sources(world, e),
         "MetalDetectorSource.Timeout" => super::kill::kill(world, e),
         "NPCVendingMachine.InstallFromVendingOrders" => crate::deployable::display::lockstep_install(world, e),

@@ -38,6 +38,7 @@ absent = [
     "rpc server_requesttrees missing destroy door.double.hinged.bardoors @ tree_manager: -",
     "rpc broadcastsignalfromclient missing update @ watergun.entity: -",
     "rpc stopfiring missing update @ watergun.entity: -",
+    "ConsoleCommand missing spawn twitchrivals2023_desk @ -: DismountPlayer: invalid dismount point, killing the player",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: DoDemolish rejected: CanDemolish",
@@ -76,7 +77,7 @@ causes = [
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing spawn searchlight.deployed @ -: -",
     "ConsoleCommand missing spawn smartalarm @ -: -",
-    "ConsoleCommand missing spawn twitchrivals2023_desk @ -: DismountPlayer: invalid dismount point, killing the player",
+    "ConsoleCommand missing spawn twitchrivals2023_desk @ -: DismountPlayer: invalid dismount point, killing the player — cardtable.deployed.prefab: (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok",
     "rpc broadcastentitymessage missing destroy turret_attackheli @ chippyarcademachine: -",
     "rpc broadcastsignalfromclient extra destroy compound_bow.entity @ cardtable.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc broadcastsignalfromclient missing destroy weaponrack_single1.deployed @ building_planner.entity: -",

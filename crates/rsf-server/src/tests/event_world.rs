@@ -13,7 +13,7 @@ use super::harness::Harness;
 use super::io_world::log::executed;
 use crate::sim::Content;
 
-const OUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out");
+pub(super) const OUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out");
 const STEP: Duration = Duration::from_nanos(31_250_000);
 
 /// One dump: `(type, fields after the type)` by net id.
@@ -67,15 +67,17 @@ impl Labels {
         out.into_iter().map(|(l, v)| (l, v.iter().map(|t| self.ids_in(t)).collect())).collect()
     }
 
-    /// A heli's gun target / target list token with its net ids as labels.
+    /// A heli's or Bradley's gun target / target list token with its net ids as labels.
     fn ids_in(&self, t: &str) -> String {
-        let Some((k, v)) = t.split_once('=').filter(|(k, _)| ["L._target", "R._target", "targets"].contains(k)) else { return t.to_owned() };
+        let Some((k, v)) = t.split_once('=').filter(|(k, _)| ["L._target", "R._target", "targets", "mainGunTarget"].contains(k)) else { return t.to_owned() };
         let label = |id: &str| id.parse().ok().and_then(|id| self.0.get(&id)).cloned().unwrap_or_else(|| id.to_owned());
-        let v: Vec<String> = v.split(',').map(|e| match e.split_once(':') {
+        // Bradley target entries (`id:time:damage:x,y,z`) are `;`-joined, the heli's `,`-joined
+        let sep = if v.split(',').next().is_some_and(|e| e.matches(':').count() > 1) { ';' } else { ',' };
+        let v: Vec<String> = v.split(sep).map(|e| match e.split_once(':') {
             Some((id, rest)) => format!("{}:{rest}", label(id)),
             None => label(e),
         }).collect();
-        format!("{k}={}", v.join(","))
+        format!("{k}={}", v.join(&sep.to_string()))
     }
 }
 
@@ -168,7 +170,7 @@ fn compare(i: usize, want: &BTreeMap<String, Vec<String>>, got: &BTreeMap<String
         };
         total += 1;
         same += usize::from(ok);
-        if !ok && let Some(g) = g.filter(|_| ["PatrolHelicopter", "CargoShip", "CH47"].iter().any(|p| label.starts_with(p))) {
+        if !ok && let Some(g) = g.filter(|_| ["PatrolHelicopter", "CargoShip", "CH47", "BradleyAPC"].iter().any(|p| label.starts_with(p))) {
             println!("!! dump {i} {label}: {}", heli_diff(v, g));
         } else if !ok {
             println!("!! dump {i} {label}: vanilla {} | ours {}", v.join(" "), g.map_or("-".into(), |g| g.join(" ")));
@@ -181,53 +183,15 @@ fn compare(i: usize, want: &BTreeMap<String, Vec<String>>, got: &BTreeMap<String
     (same, total)
 }
 
-#[test]
-#[ignore = "needs out/truth/26139947, the m2 map + colliders and a vanilla airdrop run"]
-fn airdrop_matches_vanilla() {
-    world_check(&std::env::var("RSF_EV_WORLD").unwrap_or_else(|_| format!("{OUT}/vectors/airdrop/server.log")));
-}
-
-#[test]
-#[ignore = "needs out/truth/26139947 (+ heli.json), the m2 map + colliders and a vanilla patrolheli run"]
-fn patrolheli_matches_vanilla() {
-    world_check(&std::env::var("RSF_HELI_WORLD").unwrap_or_else(|_| format!("{OUT}/heli/cap3/server.log")));
-}
-
-#[test]
-#[ignore = "needs out/truth/26139947 (+ heli.json), the m2 map + colliders and a vanilla patrolheli-guns run"]
-fn patrolheli_guns_matches_vanilla() {
-    world_check(&std::env::var("RSF_HELI_GUNS").unwrap_or_else(|_| format!("{OUT}/heli/guns1/server.log")));
-}
-
-#[test]
-#[ignore = "needs out/truth/26139947 (+ heli.json), the m2 map + colliders and a vanilla patrolheli-strafe run"]
-fn patrolheli_strafe_matches_vanilla() {
-    world_check(&std::env::var("RSF_HELI_STRAFE").unwrap_or_else(|_| format!("{OUT}/heli/strafe2/server.log")));
-}
-
-#[test]
-#[ignore = "needs out/truth/26139947 (+ heli.json), the m2 map + colliders and a vanilla patrolheli-flee run"]
-fn patrolheli_flee_matches_vanilla() {
-    world_check(&std::env::var("RSF_HELI_FLEE").unwrap_or_else(|_| format!("{OUT}/heli/flee2/server.log")));
-}
-
-#[test]
-#[ignore = "needs out/truth/26139947 (+ cargo.json, or RSF_CARGO_JSON), the m2 map + colliders and a vanilla cargoship run"]
-fn cargoship_matches_vanilla() {
-    world_check(&std::env::var("RSF_CARGO_WORLD").unwrap_or_else(|_| format!("{OUT}/events8/cargo1/server.log")));
-}
-
-#[test]
-#[ignore = "needs out/truth/26139947 (+ ch47.json, or RSF_CH47_JSON), the m2 map + colliders and a vanilla ch47 run"]
-fn ch47_matches_vanilla() {
-    world_check(&std::env::var("RSF_CH47_WORLD").unwrap_or_else(|_| format!("{OUT}/events9/ch47a/server.log")));
-}
-
-/// The scenario `log_path`'s vanilla ran, on ours, every dump compared.
-fn world_check(log_path: &str) {
+/// The scenario `log_path`'s vanilla ran, on ours, every dump compared (the cases:
+/// `event_world_cases`).
+pub(super) fn world_check(log_path: &str) {
     let log = std::fs::read_to_string(log_path).expect("vanilla server.log");
     let want = vanilla_dumps(&log);
-    let mut h = run_scenario(&log, std::path::Path::new(log_path).parent().unwrap(), |w| w.insert_resource(crate::events::dump::Dumps::default()));
+    let mut h = run_scenario(&log, std::path::Path::new(log_path).parent().unwrap(), |w| {
+        w.insert_resource(crate::events::dump::Dumps::default());
+        w.insert_resource(vanilla_ids(&log));
+    });
     let ours: Vec<Dump> = h.sim.world_mut().remove_resource::<crate::events::dump::Dumps>().unwrap().0.iter().map(|d| d.iter().filter_map(|l| parse(l)).collect()).collect();
     let (mut lv, mut lo) = (Labels::default(), Labels::default());
     let (mut same, mut total) = (0, 0);
@@ -242,6 +206,17 @@ fn world_check(log_path: &str) {
     assert_eq!(same, total);
 }
 
+/// Vanilla's net id per scenario tag (`-> rsf.tag b1 = 3572`, `-> rsf.spawn p1 = 4016`).
+fn vanilla_ids(log: &str) -> crate::determinism::census::VanillaIds {
+    let ids = log.lines().filter_map(|l| {
+        let (_, reply) = l.split_once("-> rsf.")?;
+        let mut p = reply.split_whitespace();
+        let (_, tag, eq, id) = (p.next()?, p.next()?, p.next()?, p.next()?);
+        (eq == "=").then_some((tag.to_owned(), id.parse().ok()?))
+    });
+    crate::determinism::census::VanillaIds(ids.collect())
+}
+
 /// The draws the census holds no vanilla match for (the first few).
 pub(super) fn print_unmatched(h: &Harness) {
     if let Some(s) = h.sim.world().get_resource::<crate::rand::shared::Shared>().filter(|s| !s.unmatched.is_empty()) {
@@ -254,6 +229,11 @@ pub(super) fn print_unmatched(h: &Harness) {
 /// The scenario vanilla's `log` ran, on ours at its det frame clock with its draw census (`dir`:
 /// the run's outputs); `install` adds the check's own resources (and steps) before the first frame.
 pub(super) fn run_scenario(log: &str, dir: &std::path::Path, install: impl FnOnce(&mut bevy_ecs::world::World)) -> Harness {
+    run_scenario_cfg(log, dir, |_| {}, install)
+}
+
+/// [`run_scenario`] with `cfg` applied to the server's config before boot.
+pub(super) fn run_scenario_cfg(log: &str, dir: &std::path::Path, cfg: impl FnOnce(&mut crate::config::ServerConfig), install: impl FnOnce(&mut bevy_ecs::world::World)) -> Harness {
     let ran = executed(log);
     // the census keys a tagged spawn's invoke jitter by vanilla's net id
     let mut vanilla_ids: std::collections::HashMap<String, u64> = ran.iter().filter_map(|(_, (cmd, id))| Some((cmd.split_whitespace().nth(1)?.to_owned(), (*id)?))).collect();
@@ -265,7 +245,7 @@ pub(super) fn run_scenario(log: &str, dir: &std::path::Path, install: impl FnOnc
     let truth_dir = truth_dir();
     let combat = format!("{OUT}/combat/26139947/combat.json");
     // lockstep's restore: balloons (HasFuel drawers) and horses too
-    let mut h = Harness::with_content(|c| { c.truth = truth_dir.into(); c.combat = Some(combat.into()); c.determ.lockstep = STEP.as_secs_f64() }, content());
+    let mut h = Harness::with_content(|c| { c.truth = truth_dir.into(); c.combat = Some(combat.into()); c.determ.lockstep = STEP.as_secs_f64(); cfg(c) }, content());
     let w = h.sim.world_mut();
     // the m2 map's heights, not the harness's synthetic terrain (scenario spawns stand on them)
     w.insert_resource(crate::world::map::load(std::path::Path::new(&format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map")), None).unwrap());
@@ -288,6 +268,9 @@ pub(super) fn run_scenario(log: &str, dir: &std::path::Path, install: impl FnOnc
         w.insert_resource(waves);
     }
     if let Some(pins) = crate::events::ch47::pins::Ch47Pins::load(&dir.join("probe.jsonl")) {
+        w.insert_resource(pins);
+    }
+    if let Some(pins) = crate::events::bradley::pins::BradleyPins::load(&dir.join("probe.jsonl")) {
         w.insert_resource(pins);
     }
     if let Ok(p) = std::env::var("RSF_CH47_JSON") {

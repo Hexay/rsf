@@ -38,6 +38,8 @@ const TABLE: &[(&str, &str, f32, f32, f32)] = &[
     ("RidableHorse", "RidableHorse.UpdateClients", 0.0, 0.333, 0.1),
     ("RidableHorse", "RidableHorse.HorseDecay", 30.0, 60.0, 6.0),
     ("MotorRowboat", "MotorRowboat.BoatDecay", 30.0, 60.0, 6.0),
+    ("Kayak", "Kayak.BoatDecay", 30.0, 60.0, 6.0),
+    ("Kayak", "Kayak.LowPriorityCheck", 0.0, 5.0, 2.5),
     ("HotAirBalloon", "HotAirBalloon.UpdateIsGrounded", 0.0, 3.0, 0.2),
     ("HotAirBalloon", "HotAirBalloon.DecayTick", 30.0, 60.0, 6.0),
     // NPCPlayer.ServerInit: PositionTickRate 0.1, random = 0.1f * 0.1f rounded from double

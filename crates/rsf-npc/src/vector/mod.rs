@@ -11,8 +11,12 @@ mod navigator;
 mod nav_impl;
 mod observe;
 mod oracle;
+mod path_finder;
 mod senses;
+mod thrown;
 mod value;
+mod zone;
+mod zone_build;
 
 use std::collections::HashSet;
 
@@ -32,11 +36,12 @@ use crate::scientist::Scientist;
 pub struct NpcPort;
 
 /// Owner fields a callee (not the port) writes: `Senses.Update` stamps threats, `SetPlayerFlag`,
-/// `AttackTick`'s shot hits at once (shooter's and victim's damage fields).
+/// `AttackTick`'s shot hits at once (shooter's and victim's damage fields), `ServerReload`'s
+/// magazine, `TryUseThrownWeapon`'s throw coroutine (`aiming` until its first yield).
 const UNMODELLED: &[&str] = &[
     "Brain.Senses.LastThreatTimestamp", "playerFlags", "lastDealtDamageTime", "lastDealtDamageTo", "LastAttackedDir",
     "lastAttackedTime", "lastAttacker", "_health", "healthFraction", "lifestate", "GetHeldEntity().NextAttackTime",
-    "GetHeldEntity().primaryMagazine.contents",
+    "GetHeldEntity().primaryMagazine.contents", "GetAttackEntity().primaryMagazine.contents", "modelState.aiming",
 ];
 
 impl Port for NpcPort {
@@ -50,6 +55,15 @@ impl Port for NpcPort {
             }
             "BaseNavigator.SetDestination" | "BaseNavigator.Stop" => Some(navigator::run(v, probed)),
             "HumanNPC.AttackTick" | "NPCPlayer.TriggerDown" => Some(attack::run(v, probed)),
+            "BasePathFinder.GetRandomPositionAround" | "BasePathFinder.GetBestRoamPosition"
+            | "BasePathFinder.GetBestRoamPositionFromAnchor" | "BasePathFinder.GetBestFleePosition" => {
+                Some(path_finder::run(v, probed))
+            }
+            "AIInformationZone.GetBestMovePointNear" | "AIInformationZone.GetBestCoverPoint" | "HumanPathFinder.GetBestRoamPoint" => {
+                Some(zone::run(v, probed))
+            }
+            "NPCPlayer.TryUseThrownWeapon" => Some(thrown::run_throw(v, probed)),
+            "NPCPlayer.AttemptReload" => Some(thrown::run_reload(v, probed)),
             _ => None,
         }
     }
@@ -61,6 +75,14 @@ impl Port for NpcPort {
     fn normalize_field(&self, _ty: &str, field: &str, v: &Value) -> Value {
         if field.ends_with("Memory.LOS.*") { senses::sorted_ids(v) } else { v.clone() }
     }
+}
+
+/// Runs a port body; an [`UNRECORDED`] leaf becomes a skip reason, any other panic propagates.
+fn catch<T>(f: impl FnOnce() -> T) -> Result<T, String> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).map_err(|e| match e.downcast_ref::<String>() {
+        Some(m) if m.starts_with(UNRECORDED) => m.clone(),
+        _ => std::panic::resume_unwind(e),
+    })
 }
 
 /// port: HumanNPC.ServerThink

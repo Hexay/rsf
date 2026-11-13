@@ -135,7 +135,7 @@ pub fn move_to_destination(world: &World, h: &mut PatrolHeli) {
 
 /// `Physics.SphereCast(new Ray(origin, dir), radius, out hit, max, mask)`: the hit distance. A
 /// zero direction or a non-positive distance never hits.
-fn sphere_cast(world: &World, origin: PVec3, dir: PVec3, radius: f32, max: f32, mask: i32) -> Option<rsf_physics::Hit> {
+pub(crate) fn sphere_cast(world: &World, origin: PVec3, dir: PVec3, radius: f32, max: f32, mask: i32) -> Option<rsf_physics::Hit> {
     let dir = rsf_physics::math::unity::normalized_managed(dir);
     if dir == PVec3::ZERO || max <= 0.0 {
         return None;

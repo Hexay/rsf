@@ -159,10 +159,13 @@ impl Env for WorldEnv<'_> {
     }
 
     /// The body is not simulated: a helicopter stays where it was put, on the ground.
-    /// No body: any wheel rests (a helicopter without `wheels` never does).
+    /// No body: any wheel rests; without `wheels`, vanilla's raycast (`ground::heli_ray_grounded`).
     fn is_grounded(&mut self, _ent: u64) -> bool {
         let Some(i) = crate::vehicle::prefab(self.world, self.e) else { return true };
-        !i.is("PlayerHelicopter") || i.fields.vehicle.as_ref().is_some_and(|v| !v.wheel_flags.is_empty())
+        if !i.is("PlayerHelicopter") || i.fields.vehicle.as_ref().is_some_and(|v| !v.wheel_flags.is_empty()) {
+            return true;
+        }
+        super::ground::heli_ray_grounded(self.world, self.e)
     }
 
     fn up_dots(&mut self, _ent: u64) -> (f32, f32) {
@@ -201,17 +204,29 @@ impl Env for WorldEnv<'_> {
         super::net::group_rpc(self.world, self.e, name, arg.to_le_bytes().to_vec());
     }
 
+    fn client_rpc_i32_pair(&mut self, _ent: u64, name: &'static str, a: i32, b: i32) {
+        super::net::group_rpc(self.world, self.e, name, [a.to_le_bytes(), b.to_le_bytes()].concat());
+    }
+
+    fn holding_paddle(&mut self, player: u64) -> bool {
+        self.paddle_held(player)
+    }
+
+    fn seat_index(&mut self, _ent: u64, player: u64) -> Option<usize> {
+        self.seat_index_of(player)
+    }
+
+    fn num_mounted(&mut self, _ent: u64) -> i32 {
+        self.mounted_count()
+    }
+
     /// The world check's pinned depth; else the flat ocean (level 0, no waves) over the body.
     fn sub_depth(&mut self, _ent: u64) -> f32 {
         super::dump::pinned_depth(self.world, self.e).unwrap_or_else(|| -crate::entity::bounds::world_frame(self.world, self.e).0.y)
     }
 
-    /// The torpedo storage only takes torpedoes: any listed item is ammo (`HasAmmo` ignores the
-    /// amount: a used-up one counts until DoRemoves).
     fn torpedo_ammo(&mut self, _ent: u64) -> Option<bool> {
-        let info = crate::vehicle::prefab(self.world, self.e)?.clone();
-        let s = crate::vehicle::loot::child_storage(self.world, &info, self.e, "torpedoStoragePrefab")?;
-        Some(self.world.get::<LootInventory>(s).is_some_and(|c| !c.0.items.is_empty()))
+        self.torpedo_listed()
     }
 
     /// The world check's pinned `Reserved9` (buoyancy is physics); else as it is.
@@ -227,17 +242,12 @@ impl Env for WorldEnv<'_> {
         crate::metabolism::sun::is_night(self.world)
     }
 
-    /// The flare storage's launch is not ported: an empty storage fails, as vanilla's does.
     fn try_fire_flare(&mut self, _ent: u64) -> bool {
-        let storage = super::car::children(self.world, self.e, "StorageContainer").into_iter().find(|&s| crate::vehicle::prefab(self.world, s).is_some_and(|i| i.path.contains("flare")));
-        storage.and_then(|s| self.world.get::<LootInventory>(s)).is_some_and(|c| !c.0.items.is_empty())
+        self.flare_loaded()
     }
 
     fn driver(&mut self, _ent: u64) -> Option<u64> {
-        let seats = super::car::seats(self.world, self.e);
-        let seat = seats.into_iter().find(|&s| super::car::is_driver_seat(self.world, s))?;
-        let p = crate::vehicle::mount::mounted_on(self.world, seat)?;
-        Some(self.world.get::<Networkable>(p)?.id.0)
+        self.driver_id()
     }
 
     fn fire_torpedo(&mut self, _ent: u64, driver: u64, min_speed: f32) -> bool {

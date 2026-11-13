@@ -1,44 +1,47 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles14` (origin/master merged), worktree /srv/agents/work/rf-veh14. Status and
-design: docs/server/VEHICLES.md § Engines and fuel (AttackHelicopter), § World check. Method
-list: `task rsre -- packet vehicles`.
+Branch `fix-vehicles16` (from origin/master 985b256c, which holds fix-vehicles15), worktree
+/srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Engines and fuel (Kayak,
+AttackHelicopter), § World check. Method list: `task rsre -- packet vehicles` (regenerate
+out/packets/26139947/vehicles.md: it predates most ports).
 
-## Done (fix-vehicles14)
+## Install at merge
 
-- Projectiles step in the FixedUpdate slot (`weapons::fixed_step`, before Update): vehicles3's
-  rocket hits and heli death were one frame late on ours (not early). vehicles3 **635/637**.
-- `AttackHelicopterTurret` ported (`engine/turret.rs`, `turret_aim.rs`): gun state invoke (its
-  jitter on the shared stream), `UpdateAttachedWeapon` as a lockstep one-shot invoke, ammo
-  amounts, gunner aim/`RPCRotation`, `TryFireWeapon`, reload; the gunner's rockets
-  (`PassengerInput`); the pod's `OnItemAddedOrRemoved` (`ResetFiringTimes`).
-- vehicles4 captured (data/scenarios/vehicles4.txt, out/vectors/vehicles4, tap
-  `out/tap-bin/veh14`): tap `rsf.input` takes `pitch,yaw` aim angles, the heli dump appends
-  ` g=GunState:clip:inventory:lastSentX:lastSentY:GunX:GunY`; the gunner view opens through
-  `rsf.call ah RPC_OpenGunnerView pl2`. `task vehicles4:world`: **594/637**.
-- Census: an untagged child of a tagged spawn takes vanilla's id at the same offset
-  (`census::census_key`), and `rsf.tag` replies join `VanillaIds` — without it the turret's
-  jitter draws missed from f40 on.
-- Other world checks unchanged: vehicles 24865/25208, vehicles2 4611/4611, boats 6674/6674,
-  submarine 3137/3137, trains 1937/1937.
-- Gate: plain `tools/fixgate.sh` on the merge (8b612bad); result in out/gate/rf-veh14-20261112-222135/.
+Nothing: no truth change (the shared out/truth/26139947/components.json already holds veh15's).
+Tap bin `out/tap-bin/veh16` (Kayak dump, `ItemId` scenario args) is built from this branch.
+
+## Done (fix-vehicles16)
+
+- Kayak, wired from fix-vehicles15's drafts: `DriverInput` strokes and per-seat cooldowns,
+  `OnPaddled`, `fixedDragUpdate`, `BoatDecay` / `LowPriorityCheck` invokes (fresh: ServerInit;
+  loaded: start table). Draw site confirmed from the capture: `ServerMgr.FixedUpdate` (the
+  generic `TimeCachedValue<T>.Get` is not census-patched). Paddle equip probed: `rsf.call <p>
+  UpdateActiveItem <p>/belt/0` works on both sides (tap `Parse` takes an `ItemId` as an item ref).
+  `task kayak:world` **637/637** (out/vectors/kayak).
+- vehicles4's 2 lines (f658–659): analysed, physics (VEHICLES.md § Engines and fuel, after the
+  vehicles3/4 scores). Not fixable without the body or a pinned `IsGrounded`; a cheap next step is
+  a ` gr=` IsGrounded column in the tap's heli dump and a pin like `FlagPins`.
+- `DismountPlayer`'s kill branch logs each point's verdict (`dismount_pos::explain`).
 
 ## Open
 
-- vehicles3/4 left: the riderless throttle (`SetDefaultInputState`: ours not `IsGrounded` at
-  f64–65 and after both riders leave, f660–700 in vehicles4; vanilla grounded → throttle 0).
-  Physics (the body's resting contact) unless the cached-grounded path is wrong; check
-  `heli::is_grounded`'s `Reserved7` cache vs vanilla's `cacheGrounded` first.
-- Turret: g= angles not compared (they follow the resting body); `muzzleYOffset` (no gun muzzle
-  in truth: add it to tools/truth `VehicleDump`), `WarmupTick`, safe zone.
-- Not started: horses, PlayerBoat, Kayak (mostly physics + a drag `TimeCachedValue` draw; its
-  `ServerInit` draw), MLRS, siege engines; balloon `UpdateIsGrounded`/equipment (recon:
-  out/packets/26139947/vehicles.{md,json}, generated before most ports — regenerate).
+- Kayak vectors: no probes/oracle yet (data/vector-probes has no kayak.toml); the world check covers
+  the ported state bit for bit. Needs `Kind::Kayak` in rsf-vehicle `vector/` (`KNOWN`, build,
+  oracle answers for `holding_paddle` / `seat_index` / `num_mounted`).
+- Turret `InSafeZone` (`Reserved10`): needs `TriggerSafeZone` volumes (truth has none).
+- BaseBoat `CheckDriftToShore`: unregistered for every boat. Fresh boats' first run is at 7200 s,
+  loaded ones' at 120 s (`InvokeRandomized(…, 120, 120, 12)`: a start-table row is the cheap,
+  census-relevant part); the drift itself needs `TerrainTexturing.GetCoarseVectorToShore` (not in
+  truth) and `HasConnections`.
+- Not started: horses (RidableHorse: vanilla's run them, the kayak capture shows
+  `RidableHorse.MovementsUpdate` / `UpdateOnTerrain` draws every fixed step), PlayerBoat, MLRS,
+  siege engines; balloon `UpdateIsGrounded`/equipment.
 
 ## Probe recipe (short det capture, own clone)
 
-See git show a470e268:research/vehicles-handover.md § Probe recipe. vectors-run.sh copies
-26139947 to `SERVER_DIR` (reflink); delete the clone after. Pass `OUT=` to vectors-run.sh: its
-default `out/vectors/$SYSTEM` is the world check's capture. A components-only truth run:
-`SERVER_DIR=<clone> DEST=out/truth-stage/x RSF_TRUTH_ONLY=components tools/truth-run.sh` (~3
-min; a C# build error still deploys the previous DLL — check the build line).
+`cp -a --reflink=always /srv/agents/work/rust-builds/26139947 /srv/agents/work/rust-builds/26139947-<x>`,
+then from the worktree: `OUT=out/vectors/<sys> FRAMES=720 PORT=<free> SERVER_DIR=<clone>
+TAP_BIN=out/tap-bin/<name> RSF_DET_RANDLOG=1 RSF_DET_INVOKES=0-720 RSF_SCENARIO=$PWD/data/scenarios/<sys>.txt
+tools/locked.sh vanilla sh tools/determinism-run.sh` (~2–3 min, background); delete the clone
+after. More: git show a470e268:research/vehicles-handover.md § Probe recipe. A scenario near the
+shore meets static colliders (seat clipping, dismount points): use open water (`rsf.spawnat … y 0`).

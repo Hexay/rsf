@@ -67,32 +67,74 @@ ret = true
 fn = "ScarecrowNPC.CanSeeTarget"
 ret = true
 
+# crates/rsf-npc thrown.rs: both overloads bind (`item.uid` null = the BaseEntity one); IsVisible
+# is answered by whether UseThrownWeapon follows.
 [[probe]]
 fn = "NPCPlayer.TryUseThrownWeapon"
 ret = true
 rng = true
+clock = true
+args = ["target", "attackRate"]
+watch = ["item.uid"]
+state = ["transform.position", "lastThrowTime", "FindThrownWeapon().uid"]
+statics = ["ScarecrowNPC.NextBeanCanAllowedTime", "ConVar.Halloween.scarecrow_throw_beancan_global_delay"]
+cap = 40
+
+[[probe]]
+fn = "NPCPlayer.UseThrownWeapon"
+ret = true
 
 [[probe]]
 fn = "BaseNavigator.UpdateIntervalElapsed"
 ret = true
 
+# crates/rsf-npc path_finder.rs: the navigator's own leaves; a predicate's `position` is the
+# sample GetNearestNavmeshPosition returned through `out`.
 [[probe]]
 fn = "BasePathFinder.GetBestRoamPosition"
 overrides = true
 ret = true
 rng = true
+watch = ["navigator.transform.position"]
 
 [[probe]]
 fn = "BasePathFinder.GetBestRoamPositionFromAnchor"
 overrides = true
 ret = true
 rng = true
+watch = ["navigator.transform.position"]
 
 [[probe]]
 fn = "BasePathFinder.GetBestFleePosition"
 overrides = true
 ret = true
 rng = true
+watch = ["navigator.transform.position", "fleeFrom.transform.position"]
+
+[[probe]]
+fn = "BaseNavigator.GetNearestNavmeshPosition"
+args = ["target", "maxRange"]
+ret = true
+
+[[probe]]
+fn = "BaseNavigator.IsPositionABiomeRequirement"
+ret = true
+
+[[probe]]
+fn = "BaseNavigator.IsAcceptableWaterDepth"
+ret = true
+
+[[probe]]
+fn = "BaseNavigator.IsPositionPreventTopology"
+ret = true
+
+[[probe]]
+fn = "BaseNavigator.IsPositionABiomePreference"
+ret = true
+
+[[probe]]
+fn = "BaseNavigator.IsPositionATopologyPreference"
+ret = true
 
 # Senses (crates/rsf-npc senses.rs): `this` is the AIBrainSenses (no net id), its owner and the
 # remembered entities are graph nodes. The grid query's candidates are AiCaresAbout's calls.
@@ -208,6 +250,8 @@ ret = true
 [[probe]]
 fn = "NPCPlayer.AttemptReload"
 rng = true
+state = ["GetAttackEntity()", "GetAttackEntity().primaryMagazine.contents", "GetAttackEntity().primaryMagazine.capacity",
+  "GetAttackEntity().ammo", "GetAttackEntity().maxAmmo"]
 
 [[probe]]
 fn = "NPCPlayer.AmmoFractionRemaining"
@@ -324,11 +368,20 @@ overrides = true
 ret = true
 rng = true
 
+# crates/rsf-npc zone.rs / roam_point.rs: the zone's points with their user and parent-active bit,
+# and its AIInformationGrid cells (each a HashSet in insertion order). HumanPathFinder reads the
+# zone off its npc (GetInformationZone may refresh the cache mid-call: post has it).
 [[probe]]
 fn = "BasePathFinder.GetBestRoamPoint"
 overrides = true
 ret = true
 rng = true
+state = ["npc.VirtualInfoZone", "npc.cachedInfoZone", "npc.cachedInfoZone.movePointArray.*",
+  "npc.cachedInfoZone.movePointArray.*.currentUser", "npc.cachedInfoZone.movePointArray.*.transform.parent.gameObject.activeSelf",
+  "npc.cachedInfoZone.grid.CellSize", "npc.cachedInfoZone.grid.xCellCount", "npc.cachedInfoZone.grid.zCellCount",
+  "npc.cachedInfoZone.grid.origin", "npc.cachedInfoZone.grid.Cells.*.MovePoints.Items"]
+statics = ["ConVar.AI.usegrid", "WaterSystem.OceanLevel"]
+cap = 40
 
 [[probe]]
 fn = "AIInformationZone.GetForPoint"
@@ -338,11 +391,21 @@ ret = true
 fn = "AIInformationZone.GetBestMovePointNear"
 ret = true
 rng = true
+state = ["transform.position", "movePointArray.*", "movePointArray.*.currentUser",
+  "movePointArray.*.transform.parent.gameObject.activeSelf", "grid.CellSize", "grid.xCellCount", "grid.zCellCount",
+  "grid.origin", "grid.Cells.*.MovePoints.Items"]
+statics = ["ConVar.AI.usegrid", "WaterSystem.OceanLevel", "AIInformationZone.UseSimpleLOSCheck"]
+cap = 40
 
 [[probe]]
 fn = "AIInformationZone.GetBestCoverPoint"
 ret = true
 rng = true
+state = ["transform.position", "coverPointArray.*", "coverPointArray.*.currentUser", "coverPointArray.*.transform.forward",
+  "coverPointArray.*.coverDot", "grid.CellSize", "grid.xCellCount", "grid.zCellCount", "grid.origin",
+  "grid.Cells.*.CoverPoints.Items", "isDirty", "UseCalculatedCoverDistances"]
+statics = ["ConVar.AI.usegrid"]
+cap = 40
 
 [[probe]]
 fn = "AIInformationZone.GetNearestPath"

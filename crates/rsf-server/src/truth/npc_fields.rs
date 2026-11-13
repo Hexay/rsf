@@ -8,6 +8,33 @@ pub struct NpcFields {
     pub scientist: Option<ScientistFields>,
     /// `BoatAI._scientistPrefab`'s resource path.
     pub boat_scientist: Option<String>,
+    /// `AttackEntity`'s AI fields (held weapons).
+    pub ai_attack: Option<AiAttack>,
+    /// `HumanNPC`'s fire tuning.
+    pub human: Option<HumanFields>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct AiAttack {
+    pub attack_length_min: f32,
+    pub attack_length_max: f32,
+    pub attack_spacing: f32,
+    pub effective_range: f32,
+    pub ai_aim_cone: f32,
+    pub npc_damage_scale: f32,
+    pub ai_only_in_range: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HumanFields {
+    pub short_range: f32,
+    pub attack_length_max_short_range_scale: f32,
+    pub aim_cone_scale: f32,
+    pub damage_scale: f32,
+}
+
+fn num(v: &Value, k: &str, d: f64) -> f32 {
+    v.get(k).and_then(Value::as_f64).unwrap_or(d) as f32
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -31,5 +58,20 @@ pub fn parse(v: &Value, chain: &[String]) -> NpcFields {
             chatter_effects: effects.into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect(),
         }),
         boat_scientist: is("BoatAI").then(|| v.get("_scientistPrefab")?.as_str().filter(|s| !s.is_empty()).map(str::to_owned)).flatten(),
+        ai_attack: is("AttackEntity").then(|| AiAttack {
+            attack_length_min: num(v, "attackLengthMin", -1.0),
+            attack_length_max: num(v, "attackLengthMax", -1.0),
+            attack_spacing: num(v, "attackSpacing", 0.0),
+            effective_range: num(v, "effectiveRange", 1.0),
+            ai_aim_cone: num(v, "aiAimCone", 0.0),
+            npc_damage_scale: num(v, "npcDamageScale", 1.0),
+            ai_only_in_range: v.get("aiOnlyInRange").and_then(Value::as_bool).unwrap_or(false),
+        }),
+        human: is("HumanNPC").then(|| HumanFields {
+            short_range: num(v, "shortRange", 10.0),
+            attack_length_max_short_range_scale: num(v, "attackLengthMaxShortRangeScale", 1.0),
+            aim_cone_scale: num(v, "aimConeScale", 2.0),
+            damage_scale: num(v, "damageScale", 1.0),
+        }),
     }
 }

@@ -117,9 +117,15 @@ fn set_visible_while_holstered(world: &mut World, e: Entity, visible: bool) {
 }
 
 /// `BasePlayer.GetHeldEntity`: the active item's held entity.
-fn active_held(world: &World, player: Entity) -> Option<Entity> {
+pub(crate) fn active_held(world: &World, player: Entity) -> Option<Entity> {
     let id = world.get::<PlayerInventory>(player)?.active()?.held_entity;
     world.resource::<NetIndex>().0.get(&NetId(id)).copied()
+}
+
+/// `GetHeldEntity().hostileScore` (0 with nothing held).
+pub(crate) fn held_hostile_score(world: &World, player: Entity) -> f32 {
+    let held = active_held(world, player).and_then(|e| world.get::<crate::entity::Networkable>(e));
+    held.and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id)).map_or(0.0, |p| p.hostile_score)
 }
 
 /// port: PlayerInventory.UpdatedVisibleHolsteredItems — every holdable item's held entity that

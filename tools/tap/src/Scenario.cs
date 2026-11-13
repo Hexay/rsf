@@ -86,6 +86,7 @@ namespace Rsf.Tap
             add(Cmd("set", "<tag> <field> <value>", Set));
             add(Cmd("dumpio", "", DumpIo));
             add(Cmd("dumpev", "", ScenarioEvents.Dump));
+            add(Cmd("dumpnpc", "", ScenarioNpcs.Dump));
             add(Cmd("give", "<tag> <shortname> <amount> [slot|customer]", Give));
             add(Cmd("auth", "<turret> <player tag>", Auth));
             add(Cmd("hit", "<tag> <attacker> <amount> <DamageType> [bone]", ScenarioHit.Hit));
@@ -282,6 +283,8 @@ namespace Rsf.Tap
             // a trigger's enter (BaseTrap.ObjectEntered): the tagged entity's GameObject
             if (t == typeof(GameObject)) return Find(s)?.gameObject;
             if (t == typeof(Item)) return FindItem(s);
+            // UpdateActiveItem's argument: the item's uid
+            if (t == typeof(ItemId)) return FindItem(s)?.uid ?? default(ItemId);
             // an RPC body that reads no payload, sent by the tagged player
             if (t == typeof(BaseEntity.RPCMessage)) return new BaseEntity.RPCMessage { player = Find(s) as BasePlayer };
             if (t == typeof(Vector3))

@@ -119,6 +119,7 @@ pub fn add_schedules(world: &mut World) {
             (
                 crate::animal::puppet::frame,
                 crate::animal::brain::frame,
+                crate::npc::brain::frame,
                 crate::vehicle::frame,
                 crate::parent::trigger::frame,
                 crate::vehicle::hurt::ticks,
@@ -145,6 +146,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::spawn_group::tick::mid_frame,
                 crate::spawn_group::boat::mid_frame,
                 invokes::run_late_invokes,
+                crate::events::bradley::late_update,
                 crate::entity::invoke_handler::late_update,
                 crate::io::late_update,
                 // vanilla's det-spawns: junk piles' resumes come before SpawnGroupTick's

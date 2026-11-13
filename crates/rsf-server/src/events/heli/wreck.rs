@@ -35,13 +35,18 @@ pub fn spawn_rotated(world: &mut World, path: &str, pos: PVec3, rot: Quat) -> Op
 pub fn create_gibs(world: &mut World, pos: PVec3, rot: Quat, inherit: PVec3) {
     let data = &world.resource::<super::data::HeliData>().params;
     let (path, gibs) = (data.gib_prefab.clone(), data.gibs.clone());
+    create_gibs_from(world, &path, &gibs, pos, rot, inherit);
+}
+
+/// `ServerGib.CreateGibs` of `path`'s pieces (`gibs`: their local poses).
+pub fn create_gibs_from(world: &mut World, path: &str, gibs: &[(PVec3, Quat)], pos: PVec3, rot: Quat, inherit: PVec3) {
     if path.is_empty() {
         return;
     }
-    for (lp, lr) in gibs {
+    for &(lp, lr) in gibs {
         let n = unity::normalized_v(lp);
         let at = pos + unity::rotate(rot, lp) + n * 0.5;
-        let g = spawn_rotated(world, &path, at, unity::mul(rot, lr));
+        let g = spawn_rotated(world, path, at, unity::mul(rot, lr));
         crate::rand::vector3_range(world, "ServerGib.CreateGibs", -1.0, 1.0);
         if let Some(g) = g {
             crate::item_physics::launch(world, g, inherit + n * 3.0);
