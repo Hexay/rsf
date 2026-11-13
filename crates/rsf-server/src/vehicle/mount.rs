@@ -220,6 +220,9 @@ fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
 /// immediate update, then the seat's and its vehicle's mount flags.
 #[crate::probe::hit]
 pub(super) fn mount_player(world: &mut World, player: Entity, seat: Entity, anchor: Vec3) {
+    if crate::plugins::action_hooks::can_mount(world, player, seat) {
+        return;
+    }
     ensure_dismounted(world, player);
     crate::parent::drop_for_mount(world, player);
     let m = Mounted::new(world, seat, anchor);
@@ -231,6 +234,7 @@ pub(super) fn mount_player(world: &mut World, player: Entity, seat: Entity, anch
     update_mount_flags(world, seat);
     super::ballista::on_mounted(world, seat);
     super::engine::on_player_mounted(world, seat);
+    crate::plugins::action_hooks::mounted(world, seat, player);
     world.entity_mut(seat).insert(NetworkDirty);
 }
 

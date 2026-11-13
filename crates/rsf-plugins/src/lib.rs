@@ -40,6 +40,15 @@ pub struct Args<'a> {
     pub flag: i32,
     pub prefab: u32,
     pub position: [f32; 3],
+    pub value: u64,
+}
+
+/// An entity hook's answer: `handled` = a plugin returned non-null; `value` = its `bool`, if
+/// that is what it returned.
+pub struct HookOut {
+    pub handled: bool,
+    pub value: Option<bool>,
+    pub fx: Effects,
 }
 
 const HOST_ASSEMBLY: &str = "RsfHost";
@@ -179,7 +188,7 @@ impl PluginHost {
 
     /// An entity hook (spawn, kill, damage, loot, gather, build…); true = a plugin returned
     /// non-null, so the call site skips vanilla's default.
-    pub fn entity_hook(&mut self, hook: Hook, ent: &EntityInfo, args: Args) -> (bool, Effects) {
+    pub fn entity_hook(&mut self, hook: Hook, ent: &EntityInfo, args: Args) -> HookOut {
         let mut hit = args.hit.map(|h| HitAbi {
             damage: h.damage.as_mut_ptr(),
             damage_len: h.damage.len() as u32,
@@ -197,11 +206,13 @@ impl PluginHost {
             flag: args.flag,
             prefab: args.prefab,
             position: args.position,
+            value: args.value,
         };
         // SAFETY: as `frame`; every pointer outlives the call, `hit.damage` and `item` are
         // exclusively borrowed.
         let rc = Self::call(self.api.entity_hook, |f| unsafe { f(hook as u32, &mut abi) });
-        (rc == 1, take_effects())
+        let value = (rc == 1 && abi.flag >= 0).then_some(abi.flag == 1);
+        HookOut { handled: rc == 1, value, fx: take_effects() }
     }
 
     /// The patched stand-in method of `site` (Harmony prefix → our port via `original` → postfix).

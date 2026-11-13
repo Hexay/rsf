@@ -79,9 +79,11 @@ public unsafe struct HookAbi
     public EntityInfo* Third;
     public HitAbi* Hit;
     public HookItem* Item;
+    /// In: a hook's flag. Out: the plugin's bool result (0/1), else -1.
     public int Flag;
     public uint Prefab;
     public float Px, Py, Pz;
+    public ulong Value;
 }
 
 [StructLayout(LayoutKind.Sequential)]

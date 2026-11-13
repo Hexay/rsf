@@ -123,12 +123,15 @@ pub struct HookAbi {
     pub third: *const EntityInfo,
     pub hit: *mut HitAbi,
     pub item: *mut HookItem,
-    /// OnCollectiblePickup's `eat`; CanBuild's socket-free bit.
+    /// In: OnCollectiblePickup's `eat`; CanBuild's socket-free bit. Out: a plugin's `bool` result
+    /// (0/1), else -1.
     pub flag: i32,
-    /// CanBuild's construction prefab id.
+    /// CanBuild's construction prefab id; OnStructureUpgrade's grade.
     pub prefab: u32,
     /// CanBuild's target position; OnPlayerHealthChange's (old, new, 0).
     pub position: [f32; 3],
+    /// OnStructureUpgrade's skin.
+    pub value: u64,
 }
 
 /// Paths and identity the managed side boots Oxide with.
