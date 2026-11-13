@@ -23,17 +23,20 @@ pub fn has_path(b: &Bradley) -> bool {
 }
 
 /// port: BradleyAPC.ClearPath
+#[crate::probe::hit]
 pub fn clear_path(b: &mut Bradley) {
     b.path.clear();
     b.index = -1;
 }
 
 /// port: BradleyAPC.GetCurrentPathDestination
+#[crate::probe::hit]
 pub fn current_path_destination(b: &Bradley) -> PVec3 {
     if has_path(b) { b.path[b.index as usize] } else { b.pos }
 }
 
 /// port: BradleyAPC.AtCurrentPathNode
+#[crate::probe::hit]
 fn at_current_path_node(b: &Bradley) -> bool {
     b.index >= 0 && (b.index as usize) < b.path.len() && distance(b.pos, b.path[b.index as usize]) <= stopping_dist()
 }
@@ -83,6 +86,7 @@ pub fn path_direction(b: &Bradley, index: i32) -> PVec3 {
 }
 
 /// port: BradleyAPC.ClosestPointAlongPath
+#[crate::probe::hit]
 fn closest_point_along_path(start: PVec3, end: PVec3, from: PVec3) -> PVec3 {
     let v = end - start;
     let t = mathf::clamp01(crate::math::unity::dot_v(v, from - start) / sqr(end - start));
@@ -95,6 +99,7 @@ fn sqr(v: PVec3) -> f32 {
 }
 
 /// port: BradleyAPC.IdealPathPosition
+#[crate::probe::hit]
 fn ideal_path_position(b: &Bradley) -> PVec3 {
     if !has_path(b) {
         return b.pos;
@@ -107,6 +112,7 @@ fn ideal_path_position(b: &Bradley) -> PVec3 {
 }
 
 /// port: BradleyAPC.Direction2D
+#[crate::probe::hit]
 pub fn direction_2d(at: PVec3, from: PVec3) -> PVec3 {
     normalized_v(v3(at.x, 0.0, at.z) - v3(from.x, 0.0, from.z))
 }
@@ -170,6 +176,7 @@ pub fn update_movement_patrol(world: &mut World, b: &mut Bradley) {
 }
 
 /// port: BradleyAPC.IsAtFinalDestination
+#[crate::probe::hit]
 fn is_at_final_destination(b: &Bradley) -> bool {
     let (dx, dz) = (f64::from(b.pos.x - b.final_destination.x), f64::from(b.pos.z - b.final_destination.z));
     ((dx * dx + dz * dz).sqrt() as f32) <= stopping_dist()

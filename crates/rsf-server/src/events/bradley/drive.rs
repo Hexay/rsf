@@ -44,6 +44,7 @@ fn step(world: &mut World, e: Entity, b: &mut Bradley) {
 }
 
 /// port: BradleyAPC.SetTarget
+#[crate::probe::hit]
 fn set_target(world: &World, b: &mut Bradley) {
     let now = time(world);
     b.main_gun_target = b.targets.first().filter(|t| world.get_entity(t.entity).is_ok() && super::targets::is_visible(t, now)).map(|t| t.entity);

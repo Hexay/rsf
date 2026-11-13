@@ -21,6 +21,7 @@ const SIGHT_MASK: i32 = 10_551_297;
 const PLAYER_MASK: i32 = 133_120;
 
 /// port: BradleyAPC.TargetInfo.IsVisible
+#[crate::probe::hit]
 pub fn is_visible(t: &Target, now: f32) -> bool {
     t.last_seen_time != -1.0 && now - t.last_seen_time < SIGHT_UPDATE_RATE * 2.0
 }
@@ -56,6 +57,7 @@ pub fn visibility_test(world: &World, me: Entity, b: &Bradley, ent: Entity) -> b
 }
 
 /// port: BradleyAPC.TargetInfo.GetPriorityScore
+#[crate::probe::hit]
 fn priority_score(world: &World, b: &Bradley, t: &Target, now: f32) -> f32 {
     if world.get::<Player>(t.entity).is_none() {
         return 0.0;

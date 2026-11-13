@@ -31,6 +31,7 @@ pub fn distance(a: PVec3, b: PVec3) -> f32 {
 
 impl RuntimePath {
     /// port: RuntimePathNode.AddLink
+    #[crate::probe::hit]
     pub fn add_link(&mut self, from: usize, to: usize) {
         if !self.nodes[from].linked.contains(&to) {
             self.nodes[from].linked.push(to);

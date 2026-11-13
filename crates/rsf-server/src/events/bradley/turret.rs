@@ -47,6 +47,7 @@ pub fn world_rotation(world: &World, b: &Bradley, field: &str) -> Quat {
 }
 
 /// port: BradleyAPC.GetAimPoint — a player's eyes, else the centre.
+#[crate::probe::hit]
 pub fn aim_point(world: &World, e: Entity) -> PVec3 {
     if world.get::<crate::entity::player::Player>(e).is_some() {
         return crate::entity::bounds::eyes_position(world, e);
