@@ -9,7 +9,7 @@ GATHER.md, FARMING.md.
 
 | Item | Status | Evidence |
 |---|---|---|
-| Join-tick / `rpc updatemodifiers(own)` allow | fixed in code, regress not yet green (see Open 1) | `entity::admission::enter_game_at`, pin `enter_games_by_user` (`tools/replay/src/modifier_sends.rs`), REPLAY.md § Window from a save. Allow entry removed. |
+| Join-tick / `rpc updatemodifiers(own)` allow | reverted (Open 1): allow kept, admission as master | v1–v4 in git history (b9a2ce46, f2afd74f, dec2415f). |
 | Quarry repro tooling | `clear <radius>` step, socket stand-off 9.5 m | `crates/rsf-client/src/bot/script_ent.rs`, REPRO.md § Scripts, `data/repro/quarry.txt`. |
 
 ## Diagnosis: the 0.09 s "clock offset" was not a clock offset
@@ -27,7 +27,7 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
 
 ## Open
 
-1. **Not gated; do not merge as is.** Three versions so far:
+1. **Join rephase: reverted** (code = master's, `rpc updatemodifiers(own)` allow kept). Versions:
    - v1 (R0 = FinishLoading, applied in `gather_players_to_update` whenever RECEIVING_SNAPSHOT):
      full set ran, ai5-roam passed (state 51→50), ~95 entries worse by 1–6 differ in the join
      phase (ours' modifiers a period late).
@@ -35,13 +35,21 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
      loot-countdown still worse, also with the allow restored. Cause seen in misc15: ours'
      EnterGame came 0.49 s after its Ready (it had come at once): the pinned R0 pushed the
      schedule of an admission that did not enter the game.
-   - v3 (working tree, last commit): the rephase runs only after `enter_game_of` actually
-     entered (`rephase_after_enter`, from `connected_players_update`). Builds; those 6 entries
-     (livestock-herd, misc15-familiarity, mutate-r2/r5, ai5-roam, loot-countdown) all PASS,
-     without the allow (ai5-roam state 51→50). Next: the full set (`tools/fixgate.sh` with
-     FULL=1), then `cargo test -p rsf-deploy`. If `client_receivevalidmissionstates` keys still move, compare
-     `notify::missions` (request-driven; `mission_at_once` / `pinned_completion`) with the join's
-     update order. If it cannot be made green, revert to the allow (git show b9a2ce46~1:data/replay-allow.toml).
+   - v3 (f2afd74f): rephase only after `enter_game_of` actually entered. Those 6 entries pass
+     without the allow (ai5-roam state 51→50), but the full set: 25 fail without the allow, 14
+     with it (master binary passes all 14), each by 1–2. ids2-dropzero: a dead joiner enters
+     twice (PlayerInit, then the respawn); rephasing after the first pushed the respawn's
+     EnterGame 0.32 s after the Ready (master 0.19, vanilla ~0.13).
+   - v4 (dec2415f): rephase only an alive entry. Fixes ids2-dropzero, deaths4-sleeperwound-s23,
+     inv3-corpseuids-s8; 11 still worse with the allow (frames-siege-r2, dropmove-holster-s3,
+     clans-results-s33, combat-bites-s4 / vehicles-gunpairing, inv4-partialname-s28,
+     itemphys-poses-s40, metab-lifestory-s3, shapes-modules-s17, world-paint, sja3-npcshots-s25).
+     world-paint: the later first update moves out of the unscored join phase into action #12
+     and shows an extra `spawn lamb` (ours' join snapshot lacks an animal vanilla's had, hidden
+     until now). Each such move needs its own evidence before a Regress-Accept; not done.
+   Next, if resumed: per failing entry, check whether the newly scored key is a pre-existing
+   join-snapshot/subscription mismatch (vanilla's packets before #1 in tap.jsonl), fix those
+   first, then reapply v4.
 2. **Quarry repro: not placing yet.** Each refusal is vanilla's and ours agrees (0 differ):
    "Blocked by Tree" (-130,-530), "Cannot build this close to Water Treatment Plant" (230,-20:
    228 m away — large monuments block ~300 m), `error_notstableenough` = the 15 m SphereCheck
@@ -66,5 +74,5 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
 
 ## Merge notes
 
-- Truth: none. New pin key `enter_games_by_user` (serde default: old pins load).
+- Truth: none. No pin changes (the `enter_games_by_user` key went with the revert).
 - fixgate's PKGS does not test rsf-deploy; run `cargo test -p rsf-deploy` too.
