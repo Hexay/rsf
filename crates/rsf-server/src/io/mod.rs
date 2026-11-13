@@ -12,6 +12,7 @@ pub mod powergrid;
 pub mod queues;
 pub mod save;
 pub mod spawn;
+mod splash;
 pub mod turret;
 mod wheel;
 pub mod wire;

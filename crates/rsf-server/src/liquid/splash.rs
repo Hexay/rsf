@@ -53,6 +53,25 @@ fn water_type(world: &World, itemid: i32) -> Water {
     }
 }
 
+/// [`water_type`] of a liquid's shortname.
+fn water_of(short: &str) -> Water {
+    match short {
+        "water.salt" => Water::Salt,
+        "water.radioactive" => Water::Radioactive,
+        _ => Water::Fresh,
+    }
+}
+
+/// `PlanterBox.WantsSplash` for a sprinkler's liquid.
+pub fn planter_wants(world: &World, id: u64, liquid: &str) -> bool {
+    world.get_resource::<crate::farming::Farming>().is_some_and(|f| rsf_farm::planter::wants_splash(&f.0, id, water_of(liquid)))
+}
+
+/// `PlanterBox.DoSplash` for a sprinkler's liquid: the amount taken.
+pub fn planter_splash(world: &mut World, id: u64, liquid: &str, amount: i32) -> i32 {
+    crate::farming::with_farm(world, |fm, env| rsf_farm::planter::do_splash(fm, env, id, water_of(liquid), amount)).unwrap_or(0)
+}
+
 fn splashable(world: &World, e: Entity) -> Option<Splashable> {
     if world.get::<Player>(e).is_some() {
         return Some(Splashable::Player);

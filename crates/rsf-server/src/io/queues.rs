@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use bevy_ecs::prelude::*;
-use rsf_io::env::{Env, Sun};
+use rsf_io::env::{Env, Splashable, Sun};
 use rsf_io::graph::Io;
 use rsf_io::kind::Kind;
 
@@ -61,6 +61,18 @@ impl Env for ServerEnv<'_> {
     fn is_outside(&mut self, id: u64, offset: [f32; 3], size: f32, distance: f32) -> bool {
         let Some(tf) = self.ents.get(&id).and_then(|&e| self.world.get::<Transform>(e)) else { return false };
         test_is_outside(self.world, tf, offset, size, distance)
+    }
+
+    fn splash_candidates(&mut self, _id: u64, eyes: [f32; 3], up: [f32; 3], _players: bool) -> Vec<Splashable> {
+        super::splash::candidates(self.world, eyes, up)
+    }
+
+    fn wants_splash(&mut self, t: Splashable, liquid: &str, _amount: i32) -> bool {
+        super::splash::wants(self.world, t, liquid)
+    }
+
+    fn do_splash(&mut self, t: Splashable, liquid: &str, amount: i32) -> i32 {
+        super::splash::splash(self.world, t, liquid, amount)
     }
 
     // TODO: WaterResourceLocation's offset (a child transform, not in truth): the pump's origin
@@ -167,6 +179,13 @@ pub fn host_init(world: &World, e: Entity, kind: &mut Kind) {
                 (w.position, w.up) = ([p.x, p.y, p.z], [up.x, up.y, up.z]);
                 w.cached_height = windmill_height(world, e, w.position);
             }
+        }
+        Kind::Sprinkler(s) => {
+            // Eyes.localPosition (0, 0.5, 0), from the io-kinetic vectors
+            let (p, q) = crate::entity::bounds::world_frame(world, e);
+            let eyes = p + rsf_physics::math::unity::rotate_native(q, rsf_physics::v3(0.0, 0.5, 0.0));
+            let up = rsf_physics::math::unity::rotate_native(q, rsf_physics::v3(0.0, 1.0, 0.0));
+            (s.eyes, s.up) = ([eyes.x, eyes.y, eyes.z], [up.x, up.y, up.z]);
         }
         _ => {}
     }
