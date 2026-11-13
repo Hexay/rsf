@@ -111,7 +111,11 @@ target 365 (fix-npc7's ungated clock try was 304/375/366).
 
 Gated bdb68353 (regress 165/165). npcw1 after the master merge: state 300, container 300, pos 186,
 health 383, target 367 (fix-npc8: 299/299/180/383/365; pre-merge this branch scored 306/306/177/383/371,
-so the merged master moved −6 state: start there).
+so the merged master moved −6 state). Bisected to ea243393 (fix-events14: the event world harness
+boots on the m2 map; restored trees get decor scales; static-box sweeps). Decor scales alone: −2
+(302 without them). The other −4 arrives with booting on the m2 map: ours' net ids shift +27
+(uid-order dependence), and ScientistNPC#1 picks up a target at dump 2. A more faithful world, not a
+bug to revert.
 - Dwelling AI points (`npc/brain/dwelling.rs`, NPCS.md § Live brains): TD#7's far roam point was
   zone 4 missing 25 dwelling move points (81 vs vanilla's 106), not its rotation. Now 106.
 - TD#7 still stalls in Roam: its target is off ours' navmesh (NPCS.md § Live brains, Navmesh).
@@ -121,14 +125,23 @@ so the merged master moved −6 state: start there).
   `ChaseState.StateThink`); other event/vehicle world checks unchanged.
 - UnderwaterDweller flip: not reproduced (two runs identical). Ours draws GetBestRoamPoint far more
   than vanilla (UD timer/roam cadence); vanilla's TickMovement invokes log id 0, so jitter keys don't pair.
-- p0/pl: vanilla's Scientist[6] kills pl (wounded ~f168, dies f283) then p0 (f383); ours wounds pl
-  at f565. Ours shoots about as often, so look at hit/damage on the scientist's shots at f160–180.
+- p0/pl kill timing: `NPCPlayer`'s ServerUse keeps `useBulletThickness` (default true), so its
+  TraceAll is a sphere sweep of `projectile.thickness`; ours cast a ray. The crawling pl stands in a
+  World-layer mesh (layer 16, 0.3 m in front), so the ray's hit point failed `IsVisible`. Now pl
+  wounds at ours f170 (vanilla 168+2) and p0 dies at f385 (383+2); pl still dies early (ours 250 vs
+  285). npcw1 300 → 304 state.
+- Draw sites: the census names a draw by `DeclaringType.Name` (tools/tap RandTap), so nested states
+  are `ChaseState.StateThink`, never `ScientistBrain+ChaseState…`. Ours' `+` sites never matched and
+  kept the stream as it was. Renamed in rsf-npc (Chase/Combat/Cover/BaseFlee). Crew 39 → 68/733
+  identical with no unmatched draws; npcw1 state 304, target 367 → 359 (knock-on). Same mismatch,
+  not ours to fix: rsf-farm `GrowableEntity+GrowableEntityUpdateQueue.RunJob` and rsf-deploy
+  `BaseOven+BaseOvenWorkQueue.RunJob` (tell their owners).
+- Latest npcw1: state 304, container 304, pos 177, health 383, target 359.
 
 ## Install at merge
 
-`out/truth/26139947/npcs.json` ← `out/truth-stage/npc9/small/npcs.json` (adds `dwellings`; full
-staged dir `out/truth-stage/npc9-full`). Rebuild the truth extractor (NpcDump dwellings) and the
-tap (`RSF_TAP_NAVSAVE`) at merge. Keep `out/truth-stage/npc3/bigmap/npcs.json` for monument zones once the loader
+Nothing new (npcs.json with `dwellings` installed by the coordinator at the fix-npc9 merge).
+Keep `out/truth-stage/npc3/bigmap/npcs.json` for monument zones once the loader
 takes a second path. The rebuilt truth extractor (defaultDesign) goes out with the next `task truth`.
 
 ## Vanilla bugs kept (port as-is)
@@ -139,6 +152,10 @@ takes a second path. The rebuilt truth extractor (defaultDesign) goes out with t
 
 ## Next, in order
 
+0. fix-npc9 leftovers: pl's death (ours f250, vanilla 285): which post-wound hits vanilla misses
+   (ours' crawl healing applies); crew's next divergence (`task bradley:world`, 68/733); the
+   npcw1 target drop after the site rename (diff rows against 5037ebcc+thickness); UnderwaterDweller
+   roam cadence (ours draws GetBestRoamPoint far more often); TD#7 vs the dungeon navmesh.
 1. World check: § fix-npc6 open items (scarecrow Chase/Attack first; think-queue order probe).
    Zone grid needs the zone's `CellSize` in NpcDump; `RoamAroundHomePoint` too.
 2. Brain-host gaps, TODOs in code (NPCS.md § Live brains): ducking (flag only), gestures, safe

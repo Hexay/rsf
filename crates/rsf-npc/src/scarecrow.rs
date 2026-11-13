@@ -45,7 +45,7 @@ impl Bodies for Scarecrow {
             AiState::Chase => {
                 self.common.enter(s);
                 h.set_reserved3(true);
-                let site = "ScarecrowBrain+ChaseState.StateEnter";
+                let site = "ChaseState.StateEnter";
                 self.chase.throw_delay_time = h.time() + h.range(site, 0.2, 0.5);
                 self.chase.use_bean_can = h.range_int(site, 0, 100) as f32 <= 20.0;
                 if let Some(t) = input_target(core) {
