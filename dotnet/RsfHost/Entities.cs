@@ -40,6 +40,18 @@ static class Entities
 
     public static BaseNetworkable? Find(ulong netId) => Host.Entity(netId) is { } e ? Of(e) : null;
 
+    static int realmEpoch = -1;
+
+    /// `serverEntities`' list (Standin/Impl/EntityRealm.cs): every live proxy, refilled once per managed call.
+    public static void SyncRealm(ListDictionary<NetworkableId, BaseNetworkable> list)
+    {
+        if (realmEpoch == NetGroups.Epoch) return;
+        realmEpoch = NetGroups.Epoch;
+        list.Clear();
+        foreach (var p in All())
+            if (!list.Contains(p.net.ID)) list.Add(p.net.ID, p);
+    }
+
     /// Every entity the server has now; proxies of entities that are gone are destroyed.
     public static List<BaseNetworkable> All()
     {

@@ -84,6 +84,10 @@ sealed class MemberEmit(Signatures sig, ImplIndex impl, TypeSelection sel, Bodie
         if (impl.HasMethod(u.Key, ".ctor", norm)) { u.Add("ctor", ".ctor", sigText, "", "impl"); return; }
         var init = u.Kind == "class" ? "\u0002" : "";
         var thrown = $"public {u.Name}({ps}){init}{Body(u.Label + "..ctor", true)}";
+        // A component's trivial default ctor (only field initializers) runs, so plugin subclasses construct
+        // (BuildingWorkbench's AddComponent<T : TriggerBase>); the base chain is the hidden Chain ctor.
+        if (u.Kind == "class" && u.Included && m.Parameters.Count == 0 && sel.IsUnityObject(u.Def) && bodies.Body(m) == null)
+        { u.Add("ctor", ".ctor", sigText, $"public {u.Name}(){init} {{ }}", "body"); return; }
         if (!sel.RunsVanilla(u.Def) && !(TypeSelection.IsEngineManaged(u.Def) && purity.IsPure(m))) { u.Add("ctor", ".ctor", sigText, thrown); return; }
         // ILSpy drops trivial default ctors: an empty body with the implicit base() is what vanilla runs.
         var vanilla = $"public {u.Name}({ps}){bodies.CtorInit(m)} {bodies.Body(m) ?? "{ }"}";

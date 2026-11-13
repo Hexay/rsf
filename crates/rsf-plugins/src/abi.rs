@@ -9,8 +9,9 @@ use crate::sites::{Site, set_patched};
 pub use crate::outbox::{EntityWrite, ItemGive, PacketAbi};
 pub use crate::world::{EntityInfo, SkyTime};
 pub use crate::reads::ItemInfo;
+pub use crate::queries::{NavHit, PhysicsHit, PhysicsQuery};
 
-pub const ABI_VERSION: u32 = 9;
+pub const ABI_VERSION: u32 = 10;
 
 /// UTF-8, not NUL-terminated; valid for the duration of the call only.
 #[repr(C)]
@@ -77,6 +78,10 @@ pub struct HostApi {
     pub team: extern "C" fn(key: u64, by_user: u8, out: *mut u64, cap: usize) -> usize,
     /// `TerrainMeta` map `kind` (`world::Terrain`) at world x/z into `out`; 1 = sampled.
     pub terrain: extern "C" fn(kind: u8, x: f32, z: f32, out: *mut f64) -> u8,
+    /// A `Physics` query: fills up to `cap` hits; returns how many there are.
+    pub physics: extern "C" fn(q: *const PhysicsQuery, out: *mut PhysicsHit, cap: usize) -> usize,
+    /// `NavMesh.SamplePosition`; 1 = found.
+    pub nav_sample: extern "C" fn(pos: *const [f32; 3], max_distance: f32, area_mask: i32, out: *mut NavHit) -> u8,
 }
 
 /// A Harmony-routed call (`sites::Route`); strings valid for the call.
@@ -264,5 +269,7 @@ pub fn host_api() -> HostApi {
         inventory,
         team,
         terrain,
+        physics: crate::queries::physics,
+        nav_sample: crate::queries::nav_sample,
     }
 }

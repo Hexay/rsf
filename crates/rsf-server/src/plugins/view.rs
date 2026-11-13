@@ -84,6 +84,14 @@ impl WorldView for View<'_> {
     fn original(&mut self, site: Site, call: &Route) -> f64 {
         super::route::original(self.0, site, call)
     }
+
+    fn physics(&mut self, q: &rsf_plugins::PhysicsQuery, out: &mut Vec<rsf_plugins::PhysicsHit>) {
+        super::queries::physics(self.0, q, out);
+    }
+
+    fn nav_sample(&mut self, pos: [f32; 3], max_distance: f32, _area_mask: i32) -> Option<rsf_plugins::NavHit> {
+        super::queries::nav_sample(self.0, pos, max_distance)
+    }
 }
 
 /// `TOD_Sky.Cycle`; None without a sky clock.

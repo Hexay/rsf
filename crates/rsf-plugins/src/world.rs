@@ -80,6 +80,12 @@ pub trait WorldView {
     /// A routed method's own body (our port), as its patched stand-in reached it; its result
     /// (`Route::ret`; 0 for void).
     fn original(&mut self, site: crate::sites::Site, call: &crate::sites::Route) -> f64;
+    /// A `Physics` query's hits (casts: nearest first unless `all`); none without a physics world.
+    fn physics(&mut self, _q: &crate::queries::PhysicsQuery, _out: &mut Vec<crate::queries::PhysicsHit>) {}
+    /// `NavMesh.SamplePosition`; none without a navmesh.
+    fn nav_sample(&mut self, _pos: [f32; 3], _max_distance: f32, _area_mask: i32) -> Option<crate::queries::NavHit> {
+        None
+    }
 }
 
 thread_local! {

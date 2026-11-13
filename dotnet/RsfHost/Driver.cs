@@ -19,6 +19,7 @@ static class Driver
         foreach (var name in new[] { "Oxide.Common", "Oxide.Core", "Oxide.CSharp", "Oxide.Rust", "Assembly-CSharp" })
             AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(hostDir, name + ".dll"));
         HookSync.Init(hooks);
+        OutboundGuard.Install();
         ConfigureStandin(info);
         WorldSync.Boot();
         NetServer.Install(info);

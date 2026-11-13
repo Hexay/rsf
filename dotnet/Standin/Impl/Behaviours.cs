@@ -79,7 +79,7 @@ namespace Rsf.Standin
         /// A custom yield whose keepWaiting throws (not implemented) stops waiting.
         static bool Waiting(object current)
         {
-            try { return current is UnityEngine.CustomYieldInstruction { keepWaiting: true }; }
+            try { return current is UnityEngine.CustomYieldInstruction { keepWaiting: true } or UnityEngine.AsyncOperation { isDone: false }; }
             catch (Exception) { return false; }
         }
 
