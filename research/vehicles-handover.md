@@ -21,6 +21,9 @@ data/vectors (`PlayerBoat.*`, `Sail.*`, `SmallEngine.*`).
 
 ## Open (in the brief's order)
 
+PlayerBoat.cs is 2420 lines: read it in ranged slices (method list: `grep -nE '^\t(public|private|protected)[^=;]*\('`)
+or through `task rsre -- xref`, never whole.
+
 - PlayerBoat, server side: nothing runs it yet. Needs boat building first (`BoatBuildingStation`
   ServerInit/EnterEditMode/FinishBuilding/CreateBoat, `BoatBuildingBlock` health/mass,
   `PlayerBoat.Init`: parenting blocks and deployables, `CalculateHealth/Mass/Buoyancy`,
