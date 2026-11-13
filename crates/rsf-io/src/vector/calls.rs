@@ -4,7 +4,7 @@ use serde_json::{Map, Value};
 
 use crate::graph::{Io, QueueType};
 use crate::trace::ToVal;
-use crate::{base, battery, catcher, conn, detector, dividers, doors, gates, kinetic, lights, liquid, liquid_drain, liquid_push, logic, monument, pump, rf, sprinkler, switches, turret, virt, windmill};
+use crate::{base, battery, catcher, conn, detector, dividers, doors, gates, gearbox, kinetic, lights, liquid, liquid_drain, liquid_push, logic, monument, pump, rf, sprinkler, switches, turret, virt, windmill};
 
 type Args<'a> = &'a Map<String, Value>;
 pub type Call = fn(&mut Io, Option<u64>, Args) -> Result<Option<Value>, String>;
@@ -222,7 +222,7 @@ table! {
     "CeilingLight.IOStateChanged" => |io, t, a| lights::ceiling_io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
     "CeilingLight.MarkRecentlyHit" => |io, t, a| lights::mark_recently_hit(io, t?);
     "CeilingLight.ResetRecentlyHit" => |io, t, a| lights::reset_recently_hit(io, t?);
-    "ProgressDoor.IOInput" => |io, t, a| kinetic::progress_io_input(io, t?, real(a, "inputAmount")?, int(a, "slot")?);
+    "ProgressDoor.IOInput" => |io, t, a| kinetic::progress_io_input(io, t?, int(a, "inputType")?, real(a, "inputAmount")?, int(a, "slot")?);
     "WheelSwitch.IOInput" => |io, t, a| kinetic::wheel_io_input(io, t?, int(a, "inputType")?, real(a, "inputAmount")?, int(a, "slot")?);
     "ProgressDoor.ResetIOState" => |io, t, a| kinetic::progress_reset_io_state(io, t?);
     "SlidingProgressDoor.ServerUpdate" => |io, t, a| kinetic::server_update(io, t?);
@@ -231,6 +231,11 @@ table! {
     "WheelSwitch.StoppedRotatingCheck" => |io, t, a| kinetic::stopped_rotating_check(io, t?);
     "WheelSwitch.CancelPlayerRotation" => |io, t, a| kinetic::cancel_player_rotation(io, t?);
     "WheelSwitch.Powered" => |io, t, a| kinetic::powered(io, t?);
+    "ItemRestrictedWheelSwitch.CancelPlayerRotation" => |io, t, a| gearbox::cancel_player_rotation(io, t?);
+    "ItemRestrictedWheelSwitch.SetRotateProgress" => |io, t, a| gearbox::set_rotate_progress(io, t?, real(a, "newValue")?);
+    "ItemRestrictedWheelSwitch.DecayMaxPowerOutput" => |io, t, a| gearbox::decay_max_power_output(io, t?);
+    "ItemRestrictedWheelSwitch.ResetIOState" => |io, t, a| gearbox::reset_io_state(io, t?);
+    "ItemBasedFlowRestrictor.TickDestroyPassthroughItem" => |io, t, a| gearbox::tick_destroy_passthrough_item(io, t?);
     "LiquidContainer.OnItemAddedOrRemoved" => |io, t, a| liquid::on_item_added_or_removed(io, t?, boolean(a, "added")?);
     "LiquidContainer.GetCurrentEnergy" => |io, t, a| liquid::get_current_energy(io, t?);
     "LiquidContainer.CalculateCurrentEnergy" => |io, t, a| liquid::calculate_current_energy(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);

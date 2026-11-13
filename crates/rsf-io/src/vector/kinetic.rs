@@ -3,7 +3,8 @@
 use rsf_vectors::format::f32_val;
 use serde_json::{Map, Value};
 
-use super::fields::{f, put};
+use super::fields::{f, i, put};
+use crate::gearbox::GearBox;
 use crate::kind::Kind;
 
 /// A `Vector3` as the probe writes it (three float bit strings) or as truth does (`{x,y,z}`).
@@ -37,6 +38,28 @@ pub fn read(kind: &mut Kind, v: &Map<String, Value>) {
         }
         _ => {}
     }
+}
+
+/// ItemRestrictedWheelSwitch (prefab fields, or the probe's).
+pub fn gear_read(g: &mut GearBox, v: &Map<String, Value>) {
+    g.rotate_speed = f(v, "rotateSpeed").unwrap_or(g.rotate_speed);
+    g.power_output = f(v, "powerOutput").unwrap_or(g.power_output);
+    g.max_power_output_threshold = f(v, "maxPowerOutputThreshold").unwrap_or(g.max_power_output_threshold);
+    g.max_power_decay_per_sec = f(v, "maxPowerDecayPerSecond").unwrap_or(g.max_power_decay_per_sec);
+    g.destroy_every = i(v, "destroyPassthroughItemEveryXSeconds").unwrap_or(0);
+    g.last_destroyed_item_timer = i(v, "lastDestroyedItemTimer").unwrap_or(0);
+    g.rotate_progress = f(v, "__sync_rotateProgress").unwrap_or(0.0);
+    g.outputted_power = f(v, "__sync_outputtedPower").unwrap_or(0.0);
+    g.rotator = v.get("rotatorPlayer").and_then(Value::as_u64);
+    g.passthrough_item_id = i(v, "__sync_PassthroughItemId").unwrap_or(0);
+}
+
+pub fn gear_write(g: &GearBox, m: &mut Map<String, Value>) {
+    put(m, "rotatorPlayer", g.rotator.map_or(Value::Null, Value::from));
+    put(m, "__sync_PassthroughItemId", g.passthrough_item_id);
+    put(m, "lastDestroyedItemTimer", g.last_destroyed_item_timer);
+    put(m, "__sync_rotateProgress", f32_val(g.rotate_progress));
+    put(m, "__sync_outputtedPower", f32_val(g.outputted_power));
 }
 
 pub fn write(kind: &Kind, m: &mut Map<String, Value>) {

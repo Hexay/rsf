@@ -25,6 +25,7 @@ const KINDS: &[(&str, bool, bool, bool)] = &[
     ("ItemModSculpture", false, true, false),
     ("ItemModSign", false, true, false),
     ("ItemModRFListener", true, false, false),
+    ("ItemModPager", true, false, false),
 ];
 
 pub fn parse(

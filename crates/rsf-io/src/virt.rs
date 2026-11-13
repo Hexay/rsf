@@ -182,6 +182,7 @@ pub fn reset_io_state(io: &mut Io, id: u64) {
         Kind::PressButton(_) => monument::press_reset_io_state(io, id),
         Kind::DummySwitch { .. } => monument::reset_on(io, id, "DummySwitch.ResetIOState"),
         Kind::RfReceiver { .. } => monument::reset_on(io, id, "RFReceiver.ResetIOState"),
+        Kind::FlowRestrictor { gear: Some(_), .. } => crate::gearbox::reset_io_state(io, id),
         Kind::FlowRestrictor { .. } => monument::restrictor_reset_io_state(io, id),
         Kind::OilSwitch => monument::oil_reset_io_state(io, id),
         Kind::ProgressDoor(_) => crate::kinetic::progress_reset_io_state(io, id),

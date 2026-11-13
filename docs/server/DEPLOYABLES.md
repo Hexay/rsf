@@ -47,6 +47,16 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   `sphereEntity.radius` (the door saves it, never loads it). Electric power on a wheel's slot 1
   reaches `IOInput` only through a kinetic chain (vanilla: a powered switch does not crank it).
   Vectors: `data/vectors/io-kinetic` (scenario `io-kinetic.txt`, also the fluid network).
+- Water-treatment GearBox (`ItemRestrictedWheelSwitch`, rsf-io `gearbox.rs`; a
+  `Kind::FlowRestrictor` with `gear`): BeginRotate/CancelRotate RPCs and the rotator check share
+  the WheelSwitch's host code; RotateProgress pushes `powerOutput × 0.1` into its outputs' `IOInput`
+  (own ioType) until `maxPowerOutputThreshold`, `DecayMaxPowerOutput` 10 s after a stop;
+  ConsumptionAmount is `ceil(powerOutput)` only while Reserved10. `TickDestroyPassthroughItem`
+  (1 s repeat) uses up the gears on the 30th turning tick: the graph does the
+  `OnItemAddedOrRemoved` (stack of one), the host the `UseItem` (`io/fuse.rs`). Sync vars
+  rotateProgress / outputtedPower are network-only (`GearBox::synced`; host send not wired),
+  PassthroughItemId is the only auto-saved one. Vectors `data/vectors/io-gearbox` (scenario
+  `io-gearbox.txt`, vanilla `out/vectors/io-gearbox`).
 - Fluid network (rsf-io `liquid*.rs`, `fluid.rs`, `catcher.rs`, `pump.rs`, `sprinkler.rs`):
   LiquidContainer / WaterCatcher / WaterPump are `Kind::Liquid` nodes holding their one-slot
   inventory (`Liquid::item`; liquids stack to the container's `maxStackSize`; `Item.Remove` is
@@ -124,8 +134,9 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   `data/scenarios/io-biofuel.txt`); world check 2026-11-13: both generators' sync vars, flags,
   item amounts and fuel equal vanilla's det-end.sav; re-run 2026-11-13 on a capture with
   `RSF_DET_INVOKES` (`out/vectors/io-biofuel-w`: the ProcessFood jitter draws need det-invokes.txt
-  to be keyed) also equal in `cookTimeLeft`. Open: item uids, given food's spoil timer
-  (`clocks/spoil.rs` follows vanilla's recorded jobs only; see research/io-handover.md).
+  to be keyed) also equal in `cookTimeLeft`. Fuel that merges onto the output stack still takes
+  its `ItemManager.Create` uid (`Biofuel::merged`, taken by the host). 2026-11-14: the given
+  food's spoil timer (`clocks/spoil_queue.rs`) and the generators' item uids equal vanilla's.
 - Powergrid: the restored `powergrid_manager` entity (`io/grid.rs`): fuse boxes (PowergridFuseBox
   `LootInventory`s; a rescan when the container count changes) and their heavy fuses in insertion
   order (the save's `fuseItemIds` first), ServerTick (stage = `rsf_io::powergrid` over truth
@@ -135,8 +146,10 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   plant: Generator and WaterCatcher with a required stage (a conditional catcher's `Reserved3`),
   PowergridIOAccessPoint, Recycler (`CurrentReceivedPowergridStage` sync var, `Reserved11` from
   truth powergridstages.json's `recyclers`: red needs 4; also at PostServerLoad),
-  RentableShopVendingMachine (`Reserved12`). A spawned IO grid entity is told the stage at once
-  (live-deployed recyclers are not hooked). `conv.powergrid` and the powerline energy each frame;
+  RentableShopVendingMachine (`Reserved12`). A spawned grid entity is told the stage at once;
+  a spawned recycler also sets `RecyclerTypeSyncVar` from truth `recyclerType` and refreshes
+  (`grid_queue::server_init`; world check `data/scenarios/io-powergrid3.txt`, vanilla
+  `out/vectors/io-powergrid3`, 2026-11-14: red at stage 0 and 4, green, all equal). `conv.powergrid` and the powerline energy each frame;
   fuse decay (`io/grid_decay.rs`): a burnt-out fuse drops at the box's front (`Item.Drop`).
   Lockstep: the decay tick from the start invoke list (`determinism::start` TABLE), ServerTick
   every frame by `io::grid`. A fresh world (no save) creates the manager and spawns
@@ -146,8 +159,8 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   `data/scenarios/io-powergrid.txt` (the tap's `rsf.give` reaches a fuse box's private inventory).
   World check 2026-11-13 (`out/vectors/io-powergrid-w`, `io-powergrid2`): box, fuses' conditions,
   burnt fuse drop, manager sync var/flags/`fuseItemIds`, access point, light and the m2 recycler equal vanilla's
-  det-end.sav, but for the second fuse's item uid and the static access point's missing
-  `decayEntity` (ours writes it only for construction deployables). Not checked live: catchers and
+  det-end.sav; 2026-11-14 also the second fuse's uid (a loot pager's `ItemModPager` entity) and
+  the access point's `decayEntity` (every fresh DecayEntity's template has it). Not checked live: catchers and
   rentable shops (the m2 world has none needing the grid).
 - DoorManipulator pairing (`door_pair.rs`): `entityRef` (saved) apart from `targetDoor`; Init →
   SetupInitialDoorConnection → FindDoor, which the host answers (`io::door::find_requested`).

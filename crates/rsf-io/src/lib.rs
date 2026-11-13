@@ -21,6 +21,7 @@ pub mod doors;
 pub mod env;
 pub mod fluid;
 pub mod gates;
+pub mod gearbox;
 pub mod graph;
 pub mod invoke;
 pub mod kind;

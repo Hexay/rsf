@@ -1,0 +1,89 @@
+# Vector probes for the water-treatment GearBox (ItemRestrictedWheelSwitch) and the blast door it
+# cranks — docs/net/PROBES.md § Vectors. Scenario data/scenarios/io-gearbox.txt; capture into
+# data/vectors/io-gearbox/:
+#   SYSTEM=io-gearbox FRAMES=2600 VEC_OUT=data/vectors/io-gearbox tools/locked.sh vanilla sh tools/vectors-run.sh
+
+[[probe]]
+fn = "IOEntity.IOInput"
+overrides = true
+state = ["@IOEntity", "flags", "IsDestroyed", "sourceItem.itemid", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "outputs.*.handlePosition", "inputs.*.handlePosition", "doorObject.transform.localPosition", "vehiclePhysBox.ContentsCount", "inventory.itemList.*.amount", "inventory.itemList.*.condition", "inventory.itemList.*.info.shortname", "transform.position", "transform.rotation"]
+graph = ["inputs.*.connectedTo.entityRef.uid", "outputs.*.connectedTo.entityRef.uid"]
+statics = ["IOEntity._processQueues", "IOEntity.responsetime", "IOEntity.backtracking", "IOEntity._infinitePower", "UnityEngine.Time.deltaTime", "Powergrid.enabled", "PowergridManager.ServerInstance.isSpawned"]
+clock = true
+rng = true
+invokes = true
+cap = 100
+
+[[probe]]
+fn = "IOEntity.UpdateFromInput"
+overrides = true
+like = "IOEntity.IOInput"
+cap = 100
+
+[[probe]]
+fn = "IOEntity.UpdateOutputs"
+overrides = true
+like = "IOEntity.IOInput"
+cap = 100
+
+[[probe]]
+fn = "IOEntity.UpdateHasPower"
+overrides = true
+like = "IOEntity.IOInput"
+cap = 100
+
+[[probe]]
+fn = "IOEntity.GetPassthroughAmount"
+overrides = true
+like = "IOEntity.IOInput"
+cap = 100
+
+[[probe]]
+fn = "IOEntity.IOStateChanged"
+overrides = true
+like = "IOEntity.IOInput"
+cap = 100
+
+[[probe]]
+fn = "IOEntity.GetCurrentEnergy"
+overrides = true
+like = "IOEntity.IOInput"
+cap = 100
+
+[[probe]]
+fn = "IOEntity.MarkDirty"
+like = "IOEntity.IOInput"
+cap = 100
+
+[[probe]]
+fn = "IOEntity.ResetIOState"
+overrides = true
+like = "IOEntity.IOInput"
+
+[[probe]]
+fn = "ItemBasedFlowRestrictor.TickDestroyPassthroughItem"
+like = "IOEntity.IOInput"
+cap = 100
+
+[[probe]]
+fn = "ItemRestrictedWheelSwitch.SetRotateProgress"
+like = "IOEntity.IOInput"
+cap = 100
+
+[[probe]]
+fn = "ItemRestrictedWheelSwitch.CancelPlayerRotation"
+like = "IOEntity.IOInput"
+
+[[probe]]
+fn = "ItemRestrictedWheelSwitch.DecayMaxPowerOutput"
+like = "IOEntity.IOInput"
+cap = 100
+
+[[probe]]
+fn = "ProgressDoor.UpdateProgress"
+overrides = true
+like = "IOEntity.IOInput"
+
+[[probe]]
+fn = "SlidingProgressDoor.ServerUpdate"
+like = "IOEntity.IOInput"
