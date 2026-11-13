@@ -27,8 +27,7 @@ fn is_balloon(world: &World, e: Entity) -> bool {
 /// after it.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    // the fuel-off that ends `On`'s global broadcast is FixedUpdate's
-    if !is_balloon(world, e) || crate::determinism::start::off_fixed_grid(world) {
+    if !is_balloon(world, e) {
         return;
     }
     if world.get::<crate::entity::saved::Restored>(e).is_some() {
@@ -70,6 +69,10 @@ pub fn on_flags_changed(world: &mut World, e: Entity, new: i32) {
 /// port: HotAirBalloon.CheckGlobal
 #[crate::probe::hit]
 fn check_global(world: &mut World, e: Entity, f: i32) {
+    // the fuel-off that ends `On`'s global broadcast is FixedUpdate's
+    if crate::determinism::start::off_fixed_grid(world) {
+        return;
+    }
     let grounded = world.get::<Grounded>(e).is_some_and(|g| g.0);
     let wants = f & (flags::ON | flags::RESERVED1 | flags::RESERVED2) != 0 || !grounded;
     crate::entity::regroup::enable_global_broadcast(world, e, wants);

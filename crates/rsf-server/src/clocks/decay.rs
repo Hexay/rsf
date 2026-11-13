@@ -102,12 +102,20 @@ pub(crate) fn water_vehicle_decay(world: &mut World, e: Entity, outside: bool) {
     }
 }
 
-/// `maxHealthOverride`, else a module's item condition (`BaseVehicleModule.MaxHealth`), else the
-/// prefab's health.
+/// The saved `maxHealthOverride` (0: none).
+pub(crate) fn max_health_override(world: &World, e: Entity) -> f32 {
+    world.get::<Restored>(e).and_then(|r| r.0.base_combat.as_deref()).map_or(0.0, |c| c.max_health_override)
+}
+
+/// `maxHealthOverride`, else a balloon's equipment-set `_maxHealth`, else a module's item
+/// condition (`BaseVehicleModule.MaxHealth`), else the prefab's health.
 pub(crate) fn max_health(world: &World, e: Entity) -> f32 {
-    let over = world.get::<Restored>(e).and_then(|r| r.0.base_combat.as_deref()).map_or(0.0, |c| c.max_health_override);
+    let over = max_health_override(world, e);
     if over > 0.0 {
         return over;
+    }
+    if let Some(m) = crate::vehicle::balloon_equip::max_health(world, e) {
+        return m;
     }
     let Some(info) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)) else {
         return 0.0;

@@ -1,0 +1,12 @@
+# botfarm repro script (docs/net/REPRO.md): HotAirBalloon.RPC_ReqEquipItem — armor on a grounded
+# balloon, then a second request (MaxEquipCount) and one without the item.
+flat 0 0 14
+spawn hotairballoon 5
+give -1989600732 2
+wait 6000
+rpci hotairballoon HotAirBalloon.RPC_ReqEquipItem -1989600732
+wait 2000
+rpci hotairballoon HotAirBalloon.RPC_ReqEquipItem -1989600732
+wait 1000
+rpci hotairballoon HotAirBalloon.RPC_ReqEquipItem 696029539
+wait 3000

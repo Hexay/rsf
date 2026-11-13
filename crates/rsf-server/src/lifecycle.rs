@@ -51,6 +51,7 @@ pub fn init_restored(world: &mut World) {
     }
     crate::persist::load::post_load(world);
     crate::io::spawn::post_server_load(world);
+    crate::vehicle::balloon_equip::post_server_load(world);
     world.remove_resource::<crate::stability::LoadingSave>();
     crate::stability::init_restored(world);
 }

@@ -215,6 +215,7 @@ impl ItemDefinitions {
                     .iter()
                     .find(|c| kind(c) == "ItemModVehicleChassis")
                     .and_then(|c| Some(c.get("socketsTaken")?.as_i64()? as i32)),
+                hab_equipment: super::hab_equipment::parse_item(&r.components, prefabs),
                 stackable: r.stackable,
                 shortname: r.shortname,
                 category: r.category,
