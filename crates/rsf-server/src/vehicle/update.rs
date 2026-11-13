@@ -93,8 +93,9 @@ pub fn heli_server_init(world: &mut World, e: Entity) {
     }
 }
 
-/// Lockstep's [`HELI_UPDATE`] invoke; a replay's pinned runs replace it (`track::UpdatePins`).
-pub fn heli_update_invoke(world: &mut World, e: Entity) {
+/// Lockstep's [`HELI_UPDATE`] / `RidableHorse.UpdateClients` invoke; a replay's pinned runs
+/// replace it (`track::UpdatePins`).
+pub fn lockstep_update_invoke(world: &mut World, e: Entity) {
     if world.get::<super::track::UpdatePins>(e).is_none() {
         update_clients(world, e);
     }
@@ -192,8 +193,9 @@ pub fn update_clients(world: &mut World, e: Entity) {
         Kind::DiverPropulsion => ("CL_UpdateCosmetics", Args(Vec::new()).i(pack_neutral_inputs())),
         Kind::Horse => {
             let (stamina, max) = horse_stamina(world, e);
-            let a = Args(Vec::new()).f(stamina).f(max).b(GAIT_WALK).b(HORSE_INPUTS_IDLE).b(0);
-            ("CLIENT_HorseUpdate", a)
+            let model = world.get::<super::engine::Engine>(e).map(|en| en.0.horse.update_payload());
+            let (stamina, max, gait, inputs, nv) = model.unwrap_or((stamina, max, GAIT_WALK, HORSE_INPUTS_IDLE, 0));
+            ("CLIENT_HorseUpdate", Args(Vec::new()).f(stamina).f(max).b(gait).b(inputs).b(nv))
         }
         Kind::PlayerHelicopter | Kind::Other => return,
     };

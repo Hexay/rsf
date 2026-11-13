@@ -4,6 +4,7 @@
 mod boat;
 mod build;
 mod dpv;
+mod horse;
 mod observe;
 mod oracle;
 mod rider;
@@ -88,6 +89,9 @@ const KNOWN: &[&str] = &[
     "HumanFuelSystem.TryUseFuel",
     "HumanFuelSystem.GetFuelAmount",
     "HumanFuelSystem.GetFuelFraction",
+    "RidableHorse.PlayerServerInput",
+    "RidableHorse.UpdateStamina",
+    "RidableHorse.ReplenishStamina",
 ];
 
 /// `engine_items`: truth items.json's engine parts (empty: the storage vectors skip).
@@ -231,6 +235,15 @@ fn run(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
         }
         ("BaseSubmarine", "ServerFlagsChanged") => {
             crate::sub::on_flags_changed(env, &mut veh, arg_i64(v, "old")? as i32, arg_i64(v, "next")? as i32);
+            None
+        }
+        ("RidableHorse", "UpdateStamina") => {
+            let swimming = crate::horse_move::swimming(&veh);
+            crate::horse::update_stamina(env, &mut veh, arg_f32(v, "delta")?, swimming);
+            None
+        }
+        ("RidableHorse", "ReplenishStamina") => {
+            crate::horse::replenish_stamina(env, &mut veh, arg_f32(v, "amount")?);
             None
         }
         ("MotorRowboat", "EngineOnEligible") => crate::boat::engine_on_eligible(env, &mut veh).ret(),

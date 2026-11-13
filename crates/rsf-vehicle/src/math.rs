@@ -20,6 +20,14 @@ pub fn lerp(a: f32, b: f32, t: f32) -> f32 {
     (a as f64 + (b as f64 - a as f64) * t) as f32
 }
 
+/// `Mathf.InverseLerp(a, b, v)`
+pub fn inverse_lerp(a: f32, b: f32, v: f32) -> f32 {
+    if a == b {
+        return 0.0;
+    }
+    clamp01(((v as f64 - a as f64) / (b as f64 - a as f64)) as f32)
+}
+
 /// `Mathf.FloorToInt`
 pub fn floor_to_int(v: f32) -> i32 {
     (v as f64).floor() as i32

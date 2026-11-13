@@ -10,6 +10,7 @@ mod dump;
 mod env;
 mod env_helpers;
 mod ground;
+pub mod horse;
 mod human;
 pub mod kayak;
 mod net;
@@ -162,11 +163,14 @@ fn engine_of(world: &World, seat: Entity) -> Option<Entity> {
     car::car_of(world, seat).or(Some(seat)).filter(|&v| world.get::<Engine>(v).is_some())
 }
 
-/// port: DiverPropulsionVehicle.OnPlayerMounted — `SendClientFuelInfo`.
+/// port: DiverPropulsionVehicle.OnPlayerMounted — `SendClientFuelInfo`; RidableHorse.PlayerMounted.
 #[crate::probe::hit]
 pub fn on_player_mounted(world: &mut World, seat: Entity) {
     if world.get::<Engine>(seat).is_some_and(|en| en.0.kind == Kind::Dpv) {
         with_engine(world, seat, |env, v| rsf_vehicle::dpv::send_client_fuel_info(env, v));
+    }
+    if let Some(h) = engine_of(world, seat).filter(|&h| world.get::<Engine>(h).is_some_and(|en| en.0.kind == Kind::Horse)) {
+        with_engine(world, h, |env, v| rsf_vehicle::horse::player_mounted(env, v));
     }
 }
 
@@ -189,8 +193,10 @@ pub fn light_toggle(world: &mut World, vehicle: Entity, player: Entity) {
 #[crate::probe::hit]
 pub fn player_dismounted(world: &mut World, seat: Entity) {
     let (Some(vehicle), Some(id)) = (engine_of(world, seat), world.get::<Networkable>(seat).map(|n| n.id.0)) else { return };
-    if world.get::<Engine>(vehicle).is_some_and(|en| en.0.kind == Kind::Train) {
-        return train::player_dismounted(world, vehicle);
+    match world.get::<Engine>(vehicle).map(|en| en.0.kind) {
+        Some(Kind::Train) => return train::player_dismounted(world, vehicle),
+        Some(Kind::Horse) => return with_engine(world, vehicle, |env, v| rsf_vehicle::horse::player_dismounted(env, v)).unwrap_or_default(),
+        _ => {}
     }
     let Some(mut en) = world.get_mut::<Engine>(vehicle) else { return };
     if en.0.kind == Kind::ModularCar {
@@ -224,6 +230,7 @@ pub fn fixed_update(world: &mut World) {
                 Kind::Submarine => return rsf_vehicle::sub::fixed_update(env, v),
                 Kind::Dpv => return rsf_vehicle::dpv::fixed_update(env, v),
                 Kind::Kayak => return rsf_vehicle::kayak::fixed_update(env, v),
+                Kind::Horse => return rsf_vehicle::horse::fixed_update(env, v),
                 Kind::Train => {
                     rsf_vehicle::train::fixed_update(env, v);
                     return rsf_vehicle::complete_train::reset_update_tick(v);
@@ -249,7 +256,7 @@ pub fn driving_inputs(world: &mut World, e: Entity) -> Option<([f32; 3], bool)> 
     let env = &mut WorldEnv { world, e };
     Some(match v.kind {
         Kind::ModularCar => ([car::get_throttle_input(env, &v), car::get_brake_input(env, &v), car::get_steer_input(env, &v)], car::get_handbrake_input(env, &v)),
-        Kind::Train => ([0.0; 3], false),
+        Kind::Train | Kind::Horse => ([0.0; 3], false),
         Kind::Dpv => ([rsf_vehicle::dpv::throttle_input(&v), 0.0, v.sub.rudder], false),
         _ => ([rsf_vehicle::ride::throttle_input(&v), v.ride.brake, v.ride.steer], false),
     })
