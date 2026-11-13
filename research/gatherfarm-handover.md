@@ -161,6 +161,12 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
 ## Merge notes
 
 - Truth: none. No pin changes (the `enter_games_by_user` key went with the revert).
+- fix-gatherfarm6 gate (dfc430f6, master 21cc283b's ratcheted pins): 163/166; state≠ +2 over
+  master's ratchet in hackcrate-loot (307>305), alloweditems-crateuid-s7 (185>183),
+  netgroup-anchorflip-s14 (172>170). Same entries vary across today's binaries (rf-io6's run
+  306/184/172, another 305/183/170), and the change is lockstep-only, so suspect run variance:
+  next, rerun the three twice with this binary, then `replay randdiff` against a 305 run before
+  any accept. Not gated yet.
 - fix-gatherfarm6: Open 1 not resumed (no per-entry evidence gathered). Lockstep-only change:
   replays don't install `Shared`/`InvokeHandler`, so their farm draws are unchanged.
 - fixgate's PKGS does not test rsf-deploy; run `cargo test -p rsf-deploy` too.
