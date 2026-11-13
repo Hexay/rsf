@@ -171,6 +171,31 @@ ret = true
 [[probe]]
 fn = "HumanNPC.AttackTick"
 rng = true
+clock = true
+invokes = true
+args = ["delta", "target", "targetIsLOS"]
+state = ["targetAimedDuration", "triggerEndTime", "nextTriggerTime", "lastGunShotTime", "shortRange",
+  "attackLengthMaxShortRangeScale", "damageScale", "transform.position", "eyes.position", "eyes.bodyRotation", "CenterPoint()",
+  "GetHeldEntity()", "GetHeldEntity().primaryMagazine.contents", "GetHeldEntity().NextAttackTime",
+  "GetHeldEntity().attackLengthMin", "GetHeldEntity().attackLengthMax", "GetHeldEntity().attackSpacing",
+  "GetHeldEntity().ammo"]
+cap = 400
+
+[[probe]]
+fn = "NPCPlayer.TriggerDown"
+like = "HumanNPC.AttackTick"
+args = []
+cap = 400
+
+[[probe]]
+fn = "AttackEntity.ServerUse"
+overrides = true
+
+[[probe]]
+fn = "BaseProjectile.ServerReload"
+
+[[probe]]
+fn = "FlameThrower.ServerReload"
 
 [[probe]]
 fn = "HumanNPC.GetAmmoFraction"

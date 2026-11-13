@@ -1,6 +1,7 @@
 //! The rsf-vectors `Port` for Gen1 brains: `HumanNPC.ServerThink` (think gate, `DoThink`,
 //! senses leaf, state body, `AIEvents.Tick`, state switches) on ScientistBrain designs.
 
+mod attack;
 mod bodies;
 mod build;
 mod flee_impl;
@@ -46,6 +47,7 @@ impl Port for NpcPort {
                 Some(senses::run(v, probed))
             }
             "BaseNavigator.SetDestination" | "BaseNavigator.Stop" => Some(navigator::run(v, probed)),
+            "HumanNPC.AttackTick" | "NPCPlayer.TriggerDown" => Some(attack::run(v, probed)),
             _ => None,
         }
     }

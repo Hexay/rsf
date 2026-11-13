@@ -127,7 +127,7 @@ impl Navigator {
 
     /// port: BaseNavigator.UpdateIntervalElapsed
     pub fn update_interval_elapsed(&self, interval: f32, time: f32) -> bool {
-        interval <= 0.0 || time - self.last_set_destination_time >= interval
+        interval <= 0.0 || f64::from(time) - f64::from(self.last_set_destination_time) >= f64::from(interval)
     }
 
     /// port: BaseNavigator.SetDestination
@@ -200,8 +200,7 @@ impl Navigator {
             return None;
         }
         let p = h.sample_position(pos, 2.0)?;
-        let d2 = ((p[0] - pos[0]).powi(2) + (p[2] - pos[2]).powi(2)).sqrt();
-        (d2 <= snap).then_some(p)
+        (crate::math::distance_2d(p, pos) <= snap).then_some(p)
     }
 
     /// port: BaseNavigator.SetCurrentNavigationType
