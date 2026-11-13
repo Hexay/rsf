@@ -264,11 +264,7 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
             crate::entity::kill::kill(world, e);
             true
         }
-        // only its grid registration (the sprinkler's splash targets)
-        "OnDeployed" => {
-            crate::io::splash_targets::register(world, e);
-            true
-        }
+        "OnDeployed" | "CollectWater" => crate::io::scenario_call(world, e, method),
         "SetFuse" => match args.first().and_then(|s| s.parse::<f32>().ok()) {
             Some(fuse) => {
                 crate::weapons::explosive::set_fuse(world, e, fuse);

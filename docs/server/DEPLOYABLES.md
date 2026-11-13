@@ -63,8 +63,7 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   polled per frame into `liquid::set_item`; a restored container seeds the node silently, a fresh
   one's `startingAmount` item runs `OnItemAddedOrRemoved`. Oil pumps save/load
   `savedOilProductionWarmUp` (genericFloat1; the warm-up is not ported). The server `Env` answers
-  `Climate.GetFog/GetRain/GetSnow` (`metabolism::weather`: the `weather.*` overrides only, no
-  preset fade), `TestIsOutside` (SphereCast up, mask 161546513) and `water_at` (the pump's
+  `Climate.GetFog/GetRain/GetSnow` (docs/server/WEATHER.md), `TestIsOutside` (SphereCast up, mask 161546513) and `water_at` (the pump's
   origin). Sprinkler splash targets (`io/splash.rs`): `SplashableGrid` (planters, and
   `io/splash_targets.rs`: BaseOven, Candle, DeployableSiegeExplosive, SprayCanSpray, which join
   only on OnDeployed / PostServerLoad — a bare spawn never does) around the
