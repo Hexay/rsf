@@ -1,0 +1,42 @@
+# Vector probes for quarries (docs/net/PROBES.md § Vectors; docs/server/GATHER.md § Quarries):
+# MiningQuarry's deposit at ServerInit (deployed: ResourceDepositManager.CreateFromPosition's cell
+# draw; static: UpdateStaticDeposit), FuelCheck's diesel, ProcessResources' work → hopper items.
+# Graph: the quarry and its children (switch, hopper, fuel storage).
+# Run: SYSTEM=quarry FRAMES=2400 tools/vectors-run.sh.
+
+[[probe]]
+fn = "MiningQuarry.ProcessResources"
+state = ["flags", "prefabID", "IsDestroyed", "children", "transform.position", "pendingWork", "workToAdd", "workPerFuel",
+  "processRate", "isStatic", "staticType", "canExtractLiquid", "canExtractSolid", "_linkedDeposit.origin",
+  "_linkedDeposit.lastSurveyTime", "_linkedDeposit._resources.*.type.itemid", "_linkedDeposit._resources.*.efficiency",
+  "_linkedDeposit._resources.*.amount", "_linkedDeposit._resources.*.startAmount", "_linkedDeposit._resources.*.workNeeded",
+  "_linkedDeposit._resources.*.workDone", "_linkedDeposit._resources.*.spawnType", "_linkedDeposit._resources.*.isLiquid",
+  "engineSwitchPrefab.instance", "hopperPrefab.instance", "fuelStoragePrefab.instance", "inventory.capacity",
+  "inventory.itemList.*.uid", "inventory.itemList.*.info.itemid", "inventory.itemList.*.amount",
+  "inventory.itemList.*.position"]
+graph = ["children"]
+statics = ["World.Seed", "World.Salt", "World.Procedural"]
+clock = true
+rng = true
+invokes = true
+cap = 200
+
+[[probe]]
+fn = "MiningQuarry.FuelCheck"
+like = "MiningQuarry.ProcessResources"
+cap = 200
+
+[[probe]]
+fn = "MiningQuarry.ServerInit"
+like = "MiningQuarry.ProcessResources"
+cap = 60
+
+[[probe]]
+fn = "MiningQuarry.UpdateStaticDeposit"
+like = "MiningQuarry.ProcessResources"
+cap = 60
+
+[[probe]]
+fn = "MiningQuarry.EngineSwitch"
+like = "MiningQuarry.ProcessResources"
+cap = 60

@@ -100,6 +100,7 @@ fn run(world: &mut World, cmd: &str) -> String {
             None => format!("rsf.give: no {}/{}", a(1), a(2)),
         },
         "rsf.dumpev" => format!("rsf.dumpev {}", crate::events::dump::dump(world)),
+        "rsf.dumpnpc" => format!("rsf.dumpnpc {}", crate::npc::brain::dump::dump(world)),
         "rsf.tag" => tag(world, a(1), a(2)),
         "rsf.hit" => crate::combat::hit::scenario_hit(world, find(world, a(1)), find(world, a(2)), num(3), a(4), a(5)),
         "rsf.end" => {
@@ -189,7 +190,8 @@ fn set(world: &mut World, tag: &str, field: &str, value: &str) -> String {
         }
         _ => {
             let other = find(world, value);
-            match crate::deployable::display::vending_scenario::set(world, e, field, value, other) {
+            let set = crate::deployable::quarry::scenario::set(world, e, field, value);
+            match set.or_else(|| crate::deployable::display::vending_scenario::set(world, e, field, value, other)) {
                 Some(true) => {}
                 Some(false) => return bad(),
                 None => return format!("rsf.set: no field {field}"),
@@ -264,6 +266,10 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
         "Explode" => {
             crate::weapons::explosive::explode_virtual(world, e);
             true
+        }
+        "UpdateActiveItem" => {
+            let uid = args.first().and_then(|a| a.split_once('/')).and_then(|(t, rest)| crate::deployable::racks::scenario::item_ref(world, find(world, t)?, rest));
+            uid.map(|uid| crate::entity::inventory::update_active_item(world, e, uid)).is_some()
         }
         "Fertilize" => with_farm(world, |fm, env| rsf_farm::growth::fertilize(fm, env, id)).is_some(),
         "PickFruit" => with_farm(world, |fm, env| rsf_farm::harvest::pick_fruit(fm, env, id, None, flag_arg(1))).is_some(),

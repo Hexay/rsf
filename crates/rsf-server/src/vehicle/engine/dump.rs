@@ -93,6 +93,7 @@ fn fields(world: &mut World, e: Entity, tag: &str) -> String {
             let bt = model.as_ref().map(|v| v.boat).unwrap_or_default();
             format!("b={}:{}:{}:{}", b(bt.steering), b(bt.gas_pedal), b(bt.last_had_driver), b(bt.target_gas))
         }
+        Some((rsf_vehicle::Kind::Kayak, _)) => kayak(world, model.as_ref().map(|v| v.kayak).unwrap_or_default()),
         Some((rsf_vehicle::Kind::Submarine, _)) => sub(world, model.as_ref().map(|v| v.sub).unwrap_or_default()),
         Some((rsf_vehicle::Kind::Dpv, _)) => {
             let mut v = model.clone().unwrap_or_default();
@@ -154,6 +155,14 @@ fn engines(world: &mut World, car: Entity) -> String {
 fn sub(world: &World, s: rsf_vehicle::sub::Sub) -> String {
     let since = crate::determinism::start::time(world) - s.last_used;
     format!("s={}:{}:{}:{}:{}:{}", b(s.throttle), b(s.up_down), b(s.rudder), b(s.oxygen), b(s.depth), b(since))
+}
+
+/// `y=paddle cooldown 0:1:timeSinceLastUsed:<fixedDragUpdate cooldown:cachedValue | ->` (TimeSince
+/// values).
+fn kayak(world: &World, k: rsf_vehicle::kayak::Kayak) -> String {
+    let now = crate::determinism::start::time(world);
+    let drag = k.drag.map_or("-".into(), |(zero, d)| format!("{}:{}", b(now - zero), b(d)));
+    format!("y={}:{}:{}:{drag}", b(now - k.paddled[0]), b(now - k.paddled[1]), b(now - k.last_used))
 }
 
 fn pinned(world: &World, tag: &str) -> Option<f32> {
