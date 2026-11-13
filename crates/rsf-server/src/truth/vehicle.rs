@@ -47,6 +47,7 @@ pub struct VehicleFields {
     pub on_triggers: Vec<String>,
     /// `BallistaGun` and its subtypes.
     pub gun: Option<super::ballista_fields::GunFields>,
+    pub mlrs: Option<super::mlrs_fields::MlrsFields>,
     pub clip: SeatClip,
     pub dismount: Dismount,
     /// Engine and fuel fields (`truth::vehicle_engine`).
@@ -191,6 +192,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
             .map(|a| a.iter().filter_map(|g| Some(g.as_str()?.trim_start_matches("GameObject:").to_owned())).collect())
             .unwrap_or_default(),
         gun: super::ballista_fields::parse(v, chain),
+        mlrs: super::mlrs_fields::parse(v, chain),
         clip: seat_clip(v),
         dismount: dismount(v),
         engine: super::vehicle_engine::parse(v, chain),

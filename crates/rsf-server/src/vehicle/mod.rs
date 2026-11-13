@@ -4,6 +4,7 @@
 //! status: docs/server/VEHICLES.md.
 
 pub mod ballista;
+pub mod balloon_ground;
 pub mod boat_load;
 pub mod car_damage;
 pub mod climb;
@@ -20,6 +21,7 @@ pub mod hurt;
 mod hurt_contents;
 pub mod keycode;
 pub mod loot;
+pub mod mlrs;
 pub mod modular_car;
 pub mod modular_load;
 pub mod mount;
@@ -161,6 +163,8 @@ pub fn server_init(world: &mut World, e: Entity) {
         crate::rand::unpinned_range(world, "MotorRowboat.ServerInit", 30.0, 60.0);
     }
     ballista::server_init(world, e);
+    balloon_ground::server_init(world, e);
+    mlrs::server_init(world, e);
     vine::server_init(world, e);
     // Any rigid body, not only vehicles (hackable crates settle too).
     track::claim_fresh(world, e);
@@ -245,6 +249,7 @@ pub fn player_server_input(world: &mut World, player: Entity) {
     let Some(seat) = world.get::<Mounted>(player).map(|m| m.seat) else { return };
     ballista::player_server_input(world, player, seat);
     engine::player_server_input(world, player, seat);
+    mlrs::player_server_input(world, player, seat);
     waterwheel::player_server_input(world, player, seat);
 }
 

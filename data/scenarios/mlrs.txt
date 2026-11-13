@@ -1,0 +1,20 @@
+# MLRS (docs/server/VEHICLES.md § MLRS): an MLRS on the flat field at (-45, 100), AdminFixUp (aiming
+# module + full rocket storage, repaired), pl1 mounted; the target walked with FORWARD/RIGHT/
+# LEFT|BACKWARD (75 m/s, clamped to the terrain), the launcher realigning towards it (hRotSpeed
+# 20°/s, vRotSpeed 6°/s), then Fire: 0.5 s rockets until the tubes run out, EndFiring → Broken.
+# Dumps: `[rsf-tap] veh ml MLRS <flags> <health> m=…` (tools/tap ScenarioInput.Mlrs): `task mlrs:world`.
+# Capture: OUT=out/vectors/mlrs FRAMES=960 TAP_BIN=out/tap-bin/veh19 RSF_DET_RANDLOG=1
+# RSF_DET_INVOKES=0-960 RSF_SCENARIO=$PWD/data/scenarios/mlrs.txt
+# tools/locked.sh vanilla sh tools/determinism-run.sh
+1 ai.think false
+32 rsf.spawn ml assets/content/vehicles/mlrs/mlrs.entity.prefab -45 100 0
+32 rsf.spawn pl1 assets/prefabs/player/player.prefab -47 100
+40 rsf.call ml AdminFixUp
+64 rsf.call ml AttemptMount pl1 False
+48-950/1 rsf.dumpveh
+70-199/1 rsf.input pl1 FORWARD
+200-259/1 rsf.input pl1 RIGHT
+260-299/1 rsf.input pl1 LEFT|BACKWARD
+300-599/1 rsf.input pl1 -
+600 rsf.call ml Fire pl1
+601-950/1 rsf.input pl1 -
