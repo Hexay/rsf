@@ -1,4 +1,4 @@
-//! `scene-diff <scene.txt> [--map M] [--library L] [--stringpool S]`: vanilla's static colliders
+//! `scene-diff <scene.txt> [--map M] [--library L] [--stringpool S] [--list]`: vanilla's static colliders
 //! (SceneDump.cs, entity-owned ones left out) against the ones we build from the `.map` and
 //! colliders.bin. Pairs by kind, layer and GameObject position (bit-equal first, then within
 //! 1 cm), then counts bit-equal rotations, lossyScales and materials, and lists what is missing.
@@ -6,8 +6,6 @@
 use std::collections::HashMap;
 
 use rsf_physics::library::PartShape;
-use rsf_physics::math::unity::euler;
-use rsf_physics::v3;
 use rsf_physx::oracle::scene_line;
 use rsf_physx::statics::{self, WorldSrc, baked};
 
@@ -40,6 +38,7 @@ fn cell(p: [f32; 3]) -> [i32; 3] {
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    let list = args.iter().any(|a| a == "--list");
     let opt = |k: &str, d: &str| args.iter().position(|a| a == k).map_or(d.to_string(), |i| args[i + 1].clone());
     let scene = std::fs::read_to_string(args.first().expect("usage: scene-diff <scene.txt>")).expect("read the scene dump");
     let src = WorldSrc::load(&opt("--map", statics::MAP), &opt("--library", statics::LIBRARY), &opt("--stringpool", statics::STRINGPOOL))
@@ -59,12 +58,8 @@ fn main() {
         let centre = [(b.min.x + b.max.x) * 0.5, (b.min.y + b.max.y) * 0.5, (b.min.z + b.max.z) * 0.5];
         ours.push(Ours { kind, layer: u32::from(pp.part.layer), p: [p.x, p.y, p.z], q: [q.x, q.y, q.z, q.w], s: [s.x, s.y, s.z], mat, centre, label, used: false });
     };
-    for p in &src.map.world.prefabs {
-        let rot = euler(p.rotation.x, p.rotation.y, p.rotation.z);
-        let label = names.get(&p.id).map_or(p.id.to_string(), |n| n.to_string());
-        for pp in src.lib.placed_parts(p.id, v3(p.position.x, p.position.y, p.position.z), rot, v3(p.scale.x, p.scale.y, p.scale.z)) {
-            add(pp, label.clone());
-        }
+    for (_, id, pp) in src.map_parts() {
+        add(pp, names.get(&id).map_or(id.to_string(), |n| n.to_string()));
     }
     for (pp, w) in src.world_parts() {
         add(pp, w.name.clone());
@@ -116,6 +111,9 @@ fn main() {
         let Some(i) = hit else {
             let root = path.split('/').next().unwrap_or_default();
             *missing.entry(format!("{} {} layer {}", root, c.kind, c.layer)).or_default() += 1;
+            if list {
+                println!("missing {path} {} layer {} at {:?}", c.kind, c.layer, c.rel_p);
+            }
             continue;
         };
         let o = &mut ours[i];
@@ -138,6 +136,9 @@ fn main() {
     let mut extra: HashMap<String, usize> = HashMap::new();
     for o in ours.iter().filter(|o| !o.used) {
         *extra.entry(format!("{} {} layer {}", o.label, o.kind, o.layer)).or_default() += 1;
+        if list {
+            println!("ours only {} {} layer {} at {:?}", o.label, o.kind, o.layer, o.p);
+        }
     }
     top("ours only", extra, 15);
 }

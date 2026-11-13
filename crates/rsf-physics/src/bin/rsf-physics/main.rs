@@ -101,6 +101,16 @@ fn entity_ids(path: &str) -> Result<Vec<u32>, String> {
         .collect())
 }
 
+/// `World.Seed` from a procedural map's file name, `proceduralmap.<size>.<seed>.<protocol>.map`.
+fn map_seed(path: &str) -> Option<u32> {
+    let name = std::path::Path::new(path).file_name()?.to_str()?;
+    let parts: Vec<&str> = name.split('.').collect();
+    match parts.as_slice() {
+        ["proceduralmap", _, seed, _, "map"] => seed.parse().ok(),
+        _ => None,
+    }
+}
+
 fn run_bake(argv: &[String]) -> Result<(), String> {
     let install = PathBuf::from(required(argv, "--install")?);
     let map = load_map(&required(argv, "--map")?)?;
@@ -195,11 +205,25 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
         .collect();
     println!("layers        {}", layers.join(" "));
     println!("materials     {} distinct, {} references unresolved (default kept)", r.materials, r.unresolved_materials);
+    println!("destroyers    {} RandomDestroy/DestroyIfInMonumentNoBuildZone holding colliders", r.destroyers);
     let mut library = library;
+    let seed = |library: &mut rsf_physics::library::ColliderLibrary, path: &str, key: u64| match map_seed(path) {
+        Some(s) => {
+            library.set_world_seed(key, s);
+            println!("seed          {s} for {path}");
+        }
+        None => println!("seed          none in the name {path}: its destroying components won't run"),
+    };
+    let main_map = required(argv, "--map")?;
+    seed(&mut library, &main_map, rsf_physics::library::map_key(&map));
     for (i, arg) in argv.iter().enumerate().filter(|(_, a)| *a == "--scene") {
         let value = argv.get(i + 1).ok_or_else(|| format!("{arg} needs [<map>=]<dump>"))?;
         let key = match value.split_once('=') {
-            Some((m, _)) => rsf_physics::library::map_key(&load_map(m)?),
+            Some((m, _)) => {
+                let key = rsf_physics::library::map_key(&load_map(m)?);
+                seed(&mut library, m, key);
+                key
+            }
             None => rsf_physics::library::map_key(&map),
         };
         let scene = value.split_once('=').map_or(value.as_str(), |(_, d)| d);

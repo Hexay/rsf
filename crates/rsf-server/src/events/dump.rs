@@ -8,9 +8,9 @@ use super::cargo_plane::CargoPlane;
 use super::supply_drop::SupplyDrop;
 use crate::entity::Networkable;
 
-const TYPES: [&str; 12] = [
+const TYPES: [&str; 13] = [
     "CargoPlane", "SupplyDrop", "SupplySignal", "PatrolHelicopter", "LockedByEntCrate", "HelicopterDebris", "FireBall", "BasePlayer",
-    "TimedExplosive", "FlameExplosive", "BoxStorage", "CargoShip",
+    "TimedExplosive", "FlameExplosive", "BoxStorage", "CargoShip", "CH47HelicopterAIController",
 ];
 
 /// Every dump's lines, kept when present (the events world check).
@@ -34,20 +34,27 @@ pub(super) fn loot(w: &World, e: Entity) -> String {
     })
 }
 
-/// The dump's lines (after `[rsf-tap] ev `), logged and kept in `Dumps`.
+/// A ship's crate or NPC, or a CH47's NPC: dumped by local pose.
+fn rider(w: &World, e: Entity) -> Option<Vec<String>> {
+    super::cargo::dump::rider(w, e).or_else(|| super::ch47::dump::rider(w, e))
+}
+
+/// The dump's lines (after `[rsf-tap] ev `), logged and kept in `Dumps`. A hackable crate only
+/// when dropped (a CH47's): the tap lists every one, the world check keeps vanilla's dropped ones.
 pub fn dump(w: &mut World) -> usize {
     let mut es: Vec<(u64, Entity, String)> = w
         .query::<(Entity, &Networkable)>()
         .iter(w)
         .filter_map(|(e, n)| {
             let ty = w.resource::<crate::truth::Prefabs>().get(n.prefab_id)?.type_name.clone();
-            (TYPES.contains(&ty.as_str()) || super::cargo::dump::rider(w, e).is_some()).then_some((n.id.0, e, ty))
+            let dropped = crate::loot::hackable::dump_state(w, e).is_some_and(|s| s.1);
+            (TYPES.contains(&ty.as_str()) || dropped || rider(w, e).is_some()).then_some((n.id.0, e, ty))
         })
         .collect();
     es.sort_unstable_by_key(|x| x.0);
     let mut lines = Vec::new();
     for (id, e, ty) in es {
-        if let Some(r) = super::cargo::dump::rider(w, e) {
+        if let Some(r) = rider(w, e) {
             let line = format!("{id} {ty} {}", r.join(" "));
             tracing::info!("[rsf-tap] ev {line}");
             lines.push(line);
@@ -71,6 +78,12 @@ pub fn dump(w: &mut World) -> usize {
         }
         if let Some(h) = w.get::<super::heli::PatrolHeli>(e) {
             v.push(super::heli::dump::tokens(w, e, h));
+        }
+        if let Some(h) = w.get::<super::ch47::Ch47>(e) {
+            v.push(super::ch47::dump::tokens(h));
+        }
+        if let Some(c) = super::ch47::dump::hackable(w, e).filter(|_| v[1] == "HackableLockedCrate") {
+            v.extend(c);
         }
         if let Some(s) = w.get::<super::cargo::CargoShip>(e) {
             v.push(super::cargo::dump::tokens(w, e, s));

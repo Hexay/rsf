@@ -52,6 +52,7 @@ pub fn on_killed(world: &mut World, e: Entity) {
     if let Some(c) = create_corpse(world, e) {
         send_network_update_immediate(world, c);
     }
+    crate::vehicle::mount::dismount_dying_npc(world, e);
     strip(world, e);
     send_network_update_immediate(world, e);
     schedule(world, e, Invoke::Kill, 0.0);

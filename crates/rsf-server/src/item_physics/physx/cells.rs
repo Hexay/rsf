@@ -9,8 +9,7 @@ use std::sync::Arc;
 
 use bevy_ecs::prelude::*;
 use rsf_physics::library::ColliderLibrary;
-use rsf_physics::math::unity::euler;
-use rsf_physics::{Quat, Vec3, v3};
+use rsf_physics::{Quat, Vec3};
 use rsf_physx::dropped::{DROPPED_LAYER, MATRIX_26139947, static_actor};
 
 use super::{PhysxBody, Scene};
@@ -62,10 +61,10 @@ impl Cells {
         }
         let mut placements = Vec::new();
         let mut index: HashMap<Cell, Vec<(u32, u32)>> = HashMap::new();
-        for (i, p) in map.world.prefabs.iter().enumerate() {
-            let (pos, rot, scale) = (v3(p.position.x, p.position.y, p.position.z), euler(p.rotation.x, p.rotation.y, p.rotation.z), v3(p.scale.x, p.scale.y, p.scale.z));
+        for (i, p) in rsf_physics::map_placements(map, &library).0.into_iter().enumerate() {
+            let (pos, rot, scale) = (p.position, p.rotation, p.scale);
             for (k, pp) in library.placed_parts(p.id, pos, rot, scale).iter().enumerate() {
-                if !keeps(pp.part.layer) {
+                if !keeps(pp.part.layer) || !p.keeps(k) {
                     continue;
                 }
                 let b = pp.geom.aabb();

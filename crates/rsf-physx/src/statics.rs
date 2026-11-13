@@ -6,7 +6,6 @@
 use std::collections::HashMap;
 
 use rsf_physics::library::{ColliderLibrary, PhysMaterial, PlacedPart};
-use rsf_physics::math::unity::euler;
 use rsf_physics::{Geom, PhysicsWorld, quat, v3};
 
 use crate::Shape;
@@ -122,7 +121,7 @@ pub use crate::actor::{UNITY_COOK_DEFAULT, actor, pose};
 
 /// Build 26139947's world inputs (`task physics:scene physics:bake`).
 pub const MAP: &str = "out/m2-26139947/proceduralmap.1000.12345.289.map";
-pub const LIBRARY: &str = "out/physics/26139947/colliders4.bin";
+pub const LIBRARY: &str = "out/physics/26139947/colliders5.bin";
 pub const STRINGPOOL: &str = "out/truth/26139947/stringpool.json";
 
 /// The server-side world: the `.map`, colliders.bin, and prefab path → id.
@@ -143,6 +142,17 @@ impl WorldSrc {
         let names = rsf_physics::library::read_stringpool(&pool).map_err(|e| e.to_string())?;
         let ids = names.into_iter().map(|(id, p)| (p.to_lowercase(), id)).collect();
         Ok(WorldSrc { map, physics, lib, ids })
+    }
+
+    /// Every map placement's surviving colliders (`rsf_physics::map_placements`): placement
+    /// index, prefab id, part.
+    pub fn map_parts(&self) -> Vec<(usize, u32, PlacedPart<'_>)> {
+        let mut out = Vec::new();
+        for (i, p) in rsf_physics::map_placements(&self.map, &self.lib).0.into_iter().enumerate() {
+            let parts = self.lib.placed_parts(p.id, p.position, p.rotation, p.scale);
+            out.extend(parts.into_iter().enumerate().filter(|(k, _)| p.keeps(*k)).map(|(_, pp)| (i, p.id, pp)));
+        }
+        out
     }
 
     /// This map's world-generation colliders, placed, with their library entries.
@@ -179,10 +189,10 @@ pub fn for_case(case: &Case, src: &WorldSrc, mask: u32, opts: TerrainOpts) -> Re
         let layer = u32::from(pp.part.layer);
         layer != terrain_layer && mask & (1 << layer) != 0 && near(&pp.geom, lo, hi)
     };
-    for (i, p) in src.map.world.prefabs.iter().enumerate() {
-        let rot = euler(p.rotation.x, p.rotation.y, p.rotation.z);
-        let parts = src.lib.placed_parts(p.id, v3(p.position.x, p.position.y, p.position.z), rot, v3(p.scale.x, p.scale.y, p.scale.z));
-        out.extend(parts.iter().filter(|pp| keep(pp)).map(|pp| actor(pp, format!("placement {i} ({}) layer {}", p.id, pp.part.layer))));
+    for (i, id, pp) in src.map_parts() {
+        if keep(&pp) {
+            out.push(actor(&pp, format!("placement {i} ({id}) layer {}", pp.part.layer)));
+        }
     }
     for (pp, w) in src.world_parts() {
         if keep(&pp) {
@@ -202,12 +212,9 @@ pub fn for_case(case: &Case, src: &WorldSrc, mask: u32, opts: TerrainOpts) -> Re
 /// body resting there has (`--pairs`).
 pub fn overlapping(case: &Case, src: &WorldSrc, lo: [f32; 3], hi: [f32; 3]) -> Vec<String> {
     let mut out = Vec::new();
-    for (i, p) in src.map.world.prefabs.iter().enumerate() {
-        let rot = euler(p.rotation.x, p.rotation.y, p.rotation.z);
-        for pp in src.lib.placed_parts(p.id, v3(p.position.x, p.position.y, p.position.z), rot, v3(p.scale.x, p.scale.y, p.scale.z)) {
-            if near(&pp.geom, lo, hi) {
-                out.push(format!("placement {i} ({}) layer {}", p.id, pp.part.layer));
-            }
+    for (i, id, pp) in src.map_parts() {
+        if near(&pp.geom, lo, hi) {
+            out.push(format!("placement {i} ({id}) layer {}", pp.part.layer));
         }
     }
     for (pp, w) in src.world_parts() {

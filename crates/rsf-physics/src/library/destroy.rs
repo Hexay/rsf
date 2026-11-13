@@ -1,0 +1,127 @@
+//! Prefab components that remove part of a placement in their `Start` at world load:
+//! `RandomDestroy` (a position-seeded coin flip) and `DestroyIfInMonumentNoBuildZone`. Each one
+//! destroys its GameObject's subtree, so the library keeps, per prefab, the GameObject's chain and
+//! the indices of the solid, terrain-ignore and Prevent_Building parts under it.
+
+use super::{ColliderLibrary, Trs, place};
+use crate::math::unity::normalize_on_store;
+use crate::math::{Quat, Vec3};
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum DestroyKind {
+    Random { seed: u32, probability: f32 },
+    NoBuildZone,
+}
+
+/// One destroying component and the parts its GameObject's subtree holds.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Destroyer {
+    pub kind: DestroyKind,
+    /// The component's GameObject below the root, as `Part::chain`.
+    pub chain: Vec<Trs>,
+    pub solids: Vec<u32>,
+    pub ignores: Vec<u32>,
+    pub prevent: Vec<u32>,
+}
+
+/// Part indices a placement loses, per list, sorted and distinct.
+#[derive(Default, Debug, PartialEq)]
+pub struct Destroyed {
+    pub solids: Vec<u32>,
+    pub ignores: Vec<u32>,
+    pub prevent: Vec<u32>,
+}
+
+impl Destroyer {
+    /// The component's `transform.position` under a placement's (store-normalised) root.
+    pub fn position(&self, root: &Trs) -> Vec3 {
+        place::chain_position(&self.chain, root)
+    }
+}
+
+impl Destroyed {
+    pub fn is_empty(&self) -> bool {
+        self.solids.is_empty() && self.ignores.is_empty() && self.prevent.is_empty()
+    }
+}
+
+/// port: SeedEx.Seed(Vector3,uint) — a negative sum wraps as Mono's float→uint does.
+pub fn position_seed(pos: Vec3, base: u32) -> u32 {
+    base.wrapping_add((pos.x * 10.0 + pos.y * 100.0 + pos.z * 1000.0) as i64 as u32)
+}
+
+/// port: SeedRandom.Xorshift01
+pub fn seed_value(seed: &mut u32) -> f32 {
+    *seed ^= *seed << 13;
+    *seed ^= *seed >> 17;
+    *seed ^= *seed << 5;
+    *seed as f32 * 2.328_306_4e-10
+}
+
+impl ColliderLibrary {
+    pub fn destroyers(&self, id: u32) -> &[Destroyer] {
+        self.destroyers.get(&id).map_or(&[], Vec::as_slice)
+    }
+
+    pub fn set_destroyers(&mut self, id: u32, list: Vec<Destroyer>) {
+        self.destroyers.insert(id, list);
+    }
+
+    pub fn destroyer_count(&self) -> usize {
+        self.destroyers.values().map(Vec::len).sum()
+    }
+
+    /// `World.Seed` of a baked map (`map_key`); `None` for a map the bake was not given.
+    pub fn world_seed(&self, map: u64) -> Option<u32> {
+        self.seeds.get(&map).copied()
+    }
+
+    pub fn set_world_seed(&mut self, map: u64, seed: u32) {
+        self.seeds.insert(map, seed);
+    }
+
+    /// What prefab `id`'s destroying components remove at this placement.
+    /// port: RandomDestroy.Start, DestroyIfInMonumentNoBuildZone.Start — `no_build(position)` is
+    /// `ConstructionErrors.IsBuildBlockedByMonument`.
+    pub fn destroyed(&self, id: u32, position: Vec3, rotation: Quat, scale: Vec3, world_seed: u32, no_build: impl Fn(Vec3) -> bool) -> Destroyed {
+        let root = Trs { position, rotation: normalize_on_store(rotation), scale };
+        let mut out = Destroyed::default();
+        for d in self.destroyers(id) {
+            let at = d.position(&root);
+            let gone = match d.kind {
+                DestroyKind::Random { seed, probability } => {
+                    let mut s = position_seed(at, world_seed.wrapping_add(seed));
+                    seed_value(&mut s) <= probability
+                }
+                DestroyKind::NoBuildZone => no_build(at),
+            };
+            if gone {
+                out.solids.extend(&d.solids);
+                out.ignores.extend(&d.ignores);
+                out.prevent.extend(&d.prevent);
+            }
+        }
+        for v in [&mut out.solids, &mut out.ignores, &mut out.prevent] {
+            v.sort_unstable();
+            v.dedup();
+        }
+        out
+    }
+}
+
+/// Removes `removed` (sorted indices relative to `start`) from `v[start..]`.
+pub fn drop_indices<T>(v: &mut Vec<T>, start: usize, removed: &[u32]) {
+    if removed.is_empty() {
+        return;
+    }
+    let mut i = 0usize;
+    let mut k = 0usize;
+    v.retain(|_| {
+        let keep = i < start || removed.get(k).is_none_or(|&r| r as usize != i - start);
+        if i >= start && !keep {
+            k += 1;
+        }
+        i += 1;
+        keep
+    });
+}
