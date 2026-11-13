@@ -73,6 +73,10 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   `Mathf.PerlinNoise` = `rsf_io::perlin` (read from UnityPlayer.so, checked against the native
   icall); it also drives the water wheel's ocean noise. Engine-asking invokes (WindUpdate, the
   sensor's recount) run as host invokes with the env (`tick::run_host_invoke`).
+- CCTV_RC (`deployable/electric/cctv.rs`, no node): rcEntity aim/zoom always, the identifier on
+  disk or for a static camera (`#ID` → net id at spawn); Load clamps the zoom index as
+  `Mathf.Clamp(int)` (no fovScales: 0 → -1, -1 → 0). No viewing (ComputerStation), no
+  Server_SetDir / Server_SetID yet.
 - DoorManipulator pairing (`door_pair.rs`): `entityRef` (saved) apart from `targetDoor`; Init →
   SetupInitialDoorConnection → FindDoor, which the host answers (`io::door::find_requested`).
 - Vectors: data/vectors (electricity), `io-queues`, `io-logic` (memory cell / counter / RAND, every
