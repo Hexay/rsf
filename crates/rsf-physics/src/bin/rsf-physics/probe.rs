@@ -43,10 +43,9 @@ fn batch(argv: &[String], path: &str) -> Result<(), String> {
     let (world, _) = PhysicsWorld::from_map(&map, &library)?;
     let b = |x: f32| format!("{:08x}", x.to_bits());
     let h = |v: rsf_physics::Vec3| format!("{} {} {}", b(v.x), b(v.y), b(v.z));
-    for (i, p) in bytes.chunks_exact(36).enumerate() {
+    for (i, p) in bytes.as_chunks::<36>().0.iter().enumerate() {
         let f = |k: usize| f32::from_le_bytes(p[k * 4..k * 4 + 4].try_into().unwrap_or_default());
         let mask = i32::from_le_bytes(p[32..36].try_into().unwrap_or_default());
-        eprintln!("probe {i}");
         let Some(hit) = world.spherecast(v3(f(0), f(1), f(2)), v3(f(3), f(4), f(5)), f(7), f(6), &QueryFilter::mask(mask)) else { continue };
         let seg = match hit.collider {
             rsf_physics::ColliderRef::Static(s) => match world.statics()[s as usize].geom {

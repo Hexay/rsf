@@ -57,7 +57,7 @@ pub struct Crew {
 }
 
 impl Crew {
-    /// port: BradleyAPC.ServerInit (the scientist half)
+    /// `BradleyAPC.ServerInit`'s scientist half.
     pub fn new(world: &World) -> Self {
         let d = world.resource::<BradleyData>();
         Self {
@@ -168,7 +168,7 @@ fn can_deploy_scientists(world: &mut World, e: Entity, attacker: Entity, count: 
     }
 }
 
-/// port: BradleyAPC.FixedUpdate (the scientist half, before `DoSimpleAI`)
+/// `BradleyAPC.FixedUpdate`'s scientist half, before `DoSimpleAI`.
 pub fn fixed_update(world: &mut World, e: Entity, b: &mut Bradley) {
     let Some(c) = world.get::<Crew>(e) else { return };
     if c.mounting {
@@ -198,6 +198,7 @@ fn update_deployed(world: &mut World, e: Entity, b: &mut Bradley) {
 }
 
 /// port: BradleyAPC.UnableToFireAtPlayers
+#[crate::probe::hit]
 fn unable_to_fire_at_players(world: &World, c: &Crew, now: f32) -> bool {
     if now - c.attacked_target_since < MOUNT_AFTER_NOT_FIRED {
         return false;
@@ -223,11 +224,13 @@ fn update_mount_scientists(world: &mut World, e: Entity) {
 }
 
 /// port: BradleyAPC.ActiveScientistCount
+#[crate::probe::hit]
 pub(super) fn active_scientist_count(world: &World, c: &Crew) -> i32 {
     c.active.iter().filter(|&&s| world.get_entity(s).is_ok()).count() as i32
 }
 
 /// port: BradleyAPC.AliveScientistCount
+#[crate::probe::hit]
 fn alive_scientist_count(world: &World, c: &Crew, b: &Bradley) -> i32 {
     if c.deployed { active_scientist_count(world, c) } else { b.scientists_to_spawn }
 }
