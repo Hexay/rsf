@@ -80,6 +80,10 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
             // TODO: Hurt(DecayPerSplash) (every ported sprinkler has 0)
             rsf_io::sprinkler::HURT => {}
             rsf_io::lights::REFRESH_GROWABLES => crate::farming::artificial::ceiling_light_refresh(world, e),
+            rsf_io::kind::UPDATE_RC_ACCESS => {
+                let powered = world.resource::<IoState>().io.n(id).has(rsf_io::graph::RESERVED8);
+                crate::deployable::electric::update_rc_access(world, e, powered);
+            }
             rsf_io::kinetic::ROTATE_CHECK => crate::deployable::electric::kinetic::rotate_progress(world, e, id),
             rsf_io::tick::WIND_UPDATE | rsf_io::tick::UPDATE_PASSTHROUGH | rsf_io::tick::CREATE_WATER | rsf_io::tick::DO_SPLASH => {
                 queues::with_env(world, |io, env| {

@@ -48,6 +48,10 @@ pub fn update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
         Kind::Rand(_) => gates::update_has_power(io, id, amount, slot),
         Kind::Hbhf(_) => crate::detector::update_has_power(io, id, amount, slot),
         Kind::Sprinkler(_) => crate::sprinkler::update_has_power(io, id, amount, slot),
+        Kind::Cctv => {
+            base::update_has_power(io, id, amount, slot);
+            io.host_invokes.push((id, crate::kind::UPDATE_RC_ACCESS));
+        }
         Kind::Liquid(x) if x.pump.is_some() => {
             let old = io.n(id).flags;
             base::update_has_power(io, id, amount, slot);

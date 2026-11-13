@@ -1,9 +1,9 @@
 //! CCTV_RC (deployed and monument cameras): the aim, zoom index and RC identifier they save and
 //! load, the RC registry (`installed`), identifier changes on `rsf_deploy::cctv` (RPCs:
-//! `cctv_rpc.rs`). Not ported: viewing (no ComputerStation: `Reserved5` stays off, so
-//! `ServerTick`'s `Locked` test never runs and `UpdateRotation` only moves server-side
-//! transforms), `Server_SetDir` (the yaw transform is not in truth), a static camera's initial aim
-//! (pitch/yaw transforms not in truth: 0), power (no IO node: a deployed camera never installs).
+//! `cctv_rpc.rs`), aim (`cctv_aim.rs`), power (rsf-io `Kind::Cctv` → `update_rc_access`). Not
+//! ported: viewing (no ComputerStation: `Reserved5` stays off, so `ServerTick`'s `Locked` test
+//! never runs and `UpdateRotation` only moves server-side transforms), a static camera's initial
+//! aim (both prefabs' pitch/yaw local rotations are identity: 0).
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, RCEntity};
@@ -83,6 +83,15 @@ fn update_identifier(world: &mut World, e: Entity, id: &str) {
         rsf_deploy::cctv::update_identifier(env, cam, id);
         true
     });
+}
+
+/// port: PoweredRemoteControlEntity.UpdateRCAccess — in or out of `RemoteControlEntity.allControllables`
+/// (power: rsf-io's `UPDATE_RC_ACCESS`).
+#[crate::probe::hit]
+pub fn update_rc_access(world: &mut World, e: Entity, online: bool) {
+    if let Some(mut c) = world.get_mut::<Camera>(e) {
+        c.installed = online;
+    }
 }
 
 /// port: CCTV_RC.ServerInit (a static camera's `UpdateRCAccess(true)` → `InstallControllable`), PoweredRemoteControlEntity.Spawn (a static camera's `#ID` becomes

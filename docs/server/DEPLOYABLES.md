@@ -86,17 +86,26 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   `Mathf.PerlinNoise` = `rsf_io::perlin` (read from UnityPlayer.so, checked against the native
   icall); it also drives the water wheel's ocean noise. Engine-asking invokes (WindUpdate, the
   sensor's recount) run as host invokes with the env (`tick::run_host_invoke`).
-- CCTV_RC (`deployable/electric/cctv.rs`, no node): rcEntity aim/zoom always, the identifier on
+- CCTV_RC (`deployable/electric/cctv.rs`): rcEntity aim/zoom always, the identifier on
   disk or for a static camera (`#ID` → net id at spawn), password "" (pooled message). A restart
   (any `.sav` but a window's live one, `SpawnPins::live_save`) applies vanilla's Load clamp
   (`Mathf.Clamp(int)`, no fovScales: 0 → -1, -1 → 0, so a static camera flips per restart, as
   the m2 save → det-end.sav shows); a window replay keeps the raw zoom (static cameras end
   windows at -1). Identifiers on `rsf_deploy::cctv` (`electric/cctv_rpc.rs`: Server_SetID,
   Server_AdminUpdateIdentifier, SERVER_RequestOpenRCPanel): `IDInUse` sees installed cameras
-  only (static ones from ServerInit; a deployed camera needs power, which has no node, so two
-  deployed cameras may share an id, as vanilla's unpowered ones do). Vectors:
+  only (static ones from ServerInit, deployed ones while powered; unpowered deployed cameras may
+  share an id, as vanilla's do). Vectors:
   `data/vector-probes/cctv.toml` + `data/scenarios/cctv.txt` (`SYSTEM=cctv FRAMES=640`).
-  No viewing (ComputerStation), no Server_SetDir (the yaw child's offset is not in truth).
+  Aim (`electric/cctv_aim.rs`): `SetLookingAtPoint` and `Server_SetDir` (non-static, CanBuild +
+  IsBuildingAuthed, from the eyes); the yaw transform's local chain is read off the bundles
+  (`rsf-assets-scan --prefab`: CCTVArm/CCTV_YAW, PTZ CameraMechanism_helper), checked by the
+  recorded `yaw.position` in `CCTV_RC.SetLookingAtPoint.jsonl` (unit test `cctv_aim`). Power:
+  rsf-io `Kind::Cctv` (consumption 3); its UpdateHasPower asks the host for
+  `UpdateRCAccess(IsPowered())`, so a powered deployed camera joins the registry.
+  World check (2026-11-13, `rsf.call` on cameras in `electric/cctv_scenario.rs`): c1–c3 and the
+  static cameras' `rcEntity` (aim bits, identifier, zoom) equal vanilla's det-end.sav.
+  No viewing (ComputerStation), no `Hurt` → `TryDisableCamera` (no captured prefab has
+  `disableWhenShot`), no CargoShip camera aim.
 - DoorManipulator pairing (`door_pair.rs`): `entityRef` (saved) apart from `targetDoor`; Init →
   SetupInitialDoorConnection → FindDoor, which the host answers (`io::door::find_requested`).
 - Vectors: data/vectors (electricity), `io-queues`, `io-logic` (memory cell / counter / RAND, every
