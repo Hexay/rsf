@@ -91,6 +91,7 @@ namespace Rsf.Tap
             add(Cmd("auth", "<turret> <player tag>", Auth));
             add(Cmd("hit", "<tag> <attacker> <amount> <DamageType> [bone]", ScenarioHit.Hit));
             ScenarioInput.Register(add, Cmd);
+            ScenarioBoat.Register(add, Cmd);
         }
 
         /// The player's userID into the turret's `authorizedPlayers` (AddSelfAuthorize without

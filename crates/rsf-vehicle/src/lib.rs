@@ -22,6 +22,7 @@ pub mod human;
 pub mod input;
 pub mod kayak;
 pub mod math;
+pub mod player_boat;
 pub mod module_engine;
 pub mod ride;
 pub mod rng;
