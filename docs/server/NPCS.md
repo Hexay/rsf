@@ -63,7 +63,7 @@ memory (`on_hurt`); `BaseCombatEntity.Hurt` keeps `lastAttacker`, `lastDealtDama
 | Event entities' calls (Bradley `InitScientist`, recall, `MountAPC` hand-back, `LoadAIDesignAtIndex`) | `events_api.rs` |
 
 Gaps (TODO in code): ducking, gestures, Relaxed, healing, safe zones, noise, hostility,
-Chainsaw attack status/engine, networked `aiming`, FlameThrower reload, `RoamAroundHomePoint` and the
+Chainsaw attack status/engine, networked `aiming`, FlameThrower reload, the
 zone point grid (not in npcs.json), the shot's ColliderInfo `Shootable` check and > 0.2 s flight
 delay. Navmesh: TunnelDweller#7's roam target (x < 180) is off ours' static navmesh, so it stalls
 in Roam; vanilla's own `DefaultNavmesh` saved late in the run (tap `RSF_TAP_NAVSAVE=<frame>` →

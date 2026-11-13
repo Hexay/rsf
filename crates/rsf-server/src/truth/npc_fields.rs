@@ -12,6 +12,8 @@ pub struct NpcFields {
     pub ai_attack: Option<AiAttack>,
     /// `HumanNPC`'s fire tuning.
     pub human: Option<HumanFields>,
+    /// `ScarecrowNPC.RoamAroundHomePoint` (Scarecrow_Dungeon).
+    pub roam_around_home_point: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -80,5 +82,6 @@ pub fn parse(v: &Value, chain: &[String]) -> NpcFields {
             aim_cone_scale: num(v, "aimConeScale", 2.0),
             damage_scale: num(v, "damageScale", 1.0),
         }),
+        roam_around_home_point: v.get("RoamAroundHomePoint").and_then(Value::as_bool).unwrap_or(false),
     }
 }
