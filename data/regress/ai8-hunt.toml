@@ -21,23 +21,29 @@ live_animals = true
 "window.sav" = "4a823f12538535f166ae32954eb0f14c79d43201338f3d7374850dee98d9b833"
 
 [expect]
-max_differ = 16
+max_differ = 9
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 38
-absent = ["rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity out of network range"]
-causes = [
+max_state_diffs = 37
+absent = [
+    "rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity out of network range",
     "rpc onprojectileattack missing destroy bear @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #.#m in #.#s)",
     "rpc onprojectileattack missing effect generic1 @ -: -",
-    "rpc onprojectileattack missing effect generic2 @ -: -",
     "rpc onprojectileattack missing effect generic2 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #.#m in #.#s)",
     "rpc onprojectileattack missing effect generic2 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on boar with #.#m > #.#m in #.#s)",
     "rpc onprojectileattack missing effect generic3 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #.#m in #.#s)",
     "rpc onprojectileattack missing effect generic3 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on boar with #.#m > #.#m in #.#s)",
-    "rpc onprojectileattack missing effect generic4 @ -: -",
     "rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #.#m in #.#s)",
     "rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on boar with #.#m > #.#m in #.#s)",
     "rpc startreload extra rpc signalfromserverex @ pistol_revolver.entity: -",
+]
+causes = [
+    "rpc onprojectileattack missing destroy bear @ -: -",
+    "rpc onprojectileattack missing effect generic2 @ -: -",
+    "rpc onprojectileattack missing effect generic2 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
+    "rpc onprojectileattack missing effect generic3 @ -: -",
+    "rpc onprojectileattack missing effect generic4 @ -: -",
+    "rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
     "rpc startreload missing destroy bear @ pistol_revolver.entity: -",
 ]
