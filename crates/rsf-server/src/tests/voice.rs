@@ -36,8 +36,8 @@ fn voice_reaches_connections_in_range() {
     let want = VoiceDataS2C { entity: id, data: vec![1, 2, 3] };
 
     let out = h.send(1, VoiceDataC2S(vec![1, 2, 3]).encode().unwrap());
-    assert_eq!(voice(&out, 1), [want.clone()], "the speaker's own connection");
-    assert_eq!(voice(&out, 2), [want.clone()]);
+    assert_eq!(voice(&out, 1), std::slice::from_ref(&want), "the speaker's own connection");
+    assert_eq!(voice(&out, 2), std::slice::from_ref(&want));
     assert!(voice(&out, 3).is_empty(), "140 m is out of range");
 
     h.sim.world_mut().get_mut::<Player>(speaker).unwrap().flags |= 0x80_0000;
