@@ -6,6 +6,7 @@
 
 mod deposit;
 pub mod scenario;
+pub mod survey;
 mod tick;
 
 use bevy_ecs::prelude::*;

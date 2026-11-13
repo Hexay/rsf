@@ -124,7 +124,7 @@ async fn place_new(bot: &mut Bot, item: i32, prefab: u32, on: Option<(&Near, PVe
                 let (stand, at) = on_top(&bot.view().pos, &t.pos);
                 bot.teleport_exact(stand.x, stand.y, stand.z).await?;
                 bot.idle(3_000).await?;
-                bot.place_on(h.entity, prefab, &at, t.id, n.clone()).await?
+                bot.place_on(h.entity, prefab, &at, (t.id, 0), n.clone()).await?
             }
             None => {
                 let at = bot.ground_ahead(3.0);
