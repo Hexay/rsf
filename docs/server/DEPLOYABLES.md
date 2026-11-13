@@ -46,15 +46,27 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   `energyForOpen/secondsToClose` per real second back down its output). Save/Load:
   `sphereEntity.radius` (the door saves it, never loads it). Electric power on a wheel's slot 1
   reaches `IOInput` only through a kinetic chain (vanilla: a powered switch does not crank it).
-  Vectors: `data/vectors/io-kinetic` (scenario `io-kinetic.txt`, also records the fluid network;
-  not in the vectors gate yet: research/io-handover.md).
+  Vectors: `data/vectors/io-kinetic` (scenario `io-kinetic.txt`, also the fluid network).
+- Fluid network (rsf-io `liquid*.rs`, `fluid.rs`, `catcher.rs`, `pump.rs`, `sprinkler.rs`):
+  LiquidContainer / WaterCatcher / WaterPump are `Kind::Liquid` nodes holding their one-slot
+  inventory (`Liquid::item`; liquids stack to the container's `maxStackSize`; `Item.Remove` is
+  deferred to `liquid::do_removes` at frame start). Drains (`UpdateDrainAmount` → `DeductFuel`
+  1/s onto On consumers via `SetFuelType`), autofill pushes (`UpdatePushLiquidTargets`, every
+  `autofillTickRate` ± 20 %, 10 s after an item arrives), the catcher's push-first `AddResource`
+  and climate collect (`Env::climate`, `is_outside`; rates 0.25/2/500/0.5 × `maxItemToCreate`),
+  the pump (`OnFlagsChanged` on HasPower → `CreateWater`, `Env::water_at`), the sprinkler
+  (`RefreshSprinklerState`, `DoSplash` over `Env::splash_candidates` / `wants_splash` /
+  `do_splash`). Fluid outputs pass nothing uphill of their handle (`AllowLiquidPassthrough`,
+  threshold 1 m; powered containers disregard gravity). A FluidSplitter is a `Splitter`.
+  Server: catchers spawn as nodes; the LootInventory is not mirrored from `Liquid::item` yet, the
+  server `Env` answers no climate, water or splash targets (research/io-handover.md).
   `Mathf.PerlinNoise` = `rsf_io::perlin` (read from UnityPlayer.so, checked against the native
   icall); it also drives the water wheel's ocean noise. Engine-asking invokes (WindUpdate, the
   sensor's recount) run as host invokes with the env (`tick::run_host_invoke`).
 - DoorManipulator pairing (`door_pair.rs`): `entityRef` (saved) apart from `targetDoor`; Init →
   SetupInitialDoorConnection → FindDoor, which the host answers (`io::door::find_requested`).
 - Vectors: data/vectors (electricity), `io-queues`, `io-logic` (memory cell / counter / RAND, every
-  call of the capture kept), `io-devices`, `io-kinetic`; the world check scenario `data/scenarios/io-world-queue.txt`
+  call of the capture kept), `io-devices`, `io-kinetic` (`RSF_IO_VECTORS=<dir>` checks one); the world check scenario `data/scenarios/io-world-queue.txt`
   (deployed button pulse, low vs high priority queues).
 - Invoke jitter: under lockstep (`rand::shared`) each repeat draws `DoTick`'s key from the shared
   stream (census-filled: vanilla's number); otherwise from the graph's own stream.
