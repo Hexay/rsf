@@ -137,7 +137,8 @@ Pin drop: regress entries with `live_animals = true` run `+rsf.ai.live 1`; only 
 Port of `BaseAIBrain` with `UseAIDesign` (HumanNPC: scientists, tunnel/underwater dwellers, bandit
 guards; ScarecrowNPC). Recon: `research/ai/human-brain-map.md` (think loop, designs, events,
 senses, Random sites), `research/ai/human-nav-weapons.md` (navigator, aim/fire, doors, zones).
-Replays still puppet NPCs (docs/server/NPCS.md); no server wiring yet (research/npc-handover.md).
+Replays still puppet NPCs; the server runs these brains behind `+rsf.npc.live` (docs/server/NPCS.md
+§ Live brains; next: research/npc-handover.md).
 
 | Piece | Where |
 |---|---|
