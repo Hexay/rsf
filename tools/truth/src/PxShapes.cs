@@ -23,15 +23,21 @@ namespace Rsf.Truth
             return a != 0 && PxIds.SimOf(a, true) != 0 ? a : 0;
         }
 
-        internal static void Append(StringBuilder sb, Collider c)
+        /// A static Collider's NpShape, 0 if none is found.
+        internal static long Shape(Collider c)
         {
             var n = PxIds.Native(c);
+            if (n == 0 || PxIds.O.Length < 21) return 0;
+            if (slot > 0 && Actor(PxIds.P(n + slot)) != 0) return PxIds.P(n + slot);
+            for (int off = 8; off < 0x400; off += 8)
+                if (Actor(PxIds.P(n + off)) != 0) { slot = off; return PxIds.P(n + off); }
+            return 0;
+        }
+
+        internal static void Append(StringBuilder sb, Collider c)
+        {
+            var shape = Shape(c);
             Last = 0;
-            if (n == 0 || PxIds.O.Length < 21) { sb.Append(" nx -"); return; }
-            long shape = 0;
-            if (slot > 0 && Actor(PxIds.P(n + slot)) != 0) shape = PxIds.P(n + slot);
-            for (int off = 8; shape == 0 && off < 0x400; off += 8)
-                if (Actor(PxIds.P(n + off)) != 0) { slot = off; shape = PxIds.P(n + off); }
             if (shape == 0) { sb.Append(" nx -"); return; }
             Last = shape;
             sb.Append(" nx ").Append(slot).Append(" shape");
