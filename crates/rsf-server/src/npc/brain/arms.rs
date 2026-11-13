@@ -44,6 +44,7 @@ pub(super) fn ammo_fraction(world: &World, npc: Entity) -> f32 {
 }
 
 /// port: NPCPlayer.AttemptReload (TODO: rsf-npc's port; the `contents < capacity` gate here).
+#[crate::probe::hit]
 pub(super) fn attempt_reload(h: &mut Live) {
     let Some(g) = held(h.w, h.e) else { return };
     if h.w.get::<Magazine>(g).is_some_and(|m| m.contents < m.capacity) {
@@ -52,6 +53,7 @@ pub(super) fn attempt_reload(h: &mut Live) {
 }
 
 /// port: BaseProjectile.ServerReload (an NPC's: infinite ammo)
+#[crate::probe::hit]
 fn server_reload(h: &mut Live, gun: Entity) {
     let reload = crate::guns::magazine::weapon_fields(h.w, gun).map_or(1.0, |f| f.reload_time);
     let next_attack_time = h.now() + reload;
@@ -64,6 +66,7 @@ fn server_reload(h: &mut Live, gun: Entity) {
 impl Live<'_> {
     /// port: HumanNPC.IsTargetInRange
     /// (`EngagementRange` = effectiveRange × (aiOnlyInRange ? 1 : 2) × AttackRangeMultiplier 1.)
+    #[crate::probe::hit]
     pub(super) fn target_in_range(&self, target: u64) -> (bool, f32) {
         let Some(t) = self.pos_of(target) else { return (false, 0.0) };
         let d = distance(t, self.me());

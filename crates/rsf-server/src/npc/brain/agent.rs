@@ -26,6 +26,7 @@ impl Live<'_> {
     /// port: BaseNavigator.UpdateMovement
     /// Via `BaseAIBrain.DoMovementTick` (its delta is realtime; only the stuck timer reads it,
     /// unported with `TriggerStuckEvent` off). `UpdateSpeed`: `_desiredSpeed = Speed · fraction`.
+    #[crate::probe::hit]
     pub fn do_movement_tick(&mut self) {
         self.b.last_move_tick = self.rt();
         if self.health_of(self.e).2 || self.b.navigator.current != NavType::NavMesh || !self.b.agent_on {

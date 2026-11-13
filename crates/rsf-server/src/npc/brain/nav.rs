@@ -10,10 +10,6 @@ const COVER: u64 = 1 << 15;
 /// `IsVisible`-style casts' masks the states pass are their own; Linecast ignores triggers.
 const SIGHT_MASK: i32 = 1_218_519_041;
 
-pub(super) fn point_handle(zone: usize, cover: bool, i: usize) -> u64 {
-    ((zone as u64 + 1) << 16) | if cover { COVER } else { 0 } | i as u64
-}
-
 fn split(h: u64) -> (usize, bool, usize) {
     (((h >> 16) - 1) as usize, h & COVER != 0, (h & 0x7fff) as usize)
 }
@@ -27,11 +23,6 @@ impl Live<'_> {
         } else {
             zone.move_points.get(i).map(|m| (m.pos, m.radius, m.wait_time, &m.look_at[..]))
         }
-    }
-
-    /// `AIPoint.InUse` by another than the owner.
-    pub(super) fn used_by_other(&self, h: u64) -> bool {
-        self.used.get(&h).is_some_and(|&(by, until)| by != self.uid && until > self.now())
     }
 
     pub(super) fn trace_hits(&self, a: V3, b: V3, mask: i32) -> bool {

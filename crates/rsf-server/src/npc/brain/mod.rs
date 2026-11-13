@@ -113,6 +113,7 @@ fn uid(world: &World, e: Entity) -> Option<u64> {
 /// port: BaseAIBrain.InitializeAI
 /// For every NPC of a covered prefab no replay puppets: senses, home, design, default state
 /// (before `PathFinder` is set), then `StartMovementTick`.
+#[crate::probe::hit]
 fn attach(world: &mut World, ai: &mut NpcAi) {
     let fresh: Vec<Entity> = world.query_filtered::<Entity, (With<super::Npc>, Without<NpcBrain>)>().iter(world).collect();
     for e in fresh {
@@ -163,6 +164,7 @@ pub const TICK_MOVEMENT: &str = "BaseAIBrain.TickMovement";
 
 /// port: BaseAIBrain.LoadAIDesign
 /// (`Events.Memory.Position.Set(position, 4)` first, as InitializeAI.)
+#[crate::probe::hit]
 fn load_design<B: Bodies>(b: &mut Brain<B>, h: &mut dyn Npc) {
     let home = h.position(b.core.owner);
     let rt = h.realtime();
