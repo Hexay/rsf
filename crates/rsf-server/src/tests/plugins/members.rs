@@ -1,9 +1,14 @@
-//! Stand-in members plugins call on the server's entities: a plugin class overriding `Spawn`.
+//! Stand-in members plugins call on the server's entities: a plugin class overriding `Spawn`, and
+//! the queued plugin calls (SetParent, Hurt, EndLooting, GetItem) and player hooks of
+//! docs/server/PLUGINS-HARMONY.md § Plugin calls.
 
 use super::super::harness::Harness;
-use super::run;
+use super::{entity, run};
+use crate::children::SpawnedBy;
+use crate::weapons::world_object::Parented;
 
 pub(super) const MEMBERS: &str = r#"
+using System.Linq;
 using UnityEngine;
 
 namespace Oxide.Plugins
@@ -17,6 +22,13 @@ namespace Oxide.Plugins
             public override void Spawn() { spawned = true; base.Spawn(); }
         }
 
+        int inputs, buttons;
+
+        void OnPlayerInput(BasePlayer player, InputState input) { inputs++; buttons |= input.current.buttons; }
+
+        BaseEntity Find(ConsoleSystem.Arg arg, int i) =>
+            BaseNetworkable.serverEntities.Find(new NetworkableId(ulong.Parse(arg.GetString(i)))) as BaseEntity;
+
         [ConsoleCommand("rsf.override")]
         void Override(ConsoleSystem.Arg arg)
         {
@@ -25,6 +37,41 @@ namespace Oxide.Plugins
             n.Spawn();
             arg.ReplyWith(m.spawned.ToString());
         }
+
+        [ConsoleCommand("rsf.parent")]
+        void Parent(ConsoleSystem.Arg arg)
+        {
+            var child = Find(arg, 0);
+            child.SetParent(arg.GetString(1) == "0" ? null : Find(arg, 1), true);
+            arg.ReplyWith($"{child.transform.localPosition.x} {child.transform.position.x}");
+        }
+
+        [ConsoleCommand("rsf.parentnew")]
+        void ParentNew(ConsoleSystem.Arg arg)
+        {
+            var e = GameManager.server.CreateEntity("assets/bundled/prefabs/autospawn/resource/loot/loot-barrel-1.prefab", new Vector3(arg.GetFloat(1), 10f, 0f));
+            e.SetParent(Find(arg, 0), true);
+            e.Spawn();
+            arg.ReplyWith(e.net.ID.Value.ToString());
+        }
+
+        [ConsoleCommand("rsf.hurt")]
+        void HurtOne(ConsoleSystem.Arg arg)
+        {
+            (Find(arg, 0) as BaseCombatEntity).Hurt(arg.GetFloat(1));
+            arg.ReplyWith("ok");
+        }
+
+        [ConsoleCommand("rsf.helditem")]
+        void HeldItem(ConsoleSystem.Arg arg)
+        {
+            var p = BasePlayer.FindByID(ulong.Parse(arg.GetString(0)));
+            var item = p.inventory.containerBelt.itemList.FirstOrDefault(i => i.heldEntity.uid.Value != 0);
+            var held = item == null ? null : BaseNetworkable.serverEntities.Find(item.heldEntity.uid) as HeldEntity;
+            p.EndLooting();
+            p.EnsureDismounted();
+            arg.ReplyWith($"{held != null && held.GetItem() == item} {inputs > 0} {buttons != 0}");
+        }
     }
 }
 "#;
@@ -32,4 +79,37 @@ namespace Oxide.Plugins
 /// Vanilla's `Spawn` is virtual: a plugin's override compiles and is what a base call reaches.
 pub(super) fn spawn_override(h: &mut Harness) {
     assert_eq!(run(h, "rsf.override").as_deref(), Some("True"));
+}
+
+/// SetParent (spawned and before Spawn) parents on the server, keeping the world pose; null
+/// unparents. Hurt reaches the server's damage.
+pub(super) fn calls(h: &mut Harness, player: bevy_ecs::entity::Entity) {
+    let parent = super::barrel(h, 40.0);
+    let child = super::barrel(h, 43.0);
+    let (pe, ce) = (entity(h, parent).unwrap(), entity(h, child).unwrap());
+    assert_eq!(run(h, &format!("rsf.parent {child} {parent}")).as_deref(), Some("3 43"), "local and world x");
+    let w = h.sim.world();
+    assert_eq!(w.get::<Parented>(ce).map(|p| p.parent), Some(pe));
+    assert_eq!(w.get::<SpawnedBy>(ce), Some(&SpawnedBy(pe)), "dies with the parent");
+    assert_eq!(w.get::<crate::entity::Transform>(ce).unwrap().position.x, 43.0);
+
+    assert_eq!(run(h, &format!("rsf.parent {child} 0")).as_deref(), Some("43 43"));
+    assert!(h.sim.world().get::<Parented>(ce).is_none());
+
+    let made: u64 = run(h, &format!("rsf.parentnew {parent} 45")).unwrap().parse().unwrap();
+    let me = entity(h, made).expect("spawned");
+    assert_eq!(h.sim.world().get::<Parented>(me).map(|p| p.parent), Some(pe), "parented before Spawn");
+
+    // The test's OnEntityTakeDamage cancels a barrel's damage and halves a player's.
+    let hp = |h: &Harness| h.sim.world().get::<crate::entity::player::Player>(player).unwrap().health;
+    let before = hp(h);
+    let id = h.sim.world().get::<crate::entity::Networkable>(player).unwrap().id.0;
+    assert_eq!(run(h, &format!("rsf.hurt {id} 6")).as_deref(), Some("ok"));
+    assert!(hp(h) < before, "Hurt(6) reached the server: {before} → {}", hp(h));
+}
+
+/// HeldEntity.GetItem finds a belt item's own entry; EndLooting/EnsureDismounted with nothing open
+/// are no-ops; OnPlayerInput fired for the gather swings' ticks with their buttons.
+pub(super) fn held_and_input(h: &mut Harness, user: u64) {
+    assert_eq!(run(h, &format!("rsf.helditem {user}")).as_deref(), Some("True True True"));
 }

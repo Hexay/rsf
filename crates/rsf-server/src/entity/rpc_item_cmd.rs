@@ -40,6 +40,12 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Opt
         return Ok(None);
     };
     let item = inv.containers.0[from].items[i].clone();
+    if crate::plugins::player_hooks::item_action(world, player, uid, &cmd) {
+        return Ok(None);
+    }
+    let Some(inv) = world.get::<PlayerInventory>(player) else {
+        return Ok(None);
+    };
     if item.has_flag(item_flags::IS_LOCKED) || inv.containers.0[from].flags & IS_LOCKED != 0 {
         return Ok(None);
     }

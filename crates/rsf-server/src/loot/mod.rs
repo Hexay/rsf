@@ -79,8 +79,10 @@ pub fn server_init(world: &mut World, e: Entity) {
         }
     };
     if disk.is_none() && loot {
-        let scope = refresh::draw_scope(world, e);
-        rand::with_scope(world, scope, |w| spawn_loot(w, info.id, &mut c));
+        if !crate::plugins::player_hooks::loot_spawn(world, e) {
+            let scope = refresh::draw_scope(world, e);
+            rand::with_scope(world, scope, |w| spawn_loot(w, info.id, &mut c));
+        }
         crate::clocks::refrigerate_food(world, e, &mut c);
     }
     world.entity_mut(e).insert(LootInventory(c));

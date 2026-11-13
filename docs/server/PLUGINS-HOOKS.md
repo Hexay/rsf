@@ -50,6 +50,14 @@ in `HookAbi.flag` (`HookOut::value`).
 | `leaveteam`, `acceptinvite`/`rejectinvite`, `kickmember` | `teams::console` | `OnTeamLeave(team, player)`, `OnTeamAcceptInvite(team, player)`, `OnTeamRejectInvite(player, team)`, `OnTeamKick(team, leader, target)`; non-null cancels |
 | `sendinvite` / `sendofflineinvite`, target qualifies | `teams::console` | `OnTeamMemberInvite(team, leader, target, offline)`; non-null: no invite |
 | PlayerTeam.SetTeamLeader start | `teams::set_leader` | `OnTeamMemberPromote(team, newLeader)`; non-null: leader kept |
+| PlayerLoot.Clear, a source open | `loot::panel::clear` | `OnPlayerLootEnd(loot)` |
+| BasePlayer.OnReceiveTick, after the input flip | `entity::tick` | `OnPlayerInput(player, serverInput)` (buttons, aim); non-null ends the tick |
+| BasePlayer.OnReceivedVoice | `conn::voice::on_player_voice` | `OnPlayerVoice(player, bytes)`; no relay is ported (TODO) |
+| LootContainer.SpawnLoot start | `loot::refresh::spawn_loot`, the init fill in `loot/mod.rs` | `OnLootSpawn(container)`; non-null: not filled (plugin fills stay in the proxy) |
+| CodeLock / KeyLock.OnTryToOpen start | `base::lock::on_try_to_open` | `CanUseLockedEntity(player, lock)`; a `bool` is the answer |
+| BasePlayer.RPC_ItemCmd, item found | `entity::rpc_item_cmd` | `OnItemAction(item, command, player)`; non-null: nothing done |
+| ItemCrafter.CraftItem start / task made | `craft::crafter::craft_item_with` | `CanCraft(crafter, blueprint, amount, free)` (a `bool` is the answer), `OnItemCraft(task, player, null)` (a `bool` returns early) |
+| ItemCrafter.FinishCrafting, item created | `craft::update::finish_crafting` | `OnItemCraftFinished(task, item, crafter)`; item amount/skin changed in place |
 | RelationshipManager.DisbandTeam start / end | `teams::disband` (the last member left) | `OnTeamDisband(team)` (non-null: kept, empty), `OnTeamDisbanded(team)` (memberless proxy) |
 
 Item hooks pass a `HookItem` (id, amount, skin) in and out. The host creates an Item from it, and

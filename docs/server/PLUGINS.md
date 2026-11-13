@@ -25,7 +25,7 @@ and next steps: `research/plugins-handover.md`.
 
 | part | where |
 |---|---|
-| hostfxr boot, C ABI (`ABI_VERSION` 10), hook bitset, large sigaltstack per calling thread | `crates/rsf-plugins` (`hostfxr.rs`, `abi.rs`, `hooks.rs`, `altstack.rs`, `lib.rs`) |
+| hostfxr boot, C ABI (`ABI_VERSION` 11), hook bitset, large sigaltstack per calling thread | `crates/rsf-plugins` (`hostfxr.rs`, `abi.rs`, `hooks.rs`, `altstack.rs`, `lib.rs`) |
 | server glue: boot on the first step, frame, entry points, effects | `crates/rsf-server/src/plugins/` |
 | managed driver: Oxide boot and frame, console and chat dispatch, player proxies, load report | `dotnet/RsfHost` (`Driver`, `Commands`, `Players`, `Entities`, `EntityHooks`, `Routing`, `Prefabs`, `WorldSync`, `TruthData`, `Monuments`, `LoadReport`) |
 
@@ -124,7 +124,10 @@ Proxies (`dotnet/Standin/Impl` + `dotnet/RsfHost`):
   `Application.dataPath` (`<server>/RustDedicated_Data`), plugin-made colliders' and rigidbodies'
   settings (`isTrigger`, `radius`, `velocity`, `isKinematic`; nothing simulates them).
 - `FileSystem.Backend.cache` holds the truth prefab paths as keys (values null; loads throw).
-- `PlayerInventory.loot` is a `PlayerLoot` that is always empty (the open panel is not mirrored).
+- `PlayerInventory.loot` is a `PlayerLoot` that is always empty (the open panel is not mirrored);
+  its `Clear()` and `BasePlayer.EndLooting()` close the server's panel (PLUGINS-HARMONY.md).
+- `Transform` keeps a parent hierarchy (`Standin/Impl/Transform.cs`): local pose stored,
+  `position`/`rotation` composed through the parents; unparented reads return the stored pose.
 - `RelationshipManager.FindTeam`/`FindPlayersTeam` read the server's team (`HostApi.team`:
   id, leader, members) into one `PlayerTeam` proxy per id (`Standin/Impl/Teams.cs`); a plugin's
   edits to it stay in the proxy.
@@ -169,53 +172,13 @@ Network and CUI (`RsfHost/NetServer.cs`, `plugins/net.rs`):
   (`NetGroups`), so `RpcTarget.NetworkGroup` ClientRPCs reach the group.
 - Harmony is Lib.Harmony 2.4.2. 2.3.x threw on every patch under .NET 9+ (abstract
   `LocalBuilder`). Patches apply to stand-in methods, so they run when managed code calls them;
-  server-side calls of ported methods go through them by Harmony routing (below).
+  server-side calls of ported methods go through them by Harmony routing (`PLUGINS-HARMONY.md`).
 
-## Harmony routing
+## Harmony routing and plugin calls
 
-A ported method whose vanilla method a plugin patched runs the patched stand-in method, so
-prefixes (skips, `ref` arguments) and postfixes run around our port:
-- `rsf_plugins::sites::Site` lists the routable methods by key `Type.Method(ParamType,…)` (CLR
-  names). After each frame `RsfHost/Routing.cs` reports `Harmony.GetAllPatchedMethods()` keys
-  through `hook_subscribed`; a known key sets the site's `patched` bit.
-- The port (e.g. `entity::antihack::teleport`) asks `plugins::route::<site>` first: unpatched, that
-  is one load and branch. Patched, `PluginHost::routed` calls `Routing.Invoke`, which calls the
-  stand-in method on the instance's proxy.
-- The stand-in body (`dotnet/Standin/Impl/Routed.cs`, `NoInlining` so the detour holds) hands the
-  arguments the prefixes left to `Bridge.Original` → `HostApi.original`. Inside its own routed
-  call this runs the unrouted port (`*_unrouted`) at once, on the world the port holds; the
-  instance's proxy is then refreshed, so postfixes see the result. A plugin calling the method
-  itself queues the port (`Effects::calls`, applied after the call).
-- A routed call inside another managed call (a hook, the original) is not routed: the port runs
-  as is. Plugin position writes use `teleport_unrouted` (a field write runs no patch).
-- `RouteAbi` slots per site: `plugins/route.rs` and `Routing.cs`. `ret` (f64) carries a result
-  both ways. `routed` returns `None` when the managed call threw: the port then runs its body.
-- A site's kind (`sites!`) decides what `original` does:
-  - `Call`: inside its own routed call the port runs at once; a plugin's own call is queued.
-  - `Query`: the port runs at once, also for a plugin's own call; the result goes back in `ret`.
-  - `Gate`: inside its own routed call only `ret = 1` is set, and the caller then runs its own
-    body. A plugin's own call is queued and rebuilt from the slots. The rebuild is lossy: an
-    `EffectNetwork.Send` loses broadcast/targets; `Item.SetItemOwnership` is a no-op (the item is
-    not in the world).
-
-| site | kind | ours | top-200 patch |
-|---|---|---|---|
-| BasePlayer.Teleport(Vector3) | Call | `entity::antihack::teleport` | Vanish (prefix: vanished players move without the original) |
-| BaseEntity.SignalBroadcast(Signal,string,Connection,string,float) | Call | `guns::broadcast::signal_broadcast_with_fallback` | Vanish (prefix: drops a vanished player's signals) |
-| EffectNetwork.Send(Effect,EntityNetworkRange) | Gate | `combat::effects::send` | Vanish (prefix: hides a vanished player's effects) |
-| Item.SetItemOwnership(BasePlayer,Phrase) | Gate | `item_create::set_ownership_by` | Vanish (prefix: no ownership while vanished) |
-| BasePlayer.CanBeLooted(BasePlayer) | Query | `persist::sleeper_loot::can_be_looted` | Vanish (postfix: a vanished player is not lootable) |
-
-Not routed: methods with a list or string result (`BaseNetworkable.GetConnectionsWithin`,
-`Chat.GetNameColor`) and unported targets (BetterLoot's dispensers, HumanNPC's `IsBot`).
-
-HarmonyMods: `<server>/HarmonyMods/*.dll` (the Oxide root's sibling) load at boot, before Oxide,
-through vanilla's decompiled `HarmonyLoader` (`IHarmonyModHooks.OnLoaded`, `PatchAll`). Two members
-differ (`Standin/Impl/HarmonyLoader.cs`): it drives the host's 0Harmony instead of a byte copy
-of the install's, and `LoadAssembly` is vanilla's Cecil rename. Their patches land on stand-in
-methods like a plugin's: managed callers see them, server code only at the routed sites above. Of
-137 patch targets in the HarmonyMods sample (`out/modscan/src/harmony`) none repeats in more than
-two mods, so routing grows per target, not per mod.
+Server-side calls of ported methods run their Harmony patches at the routed sites, and stand-in
+methods whose effect is the server's (SetParent, Hurt, EndLooting…) queue our port: see
+`docs/server/PLUGINS-HARMONY.md`. HarmonyMods/*.dll load at boot through vanilla's HarmonyLoader.
 
 ## Server call sites
 

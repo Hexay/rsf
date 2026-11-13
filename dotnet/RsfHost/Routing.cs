@@ -8,7 +8,7 @@ namespace RsfHost;
 /// Harmony routing (docs/server/PLUGINS.md § Harmony routing). The server's ports of patched
 /// methods call Invoke, which calls the patched stand-in method; its stand-in body (Bridge.Original)
 /// hands the arguments back through Host.Original, which runs the port. Slots per site mirror
-/// crates/rsf-server/src/plugins/route.rs.
+/// crates/rsf-server/src/plugins/route.rs. Sites only plugins call (SetParent, Hurt, …) have no Invoke case.
 static unsafe class Routing
 {
     static HashSet<string> reported = new();
@@ -56,6 +56,14 @@ static unsafe class Routing
                 if (Entities.Find(a->Ent) is not BasePlayer target || Entities.Find(a->Other) is not BasePlayer looter) return false;
                 a->Ret = target.CanBeLooted(looter) ? 1 : 0;
                 return true;
+            case Sites.ScaledDuration:
+                if (ItemManager.bpList?.FirstOrDefault(b => b.targetItem?.itemid == (int)a->I[0]) is not { } bp) return false;
+                a->Ret = ItemCrafter.GetScaledDuration(bp, a->F[0], false);
+                return true;
+            case Sites.DoPickup:
+                if (Entities.Find(a->Ent) is not CollectibleEntity c || Entities.Find(a->Other) is not BasePlayer picker) return false;
+                c.DoPickup(picker, a->I[0] != 0);
+                break;
             default:
                 return false;
         }
@@ -113,6 +121,28 @@ static unsafe class Routing
                 break;
             case Sites.CanBeLooted:
                 call.Other = (args[0] as BaseNetworkable)?.net?.ID.Value ?? 0;
+                break;
+            case Sites.ScaledDuration:
+                call.I[0] = (args[0] as ItemBlueprint)?.targetItem?.itemid ?? 0;
+                call.F[0] = (float)args[1]!;
+                break;
+            case Sites.DoPickup:
+                call.Other = (args[0] as BaseNetworkable)?.net?.ID.Value ?? 0;
+                call.I[0] = (bool)args[1]! ? 1 : 0;
+                break;
+            case Sites.SetParent:
+                call.Other = (args[0] as BaseNetworkable)?.net?.ID.Value ?? 0;
+                if (args[0] != null && call.Other == 0) return 0;
+                call.I[0] = (uint)args[1]!;
+                call.I[1] = ((bool)args[2]! ? 1 : 0) | ((bool)args[3]! ? 2 : 0);
+                break;
+            case Sites.Hurt:
+                call.F[0] = (float)args[0]!;
+                call.I[0] = (int)(Rust.DamageType)args[1]!;
+                call.Other = (args[2] as BaseNetworkable)?.net?.ID.Value ?? 0;
+                call.I[1] = (bool)args[3]! ? 1 : 0;
+                break;
+            case Sites.EndLooting or Sites.LootClear or Sites.EnsureDismounted:
                 break;
             default:
                 return 0;

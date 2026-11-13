@@ -1,5 +1,5 @@
 //! port: BaseProjectile.ServerUse for a live NPC owner: cooldown, ammo, `Signal.Attack`, each
-//! projectile's aim cone and `TraceAll`; hits without an entity, non-Horror NPCs and points the
+//! projectile's aim cone and `TraceAll` (radius = the projectile's thickness: `useBulletThickness`); hits without an entity, non-Horror NPCs and points the
 //! entity is not visible at from the eyes are passed through, the first other is hit
 //! (`ProcessHit`, immediate: no ColliderInfo `Shootable` check, no > 0.2 s flight delay) and
 //! stops it unless it lets projectiles through. Then the forced projectile effect. Downstream of
@@ -10,7 +10,7 @@ use rsf_physics::{Vec3, v3};
 
 use super::Live;
 use super::arms::held;
-use crate::clocks::sentry::scan::trace_all;
+use crate::clocks::sentry::scan::trace_all_r;
 use crate::combat::hit::HitInfo;
 use crate::entity::attack::AttackCooldown;
 use crate::entity::{Networkable, Transform};
@@ -56,7 +56,7 @@ pub(super) fn server_use(h: &mut Live, damage_scale: f32) {
     let scale = damage_scale * fields.damage_scale * ai.map_or(1.0, |a| a.npc_damage_scale);
     for _ in 0..ammo.num_projectiles.max(1) {
         let dir = crate::weapons::launcher::aim_cone_direction(h.w, cone, v3(fwd[0], fwd[1], fwd[2]));
-        for (hit, x) in trace_all(h.w, from, dir, RANGE, MASK) {
+        for (hit, x) in trace_all_r(h.w, from, dir, ammo.projectile.thickness, RANGE, MASK) {
             // TraceAll ignores the owner; the gun is skipped as a child of a player
             let Some(x) = x.filter(|&x| x != h.e && x != gun) else { continue };
             if crate::npc::is(h.w, x) && !crate::npc::is_scarecrow(h.w, x) {

@@ -88,7 +88,7 @@ fn compare(i: usize, want: &Dump, got: &Dump, t: &mut Tally) {
 fn npc_combat_matches_vanilla() {
     let log_path = std::env::var("RSF_NPC_WORLD").unwrap_or_else(|_| format!("{OUT}/vectors/npcw1/server.log"));
     let log = std::fs::read_to_string(&log_path).expect("vanilla server.log");
-    let npcs = std::env::var("RSF_NPC_TRUTH").unwrap_or_else(|_| format!("{OUT}/truth-stage/npc3/small/npcs.json"));
+    let npcs = std::env::var("RSF_NPC_TRUTH").unwrap_or_else(|_| format!("{OUT}/truth-stage/npc9/small/npcs.json"));
     let install = std::env::var("RSF_INSTALL").unwrap_or_else(|_| "/srv/agents/work/rust-builds/26139947".into());
     let want = vanilla_dumps(&log);
     let dir = std::path::Path::new(&log_path).parent().unwrap();
@@ -98,6 +98,8 @@ fn npc_combat_matches_vanilla() {
         c.ai.rustnative = Some(format!("{install}/RustDedicated_Data/Plugins/libRustNative.so").into());
         c.ai.navmesh = Some(format!("{OUT}/nav/proceduralmap.1000.12345.289.navmesh").into());
         c.ai.npc_designs = Some(format!("{install}/cfg/ai").into());
+        // ours' draw log beside vanilla's det-rand.jsonl (`replay randdiff`)
+        c.determ.randlog = std::env::var("RSF_NPC_RANDLOG").ok().map(Into::into);
     };
     // the save's spawn groups (tunnel/underwater dwellers, dungeon scarecrows): their start-list
     // SpawnInitial and SpawnHandler's group tick, as determinism::start::install

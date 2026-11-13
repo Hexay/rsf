@@ -174,6 +174,7 @@ pub(super) fn create(world: &mut World, prefab: u32, pos: Vec3, rot: Quat, unsav
         npc::gen2_init(world, e, prefab);
     }
     if let Some(groups) = nested {
+        crate::npc::brain::dwelling::add_points(world, e);
         npc::dwelling_server_init(world, prefab, &groups);
         world.entity_mut(e).insert(npc::DwellingGroups(groups));
     }

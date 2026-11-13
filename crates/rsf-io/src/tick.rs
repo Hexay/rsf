@@ -7,7 +7,7 @@ use crate::env::Env;
 use crate::graph::{Clock, Io};
 use crate::kind::Kind;
 use crate::workq::{Which, run_list};
-use crate::{base, battery, catcher, detector, doors, gates, kinetic, lights, liquid, monument, pump, solar, sprinkler, switches, wheel, windmill};
+use crate::{base, battery, biofuel, catcher, detector, doors, gates, kinetic, lights, liquid, monument, pump, solar, sprinkler, switches, wheel, windmill};
 
 // gotcha: the closures pin `dyn Env`'s object lifetime; the bare fn items don't coerce
 #[allow(clippy::redundant_closure)]
@@ -15,6 +15,7 @@ pub fn frame(io: &mut Io, env: &mut dyn Env, clock: Clock) {
     io.clock = clock;
     // TODO: ItemManager.DoRemoves' place in vanilla's frame (here: before the work queues)
     crate::liquid::do_removes(io);
+    crate::biofuel_process::do_removes(io);
     run_list(io, env, Which::Discharge, |io, _, id| battery::discharge_run_job(io, id));
     run_list(io, env, Which::Solar, |io, env, id| solar::run_job(io, env, id));
     run_list(io, env, Which::Catcher, |io, env, id| catcher::run_job(io, env, id));
@@ -75,6 +76,7 @@ pub fn method(name: &str) -> &'static str {
         pump::CREATE_WATER => CREATE_WATER,
         sprinkler::DO_SPLASH => DO_SPLASH,
         liquid::PUSH_LIQUID => "LiquidContainer.PushLiquidThroughOutputs",
+        biofuel::PROCESS_FOOD => "BiofuelGenerator.ProcessFood",
         _ => "",
     }
 }
@@ -115,6 +117,8 @@ pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
         liquid::DEDUCT_FUEL => crate::liquid_drain::deduct_fuel(io, id),
         liquid::UPDATE_PUSH_TARGETS => crate::liquid_push::update_push_liquid_targets(io, id),
         liquid::PUSH_LIQUID => crate::liquid_push::push_liquid_through_outputs(io, id),
+        biofuel::PROCESS_FOOD => crate::biofuel_process::process_food_invoke(io, id),
+        biofuel::UPDATE_STIR_CHARGE => crate::biofuel_process::update_stir_charge(io, id),
         DECAY | windmill::WIND_UPDATE | detector::UPDATE_PASSTHROUGH | pump::CREATE_WATER | sprinkler::DO_SPLASH => io.host_invokes.push((id, method(name))),
         _ => debug_assert!(false, "unknown IO invoke {name}"),
     }

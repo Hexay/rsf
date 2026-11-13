@@ -31,7 +31,7 @@ impl Scientist {
         h.set_current_speed(if num <= 10.0 { Speed::Normal } else { Speed::Fast });
         let time = h.time();
         if time > self.chase.next_position_update_time {
-            self.chase.next_position_update_time = time + h.range("ScientistBrain+ChaseState.StateThink", 0.5, 1.0);
+            self.chase.next_position_update_time = time + h.range("ChaseState.StateThink", 0.5, 1.0);
             let Some(pos) = self.chase_destination(core, h, target, me, at, num) else { return Status::Error };
             h.set_destination(pos, if num < 10.0 { Speed::Normal } else { Speed::Fast }, 0.0);
         }
@@ -67,7 +67,7 @@ impl Scientist {
                 }
                 flag = clear;
                 let time = h.time();
-                self.chase.next_position_update_time = time + h.range("ScientistBrain+ChaseState.StateThink", 5.0, 8.0);
+                self.chase.next_position_update_time = time + h.range("ChaseState.StateThink", 5.0, 8.0);
             }
         }
         if !flag && n.can_use_random_move_point_if_non_found {
@@ -98,7 +98,7 @@ impl Scientist {
         }
         let time = h.time();
         if time > self.combat.next_action_time {
-            const SITE: &str = "ScientistBrain+CombatState.StateThink";
+            const SITE: &str = "CombatState.StateThink";
             if h.range_int(SITE, 0, 3) == 1 {
                 self.combat.next_action_time = time + h.range(SITE, 1.0, 2.0);
                 h.set_ducked(true);
