@@ -104,7 +104,7 @@ pub fn write_back(world: &mut World, dirty: Vec<(Entity, Slot)>) {
 }
 
 fn water_layout(b: &[u8]) -> Option<Vec<std::ops::Range<usize>>> {
-    (!b.is_empty()).then(|| vec![0..1])
+    (!b.is_empty()).then(|| std::iter::once(0..1).collect())
 }
 
 /// port: LiquidContainer.RefreshWaterLevel — `WaterLevel`, the auto-saved sync var 0 every
