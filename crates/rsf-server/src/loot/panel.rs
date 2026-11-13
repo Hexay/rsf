@@ -96,6 +96,7 @@ pub fn open_loot_panel(world: &mut World, player: Entity, target: Entity, panel:
 
 /// port: PlayerLoot.StartLootingEntity — `entitySource` (the caller has cleared the previous
 /// loot), then OnLootEntity.
+#[crate::probe::hit]
 pub fn start_looting(world: &mut World, player: Entity, source: Entity) {
     world.entity_mut(player).insert(Looting { source: Some(source), send_at: None });
     crate::plugins::hooks::loot_entity(world, player, source);

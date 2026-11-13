@@ -46,6 +46,7 @@ pub(super) fn entity(world: &mut World, w: EntityWrite) {
 }
 
 /// port: BasePlayer.GiveItem of the plugin's item (split into max stacks, as `give_split`).
+#[crate::probe::hit]
 pub(super) fn give(world: &mut World, g: ItemGive) {
     let Some(p) = crate::admin::find_by_id(world, g.user_id) else { return };
     let Some(mut item) = crate::gather::give::create(world, g.item_id, g.amount) else { return };
