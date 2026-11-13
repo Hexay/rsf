@@ -211,6 +211,7 @@ fn realign(world: &World, e: Entity, m: &mut Mlrs) {
 }
 
 /// port: Mathf.MoveTowardsAngle
+#[crate::probe::hit]
 fn move_towards_angle(current: f32, target: f32, max_delta: f32) -> f32 {
     let d = mathf::delta_angle(current, target);
     if -max_delta < d && d < max_delta {

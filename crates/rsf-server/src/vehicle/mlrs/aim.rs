@@ -64,6 +64,7 @@ pub fn aim_to_target(origin: Vec3, target: Vec3, speed: f32, max_angle: f32, ide
 }
 
 /// port: Vector3.Cross
+#[crate::probe::hit]
 fn cross(a: Vec3, b: Vec3) -> Vec3 {
     let (ax, ay, az, bx, by, bz) = (wide(a.x), wide(a.y), wide(a.z), wide(b.x), wide(b.y), wide(b.z));
     v3((ay * bz - az * by) as f32, (az * bx - ax * bz) as f32, (ax * by - ay * bx) as f32)

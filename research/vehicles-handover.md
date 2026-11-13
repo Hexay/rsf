@@ -1,15 +1,24 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles18` (from origin/fix-vehicles17, origin/master merged at f15a0e76), worktree
+Branch `fix-vehicles19` (from origin/fix-vehicles18, origin/master merged), worktree
 /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
-fuel (Kayak, AttackHelicopter), § Player boats, § World check. Method list: `task rsre -- packet
-vehicles` (regenerate out/packets/26139947/vehicles.md: it predates most ports).
+fuel (Kayak, AttackHelicopter, HotAirBalloon), § Player boats, § Shore drift, § MLRS, § World
+check. Method list: `task rsre -- packet vehicles` (regenerate out/packets/26139947/vehicles.md:
+it predates most ports).
 
 ## Install at merge
 
-Nothing in truth. Tap bin `out/tap-bin/veh18` is built from this branch (tools/tap
-`ScenarioBoat.cs`: `rsf.bbsat`, `rsf.dumpboat`; `rsf.fuel` takes a SmallEngine). New vectors in
-data/vectors (`PlayerBoat.*`, `Sail.*`, `SmallEngine.*`).
+From out/truth-stage/veh19 (a full staged copy; gate with `RSF_REGRESS_TRUTH` on it) into
+out/truth/26139947:
+- components.json: the node-pose dumps `BalloonNodes`, `MLRSNodes`, `RamNodes`, `CatapultNodes`,
+  `SiegeExplosiveNodes`.
+- shore.1000.12345.bin.
+- safezones.1000.12345.json.
+
+Shore and safe zones are per world. The bigmap (2000/2026) has neither yet: dump them with
+`RSF_TRUTH_ONLY=shore,safezones SEED=2026 SIZE=2000`.
+
+Tap bin `out/tap-bin/veh19` adds the MLRS line to `rsf.dumpveh`.
 
 ## Done
 
@@ -18,40 +27,42 @@ data/vectors (`PlayerBoat.*`, `Sail.*`, `SmallEngine.*`).
   2 skip (out/vectors/playerboat-vec2 → data/vectors; capture out/vectors/playerboat). Lockstep
   start-table rows: loaded PlayerBoat `CheckForPlayersAboard`/`BoatDecay`, loaded BaseBoat
   `CheckDriftToShore` (cadence only).
+- fix-vehicles19:
+  - Shore map in truth and `rsf_vehicle::shore`; `CalculateAdjustedMaxVelocity` vectors 2/2.
+    Both vectors are within 20 m of shore, so the factor clamps to 0.3 and the check is weak.
+  - `BaseBoat.CheckDriftToShore` (`vehicle/shore_drift.rs`). Not world-checked: it needs a
+    7200 s capture.
+  - MLRS (`vehicle/mlrs/`). `task mlrs:world` scores 120/903; the rest is ulps in TrueHitPos /
+    HRotation (VEHICLES.md § MLRS). Safe zones are in truth (`world::safe_zones`).
+  - Balloon `UpdateIsGrounded` + `CheckGlobal` (`vehicle/balloon_ground.rs`), not world-checked.
+  - Boat-building scope for the coordinator: research/boat-building-scope.md.
 
 ## Open (in the brief's order)
 
 PlayerBoat.cs is 2420 lines: read it in ranged slices (method list: `grep -nE '^\t(public|private|protected)[^=;]*\('`)
 or through `task rsre -- xref`, never whole.
 
-- PlayerBoat, server side: nothing runs it yet. Needs boat building first (`BoatBuildingStation`
-  ServerInit/EnterEditMode/FinishBuilding/CreateBoat, `BoatBuildingBlock` health/mass,
-  `PlayerBoat.Init`: parenting blocks and deployables, `CalculateHealth/Mass/Buoyancy`,
-  `SwitchToVehicle`), then an ECS model (pieces = children by type, the vector builder in
-  `vector/player_boat.rs` shows the fields) and a world check on data/scenarios/playerboat.txt
-  (dumps exist: `[rsf-tap] pboat`). Vanilla's build area is 18 × 10.5 × 33 m, centred 18 m behind a
-  deployed station (log of the capture).
-- Shore map: `TerrainTexturing` mainland/deep-sea `ShoreVectors` (+ `ShoreMapSize`,
-  `ShoreDistanceScale`, deep-sea bounds) are not in truth. Unblocks `CalculateAdjustedMaxVelocity`'s
-  2 skipped vectors, `HandleBeachedPushing` and `BaseBoat.CheckDriftToShore` (also needs
-  `HasConnections` and a TraceAll). Add to tools/truth (`WorldDataDump`), stage, then port
-  `GetCoarseVectorToShore`/`GetCoarseDistanceToShore` (bilinear over the map, TerrainTexturing.cs
-  76–209).
-- MLRS (MLRS.cs, 812 lines): `PlayerServerInput` (up/down/left/right → inputs), `VehicleFixedUpdate`
-  (broken timer, `UpdateStorageState` flags `Reserved8`, target moves 75 m/s clamped to the terrain
-  and `GetWaterOrTerrainSurface`, `HitPosToRotation` via `Ballistics.GetAimToTarget`, realigning,
-  `TryGetPhysicsProjectileHitPos` is physics), `Fire`/`FireNextRocket` (0.5 s, `insideUnitCircle`
-  draws, `TryFireProjectile` shared with the torpedo), `EndFiring` (aiming module condition,
-  Broken). Not started.
-- Siege engines: not started (beyond what § Siege guns lists).
-- HotAirBalloon `UpdateIsGrounded`: `OverlapSphere(groundSample, 1.25, 1218511105)` then
-  `CheckGlobal` → `EnableGlobalBroadcast`. `groundSample`'s local pose is not in truth (add to
-  tools/truth `VehicleDump`); ours has only `groups::set_global_broadcast` (no unset). Equipment
-  (`HotAirBalloonEquipment`, armor): not started.
+- PlayerBoat, server side: boat building comes first. Plan and work breakdown:
+  research/boat-building-scope.md (scoped, not started). A world check can then run on
+  data/scenarios/playerboat.txt (dumps exist: `[rsf-tap] pboat`).
+- `HandleBeachedPushing`: the shore map is in place; not ported.
+- MLRS leftovers:
+  - The client RPCs (`RPC_SetTargetHitPos`, opens).
+  - The rocket owner's kill credit.
+  - Vector probes: none. The world check covers it.
+- Siege engines: not started (beyond § Siege guns). Truth now has `RamNodes.damagePoint`
+  (battering ram `ScanEntities`/`OnRamImpact`), `CatapultNodes.muzzle` and
+  `SiegeExplosiveNodes.ExplosionSpawnPoint`.
+- HotAirBalloon:
+  - Equipment (`HotAirBalloonEquipment`, armor, `RPC_ReqEquipItem`, `RebuildMaxHealthFromEquipment`)
+    and `PostServerLoad`: not started (HotAirBalloon.cs 278–470, 830–944).
+  - `UpdateIsGrounded`: a balloon scenario capture would world-check it.
 - Kayak vectors: no probes/oracle yet (`Kind::Kayak` in `vector/`).
 - Horse leftovers: leading, hitching, equipment/double saddle, `ReplenishStaminaCore`, towing,
   ragdoll, collision damage; saved horses stay dormant records.
-- Turret `InSafeZone` (`Reserved10`): needs `TriggerSafeZone` volumes (truth has none).
+- Turret `InSafeZone` (`Reserved10`): truth now has the safe zones' centre and radius
+  (`world::safe_zones`). `InSafeZone` intersects the trigger collider with the entity's bounds, so
+  it may need the collider shape as well.
 - vehicles4's 2 lines (f658–659): physics; a ` gr=` IsGrounded column + pin would close them.
 - mount.rs is over 300 lines (pre-existing): split it on the next change there.
 

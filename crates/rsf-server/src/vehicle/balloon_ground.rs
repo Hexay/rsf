@@ -50,6 +50,7 @@ pub fn update_is_grounded(world: &mut World, e: Entity) {
 
 /// port: HotAirBalloon.OnFlagsChanged's server `CheckGlobal(next)` (the kinematic switch is the
 /// body's).
+#[crate::probe::hit]
 pub fn on_flags_changed(world: &mut World, e: Entity, new: i32) {
     if is_balloon(world, e) {
         check_global(world, e, new);
