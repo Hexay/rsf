@@ -1,0 +1,69 @@
+# Vector probes for CCTV_RC / PoweredRemoteControlEntity (docs/net/PROBES.md § Vectors;
+# docs/server/DEPLOYABLES.md § IO graph): identifier changes (SetID, UpdateIdentifier, the RC
+# registry), the aim (SetLookingAtPoint, Server_SetDir's body) and the shot-disable flag.
+# `BasePlayer.CanBuild` / `IsBuildingAuthed` and `RemoteControlEntity.IDInUse` are leaves the
+# port answers from. Server_SetID reads its strings off the RPCMessage, which a scenario can't
+# fill: data/scenarios/cctv.txt calls SetID directly.
+# Run: SYSTEM=cctv FRAMES=640 VEC_OUT=data/vectors/cctv tools/locked.sh vanilla sh tools/vectors-run.sh
+
+[[probe]]
+fn = "PoweredRemoteControlEntity.SetID"
+state = ["flags", "prefabID", "IsDestroyed", "rcIdentifier", "isStatic", "pitchAmount", "yawAmount",
+  "fovScaleIndex", "playerFlags", "UserIDString", "transform.position", "transform.rotation",
+  "yaw.position", "pitchClamp", "yawClamp", "hasPTZ", "disableWhenShot"]
+statics = ["CCTV_RC.CameraDisableSeconds"]
+cap = 200
+
+[[probe]]
+fn = "PoweredRemoteControlEntity.UpdateIdentifier"
+like = "PoweredRemoteControlEntity.SetID"
+cap = 200
+
+[[probe]]
+fn = "PoweredRemoteControlEntity.UpdateRCAccess"
+like = "PoweredRemoteControlEntity.SetID"
+cap = 200
+
+[[probe]]
+fn = "PoweredRemoteControlEntity.CanChangeID"
+like = "PoweredRemoteControlEntity.SetID"
+ret = true
+cap = 200
+
+[[probe]]
+fn = "CCTV_RC.SetLookingAtPoint"
+like = "PoweredRemoteControlEntity.SetID"
+cap = 200
+
+[[probe]]
+fn = "CCTV_RC.TryDisableCamera"
+like = "PoweredRemoteControlEntity.SetID"
+invokes = true
+cap = 200
+
+[[probe]]
+fn = "CCTV_RC.EndCameraDisable"
+like = "CCTV_RC.TryDisableCamera"
+cap = 200
+
+[[probe]]
+fn = "RemoteControlEntity.IDInUse"
+ret = true
+cap = 400
+
+[[probe]]
+fn = "ComputerStation.IsValidIdentifier"
+ret = true
+cap = 400
+
+[[probe]]
+fn = "BasePlayer.CanBuild"
+args = []
+ret = true
+cap = 400
+
+[[probe]]
+fn = "BasePlayer.IsBuildingAuthed"
+args = []
+ret = true
+cap = 400
