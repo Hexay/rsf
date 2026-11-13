@@ -173,6 +173,21 @@ fn pause_dismount_object(world: &mut World, player: Entity) {
     }
 }
 
+/// port: BaseMountable.DismountPlayer with `lite` (plugins only): off the seat where the player
+/// is, no dismount point, move or ForcePositionTo.
+#[crate::probe::hit]
+pub fn dismount_player_lite(world: &mut World, player: Entity, seat: Entity) {
+    if crate::plugins::action_hooks::can_dismount(world, player, seat) {
+        return;
+    }
+    leave_seat(world, player, seat);
+    pause_dismount_object(world, player);
+    world.entity_mut(player).insert(NetworkDirty);
+    update_mount_flags(world, seat);
+    world.entity_mut(seat).insert(NetworkDirty);
+    crate::plugins::action_hooks::dismounted(world, seat, player);
+}
+
 /// port: BaseMountable.DismountPlayer — to the dismount point (`dismount_point`; none: killed in
 /// place), an immediate update, `ForcePositionTo` the owner and `ForceResetRotation` its group,
 /// then the mount flags.

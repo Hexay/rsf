@@ -181,11 +181,16 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
         Err(why) => return eprintln!("skipped: {why}"),
     };
     let host = host_dir();
-    let mut h = Harness::with(|c| {
-        c.plugins.dir = Some(root.clone());
-        c.plugins.host = host;
-        c.truth = repo().join("out/truth/26139947");
-    });
+    // The building fixture's content: campfire, bags, locks, deployer, hemp, chair for spawn.rs.
+    let content = super::building_fixture::content(&[]);
+    let mut h = Harness::with_content(
+        |c| {
+            c.plugins.dir = Some(root.clone());
+            c.plugins.host = host;
+            c.truth = repo().join("out/truth/26139947");
+        },
+        content,
+    );
     h.advance(Duration::from_millis(50));
     // out/ is shared between worktrees: a host of another branch's ABI is not ours to test.
     if let Some(e) = crate::plugins::boot_error(h.sim.world()).filter(|e| e.contains("ABI")) {
@@ -231,6 +236,7 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     members::held_and_input(&mut p.h, user);
     loot::fill(&mut p.h);
     spawn::calls(&mut p.h);
+    spawn::hooks(&mut p.h);
     spawn::die_and_respawn(&mut p.h);
     let _ = std::fs::remove_dir_all(root.parent().unwrap_or(Path::new(&root)));
 }
