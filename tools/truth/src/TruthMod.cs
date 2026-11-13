@@ -118,6 +118,7 @@ namespace Rsf.Truth
             o.Run("heli", HeliDump.Heli);
             o.Run("cargo", CargoDump.Cargo);
             o.Run("ch47", Ch47Dump.Ch47);
+            o.Run("npcs", NpcDump.Npcs);
             // Last: it spawns and kills every entity prefab.
             o.Run("children", ChildrenDump.Children);
             if (Out.Only != null)

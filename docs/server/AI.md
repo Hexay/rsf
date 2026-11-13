@@ -1,4 +1,4 @@
-# Gen2 AI decision layer (`crates/rsf-ai`, `crates/rsf-nav`)
+# AI decision layers: Gen2 (`crates/rsf-ai`, `crates/rsf-nav`), Gen1 NPCs (`crates/rsf-npc`)
 
 Port of vanilla's `Rust.Ai.Gen2` brains (build 26139947), engine-free, checked against vanilla's own
 runs. The server runs it for live animals behind `+rsf.ai` (§ Server); replays pin animals
@@ -131,6 +131,60 @@ Pin drop: regress entries with `live_animals = true` run `+rsf.ai.live 1`; only 
   capture: `data/vector-probes/ai-states.toml` → `ai-prefab-states` (research/ai-handover.md).
 - `rsf.ai.live`: an animal spawned inside the window drops its pins when its brain attaches
   (`puppet::release`).
+
+## Gen1 NPC brains (`crates/rsf-npc`)
+
+Port of `BaseAIBrain` with `UseAIDesign` (HumanNPC: scientists, tunnel/underwater dwellers, bandit
+guards; ScarecrowNPC). Recon: `research/ai/human-brain-map.md` (think loop, designs, events,
+senses, Random sites), `research/ai/human-nav-weapons.md` (navigator, aim/fire, doors, zones).
+Replays still puppet NPCs (docs/server/NPCS.md); no server wiring yet (research/npc-handover.md).
+
+| Piece | Where |
+|---|---|
+| `AIDesign` from the install's `cfg/ai/<Filename>` (rsf-proto codec), containers in file order | `design.rs` (`tests/designs.rs`: all 34 decode) |
+| `BaseAIEvent` + all 27 subclasses (rates, Reset draws, Execute) | `event.rs`, `event_input.rs` |
+| `AIEvents.Tick` (And blocks, first passing trigger wins), `AIMemory` banks | `events.rs`, `memory.rs` |
+| `Think`, `SwitchToState` (both overloads, `OnStateChanged` → Relaxed), aggression timer, blinding | `brain.rs` |
+| ScientistBrain states (Chase, Combat, CombatStationary, Cover, TakeCover, Roam, Dismounted, MoveToVector3, Blinded, KillSelf, MountAPC) + base FollowPath / MoveTowards / NavigateHome / Mounted / Flee | `scientist.rs`, `scientist_move.rs`, `base_states.rs` |
+| ScarecrowBrain states (Idle, Chase + beancans, Attack, Roam, BaseFlee) | `scarecrow.rs` |
+| Senses: `AIBrainSenses` Update/AiCaresAbout (incl. `CanLastNoiseBeHeard`)/known-players LOS, `SimpleAIMemory`, GetNearest* (vanilla's "last in range" bug kept), `HumanNPC.GetBestTarget` | `senses.rs`, `sense_memory.rs`, `sense_query.rs` |
+| `BaseNavigator` destination layer: SetDestination (both overloads; NavMesh branch only), SampleDestination, SetCurrentNavigationType, SetNavMeshEnabled, PlaceOnNavMesh, Warp, Stop, over `AgentHost` (rsf-ai's agent on the server) | `navigator.rs` |
+| Fire timeline: `HumanNPC.TickAttack`, `NPCPlayer.ShotTest`/`TriggerDown`/`CancelBurst` over `Arms` (the shot = `ServerUse`, engine) | `weapons.rs` |
+| Prefab brain/navigator config from truth `npcs.json` | `prefab.rs` |
+| `NPCDoorTriggerBox` OnTriggerEnter / TryOpenDoorFor (no vectors yet) | `crates/rsf-deploy` `doors::npc_trigger` |
+
+The engine is two traits: `host::Host` (clock, Random, entity facts, senses, `IAIAttack`) and
+`nav::Nav` (`BaseNavigator`, `HumanPathFinder`, `AIInformationZone` points, HumanNPC actions),
+plus `nav::FleeNav` (roam/flee positions, stopping distance, the scarecrow's attack side) and
+`senses::SenseHost` (grids, entity facts, sight).
+
+**Oracle** (`cargo test -p rsf-npc --test vectors -- --nocapture`, in `task vectors`;
+`RSF_NPC_VECTORS=<dir>` another capture, `RSF_NPC_ALL=1` every failure): `HumanNPC.ServerThink`
+vectors (`data/vector-probes/npc.toml`, scenario `data/scenarios/npc-combat.txt`, `SYSTEM=npc-combat
+tools/vectors-run.sh`) carry the brain's fields on the NPC's node (`Brain.…`); every engine leaf is
+answered from the recorded callees, whose own `rng` the port resumes from (rsf-vectors `Call.rng`).
+One port per family in `src/vector/`: ServerThink (`mod.rs`), senses (`senses.rs`, `this` = the
+id-less senses node, rsf-vectors `Observed::this_node`), `best_target.rs`, `navigator.rs`, `attack.rs`.
+Gotchas:
+- `AIMemoryBank.Set` / `TimeSinceThreat` read the wall clock (tap `rrt`): which slots get stamped
+  is checked, not the stamp. Senses stamps (`LastThreatTimestamp`, LOS) use the det realtime `clk[1]`.
+- After a switch the entered state's unwritten fields and its events' `ShouldExecute` are leftovers
+  of its last activation (vanilla's post, else pre).
+- An entity first sensed in the think exists only in post: `Oracle::node` falls back to it.
+  Destroyed entities stay in `Memory.All` as null (`DEAD`); `Memory.LOS.*` is a HashSet, compared sorted.
+- A probe whose `state` reads another probed getter re-enters it and nests bogus callees: the
+  navigator probe must not read `Agent.isOnNavMesh` (nested reads are answered `true`).
+- `AttackEntity.ServerUse` never binds as a probe: the shot's recorded callees are copied up to
+  TriggerDown's next own call; rng and invokes after a shot come from post.
+- AI scene objects travel as `{iid, pos, r, wait}` (tap `ProbeValue`).
+Capture npc7 (FRAMES=4800, `--cap 3000 --per-shape 40`): 5674 pass / 0 fail / 551 skip
+(ServerThink human 1280 + scarecrow 944 incl. Attack/Flee, Senses Update 1588 / AiCaresAbout 293 /
+GetNearestTarget 130, GetBestTarget 476, SetDestination 233 + Stop 80, AttackTick 278,
+TriggerDown 372; skips = the SetDestination NavigationSpeed overload, checked through its float call,
+and leaves vanilla never recorded). Checked in (`data/vectors`): a pick per (design, state,
+callee-shape) bucket, all passing. Truth `npcs.json` (`tools/truth/src/NpcDump.cs`) →
+`prefab::parse_all`, `tests/prefabs.rs` (`RSF_NPC_TRUTH`: every Scientist/Scarecrow prefab has a design
+that decodes). Next: research/npc-handover.md.
 
 ## Next
 

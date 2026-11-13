@@ -1,0 +1,15 @@
+[package]
+name = "rsf-npc"
+description = "Vanilla's Gen1 BaseAIBrain decision layer for player-type NPCs (AIDesign events, memory, states), engine-free and checked against trace-oracle vectors"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+rsf-ai = { path = "../rsf-ai" }
+rsf-proto = { path = "../rsf-proto" }
+rsf-vectors = { path = "../rsf-vectors" }
+serde_json = "1"
+
+[lints]
+workspace = true
