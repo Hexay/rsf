@@ -29,13 +29,17 @@ research/ai/human-nav-weapons.md (file:line refs into out/decomp).
   Human think queue on spliced frames; spawn-group NPCs' brains attach the frame they spawn;
   HumanNPC.Hurt → memory; lastAttacker / lastDealtDamage* / LastAttackedDir; scenario `Hurt`,
   `_health`, `EndSleeping`; the world check runs the start invokes + spawn-group tick.
+  Events API (Bradley/NPCSpawner): `npc/brain/overrides.rs` — virtual info zone posed from a
+  parent entity, spawn override for MovementTickStartDelay (events glue: `events_api.rs`, theirs).
 
 ## World check numbers (npcw1, 11 dumps, 387 vanilla NPC-dumps)
 
 Before fix-npc4: 66 paired (state 44, pos<1m 18, health 61, target 34). Now 383 paired (the
 4 vanilla-only rows are a ScarecrowNPC spawned late, dump 7+): state 290, container 290,
 position < 1 m 171, health 383, has-target 309. Open divergences at dump 1 (f120):
-ScientistNPC#1 Combat on `pl` (vanilla Idle and never targets pl; suspect vision/LOS),
+ScientistNPC#1 Combat on `pl` (vanilla Idle and never targets pl although pl spawns 5 m in
+front of it at (-47,-36) while s2 8 m off does: suspect a LOS collider we lack or a senses
+filter; probe `AIBrainSenses` for s1 in a capture),
 ScarecrowNPC#3 Chase vs vanilla Attack, several TunnelDwellers Roam/Combat vs Idle. Census:
 vanilla's TickMovement first runs at f64 for scarecrows and scientists then jitters; ours' phase
 differs. Junkpile FollowPath: npcs.json `paths` is empty for every zone, so it stays Error on
