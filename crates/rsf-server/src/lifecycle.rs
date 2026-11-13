@@ -25,6 +25,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::vehicle::server_init(world, e);
     crate::deployable::server_init(world, e);
     crate::io::spawn::server_init(world, e);
+    crate::io::grid_queue::server_init(world, e);
     crate::autoturret::server_init(world, e);
     crate::deep_sea::server_init(world, e);
     crate::radiation_sphere::server_init(world, e);
