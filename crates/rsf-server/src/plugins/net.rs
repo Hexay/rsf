@@ -17,6 +17,7 @@ pub const COMMUNITY_PREFAB: u32 = 2_528_878_115;
 /// port: ServerMgr.CreateImportantEntity<CommunityEntity> — the restored one, else spawned at the
 /// origin; its net id. Only with plugins on: the other important entities are not created without
 /// a save either (entity/global.rs).
+#[crate::probe::hit]
 pub(super) fn community(world: &mut World) -> Option<u64> {
     let restored = world
         .query::<&Networkable>()
@@ -52,6 +53,7 @@ pub(super) fn send(world: &mut World, p: Packet) {
 }
 
 /// port: BasePlayer.SendEntitySnapshot — `net_id`'s snapshot to `user`.
+#[crate::probe::hit]
 pub(super) fn snapshot(world: &mut World, user: u64, net_id: u64) {
     let target = world.resource::<NetIndex>().0.get(&NetId(net_id)).copied();
     if let (Some(player), Some(target)) = (crate::admin::find_by_id(world, user), target) {
