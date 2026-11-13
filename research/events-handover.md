@@ -1,4 +1,4 @@
-# Events handover (fix-events16)
+# Events handover (fix-events17)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -6,61 +6,71 @@ Docs:
 - docs/server/EVENTS.md: cargo ship (+ scientists), CH47.
 - docs/server/BRADLEY.md.
 - docs/server/HELI.md.
-- docs/physics/PHYSICS.md § Load-time destroys, § Sphere sweeps, § Native oracle.
-- research/physx-pruner.md: Unity's scene-query pruners (BVHPruner for statics), order, port plan.
+- docs/physics/PHYSICS.md § Load-time destroys, § Sphere sweeps, § Native oracle, § Pruner order.
+- research/physx-pruner.md: Unity's scene-query pruners (BVHPruner for statics), status.
 
 ## Done
 
 - Cargo ship (`events/cargo/`) and CH47 (`events/ch47/`): see EVENTS.md.
-- fix-events10–15: load-time destroys, capsule scene layer, `scene-diff`, the Bradley, its road,
-  static capsules / boxes / terrain sweeps bit-exact, the native PhysX oracle.
-- fix-events16:
-  - **Cargo-ship scientists** (`spawn_group::anchored`, EVENTS.md § Cargo ship): layout groups
-    wake with the layout draw, spawn in reverse dump order at 1 s from the ship's pose, drop onto
-    the hull (ship colliders moved there; `instantiate_moved_body`: shapes created at the origin),
-    parented at the next fixed step. 5 of 15 local poses bit-exact, 10 ulps off: compared to 1 cm.
-  - Event world checks load the building data (deployables' GroundWatch); the stability
-    surroundings queue exists without socketed entities (vanilla's is static).
-  - Strafe: recaptured as out/heli/strafe3 (per-frame dumps, `Explode`/`OnHealthChanged` probes).
-  - Pruner research (goal 3): research/physx-pruner.md. Nothing ported yet.
+- fix-events10–16: load-time destroys, capsule scene layer, `scene-diff`, the Bradley, its road,
+  static capsules / boxes / terrain sweeps bit-exact, the native PhysX oracle, cargo scientists.
+- fix-events17:
+  - **Static pruner order** (`rsf-physics world/pruner/`, PHYSICS.md § Pruner order): the live
+    BVHPruner dumped from vanilla (`PxPruner.cs`, `task physics:pruner`), leaves matched to our
+    statics, walked in vanilla's order (native-checked: `rsf-physics pruner-check`, 0 diffs on
+    100k queries per tree). The server loads `pruner.<size>.<seed>.txt` beside the colliders;
+    event checks take `RSF_WORLD_PRUNER`. The 5 out/events14/hf terrain probes are exact.
+  - **Strafe box**: an unconnected dead player's `Invoke(KillMessage, 0)` runs in LateUpdate
+    (`Invoke::KillMessage`); the box dies through GroundWatch next frame. Strafe 672/672.
+  - Event checks really load the building data (`Content.building`; it was default before).
 
 ## World checks
 
 | Check | Score |
 |---|---|
 | bradley / guns / road | 2065/2065, 429/429, 880/880 |
-| bradley crew | 70/726 (first diff: NPC brain) |
+| bradley crew | 68/733 (first diff: NPC brain; was 70/726 before the master merge, not the tree) |
 | airdrop, cargo, ch47 | 67/67, 19128/19128 (NPC poses to 1 cm), 6081/6081 |
-| heli main / guns / strafe3 / flee | 1947/2660, 166/166, 671/677, 482/482 |
+| heli main / guns / strafe3 / flee | 1947/2660, 166/166, 672/672, 482/482 |
 
 ## Install at merge
 
-- Nothing new (events15's cargo.json is installed).
+- `out/truth-stage/events17/pruner.1000.12345.txt` → `out/physics/26139947/pruner.1000.12345.txt`
+  (m2 save boot's tree; the server and the event checks find it there).
 
 ## Next
 
-1. **Heli strafe box** (HELI.md known gaps): the splash is exact; vanilla's box dies with no
-   explosion the frame after the bot dies (`OnHealthChanged` 181.8 → 0 at depth 0, f700→f701),
-   and the dead bot stays in vanilla's dump one frame longer (f700, health 0, lifestate 1). Find
-   what notifies the box (probe `GroundWatch.OnPhysicsNeighbourChanged`,
-   `DestroyOnGroundMissing.OnGroundMissing`, `BasePlayer` limbo switch at decomp line 11490), then
-   match the dead bot's last dump frame.
-2. **Pruner order** (research/physx-pruner.md § Port plan): dump the live BVHPruner from a truth
-   run (confirm type 3 first), port the b2 tree and its traversal, walk statics in tree order in
-   `World::cast`. Goal: the 5 hf probes without losing heli main (1947/2660, h2 dump 37).
-3. Cargo NPC poses' last ulps: the deck hits on some hull shapes (pose of the moved body's
-   shapes; normals differ at ~1e-9). Layout colliders (inactive in the prefab, not baked) may be
-   what vanilla hits.
-4. Heli main from dump 124: h1 `rot.y`/`rot.w` 3 ulps.
+1. **Heli main gibs (588 of the 713 missing entries)**: vanilla's gibs 5807/5812/5814/5815 land
+   at (1.5, 4.5, 84) (terrain 4.516, no ignore volume, no terrain holes in Rust), sink through
+   the heightfield (PhysX convex `ServerGib` vs heightfield) and die at y < −500 ("Invalid
+   Position") between f3712 and f3808. Ours rests them on the terrain. Needs the gibs as PhysX
+   bodies (docs/server/PHYSX.md path) or a model of that fall-through.
+2. **Heli main h1 rotation (125 entries)**: per-frame recapture out/events17/heli-pf (scenario
+   out/events17/heli-pf.txt, `5537-5631/1`): first diff f5550. Vanilla's rot goes from
+   (0, 0x3f6abec5, 0, 0x3ecc42f6) to (−0, …c6, −0, …f6) with targetRotation (0, …c8, 0, …e6),
+   rotationSpeed 1, dt 1/32 unchanged; then it creeps toward the target. Native
+   `QuaternionScripting::Lerp` (UnityPlayer.so 0x7f7cb0, disassembled: same formula as ours) +
+   store leave that rotation fixed, and cannot turn +0 into −0, so another writer touches the
+   transform at f5550. Probing `UpdateRotation` changes the trajectory (out/events17/heli-rot*,
+   wave timing), and there the chain follows Lerp + store exactly (17.5k frames). Next: probe a
+   cheap native-side hook, or watch the transform from the tap's dump only.
+3. Cargo NPC poses' last ulps (deck hits on hull shapes); layout colliders may be what vanilla hits.
+4. Pruner: b2 insert/remove for entities spawned after the dump; a bigmap tree (regress world).
 5. Remaining capsule misses (12 of 3,041): our lossyScale on mirrored chains.
 6. `scene-diff` ours-only: vine trees, oil-rig groups, harbor parts, `autoFindMonument` names.
 
 ## Gotchas
 
-- Per-frame dumps: a scenario range needs the step (`33-370/1`).
+- Per-frame dumps: a scenario range needs the step (`33-370/1`). A scenario outside data/:
+  `SYSTEM=../../out/<dir>/<name> PROBES=… VEC_OUT=out/…` (vectors-run writes data/vectors otherwise).
 - Captures need `RSF_DET_RANDLOG=1`, and `RSF_DET_INVOKES=0-<frames>` when invoke order matters.
+- The heli trajectory depends on the probe set (sea waves follow wall time); each capture is
+  self-consistent because the check pins its own `GetHeight` returns.
 - The event world checks replay the scenario lines vanilla's log ran, not data/scenarios: a new
   command needs a new capture. `RSF_HELI_*` paths must be absolute (the test runs in the crate).
+- Run one event check without a build: the sim-profile lib test binary under
+  /srv/agents/cache/cargo/…/sim/deps/rsf_server-<hash> with `--exact <test> --ignored`, cwd
+  crates/rsf-server.
 - A tap `ev` dump's lines print before its `scenario fN: rsf.dumpev` line.
 - Ship riders appear in the tap dump only once parented (TriggerParent at the next physics step).
 - `rsf.call #<netid> Kill` works in both (save entities keep their net ids).

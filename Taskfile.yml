@@ -324,6 +324,14 @@ tasks:
       - ORACLE=scene MAP=out/m2-{{.PROTO_BUILD}}/proceduralmap.1000.12345.289.map tools/locked.sh vanilla tools/physics-oracle.sh - out/physics/{{.PROTO_BUILD}}/scene.1000.12345.txt
       - ORACLE=scene MAP=out/m2-{{.PROTO_BUILD}}-2000/proceduralmap.2000.2026.289.map tools/locked.sh vanilla tools/physics-oracle.sh - out/physics/{{.PROTO_BUILD}}/scene.2000.2026.txt
 
+  physics:pruner:
+    desc: 'boot vanilla on the m2 save and dump its static pruner tree beside the colliders (OUT=<dir> to stage elsewhere; docs/physics/PHYSICS.md § Pruner order; background)'
+    platforms: [linux]
+    vars: {DIR: '{{.OUT | default (printf "out/physics/%s" .PROTO_BUILD)}}'}
+    cmds:
+      - mkdir -p {{.DIR}}/pruner-scene
+      - RSF_PRUNER_OUT=$(realpath -m {{.DIR}}/pruner.1000.12345.txt) ORACLE=scene SAVE=out/m2-{{.PROTO_BUILD}}/proceduralmap.1000.12345.289.sav MAP=out/m2-{{.PROTO_BUILD}}/proceduralmap.1000.12345.289.map tools/locked.sh vanilla tools/physics-oracle.sh - {{.DIR}}/pruner-scene/scene.txt
+
   physics:bake:
     desc: bake prefab + server-entity colliders for the test map from the install's bundles, plus both worlds' road meshes (physics:scene first)
     cmds: ['cargo run -q -p rsf-physics --release -- bake --install "{{.RUST_SERVER_DIR}}" --map {{.MAP}} --stringpool out/truth/{{.PROTO_BUILD}}/stringpool.json --out out/physics/{{.PROTO_BUILD}}/colliders5.bin --entity-prefixes "assets/bundled/prefabs/autospawn/,assets/bundled/prefabs/radtown/,assets/prefabs/player/player.prefab,assets/prefabs/misc/burlap sack/,assets/prefabs/misc/item drop/,assets/prefabs/misc/orebonus/,assets/prefabs/building core/,assets/prefabs/building/,assets/prefabs/debris/,assets/prefabs/deployable/,assets/prefabs/plants/" --entities out/truth/{{.PROTO_BUILD}}/entities.json --scene out/m2-{{.PROTO_BUILD}}/proceduralmap.1000.12345.289.map=out/physics/{{.PROTO_BUILD}}/scene.1000.12345.txt --scene out/m2-{{.PROTO_BUILD}}-2000/proceduralmap.2000.2026.289.map=out/physics/{{.PROTO_BUILD}}/scene.2000.2026.txt']

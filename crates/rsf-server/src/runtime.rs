@@ -195,7 +195,9 @@ pub fn load_world(
         );
         let save = crate::persist::startup_save(cfg)?;
         let parsed = joined(started.parsed.join())?;
-        let physics = crate::physics::load(&parsed, cfg.colliders.as_deref())?;
+        let mut physics = crate::physics::load(&parsed, cfg.colliders.as_deref())?;
+        let tree = cfg.colliders.as_deref().and_then(|c| crate::physics::tree_path(c, &cfg.map));
+        crate::physics::attach_tree(&mut physics, tree.as_deref());
         let layers = crate::world::layers::TerrainLayers::from_map(&parsed).ok();
         let (building, blocks) = crate::building::load::from_config(cfg, &truth)?;
         let combat = crate::combat::data::from_config(cfg, &truth.pool)?;

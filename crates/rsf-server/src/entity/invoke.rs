@@ -10,6 +10,9 @@ use crate::sim::SimTime;
 pub enum Invoke {
     /// `TreeEntity.DelayedKill`
     Kill,
+    /// A dead unconnected player's `Invoke(KillMessage, 0)`: LateUpdate's slot, after the
+    /// frame's other work (the heli strafe check's bot stays in that frame's dump).
+    KillMessage,
     /// `TreeEntity.StopBonusGame`
     StopBonusGame,
     /// `OreResourceEntity.RespawnBonus`
@@ -81,7 +84,7 @@ impl Invoke {
     /// Run in `InvokeHandler.LateUpdate`'s slot (`schedule::invokes::run_late_invokes`), after the
     /// frame's Update work, as vanilla's are; the rest still run early in the frame.
     pub fn late(self) -> bool {
-        matches!(self, Self::FinishStartingEngine | Self::CheckInvalidBoat | Self::BoatActualDeath | Self::BalloonScheduleOff)
+        matches!(self, Self::KillMessage | Self::FinishStartingEngine | Self::CheckInvalidBoat | Self::BoatActualDeath | Self::BalloonScheduleOff)
     }
 }
 

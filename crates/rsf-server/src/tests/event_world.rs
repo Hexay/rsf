@@ -91,10 +91,18 @@ fn content() -> Content {
     let map = crate::physics::parse_map(std::path::Path::new(&format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map"))).unwrap();
     let layers = crate::world::layers::TerrainLayers::from_map(&map).ok();
     let colliders = format!("{OUT}/../{}", crate::config::DEFAULT_COLLIDERS);
-    let physics = crate::physics::load(&map, Some(std::path::Path::new(&colliders))).ok();
+    let mut physics = crate::physics::load(&map, Some(std::path::Path::new(&colliders))).ok();
+    // RSF_WORLD_PRUNER: a staged pruner dump (before it lands beside the colliders)
+    let tree = std::env::var("RSF_WORLD_PRUNER").unwrap_or_else(|_| format!("{OUT}/../out/physics/26139947/pruner.1000.12345.txt"));
+    if let Some(p) = physics.as_mut() {
+        crate::physics::attach_tree(p, Some(std::path::Path::new(&tree)));
+    }
     // vanilla booted this save (tools/determinism-run.sh): its water junkpiles are in the heli's casts
     let save = crate::world::sav::load(std::path::Path::new(&format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.sav"))).ok();
-    Content { truth, physics, layers, save, ..Default::default() }
+    // deployables' GroundWatch: the strafe box dies when the bot under it is killed
+    let placement = format!("{OUT}/../{}", crate::config::DEFAULT_BUILDING);
+    let (building, blocks) = crate::building::load::load_both(std::path::Path::new(&truth_dir()), Some(std::path::Path::new(&placement)), &truth).unwrap();
+    Content { truth, physics, layers, save, building, blocks, ..Default::default() }
 }
 
 /// A heli line's differing fields: `name vanilla/ours` (the pose by component).
@@ -243,7 +251,6 @@ pub(super) fn run_scenario_cfg(log: &str, dir: &std::path::Path, cfg: impl FnOnc
     // the m2 map's heights and seed, not the harness's synthetic world (spawns stand on them, decor scales seed from it)
     let map = crate::world::map::load(std::path::Path::new(&format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map")), None).unwrap();
     let auth = Box::new(crate::conn::auth::DevAuth::default());
-    // building data: deployables' GroundWatch (the strafe box dies when the bot under it does)
     let building = format!("{OUT}/../{}", crate::config::DEFAULT_BUILDING);
     let mut h = Harness::on_map(|c| { c.truth = truth_dir.into(); c.combat = Some(combat.into()); c.building = Some(building.into()); c.determ.lockstep = STEP.as_secs_f64(); cfg(c) }, content(), auth, map);
     let w = h.sim.world_mut();
