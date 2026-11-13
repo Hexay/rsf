@@ -115,6 +115,7 @@ fn load(node: &mut Node, saved: &ProtoIo, proto: &mut ProtoIo) {
 
 /// port: IOEntity.ServerInit (and ElectricBattery's `DischargeQueue.Add`) — a node for a class
 /// rsf-io ports; `Spawn`'s `Init` unless a save is loading (then [`post_server_load`]).
+/// port: Sprinkler.Load
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
@@ -155,6 +156,12 @@ pub fn server_init(world: &mut World, e: Entity) {
         && let Some(r) = world.get::<SavedRecord>(e).and_then(|r| r.0.sphere_entity.as_ref().map(|s| s.radius))
     {
         w.rotate_progress = r;
+    }
+    // Sprinkler.Load(fromDisk)
+    if let Kind::Sprinkler(s) = &mut node.kind
+        && let Some(t) = world.get::<SavedRecord>(e).and_then(|r| r.0.sprinkler.as_ref().map(|s| s.current_fuel_type))
+    {
+        s.fuel_type = world.resource::<crate::truth::ItemDefinitions>().get(t).map(|d| d.shortname.clone());
     }
     let sliding = matches!(&node.kind, Kind::ProgressDoor(d) if d.sliding.is_some());
     let mut proto = template(&fields);
@@ -205,6 +212,9 @@ pub fn server_init(world: &mut World, e: Entity) {
             rsf_io::conn::init(io, id);
         }
     });
+    if liquid {
+        super::liquid::refresh_water_level(world, e, false);
+    }
     if !loading {
         super::door::setup_initial_door_connection(world, e, id);
         if turret {

@@ -1,12 +1,15 @@
-//! Team hooks with the server's team as a `PlayerTeam` (FindPlayersTeam reads it too), and
-//! CanMoveItem refusing a move with the proxy's item.
+//! Team hooks with the server's team as a `PlayerTeam` (FindPlayersTeam reads it too), the
+//! disband pair, and CanMoveItem refusing a move of the player's item and of a loot item.
 
 use bevy_ecs::entity::Entity;
 
 use super::super::harness::Harness;
+use crate::entity::Transform;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::player::Player;
 use crate::item::moves::MAIN;
+use crate::loot::LootInventory;
+use crate::loot::panel::Looting;
 
 pub(super) const TEAMS: &str = r#"
 namespace Oxide.Plugins
@@ -21,6 +24,10 @@ namespace Oxide.Plugins
             seen += $"created {team.teamLeader == player.userID} {team.members.Count};";
 
         object OnTeamLeave(RelationshipManager.PlayerTeam team, BasePlayer player) => blockLeave ? (object)false : null;
+
+        void OnTeamDisband(RelationshipManager.PlayerTeam team) => seen += $"disband {team.members.Count};";
+
+        void OnTeamDisbanded(RelationshipManager.PlayerTeam team) => seen += $"disbanded {team.teamID != 0};";
 
         object CanMoveItem(Item item, PlayerInventory inventory, ItemContainerId container, int slot, int amount, ItemMoveModifier modifier)
         {
@@ -66,8 +73,36 @@ pub(super) fn team_and_move(h: &mut Harness, p: Entity) {
     args.extend(0i32.to_le_bytes());
     crate::entity::rpc_inventory::move_item(h.sim.world_mut(), p, &args).unwrap();
     assert_eq!(places(h.sim.world().get::<PlayerInventory>(p).unwrap()), before, "CanMoveItem refused the move");
-    let reply = teams(h, &format!("0 0 {user}"));
+    let reply = teams(h, &format!("0 1 {user}"));
     assert!(reply.starts_with("1;move ") && reply.ends_with(" 5;"), "{reply}");
+    loot_move_refused(h, p);
+    let reply = teams(h, &format!("0 0 {user}"));
+    assert!(reply.starts_with("1;move ") && reply.ends_with(" 2;"), "CanMoveItem on a loot item: {reply}");
     crate::teams::console::run(h.sim.world_mut(), p, "leaveteam", "", false);
     assert_eq!(crate::teams::current_team(h.sim.world(), p), 0);
+    assert_eq!(teams(h, &format!("0 0 {user}")), "0;disband 0;disbanded True;", "the last member out disbands");
+}
+
+/// A box (a copy of the player's main container under new uids) open in the loot panel: moving
+/// its item out fires CanMoveItem, which refuses it.
+fn loot_move_refused(h: &mut Harness, p: Entity) {
+    let w = h.sim.world_mut();
+    let mut c = w.get::<PlayerInventory>(p).unwrap().containers.0[MAIN].clone();
+    c.uid += 1 << 40;
+    for i in &mut c.items {
+        i.uid += 1 << 40;
+    }
+    let (uid, to) = (c.items[0].uid, w.get::<PlayerInventory>(p).unwrap().containers.0[MAIN].uid);
+    let at = *w.get::<Transform>(p).unwrap();
+    let src = w.spawn((at, LootInventory(c.clone()))).id();
+    w.entity_mut(p).insert(Looting { source: Some(src), send_at: None });
+    let mut args = uid.to_le_bytes().to_vec();
+    args.extend(to.to_le_bytes());
+    args.push(2);
+    args.extend(0u32.to_le_bytes());
+    args.extend(0i32.to_le_bytes());
+    assert!(crate::loot::panel::move_from_loot(w, p, &args).unwrap());
+    assert_eq!(w.get::<LootInventory>(src).unwrap().0, c, "the item stayed in the box");
+    w.entity_mut(p).remove::<Looting>();
+    w.despawn(src);
 }

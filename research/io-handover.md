@@ -1,68 +1,50 @@
-# Electricity handover (fix-io5)
+# Electricity handover (fix-io7)
 
-Branch `fix-io5` (worktree `/srv/agents/work/rf-io5`), origin/master merged 2026-11-13
-(fix-gatherfarm still not on master: the sprinkler's server splash path is not wired). Every port
-carries `/// port:`; checked by `cargo test -p rsf-io --test vectors` (dirs `data/vectors`,
-`io-queues`, `io-logic`, `io-devices`, `io-kinetic`; `RSF_IO_VECTORS=<dir>` runs one). Earlier
-notes: git history of this file.
+Branch `fix-io7` (worktree `/srv/agents/work/rf-io6`), from fix-io6 + master. Every port carries
+`/// port:`; IO ports are checked by `cargo test -p rsf-io --test vectors` (dirs `data/vectors`,
+`io-queues`, `io-logic`, `io-devices`, `io-kinetic`; `RSF_IO_VECTORS=<dir>` runs one), CCTV
+identifiers by `cargo test -p rsf-deploy --test vectors` (now in `tools/fixgate.sh`'s package
+list), CCTV aim by `cargo test -p rsf-server --lib cctv_aim`. Earlier work: git history of this file.
 
-## Done (fix-io5)
+## Done (fix-io7)
 
-1. **Fluid network** in rsf-io (DEPLOYABLES.md § IO graph); io-kinetic 403/403 in the gate.
-2. **WheelSwitch / SlidingProgressDoor** rows all pass (`base::clamp_f`).
-3. **Catcher server side** (session 2): `io/liquid.rs` mirrors `Liquid::item` ↔ `LootInventory`
-   slot 0 (write-back after every graph call, a new water item takes its uid there; loot/drink
-   changes polled per frame into `liquid::set_item`; restored containers seed silently, a fresh
-   `startingAmount` runs `OnItemAddedOrRemoved` + autofill). `metabolism/weather.rs`:
-   Climate.GetFog/GetRain/GetSnow from the `weather.*` overrides (farming's GetRain moved here),
-   checked against io-kinetic's recorded callees (`weather::tests`, 6/6). ServerEnv answers
-   `is_outside` (SphereCast up, r = rainTestSize, 256 m, mask 161546513) and `water_at` (pump
-   origin). Oil pumps save/load `savedOilProductionWarmUp` (statediff roundtrip had 3 crude
-   pumps without genericFloat1).
-4. **Water wheel mountable**: rsf-io `mountable_ref` + `wwm` cache, `Env::wheel_mountable`;
-   io-queues' PowerUpdate recaptured with `waterWheelMountableRef.uid` (probe toml) — 5/5, the
-   known gap is gone (io-queues 237 pass, 0 fail, 61 skips). Server: `io/wheel.rs` links the
-   child, genericEntRef1 sent; `vehicle/waterwheel.rs` ports WaterWheelMountable
-   (PlayerServerInput drains + toast + Reserved11, OnPlayerDismounted, AttemptMount open side).
-   No vectors for the seat (the io-queues scenario has no rider).
-5. **Loot Open flag** on a non-placed container (water barrel, any ContainerIOEntity without
-   `Placed`): `panel::set_open` never set it (no `Placed`) and IO flushes overwrote it; now
-   `ctx::set_local` (BaseFlags, mirrored to the node, OnFlagsChanged as vanilla's SetFlag).
+1. **fixgate covers rsf-deploy** (test + clippy).
+2. **CCTV aim** (`deployable/electric/cctv_aim.rs`): `SetLookingAtPoint`, `Server_SetDir`; yaw
+   chain read off the bundles (`rsf-assets-scan <install>/Bundles --prefab <path>`), vectors 4/4
+   bit-exact incl. `yaw.position`. **Power**: rsf-io `Kind::Cctv` (consumption 3) → host request
+   `UPDATE_RC_ACCESS` → `cctv::update_rc_access`. Scenario calls (`cctv_scenario.rs`). World
+   check of `data/scenarios/cctv.txt`: every camera's `rcEntity` equals vanilla's.
+3. **Splash targets** (`io/splash_targets.rs`): BaseOven, Candle, DeployableSiegeExplosive,
+   SprayCanSpray; grid membership on OnDeployed (planner deploy, scenario `rsf.call x OnDeployed`)
+   or PostServerLoad (`lifecycle::init_restored`). World check `data/scenarios/io-splash2.txt`
+   (vanilla `out/vectors/io-splash2`): equal but a charcoal item uid.
+4. **WaterCatcher save**: `LiquidContainer.RefreshWaterLevel` (auto-saved sync var 0 on every
+   Liquid node, `io/liquid.rs`); scenario `rsf.wire` = `ConnectTo`'s plain overload
+   (`wire::connect_plain`: output origin / line-end rotation). io-splash2's catcher is equal.
 
-Census (`task rsre -- census 26139947 out/census/26139947.raw.json --repo <worktree>`; restore
-the shared `out/census/26139947.{json,md}` afterwards): electricity called-unported 357 (master)
-→ 343 (session 1) → 336.
+## Open (next, by census calls; ModularCarGarage = vehicles agent)
 
-## Open (next)
-
-- **CCTV_RC**: `deployable/electric/cctv.rs` (session 2, last commit) ports rcEntity save/load,
-  `#ID`, password "", zoom kept as loaded (no Load clamp: end saves keep -1); raw prefab fields via `events::RAW_FIELD_TYPES`. Next:
-  Server_SetDir / Server_SetID / SERVER_RequestOpenRCPanel, the RC registry (`IDInUse`,
-  InstallControllable on power). Viewing needs ComputerStation (`ServerTick`'s Locked is never
-  observable without it). No vectors yet: needs a probe set + scenario (deployed cam, static
-  cam, `rsf.call` Server_SetDir) — check `CCTV_RC.Save`/`Load` against them.
-- **ModularCarGarage** (census top): FixedUpdate's idle path = `Reserved10` from `playerTrigger`
-  contents + `SetOccupantState(false…)`; ServerInit forces it, Save writes `vehicleLift`
-  (platformIsOccupied/editable/driveable/lockState). Occupancy needs the occupant trigger and
-  ModularCar `CouldBeEdited`/lift magnet: a vehicles-side port (1254 lines).
-- **SpinnerWheel**: already ported in `deployable/games/spinner.rs` (RPC_Spin, Update_Server,
-  RPC_AnyoneSpin); nothing IO-side left.
-- **Climate weather state**: only overrides; the seeded preset fade (`Climate.Update`:
-  WeatherPresets by `World.Seed` + TOD ticks, Fade/Override, rain grace) needs the presets dumped
-  by the truth extractor (not in truth yet).
-- Server splash targets (`splash_candidates`/`wants_splash`/`do_splash`) wait for
-  fix-gatherfarm's `rsf_farm::planter`.
+- **Climate weather state** (census #4–6, #22–23): overrides only; the preset fade needs presets
+  in truth.
+- **PowergridManager** (#7 `Server_GetPowerPlantInsertedFuses`): no server entity yet; rsf-io has
+  only `powerline_energy` as a world input. Needs ServerInit/ServerTick (stages, flags, fuse
+  deterioration) and the power plant's fuse sockets.
+- **CCTV `ServerTick`** (#16–17, #19): `UpdateRotation` moves server-only transforms; observable
+  only through `Locked` while viewed (`Reserved5`), which needs ComputerStation viewing. Also:
+  `Hurt` → `TryDisableCamera` (no captured prefab has `disableWhenShot`), CargoShip camera aim,
+  AutoTurret/Drone registry members.
+- **BiofuelGenerator** (#31–35): not ported.
+- **Splash**: trigger contents (players, `TriggerSplashable` LOS), torches, paddling pools,
+  beehives, `CanEverSplashEntity`'s IO-connected test, `Hurt(DecayPerSplash)`, the save cache.
 - Not ported: `WaterCatcher.CheckPushLiquid`'s prefabID 2150367216 stop, crude limits, oil pump
-  warm-up/multiplier, `SVDrink` through the graph (it edits the LootInventory; the poll follows),
-  `OpenTap`, `WaterLevel` sync var, `Hurt(DecayPerSplash)`, `ConsiderConnectedTo`,
-  `ItemManager.DoRemoves`' exact frame phase, WaterResourceLocation's offset (pump origin used).
-- `queues::SAMPLER_LOCAL` placeholder, FindDoor nested in DoAction not recorded (fix-io3 notes).
+  warm-up, `OpenTap`, `ConsiderConnectedTo`, WaterResourceLocation's offset.
 
 ## Gate state
 
-`tools/fixgate.sh` on b7acdd5e (out/gate/rf-io5-20261113-034412): build, porttags, tests,
-clippy ok; regress 165/165 pass. The CCTV commit after it was build-checked only (no gate).
+`tools/fixgate.sh` green at b64509be (out/gate/rf-io6-20261113-125335): porttags, tests, clippy
+(now with rsf-deploy), regress 165/165 (ALL selected: rsf-io's `kind.rs` changed).
 
 ## Install at merge
 
-Nothing shared: no out/truth, out/physics or bake changes.
+Nothing shared. New vanilla capture (mine): `out/vectors/io-splash2`; install clone
+`/srv/agents/work/rust-builds/26139947-io6`.

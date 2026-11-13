@@ -63,6 +63,26 @@ Junkpile FollowPath: npcs.json `paths` is empty for every zone, so it stays Erro
   TickMovement f64 phase; NPCS.md gaps (gestures, safe zones, healing, live scarecrow melee
   strike, aiming flag, ColliderInfo Shootable / > 0.2 s flight delay).
 
+## fix-npc7 (not gated; ungated push at handover)
+
+npcw1: state 308, container 308, pos 171, health 383, target 365 (fix-npc6: 308/172/383/361).
+- ScarecrowNPC is not load balanced: `NPCPlayer.ServerInit` adds `InvokeRepeating(ServerThink_Internal,
+  0, 0.1)` besides the Human queue, so scarecrows think on even frames too (`brain/think.rs`).
+  Fixes dump 1's Chase vs Attack.
+- Unarmed `EngagementRange` = SenseRange. Live scarecrow melee (`brain/strike.rs`):
+  `ScarecrowNPC.CanAttack` / `Attack` → `BaseMelee.ServerUse` → `ServerUse_Strike` invoke. p8's
+  `_health 1e6` clamps to max on the first hit, so vanilla's chainsaw kills it ~f300 and `sa`
+  forgets it (dump 3 now matches). TODO: Chainsaw `SetAttackStatus` / engine, safe zones.
+- Think-queue order probed (capture npcw2 TryThink sequence): ascending net id every frame, no
+  removals in the run. So uid order is right; the earlier 304/350 drop came from elsewhere.
+- Tried, not committed: brain clock = `determinism::start::time` instead of `SimTime.seconds()`
+  (ours runs 1 ms ahead, so 8-frame gaps pass `> lastThinkTime + 0.25`). Scarecrow think frames
+  then equal vanilla's exactly (32, 41, 51, 61, 71, 80, 89…), but the tally fell to 304 / health
+  375 / target 366 — likely `AttackCooldown` still on SimTime. Next: move every brain-side clock
+  (cooldowns, `has_attack_cooldown`) to the lockstep clock together, then rescore.
+- Next: ScarecrowNPC#2 (`sd`) Roam timing (vanilla Roam f407, Chase f483 on p5); tunnel
+  dweller #4 Idle/Roam; TickMovement first fire (vanilla f64: compare `det-invokes.txt`).
+
 ## Install at merge
 
 Nothing new for out/truth (npcs.json was installed from the staged small file by the

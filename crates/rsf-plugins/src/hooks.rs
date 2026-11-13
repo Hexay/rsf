@@ -78,6 +78,9 @@ hooks! {
     OnTeamKick,
     OnTeamMemberInvite,
     OnTeamMemberPromote,
+    OnTeamDisband,
+    OnTeamDisbanded,
+    CanPickupEntity,
 }
 
 const WORDS: usize = 4;

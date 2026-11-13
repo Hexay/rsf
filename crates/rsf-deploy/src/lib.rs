@@ -2,6 +2,7 @@
 //! module per family, the server's `deployable/` drives them. [`vector`] checks every port against
 //! the trace-oracle vectors under data/vectors (docs/net/PROBES.md § Vectors).
 
+pub mod cctv;
 pub mod doors;
 pub mod env;
 pub mod mailbox;

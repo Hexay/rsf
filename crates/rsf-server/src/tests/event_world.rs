@@ -249,10 +249,11 @@ pub(super) fn run_scenario_cfg(log: &str, dir: &std::path::Path, cfg: impl FnOnc
     let truth_dir = truth_dir();
     let combat = format!("{OUT}/combat/26139947/combat.json");
     // lockstep's restore: balloons (HasFuel drawers) and horses too
-    let mut h = Harness::with_content(|c| { c.truth = truth_dir.into(); c.combat = Some(combat.into()); c.determ.lockstep = STEP.as_secs_f64(); cfg(c) }, content());
+    // the m2 map's heights and seed, not the harness's synthetic world (spawns stand on them, decor scales seed from it)
+    let map = crate::world::map::load(std::path::Path::new(&format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map")), None).unwrap();
+    let auth = Box::new(crate::conn::auth::DevAuth::default());
+    let mut h = Harness::on_map(|c| { c.truth = truth_dir.into(); c.combat = Some(combat.into()); c.determ.lockstep = STEP.as_secs_f64(); cfg(c) }, content(), auth, map);
     let w = h.sim.world_mut();
-    // the m2 map's heights, not the harness's synthetic terrain (scenario spawns stand on them)
-    w.insert_resource(crate::world::map::load(std::path::Path::new(&format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map")), None).unwrap());
     // vanilla's DetClock realtime runs 3600 s ahead of the frame clock
     w.insert_resource(crate::sim::RealTimeSkew(3600.0));
     // runtime::install_world_data's step: explosives.json (rocket bodies) with the bone areas

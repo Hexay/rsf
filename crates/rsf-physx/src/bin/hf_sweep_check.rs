@@ -1,6 +1,7 @@
 //! `hf-sweep-check [--map M] [--n N] [--seed S] [--rays]`: random sphere sweeps (and with
 //! `--rays`, raycasts) over the `.map` terrain, through PhysX 4.1.2's `PxScene` and through
 //! rsf-physics; counts bit-level disagreements in hit/miss, distance, point, normal and face.
+//! `--one "ox oy oz dx dy dz r max"` prints that one sweep from both.
 
 use rsf_physics::math::unity::normalized_managed;
 use rsf_physics::terrain::PxSweep;
@@ -130,6 +131,16 @@ fn main() {
     let all = QueryFilter::mask(!0);
 
     let (mut raw, mut via_world, mut rays) = (Tally::default(), Tally::default(), Tally::default());
+    // `--one "ox oy oz dx dy dz r max"`: that query only, printed raw.
+    let one: Option<Query> = args.iter().position(|a| a == "--one").map(|i| {
+        let w: Vec<f32> = args[i + 1].split_whitespace().map(|s| s.parse().expect("--one")).collect();
+        Query { origin: v3(w[0], w[1], w[2]), dir: v3(w[3], w[4], w[5]), radius: w[6], max: w[7] }
+    });
+    if let Some(q) = one {
+        println!("physx {:?}", px.sweep_sphere(arr(q.origin), q.radius, arr(normalized_managed(q.dir)), q.max));
+        println!("ours  {:?}", world.spherecast(q.origin, q.dir, q.radius, q.max, &all).map(|h| (h.distance, h.point, h.point.y.to_bits())));
+        return;
+    }
     for _ in 0..n {
         let q = query(&mut rng, half, &terrain);
         let p = px.sweep_sphere(arr(q.origin), q.radius, arr(q.dir), q.max);

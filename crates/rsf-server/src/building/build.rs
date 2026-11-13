@@ -120,6 +120,7 @@ pub fn do_build(
         crate::io::door::on_deployed(world, e, target.entity(), player);
         crate::io::ceiling_light_on_deployed(world, e);
         crate::entity::held::take_deployed_ownership(world, e, b.planner);
+        crate::io::splash_targets::register(world, e);
         if crate::io::node_id(world, e).is_some() && world.get::<crate::io::turret::TurretAuth>(e).is_some() {
             crate::deployable::electric::add_self_authorize(world, e, player);
         }

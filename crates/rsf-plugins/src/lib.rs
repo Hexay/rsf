@@ -6,6 +6,7 @@ mod altstack;
 pub mod hooks;
 mod hostfxr;
 mod outbox;
+mod queries;
 mod reads;
 pub mod sites;
 mod world;
@@ -16,10 +17,11 @@ pub use abi::{CommandCall, HookItem, SOURCE_CLIENT, SOURCE_RCON, SOURCE_SERVER};
 use abi::{BootConfig, HitAbi, HookAbi, InitFn, ManagedApi, Str, host_api};
 pub use outbox::{EntityWrite, Effects, ItemGive, Packet, WRITE_FLAGS, WRITE_HEALTH, WRITE_METABOLISM, WRITE_POSITION};
 pub use reads::{ItemInfo, METABOLISM, Metabolism};
+pub use queries::{COLLIDER_ENTITY, COLLIDER_STATIC, COLLIDER_TERRAIN, COLLIDER_WATER, NavHit, PhysicsHit, PhysicsKind, PhysicsQuery};
 use outbox::take_effects;
 pub use hooks::{Hook, subscribed};
 pub use sites::{Route, Site, patched};
-pub use world::{EntityInfo, NO_GROUP, SkyTime, WorldView, with_view};
+pub use world::{EntityInfo, NO_GROUP, SkyTime, Terrain, WorldView, with_view};
 
 /// A damage hook's `HitInfo`; plugins may scale `damage` in place.
 pub struct Hit<'a> {

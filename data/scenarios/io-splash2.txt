@@ -1,0 +1,30 @@
+# Sprinkler splash targets besides planters (RSF_SCENARIO + `+rsf.scenario`, docs/server/DEPLOYABLES.md
+# § IO graph). Small map (out/m2-26139947), the io-splash spot. FRAMES=1200. A watered catcher → one
+# sprinkler; in its reach: a cooking campfire that joined the SplashableGrid (OnDeployed) and one
+# that did not (a bare Spawn never registers), a lit candle set, a lit siege explosive (Reserved1).
+# Expected: cf, cd, sx put out; cf2 still cooking. `- - -`: OnDeployed(null, null, null).
+1 env.time 12
+32 rsf.spawn wc1 "assets/prefabs/deployable/water catcher/water_catcher_small.prefab" -6 -30
+32 rsf.spawn sp1 assets/prefabs/deployable/playerioents/sprinkler/electric.sprinkler.deployed.prefab -4 -24
+32 rsf.spawn cf assets/prefabs/deployable/campfire/campfire.prefab -4 -21.5
+32 rsf.spawn cf2 assets/prefabs/deployable/campfire/campfire.prefab -2 -23
+32 rsf.spawn cd assets/prefabs/misc/halloween/candles/largecandleset.prefab -5.5 -23
+32 rsf.spawn sx assets/prefabs/weapons/deployablesiegeexplosives/explosivesiegedeployable.prefab -3 -25.5
+40 rsf.wire wc1 0 sp1 0
+48 rsf.call cf OnDeployed - - -
+48 rsf.call cd OnDeployed - - -
+48 rsf.call sx OnDeployed - - -
+48 rsf.give cf wood 50
+48 rsf.give cf2 wood 50
+56 rsf.call cf StartCooking
+56 rsf.call cf2 StartCooking
+56 rsf.call cd SetFlagLocal On true
+56 rsf.call sx SetFlagLocal Reserved1 true
+64 rsf.give wc1 water 2000
+1190 rsf.call cf SendNetworkUpdate
+1190 rsf.call cf2 SendNetworkUpdate
+1190 rsf.call cd SendNetworkUpdate
+1190 rsf.call sx SendNetworkUpdate
+1190 rsf.call wc1 SendNetworkUpdate
+1190 rsf.call sp1 SendNetworkUpdate
+1200 rsf.end

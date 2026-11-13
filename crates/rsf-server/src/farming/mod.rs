@@ -82,19 +82,22 @@ pub fn with_farm<R>(world: &mut World, f: impl FnOnce(&mut Farm, &mut dyn Env) -
     fm.is_night = crate::metabolism::sun::is_night(world);
     fm.conv = world.get_resource::<FarmConvars>().map(|c| c.0).unwrap_or_default();
     fm.loading_save = world.get_resource::<crate::stability::LoadingSave>().is_some();
-    let site = rand::take(world, SITE);
+    // Gotcha: inside rsf-io's frame (a sprinkler's DoSplash) the draws are lent to the graph; the
+    // planter's splash draws nothing, so the farm keeps its own stream there
+    let site = world.contains_resource::<rand::SimStreams>().then(|| rand::take(world, SITE));
     let own = fm.rng;
-    if let SiteRng::Unity(g) = &site {
+    if let Some(SiteRng::Unity(g)) = &site {
         fm.rng.s = g.s;
     }
     let out = f(&mut fm, &mut env::ServerEnv { world: &*world });
     match site {
-        SiteRng::Unity(mut g) => {
+        Some(SiteRng::Unity(mut g)) => {
             g.s = fm.rng.s;
             fm.rng = own;
             rand::put(world, SITE, SiteRng::Unity(g));
         }
-        sim => rand::put(world, SITE, sim),
+        Some(sim) => rand::put(world, SITE, sim),
+        None => {}
     }
     let fx = std::mem::take(&mut fm.effects);
     world.insert_resource(Farming(fm));

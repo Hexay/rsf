@@ -79,7 +79,7 @@ namespace Rsf.Standin
         /// A custom yield whose keepWaiting throws (not implemented) stops waiting.
         static bool Waiting(object current)
         {
-            try { return current is UnityEngine.CustomYieldInstruction { keepWaiting: true }; }
+            try { return current is UnityEngine.CustomYieldInstruction { keepWaiting: true } or UnityEngine.AsyncOperation { isDone: false }; }
             catch (Exception) { return false; }
         }
 
@@ -152,4 +152,16 @@ public partial class FacepunchBehaviour
     public void InvokeRepeating(Action action, float time, float repeat) => Behaviours.Schedule(this, action, action, time, repeat);
     public void CancelInvoke(Action action) => Behaviours.Cancel(this, action);
     public bool IsInvoking(Action action) => Behaviours.Pending(this, action);
+    // The variance is not drawn: plugin timers stay deterministic.
+    public void InvokeRandomized(Action action, float delay, float repeat, float variance) => InvokeRepeating(action, delay, repeat);
+}
+
+/// Vanilla's static entry points into FacepunchBehaviour's invokes, over the same timers.
+public partial class InvokeHandler
+{
+    public static void Invoke(UnityEngine.Behaviour b, Action action, float time) => Behaviours.Schedule(b, action, action, time, 0f);
+    public static void InvokeRepeating(UnityEngine.Behaviour b, Action action, float time, float repeat) => Behaviours.Schedule(b, action, action, time, repeat);
+    public static void InvokeRandomized(UnityEngine.Behaviour b, Action action, float time, float repeat, float random) => InvokeRepeating(b, action, time, repeat);
+    public static void CancelInvoke(UnityEngine.Behaviour b, Action action) => Behaviours.Cancel(b, action);
+    public static bool IsInvoking(UnityEngine.Behaviour b, Action action) => Behaviours.Pending(b, action);
 }

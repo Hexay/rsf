@@ -6,6 +6,7 @@
 //!   plugin-load --one <file.cs|-> --host <dir>   (child: prints one report line)
 
 mod rank;
+mod world;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -112,14 +113,7 @@ fn child(host: &Path, file: &str) -> Result<(), String> {
     let info = vec![("rsf.truth".to_owned(), truth), ("rsf.community".to_owned(), "1".to_owned())];
     let s = Settings { root: root.clone(), host_dir: host.into(), server_name: "rsf plugin-load".into(), info };
     let (mut h, _) = PluginHost::start(&s)?;
-    h.server_initialized();
-    let who = Caller { user_id: 76561198000000001, user_name: "probe", auth_level: 2, source: SOURCE_CLIENT };
-    h.player_connected(&who, "127.0.0.1:50000");
-    h.chat("hello", &who, 0);
-    for i in 0..30 {
-        h.frame(f64::from(i) * 0.1);
-    }
-    let report = h.report().ok_or("no report")?;
+    let report = rsf_plugins::with_view(&mut world::Fresh, || run(&mut h))?;
     println!("{REPORT_PREFIX}{report}");
     // A plugin's Unload may block; the report is out, so do not let that cost the timeout.
     std::thread::spawn(|| {
@@ -134,4 +128,18 @@ fn child(host: &Path, file: &str) -> Result<(), String> {
         let _ = std::fs::remove_dir_all(root);
     }
     Ok(())
+}
+
+fn run(h: &mut PluginHost) -> Result<String, String> {
+    h.server_initialized();
+    let who = Caller { user_id: 76561198000000001, user_name: "probe", auth_level: 2, source: SOURCE_CLIENT };
+    h.player_connected(&who, "127.0.0.1:50000");
+    // A real client wakes before it chats (Authentication registers players on wake).
+    let me = rsf_plugins::EntityInfo { user_id: who.user_id, ..Default::default() };
+    h.entity_hook(rsf_plugins::Hook::OnPlayerSleepEnded, &me, rsf_plugins::Args::default());
+    h.chat("hello", &who, 0);
+    for i in 0..30 {
+        h.frame(f64::from(i) * 0.1);
+    }
+    Ok(h.report().ok_or("no report")?)
 }

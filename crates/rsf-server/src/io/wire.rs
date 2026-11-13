@@ -140,6 +140,15 @@ pub fn rpc_make_connection(world: &mut World, rpc: &Rpc) -> Result<(), RpcError>
     Ok(())
 }
 
+/// port: IOEntity.ConnectTo(entity, outputIndex, inputIndex) — no line points, Gray.
+#[crate::probe::hit]
+pub fn connect_plain(world: &mut World, output: Entity, input: Entity, out: i32, inp: i32) {
+    let (Some(out_id), Some(in_id)) = (super::node_id(world, output), super::node_id(world, input)) else { return };
+    let m = WireConnectionMessage { output_index: out, input_index: inp, ..Default::default() };
+    connect_lines(world, output, input, &m, 0);
+    with_io(world, |io| rsf_io::conn::connect_to(io, out_id, in_id, out, inp));
+}
+
 /// The visual half of `IOEntity.ConnectTo`: colour on both slots, the line on the output.
 fn connect_lines(world: &mut World, output: Entity, input: Entity, m: &WireConnectionMessage, colour: i32) {
     let (k_in, k_out) = (m.input_index as usize, m.output_index as usize);

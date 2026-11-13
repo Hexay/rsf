@@ -31,6 +31,8 @@ identity=rsf-physics
 idir=$SERVER_DIR/server/$identity
 mods=$SERVER_DIR/HarmonyMods
 mkdir -p "$idir" "$mods" && cp "$map" "$idir/" && cp "$bin/RsfTruth.dll" "$mods/RsfTruth.dll" || die "deploy failed"
+# SAVE=<.sav>: boot that save (save-loaded entities, e.g. the m2 save's trees, at prefab scale)
+[ -z "${SAVE:-}" ] || cp "$SAVE" "$idir/$(basename "$map" .map).sav" || die "save deploy failed"
 cleanup() {
   vanilla_stop
   rm -rf "$idir" "$mods/RsfTruth.dll"
