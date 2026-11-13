@@ -116,6 +116,18 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
    not vanish: the shifted draws gave them other names. Both entries are accepted with this
    evidence; the full set otherwise passes, about 35 entries better (ai8-hunt differ 16→9,
    ai9-bears 34→28). Left: Chandelier (length + 0.25) and a bot's Shield (3).
+6. **Farm draws under a lockstep census (not done).** `farming::with_farm` lends one stream,
+   SITE "GrowableEntity", for the whole batch (`rand::take`/`put`). Under `+rsf.detfill`,
+   `shared::seek` looks that key up on every call. No census key has that form (they are
+   `Type.Method`, e.g. `GrowableGenes.GenerateRandom`), so by reading the code each farm call
+   with a Shared stream adds one `Shared::unmatched` entry. This is not measured yet:
+   out/det/farming2-vanilla has no `det-rand.jsonl`. Next: rerun the farming scenario on vanilla
+   with `RSF_DET_RANDLOG=1` (`tools/determinism-run.sh`, `RSF_SCENARIO=data/scenarios/farming.txt`),
+   then run ours with `+rsf.detfill` and count `fill: no GrowableEntity` (debug target
+   `lockstep`). If they show up, rsf-farm's `Env` needs per-call draw keys (vanilla's
+   GrowableEntity/GrowableGenes methods) in place of the lent stream. The nested
+   `X+Y.RunJob` strings in rsf-farm/rsf-deploy are vector `fn` keys, not draw sites: do not
+   rename them.
 4. Unchanged: softcore `gather_rate` untested; sprinklers wait on the fluid IO network; dq1's
    same-frame invoke-vs-scenario tick.
 
