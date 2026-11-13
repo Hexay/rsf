@@ -3,6 +3,9 @@
 
 use bevy_ecs::prelude::*;
 use rsf_net::{NetError, NetReader, RpcMessage};
+use rsf_plugins::Hook;
+
+use crate::plugins::team_hooks as hooks;
 
 use super::cupboard::{self, Privilege};
 use crate::entity::player::Player;
@@ -37,11 +40,17 @@ pub fn on_rpc(
     }
     match msg.name_id {
         ADD_AUTHORIZE => add_authorize(world, player, target, &msg.args).map_err(|_| name)?,
-        CLEAR_LIST => administrate(world, player, target, name, cupboard::clear_auth_list),
+        CLEAR_LIST => administrate(world, player, target, name, |w, e| {
+            if !hooks::cupboard(w, Hook::OnCupboardClearList, e, player) {
+                cupboard::clear_auth_list(w, e);
+            }
+        }),
         REMOVE_SELF_AUTHORIZE => {
             let id = userid(world, player);
             administrate(world, player, target, name, |w, e| {
-                cupboard::remove_player(w, e, id)
+                if !hooks::cupboard(w, Hook::OnCupboardDeauthorize, e, player) {
+                    cupboard::remove_player(w, e, id);
+                }
             });
         }
         _ => rotate(world, player, target),
@@ -87,6 +96,9 @@ fn add_authorize(
         return Ok(());
     }
     let id = NetReader::new(args).u64()?;
+    if hooks::cupboard_authorize(world, target, player, id) {
+        return Ok(());
+    }
     cupboard::add_player(world, target, id);
     world.entity_mut(target).insert(NetworkDirty);
     Ok(())

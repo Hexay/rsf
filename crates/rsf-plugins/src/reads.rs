@@ -82,6 +82,10 @@ pub(crate) extern "C" fn inventory(user_id: u64, out: *mut ItemInfo, cap: usize)
     fill(out, cap, |v, all| v.inventory(user_id, all))
 }
 
+pub(crate) extern "C" fn team(key: u64, by_user: u8, out: *mut u64, cap: usize) -> usize {
+    fill(out, cap, |v, all| v.team(key, by_user != 0, all))
+}
+
 pub(crate) extern "C" fn entity(net_id: u64, out: *mut EntityInfo) -> u8 {
     one(out, |v| v.entity(net_id))
 }

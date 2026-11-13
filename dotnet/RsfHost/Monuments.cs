@@ -1,0 +1,41 @@
+using System.Text.Json;
+using Rsf.Standin;
+using UnityEngine;
+
+namespace RsfHost;
+
+/// `TerrainMeta.Path` with its monuments (Monuments, Landmarks) from truth monuments.json: one
+/// MonumentInfo proxy each, on a GameObject named by the prefab path and posed as in the world, so
+/// `FindObjectsOfType<MonumentInfo>()` finds them too. The truth's world, not necessarily the
+/// server's map. TODO: dungeon cells/links, roads and rails (lists stay empty).
+static class Monuments
+{
+    public static void Load(string truthDir)
+    {
+        var path = (TerrainPath)Proxy.Create(typeof(TerrainPath));
+        TerrainMeta.Path = path;
+        RsfWorld.Created.Add(path);
+        var file = Path.Combine(truthDir, "monuments.json");
+        if (!File.Exists(file)) return;
+        using var doc = JsonDocument.Parse(File.ReadAllBytes(file));
+        foreach (var m in doc.RootElement.GetProperty("monuments").EnumerateArray())
+        {
+            if (Proxy.Create(typeof(MonumentInfo)) is not MonumentInfo info) continue;
+            var go = new GameObject(m.GetProperty("name").GetString() ?? "");
+            go.Attach(info);
+            go.transform.position = Vec(m.GetProperty("position"));
+            go.transform.rotation = Rot(m.GetProperty("rotation"));
+            info.Type = (MonumentType)m.GetProperty("type").GetInt32();
+            info.Tier = (MonumentTier)m.GetProperty("tier").GetInt32();
+            info.Bounds = new Bounds(Vec(m.GetProperty("boundsCenter")), Vec(m.GetProperty("boundsSize")));
+            info.IsSafeZone = m.GetProperty("isSafeZone").GetBoolean();
+            info.AllowPatrolHeliCrash = m.TryGetProperty("allowPatrolHeliCrash", out var crash) && crash.GetBoolean();
+            path.Monuments.Add(info);
+            path.Landmarks.Add(info);
+        }
+    }
+
+    static float F(JsonElement e, string k) => e.GetProperty(k).GetSingle();
+    static Vector3 Vec(JsonElement e) => new(F(e, "x"), F(e, "y"), F(e, "z"));
+    static Quaternion Rot(JsonElement e) => new(F(e, "x"), F(e, "y"), F(e, "z"), F(e, "w"));
+}
