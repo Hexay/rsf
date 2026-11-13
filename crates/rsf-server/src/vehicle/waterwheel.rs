@@ -65,6 +65,7 @@ pub fn on_player_dismounted(world: &mut World, seat: Entity) {
 }
 
 /// port: WaterWheelMountable.AttemptMount — `false`: refused before BaseMountable's checks.
+#[crate::probe::hit]
 pub fn attempt_mount(world: &World, player: Entity, seat: Entity) -> bool {
     if !is(world, seat) {
         return true;

@@ -36,6 +36,7 @@ pub fn seed(world: &World, e: Entity, kind: &mut Kind, restored: bool) -> Slot {
 
 /// port: LiquidContainer.ServerInit — the `startingAmount` item arrives
 /// (`OnItemAddedOrRemoved`), then the autofill targets are found at once.
+#[crate::probe::hit]
 pub fn server_init(io: &mut rsf_io::graph::Io, id: u64, start: Slot) {
     if start.is_some() {
         rsf_io::liquid::set_item(io, id, start);
