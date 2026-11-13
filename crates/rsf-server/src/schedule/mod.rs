@@ -138,6 +138,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::notify::contacts::frame,
                 crate::teams::update::frame,
                 crate::clans::frame,
+                crate::spawn_group::boat_ai::run_queue,
             )
                 .chain(),
             trees::send_pending_trees,

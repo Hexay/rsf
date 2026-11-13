@@ -8,6 +8,7 @@ pub struct NpcFields {
     pub scientist: Option<ScientistFields>,
     /// `BoatAI._scientistPrefab`'s resource path.
     pub boat_scientist: Option<String>,
+    pub boat_ai: Option<BoatAiFields>,
     /// `AttackEntity`'s AI fields (held weapons).
     pub ai_attack: Option<AiAttack>,
     /// `HumanNPC`'s fire tuning.
@@ -27,6 +28,15 @@ pub struct AiAttack {
     pub ai_aim_sway_offset: f32,
     pub aim_sway: f32,
     pub aim_sway_speed: f32,
+}
+
+/// `BoatAI`'s general and collision-avoidance fields.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BoatAiFields {
+    pub auto_pursue: bool,
+    pub think_time: f32,
+    pub search_range: f32,
+    pub awareness_distance: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -62,6 +72,12 @@ pub fn parse(v: &Value, chain: &[String]) -> NpcFields {
             chatter_effects: effects.into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect(),
         }),
         boat_scientist: is("BoatAI").then(|| v.get("_scientistPrefab")?.as_str().filter(|s| !s.is_empty()).map(str::to_owned)).flatten(),
+        boat_ai: is("BoatAI").then(|| BoatAiFields {
+            auto_pursue: v.get("_autoPursue").and_then(Value::as_bool).unwrap_or(false),
+            think_time: num(v, "_thinkTime", 5.0),
+            search_range: num(v, "_searchRange", 50.0),
+            awareness_distance: num(v, "_awarenessDistance", 0.0),
+        }),
         ai_attack: is("AttackEntity").then(|| AiAttack {
             attack_length_min: num(v, "attackLengthMin", -1.0),
             attack_length_max: num(v, "attackLengthMax", -1.0),
