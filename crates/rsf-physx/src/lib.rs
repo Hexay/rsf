@@ -108,6 +108,7 @@ pub struct Shape {
     pub tris: *const u32,
     pub ntris: u32,
     pub cook_flags: u32,
+    /// Unity layer in the low 5 bits; above them an ignore group (same nonzero group: no contact).
     pub layer: u32,
     /// ≠ 0: shapes with the same key share one cooked mesh (the first one's vertices).
     pub mesh_key: u64,

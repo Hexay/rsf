@@ -29,8 +29,8 @@ pub fn spawn_rotated(world: &mut World, path: &str, pos: PVec3, rot: Quat) -> Op
 }
 
 /// port: ServerGib.CreateGibs — one `HelicopterDebris` per gib source piece, 0.5 m out from its
-/// spot on the heli, launched at `inherit` + 3 m/s outward. The angular velocity's
-/// `Vector3Ex.Range` is drawn; the pieces' flight is PhysX (pinned).
+/// spot on the heli, launched at `inherit` + 3 m/s outward, spinning at 1 rad/s about the
+/// `Vector3Ex.Range` draw; the pieces ignore each other (`item_physics::gib`).
 #[crate::probe::hit]
 pub fn create_gibs(world: &mut World, pos: PVec3, rot: Quat, inherit: PVec3) {
     let data = &world.resource::<super::data::HeliData>().params;
@@ -43,14 +43,26 @@ pub fn create_gibs_from(world: &mut World, path: &str, gibs: &[(PVec3, Quat)], p
     if path.is_empty() {
         return;
     }
-    for &(lp, lr) in gibs {
+    let group = crate::item_physics::gib::next_group(world);
+    for (index, &(lp, lr)) in gibs.iter().enumerate() {
         let n = unity::normalized_v(lp);
         let at = pos + unity::rotate(rot, lp) + n * 0.5;
         let g = spawn_rotated(world, path, at, unity::mul(rot, lr));
-        crate::rand::vector3_range(world, "ServerGib.CreateGibs", -1.0, 1.0);
-        if let Some(g) = g {
-            crate::item_physics::launch(world, g, inherit + n * 3.0);
-        }
+        let [x, y, z] = crate::rand::vector3_range(world, "ServerGib.CreateGibs", -1.0, 1.0);
+        let Some(g) = g else { continue };
+        world.entity_mut(g).insert(crate::item_physics::gib::GibPiece { index: index as u16, group });
+        crate::item_physics::launch_spinning(world, g, inherit + n * 3.0, unity::normalized_v(rsf_physics::v3(x, y, z)));
+        sync_position(world, g);
+    }
+}
+
+/// port: BaseEntity.ServerInit's `ToggleNetworkPositionTick` for a `syncPosition` gib prefab (its
+/// `TransformChanged` kills one that left `ValidBounds`); the ±5 % jitter at its mean.
+#[crate::probe::hit]
+fn sync_position(world: &mut World, e: Entity) {
+    let prefab = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.prefab_id);
+    if let Some((rate, fixed)) = world.resource::<crate::truth::Prefabs>().get(prefab).and_then(|p| p.position_tick).filter(|t| t.0 >= 0.0) {
+        crate::item_physics::net_position::start_with(world, e, rate, fixed);
     }
 }
 
