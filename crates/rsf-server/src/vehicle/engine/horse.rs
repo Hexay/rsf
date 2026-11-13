@@ -49,10 +49,14 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
     let breed = crate::rand::unpinned_range_int(world, SITE, 0, BREEDS as i32);
-    world.entity_mut(e).insert(Engine(Vehicle { id, kind: Kind::Horse, horse: Horse::new(breed), ..Default::default() }));
     // SpawnWildSaddle → SetSeatCount(1)
     flags::set_local(world, e, flags::RESERVED9, true);
     let decay = crate::rand::unpinned_range(world, SITE, 30.0, 60.0);
+    // a replay pins the body (`vehicle_tracks`) and the updates (`track::UpdatePins`): no model
+    if world.contains_resource::<crate::gather::pins::SpawnPins>() {
+        return;
+    }
+    world.entity_mut(e).insert(Engine(Vehicle { id, kind: Kind::Horse, horse: Horse::new(breed), ..Default::default() }));
     if !world.contains_resource::<InvokeHandler>() {
         return;
     }

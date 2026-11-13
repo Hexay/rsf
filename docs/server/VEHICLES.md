@@ -200,7 +200,9 @@ replenish moves core into stamina; full → forced `CLIENT_HorseUpdate`), and th
 throttle after 1 s, standing on a double tap with `CLIENT_Stand`). `MaxMounted` (Reserved11) is
 the saddle's capacity (double 2, single 1). The body (forces, ground rays, normal variation,
 obstacle casts, `IsStandCollisionClear`, velocity) is the engine's (`Env::horse_body`); the world
-check pins it from vanilla's ` p=` dumps, else a resting body. Saved horses stay dormant records.
+check pins it from vanilla's ` p=` dumps, else a resting body. Saved horses stay dormant records;
+a window replay's fresh horse takes the draws and the saddle but runs no model (its body is a
+pinned track, its `CLIENT_HorseUpdate`s are pinned).
 Not ported: leading, hitching/troughs, equipment and the double saddle, `ReplenishStaminaCore`
 (eating), towing, collision damage, swimming forces, the ragdoll.
 World check: data/scenarios/horse.txt (circle at a walk, sprint to a gallop and release, coast,
