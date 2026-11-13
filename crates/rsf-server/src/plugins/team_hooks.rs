@@ -54,6 +54,17 @@ pub fn member_promote(world: &mut World, team: u64, leader: u64) -> bool {
     team_call(world, Hook::OnTeamMemberPromote, p, team, leader, [0; 3])
 }
 
+/// OnTeamDisband(team) / OnTeamDisbanded(team) — RelationshipManager.DisbandTeam, before and after
+/// the removal (`value` = the last leader: the host rebuilds the removed team from it). Fires only
+/// while that leader's player entity exists.
+pub fn disband(world: &mut World, hook: Hook, team: u64, leader: u64) -> bool {
+    if !subscribed(hook) {
+        return false;
+    }
+    let Some(p) = crate::teams::find_player(world, leader) else { return false };
+    team_call(world, hook, p, team, leader, [0; 3])
+}
+
 /// OnCupboardAuthorize(cupboard, player) for oneself, else OnCupboardAssign(cupboard, id,
 /// player) — BuildingPrivlidge.AddAuthorize through Oxide's IOnCupboardAuthorize.
 pub fn cupboard_authorize(world: &mut World, cupboard: Entity, player: Entity, target: u64) -> bool {

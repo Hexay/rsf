@@ -2,11 +2,14 @@
 
 use bevy_ecs::prelude::*;
 use rsf_net::{NetReader, NetResult};
+use rsf_plugins::{Hook, subscribed};
 
 use super::{Looting, clear, mark_dirty};
 use crate::entity::bounds::{distance, eyes_position};
 use crate::entity::inventory::{PlayerInventory, server_update};
+use crate::item::Item;
 use crate::item::moves::{MoveOpts, Moving};
+use crate::plugins::action_hooks::{MoveArgs, can_move_item};
 use crate::loot::{LootInventory, nested, swap};
 use crate::truth::ItemDefinitions;
 
@@ -18,13 +21,20 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
     let mut r = NetReader::new(args);
     let (uid, container, slot) = (r.u64()?, r.u64()?, i32::from(r.i8()?));
     let amount = r.u32()? as i32;
-    let _modifier = r.i32()?;
+    let modifier = r.i32()?;
     let Some(src) = world.get::<Looting>(player).and_then(|l| l.source) else {
         return Ok(false);
     };
     if world.get_entity(src).is_err() || distance(world, src, eyes_position(world, player)) > 3.0 {
         clear(world, player);
         return Ok(false);
+    }
+    if slot >= -1
+        && subscribed(Hook::CanMoveItem)
+        && let Some(item) = loot_item(world, src, uid)
+        && can_move_item(world, player, &MoveArgs { uid, container, slot, amount, modifier }, Some(&item))
+    {
+        return Ok(true);
     }
     let Some(LootInventory(mut c)) = world.get::<LootInventory>(src).cloned() else {
         let moved = crate::persist::sleeper_loot::move_from(world, player, src, uid, container, slot, amount)
@@ -96,4 +106,17 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
     }
     server_update(world, player);
     Ok(true)
+}
+
+/// The open loot source's item `uid` (`PlayerLoot.FindItem`): a box (nested too), a sleeper or a
+/// corpse.
+fn loot_item(world: &World, src: Entity, uid: u64) -> Option<Item> {
+    if let Some(LootInventory(c)) = world.get::<LootInventory>(src) {
+        let mut c = c.clone();
+        return nested::holder_mut(&mut c, uid).and_then(|h| h.find(uid).map(|i| h.items[i].clone()));
+    }
+    world
+        .get::<PlayerInventory>(src)
+        .and_then(|inv| inv.containers.item(uid).cloned())
+        .or_else(|| crate::combat::corpse_loot::find_item(world, src, uid).map(|(_, i)| i))
 }

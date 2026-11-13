@@ -19,7 +19,7 @@ pub use reads::{ItemInfo, METABOLISM, Metabolism};
 use outbox::take_effects;
 pub use hooks::{Hook, subscribed};
 pub use sites::{Route, Site, patched};
-pub use world::{EntityInfo, NO_GROUP, SkyTime, WorldView, with_view};
+pub use world::{EntityInfo, NO_GROUP, SkyTime, Terrain, WorldView, with_view};
 
 /// A damage hook's `HitInfo`; plugins may scale `damage` in place.
 pub struct Hit<'a> {
