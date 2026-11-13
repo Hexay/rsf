@@ -70,6 +70,7 @@ fn placed(world: &World, ai: &NpcAi, e: Entity) -> Option<(usize, DwellingPoints
 }
 
 /// port: NPCDwelling.ValidateAIPoint — the dwelling's own colliders off for the check.
+#[crate::probe::hit]
 fn validate(world: &World, e: Entity, p: rsf_ai::math::V3) -> bool {
     let (Some(phys), Some(n)) = (world.get_resource::<crate::physics::Physics>(), world.get::<Networkable>(e)) else { return true };
     let c = add(p, [0.0, 0.6, 0.0]);
