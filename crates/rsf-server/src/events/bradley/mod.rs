@@ -3,6 +3,8 @@
 //! decisions (`drive`), targeting (`targets`), turret aim (`turret`), guns (`guns`), damage and
 //! death (`death`). The body is WheelCollider PhysX: the world check and replays pin vanilla's
 //! poses (`pins`); live, the hull stays where it is.
+// vanilla's `!(a > b)` comparisons keep their NaN behaviour
+#![allow(clippy::neg_cmp_op_on_partial_ord)]
 
 pub mod data;
 mod death;

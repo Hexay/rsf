@@ -1,6 +1,8 @@
 //! UnityPlayer.so's native `Vector3` internal calls, transcribed from build 26139947's Linux player
 //! (`Vector3::Internal_RotateTowards_Injected` → `RotateTowards`, `Matrix3x3f::SetAxisAngle`):
 //! per-op f32, glibc `sqrtf`/`acosf`/`sinf`/`cosf`.
+// the player's `ucomiss` branches: NaN takes the `!(a > b)` side
+#![allow(clippy::neg_cmp_op_on_partial_ord)]
 
 use rsf_physics::{Vec3, v3};
 

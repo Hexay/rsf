@@ -115,7 +115,7 @@ fn do_physics_move(b: &mut Bradley) {
         b.left = b.turning;
     } else if b.turning < 0.0 {
         b.left = b.turning;
-        b.right = b.turning * -1.0;
+        b.right = -b.turning;
     }
     let to_node = distance(b.pos, movement::current_path_destination(b));
     let mut cap = 15.0f32;
