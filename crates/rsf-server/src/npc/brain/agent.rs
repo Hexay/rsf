@@ -3,10 +3,10 @@
 //! → `NPCPlayerNavigator.UpdatePositionAndRotation`), which moves the body.
 
 use rsf_ai::agent::tick::Frame;
-use rsf_ai::math::{V3, add, distance, magnitude, normalized, sub};
+use rsf_ai::math::{V3, add, distance};
 use rsf_npc::navigator::{AgentHost, NavType};
 
-use super::{Facing, Live};
+use super::Live;
 use crate::entity::groups::switch_group;
 use crate::entity::network::{send_network_group_change, send_network_update_position};
 use crate::entity::regroup::grid_group;
@@ -26,36 +26,31 @@ impl Live<'_> {
     /// port: BaseNavigator.UpdateMovement
     /// Via `BaseAIBrain.DoMovementTick` (its delta is realtime; only the stuck timer reads it,
     /// unported with `TriggerStuckEvent` off). `UpdateSpeed`: `_desiredSpeed = Speed · fraction`.
+    /// Any alive NPC re-aims each tick (`UpdatePositionAndRotation` → the facing override), a
+    /// stopped one too; only a NavMesh move with its agent on moves the body.
     #[crate::probe::hit]
     pub fn do_movement_tick(&mut self) {
         self.b.last_move_tick = self.rt();
-        if self.health_of(self.e).2 || self.b.navigator.current != NavType::NavMesh || !self.b.agent_on {
+        if self.health_of(self.e).2 {
             return;
         }
-        let speed = self.b.class.prefab.speed * self.b.navigator.current_speed_fraction;
-        let Some(a) = &mut self.b.agent else { return };
-        a.desired = speed;
-        let (pos, vel, dest) = (add(a.position, [0.0, a.p.base_offset, 0.0]), a.velocity, a.destination());
-        if distance(self.me(), dest) <= self.b.navigator.stopping_distance {
-            let mut n = std::mem::take(&mut self.b.navigator);
-            n.stop(self);
-            self.b.navigator = n;
-        }
-        let aim = self.aim_direction(vel);
-        self.place(pos, aim);
-    }
-
-    /// `NPCPlayerNavigator.UpdatePositionAndRotation` + `ApplyFacingDirectionOverride`.
-    fn aim_direction(&self, velocity: V3) -> Option<V3> {
-        match self.b.facing {
-            Facing::None => (magnitude(velocity) > 0.0).then(|| normalized(velocity)),
-            Facing::Direction(d) => Some(d),
-            Facing::Entity(id) => {
-                let t = self.ent(id)?;
-                let to = super::host::pv(crate::entity::bounds::eyes_position(self.w, t));
-                let flat = sub([to[0], 0.0, to[2]], [self.me()[0], 0.0, self.me()[2]]);
-                Some(if magnitude(flat) <= 0.75 { normalized(flat) } else { normalized(sub(to, self.eyes())) })
+        let mut moved = None;
+        if self.b.navigator.current == NavType::NavMesh && self.b.agent_on {
+            let speed = self.b.class.prefab.speed * self.b.navigator.current_speed_fraction;
+            let Some(a) = &mut self.b.agent else { return };
+            a.desired = speed;
+            let (pos, vel, dest) = (add(a.position, [0.0, a.p.base_offset, 0.0]), a.velocity, a.destination());
+            if distance(self.me(), dest) <= self.b.navigator.stopping_distance {
+                let mut n = std::mem::take(&mut self.b.navigator);
+                n.stop(self);
+                self.b.navigator = n;
             }
+            moved = Some((pos, vel));
+        }
+        let aim = self.facing_aim(moved.map(|m| m.1)).and_then(|d| self.set_aim_direction(d));
+        let pos = moved.map_or_else(|| self.me(), |m| m.0);
+        if moved.is_some() || aim.is_some() {
+            self.place(pos, aim);
         }
     }
 

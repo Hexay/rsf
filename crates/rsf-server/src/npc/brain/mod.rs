@@ -5,6 +5,7 @@
 //! `BaseNavigator` over rsf-ai's agent on rsf-nav. See docs/server/NPCS.md § Live brains.
 
 mod agent;
+mod aim;
 mod arms;
 pub mod data;
 pub mod dump;
@@ -189,12 +190,8 @@ fn load_design<B: Bodies>(b: &mut Brain<B>, h: &mut dyn Npc) {
     let home = h.position(b.core.owner);
     let rt = h.realtime();
     b.core.memory.position.set(home, 4, rt);
-    let d = b.core.design.default_container;
-    if let Some(ci) = b.core.design.container(d)
-        && let Some(s) = b.core.design.containers[ci].state
-    {
-        b.switch_to_state(s, d, h);
-    }
+    let design = std::mem::take(&mut b.core.design);
+    b.load_design(design, h);
     b.core.path_finder = true;
 }
 
