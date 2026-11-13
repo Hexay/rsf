@@ -43,7 +43,7 @@ impl Agent {
             }
             return;
         }
-        let steer = self.p.can_steer;
+        let steer = self.steers();
         let rest = self.resting(self.stopping());
         let doors = self.npc_doors();
         if self.seen_tiles != nav.change_version || doors != self.last_npc_doors {
@@ -157,6 +157,8 @@ impl Agent {
             emergency: self.p.emergency_deceleration,
             walk: self.p.speeds[1],
             brake_floor: 1f32.min(self.p.speeds[self.p.minimum_gait.clamp(0, 5) as usize] * 0.5),
+            slow_down_radius: if self.p.let_unity_move { 2.0 * self.p.agent_type_radius } else { 0.0 },
+            unity_braking: self.p.let_unity_move,
             remaining,
             stopping,
             auto_braking: self.auto_braking,
