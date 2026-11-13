@@ -1,12 +1,19 @@
 # botfarm repro script (docs/net/REPRO.md): a survey crater (admin spawn), a mining quarry on its
 # socket (a deployed quarry only goes on a crater: Socket_Specific "survey_crater"), diesel into
 # its fuel storage, start it, two ProcessResources cycles, stop it (docs/server/GATHER.md § Quarries).
-# Flat open ground (the default rally, by Harbor, is shore; sloped spots fail the quarry's
-# SocketMods: "error_notstableenough").
-flat -450 390 150
+# Spot picked offline from the bigmap (2000/2026): 0.9 m relief over 17 m, no monument, road,
+# river, rail, beach or cliff topology within it, ≥ 150 m from monuments and substations (the
+# Harbor shore, monument pads and slopes all refused: "Cannot build this close to",
+# "error_notstableenough").
+flat -260 490 6
 wait 2000
-spawn survey_crater 4
+# the quarry's 15 m SphereCheck: "Blocked by Ore/Frog/Tree"
+clear 22
+wait 500
+spawn survey_crater 9.2
 wait 1000
+clear 22
+wait 300
 socket 1052926200 mining_quarry survey_crater survey_crater/sockets/snapto
 wait 1000
 give 1568388703 2

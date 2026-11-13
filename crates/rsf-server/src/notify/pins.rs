@@ -23,7 +23,8 @@ pub struct NotifyPins {
     /// `modifier_sends`).
     #[serde(default)]
     modifiers_unsent_users: Vec<u64>,
-    /// Per userid, when vanilla sent each FinishLoading, pins' clock seconds (`entity::admission`).
+    /// Per userid, when each vanilla update that ran EnterGame began, pins' clock seconds
+    /// (`entity::admission`).
     #[serde(default)]
     enter_games_by_user: HashMap<String, Vec<f64>>,
 }

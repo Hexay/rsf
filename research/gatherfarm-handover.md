@@ -1,7 +1,7 @@
-# gatherfarm handover (2026-11-13, fifth pass: fix-gatherfarm3)
+# gatherfarm handover (2026-11-13, sixth pass: fix-gatherfarm4)
 
-Branch `fix-gatherfarm3` (worktree /srv/agents/work/rf-gatherfarm2, off origin/fix-gatherfarm2
-88604bd8 + origin/master). Earlier passes: deployed quarries + ResourceDepositManager
+Branch `fix-gatherfarm4` (worktree /srv/agents/work/rf-gatherfarm2, off fix-gatherfarm3 f59d379c +
+origin/master b48082af). Earlier passes: survey charges (fix-gatherfarm3), deployed quarries
 (fix-gatherfarm2), splash/worm/grub/teas/BetterGenes/static quarries (fix-gatherfarm) — git log,
 GATHER.md, FARMING.md.
 
@@ -9,34 +9,62 @@ GATHER.md, FARMING.md.
 
 | Item | Status | Evidence |
 |---|---|---|
-| `SurveyCharge.Explode` + `SurveyCrater.ServerInit` | ported | server `deployable/quarry/survey.rs` (hooked in `explosive::explode_virtual`, crater init in `deployable::server_init`), rsf-deploy `quarry/survey.rs` (resurvey gate, drop counts), `rand::rotation` (4 draws). GATHER.md § Quarries. |
-| Survey vectors | 8/8 blasts draw as vanilla | `data/scenarios/survey.txt`, `data/vector-probes/survey.toml`, `data/vectors/SurveyCharge.Explode.jsonl`; `SYSTEM=survey FRAMES=1400 tools/vectors-run.sh` (own install as before: `SERVER_DIR=…/26139947-gf2 PORT=29460 TAP_BIN=out/tap-bin/determinism-gf2`); `cargo test -p rsf-server --lib survey -- --ignored`. Covers 10 and 6 pieces, oil cell, 100-stone cell, the 10 s gate. Vector post rng is a diff: absent = no draws; `rrt` = realtimeSinceStartup. |
-| Bot script steps | added | `crates/rsf-client/src/bot/script_ent.rs`: `place`, `socket`, `spawn`, `flat`, `fill`, `rpc` (REPRO.md § Scripts). `Bot::place_on` takes `(target, socket)`. |
+| Join-tick / `rpc updatemodifiers(own)` allow | fixed in code, regress not yet green (see Open 1) | `entity::admission::enter_game_at`, pin `enter_games_by_user` (`tools/replay/src/modifier_sends.rs`), REPLAY.md § Window from a save. Allow entry removed. |
+| Quarry repro tooling | `clear <radius>` step, socket stand-off 9.5 m | `crates/rsf-client/src/bot/script_ent.rs`, REPRO.md § Scripts, `data/repro/quarry.txt`. |
+
+## Diagnosis: the 0.09 s "clock offset" was not a clock offset
+
+The report's per-action times count from each side's FinishLoading. Vanilla's FinishLoading goes
+out ~0.1 s of realtime into the join frame (the Ready's handling, then the update's group
+messages and snapshot, then EnterGame), while `Time.time` stays at the frame start; ours sends it
+in the Ready's own step. On the shared (pins') clock the first action lines up (ai5-roam: 0.124 s
+after ours' FL = vanilla's frame start + 0.125). What differs is `lastPlayerTick`
+(`BasePlayer.GatherPlayersToUpdate`, realtime): vanilla's grid after a join counts from the
+update's realtime R0, so the next update (modifiers' first send) is the first send-grid point past
+R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishLoading
+(`modifier_sends::update_start`), NOT the FinishLoading itself (livestock-herd: R0 .7393, FL
+.7629, modifiers .8193 — counting from FL put it a period late).
 
 ## Open
 
-1. **Join-tick fix (`admission.rs` grid_after): tried, reverted; allow kept.** With the patch and
-   the `rpc updatemodifiers(own)` allow removed, the full set ran 147 pass / 18 fail, every fail
-   `differ +1..2` from that key (ai5-roam: `#1 rpc server_requesttrees` still missing
-   `updatemodifiers`, no extra anywhere). The patch moves ours' first tick one period on, but ours'
-   action clock already trails vanilla's by ~0.09 s in these windows (ai5-roam #1: vanilla 0.032 s,
-   ours 0.124 s), and the grid point minus `SEND_LAG` lands ~1 ms before ours' first action.
-   Next: look at why ours' window clock is offset at the join (the pins' clock vs the first
-   action's stamp), not at the grid.
-2. **Quarry botfarm repro: not placing yet.** A deployed quarry only goes on a survey crater
-   (Socket_Specific `survey_crater`), so `data/repro/quarry.txt` = `flat` → `spawn survey_crater`
-   → `socket … survey_crater/sockets/snapto` → `fill FuelStorage` → `rpc EngineSwitch …`. Vanilla
-   refused every try, ours the same (0 differ): shore by Harbor (silent), "Cannot build this close
-   to" Water Treatment / Substation / Harbor, "Blocked by Horse/Ore", `error_notstableenough`
-   (slopes), `error_antihack_reason` (go_to into something after the teleport; at 300,410 the bot
-   then found a monument quarry's FuelStorage). Next: pick the spot from the map offline (flat,
-   ≥ 150 m from monuments: `flat` takes the flattest square, which is often a monument pad), or
-   `entity.spawn` the crater where a box places fine; approach the crater without walking into it.
-   Then `regress pin` the window.
-3. Softcore `gather_rate` untested; sprinklers wait on the fluid IO network; dq1's same-frame
-   invoke-vs-scenario tick (fourth pass) unresolved.
+1. **Not gated; do not merge as is.** Three versions so far:
+   - v1 (R0 = FinishLoading, applied in `gather_players_to_update` whenever RECEIVING_SNAPSHOT):
+     full set ran, ai5-roam passed (state 51→50), ~95 entries worse by 1–6 differ in the join
+     phase (ours' modifiers a period late).
+   - v2 (R0 = update start): ai5-roam and livestock-herd pass; misc15-familiarity, mutate-r2/r5,
+     loot-countdown still worse, also with the allow restored. Cause seen in misc15: ours'
+     EnterGame came 0.49 s after its Ready (it had come at once): the pinned R0 pushed the
+     schedule of an admission that did not enter the game.
+   - v3 (working tree, last commit): the rephase runs only after `enter_game_of` actually
+     entered (`rephase_after_enter`, from `connected_players_update`). Not yet compiled when the
+     pass ended (build lock queued behind merges). Next: build, then
+     `target/sim/replay regress run --fresh livestock-herd misc15-familiarity mutate-r2 ai5-roam loot-countdown mutate-r5`,
+     then the full set. If `client_receivevalidmissionstates` keys still move, compare
+     `notify::missions` (request-driven; `mission_at_once` / `pinned_completion`) with the join's
+     update order. If it cannot be made green, revert to the allow (git show b9a2ce46~1:data/replay-allow.toml).
+2. **Quarry repro: not placing yet.** Each refusal is vanilla's and ours agrees (0 differ):
+   "Blocked by Tree" (-130,-530), "Cannot build this close to Water Treatment Plant" (230,-20:
+   228 m away — large monuments block ~300 m), `error_notstableenough` = the 15 m SphereCheck
+   hitting Prevent Movement (layer 28) rock colliders (-620,470; ours' debug line
+   `rsf_server::building` "SphereCheck … failed" names them), "Blocked by Frog/Ore" (fixed by
+   `clear 22` after the crater spawn), "Blocked by Player rsfbot0" (the bot inside the quarry's
+   DeployVolumeOBB, ±10×8 m: crater now spawned 9.2 m ahead). (-260,490), the one bigmap cell
+   the offline finder passes (terrain, topology, monument radii, no layer 21/28/29 static within
+   18 m; scratch tool, not checked in: rsf-map + rsf-physics `PhysicsWorld::from_map` +
+   `ColliderLibrary::load(colliders5.bin)` + `overlap`), still `error_notstableenough` (r13):
+   the crater lands 9.2 m off in a random direction, outside the checked sphere. Next: check
+   the crater's own spot (finder at the crater, then `teleport` 9.2 m away facing it, `spawn`
+   with a fixed direction), or relax to any spot the finder passes for both. Own vanilla (down
+   now): `BOTFARM_REPRO_RUN=repro-gf4 botfarm repro up --server-dir …/26139947-gf2 --port 29460`.
+   The `rsf_server::building` debug line in `socket_mod_overlap::sphere_check` names the
+   colliders a SphereCheck hit.
+3. Side findings from the repro windows (not mine to fix): `clear`'s `entid kill` of a
+   `beehive.natural` destroys it in vanilla, not in ours (r11 #36); a respawn after `--reset` sends
+   extra `destroy(other)` in ours (r3 #2).
+4. Unchanged: softcore `gather_rate` untested; sprinklers wait on the fluid IO network; dq1's
+   same-frame invoke-vs-scenario tick.
 
 ## Merge notes
 
-- Truth: none. New checked-in data: the survey vectors/scenario/probes, `data/repro/quarry.txt`.
+- Truth: none. New pin key `enter_games_by_user` (serde default: old pins load).
 - fixgate's PKGS does not test rsf-deploy; run `cargo test -p rsf-deploy` too.

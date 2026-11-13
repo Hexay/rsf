@@ -53,7 +53,8 @@ One step per line, `#` comments (`crates/rsf-client/src/bot/script.rs`):
 file name (`script_ent.rs`): `place <itemid> <prefab> [ahead]` (DoPlace on the ground),
 `socket <itemid> <prefab> <target prefab> <socket>` (DoPlace onto the nearest target's female
 socket), `spawn <prefab> [ahead]` (`entity.spawn`), `flat <x> <z> <radius>` (teleport to the
-flattest dry 14 m square), `fill <prefab> <itemid> [amount]` (loot it, move the stack in),
+flattest dry 14 m square), `clear <radius>` (`entid kill` every root non-player entity in view
+within it: ores, trees, animals in a deployable's SphereCheck), `fill <prefab> <itemid> [amount]` (loot it, move the stack in),
 `rpc <prefab> <Type.Method> [id]` (no-arg RPC on the nearest one) · `wait <ms>` ·
 `god` (the bot joins with `global.god` "True" in ClientReady's info: `IsGod` for the owner bot;
 vanilla's `GetBool` is `bool.TryParse`, so "1" reads false).
