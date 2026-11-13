@@ -147,6 +147,7 @@ static unsafe class Routing
             case Sites.DismountPlayer:
                 call.Other = (args[0] as BaseNetworkable)?.net?.ID.Value ?? 0;
                 if (call.Other == 0) return 0;
+                call.I[0] = (bool)args[1]! ? 1 : 0;
                 break;
             default:
                 return 0;

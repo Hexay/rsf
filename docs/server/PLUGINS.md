@@ -243,7 +243,11 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
   postfix. `tests/plugins/player.rs` checks the metabolism and inventory sync, a metabolism
   write-back, OnPlayerHealthChange, CanLootPlayer's bool and an OnPlayerDeath cancel.
   `tests/plugins/teams.rs`: OnTeamCreated with FindPlayersTeam, an OnTeamLeave cancel, the disband
-  pair, CanMoveItem refusing a player's and a loot item's move. `tests/plugins/loot.rs`: a
+  pair, CanMoveItem refusing a player's and a loot item's move. `tests/plugins/spawn.rs` (the
+  harness runs on the building fixture's content: campfire, bags, locks, deployer, hemp, a chair):
+  Die, SendMessage, a campfire's StartCooking/StopCooking, DismountPlayer `lite`, OnItemDeployed,
+  OnGrowableGather, both OnPlayerRespawn forms (SpawnPoint, a replacement bag), OnStructureRepair,
+  OnEntityDismounted. `tests/plugins/loot.rs`: a
   BetterLoot-style OnLootSpawn fill at spawn and refresh, a LootMultiplier-style edit after it.
   `tests/plugins/world.rs`:
   `Physics.Raycast`/`OverlapSphere`/`PhysicsScene` against the server's ray, `NavMesh` without a
@@ -264,7 +268,7 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
   into `out/modscan/src/oxide-top200`), then `task modscan:load PLUGINS=out/modscan/src/oxide-top200`.
   Loading one plugin at a time fails plugins that depend on another (ImageLibrary, ZoneManager,
   Clans), and a first-run "configuration file is corrupt" notice counts as degraded.
-  Last top-200 run (fix-plugins11, ABI 11; not rerun on 12): 156 load, ok 149; no degraded plugin is a stand-in
+  Last top-200 run (fix-plugins14, ABI 12): 156 load, ok 149, compile 34, failed 10, crash 0; no degraded plugin is a stand-in
   gap (open gaps by corpus rank: `research/plugins-handover.md`).
 - Some plugins also fail against vanilla 26139947, because they were written for older builds:
   - `SetFlag` on entities;
