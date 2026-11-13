@@ -5,11 +5,12 @@ use rsf_vectors::Vector;
 use serde_json::Value;
 
 use super::queued::vec3;
-use crate::env::{Env, Sun};
+use super::fluid_env::FluidAnswers;
+use crate::env::{Climate, Env, Splashable, Sun};
 use crate::graph::Io;
 use crate::kind::UNPORTED;
 use crate::trace::ToVal;
-use crate::{catcher, detector, solar, wheel, windmill};
+use crate::{catcher, detector, pump, solar, sprinkler, wheel, windmill};
 
 pub type Job = fn(&mut Io, &mut dyn Env, u64) -> Option<Value>;
 
@@ -24,6 +25,8 @@ pub fn get(f: &str) -> Option<Job> {
         "HBHFSensor.UpdatePassthroughAmount" => |io, env, id| ToVal::to_val(&detector::update_passthrough_amount(io, env, id)),
         "HBHFSensor.OnObjects" => |io, env, id| ToVal::to_val(&detector::on_objects(io, env, id)),
         "HBHFSensor.OnEmpty" => |io, env, id| ToVal::to_val(&detector::on_empty(io, env, id)),
+        "WaterPump.CreateWater" => |io, env, id| ToVal::to_val(&pump::create_water(io, env, id)),
+        "Sprinkler.DoSplash" => |io, env, id| ToVal::to_val(&sprinkler::do_splash(io, env, id)),
         _ => return None,
     })
 }
@@ -32,6 +35,7 @@ pub struct VectorEnv {
     sun: Option<Sun>,
     visible: std::vec::IntoIter<Option<bool>>,
     counts: std::vec::IntoIter<Option<i32>>,
+    pub fluid: FluidAnswers,
 }
 
 impl VectorEnv {
@@ -55,7 +59,7 @@ impl VectorEnv {
             let held = v.post.nodes.iter().chain(&v.pre.nodes).filter(|n| n.id == v.ent).find_map(|n| n.v.get("detectedPlayers")?.as_i64());
             counts.push(held.map(|x| x as i32));
         }
-        Self { sun, visible: visible.into_iter(), counts: counts.into_iter() }
+        Self { sun, visible: visible.into_iter(), counts: counts.into_iter(), fluid: FluidAnswers::new(v) }
     }
 }
 
@@ -78,5 +82,29 @@ impl Env for VectorEnv {
 
     fn count_detected_players(&mut self, _id: u64) -> i32 {
         self.counts.next().flatten().unwrap_or_else(|| unported("HBHFSensor.CountDetectedPlayers not recorded"))
+    }
+
+    fn climate(&mut self, what: Climate, _pos: [f32; 3]) -> f32 {
+        self.fluid.climate(what)
+    }
+
+    fn is_outside(&mut self, _id: u64, _offset: [f32; 3], _size: f32, _distance: f32) -> bool {
+        self.fluid.is_outside()
+    }
+
+    fn water_at(&mut self, _id: u64) -> Option<String> {
+        self.fluid.water_at()
+    }
+
+    fn splash_candidates(&mut self, _id: u64, _eyes: [f32; 3], _up: [f32; 3], _players: bool) -> Vec<Splashable> {
+        self.fluid.candidates.clone()
+    }
+
+    fn wants_splash(&mut self, _target: Splashable, _liquid: &str, _amount: i32) -> bool {
+        self.fluid.wants_splash()
+    }
+
+    fn do_splash(&mut self, _target: Splashable, _liquid: &str, _amount: i32) -> i32 {
+        self.fluid.do_splash()
     }
 }

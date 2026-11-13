@@ -4,7 +4,7 @@
 use rsf_vectors::format::f32_val;
 use serde_json::{Map, Value};
 
-use super::fields::{b, f, i, list, put};
+use super::fields::{b, f, i, put};
 use crate::kind::Kind;
 
 /// Reads `kind`'s fields; false for a class not handled here.
@@ -116,27 +116,6 @@ pub fn write(kind: &Kind, m: &mut Map<String, Value>) -> bool {
         _ => return false,
     }
     true
-}
-
-/// A WaterCatcher node's fields (`Io::catchers`).
-pub fn catcher_read(v: &Map<String, Value>) -> crate::catcher::Catcher {
-    crate::catcher::Catcher {
-        flags: i(v, "flags").unwrap_or(0),
-        next_collect: f(v, "nextCollect").unwrap_or(0.0),
-        override_collect_interval: f(v, "overrideCollectInterval").unwrap_or(0.0),
-        conditional_spawning: b(v, "conditionalSpawning").unwrap_or(false),
-        do_dripping_flags: b(v, "doDrippingFlags").unwrap_or(false),
-        required_powergrid_stage: i(v, "requiredPowergridStage").unwrap_or(0),
-        has_resource: list(v, "inventory.itemList.*.amount").first().and_then(Value::as_i64).is_some_and(|a| a > 0),
-        push_targets: i(v, "pushTargets.Count").unwrap_or(0),
-    }
-}
-
-pub fn catcher_write(c: &crate::catcher::Catcher) -> Map<String, Value> {
-    let mut m = Map::new();
-    put(&mut m, "flags", c.flags);
-    put(&mut m, "nextCollect", f32_val(c.next_collect));
-    m
 }
 
 /// A `Vector3` the probe wrote as three float bit strings.

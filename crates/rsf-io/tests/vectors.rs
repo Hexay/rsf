@@ -1,7 +1,8 @@
 //! Every vanilla vector under data/vectors whose fn this crate ports must pass bit for bit
 //! (docs/net/PROBES.md § Vectors). `cargo test -p rsf-io --test vectors -- --nocapture` prints the table.
 //! Each capture with its own probe set has its own directory (a vector's callees are those its
-//! capture probed): data/vectors (electricity), data/vectors/io-queues, io-logic and io-devices.
+//! capture probed): data/vectors (electricity), data/vectors/io-queues, io-logic, io-devices and
+//! io-kinetic.
 
 use std::path::Path;
 
@@ -38,8 +39,6 @@ fn known_gap(f: &str) -> usize {
     match f {
         // TODO: wheel mountable (`wwm`) not wired
         "ElectricWaterWheel.PowerUpdate" => 1,
-        // TODO: catcher liquid inventory (ADD_RESOURCE/COLLECT)
-        "WaterCatcher.CollectWater" => 2,
         _ => 0,
     }
 }

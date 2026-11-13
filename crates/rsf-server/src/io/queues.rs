@@ -162,25 +162,6 @@ fn solar_sampler(tf: &Transform) -> ([f32; 3], [f32; 3]) {
 /// vectors (data/vectors/SolarPanel.SunUpdate.jsonl, panels at yaw 0 and 90).
 const SAMPLER_LOCAL: ([f32; 3], [f32; 3]) = ([0.0, 0.0, 1.0], [0.0, 0.0, 0.0]);
 
-/// WaterCatcher.ServerInit for a catcher entity (outside the power graph: rsf_io::catcher).
-pub fn catcher_server_init(world: &mut World, e: Entity, id: u64, fields: &serde_json::Map<String, serde_json::Value>) {
-    let num = |k: &str| fields.get(k).and_then(serde_json::Value::as_f64).unwrap_or(0.0);
-    let flag = |k: &str| fields.get(k).and_then(serde_json::Value::as_bool).unwrap_or(false);
-    let c = rsf_io::catcher::Catcher {
-        flags: crate::deployable::ctx::flags(world, e),
-        override_collect_interval: num("overrideCollectInterval") as f32,
-        conditional_spawning: flag("conditionalSpawning"),
-        do_dripping_flags: flag("doDrippingFlags"),
-        required_powergrid_stage: num("requiredPowergridStage") as i32,
-        ..Default::default()
-    };
-    world.get_resource_or_init::<super::IoState>().ents.insert(id, e);
-    with_env(world, |io, env| {
-        io.catchers.insert(id, c);
-        rsf_io::catcher::server_init(io, env, id);
-    });
-}
-
 /// `f` on the graph with the world as its [`Env`], then `with_io`'s flush.
 pub fn with_env(world: &mut World, f: impl FnOnce(&mut Io, &mut dyn Env)) {
     let mut s = world.remove_resource::<super::IoState>().unwrap_or_default();

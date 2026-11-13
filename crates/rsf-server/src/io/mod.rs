@@ -74,11 +74,11 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
         match method {
             rsf_io::turret::SET_ONLINE_NOTIFY => crate::autoturret::spin::on_added_removed(world, e, true),
             rsf_io::turret::SET_OFFLINE_NOTIFY => crate::autoturret::spin::on_added_removed(world, e, false),
-            // TODO: the catcher's liquid (inventory, collection rates, climate) is not ported
-            rsf_io::catcher::ADD_RESOURCE | rsf_io::catcher::COLLECT => {}
+            // TODO: Hurt(DecayPerSplash) (every ported sprinkler has 0)
+            rsf_io::sprinkler::HURT => {}
             rsf_io::lights::REFRESH_GROWABLES => crate::farming::artificial::ceiling_light_refresh(world, e),
             rsf_io::kinetic::ROTATE_CHECK => crate::deployable::electric::kinetic::rotate_progress(world, e, id),
-            rsf_io::tick::WIND_UPDATE | rsf_io::tick::UPDATE_PASSTHROUGH => {
+            rsf_io::tick::WIND_UPDATE | rsf_io::tick::UPDATE_PASSTHROUGH | rsf_io::tick::CREATE_WATER | rsf_io::tick::DO_SPLASH => {
                 queues::with_env(world, |io, env| {
                     rsf_io::tick::run_host_invoke(io, env, id, method);
                 });
@@ -106,11 +106,9 @@ fn flush(world: &mut World, mut s: IoState) {
     }
     let changed: Vec<(Entity, i32)> = with_query::<ctx::FlagParts, (), _>(world, |q, world| {
         let q = q.query(world);
-        let catchers = s.io.catchers.iter().map(|(&id, c)| (id, c.flags));
         s.io.nodes
             .values()
             .map(|n| (n.id, n.flags))
-            .chain(catchers)
             .filter_map(|(id, f)| s.ents.get(&id).map(|&e| (e, f)))
             .filter(|&(e, f)| q.get(e).is_ok_and(|p| ctx::flags_of(p) != f))
             .collect()
@@ -165,15 +163,13 @@ pub fn mirror_flags(world: &mut World, e: Entity, flags: i32) {
     let Some(mut s) = world.get_resource_mut::<IoState>() else { return };
     if let Some(n) = s.io.nodes.get_mut(&id) {
         n.flags = flags;
-    } else if let Some(c) = s.io.catchers.get_mut(&id) {
-        c.flags = flags;
     }
 }
 
 /// Per frame (Inbound), in `ServerMgr.Update`: the IO work queues and `IOEntity.ProcessQueue`
 /// (rsf_io::tick::frame).
 pub fn frame(world: &mut World) {
-    if world.get_resource::<IoState>().is_none_or(|s| s.io.nodes.is_empty() && s.io.catchers.is_empty()) {
+    if world.get_resource::<IoState>().is_none_or(|s| s.io.nodes.is_empty()) {
         return;
     }
     fuse::poll(world);

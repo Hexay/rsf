@@ -2,7 +2,7 @@
 
 use crate::graph::{Io, IoType, QueueType, Send};
 use crate::trace::{flag, int, traced};
-use crate::virt;
+use crate::{fluid, virt};
 
 /// port: IOEntity.GetFrameBudgetForQueue
 pub fn get_frame_budget_for_queue(io: &mut Io, q: QueueType) -> f32 {
@@ -221,7 +221,7 @@ pub fn should_update_outputs(io: &mut Io, id: u64) -> bool {
     })
 }
 
-/// port: IOEntity.UpdateOutputs — fluid gravity checks are not ported (electric only).
+/// port: IOEntity.UpdateOutputs — a fluid output feeds nothing uphill of its handle.
 pub fn update_outputs(io: &mut Io, id: u64) {
     traced(io, "IOEntity.UpdateOutputs", Some(id), Vec::new, |io| {
         if !should_update_outputs(io, id) || !io.n(id).ensure_outputs_updated {
@@ -230,9 +230,14 @@ pub fn update_outputs(io: &mut Io, id: u64) {
         io.m(id).ensure_outputs_updated = false;
         for i in 0..io.n(id).outputs.len() {
             let Some(e) = io.connected(id, i, false) else { continue };
+            let s = io.n(id).outputs[i].clone();
+            let mut flows = true;
+            if s.ty == IoType::Fluidic && !fluid::disregard_gravity(io, id) && !fluid::disregard_gravity(io, e) {
+                let from = fluid::transform_point(io, id, s.handle);
+                flows = fluid::allow_liquid_passthrough(io, e, id, from);
+            }
             let amount = virt::get_passthrough_amount(io, id, i as i32);
-            let to = io.n(id).outputs[i].connected_to_slot;
-            virt::update_from_input(io, e, amount, to);
+            virt::update_from_input(io, e, if flows { amount } else { 0 }, s.connected_to_slot);
         }
     })
 }

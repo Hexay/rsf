@@ -1,6 +1,8 @@
 //! The rsf-vectors `Port` for this crate: a vector's `pre` → an `Io`, the named fn, `Io` → observed.
 
 mod calls;
+mod fluid;
+mod fluid_env;
 mod jobs;
 mod kinetic;
 mod queued;
@@ -37,8 +39,17 @@ impl Port for IoPort {
             let run = |io: &mut Io| match (call, job) {
                 (Some(call), _) => call(io, v.ent, &v.args),
                 (_, Some(job)) => {
-                    let id = v.ent.filter(|e| io.nodes.contains_key(e) || io.catchers.contains_key(e)).ok_or("no `this` node")?;
-                    Ok(job(io, &mut jobs::VectorEnv::new(v), id))
+                    let id = v.ent.filter(|e| io.nodes.contains_key(e)).ok_or("no `this` node")?;
+                    let mut env = jobs::VectorEnv::new(v);
+                    // `cachedSplashables` isn't encodable: a cache kept from before is the first pass's targets
+                    if let Some(crate::kind::Kind::Sprinkler(s)) = io.nodes.get_mut(&id).map(|n| &mut n.kind) {
+                        for w in &env.fluid.wanted {
+                            if !s.cached.contains(w) {
+                                s.cached.push(*w);
+                            }
+                        }
+                    }
+                    Ok(job(io, &mut env, id))
                 }
                 _ => unreachable!(),
             };
@@ -98,10 +109,6 @@ fn build(v: &Vector) -> Result<Io, String> {
         {
             return Err("powergrid state not recorded".into());
         }
-        if crate::catcher::is_catcher(&n.ty) {
-            io.catchers.insert(id, queued::catcher_read(&n.v));
-            continue;
-        }
         io.nodes.insert(id, fields::node(id, &n.ty, kind, &n.v)?);
         for name in n.inv.iter().flatten() {
             io.invokes.seed(id, name);
@@ -141,6 +148,7 @@ fn convars(s: &Map<String, Value>) -> Convars {
         c.backtracking = x as i32;
     }
     c.infinite_power = s.get("IOEntity._infinitePower").and_then(Value::as_bool).unwrap_or(false);
+    c.water_leave_behind = s.get("ConVar.Server.waterContainersLeaveWaterBehind").and_then(Value::as_bool).unwrap_or(false);
     // `Powergrid.enabled && PowergridManager.ServerInstance != null` (null → no isSpawned)
     c.powergrid = s.get("Powergrid.enabled").and_then(Value::as_bool).unwrap_or(false)
         && s.get("PowergridManager.ServerInstance.isSpawned").is_some_and(|v| !v.is_null());
@@ -161,10 +169,6 @@ fn observe(io: Io, ret: Option<Value>) -> Observed {
         if n.ty != "Door" {
             o.inv.insert(*id, io.invokes.names(*id));
         }
-    }
-    for (id, c) in &io.catchers {
-        o.nodes.insert(*id, queued::catcher_write(c));
-        o.inv.insert(*id, io.invokes.names(*id));
     }
     let mut q = Map::new();
     for t in QUEUE_ORDER {

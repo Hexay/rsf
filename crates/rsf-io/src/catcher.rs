@@ -1,31 +1,51 @@
-//! WaterCatcher (water catchers, oil pumps, monument collectors): the collect clock on
-//! `WaterCatcher.CollectWorkQueue`, its draws and flags. Catchers live in [`Io::catchers`], outside
-//! the power graph: LiquidContainer's fluid IO is not ported, so their pipes stay invisible. The
-//! liquid itself (IsFull, climate, the outside test, `AddResource`) is the host's:
-//! [`ADD_RESOURCE`] / [`COLLECT`] in `host_invokes`.
+//! WaterCatcher (water catchers, oil pumps, monument collectors): a LiquidContainer node whose
+//! collect clock runs on `WaterCatcher.CollectWorkQueue`. Climate and the outside test are the
+//! host's [`Env`]; oil pumps' receiver registration and warm-up are not ported.
 
-use crate::env::Env;
-use crate::graph::{Io, RESERVED3, RESERVED4, RESERVED9, Send};
-use crate::trace::traced;
+use crate::env::{Climate, Env};
+use crate::graph::{Io, IoType, RESERVED3, RESERVED4, RESERVED9, Send};
+use crate::liquid::{self, is_liquid, l, lm};
+use crate::liquid_env as engine;
+use crate::trace::{int, traced};
+use crate::fluid;
 use crate::workq::Which;
 
-/// Host: `AddResource(1)` (ServerInit).
-pub const ADD_RESOURCE: &str = "WaterCatcher.AddResource";
-/// Host: `CollectWater` past the draw (`IsFull`, the collection rate, `AddResource`).
-pub const COLLECT: &str = "WaterCatcher.CollectWater";
-
-#[derive(Debug, Clone, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Catcher {
-    pub flags: i32,
     /// `TimeUntil nextCollect`'s stored `Time.time`.
     pub next_collect: f32,
     pub override_collect_interval: f32,
     pub conditional_spawning: bool,
     pub do_dripping_flags: bool,
     pub required_powergrid_stage: i32,
-    /// `hasResource()` and `pushTargets.Count` (the host's inventory and fluid outputs).
-    pub has_resource: bool,
-    pub push_targets: i32,
+    pub item_to_create: Option<String>,
+    pub max_item_to_create: f32,
+    pub require_outside: bool,
+    pub rain_test_position: [f32; 3],
+    pub rain_test_size: f32,
+    pub lock_inventory: bool,
+    /// `collectionRates`: base, fog, rain, snow ("Water Catcher Collection Rates", the asset
+    /// every ported catcher names: rsf-assets-scan --behaviour WaterCatcherCollectRate).
+    pub rates: [f32; 4],
+}
+
+impl Default for Catcher {
+    fn default() -> Self {
+        Self {
+            next_collect: 0.0,
+            override_collect_interval: 0.0,
+            conditional_spawning: false,
+            do_dripping_flags: false,
+            required_powergrid_stage: 0,
+            item_to_create: Some("water".into()),
+            max_item_to_create: 10.0,
+            require_outside: true,
+            rain_test_position: [0.0, 1.0, 0.0],
+            rain_test_size: 1.0,
+            lock_inventory: false,
+            rates: [0.25, 2.0, 500.0, 0.5],
+        }
+    }
 }
 
 /// The runtime types ported here (WaterTreatmentWaterCatcher overrides both and is not).
@@ -34,21 +54,11 @@ pub fn is_catcher(ty: &str) -> bool {
 }
 
 fn c(io: &Io, id: u64) -> &Catcher {
-    &io.catchers[&id]
+    l(io, id).catcher.as_ref().unwrap_or_else(|| panic!("{id} is not a WaterCatcher"))
 }
 
 fn cm(io: &mut Io, id: u64) -> &mut Catcher {
-    io.catchers.get_mut(&id).unwrap_or_else(|| panic!("water catcher {id} missing"))
-}
-
-/// `StartSetFlags(SendNetworkUpdate_Flags)` setting one flag.
-fn set_flag(io: &mut Io, id: u64, f: i32, on: bool) {
-    let p = cm(io, id);
-    let before = p.flags;
-    p.flags = if on { p.flags | f } else { p.flags & !f };
-    if p.flags != before {
-        io.send(id, Send::Flags);
-    }
+    lm(io, id).catcher.as_mut().unwrap_or_else(|| panic!("{id} is not a WaterCatcher"))
 }
 
 fn interval(c: &Catcher) -> f32 {
@@ -63,14 +73,18 @@ fn schedule(io: &mut Io, env: &mut dyn Env, id: u64, site: &'static str) {
     cm(io, id).next_collect = t + (num + r);
 }
 
+fn produce_blocked(io: &Io, id: u64) -> bool {
+    !io.world.force_enable_conditional_spawning && c(io, id).conditional_spawning && !io.n(id).has(RESERVED3)
+}
+
 /// port: WaterCatcher.ServerInit — `AddResource(1)`, the first collect a minute (+ up to 10 %)
-/// away, queued, `Reserved4` = needs the powergrid. Oil pumps' receiver registration is not ported.
+/// away, queued, `Reserved4` = needs the powergrid.
 pub fn server_init(io: &mut Io, env: &mut dyn Env, id: u64) {
-    io.host_invokes.push((id, ADD_RESOURCE));
+    add_resource(io, id, 1);
     schedule(io, env, id, "WaterCatcher.ServerInit");
     io.work.get(Which::Catcher).add(id);
     let on = c(io, id).required_powergrid_stage > 0;
-    set_flag(io, id, RESERVED4, on);
+    io.flags_scope(id, Some(Send::Flags), |io| io.m(id).set(RESERVED4, on));
 }
 
 /// port: WaterCatcher.WaterCatcherWorkQueue.RunJob — collects once `nextCollect` is due.
@@ -80,26 +94,90 @@ pub fn run_job(io: &mut Io, env: &mut dyn Env, id: u64) {
     }
 }
 
-/// port: WaterCatcher.CollectWater — the dripping flag, the conditional-spawning gate, the next
-/// collect's draw; the rest is the host's ([`COLLECT`]).
+/// port: WaterCatcher.CollectWater
 pub fn collect_water(io: &mut Io, env: &mut dyn Env, id: u64) {
     traced(io, "WaterCatcher.CollectWater", Some(id), Vec::new, |io| {
         let p = c(io, id).clone();
-        let produce = p.flags & RESERVED3 != 0;
         if p.do_dripping_flags {
-            set_flag(io, id, RESERVED9, produce && p.has_resource && p.push_targets == 0);
+            let drip = io.n(id).has(RESERVED3) && liquid::count(io, id) > 0 && l(io, id).push_targets.is_empty();
+            io.flags_scope(id, Some(Send::Flags), |io| io.m(id).set(RESERVED9, drip));
         }
-        if !io.world.force_enable_conditional_spawning && p.conditional_spawning && !produce {
+        if produce_blocked(io, id) {
             return;
         }
         schedule(io, env, id, "WaterCatcher.CollectWater");
-        io.host_invokes.push((id, COLLECT));
+        let x = l(io, id);
+        if x.item.as_ref().is_some_and(|i| i.amount >= x.max_stack) {
+            return;
+        }
+        let mut num2 = p.rates[0];
+        if p.require_outside {
+            let pos = io.n(id).pos;
+            num2 += engine::climate(io, env, Climate::Fog, pos) * p.rates[1];
+            if engine::is_outside(io, env, id, p.rain_test_position, p.rain_test_size, 256.0) {
+                num2 += engine::climate(io, env, Climate::Rain, pos) * p.rates[2];
+                num2 += engine::climate(io, env, Climate::Snow, pos) * p.rates[3];
+            }
+        }
+        add_resource(io, id, (p.max_item_to_create * num2).ceil() as i32);
     })
 }
 
-/// port: WaterCatcher.DoServerDestroy — out of the queue (oil receivers are not ported).
+/// port: WaterCatcher.AddResource — into the first container downhill with room, else our own.
+/// Crude limits (LiquidContainerCrude) and the oil multiplier are not ported.
+pub fn add_resource(io: &mut Io, id: u64, amount: i32) {
+    traced(io, "WaterCatcher.AddResource", Some(id), || vec![("iAmount", int(amount))], |io| {
+        if produce_blocked(io, id) {
+            return;
+        }
+        let Some(short) = c(io, id).item_to_create.clone() else { return };
+        if !io.n(id).outputs.is_empty() {
+            let s = io.n(id).outputs[0].clone();
+            let to = io.connected(id, 0, false).filter(|&t| s.ty == IoType::Fluidic && fluid::input_type(io, t, s.connected_to_slot) == Some(IoType::Fluidic));
+            let mut checked = Vec::new();
+            let depth = io.conv.backtracking * 2;
+            if let Some(t) = to.and_then(|t| check_push_liquid(io, id, t, &short, depth, &mut checked))
+                && l(io, t).item.as_ref().is_none_or(|i| i.short == short)
+                && amount > 0
+            {
+                liquid::add_item(io, t, &short, amount);
+                return;
+            }
+        }
+        liquid::add_item(io, id, &short, amount);
+        liquid::update_on_flag(io, id);
+    })
+}
+
+/// port: WaterCatcher.CheckPushLiquid — the deepest liquid container with room down the chain.
+fn check_push_liquid(io: &mut Io, me: u64, connected: u64, short: &str, depth: i32, checked: &mut Vec<u64>) -> Option<u64> {
+    if depth <= 0 {
+        return None;
+    }
+    let bt = io.conv.backtracking;
+    if fluid::find_gravity_source(io, connected, bt, true).is_some_and(|(g, p)| !fluid::allow_liquid_passthrough(io, connected, g, p)) || connected == me {
+        return None;
+    }
+    // TODO: prefabID 2150367216 stops the chain (not identified; the node carries no prefab id)
+    for k in 0..io.n(connected).outputs.len() {
+        let s = io.n(connected).outputs[k].clone();
+        let p = fluid::transform_point(io, connected, s.handle);
+        let Some(to) = io.connected(connected, k, false) else { continue };
+        if to != me && fluid::input_type(io, to, s.connected_to_slot) == Some(IoType::Fluidic) && fluid::allow_liquid_passthrough(io, to, connected, p) && !checked.contains(&to) {
+            checked.push(to);
+            if let Some(r) = check_push_liquid(io, me, to, short, depth - 1, checked) {
+                return Some(r);
+            }
+        }
+    }
+    let room = |io: &Io| {
+        let x = l(io, connected);
+        x.item.as_ref().filter(|i| i.short == short).map_or(0, |i| i.amount) < x.max_stack
+    };
+    (is_liquid(io, connected) && room(io)).then_some(connected)
+}
+
+/// port: WaterCatcher.DoServerDestroy — out of the queue (then IOEntity's Shutdown).
 pub fn do_server_destroy(io: &mut Io, id: u64) {
     io.work.get(Which::Catcher).remove(id);
-    io.catchers.remove(&id);
-    io.sends.retain(|&(s, _)| s != id);
 }
