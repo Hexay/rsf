@@ -65,6 +65,13 @@ impl ConsoleVars {
     pub fn get(&self, name: &str) -> Option<&str> {
         self.0.get(name).map(|v| v.value.as_str())
     }
+
+    /// The server's own `Command.Set` (no reply, no permission check); unknown names are ignored.
+    pub fn set(&mut self, name: &str, raw: &str) {
+        if let Some(v) = self.0.get_mut(name) {
+            v.value = parse(v.kind, raw);
+        }
+    }
 }
 
 /// port: ConsoleSystem.Internal — a variable's run from a client: `None` when `name` is no
@@ -146,6 +153,12 @@ fn apply(world: &mut World, name: &str, value: &str) {
         || crate::events::cargo::Convars::set(world, name, value)
         || crate::loot::hackable::set_convar(world, name, value)
     {
+        return;
+    }
+    if name == "env.time" {
+        if let (Ok(h), Some(mut c)) = (value.parse(), world.get_resource_mut::<crate::metabolism::tod::TodClock>()) {
+            c.set_hour(h);
+        }
         return;
     }
     if crate::farming::FarmConvars::owns(name) {

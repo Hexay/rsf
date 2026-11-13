@@ -50,6 +50,19 @@ pub fn ceiling_light_on_deployed(world: &mut World, e: Entity) {
     }
 }
 
+/// `rsf.call` for `+rsf.scenario`: OnDeployed (only the splash grid registration), CollectWater.
+pub fn scenario_call(world: &mut World, e: Entity, method: &str) -> bool {
+    match method {
+        "OnDeployed" => splash_targets::register(world, e),
+        "CollectWater" => match node_id(world, e) {
+            Some(id) => queues::with_env(world, |io, env| rsf_io::catcher::collect_water(io, env, id)),
+            None => return false,
+        },
+        _ => return false,
+    }
+    true
+}
+
 /// `f` on the graph at this frame's clocks, then [`flush`].
 pub fn with_io<R>(world: &mut World, f: impl FnOnce(&mut Io) -> R) -> R {
     with_io_lent(world, false, f)

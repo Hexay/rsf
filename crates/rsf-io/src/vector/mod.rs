@@ -1,6 +1,7 @@
 //! The rsf-vectors `Port` for this crate: a vector's `pre` → an `Io`, the named fn, `Io` → observed.
 
 mod calls;
+pub mod climate;
 mod fluid;
 mod fluid_env;
 mod jobs;

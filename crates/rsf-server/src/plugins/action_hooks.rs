@@ -48,6 +48,15 @@ pub fn can_loot_player(world: &mut World, target: Entity, looter: Entity) -> Opt
     call_out(world, Hook::CanLootPlayer, target, Some(looter), Args::default()).1
 }
 
+/// CanPickupEntity(player, entity) — start of BaseCombatEntity.CanCompletePickup, which the
+/// subclass checks reach last: a plugin's `bool` is the answer.
+pub fn can_pickup_entity(world: &mut World, player: Entity, e: Entity) -> Option<bool> {
+    if !subscribed(Hook::CanPickupEntity) {
+        return None;
+    }
+    call_out(world, Hook::CanPickupEntity, player, Some(e), Args::default()).1
+}
+
 /// CanMountEntity(player, mountable) — start of BaseMountable.MountPlayer.
 pub fn can_mount(world: &mut World, player: Entity, seat: Entity) -> bool {
     subscribed(Hook::CanMountEntity) && call(world, Hook::CanMountEntity, player, Some(seat), Args::default())

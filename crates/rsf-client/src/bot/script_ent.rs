@@ -16,6 +16,8 @@ const STAND: f32 = 1.5;
 /// Within `Construction.maxplaceDistance` (10 m) of a socket target, outside its collider and a
 /// quarry's DeployVolume (±8 m along the view).
 const SOCKET_STAND: f32 = 9.5;
+/// `PlayerEyes` height of a standing player.
+const EYES: f32 = 1.5;
 
 /// The one prefab id whose file name is `short`.
 fn prefab_id(bot: &Bot, short: &str) -> Option<u32> {
@@ -52,6 +54,23 @@ async fn approach(bot: &mut Bot, n: &Near) -> Result<()> {
 async fn approach_within(bot: &mut Bot, n: &Near, stand: f32) -> Result<()> {
     bot.go_to(&n.pos, stand).await?;
     bot.face(&Vector3 { y: n.pos.y + 0.3, ..n.pos.clone() })
+}
+
+/// `beside <prefab>`: admin teleport 1 m past the nearest one, outward from its parent's centre
+/// (else from our side), eyes at its height but not below ground: a child up on a deployable (a
+/// quarry's switch 9.5 m up) that walking cannot reach.
+pub async fn beside(bot: &mut Bot, short: &str) -> Result<()> {
+    let Some(n) = nearest(bot, short) else { return missing(bot, "beside", short) };
+    let from = match bot.client().ok().and_then(|c| c.cache.get(n.parent)) {
+        Some(p) if n.parent != 0 => p.pos.clone(),
+        _ => bot.view().pos,
+    };
+    let (dx, dz) = (n.pos.x - from.x, n.pos.z - from.z);
+    let l = dx.hypot(dz).max(1e-3);
+    let (x, z) = (n.pos.x + dx / l, n.pos.z + dz / l);
+    let y = (n.pos.y - EYES).max(bot.sh.ground(x, z).map_or(f32::MIN, |g| g + 0.05));
+    bot.teleport_exact(x, y, z).await?;
+    bot.face(&n.pos)
 }
 
 /// `place <itemid> <prefab> [ahead]`: Planner DoPlace of the item's deployable on the ground

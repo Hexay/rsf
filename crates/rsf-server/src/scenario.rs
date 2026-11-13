@@ -147,12 +147,7 @@ fn create(world: &mut World, tag: &str, path: &str, pos: crate::math::Vec3, eule
         world.resource_mut::<Scenario>().tags.insert(tag.to_owned(), e);
         return Some(e);
     }
-    let e = crate::entity::spawn::create_prefab(world, prefab, pos, euler, crate::math::Vec3::new(1.0, 1.0, 1.0))?;
-    crate::building::unplanned::before_server_init(world, e);
-    crate::lifecycle::server_init(world, e);
-    crate::spawn_group::npc_server_init(world, e);
-    crate::entity::network::send_network_update_immediate(world, e);
-    crate::children::spawn_for(world, e);
+    let e = crate::entity::spawn::create_entity(world, prefab, pos, euler)?;
     world.resource_mut::<Scenario>().tags.insert(tag.to_owned(), e);
     Some(e)
 }
@@ -264,11 +259,7 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
             crate::entity::kill::kill(world, e);
             true
         }
-        // only its grid registration (the sprinkler's splash targets)
-        "OnDeployed" => {
-            crate::io::splash_targets::register(world, e);
-            true
-        }
+        "OnDeployed" | "CollectWater" => crate::io::scenario_call(world, e, method),
         "SetFuse" => match args.first().and_then(|s| s.parse::<f32>().ok()) {
             Some(fuse) => {
                 crate::weapons::explosive::set_fuse(world, e, fuse);

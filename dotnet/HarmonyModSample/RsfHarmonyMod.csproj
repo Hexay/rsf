@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A HarmonyMods/*.dll for tests/plugins/world.rs: built against the stand-in as a real mod is against the game. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>RsfHarmonyMod</AssemblyName>
+    <StandinDir Condition="'$(StandinDir)' == ''">$(MSBuildThisFileDirectory)../../out/standin/26139947</StandinDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp"><HintPath>$(StandinDir)/Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+    <PackageReference Include="Lib.Harmony" Version="2.4.2" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+</Project>

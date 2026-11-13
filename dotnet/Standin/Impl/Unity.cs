@@ -66,6 +66,13 @@ namespace UnityEngine
         }
     }
 
+    /// The server's `RustDedicated_Data`, next to Oxide's root (`+rsf.plugins`) as in a vanilla install.
+    public partial class Application
+    {
+        public static string dataPath =>
+            System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Environment.GetEnvironmentVariable("RSF_OXIDE_DIR")?.TrimEnd('/')) ?? ".", "RustDedicated_Data");
+    }
+
     public static partial class StringExtensions
     {
         /// "(x, y, z)" or "x,y,z" → Vector3; Vector3.zero when unparsable, as vanilla.
@@ -98,6 +105,31 @@ public partial class BasePlayer
         return null;
     }
 
-    // TODO: player flags from the server (sleeping, admin, …) once the proxy mirrors them.
-    public bool HasPlayerFlag(PlayerFlags f) => f == PlayerFlags.Sleeping ? !rsfConnected : f == PlayerFlags.IsAdmin && IsAdmin;
+    /// `playerFlags` mirror the server's (Entities.Refresh); a player without an entity yet sleeps until connected.
+    public bool HasPlayerFlag(PlayerFlags f) =>
+        (playerFlags & f) == f || f == PlayerFlags.Sleeping && !rsfConnected || f == PlayerFlags.IsAdmin && IsAdmin;
+
+    // Flag changes reach the server through write-back (RsfHost/WriteBack.cs).
+    public void SetPlayerFlag(PlayerFlags f, bool b) => playerFlags = b ? playerFlags | f : playerFlags & ~f;
+
+    public void Command(string strCommand) => SendConsoleCommand(strCommand);
+
+    // Modifiers (teas) are not mirrored: their Max_Health share is 0.
+    public override float MaxHealth() => maxHealthOverride > 0f ? maxHealthOverride : _maxHealth;
+    public void Command(string strCommand, object arg0) => SendConsoleCommand(strCommand, arg0);
+    public void Command(string strCommand, object arg0, object arg1) => SendConsoleCommand(strCommand, arg0, arg1);
+    public void Command(string strCommand, object arg0, object arg1, object arg2) => SendConsoleCommand(strCommand, arg0, arg1, arg2);
+    public void Command(string strCommand, object arg0, object arg1, object arg2, object arg3) => SendConsoleCommand(strCommand, arg0, arg1, arg2, arg3);
+    public void Command(string strCommand, params object[] arguments) => SendConsoleCommand(strCommand, arguments);
+}
+
+public partial class BaseNetworkable
+{
+    // Write-back already sends a changed position, flags and health after the managed call.
+    public void SendNetworkUpdate(BasePlayer.NetworkQueue queue = (BasePlayer.NetworkQueue)0) { }
+}
+
+public partial class BaseEntity
+{
+    public void SetFlagLocal(Flags f, bool b, bool recursive = false) => flags = b ? flags | f : flags & ~f;
 }
