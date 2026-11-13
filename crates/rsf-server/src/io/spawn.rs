@@ -143,7 +143,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     if let Kind::AutoTurret(t) = &mut node.kind {
         super::turret::load(world, e, t);
     }
-    if let Kind::FlowRestrictor { has_item } = &mut node.kind {
+    if let Kind::FlowRestrictor { has_item, .. } = &mut node.kind {
         *has_item = super::fuse::server_init(world, e);
     }
     // WheelSwitch.Load (SlidingProgressDoor.Load reads nothing back)

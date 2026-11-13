@@ -69,7 +69,7 @@ pub fn desired_power(io: &mut Io, id: u64, input: i32) -> i32 {
         if !io.n(id).inputs[input as usize].main_power_slot {
             return 0;
         }
-        let num = io.n(id).kind.consumption();
+        let num = io.n(id).consumption();
         if is_flickering(io, id) {
             return num;
         }
@@ -86,7 +86,7 @@ pub fn calculate_current_energy(io: &mut Io, id: u64, amount: i32, slot: i32) ->
 pub fn get_current_energy(io: &mut Io, id: u64) -> i32 {
     traced(io, "IOEntity.GetCurrentEnergy", Some(id), Vec::new, |io| {
         let n = io.n(id);
-        clamp(n.current_energy - n.kind.consumption(), 0, n.current_energy)
+        clamp(n.current_energy - n.consumption(), 0, n.current_energy)
     })
 }
 
@@ -113,7 +113,7 @@ pub fn update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
 /// port: IOEntity.GetHasPower
 pub fn get_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) -> bool {
     traced(io, "IOEntity.GetHasPower", Some(id), || vec![("inputAmount", int(amount)), ("inputSlot", int(slot))], |io| {
-        amount >= io.n(id).kind.consumption() && amount > 0
+        amount >= io.n(id).consumption() && amount > 0
     })
 }
 

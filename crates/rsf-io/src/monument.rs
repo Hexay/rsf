@@ -171,7 +171,7 @@ pub fn restrictor_get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32
 pub fn restrictor_io_state_changed(io: &mut Io, id: u64, amount: i32, slot: i32) {
     traced(io, "ItemBasedFlowRestrictor.IOStateChanged", Some(id), || vec![("inputAmount", int(amount)), ("inputSlot", int(slot))], |io| {
         base::io_state_changed(io, id, amount, slot);
-        let item = matches!(io.n(id).kind, Kind::FlowRestrictor { has_item: true });
+        let item = matches!(io.n(id).kind, Kind::FlowRestrictor { has_item: true, .. });
         io.flags_scope(id, Some(Send::Update), |io| {
             let n = io.m(id);
             let powered = n.has(RESERVED8);
@@ -187,7 +187,7 @@ pub fn restrictor_io_state_changed(io: &mut Io, id: u64, amount: i32, slot: i32)
 /// host's inventory now answers it (`PassthroughItemId` is the host's).
 pub fn restrictor_on_item_added_or_removed(io: &mut Io, id: u64, has: bool) {
     traced(io, "ItemBasedFlowRestrictor.OnItemAddedOrRemoved", Some(id), Vec::new, |io| {
-        if let Kind::FlowRestrictor { has_item } = &mut io.m(id).kind {
+        if let Kind::FlowRestrictor { has_item, .. } = &mut io.m(id).kind {
             *has_item = has;
         }
         io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(RESERVED1, has));

@@ -47,6 +47,16 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   `sphereEntity.radius` (the door saves it, never loads it). Electric power on a wheel's slot 1
   reaches `IOInput` only through a kinetic chain (vanilla: a powered switch does not crank it).
   Vectors: `data/vectors/io-kinetic` (scenario `io-kinetic.txt`, also the fluid network).
+- Water-treatment GearBox (`ItemRestrictedWheelSwitch`, rsf-io `gearbox.rs`; a
+  `Kind::FlowRestrictor` with `gear`): BeginRotate/CancelRotate RPCs and the rotator check share
+  the WheelSwitch's host code; RotateProgress pushes `powerOutput × 0.1` into its outputs' `IOInput`
+  (own ioType) until `maxPowerOutputThreshold`, `DecayMaxPowerOutput` 10 s after a stop;
+  ConsumptionAmount is `ceil(powerOutput)` only while Reserved10. `TickDestroyPassthroughItem`
+  (1 s repeat) uses up the gears on the 30th turning tick: the graph does the
+  `OnItemAddedOrRemoved` (stack of one), the host the `UseItem` (`io/fuse.rs`). Sync vars
+  rotateProgress / outputtedPower are network-only (`GearBox::synced`; host send not wired),
+  PassthroughItemId is the only auto-saved one. Vectors `data/vectors/io-gearbox` (scenario
+  `io-gearbox.txt`, vanilla `out/vectors/io-gearbox`).
 - Fluid network (rsf-io `liquid*.rs`, `fluid.rs`, `catcher.rs`, `pump.rs`, `sprinkler.rs`):
   LiquidContainer / WaterCatcher / WaterPump are `Kind::Liquid` nodes holding their one-slot
   inventory (`Liquid::item`; liquids stack to the container's `maxStackSize`; `Item.Remove` is

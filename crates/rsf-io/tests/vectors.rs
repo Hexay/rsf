@@ -28,7 +28,7 @@ fn vectors() {
     let dirs = match std::env::var_os("RSF_IO_VECTORS") {
         // one directory only (a scratch copy of a few .jsonl files while iterating)
         Some(d) => vec![d.into()],
-        None => vec![root.clone(), root.join("io-queues"), root.join("io-logic"), root.join("io-devices"), root.join("io-kinetic"), root.join("io-climate"), root.join("io-biofuel"), root.join("io-powergrid")],
+        None => vec![root.clone(), root.join("io-queues"), root.join("io-logic"), root.join("io-devices"), root.join("io-kinetic"), root.join("io-climate"), root.join("io-biofuel"), root.join("io-powergrid"), root.join("io-gearbox")],
     };
     for dir in dirs {
         if !dir.is_dir() {
