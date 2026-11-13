@@ -23,11 +23,11 @@ console = false
 "window.sav" = "f2caf700fbb1978f56c964972cf5f3451c9d4162d246b8f5d7c7823188c26552"
 
 [expect]
-max_differ = 92
+max_differ = 91
 max_unmapped = 19
 max_kicked = 0
 max_unequal_probes = 27
-max_state_diffs = 142
+max_state_diffs = 140
 absent = [
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -47,6 +47,7 @@ absent = [
     "ConsoleCommand missing spawn 50cal.left.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing destroy 50cal.left.entity @ -: -",
     "rpc moveitem missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "rpc server_setenginestatus missing update @ jackhammer.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy jackhammer.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -108,7 +109,6 @@ causes = [
     "rpc server_reloadstart missing rpc client_playnote @ ballistagun.static.entity: InstrumentTool.Server_PlayNote: IsActiveItem",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_requesttrees extra rpc updateditemcontainer @ tree_manager: -",
-    "rpc server_setenginestatus missing update @ jackhammer.entity: -",
     "rpc server_setentitycolour missing update @ spraycan.weapon: SprayCan.Server_SetEntityColour: IsActiveItem",
     "rpc server_stopnote missing destroy mobilephone.weapon @ trumpet.weapon: InstrumentTool.Server_StopNote: IsActiveItem",
     "rpc server_switchammoto missing rpc updateditemcontainer @ ballistagun.static.entity: -",

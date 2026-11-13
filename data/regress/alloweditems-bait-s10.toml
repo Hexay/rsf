@@ -24,11 +24,11 @@ console = false
 "window.sav" = "62d470d5944d650569b1580cb598c57003684f9f1df82a7c7dba94d402206b50"
 
 [expect]
-max_differ = 60
+max_differ = 58
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 159
+max_state_diffs = 158
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: -",
     "ConsoleCommand missing destroy food_pie_generic.entity @ -: -",
@@ -67,6 +67,11 @@ absent = [
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: GrowableEntity.RPC_EatFruit: no stage resources (growth not modelled)",
     "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ blue_berry.entity: -",
+    "rpc moveitem missing rpc signalfromserver @ -: -",
+    "rpc pumpwater missing rpc signalfromserver @ waterpistol.entity: -",
+    "rpc startfiring missing rpc updateditemcontainer @ waterpistol.entity: -",
+    "rpc stopfiring missing update @ waterpistol.entity: -",
+    "rpc sv_requestfile missing update @ waterpistol.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy hammer.entity @ -: -",
@@ -92,6 +97,7 @@ causes = [
     "ConsoleCommand missing rpc updateloot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn dartboard.mountable @ -: -",
     "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc clentitythrow extra update @ jackhammer.entity: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
     "rpc doimmediatedemolish missing rpc clientongamestarted @ io.table.deployed: -",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc itemcmd extra position generic_world @ -: -",
@@ -100,9 +106,8 @@ causes = [
     "rpc itemcmd missing spawn pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra rpc signalfromserverex @ -: -",
+    "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem missing destroy player @ -: PartyBalloon.LockBalloon: CanUpdateSign",
-    "rpc moveitem missing rpc signalfromserver @ -: -",
-    "rpc pumpwater missing rpc signalfromserver @ waterpistol.entity: -",
     "rpc reload missing spawn 2module_camper @ lr300.entity: AntiHack ReloadHack: Request skipped (lr#.entity)",
     "rpc rpc_changefilters missing update @ industrialconveyor.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_openfuel missing update @ magnetcrane.entity: -",
@@ -122,10 +127,8 @@ causes = [
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_requestuptodatefilters extra destroy stag @ industrialconveyor.deployed: -",
     "rpc server_updateradioip extra destroy woodbox_deployed @ boomboxportable.weapon: -",
-    "rpc startfiring missing rpc updateditemcontainer @ waterpistol.entity: -",
-    "rpc stopfiring missing update @ waterpistol.entity: -",
+    "rpc sv_requestfile extra rpc updateditemcontainer @ waterpistol.entity: -",
     "rpc sv_requestfile missing rpc updateitem @ detonator.entity: -",
     "rpc sv_requestfile missing update @ magnetcrane.entity: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
-    "rpc sv_requestfile missing update @ waterpistol.entity: -",
 ]
 accepted = ["holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: state≠ 165>164"]
