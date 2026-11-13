@@ -238,6 +238,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut rsf_proto::gener
     spawned::save(world, e, info, msg);
     horse_inventory::save(world, e, info, msg);
     ballista::save(world, e, msg);
+    mlrs::save::save(world, e, msg);
     vine::save(world, e, msg);
     engine::storage::save(world, e, msg);
 }

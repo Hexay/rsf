@@ -44,6 +44,8 @@ pub fn update_storage_state(world: &mut World, e: Entity, m: &mut Mlrs) {
     let module = aiming_module(world, e).is_some();
     flags::set(world, e, HAS_MODULE, module);
     m.ammo = rocket_count(world, e);
+    let id = |world: &mut World, field: &str| storage(world, e, field).and_then(|s| world.get::<crate::entity::Networkable>(s)).map_or(0, |n| n.id.0);
+    m.storage_ids = (id(world, "rocketStoragePrefab"), id(world, "dashboardStoragePrefab"));
 }
 
 /// port: MLRS.Fire — usable, rockets, not firing nor realigning and mounted: `Reserved6`, the

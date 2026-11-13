@@ -4,6 +4,7 @@
 
 pub mod aim;
 pub mod fire;
+pub mod save;
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3};
@@ -60,6 +61,8 @@ pub struct Mlrs {
     /// `timeSinceBroken` as the invoke clock's time it read 0.
     pub broken_at: f32,
     pub last_sent: (Vec3, Vec3),
+    /// The rocket and dashboard storages' net ids (`*StorageInstance.uid`).
+    pub storage_ids: (u64, u64),
 }
 
 fn node(info: &crate::truth::PrefabInfo, name: &str) -> Option<(Vec3, Quat)> {
@@ -103,7 +106,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     };
     let h_local = node(&info, "hRotator").map_or(Quat::IDENTITY, |n| n.1);
     let v_local = node(&info, "vRotator").map_or(Quat::IDENTITY, |n| n.1);
-    let m = Mlrs {
+    let mut m = Mlrs {
         def,
         user_target: Vec3::ZERO,
         true_target: Vec3::ZERO,
@@ -121,7 +124,9 @@ pub fn server_init(world: &mut World, e: Entity) {
         owner: None,
         broken_at: 0.0,
         last_sent: (Vec3::ZERO, Vec3::ZERO),
+        storage_ids: (0, 0),
     };
+    save::load(world, e, &mut m);
     world.entity_mut(e).insert(m);
 }
 
@@ -179,10 +184,11 @@ fn vehicle_fixed_update(world: &mut World, e: Entity, now: f32) {
         realign(world, e, &mut m);
     }
     let changed = !u::eq_v(m.user_target, m.last_sent.0) || !u::eq_v(m.true_hit, m.last_sent.1) || m.ammo != ammo_before;
-    world.entity_mut(e).insert(m);
     if changed {
+        m.last_sent = (m.user_target, m.true_hit);
         world.entity_mut(e).insert(crate::entity::NetworkDirty);
     }
+    world.entity_mut(e).insert(m);
 }
 
 fn realign(world: &World, e: Entity, m: &mut Mlrs) {

@@ -22,10 +22,18 @@ fn is_balloon(world: &World, e: Entity) -> bool {
 }
 
 /// port: HotAirBalloon.ServerInit's `InvokeRandomized(UpdateIsGrounded, 0, 3, 0.2)` for a fresh
-/// balloon (a loaded one's: lockstep's start table).
+/// balloon (a loaded one's: lockstep's start table). A loaded balloon starts grounded in its cell
+/// until its first test: a window's save is a live snapshot, and the colliders it rests on load
+/// after it.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if is_balloon(world, e) && world.get::<crate::entity::saved::Restored>(e).is_none() {
+    if !is_balloon(world, e) {
+        return;
+    }
+    if world.get::<crate::entity::saved::Restored>(e).is_some() {
+        world.entity_mut(e).insert(Grounded(true));
+    } else {
+        world.entity_mut(e).insert(Grounded(false));
         invoke_randomized(world, e, UPDATE, 0.0, 3.0, 0.2);
     }
 }
@@ -52,7 +60,8 @@ pub fn update_is_grounded(world: &mut World, e: Entity) {
 /// body's).
 #[crate::probe::hit]
 pub fn on_flags_changed(world: &mut World, e: Entity, new: i32) {
-    if is_balloon(world, e) {
+    // from ServerInit on: a loading record's restored flags must not switch its group
+    if is_balloon(world, e) && world.get::<Grounded>(e).is_some() {
         check_global(world, e, new);
     }
 }

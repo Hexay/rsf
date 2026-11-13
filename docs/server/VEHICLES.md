@@ -435,7 +435,9 @@ HotAirBalloon (`rsf-vehicle` `balloon.rs`, server `engine/boat.rs`): `EngineSwit
 `UpdateIsGrounded` (`balloon_ground.rs`; 3 ± 0.2 s, a fresh balloon's invoke, a loaded one's
 from the start table): an overlap sphere (1.25, mask 1218511105) at `BalloonNodes.groundSample`,
 then `CheckGlobal` (also on every flag change): global broadcast while `On`, `Reserved1`,
-`Reserved2` or airborne (`regroup::enable_global_broadcast`). Not world-checked. Not ported:
+`Reserved2` or airborne (`regroup::enable_global_broadcast`). A loaded balloon starts grounded in
+its cell until its first test (at load, the colliders it rests on aren't in yet; a global start
+would send far viewers an `EntityDestroy` vanilla never sent). Not world-checked. Not ported:
 equipment (`HotAirBalloonEquipment`/armor, `RPC_ReqEquipItem`), `PostServerLoad`.
 Gaps: Bike bunnyhop, `ToggleAutoHover`. Waterlogging uses truth components.json's
 `Waterlogged` point (tools/truth `VehicleDump`), else the vehicle's origin. Installed in the shared
@@ -504,6 +506,10 @@ entities.json (`truth::mlrs_fields`) and components.json `MLRSNodes` (`hRotator`
   - `EndFiring`: the aiming module loses 1 condition and, broken with max ≤ 5, is removed at the
     heartbeat; then `Broken`.
   - `AdminFixUp`.
+  - `Save`/`Load` (`mlrs/save.rs`). `lastSent*` is taken when ours marks the entity dirty.
+    Gotcha: every load restores the launcher settled on its target (as in a window's live save).
+    A boot's `Load` re-aims at `TrueHitPos` instead; doing that in a replay makes the first step
+    realign and send an update vanilla never sent.
 - **Not ported:** `RPC_SetTargetHitPos` and the other client RPCs, the rocket owner's
   kill credit, and the module item's `repairable` test.
 - **World check:** data/scenarios/mlrs.txt (`task mlrs:world`; dumps add
