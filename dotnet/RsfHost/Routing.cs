@@ -142,7 +142,11 @@ static unsafe class Routing
                 call.Other = (args[2] as BaseNetworkable)?.net?.ID.Value ?? 0;
                 call.I[1] = (bool)args[3]! ? 1 : 0;
                 break;
-            case Sites.EndLooting or Sites.LootClear or Sites.EnsureDismounted:
+            case Sites.EndLooting or Sites.LootClear or Sites.EnsureDismounted or Sites.Die or Sites.StartCooking or Sites.StopCooking:
+                break;
+            case Sites.DismountPlayer:
+                call.Other = (args[0] as BaseNetworkable)?.net?.ID.Value ?? 0;
+                if (call.Other == 0) return 0;
                 break;
             default:
                 return 0;

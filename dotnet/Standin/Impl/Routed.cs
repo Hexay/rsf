@@ -21,6 +21,10 @@ namespace Rsf.Standin
         public const string EndLooting = "BasePlayer.EndLooting()";
         public const string LootClear = "PlayerLoot.Clear()";
         public const string EnsureDismounted = "BasePlayer.EnsureDismounted()";
+        public const string Die = "BasePlayer.Die(HitInfo)";
+        public const string DismountPlayer = "BaseMountable.DismountPlayer(BasePlayer,Boolean)";
+        public const string StartCooking = "BaseOven.StartCooking()";
+        public const string StopCooking = "BaseOven.StopCooking()";
     }
 }
 

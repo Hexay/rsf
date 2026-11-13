@@ -238,7 +238,7 @@ impl FleeNav for Live<'_> {
         self.b.aiming
     }
     fn roam_around_home_point(&mut self) -> bool {
-        // TODO: ScarecrowNPC.RoamAroundHomePoint (NpcDump does not write it; false on scarecrow.prefab)
-        false
+        let prefab = self.w.get::<crate::entity::Networkable>(self.e).map(|n| n.prefab_id);
+        prefab.and_then(|p| self.w.resource::<crate::truth::Prefabs>().get(p)).is_some_and(|i| i.fields.npc.roam_around_home_point)
     }
 }

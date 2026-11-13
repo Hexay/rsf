@@ -158,7 +158,11 @@ pub(super) fn original(world: &mut World, site: Site, call: &Route) -> f64 {
         | Site::BaseCombatEntityHurt
         | Site::BasePlayerEndLooting
         | Site::PlayerLootClear
-        | Site::BasePlayerEnsureDismounted => super::calls::original(world, site, e, call),
+        | Site::BasePlayerEnsureDismounted
+        | Site::BasePlayerDie
+        | Site::BaseMountableDismountPlayer
+        | Site::BaseOvenStartCooking
+        | Site::BaseOvenStopCooking => super::calls::original(world, site, e, call),
     }
     0.0
 }

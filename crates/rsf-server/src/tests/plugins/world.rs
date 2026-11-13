@@ -140,9 +140,14 @@ pub(super) fn harmony_mod(h: &mut Harness) {
 
 pub(super) fn outbound(h: &mut Harness) {
     assert_eq!(run(h, "rsf.http send").as_deref(), Some(""), "nothing completes synchronously");
-    for _ in 0..10 {
+    // Oxide's completion comes through its web request thread: a few frames, more under load.
+    let mut got = String::new();
+    for _ in 0..100 {
         h.advance(Duration::from_millis(50));
+        got = run(h, "rsf.http").unwrap_or_default();
+        if got.contains("oxide 0 0;") {
+            break;
+        }
     }
-    let got = run(h, "rsf.http").unwrap_or_default();
     assert!(got.contains("oxide 0 0;") && got.contains("unity ConnectionError 0;"), "both fail locally: {got}");
 }
