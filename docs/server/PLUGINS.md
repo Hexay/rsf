@@ -289,9 +289,8 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
   into `out/modscan/src/oxide-top200`), then `task modscan:load PLUGINS=out/modscan/src/oxide-top200`.
   Loading one plugin at a time fails plugins that depend on another (ImageLibrary, ZoneManager,
   Clans), and a first-run "configuration file is corrupt" notice counts as degraded.
-  Last top-200 run (fix-plugins9, ABI 9): 155 load, ok 146; open stand-in gaps: `WWWForm`
-  (AdminLogger), `Physics.defaultPhysicsScene` (BuildingWorkbench), `NavMesh.SamplePosition`
-  (GrTeleport), EnvSync (ClearNight).
+  Last top-200 run (fix-plugins10, ABI 10): 156 load, ok 149; no degraded plugin is a stand-in
+  gap (open gaps by corpus rank: `research/plugins-handover.md`).
 - Some plugins also fail against vanilla 26139947, because they were written for older builds:
   - `SetFlag` on entities;
   - `Pool.FreeList`;

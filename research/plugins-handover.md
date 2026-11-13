@@ -7,7 +7,10 @@ How it works: `docs/server/PLUGINS.md`; hook sites: `docs/server/PLUGINS-HOOKS.m
 
 ## State
 
-- Top-200 load (`out/plugins10/load200`): LOAD200.
+- Top-200 load (`out/plugins10/load200`, ABI 10): 156/200 load, ok 149, degraded 7 (fix-plugins9:
+  155 / ok 146). Degraded = first-run config notices, missing dependencies, BuildingSkins (needs
+  ImageLibrary, which doesn't compile on 26139947). The 10 failures are missing dependencies,
+  the Discord extension, or an API key; the 34 compile failures are plugins for other builds.
 - One plugin: `RSF_PLUGIN_LOAD_KEEP=1 target/debug/plugin-load --one <file.cs> --host <dir>`;
   the kept root's `logs/` has stack traces and `Puts` output (delete it afterwards).
 - Wider corpus: `task modscan PLUGINS=out/modscan/src/oxide-top500 MODSCANOUT=out/plugins10/modscan500`
