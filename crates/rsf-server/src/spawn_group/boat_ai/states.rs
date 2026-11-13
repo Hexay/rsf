@@ -69,6 +69,7 @@ pub fn switch(world: &mut World, boat: Entity, b: &mut Brain, to: State) {
 }
 
 /// port: BoatAI.ExitState
+#[crate::probe::hit]
 pub fn exit_state(b: &mut Brain) {
     if b.states.current.take() == Some(State::Wander) {
         b.states.wander.macro_target = Vec3::ZERO;
@@ -175,7 +176,8 @@ fn wander_update(world: &mut World, boat: Entity, b: &mut Brain, delta: f32) {
 fn pull(b: &mut Brain, wander: Vec3, mut to: Vec3, start: f32) {
     to.y = 0.0;
     if unity::magnitude(to) > start {
-        let dir = lerp_v(wander, unity::normalized_v(to), 0.75);
+        // Vector3.Lerp
+        let dir = wander + (unity::normalized_v(to) - wander) * 0.75;
         b.ctx.interest(dir, 0.5, 0);
     }
 }
@@ -288,13 +290,8 @@ fn orbit_update(world: &mut World, boat: Entity, b: &mut Brain) {
 }
 
 /// port: OrbitState.GetPointOnCircle (radius 80)
+#[crate::probe::hit]
 fn point_on_circle(centre: Vec3, a: f32) -> Vec3 {
     let (c, s) = (f64::from(a).cos() as f32, f64::from(a).sin() as f32);
     centre + v3(c * 80.0, 0.0, s * 80.0)
-}
-
-/// `Vector3.Lerp`
-fn lerp_v(a: Vec3, b: Vec3, t: f32) -> Vec3 {
-    let t = t.clamp(0.0, 1.0);
-    a + (b - a) * t
 }

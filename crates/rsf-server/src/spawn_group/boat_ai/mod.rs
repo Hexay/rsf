@@ -103,6 +103,7 @@ pub fn with_brain(world: &mut World, boat: Entity, f: impl FnOnce(&mut World, &m
 
 /// port: BoatAI.StartEngine — a boat without our engine still takes EngineToggle's forced
 /// HasFuel draw.
+#[crate::probe::hit]
 fn start_engine(world: &mut World, boat: Entity) {
     if !crate::vehicle::engine::boat_ai_start_engine(world, boat) {
         crate::rand::range(world, "EntityFuelSystem.HasFuel", 1.0, 2.0);

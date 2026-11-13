@@ -23,6 +23,7 @@ fn co(world: &mut World) -> Mut<'_, Coordination> {
 }
 
 /// port: BoatAICoordination.GetNextGroupId
+#[crate::probe::hit]
 pub fn next_group(world: &mut World) -> i32 {
     let mut c = co(world);
     c.next_group += 1;
@@ -30,6 +31,7 @@ pub fn next_group(world: &mut World) -> i32 {
 }
 
 /// port: BoatAICoordination.Register
+#[crate::probe::hit]
 pub fn register(world: &mut World, boat: Entity) {
     let mut c = co(world);
     if !c.active.contains(&boat) {
@@ -38,6 +40,7 @@ pub fn register(world: &mut World, boat: Entity) {
 }
 
 /// port: BoatAICoordination.Unregister
+#[crate::probe::hit]
 pub fn unregister(world: &mut World, boat: Entity) {
     let mut c = co(world);
     c.active.retain(|&b| b != boat);
@@ -45,6 +48,7 @@ pub fn unregister(world: &mut World, boat: Entity) {
 }
 
 /// port: BoatAICoordination.AddToGroup (OnGroupChanged sets the group on the brain)
+#[crate::probe::hit]
 pub fn add_to_group(world: &mut World, boat: Entity, b: &mut Brain, group: i32) {
     let mut c = co(world);
     let g = c.groups.entry(group).or_default();
@@ -55,6 +59,7 @@ pub fn add_to_group(world: &mut World, boat: Entity, b: &mut Brain, group: i32) 
 }
 
 /// port: BoatAICoordination.RemoveFromGroup
+#[crate::probe::hit]
 pub fn remove_from_group(world: &mut World, boat: Entity, b: &mut Brain) {
     let mut c = co(world);
     if let Some(g) = c.groups.get_mut(&b.group).filter(|g| g.contains(&boat)) {
@@ -68,12 +73,14 @@ pub fn group_members(world: &mut World, group: i32) -> Vec<Entity> {
 }
 
 /// port: BoatAICoordination.GetClaimEntity — the seat of a mounted player.
+#[crate::probe::hit]
 fn claim_entity(world: &World, ply: Entity) -> Option<Entity> {
     world.get_entity(ply).ok()?;
     Some(world.get::<crate::vehicle::mount::Mounted>(ply).map_or(ply, |m| m.seat))
 }
 
 /// port: BoatAICoordination.TryClaimTarget
+#[crate::probe::hit]
 pub fn try_claim(world: &mut World, boat: Entity, ply: Entity) -> bool {
     let Some(k) = claim_entity(world, ply) else { return false };
     let mut c = co(world);
@@ -106,6 +113,7 @@ pub fn release_claim(world: &mut World, boat: Entity, ply: Entity) {
 }
 
 /// port: BoatAICoordination.IsTargetClaimedByAnotherGroup
+#[crate::probe::hit]
 pub fn claimed_by_other_group(world: &mut World, b: &Brain, ply: Entity) -> bool {
     let Some(k) = claim_entity(world, ply) else { return false };
     let Some(owner) = co(world).claims.iter().find(|&&(e, _)| e == k).map(|&(_, o)| o) else { return false };

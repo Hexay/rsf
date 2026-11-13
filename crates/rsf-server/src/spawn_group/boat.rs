@@ -181,6 +181,7 @@ pub fn setup_internal(world: &mut World, ai: Entity) {
 }
 
 /// port: ScientistBoatOilrigManager.AIDestroyed — the manager forgets the boat.
+#[crate::probe::hit]
 pub fn ai_destroyed(world: &mut World, boat: Entity) {
     crate::entity::net_cached::with_query::<&mut super::puzzle::ResetObjects, (), _>(world, |q, w| {
         for mut objects in q.iter_mut(w) {

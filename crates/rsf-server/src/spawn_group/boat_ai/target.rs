@@ -80,11 +80,13 @@ pub fn player_valid(world: &World, ply: Entity) -> bool {
 }
 
 /// port: BoatAI.IsPlayerInRange
+#[crate::probe::hit]
 fn in_range(world: &World, boat: Entity, ply: Entity, range: f32) -> bool {
     unity::sqr_magnitude(pose(world, ply).0 - pose(world, boat).0) <= range * range
 }
 
 /// port: BoatAI.HasLineOfSightToPlayer
+#[crate::probe::hit]
 fn line_of_sight(world: &World, boat: Entity, ply: Entity) -> bool {
     let eyes = crate::entity::bounds::eyes_position(world, ply);
     let Some(ph) = world.get_resource::<crate::physics::Physics>() else { return true };
