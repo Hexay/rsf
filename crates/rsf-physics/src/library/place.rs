@@ -62,13 +62,23 @@ pub(super) fn transform(part: &Part, root: &Trs) -> (Vec3, Quat, Vec3) {
     (p, q, lossy_scale(levels.iter().map(|l| (l.rotation, l.scale)), q))
 }
 
+/// How a part's actor got its pose (capsules differ, PHYSICS.md § Sphere sweeps, capsules).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Form {
+    /// Created where it stands.
+    Static,
+    /// The root carries a Rigidbody (`body_pose`).
+    Body,
+    /// Re-posed by a caller after its transform moved (gun nodes).
+    Moved,
+}
+
 /// `part` placed under `root`; `primitive` overrides a primitive's scale (default: the product of
 /// the chain's scales; a capsule's: the engine lossyScale). Capsules sit on PhysX's pose (PHYSICS.md
-/// § Sphere sweeps). `body`: the root carries a Rigidbody (`body_pose`). `None` for a mesh index
-/// outside `meshes`.
-pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive: Option<Vec3>, body: bool) -> Option<Geom> {
+/// § Sphere sweeps). `None` for a mesh index outside `meshes`.
+pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive: Option<Vec3>, form: Form) -> Option<Geom> {
     let (levels, p, engine_q) = pose(&part.chain, root);
-    let (p, q) = if body && !part.chain.is_empty() { body_pose(part, root) } else { (p, engine_q) };
+    let (p, q) = if form == Form::Body && !part.chain.is_empty() { body_pose(part, root) } else { (p, engine_q) };
     // Primitives keep the product of scales: the engine value made 7 regress entries' probes worse.
     let lossy = primitive.unwrap_or_else(|| levels.iter().fold(Vec3::ONE, |s, l| s.mul_elem(l.scale)));
     let offset = |center: Vec3| p + q.rotate(center.mul_elem(lossy));
@@ -99,7 +109,9 @@ pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive:
             };
             let r = radius * across;
             let half = height * along * 0.5 - r;
-            let seg = if body {
+            // Moved: the guns' re-posed tubes tie and match vanilla's anchor snap only in this form
+            // (regress estvel-tickdt); no live readout of a moved collider yet.
+            let seg = if form != Form::Static {
                 let turn = match direction {
                     0 => None,
                     1 => Some(quat(0.0, 0.0, h, h)),

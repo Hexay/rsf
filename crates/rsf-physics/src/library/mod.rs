@@ -256,7 +256,7 @@ impl ColliderLibrary {
                 }
                 _ => part,
             };
-            if let Some(geom) = place::place(&self.meshes, part, &root, None, body) {
+            if let Some(geom) = place::place(&self.meshes, part, &root, None, if body { place::Form::Body } else { place::Form::Static }) {
                 out.push(Collider {
                     geom,
                     layer: part.layer,
@@ -272,7 +272,7 @@ impl ColliderLibrary {
     /// One part under `root` (a caller that poses the part's chain itself); `primitive` overrides
     /// a primitive's scale. `None` for a mesh index outside the library.
     pub fn place_part(&self, part: &Part, root: &Trs, primitive: Option<Vec3>) -> Option<crate::shape::Geom> {
-        place::place(&self.meshes, part, root, primitive, false)
+        place::place(&self.meshes, part, root, primitive, place::Form::Moved)
     }
 
     /// `Transform.lossyScale` of one part under `root`.
