@@ -145,6 +145,7 @@ fn deploy_slot(
     if let Some(fx) = place_effect {
         crate::combat::effects::run_at(world, fx, at, rsf_physics::Vec3::UP, 0);
     }
+    crate::plugins::spawn_hooks::item_deployed(world, held, parent, lock);
     use_item_amount(world, player, held, uid, item.amount);
 }
 

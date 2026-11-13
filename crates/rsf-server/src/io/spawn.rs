@@ -221,7 +221,7 @@ pub fn server_init(world: &mut World, e: Entity) {
             super::turret::add_nearby_turrets(world, id);
         }
     }
-    super::grid::on_spawned(world, id);
+    super::grid_queue::on_spawned(world, e);
 }
 
 /// port: IOEntity.PostServerLoad → Init, for every loaded node in net id order.
@@ -265,6 +265,7 @@ pub fn post_server_load(world: &mut World) {
     });
     super::biofuel::post_server_load(world);
     super::grid::post_server_load(world);
+    super::grid_queue::post_server_load(world);
 }
 
 /// port: IOEntity.DoServerDestroy → Shutdown; the node leaves the graph (its invokes and the

@@ -298,13 +298,10 @@ r 0.05–5; probes 0 and 1 are the strafe check's casts; `rsf-physics compare` r
   fills it with `modifySamples(…, shrinkBounds = false)`, so the bounds keep 0. The clip's
   `tnear > 10` shift (and its rounding) follows from them. Samples, tess bits (all set),
   heightScale `1000/32766` and pose (−500)³ equal ours; no holes.
-- **Shrunk distance (open).** PhysX hands each shape the distance an earlier blocking hit shrank,
-  and the heightfield sweep's result depends on it. The 5 misses (1–3 cm; 14, 794, 2506, 3146,
-  3678) are exact when the terrain goes after the statics (layer-16 statics under the terrain
-  were visited first), but that order breaks the heli main check from dump 37 (h2's pushback,
-  1947 → 1898 of 2660): vanilla's order is the pruner's tree order, which ours does not model.
-  `World::cast` keeps terrain first. Suspect: the AABB pruner's main tree before its bucket of
-  recently added objects.
+- **Shrunk distance.** PhysX hands each shape the distance an earlier blocking hit shrank, and
+  the heightfield sweep's result depends on it: the visit order is the static pruner's tree order
+  (§ Pruner order). With vanilla's tree all 3,510 terrain hits are exact (14, 794, 2506, 3146,
+  3678 were 1–3 cm off with terrain-first).
 - **`new Ray` twice.** `compare` now normalises like `PhysicsOracle` (ray, then the query).
 
 Native oracle: `rsf-physics terrain-sweep-check --oracle out/unity-native/physx_oracle --samples
@@ -340,6 +337,28 @@ line, `sweepCapsule_BoxGeom` = 0x203a660 from the capsule sweep table at reloc 0
 20,000 random boxes and sweeps (¼ axis-aligned, ¼ straight down), 13,093 hits, 0 differences in
 hit/miss, distance, point or normal. The oracle's distance-0 initial overlaps are skipped
 (Unity's starting-inside rule drops them).
+
+### Pruner order (`world/pruner/`, 2026-11-13)
+
+Unity's statics go in PhysX-Custom's `BVHPruner` (type 3, a box2d v3 tree; research/physx-pruner.md);
+casts walk it before the dynamic pruner. Ours does not rebuild the tree: tools/truth `PxPruner.cs`
+(`RSF_PRUNER_OUT`) dumps vanilla's live one (nodes with their f32 boxes, leaf → Collider), and
+`PhysicsWorld::set_static_tree` matches leaves to our statics by kind, layer and box centre (m2:
+8,770 of 12,457 leaves; entity-owned and trigger leaves are skipped, our unmatched statics are
+walked after the tree). `World::cast` then visits terrain and statics in `BVHPruner::sweep` /
+`raycast` order (`walk.rs`: stack DFS, nearer child centre along the ray first, popped nodes
+re-tested against the shrunk distance), then the dynamics. Without a dump the terrain goes first.
+- Data: `pruner.<size>.<seed>.txt` beside the collider library (`physics::tree_path`), from
+  `task physics:pruner` (vanilla booted on the m2 save, as the event checks are). A file from
+  another world (under half its leaves match) is dropped. Only m2 has one; bigmap keeps
+  terrain-first. Entities inserted later (spawns) are not replayed into the tree.
+- Native oracle: `rsf-physics pruner-check --oracle <physx_oracle> --pruner <dump>` runs
+  UnityPlayer.so's own `sweep` (0x1f91e00) / `raycast` (0x1f92450) on a fake pruner over the dumped
+  nodes (`ts`/`tr` lines) with a callback that shrinks the distance on a third of the leaves:
+  100,000 queries on each of two dumps, 0 differences in visit order or final distance.
+- hf probes (out/events17/hf, fresh answers and tree from one boot): terrain 100 % exact; one
+  `other` probe (3034, a box hit 1 ulp off: its reach comes from a mesh visited first) moves the
+  other way. `probe --cast … --pruner <dump>` prints each narrow-phase visit with its reach.
 
 ## Dropped bodies (2026-11-04, build 26139947, botfarm hunt-3)
 

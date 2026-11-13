@@ -79,6 +79,10 @@ pub(super) fn server_use(h: &mut Live, damage_scale: f32) {
             };
             crate::guns::attack::calculate_damage(&ammo.projectile, &mut info, Modifier::of(&fields), 1.0);
             info.damage_types.scale_all(scale);
+            if tracing::enabled!(target: "rsf_server::npc", tracing::Level::DEBUG) {
+                let (f, to) = (h.w.resource::<crate::sim::SimTime>().frame, h.w.get::<Networkable>(x).map_or(0, |n| n.id.0));
+                tracing::debug!(target: "rsf_server::npc", "npc hit f{f} {} -> {to} {:?} dmg {}", h.uid, hit.point, info.damage_types.total());
+            }
             crate::npc::shots::process_hit(h.w, x, &ammo, info, true);
             if h.w.get_entity(x).is_err() || crate::clocks::sentry::scan::blocks_projectiles(h.w, Some(x)) {
                 break;

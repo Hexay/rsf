@@ -101,6 +101,7 @@ pub fn finish(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         }));
     }
     crate::loot::refresh::save(world, e, info, msg);
+    crate::io::grid::save(world, e, info, msg);
     crate::notify::contacts_save::save(world, info, msg);
     crate::livestock::save_pose::save(world, e, msg);
     crate::livestock::familiarity::save(world, e, msg);

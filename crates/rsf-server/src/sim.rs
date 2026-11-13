@@ -238,6 +238,9 @@ impl Sim {
         // pinned ones vanilla had before the window) drew long before, so it rolls its own.
         world.insert_resource(draws);
         global::create_if_missing(&mut world);
+        if content.save.is_none() {
+            crate::io::grid_spawn::create_for_fresh_world(&mut world);
+        }
         trees::init_tree_grid(&mut world);
         add_schedules(&mut world);
         crate::base::install(&mut world);

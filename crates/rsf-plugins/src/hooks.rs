@@ -90,6 +90,10 @@ hooks! {
     OnItemCraft,
     OnItemCraftFinished,
     CanCraft,
+    OnItemDeployed,
+    OnGrowableGather,
+    OnPlayerRespawn,
+    OnStructureRepair,
 }
 
 const WORDS: usize = 4;

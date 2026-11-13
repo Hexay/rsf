@@ -190,3 +190,15 @@ pub async fn rpc(bot: &mut Bot, short: &str, method: &str, id: u32) -> Result<()
     approach(bot, &n).await?;
     bot.rpc_named((ty, name, id), n.id, Vec::new(), Value::Null, 1000).await.map(drop)
 }
+
+/// `swing <itemid> <prefab> [n]`: wields the item and swings it `n` times (default 1) at the
+/// nearest `prefab` (a hammer's repair, a rock's damage).
+pub async fn swing(bot: &mut Bot, itemid: i32, short: &str, n: u32) -> Result<()> {
+    let Some(t) = nearest(bot, short) else { return missing(bot, "swing", short) };
+    let Some(h) = bot.wield(itemid, 1).await? else { return missing(bot, "swing", "the item") };
+    approach(bot, &t).await?;
+    for _ in 0..n.max(1) {
+        super::templates::swing_at(bot, h.entity, &t).await?;
+    }
+    Ok(())
+}

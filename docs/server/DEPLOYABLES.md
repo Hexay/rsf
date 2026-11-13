@@ -122,22 +122,33 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   runs UpdateProcessingProgress (`loot/container_io.rs`). Calories/organic class come from
   items.json (`rsf_io::biofuel::food`). Vectors `data/vectors/io-biofuel` (scenario
   `data/scenarios/io-biofuel.txt`); world check 2026-11-13: both generators' sync vars, flags,
-  item amounts and fuel equal vanilla's det-end.sav. Open: the half-cooked waste item's
-  `cookTimeLeft` (1.125 vs 1.34375: the last ProcessFood's elapsed), item uids, given food's
-  spoil timer (`clocks/spoil.rs` follows vanilla's recorded jobs only).
+  item amounts and fuel equal vanilla's det-end.sav; re-run 2026-11-13 on a capture with
+  `RSF_DET_INVOKES` (`out/vectors/io-biofuel-w`: the ProcessFood jitter draws need det-invokes.txt
+  to be keyed) also equal in `cookTimeLeft`. Open: item uids, given food's spoil timer
+  (`clocks/spoil.rs` follows vanilla's recorded jobs only; see research/io-handover.md).
 - Powergrid: the restored `powergrid_manager` entity (`io/grid.rs`): fuse boxes (PowergridFuseBox
   `LootInventory`s; a rescan when the container count changes) and their heavy fuses in insertion
   order (the save's `fuseItemIds` first), ServerTick (stage = `rsf_io::powergrid` over truth
   `powergridstages.json`; `CurrentStage` sync var, `On`, `ClientRPC_OnPowergridStageChanged` to
-  the boxes), the stage-change queue at the next frame (every ported grid entity at once: Generator
-  with a required stage, PowergridIOAccessPoint; by distance to the power plant), a spawned grid
-  entity told the stage at once, `conv.powergrid` and the powerline energy each frame, fuse decay
-  (`io/grid_decay.rs`). Lockstep runs the ticks from the restored invoke list
-  (`invoke_actions`), else every frame / second. Convars read from `ConsoleVars` (`powergrid.*`).
-  Vectors (arithmetic): `vector::powergrid`, probes `data/vector-probes/io-powergrid.toml`, scenario
+  the boxes), `Save`'s `fuseItemIds`. The stage-change queue (`io/grid_queue.rs`) runs in the
+  next frame after `IOEntity.ProcessQueue`, every grid entity at once by distance to the power
+  plant: Generator and WaterCatcher with a required stage (a conditional catcher's `Reserved3`),
+  PowergridIOAccessPoint, Recycler (`CurrentReceivedPowergridStage` sync var, `Reserved11` from
+  truth powergridstages.json's `recyclers`: red needs 4; also at PostServerLoad),
+  RentableShopVendingMachine (`Reserved12`). A spawned IO grid entity is told the stage at once
+  (live-deployed recyclers are not hooked). `conv.powergrid` and the powerline energy each frame;
+  fuse decay (`io/grid_decay.rs`): a burnt-out fuse drops at the box's front (`Item.Drop`).
+  Lockstep: the decay tick from the start invoke list (`determinism::start` TABLE), ServerTick
+  every frame by `io::grid`. A fresh world (no save) creates the manager and spawns
+  `powergrid_powerline_io.static` at truth powerlinespawns.json's poses when it is that world's
+  (`io/grid_spawn.rs`). Convars from `ConsoleVars` (`powergrid.*`). Vectors (arithmetic):
+  `vector::powergrid`, probes `data/vector-probes/io-powergrid.toml`, scenario
   `data/scenarios/io-powergrid.txt` (the tap's `rsf.give` reaches a fuse box's private inventory).
-  Not ported: a broken fuse's `Item.Drop`, WaterCatcher/Recycler/RentableShop stage reactions,
-  powerline access point spawns on a fresh world, the work queue's per-frame budget.
+  World check 2026-11-13 (`out/vectors/io-powergrid-w`, `io-powergrid2`): box, fuses' conditions,
+  burnt fuse drop, manager sync var/flags/`fuseItemIds`, access point, light and the m2 recycler equal vanilla's
+  det-end.sav, but for the second fuse's item uid and the static access point's missing
+  `decayEntity` (ours writes it only for construction deployables). Not checked live: catchers and
+  rentable shops (the m2 world has none needing the grid).
 - DoorManipulator pairing (`door_pair.rs`): `entityRef` (saved) apart from `targetDoor`; Init →
   SetupInitialDoorConnection → FindDoor, which the host answers (`io::door::find_requested`).
 - Vectors: data/vectors (electricity), `io-queues`, `io-logic` (memory cell / counter / RAND, every

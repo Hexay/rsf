@@ -21,8 +21,16 @@ fn cast(argv: &[String], spec: &str) -> Result<(), String> {
     let f = f32::from_bits;
     let map = load_map(&required(argv, "--map")?)?;
     let library = load_library(&required(argv, "--library")?)?;
-    let (world, _) = PhysicsWorld::from_map(&map, &library)?;
-    let hit = world.spherecast(v3(f(ox), f(oy), f(oz)), v3(f(dx), f(dy), f(dz)), f(r), f(max), &QueryFilter::mask(mask as i32));
+    let (mut world, _) = PhysicsWorld::from_map(&map, &library)?;
+    crate::load_tree(argv, &mut world)?;
+    let mut dir = v3(f(dx), f(dy), f(dz));
+    if argv.iter().any(|a| a == "--ray") {
+        dir = rsf_physics::math::unity::normalized_managed(dir);
+    }
+    let (hit, visits) = world.spherecast_traced(v3(f(ox), f(oy), f(oz)), dir, f(r), f(max), &QueryFilter::mask(mask as i32));
+    for (c, reach, t) in visits {
+        println!("visit {c:?} reach {reach} ({:08x}) hit {t} ({:08x})", reach.to_bits(), t.to_bits());
+    }
     let b = |x: f32| format!("{:08x}", x.to_bits());
     match hit {
         Some(h) => println!(

@@ -35,7 +35,8 @@ namespace Rsf.Truth
 
         /// <summary>
         /// powergridstages.json: <c>PowergridStageConfig.instance.stages[*].requiredFuses</c> (stage
-        /// i + 1 needs that many fuses); world-independent.
+        /// i + 1 needs that many fuses) and <c>RecyclerConfig</c>'s per-type
+        /// <c>requiredPowergridStageToUse</c>; world-independent.
         /// </summary>
         public static void Stages(Out o)
         {
@@ -43,9 +44,42 @@ namespace Rsf.Truth
             var stages = (PowergridStageConfig.StageData[])HarmonyLib.AccessTools.Field(typeof(PowergridStageConfig), "stages").GetValue(cfg);
             var list = new List<object>();
             foreach (var s in stages) list.Add(s.requiredFuses);
+            var recyclers = new List<object>();
+            foreach (var r in RecyclerConfig.instance.recyclerTypeConfigs)
+            {
+                var d = Out.Obj();
+                d["recyclerType"] = (int)r.recyclerType;
+                d["requiredPowergridStageToUse"] = r.requiredPowergridStageToUse;
+                recyclers.Add(d);
+            }
             var tree = Out.Obj();
             tree["requiredFuses"] = list;
+            tree["recyclers"] = recyclers;
             o.Write("powergridstages.json", tree, list.Count);
+        }
+
+        /// <summary>
+        /// powerlinespawns.json: <c>PowergridManager.powerlineAccessPointSpawns</c> in list (Awake)
+        /// order with their world pose, which a fresh world's manager spawns
+        /// <c>powergrid_powerline_io.static</c> at; world-specific (seed, size recorded).
+        /// </summary>
+        public static void PowerlineSpawns(Out o)
+        {
+            var spawns = (System.Collections.IEnumerable)HarmonyLib.AccessTools.Field(typeof(PowergridManager), "powerlineAccessPointSpawns").GetValue(null);
+            var list = new List<object>();
+            foreach (PowerlinePowergridAccessPointSpawn s in spawns)
+            {
+                s.transform.GetPositionAndRotation(out var p, out var r);
+                var d = Out.Obj();
+                d["position"] = new List<object> { p.x, p.y, p.z };
+                d["rotation"] = new List<object> { r.x, r.y, r.z, r.w };
+                list.Add(d);
+            }
+            var tree = Out.Obj();
+            tree["seed"] = (long)World.Seed;
+            tree["size"] = (long)World.Size;
+            tree["spawns"] = list;
+            o.Write("powerlinespawns.json", tree, list.Count);
         }
 
         private static (float, float, float) Key(object o)
