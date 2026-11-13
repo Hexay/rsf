@@ -25,7 +25,7 @@ max_differ = 69
 max_unmapped = 3
 max_kicked = 20
 max_unequal_probes = 6
-max_state_diffs = 495
+max_state_diffs = 494
 absent = [
     "ConsoleCommand extra destroy item_drop_backpack @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "ConsoleCommand missing rpc client_horseupdate @ -: RPC #: IsActiveItem failed",

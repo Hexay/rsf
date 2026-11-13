@@ -38,6 +38,7 @@ pub mod net_cached;
 pub mod network;
 pub mod player;
 mod player_consts;
+pub mod player_grid;
 pub mod regroup;
 pub mod respawn;
 pub mod rpc;

@@ -94,6 +94,7 @@ pub struct Dirty {
     synced: u8,
     vars: [f32; 2],
     marked: bool,
+    merged: u32,
 }
 
 /// The generators the last graph call changed, their marks cleared.
@@ -102,9 +103,10 @@ pub fn take_dirty(s: &mut IoState) -> Vec<Dirty> {
     for n in s.io.nodes.values_mut() {
         let Kind::Biofuel(x) = &mut n.kind else { continue };
         let (dirty, synced, marked) = (std::mem::take(&mut x.dirty), std::mem::take(&mut x.synced), std::mem::take(&mut x.marked));
+        let merged = std::mem::take(&mut x.merged);
         let Some(&e) = s.ents.get(&n.id).filter(|_| dirty || synced != 0 || marked) else { continue };
         let items = dirty.then(|| x.items.iter().filter(|i| !i.removing).cloned().collect());
-        out.push(Dirty { e, id: n.id, items, synced, vars: [x.stir_charge, x.processed_fuel], marked });
+        out.push(Dirty { e, id: n.id, items, synced, vars: [x.stir_charge, x.processed_fuel], marked, merged });
     }
     out
 }
@@ -115,6 +117,9 @@ pub fn write_back(world: &mut World, dirty: Vec<Dirty>) {
     for d in dirty {
         if world.get_entity(d.e).is_err() {
             continue;
+        }
+        for _ in 0..d.merged {
+            world.resource_mut::<crate::entity::NetIds>().take();
         }
         if let Some(items) = d.items {
             write_items(world, d.e, d.id, items);

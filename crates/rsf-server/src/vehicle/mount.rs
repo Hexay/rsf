@@ -265,6 +265,7 @@ pub(super) fn move_position(world: &mut World, player: Entity, to: Vec3) {
     try_schedule_group_update(&mut ent, now);
     tick_history::record(world, player);
     colliders::move_colliders(world, player);
+    crate::entity::player_grid::move_player(world, player);
 }
 
 /// port: BaseMountable.UpdateMountFlags + BaseVehicle.UpdateMountFlags — the seat's `Busy`; the

@@ -163,6 +163,7 @@ fn move_position(world: &mut World, e: Entity, to: PVec3, now: f32) {
     }
     super::tick_history::record(world, e);
     super::colliders::move_colliders(world, e);
+    super::player_grid::move_player(world, e);
     super::network::send_network_update_position(world, e);
     super::network::try_schedule_group_update(&mut world.entity_mut(e), now);
 }

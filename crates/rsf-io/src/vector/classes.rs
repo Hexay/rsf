@@ -72,7 +72,10 @@ pub fn read(kind: &mut Kind, ty: &str, v: &Map<String, Value>) -> Result<(), Str
             p.small_burst = b(v, "smallBurst").unwrap_or(p.small_burst);
         }
         Kind::DummySwitch { duration } => *duration = f(v, "duration").unwrap_or(*duration),
-        Kind::FlowRestrictor { has_item } => {
+        Kind::FlowRestrictor { has_item, gear } => {
+            if let Some(g) = gear {
+                super::kinetic::gear_read(g, v);
+            }
             // HasPassthroughItem: a valid item in slot 0 (PassthroughItemId) not worn out
             let id = i(v, "__sync_PassthroughItemId").unwrap_or(0);
             let loss = f(v, "passthroughItemConditionLossPerSec").unwrap_or(0.0);
@@ -185,6 +188,7 @@ pub fn write(kind: &Kind, m: &mut Map<String, Value>) {
         k @ (Kind::ProgressDoor(_) | Kind::WheelSwitch(_)) => super::kinetic::write(k, m),
         k @ (Kind::Liquid(_) | Kind::Sprinkler(_)) => super::fluid::write(k, m),
         Kind::Biofuel(x) => super::biofuel::write(x, m),
+        Kind::FlowRestrictor { gear: Some(g), .. } => super::kinetic::gear_write(g, m),
         Kind::Plain { .. }
         | Kind::Light { .. }
         | Kind::Switch

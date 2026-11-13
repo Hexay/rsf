@@ -62,7 +62,7 @@ pub fn received_voice(world: &mut World, player: Entity, data: Vec<u8>) {
 #[crate::probe::hit]
 fn connections_within(world: &mut World, pos: crate::math::Vec3, range: f32) -> Vec<ConnId> {
     let mut out = Vec::new();
-    for e in crate::events::heli::targets::players_in_grid(world, pos.into(), range) {
+    for e in crate::entity::player_grid::players_in_grid(world, pos.into(), range) {
         let (Some(p), Some(tf)) = (world.get::<Player>(e), world.get::<Transform>(e)) else { continue };
         let (dx, dy, dz) = (tf.position.x - pos.x, tf.position.y - pos.y, tf.position.z - pos.z);
         if dx * dx + dy * dy + dz * dz > range * range {
