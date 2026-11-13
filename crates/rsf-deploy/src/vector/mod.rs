@@ -1,6 +1,7 @@
 //! The rsf-vectors `Port` for this crate: each family's module claims the fns it ports.
 
 mod bag;
+mod cctv;
 mod doors;
 mod item_info;
 mod mailbox;
@@ -36,6 +37,7 @@ impl Port for DeployPort {
             .or_else(|| traps::run(v, probed))
             .or_else(|| mailbox::run(v, probed))
             .or_else(|| quarry::run(v, probed))
+            .or_else(|| cctv::run(v, probed))
     }
 
     fn ignored(&self, _ty: &str, field: &str) -> bool {

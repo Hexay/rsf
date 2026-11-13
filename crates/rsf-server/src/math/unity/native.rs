@@ -55,6 +55,17 @@ pub fn angle_axis(degrees: f32, axis: Vec3) -> Quat {
     quat(s * axis.x, s * axis.y, s * axis.z, half.cos())
 }
 
+/// port: Quaternion.FromToRotation (`FromToQuaternionSafe`): identity for a direction shorter than
+/// 1e-5; also `Transform.up`'s setter (`FromToRotation(Vector3.up, value)`).
+#[crate::probe::hit]
+pub fn from_to_rotation_q(from: Vec3, to: Vec3) -> Quat {
+    let (fm, tm) = (magnitude(from), magnitude(to));
+    if fm < EPSILON || tm < EPSILON {
+        return Quat::IDENTITY;
+    }
+    matrix_to_quaternion(&from_to_rotation(div(from, fm), div(to, tm)))
+}
+
 /// `LookRotationToMatrix`: `None` when `forward` or `up × forward` is shorter than 1e-5, or the
 /// rebuilt `y` is not unit within 1e-6.
 fn look_rotation_matrix(forward: Vec3, up: Vec3) -> Option<[Vec3; 3]> {

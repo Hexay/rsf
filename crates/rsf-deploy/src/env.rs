@@ -7,6 +7,16 @@ pub trait Env {
     /// `BasePlayer.CanBuild()` of the player with net id `player` (privilege, blocking volumes).
     fn can_build(&mut self, player: u64) -> bool;
 
+    /// `BasePlayer.IsBuildingAuthed()` (authorized on the cupboard covering the player).
+    fn is_building_authed(&mut self, _player: u64) -> bool {
+        false
+    }
+
+    /// `RemoteControlEntity.IDInUse`: an installed controllable holds `id`.
+    fn id_in_use(&mut self, _id: &str) -> bool {
+        false
+    }
+
     fn trace(&mut self) -> Option<&mut Trace> {
         None
     }
