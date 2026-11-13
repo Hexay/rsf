@@ -55,8 +55,17 @@ fn deteriorate_fuse(world: &mut World, e: Entity, uid: u64, dt: f32, scale: f32,
         inv.0.dirty = true;
     }
     if broke {
-        // TODO: Item.Drop at the box's front (0.5 m out, 2 m/s forward); the fuse stays in its slot
-        tracing::warn!("powergrid: fuse {uid} broke; its drop is not ported");
+        drop_fuse(world, e, uid);
         ctx::rpc_group(world, e, "Client_FuseExpended", Args::new().i32(position));
     }
+}
+
+/// `item.Drop(position + forward × 0.5, GetInheritedDropVelocity() + forward × 2)`: a box has no
+/// moving parent, so the inherited part is zero.
+fn drop_fuse(world: &mut World, e: Entity, uid: u64) {
+    let tf = world.get::<crate::entity::Transform>(e).copied().unwrap_or_default();
+    let fwd = crate::building::geom::rot(crate::building::geom::euler(tf.rotation.into()), rsf_physics::v3(0.0, 0.0, 1.0));
+    let Some(item) = world.get_mut::<LootInventory>(e).and_then(|mut i| i.0.remove(uid)) else { return };
+    let pos = rsf_physics::Vec3::from(tf.position) + fwd * 0.5;
+    crate::entity::world_item::drop_moving(world, item, pos.into(), fwd * 2.0);
 }

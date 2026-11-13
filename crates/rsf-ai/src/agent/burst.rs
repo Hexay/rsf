@@ -49,7 +49,7 @@ pub fn rotate(q: Quat, p: V3) -> V3 {
     ]
 }
 
-/// `RustNavMeshAgent.PathFollowingSpeed` (no Unity braking: `letUnityMoveAgentIfPossible` off).
+/// `RustNavMeshAgent.PathFollowingSpeed`.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Speed {
     pub current: f32,
@@ -59,6 +59,8 @@ pub struct Speed {
     pub emergency: f32,
     pub walk: f32,
     pub brake_floor: f32,
+    pub slow_down_radius: f32,
+    pub unity_braking: bool,
     pub remaining: f32,
     pub stopping: f32,
     pub auto_braking: bool,
@@ -74,7 +76,15 @@ impl Speed {
     /// port: Rust.Ai.Gen2.RustNavMeshAgent+PathFollowingSpeed.Advance
     pub fn advance(&self, dt: f32) -> f32 {
         let c = self.current;
-        if self.auto_braking && self.remaining - self.stopping < braking_distance(c, self.deceleration) {
+        let mut braking = self.auto_braking;
+        if self.unity_braking {
+            let r = self.remaining;
+            if braking && r < self.slow_down_radius && r * self.desired < self.slow_down_radius * c {
+                return 0f32.max(c - dt * c * c / (2.0 * r.max(0.001)));
+            }
+            braking = false;
+        }
+        if braking && self.remaining - self.stopping < braking_distance(c, self.deceleration) {
             return self.brake_floor.max(c - self.deceleration * dt);
         }
         if c > self.desired {

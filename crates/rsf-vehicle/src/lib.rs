@@ -26,6 +26,7 @@ pub mod player_boat;
 pub mod module_engine;
 pub mod ride;
 pub mod rng;
+pub mod shore;
 pub mod sub;
 pub mod terrain;
 pub mod train;

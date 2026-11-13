@@ -47,8 +47,13 @@ impl Live<'_> {
     pub(super) fn sees(&self, id: u64) -> bool {
         let Some(t) = self.ent(id) else { return false };
         if crate::npc::is_scarecrow(self.w, self.e) {
-            let from = bounds::center_point(self.w, self.e);
-            return crate::entity::guards::visible_from(self.w, t, from, bounds::center_point(self.w, t), f32::INFINITY);
+            let (from, to) = (bounds::center_point(self.w, self.e), bounds::center_point(self.w, t));
+            let seen = crate::entity::guards::visible_from(self.w, t, from, to, f32::INFINITY);
+            if tracing::enabled!(target: "rsf_server::npc", tracing::Level::TRACE) {
+                let f = self.w.resource::<crate::sim::SimTime>().frame;
+                tracing::trace!(target: "rsf_server::npc", "npc sees f{f} {} -> {id} {from:?} {to:?} {seen}", self.uid);
+            }
+            return seen;
         }
         !self.is_player_like(t) || self.player_visible(self.uid, id, [0.0; 3])
     }

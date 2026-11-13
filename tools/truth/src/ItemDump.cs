@@ -48,6 +48,19 @@ namespace Rsf.Truth
             }
             var tree = Out.Obj();
             tree["blueprints"] = list;
+            // ItemDefinition.Blueprint also holds non-craftable ones (components: repair, recycle).
+            tree["itemBlueprints"] = ItemManager.itemList
+                .Select(i => i.Blueprint)
+                .Where(b => b != null && !b.userCraftable && b.targetItem != null)
+                .OrderBy(b => b.targetItem.itemid)
+                .Select(b =>
+                {
+                    var d = ser.Fields(b);
+                    d["$item"] = b.targetItem.shortname;
+                    d["$itemid"] = b.targetItem.itemid;
+                    return (object)d;
+                })
+                .ToList();
             tree["defaultBlueprints"] = ItemManager.defaultBlueprints?.OrderBy(i => i).ToList();
             o.Write("blueprints.json", tree, list.Count);
         }

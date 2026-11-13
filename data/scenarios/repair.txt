@@ -1,0 +1,58 @@
+# Repair scenario (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame after start> <command>`.
+# Small map (out/m2-26139947), gather spot. BaseCombatEntity.DoRepair on: wb wooden box, lb large
+# box (its 50 hp step), fd stone foundation (BuildingBlock: CostToBuild at fraction 1), ad tier 2
+# workbench and at auto turret (components stripped to their first ingredient), sd high external
+# stone wall, wk workbench (scrap). Doors need a doorway: rsf.spawn does not keep one. pl holds plenty, p2 a few (partial ratio), p3 nothing (failed resources).
+# Cooldown: wb and fd hurt at frame 160; fd retried at exactly 30 s (960 frames at 1/32 s) and
+# one frame later, wb after 33 s. Damage by SetHealth (no lastAttackedTime) unless hurt.
+32 rsf.spawn wb assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab -50 -60
+32 rsf.spawn lb "assets/prefabs/deployable/large wood storage/box.wooden.large.prefab" -47 -60
+32 rsf.spawn fd "assets/prefabs/building core/foundation/foundation.prefab" -42 -60
+32 rsf.spawn ad "assets/prefabs/deployable/tier 2 workbench/workbench2.deployed.prefab" -37 -60
+32 rsf.spawn sd assets/prefabs/building/wall.external.high.stone/wall.external.high.stone.prefab -32 -60
+32 rsf.spawn at assets/prefabs/npc/autoturret/autoturret_deployed.prefab -50 -55
+32 rsf.spawn wk "assets/prefabs/deployable/tier 1 workbench/workbench1.deployed.prefab" -46 -55
+32 rsf.spawn pl assets/prefabs/player/player.prefab -46 -62
+32 rsf.spawn p2 assets/prefabs/player/player.prefab -44 -62
+32 rsf.spawn p3 assets/prefabs/player/player.prefab -42 -62
+40 rsf.call fd SetGrade Stone
+40 rsf.call fd SetHealthToMax
+48 rsf.give pl wood 5000
+48 rsf.give pl stones 5000
+48 rsf.give pl metal.fragments 5000
+48 rsf.give pl metal.refined 500
+48 rsf.give pl scrap 500
+48 rsf.give p2 wood 3
+48 rsf.give p2 metal.refined 1
+64 rsf.call wb SetHealth 37.5
+64 rsf.call lb SetHealth 1
+64 rsf.call fd SetHealth 123.4
+64 rsf.call ad SetHealth 17
+64 rsf.call sd SetHealth 200
+64 rsf.call at SetHealth 100
+64 rsf.call wk SetHealth 33.3
+80 rsf.call wb DoRepair pl
+80 rsf.call lb DoRepair pl
+80 rsf.call fd DoRepair pl
+80 rsf.call ad DoRepair pl
+80 rsf.call sd DoRepair p3
+80 rsf.call at DoRepair pl
+80 rsf.call wk DoRepair pl
+96 rsf.call wb DoRepair pl
+96 rsf.call lb DoRepair p2
+96 rsf.call sd DoRepair p2
+96 rsf.call ad DoRepair pl
+112 rsf.call lb DoRepair pl
+112 rsf.call sd DoRepair pl
+112 rsf.call at DoRepair pl
+128 rsf.call lb DoRepair pl
+128 rsf.call fd SetHealth 500.25
+144 rsf.call fd DoRepair pl
+160 rsf.call wb Hurt 20 Generic
+160 rsf.call fd Hurt 50 Generic
+176 rsf.call wb DoRepair pl
+176 rsf.call fd DoRepair pl
+1120 rsf.call fd DoRepair pl
+1121 rsf.call fd DoRepair pl
+1220 rsf.call wb DoRepair pl
+1236 rsf.call wb DoRepair pl

@@ -1,0 +1,67 @@
+# Diagnostics for research/npc-handover.md § fix-npc11: scarecrow sight (sd vs p5), the NPC shots
+# on a crawling player (pl), dweller roam entries. Capture: as npcw1 (docs/server/NPCS.md § Live
+# brains) plus PROBES=data/vector-probes/npc-sight.toml.
+
+[[probe]]
+fn = "ScarecrowNPC.CanSeeTarget"
+args = ["entity"]
+ret = true
+clock = true
+state = ["transform.position", "CenterPoint()"]
+cap = 3000
+
+[[probe]]
+fn = "BaseNavigator.SetDestination"
+ret = true
+clock = true
+state = ["transform.position"]
+cap = 3000
+
+[[probe]]
+fn = "BaseProjectile.ServerUse"
+clock = true
+rng = true
+state = ["GetOwnerPlayer().eyes.position", "GetOwnerPlayer().eyes.rotation", "GetOwnerPlayer().eyes.bodyRotation",
+  "GetOwnerPlayer().transform.position", "primaryMagazine.contents"]
+cap = 3000
+
+[[probe]]
+fn = "AimConeUtil.GetModifiedAimConeDirection"
+ret = true
+clock = true
+cap = 3000
+
+[[probe]]
+fn = "BaseEntity.IsVisible"
+ret = true
+clock = true
+state = ["transform.position", "CenterPoint()"]
+cap = 3000
+
+[[probe]]
+fn = "BasePlayer.RefreshColliderSize"
+args = ["forced"]
+clock = true
+state = ["transform.position", "playerFlags", "playerCollider.center", "playerCollider.radius",
+  "playerCollider.height", "nextColliderRefreshTime"]
+cap = 3000
+
+[[probe]]
+fn = "BasePlayer.Hurt"
+clock = true
+state = ["transform.position", "_health", "playerFlags", "playerCollider.center", "playerCollider.radius",
+  "playerCollider.height"]
+cap = 3000
+
+[[probe]]
+fn = "ScientistBrain+RoamState.StateEnter"
+args = ["entity"]
+clock = true
+state = ["transform.position"]
+cap = 3000
+
+[[probe]]
+fn = "BasePathFinder.GetBestRoamPoint"
+ret = true
+clock = true
+cap = 3000

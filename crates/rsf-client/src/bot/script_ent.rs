@@ -192,13 +192,19 @@ pub async fn rpc(bot: &mut Bot, short: &str, method: &str, id: u32) -> Result<()
 }
 
 /// `swing <itemid> <prefab> [n]`: wields the item and swings it `n` times (default 1) at the
-/// nearest `prefab` (a hammer's repair, a rock's damage).
+/// nearest `prefab` (a hammer's repair, a rock's damage), [`SWING_GAP`] apart.
 pub async fn swing(bot: &mut Bot, itemid: i32, short: &str, n: u32) -> Result<()> {
     let Some(t) = nearest(bot, short) else { return missing(bot, "swing", short) };
     let Some(h) = bot.wield(itemid, 1).await? else { return missing(bot, "swing", "the item") };
     approach(bot, &t).await?;
-    for _ in 0..n.max(1) {
+    for i in 0..n.max(1) {
+        if i > 0 {
+            bot.idle(SWING_GAP).await?;
+        }
         super::templates::swing_at(bot, h.entity, &t).await?;
     }
     Ok(())
 }
+
+/// Past the slowest melee repeatDelay (CooldownHack rejects a swing early), after the RPC's settle.
+const SWING_GAP: u64 = 1000;

@@ -75,6 +75,8 @@ pub struct Zone {
     pub extents: V3,
     pub rotation: [f32; 4],
     pub virtual_: bool,
+    /// A dungeon base's merged `AIZ` (`ShouldSleepAI`, with SetupAI's `WakeTrigger`): see sleep.rs.
+    pub dungeon_wake: bool,
     pub move_points: Vec<MovePoint>,
     pub cover_points: Vec<CoverPoint>,
     pub paths: Vec<MovePath>,
@@ -140,6 +142,7 @@ fn zone(z: &Value) -> Zone {
         extents: v3(b.and_then(|b| b.get("extents"))),
         rotation: quat(b.and_then(|b| b.get("rotation"))),
         virtual_: z.get("virtual").is_some_and(flag),
+        dungeon_wake: z.get("shouldSleepAI").is_some_and(flag) && z.get("$path").and_then(Value::as_str).is_some_and(|p| p.ends_with("/AIZ")),
         move_points: list("movePoints").map(move_point).collect(),
         cover_points: cover_points(list("coverPoints")),
         paths: list("paths")

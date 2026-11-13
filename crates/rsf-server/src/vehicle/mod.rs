@@ -4,6 +4,7 @@
 //! status: docs/server/VEHICLES.md.
 
 pub mod ballista;
+pub mod balloon_ground;
 pub mod boat_load;
 pub mod car_damage;
 pub mod climb;
@@ -20,6 +21,7 @@ pub mod hurt;
 mod hurt_contents;
 pub mod keycode;
 pub mod loot;
+pub mod mlrs;
 pub mod modular_car;
 pub mod modular_load;
 pub mod mount;
@@ -28,6 +30,7 @@ pub mod npc_mount;
 pub mod pins;
 pub mod push;
 mod seats;
+pub mod shore_drift;
 pub mod siege;
 pub mod siege_tower;
 pub mod snowmobile;
@@ -139,6 +142,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     engine::rockets::server_init(world, e);
     let Some(info) = world.resource::<Prefabs>().get(net.prefab_id) else { return };
     let rowboat = info.is("MotorRowboat");
+    let fresh_boat = info.is("BaseBoat") && world.get::<crate::entity::saved::Restored>(e).is_none();
     if info.is("BaseVehicle") {
         let kind = Kind::of(info);
         let now = world.resource::<SimTime>().seconds();
@@ -151,11 +155,16 @@ pub fn server_init(world: &mut World, e: Entity) {
             engine::horse::server_init(world, e);
         }
     }
+    if fresh_boat {
+        shore_drift::server_init(world, e);
+    }
     if rowboat {
         // port: MotorRowboat.ServerInit's InvokeRandomized(BoatDecay, Random.Range(30, 60), …): the draw
         crate::rand::unpinned_range(world, "MotorRowboat.ServerInit", 30.0, 60.0);
     }
     ballista::server_init(world, e);
+    balloon_ground::server_init(world, e);
+    mlrs::server_init(world, e);
     vine::server_init(world, e);
     // Any rigid body, not only vehicles (hackable crates settle too).
     track::claim_fresh(world, e);
@@ -229,6 +238,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut rsf_proto::gener
     spawned::save(world, e, info, msg);
     horse_inventory::save(world, e, info, msg);
     ballista::save(world, e, msg);
+    mlrs::save::save(world, e, msg);
     vine::save(world, e, msg);
     engine::storage::save(world, e, msg);
 }
@@ -240,6 +250,7 @@ pub fn player_server_input(world: &mut World, player: Entity) {
     let Some(seat) = world.get::<Mounted>(player).map(|m| m.seat) else { return };
     ballista::player_server_input(world, player, seat);
     engine::player_server_input(world, player, seat);
+    mlrs::player_server_input(world, player, seat);
     waterwheel::player_server_input(world, player, seat);
 }
 

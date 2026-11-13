@@ -1,16 +1,16 @@
 //! PowergridManager (the point entity a save restores): heavy fuses in PowergridFuseBoxes →
-//! `CurrentStage` (auto-saved sync var) and `On`, the stage pushed to the grid's IO entities,
-//! the fuses' decay. Arithmetic: rsf_io::powergrid (docs/server/DEPLOYABLES.md § Powergrid).
+//! `CurrentStage` (auto-saved sync var) and `On`, the stage pushed to the grid's entities
+//! (`grid_queue`), the fuses' decay (`grid_decay`). Arithmetic: rsf_io::powergrid
+//! (docs/server/DEPLOYABLES.md § Powergrid).
 
 use std::ops::Range;
 
 use bevy_ecs::prelude::*;
-use rsf_io::kind::Kind;
 use rsf_io::powergrid::{self as pg, GridConvars};
 
-use super::{IoState, with_io};
+use super::IoState;
 use crate::deployable::ctx::{self, Args};
-use crate::entity::{Networkable, Transform, sync_vars};
+use crate::entity::{Networkable, sync_vars};
 use crate::loot::LootInventory;
 
 /// `StringPool.Get("assets/bundled/prefabs/system/powergrid_manager.prefab")`.
@@ -24,9 +24,9 @@ pub struct Grid {
     pub conv: GridConvars,
     /// `PowergridStageConfig.stages[*].requiredFuses` (truth powergridstages.json).
     stages: Option<Vec<i32>>,
+    /// `RecyclerConfig`: (recyclerType, requiredPowergridStageToUse).
+    recyclers: Vec<(i32, i32)>,
     manager: Option<Entity>,
-    /// Ticked here, not by lockstep's restored invoke list.
-    own_ticks: bool,
     previous_inserted: i32,
     has_ticked_once: bool,
     last_deterioration: f32,
@@ -34,10 +34,28 @@ pub struct Grid {
     boxes: Vec<(Entity, i32)>,
     /// `insertedFuses`: box, item uid.
     fuses: Vec<(Entity, u64)>,
-    /// `stageChangeWorkQueue` restarted: it runs at the next `ServerMgr.Update`.
+    /// `stageChangeWorkQueue` restarted: it runs in this frame's `ServerMgr.Update`.
     queue_running: bool,
     /// Containers seen at the last box scan.
     inventories: usize,
+}
+
+impl Grid {
+    /// The manager's `CurrentStage`, with a manager.
+    pub fn stage(&self, world: &World) -> Option<i32> {
+        self.manager.map(|m| current_stage(world, m))
+    }
+
+    /// A manager spawned after the load (`grid_spawn`): its decay clock from `now`.
+    pub fn adopt_manager(&mut self, m: Entity, now: f32) {
+        self.manager = Some(m);
+        self.last_deterioration = now;
+    }
+
+    /// `RecyclerConfig.TryGetConfigForType(ty).requiredPowergridStageToUse`, 0 without one.
+    pub fn recycler_required_stage(&self, ty: i32) -> i32 {
+        self.recyclers.iter().find(|r| r.0 == ty).map_or(0, |r| r.1)
+    }
 }
 
 fn layout(b: &[u8]) -> Option<Vec<Range<usize>>> {
@@ -69,15 +87,21 @@ fn read_convars(world: &World) -> GridConvars {
     }
 }
 
-fn load_stages(world: &World) -> Option<Vec<i32>> {
-    let dir = world.get_resource::<crate::config::ServerConfig>()?.truth.clone();
+/// truth powergridstages.json: the stages' fuse counts and the recycler types' stages.
+fn load_config(world: &World) -> (Option<Vec<i32>>, Vec<(i32, i32)>) {
+    let Some(dir) = world.get_resource::<crate::config::ServerConfig>().map(|c| c.truth.clone()) else { return (None, Vec::new()) };
     let text = std::fs::read_to_string(dir.join("powergridstages.json")).ok();
     let v: Option<serde_json::Value> = text.and_then(|t| serde_json::from_str(&t).ok());
+    let int = |x: &serde_json::Value, k: &str| x.get(k).and_then(|y| y.as_i64()).map(|y| y as i32);
     let stages = v.as_ref().and_then(|v| v.get("requiredFuses")?.as_array().map(|a| a.iter().filter_map(|x| x.as_i64().map(|x| x as i32)).collect()));
+    let recyclers = v
+        .as_ref()
+        .and_then(|v| v.get("recyclers")?.as_array().map(|a| a.iter().filter_map(|r| Some((int(r, "recyclerType")?, int(r, "requiredPowergridStageToUse")?))).collect()))
+        .unwrap_or_default();
     if stages.is_none() {
         tracing::warn!("powergrid: no powergridstages.json in the truth dir — the grid stays at stage 0");
     }
-    stages
+    (stages, recyclers)
 }
 
 /// The fuse items of a box that pass its filter, in slot order.
@@ -98,7 +122,8 @@ pub fn post_server_load(world: &mut World) {
     let mut boxes: Vec<(u64, Entity)> = q.iter(world).map(|(e, n)| (n.id.0, e)).collect();
     boxes.sort_unstable();
     boxes.retain(|&(_, e)| ctx::is(world, e, "PowergridFuseBox"));
-    let mut g = Grid { conv: read_convars(world), stages: load_stages(world), manager, ..Default::default() };
+    let (stages, recyclers) = load_config(world);
+    let mut g = Grid { conv: read_convars(world), stages, recyclers, manager, ..Default::default() };
     for &(_, e) in &boxes {
         let max = world.get::<LootInventory>(e).map_or(0, |c| c.0.capacity);
         g.boxes.push((e, max));
@@ -111,8 +136,7 @@ pub fn post_server_load(world: &mut World) {
     let mut ordered: Vec<(Entity, u64)> = order.iter().filter_map(|&uid| g.fuses.iter().position(|f| f.1 == uid).map(|k| g.fuses.remove(k))).collect();
     ordered.append(&mut g.fuses);
     g.fuses = ordered;
-    if let Some(m) = manager {
-        g.own_ticks = !crate::entity::invoke_handler::is_invoking(world, m, SERVER_TICK);
+    if manager.is_some() {
         g.last_deterioration = crate::determinism::start::time(world);
     }
     world.insert_resource(g);
@@ -131,11 +155,11 @@ fn set_graph_state(world: &mut World) {
     }
 }
 
-/// Per frame, first in `ServerMgr.Update`: fuses players moved (OnItemAddedOrRemoved), the
-/// convars, then the stage-change work queue (every entity in one frame: vanilla's budget is
-/// wall time).
-pub fn frame(world: &mut World) {
-    let Some(mut g) = world.remove_resource::<Grid>() else { return };
+/// Per frame, first in `ServerMgr.Update`: fuses players moved (OnItemAddedOrRemoved) and the
+/// convars. Returns the stage when the stage-change work queue is to run this frame (after
+/// `IOEntity.ProcessQueue`: `grid_queue::run_stage_queue`).
+pub fn frame(world: &mut World) -> Option<i32> {
+    let mut g = world.remove_resource::<Grid>()?;
     g.conv = read_convars(world);
     let mut q = world.query::<(Entity, &Networkable, &LootInventory)>();
     let n = q.iter(world).count();
@@ -156,78 +180,10 @@ pub fn frame(world: &mut World) {
         }
     }
     let run = std::mem::take(&mut g.queue_running);
-    let stage = g.manager.map_or(0, |m| current_stage(world, m));
+    let stage = g.stage(world).unwrap_or(0);
     world.insert_resource(g);
     set_graph_state(world);
-    if run {
-        run_stage_queue(world, stage);
-    }
-}
-
-/// port: PowergridStageChangeWorkQueue.RunList — the powergrid entities by distance to the power
-/// plant (none on the small map: the origin), each told the stage.
-#[crate::probe::hit]
-fn run_stage_queue(world: &mut World, stage: i32) {
-    let plant = power_plant_position(world);
-    let mut ents: Vec<(f32, u64)> = {
-        let s = world.resource::<IoState>();
-        s.io.nodes
-            .values()
-            .filter(|n| is_grid_entity(&n.kind))
-            .filter_map(|n| {
-                let p = world.get::<Transform>(*s.ents.get(&n.id)?)?.position;
-                let d = [p.x - plant[0], p.y - plant[1], p.z - plant[2]];
-                Some((d[0] * d[0] + d[1] * d[1] + d[2] * d[2], n.id))
-            })
-            .collect()
-    };
-    ents.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
-    for (_, id) in ents {
-        with_io(world, |io| stage_changed(io, id, stage));
-    }
-}
-
-/// port: PowergridManager.GetPowerPlantPosition — the mean of the power plant monuments' map
-/// positions (their MonumentInfo sits on the prefab root), else the origin.
-#[crate::probe::hit]
-fn power_plant_position(world: &World) -> [f32; 3] {
-    let Some(info) = world.get_resource::<crate::world::WorldInfo>() else { return [0.0; 3] };
-    let id = world.resource::<crate::truth::StringPool>().get(POWER_PLANT);
-    let at: Vec<[f32; 3]> = info.prefabs.iter().filter(|p| p.id == id).map(|p| [p.position.x, p.position.y, p.position.z]).collect();
-    match at.len() {
-        0 => [0.0; 3],
-        1 => at[0],
-        n => {
-            let s = at.iter().fold([0.0f32; 3], |a, p| [a[0] + p[0], a[1] + p[1], a[2] + p[2]]);
-            [s[0] / n as f32, s[1] / n as f32, s[2] / n as f32]
-        }
-    }
-}
-
-const POWER_PLANT: &str = "assets/bundled/prefabs/autospawn/monument/large/powerplant_1.prefab";
-
-/// `IPowergridEntity.Server_ShouldConnectToPowergrid` among the ported IO kinds.
-fn is_grid_entity(k: &Kind) -> bool {
-    matches!(k, Kind::Generator(g) if g.required_powergrid_stage > 0) || matches!(k, Kind::PowergridAccess { .. })
-}
-
-fn stage_changed(io: &mut rsf_io::graph::Io, id: u64, stage: i32) {
-    match io.n(id).kind {
-        Kind::Generator(_) => rsf_io::switches::generator_powergrid_stage_changed(io, id, stage),
-        Kind::PowergridAccess { .. } => rsf_io::monument::access_stage_changed(io, id, stage),
-        _ => {}
-    }
-}
-
-/// port: PowergridManager.Server_AddPowergridEntity's live notify — a grid entity spawned while
-/// the manager runs gets the current stage at once.
-#[crate::probe::hit]
-pub fn on_spawned(world: &mut World, id: u64) {
-    let Some(m) = world.get_resource::<Grid>().and_then(|g| g.manager) else { return };
-    if world.resource::<IoState>().io.nodes.get(&id).is_some_and(|n| is_grid_entity(&n.kind)) {
-        let stage = current_stage(world, m);
-        with_io(world, |io| stage_changed(io, id, stage));
-    }
+    run.then_some(stage)
 }
 
 /// port: PowergridManager.ServerTick — a changed fuse count re-derives the stage; a new stage
@@ -268,14 +224,28 @@ pub fn server_tick(world: &mut World) {
     }
 }
 
-/// Unlocked runs: ServerTick every frame and the decay tick every second (no jitter).
+/// The ticks lockstep's invoke list doesn't hold: ServerTick every frame (always: a repeat-0
+/// invoke), the decay tick every second without jitter (unlocked runs).
 pub fn late_update(world: &mut World) {
-    let Some(g) = world.get_resource::<Grid>().filter(|g| g.own_ticks) else { return };
+    let Some(g) = world.get_resource::<Grid>() else { return };
+    let Some(m) = g.manager else { return };
     let due = crate::determinism::start::time(world) - g.last_deterioration >= 1.0;
-    server_tick(world);
-    if due {
+    let own_server_tick = !crate::entity::invoke_handler::is_invoking(world, m, SERVER_TICK);
+    let own_decay = !crate::entity::invoke_handler::is_invoking(world, m, DETERIORATION_TICK);
+    if own_server_tick {
+        server_tick(world);
+    }
+    if due && own_decay {
         super::grid_decay::deterioration_tick(world);
     }
+}
+
+/// port: PowergridManager.Save (forDisk) — `fuseItemIds` = the inserted fuses in order.
+#[crate::probe::hit]
+pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: &mut rsf_proto::generated::protobuf::Entity) {
+    let Some(g) = world.get_resource::<Grid>().filter(|g| info.for_disk && g.manager == Some(e)) else { return };
+    let ids = g.fuses.iter().map(|f| rsf_proto::generated::global::ItemId(f.1)).collect();
+    msg.powergrid_manager = Some(Box::new(rsf_proto::generated::protobuf::PowergridManager { fuse_item_ids: ids }));
 }
 
 /// The decay tick's inputs: the inserted fuses (box, uid), the last tick's time, the convars.

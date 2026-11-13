@@ -211,7 +211,7 @@ fn parse_components(list: &[Value]) -> Components {
             "TorpedoFiringPoint" => out.torpedo_point = super::vehicle_parts::pose(c),
             "TriggerHurtNotChild" => out.hurt_triggers.extend(super::vehicle_parts::hurt_trigger(c)),
             "BallistaNodes" => out.ballista = super::ballista_nodes::parse(c),
-            t if t.starts_with("AttackHeli") || t == "TurretMuzzle" => out.named_poses.extend(super::vehicle_parts::named_poses(c)),
+            t if t.starts_with("AttackHeli") || t == "TurretMuzzle" || t.ends_with("Nodes") => out.named_poses.extend(super::vehicle_parts::named_poses(c)),
             t if t.starts_with("TriggerParent") => out.parent_triggers.extend(super::parent_triggers::parse(c)),
             t if t.starts_with("Decor") => out.decor.push(c.clone()),
             _ => {}
