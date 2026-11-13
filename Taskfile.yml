@@ -211,6 +211,10 @@ tasks:
     desc: 'Events world check: the airdrop scenario on ours vs vanilla''s out/vectors/airdrop run (docs/server/EVENTS.md)'
     cmds: ['cargo test -q -j 4 -p rsf-server --profile sim event_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
+  npc:world:
+    desc: 'NPC world check: data/scenarios/npc-combat.txt with live brains vs vanilla''s out/vectors/npcw1 run (docs/server/NPCS.md § Live brains)'
+    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --lib npc_world -- --ignored --nocapture {{.CLI_ARGS}}']
+
   bradley:world:
     desc: 'Bradley world checks: data/scenarios/bradley.txt, bradley-guns.txt, bradley-road.txt on ours vs vanilla''s out/events11/12 runs (docs/server/BRADLEY.md)'
     cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --lib event_world_cases::bradley -- --ignored --nocapture {{.CLI_ARGS}}']

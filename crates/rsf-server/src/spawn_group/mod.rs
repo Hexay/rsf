@@ -203,6 +203,10 @@ pub fn run(world: &mut World, method: &str, sender: Entity) -> bool {
             chatter::idle_check(world, sender);
             true
         }
+        crate::npc::brain::TICK_MOVEMENT => {
+            crate::npc::brain::tick_movement(world, sender);
+            true
+        }
         "NPCPlayer.EquipTest" => {
             crate::npc::equip::equip_weapon(world, sender);
             true

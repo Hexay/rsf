@@ -100,6 +100,7 @@ fn run(world: &mut World, cmd: &str) -> String {
             None => format!("rsf.give: no {}/{}", a(1), a(2)),
         },
         "rsf.dumpev" => format!("rsf.dumpev {}", crate::events::dump::dump(world)),
+        "rsf.dumpnpc" => format!("rsf.dumpnpc {}", crate::npc::brain::dump::dump(world)),
         "rsf.tag" => tag(world, a(1), a(2)),
         "rsf.hit" => crate::combat::hit::scenario_hit(world, find(world, a(1)), find(world, a(2)), num(3), a(4), a(5)),
         "rsf.end" => {
