@@ -96,32 +96,38 @@ impl PathHost for Live<'_> {
         self.pos_of(id)
     }
     /// port: BaseNavigator.GetNearestNavmeshPosition
+    #[crate::probe::hit]
     fn nearest_navmesh_position(&mut self, target: V3, max_range: f32) -> Option<V3> {
         let (a, nav) = (self.b.agent.as_mut()?, self.nav?);
         a.sample(nav, target, max_range)
     }
     /// port: BaseNavigator.IsPositionABiomeRequirement
+    #[crate::probe::hit]
     fn is_position_a_biome_requirement(&mut self, p: V3) -> bool {
         let m = self.b.class.path.biome_requirement;
         m == 0 || self.biome_has(p, m)
     }
     /// port: BaseNavigator.IsAcceptableWaterDepth
     /// `GetOverallWaterDepth(waves, no volumes)` = max(0, water level − terrain height).
+    #[crate::probe::hit]
     fn is_acceptable_water_depth(&mut self, p: V3) -> bool {
         let ground = self.w.get_resource::<crate::world::WorldInfo>().map_or(0.0, |w| w.height.height(p[0], p[2]));
         let level = self.layers_at(p, |l, _, _| l.water_level(p[0], p[2])).unwrap_or(f32::MIN);
         (level - ground).max(0.0) <= self.b.class.path.max_water_depth
     }
     /// port: BaseNavigator.IsPositionPreventTopology
+    #[crate::probe::hit]
     fn is_position_prevent_topology(&mut self, p: V3) -> bool {
         self.topology_has(p, self.b.class.path.topology_prevent)
     }
     /// port: BaseNavigator.IsPositionABiomePreference
+    #[crate::probe::hit]
     fn is_position_a_biome_preference(&mut self, p: V3) -> bool {
         let c = self.b.class.path;
         !c.use_biome_preference || self.biome_has(p, c.biome_preference)
     }
     /// port: BaseNavigator.IsPositionATopologyPreference
+    #[crate::probe::hit]
     fn is_position_a_topology_preference(&mut self, p: V3) -> bool {
         self.topology_has(p, self.b.class.path.topology_preference)
     }

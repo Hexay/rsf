@@ -93,6 +93,7 @@ impl Live<'_> {
     }
 
     /// port: AIMovePointPath.GetPointAtIndex (the move point's handle)
+    #[crate::probe::hit]
     pub(super) fn path_point(&self, h: u64, index: i32) -> Option<u64> {
         let (zi, _, _) = split(h);
         let (_, path) = self.path_of(h)?;

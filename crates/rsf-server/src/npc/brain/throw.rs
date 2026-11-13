@@ -95,6 +95,7 @@ pub(super) fn due(h: &mut Live) {
 }
 
 /// port: ThrownWeapon.GetThrowVelocity
+#[crate::probe::hit]
 fn throw_velocity(from: V3, to: V3, aim: PVec3) -> f32 {
     let v = sub(to, from);
     let flat = (v[0] * v[0] + v[2] * v[2]).sqrt();
