@@ -130,6 +130,7 @@ pub fn add_schedules(world: &mut World) {
             (
                 admission::gather_players_to_update,
                 crate::occlusion::update,
+                crate::entity::player_grid::move_dirty,
                 crate::entity::valid_bounds::kill_invalid_positions,
                 network::send_network_positions,
                 admission::connected_players_update,
