@@ -1,68 +1,59 @@
-# NPC AI port handover (branch fix-npc2, worktree /srv/agents/work/rf-npc2)
+# NPC AI port handover (branch fix-npc3, worktree /srv/agents/work/rf-npc3)
 
 Task: port the Gen1 player-NPC decision layer (HumanNPC / ScarecrowNPC `BaseAIBrain`) exactly.
-State and oracle: docs/server/AI.md § Gen1 NPC brains. Recon: research/ai/human-brain-map.md,
-research/ai/human-nav-weapons.md (file:line refs into out/decomp).
+State, oracle, vector counts and harness gotchas: docs/server/AI.md § Gen1 NPC brains. Recon:
+research/ai/human-brain-map.md, research/ai/human-nav-weapons.md (file:line refs into out/decomp).
 
 ## Done
 
 - fix-npc1: designs, all 27 events, AIEvents.Tick, memory banks, Think/SwitchToState/blinding,
   ScientistBrain states, base FollowPath/MoveTowards/NavigateHome/Mounted; ServerThink oracle.
-- fix-npc2:
-  - Coverage: bare players were never in SenseRange/vision of the npc.txt scientists (spawned
-    18 m off); `data/scenarios/npc-combat.txt` puts awake players next to the surface scientists,
-    the save's tunnel dwellers (they have zones: Chase move points, TakeCover/Cover) and two
-    scarecrows. Checked in: `HumanNPC.ServerThink` 404/404 (Idle, Roam, FollowPath, Combat,
-    Chase, TakeCover, Cover, all switches between them).
-  - ScarecrowBrain (`scarecrow.rs`: Idle, Chase with beancans, Attack, Roam, + `BaseFleeState` in
-    `base_states.rs`); `FleeNav` trait for its leaves. `ScarecrowNPC.ServerThink` 20/20 checked in
-    (Idle/Roam/Chase; the capture had no Attack/Flee entry).
-  - Senses ported (`senses.rs` Update/UpdateSenses/AiCaresAbout/IsValidSenseType/IsTargetInVision/
-    UpdateKnownPlayersLOS, `sense_memory.rs` SimpleAIMemory, `sense_query.rs` GetNearest with the
-    "last in range" bug kept, `HumanNPC.GetBestTarget`) and a vector port for each
-    (`vector/senses.rs`). GetBestTarget: 2 checked in (238/472 pass on npc4); Senses NOT yet
-    passing (below).
-  - rsf-vectors: `Observed::this_node` compares an id-less `this` (component) node.
-  - Truth: `tools/truth/src/NpcDump.cs` → `npcs.json` (per-prefab brain/navigator/agent fields +
-    design filenames; per loaded AIInformationZone: box, flags, cover/move points, paths).
-    Written and registered, NOT run yet.
+- fix-npc2: npc-combat scenario, ScarecrowBrain + BaseFlee, senses port, NpcDump written.
+- fix-npc3:
+  - Senses vectors all pass (config echo, null refs kept, LOS as a set, det-clock stamps,
+    `CanLastNoiseBeHeard` ported, an answered AiCaresAbout keeps its SetLOS); InSafeZone is a
+    `Host` leaf; scarecrow Attack/Flee covered (scarecrow `sa` + p8 in npc-combat.txt).
+  - `navigator.rs` (`BaseNavigator` destination layer, NavMesh branch) over `agent_host::AgentHost`.
+  - `weapons.rs` (TickAttack, ShotTest, TriggerDown, CancelBurst) over `Arms`.
+  - `prefab.rs`: truth `npcs.json` → senses params, nav params, navigator config, designs.
+  - `rsf_deploy::doors::npc_trigger` (NPCDoorTriggerBox; vanilla's `layer & 17` test kept).
+  - Truth run into staging: `out/truth-stage/npc3/small` (m2 save: 37 prefabs, 11 zones),
+    `out/truth-stage/npc3/bigmap` (SEED=2026 SIZE=2000: 180 zones).
+
+## Install at merge
+
+`out/truth-stage/npc3/small/npcs.json` → `out/truth/26139947/npcs.json`; keep the bigmap one
+beside it for monument zones (e.g. `out/truth/26139947/bigmap/npcs.json`) once a loader picks a
+path. Rebuild `out/truth-bin/26139947` from this branch's `tools/truth` (NpcDump `defaultDesign`).
 
 ## Vanilla bugs kept (port as-is)
 
 - `AIBrainSenses.GetNearest`: `num` never updated → last live entity in range, not nearest.
 - `AIInformationZone.GetBestMovePointNear(returnRandom)`: index over the 2048-slot buffer.
+- `NPCDoorTriggerBox.OnTriggerEnter`: `layer & 17` (a value, not a mask bit).
 
 ## Next, in order
 
-1. Senses oracle (capture out/vectors/npc4, `RSF_NPC_VECTORS=out/vectors/npc4/vec RSF_NPC_ALL=1`):
-   - `MemoryDuration`, `maxRange`, `IsNpc` show as "vanilla wrote … not modelled": state keys
-     that differ pre/post only because the senses node is re-walked; report them from `Params`.
-   - `Memory.All.*.Entity` vanilla `[…, null]`: destroyed entities stay in `All` as null; keep
-     dead refs (ids) in the port and encode them as null when the node is gone.
-   - `Memory.LOS.*` order (HashSet enumeration) — compare as a set.
-   - `LastThreatTimestamp` = realtime stamp (rrt) — check which vectors lack `rrt`.
-   - AiCaresAbout: 172 skip on `CanLastNoiseBeHeard` (listenRange > 0 on dwellers): probe it.
-   - GetBestTarget 234 fails are `call 0`: the `IsLOS` order vs `get_Health`/probe nesting; look.
-2. ServerThink: 15 human + 36 scarecrow npc4 vectors fail only because the new `BasePlayer.InSafeZone`
-   probe now shows TargetLost's (and Attack's) safe-zone check: make `in_safe_zone` a leaf in
-   `event.rs` TargetLost / `scarecrow.rs` attack_think. Then re-pick npc4 (`pick.py` logic:
-   per (design, pre, post, callee names) bucket).
-3. Run the truth dump (`RSF_TRUTH_ONLY=npcs tools/truth-run.sh`, small map with SAVE= the m2 save
-   and bigmap SEED=2026 SIZE=2000 for monument zones) and a loader in rsf-server `truth::`.
-4. Navigator over rsf-ai's agent port, weapons (TickAttack/ShotTest), NPCDoorTriggerBox.
-5. Server host behind a live-brain flag (puppets stay default) and a world check.
+1. Server host behind a live-brain flag (puppets stay default in replays): implement `Host`,
+   `Nav`, `FleeNav`, `SenseHost`, `AgentHost` (rsf-ai agent + rsf-nav), `Arms` over the ECS;
+   `truth::` loader for npcs.json → `prefab::parse_all`. Then a world check (scenario compare).
+2. Ports with vectors captured but unported: AIInformationZone GetBestRoamPoint /
+   GetRandomPositionAround / GetBestMovePointNear / GetBestCoverPoint; TryUseThrownWeapon,
+   AttemptReload; the base-nav / A* navigator branches (SetDestination's non-NavMesh paths).
+3. NPCDoorTriggerBox vectors (probe OnTriggerEnter / TryOpenDoorFor in a tunnel-door scenario).
 
 ## Gotchas
 
 - First think: `lastThinkTime` 0 → delta = Time.time (every event fires at once).
 - Default state is entered inside `base.InitializeAI`, before `PathFinder` is set.
 - Wall-clock reads (memory stamps, TimeSinceThreat, think budget, nav delta) are unseedable.
-- `AttackTick`'s shot hits within the think: shooter/victim damage fields are `UNMODELLED`.
-- Scarecrow beancan statics (`NextBeanCanAllowedTime`, convars) are answered by whether vanilla
-  went on to `TryUseThrownWeapon`; GetBestFleePosition's `out` by the following SetDestination.
-- `vectors --cap/--per-shape` defaults keep few rare-state thinks: re-run the `vectors` bin on
-  probe.jsonl with `--cap 3000 --per-shape 40`.
-- Vanilla clone deleted; recreate `cp -a --reflink=always rust-builds/26139947 …-npcN`, port
-  29620, `TAP_BIN=out/tap-bin/npc1` (tap unchanged), capture:
+- Probe toml edits only reach a capture booted after them (npc5 ran the old probes).
+- `RSF_NPC_VECTORS` must be absolute (the test runs from the crate dir).
+- Most prefabs have empty `designs`: the brain's `DefaultDesignSO` (`defaultDesign`) is the design.
+- Capture (~6 min, delete probe.jsonl after, ~600 MB): recreate the clone
+  `cp -a --reflink=always rust-builds/26139947 rust-builds/26139947-npcN`, then
   `SYSTEM=npc-combat PROBES=data/vector-probes/npc.toml OUT=out/vectors/npcN FRAMES=4800
-  RSF_PROBE_MAX_MB=3000 tools/locked.sh vanilla sh tools/vectors-run.sh` (~7 min).
+  RSF_PROBE_MAX_MB=5000 SERVER_DIR=… PORT=29620 TAP_BIN=out/tap-bin/npc1 VEC_OUT=out/vectors/npcN/vec
+  CAP=3000 PER_SHAPE=40 tools/locked.sh vanilla sh tools/vectors-run.sh`.
+- Truth: `SERVER_DIR=<clone> RSF_TRUTH_ONLY=npcs DEST=out/truth-stage/… TRUTH_BIN=out/truth-bin-x
+  tools/locked.sh vanilla sh tools/truth-run.sh` (+ `SAVE=… SEED=12345 SIZE=1000` or `SEED=2026 SIZE=2000`).
