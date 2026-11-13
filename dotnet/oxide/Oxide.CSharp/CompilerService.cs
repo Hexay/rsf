@@ -34,6 +34,11 @@ namespace Oxide.CSharp
                 string branch = game.Branch?.ToUpperInvariant() ?? "PUBLIC";
                 symbols.Add(Escape(name));
                 symbols.Add(Escape(name + "_" + branch));
+                if (game.Version != default)
+                {
+                    symbols.Add(Escape(name + "_" + game.Version));
+                    symbols.Add(Escape(name + "_" + game.Version + "_" + branch));
+                }
             }
             foreach (Extension ext in Interface.Oxide.GetAllExtensions())
             {
@@ -41,6 +46,8 @@ namespace Oxide.CSharp
                 catch (Exception ex) { Interface.Oxide.LogException($"Preprocessor directives of {ext.Name}", ex); }
             }
             symbols.AddRange(Interface.Oxide.Config.Compiler.PreprocessorDirectives);
+            // The stand-in is generated publicized, so the symbol holds whatever the config says.
+            symbols.Add("OXIDE_PUBLICIZED");
             preprocessor = symbols.Distinct().ToArray();
             return true;
         }

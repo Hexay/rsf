@@ -61,12 +61,9 @@ fn display_name(world: &World, itemid: i32) -> String {
         .unwrap_or_default()
 }
 
-/// port: Item.SetItemOwnership(BasePlayer,Translate.Phrase) with `SpawnedPhrase`.
-#[crate::probe::hit]
-fn spawned_by(world: &World, item: &mut Item, player: Entity) {
-    if let Some(name) = world.get::<Player>(player).map(|p| p.name.clone()) {
-        item.set_ownership(&name, OWNERSHIP_SPAWNED);
-    }
+/// `Item.SetItemOwnership(player, SpawnedPhrase)`.
+fn spawned_by(world: &mut World, item: &mut Item, player: Entity) {
+    crate::item_create::set_ownership_by(world, item, player, OWNERSHIP_SPAWNED);
 }
 
 /// port: PlayerInventory.GiveItem — `Err` after `item.Remove()` when nothing takes it.

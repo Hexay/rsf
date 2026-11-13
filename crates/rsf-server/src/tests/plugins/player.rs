@@ -20,6 +20,20 @@ namespace Oxide.Plugins
 
         void OnPlayerHealthChange(BasePlayer player, float oldValue, float newValue) => seen += $"health {oldValue} {newValue};";
 
+        bool lootAll, keepAlive;
+
+        object CanLootPlayer(BasePlayer target, BasePlayer looter) => lootAll ? (object)true : null;
+
+        object OnPlayerDeath(BasePlayer player, HitInfo info) => keepAlive ? (object)false : null;
+
+        [ConsoleCommand("rsf.playerhooks")]
+        void Hooks(ConsoleSystem.Arg arg)
+        {
+            lootAll = arg.GetString(0) == "1";
+            keepAlive = arg.GetString(1) == "1";
+            arg.ReplyWith("ok");
+        }
+
         [ConsoleCommand("rsf.player")]
         void State(ConsoleSystem.Arg arg)
         {
@@ -57,4 +71,17 @@ pub(super) fn sync(h: &mut Harness) {
     crate::combat::state::set_any_health(w, p, hp - 1.0);
     let reply = state(h, &user.to_string());
     assert!(reply.contains(&format!(";health {hp} {};", hp - 1.0)), "{reply}");
+    action_hooks(h, p);
+}
+
+/// CanLootPlayer's `bool` is the answer; OnPlayerDeath's non-null keeps the player alive.
+fn action_hooks(h: &mut Harness, p: bevy_ecs::entity::Entity) {
+    use crate::persist::sleeper_loot::can_be_looted_unrouted;
+    let hooks = |h: &mut Harness, args: &str| crate::console::run_server(h.sim.world_mut(), &format!("rsf.playerhooks {args}"));
+    assert!(!can_be_looted_unrouted(h.sim.world_mut(), p, p));
+    assert_eq!(hooks(h, "1 1").as_deref(), Some("ok"));
+    assert!(can_be_looted_unrouted(h.sim.world_mut(), p, p), "CanLootPlayer's true");
+    crate::combat::wounded::die(h.sim.world_mut(), p, None);
+    assert_ne!(h.sim.world().get::<Player>(p).unwrap().lifestate, crate::entity::player::life::DEAD, "OnPlayerDeath cancelled it");
+    assert_eq!(hooks(h, "0 0").as_deref(), Some("ok"));
 }

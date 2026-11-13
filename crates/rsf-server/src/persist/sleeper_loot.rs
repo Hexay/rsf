@@ -21,7 +21,17 @@ pub const RPC_LOOT_PLAYER: u32 = 3_692_395_068;
 /// port: BasePlayer.CanBeLooted — someone else, asleep or wounded (no mounts, gestures,
 /// restraints or transfers here).
 #[crate::probe::hit]
-pub fn can_be_looted(world: &World, target: Entity, looter: Entity) -> bool {
+pub fn can_be_looted(world: &mut World, target: Entity, looter: Entity) -> bool {
+    crate::plugins::route::can_be_looted(world, target, looter).unwrap_or_else(|| can_be_looted_unrouted(world, target, looter))
+}
+
+/// `can_be_looted`'s body (Harmony routing: plugins/route.rs): Oxide's CanLootPlayer, then ours.
+pub fn can_be_looted_unrouted(world: &mut World, target: Entity, looter: Entity) -> bool {
+    crate::plugins::action_hooks::can_loot_player(world, target, looter).unwrap_or_else(|| can_be_looted_vanilla(world, target, looter))
+}
+
+/// BasePlayer.CanBeLooted's own test.
+fn can_be_looted_vanilla(world: &World, target: Entity, looter: Entity) -> bool {
     target != looter
         && world.get::<Player>(target).is_some_and(|p| {
             p.has(flags::SLEEPING) || p.has(crate::combat::wounded::WOUNDED)

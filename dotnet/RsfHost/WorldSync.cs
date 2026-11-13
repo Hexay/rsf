@@ -17,6 +17,10 @@ static class WorldSync
         RsfWorld.Give = (user, item, amount, skin, reason) =>
             Host.GiveItem(new ItemGive { UserId = user, ItemId = item, Amount = amount, Skin = skin, Reason = reason });
         Singletons();
+        // TODO: skins.asset from truth; empty keeps ForItem's callers (WeaponDamageScaler) off FileSystem.Load.
+        var skins = (ItemSkinDirectory)Proxy.Create(typeof(ItemSkinDirectory));
+        skins.skins = Array.Empty<ItemSkinDirectory.Skin>();
+        ItemSkinDirectory._Instance = skins;
     }
 
     static TOD_Sky Sky()
@@ -24,8 +28,11 @@ static class WorldSync
         var sky = (TOD_Sky)Proxy.Create(typeof(TOD_Sky));
         cycle = sky.Cycle ??= new TOD_CycleParameters();
         var components = (TOD_Components)Proxy.Create(typeof(TOD_Components));
-        Set(components, "Time", Proxy.Create(typeof(TOD_Time)));
+        var time = (TOD_Time)Proxy.Create(typeof(TOD_Time));
+        Set(components, "Time", time);
         Set(sky, "Components", components);
+        // FindObjectOfType<TOD_Time>() (AlwaysDay) finds the scene's sky objects.
+        RsfWorld.Created.AddRange(new UnityEngine.Object[] { sky, components, time });
         // Until the first frame: the server's are set by BeforeFrame.
         Set(sky, "SunriseTime", 7f);
         Set(sky, "SunsetTime", 19f);
