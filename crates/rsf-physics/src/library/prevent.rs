@@ -13,7 +13,7 @@ impl ColliderLibrary {
     pub fn instantiate_ignores(&self, id: u32, position: Vec3, rotation: Quat, scale: Vec3, out: &mut Vec<Collider>) {
         let root = Trs { position, rotation: normalize_on_store(rotation), scale };
         for part in self.ignores.get(&id).into_iter().flatten() {
-            if let Some(geom) = place::place(&self.meshes, part, &root, None, false) {
+            if let Some(geom) = place::place(&self.meshes, part, &root, None, place::Form::Static) {
                 out.push(Collider { geom, layer: part.layer, owner: 0 });
             }
         }
@@ -44,7 +44,7 @@ impl ColliderLibrary {
             scale,
         };
         for (part, monument) in self.prevent.get(&id).into_iter().flatten() {
-            if let Some(geom) = place::place(&self.meshes, part, &root, None, false) {
+            if let Some(geom) = place::place(&self.meshes, part, &root, None, place::Form::Static) {
                 out.push((Collider { geom, layer: part.layer, owner: 0 }, monument.clone()));
             }
         }

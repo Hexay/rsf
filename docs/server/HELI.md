@@ -68,27 +68,19 @@ store; `math::unity`).
   f1872; the world check restores that save. Their colliders are compound shapes of the root
   Rigidbody (`entity::colliders::ROOT_BODY`, PHYSICS.md § Semantics).
 - Unity's native `Random` (`onUnitSphere`: wind) uses the platform libm: glibc on Linux captures.
-- Known gaps (2026-11-12; main 1855/2660, guns 151/166, strafe 170/314, flee 249/482):
-  - h2 dumps 45–47: `destination.y` 1 ulp from `GetGroundInfo`'s ray onto a static mesh at
-    (146.15, ·, −116.58); the PhysX 4.1.2 oracle agrees with ours. Transient (h2 matches again
-    from dump 51).
+- Known gaps (2026-11-13; main 1868/2660, guns 166/166, strafe 186/314, flee 249/482):
+  - The harbor_2 pole's `TerrainPushback` capsule sweep is exact since static capsules sit on
+    Unity's actor pose (PHYSICS.md § Sphere sweeps, capsules); the guns check is exact.
+  - Strafe from dump 18, flee from dump 11: `destination.y` 3–4 ulps (the orbit point takes the
+    heli's y as the interest zone), then `_lastMoveDir.y` and pos.y drift. Between the pole cast and
+    those dumps ours' heli casts hit nothing (no box, no mesh). Not localized: needs per-frame
+    dumps of a new capture (§ below).
   - h1 from f2401 (per-frame dump 206): the break-orbit `GetAppropriatePosition` returns x
     0x43cfd3aa, vanilla 0x43cfd3a9: the seabed sphere sweep's hit point at (415.65, −49.92,
-    −303.38), origin bits equal. Same class as h2's: Unity's PhysX build vs the 4.1.2 source
-    oracle. Dump 49 on is downstream (h1 then skims the sea).
-  - Guns, strafe and flee checks all start at dump 2 from one `TerrainPushback` sphere sweep onto
-    the harbor_2 powerline pole's static CapsuleCollider: vanilla d ≈ 17.66145, ours 17.661469,
-    the 4.1.2 oracle 17.661478. Cast bits: `42c801f6 418abd12 42702c83 3f52e051 3de71034 bf0e3e22
-    40a00000 42c30000 a10000`. pushVec.y is 1 ulp off, then pos.y drifts. Matching 4.1.2 is worse
-    (PHYSICS.md § Sphere sweeps, capsules). Guns (151/166): targets, bursts, damage and the bot's death match.
-  - Strafe check (170/314, was 77 before the bit-exact terrain ray): `RefreshTargetPosition`
-    now matches (x 130.0000153); the rest is the pole drift (≤ 0.1 mm) and rockets' y ulps
-    downstream of it. Open: the cover box dies in rocket 3's frame in vanilla (ours one rocket
-    later; one dump).
-  - Flee check (249/482): states, zones, weakspots, flee, flares, napalm and fireball counts
-    match; diffs are pose drift from the pole. The f50 pole MeshCollider that vanilla's
-    `RandomDestroy` removes is gone since the bake runs the load-time destroys (PHYSICS.md
-    § Load-time destroys; was 240).
+    −303.38), origin bits equal; main's first diff (dump 48) on is downstream (h1 skims the sea).
+  - Strafe: the cover box dies in rocket 3's frame in vanilla (ours one rocket later; one dump).
+  - Boxes are not PhysX-exact (generic GJK, PHYSICS.md § Sphere sweeps): the capsule oracle set's
+    worst buckets are harbor box colliders (Cover, Collision, Posts).
 - Localizing a drift: a scenario `rsf.dumpev` every frame around the first differing dump (e.g.
   `2401-2600/1`), captured and replayed alike, names the first frame and field.
 

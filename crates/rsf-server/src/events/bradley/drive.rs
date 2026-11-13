@@ -27,6 +27,7 @@ pub fn fixed_update(world: &mut World) {
                 if p {
                     super::pins::write_pose(world, e);
                     crate::entity::colliders::move_colliders(world, e);
+                    super::hull::pose_turret(world, e);
                 }
                 p
             })
