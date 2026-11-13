@@ -76,12 +76,20 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
     }
     crate::base::storage::taken_out(world, src, &mut item, left > 0);
     let moved_uid = item.uid;
+    let mut gate = match to {
+        Some(to) => crate::plugins::item_hooks::settle_accept(world, Some(player), |w, gate| {
+            let Some(mut cs) = w.get::<PlayerInventory>(player).map(|i| i.containers.clone()) else { return };
+            let defs = w.resource::<ItemDefinitions>();
+            _ = cs.move_to_container_gated(defs, Moving::Loose(item.clone()), to, slot, MoveOpts::default(), gate);
+        }),
+        None => crate::item::gate::Gate::open(),
+    };
     let rest = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
         let mut inv = world.get_mut::<PlayerInventory>(player)?;
         let res = match to {
             Some(to) => inv
                 .containers
-                .move_to_container(&defs, Moving::Loose(item), to, slot, MoveOpts::default())
+                .move_to_container_gated(&defs, Moving::Loose(item), to, slot, MoveOpts::default(), &mut gate)
                 .map(|_| ()),
             None => inv.containers.give(&defs, item, None),
         };

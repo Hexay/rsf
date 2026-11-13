@@ -176,4 +176,7 @@ pub(super) fn build(p: &mut Player) {
     let w = p.h.sim.world_mut();
     assert_eq!(crate::plugins::action_hooks::can_pickup_entity(w, player, te), Some(false));
     assert_eq!(hooks(p, "open"), format!("canpickup 7 {target};"));
+    // Here, not with the first swing: its waits would run past the timer test's tick.
+    super::harmony::dispenser_gates(p);
+    hooks(p, "");
 }
