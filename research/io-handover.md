@@ -1,59 +1,48 @@
-# Electricity handover (fix-io11)
+# Electricity handover (fix-io12)
 
-Branch `fix-io11` (worktree `/srv/agents/work/rf-io6`), from fix-io10 + master. Every port carries
+Branch `fix-io12` (worktree `/srv/agents/work/rf-io6`), from fix-io11 + master. Every port carries
 `/// port:`; IO ports are checked by `cargo test -p rsf-io --test vectors` (dirs `data/vectors`,
-`io-queues`, `io-logic`, `io-devices`, `io-kinetic`, `io-climate`, `io-biofuel`, `io-powergrid`;
-`RSF_IO_VECTORS=<absolute dir>` runs one — a relative path silently runs none). Earlier work: git
-history of this file. Docs: docs/server/DEPLOYABLES.md § IO graph (Biofuel, Powergrid bullets),
-docs/server/PERSISTENCE.md § Disk form (spoil).
+`io-queues`, `io-logic`, `io-devices`, `io-kinetic`, `io-climate`, `io-biofuel`, `io-powergrid`,
+`io-gearbox`; `RSF_IO_VECTORS=<absolute dir>` runs one — a relative path silently runs none). IO
+world check: `RSF_IO_WORLD=<vanilla server.log> task io:world` (default out/io-world2). Earlier
+work: git history of this file. Docs: docs/server/DEPLOYABLES.md § IO graph.
 
-## Done (fix-io11)
+## Done (fix-io12)
 
-1. **Food spoiling** (`clocks/spoil_queue.rs`): where no capture pins the spoil jobs (live play,
-   lockstep world checks, captures without ClockTap spoil records; `ClockPins::spoil_recorded`)
-   ours runs `FoodSpoilingWorkQueue` itself: every food item in every holder once per frame,
-   `dt` = `Time.time` since its last job (`lastUpdated`, 0 on the first), values moved without
-   change detection (vanilla's `setDirty` false). World check `io-biofuel-w`: both generators'
-   food `dataFloat` now equal vanilla's (was 172800 vs 172784.4). Left in that diff: a trash
-   pile's food, frozen in vanilla's det-end.sav by its save cache (its `countdownTimeRemaining`
-   is frozen the same way) — not a spoil difference.
-2. **Uid takes**: biofuel fuel merging onto the stack still takes `ItemManager.Create`'s uid
-   (`Biofuel::merged`; 9 takes in io-biofuel); a loot pager (`ItemModPager`, missing from
-   `truth::associated` KINDS) now creates its `pager.entity`, which was the powergrid fuse's
-   off-by-one. `replay spawndiff out/vectors/io11-pg-spawns <ours>`: "first after boot: none".
-   Both worlds now pair every vanilla entity (were 23/39 missing).
-3. **Leftovers**: every fresh DecayEntity's template carries `decayEntity {}` (DecayEntity.Save;
-   crates, the static access point); a spawned recycler is told the stage and sets
-   `RecyclerTypeSyncVar` from truth `recyclerType` (`grid_queue::server_init`). World check
-   `data/scenarios/io-powergrid3.txt` (vanilla `out/vectors/io-powergrid3`): red at stage 0, red
-   and green at stage 4 — flags, sync vars, decayEntity equal (the old binary had none).
+1. **fix-io11's gate** (10 entries +1 `state≠`): all ten were one `pager.entity <extra>` — a
+   pre-window unsaved spawn-group crate (`WorldPin.unsaved`, placed by `populate/pinned.rs`)
+   re-rolls its loot, and fix-io11's pager `ItemModAssociatedEntity` spawned an entity for the
+   rolled pager. Vanilla saves associated entities whatever holds the item, and none of these
+   windows' saves has one, so the rolled loot is ours only. Fix: `associated::from_save` — no
+   associated entity is created while such a pin is placed. The ten rerun at their ceilings.
+2. **Water-treatment GearBox** (`ItemRestrictedWheelSwitch`, rsf-io `gearbox.rs`): a
+   `Kind::FlowRestrictor { gear: Some(_) }`; ConsumptionAmount via `Node::consumption` (flags).
+   Vectors `data/vectors/io-gearbox` (322, pass; vanilla `out/vectors/io-gearbox`). World check
+   `data/scenarios/io-gearbox.txt`: 4/4 (electricity's out/io-world2 still 25/25). Tap: `rsf.give`
+   reaches an ItemBasedFlowRestrictor's private inventory.
 
-## Gate (09aec3c4): FAIL, not investigated (out of budget)
+## Gate
 
-`tools/fixgate.sh` → `out/gate/rf-io6-20261113-204926`: build, porttags, tests, clippy ok;
-regress 156 pass, 10 fail, each `state≠` +1 (ai8-herd, combat4-climate-s38, deaths-npchits-s14,
-deaths2-npchits-s9, deaths4-corpseorder-s8, inv3-lifestory-s14, metab2-posy-s24,
-mount-staletick, vines-descend-s11, wtimers-compost-s34). Suspects, in order: the fresh
-DecayEntity template's `decayEntity {}` (every spawned crate's end-save record changes) — check
-whether vanilla's window end save carries it for those prefabs; then food spoiling in windows
-without recorded spoil jobs (`dataFloat` in end saves); then the pager entity's extra uid.
-Next step: `replay regress` one entry with `--show` on its new state≠ path before anything else.
+e133df69 (item 1): `tools/fixgate.sh` → `out/gate/rf-io6-20261113-220217`, all 166 entries pass
+(pushed as fix-io12). The GearBox commit on top has not been gated: run the gate before merging
+it. Ran so far: porttags lint, clippy on rsf-io, all IO vectors, both world checks.
 
 ## Open (next)
 
+- GearBox leftovers: rotateProgress / outputtedPower / PassthroughItemId sync var sends
+  (`GearBox::synced`; `entity/sync_vars.rs` reads values from the auto-saved bytes, which hold only
+  PassthroughItemId — net-only vars need their own bytes); a restrictor's saved PassthroughItemId is
+  never refreshed by ours; DoRemoves' second `OnItemAddedOrRemoved` (a MarkDirty); the rotator's
+  clan score; lockstep boot phase of `TickDestroyPassthroughItem` for monument gearboxes
+  (`determinism/start.rs` TABLE has only the decay).
+- CCTV `ServerTick` (#16–17, #19): not tractable alone. Observable only through `Reserved5`
+  (ViewerCount > 0) → `Locked` from `IsObstructedByGeometry` (OverlapSphere r 0.17 + 0.2 m trace,
+  mask 2162688) and the saved yaw/pitch from `UpdateRotation`. Needs ComputerStation first
+  (BaseMountable mount, `BeginControllingBookmark` → RC lookup by identifier → `InitializeControl`
+  viewer list → `UpdateViewers`; `ControlCheck` invoke, `StopControl` on dismount,
+  `PlayerServerInput` relay; ~300 lines of 813). The tap's `rsf.call` cannot build a
+  `CameraViewerId`: a scenario would mount a player and call `BeginControllingBookmark`.
 - Gotcha: `+rsf.persist <f>` loads `<f>` when it exists — delete it before each world-check run.
-- CCTV `ServerTick` (#16–17, #19): `UpdateRotation` lerps private transforms; the only observable
-  effect is `Locked` from `IsObstructedByGeometry` (OverlapSphere r 0.17 + 0.2 m trace, mask
-  2162688) while `Reserved5` (viewers) is set — needs ComputerStation viewing first (not ported;
-  the tap's `rsf.call` cannot build a `CameraViewerId`). Porting the tick alone is dead code.
-- Water-treatment GearBox (`ItemRestrictedWheelSwitch` : ItemBasedFlowRestrictor, prefab
-  `GearBox.prefab`: gears, powerOutput 6, rotateSpeed 0.01, maxPowerOutputThreshold 180, decay
-  0.1/s, destroyPassthroughItemEveryXSeconds 30): not started. Needs an rsf-io kind (restrictor +
-  rotation), BeginRotate/CancelRotate RPCs (IsVisible 3), RotateProgress 0.1 s repeat (rotator
-  alive, awake, ≤ 2 m 2D, `Reserved1`), IOInput down the output, DecayMaxPowerOutput (10 s, 1 s),
-  TickDestroyPassthroughItem (1 s, `UseItem`), auto-saved sync vars rotateProgress /
-  outputtedPower. Scenario: the tap's `rsf.call gb BeginRotate pl` builds the RPCMessage; check
-  `rsf.give` reaches its inventory (IItemContainerEntity).
 - Item uid order inside vanilla's frame-288 boat burst (rhib drybox items) and a 3-take event
   one frame late in ours (vanilla f319, ours f320: fuel_storage items) — not IO.
 - `pager.entity` `ioEntity.genericInt1` (its RF frequency) unset in ours.
@@ -61,5 +50,5 @@ Next step: `replay regress` one entry with `--show` on its new state≠ path bef
 
 ## Install at merge
 
-- New vanilla captures (world-check references): `out/vectors/io11-pg-spawns` (io-powergrid
-  with `det-spawns.jsonl`), `out/vectors/io-powergrid3`. No truth changes.
+- New vanilla captures (world-check references): `out/vectors/io-gearbox` (fix-io12),
+  `out/vectors/io11-pg-spawns`, `out/vectors/io-powergrid3` (fix-io11). No truth changes.
