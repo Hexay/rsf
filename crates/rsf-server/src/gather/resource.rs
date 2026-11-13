@@ -13,6 +13,7 @@ use crate::entity::bounds::position;
 use crate::entity::held::{owner_item_lose_condition, send_punch};
 use crate::entity::{Networkable, kill};
 use crate::plugins::hooks;
+use rsf_plugins::Hook;
 use crate::rand;
 
 const GIVE_RESOURCES: &str = "ResourceDispenser.GiveResources";
@@ -177,7 +178,12 @@ pub(crate) fn do_gather(world: &mut World, e: Entity, info: &mut HitInfo) {
     if let (Some(player), Some((itemid, n))) = (player, given) {
         let bonus = gather_bonus(world, e, Some(player), d.gather_type, itemid, start_of(&d.contained, itemid), n);
         if let Some(item) = create(world, itemid, n + bonus)
-            && let Some(item) = through_hook(world, item, |w, i| hooks::dispenser_gather(w, e, player, kind, i))
+            && let Some(item) = through_hook(world, item, |w, i| {
+                hooks::dispenser_gather(w, e, player, kind, i) || {
+                    hooks::dispenser_gathered(w, Hook::OnDispenserGathered, e, player, kind, i);
+                    false
+                }
+            })
         {
             give_split(world, player, item, GiveReason::ResourceHarvested);
         }
@@ -190,6 +196,7 @@ pub(crate) fn do_gather(world: &mut World, e: Entity, info: &mut HitInfo) {
                 if let (Some(p), Some(item)) = (player, create(world, itemid, n))
                     && let Some(item) = through_hook(world, item, |w, i| {
                         hooks::dispenser_bonus(w, e, p, kind, i);
+                        hooks::dispenser_gathered(w, Hook::OnDispenserBonusReceived, e, p, kind, i);
                         false
                     })
                 {

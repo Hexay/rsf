@@ -6,16 +6,20 @@ mod altstack;
 pub mod hooks;
 mod hostfxr;
 mod outbox;
+mod reads;
+pub mod sites;
 mod world;
 
 use std::path::{Path, PathBuf};
 
 pub use abi::{CommandCall, HookItem, SOURCE_CLIENT, SOURCE_RCON, SOURCE_SERVER};
 use abi::{BootConfig, HitAbi, HookAbi, InitFn, ManagedApi, Str, host_api};
-pub use outbox::{EntityWrite, Effects, ItemGive, Packet, WRITE_FLAGS, WRITE_HEALTH, WRITE_POSITION};
+pub use outbox::{EntityWrite, Effects, ItemGive, Packet, WRITE_FLAGS, WRITE_HEALTH, WRITE_METABOLISM, WRITE_POSITION};
+pub use reads::{ItemInfo, METABOLISM, Metabolism};
 use outbox::take_effects;
 pub use hooks::{Hook, subscribed};
-pub use world::{EntityInfo, SkyTime, WorldView, with_view};
+pub use sites::{Route, Site, patched};
+pub use world::{EntityInfo, NO_GROUP, SkyTime, WorldView, with_view};
 
 /// A damage hook's `HitInfo`; plugins may scale `damage` in place.
 pub struct Hit<'a> {
@@ -141,6 +145,7 @@ impl PluginHost {
         // SAFETY: as `frame`.
         Self::call(self.api.shutdown, |f| unsafe { f() });
         hooks::clear_all();
+        sites::clear_all();
         take_effects()
     }
 
@@ -197,6 +202,17 @@ impl PluginHost {
         // exclusively borrowed.
         let rc = Self::call(self.api.entity_hook, |f| unsafe { f(hook as u32, &mut abi) });
         (rc == 1, take_effects())
+    }
+
+    /// The patched stand-in method of `site` (Harmony prefix → our port via `original` → postfix).
+    /// None = the host has no proxy for it, so the caller runs its port itself.
+    pub fn routed(&mut self, site: Site, call: &Route) -> Option<Effects> {
+        let rc = call.abi(site, |a| {
+            // SAFETY: as `frame`; `a` and its strings outlive the call.
+            sites::routing(site, call.ent, || Self::call(self.api.routed, |f| unsafe { f(a) }))
+        });
+        let fx = take_effects();
+        (rc != 0).then_some(fx)
     }
 
     fn command(&mut self, f: Option<CallFn>, line: &str, who: &Caller, channel: i32) -> Option<Effects> {

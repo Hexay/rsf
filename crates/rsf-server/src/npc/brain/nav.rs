@@ -1,27 +1,23 @@
 //! `Nav` for [`Live`]: the navigator, AIInformationZone points (truth npcs.json; handles =
 //! `zone << 16 | cover << 15 | index`, zone + 1 so 0 is never one) and HumanNPC actions.
 
-use rsf_ai::math::{V3, distance};
+use rsf_ai::math::V3;
 use rsf_npc::nav::{MovePointQuery, Nav, NavParams, Speed};
 
+use super::data::split;
 use super::{Facing, Live};
 
-const COVER: u64 = 1 << 15;
 /// `IsVisible`-style casts' masks the states pass are their own; Linecast ignores triggers.
 const SIGHT_MASK: i32 = 1_218_519_041;
 
-fn split(h: u64) -> (usize, bool, usize) {
-    (((h >> 16) - 1) as usize, h & COVER != 0, (h & 0x7fff) as usize)
-}
-
 impl Live<'_> {
-    fn point(&self, h: u64) -> Option<(V3, f32, f32, &[V3])> {
+    fn point(&self, h: u64) -> Option<(V3, f32, f32, Vec<V3>)> {
         let (z, cover, i) = split(h);
-        let zone = self.data.zones.get(z)?;
+        let zone = self.zone(z)?;
         if cover {
-            zone.cover_points.get(i).map(|c| (c.pos, 0.0, 0.0, &[][..]))
+            zone.cover_points.get(i).map(|c| (c.pos, 0.0, 0.0, Vec::new()))
         } else {
-            zone.move_points.get(i).map(|m| (m.pos, m.radius, m.wait_time, &m.look_at[..]))
+            zone.move_points.get(i).map(|m| (m.pos, m.radius, m.wait_time, m.look_at.clone()))
         }
     }
 
@@ -78,7 +74,7 @@ impl Nav for Live<'_> {
         self.roam_point(anchor, pos, fwd, max_home, max_dist)
     }
     fn information_zone(&mut self, pos: V3) -> Option<u64> {
-        self.data.zones.iter().position(|z| !z.virtual_ && z.contains(pos)).map(|z| z as u64)
+        self.information_zone_at(pos).map(|z| z as u64)
     }
     fn best_move_point_near(&mut self, zone: u64, target: u64, max_range: f32, q: MovePointQuery) -> Option<u64> {
         self.move_point_near(zone as usize, target, max_range, q)
@@ -101,30 +97,28 @@ impl Nav for Live<'_> {
             self.used.remove(&point);
         }
     }
-    // TODO: AIMovePointPath (truth zones' `paths`): FollowPath states find none.
+    /// `BaseNavigator.Path`: set by an `NPCSpawner` only (none spawns ours).
     fn nav_path(&mut self) -> Option<u64> {
         None
     }
     fn zone_for_point(&mut self, pos: V3) -> Option<u64> {
-        let zones = &self.data.zones;
-        let inside = zones.iter().position(|z| !z.virtual_ && z.contains(pos));
-        let nearest = || (0..zones.len()).min_by(|&a, &b| distance(zones[a].center, pos).total_cmp(&distance(zones[b].center, pos)));
-        inside.or_else(nearest).map(|z| z as u64)
+        super::zones::for_point(&self.data.zones, pos).map(|z| z as u64)
     }
-    fn zone_nearest_path(&mut self, _zone: u64, _pos: V3) -> Option<u64> {
-        None
+    fn zone_nearest_path(&mut self, zone: u64, pos: V3) -> Option<u64> {
+        self.nearest_path(zone as usize, pos)
     }
-    fn path_nearest_index(&mut self, _path: u64, _pos: V3) -> i32 {
-        -1
+    fn path_nearest_index(&mut self, path: u64, pos: V3) -> i32 {
+        self.path_nearest(path, pos)
     }
-    fn path_nearest_point(&mut self, _path: u64, _pos: V3) -> Option<u64> {
-        None
+    fn path_nearest_point(&mut self, path: u64, pos: V3) -> Option<u64> {
+        let i = self.path_nearest(path, pos);
+        self.path_point(path, i)
     }
-    fn path_next_index(&mut self, _path: u64, index: i32, _dir: &mut i32) -> i32 {
-        index
+    fn path_next_index(&mut self, path: u64, index: i32, dir: &mut i32) -> i32 {
+        self.path_next(path, index, dir)
     }
-    fn path_point_at(&mut self, _path: u64, _index: i32) -> Option<u64> {
-        None
+    fn path_point_at(&mut self, path: u64, index: i32) -> Option<u64> {
+        self.path_point(path, index)
     }
     fn point_has_look_at_points(&mut self, point: u64) -> bool {
         self.point(point).is_some_and(|p| !p.3.is_empty())
@@ -158,8 +152,8 @@ impl Nav for Live<'_> {
         self.body_forward()
     }
     fn last_attacked_dir(&mut self) -> V3 {
-        // TODO: BasePlayer.LastAttackedDir (set by OnAttacked)
-        self.body_forward()
+        let s = self.w.get::<crate::combat::state::CombatState>(self.e);
+        s.and_then(|s| s.last_attacked_dir).map_or([0.0; 3], super::host::pv)
     }
     fn seconds_since_attacked(&mut self) -> f32 {
         crate::combat::hurt::seconds_since_attacked(self.w, self.e)

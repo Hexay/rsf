@@ -1,10 +1,13 @@
 //! What a managed call may read of the world (`rsf_plugins::WorldView`): entity snapshots for
-//! proxies and hook arguments, and the sky clock.
+//! proxies and hook arguments, and the sky clock; a routed method's body runs through it.
 
 use bevy_ecs::prelude::*;
-use rsf_plugins::{EntityInfo, SkyTime, WorldView};
+use rsf_plugins::{EntityInfo, ItemInfo, Route, Site, SkyTime, WorldView};
+
+use crate::entity::inventory::PlayerInventory;
 
 use crate::entity::player::Player;
+use crate::entity::groups::{Groups, SubscriberIndex};
 use crate::entity::saved::Restored;
 use crate::entity::{NetId, NetIndex, Networkable, Transform};
 
@@ -23,8 +26,40 @@ impl WorldView for View<'_> {
         info(self.0, e)
     }
 
+    fn player(&mut self, user_id: u64) -> Option<EntityInfo> {
+        info(self.0, crate::admin::find_by_id(self.0, user_id)?)
+    }
+
+    fn metabolism(&mut self, user_id: u64) -> Option<rsf_plugins::Metabolism> {
+        let e = crate::admin::find_by_id(self.0, user_id)?;
+        let mut m = self.0.get::<crate::metabolism::Metabolism>(e)?.clone();
+        Some(m.all_mut().map(|a| [a.value, a.min, a.max]))
+    }
+
+    fn inventory(&mut self, user_id: u64, out: &mut Vec<ItemInfo>) {
+        let Some(inv) = crate::admin::find_by_id(self.0, user_id).and_then(|e| self.0.get::<PlayerInventory>(e)) else { return };
+        for (container, c) in inv.containers.0.iter().enumerate() {
+            out.extend(c.items.iter().map(|i| {
+                let (condition, max_condition) = i.condition.unwrap_or_default();
+                let (uid, skin, item_id, amount, slot) = (i.uid, i.skin, i.itemid, i.amount, i.position);
+                ItemInfo { uid, skin, item_id, amount, container: container as i32, slot, condition, max_condition }
+            }));
+        }
+    }
+
     fn sky(&mut self) -> Option<SkyTime> {
         sky(self.0)
+    }
+
+    fn subscribers(&mut self, group: u32, out: &mut Vec<u64>) {
+        let w = &*self.0;
+        let (Some(groups), Some(index)) = (w.get_resource::<Groups>(), w.get_resource::<SubscriberIndex>()) else { return };
+        let users = groups.subscribers(group).iter().filter_map(|c| index.0.get(c)).filter_map(|&e| w.get::<Player>(e));
+        out.extend(users.map(|p| p.userid));
+    }
+
+    fn original(&mut self, site: Site, call: &Route) {
+        super::route::original(self.0, site, call);
     }
 }
 
@@ -61,6 +96,7 @@ pub(super) fn info(world: &World, e: Entity) -> Option<EntityInfo> {
         rotation: [tf.rotation.x, tf.rotation.y, tf.rotation.z],
         health: crate::combat::state::health(world, e),
         parent,
+        group: net.group.unwrap_or(rsf_plugins::NO_GROUP),
     })
 }
 

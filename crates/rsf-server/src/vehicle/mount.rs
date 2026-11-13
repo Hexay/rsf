@@ -274,7 +274,8 @@ pub(super) fn update_mount_flags(world: &mut World, seat: Entity) {
     let n = seats.iter().filter(|&&s| mounted_on(world, s).is_some()).count();
     let driver = super::engine::car::has_driver(world, v);
     flags::set(world, v, IN_USE, n > 0);
-    flags::set(world, v, RESERVED11, n > 0 && n == seats.len());
+    let max = super::engine::horse::max_mounted(world, v);
+    flags::set(world, v, RESERVED11, max.map_or(n > 0 && n == seats.len(), |m| n == m));
     flags::set(world, v, RESERVED17, driver);
 }
 

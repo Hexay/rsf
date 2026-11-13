@@ -66,6 +66,16 @@ pub fn vector3_range(world: &mut World, site: &str, min: f32, max: f32) -> [f32;
     )
 }
 
+/// `Random.rotation` (four draws) in `site`: `[x, y, z, w]`.
+#[track_caller]
+pub fn rotation(world: &mut World, site: &str) -> [f32; 4] {
+    draw_keyed_n(world, site, site, 4, Location::caller(), UnityRandom::rotation, |g: &mut SimRng| {
+        let q = [g.range(1.0, -1.0), g.range(1.0, -1.0), g.range(1.0, -1.0), g.range(1.0, -1.0)];
+        let n = (q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]).sqrt();
+        q.map(|c| c / n)
+    })
+}
+
 /// `Random.onUnitSphere` (two draws) in `site`.
 #[track_caller]
 pub fn on_unit_sphere(world: &mut World, site: &str) -> [f32; 3] {

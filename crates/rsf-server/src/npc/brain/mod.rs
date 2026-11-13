@@ -11,9 +11,12 @@ pub mod dump;
 pub mod events_api;
 mod host;
 mod nav;
+pub mod overrides;
 mod points;
 mod sense;
 mod shoot;
+mod throw;
+mod zones;
 
 use std::sync::Arc;
 
@@ -39,6 +42,8 @@ pub struct NpcAi {
     pub data: NpcData,
     pub nav: Option<Excl<NavMesh>>,
     pub used: std::collections::HashMap<u64, (u64, f32)>,
+    /// Each zone's picker state (`data::Zone::picker`), indexed as `data.zones`.
+    pub zones: Vec<rsf_npc::zone::Zone>,
 }
 
 /// The brain's class (`HumanNPC.Brain` = ScientistBrain, `ScarecrowNPC.Brain` = ScarecrowBrain).
@@ -75,6 +80,14 @@ pub(crate) struct Body {
     pub braking: bool,
     /// `BaseAIBrain.lastMovementTickTime` (realtime).
     pub last_move_tick: f32,
+    /// `HumanNPC.cachedInfoZone` / `nextZoneSearchTime`.
+    pub info_zone: Option<usize>,
+    pub next_zone_search: f32,
+    pub thrower: rsf_npc::thrown::Thrower,
+    /// `DoThrow`'s coroutine: (thrown weapon, target, due).
+    pub throwing: Option<(u64, u64, f32)>,
+    /// `modelState.aiming`.
+    pub aiming: bool,
 }
 
 #[derive(Component)]
@@ -104,7 +117,8 @@ pub fn init(world: &mut World) {
         _ => None,
     };
     tracing::info!("npc ai: {} brain prefabs, {} zones, navmesh {}", data.classes.len(), data.zones.len(), nav.is_some());
-    world.insert_resource(NpcAi { data, nav: nav.map(Excl::new), used: Default::default() });
+    let zones = data.zones.iter().enumerate().map(|(i, z)| z.picker(i)).collect();
+    world.insert_resource(NpcAi { data, nav: nav.map(Excl::new), used: Default::default(), zones });
 }
 
 fn uid(world: &World, e: Entity) -> Option<u64> {
@@ -134,6 +148,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
             _ => None,
         };
         let now = world.resource::<crate::sim::SimTime>().seconds();
+        let delay = overrides::tick_start_delay(world, e, class.prefab.movement_tick_start_delay);
         let body = Body {
             senses: Senses { p: class.prefab.senses, ..Default::default() },
             navigator: class.prefab.navigator.clone(),
@@ -142,10 +157,15 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
             path: None,
             fire: arms::fire_of(world, e),
             trigger_held: false,
-            next_move: world.get_resource::<crate::entity::invoke_handler::InvokeHandler>().is_none().then_some(now + class.prefab.movement_tick_start_delay),
+            next_move: world.get_resource::<crate::entity::invoke_handler::InvokeHandler>().is_none().then_some(now + delay),
             facing: Facing::None,
             braking: false,
             last_move_tick: crate::sim::real_time(world, now),
+            info_zone: None,
+            next_zone_search: 0.0,
+            thrower: Default::default(),
+            throwing: None,
+            aiming: false,
             class: class.clone(),
         };
         let core = Core { owner: id, design: class.design.clone(), think_rate: 0.25, can_be_blinded: class.prefab.can_be_blinded, heal_below_health_fraction: class.prefab.heal_below, heal_chance: class.prefab.heal_chance, ..Default::default() };
@@ -156,7 +176,6 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
             Kind::Scarecrow(b) => load_design(b, h),
         });
         world.entity_mut(e).insert(brain);
-        let delay = class.prefab.movement_tick_start_delay;
         crate::entity::invoke_handler::invoke_randomized(world, e, TICK_MOVEMENT, delay, 0.1, 0.010_000_001);
     }
 }
@@ -183,8 +202,8 @@ fn load_design<B: Bodies>(b: &mut Brain<B>, h: &mut dyn Npc) {
 fn with_host<R>(world: &mut World, e: Entity, ai: &mut NpcAi, brain: &mut NpcBrain, f: impl FnOnce(&mut Kind, &mut Live) -> R) -> Option<R> {
     let mut body = brain.body.take()?.into_inner();
     let id = uid(world, e)?;
-    let NpcAi { data, nav, used } = ai;
-    let mut h = Live { w: world, e, uid: id, b: &mut body, nav: nav.as_mut().map(|n| n.get_mut() as &NavMesh), data, used };
+    let NpcAi { data, nav, used, zones } = ai;
+    let mut h = Live { w: world, e, uid: id, b: &mut body, nav: nav.as_mut().map(|n| n.get_mut() as &NavMesh), data, used, zones };
     let r = f(&mut brain.kind, &mut h);
     brain.body = Some(Excl::new(body));
     Some(r)
@@ -194,6 +213,7 @@ fn with_host<R>(world: &mut World, e: Entity, ai: &mut NpcAi, brain: &mut NpcBra
 pub fn frame(world: &mut World) {
     let Some(mut ai) = world.remove_resource::<NpcAi>() else { return };
     attach(world, &mut ai);
+    let human_tick = human_queue_frame(world);
     let brains: Vec<Entity> = world.query_filtered::<Entity, With<NpcBrain>>().iter(world).collect();
     for e in brains {
         let Some(mut brain) = world.entity_mut(e).take::<NpcBrain>() else { continue };
@@ -203,11 +223,12 @@ pub fn frame(world: &mut World) {
         with_host(world, e, &mut ai, &mut brain, |kind, h| {
             let t = h.now();
             match kind {
-                Kind::Scientist(b) if b.should_server_think(t) => b.do_think(h),
-                Kind::Scarecrow(b) if b.should_server_think(t) => b.do_think(h),
+                Kind::Scientist(b) if human_tick && b.should_server_think(t) => b.do_think(h),
+                Kind::Scarecrow(b) if human_tick && b.should_server_think(t) => b.do_think(h),
                 _ => {}
             }
             arms::trigger_repeat(h);
+            throw::due(h);
             h.agent_frame();
             if let Some(due) = h.b.next_move.filter(|&d| t >= d) {
                 h.b.next_move = Some(due + 0.1);
@@ -219,11 +240,42 @@ pub fn frame(world: &mut World) {
     world.insert_resource(ai);
 }
 
+/// `ServerMgr.Update`'s `AI.spliceupdates` (default on): the Human queue (`AIThinkManager`) runs
+/// every other frame, the odd ones from vanilla's start frame (npcw1's thinks: f103, f109, f113…).
+fn human_queue_frame(world: &World) -> bool {
+    let f = world.resource::<crate::sim::SimTime>().frame;
+    let start = world.get_resource::<crate::determinism::start::StartFrame>().map_or(0, |s| s.frame);
+    f.saturating_sub(start) % 2 == 1
+}
+
+/// Brains for NPCs the frame's invokes spawned (spawn groups' SpawnInitial): vanilla's
+/// InitializeAI runs the same frame, after the spawns.
+pub fn attach_spawned(world: &mut World) {
+    let Some(mut ai) = world.remove_resource::<NpcAi>() else { return };
+    attach(world, &mut ai);
+    world.insert_resource(ai);
+}
+
 /// `BaseAIBrain.TickMovement` (its invoke): `DoMovementTick` → `Navigator.Think`.
 pub fn tick_movement(world: &mut World, e: Entity) {
     let Some(mut ai) = world.remove_resource::<NpcAi>() else { return };
     if let Some(mut brain) = world.entity_mut(e).take::<NpcBrain>() {
         with_host(world, e, &mut ai, &mut brain, |_, h| h.do_movement_tick());
+        world.entity_mut(e).insert(brain);
+    }
+    world.insert_resource(ai);
+}
+
+/// `HumanNPC.Hurt`'s tail: `Brain.Senses.Memory.SetKnown(initiator, this, null)` (not itself).
+pub fn on_hurt(world: &mut World, e: Entity, initiator: Option<Entity>) {
+    let Some(by) = initiator.filter(|&a| a != e).and_then(|a| uid(world, a)) else { return };
+    let Some(mut ai) = world.remove_resource::<NpcAi>() else { return };
+    if let Some(mut brain) = world.entity_mut(e).take::<NpcBrain>() {
+        with_host(world, e, &mut ai, &mut brain, |_, h| {
+            let mut s = std::mem::take(&mut h.b.senses);
+            s.set_known_with(by, h, false);
+            h.b.senses = s;
+        });
         world.entity_mut(e).insert(brain);
     }
     world.insert_resource(ai);

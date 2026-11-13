@@ -82,6 +82,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     racks::server_init(world, e);
     traps::server_init(world, e);
     quarry::server_init(world, e);
+    quarry::survey::crater_server_init(world, e);
 }
 
 /// `rsf.call` of a trap or mailbox method (`+rsf.scenario`; `first`: the first argument's tagged

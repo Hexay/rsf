@@ -9,8 +9,11 @@ and next steps: `research/plugins-handover.md`.
 ## Build and run
 
 - `task plugins:build` builds `out/plugins/<build>/`:
-  - `dotnet/oxide/fetch.sh` clones Oxide.Common, Core, CSharp and Rust at pinned commits into
+  - `dotnet/oxide/fetch.sh` clones Oxide.Common, Core, CSharp, MySql and Rust at pinned commits into
     `out/oxide-src/` and applies `dotnet/oxide/patches/*.patch`. Oxide is never vendored.
+  - Oxide.MySql sits in the host dir with MySqlConnector unmerged (upstream ILRepacks it), so it loads
+    as a core extension and plugins can compile `using MySqlConnector;` (XPerience). Oxide.SQLite
+    is not built: no top-50 plugin uses it.
   - `task standin` generates the stand-in Assembly-CSharp.
   - `dotnet/RsfHost` is compiled.
 - `+rsf.plugins <dir>` is Oxide's root: `plugins/`, `config/`, `data/`, `lang/`, `logs/`.
@@ -24,7 +27,7 @@ and next steps: `research/plugins-handover.md`.
 |---|---|
 | hostfxr boot, C ABI (`ABI_VERSION`), hook bitset, large sigaltstack per calling thread | `crates/rsf-plugins` (`hostfxr.rs`, `abi.rs`, `hooks.rs`, `altstack.rs`, `lib.rs`) |
 | server glue: boot on the first step, frame, entry points, effects | `crates/rsf-server/src/plugins/` |
-| managed driver: Oxide boot and frame, console and chat dispatch, player proxies, load report | `dotnet/RsfHost` (`Driver`, `Commands`, `Players`, `Entities`, `EntityHooks`, `Prefabs`, `WorldSync`, `TruthData`, `LoadReport`) |
+| managed driver: Oxide boot and frame, console and chat dispatch, player proxies, load report | `dotnet/RsfHost` (`Driver`, `Commands`, `Players`, `Entities`, `EntityHooks`, `Routing`, `Prefabs`, `WorldSync`, `TruthData`, `LoadReport`) |
 | stand-in Assembly-CSharp: vanilla signatures; unimplemented members throw `Rsf.Standin.NotImpl` (logged as hits) | `dotnet/StandinGen` → `out/standin/<build>/`; hand impls in `dotnet/Standin/Impl` |
 
 Gotchas:
@@ -34,6 +37,10 @@ Gotchas:
   the starting thread has it, so call the host from that thread alone (the sim thread).
 
 Stand-in generation rules:
+- Members are public, as Oxide's Publicizer makes them, except where its rule keeps the access. A
+  `protected` virtual of a `Unity*` assembly (which the Publicizer skips) stays protected, and so do
+  overrides of it and of external protected members. This is why SignArtist's `protected override
+  ReceiveData` compiles (`Signatures.Access`, `TypeSelection.KeepsProtected`).
 - Every field is a real field with vanilla's initializer (decompiled in-process by
   ICSharpCode.Decompiler, `StandinGen/Bodies.cs`); a non-literal initializer runs under
   `NotImpl.Init`, so one that throws leaves the field default. Auto-properties and field-like
@@ -72,15 +79,23 @@ Proxies (`dotnet/Standin/Impl` + `dotnet/RsfHost`):
 - `UnityEngine.Time` is the server's sim clock since boot (`RsfClock`, set per frame);
   `realtimeSinceStartup` too, so replays stay deterministic. Coroutines honour `WaitForSeconds`,
   `WaitUntil`, `WaitWhile` (`Yields.cs`).
-- Player proxies and the player prefab template carry `PlayerMetabolism` and `PlayerInventory`
-  (three empty containers; not mirrored from the server yet). `ItemManager.bpList` and
+- Player proxies and the player prefab template carry `PlayerMetabolism` and `PlayerInventory`.
+  `RsfHost/PlayerSync.cs` fills them from the server once per managed call:
+  - Metabolism: 13 attributes as (value, min, max), in `rsf_plugins::METABOLISM` order
+    (`HostApi.metabolism`).
+  - Inventory: the main/belt/wear items as `ItemInfo` (`HostApi.inventory`). The containers are
+    rebuilt only when that list changed.
+  `Players.RefreshAll` re-reads every connected player at frame start. `ItemManager.bpList` and
   `ItemDefinition.Blueprint` come from truth blueprints.json.
+  `PersistantPlayerInfo` is not mirrored: the server has no per-player blueprint store yet.
+- `GameManifest.GUIDToObject` resolves through `GUIDToPath` to the prefab template (HumanNPC loads).
 - Write-back (`RsfHost/WriteBack.cs`): after every managed call, each entity proxy's position,
   flags (a player's PlayerFlags) and health are diffed against the server's last values; changes
   go out as `EntityWrite`s and apply through `plugins/writes.rs` (players: `BasePlayer.Teleport`;
-  flags: `SetFlag` per bit; health: the clamped setter). `BasePlayer.GiveItem` and
-  `PlayerInventory.GiveItem` queue `ItemGive`s (`give_split`, `note.inv`). Other field writes
-  (items, PersistantPlayerInfo, skins) stay in the proxy.
+  flags: `SetFlag` per bit; health: the clamped setter; metabolism values: `WRITE_METABOLISM`, which
+  marks it dirty). `BasePlayer.GiveItem` and `PlayerInventory.GiveItem` queue `ItemGive`s
+  (`give_split`, `note.inv`). Other field writes (item fields, PersistantPlayerInfo, skins) stay
+  in the proxy.
 
 Network and CUI (`RsfHost/NetServer.cs`, `plugins/net.rs`):
 - The stand-in's `Network.Net.sv` is `NetServer`: vanilla's own NetWrite/ClientRPC bodies build
@@ -93,9 +108,37 @@ Network and CUI (`RsfHost/NetServer.cs`, `plugins/net.rs`):
   vanilla's ClientRPCs from it. `BasePlayer.SendEntitySnapshot` (Oxide sends the community
   entity on connect) goes to the server's `send_snapshot`. The StringPool lookup ignores case,
   as vanilla's does.
+- Proxies carry `net.group`: one `Group` per server group id (`EntityInfo.group`), its
+  `subscribers` re-read (`HostApi.group_subscribers`) once per managed call that sees it
+  (`NetGroups`), so `RpcTarget.NetworkGroup` ClientRPCs reach the group.
 - Harmony is Lib.Harmony 2.4.2. 2.3.x threw on every patch under .NET 9+ (abstract
-  `LocalBuilder`). Patches apply to stand-in methods, so they run when managed code calls them.
-  Server-side calls are not routed through them yet (see the handover).
+  `LocalBuilder`). Patches apply to stand-in methods, so they run when managed code calls them;
+  server-side calls of ported methods go through them by Harmony routing (below).
+
+## Harmony routing
+
+A ported method whose vanilla method a plugin patched runs the patched stand-in method, so
+prefixes (skips, `ref` arguments) and postfixes run around our port:
+- `rsf_plugins::sites::Site` lists the routable methods by key `Type.Method(ParamType,…)` (CLR
+  names). After each frame `RsfHost/Routing.cs` reports `Harmony.GetAllPatchedMethods()` keys
+  through `hook_subscribed`; a known key sets the site's `patched` bit.
+- The port (e.g. `entity::antihack::teleport`) asks `plugins::route::<site>` first: unpatched, that
+  is one load and branch. Patched, `PluginHost::routed` calls `Routing.Invoke`, which calls the
+  stand-in method on the instance's proxy.
+- The stand-in body (`dotnet/Standin/Impl/Routed.cs`, `NoInlining` so the detour holds) hands the
+  arguments the prefixes left to `Bridge.Original` → `HostApi.original`. Inside its own routed
+  call this runs the unrouted port (`*_unrouted`) at once, on the world the port holds; the
+  instance's proxy is then refreshed, so postfixes see the result. A plugin calling the method
+  itself queues the port (`Effects::calls`, applied after the call).
+- A routed call inside another managed call (a hook, the original) is not routed: the port runs
+  as is. Plugin position writes use `teleport_unrouted` (a field write runs no patch).
+- `RouteAbi` slots per site: `plugins/route.rs` and `Routing.cs`. Non-void sites need a result
+  slot (none yet).
+
+| site | ours | top-50 patch |
+|---|---|---|
+| BasePlayer.Teleport(Vector3) | `entity::antihack::teleport` | Vanish (prefix: vanished players move without the original) |
+| BaseEntity.SignalBroadcast(Signal,string,Connection,string,float) | `guns::broadcast::signal_broadcast_with_fallback` | Vanish (prefix: drops a vanished player's signals) |
 
 ## Server call sites
 
@@ -123,6 +166,7 @@ reads (entities by net id, `TOD_Sky.Cycle`); a hook reached from inside a call i
 | BaseNetworkable.Kill start | `entity::kill::kill_mode` | `OnEntityKill`; non-null cancels |
 | BaseCombatEntity.Hurt start (non-players) | `combat::hurt::base_hurt` | `OnEntityTakeDamage` via `IOnBaseCombatEntityHurt`; non-null cancels, scaled damage is used |
 | BasePlayer.Hurt start | `combat::player::hurt` | `OnEntityTakeDamage` via `IOnBasePlayerHurt`; as above |
+| BasePlayer.OnHealthChanged start | `combat::state::set_any_health` (players, every setter path) | `OnPlayerHealthChange(player, old, new)`; non-null skips the life-story and metabolism updates |
 | BaseCombatEntity.Die (alive) | `combat::hurt::die` (initiator = `lastAttacker`), `combat::wounded::base_die` | `OnEntityDeath` |
 | BasePlayer.StartSleeping | `entity::respawn::start_sleeping`, `persist::sleeper::on_disconnected` | `OnPlayerSleep` |
 | BasePlayer.EndSleeping end | `entity::player::end_sleeping` | `OnPlayerSleepEnded` |
@@ -132,8 +176,10 @@ reads (entities by net id, `TOD_Sky.Cycle`); a hook reached from inside a call i
 | PlayerLoot.StartLootingEntity | `loot::panel::start_looting` (every loot source) | `OnLootEntity(player, entity)` |
 | PlayerStoppedLooting start | `loot::panel::clear` | `OnLootEntityEnd(player, entity)` |
 | CollectibleEntity.DoPickup | `loot::pickup::collectible_pickup` | `OnCollectiblePickup(collectible, player, eat)`; non-null cancels |
+| CollectibleEntity.DoPickup, per item before GiveItem | as above | `OnCollectiblePickedup(collectible, player, item)`; item changed in place |
 | ResourceDispenser.GiveResourceFromItem, item created | `gather::resource::do_gather` → `give::through_hook` | `OnDispenserGather(dispenser, player, item)`; plugins change the item in place; non-null: not given |
-| ResourceDispenser.AssignFinishBonus, per item | as above | `OnDispenserBonus(dispenser, player, item)`; a returned `Item` replaces it |
+| GiveResourceFromItem, before the give | as above | `OnDispenserGathered(dispenser, player, item)`; item changed in place |
+| ResourceDispenser.AssignFinishBonus, per item | as above | `OnDispenserBonus(dispenser, player, item)`; a returned `Item` replaces it; then `OnDispenserBonusReceived` (same arguments) |
 | Planner.DoBuild(CreateBuilding), target filled | `building::planner::do_build_msg` | `CanBuild(planner, construction, target)`; non-null: nothing built |
 | Planner.DoBuild(Target), after DoPlacement | `building::build::do_build` | `OnEntityBuilt(planner, gameObject)` |
 
@@ -144,8 +190,8 @@ set. CanBuild's `Construction` carries `prefabID` and `fullName`; its `Target` c
 `entity`, `position` and `player`.
 
 Decay (`privilege::decay::hurt_decay`) and the patrol heli's `Hurt` reach `base_hurt`, so they fire
-OnEntityTakeDamage. Not covered: direct health setters outside Hurt (horse/siege decay ticks,
-sign decor wear, traps' repair).
+OnEntityTakeDamage. A player's health set outside Hurt fires OnPlayerHealthChange. Non-player
+setters outside Hurt fire no hook (horse/siege decay ticks, sign decor wear, traps' repair).
 A plugin's `TOD_Sky.Cycle` write lands on `TodClock` (`plugins/effects.rs`).
 
 Plugin output comes back as `Effects` (`plugins/effects.rs`):
@@ -167,8 +213,11 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
 - `crates/rsf-server/src/tests/plugins.rs`: two real top-50 plugins (`out/modscan/src/oxide`, from
   `tools/modscan/fetch.sh`) plus plugins of ours (timer, entity hooks, write-back, give, sunrise),
   run through the server harness. The `RsfHooks` plugin (`tests/plugins/hooks.rs`) covers CUI on
-  the wire, the community snapshot on join, gather (triples a pine's wood), a pickup it blocks,
-  and the CanBuild/OnEntityBuilt arguments. Skips on another ABI. A worktree's own host:
+  the wire, a network-group ClientRPC, the community snapshot on join, gather (triples a pine's
+  wood), a pickup it blocks, the post-hooks, and the CanBuild/OnEntityBuilt arguments.
+  `tests/plugins/harmony.rs` runs Vanish's real Teleport prefix at our port (original run,
+  skipped, and a plugin's own call). `tests/plugins/player.rs` checks the metabolism and inventory
+  sync, a metabolism write-back, and OnPlayerHealthChange. Skips on another ABI. A worktree's own host:
   `RSF_PLUGIN_HOST=out/x/host`. Run by hand, the test binary needs libsteam_api.so:
   `LD_LIBRARY_PATH=<build_directory>/<profile>/build/steamworks-sys-*/out` (`build_directory` from
   `cargo metadata --format-version 1 --no-deps`, under `/srv/agents/cache/cargo/`;

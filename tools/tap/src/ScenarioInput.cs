@@ -24,6 +24,7 @@ namespace Rsf.Tap
             add(cmd("fuel", "<vehicle> <amount>", Fuel));
             add(cmd("dumpveh", "", Dump));
             add(cmd("torpedo", "<sub> <amount>", Torpedo));
+            add(cmd("breeds", "<horse>", ScenarioHorse.Breeds));
         }
 
         /// `rsf.torpedo <sub> <n>`: n torpedoes into `GetTorpedoContainer()`.
@@ -86,7 +87,7 @@ namespace Rsf.Tap
                 var car = v as ModularCar;
                 var steer = car != null ? car.GetSteerInput() : F(v, "_steer") is float st ? st : 0f;
                 Debug.Log($"[rsf-tap] veh {kv.Key} {v.GetType().Name} {(int)v.flags} {amount} {B(pending)} {B(next)} {cached} {B(throttle)} {B(brake)} {B(v.health)} {(v.GetDriver() == null ? 0 : v.GetDriver().net.ID.Value)}"
-                    + $" {B(g != null ? g.GetSpeed() : 0f)} {B(steer)} {(v is PlayerHelicopter h ? Heli(h) : v is Kayak ky ? KayakState(ky) : v is BaseBoat bb ? Boat(bb) : v is BaseSubmarine sb ? Sub(sb) : v is TrainEngine te ? Train(te) : v is Bike bk && bk.CanSprint ? $"k={B(bk.SprintPercentRemaining)}:{B(fs.GetFuelFraction())}" : Engines(car))}");
+                    + $" {B(g != null ? g.GetSpeed() : 0f)} {B(steer)} {(v is PlayerHelicopter h ? Heli(h) : v is RidableHorse rh ? ScenarioHorse.State(rh) : v is Kayak ky ? KayakState(ky) : v is BaseBoat bb ? Boat(bb) : v is BaseSubmarine sb ? Sub(sb) : v is TrainEngine te ? Train(te) : v is Bike bk && bk.CanSprint ? $"k={B(bk.SprintPercentRemaining)}:{B(fs.GetFuelFraction())}" : Engines(car))}");
                 n++;
             }
             arg.ReplyWith($"rsf.dumpveh {n}");

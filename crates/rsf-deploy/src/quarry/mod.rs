@@ -4,6 +4,7 @@
 
 mod deposit;
 mod process;
+pub mod survey;
 
 pub use deposit::{Deposit, DepositEnv, Entry, ITEM, cell_seed, create_from_position, index_from, static_deposit};
 pub use process::{QuarryDef, QuarryEnv, fuel_check, process_resources};

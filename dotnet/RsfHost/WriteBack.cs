@@ -28,6 +28,7 @@ static class WriteBack
             if (now.Flags != s.Flags) Host.Write(new EntityWrite { NetId = s.NetId, Kind = EntityWrite.Flags, NewFlags = now.Flags });
             if (now.Health != s.Health) Host.Write(new EntityWrite { NetId = s.NetId, Kind = EntityWrite.Health, X = now.Health });
         }
+        PlayerSync.Flush();
     }
 
     static Snap Current(BaseNetworkable p, Snap s) => s with

@@ -26,7 +26,7 @@ use std::panic::Location;
 
 use bevy_ecs::prelude::*;
 
-pub use calls::{on_unit_sphere, range_then_int, range2, vector3_range};
+pub use calls::{on_unit_sphere, range_then_int, range2, rotation, vector3_range};
 pub use site_rng::{Draw, SiteRng, put, take};
 pub use streams::SimStreams;
 pub use unity::UnityRandom;
@@ -227,6 +227,12 @@ pub fn range(world: &mut World, site: &str, min: f32, max: f32) -> f32 {
 #[track_caller]
 pub fn unpinned_range(world: &mut World, site: &str, min: f32, max: f32) -> f32 {
     sim_draw(world, site, site, Location::caller(), |g| g.range(min, max), |g| g.range(min, max))
+}
+
+/// `Random.Range(int, int)` in `site`, unpinned as [`unpinned_range`].
+#[track_caller]
+pub fn unpinned_range_int(world: &mut World, site: &str, min: i32, max: i32) -> i32 {
+    sim_draw(world, site, site, Location::caller(), |g| g.range_int(min, max), |g| g.range_int(min, max))
 }
 
 /// `Random.value` in `site`, unpinned as [`unpinned_range`].

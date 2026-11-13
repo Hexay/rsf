@@ -41,6 +41,7 @@ impl VehOracle<'_> {
                 crate::Kind::Submarine => super::sub::sub_fields(&v.sub),
                 crate::Kind::Train => super::train::train_fields(&v.train).into_iter().chain(super::train::pose(self.v, *id)).collect(),
                 crate::Kind::Dpv => super::dpv::dpv_fields(&v.sub),
+                crate::Kind::Horse => super::horse::horse_fields(&v.horse),
                 _ => Vec::new(),
             };
             for (k, x) in extra {

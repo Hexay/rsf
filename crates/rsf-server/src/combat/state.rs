@@ -55,6 +55,9 @@ pub struct CombatState {
     /// `lastDamage` (`DamageType`).
     pub last_damage: usize,
     pub last_dealt_damage: Option<f32>,
+    pub last_dealt_damage_to: Option<Entity>,
+    /// `LastAttackedDir` (set on an attack with an attacker).
+    pub last_attacked_dir: Option<rsf_physics::Vec3>,
     /// A non-player's `unHostileTime`, sim seconds (players': `UnHostile`).
     pub un_hostile: f32,
     pub wounding: Wounding,
@@ -101,9 +104,10 @@ pub fn set_any_health(world: &mut World, e: Entity, value: f32) {
     let old = p.health;
     p.health = value.clamp(0.0, PLAYER_MAX_HEALTH);
     let new = p.health;
-    if new == old {
+    if new == old || crate::plugins::hooks::player_health_change(world, e, old, new) {
         return;
     }
+    let Some(mut p) = world.get_mut::<Player>(e) else { return };
     if let Some(story) = p.life_story.as_mut() {
         if old > new {
             story.total_damage_taken += old - new;
