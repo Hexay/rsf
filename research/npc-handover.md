@@ -89,7 +89,7 @@ Merge of origin/master gated at a7e9d3c3 (regress 165/165). Merged base npcw1: s
 container 309, pos 171, health 383, target 365. Now: state 299, container 299, pos 180, health 383,
 target 365 (fix-npc7's ungated clock try was 304/375/366).
 - Brain clock = `determinism::start::time` (`Live::now`); combat stamps (`lastAttackedTime`,
-  `lastDealtDamageTime`) are read on it (`host.rs` `from_sim`); weapons of a live brain run their
+  `lastDealtDamageTime`) are read on it (`host.rs` `on_brain_clock`); weapons of a live brain run their
   `nextAttackTime` on it (`attack::LockstepAttackClock` on the NPC, `attack_time`).
 - `CalculateCooldownTime`: an NPC owner's `desyncTimeClamped` is 0 (ours used the ownerless 0.1).
   sa's chainsaw `ServerUse_Strike` frames now equal vanilla's (126, 135, 154, 164 … 424; p8 dies

@@ -44,7 +44,7 @@ impl Live<'_> {
     }
 
     /// A sim-clock stamp (`lastAttackedTime`, `lastDealtDamageTime`) on [`Self::now`]'s clock.
-    fn from_sim(&self, t: f32) -> f32 {
+    fn on_brain_clock(&self, t: f32) -> f32 {
         t - (self.w.resource::<crate::sim::SimTime>().seconds() - self.now())
     }
 
@@ -123,9 +123,9 @@ impl Host for Live<'_> {
         let s = self.w.get::<crate::combat::state::CombatState>(e);
         let id = |x: Option<Entity>| x.and_then(|x| self.w.get::<Networkable>(x)).map(|n| n.id.0);
         combat.then(|| Combat {
-            last_attacked_time: self.w.get::<LastAttacked>(e).map_or(f32::NEG_INFINITY, |a| self.from_sim(a.0)),
+            last_attacked_time: self.w.get::<LastAttacked>(e).map_or(f32::NEG_INFINITY, |a| self.on_brain_clock(a.0)),
             last_attacker: id(s.and_then(|s| s.last_attacker)),
-            last_dealt_damage_time: s.and_then(|s| s.last_dealt_damage).map_or(f32::NEG_INFINITY, |t| self.from_sim(t)),
+            last_dealt_damage_time: s.and_then(|s| s.last_dealt_damage).map_or(f32::NEG_INFINITY, |t| self.on_brain_clock(t)),
             last_dealt_damage_to: id(s.and_then(|s| s.last_dealt_damage_to)),
             health,
             health_fraction,
