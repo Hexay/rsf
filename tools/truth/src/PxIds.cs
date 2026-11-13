@@ -47,14 +47,14 @@ namespace Rsf.Truth
         internal static long U(long addr) => Read(addr, 4, out var v) ? v : -1;
 
         /// The RigidSim of actor `a` (PxRigidDynamic* or PxRigidStatic*), 0 if the walk fails.
-        private static long SimOf(long a, bool stat)
+        internal static long SimOf(long a, bool stat)
         {
             var core = a + O[stat ? 1 : 0];
             var sim = P(core + O[2]);
             return sim != 0 && P(sim + O[5]) == core ? sim : 0;
         }
 
-        private static long Native(UnityEngine.Object o) => o == null ? 0 : ((IntPtr)CachedPtr.GetValue(o)).ToInt64();
+        internal static long Native(UnityEngine.Object o) => o == null ? 0 : ((IntPtr)CachedPtr.GetValue(o)).ToInt64();
 
         /// Scans the native object for a pointer to an actor (or to a shape whose actor) passes SimOf.
         /// A Rigidbody's hit must also hold its worldCenterOfMass: a scan past the object's end

@@ -62,13 +62,23 @@ pub(super) fn transform(part: &Part, root: &Trs) -> (Vec3, Quat, Vec3) {
     (p, q, lossy_scale(levels.iter().map(|l| (l.rotation, l.scale)), q))
 }
 
+/// How a part's actor got its pose (capsules differ, PHYSICS.md § Sphere sweeps, capsules).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Form {
+    /// A map static (owner 0).
+    Static,
+    /// The root carries a Rigidbody (`body_pose`).
+    Body,
+    /// An entity's collider, also when a caller re-poses it (`place_part`: gun nodes).
+    Entity,
+}
+
 /// `part` placed under `root`; `primitive` overrides a primitive's scale (default: the product of
 /// the chain's scales; a capsule's: the engine lossyScale). Capsules sit on PhysX's pose (PHYSICS.md
-/// § Sphere sweeps). `body`: the root carries a Rigidbody (`body_pose`). `None` for a mesh index
-/// outside `meshes`.
-pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive: Option<Vec3>, body: bool) -> Option<Geom> {
+/// § Sphere sweeps). `None` for a mesh index outside `meshes`.
+pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive: Option<Vec3>, form: Form) -> Option<Geom> {
     let (levels, p, engine_q) = pose(&part.chain, root);
-    let (p, q) = if body && !part.chain.is_empty() { body_pose(part, root) } else { (p, engine_q) };
+    let (p, q) = if form == Form::Body && !part.chain.is_empty() { body_pose(part, root) } else { (p, engine_q) };
     // Primitives keep the product of scales: the engine value made 7 regress entries' probes worse.
     let lossy = primitive.unwrap_or_else(|| levels.iter().fold(Vec3::ONE, |s, l| s.mul_elem(l.scale)));
     let offset = |center: Vec3| p + q.rotate(center.mul_elem(lossy));
@@ -89,21 +99,41 @@ pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive:
             height,
             direction,
         } => {
-            // PhysX capsules lie along local X; Unity turns Y / Z onto it with a 90° shape rotation.
+            // PhysX capsules lie along local X; Unity turns Y / Z onto it with a 90° rotation.
             let s = primitive.unwrap_or_else(|| lossy_scale(levels.iter().map(|l| (l.rotation, l.scale)), engine_q)).abs();
             let h = std::f32::consts::FRAC_1_SQRT_2;
-            let (turn, along, across) = match direction {
-                0 => (None, s.x, s.y.max(s.z)),
-                1 => (Some(quat(0.0, 0.0, h, h)), s.y, s.x.max(s.z)),
-                _ => (Some(quat(0.0, -h, 0.0, h)), s.z, s.x.max(s.y)),
+            let (along, across) = match direction {
+                0 => (s.x, s.y.max(s.z)),
+                1 => (s.y, s.x.max(s.z)),
+                _ => (s.z, s.x.max(s.y)),
             };
             let r = radius * across;
-            let half = (height * along * 0.5 - r).max(0.0);
-            let shape_q = physx::quat_normalized(q);
-            let axis = physx::basis_vector0(turn.map_or(shape_q, |t| shape_q.mul_native(t)));
-            // p0 = our axis's low end. For direction 0 that is 4.1.2's p1, yet vanilla's heli pole cast agrees
-            // better (PHYSICS.md § Sphere sweeps; mortar tube exact).
-            let seg = PxSegment { center: offset(center), half: -(axis * half) };
+            let half = height * along * 0.5 - r;
+            // Entity: the guns' tubes tie and match vanilla's anchor snap only in this form (PHYSICS.md
+            // § Sphere sweeps, capsules).
+            let seg = if form != Form::Static {
+                let turn = match direction {
+                    0 => None,
+                    1 => Some(quat(0.0, 0.0, h, h)),
+                    _ => Some(quat(0.0, -h, 0.0, h)),
+                };
+                let shape_q = physx::quat_normalized(q);
+                let axis = physx::basis_vector0(turn.map_or(shape_q, |t| shape_q.mul_native(t)));
+                PxSegment { center: offset(center), half: -(axis * half.max(0.0)) }
+            } else {
+                // A static collider's actor carries the whole pose (its shape's local pose is the
+                // identity): TransformPoint(center) and the normalised turned rotation (PHYSICS.md
+                // § Sphere sweeps, capsules).
+                let turn = match direction {
+                    0 => None,
+                    1 => Some(quat(0.0, 0.0, -h, h)),
+                    _ => Some(quat(0.0, h, 0.0, h)),
+                };
+                let aq = physx::quat_normalized_seq(turn.map_or(q, |t| q.mul_native(t)));
+                let mut chain = part.chain.clone();
+                chain.push(Trs { position: center, rotation: Quat::IDENTITY, scale: Vec3::ONE });
+                PxSegment { center: pose(&chain, root).1, half: physx::basis_vector0(aq) * half.max(5e-6) }
+            };
             let (a, b) = seg.ends();
             Geom::Capsule { a, b, radius: r, physx: Some(seg) }
         }

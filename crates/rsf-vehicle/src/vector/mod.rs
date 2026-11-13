@@ -7,6 +7,7 @@ mod dpv;
 mod horse;
 mod observe;
 mod oracle;
+mod player_boat;
 mod rider;
 mod storage;
 mod sub;
@@ -104,6 +105,9 @@ impl Port for VehiclePort {
     fn run(&self, v: &Vector, probed: &HashSet<String>) -> Option<Result<Observed, String>> {
         if v.f == "EngineStorage.RefreshLoadoutData" {
             return Some(skip_unrecorded(|| storage::run(v, probed, &self.engine_items)));
+        }
+        if player_boat::handles(&v.f) {
+            return Some(skip_unrecorded(|| player_boat::run(v, probed)));
         }
         KNOWN.contains(&v.f.as_str()).then(|| skip_unrecorded(|| run(v, probed)))
     }
