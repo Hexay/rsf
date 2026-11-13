@@ -98,9 +98,23 @@ pub fn turret_target(world: &mut World, turret: Entity, target: Option<Entity>) 
     subscribed(Hook::OnTurretTarget) && call(world, Hook::OnTurretTarget, turret, target, Args::default())
 }
 
+/// PlayerInventory.MoveItem's arguments as read.
+pub struct MoveArgs {
+    pub uid: u64,
+    pub container: u64,
+    pub slot: i32,
+    pub amount: i32,
+    pub modifier: i32,
+}
+
 /// CanMoveItem(item, inventory, container, slot, amount, modifier) — PlayerInventory.MoveItem once
-/// the item is found: non-null refuses the move.
-pub fn can_move_item(world: &mut World, player: Entity, uid: u64, container: u64, slot: i32, amount: i32, modifier: i32) -> bool {
-    subscribed(Hook::CanMoveItem)
-        && call(world, Hook::CanMoveItem, player, None, Args { value: uid, value2: container, ints: [slot, amount, modifier], ..Args::default() })
+/// the item is found: non-null refuses the move. `loot` = an item of the open loot source (the
+/// host builds it from a `HookItem`); none = the player's own (its proxy's).
+pub fn can_move_item(world: &mut World, player: Entity, m: &MoveArgs, loot: Option<&crate::item::Item>) -> bool {
+    if !subscribed(Hook::CanMoveItem) {
+        return false;
+    }
+    let mut item = loot.map(|i| rsf_plugins::HookItem { item_id: i.itemid, amount: i.amount, skin: i.skin });
+    let args = Args { value: m.uid, value2: m.container, ints: [m.slot, m.amount, m.modifier], item: item.as_mut(), ..Args::default() };
+    call(world, Hook::CanMoveItem, player, None, args)
 }

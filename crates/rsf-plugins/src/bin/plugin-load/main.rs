@@ -115,6 +115,9 @@ fn child(host: &Path, file: &str) -> Result<(), String> {
     h.server_initialized();
     let who = Caller { user_id: 76561198000000001, user_name: "probe", auth_level: 2, source: SOURCE_CLIENT };
     h.player_connected(&who, "127.0.0.1:50000");
+    // A real client wakes before it chats (Authentication registers players on wake).
+    let me = rsf_plugins::EntityInfo { user_id: who.user_id, ..Default::default() };
+    h.entity_hook(rsf_plugins::Hook::OnPlayerSleepEnded, &me, rsf_plugins::Args::default());
     h.chat("hello", &who, 0);
     for i in 0..30 {
         h.frame(f64::from(i) * 0.1);

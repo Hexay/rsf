@@ -207,6 +207,14 @@ pub fn run(world: &mut World, method: &str, sender: Entity) -> bool {
             crate::npc::brain::tick_movement(world, sender);
             true
         }
+        crate::npc::brain::STRIKE => {
+            crate::npc::brain::strike(world, sender);
+            true
+        }
+        crate::npc::brain::SERVER_THINK => {
+            crate::npc::brain::server_think(world, sender);
+            true
+        }
         "NPCPlayer.EquipTest" => {
             crate::npc::equip::equip_weapon(world, sender);
             true

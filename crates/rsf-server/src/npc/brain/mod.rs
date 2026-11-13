@@ -16,8 +16,13 @@ pub mod overrides;
 mod points;
 mod sense;
 mod shoot;
+mod strike;
+mod think;
 mod throw;
 mod zones;
+
+pub use strike::{STRIKE, strike};
+pub use think::{SERVER_THINK, load_balanced, server_think};
 
 use std::sync::Arc;
 

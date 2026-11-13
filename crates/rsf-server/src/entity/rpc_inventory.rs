@@ -11,6 +11,7 @@ use super::NetIds;
 use crate::building::errors::show_toast;
 use crate::item::{Item, item_flags};
 use crate::item::moves::{BELT, MAIN, MoveOpts, Moving, WEAR};
+use crate::plugins::action_hooks::MoveArgs;
 use crate::truth::ItemDefinitions;
 
 pub use super::rpc_item_cmd::item_cmd;
@@ -51,7 +52,8 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
     let item = cs.0[from].items[i].clone();
     let locked = item.has_flag(item_flags::IS_LOCKED) || cs.0[from].is_locked();
     let (max_stack, active) = (cs.0[from].max_stackable(&item).max(1), inv.active_item == uid);
-    if crate::plugins::action_hooks::can_move_item(world, player, uid, container, slot, amount, modifier) || locked {
+    let m = MoveArgs { uid, container, slot, amount, modifier };
+    if crate::plugins::action_hooks::can_move_item(world, player, &m, None) || locked {
         return Ok(());
     }
     if amount <= 0 {

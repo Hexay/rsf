@@ -87,6 +87,17 @@ pub fn sphere_check(
         }
     }
     if !ok {
+        let owners: Vec<_> = hits
+            .iter()
+            .map(|h| {
+                let c = match h.collider {
+                    rsf_physics::ColliderRef::Static(i) => cx.phys.world.static_collider(i).map(|c| c.geom.aabb()),
+                    _ => None,
+                };
+                (h.owner, h.layer, c)
+            })
+            .collect();
+        tracing::debug!(target: "rsf_server::building", "SphereCheck r {radius} mask {layer_mask:#x} at {center:?} failed: {owners:?}");
         let e = construction_error(layer_mask, wants_collide).unwrap_or(
             if !wants_collide && require_monument {
                 errors::CANT_PLACE_ON_MONUMENT
