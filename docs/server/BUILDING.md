@@ -117,9 +117,15 @@ Repair (`combat/repair.rs`, Hammer.DoAttackShared → BaseCombatEntity.DoRepair)
 then 30 s after the last attack ("Recently damaged" toast), cost = BuildCost (a block: its grade's
 `CostToBuild(None)` at fraction 1; else `repair.itemTarget`'s blueprint at 0.5) ×
 missing-health fraction, `Max(RoundToInt, 1)`, minus `ignoreForRepair`, components stripped to
-their first ingredient. At most 50 hp per hit, scaled by what the player has; `note.inv` per item
+their first ingredient (`ItemDefinition.Blueprint`: non-craftable ones from blueprints.json
+`itemBlueprints`). At most 50 hp per hit, scaled by what the player has; `note.inv` per item
 taken; `repair[Full|Failed]Effect` (else the build fx); full health on a DecayEntity resets
-`decayTimer`. Checked against vanilla: `data/repro/repair.txt` (botfarm repro, wooden box).
+`decayTimer`. The cost sum is LINQ's (double) and `health += missing × share` rounds once from
+double. Checked against vanilla: vectors `data/vectors/BaseCombatEntity.DoRepair.jsonl`
+(`data/scenarios/repair.txt`: boxes, stone foundation, workbenches, auto turret, high wall,
+partial and empty inventories, the 30 s boundary; `tests/repair_vanilla.rs`, ignored: needs out/truth),
+and `data/repro/repair.txt` (botfarm repro: every repair step equal; only the random impact
+variant of `EffectDictionary.LookupEffect` differs, unpinned in a repro).
 
 Building privilege (M4): upgrade and rotation refuse a building-blocked player and
 `HasDemolishPrivilege` is `IsBuildingAuthed` (no authorising cupboard → refused); `ChangeGrade`

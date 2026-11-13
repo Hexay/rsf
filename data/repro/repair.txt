@@ -1,10 +1,11 @@
 # botfarm repro script (docs/net/REPRO.md): the hammer's repair (BaseCombatEntity.DoRepair) on a
-# wooden box: rock damage, a repair inside the 30 s cooldown, then partial and full repairs.
+# wooden box: hatchet damage, a repair inside the 30 s cooldown, then 50 hp steps to full and a
+# "not damaged" one (the kit's wood pays). Swings aim at the box's bounds (fight::swing_at).
 teleport -260 440
 box
-swing 963906841 woodbox_deployed 4
+wait 1500
+swing -1252059217 woodbox_deployed 8
 swing 200773292 woodbox_deployed 1
 wait 31000
-give -151838493 300
-swing 200773292 woodbox_deployed 3
+swing 200773292 woodbox_deployed 4
 wait 1000
