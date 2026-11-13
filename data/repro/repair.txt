@@ -1,0 +1,10 @@
+# botfarm repro script (docs/net/REPRO.md): the hammer's repair (BaseCombatEntity.DoRepair) on a
+# wooden box: rock damage, a repair inside the 30 s cooldown, then partial and full repairs.
+teleport -260 440
+box
+swing 963906841 woodbox_deployed 4
+swing 200773292 woodbox_deployed 1
+wait 31000
+give -151838493 300
+swing 200773292 woodbox_deployed 3
+wait 1000

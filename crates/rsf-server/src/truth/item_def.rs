@@ -31,6 +31,8 @@ pub struct ItemDefinition {
     pub spoil_hours: Option<f32>,
     /// `ItemDefinition.category` (`ItemCategory` name).
     pub category: String,
+    /// Category `Component` or `treatAsComponentForRepairs` (RepairBench.StripComponentRepairCost).
+    pub repair_as_component: bool,
     /// `isHoldable`: has an `ItemModEntity`.
     pub holdable: bool,
     /// `isUsable`: has an `ItemModEntity` or an `ItemModConsume`.

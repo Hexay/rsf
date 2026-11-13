@@ -113,6 +113,14 @@ every grade (`tests::hammer_vanilla`). Convars (`ServerConfig::decay`, `building
 `decay.upgrade_{wood,stone,metal,hqm}_enabled`, `decay.build_twig_cost_multiplier`,
 `decay.upgrade_*_cost_multiplier`, `decayentity.demolish_seconds`, `server.pve`.
 
+Repair (`combat/repair.rs`, Hammer.DoAttackShared → BaseCombatEntity.DoRepair): OnStructureRepair,
+then 30 s after the last attack ("Recently damaged" toast), cost = BuildCost (a block: its grade's
+`CostToBuild(None)` at fraction 1; else `repair.itemTarget`'s blueprint at 0.5) ×
+missing-health fraction, `Max(RoundToInt, 1)`, minus `ignoreForRepair`, components stripped to
+their first ingredient. At most 50 hp per hit, scaled by what the player has; `note.inv` per item
+taken; `repair[Full|Failed]Effect` (else the build fx); full health on a DecayEntity resets
+`decayTimer`. Checked against vanilla: `data/repro/repair.txt` (botfarm repro, wooden box).
+
 Building privilege (M4): upgrade and rotation refuse a building-blocked player and
 `HasDemolishPrivilege` is `IsBuildingAuthed` (no authorising cupboard → refused); `ChangeGrade`
 resets the upkeep timer and dirties the building — see docs/server/PRIVILEGE.md.
@@ -170,7 +178,8 @@ pipe colliders ("Blocked by industrial piping"),
 runtime road meshes (not in physics: a box on a road fails its AreaChecks with Not stable enough
 where vanilla reaches Too close to road), water beyond the ocean at
 rest, conditional models (`modelState` 0), growable genes' plant weights and the quality/growth
-model, workbench upgrades and storage, high-wall nearby-block rule. Hammer: repair
-(`Hammer.DoAttackShared` → `DoRepair`), the teammate `BlockedByPlayer` toast (teams), timed
+model, workbench upgrades and storage, high-wall nearby-block rule. Hammer: repair of types
+with their own DoRepair/BuildCost (vehicles, siege, constructables, boats: `combat::repair`
+`OWN_REPAIR`), ShouldRepairViaParent, the teammate `BlockedByPlayer` toast (teams), timed
 explosives blocking rotation, custom colours / `RefreshSkin` details, wallpaper, conditional
 models, `GlobalNetworkHandler`, navmesh, missions and analytics.

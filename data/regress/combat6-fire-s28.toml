@@ -23,7 +23,7 @@ console = false
 "window.sav" = "319612fb9172780a08a501b921c2858e9d136198fac2ae13c220a0b401e2995e"
 
 [expect]
-max_differ = 83
+max_differ = 82
 max_unmapped = 3
 max_kicked = 27
 max_unequal_probes = 0
@@ -237,6 +237,7 @@ absent = [
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
+    "rpc server_requesttrees extra spawn boar @ tree_manager: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -302,7 +303,6 @@ causes = [
     "rpc server_getscoreevents extra rpc updateditemcontainer @ clan_manager: -",
     "rpc server_removepointofinterest missing rpc client_receivemarkers @ -: -",
     "rpc server_requestlootcountdowns extra destroy @ -: VineMountable.SV_Descend: mounted",
-    "rpc server_requesttrees extra spawn boar @ tree_manager: -",
     "rpc server_requesttrees missing rpc updateditemcontainer @ tree_manager: -",
     "rpc server_swaproles missing rpc client_remotecancelledgesture @ clan_manager: ClanManager.Server_SwapRoles: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc server_updatemarker extra rpc client_remotecancelledgesture @ -: -",

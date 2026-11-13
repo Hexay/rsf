@@ -121,6 +121,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
     let layouts = world.resource::<data::CargoData>().layouts;
     let layout = crate::rand::range_int(world, "CargoShip.Spawn", 0, layouts) as u32;
+    let groups = world.resource::<data::CargoData>().layout_groups(layout, world.resource::<crate::truth::StringPool>());
+    crate::spawn_group::anchored::awake(world, e, groups);
     timer(world, e, Timer::FindInitialNode, 2.0);
     let pos = crate::entity::bounds::position(world, e).unwrap_or_default();
     let rot = crate::entity::bounds::rotation_of(world, e);

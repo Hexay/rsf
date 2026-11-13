@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 
 pub use abi::{CommandCall, HookItem, SOURCE_CLIENT, SOURCE_RCON, SOURCE_SERVER};
 use abi::{BootConfig, HitAbi, HookAbi, InitFn, ManagedApi, Str, host_api};
-pub use outbox::{EntityWrite, Effects, ItemGive, Packet, WRITE_FLAGS, WRITE_HEALTH, WRITE_METABOLISM, WRITE_POSITION};
+pub use outbox::{ContainerSet, EntityWrite, Effects, ItemGive, Packet, WRITE_FLAGS, WRITE_HEALTH, WRITE_METABOLISM, WRITE_POSITION};
 pub use reads::{ItemInfo, METABOLISM, Metabolism};
 pub use queries::{COLLIDER_ENTITY, COLLIDER_STATIC, COLLIDER_TERRAIN, COLLIDER_WATER, NavHit, PhysicsHit, PhysicsKind, PhysicsQuery};
 use outbox::take_effects;
@@ -55,6 +55,10 @@ pub struct HookOut {
     pub handled: bool,
     pub value: Option<bool>,
     pub fx: Effects,
+    /// The slots after the call: hooks that answer in them (OnPlayerRespawn).
+    pub position: [f32; 3],
+    pub ints: [i32; 3],
+    pub id: u64,
 }
 
 const HOST_ASSEMBLY: &str = "RsfHost";
@@ -223,7 +227,7 @@ impl PluginHost {
         // exclusively borrowed.
         let rc = Self::call(self.api.entity_hook, |f| unsafe { f(hook as u32, &mut abi) });
         let value = (rc == 1 && abi.flag >= 0).then_some(abi.flag == 1);
-        HookOut { handled: rc == 1, value, fx: take_effects() }
+        HookOut { handled: rc == 1, value, fx: take_effects(), position: abi.position, ints: abi.ints, id: abi.value }
     }
 
     /// The patched stand-in method of `site` (Harmony prefix → our port via `original` → postfix).

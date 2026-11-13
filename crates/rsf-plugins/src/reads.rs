@@ -84,6 +84,16 @@ pub(crate) extern "C" fn inventory(user_id: u64, out: *mut ItemInfo, cap: usize)
     fill(out, cap, |v, all| v.inventory(user_id, all))
 }
 
+pub(crate) extern "C" fn container(net_id: u64, capacity: *mut i32, out: *mut ItemInfo, cap: usize) -> usize {
+    let mut found = -1;
+    let n = fill(out, cap, |v, all| found = v.container(net_id, all).unwrap_or(-1));
+    if !capacity.is_null() {
+        // SAFETY: `capacity` points at one i32.
+        unsafe { *capacity = found };
+    }
+    n
+}
+
 pub(crate) extern "C" fn team(key: u64, by_user: u8, out: *mut u64, cap: usize) -> usize {
     fill(out, cap, |v, all| v.team(key, by_user != 0, all))
 }
