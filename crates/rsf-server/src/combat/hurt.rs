@@ -202,6 +202,10 @@ pub fn base_hurt(
     info: &mut HitInfo,
     scale: impl FnOnce(&mut World, &mut HitInfo),
 ) -> bool {
+    // Players' hook is BasePlayer.Hurt's (`combat::player::hurt`).
+    if world.get::<Player>(e).is_none() && crate::plugins::hooks::take_damage(world, e, info) {
+        return false;
+    }
     let num = health(world, e);
     scale(world, info);
     if info.point_start != rsf_physics::Vec3::ZERO {
@@ -254,9 +258,11 @@ pub fn set_just_attacked(world: &mut World, e: Entity) {
 /// caller's. `false` when it was already dead.
 #[crate::probe::port(this = e)]
 pub fn die(world: &mut World, e: Entity) -> bool {
-    let Some(mut c) = world.get_mut::<Combat>(e).filter(|c| !c.dead) else {
+    if world.get::<Combat>(e).is_none_or(|c| c.dead) {
         return false;
-    };
+    }
+    crate::plugins::hooks::entity_death(world, e, None);
+    let Some(mut c) = world.get_mut::<Combat>(e) else { return false };
     c.dead = true;
     c.health = 0.0;
     if let Some(mut r) = world.get_mut::<Restored>(e)

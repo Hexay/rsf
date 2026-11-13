@@ -177,21 +177,22 @@ pub fn frame(world: &mut World) {
     let Some(start) = world.get_resource::<Puppets>().and_then(|p| p.start) else {
         return;
     };
-    let now = world.resource::<SimTime>().now;
+    let in_frame = crate::clocks::grid::due_in_frame(world);
+    let due_at = |t: f64| in_frame(at(start, t));
     let mut due: Vec<(u64, Event)> = Vec::new();
     let mut bites = Vec::new();
     let mut eggs = Vec::new();
     {
         let mut p = world.resource_mut::<Puppets>();
         for a in &mut p.list {
-            while a.events.front().is_some_and(|(t, _)| at(start, *t) <= now) {
+            while a.events.front().is_some_and(|(t, _)| due_at(*t)) {
                 due.extend(a.events.pop_front().map(|(_, ev)| (a.uid, ev)));
             }
         }
-        while p.bites.front().is_some_and(|b| at(start, b.t) <= now) {
+        while p.bites.front().is_some_and(|b| due_at(b.t)) {
             bites.extend(p.bites.pop_front());
         }
-        while p.eggs.front().is_some_and(|e| at(start, e.t) <= now) {
+        while p.eggs.front().is_some_and(|e| due_at(e.t)) {
             eggs.extend(p.eggs.pop_front());
         }
     }

@@ -11,6 +11,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "94f42d2cab0b2c311ae4152ec9bc22a19521160997f2eda76dccec1d21204f89"
@@ -23,11 +24,11 @@ console = false
 "window.sav" = "0412615cc1d4b7caf232c5a350e2e8fd5d513cddd596d248518e70b911b88f65"
 
 [expect]
-max_differ = 29
+max_differ = 26
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 1271
-max_state_diffs = 70
+max_unequal_probes = 1079
+max_state_diffs = 69
 absent = [
     "ConsoleCommand missing effect pistolbullet @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect pistolbullet @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -35,6 +36,9 @@ absent = [
     'rpc moveitem extra rpc signalfromserverex @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
     "rpc server_reloadstart missing effect pistolbullet @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
+    "rpc doplace extra destroy stag @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    'rpc moveitem extra effect pistolbullet @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
+    "rpc onprojectilericochet extra destroy chicken @ -: AntiHack ProjectileHack: Missing ID (#)",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -56,14 +60,11 @@ causes = [
     "ConsoleCommand missing spawn creosote_bush_dry_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing spawn ridablehorse @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc doplace extra destroy polarbear @ building_planner.entity: -",
-    "rpc doplace extra destroy stag @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc doplace extra effect frame_place @ building_planner.entity: -",
     'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
     'rpc doplace missing spawn creosote_bush_c @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc moveitem extra destroy building_planner.entity @ -: -",
     "rpc moveitem extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
     'rpc moveitem extra destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
-    'rpc moveitem extra effect pistolbullet @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
     "rpc moveitem extra spawn pistol_revolver.entity @ -: -",
-    "rpc onprojectilericochet extra destroy chicken @ -: AntiHack ProjectileHack: Missing ID (#)",
 ]

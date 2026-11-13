@@ -21,6 +21,10 @@ fn cs(v: bool) -> &'static str {
     if v { "True" } else { "False" }
 }
 
+/// Tags dumped as vehicles: only those dump as `gone` once destroyed.
+#[derive(Resource, Default)]
+struct Vehicles(std::collections::HashSet<String>);
+
 /// Logs one dump (and keeps it in [`Dumps`] when present); the number of vehicles dumped.
 pub fn dump(world: &mut World) -> usize {
     let Some(s) = world.get_resource::<crate::scenario::Scenario>() else { return 0 };
@@ -30,10 +34,14 @@ pub fn dump(world: &mut World) -> usize {
     let mut lines = Vec::new();
     for (tag, e) in tags {
         if world.get_entity(e).is_err() {
-            lines.push(format!("{tag} gone"));
+            // the tap's `is BaseVehicle` test still sees a destroyed vehicle's type, a player's not
+            if world.get_resource::<Vehicles>().is_some_and(|v| v.0.contains(&tag)) {
+                lines.push(format!("{tag} gone"));
+            }
             continue;
         }
         let Some(ty) = crate::vehicle::prefab(world, e).filter(|i| i.is("BaseVehicle") || i.is("DiverPropulsionVehicle")).map(|i| i.type_name.clone()) else { continue };
+        world.get_resource_or_init::<Vehicles>().0.insert(tag.clone());
         lines.push(format!("{tag} {ty} {}", fields(world, e, &tag)));
     }
     for l in &lines {
@@ -71,7 +79,15 @@ fn fields(world: &mut World, e: Entity, tag: &str) -> String {
         Some((rsf_vehicle::Kind::ModularCar, _)) => engines(world, e),
         Some((rsf_vehicle::Kind::Heli, h)) => {
             let gc = cs(h.ground_control);
-            format!("h={}:{}:{}:{}:{gc}:{}:{}", b(h.throttle), b(h.roll), b(h.yaw), b(h.pitch), b(h.last_player_input_time), b(h.last_engine_on_time))
+            let heli = format!("h={}:{}:{}:{}:{gc}:{}:{}", b(h.throttle), b(h.roll), b(h.yaw), b(h.pitch), b(h.last_player_input_time), b(h.last_engine_on_time));
+            match super::rockets::pod_of(world, e) {
+                Some((pod, def)) => {
+                    let since = world.get::<super::rockets::Pod>(pod).map_or(0, |p| p.since_reload);
+                    let (n, flare) = (super::rockets::rocket_amount(world, pod, &def), super::rockets::has_flare_ammo(world, pod, &def));
+                    format!("{heli} a={n}:{since}:{}{}", cs(flare), super::turret::dump(world, e))
+                }
+                None => heli,
+            }
         }
         Some((rsf_vehicle::Kind::Rowboat | rsf_vehicle::Kind::Rhib, _)) => {
             let bt = model.as_ref().map(|v| v.boat).unwrap_or_default();

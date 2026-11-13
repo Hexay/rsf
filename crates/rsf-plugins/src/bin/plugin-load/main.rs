@@ -84,14 +84,28 @@ fn run_child(host: &Path, file: &str) -> Result<rank::Run, String> {
     rank::Run::parse(line)
 }
 
+/// Oxide's `// Requires: Name` dependencies, from the plugin's own directory.
+fn requires(file: &Path) -> Vec<PathBuf> {
+    let dir = file.parent().unwrap_or(Path::new("."));
+    std::fs::read_to_string(file)
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|l| l.trim().strip_prefix("//")?.trim().strip_prefix("Requires:"))
+        .map(|n| dir.join(format!("{}.cs", n.trim())))
+        .filter(|p| p.is_file())
+        .collect()
+}
+
 /// One plugin (or none for `-`): boot, OnServerInitialized, a player joins and chats, a few
 /// seconds of frames, then the report.
 fn child(host: &Path, file: &str) -> Result<(), String> {
     let root = std::env::temp_dir().join(format!("rsf-plugin-load-{}", std::process::id()));
     std::fs::create_dir_all(root.join("plugins")).map_err(|e| e.to_string())?;
     if file != "-" {
-        let name = Path::new(file).file_name().ok_or("bad file")?;
-        std::fs::copy(file, root.join("plugins").join(name)).map_err(|e| e.to_string())?;
+        for dep in std::iter::once(PathBuf::from(file)).chain(requires(Path::new(file))) {
+            let name = dep.file_name().ok_or("bad file")?;
+            std::fs::copy(&dep, root.join("plugins").join(name)).map_err(|e| format!("{}: {e}", dep.display()))?;
+        }
     }
     let truth = std::path::absolute(TRUTH).map_err(|e| e.to_string())?.to_string_lossy().into_owned();
     let info = vec![("rsf.truth".to_owned(), truth)];
@@ -112,6 +126,11 @@ fn child(host: &Path, file: &str) -> Result<(), String> {
         std::process::exit(0)
     });
     h.shutdown();
-    let _ = std::fs::remove_dir_all(root);
+    // RSF_PLUGIN_LOAD_KEEP=1: keep Oxide's root (logs/ holds the plugin stack traces).
+    if std::env::var_os("RSF_PLUGIN_LOAD_KEEP").is_some() {
+        eprintln!("kept {}", root.display());
+    } else {
+        let _ = std::fs::remove_dir_all(root);
+    }
     Ok(())
 }

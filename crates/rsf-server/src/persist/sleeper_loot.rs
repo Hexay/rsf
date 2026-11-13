@@ -11,7 +11,7 @@ use crate::entity::player::{Player, flags};
 use crate::item::Item;
 use crate::item::moves::{BELT, MAIN, MoveOpts, Moving, WEAR};
 use crate::item::save::save_container;
-use crate::loot::panel::{Looting, clear, mark_dirty};
+use crate::loot::panel::{clear, mark_dirty};
 use crate::loot::pickup::can_interact;
 use crate::truth::ItemDefinitions;
 
@@ -52,10 +52,7 @@ pub fn rpc_loot_player(world: &mut World, looter: Entity, target: Entity) -> boo
     }
     clear(world, looter);
     crate::notify::contacts_rpc::on_start_being_looted(world, looter, target);
-    world.entity_mut(looter).insert(Looting {
-        source: Some(target),
-        send_at: None,
-    });
+    crate::loot::panel::start_looting(world, looter, target);
     crate::loot::panel::send_update(world, looter);
     crate::loot::panel::open_panel(world, looter, "player_corpse");
     true

@@ -170,6 +170,8 @@ impl Run {
             }
             // AI is not ported: `ai.think false` is ours' default
             "ai.think" => {}
+            // no solar/time-of-day node is in a world scenario yet
+            "env.time" => {}
             c => panic!("{c}: not in the table"),
         }
     }

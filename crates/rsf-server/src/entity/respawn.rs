@@ -98,6 +98,7 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
         last_tick_time: None,
         buttons: (0, 0),
         mouse_delta: crate::math::Vec3::ZERO,
+        aim_angles: crate::math::Vec3::ZERO,
         missions: false,
         life_story: None,
         parent: None,
@@ -203,6 +204,7 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
     give_default_items(world, e);
     send_network_update_immediate(world, e);
     loading::start_loading(world, e);
+    crate::plugins::hooks::player_respawned(world, e);
 }
 
 /// port: BasePlayer.StartSleeping (flags; `SetServerFall(true)` arms the fall invoke;
@@ -212,6 +214,7 @@ pub fn start_sleeping(world: &mut World, e: Entity) {
     if world.get::<Player>(e).is_none_or(|p| p.has(flags::SLEEPING)) {
         return;
     }
+    crate::plugins::hooks::player_sleep(world, e);
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return;
     };

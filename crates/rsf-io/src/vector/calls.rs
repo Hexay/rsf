@@ -4,7 +4,7 @@ use serde_json::{Map, Value};
 
 use crate::graph::{Io, QueueType};
 use crate::trace::ToVal;
-use crate::{base, battery, conn, dividers, doors, gates, lights, monument, rf, switches, turret, virt};
+use crate::{base, battery, conn, detector, dividers, doors, gates, kinetic, lights, logic, monument, rf, switches, turret, virt, windmill};
 
 type Args<'a> = &'a Map<String, Value>;
 pub type Call = fn(&mut Io, Option<u64>, Args) -> Result<Option<Value>, String>;
@@ -96,6 +96,24 @@ table! {
     "ORSwitch.WantsPower" => |io, t, a| gates::wants_power(io, t?, int(a, "inputIndex")?);
     "XORSwitch.WantsPower" => |io, t, a| gates::wants_power(io, t?, int(a, "inputIndex")?);
     "ElectricalBlocker.WantsPower" => |io, t, a| gates::wants_power(io, t?, int(a, "inputIndex")?);
+    "RANDSwitch.UpdateFromInput" => |io, t, a| logic::rand_update_from_input(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "RANDSwitch.UpdateBlocked" => |io, t, a| logic::rand_update_blocked(io, t?);
+    "RANDSwitch.RandomRoll" => |io, t, a| logic::random_roll(io, t?);
+    "RANDSwitch.GetPassthroughAmount" => |io, t, a| logic::rand_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "RANDSwitch.WantsPower" => |io, t, a| logic::rand_wants_power(io, t?, int(a, "inputIndex")?);
+    "ElectricalDFlipFlop.UpdateFromInput" => |io, t, a| logic::ff_update_from_input(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "ElectricalDFlipFlop.UpdateHasPower" => |io, t, a| logic::update_has_power_slot0(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "ElectricalDFlipFlop.UpdateState" => |io, t, a| logic::ff_update_state(io, t?);
+    "ElectricalDFlipFlop.GetDesiredState" => |io, t, a| logic::desired_state(io, t?);
+    "ElectricalDFlipFlop.UpdateOutputs" => |io, t, a| logic::ff_update_outputs(io, t?);
+    "ElectricalDFlipFlop.GetPassthroughAmount" => |io, t, a| logic::ff_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "ElectricalDFlipFlop.WantsPower" => |io, t, a| virt::wants_power(io, t?, int(a, "inputIndex")?);
+    "PowerCounter.UpdateFromInput" => |io, t, a| logic::counter_update_from_input(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "PowerCounter.UpdateHasPower" => |io, t, a| logic::update_has_power_slot0(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "PowerCounter.GetPassthroughAmount" => |io, t, a| logic::counter_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "PowerCounter.WantsPower" => |io, t, a| logic::counter_wants_power(io, t?, int(a, "inputIndex")?);
+    "SolarPanel.GetPassthroughAmount" => |io, t, a| crate::solar::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "ElectricWaterWheel.GetPassthroughAmount" => |io, t, a| crate::wheel::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
     "ANDSwitch.GetPassthroughAmount" => |io, t, a| gates::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
     "ORSwitch.GetPassthroughAmount" => |io, t, a| gates::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
     "XORSwitch.GetPassthroughAmount" => |io, t, a| gates::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
@@ -137,8 +155,12 @@ table! {
     "ElectricGenerator.GetHasPower" => |io, t, a| switches::generator_get_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
     "ElectricGenerator.GetPassthroughAmount" => |io, t, a| switches::generator_get_passthrough_amount(io, t?, int(a, "outputSlot")?);
     "ElectricGenerator.UpdateOutputs" => |io, t, a| switches::generator_update_outputs(io, t?);
-    "DoorManipulator.IOStateChanged" => |io, t, a| doors::io_state_changed(io, paired(io, t?)?, int(a, "inputAmount")?, int(a, "inputSlot")?);
-    "DoorManipulator.DoAction" => |io, t, a| doors::do_action(io, paired(io, t?)?, int(a, "action")?);
+    "DoorManipulator.IOStateChanged" => |io, t, a| doors::io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "DoorManipulator.DoAction" => |io, t, a| doors::do_action(io, t?, int(a, "action")?);
+    "DoorManipulator.SetTargetDoor" => |io, t, a| doors::set_target_door(io, t?, a.get("newTargetDoor").and_then(Value::as_u64));
+    "DoorManipulator.DoActionDoorMissing" => |io, t, a| crate::door_pair::do_action_door_missing(io, t?);
+    "DoorManipulator.SetupInitialDoorConnection" => |io, t, a| crate::door_pair::setup_initial_door_connection(io, t?);
+    "DoorManipulator.Init" => |io, t, a| crate::door_pair::init(io, t?);
     "CustomDoorManipulator.UpdateFromInput" => |io, t, a| doors::custom_update_from_input(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
     "CustomDoorManipulator.UpdateHasPower" => |io, t, a| doors::custom_update_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
     "CustomDoorManipulator.IOStateChanged" => |io, t, a| doors::custom_io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
@@ -188,12 +210,25 @@ table! {
     "AutoTurret.InitiateShutdown" => |io, t, a| turret::initiate_shutdown(io, t?);
     "AutoTurret.SetIsOnline" => |io, t, a| turret::set_is_online(io, t?, boolean(a, "online")?);
     "AutoTurret.SetPeacekeepermode" => |io, t, a| turret::set_peacekeeper_mode(io, t?, boolean(a, "isOn")?);
-}
-
-/// DoAction without a paired door searches with a physics query (not ported).
-fn paired(io: &Io, t: u64) -> Result<u64, String> {
-    match &io.n(t).kind {
-        crate::kind::Kind::DoorManipulator(d) if d.target_door.is_some_and(|x| io.nodes.contains_key(&x)) => Ok(t),
-        _ => Err("door search (physics)".into()),
-    }
+    "HBHFSensor.GetPassthroughAmount" => |io, t, a| detector::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "HBHFSensor.UpdateHasPower" => |io, t, a| detector::update_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "BaseDetector.OnObjects" => |io, t, a| detector::detector_on_contents(io, t?, "BaseDetector.OnObjects", true);
+    "BaseDetector.OnEmpty" => |io, t, a| detector::detector_on_contents(io, t?, "BaseDetector.OnEmpty", false);
+    "CeilingLight.RefreshGrowables" => |io, t, a| lights::refresh_growables(io, t?);
+    "HBHFSensor.SetRange" => |io, t, a| detector::set_range(io, t?, int(a, "value")?);
+    "ElectricWindmill.GetPassthroughAmount" => |io, t, a| windmill::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "ElectricWindmill.GetWindSpeedScale" => |io, t, a| windmill::wind_speed_scale(io, t?);
+    "ElectricWindmill.GetWindAimDir" => |io, t, a| windmill::wind_aim_dir(io, t?, real(a, "time")?);
+    "CeilingLight.IOStateChanged" => |io, t, a| lights::ceiling_io_state_changed(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "CeilingLight.MarkRecentlyHit" => |io, t, a| lights::mark_recently_hit(io, t?);
+    "CeilingLight.ResetRecentlyHit" => |io, t, a| lights::reset_recently_hit(io, t?);
+    "ProgressDoor.IOInput" => |io, t, a| kinetic::progress_io_input(io, t?, real(a, "inputAmount")?, int(a, "slot")?);
+    "WheelSwitch.IOInput" => |io, t, a| kinetic::wheel_io_input(io, t?, int(a, "inputType")?, real(a, "inputAmount")?, int(a, "slot")?);
+    "ProgressDoor.ResetIOState" => |io, t, a| kinetic::progress_reset_io_state(io, t?);
+    "SlidingProgressDoor.ServerUpdate" => |io, t, a| kinetic::server_update(io, t?);
+    "SlidingProgressDoor.UpdateProgress" => |io, t, a| kinetic::update_progress(io, t?);
+    "WheelSwitch.SetRotateProgress" => |io, t, a| kinetic::set_rotate_progress(io, t?, real(a, "newValue")?);
+    "WheelSwitch.StoppedRotatingCheck" => |io, t, a| kinetic::stopped_rotating_check(io, t?);
+    "WheelSwitch.CancelPlayerRotation" => |io, t, a| kinetic::cancel_player_rotation(io, t?);
+    "WheelSwitch.Powered" => |io, t, a| kinetic::powered(io, t?);
 }

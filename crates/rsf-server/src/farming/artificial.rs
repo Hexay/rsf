@@ -41,6 +41,22 @@ pub fn load(world: &mut World, plants: &serde_json::Value) {
     world.insert_resource(a);
 }
 
+/// CeilingLight.RefreshGrowables' `Vis.Entities` (growables' layer, `server.ceilinglightgrowablerange`
+/// around the light lowered by `server.ceilinglightheightoffset`), then rsf-farm's refresh.
+pub fn ceiling_light_refresh(world: &mut World, light: Entity) {
+    let Some(p) = world.get::<Transform>(light).map(|t| Vec3::from(t.position)) else { return };
+    let center = p - v3(0.0, convar(world, "server.ceilinglightheightoffset", 3.0), 0.0);
+    let range = convar(world, "server.ceilinglightgrowablerange", 3.0);
+    let phys = world.resource::<crate::physics::Physics>().clone();
+    let found: Vec<u64> = crate::building::vis::entities(world, &phys, center, range, 524_288)
+        .into_iter()
+        .filter_map(|e| super::net_id(world, e))
+        .collect();
+    if !found.is_empty() {
+        super::with_farm(world, |fm, env| rsf_farm::planter::ceiling_light_refresh(fm, env, &found));
+    }
+}
+
 fn convar(world: &World, name: &str, default: f32) -> f32 {
     world.get_resource::<crate::conn::convars::ConsoleVars>().and_then(|v| v.get(name)).and_then(|v| v.parse().ok()).unwrap_or(default)
 }

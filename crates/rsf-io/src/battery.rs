@@ -174,14 +174,19 @@ fn should_drain(io: &Io, e: u64, battery: u64) -> bool {
 pub fn check_discharge(io: &mut Io, id: u64) {
     traced(io, "ElectricBattery.CheckDischarge", Some(id), Vec::new, |io| {
         if b(io, id).rust_watt_seconds < 5.0 {
-            set_passthrough_on(io, id, false);
+            set_discharging(io, id, false);
             return;
         }
         let wired = io.connected(id, 0, false).is_some() || io.connected(id, 1, false).is_some();
         let d = get_drain(io, id);
         bm(io, id).active_drain = d;
-        set_passthrough_on(io, id, wired);
+        set_discharging(io, id, wired);
     })
+}
+
+/// port: ElectricBattery.SetDischarging
+fn set_discharging(io: &mut Io, id: u64, wants_on: bool) {
+    set_passthrough_on(io, id, wants_on);
 }
 
 /// port: ElectricBattery.DischargeWorkQueue.RunJob
@@ -192,7 +197,7 @@ pub fn discharge_run_job(io: &mut Io, id: u64) {
     }
 }
 
-/// port: ElectricBattery.SetPassthroughOn (SetDischarging)
+/// port: ElectricBattery.SetPassthroughOn
 pub fn set_passthrough_on(io: &mut Io, id: u64, on: bool) {
     traced(io, "ElectricBattery.SetPassthroughOn", Some(id), || vec![("wantsOn", flag(on))], |io| {
         if on == io.n(id).is_on() && !b(io, id).was_loaded {

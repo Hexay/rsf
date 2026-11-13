@@ -28,7 +28,7 @@ pub fn run_effect(world: &mut World, id: u64, field: &str) {
     let Some(e) = entity(world, id).filter(|&e| world.get_entity(e).is_ok()) else { return };
     let Some(path) = ctx::prefab(world, e).and_then(|p| p.io.as_ref()?.get(field)?.as_str().map(str::to_owned)) else { return };
     let zero = rsf_physics::v3(0.0, 0.0, 0.0);
-    if matches!(field, "targetLostEffect" | "targetAcquiredEffect") {
+    if matches!(field, "targetLostEffect" | "targetAcquiredEffect" | "detectUpEffectPrefab" | "detectDownEffectPrefab") {
         let pos = world.get::<Transform>(e).map_or(zero, |t| t.position.into());
         crate::combat::effects::run_at(world, &path, pos, rsf_physics::v3(0.0, 1.0, 0.0), 0);
     } else {

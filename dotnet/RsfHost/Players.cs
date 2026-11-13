@@ -27,7 +27,32 @@ static class Players
             net = new Network.Networkable(default(Chain)) { connection = conn },
         };
         conn.player = p;
+        AttachParts(p);
         byId[c.UserId] = p;
+        return p;
+    }
+
+    /// The player prefab's child components vanilla's BasePlayer finds on itself (metabolism, inventory with
+    /// its three containers). Truth has no serialized values for them: vanilla's field initializers only.
+    // TODO: mirror the server's inventory contents and metabolism values into these.
+    public static void AttachParts(BasePlayer p)
+    {
+        var go = p.gameObject;
+        p.metabolism = (PlayerMetabolism)go.Attach(new PlayerMetabolism(default(Chain)));
+        var inv = (PlayerInventory)go.Attach(new PlayerInventory(default(Chain)));
+        inv.containerMain = new ItemContainer { capacity = 24, playerOwner = p };
+        inv.containerBelt = new ItemContainer { capacity = 6, playerOwner = p };
+        inv.containerWear = new ItemContainer { capacity = 8, playerOwner = p };
+        p.inventoryValue ??= new HiddenValue<PlayerInventory>();
+        p.inventoryValue.Set(inv);
+    }
+
+    /// A player seen only as an entity (a hook argument): known proxy, else a sleeper's.
+    public static BasePlayer OfId(ulong userId)
+    {
+        if (byId.TryGetValue(userId, out var p)) return p;
+        p = Of(new Caller("", userId, userId.ToString(), 0, Caller.Client, 0));
+        BasePlayer.sleepingPlayerList.Add(p);
         return p;
     }
 

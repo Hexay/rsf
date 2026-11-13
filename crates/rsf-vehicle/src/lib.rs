@@ -4,6 +4,8 @@
 //! [`vector`] checks every port against the trace-oracle vectors under data/vectors
 //! (docs/net/PROBES.md § Vectors).
 
+pub mod attack_heli;
+pub mod balloon;
 pub mod base;
 pub mod boat;
 pub mod car;
@@ -108,6 +110,7 @@ pub fn on_engine_start_failed(env: &mut dyn Env, v: &Vehicle) {
 pub fn on_flags_changed(env: &mut dyn Env, v: &mut Vehicle, old: i32, next: i32) {
     match v.kind {
         Kind::ModularCar => car::on_flags_changed(env, v, old, next),
+        Kind::Heli if v.heli.attack.is_some() => attack_heli::on_flags_changed(env, v, old),
         Kind::Heli => heli::on_flags_changed(env, v),
         Kind::Submarine => sub::on_flags_changed(env, v, old, next),
         Kind::Train => train::on_flags_changed(env, v, old, next),

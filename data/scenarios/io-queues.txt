@@ -1,0 +1,87 @@
+# IO work queues + stateful logic (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame> <command>`.
+# Small map (out/m2-26139947), beside the electricity spot. Queues: two solar panels (one feeding a
+# light), a dry water wheel, two water catchers; noon, night from frame 3200 (FRAMES=4800).
+# Logic: a memory cell (set/reset/toggle), a counter (up/down, target 3) and a RAND switch (roll,
+# reset), each powered through a splitter and feeding a light.
+1 env.time 12
+32 rsf.spawn sol assets/prefabs/deployable/playerioents/generators/solar_panels_roof/solarpanel.large.deployed.prefab -50 -30
+32 rsf.spawn sol2 assets/prefabs/deployable/playerioents/generators/solar_panels_roof/solarpanel.large.deployed.prefab -46 -30 90
+32 rsf.spawn slight assets/prefabs/deployable/playerioents/lights/simplelight.prefab -48 -28
+32 rsf.spawn wheel "assets/prefabs/deployable/water wheel/electric.waterwheel.prefab" -42 -30
+32 rsf.spawn wc1 "assets/prefabs/deployable/water catcher/water_catcher_small.prefab" -38 -30
+32 rsf.spawn wc2 "assets/prefabs/deployable/water catcher/water_catcher_large.prefab" -34 -30
+32 rsf.spawn genp assets/prefabs/deployable/playerioents/generators/generator.small.prefab -50 -20
+32 rsf.spawn swp assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -48 -20
+32 rsf.spawn splp assets/prefabs/deployable/playerioents/splitter/splitter.prefab -46 -20
+32 rsf.spawn mem assets/prefabs/deployable/playerioents/gates/dflipflop/electrical.memorycell.deployed.prefab -44 -22
+32 rsf.spawn ctr assets/prefabs/deployable/playerioents/counter/counter.prefab -44 -20
+32 rsf.spawn rnd assets/prefabs/deployable/playerioents/gates/randswitch/electrical.random.switch.deployed.prefab -44 -18
+32 rsf.spawn genm assets/prefabs/deployable/playerioents/generators/generator.small.prefab -50 -14
+32 rsf.spawn sws assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -48 -16
+32 rsf.spawn swr assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -48 -14
+32 rsf.spawn swt assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -48 -12
+32 rsf.spawn genc assets/prefabs/deployable/playerioents/generators/generator.small.prefab -40 -14
+32 rsf.spawn swu assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -38 -16
+32 rsf.spawn swd assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -38 -14
+32 rsf.spawn swx assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -38 -12
+32 rsf.spawn genr assets/prefabs/deployable/playerioents/generators/generator.small.prefab -34 -20
+32 rsf.spawn swrollassets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -36 -18
+32 rsf.spawn swrz assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -36 -20
+32 rsf.spawn l1 assets/prefabs/deployable/playerioents/lights/simplelight.prefab -42 -23
+32 rsf.spawn l2 assets/prefabs/deployable/playerioents/lights/simplelight.prefab -42 -22
+32 rsf.spawn l3 assets/prefabs/deployable/playerioents/lights/simplelight.prefab -42 -20
+32 rsf.spawn l4 assets/prefabs/deployable/playerioents/lights/simplelight.prefab -42 -18
+36 rsf.set ctr targetCounterNumber 3
+36 rsf.set ctr resetTargetNumber 1
+40 rsf.wire sol 0 slight 0
+40 rsf.wire genp 0 swp 0
+40 rsf.wire swp 0 splp 0
+40 rsf.wire splp 0 mem 0
+40 rsf.wire splp 1 ctr 0
+40 rsf.wire splp 2 rnd 0
+40 rsf.wire mem 0 l1 0
+40 rsf.wire mem 1 l2 0
+40 rsf.wire ctr 0 l3 0
+40 rsf.wire rnd 0 l4 0
+40 rsf.wire genm 0 sws 0
+40 rsf.wire genm 1 swr 0
+40 rsf.wire genm 2 swt 0
+40 rsf.wire sws 0 mem 1
+40 rsf.wire swr 0 mem 2
+40 rsf.wire swt 0 mem 3
+40 rsf.wire genc 0 swu 0
+40 rsf.wire genc 1 swd 0
+40 rsf.wire genc 2 swx 0
+40 rsf.wire swu 0 ctr 1
+40 rsf.wire swd 0 ctr 2
+40 rsf.wire swx 0 ctr 3
+40 rsf.wire genr 0 swroll 0
+40 rsf.wire swroll 0 rnd 1
+40 rsf.wire genr 1 swrz 0
+40 rsf.wire swrz 0 rnd 2
+96 rsf.call swp SetSwitch true
+160 rsf.call sws SetSwitch true
+192 rsf.call sws SetSwitch false
+224 rsf.call swt SetSwitch true
+256 rsf.call swt SetSwitch false
+288 rsf.call swt SetSwitch true
+320 rsf.call swt SetSwitch false
+352 rsf.call swr SetSwitch true
+384 rsf.call sws SetSwitch true
+416 rsf.call swr SetSwitch false
+448 rsf.call sws SetSwitch false
+480-800/32 rsf.call swu SetSwitch true
+496-816/32 rsf.call swu SetSwitch false
+900 rsf.call swd SetSwitch true
+940 rsf.call swd SetSwitch false
+980 rsf.call swx SetSwitch true
+1020 rsf.call swx SetSwitch false
+1100-1900/40 rsf.call swroll SetSwitch true
+1120-1920/40 rsf.call swroll SetSwitch false
+2000 rsf.call swrz SetSwitch true
+2040 rsf.call swrz SetSwitch false
+2100 rsf.call swp SetSwitch false
+2200 rsf.call swp SetSwitch true
+2300 rsf.call swroll SetSwitch true
+3200 env.time 23
+4790 rsf.dumpio

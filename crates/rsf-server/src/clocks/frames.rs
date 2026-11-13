@@ -28,20 +28,9 @@ impl VanillaFrames {
         if c.frames.is_empty() || c.frame_runs.is_empty() {
             return None;
         }
-        let dts: Vec<f32> = c.frames.iter().map(|&d| f32::from_bits(d)).collect();
-        let mut start = vec![f64::NAN; dts.len()];
-        for (i, &[at, tt]) in c.frame_runs.iter().enumerate() {
-            let end = c.frame_runs.get(i + 1).map_or(dts.len(), |r| r[0] as usize).min(dts.len());
-            let mut t = f64::from(f32::from_bits(tt));
-            for k in at as usize..end {
-                if k > at as usize {
-                    t += f64::from(dts[k]);
-                }
-                start[k] = t;
-            }
-        }
-        let frames = (0..dts.len())
-            .map(|k| (start.get(k + 1).copied().unwrap_or(start[k] + f64::from(dts[k])) + c.frame_lag, dts[k]))
+        let rec = super::grid::recorded(c);
+        let frames = (0..rec.len())
+            .map(|k| (rec.get(k + 1).map_or(rec[k].0 + f64::from(rec[k].1), |r| r.0) + c.frame_lag, rec[k].1))
             .collect();
         let next = super::save_clock::frame_index(world, world.get_resource::<crate::persist::clocks::LoadedAt>()?.time)?;
         Some(Self { frames, next, taken: None, started: None })
