@@ -171,10 +171,14 @@ impl Senses {
 
     /// `Memory.SetKnown(ent, owner, this)`.
     pub fn set_known(&mut self, ent: u64, h: &mut dyn SenseHost) {
+        self.set_known_with(ent, h, true);
+    }
+    /// `Memory.SetKnown(ent, owner, senses)`; `senses` false = null (HumanNPC.Hurt's).
+    pub fn set_known_with(&mut self, ent: u64, h: &mut dyn SenseHost, senses: bool) {
         let Some(f) = h.facts(ent) else { return };
         let k = self.known_as(&f);
         let rt = h.realtime();
-        if self.memory.set_known(ent, f.pos, k, true, h.ignore_players(), rt) {
+        if self.memory.set_known(ent, f.pos, k, senses, h.ignore_players(), rt) {
             self.last_threat_timestamp = rt;
         }
     }

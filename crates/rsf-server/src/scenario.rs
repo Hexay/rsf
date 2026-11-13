@@ -190,7 +190,8 @@ fn set(world: &mut World, tag: &str, field: &str, value: &str) -> String {
         }
         _ => {
             let other = find(world, value);
-            let set = crate::deployable::quarry::scenario::set(world, e, field, value);
+            let set = crate::npc::scenario::set(world, e, field, value)
+                .or_else(|| crate::deployable::quarry::scenario::set(world, e, field, value));
             match set.or_else(|| crate::deployable::display::vending_scenario::set(world, e, field, value, other)) {
                 Some(true) => {}
                 Some(false) => return bad(),
@@ -279,7 +280,9 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
             None => false,
         },
         _ => {
-            crate::events::heli::scenario_call(world, e, method, args)
+            let third = args.get(2).and_then(|t| find(world, t));
+            crate::npc::scenario::call(world, e, method, args, third).unwrap_or(false)
+                || crate::events::heli::scenario_call(world, e, method, args)
                 || crate::events::cargo::scenario_call(world, e, method, args)
                 || crate::events::ch47::scenario_call(world, e, method, args)
                 || crate::events::bradley::scenario_call(world, e, method, args)

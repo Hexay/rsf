@@ -99,7 +99,15 @@ fn npc_combat_matches_vanilla() {
         c.ai.navmesh = Some(format!("{OUT}/nav/proceduralmap.1000.12345.289.navmesh").into());
         c.ai.npc_designs = Some(format!("{install}/cfg/ai").into());
     };
-    let mut h = super::event_world::run_scenario_cfg(&log, dir, cfg, |w| w.insert_resource(NpcDumps::default()));
+    // the save's spawn groups (tunnel/underwater dwellers, dungeon scarecrows): their start-list
+    // SpawnInitial and SpawnHandler's group tick, as determinism::start::install
+    let install = |w: &mut bevy_ecs::world::World| {
+        w.insert_resource(NpcDumps::default());
+        let invokes = crate::determinism::start::start_invokes(w);
+        w.insert_resource(invokes);
+        crate::spawn_group::tick::install(w);
+    };
+    let mut h = super::event_world::run_scenario_cfg(&log, dir, cfg, install);
     let ours = h.sim.world_mut().remove_resource::<NpcDumps>().unwrap().0;
     let (mut lv, mut lo, mut t) = (Labels::default(), Labels::default(), Tally::default());
     for (i, (v, o)) in want.iter().zip(&ours).enumerate() {
