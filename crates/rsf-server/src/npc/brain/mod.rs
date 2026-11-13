@@ -213,10 +213,10 @@ pub fn frame(world: &mut World) {
     let human_tick = human_queue_frame(world);
     let brains: Vec<Entity> = world.query_filtered::<Entity, With<NpcBrain>>().iter(world).collect();
     for e in brains {
-        let Some(mut brain) = world.entity_mut(e).take::<NpcBrain>() else { continue };
         if world.get::<crate::combat::hurt::Combat>(e).is_some_and(|c| c.dead) {
             continue;
         }
+        let Some(mut brain) = world.entity_mut(e).take::<NpcBrain>() else { continue };
         with_host(world, e, &mut ai, &mut brain, |kind, h| {
             let t = h.now();
             match kind {

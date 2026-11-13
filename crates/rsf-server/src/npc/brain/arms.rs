@@ -79,12 +79,13 @@ fn server_reload(h: &mut Live, gun: Entity) {
 
 impl Live<'_> {
     /// port: HumanNPC.IsTargetInRange
-    /// (`EngagementRange` = effectiveRange × (aiOnlyInRange ? 1 : 2) × AttackRangeMultiplier 1.)
+    /// (`EngagementRange` = effectiveRange × (aiOnlyInRange ? 1 : 2) × the brain's AttackRangeMultiplier.)
     #[crate::probe::hit]
     pub(super) fn target_in_range(&self, target: u64) -> (bool, f32) {
         let Some(t) = self.pos_of(target) else { return (false, 0.0) };
         let d = distance(t, self.me());
-        let range = held(self.w, self.e).and_then(|g| ai_attack(self.w, g)).map_or(0.0, |a| a.effective_range * if a.ai_only_in_range { 1.0 } else { 2.0 });
+        let mult = self.b.class.prefab.attack_range_multiplier;
+        let range = held(self.w, self.e).and_then(|g| ai_attack(self.w, g)).map_or(0.0, |a| a.effective_range * if a.ai_only_in_range { 1.0 } else { 2.0 } * mult);
         (d <= range, d)
     }
 
