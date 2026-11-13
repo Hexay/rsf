@@ -16,6 +16,7 @@ impl Live<'_> {
     /// port: NPCPlayerNavigator.ApplyFacingDirectionOverride
     /// The direction `SetAimDirection` gets this tick: the override's, else (`None`) the agent's
     /// desired velocity on a NavMesh move. `None`: no aim set (a destroyed facing entity too).
+    #[crate::probe::hit]
     pub(super) fn facing_aim(&self, velocity: Option<V3>) -> Option<V3> {
         match self.b.facing {
             Facing::None => velocity.filter(|&v| magnitude(v) > 0.0).map(normalized),
@@ -34,6 +35,7 @@ impl Live<'_> {
     }
 
     /// port: NPCPlayerNavigator.TargetAimPositionOffset
+    #[crate::probe::hit]
     fn aim_position_offset(&self, t: bevy_ecs::entity::Entity, pos: V3) -> V3 {
         let Some(p) = self.w.get::<Player>(t) else {
             return pv(crate::entity::bounds::center_point(self.w, t));
@@ -49,6 +51,7 @@ impl Live<'_> {
     /// Unmounted, unparented. Gotcha: the sway is added to the direction vector as if it were
     /// Euler angles. The eyes' `Lerp` by `(Time.time - lastAimSetTime) · 25` is complete at the
     /// movement tick's 0.1 s, so the eyes take the look rotation outright.
+    #[crate::probe::hit]
     pub(super) fn set_aim_direction(&self, aim: V3) -> Option<V3> {
         if aim == [0.0; 3] {
             return None;
@@ -58,6 +61,7 @@ impl Live<'_> {
 
     /// port: BaseProjectile.ModifyAIAim
     /// With `HumanNPC.GetAimSwayScalar` (fades 1 → 0 over 1–3 s after the last shot).
+    #[crate::probe::hit]
     fn modify_ai_aim(&self, mut aim: V3) -> V3 {
         let Some(gun) = held(self.w, self.e).filter(|&g| self.w.get::<crate::guns::magazine::Magazine>(g).is_some()) else { return aim };
         let Some(f) = self.w.get::<Networkable>(gun).and_then(|n| self.w.resource::<Prefabs>().get(n.prefab_id)?.fields.npc.ai_attack) else { return aim };
