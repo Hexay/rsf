@@ -63,7 +63,11 @@ Stand-in generation rules:
 - A decompiled body that fails to compile falls back to the throwing body (`report.txt` counts and
   groups them).
 - An impl partial displaces the generated member by name or signature. Explicit interface members
-  are keyed `~Name`.
+  are keyed `~Name`. An impl method or property written without `virtual`/`override` drops
+  vanilla's overrides of it, and the generator then gives its declaration vanilla's virtual-ness
+  (`ImplVirtual.cs`), so plugin overrides compile. `report.txt` lists those and every method vanilla
+  lets a subclass override that the stand-in does not (`standingen virtuals <dll> <Managed>`;
+  must be empty).
 - Empty facade assemblies (`facades/`) named after the merged game/engine assemblies (plus
   `System.Drawing`) satisfy plugins' `// Reference:` file check.
 - `task plugins:build STANDIN=out/x/standin PLUGINHOST=out/x/host` (and `modscan:load PLUGINHOST=…
@@ -111,8 +115,8 @@ Proxies (`dotnet/Standin/Impl` + `dotnet/RsfHost`):
   drops every override (`MemberEmit.BaseHasImpl`, `ImplIndex.IsFinal`).
 - `GameManager.CreateEntity` + `Spawn()` spawn on the server at once (`HostApi.spawn` →
   `entity::spawn::create_entity`, the scenario creator's path); the proxy becomes that entity's.
-  Player prefabs are refused. `Spawn` is final (`Standin/Impl/Spawn.cs`): a plugin class
-  overriding it does not compile.
+  Player prefabs are refused. `Spawn` serves every subclass (`Standin/Impl/Spawn.cs`, vanilla's
+  overrides dropped) and stays virtual, so plugin classes override it.
 - Served plainly (`Standin/Impl/Unity.cs`, `Components.cs`, `Physics.cs`, `ColorUtility.cs`,
   `Behaviours.cs`): `SetPlayerFlag`/`HasPlayerFlag`, `SetFlagLocal`, `SendNetworkUpdate` (a no-op:
   write-back sends), `BasePlayer.Command`, `Transform.SetPositionAndRotation`/`Rotate`,

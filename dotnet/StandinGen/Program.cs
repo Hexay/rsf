@@ -6,9 +6,16 @@ const string Usage = """
     Writes <out>/src/*.cs, Assembly-CSharp.dll, members.tsv and report.txt: a signatures-only stand-in of the
     game's managed API (bodies throw Rsf.Standin.NotImpl) with the impl dir's members compiled in.
     standingen smoke <out dir> <dir of .cs>   compile check against a generated stand-in
+    standingen virtuals <stand-in dll> <Managed dir>   methods vanilla lets subclasses override and the stand-in does not
     """;
 
 if (args is ["smoke", var smokeOut, var smokeSrc]) return Smoke.Run(smokeOut, smokeSrc);
+if (args is ["virtuals", var vDll, var vManaged])
+{
+    var lost = Virtuals.Check(vDll, TypeSelection.Load(vManaged, ExternalIndex.Load()));
+    foreach (var l in lost) Console.WriteLine(l);
+    return lost.Count == 0 ? 0 : 1;
+}
 var opt = new Dictionary<string, string>();
 var extraRefs = new List<string>();
 for (int i = 0; i + 1 < args.Length; i += 2)
@@ -36,6 +43,8 @@ types.Build();
 var files = SourceFile.Split(types.Top);
 Step($"built {types.All.Count} types, {types.All.Sum(u => u.Members.Count)} members into {files.Count} files");
 
+var virtualized = impl.ApplyVirtual();
+Step($"gave {virtualized.Count} impl members vanilla's virtual-ness");
 var compiler = new Compiler(ext, extraRefs);
 bool ok = compiler.Run(files, impl, maxRounds);
 Step(ok ? "compile clean" : $"compile FAILED ({compiler.Unresolved.Count} unresolved errors)");
@@ -56,6 +65,8 @@ if (ok)
             .Append("System.Drawing")); // only for Oxide's file check: the plugin compiler references the framework's
     Step(ok ? "emitted Assembly-CSharp.dll" : "emit FAILED");
 }
+var notVirtual = ok ? Virtuals.Check(Path.Combine(outDir, "Assembly-CSharp.dll"), sel) : [];
+Step($"{notVirtual.Count} vanilla-overridable methods are not overridable in the stand-in");
 
 Report.WriteMembers(Path.Combine(outDir, "members.tsv"), types.All);
 var peakMb = File.ReadLines("/proc/self/status").FirstOrDefault(l => l.StartsWith("VmHWM:"))?.Split(' ', StringSplitOptions.RemoveEmptyEntries)[1] is { } kb
@@ -65,6 +76,8 @@ Report.Write(Path.Combine(outDir, "report.txt"),
 [
     $"stand-in of {opt["managed"]} (impl {opt["impl"]})",
     $"result: {(ok ? "clean compile" : "FAILED")}; wall {sw.Elapsed.TotalSeconds:F0}s; peak RSS {peakMb} MB; {files.Count} files, {srcMb:F1} MB source",
+    $"impl members given vanilla's virtual-ness ({virtualized.Count}): {string.Join("; ", virtualized)}",
+    $"vanilla-overridable, not overridable here ({notVirtual.Count}): {string.Join("; ", notVirtual)}",
 ], sel, types.All, compiler);
 Step($"wrote {outDir}/report.txt (peak RSS {peakMb} MB)");
 foreach (var e in compiler.Unresolved.Take(20)) Console.Error.WriteLine(e);

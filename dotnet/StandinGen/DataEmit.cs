@@ -75,9 +75,11 @@ sealed partial class DataEmit(Signatures sig, TypeNames tn, TypeSelection sel, I
             var implName = isExplicit && !indexer ? "~" + Meta.Ident(acc.Overrides[0].Name[4..]) : p.Name;
             if ((!isExplicit || !indexer) && (indexer ? impl.HasMethod(u.Key, "this", norm) : impl.HasName(u.Key, implName)))
             {
+                if (!indexer && !isExplicit) impl.Displaces(u.Key + "|" + implName, acc);
                 u.Add(kind, p.Name, sigText, "", "impl");
                 continue;
             }
+            if (!indexer && !isExplicit && acc.IsVirtual && !acc.IsNewSlot && BaseHasPlainImpl(u.Def, p.Name)) { u.Drop(kind, p.Name, sigText, "base impl"); continue; }
             string name = indexer ? "this" : Meta.Ident(p.Name);
             if (isExplicit)
             {
@@ -109,6 +111,13 @@ sealed partial class DataEmit(Signatures sig, TypeNames tn, TypeSelection sel, I
             // As fields: `{ get; } = new List<…>()` would otherwise leave HarmonyMod.Hooks null.
             else if (auto && Initializer(u, acc.IsStatic, p.PropertyType, ty, bodies.PropertyInit(p)) is { } init) { it.Text = thrown + " = " + init + ";"; it.Fallback = thrown; }
         }
+    }
+
+    bool BaseHasPlainImpl(TypeDefinition d, string name)
+    {
+        for (var b = d.BaseType == null ? null : sel.Resolve(d.BaseType); b != null; b = b.BaseType == null ? null : sel.Resolve(b.BaseType))
+            if (impl.IsPlainProperty(b.FullName, name)) return true;
+        return false;
     }
 
     public void Events(TypeUnit u)
