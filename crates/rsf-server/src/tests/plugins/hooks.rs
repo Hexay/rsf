@@ -14,6 +14,7 @@ use crate::testing::synthetic::{BARREL, HEMP, PINE};
 pub(super) const HOOKS: &str = r#"
 using System.Collections.Generic;
 using Oxide.Game.Rust.Cui;
+using UnityEngine;
 
 namespace Oxide.Plugins
 {
@@ -110,8 +111,9 @@ pub(super) fn cui(p: &mut Player) {
 pub(super) fn gather_and_pickup(p: &mut Player) {
     let tree = p.spawn(PINE, Vec3::new(1.0, 0.0, 0.0));
     let out = p.swing(tree, rsf_physics::v3(-0.3, 2.5, 0.0));
-    assert_eq!(notes(&out), [(WOOD, 15)]);
-    assert_eq!(hooks(p, ""), "gather Tree wood 5;");
+    let seen = hooks(p, "");
+    let names = super::super::harness::names(&packets(&out, 1));
+    assert_eq!((notes(&out), seen.as_str()), (vec![(WOOD, 15)], "gather Tree wood 5;"), "{names:?}");
 
     let hemp = p.spawn(HEMP, Vec3::new(1.0, 0.0, 1.0));
     let pick = RpcMessage { entity: hemp, name_id: PICKUP, args: Vec::new() }.encode().unwrap();
@@ -119,6 +121,7 @@ pub(super) fn gather_and_pickup(p: &mut Player) {
     assert!(notes(&p.h.send(1, pick.clone())).is_empty(), "OnCollectiblePickup cancelled it");
     assert_eq!(hooks(p, "open"), "pickup False;");
     assert_eq!(notes(&p.h.send(1, pick))[0], (CLOTH, 10));
+    assert_eq!(hooks(p, ""), "pickup False;");
 }
 
 /// CanBuild's arguments and its cancel, OnEntityBuilt's GameObject (the hook functions, called as

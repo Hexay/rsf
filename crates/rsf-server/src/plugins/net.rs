@@ -27,9 +27,21 @@ pub(super) fn community(world: &mut World) -> Option<u64> {
     if restored.is_some() {
         return restored;
     }
+    // Aside: turning plugins on must not shift the ids the world's entities get.
+    crate::entity::NetIds::aside(world, spawn)
+}
+
+fn spawn(world: &mut World) -> Option<u64> {
     let one = Vec3::new(1.0, 1.0, 1.0);
-    let e = crate::entity::spawn::spawn_prefab(world, COMMUNITY_PREFAB, Vec3::ZERO, Vec3::ZERO, one)?;
-    world.get::<Networkable>(e).map(|n| n.id.0)
+    if let Some(e) = crate::entity::spawn::spawn_prefab(world, COMMUNITY_PREFAB, Vec3::ZERO, Vec3::ZERO, one) {
+        return world.get::<Networkable>(e).map(|n| n.id.0);
+    }
+    // Truth without the prefab (test content): a bare networkable, as net_global's.
+    let id = world.resource_mut::<crate::entity::NetIds>().take();
+    let net = Networkable { id, prefab_id: COMMUNITY_PREFAB, group: None, creation_frame: 0 };
+    let e = world.spawn((net, crate::entity::Transform::default())).id();
+    world.resource_mut::<NetIndex>().0.insert(id, e);
+    Some(id.0)
 }
 
 /// `NetWrite.Send` to each recipient that is connected.
