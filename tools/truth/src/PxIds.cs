@@ -43,7 +43,16 @@ namespace Rsf.Truth
             return true;
         }
 
-        internal static long P(long addr) => Read(addr, 8, out var v) ? v : 0;
+        /// `n` bytes at `addr`, null if the read fails.
+        internal static byte[] Bytes(long addr, int n)
+        {
+            if (addr <= 0x10000 || addr >= 0x7fffffffffff) return null;
+            if (fd < 0) fd = open("/proc/self/mem", 0);
+            var buf = new byte[n];
+            return fd >= 0 && pread(fd, buf, n, addr) == n ? buf : null;
+        }
+
+        internal static long P(long addr) =>Read(addr, 8, out var v) ? v : 0;
         internal static long U(long addr) => Read(addr, 4, out var v) ? v : -1;
 
         /// The RigidSim of actor `a` (PxRigidDynamic* or PxRigidStatic*), 0 if the walk fails.

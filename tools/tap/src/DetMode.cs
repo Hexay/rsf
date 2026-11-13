@@ -110,6 +110,8 @@ namespace Rsf.Tap
             _out.WriteLine(sb.Append('}').ToString());
             if (f == 0 && Environment.GetEnvironmentVariable("RSF_DET_START_SAVE") == "1") SaveTo("det-start.sav");
             if (f == 0 && Environment.GetEnvironmentVariable("RSF_TAP_NAV") == "1") NavTileTap.SaveStart(_dir);
+            // the navmesh once the start's dwellings and dungeons built their tiles (world checks load it)
+            if (Environment.GetEnvironmentVariable("RSF_TAP_NAVSAVE") is string at && f.ToString() == at) NavTileTap.SaveStart(_dir);
             if (f == 0 || f >= _frames) Dump(f);
             if (f >= _frames) Finish(f);
         }

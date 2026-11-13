@@ -36,6 +36,7 @@ static class Driver
         Rsf.Standin.Bridge.ClientCommand = Host.ClientCommand;
         Rsf.Standin.Bridge.Log = Host.Log;
         Rsf.Standin.Bridge.Original = Routing.Original;
+        Rsf.Standin.RsfWorld.SyncContainer = ContainerSync.Sync;
         foreach (var (key, value) in info)
         {
             if (key == "rsf.savefile") Rsf.Standin.Bridge.SaveFileName = value;

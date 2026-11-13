@@ -106,6 +106,7 @@ namespace Rsf.Truth
             o.Run("unitymath_icalls", MathIcalls.Dump);
             o.Run("radiation", RadiationDump.Radiation);
             o.Run("powergrid", PowergridDump.Powergrid);
+            o.Run("powergridstages", PowergridDump.Stages);
             o.Run("monuments", MonumentDump.Monuments);
             o.Run("spawngroups", SpawnGroupDump.SpawnGroups);
             o.Run("vending", VendingDump.Vending);
@@ -113,6 +114,7 @@ namespace Rsf.Truth
             o.Run("spawnchecks", SpawnCheckDump.SpawnChecks);
             o.Run("plants", PlantDump.Plants);
             o.Run("tod", TodDump.Tod);
+            o.Run("weather", WeatherDump.Weather);
             o.Run("racks", RacksDump.Racks);
             o.Run("events", EventDump.Events);
             o.Run("heli", HeliDump.Heli);
@@ -120,6 +122,7 @@ namespace Rsf.Truth
             o.Run("ch47", Ch47Dump.Ch47);
             o.Run("bradley", BradleyDump.Bradley);
             o.Run("npcs", NpcDump.Npcs);
+            o.Run("bones", BoneDump.Bones);
             // Last: it spawns and kills every entity prefab.
             o.Run("children", ChildrenDump.Children);
             if (Out.Only != null)

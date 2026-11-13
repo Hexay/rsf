@@ -12,7 +12,7 @@ use crate::spawn::quat::{FORWARD, Quat, add};
 use crate::truth::Prefabs;
 
 /// BaseSpawnPoint.DropToGround's `GetGroundInfo` mask.
-const GROUND_MASK: i32 = 1_235_288_065;
+pub(super) const GROUND_MASK: i32 = 1_235_288_065;
 /// `ai.npc_junkpilespawn_chance`.
 const NPC_JUNKPILE_SPAWN_CHANCE: f32 = 0.07;
 
@@ -53,7 +53,13 @@ fn spawn(world: &mut World, i: usize, n: i32) {
     if g.use_spawn_chance && rand::value(world, "JunkpileNPCSpawner.Spawn") > NPC_JUNKPILE_SPAWN_CHANCE {
         return;
     }
-    let alive = world.resource::<SpawnGroups>().live[i].spawned.len() as i32;
+    let (alive, anchor) = {
+        let l = &world.resource::<SpawnGroups>().live[i];
+        (l.spawned.len() as i32, l.anchor)
+    };
+    if let Some(a) = anchor {
+        super::anchored::place_colliders(world, a);
+    }
     for _ in 0..n.min(g.max_population - alive) {
         let Some(prefab) = get_prefab(world, i) else { continue };
         if world.resource::<Prefabs>().get(prefab).is_none() {
@@ -62,6 +68,9 @@ fn spawn(world: &mut World, i: usize, n: i32) {
         let Some((p, pos, rot)) = get_spawn_point(world, i) else { continue };
         let unsaved = g.block_saving && g.points[p].kind != PointKind::SpaceChecking;
         let Some(e) = create(world, prefab, pos, rot, unsaved) else { continue };
+        if let Some(a) = anchor {
+            super::anchored::parent(world, a, e, pos, rot);
+        }
         let mut s = world.resource_mut::<SpawnGroups>();
         let l = &mut s.live[i];
         if l.def.points[p].kind != PointKind::Radial {
@@ -99,10 +108,13 @@ fn get_prefab(world: &mut World, i: usize) -> Option<u32> {
 /// `HasPlayersIntersecting`, SpaceCheckingSpawnPoint's bounds check.
 fn get_spawn_point(world: &mut World, i: usize) -> Option<(usize, Vec3, Quat)> {
     let l = &world.resource::<SpawnGroups>().live[i];
-    let (points, free) = (l.def.points.clone(), l.free.clone());
+    let (points, free, anchor) = (l.def.points.clone(), l.free.clone(), l.anchor);
     let start = rand::range_int(world, "SpawnGroup.GetSpawnPoint", 0, points.len() as i32) as usize;
     let p = (0..points.len()).map(|k| (start + k) % points.len()).find(|&p| free[p])?;
-    let (pos, rot) = location(world, &points[p]);
+    let (pos, rot) = match anchor {
+        Some(a) => super::anchored::location(world, a, &points[p])?,
+        None => location(world, &points[p]),
+    };
     Some((p, pos, rot))
 }
 
@@ -162,6 +174,7 @@ pub(super) fn create(world: &mut World, prefab: u32, pos: Vec3, rot: Quat, unsav
         npc::gen2_init(world, e, prefab);
     }
     if let Some(groups) = nested {
+        crate::npc::brain::dwelling::add_points(world, e);
         npc::dwelling_server_init(world, prefab, &groups);
         world.entity_mut(e).insert(npc::DwellingGroups(groups));
     }

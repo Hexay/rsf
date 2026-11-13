@@ -1,0 +1,34 @@
+# Vector probes for PowergridManager's arithmetic (rsf_io::powergrid, docs/server/DEPLOYABLES.md
+# § Powergrid) — docs/net/PROBES.md § Vectors. Scenario data/scenarios/io-powergrid.txt; capture:
+#   SYSTEM=io-powergrid FRAMES=1600 VEC_OUT=data/vectors/io-powergrid SERVER_DIR=…/26139947-io9 tools/locked.sh vanilla sh tools/vectors-run.sh
+
+[[probe]]
+fn = "PowergridStageConfig.GetStageForFuseCount"
+state = ["stages.*.requiredFuses"]
+ret = true
+cap = 40
+
+[[probe]]
+fn = "PowergridManager.Server_GetCurrentPowerlineEnergy"
+statics = ["PowergridManager.ServerInstance.isSpawned", "PowergridManager.insertedFuses.Count", "PowergridManager.fuseSocketsCount", "Powergrid.simulatePowerPlantFuses", "Powergrid.powerlineBasePowerOutput", "Powergrid.powerlineMaxPowerOutput"]
+ret = true
+cap = 40
+
+[[probe]]
+fn = "PowergridManager.Server_GetSlowDecayRateScale"
+watch = ["fuse.uid.Value"]
+statics = ["Powergrid.fuseSlowDecayFractionMin", "Powergrid.fuseSlowDecayFractionMax"]
+ret = true
+cap = 40
+
+[[probe]]
+fn = "PowergridManager.Server_GetPopDecayRateScale"
+statics = ["Powergrid.fuseDecayLowPop", "Powergrid.fuseDecayHighPop", "Powergrid.fuseDecayLowPopScale"]
+ret = true
+cap = 40
+
+[[probe]]
+fn = "PowergridFuseBox.Server_DeteriorateFuse"
+watch = ["item.uid.Value", "item.condition", "item.position", "item.info.condition.max"]
+statics = ["Powergrid.fuseLifespanSeconds"]
+cap = 40

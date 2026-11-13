@@ -110,6 +110,9 @@ absent = [
     "rpc serverfractionalreloadinsert extra rpc signalfromserverex @ minigun.entity: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "rpc sv_requestfile missing console echo @ scrapframe.small: player hurt: #.# type # health #.# [player #]",
     "rpc switchammoto missing position generic_world @ minigun.entity: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand extra destroy player @ -: -",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: player hurt: # type # health #.# [player #]",

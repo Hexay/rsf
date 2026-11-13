@@ -56,12 +56,17 @@ spawn chains, the hull's water line, layouts and crate prefabs.
   the slot's stored world pose and parented keeping it; the horn (`PlayHorn`, repeating 8 s).
 - Invokes go on lockstep's `InvokeHandler` when there is one (LateUpdate order: a 0 s invoke queued
   by a running one waits a frame), else `entity::invoke` (`cargo/timers.rs`).
-- Not ported: the scientists (`NPCSpawner`s per layout, 13 in layout 0 and 15 in layout 1, each
-  maxPopulation 1 of scientistnpc_cargo with its own `VirtualInfoZone`, forceInitialSpawn,
-  `GenericSpawnPoint`s with dropToGround; `SpawnInitial` at 1 s, dropped onto the hull and
-  parented by its `TriggerParent`s: needs the ship's colliders; data: cargo.json `spawnGroups`,
-  staged in out/truth-stage/events14), cranes and
-  harbor containers, `HarborProximityManager`, `BuildingCheck`, the radiation volume.
+- Scientists: the chosen layout's `NPCSpawner`s (cargo.json `spawnGroups`, 13 in layout 0, 15 in
+  layout 1) wake with the layout draw as anchored groups (`spawn_group::anchored`: `LocalClock.Add`,
+  `SpawnInitial` at 1 s, run in reverse dump order as vanilla's net ids show). Points sit on their
+  `$chain` under the ship's pose at spawn time; `DropToGround` hits the hull, the ship's library
+  colliders moved there (a body created at the origin: `instantiate_moved_body`); the NPC enters
+  `TriggerMain` and is parented keeping its world pose at the next fixed step. No brains
+  (`ai.think` off in the capture). Gap: 10 of the 15 local poses are ulps off (the deck hit on
+  some hull shapes), so the check compares ship NPCs to 1 cm; `npc_spawn_on_cargo_ship`, the
+  navmesh wait and the `triggerParents` volumes themselves are not read.
+- Not ported: cranes and harbor containers, `HarborProximityManager`, `BuildingCheck`, the
+  radiation volume.
 
 ## CH47
 
@@ -102,8 +107,8 @@ Road-driving `BradleyAPC` (`events/bradley/`): see docs/server/BRADLEY.md.
   Capture (~8 min; the check needs only server.log and det-rand.jsonl, delete the rest):
   `SYSTEM=airdrop FRAMES=12000 RSF_DET_RANDLOG=1 tools/locked.sh vanilla sh tools/vectors-run.sh`.
 - Cargo world check (`cargoship_matches_vanilla`): data/scenarios/cargoship.txt (docking test, 2 min
-  loot rounds, 5 min event): ship state, crates by local pose and loot, exact; vanilla's ship NPCs
-  are left out of `children=`. Capture line in the scenario file (~7 min). Drift on a ship
+  loot rounds, 5 min event): ship state, crates by local pose and loot, exact; ship NPCs by local
+  pose to 1 cm, flags exact (19128/19128). Capture line in the scenario file (~7 min). Drift on a ship
   token: add a `<from>-<to>/1 rsf.dumpev` range around it and recapture.
 - `data/vector-probes/airdrop.toml` records the calls (no vector state: the world check is the
   oracle).

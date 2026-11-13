@@ -277,7 +277,8 @@ radius / halfHeight at 38–40; the actor's body2World q at core words 4–7, p 
 `PxScene::sweep` path for a sphere against the TerrainCollider:
 - the PxHeightField as Unity builds it (research/physx-spike.md § Facts): rows along x, tess bit
   set, heightScale `SIZE_Y/32766`, samples = the `.map` "terrain" shorts;
-- the scene layer (`GeomQueryAny::geomHit`): the sweep clipped to `tfar` of the combined bounds,
+- the scene layer (`GeomQueryAny::geomHit`): the sweep clipped to `tfar` of the combined bounds
+  (height bounds include 0, as Unity's field: § terrain vs vanilla below),
   and past `tnear > 10` the heightfield moved back along the ray by `tnear − 10`, added back after;
 - `sweepCapsule_HeightFieldGeom`: the zero-length capsule falls to `sweepSphereTriangles`. Each
   batch of ≤ 64 triangles from `traceSegment<…, false, true>` (`trace.rs`, the inflated DDA)
@@ -288,15 +289,31 @@ Oracle: `rsf-physx`'s `hf-sweep-check` runs random sweeps over the 26139947 map 
 100,000 queries, 0 differences in hit/miss, distance, point, normal or face, raw and through
 `World::spherecast`. It needs the Ray's managed normalisation (`World::cast`) fed to PhysX too.
 
-**Terrain sweeps vs vanilla: not exact** (2026-11-13). Vanilla answers 4,002 terrain probes
+**Terrain sweeps vs vanilla: exact** (2026-11-13). Vanilla answers 4,002 terrain probes
 (out/events14/hf/{probes,answers}.bin; down r 5 / 195 m like `GetAppropriatePosition`, plus oblique
-r 0.05–5; probes 0 and 1 are the strafe check's casts; `rsf-physics compare` reads them): hit/miss
-100 %, shared hits 51.2 % bit-exact,
-98.7 % ≤ 4 ulp. Some hits have equal distances but different points. Dropping the scene layer's
-`tnear > 10` shift makes 62.7 % exact, including the heli strafe cast, but puts 4 % over 1 cm.
-So Unity's clip probably uses other heightfield bounds (an offset other than ours), not no
-clip. Unity's sweepCapsule_HeightFieldGeom is in the same table as the box one (slot 6 at reloc
-0x2249468); a native oracle needs a Gu::HeightField built in UnityPlayer.so.
+r 0.05–5; probes 0 and 1 are the strafe check's casts; `rsf-physics compare` reads them):
+3,505 of 3,510 terrain hits bit-exact (51.2 % before). Causes:
+- **Bounds.** The live `Gu::HeightField` (tools/truth `PxTerrain`: the oracle's `.terrain` line and
+  `.samples`) has `mModifyCount` 1 and height bounds [0, 18053]: Unity creates the field flat and
+  fills it with `modifySamples(…, shrinkBounds = false)`, so the bounds keep 0. The clip's
+  `tnear > 10` shift (and its rounding) follows from them. Samples, tess bits (all set),
+  heightScale `1000/32766` and pose (−500)³ equal ours; no holes.
+- **Shrunk distance (open).** PhysX hands each shape the distance an earlier blocking hit shrank,
+  and the heightfield sweep's result depends on it. The 5 misses (1–3 cm; 14, 794, 2506, 3146,
+  3678) are exact when the terrain goes after the statics (layer-16 statics under the terrain
+  were visited first), but that order breaks the heli main check from dump 37 (h2's pushback,
+  1947 → 1898 of 2660): vanilla's order is the pruner's tree order, which ours does not model.
+  `World::cast` keeps terrain first. Suspect: the AABB pruner's main tree before its bucket of
+  recently added objects.
+- **`new Ray` twice.** `compare` now normalises like `PhysicsOracle` (ray, then the query).
+
+Native oracle: `rsf-physics terrain-sweep-check --oracle out/unity-native/physx_oracle --samples
+<answers.samples> --terrain <answers.terrain> --map <map> [--probes P | --n N]` (the `hf` line:
+UnityPlayer.so's `sweepCapsule_HeightFieldGeom` = 0x209df60, registered at runtime by
+0x203d2e0 from GOT 0x222e610; the table's slot 6 is the "unregistered" stub) over the live
+heightfield words with our sample copy, fed the scene layer's shifted pose and clipped distance:
+100,000 random sweeps and the 4,002 probes, 0 differences in hit/miss, distance, point, normal
+or face. `hf-sweep-check` (source PhysX) builds its field the same flat-then-modify way.
 
 **Terrain rays: ported, bit-exact** (2026-11-12). `terrain/heightfield/physx/ray.rs` transcribes
 `raycast_heightField` (the 1.01-inflated local bounds and `rayAABBIntersect2` pretest, the

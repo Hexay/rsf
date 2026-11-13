@@ -9,6 +9,7 @@ mod aim;
 mod arms;
 pub mod data;
 pub mod dump;
+pub mod dwelling;
 pub mod events_api;
 mod host;
 mod nav;
@@ -153,7 +154,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
             (Some(nav), Some(p)) => Some(Agent::new(nav.get_mut(), p, home, [q.x, q.y, q.z, q.w])),
             _ => None,
         };
-        let now = world.resource::<crate::sim::SimTime>().seconds();
+        let now = crate::determinism::start::time(world);
         let delay = overrides::tick_start_delay(world, e, class.prefab.movement_tick_start_delay);
         let body = Body {
             senses: Senses { p: class.prefab.senses, ..Default::default() },
@@ -181,7 +182,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
             Kind::Scientist(b) => load_design(b, h),
             Kind::Scarecrow(b) => load_design(b, h),
         });
-        world.entity_mut(e).insert(brain);
+        world.entity_mut(e).insert((brain, crate::entity::attack::LockstepAttackClock));
         crate::entity::invoke_handler::invoke_randomized(world, e, TICK_MOVEMENT, delay, 0.1, 0.010_000_001);
     }
 }
@@ -215,39 +216,39 @@ fn with_host<R>(world: &mut World, e: Entity, ai: &mut NpcAi, brain: &mut NpcBra
 pub fn frame(world: &mut World) {
     let Some(mut ai) = world.remove_resource::<NpcAi>() else { return };
     attach(world, &mut ai);
-    let human_tick = human_queue_frame(world);
-    let brains: Vec<Entity> = world.query_filtered::<Entity, With<NpcBrain>>().iter(world).collect();
-    for e in brains {
+    let human_tick = think::human_queue_frame(world);
+    // AIThinkManager's queue order: ascending net id every frame (capture npcw2)
+    let mut brains: Vec<(u64, Entity)> =
+        world.query_filtered::<(Entity, &crate::entity::Networkable), With<NpcBrain>>().iter(world).map(|(e, n)| (n.id.0, e)).collect();
+    brains.sort_unstable_by_key(|b| b.0);
+    // Unity moves NavMeshAgents (PreUpdate.AIUpdate) before ServerMgr.Update's think queue
+    each_alive(world, &mut ai, &brains, |_, h| h.agent_frame());
+    each_alive(world, &mut ai, &brains, |kind, h| {
+        let t = h.now();
+        match kind {
+            Kind::Scientist(b) if human_tick && b.should_server_think(t) => b.do_think(h),
+            Kind::Scarecrow(b) if human_tick && b.should_server_think(t) => b.do_think(h),
+            _ => {}
+        }
+        arms::trigger_repeat(h);
+        throw::due(h);
+        if let Some(due) = h.b.next_move.filter(|&d| t >= d) {
+            h.b.next_move = Some(due + 0.1);
+            h.do_movement_tick();
+        }
+    });
+    world.insert_resource(ai);
+}
+
+fn each_alive(world: &mut World, ai: &mut NpcAi, brains: &[(u64, Entity)], mut f: impl FnMut(&mut Kind, &mut Live)) {
+    for &(_, e) in brains {
         if world.get::<crate::combat::hurt::Combat>(e).is_some_and(|c| c.dead) {
             continue;
         }
         let Some(mut brain) = world.entity_mut(e).take::<NpcBrain>() else { continue };
-        with_host(world, e, &mut ai, &mut brain, |kind, h| {
-            let t = h.now();
-            match kind {
-                Kind::Scientist(b) if human_tick && b.should_server_think(t) => b.do_think(h),
-                Kind::Scarecrow(b) if human_tick && b.should_server_think(t) => b.do_think(h),
-                _ => {}
-            }
-            arms::trigger_repeat(h);
-            throw::due(h);
-            h.agent_frame();
-            if let Some(due) = h.b.next_move.filter(|&d| t >= d) {
-                h.b.next_move = Some(due + 0.1);
-                h.do_movement_tick();
-            }
-        });
+        with_host(world, e, ai, &mut brain, &mut f);
         world.entity_mut(e).insert(brain);
     }
-    world.insert_resource(ai);
-}
-
-/// `ServerMgr.Update`'s `AI.spliceupdates` (default on): the Human queue (`AIThinkManager`) runs
-/// every other frame, the odd ones from vanilla's start frame (npcw1's thinks: f103, f109, f113…).
-fn human_queue_frame(world: &World) -> bool {
-    let f = world.resource::<crate::sim::SimTime>().frame;
-    let start = world.get_resource::<crate::determinism::start::StartFrame>().map_or(0, |s| s.frame);
-    f.saturating_sub(start) % 2 == 1
 }
 
 /// Brains for NPCs the frame's invokes spawned (spawn groups' SpawnInitial): vanilla's

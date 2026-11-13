@@ -29,6 +29,16 @@ pub(super) fn call_out(world: &mut World, hook: Hook, e: Entity, other: Option<E
     (out.handled, out.value)
 }
 
+/// The container edits of `net_id` the last call queued, taken out of the queue (a hook whose
+/// vanilla site goes on with the container applies them at once).
+pub(super) fn take_container_sets(world: &mut World, net_id: u64) -> Vec<rsf_plugins::ContainerSet> {
+    let Some(mut p) = world.get_resource_mut::<Plugins>() else { return Vec::new() };
+    let Some(fx) = p.queued.last_mut() else { return Vec::new() };
+    let (mine, rest) = std::mem::take(&mut fx.containers).into_iter().partition(|s| s.net_id == net_id);
+    fx.containers = rest;
+    mine
+}
+
 pub(super) fn simple(world: &mut World, hook: Hook, e: Entity) {
     if subscribed(hook) {
         call(world, hook, e, None, Args::default());

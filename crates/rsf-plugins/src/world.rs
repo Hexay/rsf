@@ -90,6 +90,10 @@ pub trait WorldView {
     fn spawn(&mut self, _prefab_id: u32, _position: [f32; 3], _euler: [f32; 3]) -> Option<EntityInfo> {
         None
     }
+    /// A storage entity's items (`container` 0) and its capacity; none without a container.
+    fn container(&mut self, _net_id: u64, _out: &mut Vec<crate::reads::ItemInfo>) -> Option<i32> {
+        None
+    }
 }
 
 thread_local! {

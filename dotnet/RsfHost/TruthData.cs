@@ -55,6 +55,8 @@ static class TruthData
             if (e.TryGetProperty("category", out var c) && Enum.TryParse<ItemCategory>(c.GetString(), out var cat)) d.category = cat;
             d.name = d.shortname + ".item";
             Prefabs.AttachItemMods(d, e);
+            // ItemDefinition.Initialize's; Item.OnChanged/Remove walk it.
+            d.itemMods = d.gameObject.GetComponents<ItemMod>();
             list.Add(d);
         }
         ItemManager.itemList = list;

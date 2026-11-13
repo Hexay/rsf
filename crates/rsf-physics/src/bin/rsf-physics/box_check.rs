@@ -10,19 +10,19 @@ use rsf_physics::{Quat, Vec3, quat, v3};
 use super::{flag, required};
 
 /// xorshift64*: the cases need only be reproducible.
-struct Rng(u64);
+pub(crate) struct Rng(pub(crate) u64);
 
 impl Rng {
-    fn next(&mut self) -> f32 {
+    pub(crate) fn next(&mut self) -> f32 {
         self.0 ^= self.0 >> 12;
         self.0 ^= self.0 << 25;
         self.0 ^= self.0 >> 27;
         ((self.0.wrapping_mul(0x2545_f491_4f6c_dd1d) >> 40) as f32) / (1u64 << 24) as f32
     }
-    fn range(&mut self, lo: f32, hi: f32) -> f32 {
+    pub(crate) fn range(&mut self, lo: f32, hi: f32) -> f32 {
         lo + (hi - lo) * self.next()
     }
-    fn vec(&mut self, lo: f32, hi: f32) -> Vec3 {
+    pub(crate) fn vec(&mut self, lo: f32, hi: f32) -> Vec3 {
         v3(self.range(lo, hi), self.range(lo, hi), self.range(lo, hi))
     }
 }
@@ -32,7 +32,7 @@ fn unit_quat(r: &mut Rng) -> Quat {
     rsf_physics::math::physx::quat_normalized_seq(q)
 }
 
-fn unit(v: Vec3) -> Vec3 {
+pub(crate) fn unit(v: Vec3) -> Vec3 {
     let m = (v.x * v.x + v.y * v.y + v.z * v.z).sqrt();
     v3(v.x / m, v.y / m, v.z / m)
 }
@@ -51,7 +51,7 @@ fn case(r: &mut Rng) -> (Vec3, Quat, Vec3, Vec3, f32, Vec3, f32) {
     (half, q, p, origin, radius, dir, dist)
 }
 
-fn hex(v: &[f32]) -> String {
+pub(crate) fn hex(v: &[f32]) -> String {
     v.iter().map(|f| format!("{:08x}", f.to_bits())).collect::<Vec<_>>().join(" ")
 }
 

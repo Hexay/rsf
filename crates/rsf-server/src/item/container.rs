@@ -19,6 +19,8 @@ pub enum Accept {
     Wear,
     /// `AutoTurret.CanAcceptItem`: the attached gun's `ammoTypes` (0: none attached).
     Turret { ammo_types: i32 },
+    /// `BiofuelGenerator.CanAcceptItem`: the prefab's `wasteItems` (0: none) and lowgradefuel.
+    Biofuel { waste: [i32; 2], fuel: i32 },
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -155,6 +157,7 @@ impl ItemContainer {
                     && target != 0;
                 weapon || ammo
             }
+            Accept::Biofuel { waste, fuel } => rsf_io::biofuel::accepts(&waste, fuel, item.itemid, def.biofuel, target),
         };
         callback && self.allowed_contents & def.item_type == def.item_type
     }

@@ -46,8 +46,10 @@ impl PxField {
         let height_scale = size_y / 32766.0;
         PxField {
             res,
-            min_height: samples.iter().copied().min().unwrap_or(0),
-            max_height: samples.iter().copied().max().unwrap_or(0),
+            // Unity fills a flat field with `modifySamples(.., shrinkBounds = false)`: the bounds keep 0
+            // (live Gu::HeightField, PHYSICS.md § Native oracle).
+            min_height: samples.iter().copied().fold(0, i16::min),
+            max_height: samples.iter().copied().fold(0, i16::max),
             samples,
             row_scale: cell,
             column_scale: cell,

@@ -1,0 +1,74 @@
+# Vector probes for Climate's weather state (Climate.Update's WeatherState as the getters read it;
+# rsf_io::climate) — docs/net/PROBES.md § Vectors. Scenario data/scenarios/io-climate.txt; capture:
+#   SYSTEM=io-climate FRAMES=1400 VEC_OUT=data/vectors/io-climate tools/locked.sh vanilla sh tools/vectors-run.sh
+
+[[probe]]
+fn = "Climate.GetFog"
+args = ["position"]
+ret = true
+statics = ["TOD_Sky.Instance.Cycle.Ticks", "World.Seed", "ConVar.Weather.rain_grace_active",
+  "ConVar.Weather.clear_chance", "ConVar.Weather.dust_chance", "ConVar.Weather.fog_chance",
+  "ConVar.Weather.overcast_chance", "ConVar.Weather.storm_chance", "ConVar.Weather.rain_chance",
+  "Climate.Instance.WeatherSeedPrevious", "Climate.Instance.WeatherSeedTarget", "Climate.Instance.WeatherSeedNext",
+  "Climate.Instance.WeatherStateBlend", "Climate.Instance.WeatherStatePrevious.name",
+  "Climate.Instance.WeatherStateTarget.name", "Climate.Instance.WeatherStateNext.name",
+  "Climate.Instance.WeatherState.Wind", "Climate.Instance.WeatherState.Rain", "Climate.Instance.WeatherState.Thunder",
+  "Climate.Instance.WeatherState.Rainbow", "Climate.Instance.WeatherState.Atmosphere.Fogginess",
+  "Climate.Instance.WeatherState.Clouds.Coverage", "Climate.Instance.WeatherOverrides.Wind",
+  "Climate.Instance.WeatherOverrides.Rain", "Climate.Instance.WeatherOverrides.Thunder",
+  "Climate.Instance.WeatherOverrides.Rainbow", "Climate.Instance.WeatherOverrides.Atmosphere.Fogginess",
+  "Climate.Instance.WeatherOverrides.Clouds.Coverage"]
+clock = true
+cap = 60
+
+[[probe]]
+fn = "Climate.GetRain"
+like = "Climate.GetFog"
+args = ["position"]
+ret = true
+cap = 60
+
+[[probe]]
+fn = "Climate.GetSnow"
+like = "Climate.GetFog"
+args = ["position"]
+ret = true
+cap = 60
+
+[[probe]]
+fn = "Climate.GetWind"
+like = "Climate.GetFog"
+args = ["position"]
+ret = true
+cap = 60
+
+[[probe]]
+fn = "Climate.GetClouds"
+like = "Climate.GetFog"
+args = ["position"]
+ret = true
+cap = 60
+
+[[probe]]
+fn = "Climate.GetThunder"
+like = "Climate.GetFog"
+args = ["position"]
+ret = true
+cap = 60
+
+[[probe]]
+fn = "WaterCatcher.TestIsOutside"
+args = ["testPositionOffset", "testSize", "testDistance"]
+ret = true
+cap = 60
+
+# The catcher's collect over those answers (the scenario's calls).
+[[probe]]
+fn = "WaterCatcher.CollectWater"
+state = ["@IOEntity", "flags", "IsDestroyed", "sourceItem.itemid", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "outputs.*.handlePosition", "inputs.*.handlePosition", "currentFuelType.shortname", "inventory.itemList.*.info.itemType", "inventory.itemList.*.amount", "inventory.itemList.*.info.shortname", "inventory.maxStackSize", "pushTargets.Count", "transform.position", "transform.rotation"]
+graph = ["inputs.*.connectedTo.entityRef.uid", "outputs.*.connectedTo.entityRef.uid"]
+statics = ["IOEntity._processQueues", "IOEntity.responsetime", "IOEntity.backtracking", "IOEntity._infinitePower", "UnityEngine.Time.deltaTime", "WaterCatcher.ForceEnableConditionalSpawning", "Powergrid.enabled", "PowergridManager.ServerInstance.isSpawned", "ConVar.Server.waterContainersLeaveWaterBehind"]
+clock = true
+rng = true
+invokes = true
+cap = 60

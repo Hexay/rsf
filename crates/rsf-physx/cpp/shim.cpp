@@ -112,10 +112,16 @@ static PxShape* shape_of(RsfWorld* w, const RsfShape& s) {
         PxHeightFieldDesc d;
         d.nbRows = s.nverts;
         d.nbColumns = s.ntris;
-        d.samples.data = s.tris;
         d.samples.stride = sizeof(PxHeightFieldSample);
+        // As Unity: a flat field (same tess bits), then the heights through modifySamples without
+        // shrinking, so the bounds keep height 0 (docs/physics/PHYSICS.md § Native oracle).
+        std::vector<uint32_t> flat(size_t(s.nverts) * s.ntris);
+        for (size_t i = 0; i < flat.size(); i++) flat[i] = ((const uint32_t*)s.tris)[i] & 0xffff0000u;
+        d.samples.data = flat.data();
         PxHeightField* hf = w->cooking->createHeightField(d, w->physics->getPhysicsInsertionCallback());
         if (!hf) return nullptr;
+        d.samples.data = s.tris;
+        hf->modifySamples(0, 0, d, false);
         shape = w->physics->createShape(PxHeightFieldGeometry(hf, PxMeshGeometryFlags(), s.a, s.b, s.c), *m, true);
         break;
     }

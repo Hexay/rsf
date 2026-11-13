@@ -37,6 +37,9 @@ pub struct CargoData {
     pub elite_crate: String,
     pub military_crate: String,
     pub junk_crate: String,
+    /// `spawnGroups` as dumped (`$layout`, `$points` with their `$chain`s), parsed when a layout
+    /// activates (prefab ids need the string pool).
+    pub spawn_groups: Vec<Value>,
 }
 
 impl CargoData {
@@ -57,7 +60,25 @@ impl CargoData {
             elite_crate: path("eliteCratePrefab"),
             military_crate: path("militaryCratePrefab"),
             junk_crate: path("junkCratePrefab"),
+            spawn_groups: arr("spawnGroups"),
         }
+    }
+
+    /// Layout `layout`'s spawn groups, each point on its chain under the ship, in reverse dump
+    /// order: vanilla's SpawnInitials run that way (its NPCs' net ids, out/events8/cargo1).
+    pub fn layout_groups(&self, layout: u32, pool: &crate::truth::StringPool) -> Vec<crate::spawn_group::Group> {
+        let of_layout = |g: &&Value| g.get("$layout").and_then(Value::as_u64) == Some(u64::from(layout));
+        let groups = self.spawn_groups.iter().filter(of_layout).rev();
+        groups
+            .map(|g| {
+                let mut out = crate::spawn_group::anchored::parse(g, pool);
+                let points = g.get("$points").and_then(Value::as_array).into_iter().flatten();
+                for (p, v) in out.points.iter_mut().zip(points) {
+                    p.chain = v.get("$chain").map(chain_of).unwrap_or_default();
+                }
+                out
+            })
+            .collect()
     }
 
     pub fn load(path: &std::path::Path) -> Result<Self, String> {

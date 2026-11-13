@@ -24,7 +24,7 @@ console = false
 "window.sav" = "8ebb1225bb3cedffb715d8f13a4a5b47ff4d06313f1333a775f2d6c03aabc913"
 
 [expect]
-max_differ = 47
+max_differ = 46
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 273
@@ -58,6 +58,7 @@ absent = [
     "rpc pumpwater missing rpc signalfromserver @ waterpistol.entity: -",
     "rpc startfiring missing rpc updateditemcontainer @ waterpistol.entity: -",
     "rpc stopfiring missing update @ waterpistol.entity: -",
+    "rpc server_requesttrees extra spawn scientistnpc_junkpile_pistol @ tree_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -93,7 +94,6 @@ causes = [
     "rpc rpc_pickupstart missing rpc client_receiveteaminfo @ chickencoop.deployed: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc rpc_pickupstart missing update @ cow: -",
     "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ computerstation.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_requesttrees extra spawn scientistnpc_junkpile_pistol @ tree_manager: -",
     "rpc server_updaterole extra rpc updateditemcontainer @ clan_manager: -",
     "rpc serverrpc_underwearchange extra destroy sheep @ player: -",
     "rpc startsetupnotification missing rpc client_receiveteaminfo @ smartalarm: -",

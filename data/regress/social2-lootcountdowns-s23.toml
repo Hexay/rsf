@@ -21,7 +21,7 @@ console = false
 "window.sav" = "1a7a57790fd34dc5cce5410bcebf0795619110c86a71d648fc7ccc7795f77258"
 
 [expect]
-max_differ = 36
+max_differ = 35
 max_unmapped = 5
 max_kicked = 13
 max_unequal_probes = 329
@@ -111,6 +111,7 @@ absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: GrowableEntity.RPC_EatFruit: no stage resources (growth not modelled)",
     "rpc rpc_eatfruit extra rpc client_setjustattacked @ corn.entity: GrowableEntity.RPC_EatFruit: no stage resources (growth not modelled)",
     "rpc rpc_eatfruit extra rpc client_setjustattacked @ corn.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc server_requesttrees extra spawn lamb @ tree_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy torch.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -141,7 +142,6 @@ causes = [
     "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: # type # health #.# [player #]",
     "rpc server_changerelationship missing rpc signalfromserverex @ relationship_manager: -",
     "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
-    "rpc server_requesttrees extra spawn lamb @ tree_manager: -",
     "rpc server_startgesture extra rpc signalfromserverex @ -: BasePlayer.Server_StartGesture: CallsPerSecond(#)",
     "rpc server_swaproles missing destroy generic_world @ -: -",
     "rpc serverfractionalreloadinsert extra rpc client_setjustattacked @ pistol_revolver.entity: RPC #: IsActiveItem failed",

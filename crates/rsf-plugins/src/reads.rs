@@ -18,6 +18,8 @@ pub struct ItemInfo {
     /// 0 / 0 without a condition.
     pub condition: f32,
     pub max_condition: f32,
+    /// The item's held entity's net id (0 = none).
+    pub held: u64,
 }
 
 /// `PlayerMetabolism`'s attributes in the order the host reads them (PlayerSync.cs `attrs`; the
@@ -80,6 +82,16 @@ pub(crate) extern "C" fn group_subscribers(group: u32, out: *mut u64, cap: usize
 
 pub(crate) extern "C" fn inventory(user_id: u64, out: *mut ItemInfo, cap: usize) -> usize {
     fill(out, cap, |v, all| v.inventory(user_id, all))
+}
+
+pub(crate) extern "C" fn container(net_id: u64, capacity: *mut i32, out: *mut ItemInfo, cap: usize) -> usize {
+    let mut found = -1;
+    let n = fill(out, cap, |v, all| found = v.container(net_id, all).unwrap_or(-1));
+    if !capacity.is_null() {
+        // SAFETY: `capacity` points at one i32.
+        unsafe { *capacity = found };
+    }
+    n
 }
 
 pub(crate) extern "C" fn team(key: u64, by_user: u8, out: *mut u64, cap: usize) -> usize {

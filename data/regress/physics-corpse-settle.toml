@@ -312,6 +312,7 @@ absent = [
     "rpc server_getlogs missing rpc client_receiveclanlogs @ clan_manager: player hurt: # type # health #.# [player #]",
     "rpc addselfauthorize missing update @ industrial_autoturret_deployed: player hurt: #.# type # health #.# [player #]",
     "rpc removeselfauthorize missing update @ industrial_autoturret_deployed: player hurt: #.# type # health #.# [player #]",
+    "rpc server_requesttrees missing rpc signalfromserverex @ tree_manager: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -363,7 +364,7 @@ causes = [
     "rpc server_addping extra rpc client_currentclanchanged @ -: BasePlayer.Server_AddPing: CallsPerSecond(#)",
     "rpc server_getclan missing rpc directionaldamage @ clan_manager: player hurt: #.# type # health #.# [player #]",
     "rpc server_getlogs missing rpc client_receiveclanlogs @ clan_manager: player hurt: #.# type # health #.# [player #]",
-    "rpc server_requesttrees missing rpc signalfromserverex @ tree_manager: -",
+    "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
     "rpc sv_requestfile extra rpc cl_stopmontage @ researchtable_deployed: -",
 ]
 accepted = [

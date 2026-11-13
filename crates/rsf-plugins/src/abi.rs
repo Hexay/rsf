@@ -11,7 +11,7 @@ pub use crate::world::{EntityInfo, SkyTime};
 pub use crate::reads::ItemInfo;
 pub use crate::queries::{NavHit, PhysicsHit, PhysicsQuery};
 
-pub const ABI_VERSION: u32 = 10;
+pub const ABI_VERSION: u32 = 12;
 
 /// UTF-8, not NUL-terminated; valid for the duration of the call only.
 #[repr(C)]
@@ -84,6 +84,10 @@ pub struct HostApi {
     pub nav_sample: extern "C" fn(pos: *const [f32; 3], max_distance: f32, area_mask: i32, out: *mut NavHit) -> u8,
     /// Spawns `prefab_id` at `pose` (position, Euler degrees) now; 1 = spawned.
     pub spawn: extern "C" fn(prefab_id: u32, pose: *const [f32; 6], out: *mut EntityInfo) -> u8,
+    /// A storage entity's items (`container` 0) up to `cap` and its capacity (-1: none); how many.
+    pub container: extern "C" fn(net_id: u64, capacity: *mut i32, out: *mut ItemInfo, cap: usize) -> usize,
+    /// A plugin's edit of a storage entity's container: its whole new contents.
+    pub set_container: extern "C" fn(net_id: u64, capacity: i32, items: *const ItemInfo, n: usize),
 }
 
 /// A Harmony-routed call (`sites::Route`); strings valid for the call.
@@ -147,8 +151,14 @@ pub struct HookAbi {
     pub value: u64,
     /// A team hook's team id (`team` reads it); CanMoveItem's target container id.
     pub value2: u64,
-    /// CanMoveItem's (slot, amount, modifier); OnTeamMemberInvite's offline bit in `[0]`.
+    /// CanMoveItem's (slot, amount, modifier); OnTeamMemberInvite's offline bit in `[0]`; a
+    /// player hook's (rsf-server plugins/player_hooks.rs).
     pub ints: [i32; 3],
+    /// OnItemAction's action.
+    pub text: Str,
+    /// OnPlayerVoice's data (null when empty).
+    pub bytes: *const u8,
+    pub bytes_len: usize,
 }
 
 /// Paths and identity the managed side boots Oxide with.
@@ -274,5 +284,7 @@ pub fn host_api() -> HostApi {
         physics: crate::queries::physics,
         nav_sample: crate::queries::nav_sample,
         spawn: crate::queries::spawn,
+        container: crate::reads::container,
+        set_container: crate::outbox::set_container,
     }
 }

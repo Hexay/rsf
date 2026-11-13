@@ -39,12 +39,15 @@ impl WorldView for View<'_> {
     fn inventory(&mut self, user_id: u64, out: &mut Vec<ItemInfo>) {
         let Some(inv) = crate::admin::find_by_id(self.0, user_id).and_then(|e| self.0.get::<PlayerInventory>(e)) else { return };
         for (container, c) in inv.containers.0.iter().enumerate() {
-            out.extend(c.items.iter().map(|i| {
-                let (condition, max_condition) = i.condition.unwrap_or_default();
-                let (uid, skin, item_id, amount, slot) = (i.uid, i.skin, i.itemid, i.amount, i.position);
-                ItemInfo { uid, skin, item_id, amount, container: container as i32, slot, condition, max_condition }
-            }));
+            out.extend(c.items.iter().map(|i| item_info(i, container as i32)));
         }
+    }
+
+    fn container(&mut self, net_id: u64, out: &mut Vec<ItemInfo>) -> Option<i32> {
+        let e = *self.0.get_resource::<NetIndex>()?.0.get(&NetId(net_id))?;
+        let c = &self.0.get::<crate::loot::LootInventory>(e)?.0;
+        out.extend(c.items.iter().map(|i| item_info(i, 0)));
+        Some(c.capacity)
     }
 
     fn sky(&mut self) -> Option<SkyTime> {
@@ -123,9 +126,10 @@ pub(super) fn info(world: &World, e: Entity) -> Option<EntityInfo> {
     let flags = player.map_or_else(|| crate::base::flags::get(world, e), |p| p.flags);
     let parent = match player {
         Some(p) => p.parent.as_ref().map_or(0, |p| p.uid),
-        None => crate::children::parent_of(world, e)
-            .and_then(|p| world.get::<Networkable>(p))
-            .map_or(0, |n| n.id.0),
+        None => match world.get::<crate::entity::held::Held>(e).and_then(|h| h.owner) {
+            Some(owner) => owner.0,
+            None => crate::children::parent_of(world, e).and_then(|p| world.get::<Networkable>(p)).map_or(0, |n| n.id.0),
+        },
     };
     Some(EntityInfo {
         net_id: net.id.0,
@@ -139,6 +143,12 @@ pub(super) fn info(world: &World, e: Entity) -> Option<EntityInfo> {
         parent,
         group: net.group.unwrap_or(rsf_plugins::NO_GROUP),
     })
+}
+
+fn item_info(i: &crate::item::Item, container: i32) -> ItemInfo {
+    let (condition, max_condition) = i.condition.unwrap_or_default();
+    let (uid, skin, item_id, amount, slot, held) = (i.uid, i.skin, i.itemid, i.amount, i.position, i.held_entity);
+    ItemInfo { uid, skin, item_id, amount, container, slot, condition, max_condition, held }
 }
 
 /// `OwnerID`: a placed block's or deployable's, else a restored record's `ownerInfo`.

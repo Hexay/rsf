@@ -24,9 +24,15 @@ pub fn owner(id: NetId) -> Owner {
 /// Entity types whose root Rigidbody (kinematic, not simulated by ours) holds child colliders as
 /// compound shapes. TODO: vehicles and siege weapons too, once their replays are checked against it.
 const ROOT_BODY: &[&str] = &["JunkPileWater"];
+/// Root bodies created at the origin and placed after (a triggered event's spawn).
+const MOVED_BODY: &[&str] = &["CargoShip"];
 
 pub fn root_body(info: &crate::truth::PrefabInfo) -> bool {
     ROOT_BODY.iter().any(|t| info.is(t))
+}
+
+fn moved_body(world: &World, prefab: u32) -> bool {
+    world.get_resource::<crate::truth::Prefabs>().and_then(|p| p.get(prefab)).is_some_and(|i| MOVED_BODY.iter().any(|t| i.is(t)))
 }
 
 /// [`root_body`] for entities restored before the `Prefabs` resource exists.
@@ -47,7 +53,9 @@ pub fn add_colliders(world: &mut World, e: Entity) {
     };
     let mut parts = Vec::new();
     let (at, rot, scale, stage) = (tf.position.into(), rotation_of(world, e), scale_of(world, e), world.get::<ColliderStage>(e).map_or(0, |s| s.0));
-    if on_body(world, e, net.prefab_id) {
+    if moved_body(world, net.prefab_id) {
+        phys.library.instantiate_moved_body(net.prefab_id, at, rot, scale, owner(net.id), stage, &mut parts);
+    } else if on_body(world, e, net.prefab_id) {
         phys.library.instantiate_body(net.prefab_id, at, rot, scale, owner(net.id), stage, &mut parts);
     } else {
         phys.library.instantiate_stage(net.prefab_id, at, rot, scale, owner(net.id), stage, &mut parts);

@@ -80,6 +80,16 @@ pub struct Effects {
     pub snapshots: Vec<(u64, u64)>,
     /// Routed methods a plugin called itself: our port runs (after their patches ran).
     pub calls: Vec<(Site, Route)>,
+    /// Storage containers a plugin changed: their whole new contents.
+    pub containers: Vec<ContainerSet>,
+}
+
+/// A storage entity's container as a plugin left it (RsfHost/ContainerSync.cs).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ContainerSet {
+    pub net_id: u64,
+    pub capacity: i32,
+    pub items: Vec<crate::reads::ItemInfo>,
 }
 
 thread_local! {
@@ -146,6 +156,12 @@ pub(crate) extern "C" fn send_packet(p: *const PacketAbi) {
         Packet { users: users.to_vec(), data: slice(p.data, p.len).to_vec(), method: p.method, priority: p.priority, channel: p.channel }
     };
     push(|fx| fx.packets.push(packet))
+}
+
+pub(crate) extern "C" fn set_container(net_id: u64, capacity: i32, items: *const crate::reads::ItemInfo, n: usize) {
+    // SAFETY: `items` holds `n` entries for the call (null when empty).
+    let items = if items.is_null() { Vec::new() } else { unsafe { std::slice::from_raw_parts(items, n) }.to_vec() };
+    push(|fx| fx.containers.push(ContainerSet { net_id, capacity, items }))
 }
 
 pub(crate) extern "C" fn send_snapshot(user_id: u64, net_id: u64) {

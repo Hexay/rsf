@@ -93,7 +93,8 @@ PlayerInventory.cs (GetDropVelocity).
   batch-3 s5 (10:04, arid/temperate beach): 25.7 °C; core temperatures now follow vanilla's
   (rsfbot0 26.96 vs 27.11), and a cold bot stops regenerating and sending `UpdateMetabolism` as
   vanilla's does (vanilla 11 connections with updates, ours 11; 14 at 15 °C). The weather (random
-  per `Climate` seed) does not enter the temperature, so nothing is pinned.
+  per `Climate` seed) does not enter the temperature, so nothing is pinned. Rain/snow/fog for
+  wetness: docs/server/WEATHER.md.
 - **Heat and comfort sources**: an entity with a `TemperatureTrigger { temperature, trigger_size,
   min_size, offset, on }` (TriggerTemperature, non-sunlight) or `ComfortTrigger { trigger_size,
   base_comfort, min_comfort_range, offset, on }` (TriggerComfort) next to its `Transform`.

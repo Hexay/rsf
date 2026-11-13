@@ -4,9 +4,12 @@
 //! turns its recorded sends into messages ([`with_io`]). Classes rsf-io does not port get no node:
 //! their wires are invisible to the graph. See docs/server/DEPLOYABLES.md § IO graph.
 
+pub mod biofuel;
 pub mod detector;
 pub mod door;
 pub mod fuse;
+pub mod grid;
+pub mod grid_decay;
 pub mod liquid;
 pub mod powergrid;
 pub mod queues;
@@ -50,6 +53,24 @@ pub fn ceiling_light_on_deployed(world: &mut World, e: Entity) {
     }
 }
 
+/// `rsf.call` for `+rsf.scenario`: OnDeployed (only the splash grid registration), CollectWater,
+/// BiofuelGenerator.SetStirred(`on`).
+pub fn scenario_call(world: &mut World, e: Entity, method: &str, on: bool) -> bool {
+    match method {
+        "OnDeployed" => splash_targets::register(world, e),
+        "SetStirred" => match node_id(world, e).filter(|&id| matches!(world.resource::<IoState>().io.n(id).kind, rsf_io::kind::Kind::Biofuel(_))) {
+            Some(id) => with_io(world, |io| rsf_io::biofuel_items::set_stirred(io, id, on)),
+            None => return false,
+        },
+        "CollectWater" => match node_id(world, e) {
+            Some(id) => queues::with_env(world, |io, env| rsf_io::catcher::collect_water(io, env, id)),
+            None => return false,
+        },
+        _ => return false,
+    }
+    true
+}
+
 /// `f` on the graph at this frame's clocks, then [`flush`].
 pub fn with_io<R>(world: &mut World, f: impl FnOnce(&mut Io) -> R) -> R {
     with_io_lent(world, false, f)
@@ -86,6 +107,7 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
                 crate::deployable::electric::update_rc_access(world, e, powered);
             }
             rsf_io::kinetic::ROTATE_CHECK => crate::deployable::electric::kinetic::rotate_progress(world, e, id),
+            rsf_io::biofuel::DISMOUNT_ALL => biofuel::dismount_all(world, e),
             rsf_io::tick::WIND_UPDATE | rsf_io::tick::UPDATE_PASSTHROUGH | rsf_io::tick::CREATE_WATER | rsf_io::tick::DO_SPLASH => {
                 queues::with_env(world, |io, env| {
                     rsf_io::tick::run_host_invoke(io, env, id, method);
@@ -123,8 +145,10 @@ fn flush(world: &mut World, mut s: IoState) {
     });
     let ents: Vec<Option<Entity>> = sends.iter().map(|(id, _)| s.ents.get(id).copied()).collect();
     let liquids = liquid::take_dirty(&mut s);
+    let bio = biofuel::take_dirty(&mut s);
     world.insert_resource(s);
     liquid::write_back(world, liquids);
+    biofuel::write_back(world, bio);
     for (e, new) in changed {
         let old = ctx::flags(world, e);
         ctx::set_local(world, e, new & !old, true);
@@ -179,11 +203,13 @@ pub fn mirror_flags(world: &mut World, e: Entity, flags: i32) {
 /// Per frame (Inbound), in `ServerMgr.Update`: the IO work queues and `IOEntity.ProcessQueue`
 /// (rsf_io::tick::frame).
 pub fn frame(world: &mut World) {
+    grid::frame(world);
     if world.get_resource::<IoState>().is_none_or(|s| s.io.nodes.is_empty()) {
         return;
     }
     fuse::poll(world);
     liquid::poll(world);
+    biofuel::poll(world);
     wheel::link_mountables(world);
     let c = clock(world);
     queues::frame(world, c);
@@ -192,9 +218,11 @@ pub fn frame(world: &mut World) {
 
 /// Per frame, last (`InvokeHandler.LateUpdate`): the IO entities' invokes.
 pub fn late_update(world: &mut World) {
+    grid::late_update(world);
     if world.get_resource::<IoState>().is_none_or(|s| s.io.invokes.is_empty()) {
         return;
     }
+    biofuel::poll(world);
     let c = clock(world);
     // lockstep: the repeats' jitter is the shared stream's DoTick draw (queues::LentDraws)
     let lockstep = world.contains_resource::<crate::rand::shared::Shared>();
