@@ -1,53 +1,56 @@
 # Electricity handover (fix-io6)
 
-Branch `fix-io6` (worktree `/srv/agents/work/rf-io6`) from origin/fix-io5 3b9f2f7e (master merged,
-fix-gatherfarm in). Every port carries `/// port:`; checked by `cargo test -p rsf-io --test vectors`
-(dirs `data/vectors`, `io-queues`, `io-logic`, `io-devices`, `io-kinetic`; `RSF_IO_VECTORS=<dir>`
-runs one). fix-io5's work (fluid network, catcher server side, Climate getters, water wheel
-mountable, loot Open flag, CCTV_RC save/load): git history of this file.
+Branch `fix-io6` (worktree `/srv/agents/work/rf-io6`), master merged (fix-io5 in). Every port
+carries `/// port:`; IO ports are checked by `cargo test -p rsf-io --test vectors` (dirs
+`data/vectors`, `io-queues`, `io-logic`, `io-devices`, `io-kinetic`; `RSF_IO_VECTORS=<dir>` runs
+one), CCTV identifiers by `cargo test -p rsf-deploy --test vectors`. Earlier work: git history of
+this file.
 
 ## Done (fix-io6)
 
-1. **Sprinkler splash targets** (`io/splash.rs`, DEPLOYABLES.md § IO graph): the server `Env`
-   answers `splash_candidates` (SplashableGrid of planters, cell order + net id; the moved
-   trigger's OBB vs `WorldSpaceBounds`), `wants_splash` / `do_splash` (rsf-farm planter).
-   Sprinkler `eyes`/`up` set at ServerInit (were zero). `math::unity::native::from_to_rotation_q`
-   (`Transform.up` setter). Trigger geometry from a recapture with new io-kinetic probe state
-   (`out/vectors/io-kinetic-io6-vec`, not copied into data/: only state fields added): capsule
-   r 3, h 1, Y axis, centre 0; Eyes local (0, 0.5, 0); after the move the trigger is at the lerp
-   point, rotation (1, 0, 0, 0), bounds extents (3, 3.0000048, 3). In that run both sprinklers
-   find the planter on every refresh (6/6 DoSplash records: IsVisible → planter, DoSplash 15).
-   **Unchecked on ours**: no world compare yet (see Open).
+1. **Sprinkler splash targets** (`io/splash.rs`, DEPLOYABLES.md § IO graph): SplashableGrid of
+   planters around the moved trigger, `IsVisible` on non-IO targets (net index, was IO-only:
+   no splash ever landed), `Sprinkler.Save/Load` (`currentFuelType`), the farm's splash inside
+   rsf-io's lent-draw frame (`farming::with_farm` keeps its own stream there; it panicked).
+2. **Splash world check**: `data/scenarios/io-splash.txt` (`rsf.wire` now runs under
+   `+rsf.scenario`), vanilla `out/vectors/io-splash`; planter water 285/0/0 on both
+   (DEPLOYABLES.md § IO graph has the commands). Vanilla's disk save reuses the save cache: the
+   scenario calls `SendNetworkUpdate` on the planters first.
+3. **CCTV Load clamp on restarts**: `cctv::server_init` clamps unless `SpawnPins::live_save`;
+   `replay statediff --roundtrip`'s reference clamps again. The m2 save → det-end.sav shows
+   vanilla's own 0 → -1 flip.
+4. **CCTV identifiers** (`rsf_deploy::cctv`, server `electric/cctv.rs` + `cctv_rpc.rs`): SetID,
+   CanChangeID, UpdateIdentifier against the RC registry (`Camera::installed`: static cameras at
+   ServerInit; deployed ones need power, which has no node), RPCs Server_SetID,
+   Server_AdminUpdateIdentifier, SERVER_RequestOpenRCPanel. Vectors: `data/vector-probes/cctv.toml`
+   + `data/scenarios/cctv.txt`, raw capture `out/vectors/cctv` (FRAMES=640), the three
+   PoweredRemoteControlEntity files in data/vectors.
 
 ## Open (next)
 
-- **Splash world check**: the io_world harness can't run io-kinetic.txt (quoted prefab paths
-  with spaces, `rsf.plant`, `rsf.set storedEnergy`, kinetic `rsf.call`s); `+rsf.scenario`
-  + `replay statediff` vs `out/vectors/io-kinetic-io6/det-end.sav` (planter water) is the way
-  (FARMING.md § `+rsf.scenario`). Then the trigger's contents (players: `TriggerSplashable`
-  line-of-sight cache, an rsf-io `Env` hook for the dynamic section), the other grid splashables
-  (BaseOven, Candle, Torch, PaddlingPool, Beehive, DeployableSiegeExplosive, SprayCanSpray: small
-  Wants/DoSplash bodies, each registers in ServerInit/PostServerLoad), `CanEverSplashEntity`'s
-  IO-connected test, `Hurt(DecayPerSplash)`.
-- **CCTV_RC**: `deployable/electric/cctv.rs` ports rcEntity save/load, `#ID`, password "", zoom
-  kept as loaded (no Load clamp: end saves keep -1); raw prefab fields via
-  `events::RAW_FIELD_TYPES`. Next: Server_SetDir / Server_SetID / SERVER_RequestOpenRCPanel, the
-  RC registry (`IDInUse`, InstallControllable on power). Viewing needs ComputerStation
-  (`ServerTick`'s Locked is never observable without it). No vectors yet: needs a probe set +
-  scenario (deployed cam, static cam, `rsf.call` Server_SetDir).
+- **CCTV**: `Server_SetDir` / `SetLookingAtPoint` (vectors recorded: `out/vectors/cctv`; needs the
+  yaw child's local offset — not in truth — and server math, so not in rsf-deploy), power →
+  `UpdateRCAccess` (CCTV_RC has no rsf-io node), AutoTurret/Drone registry members, `Hurt` →
+  `TryDisableCamera` (both captured prefabs have `disableWhenShot` false), our scenario runner
+  has no `rsf.call` for cameras (world compare of cctv.txt not done).
+- **Splash**: trigger contents (players: `TriggerSplashable` line of sight), the other grid
+  splashables (BaseOven, Candle, Torch, PaddlingPool, Beehive, DeployableSiegeExplosive,
+  SprayCanSpray), `CanEverSplashEntity`'s IO-connected test, `Hurt(DecayPerSplash)`, the save
+  cache (ours always saves live state).
+- **WaterCatcher save**: syncVars and output `originPosition`/`worldSpaceRotation` differ from
+  vanilla's (io-splash statediff).
 - **ModularCarGarage** (census top): FixedUpdate's idle path = `Reserved10` from `playerTrigger`
-  contents + `SetOccupantState(false…)`; ServerInit forces it, Save writes `vehicleLift`.
-  Occupancy needs the occupant trigger and ModularCar `CouldBeEdited`/lift magnet: a
-  vehicles-side port.
-- **SpinnerWheel**: already ported (`deployable/games/spinner.rs`); nothing left.
+  contents + `SetOccupantState(false…)`; needs the occupant trigger and ModularCar
+  `CouldBeEdited`/lift magnet: a vehicles-side port.
 - **Climate weather state**: overrides only; the preset fade needs presets in truth.
 - Not ported: `WaterCatcher.CheckPushLiquid`'s prefabID 2150367216 stop, crude limits, oil pump
   warm-up, `OpenTap`, `WaterLevel`, `ConsiderConnectedTo`, WaterResourceLocation's offset.
 
 ## Gate state
 
-Not gated yet: build clean, `cargo test -p rsf-server -p rsf-io -p rsf-farm` all pass.
+See the last commit message / report.
 
 ## Install at merge
 
-Nothing shared.
+Nothing shared. New vanilla captures (mine, not shared inputs): `out/vectors/io-splash`,
+`out/vectors/cctv`; install clone `/srv/agents/work/rust-builds/26139947-io6`.

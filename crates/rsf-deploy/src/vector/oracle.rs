@@ -21,14 +21,26 @@ impl<'a> Oracle<'a> {
     pub fn new(v: &'a Vector, probed: &HashSet<String>) -> Self {
         Self { v, used: HashMap::new(), trace: Trace::new(probed) }
     }
+
+    fn leaf_bool(&mut self, f: &str) -> bool {
+        match self.answer(f).and_then(|v| v.as_bool()) {
+            Some(b) => b,
+            None => std::panic::panic_any(format!("{UNRECORDED}{f}")),
+        }
+    }
 }
 
 impl Env for Oracle<'_> {
     fn can_build(&mut self, _player: u64) -> bool {
-        match self.answer("BasePlayer.CanBuild").and_then(|v| v.as_bool()) {
-            Some(b) => b,
-            None => std::panic::panic_any(format!("{UNRECORDED}BasePlayer.CanBuild")),
-        }
+        self.leaf_bool("BasePlayer.CanBuild")
+    }
+
+    fn is_building_authed(&mut self, _player: u64) -> bool {
+        self.leaf_bool("BasePlayer.IsBuildingAuthed")
+    }
+
+    fn id_in_use(&mut self, _id: &str) -> bool {
+        self.leaf_bool("RemoteControlEntity.IDInUse")
     }
 
     fn trace(&mut self) -> Option<&mut Trace> {

@@ -91,7 +91,12 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   (any `.sav` but a window's live one, `SpawnPins::live_save`) applies vanilla's Load clamp
   (`Mathf.Clamp(int)`, no fovScales: 0 → -1, -1 → 0, so a static camera flips per restart, as
   the m2 save → det-end.sav shows); a window replay keeps the raw zoom (static cameras end
-  windows at -1). No viewing (ComputerStation), no Server_SetDir / Server_SetID yet.
+  windows at -1). Identifiers on `rsf_deploy::cctv` (`electric/cctv_rpc.rs`: Server_SetID,
+  Server_AdminUpdateIdentifier, SERVER_RequestOpenRCPanel): `IDInUse` sees installed cameras
+  only (static ones from ServerInit; a deployed camera needs power, which has no node, so two
+  deployed cameras may share an id, as vanilla's unpowered ones do). Vectors:
+  `data/vector-probes/cctv.toml` + `data/scenarios/cctv.txt` (`SYSTEM=cctv FRAMES=640`).
+  No viewing (ComputerStation), no Server_SetDir (the yaw child's offset is not in truth).
 - DoorManipulator pairing (`door_pair.rs`): `entityRef` (saved) apart from `targetDoor`; Init →
   SetupInitialDoorConnection → FindDoor, which the host answers (`io::door::find_requested`).
 - Vectors: data/vectors (electricity), `io-queues`, `io-logic` (memory cell / counter / RAND, every
