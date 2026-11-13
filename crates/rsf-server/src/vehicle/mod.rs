@@ -28,6 +28,7 @@ pub mod npc_mount;
 pub mod pins;
 pub mod push;
 mod seats;
+pub mod shore_drift;
 pub mod siege;
 pub mod siege_tower;
 pub mod snowmobile;
@@ -138,6 +139,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     engine::rockets::server_init(world, e);
     let Some(info) = world.resource::<Prefabs>().get(net.prefab_id) else { return };
     let rowboat = info.is("MotorRowboat");
+    let fresh_boat = info.is("BaseBoat") && world.get::<crate::entity::saved::Restored>(e).is_none();
     if info.is("BaseVehicle") {
         let kind = Kind::of(info);
         let now = world.resource::<SimTime>().seconds();
@@ -149,6 +151,9 @@ pub fn server_init(world: &mut World, e: Entity) {
         if kind == Kind::Horse {
             engine::horse::server_init(world, e);
         }
+    }
+    if fresh_boat {
+        shore_drift::server_init(world, e);
     }
     if rowboat {
         // port: MotorRowboat.ServerInit's InvokeRandomized(BoatDecay, Random.Range(30, 60), …): the draw

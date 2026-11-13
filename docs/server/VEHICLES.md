@@ -452,17 +452,31 @@ and `EngineThrust` each a float sum), `EngineOn` (thrust, or the rudder past 0.0
 `BoatDecay` (→ `WaterVehicleDecay(60, timeSinceLastUsed, decayminutes ×2, decaystartdelayminutes)`),
 `Sail.Lower`/`Raise` (Busy + Lowering/Raising, `timeUntilLoweredRaised`, the `OnFully…` invoke;
 the thrust ramps over it), `SmallEngine.TurnOn`/`TurnOff`/`TryUseFuel` (quirk: a dry tank sets
-`Reserved4`, then turns it off; the burn runs either way). `CalculateAdjustedMaxVelocity` is ported
-but skips: its `GetCoarseDistancesToShoreIndirect` needs `TerrainTexturing`'s shore map, which truth
-lacks (also `HandleBeachedPushing`, `CheckDriftToShore`). The tap builds the boat:
+`Reserved4`, then turns it off; the burn runs either way). `CalculateAdjustedMaxVelocity` passes
+2/2 over truth's shore map (§ Shore drift; both vectors sit within 20 m of shore, so the shore
+term clamps to 0.3: a weak check of the bilinear). `HandleBeachedPushing` is not ported. The tap builds the boat:
 `rsf.bbsat <tag> <station> <prefab> <u> <v> <w> [yaw]` (a piece at build-area-local coordinates; a
 block gets its own building), `rsf.call <station> FinishBuilding`, `rsf.tag pb PlayerBoat`;
 `rsf.dumpboat` logs the boat's and its pieces' state. Not ported, server side: boat building
 (`BoatBuildingStation`, blocks, `Init`: health/mass/buoyancy, parenting, deploy-and-edit), the
 forces, anchors, cannons, wrecks. Lockstep start table: a loaded PlayerBoat's
 `CheckForPlayersAboard` (2 s ± 0.2) and `BoatDecay` (60 ± 6), every loaded BaseBoat's
-`CheckDriftToShore` (120 ± 12): cadence only (their reschedule draws); the drift itself is not
-ported (shore map, `HasConnections`).
+`CheckDriftToShore` (120 ± 12; the drift runs, § Shore drift).
+
+## Shore drift (`shore_drift.rs`; `rsf-vehicle` `shore.rs`)
+
+Truth `shore.<size>.<seed>.bin` (tools/truth `ShoreDump.cs`, per world: docs/truth/TRUTH-EXTRACTOR.md)
+holds `TerrainTexturing`'s mainland/deep-sea `ShoreData`; `rsf_vehicle::shore` ports
+`GetCoarseDistanceToShore`/`GetCoarseVectorToShore` (bilinear, the far edge's +1 tap dropped) and
+`GetMap` (`DeepSeaBounds.Contains`). The server loads the map of its world at boot (`ShoreMap`;
+none: boats never drift). `BaseBoat.CheckDriftToShore`: a fresh boat's `ServerInit` invoke (7200,
+120 ± 12; a loaded one's is lockstep's start table, timer from the saved `shoreDriftTimerValue`);
+the gates in vanilla's order (timer, `On`, mounted, parented, dead, `WaterFactor` < 0.1 over the
+ocean at rest, `HasConnections` = a subscriber on the small-range group), then the coarse vector, the
+`TraceAll` sphere sweep (radius `bounds.MaxExtent() + 2`, ours' physics, the boat's own colliders
+and children skipped) and the move (colliders, group update, `SendNetworkUpdate_Position`).
+Not ported: `DriftDelayed` and the kinematic check (PlayerBoat, Tugboat), Tugboat's players in its
+`TriggerParent`, waves and water volumes in `WaterFactor`, the body's sleep.
 
 ## Terrain (`rsf-vehicle` `terrain.rs`; server `engine/ground.rs`)
 

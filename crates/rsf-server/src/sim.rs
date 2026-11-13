@@ -204,6 +204,7 @@ impl Sim {
         crate::metabolism::sun::load(&mut world, &tod);
         let vending = world.resource::<crate::config::ServerConfig>().truth.join("vending.json");
         crate::deployable::display::vending_defs::load(&mut world, &vending);
+        crate::vehicle::shore_drift::load(&mut world);
         crate::loot::fill::load(&mut world);
         crate::farming::install(&mut world);
         if let Some(path) = world.resource::<crate::config::ServerConfig>().determ.scenario.clone()
