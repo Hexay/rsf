@@ -33,6 +33,11 @@ pub fn scaled_duration(bp: &Blueprint, target_time: f32, workbench_level: f32) -
     }
 }
 
+/// The blueprint's craft time GetScaledDuration scales.
+pub fn blueprint_time(world: &World, bp: &Blueprint) -> f32 {
+    world.resource::<ItemDefinitions>().get(bp.itemid).map_or(bp.time, |d| bp.craft_time(d))
+}
+
 /// `object.ToString()` of a float as `ConsoleSystem.BuildCommand` writes it: shortest round-trip.
 pub fn float_arg(v: f32) -> String {
     format!("{v}")
@@ -72,11 +77,8 @@ pub fn server_update(world: &mut World, player: Entity) {
     };
     if head.end_time == 0.0 {
         let bench = workbench::cached_bench(world, player);
-        let time = world
-            .resource::<ItemDefinitions>()
-            .get(bp.itemid)
-            .map_or(bp.time, |d| bp.craft_time(d));
-        let duration = scaled_duration(&bp, time, level);
+        let time = blueprint_time(world, &bp);
+        let duration = crate::plugins::route::scaled_duration(world, bp.itemid, level).unwrap_or_else(|| scaled_duration(&bp, time, level));
         let instant = world.resource::<ServerConfig>().craft_instant
             && world
                 .get::<Player>(player)
@@ -161,6 +163,10 @@ fn finish_crafting(world: &mut World, player: Entity, bp: &Blueprint, task: &mut
     task.taken.retain(|i| i.amount != 0);
     let args = [task.task_uid, 1, task.amount].map(|v| v.to_string());
     command(world, player, "note.craft_done", &args);
+    let t = crate::plugins::player_hooks::Task { itemid: bp.itemid, uid: task.task_uid, amount: task.amount, skin: task.skin_id };
+    let mut hi = rsf_plugins::HookItem { item_id: item.itemid, amount: item.amount, skin: item.skin };
+    crate::plugins::player_hooks::item_craft_finished(world, player, &t, item.uid, &mut hi);
+    (item.amount, item.skin) = (hi.amount, hi.skin);
     give(world, player, item, amount);
 }
 

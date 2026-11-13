@@ -14,6 +14,13 @@ namespace Rsf.Standin
         public const string EffectSend = "EffectNetwork.Send(Effect,EntityNetworkRange)";
         public const string ItemOwnership = "Item.SetItemOwnership(BasePlayer,Phrase)";
         public const string CanBeLooted = "BasePlayer.CanBeLooted(BasePlayer)";
+        public const string ScaledDuration = "ItemCrafter.GetScaledDuration(ItemBlueprint,Single,Boolean)";
+        public const string DoPickup = "CollectibleEntity.DoPickup(BasePlayer,Boolean)";
+        public const string SetParent = "BaseEntity.SetParent(BaseEntity,UInt32,Boolean,Boolean)";
+        public const string Hurt = "BaseCombatEntity.Hurt(Single,DamageType,BaseEntity,Boolean)";
+        public const string EndLooting = "BasePlayer.EndLooting()";
+        public const string LootClear = "PlayerLoot.Clear()";
+        public const string EnsureDismounted = "BasePlayer.EnsureDismounted()";
     }
 }
 
@@ -41,6 +48,19 @@ public static partial class EffectNetwork
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static void Send(Effect effect, EntityNetworkRange networkRange = (EntityNetworkRange)1) =>
         Bridge.Original(Sites.EffectSend, null, new object[] { effect, networkRange });
+}
+
+public partial class ItemCrafter
+{
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static float GetScaledDuration(ItemBlueprint bp, float workbenchLevel, bool isInTutorial) =>
+        (float)Bridge.Original(Sites.ScaledDuration, null, new object[] { bp, workbenchLevel, isInTutorial });
+}
+
+public partial class CollectibleEntity
+{
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void DoPickup(BasePlayer reciever, bool eat = false) => Bridge.Original(Sites.DoPickup, this, new object[] { reciever, eat });
 }
 
 public partial class Item

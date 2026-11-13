@@ -182,6 +182,9 @@ pub fn spawn_loot(world: &mut World, e: Entity) {
     let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else {
         return;
     };
+    if world.get::<LootInventory>(e).is_none() || crate::plugins::player_hooks::loot_spawn(world, e) {
+        return;
+    }
     let Some(LootInventory(mut c)) = world.entity_mut(e).take::<LootInventory>() else {
         return;
     };

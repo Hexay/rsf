@@ -78,6 +78,9 @@ static unsafe class EntityHooks
             case "OnEntityBuilt":
                 r = a->Third == null ? null : Interface.CallHook(hook, target, Entities.Of(*a->Third)?.gameObject);
                 break;
+            case var _ when PlayerHooks.Names.Contains(hook):
+                r = PlayerHooks.Call(hook, target, by, a);
+                break;
             default:
                 r = Interface.CallHook(hook, target);
                 break;
