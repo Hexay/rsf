@@ -170,7 +170,7 @@ fn write_items(world: &mut World, e: Entity, id: u64, items: Vec<BioItem>) {
 /// Per frame, before the IO queues and the invokes: the stir mount and its rider, and a
 /// container whose items changed outside the graph tells it.
 pub fn poll(world: &mut World) {
-    let nodes: Vec<(u64, Entity, Vec<(u64, i32, i32)>)> = {
+    let nodes: Vec<(u64, Entity, Shape)> = {
         let Some(s) = world.get_resource::<IoState>() else { return };
         s.io.nodes
             .values()
@@ -189,8 +189,11 @@ pub fn poll(world: &mut World) {
     }
 }
 
-fn shape<'a>(items: impl Iterator<Item = &'a BioItem>) -> Vec<(u64, i32, i32)> {
-    let mut v: Vec<(u64, i32, i32)> = items.map(|i| (i.uid, i.amount, i.position)).collect();
+/// `(uid, amount, position)` per item, sorted.
+type Shape = Vec<(u64, i32, i32)>;
+
+fn shape<'a>(items: impl Iterator<Item = &'a BioItem>) -> Shape {
+    let mut v: Shape = items.map(|i| (i.uid, i.amount, i.position)).collect();
     v.sort_unstable();
     v
 }

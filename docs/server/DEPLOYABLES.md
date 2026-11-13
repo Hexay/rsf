@@ -125,6 +125,19 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   item amounts and fuel equal vanilla's det-end.sav. Open: the half-cooked waste item's
   `cookTimeLeft` (1.125 vs 1.34375: the last ProcessFood's elapsed), item uids, given food's
   spoil timer (`clocks/spoil.rs` follows vanilla's recorded jobs only).
+- Powergrid: the restored `powergrid_manager` entity (`io/grid.rs`): fuse boxes (PowergridFuseBox
+  `LootInventory`s; a rescan when the container count changes) and their heavy fuses in insertion
+  order (the save's `fuseItemIds` first), ServerTick (stage = `rsf_io::powergrid` over truth
+  `powergridstages.json`; `CurrentStage` sync var, `On`, `ClientRPC_OnPowergridStageChanged` to
+  the boxes), the stage-change queue at the next frame (every ported grid entity at once: Generator
+  with a required stage, PowergridIOAccessPoint; by distance to the power plant), a spawned grid
+  entity told the stage at once, `conv.powergrid` and the powerline energy each frame, fuse decay
+  (`io/grid_decay.rs`). Lockstep runs the ticks from the restored invoke list
+  (`invoke_actions`), else every frame / second. Convars read from `ConsoleVars` (`powergrid.*`).
+  Vectors (arithmetic): `vector::powergrid`, probes `data/vector-probes/io-powergrid.toml`, scenario
+  `data/scenarios/io-powergrid.txt` (the tap's `rsf.give` reaches a fuse box's private inventory).
+  Not ported: a broken fuse's `Item.Drop`, WaterCatcher/Recycler/RentableShop stage reactions,
+  powerline access point spawns on a fresh world, the work queue's per-frame budget.
 - DoorManipulator pairing (`door_pair.rs`): `entityRef` (saved) apart from `targetDoor`; Init →
   SetupInitialDoorConnection → FindDoor, which the host answers (`io::door::find_requested`).
 - Vectors: data/vectors (electricity), `io-queues`, `io-logic` (memory cell / counter / RAND, every

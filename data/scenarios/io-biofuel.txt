@@ -1,8 +1,8 @@
 # BiofuelGenerator (rsf_io::biofuel; docs/server/DEPLOYABLES.md § Biofuel). Small map, FRAMES=1600.
 # bf1 powered (test generator), its Needs Stirring output → a light; processInterval 2 so units
 # cook in seconds. Slots: apple (yield 1), corn (1.875), fish.raw (override 0.25). Stirred by
-# SetStirred (the mount skipped). At 1100 more apples stack on (OnFoodAdded: unstirred), dung
-# goes into the freed slot, fuelPerStir 2 → a 2-unit charge runs out (NeedsStir lights `la`).
+# SetStirred (the mount skipped). At 1100 corn and dung go into the freed slots (unstirred),
+# more corn stacks on (OnFoodAdded), fuelPerStir 2 → a 2-unit charge runs out (NeedsStir lights `la`).
 # bf2 unpowered, stirred, with food: nothing cooks. End: both saved fresh (SendNetworkUpdate).
 1 env.time 12
 32 rsf.spawn gen assets/prefabs/deployable/playerioents/generators/generator.small.prefab -50 -80

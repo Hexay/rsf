@@ -8,6 +8,8 @@ pub mod biofuel;
 pub mod detector;
 pub mod door;
 pub mod fuse;
+pub mod grid;
+pub mod grid_decay;
 pub mod liquid;
 pub mod powergrid;
 pub mod queues;
@@ -201,6 +203,7 @@ pub fn mirror_flags(world: &mut World, e: Entity, flags: i32) {
 /// Per frame (Inbound), in `ServerMgr.Update`: the IO work queues and `IOEntity.ProcessQueue`
 /// (rsf_io::tick::frame).
 pub fn frame(world: &mut World) {
+    grid::frame(world);
     if world.get_resource::<IoState>().is_none_or(|s| s.io.nodes.is_empty()) {
         return;
     }
@@ -215,6 +218,7 @@ pub fn frame(world: &mut World) {
 
 /// Per frame, last (`InvokeHandler.LateUpdate`): the IO entities' invokes.
 pub fn late_update(world: &mut World) {
+    grid::late_update(world);
     if world.get_resource::<IoState>().is_none_or(|s| s.io.invokes.is_empty()) {
         return;
     }

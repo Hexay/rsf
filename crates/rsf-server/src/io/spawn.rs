@@ -137,12 +137,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         ctx::set_local(world, e, baked, true);
     }
     node.flags = ctx::flags(world, e);
-    if let Kind::Generator(g) = &mut node.kind
-        && let Some(pos) = world.get::<crate::entity::Transform>(e).map(|t| t.position.into())
-        && let Some(t) = super::powergrid::instance(world, pos)
-    {
-        (g.required_powergrid_stage, g.if_powergrid_disabled, g.electric_amount) = (t.required_powergrid_stage, t.if_powergrid_disabled, t.electric_amount);
-    }
+    super::powergrid::seed_generator(world, e, &mut node.kind);
     let restrictor = matches!(node.kind, Kind::FlowRestrictor { .. });
     let turret = matches!(node.kind, Kind::AutoTurret(_));
     if let Kind::AutoTurret(t) = &mut node.kind {
@@ -226,6 +221,7 @@ pub fn server_init(world: &mut World, e: Entity) {
             super::turret::add_nearby_turrets(world, id);
         }
     }
+    super::grid::on_spawned(world, id);
 }
 
 /// port: IOEntity.PostServerLoad → Init, for every loaded node in net id order.
@@ -268,6 +264,7 @@ pub fn post_server_load(world: &mut World) {
         }
     });
     super::biofuel::post_server_load(world);
+    super::grid::post_server_load(world);
 }
 
 /// port: IOEntity.DoServerDestroy → Shutdown; the node leaves the graph (its invokes and the

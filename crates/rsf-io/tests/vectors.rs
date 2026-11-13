@@ -3,13 +3,14 @@
 //! Each capture with its own probe set has its own directory (a vector's callees are those its
 //! capture probed): data/vectors (electricity), data/vectors/io-queues, io-logic, io-devices and
 //! io-kinetic, io-climate (Climate getters: `vector::climate`, needs truth weather.json),
-//! io-biofuel (item definitions from truth items.json).
+//! io-biofuel (item definitions from truth items.json), io-powergrid (`vector::powergrid`).
 
 use std::collections::HashSet;
 use std::path::Path;
 
 use rsf_io::vector::IoPort;
 use rsf_io::vector::climate::ClimatePort;
+use rsf_io::vector::powergrid::PowergridPort;
 use rsf_vectors::Vector;
 use rsf_vectors::check::{Observed, Port};
 use serde_json::Value;
@@ -27,13 +28,13 @@ fn vectors() {
     let dirs = match std::env::var_os("RSF_IO_VECTORS") {
         // one directory only (a scratch copy of a few .jsonl files while iterating)
         Some(d) => vec![d.into()],
-        None => vec![root.clone(), root.join("io-queues"), root.join("io-logic"), root.join("io-devices"), root.join("io-kinetic"), root.join("io-climate"), root.join("io-biofuel")],
+        None => vec![root.clone(), root.join("io-queues"), root.join("io-logic"), root.join("io-devices"), root.join("io-kinetic"), root.join("io-climate"), root.join("io-biofuel"), root.join("io-powergrid")],
     };
     for dir in dirs {
         if !dir.is_dir() {
             continue;
         }
-        let port = Both(ClimatePort::load(), IoPort);
+        let port = Both(ClimatePort::load(), PowergridPort, IoPort);
         let rep = rsf_vectors::check::run_dir(&dir, &port).unwrap_or_else(|e| panic!("{e}"));
         println!("== {}\n{}", dir.display(), rep.render());
         fails += rep.per_fn.iter().map(|(f, c)| c.fail.saturating_sub(known_gap(f))).sum::<usize>();
@@ -41,24 +42,24 @@ fn vectors() {
     assert_eq!(fails, 0, "vector failures (tables above)");
 }
 
-/// The Climate getters' port, then the IO graph's.
-struct Both(ClimatePort, IoPort);
+/// The Climate getters' port, the powergrid arithmetic's, then the IO graph's.
+struct Both(ClimatePort, PowergridPort, IoPort);
 
 impl Port for Both {
     fn run(&self, v: &Vector, probed: &HashSet<String>) -> Option<Result<Observed, String>> {
-        self.0.run(v, probed).or_else(|| self.1.run(v, probed))
+        self.0.run(v, probed).or_else(|| self.1.run(v, probed)).or_else(|| self.2.run(v, probed))
     }
     fn ignored(&self, ty: &str, field: &str) -> bool {
-        self.1.ignored(ty, field)
+        self.2.ignored(ty, field)
     }
     fn unordered_calls(&self, f: &str) -> bool {
-        self.1.unordered_calls(f)
+        self.2.unordered_calls(f)
     }
     fn normalize_static(&self, key: &str, v: &Value) -> Value {
-        self.1.normalize_static(key, v)
+        self.2.normalize_static(key, v)
     }
     fn normalize_field(&self, ty: &str, field: &str, v: &Value) -> Value {
-        self.1.normalize_field(ty, field, v)
+        self.2.normalize_field(ty, field, v)
     }
 }
 

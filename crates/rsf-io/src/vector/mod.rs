@@ -7,6 +7,7 @@ mod fluid;
 mod fluid_env;
 mod jobs;
 mod kinetic;
+pub mod powergrid;
 mod queued;
 mod classes;
 pub mod fields;
