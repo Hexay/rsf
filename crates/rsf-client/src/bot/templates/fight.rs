@@ -239,7 +239,7 @@ fn surface_hit(from: &Vector3, at: &Vector3, yaw: f32, b: &Bounds) -> Option<Vec
             t = t.max(((-e - o) / d).min((e - o) / d));
         }
     }
-    (t > 0.0).then(|| Vector3 { x: from.x + d.x * t, y: from.y + d.y * t, z: from.z + d.z * t })
+    (t > 0.0).then_some(Vector3 { x: from.x + d.x * t, y: from.y + d.y * t, z: from.z + d.z * t })
 }
 
 async fn reload(bot: &mut Bot, held: u64) -> Result<()> {
