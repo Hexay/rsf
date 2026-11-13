@@ -75,7 +75,7 @@ pub fn run_delayed_hits(world: &mut World, w: Entity) {
 /// `ColliderInfo` or NPC-faction filters; a hit whose flight passes 0.2 s lands later
 /// ([`run_delayed_hits`]).
 #[crate::probe::hit]
-fn server_use(world: &mut World, turret: Entity, w: Entity, from: Vec3, fwd: Vec3, damage_modifier: f32, speed_modifier: f32) {
+pub(crate) fn server_use(world: &mut World, turret: Entity, w: Entity, from: Vec3, fwd: Vec3, damage_modifier: f32, speed_modifier: f32) {
     if let Some(f) = weapon_fields(world, w) {
         super::spin::on_server_use(world, w, f.repeat_delay);
     }
@@ -104,7 +104,9 @@ fn server_use(world: &mut World, turret: Entity, w: Entity, from: Vec3, fwd: Vec
             if damage_modifier == 0.0 {
                 break;
             }
-            let Some(x) = ent.filter(|&x| x != w && x != turret && world.get_entity(x).is_ok()) else { continue };
+            // HasEntityInParents: the turret, and a heli turret's helicopter
+            let parent = |x: Entity| x == turret || crate::children::parent_of(world, turret) == Some(x);
+            let Some(x) = ent.filter(|&x| x != w && !parent(x) && world.get_entity(x).is_ok()) else { continue };
             if !crate::entity::guards::visible_from(world, x, from, h.point, RANGE) {
                 continue;
             }

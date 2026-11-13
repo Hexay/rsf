@@ -61,6 +61,7 @@ pub fn read(kind: &mut Kind, ty: &str, v: &Map<String, Value>) -> Result<(), Str
         }
         Kind::DoorManipulator(d) => {
             d.target_door = v.get("targetDoor").and_then(Value::as_u64);
+            d.entity_ref = v.get("entityRef.uid").and_then(Value::as_u64).unwrap_or(0);
             d.power_action = i(v, "powerAction").unwrap_or(0);
             d.toggle = b(v, "toggle").unwrap_or(true);
         }
@@ -96,6 +97,9 @@ pub fn read(kind: &mut Kind, ty: &str, v: &Map<String, Value>) -> Result<(), Str
             t.auth_dirty = b(v, "authDirty").unwrap_or(false);
             // the field initializer (truth's prefab fields lack it): a first target is aimed at at once
             t.target_visible = b(v, "targetVisible").unwrap_or(true);
+        }
+        k @ (Kind::Solar(_) | Kind::Wheel(_) | Kind::FlipFlop(_) | Kind::Counter(_) | Kind::Rand(_) | Kind::Windmill(_) | Kind::Hbhf(_) | Kind::CeilingLight { .. }) => {
+            super::queued::read(k, v);
         }
         Kind::Plain { .. } | Kind::Light { .. } | Kind::Switch | Kind::Splitter | Kind::CardReader | Kind::OilSwitch | Kind::Unported(_) => {}
     }
@@ -151,6 +155,7 @@ pub fn write(kind: &Kind, m: &mut Map<String, Value>) {
         }
         Kind::DoorManipulator(d) => {
             put(m, "targetDoor", d.target_door.map(Value::from).unwrap_or(Value::Null));
+            put(m, "entityRef.uid", d.entity_ref);
             put(m, "toggle", d.toggle);
         }
         Kind::CustomDoor(c) => {
@@ -170,6 +175,9 @@ pub fn write(kind: &Kind, m: &mut Map<String, Value>) {
             put(m, "isLootable", t.is_lootable);
             put(m, "authDirty", t.auth_dirty);
             put(m, "targetVisible", t.target_visible);
+        }
+        k @ (Kind::Solar(_) | Kind::Wheel(_) | Kind::FlipFlop(_) | Kind::Counter(_) | Kind::Rand(_) | Kind::Windmill(_) | Kind::Hbhf(_) | Kind::CeilingLight { .. }) => {
+            super::queued::write(k, m);
         }
         Kind::Plain { .. }
         | Kind::Light { .. }

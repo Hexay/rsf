@@ -349,6 +349,27 @@ join to mid-session, 0/7; one opening with the player in game (default save, so 
 new player: the flag above), the rejoin, wake and clock hold run, 5/13 differ on its missing
 inventory. No capture yet has two players in game at once; the botfarm's are the first.
 
+## Frame grid (`+rsf.framegrid 1`, `clocks/grid.rs`; opt-in)
+
+Ours' free clock steps 240 fps from the *previous* step plus every packet, pin and timer
+deadline, so adding or dropping one step re-phases every later frame (fix-ai9: dropping pin
+deadlines moved 48 entries). With the grid, once a window opens and while the capture's
+SaveClockTap frame records last (`clock_ticks.frames`/`frame_runs`: 63 of 167 entries, those
+with `save_rt`; the rest keep the free clock), the sim steps only on vanilla's frames
+(`open + Time.time − frame_origin + frame_lag`, the packets' clock) at vanilla's `deltaTime`:
+- packets arrive on their frame (± `REACH` 0.5 ms; stamped and derived frames line up);
+  ours' timers, fixed-rate schedules and weapon events run in the first frame after they fall due;
+- pinned animal events (`puppet::frame`) run in the frame their stamp falls in
+  (`grid::due_in_frame`), as do member disconnects (their stamp is vanilla's last send, inside
+  the frame that dropped them: `multi_drive` snaps them back to it);
+- a joining member's handshake replies (ours' client, not vanilla's) step on arrival, else each
+  round trip waits a frame (0.125 s at the save hitch); a split frame takes `now − prev` as dt;
+- the end save keeps its exact step: saved timers run on the world clock, which runs ahead of
+  the packets' clock by ours' late window opening (loot-countdown: 72 ms).
+Regress: `frame_grid = true` under `[replay]`, or `RSF_REGRESS_FRAME_GRID=1` for a trial on all.
+Status (fix-ai10, research/ai-handover.md § fix-ai10): trial on all moves 54 entries (10 better,
+23 worse, 21 mixed; differ 7719 → 7812, state 35548 → 35777).
+
 ## Regression set (`task regress`, `regress/`)
 
 ```

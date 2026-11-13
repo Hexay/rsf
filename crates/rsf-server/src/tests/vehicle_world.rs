@@ -44,6 +44,10 @@ fn by_tag(lines: &[String], tags: &HashMap<u64, String>) -> BTreeMap<String, Vec
             if let Some(d) = a.get_mut(DRIVER) {
                 *d = d.parse().ok().and_then(|id| tags.get(&id)).cloned().unwrap_or_else(|| d.clone());
             }
+            // the turret's angles follow the heli's resting body (physics): GunState:clip:inventory only
+            for f in a.iter_mut().filter(|f| f.starts_with("g=")) {
+                *f = f.split(':').take(3).collect::<Vec<_>>().join(":");
+            }
             (a[0].clone(), a)
         })
         .collect()
@@ -136,9 +140,7 @@ fn vehicles_match_vanilla() {
     let dir = std::path::Path::new(&path).parent().unwrap();
     let mut collisions = collision_steps(dir, &vtags);
     collisions.extend(sub_damage_steps(&want));
-    let vanilla_ids = crate::determinism::census::VanillaIds(vtags.iter().map(|(&id, t)| (t.clone(), id)).collect());
     let mut h = run_scenario(&log, dir, |w| {
-        w.insert_resource(vanilla_ids);
         w.insert_resource(pins);
         w.insert_resource(flag_pins);
         w.insert_resource(depth_pins);

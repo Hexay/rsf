@@ -1,6 +1,8 @@
 //! The rsf-vectors `Port` for this crate: a vector's `pre` → an `Io`, the named fn, `Io` → observed.
 
 mod calls;
+mod jobs;
+mod queued;
 mod classes;
 pub mod fields;
 mod world;
@@ -12,7 +14,7 @@ use rsf_vectors::format::f32_of;
 use rsf_vectors::{Trace, Vector};
 use serde_json::{Map, Value};
 
-use crate::graph::{Convars, Io, QUEUE_ORDER};
+use crate::graph::{BUSY, Convars, Io, OPEN, QUEUE_ORDER};
 use crate::kind::{self, Kind};
 use crate::rng::UnityRandom;
 
@@ -23,14 +25,29 @@ const IGNORED: &[&str] = &["<lastUsedPlayer>k__BackingField", "lastResetIndex"];
 
 impl Port for IoPort {
     fn run(&self, v: &Vector, probed: &HashSet<String>) -> Option<Result<Observed, String>> {
-        let call = calls::get(&v.f)?;
+        let call = calls::get(&v.f);
+        let job = jobs::get(&v.f);
+        if call.is_none() && job.is_none() {
+            return None;
+        }
         Some(build(v).and_then(|mut io| {
             io.trace = Some(Trace::new(probed));
-            let ret = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| call(&mut io, v.ent, &v.args)))
+            io.door_finds = Some(v.calls.iter().filter(|c| c.f == "DoorManipulator.FindDoor").map(|c| c.ret.as_ref().and_then(Value::as_u64)).collect());
+            let run = |io: &mut Io| match (call, job) {
+                (Some(call), _) => call(io, v.ent, &v.args),
+                (_, Some(job)) => {
+                    let id = v.ent.filter(|e| io.nodes.contains_key(e) || io.catchers.contains_key(e)).ok_or("no `this` node")?;
+                    Ok(job(io, &mut jobs::VectorEnv::new(v), id))
+                }
+                _ => unreachable!(),
+            };
+            let pre_open = door_open(&io);
+            let ret = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(&mut io)))
                 .unwrap_or_else(|p| match p.downcast_ref::<String>() {
                     Some(s) if s.starts_with(kind::UNPORTED) => Err(s.clone()),
                     _ => std::panic::resume_unwind(p),
                 })?;
+            start_door_animators(&mut io, &pre_open);
             Ok(observe(io, ret))
         }))
     }
@@ -63,6 +80,7 @@ fn build(v: &Vector) -> Result<Io, String> {
         io.clock.time = f32_of(&c.0).ok_or("clock")?;
         io.clock.realtime = f32_of(&c.1).ok_or("clock")?;
         io.clock.frame = c.2 as i32;
+        io.clock.delta = pre.s.get("UnityEngine.Time.deltaTime").and_then(f32_of).unwrap_or(0.0);
     }
     if let Some(r) = pre.rng {
         io.rng = UnityRandom { s: r.map(|x| x as u32) };
@@ -79,6 +97,10 @@ fn build(v: &Vector) -> Result<Io, String> {
         {
             return Err("powergrid state not recorded".into());
         }
+        if crate::catcher::is_catcher(&n.ty) {
+            io.catchers.insert(id, queued::catcher_read(&n.v));
+            continue;
+        }
         io.nodes.insert(id, fields::node(id, &n.ty, kind, &n.v)?);
         for name in n.inv.iter().flatten() {
             io.invokes.seed(id, name);
@@ -93,6 +115,20 @@ fn build(v: &Vector) -> Result<Io, String> {
         }
     }
     Ok(io)
+}
+
+fn door_open(io: &Io) -> Vec<(u64, bool)> {
+    io.nodes.values().filter(|n| n.ty == "Door").map(|n| (n.id, n.has(OPEN))).collect()
+}
+
+/// The host's door reaction to its `Open` flip (`rsf_deploy::doors::open::update_animation_parameters`):
+/// an idle door's animator starts, `Busy` on.
+fn start_door_animators(io: &mut Io, pre: &[(u64, bool)]) {
+    for &(id, open) in pre {
+        if io.nodes.get(&id).is_some_and(|n| n.has(OPEN) != open) {
+            io.m(id).set(BUSY, true);
+        }
+    }
 }
 
 fn convars(s: &Map<String, Value>) -> Convars {
@@ -124,6 +160,10 @@ fn observe(io: Io, ret: Option<Value>) -> Observed {
         if n.ty != "Door" {
             o.inv.insert(*id, io.invokes.names(*id));
         }
+    }
+    for (id, c) in &io.catchers {
+        o.nodes.insert(*id, queued::catcher_write(c));
+        o.inv.insert(*id, io.invokes.names(*id));
     }
     let mut q = Map::new();
     for t in QUEUE_ORDER {

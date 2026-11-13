@@ -36,11 +36,13 @@ pub struct DetermConvars {
     pub input: Option<PathBuf>,
     /// Lockstep: a det run whose start-frame uid ours' net ids continue from ([`start`]).
     pub ids: Option<PathBuf>,
+    /// `rsf.framegrid 1`: a replayed window steps on vanilla's recorded frames (`clocks::grid`).
+    pub frame_grid: bool,
 }
 
 impl DetermConvars {
     pub fn owns(k: &str) -> bool {
-        matches!(k, "rsf.randlog" | "rsf.randstack" | "rsf.canary" | "rsf.lockstep" | "rsf.scenario" | "rsf.detseed" | "rsf.detfill" | "rsf.detinput" | "rsf.detids")
+        matches!(k, "rsf.randlog" | "rsf.randstack" | "rsf.canary" | "rsf.lockstep" | "rsf.scenario" | "rsf.detseed" | "rsf.detfill" | "rsf.detinput" | "rsf.detids" | "rsf.framegrid")
     }
 
     pub fn set(&mut self, k: &str, v: &str) -> Result<(), String> {
@@ -53,6 +55,7 @@ impl DetermConvars {
             "rsf.detfill" => self.fill = Some(v.into()),
             "rsf.detinput" => self.input = Some(v.into()),
             "rsf.detids" => self.ids = Some(v.into()),
+            "rsf.framegrid" => self.frame_grid = crate::config::parse_bool(v).ok_or(format!("rsf.framegrid: {v}"))?,
             _ => self.canary = Canary::parse(v)?,
         }
         Ok(())

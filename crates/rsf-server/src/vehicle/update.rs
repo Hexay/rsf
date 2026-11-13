@@ -134,7 +134,8 @@ pub fn update_clients(world: &mut World, e: Entity) {
         let mut changed = false;
         let asleep = world.get::<super::engine::Engine>(e).is_some_and(|en| en.0.heli.wheels_asleep);
         if asleep || world.get::<crate::entity::Networkable>(e).is_some_and(|n| n.creation_frame != 0) {
-            for f in [crate::base::flags::RESERVED1, crate::base::flags::RESERVED2, crate::base::flags::RESERVED3] {
+            let wheels = super::prefab(world, e).and_then(|i| Some(i.fields.vehicle.as_ref()?.wheel_flags.clone())).unwrap_or_default();
+            for f in wheels {
                 changed |= crate::base::flags::set_local(world, e, f, !asleep);
             }
         }
