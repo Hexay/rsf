@@ -257,10 +257,11 @@ pub fn range_int(world: &mut World, site: &str, min: i32, max: i32) -> i32 {
     draw_keyed(world, site, site, Location::caller(), |g| g.range_int(min, max), |g| g.range_int(min, max))
 }
 
-/// `Random.insideUnitCircle` in `site` (unpinned: rejection-sampled over [`SimRng`]).
+/// `Random.insideUnitCircle` in `site` (two census draws; unpinned: rejection-sampled over
+/// [`SimRng`]).
 #[track_caller]
 pub fn inside_unit_circle(world: &mut World, site: &str) -> (f32, f32) {
-    draw_keyed(world, site, site, Location::caller(), UnityRandom::inside_unit_circle, |rng| loop {
+    calls::draw_keyed_n(world, site, site, 2, Location::caller(), UnityRandom::inside_unit_circle, |rng| loop {
         let (x, y) = (rng.range(-1.0, 1.0), rng.range(-1.0, 1.0));
         if x * x + y * y <= 1.0 {
             return (x, y);
@@ -268,10 +269,11 @@ pub fn inside_unit_circle(world: &mut World, site: &str) -> (f32, f32) {
     })
 }
 
-/// `Random.insideUnitSphere` in `site` (unpinned: rejection-sampled over [`SimRng`]).
+/// `Random.insideUnitSphere` in `site` (three census draws; unpinned: rejection-sampled over
+/// [`SimRng`]).
 #[track_caller]
 pub fn inside_unit_sphere(world: &mut World, site: &str) -> [f32; 3] {
-    draw_keyed(world, site, site, Location::caller(), UnityRandom::inside_unit_sphere, |rng| loop {
+    calls::draw_keyed_n(world, site, site, 3, Location::caller(), UnityRandom::inside_unit_sphere, |rng| loop {
         let p = [rng.range(-1.0, 1.0), rng.range(-1.0, 1.0), rng.range(-1.0, 1.0)];
         if p.iter().map(|c| c * c).sum::<f32>() <= 1.0 {
             return p;

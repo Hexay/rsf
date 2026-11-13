@@ -84,15 +84,14 @@ fields (entities.json).
 - World check `ch47_matches_vanilla` (`out/events9/ch47a`, data/scenarios/ch47.txt, capture line
   there): 6081/6081 over 1041 dumps. Riders by local pose (1 cm), the crate's rest pose to 25 cm.
 
-## Scope: Bradley
+## Bradley
 
-`BradleyAPC` (2.3k lines): WheelCollider drive (pinned like the CH47), road path (`RuntimePath`,
-A*), targeting and guns exact. Recon, method map and plan: research/bradley-recon.md.
+Road-driving `BradleyAPC` (`events/bradley/`): see docs/server/BRADLEY.md.
 
 ## Checks
 
-- Census: multi-draw calls (`Vector3Ex.Range`, `SupplySignal.Explode`, `EventSchedule.Trigger`)
-  take each of their draws (`rand::calls`, `shared::take_n`).
+- Census: multi-draw calls (`Vector3Ex.Range`, `SupplySignal.Explode`, `EventSchedule.Trigger`,
+  `insideUnitCircle`/`Sphere`) take each of their draws (`rand::calls`, `shared::take_n`).
 - World check (`task events:world`, `tests/event_world.rs`): data/scenarios/airdrop.txt on ours
   as vanilla ran it, each `rsf.dumpev` (`events::dump`, the tap's `ScenarioEvents.cs`) compared:
   planes, falling crates, flags, `isLootable` and loot exact, landed poses to 25 cm.

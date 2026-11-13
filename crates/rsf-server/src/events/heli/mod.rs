@@ -19,7 +19,7 @@ mod states;
 mod strafe;
 pub(crate) mod targets;
 pub mod water;
-mod wreck;
+pub(crate) mod wreck;
 mod zones;
 
 pub use convars::Convars;
