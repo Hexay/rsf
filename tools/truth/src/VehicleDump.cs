@@ -69,6 +69,7 @@ namespace Rsf.Truth
                 var d = ser.Expand(h);
                 d["$path"] = Path(h.transform, go.transform);
                 d["$active"] = h.gameObject.activeInHierarchy;
+                d["$inactiveSelf"] = InactiveSelf(h.transform, go.transform);
                 d["$enabled"] = h.enabled;
                 d["$interestLayers"] = h.InterestLayers.value;
                 var cols = new List<object>();
@@ -76,6 +77,15 @@ namespace Rsf.Truth
                 d["$colliders"] = cols;
                 comps.Add(d);
             }
+        }
+
+        /// Names of the nodes from `t` up to (not including) `root` whose own `activeSelf` is off.
+        private static List<object> InactiveSelf(Transform t, Transform root)
+        {
+            var off = new List<object>();
+            for (var x = t; x != null && x != root; x = x.parent)
+                if (!x.gameObject.activeSelf) off.Add(x.name);
+            return off;
         }
 
         /// Transform fields (single or array) as prefab-space poses plus their local TRS, in field order.
