@@ -70,6 +70,11 @@ Tap bin `out/tap-bin/veh19` adds the MLRS line to `rsf.dumpveh`.
   boulder explosive at `ExplosionSpawnPoint` and `Explode()`s it, chain-lights neighbours in 2 m
   with line of sight).
 
+- Deep-sea RHIB crews (queued by the coordinator, after siege and balloon): ours spawns them, but
+  the boat AI's think and state update are TODO in `spawn_group/boat_tick.rs` (~113 ScientistNPC
+  mismatch rows in the npcw1 world check, `task npc:world`). Port vanilla's RHIB/BaseBoat AI
+  controller for deep-sea crews; check with npcw1 and the vehicles3-deepsea regress entry.
+
 PlayerBoat.cs is 2420 lines: read it in ranged slices (method list: `grep -nE '^\t(public|private|protected)[^=;]*\('`)
 or through `task rsre -- xref`, never whole.
 
