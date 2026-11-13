@@ -214,7 +214,7 @@ impl FleeNav for Live<'_> {
         self.set_flag(RESERVED3, on);
     }
     fn can_attack(&mut self, target: u64) -> bool {
-        self.target_in_range(target).0
+        self.melee_can_attack(target)
     }
     fn start_attacking(&mut self, target: u64) {
         self.melee_attack(target);
