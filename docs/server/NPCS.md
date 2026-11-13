@@ -24,40 +24,48 @@ and `Combat`, never `Player` (no connection, tick, AntiHack or metabolism).
 AI: live brains only behind `+rsf.npc.live` (§ Live brains; the decision layer is
 `crates/rsf-npc`, docs/server/AI.md § Gen1 NPC brains). Not wired: NPC door triggers
 (ported engine-free: `rsf_deploy::doors::npc_trigger`), worn-item condition loss (the
-snapshots carry vanilla's wear: `snaps`), `HumanNPC` mounting, the NPC's own `Hurt` →
-`Senses.Memory`.
+snapshots carry vanilla's wear: `snaps`), `HumanNPC` mounting.
 
 ## Live brains (`npc/brain/`, `+rsf.npc.live 1`)
 
 Off by default: replays keep puppeting NPCs. With the flag, every NPC whose prefab truth
 `npcs.json` covers (`+rsf.npcs <file>`, default the truth dir's; designs from
 `+rsf.npc.designs <cfg/ai>`, default beside `+rsf.rustnative`'s install; navmesh `+rsf.navmesh`)
-gets a `NpcBrain` at its first frame (`InitializeAI`: senses, home in memory slot 4, default
-state, then `InvokeRandomized(TickMovement, MovementTickStartDelay, 0.1, 0.01)`); a replay's pins
-for it are dropped. Per frame: think when `ShouldServerThink` (every brain, no 2 ms budget or
-splice), the trigger repeat, the agent tick; the movement tick (invoke under lockstep, else every
-0.1 s) sets `_desiredSpeed = Speed · fraction`, stops on arrival and writes `ServerPosition` and
-`ServerRotation` (aim = velocity or the facing override).
+gets a `NpcBrain` at its first frame, spawn-group NPCs the frame they spawn (`attach_spawned`,
+after the invokes) (`InitializeAI`: senses, home in memory slot 4, default state, then
+`InvokeRandomized(TickMovement, MovementTickStartDelay, 0.1, 0.01)`); a replay's pins for it are
+dropped. Per frame: think when `ShouldServerThink` on the Human queue's frames only
+(`AI.spliceupdates`: odd frames from the det start; no 2 ms budget), the trigger repeat, a due
+throw, the agent tick; the movement tick (invoke under lockstep, else every 0.1 s) sets
+`_desiredSpeed = Speed · fraction`, stops on arrival and writes `ServerPosition` and
+`ServerRotation` (aim = velocity or the facing override). `HumanNPC.Hurt` puts the attacker in
+memory (`on_hurt`); `BaseCombatEntity.Hurt` keeps `lastAttacker`, `lastDealtDamage*`,
+`LastAttackedDir` in `CombatState`.
 
 | Trait | Where |
 |---|---|
 | `Host`, `FleeNav` (clock, `rand` sites, entity facts, senses queries, scarecrow attack) | `host.rs` |
-| `Nav` (navigator, zone points from npcs.json, `AIPoint` claims, actions) | `nav.rs`, `points.rs` |
-| `SenseHost` (grids by distance, cell then net id; LOS mask `0x48A12001`) | `sense.rs` |
+| `Nav` (navigator, `AIPoint` claims, actions) | `nav.rs` |
+| `ZoneHost`, `PathHost`, `Draws`: npcs.json zones (`GetForPoint`, 5 s zone cache), move/cover/roam/flee pickers, `AIMovePointPath`s | `zones.rs`, `points.rs`, `data.rs` |
+| `ThrowHost` (`TryUseThrownWeapon`, `ServerThrow`, scarecrow beancan delay), `ReloadHost` | `throw.rs`, `arms.rs` |
+| Event spawn overrides (pub): `set_virtual_info_zone` / `clear_virtual_info_zone` (`VirtualInfoZone`: points local to a parent entity, posed from its current `Transform` on each lookup; no paths), `set_spawn_override` (`MovementTickStartDelay`; `road_spawned` is inert, RustNative ignores agent type and area mask). Set before the brain attaches | `overrides.rs` |
+| `SenseHost` (grids by distance, cell then net id; `CanSeeTarget` per owner type) | `sense.rs` |
 | `AgentHost` (rsf-ai `Agent` on rsf-nav), movement tick, body placement | `agent.rs` |
 | `Arms`, `BaseProjectile.ServerUse` (aim cone, `TraceAll`, `process_hit`, projectile effect) | `arms.rs`, `shoot.rs` |
+| Event entities' calls (Bradley `InitScientist`, recall, `MountAPC` hand-back, `LoadAIDesignAtIndex`) | `events_api.rs` |
 
 Gaps (TODO in code): ducking, gestures, Relaxed, healing, safe zones, noise, hostility,
-`lastAttacker`/`lastDealtDamage*`, `LastAttackedDir`, scarecrow melee strike and beancans,
-`AIMovePointPath`s, AIThinkManager budget.
+scarecrow melee strike, networked `aiming`, FlameThrower reload, `RoamAroundHomePoint` and the
+zone point grid (not in npcs.json), AIThinkManager budget.
 
 World check (`task npc:world`, `tests/npc_world.rs`): data/scenarios/npc-combat.txt on ours vs
 vanilla's det run `out/vectors/npcw1` (`rsf.dumpnpc` = tools/tap `ScenarioNpcs.cs`; capture:
 `OUT=out/vectors/npcw1 FRAMES=4800 RSF_DET_RANDLOG=1 RSF_DET_INVOKES=0-4800
 RSF_SCENARIO=$(realpath data/scenarios/npc-combat.txt) TAP_BIN=out/tap-bin/npc3 SERVER_DIR=<clone>
 tools/locked.sh vanilla sh tools/determinism-run.sh`). Tallies per field are printed; it asserts
-only the dump count. The save's spawn-group NPCs (tunnel/underwater dwellers, 7 scarecrows) are
-in vanilla's dumps only: the harness does not spawn them.
+only the dump count. The harness runs the start invokes and the spawn-group tick, so the save's
+spawn-group NPCs (tunnel/underwater dwellers, scarecrows) pair up too. Scenario `Hurt`,
+`_health` and `EndSleeping` on NPCs/players: `npc/scenario.rs`.
 
 ## Pins (`rsf.pins` → `npcs`)
 

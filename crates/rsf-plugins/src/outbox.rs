@@ -4,6 +4,7 @@
 use std::cell::RefCell;
 
 use crate::abi::{Str, arg, guarded};
+use crate::sites::{Route, Site};
 use crate::world::SkyTime;
 
 /// A plugin changed an entity proxy (dotnet/RsfHost/WriteBack.cs diffs proxies after each call).
@@ -21,6 +22,8 @@ pub struct EntityWrite {
 pub const WRITE_POSITION: u32 = 0;
 pub const WRITE_FLAGS: u32 = 1;
 pub const WRITE_HEALTH: u32 = 2;
+/// `flags` = the `reads::METABOLISM` index, `value[0]` = the attribute's new `value`.
+pub const WRITE_METABOLISM: u32 = 3;
 
 /// `BasePlayer.GiveItem` / `PlayerInventory.GiveItem` of a plugin-created item.
 #[repr(C)]
@@ -32,6 +35,31 @@ pub struct ItemGive {
     pub skin: u64,
     /// `GiveItemReason`.
     pub reason: i32,
+}
+
+/// `NetWrite.Send` of the stand-in's `Net.sv` (dotnet/RsfHost/NetServer.cs).
+#[repr(C)]
+pub struct PacketAbi {
+    pub users: *const u64,
+    pub user_count: usize,
+    pub data: *const u8,
+    pub len: usize,
+    /// `Network.SendMethod`.
+    pub method: u8,
+    /// `Network.Priority`.
+    pub priority: u8,
+    pub channel: u8,
+}
+
+/// A packet built by vanilla's own writers in the stand-in: packet id first, then the message.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Packet {
+    /// Recipients by SteamID.
+    pub users: Vec<u64>,
+    pub data: Vec<u8>,
+    pub method: u8,
+    pub priority: u8,
+    pub channel: u8,
 }
 
 #[derive(Default, Debug, Clone, PartialEq)]
@@ -47,6 +75,11 @@ pub struct Effects {
     /// In the order plugins made them.
     pub writes: Vec<EntityWrite>,
     pub gives: Vec<ItemGive>,
+    pub packets: Vec<Packet>,
+    /// (user id, net id): `BasePlayer.SendEntitySnapshot`.
+    pub snapshots: Vec<(u64, u64)>,
+    /// Routed methods a plugin called itself: our port runs (after their patches ran).
+    pub calls: Vec<(Site, Route)>,
 }
 
 thread_local! {
@@ -57,7 +90,7 @@ pub fn take_effects() -> Effects {
     OUTBOX.with(|o| std::mem::take(&mut *o.borrow_mut()))
 }
 
-fn push(f: impl FnOnce(&mut Effects)) {
+pub(crate) fn push(f: impl FnOnce(&mut Effects)) {
     guarded(|| OUTBOX.with(|o| f(&mut o.borrow_mut())))
 }
 
@@ -99,4 +132,22 @@ pub(crate) extern "C" fn give_item(g: *const ItemGive) {
         let g = unsafe { *g };
         push(|fx| fx.gives.push(g))
     }
+}
+
+pub(crate) extern "C" fn send_packet(p: *const PacketAbi) {
+    if p.is_null() {
+        return;
+    }
+    // SAFETY: valid for the call, as are its `users` and `data` buffers (null when empty).
+    let packet = unsafe {
+        let p = &*p;
+        let slice = |ptr: *const u8, n: usize| if ptr.is_null() { &[][..] } else { std::slice::from_raw_parts(ptr, n) };
+        let users = if p.users.is_null() { &[][..] } else { std::slice::from_raw_parts(p.users, p.user_count) };
+        Packet { users: users.to_vec(), data: slice(p.data, p.len).to_vec(), method: p.method, priority: p.priority, channel: p.channel }
+    };
+    push(|fx| fx.packets.push(packet))
+}
+
+pub(crate) extern "C" fn send_snapshot(user_id: u64, net_id: u64) {
+    push(|fx| fx.snapshots.push((user_id, net_id)))
 }

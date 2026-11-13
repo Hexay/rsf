@@ -30,8 +30,17 @@ pub fn apply(world: &mut World, fx: Effects) -> String {
     for w in fx.writes {
         super::writes::entity(world, w);
     }
+    for (site, call) in fx.calls {
+        super::route::original(world, site, &call);
+    }
     for g in fx.gives {
         super::writes::give(world, g);
+    }
+    for p in fx.packets {
+        super::net::send(world, p);
+    }
+    for (user, net_id) in fx.snapshots {
+        super::net::snapshot(world, user, net_id);
     }
     fx.replies.join("\n")
 }

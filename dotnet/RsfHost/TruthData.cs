@@ -71,7 +71,7 @@ static class TruthData
         if (!File.Exists(path)) return;
         using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
         var toString = new Dictionary<uint, string>();
-        var toNumber = new Dictionary<string, uint>();
+        var toNumber = new Dictionary<string, uint>(StringComparer.OrdinalIgnoreCase);
         foreach (var pair in doc.RootElement.GetProperty("byId").EnumerateArray())
         {
             var (id, s) = (pair[0].GetUInt32(), pair[1].GetString() ?? "");

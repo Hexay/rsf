@@ -185,12 +185,16 @@ fn compare(i: usize, want: &BTreeMap<String, Vec<String>>, got: &BTreeMap<String
 
 /// The scenario `log_path`'s vanilla ran, on ours, every dump compared (the cases:
 /// `event_world_cases`).
-pub(super) fn world_check(log_path: &str) {
+pub(super) fn world_check(log_path: &str) { world_check_cfg(log_path, |_| {}, |_| {}) }
+
+/// `world_check` with a config change and extra resources (live NPCs, staged truth).
+pub(super) fn world_check_cfg(log_path: &str, cfg: impl FnOnce(&mut crate::config::ServerConfig), extra: impl FnOnce(&mut bevy_ecs::world::World)) {
     let log = std::fs::read_to_string(log_path).expect("vanilla server.log");
     let want = vanilla_dumps(&log);
-    let mut h = run_scenario(&log, std::path::Path::new(log_path).parent().unwrap(), |w| {
+    let mut h = run_scenario_cfg(&log, std::path::Path::new(log_path).parent().unwrap(), cfg, |w| {
         w.insert_resource(crate::events::dump::Dumps::default());
         w.insert_resource(vanilla_ids(&log));
+        extra(w);
     });
     let ours: Vec<Dump> = h.sim.world_mut().remove_resource::<crate::events::dump::Dumps>().unwrap().0.iter().map(|d| d.iter().filter_map(|l| parse(l)).collect()).collect();
     let (mut lv, mut lo) = (Labels::default(), Labels::default());

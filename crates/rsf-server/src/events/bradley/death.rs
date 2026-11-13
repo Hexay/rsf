@@ -14,7 +14,7 @@ use crate::math::unity;
 const ON_DIED: &str = "BradleyAPC.OnDied";
 
 /// `MaxHealth()`: the prefab's `startHealth`.
-fn max_health(world: &World, e: Entity) -> f32 {
+pub(super) fn max_health(world: &World, e: Entity) -> f32 {
     crate::events::raw_field(world, e, "startHealth").and_then(|v| v.as_f64()).map_or(1000.0, |v| v as f32)
 }
 
@@ -41,8 +41,8 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> Option<Entity> 
 }
 
 /// port: BradleyAPC.OnAttacked — `BaseCombatEntity.OnAttacked` (hit notify, `Hurt`, death); alive,
-/// a player initiator (not a scientist) becomes a target with the hit's total damage
-/// (`TrySpawnScientists`' deploy is not ported: docs/server/BRADLEY.md).
+/// a player initiator (not a scientist) may deploy the scientists and becomes a target with the
+/// hit's total damage.
 #[crate::probe::hit]
 pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
     if !crate::combat::state::is_dead(world, e) {
@@ -55,6 +55,7 @@ pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
     if crate::events::is(world, p, "ScientistNPC") || crate::combat::state::is_dead(world, e) {
         return;
     }
+    super::scientists::try_spawn_scientists(world, e, p);
     let total = info.damage_types.total();
     let at = info.point_start;
     super::with_bradley(world, e, |w, b| super::targets::add_or_update_target(w, b, p, at, total));
@@ -132,5 +133,6 @@ pub fn on_died(world: &mut World, e: Entity, _info: &HitInfo) {
             crate::events::heli::wreck::set_locking_ent(world, c, lock);
         }
     }
+    super::scientists::kill_spawned_scientists(world, e);
     crate::entity::kill::kill_mode(world, e, rsf_net::DestroyMode::GIB);
 }

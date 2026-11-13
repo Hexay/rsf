@@ -10,8 +10,6 @@ use super::host::{pv, v};
 use crate::entity::player::{Player, model_flags};
 use crate::entity::{Networkable, Transform, bounds};
 
-/// `IsPlayerVisibleToUs`'s mask.
-const LOS_MASK: i32 = 0x48A1_2001;
 /// The server tree's grid (`Spatial.Grid`, 32 m cells over 8096 m).
 const CELL: f32 = 32.0;
 const GRID_WORLD: f32 = 8096.0;
@@ -44,11 +42,15 @@ impl Live<'_> {
         out.into_iter().map(|k| k.2).collect()
     }
 
-    /// Eyes to the target's eyes (a player) or centre, unoccluded.
+    /// `IAIAttack.CanSeeTarget`: ScarecrowNPC's centre-to-centre `IsVisible`, else
+    /// HumanNPC's (a non-player is always seen; a player per `IsPlayerVisibleToUs`).
     pub(super) fn sees(&self, id: u64) -> bool {
         let Some(t) = self.ent(id) else { return false };
-        let to = if self.is_player_like(t) { bounds::eyes_position(self.w, t) } else { bounds::center_point(self.w, t) };
-        !self.trace_hits(self.eyes(), pv(to), LOS_MASK)
+        if crate::npc::is_scarecrow(self.w, self.e) {
+            let from = bounds::center_point(self.w, self.e);
+            return crate::entity::guards::visible_from(self.w, t, from, bounds::center_point(self.w, t), f32::INFINITY);
+        }
+        !self.is_player_like(t) || self.player_visible(self.uid, id, [0.0; 3])
     }
 }
 

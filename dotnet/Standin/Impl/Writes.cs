@@ -15,7 +15,6 @@ namespace Rsf.Standin
 // only make the proxy hold what vanilla's would.
 public partial class BasePlayer
 {
-    public void Teleport(Vector3 position) => transform.position = position;
     public void MovePosition(Vector3 newPos, bool forceUpdateTriggers = true) => transform.position = newPos;
 
     public override void GiveItem(Item item, GiveItemReason reason = GiveItemReason.Generic, GiveItemOptions options = GiveItemOptions.None)

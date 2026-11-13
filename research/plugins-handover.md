@@ -1,56 +1,47 @@
-# Oxide plugin host: handover (2026-11-12, fix-plugins4)
+# Oxide plugin host: handover (2026-11-13, fix-plugins6)
 
-Branch `fix-plugins4`, worktree `/srv/agents/work/rf-plugins4` (own outputs in `out/plugins4/`:
-`standin/`, `host/`, `load/`, `probe/`). How it works: `docs/server/PLUGINS.md`. Oxide recon:
-`research/plugins-oxide-recon.md`.
+Branch `fix-plugins6` (from fix-plugins5, master merged), worktree `/srv/agents/work/rf-plugins5`.
+Its own outputs are in `out/plugins6/` (`standin/`, `host/`, `load/`). How it works:
+`docs/server/PLUGINS.md`. Oxide recon: `research/plugins-oxide-recon.md`.
 
 ## State
 
-- Top 50 (`task modscan:load PLUGINHOST=out/plugins4/host LOADOUT=out/plugins4/load`): **40/50 load
-  (ok 35, degraded 5)**; compile 10, failed 0, crash 0. Trajectory: 34 → 39 (26 ok, fix-plugins3)
-  → 40 (35 ok) here; the 10 compile failures are API drift, so every plugin that compiles loads.
-- ABI 4 (`EntityWrite`, `ItemGive`, `SkyTime.sunrise/sunset`). The shared `out/plugins/26139947`
-  is still ABI 2 until fix-plugins3/4 reach master and someone runs `task plugins:build`; tests
-  skip on an ABI mismatch.
-- Diagnosis: Oxide's CSPlugin rethrow keeps the plugin's stack (`ExceptionDispatchInfo`, in
-  `dotnet/oxide/patches/Oxide.Core.patch`), so load.md problems show the failing plugin frame.
-  For one plugin: `RSF_PLUGIN_LOAD_KEEP=1 target/debug/plugin-load --one <file.cs> --host <dir>`.
-- Server plugin test by hand needs libsteam_api.so on the loader path (PLUGINS.md § Tests).
+- Top 50 (`task modscan:load PLUGINHOST=out/plugins6/host LOADOUT=out/plugins6/load`):
+  **40/50 load (ok 40, degraded 0)**; compile 10. Trajectory of ok: 26 → 35 → 37 → 39 → 40
+  (HumanNPC: `GameManifest.GUIDToObject`).
+- The 10 compile failures were each checked against the 26139947 decomp and install; all are
+  vanilla drift. Examples: no public `BaseEntity.SetFlag`, `FileStorage` signatures,
+  `NetworkableId` vs `uint`, `SamSite.serverTargets`, `TreeEntity.treeAdditions`,
+  `NPCTalking.ConversationHost`, no `string.IsNullOrEmpty()` extension anywhere. Two had a cause
+  on our surface, now fixed; what remains for each is drift:
+  - XPerience: Oxide.MySql was missing; it is now built into the host.
+  - SignArtist: a Unity protected virtual was made public; the stand-in now keeps it protected.
+  The full error table is in `out/plugins6/load/load.md`.
+- ABI 6. It adds `RouteAbi` and `original`/`routed` (Harmony routing), `group_subscribers`,
+  `player`, `EntityInfo.group`, and the `metabolism`/`inventory` reads. The shared
+  `out/plugins/26139947` must be rebuilt (`task plugins:build`) once this branch merges; before
+  that, binaries on another ABI skip the plugin test.
+- One-plugin diagnosis: `target/debug/plugin-load --one <file.cs> --host <dir>`.
 
 ## Done this branch
 
-- Fixed: ChestStackMultiplier (GameManifest.Load no-op; its "timeout" did not reproduce alone,
-  ~8 s), RemoverTool/AutoDoors/DangerousTreasures/Godmode (player parts on the prefab template),
-  BlueprintManager (bpList from truth), AdminRadar (`ServerInstance` singletons).
-- Engine: CoreModule value types/static classes run vanilla (Color, Vector4, Quaternion, Assert…);
-  Time from the server clock; iterator getters pure (allPlayerList); timed coroutine yields;
-  `Assert.IsTrue/IsFalse` are `[Conditional]` no-ops as vanilla; `Debug.Assert` logs;
-  `Item.Initialize` without Net.sv (plugin-created items).
-- Write-back: position/flags/health diff, GiveItem; TOD sunrise/sunset ported.
-- Hooks: OnEntitySpawned for pre-boot entities; CanLootEntity, OnLootEntity, OnLootEntityEnd,
-  OnCollectiblePickup.
+- Harmony routing (PLUGINS.md § Harmony routing): BasePlayer.Teleport and
+  BaseEntity.SignalBroadcast. Vanish's real Teleport prefix runs at our port
+  (`tests/plugins/harmony.rs`).
+- Post-hooks: OnDispenserGathered, OnDispenserBonusReceived, OnCollectiblePickedup.
+- `net.group` on proxies (NetGroups), so `RpcTarget.NetworkGroup` ClientRPCs reach the group. This
+  also fixed the stand-in `BasePlayer.net` shadowing `BaseNetworkable.net`.
+- PlayerSync: metabolism and inventory read into player proxies; metabolism writes go back
+  (`WRITE_METABOLISM`). OnPlayerHealthChange fires from `combat::state::set_any_health`.
+- Oxide.MySql (pin 611f50e) is a core extension in the host.
 
-## Remaining blockers
+## Remaining
 
-- CUI: InfoPanel, ZLevelsRemastered (and likely Skins) NRE in `CuiHelper.AddUi/DestroyUi` →
-  `CommunityEntity.ServerInstance.ClientRPC` (`Net.sv` null). Vanilla spawns a CommunityEntity at
-  boot; we do not. Needs: the server's community entity, then ClientRPC("AddUI"/"DestroyUI") from
-  the proxy as an effect to that player.
-- Harmony (Vanish, HumanNPC): patching stand-in methods throws HarmonyException.
-- API drift vs 26139947 (compile, 10): SetFlag, Pool.FreeList, ConversationHost, NetworkableId,
-  FileStorage.GetCrc, SamSite.serverTargets, string.IsNullOrEmpty extension, SignArtist CS0507,
-  XPerience needs Oxide.MySql.
-- Proxies are not mirrored for inventories (empty containers) or metabolism values; item moves
-  between proxy containers do not reach the server.
-
-## Next
-
-1. OnDispenserGather / OnDispenserBonus (GatherManager, #1): Rust.opj puts it in
-   `ResourceDispenser.GiveResourceFromItem` after the item is created (`this, player, item`), and
-   plugins change `item.amount` — needs an item in/out ABI (item id + amount pointer) and a
-   ResourceDispenser proxy on the entity; our site is `gather/dispenser.rs` (`give_from_item`'s
-   caller, before `give_item`).
-2. CanBuild / OnEntityBuilt (`building/planner.rs` DoBuild(CreateBuilding), `building/build.rs`).
-3. Mirror the server's inventory (containers, items) and metabolism into player proxies; item
-   moves/removals back to the server. PersistantPlayerInfo (blueprints) still proxy-only.
-4. API drift (compile failures) is not ours to fix; see PLUGINS.md § Tests.
+- PersistantPlayerInfo: needs a server-side per-player blueprint/persistence store
+  (`PlayerBlueprints`, UserPersistance). The proxy keeps its default.
+- More routing sites: add each to `rsf_plugins::sites!`, `plugins/route.rs`, `Routing.cs` and
+  `Impl/Routed.cs`. Pick them from the top-50's Harmony targets (`out/modscan`). Non-void sites
+  need a result slot in `RouteAbi`.
+- Inventory write-back beyond GiveItem (an item's amount or removal on the proxy) is not
+  applied.
+- Non-player health setters outside Hurt fire no hook (decay ticks, sign wear, trap repair).

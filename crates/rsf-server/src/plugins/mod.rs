@@ -4,6 +4,8 @@
 
 mod effects;
 pub mod hooks;
+mod net;
+pub mod route;
 mod view;
 mod writes;
 
@@ -15,6 +17,8 @@ use rsf_plugins::{Caller, Effects, PluginHost, Settings};
 use crate::console::Source;
 use crate::entity::player::Player;
 use crate::sim::SimTime;
+
+pub use net::COMMUNITY_PREFAB;
 
 /// The host build for the staging build: `task plugins:build`.
 pub const DEFAULT_PLUGIN_HOST: &str = "out/plugins/26139947";
@@ -97,7 +101,7 @@ pub fn install(world: &mut World, cfg: &crate::config::ServerConfig) {
 pub fn frame(world: &mut World) {
     let Some(mut p) = world.get_resource_mut::<Plugins>() else { return };
     let settings = p.settings.take();
-    let mut fx = settings.map(|s| boot(world, &s)).unwrap_or_default();
+    let mut fx = settings.map(|s| boot(world, s)).unwrap_or_default();
     hooks::flush_spawned(world);
     let now = world.resource::<SimTime>().now.as_secs_f64();
     let frame_fx = with_host(world, |h| h.frame(now));
@@ -107,8 +111,11 @@ pub fn frame(world: &mut World) {
     }
 }
 
-fn boot(world: &mut World, s: &Settings) -> Vec<Effects> {
-    match rsf_plugins::with_view(&mut view::View(world), || PluginHost::start(s)) {
+fn boot(world: &mut World, mut s: Settings) -> Vec<Effects> {
+    if let Some(id) = net::community(world) {
+        s.info.push(("rsf.community".into(), id.to_string()));
+    }
+    match rsf_plugins::with_view(&mut view::View(world), || PluginHost::start(&s)) {
         Ok((host, fx)) => {
             world.resource_mut::<Plugins>().host = Some(host);
             hooks::spawned_before_boot(world);

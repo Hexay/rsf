@@ -2,6 +2,7 @@
 //! `note.inv` toast, or dropped at the eyes when nothing takes it.
 
 use bevy_ecs::prelude::*;
+use rsf_plugins::HookItem;
 
 use crate::entity::bounds::eyes_position;
 use crate::entity::inventory::PlayerInventory;
@@ -20,6 +21,23 @@ pub enum GiveReason {
 }
 
 pub use crate::item_create::create;
+
+/// `item` through plugin hooks that may change it in place (dispenser, pickup): `None` when
+/// the hook returned non-null (`hook` → true) or left no amount (vanilla would give an empty stack).
+pub fn through_hook(world: &mut World, item: Item, hook: impl FnOnce(&mut World, &mut HookItem) -> bool) -> Option<Item> {
+    let before = HookItem { item_id: item.itemid, amount: item.amount, skin: item.skin };
+    let mut after = before;
+    if hook(world, &mut after) {
+        return None;
+    }
+    if after == before {
+        return Some(item);
+    }
+    let mut item = if after.item_id == item.itemid { item } else { create(world, after.item_id, after.amount)? };
+    item.amount = after.amount;
+    item.skin = after.skin;
+    (item.amount > 0).then_some(item)
+}
 
 /// The stacks `item` must be split into before `GiveItem` (`while amount > MaxStackable`).
 pub fn give_split(world: &mut World, player: Entity, mut item: Item, reason: GiveReason) {

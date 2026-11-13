@@ -72,6 +72,8 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) {
     info.damage_types.scale(damage::FUN_WATER, 0.0);
     if base_hurt(world, e, info, |w, i| scale_damage(w, e, i)) && die(world, e) {
         super::corpse::on_killed(world, e);
+    } else if is_type(world, e, "HumanNPC") {
+        super::brain::on_hurt(world, e, info.initiator);
     }
 }
 

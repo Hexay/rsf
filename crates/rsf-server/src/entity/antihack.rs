@@ -5,10 +5,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_antihack::env::model_flags;
-use rsf_antihack::{
-    AntiHackState, Config, ForceRpc, MoveContext, PositionChange, Receipt, Subject,
-    TickInput, terrain_due,
-};
+use rsf_antihack::{AntiHackState, Config, ForceRpc, MoveContext, PositionChange, Receipt, Subject, TickInput, terrain_due};
 use rsf_proto::generated::global::PlayerTick;
 
 use super::net_cached::with_query;
@@ -261,8 +258,16 @@ fn owner_prefab(world: &World, owner: rsf_physics::Owner) -> &str {
 
 /// port: BasePlayer.Teleport(Vector3) — `MovePosition` (the AntiHack tick path restarts there, in
 /// the parent's space; `ForceUpdateTriggers` may unparent), then `ForcePositionTo` to the owner.
+/// Harmony patches on it run first (`plugins::route`).
 #[crate::probe::hit]
 pub fn teleport(world: &mut World, e: Entity, to: crate::math::Vec3) {
+    if !crate::plugins::route::teleport(world, e, to) {
+        teleport_unrouted(world, e, to);
+    }
+}
+
+/// [`teleport`] without Harmony routing (a patched Teleport's original; plugin position writes).
+pub fn teleport_unrouted(world: &mut World, e: Entity, to: crate::math::Vec3) {
     let _probe = crate::probe::call(world, "BasePlayer.Teleport", |w| crate::probe::Site {
         ent: crate::probe::ent(w, e),
         user: crate::probe::user(w, e),

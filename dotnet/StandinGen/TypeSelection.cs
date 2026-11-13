@@ -112,13 +112,21 @@ sealed class TypeSelection
     public static bool IsEngineManaged(TypeDefinition d) =>
         Asm(d) == "UnityEngine.CoreModule" && (d.IsValueType && !d.IsEnum || d.IsAbstract && d.IsSealed);
 
-    /// True when a virtual of this name/arity first comes from an external base (its access must then be kept).
+    /// Oxide's Publicizer skips assemblies named `Unity*`: their protected members stay protected for plugins
+    /// (SignArtist's `protected override DownloadHandlerScript.ReceiveData`).
+    /// Only pure `protected`: `protected internal`/`internal` stay public, as overrides across them must agree.
+    public static bool KeepsProtected(MethodDefinition m) =>
+        m.IsFamily && Asm(m.DeclaringType).StartsWith("Unity", StringComparison.OrdinalIgnoreCase);
+
+    /// True when a virtual of this name/arity first comes from an external base, or is a kept protected one of
+    /// a `Unity*` base (its access must then be kept).
     public bool OverridesExternal(MethodDefinition m)
     {
         var b = m.DeclaringType.BaseType;
         while (b != null && Resolve(b) is { } d)
         {
-            if (Ext.Has(d.FullName) && d.Methods.Any(x => x.Name == m.Name && x.IsVirtual && x.Parameters.Count == m.Parameters.Count))
+            var same = d.Methods.Where(x => x.Name == m.Name && x.IsVirtual && x.Parameters.Count == m.Parameters.Count);
+            if (Ext.Has(d.FullName) ? same.Any() : same.Any(KeepsProtected))
                 return true;
             b = d.BaseType;
         }

@@ -1,0 +1,15 @@
+# Survey charge scenario (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame after start> <command>`,
+# 32 frames/s. Small map (out/m2-26139947), cells from quarry.txt: c1 (70,-130) stones + sulfur,
+# c2 (-170,-50) stones + hqm, c3 (110,-90) oil (no drops, no crater), c4 (-130,-10) a 100-stone
+# cell (nothing), c5 (-90,-50). c6: c1's cell 1 s later (10 s resurvey gate). c7: c5's cell after
+# 20 s, 12.7 m from c5's crater (drops + crater). c8: c5's cell after 30 s, 2.8 m from its crater
+# (Vis.Entities gate). Fuse 5 s. Spawned 0.5 m up: a charge spawned in the terrain falls through it.
+32 rsf.spawn c1 assets/prefabs/tools/surveycharge/survey_charge.deployed.prefab 70 -130 0 0.5
+32 rsf.spawn c2 assets/prefabs/tools/surveycharge/survey_charge.deployed.prefab -170 -50 0 0.5
+32 rsf.spawn c3 assets/prefabs/tools/surveycharge/survey_charge.deployed.prefab 110 -90 0 0.5
+32 rsf.spawn c4 assets/prefabs/tools/surveycharge/survey_charge.deployed.prefab -130 -10 0 0.5
+32 rsf.spawn c5 assets/prefabs/tools/surveycharge/survey_charge.deployed.prefab -90 -50 0 0.5
+64 rsf.spawn c6 assets/prefabs/tools/surveycharge/survey_charge.deployed.prefab 75 -125 0 0.5
+672 rsf.spawn c7 assets/prefabs/tools/surveycharge/survey_charge.deployed.prefab -99 -41 0 0.5
+992 rsf.spawn c8 assets/prefabs/tools/surveycharge/survey_charge.deployed.prefab -92 -52 0 0.5
+1400 rsf.end

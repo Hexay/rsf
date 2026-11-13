@@ -5,11 +5,12 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use crate::hooks::{Hook, set_subscribed};
-pub use crate::outbox::{EntityWrite, ItemGive};
+use crate::sites::{Site, set_patched};
+pub use crate::outbox::{EntityWrite, ItemGive, PacketAbi};
 pub use crate::world::{EntityInfo, SkyTime};
-use crate::world::read_view;
+pub use crate::reads::ItemInfo;
 
-pub const ABI_VERSION: u32 = 4;
+pub const ABI_VERSION: u32 = 6;
 
 /// UTF-8, not NUL-terminated; valid for the duration of the call only.
 #[repr(C)]
@@ -43,6 +44,7 @@ pub struct HostApi {
     pub reply: extern "C" fn(msg: Str),
     pub run_console: extern "C" fn(line: Str),
     pub chat: extern "C" fn(user_id: u64, msg: Str),
+    /// A hook's 0 ↔ ≥1 subscribers, or a `Site` key's patched state.
     pub hook_subscribed: extern "C" fn(name: Str, on: u8),
     pub client_command: extern "C" fn(user_id: u64, line: Str),
     /// Fills up to `cap` entities; returns how many exist (call again with a bigger buffer).
@@ -56,6 +58,33 @@ pub struct HostApi {
     /// A plugin changed an entity proxy's position, flags or health.
     pub entity_write: extern "C" fn(w: *const EntityWrite),
     pub give_item: extern "C" fn(g: *const ItemGive),
+    /// A packet the stand-in's `Network.Net.sv` wrote (vanilla NetWrite bytes).
+    pub send_packet: extern "C" fn(p: *const PacketAbi),
+    /// `BasePlayer.SendEntitySnapshot`: the server's snapshot of `net_id` to that player.
+    pub send_snapshot: extern "C" fn(user_id: u64, net_id: u64),
+    /// The stand-in body of a routed method (`sites::original`).
+    pub original: extern "C" fn(call: *const RouteAbi),
+    /// Fills up to `cap` SteamIDs of `group`'s subscribers; returns how many there are.
+    pub group_subscribers: extern "C" fn(group: u32, out: *mut u64, cap: usize) -> usize,
+    /// A player's entity by SteamID; 1 = found.
+    pub player: extern "C" fn(user_id: u64, out: *mut EntityInfo) -> u8,
+    /// A player's `reads::METABOLISM` (value, min, max) triples; `n` = how many fit. 1 = found.
+    pub metabolism: extern "C" fn(user_id: u64, out: *mut f32, n: usize) -> u8,
+    /// Fills up to `cap` of a player's items (main, belt, wear); returns how many there are.
+    pub inventory: extern "C" fn(user_id: u64, out: *mut ItemInfo, cap: usize) -> usize,
+}
+
+/// A Harmony-routed call (`sites::Route`); strings valid for the call.
+#[repr(C)]
+pub struct RouteAbi {
+    /// `Site::key`.
+    pub site: Str,
+    pub ent: u64,
+    pub other: u64,
+    pub vec: [f32; 3],
+    pub f: [f32; 2],
+    pub i: [i64; 2],
+    pub s: [Str; 2],
 }
 
 /// `HitInfo` of a damage hook. `damage` (`damageTypes.types`, `damage_len` entries) is in/out:
@@ -68,6 +97,34 @@ pub struct HitAbi {
     pub hit_bone: u32,
     /// `Weapon`'s prefab id (0 = none).
     pub weapon_prefab: u32,
+}
+
+/// An `Item` a hook passes (OnDispenserGather, OnDispenserBonus): plugins change it in place.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct HookItem {
+    pub item_id: i32,
+    pub amount: i32,
+    pub skin: u64,
+}
+
+/// One hook call's arguments beyond the entity; each pointer may be null. What each hook reads:
+/// dotnet/RsfHost/EntityHooks.cs.
+#[repr(C)]
+pub struct HookAbi {
+    pub ent: *const EntityInfo,
+    /// The attacker, initiator, looter or builder.
+    pub other: *const EntityInfo,
+    /// A third entity (CanBuild's target entity, OnEntityBuilt's new entity).
+    pub third: *const EntityInfo,
+    pub hit: *mut HitAbi,
+    pub item: *mut HookItem,
+    /// OnCollectiblePickup's `eat`; CanBuild's socket-free bit.
+    pub flag: i32,
+    /// CanBuild's construction prefab id.
+    pub prefab: u32,
+    /// CanBuild's target position; OnPlayerHealthChange's (old, new, 0).
+    pub position: [f32; 3],
 }
 
 /// Paths and identity the managed side boots Oxide with.
@@ -120,9 +177,11 @@ pub struct ManagedApi {
     pub player_disconnected: Option<unsafe extern "C" fn(*const CommandCall) -> i32>,
     /// Replies one JSON line: loaded plugins, plugin errors, stand-in members hit (`modscan:load`).
     pub report: Option<unsafe extern "C" fn() -> i32>,
-    /// An entity hook (`Hook` index): `other` = the attacker/initiator or null, `hit` null unless
-    /// a damage hook. 1 = a plugin returned non-null (vanilla's call site skips its default).
-    pub entity_hook: Option<unsafe extern "C" fn(hook: u32, ent: *const EntityInfo, other: *const EntityInfo, hit: *mut HitAbi) -> i32>,
+    /// An entity hook (`Hook` index). 1 = a plugin returned non-null (vanilla's call site skips
+    /// its default).
+    pub entity_hook: Option<unsafe extern "C" fn(hook: u32, args: *mut HookAbi) -> i32>,
+    /// Calls the patched stand-in method. 1 = called, 0 = no proxy for it (the port runs itself).
+    pub routed: Option<unsafe extern "C" fn(call: *const RouteAbi) -> i32>,
 }
 
 pub type InitFn = unsafe extern "C" fn(*const HostApi, *mut ManagedApi) -> i32;
@@ -153,54 +212,18 @@ extern "C" fn log(level: i32, msg: Str) {
 
 extern "C" fn hook_subscribed(name: Str, on: u8) {
     guarded(|| {
-        if let Some(h) = Hook::from_name(&arg(name)) {
+        let name = arg(name);
+        if let Some(h) = Hook::from_name(&name) {
             set_subscribed(h, on != 0);
+        } else if let Some(s) = Site::from_key(&name) {
+            set_patched(s, on != 0);
         }
     })
 }
 
-extern "C" fn entities(out: *mut EntityInfo, cap: usize) -> usize {
-    let mut all = Vec::new();
-    guarded(|| {
-        read_view(|v| v.entities(&mut all));
-    });
-    if !out.is_null() {
-        // SAFETY: the managed side passes a buffer of `cap` EntityInfo.
-        let buf = unsafe { std::slice::from_raw_parts_mut(out, cap) };
-        let n = cap.min(all.len());
-        buf[..n].copy_from_slice(&all[..n]);
-    }
-    all.len()
-}
-
-extern "C" fn entity(net_id: u64, out: *mut EntityInfo) -> u8 {
-    let mut found = None;
-    guarded(|| found = read_view(|v| v.entity(net_id)).flatten());
-    match (found, out.is_null()) {
-        (Some(e), false) => {
-            // SAFETY: `out` points at one EntityInfo.
-            unsafe { *out = e };
-            1
-        }
-        _ => 0,
-    }
-}
-
-extern "C" fn sky(out: *mut SkyTime) -> u8 {
-    let mut found = None;
-    guarded(|| found = read_view(|v| v.sky()).flatten());
-    match (found, out.is_null()) {
-        (Some(t), false) => {
-            // SAFETY: `out` points at one SkyTime.
-            unsafe { *out = t };
-            1
-        }
-        _ => 0,
-    }
-}
-
 pub fn host_api() -> HostApi {
-    use crate::outbox::{chat, client_command, entity_write, give_item, reply, run_console, set_sky};
+    use crate::outbox::{chat, client_command, entity_write, give_item, reply, run_console, send_packet, send_snapshot, set_sky};
+    use crate::reads::{entities, entity, group_subscribers, inventory, metabolism, player, sky};
     HostApi {
         abi_version: ABI_VERSION,
         log,
@@ -215,5 +238,12 @@ pub fn host_api() -> HostApi {
         set_sky,
         entity_write,
         give_item,
+        send_packet,
+        send_snapshot,
+        original: crate::sites::original,
+        group_subscribers,
+        player,
+        metabolism,
+        inventory,
     }
 }

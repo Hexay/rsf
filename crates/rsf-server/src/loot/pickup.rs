@@ -9,7 +9,7 @@ use crate::entity::guards::{is_visible, max_distance};
 use crate::entity::rpc::{SIGNAL_GESTURE, rpc_to_group, signal_broadcast};
 use crate::entity::world_item::WorldItem;
 use crate::entity::{Networkable, kill};
-use crate::gather::give::{GiveReason, create, give_item};
+use crate::gather::give::{GiveReason, create, give_item, through_hook};
 use crate::gather::pins;
 use crate::truth::{ItemDefinitions, Prefabs, StringPool};
 
@@ -87,7 +87,7 @@ fn collectible_pickup(world: &mut World, player: Entity, e: Entity, eat: bool) {
     else {
         return;
     };
-    if crate::plugins::hooks::collectible_pickup(world, e, player) {
+    if crate::plugins::hooks::collectible_pickup(world, e, player, eat) {
         return;
     }
     for (name, amount, _tutorial) in &c.items {
@@ -102,7 +102,15 @@ fn collectible_pickup(world: &mut World, player: Entity, e: Entity, eat: bool) {
         };
         match food.filter(|_| eat) {
             Some(def) => crate::item_mod::consume_loose(world, player, &item, &def),
-            None => give_item(world, player, item, GiveReason::ResourceHarvested),
+            None => {
+                let item = through_hook(world, item, |w, i| {
+                    crate::plugins::hooks::collectible_pickedup(w, e, player, i);
+                    false
+                });
+                if let Some(item) = item {
+                    give_item(world, player, item, GiveReason::ResourceHarvested);
+                }
+            }
         }
     }
     world.entity_mut(e).insert(Collected);

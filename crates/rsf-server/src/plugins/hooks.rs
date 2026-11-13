@@ -5,16 +5,17 @@
 
 use bevy_ecs::prelude::*;
 use bevy_ecs::world::DeferredWorld;
-use rsf_plugins::{Hit, Hook, subscribed};
+use rsf_plugins::{Args, Hit, Hook, HookItem, subscribed};
 
 use super::{Plugins, view, with_host};
 use crate::combat::hit::HitInfo;
 
-/// `hook` on `e` (and `other`, the attacker); true = a plugin returned non-null.
-fn call(world: &mut World, hook: Hook, e: Entity, other: Option<Entity>, hit: Option<Hit>) -> bool {
+/// `hook` on `e` (and `other`: the attacker, looter or builder); true = a plugin returned
+/// non-null.
+fn call(world: &mut World, hook: Hook, e: Entity, other: Option<Entity>, args: Args) -> bool {
     let Some(ent) = view::info(world, e) else { return false };
-    let other = other.and_then(|o| view::info(world, o));
-    let Some((handled, fx)) = with_host(world, |h| h.entity_hook(hook, &ent, other.as_ref(), hit)) else {
+    let args = Args { other: other.and_then(|o| view::info(world, o)), ..args };
+    let Some((handled, fx)) = with_host(world, |h| h.entity_hook(hook, &ent, args)) else {
         return false;
     };
     if let Some(mut p) = world.get_resource_mut::<Plugins>() {
@@ -25,7 +26,7 @@ fn call(world: &mut World, hook: Hook, e: Entity, other: Option<Entity>, hit: Op
 
 fn simple(world: &mut World, hook: Hook, e: Entity) {
     if subscribed(hook) {
-        call(world, hook, e, None, None);
+        call(world, hook, e, None, Args::default());
     }
 }
 
@@ -50,7 +51,7 @@ pub fn entity_spawned(world: &mut World, e: Entity) {
     let Some(mut p) = world.get_resource_mut::<Plugins>() else { return };
     let Some(i) = p.spawned.iter().position(|&s| s == e) else { return };
     p.spawned.remove(i);
-    call(world, Hook::OnEntitySpawned, e, None, None);
+    call(world, Hook::OnEntitySpawned, e, None, Args::default());
 }
 
 /// The step's spawns no `SendNetworkUpdateImmediate` reached.
@@ -73,14 +74,14 @@ pub(super) fn spawned_before_boot(world: &mut World) {
     let mut all: Vec<_> = index.0.iter().map(|(id, &e)| (id.0, e)).collect();
     all.sort_unstable_by_key(|&(id, _)| id);
     for (_, e) in all {
-        call(world, Hook::OnEntitySpawned, e, None, None);
+        call(world, Hook::OnEntitySpawned, e, None, Args::default());
     }
 }
 
 /// OnEntityKill — start of BaseNetworkable.Kill; true = a plugin cancelled the kill.
 pub fn entity_kill(world: &mut World, e: Entity) -> bool {
     entity_spawned(world, e);
-    subscribed(Hook::OnEntityKill) && call(world, Hook::OnEntityKill, e, None, None)
+    subscribed(Hook::OnEntityKill) && call(world, Hook::OnEntityKill, e, None, Args::default())
 }
 
 /// OnEntityTakeDamage — Oxide's IOnBasePlayerHurt (start of BasePlayer.Hurt) and
@@ -92,7 +93,7 @@ pub fn take_damage(world: &mut World, e: Entity, info: &mut HitInfo) -> bool {
     }
     let (position, bone, weapon_prefab) = hit_parts(world, info);
     let hit = Hit { damage: &mut info.damage_types.0, position, bone, weapon_prefab };
-    call(world, Hook::OnEntityTakeDamage, e, info.initiator, Some(hit))
+    call(world, Hook::OnEntityTakeDamage, e, info.initiator, Args { hit: Some(hit), ..Args::default() })
 }
 
 /// OnEntityDeath — BaseCombatEntity.Die of a living entity. Without a `HitInfo` the initiator is
@@ -106,11 +107,11 @@ pub fn entity_death(world: &mut World, e: Entity, info: Option<&HitInfo>) {
             let (position, bone, weapon_prefab) = hit_parts(world, info);
             let mut damage = info.damage_types.0;
             let hit = Hit { damage: &mut damage, position, bone, weapon_prefab };
-            call(world, Hook::OnEntityDeath, e, info.initiator, Some(hit));
+            call(world, Hook::OnEntityDeath, e, info.initiator, Args { hit: Some(hit), ..Args::default() });
         }
         None => {
             let (by, _) = crate::combat::hurt::last_hit(world, e);
-            call(world, Hook::OnEntityDeath, e, by, None);
+            call(world, Hook::OnEntityDeath, e, by, Args::default());
         }
     }
 }
@@ -134,27 +135,87 @@ pub fn player_respawned(world: &mut World, e: Entity) {
 /// in LootableCorpse.RPC_LootCorpse before its loot checks. True = a plugin returned non-null:
 /// vanilla returns that bool unopened, so the loot does not open either way.
 pub fn can_loot_entity(world: &mut World, player: Entity, target: Entity) -> bool {
-    subscribed(Hook::CanLootEntity) && call(world, Hook::CanLootEntity, target, Some(player), None)
+    subscribed(Hook::CanLootEntity) && call(world, Hook::CanLootEntity, target, Some(player), Args::default())
 }
 
 /// OnLootEntity(player, entity) — PlayerLoot.StartLootingEntity, once the source is set.
 pub fn loot_entity(world: &mut World, player: Entity, target: Entity) {
     if subscribed(Hook::OnLootEntity) {
-        call(world, Hook::OnLootEntity, target, Some(player), None);
+        call(world, Hook::OnLootEntity, target, Some(player), Args::default());
     }
 }
 
 /// OnLootEntityEnd(player, entity) — start of the source's PlayerStoppedLooting.
 pub fn loot_entity_end(world: &mut World, player: Entity, target: Entity) {
     if subscribed(Hook::OnLootEntityEnd) {
-        call(world, Hook::OnLootEntityEnd, target, Some(player), None);
+        call(world, Hook::OnLootEntityEnd, target, Some(player), Args::default());
     }
 }
 
 /// OnCollectiblePickup(collectible, player, eat) — start of CollectibleEntity.DoPickup once it
-/// has items; true = a plugin returned non-null (no pickup). `eat` reaches plugins as false.
-pub fn collectible_pickup(world: &mut World, e: Entity, player: Entity) -> bool {
-    subscribed(Hook::OnCollectiblePickup) && call(world, Hook::OnCollectiblePickup, e, Some(player), None)
+/// has items; true = a plugin returned non-null (no pickup).
+pub fn collectible_pickup(world: &mut World, e: Entity, player: Entity, eat: bool) -> bool {
+    subscribed(Hook::OnCollectiblePickup)
+        && call(world, Hook::OnCollectiblePickup, e, Some(player), Args { flag: eat.into(), ..Args::default() })
+}
+
+/// OnDispenserGather(dispenser, player, item) — ResourceDispenser.GiveResourceFromItem once the
+/// item exists (`item`, changed in place by plugins); true = non-null: it is not given.
+/// `gather_type` = `ResourceDispenser.gatherType`.
+pub fn dispenser_gather(world: &mut World, e: Entity, player: Entity, gather_type: i32, item: &mut HookItem) -> bool {
+    subscribed(Hook::OnDispenserGather)
+        && call(world, Hook::OnDispenserGather, e, Some(player), Args { item: Some(item), flag: gather_type, ..Args::default() })
+}
+
+/// OnDispenserBonus(dispenser, player, item) — ResourceDispenser.AssignFinishBonus per created
+/// item; a returned `Item` replaces it (the host copies it into `item`).
+pub fn dispenser_bonus(world: &mut World, e: Entity, player: Entity, gather_type: i32, item: &mut HookItem) {
+    if subscribed(Hook::OnDispenserBonus) {
+        call(world, Hook::OnDispenserBonus, e, Some(player), Args { item: Some(item), flag: gather_type, ..Args::default() });
+    }
+}
+
+/// OnDispenserGathered / OnDispenserBonusReceived(dispenser, player, item) — after
+/// OnDispenserGather (null) / OnDispenserBonus and the ownership, before the give; `item` changes
+/// in place.
+pub fn dispenser_gathered(world: &mut World, hook: Hook, e: Entity, player: Entity, gather_type: i32, item: &mut HookItem) {
+    if subscribed(hook) {
+        call(world, hook, e, Some(player), Args { item: Some(item), flag: gather_type, ..Args::default() });
+    }
+}
+
+/// OnCollectiblePickedup(collectible, player, item) — CollectibleEntity.DoPickup, per item just
+/// before `GiveItem`; `item` changes in place.
+pub fn collectible_pickedup(world: &mut World, e: Entity, player: Entity, item: &mut HookItem) {
+    if subscribed(Hook::OnCollectiblePickedup) {
+        call(world, Hook::OnCollectiblePickedup, e, Some(player), Args { item: Some(item), ..Args::default() });
+    }
+}
+
+/// OnPlayerHealthChange(player, old, new) — start of BasePlayer.OnHealthChanged (the health setter
+/// changed it: hurt, heals, metabolism, plugins); true = non-null: the rest of OnHealthChanged is
+/// skipped (the value stays changed).
+pub fn player_health_change(world: &mut World, e: Entity, old: f32, new: f32) -> bool {
+    subscribed(Hook::OnPlayerHealthChange)
+        && call(world, Hook::OnPlayerHealthChange, e, None, Args { position: [old, new, 0.0], ..Args::default() })
+}
+
+/// CanBuild(planner, construction, target) — Planner.DoBuild(CreateBuilding) once the target is
+/// filled in; true = non-null: nothing is built. `target` = the socket/parent entity.
+pub fn can_build(world: &mut World, planner: Entity, player: Entity, prefab: u32, target: Option<Entity>, position: [f32; 3]) -> bool {
+    if !subscribed(Hook::CanBuild) {
+        return false;
+    }
+    let third = target.and_then(|t| view::info(world, t));
+    call(world, Hook::CanBuild, planner, Some(player), Args { third, prefab, position, ..Args::default() })
+}
+
+/// OnEntityBuilt(planner, gameObject) — Planner.DoBuild(Target) once DoPlacement made `built`.
+pub fn entity_built(world: &mut World, planner: Entity, player: Entity, built: Entity) {
+    if subscribed(Hook::OnEntityBuilt) {
+        let third = view::info(world, built);
+        call(world, Hook::OnEntityBuilt, planner, Some(player), Args { third, ..Args::default() });
+    }
 }
 
 fn hit_parts(world: &World, info: &HitInfo) -> ([f32; 3], u32, u32) {
