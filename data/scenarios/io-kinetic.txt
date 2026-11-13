@@ -1,0 +1,52 @@
+# Kinetic IO and the fluid network (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame> <command>`.
+# Small map (out/m2-26139947), east of the io-queues spot. FRAMES=3200.
+# bd/ws: monument blast door cranked by a wheel switch on power (Powered at 10 Hz) until open, power
+#   cut (the door bleeds back into the wheel); bd2/ws2: the wheel turned by call; bd3 alone, charged
+#   by rsf.set, closing with nothing on its output.
+# Fluid: a small catcher with water → splitter → two sprinklers (one beside a planted planter),
+#   a water barrel fed from a second catcher, a water pump on power (dry spot).
+1 env.time 12
+32 rsf.spawn bd assets/content/structures/interactive_garage_door/sliding_blast_door.prefab -20 -30
+32 rsf.spawn ws assets/prefabs/io/kinetic/wheelswitch.prefab -16 -30
+32 rsf.spawn bd2 assets/content/structures/interactive_garage_door/sliding_blast_door.prefab -20 -40
+32 rsf.spawn ws2 assets/prefabs/io/kinetic/wheelswitch.prefab -16 -40
+32 rsf.spawn bd3 assets/content/structures/interactive_garage_door/sliding_blast_door.prefab -20 -50
+32 rsf.spawn gk assets/prefabs/deployable/playerioents/generators/generator.small.prefab -12 -30
+32 rsf.spawn swk assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -12 -27
+32 rsf.spawn wc1 "assets/prefabs/deployable/water catcher/water_catcher_small.prefab" -6 -30
+32 rsf.spawn fsp assets/prefabs/deployable/playerioents/fluidsplitter/fluidsplitter.prefab -6 -27
+32 rsf.spawn sp1 assets/prefabs/deployable/playerioents/sprinkler/electric.sprinkler.deployed.prefab -4 -24
+32 rsf.spawn sp2 assets/prefabs/deployable/playerioents/sprinkler/electric.sprinkler.deployed.prefab -8 -24
+32 rsf.spawn pl assets/prefabs/deployable/planters/planter.small.deployed.prefab -4 -21
+32 rsf.spawn wc2 "assets/prefabs/deployable/water catcher/water_catcher_small.prefab" 0 -30
+32 rsf.spawn wb assets/prefabs/deployable/liquidbarrel/waterbarrel.prefab 0 -26
+32 rsf.spawn gp assets/prefabs/deployable/playerioents/generators/generator.small.prefab 4 -36
+32 rsf.spawn pump assets/prefabs/deployable/playerioents/waterpump/water.pump.deployed.prefab 4 -32
+32 rsf.spawn wb2 assets/prefabs/deployable/liquidbarrel/waterbarrel.prefab 4 -28
+40 rsf.wire gk 0 swk 0
+40 rsf.wire swk 0 ws 1
+40 rsf.wire ws 0 bd 0
+40 rsf.wire bd 0 ws 0
+40 rsf.wire ws2 0 bd2 0
+40 rsf.wire bd2 0 ws2 0
+40 rsf.wire wc1 0 fsp 0
+40 rsf.wire fsp 0 sp1 0
+40 rsf.wire fsp 1 sp2 0
+40 rsf.wire wc2 0 wb 0
+40 rsf.wire gp 0 pump 0
+40 rsf.wire pump 0 wb2 0
+48 rsf.plant g1 pl assets/prefabs/plants/corn/corn.entity.prefab 0 0.335 0
+64 rsf.call swk SetSwitch true
+64 rsf.give wc1 water 2000
+64 rsf.give wc2 water 400
+96 rsf.call ws2 Powered
+99 rsf.call ws2 Powered
+102 rsf.call ws2 Powered
+200 rsf.set bd3 storedEnergy 8
+640 rsf.call swk SetSwitch false
+800 rsf.call ws2 CancelPlayerRotation
+1200 rsf.call wc1 CollectWater
+1300 rsf.call wc2 CollectWater
+2400 rsf.call swk SetSwitch true
+2420 rsf.call ws ResetIOState
+3190 rsf.dumpio

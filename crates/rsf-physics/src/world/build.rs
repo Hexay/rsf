@@ -1,10 +1,12 @@
 //! A world from a `.map`: its terrain, and every placed prefab's colliders as `World.Spawn` places
-//! them (World.cs:529 `SpawnPrefabData` → `Prefab.Spawn(position, rotation, scale)`).
+//! them (World.cs:529 `SpawnPrefabData` → `Prefab.Spawn(position, rotation, scale)`), less what
+//! the prefabs' destroying components remove at load (`library::destroy`).
 
 use super::PhysicsWorld;
-use crate::library::ColliderLibrary;
+use crate::library::{ColliderLibrary, Destroyed, drop_indices, map_key};
 use crate::math::unity::euler;
-use crate::math::v3;
+use crate::math::{Quat, Vec3, v3};
+use crate::shape::{Collider, Volume};
 use crate::terrain::Terrain;
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -15,6 +17,82 @@ pub struct MapBuild {
     /// World-generation colliders (road meshes) baked for this map (`library::map_key`).
     pub generated: usize,
     pub colliders: usize,
+    /// The library knows this map's `World.Seed`, so destroying components ran.
+    pub seeded: bool,
+    /// Solid colliders the destroying components removed.
+    pub destroyed: usize,
+}
+
+/// A `.map` placement's root transform; `PrefabData.rotation` is Euler degrees, converted by
+/// `Quaternion.Euler`.
+fn placement(p: &rsf_map::Prefab) -> (Vec3, Quat, Vec3) {
+    (
+        v3(p.position.x, p.position.y, p.position.z),
+        euler(p.rotation.x, p.rotation.y, p.rotation.z),
+        v3(p.scale.x, p.scale.y, p.scale.z),
+    )
+}
+
+/// One `.map` placement as the world builds it: prefab, root transform, and the part indices its
+/// destroying components removed.
+pub struct MapPlacement {
+    pub id: u32,
+    pub position: Vec3,
+    pub rotation: Quat,
+    pub scale: Vec3,
+    pub gone: Destroyed,
+}
+
+impl MapPlacement {
+    /// Whether solid part `k` (`ColliderLibrary::placed_parts` order) survived the load.
+    pub fn keeps(&self, k: usize) -> bool {
+        self.gone.solids.binary_search(&(k as u32)).is_err()
+    }
+}
+
+/// Every placement of `map`, destroying components run when the library knows its seed (`None`
+/// in the second value otherwise). Every reader that places map statics goes through this.
+pub fn map_placements(map: &rsf_map::Map, library: &ColliderLibrary) -> (Vec<MapPlacement>, bool) {
+    let seed = library.world_seed(map_key(map));
+    let volumes = seed.map_or_else(Vec::new, |_| monument_volumes(map, library));
+    let list = map
+        .world
+        .prefabs
+        .iter()
+        .enumerate()
+        .map(|(i, p)| {
+            let (position, rotation, scale) = placement(p);
+            let gone = match seed {
+                Some(seed) => library.destroyed(p.id, position, rotation, scale, seed, |at| blocked_by_monument(&volumes, i, at)),
+                None => Destroyed::default(),
+            };
+            MapPlacement { id: p.id, position, rotation, scale, gone }
+        })
+        .collect();
+    (list, seed.is_some())
+}
+
+/// The map's Prevent_Building colliders whose tag names a monument, with their placement index.
+// TODO: autoFindMonument tags (oil rigs, underwater labs) bake no name, so they never block here.
+fn monument_volumes(map: &rsf_map::Map, library: &ColliderLibrary) -> Vec<(usize, Collider)> {
+    let mut out = Vec::new();
+    for (i, p) in map.world.prefabs.iter().enumerate() {
+        let (pos, rot, scale) = placement(p);
+        let mut placed = Vec::new();
+        library.instantiate_prevent(p.id, pos, rot, scale, &mut placed);
+        out.extend(placed.into_iter().filter(|(_, m)| !m.is_empty()).map(|(c, _)| (i, c)));
+    }
+    out
+}
+
+/// port: ConstructionErrors.IsBuildBlockedByMonument as placement `i`'s `Start` sees it: an r 0.1
+/// overlap with a monument volume spawned before it. `World.Spawn` spawns in 0.2 s slices and
+/// `Start` runs after each slice, so a monument later in the same slice would count too; slices
+/// are wall-clock, so ours takes earlier placements only (m2: the lighthouse, placement 781,
+/// leaves pole 38's wires standing in vanilla).
+fn blocked_by_monument(volumes: &[(usize, Collider)], i: usize, at: Vec3) -> bool {
+    let probe = Volume::Sphere { center: at, radius: 0.1 };
+    volumes.iter().any(|(owner, c)| *owner < i && c.geom.overlaps(&probe))
 }
 
 impl PhysicsWorld {
@@ -23,31 +101,36 @@ impl PhysicsWorld {
         library: &ColliderLibrary,
     ) -> Result<(PhysicsWorld, MapBuild), String> {
         let terrain = Terrain::from_map(map)?;
-        let mut statics = Vec::new();
+        let mut statics: Vec<Collider> = Vec::new();
         let mut excludes = Vec::new();
         let mut ignores = Vec::new();
         let mut prevent = Vec::new();
+        let (placements, seeded) = map_placements(map, library);
         let mut report = MapBuild {
-            placements: map.world.prefabs.len(),
+            placements: placements.len(),
+            seeded,
             ..MapBuild::default()
         };
-        for p in &map.world.prefabs {
-            let before = statics.len();
-            // `PrefabData.rotation` is a `VectorData` of Euler degrees; its implicit conversion is
-            // `Quaternion.Euler`.
-            let rotation = euler(p.rotation.x, p.rotation.y, p.rotation.z);
-            let (pos, scale) = (
-                v3(p.position.x, p.position.y, p.position.z),
-                v3(p.scale.x, p.scale.y, p.scale.z),
-            );
-            library.instantiate_static(p.id, pos, rotation, scale, &mut statics, &mut excludes);
-            library.instantiate_ignores(p.id, pos, rotation, scale, &mut ignores);
-            library.instantiate_prevent(p.id, pos, rotation, scale, &mut prevent);
-            report.with_colliders += usize::from(statics.len() > before);
+        for MapPlacement { id, position, rotation, scale, gone } in placements {
+            let before = (statics.len(), ignores.len(), prevent.len());
+            library.instantiate_static(id, position, rotation, scale, &mut statics, &mut excludes);
+            library.instantiate_ignores(id, position, rotation, scale, &mut ignores);
+            library.instantiate_prevent(id, position, rotation, scale, &mut prevent);
+            if !gone.is_empty() {
+                let placed = statics.len();
+                drop_indices(&mut statics, before.0, &gone.solids);
+                drop_indices(&mut excludes, before.0, &gone.solids);
+                drop_indices(&mut ignores, before.1, &gone.ignores);
+                drop_indices(&mut prevent, before.2, &gone.prevent);
+                report.destroyed += placed - statics.len();
+            }
+            report.with_colliders += usize::from(statics.len() > before.0);
         }
         let before = statics.len();
-        library.instantiate_world(crate::library::map_key(map), &mut statics, &mut excludes);
+        library.instantiate_world(map_key(map), &mut statics, &mut excludes);
         report.generated = statics.len() - before;
+        // After every library collider, so their static indices don't move.
+        statics.extend(super::margin::terrain_margins(&terrain));
         report.colliders = statics.len();
         let mut world = PhysicsWorld::new(Some(terrain), statics);
         for (i, x) in (0u32..).zip(excludes) {

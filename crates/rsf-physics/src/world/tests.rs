@@ -161,7 +161,7 @@ fn dynamic_colliders_move_and_vanish_and_respect_ignore() {
         a: v3(x, ground_y() + 0.5, 50.0),
         b: v3(x, ground_y() + 1.3, 50.0),
         radius: 0.5,
-        physx: false,
+        physx: None,
     };
     let h = w.add_dynamic(Collider {
         geom: capsule(0.0),

@@ -23,7 +23,7 @@ console = false
 "window.sav" = "d1b9c083903b5cc96539e87eb4af0ecb50e017be68a090c33bce25860c290092"
 
 [expect]
-max_differ = 96
+max_differ = 94
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -187,6 +187,8 @@ absent = [
     'rpc doplace missing rpc signalfromserverex @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc rpc_wantsdismount missing rpc signalfromserverex @ steeringwheel.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc clearlist missing update @ industrial_autoturret_deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc beginrotate missing update @ wheelswitch_wheel_only: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc cancelrotate missing update @ wheelswitch_wheel_only: -",
 ]
 causes = [
     "ConsoleCommand extra destroy autoturret_deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -224,9 +226,7 @@ causes = [
     "ConsoleCommand missing spawn item_drop @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc addselfauthorize missing rpc signalfromserverex @ legacy.shelter.wood.small_privilege: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc beginrotate missing update @ wheelswitch_wheel_only: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc cancelrotate missing update @ wheelswitch_wheel_only: -",
     "rpc clearlist missing rpc signalfromserverex @ legacy.shelter.wood.small_privilege: -",
     "rpc clentitythrow missing update @ handcuffs.entity: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
     "rpc dodemolish extra rpc forcepositiontoparentoffset @ woodbox_deployed: DoDemolish rejected: CanDemolish",

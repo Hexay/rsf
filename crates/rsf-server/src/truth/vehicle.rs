@@ -51,6 +51,9 @@ pub struct VehicleFields {
     pub dismount: Dismount,
     /// Engine and fuel fields (`truth::vehicle_engine`).
     pub engine: Option<super::vehicle_engine::EngineFields>,
+    /// A helicopter's `wheels[].groundedFlag` (`Reserved1`..`3`) as flag bits; the attack heli
+    /// has none (never `IsGrounded`).
+    pub wheel_flags: Vec<i32>,
 }
 
 /// `BaseMountable` / `BaseVehicle` dismount fields (`vehicle::dismount_pos`).
@@ -191,5 +194,10 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
         clip: seat_clip(v),
         dismount: dismount(v),
         engine: super::vehicle_engine::parse(v, chain),
+        wheel_flags: v
+            .get("wheels")
+            .and_then(Value::as_array)
+            .map(|a| a.iter().filter_map(|w| Some(128 << (w.get("groundedFlag")?.as_str()?.strip_prefix("Reserved")?.parse::<i32>().ok()? - 1))).collect())
+            .unwrap_or_default(),
     })
 }

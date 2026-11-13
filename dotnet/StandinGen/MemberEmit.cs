@@ -2,8 +2,9 @@ using Mono.Cecil;
 
 namespace StandinGen;
 
-/// Methods, operators and constructors (including the hidden Chain constructor).
-sealed class MemberEmit(Signatures sig, ImplIndex impl)
+/// Methods, operators and constructors (including the hidden Chain constructor). Plain data types
+/// (TypeSelection.RunsVanilla) get vanilla's decompiled bodies, with the throwing body as compile fallback.
+sealed class MemberEmit(Signatures sig, ImplIndex impl, TypeSelection sel, Bodies bodies, Purity purity)
 {
     const string Chain = "global::Rsf.Standin.Chain";
 
@@ -12,13 +13,23 @@ sealed class MemberEmit(Signatures sig, ImplIndex impl)
         foreach (var m in u.Def.Methods)
         {
             if (m.IsGetter || m.IsSetter || m.IsAddOn || m.IsRemoveOn || m.IsFire || m.Name.StartsWith('<')) continue;
-            if (m.IsConstructor) { if (!m.IsStatic) Ctor(u, m); continue; }
+            if (m.IsConstructor) { if (m.IsStatic) StaticCtor(u, m); else Ctor(u, m); continue; }
             Method(u, m);
         }
         if (u.Kind == "class") ChainCtor(u);
     }
 
     static string Body(string label, bool body) => body ? $" {{ throw __rsf.Of(\"{label}\"); }}" : ";";
+
+    string? Vanilla(TypeUnit u, MethodDefinition m) =>
+        sel.RunsVanilla(u.Def) || (u.Included && !m.IsConstructor || TypeSelection.IsEngineManaged(u.Def)) && purity.IsPure(m) ? bodies.Body(m) : null;
+
+    /// Adds the member with its vanilla body when there is one, else the throwing text.
+    void AddBodied(TypeUnit u, string kind, MethodDefinition m, string sigText, string head, string thrown, string? vanilla)
+    {
+        if (vanilla == null) { u.Add(kind, m.Name, sigText, head + thrown); return; }
+        u.Add(kind, m.Name, sigText, head + " " + vanilla, "body").Fallback = head + thrown;
+    }
 
     void Method(TypeUnit u, MethodDefinition m)
     {
@@ -54,14 +65,13 @@ sealed class MemberEmit(Signatures sig, ImplIndex impl)
         if (lost.Count > 0) { u.Drop(kind, m.Name, sigText, "constraint " + lost[0]); return; }
         bool body = true;
         var mods = isExplicit ? "" : sig.Modifiers(m, u, out body);
-        var b = Body($"{u.Label}.{m.Name}", body);
-        var text = kind switch
+        var head = kind switch
         {
-            "conversion" => $"{mods} {(m.Name == "op_Implicit" ? "implicit" : "explicit")} operator {ret}({ps}){b}",
-            "operator" => $"{mods} {ret} operator {Meta.Operators[m.Name]}({ps}){b}",
-            _ => $"{mods} {ret} {name}{gps}({ps}){cons}{b}",
+            "conversion" => $"{mods} {(m.Name == "op_Implicit" ? "implicit" : "explicit")} operator {ret}({ps})",
+            "operator" => $"{mods} {ret} operator {Meta.Operators[m.Name]}({ps})",
+            _ => $"{mods} {ret} {name}{gps}({ps}){cons}",
         };
-        u.Add(kind, m.Name, sigText, text.TrimStart());
+        AddBodied(u, kind, m, sigText, head.TrimStart(), Body($"{u.Label}.{m.Name}", body), body ? Vanilla(u, m) : null);
     }
 
     void Ctor(TypeUnit u, MethodDefinition m)
@@ -73,7 +83,18 @@ sealed class MemberEmit(Signatures sig, ImplIndex impl)
         if (ps == null) { u.Drop("ctor", ".ctor", sigText, sig.Missing ?? "unrenderable"); return; }
         if (impl.HasMethod(u.Key, ".ctor", norm)) { u.Add("ctor", ".ctor", sigText, "", "impl"); return; }
         var init = u.Kind == "class" ? "\u0002" : "";
-        u.Add("ctor", ".ctor", sigText, $"public {u.Name}({ps}){init}{Body(u.Label + "..ctor", true)}");
+        var thrown = $"public {u.Name}({ps}){init}{Body(u.Label + "..ctor", true)}";
+        if (!sel.RunsVanilla(u.Def) && !(TypeSelection.IsEngineManaged(u.Def) && purity.IsPure(m))) { u.Add("ctor", ".ctor", sigText, thrown); return; }
+        // ILSpy drops trivial default ctors: an empty body with the implicit base() is what vanilla runs.
+        var vanilla = $"public {u.Name}({ps}){bodies.CtorInit(m)} {bodies.Body(m) ?? "{ }"}";
+        u.Add("ctor", ".ctor", sigText, vanilla, "body").Fallback = thrown;
+    }
+
+    /// Statements left in vanilla's static ctor after its field initializers; failures leave statics default.
+    void StaticCtor(TypeUnit u, MethodDefinition m)
+    {
+        if (u.Kind is not ("class" or "struct") || Vanilla(u, m) is not { } body) return;
+        u.Add("cctor", ".cctor", "()", $"static {u.Name}() {{ using (__rsf.Quiet()) try {body} catch (global::System.Exception) {{ }} }}", "body").Fallback = "";
     }
 
     void ChainCtor(TypeUnit u)

@@ -23,7 +23,7 @@ console = false
 "window.sav" = "39fc428f73263ab52fe0814abb6f374323ff4cf87c9e3653795d4e719f6c87c9"
 
 [expect]
-max_differ = 57
+max_differ = 55
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 374
@@ -84,6 +84,8 @@ absent = [
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "ConsoleCommand extra destroy lock.key @ -: GrowableEntity.RPC_RemoveDyingAll: not dying (growth not modelled)",
     "rpc rpc_requestqualityupdate missing rpc rpc_receivequalityupdate @ corn.entity: -",
+    "rpc beginrotate missing update @ wheelswitch: -",
+    "rpc rpc_pickupstart missing update @ wheelswitch: -",
 ]
 causes = [
     "ConsoleCommand extra destroy fuel_storage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -102,7 +104,6 @@ causes = [
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
-    "rpc beginrotate missing update @ wheelswitch: -",
     "rpc broadcastsignalfromclient missing rpc clientongamestarted @ mace.entity: -",
     "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
@@ -119,7 +120,6 @@ causes = [
     "rpc rpc_openfuel missing rpc client_receiveteaminfo @ magnetcrane.entity: fuelStoragePrefab loot RPC: out of fuel range",
     "rpc rpc_openloot missing rpc client_receiveplayers @ modular_car_1mod_trade: -",
     "rpc rpc_pickupstart missing rpc client_receiveteaminfo @ item_drop_backpack: -",
-    "rpc rpc_pickupstart missing update @ wheelswitch: -",
     "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
     "rpc rpc_wantsdismount missing update @ magnetcrane.entity: RPC_WantsPush: refused",

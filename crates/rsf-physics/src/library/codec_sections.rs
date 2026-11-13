@@ -1,14 +1,16 @@
 //! `colliders.bin`'s trailing sections after the stages: `IGNR` (terrain-ignore volumes), `PRVB`
 //! (Prevent_Building colliders and their monument names), `WRLD` (world-generation colliders,
-//! `scene`), `MATL` (PhysicMaterials and each part's). Each one is written, even empty, whenever
-//! a later one follows, so a reader that predates a section stops cleanly right before it; a
-//! reader meeting a section it does not know fails.
+//! `scene`), `MATL` (PhysicMaterials and each part's), `DSTR` (destroying components, then
+//! `World.Seed` per map key: `destroy`). Each one is written, even empty, whenever a later one
+//! follows, so a reader that predates a section stops cleanly right before it; a reader meeting
+//! a section it does not know fails.
 
 use std::collections::HashMap;
 use std::io;
 
 use super::actors::{PhysMaterial, WorldPart};
-use super::codec::{Reader, bad, put_parts, put_str, put_u32, read_parts};
+use super::codec::{Reader, bad, put_chain, put_parts, put_str, put_u32, read_chain, read_parts};
+use super::destroy::{DestroyKind, Destroyer};
 use super::{ColliderLibrary, Part, Trs};
 use crate::math::{quat, v3};
 
@@ -16,6 +18,7 @@ const IGNORES: &[u8; 4] = b"IGNR";
 const PREVENT: &[u8; 4] = b"PRVB";
 const WORLD: &[u8; 4] = b"WRLD";
 const MATERIALS: &[u8; 4] = b"MATL";
+const DESTROY: &[u8; 4] = b"DSTR";
 
 #[derive(Default)]
 pub(super) struct Sections {
@@ -24,6 +27,8 @@ pub(super) struct Sections {
     pub world: Vec<WorldPart>,
     pub materials: Vec<PhysMaterial>,
     pub part_materials: HashMap<u32, Vec<u16>>,
+    pub destroyers: HashMap<u32, Vec<Destroyer>>,
+    pub seeds: HashMap<u64, u32>,
 }
 
 fn sorted<V>(map: &HashMap<u32, V>) -> Vec<u32> {
@@ -32,8 +37,70 @@ fn sorted<V>(map: &HashMap<u32, V>) -> Vec<u32> {
     ids
 }
 
+fn put_list(w: &mut Vec<u8>, list: &[u32]) {
+    put_u32(w, list.len() as u32);
+    list.iter().for_each(|&i| put_u32(w, i));
+}
+
+fn read_list(r: &mut Reader) -> io::Result<Vec<u32>> {
+    (0..r.u32()?).map(|_| r.u32()).collect()
+}
+
+fn put_destroyers(w: &mut Vec<u8>, lib: &ColliderLibrary) {
+    w.extend_from_slice(DESTROY);
+    put_u32(w, lib.destroyers.len() as u32);
+    for id in sorted(&lib.destroyers) {
+        put_u32(w, id);
+        put_u32(w, lib.destroyers[&id].len() as u32);
+        for d in &lib.destroyers[&id] {
+            let (tag, seed, p) = match d.kind {
+                DestroyKind::Random { seed, probability } => (0, seed, probability),
+                DestroyKind::NoBuildZone => (1, 0, 0.0),
+            };
+            put_u32(w, tag);
+            put_u32(w, seed);
+            put_u32(w, f32::to_bits(p));
+            put_chain(w, &d.chain);
+            [&d.solids, &d.ignores, &d.prevent].into_iter().for_each(|l| put_list(w, l));
+        }
+    }
+    let mut seeds: Vec<(&u64, &u32)> = lib.seeds.iter().collect();
+    seeds.sort_unstable();
+    put_u32(w, seeds.len() as u32);
+    for (&map, &seed) in seeds {
+        put_u32(w, map as u32);
+        put_u32(w, (map >> 32) as u32);
+        put_u32(w, seed);
+    }
+}
+
+fn read_destroyers(r: &mut Reader, s: &mut Sections) -> io::Result<()> {
+    for _ in 0..r.u32()? {
+        let id = r.u32()?;
+        let list = (0..r.u32()?)
+            .map(|_| {
+                let (tag, seed, p) = (r.u32()?, r.u32()?, f32::from_bits(r.u32()?));
+                let kind = match tag {
+                    0 => DestroyKind::Random { seed, probability: p },
+                    1 => DestroyKind::NoBuildZone,
+                    _ => return Err(bad("unknown destroyer kind")),
+                };
+                let chain = read_chain(r)?;
+                Ok(Destroyer { kind, chain, solids: read_list(r)?, ignores: read_list(r)?, prevent: read_list(r)? })
+            })
+            .collect::<io::Result<Vec<_>>>()?;
+        s.destroyers.insert(id, list);
+    }
+    for _ in 0..r.u32()? {
+        let map = u64::from(r.u32()?) | u64::from(r.u32()?) << 32;
+        s.seeds.insert(map, r.u32()?);
+    }
+    Ok(())
+}
+
 pub(super) fn encode(w: &mut Vec<u8>, lib: &ColliderLibrary) {
-    let materials = !lib.materials.is_empty() || !lib.part_materials.is_empty();
+    let destroy = !lib.destroyers.is_empty() || !lib.seeds.is_empty();
+    let materials = !lib.materials.is_empty() || !lib.part_materials.is_empty() || destroy;
     let world = !lib.world.is_empty() || materials;
     let prevent = !lib.prevent.is_empty() || world;
     if !lib.ignores.is_empty() || prevent {
@@ -81,6 +148,9 @@ pub(super) fn encode(w: &mut Vec<u8>, lib: &ColliderLibrary) {
             put_u32(w, lib.part_materials[&id].len() as u32);
             lib.part_materials[&id].iter().for_each(|&m| put_u32(w, u32::from(m)));
         }
+    }
+    if destroy {
+        put_destroyers(w, lib);
     }
 }
 
@@ -132,6 +202,7 @@ pub(super) fn decode(r: &mut Reader, meshes: usize) -> io::Result<Sections> {
                     s.part_materials.insert(id, list);
                 }
             }
+            t if t == DESTROY => read_destroyers(r, &mut s)?,
             _ => return Err(bad("unknown trailing section")),
         }
     }

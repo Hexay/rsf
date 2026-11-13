@@ -23,6 +23,64 @@ public unsafe struct HostApi
     public delegate* unmanaged<ulong, Str, void> Chat;
     public delegate* unmanaged<Str, byte, void> HookSubscribed;
     public delegate* unmanaged<ulong, Str, void> ClientCommand;
+    public delegate* unmanaged<EntityInfo*, nuint, nuint> Entities;
+    public delegate* unmanaged<ulong, EntityInfo*, byte> Entity;
+    public delegate* unmanaged<SkyTime*, byte> Sky;
+    public delegate* unmanaged<SkyTime*, void> SetSky;
+    public delegate* unmanaged<EntityWrite*, void> EntityWrite;
+    public delegate* unmanaged<ItemGive*, void> GiveItem;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct EntityWrite
+{
+    public const uint Position = 0, Flags = 1, Health = 2;
+    public ulong NetId;
+    public uint Kind;
+    public int NewFlags;
+    public float X, Y, Z;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct ItemGive
+{
+    public ulong UserId;
+    public int ItemId;
+    public int Amount;
+    public ulong Skin;
+    public int Reason;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct EntityInfo
+{
+    public ulong NetId;
+    public uint PrefabId;
+    public int Flags;
+    public ulong OwnerId;
+    public ulong UserId;
+    public float Px, Py, Pz;
+    public float Rx, Ry, Rz;
+    public float Health;
+    public ulong Parent;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct SkyTime
+{
+    public float Hour;
+    public int Day, Month, Year;
+    public float Sunrise, Sunset;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct HitAbi
+{
+    public float* Damage;
+    public uint DamageLen;
+    public float Hx, Hy, Hz;
+    public uint HitBone;
+    public uint WeaponPrefab;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -59,12 +117,13 @@ public unsafe struct ManagedApi
     public delegate* unmanaged<CommandCall*, int> PlayerConnected;
     public delegate* unmanaged<CommandCall*, int> PlayerDisconnected;
     public delegate* unmanaged<int> Report;
+    public delegate* unmanaged<uint, EntityInfo*, EntityInfo*, HitAbi*, int> EntityHook;
 }
 
 /// Calls into the Rust host. Sim thread only.
 public static unsafe class Host
 {
-    public const uint AbiVersion = 2;
+    public const uint AbiVersion = 4;
     internal static HostApi Api;
 
     public static void Log(int level, string msg) => Send(msg, s => Api.Log(level, s));
@@ -76,6 +135,46 @@ public static unsafe class Host
     public static void Chat(ulong userId, string msg) => Send(msg, s => Api.Chat(userId, s));
     public static void ClientCommand(ulong userId, string line) => Send(line, s => Api.ClientCommand(userId, s));
     public static void HookSubscribed(string hook, bool on) => Send(hook, s => Api.HookSubscribed(s, on ? (byte)1 : (byte)0));
+
+    public static EntityInfo[] Entities()
+    {
+        if (Api.Entities == null) return [];
+        var buf = new EntityInfo[256];
+        while (true)
+        {
+            nuint n;
+            fixed (EntityInfo* p = buf) n = Api.Entities(p, (nuint)buf.Length);
+            if ((int)n <= buf.Length) return buf[..(int)n];
+            buf = new EntityInfo[(int)n];
+        }
+    }
+
+    public static EntityInfo? Entity(ulong netId)
+    {
+        EntityInfo e;
+        return Api.Entity != null && Api.Entity(netId, &e) == 1 ? e : null;
+    }
+
+    public static SkyTime? Sky()
+    {
+        SkyTime t;
+        return Api.Sky != null && Api.Sky(&t) == 1 ? t : null;
+    }
+
+    public static void SetSky(SkyTime t)
+    {
+        if (Api.SetSky != null) Api.SetSky(&t);
+    }
+
+    public static void Write(EntityWrite w)
+    {
+        if (Api.EntityWrite != null) Api.EntityWrite(&w);
+    }
+
+    public static void GiveItem(ItemGive g)
+    {
+        if (Api.GiveItem != null) Api.GiveItem(&g);
+    }
 
     static void Send(string text, Action<Str> call)
     {

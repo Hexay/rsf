@@ -67,6 +67,7 @@ fn on_receive_tick(
     if let Some(input) = &tick.input_state {
         p.buttons = (input.buttons, p.buttons.0);
         p.mouse_delta = Vec3::from_proto(&input.mouse_delta);
+        p.aim_angles = Vec3::from_proto(&input.aim_angles);
     }
     if p.has(flags::RECEIVING_SNAPSHOT) || p.lifestate == life::DEAD {
         return;

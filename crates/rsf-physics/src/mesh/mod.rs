@@ -11,7 +11,7 @@ mod triangle;
 
 pub use raycast::{MeshHit, raycast_physx};
 pub use sweep::{sweep_sphere_physx, sweep_sphere_scene};
-pub(crate) use triangle::intersect_ray_triangle;
+pub(crate) use triangle::intersect_ray_triangle_enlarged;
 
 use std::sync::OnceLock;
 

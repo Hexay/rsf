@@ -11,6 +11,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "022292bee41c7a06884756793f6c8434e487dbb7d38a044317416f6dd98f73a7"
@@ -23,7 +24,7 @@ console = false
 "window.sav" = "c31265616352bfa5ae9d7c8a4648197ac3224931ded988f6e7e13de2b6f39cb8"
 
 [expect]
-max_differ = 68
+max_differ = 67
 max_unmapped = 6
 max_kicked = 16
 max_unequal_probes = 55
@@ -31,6 +32,7 @@ max_state_diffs = 334
 absent = [
     "rpc requestrespawninformation extra spawn mortarpattern @ -: -",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
+    "rpc server_requesttrees extra spawn calfmale @ tree_manager: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -92,6 +94,5 @@ causes = [
     "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
     'rpc server_getscoreevents missing rpc client_clearteam @ clan_manager: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "rpc server_receivemugshot extra rpc client_clearteam @ -: -",
-    "rpc server_requesttrees extra spawn calfmale @ tree_manager: -",
     "rpc server_requesttrees extra spawn pistol_revolver.entity @ tree_manager: -",
 ]

@@ -97,10 +97,14 @@ pub fn on_weapon_rpc(
     Ok(true)
 }
 
-/// Every frame (Inbound): the bodies' fixed steps, the fuses due, the fireballs' `Think`s, then
-/// what lost its parent.
-pub fn frame(world: &mut World) {
+/// Every frame, in the FixedUpdate slot (after the vehicles', before the Update-phase scenario
+/// steps and invokes): the bodies' due fixed steps (`ServerProjectile.FixedUpdate`, a Rigidbody's).
+pub fn fixed_step(world: &mut World) {
     flight::tick(world);
+}
+
+/// Every frame (Inbound): the fuses due, the fireballs' `Think`s, then what lost its parent.
+pub fn frame(world: &mut World) {
     explosive::tick(world);
     fireball::tick(world);
     orphans(world);

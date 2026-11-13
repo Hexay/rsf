@@ -127,6 +127,9 @@ const SCARECROW_BEANCAN_VS_PLAYER: f32 = 0.1;
 /// water guns, bee stings, modifiers, safe zones, restraints or spectators.
 #[crate::probe::hit]
 pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) {
+    if crate::plugins::hooks::take_damage(world, e, info) {
+        return;
+    }
     let total = info.damage_types.total();
     if is_dead(world, e) || (super::wounded::is_immortal_to(world, e, info) && total >= 0.0) {
         return;

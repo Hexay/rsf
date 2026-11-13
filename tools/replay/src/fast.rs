@@ -166,9 +166,20 @@ impl InFlight {
         self.0.first().map(|(t, _)| *t)
     }
 
+    /// When the first event for a connection `of` picks arrives.
+    pub fn next_for(&self, of: impl Fn(ConnId) -> bool) -> Option<Duration> {
+        self.0.iter().find(|(_, ev)| of(conn_of(ev))).map(|(t, _)| *t)
+    }
+
     pub fn take_until(&mut self, now: Duration) -> Vec<NetEvent> {
         let n = self.0.partition_point(|(t, _)| *t <= now);
         self.0.drain(..n).map(|(_, ev)| ev).collect()
+    }
+}
+
+fn conn_of(ev: &NetEvent) -> ConnId {
+    match ev {
+        NetEvent::Message { conn, .. } | NetEvent::Disconnected { conn, .. } | NetEvent::Connected { conn, .. } => *conn,
     }
 }
 

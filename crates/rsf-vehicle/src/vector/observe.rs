@@ -10,6 +10,7 @@ use super::oracle::VehOracle;
 
 impl VehOracle<'_> {
     pub fn observe(self, ret: Option<Value>) -> Observed {
+        let food: Vec<_> = self.food_fields().collect();
         let mut o = Observed { ret, calls: self.trace.calls, ..Default::default() };
         let pre = &self.v.pre;
         let has = |id: u64, k: &str| pre.node(id).and_then(|n| n.v.get(k)).is_some_and(|x| !x.is_null());
@@ -39,6 +40,7 @@ impl VehOracle<'_> {
                 crate::Kind::Rowboat | crate::Kind::Rhib => super::boat::boat_fields(&v.boat),
                 crate::Kind::Submarine => super::sub::sub_fields(&v.sub),
                 crate::Kind::Train => super::train::train_fields(&v.train).into_iter().chain(super::train::pose(self.v, *id)).collect(),
+                crate::Kind::Dpv => super::dpv::dpv_fields(&v.sub),
                 _ => Vec::new(),
             };
             for (k, x) in extra {
@@ -63,6 +65,7 @@ impl VehOracle<'_> {
                 o.nodes.insert(*id, m);
             }
         }
+        o.nodes.extend(food);
         for (id, names) in self.inv {
             o.inv.insert(id, names.into_iter().collect());
         }

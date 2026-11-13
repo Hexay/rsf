@@ -210,8 +210,9 @@ pub fn should_update_outputs(io: &mut Io, id: u64) -> bool {
             return false;
         }
         io.m(id).last_update_time = io.clock.realtime;
-        // SendIONetworkUpdate (PowerCounter's override is unported)
-        io.send(id, Send::Flags);
+        // SendIONetworkUpdate: PowerCounter's override sends a full update
+        let s = if matches!(io.n(id).kind, crate::kind::Kind::Counter(_)) { Send::Update } else { Send::Flags };
+        io.send(id, s);
         if io.n(id).outputs.is_empty() {
             io.m(id).ensure_outputs_updated = false;
             return false;

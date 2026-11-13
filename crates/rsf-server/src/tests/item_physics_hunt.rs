@@ -18,7 +18,7 @@ use crate::item_physics::{AIR_DRAG, FIXED_DT, ITEM_RADIUS, MASK};
 const OUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out");
 const HUNT: &str = "botfarm/hunt-3";
 const MAP: &str = "botfarm/hunt-3/vanilla-1/proceduralmap.2000.2026.289.map";
-const COLLIDERS: &str = "physics/26139947/colliders4.bin";
+const COLLIDERS: &str = "physics/26139947/colliders5.bin";
 
 struct Drop {
     id: u64,

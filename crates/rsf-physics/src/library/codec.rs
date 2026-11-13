@@ -1,8 +1,9 @@
 //! `colliders.bin`: a little-endian dump of a `ColliderLibrary`. Rebuilt per game build by
 //! `rsf-physics bake`, never edited, so there is no versioning beyond the magic: 02 appends the
-//! destruction stages, 03 each part's `excludeLayers`, 04 the `WRLD`/`MATL` sections; older files
-//! still load. A 03/04 file may end in trailing sections (`codec_sections`). Readers before 04
-//! reject 04 files, so 04 bakes go to `LIBRARY_FILE`, not 03's `colliders.bin`.
+//! destruction stages, 03 each part's `excludeLayers`, 04 the `WRLD`/`MATL` sections, 05 the
+//! `DSTR`/`SEED` sections; older files still load. A 03+ file may end in trailing sections
+//! (`codec_sections`). Readers reject a newer format, so each one gets its own file name
+//! (`LIBRARY_FILE`; 03 `colliders.bin`, 04 `colliders4.bin`).
 
 use std::collections::HashMap;
 use std::io;
@@ -12,7 +13,8 @@ use super::{ColliderLibrary, Part, PartShape, Trs};
 use crate::math::{Quat, Vec3, quat, v3};
 use crate::mesh::TriMesh;
 
-const MAGIC: &[u8; 8] = b"RSFPHY04";
+const MAGIC: &[u8; 8] = b"RSFPHY05";
+const MAGIC_V4: &[u8; 8] = b"RSFPHY04";
 const MAGIC_V3: &[u8; 8] = b"RSFPHY03";
 const MAGIC_V2: &[u8; 8] = b"RSFPHY02";
 const MAGIC_V1: &[u8; 8] = b"RSFPHY01";
@@ -62,12 +64,7 @@ pub(super) fn put_parts(w: &mut Vec<u8>, parts: &[Part]) {
     for part in parts {
         w.push(part.layer);
         put_u32(w, part.exclude_layers as u32);
-        put_u32(w, part.chain.len() as u32);
-        for trs in &part.chain {
-            put_v3(w, trs.position);
-            put_quat(w, trs.rotation);
-            put_v3(w, trs.scale);
-        }
+        put_chain(w, &part.chain);
         match part.shape {
             PartShape::Box { center, size } => {
                 w.push(0);
@@ -95,20 +92,27 @@ pub(super) fn put_parts(w: &mut Vec<u8>, parts: &[Part]) {
     }
 }
 
+pub(super) fn put_chain(w: &mut Vec<u8>, chain: &[Trs]) {
+    put_u32(w, chain.len() as u32);
+    for trs in chain {
+        put_v3(w, trs.position);
+        put_quat(w, trs.rotation);
+        put_v3(w, trs.scale);
+    }
+}
+
+pub(super) fn read_chain(r: &mut Reader) -> io::Result<Vec<Trs>> {
+    (0..r.u32()?)
+        .map(|_| Ok(Trs { position: r.v3()?, rotation: r.quat()?, scale: r.v3()? }))
+        .collect()
+}
+
 pub(super) fn read_parts(r: &mut Reader, v3: bool, meshes: usize) -> io::Result<Vec<Part>> {
     let mut parts = Vec::new();
     for _ in 0..r.u32()? {
         let layer = r.u8()?;
         let exclude_layers = if v3 { r.u32()? as i32 } else { 0 };
-        let chain = (0..r.u32()?)
-            .map(|_| {
-                Ok(Trs {
-                    position: r.v3()?,
-                    rotation: r.quat()?,
-                    scale: r.v3()?,
-                })
-            })
-            .collect::<io::Result<Vec<_>>>()?;
+        let chain = read_chain(r)?;
         let shape = match r.u8()? {
             0 => PartShape::Box { center: r.v3()?, size: r.v3()? },
             1 => PartShape::Sphere { center: r.v3()?, radius: r.f32()? },
@@ -135,7 +139,7 @@ pub(super) fn read_parts(r: &mut Reader, v3: bool, meshes: usize) -> io::Result<
 pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
     let mut r = Reader { bytes, at: 0 };
     let (v2, v3) = match r.take(8)? {
-        m if m == MAGIC || m == MAGIC_V3 => (true, true),
+        m if m == MAGIC || m == MAGIC_V4 || m == MAGIC_V3 => (true, true),
         m if m == MAGIC_V2 => (true, false),
         m if m == MAGIC_V1 => (false, false),
         _ => return Err(bad("not a colliders.bin (bad magic)")),
@@ -192,6 +196,8 @@ pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
         materials: s.materials,
         part_materials: s.part_materials,
         world: s.world,
+        destroyers: s.destroyers,
+        seeds: s.seeds,
     })
 }
 

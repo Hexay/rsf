@@ -1,20 +1,23 @@
-//! One server frame of IO: `ServerMgr.Update`'s battery discharge queue and `IOEntity.ProcessQueue`,
-//! then the IO entities' invokes (`InvokeHandler.LateUpdate`). Budgets are wall time in vanilla;
-//! each queue here runs to the end (vanilla's behaviour under RSF_DETERMINISM).
+//! One server frame of IO: `ServerMgr.Update`'s work queues (battery discharge, solar panels,
+//! water catchers), `IOEntity.ProcessQueue`, the water wheels' queue, then the IO entities'
+//! invokes (`InvokeHandler.LateUpdate`). Budgets are wall time in vanilla; each queue here runs to
+//! the end (vanilla's behaviour under RSF_DETERMINISM).
 
+use crate::env::Env;
 use crate::graph::{Clock, Io};
 use crate::kind::Kind;
-use crate::{base, battery, doors, gates, monument, switches};
+use crate::workq::{Which, run_list};
+use crate::{base, battery, catcher, detector, doors, gates, kinetic, lights, monument, solar, switches, wheel, windmill};
 
-pub fn frame(io: &mut Io, clock: Clock) {
+// gotcha: the closures pin `dyn Env`'s object lifetime; the bare fn items don't coerce
+#[allow(clippy::redundant_closure)]
+pub fn frame(io: &mut Io, env: &mut dyn Env, clock: Clock) {
     io.clock = clock;
-    let batteries: Vec<u64> = io.discharge.clone();
-    for id in batteries {
-        if io.nodes.get(&id).is_some_and(|n| !n.destroyed) {
-            battery::discharge_run_job(io, id);
-        }
-    }
+    run_list(io, env, Which::Discharge, |io, _, id| battery::discharge_run_job(io, id));
+    run_list(io, env, Which::Solar, |io, env, id| solar::run_job(io, env, id));
+    run_list(io, env, Which::Catcher, |io, env, id| catcher::run_job(io, env, id));
     base::process_queue(io);
+    run_list(io, env, Which::Wheel, |io, env, id| wheel::run_job(io, env, id));
 }
 
 /// A restored graph's energies as the live server had them. A save keeps flags but not
@@ -65,6 +68,8 @@ pub fn method(name: &str) -> &'static str {
         "AddCharge" => "ElectricBattery.AddCharge",
         "TickUsage" => "ElectricBattery.TickUsage",
         DECAY => "ItemBasedFlowRestrictor.TickPassthroughItemDecay",
+        windmill::WIND_UPDATE => WIND_UPDATE,
+        detector::UPDATE_PASSTHROUGH => UPDATE_PASSTHROUGH,
         _ => "",
     }
 }
@@ -96,9 +101,28 @@ pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
                 doors::custom_do_action(io, id, a);
             }
         }
-        DECAY => io.host_invokes.push((id, method(name))),
+        lights::RESET_RECENTLY_HIT => lights::reset_recently_hit(io, id),
+        kinetic::SERVER_UPDATE => kinetic::server_update(io, id),
+        kinetic::POWERED => kinetic::powered(io, id),
+        kinetic::STOPPED_ROTATING_CHECK => kinetic::stopped_rotating_check(io, id),
+        kinetic::ROTATE_PROGRESS => io.host_invokes.push((id, kinetic::ROTATE_CHECK)),
+        DECAY | windmill::WIND_UPDATE | detector::UPDATE_PASSTHROUGH => io.host_invokes.push((id, method(name))),
         _ => debug_assert!(false, "unknown IO invoke {name}"),
     }
+}
+
+/// Host invokes that ask the engine: the host runs them with its [`Env`] ([`run_host_invoke`]).
+pub const WIND_UPDATE: &str = "ElectricWindmill.WindUpdate";
+pub const UPDATE_PASSTHROUGH: &str = "HBHFSensor.UpdatePassthroughAmount";
+
+/// Runs a host invoke that needs the engine; false for one that isn't the graph's.
+pub fn run_host_invoke(io: &mut Io, env: &mut dyn Env, id: u64, method: &str) -> bool {
+    match method {
+        WIND_UPDATE => windmill::wind_update(io, env, id),
+        UPDATE_PASSTHROUGH => detector::update_passthrough_amount(io, env, id),
+        _ => return false,
+    }
+    true
 }
 
 /// `ItemBasedFlowRestrictor.TickPassthroughItemDecay`: the item's condition is the host's.

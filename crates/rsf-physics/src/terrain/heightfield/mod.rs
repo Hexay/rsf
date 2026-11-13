@@ -1,17 +1,13 @@
-//! The `TerrainCollider` heightfield. Sphere sweeps are PhysX's own (`physx`, bit-exact); rays
-//! and overlaps model it: two up-facing triangles per cell, found through a min/max pyramid of
-//! 8×8-cell tiles (docs/physics/PHYSICS.md, open questions).
+//! The `TerrainCollider` heightfield. Rays and sphere sweeps are PhysX's own (`physx`,
+//! bit-exact); overlaps model it: two up-facing triangles per cell (docs/physics/PHYSICS.md).
 
 mod physx;
 
-pub use physx::PxSweep;
+pub use physx::{PxRay, PxSweep};
 
 use super::{SHORT_2_FLOAT, SIZE_Y};
-use crate::math::{Aabb, Vec3, inverse_dir, v3};
-use crate::mesh::intersect_ray_triangle;
+use crate::math::{Vec3, v3};
 use crate::shape::{ShapeHit, Volume};
-
-const TILE: usize = 8;
 
 #[derive(Debug)]
 pub struct Heightfield {
@@ -22,22 +18,6 @@ pub struct Heightfield {
     origin: Vec3,
     /// World y per vertex, row-major `z * res + x`.
     heights: Vec<f32>,
-    /// `levels[0]` is per tile; each level above halves the side. `(min_y, max_y)`.
-    levels: Vec<(usize, Vec<(f32, f32)>)>,
-}
-
-/// The pyramid level above `below`: half the side, each entry the min/max of a 2×2 block.
-fn coarser(side: usize, below: &[(f32, f32)]) -> (usize, Vec<(f32, f32)>) {
-    let up = side.div_ceil(2);
-    let mut level = vec![(f32::INFINITY, f32::NEG_INFINITY); up * up];
-    for z in 0..side {
-        for x in 0..side {
-            let (lo, hi) = below[z * side + x];
-            let slot = &mut level[(z / 2) * up + x / 2];
-            *slot = (slot.0.min(lo), slot.1.max(hi));
-        }
-    }
-    (up, level)
 }
 
 impl Heightfield {
@@ -47,46 +27,17 @@ impl Heightfield {
             .map(|&s| origin.y + (s as f32 * SHORT_2_FLOAT) * SIZE_Y)
             .collect();
         let cells = res - 1;
-        let side = cells.div_ceil(TILE);
-        let mut base = vec![(f32::INFINITY, f32::NEG_INFINITY); side * side];
-        for tz in 0..side {
-            for tx in 0..side {
-                let mut mm = (f32::INFINITY, f32::NEG_INFINITY);
-                for z in tz * TILE..=((tz + 1) * TILE).min(cells) {
-                    for x in tx * TILE..=((tx + 1) * TILE).min(cells) {
-                        let h = heights[z * res + x];
-                        mm = (mm.0.min(h), mm.1.max(h));
-                    }
-                }
-                base[tz * side + tx] = mm;
-            }
-        }
-        let mut levels = vec![(side, base)];
-        while let Some(next) = levels
-            .last()
-            .filter(|(s, _)| *s > 1)
-            .map(|(s, below)| coarser(*s, below))
-        {
-            levels.push(next);
-        }
         Heightfield {
             px: physx::PxField::new(res, size, origin, SIZE_Y, raw),
             res,
             cell: size / cells as f32,
             origin,
             heights,
-            levels,
         }
     }
 
     pub fn memory_bytes(&self) -> usize {
-        self.px.memory_bytes()
-            + self.heights.capacity() * 4
-            + self
-                .levels
-                .iter()
-                .map(|(_, l)| l.capacity() * 8)
-                .sum::<usize>()
+        self.px.memory_bytes() + self.heights.capacity() * 4
     }
 
     /// `TerrainData.GetInterpolatedHeight` over the collider heights, world y; `norm_x`/`norm_z`
@@ -124,24 +75,6 @@ impl Heightfield {
         [[v00, v01, v11], [v00, v11, v10]]
     }
 
-    /// The box of `count` cells from `(x0, z0)` with the given height range.
-    fn cell_box(&self, x0: usize, z0: usize, count: usize, (lo, hi): (f32, f32)) -> Aabb {
-        let cells = self.res - 1;
-        let (x1, z1) = ((x0 + count).min(cells), (z0 + count).min(cells));
-        Aabb::new(
-            v3(
-                self.origin.x + x0 as f32 * self.cell,
-                lo,
-                self.origin.z + z0 as f32 * self.cell,
-            ),
-            v3(
-                self.origin.x + x1 as f32 * self.cell,
-                hi,
-                self.origin.z + z1 as f32 * self.cell,
-            ),
-        )
-    }
-
     fn cell_range(&self, x: usize, z: usize) -> (f32, f32) {
         let hs = [
             self.heights[z * self.res + x],
@@ -161,6 +94,11 @@ impl Heightfield {
         self.px.sweep_sphere(origin, radius, dir, max)
     }
 
+    /// `PxScene::raycast` against the terrain alone; `dir` as `new Ray` normalised it.
+    pub fn raycast_physx(&self, origin: Vec3, dir: Vec3, max: f32) -> Option<PxRay> {
+        self.px.raycast(origin, dir, max)
+    }
+
     /// Nearest hit of a ray (`radius` 0) or sphere sweep along unit `dir`, front faces only; a
     /// sphere touching at the start does not hit.
     pub(crate) fn cast(&self, radius: f32, origin: Vec3, dir: Vec3, max: f32) -> Option<ShapeHit> {
@@ -171,89 +109,9 @@ impl Heightfield {
                 .filter(|h| h.distance != 0.0)
                 .map(|h| ShapeHit { t: h.distance, point: h.point, normal: h.normal, feature: h.triangle });
         }
-        let inv = inverse_dir(dir);
-        let mut best: Option<ShapeHit> = None;
-        let top = self.levels.len() - 1;
-        let (side, _) = self.levels[top];
-        for z in 0..side {
-            for x in 0..side {
-                self.descend(top, x, z, radius, origin, dir, inv, max, &mut best);
-            }
-        }
-        best
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn descend(
-        &self,
-        level: usize,
-        x: usize,
-        z: usize,
-        radius: f32,
-        origin: Vec3,
-        dir: Vec3,
-        inv: Vec3,
-        max: f32,
-        best: &mut Option<ShapeHit>,
-    ) {
-        let (side, data) = &self.levels[level];
-        if x >= *side || z >= *side {
-            return;
-        }
-        let span = TILE << level;
-        let reach = best.map_or(max, |b| b.t);
-        let node = self
-            .cell_box(x * span, z * span, span, data[z * side + x])
-            .expand(radius);
-        if node.ray_entry(origin, inv, reach).is_none() {
-            return;
-        }
-        if level > 0 {
-            for (dx, dz) in [(0, 0), (1, 0), (0, 1), (1, 1)] {
-                self.descend(
-                    level - 1,
-                    x * 2 + dx,
-                    z * 2 + dz,
-                    radius,
-                    origin,
-                    dir,
-                    inv,
-                    max,
-                    best,
-                );
-            }
-            return;
-        }
-        let cells = self.res - 1;
-        for cz in z * TILE..((z + 1) * TILE).min(cells) {
-            for cx in x * TILE..((x + 1) * TILE).min(cells) {
-                let reach = best.map_or(max, |b| b.t);
-                if self
-                    .cell_box(cx, cz, 1, self.cell_range(cx, cz))
-                    .expand(radius)
-                    .ray_entry(origin, inv, reach)
-                    .is_none()
-                {
-                    continue;
-                }
-                for (k, tri) in self.triangles(cx, cz).into_iter().enumerate() {
-                    let reach = best.map_or(max, |b| b.t);
-                    let normal = (tri[1] - tri[0]).cross(tri[2] - tri[0]).normalize_or_zero();
-                    let hit = intersect_ray_triangle(origin, dir, tri)
-                        .filter(|&(t, ..)| t > 0.0 && t < reach)
-                        .map(|(t, ..)| ShapeHit {
-                            t,
-                            point: origin + dir * t,
-                            normal,
-                            feature: 0,
-                        });
-                    if let Some(mut h) = hit {
-                        h.feature = ((cz * cells + cx) * 2 + k) as u32;
-                        *best = Some(h);
-                    }
-                }
-            }
-        }
+        self.px
+            .raycast(origin, dir, max)
+            .map(|h| ShapeHit { t: h.distance, point: h.point, normal: h.normal, feature: h.triangle })
     }
 
     /// Whether `volume` touches the surface. A volume wholly under the ground does not: PhysX 4

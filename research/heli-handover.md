@@ -15,6 +15,19 @@ Branch `fix-events7` (from fix-events6), worktree `/srv/agents/work/rf-heli5`.
 - Run all four (background, ~1 min warm):
   `(cd crates/rsf-server && RSF_HELI_WORLD=<abs>/out/heli/cap3/server.log ../../tools/locked.sh build cargo test -q -j 4 -p rsf-server --profile sim --lib event_world:: -- --ignored --nocapture)`.
 
+## Update (fix-events9)
+
+- Terrain raycast is now PhysX-exact: strafe 77 → 170/314 (`RefreshTargetPosition` matches).
+  Main, guns and flee unchanged; the reported regression was not one (scores equal the above).
+- Guns/strafe/flee share one origin: the static capsule sweep onto the harbor_2 pole (HELI.md Known
+  gaps).
+
+## Update (fix-events10)
+
+- The bake runs RandomDestroy/DestroyIfInMonumentNoBuildZone (`colliders5.bin`): flee 240 → 249.
+- Static capsule sweeps have PhysX's scene layer. The pole cast is now 1 ulp in pushVec; vanilla's
+  PhysX-Custom differs from 4.1.2 there (events-handover.md Next 1).
+
 ## Open
 
 1. Safe zones in the target filters: ours has no `TriggerSafeZone` volumes. Needs monument

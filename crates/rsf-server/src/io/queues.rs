@@ -1,0 +1,200 @@
+//! The IO work queues' host side: [`ServerEnv`] answers rsf-io's engine questions (sun, line of
+//! sight, the shared random stream), and the solar panel / water wheel / water catcher entities get
+//! their host state at `ServerInit`. See docs/server/DEPLOYABLES.md § IO graph.
+
+use std::collections::BTreeMap;
+
+use bevy_ecs::prelude::*;
+use rsf_io::env::{Env, Sun};
+use rsf_io::graph::Io;
+use rsf_io::kind::Kind;
+
+use crate::entity::{Networkable, Transform};
+
+/// The world behind rsf-io's [`Env`], with the graph's entities by net id.
+pub struct ServerEnv<'w> {
+    pub world: &'w mut World,
+    pub ents: &'w BTreeMap<u64, Entity>,
+}
+
+impl Env for ServerEnv<'_> {
+    fn sun(&mut self) -> Option<Sun> {
+        let sky = *self.world.get_resource::<crate::metabolism::sun::Sky>()?;
+        let sun = crate::metabolism::sun::now(self.world)?;
+        // SunDirection = -SunTransform.forward, the sun looking at the dome's centre
+        let d = sun.world_position(&sky) - sky.dome_position;
+        Some(Sun { night: sun.is_night(), direction: rsf_io::wheel::normalized([d.x, d.y, d.z]) })
+    }
+
+    fn is_visible(&mut self, id: u64, p: [f32; 3], max: f32) -> bool {
+        let Some(&e) = self.ents.get(&id) else { return false };
+        crate::entity::guards::is_visible_from(self.world, e, rsf_physics::v3(p[0], p[1], p[2]), max)
+    }
+
+    fn ocean_noise_speed(&mut self, id: u64) -> f32 {
+        let Some(&e) = self.ents.get(&id) else { return 1.0 };
+        let Some(p) = self.world.get::<Transform>(e).map(|t| t.position) else { return 1.0 };
+        let scaling = crate::deployable::ctx::prefab(self.world, e)
+            .and_then(|p| p.io.as_ref()?.get("oceanPowerScaling")?.as_f64())
+            .unwrap_or(1.0) as f32;
+        rsf_io::wheel::ocean_noise_speed(super::clock(self.world).time, [p.x, p.y, p.z], scaling)
+    }
+
+    fn count_detected_players(&mut self, id: u64) -> i32 {
+        super::detector::count_detected_players(self.world, self.ents, id)
+    }
+}
+
+/// The world's random draws lent to the graph (RANDSwitch rolls inside `UpdateFromInput`, the
+/// work queues' draws, invoke jitter). Off lockstep the jitter stays on the graph's own stream
+/// (`.1`, handed back to `Io::rng`).
+struct LentDraws(crate::rand::lend::Lent, rsf_io::rng::UnityRandom);
+
+impl rsf_io::env::Draws for LentDraws {
+    fn range_int(&mut self, site: &'static str, min: i32, max: i32) -> i32 {
+        crate::rand::range_int(&mut self.0.0, site, min, max)
+    }
+
+    fn range(&mut self, site: &'static str, min: f32, max: f32) -> f32 {
+        crate::rand::range(&mut self.0.0, site, min, max)
+    }
+
+    fn jitter(&mut self, id: u64, name: &str, r: f32) -> f32 {
+        let w = &mut self.0.0;
+        if !w.contains_resource::<crate::rand::shared::Shared>() {
+            return self.1.range(-r, r);
+        }
+        let key = crate::determinism::census::jitter_key(rsf_io::tick::method(name), id);
+        crate::rand::keyed_range(w, crate::determinism::census::DO_TICK, &key, -r, r)
+    }
+
+    fn into_any(self: Box<Self>) -> Box<dyn std::any::Any> {
+        self
+    }
+}
+
+/// Lends the world's draws to `io` when it may draw (`always`: a work-queue run; else only with a
+/// RANDSwitch to roll); [`return_draws`] after.
+pub fn lend_draws(world: &mut World, io: &mut Io, always: bool) {
+    if always || io.nodes.values().any(|n| matches!(n.kind, Kind::Rand(_))) {
+        io.draws = Some(rsf_io::env::HostDraws(Box::new(LentDraws(crate::rand::lend::lend(world), io.rng))));
+    }
+}
+
+pub fn return_draws(world: &mut World, io: &mut Io) {
+    if let Some(d) = io.draws.take()
+        && let Ok(l) = d.0.into_any().downcast::<LentDraws>()
+    {
+        io.rng = l.1;
+        crate::rand::lend::give_back(world, l.0);
+    }
+}
+
+/// rsf-io's frame (work queues, `ProcessQueue`) with the world as its [`Env`].
+pub fn frame(world: &mut World, clock: rsf_io::graph::Clock) {
+    let mut s = world.remove_resource::<super::IoState>().unwrap_or_default();
+    let ents = std::mem::take(&mut s.ents);
+    lend_draws(world, &mut s.io, true);
+    rsf_io::tick::frame(&mut s.io, &mut ServerEnv { world, ents: &ents }, clock);
+    return_draws(world, &mut s.io);
+    s.ents = ents;
+    world.insert_resource(s);
+}
+
+fn health_fraction(world: &World, e: Entity) -> f32 {
+    let health = world.get::<crate::combat::hurt::Combat>(e).map_or(0.0, |c| c.health);
+    let max = world.get::<Networkable>(e).and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id)?.start_health);
+    max.filter(|&m| m > 0.0).map_or(1.0, |m| health / m)
+}
+
+/// The host state a solar panel or water wheel node reads, before its `ServerInit`.
+pub fn host_init(world: &World, e: Entity, kind: &mut Kind) {
+    match kind {
+        Kind::Solar(s) => {
+            s.health_fraction = health_fraction(world, e);
+            if let Some(tf) = world.get::<Transform>(e) {
+                (s.sampler_forward, s.sampler_position) = solar_sampler(tf);
+            }
+        }
+        Kind::Wheel(w) => {
+            // GetWaterInfo: WaterLevel and the river flow map are not ported — a dry wheel
+            // (manual power and the ease to 0 are exact; flow power is not)
+            w.fetched_water_info = true;
+            w.is_in_water = false;
+            w.mountable = None;
+        }
+        Kind::Windmill(w) => {
+            if let Some(tf) = world.get::<Transform>(e) {
+                use rsf_physics::math::unity::{euler, rotate_native};
+                let p = tf.position;
+                let up = rotate_native(euler(tf.rotation.x, tf.rotation.y, tf.rotation.z), rsf_physics::v3(0.0, 1.0, 0.0));
+                (w.position, w.up) = ([p.x, p.y, p.z], [up.x, up.y, up.z]);
+                w.cached_height = windmill_height(world, e, w.position);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// ElectricWindmill.ServerInit's `cachedHeight`: over what a 10 m trace down hits, else the terrain.
+fn windmill_height(world: &World, e: Entity, p: [f32; 3]) -> f32 {
+    const MASK: i32 = 8_454_144;
+    let origin = rsf_physics::v3(p[0], p[1], p[2]);
+    let ignore = world.get::<Networkable>(e).map(|n| crate::entity::colliders::owner(n.id));
+    let hit = world.get_resource::<crate::physics::Physics>().and_then(|ph| ph.game().trace(origin, rsf_physics::v3(0.0, -1.0, 0.0), 0.0, 10.0, MASK, ignore));
+    match hit {
+        Some(h) => p[1] - h.point.y,
+        None => p[1] - world.resource::<crate::world::WorldInfo>().height.height(p[0], p[2]),
+    }
+}
+
+/// `sunSampler`'s world forward and position (SolarPanel.Large: see [`SAMPLER_LOCAL`]).
+fn solar_sampler(tf: &Transform) -> ([f32; 3], [f32; 3]) {
+    use rsf_physics::math::unity::{euler, rotate_native};
+    let q = euler(tf.rotation.x, tf.rotation.y, tf.rotation.z);
+    let ([fx, fy, fz], [ox, oy, oz]) = SAMPLER_LOCAL;
+    let f = rotate_native(q, rsf_physics::v3(fx, fy, fz));
+    let o = rotate_native(q, rsf_physics::v3(ox, oy, oz));
+    ([f.x, f.y, f.z], [tf.position.x + o.x, tf.position.y + o.y, tf.position.z + o.z])
+}
+
+/// The large solar panel's `sunSampler` in prefab space (forward, offset), from vanilla's
+/// vectors (data/vectors/SolarPanel.SunUpdate.jsonl, panels at yaw 0 and 90).
+const SAMPLER_LOCAL: ([f32; 3], [f32; 3]) = ([0.0, 0.0, 1.0], [0.0, 0.0, 0.0]);
+
+/// WaterCatcher.ServerInit for a catcher entity (outside the power graph: rsf_io::catcher).
+pub fn catcher_server_init(world: &mut World, e: Entity, id: u64, fields: &serde_json::Map<String, serde_json::Value>) {
+    let num = |k: &str| fields.get(k).and_then(serde_json::Value::as_f64).unwrap_or(0.0);
+    let flag = |k: &str| fields.get(k).and_then(serde_json::Value::as_bool).unwrap_or(false);
+    let c = rsf_io::catcher::Catcher {
+        flags: crate::deployable::ctx::flags(world, e),
+        override_collect_interval: num("overrideCollectInterval") as f32,
+        conditional_spawning: flag("conditionalSpawning"),
+        do_dripping_flags: flag("doDrippingFlags"),
+        required_powergrid_stage: num("requiredPowergridStage") as i32,
+        ..Default::default()
+    };
+    world.get_resource_or_init::<super::IoState>().ents.insert(id, e);
+    with_env(world, |io, env| {
+        io.catchers.insert(id, c);
+        rsf_io::catcher::server_init(io, env, id);
+    });
+}
+
+/// `f` on the graph with the world as its [`Env`], then `with_io`'s flush.
+pub fn with_env(world: &mut World, f: impl FnOnce(&mut Io, &mut dyn Env)) {
+    let mut s = world.remove_resource::<super::IoState>().unwrap_or_default();
+    let ents = std::mem::take(&mut s.ents);
+    s.io.clock = super::clock(world);
+    lend_draws(world, &mut s.io, true);
+    f(&mut s.io, &mut ServerEnv { world, ents: &ents });
+    return_draws(world, &mut s.io);
+    s.ents = ents;
+    world.insert_resource(s);
+    flush_graph(world);
+}
+
+// non-generic: with_io's host invokes call with_env, so a generic closure here recurses forever
+fn flush_graph(world: &mut World) {
+    super::with_io(world, |_| {});
+}

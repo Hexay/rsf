@@ -33,6 +33,19 @@ impl ToVal for f32 {
     }
 }
 
+/// An entity return: its net id, or null.
+impl ToVal for Option<u64> {
+    fn to_val(&self) -> Option<Value> {
+        Some(self.map_or(Value::Null, Value::from))
+    }
+}
+
+impl ToVal for [f32; 3] {
+    fn to_val(&self) -> Option<Value> {
+        Some(vec3(*self))
+    }
+}
+
 /// Runs `body` as vanilla's `f` on `this` (`ent`), recording it when a trace is on.
 pub fn traced<R: ToVal>(io: &mut Io, f: &str, ent: Option<u64>, args: impl FnOnce() -> Vec<(&'static str, Value)>, body: impl FnOnce(&mut Io) -> R) -> R {
     if io.trace.is_none() {
@@ -58,4 +71,9 @@ pub fn flag(v: bool) -> Value {
 
 pub fn float(v: f32) -> Value {
     rsf_vectors::format::f32_val(v)
+}
+
+/// A `Vector3` as the probe writes it.
+pub fn vec3(v: [f32; 3]) -> Value {
+    Value::Array(v.iter().map(|&x| float(x)).collect())
 }

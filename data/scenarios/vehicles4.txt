@@ -1,0 +1,47 @@
+# Vehicles, part 4 (docs/server/VEHICLES.md § World check): the attack helicopter's turret and
+# gunner. vehicles3's heli and seats; an M249 into the turret's slot 0 (attached 0.5 s later),
+# rifle ammo after. The engine on, the gunner opens the gunner view (`RPC_OpenGunnerView`, sent
+# as a no-payload RPC body), aims (`rsf.input … <pitch,yaw>`: `RPCRotation` past 1°, the clamps),
+# fires the gun, reloads, then fires the pod's rockets from the gunner seat (FIRE_SECONDARY); a
+# rocket given 0.2 s after a shot merges into the stack: no `OnItemAddedOrRemoved`, no reset
+# (the rocket hits the slope and kills the gunner). Dumps add ` g=` for an armed turret
+# (GunState:ClipAmmo:InventoryAmmo:lastSentX:lastSentY:GunXAngle:GunYAngle):
+# `task vehicles4:world`.
+# Capture: OUT=out/vectors/vehicles4 FRAMES=720 TAP_BIN=out/tap-bin/veh14 RSF_DET_RANDLOG=1
+# RSF_DET_INVOKES=0-720 RSF_SCENARIO=$PWD/data/scenarios/vehicles4.txt
+# tools/locked.sh vanilla sh tools/determinism-run.sh
+1 ai.think false
+32 rsf.spawn ah assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab -8 -40 180
+32 rsf.spawn pl1 assets/prefabs/player/player.prefab -6 -38.5
+32 rsf.spawn pl2 assets/prefabs/player/player.prefab -6 -41.5
+40 rsf.fuel ah 50
+41 rsf.tag rk AttackHelicopterRockets
+41 rsf.tag tu AttackHelicopterTurret
+44 rsf.give tu lmg.m249 1 0
+64 rsf.call ah AttemptMount pl1 False
+66 rsf.call ah AttemptMount pl2 False
+64-700/1 rsf.dumpveh
+70-79/1 rsf.input pl1 -
+80-81/1 rsf.input pl1 FORWARD
+82-640/1 rsf.input pl1 DUCK
+70-259/1 rsf.input pl2 - 0 0,180
+120 rsf.give tu ammo.rifle 60 1
+260 rsf.call ah RPC_OpenGunnerView pl2
+261-289/1 rsf.input pl2 - 0 5,175
+290-329/1 rsf.input pl2 FIRE_PRIMARY 0 -5,185
+330-359/1 rsf.input pl2 - 0 -40,300
+360-379/1 rsf.input pl2 RELOAD 0 -5,180
+380-399/1 rsf.input pl2 FIRE_PRIMARY 0 -10,180
+400-419/1 rsf.input pl2 - 0 -10,180
+420 rsf.call ah RPC_CloseGunnerView pl2
+421-449/1 rsf.input pl2 FIRE_PRIMARY 0 -10,160
+450 rsf.give rk ammo.rocket.hv 2
+460 rsf.call ah RPC_OpenGunnerView pl2
+461-479/1 rsf.input pl2 - 0 -10,180
+480-481/1 rsf.input pl2 FIRE_SECONDARY 0 -10,180
+482-485/1 rsf.input pl2 - 0 -10,180
+486 rsf.give rk ammo.rocket.hv 1
+487-489/1 rsf.input pl2 FIRE_SECONDARY 0 -10,180
+490-599/1 rsf.input pl2 - 0 -10,180
+600 rsf.call pl2 EnsureDismounted
+640 rsf.call pl1 EnsureDismounted

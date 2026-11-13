@@ -6,7 +6,7 @@
 use bevy_ecs::prelude::*;
 
 use super::LootInventory;
-use super::panel::{self, Looting};
+use super::panel;
 use crate::base::flags::{self, OPEN};
 use crate::base::storage::{CONTAINER_LOCKED, LOCKED_MESSAGE};
 use crate::entity::saved::Disk;
@@ -81,11 +81,13 @@ pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool 
     {
         return true;
     }
-    if f.kind == IoKind::ContainerIo && !can_open(world, player, target) {
+    if f.kind == IoKind::ContainerIo
+        && (crate::plugins::hooks::can_loot_entity(world, player, target) || !can_open(world, player, target))
+    {
         return true;
     }
     panel::clear(world, player);
-    world.entity_mut(player).insert(Looting { source: Some(target), send_at: None });
+    panel::start_looting(world, player, target);
     panel::set_open(world, target, true);
     panel::send_update(world, player);
     panel::open_panel(world, player, &f.loot_panel_name);

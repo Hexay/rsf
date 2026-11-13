@@ -1,0 +1,15 @@
+# CH47 (docs/server/EVENTS.md § CH47): two `event_cargoheli` Chinooks. c1 patrols to an oil rig and
+# orbits (m2 has no CH47DropZone, so the brain never drops): `DropCrate` at f4832 drops its crate,
+# OutOfCrates turns it to egress, DelayedKill 302 s later kills its gunners. c2 gets
+# `SetLandingTarget` (oilrig landing zone) after its gunners spawned: it lands, dismounts them one by
+# one, ages out and egresses. `rsf.dumpev` dumps both, their riders and the crate; poses are PhysX
+# (the world check pins them from probe.jsonl's VehicleFixedUpdate records).
+# Capture: SYSTEM=ch47 OUT=out/events9/ch47a FRAMES=16700 VEC_OUT=out/events9/ch47a/vectors RSF_DET_RANDLOG=1 TAP_BIN=out/tap-bin/events9 SERVER_DIR=/srv/agents/work/rust-builds/26139947-events9 PORT=29460 tools/locked.sh vanilla sh tools/vectors-run.sh
+1 weather.ocean_scale 0
+32 eventschedule.triggerevent event_cargoheli
+33 rsf.tag c1 CH47HelicopterAIController
+40 eventschedule.triggerevent event_cargoheli
+41 rsf.tag c2 CH47HelicopterAIController
+136 rsf.call c2 SetLandingTarget 820.16473,45.13,-411.56937
+4832 rsf.call c1 DropCrate
+33-16688/16 rsf.dumpev

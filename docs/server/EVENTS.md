@@ -12,7 +12,7 @@ and the spawned body's `centerOfMass`).
   `EventScheduleDynamicTickrate`), `Trigger` at 0 → new hours, `Random.Range(0, n)` picks a
   `TriggeredEvent`, `RunEvent`.
 - Only `TriggeredEventPrefab` with a ported target (`events::PORTED`: the cargo plane, the patrol
-  helicopter (docs/server/HELI.md), the cargo ship; CH47 logs "not ported") runs: the target
+  helicopter (docs/server/HELI.md), the cargo ship, the CH47) runs: the target
   spawned at the origin (its `TriggeredEventSpawn` first: `events::triggered_event_spawn`), `Client_DoWorldNotification`
   to active, connected, awake players when `shouldBroadcastSpawn`. `EventScheduleWipeOffset`
   (F15, road Bradleys) is skipped (it runs only near a wipe). `server.events` off stops them all.
@@ -59,15 +59,35 @@ spawn chains, the hull's water line, layouts and crate prefabs.
   onto the hull and parented by its `TriggerParent`s: needs the ship's colliders), cranes and
   harbor containers, `HarborProximityManager`, `BuildingCheck`, the radiation volume.
 
-## Scope: CH47, Bradley
+## CH47
 
-- CH47 (`CH47HelicopterAIController` over `BaseHelicopter`): flight is Rigidbody forces and
-  torques (`AddForce`/`AddRelativeTorque`, hover force) through PhysX, so poses are not exactly
-  portable without dynamics. Exact: the `CH47AIBrain` states and decisions, the drop/landing
-  choices, the crate drop; one RNG site. Next after cargo, decision layer first.
-- Bradley (`BradleyAPC`, 2.3k lines): WheelCollider drive (PhysX vehicle), path from `BasePath` /
-  navmesh, 9 RNG sites (targeting, firing spread). Exact: path choice, targeting and fire
-  decisions; motion needs WheelCollider. Last.
+`events/ch47/`. Data = truth `ch47.json` (tools/truth `Ch47Dump.cs`: drop and landing zones of the
+world it ran on, dismount points, seat anchor chains, the dropped crate's body) + the prefab's raw
+fields (entities.json).
+- `TriggeredEventSpawn` offshore, `ServerInit` (`CheckSpawnScientists` 0.25 s → `SpawnScientists`:
+  four `scientistPrefab`s ahead + one behind, or `dismountablePrefab`s by the landing zone's
+  dropoff scale; each mounted on the nearest free seat, `GetIdealMountPoint`).
+- `brain.rs`/`states.rs`: `CH47AIBrain` each fixed step: Idle, Patrol (`CH47PathFinder`: an
+  unvisited monument, 30 m over a 20 m sphere's ground), Orbit (anger invokes), Egress (8 km off,
+  `DelayedKill` after 300 s), DropCrate, Land (dismount one per 0.5 s, age out).
+- `flight.rs`: `VehicleFixedUpdate` (default input, `MovementUpdate` forces, night flags,
+  `CalculateDesiredAltitude` with altitude protection's two sphere casts, `MaintainAIAltutide`).
+- The body is PhysX (forces/torques): live, `body.rs` integrates a lone body (not exact); the world
+  check and replays pin vanilla's pose/velocities per fixed step from probe.jsonl's
+  `VehicleFixedUpdate` records (`pins.rs`). Pin 2: `CalculateOverrideAltitude`'s return snaps to
+  vanilla's when within 1 cm: over the oil rig its sphere sweeps hit boxes/capsules, whose PhysX
+  sweeps are not bit-exact (docs/physics/PHYSICS.md; 163 snaps of 2–8 ulps in `ch47a`).
+- `DropCrate`: the hackable crate 5 m below at a random yaw, `SetWasDropped`, falling by
+  `events::fall` (its `hasLanded` when it lands). Off the map it lands on the `TerrainMargin`
+  planes (rsf-physics `world/margin.rs`).
+- NPC deaths dismount their seat (`EnsureDismounted`); `ValidBounds` kills NPCs outside the world.
+- World check `ch47_matches_vanilla` (`out/events9/ch47a`, data/scenarios/ch47.txt, capture line
+  there): 6081/6081 over 1041 dumps. Riders by local pose (1 cm), the crate's rest pose to 25 cm.
+
+## Scope: Bradley
+
+`BradleyAPC` (2.3k lines): WheelCollider drive (pinned like the CH47), road path (`RuntimePath`,
+A*), targeting and guns exact. Recon, method map and plan: research/bradley-recon.md.
 
 ## Checks
 

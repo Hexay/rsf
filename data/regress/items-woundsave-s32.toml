@@ -21,7 +21,7 @@ console = false
 "window.sav" = "f76bdc217c4217538a473ff0efd5e9594fc2b9856bc58bcb11a445398c26619e"
 
 [expect]
-max_differ = 45
+max_differ = 43
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -115,6 +115,8 @@ absent = [
     "rpc server_playnote missing rpc signalfromserverex @ xylophone.deployed: StaticInstrument.Server_PlayNote: FromMounted",
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: -",
     "ConsoleCommand extra destroy lock.code @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc beginrotate missing update @ wheelswitch_wheel_only: -",
+    "rpc cancelrotate missing update @ wheelswitch_wheel_only: -",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.key @ -: -",
@@ -135,8 +137,6 @@ causes = [
     "ConsoleCommand missing spawn mortarpattern @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "rpc beginrotate missing update @ wheelswitch_wheel_only: -",
-    "rpc cancelrotate missing update @ wheelswitch_wheel_only: -",
     "rpc doplace extra position generic_world @ building_planner.entity: -",
     "rpc doplace missing destroy easter_basket.entity @ building_planner.entity: -",
     "rpc droprpc missing destroy generic_deploy @ community: -",

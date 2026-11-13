@@ -13,13 +13,14 @@ sealed class TypeEmit
     public readonly List<TypeUnit> Top = [];
     public readonly List<TypeUnit> All = [];
 
-    public TypeEmit(TypeSelection sel, ImplIndex impl)
+    public TypeEmit(TypeSelection sel, ImplIndex impl, Bodies bodies)
     {
         this.sel = sel;
         tn = new TypeNames(k => sel.Emit.Contains(k) || sel.Ext.Has(k));
         sig = new Signatures(tn, sel);
-        methods = new MemberEmit(sig, impl);
-        data = new DataEmit(sig, tn, sel, impl);
+        var purity = new Purity(sel, impl);
+        methods = new MemberEmit(sig, impl, sel, bodies, purity);
+        data = new DataEmit(sig, tn, sel, impl, bodies, purity);
     }
 
     public void Build()

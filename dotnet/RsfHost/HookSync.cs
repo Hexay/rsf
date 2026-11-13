@@ -20,6 +20,9 @@ static class HookSync
         last = new bool[hooks.Length];
     }
 
+    /// The hook at a Rust `Hook` index (boot passes them in bit order).
+    public static string? Name(uint index) => index < names.Length ? names[index] : null;
+
     public static void Refresh()
     {
         var manager = Interface.Oxide?.RootPluginManager;

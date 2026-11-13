@@ -1,0 +1,47 @@
+# CH47 (data/scenarios/ch47.txt; docs/server/EVENTS.md § CH47): the body's pose and velocities each
+# fixed step (the world check pins them: flight is PhysX), the brain's think order, the decisions'
+# inputs and results. Capture line in the scenario file.
+
+[[probe]]
+fn = "CH47HelicopterAIController.VehicleFixedUpdate"
+args = []
+watch = ["this.transform.position", "this.transform.rotation", "this.rigidBody.linearVelocity", "this.rigidBody.angularVelocity"]
+
+[[probe]]
+fn = "CH47AIBrain.FixedUpdate"
+args = []
+watch = ["this.baseEntity"]
+
+[[probe]]
+fn = "CH47HelicopterAIController.TryDismountOne"
+ret = true
+
+[[probe]]
+fn = "CH47HelicopterAIController.SpawnScientist"
+
+[[probe]]
+fn = "BaseVehicle.AttemptMount"
+watch = ["player.eyes.position"]
+
+# the body's constants (ServerInit has set centerOfMass by then)
+[[probe]]
+fn = "CH47HelicopterAIController.SpawnScientists"
+watch = ["this.rigidBody.mass", "this.rigidBody.drag", "this.rigidBody.angularDrag", "this.rigidBody.centerOfMass",
+  "this.rigidBody.inertiaTensor", "this.rigidBody.inertiaTensorRotation", "this.rigidBody.maxAngularVelocity",
+  "this.rigidBody.maxDepenetrationVelocity", "this.rigidBody.useGravity", "this.rigidBody.interpolation"]
+
+[[probe]]
+fn = "CH47PathFinder.GetRandomPatrolPoint"
+ret = true
+
+[[probe]]
+fn = "CH47HelicopterAIController.CalculateOverrideAltitude"
+watch = ["this._moveTarget", "this.hoverHeight", "this.altitudeProtection"]
+ret = true
+
+[[probe]]
+fn = "CH47HelicopterAIController.DropCrate"
+watch = ["this.transform.position"]
+
+[[probe]]
+fn = "CH47HelicopterAIController.DelayedKill"

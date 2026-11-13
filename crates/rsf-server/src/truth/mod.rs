@@ -39,6 +39,7 @@ pub mod spawns;
 pub mod terrain;
 pub mod usernames;
 pub mod vehicle;
+pub mod attack_heli;
 pub mod vehicle_engine;
 pub mod vehicle_parts;
 pub mod weapon;

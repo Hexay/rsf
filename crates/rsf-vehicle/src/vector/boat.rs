@@ -39,9 +39,13 @@ pub fn stationary(v: &Vector, ent: u64) -> Option<bool> {
     Some(sqr < 0.5 && !any_mounted(v, ent)?)
 }
 
-/// `AnyMounted()`: a seat (`mountPoints.*.mountable`) with a `_mounted` player.
+/// `AnyMounted()`: a seat (`mountPoints.*.mountable`) with a `_mounted` player; a mountable
+/// without mount points (a DPV) is its own seat.
 pub fn any_mounted(v: &Vector, ent: u64) -> Option<bool> {
-    let seats = node(v, ent)?.v.get("mountPoints.*.mountable")?.as_array()?;
+    let n = node(v, ent)?;
+    let Some(seats) = n.v.get("mountPoints.*.mountable").and_then(Value::as_array) else {
+        return Some(n.v.get("_mounted")?.as_u64().is_some_and(|p| p != 0));
+    };
     Some(seats.iter().filter_map(Value::as_u64).filter_map(|s| node(v, s)).any(|s| s.v.get("_mounted").and_then(Value::as_u64).is_some_and(|p| p != 0)))
 }
 

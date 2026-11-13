@@ -17,7 +17,7 @@ if [ "$1" = "--one" ]; then
   end=; [ -f $dir/$s/window.end.sav ] && end=$dir/$s/window.end.sav
   timeout -k 10 "${REPLAY_TIMEOUT:-900}" $bin $dir/$s/tap.jsonl --fast --session all --from-mark start-$n --to-mark end-$n \
     --save $dir/$s/window.sav ${end:+--save-end $end} --server "$mods" ${map:+--map $map} \
-    --colliders ${COLLIDERS:-out/physics/26139947/colliders4.bin} ${probes:+--probes $probes} \
+    --colliders ${COLLIDERS:-out/physics/26139947/colliders5.bin} ${probes:+--probes $probes} \
     --out $dir/$s/$out ${CONSOLE:+--console} \
     >$dir/$s/$out.log 2>&1
   t=$(python3 -I -c 'import json,sys; t=json.load(open(sys.argv[1]))["totals"]; print(" ".join(f"{k}: {t[k]}" for k in ("actions","differ","kicked")))' \
