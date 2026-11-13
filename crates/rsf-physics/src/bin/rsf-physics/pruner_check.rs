@@ -18,7 +18,7 @@ fn hit(seed: u32, node: u32, dist: f32) -> Option<f32> {
     x = (x ^ (x >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
     x = (x ^ (x >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
     let h = x ^ (x >> 31);
-    (h % 3 == 0).then(|| dist * (((h >> 8) % 1000) as f32 / 1000.0))
+    h.is_multiple_of(3).then(|| dist * (((h >> 8) % 1000) as f32 / 1000.0))
 }
 
 struct Case {
@@ -36,8 +36,8 @@ fn case(r: &mut Rng, k: u32) -> Case {
         1 => unit(v3(r.range(-1.0, 1.0), r.range(-0.1, 0.1), r.range(-1.0, 1.0))),
         _ => unit(r.vec(-1.0, 1.0)),
     };
-    let radius = if k % 3 == 0 { 0.0 } else { r.range(0.05, 10.0) };
-    let dist = if k % 17 == 0 { f32::MAX } else { r.range(1.0, 600.0) };
+    let radius = if k.is_multiple_of(3) { 0.0 } else { r.range(0.05, 10.0) };
+    let dist = if k.is_multiple_of(17) { f32::MAX } else { r.range(1.0, 600.0) };
     Case { origin, dir, radius, dist, seed: k }
 }
 

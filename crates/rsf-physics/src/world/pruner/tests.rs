@@ -12,7 +12,7 @@ fn tree() -> StaticTree {
         hex([-10.0, -10.0, -10.0, 10.0, 0.0, 10.0]),
         hex([-1.0, 5.0, -1.0, 1.0, 7.0, 1.0]),
     );
-    StaticTree::parse(&dump, &[]).unwrap().0
+    StaticTree::parse(&dump, &[]).unwrap_or_else(|e| panic!("{e}")).0
 }
 
 fn order(t: &StaticTree, dir: [f32; 3]) -> Vec<u32> {

@@ -39,7 +39,7 @@ impl Query {
             lanes(|i| self.d[i] * dist + self.c[i])
         } else {
             lanes(|i| match self.d[i] {
-                x if x == 0.0 => self.c[i],
+                0.0 => self.c[i],
                 x if x >= 0.0 => f32::MAX,
                 _ => -f32::MAX,
             })
