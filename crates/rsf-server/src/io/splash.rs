@@ -51,7 +51,7 @@ pub fn candidates(world: &World, eyes: [f32; 3], up: [f32; 3]) -> Vec<Splashable
     let (x0, x1) = (cell(mid.x as f64 + half - radius as f64), cell(mid.x as f64 + half + radius as f64));
     let (z0, z1) = (cell(mid.z as f64 + half - radius as f64), cell(mid.z as f64 + half + radius as f64));
     let Some(farm) = world.get_resource::<crate::farming::Farming>() else { return Vec::new() };
-    let mut q = world.try_query::<(Entity, &Networkable)>().expect("Networkable registered");
+    let Some(mut q) = world.try_query::<(Entity, &Networkable)>() else { return Vec::new() };
     let mut found: Vec<(i32, i32, u64, Entity)> = q
         .iter(world)
         .filter(|(_, n)| farm.0.planters.contains_key(&n.id.0))

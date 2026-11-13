@@ -47,8 +47,7 @@ impl rsf_deploy::env::Env for CamEnv<'_> {
 /// port: RemoteControlEntity.FindByID — over the installed cameras.
 #[crate::probe::hit]
 fn find_by_id(world: &World, id: &str) -> bool {
-    let mut q = world.try_query::<&Camera>().expect("Camera registered");
-    q.iter(world).any(|c| c.installed && c.identifier == id)
+    world.try_query::<&Camera>().is_some_and(|mut q| q.iter(world).any(|c| c.installed && c.identifier == id))
 }
 
 fn field<'a>(world: &'a World, e: Entity, name: &str) -> Option<&'a serde_json::Value> {
