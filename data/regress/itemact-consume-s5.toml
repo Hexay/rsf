@@ -23,7 +23,7 @@ console = false
 "window.sav" = "2beb92321071e7130c1252e48d0c39f49c58e2bb0c5d13751872dfe7a6ae0cf3"
 
 [expect]
-max_differ = 51
+max_differ = 49
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 631
@@ -78,6 +78,8 @@ absent = [
     "rpc rpc_pickupstart missing rpc client_showformattederrortoast @ beartrap: -",
     "rpc rpc_pickupstart missing rpc client_showformattederrortoast @ beartrap: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile missing update @ calfmale: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc beginrotate missing update @ wheelswitch_wheel_only: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_requestdata missing update @ wheelswitch_wheel_only: SERVER_ReloadStart: attribute guard",
 ]
 causes = [
     "ConsoleCommand extra destroy lock.code @ -: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
@@ -99,7 +101,6 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Not throwable (torch.entity)",
     "ConsoleCommand missing spawn item_drop @ -: -",
-    "rpc beginrotate missing update @ wheelswitch_wheel_only: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc blast missing effect small-boat-push-land @ confetticannon.deployed: ConfettiCannon.Blast: IsVisible(#.#)",
     "rpc dodrop extra rpc updateditemcontainer @ cassetterecorder.weapon: bite # → #: target not spawned",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ slotmachinestorage: -",
@@ -122,7 +123,6 @@ causes = [
     "rpc rpc_wantspush missing effect small-boat-push-land @ ptboat: -",
     "rpc rpc_wantspush missing rpc signalfromserverex @ catapult.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_reloadstart missing destroy @ ballistagun.entity: SERVER_ReloadStart: attribute guard",
-    "rpc server_requestdata missing update @ wheelswitch_wheel_only: SERVER_ReloadStart: attribute guard",
     "rpc server_requestopenpanel extra spawn pistol_revolver.entity @ rfbroadcaster: -",
     "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
     "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: -",
