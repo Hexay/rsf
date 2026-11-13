@@ -28,6 +28,17 @@ docs/server/PERSISTENCE.md § Disk form (spoil).
    `data/scenarios/io-powergrid3.txt` (vanilla `out/vectors/io-powergrid3`): red at stage 0, red
    and green at stage 4 — flags, sync vars, decayEntity equal (the old binary had none).
 
+## Gate (09aec3c4): FAIL, not investigated (out of budget)
+
+`tools/fixgate.sh` → `out/gate/rf-io6-20261113-204926`: build, porttags, tests, clippy ok;
+regress 156 pass, 10 fail, each `state≠` +1 (ai8-herd, combat4-climate-s38, deaths-npchits-s14,
+deaths2-npchits-s9, deaths4-corpseorder-s8, inv3-lifestory-s14, metab2-posy-s24,
+mount-staletick, vines-descend-s11, wtimers-compost-s34). Suspects, in order: the fresh
+DecayEntity template's `decayEntity {}` (every spawned crate's end-save record changes) — check
+whether vanilla's window end save carries it for those prefabs; then food spoiling in windows
+without recorded spoil jobs (`dataFloat` in end saves); then the pager entity's extra uid.
+Next step: `replay regress` one entry with `--show` on its new state≠ path before anything else.
+
 ## Open (next)
 
 - Gotcha: `+rsf.persist <f>` loads `<f>` when it exists — delete it before each world-check run.
