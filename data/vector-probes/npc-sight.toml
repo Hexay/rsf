@@ -65,3 +65,10 @@ fn = "BasePathFinder.GetBestRoamPoint"
 ret = true
 clock = true
 cap = 3000
+
+[[probe]]
+fn = "BaseAIBrain.EventTriggeredStateChange"
+args = ["newStateContainerID", "sourceEventID"]
+clock = true
+state = ["currentStateContainerID"]
+cap = 5000
