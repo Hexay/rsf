@@ -87,14 +87,7 @@ static unsafe class PlayerSync
         foreach (var i in items)
         {
             if (i.Container is < 0 or > 2 || containers[i.Container] is not { } c) continue;
-            var item = ItemManager.CreateByItemID(i.ItemId, i.Amount, i.Skin);
-            if (item == null) continue;
-            item.uid = new ItemId(i.Uid);
-            item.position = i.Slot;
-            item.parent = c;
-            item.heldEntity.uid = new NetworkableId(i.Held);
-            if (i.MaxCondition > 0) (item._condition, item._maxCondition) = (i.Condition, i.MaxCondition);
-            (c.itemList ??= new List<Item>()).Add(item);
+            if (ContainerSync.Make(i, c) is { } item) (c.itemList ??= new List<Item>()).Add(item);
         }
     }
 }

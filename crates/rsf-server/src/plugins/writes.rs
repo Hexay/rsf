@@ -2,11 +2,13 @@
 //! (`effects::apply`). Each goes through the server's own port of the vanilla setter.
 
 use bevy_ecs::prelude::*;
-use rsf_plugins::{EntityWrite, ItemGive, WRITE_FLAGS, WRITE_HEALTH, WRITE_METABOLISM, WRITE_POSITION};
+use rsf_plugins::{ContainerSet, EntityWrite, ItemGive, WRITE_FLAGS, WRITE_HEALTH, WRITE_METABOLISM, WRITE_POSITION};
 
 use crate::entity::player::Player;
 use crate::entity::{NetId, NetIndex, NetworkDirty, PositionDirty, Transform};
 use crate::gather::give::GiveReason;
+use crate::item::ItemContainer;
+use crate::loot::LootInventory;
 use crate::math::Vec3;
 
 pub(super) fn entity(world: &mut World, w: EntityWrite) {
@@ -53,6 +55,33 @@ pub(super) fn entity(world: &mut World, w: EntityWrite) {
         }
         _ => {}
     }
+}
+
+/// A plugin's edit of a storage container (`ContainerSet`).
+pub(super) fn container(world: &mut World, set: ContainerSet) {
+    let Some(e) = world.get_resource::<NetIndex>().and_then(|i| i.0.get(&NetId(set.net_id)).copied()) else { return };
+    let Some(LootInventory(mut c)) = world.entity_mut(e).take::<LootInventory>() else { return };
+    apply_set(world, &mut c, &set);
+    world.entity_mut(e).insert((LootInventory(c), NetworkDirty));
+}
+
+/// Items the plugin kept (same uid and item) are updated in place, the rest removed
+/// (`Item.Remove`), its new ones created with server uids.
+pub(super) fn apply_set(world: &mut World, c: &mut ItemContainer, set: &ContainerSet) {
+    let mut old = std::mem::take(&mut c.items);
+    for info in &set.items {
+        let kept = old.iter().position(|i| i.uid == info.uid && i.itemid == info.item_id).map(|at| old.remove(at));
+        let Some(mut item) = kept.or_else(|| crate::item_create::create(world, info.item_id, info.amount)) else { continue };
+        (item.amount, item.skin, item.position) = (info.amount, info.skin, info.slot);
+        if info.max_condition > 0.0 && item.condition.is_some() {
+            item.condition = Some((info.condition, info.max_condition));
+        }
+        c.items.push(item);
+    }
+    for item in &old {
+        crate::building::pay::remove_item(world, item);
+    }
+    (c.capacity, c.dirty) = (set.capacity, true);
 }
 
 /// port: BasePlayer.GiveItem of the plugin's item (split into max stacks, as `give_split`).

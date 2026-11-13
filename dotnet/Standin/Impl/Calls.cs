@@ -43,6 +43,25 @@ public partial class BasePlayer
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void EnsureDismounted() => Bridge.Original(Sites.EnsureDismounted, this, new object[0]);
+
+    // The HitInfo is not passed on: the server's death has no initiator then (lastAttacker's).
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public override void Die(HitInfo info = null) => Bridge.Original(Sites.Die, this, new object[] { info });
+}
+
+public partial class BaseMountable
+{
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void DismountPlayer(BasePlayer player, bool lite = false) => Bridge.Original(Sites.DismountPlayer, this, new object[] { player, lite });
+}
+
+public partial class BaseOven
+{
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public virtual void StartCooking() => Bridge.Original(Sites.StartCooking, this, new object[0]);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public virtual void StopCooking() => Bridge.Original(Sites.StopCooking, this, new object[0]);
 }
 
 public partial class PlayerLoot

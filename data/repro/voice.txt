@@ -1,0 +1,15 @@
+# botfarm repro script (docs/net/REPRO.md), `up --bots 2`: VoiceData relay (BasePlayer.OnReceivedVoice):
+# both bots speak together, at the cap (8096) and past it, then bot 1 at 60 m and at 140 m from bot 0.
+teleport -260 440
+wait 1500
+voice 0
+voice 100
+voice 8096
+voice 8097
+only 1 teleport -200 440
+wait 1500
+voice 50
+only 1 teleport -120 440
+wait 1500
+voice 60
+wait 1000

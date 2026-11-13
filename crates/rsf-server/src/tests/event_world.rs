@@ -131,21 +131,8 @@ fn compare(i: usize, want: &BTreeMap<String, Vec<String>>, got: &BTreeMap<String
     if fireballs(want) != fireballs(got) {
         println!("   dump {i}: fireballs {} / ours {}", fireballs(want), fireballs(got));
     }
-    // a ship rider's line has `local` after its flags (a CH47 rider's `ch47`)
-    let ship_npc = |l: &str, v: &Vec<String>| l.starts_with("ScientistNPC") && v.get(8).is_some_and(|t| t == "local");
-    let npcs = |m: &BTreeMap<String, Vec<String>>| m.iter().filter(|(l, v)| ship_npc(l, v)).count();
-    if npcs(want) != npcs(got) {
-        println!("   dump {i}: ship NPCs {} / ours {} (not ported)", npcs(want), npcs(got));
-    }
-    let skip = |l: &str| l.starts_with("FireBall") || want.get(l).or(got.get(l)).is_some_and(|v| ship_npc(l, v));
-    // the ship's `children=` counts its NPCs too: theirs taken off until they are ported
-    let unported = npcs(want) - npcs(got).min(npcs(want));
-    let ship_children = |v: &Vec<String>| {
-        v.iter().map(|t| t.strip_prefix("children=").and_then(|n| n.parse::<usize>().ok()).map_or(t.clone(), |n| format!("children={}", n - unported.min(n)))).collect::<Vec<_>>()
-    };
+    let skip = |l: &str| l.starts_with("FireBall");
     for (label, v) in want.iter().filter(|(l, _)| !skip(l)) {
-        let adjusted = label.starts_with("CargoShip").then(|| ship_children(v));
-        let v = adjusted.as_ref().unwrap_or(v);
         let g = got.get(label);
         let ok = match g {
             None => false,
@@ -166,6 +153,10 @@ fn compare(i: usize, want: &BTreeMap<String, Vec<String>>, got: &BTreeMap<String
             // float noise per dump in vanilla too: the pose by tolerance, the rest exact
             Some(g) if label.starts_with("HackableLockedCrate") => v[7..] == g[7..] && pose_cm(v, g) < 25.0 && rot_close(v, g),
             Some(g) if v.get(8).is_some_and(|t| t == "ch47") => v[7..] == g[7..] && pose_cm(v, g) < 1.0 && rot_close(v, g),
+            // a ship NPC's deck hit is ulps off on some of the hull's shapes (EVENTS.md § Cargo ship)
+            Some(g) if label.starts_with("ScientistNPC") && v.get(8).is_some_and(|t| t == "local") => {
+                v[7..] == g[7..] && pose_cm(v, g) < 1.0 && rot_close(v, g)
+            }
             Some(g) => v == g,
         };
         total += 1;
@@ -252,7 +243,9 @@ pub(super) fn run_scenario_cfg(log: &str, dir: &std::path::Path, cfg: impl FnOnc
     // the m2 map's heights and seed, not the harness's synthetic world (spawns stand on them, decor scales seed from it)
     let map = crate::world::map::load(std::path::Path::new(&format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map")), None).unwrap();
     let auth = Box::new(crate::conn::auth::DevAuth::default());
-    let mut h = Harness::on_map(|c| { c.truth = truth_dir.into(); c.combat = Some(combat.into()); c.determ.lockstep = STEP.as_secs_f64(); cfg(c) }, content(), auth, map);
+    // building data: deployables' GroundWatch (the strafe box dies when the bot under it does)
+    let building = format!("{OUT}/../{}", crate::config::DEFAULT_BUILDING);
+    let mut h = Harness::on_map(|c| { c.truth = truth_dir.into(); c.combat = Some(combat.into()); c.building = Some(building.into()); c.determ.lockstep = STEP.as_secs_f64(); cfg(c) }, content(), auth, map);
     let w = h.sim.world_mut();
     // vanilla's DetClock realtime runs 3600 s ahead of the frame clock
     w.insert_resource(crate::sim::RealTimeSkew(3600.0));

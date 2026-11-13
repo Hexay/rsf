@@ -28,7 +28,7 @@ fn patrolheli_guns_matches_vanilla() {
 #[test]
 #[ignore = "needs out/truth/26139947 (+ heli.json), the m2 map + colliders and a vanilla patrolheli-strafe run"]
 fn patrolheli_strafe_matches_vanilla() {
-    check("RSF_HELI_STRAFE", "heli/strafe2/server.log");
+    check("RSF_HELI_STRAFE", "heli/strafe3/server.log");
 }
 
 #[test]

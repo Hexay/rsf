@@ -4,6 +4,7 @@
 
 pub mod action_hooks;
 pub mod player_hooks;
+pub mod spawn_hooks;
 pub mod team_hooks;
 mod calls;
 mod effects;

@@ -1,4 +1,4 @@
-# gatherfarm handover (2026-11-13, sixth pass: fix-gatherfarm4)
+# gatherfarm handover (2026-11-13, seventh pass: fix-gatherfarm5)
 
 Branch `fix-gatherfarm4` (worktree /srv/agents/work/rf-gatherfarm2, off fix-gatherfarm3 f59d379c +
 origin/master b48082af). Earlier passes: survey charges (fix-gatherfarm3), deployed quarries
@@ -12,7 +12,7 @@ GATHER.md, FARMING.md.
 | Join-tick / `rpc updatemodifiers(own)` allow | reverted (Open 1): allow kept, admission as master | v1–v4 in git history (b9a2ce46, f2afd74f, dec2415f). |
 | Quarry repro tooling | `clear`, `beside`, `spawn … x z`, socket stand-off 9.5 m | `crates/rsf-client/src/bot/script_ent.rs`, REPRO.md § Scripts, `data/repro/quarry.txt`. |
 | Deployed ownership, eulerAngles | `BaseCombatEntity.OnDeployed` ItemOwnership share; `to_euler` MakePositive | `entity::held_owner::take_deployed_ownership`, `spawn::quat`; seen in the quarry repro's end state. |
-| AntiHackPadding overrides | tried, NOT kept (see Open 5) | a2f6b036 (`entity::bounds`). |
+| AntiHackPadding | seat padding, then the per-type overrides (Open 5) | `entity::bounds::antihack_padding`; fix-gatherfarm5. |
 
 ## Diagnosis: the 0.09 s "clock offset" was not a clock offset
 
@@ -100,12 +100,34 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
 5. **AntiHackPadding** (gathering research #14): ours lacks vanilla's overrides (SurveyCrater
    and BaseNPC2 2, PlayerCorpse 0.9, NaturalBeehive and DoorCloser 1, ServerGib 3, Shield 0.75
    or 3 for a bot's, Chandelier length + 0.25) and a mounted player's = its seat's
-   (BasePlayer.cs:16812). a2f6b036 ported all but Chandelier and the bot Shield. The gate then
-   failed decay-vehicles-s20 (differ 36→39) and sja2-flamepin-s10: `decal_bullet_flesh_entry`
-   effects missing, "AntiHack tick rejected (too_far)" causes back. Reverting just
-   `entity::bounds` makes both pass, so the culprit is the mounted-seat padding or a new
-   override on a projectile target. Next: split the two parts, then replay with
-   `rsf_server::validate`.
+   (BasePlayer.cs:16812). Split: the seat padding landed alone (93d21eb8). The per-type
+   overrides are vanilla-correct (livestock chicken melee hits now pass as in vanilla) but
+   expose ordered `LookupEffect` draw misalignment (`Random.Range` per particle/decal, consumed
+   in call order from the pins' draws) behind pre-existing divergences:
+   - decay-vehicles-s20: melee gathers on a `player_corpse` (0.9) at +56.944/+85.049 now pass
+     (were MeleeHack 0.1007/0.1159 m > 0.1) and draw at vanilla's times (+56.944's state is
+     vanilla's call 2 exactly). Ours' extra car `PlayerHurtFrontTrigger` hit at #124 (+68.812)
+     was already drawing on master, hidden because the gather draw was missing. Now it shifts
+     every later call by one, so flesh decals flip entry↔exit.
+   - sja2-flamepin-s10: the corpse hit at +57.903 (was 0.287 m > 0.1) lands on vanilla's draw
+     time (11/11 calls). The pairs from +80.8 are still off vanilla's times (minigun/wolf hits
+     at #98–#101).
+   (`replay randdiff <entry>/rand.jsonl <last-dir>` for both runs.) The bullet flesh effects did
+   not vanish: the shifted draws gave them other names. Both entries are accepted with this
+   evidence; the full set otherwise passes, about 35 entries better (ai8-hunt differ 16→9,
+   ai9-bears 34→28). Left: Chandelier (length + 0.25) and a bot's Shield (3).
+6. **Farm draws under a lockstep census (not done).** `farming::with_farm` lends one stream,
+   SITE "GrowableEntity", for the whole batch (`rand::take`/`put`). Under `+rsf.detfill`,
+   `shared::seek` looks that key up on every call. No census key has that form (they are
+   `Type.Method`, e.g. `GrowableGenes.GenerateRandom`), so by reading the code each farm call
+   with a Shared stream adds one `Shared::unmatched` entry. This is not measured yet:
+   out/det/farming2-vanilla has no `det-rand.jsonl`. Next: rerun the farming scenario on vanilla
+   with `RSF_DET_RANDLOG=1` (`tools/determinism-run.sh`, `RSF_SCENARIO=data/scenarios/farming.txt`),
+   then run ours with `+rsf.detfill` and count `fill: no GrowableEntity` (debug target
+   `lockstep`). If they show up, rsf-farm's `Env` needs per-call draw keys (vanilla's
+   GrowableEntity/GrowableGenes methods) in place of the lent stream. The nested
+   `X+Y.RunJob` strings in rsf-farm/rsf-deploy are vector `fn` keys, not draw sites: do not
+   rename them.
 4. Unchanged: softcore `gather_rate` untested; sprinklers wait on the fluid IO network; dq1's
    same-frame invoke-vs-scenario tick.
 

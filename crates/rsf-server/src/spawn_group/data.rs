@@ -28,6 +28,8 @@ pub struct Point {
     /// RadialSpawnPoint's enabled x/y/z rotation ranges.
     pub rot_ranges: [Option<(f32, f32)>; 3],
     pub y_offset: Option<(f32, f32)>,
+    /// An anchored group's pose chain under the anchor (root's child first; see `anchored`).
+    pub chain: Vec<crate::math::unity::transform::Local>,
 }
 
 #[derive(Debug, Clone)]
@@ -167,10 +169,11 @@ fn point(v: &Value) -> Point {
         radius: f(v, "radius"),
         rot_ranges: [range("x"), range("y"), range("z")],
         y_offset: b(v, "randomYAxisOffsetEnabled").then(|| (f(v, "yAxisOffsetMin"), f(v, "yAxisOffsetMax"))),
+        chain: Vec::new(),
     }
 }
 
-fn group(v: &Value, pool: &StringPool) -> Group {
+pub(crate) fn group(v: &Value, pool: &StringPool) -> Group {
     let prefabs = arr(v, "prefabs").map(|e| (e.get("prefab").and_then(Value::as_str).map(|p| pool.get(p)), i(e, "weight"))).collect();
     Group {
         type_name: v.get("$type").and_then(Value::as_str).unwrap_or("SpawnGroup").to_owned(),

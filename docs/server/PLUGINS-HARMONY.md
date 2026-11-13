@@ -58,10 +58,17 @@ hands its arguments to `Bridge.Original`, the call is queued (`Effects::calls`) 
 
 | site | ours | notes |
 |---|---|---|
-| BaseEntity.SetParent(BaseEntity,uint,bool,bool) (+ the string-bone and bone-less overloads) | `children::parenting::set_parent`; a player: `parent::set_parent` | The proxy's `Transform` is parented at once (`Standin/Impl/Transform.cs`). An unspawned proxy's parent is applied at its `Spawn`: spawned at the world pose, then parented. A bone is the parent's own transform. |
+| BaseEntity.SetParent(BaseEntity,uint,bool,bool) (+ the string-bone and bone-less overloads) | `children::parenting::set_parent`; a player: `parent::set_parent` | The proxy's `Transform` is parented at once (`Standin/Impl/Transform.cs`). An unspawned proxy's parent is applied at its `Spawn`: spawned at the world pose, then parented. A bone is the parent model's rest pose from truth `bones.json` (`truth::bones`: Model.FindBone, ReparentToTargetBone; a model-less parent such as a player is its root); the local pose sent is the bone's, the proxy's stays root-relative. The server does not move a bone child with its parent (`entity::bounds::level`). |
 | BaseCombatEntity.Hurt(float,DamageType,BaseEntity,bool) (+ `Hurt(float)`) | `combat::hurt_call::hurt_amount` | The type's `Hurt(HitInfo)`; the patrol heli and Bradley through their OnAttacked. `Hurt(HitInfo)` itself still throws. |
 | BasePlayer.EndLooting(), PlayerLoot.Clear() | `loot::panel::clear` | |
 | BasePlayer.EnsureDismounted() | `vehicle::mount::ensure_dismounted` | |
+| BasePlayer.Die(HitInfo) | `combat::wounded::die` | The HitInfo is dropped: the initiator is `lastAttacker`. |
+| BaseMountable.DismountPlayer(BasePlayer,bool) | `vehicle::dismount::dismount_player` | Only when that player is mounted there; `lite` is not ported (always the full dismount). |
+| BaseOven.StartCooking(), StopCooking() | `base::oven::start_cooking` / `stop_cooking` | |
+
+`GameObject`/`Component.SendMessage`, `BroadcastMessage`, `SendMessageUpwards`
+(`Standin/Impl/SendMessage.cs`) call the method on each live MonoBehaviour of the proxy's object
+(no children: proxies have none).
 
 `HeldEntity.GetItem` finds the owner's item whose `heldEntity` is this one (`ItemInfo.held`; a
 held entity's proxy parent is its `Held.owner`);

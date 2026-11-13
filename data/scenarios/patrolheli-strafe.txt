@@ -2,7 +2,8 @@
 # targets but don't fire), then a large box spawned around the bot's eyes hides it from the heli's
 # traces (Deployed blocks PlayerVisible, not CanSeeForStrafe): 6 s unseen while a gun holds it, the
 # target list drops it and the heli strafes the spot.
-# Capture: SYSTEM=patrolheli-strafe OUT=out/heli/strafe1 FRAMES=3300 VEC_OUT=out/heli/strafe1/vectors RSF_DET_RANDLOG=1 TAP_BIN=out/tap-bin/heli5 tools/locked.sh vanilla sh tools/vectors-run.sh
+# Per-frame dumps over the rockets that destroy the box (f673–f705).
+# Capture: SYSTEM=patrolheli-strafe OUT=out/heli/strafe3 FRAMES=3300 VEC_OUT=out/heli/strafe3/vectors RSF_DET_RANDLOG=1 TAP_BIN=out/tap-bin/heli5 tools/locked.sh vanilla sh tools/vectors-run.sh
 1 ai.think false
 1 weather.ocean_scale 0
 1 heli.guns 0
@@ -13,3 +14,4 @@
 48 rsf.call h1 SetInitialDestination 100,5,60 0
 160 rsf.spawn cover "assets/prefabs/deployable/large wood storage/box.wooden.large.prefab" 130 60 0 1.1
 33-3200/16 rsf.dumpev
+674-704/1 rsf.dumpev

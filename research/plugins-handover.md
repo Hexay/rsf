@@ -1,54 +1,61 @@
-# Oxide plugin host: handover (2026-11-13, fix-plugins10)
+# Oxide plugin host: handover (2026-11-13, fix-plugins13)
 
-Branch `fix-plugins10`, worktree `/srv/agents/work/rf-plugins5`. ABI is **10** (`HostApi.physics`,
-`nav_sample`, `spawn`): after the merge the shared `out/plugins/26139947` needs
-`task plugins:build`. Branch-local host: `out/plugins10/host` (STANDIN=out/plugins10/standin).
-How it works: `docs/server/PLUGINS.md`; hook sites: `docs/server/PLUGINS-HOOKS.md`.
+Branch `fix-plugins13` (from fix-plugins12 + master), worktree `/srv/agents/work/rf-plugins5`.
+ABI stays **12** (no `HostAbi`/`HookAbi` layout change; `HookOut` gained Rust-side `position`,
+`ints`, `id` read back from the same struct). Stand-in changed (`Standin/Impl/Calls.cs`,
+`Routed.cs`, new `SendMessage.cs`) and RsfHost changed (`PlayerHooks.cs`, `Routing.cs`,
+`EntityHooks.cs`): the shared `out/plugins/26139947` needs `task plugins:build` after the merge.
+Branch-local host: `out/plugins13/host` (STANDIN=out/plugins13/standin); tests: `out/plugins13/t.sh`.
+No truth to install.
 
-## State
+## Done on fix-plugins13
 
-- Top-200 load (`out/plugins10/load200`, ABI 10): 156/200 load, ok 149, degraded 7 (fix-plugins9:
-  155 / ok 146). Degraded = first-run config notices, missing dependencies, BuildingSkins (needs
-  ImageLibrary, which doesn't compile on 26139947). The 10 failures are missing dependencies,
-  the Discord extension, or an API key; the 34 compile failures are plugins for other builds.
-- One plugin: `RSF_PLUGIN_LOAD_KEEP=1 target/debug/plugin-load --one <file.cs> --host <dir>`;
-  the kept root's `logs/` has stack traces and `Puts` output (delete it afterwards).
-- Wider corpus: `task modscan PLUGINS=out/modscan/src/oxide-top500 MODSCANOUT=out/plugins10/modscan500`
-  (top 500 + the 66 HarmonyMods sample in one usage.json). Ranking stand-in members that still
-  throw = usage.json `Uses` × the stand-in's `members.tsv` rows whose every overload is `throw`.
+- Plugin calls BasePlayer.Die, BaseMountable.DismountPlayer (only the mounted player; `lite` runs
+  the full dismount), BaseOven.StartCooking/StopCooking (`plugins/calls.rs`); Component/GameObject
+  SendMessage/BroadcastMessage/SendMessageUpwards (`Standin/Impl/SendMessage.cs`).
+- Hooks (`plugins/spawn_hooks.rs`, placements from `out/modscan/ref/Rust.opj`): OnItemDeployed
+  (DoDeploy_Slot), OnGrowableGather (PickFruit past CanPick), OnPlayerRespawn (BasePlayer.Respawn:
+  SpawnPoint; SleepingBag.SpawnPlayer: a returned bag replaces it), OnStructureRepair.
+- Hammer repair ported: `combat/repair.rs` (BUILDING.md § Hammer). Types with their own
+  DoRepair/BuildCost (`OWN_REPAIR`: vehicles, siege, constructables, boats) are skipped.
+  `truth::repair_fields` replaces `fields.repair_enabled/repair_item`; items carry
+  `repair_as_component`.
+- Repro script steps (`rsf-client bot/script.rs`): `voice <bytes>`, `swing <itemid> <prefab> [n]`,
+  `only <bot> <step…>`. Scripts `data/repro/voice.txt` (`up --bots 2`), `data/repro/repair.txt`.
+- Plugin test `tests/plugins/spawn.rs`: Die, SendMessage, OnPlayerRespawn's SpawnPoint.
 
-## Done on fix-plugins10
+## Voice relay vs vanilla (repro r1, 2 bots)
 
-- Physics/PhysicsScene queries and `NavMesh.SamplePosition` over rsf-physics / rsf-nav;
-  `serverEntities`; trivial component ctors (TriggerBase subclasses); outbound HTTP sink (nothing
-  leaves the machine); ClearNight's EnvSync (serverEntities was never filled; plugin-load now has
-  a fresh world's important entities).
-- Goal-2 members by corpus rank: CreateEntity + Spawn (real server spawn, 88 mods), and
-  SendNetworkUpdate, SetPlayerFlag, Command, SetFlagLocal, collider/rigidbody settings,
-  ColorUtility, InvokeRandomized/InvokeHandler, Transform pose helpers, Application.dataPath,
-  BasePlayer.MaxHealth. Overrides of a served base member no longer throw (`BaseHasImpl`).
-- HarmonyMods/*.dll load at boot through vanilla's HarmonyLoader (sample mod in
-  `dotnet/HarmonyModSample`, tested in `tests/plugins/world.rs`).
-- CanPickupEntity at `base::pickup::pickup_start`.
+Layout (`VoiceData`: entity id u64 + BytesWithSize), the 8096 cap (8097 dropped), the speaker
+included and the 100 m range all match. One difference, not fixed: vanilla's PlayerGrid moves a
+player only in `NetworkPositionTick` (a tick that changed position/view angles) or at
+ServerInit/StopSpectating, so after an admin teleport with no moving tick a player is still in its
+old grid cell: vanilla did not relay to bot 1 (not even its own voice) at the rally and at 60 m,
+ours did. Fix belongs in `events::heli::targets::players_in_grid` (shared with the patrol heli):
+keep a per-player grid position updated where ours runs the tick's position change. The replay
+diff does not compare relayed VoiceData (0 diffs reported while the sends differed): compare the
+`out` VoiceData rows of `tap.jsonl` vs `replay/ours.jsonl` by hand.
 
-## Remaining (ranked, 2026-11-13, top 500 + HarmonyMods sample)
+## Not done / next
 
-- Throwing members: BaseEntity.SetParent 54 (needs parenting on the server), HeldEntity.GetItem
-  25 (needs `ownerItemUID` on the proxy + `PlayerInventory.FindItemByUID`), BasePlayer.EndLooting
-  23 and PlayerLoot.Clear 11 (open loot panel not mirrored), BaseCombatEntity.Hurt 13,
-  EnsureDismounted 12 / DismountPlayer 9, IItemContainerEntity.inventory 11,
-  Component.SendMessage 11, BasePlayer.Die 9, BaseOven.StartCooking/StopCooking 8/7.
-- Hooks plugins implement with no fire site (mods implementing it): OnPlayerLootEnd 13,
-  OnPlayerInput 12, OnPlayerVoice 11, OnItemCraftFinished 11, OnLootSpawn 10, OnPlayerViolation 9,
-  OnItemAction 9, CanCraft 9, CanUseLockedEntity 9, OnNpcTarget 9, OnStructureRepair 9,
-  OnItemRemovedFromContainer / OnPlayerRespawn / CanAcceptItem / OnItemDeployed / OnItemUse /
-  OnFuelConsume / OnItemAddedToContainer / OnGrowableGather / OnItemCraft 8 each. Fired =
-  string literals in rsf-server/rsf-plugins/RsfHost + the `hooks!` list + what Oxide.Rust's
-  `[HookMethod]` handlers call. Craft hooks need an `ItemCraftTask` proxy.
-- Harmony: patches reach server code only at the 5 routed sites. The HarmonyMods sample patches
-  137 distinct methods, none in more than 2 mods: top were ResourceDispenser.GiveResourceFromItem /
-  AssignFinishBonus, CollectibleEntity.DoPickup, ItemCrafter.GetScaledDuration, Chat.sayImpl /
-  Broadcast, BasePlayer.PlayerInit, SaveRestore.Load / DoAutomatedSave. Routing grows per target.
-- Older: truth re-extract for monument display phrases; TerrainPath roads/rails; hooks needing a
-  player entity skipped without one; hooks inside a managed call skipped; inventory write-back
-  beyond GiveItem; net_env not spawned without a save (entity/global.rs TODO).
+- Repair vs vanilla: `data/repro/repair.txt` did not exercise DoRepair yet: the box was not in
+  view for the first swings ("woodbox_deployed not found": add a wait after `box`) and vanilla's
+  MeleeHack rejected the hammer swings ("Entity too far away 0.53 m > 0.1 m"): `fight::swing_at`
+  aims at pos.y+1 and its hit point is off a box's collider. Aim at the box centre with the hit
+  point on its surface, then compare health/`note.inv` per swing. No vector probes for
+  DoRepair/RepairCost yet. Mathf.RoundToInt is taken as half-to-even; float products as f32.
+- OnItemDeployed, OnGrowableGather, the bag OnPlayerRespawn, OnStructureRepair, DismountPlayer and
+  the oven calls are not exercised by the plugin test (the harness has no campfire prefab).
+- Top-200 load check not rerun (last, fix-plugins11: 156 load / 149 ok):
+  `task modscan:load PLUGINS=out/modscan/src/oxide-top200 PLUGINHOST=out/plugins13/host LOADOUT=…`.
+- From before: OnPlayerViolation (rsf-antihack env callback), OnItemUse, OnFuelConsume,
+  CanAcceptItem/OnItemAdded/Removed; Harmony routes ResourceDispenser.GiveResourceFromItem /
+  AssignFinishBonus, Chat.sayImpl / Broadcast, BasePlayer.PlayerInit, SaveRestore.Load /
+  DoAutomatedSave; bone children don't follow a moving parent; containers mirrored for
+  StorageContainer only; `LootContainer.PopulateLoot`/`SpawnLoot` throw.
+
+## Tools
+
+- One plugin: `RSF_PLUGIN_LOAD_KEEP=1 target/debug/plugin-load --one <file.cs> --host <dir>`.
+- botfarm repro in a worktree needs `target/sim/libsteam_api.so` (copy it from the cargo build
+  dir's `steamworks-sys-*/out`; `stage_steam_lib` looks only under `target/sim/build`).

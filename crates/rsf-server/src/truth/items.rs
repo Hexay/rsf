@@ -57,6 +57,8 @@ struct Raw {
     category: String,
     #[serde(rename = "isRedirectOf")]
     is_redirect_of: Option<String>,
+    #[serde(rename = "treatAsComponentForRepairs", default)]
+    treat_as_component: bool,
     #[serde(rename = "steamDlc", default)]
     steam_dlc: serde_json::Value,
     #[serde(rename = "displayName", default)]
@@ -218,6 +220,7 @@ impl ItemDefinitions {
                     .and_then(|c| Some(c.get("socketsTaken")?.as_i64()? as i32)),
                 stackable: r.stackable,
                 shortname: r.shortname,
+                repair_as_component: r.category == "Component" || r.treat_as_component,
                 category: r.category,
                 holdable,
                 usable,

@@ -13,6 +13,7 @@ use crate::entity::saved::Restored;
 use crate::entity::{Networkable, NetworkDirty, Transform};
 use crate::math::unity::transform::{inverse_transform_point, local, local_for_world, world_position, world_rotation};
 use crate::math::unity::{euler, euler_angles};
+use crate::truth::bones::Pose;
 use crate::weapons::world_object::Parented;
 
 /// port: BaseEntity.SetParent(entity, boneID, worldPositionStays, sendImmediate) — a bone is the
@@ -42,14 +43,15 @@ pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u3
             crate::entity::regroup::grid_group(world, e)
         }
         Some((p, (ppos, prot))) => {
-            let root = local(ppos, prot);
+            let (bone, at) = bone_pose(world, p, bone);
+            let frame = [local(ppos, prot), local(at.pos, at.rot)];
             let (local_pos, local_rot) = if world_stays {
-                let lp = inverse_transform_point(&[root], pos);
-                (lp, local_for_world(&[root, local(lp, rot)], rot))
+                let lp = inverse_transform_point(&frame, pos);
+                (lp, local_for_world(&[frame[0], frame[1], local(lp, rot)], rot))
             } else {
                 (lp, lr)
             };
-            let chain = [root, local(local_pos, local_rot)];
+            let chain = [frame[0], frame[1], local(local_pos, local_rot)];
             set_pose(world, e, world_position(&chain), world_rotation(&chain));
             world.entity_mut(e).insert((Parented { parent: p, bone, local_pos, local_rot }, SpawnedBy(p)));
             match world.get::<Networkable>(p).and_then(|n| n.group) {
@@ -66,6 +68,14 @@ pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u3
     } else {
         world.entity_mut(e).insert(NetworkDirty);
     }
+}
+
+/// The bone `SetParent` attaches to and its pose in the parent's root space (truth bones.json):
+/// 0 or a model-less parent is the root itself.
+fn bone_pose(world: &mut World, parent: Entity, bone: u32) -> (u32, Pose) {
+    let root = Pose { pos: PVec3::ZERO, rot: rsf_physics::Quat::IDENTITY };
+    let Some(prefab) = world.get::<Networkable>(parent).map(|n| n.prefab_id).filter(|_| bone != 0) else { return (bone, root) };
+    crate::truth::bones::get(world).0.get(&prefab).map_or((bone, root), |m| m.find(bone))
 }
 
 /// BaseEntity.HasChild from the other side: `a` is above `e`.

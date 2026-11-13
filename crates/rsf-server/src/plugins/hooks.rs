@@ -18,15 +18,28 @@ pub(super) fn call(world: &mut World, hook: Hook, e: Entity, other: Option<Entit
 
 /// As `call`, plus the plugin's `bool` result if it returned one.
 pub(super) fn call_out(world: &mut World, hook: Hook, e: Entity, other: Option<Entity>, args: Args) -> (bool, Option<bool>) {
-    let Some(ent) = view::info(world, e) else { return (false, None) };
+    call_full(world, hook, e, other, args).map_or((false, None), |out| (out.handled, out.value))
+}
+
+/// As `call`, with the slots the hook answered in; the effects are queued (`fx` comes back empty).
+pub(super) fn call_full(world: &mut World, hook: Hook, e: Entity, other: Option<Entity>, args: Args) -> Option<rsf_plugins::HookOut> {
+    let ent = view::info(world, e)?;
     let args = Args { other: other.and_then(|o| view::info(world, o)), ..args };
-    let Some(out) = with_host(world, |h| h.entity_hook(hook, &ent, args)) else {
-        return (false, None);
-    };
+    let mut out = with_host(world, |h| h.entity_hook(hook, &ent, args))?;
     if let Some(mut p) = world.get_resource_mut::<Plugins>() {
-        p.queued.push(out.fx);
+        p.queued.push(std::mem::take(&mut out.fx));
     }
-    (out.handled, out.value)
+    Some(out)
+}
+
+/// The container edits of `net_id` the last call queued, taken out of the queue (a hook whose
+/// vanilla site goes on with the container applies them at once).
+pub(super) fn take_container_sets(world: &mut World, net_id: u64) -> Vec<rsf_plugins::ContainerSet> {
+    let Some(mut p) = world.get_resource_mut::<Plugins>() else { return Vec::new() };
+    let Some(fx) = p.queued.last_mut() else { return Vec::new() };
+    let (mine, rest) = std::mem::take(&mut fx.containers).into_iter().partition(|s| s.net_id == net_id);
+    fx.containers = rest;
+    mine
 }
 
 pub(super) fn simple(world: &mut World, hook: Hook, e: Entity) {
