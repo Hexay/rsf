@@ -27,6 +27,8 @@ impl Live<'_> {
         let time = self.now();
         if let (true, Some(a), Some(nav)) = (self.b.agent_on, &mut self.b.agent, self.nav) {
             a.tick(nav, Frame { dt, smooth_dt: dt, time });
+            let f = self.w.resource::<crate::sim::SimTime>().frame;
+            tracing::trace!(target: "rsf_server::npc", "npc agent f{f} {} following {} speed {} desired {} next {:?} corners {:?}", self.uid, a.following, a.speed, a.desired, a.next, a.corners());
         }
     }
 
@@ -46,7 +48,7 @@ impl Live<'_> {
             let speed = self.b.class.prefab.speed * self.b.navigator.current_speed_fraction;
             let Some(a) = &mut self.b.agent else { return };
             a.desired = speed;
-            let (pos, vel, dest) = (add(a.position, [0.0, a.p.base_offset, 0.0]), a.velocity, a.destination());
+            let (pos, vel, dest) = (add(a.next, [0.0, a.p.base_offset, 0.0]), a.velocity, a.destination());
             if distance(self.me(), dest) <= self.b.navigator.stopping_distance {
                 let mut n = std::mem::take(&mut self.b.navigator);
                 n.stop(self);
@@ -111,10 +113,8 @@ impl AgentHost for Live<'_> {
         }
     }
     fn set_agent_stopped(&mut self, flag: bool) {
-        match (&mut self.b.agent, self.nav) {
-            (Some(a), _) if flag => a.pause(),
-            (Some(a), Some(nav)) => a.unpause(nav),
-            _ => {}
+        if let Some(a) = &mut self.b.agent {
+            a.set_stopped(flag);
         }
     }
     fn try_enable_internal_unity_agent(&mut self) {}

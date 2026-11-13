@@ -31,6 +31,10 @@ pub struct Params {
     pub max_turn_radius: f32,
     pub base_offset: f32,
     pub can_steer: bool,
+    /// `letUnityMoveAgentIfPossible`: Gen1 NPCs' agents; no steering, Unity-style braking.
+    pub let_unity_move: bool,
+    /// `agentTypeRadius` (the agent type's NavMesh settings radius, 0.5 if unset).
+    pub agent_type_radius: f32,
     pub can_swim: bool,
     pub can_open_doors: bool,
     pub minimum_gait: Gait,
@@ -102,6 +106,11 @@ pub struct Agent {
 }
 
 impl Agent {
+    /// The steering corners and the path's corners (diagnostics).
+    pub fn corners(&self) -> (&[V3], &[V3]) {
+        (&self.corners, &self.path.corners)
+    }
+
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.OnEnable
     /// Spawned at `position`/`rotation`, bound to `nav` (`TryBindNavmesh`).
     pub fn new(nav: &NavMesh, p: Params, position: V3, rotation: Quat) -> Self {
@@ -220,6 +229,11 @@ impl Agent {
         self.sample(nav, self.next, 2.0).is_some()
     }
 
+    /// `isStopped`'s setter: a plain flag (no pause, no path reset); `SetPath` clears it.
+    pub fn set_stopped(&mut self, on: bool) {
+        self.stopped = on;
+    }
+
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.Pause
     pub fn pause(&mut self) {
         if !self.paused {
@@ -266,6 +280,11 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.RestingDistance
     fn resting(&self, stopping: f32) -> f32 {
-        if self.p.can_steer { self.p.max_turn_radius.max(stopping) } else { stopping }
+        if self.steers() { self.p.max_turn_radius.max(stopping) } else { stopping }
+    }
+
+    /// `!letUnityMoveAgentIfPossible && canSteer`.
+    fn steers(&self) -> bool {
+        self.p.can_steer && !self.p.let_unity_move
     }
 }

@@ -124,6 +124,8 @@ pub fn params(r: &Rec) -> Option<Params> {
         max_turn_radius: f("maxTurnRadius")?,
         base_offset: f("_baseOffset")?,
         can_steer: b(r, "canSteer"),
+        let_unity_move: b(r, "letUnityMoveAgentIfPossible"),
+        agent_type_radius: 0.5,
         can_swim: b(r, "canSwim"),
         can_open_doors: b(r, "canOpenDoors"),
         minimum_gait: i("minimumGait"),

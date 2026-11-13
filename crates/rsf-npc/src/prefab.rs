@@ -45,6 +45,9 @@ fn agent(a: &Value) -> Option<rsf_ai::agent::Params> {
         max_turn_radius: f("maxTurnRadius")?,
         base_offset: f("_baseOffset")?,
         can_steer: flag(a, "canSteer"),
+        let_unity_move: flag(a, "letUnityMoveAgentIfPossible"),
+        // TODO: agent type -1372625422's NavMesh settings radius (Humanoid, id 0, is Unity's 0.5)
+        agent_type_radius: 0.5,
         can_swim: flag(a, "canSwim"),
         can_open_doors: flag(a, "canOpenDoors"),
         minimum_gait: gait,

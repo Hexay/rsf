@@ -154,6 +154,13 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
             (Some(nav), Some(p)) => Some(Agent::new(nav.get_mut(), p, home, [q.x, q.y, q.z, q.w])),
             _ => None,
         };
+        // the agent component's OnEnable (TrySyncWorldPosWithNavPos) runs at instantiation
+        if let Some(a) = agent.as_ref().filter(|a| a.p.update_position)
+            && let Some(mut t) = world.get_mut::<Transform>(e)
+        {
+            t.position = crate::math::Vec3::new(a.position[0], a.position[1], a.position[2]);
+            crate::entity::colliders::move_colliders(world, e);
+        }
         let now = crate::determinism::start::time(world);
         let delay = overrides::tick_start_delay(world, e, class.prefab.movement_tick_start_delay);
         let body = Body {
