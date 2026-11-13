@@ -1,0 +1,32 @@
+using System;
+using Rsf.Standin;
+using UnityEngine;
+
+namespace Rsf.Standin
+{
+    public static partial class RsfWorld
+    {
+        /// An unspawned entity proxy of a prefab path at a pose, or null (RsfHost: Entities.Create).
+        public static Func<string, Vector3, Quaternion, BaseEntity> CreateEntity = (_, _, _) => null;
+        /// Spawns a CreateEntity proxy on the server now; false when the server refused it.
+        public static Func<BaseNetworkable, bool> Spawn = _ => false;
+    }
+}
+
+public partial class GameManager
+{
+    public BaseEntity CreateEntity(string strPrefab, Vector3 pos = default, Quaternion rot = default, bool startActive = true) =>
+        string.IsNullOrEmpty(strPrefab) ? null : RsfWorld.CreateEntity(strPrefab.ToLowerInvariant(), pos, rot);
+}
+
+/// The server spawns a plugin's entity at its proxy's pose (prefab state from truth; fields a plugin set
+/// before Spawn other than the pose, e.g. OwnerID or skinID, stay in the proxy). Non-virtual: the server's
+/// spawn does what vanilla's overrides add, so the generator drops them (ImplIndex.IsFinal).
+public partial class BaseNetworkable
+{
+    public void Spawn()
+    {
+        if (isSpawned) return;
+        if (!RsfWorld.Spawn(this)) Debug.LogWarning($"Spawn: the server did not spawn {PrefabName}");
+    }
+}

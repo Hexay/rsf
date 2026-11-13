@@ -7,6 +7,7 @@ pub mod team_hooks;
 mod effects;
 pub mod hooks;
 mod net;
+mod queries;
 pub mod route;
 mod view;
 mod writes;

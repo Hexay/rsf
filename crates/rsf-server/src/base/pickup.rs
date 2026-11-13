@@ -129,6 +129,10 @@ fn pickup_start(world: &mut World, player: Entity, e: Entity, p: &PrefabInfo, f:
         let target = f.item_target.clone().unwrap_or_default();
         return error_toast(world, player, e, token, &target);
     }
+    // No error reason given: vanilla only logs a warning.
+    if crate::plugins::action_hooks::can_pickup_entity(world, player, e) == Some(false) {
+        return;
+    }
     let Some(itemid) = f
         .item_target
         .as_deref()

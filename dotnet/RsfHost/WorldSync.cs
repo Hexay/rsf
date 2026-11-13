@@ -13,11 +13,18 @@ static class WorldSync
     public static void Boot()
     {
         RsfWorld.Live = () => Entities.All();
+        RsfWorld.SyncEntities = Entities.SyncRealm;
+        RsfWorld.FindEntity = id => Entities.Find(id);
+        RsfWorld.CreateEntity = Entities.Create;
+        RsfWorld.Spawn = Entities.Spawn;
         RsfWorld.Sky = Sky();
         RsfWorld.Give = (user, item, amount, skin, reason) =>
             Host.GiveItem(new ItemGive { UserId = user, ItemId = item, Amount = amount, Skin = skin, Reason = reason });
         RsfWorld.Team = Host.Team;
         RsfWorld.Terrain = Host.Terrain;
+        RsfPhysics.Query = Host.Physics;
+        RsfPhysics.NavSample = Host.NavSample;
+        RsfPhysics.Entity = id => Entities.Find(id);
         TerrainMaps();
         Singletons();
         // TODO: skins.asset from truth; empty keeps ForItem's callers (WeaponDamageScaler) off FileSystem.Load.

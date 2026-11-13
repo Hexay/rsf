@@ -8,6 +8,7 @@ mod harmony;
 mod hooks;
 mod player;
 mod teams;
+mod world;
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -120,7 +121,9 @@ fn setup() -> Result<PathBuf, String> {
         return Err(format!("no .NET or no host in {}", host.display()));
     }
     let src = repo().join("out/modscan/src/oxide");
-    let root = std::env::temp_dir().join(format!("rsf-server-plugins-{}", std::process::id()));
+    // `<server>/oxide`, as vanilla's layout: HarmonyMods/ is its sibling.
+    let root = std::env::temp_dir().join(format!("rsf-server-plugins-{}", std::process::id())).join("oxide");
+    world::install_harmony_mod(&host, &root)?;
     let dir = root.join("plugins");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     for name in REAL {
@@ -133,6 +136,7 @@ fn setup() -> Result<PathBuf, String> {
     std::fs::write(dir.join("RsfHarmony.cs"), harmony::HARMONY).map_err(|e| e.to_string())?;
     std::fs::write(dir.join("RsfPlayer.cs"), player::PLAYER).map_err(|e| e.to_string())?;
     std::fs::write(dir.join("RsfTeams.cs"), teams::TEAMS).map_err(|e| e.to_string())?;
+    std::fs::write(dir.join("RsfWorld.cs"), world::WORLD).map_err(|e| e.to_string())?;
     Ok(root)
 }
 
@@ -185,8 +189,8 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     let mut p = super::gather::holding_rock(h);
     hooks::community_snapshot_on_join(&p, &join);
 
-    // RustCore + the nine of the directory.
-    assert_eq!(run(&mut p.h, "rsf.plugincount").as_deref(), Some("10"), "every plugin loaded (see the [plugins] log)");
+    // RustCore + the ten of the directory.
+    assert_eq!(run(&mut p.h, "rsf.plugincount").as_deref(), Some("11"), "every plugin loaded (see the [plugins] log)");
     // Swings right after the rock is held, as tests/gather.rs does.
     hooks::gather_and_pickup(&mut p);
     let h = &mut p.h;
@@ -209,7 +213,13 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     player::sync(&mut p.h);
     let me = player(&p.h, 1);
     teams::team_and_move(&mut p.h, me);
-    let _ =std::fs::remove_dir_all(Path::new(&root));
+    world::physics(&mut p.h);
+    let id = barrel(&mut p.h, 31.0);
+    world::realm(&mut p.h, id);
+    world::spawn(&mut p.h);
+    world::outbound(&mut p.h);
+    world::harmony_mod(&mut p.h);
+    let _ = std::fs::remove_dir_all(root.parent().unwrap_or(Path::new(&root)));
 }
 
 /// Plugin writes to proxies reach the server; TOD sunrise and Time.time come from it.
