@@ -62,6 +62,13 @@ pub(super) fn transform(part: &Part, root: &Trs) -> (Vec3, Quat, Vec3) {
     (p, q, lossy_scale(levels.iter().map(|l| (l.rotation, l.scale)), q))
 }
 
+/// `TransformPoint(center)` of `part`'s GameObject under `root`: the centre as one more child level.
+fn centre_point(part: &Part, root: &Trs, center: Vec3) -> Vec3 {
+    let mut chain = part.chain.clone();
+    chain.push(Trs { position: center, rotation: Quat::IDENTITY, scale: Vec3::ONE });
+    pose(&chain, root).1
+}
+
 /// How a part's actor got its pose (capsules differ, PHYSICS.md § Sphere sweeps, capsules).
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Form {
@@ -84,6 +91,12 @@ pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive:
     let offset = |center: Vec3| p + q.rotate(center.mul_elem(lossy));
     let s = lossy.abs();
     Some(match part.shape {
+        // A static box's actor carries the whole pose, as a static capsule's (PHYSICS.md § Sphere sweeps).
+        PartShape::Box { center, size } if form == Form::Static =>Geom::Box(Obb {
+            center: centre_point(part, root, center),
+            rotation: physx::quat_normalized_seq(q),
+            half: size.mul_elem(s) * 0.5,
+        }),
         PartShape::Box { center, size } => Geom::Box(Obb {
             center: offset(center),
             rotation: q,
@@ -130,9 +143,7 @@ pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive:
                     _ => Some(quat(0.0, h, 0.0, h)),
                 };
                 let aq = physx::quat_normalized_seq(turn.map_or(q, |t| q.mul_native(t)));
-                let mut chain = part.chain.clone();
-                chain.push(Trs { position: center, rotation: Quat::IDENTITY, scale: Vec3::ONE });
-                PxSegment { center: pose(&chain, root).1, half: physx::basis_vector0(aq) * half.max(5e-6) }
+                PxSegment { center: centre_point(part, root, center), half: physx::basis_vector0(aq) * half.max(5e-6) }
             };
             let (a, b) = seg.ends();
             Geom::Capsule { a, b, radius: r, physx: Some(seg) }

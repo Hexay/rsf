@@ -56,8 +56,11 @@ spawn chains, the hull's water line, layouts and crate prefabs.
   the slot's stored world pose and parented keeping it; the horn (`PlayHorn`, repeating 8 s).
 - Invokes go on lockstep's `InvokeHandler` when there is one (LateUpdate order: a 0 s invoke queued
   by a running one waits a frame), else `entity::invoke` (`cargo/timers.rs`).
-- Not ported: the scientists (14 prefab `NPCSpawner`s per layout, `SpawnInitial` at 1 s, dropped
-  onto the hull and parented by its `TriggerParent`s: needs the ship's colliders), cranes and
+- Not ported: the scientists (`NPCSpawner`s per layout, 13 in layout 0 and 15 in layout 1, each
+  maxPopulation 1 of scientistnpc_cargo with its own `VirtualInfoZone`, forceInitialSpawn,
+  `GenericSpawnPoint`s with dropToGround; `SpawnInitial` at 1 s, dropped onto the hull and
+  parented by its `TriggerParent`s: needs the ship's colliders; data: cargo.json `spawnGroups`,
+  staged in out/truth-stage/events14), cranes and
   harbor containers, `HarborProximityManager`, `BuildingCheck`, the radiation volume.
 
 ## CH47

@@ -9,7 +9,8 @@ namespace Rsf.Truth
     /// <summary>
     /// cargo.json: the cargo ship event's data (docs/server/EVENTS.md § Cargo ship). `ship`:
     /// CargoShip's serialized fields (HeliDump.Fields), the pose chains of the transforms they name
-    /// (`transforms`) and of each `crateSpawns` entry (`crateSpawns`, in list order), `layouts`.
+    /// (`transforms`) and of each `crateSpawns` entry (`crateSpawns`, in list order), `layouts`,
+    /// the layouts' scientist `spawnGroups`.
     /// World-dependent (run on the world the check uses): `oceanPatrolFar` (generated at boot),
     /// `harbors` (CargoShip.harbors after CalculateHarborApproachNodes: approach node, path nodes'
     /// positions and maxVelocityOnApproach, the harbor transform), `ferryAvoid` (every collider
@@ -39,6 +40,7 @@ namespace Rsf.Truth
                 foreach (var t in ship.crateSpawns) crates.Add(HeliDump.ChainOf(t, go.transform));
                 root["crateSpawns"] = crates;
                 root["layouts"] = ship.layouts?.Length ?? 0;
+                root["spawnGroups"] = SpawnGroups(ship, go.transform);
             }
             // internal field
             var path = TerrainMeta.Path == null ? null
@@ -49,6 +51,38 @@ namespace Rsf.Truth
             root["harbors"] = Harbors();
             root["ferryAvoid"] = FerryAvoid();
             o.Write("cargo.json", root, ship == null ? 0 : 1);
+        }
+
+        /// Each layout's SpawnGroups (NPCSpawners: the ship's scientists): fields, `$layout`, pose chain
+        /// under the ship, and every spawn point with its own `activeSelf` (layouts are inactive in the prefab).
+        private static List<object> SpawnGroups(CargoShip ship, Transform root)
+        {
+            var ser = new Ser(maxDepth: 2, maxList: 64);
+            var list = new List<object>();
+            for (int i = 0; i < (ship.layouts?.Length ?? 0); i++)
+            {
+                if (ship.layouts[i] == null) continue;
+                foreach (var sg in ship.layouts[i].GetComponentsInChildren<SpawnGroup>(true))
+                {
+                    var rec = ser.Expand(sg);
+                    rec["$type"] = sg.GetType().Name;
+                    rec["$layout"] = i;
+                    rec["$activeSelf"] = sg.gameObject.activeSelf;
+                    rec["$chain"] = HeliDump.ChainOf(sg.transform, root);
+                    var points = new List<object>();
+                    foreach (var p in sg.GetComponentsInChildren<BaseSpawnPoint>(true))
+                    {
+                        var pr = ser.Expand(p);
+                        pr["$type"] = p.GetType().Name;
+                        pr["$activeSelf"] = p.gameObject.activeSelf;
+                        pr["$chain"] = HeliDump.ChainOf(p.transform, root);
+                        points.Add(pr);
+                    }
+                    rec["$points"] = points;
+                    list.Add(rec);
+                }
+            }
+            return list;
         }
 
         private static List<object> Harbors()

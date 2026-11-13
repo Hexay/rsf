@@ -150,8 +150,9 @@ swinging trees, oil rig and harbor parts).
   does not hit it. The terrain overlaps only where a volume meets its surface (no thickness).
 - **Narrowphase.** Mesh raycasts are the PhysX 4.1 BV4 port (bit-exact; ties on the lower
   triangle ordinal reproduce the brute force through the BVH). Mesh sphere sweeps are the
-  PhysX-exact port too (§ Sphere sweeps). Primitives are analytic; box and convex sweeps and
-  overlaps use a generic f32 GJK (not PhysX-exact).
+  PhysX-exact port too (§ Sphere sweeps), as are sphere sweeps against library capsules and boxes.
+  Other primitives are analytic; convex sweeps and overlaps use a generic f32 GJK (not
+  PhysX-exact).
 
 ## Results (2026-10-18, build 25675327, map 1000/12345)
 
@@ -287,6 +288,16 @@ Oracle: `rsf-physx`'s `hf-sweep-check` runs random sweeps over the 26139947 map 
 100,000 queries, 0 differences in hit/miss, distance, point, normal or face, raw and through
 `World::spherecast`. It needs the Ray's managed normalisation (`World::cast`) fed to PhysX too.
 
+**Terrain sweeps vs vanilla: not exact** (2026-11-13). Vanilla answers 4,002 terrain probes
+(out/events14/hf/{probes,answers}.bin; down r 5 / 195 m like `GetAppropriatePosition`, plus oblique
+r 0.05–5; probes 0 and 1 are the strafe check's casts; `rsf-physics compare` reads them): hit/miss
+100 %, shared hits 51.2 % bit-exact,
+98.7 % ≤ 4 ulp. Some hits have equal distances but different points. Dropping the scene layer's
+`tnear > 10` shift makes 62.7 % exact, including the heli strafe cast, but puts 4 % over 1 cm.
+So Unity's clip probably uses other heightfield bounds (an offset other than ours), not no
+clip. Unity's sweepCapsule_HeightFieldGeom is in the same table as the box one (slot 6 at reloc
+0x2249468); a native oracle needs a Gu::HeightField built in UnityPlayer.so.
+
 **Terrain rays: ported, bit-exact** (2026-11-12). `terrain/heightfield/physx/ray.rs` transcribes
 `raycast_heightField` (the 1.01-inflated local bounds and `rayAABBIntersect2` pretest, the
 `GU_RAY_SURFACE_OFFSET` far-start offset and clipped length) and `traceSegment<_, false, false>`
@@ -298,8 +309,20 @@ normal (before: ~93 % of hits off in distance bits). The heli strafe check's
 `RefreshTargetPosition` ground point now matches vanilla's bits (x 130.0000153, from
 `(x / rowScale) · rowScale`).
 
-**Boxes: not bit-exact.** Box sweeps go through the SIMD `gjkRaycastPenetration`, which needs a
-transcription of its own.
+**Box sphere sweeps: ported, bit-exact** (2026-11-13). `narrow::sphere_box` transcribes
+`sweepCapsule_BoxGeom` with the sphere as a zero-length `CapsuleV` (sweep margin 0, inflation =
+radius): `gjkRaycastPenetration` → `gjkRaycast` over `LocalConvex<CapsuleV>`/`LocalConvex<BoxV>`,
+the SSE `Ps::aos` maths without FMA (`narrow/aos.rs`: pairwise `V3Dot`, `a / sqrt` normalise,
+`QuatRotate*`), the simplex steps of `GuGJKSimplex` (`narrow/simplex.rs`: segment, triangle with
+the barycentric fallback, tetrahedron with `PointOutsideOfPlane4`). The scene layer clips against
+`computeBounds`' `mat33_padded` extents as for capsules. A static box's actor carries the whole
+pose like a static capsule's (`TransformPoint(center)`, `quat_normalized_seq`): on out/events13/caps
+that took shared hits from 91.16 to 91.96 % bit-exact. Entity and body boxes keep their pose.
+Oracle: `rsf-physics box-sweep-check --oracle out/unity-native/physx_oracle [--n N]` (the `bx`
+line, `sweepCapsule_BoxGeom` = 0x203a660 from the capsule sweep table at reloc 0x2249468):
+20,000 random boxes and sweeps (¼ axis-aligned, ¼ straight down), 13,093 hits, 0 differences in
+hit/miss, distance, point or normal. The oracle's distance-0 initial overlaps are skipped
+(Unity's starting-inside rule drops them).
 
 ## Dropped bodies (2026-11-04, build 26139947, botfarm hunt-3)
 
