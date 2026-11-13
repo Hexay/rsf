@@ -1,0 +1,29 @@
+# Per-frame think set of the Gen1 NPC brains (research/npc-handover.md § Next 1): which brains
+# AIThinkManager ticks each Human-queue frame, its carried index, and what the senses accept.
+# Capture: as npcw1 (docs/server/NPCS.md § Live brains) plus PROBES=data/vector-probes/npc-think.toml.
+
+[[probe]]
+fn = "AIThinkManager.DoProcessing"
+statics = ["AIThinkManager.lastIndex", "AIThinkManager.framebudgetms"]
+clock = true
+
+[[probe]]
+fn = "HumanNPC.TryThink"
+state = ["Brain.CurrentState.StateType", "Brain.currentStateContainerID", "Brain.lastThinkTime",
+  "Brain.Events.Memory.Entity.slots"]
+clock = true
+
+[[probe]]
+fn = "ScarecrowNPC.TryThink"
+like = "HumanNPC.TryThink"
+
+[[probe]]
+fn = "AIBrainSenses.AiCaresAbout"
+args = ["entity"]
+ret = true
+clock = true
+
+[[probe]]
+fn = "HumanNPC.GetBestTarget"
+ret = true
+clock = true

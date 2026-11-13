@@ -20,7 +20,6 @@ public partial class BasePlayer
     public bool IsAdmin => Connection is { authLevel: >= 2 };
     public bool IsDeveloper => false;
     public Network.Connection Connection => net?.connection;
-    public Network.Networkable net { get; set; }
     public bool IsSleeping() => !rsfConnected;
     public void SendEntitySnapshot(BaseNetworkable ent)
     {

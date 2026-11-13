@@ -17,7 +17,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         "NPCShopKeeper.DelayedSleepEnd" => npc_end_sleeping(world, a),
         "PatrolHelicopterAI.UpdateWind" => crate::events::heli::update_wind(world, e),
         crate::vehicle::engine::train::HAZARDS => crate::vehicle::engine::train::check_for_hazards(world, e),
-        crate::vehicle::update::HELI_UPDATE => crate::vehicle::update::heli_update_invoke(world, e),
+        crate::vehicle::update::HELI_UPDATE | crate::vehicle::engine::horse::UPDATE => crate::vehicle::update::lockstep_update_invoke(world, e),
         crate::vehicle::engine::turret::REFRESH => crate::vehicle::engine::turret::refresh_gun_state(world, e),
         crate::vehicle::engine::turret::ATTACH => crate::vehicle::engine::turret::update_attached_weapon(world, e),
         crate::vehicle::engine::kayak::DECAY => crate::vehicle::engine::kayak::boat_decay(world, e),

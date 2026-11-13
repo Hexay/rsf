@@ -24,6 +24,8 @@ pub struct NpcPrefab {
     pub can_be_blinded: bool,
     pub heal_below: f32,
     pub heal_chance: f32,
+    /// `BaseAIBrain.AttackRangeMultiplier` (`EngagementRange`).
+    pub attack_range_multiplier: f32,
     pub movement_tick_start_delay: f32,
     /// `BaseNavigator.Speed` (UpdateSpeed: `Agent.speed = Speed · fraction`).
     pub speed: f32,
@@ -159,6 +161,7 @@ pub fn parse(rec: &Value) -> Option<NpcPrefab> {
         can_be_blinded: flag(b, "CanBeBlinded"),
         heal_below: num(b, "HealBelowHealthFraction", 0.5),
         heal_chance: num(b, "HealChance", 0.5),
+        attack_range_multiplier: num(b, "AttackRangeMultiplier", 1.0),
         movement_tick_start_delay: num(b, "MovementTickStartDelay", 1.0),
         speed: num(n, "Speed", 5.0),
     })

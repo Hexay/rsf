@@ -4,7 +4,7 @@
 use rsf_vectors::format::f32_val;
 use serde_json::{Map, Value};
 
-use super::fields::{b, f, i, list, put};
+use super::fields::{b, f, i, put};
 use crate::kind::Kind;
 
 /// Reads `kind`'s fields; false for a class not handled here.
@@ -35,10 +35,8 @@ pub fn read(kind: &mut Kind, v: &Map<String, Value>) -> bool {
             w.is_in_open_water = b(v, "isInOpenWater").unwrap_or(true);
             w.anchor_forward = vec3(v, "alignWithWaterDirectionAnchor.forward").unwrap_or(w.anchor_forward);
             w.sample_position = vec3(v, "waterSamplePoint.position").unwrap_or(w.sample_position);
-            w.mountable = v.get("waterWheelMountable.flags").and_then(Value::as_i64).map(|fl| {
-                let mounted = v.get("waterWheelMountable._mounted").is_some_and(|m| !m.is_null());
-                (mounted, fl & 0x8_0000 != 0)
-            });
+            w.mountable_ref = v.get("waterWheelMountableRef.uid").and_then(Value::as_u64).filter(|&u| u != 0);
+            w.wwm = v.get("wwm").and_then(Value::as_u64);
         }
         Kind::FlipFlop(x) => {
             x.set_amount = i(v, "setAmount").unwrap_or(0);
@@ -88,6 +86,7 @@ pub fn write(kind: &Kind, m: &mut Map<String, Value>) -> bool {
             put(m, "timeSincePowerUpdate", f32_val(w.time_since_power_update));
             put(m, "isInOpenWater", w.is_in_open_water);
             put(m, "waterFlowDirection", crate::trace::vec3(w.water_flow_direction));
+            put(m, "wwm", w.wwm.map_or(Value::Null, Value::from));
         }
         Kind::FlipFlop(x) => {
             put(m, "setAmount", x.set_amount);
@@ -116,27 +115,6 @@ pub fn write(kind: &Kind, m: &mut Map<String, Value>) -> bool {
         _ => return false,
     }
     true
-}
-
-/// A WaterCatcher node's fields (`Io::catchers`).
-pub fn catcher_read(v: &Map<String, Value>) -> crate::catcher::Catcher {
-    crate::catcher::Catcher {
-        flags: i(v, "flags").unwrap_or(0),
-        next_collect: f(v, "nextCollect").unwrap_or(0.0),
-        override_collect_interval: f(v, "overrideCollectInterval").unwrap_or(0.0),
-        conditional_spawning: b(v, "conditionalSpawning").unwrap_or(false),
-        do_dripping_flags: b(v, "doDrippingFlags").unwrap_or(false),
-        required_powergrid_stage: i(v, "requiredPowergridStage").unwrap_or(0),
-        has_resource: list(v, "inventory.itemList.*.amount").first().and_then(Value::as_i64).is_some_and(|a| a > 0),
-        push_targets: i(v, "pushTargets.Count").unwrap_or(0),
-    }
-}
-
-pub fn catcher_write(c: &crate::catcher::Catcher) -> Map<String, Value> {
-    let mut m = Map::new();
-    put(&mut m, "flags", c.flags);
-    put(&mut m, "nextCollect", f32_val(c.next_collect));
-    m
 }
 
 /// A `Vector3` the probe wrote as three float bit strings.

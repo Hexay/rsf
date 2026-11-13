@@ -1,0 +1,32 @@
+# RidableHorse (docs/server/VEHICLES.md § Horses): a fresh horse (after the save's own horses
+# have gone to sleep, ~f160), ridden in a circle (FORWARD|LEFT): walk, SPRINT press (trot) and
+# hold (canter, gallop: stamina drains), the release (back to canter), coasting with no input
+# (gaits drop by speed, stamina replenishes), a DUCK double tap at rest (stand: no input for six
+# frames after it, so a fixed step sees `duckDoubleTapped` before the next tick clears it), reverse, steering
+# alone at rest (throttle 1 after 1 s), the dismount; then the horse goes to sleep. Dumps add
+# ` r=…` (the model) and ` p=…` (the body: pinned): tools/tap ScenarioHorse.cs, `task horse:world`.
+# `rsf.breeds` logs the breed table (rsf-vehicle horse.rs BREEDS).
+# Capture: OUT=out/vectors/horse FRAMES=1240 TAP_BIN=out/tap-bin/veh17 RSF_DET_RANDLOG=1
+# RSF_DET_INVOKES=0-1240 RSF_SCENARIO=$PWD/data/scenarios/horse.txt
+# tools/locked.sh vanilla sh tools/determinism-run.sh
+1 ai.think false
+200 rsf.spawn hr assets/content/vehicles/horse/ridablehorse.prefab -45 100 0
+200 rsf.spawn pl assets/prefabs/player/player.prefab -46.3 99.8
+201 rsf.breeds hr
+200-1200/1 rsf.dumpveh
+264 rsf.call hr AttemptMount pl False
+270-299/1 rsf.input pl -
+300-339/1 rsf.input pl FORWARD|LEFT
+340-449/1 rsf.input pl FORWARD|LEFT|SPRINT
+450-679/1 rsf.input pl FORWARD|LEFT
+680-759/1 rsf.input pl -
+760-761/1 rsf.input pl DUCK
+762-763/1 rsf.input pl -
+764-765/1 rsf.input pl DUCK
+766 rsf.input pl -
+772-799/1 rsf.input pl -
+800-839/1 rsf.input pl BACKWARD
+840-859/1 rsf.input pl -
+860-919/1 rsf.input pl RIGHT
+920-959/1 rsf.input pl -
+960 rsf.call pl EnsureDismounted

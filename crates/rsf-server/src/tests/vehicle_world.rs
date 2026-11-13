@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use super::event_world::{print_unmatched, run_scenario};
 use super::io_world::log::executed;
+use crate::vehicle::engine::horse::{HorsePins, Pin};
 use crate::vehicle::engine::scenario::{DepthPins, Dumps, FlagPins, SpeedPins};
 
 const OUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out");
@@ -40,7 +41,8 @@ fn by_tag(lines: &[String], tags: &HashMap<u64, String>) -> BTreeMap<String, Vec
     lines
         .iter()
         .map(|l| {
-            let mut a: Vec<String> = l.split_whitespace().map(str::to_owned).collect();
+            // a horse's ` p=` is vanilla's body: pinned, not compared
+            let mut a: Vec<String> = l.split_whitespace().filter(|t| !t.starts_with("p=")).map(str::to_owned).collect();
             if let Some(d) = a.get_mut(DRIVER) {
                 *d = d.parse().ok().and_then(|id| tags.get(&id)).cloned().unwrap_or_else(|| d.clone());
             }
@@ -51,6 +53,27 @@ fn by_tag(lines: &[String], tags: &HashMap<u64, String>) -> BTreeMap<String, Vec
             (a[0].clone(), a)
         })
         .collect()
+}
+
+/// A horse line's body (` p=`, tools/tap ScenarioHorse.cs) with the avoidance state after the step
+/// (` r=` field 13), and its speed (`|linearVelocity|`) for [`SpeedPins`].
+fn horse_pin(a: &[&str]) -> Option<(Pin, f32)> {
+    let p: Vec<&str> = a.iter().find_map(|t| t.strip_prefix("p="))?.split(':').collect();
+    let r: Vec<&str> = a.iter().find_map(|t| t.strip_prefix("r="))?.split(':').collect();
+    let f = |s: &str| f32::from_bits(u32::from_str_radix(s.trim_start_matches("0x"), 16).unwrap_or(0));
+    let pin = Pin {
+        asleep: p[0] == "True",
+        grounded: p[2] == "True",
+        normal_variation: f(p[3]),
+        x: f(p[4]),
+        z: f(p[5]),
+        avoid_dir: p[6].parse().ok()?,
+        forward_speed: f(p[7]),
+        angular_speed: f(p[8]),
+        stand_clear: p[9] == "True",
+        avoiding: r.get(13)? != &"0",
+    };
+    Some((pin, f(p[1])))
 }
 
 /// Vanilla's collision damage (ClockTap `car_damage` in the run's rand.jsonl: the amounts are
@@ -122,10 +145,15 @@ fn vehicles_match_vanilla() {
     let log = std::fs::read_to_string(&path).expect("vanilla server.log");
     let want = vanilla_dumps(&log);
     let (mut pins, mut flag_pins, mut depth_pins) = (SpeedPins::default(), FlagPins::default(), DepthPins::default());
+    let mut horse_pins = HorsePins::default();
     for (f, lines) in &want {
         for a in lines.iter().map(|l| l.split_whitespace().collect::<Vec<_>>()).filter(|a| a.len() > SPEED) {
             let bits = u32::from_str_radix(a[SPEED].trim_start_matches("0x"), 16).unwrap_or(0);
             pins.0.insert((a[0].to_owned(), *f), f32::from_bits(bits));
+            if let Some((pin, speed)) = horse_pin(&a) {
+                pins.0.insert((a[0].to_owned(), *f), speed);
+                horse_pins.0.insert((a[0].to_owned(), *f), pin);
+            }
             flag_pins.0.insert((a[0].to_owned(), *f), a[FLAGS].parse().unwrap_or(0));
             let body = |p: &str, i: usize| a.get(ENGINES).and_then(|s| s.strip_prefix(p)).and_then(|s| s.split(':').nth(i));
             if let Some(d) = body("s=", 4).or_else(|| body("t=", 2)) {
@@ -144,6 +172,7 @@ fn vehicles_match_vanilla() {
         w.insert_resource(pins);
         w.insert_resource(flag_pins);
         w.insert_resource(depth_pins);
+        w.insert_resource(horse_pins);
         w.insert_resource(Dumps::default());
         w.resource_mut::<crate::scenario::Scenario>().add_steps(collisions);
         // e.g. the oil rig's puzzle reset: three RHIBs at f128, HasFuel drawers first in order

@@ -1,4 +1,4 @@
-# NPC AI port handover (branch fix-npc3, worktree /srv/agents/work/rf-npc3)
+# NPC AI port handover (branch fix-npc6, worktree /srv/agents/work/rf-npc3)
 
 Task: port the Gen1 player-NPC decision layer (HumanNPC / ScarecrowNPC `BaseAIBrain`) exactly and
 run it live. State, oracle, vector counts and harness gotchas: docs/server/AI.md § Gen1 NPC brains;
@@ -25,17 +25,43 @@ research/ai/human-nav-weapons.md (file:line refs into out/decomp).
     `zone::ZoneHost`, `path_finder::PathHost`, `thrown::ThrowHost`, `reload::ReloadHost`.
   - Not ported: SetDestination's base-nav / A* branches — no vector reaches them (all 313
     SetDestination vectors have CanUseNavMesh; needs pets or cargo scientists in a scenario).
+- fix-npc4: the ports above wired into `Live` (`zones.rs`, `points.rs`, `throw.rs`, `arms.rs`);
+  Human think queue on spliced frames; spawn-group NPCs' brains attach the frame they spawn;
+  HumanNPC.Hurt → memory; lastAttacker / lastDealtDamage* / LastAttackedDir; scenario `Hurt`,
+  `_health`, `EndSleeping`; the world check runs the start invokes + spawn-group tick.
+  Events API (Bradley/NPCSpawner): `npc/brain/overrides.rs` — virtual info zone posed from a
+  parent entity, spawn override for MovementTickStartDelay (events glue: `events_api.rs`, theirs).
 
 ## World check numbers (npcw1, 11 dumps, 387 vanilla NPC-dumps)
 
-Only the scenario's 6 NPCs (3 scientists, 3 scarecrows) exist on ours: the save's spawn-group
-NPCs (8 tunnel dwellers, 4 underwater dwellers, 7 scarecrows) are vanilla-only (321 rows) — the
-harness does not spawn them; find why first. Of the 66 paired rows: state 44, container 44,
-position < 1 m 18, health 61, has-target 34. The census flags ours' scarecrows'
-`BaseAIBrain.TickMovement` invoke draws at f64 as ones vanilla does not make (its start delay or
-phase differs for ScarecrowNPC). First divergences: ScientistNPC#1 enters Combat at
-f120 (vanilla still Idle; think timing / AIThinkManager visit or first-think delta), the
-junkpile scientist's FollowPath (paths not loaded), scarecrows Idle→Chase timing.
+Before fix-npc4: 66 paired (state 44, pos<1m 18, health 61, target 34). Now 383 paired (the
+4 vanilla-only rows are a ScarecrowNPC spawned late, dump 7+): state 290, container 290,
+position < 1 m 171, health 383, has-target 309. fix-npc5 (senses LOS = the owner's
+`CanSeeTarget`; dump target 0 for destroyed entities, as the tap's Unity-null): state 285,
+pos 173, target 331 — tunnel dwellers closer, scarecrows' dump 3 worse.
+fix-npc6: state 308, container 308, pos 172, health 383, target 361 (§ fix-npc6).
+Junkpile FollowPath: npcs.json `paths` is empty for every zone, so it stays Error on both sides
+(vanilla state 20) — not a divergence.
+
+## fix-npc6
+
+- s1-vs-pl idle gap: not the think budget. Under DetClock realtime is frozen within a frame, so
+  `DoProcessing`'s budget never trips (capture `out/vectors/npcw2`, probes
+  `data/vector-probes/npc-think.toml`: `lastIndex` 0 after all 3202 calls). Cause: the
+  `AIDesign.Load` per-container event reset (Timer draws) before the default state was missing;
+  ported (`Brain::load_design`). s1 senses pl f113, Combat f123, as vanilla.
+- Dead targets clear by f600 as vanilla once pl dies on time (~f285): ServerUse hit loop is now
+  vanilla's (pass-through, non-Horror NPC skip, IsVisible, ShouldBlockProjectiles).
+- Movement tick re-aims every alive NPC (`aim.rs`: facing override, ModifyAIAim Perlin sway,
+  TargetAimPositionOffset). AttackRangeMultiplier (scarecrow 1.5) in IsTargetInRange: neutral.
+- Tried, worse, not committed: think order as `AIThinkManager._processQueue` (ServerInit order
+  approximated by uid sort, swap-remove: 304/350) and census site keys renamed to the tap's
+  nested-class names (`ChaseState.StateEnter` …: 301/359). Probe `AIThinkManager.Add` order
+  before retrying either.
+- Ducking (`SetDucked`) is network-only for NPCs: eyes use the `ducking` float, not the flag.
+- Open: ScarecrowNPC#3 Chase vs vanilla Attack at dump 1; TunnelDwellers Roam/Combat vs Idle;
+  TickMovement f64 phase; NPCS.md gaps (gestures, safe zones, healing, live scarecrow melee
+  strike, aiming flag, ColliderInfo Shootable / > 0.2 s flight delay).
 
 ## Install at merge
 
@@ -51,13 +77,10 @@ takes a second path. The rebuilt truth extractor (defaultDesign) goes out with t
 
 ## Next, in order
 
-1. Server: route `npc/brain/points.rs` through the zone / roam-point / path-finder ports
-   (implement `ZoneHost`, `PathHost` on `Live`: terrain/biome/topology predicates exist for
-   animals in `animal/brain/env.rs`; one persistent `rsf_npc::zone::Zone` per zone, its grid
-   needs the zone's `CellSize` in NpcDump), `thrown` (`ThrowHost`; the throw itself =
-   `npc::throws` downstream) and `reload` (`ReloadHost`, replacing arms.rs' stand-in).
-2. World check: spawn the save's spawn-group NPCs in the harness; then the first divergences
-   above. Brain-host gaps are TODOs in code (NPCS.md § Live brains).
+1. World check: § fix-npc6 open items (scarecrow Chase/Attack first; think-queue order probe).
+   Zone grid needs the zone's `CellSize` in NpcDump; `RoamAroundHomePoint` too.
+2. Brain-host gaps, TODOs in code (NPCS.md § Live brains): ducking (flag only), gestures, safe
+   zones, healing, scarecrow melee strike.
 3. NPCDoorTriggerBox vectors (probe OnTriggerEnter / TryOpenDoorFor in a tunnel-door scenario).
 4. A scenario with a cargo scientist / pet for SetDestination's A* / base-nav branches.
 

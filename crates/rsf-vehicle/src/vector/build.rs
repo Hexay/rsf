@@ -42,6 +42,7 @@ pub fn kind_of(ty: &str) -> Option<Kind> {
         "BaseSubmarine" | "SubmarineDuo" => Some(Kind::Submarine),
         "TrainEngine" => Some(Kind::Train),
         "DiverPropulsionVehicle" => Some(Kind::Dpv),
+        "RidableHorse" => Some(Kind::Horse),
         _ => None,
     }
 }
@@ -165,6 +166,10 @@ pub fn vehicle_of(snap: &Snap, n: &Node) -> Result<Vehicle, String> {
             boat: super::boat::boat_of(n)?,
             ..Default::default()
         });
+    }
+    if kind == Kind::Horse {
+        let (id, flags) = (n.id.ok_or("vehicle node id")?, i64_of(n, "flags").unwrap_or(0) as i32);
+        return Ok(Vehicle { id, kind, flags, horse: super::horse::horse_of(n)?, ..Default::default() });
     }
     let mut v = Vehicle {
         id: n.id.ok_or("vehicle node id")?,

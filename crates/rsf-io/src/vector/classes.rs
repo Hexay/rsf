@@ -102,6 +102,7 @@ pub fn read(kind: &mut Kind, ty: &str, v: &Map<String, Value>) -> Result<(), Str
             super::queued::read(k, v);
         }
         k @ (Kind::ProgressDoor(_) | Kind::WheelSwitch(_)) => super::kinetic::read(k, v),
+        k @ (Kind::Liquid(_) | Kind::Sprinkler(_)) => super::fluid::read(k, v),
         Kind::Plain { .. } | Kind::Light { .. } | Kind::Switch | Kind::Splitter | Kind::CardReader | Kind::OilSwitch | Kind::Unported(_) => {}
     }
     Ok(())
@@ -181,6 +182,7 @@ pub fn write(kind: &Kind, m: &mut Map<String, Value>) {
             super::queued::write(k, m);
         }
         k @ (Kind::ProgressDoor(_) | Kind::WheelSwitch(_)) => super::kinetic::write(k, m),
+        k @ (Kind::Liquid(_) | Kind::Sprinkler(_)) => super::fluid::write(k, m),
         Kind::Plain { .. }
         | Kind::Light { .. }
         | Kind::Switch

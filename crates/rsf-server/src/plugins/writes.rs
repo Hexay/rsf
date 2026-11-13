@@ -2,7 +2,7 @@
 //! (`effects::apply`). Each goes through the server's own port of the vanilla setter.
 
 use bevy_ecs::prelude::*;
-use rsf_plugins::{EntityWrite, ItemGive, WRITE_FLAGS, WRITE_HEALTH, WRITE_POSITION};
+use rsf_plugins::{EntityWrite, ItemGive, WRITE_FLAGS, WRITE_HEALTH, WRITE_METABOLISM, WRITE_POSITION};
 
 use crate::entity::player::Player;
 use crate::entity::{NetId, NetIndex, NetworkDirty, PositionDirty, Transform};
@@ -13,11 +13,12 @@ pub(super) fn entity(world: &mut World, w: EntityWrite) {
     let Some(e) = world.get_resource::<NetIndex>().and_then(|i| i.0.get(&NetId(w.net_id)).copied()) else { return };
     let player = world.get::<Player>(e).is_some();
     match w.kind {
-        // BasePlayer.Teleport for players; a plain `transform.position` set otherwise.
+        // BasePlayer.Teleport for players (unrouted: a field write runs no Harmony patch); a
+        // plain `transform.position` set otherwise.
         WRITE_POSITION => {
             let to = Vec3::new(w.value[0], w.value[1], w.value[2]);
             if player {
-                crate::entity::antihack::teleport(world, e, to);
+                crate::entity::antihack::teleport_unrouted(world, e, to);
             } else if let Some(mut tf) = world.get_mut::<Transform>(e) {
                 tf.position = to;
                 world.entity_mut(e).insert((PositionDirty, NetworkDirty));
@@ -40,6 +41,15 @@ pub(super) fn entity(world: &mut World, w: EntityWrite) {
         WRITE_HEALTH => {
             crate::combat::state::set_any_health(world, e, w.value[0]);
             world.entity_mut(e).insert(NetworkDirty);
+        }
+        // A `MetabolismAttribute.value` field write; the next `SendChangesToClient` sends it.
+        WRITE_METABOLISM => {
+            if let Some(mut m) = world.get_mut::<crate::metabolism::Metabolism>(e) {
+                if let Some(a) = m.all_mut().into_iter().nth(w.flags as usize) {
+                    a.value = w.value[0];
+                }
+                m.dirty = true;
+            }
         }
         _ => {}
     }

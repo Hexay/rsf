@@ -42,6 +42,9 @@ pub enum Kind {
     /// ProgressDoor / SlidingProgressDoor, WheelSwitch: the kinetic path (`kinetic`).
     ProgressDoor(crate::kinetic::ProgressDoor),
     WheelSwitch(crate::kinetic::WheelSwitch),
+    /// LiquidContainer and its WaterCatcher / WaterPump subclasses (`liquid`).
+    Liquid(Box<crate::liquid::Liquid>),
+    Sprinkler(Box<crate::sprinkler::Sprinkler>),
     /// A class whose logic isn't ported: present as a graph node; any virtual call into it panics
     /// with [`UNPORTED`] (the vector harness skips those vectors).
     Unported(String),
@@ -199,6 +202,10 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "ProgressDoor" => Kind::ProgressDoor(Default::default()),
         "SlidingProgressDoor" => Kind::ProgressDoor(crate::kinetic::ProgressDoor { sliding: Some(Default::default()), ..Default::default() }),
         "WheelSwitch" => Kind::WheelSwitch(Default::default()),
+        "LiquidContainer" => Kind::Liquid(Default::default()),
+        "WaterCatcher" => Kind::Liquid(Box::new(crate::liquid::Liquid { catcher: Some(Default::default()), ..Default::default() })),
+        "WaterPump" => Kind::Liquid(Box::new(crate::liquid::Liquid { pump: Some(Default::default()), ..Default::default() })),
+        "Sprinkler" => Kind::Sprinkler(Default::default()),
         _ => return None,
     })
 }
@@ -220,6 +227,8 @@ impl Kind {
             | Kind::ProgressDoor(_)
             | Kind::WheelSwitch(_)
             | Kind::Wheel(_) => 1,
+            Kind::Liquid(x) => x.pump.as_ref().map_or(1, |p| p.power_consumption),
+            Kind::Sprinkler(_) => 2,
             Kind::Microphone { power_cost, .. } => *power_cost,
             Kind::AutoTurret(_) => 10,
             Kind::Unported(_) => self.unported(),
@@ -234,7 +243,7 @@ impl Kind {
         }
         matches!(
             self,
-            Kind::Generator(_) | Kind::Battery(_) | Kind::Splitter | Kind::Combiner(_) | Kind::Microphone { is_static: true, .. } | Kind::Solar(_) | Kind::Wheel(_) | Kind::Windmill(_)
+            Kind::Generator(_) | Kind::Battery(_) | Kind::Splitter | Kind::Combiner(_) | Kind::Microphone { is_static: true, .. } | Kind::Solar(_) | Kind::Wheel(_) | Kind::Windmill(_) | Kind::Liquid(_)
         )
     }
 

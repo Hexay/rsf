@@ -74,7 +74,7 @@ pub fn tick_decay(world: &mut World, e: Entity) {
     }
 }
 
-fn mark_looters(world: &mut World, e: Entity) {
+pub(super) fn mark_looters(world: &mut World, e: Entity) {
     let looters: Vec<Entity> = world.query::<(Entity, &Looting)>().iter(world).filter(|(_, l)| l.source == Some(e)).map(|(p, _)| p).collect();
     for p in looters {
         crate::loot::panel::mark_dirty(world, p);

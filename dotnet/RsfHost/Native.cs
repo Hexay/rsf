@@ -31,6 +31,26 @@ public unsafe struct HostApi
     public delegate* unmanaged<ItemGive*, void> GiveItem;
     public delegate* unmanaged<PacketAbi*, void> SendPacket;
     public delegate* unmanaged<ulong, ulong, void> SendSnapshot;
+    public delegate* unmanaged<RouteAbi*, void> Original;
+    public delegate* unmanaged<uint, ulong*, nuint, nuint> GroupSubscribers;
+    public delegate* unmanaged<ulong, EntityInfo*, byte> Player;
+    public delegate* unmanaged<ulong, float*, nuint, byte> Metabolism;
+    public delegate* unmanaged<ulong, ItemInfo*, nuint, nuint> Inventory;
+}
+
+/// Routing.cs says which slot holds what per site.
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct RouteAbi
+{
+    public Str Site;
+    public ulong Ent, Other;
+    public fixed float Vec[3];
+    public fixed float Vec2[3];
+    public fixed float F[2];
+    public fixed long I[2];
+    public Str S0, S1;
+    /// A non-void site's result (bool = 0/1), both ways.
+    public double Ret;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -59,15 +79,18 @@ public unsafe struct HookAbi
     public EntityInfo* Third;
     public HitAbi* Hit;
     public HookItem* Item;
+    /// In: a hook's flag. Out: the plugin's bool result (0/1), else -1.
     public int Flag;
     public uint Prefab;
     public float Px, Py, Pz;
+    public ulong Value;
 }
 
 [StructLayout(LayoutKind.Sequential)]
 public struct EntityWrite
 {
-    public const uint Position = 0, Flags = 1, Health = 2;
+    /// Metabolism: NewFlags = PlayerSync attribute index, X = value.
+    public const uint Position = 0, Flags = 1, Health = 2, Metabolism = 3;
     public ulong NetId;
     public uint Kind;
     public int NewFlags;
@@ -96,6 +119,8 @@ public struct EntityInfo
     public float Rx, Ry, Rz;
     public float Health;
     public ulong Parent;
+    public const uint NoGroup = uint.MaxValue;
+    public uint Group;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -151,12 +176,13 @@ public unsafe struct ManagedApi
     public delegate* unmanaged<CommandCall*, int> PlayerDisconnected;
     public delegate* unmanaged<int> Report;
     public delegate* unmanaged<uint, HookAbi*, int> EntityHook;
+    public delegate* unmanaged<RouteAbi*, int> Routed;
 }
 
 /// Calls into the Rust host. Sim thread only.
 public static unsafe class Host
 {
-    public const uint AbiVersion = 5;
+    public const uint AbiVersion = 7;
     internal static HostApi Api;
 
     public static void Log(int level, string msg) => Send(msg, s => Api.Log(level, s));
@@ -169,16 +195,24 @@ public static unsafe class Host
     public static void ClientCommand(ulong userId, string line) => Send(line, s => Api.ClientCommand(userId, s));
     public static void HookSubscribed(string hook, bool on) => Send(hook, s => Api.HookSubscribed(s, on ? (byte)1 : (byte)0));
 
-    public static EntityInfo[] Entities()
+    public static EntityInfo[] Entities() =>
+        Api.Entities == null ? [] : Fill<EntityInfo>(256, (p, cap) => Api.Entities(p, cap));
+
+    public static ulong[] GroupSubscribers(uint group) =>
+        Api.GroupSubscribers == null ? [] : Fill<ulong>(16, (p, cap) => Api.GroupSubscribers(group, p, cap));
+
+    internal delegate nuint Lister<T>(T* buf, nuint cap) where T : unmanaged;
+
+    /// A list callback: called again with a bigger buffer when the first was short.
+    internal static T[] Fill<T>(int size, Lister<T> list) where T : unmanaged
     {
-        if (Api.Entities == null) return [];
-        var buf = new EntityInfo[256];
+        var buf = new T[size];
         while (true)
         {
             nuint n;
-            fixed (EntityInfo* p = buf) n = Api.Entities(p, (nuint)buf.Length);
+            fixed (T* p = buf) n = list(p, (nuint)buf.Length);
             if ((int)n <= buf.Length) return buf[..(int)n];
-            buf = new EntityInfo[(int)n];
+            buf = new T[(int)n];
         }
     }
 
@@ -186,6 +220,12 @@ public static unsafe class Host
     {
         EntityInfo e;
         return Api.Entity != null && Api.Entity(netId, &e) == 1 ? e : null;
+    }
+
+    public static EntityInfo? Player(ulong userId)
+    {
+        EntityInfo e;
+        return Api.Player != null && Api.Player(userId, &e) == 1 ? e : null;
     }
 
     public static SkyTime? Sky()

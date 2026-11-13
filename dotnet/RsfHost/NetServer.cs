@@ -35,3 +35,25 @@ sealed class NetServer : Server
     public override void Kick(Connection cn, string message, bool logfile = false) =>
         Host.RunConsole(ConsoleSystem.BuildCommand("kick", cn.userid.ToString(), message));
 }
+
+/// Proxies' `net.group`: one Group per server group id, its subscribers (the players' Connections) re-read from
+/// the server once per managed call that sees it, so `RpcTarget.NetworkGroup` ClientRPCs reach them.
+static class NetGroups
+{
+    static readonly Dictionary<uint, (Network.Visibility.Group Group, int Epoch)> groups = new();
+    /// Bumped per managed call (Entry.Guard).
+    public static int Epoch;
+
+    public static Network.Visibility.Group? Of(uint id)
+    {
+        if (id == EntityInfo.NoGroup) return null;
+        if (groups.TryGetValue(id, out var g) && g.Epoch == Epoch) return g.Group;
+        var group = g.Group ?? new Network.Visibility.Group(null, id);
+        group.subscribers ??= new List<Connection>();
+        group.subscribers.Clear();
+        foreach (var user in Host.GroupSubscribers(id))
+            if (Players.OfId(user).Connection is { } c) group.subscribers.Add(c);
+        groups[id] = (group, Epoch);
+        return group;
+    }
+}

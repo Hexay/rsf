@@ -17,6 +17,7 @@ pub mod sun;
 pub mod tod;
 mod tod_phase;
 pub mod update;
+pub mod weather;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::PlayerMetabolism as ProtoMetabolism;
@@ -83,7 +84,8 @@ impl Default for Metabolism {
 }
 
 impl Metabolism {
-    fn all_mut(&mut self) -> [&mut Attribute; 13] {
+    /// Every attribute, in `Reset`'s order (also the plugin host's, `rsf_plugins::METABOLISM`).
+    pub(crate) fn all_mut(&mut self) -> [&mut Attribute; 13] {
         [
             &mut self.calories,
             &mut self.hydration,

@@ -100,6 +100,9 @@ pub fn die(world: &mut World, e: Entity, info: Option<&HitInfo>) {
         become_wounded(world, e, Some(info));
         return;
     }
+    if crate::plugins::action_hooks::player_death(world, e, info) {
+        return;
+    }
     base_die(world, e, info);
 }
 

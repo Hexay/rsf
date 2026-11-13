@@ -89,6 +89,8 @@ pub struct Slot {
     pub ty: IoType,
     pub main_power_slot: bool,
     pub root_connections_only: bool,
+    /// `handlePosition` (entity space; fluid gravity reads it).
+    pub handle: [f32; 3],
 }
 
 impl Slot {
@@ -120,6 +122,9 @@ pub struct Node {
     pub last_update_time: f32,
     pub last_update_blocked_frame: i32,
     pub ensure_outputs_updated: bool,
+    /// `transform.position` / `rotation` (fluid gravity: `TransformPoint` of the handles).
+    pub pos: [f32; 3],
+    pub rot: [f32; 4],
 }
 
 impl Node {
@@ -165,11 +170,13 @@ pub struct Convars {
     pub powergrid: bool,
     /// `IOEntity.frameBudget*Ms`, by `QueueType`.
     pub budgets: [f32; 6],
+    /// `server.waterContainersLeaveWaterBehind`.
+    pub water_leave_behind: bool,
 }
 
 impl Default for Convars {
     fn default() -> Self {
-        Self { responsetime: 0.1, backtracking: 8, infinite_power: false, powergrid: false, budgets: [0.5, 1.0, 0.25, 1.0, 1.0, 0.25] }
+        Self { responsetime: 0.1, backtracking: 8, infinite_power: false, powergrid: false, budgets: [0.5, 1.0, 0.25, 1.0, 1.0, 0.25], water_leave_behind: false }
     }
 }
 
@@ -229,8 +236,6 @@ pub struct Io {
     pub sends: Vec<(u64, Send)>,
     /// The IO classes' `PersistentObjectWorkQueue`s.
     pub work: crate::workq::Queues,
-    /// Water catchers by net id (outside the power graph: see `catcher`).
-    pub catchers: BTreeMap<u64, crate::catcher::Catcher>,
     /// `DoorManipulator.DoActionDoorMissing` calls: `FindDoor` is a physics query, the host's.
     pub find_door: Vec<u64>,
     /// `FindDoor`'s answers in call order when known up front (the vector harness's recorded ones).
@@ -275,10 +280,11 @@ impl Io {
     pub fn flags_scope<R>(&mut self, id: u64, mode: Option<Send>, f: impl FnOnce(&mut Io) -> R) -> R {
         let before = self.n(id).flags;
         let r = f(self);
-        if let Some(s) = mode
-            && self.nodes.get(&id).is_some_and(|n| n.flags != before)
-        {
-            self.send(id, s);
+        if self.nodes.get(&id).is_some_and(|n| n.flags != before) {
+            if let Some(s) = mode {
+                self.send(id, s);
+            }
+            crate::virt::on_flags_changed(self, id, before);
         }
         r
     }

@@ -43,9 +43,23 @@ fn world_position(world: &World, e: Entity) -> PVec3 {
 /// port: BaseEntity.SignalBroadcast(Signal,string,Connection,string,float) — with
 /// `server.long_distance_sounds` (and no server occlusion): `SignalFromServerEx` to the group
 /// subscribers it networks to, the fallback effect to the other subscribers and to players
-/// within `max_distance` outside the group.
+/// within `max_distance` outside the group. Harmony patches on it run first (`plugins::route`).
 #[crate::probe::hit]
 pub fn signal_broadcast_with_fallback(
+    world: &mut World,
+    e: Entity,
+    signal: i32,
+    source: u64,
+    fallback: Option<&str>,
+    max_distance: f32,
+) {
+    if !crate::plugins::route::signal_broadcast(world, e, signal, source, fallback, max_distance) {
+        signal_broadcast_unrouted(world, e, signal, source, fallback, max_distance);
+    }
+}
+
+/// [`signal_broadcast_with_fallback`]'s body without Harmony routing.
+pub fn signal_broadcast_unrouted(
     world: &mut World,
     e: Entity,
     signal: i32,

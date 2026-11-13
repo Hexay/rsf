@@ -173,6 +173,9 @@ pub fn anchor_rotation(world: &World, seat: Entity) -> rsf_physics::Quat {
 /// `HasValidDismountPosition`, the seat's clipping and the anchor distance: the pin decides.
 #[crate::probe::hit]
 fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
+    if !super::waterwheel::attempt_mount(world, player, seat) {
+        return;
+    }
     if mounted_on(world, seat).is_some() || world.get::<Player>(player).is_none() {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: seat taken");
         return;
@@ -220,6 +223,9 @@ fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
 /// immediate update, then the seat's and its vehicle's mount flags.
 #[crate::probe::hit]
 pub(super) fn mount_player(world: &mut World, player: Entity, seat: Entity, anchor: Vec3) {
+    if crate::plugins::action_hooks::can_mount(world, player, seat) {
+        return;
+    }
     ensure_dismounted(world, player);
     crate::parent::drop_for_mount(world, player);
     let m = Mounted::new(world, seat, anchor);
@@ -231,6 +237,7 @@ pub(super) fn mount_player(world: &mut World, player: Entity, seat: Entity, anch
     update_mount_flags(world, seat);
     super::ballista::on_mounted(world, seat);
     super::engine::on_player_mounted(world, seat);
+    crate::plugins::action_hooks::mounted(world, seat, player);
     world.entity_mut(seat).insert(NetworkDirty);
 }
 
@@ -271,7 +278,8 @@ pub(super) fn update_mount_flags(world: &mut World, seat: Entity) {
     let n = seats.iter().filter(|&&s| mounted_on(world, s).is_some()).count();
     let driver = super::engine::car::has_driver(world, v);
     flags::set(world, v, IN_USE, n > 0);
-    flags::set(world, v, RESERVED11, n > 0 && n == seats.len());
+    let max = super::engine::horse::max_mounted(world, v);
+    flags::set(world, v, RESERVED11, max.map_or(n > 0 && n == seats.len(), |m| n == m));
     flags::set(world, v, RESERVED17, driver);
 }
 

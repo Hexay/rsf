@@ -3,6 +3,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_ai::math::{V3, distance};
+use rsf_npc::reload::{HeldReload, ReloadHost};
 use rsf_npc::weapons::{Arms, Fire, Weapon, WeaponKind};
 
 use super::Live;
@@ -43,12 +44,25 @@ pub(super) fn ammo_fraction(world: &World, npc: Entity) -> f32 {
     held(world, npc).and_then(|g| world.get::<Magazine>(g)).map_or(0.0, |m| if m.capacity > 0 { m.contents as f32 / m.capacity as f32 } else { 0.0 })
 }
 
-/// port: NPCPlayer.AttemptReload (TODO: rsf-npc's port; the `contents < capacity` gate here).
-#[crate::probe::hit]
+/// `NPCPlayer.AttemptReload` (rsf-npc's port over [`ReloadHost`]).
 pub(super) fn attempt_reload(h: &mut Live) {
-    let Some(g) = held(h.w, h.e) else { return };
-    if h.w.get::<Magazine>(g).is_some_and(|m| m.contents < m.capacity) {
-        server_reload(h, g);
+    rsf_npc::reload::attempt_reload(h);
+}
+
+impl ReloadHost for Live<'_> {
+    fn attack_entity(&mut self) -> Option<HeldReload> {
+        let g = held(self.w, self.e)?;
+        ai_attack(self.w, g)?;
+        Some(match self.w.get::<Magazine>(g) {
+            Some(m) => HeldReload::Projectile { contents: m.contents, capacity: m.capacity },
+            // TODO: FlameThrower ammo (no NPC carries one)
+            None => HeldReload::Other,
+        })
+    }
+    fn server_reload(&mut self) {
+        if let Some(g) = held(self.w, self.e) {
+            server_reload(self, g);
+        }
     }
 }
 
@@ -65,12 +79,13 @@ fn server_reload(h: &mut Live, gun: Entity) {
 
 impl Live<'_> {
     /// port: HumanNPC.IsTargetInRange
-    /// (`EngagementRange` = effectiveRange × (aiOnlyInRange ? 1 : 2) × AttackRangeMultiplier 1.)
+    /// (`EngagementRange` = effectiveRange × (aiOnlyInRange ? 1 : 2) × the brain's AttackRangeMultiplier.)
     #[crate::probe::hit]
     pub(super) fn target_in_range(&self, target: u64) -> (bool, f32) {
         let Some(t) = self.pos_of(target) else { return (false, 0.0) };
         let d = distance(t, self.me());
-        let range = held(self.w, self.e).and_then(|g| ai_attack(self.w, g)).map_or(0.0, |a| a.effective_range * if a.ai_only_in_range { 1.0 } else { 2.0 });
+        let mult = self.b.class.prefab.attack_range_multiplier;
+        let range = held(self.w, self.e).and_then(|g| ai_attack(self.w, g)).map_or(0.0, |a| a.effective_range * if a.ai_only_in_range { 1.0 } else { 2.0 } * mult);
         (d <= range, d)
     }
 

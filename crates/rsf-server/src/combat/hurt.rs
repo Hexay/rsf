@@ -233,7 +233,9 @@ pub fn base_hurt(
         s.last_attacker = attacker;
     }
     if let Some(a) = attacker.filter(|&a| super::skeleton::is_combat_entity(world, a)) {
-        state(world, a).last_dealt_damage = Some(now);
+        let mut s = state(world, a);
+        s.last_dealt_damage = Some(now);
+        s.last_dealt_damage_to = Some(e);
         let mark = combat_fields(world, e).is_some_and(|f| f.mark_attacker_hostile);
         if mark && a != e {
             mark_hostile_for(world, a, 60.0);
@@ -241,6 +243,10 @@ pub fn base_hurt(
     }
     if is_considered_an_attack(last_damage) {
         set_just_attacked(world, e);
+        let at = |w: &World, x: Entity| w.get::<crate::entity::Transform>(x).map(|t| rsf_physics::Vec3::from(t.position));
+        if let (Some(a), Some(me)) = (attacker.and_then(|a| at(world, a)), at(world, e)) {
+            state(world, e).last_attacked_dir = Some(rsf_physics::math::unity::normalized_managed(a - me));
+        }
     }
     health(world, e) <= 0.0
 }

@@ -11,7 +11,7 @@ use crate::entity::net_cached::with_query;
 use crate::entity::player::Player;
 use crate::entity::Networkable;
 use crate::loot::LootInventory;
-use crate::truth::{ItemDefinitions, StringPool};
+use crate::truth::ItemDefinitions;
 
 pub struct WorldEnv<'w> {
     pub world: &'w mut World,
@@ -108,17 +108,13 @@ impl Env for WorldEnv<'_> {
     }
 
     fn client_rpc_sbyte(&mut self, _ent: u64, name: &'static str, arg: i8) {
-        let id = self.world.resource::<StringPool>().get(name);
-        crate::entity::rpc::rpc_to_group(self.world, self.e, id, vec![arg as u8]);
+        super::net::group_rpc(self.world, self.e, name, vec![arg as u8]);
     }
 
-    /// The world check's pinned speed, else the body's (a replay's track): the truth dump has no
-    /// rigid body mass to integrate with.
     fn pinned_track_speed(&mut self, _ent: u64) -> Option<f32> {
         Some(super::dump::pinned_depth(self.world, self.e).unwrap_or_else(|| crate::vehicle::hurt::speed(self.world, self.e)))
     }
 
-    /// `AnyMounted`, or a player parented to the car (its platform `TriggerParent`).
     fn any_players_on_train(&mut self, ent: u64) -> bool {
         let e = self.e;
         self.any_mounted(ent) || with_query::<&Player, (), _>(self.world, |q, w| q.iter(w).any(|p| p.parent.is_some_and(|x| x.entity == e)))
@@ -133,8 +129,7 @@ impl Env for WorldEnv<'_> {
         super::net::group_rpc(self.world, self.e, name, arg.map(|b| vec![u8::from(b)]).unwrap_or_default());
     }
 
-    /// `waterloggedPoint.position`: truth components.json's `Waterlogged` point (older dumps lack it:
-    /// the vehicle's origin).
+    /// `waterloggedPoint.position`: truth components.json's `Waterlogged` point, else the origin.
     fn water_test(&mut self, _ent: u64) -> bool {
         let (p, q) = crate::entity::bounds::world_frame(self.world, self.e);
         let local = crate::vehicle::prefab(self.world, self.e).and_then(|i| i.components.waterlogged);
@@ -158,7 +153,6 @@ impl Env for WorldEnv<'_> {
         Some((self.world.get::<Networkable>(seat)?.id.0, d))
     }
 
-    /// The body is not simulated: a helicopter stays where it was put, on the ground.
     /// No body: any wheel rests; without `wheels`, vanilla's raycast (`ground::heli_ray_grounded`).
     fn is_grounded(&mut self, _ent: u64) -> bool {
         let Some(i) = crate::vehicle::prefab(self.world, self.e) else { return true };
@@ -188,9 +182,7 @@ impl Env for WorldEnv<'_> {
             || super::car::seats(self.world, self.e).into_iter().any(|s| crate::vehicle::mount::mounted_on(self.world, s).is_some())
     }
 
-    /// The world check's pinned `Reserved6` (a DPV's `IsSleeping() && !AnyMounted()`); else the flag
-    /// as it is: no body, and vanilla's stays awake from spawn and after a dismount for a while
-    /// (hunt-7 s26: 50 s, vehicles2: ~170 dumps).
+    /// The world check's pinned `Reserved6` (a DPV's `IsSleeping() && !AnyMounted()`); else as it is.
     fn body_asleep(&mut self, _ent: u64) -> bool {
         super::dump::pinned_flags(self.world, self.e)
             .map_or_else(|| flags::has(self.world, self.e, flags::RESERVED6), |f| f & flags::RESERVED6 != 0)
@@ -296,5 +288,13 @@ impl Env for WorldEnv<'_> {
         if let Some(p) = self.ent(player) {
             crate::deployable::ctx::rpc_player(self.world, self.e, p, name, crate::deployable::ctx::Args::default());
         }
+    }
+
+    fn horse_body(&mut self, _ent: u64) -> rsf_vehicle::horse::Body {
+        super::horse::body(self.world, self.e)
+    }
+
+    fn client_rpc_horse(&mut self, _ent: u64, (stamina, max, gait, inputs, nv): (f32, f32, u8, u8, u8)) {
+        super::net::group_rpc(self.world, self.e, "CLIENT_HorseUpdate", [&stamina.to_le_bytes()[..], &max.to_le_bytes(), &[gait, inputs, nv]].concat());
     }
 }

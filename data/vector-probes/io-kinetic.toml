@@ -6,9 +6,9 @@
 [[probe]]
 fn = "IOEntity.IOInput"
 overrides = true
-state = ["@IOEntity", "flags", "IsDestroyed", "sourceItem.itemid", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "outputs.*.handlePosition", "doorObject.transform.localPosition", "vehiclePhysBox.ContentsCount", "inventory.itemList.*.amount", "inventory.itemList.*.info.shortname", "inventory.maxStackSize", "pushTargets.Count", "transform.position", "transform.rotation"]
+state = ["@IOEntity", "flags", "IsDestroyed", "sourceItem.itemid", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "outputs.*.handlePosition", "inputs.*.handlePosition", "currentFuelType.shortname", "inventory.itemList.*.info.itemType", "Eyes.position", "transform.up", "doorObject.transform.localPosition", "vehiclePhysBox.ContentsCount", "inventory.itemList.*.amount", "inventory.itemList.*.info.shortname", "inventory.maxStackSize", "pushTargets.Count", "transform.position", "transform.rotation"]
 graph = ["inputs.*.connectedTo.entityRef.uid", "outputs.*.connectedTo.entityRef.uid"]
-statics = ["IOEntity._processQueues", "IOEntity.responsetime", "IOEntity.backtracking", "IOEntity._infinitePower", "UnityEngine.Time.deltaTime", "WaterCatcher.ForceEnableConditionalSpawning"]
+statics = ["IOEntity._processQueues", "IOEntity.responsetime", "IOEntity.backtracking", "IOEntity._infinitePower", "UnityEngine.Time.deltaTime", "WaterCatcher.ForceEnableConditionalSpawning", "Powergrid.enabled", "PowergridManager.ServerInstance.isSpawned", "ConVar.Server.waterContainersLeaveWaterBehind", "ConVar.Server.sprinklerRadius"]
 clock = true
 rng = true
 invokes = true
@@ -123,3 +123,59 @@ like = "IOEntity.IOInput"
 [[probe]]
 fn = "WaterPump.CreateWater"
 like = "IOEntity.IOInput"
+
+[[probe]]
+fn = "LiquidContainer.DeductFuel"
+like = "IOEntity.IOInput"
+
+[[probe]]
+fn = "LiquidContainer.OnCircuitChanged"
+like = "IOEntity.IOInput"
+
+[[probe]]
+fn = "WaterPump.OnFlagsChanged"
+like = "IOEntity.IOInput"
+
+# Engine answers the ports take from the vector: climate at the catcher, its outside test, the
+# sprinkler's splash targets.
+[[probe]]
+fn = "Climate.GetFog"
+args = ["position"]
+ret = true
+cap = 50
+
+[[probe]]
+fn = "Climate.GetRain"
+args = ["position"]
+ret = true
+cap = 50
+
+[[probe]]
+fn = "Climate.GetSnow"
+args = ["position"]
+ret = true
+cap = 50
+
+[[probe]]
+fn = "WaterCatcher.TestIsOutside"
+args = ["testPositionOffset", "testSize", "testDistance"]
+ret = true
+cap = 50
+
+[[probe]]
+fn = "PlanterBox.WantsSplash"
+args = ["amount"]
+ret = true
+cap = 200
+
+[[probe]]
+fn = "PlanterBox.DoSplash"
+args = ["amount"]
+ret = true
+cap = 200
+
+[[probe]]
+fn = "BaseEntity.IsVisible"
+args = ["position", "maxDistance"]
+ret = true
+cap = 200

@@ -40,6 +40,11 @@ const TABLE: &[(&str, &str, f32, f32, f32)] = &[
     ("MotorRowboat", "MotorRowboat.BoatDecay", 30.0, 60.0, 6.0),
     ("Kayak", "Kayak.BoatDecay", 30.0, 60.0, 6.0),
     ("Kayak", "Kayak.LowPriorityCheck", 0.0, 5.0, 2.5),
+    // a loaded boat's (a fresh one's first run is 7200 s out); the drift itself is not ported:
+    // docs/server/VEHICLES.md § Player boats
+    ("BaseBoat", "BaseBoat.CheckDriftToShore", 120.0, 120.0, 12.0),
+    ("PlayerBoat", "PlayerBoat.CheckForPlayersAboard", 0.0, 2.0, 0.2),
+    ("PlayerBoat", "PlayerBoat.BoatDecay", 30.0, 60.0, 6.0),
     ("HotAirBalloon", "HotAirBalloon.UpdateIsGrounded", 0.0, 3.0, 0.2),
     ("HotAirBalloon", "HotAirBalloon.DecayTick", 30.0, 60.0, 6.0),
     // NPCPlayer.ServerInit: PositionTickRate 0.1, random = 0.1f * 0.1f rounded from double
