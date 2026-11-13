@@ -248,6 +248,7 @@ absent = [
     "ConsoleCommand extra destroy bear @ -: player hurt: # type # health #.# [player #]",
     "rpc broadcastsignalfromclient missing destroy bear @ building_planner.entity: -",
     "rpc server_requestdata missing destroy bear @ spookyspeaker: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: AttackHelicopter.RPC_SetRocketAmmoType: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra destroy spray.decal @ -: bite # → #: target not spawned",
@@ -378,7 +379,7 @@ causes = [
     "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ 1module_cockpit_with_engine: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sendfilling missing destroy submarineduo.entity @ waterbucket.entity: -",
     "rpc sendfilling missing update @ waterpistol.entity: torpedoStoragePrefab loot RPC: vehicle refused",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: AttackHelicopter.RPC_SetRocketAmmoType: IsVisible(#.#)",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: RPC_SetRocketAmmoType: attribute guard",
     "rpc server_createclan missing destroy @ clan_manager: MoveItem: no container #",
     "rpc server_createrole missing rpc updateditemcontainer @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/drumkit/drumkit.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_finishediting extra effect fleshbloodimpact @ spraylinedecal: player hurt: # type # health #.# [player #]",

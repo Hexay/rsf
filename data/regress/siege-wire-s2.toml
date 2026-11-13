@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5c1f4a9266ec1ff85e21b5af01f0c876e334fbffa8ffcd95262b541d6a4fe36f"
 
 [expect]
-max_differ = 39
+max_differ = 38
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -141,6 +141,7 @@ absent = [
     "rpc playerattack extra rpc client_setjustattacked @ player: player hurt: # type # health #.# [player #]",
     "rpc rpc_engineswitch missing rpc client_setjustattacked @ small_fuel_generator.deployed: player hurt: # type # health #.# [player #]",
     "rpc setshellfuselength missing rpc client_recievelocalrelationships @ mortarpattern: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
+    "rpc engineswitch missing update @ hotairballoon: RPC #: IsActiveItem failed",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
@@ -162,7 +163,6 @@ causes = [
     "rpc dodemolish missing destroy pistol_revolver.entity @ spinner.wheel.deployed: DoDemolish rejected: CanDemolish",
     "rpc dodeploy extra console chat.add @ generic_deploy: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc doplace extra destroy pistol_revolver.entity @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
-    "rpc engineswitch missing update @ hotairballoon: RPC #: IsActiveItem failed",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
     "rpc moveitem extra destroy building_planner.entity @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: -",

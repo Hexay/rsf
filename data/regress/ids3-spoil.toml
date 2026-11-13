@@ -2,7 +2,6 @@ note = "hunt-13: pinned eggs keep vanilla item uid; generic_world egg spoil data
 source = "out/botfarm/hunt-13/s15"
 
 [replay]
-frame_grid = true
 from_mark = "start-15"
 to_mark = "end-15"
 map = "proceduralmap.2000.2026.289.map"
@@ -12,6 +11,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "070c9f66322d0f7d574ad1d1b25cefa9a49be02c5896e03f5007a78915d79405"
@@ -28,7 +28,7 @@ max_differ = 57
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 4
-max_state_diffs = 73
+max_state_diffs = 71
 absent = [
     "ConsoleCommand missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra position generic_world @ -: DoDemolish rejected: CanDemolish",
