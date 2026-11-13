@@ -117,8 +117,8 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
     if let Some(m) = bp.modifiers.as_deref() {
         crate::modifiers::load(world, e, m, true);
     }
-    // A replayed window's save is a running server's: vanilla sent these modifiers long before.
-    if world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {
+    // A live window's sleepers had their modifiers sent before it, unless vanilla rebooted since.
+    if world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save && !p.notify.modifiers_unsent(bp.userid)) {
         crate::modifiers::get_mut(world, e).mark_sent();
     }
     if let Some(prev) = bp.previous_life.as_deref() {

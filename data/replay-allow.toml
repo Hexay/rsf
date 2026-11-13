@@ -4,7 +4,7 @@
 
 [[allow]]
 key = "rpc updatemodifiers(own)"
-reason = "modifiers are ported, but replay windows start mid-session: vanilla's sends before the window don't line up with ours (17 entries)"
+reason = "a window's first send (rsf.pins modifiers_unsent_users) goes at the first player tick after EnterGame, which ours reaches before the replayed client's first action and vanilla after it: the join phase is not scored (17 entries)"
 
 [[allow]]
 key = "rpc updateditemcontainer(own)"
