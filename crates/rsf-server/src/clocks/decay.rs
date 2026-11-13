@@ -121,7 +121,7 @@ pub(crate) fn max_health(world: &World, e: Entity) -> f32 {
         return 0.0;
     };
     if (info.is("BaseVehicleModule") || info.is("ModularCar"))
-        && let Some(item) = info.fields.repair_item.as_deref()
+        && let Some(item) = info.fields.repair.item.as_deref()
         && let Some(max) = world.resource::<crate::truth::ItemDefinitions>().by_name(item.strip_prefix("item:").unwrap_or(item)).map(|d| d.condition_max).filter(|&m| m > 0.0)
     {
         return max;

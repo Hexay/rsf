@@ -2,7 +2,7 @@
 //! proxies and hook arguments, and the sky clock; a routed method's body runs through it.
 
 use bevy_ecs::prelude::*;
-use rsf_plugins::{EntityInfo, ItemInfo, Route, Site, SkyTime, WorldView};
+use rsf_plugins::{EntityInfo, ItemInfo, Route, Site, SkyTime, Terrain, WorldView};
 
 use crate::entity::inventory::PlayerInventory;
 
@@ -39,12 +39,15 @@ impl WorldView for View<'_> {
     fn inventory(&mut self, user_id: u64, out: &mut Vec<ItemInfo>) {
         let Some(inv) = crate::admin::find_by_id(self.0, user_id).and_then(|e| self.0.get::<PlayerInventory>(e)) else { return };
         for (container, c) in inv.containers.0.iter().enumerate() {
-            out.extend(c.items.iter().map(|i| {
-                let (condition, max_condition) = i.condition.unwrap_or_default();
-                let (uid, skin, item_id, amount, slot) = (i.uid, i.skin, i.itemid, i.amount, i.position);
-                ItemInfo { uid, skin, item_id, amount, container: container as i32, slot, condition, max_condition }
-            }));
+            out.extend(c.items.iter().map(|i| item_info(i, container as i32)));
         }
+    }
+
+    fn container(&mut self, net_id: u64, out: &mut Vec<ItemInfo>) -> Option<i32> {
+        let e = *self.0.get_resource::<NetIndex>()?.0.get(&NetId(net_id))?;
+        let c = &self.0.get::<crate::loot::LootInventory>(e)?.0;
+        out.extend(c.items.iter().map(|i| item_info(i, 0)));
+        Some(c.capacity)
     }
 
     fn sky(&mut self) -> Option<SkyTime> {
@@ -60,6 +63,20 @@ impl WorldView for View<'_> {
         }
     }
 
+    fn terrain(&mut self, kind: Terrain, x: f32, z: f32) -> Option<f64> {
+        let w = &*self.0;
+        let layers = || w.get_resource::<crate::world::layers::TerrainLayers>();
+        Some(match kind {
+            Terrain::Height => w.get_resource::<crate::world::WorldInfo>()?.height.height(x, z).into(),
+            Terrain::WaterMap => layers()?.water.as_ref()?.water_height(x, z).into(),
+            Terrain::Topology => {
+                let l = layers()?;
+                l.topology.topology(l.normalize(x), l.normalize(z)).into()
+            }
+            Terrain::WaterLevel => layers()?.water_level(x, z).into(),
+        })
+    }
+
     fn subscribers(&mut self, group: u32, out: &mut Vec<u64>) {
         let w = &*self.0;
         let (Some(groups), Some(index)) = (w.get_resource::<Groups>(), w.get_resource::<SubscriberIndex>()) else { return };
@@ -69,6 +86,24 @@ impl WorldView for View<'_> {
 
     fn original(&mut self, site: Site, call: &Route) -> f64 {
         super::route::original(self.0, site, call)
+    }
+
+    fn physics(&mut self, q: &rsf_plugins::PhysicsQuery, out: &mut Vec<rsf_plugins::PhysicsHit>) {
+        super::queries::physics(self.0, q, out);
+    }
+
+    fn nav_sample(&mut self, pos: [f32; 3], max_distance: f32, _area_mask: i32) -> Option<rsf_plugins::NavHit> {
+        super::queries::nav_sample(self.0, pos, max_distance)
+    }
+
+    fn spawn(&mut self, prefab_id: u32, [x, y, z]: [f32; 3], [rx, ry, rz]: [f32; 3]) -> Option<EntityInfo> {
+        // A player needs a connection or a bot's setup (scenario.rs); plugins' NPC players are not served.
+        if prefab_id == crate::entity::player::PLAYER_PREFAB {
+            return None;
+        }
+        let pos = crate::math::Vec3::new(x, y, z);
+        let e = crate::entity::spawn::create_entity(self.0, prefab_id, pos, crate::math::Vec3::new(rx, ry, rz))?;
+        info(self.0, e)
     }
 }
 
@@ -91,9 +126,10 @@ pub(super) fn info(world: &World, e: Entity) -> Option<EntityInfo> {
     let flags = player.map_or_else(|| crate::base::flags::get(world, e), |p| p.flags);
     let parent = match player {
         Some(p) => p.parent.as_ref().map_or(0, |p| p.uid),
-        None => crate::children::parent_of(world, e)
-            .and_then(|p| world.get::<Networkable>(p))
-            .map_or(0, |n| n.id.0),
+        None => match world.get::<crate::entity::held::Held>(e).and_then(|h| h.owner) {
+            Some(owner) => owner.0,
+            None => crate::children::parent_of(world, e).and_then(|p| world.get::<Networkable>(p)).map_or(0, |n| n.id.0),
+        },
     };
     Some(EntityInfo {
         net_id: net.id.0,
@@ -107,6 +143,12 @@ pub(super) fn info(world: &World, e: Entity) -> Option<EntityInfo> {
         parent,
         group: net.group.unwrap_or(rsf_plugins::NO_GROUP),
     })
+}
+
+fn item_info(i: &crate::item::Item, container: i32) -> ItemInfo {
+    let (condition, max_condition) = i.condition.unwrap_or_default();
+    let (uid, skin, item_id, amount, slot, held) = (i.uid, i.skin, i.itemid, i.amount, i.position, i.held_entity);
+    ItemInfo { uid, skin, item_id, amount, container, slot, condition, max_condition, held }
 }
 
 /// `OwnerID`: a placed block's or deployable's, else a restored record's `ownerInfo`.

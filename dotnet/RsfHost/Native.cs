@@ -37,6 +37,12 @@ public unsafe struct HostApi
     public delegate* unmanaged<ulong, float*, nuint, byte> Metabolism;
     public delegate* unmanaged<ulong, ItemInfo*, nuint, nuint> Inventory;
     public delegate* unmanaged<ulong, byte, ulong*, nuint, nuint> Team;
+    public delegate* unmanaged<byte, float, float, double*, byte> Terrain;
+    public delegate* unmanaged<Rsf.Standin.PhysicsQuery*, Rsf.Standin.PhysicsHit*, nuint, nuint> Physics;
+    public delegate* unmanaged<float*, float, int, Rsf.Standin.NavHit*, byte> NavSample;
+    public delegate* unmanaged<uint, float*, EntityInfo*, byte> Spawn;
+    public delegate* unmanaged<ulong, int*, ItemInfo*, nuint, nuint> Container;
+    public delegate* unmanaged<ulong, int, ItemInfo*, nuint, void> SetContainer;
 }
 
 /// Routing.cs says which slot holds what per site.
@@ -88,6 +94,11 @@ public unsafe struct HookAbi
     /// A team hook's team id; CanMoveItem's container id.
     public ulong Value2;
     public int I0, I1, I2;
+    /// OnItemAction's action.
+    public Str Text;
+    /// OnPlayerVoice's data.
+    public byte* Bytes;
+    public nuint BytesLen;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -184,9 +195,9 @@ public unsafe struct ManagedApi
 }
 
 /// Calls into the Rust host. Sim thread only.
-public static unsafe class Host
+public static unsafe partial class Host
 {
-    public const uint AbiVersion = 8;
+    public const uint AbiVersion = 12;
     internal static HostApi Api;
 
     public static void Log(int level, string msg) => Send(msg, s => Api.Log(level, s));
@@ -245,6 +256,13 @@ public static unsafe class Host
     public static void SetSky(SkyTime t)
     {
         if (Api.SetSky != null) Api.SetSky(&t);
+    }
+
+    /// `kind` as rsf_plugins::Terrain; null without a map.
+    public static double? Terrain(byte kind, float x, float z)
+    {
+        double v;
+        return Api.Terrain != null && Api.Terrain(kind, x, z, &v) == 1 ? v : null;
     }
 
     public static void Write(EntityWrite w)

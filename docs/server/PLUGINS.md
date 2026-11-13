@@ -25,9 +25,12 @@ and next steps: `research/plugins-handover.md`.
 
 | part | where |
 |---|---|
-| hostfxr boot, C ABI (`ABI_VERSION`), hook bitset, large sigaltstack per calling thread | `crates/rsf-plugins` (`hostfxr.rs`, `abi.rs`, `hooks.rs`, `altstack.rs`, `lib.rs`) |
+| hostfxr boot, C ABI (`ABI_VERSION` 12), hook bitset, large sigaltstack per calling thread | `crates/rsf-plugins` (`hostfxr.rs`, `abi.rs`, `hooks.rs`, `altstack.rs`, `lib.rs`) |
 | server glue: boot on the first step, frame, entry points, effects | `crates/rsf-server/src/plugins/` |
-| managed driver: Oxide boot and frame, console and chat dispatch, player proxies, load report | `dotnet/RsfHost` (`Driver`, `Commands`, `Players`, `Entities`, `EntityHooks`, `Routing`, `Prefabs`, `WorldSync`, `TruthData`, `LoadReport`) |
+| managed driver: Oxide boot and frame, console and chat dispatch, player proxies, load report | `dotnet/RsfHost` (`Driver`, `Commands`, `Players`, `Entities`, `EntityHooks`, `Routing`, `Prefabs`, `WorldSync`, `TruthData`, `Monuments`, `LoadReport`) |
+
+A host built for another `ABI_VERSION` refuses to boot: after a merge that raises it, rebuild the
+shared host (`task plugins:build`).
 | stand-in Assembly-CSharp: vanilla signatures; unimplemented members throw `Rsf.Standin.NotImpl` (logged as hits) | `dotnet/StandinGen` → `out/standin/<build>/`; hand impls in `dotnet/Standin/Impl` |
 
 Gotchas:
@@ -60,7 +63,11 @@ Stand-in generation rules:
 - A decompiled body that fails to compile falls back to the throwing body (`report.txt` counts and
   groups them).
 - An impl partial displaces the generated member by name or signature. Explicit interface members
-  are keyed `~Name`.
+  are keyed `~Name`. An impl method or property written without `virtual`/`override` drops
+  vanilla's overrides of it, and the generator then gives its declaration vanilla's virtual-ness
+  (`ImplVirtual.cs`), so plugin overrides compile. `report.txt` lists those and every method vanilla
+  lets a subclass override that the stand-in does not (`standingen virtuals <dll> <Managed>`;
+  must be empty).
 - Empty facade assemblies (`facades/`) named after the merged game/engine assemblies (plus
   `System.Drawing`) satisfy plugins' `// Reference:` file check.
 - `task plugins:build STANDIN=out/x/standin PLUGINHOST=out/x/host` (and `modscan:load PLUGINHOST=…
@@ -76,13 +83,61 @@ Proxies (`dotnet/Standin/Impl` + `dotnet/RsfHost`):
 - Prefab templates (`GameManager.FindPrefab`, `GameObjectRef`) and item mods
   (`ItemDefinition.GetComponent<ItemModX>`) are built from truth's serialized fields
   (`TruthObjects.cs`); `GameManifest.Current` lists the prefabs.
-- `SingletonComponent<T>.Instance` and static `ServerInstance` properties (RelationshipManager)
-  are unpopulated proxies; `TOD_Sky.Instance.Cycle` follows the server's sky clock and plugin
+- `GameObject`/`Transform`: world position, rotation, scale, `TransformPoint`; a component's
+  `name` is its GameObject's.
+- `TerrainMeta.Path.Monuments`/`Landmarks` are MonumentInfo proxies from truth `monuments.json`
+  (`RsfHost/Monuments.cs`: name = prefab path, pose, type, tier, bounds, safe zone), also found by
+  `FindObjectsOfType<MonumentInfo>`. They are the truth's world, not necessarily the server's map.
+  Dungeon cells/links, roads and rails stay empty. `displayPhrase` comes from truth's
+  `displayToken`/`displayEnglish` (empty until truth is re-extracted with them).
+- `TerrainMeta.HeightMap`/`WaterMap`/`TopologyMap` sample the server's maps through
+  `HostApi.terrain` (`rsf_plugins::Terrain`: `GetHeight(Vector3)`, `GetTopology(Vector3[, mask])`,
+  `WaterLevel.GetWaterLevel`; `Standin/Impl/Terrain.cs`); `TerrainMeta.Size`/`Position` follow
+  `server.worldsize`. Other overloads (normalized coords, slopes) and BiomeMap/AlphaMap are not
+  served.
+- `Physics`/`PhysicsScene` queries (`Raycast`, `RaycastAll`/`NonAlloc`, `SphereCast`, `Linecast`,
+  `OverlapSphere`/`Capsule`/`Box`, `CheckSphere`/`Capsule`/`Box`) run the server's rsf-physics
+  world through `HostApi.physics` (`rsf_plugins::PhysicsQuery`, `plugins/queries.rs`). Vanilla's
+  public overloads run; `Standin/Impl/Physics.cs` serves the engine externs under them
+  (`TypeSelection.ServedQueries`). A hit's `collider` is a proxy: on the entity's GameObject for an
+  entity's collider (so `GetEntity()`/`ToBaseEntity` work), a `TerrainCollider` named "Terrain",
+  or one unnamed `MeshCollider` per map collider, with the hit's layer. Capsule and box casts are
+  not served. Triggers are never in the server's world.
+- `NavMesh.SamplePosition` samples the Gen2 navmesh (`rsf.navmesh`, crates/rsf-nav; Unity's
+  sphere of `maxDistance` as a box, clipped); false without one.
+- `BaseNetworkable.serverEntities`: `Find`/`Contains` ask the server per id; enumeration and
+  `Count` refill the list with every entity proxy once per managed call
+  (`Standin/Impl/EntityRealm.cs`, `Entities.SyncRealm`).
+- A game component's trivial default ctor runs (only field initializers), so plugin subclasses
+  of `TriggerBase` etc. construct (`MemberEmit.Ctor`). Auto-properties keep vanilla's
+  initializers, as fields do. A throwing override whose base has an impl of the same signature is
+  dropped, so the impl serves the subclasses; a non-virtual impl of a vanilla virtual method
+  drops every override (`MemberEmit.BaseHasImpl`, `ImplIndex.IsFinal`).
+- `GameManager.CreateEntity` + `Spawn()` spawn on the server at once (`HostApi.spawn` →
+  `entity::spawn::create_entity`, the scenario creator's path); the proxy becomes that entity's.
+  Player prefabs are refused. `Spawn` serves every subclass (`Standin/Impl/Spawn.cs`, vanilla's
+  overrides dropped) and stays virtual, so plugin classes override it.
+- Served plainly (`Standin/Impl/Unity.cs`, `Components.cs`, `Physics.cs`, `ColorUtility.cs`,
+  `Behaviours.cs`): `SetPlayerFlag`/`HasPlayerFlag`, `SetFlagLocal`, `SendNetworkUpdate` (a no-op:
+  write-back sends), `BasePlayer.Command`, `Transform.SetPositionAndRotation`/`Rotate`,
+  `ColorUtility.TryParseHtmlString`, `InvokeRandomized` (no variance draw) and `InvokeHandler`,
+  `Application.dataPath` (`<server>/RustDedicated_Data`), plugin-made colliders' and rigidbodies'
+  settings (`isTrigger`, `radius`, `velocity`, `isKinematic`; nothing simulates them).
+- `FileSystem.Backend.cache` holds the truth prefab paths as keys (values null; loads throw).
+- `PlayerInventory.loot` is a `PlayerLoot` that is always empty (the open panel is not mirrored);
+  its `Clear()` and `BasePlayer.EndLooting()` close the server's panel (PLUGINS-HARMONY.md).
+- `Transform` keeps a parent hierarchy (`Standin/Impl/Transform.cs`): local pose stored,
+  `position`/`rotation` composed through the parents; unparented reads return the stored pose.
+- `RelationshipManager.FindTeam`/`FindPlayersTeam` read the server's team (`HostApi.team`:
+  id, leader, members) into one `PlayerTeam` proxy per id (`Standin/Impl/Teams.cs`); a plugin's
+  edits to it stay in the proxy.
+- `SingletonComponent<T>.Instance` and static `ServerInstance` properties are otherwise
+  unpopulated proxies; `TOD_Sky.Instance.Cycle` follows the server's sky clock and plugin
   changes go back as `Effects.sky`; `SunriseTime`/`SunsetTime` are the server's
   (`metabolism::sun::sun_times`, a port of UpdateCelestials) (`WorldSync.cs`).
 - `UnityEngine.Time` is the server's sim clock since boot (`RsfClock`, set per frame);
   `realtimeSinceStartup` too, so replays stay deterministic. Coroutines honour `WaitForSeconds`,
-  `WaitUntil`, `WaitWhile` (`Yields.cs`).
+  `WaitUntil`, `WaitWhile` (`Yields.cs`) and wait for an `AsyncOperation` to be done.
 - Player proxies and the player prefab template carry `PlayerMetabolism` and `PlayerInventory`.
   `RsfHost/PlayerSync.cs` fills them from the server once per managed call:
   - Metabolism: 13 attributes as (value, min, max), in `rsf_plugins::METABOLISM` order
@@ -98,8 +153,14 @@ Proxies (`dotnet/Standin/Impl` + `dotnet/RsfHost`):
   go out as `EntityWrite`s and apply through `plugins/writes.rs` (players: `BasePlayer.Teleport`;
   flags: `SetFlag` per bit; health: the clamped setter; metabolism values: `WRITE_METABOLISM`, which
   marks it dirty). `BasePlayer.GiveItem` and `PlayerInventory.GiveItem` queue `ItemGive`s
-  (`give_split`, `note.inv`). Other field writes (item fields, PersistantPlayerInfo, skins) stay
-  in the proxy.
+  (`give_split`, `note.inv`). Other field writes (player item fields, PersistantPlayerInfo, skins)
+  stay in the proxy.
+- Storage containers (`RsfHost/ContainerSync.cs`, `Standin/Impl/Containers.cs`): the
+  `StorageContainer.inventory` getter mirrors the server's `LootInventory` (`HostApi.container`)
+  once per managed call, kept as is while it matches. After the call a changed container (items,
+  amounts, skins, slots, capacity) goes back whole (`set_container` → `plugins/writes.rs
+  apply_set`: same uid and item = kept, others removed, new ones get server uids). Items with
+  `Item.Remove` pending (position -1) count as gone. OnLootSpawn applies its edits at once.
 
 Network and CUI (`RsfHost/NetServer.cs`, `plugins/net.rs`):
 - The stand-in's `Network.Net.sv` is `NetServer`: vanilla's own NetWrite/ClientRPC bodies build
@@ -117,45 +178,13 @@ Network and CUI (`RsfHost/NetServer.cs`, `plugins/net.rs`):
   (`NetGroups`), so `RpcTarget.NetworkGroup` ClientRPCs reach the group.
 - Harmony is Lib.Harmony 2.4.2. 2.3.x threw on every patch under .NET 9+ (abstract
   `LocalBuilder`). Patches apply to stand-in methods, so they run when managed code calls them;
-  server-side calls of ported methods go through them by Harmony routing (below).
+  server-side calls of ported methods go through them by Harmony routing (`PLUGINS-HARMONY.md`).
 
-## Harmony routing
+## Harmony routing and plugin calls
 
-A ported method whose vanilla method a plugin patched runs the patched stand-in method, so
-prefixes (skips, `ref` arguments) and postfixes run around our port:
-- `rsf_plugins::sites::Site` lists the routable methods by key `Type.Method(ParamType,…)` (CLR
-  names). After each frame `RsfHost/Routing.cs` reports `Harmony.GetAllPatchedMethods()` keys
-  through `hook_subscribed`; a known key sets the site's `patched` bit.
-- The port (e.g. `entity::antihack::teleport`) asks `plugins::route::<site>` first: unpatched, that
-  is one load and branch. Patched, `PluginHost::routed` calls `Routing.Invoke`, which calls the
-  stand-in method on the instance's proxy.
-- The stand-in body (`dotnet/Standin/Impl/Routed.cs`, `NoInlining` so the detour holds) hands the
-  arguments the prefixes left to `Bridge.Original` → `HostApi.original`. Inside its own routed
-  call this runs the unrouted port (`*_unrouted`) at once, on the world the port holds; the
-  instance's proxy is then refreshed, so postfixes see the result. A plugin calling the method
-  itself queues the port (`Effects::calls`, applied after the call).
-- A routed call inside another managed call (a hook, the original) is not routed: the port runs
-  as is. Plugin position writes use `teleport_unrouted` (a field write runs no patch).
-- `RouteAbi` slots per site: `plugins/route.rs` and `Routing.cs`. `ret` (f64) carries a result
-  both ways. `routed` returns `None` when the managed call threw: the port then runs its body.
-- A site's kind (`sites!`) decides what `original` does:
-  - `Call`: inside its own routed call the port runs at once; a plugin's own call is queued.
-  - `Query`: the port runs at once, also for a plugin's own call; the result goes back in `ret`.
-  - `Gate`: inside its own routed call only `ret = 1` is set, and the caller then runs its own
-    body. A plugin's own call is queued and rebuilt from the slots. The rebuild is lossy: an
-    `EffectNetwork.Send` loses broadcast/targets; `Item.SetItemOwnership` is a no-op (the item is
-    not in the world).
-
-| site | kind | ours | top-200 patch |
-|---|---|---|---|
-| BasePlayer.Teleport(Vector3) | Call | `entity::antihack::teleport` | Vanish (prefix: vanished players move without the original) |
-| BaseEntity.SignalBroadcast(Signal,string,Connection,string,float) | Call | `guns::broadcast::signal_broadcast_with_fallback` | Vanish (prefix: drops a vanished player's signals) |
-| EffectNetwork.Send(Effect,EntityNetworkRange) | Gate | `combat::effects::send` | Vanish (prefix: hides a vanished player's effects) |
-| Item.SetItemOwnership(BasePlayer,Phrase) | Gate | `item_create::set_ownership_by` | Vanish (prefix: no ownership while vanished) |
-| BasePlayer.CanBeLooted(BasePlayer) | Query | `persist::sleeper_loot::can_be_looted` | Vanish (postfix: a vanished player is not lootable) |
-
-Not routed: methods with a list or string result (`BaseNetworkable.GetConnectionsWithin`,
-`Chat.GetNameColor`) and unported targets (BetterLoot's dispensers, HumanNPC's `IsBot`).
+Server-side calls of ported methods run their Harmony patches at the routed sites, and stand-in
+methods whose effect is the server's (SetParent, Hurt, EndLooting…) queue our port: see
+`docs/server/PLUGINS-HARMONY.md`. HarmonyMods/*.dll load at boot through vanilla's HarmonyLoader.
 
 ## Server call sites
 
@@ -169,57 +198,24 @@ Not routed: methods with a list or string result (`BaseNetworkable.GetConnection
 | server tick | `sim` step end → `plugins::frame` | Oxide `OnFrame` (timers) |
 | shutdown | `plugins::shutdown` | `IOnServerShutdown`, then unload |
 
-## Entity hooks
+Entity hooks (spawn, kill, damage, loot, gather, build, teams…): `docs/server/PLUGINS-HOOKS.md`.
 
-`plugins/hooks.rs`, one function per hook. Each starts with its `subscribed` bit, so a site costs
-one load and branch when no plugin listens (plugins off: never set; no resource, query or draw is
-added). Effects are queued and applied by the next `plugins::frame`, never inside a spawn, kill or
-hit. During every managed call the host is out of `Plugins` and `plugins/view.rs` serves world
-reads (entities by net id, `TOD_Sky.Cycle`); a hook reached from inside a call is skipped (so
-CanLootPlayer does not fire while CanBeLooted is Harmony-routed). A hook's `bool` result comes back
-in `HookAbi.flag` (`HookOut::value`).
+## Outbound HTTP
 
-| vanilla point | ours | hook, semantics |
-|---|---|---|
-| BaseNetworkable.Spawn end | `Networkable` on_add notes it; fires at its `send_network_update_immediate`, else its kill or the step's end | `OnEntitySpawned` |
-| BaseNetworkable.Kill start | `entity::kill::kill_mode` | `OnEntityKill`; non-null cancels |
-| BaseCombatEntity.Hurt start (non-players) | `combat::hurt::base_hurt` | `OnEntityTakeDamage` via `IOnBaseCombatEntityHurt`; non-null cancels, scaled damage is used |
-| BasePlayer.Hurt start | `combat::player::hurt` | `OnEntityTakeDamage` via `IOnBasePlayerHurt`; as above |
-| BasePlayer.OnHealthChanged start | `combat::state::set_any_health` (players, every setter path) | `OnPlayerHealthChange(player, old, new)`; non-null skips the life-story and metabolism updates |
-| BaseCombatEntity.Die (alive) | `combat::hurt::die` (initiator = `lastAttacker`), `combat::wounded::base_die` | `OnEntityDeath` |
-| BasePlayer.StartSleeping | `entity::respawn::start_sleeping`, `persist::sleeper::on_disconnected` | `OnPlayerSleep` |
-| BasePlayer.EndSleeping end | `entity::player::end_sleeping` | `OnPlayerSleepEnded` |
-| BasePlayer.RespawnAt end | `entity::respawn::respawn_at` | `OnPlayerRespawned` |
-| SaveRestore.Load (plugins load before it) | `plugins::boot`, before OnServerInitialized | `OnEntitySpawned` per entity, net id order |
-| StorageContainer / ContainerIOEntity.PlayerOpenLoot start, LootableCorpse.RPC_LootCorpse | `loot::panel::open_loot_panel`, `container_io::rpc_open_loot`, `corpse_loot::rpc_loot_corpse` | `CanLootEntity(player, entity)`; non-null: not opened |
-| PlayerLoot.StartLootingEntity | `loot::panel::start_looting` (every loot source) | `OnLootEntity(player, entity)` |
-| PlayerStoppedLooting start | `loot::panel::clear` | `OnLootEntityEnd(player, entity)` |
-| CollectibleEntity.DoPickup | `loot::pickup::collectible_pickup` | `OnCollectiblePickup(collectible, player, eat)`; non-null cancels |
-| CollectibleEntity.DoPickup, per item before GiveItem | as above | `OnCollectiblePickedup(collectible, player, item)`; item changed in place |
-| ResourceDispenser.GiveResourceFromItem, item created | `gather::resource::do_gather` → `give::through_hook` | `OnDispenserGather(dispenser, player, item)`; plugins change the item in place; non-null: not given |
-| GiveResourceFromItem, before the give | as above | `OnDispenserGathered(dispenser, player, item)`; item changed in place |
-| ResourceDispenser.AssignFinishBonus, per item | as above | `OnDispenserBonus(dispenser, player, item)`; a returned `Item` replaces it; then `OnDispenserBonusReceived` (same arguments) |
-| Planner.DoBuild(CreateBuilding), target filled | `building::planner::do_build_msg` | `CanBuild(planner, construction, target)`; non-null: nothing built |
-| Planner.DoBuild(Target), after DoPlacement | `building::build::do_build` | `OnEntityBuilt(planner, gameObject)` |
-| BasePlayer.Die start | `combat::wounded::die` | `OnPlayerDeath(player, info)`; non-null: the player does not die |
-| BaseMelee.DoAttackShared, after the Hammer/Handcuffs dispatch | `melee::do_attack_shared` | `OnPlayerAttack(owner, info)`; non-null: no attack |
-| Hammer.DoAttackShared, hit a combat entity | `melee::hammer_attack_shared` | `OnHammerHit(owner, info)`; non-null: no repair |
-| BasePlayer.CanBeLooted | `persist::sleeper_loot::can_be_looted_unrouted` | `CanLootPlayer(target, looter)`; a `bool` is the answer |
-| BaseMountable.MountPlayer start / end | `vehicle::mount::mount_player` | `CanMountEntity(player, mountable)` (non-null: not mounted), `OnEntityMounted` |
-| BaseMountable.DismountPlayer start / end | `vehicle::dismount::dismount_player` | `CanDismountEntity(player, mountable)` (non-null: stays), `OnEntityDismounted` |
-| BaseOven.SVSwitch start | `base::oven::sv_switch` | `OnOvenToggle(oven, player)`; non-null: no switch |
-| BuildingBlock.DoUpgradeToGrade, after CanChangeToGrade | `building::hammer::do_upgrade_to_grade` | `OnStructureUpgrade(block, player, grade, skin)`; non-null: no upgrade |
-
-Item hooks pass a `HookItem` (id, amount, skin) in and out. The host creates an Item from it, and
-the server applies what comes back: a new item id creates a new item, and amount 0 means nothing
-is given. The `ResourceDispenser` argument is a component on the entity proxy, with `gatherType`
-set. CanBuild's `Construction` carries `prefabID` and `fullName`; its `Target` carries `valid`,
-`entity`, `position` and `player`.
-
-Decay (`privilege::decay::hurt_decay`) and the patrol heli's `Hurt` reach `base_hurt`, so they fire
-OnEntityTakeDamage. A player's health set outside Hurt fires OnPlayerHealthChange. Non-player
-setters outside Hurt fire no hook (horse/siege decay ticks, sign decor wear, traps' repair).
-A plugin's `TOD_Sky.Cycle` write lands on `TodClock` (`plugins/effects.rs`).
+Nothing a plugin sends leaves the machine, and no host name is resolved. Every request ends in one
+sink, `Oxide.Core.Libraries.OutboundHttp.Send` (`dotnet/oxide/patches/Oxide.Core.patch`): it logs
+`[rsf] outbound HTTP <method> <host> from <plugin>` at info and completes on a later tick with code
+0 and an empty body, as for an unreachable host. Enabling real sends is a change to that one
+method (Oxide's original transport is kept as `WebRequest.StartHttp`).
+- Oxide `webrequest.Enqueue*`: `WebRequest.Start` hands the request to the sink; the callback gets
+  `(0, "")` through Oxide's usual NextTick.
+- `UnityWebRequest` (`Get`/`Post`/`Put`/`Delete`/`Head`, `SendWebRequest`), `WWWForm`,
+  `DownloadHandlerBuffer`: `Standin/Impl/WebRequest.cs`. The operation completes through the sink:
+  `result` = `ConnectionError`, `responseCode` 0, `error` "Cannot connect to destination host",
+  empty download; `yield return` and `completed` wait for it.
+- Backstop for direct `System.Net` use (WebClient, HttpClient; 1 of the top 200):
+  `RsfHost/OutboundGuard.cs` sets the default proxies to one whose `GetProxy` throws, before any
+  socket or DNS lookup. A request that sets `Proxy = null` itself is not covered.
 
 Plugin output comes back as `Effects` (`plugins/effects.rs`):
 - chat: Oxide.Rust's raw `chat.add 2 0`, to one player or broadcast;
@@ -245,19 +241,35 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
   `tests/plugins/harmony.rs` runs Vanish's real Teleport prefix at our port (original run,
   skipped, and a plugin's own call), Vanish's gate prefixes (effect, ownership) and a CanBeLooted
   postfix. `tests/plugins/player.rs` checks the metabolism and inventory sync, a metabolism
-  write-back, OnPlayerHealthChange, CanLootPlayer's bool and an OnPlayerDeath cancel. Skips on another ABI. A worktree's own host:
+  write-back, OnPlayerHealthChange, CanLootPlayer's bool and an OnPlayerDeath cancel.
+  `tests/plugins/teams.rs`: OnTeamCreated with FindPlayersTeam, an OnTeamLeave cancel, the disband
+  pair, CanMoveItem refusing a player's and a loot item's move. `tests/plugins/spawn.rs` (the
+  harness runs on the building fixture's content: campfire, bags, locks, deployer, hemp, a chair):
+  Die, SendMessage, a campfire's StartCooking/StopCooking, DismountPlayer `lite`, OnItemDeployed,
+  OnGrowableGather, both OnPlayerRespawn forms (SpawnPoint, a replacement bag), OnStructureRepair,
+  OnEntityDismounted. `tests/plugins/loot.rs`: a
+  BetterLoot-style OnLootSpawn fill at spawn and refresh, a LootMultiplier-style edit after it.
+  `tests/plugins/world.rs`:
+  `Physics.Raycast`/`OverlapSphere`/`PhysicsScene` against the server's ray, `NavMesh` without a
+  navmesh, `serverEntities` Find/enumeration, `CreateEntity`+`Spawn`, both outbound HTTP paths
+  failing locally, and the sample HarmonyMod (`dotnet/HarmonyModSample`, built by
+  `plugins:build` into `<host>/testmods`) loaded with its prefix answering. Skips on another ABI. A worktree's own host:
   `RSF_PLUGIN_HOST=out/x/host`. Run by hand, the test binary needs libsteam_api.so:
   `LD_LIBRARY_PATH=<build_directory>/<profile>/build/steamworks-sys-*/out` (`build_directory` from
   `cargo metadata --format-version 1 --no-deps`, under `/srv/agents/cache/cargo/`;
   `tools/fixgate.sh` sets it).
 - `task modscan:load` (background, ~3 min) runs the `plugin-load` binary. It loads each top-50
-  plugin in its own process, with OnServerInitialized, a player joining and chatting, and 30
-  frames. Output is `out/modscan/load.md` + `load.json`: status per plugin
+  plugin in its own process, with OnServerInitialized, a player joining, waking
+  (OnPlayerSleepEnded) and chatting, and 30 frames. Its world (`plugin-load/world.rs`) holds only a
+  fresh server's important entities (EnvSync, net_global, tree_manager); terrain, physics and
+  navmesh reads come back empty. Output is `out/modscan/load.md` + `load.json`: status per plugin
   (ok | degraded | compile | failed | crash), ranked blocking stand-in members, and compile errors.
   `-- --only <Name>` runs one plugin. Wider sets: `TOP=200 tools/modscan/fetch.sh` (resumable,
   into `out/modscan/src/oxide-top200`), then `task modscan:load PLUGINS=out/modscan/src/oxide-top200`.
   Loading one plugin at a time fails plugins that depend on another (ImageLibrary, ZoneManager,
   Clans), and a first-run "configuration file is corrupt" notice counts as degraded.
+  Last top-200 run (fix-plugins14, ABI 12): 156 load, ok 149, compile 34, failed 10, crash 0; no degraded plugin is a stand-in
+  gap (open gaps by corpus rank: `research/plugins-handover.md`).
 - Some plugins also fail against vanilla 26139947, because they were written for older builds:
   - `SetFlag` on entities;
   - `Pool.FreeList`;

@@ -70,6 +70,8 @@ pub struct MeleeFields {
     pub strike_fx: Option<String>,
     /// `TorchWeapon.litStrikeFX`.
     pub lit_strike_fx: Option<String>,
+    pub ai_strike_delay: f32,
+    pub attack_radius: f32,
 }
 
 /// `ResourceEntity` / `TreeEntity` / `OreResourceEntity` fields.
@@ -141,10 +143,7 @@ pub struct Fields {
     pub finish_effect: Option<String>,
     /// `Workbench.Workbenchlevel`.
     pub workbench_level: Option<i32>,
-    /// `BaseCombatEntity.repair.enabled`.
-    pub repair_enabled: bool,
-    /// `BaseCombatEntity.repair.itemTarget` (shortname): `BuildCost`'s blueprint.
-    pub repair_item: Option<String>,
+    pub repair: super::repair_fields::Repair,
     /// `BaseProjectile` fields (`truth::projectile`).
     pub projectile: Option<super::projectile::WeaponFields>,
     /// Thrown / explosive weapon fields (`truth::weapon`).
@@ -217,6 +216,8 @@ impl Fields {
             gathering: [gather(v, "Tree"), gather(v, "Ore"), gather(v, "Flesh")],
             strike_fx: s(v, "strikeFX"),
             lit_strike_fx: s(v, "litStrikeFX"),
+            ai_strike_delay: f(v, "aiStrikeDelay", 0.2),
+            attack_radius: f(v, "attackRadius", 0.3),
         });
         let resource = is("ResourceEntity").then(|| ResourceFields {
             base_protection: s(v, "baseProtection").map(|p| ref_name(&p).to_owned()),
@@ -281,8 +282,7 @@ impl Fields {
             storage,
             finish_effect: s(v, "finishEffect"),
             workbench_level: is("Workbench").then(|| f(v, "Workbenchlevel", 0.0) as i32),
-            repair_enabled: v.get("repair").is_some_and(|r| b(r, "enabled", false)),
-            repair_item: v.get("repair").and_then(|r| s(r, "itemTarget")).map(|p| ref_name(&p).to_owned()),
+            repair: super::repair_fields::parse(v),
             projectile: super::projectile::weapon(v, chain),
             weapon: super::weapon::WeaponPrefab::parse(v, chain),
             base: super::base_fields::BaseFields::parse(v, chain),

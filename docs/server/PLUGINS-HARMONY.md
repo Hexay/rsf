@@ -1,0 +1,75 @@
+# Harmony routing and plugin calls
+
+Part of `docs/server/PLUGINS.md`.
+
+## Harmony routing
+
+A ported method whose vanilla method a plugin patched runs the patched stand-in method, so
+prefixes (skips, `ref` arguments) and postfixes run around our port:
+- `rsf_plugins::sites::Site` lists the routable methods by key `Type.Method(ParamType,…)` (CLR
+  names). After each frame `RsfHost/Routing.cs` reports `Harmony.GetAllPatchedMethods()` keys
+  through `hook_subscribed`; a known key sets the site's `patched` bit.
+- The port (e.g. `entity::antihack::teleport`) asks `plugins::route::<site>` first: unpatched, that
+  is one load and branch. Patched, `PluginHost::routed` calls `Routing.Invoke`, which calls the
+  stand-in method on the instance's proxy.
+- The stand-in body (`dotnet/Standin/Impl/Routed.cs`, `NoInlining` so the detour holds) hands the
+  arguments the prefixes left to `Bridge.Original` → `HostApi.original`. Inside its own routed
+  call this runs the unrouted port (`*_unrouted`) at once, on the world the port holds; the
+  instance's proxy is then refreshed, so postfixes see the result. A plugin calling the method
+  itself queues the port (`Effects::calls`, applied after the call).
+- A routed call inside another managed call (a hook, the original) is not routed: the port runs
+  as is. Plugin position writes use `teleport_unrouted` (a field write runs no patch).
+- `RouteAbi` slots per site: `plugins/route.rs` and `Routing.cs`. `ret` (f64) carries a result
+  both ways. `routed` returns `None` when the managed call threw: the port then runs its body.
+- A site's kind (`sites!`) decides what `original` does:
+  - `Call`: inside its own routed call the port runs at once; a plugin's own call is queued.
+  - `Query`: the port runs at once, also for a plugin's own call; the result goes back in `ret`.
+  - `Gate`: inside its own routed call only `ret = 1` is set, and the caller then runs its own
+    body. A plugin's own call is queued and rebuilt from the slots. The rebuild is lossy: an
+    `EffectNetwork.Send` loses broadcast/targets; `Item.SetItemOwnership` is a no-op (the item is
+    not in the world).
+
+| site | kind | ours | patched by |
+|---|---|---|---|
+| BasePlayer.Teleport(Vector3) | Call | `entity::antihack::teleport` | Vanish (prefix: vanished players move without the original) |
+| BaseEntity.SignalBroadcast(Signal,string,Connection,string,float) | Call | `guns::broadcast::signal_broadcast_with_fallback` | Vanish (prefix: drops a vanished player's signals) |
+| EffectNetwork.Send(Effect,EntityNetworkRange) | Gate | `combat::effects::send` | Vanish (prefix: hides a vanished player's effects) |
+| Item.SetItemOwnership(BasePlayer,Phrase) | Gate | `item_create::set_ownership_by` | Vanish (prefix: no ownership while vanished) |
+| BasePlayer.CanBeLooted(BasePlayer) | Query | `persist::sleeper_loot::can_be_looted` | Vanish (postfix: a vanished player is not lootable) |
+| ItemCrafter.GetScaledDuration(ItemBlueprint,float,bool) (static) | Query | `craft::update::scaled_duration` at ServerUpdate | GatherManager, InstantCraft HarmonyMods (postfix: craft time) |
+| CollectibleEntity.DoPickup(BasePlayer,bool) | Call | `loot::pickup::collectible_pickup` | GatherManager HarmonyMod (prefix: pickup yield) |
+
+Not routed: methods with a list or string result (`BaseNetworkable.GetConnectionsWithin`,
+`Chat.GetNameColor`) and unported targets (BetterLoot's dispensers, HumanNPC's `IsBot`).
+
+HarmonyMods: `<server>/HarmonyMods/*.dll` (the Oxide root's sibling) load at boot, before Oxide,
+through vanilla's decompiled `HarmonyLoader` (`IHarmonyModHooks.OnLoaded`, `PatchAll`). Two members
+differ (`Standin/Impl/HarmonyLoader.cs`): it drives the host's 0Harmony instead of a byte copy
+of the install's, and `LoadAssembly` is vanilla's Cecil rename. Their patches land on stand-in
+methods like a plugin's: managed callers see them, server code only at the routed sites above. Of
+137 patch targets in the HarmonyMods sample (`out/modscan/src/harmony`) none repeats in more than
+two mods, so routing grows per target, not per mod.
+
+## Plugin calls
+
+Stand-in methods whose effect is the server's (`Standin/Impl/Calls.cs`) are sites too: the body
+hands its arguments to `Bridge.Original`, the call is queued (`Effects::calls`) and
+`plugins/calls.rs` runs our port after the managed call. Our own code does not route them.
+
+| site | ours | notes |
+|---|---|---|
+| BaseEntity.SetParent(BaseEntity,uint,bool,bool) (+ the string-bone and bone-less overloads) | `children::parenting::set_parent`; a player: `parent::set_parent` | The proxy's `Transform` is parented at once (`Standin/Impl/Transform.cs`). An unspawned proxy's parent is applied at its `Spawn`: spawned at the world pose, then parented. A bone is the parent model's rest pose from truth `bones.json` (`truth::bones`: Model.FindBone, ReparentToTargetBone; a model-less parent such as a player is its root); the local pose sent is the bone's, the proxy's stays root-relative. The server does not move a bone child with its parent (`entity::bounds::level`). |
+| BaseCombatEntity.Hurt(float,DamageType,BaseEntity,bool) (+ `Hurt(float)`) | `combat::hurt_call::hurt_amount` | The type's `Hurt(HitInfo)`; the patrol heli and Bradley through their OnAttacked. `Hurt(HitInfo)` itself still throws. |
+| BasePlayer.EndLooting(), PlayerLoot.Clear() | `loot::panel::clear` | |
+| BasePlayer.EnsureDismounted() | `vehicle::mount::ensure_dismounted` | |
+| BasePlayer.Die(HitInfo) | `combat::wounded::die` | The HitInfo is dropped: the initiator is `lastAttacker`. |
+| BaseMountable.DismountPlayer(BasePlayer,bool) | `vehicle::dismount::dismount_player`, `dismount_player_lite` | Only when that player is mounted there; `lite` (route `i[0]`) leaves the seat in place: no dismount point, move or ForcePositionTo. |
+| BaseOven.StartCooking(), StopCooking() | `base::oven::start_cooking` / `stop_cooking` | |
+
+`GameObject`/`Component.SendMessage`, `BroadcastMessage`, `SendMessageUpwards`
+(`Standin/Impl/SendMessage.cs`) call the method on each live MonoBehaviour of the proxy's object
+(no children: proxies have none).
+
+`HeldEntity.GetItem` finds the owner's item whose `heldEntity` is this one (`ItemInfo.held`; a
+held entity's proxy parent is its `Held.owner`);
+`Item.GetHeldEntity` runs vanilla's body over it.

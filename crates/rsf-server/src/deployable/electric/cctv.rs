@@ -1,8 +1,9 @@
 //! CCTV_RC (deployed and monument cameras): the aim, zoom index and RC identifier they save and
-//! load. Not ported: viewing (no ComputerStation: `Reserved5` stays off, so `ServerTick`'s
-//! `Locked` test never runs and `UpdateRotation` only moves server-side transforms),
-//! `Server_SetDir` / `Server_SetID`, a static camera's initial aim (its pitch/yaw transforms are
-//! not in truth: 0), `RemoteControlEntity`'s registry (`IDInUse` = another camera's identifier).
+//! load, the RC registry (`installed`), identifier changes on `rsf_deploy::cctv` (RPCs:
+//! `cctv_rpc.rs`), aim (`cctv_aim.rs`), power (rsf-io `Kind::Cctv` → `update_rc_access`). Not
+//! ported: viewing (no ComputerStation: `Reserved5` stays off, so `ServerTick`'s `Locked` test
+//! never runs and `UpdateRotation` only moves server-side transforms), a static camera's initial
+//! aim (both prefabs' pitch/yaw local rotations are identity: 0).
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, RCEntity};
@@ -22,28 +23,78 @@ pub struct Camera {
     /// `rcIdentifier`
     pub identifier: String,
     pub is_static: bool,
+    /// In `RemoteControlEntity.allControllables` (`UpdateRCAccess`).
+    pub installed: bool,
+}
+
+/// The engine side of `rsf_deploy::cctv`: CanBuild, IsBuildingAuthed, the registry.
+pub struct CamEnv<'w>(pub &'w World);
+
+impl rsf_deploy::env::Env for CamEnv<'_> {
+    fn can_build(&mut self, player: u64) -> bool {
+        crate::farming::entity_of(self.0, player).is_some_and(|p| crate::privilege::lookup::can_build(self.0, p))
+    }
+
+    fn is_building_authed(&mut self, player: u64) -> bool {
+        crate::farming::entity_of(self.0, player).is_some_and(|p| crate::privilege::lookup::is_building_authed(self.0, p))
+    }
+
+    fn id_in_use(&mut self, id: &str) -> bool {
+        find_by_id(self.0, id)
+    }
+}
+
+/// port: RemoteControlEntity.FindByID — over the installed cameras.
+#[crate::probe::hit]
+fn find_by_id(world: &World, id: &str) -> bool {
+    world.try_query::<&Camera>().is_some_and(|mut q| q.iter(world).any(|c| c.installed && c.identifier == id))
 }
 
 fn field<'a>(world: &'a World, e: Entity, name: &str) -> Option<&'a serde_json::Value> {
     ctx::prefab(world, e)?.io.as_ref()?.get(name)
 }
 
-/// port: ComputerStation.IsValidIdentifier
-#[crate::probe::hit]
-pub fn is_valid_identifier(s: &str) -> bool {
-    !s.is_empty() && s.chars().count() <= 32 && s.chars().all(char::is_alphanumeric)
+/// CCTV_RC.Load's `fovScaleIndex`: `Mathf.Clamp((int)zoom, 0, fovScales.Length - 1)`, min tested
+/// first, so without fovScales 0 → -1 but -1 → 0 (a static camera flips on every restart).
+pub fn loaded_zoom(info: &crate::truth::PrefabInfo, zoom: f32) -> i32 {
+    let scales = info.io.as_ref().and_then(|m| m.get("fovScales")?.as_array().map(Vec::len)).unwrap_or(0) as i32;
+    let z = zoom as i32;
+    if z < 0 { 0 } else { z.min(scales - 1) }
 }
 
-/// port: PoweredRemoteControlEntity.UpdateIdentifier — kept unless another camera holds the id.
-#[crate::probe::hit]
-fn update_identifier(world: &mut World, e: Entity, id: String) {
-    let taken = world.query::<(Entity, &Camera)>().iter(world).any(|(o, c)| o != e && c.identifier == id);
-    if !taken && let Some(mut c) = world.get_mut::<Camera>(e) {
-        c.identifier = id;
+/// `f` on `e`'s camera as `rsf_deploy::cctv` sees it; `f` true = it ran `UpdateIdentifier`, which
+/// sends a network update unless a save is loading.
+pub fn with_camera(world: &mut World, e: Entity, f: impl FnOnce(&mut CamEnv, &mut rsf_deploy::cctv::Camera) -> bool) {
+    let Some(mut c) = world.entity_mut(e).take::<Camera>() else { return };
+    let id = ctx::net_id(world, e);
+    let mut cam = rsf_deploy::cctv::Camera { id, identifier: std::mem::take(&mut c.identifier), is_static: c.is_static };
+    let updated = f(&mut CamEnv(world), &mut cam);
+    c.identifier = cam.identifier;
+    world.entity_mut(e).insert(c);
+    if updated && world.get_resource::<crate::stability::LoadingSave>().is_none() {
+        ctx::update(world, e);
     }
 }
 
-/// port: CCTV_RC.ServerInit, PoweredRemoteControlEntity.Spawn (a static camera's `#ID` becomes
+/// port: PoweredRemoteControlEntity.UpdateIdentifier (server side of `rsf_deploy::cctv`).
+#[crate::probe::hit]
+fn update_identifier(world: &mut World, e: Entity, id: &str) {
+    with_camera(world, e, |env, cam| {
+        rsf_deploy::cctv::update_identifier(env, cam, id);
+        true
+    });
+}
+
+/// port: PoweredRemoteControlEntity.UpdateRCAccess — in or out of `RemoteControlEntity.allControllables`
+/// (power: rsf-io's `UPDATE_RC_ACCESS`).
+#[crate::probe::hit]
+pub fn update_rc_access(world: &mut World, e: Entity, online: bool) {
+    if let Some(mut c) = world.get_mut::<Camera>(e) {
+        c.installed = online;
+    }
+}
+
+/// port: CCTV_RC.ServerInit (a static camera's `UpdateRCAccess(true)` → `InstallControllable`), PoweredRemoteControlEntity.Spawn (a static camera's `#ID` becomes
 /// its net id), CCTV_RC.Load / PoweredRemoteControlEntity.Load from disk.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
@@ -52,21 +103,25 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
     let identifier = field(world, e, "rcIdentifier").and_then(|v| v.as_str()).unwrap_or("").to_string();
     let is_static = field(world, e, "isStatic").and_then(|v| v.as_bool()).unwrap_or(false);
-    world.entity_mut(e).insert(Camera { identifier: identifier.clone(), is_static, ..Default::default() });
+    world.entity_mut(e).insert(Camera { identifier, is_static, installed: is_static, ..Default::default() });
     if let Some(rc) = world.get::<SavedRecord>(e).and_then(|r| r.0.rc_entity.as_deref().cloned()) {
-        // Gotcha: no Load clamp (`Mathf.Clamp(zoom, 0, fovScales.Length - 1)`): saves are live
-        // snapshots whose zoom already went through it, and vanilla's end saves keep their -1
+        // Gotcha: a window's live save never went through vanilla's Load: its zoom stays raw
+        let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
+        let zoom = match ctx::prefab(world, e) {
+            Some(p) if !live => loaded_zoom(p, rc.zoom),
+            _ => rc.zoom as i32,
+        };
         if let Some(mut c) = world.get_mut::<Camera>(e) {
-            (c.pitch, c.yaw, c.zoom) = (rc.aim.x, rc.aim.y, rc.zoom as i32);
+            (c.pitch, c.yaw, c.zoom) = (rc.aim.x, rc.aim.y, zoom);
         }
-        if let Some(id) = rc.identifier.filter(|s| is_valid_identifier(s)) {
-            update_identifier(world, e, id);
+        if let Some(id) = rc.identifier.filter(|s| rsf_deploy::cctv::valid(s)) {
+            update_identifier(world, e, &id);
         }
     }
     let current = world.get::<Camera>(e).map(|c| c.identifier.clone()).unwrap_or_default();
     if is_static && let Some(k) = current.find("#ID") {
         let net = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
-        update_identifier(world, e, format!("{}{net}", &current[..k]));
+        update_identifier(world, e, &format!("{}{net}", &current[..k]));
     }
 }
 

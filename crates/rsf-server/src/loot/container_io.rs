@@ -81,8 +81,9 @@ pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool 
     {
         return true;
     }
+    crate::io::biofuel::player_open_loot(world, target);
     if f.kind == IoKind::ContainerIo
-        && (crate::plugins::hooks::can_loot_entity(world, player, target) || !can_open(world, player, target))
+        &&(crate::plugins::hooks::can_loot_entity(world, player, target) || !can_open(world, player, target))
     {
         return true;
     }

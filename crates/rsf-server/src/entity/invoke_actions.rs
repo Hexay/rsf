@@ -9,11 +9,14 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
     let e = a.key.sender;
     if crate::spawn_group::run(world, a.key.method, e) || crate::events::cargo::run_method(world, e, a.key.method) || crate::events::ch47::run_method(world, e, a.key.method)
         || crate::events::bradley::run_method(world, e, a.key.method)
+        || crate::farming::run_method(world, e, a.key.method)
     {
         return;
     }
     match a.key.method {
         "ItemBasedFlowRestrictor.TickPassthroughItemDecay" => crate::io::fuse::tick_decay(world, e),
+        crate::io::grid::SERVER_TICK => crate::io::grid::server_tick(world),
+        crate::io::grid::DETERIORATION_TICK => crate::io::grid_decay::deterioration_tick(world),
         "NPCShopKeeper.DelayedSleepEnd" => npc_end_sleeping(world, a),
         "PatrolHelicopterAI.UpdateWind" => crate::events::heli::update_wind(world, e),
         crate::vehicle::engine::train::HAZARDS => crate::vehicle::engine::train::check_for_hazards(world, e),

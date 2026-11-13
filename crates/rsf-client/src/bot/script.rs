@@ -5,6 +5,7 @@
 //! `place <itemid> <prefab> [ahead]` · `socket <itemid> <prefab> <target prefab> <socket>` ·
 //! `spawn <prefab> [ahead]` · `flat <x> <z> <radius>` · `fill <prefab> <itemid> [amount]` · `rpc <prefab> <Type.Method> [id]`
 //! · `rpci <prefab> <Type.Method> <i32>` (script_ent.rs) ·
+//! `swing <itemid> <prefab> [n]` · `voice <bytes>` (one raw VoiceData) · `only <bot> <step…>` ·
 //! `wait <ms>` · `god` (join with `global.god` on). After the steps the bot writes `placed-<bot>.json` to `--out`: the entities that
 //! appeared near it since its join, for the next run's reset.
 
@@ -39,8 +40,11 @@ pub enum Step {
     Open,
     Place(i32, String, f32),
     Socket(i32, String, String, String),
-    Spawn(String, f32),
+    /// `spawn <prefab> [ahead] [x z]`: at (x, z) when given, else `ahead` m off in a random direction.
+    Spawn(String, f32, Option<(f32, f32)>),
     Flat(f32, f32, f32),
+    Clear(f32),
+    Beside(String),
     Fill(String, i32, u32),
     Rpc(String, String, u32),
     /// `rpci <prefab> <Type.Method> <i32>`: one Int32 argument.
@@ -48,6 +52,12 @@ pub enum Step {
     Wait(u64),
     /// `god`: joins with `global.god` on (applied at the join, wherever the line stands).
     God,
+    /// `voice <bytes>`: one raw VoiceData packet, payload `i as u8` for i in 0..bytes.
+    Voice(usize),
+    /// `swing <itemid> <prefab> [n]` (script_ent.rs).
+    Swing(i32, String, u32),
+    /// `only <bot> <step…>`: the step for bot index `bot` only; the others skip it.
+    Only(usize, Box<Step>),
 }
 
 fn num<T: std::str::FromStr>(s: Option<&str>, line: &str) -> std::result::Result<T, String> {
@@ -59,11 +69,20 @@ fn word(s: Option<&str>, line: &str) -> std::result::Result<String, String> {
 }
 
 pub fn parse(text: &str) -> std::result::Result<Vec<Step>, String> {
-    let mut steps = Vec::new();
-    for line in text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
-        let (verb, rest) = line.split_once(' ').unwrap_or((line, ""));
-        let mut w = rest.split_whitespace();
-        steps.push(match verb {
+    text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).map(parse_line).collect()
+}
+
+fn parse_line(line: &str) -> std::result::Result<Step, String> {
+    let (verb, rest) = line.split_once(' ').unwrap_or((line, ""));
+    let mut w = rest.split_whitespace();
+    Ok({
+        match verb {
+            "only" => {
+                let (idx, step) = rest.trim().split_once(' ').ok_or_else(|| format!("only needs a bot and a step: {line}"))?;
+                Step::Only(num(Some(idx), line)?, Box::new(parse_line(step.trim())?))
+            }
+            "voice" => Step::Voice(num(w.next(), line)?),
+            "swing" => Step::Swing(num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(1), |s| num(Some(s), line))?),
             "template" => Step::Template(Template::by_name(rest.trim()).ok_or_else(|| format!("unknown template: {line}"))?),
             "teleport" => Step::Teleport(num(w.next(), line)?, num(w.next(), line)?),
             "give" => Step::Give(num(w.next(), line)?, num(w.next(), line)?),
@@ -73,17 +92,26 @@ pub fn parse(text: &str) -> std::result::Result<Vec<Step>, String> {
             "open" => Step::Open,
             "place" => Step::Place(num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(4.0), |s| num(Some(s), line))?),
             "socket" => Step::Socket(num(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)?),
-            "spawn" => Step::Spawn(word(w.next(), line)?, w.next().map_or(Ok(4.0), |s| num(Some(s), line))?),
+            "spawn" => {
+                let prefab = word(w.next(), line)?;
+                let ahead = w.next().map_or(Ok(4.0), |s| num(Some(s), line))?;
+                let at = match w.next() {
+                    Some(x) => Some((num(Some(x), line)?, num(w.next(), line)?)),
+                    None => None,
+                };
+                Step::Spawn(prefab, ahead, at)
+            }
             "flat" => Step::Flat(num(w.next(), line)?, num(w.next(), line)?, num(w.next(), line)?),
+            "clear" => Step::Clear(num(w.next(), line)?),
+            "beside" => Step::Beside(word(w.next(), line)?),
             "fill" => Step::Fill(word(w.next(), line)?, num(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "rpc" => Step::Rpc(word(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "rpci" => Step::RpcInt(word(w.next(), line)?, word(w.next(), line)?, num(w.next(), line)?),
             "wait" => Step::Wait(num(w.next(), line)?),
             "god" => Step::God,
             _ => return Err(format!("unknown script line: {line}")),
-        });
-    }
-    Ok(steps)
+        }
+    })
 }
 
 pub fn load(path: &Path) -> Result<Vec<Step>> {
@@ -131,13 +159,25 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Open => open_nearest(bot).await,
         Step::Place(item, prefab, ahead) => script_ent::place(bot, *item, prefab, *ahead).await,
         Step::Socket(item, prefab, target, socket) => script_ent::place_socket(bot, *item, prefab, (target, socket)).await,
-        Step::Spawn(prefab, ahead) => script_ent::spawn(bot, prefab, *ahead).await,
+        Step::Spawn(prefab, ahead, at) => script_ent::spawn(bot, prefab, *ahead, *at).await,
         Step::Flat(x, z, r) => script_ent::teleport_flat(bot, *x, *z, *r).await,
+        Step::Clear(radius) => script_ent::clear(bot, *radius).await,
+        Step::Beside(prefab) => script_ent::beside(bot, prefab).await,
         Step::Fill(prefab, item, n) => script_ent::fill(bot, prefab, *item, *n).await,
         Step::Rpc(prefab, method, id) => script_ent::rpc(bot, prefab, method, *id, None).await,
         Step::RpcInt(prefab, method, arg) => script_ent::rpc(bot, prefab, method, 0, Some(*arg)).await,
         Step::Wait(ms) => bot.idle(*ms).await,
         Step::God => Ok(()),
+        Step::Voice(n) => {
+            let data: Vec<u8> = (0..*n).map(|i| i as u8).collect();
+            let mut w = rsf_net::NetWriter::new(rsf_net::MessageType::VoiceData);
+            w.bytes_with_size(&data);
+            let packet = w.finish();
+            bot.intent("script", "VoiceData", json!({"bytes": n}), 0, 900, |c| c.send_packet(packet)).await.map(drop)
+        }
+        Step::Swing(item, prefab, n) => script_ent::swing(bot, *item, prefab, *n).await,
+        Step::Only(idx, step) if *idx == bot.idx => Box::pin(run_step(bot, step)).await,
+        Step::Only(..) => Ok(()),
     }
 }
 

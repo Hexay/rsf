@@ -6,9 +6,11 @@
 pub mod admin;
 pub mod artificial;
 mod convars;
+mod draws;
 mod effects;
 mod env;
 pub mod fertilizer;
+mod invokes;
 pub mod parent;
 pub mod pins;
 pub mod rpc;
@@ -22,8 +24,7 @@ use rsf_farm::model::{Env, Farm, Growable as FarmGrowable, Planter};
 use rsf_farm::props::Plants;
 
 pub use convars::FarmConvars;
-use crate::deployable::{Timer as DeployTimer, farm::Timer};
-use crate::entity::invoke::{Invoke, schedule};
+pub use invokes::{rain_factor, run_method, run_update};
 use crate::entity::{NetId, NetIndex, Networkable, Transform};
 use crate::rand::{self, Draw, SiteRng};
 use crate::sim::SimTime;
@@ -82,24 +83,36 @@ pub fn with_farm<R>(world: &mut World, f: impl FnOnce(&mut Farm, &mut dyn Env) -
     fm.is_night = crate::metabolism::sun::is_night(world);
     fm.conv = world.get_resource::<FarmConvars>().map(|c| c.0).unwrap_or_default();
     fm.loading_save = world.get_resource::<crate::stability::LoadingSave>().is_some();
-    let site = rand::take(world, SITE);
+    // Gotcha: inside rsf-io's frame (a sprinkler's DoSplash) the draws are lent to the graph; the
+    // planter's splash draws nothing, so the farm keeps its own stream there
+    if let Some(own) = draws::lend(world, &mut fm) {
+        let out = f(&mut fm, &mut env::ServerEnv { world: &*world });
+        draws::give_back(world, &mut fm, own);
+        return Some(finish(world, fm, out));
+    }
+    let site = world.contains_resource::<rand::SimStreams>().then(|| rand::take(world, SITE));
     let own = fm.rng;
-    if let SiteRng::Unity(g) = &site {
+    if let Some(SiteRng::Unity(g)) = &site {
         fm.rng.s = g.s;
     }
     let out = f(&mut fm, &mut env::ServerEnv { world: &*world });
     match site {
-        SiteRng::Unity(mut g) => {
+        Some(SiteRng::Unity(mut g)) => {
             g.s = fm.rng.s;
             fm.rng = own;
             rand::put(world, SITE, SiteRng::Unity(g));
         }
-        sim => rand::put(world, SITE, sim),
+        Some(sim) => rand::put(world, SITE, sim),
+        None => {}
     }
+    Some(finish(world, fm, out))
+}
+
+fn finish<R>(world: &mut World, mut fm: Farm, out: R) -> R {
     let fx = std::mem::take(&mut fm.effects);
     world.insert_resource(Farming(fm));
     effects::apply(world, fx);
-    Some(out)
+    out
 }
 
 pub fn net_id(world: &World, e: Entity) -> Option<u64> {
@@ -131,7 +144,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         if is_static {
             static_planter::server_init(world, e);
         } else {
-            schedule(world, e, Invoke::Deployable(DeployTimer::Farm(Timer::RainFactor)), 20.0);
+            invokes::start_rain_factor(world, e);
         }
     }
 }
@@ -170,8 +183,7 @@ fn growable_init(world: &mut World, e: Entity, id: u64, prefab: u32, mut pos: [f
         }
     });
     world.entity_mut(e).insert(Growable);
-    let tick = planttick(world);
-    schedule(world, e, Invoke::Deployable(DeployTimer::Farm(Timer::RunUpdate)), tick);
+    invokes::start_run_update(world, e);
 }
 
 /// `GrowableEntity.ServerInit`: `base.health = 10f`.
@@ -200,52 +212,11 @@ pub fn on_deployed_genes(world: &mut World, e: Entity, player: Entity, had_insta
     with_farm(world, |fm, _| {
         let Some(w) = fm.growables.contains_key(&id).then(|| fm.props(id).genes).flatten() else { return };
         let mut genes = fm.g(id).genes;
-        genes.generate_favourable(&w, value, &mut fm.rng);
+        genes.generate_favourable(&w, value, &mut fm.draws());
         fm.gm(id).genes = genes;
         fm.effects.push(rsf_farm::model::Effect::Dirty(id));
     });
     crate::deployable::ctx::update(world, e);
-}
-
-fn planttick(world: &World) -> f32 {
-    world.get_resource::<FarmConvars>().map_or(60.0, |c| c.0.planttick)
-}
-
-/// port: GrowableEntity.RunUpdate on its `InvokeRandomized(planttick, planttick, planttick × 0.1)`
-/// — the repeat's jitter is drawn first, as InvokeHandler draws it.
-#[crate::probe::hit]
-pub fn run_update(world: &mut World, e: Entity) {
-    let Some(id) = net_id(world, e) else { return };
-    let tick = planttick(world);
-    let next = with_farm(world, |fm, env| {
-        if !fm.growables.contains_key(&id) {
-            return None;
-        }
-        let jitter = fm.rng.range(-tick * 0.1, tick * 0.1);
-        rsf_farm::growth::run_update(fm, env, id);
-        Some(tick + jitter)
-    });
-    if let Some(Some(next)) = next
-        && world.get_entity(e).is_ok()
-        && world.get::<Growable>(e).is_some()
-    {
-        let next = pins::next_delay(world, id, next);
-        schedule(world, e, Invoke::Deployable(DeployTimer::Farm(Timer::RunUpdate)), next);
-    }
-}
-
-/// port: PlanterBox.CalculateRainFactor on its `InvokeRandomized(20, 30, 15)`.
-#[crate::probe::hit]
-pub fn rain_factor(world: &mut World, e: Entity) {
-    let Some(id) = net_id(world, e) else { return };
-    let next = with_farm(world, |fm, env| {
-        let jitter = fm.rng.range(-15.0, 15.0);
-        rsf_farm::planter::calculate_rain_factor(fm, env, id);
-        30.0 + jitter
-    });
-    if let Some(next) = next {
-        schedule(world, e, Invoke::Deployable(DeployTimer::Farm(Timer::RainFactor)), next);
-    }
 }
 
 /// `GrowableEntity.growableEntityUpdateQueue.RunQueue` (each frame; drained whole).

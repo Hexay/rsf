@@ -27,6 +27,15 @@ public partial class RelationshipManager
         return team;
     }
 
+    /// OnTeamDisbanded's team: the server has dropped it, so its last proxy (or a new one), memberless.
+    public static PlayerTeam RsfDisbanded(ulong id, ulong leader)
+    {
+        if (!rsfTeams.Remove(id, out var team)) team = (PlayerTeam)Proxy.Create(typeof(PlayerTeam));
+        (team.teamID, team.teamLeader) = (id, leader);
+        (team.members ??= new List<ulong>()).Clear();
+        return team;
+    }
+
     public PlayerTeam FindTeam(ulong TeamID) => RsfTeam(TeamID, false);
     public PlayerTeam FindPlayersTeam(ulong userID) => RsfTeam(userID, true);
 }

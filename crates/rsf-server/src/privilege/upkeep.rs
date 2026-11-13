@@ -153,7 +153,8 @@ fn build_cost(world: &World, e: Entity) -> Option<(Amounts, i32)> {
         .resource::<Prefabs>()
         .get(prefab)?
         .fields
-        .repair_item
+        .repair
+        .item
         .clone()?;
     let itemid = world
         .resource::<crate::truth::ItemDefinitions>()

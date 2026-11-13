@@ -34,11 +34,13 @@ Off by default: replays keep puppeting NPCs. With the flag, every NPC whose pref
 gets a `NpcBrain` at its first frame, spawn-group NPCs the frame they spawn (`attach_spawned`,
 after the invokes) (`InitializeAI`: senses, home in memory slot 4, default state, then
 `InvokeRandomized(TickMovement, MovementTickStartDelay, 0.1, 0.01)`); a replay's pins for it are
-dropped. Per frame: think when `ShouldServerThink` on the Human queue's frames only
+dropped. Brains run on lockstep's clock (`determinism::start::time`; their weapons'
+cooldowns too: `attack::LockstepAttackClock`). Per frame, in ascending net id, every agent ticks
+first, then each brain: think when `ShouldServerThink` on the Human queue's frames only
 (`AI.spliceupdates`: odd frames from the det start; no 2 ms budget: under DetClock
 `AIThinkManager.DoProcessing`'s realtime is frozen within a frame, so every queued brain thinks —
 capture npcw2, `data/vector-probes/npc-think.toml`: `lastIndex` 0 after all 3202 calls), the
-trigger repeat, a due throw, the agent tick; the movement tick (invoke under lockstep, else every
+trigger repeat, a due throw; the movement tick (invoke under lockstep, else every
 0.1 s), for any alive NPC, sets `_desiredSpeed = Speed · fraction`, stops on arrival and writes
 `ServerPosition` on a NavMesh move, and `ServerRotation` from `SetAimDirection` (the facing
 override, else the move's velocity; `ModifyAIAim` sway, `aim.rs`) — a stopped NPC re-aims too.
@@ -54,15 +56,19 @@ memory (`on_hurt`); `BaseCombatEntity.Hurt` keeps `lastAttacker`, `lastDealtDama
 | `ZoneHost`, `PathHost`, `Draws`: npcs.json zones (`GetForPoint`, 5 s zone cache), move/cover/roam/flee pickers, `AIMovePointPath`s | `zones.rs`, `points.rs`, `data.rs` |
 | `ThrowHost` (`TryUseThrownWeapon`, `ServerThrow`, scarecrow beancan delay), `ReloadHost` | `throw.rs`, `arms.rs` |
 | Event spawn overrides (pub): `set_virtual_info_zone` / `clear_virtual_info_zone` (`VirtualInfoZone`: points local to a parent entity, posed from its current `Transform` on each lookup; no paths), `set_spawn_override` (`MovementTickStartDelay`; `road_spawned` is inert, RustNative ignores agent type and area mask). Set before the brain attaches | `overrides.rs` |
+| Dwelling points (`NPCDwelling.ServerInit` → `AddDynamicAIPoints`): truth npcs.json `dwellings` (prefab-space move/cover points) posed and joined to the zone `GetForPoint` picks, each kept if `ValidateAIPoint`'s CheckSphere (mask 65537, the dwelling's own colliders off) is clear; removed on the dwelling's kill (slots kept, marked gone) | `dwelling.rs` |
 | `SenseHost` (grids by distance, cell then net id; `CanSeeTarget` per owner type) | `sense.rs` |
 | `AgentHost` (rsf-ai `Agent` on rsf-nav), movement tick, body placement | `agent.rs` |
 | `Arms`, `BaseProjectile.ServerUse` (aim cone, `TraceAll`, `process_hit`, projectile effect) | `arms.rs`, `shoot.rs` |
 | Event entities' calls (Bradley `InitScientist`, recall, `MountAPC` hand-back, `LoadAIDesignAtIndex`) | `events_api.rs` |
 
 Gaps (TODO in code): ducking, gestures, Relaxed, healing, safe zones, noise, hostility,
-scarecrow melee strike, networked `aiming`, FlameThrower reload, `RoamAroundHomePoint` and the
+Chainsaw attack status/engine, networked `aiming`, FlameThrower reload, the
 zone point grid (not in npcs.json), the shot's ColliderInfo `Shootable` check and > 0.2 s flight
-delay.
+delay. Navmesh: TunnelDweller#7's roam target (x < 180) is off ours' static navmesh, so it stalls
+in Roam; vanilla's own `DefaultNavmesh` saved late in the run (tap `RSF_TAP_NAVSAVE=<frame>` →
+`start.navmesh`) doesn't reach it either, so the tunnel area is likely on the runtime-built
+dungeon navmesh (DetMode `NavBuilding`), unported.
 
 World check (`task npc:world`, `tests/npc_world.rs`): data/scenarios/npc-combat.txt on ours vs
 vanilla's det run `out/vectors/npcw1` (`rsf.dumpnpc` = tools/tap `ScenarioNpcs.cs`; capture:

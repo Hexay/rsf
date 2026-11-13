@@ -1,11 +1,11 @@
-//! `Physics.Raycast` / `SphereCast` / `Overlap*` / `Check*` over the whole world.
+//! `Physics.Raycast` / `SphereCast` over the whole world.
 
+use super::pruner::Leaf;
 use super::{ColliderRef, Hit, PhysicsWorld, QueryFilter};
 use crate::layers::layer;
+use crate::math::Vec3;
 use crate::math::unity::normalized_managed;
-use crate::math::{Quat, Vec3};
-use crate::narrow::gjk::Obb;
-use crate::shape::{Collider, ShapeHit, Volume};
+use crate::shape::{Collider, ShapeHit};
 
 /// Nearest hit only, or one hit per collider (`RaycastAll` semantics).
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -23,9 +23,16 @@ struct Sink<'a> {
     /// `DynamicSet::tie_order` of the collider being recorded and of the nearest so far.
     part: Option<(u64, bool)>,
     best_part: Option<(u64, bool)>,
+    trace: Option<Vec<Visit>>,
 }
 
 impl Sink<'_> {
+    fn visit(&mut self, c: ColliderRef, t: f32) {
+        if let Some(v) = &mut self.trace {
+            v.push((c, self.reach, t));
+        }
+    }
+
     /// Hits past `max` are dropped: vanilla's `Physics.Raycast` returns none even where the mesh
     /// midphase reached them (oracle: out/physics/25675327/edge-probes.bin, docs/physics/PHYSICS.md).
     fn record(&mut self, hit: ShapeHit, collider: ColliderRef, layer: u8, owner: u64) {
@@ -90,15 +97,7 @@ impl PhysicsWorld {
         filter: &QueryFilter,
         out: &mut Vec<Hit>,
     ) {
-        self.cast(
-            origin,
-            direction,
-            0.0,
-            max_distance,
-            filter,
-            Collect::All,
-            out,
-        );
+        self.cast(origin, direction, 0.0, max_distance, filter, Collect::All, out, false);
     }
 
     /// `Physics.SphereCast`: a sphere already overlapping a collider at the start does not hit it.
@@ -122,15 +121,7 @@ impl PhysicsWorld {
         filter: &QueryFilter,
         out: &mut Vec<Hit>,
     ) {
-        self.cast(
-            origin,
-            direction,
-            radius,
-            max_distance,
-            filter,
-            Collect::All,
-            out,
-        );
+        self.cast(origin, direction, radius, max_distance, filter, Collect::All, out, false);
     }
 
     fn cast_one(
@@ -142,15 +133,7 @@ impl PhysicsWorld {
         filter: &QueryFilter,
     ) -> Option<Hit> {
         let mut out = Vec::with_capacity(1);
-        self.cast(
-            origin,
-            direction,
-            radius,
-            max,
-            filter,
-            Collect::Nearest,
-            &mut out,
-        );
+        self.cast(origin, direction, radius, max, filter, Collect::Nearest, &mut out, false);
         out.pop()
     }
 
@@ -164,10 +147,11 @@ impl PhysicsWorld {
         filter: &QueryFilter,
         collect: Collect,
         out: &mut Vec<Hit>,
-    ) {
+        trace: bool,
+    ) -> Option<Vec<Visit>> {
         let dir = normalized_managed(direction);
         if dir == Vec3::ZERO || !origin.is_finite() || max.is_nan() || max < 0.0 {
-            return;
+            return None;
         }
         let max = if max.is_finite() { max } else { f32::MAX };
         let mut sink = Sink {
@@ -177,22 +161,28 @@ impl PhysicsWorld {
             out,
             part: None,
             best_part: None,
+            trace: trace.then(Vec::new),
         };
-        if filter.sees_terrain()
-            && let Some(t) = &self.terrain
-            && let Some(hit) = t.heightfield().cast(radius, origin, dir, sink.reach)
-        {
-            sink.record(hit, ColliderRef::Terrain, layer::TERRAIN, 0);
-        }
-        if filter.mask & self.static_layers != 0 {
+        let statics = filter.mask & self.static_layers != 0;
+        // The heightfield sweep depends on the distance an earlier hit shrank: vanilla's tree
+        // order decides (PHYSICS.md § Native oracle); without a tree the terrain goes first.
+        let outside = if let Some(tree) = &self.static_tree {
+            tree.walk(origin, dir, radius, sink.reach, |leaf| match leaf {
+                Leaf::Terrain => self.cast_terrain(filter, radius, origin, dir, &mut sink),
+                Leaf::Static(i) if statics => self.cast_static(i, filter, radius, origin, dir, &mut sink),
+                _ => None,
+            });
+            Some(&tree.outside)
+        } else {
+            self.cast_terrain(filter, radius, origin, dir, &mut sink);
+            None
+        };
+        if statics {
             self.static_bvh.ray(origin, dir, sink.reach, radius, |i, _| {
-                let c = &self.statics[i as usize];
-                if !filter.accepts(c.layer, c.owner) {
+                if outside.is_some_and(|o| !o[i as usize]) {
                     return None;
                 }
-                let hit = narrow(c, radius, origin, dir, sink.reach)?;
-                sink.record(hit, ColliderRef::Static(i), c.layer, c.owner);
-                (collect == Collect::Nearest).then_some(sink.reach)
+                self.cast_static(i, filter, radius, origin, dir, &mut sink)
             });
         }
         let dynamic = self.read_dynamic();
@@ -204,93 +194,41 @@ impl PhysicsWorld {
                 sink.record(hit, ColliderRef::Dynamic(handle), c.layer, c.owner);
             }
         }
+        sink.trace
     }
 
-    /// `Physics.Overlap*`: every collider `volume` touches. The terrain counts only where the
-    /// volume meets its surface.
-    pub fn overlap(&self, volume: &Volume, filter: &QueryFilter, out: &mut Vec<ColliderRef>) {
-        self.overlap_until(volume, filter, |r| {
-            out.push(r);
-            false
-        });
-    }
-
-    /// `Physics.Check*`: whether `volume` touches anything.
-    pub fn check(&self, volume: &Volume, filter: &QueryFilter) -> bool {
-        self.overlap_until(volume, filter, |_| true)
-    }
-
-    pub fn check_sphere(&self, center: Vec3, radius: f32, filter: &QueryFilter) -> bool {
-        self.check(&Volume::Sphere { center, radius }, filter)
-    }
-
-    pub fn check_capsule(&self, a: Vec3, b: Vec3, radius: f32, filter: &QueryFilter) -> bool {
-        self.check(&Volume::Capsule { a, b, radius }, filter)
-    }
-
-    pub fn check_box(
-        &self,
-        center: Vec3,
-        half_extents: Vec3,
-        rotation: Quat,
-        filter: &QueryFilter,
-    ) -> bool {
-        self.check(
-            &Volume::Box(Obb {
-                center,
-                rotation,
-                half: half_extents,
-            }),
-            filter,
-        )
-    }
-
-    pub fn overlap_sphere(
-        &self,
-        center: Vec3,
-        radius: f32,
-        filter: &QueryFilter,
-        out: &mut Vec<ColliderRef>,
-    ) {
-        self.overlap(&Volume::Sphere { center, radius }, filter, out);
-    }
-
-    /// Calls `found` per overlapping collider until it returns `true`; returns whether it did.
-    fn overlap_until(
-        &self,
-        volume: &Volume,
-        filter: &QueryFilter,
-        mut found: impl FnMut(ColliderRef) -> bool,
-    ) -> bool {
-        if filter.sees_terrain()
-            && let Some(t) = &self.terrain
-            && t.heightfield().overlaps(volume)
-            && found(ColliderRef::Terrain)
-        {
-            return true;
+    /// The terrain's hit into `sink`; the shrunk reach when it records one and `sink` keeps the nearest.
+    fn cast_terrain(&self, filter: &QueryFilter, radius: f32, origin: Vec3, dir: Vec3, sink: &mut Sink) -> Option<f32> {
+        if !filter.sees_terrain() {
+            return None;
         }
-        let query = volume.aabb();
-        let mut stop = false;
-        if filter.mask & self.static_layers != 0 {
-            self.static_bvh.query(&query, |i| {
-                let c = &self.statics[i as usize];
-                if !stop && filter.accepts(c.layer, c.owner) && c.geom.overlaps(volume) {
-                    stop = found(ColliderRef::Static(i));
-                }
-            });
+        let hit = self.terrain.as_ref()?.heightfield().cast(radius, origin, dir, sink.reach);
+        sink.visit(ColliderRef::Terrain, hit.map_or(f32::NAN, |h| h.t));
+        let hit = hit?;
+        sink.record(hit, ColliderRef::Terrain, layer::TERRAIN, 0);
+        (sink.collect == Collect::Nearest).then_some(sink.reach)
+    }
+
+    fn cast_static(&self, i: u32, filter: &QueryFilter, radius: f32, origin: Vec3, dir: Vec3, sink: &mut Sink) -> Option<f32> {
+        let c = &self.statics[i as usize];
+        if !filter.accepts(c.layer, c.owner) {
+            return None;
         }
-        if stop {
-            return true;
-        }
-        let dynamic = self.read_dynamic();
-        for (handle, c) in dynamic.near_box(&query, filter.mask) {
-            if filter.accepts(c.layer, c.owner)
-                && c.geom.overlaps(volume)
-                && found(ColliderRef::Dynamic(handle))
-            {
-                return true;
-            }
-        }
-        false
+        let hit = narrow(c, radius, origin, dir, sink.reach);
+        sink.visit(ColliderRef::Static(i), hit.map_or(f32::NAN, |h| h.t));
+        let hit = hit?;
+        sink.record(hit, ColliderRef::Static(i), c.layer, c.owner);
+        (sink.collect == Collect::Nearest).then_some(sink.reach)
+    }
+
+    /// `spherecast` (`radius` 0: `raycast`) plus each terrain/static hit in visit order: the
+    /// collider, the reach it was handed, its distance. For tracing order questions.
+    pub fn spherecast_traced(&self, origin: Vec3, direction: Vec3, radius: f32, max: f32, filter: &QueryFilter) -> (Option<Hit>, Vec<Visit>) {
+        let mut out = Vec::with_capacity(1);
+        let trace = self.cast(origin, direction, radius, max, filter, Collect::Nearest, &mut out, true);
+        (out.pop(), trace.unwrap_or_default())
     }
 }
+
+/// A traced narrow-phase hit: collider, the reach it was handed, its distance.
+pub type Visit = (ColliderRef, f32, f32);

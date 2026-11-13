@@ -6,6 +6,7 @@ mod altstack;
 pub mod hooks;
 mod hostfxr;
 mod outbox;
+mod queries;
 mod reads;
 pub mod sites;
 mod world;
@@ -14,12 +15,13 @@ use std::path::{Path, PathBuf};
 
 pub use abi::{CommandCall, HookItem, SOURCE_CLIENT, SOURCE_RCON, SOURCE_SERVER};
 use abi::{BootConfig, HitAbi, HookAbi, InitFn, ManagedApi, Str, host_api};
-pub use outbox::{EntityWrite, Effects, ItemGive, Packet, WRITE_FLAGS, WRITE_HEALTH, WRITE_METABOLISM, WRITE_POSITION};
+pub use outbox::{ContainerSet, EntityWrite, Effects, ItemGive, Packet, WRITE_FLAGS, WRITE_HEALTH, WRITE_METABOLISM, WRITE_POSITION};
 pub use reads::{ItemInfo, METABOLISM, Metabolism};
+pub use queries::{COLLIDER_ENTITY, COLLIDER_STATIC, COLLIDER_TERRAIN, COLLIDER_WATER, NavHit, PhysicsHit, PhysicsKind, PhysicsQuery};
 use outbox::take_effects;
 pub use hooks::{Hook, subscribed};
 pub use sites::{Route, Site, patched};
-pub use world::{EntityInfo, NO_GROUP, SkyTime, WorldView, with_view};
+pub use world::{EntityInfo, NO_GROUP, SkyTime, Terrain, WorldView, with_view};
 
 /// A damage hook's `HitInfo`; plugins may scale `damage` in place.
 pub struct Hit<'a> {
@@ -43,6 +45,8 @@ pub struct Args<'a> {
     pub value: u64,
     pub value2: u64,
     pub ints: [i32; 3],
+    pub text: &'a str,
+    pub bytes: &'a [u8],
 }
 
 /// An entity hook's answer: `handled` = a plugin returned non-null; `value` = its `bool`, if
@@ -51,6 +55,10 @@ pub struct HookOut {
     pub handled: bool,
     pub value: Option<bool>,
     pub fx: Effects,
+    /// The slots after the call: hooks that answer in them (OnPlayerRespawn).
+    pub position: [f32; 3],
+    pub ints: [i32; 3],
+    pub id: u64,
 }
 
 const HOST_ASSEMBLY: &str = "RsfHost";
@@ -211,12 +219,15 @@ impl PluginHost {
             value: args.value,
             value2: args.value2,
             ints: args.ints,
+            text: Str::of(args.text),
+            bytes: if args.bytes.is_empty() { std::ptr::null() } else { args.bytes.as_ptr() },
+            bytes_len: args.bytes.len(),
         };
         // SAFETY: as `frame`; every pointer outlives the call, `hit.damage` and `item` are
         // exclusively borrowed.
         let rc = Self::call(self.api.entity_hook, |f| unsafe { f(hook as u32, &mut abi) });
         let value = (rc == 1 && abi.flag >= 0).then_some(abi.flag == 1);
-        HookOut { handled: rc == 1, value, fx: take_effects() }
+        HookOut { handled: rc == 1, value, fx: take_effects(), position: abi.position, ints: abi.ints, id: abi.value }
     }
 
     /// The patched stand-in method of `site` (Harmony prefix → our port via `original` → postfix).

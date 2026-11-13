@@ -1,0 +1,14 @@
+# Vector probes for the hammer's repair (docs/net/PROBES.md § Vectors; docs/server/BUILDING.md §
+# Hammer): BaseCombatEntity.DoRepair's cooldown, cost (RepairCost, StripComponentRepairCost), the
+# resource ratio, the takes and the health gain. Graph: the entity and the player argument (its
+# inventory). RepairCost's List<ItemAmount> does not encode: the takes show in the player's stacks.
+# Run: SYSTEM=repair FRAMES=1500 tools/vectors-run.sh.
+
+[[probe]]
+fn = "BaseCombatEntity.DoRepair"
+state = ["prefabID", "flags", "_health", "_maxHealth", "lastAttackedTime", "grade", "skinID",
+  "inventory.containerMain.itemList.*.info.itemid", "inventory.containerMain.itemList.*.amount",
+  "inventory.containerBelt.itemList.*.info.itemid", "inventory.containerBelt.itemList.*.amount"]
+statics = ["ConVar.Decay.upkeep", "ConVar.Decay.upkeep_heal_scale", "ConVar.Creative.freeRepair"]
+clock = true
+cap = 100

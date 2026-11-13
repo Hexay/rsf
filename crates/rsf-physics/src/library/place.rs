@@ -28,11 +28,12 @@ fn pose(chain: &[Trs], root: &Trs) -> (Vec<Trs>, Vec3, Quat) {
 
 /// `pose` for a collider under a Rigidbody on the root: the actor (`root`, rotation normalised by
 /// `setGlobalPose`) times the shape's local pose, its position Unity-rounded through world space
-/// (`unity::local_in_body`), composed as `PxTransform::transform`.
-fn body_pose(part: &Part, root: &Trs) -> (Vec3, Quat) {
+/// (`unity::local_in_body`, at the pose the shapes were created at), composed as
+/// `PxTransform::transform`. A `moved` body's shapes were created at the origin.
+fn body_pose(part: &Part, root: &Trs, moved: bool) -> (Vec3, Quat) {
     let frame = Trs { position: Vec3::ZERO, rotation: Quat::IDENTITY, scale: root.scale };
     let (_, lp, lq) = pose(&part.chain, &frame);
-    let lp = local_in_body(root.position, root.rotation, lp);
+    let lp = if moved { lp } else { local_in_body(root.position, root.rotation, lp) };
     let aq = physx::quat_normalized(root.rotation);
     (physx::rotate(aq, lp) + root.position, aq.mul_native(lq))
 }
@@ -42,7 +43,14 @@ impl super::ColliderLibrary {
     /// colliders are compound shapes on its actor (`body_pose`).
     #[allow(clippy::too_many_arguments)]
     pub fn instantiate_body(&self, id: u32, position: Vec3, rotation: Quat, scale: Vec3, owner: crate::Owner, stage: usize, out: &mut Vec<crate::Collider>) {
-        self.instantiate_parts(id, position, rotation, scale, (owner, true), stage, out, None);
+        self.instantiate_parts(id, position, rotation, scale, (owner, Some(Form::Body)), stage, out, None);
+    }
+
+    /// `instantiate_body` for a body created at the origin and moved since (a triggered event's
+    /// entity: `CreateEntity` at zero, then `TriggeredEventSpawn` places it).
+    #[allow(clippy::too_many_arguments)]
+    pub fn instantiate_moved_body(&self, id: u32, position: Vec3, rotation: Quat, scale: Vec3, owner: crate::Owner, stage: usize, out: &mut Vec<crate::Collider>) {
+        self.instantiate_parts(id, position, rotation, scale, (owner, Some(Form::MovedBody)), stage, out, None);
     }
 }
 
@@ -62,6 +70,13 @@ pub(super) fn transform(part: &Part, root: &Trs) -> (Vec3, Quat, Vec3) {
     (p, q, lossy_scale(levels.iter().map(|l| (l.rotation, l.scale)), q))
 }
 
+/// `TransformPoint(center)` of `part`'s GameObject under `root`: the centre as one more child level.
+fn centre_point(part: &Part, root: &Trs, center: Vec3) -> Vec3 {
+    let mut chain = part.chain.clone();
+    chain.push(Trs { position: center, rotation: Quat::IDENTITY, scale: Vec3::ONE });
+    pose(&chain, root).1
+}
+
 /// How a part's actor got its pose (capsules differ, PHYSICS.md § Sphere sweeps, capsules).
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Form {
@@ -69,6 +84,8 @@ pub(super) enum Form {
     Static,
     /// The root carries a Rigidbody (`body_pose`).
     Body,
+    /// `Body`, its shapes created at the origin.
+    MovedBody,
     /// An entity's collider, also when a caller re-poses it (`place_part`: gun nodes).
     Entity,
 }
@@ -78,12 +95,19 @@ pub(super) enum Form {
 /// § Sphere sweeps). `None` for a mesh index outside `meshes`.
 pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive: Option<Vec3>, form: Form) -> Option<Geom> {
     let (levels, p, engine_q) = pose(&part.chain, root);
-    let (p, q) = if form == Form::Body && !part.chain.is_empty() { body_pose(part, root) } else { (p, engine_q) };
+    let body = matches!(form, Form::Body | Form::MovedBody) && !part.chain.is_empty();
+    let (p, q) = if body { body_pose(part, root, form == Form::MovedBody) } else { (p, engine_q) };
     // Primitives keep the product of scales: the engine value made 7 regress entries' probes worse.
     let lossy = primitive.unwrap_or_else(|| levels.iter().fold(Vec3::ONE, |s, l| s.mul_elem(l.scale)));
     let offset = |center: Vec3| p + q.rotate(center.mul_elem(lossy));
     let s = lossy.abs();
     Some(match part.shape {
+        // A static box's actor carries the whole pose, as a static capsule's (PHYSICS.md § Sphere sweeps).
+        PartShape::Box { center, size } if form == Form::Static =>Geom::Box(Obb {
+            center: centre_point(part, root, center),
+            rotation: physx::quat_normalized_seq(q),
+            half: size.mul_elem(s) * 0.5,
+        }),
         PartShape::Box { center, size } => Geom::Box(Obb {
             center: offset(center),
             rotation: q,
@@ -130,9 +154,7 @@ pub(super) fn place(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive:
                     _ => Some(quat(0.0, h, 0.0, h)),
                 };
                 let aq = physx::quat_normalized_seq(turn.map_or(q, |t| q.mul_native(t)));
-                let mut chain = part.chain.clone();
-                chain.push(Trs { position: center, rotation: Quat::IDENTITY, scale: Vec3::ONE });
-                PxSegment { center: pose(&chain, root).1, half: physx::basis_vector0(aq) * half.max(5e-6) }
+                PxSegment { center: centre_point(part, root, center), half: physx::basis_vector0(aq) * half.max(5e-6) }
             };
             let (a, b) = seg.ends();
             Geom::Capsule { a, b, radius: r, physx: Some(seg) }

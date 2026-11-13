@@ -48,6 +48,11 @@ pub fn update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
         Kind::Rand(_) => gates::update_has_power(io, id, amount, slot),
         Kind::Hbhf(_) => crate::detector::update_has_power(io, id, amount, slot),
         Kind::Sprinkler(_) => crate::sprinkler::update_has_power(io, id, amount, slot),
+        Kind::Biofuel(_) => crate::biofuel::update_has_power(io, id, amount, slot),
+        Kind::Cctv => {
+            base::update_has_power(io, id, amount, slot);
+            io.host_invokes.push((id, crate::kind::UPDATE_RC_ACCESS));
+        }
         Kind::Liquid(x) if x.pump.is_some() => {
             let old = io.n(id).flags;
             base::update_has_power(io, id, amount, slot);
@@ -107,6 +112,7 @@ pub fn get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {
         Kind::Windmill(_) => crate::windmill::get_passthrough_amount(io, id, slot),
         Kind::Hbhf(_) => crate::detector::get_passthrough_amount(io, id, slot),
         Kind::Liquid(x) if x.pump.is_some() => crate::pump::get_passthrough_amount(io, id, slot),
+        Kind::Biofuel(_) => crate::biofuel::get_passthrough_amount(io, id, slot),
         _ => base::get_passthrough_amount(io, id, slot),
     }
 }
@@ -138,6 +144,7 @@ pub fn desired_power(io: &mut Io, id: u64, input: i32) -> i32 {
         Kind::Battery(_) => battery::desired_power(io, id, input),
         Kind::Microphone { .. } => monument::mic_desired_power(io, id, input),
         Kind::Sprinkler(_) => crate::sprinkler::desired_power(io, id, input),
+        Kind::Biofuel(_) => crate::biofuel::desired_power(io, id, input),
         _ => base::desired_power(io, id, input),
     }
 }

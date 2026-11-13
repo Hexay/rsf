@@ -152,7 +152,7 @@ pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     life_story_end(world, e, d);
     if world.get::<Player>(e).is_some_and(|p| p.owner.is_none()) {
         // A sleeper's death: `Invoke(KillMessage, 0f)` (persist::sleeper).
-        crate::entity::invoke::schedule(world, e, crate::entity::invoke::Invoke::Kill, 0.0);
+        crate::entity::invoke::schedule(world, e, crate::entity::invoke::Invoke::KillMessage, 0.0);
         return;
     }
     crate::entity::loading::send_respawn_options(world, e);
@@ -227,7 +227,7 @@ const CATEGORIES: &[(&str, &str)] = &[
     ("Wolf2", "Wolf"),
 ];
 
-fn categorize(world: &World, e: Entity) -> String {
+pub(crate) fn categorize(world: &World, e: Entity) -> String {
     world
         .get::<Networkable>(e)
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))

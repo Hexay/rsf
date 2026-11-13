@@ -50,7 +50,12 @@ sealed class MemberEmit(Signatures sig, ImplIndex impl, TypeSelection sel, Bodie
         var sigText = $"{ret}({string.Join(", ", norm)})";
         if (ps == null || ret == null) { u.Drop(kind, m.Name, sigText, sig.Missing ?? "unrenderable"); return; }
         var implName = isExplicit ? "~" + Meta.Ident(m.Overrides[0].Name) : m.Name;
-        if (impl.HasMethod(u.Key, implName, norm)) { u.Add(kind, m.Name, sigText, "", "impl"); return; }
+        if (impl.HasMethod(u.Key, implName, norm))
+        {
+            impl.Displaces(u.Key, implName, norm, m);
+            u.Add(kind, m.Name, sigText, "", "impl");
+            return;
+        }
 
         string name = Meta.Ident(m.Name);
         if (isExplicit)
@@ -59,6 +64,9 @@ sealed class MemberEmit(Signatures sig, ImplIndex impl, TypeSelection sel, Bodie
             name = en;
         }
         bool isOverride = m.IsVirtual && !m.IsNewSlot;
+        // A throwing override would hide its base's hand-written impl from virtual calls; a final impl
+        // (ImplIndex.IsFinal) replaces every override, vanilla bodies included.
+        if (isOverride && !isExplicit && BaseHasImpl(u.Def, m.Name, norm, Vanilla(u, m) != null)) { u.Drop(kind, m.Name, sigText, "base impl"); return; }
         var lost = new List<string>();
         var gps = Signatures.GenericParams(m.GenericParameters, false);
         var cons = isExplicit || isOverride ? "" : sig.Constraints(m.GenericParameters, lost);
@@ -74,6 +82,13 @@ sealed class MemberEmit(Signatures sig, ImplIndex impl, TypeSelection sel, Bodie
         AddBodied(u, kind, m, sigText, head.TrimStart(), Body($"{u.Label}.{m.Name}", body), body ? Vanilla(u, m) : null);
     }
 
+    bool BaseHasImpl(TypeDefinition d, string name, List<string> norm, bool finalOnly)
+    {
+        for (var b = d.BaseType == null ? null : sel.Resolve(d.BaseType); b != null; b = b.BaseType == null ? null : sel.Resolve(b.BaseType))
+            if (finalOnly ? impl.IsFinal(b.FullName, name, norm) : impl.HasMethod(b.FullName, name, norm)) return true;
+        return false;
+    }
+
     void Ctor(TypeUnit u, MethodDefinition m)
     {
         if (u.Kind is not ("class" or "struct") || u.Kind == "struct" && m.Parameters.Count == 0) return;
@@ -84,6 +99,10 @@ sealed class MemberEmit(Signatures sig, ImplIndex impl, TypeSelection sel, Bodie
         if (impl.HasMethod(u.Key, ".ctor", norm)) { u.Add("ctor", ".ctor", sigText, "", "impl"); return; }
         var init = u.Kind == "class" ? "\u0002" : "";
         var thrown = $"public {u.Name}({ps}){init}{Body(u.Label + "..ctor", true)}";
+        // A component's trivial default ctor (only field initializers) runs, so plugin subclasses construct
+        // (BuildingWorkbench's AddComponent<T : TriggerBase>); the base chain is the hidden Chain ctor.
+        if (u.Kind == "class" && u.Included && m.Parameters.Count == 0 && sel.IsUnityObject(u.Def) && bodies.Body(m) == null)
+        { u.Add("ctor", ".ctor", sigText, $"public {u.Name}(){init} {{ }}", "body"); return; }
         if (!sel.RunsVanilla(u.Def) && !(TypeSelection.IsEngineManaged(u.Def) && purity.IsPure(m))) { u.Add("ctor", ".ctor", sigText, thrown); return; }
         // ILSpy drops trivial default ctors: an empty body with the implicit base() is what vanilla runs.
         var vanilla = $"public {u.Name}({ps}){bodies.CtorInit(m)} {bodies.Body(m) ?? "{ }"}";

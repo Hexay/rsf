@@ -196,7 +196,7 @@ impl ColliderLibrary {
         stage: usize,
         out: &mut Vec<Collider>,
     ) {
-        self.instantiate_parts(id, position, rotation, scale, (owner, false), stage, out, None);
+        self.instantiate_parts(id, position, rotation, scale, (owner, None), stage, out, None);
     }
 
     /// `instantiate` that also pushes each placed collider's `excludeLayers` to `excludes`, in
@@ -210,7 +210,7 @@ impl ColliderLibrary {
         out: &mut Vec<Collider>,
         excludes: &mut Vec<i32>,
     ) {
-        self.instantiate_parts(id, position, rotation, scale, (0, false), 0, out, Some(excludes));
+        self.instantiate_parts(id, position, rotation, scale, (0, None), 0, out, Some(excludes));
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -220,7 +220,7 @@ impl ColliderLibrary {
         position: Vec3,
         rotation: Quat,
         scale: Vec3,
-        (owner, body): (Owner, bool),
+        (owner, body): (Owner, Option<place::Form>),
         stage: usize,
         out: &mut Vec<Collider>,
         mut excludes: Option<&mut Vec<i32>>,
@@ -234,8 +234,8 @@ impl ColliderLibrary {
             scale,
         };
         let form = match (body, owner) {
-            (true, _) => place::Form::Body,
-            (false, 0) => place::Form::Static,
+            (Some(form), _) => form,
+            (None, 0) => place::Form::Static,
             _ => place::Form::Entity,
         };
         let stages = self.stages(id);

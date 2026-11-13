@@ -1,84 +1,110 @@
-# Events handover (fix-events13)
+# Events handover (fix-events17)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
 Docs:
-- docs/server/EVENTS.md: cargo ship, CH47.
+- docs/server/EVENTS.md: cargo ship (+ scientists), CH47.
 - docs/server/BRADLEY.md.
 - docs/server/HELI.md.
-- docs/physics/PHYSICS.md § Load-time destroys, § Sphere sweeps, § Native oracle.
+- docs/physics/PHYSICS.md § Load-time destroys, § Sphere sweeps, § Native oracle, § Pruner order.
+- research/physx-pruner.md: Unity's scene-query pruners (BVHPruner for statics), status.
 
 ## Done
 
 - Cargo ship (`events/cargo/`) and CH47 (`events/ch47/`): see EVENTS.md.
-- fix-events10: load-time destroys in the bake, the PhysX capsule scene layer, `scene-diff`.
-- fix-events11: the Bradley (`events/bradley/`, BRADLEY.md).
-- fix-events12: `RoadBradleys.RunEvent`, `AvoidObstacles`, Bradley scientists (Bradley side), the
-  native PhysX oracle.
-- fix-events13:
-  - Static capsules bit-exact: live PxShapes read through the truth mod (`PxShapes.cs`) show the
-    shape-local pose is the identity and the actor holds `TransformPoint(center)` and the
-    sequentially normalised `rotation × turn` (turn signs were flipped in ours). PHYSICS.md
-    § Sphere sweeps, capsules. Heli guns check now exact. Re-posed capsules (`place_part`: gun
-    nodes) keep the old form: the static one broke the guns' anchor snap (regress estvel-tickdt).
-  - `probe --batch` casts through `new Ray` like the oracle (one more managed normalisation).
-  - Bradley road: the m2 pedal bike (#2543) blocked ours' trace (vanilla shoves it). The scenario
-    kills it first; recaptured out/events13/road2. The turret convex follows `mainTurret`'s yaw
-    (`bradley/hull.rs`).
+- fix-events10–16: load-time destroys, capsule scene layer, `scene-diff`, the Bradley, its road,
+  static capsules / boxes / terrain sweeps bit-exact, the native PhysX oracle, cargo scientists.
+- fix-events17:
+  - **Static pruner order** (`rsf-physics world/pruner/`, PHYSICS.md § Pruner order): the live
+    BVHPruner dumped from vanilla (`PxPruner.cs`, `task physics:pruner`), leaves matched to our
+    statics, walked in vanilla's order (native-checked: `rsf-physics pruner-check`, 0 diffs on
+    100k queries per tree). The server loads `pruner.<size>.<seed>.txt` beside the colliders;
+    event checks take `RSF_WORLD_PRUNER`. The 5 out/events14/hf terrain probes are exact.
+  - **Strafe box**: an unconnected dead player's `Invoke(KillMessage, 0)` runs in LateUpdate
+    (`Invoke::KillMessage`); the box dies through GroundWatch next frame. Strafe 672/672.
+  - Event checks really load the building data (`Content.building`; it was default before).
+- fix-events18:
+  - **PlayerGrid** (`entity/player_grid.rs`, `Player.grid_cell`): set at ServerInit (new
+    player, sleeper load), moved by `BasePlayer.NetworkPositionTick` (`PositionDirty`, before
+    ValidBounds) and `MovePosition` (teleport, mount, ServerFall); RespawnAt leaves it. Voice
+    relay and heli targets query it. Vanilla probes (repro-ev18 r1, `grid-probes`:
+    `Query.EntityTree.MovePlayer/AddPlayer`, `RespawnAt`, `MovePosition`): `teleportpos` DOES
+    move the grid (MovePosition → `NetworkPositionTick()` → `TransformChanged`), so the plugins
+    agent's "stale after teleport" was a respawn case; voice repro 0 voice diffs, combat-kill-s3
+    keeps 75 with fix-plugins14's voice change (76 without the grid).
+  - Lead (not fixed): the heli root has a kinematic Rigidbody (mass 1, no interpolation,
+    implicit COM/tensor; `rsf-assets-scan --prefab … --fields N` now prints class 54).
 
 ## World checks
 
 | Check | Score |
 |---|---|
-| bradley / guns | 2065/2065, 429/429 |
-| bradley road | 880/880 (out/events13/road2) |
-| bradley crew (live brains) | NPC combat, owned by the NPC agent |
-| airdrop, cargo, ch47 | unchanged (exact) |
-| heli main / guns / strafe / flee | 1868/2660, 166/166, 186/314, 249/482 |
+| bradley / guns / road | 2065/2065, 429/429, 880/880 |
+| bradley crew | 68/733 (first diff: NPC brain; was 70/726 before the master merge, not the tree) |
+| airdrop, cargo, ch47 | 67/67, 19128/19128 (NPC poses to 1 cm), 6081/6081 |
+| heli main / guns / strafe3 / flee | 1947/2660, 166/166, 672/672, 482/482 |
 
 ## Install at merge
 
-- Nothing: fix-events13 adds no truth (fix-events12's bradley.json is installed).
+- `out/truth-stage/events17/pruner.1000.12345.txt` → `out/physics/26139947/pruner.1000.12345.txt`
+  (m2 save boot's tree; the server and the event checks find it there).
 
 ## Next
 
-0. **bradley_crew** (36/761, Bradley side): vanilla fires one more coax shot at t = 3.8125 s
-   (`numCoaxBursted` 11 vs 10, `nextCoaxTime` 3.8625 vs 3.8). Ours' `VisibilityTest` fails there:
-   both the eyes and the feet `IsVisible` rays from p1 (10, 20.66, −112) to the moving turret hit a
-   tree (layer 30, ours net id 2340) at (9.21, 20.33, −116.27), 4.34 m out; vanilla's rays pass
-   for one more tick. So it is the tree collider's geometry or pose (capsule? the save tree's
-   placement), not the coax logic. Next: print the tree's geom and prefab, compare it with
-   vanilla's collider (truth physics oracle / `scene-diff`).
-
-1. **Sphere vs box sweeps** (heli strafe/flee): the strafe check's first diff (dump 18; per-frame
-   capture out/events13/strafe-dbg, frame 320) is `GetAppropriatePosition`'s 5 m sphere cast
-   down (`heli/places.rs`) landing on a flat box face of a dynamic entity at (177.73, ·, −113.67):
-   the destination x equals the origin x, and the static-only `rsf-physics probe --cast` there
-   hits terrain instead. Ours' point.y is ~1e-5 off. Box sweeps go through our generic GJK; PhysX
-   runs `sweepCapsule_BoxGeom` → `gjkRaycastPenetration<CapsuleV, BoxV>` (source:
-   out/physx/src/physx/source/geomutils/src/{GuSweepTests.cpp,gjk/GuGJKRaycast.h,gjk/GuGJKSimplex.*}).
-   Transcribe it (SSE semantics: `V3Dot` pairwise, `V3Normalize` = a / sqrt) and check against the
-   native oracle (find `sweepCapsule_BoxGeom` in UnityPlayer.so). The capsule oracle set's worst
-   non-capsule buckets are boxes too (Cover, Collision, Posts at harbor_2). The flee check (dump
-   11) is probably the same; confirm with a per-frame capture.
-2. Rays: `PhysicsScene.Raycast` normalises twice (`direction / magnitude`, then `new Ray`) where
-   `SphereCast` normalises once; `World::cast` does one for both. Worth a vanilla ray oracle run
-   before changing it (n2 ≠ n3 for ~1.7 % of directions).
-3. Cargo-ship scientists (Bradley ones are wired: `deploy::spawn_scientist` sets the AIRoot zone,
-   `bradley/zone.rs`, and the overrides) (14 `NPCSpawner`s per layout, each with its own `VirtualInfoZone`,
-   plus `TriggerParent` local space).
-4. Remaining capsule misses (12 of 3,041): our lossyScale on mirrored chains.
-5. `scene-diff` ours-only: vine trees, oil-rig groups, harbor parts, `autoFindMonument` names.
+1. **Heli main gibs (588 of the 713 missing entries)**: vanilla's gibs 5807/5812/5814/5815 land
+   at (1.5, 4.5, 84) (terrain 4.516, no ignore volume, no terrain holes in Rust), sink through
+   the heightfield (PhysX convex `ServerGib` vs heightfield) and die at y < −500 ("Invalid
+   Position") between f3712 and f3808. Ours rests them on the terrain. Needs the gibs as PhysX
+   bodies (docs/server/PHYSX.md path) or a model of that fall-through. fix-events18: the same
+   four pieces (part00/05/07/08) fall in all 4 vanilla captures, so the outcome is deterministic
+   (HELI.md § Physics); 5814/5815 cross the surface in free fall, 5807 rests ~10 frames then
+   sinks: consistent with Discrete PCM convex-vs-heightfield tunnelling of thin pieces.
+   Real-sim plan: bake the gib source's renderer meshes (`_gibSource` @3:5133; not in
+   colliders5.bin, `rsf-physics list --prefix …servergibs` = 0 parts), a `Kind::Gib` in
+   `item_physics/physx/kinds.rs` (convex, mass clamp(|bounds|²·20, 10, 2000), damping 0.1/0.1,
+   Default layer, gib pairs ignored), then run the heli check with `--features physx`.
+2. **Heli main h1 rotation (125 entries)**: per-frame recapture out/events17/heli-pf (scenario
+   out/events17/heli-pf.txt, `5537-5631/1`): first diff f5550. Vanilla's rot goes from
+   (0, 0x3f6abec5, 0, 0x3ecc42f6) to (−0, …c6, −0, …f6) with targetRotation (0, …c8, 0, …e6),
+   rotationSpeed 1, dt 1/32 unchanged; then it creeps toward the target. Native
+   `QuaternionScripting::Lerp` (UnityPlayer.so 0x7f7cb0, disassembled: same formula as ours) +
+   store leave that rotation fixed, and cannot turn +0 into −0, so another writer touches the
+   transform at f5550. Probing `UpdateRotation` changes the trajectory (out/events17/heli-rot*,
+   wave timing), and there the chain follows Lerp + store exactly (17.5k frames). Next: probe a
+   cheap native-side hook, or watch the transform from the tap's dump only. Only one managed
+   writer exists (PatrolHelicopterAI.cs:905); the root's kinematic Rigidbody (implicit inertia
+   frame) is the candidate: a physics pose writeback composes body2World with body2Actor⁻¹,
+   which can sign zeros. Hook Unity's Rigidbody pose fetch natively at f5550.
+3. Cargo NPC poses' last ulps (deck hits on hull shapes); layout colliders may be what vanilla hits.
+4. Pruner: b2 insert/remove for entities spawned after the dump; a bigmap tree (regress world).
+5. Remaining capsule misses (12 of 3,041): our lossyScale on mirrored chains.
+6. `scene-diff` ours-only: vine trees, oil-rig groups, harbor parts, `autoFindMonument` names.
 
 ## Gotchas
 
-- Per-frame dumps: a scenario range needs the step (`33-370/1`).
+- Per-frame dumps: a scenario range needs the step (`33-370/1`). A scenario outside data/:
+  `SYSTEM=../../out/<dir>/<name> PROBES=… VEC_OUT=out/…` (vectors-run writes data/vectors otherwise).
 - Captures need `RSF_DET_RANDLOG=1`, and `RSF_DET_INVOKES=0-<frames>` when invoke order matters.
+- The heli trajectory depends on the probe set (sea waves follow wall time); each capture is
+  self-consistent because the check pins its own `GetHeight` returns.
 - The event world checks replay the scenario lines vanilla's log ran, not data/scenarios: a new
-  command needs a new capture.
+  command needs a new capture. `RSF_HELI_*` paths must be absolute (the test runs in the crate).
+- Run one event check without a build: the sim-profile lib test binary under
+  /srv/agents/cache/cargo/…/sim/deps/rsf_server-<hash> with `--exact <test> --ignored`, cwd
+  crates/rsf-server.
+- A tap `ev` dump's lines print before its `scenario fN: rsf.dumpev` line.
+- Ship riders appear in the tap dump only once parented (TriggerParent at the next physics step).
 - `rsf.call #<netid> Kill` works in both (save entities keep their net ids).
 - `rsf.hit … Explosion` on the Bradley deals 35 % (its protection): 600 raw is 210.
 - `tools/fixgate.sh` builds the working tree once it gets the build lock, which can be many
   minutes after you start it. Don't edit crates while it waits.
 - A body with interpolation (Bradley): `Update` sees the interpolated pose (BRADLEY.md § Pins).
 - The native `sweepCapsuleCapsule`'s first capsule is the shape, the second the swept sphere.
+- The native box sweep's distance-0 hits are initial overlaps: Unity drops them.
+- `tools/physics-oracle.sh` takes `SAVE=<.sav>` to boot vanilla on a save; each oracle run boots
+  fresh dive sites (random junkpiles), so answers near them differ between runs.
+- PhysX registers the heightfield sweeps at runtime: the static sweep tables hold an
+  "unregistered" stub in the heightfield slot; the real function is in the GOT slot the
+  registration function copies from.
+- World seed: anything seeded by World.Seed (decor, spawns) at boot needs the real map's
+  WorldInfo before `Sim::new`, not after.

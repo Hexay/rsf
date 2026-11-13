@@ -22,6 +22,7 @@ use crate::truth::Prefabs;
 mod owner;
 pub use owner::{
     children_of, hand_bone, owner_item_lose_condition, owner_item_take_ownership, owner_player, send_punch,
+    take_deployed_ownership,
 };
 
 /// `BaseEntity.Flags`.

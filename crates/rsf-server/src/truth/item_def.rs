@@ -31,6 +31,8 @@ pub struct ItemDefinition {
     pub spoil_hours: Option<f32>,
     /// `ItemDefinition.category` (`ItemCategory` name).
     pub category: String,
+    /// Category `Component` or `treatAsComponentForRepairs` (RepairBench.StripComponentRepairCost).
+    pub repair_as_component: bool,
     /// `isHoldable`: has an `ItemModEntity`.
     pub holdable: bool,
     /// `isUsable`: has an `ItemModEntity` or an `ItemModConsume`.
@@ -45,6 +47,8 @@ pub struct ItemDefinition {
     pub consume: Option<Box<consume::ConsumeDef>>,
     /// `ItemModConsumable.effects` (medical tools apply them).
     pub consumable: Option<Vec<consume::ConsumableEffect>>,
+    /// What a BiofuelGenerator reads of it (calories, category, compostable).
+    pub biofuel: rsf_io::biofuel::Food,
     /// `ItemModProjectile` + its projectile prefab (`truth::projectile`).
     pub ammo: Option<Box<projectile::AmmoDef>>,
     /// `ItemModCookable` / `ItemModBurnable` (`truth::base_items`).

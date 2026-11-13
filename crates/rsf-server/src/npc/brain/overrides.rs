@@ -51,7 +51,7 @@ pub(super) fn tick_start_delay(world: &World, e: Entity, prefab: f32) -> f32 {
     world.get::<SpawnOverride>(e).and_then(|o| o.movement_tick_start_delay).unwrap_or(prefab)
 }
 
-fn pose(pos: V3, q: [f32; 4], z: &Zone) -> Zone {
+pub(super) fn pose(pos: V3, q: [f32; 4], z: &Zone) -> Zone {
     let p = |l: V3| add(pos, rotate(q, l));
     let mut out = z.clone();
     for m in &mut out.move_points {
@@ -100,7 +100,7 @@ mod tests {
     fn pose_follows_parent() {
         let local = Zone {
             move_points: vec![MovePoint { pos: [1.0, 0.0, 0.0], look_at: vec![[0.0, 0.0, 2.0]], active: true, ..Default::default() }],
-            cover_points: vec![CoverPoint { pos: [0.0, 1.0, 0.0], forward: [0.0, 0.0, 1.0], cover_dot: 0.5 }],
+            cover_points: vec![CoverPoint { pos: [0.0, 1.0, 0.0], forward: [0.0, 0.0, 1.0], cover_dot: 0.5, ..Default::default() }],
             ..Default::default()
         };
         let s = std::f32::consts::FRAC_1_SQRT_2;

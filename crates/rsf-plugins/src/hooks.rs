@@ -78,6 +78,22 @@ hooks! {
     OnTeamKick,
     OnTeamMemberInvite,
     OnTeamMemberPromote,
+    OnTeamDisband,
+    OnTeamDisbanded,
+    CanPickupEntity,
+    OnPlayerLootEnd,
+    OnPlayerInput,
+    OnPlayerVoice,
+    OnLootSpawn,
+    CanUseLockedEntity,
+    OnItemAction,
+    OnItemCraft,
+    OnItemCraftFinished,
+    CanCraft,
+    OnItemDeployed,
+    OnGrowableGather,
+    OnPlayerRespawn,
+    OnStructureRepair,
 }
 
 const WORDS: usize = 4;

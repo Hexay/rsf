@@ -19,9 +19,11 @@ static class Driver
         foreach (var name in new[] { "Oxide.Common", "Oxide.Core", "Oxide.CSharp", "Oxide.Rust", "Assembly-CSharp" })
             AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(hostDir, name + ".dll"));
         HookSync.Init(hooks);
+        OutboundGuard.Install();
         ConfigureStandin(info);
         WorldSync.Boot();
         NetServer.Install(info);
+        LoadHarmonyMods();
         StartOxide();
         Host.Info($"Oxide {OxideMod.Version} on .NET {Environment.Version}: {Interface.Oxide.RootPluginManager.GetPlugins().Count()} plugins");
     }
@@ -34,6 +36,7 @@ static class Driver
         Rsf.Standin.Bridge.ClientCommand = Host.ClientCommand;
         Rsf.Standin.Bridge.Log = Host.Log;
         Rsf.Standin.Bridge.Original = Routing.Original;
+        Rsf.Standin.RsfWorld.SyncContainer = ContainerSync.Sync;
         foreach (var (key, value) in info)
         {
             if (key == "rsf.savefile") Rsf.Standin.Bridge.SaveFileName = value;
@@ -55,6 +58,9 @@ static class Driver
         try { field.SetValue(null, Convert.ChangeType(value, field.FieldType, System.Globalization.CultureInfo.InvariantCulture)); }
         catch (Exception e) { Host.Warn($"convar {key}={value}: {e.Message}"); }
     }
+
+    /// Vanilla's `<server>/HarmonyMods/*.dll` (Bootstrap.StartupShared), before Oxide as in vanilla.
+    static void LoadHarmonyMods() => HarmonyLoader.LoadHarmonyMods();
 
     static void StartOxide()
     {

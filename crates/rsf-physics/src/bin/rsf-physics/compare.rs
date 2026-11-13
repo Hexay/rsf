@@ -36,7 +36,8 @@ pub(crate) fn compare(argv: &[String]) -> Result<(), String> {
         return Err(format!("{} probes but {} answers", probes.len(), answers.len()));
     }
     let map = load_map(&required(argv, "--map")?)?;
-    let (world, _) = PhysicsWorld::from_map(&map, &load_library(&required(argv, "--library")?)?)?;
+    let (mut world, _) = PhysicsWorld::from_map(&map, &load_library(&required(argv, "--library")?)?)?;
+    crate::load_tree(argv, &mut world)?;
     let terrain = world.terrain().ok_or("no terrain")?;
     let (mut all, mut layer_ok) = (Tally::default(), 0);
     let (mut h_exact, mut n_exact, mut h_close) = (0, 0, 0);
@@ -45,10 +46,12 @@ pub(crate) fn compare(argv: &[String]) -> Result<(), String> {
     let mut dump = String::new();
     for (i, (p, a)) in probes.iter().zip(&answers).enumerate() {
         let filter = QueryFilter::mask(p.mask);
+        // PhysicsOracle casts `new Ray(origin, dir)`: normalised once there, once more in the query
+        let dir = rsf_physics::math::unity::normalized_managed(p.dir);
         let ours = if p.radius > 0.0 {
-            world.spherecast(p.origin, p.dir, p.radius, p.max, &filter)
+            world.spherecast(p.origin, dir, p.radius, p.max, &filter)
         } else {
-            world.raycast(p.origin, p.dir, p.max, &filter)
+            world.raycast(p.origin, dir, p.max, &filter)
         };
         let kind = if p.radius > 0.0 { format!("sweep r{}", p.radius) } else { "ray".into() };
         let on = match (a.hit, &ours) {

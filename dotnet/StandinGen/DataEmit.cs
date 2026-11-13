@@ -35,7 +35,7 @@ sealed partial class DataEmit(Signatures sig, TypeNames tn, TypeSelection sel, I
             // A real field, not an auto-property: plugins pass vanilla fields by ref/out. Proxies fill Unity types' fields.
             var plain = $"public{(f.IsStatic ? " static" : "")} {ty} {name};";
             var it = u.Add(kind, f.Name, ty, plain, "data");
-            if (Initializer(u, f, t, ty) is { } init) { it.Text = plain[..^1] + " = " + init + ";"; it.Fallback = plain; }
+            if (Initializer(u, f.IsStatic, t, ty, bodies.FieldInit(f)) is { } init) { it.Text = plain[..^1] + " = " + init + ";"; it.Fallback = plain; }
         }
     }
 
@@ -46,11 +46,11 @@ sealed partial class DataEmit(Signatures sig, TypeNames tn, TypeSelection sel, I
     private static partial Regex BclNew();
 
     /// Decompiled vanilla initializer; anything but a literal or a BCL `new` runs under NotImpl.Init.
-    string? Initializer(TypeUnit u, FieldDefinition f, TypeReference t, string ty)
+    string? Initializer(TypeUnit u, bool isStatic, TypeReference t, string ty, string? init)
     {
-        if (!u.Included && !TypeSelection.IsEngineManaged(u.Def) || u.Kind != "class" && !f.IsStatic || t is PointerType) return null;
+        if (!u.Included && !TypeSelection.IsEngineManaged(u.Def) || u.Kind != "class" && !isStatic || t is PointerType) return null;
         if (sel.Resolve(t) is { } td && Meta.HasAttr(td, "IsByRefLikeAttribute")) return null;
-        if (bodies.FieldInit(f) is not { } init) return null;
+        if (init == null) return null;
         if (Literal().IsMatch(init) || BclNew().IsMatch(init)) return init;
         return $"__rsf.Init<{ty}>(() => {init})";
     }
@@ -75,9 +75,11 @@ sealed partial class DataEmit(Signatures sig, TypeNames tn, TypeSelection sel, I
             var implName = isExplicit && !indexer ? "~" + Meta.Ident(acc.Overrides[0].Name[4..]) : p.Name;
             if ((!isExplicit || !indexer) && (indexer ? impl.HasMethod(u.Key, "this", norm) : impl.HasName(u.Key, implName)))
             {
+                if (!indexer && !isExplicit) impl.Displaces(u.Key + "|" + implName, acc);
                 u.Add(kind, p.Name, sigText, "", "impl");
                 continue;
             }
+            if (!indexer && !isExplicit && acc.IsVirtual && !acc.IsNewSlot && BaseHasPlainImpl(u.Def, p.Name)) { u.Drop(kind, p.Name, sigText, "base impl"); continue; }
             string name = indexer ? "this" : Meta.Ident(p.Name);
             if (isExplicit)
             {
@@ -106,7 +108,16 @@ sealed partial class DataEmit(Signatures sig, TypeNames tn, TypeSelection sel, I
             var vanillaText = real ? Text(true) : thrown;
             var it = u.Add(kind, p.Name, sigText, vanillaText, auto ? "data" : vanillaText != thrown ? "body" : "throw");
             if (vanillaText != thrown) it.Fallback = thrown;
+            // As fields: `{ get; } = new List<…>()` would otherwise leave HarmonyMod.Hooks null.
+            else if (auto && Initializer(u, acc.IsStatic, p.PropertyType, ty, bodies.PropertyInit(p)) is { } init) { it.Text = thrown + " = " + init + ";"; it.Fallback = thrown; }
         }
+    }
+
+    bool BaseHasPlainImpl(TypeDefinition d, string name)
+    {
+        for (var b = d.BaseType == null ? null : sel.Resolve(d.BaseType); b != null; b = b.BaseType == null ? null : sel.Resolve(b.BaseType))
+            if (impl.IsPlainProperty(b.FullName, name)) return true;
+        return false;
     }
 
     public void Events(TypeUnit u)

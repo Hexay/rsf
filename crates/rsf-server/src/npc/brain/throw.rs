@@ -83,9 +83,11 @@ pub(super) fn due(h: &mut Live) {
     h.b.throwing = None;
     let to = h.pos_of(target);
     if let (Some(to), Some(weapon)) = (to, is_thrown(h.w, w)) {
-        let dir = normalized(sub(to, h.me()));
-        if let Some(mut tf) = h.w.get_mut::<Transform>(h.e) {
-            tf.rotation = crate::math::Vec3::new(0.0, dir[0].atan2(dir[2]).to_degrees(), 0.0);
+        // NPCPlayer.SetAimDirection(Direction(target, me)); a thrown weapon's ModifyAIAim is a no-op
+        if let Some(aim) = h.set_aim_direction(normalized(sub(to, h.me())))
+            && let Some(mut tf) = h.w.get_mut::<Transform>(h.e)
+        {
+            tf.rotation = super::agent::aim_euler(aim);
         }
         h.w.entity_mut(weapon).remove::<crate::entity::attack::AttackCooldown>();
         server_throw(h, weapon, to);

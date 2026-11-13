@@ -31,7 +31,7 @@ static unsafe class EntityHooks
                 break;
             // (target, other) in the order the server passes them.
             case "CanLootPlayer" or "CanMountEntity" or "OnEntityMounted" or "CanDismountEntity" or "OnEntityDismounted" or "OnOvenToggle"
-                or "OnCupboardAuthorize" or "OnCupboardDeauthorize" or "OnCupboardClearList":
+                or "OnCupboardAuthorize" or "OnCupboardDeauthorize" or "OnCupboardClearList" or "CanPickupEntity" or "OnStructureRepair":
                 r = Interface.CallHook(hook, target, by);
                 break;
             case "OnTurretTarget":
@@ -47,7 +47,8 @@ static unsafe class EntityHooks
             case "CanMoveItem":
                 r = MoveItem(target as BasePlayer, a);
                 break;
-            case "OnTeamCreated" or "OnTeamLeave" or "OnTeamAcceptInvite" or "OnTeamRejectInvite" or "OnTeamKick" or "OnTeamMemberInvite" or "OnTeamMemberPromote":
+            case "OnTeamCreated" or "OnTeamLeave" or "OnTeamAcceptInvite" or "OnTeamRejectInvite" or "OnTeamKick" or "OnTeamMemberInvite" or "OnTeamMemberPromote"
+                or "OnTeamDisband" or "OnTeamDisbanded":
                 r = Team(hook, target as BasePlayer, a);
                 break;
             case "OnStructureUpgrade":
@@ -77,6 +78,9 @@ static unsafe class EntityHooks
             case "OnEntityBuilt":
                 r = a->Third == null ? null : Interface.CallHook(hook, target, Entities.Of(*a->Third)?.gameObject);
                 break;
+            case var _ when PlayerHooks.Names.Contains(hook):
+                r = PlayerHooks.Call(hook, target, by, a);
+                break;
             default:
                 r = Interface.CallHook(hook, target);
                 break;
@@ -85,23 +89,30 @@ static unsafe class EntityHooks
         return r != null;
     }
 
-    /// The item is the player proxy's (PlayerSync), found by uid.
+    /// The item is the player proxy's (PlayerSync), found by uid; a loot item comes as `Item`
+    /// (no parent: loot containers are not mirrored).
     static object? MoveItem(BasePlayer? player, HookAbi* a)
     {
         var inv = player?.inventory;
-        var item = new[] { inv?.containerMain, inv?.containerBelt, inv?.containerWear }
-            .SelectMany(c => c?.itemList ?? new List<Item>()).FirstOrDefault(i => i.uid.Value == a->Value);
+        var item = a->Item != null
+            ? ItemManager.CreateByItemID(a->Item->ItemId, a->Item->Amount, a->Item->Skin)
+            : new[] { inv?.containerMain, inv?.containerBelt, inv?.containerWear }
+                .SelectMany(c => c?.itemList ?? new List<Item>()).FirstOrDefault(i => i.uid.Value == a->Value);
         if (item == null) return null;
+        item.uid = new ItemId(a->Value);
         return Interface.CallHook("CanMoveItem", item, inv, new ItemContainerId(a->Value2), a->I0, a->I1, (ItemMoveModifier)a->I2);
     }
 
     /// The `PlayerTeam` is read from the server by id (`Value2`); `Value` = the other SteamID.
     static object? Team(string hook, BasePlayer? player, HookAbi* a)
     {
-        var team = RelationshipManager.ServerInstance?.FindTeam(a->Value2);
+        var team = hook == "OnTeamDisbanded"
+            ? RelationshipManager.RsfDisbanded(a->Value2, a->Value)
+            : RelationshipManager.ServerInstance?.FindTeam(a->Value2);
         if (team == null) return null;
         return hook switch
         {
+            "OnTeamDisband" or "OnTeamDisbanded" => Interface.CallHook(hook, team),
             "OnTeamCreated" => Interface.CallHook(hook, player, team),
             "OnTeamRejectInvite" => Interface.CallHook(hook, player, team),
             "OnTeamKick" => Interface.CallHook(hook, team, player, a->Value),

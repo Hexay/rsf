@@ -5,9 +5,13 @@
 //! (`task plugins:build`; `RSF_PLUGIN_HOST` overrides the directory) or the fetched plugins.
 
 mod harmony;
+mod loot;
 mod hooks;
+mod members;
 mod player;
+mod spawn;
 mod teams;
+mod world;
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -120,7 +124,9 @@ fn setup() -> Result<PathBuf, String> {
         return Err(format!("no .NET or no host in {}", host.display()));
     }
     let src = repo().join("out/modscan/src/oxide");
-    let root = std::env::temp_dir().join(format!("rsf-server-plugins-{}", std::process::id()));
+    // `<server>/oxide`, as vanilla's layout: HarmonyMods/ is its sibling.
+    let root = std::env::temp_dir().join(format!("rsf-server-plugins-{}", std::process::id())).join("oxide");
+    world::install_harmony_mod(&host, &root)?;
     let dir = root.join("plugins");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     for name in REAL {
@@ -133,6 +139,10 @@ fn setup() -> Result<PathBuf, String> {
     std::fs::write(dir.join("RsfHarmony.cs"), harmony::HARMONY).map_err(|e| e.to_string())?;
     std::fs::write(dir.join("RsfPlayer.cs"), player::PLAYER).map_err(|e| e.to_string())?;
     std::fs::write(dir.join("RsfTeams.cs"), teams::TEAMS).map_err(|e| e.to_string())?;
+    std::fs::write(dir.join("RsfWorld.cs"), world::WORLD).map_err(|e| e.to_string())?;
+    std::fs::write(dir.join("RsfMembers.cs"), members::MEMBERS).map_err(|e| e.to_string())?;
+    std::fs::write(dir.join("RsfLoot.cs"), loot::LOOT).map_err(|e| e.to_string())?;
+    std::fs::write(dir.join("RsfSpawn.cs"), spawn::SPAWN).map_err(|e| e.to_string())?;
     Ok(root)
 }
 
@@ -171,11 +181,16 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
         Err(why) => return eprintln!("skipped: {why}"),
     };
     let host = host_dir();
-    let mut h = Harness::with(|c| {
-        c.plugins.dir = Some(root.clone());
-        c.plugins.host = host;
-        c.truth = repo().join("out/truth/26139947");
-    });
+    // The building fixture's content: campfire, bags, locks, deployer, hemp, chair for spawn.rs.
+    let content = super::building_fixture::content(&[]);
+    let mut h = Harness::with_content(
+        |c| {
+            c.plugins.dir = Some(root.clone());
+            c.plugins.host = host;
+            c.truth = repo().join("out/truth/26139947");
+        },
+        content,
+    );
     h.advance(Duration::from_millis(50));
     // out/ is shared between worktrees: a host of another branch's ABI is not ours to test.
     if let Some(e) = crate::plugins::boot_error(h.sim.world()).filter(|e| e.contains("ABI")) {
@@ -185,8 +200,8 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     let mut p = super::gather::holding_rock(h);
     hooks::community_snapshot_on_join(&p, &join);
 
-    // RustCore + the nine of the directory.
-    assert_eq!(run(&mut p.h, "rsf.plugincount").as_deref(), Some("10"), "every plugin loaded (see the [plugins] log)");
+    // RustCore + the thirteen of the directory.
+    assert_eq!(run(&mut p.h, "rsf.plugincount").as_deref(), Some("14"), "every plugin loaded (see the [plugins] log)");
     // Swings right after the rock is held, as tests/gather.rs does.
     hooks::gather_and_pickup(&mut p);
     let h = &mut p.h;
@@ -209,7 +224,21 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     player::sync(&mut p.h);
     let me = player(&p.h, 1);
     teams::team_and_move(&mut p.h, me);
-    let _ =std::fs::remove_dir_all(Path::new(&root));
+    world::physics(&mut p.h);
+    let id = barrel(&mut p.h, 31.0);
+    world::realm(&mut p.h, id);
+    world::spawn(&mut p.h);
+    world::outbound(&mut p.h);
+    world::harmony_mod(&mut p.h);
+    members::spawn_override(&mut p.h);
+    members::calls(&mut p.h, me);
+    let user = p.h.sim.world().get::<Player>(me).unwrap().userid;
+    members::held_and_input(&mut p.h, user);
+    loot::fill(&mut p.h);
+    spawn::calls(&mut p.h);
+    spawn::hooks(&mut p.h);
+    spawn::die_and_respawn(&mut p.h);
+    let _ = std::fs::remove_dir_all(root.parent().unwrap_or(Path::new(&root)));
 }
 
 /// Plugin writes to proxies reach the server; TOD sunrise and Time.time come from it.

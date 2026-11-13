@@ -205,11 +205,13 @@ pub fn update(world: &mut World) {
         }
     }
     let dts = crate::clocks::frames::take_due(world).unwrap_or_else(|| vec![world.resource::<crate::sim::SimTime>().delta]);
-    let Some(length) = day_length(world, baked) else { return };
-    let mut c = world.resource_mut::<TodClock>();
-    for dt in dts {
-        c.frame(dt, length);
+    if let Some(length) = day_length(world, baked) {
+        let mut c = world.resource_mut::<TodClock>();
+        for dt in dts {
+            c.frame(dt, length);
+        }
     }
+    super::rain_grace::update(world);
 }
 
 /// `TOD_Sky.Cycle.Hour`.
@@ -249,6 +251,12 @@ impl TodClock {
         self.cycle = Cycle::from_ticks(binary & TICKS_MASK);
         self.kind = binary & !TICKS_MASK;
         self.loaded = None;
+    }
+
+    /// port: ConVar.Env.time (set) — `Cycle.Hour = value`, the date kept.
+    #[crate::probe::hit]
+    pub fn set_hour(&mut self, hour: f32) {
+        self.cycle.hour = hour;
     }
 
     /// Sets `Hour` and the date (days since 0001-01-01) field by field, as a plugin does.

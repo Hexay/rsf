@@ -2,7 +2,7 @@
 //! outside one. Players' metabolism and inventory mirror into their proxies (RsfHost/PlayerSync.cs).
 
 use crate::abi::guarded;
-use crate::world::{EntityInfo, SkyTime, WorldView, read_view};
+use crate::world::{EntityInfo, SkyTime, Terrain, WorldView, read_view};
 
 /// One inventory item (RsfHost/PlayerSync.cs `ItemInfo`).
 #[repr(C)]
@@ -18,6 +18,8 @@ pub struct ItemInfo {
     /// 0 / 0 without a condition.
     pub condition: f32,
     pub max_condition: f32,
+    /// The item's held entity's net id (0 = none).
+    pub held: u64,
 }
 
 /// `PlayerMetabolism`'s attributes in the order the host reads them (PlayerSync.cs `attrs`; the
@@ -82,6 +84,16 @@ pub(crate) extern "C" fn inventory(user_id: u64, out: *mut ItemInfo, cap: usize)
     fill(out, cap, |v, all| v.inventory(user_id, all))
 }
 
+pub(crate) extern "C" fn container(net_id: u64, capacity: *mut i32, out: *mut ItemInfo, cap: usize) -> usize {
+    let mut found = -1;
+    let n = fill(out, cap, |v, all| found = v.container(net_id, all).unwrap_or(-1));
+    if !capacity.is_null() {
+        // SAFETY: `capacity` points at one i32.
+        unsafe { *capacity = found };
+    }
+    n
+}
+
 pub(crate) extern "C" fn team(key: u64, by_user: u8, out: *mut u64, cap: usize) -> usize {
     fill(out, cap, |v, all| v.team(key, by_user != 0, all))
 }
@@ -96,6 +108,10 @@ pub(crate) extern "C" fn player(user_id: u64, out: *mut EntityInfo) -> u8 {
 
 pub(crate) extern "C" fn sky(out: *mut SkyTime) -> u8 {
     one(out, |v| v.sky())
+}
+
+pub(crate) extern "C" fn terrain(kind: u8, x: f32, z: f32, out: *mut f64) -> u8 {
+    one(out, |v| v.terrain(Terrain::from_u8(kind)?, x, z))
 }
 
 /// `out` holds `n` (value, min, max) triples; fewer than [`METABOLISM`] is refused.

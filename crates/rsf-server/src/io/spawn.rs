@@ -115,6 +115,7 @@ fn load(node: &mut Node, saved: &ProtoIo, proto: &mut ProtoIo) {
 
 /// port: IOEntity.ServerInit (and ElectricBattery's `DischargeQueue.Add`) — a node for a class
 /// rsf-io ports; `Spawn`'s `Init` unless a save is loading (then [`post_server_load`]).
+/// port: Sprinkler.Load
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
@@ -136,12 +137,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         ctx::set_local(world, e, baked, true);
     }
     node.flags = ctx::flags(world, e);
-    if let Kind::Generator(g) = &mut node.kind
-        && let Some(pos) = world.get::<crate::entity::Transform>(e).map(|t| t.position.into())
-        && let Some(t) = super::powergrid::instance(world, pos)
-    {
-        (g.required_powergrid_stage, g.if_powergrid_disabled, g.electric_amount) = (t.required_powergrid_stage, t.if_powergrid_disabled, t.electric_amount);
-    }
+    super::powergrid::seed_generator(world, e, &mut node.kind);
     let restrictor = matches!(node.kind, Kind::FlowRestrictor { .. });
     let turret = matches!(node.kind, Kind::AutoTurret(_));
     if let Kind::AutoTurret(t) = &mut node.kind {
@@ -156,6 +152,12 @@ pub fn server_init(world: &mut World, e: Entity) {
     {
         w.rotate_progress = r;
     }
+    // Sprinkler.Load(fromDisk)
+    if let Kind::Sprinkler(s) = &mut node.kind
+        && let Some(t) = world.get::<SavedRecord>(e).and_then(|r| r.0.sprinkler.as_ref().map(|s| s.current_fuel_type))
+    {
+        s.fuel_type = world.resource::<crate::truth::ItemDefinitions>().get(t).map(|d| d.shortname.clone());
+    }
     let sliding = matches!(&node.kind, Kind::ProgressDoor(d) if d.sliding.is_some());
     let mut proto = template(&fields);
     if let Some(s) = &saved {
@@ -166,6 +168,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     super::queues::host_init(world, e, &mut node.kind);
     let liquid = matches!(node.kind, Kind::Liquid(_));
     let start = super::liquid::seed(world, e, &mut node.kind, world.get::<SavedRecord>(e).is_some());
+    let (biofuel, restored, loading) = (matches!(node.kind, Kind::Biofuel(_)), world.get::<SavedRecord>(e).is_some(), world.contains_resource::<crate::stability::LoadingSave>());
+    super::biofuel::seed(world, e, &mut node.kind, restored, loading);
     let (solar, wheel) = (matches!(node.kind, Kind::Solar(_)), matches!(node.kind, Kind::Wheel(_)));
     let windmill = if let Kind::Windmill(w) = &node.kind { Some(w.cached_height) } else { None };
     let owners = node.outputs.iter().map(|s| s.connected).collect();
@@ -179,6 +183,9 @@ pub fn server_init(world: &mut World, e: Entity) {
         }
         if catcher {
             rsf_io::catcher::server_init(io, env, id);
+        }
+        if biofuel {
+            rsf_io::biofuel_items::server_init(io, id);
         }
         if restrictor {
             rsf_io::tick::restrictor_server_init(io, id);
@@ -205,12 +212,16 @@ pub fn server_init(world: &mut World, e: Entity) {
             rsf_io::conn::init(io, id);
         }
     });
+    if liquid {
+        super::liquid::refresh_water_level(world, e, false);
+    }
     if !loading {
         super::door::setup_initial_door_connection(world, e, id);
         if turret {
             super::turret::add_nearby_turrets(world, id);
         }
     }
+    super::grid_queue::on_spawned(world, e);
 }
 
 /// port: IOEntity.PostServerLoad → Init, for every loaded node in net id order.
@@ -252,6 +263,9 @@ pub fn post_server_load(world: &mut World) {
             }
         }
     });
+    super::biofuel::post_server_load(world);
+    super::grid::post_server_load(world);
+    super::grid_queue::post_server_load(world);
 }
 
 /// port: IOEntity.DoServerDestroy → Shutdown; the node leaves the graph (its invokes and the

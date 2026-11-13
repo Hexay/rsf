@@ -17,6 +17,7 @@ mod world;
 
 pub use math::{Aabb, Quat, Vec3, quat, v3};
 pub use narrow::gjk::Obb;
+pub use narrow::sphere_box::sweep_sphere_box;
 pub use shape::{Collider, Geom, Owner, PxSegment, Volume};
 pub use terrain::Terrain;
-pub use world::{ColliderRef, DynamicHandle, Hit, MapBuild, MapPlacement, PhysicsWorld, QueryFilter, WorldStats, map_placements};
+pub use world::{ColliderRef, DynamicHandle, Hit, MapBuild, MapPlacement, PhysicsWorld, QueryFilter, StaticTree, TreeStats, Visit, WorldStats, map_placements};

@@ -63,9 +63,29 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   polled per frame into `liquid::set_item`; a restored container seeds the node silently, a fresh
   one's `startingAmount` item runs `OnItemAddedOrRemoved`. Oil pumps save/load
   `savedOilProductionWarmUp` (genericFloat1; the warm-up is not ported). The server `Env` answers
-  `Climate.GetFog/GetRain/GetSnow` (`metabolism::weather`: the `weather.*` overrides only, no
-  preset fade), `TestIsOutside` (SphereCast up, mask 161546513) and `water_at` (the pump's
-  origin); splash targets wait for rsf-farm's planter (research/io-handover.md).
+  `Climate.GetFog/GetRain/GetSnow` (docs/server/WEATHER.md), `TestIsOutside` (SphereCast up, mask 161546513) and `water_at` (the pump's
+  origin). Sprinkler splash targets (`io/splash.rs`): `SplashableGrid` (planters, and
+  `io/splash_targets.rs`: BaseOven, Candle, DeployableSiegeExplosive, SprayCanSpray, which join
+  only on OnDeployed / PostServerLoad — a bare spawn never does) around the
+  moved `DynamicSplashTrigger` (capsule r 3, h 1; Eyes (0, 0.5, 0); both from io-kinetic's
+  recorded state), kept when the trigger's OBB meets their `WorldSpaceBounds`; planters take
+  `PlanterBox.WantsSplash/DoSplash` (rsf-farm); `IsVisible` resolves non-IO targets by net id.
+  `Sprinkler.Save/Load` keep `currentFuelType`. Not modelled: the trigger's contents (players),
+  torches, paddling pools, beehives, a tilted sprinkler's trigger bounds. `LiquidContainer`
+  writes its `WaterLevel` auto-save sync var (`io/liquid.rs` `refresh_water_level`); the
+  scenario's `rsf.wire` is `ConnectTo`'s 3-argument overload (`wire::connect_plain`: origin and
+  line-end rotation saved).
+- Splash world check (2026-11-13): `data/scenarios/io-splash.txt` (`rsf.wire` runs under
+  `+rsf.scenario` too) on vanilla (`OUT=out/vectors/io-splash FRAMES=1600 RSF_SCENARIO=…
+  tools/locked.sh vanilla sh tools/determinism-run.sh`) and ours (`+rsf.lockstep 0.03125
+  +rsf.detfill/detids out/vectors/io-splash +rsf.scenario … +rsf.persist <f>`), then
+  `replay statediff <det-end.sav> <f> --show <id>`: the in-reach planter 285 (19 splashes of 15)
+  on both, the edge and far ones 0, sprinklers equal. Vanilla's disk save reuses the save cache, so
+  the scenario calls `SendNetworkUpdate` on the planters first (see the scenario header).
+  `data/scenarios/io-splash2.txt` (vanilla `out/vectors/io-splash2`, FRAMES=1200, with
+  `RSF_DET_RANDLOG=1`), 2026-11-13: the registered campfire, candle and siege explosive put out,
+  the unregistered campfire still cooking, the catcher (syncVars, output origin and rotation) and
+  sprinkler equal vanilla's; only the charcoal's item uid differs.
 - Water wheel mountable: `waterWheelMountableRef` (= the child's id, linked by `io/wheel.rs`
   once the child exists; sent as genericEntRef1), `wwm` cached by the getter; the seat
   (`vehicle/waterwheel.rs`: `PlayerServerInput` drains, toast, `Reserved11`; open-side mount
@@ -73,12 +93,62 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   `Mathf.PerlinNoise` = `rsf_io::perlin` (read from UnityPlayer.so, checked against the native
   icall); it also drives the water wheel's ocean noise. Engine-asking invokes (WindUpdate, the
   sensor's recount) run as host invokes with the env (`tick::run_host_invoke`).
-- CCTV_RC (`deployable/electric/cctv.rs`, no node): rcEntity aim/zoom always, the identifier on
-  disk or for a static camera (`#ID` → net id at spawn), password "" (pooled message). The loaded
-  zoom is kept as saved: vanilla's Load clamp (`Mathf.Clamp(int)`, no fovScales: 0 → -1, -1 → 0)
-  is not applied, since window saves are live snapshots (static cameras end windows at -1); a
-  real restart from a vanilla .sav differs there. No viewing (ComputerStation), no
-  Server_SetDir / Server_SetID yet.
+- CCTV_RC (`deployable/electric/cctv.rs`): rcEntity aim/zoom always, the identifier on
+  disk or for a static camera (`#ID` → net id at spawn), password "" (pooled message). A restart
+  (any `.sav` but a window's live one, `SpawnPins::live_save`) applies vanilla's Load clamp
+  (`Mathf.Clamp(int)`, no fovScales: 0 → -1, -1 → 0, so a static camera flips per restart, as
+  the m2 save → det-end.sav shows); a window replay keeps the raw zoom (static cameras end
+  windows at -1). Identifiers on `rsf_deploy::cctv` (`electric/cctv_rpc.rs`: Server_SetID,
+  Server_AdminUpdateIdentifier, SERVER_RequestOpenRCPanel): `IDInUse` sees installed cameras
+  only (static ones from ServerInit, deployed ones while powered; unpowered deployed cameras may
+  share an id, as vanilla's do). Vectors:
+  `data/vector-probes/cctv.toml` + `data/scenarios/cctv.txt` (`SYSTEM=cctv FRAMES=640`).
+  Aim (`electric/cctv_aim.rs`): `SetLookingAtPoint` and `Server_SetDir` (non-static, CanBuild +
+  IsBuildingAuthed, from the eyes); the yaw transform's local chain is read off the bundles
+  (`rsf-assets-scan --prefab`: CCTVArm/CCTV_YAW, PTZ CameraMechanism_helper), checked by the
+  recorded `yaw.position` in `CCTV_RC.SetLookingAtPoint.jsonl` (unit test `cctv_aim`). Power:
+  rsf-io `Kind::Cctv` (consumption 3); its UpdateHasPower asks the host for
+  `UpdateRCAccess(IsPowered())`, so a powered deployed camera joins the registry.
+  World check (2026-11-13, `rsf.call` on cameras in `electric/cctv_scenario.rs`): c1–c3 and the
+  static cameras' `rcEntity` (aim bits, identifier, zoom) equal vanilla's det-end.sav.
+  No viewing (ComputerStation), no `Hurt` → `TryDisableCamera` (no captured prefab has
+  `disableWhenShot`), no CargoShip camera aim.
+- Biofuel: `rsf_io::biofuel` (CanAcceptItem, yields, UpdateProcessingProgress, item callbacks)
+  + `biofuel_process` (ProcessFood invoke, OutputProcessedFuel, stir charge, DoRemoves); the node
+  mirrors the generator's `LootInventory` (`io/biofuel.rs`: written back after each graph call,
+  player moves polled per frame into `sync_items`), StirCharge/ProcessedFuel are its auto-saved
+  sync vars. `RPC_Stir` (`deployable/electric/biofuel.rs`) mounts the `BiofuelStirMount` child
+  (spawned from truth children.json); `rpc_timer_forgiveness` is its default 1. `PlayerOpenLoot`
+  runs UpdateProcessingProgress (`loot/container_io.rs`). Calories/organic class come from
+  items.json (`rsf_io::biofuel::food`). Vectors `data/vectors/io-biofuel` (scenario
+  `data/scenarios/io-biofuel.txt`); world check 2026-11-13: both generators' sync vars, flags,
+  item amounts and fuel equal vanilla's det-end.sav; re-run 2026-11-13 on a capture with
+  `RSF_DET_INVOKES` (`out/vectors/io-biofuel-w`: the ProcessFood jitter draws need det-invokes.txt
+  to be keyed) also equal in `cookTimeLeft`. Open: item uids, given food's spoil timer
+  (`clocks/spoil.rs` follows vanilla's recorded jobs only; see research/io-handover.md).
+- Powergrid: the restored `powergrid_manager` entity (`io/grid.rs`): fuse boxes (PowergridFuseBox
+  `LootInventory`s; a rescan when the container count changes) and their heavy fuses in insertion
+  order (the save's `fuseItemIds` first), ServerTick (stage = `rsf_io::powergrid` over truth
+  `powergridstages.json`; `CurrentStage` sync var, `On`, `ClientRPC_OnPowergridStageChanged` to
+  the boxes), `Save`'s `fuseItemIds`. The stage-change queue (`io/grid_queue.rs`) runs in the
+  next frame after `IOEntity.ProcessQueue`, every grid entity at once by distance to the power
+  plant: Generator and WaterCatcher with a required stage (a conditional catcher's `Reserved3`),
+  PowergridIOAccessPoint, Recycler (`CurrentReceivedPowergridStage` sync var, `Reserved11` from
+  truth powergridstages.json's `recyclers`: red needs 4; also at PostServerLoad),
+  RentableShopVendingMachine (`Reserved12`). A spawned IO grid entity is told the stage at once
+  (live-deployed recyclers are not hooked). `conv.powergrid` and the powerline energy each frame;
+  fuse decay (`io/grid_decay.rs`): a burnt-out fuse drops at the box's front (`Item.Drop`).
+  Lockstep: the decay tick from the start invoke list (`determinism::start` TABLE), ServerTick
+  every frame by `io::grid`. A fresh world (no save) creates the manager and spawns
+  `powergrid_powerline_io.static` at truth powerlinespawns.json's poses when it is that world's
+  (`io/grid_spawn.rs`). Convars from `ConsoleVars` (`powergrid.*`). Vectors (arithmetic):
+  `vector::powergrid`, probes `data/vector-probes/io-powergrid.toml`, scenario
+  `data/scenarios/io-powergrid.txt` (the tap's `rsf.give` reaches a fuse box's private inventory).
+  World check 2026-11-13 (`out/vectors/io-powergrid-w`, `io-powergrid2`): box, fuses' conditions,
+  burnt fuse drop, manager sync var/flags/`fuseItemIds`, access point, light and the m2 recycler equal vanilla's
+  det-end.sav, but for the second fuse's item uid and the static access point's missing
+  `decayEntity` (ours writes it only for construction deployables). Not checked live: catchers and
+  rentable shops (the m2 world has none needing the grid).
 - DoorManipulator pairing (`door_pair.rs`): `entityRef` (saved) apart from `targetDoor`; Init →
   SetupInitialDoorConnection → FindDoor, which the host answers (`io::door::find_requested`).
 - Vectors: data/vectors (electricity), `io-queues`, `io-logic` (memory cell / counter / RAND, every

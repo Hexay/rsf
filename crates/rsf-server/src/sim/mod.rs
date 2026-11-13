@@ -137,6 +137,9 @@ impl Sim {
             world.insert_resource(layers.clone());
         }
         crate::events::install(&mut world);
+        if let Some(layers) = &content.layers {
+            crate::populate::apply_restored_scale(&mut world, layers);
+        }
         if let (Some(spawns), Some(layers)) = (content.spawns, content.layers) {
             crate::populate::init(&mut world, spawns, layers, content.save.is_some());
         }
@@ -156,6 +159,9 @@ impl Sim {
         // pinned ones vanilla had before the window) drew long before, so it rolls its own.
         world.insert_resource(draws);
         global::create_if_missing(&mut world);
+        if content.save.is_none() {
+            crate::io::grid_spawn::create_for_fresh_world(&mut world);
+        }
         trees::init_tree_grid(&mut world);
         add_schedules(&mut world);
         crate::base::install(&mut world);

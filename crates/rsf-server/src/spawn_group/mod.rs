@@ -7,6 +7,7 @@
 //! ([`loadout`]), puzzle resets' objects ([`puzzle`]: the oil rig's [`boat`]s). Not yet: navmesh
 //! sampling, AI brains.
 
+pub mod anchored;
 pub mod boat;
 pub mod boat_ai;
 mod chatter;
@@ -34,11 +35,13 @@ pub struct Live {
     pub free: Vec<bool>,
     pub spawned: Vec<(Entity, u32)>,
     pub clock: Option<tick::Clock>,
+    /// The entity an anchored group rides ([`anchored`]).
+    pub anchor: Option<Entity>,
 }
 
 impl Live {
     fn new(def: Group) -> Self {
-        Self { free: vec![true; def.points.len()], def, spawned: Vec::new(), clock: None }
+        Self { free: vec![true; def.points.len()], def, spawned: Vec::new(), clock: None, anchor: None }
     }
 }
 
@@ -211,6 +214,14 @@ pub fn run(world: &mut World, method: &str, sender: Entity) -> bool {
         }
         crate::npc::brain::TICK_MOVEMENT => {
             crate::npc::brain::tick_movement(world, sender);
+            true
+        }
+        crate::npc::brain::STRIKE => {
+            crate::npc::brain::strike(world, sender);
+            true
+        }
+        crate::npc::brain::SERVER_THINK => {
+            crate::npc::brain::server_think(world, sender);
             true
         }
         "NPCPlayer.EquipTest" => {

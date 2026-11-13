@@ -24,7 +24,7 @@ console = false
 "window.sav" = "d5f46f971633d634f06c922b809220f215a0616bf806efd0a0935b3c49b8f1e5"
 
 [expect]
-max_differ = 75
+max_differ = 76
 max_unmapped = 9
 max_kicked = 27
 max_unequal_probes = 0
@@ -467,6 +467,7 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: RPC_StartClimb: not mounted",
     "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra spawn generic_deploy @ -: -",
+    "ConsoleCommand extra voice 0 @ -: -",
     "ConsoleCommand missing console echo @ -: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — PedalTrike.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) capsule; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing destroy @ -: -",
@@ -538,4 +539,5 @@ accepted = [
     "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) — let through: cause back: rpc playerattack extra spawn codelockedhackablecrate_ghostship @ player: AntiHack ProjectileHack: Missing ID (#)",
     "ServerFall port (casts + MovePosition per vanilla) shifts sleepers' network-group/AntiHack timing after teleports and respawns — let through: differ 76>61; unmapped 9>8; cause back: rpc onfeedbackreport missing position generic_world @ -: -; cause back: rpc moveitem extra destroy @ -: MoveItem: no item #",
     "ServerFall port (vanilla casts + MovePosition, AntiHack TickCache.Reset) shifts sleepers' network-group and AntiHack timing after teleports/respawns — let through: cause back: rpc onfeedbackreport missing position generic_world @ -: -; cause back: rpc moveitem extra destroy @ -: MoveItem: no item #",
+    "VoiceData is a diff key now (fix-plugins14): one extra relayed voice at join, PlayerGrid staleness (research/plugins-handover.md) — let through: differ 76>75",
 ]

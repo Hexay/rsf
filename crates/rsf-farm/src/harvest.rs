@@ -86,7 +86,7 @@ fn give_fruit(fm: &mut Farm, env: &mut dyn Env, id: u64, player: Option<u64>, am
 fn distribute_items(fm: &mut Farm, env: &mut dyn Env, id: u64, player: Option<u64>) {
     let Some(d) = fm.plants.dispensers.get(&fm.g(id).prefab).cloned() else { return };
     for (item, amount, chance) in d.chances {
-        if chance < fm.rng.range(0.0, 1.0) {
+        if chance < fm.draws().range("RandomItemDispenser.TryAward", 0.0, 1.0) {
             continue;
         }
         give(fm, env, Effect::Give { from: id, player, item, amount, genes: None, condition: None });

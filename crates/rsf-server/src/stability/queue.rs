@@ -170,6 +170,8 @@ pub fn update_surrounding_entities(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 pub fn update_surroundings_on_destroy(world: &mut World, e: Entity) {
     if world.get::<super::Links>(e).is_none() && crate::combat::skeleton::is_combat_entity(world, e) {
+        // vanilla's queue is static: a world without socketed entities still runs it
+        world.get_resource_or_init::<StabilityQueues>();
         update_surrounding_entities(world, e);
     }
 }

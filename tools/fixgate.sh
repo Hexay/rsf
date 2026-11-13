@@ -9,10 +9,18 @@
 set -uo pipefail
 if [ "${1:-}" = --cargo ]; then
   log=$2; clippy=$3
-  pk=${PKGS:--p rsf-server -p replay -p rsf-physics -p porttags -p rsf-ai -p rsf-npc -p rsf-nav -p rsf-vehicle -p rsf-plugins}
+  pk=${PKGS:--p rsf-server -p replay -p rsf-physics -p porttags -p rsf-ai -p rsf-npc -p rsf-nav -p rsf-vehicle -p rsf-plugins -p rsf-deploy}
+  bdir=$(cargo metadata -q --format-version 1 --no-deps | python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(d.get("build_directory") or d["target_directory"])')
   run() {
-    local name=$1 t=$(date +%s) rc; shift
+    local name=$1 t=$(date +%s) rc gone; shift
     "$@" >"$log/$name.txt" 2>&1; rc=$?
+    # Gotcha: build-dir rlibs vanish mid-build (cause open, out/.cargo-vanish.log); cargo rebuilds them on a rerun
+    gone=$(grep -oE "E0463.*|no such file or directory: '$bdir/[^']*'" "$log/$name.txt" | sort -u | head -n 5)
+    if [ $rc != 0 ] && [ -n "$gone" ]; then
+      echo "$(date -Is) $(basename "$PWD") $name: $(echo "$gone" | tr '\n' ' ')" >>out/.cargo-vanish.log
+      mv "$log/$name.txt" "$log/$name.vanish.txt"
+      "$@" >"$log/$name.txt" 2>&1; rc=$?
+    fi
     echo "$name $([ $rc = 0 ] && echo ok || echo FAIL) $rc $(($(date +%s) - t))s"
     [ $rc = 0 ] || { grep -E '^(error|warning)|panicked|FAILED|^test result|lacks' "$log/$name.txt" | head -n 12; exit 1; }
   }
@@ -22,8 +30,7 @@ if [ "${1:-}" = --cargo ]; then
   run test-build cargo test -q -j 4 --profile sim $pk --no-run
   # Gotcha: cargo puts a -sys crate's OUT_DIR on the test loader path only inside the target dir, and
   # CARGO_BUILD_BUILD_DIR moves it out, so test binaries linking libsteam_api.so exit 127.
-  bd=$(cargo metadata -q --format-version 1 --no-deps | python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(d.get("build_directory") or d["target_directory"])')
-  steam=$(ls -td "$bd"/sim/build/steamworks-sys-*/out/libsteam_api.so 2>/dev/null | head -n 1)
+  steam=$(ls -td "$bdir"/sim/build/steamworks-sys-*/out/libsteam_api.so 2>/dev/null | head -n 1)
   [ -n "$steam" ] && export LD_LIBRARY_PATH="$(dirname "$steam")${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
   # shellcheck disable=SC2086
   run test cargo test -q -j 4 --profile sim $pk

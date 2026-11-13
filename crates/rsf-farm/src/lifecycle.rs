@@ -25,7 +25,7 @@ pub fn generate_random(fm: &mut Farm, env: &mut dyn Env, id: u64) {
     traced(fm, env, "GrowableGenes.GenerateRandom", None, || vec![("growable", serde_json::Value::from(id))], |fm, _| {
         let Some(weights) = fm.props(id).genes else { return };
         let mut genes = fm.g(id).genes;
-        genes.generate_random(&weights, &mut fm.rng);
+        genes.generate_random(&weights, &mut fm.draws());
         fm.gm(id).genes = genes;
     })
 }

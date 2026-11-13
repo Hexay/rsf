@@ -24,6 +24,33 @@ pub struct Truth {
     pub names: HashMap<u32, String>,
     /// Every class some prefab derives from; anything else in the surface is a component.
     classes: std::collections::HashSet<String>,
+    /// `BaseEntity.bounds` per prefab (truth `components.json`).
+    pub bounds: HashMap<u32, Bounds>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Bounds {
+    pub center: Xyz,
+    pub extents: Xyz,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct Xyz {
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
+}
+
+#[derive(Deserialize)]
+struct RawComponents {
+    prefabs: Vec<RawBounds>,
+}
+
+#[derive(Deserialize)]
+struct RawBounds {
+    #[serde(rename = "prefabID")]
+    prefab_id: Option<u32>,
+    bounds: Option<Bounds>,
 }
 
 #[derive(Deserialize)]
@@ -82,6 +109,14 @@ impl Truth {
                 t.names = raw.by_name.into_iter().map(|(k, v)| (v, k)).collect();
             }
             Err(e) => tracing::warn!("{e}: outcomes show RPC ids, not names"),
+        }
+        match read(&dir.join("components.json")) {
+            Ok(text) => {
+                let raw: RawComponents = serde_json::from_str(&text)
+                    .map_err(|e| ClientError::Protocol(format!("components.json: {e}")))?;
+                t.bounds = raw.prefabs.into_iter().filter_map(|p| Some((p.prefab_id?, p.bounds?))).collect();
+            }
+            Err(e) => tracing::warn!("{e}: melee aims without bounds"),
         }
         Ok(t)
     }

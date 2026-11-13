@@ -72,6 +72,25 @@ pub fn can_be_looted(world: &mut World, target: Entity, looter: Entity) -> Optio
     call(world, Site::BasePlayerCanBeLooted, Some(target), Route { other, ..Route::default() }).map(|r| r != 0.0)
 }
 
+/// ItemCrafter.GetScaledDuration(ItemBlueprint,float,bool) (static, a query): `i[0]` = the
+/// blueprint's item id, `f[0]` = the workbench level. The patched method's result.
+pub fn scaled_duration(world: &mut World, itemid: i32, workbench_level: f32) -> Option<f32> {
+    if !patched(Site::ItemCrafterGetScaledDuration) {
+        return None;
+    }
+    let call_args = Route { i: [itemid.into(), 0], f: [workbench_level, 0.0], ..Route::default() };
+    call(world, Site::ItemCrafterGetScaledDuration, None, call_args).map(|r| r as f32)
+}
+
+/// CollectibleEntity.DoPickup(BasePlayer,bool): `other` = the player's net id, `i[0]` = eat.
+pub fn collectible_pickup(world: &mut World, c: Entity, player: Entity, eat: bool) -> bool {
+    if !patched(Site::CollectibleEntityDoPickup) {
+        return false;
+    }
+    let Some(other) = world.get::<Networkable>(player).map(|n| n.id.0) else { return false };
+    call(world, Site::CollectibleEntityDoPickup, Some(c), Route { other, i: [eat.into(), 0], ..Route::default() }).is_some()
+}
+
 /// The patched method's `ret`; `e` = the instance (None: static, or `args.ent` set by the caller).
 fn call(world: &mut World, site: Site, e: Option<Entity>, mut args: Route) -> Option<f64> {
     if let Some(e) = e {
@@ -84,7 +103,7 @@ fn call(world: &mut World, site: Site, e: Option<Entity>, mut args: Route) -> Op
     Some(args.ret)
 }
 
-fn entity(world: &World, id: u64) -> Option<Entity> {
+pub(super) fn entity(world: &World, id: u64) -> Option<Entity> {
     world.get_resource::<NetIndex>()?.0.get(&NetId(id)).copied()
 }
 
@@ -125,6 +144,25 @@ pub(super) fn original(world: &mut World, site: Site, call: &Route) -> f64 {
             let ok = e.zip(looter).is_some_and(|(t, l)| crate::persist::sleeper_loot::can_be_looted_unrouted(world, t, l));
             return f64::from(u8::from(ok));
         }
+        Site::ItemCrafterGetScaledDuration => {
+            let bp = world.resource::<crate::truth::blueprints::Blueprints>().get(call.i[0] as i32).cloned();
+            let scaled = |bp| crate::craft::update::scaled_duration(bp, crate::craft::update::blueprint_time(world, bp), call.f[0]);
+            return bp.as_ref().map_or(0.0, |bp| scaled(bp).into());
+        }
+        Site::CollectibleEntityDoPickup => {
+            if let Some((c, p)) = e.zip(entity(world, call.other)) {
+                crate::loot::pickup::collectible_pickup_unrouted(world, p, c, call.i[0] != 0);
+            }
+        }
+        Site::BaseEntitySetParent
+        | Site::BaseCombatEntityHurt
+        | Site::BasePlayerEndLooting
+        | Site::PlayerLootClear
+        | Site::BasePlayerEnsureDismounted
+        | Site::BasePlayerDie
+        | Site::BaseMountableDismountPlayer
+        | Site::BaseOvenStartCooking
+        | Site::BaseOvenStopCooking => super::calls::original(world, site, e, call),
     }
     0.0
 }

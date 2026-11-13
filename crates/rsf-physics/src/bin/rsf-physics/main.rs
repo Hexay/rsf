@@ -11,13 +11,20 @@
 //!   rsf-physics list --library <colliders.bin> --stringpool <stringpool.json> [--prefix <path>]
 //!   rsf-physics probe --map <f.map> --library <colliders.bin> --from x,y,z --dir x,y,z [--len L] [--mask M]
 //!   rsf-physics sweep-check < queries   (mesh sphere sweeps, hex f32 lines: sweep_check.rs)
+//!   rsf-physics box-sweep-check --oracle <physx_oracle> [--n N] [--seed S]   (box_check.rs)
+//!   rsf-physics terrain-sweep-check --oracle <physx_oracle> --samples F --terrain F --map M … (terrain_check.rs)
+//!   rsf-physics pruner-check --oracle <physx_oracle> --pruner <dump> [--n N]   (pruner_check.rs)
+//!   compare / probe take `--pruner <dump>`: vanilla's static pruner tree (tools/truth PxPruner.cs)
 
 mod bench;
+mod box_check;
 mod compare;
 mod list;
 mod oracle;
 mod probe;
+mod pruner_check;
 mod sweep_check;
+mod terrain_check;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -35,6 +42,9 @@ fn main() -> ExitCode {
         Some("list") => list::run(&argv),
         Some("probe") => probe::run(&argv),
         Some("sweep-check") => sweep_check::run(),
+        Some("box-sweep-check") => box_check::run(&argv),
+        Some("terrain-sweep-check") => terrain_check::run(&argv),
+        Some("pruner-check") => pruner_check::run(&argv),
         _ => {
             Err("usage: rsf-physics <bake|bench|sample> … (see src/bin/rsf-physics/main.rs)".into())
         }
@@ -62,6 +72,15 @@ pub(crate) fn required(argv: &[String], name: &str) -> Result<String, String> {
 pub(crate) fn load_map(path: &str) -> Result<rsf_map::Map, String> {
     let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
     rsf_map::parse(&bytes).map_err(|e| format!("{path}: {e}"))
+}
+
+/// `--pruner <dump>`: vanilla's static pruner tree (tools/truth `PxPruner.cs`) for `world`.
+pub(crate) fn load_tree(argv: &[String], world: &mut rsf_physics::PhysicsWorld) -> Result<(), String> {
+    let Some(path) = flag(argv, "--pruner") else { return Ok(()) };
+    let text = std::fs::read_to_string(&path).map_err(|e| format!("{path}: {e}"))?;
+    let s = world.set_static_tree(&text)?;
+    eprintln!("pruner {path}: {} leaves, {} matched, {} skipped, {} unmatched; {} statics outside", s.leaves, s.matched, s.skipped, s.unmatched, s.statics_outside);
+    Ok(())
 }
 
 pub(crate) fn load_library(path: &str) -> Result<ColliderLibrary, String> {

@@ -75,8 +75,16 @@ pub fn on_pickup(world: &mut World, player: Entity, target: Entity) -> bool {
 /// port: CollectibleEntity.DoPickup — each `itemList` entry as an item (`(int)amount`; no
 /// tutorial, softcore rate or double-yield modifier): when `eat`, a Food item with an
 /// `ItemModConsume` is eaten, else `GiveItem` (ResourceHarvested); the pickup effect, then `Kill()`.
+/// Harmony patches on it run first (`plugins::route`).
 #[crate::probe::hit]
 fn collectible_pickup(world: &mut World, player: Entity, e: Entity, eat: bool) {
+    if !crate::plugins::route::collectible_pickup(world, e, player, eat) {
+        collectible_pickup_unrouted(world, player, e, eat);
+    }
+}
+
+/// [`collectible_pickup`] without Harmony routing (a patched DoPickup's original).
+pub(crate) fn collectible_pickup_unrouted(world: &mut World, player: Entity, e: Entity, eat: bool) {
     if world.get::<Collected>(e).is_some() {
         return;
     }

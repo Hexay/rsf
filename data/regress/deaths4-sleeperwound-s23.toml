@@ -24,11 +24,11 @@ console = false
 "window.sav" = "c452679844cc32a3c5022ad5d7ac1a3d87941298afc80b62b3ed510068e21077"
 
 [expect]
-max_differ = 100
+max_differ = 99
 max_unmapped = 11
 max_kicked = 15
 max_unequal_probes = 0
-max_state_diffs = 453
+max_state_diffs = 451
 absent = [
     "ConsoleCommand extra destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -160,6 +160,7 @@ absent = [
     "rpc removeselfauthorize missing effect decal_bullet_flesh_entry_01 @ playerboat_privilege: player hurt: # type # health #.# [player #]",
     "rpc switchammoto missing destroy @ homing_missile_launcher.entity: player hurt: # type # health #.# [player #]",
     "rpc rpc_takeclone extra update @ corn.entity: GrowableEntity.RPC_TakeClone: IsVisible(#.#)",
+    "rpc server_requesttrees extra spawn wolf2 @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: player hurt: # type # health #.# [player #]",
@@ -239,7 +240,6 @@ causes = [
     "rpc server_cancelgesture missing rpc client_batteringramupdate @ -: -",
     "rpc server_onclientdemorecordingstatechanged extra console chat.add @ -: -",
     "rpc server_requestlootcountdowns missing effect battering-ram-door-open-end @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc server_requesttrees extra spawn wolf2 @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc server_setlogo missing effect attack @ clan_manager: -",
     "rpc server_setplayerrole extra console chat.add @ clan_manager: ClanManager.Server_SetPlayerRole: CallsPerSecond(#)",
     "rpc server_setplayerrole extra destroy player @ clan_manager: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",

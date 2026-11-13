@@ -185,6 +185,7 @@ pub fn clear(world: &mut World, player: Entity) {
     let Some(source) = world.get::<Looting>(player).and_then(|l| l.source) else {
         return;
     };
+    crate::plugins::player_hooks::loot_end(world, player);
     if let Some(mut l) = world.get_mut::<Looting>(player) {
         l.source = None;
     }

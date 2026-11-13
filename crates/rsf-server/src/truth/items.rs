@@ -57,6 +57,8 @@ struct Raw {
     category: String,
     #[serde(rename = "isRedirectOf")]
     is_redirect_of: Option<String>,
+    #[serde(rename = "treatAsComponentForRepairs", default)]
+    treat_as_component: bool,
     #[serde(rename = "steamDlc", default)]
     steam_dlc: serde_json::Value,
     #[serde(rename = "displayName", default)]
@@ -184,6 +186,7 @@ impl ItemDefinitions {
                     .map(|h| h as f32),
                 consume: super::consume::parse(&r.components).map(Box::new),
                 consumable: super::consume::consumable_effects(&r.components),
+                biofuel: rsf_io::biofuel::food(&r.category, &r.components),
                 ammo: super::projectile::ammo(&r.components, &r.projectile).map(Box::new),
                 created_cook_time: super::base_items::created_cook_time(
                     &r.components,
@@ -218,6 +221,7 @@ impl ItemDefinitions {
                 hab_equipment: super::hab_equipment::parse_item(&r.components, prefabs),
                 stackable: r.stackable,
                 shortname: r.shortname,
+                repair_as_component: r.category == "Component" || r.treat_as_component,
                 category: r.category,
                 holdable,
                 usable,

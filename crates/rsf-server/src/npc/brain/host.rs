@@ -38,9 +38,14 @@ pub(super) fn pv(p: rsf_physics::Vec3) -> V3 {
 }
 
 impl Live<'_> {
-    /// `Time.time`.
+    /// `Time.time`: lockstep's clock, as the think and movement invokes (see `LockstepAttackClock`).
     pub fn now(&self) -> f32 {
-        self.w.resource::<crate::sim::SimTime>().seconds()
+        crate::determinism::start::time(self.w)
+    }
+
+    /// A sim-clock stamp (`lastAttackedTime`, `lastDealtDamageTime`) on [`Self::now`]'s clock.
+    fn on_brain_clock(&self, t: f32) -> f32 {
+        t - (self.w.resource::<crate::sim::SimTime>().seconds() - self.now())
     }
 
     /// `Time.realtimeSinceStartup`.
@@ -118,9 +123,9 @@ impl Host for Live<'_> {
         let s = self.w.get::<crate::combat::state::CombatState>(e);
         let id = |x: Option<Entity>| x.and_then(|x| self.w.get::<Networkable>(x)).map(|n| n.id.0);
         combat.then(|| Combat {
-            last_attacked_time: self.w.get::<LastAttacked>(e).map_or(f32::NEG_INFINITY, |a| a.0),
+            last_attacked_time: self.w.get::<LastAttacked>(e).map_or(f32::NEG_INFINITY, |a| self.on_brain_clock(a.0)),
             last_attacker: id(s.and_then(|s| s.last_attacker)),
-            last_dealt_damage_time: s.and_then(|s| s.last_dealt_damage).unwrap_or(f32::NEG_INFINITY),
+            last_dealt_damage_time: s.and_then(|s| s.last_dealt_damage).map_or(f32::NEG_INFINITY, |t| self.on_brain_clock(t)),
             last_dealt_damage_to: id(s.and_then(|s| s.last_dealt_damage_to)),
             health,
             health_fraction,
@@ -214,7 +219,7 @@ impl FleeNav for Live<'_> {
         self.set_flag(RESERVED3, on);
     }
     fn can_attack(&mut self, target: u64) -> bool {
-        self.target_in_range(target).0
+        self.melee_can_attack(target)
     }
     fn start_attacking(&mut self, target: u64) {
         self.melee_attack(target);
@@ -233,7 +238,7 @@ impl FleeNav for Live<'_> {
         self.b.aiming
     }
     fn roam_around_home_point(&mut self) -> bool {
-        // TODO: ScarecrowNPC.RoamAroundHomePoint (NpcDump does not write it; false on scarecrow.prefab)
-        false
+        let prefab = self.w.get::<crate::entity::Networkable>(self.e).map(|n| n.prefab_id);
+        prefab.and_then(|p| self.w.resource::<crate::truth::Prefabs>().get(p)).is_some_and(|i| i.fields.npc.roam_around_home_point)
     }
 }

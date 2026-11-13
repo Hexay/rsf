@@ -99,7 +99,7 @@ fn spawn_plant(world: &mut World, planter: Entity, pid: u64, path: &str, local: 
         rsf_farm::quality::set_max_growing_conditions(fm, id);
         if let Some(w) = fm.props(id).genes {
             let mut genes = fm.g(id).genes;
-            genes.generate_favourable(&w, chance, &mut fm.rng);
+            genes.generate_favourable(&w, chance, &mut fm.draws());
             fm.gm(id).genes = genes;
         }
         fm.effects.push(rsf_farm::model::Effect::Dirty(id));

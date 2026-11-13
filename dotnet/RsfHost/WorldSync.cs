@@ -13,15 +13,38 @@ static class WorldSync
     public static void Boot()
     {
         RsfWorld.Live = () => Entities.All();
+        RsfWorld.SyncEntities = Entities.SyncRealm;
+        RsfWorld.FindEntity = id => Entities.Find(id);
+        RsfWorld.CreateEntity = Entities.Create;
+        RsfWorld.Spawn = Entities.Spawn;
         RsfWorld.Sky = Sky();
         RsfWorld.Give = (user, item, amount, skin, reason) =>
             Host.GiveItem(new ItemGive { UserId = user, ItemId = item, Amount = amount, Skin = skin, Reason = reason });
         RsfWorld.Team = Host.Team;
+        RsfWorld.Terrain = Host.Terrain;
+        RsfPhysics.Query = Host.Physics;
+        RsfPhysics.NavSample = Host.NavSample;
+        RsfPhysics.Entity = id => Entities.Find(id);
+        TerrainMaps();
         Singletons();
         // TODO: skins.asset from truth; empty keeps ForItem's callers (WeaponDamageScaler) off FileSystem.Load.
         var skins = (ItemSkinDirectory)Proxy.Create(typeof(ItemSkinDirectory));
         skins.skins = Array.Empty<ItemSkinDirectory.Skin>();
         ItemSkinDirectory._Instance = skins;
+    }
+
+    /// TerrainMeta's height/water/topology maps (their samplers read the server: Standin/Impl/Terrain.cs)
+    /// and its extent, from `server.worldsize`.
+    static void TerrainMaps()
+    {
+        TerrainMeta.HeightMap = (TerrainHeightMap)Proxy.Create(typeof(TerrainHeightMap));
+        TerrainMeta.WaterMap = (TerrainWaterMap)Proxy.Create(typeof(TerrainWaterMap));
+        TerrainMeta.TopologyMap = (TerrainTopologyMap)Proxy.Create(typeof(TerrainTopologyMap));
+        RsfWorld.Created.AddRange(new UnityEngine.Object[] { TerrainMeta.HeightMap, TerrainMeta.WaterMap, TerrainMeta.TopologyMap });
+        float size = ConVar.Server.worldsize;
+        // TerrainGenerator: 1000 m tall, its origin 500 m down (crates/rsf-server/src/world/height.rs).
+        TerrainMeta.Size = new UnityEngine.Vector3(size, 1000f, size);
+        TerrainMeta.Position = new UnityEngine.Vector3(-size / 2, -500f, -size / 2);
     }
 
     static TOD_Sky Sky()

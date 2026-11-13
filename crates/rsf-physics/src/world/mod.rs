@@ -5,11 +5,15 @@ mod build;
 mod dynamic;
 mod ignores;
 mod margin;
+mod overlap;
 mod prevent;
+mod pruner;
 mod query;
 
 pub use build::{MapBuild, MapPlacement, map_placements};
 pub use dynamic::DynamicHandle;
+pub use pruner::{StaticTree, TreeStats};
+pub use query::Visit;
 
 use std::sync::{PoisonError, RwLock, RwLockReadGuard};
 
@@ -89,6 +93,8 @@ pub struct PhysicsWorld {
     /// The layers any static is on: a query masking all of them out skips the static BVH.
     static_layers: i32,
     static_bvh: Bvh,
+    /// Vanilla's static pruner tree: casts visit terrain and statics in its order (`pruner`).
+    static_tree: Option<StaticTree>,
     /// `Collider.excludeLayers` of the statics that have any, by index.
     static_excludes: std::collections::HashMap<u32, i32>,
     ignores: ignores::TerrainIgnores,
@@ -116,12 +122,25 @@ impl PhysicsWorld {
             static_layers: statics.iter().fold(0, |m, c| m | layers::bit(c.layer)),
             statics,
             static_bvh,
+            static_tree: None,
             static_excludes: Default::default(),
             ignores: ignores::TerrainIgnores::new(Vec::new()),
             prevent: Default::default(),
             dynamic: RwLock::default(),
             ocean: None,
         }
+    }
+
+    /// Loads a `PxPruner` dump of this world's static pruner (tools/truth); without one, casts
+    /// visit the terrain first.
+    pub fn set_static_tree(&mut self, dump: &str) -> Result<TreeStats, String> {
+        let (tree, stats) = StaticTree::parse(dump, &self.statics)?;
+        self.static_tree = Some(tree);
+        Ok(stats)
+    }
+
+    pub fn clear_static_tree(&mut self) {
+        self.static_tree = None;
     }
 
     pub fn set_ocean(&mut self, ocean: Option<crate::water::Ocean>) {

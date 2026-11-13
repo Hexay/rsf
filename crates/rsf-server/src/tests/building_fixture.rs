@@ -19,6 +19,8 @@ pub const DOOR: u32 = 1_343_928_398;
 pub const WORKBENCH: u32 = 2_561_955_800;
 pub const HEMP: u32 = 3_587_624_038;
 pub const PLANNER: u32 = 3_378_931_327;
+/// A seat for plugin calls on BaseMountable (no mount data).
+pub const CHAIR: u32 = 1_992_774_774;
 pub const WOOD: i32 = -151_838_493;
 
 const FIXTURE: &str = include_str!("data/building_fixture.json");
@@ -78,6 +80,8 @@ fn entities(f: &Value) -> Vec<Value> {
         .collect();
     out.push(json!({"prefabID": PLANNER, "path": PLANNER_PATH, "type": "Planner",
                     "typeChain": ["Planner", "HeldEntity", "BaseEntity"], "fields": {"handBone": "r_prop"}}));
+    out.push(json!({"prefabID": CHAIR, "path": "assets/prefabs/deployable/chair/chair.deployed.prefab", "type": "BaseChair",
+                    "typeChain": ["BaseChair", "BaseMountable", "BaseCombatEntity", "BaseEntity"], "fields": {"startHealth": 100.0}}));
     out
 }
 

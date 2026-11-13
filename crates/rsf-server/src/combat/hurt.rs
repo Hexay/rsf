@@ -99,7 +99,7 @@ pub fn weapon_is(world: &World, info: &HitInfo, type_name: &str) -> bool {
 #[crate::probe::hit]
 pub(crate) fn vehicle_module_max_health(world: &World, prefab_id: u32) -> Option<f32> {
     let defs = world.get_resource::<crate::truth::ItemDefinitions>()?;
-    let chassis = world.resource::<Prefabs>().get(prefab_id).filter(|p| p.is("ModularCar")).and_then(|p| p.fields.repair_item.as_deref());
+    let chassis = world.resource::<Prefabs>().get(prefab_id).filter(|p| p.is("ModularCar")).and_then(|p| p.fields.repair.item.as_deref());
     match chassis {
         Some(name) => defs.by_name(name.strip_prefix("item:").unwrap_or(name)).map(|d| d.condition_max).filter(|&m| m > 0.0),
         None => defs.iter().find(|d| d.vehicle_module == Some(prefab_id)).and_then(|d| d.max_condition),

@@ -7,7 +7,12 @@
 
 pub mod base;
 pub mod battery;
+pub mod biofuel;
+pub mod biofuel_items;
+pub mod powergrid;
+pub mod biofuel_process;
 pub mod catcher;
+pub mod climate;
 pub mod conn;
 pub mod detector;
 pub mod dividers;

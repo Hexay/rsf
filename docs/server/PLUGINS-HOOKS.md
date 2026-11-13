@@ -1,0 +1,81 @@
+# Oxide entity hooks: server fire sites
+
+Part of `docs/server/PLUGINS.md`.
+
+`plugins/hooks.rs`, one function per hook. Each starts with its `subscribed` bit, so a site costs
+one load and branch when no plugin listens (plugins off: never set; no resource, query or draw is
+added). Effects are queued and applied by the next `plugins::frame`, never inside a spawn, kill or
+hit. During every managed call the host is out of `Plugins` and `plugins/view.rs` serves world
+reads (entities by net id, `TOD_Sky.Cycle`); a hook reached from inside a call is skipped (so
+CanLootPlayer does not fire while CanBeLooted is Harmony-routed). A hook's `bool` result comes back
+in `HookAbi.flag` (`HookOut::value`).
+
+| vanilla point | ours | hook, semantics |
+|---|---|---|
+| BaseNetworkable.Spawn end | `Networkable` on_add notes it; fires at its `send_network_update_immediate`, else its kill or the step's end | `OnEntitySpawned` |
+| BaseNetworkable.Kill start | `entity::kill::kill_mode` | `OnEntityKill`; non-null cancels |
+| BaseCombatEntity.Hurt start (non-players) | `combat::hurt::base_hurt` | `OnEntityTakeDamage` via `IOnBaseCombatEntityHurt`; non-null cancels, scaled damage is used |
+| BasePlayer.Hurt start | `combat::player::hurt` | `OnEntityTakeDamage` via `IOnBasePlayerHurt`; as above |
+| BasePlayer.OnHealthChanged start | `combat::state::set_any_health` (players, every setter path) | `OnPlayerHealthChange(player, old, new)`; non-null skips the life-story and metabolism updates |
+| BaseCombatEntity.Die (alive) | `combat::hurt::die` (initiator = `lastAttacker`), `combat::wounded::base_die` | `OnEntityDeath` |
+| BasePlayer.StartSleeping | `entity::respawn::start_sleeping`, `persist::sleeper::on_disconnected` | `OnPlayerSleep` |
+| BasePlayer.EndSleeping end | `entity::player::end_sleeping` | `OnPlayerSleepEnded` |
+| BasePlayer.RespawnAt end | `entity::respawn::respawn_at` | `OnPlayerRespawned` |
+| BaseCombatEntity.CanCompletePickup start (after the subclass checks) | `base::pickup::pickup_start` | `CanPickupEntity(player, entity)`; `false` refuses with no toast |
+| SaveRestore.Load (plugins load before it) | `plugins::boot`, before OnServerInitialized | `OnEntitySpawned` per entity, net id order |
+| StorageContainer / ContainerIOEntity.PlayerOpenLoot start, LootableCorpse.RPC_LootCorpse | `loot::panel::open_loot_panel`, `container_io::rpc_open_loot`, `corpse_loot::rpc_loot_corpse` | `CanLootEntity(player, entity)`; non-null: not opened |
+| PlayerLoot.StartLootingEntity | `loot::panel::start_looting` (every loot source) | `OnLootEntity(player, entity)` |
+| PlayerStoppedLooting start | `loot::panel::clear` | `OnLootEntityEnd(player, entity)` |
+| CollectibleEntity.DoPickup | `loot::pickup::collectible_pickup` | `OnCollectiblePickup(collectible, player, eat)`; non-null cancels |
+| CollectibleEntity.DoPickup, per item before GiveItem | as above | `OnCollectiblePickedup(collectible, player, item)`; item changed in place |
+| ResourceDispenser.GiveResourceFromItem, item created | `gather::resource::do_gather` → `give::through_hook` | `OnDispenserGather(dispenser, player, item)`; plugins change the item in place; non-null: not given |
+| GiveResourceFromItem, before the give | as above | `OnDispenserGathered(dispenser, player, item)`; item changed in place |
+| ResourceDispenser.AssignFinishBonus, per item | as above | `OnDispenserBonus(dispenser, player, item)`; a returned `Item` replaces it; then `OnDispenserBonusReceived` (same arguments) |
+| Planner.DoBuild(CreateBuilding), target filled | `building::planner::do_build_msg` | `CanBuild(planner, construction, target)`; non-null: nothing built |
+| Planner.DoBuild(Target), after DoPlacement | `building::build::do_build` | `OnEntityBuilt(planner, gameObject)` |
+| BasePlayer.Die start | `combat::wounded::die` | `OnPlayerDeath(player, info)`; non-null: the player does not die |
+| BaseMelee.DoAttackShared, after the Hammer/Handcuffs dispatch | `melee::do_attack_shared` | `OnPlayerAttack(owner, info)`; non-null: no attack |
+| Hammer.DoAttackShared, hit a combat entity | `melee::hammer_attack_shared` | `OnHammerHit(owner, info)`; non-null: no repair |
+| BasePlayer.CanBeLooted | `persist::sleeper_loot::can_be_looted_unrouted` | `CanLootPlayer(target, looter)`; a `bool` is the answer |
+| BaseMountable.MountPlayer start / end | `vehicle::mount::mount_player` | `CanMountEntity(player, mountable)` (non-null: not mounted), `OnEntityMounted` |
+| BaseMountable.DismountPlayer start / end | `vehicle::dismount::dismount_player` | `CanDismountEntity(player, mountable)` (non-null: stays), `OnEntityDismounted` |
+| BaseOven.SVSwitch start | `base::oven::sv_switch` | `OnOvenToggle(oven, player)`; non-null: no switch |
+| BuildingBlock.DoUpgradeToGrade, after CanChangeToGrade | `building::hammer::do_upgrade_to_grade` | `OnStructureUpgrade(block, player, grade, skin)`; non-null: no upgrade |
+| ThrownWeapon.DoThrow after DoThrowImpl / DoDrop after SpawnThrownEntity | `weapons::thrown` | `OnExplosiveThrown` / `OnExplosiveDropped(player, entity, weapon)` |
+| AutoTurret.SetTarget start | `autoturret::scan::set_target`, `clocks::sentry::scan::set_target` | `OnTurretTarget(turret, target)`; non-null: target kept |
+| PlayerInventory.MoveItem, item found (player's or the open loot source's) | `entity::rpc_inventory::move_item`, `loot::panel::move_from_loot` | `CanMoveItem(item, inventory, container, slot, amount, modifier)`; non-null: not moved |
+| BuildingPrivlidge.AddAuthorize (self / other) | `privilege::rpc::add_authorize` | `OnCupboardAuthorize(cupboard, player)` / `OnCupboardAssign(cupboard, id, player)`; non-null: not added |
+| RemoveSelfAuthorize / ClearList after CanAdministrate | `privilege::rpc::on_rpc` | `OnCupboardDeauthorize` / `OnCupboardClearList(cupboard, player)`; non-null: unchanged |
+| RelationshipManager.TryCreateTeam start / end | `teams::console::try_create_team` | `OnTeamCreate(player)` (non-null: no team), `OnTeamCreated(player, team)` |
+| `leaveteam`, `acceptinvite`/`rejectinvite`, `kickmember` | `teams::console` | `OnTeamLeave(team, player)`, `OnTeamAcceptInvite(team, player)`, `OnTeamRejectInvite(player, team)`, `OnTeamKick(team, leader, target)`; non-null cancels |
+| `sendinvite` / `sendofflineinvite`, target qualifies | `teams::console` | `OnTeamMemberInvite(team, leader, target, offline)`; non-null: no invite |
+| PlayerTeam.SetTeamLeader start | `teams::set_leader` | `OnTeamMemberPromote(team, newLeader)`; non-null: leader kept |
+| PlayerLoot.Clear, a source open | `loot::panel::clear` | `OnPlayerLootEnd(loot)` |
+| BasePlayer.OnReceiveTick, after the input flip | `entity::tick` | `OnPlayerInput(player, serverInput)` (buttons, aim); non-null ends the tick |
+| BasePlayer.OnReceivedVoice | `conn::voice::on_player_voice` | `OnPlayerVoice(player, bytes)`; non-null: not relayed (`conn::voice::received_voice`) |
+| LootContainer.SpawnLoot start | `loot::refresh::spawn_loot`, the init fill in `loot/mod.rs` | `OnLootSpawn(container)`; non-null: not filled. The plugin's own fill of `inventory` applies at once (`player_hooks::loot_spawn_init`) |
+| CodeLock / KeyLock.OnTryToOpen start | `base::lock::on_try_to_open` | `CanUseLockedEntity(player, lock)`; a `bool` is the answer |
+| BasePlayer.RPC_ItemCmd, item found | `entity::rpc_item_cmd` | `OnItemAction(item, command, player)`; non-null: nothing done |
+| ItemCrafter.CraftItem start / task made | `craft::crafter::craft_item_with` | `CanCraft(crafter, blueprint, amount, free)` (a `bool` is the answer), `OnItemCraft(task, player, null)` (a `bool` returns early) |
+| ItemCrafter.FinishCrafting, item created | `craft::update::finish_crafting` | `OnItemCraftFinished(task, item, crafter)`; item amount/skin changed in place |
+| Deployer.DoDeploy_Slot, child slotted, before UseItemAmount | `base::deployer::deploy_slot` | `OnItemDeployed(deployer, parent, deployed)` |
+| GrowableEntity.PickFruit, past CanPick | `farming::rpc::harvest` (`gather_hooked`) | `OnGrowableGather(growable, player, eat)`; non-null: not picked |
+| BasePlayer.Respawn, before RespawnAt | `entity::respawn::respawn` | `OnPlayerRespawn(player, spawnPoint)`; a returned SpawnPoint is used (`HookOut::position`/`ints`) |
+| SleepingBag.SpawnPlayer, bag found | `base::respawn::spawn_player` | `OnPlayerRespawn(player, bag)`; a returned SleepingBag replaces it (`HookOut::id`) |
+| BaseCombatEntity.DoRepair, past `repair.enabled` | `combat::repair::do_repair` | `OnStructureRepair(entity, player)`; non-null: no repair |
+| RelationshipManager.DisbandTeam start / end | `teams::disband` (the last member left) | `OnTeamDisband(team)` (non-null: kept, empty), `OnTeamDisbanded(team)` (memberless proxy) |
+
+Item hooks pass a `HookItem` (id, amount, skin) in and out. The host creates an Item from it, and
+the server applies what comes back: a new item id creates a new item, and amount 0 means nothing
+is given. The `ResourceDispenser` argument is a component on the entity proxy, with `gatherType`
+set. CanBuild's `Construction` carries `prefabID` and `fullName`; its `Target` carries `valid`,
+`entity`, `position` and `player`. CanMoveItem's item is the player proxy's, or for a loot item
+one built from its `HookItem` with the server's uid and no parent (not the container mirror's). A team hook's `PlayerTeam` is read from the server by id (`HookAbi.value2`).
+
+Gaps: OnTeamMemberPromote and OnTeamDisband/Disbanded fire only while the (new or last) leader's
+player entity exists, since a hook needs an entity; CanMoveItem's loot item has no `parent`.
+
+Decay (`privilege::decay::hurt_decay`) and the patrol heli's `Hurt` reach `base_hurt`, so they fire
+OnEntityTakeDamage. A player's health set outside Hurt fires OnPlayerHealthChange. Non-player
+setters outside Hurt fire no hook (horse/siege decay ticks, sign decor wear, traps' repair).
+A plugin's `TOD_Sky.Cycle` write lands on `TodClock` (`plugins/effects.rs`).

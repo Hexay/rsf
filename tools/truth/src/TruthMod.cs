@@ -18,7 +18,7 @@ namespace Rsf.Truth
 
         public void OnLoaded(OnHarmonyModLoadedArgs args)
         {
-            if (Environment.GetEnvironmentVariable("RSF_TRUTH") != "1" && !PhysicsOracle.Armed && !MortarOracle.Armed && !DropOracle.Armed && !SceneDump.Armed) return;
+            if (Environment.GetEnvironmentVariable("RSF_TRUTH") != "1" && !PhysicsOracle.Armed && !MortarOracle.Armed && !DropOracle.Armed && !SceneDump.Armed && !PxPruner.Armed) return;
             try
             {
                 _harmony = new Harmony(HarmonyId);
@@ -57,6 +57,12 @@ namespace Rsf.Truth
             {
                 try { Dump(); }
                 catch (Exception ex) { Debug.LogError("[rsf-truth] dump failed: " + ex); }
+            }
+            // before the oracles: they write the .done a script stops vanilla on
+            if (PxPruner.Armed)
+            {
+                try { PxPruner.Run(); }
+                catch (Exception ex) { Debug.LogError("[rsf-truth] pruner dump failed: " + ex); }
             }
             if (PhysicsOracle.Armed)
             {
@@ -108,6 +114,8 @@ namespace Rsf.Truth
             o.Run("unitymath_icalls", MathIcalls.Dump);
             o.Run("radiation", RadiationDump.Radiation);
             o.Run("powergrid", PowergridDump.Powergrid);
+            o.Run("powergridstages", PowergridDump.Stages);
+            o.Run("powerlinespawns", PowergridDump.PowerlineSpawns);
             o.Run("monuments", MonumentDump.Monuments);
             o.Run("spawngroups", SpawnGroupDump.SpawnGroups);
             o.Run("vending", VendingDump.Vending);
@@ -115,6 +123,7 @@ namespace Rsf.Truth
             o.Run("spawnchecks", SpawnCheckDump.SpawnChecks);
             o.Run("plants", PlantDump.Plants);
             o.Run("tod", TodDump.Tod);
+            o.Run("weather", WeatherDump.Weather);
             o.Run("racks", RacksDump.Racks);
             o.Run("events", EventDump.Events);
             o.Run("heli", HeliDump.Heli);
@@ -122,6 +131,7 @@ namespace Rsf.Truth
             o.Run("ch47", Ch47Dump.Ch47);
             o.Run("bradley", BradleyDump.Bradley);
             o.Run("npcs", NpcDump.Npcs);
+            o.Run("bones", BoneDump.Bones);
             // Last: it spawns and kills every entity prefab.
             o.Run("children", ChildrenDump.Children);
             if (Out.Only != null)
