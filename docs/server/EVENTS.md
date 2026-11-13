@@ -12,10 +12,11 @@ and the spawned body's `centerOfMass`).
   `EventScheduleDynamicTickrate`), `Trigger` at 0 → new hours, `Random.Range(0, n)` picks a
   `TriggeredEvent`, `RunEvent`.
 - Only `TriggeredEventPrefab` with a ported target (`events::PORTED`: the cargo plane, the patrol
-  helicopter (docs/server/HELI.md), the cargo ship, the CH47) runs: the target
+  helicopter (docs/server/HELI.md), the cargo ship, the CH47) and `RoadBradleys`
+  (docs/server/BRADLEY.md) run: the target
   spawned at the origin (its `TriggeredEventSpawn` first: `events::triggered_event_spawn`), `Client_DoWorldNotification`
   to active, connected, awake players when `shouldBroadcastSpawn`. `EventScheduleWipeOffset`
-  (F15, road Bradleys) is skipped (it runs only near a wipe). `server.events` off stops them all.
+  (F15, road Bradleys) is skipped: it needs `WipeTimer.serverinstance`, not placed on our maps. `server.events` off stops them all.
 - Console: `eventschedule.triggerevent <name>` (admin table).
 
 ## Airdrop

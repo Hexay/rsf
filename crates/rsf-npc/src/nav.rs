@@ -97,6 +97,10 @@ pub trait Nav {
     fn last_attacked_dir(&mut self) -> V3;
     fn seconds_since_attacked(&mut self) -> f32;
     fn kill(&mut self);
+    /// `MountAPC`: `Entity[7]`'s `OnScientistMounted` (a BradleyAPC), then `Kill()`.
+    fn mount_apc(&mut self, _apc: Option<u64>) {
+        self.kill()
+    }
     /// `ScientistBrain.OnStateChanged`'s `PlayerFlags.Relaxed`.
     fn set_relaxed(&mut self, on: bool);
     /// `Physics.Linecast(a, b, mask, Ignore)`.

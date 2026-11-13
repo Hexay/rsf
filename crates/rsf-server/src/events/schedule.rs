@@ -1,6 +1,6 @@
 //! The world's `EventSchedule`s (truth events.json): each counts game hours down once a second
 //! and, at zero, re-rolls its wait and runs one of its `TriggeredEvent`s. `TriggeredEventPrefab`
-//! spawns its prefab; the other event types are not ported.
+//! spawns its prefab, `RoadBradleys` runs `bradley::road`; the other event types are not ported.
 
 use bevy_ecs::prelude::*;
 
@@ -117,9 +117,12 @@ pub fn trigger(world: &mut World, i: usize) {
 
 /// port: TriggeredEventPrefab.RunEvent — `CreateEntity`, `TriggeredEventSpawn`, `Spawn`, then the
 /// world notification. `TriggeredEventPostSpawn` (no ported receiver) and `Kill` are not ported,
-/// nor other event types, nor targets outside `super::PORTED` (they would sit inert).
+/// nor other event types (bar `RoadBradleys`), nor targets outside `super::PORTED` (they would sit inert).
 #[crate::probe::hit]
 fn run_event(world: &mut World, ev: &TriggeredEvent) {
+    if ev.ty == "RoadBradleys" {
+        return super::bradley::road::run_road_bradleys(world);
+    }
     let prefabs = world.resource::<crate::truth::Prefabs>();
     let ported = |path: &str| prefabs.id_of(path).and_then(|id| prefabs.get(id)).is_some_and(|p| super::PORTED.iter().any(|t| p.is(t)));
     let Some(path) = ev.target_prefab.as_deref().filter(|p| ev.ty == "TriggeredEventPrefab" && ported(p)) else {

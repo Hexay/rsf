@@ -89,6 +89,9 @@ pub fn update_target_list(world: &mut World, e: Entity, b: &mut Bradley) {
     let scores: Vec<(Entity, f32)> = b.targets.iter().map(|t| (t.entity, priority_score(world, b, t, now))).collect();
     let score = |e: Entity| scores.iter().find(|s| s.0 == e).map_or(0.0, |s| s.1);
     dotnet_sort::sort_by(&mut b.targets, |a, c| score(c.entity).partial_cmp(&score(a.entity)).unwrap_or(std::cmp::Ordering::Equal));
+    if !b.targets.is_empty() {
+        super::scientists::valid_target(world, e);
+    }
 }
 
 /// port: BradleyAPC.UpdateTargetVisibilities

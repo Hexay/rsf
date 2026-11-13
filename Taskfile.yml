@@ -218,7 +218,7 @@ tasks:
     cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --lib npc_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   bradley:world:
-    desc: 'Bradley world checks: data/scenarios/bradley.txt + bradley-guns.txt on ours vs vanilla''s out/events11 runs (docs/server/BRADLEY.md)'
+    desc: 'Bradley world checks: data/scenarios/bradley.txt, bradley-guns.txt, bradley-road.txt on ours vs vanilla''s out/events11/12 runs (docs/server/BRADLEY.md)'
     cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --lib event_world_cases::bradley -- --ignored --nocapture {{.CLI_ARGS}}']
 
   vehicles:world:

@@ -1,7 +1,7 @@
 //! The events world checks (`event_world::world_check`), one per captured scenario; each run's
 //! default capture under out/, overridden by its env var. `task events:world`.
 
-use super::event_world::{OUT, world_check};
+use super::event_world::{OUT, world_check, world_check_cfg};
 
 fn check(var: &str, default: &str) {
     world_check(&std::env::var(var).unwrap_or_else(|_| format!("{OUT}/{default}")));
@@ -59,4 +59,26 @@ fn bradley_matches_vanilla() {
 #[ignore = "needs out/truth/26139947 (+ bradley.json), the m2 map + colliders and a vanilla bradley-guns run"]
 fn bradley_guns_matches_vanilla() {
     check("RSF_BRADLEY_GUNS", "events11/guns2/server.log");
+}
+
+#[test]
+#[ignore = "needs out/truth/26139947 (+ bradley.json), the m2 map + colliders and a vanilla bradley-road run"]
+fn bradley_road_matches_vanilla() {
+    check("RSF_BRADLEY_ROAD", "events12/road1/server.log");
+}
+
+#[test]
+#[ignore = "needs out/truth/26139947 (+ npcs.json), staged bradley.json (RSF_BRADLEY_JSON), the navmesh, the install and a vanilla bradley-crew run"]
+fn bradley_crew_matches_vanilla() {
+    let log = std::env::var("RSF_BRADLEY_CREW").unwrap_or_else(|_| format!("{OUT}/events12/crew1/server.log"));
+    let json = std::env::var("RSF_BRADLEY_JSON").unwrap_or_else(|_| format!("{OUT}/truth-stage/events12/bradley.json"));
+    let install = std::env::var("RSF_INSTALL").unwrap_or_else(|_| "/srv/agents/work/rust-builds/26139947".into());
+    let cfg = |c: &mut crate::config::ServerConfig| {
+        c.ai.npc_live = true;
+        c.ai.rustnative = Some(format!("{install}/RustDedicated_Data/Plugins/libRustNative.so").into());
+        c.ai.navmesh = Some(format!("{OUT}/nav/proceduralmap.1000.12345.289.navmesh").into());
+        c.ai.npc_designs = Some(format!("{install}/cfg/ai").into());
+    };
+    let data = crate::events::bradley::data::BradleyData::from_json(&std::fs::read_to_string(json).expect("bradley.json")).unwrap();
+    world_check_cfg(&log, cfg, |w| w.insert_resource(data));
 }

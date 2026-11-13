@@ -17,6 +17,7 @@ mod rng;
 mod routes;
 mod scenario;
 mod script;
+mod script_ent;
 mod shared;
 mod steps;
 pub mod surface;

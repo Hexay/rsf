@@ -55,6 +55,7 @@ pub fn do_weapons(world: &mut World, e: Entity, b: &mut Bradley) {
 /// first blocker damaged (`ApplyDamage`), `CLIENT_FireGun(isCoax, end)`.
 #[crate::probe::hit]
 fn fire_gun(world: &mut World, e: Entity, b: &Bradley, target: PVec3, cone: f32, coax: bool) {
+    super::scientists::attacked_target(world, e);
     let field = if coax { "coaxMuzzle" } else { "topTurretMuzzle" };
     let fwd = rotate(world_rotation(world, b, field), FORWARD);
     let from = world_position(world, b, field) - fwd * 0.25;
@@ -100,6 +101,7 @@ fn fire_gun_test(world: &mut World, e: Entity, b: &mut Bradley) {
     if now < b.next_fire_time {
         return;
     }
+    super::scientists::attacked_target(world, e);
     b.next_fire_time = now + 0.25;
     b.num_bursted += 1;
     if b.num_bursted >= 4 {

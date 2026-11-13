@@ -79,7 +79,7 @@ impl Bodies for Scientist {
             AiState::Cover => cover_enter(core, h),
             AiState::Dismounted => self.dismounted.error = !dismounted_enter(core, h, pos),
             AiState::KillSelf => h.kill(),
-            AiState::MountAPC => h.kill(),
+            AiState::MountAPC => h.mount_apc(core.memory.entity.get(7)),
             AiState::Mounted => h.stop(),
             AiState::MoveToVector3 | AiState::MoveTowards | AiState::Idle | AiState::CombatStationary => {}
             AiState::Roam => roam_enter(&mut self.roam, core, h, pos),

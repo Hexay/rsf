@@ -26,6 +26,7 @@ pub(crate) struct Live<'w> {
     pub data: &'w super::data::NpcData,
     /// `AIPoint.SetUsedBy` claims: point → (owner, until).
     pub used: &'w mut std::collections::HashMap<u64, (u64, f32)>,
+    pub zones: &'w mut Vec<rsf_npc::zone::Zone>,
 }
 
 pub(super) fn v(p: crate::math::Vec3) -> V3 {
@@ -114,12 +115,13 @@ impl Host for Live<'_> {
         let e = self.ent(id)?;
         let (health, health_fraction, is_dead) = self.health_of(e);
         let combat = self.w.get::<Player>(e).is_some() || self.w.get::<crate::combat::hurt::Combat>(e).is_some();
+        let s = self.w.get::<crate::combat::state::CombatState>(e);
+        let id = |x: Option<Entity>| x.and_then(|x| self.w.get::<Networkable>(x)).map(|n| n.id.0);
         combat.then(|| Combat {
             last_attacked_time: self.w.get::<LastAttacked>(e).map_or(f32::NEG_INFINITY, |a| a.0),
-            // TODO: lastAttacker / lastDealtDamage* are not tracked server-side yet.
-            last_attacker: None,
-            last_dealt_damage_time: f32::NEG_INFINITY,
-            last_dealt_damage_to: None,
+            last_attacker: id(s.and_then(|s| s.last_attacker)),
+            last_dealt_damage_time: s.and_then(|s| s.last_dealt_damage).unwrap_or(f32::NEG_INFINITY),
+            last_dealt_damage_to: id(s.and_then(|s| s.last_dealt_damage_to)),
             health,
             health_fraction,
             is_player: self.is_player_like(e),
@@ -193,9 +195,8 @@ impl FleeNav for Live<'_> {
     fn best_roam_position(&mut self, anchor: V3, fallback: V3, min: f32, max: f32, from_anchor: bool) -> V3 {
         self.roam_position(anchor, fallback, min, max, from_anchor)
     }
-    fn best_flee_position(&mut self, from: u64, fallback: V3, min: f32, max: f32) -> Option<V3> {
-        let threat = self.pos_of(from)?;
-        self.flee_position(threat, fallback, min, max)
+    fn best_flee_position(&mut self, from: u64, _fallback: V3, min: f32, max: f32) -> Option<V3> {
+        self.flee_position(from, min, max)
     }
     fn update_interval_elapsed(&mut self, interval: f32) -> bool {
         self.b.navigator.update_interval_elapsed(interval, self.now())
@@ -220,16 +221,19 @@ impl FleeNav for Live<'_> {
     }
     fn stop_attacking(&mut self) {}
     fn beancans_allowed(&mut self) -> bool {
-        // TODO: Halloween.scarecrows_throw_beancans + NextBeanCanAllowedTime with a throw port
-        false
+        self.now() >= self.w.get_resource::<super::throw::NextBeanCan>().map_or(0.0, |n| n.0)
     }
-    fn try_use_thrown_weapon(&mut self, _target: u64, _attack_rate: f32) -> bool {
-        false
+    fn try_use_thrown_weapon(&mut self, target: u64, attack_rate: f32) -> bool {
+        let mut t = self.b.thrower;
+        let ok = t.try_use(self, target, attack_rate);
+        self.b.thrower = t;
+        ok
     }
     fn aiming(&mut self) -> bool {
-        false
+        self.b.aiming
     }
     fn roam_around_home_point(&mut self) -> bool {
+        // TODO: ScarecrowNPC.RoamAroundHomePoint (NpcDump does not write it; false on scarecrow.prefab)
         false
     }
 }

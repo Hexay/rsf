@@ -13,18 +13,18 @@ use crate::deployable::quarry::LayerEnv;
 use crate::world::height::HeightMap;
 use crate::world::layers::TerrainLayers;
 
-const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
+pub(super) const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 const RES: &str = "_linkedDeposit._resources.*.";
 
 fn f32_val(f: f32) -> Value {
     Value::String(format!("0x{:08x}", f.to_bits()))
 }
 
-fn f32_of(v: &Value) -> Option<f32> {
+pub(super) fn f32_of(v: &Value) -> Option<f32> {
     u32::from_str_radix(v.as_str()?.strip_prefix("0x")?, 16).ok().map(f32::from_bits)
 }
 
-fn world() -> (TerrainLayers, HeightMap, HashMap<String, i32>) {
+pub(super) fn world() -> (TerrainLayers, HeightMap, HashMap<String, i32>) {
     let bytes = std::fs::read(format!("{ROOT}/out/m2-26139947/proceduralmap.1000.12345.289.map")).unwrap();
     let map = rsf_map::parse(&bytes).unwrap();
     let layers = TerrainLayers::from_map(&map).unwrap();

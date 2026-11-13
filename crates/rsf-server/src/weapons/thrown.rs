@@ -105,7 +105,7 @@ fn do_throw_impl(world: &mut World, player: Entity, w: Entity, f: &ThrownFields,
 
 /// `GameManager.CreateEntity(prefabToThrow, pos, rot)` with `creatorEntity` and the velocity;
 /// not yet spawned.
-fn create(world: &mut World, f: &ThrownFields, pos: PVec3, rot: PVec3, velocity: PVec3, creator: Entity) -> Option<Entity> {
+pub(crate) fn create(world: &mut World, f: &ThrownFields, pos: PVec3, rot: PVec3, velocity: PVec3, creator: Entity) -> Option<Entity> {
     let path = f.prefab_to_throw.as_deref()?;
     let prefab = world.resource::<Prefabs>().id_of(path)?;
     let e = spawn::create_prefab(world, prefab, pos.into(), rot.into(), crate::math::Vec3::new(1.0, 1.0, 1.0))?;
@@ -120,7 +120,7 @@ fn create(world: &mut World, f: &ThrownFields, pos: PVec3, rot: PVec3, velocity:
 /// port: ThrownWeapon.SpawnThrownEntity — a predicted throw (id ≠ 0) names its thrower and gets
 /// `Client_ThrowResult` before `Spawn` (ServerInit: the fuse, then the snapshot).
 #[crate::probe::hit]
-fn spawn_thrown(world: &mut World, e: Entity, player: Entity, throw_id: u32) {
+pub(crate) fn spawn_thrown(world: &mut World, e: Entity, player: Entity, throw_id: u32) {
     if throw_id != 0 {
         if let Some(mut x) = world.get_mut::<Explosive>(e) {
             x.predicted_thrower = Some(player);
@@ -210,7 +210,7 @@ fn stick_probe(world: &World, eye: PVec3, dir: PVec3) -> Option<(Entity, PVec3, 
 /// port: HeldEntity.UseItemAmount — the owner item loses `n`; spent, the weapon announces
 /// `Client_OnPreDestroyViaItemSpent` and goes with its item (`DestroyThis`). No ownership shares.
 #[crate::probe::hit]
-fn use_item_amount(world: &mut World, w: Entity, n: i32) {
+pub(crate) fn use_item_amount(world: &mut World, w: Entity, n: i32) {
     let (Some(player), Some(uid)) = (owner_player(world, w), world.get::<Held>(w).map(|h| h.item_uid)) else {
         return;
     };
