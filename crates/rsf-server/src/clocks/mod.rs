@@ -17,6 +17,7 @@ mod queues;
 pub mod save_clock;
 pub mod sentry;
 mod spoil;
+mod spoil_queue;
 pub use spoil::refrigerate_food;
 mod turret;
 pub use turret::send_aim_dir;
@@ -136,6 +137,9 @@ pub fn frame(world: &mut World) {
     let herd_pinned = world.get_resource_mut::<SpawnPins>().is_some_and(|mut p| p.clocks.herd_recorded());
     if !herd_pinned {
         crate::livestock::overgrazed::expire_loaded(world, now.loaded);
+    }
+    if !world.get_resource_mut::<SpawnPins>().is_some_and(|mut p| p.clocks.spoil_recorded()) {
+        spoil_queue::run(world);
     }
     let Some(mut c) = world.get_resource_mut::<SpawnPins>().filter(|p| p.clocks.recorded).map(|mut p| std::mem::take(&mut p.clocks))
     else {

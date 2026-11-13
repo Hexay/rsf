@@ -93,6 +93,8 @@ pub struct Biofuel {
     pub marked: bool,
     /// Sync vars queued (`QueueSyncVar`), bit = weaver id.
     pub synced: u8,
+    /// `ItemManager.Create`d fuel that merged into the stack: uids the host takes and drops.
+    pub merged: u32,
 }
 
 impl Default for Biofuel {
@@ -116,6 +118,7 @@ impl Default for Biofuel {
             dirty: false,
             marked: false,
             synced: 0,
+            merged: 0,
         }
     }
 }
