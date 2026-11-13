@@ -1,7 +1,7 @@
-# gatherfarm handover (2026-11-13, seventh pass: fix-gatherfarm5)
+# gatherfarm handover (2026-11-13, eighth pass: fix-gatherfarm6)
 
-Branch `fix-gatherfarm4` (worktree /srv/agents/work/rf-gatherfarm2, off fix-gatherfarm3 f59d379c +
-origin/master b48082af). Earlier passes: survey charges (fix-gatherfarm3), deployed quarries
+Branch `fix-gatherfarm6` (worktree /srv/agents/work/rf-gatherfarm2, off fix-gatherfarm5 d343a801 +
+origin/master 54485dfc). Earlier passes: survey charges (fix-gatherfarm3), deployed quarries
 (fix-gatherfarm2), splash/worm/grub/teas/BetterGenes/static quarries (fix-gatherfarm) — git log,
 GATHER.md, FARMING.md.
 
@@ -13,6 +13,7 @@ GATHER.md, FARMING.md.
 | Quarry repro tooling | `clear`, `beside`, `spawn … x z`, socket stand-off 9.5 m | `crates/rsf-client/src/bot/script_ent.rs`, REPRO.md § Scripts, `data/repro/quarry.txt`. |
 | Deployed ownership, eulerAngles | `BaseCombatEntity.OnDeployed` ItemOwnership share; `to_euler` MakePositive | `entity::held_owner::take_deployed_ownership`, `spawn::quat`; seen in the quarry repro's end state. |
 | AntiHackPadding | seat padding, then the per-type overrides (Open 5) | `entity::bounds::antihack_padding`; fix-gatherfarm5. |
+| Lockstep farm draws (Open 6) | keyed per vanilla method; RunUpdate/RainFactor on lockstep's InvokeHandler | FARMING.md; vanilla 0 → 371 of 371 farm draws on vanilla's state (out/det/gf6-farm-vanilla vs out/det/gf6/{base,new3}). |
 
 ## Diagnosis: the 0.09 s "clock offset" was not a clock offset
 
@@ -116,22 +117,50 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
    not vanish: the shifted draws gave them other names. Both entries are accepted with this
    evidence; the full set otherwise passes, about 35 entries better (ai8-hunt differ 16→9,
    ai9-bears 34→28). Left: Chandelier (length + 0.25) and a bot's Shield (3).
-6. **Farm draws under a lockstep census (not done).** `farming::with_farm` lends one stream,
-   SITE "GrowableEntity", for the whole batch (`rand::take`/`put`). Under `+rsf.detfill`,
-   `shared::seek` looks that key up on every call. No census key has that form (they are
-   `Type.Method`, e.g. `GrowableGenes.GenerateRandom`), so by reading the code each farm call
-   with a Shared stream adds one `Shared::unmatched` entry. This is not measured yet:
-   out/det/farming2-vanilla has no `det-rand.jsonl`. Next: rerun the farming scenario on vanilla
-   with `RSF_DET_RANDLOG=1` (`tools/determinism-run.sh`, `RSF_SCENARIO=data/scenarios/farming.txt`),
-   then run ours with `+rsf.detfill` and count `fill: no GrowableEntity` (debug target
-   `lockstep`). If they show up, rsf-farm's `Env` needs per-call draw keys (vanilla's
-   GrowableEntity/GrowableGenes methods) in place of the lent stream. The nested
-   `X+Y.RunJob` strings in rsf-farm/rsf-deploy are vector `fn` keys, not draw sites: do not
-   rename them.
+6. **Farm draws under lockstep: done** (fix-gatherfarm6). Before: under `+rsf.lockstep` the farm
+   drew from its own stream (only a pinned `SiteRng::Unity` was copied in), so none of vanilla's
+   371 farm census draws were made on vanilla's state, and every `with_farm` call was a
+   `fill: no GrowableEntity` miss. After: 371/371 (`UpdateHealthAndYield` 264,
+   `PickWeightedGeneType` 102, `TryAward` 5); 0 fill misses before census frame 2600; all 680
+   later misses (RunUpdate jitters of p1's hemps and p2's corn/hemp, p1's rain factor, 7
+   TryAwards) are entities vanilla destroyed at 2600/5600 (planter deaths, Open 8). World check:
+   blueberry/pumpkin genes, ages, states and wheat now equal vanilla's (pumpkin yieldFraction
+   2482 ulps). rsf-farm vectors pass. Repro: vanilla `OUT=out/det/gf6-farm-vanilla FRAMES=6400
+   RSF_DET_RANDLOG=1 RSF_DET_INVOKES=0-6400 RSF_SCENARIO=… tools/locked.sh vanilla sh
+   tools/determinism-run.sh` (SERVER_DIR=…/26139947-gf2, PORT=29470); ours `+rsf.lockstep 0.03125
+   +rsf.detfill/detids <that dir> +rsf.randlog … +rsf.scenario data/scenarios/farming.txt
+   +rsf.persist …` with `RUST_LOG=info,lockstep=debug`. Left: restored plants at lockstep start
+   keep ours' timers (their jitters unkeyed); `CreateStaticPlants`' `Range(0, count)` unkeyed.
+   The nested `X+Y.RunJob` strings in rsf-farm/rsf-deploy are vector `fn` keys, not draw sites.
+7. **decay-vehicles-s20's extra hurt (+68.812, ours #124): not fixed.** The host is not a car: it
+   is siege tower 35563 (`siegetower.entity`), respawned by the bot's console command in #124 at
+   (706.52, 4.47, -674.86) on top of player 34859; ours' `PlayerHurtFrontTrigger` ticks 0.38 s
+   later for 4 (DPS 4, tick rate 1; the siege triggers' `SourceEntity` is null in truth, so no
+   speed multiplier and no mounted/parent exemption) and draws the impact's `LookupEffect`.
+   Vanilla's Entities for the tower go out at the same time as ours (tap 69.11 vs ours 67.51,
+   the bardoors/camera spawns give the same 1.58 s base offset), same pose; vanilla sends no hurt
+   and the client then walks through the tower's spot (ours: AntiHack NoClip on the tower at
+   +0.98). Vanilla code has no toggle for siege triggers (BaseSiegeWeapon/SiegeTower never touch
+   them). Next: probe it (botfarm repro: `spawn siegetower.entity` on a standing bot, watch
+   OnTriggerEnter/OnTick of the tower's `TriggerHurtNotChild`) before changing `vehicle::hurt`.
+8. **Planters die in vanilla, not ours (likely cause, unverified; not ported).** In the farming scenario
+   vanilla destroys p1 and its hemps at frame 2600 (h3's `PickFruit`: hemp disappears after
+   harvest → `Die`) and p2 at ~5600 (c3's `RemoveDying`); ours keeps them. Vanilla's only
+   `GroundWatch.PhysicsChanged` caller is `StagedResourceEntity.UpdateStage` (GrowableEntity's
+   base, via `OnHealthChanged` → `UpdateNetworkStage`), which broadcasts
+   `OnPhysicsNeighbourChanged` to entities in the plant collider's bounds; the planter's
+   GroundWatch then fails. Unconfirmed: truth doesn't dump `StagedDestructionEntityInfo`, so
+   whether plants have stages (UpdateStage returns early without) is unchecked; probe
+   `GroundWatch.OnPhysicsNeighbourChanged` on the planter first. Ours never notifies GroundWatch
+   from a plant. Next: port that call
+   (`building::ground_watch::on_physics_neighbour_changed` for each entity in the bounds), check
+   why vanilla's planter check fails at the scenario spot.
 4. Unchanged: softcore `gather_rate` untested; sprinklers wait on the fluid IO network; dq1's
    same-frame invoke-vs-scenario tick.
 
 ## Merge notes
 
 - Truth: none. No pin changes (the `enter_games_by_user` key went with the revert).
+- fix-gatherfarm6: Open 1 not resumed (no per-entry evidence gathered). Lockstep-only change:
+  replays don't install `Shared`/`InvokeHandler`, so their farm draws are unchanged.
 - fixgate's PKGS does not test rsf-deploy; run `cargo test -p rsf-deploy` too.
