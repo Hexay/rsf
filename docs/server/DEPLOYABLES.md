@@ -122,9 +122,10 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   runs UpdateProcessingProgress (`loot/container_io.rs`). Calories/organic class come from
   items.json (`rsf_io::biofuel::food`). Vectors `data/vectors/io-biofuel` (scenario
   `data/scenarios/io-biofuel.txt`); world check 2026-11-13: both generators' sync vars, flags,
-  item amounts and fuel equal vanilla's det-end.sav. Open: the half-cooked waste item's
-  `cookTimeLeft` (1.125 vs 1.34375: the last ProcessFood's elapsed), item uids, given food's
-  spoil timer (`clocks/spoil.rs` follows vanilla's recorded jobs only).
+  item amounts and fuel equal vanilla's det-end.sav; re-run 2026-11-13 on a capture with
+  `RSF_DET_INVOKES` (`out/vectors/io-biofuel-w`: the ProcessFood jitter draws need det-invokes.txt
+  to be keyed) also equal in `cookTimeLeft`. Open: item uids, given food's spoil timer
+  (`clocks/spoil.rs` follows vanilla's recorded jobs only; see research/io-handover.md).
 - Powergrid: the restored `powergrid_manager` entity (`io/grid.rs`): fuse boxes (PowergridFuseBox
   `LootInventory`s; a rescan when the container count changes) and their heavy fuses in insertion
   order (the save's `fuseItemIds` first), ServerTick (stage = `rsf_io::powergrid` over truth
@@ -144,7 +145,7 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   `vector::powergrid`, probes `data/vector-probes/io-powergrid.toml`, scenario
   `data/scenarios/io-powergrid.txt` (the tap's `rsf.give` reaches a fuse box's private inventory).
   World check 2026-11-13 (`out/vectors/io-powergrid-w`, `io-powergrid2`): box, fuses' conditions,
-  burnt fuse drop, manager sync var/flags, access point, light and the m2 recycler equal vanilla's
+  burnt fuse drop, manager sync var/flags/`fuseItemIds`, access point, light and the m2 recycler equal vanilla's
   det-end.sav, but for the second fuse's item uid and the static access point's missing
   `decayEntity` (ours writes it only for construction deployables). Not checked live: catchers and
   rentable shops (the m2 world has none needing the grid).
