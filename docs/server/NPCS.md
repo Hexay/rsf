@@ -34,11 +34,13 @@ Off by default: replays keep puppeting NPCs. With the flag, every NPC whose pref
 gets a `NpcBrain` at its first frame, spawn-group NPCs the frame they spawn (`attach_spawned`,
 after the invokes) (`InitializeAI`: senses, home in memory slot 4, default state, then
 `InvokeRandomized(TickMovement, MovementTickStartDelay, 0.1, 0.01)`); a replay's pins for it are
-dropped. Per frame: think when `ShouldServerThink` on the Human queue's frames only
+dropped. Brains run on lockstep's clock (`determinism::start::time`; their weapons'
+cooldowns too: `attack::LockstepAttackClock`). Per frame, in ascending net id, every agent ticks
+first, then each brain: think when `ShouldServerThink` on the Human queue's frames only
 (`AI.spliceupdates`: odd frames from the det start; no 2 ms budget: under DetClock
 `AIThinkManager.DoProcessing`'s realtime is frozen within a frame, so every queued brain thinks —
 capture npcw2, `data/vector-probes/npc-think.toml`: `lastIndex` 0 after all 3202 calls), the
-trigger repeat, a due throw, the agent tick; the movement tick (invoke under lockstep, else every
+trigger repeat, a due throw; the movement tick (invoke under lockstep, else every
 0.1 s), for any alive NPC, sets `_desiredSpeed = Speed · fraction`, stops on arrival and writes
 `ServerPosition` on a NavMesh move, and `ServerRotation` from `SetAimDirection` (the facing
 override, else the move's velocity; `ModifyAIAim` sway, `aim.rs`) — a stopped NPC re-aims too.

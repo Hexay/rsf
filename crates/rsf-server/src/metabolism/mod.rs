@@ -11,6 +11,7 @@ pub mod medical;
 pub mod offline;
 pub mod pins;
 pub mod radiation;
+pub mod rain_grace;
 mod recovery;
 pub mod send;
 pub mod sun;

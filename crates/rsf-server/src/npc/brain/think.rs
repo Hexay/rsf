@@ -7,6 +7,14 @@ use super::{Kind, NpcAi, NpcBrain, with_host};
 
 pub const SERVER_THINK: &str = "NPCPlayer.ServerThink_Internal";
 
+/// `ServerMgr.Update`'s `AI.spliceupdates` (default on): the Human queue (`AIThinkManager`) runs
+/// every other frame, the odd ones from vanilla's start frame (npcw1's thinks: f103, f109, f113…).
+pub(super) fn human_queue_frame(world: &World) -> bool {
+    let f = world.resource::<crate::sim::SimTime>().frame;
+    let start = world.get_resource::<crate::determinism::start::StartFrame>().map_or(0, |s| s.frame);
+    f.saturating_sub(start) % 2 == 1
+}
+
 /// port: NPCPlayer.IsLoadBalanced (HumanNPC and BasePet override it to true)
 #[crate::probe::hit]
 pub fn load_balanced(world: &World, prefab: u32) -> bool {

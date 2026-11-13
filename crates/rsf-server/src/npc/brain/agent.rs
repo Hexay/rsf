@@ -13,6 +13,13 @@ use crate::entity::regroup::grid_group;
 use crate::entity::{Transform, colliders};
 use crate::math::Vec3;
 
+/// `ServerRotation = Quaternion.LookRotation(aim, up)` as Euler degrees.
+pub(super) fn aim_euler(d: V3) -> Vec3 {
+    let yaw = d[0].atan2(d[2]).to_degrees();
+    let pitch = -d[1].clamp(-1.0, 1.0).asin().to_degrees();
+    Vec3::new(pitch, yaw, 0.0)
+}
+
 impl Live<'_> {
     /// `RustNavMeshAgent.TickEnabledComponents`' step for this agent.
     pub fn agent_frame(&mut self) {
@@ -61,11 +68,7 @@ impl Live<'_> {
         let e = self.e;
         let Some(mut tf) = w.get_mut::<Transform>(e) else { return };
         let pos = Vec3::new(p[0], p[1], p[2]);
-        let rot = aim.map_or(tf.rotation, |d| {
-            let yaw = d[0].atan2(d[2]).to_degrees();
-            let pitch = -d[1].clamp(-1.0, 1.0).asin().to_degrees();
-            Vec3::new(pitch, yaw, 0.0)
-        });
+        let rot = aim.map_or(tf.rotation, aim_euler);
         if tf.position == pos && tf.rotation == rot {
             return;
         }

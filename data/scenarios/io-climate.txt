@@ -1,0 +1,52 @@
+# Climate's weather state as the water catchers read it (Climate.GetFog/GetRain/GetSnow over
+# Climate.Update's preset fade): docs/server/DEPLOYABLES.md § IO graph. Small map (out/m2-26139947,
+# whose save is 0.44 game hours into the rain grace period), the io-splash spot (temperate).
+# FRAMES=1400. Steps: grace on (Clear only), off, each chance forced to 1 across several hours
+# (other 18 h slots and fade blends), overrides on and off, grace back on.
+1 env.time 12
+32 rsf.spawn wc1 "assets/prefabs/deployable/water catcher/water_catcher_small.prefab" -6 -30
+32 rsf.spawn wc2 "assets/prefabs/deployable/water catcher/water_catcher_large.prefab" 2 -30
+64 rsf.call wc1 CollectWater
+80 weather.rain_grace_active false
+96 rsf.call wc1 CollectWater
+112 weather.rain_chance 1
+128 rsf.call wc1 CollectWater
+128 rsf.call wc2 CollectWater
+144 env.time 3
+160 rsf.call wc1 CollectWater
+176 env.time 7.5
+192 rsf.call wc1 CollectWater
+208 env.time 20
+224 rsf.call wc2 CollectWater
+240 weather.rain_chance 0
+256 weather.storm_chance 1
+272 rsf.call wc1 CollectWater
+288 weather.storm_chance 0
+288 weather.fog_chance 1
+288 env.time 1
+304 rsf.call wc1 CollectWater
+320 weather.fog 0.6
+336 rsf.call wc1 CollectWater
+352 weather.fog -1
+368 weather.rain 0.3
+384 rsf.call wc2 CollectWater
+400 weather.rain -1
+416 weather.fog_chance 0.03
+416 weather.rain_chance 0.08
+416 weather.storm_chance 0.02
+416 env.time 16
+432 rsf.call wc1 CollectWater
+448 env.time 10
+464 rsf.call wc2 CollectWater
+480 env.time 22.75
+496 rsf.call wc1 CollectWater
+512 weather.overcast_chance 1
+512 weather.clear_chance 0
+528 rsf.call wc1 CollectWater
+544 env.time 5
+560 rsf.call wc2 CollectWater
+576 weather.rain_grace_active true
+592 rsf.call wc1 CollectWater
+1390 rsf.call wc1 SendNetworkUpdate
+1390 rsf.call wc2 SendNetworkUpdate
+1400 rsf.end

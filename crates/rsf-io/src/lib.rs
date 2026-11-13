@@ -8,6 +8,7 @@
 pub mod base;
 pub mod battery;
 pub mod catcher;
+pub mod climate;
 pub mod conn;
 pub mod detector;
 pub mod dividers;

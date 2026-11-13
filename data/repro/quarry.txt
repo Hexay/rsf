@@ -19,7 +19,12 @@ wait 300
 socket 1052926200 mining_quarry survey_crater survey_crater/sockets/snapto
 wait 1000
 give 1568388703 2
+# fuel storage 3 m and switch 9.5 m up the quarry (truth children.json): walking runs into it
+beside FuelStorage
+wait 500
 fill FuelStorage 1568388703
+beside EngineSwitch
+wait 500
 rpc EngineSwitch EngineSwitch.StartEngine 1249530220
 wait 12000
 rpc EngineSwitch EngineSwitch.StopEngine 1739656243
