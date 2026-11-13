@@ -41,10 +41,11 @@ pub fn fixed_update(world: &mut World) {
     }
 }
 
-/// port: BradleyAPC.FixedUpdate — the pinned pose PhysX left, the AI, the move decisions,
-/// weapons, healing; then the step's physics (pinned).
+/// port: BradleyAPC.FixedUpdate — the scientists' deployed/mounting checks, the AI, the move
+/// decisions, weapons, healing; then the step's physics (pinned).
 #[crate::probe::hit]
 fn step(world: &mut World, e: Entity, b: &mut Bradley, pinned: bool) {
+    super::scientists::fixed_update(world, e, b);
     do_simple_ai(world, e, b);
     do_physics_move(b);
     super::guns::do_weapons(world, e, b);
@@ -67,7 +68,9 @@ fn do_simple_ai(world: &mut World, e: Entity, b: &mut Bradley) {
     let night = crate::metabolism::sun::is_night(world);
     flags::set(world, e, flags::RESERVED5, night);
     set_target(world, b);
-    if b.targets.is_empty() {
+    if world.get::<super::scientists::Crew>(e).is_some_and(|c| c.mounting || c.deployed) {
+        movement::clear_path(b);
+    } else if b.targets.is_empty() {
         movement::update_movement_patrol(world, b);
     } else {
         movement::update_movement_hunt(world, b);

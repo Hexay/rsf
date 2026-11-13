@@ -26,6 +26,14 @@ fields, transform chains of the turret parts and muzzles, bounds, body, gibs, sh
   (the cannon shell through `weapons::launcher::launch`).
 - `death.rs`: `Hurt`, `OnAttacked`, `OnHealthChanged` flags, `DoHealing`, `BuildingCheck`, and
   `OnDied` (gibs via `heli::wreck::create_gibs_from`, fireballs, locked crates).
+- `scientists.rs`: `TrySpawnScientists` (from `OnAttacked`; spawn groups by health fraction plus
+  remounted prefabs), `CanDeployScientists` (ground ray from each hull spawn point, navmesh
+  sample), `UpdateDeployed`/`UpdateMountScientists` before `DoSimpleAI` (which clears the path
+  while deployed or mounting), `OnScientistMounted`, `KillSpawnedScientists` (design 1).
+  Data = bradley.json `scientists` (spawn groups, hull-local spawn points, the AIRoot zone).
+- `deploy.rs`: the `DeployScientists` and `RecallSpawnedScientists` coroutines (`mid_frame` =
+  `WaitForSeconds`, `end_of_frame` = `WaitForEndOfFrame`), `SpawnScientist`, `InitScientist`.
+  Smoke = `events::smoke_grenade`. The NPC brain half is `npc::brain::events_api`.
 - `pins.rs`: see § Pins.
 - `dump.rs`: the `rsf.dumpev` tokens. The tap side is `ScenarioBradley.cs`.
 
@@ -48,6 +56,7 @@ Without probe records, the hull keeps the last pinned pose.
 | `bradley_matches_vanilla` | data/scenarios/bradley.txt | out/events11/bradley1 | 2065/2065 over 295 dumps |
 | `bradley_guns_matches_vanilla` | data/scenarios/bradley-guns.txt | out/events11/guns2 | 429/429 over 195 dumps |
 | `bradley_road_matches_vanilla` | data/scenarios/bradley-road.txt | out/events12/road1 | 875/880 over 220 dumps |
+| `bradley_crew_matches_vanilla` | data/scenarios/bradley-crew.txt | out/events12/crew1 | live brains; see below |
 
 - **bradley.txt**: patrol, then a kill by `rsf.hit … Explosion` with gibs, fireballs and crates.
 - **bradley-guns.txt**: the target list, coax, cannon shells, and the top turret on a second
@@ -55,6 +64,12 @@ Without probe records, the hull keeps the last pinned pose.
 - **bradley-road.txt**: `eventschedule.triggerevent event_roadbradley` (two Bradleys) plus two
   spawned head-on, so `AvoidObstacles` fires. The 5 diffs are dumps 74–77 (t≈21): ours' trace
   from #2 misses #4's hull for two steps where vanilla's hits (convex sweep or pose, unresolved).
+- **bradley-crew.txt** (live NPC brains, navmesh, staged bradley.json via `RSF_BRADLEY_JSON`): the
+  `crew=` token (mounting, deployed, deploying, active, remount list, spawned groups; only once any
+  is set, so older captures stay comparable). The first deploy (smoke, two scientists, spawn
+  timing) matches. Vanilla's scientists kill p1 before the second hit (no initiator, no second
+  deploy); ours do not, so ours deploys group 2 and diverges from there: NPC combat parity
+  (docs/server/NPCS.md), not the APC. Vanilla also has one more coax shot right after the first hit.
 - Capture lines are in the scenario files. Guns needs `RSF_DET_INVOKES`: vanilla runs
   `UpdateTargetVisibilities` before `UpdateTargetList` in the list (swap-removes), and that sets
   the new target's `lastSeenPosition`.
@@ -74,8 +89,10 @@ Without probe records, the hull keeps the last pinned pose.
 
 ## Gaps
 
-- Scientist deployment (`TrySpawnScientists`, mount/deploy states). The scenarios attack from
-  beyond 50 m.
+- Scientists: the AIRoot `VirtualInfoZone` (posed on the hull) and the spawn-time overrides
+  (`MovementTickStartDelay = 0`) wait for the NPC side's `npc::brain::overrides` (fix-npc4).
+  Without a navmesh `CanDeployScientists`' sample passes. Spawn points are posed as
+  `pos + rot·local` (managed math, not `Transform.TransformPoint`).
 - The scheduled `RoadBradleys` run is wipe-offset gated: `EventScheduleWipeOffset` needs
   `WipeTimer.serverinstance`, which no test map places, so ours skips it (`events/schedule.rs`);
   `eventschedule.triggerevent` runs it. `BradleySpawner` (launch site) is not on any test map.
