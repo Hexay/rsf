@@ -431,8 +431,17 @@ dumps add `y=`), `task kayak:world` **637/637** (2026-11-13). Gotcha: by the sou
 drift: ours kills the rider), so the scenario sits in open water.
 HotAirBalloon (`rsf-vehicle` `balloon.rs`, server `engine/boat.rs`): `EngineSwitch` (IsVisible 3;
 `On` = the bit, `ScheduleOff` 60 s later as a late invoke, cancelled when switched off;
-`OnlyOwnerAccessible` not ported), unit-tested only (the tap cannot send the RPC). Not ported:
-`UpdateIsGrounded` (overlap + global broadcast), equipment, `PostServerLoad`.
+`OnlyOwnerAccessible` not ported), unit-tested only (the tap cannot send the RPC).
+`UpdateIsGrounded` (`balloon_ground.rs`; 3 ± 0.2 s, a fresh balloon's invoke, a loaded one's
+from the start table): an overlap sphere (1.25, mask 1218511105) at `BalloonNodes.groundSample`,
+then `CheckGlobal` (also on every flag change): global broadcast while `On`, `Reserved1`,
+`Reserved2` or airborne (`regroup::enable_global_broadcast`). A loaded balloon starts grounded in
+its cell until its first test (at load, the colliders it rests on aren't in yet; a global start
+would send far viewers an `EntityDestroy` vanilla never sent). Gotcha: a window replay off
+lockstep (`determinism::start::off_fixed_grid`) skips all of it: its frames hit the 1/16 s grid
+only by chance, so `FixedUpdate`'s fuel-off never ends an `On`'s global broadcast and a later kill
+sends far viewers a destroy (siege-wire-s2). Not world-checked. Not ported:
+equipment (`HotAirBalloonEquipment`/armor, `RPC_ReqEquipItem`), `PostServerLoad`.
 Gaps: Bike bunnyhop, `ToggleAutoHover`. Waterlogging uses truth components.json's
 `Waterlogged` point (tools/truth `VehicleDump`), else the vehicle's origin. Installed in the shared
 out/truth/26139947 on 2026-11-12 (regress 156/156 on it first); again with `TorpedoFiringPoint`
@@ -452,17 +461,69 @@ and `EngineThrust` each a float sum), `EngineOn` (thrust, or the rudder past 0.0
 `BoatDecay` (→ `WaterVehicleDecay(60, timeSinceLastUsed, decayminutes ×2, decaystartdelayminutes)`),
 `Sail.Lower`/`Raise` (Busy + Lowering/Raising, `timeUntilLoweredRaised`, the `OnFully…` invoke;
 the thrust ramps over it), `SmallEngine.TurnOn`/`TurnOff`/`TryUseFuel` (quirk: a dry tank sets
-`Reserved4`, then turns it off; the burn runs either way). `CalculateAdjustedMaxVelocity` is ported
-but skips: its `GetCoarseDistancesToShoreIndirect` needs `TerrainTexturing`'s shore map, which truth
-lacks (also `HandleBeachedPushing`, `CheckDriftToShore`). The tap builds the boat:
+`Reserved4`, then turns it off; the burn runs either way). `CalculateAdjustedMaxVelocity` passes
+2/2 over truth's shore map (§ Shore drift; both vectors sit within 20 m of shore, so the shore
+term clamps to 0.3: a weak check of the bilinear). `HandleBeachedPushing` is not ported. The tap builds the boat:
 `rsf.bbsat <tag> <station> <prefab> <u> <v> <w> [yaw]` (a piece at build-area-local coordinates; a
 block gets its own building), `rsf.call <station> FinishBuilding`, `rsf.tag pb PlayerBoat`;
 `rsf.dumpboat` logs the boat's and its pieces' state. Not ported, server side: boat building
 (`BoatBuildingStation`, blocks, `Init`: health/mass/buoyancy, parenting, deploy-and-edit), the
 forces, anchors, cannons, wrecks. Lockstep start table: a loaded PlayerBoat's
 `CheckForPlayersAboard` (2 s ± 0.2) and `BoatDecay` (60 ± 6), every loaded BaseBoat's
-`CheckDriftToShore` (120 ± 12): cadence only (their reschedule draws); the drift itself is not
-ported (shore map, `HasConnections`).
+`CheckDriftToShore` (120 ± 12; the drift runs, § Shore drift).
+
+## Shore drift (`shore_drift.rs`; `rsf-vehicle` `shore.rs`)
+
+Truth `shore.<size>.<seed>.bin` (tools/truth `ShoreDump.cs`, per world: docs/truth/TRUTH-EXTRACTOR.md)
+holds `TerrainTexturing`'s mainland/deep-sea `ShoreData`; `rsf_vehicle::shore` ports
+`GetCoarseDistanceToShore`/`GetCoarseVectorToShore` (bilinear, the far edge's +1 tap dropped) and
+`GetMap` (`DeepSeaBounds.Contains`). The server loads the map of its world at boot (`ShoreMap`;
+none: boats never drift). `BaseBoat.CheckDriftToShore`: a fresh boat's `ServerInit` invoke (7200,
+120 ± 12; a loaded one's is lockstep's start table, timer from the saved `shoreDriftTimerValue`);
+the gates in vanilla's order (timer, `On`, mounted, parented, dead, `WaterFactor` < 0.1 over the
+ocean at rest, `HasConnections` = a subscriber on the small-range group), then the coarse vector, the
+`TraceAll` sphere sweep (radius `bounds.MaxExtent() + 2`, ours' physics, the boat's own colliders
+and children skipped) and the move (colliders, group update, `SendNetworkUpdate_Position`).
+Not ported: `DriftDelayed` and the kinematic check (PlayerBoat, Tugboat), Tugboat's players in its
+`TriggerParent`, waves and water volumes in `WaterFactor`, the body's sleep.
+
+## MLRS (`mlrs/`)
+
+`MLRS` is a `BaseMountable` ridden on itself (no child seat). Prefab data comes from truth
+entities.json (`truth::mlrs_fields`) and components.json `MLRSNodes` (`hRotator`, `vRotator`,
+`firingPoint`: locals as `<field>.local`).
+- **Ported:**
+  - `PlayerServerInput` (±1 up/down and left/right).
+  - `VehicleFixedUpdate` on the 1/16 s grid, newest first; not in a window replay off lockstep
+    (`off_fixed_grid`: chance grid hits sent realign updates vanilla never sent). While broken it only syncs the
+    `Reserved8` module flag, until 20 min pass and `SetRepaired`. Otherwise:
+    - the storage state;
+    - the target walked by the input, 75 m/s, while usable and mounted;
+    - realignment while not firing. The first load snaps; later steps run `MoveTowardsAngle`.
+      `Ballistics.GetAimToTarget`, then `TryGetPhysicsProjectileHitPos` over ours' physics.
+  - `SetUserTargetHitPos`: clamped to the map, on the water or terrain surface, and pushed out of
+    safe zones (truth `safezones.<size>.<seed>.json`, `world::safe_zones`).
+    Gotcha: vanilla zeroes the true target's y once any safe zone exists.
+  - `Fire` (`Reserved6`; `FireNextRocket` every 0.5 s). Each rocket is fired with
+    `insideUnitCircle × radius mod` through `torpedo::try_fire_projectile_ent`, its gravity set
+    to the aim's.
+  - `EndFiring`: the aiming module loses 1 condition and, broken with max ≤ 5, is removed at the
+    heartbeat; then `Broken`.
+  - `AdminFixUp`.
+  - `Save`/`Load` (`mlrs/save.rs`). A save's MLRSs init after the combat data (rocket
+    projectile) is installed: `mlrs::init_restored` from `runtime::install_world_data`.
+  - `OnChildAdded`: the storages' ids, linked every frame until spawned (`link_storages`), so a
+    fresh MLRS saves them though no fixed step ran. `lastSent*` is taken when ours marks the entity dirty.
+    Gotcha: every load restores the launcher settled on its target (as in a window's live save).
+    A boot's `Load` re-aims at `TrueHitPos` instead; doing that in a replay makes the first step
+    realign and send an update vanilla never sent.
+- **Not ported:** `RPC_SetTargetHitPos` and the other client RPCs, the rocket owner's
+  kill credit, and the module item's `repairable` test.
+- **World check:** data/scenarios/mlrs.txt (`task mlrs:world`; dumps add
+  `m=User:True:hRot:vRot:gravity:ammo:realigning:next:radiusMod`). 2026-11-13:
+  - 120/903 lines identical. Every diff is in `TrueHitPos` (≤ 16 ulps in x/z; up to 763 in y on
+    seabed hits) or `HRotation` (≤ 5 ulps): terrain raycasts and the native transform's floats.
+  - Flags, ammo, firing, gravity, the target and the rockets match on every line.
 
 ## Terrain (`rsf-vehicle` `terrain.rs`; server `engine/ground.rs`)
 

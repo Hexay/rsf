@@ -18,7 +18,7 @@ namespace Rsf.Truth
 
         public void OnLoaded(OnHarmonyModLoadedArgs args)
         {
-            if (Environment.GetEnvironmentVariable("RSF_TRUTH") != "1" && !PhysicsOracle.Armed && !MortarOracle.Armed && !DropOracle.Armed && !SceneDump.Armed) return;
+            if (Environment.GetEnvironmentVariable("RSF_TRUTH") != "1" && !PhysicsOracle.Armed && !MortarOracle.Armed && !DropOracle.Armed && !SceneDump.Armed && !PxPruner.Armed) return;
             try
             {
                 _harmony = new Harmony(HarmonyId);
@@ -57,6 +57,12 @@ namespace Rsf.Truth
             {
                 try { Dump(); }
                 catch (Exception ex) { Debug.LogError("[rsf-truth] dump failed: " + ex); }
+            }
+            // before the oracles: they write the .done a script stops vanilla on
+            if (PxPruner.Armed)
+            {
+                try { PxPruner.Run(); }
+                catch (Exception ex) { Debug.LogError("[rsf-truth] pruner dump failed: " + ex); }
             }
             if (PhysicsOracle.Armed)
             {
@@ -101,12 +107,15 @@ namespace Rsf.Truth
             o.Run("lootfill", WorldDataDump.LootFills);
             o.Run("spawns", WorldDataDump.Spawns);
             o.Run("terrain", WorldDataDump.Terrain);
+            o.Run("shore", ShoreDump.Shore);
+            o.Run("safezones", SafeZoneDump.SafeZones);
             o.Run("missions", MissionDump.Missions);
             o.Run("unitymath", MathOracle.Dump);
             o.Run("unitymath_icalls", MathIcalls.Dump);
             o.Run("radiation", RadiationDump.Radiation);
             o.Run("powergrid", PowergridDump.Powergrid);
             o.Run("powergridstages", PowergridDump.Stages);
+            o.Run("powerlinespawns", PowergridDump.PowerlineSpawns);
             o.Run("monuments", MonumentDump.Monuments);
             o.Run("spawngroups", SpawnGroupDump.SpawnGroups);
             o.Run("vending", VendingDump.Vending);

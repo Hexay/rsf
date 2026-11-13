@@ -23,11 +23,11 @@ console = false
 "window.sav" = "b99c6f6fe2401e8495cd8cc08a44518dd5a7f208e300e6721804dbe9082be471"
 
 [expect]
-max_differ = 59
+max_differ = 55
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 182
+max_state_diffs = 174
 absent = [
     "rpc broadcastsignalfromclient missing rpc client_remotecancelledgesture @ legacybow.entity: -",
     "rpc itemcmd extra destroy legacybow.entity @ -: -",
@@ -55,6 +55,10 @@ absent = [
     "rpc pumpwater missing rpc signalfromserver @ watergun.entity: -",
     "rpc sendfilling missing update @ watergun.entity: -",
     "rpc stopfiring missing update @ watergun.entity: -",
+    "rpc clentitythrow missing update @ skinningknife.entity: AntiHack ProjectileHack: Not throwable (skinningknife.entity)",
+    "rpc playerattack missing effect generic1 @ player_corpse: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc reload missing effect generic1 @ legacybow.entity: AntiHack ReloadHack: Fractional reload not allowed (pistol_revolver.entity)",
+    "rpc serverfractionalreloadinsert missing effect generic1 @ pistol_revolver.entity: AntiHack ReloadHack: Fractional reload not allowed (pistol_revolver.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
@@ -73,16 +77,13 @@ causes = [
     "rpc bowreload extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc bowreload missing rpc clientongamestarted @ compound_bow.entity: -",
     "rpc broadcastsignalfromclient extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc clentitythrow missing update @ skinningknife.entity: AntiHack ProjectileHack: Not throwable (skinningknife.entity)",
     "rpc dodemolish extra rpc forcepositiontoparentoffset @ modular_car_camper_storage: RPC # rejected: MaxDistance(#)",
     "rpc doimmediatedemolish missing console gametip.showtoast_translated @ industrialcrafter.deployed: -",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc itemcmd extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing rpc signalfromserverex @ -: -",
     "rpc moveitem missing destroy pooltable.mountable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc playerattack missing effect generic1 @ player_corpse: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc playerattack missing update @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc reload missing effect generic1 @ legacybow.entity: AntiHack ReloadHack: Fractional reload not allowed (pistol_revolver.entity)",
     "rpc rpc_equip extra rpc forcepositiontoparentoffset @ locker.campermodule: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_freecratetimer missing effect electric-spotlight-reorient @ crate_underwater_advanced: DoDemolish rejected: CanDemolish",
     "rpc rpc_openlocker extra rpc forcepositiontoparentoffset @ 2module_camper: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -97,7 +98,6 @@ causes = [
     "rpc rpc_wantsmount extra rpc forcepositiontoparentoffset @ 2module_camper: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.tripod.deployed: RPC # rejected: MaxDistance(#)",
     "rpc serverfractionalreloadinsert extra rpc forcepositiontoparentoffset @ bow_hunting.entity: AntiHack ReloadHack: Fractional reload not allowed (bow_hunting.entity)",
-    "rpc serverfractionalreloadinsert missing effect generic1 @ pistol_revolver.entity: AntiHack ReloadHack: Fractional reload not allowed (pistol_revolver.entity)",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
     "rpc setstrobe missing update @ strobelight: StrobeLight.SetStrobe: IsVisible(#.#)",
     "rpc sv_requestfile extra rpc forcepositiontoparentoffset @ 2module_camper: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

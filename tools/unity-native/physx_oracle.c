@@ -24,6 +24,79 @@ typedef struct { float q[4], p[3]; } Pose;
 typedef struct { unsigned char head[0x14]; unsigned short flags, pad; float pos[3], nrm[3], dist, pad2[3]; } SweepHit;
 typedef int (*sweep_box_t)(const Geom*, const Pose*, const Geom*, const Pose*, const Capsule*, const float*, float, SweepHit*, const unsigned short*, float);
 
+// --- Sq::BVHPruner (research/physx-pruner.md): a fake pruner over a PxPruner dump's nodes ---
+// "ts minx miny minz maxx maxy maxz dx dy dz dist seed"  BVHPruner::sweep (0x1f91e00), the box = ShapeData bounds
+// "tr ox oy oz dx dy dz dist seed"                       BVHPruner::raycast (0x1f92450)
+// Answer: the leaf nodes in visit order, then the final distance. The callback (pruner_hit, mirrored by
+// `rsf-physics pruner-check`) shrinks the distance on a third of the leaves.
+typedef struct { float box[6]; int c1, c2, parent; unsigned short height, flags; } TreeNode;
+typedef struct Cb { void** vt; int n; int seed; int visits[1 << 16]; } Cb;
+typedef int (*tree_sweep_t)(void*, const void*, const float*, float*, Cb*);
+typedef int (*tree_ray_t)(void*, const float*, const float*, float*, Cb*);
+static unsigned char pruner[0x100] __attribute__((aligned(16)));
+static unsigned char shape_data[0x100] __attribute__((aligned(16)));
+
+static uint64_t mix(uint64_t x) {
+    x += 0x9e3779b97f4a7c15ull; x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ull;
+    x = (x ^ (x >> 27)) * 0x94d049bb133111ebull; return x ^ (x >> 31);
+}
+static char pruner_hit(Cb* cb, float* dist, const size_t* payload) {
+    int node = (int)payload[0];
+    if (cb->n < (1 << 16)) cb->visits[cb->n++] = node;
+    uint64_t h = mix(((uint64_t)cb->seed << 32) | (uint32_t)node);
+    if (h % 3 == 0) *dist = *dist * ((float)((h >> 8) % 1000) / 1000.0f);
+    return 1;
+}
+static void* cb_vt[1] = {(void*)pruner_hit};
+
+static int load_tree(const char* path) {
+    FILE* t = fopen(path, "r");
+    if (!t) return 0;
+    static char line[1 << 12];
+    int root = -1, max = 0;
+    TreeNode* nodes = calloc(1 << 20, sizeof(TreeNode));
+    while (fgets(line, sizeof line, t)) {
+        if (!strncmp(line, "pruner root ", 12)) root = atoi(line + 12);
+        if (strncmp(line, "n ", 2)) continue;
+        char* p = line + 2;
+        int i = strtol(p, &p, 10);
+        TreeNode* n = &nodes[i];
+        n->c1 = strtol(p, &p, 10); n->c2 = strtol(p, &p, 10); n->parent = strtol(p, &p, 10);
+        n->height = strtol(p, &p, 10); n->flags = strtoul(p, &p, 16);
+        for (int k = 0; k < 6; k++) { uint32_t u = strtoul(p, &p, 16); memcpy(&n->box[k], &u, 4); }
+        if (n->flags & 4) n->c1 = i;  // leaf handle = its node index
+        if (i >= max) max = i + 1;
+    }
+    size_t* payloads = calloc(max, 16);
+    uint32_t* to_index = calloc(max, 4);
+    for (int i = 0; i < max; i++) { payloads[2 * i] = i; to_index[i] = i; }
+    void* np = nodes; void* pp = payloads; void* tp = to_index;
+    memcpy(pruner + 0x18, &pp, 8); memcpy(pruner + 0x20, &tp, 8); memcpy(pruner + 0x38, &np, 8);
+    memcpy(pruner + 0x40, &root, 4); memcpy(pruner + 0x44, &max, 4);
+    pruner[0xe8] = 1;
+    return root >= 0;
+}
+
+static float f(const char* s);
+static uint32_t b(float x);
+
+static void tree_line(char** tok, int n, char* base) {
+    static Cb cb;
+    float v[12]; for (int i = 1; i < n && i < 11; i++) v[i - 1] = f(tok[i]);
+    cb.vt = cb_vt; cb.n = 0;
+    float dist;
+    if (!strcmp(tok[0], "ts") && n >= 12) {
+        memcpy(shape_data + 0x48, v, 24);
+        dist = v[9]; cb.seed = atoi(tok[11]);
+        ((tree_sweep_t)(base + 0x1f91e00))(pruner, shape_data, v + 6, &dist, &cb);
+    } else if (!strcmp(tok[0], "tr") && n >= 9) {
+        dist = v[6]; cb.seed = atoi(tok[8]);
+        ((tree_ray_t)(base + 0x1f92450))(pruner, v, v + 3, &dist, &cb);
+    } else { printf("? bad line\n"); return; }
+    for (int i = 0; i < cb.n; i++) printf("%d ", cb.visits[i]);
+    printf("| %08x\n", b(dist));
+}
+
 static float f(const char* s) { uint32_t u = strtoul(s, 0, 16); float x; memcpy(&x, &u, 4); return x; }
 static uint32_t b(float x) { uint32_t u; memcpy(&u, &x, 4); return u; }
 
@@ -70,14 +143,18 @@ int main(int argc, char** argv) {
     sweep_box_t sweep_box = (sweep_box_t)(base + 0x203a660);
     // registered at runtime (PxRegisterHeightFields, 0x203d2e0) from the GOT slot 0x222e610
     sweep_box_t sweep_hf = (sweep_box_t)(base + 0x209df60);
-    int have_hf = argc > 3 && load_hf(argv[2], argv[3]);
-    if (argc > 3 && !have_hf) { fprintf(stderr, "cannot load %s / %s\n", argv[2], argv[3]); return 1; }
+    int have_tree = argc > 3 && !strcmp(argv[2], "--tree");
+    if (have_tree && !load_tree(argv[3])) { fprintf(stderr, "cannot load %s\n", argv[3]); return 1; }
+    int have_hf = !have_tree && argc > 3 && load_hf(argv[2], argv[3]);
+    if (!have_tree && argc > 3 && !have_hf) { fprintf(stderr, "cannot load %s / %s\n", argv[2], argv[3]); return 1; }
     char line[4096];
     while (fgets(line, sizeof line, stdin)) {
         char* tok[64]; int n = 0;
         for (char* t = strtok(line, " \t\n"); t && n < 64; t = strtok(0, " \t\n")) tok[n++] = t;
         if (n == 0) continue;
-        if (!strcmp(tok[0], "cc") && n >= 20) {
+        if (have_tree && tok[0][0] == 't') {
+            tree_line(tok, n, base);
+        } else if (!strcmp(tok[0], "cc") && n >= 20) {
             Capsule c0, c1; float dir[3], dist = 0, ip[3] = {0}, nrm[3] = {0}; unsigned short of = 0;
             for (int i = 0; i < 3; i++) { c0.p0[i] = f(tok[1 + i]); c0.p1[i] = f(tok[4 + i]); }
             c0.r = f(tok[7]);

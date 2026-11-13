@@ -1,0 +1,170 @@
+//! The grid's `IPowergridEntity`s and PowergridStageChangeWorkQueue: generators and water
+//! catchers needing a stage, access points (rsf-io nodes), recyclers and rentable shops, each
+//! told the manager's stage (docs/server/DEPLOYABLES.md § Powergrid).
+
+use bevy_ecs::prelude::*;
+use rsf_io::kind::Kind;
+
+use super::grid::Grid;
+use super::{IoState, with_io};
+use crate::base::flags::{RESERVED9, RESERVED11, RESERVED12};
+use crate::deployable::ctx;
+use crate::entity::{Networkable, Transform, sync_vars};
+
+const POWER_PLANT: &str = "assets/bundled/prefabs/autospawn/monument/large/powerplant_1.prefab";
+
+#[derive(Clone, Copy)]
+enum Target {
+    Node(u64),
+    Recycler(Entity),
+    Shop(Entity),
+}
+
+/// `IPowergridEntity.Server_ShouldConnectToPowergrid` among the ported IO kinds.
+fn is_grid_node(io: &rsf_io::graph::Io, id: u64) -> bool {
+    match &io.n(id).kind {
+        Kind::Generator(g) => g.required_powergrid_stage > 0,
+        Kind::PowergridAccess { .. } => true,
+        Kind::Liquid(_) => rsf_io::catcher::connects_to_powergrid(io, id),
+        _ => false,
+    }
+}
+
+fn target(world: &World, e: Entity) -> Option<Target> {
+    let id = world.get::<Networkable>(e)?.id.0;
+    if let Some(s) = world.get_resource::<IoState>()
+        && s.io.nodes.contains_key(&id)
+    {
+        return is_grid_node(&s.io, id).then_some(Target::Node(id));
+    }
+    if ctx::is(world, e, "Recycler") {
+        Some(Target::Recycler(e))
+    } else if ctx::is(world, e, "RentableShopVendingMachine") {
+        Some(Target::Shop(e))
+    } else {
+        None
+    }
+}
+
+/// port: PowergridStageChangeWorkQueue.RunList — every grid entity by distance to the power
+/// plant (`FindSortedInsertIndex`: ties in spawn order), each told the stage, all in one frame
+/// (vanilla's budget is wall time; `stageChangeWorkQueueDelayBetweenJobs` 0).
+#[crate::probe::hit]
+pub fn run_stage_queue(world: &mut World, stage: i32) {
+    let plant = power_plant_position(world);
+    let mut q = world.query::<(Entity, &Networkable, &Transform)>();
+    let all: Vec<(Entity, u64, [f32; 3])> = q.iter(world).map(|(e, n, t)| (e, n.id.0, [t.position.x, t.position.y, t.position.z])).collect();
+    let mut ents: Vec<(f32, u64, Target)> = all
+        .into_iter()
+        .filter_map(|(e, id, p)| {
+            let d = [p[0] - plant[0], p[1] - plant[1], p[2] - plant[2]];
+            target(world, e).map(|t| (d[0] * d[0] + d[1] * d[1] + d[2] * d[2], id, t))
+        })
+        .collect();
+    ents.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+    for (_, _, t) in ents {
+        stage_changed(world, t, stage);
+    }
+}
+
+fn stage_changed(world: &mut World, t: Target, stage: i32) {
+    match t {
+        Target::Node(id) => with_io(world, |io| match io.n(id).kind {
+            Kind::Generator(_) => rsf_io::switches::generator_powergrid_stage_changed(io, id, stage),
+            Kind::PowergridAccess { .. } => rsf_io::monument::access_stage_changed(io, id, stage),
+            Kind::Liquid(_) => rsf_io::catcher::powergrid_stage_changed(io, id, stage),
+            _ => {}
+        }),
+        Target::Recycler(e) => recycler_stage_changed(world, e, stage),
+        Target::Shop(e) => shop_stage_changed(world, e, stage),
+    }
+}
+
+/// port: PowergridManager.GetPowerPlantPosition — the mean of the power plant monuments' map
+/// positions (their MonumentInfo sits on the prefab root), else the origin.
+#[crate::probe::hit]
+fn power_plant_position(world: &World) -> [f32; 3] {
+    let Some(info) = world.get_resource::<crate::world::WorldInfo>() else { return [0.0; 3] };
+    let id = world.resource::<crate::truth::StringPool>().get(POWER_PLANT);
+    let at: Vec<[f32; 3]> = info.prefabs.iter().filter(|p| p.id == id).map(|p| [p.position.x, p.position.y, p.position.z]).collect();
+    match at.len() {
+        0 => [0.0; 3],
+        1 => at[0],
+        n => {
+            let s = at.iter().fold([0.0f32; 3], |a, p| [a[0] + p[0], a[1] + p[1], a[2] + p[2]]);
+            [s[0] / n as f32, s[1] / n as f32, s[2] / n as f32]
+        }
+    }
+}
+
+/// port: PowergridManager.Server_AddPowergridEntity's live notify — a grid entity spawned while
+/// the manager runs gets the current stage at once.
+#[crate::probe::hit]
+pub fn on_spawned(world: &mut World, e: Entity) {
+    let Some(stage) = world.get_resource::<Grid>().and_then(|g| g.stage(world)) else { return };
+    if let Some(t) = target(world, e) {
+        stage_changed(world, t, stage);
+    }
+}
+
+/// `FlagsUpdateScope(SendNetworkUpdate_Flags).Set(flag, on)`.
+fn set_flag_sent(world: &mut World, e: Entity, flag: i32, on: bool) {
+    if ctx::set_local(world, e, flag, on) {
+        let f = ctx::flags(world, e);
+        crate::guns::broadcast::send_flags(world, e, f);
+    }
+}
+
+/// port: RentableShopVendingMachine.Server_OnPowergridStageChanged — `Reserved12` while staged.
+#[crate::probe::hit]
+fn shop_stage_changed(world: &mut World, e: Entity, stage: i32) {
+    set_flag_sent(world, e, RESERVED12, stage > 0);
+}
+
+fn recycler_layout(b: &[u8]) -> Option<Vec<std::ops::Range<usize>>> {
+    (b.len() >= 8).then(|| vec![0..4, 4..8])
+}
+
+fn recycler_var(world: &World, e: Entity, k: usize) -> i32 {
+    sync_vars::bytes(world, e).and_then(|b| b.get(k * 4..k * 4 + 4)).map_or(0, |s| i32::from_le_bytes([s[0], s[1], s[2], s[3]]))
+}
+
+/// port: Recycler.Server_OnPowergridStageChanged — `CurrentReceivedPowergridStage` (auto-saved
+/// sync var 0), then the refresh.
+#[crate::probe::hit]
+fn recycler_stage_changed(world: &mut World, e: Entity, stage: i32) {
+    if let Some(b) = sync_vars::bytes_mut(world, e).filter(|b| b.len() >= 8)
+        && b[0..4] != stage.to_le_bytes()
+    {
+        b[0..4].copy_from_slice(&stage.to_le_bytes());
+        sync_vars::queue(world, e, 0, recycler_layout);
+    }
+    recycler_refresh(world, e);
+}
+
+/// port: Recycler.Server_RefreshPowergridState — `Reserved11` = usable: its type's (sync var 1;
+/// Yellow outside a safe zone is Green) `requiredPowergridStageToUse` reached.
+#[crate::probe::hit]
+pub fn recycler_refresh(world: &mut World, e: Entity) {
+    let Some(g) = world.get_resource::<Grid>() else { return };
+    let mut ty = recycler_var(world, e, 1);
+    if ty == 1 && !ctx::has(world, e, RESERVED9) {
+        ty = 0;
+    }
+    let need = g.recycler_required_stage(ty);
+    let stage = if g.conv.enabled { recycler_var(world, e, 0) } else { 0 };
+    set_flag_sent(world, e, RESERVED11, need <= 0 || stage >= need);
+}
+
+/// port: Recycler.PostServerLoad's refresh, for the restored recyclers.
+#[crate::probe::hit]
+pub fn post_server_load(world: &mut World) {
+    let mut q = world.query::<(Entity, &Networkable)>();
+    let mut rs: Vec<(u64, Entity)> = q.iter(world).map(|(e, n)| (n.id.0, e)).collect();
+    rs.sort_unstable();
+    for (_, e) in rs {
+        if ctx::is(world, e, "Recycler") {
+            recycler_refresh(world, e);
+        }
+    }
+}

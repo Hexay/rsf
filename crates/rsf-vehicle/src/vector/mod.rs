@@ -96,9 +96,11 @@ const KNOWN: &[&str] = &[
 ];
 
 /// `engine_items`: truth items.json's engine parts (empty: the storage vectors skip).
+/// `shore`: truth's shore map of the capture's world (none: shore-distance vectors skip).
 #[derive(Default)]
 pub struct VehiclePort {
     pub engine_items: EngineItems,
+    pub shore: Option<crate::shore::Shore>,
 }
 
 impl Port for VehiclePort {
@@ -107,7 +109,7 @@ impl Port for VehiclePort {
             return Some(skip_unrecorded(|| storage::run(v, probed, &self.engine_items)));
         }
         if player_boat::handles(&v.f) {
-            return Some(skip_unrecorded(|| player_boat::run(v, probed)));
+            return Some(skip_unrecorded(|| player_boat::run(v, probed, self.shore.as_ref())));
         }
         KNOWN.contains(&v.f.as_str()).then(|| skip_unrecorded(|| run(v, probed)))
     }

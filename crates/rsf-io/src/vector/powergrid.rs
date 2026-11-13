@@ -42,6 +42,9 @@ fn convars(s: &Map<String, Value>) -> GridConvars {
 /// `stages[*].requiredFuses` off the id-less `this` (the stage config asset).
 fn stages(v: &Vector) -> Vec<i32> {
     let Some(n) = v.pre.nodes.iter().find(|n| n.id.is_none()) else { return Vec::new() };
+    if let Some(a) = n.v.get("stages.*.requiredFuses").and_then(Value::as_array) {
+        return a.iter().filter_map(|x| x.as_i64().map(|x| x as i32)).collect();
+    }
     let mut at: Vec<(usize, i32)> = n
         .v
         .iter()

@@ -96,6 +96,38 @@ pub fn load(map: &rsf_map::Map, colliders: Option<&Path>) -> Result<Physics, Err
     Physics::from_map(map, library)
 }
 
+/// The world's pruner dump beside the collider library: `pruner.<size>.<seed>.txt` from the map's
+/// `proceduralmap.<size>.<seed>.<protocol>.map` name.
+pub fn tree_path(colliders: &Path, map: &Path) -> Option<std::path::PathBuf> {
+    let name = map.file_name()?.to_str()?;
+    let mut parts = name.split('.').skip(1);
+    let (size, seed) = (parts.next()?, parts.next()?);
+    Some(colliders.with_file_name(format!("pruner.{size}.{seed}.txt")))
+}
+
+/// Vanilla's static pruner tree for this world (tools/truth `PxPruner.cs`, `task physics:pruner`),
+/// so casts visit statics and terrain in its order. A missing file, or one from another world
+/// (under half its world leaves match), leaves terrain-first order.
+pub fn attach_tree(physics: &mut Physics, path: Option<&Path>) {
+    let Some(path) = path else { return };
+    let Ok(text) = std::fs::read_to_string(path) else {
+        tracing::info!("physics: no pruner tree at {}", path.display());
+        return;
+    };
+    let Some(world) = Arc::get_mut(&mut physics.world) else { return };
+    match world.set_static_tree(&text) {
+        Ok(s) if s.matched * 2 >= s.leaves - s.skipped => tracing::info!(
+            "physics: pruner tree {}: {} leaves, {} matched, {} unmatched, {} statics outside",
+            path.display(), s.leaves, s.matched, s.unmatched, s.statics_outside
+        ),
+        Ok(s) => {
+            tracing::warn!("physics: pruner tree {} is another world's ({} of {} matched)", path.display(), s.matched, s.leaves);
+            world.clear_static_tree();
+        }
+        Err(e) => tracing::warn!("physics: pruner tree {}: {e}", path.display()),
+    }
+}
+
 impl From<Vec3> for rsf_physics::Vec3 {
     fn from(v: Vec3) -> Self {
         rsf_physics::v3(v.x, v.y, v.z)

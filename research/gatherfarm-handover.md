@@ -1,7 +1,7 @@
-# gatherfarm handover (2026-11-13, sixth pass: fix-gatherfarm4)
+# gatherfarm handover (2026-11-13, eighth pass: fix-gatherfarm6)
 
-Branch `fix-gatherfarm4` (worktree /srv/agents/work/rf-gatherfarm2, off fix-gatherfarm3 f59d379c +
-origin/master b48082af). Earlier passes: survey charges (fix-gatherfarm3), deployed quarries
+Branch `fix-gatherfarm6` (worktree /srv/agents/work/rf-gatherfarm2, off fix-gatherfarm5 d343a801 +
+origin/master 54485dfc). Earlier passes: survey charges (fix-gatherfarm3), deployed quarries
 (fix-gatherfarm2), splash/worm/grub/teas/BetterGenes/static quarries (fix-gatherfarm) — git log,
 GATHER.md, FARMING.md.
 
@@ -12,7 +12,8 @@ GATHER.md, FARMING.md.
 | Join-tick / `rpc updatemodifiers(own)` allow | reverted (Open 1): allow kept, admission as master | v1–v4 in git history (b9a2ce46, f2afd74f, dec2415f). |
 | Quarry repro tooling | `clear`, `beside`, `spawn … x z`, socket stand-off 9.5 m | `crates/rsf-client/src/bot/script_ent.rs`, REPRO.md § Scripts, `data/repro/quarry.txt`. |
 | Deployed ownership, eulerAngles | `BaseCombatEntity.OnDeployed` ItemOwnership share; `to_euler` MakePositive | `entity::held_owner::take_deployed_ownership`, `spawn::quat`; seen in the quarry repro's end state. |
-| AntiHackPadding overrides | tried, NOT kept (see Open 5) | a2f6b036 (`entity::bounds`). |
+| AntiHackPadding | seat padding, then the per-type overrides (Open 5) | `entity::bounds::antihack_padding`; fix-gatherfarm5. |
+| Lockstep farm draws (Open 6) | keyed per vanilla method; RunUpdate/RainFactor on lockstep's InvokeHandler | FARMING.md; vanilla 0 → 371 of 371 farm draws on vanilla's state (out/det/gf6-farm-vanilla vs out/det/gf6/{base,new3}). |
 
 ## Diagnosis: the 0.09 s "clock offset" was not a clock offset
 
@@ -100,16 +101,72 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
 5. **AntiHackPadding** (gathering research #14): ours lacks vanilla's overrides (SurveyCrater
    and BaseNPC2 2, PlayerCorpse 0.9, NaturalBeehive and DoorCloser 1, ServerGib 3, Shield 0.75
    or 3 for a bot's, Chandelier length + 0.25) and a mounted player's = its seat's
-   (BasePlayer.cs:16812). a2f6b036 ported all but Chandelier and the bot Shield. The gate then
-   failed decay-vehicles-s20 (differ 36→39) and sja2-flamepin-s10: `decal_bullet_flesh_entry`
-   effects missing, "AntiHack tick rejected (too_far)" causes back. Reverting just
-   `entity::bounds` makes both pass, so the culprit is the mounted-seat padding or a new
-   override on a projectile target. Next: split the two parts, then replay with
-   `rsf_server::validate`.
+   (BasePlayer.cs:16812). Split: the seat padding landed alone (93d21eb8). The per-type
+   overrides are vanilla-correct (livestock chicken melee hits now pass as in vanilla) but
+   expose ordered `LookupEffect` draw misalignment (`Random.Range` per particle/decal, consumed
+   in call order from the pins' draws) behind pre-existing divergences:
+   - decay-vehicles-s20: melee gathers on a `player_corpse` (0.9) at +56.944/+85.049 now pass
+     (were MeleeHack 0.1007/0.1159 m > 0.1) and draw at vanilla's times (+56.944's state is
+     vanilla's call 2 exactly). Ours' extra car `PlayerHurtFrontTrigger` hit at #124 (+68.812)
+     was already drawing on master, hidden because the gather draw was missing. Now it shifts
+     every later call by one, so flesh decals flip entry↔exit.
+   - sja2-flamepin-s10: the corpse hit at +57.903 (was 0.287 m > 0.1) lands on vanilla's draw
+     time (11/11 calls). The pairs from +80.8 are still off vanilla's times (minigun/wolf hits
+     at #98–#101).
+   (`replay randdiff <entry>/rand.jsonl <last-dir>` for both runs.) The bullet flesh effects did
+   not vanish: the shifted draws gave them other names. Both entries are accepted with this
+   evidence; the full set otherwise passes, about 35 entries better (ai8-hunt differ 16→9,
+   ai9-bears 34→28). Left: Chandelier (length + 0.25) and a bot's Shield (3).
+6. **Farm draws under lockstep: done** (fix-gatherfarm6). Before: under `+rsf.lockstep` the farm
+   drew from its own stream (only a pinned `SiteRng::Unity` was copied in), so none of vanilla's
+   371 farm census draws were made on vanilla's state, and every `with_farm` call was a
+   `fill: no GrowableEntity` miss. After: 371/371 (`UpdateHealthAndYield` 264,
+   `PickWeightedGeneType` 102, `TryAward` 5); 0 fill misses before census frame 2600; all 680
+   later misses (RunUpdate jitters of p1's hemps and p2's corn/hemp, p1's rain factor, 7
+   TryAwards) are entities vanilla destroyed at 2600/5600 (planter deaths, Open 8). World check:
+   blueberry/pumpkin genes, ages, states and wheat now equal vanilla's (pumpkin yieldFraction
+   2482 ulps). rsf-farm vectors pass. Repro: vanilla `OUT=out/det/gf6-farm-vanilla FRAMES=6400
+   RSF_DET_RANDLOG=1 RSF_DET_INVOKES=0-6400 RSF_SCENARIO=… tools/locked.sh vanilla sh
+   tools/determinism-run.sh` (SERVER_DIR=…/26139947-gf2, PORT=29470); ours `+rsf.lockstep 0.03125
+   +rsf.detfill/detids <that dir> +rsf.randlog … +rsf.scenario data/scenarios/farming.txt
+   +rsf.persist …` with `RUST_LOG=info,lockstep=debug`. Left: restored plants at lockstep start
+   keep ours' timers (their jitters unkeyed); `CreateStaticPlants`' `Range(0, count)` unkeyed.
+   The nested `X+Y.RunJob` strings in rsf-farm/rsf-deploy are vector `fn` keys, not draw sites.
+7. **decay-vehicles-s20's extra hurt (+68.812, ours #124): not fixed.** The host is not a car: it
+   is siege tower 35563 (`siegetower.entity`), respawned by the bot's console command in #124 at
+   (706.52, 4.47, -674.86) on top of player 34859; ours' `PlayerHurtFrontTrigger` ticks 0.38 s
+   later for 4 (DPS 4, tick rate 1; the siege triggers' `SourceEntity` is null in truth, so no
+   speed multiplier and no mounted/parent exemption) and draws the impact's `LookupEffect`.
+   Vanilla's Entities for the tower go out at the same time as ours (tap 69.11 vs ours 67.51,
+   the bardoors/camera spawns give the same 1.58 s base offset), same pose; vanilla sends no hurt
+   and the client then walks through the tower's spot (ours: AntiHack NoClip on the tower at
+   +0.98). Vanilla code has no toggle for siege triggers (BaseSiegeWeapon/SiegeTower never touch
+   them). Next: probe it (botfarm repro: `spawn siegetower.entity` on a standing bot, watch
+   OnTriggerEnter/OnTick of the tower's `TriggerHurtNotChild`) before changing `vehicle::hurt`.
+8. **Planters die in vanilla, not ours (likely cause, unverified; not ported).** In the farming scenario
+   vanilla destroys p1 and its hemps at frame 2600 (h3's `PickFruit`: hemp disappears after
+   harvest → `Die`) and p2 at ~5600 (c3's `RemoveDying`); ours keeps them. Vanilla's only
+   `GroundWatch.PhysicsChanged` caller is `StagedResourceEntity.UpdateStage` (GrowableEntity's
+   base, via `OnHealthChanged` → `UpdateNetworkStage`), which broadcasts
+   `OnPhysicsNeighbourChanged` to entities in the plant collider's bounds; the planter's
+   GroundWatch then fails. Unconfirmed: truth doesn't dump `StagedDestructionEntityInfo`, so
+   whether plants have stages (UpdateStage returns early without) is unchecked; probe
+   `GroundWatch.OnPhysicsNeighbourChanged` on the planter first. Ours never notifies GroundWatch
+   from a plant. Next: port that call
+   (`building::ground_watch::on_physics_neighbour_changed` for each entity in the bounds), check
+   why vanilla's planter check fails at the scenario spot.
 4. Unchanged: softcore `gather_rate` untested; sprinklers wait on the fluid IO network; dq1's
    same-frame invoke-vs-scenario tick.
 
 ## Merge notes
 
 - Truth: none. No pin changes (the `enter_games_by_user` key went with the revert).
+- fix-gatherfarm6 gate (dfc430f6, master 21cc283b's ratcheted pins): 163/166; state≠ +2 over
+  master's ratchet in hackcrate-loot (307>305), alloweditems-crateuid-s7 (185>183),
+  netgroup-anchorflip-s14 (172>170). Same entries vary across today's binaries (rf-io6's run
+  306/184/172, another 305/183/170), and the change is lockstep-only, so suspect run variance:
+  next, rerun the three twice with this binary, then `replay randdiff` against a 305 run before
+  any accept. Not gated yet.
+- fix-gatherfarm6: Open 1 not resumed (no per-entry evidence gathered). Lockstep-only change:
+  replays don't install `Shared`/`InvokeHandler`, so their farm draws are unchanged.
 - fixgate's PKGS does not test rsf-deploy; run `cargo test -p rsf-deploy` too.

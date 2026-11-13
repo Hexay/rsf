@@ -42,6 +42,10 @@ impl Nav for Live<'_> {
         let mut n = std::mem::take(&mut self.b.navigator);
         let ok = n.set_destination_speed(self, pos, speed, update_interval, 0.0);
         self.b.navigator = n;
+        if tracing::enabled!(target: "rsf_server::npc", tracing::Level::DEBUG) {
+            let (f, at) = (self.w.resource::<crate::sim::SimTime>().frame, self.w.get::<crate::entity::Transform>(self.e).map(|t| t.position));
+            tracing::debug!(target: "rsf_server::npc", "npc dest f{f} {} at {at:?} -> {pos:?} {ok}", self.uid);
+        }
         ok
     }
     fn stop(&mut self) {

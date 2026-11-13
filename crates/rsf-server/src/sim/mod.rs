@@ -2,6 +2,12 @@
 //! clock in here: the runtime (or a test) hands it the time and the delivered events and takes
 //! back the commands, which makes every test a deterministic replay.
 
+mod clock;
+mod rng;
+
+pub use clock::{BootClock, RealTimeSkew, SimTime, real_time};
+pub use rng::{SIM_GAMMA, SimRng};
+
 use std::time::Duration;
 
 use bevy_ecs::prelude::*;
@@ -27,93 +33,6 @@ use crate::world::sav::SavFile;
 /// queue, the decay cycle, the inventory invoke) runs on the frame after it is due, as vanilla's.
 pub const SERVER_FPS: f32 = 240.0;
 const FRAME: Duration = Duration::from_nanos(1_000_000_000 / SERVER_FPS as u64);
-
-/// Time since the sim started, as of the current step.
-#[derive(Resource, Debug, Default, Clone, Copy)]
-pub struct SimTime {
-    pub now: Duration,
-    /// `Time.frameCount`: one frame per [`Sim::step`].
-    pub frame: u64,
-    /// `Time.deltaTime`: seconds since the previous step.
-    pub delta: f32,
-}
-
-impl SimTime {
-    /// `Time.time`-like seconds, what network times and timeouts use.
-    pub fn seconds(&self) -> f32 {
-        self.now.as_secs_f32()
-    }
-}
-
-/// How far `realtimeSinceStartup` runs ahead of `Time.time` (the process ran before the first
-/// frame, frames capped at `maximumDeltaTime`, a save read mid-frame): the boot clock's, unless a
-/// replay pins vanilla's at its save.
-#[derive(Resource, Debug, Default, Clone, Copy)]
-pub struct RealTimeSkew(pub f32);
-
-/// The clocks the sim starts at (`rsf.clock`, `rsf.realclock`): a replay of a running server's
-/// save starts at vanilla's `Time.time` and realtime of that save.
-#[derive(Debug, Default, Clone, Copy, PartialEq)]
-pub struct BootClock {
-    pub time: f64,
-    pub real: f64,
-}
-
-/// `realtimeSinceStartup` at sim time `time`.
-pub fn real_time(world: &World, time: f32) -> f32 {
-    time + world.get_resource::<RealTimeSkew>().map_or(0.0, |s| s.0)
-}
-
-/// `UnityEngine.Random` stand-in: splitmix64 with a fixed seed, so runs replay exactly; one per
-/// unpinned draw site (`rand::SimStreams`).
-#[derive(Debug, Clone)]
-pub struct SimRng(u64);
-
-impl Default for SimRng {
-    fn default() -> Self {
-        Self(0x5EED_5EED_5EED_5EED)
-    }
-}
-
-/// SimRng's per-draw state increment.
-pub const SIM_GAMMA: u64 = 0x9E37_79B9_7F4A_7C15;
-
-impl SimRng {
-    pub fn seeded(seed: u64) -> Self {
-        Self(Self::default().0 ^ seed)
-    }
-
-    pub fn state(&self) -> u64 {
-        self.0
-    }
-
-    fn next_u64(&mut self) -> u64 {
-        self.0 = self.0.wrapping_add(SIM_GAMMA);
-        let mut z = self.0;
-        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-        z ^ (z >> 31)
-    }
-
-    /// `Random.Range(min, max)` for floats: `[min, max)`.
-    pub fn range(&mut self, min: f32, max: f32) -> f32 {
-        min + (max - min) * self.value()
-    }
-
-    /// `Random.value`: `[0, 1)`.
-    pub fn value(&mut self) -> f32 {
-        (self.next_u64() >> 40) as f32 / (1u64 << 24) as f32
-    }
-
-    /// `Random.Range(int, int)`: `[min, max)`, `min` when the range is empty.
-    pub fn range_int(&mut self, min: i32, max: i32) -> i32 {
-        if max <= min {
-            return min;
-        }
-        let span = (max - min) as u64;
-        min + (self.next_u64() % span) as i32
-    }
-}
 
 /// What the world starts with besides the map: the game data and an optional vanilla save.
 #[derive(Clone, Default)]
@@ -204,6 +123,8 @@ impl Sim {
         crate::metabolism::sun::load(&mut world, &tod);
         let vending = world.resource::<crate::config::ServerConfig>().truth.join("vending.json");
         crate::deployable::display::vending_defs::load(&mut world, &vending);
+        crate::vehicle::shore_drift::load(&mut world);
+        crate::world::safe_zones::load(&mut world);
         crate::loot::fill::load(&mut world);
         crate::farming::install(&mut world);
         if let Some(path) = world.resource::<crate::config::ServerConfig>().determ.scenario.clone()
@@ -238,6 +159,9 @@ impl Sim {
         // pinned ones vanilla had before the window) drew long before, so it rolls its own.
         world.insert_resource(draws);
         global::create_if_missing(&mut world);
+        if content.save.is_none() {
+            crate::io::grid_spawn::create_for_fresh_world(&mut world);
+        }
         trees::init_tree_grid(&mut world);
         add_schedules(&mut world);
         crate::base::install(&mut world);
