@@ -37,6 +37,10 @@ fn vanilla_dumps(log: &str) -> Vec<Dump> {
         if l.contains("[rsf-tap] scenario f") && l.contains(": rsf.dumpev") {
             out.push(std::mem::take(&mut cur));
         } else if let Some((id, v)) = l.split_once("[rsf-tap] ev ").and_then(|(_, r)| parse(r)) {
+            // the world's own hackable crates (oil rigs): only a CH47's dropped one is ported
+            if v.0 == "HackableLockedCrate" && v.1.get(9).is_some_and(|t| t == "False") {
+                continue;
+            }
             cur.insert(id, v);
         }
     }
@@ -108,6 +112,16 @@ fn heli_diff(v: &[String], g: &[String]) -> String {
         .join("; ")
 }
 
+/// The largest position component difference, in cm.
+fn pose_cm(v: &[String], g: &[String]) -> f32 {
+    (0..3).map(|k| ((f(&v[k]) - f(&g[k])) * 100.0).abs()).fold(0.0f32, f32::max)
+}
+
+/// The rotations (tokens 3..7) within ~0.8° of each other.
+fn rot_close(v: &[String], g: &[String]) -> bool {
+    (3..7).map(|k| f(&v[k]) * f(&g[k])).sum::<f32>().abs() > 0.99997
+}
+
 /// `(same, total)`; prints each difference.
 fn compare(i: usize, want: &BTreeMap<String, Vec<String>>, got: &BTreeMap<String, Vec<String>>) -> (usize, usize) {
     let (mut same, mut total) = (0, 0);
@@ -115,11 +129,13 @@ fn compare(i: usize, want: &BTreeMap<String, Vec<String>>, got: &BTreeMap<String
     if fireballs(want) != fireballs(got) {
         println!("   dump {i}: fireballs {} / ours {}", fireballs(want), fireballs(got));
     }
-    let npcs = |m: &BTreeMap<String, Vec<String>>| m.keys().filter(|l| l.starts_with("ScientistNPC")).count();
+    // a ship rider's line has `local` after its flags (a CH47 rider's `ch47`)
+    let ship_npc = |l: &str, v: &Vec<String>| l.starts_with("ScientistNPC") && v.get(8).is_some_and(|t| t == "local");
+    let npcs = |m: &BTreeMap<String, Vec<String>>| m.iter().filter(|(l, v)| ship_npc(l, v)).count();
     if npcs(want) != npcs(got) {
         println!("   dump {i}: ship NPCs {} / ours {} (not ported)", npcs(want), npcs(got));
     }
-    let skip = |l: &str| l.starts_with("FireBall") || l.starts_with("ScientistNPC");
+    let skip = |l: &str| l.starts_with("FireBall") || want.get(l).or(got.get(l)).is_some_and(|v| ship_npc(l, v));
     // the ship's `children=` counts its NPCs too: theirs taken off until they are ported
     let unported = npcs(want) - npcs(got).min(npcs(want));
     let ship_children = |v: &Vec<String>| {
@@ -138,17 +154,21 @@ fn compare(i: usize, want: &BTreeMap<String, Vec<String>>, got: &BTreeMap<String
             Some(g) if label.starts_with("SupplySignal") => v[7] == g[7],
             // landed (no parachute): flags, lootable, loot exact; the pose to 25 cm
             Some(g) if label.starts_with("SupplyDrop") && v[7] == "0" => {
-                let cm = (0..3).map(|k| ((f(&v[k]) - f(&g[k])) * 100.0).abs()).fold(0.0f32, f32::max);
+                let cm = pose_cm(v, g);
                 if cm > 0.0 {
                     println!("   dump {i} {label}: rest pose {cm:.1} cm off");
                 }
                 v[7..] == g[7..] && cm < 25.0
             }
+            // a CH47's crate is PhysX (rotation noise, the rest pose); a CH47 rider's local pose is
+            // float noise per dump in vanilla too: the pose by tolerance, the rest exact
+            Some(g) if label.starts_with("HackableLockedCrate") => v[7..] == g[7..] && pose_cm(v, g) < 25.0 && rot_close(v, g),
+            Some(g) if v.get(8).is_some_and(|t| t == "ch47") => v[7..] == g[7..] && pose_cm(v, g) < 1.0 && rot_close(v, g),
             Some(g) => v == g,
         };
         total += 1;
         same += usize::from(ok);
-        if !ok && let Some(g) = g.filter(|_| label.starts_with("PatrolHelicopter") || label.starts_with("CargoShip")) {
+        if !ok && let Some(g) = g.filter(|_| ["PatrolHelicopter", "CargoShip", "CH47"].iter().any(|p| label.starts_with(p))) {
             println!("!! dump {i} {label}: {}", heli_diff(v, g));
         } else if !ok {
             println!("!! dump {i} {label}: vanilla {} | ours {}", v.join(" "), g.map_or("-".into(), |g| g.join(" ")));
@@ -197,6 +217,12 @@ fn cargoship_matches_vanilla() {
     world_check(&std::env::var("RSF_CARGO_WORLD").unwrap_or_else(|_| format!("{OUT}/events8/cargo1/server.log")));
 }
 
+#[test]
+#[ignore = "needs out/truth/26139947 (+ ch47.json, or RSF_CH47_JSON), the m2 map + colliders and a vanilla ch47 run"]
+fn ch47_matches_vanilla() {
+    world_check(&std::env::var("RSF_CH47_WORLD").unwrap_or_else(|_| format!("{OUT}/events9/ch47a/server.log")));
+}
+
 /// The scenario `log_path`'s vanilla ran, on ours, every dump compared.
 fn world_check(log_path: &str) {
     let log = std::fs::read_to_string(log_path).expect("vanilla server.log");
@@ -228,7 +254,13 @@ pub(super) fn print_unmatched(h: &Harness) {
 /// The scenario vanilla's `log` ran, on ours at its det frame clock with its draw census (`dir`:
 /// the run's outputs); `install` adds the check's own resources (and steps) before the first frame.
 pub(super) fn run_scenario(log: &str, dir: &std::path::Path, install: impl FnOnce(&mut bevy_ecs::world::World)) -> Harness {
-    let steps: Vec<(u32, String)> = executed(log).into_iter().map(|(f, (cmd, _))| (f, cmd)).collect();
+    let ran = executed(log);
+    // the census keys a tagged spawn's invoke jitter by vanilla's net id
+    let mut vanilla_ids: std::collections::HashMap<String, u64> = ran.iter().filter_map(|(_, (cmd, id))| Some((cmd.split_whitespace().nth(1)?.to_owned(), (*id)?))).collect();
+    // and a tagged child's (`rsf.tag <tag> <Type> -> rsf.tag <tag> = <id>`)
+    let tagged = log.lines().filter_map(|l| l.split_once(": rsf.tag ")?.1.split_once(" -> rsf.tag ")?.1.split_once(" = "));
+    vanilla_ids.extend(tagged.filter_map(|(t, id)| Some((t.trim().to_owned(), id.trim().parse().ok()?))));
+    let steps: Vec<(u32, String)> = ran.into_iter().map(|(f, (cmd, _))| (f, cmd)).collect();
     let frames = steps.last().map_or(0, |s| s.0) + 1;
     let truth_dir = truth_dir();
     let combat = format!("{OUT}/combat/26139947/combat.json");
@@ -255,10 +287,17 @@ pub(super) fn run_scenario(log: &str, dir: &std::path::Path, install: impl FnOnc
     if let Some(waves) = crate::events::heli::water::WaveHeights::load(&dir.join("probe.jsonl")) {
         w.insert_resource(waves);
     }
+    if let Some(pins) = crate::events::ch47::pins::Ch47Pins::load(&dir.join("probe.jsonl")) {
+        w.insert_resource(pins);
+    }
+    if let Ok(p) = std::env::var("RSF_CH47_JSON") {
+        w.insert_resource(crate::events::ch47::data::Ch47Data::load(std::path::Path::new(&p)).unwrap());
+    }
     if let Ok(p) = std::env::var("RSF_CARGO_JSON") {
         w.insert_resource(crate::events::cargo::data::CargoData::load(std::path::Path::new(&p)).unwrap());
     }
     w.insert_resource(crate::scenario::Scenario::from_steps(steps));
+    w.insert_resource(crate::determinism::census::VanillaIds(vanilla_ids));
     install(w);
     // vanilla's 1 s ServerMgr.DoHeartbeat (ItemManager.DoRemoves) runs at whole start seconds
     h.sim.housekeeping = crate::schedule::FixedRate::new(crate::schedule::HOUSEKEEPING_PERIOD, h.now + STEP);

@@ -26,7 +26,12 @@ var ext = ExternalIndex.Load();
 var sel = TypeSelection.Load(opt["managed"], ext);
 Step($"selected {sel.Emit.Count} types ({sel.Duplicates.Count} duplicate names)");
 var impl = ImplIndex.Load(opt["impl"], Compiler.ParseOptions);
-var types = new TypeEmit(sel, impl);
+var bodies = Bodies.Load(opt["managed"], sel.Order
+    .Where(d => d.DeclaringType == null && (TypeSelection.IsIncluded(TypeSelection.Asm(d)) || TypeSelection.IsEngineManaged(d)))
+    .GroupBy(TypeSelection.Asm).ToDictionary(g => g.Key, g => g.Select(d => d.FullName).ToList()),
+    opt.TryGetValue("threads", out var th) ? int.Parse(th) : 4);
+Step($"decompiled bodies ({bodies.Failed} types failed)");
+var types = new TypeEmit(sel, impl, bodies);
 types.Build();
 var files = SourceFile.Split(types.Top);
 Step($"built {types.All.Count} types, {types.All.Sum(u => u.Members.Count)} members into {files.Count} files");
@@ -44,6 +49,11 @@ if (ok)
     foreach (var e in errs.Take(20)) Console.Error.WriteLine(e);
     ok = errs.Count == 0;
     File.Copy(ext.NewtonsoftPath, Path.Combine(outDir, "Newtonsoft.Json.dll"), true);
+    compiler.EmitFacades(Path.Combine(outDir, "facades"),
+        // Game and engine names only: others (websocket-sharp…) are real libraries in the host dir.
+        types.All.Select(u => u.Origin).Distinct()
+            .Where(a => a != "Assembly-CSharp" && (TypeSelection.IsIncluded(a) || a.StartsWith("UnityEngine")))
+            .Append("System.Drawing")); // only for Oxide's file check: the plugin compiler references the framework's
     Step(ok ? "emitted Assembly-CSharp.dll" : "emit FAILED");
 }
 

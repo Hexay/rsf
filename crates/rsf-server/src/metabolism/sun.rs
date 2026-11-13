@@ -153,6 +153,42 @@ pub fn celestials(sky: &Sky, (year, month, day): (i32, i32, i32), hour: f32) -> 
     Sun { zenith: zen_deg, azimuth: deg(azimuth), lerp: inverse_lerp(105.0, 90.0, zen_deg), local }
 }
 
+/// port: TOD_Sky.UpdateCelestials — `SunriseTime`, `SunsetTime` (hours; the sun 6° below the
+/// horizon). Its orbit is at the date's noon (`num6`); the obliquity at the clock's hour.
+#[crate::probe::hit]
+pub fn sun_times(sky: &Sky, (year, month, day): (i32, i32, i32), hour: f32) -> (f32, f32) {
+    let f = (w(RAD) * w(sky.latitude)) as f32;
+    let (slat, clat) = (sin(f), cos(f));
+    let days = (367 * year - 7 * (year + (month + 9) / 12) / 4 + 275 * month / 9 + day - 730_530) as f32;
+    let n5 = (w(days) + (w(hour) - w(sky.utc)) / 24.0) as f32;
+    let n6 = (w(days) + 0.5) as f32;
+    let f2 = (w(RAD) * (w(23.4393) - w(3.563e-7) * w(n5))) as f32;
+    let (n8, n9) = (sin(f2), cos(f2));
+    let n10 = (w(282.9404) + w(4.70935e-5) * w(n6)) as f32;
+    let n11 = (w(0.016709) - w(1.151e-9) * w(n6)) as f32;
+    let n13 = (w(RAD) * (w(356.047) + w(0.985_600_23) * w(n6))) as f32;
+    let (n14, n15) = (sin(n13), cos(n13));
+    let f3 = (w(n13) + w(n11) * w(n14) * (1.0 + w(n11) * w(n15))) as f32;
+    let n17 = (w(cos(f3)) - w(n11)) as f32;
+    let n18 = (w(sqrt((1.0 - w(n11) * w(n11)) as f32)) * w(sin(f3))) as f32;
+    let n19 = (w(DEG) * w(atan2(n18, n17))) as f32;
+    let n20 = sqrt((w(n17) * w(n17) + w(n18) * w(n18)) as f32);
+    let f4 = (w(RAD) * (w(n19) + w(n10))) as f32;
+    let n24 = (w(n20) * w(cos(f4))) as f32;
+    let n25 = (w(n20) * w(sin(f4))) as f32;
+    let n27 = (w(n25) * w(n9)) as f32;
+    let y = (w(n25) * w(n8)) as f32;
+    let n29 = (w(DEG) * w(atan2(n27, n24))) as f32;
+    let f5 = atan2(y, sqrt((w(n24) * w(n24) + w(n27) * w(n27)) as f32));
+    let n32 = (w(n19) + w(n10) + 180.0) as f32;
+    let n33 = (w(n29) - w(n32) - w(sky.longitude)) as f32;
+    let below = sin((w(RAD) * -6.0) as f32);
+    let n35 = (w(((w(below) - w(slat) * w(sin(f5))) / (w(clat) * w(cos(f5)))) as f32).acos()) as f32;
+    let n36 = (w(DEG) * w(n35)) as f32;
+    let at = |x: f64| ((24.0 + x / 15.0 % 24.0) % 24.0) as f32;
+    (at(w(n33) - w(n36)), at(w(n33) + w(n36)))
+}
+
 /// `Mathf.InverseLerp`.
 fn inverse_lerp(a: f32, b: f32, v: f32) -> f32 {
     if a == b { 0.0 } else { (((w(v) - w(a)) / (w(b) - w(a))) as f32).clamp(0.0, 1.0) }

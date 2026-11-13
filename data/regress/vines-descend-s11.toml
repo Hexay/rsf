@@ -24,7 +24,7 @@ console = false
 "window.sav" = "135d4e38e91a3d10eac489c881c9b71bbaafcb032428086c2c6fcc7e5a59f253"
 
 [expect]
-max_differ = 36
+max_differ = 35
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -116,6 +116,7 @@ absent = [
     "rpc sv_requestfile missing update @ magnetcrane.entity: GrowableEntity.RPC_TakeCloneAll: no stage resources (growth not modelled)",
     "ConsoleCommand missing destroy sculpture.rock.deployed @ -: -",
     "rpc server_requesttrees extra destroy sculpture.rock.deployed @ tree_manager: -",
+    "rpc engineswitch missing update @ hotairballoon: -",
 ]
 causes = [
     "ConsoleCommand extra destroy fuel_storage @ -: -",
@@ -131,7 +132,6 @@ causes = [
     "rpc cleararea missing update @ boatbuildingstation.deployed: -",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
     "rpc doimmediatedemolish extra destroy bear @ hab_storage: -",
-    "rpc engineswitch missing update @ hotairballoon: -",
     "rpc moveitem extra destroy polarbear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc requestanimalstats extra update @ lamb: -",

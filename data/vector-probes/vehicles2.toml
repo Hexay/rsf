@@ -1,0 +1,135 @@
+# Vector probes for vehicles part 2 (docs/net/PROBES.md § Vectors; docs/server/VEHICLES.md § Engines
+# and fuel): the pedal bike's HumanFuelSystem (the rider's calories and hydration) and its input,
+# the DPV's input, fixed step (Reserved6, fuel burn, CL_SetFuel), light and engine requirements.
+# Graph: the vehicle, its children (seats, fuel tank), the seat's rider (its metabolism), a
+# HumanFuelSystem's vehicle. Leaves: HasDriver/IsDriver, GetSpeed. data/scenarios/vehicles2.txt
+# drives it. Run: SYSTEM=vehicles2 FRAMES=1600 TAP_BIN=out/tap-bin/veh11 RSF_DET_RANDLOG=1
+# VEC_OUT=out/vectors/vehicles2-vec tools/locked.sh vanilla sh tools/vectors-run.sh; copy the
+# DiverPropulsionVehicle.* / HumanFuelSystem.* / Bike.* files (EntityFuelSystem's stay the boats').
+
+[[probe]]
+fn = "DiverPropulsionVehicle.VehicleFixedUpdate"
+state = ["flags", "prefabID", "IsDestroyed", "parentEntity.uid", "children", "lifestate", "_health", "_maxHealth",
+  "engineController.FuelSystem.pendingFuel", "engineController.FuelSystem.nextFuelCheckTime",
+  "engineController.FuelSystem.cachedHasFuel", "engineController.FuelSystem.fuelStorageInstance.uid",
+  "engineController.engineStartupTime", "engineController.engineStartingFlag",
+  "engineController.waterloggedPoint.position", "inventory.itemList.*.amount", "inventory.itemList.*.info.itemid",
+  "inventory.itemList.*.info.stackable", "inventory.itemList.*.position", "inventory.maxStackSize", "allowedItem.itemid",
+  "allowedItem.stackable", "_throttle", "_steer", "_upDown", "timeSinceLastUsed", "idleFuelPerSec", "maxFuelPerSec",
+  "timeUntilAutoSurface", "_brake", "hasBell", "timeSinceBellDing", "poweredBy", "percentFood",
+  "sprintTime", "sprintRegenTime", "SprintPercentRemaining", "wasWantingSlopeSprint",
+  "pendingFuel", "vehilceRef.uid", "metabolism.calories.value", "metabolism.calories.min",
+  "metabolism.calories.max", "metabolism.calories.bonusMax", "metabolism.hydration.value",
+  "metabolism.hydration.min", "metabolism.hydration.max", "metabolism.hydration.bonusMax",
+  "mountPoints.*.isDriver", "mountPoints.*.mountable", "mounted.uid", "_mounted"]
+graph = ["children", "parentEntity.uid", "engineController.FuelSystem.fuelStorageInstance.uid", "fuelStorageInstance.uid",
+  "mountPoints.*.mountable", "_mounted", "vehilceRef.uid"]
+statics = ["UnityEngine.Time.fixedDeltaTime"]
+clock = true
+rng = true
+invokes = true
+cap = 10
+
+[[probe]]
+fn = "DiverPropulsionVehicle.PlayerServerInput"
+like = "DiverPropulsionVehicle.VehicleFixedUpdate"
+watch = ["inputState.current.buttons", "inputState.previous.buttons", "inputState.current.mouseDelta"]
+cap = 20
+
+[[probe]]
+fn = "DiverPropulsionVehicle.LightToggle"
+like = "DiverPropulsionVehicle.VehicleFixedUpdate"
+cap = 100
+
+[[probe]]
+fn = "DiverPropulsionVehicle.MeetsEngineRequirements"
+like = "DiverPropulsionVehicle.VehicleFixedUpdate"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "DiverPropulsionVehicle.OnEngineStartFailed"
+like = "DiverPropulsionVehicle.VehicleFixedUpdate"
+cap = 100
+
+[[probe]]
+fn = "DiverPropulsionVehicle.SendClientFuelInfo"
+like = "DiverPropulsionVehicle.VehicleFixedUpdate"
+cap = 100
+
+[[probe]]
+fn = "Bike.PlayerServerInput"
+like = "DiverPropulsionVehicle.VehicleFixedUpdate"
+watch = ["inputState.current.buttons", "inputState.previous.buttons", "inputState.current.mouseDelta"]
+cap = 20
+
+[[probe]]
+fn = "Bike.MeetsEngineRequirements"
+like = "DiverPropulsionVehicle.VehicleFixedUpdate"
+ret = true
+cap = 10
+
+[[probe]]
+fn = "HumanFuelSystem.TryUseFuel"
+like = "DiverPropulsionVehicle.VehicleFixedUpdate"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "HumanFuelSystem.HasFuel"
+like = "DiverPropulsionVehicle.VehicleFixedUpdate"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "HumanFuelSystem.GetFuelAmount"
+like = "DiverPropulsionVehicle.VehicleFixedUpdate"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "HumanFuelSystem.GetFuelFraction"
+like = "DiverPropulsionVehicle.VehicleFixedUpdate"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "EntityFuelSystem.HasFuel"
+like = "DiverPropulsionVehicle.VehicleFixedUpdate"
+overrides = false
+ret = true
+cap = 20
+
+[[probe]]
+fn = "EntityFuelSystem.TryUseFuel"
+like = "DiverPropulsionVehicle.VehicleFixedUpdate"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "EntityFuelSystem.GetFuelAmount"
+like = "DiverPropulsionVehicle.VehicleFixedUpdate"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "EntityFuelSystem.GetFuelFraction"
+like = "DiverPropulsionVehicle.VehicleFixedUpdate"
+ret = true
+cap = 20
+
+[[probe]]
+fn = "BaseVehicle.HasDriver"
+ret = true
+cap = 0
+
+[[probe]]
+fn = "BaseVehicle.IsDriver"
+ret = true
+cap = 0
+
+[[probe]]
+fn = "GroundVehicle.GetSpeed"
+overrides = true
+ret = true
+cap = 0

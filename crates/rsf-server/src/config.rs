@@ -9,7 +9,7 @@ use bevy_ecs::prelude::Resource;
 
 /// Per-build data defaults: the staging build's truth dump and bakes (CLAUDE.md "New game build").
 pub const DEFAULT_TRUTH: &str = "out/truth/26139947";
-pub const DEFAULT_COLLIDERS: &str = "out/physics/26139947/colliders4.bin";
+pub const DEFAULT_COLLIDERS: &str = "out/physics/26139947/colliders5.bin";
 /// `rsf.building`'s default: placebake's output for the staging build.
 pub const DEFAULT_BUILDING: &str = "out/building/26139947/placement.json";
 /// `rsf.combat`'s default: placebake `--combat-out` for the staging build (docs/server/COMBAT.md).

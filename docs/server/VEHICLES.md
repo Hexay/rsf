@@ -339,8 +339,51 @@ the world check, else the flag stays as it is — vanilla's stays awake from the
 mount and tank change, the ServerInit decay draw. Not ported: `CL_UpdateCosmetics`, water
 depth/dismount, `CL_MountingBlocked`. Tugboat (`boat.rs`, `Boat.tug`): `SetFuelAmount` around the
 base step, lights off with the engine, `LightToggle` (driver only), horn `Reserved18` on
-FIRE_PRIMARY. World check: `task vehicles2:world` (data/scenarios/vehicles2.txt).
-Gaps: AttackHelicopter (weapons, gunner), Bike bunnyhop, `ToggleAutoHover`. Waterlogging uses truth components.json's
+FIRE_PRIMARY. World check: `task vehicles2:world` (data/scenarios/vehicles2.txt). Vectors:
+data/vector-probes/vehicles2.toml (same scenario; the oracle reads the driver's metabolism, a DPV's
+body sleep from post `Reserved6`): DPV input/requirements/light/fixed step and `HumanFuelSystem.*`
+pass. A fuel item's `MaxStackable` is capped by the tank's `maxStackSize` (DPV: 100; the probe
+records `inventory.maxStackSize`, the oracle's `tank()` caps by it): `SendClientFuelInfo` passes.
+AttackHelicopter (`attack_heli.rs`, `Heli::attack`; server `engine/attack.rs`, `engine/rockets.rs`):
+a heli engine without flares and without wheels (truth `wheels[].groundedFlag` per prefab,
+`VehicleFields::wheel_flags`: none, so never `IsGrounded` and no wheel flags; `SetDefaultInputState`
+gives throttle −1 riderless); `OnFlagsChanged` lights (`Reserved5` while starting/on), `PilotInput`
+(FIRE_PRIMARY held → `TryFireRocket`, then `MarkAllMountedPlayersAsHostile`; a fresh press that
+fires nothing → `WeaponFireFailed` when the pod is empty; a FIRE_SECONDARY press → `TryFireFlare`,
+else `FlareFireFailed`), the gunner's input time, `RPC_Open/CloseGunnerView`,
+`RPC_SetRocketAmmoType` / `RPC_TriggerRocketReload` (driver, IsVisible 3) and `PrePlayerDismount`
+(`Reserved9`; no safe zones). The pod (`AttackHelicopterRockets`, `rockets::Pod` on the
+`rocketStoragePrefab` child; fields: truth `attack_heli.rs`): `CanFireRocket`/`IsReloading`
+(0.5 s apart, 6 per 8 s reload), `GetRocketAmount` by `preferredRocketType`, the muzzles
+alternate right first (components.json `AttackHeliRocketMuzzles`, tools/truth `VehicleDump`),
+`TryFireProjectile` (shared with the torpedo, `engine/torpedo.rs`; the heli's
+`FilterServerProjectileAmmo`) at `GetSpeed() + 2`, the tube effect on bone `MuzzleL/R`,
+`RPCRocketFired`; flares: `TryTakeOne` (a split takes a uid), the effect on `FlareLaunchPos`,
+`RPCFlareFired`. `LaunchFlare`'s two `HeliPilotFlare`s are server-only seeker targets (no
+entity): not created. The pod's `OnItemAddedOrRemoved` (`rockets::poll`: an inserted item, not
+a stack merge, zeroes `rocketsSinceReload` and inside the firing intervals `ResetFiringTimes` +
+RPC). `PassengerInput` (view open, engine on): the turret's `InputTick`, then FIRE_SECONDARY held
+→ the gunner's `TryFireRocket` (`WeaponFireFailed` on an empty fresh press). The turret
+(`engine/turret.rs`, `turret_aim.rs`; the `turretStoragePrefab` child): `RefreshGunState` an
+`InvokeRandomized(0, 0.25, 0.05)` on the lockstep list; `OnItemAddedOrRemoved` a per-frame poll
+(any item → `UpdateAmmoAmounts`; one with an entity → `UpdateAttachedWeapon` as a 0.5 s one-shot
+invoke, so the list orders it against the refresh); `GetAmmoAmounts` (ammo switching by
+`ammoTypes`); `InputTick`: reload (`ServerTryReload`, Reload signal, cooldown), fire
+(`TryFireWeapon` → `autoturret::fire::server_use` from the socket along the vertical node, the
+heli excluded as a parent; empty clip → reload), aim from `serverInput.aimAngles`
+(`Player::aim_angles`) through `ClampEyeAngle` (truth `turretPitchClamp`/`turretYawClamp`) and
+`GetBulletHitPoint`, `RPCRotation` past 1°. Not ported: `muzzleYOffset` (0: no gun muzzle in the
+truth dump), `WarmupTick` (spin-up guns), `Reserved10` safe zone, gunner input reset. World check
+`task vehicles3:world` (2026-11-12): **635/637** — left: the riderless throttle at f64–65
+(`IsGrounded`: the body's resting contact). Projectiles step in the FixedUpdate slot
+(`weapons::fixed_step`, before Update): rocket hits and the heli's death land on vanilla's frame.
+`task vehicles4:world` (turret and gunner; out/vectors/vehicles4) **594/637** — left: that same
+throttle at f64–65 and after both riders leave (f660–700), physics.
+HotAirBalloon (`rsf-vehicle` `balloon.rs`, server `engine/boat.rs`): `EngineSwitch` (IsVisible 3;
+`On` = the bit, `ScheduleOff` 60 s later as a late invoke, cancelled when switched off;
+`OnlyOwnerAccessible` not ported), unit-tested only (the tap cannot send the RPC). Not ported:
+`UpdateIsGrounded` (overlap + global broadcast), equipment, `PostServerLoad`.
+Gaps: Bike bunnyhop, `ToggleAutoHover`. Waterlogging uses truth components.json's
 `Waterlogged` point (tools/truth `VehicleDump`), else the vehicle's origin. Installed in the shared
 out/truth/26139947 on 2026-11-12 (regress 156/156 on it first); again with `TorpedoFiringPoint`
 and the new terrain.json the same day (regress 164/164 staged; the old file is
@@ -388,8 +431,9 @@ event_world harness: det clock, draw census, invoke order) and diffs each `rsf.d
 tag (`[rsf-tap] veh`: flags, fuel, pending fuel, next check, cached HasFuel, throttle, brake,
 health, driver, speed, steer, engines / `h=` heli input). `GetSpeed` is pinned from vanilla's
 dumps. The scenario commands (`rsf.input`, `rsf.fuel`, `rsf.dumpveh`, `rsf.give` into an engine
-slot, `AttemptMount` via `GetIdealMountPointFor`, `EnsureDismounted`) are in
-`engine/scenario.rs`. Capture: the command in the scenario header (`OUT=out/vectors/vehicles`, the
+slot, `AttemptMount` via `GetIdealMountPointFor`, `EnsureDismounted`, `RPC_Open|CloseGunnerView`;
+`rsf.input <p> <buttons> [mouseDx] [pitch,yaw]` sets the aim angles) are in `engine/scenario.rs`;
+the attack heli's dump appends ` g=GunState:clip:inventory:…` (compared up to inventory). Capture: the command in the scenario header (`OUT=out/vectors/vehicles`, the
 test's default; `RSF_VEH_WORLD` points elsewhere). The harness runs lockstep's start invokes
 (`start::start_invokes`: the oil rig's puzzle reset spawns three BoatAI RHIBs at f128, the first
 HasFuel drawers), restores the save's balloon, puts the heartbeat on whole start seconds, and
@@ -398,8 +442,9 @@ steps, and its helicopter impacts (`heli_damage`) as `rsf.heli_impact` a frame l
 (`DelayedImpactDamage` is an `Invoke`: LateUpdate, after that frame's dump). Each tag's first
 dumped flags are pinned back to its spawn's second step (the body's state before the first dump
 is physics: h1 sleeps, so no wheel flags). The census keys `DoTick` jitter draws by vanilla's net
-ids; `census::VanillaIds` maps a tag to vanilla's id (ours differ: the heli's `UpdateNetwork`
-ran unpinned before). The capture needs `RSF_DET_INVOKES`. 2026-11-12: **24865/25208**
+ids; `census::VanillaIds` maps a tag to vanilla's id (`event_world::run_scenario` fills it from
+the log's tagged spawns and `rsf.tag` replies for every scenario world check; an untagged child of a
+tagged spawn takes vanilla's id at the same offset, e.g. the attack heli's turret). The capture needs `RSF_DET_INVOKES`. 2026-11-12: **24865/25208**
 (21910 before fix-vehicles11; 18701 before fix-vehicles10; needs truth terrain.json). Ported on
 the way: BaseVehicle's `Reserved7` scope for every family, engine on or off (`rsf-vehicle`
 `base.rs`); the heli's `SleepWheels`/`TryWakeWheels` (no wheel flag while stationary),

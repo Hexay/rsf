@@ -5,7 +5,7 @@ source = "out/botfarm/hunt-14/s2"
 from_mark = "start-2"
 to_mark = "end-2"
 map = "proceduralmap.2000.2026.289.map"
-colliders = "out/physics/26139947/colliders4.bin"
+colliders = "out/physics/26139947/colliders5.bin"
 moderators = [
     76561190000000000,
     76561190000000001,

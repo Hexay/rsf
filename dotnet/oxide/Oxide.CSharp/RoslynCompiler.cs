@@ -20,7 +20,7 @@ namespace Oxide.CSharp
         private static readonly Lazy<MetadataReference[]> Framework = new Lazy<MetadataReference[]>(LoadFramework);
 
         // Name prefixes of the extension directory's own libraries plugins may use.
-        private static readonly string[] Libraries = { "Newtonsoft.Json", "Assembly-CSharp", "Oxide." };
+        private static readonly string[] Libraries = { "Newtonsoft.Json", "Assembly-CSharp", "Oxide.", "System.Drawing.Common" };
 
         internal static byte[] Compile(string name, List<(string path, byte[] data, CompilablePlugin owner)> sources,
             CompilerFile[] references, string[] symbols)
@@ -63,7 +63,8 @@ namespace Oxide.CSharp
 
         private static IEnumerable<MetadataReference> References(CompilerFile[] files)
         {
-            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            // Framework names (System.Drawing) are already referenced; the host dir's file only satisfies Oxide's check.
+            var seen = new HashSet<string>(FrameworkNames.Value, StringComparer.OrdinalIgnoreCase);
             foreach (CompilerFile f in files.Where(f => f?.Data != null))
             {
                 if (seen.Add(f.Name)) yield return MetadataReference.CreateFromImage(f.Data, filePath: f.Name);
@@ -77,13 +78,15 @@ namespace Oxide.CSharp
             }
         }
 
+        private static readonly Lazy<string[]> FrameworkNames = new Lazy<string[]>(() => FrameworkPaths().Select(Path.GetFileName).ToArray());
+
         // The running framework's assemblies (implementation, not reference, assemblies: Roslyn accepts both).
-        private static MetadataReference[] LoadFramework()
-        {
-            var tpa = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? "").Split(Path.PathSeparator);
-            return tpa.Where(p => p.EndsWith(".dll") && !Path.GetFileName(p).StartsWith("Microsoft.CodeAnalysis"))
-                .Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToArray();
-        }
+        private static MetadataReference[] LoadFramework() =>
+            FrameworkPaths().Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToArray();
+
+        private static IEnumerable<string> FrameworkPaths() =>
+            ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? "").Split(Path.PathSeparator)
+                .Where(p => p.EndsWith(".dll") && !Path.GetFileName(p).StartsWith("Microsoft.CodeAnalysis"));
 
         internal static void Warmup() => _ = Framework.Value;
     }

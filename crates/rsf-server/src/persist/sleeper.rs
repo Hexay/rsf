@@ -49,6 +49,7 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
         last_tick_time: None,
         buttons: (0, 0),
         mouse_delta: crate::math::Vec3::ZERO,
+        aim_angles: crate::math::Vec3::ZERO,
         missions: false,
         life_story: None,
         parent: None,
@@ -158,6 +159,7 @@ pub fn on_disconnected(world: &mut World, e: Entity) -> bool {
         inv.next_update = None;
     }
     if world.get::<Player>(e).is_some_and(|p| !p.has(flags::SLEEPING)) {
+        crate::plugins::hooks::player_sleep(world, e);
         crate::vehicle::dismount::on_start_sleeping(world, e);
         crate::entity::server_fall::set_server_fall(world, e, true);
     }

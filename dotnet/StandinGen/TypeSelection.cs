@@ -13,7 +13,8 @@ sealed class TypeSelection
     /// Engine assemblies whose public API is rooted too: plugins call Time/Mathf/Debug/Physics etc. from bodies,
     /// which no game signature references.
     public static readonly string[] RootAssemblies =
-        ["UnityEngine.CoreModule", "UnityEngine.PhysicsModule", "UnityEngine.UI", "UnityEngine.TextRenderingModule", "BoomlagoonJSON"];
+        ["UnityEngine.CoreModule", "UnityEngine.PhysicsModule", "UnityEngine.UI", "UnityEngine.TextRenderingModule", "BoomlagoonJSON",
+         "UnityEngine.UnityWebRequestModule", "UnityEngine.AIModule"];
 
     public readonly ExternalIndex Ext;
     public readonly Dictionary<string, TypeDefinition> Defs = new(StringComparer.Ordinal);
@@ -102,6 +103,14 @@ sealed class TypeSelection
             if (t.FullName == "UnityEngine.Object") return true;
         return false;
     }
+
+    /// Plain data types of the game run their decompiled vanilla bodies; UnityEngine.Object types (ECS-backed) throw.
+    public bool RunsVanilla(TypeDefinition d) => IsIncluded(Asm(d)) && !d.IsInterface && !IsUnityObject(d);
+
+    /// Engine value types and static classes (Color, Vector4, Quaternion, Assert…): members whose IL Purity
+    /// accepts run vanilla; externs (no IL) throw unless an impl displaces them.
+    public static bool IsEngineManaged(TypeDefinition d) =>
+        Asm(d) == "UnityEngine.CoreModule" && (d.IsValueType && !d.IsEnum || d.IsAbstract && d.IsSealed);
 
     /// True when a virtual of this name/arity first comes from an external base (its access must then be kept).
     public bool OverridesExternal(MethodDefinition m)

@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use crate::world::{self, World};
 
 pub const USAGE: &str = "usage: botfarm [--run NAME] [--bots N] [--groups G] [--vanillas V] [--scenarios reach,auto,<template>,…] [--duration SECS]
-    [--world bigmap|default] [--colliders out/physics/<build>/colliders4.bin]
+    [--world bigmap|default] [--colliders out/physics/<build>/colliders5.bin]
     [--max-scenarios N] [--stub] [--seed S] [--server-dir DIR] [--port P] [--world-seed S]
     [--stop-file F] [--surface F] [--rsre EXE] [--bin-dir DIR] [--replay-timeout SECS] [--tap-mb MB] [--console] [--probes data/probes.toml] [--segment SECS] [--vs-bin COMMIT|PATH]
 botfarm report <out/botfarm/RUN>      rebuild report.md + summary.json from a run's scenario.json files
@@ -125,7 +125,7 @@ pub fn parse(args: impl Iterator<Item = String>) -> Result<Config, String> {
         bots: 3,
         groups: 1,
         vanillas: 1,
-        colliders: PathBuf::from("out/physics/26139947/colliders4.bin"),
+        colliders: PathBuf::from("out/physics/26139947/colliders5.bin"),
         scenarios: vec!["reach".into(), "auto".into()],
         duration: 90,
         max_scenarios: None,

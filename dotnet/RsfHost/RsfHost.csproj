@@ -10,13 +10,18 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>RsfHost</AssemblyName>
     <RootNamespace>RsfHost</RootNamespace>
+    <!-- `-p:StandinDir=` builds against another stand-in (the Taskfile's STANDIN). -->
+    <StandinDir Condition="'$(StandinDir)' == ''">$(MSBuildThisFileDirectory)../../out/standin/26139947</StandinDir>
   </PropertyGroup>
 
   <ItemGroup>
     <!-- Oxide.Rust brings Oxide.CSharp/Core/Common, Roslyn and the stand-in into the output. -->
     <ProjectReference Include="../oxide/Oxide.Rust/Oxide.Rust.csproj" />
     <!-- Players/Commands build stand-in objects (BasePlayer proxies, ConsoleSystem.Arg). -->
-    <Reference Include="Assembly-CSharp"><HintPath>$(MSBuildThisFileDirectory)../../out/standin/26139947/Assembly-CSharp.dll</HintPath></Reference>
+    <Reference Include="Assembly-CSharp"><HintPath>$(StandinDir)/Assembly-CSharp.dll</HintPath></Reference>
+    <None Include="$(StandinDir)/facades/*.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <!-- `// Reference: System.Drawing` plugins (SignArtist, CopyPaste) compile; bitmaps need libgdiplus at run time. -->
+    <PackageReference Include="System.Drawing.Common" Version="4.7.3" />
   </ItemGroup>
 
 </Project>

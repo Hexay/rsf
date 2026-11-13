@@ -3,11 +3,14 @@
 //! entry point here returns at its first lookup. docs/server/PLUGINS.md.
 
 mod effects;
+pub mod hooks;
+mod view;
+mod writes;
 
 use std::path::PathBuf;
 
 use bevy_ecs::prelude::*;
-use rsf_plugins::{Caller, PluginHost, Settings};
+use rsf_plugins::{Caller, Effects, PluginHost, Settings};
 
 use crate::console::Source;
 use crate::entity::player::Player;
@@ -48,7 +51,19 @@ impl PluginConvars {
 #[derive(Resource)]
 struct Plugins {
     settings: Option<Settings>,
+    /// Taken out for the length of a call (`with_host`).
     host: Option<PluginHost>,
+    /// Entity hooks' effects, applied by the next `frame`.
+    queued: Vec<Effects>,
+    /// Spawned, OnEntitySpawned not yet fired (`hooks::entity_spawned`).
+    spawned: Vec<Entity>,
+    /// Why the host did not start (tests skip on another branch's ABI in the shared out/plugins).
+    boot_error: Option<String>,
+}
+
+/// Why the plugin host failed to boot, if it did.
+pub fn boot_error(world: &World) -> Option<&str> {
+    world.get_resource::<Plugins>()?.boot_error.as_deref()
 }
 
 // SAFETY: the host is only reached through exclusive `&mut World` access (never from a system),
@@ -74,27 +89,36 @@ pub fn install(world: &mut World, cfg: &crate::config::ServerConfig) {
         server_name: cfg.hostname.clone(),
         info: info.into_iter().map(|(k, v)| (k.to_owned(), v)).collect(),
     };
-    world.insert_resource(Plugins { settings: Some(settings), host: None });
+    world.insert_resource(Plugins { settings: Some(settings), host: None, queued: Vec::new(), spawned: Vec::new(), boot_error: None });
 }
 
-/// End of every step: boot (then OnServerInitialized) on the first, then Oxide's frame.
+/// End of every step: boot (then OnServerInitialized) on the first, the step's unfired spawns,
+/// then Oxide's frame; the entity hooks' queued effects apply here.
 pub fn frame(world: &mut World) {
     let Some(mut p) = world.get_resource_mut::<Plugins>() else { return };
-    let mut boot_fx = Vec::new();
-    if let Some(s) = p.settings.take() {
-        match PluginHost::start(&s) {
-            Ok((mut host, fx)) => {
-                boot_fx.push(fx);
-                boot_fx.push(host.server_initialized());
-                p.host = Some(host);
-            }
-            Err(e) => tracing::error!("plugins: {e}; running without plugins"),
-        }
-    }
+    let settings = p.settings.take();
+    let mut fx = settings.map(|s| boot(world, &s)).unwrap_or_default();
+    hooks::flush_spawned(world);
     let now = world.resource::<SimTime>().now.as_secs_f64();
-    let fx = with_host(world, |h| h.frame(now));
-    for fx in boot_fx.into_iter().chain(fx) {
+    let frame_fx = with_host(world, |h| h.frame(now));
+    fx.append(&mut world.resource_mut::<Plugins>().queued);
+    for fx in fx.into_iter().chain(frame_fx) {
         effects::apply(world, fx);
+    }
+}
+
+fn boot(world: &mut World, s: &Settings) -> Vec<Effects> {
+    match rsf_plugins::with_view(&mut view::View(world), || PluginHost::start(s)) {
+        Ok((host, fx)) => {
+            world.resource_mut::<Plugins>().host = Some(host);
+            hooks::spawned_before_boot(world);
+            std::iter::once(fx).chain(with_host(world, PluginHost::server_initialized)).collect()
+        }
+        Err(e) => {
+            tracing::error!("plugins: {e}; running without plugins");
+            world.resource_mut::<Plugins>().boot_error = Some(e);
+            Vec::new()
+        }
     }
 }
 
@@ -181,6 +205,13 @@ fn absolute(p: &std::path::Path) -> String {
     std::path::absolute(p).unwrap_or_else(|_| p.to_owned()).to_string_lossy().into_owned()
 }
 
+/// `f` with the world readable by the managed side (`view`). The host is out of `Plugins` while
+/// `f` runs, so a call reached from inside it (a re-entrant hook) finds none and is skipped.
 fn with_host<R>(world: &mut World, f: impl FnOnce(&mut PluginHost) -> R) -> Option<R> {
-    world.get_resource_mut::<Plugins>()?.host.as_mut().map(f)
+    let mut host = world.get_resource_mut::<Plugins>()?.host.take()?;
+    let r = rsf_plugins::with_view(&mut view::View(world), || f(&mut host));
+    if let Some(mut p) = world.get_resource_mut::<Plugins>() {
+        p.host = Some(host);
+    }
+    Some(r)
 }

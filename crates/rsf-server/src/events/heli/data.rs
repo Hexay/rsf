@@ -74,6 +74,9 @@ pub struct Monument {
     /// `AllowPatrolHeliCrash` (GetCloseMonument/IsInsideMonument's filter).
     pub crash_site: bool,
     pub widest: f32,
+    /// `MonumentType`, `MonumentTier` (flags; −1 = all).
+    pub kind: i64,
+    pub tier: i64,
 }
 
 #[derive(Resource, Debug, Clone)]
@@ -156,6 +159,8 @@ fn monument(m: &Value) -> Option<Monument> {
         safe_zone: m.get("isSafeZone").and_then(Value::as_bool).unwrap_or(false),
         crash_site: !NO_CRASH_TYPES.contains(&ty) && tier != 0 && position.y >= rsf_physics::water::OCEAN_LEVEL && allow,
         widest: crate::math::mathf::max(size("x"), size("z")),
+        kind: ty,
+        tier,
     })
 }
 

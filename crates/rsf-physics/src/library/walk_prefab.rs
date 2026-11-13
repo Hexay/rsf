@@ -7,8 +7,9 @@ use rsf_assets::Value;
 use super::PartShape;
 use super::Trs;
 use super::behaviours::{
-    IgnoreTrigger, TerrainVolume, monument_name, monument_tag, realmed_server_collider,
+    IgnoreTrigger, TerrainVolume, destroy_kind, monument_name, monument_tag, realmed_server_collider,
 };
+use super::destroy::DestroyKind;
 use super::components::{
     CLASS_BOX_COLLIDER, CLASS_CAPSULE_COLLIDER, CLASS_GAMEOBJECT, CLASS_MESH_COLLIDER,
     CLASS_MONOBEHAVIOUR, CLASS_RECT_TRANSFORM, CLASS_SPHERE_COLLIDER, CLASS_TRANSFORM, primitive,
@@ -25,13 +26,15 @@ type Collider<'v> = (i64, i32, Value<'v>);
 impl Sources<'_> {
     /// Every enabled, non-trigger collider under the GameObject at `root`, every
     /// `TerrainCollisionTrigger` volume and every enabled Prevent_Building collider (triggers
-    /// too), skipping inactive subtrees.
-    pub(super) fn walk(&self, root: Site, skipped: &mut Skipped) -> Vec<RawPart> {
+    /// too), skipping inactive subtrees; and the destroying components (`destroy`) with their
+    /// GameObjects' chains, which `RawPart::destroyers` index.
+    pub(super) fn walk(&self, root: Site, skipped: &mut Skipped) -> (Vec<RawPart>, Vec<(DestroyKind, Vec<Trs>)>) {
         let mut out = Vec::new();
         let mut removed = HashSet::new();
-        let mut stack = vec![(root.path_id(), Vec::<Trs>::new(), 0usize)];
+        let mut destroyers = Vec::new();
+        let mut stack = vec![(root.path_id(), Vec::<Trs>::new(), 0usize, Vec::<u16>::new())];
         let mut seen = HashSet::new();
-        while let Some((id, chain, depth)) = stack.pop() {
+        while let Some((id, chain, depth, mut inherited)) = stack.pop() {
             if depth > MAX_DEPTH || !seen.insert(id) {
                 continue;
             }
@@ -60,6 +63,7 @@ impl Sources<'_> {
             let mut children = Vec::new();
             let mut volume = TerrainVolume::default();
             let mut tag = None;
+            let mut kinds = Vec::new();
             for comp in components {
                 let Some((class, v)) = self.read(root.with_path_id(comp)) else {
                     continue;
@@ -85,11 +89,16 @@ impl Sources<'_> {
                         removed.extend(realmed_server_collider(&v));
                         volume.note(&v);
                         tag = tag.or_else(|| monument_tag(&v));
+                        kinds.extend(destroy_kind(&v, || self.script(go_site, &v)));
                     }
                     _ => {}
                 }
             }
-            stack.extend(children.into_iter().map(|c| (c, own_chain.clone(), depth + 1)));
+            for kind in kinds {
+                inherited.push(destroyers.len() as u16);
+                destroyers.push((kind, own_chain.clone()));
+            }
+            stack.extend(children.into_iter().map(|c| (c, own_chain.clone(), depth + 1, inherited.clone())));
             let part = |shape, mesh, exclude_layers, kind| RawPart {
                 layer,
                 exclude_layers,
@@ -98,6 +107,7 @@ impl Sources<'_> {
                 mesh,
                 kind,
                 material: None,
+                destroyers: inherited.clone(),
             };
             let trigger = volume.trigger(colliders.first().map(|(c, k, _)| (*c, *k)));
             let trigger_comp = match trigger {
@@ -163,7 +173,7 @@ impl Sources<'_> {
         let before = out.len();
         out.retain(|(comp, _)| !removed.contains(comp));
         skipped.realmed += before - out.len();
-        out.into_iter().map(|(_, part)| part).collect()
+        (out.into_iter().map(|(_, part)| part).collect(), destroyers)
     }
 
     /// A collider component's shape: a primitive's own, or a MeshCollider's mesh (by site).

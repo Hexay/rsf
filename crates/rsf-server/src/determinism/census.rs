@@ -33,11 +33,23 @@ pub fn jitter_key(method: &str, id: u64) -> String {
 #[derive(bevy_ecs::prelude::Resource, Debug, Default)]
 pub struct VanillaIds(pub HashMap<String, u64>);
 
-/// [`jitter_key`] of `sender`'s invoke under the id vanilla's census knows it by.
+/// [`jitter_key`] of `sender`'s invoke under the id vanilla's census knows it by: a tagged
+/// entity's, or a tagged spawn's child's at the same id offset (children spawn in prefab order).
 pub fn census_key(world: &bevy_ecs::world::World, method: &str, sender: bevy_ecs::entity::Entity, id: u64) -> String {
     let vanilla = world.get_resource::<VanillaIds>().and_then(|v| {
         let (tags, _) = world.get_resource::<crate::scenario::Scenario>()?.tags();
-        v.0.get(tags.iter().find(|(_, e)| **e == sender)?.0).copied()
+        let tagged = |e| tags.iter().find(|(_, x)| **x == e).and_then(|(t, _)| v.0.get(t)).copied();
+        if let Some(vid) = tagged(sender) {
+            return Some(vid);
+        }
+        let mut e = sender;
+        while let Some(p) = crate::children::parent_of(world, e) {
+            if let (Some(vid), Some(n)) = (tagged(p), world.get::<crate::entity::Networkable>(p)) {
+                return id.checked_sub(n.id.0).map(|d| vid + d);
+            }
+            e = p;
+        }
+        None
     });
     jitter_key(method, vanilla.unwrap_or(id))
 }

@@ -11,6 +11,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "e1c7a33c5a88457678d9b8e213f498ce3af5cc79e73f2bb4da0c131eb4e15a29"
@@ -23,11 +24,11 @@ console = false
 "window.sav" = "da5844249ae3763c4cd2ae9aa19c0bc38767c20f6095398cec0ae7a5814dd699"
 
 [expect]
-max_differ = 44
+max_differ = 40
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 258
+max_state_diffs = 256
 absent = [
     "ConsoleCommand extra destroy jackhammer.entity @ -: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -56,9 +57,11 @@ absent = [
     "rpc server_changewallpapertoolskin missing rpc client_recievelocalrelationships @ wallpaper.tool.entity: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
+    "rpc itemcmd extra rpc updateditemcontainer @ -: -",
+    "rpc sv_requestfile missing update @ boomboxportable.weapon: -",
 ]
 causes = [
-    "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: -",
@@ -71,8 +74,8 @@ causes = [
     "ConsoleCommand missing spawn item_drop @ -: -",
     "rpc broadcastsignalfromclient extra rpc client_changeskin @ cassetterecorder.weapon: -",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
-    "rpc itemcmd extra rpc updateditemcontainer @ -: -",
     "rpc itemcmd missing destroy @ -: -",
+    "rpc itemcmd missing rpc signalfromserverex @ -: -",
     "rpc itemcmd missing rpc updateitem @ -: -",
     "rpc moveitem extra rpc client_recievelocalrelationships @ -: AntiHack AttackHack: Owner not found (cannon.deployed)",
     "rpc playerattack missing rpc client_setjustattacked @ vineswingmountable: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
@@ -94,7 +97,6 @@ causes = [
     "rpc sv_requestfile extra destroy mobileinventory.entity @ watergun.entity: AntiHack CooldownHack: T-#.#s (torch.entity)",
     "rpc sv_requestfile extra rpc client_changeskin @ vineswingmountable: -",
     "rpc sv_requestfile missing spawn item_drop @ simplechicken.entity: -",
-    "rpc sv_requestfile missing update @ boomboxportable.weapon: -",
     "rpc throwcontents extra rpc updateditemcontainer @ watergun.entity: -",
     "rpc updatespectatepositionfromdebugcamera extra spawn mortarpattern @ -: -",
 ]

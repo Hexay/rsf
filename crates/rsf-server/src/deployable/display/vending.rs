@@ -11,7 +11,7 @@ use crate::deployable::ctx::{self, Args, ReadOr, Rpc};
 use crate::entity::Transform;
 use crate::entity::rpc_server::RpcError;
 use crate::loot::LootInventory;
-use crate::loot::panel::{self, Looting};
+use crate::loot::panel;
 use crate::math::Vec3;
 
 use super::vending_env::with_machine;
@@ -139,7 +139,7 @@ fn open_shop(world: &mut World, vm: Entity, player: Entity, panel_name: &str) {
         return;
     }
     panel::clear(world, player);
-    world.entity_mut(player).insert(Looting { source: Some(vm), send_at: None });
+    panel::start_looting(world, player, vm);
     ctx::set_local(world, vm, OPEN, true);
     panel::send_update(world, player);
     panel::open_panel(world, player, panel_name);

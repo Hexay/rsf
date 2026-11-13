@@ -1,0 +1,87 @@
+using System.Text.Json;
+using Rsf.Standin;
+
+namespace RsfHost;
+
+/// Entity proxies by net id: one stand-in object of the entity's vanilla type (truth entities.json), refreshed
+/// from the server's snapshot (Host.Entity/Entities) whenever a plugin can see it. Players are Players' proxies.
+static class Entities
+{
+    static readonly Dictionary<ulong, BaseNetworkable> byId = new();
+    static readonly Dictionary<uint, (string Path, Type? Type)> prefabs = new();
+
+    public static IReadOnlyDictionary<uint, (string Path, Type? Type)> Prefabs => prefabs;
+
+    /// prefabID → (path, stand-in type) from entities.json.
+    public static void LoadPrefabs(string path)
+    {
+        if (!File.Exists(path)) return;
+        var asm = typeof(BaseNetworkable).Assembly;
+        using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
+        foreach (var e in doc.RootElement.EnumerateArray())
+        {
+            var p = e.GetProperty("path").GetString() ?? "";
+            var t = asm.GetType(e.GetProperty("type").GetString() ?? "");
+            prefabs[e.GetProperty("prefabID").GetUInt32()] = (p.ToLowerInvariant(), t);
+        }
+    }
+
+    public static BaseNetworkable? Of(in EntityInfo e)
+    {
+        if (e.UserId != 0) return Refresh(Players.OfId(e.UserId), e);
+        if (!byId.TryGetValue(e.NetId, out var p) || p.rsfDestroyed)
+        {
+            var type = prefabs.TryGetValue(e.PrefabId, out var pf) && pf.Type is { IsAbstract: false } t ? t : typeof(BaseEntity);
+            p = (BaseNetworkable)Proxy.Create(type);
+            byId[e.NetId] = p;
+        }
+        return Refresh(p, e);
+    }
+
+    public static BaseNetworkable? Find(ulong netId) => Host.Entity(netId) is { } e ? Of(e) : null;
+
+    /// Every entity the server has now; proxies of entities that are gone are destroyed.
+    public static List<BaseNetworkable> All()
+    {
+        var live = Host.Entities();
+        var seen = new HashSet<ulong>();
+        var list = new List<BaseNetworkable>(live.Length);
+        foreach (var e in live)
+        {
+            seen.Add(e.NetId);
+            if (Of(e) is { } p) list.Add(p);
+        }
+        foreach (var id in byId.Keys.Where(id => !seen.Contains(id)).ToList()) Destroyed(id);
+        return list;
+    }
+
+    public static void Destroyed(ulong netId)
+    {
+        if (!byId.Remove(netId, out var p)) return;
+        WriteBack.Forget(p);
+        p.rsfDestroyed = true;
+        p.isSpawned = false;
+    }
+
+    static BaseNetworkable Refresh(BaseNetworkable p, in EntityInfo e)
+    {
+        p.net ??= new Network.Networkable();
+        p.net.ID = new NetworkableId(e.NetId);
+        p.prefabID = e.PrefabId;
+        if (prefabs.TryGetValue(e.PrefabId, out var pf)) p._prefabName = pf.Path;
+        p.isSpawned = true;
+        p.transform.position = new UnityEngine.Vector3(e.Px, e.Py, e.Pz);
+        p.transform.eulerAngles = new UnityEngine.Vector3(e.Rx, e.Ry, e.Rz);
+        // A player's EntityInfo.Flags are its PlayerFlags (rsf-server plugins/view.rs).
+        if (p is BasePlayer bp) bp.playerFlags = (BasePlayer.PlayerFlags)e.Flags;
+        if (p is BaseEntity be)
+        {
+            if (p is not BasePlayer) be.flags = (BaseEntity.Flags)e.Flags;
+            be.OwnerID = e.OwnerId;
+            be.parentEntity.uid = new NetworkableId(e.Parent);
+        }
+        if (p is BaseCombatEntity c) c._health = e.Health;
+        WriteBack.Seen(p, e);
+        return p;
+    }
+}

@@ -52,6 +52,10 @@ namespace Rsf.Truth
                 d["$type"] = "TorpedoFiringPoint";
                 comps.Add(d);
             }
+            // AttackHelicopterRockets.TryFireRocket / AttackHelicopter.LaunchFlare / AttackHelicopterTurret aim.
+            if (ent is AttackHelicopterRockets) Poses(ser, go, ent, comps, "AttackHeliRocketMuzzles", "rocketMuzzlePositions");
+            if (ent is AttackHelicopter) Poses(ser, go, ent, comps, "AttackHeliFlarePoints", "leftFlareLaunchPos", "rightFlareLaunchPos");
+            if (ent is AttackHelicopterTurret) Poses(ser, go, ent, comps, "AttackHeliTurretNodes", "turretSocket", "turretHorizontal", "turretVertical");
             foreach (var h in go.GetComponentsInChildren<TriggerHurtNotChild>(true))
             {
                 var d = ser.Expand(h);
@@ -64,6 +68,29 @@ namespace Rsf.Truth
                 d["$colliders"] = cols;
                 comps.Add(d);
             }
+        }
+
+        /// Transform fields (single or array) as prefab-space poses plus their local TRS, in field order.
+        private static void Poses(Ser ser, GameObject go, BaseEntity ent, List<object> comps, string type, params string[] fields)
+        {
+            var d = Obj(type);
+            foreach (var name in fields)
+            {
+                var v = HarmonyLib.AccessTools.Field(ent.GetType(), name)?.GetValue(ent);
+                var ts = v is Transform[] arr ? arr : v is Transform one ? new[] { one } : new Transform[0];
+                var list = new List<object>();
+                foreach (var tr in ts)
+                {
+                    if (tr == null) { list.Add(null); continue; }
+                    var p = Pose(ser, go.transform, tr);
+                    p["localPosition"] = ser.Value(tr.localPosition);
+                    p["localRotation"] = ser.Value(tr.localRotation);
+                    p["localScale"] = ser.Value(tr.localScale);
+                    list.Add(p);
+                }
+                d[name] = list;
+            }
+            comps.Add(d);
         }
 
         private static SortedDictionary<string, object> Obj(string type) =>

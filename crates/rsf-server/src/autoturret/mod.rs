@@ -4,7 +4,7 @@
 //! recorded ticks (`clocks::turret`). See docs/server/TURRETS.md § Player turrets.
 
 pub mod aim;
-mod fire;
+pub(crate) mod fire;
 pub mod scan;
 mod schedule;
 pub mod spin;

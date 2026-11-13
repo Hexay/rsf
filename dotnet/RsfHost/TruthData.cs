@@ -10,8 +10,27 @@ static class TruthData
     public static void Load(string dir)
     {
         if (!Directory.Exists(dir)) { Host.Warn($"no truth dir {dir}: ItemManager and StringPool stay empty"); return; }
-        LoadItems(Path.Combine(dir, "items.json"));
         LoadStringPool(Path.Combine(dir, "stringpool.json"));
+        Prefabs.Load(dir);
+        LoadItems(Path.Combine(dir, "items.json"));
+        LoadBlueprints(Path.Combine(dir, "blueprints.json"));
+    }
+
+    /// ItemManager.bpList and each definition's ItemBlueprint component (ItemDefinition.Blueprint).
+    static void LoadBlueprints(string path)
+    {
+        if (!File.Exists(path)) return;
+        using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
+        var list = new List<ItemBlueprint>();
+        foreach (var e in doc.RootElement.GetProperty("blueprints").EnumerateArray())
+        {
+            if (ItemManager.FindItemDefinition(e.GetProperty("$itemid").GetInt32()) is not { } def) continue;
+            if (TruthObjects.Create(e, typeof(ItemBlueprint)) is not ItemBlueprint bp) continue;
+            bp._targetItem = def;
+            def.gameObject.Attach(bp);
+            list.Add(bp);
+        }
+        ItemManager.bpList = list;
     }
 
     static void LoadItems(string path)
@@ -33,6 +52,7 @@ static class TruthData
             };
             if (e.TryGetProperty("category", out var c) && Enum.TryParse<ItemCategory>(c.GetString(), out var cat)) d.category = cat;
             d.name = d.shortname + ".item";
+            Prefabs.AttachItemMods(d, e);
             list.Add(d);
         }
         ItemManager.itemList = list;

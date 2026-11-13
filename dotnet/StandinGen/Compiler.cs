@@ -50,11 +50,13 @@ sealed class Compiler(ExternalIndex ext, IReadOnlyList<string> extraRefs)
             }
             Unresolved.Clear();
             var dirty = new HashSet<SourceFile>();
+            var touched = new HashSet<Item>();
             foreach (var e in errors)
             {
                 var tree = e.Location.SourceTree;
                 var item = tree != null && owner.TryGetValue(tree, out var f) ? f.Find(e.Location.SourceSpan.Start) : null;
                 if (item == null) { Unresolved.Add(e.ToString()); continue; }
+                if (!touched.Add(item)) continue;
                 if (Fix(item, e)) dirty.Add(owner[tree!]);
             }
             if (dirty.Count == 0) return false;
@@ -90,6 +92,14 @@ sealed class Compiler(ExternalIndex ext, IReadOnlyList<string> extraRefs)
             return true;
         }
         if (item.Dropped != null) return false;
+        if (item.Fallback != null)
+        {
+            item.Text = item.Fallback;
+            item.Fallback = null;
+            item.Status = item.Status == "body" ? "throw" : item.Status;
+            item.BodyError = reason;
+            return true;
+        }
         item.Dropped = reason;
         return true;
     }
@@ -98,5 +108,16 @@ sealed class Compiler(ExternalIndex ext, IReadOnlyList<string> extraRefs)
     {
         var r = Compilation!.Emit(path);
         return r.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error).ToList();
+    }
+
+    /// Empty assemblies named after each mirrored game/engine assembly: Oxide fails a plugin's
+    /// `// Reference: X` unless X.dll exists, while the types themselves are all in the stand-in.
+    public void EmitFacades(string dir, IEnumerable<string> names)
+    {
+        Directory.CreateDirectory(dir);
+        var corlib = Compilation!.References.First(r => r.Display?.EndsWith("System.Runtime.dll") == true);
+        foreach (var n in names)
+            CSharpCompilation.Create(n, [], [corlib], new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary))
+                .Emit(Path.Combine(dir, n + ".dll"));
     }
 }

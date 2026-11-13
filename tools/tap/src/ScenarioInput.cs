@@ -7,8 +7,8 @@ namespace Rsf.Tap
 {
     /// <summary>
     /// Vehicle scenario commands (docs/server/VEHICLES.md § Engines and fuel):
-    /// `rsf.input <player> <buttons> [mouseDx]` — one client tick's input for a connectionless bot:
-    /// `serverInput.Flip` with `buttons` (BUTTON names joined by `|`, `-` for none) and a mouse delta,
+    /// `rsf.input <player> <buttons> [mouseDx] [pitch,yaw]` — one client tick's input for a connectionless bot:
+    /// `serverInput.Flip` with `buttons` (BUTTON names joined by `|`, `-` for none), a mouse delta and aim angles (else kept),
     /// then `GetMounted().PlayerServerInput` as `BasePlayer.OnReceiveTick` does;
     /// `rsf.fuel <vehicle> <amount>` — `GetFuelSystem().AddFuel`;
     /// `rsf.dumpveh` — `[rsf-tap] veh <tag> <type> <flags> <fuel> <pendingFuel> <nextFuelCheckTime>
@@ -44,7 +44,10 @@ namespace Rsf.Tap
             var buttons = 0;
             foreach (var name in arg.GetString(1).Split('|'))
                 if (name != "-" && name.Length > 0) buttons |= (int)(BUTTON)Enum.Parse(typeof(BUTTON), name, true);
-            var msg = new InputMessage { ShouldPool = false, buttons = buttons, mouseDelta = new Vector3(arg.GetFloat(2), 0f, 0f), aimAngles = p.serverInput.current.aimAngles };
+            var aim = p.serverInput.current.aimAngles;
+            var a = arg.GetString(3).Split(',');
+            if (a.Length == 2) aim = new Vector3(float.Parse(a[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture), 0f);
+            var msg = new InputMessage { ShouldPool = false, buttons = buttons, mouseDelta = new Vector3(arg.GetFloat(2), 0f, 0f), aimAngles = aim };
             p.serverInput.Flip(msg);
             var m = p.GetMounted();
             if (m != null) m.PlayerServerInput(p.serverInput, p);
@@ -94,7 +97,18 @@ namespace Rsf.Tap
         {
             var s = F(h, "currentInputState");
             float G(object o, string n) => F(o, n) is float x ? x : 0f;
-            return $"h={B(G(s, "throttle"))}:{B(G(s, "roll"))}:{B(G(s, "yaw"))}:{B(G(s, "pitch"))}:{F(s, "groundControl")}:{B(G(h, "lastPlayerInputTime"))}:{B(G(h, "lastEngineOnTime"))}";
+            var heli = $"h={B(G(s, "throttle"))}:{B(G(s, "roll"))}:{B(G(s, "yaw"))}:{B(G(s, "pitch"))}:{F(s, "groundControl")}:{B(G(h, "lastPlayerInputTime"))}:{B(G(h, "lastEngineOnTime"))}";
+            // the attack heli's pod: ` a=GetRocketAmount:rocketsSinceReload:HasFlareAmmo`
+            var r = (h as AttackHelicopter)?.GetRockets();
+            return r == null ? heli : $"{heli} a={r.GetRocketAmount()}:{F(r, "rocketsSinceReload")}:{r.HasFlareAmmo()}{Turret((h as AttackHelicopter).GetTurret())}";
+        }
+
+        /// An armed attack heli turret: ` g=GunState:ClipAmmo:InventoryAmmo:lastSentX:lastSentY:GunXAngle:GunYAngle`.
+        private static string Turret(AttackHelicopterTurret t)
+        {
+            if (t == null || t.GetAttachedHeldEntity() == null) return "";
+            float G(string n) => F(t, n) is float x ? x : 0f;
+            return $" g={(int)t.GunState}:{t.ClipAmmo}:{t.InventoryAmmo}:{B(G("lastSentX"))}:{B(G("lastSentY"))}:{B(t.GunXAngle)}:{B(t.GunYAngle)}";
         }
 
         /// A DPV (a BaseMountable) in the vehicle line's columns: throttle = `ThrottleInput`, brake 0,

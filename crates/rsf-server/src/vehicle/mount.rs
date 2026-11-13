@@ -159,6 +159,15 @@ pub(super) fn anchor_position(world: &World, seat: Entity) -> rsf_physics::Vec3 
     }
 }
 
+/// `mountAnchor.rotation` (components.json), else the seat's: a `RepositionPerFrame` rider's.
+pub fn anchor_rotation(world: &World, seat: Entity) -> rsf_physics::Quat {
+    let (_, q) = seat_frame(world, seat);
+    match super::prefab(world, seat).and_then(|i| i.components.mount.as_ref()?.anchor) {
+        Some((_, r)) => crate::math::unity::mul(q, r),
+        None => q,
+    }
+}
+
 /// port: BaseMountable.AttemptMount — the checks with a subject here (seat taken, dead,
 /// `CanMountMountablesNow`, a gun's `BallistaGun.AttemptMount` ground and seat-clip checks);
 /// `HasValidDismountPosition`, the seat's clipping and the anchor distance: the pin decides.
@@ -266,6 +275,27 @@ pub(super) fn update_mount_flags(world: &mut World, seat: Entity) {
     flags::set(world, v, RESERVED17, driver);
 }
 
+/// `DismountPlayer(lite)`: off the seat where it is (and the seat's flags when it was its rider).
+fn leave_in_place(world: &mut World, player: Entity, m: Mounted, seat_ok: bool) {
+    world.entity_mut(player).remove::<Mounted>();
+    crate::entity::colliders::refresh_player_collider(world, player);
+    world.entity_mut(player).insert(NetworkDirty);
+    if seat_ok {
+        world.entity_mut(m.seat).remove::<Rider>();
+        update_mount_flags(world, m.seat);
+        super::ballista::on_dismounted(world, m.seat);
+    }
+}
+
+/// port: BasePlayer.OnDied's `EnsureDismounted` for an NPC, which is killed right after: lite.
+#[crate::probe::hit]
+pub fn dismount_dying_npc(world: &mut World, npc: Entity) {
+    if let Some(m) = world.get::<Mounted>(npc).copied() {
+        let seat_ok = world.get::<Rider>(m.seat).is_some_and(|r| r.0 == npc);
+        leave_in_place(world, npc, m, seat_ok);
+    }
+}
+
 /// Per frame: `BaseMountable.PlayerSyncCycle` (`RepositionPerFrame`: a moved rider, e.g. an admin
 /// teleport, is put back on its anchor); a rider that died or whose seat is gone is dismounted
 /// in place (`DismountPlayer(lite)`).
@@ -275,14 +305,7 @@ pub fn sync(world: &mut World) {
         let alive = !crate::combat::state::is_dead(world, player);
         let seat_ok = world.get::<Rider>(m.seat).is_some_and(|r| r.0 == player);
         if !alive || !seat_ok {
-            world.entity_mut(player).remove::<Mounted>();
-            crate::entity::colliders::refresh_player_collider(world, player);
-            world.entity_mut(player).insert(NetworkDirty);
-            if seat_ok {
-                world.entity_mut(m.seat).remove::<Rider>();
-                update_mount_flags(world, m.seat);
-                super::ballista::on_dismounted(world, m.seat);
-            }
+            leave_in_place(world, player, m, seat_ok);
             continue;
         }
         let anchor = super::ballista::pose::anchor_position(world, m.seat).map_or_else(|| m.anchor(world), Vec3::from);
