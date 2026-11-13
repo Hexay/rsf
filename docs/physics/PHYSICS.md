@@ -150,8 +150,9 @@ swinging trees, oil rig and harbor parts).
   does not hit it. The terrain overlaps only where a volume meets its surface (no thickness).
 - **Narrowphase.** Mesh raycasts are the PhysX 4.1 BV4 port (bit-exact; ties on the lower
   triangle ordinal reproduce the brute force through the BVH). Mesh sphere sweeps are the
-  PhysX-exact port too (§ Sphere sweeps). Primitives are analytic; box and convex sweeps and
-  overlaps use a generic f32 GJK (not PhysX-exact).
+  PhysX-exact port too (§ Sphere sweeps), as are sphere sweeps against library capsules and boxes.
+  Other primitives are analytic; convex sweeps and overlaps use a generic f32 GJK (not
+  PhysX-exact).
 
 ## Results (2026-10-18, build 25675327, map 1000/12345)
 
@@ -298,8 +299,20 @@ normal (before: ~93 % of hits off in distance bits). The heli strafe check's
 `RefreshTargetPosition` ground point now matches vanilla's bits (x 130.0000153, from
 `(x / rowScale) · rowScale`).
 
-**Boxes: not bit-exact.** Box sweeps go through the SIMD `gjkRaycastPenetration`, which needs a
-transcription of its own.
+**Box sphere sweeps: ported, bit-exact** (2026-11-13). `narrow::sphere_box` transcribes
+`sweepCapsule_BoxGeom` with the sphere as a zero-length `CapsuleV` (sweep margin 0, inflation =
+radius): `gjkRaycastPenetration` → `gjkRaycast` over `LocalConvex<CapsuleV>`/`LocalConvex<BoxV>`,
+the SSE `Ps::aos` maths without FMA (`narrow/aos.rs`: pairwise `V3Dot`, `a / sqrt` normalise,
+`QuatRotate*`), the simplex steps of `GuGJKSimplex` (`narrow/simplex.rs`: segment, triangle with
+the barycentric fallback, tetrahedron with `PointOutsideOfPlane4`). The scene layer clips against
+`computeBounds`' `mat33_padded` extents as for capsules. A static box's actor carries the whole
+pose like a static capsule's (`TransformPoint(center)`, `quat_normalized_seq`): on out/events13/caps
+that took shared hits from 91.16 to 91.96 % bit-exact. Entity and body boxes keep their pose.
+Oracle: `rsf-physics box-sweep-check --oracle out/unity-native/physx_oracle [--n N]` (the `bx`
+line, `sweepCapsule_BoxGeom` = 0x203a660 from the capsule sweep table at reloc 0x2249468):
+20,000 random boxes and sweeps (¼ axis-aligned, ¼ straight down), 13,093 hits, 0 differences in
+hit/miss, distance, point or normal. The oracle's distance-0 initial overlaps are skipped
+(Unity's starting-inside rule drops them).
 
 ## Dropped bodies (2026-11-04, build 26139947, botfarm hunt-3)
 
