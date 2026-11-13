@@ -40,6 +40,8 @@ pub struct MovePoint {
     pub look_at: Vec<V3>,
     /// `activeInHierarchy` (GetComponentsInChildren(includeInactive) keeps inactive ones).
     pub active: bool,
+    /// Removed from its zone (a destroyed dwelling's): the slot stays so handles keep their point.
+    pub gone: bool,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -47,6 +49,14 @@ pub struct CoverPoint {
     pub pos: V3,
     pub forward: V3,
     pub cover_dot: f32,
+    pub gone: bool,
+}
+
+/// An NPCDwelling prefab's points in prefab space (`forward` local too).
+#[derive(Debug, Clone, Default)]
+pub struct DwellingPoints {
+    pub moves: Vec<MovePoint>,
+    pub covers: Vec<CoverPoint>,
 }
 
 /// An `AIMovePointPath`: indices into its zone's move points.
@@ -74,6 +84,7 @@ pub struct Zone {
 pub struct NpcData {
     pub classes: HashMap<u32, Arc<NpcClass>>,
     pub zones: Vec<Zone>,
+    pub dwellings: HashMap<u32, DwellingPoints>,
 }
 
 fn v3(v: Option<&Value>) -> V3 {
@@ -94,6 +105,32 @@ fn flag(v: &Value) -> bool {
     v.as_bool().or_else(|| v.as_str().map(|s| s.eq_ignore_ascii_case("true"))).unwrap_or(false)
 }
 
+fn move_point(p: &Value) -> MovePoint {
+    MovePoint {
+        pos: v3(p.get("position")),
+        radius: p.get("radius").and_then(Value::as_f64).unwrap_or(1.0) as f32,
+        wait_time: p.get("waitTime").and_then(Value::as_f64).unwrap_or(0.0) as f32,
+        look_at: p.get("lookAtPoints").and_then(Value::as_array).into_iter().flatten().map(|l| v3(l.get("position").or(Some(l)))).collect(),
+        active: active(p),
+        gone: false,
+    }
+}
+
+/// Active cover points only.
+fn cover_points<'a>(list: impl Iterator<Item = &'a Value>) -> Vec<CoverPoint> {
+    list.filter(|p| active(p))
+        .map(|p| {
+            let q = quat(p.get("rotation"));
+            CoverPoint { pos: v3(p.get("position")), forward: rsf_ai::math::rotate(q, [0.0, 0.0, 1.0]), cover_dot: p.get("coverDot").and_then(Value::as_f64).unwrap_or(0.5) as f32, gone: false }
+        })
+        .collect()
+}
+
+fn dwelling(d: &Value) -> Option<(u32, DwellingPoints)> {
+    let list = |k: &str| d.get(k).and_then(Value::as_array).into_iter().flatten().filter(|p| !p.is_null());
+    Some((d.get("prefabID")?.as_u64()? as u32, DwellingPoints { moves: list("movePoints").map(move_point).collect(), covers: cover_points(list("coverPoints")) }))
+}
+
 fn zone(z: &Value) -> Zone {
     let b = z.get("areaBox");
     let list = |k: &str| z.get(k).and_then(Value::as_array).into_iter().flatten();
@@ -103,22 +140,8 @@ fn zone(z: &Value) -> Zone {
         extents: v3(b.and_then(|b| b.get("extents"))),
         rotation: quat(b.and_then(|b| b.get("rotation"))),
         virtual_: z.get("virtual").is_some_and(flag),
-        move_points: list("movePoints")
-            .map(|p| MovePoint {
-                pos: v3(p.get("position")),
-                radius: p.get("radius").and_then(Value::as_f64).unwrap_or(1.0) as f32,
-                wait_time: p.get("waitTime").and_then(Value::as_f64).unwrap_or(0.0) as f32,
-                look_at: p.get("lookAtPoints").and_then(Value::as_array).into_iter().flatten().map(|l| v3(l.get("position").or(Some(l)))).collect(),
-                active: active(p),
-            })
-            .collect(),
-        cover_points: list("coverPoints")
-            .filter(|p| active(p))
-            .map(|p| {
-                let q = quat(p.get("rotation"));
-                CoverPoint { pos: v3(p.get("position")), forward: rsf_ai::math::rotate(q, [0.0, 0.0, 1.0]), cover_dot: p.get("coverDot").and_then(Value::as_f64).unwrap_or(0.5) as f32 }
-            })
-            .collect(),
+        move_points: list("movePoints").map(move_point).collect(),
+        cover_points: cover_points(list("coverPoints")),
         paths: list("paths")
             .map(|p| MovePath {
                 looped: p.get("loopMode").and_then(Value::as_str) != Some("Reverse"),
@@ -166,7 +189,8 @@ pub fn load(npcs: &Path, designs: &Path) -> Result<NpcData, String> {
         classes.insert(p.prefab_id, Arc::new(NpcClass { prefab: p, design, path }));
     }
     let zones = v.get("zones").and_then(Value::as_array).into_iter().flatten().map(zone).collect();
-    Ok(NpcData { classes, zones })
+    let dwellings = v.get("dwellings").and_then(Value::as_array).into_iter().flatten().filter_map(dwelling).collect();
+    Ok(NpcData { classes, zones, dwellings })
 }
 
 /// Point handles: `(zone + 1) << 16 | cover << 15 | index` (0 is never one).
@@ -193,8 +217,8 @@ impl Zone {
     pub fn picker(&self, zi: usize) -> rsf_npc::zone::Zone {
         use rsf_npc::zone as z;
         z::Zone {
-            moves: self.move_points.iter().enumerate().map(|(i, m)| z::MovePoint { id: handle(zi, false, i), pos: m.pos, active: m.active }).collect(),
-            covers: self.cover_points.iter().enumerate().map(|(i, c)| z::CoverPoint { id: handle(zi, true, i), pos: c.pos, forward: c.forward, cover_dot: c.cover_dot }).collect(),
+            moves: self.move_points.iter().enumerate().filter(|(_, m)| !m.gone).map(|(i, m)| z::MovePoint { id: handle(zi, false, i), pos: m.pos, active: m.active }).collect(),
+            covers: self.cover_points.iter().enumerate().filter(|(_, c)| !c.gone).map(|(i, c)| z::CoverPoint { id: handle(zi, true, i), pos: c.pos, forward: c.forward, cover_dot: c.cover_dot }).collect(),
             grid: None,
         }
     }
