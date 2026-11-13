@@ -1,0 +1,112 @@
+//! NPC world check (docs/server/NPCS.md § Live brains): data/scenarios/npc-combat.txt on ours
+//! with live brains (`rsf.npc.live`) as deterministic vanilla ran it; each `rsf.dumpnpc`
+//! (`npc::brain::dump`) against vanilla's `[rsf-tap] npc` lines (`RSF_NPC_WORLD`, default
+//! out/vectors/npcw1/server.log). NPCs pair by type and creation order. Per dump and NPC: state
+//! and container exact, position within 1 m, health bits, whether it has a target. Prints the
+//! tallies; asserts only that both sides dumped the same NPCs (the brain host is young).
+//! `task npc:world`.
+
+use std::collections::BTreeMap;
+
+use crate::npc::brain::dump::NpcDumps;
+
+const OUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out");
+
+/// One dump: label (`Type#n`) → fields after the type.
+type Dump = BTreeMap<String, Vec<String>>;
+
+fn f(s: &str) -> f32 {
+    f32::from_bits(u32::from_str_radix(s.trim_start_matches("0x"), 16).unwrap_or(0))
+}
+
+/// Net id → `Type#n` by first sight, per side.
+#[derive(Default)]
+struct Labels(BTreeMap<u64, String>, BTreeMap<String, usize>);
+
+impl Labels {
+    fn relabel<'a>(&mut self, lines: impl Iterator<Item = &'a str>) -> Dump {
+        let mut d = Dump::new();
+        for l in lines {
+            let mut a = l.split_whitespace();
+            let (Some(id), Some(ty)) = (a.next().and_then(|i| i.parse::<u64>().ok()), a.next()) else { continue };
+            let label = self.0.entry(id).or_insert_with(|| {
+                let n = self.1.entry(ty.to_owned()).or_default();
+                *n += 1;
+                format!("{ty}#{n}")
+            });
+            d.insert(label.clone(), a.map(str::to_owned).collect());
+        }
+        d
+    }
+}
+
+fn vanilla_dumps(log: &str) -> Vec<Vec<String>> {
+    let (mut out, mut cur) = (Vec::new(), Vec::new());
+    for l in log.lines() {
+        if l.contains("[rsf-tap] scenario f") && l.contains(": rsf.dumpnpc") {
+            out.push(std::mem::take(&mut cur));
+        } else if let Some((_, r)) = l.split_once("[rsf-tap] npc ") {
+            cur.push(r.to_owned());
+        }
+    }
+    out
+}
+
+#[derive(Default, Debug)]
+struct Tally {
+    npcs: usize,
+    state: usize,
+    container: usize,
+    pos_1m: usize,
+    health: usize,
+    target: usize,
+}
+
+fn compare(i: usize, want: &Dump, got: &Dump, t: &mut Tally) {
+    for (label, v) in want {
+        t.npcs += 1;
+        let Some(g) = got.get(label) else {
+            println!("!! dump {i} {label}: only vanilla {}", v.join(" "));
+            continue;
+        };
+        let cm = (0..3).map(|k| ((f(&v[k]) - f(&g[k])) * 100.0).abs()).fold(0.0f32, f32::max);
+        let same = [v[3] == g[3], v[4] == g[4], cm < 100.0, v[5] == g[5], (v[6] == "0") == (g[6] == "0")];
+        for (n, ok) in [&mut t.state, &mut t.container, &mut t.pos_1m, &mut t.health, &mut t.target].into_iter().zip(same) {
+            *n += usize::from(ok);
+        }
+        if same.contains(&false) {
+            println!("   dump {i} {label}: state {}/{} container {}/{} pos {cm:.0} cm health {:.1}/{:.1} target {}/{}", v[3], g[3], v[4], g[4], f(&v[5]), f(&g[5]), v[6], g[6]);
+        }
+    }
+    for label in got.keys().filter(|l| !want.contains_key(*l)) {
+        println!("!! dump {i} {label}: only ours");
+    }
+}
+
+#[test]
+#[ignore = "needs out/truth/26139947, staged npcs.json, the m2 map + navmesh, the install and a vanilla npc-combat run"]
+fn npc_combat_matches_vanilla() {
+    let log_path = std::env::var("RSF_NPC_WORLD").unwrap_or_else(|_| format!("{OUT}/vectors/npcw1/server.log"));
+    let log = std::fs::read_to_string(&log_path).expect("vanilla server.log");
+    let npcs = std::env::var("RSF_NPC_TRUTH").unwrap_or_else(|_| format!("{OUT}/truth-stage/npc3/small/npcs.json"));
+    let install = std::env::var("RSF_INSTALL").unwrap_or_else(|_| "/srv/agents/work/rust-builds/26139947".into());
+    let want = vanilla_dumps(&log);
+    let dir = std::path::Path::new(&log_path).parent().unwrap();
+    let cfg = |c: &mut crate::config::ServerConfig| {
+        c.ai.npc_live = true;
+        c.ai.npcs = Some(npcs.into());
+        c.ai.rustnative = Some(format!("{install}/RustDedicated_Data/Plugins/libRustNative.so").into());
+        c.ai.navmesh = Some(format!("{OUT}/nav/proceduralmap.1000.12345.289.navmesh").into());
+        c.ai.npc_designs = Some(format!("{install}/cfg/ai").into());
+    };
+    let mut h = super::event_world::run_scenario_cfg(&log, dir, cfg, |w| w.insert_resource(NpcDumps::default()));
+    let ours = h.sim.world_mut().remove_resource::<NpcDumps>().unwrap().0;
+    let (mut lv, mut lo, mut t) = (Labels::default(), Labels::default(), Tally::default());
+    for (i, (v, o)) in want.iter().zip(&ours).enumerate() {
+        let (v, o) = (lv.relabel(v.iter().map(String::as_str)), lo.relabel(o.iter().map(String::as_str)));
+        compare(i, &v, &o, &mut t);
+    }
+    println!("npc world check over {} dumps: {t:?}", want.len());
+    super::event_world::print_unmatched(&h);
+    assert_eq!(want.len(), ours.len(), "dump counts differ");
+}

@@ -1,0 +1,80 @@
+//! port: BaseProjectile.ServerUse for a live NPC owner: cooldown, ammo, `Signal.Attack`, each
+//! projectile's aim cone and `TraceAll`, the first entity it meets hit (`ProcessHit`), then the
+//! forced projectile effect. Downstream of the aim this is `npc::shots`' pinned path.
+
+use rsf_ai::math::V3;
+use rsf_physics::{Vec3, v3};
+
+use super::Live;
+use super::arms::held;
+use crate::clocks::sentry::scan::trace_all;
+use crate::combat::hit::HitInfo;
+use crate::entity::attack::AttackCooldown;
+use crate::entity::{Networkable, Transform};
+use crate::guns::broadcast::{SIGNAL_ATTACK, forced_projectile_effect, signal_broadcast_with_fallback};
+use crate::guns::fired::Modifier;
+use crate::guns::magazine::{Magazine, ammo_def, weapon_fields};
+use crate::truth::Prefabs;
+
+const MASK: i32 = 1_220_225_793;
+const RANGE: f32 = 300.0;
+/// `BaseEntity.Signal.DryFire`.
+const SIGNAL_DRY_FIRE: i32 = 1;
+
+/// `eyes.rotation · forward` (eyes = `ServerRotation`, pitch included).
+pub(super) fn eyes_forward(h: &Live) -> V3 {
+    let r = h.w.get::<Transform>(h.e).map_or(crate::math::Vec3::new(0.0, 0.0, 0.0), |t| t.rotation);
+    let q = crate::math::unity::euler(v3(r.x, r.y, r.z));
+    rsf_ai::math::rotate([q.x, q.y, q.z, q.w], [0.0, 0.0, 1.0])
+}
+
+pub(super) fn server_use(h: &mut Live, damage_scale: f32) {
+    let now = h.now();
+    let Some(gun) = held(h.w, h.e) else { return };
+    if h.w.get::<AttackCooldown>(gun).is_some_and(|c| now < c.next_attack_time) {
+        return;
+    }
+    let (Some(mag), Some(fields)) = (h.w.get::<Magazine>(gun).copied(), weapon_fields(h.w, gun)) else { return };
+    if mag.contents <= 0 {
+        signal_broadcast_with_fallback(h.w, gun, SIGNAL_DRY_FIRE, 0, None, 0.0);
+        h.w.entity_mut(gun).insert(AttackCooldown { next_attack_time: now + 1.0 });
+        return;
+    }
+    let Some(ammo) = ammo_def(h.w, mag.ammo_type) else { return };
+    crate::guns::magazine::modify_ammo_count(h.w, gun, -1);
+    h.w.entity_mut(gun).insert(AttackCooldown { next_attack_time: now + fields.repeat_delay });
+    let eyes = h.eyes();
+    let (from, fwd) = (v3(eyes[0], eyes[1], eyes[2]), eyes_forward(h));
+    let fx = ammo.attack_effect_override.clone().or(fields.attack_fx.clone());
+    signal_broadcast_with_fallback(h.w, gun, SIGNAL_ATTACK, 0, fx.as_deref(), fields.max_attack_effect_distance);
+    let ai = h.w.get::<Networkable>(gun).and_then(|n| h.w.resource::<Prefabs>().get(n.prefab_id)?.fields.npc.ai_attack);
+    let human = h.w.get::<Networkable>(h.e).and_then(|n| h.w.resource::<Prefabs>().get(n.prefab_id)?.fields.npc.human);
+    let cone = ammo.projectile_spread + fields.aim_cone + ai.map_or(0.0, |a| a.ai_aim_cone) * human.map_or(2.0, |h| h.aim_cone_scale);
+    let scale = damage_scale * fields.damage_scale * ai.map_or(1.0, |a| a.npc_damage_scale);
+    for _ in 0..ammo.num_projectiles.max(1) {
+        let dir = crate::weapons::launcher::aim_cone_direction(h.w, cone, v3(fwd[0], fwd[1], fwd[2]));
+        let hit = trace_all(h.w, from, dir, RANGE, MASK).into_iter().find(|(_, e)| e.is_some_and(|x| x != h.e && x != gun));
+        if let Some((hit, Some(x))) = hit
+            && !crate::npc::is(h.w, x)
+        {
+            let mut info = HitInfo {
+                initiator: Some(h.e),
+                weapon: Some(gun),
+                do_hit_effects: ammo.projectile.do_hit_effects,
+                did_hit: true,
+                point_start: from,
+                point_end: hit.point,
+                hit_position_world: hit.point,
+                hit_normal_world: hit.normal,
+                hit_entity: Some(x),
+                ..Default::default()
+            };
+            crate::guns::attack::calculate_damage(&ammo.projectile, &mut info, Modifier::of(&fields), 1.0);
+            info.damage_types.scale_all(scale);
+            crate::npc::shots::process_hit(h.w, x, &ammo, info, true);
+        }
+        let seed = crate::rand::range_int(h.w, "BaseProjectile.ServerUse", 1, 100);
+        let velocity: Vec3 = dir * ammo.projectile_velocity * fields.projectile_velocity_scale;
+        forced_projectile_effect(h.w, gun, &ammo.projectile_object, from, velocity, seed, 0.0);
+    }
+}

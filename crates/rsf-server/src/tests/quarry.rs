@@ -90,7 +90,7 @@ fn a_barrel_of_diesel_runs_the_mixed_table_one_tick_per_process_rate() {
     let (mut h, e) = quarry();
     let w = h.sim.world_mut();
     let q = w.get::<Quarry>(e).unwrap().clone();
-    assert_eq!(q.deposit.as_ref().map(Vec::len), Some(6), "staticType None: four solids, two liquids");
+    assert_eq!(quarry::deposit_of(w, e).map(|d| d.entries.len()), Some(6), "staticType None: four solids, two liquids");
     let (switch, hopper, fuel) = (q.engine_switch.unwrap(), q.hopper.unwrap(), q.fuel_storage.unwrap());
     assert!(!give(w, fuel, "stones", 5), "fuel storage takes diesel only");
     assert!(give(w, fuel, "diesel_barrel", 1));
