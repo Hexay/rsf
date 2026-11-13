@@ -28,6 +28,7 @@ pub struct Bones(pub HashMap<u32, ModelBones>);
 
 impl ModelBones {
     /// port: Model.FindBone(StringPool.Get(id)) + SetParent's `ReparentToTargetBone` redirect.
+    #[crate::probe::hit]
     pub fn find(&self, id: u32) -> (u32, Pose) {
         self.by_id.get(&id).copied().unwrap_or((id, self.model))
     }

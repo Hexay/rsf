@@ -48,6 +48,7 @@ pub fn received_voice(world: &mut World, player: Entity, data: Vec<u8>) {
 
 /// port: BaseNetworkable.GetConnectionsWithin — players in the grid's cells (NPCs excluded), by
 /// centre distance, that have a connection; each connection once.
+#[crate::probe::hit]
 fn connections_within(world: &mut World, pos: crate::math::Vec3, range: f32) -> Vec<ConnId> {
     let mut out = Vec::new();
     for e in crate::events::heli::targets::players_in_grid(world, pos.into(), range) {
