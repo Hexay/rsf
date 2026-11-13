@@ -246,6 +246,14 @@ fn human_queue_frame(world: &World) -> bool {
     f.saturating_sub(start) % 2 == 1
 }
 
+/// Brains for NPCs the frame's invokes spawned (spawn groups' SpawnInitial): vanilla's
+/// InitializeAI runs the same frame, after the spawns.
+pub fn attach_spawned(world: &mut World) {
+    let Some(mut ai) = world.remove_resource::<NpcAi>() else { return };
+    attach(world, &mut ai);
+    world.insert_resource(ai);
+}
+
 /// `BaseAIBrain.TickMovement` (its invoke): `DoMovementTick` → `Navigator.Think`.
 pub fn tick_movement(world: &mut World, e: Entity) {
     let Some(mut ai) = world.remove_resource::<NpcAi>() else { return };
