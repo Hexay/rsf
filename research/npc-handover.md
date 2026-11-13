@@ -1,4 +1,4 @@
-# NPC AI port handover (branch fix-npc3, worktree /srv/agents/work/rf-npc3)
+# NPC AI port handover (branch fix-npc6, worktree /srv/agents/work/rf-npc3)
 
 Task: port the Gen1 player-NPC decision layer (HumanNPC / ScarecrowNPC `BaseAIBrain`) exactly and
 run it live. State, oracle, vector counts and harness gotchas: docs/server/AI.md § Gen1 NPC brains;
@@ -39,17 +39,29 @@ Before fix-npc4: 66 paired (state 44, pos<1m 18, health 61, target 34). Now 383 
 position < 1 m 171, health 383, has-target 309. fix-npc5 (senses LOS = the owner's
 `CanSeeTarget`; dump target 0 for destroyed entities, as the tap's Unity-null): state 285,
 pos 173, target 331 — tunnel dwellers closer, scarecrows' dump 3 worse.
-Open divergences at dump 1 (f120):
-ScientistNPC#1 Combat on `pl` vanilla Idle. Not sight: in capture npc8 (vanilla, probes)
-`AiCaresAbout(s1 → pl)` returns true and s1 reacts, while npcw1's s1 only reaches state 18 by
-f600. Census shows no unmatched draws f90–400, so check think order next: the det run's
-`AIThinkManager` 2 ms budget (`realtimeSinceStartup`, `lastIndex` carried across frames) may
-spread thinks over frames — ours thinks every queued brain each spliced frame.
-Dead targets: vanilla's slot-0 target is gone by f600, ours by f1500 (pl's removal or senses
-`Forget` timing). ScarecrowNPC#3 Chase vs vanilla Attack, several TunnelDwellers Roam/Combat vs Idle. Census:
-vanilla's TickMovement first runs at f64 for scarecrows and scientists then jitters; ours' phase
-differs. Junkpile FollowPath: npcs.json `paths` is empty for every zone, so it stays Error on
-both sides (vanilla state 20) — not a divergence.
+fix-npc6: state 308, container 308, pos 172, health 383, target 361 (§ fix-npc6).
+Junkpile FollowPath: npcs.json `paths` is empty for every zone, so it stays Error on both sides
+(vanilla state 20) — not a divergence.
+
+## fix-npc6
+
+- s1-vs-pl idle gap: not the think budget. Under DetClock realtime is frozen within a frame, so
+  `DoProcessing`'s budget never trips (capture `out/vectors/npcw2`, probes
+  `data/vector-probes/npc-think.toml`: `lastIndex` 0 after all 3202 calls). Cause: the
+  `AIDesign.Load` per-container event reset (Timer draws) before the default state was missing;
+  ported (`Brain::load_design`). s1 senses pl f113, Combat f123, as vanilla.
+- Dead targets clear by f600 as vanilla once pl dies on time (~f285): ServerUse hit loop is now
+  vanilla's (pass-through, non-Horror NPC skip, IsVisible, ShouldBlockProjectiles).
+- Movement tick re-aims every alive NPC (`aim.rs`: facing override, ModifyAIAim Perlin sway,
+  TargetAimPositionOffset). AttackRangeMultiplier (scarecrow 1.5) in IsTargetInRange: neutral.
+- Tried, worse, not committed: think order as `AIThinkManager._processQueue` (ServerInit order
+  approximated by uid sort, swap-remove: 304/350) and census site keys renamed to the tap's
+  nested-class names (`ChaseState.StateEnter` …: 301/359). Probe `AIThinkManager.Add` order
+  before retrying either.
+- Ducking (`SetDucked`) is network-only for NPCs: eyes use the `ducking` float, not the flag.
+- Open: ScarecrowNPC#3 Chase vs vanilla Attack at dump 1; TunnelDwellers Roam/Combat vs Idle;
+  TickMovement f64 phase; NPCS.md gaps (gestures, safe zones, healing, live scarecrow melee
+  strike, aiming flag, ColliderInfo Shootable / > 0.2 s flight delay).
 
 ## Install at merge
 
@@ -65,10 +77,10 @@ takes a second path. The rebuilt truth extractor (defaultDesign) goes out with t
 
 ## Next, in order
 
-1. World check: the open divergences above (diff ours' and vanilla's det-rand per frame around
-   f64–f120). Zone grid needs the zone's `CellSize` in NpcDump; `RoamAroundHomePoint` too.
-2. Brain-host gaps, TODOs in code (NPCS.md § Live brains): ducking, gestures, safe zones,
-   healing, scarecrow melee strike, think budget.
+1. World check: § fix-npc6 open items (scarecrow Chase/Attack first; think-queue order probe).
+   Zone grid needs the zone's `CellSize` in NpcDump; `RoamAroundHomePoint` too.
+2. Brain-host gaps, TODOs in code (NPCS.md § Live brains): ducking (flag only), gestures, safe
+   zones, healing, scarecrow melee strike.
 3. NPCDoorTriggerBox vectors (probe OnTriggerEnter / TryOpenDoorFor in a tunnel-door scenario).
 4. A scenario with a cargo scientist / pet for SetDestination's A* / base-nav branches.
 
