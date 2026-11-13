@@ -129,14 +129,11 @@ pub fn center_point(world: &World, e: Entity) -> PVec3 {
         .unwrap_or_default()
 }
 
-/// port: BaseEntity.AntiHackPadding and its overrides.
+/// port: BaseEntity.AntiHackPadding — the overrides of the types M2 simulates.
 #[crate::probe::hit]
 pub fn antihack_padding(world: &World, e: Entity) -> f32 {
     if let Some(p) = world.get::<Player>(e) {
-        // port: BasePlayer.AntiHackPadding — a mounted player's is its seat's
-        if let Some(m) = world.get::<crate::vehicle::mount::Mounted>(e).filter(|m| world.get_entity(m.seat).is_ok()) {
-            return antihack_padding(world, m.seat);
-        }
+        // port: BasePlayer.AntiHackPadding (no mounts yet)
         return if p.has(super::player::flags::SLEEPING) {
             0.6
         } else {
@@ -149,17 +146,10 @@ pub fn antihack_padding(world: &World, e: Entity) -> f32 {
             .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
             .is_some_and(|p| p.is(t))
     };
-    if is("ServerGib") {
-        3.0
-    } else if is("Door") || is("BaseLock") || is("SurveyCrater") || is("BaseNPC2") {
-        2.0
-    } else if is("ResourceEntity") || is("BaseChair") || is("BuildingBlock") || is("DoorCloser") || is("NaturalBeehive") {
+    if is("ResourceEntity") || is("BaseChair") || is("BuildingBlock") {
         1.0
-    } else if is("PlayerCorpse") {
-        0.9
-    } else if is("Shield") {
-        // TODO: 3 when the owner IsBot; Chandelier (ChandelierLength + 0.25) not modelled
-        0.75
+    } else if is("Door") || is("BaseLock") {
+        2.0
     } else {
         0.1
     }
