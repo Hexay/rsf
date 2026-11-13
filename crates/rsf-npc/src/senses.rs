@@ -77,6 +77,10 @@ pub trait SenseHost {
     fn cares_about_answer(&mut self, _id: u64) -> Option<bool> {
         None
     }
+    /// With an answered `AiCaresAbout`: the `SetLOS` it made, if any.
+    fn cares_about_los(&mut self, _id: u64) -> Option<bool> {
+        None
+    }
     fn in_safe_zone(&mut self, id: u64) -> bool;
     /// A combat entity's `lastNoiseTime` and `LastNoisePosition`.
     fn last_noise(&mut self, id: u64) -> (f32, V3);
@@ -148,7 +152,12 @@ impl Senses {
                 break;
             }
             let ok = match h.cares_about_answer(c) {
-                Some(r) => r,
+                Some(r) => {
+                    if let Some(los) = h.cares_about_los(c) {
+                        self.memory.set_los(c, los);
+                    }
+                    r
+                }
                 None => self.ai_cares_about(c, h),
             };
             if ok {

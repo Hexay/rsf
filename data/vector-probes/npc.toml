@@ -217,9 +217,61 @@ rng = true
 fn = "BaseNavigator.SetDestination"
 ret = true
 rng = true
+args = ["pos", "speed", "speedFraction", "updateInterval", "navmeshSampleDistance"]
+state = ["lastSetDestinationTime", "paused", "currentSpeedFraction", "Destination", "CurrentNavigationType",
+  "LastUsedNavigationType", "stuckTimer", "stuckCheckPosition", "CanUseNavMesh", "CanUseBaseNav", "CanUseAStar",
+  "CanUseCustomNav", "StoppingDistance", "FastSpeedFraction", "NormalSpeedFraction", "SlowSpeedFraction",
+  "SlowestSpeedFraction", "SpeedBasedAvoidancePriority", "StuckOffNavmesh", "transform.position",
+  "Agent.enabled", "Agent.isStopped", "Agent.isOnNavMesh", "Agent.avoidancePriority", "Agent.npcDoorsWillOpen",
+  "path.status"]
+statics = ["ConVar.AI.move", "ConVar.AI.navthink", "ConVar.AI.useUnityNavmesh", "Rust.Ai.AiManager.nav_disable",
+  "ConVar.AI.setdestinationsamplenavmesh", "ConVar.AI.usecalculatepath", "ConVar.AI.usesetdestinationfallback"]
+clock = true
+cap = 400
 
 [[probe]]
 fn = "BaseNavigator.Stop"
+like = "BaseNavigator.SetDestination"
+cap = 400
+
+[[probe]]
+fn = "BaseNavigator.SetNavMeshEnabled"
+args = ["flag"]
+
+[[probe]]
+fn = "BaseNavigator.PlaceOnNavMesh"
+ret = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.get_isOnNavMesh"
+ret = true
+cap = 3000
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.SamplePosition"
+args = ["positionWS", "maxDistance"]
+ret = true
+cap = 3000
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshHelpers.CalculatePath"
+args = ["sourcePositionWS", "targetPositionWS", "allowNpcDoors"]
+ret = true
+cap = 3000
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.SetPath"
+ret = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.SetDestination"
+ret = true
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.Warp"
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.TryEnableInternalUnityAgent"
 
 [[probe]]
 fn = "BaseNavigator.get_Moving"

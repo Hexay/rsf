@@ -14,6 +14,7 @@ pub mod host;
 pub mod math;
 pub mod memory;
 pub mod nav;
+pub mod navigator;
 pub mod scarecrow;
 pub mod scientist;
 pub mod sense_memory;

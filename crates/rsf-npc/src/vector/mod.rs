@@ -5,6 +5,7 @@ mod bodies;
 mod build;
 mod flee_impl;
 mod host_impl;
+mod navigator;
 mod nav_impl;
 mod observe;
 mod oracle;
@@ -44,6 +45,7 @@ impl Port for NpcPort {
             | "AIBrainSenses.GetNearestThreat" | "AIBrainSenses.GetNearestTarget" | "HumanNPC.GetBestTarget" => {
                 Some(senses::run(v, probed))
             }
+            "BaseNavigator.SetDestination" | "BaseNavigator.Stop" => Some(navigator::run(v, probed)),
             _ => None,
         }
     }

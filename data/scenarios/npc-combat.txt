@@ -37,3 +37,8 @@
 3404 rsf.call p7 EndSleeping
 4000 rsf.spawnat t7 assets/prefabs/player/player.prefab 60 -43.4 98 0
 4004 rsf.call t7 EndSleeping
+# scarecrow Attack, then its Timer(60) → Flee: a target 1 m in front that does not die (raw _health)
+32 rsf.spawn sa assets/prefabs/npc/scarecrow/scarecrow.prefab 34 -80
+96 rsf.spawn p8 assets/prefabs/player/player.prefab 34 -79
+100 rsf.call p8 EndSleeping
+104 rsf.set p8 _health 1000000

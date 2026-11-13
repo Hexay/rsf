@@ -153,6 +153,18 @@ impl SenseHost for Oracle<'_> {
         self.leaf("AIBrainSenses.AiCaresAbout", Some(self.owner), &[("entity", Value::from(id))]).as_bool()
     }
 
+    /// Its `SetLOS` is not recorded: `LOS` membership pre → post (the known-players pass after it
+    /// re-sets its own from recorded `CanSeeTarget`s).
+    fn cares_about_los(&mut self, id: u64) -> Option<bool> {
+        let has = |post: bool| {
+            let s = if post { &self.v.post } else { &self.v.pre };
+            let n = s.nodes.iter().find(|n| n.id.is_none())?;
+            Some(n.v.get("Memory.LOS.*")?.as_array()?.iter().any(|x| x.as_u64() == Some(id)))
+        };
+        let (a, b) = (has(false).unwrap_or(false), has(true));
+        b.filter(|&b| b != a)
+    }
+
     fn in_safe_zone(&mut self, id: u64) -> bool {
         self.leaf("BasePlayer.InSafeZone", Some(id), &[]).as_bool().unwrap_or(false)
     }
