@@ -116,7 +116,7 @@ pub fn magnitude(v: Vec3) -> f32 {
     (wide(v.x) * wide(v.x) + wide(v.y) * wide(v.y) + wide(v.z) * wide(v.z)).sqrt() as f32
 }
 
-fn sqr_magnitude(v: Vec3) -> f32 {
+pub fn sqr_magnitude(v: Vec3) -> f32 {
     (wide(v.x) * wide(v.x) + wide(v.y) * wide(v.y) + wide(v.z) * wide(v.z)) as f32
 }
 

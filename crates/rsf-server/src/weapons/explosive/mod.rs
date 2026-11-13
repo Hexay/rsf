@@ -177,12 +177,14 @@ pub fn tick(world: &mut World) {
     }
 }
 
-/// The virtual `Explode()`: a supply signal's, a dud's roll, else the blast.
+/// The virtual `Explode()`: a supply signal's, a smoke grenade's, a dud's roll, else the blast.
 pub fn explode_virtual(world: &mut World, e: Entity) {
     if crate::events::supply_signal::is_supply_signal(world, e) {
         crate::events::supply_signal::explode(world, e);
     } else if crate::deployable::quarry::survey::is_survey_charge(world, e) {
         crate::deployable::quarry::survey::explode(world, e);
+    } else if crate::events::smoke_grenade::is_smoke_grenade(world, e) {
+        crate::events::smoke_grenade::explode(world, e);
     } else {
         dud::explode(world, e);
     }

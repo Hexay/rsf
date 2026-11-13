@@ -1,0 +1,169 @@
+//! The brain calls event entities make on their NPCs (the Bradley's scientists:
+//! `events::bradley::deploy`): `InitScientist`'s brain half, the recall, the `MountAPC` hand-back,
+//! `LoadAIDesignAtIndex`. Without `rsf.npc.live` (no brain) each is a no-op that succeeds.
+
+use std::sync::Arc;
+
+use bevy_ecs::prelude::*;
+use rsf_npc::design::{AiState, Design};
+
+use super::{Kind, Live, NpcAi, NpcBrain, with_host};
+
+/// The event entity that spawned the NPC (`VirtualInfoZone`'s owner, `MountAPC`'s fallback).
+#[derive(Component, Debug, Clone, Copy)]
+pub struct DeployedBy(pub Entity);
+
+/// `f` on `e`'s brain and host, outside the brain frame; None without a brain.
+fn with_brain<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut Kind, &mut Live) -> R) -> Option<R> {
+    let mut ai = world.remove_resource::<NpcAi>()?;
+    let r = world.entity_mut(e).take::<NpcBrain>().and_then(|mut brain| {
+        let r = with_host(world, e, &mut ai, &mut brain, f);
+        world.entity_mut(e).insert(brain);
+        r
+    });
+    world.insert_resource(ai);
+    r
+}
+
+/// `RustNavMeshHelpers.SamplePosition(pos, out _, max, areaMask)` on the default navmesh (Gen2
+/// has no areas). No navmesh loaded: true.
+// TODO: the IndependantNavmesh branch (cargo ship, monuments)
+pub fn sample_navmesh(world: &mut World, pos: crate::math::Vec3, max: f32) -> bool {
+    let Some(nav) = world.get_resource_mut::<NpcAi>().and_then(|mut ai| ai.nav.as_mut().map(|n| n.get_mut().sample_position([pos.x, pos.y, pos.z], [max; 3], false, false).is_some())) else {
+        return true;
+    };
+    nav
+}
+
+/// `SpawnScientist`'s brain setup: the spawner noted.
+// TODO(NPC side): `VirtualInfoZone = AIRoot`'s zone posed on the hull, `MovementTickStartDelay = 0`,
+// a road spawn's `Animal` agent type and `Walkable` area.
+pub fn deployed_by(world: &mut World, e: Entity, by: Entity) {
+    world.entity_mut(e).insert(DeployedBy(by));
+}
+
+/// port: BaseNavigator.PlaceOnNavMesh (`Brain.Navigator`)
+#[crate::probe::hit]
+pub fn place_on_navmesh(world: &mut World, e: Entity, y_offset: f32) -> bool {
+    with_brain(world, e, |_, h| {
+        let mut n = std::mem::take(&mut h.b.navigator);
+        let ok = n.place_on_navmesh(h, y_offset);
+        h.b.navigator = n;
+        ok
+    })
+    .unwrap_or(true)
+}
+
+/// port: BradleyAPC.InitScientist (the brain half) — Entity[0] = the trigger player, known to its
+/// senses (no threat stamp), Position[7] and [4] = here, Entity[7] = the APC; chase flags; Chase
+/// (container 6) or TakeCover (4); `Think(0)`.
+#[crate::probe::hit]
+pub fn init_deployed(world: &mut World, e: Entity, apc: Entity, trigger: Entity, chase: bool) {
+    let id = |w: &World, x: Entity| w.get::<crate::entity::Networkable>(x).map(|n| n.id.0);
+    let (Some(player), Some(apc)) = (id(world, trigger), id(world, apc)) else { return };
+    let long_range = super::arms::held(world, e).map(|w| can_use_at_long_range(world, w));
+    let chase = chase || long_range == Some(false);
+    with_brain(world, e, |kind, h| {
+        let rt = h.rt();
+        let here = h.me();
+        let core = core_mut(kind);
+        core.memory.entity.set(Some(player), 0, rt);
+        let stamp = h.b.senses.last_threat_timestamp;
+        let mut senses = std::mem::take(&mut h.b.senses);
+        senses.set_known(player, h);
+        senses.last_threat_timestamp = stamp;
+        h.b.senses = senses;
+        let core = core_mut(kind);
+        core.memory.position.set(Some(here), 7, rt);
+        core.memory.position.set(Some(here), 4, rt);
+        core.memory.entity.set(Some(apc), 7, rt);
+        let mut class = (*h.b.class).clone();
+        class.prefab.nav.can_path_find_to_chase_target_if_no_move_point = chase;
+        class.prefab.nav.can_use_random_move_point_if_non_found = !chase;
+        h.b.class = Arc::new(class);
+        let (s, c) = if chase { (AiState::Chase, 6) } else { (AiState::TakeCover, 4) };
+        switch_and_think(kind, s, c, h);
+    });
+}
+
+/// `AttackEntity.CanUseAtLongRange` of the held weapon's prefab.
+fn can_use_at_long_range(world: &World, weapon: Entity) -> bool {
+    let Some(id) = world.get::<crate::entity::Networkable>(weapon).map(|n| n.prefab_id) else { return true };
+    let field = world.resource::<crate::truth::Prefabs>().get(id).and_then(|p| p.io.as_ref()?.get("CanUseAtLongRange").and_then(|v| v.as_bool()));
+    field.unwrap_or(true)
+}
+
+/// port: BradleyAPC.RecallSpawnedScientists (per scientist) — `SwitchToState(MoveToVector3, 8)`,
+/// `Think(0)`.
+#[crate::probe::hit]
+pub fn recall(world: &mut World, e: Entity) {
+    with_brain(world, e, |kind, h| switch_and_think(kind, AiState::MoveToVector3, 8, h));
+}
+
+/// port: ScientistBrain+MountAPC.StateEnter — `Events.Memory.Entity[7]`'s `OnScientistMounted`,
+/// then `Kill()` (deferred past the brain frame: the brain is out of the entity).
+#[crate::probe::hit]
+pub fn mount_apc(h: &mut Live, apc: Option<u64>) {
+    let apc = apc.and_then(|id| h.w.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(id)).copied());
+    if let Some(apc) = apc.filter(|&a| h.w.get::<crate::events::bradley::Bradley>(a).is_some()) {
+        crate::events::bradley::scientists::on_scientist_mounted(h.w, apc, h.e);
+    }
+    h.w.get_resource_or_init::<Mounted>().0.push(h.e);
+}
+
+/// NPCs whose `MountAPC` ran this frame, killed after the brain frame.
+#[derive(Resource, Debug, Default)]
+pub struct Mounted(Vec<Entity>);
+
+/// The brain frame's end: `MountAPC`'s kills.
+pub fn flush(world: &mut World) {
+    let Some(list) = world.get_resource_mut::<Mounted>().map(|mut m| std::mem::take(&mut m.0)) else { return };
+    for e in list {
+        if world.get_entity(e).is_ok() {
+            crate::entity::kill::kill(world, e);
+        }
+    }
+}
+
+/// port: BaseAIBrain.LoadAIDesignAtIndex — `Designs[index]` from cfg/ai, then its default state.
+#[crate::probe::hit]
+pub fn load_ai_design_at_index(world: &mut World, e: Entity, index: usize) -> bool {
+    let cfg = world.resource::<crate::config::ServerConfig>().ai.clone();
+    let Some(dir) = cfg.npc_designs.clone().or_else(|| super::data::designs_dir(cfg.rustnative.as_deref())) else { return false };
+    with_brain(world, e, |kind, h| {
+        let Some(name) = h.b.class.prefab.designs.get(index) else { return false };
+        let Ok(design) = std::fs::read(dir.join(name)).map_err(|e| e.to_string()).and_then(|b| Design::decode(&b)) else { return false };
+        let core = core_mut(kind);
+        core.design = design;
+        let d = core.design.default_container;
+        let state = core.design.container(d).and_then(|ci| core.design.containers[ci].state);
+        if let Some(s) = state {
+            match kind {
+                Kind::Scientist(b) => b.switch_to_state(s, d, h),
+                Kind::Scarecrow(b) => b.switch_to_state(s, d, h),
+            };
+        }
+        true
+    })
+    .unwrap_or(false)
+}
+
+fn core_mut(kind: &mut Kind) -> &mut rsf_npc::brain::Core {
+    match kind {
+        Kind::Scientist(b) => &mut b.core,
+        Kind::Scarecrow(b) => &mut b.core,
+    }
+}
+
+fn switch_and_think(kind: &mut Kind, s: AiState, container: i32, h: &mut Live) {
+    match kind {
+        Kind::Scientist(b) => {
+            b.switch_to_state(s, container, h);
+            b.think(0.0, h);
+        }
+        Kind::Scarecrow(b) => {
+            b.switch_to_state(s, container, h);
+            b.think(0.0, h);
+        }
+    }
+}

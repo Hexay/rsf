@@ -8,6 +8,7 @@ mod agent;
 mod arms;
 pub mod data;
 pub mod dump;
+pub mod events_api;
 mod host;
 mod nav;
 mod points;

@@ -31,6 +31,14 @@ fn points(ps: &[PVec3]) -> String {
     if ps.is_empty() { "-".into() } else { ps.iter().map(|&p| v(p)).collect::<Vec<_>>().join(";") }
 }
 
+/// `crew=mounting,deployed,deploying,active,mounted,spawnedGroups`, once any of it is set.
+fn crew(world: &World, c: &super::scientists::Crew) -> Option<String> {
+    let active = super::scientists::active_scientist_count(world, c);
+    let spawned: String = c.spawned.iter().map(|&s| if s { '1' } else { '0' }).collect();
+    let any = c.mounting || c.deployed || c.deploying || active > 0 || !c.mounted.is_empty() || spawned.contains('1');
+    any.then(|| format!("crew={},{},{},{active},{},{spawned}", b(c.mounting), b(c.deployed), b(c.deploying), c.mounted.len()))
+}
+
 /// The tokens after the common `ev` fields.
 pub fn tokens(world: &World, e: Entity, h: &Bradley) -> String {
     let fields: [(&str, String); 23] = [
@@ -66,5 +74,6 @@ pub fn tokens(world: &World, e: Entity, h: &Bradley) -> String {
     t.push(format!("targets={}", if targets.is_empty() { "-".into() } else { targets.join(";") }));
     let p = &h.parts;
     t.push(format!("turret={} cannon={} coax={} topyaw={} toppitch={}", q(p[0]), q(p[1]), q(p[2]), q(p[3]), q(p[4])));
+    t.extend(world.get::<super::scientists::Crew>(e).and_then(|c| crew(world, c)));
     t.join(" ")
 }

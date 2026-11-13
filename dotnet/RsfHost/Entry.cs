@@ -28,10 +28,10 @@ public static unsafe class Entry
     }
 
     [UnmanagedCallersOnly]
-    static int EntityHook(uint hook, EntityInfo* ent, EntityInfo* other, HitAbi* hit)
+    static int EntityHook(uint hook, HookAbi* args)
     {
         var handled = false;
-        var rc = Guard(() => handled = HookSync.Name(hook) is { } name && EntityHooks.Call(name, ent, other, hit));
+        var rc = Guard(() => handled = HookSync.Name(hook) is { } name && EntityHooks.Call(name, args));
         HookSync.Refresh();
         return rc < 0 ? rc : handled ? 1 : 0;
     }

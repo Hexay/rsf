@@ -1,4 +1,4 @@
-# Events handover (fix-events11)
+# Events handover (fix-events12)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -6,79 +6,69 @@ Docs:
 - docs/server/EVENTS.md: cargo ship, CH47.
 - docs/server/BRADLEY.md.
 - docs/server/HELI.md.
-- docs/physics/PHYSICS.md § Load-time destroys and § Sphere sweeps.
+- docs/physics/PHYSICS.md § Load-time destroys, § Sphere sweeps, § Native oracle.
 
 ## Done
 
 - Cargo ship (`events/cargo/`) and CH47 (`events/ch47/`): see EVENTS.md.
-- fix-events10:
-  - Load-time destroys are in the bake (`colliders5.bin`).
-  - PhysX capsule scene layer.
-  - `scene-diff` ours-only: m2 101 → 23.
-- fix-events11, Bradley (`events/bradley/`, BRADLEY.md):
-  - Road spawn, `RuntimePath`/A* patrol and hunt, and steering/throttle.
-  - Targeting and turret aim (native `RotateTowards`), coax/top-turret `FireGun`, cannon shells.
-  - Damage/death with gibs, fireballs and crates; healing.
-  - The hull pose is pinned from probe records.
-- fix-events11 also fixed shared code:
-  - `rand::inside_unit_circle` takes 2 census draws and `inside_unit_sphere` takes 3.
-  - The event world harness maps tags to vanilla ids (`VanillaIds`).
+- fix-events10: load-time destroys in the bake, the PhysX capsule scene layer, `scene-diff`.
+- fix-events11: the Bradley (`events/bradley/`, BRADLEY.md).
+- fix-events12:
+  - `RoadBradleys.RunEvent` (`event_roadbradley`). The scheduled run stays skipped: it needs
+    `WipeTimer.serverinstance`, which no test map has.
+  - `AvoidObstacles` (two Bradleys). Every hull takes its pinned pose before any step.
+  - Scientists, Bradley side (`scientists.rs`, `deploy.rs`): deploy and recall coroutines,
+    remount, `KillSpawnedScientists`, `SmokeGrenade.Explode` (`events/smoke_grenade.rs`).
+    Brain half: `npc/brain/events_api.rs` plus a `Nav::mount_apc` hook in rsf-npc.
+  - Native PhysX oracle `tools/unity-native/physx_oracle.c`, and `rsf-physics probe --cast/--batch`
+    and `bench --capsules-far`. These proved our capsule sweep maths matches Unity bit for bit, so
+    the pole gap is in the shape pose and the clip bounds (PHYSICS.md).
 
 ## World checks
 
-Run with `task events:world`; the Bradley checks alone with `task bradley:world`.
-
 | Check | Score |
 |---|---|
-| bradley (new) | 2065/2065 |
-| bradley guns (new) | 429/429 |
-| airdrop | 67/67 |
-| cargo | 11763/11763 |
-| ch47 | 6081/6081 |
-| heli main | 1855/2660 |
-| heli guns | 151/166 |
-| heli strafe | 170/314 |
-| heli flee | 249/482 |
+| bradley | 2065/2065 |
+| bradley guns | 429/429 |
+| bradley road (new) | 875/880 |
+| bradley crew (new, live brains) | 36/901 |
+| airdrop, cargo, ch47 | unchanged (exact) |
+| heli main / guns / strafe / flee | 1855/2660, 151/166, 170/314, 249/482 |
 
-All except the two Bradley checks are unchanged from fix-events10.
+Notes on the two new checks:
+- Road: the last 5 diffs are dumps 74–77. #2's trace misses #4's hull for two steps.
+- Crew: the first deploy matches. After that, vanilla's scientists kill p1 and ours do not, so
+  everything later diverges (BRADLEY.md § World checks). That is NPC combat, not the APC.
 
 ## Install at merge
 
-- `out/truth/26139947/bradley.json` is already in place. It is a new file that no one else
-  reads.
-- The staged copy is `out/events11/truth/bradley.json`.
+- `out/truth-stage/events12/bradley.json` → `out/truth/26139947/bradley.json`.
+  - It is the old file plus a `scientists` key; the rest is identical.
+  - Without it, `CrewData` is empty and no scientists deploy.
 
 ## Next
 
-1. Bradley gaps (BRADLEY.md § Gaps):
-   - The `RoadBradleys` event trigger.
-   - Scientist deployment. It needs Gen1 NPC server wiring, see the next item.
-   - `AvoidObstacles` with two Bradleys.
-2. Cargo and Bradley scientists are blocked on rsf-npc. `crates/rsf-npc` (fix-npc1/2, AI.md
-   § Gen1) has brains but no server wiring yet: no spawn of a `ScientistNPC` with a brain, and
-   no tick hook. Events needs these, without touching rsf-npc internals:
-   - Spawning a brain-driven `ScientistNPC` at a position or parent: `NPCSpawner` and the
-     Bradley `ScientistSpawnPoints`.
-   - A per-frame brain tick, ordered with `events::fixed_update`.
-   - Navmesh queries off the moving cargo hull: `TriggerParent` local space.
-3. Static capsules vs vanilla: the harbor_2 pole sweep (HELI.md Known gaps).
-   - UnityPlayer.so ships Facepunch's "PhysX-Custom". Disassemble its
-     `sweepCapsuleCapsule`/`intersectRayCapsule` with objdump, using the same method as
-     `math::unity::native_vec` (icall offsets in `unitymath_icalls.json`, memory
-     unity-rotate-sincos).
-4. Remaining `scene-diff` ours-only:
-   - Vine swinging trees (bigmap).
-   - Oil rig box/capsule groups.
-   - harbor_1/2 parts.
-   - `autoFindMonument` tags bake no monument name.
+1. Merge `npc::brain::overrides` (fix-npc4) and set it in `deploy::spawn_scientist`:
+   - `set_virtual_info_zone(npc, bradley, zone)` from bradley.json `scientists.zone`. That zone
+     holds 16 cover points and 30 move points, local to the hull. `SetMovePointTerrainYOnEnable`
+     re-grounds the move points on each `AIRoot.SetActive(true)`.
+   - `clear` when it is deactivated.
+   - `set_spawn_override(movement_tick_start_delay: 0, road_spawned: true)`.
+   - Then compare the crew check again.
+2. Crew check: vanilla gets one extra coax shot right after the first hit (dump 12). Likely
+   `AddOrUpdateTarget` ordering inside `OnAttacked`.
+3. Cargo scientists: 14 `NPCSpawner`s per layout, each with its own `VirtualInfoZone`. They need
+   the same overrides plus `TriggerParent` local space.
+4. Road check, last 5 diffs: test the convex sweep against the oracle (add `sweepConvex*` offsets
+   to physx_oracle.c).
+5. Pole capsule: read the live PxShape through the truth mod (PHYSICS.md).
+6. `scene-diff` ours-only: vine trees, oil-rig groups, harbor parts, `autoFindMonument` names.
 
 ## Gotchas
 
 - Per-frame dumps: a scenario range needs the step (`33-370/1`).
-- Captures without `RSF_DET_RANDLOG=1` cannot be world-checked.
-- Scenarios whose invoke order matters within a frame need `RSF_DET_INVOKES=0-<frames>`
-  (`det-invokes.txt`, `census::InvokeOrder`).
-- Cargo check's unmatched `EntityFuelSystem.HasFuel` draws come from the vehicles fuel phase, not
-  from cargo. The score is unaffected.
-- A body with interpolation (Bradley): `Update` sees the interpolated pose, not the FixedUpdate
-  pose (BRADLEY.md § Pins).
+- Captures need `RSF_DET_RANDLOG=1`, and `RSF_DET_INVOKES=0-<frames>` when invoke order matters.
+- `rsf.hit … Explosion` on the Bradley deals 35 % (its protection): 600 raw is 210.
+- `tools/fixgate.sh` builds the working tree once it gets the build lock, which can be many
+  minutes after you start it. Don't edit crates while it waits.
+- A body with interpolation (Bradley): `Update` sees the interpolated pose (BRADLEY.md § Pins).

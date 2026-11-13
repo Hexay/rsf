@@ -98,6 +98,29 @@ pub(crate) fn capsule_probes(world: &PhysicsWorld, n: usize, seed: u64) -> Vec<P
         .collect()
 }
 
+/// `--capsules-far`: sweeps at the static capsules from 0.5–60 m back (the scene layer's far-start
+/// shift past 10 m), r 0.05–5, its layer only, as `CAPS=1 mesh-sweep-check` samples them.
+pub(crate) fn capsule_far_probes(world: &PhysicsWorld, n: usize, seed: u64) -> Vec<Probe> {
+    let caps: Vec<_> = world.statics().iter().filter(|c| matches!(c.geom, Geom::Capsule { .. })).collect();
+    let mut rng = Rng(seed.max(1));
+    (0..n)
+        .map(|_| {
+            let c = caps[(rng.next() * caps.len() as f32) as usize % caps.len()];
+            let b = c.geom.aabb();
+            let target = v3(rng.range(b.min.x, b.max.x), rng.range(b.min.y, b.max.y), rng.range(b.min.z, b.max.z));
+            let dir = v3(rng.range(-1.0, 1.0), rng.range(-1.0, 0.6), rng.range(-1.0, 1.0)).normalize_or_zero();
+            let back = rng.range(0.5, 60.0);
+            Probe {
+                origin: target - dir * back,
+                dir,
+                max: back + rng.range(-10.0, 40.0).max(0.5 - back),
+                radius: 0.05 * 100f32.powf(rng.next()),
+                mask: 1 << c.layer,
+            }
+        })
+        .collect()
+}
+
 /// Siege-gun sweeps (rsf-server `vehicle/ballista/checks.rs`, its mask): `MoveMountAnchor`'s
 /// r 0.05 drop from 0.8 m, `HasGround`'s r 0.5 from 0.6 m, a side check's r 0.05 level 0.2 m.
 pub(crate) fn siege_probes(world: &PhysicsWorld, n: usize, seed: u64) -> Vec<Probe> {
@@ -220,6 +243,8 @@ pub(crate) fn sample(argv: &[String]) -> Result<(), String> {
     let mut bytes = Vec::with_capacity(n * PROBE_BYTES);
     let set = if argv.iter().any(|a| a == "--siege") {
         siege_probes(&world, n, 4243)
+    } else if argv.iter().any(|a| a == "--capsules-far") {
+        capsule_far_probes(&world, n, 4245)
     } else if argv.iter().any(|a| a == "--capsules") {
         capsule_probes(&world, n, 4244)
     } else {

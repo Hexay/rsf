@@ -4,6 +4,8 @@
 //! binary that boots CoreCLR (one runtime per process). Skips without .NET, the built host
 //! (`task plugins:build`; `RSF_PLUGIN_HOST` overrides the directory) or the fetched plugins.
 
+mod hooks;
+
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -29,7 +31,7 @@ namespace Oxide.Plugins
     class RsfTimer : RustPlugin
     {
         void OnPlayerConnected(BasePlayer player) =>
-            timer.Once(2f, () => player.ChatMessage("tick " + player.displayName));
+            timer.Once(4f, () => player.ChatMessage("tick " + player.displayName));
 
         [ConsoleCommand("rsf.plugincount")]
         void Count(ConsoleSystem.Arg arg) => arg.ReplyWith(plugins.GetAll().Length.ToString());
@@ -124,6 +126,7 @@ fn setup() -> Result<PathBuf, String> {
     }
     std::fs::write(dir.join("RsfTimer.cs"), OURS).map_err(|e| e.to_string())?;
     std::fs::write(dir.join("RsfEntities.cs"), ENTITIES).map_err(|e| e.to_string())?;
+    std::fs::write(dir.join("RsfHooks.cs"), hooks::HOOKS).map_err(|e| e.to_string())?;
     Ok(root)
 }
 
@@ -172,12 +175,17 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     if let Some(e) = crate::plugins::boot_error(h.sim.world()).filter(|e| e.contains("ABI")) {
         return eprintln!("skipped: {e} (rebuild: task plugins:build)");
     }
-    h.join(1, 7);
+    let join = h.join(1, 7);
+    let mut p = super::gather::holding_rock(h);
+    hooks::community_snapshot_on_join(&p, &join);
 
-    // RustCore + the four of the directory.
-    assert_eq!(run(&mut h, "rsf.plugincount").as_deref(), Some("5"), "every plugin loaded (see the [plugins] log)");
+    // RustCore + the five of the directory.
+    assert_eq!(run(&mut p.h, "rsf.plugincount").as_deref(), Some("6"), "every plugin loaded (see the [plugins] log)");
+    // Swings right after the rock is held, as tests/gather.rs does.
+    hooks::gather_and_pickup(&mut p);
+    let h = &mut p.h;
 
-    assert_eq!(chat(&mut h, "/echo a b"), [r#"chat.add "2" "0" "a b""#]);
+    assert_eq!(chat(h, "/echo a b"), [r#"chat.add "2" "0" "a b""#]);
 
     let mut ticks = Vec::new();
     for _ in 0..60 {
@@ -185,8 +193,10 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     }
     assert!(ticks.contains(&r#"chat.add "2" "0" "tick player7""#.to_owned()), "{ticks:?}");
 
-    entity_hooks(&mut h);
-    write_back(&mut h);
+    entity_hooks(h);
+    write_back(h);
+    hooks::cui(&mut p);
+    hooks::build(&mut p);
     let _ = std::fs::remove_dir_all(Path::new(&root));
 }
 

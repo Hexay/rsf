@@ -244,6 +244,10 @@ pub fn do_build_msg(world: &mut World, planner: Entity, msg: &CreateBuilding) {
         snapped_rotation: aim.snapped_rotation,
         should_parent,
     };
+    let at = [target.position.x, target.position.y, target.position.z];
+    if crate::plugins::hooks::can_build(world, planner, player, c.prefab_id, target.entity(), at) {
+        return;
+    }
     if should_parent {
         let p = target.world_position().unwrap_or(target.position);
         let d = target
@@ -258,6 +262,7 @@ pub fn do_build_msg(world: &mut World, planner: Entity, msg: &CreateBuilding) {
     }
     let userid = world.get::<Player>(player).map_or(0, |p| p.userid);
     let builder = Builder {
+        planner,
         player,
         userid,
         item_uid,

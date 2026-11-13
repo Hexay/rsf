@@ -46,6 +46,7 @@ splice), the trigger repeat, the agent tick; the movement tick (invoke under loc
 | `SenseHost` (grids by distance, cell then net id; LOS mask `0x48A12001`) | `sense.rs` |
 | `AgentHost` (rsf-ai `Agent` on rsf-nav), movement tick, body placement | `agent.rs` |
 | `Arms`, `BaseProjectile.ServerUse` (aim cone, `TraceAll`, `process_hit`, projectile effect) | `arms.rs`, `shoot.rs` |
+| Event entities' calls (Bradley `InitScientist`, recall, `MountAPC` hand-back, `LoadAIDesignAtIndex`) | `events_api.rs` |
 
 Gaps (TODO in code): ducking, gestures, Relaxed, healing, safe zones, noise, hostility,
 `lastAttacker`/`lastDealtDamage*`, `LastAttackedDir`, scarecrow melee strike and beancans,
