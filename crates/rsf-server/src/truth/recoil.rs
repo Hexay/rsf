@@ -20,17 +20,6 @@ pub fn aimcone_curve(v: &Value) -> f32 {
     crate::math::curve::evaluate(&keys, 0.0) * f(r, "aimconeCurveScale", 1.0)
 }
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn override_reads_the_curve_at_zero() {
-        let v = serde_json::json!({ "recoil": { "overrideAimconeWithCurve": true, "aimconeCurveScale": 1.25,
-            "aimconeCurve": [[0.0, -0.0005493164, 6.56, 6.56], [0.5, 1.0, 0.03, 0.03]], "newRecoilOverride": null } });
-        assert_eq!(super::aimcone_curve(&v), -0.0005493164f32 * 1.25);
-        assert_eq!(super::aimcone_curve(&serde_json::json!({ "recoil": "RecoilProperties:AR.Recoil" })), 0.0);
-    }
-}
-
 impl WeaponFields {
     /// port: BaseProjectile.GetAimCone
     /// Server-side: no mods (scale 1, offset 0), penalties 0, `aiming || isServer`. `capacity` is
@@ -39,5 +28,16 @@ impl WeaponFields {
     pub fn get_aim_cone(&self, burst: bool, capacity: i32) -> f32 {
         let cone = self.aim_cone * if burst { self.internal_burst_aim_cone_scale } else { 1.0 };
         if capacity > 0 { cone + self.aimcone_curve } else { cone }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn override_reads_the_curve_at_zero() {
+        let v = serde_json::json!({ "recoil": { "overrideAimconeWithCurve": true, "aimconeCurveScale": 1.25,
+            "aimconeCurve": [[0.0, -0.0005493164, 6.56, 6.56], [0.5, 1.0, 0.03, 0.03]], "newRecoilOverride": null } });
+        assert_eq!(super::aimcone_curve(&v), -0.0005493164f32 * 1.25);
+        assert_eq!(super::aimcone_curve(&serde_json::json!({ "recoil": "RecoilProperties:AR.Recoil" })), 0.0);
     }
 }
