@@ -11,6 +11,7 @@ use super::{
     send_invite, set_leader, update, userid,
 };
 use crate::console_args::Args;
+use crate::plugins::team_hooks as hooks;
 use crate::entity::bounds::position;
 use crate::entity::{NetId, NetIndex};
 
@@ -57,7 +58,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
 /// port: RelationshipManager.TryCreateTeam(BasePlayer)
 #[crate::probe::hit]
 fn try_create_team(world: &mut World, player: Entity) {
-    if current_team(world, player) != 0 {
+    if current_team(world, player) != 0 || hooks::create(world, player) {
         return;
     }
     let team = create_team(world);
@@ -66,6 +67,7 @@ fn try_create_team(world: &mut World, player: Entity) {
         t.leader = leader;
     }
     add_player(world, team, player);
+    hooks::created(world, player, team);
 }
 
 /// The caller's team when it leads it.
@@ -98,7 +100,7 @@ fn promote_id(world: &mut World, player: Entity, who: &str) {
 #[crate::probe::hit]
 fn leave_team(world: &mut World, player: Entity) {
     let team = current_team(world, player);
-    if team != 0 && find(world, team).is_some() {
+    if team != 0 && find(world, team).is_some() && !hooks::leave(world, team, player) {
         let id = userid(world, player);
         remove_player(world, team, id);
         update::clear_team(world, player);
@@ -114,6 +116,9 @@ fn answer_invite(world: &mut World, player: Entity, team: u64, accept: bool) {
     }
     if find(world, team).is_none() {
         return update::pending_invite(world, player, "", 0, 0);
+    }
+    if hooks::answer_invite(world, team, player, accept) {
+        return;
     }
     let id = userid(world, player);
     if !accept {
@@ -131,7 +136,7 @@ fn kick_member(world: &mut World, player: Entity, id: u64) {
     let Some(team) = led_team(world, player) else {
         return;
     };
-    if userid(world, player) != id {
+    if userid(world, player) != id && !hooks::kick(world, team, player, id) {
         remove_player(world, team, id);
     }
 }
@@ -155,8 +160,8 @@ fn send_invite_cmd(world: &mut World, player: Entity, net_id: u64) {
         return;
     }
     let (a, b) = (position(world, other).unwrap_or_default(), position(world, player).unwrap_or_default());
-    if (a - b).length() <= INVITE_DISTANCE {
-        let id = userid(world, other);
+    let id = userid(world, other);
+    if (a - b).length() <= INVITE_DISTANCE && !hooks::member_invite(world, team, player, id, false) {
         send_invite(world, team, Some(other), id);
     }
 }
@@ -173,7 +178,7 @@ fn send_offline_invite(world: &mut World, player: Entity, id: u64) {
     }
     let other = find_player(world, id);
     let ok = other.is_none_or(|o| world.get::<crate::npc::Npc>(o).is_none() && current_team(world, o) == 0);
-    if ok {
+    if ok && !hooks::member_invite(world, team, player, id, true) {
         send_invite(world, team, other, id);
     }
 }
