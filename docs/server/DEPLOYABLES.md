@@ -65,7 +65,11 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   `savedOilProductionWarmUp` (genericFloat1; the warm-up is not ported). The server `Env` answers
   `Climate.GetFog/GetRain/GetSnow` (`metabolism::weather`: the `weather.*` overrides only, no
   preset fade), `TestIsOutside` (SphereCast up, mask 161546513) and `water_at` (the pump's
-  origin); splash targets wait for rsf-farm's planter (research/io-handover.md).
+  origin). Sprinkler splash targets (`io/splash.rs`): `SplashableGrid` (planters only) around the
+  moved `DynamicSplashTrigger` (capsule r 3, h 1; Eyes (0, 0.5, 0); both from io-kinetic's
+  recorded state), kept when the trigger's OBB meets their `WorldSpaceBounds`; planters take
+  `PlanterBox.WantsSplash/DoSplash` (rsf-farm). Not modelled: the trigger's contents (players),
+  other grid splashables, a tilted sprinkler's trigger bounds.
 - Water wheel mountable: `waterWheelMountableRef` (= the child's id, linked by `io/wheel.rs`
   once the child exists; sent as genericEntRef1), `wwm` cached by the getter; the seat
   (`vehicle/waterwheel.rs`: `PlayerServerInput` drains, toast, `Reserved11`; open-side mount
