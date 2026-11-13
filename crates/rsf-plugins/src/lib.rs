@@ -10,9 +10,9 @@ mod world;
 
 use std::path::{Path, PathBuf};
 
-pub use abi::{CommandCall, SOURCE_CLIENT, SOURCE_RCON, SOURCE_SERVER};
-use abi::{BootConfig, HitAbi, InitFn, ManagedApi, Str, host_api};
-pub use outbox::{EntityWrite, Effects, ItemGive, WRITE_FLAGS, WRITE_HEALTH, WRITE_POSITION};
+pub use abi::{CommandCall, HookItem, SOURCE_CLIENT, SOURCE_RCON, SOURCE_SERVER};
+use abi::{BootConfig, HitAbi, HookAbi, InitFn, ManagedApi, Str, host_api};
+pub use outbox::{EntityWrite, Effects, ItemGive, Packet, WRITE_FLAGS, WRITE_HEALTH, WRITE_POSITION};
 use outbox::take_effects;
 pub use hooks::{Hook, subscribed};
 pub use world::{EntityInfo, SkyTime, WorldView, with_view};
@@ -24,6 +24,18 @@ pub struct Hit<'a> {
     pub position: [f32; 3],
     pub bone: u32,
     pub weapon_prefab: u32,
+}
+
+/// An entity hook's arguments beyond the entity (`abi::HookAbi` says which hook reads what).
+#[derive(Default)]
+pub struct Args<'a> {
+    pub other: Option<EntityInfo>,
+    pub third: Option<EntityInfo>,
+    pub hit: Option<Hit<'a>>,
+    pub item: Option<&'a mut HookItem>,
+    pub flag: i32,
+    pub prefab: u32,
+    pub position: [f32; 3],
 }
 
 const HOST_ASSEMBLY: &str = "RsfHost";
@@ -160,20 +172,30 @@ impl PluginHost {
         self.command(self.api.player_disconnected, reason, who, 0).unwrap_or_default()
     }
 
-    /// An entity hook (spawn, kill, damage, death, sleep, respawn); true = a plugin returned
+    /// An entity hook (spawn, kill, damage, loot, gather, build…); true = a plugin returned
     /// non-null, so the call site skips vanilla's default.
-    pub fn entity_hook(&mut self, hook: Hook, ent: &EntityInfo, other: Option<&EntityInfo>, hit: Option<Hit>) -> (bool, Effects) {
-        let mut abi = hit.map(|h| HitAbi {
+    pub fn entity_hook(&mut self, hook: Hook, ent: &EntityInfo, args: Args) -> (bool, Effects) {
+        let mut hit = args.hit.map(|h| HitAbi {
             damage: h.damage.as_mut_ptr(),
             damage_len: h.damage.len() as u32,
             hit_position: h.position,
             hit_bone: h.bone,
             weapon_prefab: h.weapon_prefab,
         });
-        let other = other.map_or(std::ptr::null(), |o| o as *const EntityInfo);
-        let hit = abi.as_mut().map_or(std::ptr::null_mut(), |h| h as *mut HitAbi);
-        // SAFETY: as `frame`; every pointer outlives the call, `hit.damage` is exclusively borrowed.
-        let rc = Self::call(self.api.entity_hook, |f| unsafe { f(hook as u32, ent, other, hit) });
+        let ptr = |e: &Option<EntityInfo>| e.as_ref().map_or(std::ptr::null(), |e| e as *const EntityInfo);
+        let mut abi = HookAbi {
+            ent,
+            other: ptr(&args.other),
+            third: ptr(&args.third),
+            hit: hit.as_mut().map_or(std::ptr::null_mut(), |h| h as *mut HitAbi),
+            item: args.item.map_or(std::ptr::null_mut(), |i| i as *mut HookItem),
+            flag: args.flag,
+            prefab: args.prefab,
+            position: args.position,
+        };
+        // SAFETY: as `frame`; every pointer outlives the call, `hit.damage` and `item` are
+        // exclusively borrowed.
+        let rc = Self::call(self.api.entity_hook, |f| unsafe { f(hook as u32, &mut abi) });
         (rc == 1, take_effects())
     }
 

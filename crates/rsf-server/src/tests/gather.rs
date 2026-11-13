@@ -21,9 +21,9 @@ use crate::testing::synthetic::{BARREL, HEMP, ORE, PINE};
 
 const ROCK: u64 = A_ID + 4;
 const ROCK_HELD: u64 = A_ID + 5;
-const WOOD: i32 = -151_838_493;
+pub(super) const WOOD: i32 = -151_838_493;
 const STONES: i32 = -2_099_697_608;
-const CLOTH: i32 = -858_312_878;
+pub(super) const CLOTH: i32 = -858_312_878;
 
 pub(super) struct Player {
     pub(super) h: Harness,
@@ -33,8 +33,17 @@ pub(super) struct Player {
 
 /// Joined, awake, holding the rock past its deploy cooldown.
 pub(super) fn player() -> Player {
-    let mut h = Harness::new();
+    player_in(Harness::new())
+}
+
+/// [`player`] on `h` (player 1 joins as user 7).
+pub(super) fn player_in(mut h: Harness) -> Player {
     h.join(1, 7);
+    holding_rock(h)
+}
+
+/// Player 1 (joined) woken and holding the rock.
+pub(super) fn holding_rock(mut h: Harness) -> Player {
     let pos = {
         let w = h.sim.world();
         let e = w.resource::<NetIndex>().0[&NetId(A_ID)];
@@ -64,7 +73,7 @@ impl Player {
     }
 
     /// One swing whose hit lands `local` from the target's origin.
-    fn swing(&mut self, target: u64, local: rsf_physics::Vec3) -> Vec<NetCommand> {
+    pub(super) fn swing(&mut self, target: u64, local: rsf_physics::Vec3) -> Vec<NetCommand> {
         let origin: rsf_physics::Vec3 = {
             let w = self.h.sim.world();
             let e = w.resource::<NetIndex>().0[&NetId(target)];

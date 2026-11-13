@@ -3,7 +3,8 @@
   <ItemGroup><Compile Include="$(OxideSrc)/Oxide.Core/src/**/*.cs" /></ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Oxide.Common/Oxide.Common.csproj" />
-    <PackageReference Include="Lib.Harmony" Version="2.3.1.1" />
+    <!-- ≥ 2.4: 2.3.x fails on .NET 9+ (abstract LocalBuilder: every patch throws). -->
+    <PackageReference Include="Lib.Harmony" Version="2.4.2" />
     <PackageReference Include="System.Security.Permissions" Version="9.0.0" />
     <PackageReference Include="Mono.Posix.NETStandard" Version="1.0.0" Aliases="References" />
     <PackageReference Include="WebSocketSharp-netstandard" Version="1.0.1" Aliases="References" />
