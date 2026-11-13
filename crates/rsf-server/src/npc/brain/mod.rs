@@ -9,6 +9,7 @@ mod aim;
 mod arms;
 pub mod data;
 pub mod dump;
+pub mod dwelling;
 pub mod events_api;
 mod host;
 mod nav;

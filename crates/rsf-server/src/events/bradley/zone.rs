@@ -27,12 +27,12 @@ pub fn parse(z: Option<&Value>) -> Arc<Zone> {
         rotation: [q.x, q.y, q.z, q.w],
         virtual_: z.get("virtual").and_then(Value::as_bool).unwrap_or(true),
         move_points: list("movePoints")
-            .map(|p| MovePoint { pos: v(p.get("position")), radius: f(p, "radius", 1.0), wait_time: f(p, "waitTime", 0.0), look_at: Vec::new(), active: true })
+            .map(|p| MovePoint { pos: v(p.get("position")), radius: f(p, "radius", 1.0), wait_time: f(p, "waitTime", 0.0), look_at: Vec::new(), active: true, gone: false })
             .collect(),
         cover_points: list("coverPoints")
             .map(|p| {
                 let q = p.get("rotation").and_then(rot).unwrap_or_default();
-                CoverPoint { pos: v(p.get("position")), forward: rsf_ai::math::rotate([q.x, q.y, q.z, q.w], [0.0, 0.0, 1.0]), cover_dot: f(p, "coverDot", 0.5) }
+                CoverPoint { pos: v(p.get("position")), forward: rsf_ai::math::rotate([q.x, q.y, q.z, q.w], [0.0, 0.0, 1.0]), cover_dot: f(p, "coverDot", 0.5), gone: false }
             })
             .collect(),
         paths: Vec::new(),
