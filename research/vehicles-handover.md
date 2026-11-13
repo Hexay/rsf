@@ -39,6 +39,22 @@ Tap bin `out/tap-bin/veh19` adds the MLRS line to `rsf.dumpveh`.
 
 ## Open (in the brief's order)
 
+- **Gate blocker (fix first).** On dcbfdd61, `tools/fixgate.sh` (`RSF_REGRESS_TRUTH=out/truth-stage/veh19`)
+  passes build, porttags, tests and clippy. Regress fails 4 entries, each worse by 1–2 lines:
+  hurt-chainsaw-s25 33>32, inv5-beartrap-s31 70>69, siege-wire-s2 37>35, siege-wire-s4 92>91.
+  - Against another branch's run of the same entries, the extra lines are:
+    - an extra `update(target)` on the MLRS ~0.2 s after a player mounts it (hurt-chainsaw,
+      inv5-beartrap, siege-wire-s4);
+    - in siege-wire-s2, `destroy hotairballoon/hab_storage/fuel_storage(other)` to a far player:
+      the balloon at (700, 4, -676) leaves the global group.
+  - Tried, numbers unchanged: restoring the MLRS settled (`mlrs/save.rs`); starting a loaded
+    balloon `Grounded(true)`; ignoring flag changes before ServerInit. So the cause is elsewhere.
+  - Next: bisect by disabling, one at a time, `balloon_ground` (the start-table invoke now
+    dispatches), the `mlrs::fixed_update` NetworkDirty and `mlrs::save::save`, and rerun
+    `replay regress run --fresh <4 names>` (~16 s plus the gate-lock wait).
+  - Also check whether these windows' MLRS/balloon are `Restored` at all: they may be
+    console-spawned inside the window, i.e. fresh.
+
 PlayerBoat.cs is 2420 lines: read it in ranged slices (method list: `grep -nE '^\t(public|private|protected)[^=;]*\('`)
 or through `task rsre -- xref`, never whole.
 
