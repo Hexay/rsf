@@ -216,6 +216,9 @@ impl Sim {
             world.insert_resource(layers.clone());
         }
         crate::events::install(&mut world);
+        if let Some(layers) = &content.layers {
+            crate::populate::apply_restored_scale(&mut world, layers);
+        }
         if let (Some(spawns), Some(layers)) = (content.spawns, content.layers) {
             crate::populate::init(&mut world, spawns, layers, content.save.is_some());
         }

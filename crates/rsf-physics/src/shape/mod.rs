@@ -12,6 +12,7 @@ use crate::math::{Aabb, Quat, Vec3};
 use crate::mesh::{TriMesh, raycast_physx, sweep_sphere_scene};
 use crate::narrow::cast::{cast_convex, ray_capsule, ray_obb, ray_sphere};
 use crate::narrow::gjk::{Obb, Support, distance};
+use crate::narrow::sphere_box::sweep_sphere_box_scene;
 use crate::narrow::sphere_capsule::sweep_sphere_capsule_scene;
 
 /// A collider's geometry, already in world space. Meshes keep their pose so the PhysX-exact
@@ -219,7 +220,12 @@ impl Geom {
             Geom::Capsule { a, b, radius: r, physx: None } => {
                 ray_capsule(origin, dir, max, *a, *b, r + radius).map(contact)
             }
-            Geom::Box(obb) => cast_convex(obb, radius, origin, dir, max).map(contact),
+            Geom::Box(obb) => sweep_sphere_box_scene(origin, radius, dir, max, obb.center, obb.rotation, obb.half).map(|(t, point, normal)| ShapeHit {
+                t,
+                point,
+                normal,
+                feature: u32::MAX,
+            }),
             Geom::Mesh {
                 mesh,
                 position,

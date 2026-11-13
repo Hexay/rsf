@@ -38,6 +38,9 @@ public unsafe struct HostApi
     public delegate* unmanaged<ulong, ItemInfo*, nuint, nuint> Inventory;
     public delegate* unmanaged<ulong, byte, ulong*, nuint, nuint> Team;
     public delegate* unmanaged<byte, float, float, double*, byte> Terrain;
+    public delegate* unmanaged<Rsf.Standin.PhysicsQuery*, Rsf.Standin.PhysicsHit*, nuint, nuint> Physics;
+    public delegate* unmanaged<float*, float, int, Rsf.Standin.NavHit*, byte> NavSample;
+    public delegate* unmanaged<uint, float*, EntityInfo*, byte> Spawn;
 }
 
 /// Routing.cs says which slot holds what per site.
@@ -185,9 +188,9 @@ public unsafe struct ManagedApi
 }
 
 /// Calls into the Rust host. Sim thread only.
-public static unsafe class Host
+public static unsafe partial class Host
 {
-    public const uint AbiVersion = 9;
+    public const uint AbiVersion = 10;
     internal static HostApi Api;
 
     public static void Log(int level, string msg) => Send(msg, s => Api.Log(level, s));

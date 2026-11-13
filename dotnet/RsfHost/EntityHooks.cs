@@ -31,7 +31,7 @@ static unsafe class EntityHooks
                 break;
             // (target, other) in the order the server passes them.
             case "CanLootPlayer" or "CanMountEntity" or "OnEntityMounted" or "CanDismountEntity" or "OnEntityDismounted" or "OnOvenToggle"
-                or "OnCupboardAuthorize" or "OnCupboardDeauthorize" or "OnCupboardClearList":
+                or "OnCupboardAuthorize" or "OnCupboardDeauthorize" or "OnCupboardClearList" or "CanPickupEntity":
                 r = Interface.CallHook(hook, target, by);
                 break;
             case "OnTurretTarget":

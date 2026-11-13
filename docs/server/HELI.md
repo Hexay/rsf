@@ -71,16 +71,14 @@ store; `math::unity`).
 - Known gaps (2026-11-13; main 1868/2660, guns 166/166, strafe 186/314, flee 249/482):
   - The harbor_2 pole's `TerrainPushback` capsule sweep is exact since static capsules sit on
     Unity's actor pose (PHYSICS.md § Sphere sweeps, capsules); the guns check is exact.
-  - Strafe from dump 18, flee from dump 11: `destination.y` 3–4 ulps (the orbit point takes the
-    heli's y as the interest zone), then `_lastMoveDir.y` and pos.y drift. Between the pole cast and
-    those dumps ours' heli casts hit nothing (no box, no mesh). Not localized: needs per-frame
-    dumps of a new capture (§ below).
+  - Strafe from dump 18, flee from dump 11: `destination.y` 3–4 ulps, then `_lastMoveDir.y` and
+    pos.y drift. Cause (2026-11-13): `GetAppropriatePosition`'s 5 m sphere cast lands on the
+    terrain, and Unity's terrain sweeps are not PhysX 4.1.2 source's: ours = source bit-for-bit
+    (`hf-sweep-check --one`), vanilla differs (PHYSICS.md § Native oracle, terrain vs vanilla).
   - h1 from f2401 (per-frame dump 206): the break-orbit `GetAppropriatePosition` returns x
     0x43cfd3aa, vanilla 0x43cfd3a9: the seabed sphere sweep's hit point at (415.65, −49.92,
     −303.38), origin bits equal; main's first diff (dump 48) on is downstream (h1 skims the sea).
   - Strafe: the cover box dies in rocket 3's frame in vanilla (ours one rocket later; one dump).
-  - Boxes are not PhysX-exact (generic GJK, PHYSICS.md § Sphere sweeps): the capsule oracle set's
-    worst buckets are harbor box colliders (Cover, Collision, Posts).
 - Localizing a drift: a scenario `rsf.dumpev` every frame around the first differing dump (e.g.
   `2401-2600/1`), captured and replayed alike, names the first frame and field.
 
