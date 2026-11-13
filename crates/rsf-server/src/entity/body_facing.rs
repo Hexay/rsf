@@ -29,9 +29,10 @@ fn parent_rotation(world: &World, e: Entity) -> Quat {
 }
 
 /// port: PlayerEyes.rotation — `parentRotation * bodyRotation`.
+/// An NPC (no `Player`) keeps its eyes in `ServerRotation`: its transform's (`NPCPlayer.SetAimDirection`).
 #[crate::probe::hit]
 pub fn rotation(world: &World, e: Entity) -> Quat {
-    let body = world.get::<Player>(e).map_or(Quat::IDENTITY, |p| p.body_rotation);
+    let body = world.get::<Player>(e).map_or_else(|| super::bounds::rotation_of(world, e), |p| p.body_rotation);
     crate::math::unity::mul(parent_rotation(world, e), body)
 }
 
