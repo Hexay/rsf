@@ -25,7 +25,7 @@ max_differ = 51
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 468
-max_state_diffs = 1034
+max_state_diffs = 1035
 absent = [
     "ConsoleCommand extra rpc cl_playadditivemontage @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -180,4 +180,5 @@ causes = [
 accepted = [
     "gun capsule sweep: mountAnchor now equals vanilla more often; residual aimDir ulps spread over more probe fields — let through: probes≠ 1720>1504",
     "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 468>467",
+    "its 1034 came with the native placement eulerAngles, now dropped (handover Open 2) — let through: state≠ 1035>1034",
 ]

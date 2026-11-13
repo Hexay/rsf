@@ -47,12 +47,29 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
      clans-results-s33, combat-bites-s4 / vehicles-gunpairing, inv4-partialname-s28,
      itemphys-poses-s40, metab-lifestory-s3, shapes-modules-s17, world-paint, sja3-npcshots-s25).
      world-paint: the later first update moves out of the unscored join phase into action #12
-     and shows an extra `spawn lamb` (ours' join snapshot lacks an animal vanilla's had, hidden
-     until now). Each such move needs its own evidence before a Regress-Accept; not done.
+     and shows an extra `spawn lamb`. Cause fixed (7d6b1fc9): a replay animal/NPC pin whose
+     first track step falls in a joiner's Ready..FinishLoading started hidden, so ~40 animals and
+     NPCs were missing from the first joiner's snapshot (`multi_pins::start_at_join`). Each other
+     move needs its own evidence before a Regress-Accept; not done.
    Next, if resumed: per failing entry, check whether the newly scored key is a pre-existing
    join-snapshot/subscription mismatch (vanilla's packets before #1 in tap.jsonl), fix those
    first, then reapply v4.
-2. **Quarry repro: works** (repro-gf4 r4/r5: places, fuels, starts, two cycles, stops; 0–1/30
+2. **Quarry repro: pinned** as `quarry-run` (repro-gf4 r5). Its last two diffs, explained, not fixed:
+   - `rot.y` 90.00001 vs 90: `building::geom::euler_angles` is `spawn::quat::to_euler`, not
+     Unity's native eulerAngles. Switching to `math::unity::euler_angles` makes it exact (test
+     input: female socket q (-2.1855694e-8,0,0,1), LookRotation(+x)) but moves BallistaGun /
+     mortar aim probes by 1–3 ulps in 7 entries (hang-spread-s29 1974→2809: mortar gun 38018's
+     ClampPitch). Adding `StoredRotation::new(rot)` at `spawn_construction` (patch idea: insert it
+     beside `PlacedRotation`, networked angles = its euler) improves state≠ in 10 entries and
+     passes combat-bites/vehicles-gunpairing, but hang-spread, drops-backpack, deaths-npchits,
+     netgroup-anchorflip, netids-spawnpins stay worse on probes≠. Vanilla's transform holds
+     `placement.rotation` (Construction.UpdatePlacement), so the next step is the mortar/ballista
+     child's root path (`vehicle/ballista` `PlacedRotation` vs the parent's `rotation_of`).
+   - Output item UID 32880 vs 32897: vanilla spawned scene-SpawnGroup loot out of the bot's view
+     (unsaved: `BlockSpawnedEntitySaving`); ours has no spawn-group data for bigmap 2000/2026.
+     Reserving the pins' `clocks.loot` ids past `uid_base` (768689af's parent, dropped) fixed it
+     but made 9 entries worse: it also reserved pair-less records and containers ours spawns.
+   The repro (repro-gf4 r4/r5: places, fuels, starts, two cycles, stops; 0–1/30
    differ). The crater spawns on the finder's cell (`spawn survey_crater 0 -260 490`), the bot
    9.2 m off; `beside FuelStorage` / `beside EngineSwitch` teleport next to the children (3 m and
    9.5 m up the quarry; walking runs into it, and standing at the child's height inside the body
