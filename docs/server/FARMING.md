@@ -64,6 +64,15 @@ Server-side inputs and entry points:
   `GrowableGenes.GenerateRandom`), so yield/water/stage, differ; `totalAge` 2–5 runs behind
   (unpinned jitter); vanilla's large and small planters die by GroundWatch after a child's kill,
   ours stay (open).
+- Under `+rsf.lockstep` the farm draws from the shared stream (`farming::draws` lends it with a
+  seeker): each draw is keyed by vanilla's method (`GrowableEntity.UpdateHealthAndYield`,
+  `GrowableGenes.Pick*GeneType`, `RandomItemDispenser.TryAward`), so `+rsf.detfill` positions it
+  on vanilla's census state; `TimeCachedValue.Get` draws are unkeyed (the census can't patch the
+  generic method: its draws sit in the caller's span, after the jitter). RunUpdate and
+  CalculateRainFactor run on lockstep's `InvokeHandler` (vanilla's due grid, keyed DoTick jitter;
+  `farming::invokes`), ours' timers otherwise. 2026-11-13 (out/det/gf6-farm-vanilla): every one of
+  vanilla's 371 farm draws made on its state; the rest of ours' misses follow the planter deaths
+  above. World check: genes, ages, stages equal; pumpkin yieldFraction 2482 ulps.
 
 ## Pins
 

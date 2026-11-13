@@ -21,3 +21,26 @@ impl UnityRandom {
         (1.0 - t) * max + t * min
     }
 }
+
+/// The host's positioning of the stream before vanilla's call `key` draws (lockstep fill: the
+/// state vanilla's census had there); a key vanilla didn't draw that frame leaves it as is.
+pub trait Seek: Send + Sync {
+    fn seek(&mut self, key: &str, g: &mut UnityRandom);
+    fn into_any(self: Box<Self>) -> Box<dyn std::any::Any>;
+}
+
+/// The farm's `Random` for a keyed draw: [`crate::model::Farm::rng`] through its seeker, if any.
+pub struct Rand<'a> {
+    pub g: &'a mut UnityRandom,
+    pub seek: Option<&'a mut dyn Seek>,
+}
+
+impl Rand<'_> {
+    /// `Random.Range(float, float)` drawn in vanilla's method `key` (`Type.Method`).
+    pub fn range(&mut self, key: &str, min: f32, max: f32) -> f32 {
+        if let Some(s) = self.seek.as_deref_mut() {
+            s.seek(key, self.g);
+        }
+        self.g.range(min, max)
+    }
+}

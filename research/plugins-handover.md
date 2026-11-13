@@ -1,61 +1,75 @@
-# Oxide plugin host: handover (2026-11-13, fix-plugins13)
+# Oxide plugin host: handover (2026-11-13, fix-plugins14)
 
-Branch `fix-plugins13` (from fix-plugins12 + master), worktree `/srv/agents/work/rf-plugins5`.
-ABI stays **12** (no `HostAbi`/`HookAbi` layout change; `HookOut` gained Rust-side `position`,
-`ints`, `id` read back from the same struct). Stand-in changed (`Standin/Impl/Calls.cs`,
-`Routed.cs`, new `SendMessage.cs`) and RsfHost changed (`PlayerHooks.cs`, `Routing.cs`,
-`EntityHooks.cs`): the shared `out/plugins/26139947` needs `task plugins:build` after the merge.
-Branch-local host: `out/plugins13/host` (STANDIN=out/plugins13/standin); tests: `out/plugins13/t.sh`.
-No truth to install.
+Branch `fix-plugins14` (from fix-plugins13 + master), worktree `/srv/agents/work/rf-plugins5`.
+ABI stays **12**. Stand-in unchanged. RsfHost changed (`Routing.cs`: DismountPlayer passes `lite`
+in `I[0]`): the shared `out/plugins/26139947` needs `task plugins:build` after the merge.
+Branch-local host: `out/plugins14/host` (stand-in = out/plugins13/standin); tests: `out/plugins14/t.sh`.
+**Truth to install**: `out/truth-staged/plugins14/blueprints.json` → `out/truth/26139947/`
+(adds `itemBlueprints`; the existing `blueprints`/`defaultBlueprints` are byte-identical).
+Merged copy for the ignored repair test: `RSF_TRUTH=out/truth-staged/plugins14-full`.
 
-## Done on fix-plugins13
+## Done on fix-plugins14
 
-- Plugin calls BasePlayer.Die, BaseMountable.DismountPlayer (only the mounted player; `lite` runs
-  the full dismount), BaseOven.StartCooking/StopCooking (`plugins/calls.rs`); Component/GameObject
-  SendMessage/BroadcastMessage/SendMessageUpwards (`Standin/Impl/SendMessage.cs`).
-- Hooks (`plugins/spawn_hooks.rs`, placements from `out/modscan/ref/Rust.opj`): OnItemDeployed
-  (DoDeploy_Slot), OnGrowableGather (PickFruit past CanPick), OnPlayerRespawn (BasePlayer.Respawn:
-  SpawnPoint; SleepingBag.SpawnPlayer: a returned bag replaces it), OnStructureRepair.
-- Hammer repair ported: `combat/repair.rs` (BUILDING.md § Hammer). Types with their own
-  DoRepair/BuildCost (`OWN_REPAIR`: vehicles, siege, constructables, boats) are skipped.
-  `truth::repair_fields` replaces `fields.repair_enabled/repair_item`; items carry
-  `repair_as_component`.
-- Repro script steps (`rsf-client bot/script.rs`): `voice <bytes>`, `swing <itemid> <prefab> [n]`,
-  `only <bot> <step…>`. Scripts `data/repro/voice.txt` (`up --bots 2`), `data/repro/repair.txt`.
-- Plugin test `tests/plugins/spawn.rs`: Die, SendMessage, OnPlayerRespawn's SpawnPoint.
+- Hammer repair vs vanilla: vector probe `data/vector-probes/repair.toml` + scenario
+  `data/scenarios/repair.txt` → `data/vectors/BaseCombatEntity.DoRepair.jsonl` (22 calls),
+  `tests/repair_vanilla.rs` (ignored, needs truth with `itemBlueprints`): all 22 bit-exact.
+  Fixes: StripComponentRepairCost reads `ItemDefinition.Blueprint` (non-craftable component
+  blueprints were missing from the dump: `Blueprints::item_ingredients`), LINQ's double cost sum,
+  `health +=` rounded once from double. BUILDING.md § Hammer.
+- Repro `data/repro/repair.txt` now reaches DoRepair on vanilla: bots aim melee at the target's
+  bounds centre with the hit point on their surface (`fight::swing_at`, truth components.json
+  bounds in the bot's `Truth`); `swing` steps 1 s apart (CooldownHack). Every repair step equals
+  vanilla (repair → `note.inv` wood -17, repair_full, not-damaged toasts); only the impact
+  particle variant (`EffectDictionary.LookupEffect`, a random draw, unpinned) differs.
+- DismountPlayer `lite` (`vehicle::dismount::dismount_player_lite`).
+- Plugin test (`tests/plugins/spawn.rs`) on the building fixture's content (+ a chair prefab):
+  campfire StartCooking/StopCooking, DismountPlayer lite + OnEntityDismounted, OnItemDeployed,
+  OnGrowableGather, OnPlayerRespawn's bag form (null keeps, a returned bag replaces),
+  OnStructureRepair.
+- Replay diff: relayed VoiceData is a key, `voice <bytes>(<speaker role>)` (`events.rs`); it
+  found the empty-voice relay (§ Voice keys in regress), fixed.
+- Top-200 load check (ABI 12, branch host): 156 load / 149 ok, compile 34, failed 10, crash 0
+  (unchanged from fix-plugins11).
 
-## Voice relay vs vanilla (repro r1, 2 bots)
+## Voice keys in regress
 
-Layout (`VoiceData`: entity id u64 + BytesWithSize), the 8096 cap (8097 dropped), the speaker
-included and the 100 m range all match. One difference, not fixed: vanilla's PlayerGrid moves a
-player only in `NetworkPositionTick` (a tick that changed position/view angles) or at
-ServerInit/StopSpectating, so after an admin teleport with no moving tick a player is still in its
-old grid cell: vanilla did not relay to bot 1 (not even its own voice) at the rally and at 60 m,
-ours did. Fix belongs in `events::heli::targets::players_in_grid` (shared with the patrol heli):
-keep a per-player grid position updated where ours runs the tick's position change. The replay
-diff does not compare relayed VoiceData (0 diffs reported while the sends differed): compare the
-`out` VoiceData rows of `tap.jsonl` vs `replay/ours.jsonl` by hand.
+32 of the 166 entries carry VoiceData (botfarm mutation: `in` VoiceData with length 0xFFFFFFFF).
+With the new key, 24 moved worse (differ +1…+7): vanilla relays those as **empty** voice
+(`NetRead.BytesSegmentWithSize`: over max or past the end reads as an empty segment) while ours
+dropped the packet. Ported (`conn/voice.rs` `bytes_segment_with_size`): 31 of 32 back at their
+ceilings. combat-kill-s3 75 → 76: one extra `voice 0(other)` at action #1 (ours relays to a
+listener vanilla's stale PlayerGrid did not find, § below) — accepted with that reason.
+
+## PlayerGrid staleness after a teleport (not fixed: shared with the heli; main assigns it)
+
+Vanilla's `BasePlayer` grid cell (`PlayerGrid`/`BaseEntity.Query.Server.GetPlayersInSphere`
+callers: voice relay `BasePlayer.OnReceivedVoice`'s range query, PatrolHelicopterAI
+AddNewTargetsToList) is updated only in `NetworkPositionTick` when a tick changed position/view
+angles, and at ServerInit/StopSpectating. An admin `teleportpos` moves the transform without
+moving the grid entry, so until the player's next moving tick vanilla still finds it at the old
+cell: in repro r1 (voice.txt, fix-plugins13) vanilla relayed nothing to bot 1 (not even its own
+voice) right after the rally teleport and at 60 m, ours did. Ours has no grid:
+`events::heli::targets::players_in_grid` (used by `conn/voice.rs:54` and `add_new_targets`)
+buckets every player by its current `Transform` each call. Fix: keep a per-player grid position
+(component) written where ours applies a tick's position change (and at spawn/StopSpectating),
+and bucket by that in `players_in_grid`. Affects heli targeting identically.
 
 ## Not done / next
 
-- Repair vs vanilla: `data/repro/repair.txt` did not exercise DoRepair yet: the box was not in
-  view for the first swings ("woodbox_deployed not found": add a wait after `box`) and vanilla's
-  MeleeHack rejected the hammer swings ("Entity too far away 0.53 m > 0.1 m"): `fight::swing_at`
-  aims at pos.y+1 and its hit point is off a box's collider. Aim at the box centre with the hit
-  point on its surface, then compare health/`note.inv` per swing. No vector probes for
-  DoRepair/RepairCost yet. Mathf.RoundToInt is taken as half-to-even; float products as f32.
-- OnItemDeployed, OnGrowableGather, the bag OnPlayerRespawn, OnStructureRepair, DismountPlayer and
-  the oven calls are not exercised by the plugin test (the harness has no campfire prefab).
-- Top-200 load check not rerun (last, fix-plugins11: 156 load / 149 ok):
-  `task modscan:load PLUGINS=out/modscan/src/oxide-top200 PLUGINHOST=out/plugins13/host LOADOUT=…`.
 - From before: OnPlayerViolation (rsf-antihack env callback), OnItemUse, OnFuelConsume,
   CanAcceptItem/OnItemAdded/Removed; Harmony routes ResourceDispenser.GiveResourceFromItem /
   AssignFinishBonus, Chat.sayImpl / Broadcast, BasePlayer.PlayerInit, SaveRestore.Load /
   DoAutomatedSave; bone children don't follow a moving parent; containers mirrored for
   StorageContainer only; `LootContainer.PopulateLoot`/`SpawnLoot` throw.
+- Repair of types with their own DoRepair/BuildCost (`OWN_REPAIR`) still unported; doors can't
+  be `rsf.spawn`ed alone in a scenario (need a doorway).
 
 ## Tools
 
 - One plugin: `RSF_PLUGIN_LOAD_KEEP=1 target/debug/plugin-load --one <file.cs> --host <dir>`.
 - botfarm repro in a worktree needs `target/sim/libsteam_api.so` (copy it from the cargo build
   dir's `steamworks-sys-*/out`; `stage_steam_lib` looks only under `target/sim/build`).
+- Vector capture on a private install copy: `SERVER_DIR=…/26139947-oracle-p5 PORT=… TAP_BIN=…
+  CAP=100 PER_SHAPE=100 SYSTEM=repair tools/locked.sh vanilla sh tools/vectors-run.sh`.
+- Staged truth: `DEST=out/truth-staged/<x> TRUTH_BIN=out/truth-bin/<x> RSF_TRUTH_ONLY=blueprints
+  SERVER_DIR=… tools/locked.sh vanilla sh tools/truth-run.sh`.

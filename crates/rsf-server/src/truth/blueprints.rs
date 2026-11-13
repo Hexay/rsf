@@ -95,6 +95,8 @@ impl Blueprint {
 pub struct Blueprints {
     by_item: HashMap<i32, Blueprint>,
     defaults: HashSet<i32>,
+    /// Ingredients of the non-craftable blueprints (components) `bpList` leaves out.
+    uncraftable: HashMap<i32, Vec<(i32, f32)>>,
 }
 
 #[derive(Deserialize)]
@@ -146,6 +148,16 @@ struct RawFile {
     blueprints: Vec<Raw>,
     #[serde(rename = "defaultBlueprints", default)]
     default_blueprints: Vec<i32>,
+    #[serde(rename = "itemBlueprints", default)]
+    item_blueprints: Vec<RawItemBlueprint>,
+}
+
+#[derive(Deserialize)]
+struct RawItemBlueprint {
+    #[serde(rename = "$itemid")]
+    itemid: i32,
+    #[serde(default)]
+    ingredients: Vec<RawAmount>,
 }
 
 impl Blueprints {
@@ -196,9 +208,14 @@ impl Blueprints {
             };
             by_item.insert(r.itemid, bp);
         }
+        let mut uncraftable = HashMap::new();
+        for r in raw.item_blueprints {
+            uncraftable.insert(r.itemid, amounts(&r.ingredients)?);
+        }
         Ok(Self {
             by_item,
             defaults: raw.default_blueprints.into_iter().collect(),
+            uncraftable,
         })
     }
 
@@ -206,7 +223,13 @@ impl Blueprints {
         Self {
             by_item: bps.into_iter().map(|b| (b.itemid, b)).collect(),
             defaults: defaults.iter().copied().collect(),
+            uncraftable: HashMap::new(),
         }
+    }
+
+    /// `ItemDefinition.Blueprint`'s ingredients: craftable or not (components).
+    pub fn item_ingredients(&self, itemid: i32) -> Option<&[(i32, f32)]> {
+        self.by_item.get(&itemid).map(|b| b.ingredients.as_slice()).or_else(|| self.uncraftable.get(&itemid).map(Vec::as_slice))
     }
 
     /// Adds a blueprint the dump lacks (placebake `--extra`); the dump's own wins.

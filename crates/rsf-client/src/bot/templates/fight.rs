@@ -10,6 +10,8 @@ use crate::bot::agent::Bot;
 use crate::bot::args::{Ctx, melee_attack};
 use crate::bot::observe::Outcome;
 use crate::bot::steps::{eye, item, v3};
+use crate::attack::{MeleeHit, player_attack};
+use crate::bot::truth::Bounds;
 use crate::bot::view::{NEARBY, Near, View};
 use crate::error::Result;
 
@@ -53,13 +55,25 @@ pub fn nearest_hittable(bot: &Bot, v: &View) -> Option<Near> {
         .cloned()
 }
 
-/// One melee swing of the active item at `target` (FIRE_PRIMARY + `PlayerAttack`).
+/// One melee swing of the active item at `target` (FIRE_PRIMARY + `PlayerAttack`): at its bounds'
+/// centre with the hit point on their surface when the truth has them (MeleeHack measures the
+/// hit point to the bounds and overlaps the collider there), else 1 m above its origin.
 pub async fn swing_at(bot: &mut Bot, held: u64, target: &Near) -> Result<Outcome> {
-    bot.face(&Vector3 { y: target.pos.y + 1.0, ..target.pos.clone() })?;
-    let v = bot.view();
     let pose = bot.client()?.cache.get(target.id).cloned();
+    let bounds = bot.sh.truth.bounds.get(&target.prefab).filter(|_| target.player.is_none()).cloned();
+    let yaw = pose.as_ref().map_or(0.0, |p| p.rot.y);
+    let aim = bounds.as_ref().map_or_else(|| Vector3 { y: target.pos.y + 1.0, ..target.pos.clone() }, |b| {
+        rotate_yaw(&target.pos, yaw, &Vector3 { x: b.center.x, y: b.center.y, z: b.center.z })
+    });
+    bot.face(&aim)?;
+    let v = bot.view();
     let cx = Ctx { view: &v, target: None, aim: Some(target), aim_pose: pose.as_ref() };
-    let Some(pa) = melee_attack(&cx) else {
+    let hit = bounds.and_then(|b| surface_hit(&eye(&v), &aim, yaw, &b)).map(|end| {
+        let from = eye(&v);
+        let d = normalize(&Vector3 { x: aim.x - from.x, y: aim.y - from.y, z: aim.z - from.z });
+        MeleeHit { target: target.id, start: from, end, normal: Vector3 { x: -d.x, y: -d.y, z: -d.z }, material: 0 }
+    });
+    let Some(pa) = hit.map(|h| player_attack(&h, pose.as_ref())).or_else(|| melee_attack(&cx)) else {
         return Ok(Outcome::failed("no hit"));
     };
     bot.intent("rpc", "BaseMelee.PlayerAttack", json!({"hit": target.id}), held, 900, |c| {
@@ -194,6 +208,38 @@ async fn fire_at(bot: &mut Bot, held: u64, t: &Near) -> Result<()> {
     bot.rpc_named(("BasePlayer", "OnProjectileAttack", ON_PROJECTILE_ATTACK), own, bytes, json!({"projectile": id, "hit": t.id}), 800)
         .await?;
     Ok(())
+}
+
+fn normalize(v: &Vector3) -> Vector3 {
+    let l = (v.x * v.x + v.y * v.y + v.z * v.z).sqrt().max(1e-6);
+    Vector3 { x: v.x / l, y: v.y / l, z: v.z / l }
+}
+
+/// `origin + Quaternion.Euler(0, yaw, 0) * v`; `inverse` applies the opposite turn.
+fn yawed(origin: &Vector3, yaw: f32, v: &Vector3, inverse: bool) -> Vector3 {
+    let (s, c) = yaw.to_radians().sin_cos();
+    let s = if inverse { -s } else { s };
+    Vector3 { x: origin.x + v.x * c + v.z * s, y: origin.y + v.y, z: origin.z - v.x * s + v.z * c }
+}
+
+fn rotate_yaw(origin: &Vector3, yaw: f32, v: &Vector3) -> Vector3 {
+    yawed(origin, yaw, v, false)
+}
+
+/// Where the ray from `from` to the bounds' centre `at` enters them (upright, turned by `yaw`);
+/// `None` from inside.
+fn surface_hit(from: &Vector3, at: &Vector3, yaw: f32, b: &Bounds) -> Option<Vector3> {
+    let zero = Vector3 { x: 0.0, y: 0.0, z: 0.0 };
+    let d = normalize(&Vector3 { x: at.x - from.x, y: at.y - from.y, z: at.z - from.z });
+    let o = yawed(&zero, yaw, &Vector3 { x: from.x - at.x, y: from.y - at.y, z: from.z - at.z }, true);
+    let ld = yawed(&zero, yaw, &d, true);
+    let mut t = f32::NEG_INFINITY;
+    for (o, d, e) in [(o.x, ld.x, b.extents.x), (o.y, ld.y, b.extents.y), (o.z, ld.z, b.extents.z)] {
+        if d.abs() > 1e-6 {
+            t = t.max(((-e - o) / d).min((e - o) / d));
+        }
+    }
+    (t > 0.0).then_some(Vector3 { x: from.x + d.x * t, y: from.y + d.y * t, z: from.z + d.z * t })
 }
 
 async fn reload(bot: &mut Bot, held: u64) -> Result<()> {

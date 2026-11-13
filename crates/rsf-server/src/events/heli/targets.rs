@@ -191,30 +191,10 @@ pub fn update_target_list(world: &mut World, h: &mut PatrolHeli) {
     }
 }
 
-/// port: BaseEntity.Query.Server.GetPlayersInSphere(pos, r, DistanceCheckType.None) — the player
-/// grid's (32 m cells over 8096 m) cells the square covers, x-major; NPCs excluded.
-#[crate::probe::hit]
-pub fn players_in_grid(world: &mut World, pos: PVec3, radius: f32) -> Vec<Entity> {
-    const CELL: f32 = 32.0;
-    const CENTER: f32 = 4048.0;
-    let cells = (8096.0f32 / CELL + 0.5) as i32;
-    let clamp = |v: f32| (v as i32).clamp(0, cells - 1);
-    let (x0, x1) = (clamp((pos.x + CENTER - radius) / CELL), clamp((pos.x + CENTER + radius) / CELL));
-    let (z0, z1) = (clamp((pos.z + CENTER - radius) / CELL), clamp((pos.z + CENTER + radius) / CELL));
-    let mut found: Vec<((i32, i32, u64), Entity)> = world
-        .query::<(Entity, &crate::entity::Networkable, &crate::entity::Transform, &Player)>()
-        .iter(world)
-        .map(|(e, n, t, _)| ((clamp((t.position.x + CENTER) / CELL), clamp((t.position.z + CENTER) / CELL), n.id.0), e))
-        .filter(|((x, z, _), _)| (x0..=x1).contains(x) && (z0..=z1).contains(z))
-        .collect();
-    found.sort_unstable_by_key(|f| f.0);
-    found.into_iter().map(|f| f.1).collect()
-}
-
 /// port: PatrolHelicopterAI.AddNewTargetsToList
 #[crate::probe::hit]
 fn add_new_targets(world: &mut World, h: &mut PatrolHeli) {
-    for ply in players_in_grid(world, h.pos, 150.0) {
+    for ply in crate::entity::player_grid::players_in_grid(world, h.pos, 150.0) {
         if excluded(world, h, ply) || h.targets.iter().any(|t| t.ply == ply) || threat_level(world, ply) <= 0.5 || !player_visible(world, h, ply) {
             continue;
         }

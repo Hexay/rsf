@@ -63,7 +63,7 @@ hands its arguments to `Bridge.Original`, the call is queued (`Effects::calls`) 
 | BasePlayer.EndLooting(), PlayerLoot.Clear() | `loot::panel::clear` | |
 | BasePlayer.EnsureDismounted() | `vehicle::mount::ensure_dismounted` | |
 | BasePlayer.Die(HitInfo) | `combat::wounded::die` | The HitInfo is dropped: the initiator is `lastAttacker`. |
-| BaseMountable.DismountPlayer(BasePlayer,bool) | `vehicle::dismount::dismount_player` | Only when that player is mounted there; `lite` is not ported (always the full dismount). |
+| BaseMountable.DismountPlayer(BasePlayer,bool) | `vehicle::dismount::dismount_player`, `dismount_player_lite` | Only when that player is mounted there; `lite` (route `i[0]`) leaves the seat in place: no dismount point, move or ForcePositionTo. |
 | BaseOven.StartCooking(), StopCooking() | `base::oven::start_cooking` / `stop_cooking` | |
 
 `GameObject`/`Component.SendMessage`, `BroadcastMessage`, `SendMessageUpwards`

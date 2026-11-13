@@ -62,13 +62,22 @@ impl Shared {
                     self.taken[j] = true;
                 }
             }
-            None if self.unmatched.len() < 64 => {
+            None => {
                 let near = self.fill.get(self.next).map(|d| (d.f, d.key.as_str()));
                 tracing::debug!(target: "lockstep", "fill: no {key} at frame {f} (census next {near:?})");
-                self.unmatched.push((f, key.to_owned()));
+                if self.unmatched.len() < 64 {
+                    self.unmatched.push((f, key.to_owned()));
+                }
             }
-            None => {}
         }
+    }
+
+    /// [`take`] for a stream lent out of the world (`farming::draws`): `s` positioned for one
+    /// draw of `key` at ours' `frame`, kept on a miss.
+    pub fn seek_at(&mut self, frame: u64, key: &str, s: &mut [u32; 4]) {
+        self.g.s = *s;
+        self.seek(frame as i64 - self.start as i64, key, 1);
+        *s = self.g.s;
     }
 }
 

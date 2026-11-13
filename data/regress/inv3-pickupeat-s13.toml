@@ -23,7 +23,7 @@ console = false
 "window.sav" = "d62eb9439ba7d2889eac022e40eecde33227176d4541a39c17670adee73027e3"
 
 [expect]
-max_differ = 25
+max_differ = 23
 max_unmapped = 4
 max_kicked = 17
 max_unequal_probes = 0
@@ -84,6 +84,7 @@ absent = [
     "rpc rpc_wantsmount missing rpc client_recievelocalrelationships @ slotmachine: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc cancelrotate missing update @ gearbox: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no container #",
@@ -98,7 +99,6 @@ causes = [
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing spawn bow_hunting.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc blast missing update @ confetticannon.deployed: -",
-    "rpc cancelrotate missing update @ gearbox: -",
     "rpc itemcmd missing rpc client_getwoundedinformation @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem missing effect confetticannon blast @ -: MoveItem: no item #",
