@@ -301,8 +301,8 @@ Boats and balloons (`rsf-vehicle` `boat.rs`, no controller): MotorRowboat / RHIB
 `VehicleFixedUpdate` (RHIB gas easing around the base call, BaseBoat's input reset while off,
 BaseVehicle's `Reserved7` scope, the driverless steering drift — vanilla's swapped `Clamp` —
 `SetFlags`, the fuel burn), `EngineToggle` (forced HasFuel; `RPC_EngineToggle` from the driver,
-off in a dry dock; BoatAI's `StartEngine` at SetupInternal and on each tick past 5 s, with
-`DriverHeartbeat`), `HotAirBalloon.FixedUpdate` (a MonoBehaviour: after every mountable). The
+off in a dry dock; BoatAI's `StartEngine`, `DriverHeartbeat` and input: § Not ported, deep-sea
+RHIBs), `HotAirBalloon.FixedUpdate` (a MonoBehaviour: after every mountable). The
 fixed-step order is `AllMountables` from the end (newest first), then balloons. A used-up fuel item
 leaves the tank — `OnFuelAddedRemoved` resets the check — only at the 1 s heartbeat's DoRemoves.
 `SetFlags` is one `SendNetworkUpdate_Flags` scope: an `EntityFlags` message, never a snapshot
@@ -638,11 +638,17 @@ layer above feeds it unchanged when it lands.
 
 ## Not ported (and why)
 
-- Deep-sea RHIBs (`rhib.deepsea`): their `rhibaidriver` child is a `BoatAI` (patrol, coordination,
-  buoyancy) that drives them ~100–180 m per window far from every player, so no snapshot exists to
-  pin. Their (and their children's) pose, network group and steering flags are allow-listed by root
-  in `data/statediff-allow.toml`; the DeepSea event's own spawns (`smallboatpassenger <missing>` in
-  a window that opens it) are not.
+- Deep-sea RHIBs (`rhib.deepsea`): their `rhibaidriver` child is a `BoatAI`, ported in
+  `spawn_group/boat_ai/` (OnTick on `BoatWorkQueue` the frame after the invoke, the states,
+  context steering, avoidance feelers, think/pursuit, group coordination, RemoveAI). Its steering
+  and gas reach the engine, but the hull is a rigid body with buoyancy, so ours never moves: the
+  npcw1 world check's boat scientists stay `pos` misses (~100–350 m) until physics lands, and the
+  stuck timer reverses ours where vanilla drives on. Their (and their children's) pose, network
+  group and steering flags are allow-listed by root in `data/statediff-allow.toml`; the DeepSea
+  event's own spawns (`smallboatpassenger <missing>` in a window that opens it) are not. Not
+  ported: `NightCheck`, the sync vars (`GroupId`, `BoatID`, `LoadMode`), `BoatAttacked` /
+  `BoatDied` / `OnDismountAll`, the scientists' think mode and mounted-weapon targets,
+  `DeepSeaManager.RegisterRHIBs`, `HasCloseConnections`' group subscribers.
 
 - No data in batch-2/3 (no `EngineStartFailed`, `CLIENT_Fire` or `CLIENT_Attack` in vanilla's
   captures; every vehicle that died outside the helicopters was an admin `entid kill`): collision damage
