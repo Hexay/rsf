@@ -45,6 +45,9 @@ impl Live<'_> {
     /// port: HumanNPC.GetInformationZone
     #[crate::probe::hit]
     pub(super) fn information_zone_at(&mut self, p: V3) -> Option<usize> {
+        if let Some(v) = self.virtual_zone() {
+            return Some(v);
+        }
         let now = self.now();
         if self.b.info_zone.is_none() || now > self.b.next_zone_search {
             self.b.info_zone = for_point(&self.data.zones, p);

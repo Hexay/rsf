@@ -28,6 +28,9 @@ impl Draws for Live<'_> {
 impl Live<'_> {
     /// Runs `f` over zone `zi`'s picker state (taken out of the shared list for the call).
     fn with_zone<R>(&mut self, zi: usize, f: impl FnOnce(&mut Zone, &mut Self) -> R) -> Option<R> {
+        if let Some(mut z) = self.virtual_picker(zi) {
+            return Some(f(&mut z, self));
+        }
         let mut z = std::mem::take(self.zones.get_mut(zi)?);
         let r = f(&mut z, self);
         self.zones[zi] = z;

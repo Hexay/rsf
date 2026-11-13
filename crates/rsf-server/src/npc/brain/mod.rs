@@ -10,6 +10,7 @@ pub mod data;
 pub mod dump;
 mod host;
 mod nav;
+pub mod overrides;
 mod points;
 mod sense;
 mod shoot;
@@ -146,6 +147,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
             _ => None,
         };
         let now = world.resource::<crate::sim::SimTime>().seconds();
+        let delay = overrides::tick_start_delay(world, e, class.prefab.movement_tick_start_delay);
         let body = Body {
             senses: Senses { p: class.prefab.senses, ..Default::default() },
             navigator: class.prefab.navigator.clone(),
@@ -154,7 +156,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
             path: None,
             fire: arms::fire_of(world, e),
             trigger_held: false,
-            next_move: world.get_resource::<crate::entity::invoke_handler::InvokeHandler>().is_none().then_some(now + class.prefab.movement_tick_start_delay),
+            next_move: world.get_resource::<crate::entity::invoke_handler::InvokeHandler>().is_none().then_some(now + delay),
             facing: Facing::None,
             braking: false,
             last_move_tick: crate::sim::real_time(world, now),
@@ -173,7 +175,6 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
             Kind::Scarecrow(b) => load_design(b, h),
         });
         world.entity_mut(e).insert(brain);
-        let delay = class.prefab.movement_tick_start_delay;
         crate::entity::invoke_handler::invoke_randomized(world, e, TICK_MOVEMENT, delay, 0.1, 0.010_000_001);
     }
 }

@@ -11,13 +11,13 @@ use super::{Facing, Live};
 const SIGHT_MASK: i32 = 1_218_519_041;
 
 impl Live<'_> {
-    fn point(&self, h: u64) -> Option<(V3, f32, f32, &[V3])> {
+    fn point(&self, h: u64) -> Option<(V3, f32, f32, Vec<V3>)> {
         let (z, cover, i) = split(h);
-        let zone = self.data.zones.get(z)?;
+        let zone = self.zone(z)?;
         if cover {
-            zone.cover_points.get(i).map(|c| (c.pos, 0.0, 0.0, &[][..]))
+            zone.cover_points.get(i).map(|c| (c.pos, 0.0, 0.0, Vec::new()))
         } else {
-            zone.move_points.get(i).map(|m| (m.pos, m.radius, m.wait_time, &m.look_at[..]))
+            zone.move_points.get(i).map(|m| (m.pos, m.radius, m.wait_time, m.look_at.clone()))
         }
     }
 
