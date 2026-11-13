@@ -27,7 +27,7 @@ max_differ = 97
 max_unmapped = 15
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 142
+max_state_diffs = 141
 absent = [
     "ConsoleCommand extra destroy hull.triangle @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand extra destroy minigun.entity @ -: -",
