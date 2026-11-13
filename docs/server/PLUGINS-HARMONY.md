@@ -62,6 +62,13 @@ hands its arguments to `Bridge.Original`, the call is queued (`Effects::calls`) 
 | BaseCombatEntity.Hurt(float,DamageType,BaseEntity,bool) (+ `Hurt(float)`) | `combat::hurt_call::hurt_amount` | The type's `Hurt(HitInfo)`; the patrol heli and Bradley through their OnAttacked. `Hurt(HitInfo)` itself still throws. |
 | BasePlayer.EndLooting(), PlayerLoot.Clear() | `loot::panel::clear` | |
 | BasePlayer.EnsureDismounted() | `vehicle::mount::ensure_dismounted` | |
+| BasePlayer.Die(HitInfo) | `combat::wounded::die` | The HitInfo is dropped: the initiator is `lastAttacker`. |
+| BaseMountable.DismountPlayer(BasePlayer,bool) | `vehicle::dismount::dismount_player` | Only when that player is mounted there; `lite` is not ported (always the full dismount). |
+| BaseOven.StartCooking(), StopCooking() | `base::oven::start_cooking` / `stop_cooking` | |
+
+`GameObject`/`Component.SendMessage`, `BroadcastMessage`, `SendMessageUpwards`
+(`Standin/Impl/SendMessage.cs`) call the method on each live MonoBehaviour of the proxy's object
+(no children: proxies have none).
 
 `HeldEntity.GetItem` finds the owner's item whose `heldEntity` is this one (`ItemInfo.held`; a
 held entity's proxy parent is its `Held.owner`);

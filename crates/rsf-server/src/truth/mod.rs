@@ -14,6 +14,7 @@ pub mod consume;
 pub mod container_io;
 pub mod debris;
 pub mod fields;
+pub mod repair_fields;
 pub mod fireball;
 pub mod firework;
 pub mod chainsaw;

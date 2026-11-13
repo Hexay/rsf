@@ -97,7 +97,7 @@ fn item_for_entity<'w>(w: &'w World, p: &crate::truth::PrefabInfo) -> Option<&'w
         .as_ref()
         .filter(|f| f.enabled)
         .and_then(|f| f.item_target.clone());
-    let repair = p.fields.repair_enabled.then(|| p.fields.repair_item.clone()).flatten();
+    let repair = p.fields.repair.enabled.then(|| p.fields.repair.item.clone()).flatten();
     let short = pickup.or(repair)?;
     w.resource::<ItemDefinitions>()
         .by_name(&short)

@@ -31,6 +31,16 @@ pub(super) fn original(world: &mut World, site: Site, e: Option<Entity>, call: &
         // BasePlayer.EndLooting: `inventory.loot.Clear()`.
         Site::BasePlayerEndLooting | Site::PlayerLootClear if player => crate::loot::panel::clear(world, e),
         Site::BasePlayerEnsureDismounted if player => crate::vehicle::mount::ensure_dismounted(world, e),
+        // The HitInfo is not passed: the death's initiator is `lastAttacker`'s.
+        Site::BasePlayerDie if player => crate::combat::wounded::die(world, e, None),
+        // BaseMountable.DismountPlayer returns unless `_mounted == player`.
+        Site::BaseMountableDismountPlayer => {
+            if let Some(p) = other.filter(|&p| crate::vehicle::mount::mounted_on(world, e) == Some(p)) {
+                crate::vehicle::dismount::dismount_player(world, p, e, None);
+            }
+        }
+        Site::BaseOvenStartCooking => crate::base::oven::start_cooking(world, e),
+        Site::BaseOvenStopCooking => crate::base::oven::stop_cooking(world, e),
         _ => {}
     }
 }

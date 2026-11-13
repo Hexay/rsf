@@ -93,6 +93,12 @@ pub fn structure_upgrade(world: &mut World, block: Entity, player: Entity, grade
         && call(world, Hook::OnStructureUpgrade, block, Some(player), Args { prefab: grade as u32, value: skin, ..Args::default() })
 }
 
+/// OnStructureRepair(entity, player) — BaseCombatEntity.DoRepair past `repair.enabled`, before
+/// the cooldown check: non-null skips the repair.
+pub fn structure_repair(world: &mut World, entity: Entity, player: Entity) -> bool {
+    subscribed(Hook::OnStructureRepair) && call(world, Hook::OnStructureRepair, entity, Some(player), Args::default())
+}
+
 /// OnExplosiveThrown / OnExplosiveDropped(player, entity, weapon) — ThrownWeapon.DoThrow after
 /// `DoThrowImpl` (the entity may be none), DoDrop after `SpawnThrownEntity`. Result ignored.
 pub fn explosive(world: &mut World, hook: Hook, player: Entity, thrown: Option<Entity>, weapon: Entity) {

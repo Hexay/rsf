@@ -6,7 +6,7 @@ mod fight;
 mod siege;
 mod social;
 
-pub use fight::nearest_hittable;
+pub use fight::{nearest_hittable, swing_at};
 
 /// Logs a template that could not go on, and ends it.
 fn skipped(bot: &Bot, template: &str, why: &str) -> Result<()> {

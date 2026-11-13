@@ -5,6 +5,7 @@
 //! `place <itemid> <prefab> [ahead]` · `socket <itemid> <prefab> <target prefab> <socket>` ·
 //! `spawn <prefab> [ahead]` · `flat <x> <z> <radius>` · `fill <prefab> <itemid> [amount]` · `rpc <prefab> <Type.Method> [id]`
 //! (script_ent.rs) ·
+//! `swing <itemid> <prefab> [n]` · `voice <bytes>` (one raw VoiceData) · `only <bot> <step…>` ·
 //! `wait <ms>` · `god` (join with `global.god` on). After the steps the bot writes `placed-<bot>.json` to `--out`: the entities that
 //! appeared near it since its join, for the next run's reset.
 
@@ -49,6 +50,12 @@ pub enum Step {
     Wait(u64),
     /// `god`: joins with `global.god` on (applied at the join, wherever the line stands).
     God,
+    /// `voice <bytes>`: one raw VoiceData packet, payload `i as u8` for i in 0..bytes.
+    Voice(usize),
+    /// `swing <itemid> <prefab> [n]` (script_ent.rs).
+    Swing(i32, String, u32),
+    /// `only <bot> <step…>`: the step for bot index `bot` only; the others skip it.
+    Only(usize, Box<Step>),
 }
 
 fn num<T: std::str::FromStr>(s: Option<&str>, line: &str) -> std::result::Result<T, String> {
@@ -60,11 +67,20 @@ fn word(s: Option<&str>, line: &str) -> std::result::Result<String, String> {
 }
 
 pub fn parse(text: &str) -> std::result::Result<Vec<Step>, String> {
-    let mut steps = Vec::new();
-    for line in text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
-        let (verb, rest) = line.split_once(' ').unwrap_or((line, ""));
-        let mut w = rest.split_whitespace();
-        steps.push(match verb {
+    text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).map(parse_line).collect()
+}
+
+fn parse_line(line: &str) -> std::result::Result<Step, String> {
+    let (verb, rest) = line.split_once(' ').unwrap_or((line, ""));
+    let mut w = rest.split_whitespace();
+    Ok({
+        match verb {
+            "only" => {
+                let (idx, step) = rest.trim().split_once(' ').ok_or_else(|| format!("only needs a bot and a step: {line}"))?;
+                Step::Only(num(Some(idx), line)?, Box::new(parse_line(step.trim())?))
+            }
+            "voice" => Step::Voice(num(w.next(), line)?),
+            "swing" => Step::Swing(num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(1), |s| num(Some(s), line))?),
             "template" => Step::Template(Template::by_name(rest.trim()).ok_or_else(|| format!("unknown template: {line}"))?),
             "teleport" => Step::Teleport(num(w.next(), line)?, num(w.next(), line)?),
             "give" => Step::Give(num(w.next(), line)?, num(w.next(), line)?),
@@ -91,9 +107,8 @@ pub fn parse(text: &str) -> std::result::Result<Vec<Step>, String> {
             "wait" => Step::Wait(num(w.next(), line)?),
             "god" => Step::God,
             _ => return Err(format!("unknown script line: {line}")),
-        });
-    }
-    Ok(steps)
+        }
+    })
 }
 
 pub fn load(path: &Path) -> Result<Vec<Step>> {
@@ -149,6 +164,16 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Rpc(prefab, method, id) => script_ent::rpc(bot, prefab, method, *id).await,
         Step::Wait(ms) => bot.idle(*ms).await,
         Step::God => Ok(()),
+        Step::Voice(n) => {
+            let data: Vec<u8> = (0..*n).map(|i| i as u8).collect();
+            let mut w = rsf_net::NetWriter::new(rsf_net::MessageType::VoiceData);
+            w.bytes_with_size(&data);
+            let packet = w.finish();
+            bot.intent("script", "VoiceData", json!({"bytes": n}), 0, 900, |c| c.send_packet(packet)).await.map(drop)
+        }
+        Step::Swing(item, prefab, n) => script_ent::swing(bot, *item, prefab, *n).await,
+        Step::Only(idx, step) if *idx == bot.idx => Box::pin(run_step(bot, step)).await,
+        Step::Only(..) => Ok(()),
     }
 }
 

@@ -8,7 +8,7 @@ static unsafe class PlayerHooks
     public static readonly HashSet<string> Names =
     [
         "OnPlayerLootEnd", "OnPlayerInput", "OnPlayerVoice", "CanUseLockedEntity", "OnItemAction", "OnLootSpawn",
-        "OnItemCraft", "OnItemCraftFinished", "CanCraft",
+        "OnItemCraft", "OnItemCraftFinished", "CanCraft", "OnItemDeployed", "OnGrowableGather", "OnPlayerRespawn",
     ];
 
     public static object? Call(string hook, BaseNetworkable? target, BaseEntity? by, HookAbi* a)
@@ -35,6 +35,27 @@ static unsafe class PlayerHooks
                 return OwnItem(player, a->Value) is { } item ? Interface.CallHook(hook, item, a->Text.ToString(), player) : null;
             case "OnLootSpawn":
                 return Interface.CallHook(hook, target);
+            // (deployer, entity deployed onto, deployed entity).
+            case "OnItemDeployed":
+                return Interface.CallHook(hook, target, by, a->Third == null ? null : Entities.Of(*a->Third));
+            // (growable, player, eat).
+            case "OnGrowableGather":
+                return Interface.CallHook(hook, target, by, a->I0 != 0);
+            // SleepingBag.SpawnPlayer: (player, bag), a returned bag's net id goes back in Value.
+            // BasePlayer.Respawn: a returned SpawnPoint goes back in position and I0 (yaw's float bits).
+            case "OnPlayerRespawn" when by is SleepingBag bag:
+                if (Interface.CallHook(hook, player, bag) is not SleepingBag other) return null;
+                a->Value = other.net?.ID.Value ?? 0;
+                return other;
+            case "OnPlayerRespawn":
+                var at = new BasePlayer.SpawnPoint
+                {
+                    pos = new UnityEngine.Vector3(a->Px, a->Py, a->Pz),
+                    rot = UnityEngine.Quaternion.Euler(0, BitConverter.Int32BitsToSingle(a->I0), 0),
+                };
+                if (Interface.CallHook(hook, player, at) is not BasePlayer.SpawnPoint sp) return null;
+                (a->Px, a->Py, a->Pz, a->I0) = (sp.pos.x, sp.pos.y, sp.pos.z, BitConverter.SingleToInt32Bits(sp.rot.eulerAngles.y));
+                return sp;
             case "CanCraft":
                 return Blueprint(a->I0) is { } bp ? Interface.CallHook(hook, Crafter(player), bp, a->I1, a->Flag != 0) : null;
             case "OnItemCraft":

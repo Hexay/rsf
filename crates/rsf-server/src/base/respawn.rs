@@ -100,6 +100,13 @@ fn spawn_player(world: &mut World, player: Entity, id: u64) -> bool {
     }) else {
         return false;
     };
+    let b = match crate::plugins::spawn_hooks::bag_respawn(world, player, b) {
+        Some(id) => match bag_by_id(world, id) {
+            Some(other) => other,
+            None => return false,
+        },
+        None => b,
+    };
     if respawn_state(world, b) != RespawnState::OK {
         return false;
     }

@@ -147,7 +147,8 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
 #[crate::probe::hit]
 pub fn respawn(world: &mut World, e: Entity) {
     let userid = world.get::<Player>(e).map_or(0, |p| p.userid);
-    let point = find_spawn(world, userid);
+    let mut point = find_spawn(world, userid);
+    crate::plugins::spawn_hooks::player_respawn(world, e, &mut point);
     respawn_at(world, e, point);
 }
 

@@ -55,6 +55,10 @@ pub struct HookOut {
     pub handled: bool,
     pub value: Option<bool>,
     pub fx: Effects,
+    /// The slots after the call: hooks that answer in them (OnPlayerRespawn).
+    pub position: [f32; 3],
+    pub ints: [i32; 3],
+    pub id: u64,
 }
 
 const HOST_ASSEMBLY: &str = "RsfHost";
@@ -223,7 +227,7 @@ impl PluginHost {
         // exclusively borrowed.
         let rc = Self::call(self.api.entity_hook, |f| unsafe { f(hook as u32, &mut abi) });
         let value = (rc == 1 && abi.flag >= 0).then_some(abi.flag == 1);
-        HookOut { handled: rc == 1, value, fx: take_effects() }
+        HookOut { handled: rc == 1, value, fx: take_effects(), position: abi.position, ints: abi.ints, id: abi.value }
     }
 
     /// The patched stand-in method of `site` (Harmony prefix → our port via `original` → postfix).

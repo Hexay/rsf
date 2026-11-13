@@ -24,6 +24,7 @@ pub mod metabolism;
 pub mod npc_hits;
 pub mod persistence;
 pub mod pins;
+pub mod repair;
 pub mod player;
 pub mod projectile;
 pub mod protection;

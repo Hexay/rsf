@@ -34,6 +34,9 @@ pub fn harvest(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let clone = rpc.key.contains("TakeClone");
     let eat = rpc.key.ends_with("RPC_EatFruit");
     for g in targets(world, id, all) {
+        if !clone && gather_hooked(world, g, rpc.player, eat) {
+            continue;
+        }
         with_farm(world, |fm, env| {
             if !fm.growables.get(&g).is_some_and(|x| !x.freed) {
                 return;
@@ -46,6 +49,18 @@ pub fn harvest(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         });
     }
     Ok(())
+}
+
+/// OnGrowableGather at PickFruit's start, past `CanPick`; true = a plugin skipped it.
+fn gather_hooked(world: &mut World, g: u64, player: Entity, eat: bool) -> bool {
+    if !rsf_plugins::subscribed(rsf_plugins::Hook::OnGrowableGather) {
+        return false;
+    }
+    let pickable = world
+        .get_resource::<Farming>()
+        .is_some_and(|f| f.0.growables.get(&g).is_some_and(|x| !x.freed) && rsf_farm::harvest::can_pick(&f.0, g));
+    let Some(e) = super::entity_of(world, g).filter(|_| pickable) else { return false };
+    crate::plugins::spawn_hooks::growable_gather(world, e, player, eat)
 }
 
 /// port: GrowableEntity.RPC_RemoveDying / RPC_RemoveDyingAll

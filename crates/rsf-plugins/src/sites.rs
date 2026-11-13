@@ -63,6 +63,10 @@ sites! {
     BasePlayerEndLooting = "BasePlayer.EndLooting()" Call,
     PlayerLootClear = "PlayerLoot.Clear()" Call,
     BasePlayerEnsureDismounted = "BasePlayer.EnsureDismounted()" Call,
+    BasePlayerDie = "BasePlayer.Die(HitInfo)" Call,
+    BaseMountableDismountPlayer = "BaseMountable.DismountPlayer(BasePlayer,Boolean)" Call,
+    BaseOvenStartCooking = "BaseOven.StartCooking()" Call,
+    BaseOvenStopCooking = "BaseOven.StopCooking()" Call,
 }
 
 const _: () = assert!(Site::ALL.len() <= 64);
