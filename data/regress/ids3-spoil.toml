@@ -2,6 +2,7 @@ note = "hunt-13: pinned eggs keep vanilla item uid; generic_world egg spoil data
 source = "out/botfarm/hunt-13/s15"
 
 [replay]
+frame_grid = true
 from_mark = "start-15"
 to_mark = "end-15"
 map = "proceduralmap.2000.2026.289.map"

@@ -46,6 +46,10 @@ pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outc
     if e.replay.live_animals || std::env::var_os("RSF_REGRESS_LIVE_ANIMALS").is_some() {
         mods.push_str(&ai_args(&e.replay.map, &dir, &last));
     }
+    // RSF_REGRESS_FRAME_GRID: a trial of the frame grid on every entry
+    if e.replay.frame_grid || std::env::var_os("RSF_REGRESS_FRAME_GRID").is_some() {
+        mods.push_str("+rsf.framegrid 1 ");
+    }
     let exe = std::env::current_exe().map_err(|err| err.to_string())?;
     let mut cmd = Command::new(exe);
     cmd.arg(dir.join("tap.jsonl"))

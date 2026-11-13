@@ -8,6 +8,7 @@
 pub(crate) mod decay;
 mod due;
 pub mod frames;
+pub mod grid;
 mod horse;
 mod loot;
 pub use loot::by_ticks as loot_by_ticks;

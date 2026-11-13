@@ -2,6 +2,7 @@ note = "repro animals.txt, tap with sense"
 source = "out/botfarm/ai8/r1"
 
 [replay]
+frame_grid = true
 from_mark = "start-1"
 to_mark = "end-1"
 map = "proceduralmap.2000.2026.289.map"
