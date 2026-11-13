@@ -31,6 +31,18 @@ namespace Rsf.Tap
             return s.Length == 0 ? "-" : s;
         }
 
+        /// <summary>`crew=mounting,deployed,deploying,active,mounted,spawnedGroups` once any of it is set.</summary>
+        private static string Crew(BradleyAPC b)
+        {
+            bool B(string n) => (bool)Get(b, n);
+            var active = ((List<ScientistNPC>)Get(b, "activeScientists")).Count(s => s != null);
+            var mounted = ((List<GameObjectRef>)Get(b, "mountedScientistPrefabs")).Count;
+            var spawned = string.Concat(b.ScientistSpawns.Select(g => g.Spawned ? "1" : "0"));
+            if (!B("mountingScientists") && !B("inDeployedState") && !B("deployingScientists") && active == 0 && mounted == 0 && !spawned.Contains('1'))
+                return null;
+            return $"crew={B("mountingScientists")},{B("inDeployedState")},{B("deployingScientists")},{active},{mounted},{spawned}";
+        }
+
         public static string Extra(BradleyAPC b)
         {
             var t = new List<string> { ScenarioHeli.Tokens(b, "", Fields) };
@@ -48,6 +60,8 @@ namespace Rsf.Tap
             t.Add($"targets={(ts.Length == 0 ? "-" : ts)}");
             t.Add($"turret={F(b.mainTurret.localRotation)} cannon={F(b.CannonPitch.localRotation)} coax={F(b.coaxPitch.localRotation)} " +
                   $"topyaw={F(b.topTurretYaw.localRotation)} toppitch={F(b.topTurretPitch.localRotation)}");
+            var crew = Crew(b);
+            if (crew != null) t.Add(crew);
             return string.Join(" ", t);
         }
     }

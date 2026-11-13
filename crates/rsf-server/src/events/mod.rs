@@ -11,6 +11,7 @@ pub mod data;
 pub mod dump;
 pub mod fall;
 pub mod schedule;
+pub mod smoke_grenade;
 pub mod supply_drop;
 pub mod supply_signal;
 pub mod heli;
