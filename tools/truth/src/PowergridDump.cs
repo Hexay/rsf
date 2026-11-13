@@ -33,6 +33,21 @@ namespace Rsf.Truth
             o.Write("powergrid.json", tree, list.Count);
         }
 
+        /// <summary>
+        /// powergridstages.json: <c>PowergridStageConfig.instance.stages[*].requiredFuses</c> (stage
+        /// i + 1 needs that many fuses); world-independent.
+        /// </summary>
+        public static void Stages(Out o)
+        {
+            var cfg = PowergridStageConfig.instance;
+            var stages = (PowergridStageConfig.StageData[])HarmonyLib.AccessTools.Field(typeof(PowergridStageConfig), "stages").GetValue(cfg);
+            var list = new List<object>();
+            foreach (var s in stages) list.Add(s.requiredFuses);
+            var tree = Out.Obj();
+            tree["requiredFuses"] = list;
+            o.Write("powergridstages.json", tree, list.Count);
+        }
+
         private static (float, float, float) Key(object o)
         {
             var d = (SortedDictionary<string, object>)o;

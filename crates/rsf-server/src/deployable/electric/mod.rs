@@ -2,6 +2,7 @@
 //! tool. A class rsf-io ports drives its node (`crate::io`); the others keep flags only, as if
 //! unwired.
 
+mod biofuel;
 mod cctv;
 pub mod cctv_aim;
 mod cctv_rpc;
@@ -29,6 +30,7 @@ pub fn handler(key: &str) -> Option<Handler> {
     Some(match key {
         "IOEntity.Server_RequestData" => server_request_data,
         "WheelSwitch.BeginRotate" => kinetic::begin_rotate,
+        "BiofuelGenerator.RPC_Stir" => biofuel::rpc_stir,
         "WheelSwitch.CancelRotate" => kinetic::cancel_rotate,
         "ElectricSwitch.RPC_Switch" => rpc_switch,
         "SmartSwitch.ToggleSwitch" => controls::smart_toggle,

@@ -148,7 +148,7 @@ pub(super) fn seat_frame(world: &World, seat: Entity) -> (rsf_physics::Vec3, rsf
 /// port: BaseMountable.GetMountedPosition — the mount anchor (a gun's node chain, else
 /// components.json), else the seat.
 #[crate::probe::hit]
-pub(super) fn anchor_position(world: &World, seat: Entity) -> rsf_physics::Vec3 {
+pub(crate) fn anchor_position(world: &World, seat: Entity) -> rsf_physics::Vec3 {
     if let Some(a) = super::ballista::pose::anchor_position(world, seat) {
         return a;
     }
@@ -172,7 +172,7 @@ pub fn anchor_rotation(world: &World, seat: Entity) -> rsf_physics::Quat {
 /// `CanMountMountablesNow`, a gun's `BallistaGun.AttemptMount` ground and seat-clip checks);
 /// `HasValidDismountPosition`, the seat's clipping and the anchor distance: the pin decides.
 #[crate::probe::hit]
-fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
+pub(crate) fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
     if !super::waterwheel::attempt_mount(world, player, seat) {
         return;
     }

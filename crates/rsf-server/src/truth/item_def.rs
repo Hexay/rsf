@@ -45,6 +45,8 @@ pub struct ItemDefinition {
     pub consume: Option<Box<consume::ConsumeDef>>,
     /// `ItemModConsumable.effects` (medical tools apply them).
     pub consumable: Option<Vec<consume::ConsumableEffect>>,
+    /// What a BiofuelGenerator reads of it (calories, category, compostable).
+    pub biofuel: rsf_io::biofuel::Food,
     /// `ItemModProjectile` + its projectile prefab (`truth::projectile`).
     pub ammo: Option<Box<projectile::AmmoDef>>,
     /// `ItemModCookable` / `ItemModBurnable` (`truth::base_items`).

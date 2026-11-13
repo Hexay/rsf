@@ -37,6 +37,21 @@ fn load(world: &World) -> PowergridTruth {
     PowergridTruth(parsed.map_or_else(Vec::new, |f| f.generators))
 }
 
+/// port: ElectricGenerator.Load(fromDisk) — a generator's powergrid fields: the scene instance's
+/// at its position, then a save's `electricGenerator.requiredPowergridStage` over them.
+#[crate::probe::hit]
+pub fn seed_generator(world: &mut World, e: Entity, kind: &mut rsf_io::kind::Kind) {
+    let rsf_io::kind::Kind::Generator(g) = kind else { return };
+    if let Some(pos) = world.get::<crate::entity::Transform>(e).map(|t| t.position.into())
+        && let Some(t) = instance(world, pos)
+    {
+        (g.required_powergrid_stage, g.if_powergrid_disabled, g.electric_amount) = (t.required_powergrid_stage, t.if_powergrid_disabled, t.electric_amount);
+    }
+    if let Some(s) = world.get::<crate::persist::load::SavedRecord>(e).and_then(|r| r.0.electric_generator.as_deref()) {
+        g.required_powergrid_stage = s.required_powergrid_stage;
+    }
+}
+
 /// The scene instance at `pos` (within 1 cm), when the dump has one.
 pub fn instance(world: &mut World, pos: rsf_physics::Vec3) -> Option<Generator> {
     if !world.contains_resource::<PowergridTruth>() {

@@ -1,0 +1,69 @@
+# Vector probes for BiofuelGenerator (rsf_io::biofuel, docs/server/DEPLOYABLES.md § Biofuel) —
+# docs/net/PROBES.md § Vectors. Scenario data/scenarios/io-biofuel.txt; capture:
+#   SYSTEM=io-biofuel FRAMES=2400 VEC_OUT=data/vectors/io-biofuel SERVER_DIR=…/26139947-io9 tools/locked.sh vanilla sh tools/vectors-run.sh
+# Item definitions are not recorded: the check reads truth items.json.
+
+[[probe]]
+fn = "BiofuelGenerator.ProcessFood"
+state = ["@IOEntity", "flags", "IsDestroyed", "sourceItem.itemid", "inputs.*.connectedTo.entityRef.uid", "inputs.*.connectedToSlot", "inputs.*.type", "inputs.*.mainPowerSlot", "inputs.*.rootConnectionsOnly", "outputs.*.connectedTo.entityRef.uid", "outputs.*.connectedToSlot", "outputs.*.type", "wasteItems.*.itemid", "StirMount", "StirMount._mounted", "inventory.itemList.*.info.itemid", "inventory.itemList.*.amount", "inventory.itemList.*.position", "inventory.itemList.*.flags", "inventory.itemList.*.cookTimeLeft"]
+graph = ["inputs.*.connectedTo.entityRef.uid", "outputs.*.connectedTo.entityRef.uid"]
+statics = ["IOEntity._processQueues", "IOEntity.responsetime", "IOEntity.backtracking", "IOEntity._infinitePower", "UnityEngine.Time.deltaTime", "Powergrid.enabled", "PowergridManager.ServerInstance.isSpawned"]
+clock = true
+rng = true
+invokes = true
+cap = 60
+
+[[probe]]
+fn = "BiofuelGenerator.OutputProcessedFuel"
+like = "BiofuelGenerator.ProcessFood"
+cap = 60
+
+[[probe]]
+fn = "BiofuelGenerator.UpdateProcessingProgress"
+like = "BiofuelGenerator.ProcessFood"
+cap = 60
+
+[[probe]]
+fn = "BiofuelGenerator.CanProcessFood"
+like = "BiofuelGenerator.ProcessFood"
+ret = true
+cap = 60
+
+[[probe]]
+fn = "BiofuelGenerator.SetStirred"
+like = "BiofuelGenerator.ProcessFood"
+cap = 60
+
+[[probe]]
+fn = "BiofuelGenerator.UpdateHasPower"
+like = "BiofuelGenerator.ProcessFood"
+cap = 60
+
+[[probe]]
+fn = "BiofuelGenerator.GetPassthroughAmount"
+like = "BiofuelGenerator.ProcessFood"
+ret = true
+cap = 60
+
+[[probe]]
+fn = "BiofuelGenerator.DesiredPower"
+like = "BiofuelGenerator.ProcessFood"
+ret = true
+cap = 60
+
+[[probe]]
+fn = "BiofuelGenerator.OnItemAddedOrRemoved"
+like = "BiofuelGenerator.ProcessFood"
+watch = ["item.info.itemid", "item.amount", "item.position"]
+cap = 60
+
+[[probe]]
+fn = "BiofuelGenerator.OnFoodAdded"
+like = "BiofuelGenerator.ProcessFood"
+watch = ["item.info.itemid", "item.position"]
+cap = 60
+
+[[probe]]
+fn = "IOEntity.MarkDirty"
+like = "BiofuelGenerator.ProcessFood"
+cap = 60
