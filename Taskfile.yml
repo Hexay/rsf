@@ -246,6 +246,10 @@ tasks:
     desc: 'Kayak world check: data/scenarios/kayak.txt on ours vs vanilla''s out/vectors/kayak run (docs/server/VEHICLES.md § World check)'
     cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/kayak/server.log cargo test -q -j 4 -p rsf-server --profile sim --lib vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
+  mlrs:world:
+    desc: 'MLRS world check: data/scenarios/mlrs.txt on ours vs vanilla''s out/vectors/mlrs run (docs/server/VEHICLES.md § MLRS)'
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/mlrs/server.log cargo test -q -j 4 -p rsf-server --profile sim --lib vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+
   horse:world:
     desc: 'Horse world check: data/scenarios/horse.txt on ours vs vanilla''s out/vectors/horse run (docs/server/VEHICLES.md § Horses)'
     cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/horse/server.log cargo test -q -j 4 -p rsf-server --profile sim --lib vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']

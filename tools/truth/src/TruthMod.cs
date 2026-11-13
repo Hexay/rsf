@@ -107,6 +107,8 @@ namespace Rsf.Truth
             o.Run("lootfill", WorldDataDump.LootFills);
             o.Run("spawns", WorldDataDump.Spawns);
             o.Run("terrain", WorldDataDump.Terrain);
+            o.Run("shore", ShoreDump.Shore);
+            o.Run("safezones", SafeZoneDump.SafeZones);
             o.Run("missions", MissionDump.Missions);
             o.Run("unitymath", MathOracle.Dump);
             o.Run("unitymath_icalls", MathIcalls.Dump);

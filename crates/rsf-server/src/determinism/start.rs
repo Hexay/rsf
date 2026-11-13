@@ -42,8 +42,7 @@ const TABLE: &[(&str, &str, f32, f32, f32)] = &[
     ("MotorRowboat", "MotorRowboat.BoatDecay", 30.0, 60.0, 6.0),
     ("Kayak", "Kayak.BoatDecay", 30.0, 60.0, 6.0),
     ("Kayak", "Kayak.LowPriorityCheck", 0.0, 5.0, 2.5),
-    // a loaded boat's (a fresh one's first run is 7200 s out); the drift itself is not ported:
-    // docs/server/VEHICLES.md § Player boats
+    // a loaded boat's (a fresh one's first run is 7200 s out): vehicle::shore_drift
     ("BaseBoat", "BaseBoat.CheckDriftToShore", 120.0, 120.0, 12.0),
     ("PlayerBoat", "PlayerBoat.CheckForPlayersAboard", 0.0, 2.0, 0.2),
     ("PlayerBoat", "PlayerBoat.BoatDecay", 30.0, 60.0, 6.0),
@@ -61,6 +60,13 @@ const TABLE: &[(&str, &str, f32, f32, f32)] = &[
 pub struct StartFrame {
     pub frame: u64,
     pub dt: f64,
+}
+
+/// A window replay off lockstep (a running server's save, free clock): its frames land on the
+/// 1/16 s `FixedUpdate` grid only by chance, so a system whose sends hang on that grid (MLRS
+/// realign, a balloon's fuel-off flags) would send at arbitrary moments vanilla never did.
+pub fn off_fixed_grid(world: &World) -> bool {
+    !world.contains_resource::<StartFrame>() && world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save)
 }
 
 /// Lockstep's invoke clock: vanilla's `Time.time`, 0 at the start frame.

@@ -75,6 +75,7 @@ namespace Rsf.Tap
             foreach (var kv in Scenario.Tags.OrderBy(k => k.Key, StringComparer.Ordinal))
             {
                 if (kv.Value is DiverPropulsionVehicle d && !d.IsDestroyed) { Debug.Log($"[rsf-tap] veh {kv.Key} {Dpv(d)}"); n++; continue; }
+                if (kv.Value is MLRS ml && !ml.IsDestroyed) { Debug.Log($"[rsf-tap] veh {kv.Key} {Mlrs(ml)}"); n++; continue; }
                 if (!(kv.Value is BaseVehicle v)) continue;
                 if (v.IsDestroyed) { Debug.Log($"[rsf-tap] veh {kv.Key} gone"); continue; }
                 var fs = v.GetFuelSystem();
@@ -92,6 +93,15 @@ namespace Rsf.Tap
                 n++;
             }
             arg.ReplyWith($"rsf.dumpveh {n}");
+        }
+
+        /// `MLRS <flags> <health> m=UserTargetHitPos(xyz):TrueHitPos(xyz):hRotator.eulerAngles.y:vRotator.localEulerAngles.x:CurGravityMultiplier:RocketAmmoCount:IsRealigning:nextRocketIndex:radiusModIndex`.
+        private static string Mlrs(MLRS m)
+        {
+            string V(Vector3 v) => $"{B(v.x)}:{B(v.y)}:{B(v.z)}";
+            var h = (Transform)F(m, "hRotator");
+            var v = (Transform)F(m, "vRotator");
+            return $"MLRS {(int)m.flags} {B(m.health)} m={V(m.UserTargetHitPos)}:{V(m.TrueHitPos)}:{B(h.eulerAngles.y)}:{B(v.localEulerAngles.x)}:{B(m.CurGravityMultiplier)}:{m.RocketAmmoCount}:{m.IsRealigning}:{F(m, "nextRocketIndex")}:{F(m, "radiusModIndex")}";
         }
 
         /// `h=throttle:roll:yaw:pitch:groundControl:lastPlayerInputTime:lastEngineOnTime`.

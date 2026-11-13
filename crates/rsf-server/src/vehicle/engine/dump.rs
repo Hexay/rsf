@@ -40,6 +40,11 @@ pub fn dump(world: &mut World) -> usize {
             }
             continue;
         }
+        if let Some(m) = crate::vehicle::mlrs::dump_fields(world, e) {
+            let (f, h) = (crate::base::flags::get(world, e), crate::combat::state::health(world, e));
+            lines.push(format!("{tag} MLRS {f} {} m={m}", b(h)));
+            continue;
+        }
         let Some(ty) = crate::vehicle::prefab(world, e).filter(|i| i.is("BaseVehicle") || i.is("DiverPropulsionVehicle")).map(|i| i.type_name.clone()) else { continue };
         world.get_resource_or_init::<Vehicles>().0.insert(tag.clone());
         lines.push(format!("{tag} {ty} {}", fields(world, e, &tag)));

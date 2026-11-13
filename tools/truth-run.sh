@@ -40,7 +40,7 @@ vanilla_start "$dest/server.log" \
   +server.port 28935 +server.queryport 28937 +rcon.port 28936
 unset RSF_TRUTH RSF_TRUTH_BUILD
 vanilla_wait "${TIMEOUT:-1200}" test -f "$dump/manifest.json"
-[ -f "$dump/manifest.json" ] && sleep 2 && cp "$dump"/*.json "$dest/"
+[ -f "$dump/manifest.json" ] && sleep 2 && cp "$dump"/*.json "$dest/" && { cp "$dump"/*.bin "$dest/" 2>/dev/null || true; }
 cp "$SERVER_DIR/RustDedicated_Data/StreamingAssets/RandomUsernames.json" "$dest/"
 
 echo "--- [rsf-truth] log lines"

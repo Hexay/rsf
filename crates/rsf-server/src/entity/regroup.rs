@@ -46,6 +46,25 @@ pub fn update_world_entity_group(world: &mut World, e: Entity) {
     }
 }
 
+/// port: BaseEntity.EnableGlobalBroadcast — on a change, `UpdateNetworkGroup`: the global group,
+/// or back to its cell; children follow.
+#[crate::probe::hit]
+pub fn enable_global_broadcast(world: &mut World, e: Entity, wants: bool) {
+    if world.get::<super::groups::GlobalBroadcast>(e).is_some() == wants {
+        return;
+    }
+    if wants {
+        world.entity_mut(e).insert(super::groups::GlobalBroadcast);
+    } else {
+        world.entity_mut(e).remove::<super::groups::GlobalBroadcast>();
+    }
+    let group = if wants { super::visibility::GLOBAL_GROUP } else { grid_group(world, e) };
+    if switch_group(world, e, group) {
+        send_network_group_change(world, e);
+        children_follow(world, e, group);
+    }
+}
+
 /// `ShouldInheritNetworkGroup` overrides returning false (their `UpdateNetworkGroup` is not ported).
 const OWN_GROUP_TYPES: [&str; 8] =
     ["BasePlayer", "Drone", "FireBall", "DroppedItem", "HelicopterDebris", "BaseCorpse", "DroppedItemContainer", "CargoShipContainer"];
