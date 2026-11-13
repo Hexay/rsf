@@ -17,7 +17,7 @@ vehicles' seats and storages count as theirs (`children::parent_of`).
 
 | Ported (deterministic) | Pinned from the recording (`rsf.pins`, tools/replay `vehicles.rs`, `vehicle_tracks.rs`, `vehicle_deaths.rs`) |
 |---|---|
-| `UpdateClients` RPCs and their `InvokeRandomized` cadence (`update.rs`): `CLIENT_BatteringRamUpdate` always (0.1 ± 0.01 s); `BikeUpdate`/`SP`/`SC`, `SnowmobileUpdate` (0.15 ± 0.02), `SubmarineUpdate`, `ModularCarUpdate`, the DPV's `CL_UpdateCosmetics` with a driver; `PlayerHelicopter.UpdateNetwork` (0.2 ± 0.05: a network update while driven); `CLIENT_HorseUpdate` (0.333 ± 0.1) while a horse is ridden (`IsLeading` not ported; stamina as restored, walk gait, no input). A replay runs them when vanilla sent them (`vehicle_tracks` `updates`, `track::UpdatePins`): the jitter is vanilla's global `Random` | `vehicle_tracks`: every root rigid body's poses as vanilla's physics moved it (`track.rs`) — vehicles, hackable crates and any other root entity no other pin or system moves (players, AI, dropped items, thrown/fired things, fireballs, corpses excluded); saved and pinned-world ones by uid, fresh ones by prefab + spawn ≤ 1 m / ±1 s; snapshot steps carry the group. A body moved within 0.25 s is *moving*: its colliders go to AntiHack's cast checks (`ShouldUseCastNoClipChecks`' velocity rule, `entity::cast_noclip`), and its velocity feeds `GetSpeed`. Its `PhysicsEffects` `PhysImpact` signals (a boat bumping the shore, a heli landing) are sent at vanilla's times (`impacts` → `item_physics::effects::PinnedImpacts`): no collision of ours stands for them |
+| `UpdateClients` RPCs and their `InvokeRandomized` cadence (`update.rs`): `CLIENT_BatteringRamUpdate` always (0.1 ± 0.01 s); `BikeUpdate`/`SP`/`SC`, `SnowmobileUpdate` (0.15 ± 0.02), `SubmarineUpdate`, `ModularCarUpdate`, the DPV's `CL_UpdateCosmetics` with a driver; `PlayerHelicopter.UpdateNetwork` (0.2 ± 0.05: a network update while driven); `CLIENT_HorseUpdate` (0.333 ± 0.1) while a horse is ridden (`IsLeading` not ported; a spawned horse's payload is the model's, § Horses; a saved one's: stamina as restored, walk gait, no input). A replay runs them when vanilla sent them (`vehicle_tracks` `updates`, `track::UpdatePins`): the jitter is vanilla's global `Random` | `vehicle_tracks`: every root rigid body's poses as vanilla's physics moved it (`track.rs`) — vehicles, hackable crates and any other root entity no other pin or system moves (players, AI, dropped items, thrown/fired things, fireballs, corpses excluded); saved and pinned-world ones by uid, fresh ones by prefab + spawn ≤ 1 m / ±1 s; snapshot steps carry the group. A body moved within 0.25 s is *moving*: its colliders go to AntiHack's cast checks (`ShouldUseCastNoClipChecks`' velocity rule, `entity::cast_noclip`), and its velocity feeds `GetSpeed`. Its `PhysicsEffects` `PhysImpact` signals (a boat bumping the shore, a heli landing) are sent at vanilla's times (`impacts` → `item_physics::effects::PinnedImpacts`): no collision of ours stands for them |
 | `RPC_WantsMount` / `RPC_WantsDismount` (`mount.rs`, `dismount.rs`): IsVisible(3), CanInteract, seat taken, dead/wounded; the DPV's `WaterIsDeepEnough` (`dpv.rs`: ocean depth over the terrain ≥ 0.75 m, 0 where `GetWaterInfo` is invalid — above the surface or > 1 m under the terrain — else `CL_TooShallowToMount`); a snowmobile's driver seat first while it has no driver, behind `CanPlayerSeeMountPoint` (`snowmobile.rs`); the free seat whose mount anchor is nearest the eyes + 1 m (a pinned mount's seat type first); `MountPlayer` / `DismountPlayer` (position, immediate update, `ForcePositionTo` + `ForceResetRotation`, seat `Busy`, vehicle `InUse`/`Reserved11`/`Reserved17`); a destroyed seat (`DoServerDestroy` → `DismountAllPlayers`, `entity::kill`) or a disconnect off a seat without `allowSleeperMounting` (`StartSleeping` → `EnsureDismounted`) puts its rider off the same way; riders follow their seat's root every frame; mounted ticks are dropped by AntiHack | `mounts`: per userid, each `basePlayer.mounted` change vanilla made (time, position, seat prefab, `dies`: the player dead within 0.25 s — a destroyed seat's invalid dismount point, which ours answers with `ForcePositionTo` in place + `Hurt(1000, Suicide)`): the `HasValidDismountPosition` / seat-clip / anchor-distance checks are physics. A request (or a seat's destruction) takes a matching change within −0.2/+1 s; unpinned, the anchor is the prefab's `mountAnchor`; dismount points are ours (§ Dismount points), and a pinned dismount keeps ours where it is vanilla's point |
 | Loot RPCs (`loot.rs`): `RPC_OpenFuel` (bikes, snowmobile driver, cars, ram, submarines, DPV, crane, rowboat driver, balloon; a helicopter's driver or nobody, IsVisible 6), `RPC_OpenStorage` (attack heli rockets, IsVisible 3; flares of the scrap/mini heli, off and unmounted), `RPC_OpenItemStorage` / `RPC_OpenTorpedoStorage` (MaxDistance 3; torpedoes mounted), `SERVER_OpenAmmo` (catapult, not `Reserved11`) → the child storage of the type's `*StoragePrefab` → `StorageContainer.PlayerOpenLoot` (`loot::panel::player_open_loot`; fuel within 3 m of the storage) | `vehicle_collisions`: unattached effects under `assets/content/vehicles/` named `collision`, `debris_effect`, `wheel-impact`, played where vanilla did while a vehicle of ours is within 12 m |
 | `TriggerHurtNotChild` (`hurt.rs`): per box, occupants = players whose server colliders overlap it, taken on vanilla's 16 Hz physics grid (`body_pins::next_fixed_step`) one step late (gotcha: a siege ram spawned onto a player enters vanilla's at once, so its ticks run one step, ~60 ms, ahead of ours: hunt-13 s7); `OnTick` every `1/DamageTickRate` while occupied, occupants in `entityContents` HashSet order (`hurt_contents.rs`: enter order, freed slots reused; same-step enters by net id — PhysX's pair order is not ported): mounted on the source (or any vehicle, `ignoreAllVehicleMounted`) skipped, a player parented on the source (`HasEntityInParents`, `TriggerParent`) skipped, `activationDelay` since the box went active (trains, Bradley), `DamageDelay`, `RequireUpAxis`; damage `DamagePerSecond/rate`, × \|`GetSpeed`\| when the prefab sets a GroundVehicle or RidableHorse `SourceEntity` (a standing horse hurts for 0; the siege weapons set none: full damage, the weapon as initiator, riders hurt too); `OnAttacked` with Flesh at the player's +1 m, then `ImpactEffect`. Front/rear triggers of bikes, snowmobiles, cars and trains only beyond ±1 m/s (their other triggers, a car's `PlayerRepelTrigger` under its chassis, always on; a train's off); the crane's `OnTriggers` only with the engine on; a helicopter's kill triggers (`BaseHelicopter.VehicleFixedUpdate`: `SetActive(velocity.y < 0)`, no engine or rotor condition) while its pinned track descends, by the velocity carried into the step's pose, and during a fresh heli's unrecorded fall (`track::Pending`: any fresh body first seen after ours' spawn, however soon; `entity.spawn` replies mark a body fresh) | `vehicle_pushes`: `SetInheritedVelocity` (`TriggerPlayerForce` push-out triggers) per userid, sent while the player is within 12 m of a vehicle |
@@ -187,9 +187,33 @@ kept for (hunt-11, 16 mount windows: 4 dismounts left):
 - A vine (s35, s40): vanilla takes a later point than the first one ours finds clear (the tree's
   colliders are not in the bake).
 
-## Horse decay (`clocks/horse.rs`)
+## Horses (`rsf-vehicle` `horse.rs`, `horse_input.rs`, `horse_move.rs`; server `engine/horse.rs`)
 
-Horses are not run (dormant save records), but `RidableHorse.HorseDecay` (60 ± 6 s invoke, from
+A spawned `RidableHorse` runs the model: `ServerInit` (breed draw, wild single saddle
+`Reserved9`, the decay draw; `UpdateClients` 0.333 ± 0.1 and `HorseDecay` as lockstep invokes),
+`PlayerServerInput` (driver's `PlayerHorseInputProvider`: throttle, steer and its down time,
+SPRINT press → `IncrementGait`, release at a gallop → `RetrogradeGait`, held 1 s steps, the DUCK
+double tap within 0.25 s), `UpdateStamina`/`ReplenishStamina` (gallop drain halved on Road|Rail,
+replenish moves core into stamina; full → forced `CLIENT_HorseUpdate`), and the fixed step
+(`horse_move`: ragdoll stop, sleep after 5 s unridden, gait drop by speed and terrain roughness,
+`UpdateOnTerrain`/ground-normal/`AutoAvoidObstacles` timers and their draws, the steer-only
+throttle after 1 s, standing on a double tap with `CLIENT_Stand`). `MaxMounted` (Reserved11) is
+the saddle's capacity (double 2, single 1). The body (forces, ground rays, normal variation,
+obstacle casts, `IsStandCollisionClear`, velocity) is the engine's (`Env::horse_body`); the world
+check pins it from vanilla's ` p=` dumps, else a resting body. Saved horses stay dormant records;
+a window replay's fresh horse takes the draws and the saddle but runs no model (its body is a
+pinned track, its `CLIENT_HorseUpdate`s are pinned).
+Not ported: leading, hitching/troughs, equipment and the double saddle, `ReplenishStaminaCore`
+(eating), towing, collision damage, swimming forces, the ragdoll.
+World check: data/scenarios/horse.txt (circle at a walk, sprint to a gallop and release, coast,
+double tap stand, reverse, steer alone, dismount, sleep; dumps add ` r=` model and ` p=` body),
+`task horse:world` **1001/1001** (2026-11-13). Vectors: data/vector-probes/horse.toml
+(`PlayerServerInput`, `UpdateStamina`, `ReplenishStamina`) 25/25. Gotcha: a gallop into rough
+ground or a slope ragdolls the horse (flags 0x200000): keep the circle on flat field.
+
+### Horse decay (`clocks/horse.rs`)
+
+Saved horses are dormant records, but `RidableHorse.HorseDecay` (60 ± 6 s invoke, from
 10 min of uptime) lands on the record: `MaxHealth / ridablehorse.decayminutes`, halved outside
 (`IsOutside` from the bounds centre; a dormant record has no colliders, any hit is a roof). A replay
 runs it on vanilla's recorded runs (ClockTap `horse_decay`: `MaxHealth` — breed data is not in the
@@ -540,7 +564,7 @@ layer above feeds it unchanged when it lands.
   construction capsule sweep, `OnArrived`, chaining, `AttackedByPlayer`, launch-site removal,
   `VineSwingingTree.RefreshVineState` spawning) — such vines are left as plain seats.
 - Seat swaps and `RPC_ReqForceMountNearest` / `RPC_ReqForceSwapSeat` (restrained players only),
-  horses, `IsSafe` (vendor safe areas), server gibs, `CL_MountingBlocked`, rivers and lakes in the
+  horse leading/hitching/equipment (§ Horses), `IsSafe` (vendor safe areas), server gibs, `CL_MountingBlocked`, rivers and lakes in the
   DPV depth.
 - A scrap heli's loot `IsVisible` refusals: vanilla refuses every one in batch-3, ours pass. The
   bots stand inside the cabin hull (heli 7504, local x within its ±1.26 m side walls, eyes 1.4 m

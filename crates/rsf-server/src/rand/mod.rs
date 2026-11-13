@@ -229,6 +229,12 @@ pub fn unpinned_range(world: &mut World, site: &str, min: f32, max: f32) -> f32 
     sim_draw(world, site, site, Location::caller(), |g| g.range(min, max), |g| g.range(min, max))
 }
 
+/// `Random.Range(int, int)` in `site`, unpinned as [`unpinned_range`].
+#[track_caller]
+pub fn unpinned_range_int(world: &mut World, site: &str, min: i32, max: i32) -> i32 {
+    sim_draw(world, site, site, Location::caller(), |g| g.range_int(min, max), |g| g.range_int(min, max))
+}
+
 /// `Random.value` in `site`, unpinned as [`unpinned_range`].
 #[track_caller]
 pub fn unpinned_value(world: &mut World, site: &str) -> f32 {

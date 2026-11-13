@@ -60,6 +60,8 @@ pub fn run(world: &mut World, args: &[String], find: Find) -> Option<String> {
         "rsf.input" => input(world, find(world, a(1)), a(2), a(3).parse().unwrap_or(0.0), a(4)).unwrap_or_else(|| format!("rsf.input: no player {}", a(1))),
         "rsf.fuel" => fuel(world, find(world, a(1)), a(2).parse().unwrap_or(0)).unwrap_or_else(|| format!("rsf.fuel: no fuel system {}", a(1))),
         "rsf.dumpveh" => format!("rsf.dumpveh {}", super::dump::dump(world)),
+        // the breed table is rsf_vehicle::horse's
+        "rsf.breeds" => format!("rsf.breeds {}", rsf_vehicle::horse::BREEDS),
         "rsf.torpedo" => torpedo(world, find(world, a(1)), a(2).parse().unwrap_or(1)).unwrap_or_else(|| format!("rsf.torpedo: no torpedo storage {}", a(1))),
         "rsf.collide" => collide(world, a(1), a(2), a(3), find).unwrap_or_else(|| format!("rsf.collide: no {} / {}", a(1), a(2))),
         "rsf.heli_impact" => match (tagged(world, a(1), find), a(2).parse().ok().map(f32::from_bits)) {
@@ -178,7 +180,7 @@ pub fn call(world: &mut World, e: Entity, method: &str, player: Option<Entity>, 
             let seat = match crate::vehicle::snowmobile::seat(world, e, p) {
                 Some(s) => s,
                 // a DPV is ridden on itself
-                None => ideal_seat(world, e, p).or_else(|| (world.get::<super::Engine>(e).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::Dpv) && crate::vehicle::mount::mounted_on(world, e).is_none()).then_some(e)),
+                None => super::horse::saddle(world, e).or_else(|| ideal_seat(world, e, p)).or_else(|| (world.get::<super::Engine>(e).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::Dpv) && crate::vehicle::mount::mounted_on(world, e).is_none()).then_some(e)),
             };
             if let Some(s) = seat {
                 let anchor = crate::vehicle::mount::anchor_position(world, s).into();

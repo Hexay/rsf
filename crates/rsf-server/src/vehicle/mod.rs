@@ -146,6 +146,9 @@ pub fn server_init(world: &mut World, e: Entity) {
         if kind == Kind::PlayerHelicopter {
             update::heli_server_init(world, e);
         }
+        if kind == Kind::Horse {
+            engine::horse::server_init(world, e);
+        }
     }
     if rowboat {
         // port: MotorRowboat.ServerInit's InvokeRandomized(BoatDecay, Random.Range(30, 60), …): the draw

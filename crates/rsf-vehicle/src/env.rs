@@ -46,6 +46,12 @@ pub trait Env {
     fn num_mounted(&mut self, _ent: u64) -> i32 {
         0
     }
+    /// A horse's body and world as this fixed step sees them.
+    fn horse_body(&mut self, _ent: u64) -> crate::horse::Body {
+        crate::horse::Body::default()
+    }
+    /// `CLIENT_HorseUpdate(stamina, maxStamina, gait, inputs, normalVariation)` to the group.
+    fn client_rpc_horse(&mut self, _ent: u64, _payload: (f32, f32, u8, u8, u8)) {}
     /// The fuel tank's slot 0: `(amount, MaxStackable())`.
     fn fuel_item(&mut self, tank: u64) -> Option<(i32, i32)>;
     /// The vehicle's driver's `[calories, hydration]` as `(value, Fraction())`; `None`: no driver.
