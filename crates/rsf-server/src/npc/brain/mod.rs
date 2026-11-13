@@ -211,6 +211,7 @@ fn with_host<R>(world: &mut World, e: Entity, ai: &mut NpcAi, brain: &mut NpcBra
 pub fn frame(world: &mut World) {
     let Some(mut ai) = world.remove_resource::<NpcAi>() else { return };
     attach(world, &mut ai);
+    let human_tick = human_queue_frame(world);
     let brains: Vec<Entity> = world.query_filtered::<Entity, With<NpcBrain>>().iter(world).collect();
     for e in brains {
         let Some(mut brain) = world.entity_mut(e).take::<NpcBrain>() else { continue };
@@ -220,8 +221,8 @@ pub fn frame(world: &mut World) {
         with_host(world, e, &mut ai, &mut brain, |kind, h| {
             let t = h.now();
             match kind {
-                Kind::Scientist(b) if b.should_server_think(t) => b.do_think(h),
-                Kind::Scarecrow(b) if b.should_server_think(t) => b.do_think(h),
+                Kind::Scientist(b) if human_tick && b.should_server_think(t) => b.do_think(h),
+                Kind::Scarecrow(b) if human_tick && b.should_server_think(t) => b.do_think(h),
                 _ => {}
             }
             arms::trigger_repeat(h);
@@ -235,6 +236,14 @@ pub fn frame(world: &mut World) {
         world.entity_mut(e).insert(brain);
     }
     world.insert_resource(ai);
+}
+
+/// `ServerMgr.Update`'s `AI.spliceupdates` (default on): the Human queue (`AIThinkManager`) runs
+/// every other frame, the odd ones from vanilla's start frame (npcw1's thinks: f103, f109, f113…).
+fn human_queue_frame(world: &World) -> bool {
+    let f = world.resource::<crate::sim::SimTime>().frame;
+    let start = world.get_resource::<crate::determinism::start::StartFrame>().map_or(0, |s| s.frame);
+    f.saturating_sub(start) % 2 == 1
 }
 
 /// `BaseAIBrain.TickMovement` (its invoke): `DoMovementTick` → `Navigator.Think`.
