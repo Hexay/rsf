@@ -47,6 +47,16 @@ fn run(world: &mut World, late: bool) {
             Invoke::StopMainTrigger => crate::autoturret::spin::stop_main_trigger(world, e),
             Invoke::DelayedHits => crate::autoturret::run_delayed_hits(world, e),
             Invoke::FlameTick => crate::weapons::flamethrower::flame_tick(world, e, at),
+            Invoke::ChainsawEngineTick | Invoke::ChainsawAttackTick => {
+                // Rescheduled first: the tick may stop the engine, which cancels it.
+                schedule(world, e, kind, at + 1.0 - world.resource::<SimTime>().seconds());
+                if kind == Invoke::ChainsawEngineTick {
+                    crate::weapons::chainsaw::engine_tick(world, e);
+                } else {
+                    crate::weapons::chainsaw::attack_tick(world, e);
+                }
+            }
+            Invoke::ChainsawDisableHitEffects => crate::weapons::chainsaw::disable_hit_effects(world, e),
             Invoke::UseFuel => {
                 torch::use_fuel(world, e);
                 // InvokeRepeating keeps its own period, not the frame it ran on.
@@ -58,6 +68,18 @@ fn run(world: &mut World, late: bool) {
                 let next = at + crate::liquid::fill::FILL_PERIOD - world.resource::<SimTime>().seconds();
                 schedule(world, e, kind, next);
                 crate::liquid::fill::fill_check(world, e);
+            }
+            Invoke::LiquidFireTick => {
+                let rate = crate::liquid::weapon::fields(world, e).map_or(0.2, |f| f.fire_rate);
+                let next = at + rate - world.resource::<SimTime>().seconds();
+                schedule(world, e, kind, next);
+                crate::liquid::weapon::fire_tick(world, e);
+            }
+            Invoke::ProcessResources => {
+                let rate = crate::deployable::quarry::fields(world, e).map_or(5.0, |f| f.process_rate);
+                let next = at + rate - world.resource::<SimTime>().seconds();
+                schedule(world, e, kind, next);
+                crate::deployable::quarry::process_resources(world, e);
             }
         }
     }

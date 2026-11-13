@@ -37,6 +37,8 @@ pub struct ItemDefinitions {
     by_name: HashMap<String, i32>,
     /// `ItemManager.itemList` order (items.json's `itemListIndex`), which partial-name lookups scan.
     order: Vec<i32>,
+    /// Keyed by item, so kept with them (`truth::parse` fills it from components.json).
+    pub hotspot_bypass: super::gather_items::HotspotBypass,
 }
 
 #[derive(Deserialize)]

@@ -23,11 +23,11 @@ console = false
 "window.sav" = "e277bed81438e7f36e2e1a5e6bedaba5748674ae28b664ada20c1a7cbe836a80"
 
 [expect]
-max_differ = 93
+max_differ = 91
 max_unmapped = 24
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 414
+max_state_diffs = 413
 absent = [
     "ConsoleCommand extra destroy torch.entity @ -: eat → #: no corpse there",
     "ConsoleCommand extra destroy torch.entity @ -: player hurt: #.# type # health # [player #]",
@@ -77,6 +77,8 @@ absent = [
     "rpc rpc_openfuel missing rpc signalfromserverex @ attackhelicopter.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_updateradioip missing rpc signalfromserverex @ boomboxportable.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc pumpwater missing rpc signalfromserver @ watergun.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc stopfiring missing update @ watergun.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
@@ -138,7 +140,6 @@ causes = [
     "rpc moveitem missing rpc rpc_triggeralarm @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing spawn player @ -: -",
-    "rpc pumpwater missing rpc signalfromserver @ watergun.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_pickupstart missing update @ attackhelicopter.entity: -",
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: ModularCarRadio.ServerTogglePlay: IsVisible(#.#)",
     "rpc rpc_wantsdismount extra rpc client_remotecancelledgesture @ car_4mod_01: player hurt: # type # health # [player #]",
@@ -158,7 +159,6 @@ causes = [
     "rpc server_swaproles missing destroy compound_bow.entity @ clan_manager: -",
     "rpc server_switchmode missing rpc signalfromserverex @ wallpaper.tool.entity: -",
     "rpc startopendesigner missing destroy mobilephone.weapon @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
-    "rpc stopfiring missing update @ watergun.entity: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc throwcontents missing console chat.add @ watergun.entity: -",

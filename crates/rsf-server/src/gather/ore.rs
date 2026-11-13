@@ -47,7 +47,8 @@ pub(super) fn hotspot_entity(world: &World, s: &OreState) -> Option<Entity> {
         .and_then(|id| world.resource::<NetIndex>().0.get(&id).copied())
 }
 
-/// port: OreResourceEntity.OnAttacked — no hotspot-bypass tools (jackhammer) among M2's weapons.
+/// port: OreResourceEntity.OnAttacked — a hotspot-bypass tool (`ResourceGatherItemConfig`)
+/// chains every hit, capped by its scale.
 #[crate::probe::hit]
 pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
     if !info.did_gather && info.gather_scale > 0.0 {
@@ -71,6 +72,7 @@ fn minigame(world: &mut World, e: Entity, info: &mut HitInfo, f: &ResourceFields
         s.hotspot = spawn_bonus_spot_on_ray(world, e, &mut s, ray, f);
     }
     let spot = hotspot_entity(world, &s);
+    let bypass = super::bypass::hotspot_bypass(world, e, info);
     let dist = spot.map_or(f32::MAX, |h| {
         magnitude(info.hit_position_world - position(world, h).unwrap_or_default())
     });
@@ -81,9 +83,10 @@ fn minigame(world: &mut World, e: Entity, info: &mut HitInfo, f: &ResourceFields
         .and_then(|id| world.resource::<Prefabs>().get(id))
         .and_then(|p| p.components.hotspot_radius)
         .unwrap_or(0.15);
-    if first || dist <= radius * 1.5 {
+    if first || bypass.is_some() || dist <= radius * 1.5 {
         s.bonuses_killed += 1;
-        info.gather_scale = 1.0 + (s.bonuses_killed as f32 * 0.5).clamp(0.0, 2.0);
+        let cap = 2.0 * bypass.unwrap_or(1.0);
+        info.gather_scale = 1.0 + crate::math::mathf::clamp(s.bonuses_killed as f32 * 0.5, 0.0, cap);
         if let Some(h) = spot {
             fire_finish_effect(world, h);
             let mut args = s.bonuses_killed.to_le_bytes().to_vec();

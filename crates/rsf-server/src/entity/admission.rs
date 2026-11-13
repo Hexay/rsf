@@ -128,6 +128,7 @@ pub fn connected_players_update(world: &mut World) {
         super::loading::enter_game_of(world, e);
     }
     crate::metabolism::update::update_metabolism(world, &alive);
+    crate::modifiers::update_modifiers(world, &alive);
     for e in in_game {
         if super::colliders::refresh_due(world, e, false) {
             super::colliders::set_player_shape(world, e);

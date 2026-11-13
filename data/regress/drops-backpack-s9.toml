@@ -21,7 +21,7 @@ console = false
 "window.sav" = "73dbd886b890a96c9d13b07bf5c1778eb1042657220c179e2d781ce1dd7040a4"
 
 [expect]
-max_differ = 41
+max_differ = 42
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1979
@@ -101,4 +101,5 @@ accepted = [
     "fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: state≠ 1491>1472",
     "fix-clocks save-gap preroll + vanilla boot clock: updateditemcontainer/setjustattacked(other) sends and pinned spawns move one action with the 1 Hz tick phase vs the window (bisected; state much better) — let through: differ 62>60",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 1051>1043",
+    "static quarry children now in their vanilla groups (vanilla sends them, master did not); their members shift conn …4267's subscription budget one pass, so #65's foundation spawn lands late — let through: differ 42>41",
 ]

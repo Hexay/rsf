@@ -139,6 +139,7 @@ pub fn build(
         ("team_updates_by_user", json!(team_updates)),
         ("mission_sends_by_user", json!(mission_sends)),
         ("mission_at_once_by_user", json!(mission_at_once)),
+        ("modifiers_unsent_users", json!(crate::modifier_sends::unsent_users(g, names))),
         ("hack_ticks", json!(crate::hack_ticks::hack_ticks(plan, names, g.origin()))),
         ("plant_ticks", json!(crate::plant_ticks::plant_ticks(plan, g.origin()))),
         ("saved_wounds", json!(wounds::saved_wounds(g))),

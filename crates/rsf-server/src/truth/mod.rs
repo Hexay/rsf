@@ -15,15 +15,20 @@ pub mod debris;
 pub mod fields;
 pub mod fireball;
 pub mod firework;
+pub mod chainsaw;
 pub mod flamethrower;
+pub mod gather_items;
+pub mod modifier_defs;
 pub mod item_container;
 pub mod item_pickup;
 pub mod items;
 pub mod landmine;
+pub mod liquid_weapon;
 pub mod mailbox;
 pub mod livestock;
 pub mod loot;
 pub mod medical;
+pub mod quarry;
 pub mod missions;
 pub mod npc_fields;
 pub mod modular_car;
@@ -167,8 +172,9 @@ pub fn parse(texts: &[String]) -> Result<Truth, Error> {
     };
     let pool = string_pool(pool)?;
     let mut prefabs = Prefabs::from_json(entities, &pool)?;
-    components::apply(comps, &mut prefabs)?;
-    let items = ItemDefinitions::from_json(items, &prefabs)?;
+    let bypass = components::apply(comps, &mut prefabs)?;
+    let mut items = ItemDefinitions::from_json(items, &prefabs)?;
+    items.hotspot_bypass = gather_items::HotspotBypass::parse(bypass.as_ref(), &items);
     let protection = Protections::from_json(protection)?;
     Ok(Truth {
         items,
