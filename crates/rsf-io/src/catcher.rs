@@ -196,6 +196,28 @@ fn check_push_liquid(io: &mut Io, me: u64, connected: u64, short: &str, depth: i
     (is_liquid(io, connected) && room(io)).then_some(connected)
 }
 
+/// port: WaterCatcher.ToggleProducing(bool) — `Reserved3`; an oil pump never produces (its rig
+/// multiplier stays 0 here).
+pub fn toggle_producing(io: &mut Io, id: u64, state: bool) {
+    let state = io.world.force_enable_conditional_spawning || (state && !c(io, id).require_oil_switch_active);
+    io.flags_scope(id, Some(Send::Flags), |io| io.m(id).set(RESERVED3, state));
+}
+
+/// port: WaterCatcher.Server_OnPowergridStageChanged — a conditional catcher needing the grid
+/// (`RequiresPowergridToProduce`: `Reserved4` and `Powergrid.enabled`) produces from its stage.
+pub fn powergrid_stage_changed(io: &mut Io, id: u64, stage: i32) {
+    let p = c(io, id);
+    if io.n(id).has(RESERVED4) && io.conv.powergrid && p.conditional_spawning {
+        let on = stage >= p.required_powergrid_stage;
+        toggle_producing(io, id, on);
+    }
+}
+
+/// `Server_ShouldConnectToPowergrid`.
+pub fn connects_to_powergrid(io: &Io, id: u64) -> bool {
+    l(io, id).catcher.as_ref().is_some_and(|c| c.required_powergrid_stage > 0)
+}
+
 /// port: WaterCatcher.DoServerDestroy — out of the queue (then IOEntity's Shutdown).
 pub fn do_server_destroy(io: &mut Io, id: u64) {
     io.work.get(Which::Catcher).remove(id);

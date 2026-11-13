@@ -156,10 +156,11 @@ impl RunningServer {
 }
 
 /// After `Sim::new`: the combat data, then what needs it or the restored world (corpse boxes,
-/// the Climate curves and the EnvSync clock), the monuments and their radiation zones.
+/// MLRSs, the Climate curves and the EnvSync clock), the monuments and their radiation zones.
 pub fn install_world_data(sim: &mut Sim, combat: crate::combat::data::CombatData) {
     sim.world_mut().insert_resource(combat);
     crate::combat::corpse_box::add_to_restored(sim.world_mut());
+    crate::vehicle::mlrs::init_restored(sim.world_mut());
     let climate = std::path::Path::new(crate::config::DEFAULT_CLIMATE);
     crate::metabolism::climate::load(sim.world_mut(), climate);
     crate::world::monuments::load(sim.world_mut());
@@ -195,7 +196,9 @@ pub fn load_world(
         );
         let save = crate::persist::startup_save(cfg)?;
         let parsed = joined(started.parsed.join())?;
-        let physics = crate::physics::load(&parsed, cfg.colliders.as_deref())?;
+        let mut physics = crate::physics::load(&parsed, cfg.colliders.as_deref())?;
+        let tree = cfg.colliders.as_deref().and_then(|c| crate::physics::tree_path(c, &cfg.map));
+        crate::physics::attach_tree(&mut physics, tree.as_deref());
         let layers = crate::world::layers::TerrainLayers::from_map(&parsed).ok();
         let (building, blocks) = crate::building::load::from_config(cfg, &truth)?;
         let combat = crate::combat::data::from_config(cfg, &truth.pool)?;

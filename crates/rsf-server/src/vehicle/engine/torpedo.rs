@@ -35,13 +35,30 @@ pub fn try_fire_projectile(
     shooter: Option<Entity>,
     min_speed: f32,
 ) -> bool {
-    let Some(c) = world.get::<LootInventory>(storage) else { return false };
+    try_fire_projectile_ent(world, mountable, storage, ammo, pos, dir, shooter, min_speed).is_some()
+}
+
+/// [`try_fire_projectile`] with the projectile: `None` = nothing fired; `Some(None)` = fired, no
+/// entity made.
+#[allow(clippy::too_many_arguments)]
+pub fn try_fire_projectile_ent(
+    world: &mut World,
+    mountable: Entity,
+    storage: Entity,
+    ammo: impl Fn(i32) -> bool,
+    pos: rsf_physics::Vec3,
+    dir: rsf_physics::Vec3,
+    shooter: Option<Entity>,
+    min_speed: f32,
+) -> Option<Option<Entity>> {
+    let c = world.get::<LootInventory>(storage)?;
     let pick = c.0.items.iter().rev().filter(|i| i.amount > 0 && ammo(i.itemid)).find_map(|i| Some((i.uid, crate::guns::magazine::ammo_def(world, i.itemid)?)));
-    let Some((uid, def)) = pick else { return false };
-    let Some(prefab) = world.resource::<crate::truth::Prefabs>().id_of(&def.projectile_object) else { return false };
-    crate::vehicle::fire_projectile::fire_projectile(world, mountable, prefab, pos, dir, shooter, 1.0, min_speed);
-    let Some(mut c) = world.get_mut::<LootInventory>(storage) else { return true };
-    let Some(i) = c.0.items.iter().position(|i| i.uid == uid) else { return true };
+    let (uid, def) = pick?;
+    let prefab = world.resource::<crate::truth::Prefabs>().id_of(&def.projectile_object)?;
+    let proj = crate::vehicle::fire_projectile::fire_projectile(world, mountable, prefab, pos, dir, shooter, 1.0, min_speed);
+    let fired = Some(proj);
+    let Some(mut c) = world.get_mut::<LootInventory>(storage) else { return fired };
+    let Some(i) = c.0.items.iter().position(|i| i.uid == uid) else { return fired };
     let used_up = crate::item::take::use_item(&mut c.0.items[i], 1);
     c.0.dirty = true;
     if used_up {
@@ -49,5 +66,5 @@ pub fn try_fire_projectile(
         c.0.items[i].amount = 0;
         crate::item::removes::queue_loot(world, storage, uid);
     }
-    true
+    fired
 }

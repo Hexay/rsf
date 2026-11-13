@@ -7,6 +7,7 @@ pub mod height;
 pub mod layers;
 pub mod map;
 pub mod monuments;
+pub mod safe_zones;
 pub mod sav;
 pub mod spawn;
 

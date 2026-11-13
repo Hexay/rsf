@@ -174,6 +174,8 @@ fn vehicles_match_vanilla() {
         w.insert_resource(depth_pins);
         w.insert_resource(horse_pins);
         w.insert_resource(Dumps::default());
+        // the harness world's seed is synthetic; the scenarios ran on 1000/12345
+        crate::world::safe_zones::load_world(w, 1000, 12345);
         w.resource_mut::<crate::scenario::Scenario>().add_steps(collisions);
         // e.g. the oil rig's puzzle reset: three RHIBs at f128, HasFuel drawers first in order
         let h = crate::determinism::start::start_invokes(w);

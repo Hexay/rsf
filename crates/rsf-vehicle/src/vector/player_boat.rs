@@ -121,8 +121,8 @@ impl BoatEnv for VehOracle<'_> {
         self.recorded("WaterLevel.GetOverallWaterDepth").as_ref().and_then(f32_of).unwrap_or_else(|| unrecorded("WaterLevel.GetOverallWaterDepth"))
     }
 
-    fn coarse_shore_distance(&mut self, _pos: V3) -> f32 {
-        unrecorded("TerrainTexturing.GetCoarseDistancesToShoreIndirect (shore map not in truth)")
+    fn coarse_shore_distance(&mut self, pos: V3) -> f32 {
+        self.shore.map(|s| s.coarse_distance(pos)).unwrap_or_else(|| unrecorded("TerrainTexturing.GetCoarseDistancesToShoreIndirect (no truth shore map)"))
     }
 
     fn water_vehicle_decay(&mut self, _ent: u64, _since_used: f32, _minutes: f32, _delay: f32) {}
@@ -171,7 +171,7 @@ fn run_void(env: &mut dyn BoatEnv, b: &mut PlayerBoat, f: &str, v: &Vector, id: 
     Ok(())
 }
 
-pub fn run(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
+pub fn run(v: &Vector, probed: &HashSet<String>, shore: Option<&crate::shore::Shore>) -> Result<Observed, String> {
     let this = v.this().ok_or("no this node")?;
     let boat_node = if this.ty == "PlayerBoat" {
         this
@@ -181,6 +181,7 @@ pub fn run(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
     };
     let mut b = boat_of(v, boat_node)?;
     let mut o = VehOracle::new(v, probed);
+    o.shore = shore;
     let env: &mut dyn BoatEnv = &mut o;
     let id = this.id.ok_or("this id")?;
     let ret = match v.f.as_str() {

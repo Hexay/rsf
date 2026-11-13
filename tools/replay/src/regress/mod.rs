@@ -14,6 +14,7 @@
 
 mod cache;
 mod canary;
+mod child;
 mod entry;
 mod outcome;
 mod pin;
