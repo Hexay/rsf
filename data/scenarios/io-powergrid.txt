@@ -1,0 +1,20 @@
+# PowergridManager (rsf_io::powergrid, server io/grid.rs; docs/server/DEPLOYABLES.md § Powergrid).
+# Small map (no power plant: distances from the origin), FRAMES=1600. A small fuse box (5
+# sockets) and a powerline access point lighting `la`. Heavy fuses go in one by one (stage and
+# powerline energy follow), simulated fuses add and take away, then a 20 s lifespan makes the
+# fuses decay (3 worst at the full rate × the 0-player scale). End: the box saved fresh.
+1 env.time 12
+32 rsf.spawn fb assets/prefabs/io/electric/switches/fusebox/powergrid_fusebox_small.prefab -50 -74
+32 rsf.spawn ap assets/prefabs/io/electric/generators/powergrid_powerline_io.static.prefab -46 -74
+32 rsf.spawn la assets/prefabs/deployable/playerioents/lights/simplelight.prefab -43 -74
+40 rsf.wire ap 0 la 0
+64 rsf.give fb fuse.highgrade 1
+200 rsf.give fb fuse.highgrade 1
+400 powergrid.simulatepowerplantfuses 2
+600 powergrid.fuselifespanseconds 20
+900 powergrid.simulatepowerplantfuses -2
+1100 powergrid.simulatepowerplantfuses 0
+1590 rsf.call fb SendNetworkUpdate
+1590 rsf.call ap SendNetworkUpdate
+1590 rsf.call la SendNetworkUpdate
+1600 rsf.end

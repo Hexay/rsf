@@ -59,8 +59,8 @@ spawn chains, the hull's water line, layouts and crate prefabs.
 - Not ported: the scientists (`NPCSpawner`s per layout, 13 in layout 0 and 15 in layout 1, each
   maxPopulation 1 of scientistnpc_cargo with its own `VirtualInfoZone`, forceInitialSpawn,
   `GenericSpawnPoint`s with dropToGround; `SpawnInitial` at 1 s, dropped onto the hull and
-  parented by its `TriggerParent`s: needs the ship's colliders; data: cargo.json `spawnGroups`,
-  staged in out/truth-stage/events14), cranes and
+  parented by its `TriggerParent`s: needs the ship's colliders; data: cargo.json `spawnGroups`
+  and `triggerParents`; research/events-handover.md § Next has the capture's timeline), cranes and
   harbor containers, `HarborProximityManager`, `BuildingCheck`, the radiation volume.
 
 ## CH47

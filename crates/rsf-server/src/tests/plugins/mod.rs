@@ -222,6 +222,9 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     world::outbound(&mut p.h);
     world::harmony_mod(&mut p.h);
     members::spawn_override(&mut p.h);
+    members::calls(&mut p.h, me);
+    let user = p.h.sim.world().get::<Player>(me).unwrap().userid;
+    members::held_and_input(&mut p.h, user);
     let _ = std::fs::remove_dir_all(root.parent().unwrap_or(Path::new(&root)));
 }
 

@@ -70,8 +70,14 @@ impl PxField {
         Some(h)
     }
 
+    /// The scene layer's narrowphase call: the heightfield's (shifted) pose and the clipped distance.
+    pub(crate) fn sweep_inputs(&self, origin: Vec3, radius: f32, dir: Vec3, max: f32) -> Option<(Vec3, f32)> {
+        let clip = scene_clip(origin, radius, dir, max, self.world_bounds())?;
+        Some((self.pose - clip.shift, clip.distance))
+    }
+
     /// `sweepCapsule_HeightFieldGeom` for a sphere at `center`, the heightfield posed at `p`.
-    fn sweep_capsule(&self, p: Vec3, center: Vec3, radius: f32, dir: Vec3, distance: f32) -> Option<PxSweep> {
+    pub(crate) fn sweep_capsule(&self, p: Vec3, center: Vec3, radius: f32, dir: Vec3, distance: f32) -> Option<PxSweep> {
         let box_center = (center + center) * 0.5;
         let local_center = box_center + (-p);
         let (_, extent) = center_extents(local_center - splat(radius), local_center + splat(radius));

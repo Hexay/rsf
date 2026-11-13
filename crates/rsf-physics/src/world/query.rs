@@ -178,6 +178,8 @@ impl PhysicsWorld {
             part: None,
             best_part: None,
         };
+        // TODO: PhysX's pruner order. The heightfield sweep depends on the distance an earlier hit
+        // shrank: terrain-first is right for the heli checks, not for 5 hf probes (PHYSICS.md).
         if filter.sees_terrain()
             && let Some(t) = &self.terrain
             && let Some(hit) = t.heightfield().cast(radius, origin, dir, sink.reach)

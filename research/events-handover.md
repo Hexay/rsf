@@ -1,4 +1,4 @@
-# Events handover (fix-events14)
+# Events handover (fix-events15)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -11,58 +11,65 @@ Docs:
 ## Done
 
 - Cargo ship (`events/cargo/`) and CH47 (`events/ch47/`): see EVENTS.md.
-- fix-events10: load-time destroys in the bake, the PhysX capsule scene layer, `scene-diff`.
-- fix-events11: the Bradley (`events/bradley/`, BRADLEY.md).
-- fix-events12: `RoadBradleys.RunEvent`, `AvoidObstacles`, Bradley scientists (Bradley side), the
-  native PhysX oracle.
-- fix-events13: static capsules bit-exact (live PxShapes), Bradley road 880/880.
-- fix-events14:
-  - **Sphere-vs-box sweeps are PhysX-exact** (`narrow::sphere_box`, `aos`, `simplex`).
-    - `sweepCapsule_BoxGeom` → `gjkRaycastPenetration` transcribed with SSE semantics.
-    - `rsf-physics box-sweep-check --oracle out/unity-native/physx_oracle` runs UnityPlayer.so's
-      own function (0x203a660): 20,000 cases, 0 diffs.
-    - Static boxes sit on the actor pose like static capsules (caps set 91.16 → 91.96 % exact).
-  - **bradley_crew root cause.** Restored ResourceEntity/BushEntity get their decor scale
-    (`populate::apply_restored_scale`, now in `Sim::new` with or without spawn populations). The
-    event world checks boot on the real m2 map (`Harness::on_map`); the harness's synthetic seed
-    4242 gave the wrong scale. Tree 2340 now = vanilla's 0.7666, and the coax matches.
-  - Terrain sweeps vs vanilla measured (PHYSICS.md § Native oracle, terrain vs vanilla). They
-    are the strafe/flee first diffs.
-  - Cargo `spawnGroups` dumped (`CargoDump.cs`) and staged.
+- fix-events10–13: load-time destroys, capsule scene layer, `scene-diff`, the Bradley, its road,
+  static capsules bit-exact, the native PhysX oracle.
+- fix-events14: sphere-vs-box sweeps PhysX-exact (`box-sweep-check`), restored decor scale.
+- fix-events15:
+  - **Terrain sweeps vs vanilla** (PHYSICS.md § Native oracle, terrain vs vanilla): Unity's live
+    `Gu::HeightField` (tools/truth `PxTerrain.cs`, read from the oracle run) keeps height bounds
+    [0, max] (flat field + `modifySamples` without shrinking). Ours does the same: hf set 51 % →
+    3505/3510 terrain hits exact. `rsf-physics terrain-sweep-check` runs UnityPlayer.so's
+    `sweepCapsule_HeightFieldGeom` (0x209df60) on the live heightfield: 0 diffs on 100,000.
+  - Heli: `GetThrottleForDistance` widens the `0.05f` constant (flee's last diff).
+  - `rsf-physics compare` normalises like `PhysicsOracle` (`new Ray`, then the query).
+  - tools/truth references Rust.Localization (MonumentDump didn't build without it).
 
 ## World checks
 
 | Check | Score |
 |---|---|
-| bradley / guns | 2065/2065, 429/429 |
-| bradley road | 880/880 |
-| bradley crew | 67/730; was 36/761 (first diff: NPC brain, frame 225) |
+| bradley / guns / road | 2065/2065, 429/429, 880/880 |
+| bradley crew | 67/730 (first diff: NPC brain, frame 225; NPC agent's) |
 | airdrop, cargo, ch47 | exact (67/67, 11763/11763, 6081/6081) |
-| heli main / guns / strafe / flee | 1868/2660, 166/166, 186/314, 249/482 |
+| heli main / guns / strafe / flee | 1947/2660, 166/166, 313/314, 482/482 |
 
 ## Install at merge
 
-- out/truth-stage/events14/cargo.json → out/truth/26139947/cargo.json. It adds `spawnGroups`;
-  nothing reads them yet.
+- out/truth-stage/events15/cargo.json → out/truth/26139947/cargo.json. It adds `triggerParents`
+  (`CargoDump.cs` via `ParentDump`); nothing reads them yet.
 
 ## Next
 
-1. **Terrain sweeps (heli strafe dump 18, flee dump 11, main's seabed cast).**
-   - `GetAppropriatePosition`'s cast hits terrain. Ours equals PhysX 4.1.2 source
-     (`hf-sweep-check --one "ox oy oz dx dy dz r max"`), but vanilla doesn't.
-   - The oracle set is out/events14/hf (`rsf-physics compare --probes … --answers …`): 51 % exact
-     as is, 62.7 % without the `tnear > 10` shift (strafe cast probe 0 exact then).
-   - Suspect the heightfield's world bounds in `scene_clip`: Unity may create the PxHeightField
-     and then `modifySamples` without shrinking bounds, or pad them.
-   - Fit the bounds top/bottom on the down probes, or build a native oracle (slot 6 of the capsule
-     sweep table, needs a Gu::HeightField).
-2. **Bradley crew**: from frame 225 ours draws `ScientistNPC.EquipWeapon` and vanilla doesn't
-   (NPC brain, NPC agent's area).
-3. **Cargo-ship scientists**: spawn groups as staged (EVENTS.md § Cargo ship): NPCSpawner per
-   layout on activation, `SpawnInitial` at 1 s, `GenericSpawnPoint.dropToGround` onto the hull,
-   `TriggerParent` local space. Needs a new cargo capture with the scientists in the dumps.
-4. Remaining capsule misses (12 of 3,041): our lossyScale on mirrored chains.
-5. `scene-diff` ours-only: vine trees, oil-rig groups, harbor parts, `autoFindMonument` names.
+1. **Cargo-ship scientists** (EVENTS.md § Cargo ship). Findings so far:
+   - out/events8/cargo1 already dumps them (`ScientistNPC … local`, ship-local poses); the check
+     skips them (`event_world.rs` `ship_npc`) and takes them off the ship's `children=`.
+   - Vanilla draws: `CargoShip.Spawn` (layout) at f32, then at f64 (1 s, the `SpawnInitial`
+     invoke) 15 spawns = layout 1's 15 `NPCSpawner`s (`GetPrefab`, `GetSpawnPoint`,
+     `BasePlayer.ServerInit`, `EquipLoadout`, `NPCPlayer.ServerInit`, `QueueRadioChatter`); no
+     `GenericSpawnPoint.GetRandomRotation` (randomRot off).
+   - Data: cargo.json `spawnGroups` (28 = 13 layout 0 + 15 layout 1; each maxPopulation 1,
+     `temporary`, forceInitialSpawn, shouldFillOnSpawn, `$points` chains from `Ship`).
+   - Port shape: `spawn_group::npc::dwelling_awake` is the model (groups live per entity, queue
+     `SpawnGroup.SpawnInitial` at 1 s), but points must be placed from the ship's pose at
+     SpawnInitial time, not at awake (the ship moves). `NPCSpawner.SpawnInitial` returns early
+     for `ai.npc_spawn_on_cargo_ship` false; `WaitingForNavMesh` → `LateSpawn` 10 s otherwise
+     (check the capture: f64 = no wait).
+   - `DropToGround` (terrain clamp, then `GetGroundInfo` 20 m, mask 1235288065) must hit the
+     ship's deck: the ship's library colliders (454 parts, `cargoshiptest.prefab`) as entity
+     colliders, moved with it. Layout objects are inactive in the prefab, so their colliders
+     are not baked.
+   - Parenting: `SpawnGroup.Spawn` does not parent; the ship's `TriggerParent`s do (on trigger
+     enter). The ship is not in components.json; cargo.json `triggerParents` (staged) has its
+     three: `Server/TriggerMain` (MeshCollider trigger, `ParentNPCPlayers`), `TriggerVehicle`,
+     `TriggerVehicleBelow` (`Server` is inactive in the prefab).
+2. **Terrain sweep order** (PHYSICS.md, shrunk distance): 5 hf probes need the terrain after
+   layer-16 statics, the heli main check needs it first (h2 dump 37). Model PhysX's pruner order
+   (AABB tree, then the bucket of recently added objects?) before changing `World::cast`.
+3. **Heli strafe box**: one dump; vanilla's box takes ≥ 300 from rockets 4786–4788, ours ~118
+   (HELI.md known gaps). Per-frame dumps f673–f689 would name the rocket.
+4. Heli main from dump 124: h1 `rot.y`/`rot.w` 3 ulps.
+5. Remaining capsule misses (12 of 3,041): our lossyScale on mirrored chains.
+6. `scene-diff` ours-only: vine trees, oil-rig groups, harbor parts, `autoFindMonument` names.
 
 ## Gotchas
 
@@ -77,6 +84,10 @@ Docs:
 - A body with interpolation (Bradley): `Update` sees the interpolated pose (BRADLEY.md § Pins).
 - The native `sweepCapsuleCapsule`'s first capsule is the shape, the second the swept sphere.
 - The native box sweep's distance-0 hits are initial overlaps: Unity drops them.
-- `tools/physics-oracle.sh` takes `SAVE=<.sav>` to boot vanilla on a save.
+- `tools/physics-oracle.sh` takes `SAVE=<.sav>` to boot vanilla on a save; each oracle run boots
+  fresh dive sites (random junkpiles), so answers near them differ between runs.
+- PhysX registers the heightfield sweeps at runtime: the static sweep tables hold an
+  "unregistered" stub in the heightfield slot; the real function is in the GOT slot the
+  registration function copies from.
 - World seed: anything seeded by World.Seed (decor, spawns) at boot needs the real map's
   WorldInfo before `Sim::new`, not after.

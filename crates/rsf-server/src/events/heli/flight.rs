@@ -70,7 +70,7 @@ pub fn throttle_for_distance(d: f32) -> f32 {
     } else if d >= 5.0 {
         0.05
     } else {
-        (0.05 * (1.0 - wide(d) / 5.0)) as f32
+        (wide(0.05) * (1.0 - wide(d) / 5.0)) as f32
     }
 }
 

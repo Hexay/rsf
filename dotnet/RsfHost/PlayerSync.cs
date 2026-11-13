@@ -11,6 +11,8 @@ public struct ItemInfo
     public ulong Uid, Skin;
     public int ItemId, Amount, Container, Slot;
     public float Condition, MaxCondition;
+    /// The item's held entity's net id (0 = none).
+    public ulong Held;
 }
 
 /// A player proxy's metabolism and inventory from the server (once per managed call that sees it), and plugin
@@ -90,6 +92,7 @@ static unsafe class PlayerSync
             item.uid = new ItemId(i.Uid);
             item.position = i.Slot;
             item.parent = c;
+            item.heldEntity.uid = new NetworkableId(i.Held);
             if (i.MaxCondition > 0) (item._condition, item._maxCondition) = (i.Condition, i.MaxCondition);
             (c.itemList ??= new List<Item>()).Add(item);
         }

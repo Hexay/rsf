@@ -11,7 +11,7 @@ pub use crate::world::{EntityInfo, SkyTime};
 pub use crate::reads::ItemInfo;
 pub use crate::queries::{NavHit, PhysicsHit, PhysicsQuery};
 
-pub const ABI_VERSION: u32 = 10;
+pub const ABI_VERSION: u32 = 11;
 
 /// UTF-8, not NUL-terminated; valid for the duration of the call only.
 #[repr(C)]
@@ -147,8 +147,14 @@ pub struct HookAbi {
     pub value: u64,
     /// A team hook's team id (`team` reads it); CanMoveItem's target container id.
     pub value2: u64,
-    /// CanMoveItem's (slot, amount, modifier); OnTeamMemberInvite's offline bit in `[0]`.
+    /// CanMoveItem's (slot, amount, modifier); OnTeamMemberInvite's offline bit in `[0]`; a
+    /// player hook's (rsf-server plugins/player_hooks.rs).
     pub ints: [i32; 3],
+    /// OnItemAction's action.
+    pub text: Str,
+    /// OnPlayerVoice's data (null when empty).
+    pub bytes: *const u8,
+    pub bytes_len: usize,
 }
 
 /// Paths and identity the managed side boots Oxide with.

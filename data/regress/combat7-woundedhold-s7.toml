@@ -24,7 +24,7 @@ console = false
 "window.sav" = "c40be199931d7917963f1c9228ca44a6725658dec359618574ffe1c6820212bf"
 
 [expect]
-max_differ = 82
+max_differ = 81
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -67,6 +67,7 @@ absent = [
     "rpc server_requesttrees extra spawn boar @ tree_manager: -",
     "rpc switchammoto missing console echo @ m249.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: RPC #: IsActiveItem failed",
+    "rpc server_requesttrees extra spawn boar @ tree_manager: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -129,7 +130,6 @@ causes = [
     "rpc server_acceptinvitation missing effect pistolbullet @ clan_manager: RPC #: IsActiveItem failed",
     "rpc server_addsavednumber missing destroy player @ telephone.deployed: AntiHack ReloadHack: Request skipped (m#.entity)",
     "rpc server_requestdata missing rpc rpc_triggeralarm @ waterwellstatic: -",
-    "rpc server_requesttrees extra spawn boar @ tree_manager: player hurt: #.# type # health #.# [player #]",
     "rpc server_setspinbutton missing rpc updateditemcontainer @ minigun.entity: SpinUpWeapon.Server_SetSpinButton: IsActiveItem",
     "rpc serverfractionalreloadinsert extra destroy bear @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc serverfractionalreloadinsert missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",

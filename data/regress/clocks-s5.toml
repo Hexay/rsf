@@ -21,7 +21,7 @@ console = false
 "window.sav" = "20fcd0139616b91e40e38fff7c061922542fd0a647e336c13959b148a42dd0f1"
 
 [expect]
-max_differ = 54
+max_differ = 53
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
@@ -202,6 +202,7 @@ absent = [
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: -",
     "rpc moveitem missing rpc clientrpc_receivepaintballcolorchanged @ -: -",
+    "rpc server_requesttrees extra spawn boar @ tree_manager: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -247,7 +248,6 @@ causes = [
     "rpc rpc_wantsmount missing rpc forcepositionto @ scraptransporthelicopter: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_addping missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
-    "rpc server_requesttrees extra spawn boar @ tree_manager: -",
     "rpc server_setid missing rpc forceresetrotation @ cctv_deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_stoppainting extra rpc signalfromserverex @ easel.deployed: DismountPlayer: invalid dismount point, killing the player",
     "rpc sv_requestfile extra update @ calfmale: -",

@@ -45,6 +45,8 @@ pub struct Args<'a> {
     pub value: u64,
     pub value2: u64,
     pub ints: [i32; 3],
+    pub text: &'a str,
+    pub bytes: &'a [u8],
 }
 
 /// An entity hook's answer: `handled` = a plugin returned non-null; `value` = its `bool`, if
@@ -213,6 +215,9 @@ impl PluginHost {
             value: args.value,
             value2: args.value2,
             ints: args.ints,
+            text: Str::of(args.text),
+            bytes: if args.bytes.is_empty() { std::ptr::null() } else { args.bytes.as_ptr() },
+            bytes_len: args.bytes.len(),
         };
         // SAFETY: as `frame`; every pointer outlives the call, `hit.damage` and `item` are
         // exclusively borrowed.
