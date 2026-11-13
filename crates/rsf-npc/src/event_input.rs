@@ -90,7 +90,7 @@ impl Event {
         let lost = rsf_ai::math::distance(a, b) > h.target_lost_range()
             || c.health <= 0.0
             || (c.is_player && c.is_dead)
-            || (h.ignore_safe_zone_players() && c.is_player && c.in_safe_zone);
+            || (h.ignore_safe_zone_players() && c.is_player && h.in_safe_zone(e));
         if lost {
             self.result = !inv;
         }

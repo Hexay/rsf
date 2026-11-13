@@ -79,8 +79,13 @@ impl<'a> Oracle<'a> {
         self.leaf(fname, Some(owner), args);
     }
 
+    /// An entity first referenced during the call (a newly sensed target) is only in `post`'s graph.
+    pub fn node(&self, id: u64) -> Option<&rsf_vectors::format::Node> {
+        self.v.pre.node(id).or_else(|| self.v.post.node(id))
+    }
+
     pub fn node_v(&self, id: u64, k: &str) -> Option<&Value> {
-        self.v.pre.node(id)?.v.get(k).filter(|x| !x.is_null())
+        self.node(id)?.v.get(k).filter(|x| !x.is_null())
     }
 
     pub fn this_v(&self, k: &str) -> Option<&Value> {

@@ -40,8 +40,10 @@ fn print_all_fails(dir: &Path) {
     let mut probed: std::collections::HashSet<String> = all.iter().map(|v| v.f.clone()).collect();
     probed.extend(all.iter().flat_map(|v| v.calls.iter().map(|c| c.f.clone())));
     for v in &all {
-        if let rsf_vectors::Outcome::Fail(e) = rsf_vectors::check::check(&NpcPort, v, &probed) {
-            println!("FAIL {}: {e}", v.src);
+        match rsf_vectors::check::check(&NpcPort, v, &probed) {
+            rsf_vectors::Outcome::Fail(e) => println!("FAIL {}: {e}", v.src),
+            rsf_vectors::Outcome::Skip(e) if !e.starts_with("not ported") => println!("SKIP {} {}: {e}", v.f, v.src),
+            _ => {}
         }
     }
 }

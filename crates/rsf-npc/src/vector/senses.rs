@@ -19,6 +19,9 @@ use crate::sense_memory::{Seen, SenseMemory};
 use crate::sense_query::best_target;
 use crate::senses::{Facts, OwnerKind, Params, SenseHost, Senses};
 
+/// A reference to a destroyed entity: no node, `facts` None, encoded null.
+const DEAD: u64 = 0;
+
 /// `NPCPlayer` subclasses (`IsNpc`) when the record lacks `IsNpc`.
 const NPC_TYPES: &[&str] = &[
     "NPCPlayer", "HumanNPC", "ScientistNPC", "TunnelDweller", "UnderwaterDweller", "BanditGuard", "ScarecrowNPC",
@@ -32,8 +35,10 @@ impl Oracle<'_> {
         self.v.pre.nodes.iter().find(|n| n.id.is_none()).and_then(|n| n.v.get(k)).filter(|x| !x.is_null())
     }
 
+    /// A destroyed entity (vanilla's null) stays in the lists as [`DEAD`].
     fn senses_ids(&self, k: &str) -> Vec<u64> {
-        self.senses_v(k).and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_u64).collect()).unwrap_or_default()
+        let a = self.senses_v(k).and_then(Value::as_array);
+        a.map(|a| a.iter().map(|x| x.as_u64().unwrap_or(DEAD)).collect()).unwrap_or_default()
     }
 
     fn sf(&self, k: &str) -> f32 {
@@ -98,8 +103,9 @@ impl SenseHost for Oracle<'_> {
         Host::time(self)
     }
 
+    /// The det clock: senses stamps follow DetClock's patched getter (clk), not `rrt`.
     fn realtime(&self) -> f32 {
-        Host::realtime(self)
+        self.v.pre.realtime().unwrap_or_else(|| unrecorded("clock"))
     }
 
     fn owner_pos(&mut self) -> V3 {
@@ -111,7 +117,7 @@ impl SenseHost for Oracle<'_> {
     }
 
     fn facts(&mut self, id: u64) -> Option<Facts> {
-        let n = self.v.pre.node(id)?;
+        let n = self.node(id)?;
         let g = |k: &str| n.v.get(k).filter(|x| !x.is_null());
         let ty = n.ty.as_str();
         let player = g("playerFlags").is_some();
@@ -151,8 +157,10 @@ impl SenseHost for Oracle<'_> {
         self.leaf("BasePlayer.InSafeZone", Some(id), &[]).as_bool().unwrap_or(false)
     }
 
-    fn heard(&mut self, _id: u64, _listen_range: f32) -> bool {
-        unrecorded("CanLastNoiseBeHeard")
+    fn last_noise(&mut self, id: u64) -> (f32, V3) {
+        let t = self.node_v(id, "lastNoiseTime").map(f);
+        let at = self.node_v(id, "LastNoisePosition").and_then(v3);
+        t.zip(at).unwrap_or_else(|| unrecorded("CanLastNoiseBeHeard"))
     }
 
     fn is_hostile(&mut self, _id: u64) -> bool {
@@ -162,6 +170,13 @@ impl SenseHost for Oracle<'_> {
     fn can_see(&mut self, id: u64) -> bool {
         let name = if self.scarecrow { "ScarecrowNPC.CanSeeTarget" } else { "HumanNPC.CanSeeTarget" };
         self.leaf(name, Some(self.owner), &[("entity", Value::from(id))]).as_bool().unwrap_or(false)
+    }
+
+    fn memory_is_los(&mut self, m: &SenseMemory, id: u64) -> bool {
+        let r = m.is_los(Some(id));
+        self.trace.enter("Rust.Ai.SimpleAIMemory.IsLOS", None, &[("ent", Value::from(id))]);
+        self.trace.exit(Some(Value::from(r)));
+        r
     }
 
     fn ignore_players(&self) -> bool {
@@ -177,10 +192,11 @@ impl SenseHost for Oracle<'_> {
     }
 }
 
-/// The senses node after the port, under the probe's paths.
-fn senses_node(s: &Senses) -> Map<String, Value> {
-    let ids = |l: &[u64]| Value::Array(l.iter().map(|&e| Value::from(e)).collect());
-    let mut m = Map::new();
+/// The senses node after the port, under the probe's paths. Starts from `pre`: the node is
+/// re-walked, so the config (`Params`, read-only here) and other types' paths come back as well.
+fn senses_node(pre: &Map<String, Value>, s: &Senses) -> Map<String, Value> {
+    let ids = |l: &[u64]| Value::Array(l.iter().map(|&e| if e == DEAD { Value::Null } else { Value::from(e) }).collect());
+    let mut m = pre.clone();
     m.insert("nextUpdateTime".into(), f32_val(s.next_update_time));
     m.insert("nextKnownPlayersLOSUpdateTime".into(), f32_val(s.next_known_players_los_update_time));
     m.insert("LastThreatTimestamp".into(), f32_val(s.last_threat_timestamp));
@@ -191,8 +207,16 @@ fn senses_node(s: &Senses) -> Map<String, Value> {
     m.insert("Memory.Targets.*".into(), ids(&s.memory.targets));
     m.insert("Memory.Threats.*".into(), ids(&s.memory.threats));
     m.insert("Memory.Friendlies.*".into(), ids(&s.memory.friendlies));
-    m.insert("Memory.LOS.*".into(), ids(&s.memory.los));
+    m.insert("Memory.LOS.*".into(), sorted_ids(&ids(&s.memory.los)));
     m
+}
+
+/// `SimpleAIMemory.LOS` is a HashSet: its enumeration order is compared as a sorted list.
+pub fn sorted_ids(v: &Value) -> Value {
+    let Some(a) = v.as_array() else { return v.clone() };
+    let mut a = a.clone();
+    a.sort_by_key(|x| x.as_u64().unwrap_or(0));
+    Value::Array(a)
 }
 
 /// port: AIBrainSenses.Update
@@ -236,19 +260,16 @@ pub fn run(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
             };
         }
     }
-    if v.f.starts_with("AIBrainSenses.") {
-        let mut m = senses_node(&s);
-        m.retain(|k, _| has_key(v, k));
+    if v.f.starts_with("AIBrainSenses.")
+        && let Some(pre) = v.pre.nodes.iter().find(|n| n.id.is_none())
+    {
+        let mut m = senses_node(&pre.v, &s);
+        m.retain(|k, _| pre.v.contains_key(k));
         obs.this_node = Some(m);
     }
     obs.rng = Some(o.rng_state());
     obs.calls = std::mem::take(&mut o.trace.calls);
     Ok(obs)
-}
-
-/// A path the probe recorded on the senses node (the others are not this probe's).
-fn has_key(v: &Vector, k: &str) -> bool {
-    v.pre.nodes.iter().any(|n| n.id.is_none() && n.v.contains_key(k))
 }
 
 fn f32_or_zero(x: &Value) -> f32 {

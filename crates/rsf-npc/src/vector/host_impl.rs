@@ -65,7 +65,7 @@ impl Host for Oracle<'_> {
     }
 
     fn combat(&mut self, id: u64) -> Option<Combat> {
-        let n = self.v.pre.node(id)?;
+        let n = self.node(id)?;
         let g = |k: &str| n.v.get(k).map_or(0.0, f);
         let id_of = |k: &str| n.v.get(k).and_then(Value::as_u64);
         Some(Combat {
@@ -77,7 +77,6 @@ impl Host for Oracle<'_> {
             health_fraction: g("healthFraction"),
             is_player: n.v.get("playerFlags").is_some_and(|x| !x.is_null()),
             is_dead: n.v.get("lifestate").and_then(Value::as_i64) == Some(1),
-            in_safe_zone: false,
         })
     }
 
@@ -148,6 +147,10 @@ impl Host for Oracle<'_> {
 
     fn ignore_safe_zone_players(&self) -> bool {
         self.this_b("Brain.Senses.ignoreSafeZonePlayers")
+    }
+
+    fn in_safe_zone(&mut self, id: u64) -> bool {
+        self.leaf("BasePlayer.InSafeZone", Some(id), &[]).as_bool().unwrap_or(false)
     }
 
     fn blinded(&mut self) -> bool {

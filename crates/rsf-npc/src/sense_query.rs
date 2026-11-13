@@ -38,7 +38,7 @@ pub fn best_target(senses: &Senses, me: V3, eyes: V3, forward: V3, sense_range: 
         }
         let mut s = 1.0 - inverse_lerp(1.0, sense_range, distance(f.pos, me));
         s += inverse_lerp(vision_cone, 1.0, dot(normalized(sub(f.pos, eyes)), forward)) / 2.0;
-        s += if senses.memory.is_los(Some(p)) { 2.0 } else { 0.0 };
+        s += if h.memory_is_los(&senses.memory, p) { 2.0 } else { 0.0 };
         if s > score {
             best = Some(p);
             score = s;

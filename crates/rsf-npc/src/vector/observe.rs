@@ -38,7 +38,7 @@ pub fn node<B: VecBodies>(o: &Oracle, b: &Brain<B>, pre_state: Option<AiState>) 
         put("Brain.Events.events.*.ID", col(&|e| Value::from(e.id)));
         // `Reset` keeps `ShouldExecute`: a newly entered container's flags are leftovers too.
         let should = "Brain.Events.events.*.ShouldExecute";
-        let left = o.v.post.node(o.owner).and_then(|n| n.v.get(should)).cloned();
+        let left = o.v.post.node(o.owner).and_then(|n| n.v.get(should)).or_else(|| o.this_v(should)).cloned();
         match left {
             Some(v) if c.current_container != pre_container(o) => put(should, v),
             _ => put(should, col(&|e| Value::from(e.should_execute))),

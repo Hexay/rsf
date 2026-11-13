@@ -154,7 +154,7 @@ fn attack_think(core: &Core, h: &mut dyn Npc) -> Status {
         h.stop_attacking();
         return Status::Finished;
     };
-    if h.ignore_safe_zone_players() && h.combat(t).is_some_and(|c| c.is_player && c.in_safe_zone) {
+    if h.ignore_safe_zone_players() && h.combat(t).is_some_and(|c| c.is_player) && h.in_safe_zone(t) {
         return Status::Error;
     }
     let at = h.position(t).unwrap_or_default();

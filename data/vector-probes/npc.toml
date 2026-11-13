@@ -118,7 +118,7 @@ state = ["maxRange", "visionCone", "checkVision", "checkLOS", "ignoreNonVisionSn
   "hostileTargetsOnly", "senseFriendlies", "ignoreSafeZonePlayers", "ignoreTutorialPlayers", "senseTypes",
   "brain.IgnoreSneakersMaxDistance", "brain.IgnoreNonVisionMaxDistance", "Memory.LOS.*",
   "transform.position", "prefabID", "_health", "lifestate", "playerFlags", "flags", "modelState.ducked",
-  "eyes.bodyRotation", "IsNpc"]
+  "eyes.bodyRotation", "IsNpc", "lastNoiseTime", "LastNoisePosition"]
 graph = ["owner"]
 statics = ["ConVar.AI.accuratevisiondistance"]
 clock = true
@@ -131,7 +131,6 @@ ret = true
 [[probe]]
 fn = "BasePlayer.InSafeZone"
 ret = true
-cap = 50
 
 [[probe]]
 fn = "AIBrainSenses.GetNearestPlayer"

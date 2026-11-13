@@ -16,7 +16,6 @@ pub struct Combat {
     /// `BasePlayer` (NPCs included).
     pub is_player: bool,
     pub is_dead: bool,
-    pub in_safe_zone: bool,
 }
 
 pub trait Host {
@@ -64,6 +63,8 @@ pub trait Host {
     fn time_since_threat(&mut self) -> f32;
     fn target_lost_range(&self) -> f32;
     fn ignore_safe_zone_players(&self) -> bool;
+    /// `BasePlayer.InSafeZone` (a player).
+    fn in_safe_zone(&mut self, id: u64) -> bool;
     /// `BaseAIBrain.Blinded`.
     fn blinded(&mut self) -> bool;
 }

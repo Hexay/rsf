@@ -51,6 +51,10 @@ impl Port for NpcPort {
     fn ignored(&self, _ty: &str, field: &str) -> bool {
         UNMODELLED.contains(&field)
     }
+
+    fn normalize_field(&self, _ty: &str, field: &str, v: &Value) -> Value {
+        if field.ends_with("Memory.LOS.*") { senses::sorted_ids(v) } else { v.clone() }
+    }
 }
 
 /// port: HumanNPC.ServerThink

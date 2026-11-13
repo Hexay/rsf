@@ -78,11 +78,15 @@ pub trait SenseHost {
         None
     }
     fn in_safe_zone(&mut self, id: u64) -> bool;
-    /// `TimeSinceLastNoise <= 1 && CanLastNoiseBeHeard(owner pos, range)`.
-    fn heard(&mut self, id: u64, listen_range: f32) -> bool;
+    /// A combat entity's `lastNoiseTime` and `LastNoisePosition`.
+    fn last_noise(&mut self, id: u64) -> (f32, V3);
     fn is_hostile(&mut self, id: u64) -> bool;
     /// The owner's `IAIAttack.CanSeeTarget`.
     fn can_see(&mut self, id: u64) -> bool;
+    /// `Memory.IsLOS(ent)`, a host call so a probe can trace it.
+    fn memory_is_los(&mut self, m: &SenseMemory, id: u64) -> bool {
+        m.is_los(Some(id))
+    }
     /// `AI.ignoreplayers` / `AI.accuratevisiondistance` / `AIBrainSenses.UpdateInterval`.
     fn ignore_players(&self) -> bool {
         false
@@ -212,7 +216,7 @@ impl Senses {
         if self.p.ignore_safe_zone_players && f.player && h.in_safe_zone(id) {
             return false;
         }
-        if self.p.listen_range > 0.0 && f.combat && h.heard(id, self.p.listen_range) {
+        if self.p.listen_range > 0.0 && f.combat && self.heard(id, h) {
             return true;
         }
         if self.p.sense_friendlies && self.known_as(&f).friendly {
@@ -250,6 +254,13 @@ impl Senses {
             }
         }
         true
+    }
+
+    /// port: BaseCombatEntity.CanLastNoiseBeHeard
+    /// With `TimeSinceLastNoise <= 1` ahead of it, as `AiCaresAbout` reads them.
+    fn heard(&self, id: u64, h: &mut dyn SenseHost) -> bool {
+        let (t, at) = h.last_noise(id);
+        h.time() - t <= 1.0 && distance(h.owner_pos(), at) <= self.p.listen_range
     }
 
     /// port: AIBrainSenses.IsValidSenseType
