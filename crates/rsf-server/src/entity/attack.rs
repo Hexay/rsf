@@ -16,6 +16,20 @@ pub struct AttackCooldown {
     pub next_attack_time: f32,
 }
 
+/// On an owner whose weapons' `nextAttackTime` runs on lockstep's `Time.time`
+/// (`determinism::start::time`) instead of the sim clock: live NPC brains, which think on it.
+#[derive(Component, Debug, Clone, Copy)]
+pub struct LockstepAttackClock;
+
+/// `Time.time` for `owner`'s attack clock.
+pub fn attack_time(world: &World, owner: Option<Entity>) -> f32 {
+    if owner.is_some_and(|o| world.get::<LockstepAttackClock>(o).is_some()) {
+        crate::determinism::start::time(world)
+    } else {
+        world.resource::<SimTime>().seconds()
+    }
+}
+
 impl Default for AttackCooldown {
     fn default() -> Self {
         Self {
@@ -62,15 +76,15 @@ pub fn start_attack_cooldown(
     owner: Option<Entity>,
     cooldown: f32,
 ) {
-    let time = *world.resource::<SimTime>();
-    // An ownerless weapon's desync is 0.1 (CalculateCooldownTime).
-    let desync = desync_clamped(world, owner).unwrap_or(0.1);
+    let delta = world.resource::<SimTime>().delta;
+    // An ownerless weapon's desync is 0.1 (CalculateCooldownTime); an NPC owner never ticks: 0.
+    let desync = owner.map_or(0.1, |o| desync_clamped(world, Some(o)).unwrap_or(0.0));
     let next = world
         .get::<AttackCooldown>(weapon)
         .copied()
         .unwrap_or_default()
         .next_attack_time;
-    let next = calculate_cooldown_time(next, cooldown, time.seconds(), desync, time.delta);
+    let next = calculate_cooldown_time(next, cooldown, attack_time(world, owner), desync, delta);
     world.entity_mut(weapon).insert(AttackCooldown {
         next_attack_time: next,
     });
@@ -97,7 +111,7 @@ pub fn on_held_changed(world: &mut World, weapon: Entity, owner: Option<Entity>)
 /// port: AttackEntity.HasAttackCooldown
 #[crate::probe::hit]
 pub fn has_attack_cooldown(world: &World, weapon: Entity) -> bool {
-    let now = world.resource::<SimTime>().seconds();
+    let now = attack_time(world, super::held::owner_player(world, weapon));
     world
         .get::<AttackCooldown>(weapon)
         .is_some_and(|c| now < c.next_attack_time)

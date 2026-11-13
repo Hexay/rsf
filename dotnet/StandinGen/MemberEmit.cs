@@ -50,7 +50,12 @@ sealed class MemberEmit(Signatures sig, ImplIndex impl, TypeSelection sel, Bodie
         var sigText = $"{ret}({string.Join(", ", norm)})";
         if (ps == null || ret == null) { u.Drop(kind, m.Name, sigText, sig.Missing ?? "unrenderable"); return; }
         var implName = isExplicit ? "~" + Meta.Ident(m.Overrides[0].Name) : m.Name;
-        if (impl.HasMethod(u.Key, implName, norm)) { u.Add(kind, m.Name, sigText, "", "impl"); return; }
+        if (impl.HasMethod(u.Key, implName, norm))
+        {
+            impl.Displaces(u.Key, implName, norm, m);
+            u.Add(kind, m.Name, sigText, "", "impl");
+            return;
+        }
 
         string name = Meta.Ident(m.Name);
         if (isExplicit)

@@ -4,19 +4,7 @@
 
 use bevy_ecs::prelude::*;
 
-use crate::combat::hit::HitInfo;
 use crate::entity::player::Player;
-
-/// port: BaseCombatEntity.Hurt(float,DamageType,BaseEntity,bool)
-/// `HitInfo.Init` at our position, `UseProtection`, then the type's `Hurt(HitInfo)`.
-#[crate::probe::hit]
-fn hurt(world: &mut World, e: Entity, amount: f32, ty: usize, attacker: Option<Entity>) {
-    let at = crate::entity::bounds::position(world, e).unwrap_or_default();
-    let start = attacker.and_then(|a| crate::entity::bounds::position(world, a)).unwrap_or_default();
-    let mut info = HitInfo::new_damage(attacker, e, ty, amount, at, start);
-    info.use_protection = true;
-    super::damage::hurt(world, e, &mut info);
-}
 
 /// `rsf.call` on a player or NPC; None = not one of these methods.
 pub fn call(world: &mut World, e: Entity, method: &str, args: &[String], attacker: Option<Entity>) -> Option<bool> {
@@ -28,7 +16,7 @@ pub fn call(world: &mut World, e: Entity, method: &str, args: &[String], attacke
         "Hurt" if crate::npc::is(world, e) => {
             let amount = args.first()?.parse::<f32>().ok()?;
             let ty = args.get(1).map_or(Some(0), |t| crate::truth::fields::damage_type(t))?;
-            hurt(world, e, amount, ty, attacker);
+            crate::combat::hurt_call::hurt_amount(world, e, amount, ty, attacker, true);
             Some(true)
         }
         _ => None,

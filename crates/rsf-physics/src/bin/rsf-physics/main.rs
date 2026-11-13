@@ -12,6 +12,7 @@
 //!   rsf-physics probe --map <f.map> --library <colliders.bin> --from x,y,z --dir x,y,z [--len L] [--mask M]
 //!   rsf-physics sweep-check < queries   (mesh sphere sweeps, hex f32 lines: sweep_check.rs)
 //!   rsf-physics box-sweep-check --oracle <physx_oracle> [--n N] [--seed S]   (box_check.rs)
+//!   rsf-physics terrain-sweep-check --oracle <physx_oracle> --samples F --terrain F --map M … (terrain_check.rs)
 
 mod bench;
 mod box_check;
@@ -20,6 +21,7 @@ mod list;
 mod oracle;
 mod probe;
 mod sweep_check;
+mod terrain_check;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -38,6 +40,7 @@ fn main() -> ExitCode {
         Some("probe") => probe::run(&argv),
         Some("sweep-check") => sweep_check::run(),
         Some("box-sweep-check") => box_check::run(&argv),
+        Some("terrain-sweep-check") => terrain_check::run(&argv),
         _ => {
             Err("usage: rsf-physics <bake|bench|sample> … (see src/bin/rsf-physics/main.rs)".into())
         }

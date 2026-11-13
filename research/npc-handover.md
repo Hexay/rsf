@@ -1,4 +1,4 @@
-# NPC AI port handover (branch fix-npc6, worktree /srv/agents/work/rf-npc3)
+# NPC AI port handover (branch fix-npc9, worktree /srv/agents/work/rf-npc3)
 
 Task: port the Gen1 player-NPC decision layer (HumanNPC / ScarecrowNPC `BaseAIBrain`) exactly and
 run it live. State, oracle, vector counts and harness gotchas: docs/server/AI.md § Gen1 NPC brains;
@@ -83,10 +83,52 @@ npcw1: state 308, container 308, pos 171, health 383, target 365 (fix-npc6: 308/
 - Next: ScarecrowNPC#2 (`sd`) Roam timing (vanilla Roam f407, Chase f483 on p5); tunnel
   dweller #4 Idle/Roam; TickMovement first fire (vanilla f64: compare `det-invokes.txt`).
 
+## fix-npc8
+
+Merge of origin/master gated at a7e9d3c3 (regress 165/165). Merged base npcw1: state 309,
+container 309, pos 171, health 383, target 365. Now: state 299, container 299, pos 180, health 383,
+target 365 (fix-npc7's ungated clock try was 304/375/366).
+- Brain clock = `determinism::start::time` (`Live::now`); combat stamps (`lastAttackedTime`,
+  `lastDealtDamageTime`) are read on it (`host.rs` `on_brain_clock`); weapons of a live brain run their
+  `nextAttackTime` on it (`attack::LockstepAttackClock` on the NPC, `attack_time`).
+- `CalculateCooldownTime`: an NPC owner's `desyncTimeClamped` is 0 (ours used the ownerless 0.1).
+  sa's chainsaw `ServerUse_Strike` frames now equal vanilla's (126, 135, 154, 164 … 424; p8 dies
+  f424 vs f425).
+- NPC `eyes.BodyForward` = its `ServerRotation` (`body_facing::rotation` without `Player`; was
+  identity +z for every NPC: senses cone, roam point, throws, melee). `DoThrow` sets the full
+  `SetAimDirection` (pitch too): sc's beancan no longer lands on itself.
+- Brains run in ascending net id; agent ticks first (PreUpdate.AIUpdate), then think/fire/throw.
+- Open (state −10 vs base): TunnelDweller#7 picks a roam point ~60 m off with the real forward
+  (vanilla stays within 2 m; check its eyes rotation from SpawnInitial / the first SetAimDirection,
+  roam-forward identity gives +3 state); UnderwaterDweller Idle/Roam flips per run; sc dump 3:
+  vanilla's p0 dies f383 (KillMessage), ours later — scenario players' wounded phase vs
+  scientist kill timing. Bradley crew: ours draws `ScientistNPC.EquipWeapon` where vanilla doesn't
+  (coordinator, fix-events14; `task bradley:world` crew case).
+- World check runs ~1 min when nothing rebuilds: run `cargo test … npc_world` directly, not via
+  locked.sh (it queues behind merges for 30+ min).
+
+## fix-npc9
+
+Gated bdb68353 (regress 165/165). npcw1 after the master merge: state 300, container 300, pos 186,
+health 383, target 367 (fix-npc8: 299/299/180/383/365; pre-merge this branch scored 306/306/177/383/371,
+so the merged master moved −6 state: start there).
+- Dwelling AI points (`npc/brain/dwelling.rs`, NPCS.md § Live brains): TD#7's far roam point was
+  zone 4 missing 25 dwelling move points (81 vs vanilla's 106), not its rotation. Now 106.
+- TD#7 still stalls in Roam: its target is off ours' navmesh (NPCS.md § Live brains, Navmesh).
+- Event world harness: end-of-frame invoke adds (spawns, WaitForEndOfFrame) apply at the next
+  LateUpdate as vanilla; `apply_adds_now` after each step scheduled them a frame early. Fixes the
+  Bradley crew `EquipWeapon` draw (crew now 39/733; next unmatched: f250
+  `ChaseState.StateThink`); other event/vehicle world checks unchanged.
+- UnderwaterDweller flip: not reproduced (two runs identical). Ours draws GetBestRoamPoint far more
+  than vanilla (UD timer/roam cadence); vanilla's TickMovement invokes log id 0, so jitter keys don't pair.
+- p0/pl: vanilla's Scientist[6] kills pl (wounded ~f168, dies f283) then p0 (f383); ours wounds pl
+  at f565. Ours shoots about as often, so look at hit/damage on the scientist's shots at f160–180.
+
 ## Install at merge
 
-Nothing new for out/truth (npcs.json was installed from the staged small file by the
-coordinator). Keep `out/truth-stage/npc3/bigmap/npcs.json` for monument zones once the loader
+`out/truth/26139947/npcs.json` ← `out/truth-stage/npc9/small/npcs.json` (adds `dwellings`; full
+staged dir `out/truth-stage/npc9-full`). Rebuild the truth extractor (NpcDump dwellings) and the
+tap (`RSF_TAP_NAVSAVE`) at merge. Keep `out/truth-stage/npc3/bigmap/npcs.json` for monument zones once the loader
 takes a second path. The rebuilt truth extractor (defaultDesign) goes out with the next `task truth`.
 
 ## Vanilla bugs kept (port as-is)

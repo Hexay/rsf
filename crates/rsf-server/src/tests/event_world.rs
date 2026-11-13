@@ -294,7 +294,6 @@ pub(super) fn run_scenario_cfg(log: &str, dir: &std::path::Path, cfg: impl FnOnc
     tracing::subscriber::with_default(sub, || {
         for _ in 0..frames {
             h.advance(STEP);
-            crate::entity::invoke_handler::apply_adds_now(h.sim.world_mut());
         }
     });
     h

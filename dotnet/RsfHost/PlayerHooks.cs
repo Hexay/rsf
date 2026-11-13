@@ -1,0 +1,76 @@
+using Oxide.Core;
+
+namespace RsfHost;
+
+/// Player action hooks (crates/rsf-server/src/plugins/player_hooks.rs says which slot holds what).
+static unsafe class PlayerHooks
+{
+    public static readonly HashSet<string> Names =
+    [
+        "OnPlayerLootEnd", "OnPlayerInput", "OnPlayerVoice", "CanUseLockedEntity", "OnItemAction", "OnLootSpawn",
+        "OnItemCraft", "OnItemCraftFinished", "CanCraft",
+    ];
+
+    public static object? Call(string hook, BaseNetworkable? target, BaseEntity? by, HookAbi* a)
+    {
+        var player = target as BasePlayer;
+        switch (hook)
+        {
+            case "OnPlayerLootEnd":
+                return player?.inventory?.loot is { } loot ? Interface.CallHook(hook, loot) : null;
+            case "OnPlayerInput":
+                if (player == null) return null;
+                var input = player.serverInput ??= new InputState();
+                (input.current ??= new InputMessage()).buttons = a->I0;
+                (input.previous ??= new InputMessage()).buttons = a->I1;
+                input.current.aimAngles = new UnityEngine.Vector3(a->Px, a->Py, a->Pz);
+                return Interface.CallHook(hook, player, input);
+            case "OnPlayerVoice":
+                var data = new ReadOnlySpan<byte>(a->Bytes, (int)a->BytesLen).ToArray();
+                return Interface.CallHook(hook, player, data);
+            // (player, lock): the server passes the player as `other`.
+            case "CanUseLockedEntity":
+                return Interface.CallHook(hook, by, target);
+            case "OnItemAction":
+                return OwnItem(player, a->Value) is { } item ? Interface.CallHook(hook, item, a->Text.ToString(), player) : null;
+            case "OnLootSpawn":
+                return Interface.CallHook(hook, target);
+            case "CanCraft":
+                return Blueprint(a->I0) is { } bp ? Interface.CallHook(hook, Crafter(player), bp, a->I1, a->Flag != 0) : null;
+            case "OnItemCraft":
+                return Task(player, a) is { } task ? Interface.CallHook(hook, task, player, null) : null;
+            case "OnItemCraftFinished":
+                if (Task(player, a) is not { } done || a->Item == null) return null;
+                var made = ItemManager.CreateByItemID(a->Item->ItemId, a->Item->Amount, a->Item->Skin);
+                if (made == null) return null;
+                made.uid = new ItemId(a->Value);
+                return Interface.CallHook(hook, done, made, Crafter(player));
+        }
+        return null;
+    }
+
+    static Item? OwnItem(BasePlayer? p, ulong uid)
+    {
+        var inv = p?.inventory;
+        return new[] { inv?.containerMain, inv?.containerBelt, inv?.containerWear }
+            .SelectMany(c => c?.itemList ?? new List<Item>()).FirstOrDefault(i => i.uid.Value == uid);
+    }
+
+    static ItemBlueprint? Blueprint(int itemId) =>
+        ItemManager.bpList?.FirstOrDefault(b => b.targetItem != null && b.targetItem.itemid == itemId);
+
+    static ItemCrafter? Crafter(BasePlayer? p)
+    {
+        if (p?.inventory is not { } inv) return null;
+        if (inv.crafting == null) inv.crafting = inv.gameObject.AddComponent<ItemCrafter>();
+        inv.crafting.owner = p;
+        return inv.crafting;
+    }
+
+    /// An `ItemCraftTask` of the server's task: I0 = blueprint item id, I1 = task uid, I2 = amount; Value2 = skin.
+    static ItemCraftTask? Task(BasePlayer? p, HookAbi* a)
+    {
+        if (p == null || Blueprint(a->I0) is not { } bp) return null;
+        return new ItemCraftTask { blueprint = bp, taskUID = a->I1, amount = a->I2, skinID = (int)a->Value2, takenItems = new List<Item>() };
+    }
+}

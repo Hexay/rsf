@@ -104,8 +104,19 @@ pub fn craft_item_with(
     let asleep = world
         .get::<Player>(player)
         .is_none_or(|p| p.has(flags::SLEEPING));
-    if asleep || !can_craft(world, player, bp, amount) {
+    if asleep {
         return false;
+    }
+    let allowed = crate::plugins::player_hooks::can_craft(world, player, bp.itemid, amount, false);
+    if !allowed.unwrap_or_else(|| can_craft(world, player, bp, amount)) {
+        return false;
+    }
+    let next_uid = world.get::<ItemCrafter>(player).map_or(0, |c| c.task_uid) + 1;
+    let t = crate::plugins::player_hooks::Task { itemid: bp.itemid, uid: next_uid, amount, skin: skin_id };
+    // The hook comes after `taskUID++`: a cancelled task still uses its uid.
+    if let Some(answer) = crate::plugins::player_hooks::item_craft(world, player, &t) {
+        if let Some(mut c) = world.get_mut::<ItemCrafter>(player) { c.task_uid = next_uid; }
+        return answer;
     }
     let taken = collect_ingredients(world, player, bp, amount);
     let mut crafter = world

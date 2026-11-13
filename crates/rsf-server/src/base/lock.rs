@@ -62,7 +62,13 @@ fn kind(world: &World, l: Entity) -> Option<Kind> {
 /// port: BaseLock.OnTryToOpen (CodeLock/KeyLock overrides) — CodeLock plays its effects.
 #[crate::probe::hit]
 pub fn on_try_to_open(world: &mut World, l: Entity, player: Entity) -> bool {
-    match kind(world, l) {
+    let k = kind(world, l);
+    if k.is_some()
+        && let Some(answer) = crate::plugins::player_hooks::can_use_locked(world, l, player)
+    {
+        return answer;
+    }
+    match k {
         Some(Kind::Code(_)) => code_lock::on_try(world, l, player),
         Some(Kind::Key(_)) => {
             key_lock::has_lock_permission(world, l, player) || !flags::has(world, l, LOCKED)

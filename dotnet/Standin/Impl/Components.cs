@@ -114,42 +114,4 @@ namespace UnityEngine
         public void GetComponentsInChildren<T>(List<T> results) => gameObject.GetComponents(results);
         public void GetComponentsInChildren<T>(bool includeInactive, List<T> results) => gameObject.GetComponents(results);
     }
-
-    /// World-space pose only; no hierarchy. TODO: moving a server entity when a plugin sets position.
-    public partial class Transform
-    {
-        Vector3 rsfPosition, rsfEuler;
-
-        public Vector3 position { get => rsfPosition; set => rsfPosition = value; }
-        public Vector3 localPosition { get => rsfPosition; set => rsfPosition = value; }
-        public Vector3 eulerAngles { get => rsfEuler; set => rsfEuler = value; }
-        public Vector3 localEulerAngles { get => rsfEuler; set => rsfEuler = value; }
-        public Quaternion rotation { get => Quaternion.Euler(rsfEuler); set => rsfEuler = value.eulerAngles; }
-        public Quaternion localRotation { get => rotation; set => rotation = value; }
-        public Vector3 localScale { get; set; } = Vector3.one;
-        public Vector3 lossyScale => localScale;
-        public Vector3 forward => rotation * Vector3.forward;
-        public Vector3 right => rotation * Vector3.right;
-        public Vector3 up => rotation * Vector3.up;
-        public Vector3 TransformPoint(Vector3 p) => position + rotation * Vector3.Scale(p, localScale);
-        public Vector3 InverseTransformPoint(Vector3 p)
-        {
-            var l = Quaternion.Inverse(rotation) * (p - position);
-            return new Vector3(l.x / localScale.x, l.y / localScale.y, l.z / localScale.z);
-        }
-        public Vector3 TransformDirection(Vector3 d) => rotation * d;
-        public Vector3 InverseTransformDirection(Vector3 d) => Quaternion.Inverse(rotation) * d;
-        public void SetPositionAndRotation(Vector3 position, Quaternion rotation) { this.position = position; this.rotation = rotation; }
-        public bool hasChanged { get; set; }
-        public void Rotate(Vector3 eulers, Space relativeTo) =>
-            rotation = relativeTo == Space.Self ? rotation * Quaternion.Euler(eulers) : Quaternion.Euler(eulers) * rotation;
-        public void Rotate(Vector3 eulers) => Rotate(eulers, Space.Self);
-        public void Rotate(float xAngle, float yAngle, float zAngle, Space relativeTo) => Rotate(new Vector3(xAngle, yAngle, zAngle), relativeTo);
-        public void Rotate(float xAngle, float yAngle, float zAngle) => Rotate(new Vector3(xAngle, yAngle, zAngle), Space.Self);
-        public Transform parent { get => null; set { } }
-        public Transform root => this;
-        public int childCount => 0;
-        public void SetParent(Transform p) { }
-        public void SetParent(Transform p, bool worldPositionStays) { }
-    }
 }

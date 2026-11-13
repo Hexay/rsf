@@ -18,6 +18,8 @@ pub struct ItemInfo {
     /// 0 / 0 without a condition.
     pub condition: f32,
     pub max_condition: f32,
+    /// The item's held entity's net id (0 = none).
+    pub held: u64,
 }
 
 /// `PlayerMetabolism`'s attributes in the order the host reads them (PlayerSync.cs `attrs`; the
