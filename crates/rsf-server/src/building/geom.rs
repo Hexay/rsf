@@ -13,17 +13,9 @@ pub fn euler(v: Vec3) -> Quat {
     euler_xyz(v.x, v.y, v.z)
 }
 
-/// `Quaternion.eulerAngles`, with Unity's gimbal branch (x at ±90°: z = 0), which a socket
-/// rotated −90° about X sits on.
+/// `Quaternion.eulerAngles` (the native port, gimbal branch included).
 pub fn euler_angles(q: Quat) -> Vec3 {
-    let e = crate::spawn::quat::Quat {
-        x: q.x,
-        y: q.y,
-        z: q.z,
-        w: q.w,
-    }
-    .to_euler();
-    v3(e.x, e.y, e.z)
+    crate::math::unity::euler_angles(q)
 }
 
 /// `Quaternion.LookRotation(forward, upwards)`.
@@ -127,4 +119,18 @@ pub fn obb_volume(o: &Obb) -> rsf_physics::Volume {
 
 pub fn pbounds(b: Bounds) -> PBounds {
     PBounds::from_size(b.center, b.extents * 2.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// quarry-run: a quarry on a crater's snapto socket, faced along +x, saves rot (−2.5e-6, 90, 0).
+    #[test]
+    fn quarry_on_crater_saves_vanillas_yaw() {
+        let female = rsf_physics::quat(-2.1855694e-8, 0.0, 0.0, 1.0);
+        let q = mul(look_rotation(v3(1.0, 0.0, 0.0), v3(0.0, 1.0, 0.0)), female);
+        let e = euler_angles(q);
+        assert_eq!((e.x, e.y, e.z), (-2.5044783e-6, 90.0, 0.0));
+    }
 }

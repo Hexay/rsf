@@ -1,0 +1,29 @@
+note = "repro quarry: survey crater, mining quarry on its socket, diesel, start, two ProcessResources cycles, stop"
+source = "out/botfarm/repro-gf4/r5"
+
+[replay]
+from_mark = "start-5"
+to_mark = "end-5"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "3c02c80998723882ea34f2c4cf8a7b93acb928b540ea6966621eab27367def0c"
+"tap.jsonl" = "d9da8fe5b13612940088a888550dc085c8e571efc00ffb4571f7287362ad7c84"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "a1355ec652fa3904bd688a75b90787e6f3cef07e045644b2a7ba5fff49e21dfc"
+"window.end.sav" = "2ff592bc2b0e1bf9f0308d6aa7c7ad46938be6cb213454d8b44e53c6f5849214"
+"window.navmesh" = "d461485bc75b98db2f07e084a1bf9a85bde9f1c9b70268696daa86be86791873"
+"window.sav" = "b632caef9145e76f80c82588000d992b470e1a50668fdaba28f981205ec6af39"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 34
+absent = []
+causes = ["ConsoleCommand missing spawn item_drop_backpack @ -: -"]
