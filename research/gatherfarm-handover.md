@@ -10,7 +10,9 @@ GATHER.md, FARMING.md.
 | Item | Status | Evidence |
 |---|---|---|
 | Join-tick / `rpc updatemodifiers(own)` allow | reverted (Open 1): allow kept, admission as master | v1–v4 in git history (b9a2ce46, f2afd74f, dec2415f). |
-| Quarry repro tooling | `clear <radius>` step, socket stand-off 9.5 m | `crates/rsf-client/src/bot/script_ent.rs`, REPRO.md § Scripts, `data/repro/quarry.txt`. |
+| Quarry repro tooling | `clear`, `beside`, `spawn … x z`, socket stand-off 9.5 m | `crates/rsf-client/src/bot/script_ent.rs`, REPRO.md § Scripts, `data/repro/quarry.txt`. |
+| Deployed ownership, eulerAngles | `BaseCombatEntity.OnDeployed` ItemOwnership share; `to_euler` MakePositive | `entity::held_owner::take_deployed_ownership`, `spawn::quat`; seen in the quarry repro's end state. |
+| AntiHackPadding overrides | tried, NOT kept (see Open 5) | a2f6b036 (`entity::bounds`). |
 
 ## Diagnosis: the 0.09 s "clock offset" was not a clock offset
 
@@ -50,7 +52,16 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
    Next, if resumed: per failing entry, check whether the newly scored key is a pre-existing
    join-snapshot/subscription mismatch (vanilla's packets before #1 in tap.jsonl), fix those
    first, then reapply v4.
-2. **Quarry repro: not placing yet.** Each refusal is vanilla's and ours agrees (0 differ):
+2. **Quarry repro: works** (repro-gf4 r4/r5: places, fuels, starts, two cycles, stops; 0–1/30
+   differ). The crater spawns on the finder's cell (`spawn survey_crater 0 -260 490`), the bot
+   9.2 m off; `beside FuelStorage` / `beside EngineSwitch` teleport next to the children (3 m and
+   9.5 m up the quarry; walking runs into it, and standing at the child's height inside the body
+   is an InsideTerrain kick). End-state fixes it showed: ownership (`take_deployed_ownership`),
+   `rot.x` −2.5e-6 vs 360 (`spawn::quat::to_euler` now uses Unity's MakePositive). Left:
+   `rot.y` 90.00001 vs 90.0 (1 ulp, socket rotation math); output item UID (vanilla spawned
+   animals in between: uid counter, not the quarry); r5's one differ is a `killplayer`
+   backpack entering view. Not pinned as a regress entry yet (`task regress:pin -- out/botfarm/repro-gf4/r5 quarry-run`).
+   History of the placement refusals (all vanilla's, ours agreed):
    "Blocked by Tree" (-130,-530), "Cannot build this close to Water Treatment Plant" (230,-20:
    228 m away — large monuments block ~300 m), `error_notstableenough` = the 15 m SphereCheck
    hitting Prevent Movement (layer 28) rock colliders (-620,470; ours' debug line
@@ -69,6 +80,15 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
 3. Side findings from the repro windows (not mine to fix): `clear`'s `entid kill` of a
    `beehive.natural` destroys it in vanilla, not in ours (r11 #36); a respawn after `--reset` sends
    extra `destroy(other)` in ours (r3 #2).
+5. **AntiHackPadding** (gathering research #14): ours lacks vanilla's overrides (SurveyCrater
+   and BaseNPC2 2, PlayerCorpse 0.9, NaturalBeehive and DoorCloser 1, ServerGib 3, Shield 0.75
+   or 3 for a bot's, Chandelier length + 0.25) and a mounted player's = its seat's
+   (BasePlayer.cs:16812). a2f6b036 ported all but Chandelier and the bot Shield. The gate then
+   failed decay-vehicles-s20 (differ 36→39) and sja2-flamepin-s10: `decal_bullet_flesh_entry`
+   effects missing, "AntiHack tick rejected (too_far)" causes back. Reverting just
+   `entity::bounds` makes both pass, so the culprit is the mounted-seat padding or a new
+   override on a projectile target. Next: split the two parts, then replay with
+   `rsf_server::validate`.
 4. Unchanged: softcore `gather_rate` untested; sprinklers wait on the fluid IO network; dq1's
    same-frame invoke-vs-scenario tick.
 
