@@ -3,6 +3,10 @@
 # action label; every entry needs a one-line `reason`.
 
 [[allow]]
+key = "rpc updatemodifiers(own)"
+reason = "modifiers are ported, but replay windows start mid-session: vanilla's sends before the window don't line up with ours (17 entries)"
+
+[[allow]]
 key = "rpc updateditemcontainer(own)"
 action = "rpc doplace"
 reason = "vanilla re-sends the unchanged belt 0.1 s after planting (container temperature refresh, not modelled)"
