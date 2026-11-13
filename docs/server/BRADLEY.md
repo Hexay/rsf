@@ -17,6 +17,7 @@ fields, transform chains of the turret parts and muzzles, bounds, body, gibs, sh
   body pose (so `AvoidObstacles` sees the others where PhysX has them), then `DoSimpleAI` (with
   `AvoidObstacles`) → `DoPhysicsMove` → `DoWeapons` → `DoHealing`. Then, every frame, the hull's
   interpolated pose.
+- `hull.rs`: the turret convex re-placed under `mainTurret`'s current yaw after each pose pin.
 - `turret.rs`: `DoWeaponAiming`, `LateUpdate` (`RotateTowards`, the top turret `Lerp`, three
   `AimWeaponAt`). `RotateTowards` is native: `math::unity::native_vec`, transcribed from
   UnityPlayer.so.
@@ -55,15 +56,16 @@ Without probe records, the hull keeps the last pinned pose.
 |---|---|---|---|
 | `bradley_matches_vanilla` | data/scenarios/bradley.txt | out/events11/bradley1 | 2065/2065 over 295 dumps |
 | `bradley_guns_matches_vanilla` | data/scenarios/bradley-guns.txt | out/events11/guns2 | 429/429 over 195 dumps |
-| `bradley_road_matches_vanilla` | data/scenarios/bradley-road.txt | out/events12/road1 | 875/880 over 220 dumps |
+| `bradley_road_matches_vanilla` | data/scenarios/bradley-road.txt | out/events13/road2 | 880/880 over 220 dumps |
 | `bradley_crew_matches_vanilla` | data/scenarios/bradley-crew.txt | out/events12/crew1 | live brains; see below |
 
 - **bradley.txt**: patrol, then a kill by `rsf.hit … Explosion` with gibs, fireballs and crates.
 - **bradley-guns.txt**: the target list, coax, cannon shells, and the top turret on a second
   player.
 - **bradley-road.txt**: `eventschedule.triggerevent event_roadbradley` (two Bradleys) plus two
-  spawned head-on, so `AvoidObstacles` fires. The 5 diffs are dumps 74–77 (t≈21): ours' trace
-  from #2 misses #4's hull for two steps where vanilla's hits (convex sweep or pose, unresolved).
+  spawned head-on, so `AvoidObstacles` fires. The m2 save's pedal bike (#2543) on that road is
+  killed first: b4 shoves it aside in vanilla (PhysX), ours keeps it in place, where it hid b4's
+  hull from #2's trace (the old road1 capture: 875/880).
 - **bradley-crew.txt** (live NPC brains, navmesh, staged bradley.json via `RSF_BRADLEY_JSON`): the
   `crew=` token (mounting, deployed, deploying, active, remount list, spawned groups; only once any
   is set, so older captures stay comparable). The first deploy (smoke, two scientists, spawn
