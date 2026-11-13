@@ -43,6 +43,7 @@ pub enum Step {
     Spawn(String, f32, Option<(f32, f32)>),
     Flat(f32, f32, f32),
     Clear(f32),
+    Beside(String),
     Fill(String, i32, u32),
     Rpc(String, String, u32),
     Wait(u64),
@@ -84,6 +85,7 @@ pub fn parse(text: &str) -> std::result::Result<Vec<Step>, String> {
             }
             "flat" => Step::Flat(num(w.next(), line)?, num(w.next(), line)?, num(w.next(), line)?),
             "clear" => Step::Clear(num(w.next(), line)?),
+            "beside" => Step::Beside(word(w.next(), line)?),
             "fill" => Step::Fill(word(w.next(), line)?, num(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "rpc" => Step::Rpc(word(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "wait" => Step::Wait(num(w.next(), line)?),
@@ -142,6 +144,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Spawn(prefab, ahead, at) => script_ent::spawn(bot, prefab, *ahead, *at).await,
         Step::Flat(x, z, r) => script_ent::teleport_flat(bot, *x, *z, *r).await,
         Step::Clear(radius) => script_ent::clear(bot, *radius).await,
+        Step::Beside(prefab) => script_ent::beside(bot, prefab).await,
         Step::Fill(prefab, item, n) => script_ent::fill(bot, prefab, *item, *n).await,
         Step::Rpc(prefab, method, id) => script_ent::rpc(bot, prefab, method, *id).await,
         Step::Wait(ms) => bot.idle(*ms).await,

@@ -45,7 +45,8 @@ kick through `PendingKicks`. Admin exemption (`ShouldIgnore`) is not modelled. `
 awake, `desyncTimeRaw` ≤ `antihack.maxdesync` 0.8, item present and unbroken, no attack
 cooldown); the proto (decode failure kicks "RPC Error in PlayerAttack"); NaN check; then the
 `melee_protection` 5 block (BaseMelee.cs:597-806): target distance to its world bounds within
-`AntiHackPadding + dt × velocity`; player targets' tick-history distance; the initiator's
+`AntiHackPadding + dt × velocity` (`entity::bounds::antihack_padding`: every override but
+Chandelier's and a bot's Shield; a mounted player's is its seat's); player targets' tick-history distance; the initiator's
 tick-history distance within `padding + 1.5 × maxDistance`; the five eye→hit line-of-sight
 segments (mask `MeleeLineOfSightCheck | Terrain | Vehicle_Large`, 1 cm backtracking); the
 real-position LOS to the target's closest bounds point (0.2 m forgiveness, ≤ 1.3 m); player LOS;

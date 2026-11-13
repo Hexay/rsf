@@ -54,6 +54,24 @@ pub fn owner_item_take_ownership(world: &mut World, held: Entity) -> Option<crat
     inv.containers.0[c].items[i].take_ownership_share()
 }
 
+/// port: BaseCombatEntity.OnDeployed (ItemOwnership) — a share of the planner's item, saved as
+/// `ownership` when valid (a reason); the deployer-name fallback has none, so it never saves.
+#[crate::probe::hit]
+pub fn take_deployed_ownership(world: &mut World, e: Entity, planner: Entity) {
+    let combat = world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .is_some_and(|p| p.is("BaseCombatEntity"));
+    if !combat {
+        return;
+    }
+    let Some(s) = owner_item_take_ownership(world, planner).filter(|s| !s.reason.is_empty()) else { return };
+    if let Some(mut r) = world.get_mut::<crate::entity::saved::Restored>(e) {
+        let o = rsf_proto::generated::protobuf::ItemOwnershipAmount { username: Some(s.username), reason: Some(s.reason), amount: s.amount };
+        r.0.ownership = Some(Box::new(o));
+    }
+}
+
 /// port: AttackEntity.LoseCondition → Item.LoseCondition on the owner item; `true` when the
 /// weapon is now unusable (no item, or broken). A changed condition ceiling dirties the container.
 #[crate::probe::hit]
