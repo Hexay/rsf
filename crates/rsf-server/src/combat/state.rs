@@ -55,6 +55,9 @@ pub struct CombatState {
     /// `lastDamage` (`DamageType`).
     pub last_damage: usize,
     pub last_dealt_damage: Option<f32>,
+    pub last_dealt_damage_to: Option<Entity>,
+    /// `LastAttackedDir` (set on an attack with an attacker).
+    pub last_attacked_dir: Option<rsf_physics::Vec3>,
     /// A non-player's `unHostileTime`, sim seconds (players': `UnHostile`).
     pub un_hostile: f32,
     pub wounding: Wounding,

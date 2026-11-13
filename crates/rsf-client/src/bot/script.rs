@@ -2,6 +2,9 @@
 //! loop, for `botfarm repro` (docs/net/REPRO.md § Scripts). One step per line, `#` comments:
 //! `template <name>` · `teleport <x> <z>` · `give <itemid> <amount>` · `drop <itemid> <amount>` · `console <command…>` ·
 //! `box` (place a wooden box) · `open` (open the nearest storage container, end the loot) ·
+//! `place <itemid> <prefab> [ahead]` · `socket <itemid> <prefab> <target prefab> <socket>` ·
+//! `spawn <prefab> [ahead]` · `flat <x> <z> <radius>` · `fill <prefab> <itemid> [amount]` · `rpc <prefab> <Type.Method> [id]`
+//! (script_ent.rs) ·
 //! `wait <ms>` · `god` (join with `global.god` on). After the steps the bot writes `placed-<bot>.json` to `--out`: the entities that
 //! appeared near it since its join, for the next run's reset.
 
@@ -14,12 +17,11 @@ use tracing::warn;
 use super::agent::Bot;
 use super::observe::Outcome;
 use super::scenario;
+use super::script_ent::{self, RPC_OPEN_LOOT};
 use super::templates::Template;
 use super::view::NEARBY;
 use crate::error::{ClientError, Result};
 
-/// `StorageContainer.RPC_OpenLoot` (surface id, used when the surface lacks the name).
-const RPC_OPEN_LOOT: u32 = 331_989_034;
 /// Classes `placed.json` leaves out: what walks in by itself.
 const NOT_PLACED: [&str; 3] = ["BasePlayer", "BaseNpc", "BaseNPC2"];
 /// Ticks after the join before the newest net id in view is taken.
@@ -35,6 +37,12 @@ pub enum Step {
     Console(String),
     PlaceBox,
     Open,
+    Place(i32, String, f32),
+    Socket(i32, String, String, String),
+    Spawn(String, f32),
+    Flat(f32, f32, f32),
+    Fill(String, i32, u32),
+    Rpc(String, String, u32),
     Wait(u64),
     /// `god`: joins with `global.god` on (applied at the join, wherever the line stands).
     God,
@@ -42,6 +50,10 @@ pub enum Step {
 
 fn num<T: std::str::FromStr>(s: Option<&str>, line: &str) -> std::result::Result<T, String> {
     s.and_then(|s| s.parse().ok()).ok_or_else(|| format!("bad number in script line: {line}"))
+}
+
+fn word(s: Option<&str>, line: &str) -> std::result::Result<String, String> {
+    s.map(str::to_owned).ok_or_else(|| format!("missing word in script line: {line}"))
 }
 
 pub fn parse(text: &str) -> std::result::Result<Vec<Step>, String> {
@@ -57,6 +69,12 @@ pub fn parse(text: &str) -> std::result::Result<Vec<Step>, String> {
             "console" if !rest.trim().is_empty() => Step::Console(rest.trim().to_owned()),
             "box" => Step::PlaceBox,
             "open" => Step::Open,
+            "place" => Step::Place(num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(4.0), |s| num(Some(s), line))?),
+            "socket" => Step::Socket(num(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)?),
+            "spawn" => Step::Spawn(word(w.next(), line)?, w.next().map_or(Ok(4.0), |s| num(Some(s), line))?),
+            "flat" => Step::Flat(num(w.next(), line)?, num(w.next(), line)?, num(w.next(), line)?),
+            "fill" => Step::Fill(word(w.next(), line)?, num(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
+            "rpc" => Step::Rpc(word(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "wait" => Step::Wait(num(w.next(), line)?),
             "god" => Step::God,
             _ => return Err(format!("unknown script line: {line}")),
@@ -108,6 +126,12 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         }
         Step::PlaceBox => bot.place_box().await.map(drop),
         Step::Open => open_nearest(bot).await,
+        Step::Place(item, prefab, ahead) => script_ent::place(bot, *item, prefab, *ahead).await,
+        Step::Socket(item, prefab, target, socket) => script_ent::place_socket(bot, *item, prefab, (target, socket)).await,
+        Step::Spawn(prefab, ahead) => script_ent::spawn(bot, prefab, *ahead).await,
+        Step::Flat(x, z, r) => script_ent::teleport_flat(bot, *x, *z, *r).await,
+        Step::Fill(prefab, item, n) => script_ent::fill(bot, prefab, *item, *n).await,
+        Step::Rpc(prefab, method, id) => script_ent::rpc(bot, prefab, method, *id).await,
         Step::Wait(ms) => bot.idle(*ms).await,
         Step::God => Ok(()),
     }

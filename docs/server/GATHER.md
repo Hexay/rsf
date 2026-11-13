@@ -131,9 +131,19 @@ pump jacks, static quarries of every `staticType`, a static pump jack) →
 `SYSTEM=quarry FRAMES=2400 tools/vectors-run.sh` → `MiningQuarry.ProcessResources` /
 `FuelCheck` vectors pass in `task vectors` (rsf-deploy); `tests::quarry_vanilla` (ignored, needs
 out/m2-26139947) redraws every deployed quarry's deposit from the map bit for bit
-(`scan` there lists candidate spots). Not ported: `SurveyCharge` (explosion, crater, ore
-drops), softcore `gather_rate` (in the tick, untested), the running phase of a quarry in a
-window save. No botfarm repro of a placed quarry yet.
+(`scan` there lists candidate spots).
+Survey charges (`quarry/survey.rs`, rsf-deploy `quarry::survey`): `SurveyCharge.Explode` = the
+blast, then (dry, cell not surveyed in the last 10 s of `realtimeSinceStartup` — ours: sim
+seconds —, terrain within 0.3 m under it, no `SurveyCrater` within 10 m) per solid entry with
+≥ 1000 left `Clamp(CeilToInt(25 / workNeeded), 0, 5)` one-item drops (aim cone 20°, 5–10 m/s,
+`Random.rotation` twice: 11 draws a piece) and a `survey_crater` at the ground hit (the oil crater
+is unreachable in vanilla); `SurveyCrater.ServerInit` kills it after 1800 s. Vanilla check:
+data/scenarios/survey.txt → `SYSTEM=survey FRAMES=1400 tools/vectors-run.sh` →
+`tests::survey_vanilla` (ignored, needs out/m2-26139947): 8/8 blasts draw as vanilla. A deployed
+quarry only places on a crater (`Socket_Specific` → `survey_crater/sockets/snapto`).
+Not ported: softcore `gather_rate` (in the tick, untested), the running phase of a quarry in a
+window save. Botfarm repro of a placed quarry: `data/repro/quarry.txt`, not yet placing
+(research/gatherfarm-handover.md).
 
 ## Spawn populations (`spawn/`, `populate/`)
 

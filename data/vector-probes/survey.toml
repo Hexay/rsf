@@ -1,0 +1,11 @@
+# Vector probes for survey charges (docs/net/PROBES.md § Vectors; docs/server/GATHER.md § Quarries):
+# SurveyCharge.Explode's position, the world seed/salt its cell's deposit is drawn from, the clock
+# (resurvey gate) and the RNG (the ore throws' draws). Run: SYSTEM=survey FRAMES=1400 tools/vectors-run.sh.
+
+[[probe]]
+fn = "SurveyCharge.Explode"
+state = ["prefabID", "transform.position", "IsDestroyed"]
+statics = ["World.Seed", "World.Salt", "World.Procedural"]
+clock = true
+rng = true
+cap = 40
