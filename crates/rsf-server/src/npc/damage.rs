@@ -13,7 +13,7 @@ use crate::combat::skeleton::{area, bone_area, is_headshot};
 use crate::combat::{damage, protection};
 use crate::entity::player::Player;
 use crate::entity::rpc::signal_broadcast;
-use crate::entity::{Networkable, Transform};
+use crate::entity::Networkable;
 use crate::truth::Prefabs;
 
 /// `halloween.scarecrow_body_dmg_modifier`.
@@ -139,15 +139,9 @@ fn scale_damage(world: &mut World, e: Entity, info: &mut HitInfo) {
     }
 }
 
-/// `eyes.BodyForward` of an NPC: its rotation's forward.
-fn body_forward(world: &World, e: Entity) -> rsf_physics::Vec3 {
-    let r = world.get::<Transform>(e).map_or(crate::math::Vec3::ZERO, |t| t.rotation);
-    rsf_physics::math::unity::euler(r.x, r.y, r.z).rotate(rsf_physics::v3(0.0, 0.0, 1.0))
-}
-
 /// `BasePlayer.OnAttacked`'s flinch signal and headshot effect (no `LifeStoryShotHit`).
 fn flinch(world: &mut World, e: Entity, info: &HitInfo) {
-    let rear = rsf_physics::vanilla::dot_managed(info.attack_normal(), body_forward(world, e)) > 0.4;
+    let rear = rsf_physics::vanilla::dot_managed(info.attack_normal(), crate::combat::player::body_forward(world, e)) > 0.4;
     let attacker = info.initiator.and_then(|a| world.get::<Player>(a)).map_or(0, |p| p.userid);
     let bone = world.resource::<crate::truth::StringPool>().name(info.hit_bone).to_owned();
     let s = if is_headshot(world, info) {
