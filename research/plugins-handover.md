@@ -11,9 +11,9 @@ test; `load/`). How it works: `docs/server/PLUGINS.md`. Oxide recon: `research/p
   (fix-plugins3) → 35 (fix-plugins4) → 37 (CUI + Harmony 2.4.2) → 39 (Assert.IsNotNull no-op).
   The 10 compile failures are vanilla API drift, as before.
 - ABI 5: `HookAbi` (one struct for every entity hook: other/third entity, hit, item, flag,
-  prefab, position), `HookItem`, `send_packet`, `send_snapshot`. The shared `out/plugins/26139947`
-  stays at ABI 2 until fix-plugins3/4/5 reach master and someone runs `task plugins:build`.
-  Tests skip on an ABI mismatch.
+  prefab, position), `HookItem`, `send_packet`, `send_snapshot`. fix-plugins4 is on master; the
+  shared `out/plugins/26139947` was rebuilt from rf-plugins5 (`task plugins:build`, ABI 5), so
+  master's ABI 4 binaries skip the plugin test until fix-plugins5 merges. Tests skip on an ABI mismatch.
 - One-plugin diagnosis: `RSF_PLUGIN_LOAD_KEEP=1 target/debug/plugin-load --one <file.cs> --host <dir>`.
   To read the Oxide-patched game code (where a hook sits), decompile
   `out/modscan/ref/oxide-patched/Assembly-CSharp.dll` with ICSharpCode.Decompiler (a 10-line
@@ -23,7 +23,8 @@ test; `load/`). How it works: `docs/server/PLUGINS.md`. Oxide recon: `research/p
 
 - CUI: the stand-in `Net.sv` is `RsfHost/NetServer.cs`, so vanilla's NetWrite/ClientRPC code
   writes the packets and the server sends the bytes as they are. The server spawns the
-  CommunityEntity at boot when plugins are on (`plugins/net.rs`). `SendEntitySnapshot` is real.
+  CommunityEntity at boot when plugins are on (`plugins/net.rs`), with a `NetIds::aside` id, so
+  turning plugins on does not shift other entities' ids. `SendEntitySnapshot` is real.
   InfoPanel, ZLevelsRemastered and Skins now load ok.
 - Hooks: OnDispenserGather, OnDispenserBonus (item in/out), OnCollectiblePickup with the real
   `eat`, CanBuild, OnEntityBuilt.

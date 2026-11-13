@@ -87,7 +87,8 @@ Network and CUI (`RsfHost/NetServer.cs`, `plugins/net.rs`):
   each packet, and `ProcessWrite` hands the bytes plus the recipients' SteamIDs to the server
   (`Effects.packets`), which sends them unchanged. `BaseNetwork.Multithreading` is off.
 - At boot the server spawns the `CommunityEntity` (`community.prefab`) if the save did not restore
-  one (only with plugins on), and passes its net id as `rsf.community`, so
+  one (only with plugins on; its id is taken with `NetIds::aside`, so other ids do not shift), and
+  passes its net id as `rsf.community`, so
   `CommunityEntity.ServerInstance` is its proxy. CuiHelper's AddUI/DestroyUI/DestroyUIs are
   vanilla's ClientRPCs from it. `BasePlayer.SendEntitySnapshot` (Oxide sends the community
   entity on connect) goes to the server's `send_snapshot`. The StringPool lookup ignores case,
