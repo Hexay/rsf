@@ -100,6 +100,9 @@ fn def_of(world: &World, info: &crate::truth::PrefabInfo) -> Option<Def> {
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(info) = crate::vehicle::prefab(world, e).filter(|i| i.is("MLRS")).cloned() else { return };
+    if !world.contains_resource::<crate::combat::data::CombatData>() {
+        return; // a restored one: init_restored
+    }
     let Some(def) = def_of(world, &info) else {
         tracing::warn!("MLRS {}: no truth MLRSNodes / rocket projectile (stage components.json)", info.path);
         return;
@@ -130,6 +133,18 @@ pub fn server_init(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(m);
 }
 
+/// `server_init` for the save's MLRSs: `Sim::new` restores them before the combat data (their
+/// rocket's projectile) is installed.
+pub fn init_restored(world: &mut World) {
+    let todo: Vec<Entity> = world
+        .query_filtered::<Entity, (With<crate::entity::saved::Restored>, Without<Mlrs>)>()
+        .iter(world)
+        .collect();
+    for e in todo {
+        server_init(world, e);
+    }
+}
+
 /// port: MLRS.PlayerServerInput — FORWARD/BACKWARD → ±1 up/down, LEFT/RIGHT → ∓1/±1 left/right.
 #[crate::probe::hit]
 pub fn player_server_input(world: &mut World, player: Entity, seat: Entity) {
@@ -144,7 +159,7 @@ pub fn player_server_input(world: &mut World, player: Entity, seat: Entity) {
 /// The MLRSs' `VehicleFixedUpdate` on vanilla's 1/16 s grid, in net id order, descending.
 pub fn fixed_update(world: &mut World) {
     let time = crate::determinism::start::time(world);
-    if (f64::from(time) * 16.0).fract() != 0.0 {
+    if (f64::from(time) * 16.0).fract() != 0.0 || crate::determinism::start::off_fixed_grid(world) {
         return;
     }
     let mut due: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable, &Mlrs), (), _>(world, |q, w| q.iter(w).map(|(e, n, _)| (n.id.0, e)).collect());

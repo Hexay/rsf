@@ -437,7 +437,10 @@ from the start table): an overlap sphere (1.25, mask 1218511105) at `BalloonNode
 then `CheckGlobal` (also on every flag change): global broadcast while `On`, `Reserved1`,
 `Reserved2` or airborne (`regroup::enable_global_broadcast`). A loaded balloon starts grounded in
 its cell until its first test (at load, the colliders it rests on aren't in yet; a global start
-would send far viewers an `EntityDestroy` vanilla never sent). Not world-checked. Not ported:
+would send far viewers an `EntityDestroy` vanilla never sent). Gotcha: a window replay off
+lockstep (`determinism::start::off_fixed_grid`) skips all of it: its frames hit the 1/16 s grid
+only by chance, so `FixedUpdate`'s fuel-off never ends an `On`'s global broadcast and a later kill
+sends far viewers a destroy (siege-wire-s2). Not world-checked. Not ported:
 equipment (`HotAirBalloonEquipment`/armor, `RPC_ReqEquipItem`), `PostServerLoad`.
 Gaps: Bike bunnyhop, `ToggleAutoHover`. Waterlogging uses truth components.json's
 `Waterlogged` point (tools/truth `VehicleDump`), else the vehicle's origin. Installed in the shared
@@ -491,7 +494,8 @@ entities.json (`truth::mlrs_fields`) and components.json `MLRSNodes` (`hRotator`
 `firingPoint`: locals as `<field>.local`).
 - **Ported:**
   - `PlayerServerInput` (±1 up/down and left/right).
-  - `VehicleFixedUpdate` on the 1/16 s grid, newest first. While broken it only syncs the
+  - `VehicleFixedUpdate` on the 1/16 s grid, newest first; not in a window replay off lockstep
+    (`off_fixed_grid`: chance grid hits sent realign updates vanilla never sent). While broken it only syncs the
     `Reserved8` module flag, until 20 min pass and `SetRepaired`. Otherwise:
     - the storage state;
     - the target walked by the input, 75 m/s, while usable and mounted;
@@ -506,7 +510,8 @@ entities.json (`truth::mlrs_fields`) and components.json `MLRSNodes` (`hRotator`
   - `EndFiring`: the aiming module loses 1 condition and, broken with max ≤ 5, is removed at the
     heartbeat; then `Broken`.
   - `AdminFixUp`.
-  - `Save`/`Load` (`mlrs/save.rs`). `lastSent*` is taken when ours marks the entity dirty.
+  - `Save`/`Load` (`mlrs/save.rs`). A save's MLRSs init after the combat data (rocket
+    projectile) is installed: `mlrs::init_restored` from `runtime::install_world_data`. `lastSent*` is taken when ours marks the entity dirty.
     Gotcha: every load restores the launcher settled on its target (as in a window's live save).
     A boot's `Load` re-aims at `TrueHitPos` instead; doing that in a replay makes the first step
     realign and send an update vanilla never sent.

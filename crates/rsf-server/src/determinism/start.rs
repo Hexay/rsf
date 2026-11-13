@@ -60,6 +60,13 @@ pub struct StartFrame {
     pub dt: f64,
 }
 
+/// A window replay off lockstep (a running server's save, free clock): its frames land on the
+/// 1/16 s `FixedUpdate` grid only by chance, so a system whose sends hang on that grid (MLRS
+/// realign, a balloon's fuel-off flags) would send at arbitrary moments vanilla never did.
+pub fn off_fixed_grid(world: &World) -> bool {
+    !world.contains_resource::<StartFrame>() && world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save)
+}
+
 /// Lockstep's invoke clock: vanilla's `Time.time`, 0 at the start frame.
 pub fn time(world: &World) -> f32 {
     let Some(s) = world.get_resource::<StartFrame>() else { return world.resource::<SimTime>().seconds() };

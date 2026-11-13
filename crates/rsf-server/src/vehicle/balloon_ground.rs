@@ -27,7 +27,8 @@ fn is_balloon(world: &World, e: Entity) -> bool {
 /// after it.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if !is_balloon(world, e) {
+    // the fuel-off that ends `On`'s global broadcast is FixedUpdate's
+    if !is_balloon(world, e) || crate::determinism::start::off_fixed_grid(world) {
         return;
     }
     if world.get::<crate::entity::saved::Restored>(e).is_some() {
