@@ -40,14 +40,14 @@ pub(super) fn server_use(h: &mut Live, damage_scale: f32) {
     h.w.entity_mut(gun).insert(AttackCooldown { next_attack_time: now + fields.repeat_delay });
     let eyes = h.eyes();
     let (from, fwd) = (v3(eyes[0], eyes[1], eyes[2]), h.b.eyes.forward());
-    if tracing::enabled!(target: "rsf_server::npc", tracing::Level::DEBUG) {
-        tracing::debug!(target: "rsf_server::npc", "npc shot f{} {} eyes {from:?} fwd {fwd:?} at {:?} rot {:?}", h.w.resource::<crate::sim::SimTime>().frame, h.uid, h.me(), h.b.eyes.rotation);
-    }
     let fx = ammo.attack_effect_override.clone().or(fields.attack_fx.clone());
     signal_broadcast_with_fallback(h.w, gun, SIGNAL_ATTACK, 0, fx.as_deref(), fields.max_attack_effect_distance);
     let ai = h.w.get::<Networkable>(gun).and_then(|n| h.w.resource::<Prefabs>().get(n.prefab_id)?.fields.npc.ai_attack);
     let human = h.w.get::<Networkable>(h.e).and_then(|n| h.w.resource::<Prefabs>().get(n.prefab_id)?.fields.npc.human);
-    let cone = ammo.projectile_spread + fields.aim_cone + ai.map_or(0.0, |a| a.ai_aim_cone) * human.map_or(2.0, |h| h.aim_cone_scale);
+    let cone = ammo.projectile_spread + fields.get_aim_cone(false, mag.capacity) + ai.map_or(0.0, |a| a.ai_aim_cone) * human.map_or(2.0, |h| h.aim_cone_scale);
+    if tracing::enabled!(target: "rsf_server::npc", tracing::Level::DEBUG) {
+        tracing::debug!(target: "rsf_server::npc", "npc shot f{} {} eyes {from:?} fwd {fwd:?} cone {cone} at {:?} rot {:?}", h.w.resource::<crate::sim::SimTime>().frame, h.uid, h.me(), h.b.eyes.rotation);
+    }
     let scale = damage_scale * fields.damage_scale * ai.map_or(1.0, |a| a.npc_damage_scale);
     for _ in 0..ammo.num_projectiles.max(1) {
         let dir = crate::weapons::launcher::aim_cone_direction(h.w, cone, v3(fwd[0], fwd[1], fwd[2]));

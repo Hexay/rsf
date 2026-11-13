@@ -38,6 +38,7 @@ pub mod modular_car;
 pub mod parent_triggers;
 pub mod prefabs;
 pub mod projectile;
+pub mod recoil;
 pub mod projectile_mods;
 pub mod protection;
 pub mod radiation;

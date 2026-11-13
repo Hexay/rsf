@@ -50,6 +50,8 @@ pub struct WeaponFields {
     /// `!isSemiAuto`.
     pub automatic: bool,
     pub internal_burst_aim_cone_scale: f32,
+    /// `recoil`'s aimcone curve term (`recoil::aimcone_curve`); the cone is `get_aim_cone`.
+    pub aimcone_curve: f32,
     /// The turret's: `usableByTurret`, `turretDamageScale`, `largeTurretWeapon`,
     /// `turretReloadDurationOverride` (-1: half the reload).
     pub usable_by_turret: bool,
@@ -203,6 +205,7 @@ pub fn weapon(v: &Value, chain: &[String]) -> Option<WeaponFields> {
         magazine: magazine(v.get("primaryMagazine").unwrap_or(&Value::Null)),
         automatic: b(v, "automatic", false),
         internal_burst_aim_cone_scale: f(v, "internalBurstAimConeScale", 0.8),
+        aimcone_curve: super::recoil::aimcone_curve(v),
         usable_by_turret: b(v, "usableByTurret", true),
         turret_damage_scale: f(v, "turretDamageScale", 0.35),
         large_turret_weapon: b(v, "largeTurretWeapon", false),
