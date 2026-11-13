@@ -36,11 +36,17 @@ research/ai/human-nav-weapons.md (file:line refs into out/decomp).
 
 Before fix-npc4: 66 paired (state 44, pos<1m 18, health 61, target 34). Now 383 paired (the
 4 vanilla-only rows are a ScarecrowNPC spawned late, dump 7+): state 290, container 290,
-position < 1 m 171, health 383, has-target 309. Open divergences at dump 1 (f120):
-ScientistNPC#1 Combat on `pl` (vanilla Idle and never targets pl although pl spawns 5 m in
-front of it at (-47,-36) while s2 8 m off does: suspect a LOS collider we lack or a senses
-filter; probe `AIBrainSenses` for s1 in a capture),
-ScarecrowNPC#3 Chase vs vanilla Attack, several TunnelDwellers Roam/Combat vs Idle. Census:
+position < 1 m 171, health 383, has-target 309. fix-npc5 (senses LOS = the owner's
+`CanSeeTarget`; dump target 0 for destroyed entities, as the tap's Unity-null): state 285,
+pos 173, target 331 — tunnel dwellers closer, scarecrows' dump 3 worse.
+Open divergences at dump 1 (f120):
+ScientistNPC#1 Combat on `pl` vanilla Idle. Not sight: in capture npc8 (vanilla, probes)
+`AiCaresAbout(s1 → pl)` returns true and s1 reacts, while npcw1's s1 only reaches state 18 by
+f600. Census shows no unmatched draws f90–400, so check think order next: the det run's
+`AIThinkManager` 2 ms budget (`realtimeSinceStartup`, `lastIndex` carried across frames) may
+spread thinks over frames — ours thinks every queued brain each spliced frame.
+Dead targets: vanilla's slot-0 target is gone by f600, ours by f1500 (pl's removal or senses
+`Forget` timing). ScarecrowNPC#3 Chase vs vanilla Attack, several TunnelDwellers Roam/Combat vs Idle. Census:
 vanilla's TickMovement first runs at f64 for scarecrows and scientists then jitters; ours' phase
 differs. Junkpile FollowPath: npcs.json `paths` is empty for every zone, so it stays Error on
 both sides (vanilla state 20) — not a divergence.

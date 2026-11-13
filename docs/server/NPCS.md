@@ -49,7 +49,7 @@ memory (`on_hurt`); `BaseCombatEntity.Hurt` keeps `lastAttacker`, `lastDealtDama
 | `ZoneHost`, `PathHost`, `Draws`: npcs.json zones (`GetForPoint`, 5 s zone cache), move/cover/roam/flee pickers, `AIMovePointPath`s | `zones.rs`, `points.rs`, `data.rs` |
 | `ThrowHost` (`TryUseThrownWeapon`, `ServerThrow`, scarecrow beancan delay), `ReloadHost` | `throw.rs`, `arms.rs` |
 | Event spawn overrides (pub): `set_virtual_info_zone` / `clear_virtual_info_zone` (`VirtualInfoZone`: points local to a parent entity, posed from its current `Transform` on each lookup; no paths), `set_spawn_override` (`MovementTickStartDelay`; `road_spawned` is inert, RustNative ignores agent type and area mask). Set before the brain attaches | `overrides.rs` |
-| `SenseHost` (grids by distance, cell then net id; LOS mask `0x48A12001`) | `sense.rs` |
+| `SenseHost` (grids by distance, cell then net id; `CanSeeTarget` per owner type) | `sense.rs` |
 | `AgentHost` (rsf-ai `Agent` on rsf-nav), movement tick, body placement | `agent.rs` |
 | `Arms`, `BaseProjectile.ServerUse` (aim cone, `TraceAll`, `process_hit`, projectile effect) | `arms.rs`, `shoot.rs` |
 | Event entities' calls (Bradley `InitScientist`, recall, `MountAPC` hand-back, `LoadAIDesignAtIndex`) | `events_api.rs` |
