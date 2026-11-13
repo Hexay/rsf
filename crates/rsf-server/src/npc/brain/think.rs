@@ -8,11 +8,13 @@ use super::{Kind, NpcAi, NpcBrain, with_host};
 pub const SERVER_THINK: &str = "NPCPlayer.ServerThink_Internal";
 
 /// port: NPCPlayer.IsLoadBalanced (HumanNPC and BasePet override it to true)
+#[crate::probe::hit]
 pub fn load_balanced(world: &World, prefab: u32) -> bool {
     world.resource::<crate::truth::Prefabs>().get(prefab).is_some_and(|i| i.is("HumanNPC") || i.is("BasePet"))
 }
 
 /// port: NPCPlayer.ServerThink_Internal (`ScarecrowNPC.ServerThink`: think if due)
+#[crate::probe::hit]
 pub fn server_think(world: &mut World, e: Entity) {
     if world.get::<crate::combat::hurt::Combat>(e).is_some_and(|c| c.dead) {
         return;
