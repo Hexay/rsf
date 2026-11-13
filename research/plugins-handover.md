@@ -44,6 +44,16 @@ MonumentAddons also hits a C# 13 `string.Join` params-span ambiguity vanilla's M
 
 ## Not done / next
 
+- **Priority: compile loop on a failing `// Requires:` dependency.** AbsolutGifts + ImageLibrary
+  (which can't compile on 26139947): Oxide recompiles ImageLibrary endlessly (about 1236 rounds in
+  300 s) and plugin-load never reports, so a server running both most likely hangs in plugin boot.
+  UiPlus with the same dependency fails fast with "requires missing dependencies". Suspect: our
+  in-process `CompilerService`/`RoslynCompiler` leaves the failed requirement in
+  `LoadingPlugins`, or a new compilation keeps re-adding it. Fix: a compile failure is final for
+  its source until the file changes; its dependents fail as missing; add a host test with a
+  dependency that fails to compile. Repro: `RSF_PLUGIN_DEPS=out/modscan/src/oxide-top500
+  RSF_PLUGIN_LOAD_KEEP=1 target/debug/plugin-load --one
+  out/modscan/src/oxide-top200/AbsolutGifts.cs --host out/plugins15/host`.
 - CanAcceptItem: `ItemContainer::can_accept_item` runs inside borrowed inventories (moves.rs,
   swap.rs, deposit.rs…); firing it needs those callers to lift the check out of the borrow.
 - OnItemUse at container UseItem sites (turret ammo, quarry/coop, vehicle fuel, craft).
