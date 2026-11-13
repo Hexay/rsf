@@ -87,7 +87,7 @@ fn collectible_pickup(world: &mut World, player: Entity, e: Entity, eat: bool) {
     else {
         return;
     };
-    if crate::plugins::hooks::collectible_pickup(world, e, player) {
+    if crate::plugins::hooks::collectible_pickup(world, e, player, eat) {
         return;
     }
     for (name, amount, _tutorial) in &c.items {

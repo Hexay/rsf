@@ -12,6 +12,8 @@ namespace Rsf.Standin
         public static Action<int, string> Log = (_, _) => { };
         /// A console command run on one client (BasePlayer.SendConsoleCommand).
         public static Action<ulong, string> ClientCommand = (_, _) => { };
+        /// (user id, net id): the server's snapshot of that entity to the player.
+        public static Action<ulong, ulong> SendSnapshot = (_, _) => { };
         public static string SaveFileName = "proceduralmap.0.0.289.sav";
         public static string BuildNumber = "0";
     }
