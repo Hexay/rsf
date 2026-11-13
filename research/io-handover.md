@@ -62,7 +62,8 @@ git history of this file.
 `tools/fixgate.sh` green at b5cbc336 (out/gate/rf-io6-20261113-142257): porttags, tests,
 clippy, regress 165/165 (ALL selected: the replay binary links rsf-io's `climate.rs`). That
 gate ran on the installed truth (no weather.json: overrides-only weather), but with `env.time`
-now live.
+now live. Same binary with `RSF_REGRESS_TRUTH=out/truth-stage/io9/truth` (weather.json
+installed): 165/165 pass, no entry moved (out/gate/rf-io6-weather-truth-regress.txt).
 
 ## Install at merge
 
