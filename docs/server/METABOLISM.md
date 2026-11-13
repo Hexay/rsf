@@ -56,13 +56,20 @@ PlayerInventory.cs (GetDropVelocity).
   respawn's full snapshot), at the 8 Hz update; `BasePlayer.Hurt` also sends.
 - Eating applies `ItemModConsumable.effects` scaled by the consumed share × condition, skipped
   above `onlyIfHealthLessThan` (health + pending fraction); negative Health is a Generic self-hit.
-- Item actions (`item_act`): `Food.Consume` (pies; attack clock, no `CanDoAction`, no
-  modifiers yet), `BasePlayer.SV_Drink` (a fresh water item takes a uid; ocean at rest only),
+- Eating adds `ItemModConsumable.modifiers` (teas, pies) to `PlayerModifiers` (`modifiers/`:
+  per type/source limits incl. the player prefab's `Limits`, 1 s `server.modifiertickrate` expiry
+  with the digestion time rate, RPC `UpdateModifiers` when dirty, owner/disk `Save`, sleeper
+  `Load`, cleared on respawn unless `player.keepteaondeath`). Only the gather yields read them
+  so far (GATHER.md); max health, move speed, clotting, radiation, comfort, temperature, darts and
+  interactions are TODO.
+- Item actions (`item_act`): `Food.Consume` (pies; attack clock, no `CanDoAction`), `BasePlayer.SV_Drink` (a fresh water item takes a uid; ocean at rest only),
   `LiquidContainer.SVDrink` (a barrel's or catcher's water, used up in its inventory),
   `BaseLiquidVessel.ThrowContents` / `SendFilling` / `FillCheck` / lidless spill (`liquid/`;
   the `WaterBall`'s flight is swept at spawn; its `DoSplash` reaches players — wetness
   `max(amount / 100, 5)`, so soaked: cold below 1 °C follows — and fireballs only
-  (`liquid/splash.rs`); faced `LiquidContainer`s not found),
+  (`liquid/splash.rs`); faced `LiquidContainer`s not found), `LiquidWeapon` water guns
+  (`liquid/weapon.rs`: Start/StopFiring, PumpWater, `FireTick` repeat, `CurrentRange`, the
+  fun-water splash and `Fun_Water` radius damage; pressure saved as the magazine's contents),
   `BaseMelee.CLEntityThrow`'s guard half (the boomerang throw is not ported). `Cow.MilkCow` is
   not ported: in the windows only the AI's reaction (`OnGrabbedBy`) is observable.
 - `CalculateRecoveryChance` now reads the real calories/hydration (and the overfed chance).
@@ -104,7 +111,7 @@ PlayerInventory.cs (GetDropVelocity).
   triggers (cargo ship/harbor containers by `dressingVariant`, oil rig, satellite remains,
   `PuzzleReset` two-tier zones), `IgnoreAboveGroundPlayers` (treated as above ground), the
   `Radiation` modifier.
-- Not modelled: rain/snow, waves and water volumes, modifiers,
+- Not modelled: rain/snow, waves and water volumes, modifiers' metabolism effects,
   god mode, safe zones, game modes, workbench flags (`craft::workbench` sets those), clothing
   move-speed reduction in `GetMaxSpeed`.
 

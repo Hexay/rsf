@@ -54,7 +54,14 @@ pub fn install(world: &mut World) {
     }
 }
 
-pub fn install_plants(world: &mut World, plants: Plants) {
+pub fn install_plants(world: &mut World, mut plants: Plants) {
+    if let Some(prefabs) = world.get_resource::<crate::truth::Prefabs>() {
+        for &id in plants.by_prefab.keys() {
+            let Some(r) = prefabs.get(id).and_then(|p| p.components.random_items.as_ref()) else { continue };
+            let chances = r.chances.iter().map(|c| (c.item.clone(), c.amount, c.chance)).collect();
+            plants.dispensers.insert(id, rsf_farm::props::Dispenser { chances, only_award_one: r.only_award_one });
+        }
+    }
     let mut fm = Farm { plants: Arc::new(plants), ..Default::default() };
     if let Some(defs) = world.get_resource::<crate::truth::ItemDefinitions>() {
         fm.condition_items = defs.iter().filter(|d| d.max_condition.is_some()).map(|d| d.shortname.clone()).collect();
@@ -180,6 +187,24 @@ pub fn receive_instance_data(world: &mut World, e: Entity, data: i32) {
         g.genes.decode_previous(data);
         fm.effects.push(rsf_farm::model::Effect::Dirty(id));
     });
+}
+
+/// port: GrowableEntity.OnDeployed's genes — the planter's `Farming_BetterGenes` modifier, when
+/// set and the seed had no instance data, rolls `GenerateFavourableGenes(this, value)`
+/// (SendNetworkUpdate).
+#[crate::probe::hit]
+pub fn on_deployed_genes(world: &mut World, e: Entity, player: Entity, had_instance_data: bool) {
+    let kind = crate::truth::modifier_defs::Type::FARMING_BETTER_GENES;
+    let value = world.get::<crate::modifiers::PlayerModifiers>(player).map_or(0.0, |m| m.get_value(kind, 0.0));
+    let Some(id) = net_id(world, e).filter(|_| value != 0.0 && !had_instance_data) else { return };
+    with_farm(world, |fm, _| {
+        let Some(w) = fm.growables.contains_key(&id).then(|| fm.props(id).genes).flatten() else { return };
+        let mut genes = fm.g(id).genes;
+        genes.generate_favourable(&w, value, &mut fm.rng);
+        fm.gm(id).genes = genes;
+        fm.effects.push(rsf_farm::model::Effect::Dirty(id));
+    });
+    crate::deployable::ctx::update(world, e);
 }
 
 fn planttick(world: &World) -> f32 {

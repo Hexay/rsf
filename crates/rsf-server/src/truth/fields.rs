@@ -151,10 +151,10 @@ pub struct Fields {
     pub weapon: super::weapon::WeaponPrefab,
     /// Doors, locks, bags, ovens, pickup (`truth::base_fields`).
     pub base: super::base_fields::BaseFields,
-    /// `MedicalTool` fields (`truth::medical`).
     pub medical: Option<super::medical::MedicalFields>,
     pub fireball: Option<super::fireball::FireBallFields>,
     pub flamethrower: Option<super::flamethrower::FlameThrowerFields>,
+    pub chainsaw: Option<super::chainsaw::ChainsawFields>,
     pub item_pickup: Option<super::item_pickup::ItemPickupFields>,
     /// Vehicles and mountables (`truth::vehicle`); the attack heli and its pod (`truth::attack_heli`).
     pub vehicle: Option<super::vehicle::VehicleFields>,
@@ -289,6 +289,7 @@ impl Fields {
             medical: super::medical::parse(v, chain),
             fireball: super::fireball::parse(v, chain),
             flamethrower: super::flamethrower::parse(v, chain),
+            chainsaw: super::chainsaw::parse(v, chain),
             item_pickup: super::item_pickup::parse(v, chain),
             vehicle: super::vehicle::parse(v, chain),
             attack: super::attack_heli::parse(v, chain),

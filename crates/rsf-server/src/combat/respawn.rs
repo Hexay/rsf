@@ -62,6 +62,7 @@ pub fn on_respawn_at(world: &mut World, e: Entity) {
         super::pins::forget_wound(world, userid);
     }
     metabolism::reset(world, e);
+    crate::modifiers::on_respawn(world, e);
     if let Some([calories, hydration]) = userid.and_then(|u| super::pins::take_start_metabolism(world, u)) {
         let mut m = crate::metabolism::get_mut(world, e);
         m.calories.value = calories;

@@ -40,7 +40,13 @@ pub fn spawn_for_restored(world: &mut World) {
             if is(world, prefab, "BaseModularVehicle") {
                 post_load.push((root, prefab));
             }
-            if is(world, prefab, "HackableLockedCrate") {
+            if is(world, prefab, "MiningQuarry") {
+                // port: MiningQuarry.ServerInit's SpawnChildEntities, then its Load.
+                boot_only(world, &|w| {
+                    spawn_filtered(w, root, |d| !d.skip && !d.saved);
+                    crate::deployable::quarry::children_spawned(w, root);
+                });
+            } else if is(world, prefab, "HackableLockedCrate") {
                 post_load.push((root, prefab));
             } else if has_kept(world, prefab) {
                 spawn_filtered(world, root, kept);
