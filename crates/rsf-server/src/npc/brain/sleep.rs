@@ -34,6 +34,7 @@ pub struct ZoneSleep(Vec<Wake>);
 
 impl ZoneSleep {
     /// port: WakeAIZ.Init — `SetZonesSleeping(true)` (the zone's `ShouldSleepAI` is set).
+    #[crate::probe::hit]
     pub fn new(zones: &[Zone]) -> Self {
         let wake = |(i, z): (usize, &Zone)| Wake {
             zone: i,
