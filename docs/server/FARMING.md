@@ -23,7 +23,7 @@ Data: `out/truth/<build>/plants.json` (`tools/truth` `PlantDump.cs`); planters'
 | `CalculateQualities` (+ `_Water`), light/water/ground/temperature/overall quality, water consumption, `SetMaxGrowingConditions` (god plants) | `quality` |
 | `TimeCachedValue` exposures, `GetPlanter`, `PlanterBox.GetSunExposure` / `GetArtificialLightExposure` / `GetPlantTemperature` | `exposure`, `cache` |
 | Genes: `GenerateRandom`, `GenerateFavourableGenes`, encoding, `CrossBreed` / `GetDominantGeneWeighting` | `genes`, `growth::cross_breed` |
-| `PickFruit`, `GiveFruit`, `TakeClones`, `RemoveDying`, `ForceRemove`, `CanPick` / `CanClone` | `harvest` |
+| `PickFruit`, `GiveFruit`, `RandomItemDispenser.DistributeItems` (worm/grub, chances from truth components.json via `Plants::add_dispensers`), `TakeClones`, `RemoveDying`, `ForceRemove`, `CanPick` / `CanClone` | `harvest` |
 | PlanterBox: `ConsumeWater`, `RefreshGrowables`, the update queue (`RunJob`), `FertilizeGrowables`, `CalculateRainFactor`, splashes, `KillAllPlants` | `planter` |
 | `ServerInit`, `OnParentChanging`, `PostServerLoad`, `Load` / `Save` | `lifecycle` |
 
@@ -37,11 +37,17 @@ state, else the farm's own stream).
 Server-side inputs and entry points:
 
 - Seeds: `Planner.DoBuild` spawns, then `SetParent`s onto a planter (`farming::parent`; a
-  `base::slots::Child`, parent-local pose on the wire), then `ReceiveInstanceData` (genes).
+  `base::slots::Child`, parent-local pose on the wire), then `ReceiveInstanceData` (genes), then
+  `OnDeployed`'s `Farming_BetterGenes` (a tea: `GenerateFavourableGenes` on the farm's stream when
+  the seed had no instance data; `farming::on_deployed_genes`, not vector-checked).
 - Sun: `metabolism::sun` ports `TOD_Sky.UpdateCelestials` (zenith/azimuth → `IsNight`, the sun's
   world position for `SunRaycast`) from truth `tod.json` (`TodDump.cs`: World lat/long/UTC, the
   dome pose, an oracle table; 572/576 samples bit-exact, see the module doc).
-- Artificial light: a ceiling light with `On` within `server.ceilinglightgrowablerange`;
+- Splashes: thrown water and water guns reach planters (`liquid/splash.rs`: salt water empties,
+  radioactive kills every plant; LOS from the planter + up); not world-checked. Sprinklers wait on
+  the fluid IO network.
+- Artificial light: a ceiling light with `On` within `server.ceilinglightgrowablerange`, measured
+  to the closest point of the light's world bounds (`SqrDistance`), no LOS;
   temperature: `GrowableHeatSource`s (plants.json `heatSources`) with `On`
   (`farming::artificial`; power itself is the IO layer's).
 - Rain: `Climate.GetRain` from the `weather.rain` override only (weather presets not modelled).
@@ -83,7 +89,6 @@ Oracle gotchas:
 
 ## Deferred
 
-- `OnDeployed`'s `Farming_BetterGenes`: player modifiers (teas) are not modelled (taken as 0).
 - Weather presets (`Climate.WeatherState` without an override), deep-sea static planters,
   `IOEntity.IsPowered` for heat sources (the `On` flag stands in).
 - `SetParent` of other `setSocketParent` deployables onto building blocks (`building::build`).

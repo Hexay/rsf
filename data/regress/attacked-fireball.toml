@@ -23,11 +23,11 @@ console = false
 "window.sav" = "770ab8bea93b7d42715d6e44fef7f551f32d28c1090c5530de45f828aba0f610"
 
 [expect]
-max_differ = 102
+max_differ = 97
 max_unmapped = 15
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 143
+max_state_diffs = 142
 absent = [
     "ConsoleCommand extra destroy hull.triangle @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand extra destroy minigun.entity @ -: -",
@@ -86,6 +86,11 @@ absent = [
     "ConsoleCommand missing rpc signalfromserverex @ -: eat → #: no corpse there",
     "rpc moveitem missing rpc signalfromserverex @ -: player hurt: #.# type # health # [player #]",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
+    "rpc dodrink missing update @ watergun.entity: -",
+    "rpc moveitem missing rpc signalfromserver @ -: -",
+    "rpc pumpwater missing rpc signalfromserver @ watergun.entity: -",
+    "rpc server_requesttrees missing rpc signalfromserver @ tree_manager: -",
+    "rpc stopfiring missing update @ watergun.entity: -",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -122,7 +127,6 @@ causes = [
     "rpc createfrankenstein missing rpc rpc_triggeralarm @ frankensteintable.deployed: -",
     "rpc dodemolish missing rpc updateditemcontainer @ smallengine.deployed: DoDemolish rejected: CanDemolish",
     "rpc dodrink extra destroy mobileinventory.entity @ smallwaterbottle.entity: player hurt: #.# type # health #.# [player #]",
-    "rpc dodrink missing update @ watergun.entity: -",
     "rpc doimmediatedemolish missing console gametip.showtoast_translated @ researchtable_deployed: RPC # rejected: MaxDistance(#)",
     "rpc dothrow extra destroy homing_missile_launcher.entity @ cassetterecorder.weapon: RPC # rejected: MaxDistance(#)",
     "rpc doupgradetograde extra destroy homing_missile_launcher.entity @ hull.triangle: DoUpgradeToGrade rejected: CanChangeToGrade",
@@ -135,8 +139,6 @@ causes = [
     "rpc milkcow missing update @ calfmale: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem missing destroy mortarpattern @ -: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
-    "rpc moveitem missing rpc signalfromserver @ -: -",
-    "rpc pumpwater missing rpc signalfromserver @ watergun.entity: -",
     "rpc reload missing destroy mortarpattern @ homing_missile_launcher.entity: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc requestanimalstats missing rpc onreceivedanimalstats @ calfmale: Rust.Ai.Gen#.LivestockAnimal.RequestAnimalStats: IsVisible(#.#)",
     "rpc requestnamechange missing destroy waterbucket.entity @ simplechicken.entity: -",
@@ -150,12 +152,10 @@ causes = [
     "rpc rpc_requestgift missing rpc rpcfire @ advendcalendar.deployed: -",
     "rpc server_addsavednumber missing rpc rpc_triggeralarm @ mobilephone.weapon: -",
     "rpc server_getleaderboard extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc server_requesttrees missing rpc signalfromserver @ tree_manager: -",
     "rpc server_setspinbutton missing update @ minigun.entity: -",
     "rpc servertoggleplay extra update @ boomboxportable.weapon: player hurt: #.# type # health #.# [player #]",
     "rpc startreload missing destroy boomboxportable.weapon @ minigun.entity: -",
     "rpc startreload missing effect lock.code.unlock @ homing_missile_launcher.entity: -",
-    "rpc stopfiring missing update @ watergun.entity: -",
     "rpc sv_requestfile extra destroy stag @ researchtable_deployed: eat → #: no corpse there",
     "rpc sv_requestfile missing destroy waterbucket.entity @ simplechicken.entity: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: RPC # rejected: MaxDistance(#)",

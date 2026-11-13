@@ -18,7 +18,7 @@ namespace Rsf.Tap
         {
             "CargoPlane", "SupplyDrop", "SupplySignal", "PatrolHelicopter", "LockedByEntCrate", "HelicopterDebris", "FireBall",
             "BasePlayer", "TimedExplosive", "FlameExplosive", "BoxStorage", "CargoShip", "CH47HelicopterAIController",
-            "HackableLockedCrate",
+            "HackableLockedCrate", "BradleyAPC", "ServerGib",
         };
 
         private static uint Bits(float f) => BitConverter.ToUInt32(BitConverter.GetBytes(f), 0);
@@ -81,6 +81,9 @@ namespace Rsf.Tap
                         break;
                     case CargoShip s:
                         extra = ScenarioCargo.Extra(s);
+                        break;
+                    case BradleyAPC apc:
+                        extra = ScenarioBradley.Extra(apc);
                         break;
                 }
                 Debug.Log($"[rsf-tap] ev {e.net.ID.Value} {e.GetType().Name} {Hex(e.transform.position)} 0x{Bits(r.x):x8} 0x{Bits(r.y):x8} 0x{Bits(r.z):x8} 0x{Bits(r.w):x8} {(int)e.flags} {extra}");

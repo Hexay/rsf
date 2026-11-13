@@ -23,11 +23,11 @@ console = false
 "window.sav" = "f05345c1fcb281df48477792e575daccd38da0f616077f9eee736aed9388f879"
 
 [expect]
-max_differ = 149
+max_differ = 148
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 4
-max_state_diffs = 280
+max_state_diffs = 279
 absent = [
     "ConsoleCommand extra destroy player_corpse @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
@@ -176,6 +176,7 @@ absent = [
     "rpc playerattack missing rpc signalfromserverex @ player: player hurt: # type # health #.# [player #]",
     "rpc sv_requestfile missing rpc signalfromserverex @ pipetool.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc stopfiring missing update @ waterpistol.entity: -",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: player hurt: #.# type # health #.# [player #]",
@@ -274,7 +275,6 @@ causes = [
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
     "rpc startdurationplace missing effect fire @ building_planner.entity: -",
     "rpc startreload extra destroy @ homing_missile_launcher.entity: -",
-    "rpc stopfiring missing update @ waterpistol.entity: -",
     "rpc sv_requestfile extra console echo @ wall.frame.shopfront.metal: player hurt: # type # health #.# [player #]",
     'rpc sv_requestfile extra rpc client_setjustattacked @ mobilephone.weapon: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc sv_requestfile extra rpc signalfromserverex @ flare.weapon: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",

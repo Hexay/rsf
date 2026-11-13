@@ -22,8 +22,16 @@ pub enum Invoke {
     UseFuel,
     /// `FlameThrower.FlameTick` (repeating every 0.15 s)
     FlameTick,
+    /// `Chainsaw.EngineTick` / `AttackTick` (repeating every second), `DisableHitEffects`
+    ChainsawEngineTick,
+    ChainsawAttackTick,
+    ChainsawDisableHitEffects,
     /// `BaseLiquidVessel.FillCheck` (repeating every 0.3 s while filling)
     FillCheck,
+    /// `LiquidWeapon.FireTick` (repeating every `FireRate` while firing)
+    LiquidFireTick,
+    /// `MiningQuarry.ProcessResources` (repeating every `processRate` while on)
+    ProcessResources,
     /// `WaterBall.OnCollisionEnter` (at its swept landing time)
     WaterBallLand,
     /// `GroundWatch.OnPhysicsNeighbourChanged` (a retry)
