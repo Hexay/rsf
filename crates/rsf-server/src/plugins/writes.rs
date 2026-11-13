@@ -13,11 +13,12 @@ pub(super) fn entity(world: &mut World, w: EntityWrite) {
     let Some(e) = world.get_resource::<NetIndex>().and_then(|i| i.0.get(&NetId(w.net_id)).copied()) else { return };
     let player = world.get::<Player>(e).is_some();
     match w.kind {
-        // BasePlayer.Teleport for players; a plain `transform.position` set otherwise.
+        // BasePlayer.Teleport for players (unrouted: a field write runs no Harmony patch); a
+        // plain `transform.position` set otherwise.
         WRITE_POSITION => {
             let to = Vec3::new(w.value[0], w.value[1], w.value[2]);
             if player {
-                crate::entity::antihack::teleport(world, e, to);
+                crate::entity::antihack::teleport_unrouted(world, e, to);
             } else if let Some(mut tf) = world.get_mut::<Transform>(e) {
                 tf.position = to;
                 world.entity_mut(e).insert((PositionDirty, NetworkDirty));

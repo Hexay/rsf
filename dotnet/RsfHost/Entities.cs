@@ -67,6 +67,7 @@ static class Entities
     {
         p.net ??= new Network.Networkable();
         p.net.ID = new NetworkableId(e.NetId);
+        p.net.group = NetGroups.Of(e.Group);
         p.prefabID = e.PrefabId;
         if (prefabs.TryGetValue(e.PrefabId, out var pf)) p._prefabName = pf.Path;
         p.isSpawned = true;

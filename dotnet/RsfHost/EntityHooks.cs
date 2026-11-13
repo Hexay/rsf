@@ -35,7 +35,7 @@ static unsafe class EntityHooks
             case "OnCollectiblePickup":
                 r = Interface.CallHook(hook, target, by, a->Flag != 0);
                 break;
-            case "OnDispenserGather" or "OnDispenserBonus":
+            case "OnDispenserGather" or "OnDispenserBonus" or "OnDispenserGathered" or "OnDispenserBonusReceived" or "OnCollectiblePickedup":
                 r = Gather.Call(hook, target, by, a);
                 break;
             case "CanBuild":

@@ -9,7 +9,15 @@ static class Players
 {
     static readonly Dictionary<ulong, BasePlayer> byId = new();
 
+    /// The caller's proxy, refreshed from its server entity (position, flags, group…).
     public static BasePlayer Of(Caller c)
+    {
+        var p = Proxy(c);
+        if (Host.Player(c.UserId) is { } e) Entities.Of(e);
+        return p;
+    }
+
+    static BasePlayer Proxy(Caller c)
     {
         if (byId.TryGetValue(c.UserId, out var p))
         {
@@ -51,7 +59,7 @@ static class Players
     public static BasePlayer OfId(ulong userId)
     {
         if (byId.TryGetValue(userId, out var p)) return p;
-        p = Of(new Caller("", userId, userId.ToString(), 0, Caller.Client, 0));
+        p = Proxy(new Caller("", userId, userId.ToString(), 0, Caller.Client, 0));
         BasePlayer.sleepingPlayerList.Add(p);
         return p;
     }

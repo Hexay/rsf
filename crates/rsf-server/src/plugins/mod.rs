@@ -5,6 +5,7 @@
 mod effects;
 pub mod hooks;
 mod net;
+pub mod route;
 mod view;
 mod writes;
 

@@ -1,10 +1,11 @@
 //! What a managed call may read of the world (`rsf_plugins::WorldView`): entity snapshots for
-//! proxies and hook arguments, and the sky clock.
+//! proxies and hook arguments, and the sky clock; a routed method's body runs through it.
 
 use bevy_ecs::prelude::*;
-use rsf_plugins::{EntityInfo, SkyTime, WorldView};
+use rsf_plugins::{EntityInfo, Route, Site, SkyTime, WorldView};
 
 use crate::entity::player::Player;
+use crate::entity::groups::{Groups, SubscriberIndex};
 use crate::entity::saved::Restored;
 use crate::entity::{NetId, NetIndex, Networkable, Transform};
 
@@ -23,8 +24,23 @@ impl WorldView for View<'_> {
         info(self.0, e)
     }
 
+    fn player(&mut self, user_id: u64) -> Option<EntityInfo> {
+        info(self.0, crate::admin::find_by_id(self.0, user_id)?)
+    }
+
     fn sky(&mut self) -> Option<SkyTime> {
         sky(self.0)
+    }
+
+    fn subscribers(&mut self, group: u32, out: &mut Vec<u64>) {
+        let w = &*self.0;
+        let (Some(groups), Some(index)) = (w.get_resource::<Groups>(), w.get_resource::<SubscriberIndex>()) else { return };
+        let users = groups.subscribers(group).iter().filter_map(|c| index.0.get(c)).filter_map(|&e| w.get::<Player>(e));
+        out.extend(users.map(|p| p.userid));
+    }
+
+    fn original(&mut self, site: Site, call: &Route) {
+        super::route::original(self.0, site, call);
     }
 }
 
@@ -61,6 +77,7 @@ pub(super) fn info(world: &World, e: Entity) -> Option<EntityInfo> {
         rotation: [tf.rotation.x, tf.rotation.y, tf.rotation.z],
         health: crate::combat::state::health(world, e),
         parent,
+        group: net.group.unwrap_or(rsf_plugins::NO_GROUP),
     })
 }
 

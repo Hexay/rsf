@@ -4,6 +4,7 @@
 use std::cell::RefCell;
 
 use crate::abi::{Str, arg, guarded};
+use crate::sites::{Route, Site};
 use crate::world::SkyTime;
 
 /// A plugin changed an entity proxy (dotnet/RsfHost/WriteBack.cs diffs proxies after each call).
@@ -75,6 +76,8 @@ pub struct Effects {
     pub packets: Vec<Packet>,
     /// (user id, net id): `BasePlayer.SendEntitySnapshot`.
     pub snapshots: Vec<(u64, u64)>,
+    /// Routed methods a plugin called itself: our port runs (after their patches ran).
+    pub calls: Vec<(Site, Route)>,
 }
 
 thread_local! {
@@ -85,7 +88,7 @@ pub fn take_effects() -> Effects {
     OUTBOX.with(|o| std::mem::take(&mut *o.borrow_mut()))
 }
 
-fn push(f: impl FnOnce(&mut Effects)) {
+pub(crate) fn push(f: impl FnOnce(&mut Effects)) {
     guarded(|| OUTBOX.with(|o| f(&mut o.borrow_mut())))
 }
 
