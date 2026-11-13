@@ -9,7 +9,15 @@ static class Players
 {
     static readonly Dictionary<ulong, BasePlayer> byId = new();
 
+    /// The caller's proxy, refreshed from its server entity (position, flags, group…).
     public static BasePlayer Of(Caller c)
+    {
+        var p = Proxy(c);
+        if (Host.Player(c.UserId) is { } e) Entities.Of(e);
+        return p;
+    }
+
+    static BasePlayer Proxy(Caller c)
     {
         if (byId.TryGetValue(c.UserId, out var p))
         {
@@ -33,8 +41,8 @@ static class Players
     }
 
     /// The player prefab's child components vanilla's BasePlayer finds on itself (metabolism, inventory with
-    /// its three containers). Truth has no serialized values for them: vanilla's field initializers only.
-    // TODO: mirror the server's inventory contents and metabolism values into these.
+    /// its three containers). Truth has no serialized values for them: vanilla's field initializers, then the
+    /// server's values (PlayerSync).
     public static void AttachParts(BasePlayer p)
     {
         var go = p.gameObject;
@@ -47,11 +55,19 @@ static class Players
         p.inventoryValue.Set(inv);
     }
 
+    /// Every connected proxy from its server entity (Driver.Frame): FindByID or activePlayerList readers between
+    /// frames see this frame's state at worst.
+    public static void RefreshAll()
+    {
+        foreach (var (id, p) in byId)
+            if (p.rsfConnected && Host.Player(id) is { } e) Entities.Of(e);
+    }
+
     /// A player seen only as an entity (a hook argument): known proxy, else a sleeper's.
     public static BasePlayer OfId(ulong userId)
     {
         if (byId.TryGetValue(userId, out var p)) return p;
-        p = Of(new Caller("", userId, userId.ToString(), 0, Caller.Client, 0));
+        p = Proxy(new Caller("", userId, userId.ToString(), 0, Caller.Client, 0));
         BasePlayer.sleepingPlayerList.Add(p);
         return p;
     }

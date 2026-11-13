@@ -22,7 +22,7 @@ pub enum GiveReason {
 
 pub use crate::item_create::create;
 
-/// `item` through a plugin hook that may change it in place (OnDispenserGather/Bonus): `None` when
+/// `item` through plugin hooks that may change it in place (dispenser, pickup): `None` when
 /// the hook returned non-null (`hook` → true) or left no amount (vanilla would give an empty stack).
 pub fn through_hook(world: &mut World, item: Item, hook: impl FnOnce(&mut World, &mut HookItem) -> bool) -> Option<Item> {
     let before = HookItem { item_id: item.itemid, amount: item.amount, skin: item.skin };

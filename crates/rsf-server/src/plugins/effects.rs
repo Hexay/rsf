@@ -30,6 +30,9 @@ pub fn apply(world: &mut World, fx: Effects) -> String {
     for w in fx.writes {
         super::writes::entity(world, w);
     }
+    for (site, call) in fx.calls {
+        super::route::original(world, site, &call);
+    }
     for g in fx.gives {
         super::writes::give(world, g);
     }

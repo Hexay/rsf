@@ -8,6 +8,7 @@ pins=(
   "Oxide.Common a9da442"
   "Oxide.Core e29afa6"
   "Oxide.CSharp 8c599ee"
+  "Oxide.MySql 611f50e"
   "Oxide.Rust 5a033c3"
 )
 mkdir -p "$dst"
