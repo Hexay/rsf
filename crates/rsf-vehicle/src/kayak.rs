@@ -55,7 +55,7 @@ fn driver_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputState, player: 
             return;
         }
         let Some(seat) = env.seat_index(v.id, player).filter(|&s| s < 2) else { return };
-        if !(now - v.kayak.paddled[seat] > MAX_PADDLE_FREQUENCY) {
+        if now - v.kayak.paddled[seat] <= MAX_PADDLE_FREQUENCY {
             return;
         }
         if let Some(dir) = paddle_dir(input) {
@@ -93,7 +93,7 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
 /// port: BaseBoat.WaterVehicleDecay's gate as Kayak.BoatDecay passes it: alive, unused for
 /// `decaystartdelayminutes`.
 pub fn decay_due(v: &Vehicle, now: f32, health_fraction: f32, start_delay_minutes: f32) -> bool {
-    health_fraction != 0.0 && !(now - v.kayak.last_used < 60.0 * start_delay_minutes)
+    health_fraction != 0.0 && now - v.kayak.last_used >= 60.0 * start_delay_minutes
 }
 
 #[cfg(test)]
