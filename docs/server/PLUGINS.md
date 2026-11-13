@@ -9,8 +9,11 @@ and next steps: `research/plugins-handover.md`.
 ## Build and run
 
 - `task plugins:build` builds `out/plugins/<build>/`:
-  - `dotnet/oxide/fetch.sh` clones Oxide.Common, Core, CSharp and Rust at pinned commits into
+  - `dotnet/oxide/fetch.sh` clones Oxide.Common, Core, CSharp, MySql and Rust at pinned commits into
     `out/oxide-src/` and applies `dotnet/oxide/patches/*.patch`. Oxide is never vendored.
+  - Oxide.MySql sits in the host dir with MySqlConnector unmerged (upstream ILRepacks it), so it loads
+    as a core extension and plugins can compile `using MySqlConnector;` (XPerience). Oxide.SQLite
+    is not built: no top-50 plugin uses it.
   - `task standin` generates the stand-in Assembly-CSharp.
   - `dotnet/RsfHost` is compiled.
 - `+rsf.plugins <dir>` is Oxide's root: `plugins/`, `config/`, `data/`, `lang/`, `logs/`.
