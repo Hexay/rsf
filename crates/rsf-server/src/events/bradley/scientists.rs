@@ -1,7 +1,7 @@
 //! The Bradley's scientists: `TrySpawnScientists` on a player's hit (spawn groups by health,
 //! remounted prefabs), `CanDeployScientists`, the deployed/mounting checks of `FixedUpdate`, the
 //! recall, `OnScientistMounted`, `KillSpawnedScientists`. The coroutines are in `deploy`; data =
-//! truth bradley.json `scientists`. The AIRoot zone (`VirtualInfoZone`) is the NPC side's.
+//! truth bradley.json `scientists`; the AIRoot zone: `zone`.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Vec3 as PVec3, v3};
@@ -27,6 +27,7 @@ const GROUND_MASK: i32 = 8_454_144;
 pub struct CrewData {
     pub groups: Vec<(f32, Vec<String>)>,
     pub spawn_points: Vec<PVec3>,
+    pub zone: std::sync::Arc<crate::npc::brain::data::Zone>,
 }
 
 impl CrewData {
@@ -37,6 +38,7 @@ impl CrewData {
         Self {
             groups: list("spawns").iter().filter_map(|g| Some((bits(g.get("bradleyHealth")?)?, prefabs(g)))).collect(),
             spawn_points: list("spawnPoints").iter().filter_map(|p| vec(p.get("position")?)).collect(),
+            zone: super::zone::parse(s.and_then(|s| s.get("zone"))),
         }
     }
 }
@@ -213,7 +215,7 @@ fn update_mount_scientists(world: &mut World, e: Entity) {
     let now = time(world);
     with_crew(world, e, |w, c| {
         if active_scientist_count(w, c) <= 0 {
-            // TODO: AIRoot.SetActive(false) (the NPC side's virtual zone)
+            // AIRoot.SetActive(false): no scientist is left holding the zone
             c.mounting = false;
             c.deployed = false;
             c.deploying = false;

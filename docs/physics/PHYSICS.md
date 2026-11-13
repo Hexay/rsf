@@ -209,10 +209,29 @@ sweeps random spheres at World-layer meshes of the 26139947 map through PhysX 4.
 indices are post-cook, not compared).
 `tests/golden_sweep.rs` pins one case per contact kind plus a vanilla anchor cast (s12).
 
-**Capsules: ported** (`narrow::sphere_capsule`, `sweepCapsuleCapsule` with the sphere as a
-zero-length capsule). The capsule's ends must be PhysX's (`library/place.rs`): axis =
-`getBasisVector0(quat_normalized(world q) × turn)`, turn = Unity's direction rotation
-(Y: +90° about Z, Z: −90° about Y), ends `center ∓ axis·halfHeight`. The scale is frozen at the
+**Static capsules: ported, bit-exact** (2026-11-13; `narrow::sphere_capsule`, `sweepCapsuleCapsule`
+with the sphere as a zero-length capsule). Read off the live PxShapes (`PxShapes.cs`, the
+oracle's `.caps` ` nx` words): a static collider's PxShape has the identity local pose and its
+PxRigidStatic carries the whole pose:
+- p = `TransformPoint(center)` through the hierarchy (`transform_point_native` per level, the
+  centre as an extra child), not `position + rotation·(center·lossyScale)`;
+- q = `((x²+y²)+z²)+w²`-normalised (`physx::quat_normalized_seq`) `rotation × turn`, turn Y =
+  −90° about Z `(0,0,−½√2,½√2)`, Z = +90° about Y `(0,½√2,0,½√2)`; p0 = `p + basis0(q)·hh`;
+- radius = r·max(across lossyScale), hh = `max(height·along·0.5 − radius, 5e-6)`.
+
+Fit on 3,041 oracle hits (`sample --capsules-far` probes, out/events13/caps): pose 3,034,
+radius/hh 2,972 (the rest: our lossyScale on mirrored chains), distances 3,029 exact; the heli
+pole cast is exact (17.661425). `probe --batch` casts as the oracle does, through `new Ray`: the
+managed normalisation runs once more there (`PhysicsScene.SphereCast` normalises `direction /
+magnitude`; `Raycast` normalises and builds a `Ray` again). Without it 173 of these differ.
+
+**Entity capsules and capsules on a Rigidbody** (`place::Form::Entity` / `Body`; the static form
+is for map statics, owner 0) keep the earlier model. The static form on the guns' tubes broke
+their layer-0/13 tie and the anchor snap (regress estvel-tickdt lost 14 exact `MoveMountAnchor`
+calls, proj2-anchortie 544 probes); a live readout of an entity's collider would settle which
+pose Unity writes there. Axis =
+`getBasisVector0(quat_normalized(world q) × turn)`, turn Y: +90° about Z, Z: −90° about Y, ends
+`center ∓ axis·halfHeight`. The scale is frozen at the
 time the collider was created. PhysX keeps the geometry's scale from collider creation, so a gun's
 capsule scale comes from its spawn pose (`Gun::spawn_pose`, `body::place`), not from its current
 pose. The mortar tube's spawn `lossyScale` is (1, 1+2 ulp, 1+2 ulp). Its current lossyScale
@@ -227,31 +246,15 @@ layer-0 tube capsules: 582 later part after a turn, 3 earlier on a gun's first s
 turn, 1 unexplained; s19 has one first sweep that went to the later part); ties between
 entities or with statics keep the first hit, PhysX's pruner order there is unknown.
 
-Every library capsule takes this path (`Geom::Capsule { physx: Some(_) }`). Statics use their engine
-lossyScale. Hand-built capsules keep the analytic ray-vs-inflated-capsule: the player
-(`entity/colliders.rs`) and a gun's rider (`ballista/collider.rs`). Their ends are not on PhysX's
-pose. Library capsules keep PhysX's shape pose (`shape::PxSegment`: centre and
+Every library capsule takes this path (`Geom::Capsule { physx: Some(_) }`). Hand-built capsules
+keep the analytic ray-vs-inflated-capsule: the player (`entity/colliders.rs`) and a gun's rider
+(`ballista/collider.rs`). Library capsules keep PhysX's shape pose (`shape::PxSegment`: centre and
 `basis0 · halfHeight`), and their sweeps run the scene layer (`sweep_sphere_capsule_scene`): the
 capsule's `computeBounds` clip, and past `tnear > 10` the pose moved back along the sweep before
-`getCapsuleSegment` (as for terrain and meshes). Oracle `CAPS=1 mesh-sweep-check` (static
-capsules, PhysX 4.1.2): 21,952 hits, distance mismatches 16,395 → 1,549 (2026-11-12). Nearly all of
-the rest are direction-0 capsules: 4.1.2 puts p0 at `c + basis0·hh`, which is our high end. Swapping
-them gives 438 mismatches and matches 4.1.2 bit for bit on the heli's harbor_2 pole cast (17.661478),
-but vanilla's distance there is smaller still (≈17.66145; pushVec.y 1 → 2 ulp off, flee check
-249 → 240). The low-end p0 stays.
-
-**The sweep maths is not the gap (2026-11-13).** The native oracle (§ Native oracle) runs
-UnityPlayer.so's own `sweepCapsuleCapsule` on ours' inputs: bit-equal to ours on the pole cast
-(t 0x41478a5e, normal too). So the difference is in the inputs: the capsule's shape pose (centre,
-axis, radius, half height) and the scene clip built from its bounds. Vanilla's exact pole distance
-is 17.661425 (ours 17.661469). Vanilla oracle `sample --capsules-far` (8,000 sweeps from 0.5–60 m
-back, r 0.05–5, out/events12/caps): 3,041 capsule hits, 2,080 bit-exact. Per probe, ours' segment
-re-bounded through Unity's `Bounds.SetMinMax` vs the oracle's `Collider.bounds` (`.caps`): when
-centre and extents both match, 86 % of distances are exact; when the centre is off, about 10 %.
-No formula over the collider's world transform (Unity's or PhysX's quaternion rotate, TRS matrix,
-cross-product forms; pairwise/sequential/no normalisation; turn order) matches every bounds centre
-(best 391/477 distinct capsules; extents 437/477). Next step: read the live PxShape (actor global
-pose, shape local pose, geometry) from the truth mod through the native `Collider` pointer.
+`getCapsuleSegment` (as for terrain and meshes). The sweep maths itself was never the gap: the
+native oracle runs UnityPlayer.so's own `sweepCapsuleCapsule` bit-equal to ours on the same inputs.
+Earlier fits against `Collider.bounds` or the transform (2026-11-08/12, no live shape) are moot:
+the misses were the turn sign, the normalisation order and `TransformPoint`.
 
 ### Native oracle (`tools/unity-native/physx_oracle.c`)
 
@@ -260,30 +263,14 @@ UnityPlayer.so is stripped but its PhysX functions are plain C++: dlopen it and 
 function ranges (`readelf --debug-dump=frames`), rip-relative loads name the f32 literals (e.g.
 `intersectRayCapsuleInternal` = the only function loading 1e-3, −1e-3, 1e-6 and 1 − ε together;
 its 0x2038880 wrapper is `intersectRayCapsule`; the function calling that four times in a row is
-`sweepCapsuleCapsule`, 0x2113ce0). Offsets are per build. `rsf-physics probe --cast "<hex>"` runs
-one cast on ours, `--batch <probes.bin>` every probe of a set with the hit capsule's segment.
-**Known gap: static capsules are still not bit-exact against vanilla.** The rest of this section
-is the evidence (2026-11-08, bigmap 2000/2026, before the scene layer).
+`sweepCapsuleCapsule`, 0x2113ce0; its first capsule is the shape, the second the swept sphere).
+Offsets are per build. `rsf-physics probe --cast "<hex>"` runs one cast on ours, `--batch
+<probes.bin>` every probe of a set with the hit capsule's segment.
 
-- Probes: `sample --capsules`, 20,000 sweeps aimed at static capsules, r 0.05–0.3, from
-  0.5–2 m off. Vanilla answered them through `PhysicsOracle`; its `answers.bin.caps` has one row
-  per CapsuleCollider hit: transform pose, lossyScale, center/radius/height/direction, and bounds.
-- Using vanilla's own inputs, the port is exact in only 6,188 of 14,533 hits. Those inputs are
-  `transform.position`/`rotation`/`lossyScale` and the collider fields, composed as
-  `p + rotate(q, center·lossyScale)` with the axis above. The misses are about one float ulp of the
-  world coordinate (1e-6–1e-4 m), so the inputs are not what differs. Taking the pose from
-  `localToWorldMatrix` instead (position, or `PxQuat(PxMat33)` with or without normalized
-  columns) does no better: at best 1,116 of 2,910, against 1,219 with the transform pose.
-- Degenerate capsules (`height ≤ 2·radius`, half height 0) are almost never exact: 21 of 886.
-  Treating them as a `PxSphereGeometry` (`sweepSphereSphere` with the full max distance) is
-  exact in 0 of 886. The suspects:
-  - the scene-query layer: `NpSceneQueries` clips the sweep length to `tfar` of the combined
-    AABBs, which `sweepSphereSphere` scales by;
-  - a sweep function other than `sweepCapsule_CapsuleGeom` for these shapes.
-- Before this change, our static ends differed from the ends built from vanilla's inputs in
-  4,384 of 14,193 shared hits, and our radius in 7,595. The causes were product-of-scales and
-  Unity-axis rounding. Exact hits: analytic sweep on the old ends 2,968; PhysX sweep on the old
-  ends 3,369; PhysX on vanilla's inputs 6,188.
+Live shapes: `PxShapes.cs` finds the NpShape in the native Collider (the pointer whose
+`mActor` passes `PxIds.SimOf`) and appends its words and the StaticCore's to each `.caps` line
+(`nx <slot> shape <80 words> core <24 words>`): shape-local pose at words 28–34, geometry type /
+radius / halfHeight at 38–40; the actor's body2World q at core words 4–7, p at 8–10.
 
 **Terrain: ported, bit-exact** (2026-11-11). `terrain/heightfield/physx/` transcribes the whole
 `PxScene::sweep` path for a sphere against the TerrainCollider:
