@@ -23,6 +23,10 @@ pub struct AiAttack {
     pub ai_aim_cone: f32,
     pub npc_damage_scale: f32,
     pub ai_only_in_range: bool,
+    /// `aiAimSwayOffset`, and `BaseProjectile.aimSway` / `aimSwaySpeed` (`ModifyAIAim`).
+    pub ai_aim_sway_offset: f32,
+    pub aim_sway: f32,
+    pub aim_sway_speed: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -66,6 +70,9 @@ pub fn parse(v: &Value, chain: &[String]) -> NpcFields {
             ai_aim_cone: num(v, "aiAimCone", 0.0),
             npc_damage_scale: num(v, "npcDamageScale", 1.0),
             ai_only_in_range: v.get("aiOnlyInRange").and_then(Value::as_bool).unwrap_or(false),
+            ai_aim_sway_offset: num(v, "aiAimSwayOffset", 0.0),
+            aim_sway: num(v, "aimSway", 3.0),
+            aim_sway_speed: num(v, "aimSwaySpeed", 1.0),
         }),
         human: is("HumanNPC").then(|| HumanFields {
             short_range: num(v, "shortRange", 10.0),
