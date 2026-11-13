@@ -52,8 +52,8 @@ in `HookAbi.flag` (`HookOut::value`).
 | PlayerTeam.SetTeamLeader start | `teams::set_leader` | `OnTeamMemberPromote(team, newLeader)`; non-null: leader kept |
 | PlayerLoot.Clear, a source open | `loot::panel::clear` | `OnPlayerLootEnd(loot)` |
 | BasePlayer.OnReceiveTick, after the input flip | `entity::tick` | `OnPlayerInput(player, serverInput)` (buttons, aim); non-null ends the tick |
-| BasePlayer.OnReceivedVoice | `conn::voice::on_player_voice` | `OnPlayerVoice(player, bytes)`; no relay is ported (TODO) |
-| LootContainer.SpawnLoot start | `loot::refresh::spawn_loot`, the init fill in `loot/mod.rs` | `OnLootSpawn(container)`; non-null: not filled (plugin fills stay in the proxy) |
+| BasePlayer.OnReceivedVoice | `conn::voice::on_player_voice` | `OnPlayerVoice(player, bytes)`; non-null: not relayed (`conn::voice::received_voice`) |
+| LootContainer.SpawnLoot start | `loot::refresh::spawn_loot`, the init fill in `loot/mod.rs` | `OnLootSpawn(container)`; non-null: not filled. The plugin's own fill of `inventory` applies at once (`player_hooks::loot_spawn_init`) |
 | CodeLock / KeyLock.OnTryToOpen start | `base::lock::on_try_to_open` | `CanUseLockedEntity(player, lock)`; a `bool` is the answer |
 | BasePlayer.RPC_ItemCmd, item found | `entity::rpc_item_cmd` | `OnItemAction(item, command, player)`; non-null: nothing done |
 | ItemCrafter.CraftItem start / task made | `craft::crafter::craft_item_with` | `CanCraft(crafter, blueprint, amount, free)` (a `bool` is the answer), `OnItemCraft(task, player, null)` (a `bool` returns early) |
@@ -65,8 +65,7 @@ the server applies what comes back: a new item id creates a new item, and amount
 is given. The `ResourceDispenser` argument is a component on the entity proxy, with `gatherType`
 set. CanBuild's `Construction` carries `prefabID` and `fullName`; its `Target` carries `valid`,
 `entity`, `position` and `player`. CanMoveItem's item is the player proxy's, or for a loot item
-one built from its `HookItem` with the server's uid and no parent (loot containers are not
-mirrored). A team hook's `PlayerTeam` is read from the server by id (`HookAbi.value2`).
+one built from its `HookItem` with the server's uid and no parent (not the container mirror's). A team hook's `PlayerTeam` is read from the server by id (`HookAbi.value2`).
 
 Gaps: OnTeamMemberPromote and OnTeamDisband/Disbanded fire only while the (new or last) leader's
 player entity exists, since a hook needs an entity; CanMoveItem's loot item has no `parent`.

@@ -31,6 +31,7 @@ static class WriteBack
             if (now.Health != s.Health) Host.Write(new EntityWrite { NetId = s.NetId, Kind = EntityWrite.Health, X = now.Health });
         }
         PlayerSync.Flush();
+        ContainerSync.Flush();
     }
 
     static Snap Current(BaseNetworkable p, Snap s) => s with
