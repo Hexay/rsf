@@ -78,8 +78,10 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   icall); it also drives the water wheel's ocean noise. Engine-asking invokes (WindUpdate, the
   sensor's recount) run as host invokes with the env (`tick::run_host_invoke`).
 - CCTV_RC (`deployable/electric/cctv.rs`, no node): rcEntity aim/zoom always, the identifier on
-  disk or for a static camera (`#ID` → net id at spawn); Load clamps the zoom index as
-  `Mathf.Clamp(int)` (no fovScales: 0 → -1, -1 → 0). No viewing (ComputerStation), no
+  disk or for a static camera (`#ID` → net id at spawn), password "" (pooled message). The loaded
+  zoom is kept as saved: vanilla's Load clamp (`Mathf.Clamp(int)`, no fovScales: 0 → -1, -1 → 0)
+  is not applied, since window saves are live snapshots (static cameras end windows at -1); a
+  real restart from a vanilla .sav differs there. No viewing (ComputerStation), no
   Server_SetDir / Server_SetID yet.
 - DoorManipulator pairing (`door_pair.rs`): `entityRef` (saved) apart from `targetDoor`; Init →
   SetupInitialDoorConnection → FindDoor, which the host answers (`io::door::find_requested`).

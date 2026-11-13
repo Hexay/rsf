@@ -29,8 +29,12 @@ mountable, loot Open flag, CCTV_RC save/load): git history of this file.
   (BaseOven, Candle, Torch, PaddlingPool, Beehive, DeployableSiegeExplosive, SprayCanSpray: small
   Wants/DoSplash bodies, each registers in ServerInit/PostServerLoad), `CanEverSplashEntity`'s
   IO-connected test, `Hurt(DecayPerSplash)`.
-- **CCTV_RC**: Server_SetDir / Server_SetID / SERVER_RequestOpenRCPanel, the RC registry
-  (`IDInUse`, InstallControllable on power); viewing needs ComputerStation. No vectors yet.
+- **CCTV_RC**: `deployable/electric/cctv.rs` ports rcEntity save/load, `#ID`, password "", zoom
+  kept as loaded (no Load clamp: end saves keep -1); raw prefab fields via
+  `events::RAW_FIELD_TYPES`. Next: Server_SetDir / Server_SetID / SERVER_RequestOpenRCPanel, the
+  RC registry (`IDInUse`, InstallControllable on power). Viewing needs ComputerStation
+  (`ServerTick`'s Locked is never observable without it). No vectors yet: needs a probe set +
+  scenario (deployed cam, static cam, `rsf.call` Server_SetDir).
 - **ModularCarGarage** (census top): FixedUpdate's idle path = `Reserved10` from `playerTrigger`
   contents + `SetOccupantState(false…)`; ServerInit forces it, Save writes `vehicleLift`.
   Occupancy needs the occupant trigger and ModularCar `CouldBeEdited`/lift magnet: a
