@@ -94,6 +94,17 @@ impl Heightfield {
         self.px.sweep_sphere(origin, radius, dir, max)
     }
 
+    /// What `sweep_sphere_physx` hands the narrowphase: the heightfield pose and the sweep distance
+    /// after the scene layer's clip (`None`: clipped away).
+    pub fn sweep_sphere_inputs(&self, origin: Vec3, radius: f32, dir: Vec3, max: f32) -> Option<(Vec3, f32)> {
+        self.px.sweep_inputs(origin, radius, dir, max)
+    }
+
+    /// `sweepCapsule_HeightFieldGeom` alone, the heightfield posed at `pose` (`terrain-sweep-check`).
+    pub fn sweep_sphere_narrow(&self, pose: Vec3, origin: Vec3, radius: f32, dir: Vec3, distance: f32) -> Option<PxSweep> {
+        self.px.sweep_capsule(pose, origin, radius, dir, distance)
+    }
+
     /// `PxScene::raycast` against the terrain alone; `dir` as `new Ray` normalised it.
     pub fn raycast_physx(&self, origin: Vec3, dir: Vec3, max: f32) -> Option<PxRay> {
         self.px.raycast(origin, dir, max)
