@@ -23,11 +23,11 @@ console = false
 "window.sav" = "f70f4da7d29e5a131c43a17395d39e55c26bbbf55f84a34596f6e9209ec15105"
 
 [expect]
-max_differ = 29
+max_differ = 26
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 86
-max_state_diffs = 106
+max_state_diffs = 105
 absent = [
     "ConsoleCommand extra effect genericdig @ -: -",
     "ConsoleCommand extra position generic_world @ -: -",
@@ -67,6 +67,9 @@ absent = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "rpc doplace missing rpc signalfromserverex @ building_planner.entity: -",
+    "ConsoleCommand missing rpc signalfromserver @ -: -",
+    "rpc pumpwater missing rpc signalfromserver @ watergun.entity: -",
+    "rpc stopfiring missing update @ watergun.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy mp5.entity @ -: -",
@@ -80,18 +83,15 @@ causes = [
     "ConsoleCommand missing destroy lasersight.entity @ -: -",
     "ConsoleCommand missing effect handcuffs-break @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
-    "ConsoleCommand missing rpc signalfromserver @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn confetticannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc clentitythrow extra destroy carvable.pumpkin @ industrial_torch.entity: AntiHack ProjectileHack: Not throwable (industrial_torch.entity)",
     "rpc itemcmd extra spawn codelockedhackablecrate_ghostship @ -: -",
-    "rpc pumpwater missing rpc signalfromserver @ watergun.entity: -",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc sendfilling missing update @ watergun.entity: -",
     "rpc server_requesttrees missing destroy pistol_revolver.entity @ tree_manager: -",
     "rpc serverfractionalreloadinsert missing rpc rpc_triggeralarm @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc serverfractionalreloadinsert missing spawn pistol_revolver.entity @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
-    "rpc stopfiring missing update @ watergun.entity: -",
 ]
 accepted = ["frame batching: a batched frame's window shows pumpkin and scientist destroys — let through: differ 29>28"]

@@ -25,14 +25,18 @@ frame_grid = true
 "window.sav" = "9dae8020f39818316c746749682ed23a26f80a86a201eae3b3011289d127bd84"
 
 [expect]
-max_differ = 61
+max_differ = 57
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 178
+max_state_diffs = 177
 absent = [
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: eat → #: no corpse there",
     "rpc rpc_openloot missing rpc clientrpc_receivepaintballcolorchanged @ cupboard.tool.retro.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc signalfromserver @ -: -",
+    "rpc pumpwater missing rpc signalfromserver @ watergun.entity: -",
+    "rpc stopfiring missing update @ watergun.entity: -",
+    "rpc throwcontents missing update @ watergun.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: -",
@@ -49,7 +53,6 @@ causes = [
     "ConsoleCommand missing destroy torchholder.deployed @ -: -",
     "ConsoleCommand missing rpc cl_updatenearest @ -: -",
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: -",
-    "ConsoleCommand missing rpc signalfromserver @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc updateitem @ -: -",
@@ -66,7 +69,6 @@ causes = [
     "rpc moveitem missing rpc signalfromserverex @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "rpc onprojectilericochet extra destroy rabbit @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack missing destroy homing_missile_launcher.entity @ woodbox_deployed: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
-    "rpc pumpwater missing rpc signalfromserver @ watergun.entity: -",
     "rpc reload missing spawn pistol_revolver.entity @ thompson.entity: AntiHack ReloadHack: Request skipped (thompson.entity)",
     "rpc requestanimalstats extra destroy pistol_revolver.entity @ calfmale: -",
     "rpc rpc_cancelpendingwire extra destroy waterstorage @ pipetool.entity: -",
@@ -81,7 +83,6 @@ causes = [
     "rpc serverfractionalreloadinsert missing rpc updateditemcontainer @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc setconfig missing rpc updateditemcontainer @ hbhfsensor.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc stopfiring missing update @ watergun.entity: -",
     "rpc sv_launch extra spawn pistol_revolver.entity @ homing_missile_launcher.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "rpc sv_requestfile missing destroy spear_wooden.entity @ hbhfsensor.deployed: -",
     "rpc sv_requestfile missing rpc #0 @ cupboard.tool.retro.deployed: -",
@@ -92,7 +93,6 @@ causes = [
     "rpc svnotescreenshot extra destroy cupboard.tool.retro.deployed @ tool_camera: -",
     "rpc switchammoto extra destroy pistol_revolver.entity @ paintballgun.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc switchammoto extra destroy waterstorage @ ak47u.glass.entity: -",
-    "rpc throwcontents missing update @ watergun.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc unlockwithcode missing update @ lock.code: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 accepted = ["inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each — let through: state≠ 190>188"]

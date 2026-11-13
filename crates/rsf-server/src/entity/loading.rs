@@ -80,6 +80,7 @@ pub fn enter_game_of(world: &mut World, e: Entity) {
             let fog = rpc::u32_list_arg(&[0; FOG_IMAGES * 2]);
             rpc::client_rpc(&mut out, conn, id, rpc::RECEIVE_FOG_OF_WAR_IMAGES, fog);
         }
+        crate::modifiers::reset_ticking(world, e);
         crate::teams::update::on_enter_game(world, e);
         crate::notify::missions::player_requested_update(world, e);
         crate::combat::state::send_hostile_on_enter_game(world, e);

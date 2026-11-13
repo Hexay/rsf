@@ -30,6 +30,8 @@ pub struct Turret {
     /// `SetGunRotation`'s (xRot, yRot): the horizontal node at yaw `y`, the vertical at pitch `-x`.
     pub rot: (f32, f32),
     pub weapon: Option<Entity>,
+    /// The aligned gun's muzzle in socket space; `.y` = `muzzleYOffset`.
+    pub muzzle: rsf_physics::Vec3,
     /// The gun's `lastReloadTime` (only the turret reloads it here).
     pub reload_at: Option<f32>,
     /// The items as last polled (uid, has a held entity); `UpdateAttachedWeapon`'s pending due.
@@ -173,20 +175,42 @@ fn slot0_weapon(world: &World, e: Entity) -> Option<Entity> {
 }
 
 /// port: AttackHelicopterTurret.UpdateAttachedWeapon — `TryAddWeaponToTurret` onto the socket
-/// bone, then `SendNetworkUpdate`. Not ported: the muzzle-aligned local pose and so
-/// `muzzleYOffset` (0: the truth dump has no gun muzzle transforms), lights, generic visibility.
+/// bone, `muzzleYOffset`, then `SendNetworkUpdate`. Not ported: the gun's local pose on the
+/// wire (`attach_to_entity`'s), lights, generic visibility.
 #[crate::probe::hit]
 pub fn update_attached_weapon(world: &mut World, e: Entity) {
     let w = slot0_weapon(world, e);
+    let old = world.get::<Turret>(e).and_then(|t| t.weapon);
     if let Some(w) = w {
         let bone = world.resource::<crate::truth::StringPool>().get("WeaponAttachPoint");
         crate::entity::held::attach_to_entity(world, w, e, bone);
+        crate::autoturret::spin::on_added_removed_to_turret(world, w, true);
+    } else if let Some(old) = old.filter(|&o| world.get_entity(o).is_ok()) {
+        crate::autoturret::spin::warmup_tick(world, old, false);
     }
+    let muzzle = w.map_or(rsf_physics::Vec3::ZERO, |w| aligned_muzzle(world, w));
     if let Some(mut t) = world.get_mut::<Turret>(e) {
-        t.weapon = w;
+        (t.weapon, t.muzzle) = (w, muzzle);
         t.attach_due = None;
     }
     world.entity_mut(e).insert(crate::entity::NetworkDirty);
+}
+
+/// `TryAddWeaponToTurret`'s pose (zOffsetScale −0.5) on the gun's truth `MuzzlePoint` (components.json
+/// `TurretMuzzle`): rotated so the muzzle faces the socket's forward, shifted onto its x = 0 and
+/// half the muzzle's distance back. The muzzle's socket-space point.
+fn aligned_muzzle(world: &World, w: Entity) -> rsf_physics::Vec3 {
+    use crate::math::unity as u;
+    let Some((mp, mr)) = crate::vehicle::prefab(world, w).and_then(|i| {
+        i.components.named_poses.iter().find(|(k, _)| k == "MuzzlePoint").and_then(|(_, v)| v.first().copied())
+    }) else {
+        return rsf_physics::Vec3::ZERO;
+    };
+    let p = u::rotate(u::inverse(mr), mp);
+    let local = rsf_physics::v3(-p.x, 0.0, 0.0);
+    let num = u::magnitude(p);
+    let local = rsf_physics::v3(local.x, local.y, local.z + num * -0.5);
+    local + p
 }
 
 /// The heli's turret child.

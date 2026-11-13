@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5e3a5488552588c6c73b8f305f8b84c442dd19350c76bc77e7cf4b7863cb8f28"
 
 [expect]
-max_differ = 72
+max_differ = 71
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -128,6 +128,7 @@ absent = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc moveitem missing rpc clientrpc_receivepaintballcolorchanged @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra spawn hatchet.entity @ -: player hurt: # type # health #.# [player #]",
+    "rpc server_setenginestatus missing update @ jackhammer.entity: -",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -186,7 +187,6 @@ causes = [
     "rpc rpc_wantsmount missing effect metal1 @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
     "rpc server_requesttrees extra spawn scarecrow @ tree_manager: -",
-    "rpc server_setenginestatus missing update @ jackhammer.entity: -",
     "rpc server_setspinbutton missing update @ minigun.entity: -",
     "rpc server_switchmode missing destroy @ wallpaper.tool.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",

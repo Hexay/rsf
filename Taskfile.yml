@@ -197,6 +197,7 @@ tasks:
       - 'cargo test -q -j 4 -p rsf-deploy --test vectors -- --nocapture {{.CLI_ARGS}}'
       - 'cargo test -q -j 4 -p rsf-vehicle --test vectors -- --nocapture {{.CLI_ARGS}}'
       - 'cargo test -q -j 4 -p rsf-ai -- --nocapture {{.CLI_ARGS}}'
+      - 'cargo test -q -j 4 -p rsf-npc -- --nocapture {{.CLI_ARGS}}'
 
   vectors:capture:
     desc: 'deterministic vanilla + scenario + vector probes → data/vectors (SYSTEM=electricity; background it)'
@@ -209,6 +210,10 @@ tasks:
   events:world:
     desc: 'Events world check: the airdrop scenario on ours vs vanilla''s out/vectors/airdrop run (docs/server/EVENTS.md)'
     cmds: ['cargo test -q -j 4 -p rsf-server --profile sim event_world -- --ignored --nocapture {{.CLI_ARGS}}']
+
+  bradley:world:
+    desc: 'Bradley world checks: data/scenarios/bradley.txt + bradley-guns.txt on ours vs vanilla''s out/events11 runs (docs/server/BRADLEY.md)'
+    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --lib event_world_cases::bradley -- --ignored --nocapture {{.CLI_ARGS}}']
 
   vehicles:world:
     desc: 'Vehicles world check: data/scenarios/vehicles.txt on ours vs vanilla''s out/vectors/vehicles run, per-frame dumps (docs/server/VEHICLES.md § World check)'

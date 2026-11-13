@@ -27,7 +27,7 @@ max_differ = 45
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 4
-max_state_diffs = 144
+max_state_diffs = 142
 absent = [
     "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: -",

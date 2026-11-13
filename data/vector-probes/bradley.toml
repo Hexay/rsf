@@ -1,0 +1,81 @@
+# BradleyAPC (data/scenarios/bradley.txt; docs/server/BRADLEY.md): the body's pose and velocities
+# each fixed step and each LateUpdate (the world check pins them: the drive is WheelCollider PhysX),
+# path planning, targeting, the guns, death. Capture line in the scenario file.
+
+[[probe]]
+fn = "BradleyAPC.FixedUpdate"
+args = []
+watch = ["this.transform.position", "this.transform.rotation", "this.myRigidBody.linearVelocity", "this.myRigidBody.angularVelocity"]
+
+[[probe]]
+fn = "BradleyAPC.LateUpdate"
+args = []
+watch = ["this.transform.position", "this.transform.rotation"]
+
+[[probe]]
+fn = "BradleyAPC.SpawnRoadDrivingBradley"
+watch = ["spawnPos", "spawnRot"]
+
+[[probe]]
+fn = "BradleyAPC.ServerInit"
+args = []
+watch = ["this.myRigidBody.mass", "this.myRigidBody.centerOfMass", "this.myRigidBody.interpolation", "this.bounds.extents"]
+
+[[probe]]
+fn = "BradleyAPC.UpdateMovement_Patrol"
+args = []
+watch = ["this.finalDestination", "this.nextPatrolTime", "this.currentPathIndex"]
+
+[[probe]]
+fn = "BradleyAPC.UpdateMovement_Hunt"
+args = []
+watch = ["this.nextEngagementPathTime", "this.currentPathIndex"]
+
+[[probe]]
+fn = "RuntimePath.GetRandomInterestNodeAwayFrom"
+args = ["from"]
+watch = []
+
+[[probe]]
+fn = "AStarPath.FindPath"
+args = []
+watch = ["start.Position", "goal.Position"]
+ret = true
+
+[[probe]]
+fn = "BradleyAPC.VisibilityTest"
+args = []
+watch = ["ent.transform.position"]
+ret = true
+
+[[probe]]
+fn = "BradleyAPC.UpdateTargetList"
+args = []
+watch = ["this.transform.position"]
+
+[[probe]]
+fn = "BradleyAPC.FireGun"
+watch = ["this.coaxMuzzle.position", "this.coaxMuzzle.rotation", "this.topTurretMuzzle.position"]
+
+[[probe]]
+fn = "BradleyAPC.FireGunTest"
+args = []
+watch = ["this.CannonMuzzle.position", "this.CannonMuzzle.rotation", "this.nextFireTime"]
+
+[[probe]]
+fn = "BradleyAPC.SetMotorTorque"
+
+[[probe]]
+fn = "BradleyAPC.AvoidObstacles"
+args = []
+watch = ["this.turning"]
+
+[[probe]]
+fn = "BradleyAPC.OnDied"
+args = []
+watch = ["this.transform.position", "this.transform.rotation"]
+
+[[probe]]
+fn = "BradleyAPC.OnAttacked"
+args = []
+watch = ["info.damageTypes", "this.health"]

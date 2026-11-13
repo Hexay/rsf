@@ -14,6 +14,7 @@ use crate::combat::hit::HitInfo;
 use crate::entity::bounds::position;
 use crate::entity::rpc::{rpc_to_group, vector_arg};
 use crate::entity::{NetId, Networkable, kill};
+use crate::math::mathf::clamp;
 use crate::sim::SimTime;
 use crate::truth::{Prefabs, StringPool};
 
@@ -49,8 +50,9 @@ pub fn server_init(world: &mut World, e: Entity) {
     });
 }
 
-/// port: TreeEntity.OnAttacked — no hotspot-bypass tools (chainsaw) among M2's weapons, so the
-/// bonus needs the marker hit; the first gathering hit starts the game and places a marker.
+/// port: TreeEntity.OnAttacked — the bonus needs the marker hit, unless the tool bypasses the
+/// game (`ResourceGatherItemConfig`: every hit is a bonus hit at the hit point, capped by its
+/// scale, and no new marker); the first gathering hit starts the game and places a marker.
 #[crate::probe::hit]
 pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
     let now = world.resource::<SimTime>().seconds();
@@ -61,29 +63,29 @@ pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
     s.last_hit_time = now;
     world.entity_mut(e).insert(s.clone());
     do_birds(world, e);
+    let bypass = super::bypass::hotspot_bypass(world, e, info);
     let has_bonus_game = prefab_info(world, e).is_some_and(|r| r.0);
     let marker = marker_entity(world, &s);
     let hit_marker = marker.is_some_and(|m| did_hit_marker(world, m, info));
     if !has_bonus_game
         || !info.can_gather
         || info.initiator.is_none()
-        || (marker.is_some() && !hit_marker)
+        || (marker.is_some() && bypass.is_none() && !hit_marker)
     {
         return base_on_attacked(world, e, info);
     }
-    if let Some(m) = marker
-        && !info.did_gather
-        && info.gather_scale > 0.0
-    {
-        let (pos, up) = marker_pose(world, m);
+    if (bypass.is_some() || marker.is_some()) && !info.did_gather && info.gather_scale > 0.0 {
+        let (pos, up) = match marker {
+            Some(m) if bypass.is_none() => marker_pose(world, m),
+            _ => (info.hit_position_world, info.hit_normal_world),
+        };
         let mut args = vector_arg(pos.into());
         args.extend(vector_arg(up.into()));
         args.extend(s.bonus_level.to_le_bytes());
         let name = world.resource::<StringPool>().get("HotspotHit");
         rpc_to_group(world, e, name, args);
         s.bonus_level += 1;
-        info.gather_scale = 1.0 + (s.bonus_level as f32 * 0.125).clamp(0.0, 1.0);
-    }
+        info.gather_scale = 1.0 + clamp(s.bonus_level as f32 * 0.125, 0.0, bypass.unwrap_or(1.0));    }
     let from = marker.map_or(info.hit_position_world, |m| marker_pose(world, m).0);
     cleanup_marker(world, &mut s);
     world.entity_mut(e).insert(s.clone());
@@ -98,7 +100,9 @@ pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
     else {
         return;
     };
-    spawn_marker(world, e, from);
+    if bypass.is_none() {
+        spawn_marker(world, e, from);
+    }
     let k = (health / info.damage_types.total()).ceil() as i32;
     let crack = match k {
         ..2 => Some(1i32),

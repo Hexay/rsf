@@ -5,6 +5,7 @@ use bevy_ecs::prelude::*;
 use super::dispenser::Dispenser;
 use super::give::{GiveReason, create, give_split, through_hook};
 use super::pins::ActionGives;
+use super::yield_bonus::gather_bonus;
 use super::{ore, tree};
 use crate::combat::damage;
 use crate::combat::hit::HitInfo;
@@ -172,16 +173,20 @@ pub(crate) fn do_gather(world: &mut World, e: Entity, info: &mut HitInfo) {
     rand::put(world, GIVE_RESOURCES, rng);
     let player = info.initiator;
     let kind = d.gather_type as i32;
-    if let (Some(player), Some((itemid, n))) = (player, given)
-        && let Some(item) = create(world, itemid, n)
-        && let Some(item) = through_hook(world, item, |w, i| hooks::dispenser_gather(w, e, player, kind, i))
-    {
-        give_split(world, player, item, GiveReason::ResourceHarvested);
+    let start_of = |list: &[super::dispenser::ItemAmount], id: i32| list.iter().find(|i| i.itemid == id).map_or(0.0, |i| i.start);
+    if let (Some(player), Some((itemid, n))) = (player, given) {
+        let bonus = gather_bonus(world, e, Some(player), d.gather_type, itemid, start_of(&d.contained, itemid), n);
+        if let Some(item) = create(world, itemid, n + bonus)
+            && let Some(item) = through_hook(world, item, |w, i| hooks::dispenser_gather(w, e, player, kind, i))
+        {
+            give_split(world, player, item, GiveReason::ResourceHarvested);
+        }
     }
     let damage = if d.fraction_remaining <= 0.0 {
         if info.did_gather && destroy_fraction < d.max_destroy_fraction_for_finish_bonus {
             ore::finish_bonus_assigned(world, e);
             for (itemid, n) in d.finish_bonus(1.0 - destroy_fraction) {
+                let n = n + gather_bonus(world, e, player, d.gather_type, itemid, start_of(&d.finish_bonus, itemid), n);
                 if let (Some(p), Some(item)) = (player, create(world, itemid, n))
                     && let Some(item) = through_hook(world, item, |w, i| {
                         hooks::dispenser_bonus(w, e, p, kind, i);

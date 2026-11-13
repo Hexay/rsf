@@ -67,7 +67,7 @@ namespace Rsf.Truth
         }
 
         /// <summary>The spawned body's Rigidbody after ServerInit (mass frame included).</summary>
-        private static SortedDictionary<string, object> Live(string path, SortedDictionary<string, object> b)
+        internal static SortedDictionary<string, object> Live(string path, SortedDictionary<string, object> b)
         {
             var ent = GameManager.server.CreateEntity(path, new Vector3(0f, 900f, 0f), Quaternion.identity);
             if (ent == null) return b;

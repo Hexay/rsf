@@ -95,6 +95,7 @@ pub struct WeaponPrefab {
     pub vessel: Option<VesselFields>,
     /// `WaterBall.waterExplosion`.
     pub water_explosion: Option<String>,
+    pub liquid: Option<super::liquid_weapon::LiquidWeaponFields>,
 }
 
 /// `BaseLiquidVessel` fields.
@@ -213,6 +214,7 @@ impl WeaponPrefab {
                 fill_from_world: s(v, "fillFromWorld"),
             }),
             water_explosion: is("WaterBall").then(|| s(v, "waterExplosion")).flatten(),
+            liquid: super::liquid_weapon::parse(v, chain),
         }
     }
 }

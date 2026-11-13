@@ -4,6 +4,7 @@
 //! calls are in `native`, Transform composition in `transform`.
 
 pub mod native;
+pub mod native_vec;
 pub mod transform;
 
 use rsf_physics::{Quat, Vec3, quat, v3};

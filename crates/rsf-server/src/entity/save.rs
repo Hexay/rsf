@@ -68,6 +68,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     }
     super::world_item::save_world_item(world, e, &mut msg);
     crate::weapons::save(world, e, &mut msg);
+    crate::liquid::weapon::save(world, e, &mut msg);
     crate::stability::save(world, e, &mut msg);
     crate::building::save(world, e, &mut msg);
     crate::combat::corpse::save(world, e, &mut msg);
@@ -79,6 +80,9 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     crate::loot::hackable::save(world, e, info, &mut msg);
     crate::npc::save(world, e, info.time, &mut msg);
     crate::events::heli::save(world, e, &mut msg);
+    if !info.for_disk {
+        crate::events::bradley::save(world, e, &mut msg);
+    }
     crate::events::cargo::save(world, e, info, &mut msg);
     if let Some(p) = world.get::<Player>(e) {
         super::save_player::save_player(world, e, p, info, &mut msg);

@@ -123,6 +123,7 @@ pub struct BaseFields {
     pub weapon_rack: Option<[i32; 5]>,
     /// `Mannequin.AvailablePoses.Length`.
     pub mannequin_poses: Option<i32>,
+    pub quarry: Option<super::quarry::QuarryFields>,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -268,6 +269,7 @@ impl BaseFields {
                 [i32::from(stand), n("Capacity", 30.0), n("GridCellCountX", 10.0), n("GridCellCountY", 10.0), i32::from(custom)]
             }),
             mannequin_poses: is("Mannequin").then(|| v.get("AvailablePoses").and_then(Value::as_array).map_or(0, |a| a.len() as i32)),
+            quarry: super::quarry::parse(v, chain),
         }
     }
 }

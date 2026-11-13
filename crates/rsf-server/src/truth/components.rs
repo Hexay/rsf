@@ -11,7 +11,7 @@ use crate::Error;
 use rsf_physics::vanilla::Bounds;
 
 /// `ResourceDispenser.GatherType`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum GatherType {
     Tree = 0,
     Ore = 1,
@@ -211,7 +211,7 @@ fn parse_components(list: &[Value]) -> Components {
             "TorpedoFiringPoint" => out.torpedo_point = super::vehicle_parts::pose(c),
             "TriggerHurtNotChild" => out.hurt_triggers.extend(super::vehicle_parts::hurt_trigger(c)),
             "BallistaNodes" => out.ballista = super::ballista_nodes::parse(c),
-            t if t.starts_with("AttackHeli") => out.named_poses.extend(super::vehicle_parts::named_poses(c)),
+            t if t.starts_with("AttackHeli") || t == "TurretMuzzle" => out.named_poses.extend(super::vehicle_parts::named_poses(c)),
             t if t.starts_with("TriggerParent") => out.parent_triggers.extend(super::parent_triggers::parse(c)),
             t if t.starts_with("Decor") => out.decor.push(c.clone()),
             _ => {}
@@ -220,8 +220,9 @@ fn parse_components(list: &[Value]) -> Components {
     out
 }
 
-/// Merges components.json into `prefabs`: bounds and components per prefab id.
-pub fn apply(json: &str, prefabs: &mut Prefabs) -> Result<(), Error> {
+/// Merges components.json into `prefabs`: bounds and components per prefab id. Returns its
+/// `resourceGatherItemConfig` (`truth::gather_items`).
+pub fn apply(json: &str, prefabs: &mut Prefabs) -> Result<Option<Value>, Error> {
     let root: Value = serde_json::from_str(json).map_err(|e| format!("components.json: {e}"))?;
     let list = root
         .get("prefabs")
@@ -251,5 +252,5 @@ pub fn apply(json: &str, prefabs: &mut Prefabs) -> Result<(), Error> {
             info.components = parse_components(c);
         }
     }
-    Ok(())
+    Ok(root.get("resourceGatherItemConfig").cloned())
 }

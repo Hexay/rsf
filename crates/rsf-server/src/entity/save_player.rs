@@ -44,6 +44,11 @@ pub(super) fn save_player(world: &World, e: Entity, p: &Player, info: SaveInfo, 
     {
         bp.metabolism = Some(Box::new(crate::combat::metabolism::save(world, e)));
     }
+    if let Some(bp) = msg.base_player.as_mut()
+        && bp.modifiers.is_some()
+    {
+        bp.modifiers = Some(Box::new(crate::modifiers::save(world, e, info.for_disk)));
+    }
 }
 
 /// port: BaseCombatEntity.Save

@@ -66,6 +66,12 @@ pub fn on_added_removed(world: &mut World, e: Entity, added: bool) {
     notify(world, w, added);
 }
 
+/// port: SpinUpWeapon.OnAddedRemovedToTurret (a no-op on any other gun)
+#[crate::probe::hit]
+pub fn on_added_removed_to_turret(world: &mut World, w: Entity, added: bool) {
+    notify(world, w, added);
+}
+
 pub(super) fn notify(world: &mut World, w: Entity, added: bool) {
     if world.get_entity(w).is_err() || spin_up_time(world, w).is_none() {
         return;
