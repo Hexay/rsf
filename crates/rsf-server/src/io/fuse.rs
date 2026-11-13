@@ -7,6 +7,8 @@ use bevy_ecs::prelude::*;
 use rsf_io::kind::Kind;
 
 use super::{IoState, with_io};
+use crate::entity::saved::Restored;
+use crate::entity::sync_vars;
 use crate::loot::LootInventory;
 use crate::loot::panel::Looting;
 
@@ -27,20 +29,48 @@ fn has_passthrough_item(world: &World, e: Entity) -> bool {
     !(loss_per_sec(world, e) > 0.0 && item.condition.is_some_and(|(cond, _)| cond <= 0.0))
 }
 
-/// Per frame, before the IO queues: each fuse box whose answer changed runs
-/// `OnItemAddedOrRemoved`.
+/// `PassthroughItemId`'s value: slot 0's item when it is a valid one (condition aside).
+fn passthrough_item_id(world: &World, e: Entity) -> i32 {
+    let Some(c) = world.get::<LootInventory>(e).map(|c| &c.0) else { return 0 };
+    c.slot(0).map(|i| c.items[i].itemid).filter(|id| c.allowed_items.contains(id)).map_or(0, |id| id as i32)
+}
+
+fn fuse_layout(b: &[u8]) -> Option<Vec<std::ops::Range<usize>>> {
+    (b.len() >= 4).then(|| vec![0..4])
+}
+
+/// port: ItemBasedFlowRestrictor.RefreshCurrentPassthroughItemId — a fuse box's var is
+/// auto-saved (its `syncVars`, made at ServerInit), a gearbox's network-only (`io::gearbox`).
+#[crate::probe::hit]
+fn refresh_passthrough_item_id(world: &mut World, e: Entity, id: u64, gear: bool) {
+    let item = passthrough_item_id(world, e);
+    if gear {
+        return super::gearbox::set_passthrough_item_id(world, id, item);
+    }
+    let Some(b) = world.get_mut::<Restored>(e).and_then(|r| r.into_inner().0.base_entity.as_mut()) else { return };
+    let v = b.sync_vars.get_or_insert_with(|| vec![0; 4]);
+    if v.len() < 4 || v[0..4] == item.to_le_bytes() {
+        return;
+    }
+    v[0..4].copy_from_slice(&item.to_le_bytes());
+    sync_vars::queue(world, e, 0, fuse_layout);
+}
+
+/// Per frame, before the IO queues: each restrictor's `PassthroughItemId` refreshed, and the
+/// ones whose answer changed run `OnItemAddedOrRemoved`.
 pub fn poll(world: &mut World) {
-    let boxes: Vec<(u64, Entity, bool)> = {
+    let boxes: Vec<(u64, Entity, bool, bool)> = {
         let s = world.resource::<IoState>();
         s.io.nodes
             .values()
-            .filter_map(|n| match n.kind {
-                Kind::FlowRestrictor { has_item, .. } => Some((n.id, *s.ents.get(&n.id)?, has_item)),
+            .filter_map(|n| match &n.kind {
+                Kind::FlowRestrictor { has_item, gear } => Some((n.id, *s.ents.get(&n.id)?, *has_item, gear.is_some())),
                 _ => None,
             })
             .collect()
     };
-    for (id, e, had) in boxes {
+    for (id, e, had, gear) in boxes {
+        refresh_passthrough_item_id(world, e, id, gear);
         let has = has_passthrough_item(world, e);
         if has != had {
             with_io(world, |io| rsf_io::monument::restrictor_on_item_added_or_removed(io, id, has));
@@ -48,9 +78,19 @@ pub fn poll(world: &mut World) {
     }
 }
 
-/// `HasPassthroughItem` as the node starts (ServerInit's `RefreshCurrentPassthroughItemId`).
-pub fn server_init(world: &World, e: Entity) -> bool {
-    has_passthrough_item(world, e)
+/// ServerInit's `RefreshCurrentPassthroughItemId`, and `HasPassthroughItem` as the node starts.
+pub fn server_init(world: &mut World, e: Entity, kind: &mut Kind) {
+    let Kind::FlowRestrictor { has_item, gear } = kind else { return };
+    *has_item = has_passthrough_item(world, e);
+    match gear {
+        Some(g) => {
+            let item = passthrough_item_id(world, e);
+            if g.passthrough_item_id != item {
+                (g.passthrough_item_id, g.synced) = (item, g.synced | 1);
+            }
+        }
+        None => refresh_passthrough_item_id(world, e, 0, false),
+    }
 }
 
 /// port: ItemBasedFlowRestrictor.TickPassthroughItemDecay (+ DecayPassthroughItem) — a broken
@@ -75,18 +115,36 @@ pub fn tick_decay(world: &mut World, e: Entity) {
 }
 
 /// port: ItemBasedFlowRestrictor.TickDestroyPassthroughItem's `item.UseItem()` (the graph made
-/// the `OnItemAddedOrRemoved`, so [`poll`] sees no change).
-// TODO: DoRemoves' second callback (a MarkDirty) a frame or more later; the rotator's clan score;
-// PassthroughItemId's sync var send.
+/// the `OnItemAddedOrRemoved`, so [`poll`] sees no change); a used-up item's second callback
+/// waits for `DoRemoves` ([`item_removed`]).
+// TODO: the rotator's clan score (AddClanScore is not ported).
 #[crate::probe::hit]
 pub fn destroy_passthrough_item(world: &mut World, e: Entity) {
     let Some(mut inv) = world.get_mut::<LootInventory>(e) else { return };
     let Some(i) = inv.0.slot(0) else { return };
-    if crate::item::take::use_item(&mut inv.0.items[i], 1) {
+    let gone = crate::item::take::use_item(&mut inv.0.items[i], 1);
+    if gone {
         inv.0.items.remove(i);
     }
     inv.0.dirty = true;
     mark_looters(world, e);
+    if gone {
+        world.get_resource_or_init::<crate::item::removes::ItemRemoves>().0.push(crate::item::removes::Removal::Restrictor(e));
+    }
+}
+
+/// port: Item.DoRemove → ItemBasedFlowRestrictor.OnItemAddedOrRemoved — the container's second
+/// callback: refresh, Reserved1, MarkDirty.
+#[crate::probe::hit]
+pub fn item_removed(world: &mut World, e: Entity) {
+    let Some(id) = super::node_id(world, e) else { return };
+    let gear = matches!(world.resource::<IoState>().io.n(id).kind, Kind::FlowRestrictor { gear: Some(_), .. });
+    refresh_passthrough_item_id(world, e, id, gear);
+    let has = has_passthrough_item(world, e);
+    with_io(world, |io| rsf_io::monument::restrictor_on_item_added_or_removed(io, id, has));
+    if let Some(mut inv) = world.get_mut::<LootInventory>(e) {
+        inv.0.dirty = true;
+    }
 }
 
 pub(super) fn mark_looters(world: &mut World, e: Entity) {
@@ -96,12 +154,21 @@ pub(super) fn mark_looters(world: &mut World, e: Entity) {
     }
 }
 
-/// Lockstep's boot list now runs the existing fuse boxes' decay (`determinism::start`).
+/// Lockstep's boot list now runs the existing restrictors' decay and gearboxes' destroy tick
+/// (`determinism::start`).
 pub fn hand_decay_to_lockstep(world: &mut World) {
     if let Some(mut s) = world.get_resource_mut::<IoState>() {
         let ids: Vec<u64> = s.io.nodes.values().filter(|n| matches!(n.kind, Kind::FlowRestrictor { .. })).map(|n| n.id).collect();
         for id in ids {
             s.io.cancel_invoke(id, rsf_io::tick::DECAY);
+            s.io.cancel_invoke(id, rsf_io::gearbox::TICK_DESTROY);
         }
+    }
+}
+
+/// Lockstep's boot-list run of a gearbox's `TickDestroyPassthroughItem`.
+pub fn lockstep_tick_destroy(world: &mut World, e: Entity) {
+    if let Some(id) = super::node_id(world, e) {
+        with_io(world, |io| rsf_io::gearbox::tick_destroy_passthrough_item(io, id));
     }
 }

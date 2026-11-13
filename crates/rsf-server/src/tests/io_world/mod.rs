@@ -8,6 +8,7 @@
 mod check;
 pub(super) mod log;
 mod run;
+mod sync_check;
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -70,6 +71,7 @@ fn electricity_end_state_matches_vanilla() {
             }
         }
     }
+    run.h.sim.world_mut().insert_resource(crate::entity::sync_vars::SentLog::default());
     let mut got = State::new();
     let mut next = 0;
     // the run's length (det-done.json's `frames`)
@@ -98,6 +100,7 @@ fn electricity_end_state_matches_vanilla() {
     }
     println!("io world check: {same}/{total} entities identical (energy, flags, charge)");
     check::blocks(&want_blocks, &run.blocks);
+    sync_check::check(dir, &run.ids(), &run.h.sim.world().resource::<crate::entity::sync_vars::SentLog>().0);
     if let Some(s) = run.h.sim.world().get_resource::<crate::rand::shared::Shared>().filter(|s| !s.unmatched.is_empty()) {
         println!("draws vanilla doesn't make (frame, key; the first few): {:?}", &s.unmatched[..s.unmatched.len().min(8)]);
     }

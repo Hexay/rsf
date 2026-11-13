@@ -53,10 +53,15 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   (own ioType) until `maxPowerOutputThreshold`, `DecayMaxPowerOutput` 10 s after a stop;
   ConsumptionAmount is `ceil(powerOutput)` only while Reserved10. `TickDestroyPassthroughItem`
   (1 s repeat) uses up the gears on the 30th turning tick: the graph does the
-  `OnItemAddedOrRemoved` (stack of one), the host the `UseItem` (`io/fuse.rs`). Sync vars
-  rotateProgress / outputtedPower are network-only (`GearBox::synced`; host send not wired),
-  PassthroughItemId is the only auto-saved one. Vectors `data/vectors/io-gearbox` (scenario
-  `io-gearbox.txt`, vanilla `out/vectors/io-gearbox`).
+  `OnItemAddedOrRemoved` (stack of one), the host the `UseItem` (`io/fuse.rs`) and, at
+  `DoRemoves`, the second callback (`Removal::Restrictor`). The gearbox's three sync vars
+  (PassthroughItemId, rotateProgress, outputtedPower) are network-only — its `AutoSaveSyncVars`
+  writes nothing — and go out from `GearBox::synced` (`io/gearbox.rs`, `sync_vars::NetOnly`); a
+  fuse box's PassthroughItemId is its auto-saved `syncVars` (made at ServerInit). Both refresh in
+  `fuse::poll`. Lockstep boots a gearbox's `TickDestroyPassthroughItem` from `determinism::start`
+  TABLE. Not ported: the rotator's clan score (`AddClanScore`). Vectors `data/vectors/io-gearbox`
+  (scenario `io-gearbox.txt`, vanilla `out/vectors/io-gearbox`); the io world check also diffs
+  each tag's `PackedSyncVar` sends against the run's tap.jsonl (gearbox: 51 of 51 equal).
 - Fluid network (rsf-io `liquid*.rs`, `fluid.rs`, `catcher.rs`, `pump.rs`, `sprinkler.rs`):
   LiquidContainer / WaterCatcher / WaterPump are `Kind::Liquid` nodes holding their one-slot
   inventory (`Liquid::item`; liquids stack to the container's `maxStackSize`; `Item.Remove` is
