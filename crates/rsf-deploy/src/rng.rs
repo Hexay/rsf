@@ -7,6 +7,15 @@ pub struct UnityRandom {
 }
 
 impl UnityRandom {
+    /// `Random.InitState(seed)`
+    pub fn init_state(seed: i32) -> Self {
+        let x = seed as u32;
+        let y = x.wrapping_mul(1_812_433_253).wrapping_add(1);
+        let z = y.wrapping_mul(1_812_433_253).wrapping_add(1);
+        let w = z.wrapping_mul(1_812_433_253).wrapping_add(1);
+        Self { s: [x, y, z, w] }
+    }
+
     pub fn next_u32(&mut self) -> u32 {
         let [x, y, z, w] = self.s;
         let t = x ^ (x << 11);

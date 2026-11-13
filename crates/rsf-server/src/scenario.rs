@@ -189,7 +189,8 @@ fn set(world: &mut World, tag: &str, field: &str, value: &str) -> String {
         }
         _ => {
             let other = find(world, value);
-            match crate::deployable::display::vending_scenario::set(world, e, field, value, other) {
+            let set = crate::deployable::quarry::scenario::set(world, e, field, value);
+            match set.or_else(|| crate::deployable::display::vending_scenario::set(world, e, field, value, other)) {
                 Some(true) => {}
                 Some(false) => return bad(),
                 None => return format!("rsf.set: no field {field}"),
