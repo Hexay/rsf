@@ -54,6 +54,9 @@ pub trait Arms {
     fn cancel_trigger_down(&mut self);
     /// `UnityEngine.Random.Range(min, max)`.
     fn range(&mut self, min: f32, max: f32) -> f32;
+    /// A probe's view of ShotTest's own `TriggerDown` call.
+    fn begin(&mut self, _f: &'static str) {}
+    fn end(&mut self) {}
 }
 
 /// `Mathf.Approximately`.
@@ -115,7 +118,9 @@ impl Fire {
                 w.attack_length_max
             };
             self.trigger_end_time = h.time() + h.range(w.attack_length_min, max);
+            h.begin("NPCPlayer.TriggerDown");
             self.trigger_down(h);
+            h.end();
             return true;
         }
         h.server_use(self.damage_scale);

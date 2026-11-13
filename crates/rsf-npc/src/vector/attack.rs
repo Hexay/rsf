@@ -18,11 +18,15 @@ use crate::weapons::{Arms, Fire, Weapon, WeaponKind};
 
 const FIELDS: [&str; 4] = ["targetAimedDuration", "triggerEndTime", "nextTriggerTime", "lastGunShotTime"];
 const TRIGGER_DOWN: &str = "TriggerDown";
+/// Probed calls the port makes itself.
+const OWN: [&str; 4] = ["HumanNPC.IsTargetInRange", "NPCPlayer.TriggerDown", "BaseProjectile.ServerReload", "FlameThrower.ServerReload"];
 
 struct Gun<'o, 'v> {
     o: &'o mut Oracle<'v>,
     /// `TriggerDown` pending on the owner.
     invoking: bool,
+    /// A shot ran: its aim-cone draws are unrecorded, so Random after it is not compared.
+    shot: bool,
 }
 
 impl Arms for Gun<'_, '_> {
@@ -69,10 +73,22 @@ impl Arms for Gun<'_, '_> {
         };
         self.o.leaf(name, held, &[]);
     }
+    /// The shot is the engine's and its probe never binds (the virtual's overrides): the probed
+    /// calls inside it (`InSafeZone`, `SetPlayerFlag`) are copied from the record up to the next
+    /// call of the port's own.
     fn server_use(&mut self, _damage_scale: f32) {
-        let held = self.o.this_v("GetHeldEntity()").and_then(Value::as_u64);
-        let name = self.o.pick(&["BaseProjectile.ServerUse", "BaseMelee.ServerUse", "FlameThrower.ServerUse", "AttackEntity.ServerUse"]);
-        self.o.leaf(name, held, &[]);
+        let start = self.o.trace.calls.len();
+        let shot = self.o.v.calls.iter().skip(start).take_while(|c| !OWN.contains(&c.f.as_str()));
+        let shot: Vec<_> = shot.cloned().collect();
+        self.o.trace.calls.extend(shot);
+        self.shot = true;
+    }
+    fn begin(&mut self, fname: &'static str) {
+        let owner = self.o.owner;
+        self.o.trace.enter(fname, Some(owner), &[]);
+    }
+    fn end(&mut self) {
+        self.o.trace.exit(None);
     }
     fn is_invoking_trigger_down(&mut self) -> bool {
         self.invoking
@@ -108,7 +124,7 @@ pub fn run(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
     let pre_inv = v.pre.node(owner).and_then(|n| n.inv.clone()).unwrap_or_default();
     let invoking = pre_inv.iter().any(|n| n == TRIGGER_DOWN);
     let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let mut g = Gun { o: &mut o, invoking };
+        let mut g = Gun { o: &mut o, invoking, shot: false };
         g.o.trace.enter(&v.f, Some(owner), &[]);
         if v.f == "NPCPlayer.TriggerDown" {
             fire.trigger_down(&mut g);
@@ -119,9 +135,9 @@ pub fn run(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
             fire.tick_attack(&mut g, delta, target, los);
         }
         g.o.trace.exit(None);
-        g.invoking
+        (g.invoking, g.shot)
     }));
-    let invoking = match run {
+    let (invoking, shot) = match run {
         Ok(x) => x,
         Err(e) => {
             return match e.downcast_ref::<String>() {
@@ -135,12 +151,14 @@ pub fn run(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
     for (k, x) in FIELDS.iter().zip(vals) {
         m.insert((*k).into(), f32_val(x));
     }
-    let mut inv: Vec<String> = pre_inv.into_iter().filter(|n| n != TRIGGER_DOWN).collect();
+    // A shot's own invoke changes (a scientist's radio chatter cancelled) are the engine's: post's.
+    let post_inv = v.post.node(owner).and_then(|n| n.inv.clone()).filter(|_| shot);
+    let mut inv: Vec<String> = post_inv.unwrap_or(pre_inv).into_iter().filter(|n| n != TRIGGER_DOWN).collect();
     if invoking {
         inv.push(TRIGGER_DOWN.into());
     }
     inv.sort();
-    let mut obs = Observed { rng: Some(o.rng_state()), ..Default::default() };
+    let mut obs = Observed { rng: (!shot).then(|| o.rng_state()), ..Default::default() };
     obs.nodes.insert(owner, m);
     if v.pre.node(owner).is_some_and(|n| n.inv.is_some()) {
         obs.inv.insert(owner, inv);

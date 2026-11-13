@@ -31,18 +31,13 @@ namespace Rsf.Truth
                 if (brain.Designs != null)
                     foreach (var d in brain.Designs) designs.Add(d != null ? d.Filename : null);
                 rec["designs"] = designs;
+                rec["defaultDesign"] = brain.DefaultDesignSO != null ? brain.DefaultDesignSO.Filename : null;
                 var nav = go.GetComponent<BaseNavigator>();
                 rec["navigatorType"] = nav != null ? nav.GetType().Name : null;
                 rec["navigator"] = nav != null ? ser.Fields(nav) : null;
-                var agent = go.GetComponent<UnityEngine.AI.NavMeshAgent>();
-                rec["agent"] = agent == null ? null : new SortedDictionary<string, object>
-                {
-                    ["speed"] = agent.speed, ["angularSpeed"] = agent.angularSpeed, ["acceleration"] = agent.acceleration,
-                    ["stoppingDistance"] = agent.stoppingDistance, ["radius"] = agent.radius, ["height"] = agent.height,
-                    ["baseOffset"] = agent.baseOffset, ["agentTypeID"] = agent.agentTypeID, ["areaMask"] = agent.areaMask,
-                    ["autoBraking"] = agent.autoBraking, ["obstacleAvoidanceType"] = agent.obstacleAvoidanceType.ToString(),
-                    ["avoidancePriority"] = agent.avoidancePriority,
-                };
+                // NPCPlayer navigates over the Gen2 agent (research/ai/human-nav-weapons.md § 2)
+                var agent = go.GetComponent<Rust.Ai.Gen2.RustNavMeshAgent>();
+                rec["agent"] = agent != null ? ser.Fields(agent) : null;
                 prefabs.Add(rec);
             }
             var zones = new List<object>();

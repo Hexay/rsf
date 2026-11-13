@@ -14,7 +14,6 @@ use serde_json::{Map, Value};
 use super::host_impl::unrecorded;
 use super::oracle::Oracle;
 use super::value::{f, v3, v3_val};
-use crate::nav::Speed;
 use crate::navigator::{AgentHost, Arg, NavConvars, NavType, Navigator};
 
 const AGENT: &str = "Rust.Ai.Gen2.RustNavMeshAgent.";
@@ -28,6 +27,10 @@ struct Agent<'o, 'v> {
     pos: V3,
     /// The pending `SamplePosition` answers, in order (see the module gotcha).
     hits: Vec<V3>,
+    /// Nested probed calls entered (their leaves are not direct callees).
+    depth: u32,
+    /// CalculatePath ran: `path.status` is post's.
+    path_written: bool,
 }
 
 fn nav_v<'a>(v: &'a Vector, post: bool, k: &str) -> Option<&'a Value> {
@@ -87,7 +90,13 @@ impl AgentHost for Agent<'_, '_> {
     fn set_position(&mut self, p: V3) {
         self.pos = p;
     }
+    /// Inside a nested probed call (SetNavMeshEnabled) the record lacks it: the captured NPCs
+    /// stay on the navmesh unless post says they got stuck off it.
     fn is_on_navmesh(&mut self) -> bool {
+        if self.depth > 0 {
+            let stuck = nav_v(self.o.v, true, "StuckOffNavmesh").and_then(Value::as_bool);
+            return if stuck == Some(true) { unrecorded("nested isOnNavMesh") } else { true };
+        }
         let owner = self.o.owner;
         self.o.leaf("Rust.Ai.Gen2.RustNavMeshAgent.get_isOnNavMesh", Some(owner), &[]).as_bool().unwrap_or(false)
     }
@@ -100,10 +109,8 @@ impl AgentHost for Agent<'_, '_> {
     fn set_agent_stopped(&mut self, flag: bool) {
         self.stopped = flag;
     }
-    fn try_enable_internal_unity_agent(&mut self) {
-        let owner = self.o.owner;
-        self.o.leaf("Rust.Ai.Gen2.RustNavMeshAgent.TryEnableInternalUnityAgent", Some(owner), &[]);
-    }
+    /// Probed, never recorded (no-op without `AI.useUnityNavmesh`).
+    fn try_enable_internal_unity_agent(&mut self) {}
     fn is_active_and_enabled(&mut self) -> bool {
         self.enabled
     }
@@ -120,17 +127,23 @@ impl AgentHost for Agent<'_, '_> {
     fn calculate_path(&mut self, from: V3, to: V3, doors: bool) -> Option<i32> {
         let args = [("sourcePositionWS", v3_val(from)), ("targetPositionWS", v3_val(to)), ("allowNpcDoors", Value::from(doors))];
         let ok = self.o.leaf("Rust.Ai.Gen2.RustNavMeshHelpers.CalculatePath", None, &args).as_bool().unwrap_or(false);
+        self.path_written = true;
         let status = nav_v(self.o.v, true, "path.status").or_else(|| nav_v(self.o.v, false, "path.status"));
         ok.then(|| status.and_then(Value::as_i64).unwrap_or_else(|| unrecorded("path.status")) as i32)
     }
     fn set_path(&mut self) -> bool {
         let owner = self.o.owner;
-        self.o.leaf("Rust.Ai.Gen2.RustNavMeshAgent.SetPath", Some(owner), &[]).as_bool().unwrap_or(false)
+        let ok = self.o.leaf("Rust.Ai.Gen2.RustNavMeshAgent.SetPath", Some(owner), &[]).as_bool().unwrap_or(false);
+        // the agent's SetPath / SetDestination clear `_isStopped` on success
+        self.stopped &= !ok;
+        ok
     }
     fn agent_set_destination(&mut self, pos: V3) -> bool {
         let owner = self.o.owner;
         let args = [("targetPositionWS", v3_val(pos))];
-        self.o.leaf("Rust.Ai.Gen2.RustNavMeshAgent.SetDestination", Some(owner), &args).as_bool().unwrap_or(false)
+        let ok = self.o.leaf("Rust.Ai.Gen2.RustNavMeshAgent.SetDestination", Some(owner), &args).as_bool().unwrap_or(false);
+        self.stopped &= !ok;
+        ok
     }
     fn npc_doors_will_open(&mut self) -> bool {
         nav_v(self.o.v, false, "Agent.npcDoorsWillOpen").and_then(Value::as_bool).unwrap_or(true)
@@ -145,8 +158,10 @@ impl AgentHost for Agent<'_, '_> {
         let owner = self.o.owner;
         let a: Vec<(&str, Value)> = args.iter().map(|&(k, x)| (k, arg_val(x))).collect();
         self.o.trace.enter(fname, Some(owner), &a);
+        self.depth += 1;
     }
     fn end(&mut self, ret: Option<bool>) {
+        self.depth -= 1;
         self.o.trace.exit(ret.map(Value::from));
     }
 }
@@ -169,6 +184,10 @@ fn hits(v: &Vector) -> Vec<V3> {
 /// Also both `SetDestination` overloads (vector fn `BaseNavigator.SetDestination`).
 pub fn run(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
     let owner = v.ent.ok_or("no owner id")?;
+    if v.args.get("speed").is_some_and(|s| !s.is_null()) {
+        // Its leaves sit under the float overload's record, which checks the body.
+        return Err("NavigationSpeed overload: checked as its float call".into());
+    }
     let mut o = Oracle::new(v, probed, owner);
     let mut nav = navigator(v);
     let g = |k: &str| nav_v(v, false, k);
@@ -178,7 +197,7 @@ pub fn run(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
     let avoidance = g("Agent.avoidancePriority").and_then(Value::as_i64).unwrap_or(0);
     let hits = hits(v);
     let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let mut a = Agent { o: &mut o, enabled, stopped, avoidance, pos, hits };
+        let mut a = Agent { o: &mut o, enabled, stopped, avoidance, pos, hits, depth: 0, path_written: false };
         let arg = |k: &str| v.args.get(k);
         let ret = match v.f.as_str() {
             "BaseNavigator.Stop" => {
@@ -191,16 +210,13 @@ pub fn run(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
                 let interval = arg("updateInterval").map_or(0.0, f);
                 let sample = arg("navmeshSampleDistance").map_or(0.0, f);
                 a.o.trace.enter(&v.f, Some(owner), &[]);
-                Some(match arg("speed").and_then(Value::as_i64) {
-                    Some(s) => nav.set_destination_speed(&mut a, p, speed(s), interval, sample),
-                    None => nav.set_destination(&mut a, p, arg("speedFraction").map_or(1.0, f), interval, sample),
-                })
+                Some(nav.set_destination(&mut a, p, arg("speedFraction").map_or(1.0, f), interval, sample))
             }
         };
         a.o.trace.exit(ret.map(Value::from));
-        (ret, a.enabled, a.stopped, a.avoidance, a.pos)
+        (ret, a.enabled, a.stopped, a.avoidance, a.pos, a.path_written)
     }));
-    let (ret, enabled, stopped, avoidance, pos) = match run {
+    let (ret, enabled, stopped, avoidance, pos, path_written) = match run {
         Ok(x) => x,
         Err(e) => {
             return match e.downcast_ref::<String>() {
@@ -228,6 +244,9 @@ pub fn run(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
     put("Agent.enabled", Value::from(enabled));
     put("Agent.isStopped", Value::from(stopped));
     put("Agent.avoidancePriority", Value::from(avoidance));
+    if path_written && let Some(s) = nav_v(v, true, "path.status") {
+        put("path.status", s.clone());
+    }
     Ok(Observed {
         ret: ret.map(Value::from),
         rng: Some(o.rng_state()),
@@ -235,8 +254,4 @@ pub fn run(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
         this_node: Some(m),
         ..Default::default()
     })
-}
-
-fn speed(s: i64) -> Speed {
-    [Speed::Slowest, Speed::Slow, Speed::Normal, Speed::Fast].get(s as usize).copied().unwrap_or(Speed::Normal)
 }

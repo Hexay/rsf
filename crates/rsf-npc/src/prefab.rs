@@ -68,7 +68,7 @@ pub fn parse(rec: &Value) -> Option<NpcPrefab> {
         ignore_non_vision_sneakers: flag(b, "IgnoreNonVisionSneakers"),
         listen_range: num(b, "ListenRange", 0.0),
         hostile_targets_only: flag(b, "HostileTargetsOnly"),
-        sense_friendlies: flag(b, "senseFriendlies"),
+        sense_friendlies: b.get("MaxGroupSize").and_then(Value::as_i64).unwrap_or(0) > 0,
         ignore_safe_zone_players: flag(b, "IgnoreSafeZonePlayers"),
         ignore_tutorial_players: false,
         sense_types: sense_types(b.get("SenseTypes")),
@@ -108,13 +108,18 @@ pub fn parse(rec: &Value) -> Option<NpcPrefab> {
         cv: NavConvars::default(),
         ..Default::default()
     };
-    let designs = rec.get("designs").and_then(Value::as_array).into_iter().flatten();
+    // InitializeAI: an empty `Designs` gets `DefaultDesignSO`.
+    let mut designs: Vec<String> =
+        rec.get("designs").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect();
+    if designs.is_empty() {
+        designs.extend(rec.get("defaultDesign").and_then(Value::as_str).map(str::to_owned));
+    }
     Some(NpcPrefab {
         path: rec.get("path").and_then(Value::as_str).unwrap_or("").to_string(),
         prefab_id,
         brain_type: rec.get("brainType").and_then(Value::as_str).unwrap_or("").to_string(),
         ty,
-        designs: designs.filter_map(Value::as_str).map(str::to_owned).collect(),
+        designs,
         senses,
         nav,
         navigator,

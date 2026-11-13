@@ -2,6 +2,7 @@
 //! senses leaf, state body, `AIEvents.Tick`, state switches) on ScientistBrain designs.
 
 mod attack;
+mod best_target;
 mod bodies;
 mod build;
 mod flee_impl;
@@ -34,7 +35,8 @@ pub struct NpcPort;
 /// `AttackTick`'s shot hits at once (shooter's and victim's damage fields).
 const UNMODELLED: &[&str] = &[
     "Brain.Senses.LastThreatTimestamp", "playerFlags", "lastDealtDamageTime", "lastDealtDamageTo", "LastAttackedDir",
-    "lastAttackedTime", "lastAttacker", "_health", "healthFraction", "lifestate",
+    "lastAttackedTime", "lastAttacker", "_health", "healthFraction", "lifestate", "GetHeldEntity().NextAttackTime",
+    "GetHeldEntity().primaryMagazine.contents",
 ];
 
 impl Port for NpcPort {
