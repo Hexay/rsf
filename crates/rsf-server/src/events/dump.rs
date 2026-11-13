@@ -8,9 +8,9 @@ use super::cargo_plane::CargoPlane;
 use super::supply_drop::SupplyDrop;
 use crate::entity::Networkable;
 
-const TYPES: [&str; 13] = [
+const TYPES: [&str; 15] = [
     "CargoPlane", "SupplyDrop", "SupplySignal", "PatrolHelicopter", "LockedByEntCrate", "HelicopterDebris", "FireBall", "BasePlayer",
-    "TimedExplosive", "FlameExplosive", "BoxStorage", "CargoShip", "CH47HelicopterAIController",
+    "TimedExplosive", "FlameExplosive", "BoxStorage", "CargoShip", "CH47HelicopterAIController", "BradleyAPC", "ServerGib",
 ];
 
 /// Every dump's lines, kept when present (the events world check).
@@ -87,6 +87,9 @@ pub fn dump(w: &mut World) -> usize {
         }
         if let Some(s) = w.get::<super::cargo::CargoShip>(e) {
             v.push(super::cargo::dump::tokens(w, e, s));
+        }
+        if let Some(b) = w.get::<super::bradley::Bradley>(e) {
+            v.push(super::bradley::dump::tokens(w, e, b));
         }
         if v[1] == "BasePlayer" {
             v.extend([bits(crate::combat::state::health(w, e)), i32::from(crate::combat::state::is_dead(w, e)).to_string()]);
