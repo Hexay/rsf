@@ -106,6 +106,7 @@ pub fn die(world: &mut World, e: Entity, info: Option<&HitInfo>) {
 /// port: BaseCombatEntity.Die (`BasePlayer.Die`'s `base.Die`) — health 0, lifestate Dead, `OnDied`.
 #[crate::probe::port(this = e)]
 fn base_die(world: &mut World, e: Entity, info: Option<&HitInfo>) {
+    crate::plugins::hooks::entity_death(world, e, info);
     let net = |x: Option<Entity>| x.and_then(|x| world.get::<Networkable>(x)).map_or(0, |n| n.id.0);
     tracing::debug!(
         target: "rsf_server::validate",

@@ -23,7 +23,17 @@ public static unsafe class Entry
         managed->PlayerConnected = &PlayerConnected;
         managed->PlayerDisconnected = &PlayerDisconnected;
         managed->Report = &Report;
+        managed->EntityHook = &EntityHook;
         return 0;
+    }
+
+    [UnmanagedCallersOnly]
+    static int EntityHook(uint hook, EntityInfo* ent, EntityInfo* other, HitAbi* hit)
+    {
+        var handled = false;
+        var rc = Guard(() => handled = HookSync.Name(hook) is { } name && EntityHooks.Call(name, ent, other, hit));
+        HookSync.Refresh();
+        return rc < 0 ? rc : handled ? 1 : 0;
     }
 
     [UnmanagedCallersOnly]
@@ -80,6 +90,7 @@ public static unsafe class Entry
         try
         {
             a();
+            WriteBack.Flush();
             return 0;
         }
         catch (Exception e)

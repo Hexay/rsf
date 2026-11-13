@@ -40,7 +40,6 @@ public partial class ItemManager
         FindItemDefinition(strName) ?? itemList?.FirstOrDefault(d => d.shortname.Contains(strName, StringComparison.OrdinalIgnoreCase));
 
     public static List<ItemDefinition> GetItemDefinitions() => itemList ??= new List<ItemDefinition>();
-    // TODO: blueprints from truth blueprints.json (ItemBlueprint is a MonoBehaviour proxy).
     public static List<ItemBlueprint> GetBlueprints() => bpList ??= new List<ItemBlueprint>();
 }
 

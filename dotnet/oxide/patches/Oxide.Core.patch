@@ -50,6 +50,20 @@ index a55e347..b9cc389 100644
              ExtensionDirectory = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
              if (ExtensionDirectory == null || !Directory.Exists(ExtensionDirectory))
              {
+diff --git a/src/Plugins/CSPlugin.cs b/src/Plugins/CSPlugin.cs
+index 618dae5..d941a96 100644
+--- a/src/Plugins/CSPlugin.cs
++++ b/src/Plugins/CSPlugin.cs
+@@ -257,7 +257,8 @@ protected sealed override object OnCallHook(string name, object[] args)
+                     {
+                         ObjectArrayPool.Return(hookArgs);
+                     }
+-                    throw ex.InnerException ?? ex;
++                    System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(ex.InnerException ?? ex).Throw();
++                    throw;
+                 }
+ 
+                 if (received != h.Parameters.Length)
 diff --git a/src/RemoteLogger.cs b/src/RemoteLogger.cs
 index 6c1de34..3c03119 100644
 --- a/src/RemoteLogger.cs

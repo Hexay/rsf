@@ -5,12 +5,26 @@ pub mod abi;
 mod altstack;
 pub mod hooks;
 mod hostfxr;
+mod outbox;
+mod world;
 
 use std::path::{Path, PathBuf};
 
-pub use abi::{CommandCall, Effects, SOURCE_CLIENT, SOURCE_RCON, SOURCE_SERVER};
-use abi::{BootConfig, InitFn, ManagedApi, Str, host_api, take_effects};
+pub use abi::{CommandCall, SOURCE_CLIENT, SOURCE_RCON, SOURCE_SERVER};
+use abi::{BootConfig, HitAbi, InitFn, ManagedApi, Str, host_api};
+pub use outbox::{EntityWrite, Effects, ItemGive, WRITE_FLAGS, WRITE_HEALTH, WRITE_POSITION};
+use outbox::take_effects;
 pub use hooks::{Hook, subscribed};
+pub use world::{EntityInfo, SkyTime, WorldView, with_view};
+
+/// A damage hook's `HitInfo`; plugins may scale `damage` in place.
+pub struct Hit<'a> {
+    /// `damageTypes.types`, indexed by `Rust.DamageType`.
+    pub damage: &'a mut [f32],
+    pub position: [f32; 3],
+    pub bone: u32,
+    pub weapon_prefab: u32,
+}
 
 const HOST_ASSEMBLY: &str = "RsfHost";
 const ENTRY_TYPE: &str = "RsfHost.Entry, RsfHost";
@@ -144,6 +158,23 @@ impl PluginHost {
     /// OnPlayerDisconnected.
     pub fn player_disconnected(&mut self, who: &Caller, reason: &str) -> Effects {
         self.command(self.api.player_disconnected, reason, who, 0).unwrap_or_default()
+    }
+
+    /// An entity hook (spawn, kill, damage, death, sleep, respawn); true = a plugin returned
+    /// non-null, so the call site skips vanilla's default.
+    pub fn entity_hook(&mut self, hook: Hook, ent: &EntityInfo, other: Option<&EntityInfo>, hit: Option<Hit>) -> (bool, Effects) {
+        let mut abi = hit.map(|h| HitAbi {
+            damage: h.damage.as_mut_ptr(),
+            damage_len: h.damage.len() as u32,
+            hit_position: h.position,
+            hit_bone: h.bone,
+            weapon_prefab: h.weapon_prefab,
+        });
+        let other = other.map_or(std::ptr::null(), |o| o as *const EntityInfo);
+        let hit = abi.as_mut().map_or(std::ptr::null_mut(), |h| h as *mut HitAbi);
+        // SAFETY: as `frame`; every pointer outlives the call, `hit.damage` is exclusively borrowed.
+        let rc = Self::call(self.api.entity_hook, |f| unsafe { f(hook as u32, ent, other, hit) });
+        (rc == 1, take_effects())
     }
 
     fn command(&mut self, f: Option<CallFn>, line: &str, who: &Caller, channel: i32) -> Option<Effects> {

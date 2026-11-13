@@ -1,16 +1,15 @@
+using System.Text.RegularExpressions;
 using Mono.Cecil;
 
 namespace StandinGen;
 
-/// Fields (as properties), constants, enum members, properties, indexers and events.
-/// Fields of UnityEngine.Object-derived types throw (their state lives in the ECS); fields of every other type
-/// are plain data and stay fields.
-sealed class DataEmit(Signatures sig, TypeNames tn, TypeSelection sel, ImplIndex impl)
+/// Fields, constants, enum members, properties, indexers and events. Fields are real fields with vanilla's
+/// initializers; accessors of plain data types run vanilla's bodies (TypeSelection.RunsVanilla), others throw.
+sealed partial class DataEmit(Signatures sig, TypeNames tn, TypeSelection sel, ImplIndex impl, Bodies bodies, Purity purity)
 {
     public void Fields(TypeUnit u)
     {
         var events = u.Def.Events.Select(e => e.Name).ToHashSet();
-        bool unityObject = sel.IsUnityObject(u.Def);
         foreach (var f in u.Def.Fields)
         {
             if (f.Name.Contains('<') || f.IsSpecialName || Meta.HasAttr(f, "CompilerGeneratedAttribute") || events.Contains(f.Name)) continue;
@@ -33,12 +32,27 @@ sealed class DataEmit(Signatures sig, TypeNames tn, TypeSelection sel, ImplIndex
                 else u.Drop(kind, f.Name, ty, "constant: no literal");
                 continue;
             }
-            var label = $"{u.Label}.{f.Name}";
-            var st = f.IsStatic ? " static" : "";
-            if (unityObject) u.Add(kind, f.Name, ty, $"public{st} {ty} {name} {{ get {{ throw __rsf.Get(\"{label}\"); }} set {{ throw __rsf.Set(\"{label}\"); }} }}");
-            // A real field, not an auto-property: plugins pass vanilla fields by ref/out.
-            else u.Add(kind, f.Name, ty, $"public{st} {ty} {name};", "data");
+            // A real field, not an auto-property: plugins pass vanilla fields by ref/out. Proxies fill Unity types' fields.
+            var plain = $"public{(f.IsStatic ? " static" : "")} {ty} {name};";
+            var it = u.Add(kind, f.Name, ty, plain, "data");
+            if (Initializer(u, f, t, ty) is { } init) { it.Text = plain[..^1] + " = " + init + ";"; it.Fallback = plain; }
         }
+    }
+
+    [GeneratedRegex(@"^(-?[0-9][0-9A-Fa-fxXuUlLfFdDmM.eE+-]*|""([^""\\]|\\.)*""|'([^'\\]|\\.)+'|true|false|null)$")]
+    private static partial Regex Literal();
+
+    [GeneratedRegex(@"^new (System\.|(bool|byte|sbyte|short|ushort|int|uint|long|ulong|float|double|char|string|object)\[)")]
+    private static partial Regex BclNew();
+
+    /// Decompiled vanilla initializer; anything but a literal or a BCL `new` runs under NotImpl.Init.
+    string? Initializer(TypeUnit u, FieldDefinition f, TypeReference t, string ty)
+    {
+        if (!u.Included && !TypeSelection.IsEngineManaged(u.Def) || u.Kind != "class" && !f.IsStatic || t is PointerType) return null;
+        if (sel.Resolve(t) is { } td && Meta.HasAttr(td, "IsByRefLikeAttribute")) return null;
+        if (bodies.FieldInit(f) is not { } init) return null;
+        if (Literal().IsMatch(init) || BclNew().IsMatch(init)) return init;
+        return $"__rsf.Init<{ty}>(() => {init})";
     }
 
     public void Properties(TypeUnit u)
@@ -74,14 +88,24 @@ sealed class DataEmit(Signatures sig, TypeNames tn, TypeSelection sel, ImplIndex
             bool body = true;
             var mods = isExplicit ? "" : sig.Modifiers(acc, u, out body);
             var label = $"{u.Label}.{p.Name}";
-            // Vanilla auto-properties of plain data types are data, as fields are.
-            bool auto = body && !indexer && !isExplicit && !sel.IsUnityObject(u.Def)
-                && u.Def.Fields.Any(f => f.Name == $"<{p.Name}>k__BackingField");
-            string Accessor(string k) => body && !auto ? $"{k} {{ throw __rsf.Of(\"{label}\"); }}" : k + ";";
-            var accessors = (p.GetMethod != null ? Accessor("get") + " " : "") + (p.SetMethod != null && !ty.StartsWith("ref ") ? Accessor("set") + " " : "");
-            var attr = indexer && !isExplicit && p.Name != "Item" ? $"[global::System.Runtime.CompilerServices.IndexerName(\"{p.Name}\")] " : "";
-            var paramPart = indexer ? $"[{ps}]" : "";
-            u.Add(kind, p.Name, sigText, $"{attr}{mods} {ty} {name}{paramPart} {{ {accessors}}}".TrimStart(), auto ? "data" : "throw");
+            // Vanilla auto-properties are data, as fields are.
+            bool auto = body && !indexer && !isExplicit && u.Def.Fields.Any(f => f.Name == $"<{p.Name}>k__BackingField");
+            bool real = body && !auto && (u.Included || TypeSelection.IsEngineManaged(u.Def));
+            bool Runs(MethodDefinition m) => sel.RunsVanilla(u.Def) || purity.IsPure(m);
+            string Accessor(string k, MethodDefinition? m, bool vanilla) =>
+                !body || auto ? k + ";" : vanilla && m != null && Runs(m) && bodies.Body(m) is { } b ? k + " " + b : $"{k} {{ throw __rsf.Of(\"{label}\"); }}";
+            string Text(bool vanilla)
+            {
+                var accessors = (p.GetMethod != null ? Accessor("get", p.GetMethod, vanilla) + " " : "")
+                    + (p.SetMethod != null && !ty.StartsWith("ref ") ? Accessor("set", p.SetMethod, vanilla) + " " : "");
+                var attr = indexer && !isExplicit && p.Name != "Item" ? $"[global::System.Runtime.CompilerServices.IndexerName(\"{p.Name}\")] " : "";
+                var paramPart = indexer ? $"[{ps}]" : "";
+                return $"{attr}{mods} {ty} {name}{paramPart} {{ {accessors}}}".TrimStart();
+            }
+            var thrown = Text(false);
+            var vanillaText = real ? Text(true) : thrown;
+            var it = u.Add(kind, p.Name, sigText, vanillaText, auto ? "data" : vanillaText != thrown ? "body" : "throw");
+            if (vanillaText != thrown) it.Fallback = thrown;
         }
     }
 
@@ -104,6 +128,8 @@ sealed class DataEmit(Signatures sig, TypeNames tn, TypeSelection sel, ImplIndex
             bool body = true;
             var mods = isExplicit ? "" : sig.Modifiers(add, u, out body);
             var label = $"{u.Label}.{e.Name}";
+            // Field-like events (a backing field of the same name) are plain data, as fields are.
+            if (body && !isExplicit && u.Def.Fields.Any(f => f.Name == e.Name)) body = false;
             var text = body
                 ? $"{mods} event {ty} {name} {{ add {{ throw __rsf.Of(\"{label}\"); }} remove {{ throw __rsf.Of(\"{label}\"); }} }}"
                 : $"{mods} event {ty} {name};";

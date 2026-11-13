@@ -9,6 +9,10 @@ namespace UnityEngine
         public static void LogWarning(object message) => Bridge.Log(2, message?.ToString() ?? "Null");
         public static void LogError(object message) => Bridge.Log(3, message?.ToString() ?? "Null");
         public static void LogException(Exception exception) => Bridge.Log(3, exception?.ToString() ?? "Null");
+        public static void LogAssertion(object message) => Bridge.Log(3, "Assertion failed: " + message);
+        public static void Assert(bool condition) { if (!condition) LogAssertion("Assertion failed"); }
+        public static void Assert(bool condition, string message) { if (!condition) LogAssertion(message); }
+        public static void Assert(bool condition, object message) { if (!condition) LogAssertion(message); }
     }
 }
 

@@ -16,43 +16,7 @@ use crate::world::WorldInfo;
 /// `StringPool.Get("assets/prefabs/player/player.prefab")`.
 pub const PLAYER_PREFAB: u32 = 4_108_440_852;
 
-/// `BasePlayer.PlayerFlags` (BasePlayer.cs:163-196), the ones M1 sets.
-pub mod flags {
-    pub const IS_ADMIN: i32 = 0x4;
-    pub const RECEIVING_SNAPSHOT: i32 = 0x8;
-    pub const SLEEPING: i32 = 0x10;
-    pub const SPECTATING: i32 = 0x20;
-    pub const IS_DEVELOPER: i32 = 0x80;
-    pub const CONNECTED: i32 = 0x100;
-    pub const CHAT_MUTE: i32 = 0x1000;
-    pub const SERVER_FALL: i32 = 0x40000;
-}
-
-/// `BaseCombatEntity.LifeState`.
-pub mod life {
-    pub const ALIVE: i32 = 0;
-    pub const DEAD: i32 = 1;
-}
-
-/// `ModelState.Flag.Ducked` / `OnGround` / `Sleeping` (Rust.Data/ModelState.cs:11-14).
-pub mod model_flags {
-    pub const DUCKED: i32 = 1;
-    pub const ON_GROUND: i32 = 4;
-    pub const SLEEPING: i32 = 8;
-    pub const CRAWLING: i32 = 0x1000;
-}
-
-/// `BUTTON` (Assembly-CSharp/BUTTON.cs), the ones that end sleeping.
-pub mod buttons {
-    pub const FORWARD: i32 = 0x2;
-    pub const BACKWARD: i32 = 0x4;
-    pub const LEFT: i32 = 0x8;
-    pub const RIGHT: i32 = 0x10;
-    pub const JUMP: i32 = 0x20;
-    pub const DUCK: i32 = 0x40;
-    pub const FIRE_PRIMARY: i32 = 0x400;
-    pub const FIRE_SECONDARY: i32 = 0x800;
-}
+pub use super::player_consts::{buttons, flags, life, model_flags};
 
 /// Who the connection says it is, after auth, and what its ClientReady asked for.
 #[derive(Debug, Clone)]
@@ -278,6 +242,7 @@ pub fn end_sleeping(world: &mut World, e: Entity) {
     super::antihack_life::on_end_sleeping(world, e);
     crate::teams::update::on_end_sleeping(world, e);
     crate::clans::player::on_end_sleeping(world, e);
+    crate::plugins::hooks::player_sleep_ended(world, e);
     if let Some(conn) = world.get::<Player>(e).and_then(|p| p.owner) {
         tracing::info!("{conn:?} join: woke up (EndSleeping)");
     }

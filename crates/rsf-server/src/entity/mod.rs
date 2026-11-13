@@ -36,6 +36,7 @@ pub mod net_cache;
 pub mod net_cached;
 pub mod network;
 pub mod player;
+mod player_consts;
 pub mod regroup;
 pub mod respawn;
 pub mod rpc;
@@ -213,10 +214,11 @@ pub struct Networkable {
     pub creation_frame: u64,
 }
 
-fn networkable_added(world: bevy_ecs::world::DeferredWorld, ctx: bevy_ecs::lifecycle::HookContext) {
+fn networkable_added(mut world: bevy_ecs::world::DeferredWorld, ctx: bevy_ecs::lifecycle::HookContext) {
     if let Some(n) = world.get::<Networkable>(ctx.entity) {
         crate::determinism::spawnlog::spawned(ctx.entity, n);
     }
+    crate::plugins::hooks::note_spawned(&mut world, ctx.entity);
     crate::persist::save_list::on_add(world, ctx);
 }
 

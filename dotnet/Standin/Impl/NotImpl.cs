@@ -13,10 +13,26 @@ namespace Rsf.Standin
 
         public static void Clear() => hits.Clear();
 
+        [ThreadStatic] static int quiet;
+
         public static NotImplementedException Of(string member)
         {
-            hits.TryAdd(member, 0);
+            if (quiet == 0) hits.TryAdd(member, 0);
             return new NotImplementedException("rsf stand-in: " + member);
+        }
+
+        /// Hits inside the scope are not recorded: vanilla initializers run as a side effect, not a plugin's call.
+        public static Scope Quiet() { quiet++; return default; }
+
+        public readonly struct Scope : IDisposable { public void Dispose() => quiet--; }
+
+        /// A decompiled field initializer; one that throws leaves the field default instead of failing the type.
+        public static T Init<T>(Func<T> init)
+        {
+            quiet++;
+            try { return init(); }
+            catch (Exception) { return default; }
+            finally { quiet--; }
         }
 
         public static NotImplementedException Get(string field) => Of(field + " (get)");

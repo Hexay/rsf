@@ -13,8 +13,11 @@ sealed class Item
     public required string Name;
     public string Sig = "";
     public string Text = "";
-    /// throw | data | impl (impl = hand-written in dotnet/Standin/Impl, not emitted).
+    /// throw | data | body | impl (body = decompiled vanilla code; impl = hand-written in dotnet/Standin/Impl, not emitted).
     public string Status = "throw";
+    /// Text to fall back to when a decompiled body fails to compile (see Compiler.Fix).
+    public string? Fallback;
+    public string? BodyError;
     public string? Dropped;
 }
 

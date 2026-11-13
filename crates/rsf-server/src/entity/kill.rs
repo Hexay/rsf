@@ -24,6 +24,9 @@ pub fn kill(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 #[track_caller]
 pub fn kill_mode(world: &mut World, e: Entity, mode: DestroyMode) {
+    if crate::plugins::hooks::entity_kill(world, e) {
+        return;
+    }
     let prev = crate::determinism::spawnlog::kill_site(Some(std::panic::Location::caller()));
     destroy(world, e, mode);
     crate::determinism::spawnlog::kill_site(prev);
