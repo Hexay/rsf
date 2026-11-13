@@ -27,6 +27,10 @@ static class Prefabs
             ?? Array.Empty<GameManifest.PooledString>();
         RsfWorld.Manifest = manifest;
         RsfWorld.Prefab = Template;
+        // FileSystem.Backend.cache: the prefab paths as keys (Build enumerates them); loads still throw.
+        var backend = (AssetBundleBackend)Proxy.Create(typeof(AssetBundleBackend));
+        foreach (var p in manifest.entities) backend.cache[p] = null!;
+        FileSystem.Backend = backend;
     }
 
     public static GameObjectRef Ref(string path) => new() { guid = path.ToLowerInvariant() };

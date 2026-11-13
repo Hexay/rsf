@@ -43,6 +43,8 @@ namespace Rsf.Truth
                     rec["tier"] = (int)m.Tier;
                     rec["isSafeZone"] = m.IsSafeZone;
                     rec["allowPatrolHeliCrash"] = m.AllowPatrolHeliCrash;
+                    rec["displayToken"] = m.displayPhrase?.token;
+                    rec["displayEnglish"] = m.displayPhrase?.english;
                     var p = tf.position;
                     rec["positionBits"] = new List<object> { Bits(p.x), Bits(p.y), Bits(p.z) };
                     list.Add(rec);

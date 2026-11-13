@@ -101,15 +101,20 @@ pub fn stopped_looting(world: &mut World, corpse: Entity) {
     crate::base::flags::set(world, corpse, OPEN, false);
 }
 
+/// One of the corpse's lootable items, with its container index.
+pub fn find_item(world: &World, corpse: Entity, uid: u64) -> Option<(usize, crate::item::Item)> {
+    let c = world.get::<PlayerCorpse>(corpse)?;
+    lootable(world, corpse)
+        .into_iter()
+        .find_map(|i| c.containers[i].items.iter().find(|x| x.uid == uid).map(|x| (i, x.clone())))
+}
+
 /// port: PlayerInventory.MoveItem of an item in a looted corpse: taken out of it (split to
 /// `amount`) into the looter's `container` (or the ideal one). `false` when `uid` is none of its
 /// lootable items.
 #[crate::probe::hit]
 pub fn move_from(world: &mut World, looter: Entity, corpse: Entity, uid: u64, container: u64, slot: i32, amount: i32) -> bool {
-    let open = lootable(world, corpse);
-    let Some((ci, mut item)) = world.get::<PlayerCorpse>(corpse).and_then(|c| {
-        open.iter().find_map(|&i| c.containers[i].items.iter().find(|x| x.uid == uid).map(|x| (i, x.clone())))
-    }) else {
+    let Some((ci, mut item)) = find_item(world, corpse, uid) else {
         return false;
     };
     if slot < -1 {

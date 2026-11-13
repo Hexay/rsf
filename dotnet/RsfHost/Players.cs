@@ -51,6 +51,8 @@ static class Players
         inv.containerMain = new ItemContainer { capacity = 24, playerOwner = p };
         inv.containerBelt = new ItemContainer { capacity = 6, playerOwner = p };
         inv.containerWear = new ItemContainer { capacity = 8, playerOwner = p };
+        // TODO: mirror the open loot panel; it is always empty here.
+        inv.loot = (PlayerLoot)go.Attach(new PlayerLoot(default(Chain)));
         p.inventoryValue ??= new HiddenValue<PlayerInventory>();
         p.inventoryValue.Set(inv);
     }

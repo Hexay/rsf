@@ -30,12 +30,15 @@ static class Monuments
             info.Bounds = new Bounds(Vec(m.GetProperty("boundsCenter")), Vec(m.GetProperty("boundsSize")));
             info.IsSafeZone = m.GetProperty("isSafeZone").GetBoolean();
             info.AllowPatrolHeliCrash = m.TryGetProperty("allowPatrolHeliCrash", out var crash) && crash.GetBoolean();
+            // Truth before displayToken/displayEnglish: an empty phrase, never null.
+            info.displayPhrase = new Translate.Phrase(Str(m, "displayToken"), Str(m, "displayEnglish"));
             path.Monuments.Add(info);
             path.Landmarks.Add(info);
         }
     }
 
     static float F(JsonElement e, string k) => e.GetProperty(k).GetSingle();
+    static string Str(JsonElement e, string k) => e.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
     static Vector3 Vec(JsonElement e) => new(F(e, "x"), F(e, "y"), F(e, "z"));
     static Quaternion Rot(JsonElement e) => new(F(e, "x"), F(e, "y"), F(e, "z"), F(e, "w"));
 }
