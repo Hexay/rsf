@@ -227,7 +227,7 @@ const CATEGORIES: &[(&str, &str)] = &[
     ("Wolf2", "Wolf"),
 ];
 
-fn categorize(world: &World, e: Entity) -> String {
+pub(crate) fn categorize(world: &World, e: Entity) -> String {
     world
         .get::<Networkable>(e)
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
