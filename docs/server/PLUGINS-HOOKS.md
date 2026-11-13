@@ -63,6 +63,10 @@ in `HookAbi.flag` (`HookOut::value`).
 | BasePlayer.Respawn, before RespawnAt | `entity::respawn::respawn` | `OnPlayerRespawn(player, spawnPoint)`; a returned SpawnPoint is used (`HookOut::position`/`ints`) |
 | SleepingBag.SpawnPlayer, bag found | `base::respawn::spawn_player` | `OnPlayerRespawn(player, bag)`; a returned SleepingBag replaces it (`HookOut::id`) |
 | BaseCombatEntity.DoRepair, past `repair.enabled` | `combat::repair::do_repair` | `OnStructureRepair(entity, player)`; non-null: no repair |
+| AntiHack.AddViolation start | `rsf_antihack::Env::on_violation` (`AntiHackState::add_violation`), server env `entity/antihack_hook.rs` | `OnPlayerViolation(player, type, amount, null)`; non-null: no violation (terrain_kill still applies) |
+| Item.UseItem, `amount > 0` | `building::pay::use_items`, `guns::ammo::use_item`, `weapons::thrown::use_item_amount` (`plugins::item_hooks::item_use`) | `OnItemUse(item, amount)`; a returned `int` is the amount used |
+| BaseOven.ConsumeFuel start | `rsf_deploy::ovens::cook::consume_fuel` → `OvenEnv::on_fuel_consume` | `OnFuelConsume(oven, fuel, burnable)`; non-null: skipped |
+| ItemContainer.Insert / Remove end (success) | `ItemContainer::insert`/`remove` note it (`item::container_log`), `plugins::frame` fires it | `OnItemAddedToContainer` / `OnItemRemovedFromContainer(container, item, null)`; players' and loot inventories' containers only |
 | RelationshipManager.DisbandTeam start / end | `teams::disband` (the last member left) | `OnTeamDisband(team)` (non-null: kept, empty), `OnTeamDisbanded(team)` (memberless proxy) |
 
 Item hooks pass a `HookItem` (id, amount, skin) in and out. The host creates an Item from it, and
@@ -74,6 +78,10 @@ one built from its `HookItem` with the server's uid and no parent (not the conta
 
 Gaps: OnTeamMemberPromote and OnTeamDisband/Disbanded fire only while the (new or last) leader's
 player entity exists, since a hook needs an entity; CanMoveItem's loot item has no `parent`.
+The container hooks fire after the step's handlers, not inside Insert/Remove (a container has no
+world), and only where ours goes through `ItemContainer::insert`/`remove`. OnItemUse fires at the
+player-inventory UseItem sites above, not at containers' (turrets, quarries, vehicle fuel).
+CanAcceptItem is not fired: `ItemContainer::can_accept_item` runs inside borrowed inventories.
 
 Decay (`privilege::decay::hurt_decay`) and the patrol heli's `Hurt` reach `base_hurt`, so they fire
 OnEntityTakeDamage. A player's health set outside Hurt fires OnPlayerHealthChange. Non-player

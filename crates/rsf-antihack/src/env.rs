@@ -121,6 +121,12 @@ pub trait Env {
     fn player_below(&self, _owner: Owner) -> PlayerBelow {
         PlayerBelow::Itself
     }
+
+    /// Oxide's OnPlayerViolation(player, type, amount) at the start of AddViolation: true = a
+    /// plugin cancelled the violation.
+    fn on_violation(&self, _kind: crate::state::AntiHackType, _amount: f32) -> bool {
+        false
+    }
 }
 
 /// The default `Env`.

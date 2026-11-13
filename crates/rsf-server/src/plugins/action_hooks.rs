@@ -99,6 +99,20 @@ pub fn structure_repair(world: &mut World, entity: Entity, player: Entity) -> bo
     subscribed(Hook::OnStructureRepair) && call(world, Hook::OnStructureRepair, entity, Some(player), Args::default())
 }
 
+/// OnPlayerViolation(player, type, amount, gameObject) — start of AntiHack.AddViolation: non-null
+/// skips it. The gameObject is not passed (null).
+pub fn player_violation(world: &mut World, player: Entity, kind: i32, amount: f32) -> bool {
+    subscribed(Hook::OnPlayerViolation)
+        && call(world, Hook::OnPlayerViolation, player, None, Args { ints: [kind, 0, 0], position: [amount, 0.0, 0.0], ..Args::default() })
+}
+
+/// OnFuelConsume(oven, fuel, burnable) — start of BaseOven.ConsumeFuel: non-null skips it. The
+/// host finds the fuel by `uid` in the oven's inventory mirror, else builds it from `item`.
+pub fn fuel_consume(world: &mut World, oven: Entity, uid: u64, mut item: rsf_plugins::HookItem) -> bool {
+    subscribed(Hook::OnFuelConsume)
+        && call(world, Hook::OnFuelConsume, oven, None, Args { value: uid, item: Some(&mut item), ..Args::default() })
+}
+
 /// OnExplosiveThrown / OnExplosiveDropped(player, entity, weapon) — ThrownWeapon.DoThrow after
 /// `DoThrowImpl` (the entity may be none), DoDrop after `SpawnThrownEntity`. Result ignored.
 pub fn explosive(world: &mut World, hook: Hook, player: Entity, thrown: Option<Entity>, weapon: Entity) {
