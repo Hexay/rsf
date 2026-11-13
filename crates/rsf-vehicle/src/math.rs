@@ -25,6 +25,11 @@ pub fn floor_to_int(v: f32) -> i32 {
     (v as f64).floor() as i32
 }
 
+/// `Mathf.RoundToInt` (`Math.Round`: halves to even)
+pub fn round_to_int(v: f32) -> i32 {
+    (v as f64).round_ties_even() as i32
+}
+
 /// `Mathf.Pow` (`(float)Math.Pow`)
 pub fn pow(f: f32, p: f32) -> f32 {
     (f as f64).powf(p as f64) as f32

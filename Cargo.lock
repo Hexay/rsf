@@ -5045,6 +5045,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "rsf-plugins"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "libloading",
+ "serde",
+ "serde_json",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
 name = "rsf-port"
 version = "0.1.0"
 dependencies = [
@@ -5087,6 +5099,7 @@ dependencies = [
  "rsf-net",
  "rsf-physics",
  "rsf-physx",
+ "rsf-plugins",
  "rsf-port",
  "rsf-proto",
  "rsf-raknet",

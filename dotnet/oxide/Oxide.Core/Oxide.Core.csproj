@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><Version>2.0.4156</Version></PropertyGroup>
+  <ItemGroup><Compile Include="$(OxideSrc)/Oxide.Core/src/**/*.cs" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Oxide.Common/Oxide.Common.csproj" />
+    <PackageReference Include="Lib.Harmony" Version="2.3.1.1" />
+    <PackageReference Include="System.Security.Permissions" Version="9.0.0" />
+    <PackageReference Include="Mono.Posix.NETStandard" Version="1.0.0" Aliases="References" />
+    <PackageReference Include="WebSocketSharp-netstandard" Version="1.0.1" Aliases="References" />
+  </ItemGroup>
+</Project>

@@ -27,6 +27,7 @@ pub mod mounted_weapon;
 pub mod npc_mount;
 pub mod pins;
 pub mod push;
+mod seats;
 pub mod siege;
 pub mod siege_tower;
 pub mod snowmobile;
@@ -38,7 +39,7 @@ pub mod vine;
 use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;
 
-use crate::entity::net_cached::{net_cached, with_query};
+use crate::entity::net_cached::with_query;
 use crate::entity::rpc_server::RpcError;
 use crate::entity::save::SaveInfo;
 use crate::entity::Networkable;
@@ -47,6 +48,7 @@ use crate::sim::SimTime;
 use crate::truth::{PrefabInfo, Prefabs};
 
 pub use mount::Mounted;
+pub use seats::{has_driver, is_driver_seat, seats_of};
 
 /// Which `UpdateClients` a vehicle sends.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -110,6 +112,8 @@ pub struct Vehicle {
     /// The invoke's `Random.Range` jitter. Gotcha: vanilla draws it from the global stream; a
     /// vehicle-local generator keeps it from shifting every other unpinned draw.
     jitter: UnityRandom,
+    /// Run by lockstep's invoke list instead (`update::heli_server_init`).
+    lockstep: bool,
 }
 
 /// Types the runtime networks but whose movement is not simulated or pinned (AI-driven).
@@ -136,7 +140,10 @@ pub fn server_init(world: &mut World, e: Entity) {
         let kind = Kind::of(info);
         let now = world.resource::<SimTime>().seconds();
         let jitter = UnityRandom::init_state(net.id.0 as i32);
-        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter });
+        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false });
+        if kind == Kind::PlayerHelicopter {
+            update::heli_server_init(world, e);
+        }
     }
     if rowboat {
         // port: MotorRowboat.ServerInit's InvokeRandomized(BoatDecay, Random.Range(30, 60), …): the draw
@@ -155,7 +162,7 @@ pub fn frame(world: &mut World) {
     let mut due: Vec<(u64, Entity, Option<usize>)> =
         with_query::<(Entity, &Networkable, &Vehicle), Without<track::UpdatePins>, _>(world, |q, world| {
             q.iter(world)
-                .filter(|(_, _, v)| v.next_update <= now && v.kind.cadence().is_some())
+                .filter(|(_, _, v)| v.next_update <= now && !v.lockstep && v.kind.cadence().is_some())
                 .map(|(e, n, _)| (n.id.0, e, None))
                 .collect()
         });
@@ -265,45 +272,4 @@ pub fn vehicle_of(world: &World, e: Entity) -> Option<Entity> {
     }
     let p = parent_of(world, e)?;
     world.get::<Vehicle>(p).is_some().then_some(p)
-}
-
-/// The vehicle's mount points (its seats), in net id order.
-pub fn seats_of(world: &mut World, vehicle: Entity) -> Vec<Entity> {
-    let mountables = net_cached(world, (), |world| {
-        let mut v: Vec<(u64, Entity)> = world
-            .query::<(Entity, &Networkable)>()
-            .iter(world)
-            .filter(|&(e, _)| prefab(world, e).is_some_and(|i| i.is("BaseMountable")))
-            .map(|(e, n)| (n.id.0, e))
-            .collect();
-        v.sort_unstable();
-        Mountables(v)
-    });
-    with_query::<crate::children::ParentParts, (), _>(world, |q, world| {
-        let (q, index) = (q.query(world), world.get_resource::<crate::entity::NetIndex>());
-        let parent = |e: Entity| q.get(e).ok().and_then(|p| crate::children::parent_from(index, p)).filter(|&p| p != e);
-        mountables.0.iter().filter(|&&(_, e)| parent(e) == Some(vehicle)).map(|&(_, e)| e).collect()
-    })
-}
-
-/// Every `BaseMountable` networkable, as (net id, entity) in order.
-struct Mountables(Vec<(u64, Entity)>);
-
-/// Whether `seat` is one of its vehicle's driver mount points (`MountPointInfo.isDriver`).
-pub fn is_driver_seat(world: &World, vehicle: Entity, seat: Entity) -> bool {
-    let (Some(v), Some(s)) = (prefab(world, vehicle), prefab(world, seat)) else {
-        return false;
-    };
-    let path = s.path.to_lowercase();
-    v.fields
-        .vehicle
-        .as_ref()
-        .is_some_and(|f| f.mount_points.iter().any(|m| m.is_driver && m.prefab == path))
-}
-
-/// port: BaseVehicle.HasDriver — a player mounted on a driver seat.
-#[crate::probe::hit]
-pub fn has_driver(world: &mut World, vehicle: Entity) -> bool {
-    let seats = seats_of(world, vehicle);
-    seats.into_iter().any(|s| mount::mounted_on(world, s).is_some() && is_driver_seat(world, vehicle, s))
 }

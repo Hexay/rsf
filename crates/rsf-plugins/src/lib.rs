@@ -1,0 +1,170 @@
+//! Oxide/uMod plugin host: CoreCLR embedded through hostfxr (dlopened only when plugins are
+//! enabled), running dotnet/RsfHost on the caller's (sim) thread. See docs/server/PLUGINS.md.
+
+pub mod abi;
+mod altstack;
+pub mod hooks;
+mod hostfxr;
+
+use std::path::{Path, PathBuf};
+
+pub use abi::{CommandCall, Effects, SOURCE_CLIENT, SOURCE_RCON, SOURCE_SERVER};
+use abi::{BootConfig, InitFn, ManagedApi, Str, host_api, take_effects};
+pub use hooks::{Hook, subscribed};
+
+const HOST_ASSEMBLY: &str = "RsfHost";
+const ENTRY_TYPE: &str = "RsfHost.Entry, RsfHost";
+
+pub struct Settings {
+    /// Oxide's root directory (plugins/, config/, data/, lang/, logs/).
+    pub root: PathBuf,
+    /// The built host: RsfHost.dll + runtimeconfig, Oxide, stand-in, Roslyn.
+    pub host_dir: PathBuf,
+    pub server_name: String,
+    /// What the stand-in reports: `server.<convar>` (hostname, ip, port, maxplayers, identity…),
+    /// `rsf.savefile` (World.SaveFileName), `rsf.build` (BuildInfo number).
+    pub info: Vec<(String, String)>,
+}
+
+/// Who issued a console or chat line.
+pub struct Caller<'a> {
+    pub user_id: u64,
+    pub user_name: &'a str,
+    pub auth_level: i32,
+    pub source: i32,
+}
+
+impl Caller<'static> {
+    pub const SERVER: Caller<'static> = Caller { user_id: 0, user_name: "", auth_level: 2, source: SOURCE_SERVER };
+}
+
+type CallFn = unsafe extern "C" fn(*const CommandCall) -> i32;
+
+/// The managed host. Not `Send`: every call must stay on the thread that started it.
+pub struct PluginHost {
+    _runtime: hostfxr::Runtime,
+    api: ManagedApi,
+    _not_send: std::marker::PhantomData<*const ()>,
+}
+
+/// .NET is usable here: a runtime install and the built host directory.
+pub fn available(host_dir: &Path) -> bool {
+    hostfxr::dotnet_root().is_some() && host_dir.join(format!("{HOST_ASSEMBLY}.dll")).is_file()
+}
+
+impl PluginHost {
+    /// Starts the runtime, hands over the ABI, boots Oxide and loads `<root>/plugins/*.cs`.
+    pub fn start(s: &Settings) -> Result<(PluginHost, Effects), String> {
+        std::fs::create_dir_all(s.root.join("plugins")).map_err(|e| format!("{}: {e}", s.root.display()))?;
+        altstack::ensure_large()?;
+        // hostfxr and LoadFromAssemblyPath need absolute paths (the default is cwd-relative).
+        let host_dir = std::fs::canonicalize(&s.host_dir).map_err(|e| format!("{}: {e}", s.host_dir.display()))?;
+        let runtime = hostfxr::Runtime::start(&host_dir, HOST_ASSEMBLY)?;
+        let init = runtime.function(ENTRY_TYPE, "Init")?;
+        // SAFETY: Entry.Init is `[UnmanagedCallersOnly] int Init(HostApi*, ManagedApi*)`.
+        let init: InitFn = unsafe { std::mem::transmute::<*mut std::ffi::c_void, InitFn>(init) };
+        let host = host_api();
+        let mut api = ManagedApi::default();
+        // SAFETY: both pointers are valid for the call; the managed side copies HostApi.
+        let rc = unsafe { init(&host, &mut api) };
+        if rc != 0 {
+            return Err(format!("RsfHost.Entry.Init failed ({rc}): ABI {} expected", abi::ABI_VERSION));
+        }
+        let h = PluginHost { _runtime: runtime, api, _not_send: std::marker::PhantomData };
+        let (root, dir) = (s.root.to_string_lossy(), host_dir.to_string_lossy());
+        let hooks = Hook::ALL.iter().map(|h| h.name()).collect::<Vec<_>>().join("\n");
+        let info = s.info.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join("\n");
+        let cfg = BootConfig {
+            root: Str::of(&root),
+            host_dir: Str::of(&dir),
+            server_name: Str::of(&s.server_name),
+            hooks: Str::of(&hooks),
+            info: Str::of(&info),
+        };
+        let boot = h.api.boot.ok_or("RsfHost did not export boot")?;
+        // SAFETY: cfg's strings outlive the call.
+        let rc = unsafe { boot(&cfg) };
+        let fx = take_effects();
+        if rc < 0 {
+            return Err("Oxide boot failed (see the [plugins] log)".into());
+        }
+        Ok((h, fx))
+    }
+
+    /// Oxide's frame: timers, plugin hot reload, queued continuations.
+    pub fn frame(&mut self, now: f64) -> Effects {
+        // SAFETY: a managed export filled by Init, called on the starting thread.
+        Self::call(self.api.frame, |f| unsafe { f(now) });
+        take_effects()
+    }
+
+    pub fn server_initialized(&mut self) -> Effects {
+        // SAFETY: as `frame`.
+        Self::call(self.api.server_initialized, |f| unsafe { f() });
+        take_effects()
+    }
+
+    pub fn server_save(&mut self) -> Effects {
+        // SAFETY: as `frame`.
+        Self::call(self.api.server_save, |f| unsafe { f() });
+        take_effects()
+    }
+
+    /// Unloads every plugin (Unload hooks, config/data saves).
+    pub fn shutdown(&mut self) -> Effects {
+        // SAFETY: as `frame`.
+        Self::call(self.api.shutdown, |f| unsafe { f() });
+        hooks::clear_all();
+        take_effects()
+    }
+
+    /// JSON: plugins, loader errors, error/warning lines, stand-in members hit (`modscan:load`).
+    pub fn report(&mut self) -> Option<String> {
+        // SAFETY: as `frame`.
+        Self::call(self.api.report, |f| unsafe { f() });
+        take_effects().replies.pop()
+    }
+
+    /// A console line; `Some` when a plugin command took it or a plugin blocked it (replies in
+    /// `Effects::replies`).
+    pub fn console(&mut self, line: &str, who: &Caller) -> Option<Effects> {
+        self.command(self.api.console, line, who, 0)
+    }
+
+    /// A player's chat line (`/command`s included); `Some` = do not broadcast it.
+    pub fn chat(&mut self, line: &str, who: &Caller, channel: i32) -> Option<Effects> {
+        self.command(self.api.chat, line, who, channel)
+    }
+
+    /// IOnPlayerConnected; `address` = the client's `ip:port`.
+    pub fn player_connected(&mut self, who: &Caller, address: &str) -> Effects {
+        self.command(self.api.player_connected, address, who, 0).unwrap_or_default()
+    }
+
+    /// OnPlayerDisconnected.
+    pub fn player_disconnected(&mut self, who: &Caller, reason: &str) -> Effects {
+        self.command(self.api.player_disconnected, reason, who, 0).unwrap_or_default()
+    }
+
+    fn command(&mut self, f: Option<CallFn>, line: &str, who: &Caller, channel: i32) -> Option<Effects> {
+        let call = CommandCall {
+            line: Str::of(line),
+            user_id: who.user_id,
+            user_name: Str::of(who.user_name),
+            auth_level: who.auth_level,
+            source: who.source,
+            channel,
+        };
+        // SAFETY: as `frame`; `call` outlives it.
+        let rc = Self::call(f, |f| unsafe { f(&call) });
+        let fx = take_effects();
+        (rc == 1).then_some(fx)
+    }
+
+    fn call<F: Copy>(f: Option<F>, run: impl FnOnce(F) -> i32) -> i32 {
+        match f {
+            Some(f) => run(f),
+            None => -1,
+        }
+    }
+}

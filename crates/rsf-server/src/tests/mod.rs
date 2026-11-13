@@ -95,6 +95,7 @@ mod occlusion;
 mod persist;
 mod persist_vanilla;
 mod pins;
+mod plugins;
 mod privilege;
 mod privilege_fixture;
 mod quarry;

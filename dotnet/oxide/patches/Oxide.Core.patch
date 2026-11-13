@@ -1,0 +1,64 @@
+diff --git a/src/Analytics.cs b/src/Analytics.cs
+index b561c26..6201024 100644
+--- a/src/Analytics.cs
++++ b/src/Analytics.cs
+@@ -36,6 +36,7 @@ public static class Analytics
+ 
+         public static void Collect()
+         {
++            return;
+             string payload = $"v=1&tid={trackingId}&cid={Identifier}&t=screenview&cd={Covalence.Game}+{Covalence.Server.Version}";
+             payload += $"&an=Oxide&av={OxideMod.Version}&ul={Lang.GetServerLanguage()}";
+             //payload += string.Join("&", Tags.Select(kv => kv.Key + "=" + kv.Value).ToArray());
+diff --git a/src/Libraries/WebRequests.cs b/src/Libraries/WebRequests.cs
+index 82c66ff..028c020 100644
+--- a/src/Libraries/WebRequests.cs
++++ b/src/Libraries/WebRequests.cs
+@@ -388,7 +388,7 @@ public WebRequests()
+             maxWorkerThreads = (int)(maxWorkerThreads * 0.75);
+ 
+             // Start worker thread
+-            workerthread = new Thread(Worker);
++            workerthread = new Thread(Worker) { IsBackground = true };
+             workerthread.Start();
+         }
+ 
+@@ -404,8 +404,7 @@ public override void Shutdown()
+ 
+             shutdown = true;
+             workevent.Set();
+-            Thread.Sleep(250);
+-            workerthread.Abort();
++            workerthread.Join(250);
+         }
+ 
+         /// <summary>
+diff --git a/src/OxideMod.cs b/src/OxideMod.cs
+index a55e347..b9cc389 100644
+--- a/src/OxideMod.cs
++++ b/src/OxideMod.cs
+@@ -165,6 +165,12 @@ public void Load()
+                 }
+             }
+ 
++            string rsfInstance = Environment.GetEnvironmentVariable("RSF_OXIDE_DIR");
++            if (!string.IsNullOrEmpty(rsfInstance))
++            {
++                InstanceDirectory = rsfInstance;
++            }
++
+             ExtensionDirectory = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
+             if (ExtensionDirectory == null || !Directory.Exists(ExtensionDirectory))
+             {
+diff --git a/src/RemoteLogger.cs b/src/RemoteLogger.cs
+index 6c1de34..3c03119 100644
+--- a/src/RemoteLogger.cs
++++ b/src/RemoteLogger.cs
+@@ -226,6 +226,7 @@ private static void EnqueueReport(string level, string[] stackTrace, string culp
+ 
+         private static void EnqueueReport(Report report)
+         {
++            return;
+             Dictionary<string, string>.ValueCollection stackTrace = report.extra.Values;
+             if (!stackTrace.Contains("Oxide.Core") && !stackTrace.Contains("Oxide.Plugins.Compiler"))
+             {

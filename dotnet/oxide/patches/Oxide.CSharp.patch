@@ -1,0 +1,24 @@
+diff --git a/src/DirectCallMethod.cs b/src/DirectCallMethod.cs
+index ae9f2ce..277ea9b 100644
+--- a/src/DirectCallMethod.cs
++++ b/src/DirectCallMethod.cs
+@@ -94,8 +94,8 @@ public DirectCallMethod(ModuleDefinition module, TypeDefinition type, ReaderPara
+             type.Methods.Add(method);
+ 
+             // Create variables
+-            body.Variables.Add(new VariableDefinition("name_size", module.TypeSystem.Int32));
+-            body.Variables.Add(new VariableDefinition("i", module.TypeSystem.Int32));
++            body.Variables.Add(new VariableDefinition(module.TypeSystem.Int32));
++            body.Variables.Add(new VariableDefinition(module.TypeSystem.Int32));
+ 
+             // Initialize return value to null
+             AddInstruction(OpCodes.Ldarg_2);
+@@ -415,7 +415,7 @@ private Instruction AddInstruction(Instruction instruction)
+ 
+         public VariableDefinition AddVariable(TypeReference typeRef, string name = "")
+         {
+-            VariableDefinition def = new VariableDefinition(name, typeRef);
++            VariableDefinition def = new VariableDefinition(typeRef);
+             body.Variables.Add(def);
+             return def;
+         }

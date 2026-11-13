@@ -10,6 +10,9 @@ b=$1; shift
 refs=("$@"); [ ${#refs[@]} -gt 0 ] || refs=(master ballista)
 top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2
+# merges jump the build/gate queues (tools/locked.sh)
+export LOCK_PRIO=1
+mkdir -p out/regress && : >"out/regress/.merge-pending.$$" && trap 'rm -f "out/regress/.merge-pending.$$"' EXIT
 t0=$(date +%s)
 stamp() { echo "[$(($(date +%s) - t0))s] $*"; }
 git fetch -q origin
