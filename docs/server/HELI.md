@@ -68,7 +68,8 @@ store; `math::unity`).
   f1872; the world check restores that save. Their colliders are compound shapes of the root
   Rigidbody (`entity::colliders::ROOT_BODY`, PHYSICS.md § Semantics).
 - Unity's native `Random` (`onUnitSphere`: wind) uses the platform libm: glibc on Linux captures.
-- Known gaps (2026-11-13; main 1868/2660, guns 166/166, strafe 186/314, flee 249/482):
+- Known gaps (2026-11-13; main 1947/2660, guns 166/166, strafe 313/314, flee 482/482; main's
+  first diff: h1 `rot.y`/`rot.w` from dump 124):
   - The harbor_2 pole's `TerrainPushback` capsule sweep is exact since static capsules sit on
     Unity's actor pose (PHYSICS.md § Sphere sweeps, capsules); the guns check is exact.
   - `GetAppropriatePosition`'s terrain sweeps are exact (PHYSICS.md § Native oracle, terrain vs

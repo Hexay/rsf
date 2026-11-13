@@ -10,7 +10,7 @@ namespace Rsf.Truth
     /// cargo.json: the cargo ship event's data (docs/server/EVENTS.md § Cargo ship). `ship`:
     /// CargoShip's serialized fields (HeliDump.Fields), the pose chains of the transforms they name
     /// (`transforms`) and of each `crateSpawns` entry (`crateSpawns`, in list order), `layouts`,
-    /// the layouts' scientist `spawnGroups`.
+    /// the layouts' scientist `spawnGroups`, its `triggerParents` (ParentDump's records).
     /// World-dependent (run on the world the check uses): `oceanPatrolFar` (generated at boot),
     /// `harbors` (CargoShip.harbors after CalculateHarborApproachNodes: approach node, path nodes'
     /// positions and maxVelocityOnApproach, the harbor transform), `ferryAvoid` (every collider
@@ -41,6 +41,10 @@ namespace Rsf.Truth
                 root["crateSpawns"] = crates;
                 root["layouts"] = ship.layouts?.Length ?? 0;
                 root["spawnGroups"] = SpawnGroups(ship, go.transform);
+                // the ship isn't in components.json: its parenting triggers (scientists, players)
+                var parents = new List<object>();
+                ParentDump.Add(new Ser(maxDepth: 4, maxList: 128), go, parents);
+                root["triggerParents"] = parents;
             }
             // internal field
             var path = TerrainMeta.Path == null ? null
