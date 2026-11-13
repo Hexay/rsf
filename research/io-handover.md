@@ -41,7 +41,8 @@ list), CCTV aim by `cargo test -p rsf-server --lib cctv_aim`. Earlier work: git 
 
 ## Gate state
 
-See the last fix-io7 commit message / main's merge; logs under `out/gate/rf-io6-*`.
+`tools/fixgate.sh` green at b64509be (out/gate/rf-io6-20261113-125335): porttags, tests, clippy
+(now with rsf-deploy), regress 165/165 (ALL selected: rsf-io's `kind.rs` changed).
 
 ## Install at merge
 
