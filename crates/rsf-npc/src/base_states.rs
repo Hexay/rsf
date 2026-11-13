@@ -113,7 +113,7 @@ impl Flee {
         if let Some(t) = target {
             let me = h.position(core.owner).unwrap_or_default();
             let them = h.position(t).unwrap_or_default();
-            let r = h.range("BaseAIBrain+BaseFleeState.StateEnter", 80.0, 100.0);
+            let r = h.range("BaseFleeState.StateEnter", 80.0, 100.0);
             self.stop_distance = r + distance_2d(me, them).clamp(0.0, 50.0);
         }
         self.flee_from(core, target, h);
@@ -136,7 +136,7 @@ impl Flee {
     /// port: BaseAIBrain+BaseFleeState.FleeFrom
     fn flee_from(&mut self, core: &Core, from: Option<u64>, h: &mut dyn Npc) -> bool {
         let Some(from) = from else { return false };
-        self.next_interval = h.range("BaseAIBrain+BaseFleeState.FleeFrom", 3.0, 6.0);
+        self.next_interval = h.range("BaseFleeState.FleeFrom", 3.0, 6.0);
         let home = core.memory.position.get(4).unwrap_or_default();
         let Some(to) = h.best_flee_position(from, home, 50.0, 100.0) else { return false };
         let ok = h.set_destination(to, Speed::Fast, 0.0);

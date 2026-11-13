@@ -234,7 +234,7 @@ fn cover_enter(core: &mut Core, h: &mut dyn Npc) {
         h.set_used_by(p, None);
     }
     let (heal_below, heal_chance) = (core.heal_below_health_fraction, core.heal_chance);
-    let heal = h.health_fraction() <= heal_below && h.range("ScientistBrain+CoverState.StateEnter", 0.0, 1.0) <= heal_chance;
+    let heal = h.health_fraction() <= heal_below && h.range("CoverState.StateEnter", 0.0, 1.0) <= heal_chance;
     if !heal {
         return;
     }
