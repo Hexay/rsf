@@ -3,7 +3,7 @@
 //! speed cap, brake; the wheel torques are PhysX), `DoWeapons`, `DoHealing`.
 
 use bevy_ecs::prelude::*;
-use rsf_physics::v3;
+use rsf_physics::{Vec3 as PVec3, v3};
 
 use super::movement::{self, direction_2d, forward, path_complete, right};
 use super::path::distance;
@@ -19,8 +19,20 @@ pub fn fixed_update(world: &mut World) {
     let mut all: Vec<(u64, Entity)> = with_query::<(Entity, &crate::entity::Networkable, &Bradley), (), _>(world, |q, w| q.iter(w).map(|(e, n, _)| (n.id.0, e)).collect());
     all.sort_unstable();
     if (f64::from(time(world)) * 16.0).fract() == 0.0 {
-        for &(_, e) in &all {
-            super::with_bradley(world, e, |world, b| step(world, e, b));
+        // every hull at its pre-step body pose first: the others' colliders are where PhysX has them
+        let pinned: Vec<bool> = all
+            .iter()
+            .map(|&(_, e)| {
+                let p = super::with_bradley(world, e, |world, b| super::pins::take(world, e, b)).unwrap_or(false);
+                if p {
+                    super::pins::write_pose(world, e);
+                    crate::entity::colliders::move_colliders(world, e);
+                }
+                p
+            })
+            .collect();
+        for (&(_, e), pinned) in all.iter().zip(pinned) {
+            super::with_bradley(world, e, |world, b| step(world, e, b, pinned));
         }
     }
     for (_, e) in all {
@@ -32,8 +44,7 @@ pub fn fixed_update(world: &mut World) {
 /// port: BradleyAPC.FixedUpdate — the pinned pose PhysX left, the AI, the move decisions,
 /// weapons, healing; then the step's physics (pinned).
 #[crate::probe::hit]
-fn step(world: &mut World, e: Entity, b: &mut Bradley) {
-    let pinned = super::pins::take(world, e, b);
+fn step(world: &mut World, e: Entity, b: &mut Bradley, pinned: bool) {
     do_simple_ai(world, e, b);
     do_physics_move(b);
     super::guns::do_weapons(world, e, b);
@@ -76,7 +87,7 @@ fn do_simple_ai(world: &mut World, e: Entity, b: &mut Bradley) {
             b.turning = clamp((wide(r) * 3.0) as f32, -1.0, 1.0);
         }
         let scale = (1.0 - wide(inverse_lerp_exact(0.0, 0.3, b.turning.abs()))) as f32;
-        let scale = avoid_obstacles(b, scale);
+        let scale = avoid_obstacles(world, e, b, scale);
         let now = time(world);
         let fwd_speed = dot_v(b.vel, forward(b));
         if !(b.throttle > 0.0) || !(fwd_speed < 0.5) {
@@ -96,11 +107,68 @@ fn do_simple_ai(world: &mut World, e: Entity, b: &mut Bradley) {
     super::turret::do_weapon_aiming(world, b);
 }
 
-/// port: BradleyAPC.AvoidObstacles — reacts only to another BradleyAPC ahead; with none spawned
-/// the trace cannot change anything, so it is skipped (gap: two Bradleys).
+/// `TransformEx.AngleToPos`: the signed yaw (degrees) from the hull's heading to `at`.
+fn angle_to_pos(b: &Bradley, at: PVec3) -> f32 {
+    let yaw = crate::math::unity::euler_angles(b.rot).y;
+    let d = at - b.pos;
+    let mut a = (wide((f64::from(d.x).atan2(f64::from(d.z))) as f32) * wide(57.29578) - wide(yaw)) as f32;
+    if a > 180.0 {
+        a -= 360.0;
+    } else if a < -180.0 {
+        a += 360.0;
+    }
+    a
+}
+
+/// port: BradleyAPC.AvoidObstacles — a 3 m sphere 20 m ahead on Vehicle World; only another
+/// BradleyAPC within 75° makes it turn away (and reverse when close), skipping near path nodes.
 #[crate::probe::hit]
-fn avoid_obstacles(_b: &mut Bradley, scale: f32) -> f32 {
-    scale
+fn avoid_obstacles(world: &World, e: Entity, b: &mut Bradley, scale: f32) -> f32 {
+    let Some(phys) = world.get_resource::<crate::physics::Physics>() else { return scale };
+    let fwd = forward(b);
+    let origin = b.pos + fwd * (world.resource::<super::data::BradleyData>().extents.z - 1.0);
+    let me = world.get::<crate::entity::Networkable>(e).map(|n| crate::entity::colliders::owner(n.id));
+    let mask = 1 << rsf_physics::layers::layer::VEHICLE_WORLD;
+    // SphereCastNonAlloc keeps colliders the sphere starts in (distance 0, point zero), and they are
+    // nearest; the point then comes from `ClosestPointOnBounds(ray.origin)`.
+    let filter = me.map_or(rsf_physics::QueryFilter::mask(mask), |o| rsf_physics::QueryFilter::mask(mask).ignoring(o));
+    let mut inside = Vec::new();
+    phys.world.overlap(&rsf_physics::shape::Volume::Sphere { center: origin, radius: 3.0 }, &filter, &mut inside);
+    let started_in = inside.iter().find_map(|&r| match r {
+        rsf_physics::ColliderRef::Dynamic(h) => phys.world.dynamic(h),
+        _ => None,
+    });
+    let (point, owner) = match started_in {
+        Some(c) => {
+            let bb = c.geom.aabb();
+            (v3(origin.x.clamp(bb.min.x, bb.max.x), origin.y.clamp(bb.min.y, bb.max.y), origin.z.clamp(bb.min.z, bb.max.z)), c.owner)
+        }
+        None => match phys.game().trace(origin, fwd, 3.0, 20.0, mask, me) {
+            Some(hit) => (hit.point, hit.owner),
+            None => return scale,
+        },
+    };
+    let angle = angle_to_pos(b, point);
+    let other = (owner != 0).then(|| world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(owner)).copied()).flatten();
+    if angle.abs() > 75.0 || !other.is_some_and(|o| world.get::<Bradley>(o).is_some()) {
+        return scale;
+    }
+    let close = angle.abs() < 5.0 && {
+        let limit = if b.throttle < 0.0 { 150.0 } else { 50.0 };
+        crate::math::unity::sqr_magnitude(b.pos - point) < limit
+    };
+    b.turning = if angle > 30.0 { -1.0 } else { 1.0 };
+    let start = b.index;
+    let mut d = distance(b.pos, b.destination);
+    while movement::has_path(b) && f64::from(d) < 26.6 && b.index >= 0 {
+        let before = b.index;
+        movement::advance_path_movement(b, true);
+        d = distance(b.pos, b.destination);
+        if b.index == start || b.index == before {
+            break;
+        }
+    }
+    if close { -1.0 } else { 1.0 }
 }
 
 /// port: BradleyAPC.DoPhysicsMove — the decisions; `ApplyBrakes`, `SetMotorTorque` and

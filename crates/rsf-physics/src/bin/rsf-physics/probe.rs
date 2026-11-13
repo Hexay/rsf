@@ -14,7 +14,59 @@ fn vec3(argv: &[String], name: &str) -> Result<rsf_physics::Vec3, String> {
     }
 }
 
+/// `--cast "ox oy oz dx dy dz radius max mask"` (f32 bits in hex, mask hex): one `Physics.SphereCast`.
+fn cast(argv: &[String], spec: &str) -> Result<(), String> {
+    let n: Vec<u32> = spec.split_whitespace().map(|w| u32::from_str_radix(w.trim_start_matches("0x"), 16)).collect::<Result<_, _>>().map_err(|e| e.to_string())?;
+    let [ox, oy, oz, dx, dy, dz, r, max, mask] = n[..] else { return Err("--cast takes 9 hex words".into()) };
+    let f = f32::from_bits;
+    let map = load_map(&required(argv, "--map")?)?;
+    let library = load_library(&required(argv, "--library")?)?;
+    let (world, _) = PhysicsWorld::from_map(&map, &library)?;
+    let hit = world.spherecast(v3(f(ox), f(oy), f(oz)), v3(f(dx), f(dy), f(dz)), f(r), f(max), &QueryFilter::mask(mask as i32));
+    let b = |x: f32| format!("{:08x}", x.to_bits());
+    match hit {
+        Some(h) => println!(
+            "{} ({}) point {} {} {} normal {} {} {} layer {} {:?}",
+            b(h.distance), h.distance, b(h.point.x), b(h.point.y), b(h.point.z), b(h.normal.x), b(h.normal.y), b(h.normal.z), h.layer, h.collider
+        ),
+        None => println!("miss"),
+    }
+    Ok(())
+}
+
+/// `--batch <probes.bin>`: every probe (`sample`'s layout) as one cast; per hit on a library capsule
+/// its PhysX segment (centre, half, radius), hex, to compare with the oracle's `.caps` lines.
+fn batch(argv: &[String], path: &str) -> Result<(), String> {
+    let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
+    let map = load_map(&required(argv, "--map")?)?;
+    let library = load_library(&required(argv, "--library")?)?;
+    let (world, _) = PhysicsWorld::from_map(&map, &library)?;
+    let b = |x: f32| format!("{:08x}", x.to_bits());
+    let h = |v: rsf_physics::Vec3| format!("{} {} {}", b(v.x), b(v.y), b(v.z));
+    for (i, p) in bytes.chunks_exact(36).enumerate() {
+        let f = |k: usize| f32::from_le_bytes(p[k * 4..k * 4 + 4].try_into().unwrap_or_default());
+        let mask = i32::from_le_bytes(p[32..36].try_into().unwrap_or_default());
+        eprintln!("probe {i}");
+        let Some(hit) = world.spherecast(v3(f(0), f(1), f(2)), v3(f(3), f(4), f(5)), f(7), f(6), &QueryFilter::mask(mask)) else { continue };
+        let seg = match hit.collider {
+            rsf_physics::ColliderRef::Static(s) => match world.statics()[s as usize].geom {
+                rsf_physics::Geom::Capsule { radius, physx: Some(seg), .. } => format!(" seg {} {} {}", h(seg.center), h(seg.half), b(radius)),
+                _ => String::new(),
+            },
+            _ => String::new(),
+        };
+        println!("{i} {}{seg}", b(hit.distance));
+    }
+    Ok(())
+}
+
 pub(crate) fn run(argv: &[String]) -> Result<(), String> {
+    if let Some(spec) = flag(argv, "--cast") {
+        return cast(argv, &spec);
+    }
+    if let Some(path) = flag(argv, "--batch") {
+        return batch(argv, &path);
+    }
     let from = vec3(argv, "--from")?;
     let dir = vec3(argv, "--dir")?;
     let len: f32 = flag(argv, "--len").and_then(|s| s.parse().ok()).unwrap_or(10.0);

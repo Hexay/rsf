@@ -8,12 +8,15 @@ fields, transform chains of the turret parts and muzzles, bounds, body, gibs, sh
 
 - `road.rs`: `TerrainMeta.Path.Roads` (`.map` paths whose name contains "Road"), the admin command
   `bradleyapc.spawnroadbradley <pos> <dir>`, and `SpawnRoadDrivingBradley` (nearest road →
-  `RuntimePath`, interest-node draws).
+  `RuntimePath`, interest-node draws), and `RoadBradleys.RunEvent` (event `event_roadbradley`:
+  `ceil(size/1000)·2` Bradleys minus live ones, random road and point each).
 - `path.rs`: `RuntimePath` (links in insertion order), `GetRandomInterestNodeAwayFrom`, A*
   (`AStarPath`, unstable `List.Sort` via `math::dotnet_sort`), engagement paths.
 - `movement.rs`: `UpdateMovement_Patrol` / `_Hunt`, `AdvancePathMovement`, `PathDirection`.
-- `drive.rs`: `FixedUpdate` on the 1/16 s grid, in net id order. The order is `DoSimpleAI` →
-  `DoPhysicsMove` → `DoWeapons` → `DoHealing`. Then, every frame, the hull's interpolated pose.
+- `drive.rs`: `FixedUpdate` on the 1/16 s grid, in net id order. Every hull first takes its pinned
+  body pose (so `AvoidObstacles` sees the others where PhysX has them), then `DoSimpleAI` (with
+  `AvoidObstacles`) → `DoPhysicsMove` → `DoWeapons` → `DoHealing`. Then, every frame, the hull's
+  interpolated pose.
 - `turret.rs`: `DoWeaponAiming`, `LateUpdate` (`RotateTowards`, the top turret `Lerp`, three
   `AimWeaponAt`). `RotateTowards` is native: `math::unity::native_vec`, transcribed from
   UnityPlayer.so.
@@ -44,10 +47,14 @@ Without probe records, the hull keeps the last pinned pose.
 |---|---|---|---|
 | `bradley_matches_vanilla` | data/scenarios/bradley.txt | out/events11/bradley1 | 2065/2065 over 295 dumps |
 | `bradley_guns_matches_vanilla` | data/scenarios/bradley-guns.txt | out/events11/guns2 | 429/429 over 195 dumps |
+| `bradley_road_matches_vanilla` | data/scenarios/bradley-road.txt | out/events12/road1 | 875/880 over 220 dumps |
 
 - **bradley.txt**: patrol, then a kill by `rsf.hit … Explosion` with gibs, fireballs and crates.
 - **bradley-guns.txt**: the target list, coax, cannon shells, and the top turret on a second
   player.
+- **bradley-road.txt**: `eventschedule.triggerevent event_roadbradley` (two Bradleys) plus two
+  spawned head-on, so `AvoidObstacles` fires. The 5 diffs are dumps 74–77 (t≈21): ours' trace
+  from #2 misses #4's hull for two steps where vanilla's hits (convex sweep or pose, unresolved).
 - Capture lines are in the scenario files. Guns needs `RSF_DET_INVOKES`: vanilla runs
   `UpdateTargetVisibilities` before `UpdateTargetList` in the list (swap-removes), and that sets
   the new target's `lastSeenPosition`.
@@ -60,15 +67,17 @@ Without probe records, the hull keeps the last pinned pose.
   cannon fire in the same frame, they must not share a draw (`rand::inside_unit_circle`).
 - `throttle = (0.1f + …)`: the literal is f32, widened (`wide(0.1)`), not f64 `0.1`.
 - `pathLooping` starts true (prefab value). Paths built by the AI set it false.
+- `AvoidObstacles` is `SphereCastNonAlloc`: a collider the sphere starts in is a hit at distance 0,
+  point from `ClosestPointOnBounds`; ours checks that by overlap first (`drive.rs`).
 - `TargetInfo.EnterPool` does not reset `damageReceivedFrom`, so a pooled target carries stale
   damage. This is not modelled (single Bradley).
 
 ## Gaps
 
-- `AvoidObstacles` reacts only to another Bradley ahead, so it is a no-op here (one Bradley).
 - Scientist deployment (`TrySpawnScientists`, mount/deploy states). The scenarios attack from
   beyond 50 m.
-- The `RoadBradleys` event trigger (wipe-offset gated; ours skips it, `events/schedule.rs`).
-  `BradleySpawner` (launch site) is not on any test map.
+- The scheduled `RoadBradleys` run is wipe-offset gated: `EventScheduleWipeOffset` needs
+  `WipeTimer.serverinstance`, which no test map places, so ours skips it (`events/schedule.rs`);
+  `eventschedule.triggerevent` runs it. `BradleySpawner` (launch site) is not on any test map.
 - The opposite-direction branch of `RotateTowards` is Unity's reference source, not checked
   against the disassembly.
