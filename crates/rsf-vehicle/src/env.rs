@@ -32,6 +32,20 @@ pub trait Env {
     fn client_rpc_fuel(&mut self, _ent: u64, _amount: u16, _ticks: u8) {}
     /// `ClientRPC(NetworkGroup(name), int)`.
     fn client_rpc_i32(&mut self, _ent: u64, _name: &'static str, _arg: i32) {}
+    /// `ClientRPC(NetworkGroup(name), int, int)`.
+    fn client_rpc_i32_pair(&mut self, _ent: u64, _name: &'static str, _a: i32, _b: i32) {}
+    /// `Kayak.IsPlayerHoldingPaddle`: the held entity's item is `OarItem` (paddle).
+    fn holding_paddle(&mut self, _player: u64) -> bool {
+        false
+    }
+    /// `BaseVehicle.GetPlayerSeat`: the index in `allMountPoints` of the player's seat.
+    fn seat_index(&mut self, _ent: u64, _player: u64) -> Option<usize> {
+        None
+    }
+    /// `BaseVehicle.NumMounted`
+    fn num_mounted(&mut self, _ent: u64) -> i32 {
+        0
+    }
     /// The fuel tank's slot 0: `(amount, MaxStackable())`.
     fn fuel_item(&mut self, tank: u64) -> Option<(i32, i32)>;
     /// The vehicle's driver's `[calories, hydration]` as `(value, Fraction())`; `None`: no driver.
