@@ -4,8 +4,7 @@
 //!   line takes it, whatever ours allocated before.
 //! - Pins of entities ours never spawns at runtime (metal detector sources, grazed grass of
 //!   unrecorded herds, populations it doesn't run) keep their uid reserved, so ours' takes pass
-//!   over it as vanilla's did; so do scene groups' unseen loot containers on a world without
-//!   group data (`reserve_unseen_group_loot`).
+//!   over it as vanilla's did.
 
 use bevy_ecs::prelude::*;
 use serde::Deserialize;
@@ -58,28 +57,4 @@ pub fn reserve(world: &mut World, pins: &[WorldPin], placeable: impl Fn(&World, 
     let reserved: Vec<u64> = pins.iter().filter(|p| placeable(world, p) || unmade(p)).map(|p| p.uid).collect();
     let mut ids = world.resource_mut::<NetIds>();
     reserved.into_iter().for_each(|u| ids.reserve(NetId(u)));
-}
-
-/// After `spawn_group::load`, when this world has no scene groups: each loot container vanilla
-/// spawned in the window and never showed (a `loot` record past `uid_base`, no pin) was a group's
-/// (unsaved, so in no save either); its ids — entity, inventory, items through the last one its
-/// spawn's `SpawnLoot` made — stay reserved.
-pub fn reserve_unseen_group_loot(world: &mut World) {
-    if world.contains_resource::<crate::spawn_group::SpawnGroups>() {
-        return;
-    }
-    let Some(pins) = world.get_resource::<SpawnPins>() else { return };
-    let Some(base) = pins.uid_base else { return };
-    let ranges: Vec<_> = pins
-        .clocks
-        .loot
-        .iter()
-        .filter_map(|(k, ticks)| {
-            let ent: u64 = k.parse().ok().filter(|&e| e > base && !pins.world.iter().any(|p| p.uid == e))?;
-            let last = ticks.front()?.pairs.iter().map(|p| p[0]).max().unwrap_or(0).max(ent + 1);
-            Some(ent..=last)
-        })
-        .collect();
-    let mut ids = world.resource_mut::<NetIds>();
-    ranges.into_iter().flatten().for_each(|u| ids.reserve(NetId(u)));
 }
