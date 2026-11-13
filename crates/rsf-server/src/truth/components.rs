@@ -59,6 +59,8 @@ pub struct Components {
     pub parent_triggers: Vec<super::parent_triggers::ParentTrigger>,
     /// A BallistaGun's (Cannon, Mortar) named nodes and collider (newer dumps only).
     pub ballista: Option<super::ballista_nodes::BallistaNodes>,
+    /// A balloon equipment's `HealthThresholdToggle.entries` (newer dumps only).
+    pub thresholds: Vec<super::hab_equipment::Threshold>,
 }
 
 /// `RandomItemDispenser`: `Chances` in order, `OnlyAwardOne`.
@@ -211,6 +213,7 @@ fn parse_components(list: &[Value]) -> Components {
             "TorpedoFiringPoint" => out.torpedo_point = super::vehicle_parts::pose(c),
             "TriggerHurtNotChild" => out.hurt_triggers.extend(super::vehicle_parts::hurt_trigger(c)),
             "BallistaNodes" => out.ballista = super::ballista_nodes::parse(c),
+            "HealthThresholds" => out.thresholds = super::hab_equipment::parse_thresholds(c).unwrap_or_default(),
             t if t.starts_with("AttackHeli") || t == "TurretMuzzle" || t.ends_with("Nodes") => out.named_poses.extend(super::vehicle_parts::named_poses(c)),
             t if t.starts_with("TriggerParent") => out.parent_triggers.extend(super::parent_triggers::parse(c)),
             t if t.starts_with("Decor") => out.decor.push(c.clone()),

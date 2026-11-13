@@ -4,7 +4,7 @@
 //! `box` (place a wooden box) · `open` (open the nearest storage container, end the loot) ·
 //! `place <itemid> <prefab> [ahead]` · `socket <itemid> <prefab> <target prefab> <socket>` ·
 //! `spawn <prefab> [ahead]` · `flat <x> <z> <radius>` · `fill <prefab> <itemid> [amount]` · `rpc <prefab> <Type.Method> [id]`
-//! (script_ent.rs) ·
+//! · `rpci <prefab> <Type.Method> <i32>` (script_ent.rs) ·
 //! `swing <itemid> <prefab> [n]` · `voice <bytes>` (one raw VoiceData) · `only <bot> <step…>` ·
 //! `wait <ms>` · `god` (join with `global.god` on). After the steps the bot writes `placed-<bot>.json` to `--out`: the entities that
 //! appeared near it since its join, for the next run's reset.
@@ -47,6 +47,8 @@ pub enum Step {
     Beside(String),
     Fill(String, i32, u32),
     Rpc(String, String, u32),
+    /// `rpci <prefab> <Type.Method> <i32>`: one Int32 argument.
+    RpcInt(String, String, i32),
     Wait(u64),
     /// `god`: joins with `global.god` on (applied at the join, wherever the line stands).
     God,
@@ -104,6 +106,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             "beside" => Step::Beside(word(w.next(), line)?),
             "fill" => Step::Fill(word(w.next(), line)?, num(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "rpc" => Step::Rpc(word(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
+            "rpci" => Step::RpcInt(word(w.next(), line)?, word(w.next(), line)?, num(w.next(), line)?),
             "wait" => Step::Wait(num(w.next(), line)?),
             "god" => Step::God,
             _ => return Err(format!("unknown script line: {line}")),
@@ -161,7 +164,8 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Clear(radius) => script_ent::clear(bot, *radius).await,
         Step::Beside(prefab) => script_ent::beside(bot, prefab).await,
         Step::Fill(prefab, item, n) => script_ent::fill(bot, prefab, *item, *n).await,
-        Step::Rpc(prefab, method, id) => script_ent::rpc(bot, prefab, method, *id).await,
+        Step::Rpc(prefab, method, id) => script_ent::rpc(bot, prefab, method, *id, None).await,
+        Step::RpcInt(prefab, method, arg) => script_ent::rpc(bot, prefab, method, 0, Some(*arg)).await,
         Step::Wait(ms) => bot.idle(*ms).await,
         Step::God => Ok(()),
         Step::Voice(n) => {
