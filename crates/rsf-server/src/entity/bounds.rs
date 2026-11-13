@@ -133,7 +133,10 @@ pub fn center_point(world: &World, e: Entity) -> PVec3 {
 #[crate::probe::hit]
 pub fn antihack_padding(world: &World, e: Entity) -> f32 {
     if let Some(p) = world.get::<Player>(e) {
-        // port: BasePlayer.AntiHackPadding (no mounts yet)
+        // port: BasePlayer.AntiHackPadding — a mounted player's is its seat's
+        if let Some(m) = world.get::<crate::vehicle::mount::Mounted>(e).filter(|m| world.get_entity(m.seat).is_ok()) {
+            return antihack_padding(world, m.seat);
+        }
         return if p.has(super::player::flags::SLEEPING) {
             0.6
         } else {
