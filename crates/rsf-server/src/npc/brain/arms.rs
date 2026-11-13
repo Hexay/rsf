@@ -1,5 +1,6 @@
 //! `Arms` for [`Live`]: the held weapon (`AttackEntity` + magazine), range, reloads and the
-//! trigger. The 0.01 s `TriggerDown` repeat runs once per frame while held (frame.rs's caller).
+//! trigger. The 0.01 s `TriggerDown` repeat runs once per frame while held: lockstep's invoke
+//! (vanilla's `curList` order: after the brain's movement tick), else the brain frame.
 
 use bevy_ecs::prelude::*;
 use rsf_ai::math::{V3, distance};
@@ -10,6 +11,7 @@ use super::Live;
 use super::host::pv;
 use crate::entity::attack::AttackCooldown;
 use crate::entity::inventory::PlayerInventory;
+use crate::entity::invoke_handler::{InvokeHandler, cancel_invoke, invoke_randomized};
 use crate::entity::{NetId, NetIndex, Networkable};
 use crate::guns::magazine::Magazine;
 use crate::item::moves::BELT;
@@ -101,7 +103,7 @@ impl Arms for Live<'_> {
         self.eyes()
     }
     fn eyes_forward(&mut self) -> V3 {
-        super::shoot::eyes_forward(self)
+        self.b.eyes.forward()
     }
     fn center_point(&mut self, target: u64) -> V3 {
         self.ent(target).map_or([0.0; 3], |t| pv(crate::entity::bounds::center_point(self.w, t)))
@@ -131,17 +133,32 @@ impl Arms for Live<'_> {
     }
     fn invoke_trigger_down(&mut self) {
         self.b.trigger_held = true;
+        invoke_randomized(self.w, self.e, TRIGGER_DOWN, 0.0, 0.01, 0.0);
     }
     fn cancel_trigger_down(&mut self) {
         self.b.trigger_held = false;
+        cancel_invoke(self.w, self.e, TRIGGER_DOWN);
     }
     fn range(&mut self, min: f32, max: f32) -> f32 {
         crate::rand::range(self.w, "NPCPlayer.ShotTest", min, max)
     }
 }
 
-/// The repeating `TriggerDown` invoke's run for this frame.
+pub const TRIGGER_DOWN: &str = "NPCPlayer.TriggerDown";
+
+/// The repeating `TriggerDown` invoke's run for this frame when no lockstep invoke handler runs it.
 pub(super) fn trigger_repeat(h: &mut Live) {
+    if h.w.get_resource::<InvokeHandler>().is_none() {
+        trigger_once(h);
+    }
+}
+
+/// `NPCPlayer.TriggerDown` (its 0.01 s invoke under lockstep).
+pub fn trigger_down(world: &mut World, e: Entity) {
+    super::with_brain(world, e, trigger_once);
+}
+
+fn trigger_once(h: &mut Live) {
     if h.b.trigger_held {
         let mut f = h.b.fire;
         f.trigger_down(h);

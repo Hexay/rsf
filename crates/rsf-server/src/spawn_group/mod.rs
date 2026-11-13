@@ -210,6 +210,10 @@ pub fn run(world: &mut World, method: &str, sender: Entity) -> bool {
             crate::npc::brain::tick_movement(world, sender);
             true
         }
+        crate::npc::brain::TRIGGER_DOWN => {
+            crate::npc::brain::trigger_down(world, sender);
+            true
+        }
         crate::npc::brain::STRIKE => {
             crate::npc::brain::strike(world, sender);
             true
