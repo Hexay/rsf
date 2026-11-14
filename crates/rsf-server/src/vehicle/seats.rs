@@ -6,6 +6,20 @@ use super::prefab;
 use crate::entity::Networkable;
 use crate::entity::net_cached::{net_cached, with_query};
 
+/// port: BaseEntity.RPC_Server.FromMounted — the target is a mountable the player sits on (its
+/// own rider: a vehicle with child seats has none, the Ballista's is its driver), or the target's
+/// parent is.
+#[crate::probe::hit]
+pub fn from_mounted(world: &mut World, target: Entity, player: Entity) -> bool {
+    let mountable = |world: &World, e: Entity| prefab(world, e).is_some_and(|i| i.is("BaseMountable"));
+    let seat = if mountable(world, target) { Some(target) } else { super::parent_of(world, target).filter(|&p| mountable(world, p)) };
+    let Some(seat) = seat else { return false };
+    if prefab(world, seat).is_some_and(|i| i.is("Ballista")) {
+        return super::loot::driver_of(world, seat) == Some(player);
+    }
+    super::mount::mounted_on(world, seat) == Some(player)
+}
+
 /// The vehicle's mount points (its seats), in net id order.
 pub fn seats_of(world: &mut World, vehicle: Entity) -> Vec<Entity> {
     let mountables = net_cached(world, (), |world| {

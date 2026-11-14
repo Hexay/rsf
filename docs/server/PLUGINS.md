@@ -18,6 +18,14 @@ and next steps: `research/plugins-handover.md`.
   - `dotnet/RsfHost` is compiled.
 - `+rsf.plugins <dir>` is Oxide's root: `plugins/`, `config/`, `data/`, `lang/`, `logs/`.
   `+rsf.pluginhost <dir>` (default `out/plugins/26139947`) points at the built host.
+- Compiles run in-process (`dotnet/oxide/Oxide.CSharp/RoslynCompiler.cs`). A source with compile
+  errors is not compiled again until its file changes (`CompilableFile.FailedSourceAt`); a
+  dependent of it fails with "requires missing dependencies" (upstream re-added the failed
+  dependency to every new compilation and looped forever). Errors caused by a missing required
+  plugin read "Missing dependencies: X", as upstream's CompilerService reports them.
+- Boot waits for plugin loads at most `OxideMod.BootLoadTimeout` (90 s, wall clock: Oxide's own
+  compile timeout runs on the engine clock, which stands still during boot), then logs what is
+  still loading and goes on; those loads finish in later frames.
 - To change a patch, edit it in `out/oxide-src/<repo>`, then
   `git -C out/oxide-src/<repo> diff > dotnet/oxide/patches/<repo>.patch`.
 
@@ -231,7 +239,8 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
 ## Tests and tooling
 
 - `crates/rsf-plugins/tests/host.rs`: boots Oxide with one plugin of ours and checks console
-  replies, chat commands, IOnPlayerChat, item lookup and the report. It skips without .NET or the
+  replies, chat commands, IOnPlayerChat, item lookup and the report; plus a dependency that fails
+  to compile (compiled once, its two dependents fail as missing, boot in seconds). It skips without .NET or the
   host, and when `out/plugins` holds another branch's ABI.
 - `crates/rsf-server/src/tests/plugins.rs`: two real top-50 plugins (`out/modscan/src/oxide`, from
   `tools/modscan/fetch.sh`) plus plugins of ours (timer, entity hooks, write-back, give, sunrise),
@@ -239,8 +248,8 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
   the wire, a network-group ClientRPC, the community snapshot on join, gather (triples a pine's
   wood), a pickup it blocks, the post-hooks, and the CanBuild/OnEntityBuilt arguments.
   `tests/plugins/harmony.rs` runs Vanish's real Teleport prefix at our port (original run,
-  skipped, and a plugin's own call), Vanish's gate prefixes (effect, ownership) and a CanBeLooted
-  postfix. `tests/plugins/player.rs` checks the metabolism and inventory sync, a metabolism
+  skipped, and a plugin's own call), Vanish's gate prefixes (effect, ownership), a CanBeLooted
+  postfix and the dispenser gates (a scaled gatherDamage, skipped give and finish bonus). `tests/plugins/player.rs` checks the metabolism and inventory sync, a metabolism
   write-back, OnPlayerHealthChange, CanLootPlayer's bool and an OnPlayerDeath cancel.
   `tests/plugins/teams.rs`: OnTeamCreated with FindPlayersTeam, an OnTeamLeave cancel, the disband
   pair, CanMoveItem refusing a player's and a loot item's move. `tests/plugins/spawn.rs` (the
@@ -248,7 +257,8 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
   Die, SendMessage, a campfire's StartCooking/StopCooking, DismountPlayer `lite`, OnItemDeployed,
   OnGrowableGather, both OnPlayerRespawn forms (SpawnPoint, a replacement bag), OnStructureRepair,
   OnEntityDismounted. `tests/plugins/items.rs`: OnPlayerViolation, OnItemUse's int, the
-  container add/remove pair, OnFuelConsume. `tests/plugins/loot.rs`: a
+  container add/remove pair, OnFuelConsume, CanAcceptItem refusing a belt slot.
+  `tests/plugins/loot.rs`: a
   BetterLoot-style OnLootSpawn fill at spawn and refresh, a LootMultiplier-style edit after it.
   `tests/plugins/world.rs`:
   `Physics.Raycast`/`OverlapSphere`/`PhysicsScene` against the server's ray, `NavMesh` without a
@@ -271,8 +281,8 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
   Clans), and a first-run "configuration file is corrupt" notice counts as degraded.
   `// Requires:` dependencies are copied in transitively (a leading BOM is skipped), from the
   plugin's directory, else from `RSF_PLUGIN_DEPS` (`:`-separated, e.g. `out/modscan/src/oxide-top500`).
-  Last top-200 run (fix-plugins15, ABI 12, `RSF_PLUGIN_DEPS` = top 500): 158 load, ok 151,
-  compile 36, failed 5, crash 1; every compile failure is a member vanilla 26139947 lacks (the
+  Last top-200 run (fix-plugins16, ABI 12, `RSF_PLUGIN_DEPS` = top 500): 158 load, ok 151,
+  compile 37, failed 5, crash 0; every compile failure is a member vanilla 26139947 lacks (the
   plugin targets another build), see `research/plugins-handover.md` § Top-200 failures.
 - Some plugins also fail against vanilla 26139947, because they were written for older builds:
   - `SetFlag` on entities;

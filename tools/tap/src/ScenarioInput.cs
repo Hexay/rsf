@@ -89,10 +89,17 @@ namespace Rsf.Tap
                 var car = v as ModularCar;
                 var steer = car != null ? car.GetSteerInput() : F(v, "_steer") is float st ? st : 0f;
                 Debug.Log($"[rsf-tap] veh {kv.Key} {v.GetType().Name} {(int)v.flags} {amount} {B(pending)} {B(next)} {cached} {B(throttle)} {B(brake)} {B(v.health)} {(v.GetDriver() == null ? 0 : v.GetDriver().net.ID.Value)}"
-                    + $" {B(g != null ? g.GetSpeed() : 0f)} {B(steer)} {(v is PlayerHelicopter h ? Heli(h) : v is RidableHorse rh ? ScenarioHorse.State(rh) : v is Kayak ky ? KayakState(ky) : v is BaseBoat bb ? Boat(bb) : v is BaseSubmarine sb ? Sub(sb) : v is TrainEngine te ? Train(te) : v is Bike bk && bk.CanSprint ? $"k={B(bk.SprintPercentRemaining)}:{B(fs.GetFuelFraction())}" : Engines(car))}");
+                    + $" {B(g != null ? g.GetSpeed() : 0f)} {B(steer)} {(v is PlayerHelicopter h ? Heli(h) : v is RidableHorse rh ? ScenarioHorse.State(rh) : v is Kayak ky ? KayakState(ky) : v is BaseBoat bb ? Boat(bb) : v is BaseSubmarine sb ? Sub(sb) : v is TrainEngine te ? Train(te) : v is BatteringRam br ? Ram(br) : v is Bike bk && bk.CanSprint ? $"k={B(bk.SprintPercentRemaining)}:{B(fs.GetFuelFraction())}" : Engines(car))}");
                 n++;
             }
             arg.ReplyWith($"rsf.dumpveh {n}");
+        }
+
+        /// `r=headFlags:headHealth` (the ram's `GetHead()`; `-` without one).
+        private static string Ram(BatteringRam r)
+        {
+            var h = r.GetHead();
+            return h == null ? "r=-" : $"r={(int)h.flags}:{B(h.health)}";
         }
 
         /// `MLRS <flags> <health> m=UserTargetHitPos(xyz):TrueHitPos(xyz):hRotator.eulerAngles.y:vRotator.localEulerAngles.x:CurGravityMultiplier:RocketAmmoCount:IsRealigning:nextRocketIndex:radiusModIndex`.

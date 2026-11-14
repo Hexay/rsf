@@ -71,6 +71,8 @@ pub enum Invoke {
     BoatActualDeath,
     /// `HotAirBalloon.ScheduleOff` (`vehicle::engine::boat`)
     BalloonScheduleOff,
+    /// `DeployableSiegeExplosive.ActuallyExplode` (`vehicle::siege_explosive`)
+    SiegeExplode,
     /// `AttackHelicopterTurret.RefreshGunState` outside lockstep (`vehicle::engine::turret`)
     HeliTurretRefresh,
 }
@@ -84,7 +86,7 @@ impl Invoke {
     /// Run in `InvokeHandler.LateUpdate`'s slot (`schedule::invokes::run_late_invokes`), after the
     /// frame's Update work, as vanilla's are; the rest still run early in the frame.
     pub fn late(self) -> bool {
-        matches!(self, Self::KillMessage | Self::FinishStartingEngine | Self::CheckInvalidBoat | Self::BoatActualDeath | Self::BalloonScheduleOff)
+        matches!(self, Self::KillMessage | Self::FinishStartingEngine | Self::CheckInvalidBoat | Self::BoatActualDeath | Self::BalloonScheduleOff | Self::SiegeExplode)
     }
 }
 

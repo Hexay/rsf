@@ -10,7 +10,8 @@ use super::inventory::{PlayerInventory, server_update, update_active_item};
 use super::NetIds;
 use crate::building::errors::show_toast;
 use crate::item::{Item, item_flags};
-use crate::item::moves::{BELT, MAIN, MoveOpts, Moving, WEAR};
+use crate::item::gate::Gate;
+use crate::item::moves::{BELT, Containers, MAIN, MoveOpts, Moving, WEAR};
 use crate::plugins::action_hooks::MoveArgs;
 use crate::truth::ItemDefinitions;
 
@@ -101,9 +102,13 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
     let split_uid = (item.amount > amount).then(|| world.resource_mut::<NetIds>().take().0);
     let parked = split_uid.is_some() && split_parks(world, player, &item, from, to, slot);
     let before = item_places(world, player);
+    let mut gate = crate::plugins::item_hooks::settle_accept(world, Some(player), |w, gate| {
+        let Some(mut cs) = w.get::<PlayerInventory>(player).map(|i| i.containers.clone()) else { return };
+        move_within(w.resource::<ItemDefinitions>(), &mut cs, uid, from, to, slot, amount, split_uid, gate);
+    });
     world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
         if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
-            move_within(&defs, &mut inv, uid, from, to, slot, amount, split_uid);
+            move_within(&defs, &mut inv.containers, uid, from, to, slot, amount, split_uid, &mut gate);
         }
     });
     let after = item_places(world, player);
@@ -169,15 +174,15 @@ fn item_places(world: &World, player: Entity) -> Vec<(u64, usize, i32)> {
 #[allow(clippy::too_many_arguments)]
 fn move_within(
     defs: &ItemDefinitions,
-    inv: &mut PlayerInventory,
+    cs: &mut Containers,
     uid: u64,
     from: usize,
     to: usize,
     slot: i32,
     amount: i32,
     split_uid: Option<u64>,
+    gate: &mut Gate,
 ) {
-    let cs = &mut inv.containers;
     let target = &cs.0[to];
     if target.is_locked() || target.input_blocked() {
         return;
@@ -205,7 +210,7 @@ fn move_within(
                 allow_swap: false,
                 ..opts
             };
-            match cs.move_to_container(defs, part, from, -1, back) {
+            match cs.move_to_container_gated(defs, part, from, -1, back, gate) {
                 Ok(true) => {
                     part = Moving::In {
                         container: from,
@@ -216,7 +221,7 @@ fn move_within(
                 Err(p) => return merge_back(cs, uid, from, p.amount),
             }
         }
-        let moved = cs.move_to_container(defs, part, to, slot, opts);
+        let moved = cs.move_to_container_gated(defs, part, to, slot, opts, gate);
         match moved {
             Ok(true) => {}
             Ok(false) => {
@@ -230,20 +235,11 @@ fn move_within(
         }
         return;
     }
-    _ = cs.move_to_container(
-        defs,
-        Moving::In {
-            container: from,
-            uid,
-        },
-        to,
-        slot,
-        opts,
-    );
+    _ = cs.move_to_container_gated(defs, Moving::In { container: from, uid }, to, slot, opts, gate);
 }
 
 /// `item.amount += item2.amount; item2.Remove()` after a failed split move.
-fn merge_back(cs: &mut crate::item::moves::Containers, uid: u64, from: usize, n: i32) {
+fn merge_back(cs: &mut Containers, uid: u64, from: usize, n: i32) {
     if let Some(i) = cs.0[from].find(uid) {
         cs.0[from].items[i].amount += n;
         cs.0[from].dirty = true;
