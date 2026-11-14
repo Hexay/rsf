@@ -69,8 +69,12 @@ pub fn off_fixed_grid(world: &World) -> bool {
     !world.contains_resource::<StartFrame>() && world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save)
 }
 
-/// Lockstep's invoke clock: vanilla's `Time.time`, 0 at the start frame.
+/// Lockstep's invoke clock: vanilla's `Time.time`, 0 at the start frame; inside a fixed step,
+/// its `fixedTime` (`clocks::fixed`).
 pub fn time(world: &World) -> f32 {
+    if let Some(t) = world.get_resource::<crate::clocks::fixed::FixedSteps>().and_then(|s| s.now) {
+        return t;
+    }
     let Some(s) = world.get_resource::<StartFrame>() else { return world.resource::<SimTime>().seconds() };
     let k = world.resource::<SimTime>().frame.saturating_sub(s.frame);
     (k as f64 * s.dt) as f32
