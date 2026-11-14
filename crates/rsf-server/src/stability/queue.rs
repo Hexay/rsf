@@ -125,6 +125,7 @@ pub fn notify_neighbours(world: &mut World, b: Bounds) {
         return;
     };
     let others = crate::building::vis::entities(world, phys, b.center, radius, NEIGHBOUR_MASK);
+    tracing::trace!(target: "rsf_server::building", "NotifyNeighbours {:?} r {radius}: {} entities", b.center, others.len());
     for e in others {
         if world.get_entity(e).is_ok() && world.get::<Stability>(e).is_none() {
             crate::building::ground_watch::on_physics_neighbour_changed(world, e);

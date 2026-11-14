@@ -62,8 +62,12 @@ Server-side inputs and entry points:
   idmap from both logs' `rsf.spawn|plant <tag> = <id>` (a stale `+rsf.persist` file is loaded:
   delete it first). 2026-11-11: survivors' poses within 8 ulps; genes (unpinned
   `GrowableGenes.GenerateRandom`), so yield/water/stage, differ; `totalAge` 2–5 runs behind
-  (unpinned jitter); vanilla's large and small planters die by GroundWatch after a child's kill,
-  ours stay (open).
+  (unpinned jitter). A plant's kill queues `NotifyNeighbours` over its bounds
+  (`BaseCombatEntity.UpdateSurroundingsOnDestroy`); the planter's GroundWatch then fails (at
+  the scenario spots; which check fails is not traced) and
+  `DestroyOnGroundMissing` gibs it with its plants, as vanilla (frames 2600/5600). A planted
+  seed's `Transform` holds its world pose (`entity::bounds::WorldTransform`), so its bounds are
+  not re-parented.
 - Under `+rsf.lockstep` the farm draws from the shared stream (`farming::draws` lends it with a
   seeker): each draw is keyed by vanilla's method (`GrowableEntity.UpdateHealthAndYield`,
   `GrowableGenes.Pick*GeneType`, `RandomItemDispenser.TryAward`), so `+rsf.detfill` positions it
@@ -71,8 +75,8 @@ Server-side inputs and entry points:
   generic method: its draws sit in the caller's span, after the jitter). RunUpdate and
   CalculateRainFactor run on lockstep's `InvokeHandler` (vanilla's due grid, keyed DoTick jitter;
   `farming::invokes`), ours' timers otherwise. 2026-11-13 (out/det/gf6-farm-vanilla): every one of
-  vanilla's 371 farm draws made on its state; the rest of ours' misses follow the planter deaths
-  above. World check: genes, ages, stages equal; pumpkin yieldFraction 2482 ulps.
+  vanilla's 371 farm draws made on its state. 2026-11-13 (out/det/gf7/a3): planter set equal (p1
+  dies at 2600, p2 at 5600); genes, ages, stages equal; pumpkin yieldFraction 2482 ulps.
 
 ## Pins
 
