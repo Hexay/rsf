@@ -1,5 +1,8 @@
+extern alias References;
+
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using References::Mono.Cecil;
 using ObjectStream.Data;
 using Oxide.Core;
 using Oxide.Core.Logging;
@@ -75,7 +78,7 @@ namespace Oxide.CSharp
             {
                 string file = Path.GetFileName(path);
                 if (Libraries.Any(file.StartsWith) && seen.Add(file))
-                    yield return MetadataReference.CreateFromFile(path);
+                    yield return file.StartsWith("System.") ? Library(path) : MetadataReference.CreateFromFile(path);
             }
         }
 
@@ -84,6 +87,39 @@ namespace Oxide.CSharp
         // The running framework's assemblies (implementation, not reference, assemblies: Roslyn accepts both).
         private static MetadataReference[] LoadFramework() =>
             FrameworkPaths().Select(p => (MetadataReference)MetadataReference.CreateFromFile(p)).ToArray();
+
+        private static readonly Dictionary<string, MetadataReference> libraries = new Dictionary<string, MetadataReference>();
+
+        private static MetadataReference Library(string path)
+        {
+            lock (libraries)
+            {
+                if (!libraries.TryGetValue(path, out var r)) libraries[path] = r = HideMoved(path);
+                return r;
+            }
+        }
+
+        // A package older than the runtime (System.Drawing.Common 4.7, kept for libgdiplus bitmaps) can define a
+        // type the runtime moved (ColorTranslator → System.Drawing.Primitives): CS0433. Its copy turns internal.
+        private static MetadataReference HideMoved(string path)
+        {
+            string root = string.Join(".", Path.GetFileNameWithoutExtension(path).Split('.').Take(2)) + ".";
+            var moved = new HashSet<string>(FrameworkPaths().Where(p => Path.GetFileName(p).StartsWith(root)).SelectMany(PublicTypes));
+            if (moved.Count == 0) return MetadataReference.CreateFromFile(path);
+            using var module = ModuleDefinition.ReadModule(path);
+            var hidden = module.Types.Where(t => t.IsPublic && moved.Contains(t.FullName)).ToList();
+            if (hidden.Count == 0) return MetadataReference.CreateFromFile(path);
+            foreach (var t in hidden) t.IsPublic = false;
+            using var image = new MemoryStream();
+            module.Write(image);
+            return MetadataReference.CreateFromImage(image.ToArray(), filePath: path);
+        }
+
+        private static List<string> PublicTypes(string path)
+        {
+            using var module = ModuleDefinition.ReadModule(path);
+            return module.Types.Where(t => t.IsPublic).Select(t => t.FullName).ToList();
+        }
 
         private static IEnumerable<string> FrameworkPaths() =>
             ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES") ?? "").Split(Path.PathSeparator)
