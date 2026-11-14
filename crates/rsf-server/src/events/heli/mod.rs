@@ -13,6 +13,7 @@ pub(crate) mod flight;
 mod frame;
 mod guns;
 mod hits;
+mod parent;
 pub(crate) mod places;
 mod save;
 mod states;
@@ -119,6 +120,10 @@ pub struct PatrolHeli {
     pub weakspots: Vec<hits::Weakspot>,
     /// `fleeMapMarkerInstance`
     pub flee_marker: Option<Entity>,
+    /// Under a `TriggerParent`'s host (`parent.rs`); `pos`/`rot` stay the world pose.
+    pub parent: Option<parent::HeliParent>,
+    /// The parent triggers the last physics step overlapped.
+    pub parent_seen: Vec<(Entity, usize)>,
 }
 
 impl PatrolHeli {
@@ -187,6 +192,8 @@ impl PatrolHeli {
             zones: Default::default(),
             weakspots: Vec::new(),
             flee_marker: None,
+            parent: None,
+            parent_seen: Vec::new(),
         }
     }
 }

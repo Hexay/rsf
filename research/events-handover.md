@@ -1,4 +1,4 @@
-# Events handover (fix-events19)
+# Events handover (fix-events20)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -44,8 +44,18 @@ Docs:
     statics: the wreck's crate knocked 5812 and held 5807 up. With `--features physx` all four
     vanilla gibs (5807/5812/5814/5815) fall through and die; the heli check is 1947/2072 (all
     125 left are h1's rotation). The physx feature build was broken on fix-events18
-    (`TrackPin.parent`); fixed. `cargo clippy --features physx` still has 4 old lints in
-    physx/bodies.rs, buoyancy.rs, cells.rs.
+    (`TrackPin.parent`); fixed.
+- fix-events20:
+  - The gate lints `rsf-server --features physx` (`clippy-physx` stage, ~27 s per gate); its 4
+    old lints are fixed.
+  - **h1 rotation = parenting**: h1 flies through the harbor swing bridge's `TriggerParent`
+    (f5550–f5576) and vanilla parents it; while parented, every pose write round-trips through
+    the bridge (x/z −0, y/w ulps). Found with `RSF_TAP_HELIROT=1` (tools/tap `HeliRotTap`).
+    Ported: `events/heli/parent.rs` (HELI.md § Parenting). Main 1947 → 1955/2072.
+  - **Mirrored chains**: Unity's world rotation applies `scaleMulQuat` per level; all 400
+    `lossy_scale` oracle rows exact (PHYSICS.md). None of the 12 capsule distance misses is
+    mirrored, so they did not move (3,029/3,041).
+  - The physx heli check no longer needs `RSF_PX_WORLDMODELS` (absolute colliders path).
 
 ## World checks
 
@@ -54,45 +64,26 @@ Docs:
 | bradley / guns / road | 2065/2065, 429/429, 880/880 |
 | bradley crew | 68/733 (first diff: NPC brain; was 70/726 before the master merge, not the tree) |
 | airdrop, cargo, ch47 | 67/67, 19128/19128 (NPC poses to 1 cm), 6081/6081 |
-| heli main / guns / strafe3 / flee | 1947/2072 physx (1947/2660 without), 166/166, 672/672, 482/482 |
+| heli main / guns / strafe3 / flee | 1955/2072 physx (1955/2660 without), 166/166, 672/672, 482/482 |
 
 ## Install at merge
 
-- `out/truth-stage/events17/pruner.1000.12345.txt` → `out/physics/26139947/pruner.1000.12345.txt`
-  (m2 save boot's tree; the server and the event checks find it there).
-- `out/physics-stage/ev19/worldmodels.bin` → `out/physics/26139947/worldmodels.bin` (the old
-  item world models plus the 4 servergibs prefabs; same as `task physics:worldmodels` now bakes).
-  Until then the physx heli check needs `RSF_PX_WORLDMODELS=<that file>`.
+- Nothing (fix-events20).
 
 ## Next
 
-1. **Heli main h1 rotation (125 entries)**: per-frame recapture out/events17/heli-pf (scenario
-   out/events17/heli-pf.txt, `5537-5631/1`): first diff f5550. Vanilla's rot goes from
-   (0, 0x3f6abec5, 0, 0x3ecc42f6) to (−0, …c6, −0, …f6) with targetRotation (0, …c8, 0, …e6),
-   rotationSpeed 1, dt 1/32 unchanged; then it creeps toward the target. Native
-   `QuaternionScripting::Lerp` (UnityPlayer.so 0x7f7cb0, disassembled: same formula as ours) +
-   store leave that rotation fixed, and cannot turn +0 into −0, so another writer touches the
-   transform at f5550. Probing `UpdateRotation` changes the trajectory (out/events17/heli-rot*,
-   wave timing), and there the chain follows Lerp + store exactly (17.5k frames). Next: probe a
-   cheap native-side hook, or watch the transform from the tap's dump only. Only one managed
-   writer exists (PatrolHelicopterAI.cs:905); the root's kinematic Rigidbody (implicit inertia
-   frame) is the candidate: a physics pose writeback composes body2World with body2Actor⁻¹,
-   which can sign zeros. Hook Unity's Rigidbody pose fetch natively at f5550.
-   fix-events19 (offline, no vanilla run): the writer is not a one-off. From f5550 every frame
-   keeps x/z = −0 and moves y/w by ±1–2 ulps toward the target (f5550–5560: y c6 c7 c6 c7 c7 c8
-   c7 c8 c6 c8, w f6 f6 f4 f4 f2 f1 ee ed ec ec eb). Our Lerp + normalize from either (±0, c5|c6,
-   ±0, f6) is a fixed point for 6+ frames and turns −0 into +0, so from f5550 the value Lerp reads
-   (or what the store keeps) is not Lerp's last output, on every frame, fixed step or not. That
-   fits a per-frame lossy composition (a parent / matrix round trip on get or set) better than
-   a fixed-step body writeback. A hook can watch any frame after f5550 of that capture.
+1. **Heli main (117 entries left, all h1 from dump 135)**: the seabed sweep of
+   `GetAppropriatePosition` at f6676 (HELI.md § Known gaps). Ours hits flat terrain at
+   y −49.99; vanilla's point is 0.7 m higher and off in x/z, so a seabed collider ours lacks
+   (dive site? junk? the f2401 break-orbit point (415, −50, −303) is nearby). `rsf-physics probe
+   --cast "43ededda 4315fd48 c39a4c24 0 bf800000 0 40a00000 43430000 00a10010"` shows ours;
+   next: the physics oracle on the m2 save at that cast, or list vanilla's colliders there.
+   Parenting not ported for the wire (parent id in position updates) or for a moving/dying host.
 2. Cargo NPC poses' last ulps (deck hits on hull shapes); layout colliders may be what vanilla hits.
 3. Pruner: b2 insert/remove for entities spawned after the dump; a bigmap tree (regress world).
-4. Remaining capsule misses (12 of 3,041): our lossyScale on mirrored chains. fix-events19: in
-   the `lossy_scale` oracle (58 mirrored rows) the level below a mirrored parent reads back a
-   non-unit localRotation (norm 0.94–1.08) and vanilla's world rotation is unit, so Unity's
-   world rotation renormalises (or decomposes a matrix) under a negative scale. A leaf-only
-   mirror row still differs by ulps from the wide-double `mul` fold. Conjugating the child by
-   the scale signs (`q.x·sy·sz, q.y·sx·sz, q.z·sx·sy`) alone matches 0 of 58 rows.
+4. Remaining capsule distance misses (12 of 3,041, out/events13/caps): not mirrored chains
+   (none of the hit capsules is); lossyScale 1 to 1+4 ulps. Compare: `rsf-physics probe --batch
+   probes.bin` vs answers.bin distances.
 5. `scene-diff` ours-only: vine trees, oil-rig groups, harbor parts, `autoFindMonument` names.
 6. `task physics:worldmodels` must be re-run on a new build (it bakes the gib sources too).
 
