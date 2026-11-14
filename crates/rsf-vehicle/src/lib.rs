@@ -24,6 +24,7 @@ pub mod kayak;
 pub mod math;
 pub mod player_boat;
 pub mod module_engine;
+pub mod ram;
 pub mod ride;
 pub mod rng;
 pub mod shore;
@@ -65,6 +66,8 @@ pub enum Kind {
     Kayak,
     /// `RidableHorse` (`horse`).
     Horse,
+    /// `BatteringRam` (`ram`).
+    Ram,
 }
 
 impl Kind {
@@ -102,6 +105,7 @@ pub fn meets_engine_requirements(env: &mut dyn Env, v: &Vehicle) -> bool {
         Kind::Submarine => sub::meets_engine_requirements(env, v),
         Kind::Dpv => dpv::meets_engine_requirements(env, v),
         Kind::Train => train::meets_engine_requirements(env, v),
+        Kind::Ram => ram::meets_engine_requirements(env, v),
         _ => ride::meets_engine_requirements(env, v),
     }
 }
@@ -114,6 +118,7 @@ pub fn on_engine_start_failed(env: &mut dyn Env, v: &Vehicle) {
         Kind::Submarine => sub::on_engine_start_failed(env, v),
         Kind::Dpv => dpv::on_engine_start_failed(env, v),
         Kind::Train => {}
+        Kind::Ram => ram::on_engine_start_failed(env, v),
         _ => ride::on_engine_start_failed(env, v),
     }
 }
@@ -153,6 +158,7 @@ pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &input::In
         Kind::Submarine => sub::player_server_input(env, v, input, player),
         Kind::Dpv => dpv::player_server_input(env, v, input),
         Kind::Train => train::player_server_input(env, v, input, player),
+        Kind::Ram => ram::player_server_input(env, v, input, player),
         _ => ride::player_server_input(env, v, input, player),
     }
 }

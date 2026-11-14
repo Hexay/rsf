@@ -26,7 +26,8 @@ const SAME_FRAME: f64 = 0.05;
 const EXPLOSION_RANGE: f32 = 10.0;
 
 fn is_vehicle(path: &str) -> bool {
-    path.starts_with("assets/content/vehicles/") && !path.contains("subents/")
+    // catapult boulders are projectiles: their own impact explodes them
+    path.starts_with("assets/content/vehicles/") && !path.contains("subents/") && !path.contains("/ammo/")
 }
 
 pub fn deaths(plan: &Plan, life: &Life, names: &Names) -> Vec<Death> {

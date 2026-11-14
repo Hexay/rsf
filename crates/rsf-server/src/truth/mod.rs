@@ -7,6 +7,7 @@ pub mod ballista_fields;
 pub mod hab_equipment;
 pub mod mlrs_fields;
 pub mod ram_fields;
+pub mod catapult;
 pub mod ballista_nodes;
 pub mod base_fields;
 pub mod base_items;
