@@ -670,11 +670,14 @@ layer above feeds it unchanged when it lands.
   on both at ≤ 20; the impact effect, `hitEffect`). Ours' colliders have no PhysicMaterial names,
   so the impact is always `defaultRamImpactEffect`. `InSafeZone`, `SeismicSensor.Notify`, the
   recoil push and the vehicle impulse are not modelled. World check: `data/scenarios/ram.txt`,
-  `task ram:world` (`rsf.dumpveh`'s `r=headFlags:headHealth`): 367/903 (fix-vehicles23). Flags,
-  fuel, inputs, the engine start, Busy and the head match on every line; the 536 others are the
-  driver column only: ours finds no valid dismount point at f600 and kills pl1 (§ Dismount
-  points), so the check cannot map its net id back to the tag. The swing never hits: vanilla's
-  spawned ram rolls ~7 m (rigid body) and ours stays put, so no target is in reach of both.
+  `task ram:world` (`rsf.dumpveh`'s `r=headFlags:headHealth`, capture out/vectors/ram2): 903/903
+  (fix-vehicles24), two swings hitting a high wooden wall (head 200 → 180 → 160). The first
+  scenario (out/vectors/ram, 367/903) spawned the ram at (−45, 100) inside a monument structure
+  (a World-layer mesh 4.9–7.5 m up): PhysX threw vanilla's ram ~7 m onto open floor, where its
+  dismount points were clear, while ours stayed put with every point in that mesh (capsule) or
+  behind it (noclip) and killed pl1. Nothing in `ValidDismountPosition` differed; the scenario
+  now spawns on open floor at vanilla's resting height. `dismount_pos::explain` names a capsule's
+  blockers (`[layer:owner]`, a static's bounds) in its `rsf_server::dismount` debug line.
 - Replays: catapult boulders live under `assets/content/vehicles/…/ammo/`; tools/replay's
   `vehicle_deaths` skips them (they were killed as vehicle deaths before their impact).
 
@@ -683,9 +686,17 @@ layer above feeds it unchanged when it lands.
 - Deep-sea RHIBs (`rhib.deepsea`): their `rhibaidriver` child is a `BoatAI`, ported in
   `spawn_group/boat_ai/` (OnTick on `BoatWorkQueue` the frame after the invoke, the states,
   context steering, avoidance feelers, think/pursuit, group coordination, RemoveAI). Its steering
-  and gas reach the engine, but the hull is a rigid body with buoyancy, so ours never moves: the
-  npcw1 world check's boat scientists stay `pos` misses (~100–350 m) until physics lands, and the
-  stuck timer reverses ours where vanilla drives on. Their (and their children's) pose, network
+  and gas reach the engine, but the hull is a rigid body with buoyancy, so ours never moves (the
+  stuck timer reverses ours where vanilla drives on). `task npc:world` pins vanilla's hull
+  poses instead (`tests/npc_world.rs` `boat_pins`: each frame's `AIDriverUpdateLoop … @x,y,z`
+  from npcw1's det-invokes as `rsf.pose rhib.deepsea.prefab~ …`, the nearest hull; yaw = heading
+  over ±8 frames; `RSF_NPC_BOAT_PINS=0` runs without): a pin of physics ours cannot seed (ocean
+  simulation, buoyancy, PhysX), not a port. `pos_1m` 226 → 254/387. The rest of the boat crew
+  pairs wrong: vanilla ran the three `SetupInternal`s (so `AIDriverUpdateLoop` registration and
+  the f192 `SpawnAllScientists`) in hull order 1, 3, 2, ours 1, 2, 3, so scientists 8–15 sit on
+  swapped hulls by net id (swapping the pins gives 326/387). Likely the InvokeHandler's
+  swap-remove of the spawn frame's immediate one-shots (children's `SendGlobalNetworkUpdate`),
+  which ours keeps outside the handler; not fixed. Their (and their children's) pose, network
   group and steering flags are allow-listed by root in `data/statediff-allow.toml`; the DeepSea
   event's own spawns (`smallboatpassenger <missing>` in a window that opens it) are not. Not
   ported: `NightCheck`, the sync vars (`GroupId`, `BoatID`, `LoadMode`), `BoatAttacked` /
