@@ -57,7 +57,10 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
     let Some(target) = super::nested::container_mut(&mut loot, container) else {
         return;
     };
-    if target.is_locked() || !target.can_accept_item(world.resource::<ItemDefinitions>(), &item, slot) {
+    if target.is_locked()
+        || !target.can_accept_item(world.resource::<ItemDefinitions>(), &item, slot)
+        || !crate::plugins::item_hooks::can_accept_item(world, target.uid, &item, slot, Some(player))
+    {
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: refused item {}", item.itemid);
         return;
     }

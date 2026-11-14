@@ -23,6 +23,9 @@ pub enum Kind {
     Bag(u32),
     /// `BaseCorpse.SetupRigidBody`'s box.
     Corpse(CorpseBox),
+    /// `ServerGib.PhysicsInit`: the prefab's gib source piece `index` (worldmodels.bin), `group`'s
+    /// pieces ignored (`item_physics::gib`).
+    Gib { prefab: u32, index: u16, group: u32 },
 }
 
 pub fn kind(world: &World, e: Entity) -> Option<Kind> {
@@ -30,6 +33,9 @@ pub fn kind(world: &World, e: Entity) -> Option<Kind> {
         return Some(Kind::Item(w.0.itemid, w.0.amount));
     }
     let prefab = world.get::<Networkable>(e)?.prefab_id;
+    if let Some(g) = world.get::<crate::item_physics::gib::GibPiece>(e) {
+        return Some(Kind::Gib { prefab, index: g.index, group: g.group });
+    }
     let info = world.resource::<Prefabs>().get(prefab)?;
     if info.is("DroppedItemContainer") {
         return Some(Kind::Bag(prefab));
@@ -62,6 +68,17 @@ fn rigidbody(mass: f32, damping: (f32, f32), sleep: f32, flags: u32, v: [f32; 3]
     }
 }
 
+/// port: ServerGib.PhysicsInit — `Clamp(|bounds.size|² · 20, 10, 2000)` of the collider's world
+/// bounds at rotation `q` (the vertices' box; a body's motion against statics doesn't depend on it).
+#[crate::probe::hit]
+fn gib_mass(geom: &rsf_physics::Geom, q: [f32; 4]) -> f32 {
+    let rsf_physics::Geom::Mesh { mesh, .. } = geom else { return 10.0 };
+    let r = rsf_physics::quat(q[0], q[1], q[2], q[3]);
+    let b = rsf_physics::Aabb::of_points(mesh.vertices().iter().map(|&v| r.rotate(v)));
+    let size = (b.max - b.min).length();
+    (size * size * 20.0).clamp(10.0, 2000.0)
+}
+
 /// The body's shapes (in its frame) and its Rigidbody.
 pub struct Built {
     /// Own the mesh buffers `shapes` point into.
@@ -87,6 +104,14 @@ pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f
                 a.shape.layer = u32::from(pp.part.layer);
             }
             (actors, rigidbody(1.0, (1.0, 3.0), 0.01, body_flag::ENABLE_CCD, v, w))
+        }
+        Kind::Gib { prefab, index, group } => {
+            let parts = s.models.placed_parts(prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
+            let part = parts.get(usize::from(index)).ok_or("no gib source piece (worldmodels.bin --gib-sources)")?;
+            // Default layer; the group rides above the layer bits (rsf-physx filter shader)
+            let actors = body_parts(std::slice::from_ref(part), p, q, group << 5);
+            // Discrete (`useContinuousCollision` 0), drag 0.1/0.1, physics.sleepthreshold
+            (actors, rigidbody(gib_mass(&part.geom, q), (0.1, 0.1), 0.01, 0, v, w))
         }
         Kind::Corpse(b) => {
             let mut sh = Shape::new(Shape::BOX, b.half.x, b.half.y, b.half.z);

@@ -92,6 +92,7 @@ namespace Oxide.CSharp
             {
                 byte[] image = RoslynCompiler.Compile(compilation.name, sources, compilation.references.Values.ToArray(), preprocessor);
                 compilation.endedAt = Interface.Oxide.Now;
+                BlameMissingDependencies(compilation);
                 if (image == null) compilation.Completed();
                 else compilation.Completed(image);
             }
@@ -100,6 +101,20 @@ namespace Oxide.CSharp
                 foreach (CompilablePlugin p in compilation.plugins) p.CompilerErrors = ex.Message;
                 Log(LogType.Error, "Compiler failed", ex);
                 compilation.Completed();
+            }
+        }
+
+        /// Upstream's OnMessage: a plugin whose errors come with a required plugin not in the build
+        /// reports "Missing dependencies", and stays compilable once that dependency is fixed.
+        private static void BlameMissingDependencies(Compilation compilation)
+        {
+            foreach (CompilablePlugin plugin in compilation.plugins.Where(p => p.CompilerErrors != null))
+            {
+                string[] missing = plugin.Requires.Where(n => !compilation.IncludesRequiredPlugin(n)).ToArray();
+                if (missing.Length == 0) continue;
+                plugin.CompilerErrors = $"Missing dependencies: {string.Join(",", missing)}";
+                plugin.FailedSourceAt = default;
+                Log(LogType.Error, $"[Error][{plugin.ScriptName}] Missing dependencies: {string.Join(",", missing)}");
             }
         }
 

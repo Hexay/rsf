@@ -1,3 +1,47 @@
+diff --git a/src/CompilableFile.cs b/src/CompilableFile.cs
+index cccb91a..128f65d 100644
+--- a/src/CompilableFile.cs
++++ b/src/CompilableFile.cs
+@@ -31,6 +31,10 @@ public class CompilableFile
+         public DateTime LastCompiledAt;
+         public bool IsCompilationNeeded;
+ 
++        // rsf: write time of a source with compile errors; it is not compiled again until the file changes.
++        internal DateTime FailedSourceAt;
++        internal bool SourceFailed => FailedSourceAt != default && FailedSourceAt == GetLastModificationTime();
++
+         protected Action<CSharpPlugin> LoadCallback;
+         protected Action<bool> CompileCallback;
+         protected float CompilationQueuedAt;
+@@ -62,6 +66,11 @@ internal void Compile(Action<bool> callback)
+                     return;
+                 }
+                 OnLoadingStarted();
++                if (SourceFailed)
++                {
++                    callback(false);
++                    return;
++                }
+                 if (CompiledAssembly != null && !HasBeenModified())
+                 {
+                     if (CompiledAssembly.IsLoading || !CompiledAssembly.IsBatch || CompiledAssembly.CompilablePlugins.All(pl => pl.IsLoading))
+diff --git a/src/Compilation.cs b/src/Compilation.cs
+index 5e3ac11..1df2b4e 100644
+--- a/src/Compilation.cs
++++ b/src/Compilation.cs
+@@ -369,6 +369,12 @@ private void AddDependency(CompilablePlugin plugin)
+                 return;
+             }
+ 
++            // rsf: a dependency that failed to compile stays missing; re-adding it looped forever.
++            if (plugin.SourceFailed)
++            {
++                return;
++            }
++
+             CompiledAssembly compiledDependency = plugin.CompiledAssembly;
+             if (compiledDependency != null && !compiledDependency.IsOutdated())
+             {
 diff --git a/src/DirectCallMethod.cs b/src/DirectCallMethod.cs
 index ae9f2ce..277ea9b 100644
 --- a/src/DirectCallMethod.cs

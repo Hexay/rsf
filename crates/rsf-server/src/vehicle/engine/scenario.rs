@@ -172,7 +172,8 @@ fn ideal_seat(world: &mut World, v: Entity, player: Entity) -> Option<Entity> {
 
 /// `BaseVehicle.AttemptMount(player, false)` (the ideal free seat; a snowmobile's driver seat
 /// first), `LightToggle(player)`, `BasePlayer.EnsureDismounted` and
-/// `MotorRowboat.EngineToggle(True|False)`, `AttackHelicopter.RPC_Open|CloseGunnerView(player)`.
+/// `MotorRowboat.EngineToggle(True|False)`, `AttackHelicopter.RPC_Open|CloseGunnerView(player)`,
+/// `BatteringRam.SERVER_WantsAttack(player)`.
 pub fn call(world: &mut World, e: Entity, method: &str, player: Option<Entity>, args: &[String]) -> bool {
     match (method, player) {
         ("EngineToggle", _) => super::boat_engine_toggle(world, e, args.first().is_some_and(|a| a.eq_ignore_ascii_case("true"))),
@@ -201,6 +202,10 @@ pub fn call(world: &mut World, e: Entity, method: &str, player: Option<Entity>, 
         }
         ("Fire", Some(p)) if world.get::<crate::vehicle::mlrs::Mlrs>(e).is_some() => {
             crate::vehicle::mlrs::fire::fire(world, e, p);
+            true
+        }
+        ("SERVER_WantsAttack", Some(p)) => {
+            crate::vehicle::siege::wants_attack(world, p, e);
             true
         }
         ("LightToggle", Some(p)) => {

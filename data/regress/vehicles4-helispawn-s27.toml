@@ -24,7 +24,7 @@ console = false
 "window.sav" = "07e31eb39d02ba680336eee4a0c82e3ae6dff488b2cc1e31c1050fbfed16e4cf"
 
 [expect]
-max_differ = 71
+max_differ = 67
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 309
@@ -187,19 +187,21 @@ absent = [
     "rpc playerattack extra rpc sethostilelength @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack extra rpc signalfromserverex @ player: -",
     'rpc playerattack missing effect decal_bullet_flesh_exit_01 @ player: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
-    "rpc rpc_changefilters missing update @ industrialconveyor.deployed: -",
-    "rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: -",
     "rpc server_requestmarkers missing rpc rpcsyncjoints @ -: -",
     "ConsoleCommand missing effect pistolbullet @ -: player hurt: # type # health #.# [player #]",
     "rpc playerattack missing effect decal_bullet_flesh_entry_01 @ player: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
     "ConsoleCommand missing rpc client_setpetprefabid @ -: player hurt: # type # health #.# [player #]",
     "rpc doplace missing effect attack @ building_planner.entity: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem extra effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc playerattack missing effect decal_bullet_flesh_exit_01 @ player: player hurt: # type # health #.# [player #]",
+    "rpc rpc_changefilters missing update @ industrialconveyor.deployed: player hurt: #.# type # health #.# [player #]",
+    "rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
     "ConsoleCommand extra destroy lr300.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc client_remotecancelledgesture @ -: -",
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand extra rpc forcepositionto @ -: DoDemolish rejected: CanDemolish",
@@ -232,14 +234,12 @@ causes = [
     "rpc doplace missing effect attack @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     "rpc doplace missing spawn biofuel_generator.stirmount @ building_planner.entity: -",
     "rpc itemcmd extra destroy building_planner.entity @ -: player hurt: # type # health #.# [player #]",
-    "rpc moveitem extra effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
     "rpc playerattack extra destroy @ player: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
     "rpc playerattack extra destroy bear @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack extra rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack extra rpc signalfromserverex @ player: player hurt: # type # health # [player #]",
     "rpc playerattack missing destroy building_planner.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc playerattack missing effect decal_bullet_flesh_exit_01 @ player: player hurt: # type # health #.# [player #]",
-    "rpc rpc_changefilters missing update @ industrialconveyor.deployed: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_changefilters missing update @ industrialconveyor.deployed: -",
     "rpc rpc_pickupstart extra update @ ridablehorse: -",
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
     "rpc rpc_wantsmount extra destroy bear @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
@@ -247,7 +247,7 @@ causes = [
     "rpc server_acceptinvitation missing destroy torch.entity @ clan_manager: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_clearmapmarkers missing destroy player_temp_ragdoll @ -: -",
-    "rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: player hurt: #.# type # health #.# [player #]",
+    "rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: -",
     "rpc server_requestmarkers missing rpc rpcsyncjoints @ -: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile missing update @ homing_missile_launcher.entity: -",
 ]
@@ -255,4 +255,6 @@ accepted = [
     "fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) — let through: cause back: ConsoleCommand extra destroy lr300.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: rpc broadcastsignalfromclient missing rpc rpc_playnpcattackimpactsound @ slotmachine: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted; cause back: rpc rpc_wantsmount missing destroy player @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
     "fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) [fix-mount] — let through: cause back: ConsoleCommand extra destroy lr300.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: rpc broadcastsignalfromclient missing rpc rpc_playnpcattackimpactsound @ slotmachine: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted; cause back: rpc rpc_wantsmount missing destroy player @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
     "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 309>307",
+    "prefab-inactive hurt triggers (siege tower front/rear, horse front) off: probed repro-gf7 r1, extra player hurts gone; differ better, one draw-shifted cause back each — let through: cause back: rpc rpc_changefilters missing update @ industrialconveyor.deployed: -; cause back: rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: -",
+    "prefab-inactive hurt triggers stay off as in vanilla; differ 71→67, one earlier cause (conveyor filter update) back [fix-gatherfarm7] — let through: cause back: rpc rpc_changefilters missing update @ industrialconveyor.deployed: -; cause back: rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: -",
 ]

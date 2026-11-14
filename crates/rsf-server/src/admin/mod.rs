@@ -45,6 +45,8 @@ const COMMANDS: &[(&str, Command)] = &[
     ("rcon.clear_rcon_failed_logins", crate::rcon::commands::clear_rcon_failed_logins),
     ("ballistagun.reload", crate::vehicle::ballista::ammo::reload_command),
     ("cannon.adminfire", crate::vehicle::ballista::ammo::admin_fire),
+    ("catapult.reload", crate::vehicle::catapult::reload::reload_command),
+    ("catapult.fire", crate::vehicle::catapult::fire::fire_command),
     ("eventschedule.triggerevent", crate::events::schedule::trigger_event_command),
     ("cargoship.egress", crate::events::cargo::egress_command),
     ("bradleyapc.spawnroadbradley", crate::events::bradley::road::spawn_command),

@@ -1,0 +1,7 @@
+# Per-tick yield inputs of every growable (gatherfarm: pumpkin yieldFraction vs vanilla). Use with
+# tools/determinism-run.sh PROBES=… RSF_SCENARIO=data/scenarios/farming.txt; ours: +rsf.probes.
+
+[[probe]]
+fn = "GrowableEntity.UpdateHealthAndYield"
+args = ["overallQuality", "actualStageAgeIncrease"]
+watch = ["this.Yield", "this.yieldPool", "this.health", "this.stageAge", "this.LightQuality", "this.WaterQuality", "this.GroundQuality", "this.TemperatureQuality"]

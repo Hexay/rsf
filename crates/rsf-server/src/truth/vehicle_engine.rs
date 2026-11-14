@@ -102,6 +102,17 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<EngineFields> {
     if !is("GroundVehicle") {
         return None;
     }
+    if is("BatteringRam") {
+        let e = v.get("engine")?;
+        return Some(EngineFields {
+            startup_time: f(v, "engineStartupTime", 0.5),
+            waterlogged_point: v.get("waterloggedPoint").is_some_and(|p| !p.is_null()),
+            idle_fuel_per_sec: f(e, "idleFuelPerSec", 0.25),
+            max_fuel_per_sec: f(e, "maxFuelPerSec", 0.25),
+            fuel_powered: true,
+            ..Default::default()
+        });
+    }
     Some(EngineFields {
         startup_time: f(v, "engineStartupTime", 0.5),
         waterlogged_point: v.get("waterloggedPoint").is_some_and(|p| !p.is_null()),

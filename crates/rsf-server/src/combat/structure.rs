@@ -40,6 +40,9 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
     if is_dead(world, e) {
         return Outcome::Alive;
     }
+    if crate::vehicle::siege_explosive::is(world, e) {
+        return crate::vehicle::siege_explosive::hurt(world, e, info);
+    }
     let pve = world.resource::<crate::config::ServerConfig>().decay.pve;
     if world.get::<Block>(e).is_some()
         && pve
