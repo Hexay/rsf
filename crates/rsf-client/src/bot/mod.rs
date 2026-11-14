@@ -18,6 +18,7 @@ mod routes;
 mod scenario;
 mod script;
 mod script_ent;
+mod script_wire;
 mod shared;
 mod steps;
 pub mod surface;

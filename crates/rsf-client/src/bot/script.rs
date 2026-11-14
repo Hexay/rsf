@@ -5,7 +5,7 @@
 //! `place <itemid> <prefab> [ahead]` · `socket <itemid> <prefab> <target prefab> <socket>` ·
 //! `spawn <prefab> [ahead]` · `flat <x> <z> <radius>` · `fill <prefab> <itemid> [amount]` · `rpc <prefab> <Type.Method> [id]`
 //! · `rpcs <prefab> <Type.Method> <text>` · `rpci <prefab> <Type.Method> <i32>` (script_ent.rs) ·
-//! `swing <itemid> <prefab> [n]` · `voice <bytes>` (one raw VoiceData) · `only <bot> <step…>` ·
+//! `swing <itemid> <prefab> [n]` · `wire <out prefab> <slot> <in prefab> <slot>` (script_wire.rs) ·`voice <bytes>` (one raw VoiceData) · `only <bot> <step…>` ·
 //! `wait <ms>` · `god` (join with `global.god` on). After the steps the bot writes `placed-<bot>.json` to `--out`: the entities that
 //! appeared near it since its join, for the next run's reset.
 
@@ -48,7 +48,7 @@ pub enum Step {
     Fill(String, i32, u32),
     Rpc(String, String, u32),
     /// `rpcs <prefab> <Type.Method> <text>`: one string argument.
-    RpcStr(String, String, String),
+    RpcStr(String, String, Vec<String>),
     /// `rpci <prefab> <Type.Method> <i32>`: one Int32 argument.
     RpcInt(String, String, i32),
     Wait(u64),
@@ -58,6 +58,8 @@ pub enum Step {
     Voice(usize),
     /// `swing <itemid> <prefab> [n]` (script_ent.rs).
     Swing(i32, String, u32),
+    /// `wire <out prefab> <out slot> <in prefab> <in slot>` (script_wire.rs).
+    Wire(String, i32, String, i32),
     /// `only <bot> <step…>`: the step for bot index `bot` only; the others skip it.
     Only(usize, Box<Step>),
 }
@@ -108,7 +110,15 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             "beside" => Step::Beside(word(w.next(), line)?),
             "fill" => Step::Fill(word(w.next(), line)?, num(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "rpc" => Step::Rpc(word(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
-            "rpcs" => Step::RpcStr(word(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)?),
+            "wire" => Step::Wire(word(w.next(), line)?, num(w.next(), line)?, word(w.next(), line)?, num(w.next(), line)?),
+            "rpcs" => {
+                let (prefab, method) = (word(w.next(), line)?, word(w.next(), line)?);
+                let texts: Vec<String> = w.map(|t| if t == "\"\"" { String::new() } else { t.to_owned() }).collect();
+                if texts.is_empty() {
+                    return Err(format!("missing word in script line: {line}"));
+                }
+                Step::RpcStr(prefab, method, texts)
+            }
             "rpci" => Step::RpcInt(word(w.next(), line)?, word(w.next(), line)?, num(w.next(), line)?),
             "wait" => Step::Wait(num(w.next(), line)?),
             "god" => Step::God,
@@ -168,7 +178,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Beside(prefab) => script_ent::beside(bot, prefab).await,
         Step::Fill(prefab, item, n) => script_ent::fill(bot, prefab, *item, *n).await,
         Step::Rpc(prefab, method, id) => script_ent::rpc(bot, prefab, method, *id, RpcArg::None).await,
-        Step::RpcStr(prefab, method, text) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Str(text)).await,
+        Step::RpcStr(prefab, method, text) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Strs(text)).await,
         Step::RpcInt(prefab, method, arg) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Int(*arg)).await,
         Step::Wait(ms) => bot.idle(*ms).await,
         Step::God => Ok(()),
@@ -180,6 +190,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
             bot.intent("script", "VoiceData", json!({"bytes": n}), 0, 900, |c| c.send_packet(packet)).await.map(drop)
         }
         Step::Swing(item, prefab, n) => script_ent::swing(bot, *item, prefab, *n).await,
+        Step::Wire(o, ok, i, ik) => super::script_wire::wire(bot, (o, *ok), (i, *ik)).await,
         Step::Only(idx, step) if *idx == bot.idx => Box::pin(run_step(bot, step)).await,
         Step::Only(..) => Ok(()),
     }
