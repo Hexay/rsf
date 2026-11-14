@@ -90,6 +90,10 @@ static unsafe class Routing
             case Sites.Load:
                 a->Ret = SaveRestore.Load(a->S0.ToString(), a->I[0] != 0) ? 1 : 0;
                 return true;
+            case Sites.OpenConnection:
+                if (SingletonComponent<ServerMgr>.Instance is not { } mgr) return false;
+                mgr.OpenConnection(a->I[0] != 0);
+                break;
             default:
                 return false;
         }
@@ -125,7 +129,7 @@ static unsafe class Routing
             ResourceDispenser d => d.gameObject?.GetComponent<BaseEntity>()?.net?.ID.Value ?? 0,
             _ => 0,
         };
-        if (instance is not (null or SaveRestore) && call.Ent == 0 || Host.Api.Original == null) return 0;
+        if (instance is not (null or SaveRestore or ServerMgr) && call.Ent == 0 || Host.Api.Original == null) return 0;
         switch (site)
         {
             case Sites.Teleport:
@@ -197,7 +201,7 @@ static unsafe class Routing
             case Sites.PlayerInit:
                 call.I[0] = (long)((args[0] as Network.Connection)?.userid ?? 0);
                 break;
-            case Sites.AutomatedSave:
+            case Sites.AutomatedSave or Sites.OpenConnection:
                 call.I[0] = (bool)args[0]! ? 1 : 0;
                 break;
             case Sites.Load:

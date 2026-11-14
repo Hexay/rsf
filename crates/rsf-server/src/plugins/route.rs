@@ -172,7 +172,12 @@ pub(super) fn original(world: &mut World, site: Site, call: &Route) -> f64 {
                 crate::loot::pickup::collectible_pickup_unrouted(world, p, c, call.i[0] != 0);
             }
         }
-        Site::ChatSayImpl | Site::ChatBroadcast | Site::BasePlayerPlayerInit | Site::SaveRestoreDoAutomatedSave | Site::SaveRestoreLoad => {
+        Site::ChatSayImpl
+        | Site::ChatBroadcast
+        | Site::BasePlayerPlayerInit
+        | Site::SaveRestoreDoAutomatedSave
+        | Site::SaveRestoreLoad
+        | Site::ServerMgrOpenConnection => {
             return super::route_server::original(world, site, e, call);
         }
         Site::BaseEntitySetParent

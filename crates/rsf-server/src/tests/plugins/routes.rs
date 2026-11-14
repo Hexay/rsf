@@ -19,7 +19,13 @@ namespace Oxide.Plugins
     [Info("RsfRoutes", "rsf", "1.0.0")]
     class RsfRoutes : RustPlugin
     {
-        static int inits, saves, loads, hooked;
+        static int inits, saves, loads, hooked, opened;
+
+        [HarmonyPatch(typeof(ServerMgr), "OpenConnection"), AutoPatch]
+        static class Open_Patch
+        {
+            static void Postfix() => opened++;
+        }
         static bool loaded, skipSave;
         static string order = "";
 
@@ -73,7 +79,7 @@ namespace Oxide.Plugins
         void Routes(ConsoleSystem.Arg arg)
         {
             if (arg.HasArgs()) skipSave = arg.GetString(0) == "1";
-            arg.ReplyWith($"{inits} {saves} {hooked} {loads} {loaded}");
+            arg.ReplyWith($"{inits} {saves} {hooked} {loads} {loaded} {opened}");
         }
 
         [ConsoleCommand("rsf.bcast")]
@@ -91,11 +97,12 @@ fn broadcasts(h: &mut Harness) -> Vec<String> {
 }
 
 pub(super) fn chat_init_and_save(h: &mut Harness) {
-    for site in [Site::ChatSayImpl, Site::ChatBroadcast, Site::BasePlayerPlayerInit, Site::SaveRestoreDoAutomatedSave, Site::SaveRestoreLoad] {
+    for site in [Site::ChatSayImpl, Site::ChatBroadcast, Site::BasePlayerPlayerInit, Site::SaveRestoreDoAutomatedSave, Site::SaveRestoreLoad, Site::ServerMgrOpenConnection] {
         assert!(patched(site), "{site:?} patched");
     }
     // Player 1's PlayerInit ran through the patch (the proxy has its user id); no save to load.
-    assert_eq!(counts(h, "rsf.routes"), "1 0 0 1 False");
+    // ServerMgr.OpenConnection's postfix ran once, replayed at boot after Load.
+    assert_eq!(counts(h, "rsf.routes"), "1 0 0 1 False 1");
     // Prefix, the body (its OnPlayerConnected), then the postfix on the joined player.
     let joined = counts(h, "rsf.order");
     assert!(joined.contains("init;connected;inited True;"), "{joined}");
@@ -120,9 +127,9 @@ pub(super) fn chat_init_and_save(h: &mut Harness) {
 
     // server.save's DoAutomatedSave: the prefix, then OnServerSave (no save path here); skipped: neither.
     crate::persist::do_automated_save(h.sim.world_mut(), true);
-    assert_eq!(counts(h, "rsf.routes 1"), "1 1 1 1 False");
+    assert_eq!(counts(h, "rsf.routes 1"), "1 1 1 1 False 1");
     assert_eq!(counts(h, "rsf.order"), "save;hook;saved;");
     crate::persist::do_automated_save(h.sim.world_mut(), true);
-    assert_eq!(counts(h, "rsf.routes 0"), "1 2 1 1 False");
+    assert_eq!(counts(h, "rsf.routes 0"), "1 2 1 1 False 1");
     assert_eq!(counts(h, "rsf.order"), "save;saved;");
 }

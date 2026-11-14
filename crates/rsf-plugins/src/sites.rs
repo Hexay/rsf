@@ -64,6 +64,7 @@ sites! {
     BasePlayerPlayerInit = "BasePlayer.PlayerInit(Connection)" Gate,
     SaveRestoreDoAutomatedSave = "SaveRestore.DoAutomatedSave(Boolean)" Gate,
     SaveRestoreLoad = "SaveRestore.Load(String,Boolean)" Query,
+    ServerMgrOpenConnection = "ServerMgr.OpenConnection(Boolean)" Query,
     // Plugin calls (Standin/Impl/Calls.cs): our code does not route them.
     BaseEntitySetParent = "BaseEntity.SetParent(BaseEntity,UInt32,Boolean,Boolean)" Call,
     BaseCombatEntityHurt = "BaseCombatEntity.Hurt(Single,DamageType,BaseEntity,Boolean)" Call,

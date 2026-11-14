@@ -54,13 +54,16 @@ pub fn automated_save(world: &mut World, and_wait: bool, body: impl FnOnce(&mut 
 
 /// SaveRestore.Load, replayed once the plugins are up (vanilla loads them first): patches see the
 /// call and its result, but the world is already loaded (a prefix's skip changes nothing).
+/// ServerMgr.OpenConnection follows it the same way (its body is a no-op: ours listens already).
 pub(super) fn boot_load(world: &mut World) {
-    if !patched(Site::SaveRestoreLoad) {
-        return;
+    if patched(Site::SaveRestoreLoad) {
+        let file = world.get_resource::<crate::persist::Persist>().and_then(|p| p.path.as_ref()).map(|p| p.display().to_string());
+        let mut call = Route { s: strings(&file.unwrap_or_default(), "", ""), ..Route::default() };
+        call_mut(world, Site::SaveRestoreLoad, None, &mut call);
     }
-    let file = world.get_resource::<crate::persist::Persist>().and_then(|p| p.path.as_ref()).map(|p| p.display().to_string());
-    let mut call = Route { s: strings(&file.unwrap_or_default(), "", ""), ..Route::default() };
-    call_mut(world, Site::SaveRestoreLoad, None, &mut call);
+    if patched(Site::ServerMgrOpenConnection) {
+        call_mut(world, Site::ServerMgrOpenConnection, None, &mut Route { i: [1, 0], ..Route::default() });
+    }
 }
 
 /// `route::original` for these sites. A plugin's own PlayerInit has no connection to init: no-op.

@@ -54,6 +54,7 @@ prefixes (skips, `ref` arguments) and postfixes run around our port:
 | BasePlayer.PlayerInit(Connection) | Gate | `entity::player::player_init` | GatherManager (postfix), NoSteam (prefix), RustServerMetrics (a transpiler: not served) |
 | SaveRestore.DoAutomatedSave(bool) | Gate | `persist::do_automated_save` (`server.save`, the save interval, shutdown) | Auxide, NoSteam, CustomSave (prefixes) |
 | SaveRestore.Load(string,bool) (static) | Query | replayed at plugin boot (`plugins::route_server::boot_load`) | Auxide (prefix: OnNewSave) |
+| ServerMgr.OpenConnection(bool) | Query | replayed at plugin boot after Load; a no-op body | CustomGenerator, NoGibs, ZeroPopFPSLimit HarmonyMods (postfix: server up) |
 
 The chat, PlayerInit and save sites are gates because their bodies need the caller's locals; the
 hooks inside them (IOnPlayerChat, IOnPlayerConnected, OnServerSave) fire between the prefixes and

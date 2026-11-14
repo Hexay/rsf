@@ -23,6 +23,7 @@ namespace Rsf.Standin
         public const string PlayerInit = "BasePlayer.PlayerInit(Connection)";
         public const string AutomatedSave = "SaveRestore.DoAutomatedSave(Boolean)";
         public const string Load = "SaveRestore.Load(String,Boolean)";
+        public const string OpenConnection = "ServerMgr.OpenConnection(Boolean)";
         public const string SetParent = "BaseEntity.SetParent(BaseEntity,UInt32,Boolean,Boolean)";
         public const string Hurt = "BaseCombatEntity.Hurt(Single,DamageType,BaseEntity,Boolean)";
         public const string EndLooting = "BasePlayer.EndLooting()";
@@ -78,6 +79,13 @@ public partial class SaveRestore
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static bool Load(string strFilename = "", bool allowOutOfDateSaves = false) =>
         Bridge.Original(Sites.Load, null, new object[] { strFilename, allowOutOfDateSaves }) != 0;
+}
+
+public partial class ServerMgr
+{
+    // Replayed at plugin boot (rsf-server plugins/route_server.rs boot_load).
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void OpenConnection(bool useSteamServer = true) => Bridge.Original(Sites.OpenConnection, this, new object[] { useSteamServer });
 }
 
 public partial class BaseEntity
