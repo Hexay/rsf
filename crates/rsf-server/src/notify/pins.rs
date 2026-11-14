@@ -23,6 +23,10 @@ pub struct NotifyPins {
     /// `modifier_sends`).
     #[serde(default)]
     modifiers_unsent_users: Vec<u64>,
+    /// Per userid, when each vanilla update that ran EnterGame began, pins' clock seconds
+    /// (`entity::admission`).
+    #[serde(default)]
+    enter_games_by_user: HashMap<String, Vec<f64>>,
 }
 
 fn of(map: &HashMap<String, Vec<f64>>, userid: u64) -> &[f64] {
@@ -40,6 +44,10 @@ impl NotifyPins {
 
     pub fn modifiers_unsent(&self, userid: u64) -> bool {
         self.modifiers_unsent_users.contains(&userid)
+    }
+
+    pub fn enter_games_of(&self, userid: u64) -> &[f64] {
+        of(&self.enter_games_by_user, userid)
     }
 
     pub fn sync_sends_of(&self, entity: u64) -> &[f64] {
