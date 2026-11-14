@@ -136,6 +136,17 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   player's subscriptions), PTZ manual aim from PlayerServerInput, StopControl on disconnect and
   dismount. Check (2026-11-14): `data/repro/computer.txt` 0/23 actions differ, every
   COBALT1-carrying RPC/snapshot paired. Not ported: remote voice listeners, the achievement.
+  The deployed station's power input is its `computerstation.ioEnt` child (ComputerStationIO:
+  rsf-io `Kind::Light`, consumption = `powerConsumption` 5, On follows power; ShouldDrainBattery
+  not ported); `spawnedIo` links in `children::spawn_for`, so a station never mounted saves its
+  `simpleUID`. Wired check (2026-11-14, `data/repro/cctv-wired.txt`, `wire` verb): the
+  generator→camera and generator→ioEnt connections, lines and the ioEnt's On equal vanilla's
+  window.end.sav.
+- PagerEntity (`electric/rf.rs`): frequency 55, Save/Load `ioEntity.genericInt1`. The pager is
+  an item's associated entity (`entity/associated.rs`), which now runs the electric ServerInit;
+  without it ours saved frequency 0 (statediff shows an all-default submessage as
+  `ioEntity: - | {}`, which read as "vanilla has none").
+- ElectricGenerator.Save: `electricGenerator` on disk for every generator (`io/save.rs`).
 - Biofuel: `rsf_io::biofuel` (CanAcceptItem, yields, UpdateProcessingProgress, item callbacks)
   + `biofuel_process` (ProcessFood invoke, OutputProcessedFuel, stir charge, DoRemoves); the node
   mirrors the generator's `LootInventory` (`io/biofuel.rs`: written back after each graph call,

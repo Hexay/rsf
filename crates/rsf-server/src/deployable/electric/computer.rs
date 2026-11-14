@@ -219,8 +219,9 @@ pub fn player_server_input(world: &mut World, player: Entity, seat: Entity) {
     }
 }
 
-/// `spawnedIo`: the children.json IO child, once it exists.
-fn link_io(world: &mut World, e: Entity) {
+/// `spawnedIo`: the children.json IO child, once it exists (`children::spawn_for`, else the
+/// first input).
+pub fn link_io(world: &mut World, e: Entity) {
     if world.get::<Station>(e).is_none_or(|s| s.is_static || s.spawned_io != 0) {
         return;
     }

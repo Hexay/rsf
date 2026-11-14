@@ -23,6 +23,7 @@ fn connect(p: &mut ProtoSlot, s: &rsf_io::graph::Slot) {
 /// port: ElectricWindmill.Save
 /// port: HBHFSensor.Save
 /// port: Sprinkler.Save
+/// port: ElectricGenerator.Save — `electricGenerator` on disk (puzzleReset: `persist::disk`)
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
@@ -88,6 +89,12 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         let defs = world.resource::<crate::truth::ItemDefinitions>();
         let current_fuel_type = s.fuel_type.as_deref().and_then(|f| defs.by_name(f)).map_or(0, |d| d.itemid);
         msg.sprinkler = Some(Box::new(rsf_proto::generated::protobuf::Sprinkler { current_fuel_type }));
+    }
+    if let Kind::Generator(g) = &n.kind
+        && info.for_disk
+    {
+        let stage = g.required_powergrid_stage;
+        msg.electric_generator = Some(Box::new(rsf_proto::generated::protobuf::ElectricGenerator { required_powergrid_stage: stage }));
     }
     if let Some(radius) = radius {
         msg.sphere_entity = Some(Box::new(rsf_proto::generated::protobuf::SphereEntity { radius }));
