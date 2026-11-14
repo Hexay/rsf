@@ -34,7 +34,7 @@ pub struct Contacts {
     seen: Vec<(Entity, usize)>,
 }
 
-fn triggers(world: &World, host: Entity) -> &[ParentTrigger] {
+pub(crate) fn triggers(world: &World, host: Entity) -> &[ParentTrigger] {
     world
         .get::<Networkable>(host)
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
@@ -50,7 +50,7 @@ fn trigger(world: &World, host: Entity, i: usize) -> Option<ParentTrigger> {
 struct HostsKey;
 
 /// The entities whose prefab carries a `TriggerParent`, by net id.
-fn hosts(world: &mut World) -> std::sync::Arc<Vec<(u64, Entity)>> {
+pub(crate) fn hosts(world: &mut World) -> std::sync::Arc<Vec<(u64, Entity)>> {
     net_cached(world, HostsKey, |world| {
         let mut v: Vec<(u64, Entity)> = world
             .query::<(Entity, &Networkable)>()
