@@ -265,8 +265,11 @@ npcw1 base (fix-npc13 + master): 335/335/211/383/358. Now 339/339/229/383/370.
   starts at vanilla's pose). Open: vanilla's s2 agent stops moving after the f152 pose (3D remaining
   0.325 > stoppingDistance 0.25; navigator ReachedPosition 0.5 only at the next tick), ours' agent
   walks 2 more frames before its arrival reset; harmless while ours' paths start from the body —
-  check `plan_from(self.next)` vs vanilla's start (vanilla starts at the body pose). td2 (c123),
-  sd (c486), sc dumps 8–10 not looked at.
+  check `plan_from(self.next)` vs vanilla's start (vanilla starts at the body pose). td2 (ours
+  3676 = vanilla 3664): SetDestinations equal through c133 (combat move to (145.77, 98.29)); the
+  c373 one starts from ours' body (145.95, 98.11) vs vanilla's (146.05, 98.01), so the body splits
+  in Combat between c133 and c373 (compare bodies, not agent `next`). sd (c486), sc dumps 8–10 not
+  looked at.
 
 ## Install at merge
 
