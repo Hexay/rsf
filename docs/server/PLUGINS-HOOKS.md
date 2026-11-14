@@ -66,6 +66,7 @@ in `HookAbi.flag` (`HookOut::value`).
 | AntiHack.AddViolation start | `rsf_antihack::Env::on_violation` (`AntiHackState::add_violation`), server env `entity/antihack_hook.rs` | `OnPlayerViolation(player, type, amount, null)`; non-null: no violation (terrain_kill still applies) |
 | Item.UseItem, `amount > 0` | `building::pay::use_items`, `guns::ammo::use_item`, `weapons::thrown::use_item_amount` (`plugins::item_hooks::item_use`) | `OnItemUse(item, amount)`; a returned `int` is the amount used |
 | BaseOven.ConsumeFuel start | `rsf_deploy::ovens::cook::consume_fuel` → `OvenEnv::on_fuel_consume` | `OnFuelConsume(oven, fuel, burnable)`; non-null: skipped |
+| ItemContainer.CanAcceptItem after `onlyAllowedItems` (Item.CanMoveTo in MoveToContainer) | `Containers::move_to_container_gated` (MoveItem within the player, loot → player), `loot::deposit::move_to_loot` (player → box); `plugins::item_hooks::settle_accept` | `CanAcceptItem(container, item, targetPos, player)`; a CanAcceptResult other than CanAccept refuses |
 | ItemContainer.Insert / Remove end (success) | `ItemContainer::insert`/`remove` note it (`item::container_log`), `plugins::frame` fires it | `OnItemAddedToContainer` / `OnItemRemovedFromContainer(container, item, null)`; players' and loot inventories' containers only |
 | RelationshipManager.DisbandTeam start / end | `teams::disband` (the last member left) | `OnTeamDisband(team)` (non-null: kept, empty), `OnTeamDisbanded(team)` (memberless proxy) |
 
@@ -81,7 +82,10 @@ player entity exists, since a hook needs an entity; CanMoveItem's loot item has 
 The container hooks fire after the step's handlers, not inside Insert/Remove (a container has no
 world), and only where ours goes through `ItemContainer::insert`/`remove`. OnItemUse fires at the
 player-inventory UseItem sites above, not at containers' (turrets, quarries, vehicle fuel).
-CanAcceptItem is not fired: `ItemContainer::can_accept_item` runs inside borrowed inventories.
+CanAcceptItem: a move asks an `item::gate::Gate`; `settle_accept` first runs the move on a copy
+until it asks nothing new, firing each question on the world as it was before the move (vanilla
+asks mid-move), then the real move reads the answers. Not at ovens, gives, racks, lockers or
+other containers' own deposit paths.
 
 Decay (`privilege::decay::hurt_decay`) and the patrol heli's `Hurt` reach `base_hurt`, so they fire
 OnEntityTakeDamage. A player's health set outside Hurt fires OnPlayerHealthChange. Non-player

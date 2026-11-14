@@ -62,7 +62,7 @@ pub fn due_wakes(world: &mut World) -> Vec<Entity> {
 pub fn adopt_track(world: &mut World, e: Entity) {
     let Some(steps) = take_track(world, e) else { return };
     let (Some(n), Some(t)) = (world.get::<Networkable>(e), world.get::<crate::entity::Transform>(e)) else { return };
-    let pin = TrackPin { uid: n.id.0, prefab: n.prefab_id, at: None, spawn: [t.position.x, t.position.y, t.position.z], steps };
+    let pin = TrackPin { uid: n.id.0, prefab: n.prefab_id, at: None, spawn: [t.position.x, t.position.y, t.position.z], parent: None, steps };
     world.entity_mut(e).insert(Reference::new(pin));
 }
 

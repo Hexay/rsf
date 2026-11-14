@@ -16,6 +16,8 @@ namespace Rsf.Standin
         public const string CanBeLooted = "BasePlayer.CanBeLooted(BasePlayer)";
         public const string ScaledDuration = "ItemCrafter.GetScaledDuration(ItemBlueprint,Single,Boolean)";
         public const string DoPickup = "CollectibleEntity.DoPickup(BasePlayer,Boolean)";
+        public const string GiveResourceFromItem = "ResourceDispenser.GiveResourceFromItem(BasePlayer,ItemAmount,Single,Single,AttackEntity)";
+        public const string AssignFinishBonus = "ResourceDispenser.AssignFinishBonus(BasePlayer,Single,AttackEntity)";
         public const string SetParent = "BaseEntity.SetParent(BaseEntity,UInt32,Boolean,Boolean)";
         public const string Hurt = "BaseCombatEntity.Hurt(Single,DamageType,BaseEntity,Boolean)";
         public const string EndLooting = "BasePlayer.EndLooting()";
@@ -65,6 +67,17 @@ public partial class CollectibleEntity
 {
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void DoPickup(BasePlayer reciever, bool eat = false) => Bridge.Original(Sites.DoPickup, this, new object[] { reciever, eat });
+}
+
+public partial class ResourceDispenser
+{
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void GiveResourceFromItem(BasePlayer entity, ItemAmount itemAmt, float gatherDamage, float destroyFraction, AttackEntity attackWeapon) =>
+        Bridge.Original(Sites.GiveResourceFromItem, this, new object[] { entity, itemAmt, gatherDamage, destroyFraction, attackWeapon });
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void AssignFinishBonus(BasePlayer player, float fraction, AttackEntity weapon) =>
+        Bridge.Original(Sites.AssignFinishBonus, this, new object[] { player, fraction, weapon });
 }
 
 public partial class Item

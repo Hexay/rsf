@@ -1,0 +1,21 @@
+# botfarm repro script (docs/net/REPRO.md): Catapult.SERVER_WantsFire / Fire — boulders (the
+# RPC), explosive and incendiary ammo (catapult.fire), then a dry fire.
+flat 0 0 14
+spawn catapult.entity 5
+wait 5000
+console catapult.reload 1
+wait 1000
+rpc catapult.entity Catapult.SERVER_WantsFire
+wait 6000
+console catapult.reload 3
+wait 1000
+console catapult.fire
+wait 8000
+console catapult.reload 2
+wait 1000
+console catapult.fire
+wait 6000
+console catapult.reload 0
+wait 1000
+rpc catapult.entity Catapult.SERVER_WantsFire
+wait 3000

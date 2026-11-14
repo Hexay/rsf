@@ -7,12 +7,22 @@ namespace RsfHost;
 static unsafe class ItemHooks
 {
     public static readonly HashSet<string> Names =
-        ["OnItemUse", "OnItemAddedToContainer", "OnItemRemovedFromContainer", "OnFuelConsume", "OnPlayerViolation"];
+        ["OnItemUse", "CanAcceptItem", "OnItemAddedToContainer", "OnItemRemovedFromContainer", "OnFuelConsume", "OnPlayerViolation"];
 
-    public static object? Call(string hook, BaseNetworkable? target, HookAbi* a)
+    public static object? Call(string hook, BaseNetworkable? target, BaseEntity? by, HookAbi* a)
     {
         switch (hook)
         {
+            // (container, item, targetPos, player): I1 = targetPos; a CanAcceptResult goes back in I0, I2 = 1.
+            case "CanAcceptItem":
+                var into = Container(target, a->I0);
+                var moving = Find(into, a->Value)
+                    ?? Enumerable.Range(0, 3).Select(i => Find(Container(by, i), a->Value)).FirstOrDefault(i => i != null)
+                    ?? Built(a, null);
+                if (into == null || moving == null) return null;
+                var accept = Interface.CallHook(hook, into, moving, a->I1, by as BasePlayer);
+                if (accept is ItemContainer.CanAcceptResult res) (a->I0, a->I2) = ((int)res, 1);
+                return accept;
             // (player, type, amount, gameObject): no GameObject is passed.
             case "OnPlayerViolation":
                 return Interface.CallHook(hook, target, (AntiHackType)a->I0, a->Px, null);

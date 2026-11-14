@@ -19,7 +19,7 @@ use rsf_physics::library::ColliderLibrary;
 
 use crate::config::ServerConfig;
 
-pub use bodies::{launch, launch_spinning};
+pub use bodies::launch_spinning;
 pub use reference::claim as claim_reference;
 
 /// A body simulated by PhysX: its id, or until the next step adds it, its launch velocity and
@@ -57,7 +57,8 @@ pub fn takes(world: &World, e: Entity) -> bool {
 fn init(world: &mut World) -> Result<(), String> {
     let cfg = world.resource::<ServerConfig>().clone();
     let colliders = cfg.colliders.clone().ok_or("rsf.physx needs rsf.colliders")?;
-    let models_path = colliders.with_file_name("worldmodels.bin");
+    // RSF_PX_WORLDMODELS: a staged bake (out/physics-stage/…) in place of the shared one
+    let models_path = std::env::var_os("RSF_PX_WORLDMODELS").map_or_else(|| colliders.with_file_name("worldmodels.bin"), Into::into);
     let models = ColliderLibrary::load(&models_path).map_err(|e| format!("{}: {e}", models_path.display()))?;
     let item_models = bodies::item_models(&cfg.truth)?;
     let map = crate::physics::parse_map(&cfg.map).map_err(|e| format!("{e:?}"))?;

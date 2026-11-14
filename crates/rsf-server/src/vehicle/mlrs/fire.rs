@@ -159,7 +159,7 @@ pub fn fire_next_rocket(world: &mut World, e: Entity) {
     let (dir, gravity) = aim::aim_to_target(fp, target, d.rocket_speed, d.v_rot_max, d.rocket_base_gravity, d.min_range);
     let id = rocket_item(world);
     let fired = storage(world, e, "rocketStoragePrefab")
-        .and_then(|s| crate::vehicle::engine::torpedo::try_fire_projectile_ent(world, e, s, |i| i == id, pos, dir, m.owner, 0.0));
+        .and_then(|s| crate::vehicle::engine::torpedo::try_fire_projectile_ent(world, e, s, |i| i == id, pos, dir, m.owner, 0.0, 0.0));
     match fired {
         Some(proj) => {
             if let Some(mut b) = proj.and_then(|p| world.get_mut::<crate::weapons::flight::Body>(p))

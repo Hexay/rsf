@@ -69,15 +69,16 @@ store; `math::unity`).
   f1872; the world check restores that save. Their colliders are compound shapes of the root
   Rigidbody (`entity::colliders::ROOT_BODY`, PHYSICS.md § Semantics).
 - Unity's native `Random` (`onUnitSphere`: wind) uses the platform libm: glibc on Linux captures.
-- Known gaps (2026-11-13; main 1947/2660, guns 166/166, strafe 672/672, flee 482/482; main's
-  first diff: h1 `rot.y`/`rot.w` from dump 124; casts walk vanilla's pruner tree,
-  docs/physics/PHYSICS.md § Pruner order):
-  - Main's gibs: 4 of vanilla's 10 sink through the terrain (PhysX convex vs heightfield, no
-    ignore volume) and die at y < −500 before f3808; ours rest on it (588 entries). The same
-    four (pieces part00/05/07/08, ids 5807/5812/5814/5815) fall in all four vanilla captures
-    (cap3, events17 heli-pf/rot/rot2): 5814/5815 pass the surface in free fall, 5807 stops on it
-    (f3393–3405) and then sinks. `HelicopterDebris` is Discrete (`useContinuousCollision` 0),
-    convex `MeshCollider` of the gib source's renderer meshes (not in the colliders library).
+- Known gaps (2026-11-13; main 1947/2072 with `--features physx`, 1947/2660 without; guns
+  166/166, strafe 672/672, flee 482/482; main's first diff: h1 `rot.y`/`rot.w` from dump 124;
+  casts walk vanilla's pruner tree, docs/physics/PHYSICS.md § Pruner order):
+  - Main's gibs (PhysX only; without the feature they rest on the terrain: 588 entries): 4 of
+    vanilla's 10 (pieces part00/05/07/08, ids 5807/5812/5814/5815, in all four vanilla captures)
+    sink through the terrain (Discrete PCM convex vs heightfield) and die at y < −500 before
+    f3808. Ours (`Kind::Gib`, docs/server/PHYSX.md) drop the same four: at death 5815 is at
+    vanilla's spot to 1 cm, 5807 and 5814 within 0.7 m in x/z, 5812 ~28 m off. Free flight
+    matches vanilla's interpolated dump poses (`Rigidbody.interpolation` Interpolate). The wreck's
+    crates must not be PhysX statics: as statics they knocked 5812 at spawn and held 5807 up.
   - Main's h1 rotation: first differs at f5550 (per-frame recapture), where vanilla's rotation
     leaves a Lerp fixed point and turns x/z to −0, which native `Lerp` + store cannot do from
     +0: another writer (research/events-handover.md § Next).
@@ -100,7 +101,8 @@ store; `math::unity`).
 
 - World check (`task events:world`, `patrolheli_matches_vanilla`, `RSF_HELI_WORLD`):
   data/scenarios/patrolheli.txt (two helis; h1 patrols and retires, h2 is shot down). Heli lines
-  exact; gibs by count, crates by flags + loot, fireballs counted only. Capture (~9 min; keep
+  exact; gibs by count, crates by flags + loot, fireballs counted only. Built with `--features
+  physx` it runs `+rsf.physx 1` (gibs as PhysX bodies; `RSF_PX_WORLDMODELS` = a staged bake). Capture (~9 min; keep
   server.log, det-rand.jsonl, probe.jsonl): the line in the scenario. `data/vector-probes/patrolheli.toml`
   records the calls and the wave heights.
 - Guns world check (`patrolheli_guns_matches_vanilla`, `RSF_HELI_GUNS`, default
