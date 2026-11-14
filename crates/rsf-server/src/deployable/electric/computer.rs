@@ -61,11 +61,11 @@ pub fn server_init(world: &mut World, e: Entity) {
     ctx::invoke(world, e, timer(Timer::GatherStaticCameras), 5.0);
 }
 
-/// `PostServerLoad`: every loaded station gathers now.
+/// `PostServerLoad`'s GatherStaticCameras: it runs while the save loads, so in 1 s.
 pub fn post_server_load(world: &mut World) {
     let es: Vec<Entity> = world.query_filtered::<Entity, With<Station>>().iter(world).collect();
     for e in es {
-        gather_static_cameras(world, e);
+        ctx::invoke(world, e, timer(Timer::GatherStaticCameras), 1.0);
     }
 }
 
