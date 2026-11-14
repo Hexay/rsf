@@ -88,7 +88,7 @@ fn compare(i: usize, want: &Dump, got: &Dump, t: &mut Tally) {
 fn npc_combat_matches_vanilla() {
     let log_path = std::env::var("RSF_NPC_WORLD").unwrap_or_else(|_| format!("{OUT}/vectors/npcw1/server.log"));
     let log = std::fs::read_to_string(&log_path).expect("vanilla server.log");
-    let npcs = std::env::var("RSF_NPC_TRUTH").unwrap_or_else(|_| format!("{OUT}/truth-stage/npc9/small/npcs.json"));
+    let npcs = std::env::var("RSF_NPC_TRUTH").unwrap_or_else(|_| format!("{OUT}/truth-stage/npc14/small/npcs.json"));
     let install = std::env::var("RSF_INSTALL").unwrap_or_else(|_| "/srv/agents/work/rust-builds/26139947".into());
     let want = vanilla_dumps(&log);
     let mut by_type: std::collections::HashMap<String, Vec<u64>> = Default::default();
@@ -106,7 +106,13 @@ fn npc_combat_matches_vanilla() {
         c.ai.npc_live = true;
         c.ai.npcs = Some(npcs.into());
         c.ai.rustnative = Some(format!("{install}/RustDedicated_Data/Plugins/libRustNative.so").into());
-        c.ai.navmesh = Some(format!("{OUT}/nav/proceduralmap.1000.12345.289.navmesh").into());
+        // vanilla's own det-start navmesh + its runtime tile changes (a bit-identical npc-combat rerun
+        // with RSF_TAP_NAV=1), else the map's cache, whose tunnel tiles lack the boot rebuilds
+        let navdir = std::path::PathBuf::from(std::env::var("RSF_NPC_NAV").unwrap_or_else(|_| format!("{OUT}/vectors/npcw7")));
+        let (start, tiles) = (navdir.join("start.navmesh"), navdir.join("navtiles.jsonl"));
+        let own = start.exists() && tiles.exists();
+        c.ai.navmesh = Some(if own { start } else { format!("{OUT}/nav/proceduralmap.1000.12345.289.navmesh").into() });
+        c.ai.navtiles = own.then_some(tiles);
         c.ai.npc_designs = Some(format!("{install}/cfg/ai").into());
         // ours' draw log beside vanilla's det-rand.jsonl (`replay randdiff`)
         c.determ.randlog = std::env::var("RSF_NPC_RANDLOG").ok().map(Into::into);

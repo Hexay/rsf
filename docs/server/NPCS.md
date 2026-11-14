@@ -77,10 +77,16 @@ memory (`on_hurt`); `BaseCombatEntity.Hurt` keeps `lastAttacker`, `lastDealtDama
 Gaps (TODO in code): ducking, gestures, Relaxed, healing, safe zones, noise, hostility,
 Chainsaw attack status/engine, networked `aiming`, FlameThrower reload, the
 zone point grid (not in npcs.json), the shot's ColliderInfo `Shootable` check and > 0.2 s flight
-delay. Navmesh: TunnelDweller#7's roam target (x < 180) is off ours' static navmesh, so it stalls
-in Roam; vanilla's own `DefaultNavmesh` saved late in the run (tap `RSF_TAP_NAVSAVE=<frame>` →
-`start.navmesh`) doesn't reach it either, so the tunnel area is likely on the runtime-built
-dungeon navmesh (DetMode `NavBuilding`), unported.
+delay. Navmesh: vanilla's det run builds its `DefaultNavmesh` at boot, then rebuilds tiles at
+runtime (`RustNavigation.RebuildTilesInBounds` from DecayEntity kills, vehicles, ore, junkpiles,
+building blocks; ~500 boot requests park behind the start save and land at det frame 32, among them
+the tunnel tiles TD#5 walks). Ours builds no tiles (`BackgroundTileBuilder` + native `CreateNavData`
+unported), so the world check loads the capture's own `start.navmesh` and lands its recorded tile
+and door-flag changes at their det frame (`+rsf.navtiles`, `npc/brain/navtiles.rs`; file from
+`navtiles <probe.jsonl> <det.jsonl> <out>` in rsf-nav on a `RSF_TAP_NAV=1` capture whose probes
+clock `BackgroundTileBuilder.TickOnMainThread`; `out/vectors/npcw7` = npcw1 rerun, det hashes
+equal on all 4801 frames, `RSF_NPC_NAV=<dir>` overrides). Agent radius: truth npcs.json
+`agentSettings` (`NavMesh.GetSettingsByID`: Humanoid 0.25, -1372625422 0.5).
 
 World check (`task npc:world`, `tests/npc_world.rs`): data/scenarios/npc-combat.txt on ours vs
 vanilla's det run `out/vectors/npcw1` (`rsf.dumpnpc` = tools/tap `ScenarioNpcs.cs`; capture:
