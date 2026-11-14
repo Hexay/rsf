@@ -1,12 +1,13 @@
 //! The hammer's repair: BaseCombatEntity.DoRepair and its cost (BuildingBlock: the grade's
-//! `CostToBuild` at fraction 1; others: `repair.itemTarget`'s blueprint at 0.5). Types with their
-//! own DoRepair or BuildCost (vehicles, siege, constructables) are not ported. No creative mode.
+//! `CostToBuild` at fraction 1; others: `repair.itemTarget`'s blueprint at `RepairCostFraction`).
+//! Per-type overrides: `repair_own`. No creative mode.
 
 use bevy_ecs::prelude::*;
 
 use crate::building::defs::{BuildingDefs, Cost, grade};
 use crate::building::errors::show_toast;
 use crate::building::{Block, Placed};
+use super::repair_own::{self, Own};
 use crate::combat::hurt::{seconds_since_attacked, set_health};
 use crate::entity::{NetworkDirty, Networkable};
 use crate::truth::blueprints::Blueprints;
@@ -18,30 +19,45 @@ const NOT_DAMAGED: (&str, &str) = ("error_notdamaged", "Not damaged");
 const FX_REPAIR: &str = "assets/bundled/prefabs/fx/build/repair.prefab";
 const FX_FULL: &str = "assets/bundled/prefabs/fx/build/repair_full.prefab";
 const FX_FAILED: &str = "assets/bundled/prefabs/fx/build/repair_failed.prefab";
-/// Types whose DoRepair, BuildCost or cooldown differ (not ported).
-const OWN_REPAIR: [&str; 9] = [
-    "BallistaGun", "BoatBuildingBlock", "HotAirBalloonEquipment", "TrainCar", "PlayerHelicopter",
-    "ConstructableEntity", "HotAirBalloon", "PlayerBoat", "BatteringRamHead",
-];
+fn prefab_of(world: &World, e: Entity) -> Option<&crate::truth::prefabs::PrefabInfo> {
+    world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+}
 
-/// port: BaseCombatEntity.DoRepair
+/// port: BaseCombatEntity.DoRepair, through the type's override (`repair_own`).
 #[crate::probe::hit]
 pub fn do_repair(world: &mut World, player: Entity, e: Entity) {
-    let Some(prefab) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)) else { return };
-    let r = prefab.fields.repair.clone();
+    let Some(info) = prefab_of(world, e) else { return };
+    let (own, r) = (repair_own::dispatch(world, e, info), info.fields.repair.clone());
+    let (cooldown, fraction, decay_entity) = (repair_own::cooldown(info), repair_own::cost_fraction(info), info.is("DecayEntity"));
+    let (train, balloon) = (info.is("TrainCar"), info.is("HotAirBalloon"));
+    match own {
+        Own::Redirect(p) => return do_repair(world, player, p),
+        Own::Refuse(phrase) => return failed(world, player, e, &r, phrase, &[]),
+        Own::Skip => return,
+        Own::Base => {}
+    }
+    base_do_repair(world, player, e, &r, Kind { cooldown, cost_fraction: fraction, decay_entity, balloon });
+    if train {
+        repair_own::train_car_revive(world, e);
+    }
+}
+
+/// The type's answers to DoRepair's virtuals.
+struct Kind {
+    cooldown: f32,
+    cost_fraction: f32,
+    decay_entity: bool,
+    balloon: bool,
+}
+
+fn base_do_repair(world: &mut World, player: Entity, e: Entity, r: &Repair, k: Kind) {
+    let Kind { cooldown, cost_fraction, decay_entity, balloon } = k;
     if !r.enabled {
         return;
     }
-    if OWN_REPAIR.iter().any(|t| prefab.is(t)) {
-        tracing::debug!("DoRepair: {} has its own repair (not ported)", prefab.type_name);
-        return;
-    }
-    let decay_entity = prefab.is("DecayEntity");
     if crate::plugins::action_hooks::structure_repair(world, e, player) {
         return;
     }
-    // GetDamageRepairCooldown
-    let cooldown = 30.0;
     let since = seconds_since_attacked(world, e);
     if since <= cooldown {
         return failed(world, player, e, &r, RECENTLY_DAMAGED, &[format!("{:.0}", cooldown - since)]);
@@ -52,7 +68,8 @@ pub fn do_repair(world: &mut World, player: Entity, e: Entity) {
     if missing <= 0.0 || fraction <= 0.0 {
         return failed(world, player, e, &r, NOT_DAMAGED, &[]);
     }
-    let Some(cost) = repair_cost(world, e, &r, fraction) else { return };
+    let extra = if balloon { repair_own::balloon_equipment_cost(world, e) } else { Vec::new() };
+    let Some(cost) = repair_cost(world, e, r, fraction, cost_fraction, extra) else { return };
     let total = total(&cost);
     let share = if total > 0.0 {
         let Some(takes) = takes(&cost, |id| crate::building::pay::get_amount(world, player, id), missing) else {
@@ -124,9 +141,10 @@ fn effect(world: &mut World, e: Entity, path: &str) {
 
 /// port: BaseCombatEntity.RepairCost — each BuildCost item but `ignoreForRepair`,
 /// `Max(RoundToInt(amount × RepairCostFraction × missing), 1)`, then
-/// RepairBench.StripComponentRepairCost. `None`: no BuildCost.
+/// RepairBench.StripComponentRepairCost. A non-block's BuildCost is its `repair.itemTarget`'s
+/// blueprint plus `extra` (HotAirBalloon's equipment) at `cost_fraction`. `None`: no BuildCost.
 #[crate::probe::hit]
-pub fn repair_cost(world: &World, e: Entity, r: &Repair, missing: f32) -> Option<Vec<Cost>> {
+pub fn repair_cost(world: &World, e: Entity, r: &Repair, missing: f32, cost_fraction: f32, extra: Vec<Cost>) -> Option<Vec<Cost>> {
     let defs = world.resource::<ItemDefinitions>();
     let (build, fraction) = match (world.get::<Block>(e), world.get::<Placed>(e)) {
         (Some(b), Some(p)) => {
@@ -135,13 +153,23 @@ pub fn repair_cost(world: &World, e: Entity, r: &Repair, missing: f32) -> Option
             (world.resource::<BuildingDefs>().cost_to_build(&p.construction, g, grade::NONE, mult), 1.0)
         }
         _ => {
-            let item = defs.by_name(r.item.as_deref()?)?.itemid;
-            let bp = world.resource::<crate::truth::blueprints::Blueprints>().get(item)?;
-            (bp.ingredients.iter().map(|&(itemid, amount)| Cost { itemid, amount }).collect(), 0.5)
+            let own = item_build_cost(world, r);
+            if own.is_none() && extra.is_empty() {
+                return None;
+            }
+            (own.unwrap_or_default().into_iter().chain(extra).collect(), cost_fraction)
         }
     };
     let bps = world.resource::<crate::truth::blueprints::Blueprints>();
     Some(cost_list(&build, fraction, missing, r, defs, bps))
+}
+
+/// port: BaseCombatEntity.BuildCost — `repair.itemTarget`'s blueprint ingredients; `None` without one.
+#[crate::probe::hit]
+pub fn item_build_cost(world: &World, r: &Repair) -> Option<Vec<Cost>> {
+    let item = world.resource::<ItemDefinitions>().by_name(r.item.as_deref()?)?.itemid;
+    let bp = world.resource::<crate::truth::blueprints::Blueprints>().get(item)?;
+    Some(bp.ingredients.iter().map(|&(itemid, amount)| Cost { itemid, amount }).collect())
 }
 
 /// RepairCost from the BuildCost items, `RepairCostFraction` and the missing fraction.

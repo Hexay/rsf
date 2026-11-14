@@ -1,0 +1,46 @@
+# Per-type repair scenario (RSF_SCENARIO; probes = data/vector-probes/repair.toml): the DoRepair
+# overrides of combat::repair_own. Small map, next to repair.txt's spot. mc minicopter (refused with
+# the engine on, then repaired: fraction 0.5), rh battering ram head (cooldown 0: hurt, repaired
+# the same frame), hb hot air balloon plus ha its armor (BuildCost adds the armor's; the armor's
+# own DoRepair repairs the balloon), bl ballista + bg its gun (the gun repairs the ballista).
+# Run: SYSTEM=repair_own PROBES=data/vector-probes/repair.toml FRAMES=1500 tools/vectors-run.sh.
+32 rsf.spawn mc assets/content/vehicles/minicopter/minicopter.entity.prefab -50 -45
+32 rsf.spawn rh assets/content/vehicles/siegeweapons/batteringram/subents/batteringram.head.prefab -44 -45
+32 rsf.spawn hb "assets/prefabs/deployable/hot air balloon/hotairballoon.prefab" -36 -45
+32 rsf.spawn bl assets/content/vehicles/siegeweapons/ballista/ballista.entity.prefab -28 -45
+32 rsf.spawn pl assets/prefabs/player/player.prefab -40 -50
+40 rsf.plant ha hb "assets/prefabs/deployable/hot air balloon/hotairballoon_armor_t1.prefab" 0 0 0
+40 rsf.tag bg BallistaGun
+48 rsf.give pl wood 5000
+48 rsf.give pl stones 5000
+48 rsf.give pl metal.fragments 5000
+48 rsf.give pl metal.refined 500
+48 rsf.give pl scrap 1000
+48 rsf.give pl cloth 1000
+48 rsf.give pl rope 100
+48 rsf.give pl tarp 100
+48 rsf.give pl sewingkit 100
+48 rsf.give pl gears 100
+48 rsf.give pl metalpipe 100
+48 rsf.give pl metalspring 100
+48 rsf.give pl sheetmetal 100
+48 rsf.give pl roadsigns 100
+48 rsf.give pl propanetank 100
+48 rsf.give pl techparts 100
+64 rsf.call mc SetHealth 300
+64 rsf.call rh SetHealth 100
+64 rsf.call hb SetHealth 200
+64 rsf.call bl SetHealth 150
+72 rsf.call mc SetFlag On 1
+80 rsf.call mc DoRepair pl
+80 rsf.call hb DoRepair pl
+80 rsf.call bg DoRepair pl
+88 rsf.call mc SetFlag On 0
+96 rsf.call mc DoRepair pl
+96 rsf.call hb SetHealth 100
+112 rsf.call ha DoRepair pl
+128 rsf.call rh Hurt 20 Generic
+128 rsf.call rh DoRepair pl
+128 rsf.call mc Hurt 20 Generic
+128 rsf.call mc DoRepair pl
+144 rsf.call rh DoRepair pl
