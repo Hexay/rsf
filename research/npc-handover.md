@@ -1,4 +1,4 @@
-# NPC AI port handover (branch fix-npc12, worktree /srv/agents/work/rf-npc3)
+# NPC AI port handover (branch fix-npc13, worktree /srv/agents/work/rf-npc3)
 
 Task: port the Gen1 player-NPC decision layer (HumanNPC / ScarecrowNPC `BaseAIBrain`) exactly and
 run it live. State, oracle, vector counts and harness gotchas: docs/server/AI.md § Gen1 NPC brains;
@@ -215,6 +215,34 @@ Merged base npcw1: 339/339/225/383/380 (master moved 330→339). Now 343/343/221
   WakeAIZ jitter/3 s rate: vanilla ticks it only 5 times in npcw1 (coarse-grid cancel + `Dirty`
   re-arm via `SubscribePlayerChanges`); low value until a player enters a lab.
 
+## fix-npc13
+
+npcw1 base (fix-npc12 + master): 343/343/221/383/370. Now 335/335/211/383/358 (state/container/pos/
+health/target). Every port below is checked against vanilla (npcw1 det-invokes poses, npcw5 probes);
+the tallies fell anyway because downstream timing chains moved (scarecrow sc loses p2 at dumps 8–10;
+TD rows reshuffled).
+- Movement (s2 bit-equal through c153, s3 through all 9 poses): `BaseNavigator.Init` writes the
+  navigator's `Acceleration` (8; scarecrows 12) and `TurnSpeed` to the agent (`agent::new_agent`;
+  `set_acceleration` writes deceleration too under letUnityMove, `ResetPath` keeps both then);
+  `UpdateSpeed` on every tick, not only on NavMesh moves; the facing override aims from the moved
+  body (vanilla moves, then `ApplyFacingDirectionOverride`); no `HasPath` → the body stays; Humanoid
+  (`_agentTypeID` 0) agent radius 0.25 (slowdown radius 0.5), fitted to s2's braking (TODO: dump
+  `NavMesh.GetSettingsByID` in the extractor; −1372625422 stays 0.5, a guess).
+- Aim cone: `GetAimCone` applies the weapon mods' `sightAimCone` (`guns::attachments`); lights'
+  `On` via `BaseProjectile.UpdateAttachmentsState` (SetLightsOn, OnHeldChanged). s2/s3 lit
+  lasersights: cones 10.399561 / 4.799451 = vanilla.
+- World check pairs untagged NPCs (dwellers, dungeon scarecrows) with vanilla's ids by type and
+  creation order (`determinism::census_pairs`), so their jitter keys pair (TD#5 tick frames = vanilla).
+- Census-139 still lost: vanilla fires three shots there (weapons 3802 = TD#5, 3669, 3587 = s2); ours
+  lacks TD#5's, so s2 takes the second AimCone draw and misses. TD#5 (vanilla 3797, ours 3809) enters
+  combat at c123 vanilla / c143 ours. Its roam path to the same destination (64.57, −43.50, 107.58)
+  turns a corner and stops at (66.46, 107.93) on vanilla; ours walks straight on. Vanilla also snaps
+  y −2.4 cm at c106. So the tunnel navmesh differs (IndependantNavmesh/tunnel tiles, § fix-npc10).
+  Next divergences: s2 at c154 (vanilla stops after the c150 tick at r 0.32 from the path end; ours
+  takes one more step), s1 at c150, td2 at c123, sd at c486.
+- Tool: `scratchpad npc/firstdiv.py`-style compare (vanilla `NPCPlayer.TickMovement` poses vs ours'
+  `npc agent` next at `npc tick` frames) finds an NPC's first pose divergence; worth a tools/ script.
+
 ## Install at merge
 
 - `out/truth-stage/npc12/entities.json` (entities.json with `recoil` inlined; extractor change in
@@ -234,7 +262,7 @@ takes a second path. The rebuilt truth extractor (defaultDesign) goes out with t
 
 ## Next, in order
 
-0. § fix-npc12: s2's census-139 hit (agent start lag); TD combat targets; dweller IndependantNavmesh bake (not needed for Idle); crew's next
+0. § fix-npc13: TD#5's tunnel path (census-139 shot chain), s2's c154 stop, sc's dumps 8–10; TD combat targets; dweller IndependantNavmesh bake (not needed for Idle); crew's next
    divergence (`task bradley:world`, 68/733).
 1. World check: § fix-npc6 open items (scarecrow Chase/Attack first; think-queue order probe).
    Zone grid needs the zone's `CellSize` in NpcDump; `RoamAroundHomePoint` too.
