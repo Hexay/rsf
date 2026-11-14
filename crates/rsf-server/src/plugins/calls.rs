@@ -1,7 +1,8 @@
 //! Sites only plugins call (docs/server/PLUGINS.md § Plugin calls): the stand-in body
 //! (dotnet/Standin/Impl/Calls.cs) queues the call, and our port runs here after the managed call.
 //! Slots: SetParent `other` = parent (0 = none), `i` = (bone, worldPositionStays | sendImmediate << 1);
-//! Hurt `f[0]` = amount, `i` = (DamageType, useProtection), `other` = attacker.
+//! Hurt `f[0]` = amount, `i` = (DamageType, useProtection), `other` = attacker; DismountPlayer
+//! `other` = player, `i[0]` = lite.
 
 use bevy_ecs::prelude::*;
 use rsf_plugins::{Route, Site};
@@ -35,8 +36,10 @@ pub(super) fn original(world: &mut World, site: Site, e: Option<Entity>, call: &
         Site::BasePlayerDie if player => crate::combat::wounded::die(world, e, None),
         // BaseMountable.DismountPlayer returns unless `_mounted == player`.
         Site::BaseMountableDismountPlayer => {
-            if let Some(p) = other.filter(|&p| crate::vehicle::mount::mounted_on(world, e) == Some(p)) {
-                crate::vehicle::dismount::dismount_player(world, p, e, None);
+            match other.filter(|&p| crate::vehicle::mount::mounted_on(world, e) == Some(p)) {
+                Some(p) if call.i[0] != 0 => crate::vehicle::dismount::dismount_player_lite(world, p, e),
+                Some(p) => crate::vehicle::dismount::dismount_player(world, p, e, None),
+                None => {}
             }
         }
         Site::BaseOvenStartCooking => crate::base::oven::start_cooking(world, e),

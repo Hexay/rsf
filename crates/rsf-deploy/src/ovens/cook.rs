@@ -172,6 +172,9 @@ pub fn remove(it: &mut OvenItem) {
 /// fuel, else `fuel = fuelAmount` and one is used.
 pub fn consume_fuel(env: &mut dyn OvenEnv, o: &mut Oven, uid: u64) {
     let Some(i) = o.item(uid) else { return };
+    if env.on_fuel_consume(o, &o.items[i]) {
+        return;
+    }
     let me = o.clone();
     let args = [("fuel.position", Value::from(o.items[i].position))];
     traced(env, "BaseOven.ConsumeFuel", &me, &args, |env| {

@@ -23,6 +23,17 @@ Docs:
   - **Strafe box**: an unconnected dead player's `Invoke(KillMessage, 0)` runs in LateUpdate
     (`Invoke::KillMessage`); the box dies through GroundWatch next frame. Strafe 672/672.
   - Event checks really load the building data (`Content.building`; it was default before).
+- fix-events18:
+  - **PlayerGrid** (`entity/player_grid.rs`, `Player.grid_cell`): set at ServerInit (new
+    player, sleeper load), moved by `BasePlayer.NetworkPositionTick` (`PositionDirty`, before
+    ValidBounds) and `MovePosition` (teleport, mount, ServerFall); RespawnAt leaves it. Voice
+    relay and heli targets query it. Vanilla probes (repro-ev18 r1, `grid-probes`:
+    `Query.EntityTree.MovePlayer/AddPlayer`, `RespawnAt`, `MovePosition`): `teleportpos` DOES
+    move the grid (MovePosition → `NetworkPositionTick()` → `TransformChanged`), so the plugins
+    agent's "stale after teleport" was a respawn case; voice repro 0 voice diffs, combat-kill-s3
+    keeps 75 with fix-plugins14's voice change (76 without the grid).
+  - Lead (not fixed): the heli root has a kinematic Rigidbody (mass 1, no interpolation,
+    implicit COM/tensor; `rsf-assets-scan --prefab … --fields N` now prints class 54).
 
 ## World checks
 
@@ -44,7 +55,14 @@ Docs:
    at (1.5, 4.5, 84) (terrain 4.516, no ignore volume, no terrain holes in Rust), sink through
    the heightfield (PhysX convex `ServerGib` vs heightfield) and die at y < −500 ("Invalid
    Position") between f3712 and f3808. Ours rests them on the terrain. Needs the gibs as PhysX
-   bodies (docs/server/PHYSX.md path) or a model of that fall-through.
+   bodies (docs/server/PHYSX.md path) or a model of that fall-through. fix-events18: the same
+   four pieces (part00/05/07/08) fall in all 4 vanilla captures, so the outcome is deterministic
+   (HELI.md § Physics); 5814/5815 cross the surface in free fall, 5807 rests ~10 frames then
+   sinks: consistent with Discrete PCM convex-vs-heightfield tunnelling of thin pieces.
+   Real-sim plan: bake the gib source's renderer meshes (`_gibSource` @3:5133; not in
+   colliders5.bin, `rsf-physics list --prefix …servergibs` = 0 parts), a `Kind::Gib` in
+   `item_physics/physx/kinds.rs` (convex, mass clamp(|bounds|²·20, 10, 2000), damping 0.1/0.1,
+   Default layer, gib pairs ignored), then run the heli check with `--features physx`.
 2. **Heli main h1 rotation (125 entries)**: per-frame recapture out/events17/heli-pf (scenario
    out/events17/heli-pf.txt, `5537-5631/1`): first diff f5550. Vanilla's rot goes from
    (0, 0x3f6abec5, 0, 0x3ecc42f6) to (−0, …c6, −0, …f6) with targetRotation (0, …c8, 0, …e6),
@@ -53,7 +71,10 @@ Docs:
    store leave that rotation fixed, and cannot turn +0 into −0, so another writer touches the
    transform at f5550. Probing `UpdateRotation` changes the trajectory (out/events17/heli-rot*,
    wave timing), and there the chain follows Lerp + store exactly (17.5k frames). Next: probe a
-   cheap native-side hook, or watch the transform from the tap's dump only.
+   cheap native-side hook, or watch the transform from the tap's dump only. Only one managed
+   writer exists (PatrolHelicopterAI.cs:905); the root's kinematic Rigidbody (implicit inertia
+   frame) is the candidate: a physics pose writeback composes body2World with body2Actor⁻¹,
+   which can sign zeros. Hook Unity's Rigidbody pose fetch natively at f5550.
 3. Cargo NPC poses' last ulps (deck hits on hull shapes); layout colliders may be what vanilla hits.
 4. Pruner: b2 insert/remove for entities spawned after the dump; a bigmap tree (regress world).
 5. Remaining capsule misses (12 of 3,041): our lossyScale on mirrored chains.

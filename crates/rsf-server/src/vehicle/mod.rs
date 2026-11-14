@@ -4,6 +4,7 @@
 //! status: docs/server/VEHICLES.md.
 
 pub mod ballista;
+pub mod balloon_equip;
 pub mod balloon_ground;
 pub mod boat_load;
 pub mod car_damage;
@@ -29,6 +30,7 @@ pub mod mounted_weapon;
 pub mod npc_mount;
 pub mod pins;
 pub mod push;
+pub mod ram_attack;
 mod seats;
 pub mod shore_drift;
 pub mod siege;
@@ -201,6 +203,7 @@ pub fn frame(world: &mut World) {
     vine::frame(world);
     mount::sync(world);
     siege::frame(world);
+    ram_attack::frame(world);
     ballista::frame(world);
     hurt::frame(world);
     death::frame(world);
@@ -226,6 +229,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         || vine::on_rpc(world, player, target, msg)?
         || engine::on_rpc(world, player, target, msg)?
         || engine::attack::on_rpc(world, player, target, msg)
+        || balloon_equip::on_rpc(world, player, target, msg)?
     {
         return Ok(true);
     }
@@ -241,6 +245,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut rsf_proto::gener
     mlrs::save::save(world, e, msg);
     vine::save(world, e, msg);
     engine::storage::save(world, e, msg);
+    balloon_equip::save(world, e, msg);
 }
 
 /// port: BasePlayer.OnReceiveTick's `GetMounted().PlayerServerInput(serverInput, this)` — a gun
@@ -276,14 +281,10 @@ pub fn from_mounted(world: &mut World, target: Entity, player: Entity) -> bool {
     mount::mounted_on(world, seat) == Some(player)
 }
 
-/// The entity's parent (`entity::bounds::parent_entity`).
-pub fn parent_of(world: &World, e: Entity) -> Option<Entity> {
-    crate::entity::bounds::parent_entity(world, e)
-}
+pub use crate::entity::bounds::parent_entity as parent_of;
 
 fn prefab(world: &World, e: Entity) -> Option<&PrefabInfo> {
-    let id = world.get::<Networkable>(e)?.prefab_id;
-    world.resource::<Prefabs>().get(id)
+    world.resource::<Prefabs>().get(world.get::<Networkable>(e)?.prefab_id)
 }
 
 /// The vehicle a mountable belongs to (`VehicleParent`; a vehicle is its own).

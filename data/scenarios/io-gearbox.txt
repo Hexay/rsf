@@ -1,0 +1,21 @@
+# Water-treatment GearBox (ItemRestrictedWheelSwitch; rsf-io `gearbox`), FRAMES=2600, small map
+# (out/m2-26139947) south of the io-kinetic spot. gb: powered through a switch, gears given, turned
+# by pl (awake, 1.5 m away) into a sliding blast door (full → the gears stop turning, outputtedPower
+# holds); cancelled at f700 (DecayMaxPowerOutput 10 s later), turned again from f1200 until the
+# 30th destroy tick uses the gears up (RotateProgress cancels), then ResetIOState at f2400.
+1 env.time 12
+32 rsf.spawn gb assets/prefabs/io/electric/switches/gearbox/gearbox.prefab -20 -60
+32 rsf.spawn gn assets/prefabs/deployable/playerioents/generators/generator.small.prefab -16 -60
+32 rsf.spawn sw assets/prefabs/deployable/playerioents/simpleswitch/switch.prefab -16 -57
+32 rsf.spawn bd assets/content/structures/interactive_garage_door/sliding_blast_door.prefab -26 -60
+32 rsf.spawn pl assets/prefabs/player/player.prefab -20 -61.5
+40 rsf.wire gn 0 sw 0
+40 rsf.wire sw 0 gb 0
+40 rsf.wire gb 0 bd 0
+64 rsf.call sw SetSwitch true
+64 rsf.give gb gears 1
+96 rsf.call gb BeginRotate pl
+700 rsf.call gb CancelRotate pl
+1200 rsf.call gb BeginRotate pl
+2400 rsf.call gb ResetIOState
+2590 rsf.dumpio

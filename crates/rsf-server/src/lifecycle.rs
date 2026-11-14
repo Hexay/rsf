@@ -25,6 +25,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::vehicle::server_init(world, e);
     crate::deployable::server_init(world, e);
     crate::io::spawn::server_init(world, e);
+    crate::io::grid_queue::server_init(world, e);
     crate::autoturret::server_init(world, e);
     crate::deep_sea::server_init(world, e);
     crate::radiation_sphere::server_init(world, e);
@@ -51,6 +52,7 @@ pub fn init_restored(world: &mut World) {
     }
     crate::persist::load::post_load(world);
     crate::io::spawn::post_server_load(world);
+    crate::vehicle::balloon_equip::post_server_load(world);
     crate::io::splash_targets::post_server_load(world);
     world.remove_resource::<crate::stability::LoadingSave>();
     crate::stability::init_restored(world);

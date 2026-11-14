@@ -86,6 +86,11 @@ fn snap(world: &World, e: Entity, next: f32) -> f32 {
     runs.into_iter().filter(|r| (r - next).abs() <= PERIOD / 2.0).min_by(|a, b| (a - next).abs().total_cmp(&(b - next).abs())).unwrap_or(next)
 }
 
+/// `PointEntity<DeepSeaManager>.ServerInstance != null`.
+pub fn server_instance(world: &mut World) -> bool {
+    with_query::<(), With<DeepSeaTick>, _>(world, |q, w| q.iter(w).next().is_some())
+}
+
 /// The due `ServerTick` runs (every frame: Inbound).
 pub fn frame(world: &mut World) {
     let now = ctx::now(world);

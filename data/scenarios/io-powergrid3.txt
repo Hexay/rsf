@@ -1,0 +1,14 @@
+# Recyclers spawned live (server io/grid_queue.rs `server_init`; docs/server/DEPLOYABLES.md
+# § Powergrid), FRAMES=1000. A red recycler spawned at stage 0, then simulated fuses take the grid
+# to stage 4 and a red and a green one spawn into it: Recycler.ServerInit's AddPowergridEntity
+# (CurrentReceivedPowergridStage), RecyclerTypeSyncVar, Reserved11. End: the tagged entities saved
+# fresh (vanilla's disk save reuses the cache).
+1 env.time 12
+32 rsf.spawn r1 assets/bundled/prefabs/static/recycler_static_red.prefab -52 -70
+300 powergrid.simulatepowerplantfuses 20
+600 rsf.spawn r2 assets/bundled/prefabs/static/recycler_static_red.prefab -48 -70
+600 rsf.spawn g1 assets/bundled/prefabs/static/recycler_static.prefab -44 -70
+990 rsf.call r1 SendNetworkUpdate
+990 rsf.call r2 SendNetworkUpdate
+990 rsf.call g1 SendNetworkUpdate
+1000 rsf.end

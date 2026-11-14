@@ -62,6 +62,8 @@ pub struct Player {
     pub parent_triggers: crate::parent::trigger::Contacts,
     /// The `ServerFall` invoke while it runs (`super::server_fall`).
     pub fall: Option<super::server_fall::Fall>,
+    /// Its `PlayerGrid` cell (`super::player_grid`); `None` = not in the grid.
+    pub grid_cell: Option<(i32, i32)>,
 }
 
 impl Player {

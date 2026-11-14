@@ -190,7 +190,7 @@ pub fn antihack_frame(world: &mut World) {
                 ..MoveContext::default()
             };
             let local = crate::parent::antihack::into_world(world, parent, &mut ah.state);
-            let mut out = ah.state.finalize(&cfg, &game, &env, &ctx, pos, now);
+            let mut out = super::antihack_hook::with_env(world, &env, e, |env| ah.state.finalize(&cfg, &game, env, &ctx, pos, now));
             if let Some(l) = local {
                 l.restore(world, &mut ah.state, &mut out);
             }
@@ -201,8 +201,8 @@ pub fn antihack_frame(world: &mut World) {
             ..who
         };
         let terrain = (slice_due && !ah.state.should_ignore(&cfg, &who, now))
-        .then(|| ah.state.terrain_check(&cfg, &game, &env, pos, now))
-        .flatten();
+            .then(|| super::antihack_hook::with_env(world, &env, e, |env| ah.state.terrain_check(&cfg, &game, env, pos, now)))
+            .flatten();
         let kick_reason = ah.state.enforce(&cfg);
         world.entity_mut(e).insert(ah);
         if finalizing && tick_dt > 0.0 {
@@ -282,6 +282,7 @@ pub fn teleport_unrouted(world: &mut World, e: Entity, to: crate::math::Vec3) {
         crate::parent::set_local(world, e, l);
     }
     move_to(world, e, to.into(), now);
+    super::player_grid::move_player(world, e);
     crate::parent::trigger::force_update(world, e);
     force(world, e, ForceRpc::PositionTo, to.into());
 }

@@ -110,6 +110,7 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
             }
             rsf_io::kinetic::ROTATE_CHECK => crate::deployable::electric::kinetic::rotate_progress(world, e, id),
             rsf_io::biofuel::DISMOUNT_ALL => biofuel::dismount_all(world, e),
+            rsf_io::gearbox::DESTROY_ITEM => fuse::destroy_passthrough_item(world, e),
             rsf_io::tick::WIND_UPDATE | rsf_io::tick::UPDATE_PASSTHROUGH | rsf_io::tick::CREATE_WATER | rsf_io::tick::DO_SPLASH => {
                 queues::with_env(world, |io, env| {
                     rsf_io::tick::run_host_invoke(io, env, id, method);

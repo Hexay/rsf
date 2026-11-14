@@ -132,9 +132,8 @@ impl AntiHackState {
                 out.change = PositionChange::Invalid;
                 return;
             }
-            let v =
-                self.add_violation(AntiHackType::NoClip, cfg.noclip_penalty * len, Some(c), now);
-            out.violations.push(v);
+            let v = self.add_violation(env, AntiHackType::NoClip, cfg.noclip_penalty * len, Some(c), now);
+            out.violations.extend(v);
             if cfg.noclip_reject {
                 out.change = PositionChange::Invalid;
             }
@@ -145,13 +144,8 @@ impl AntiHackState {
                 out.change = PositionChange::Invalid;
                 return;
             }
-            let v = self.add_violation(
-                AntiHackType::SpeedHack,
-                cfg.speedhack_penalty * len,
-                None,
-                now,
-            );
-            out.violations.push(v);
+            let v = self.add_violation(env, AntiHackType::SpeedHack, cfg.speedhack_penalty * len, None, now);
+            out.violations.extend(v);
             if cfg.speedhack_reject {
                 out.change = PositionChange::Invalid;
             }
@@ -162,8 +156,8 @@ impl AntiHackState {
                 out.change = PositionChange::Invalid;
                 return;
             }
-            let v = self.add_violation(AntiHackType::FlyHack, cfg.flyhack_penalty * len, None, now);
-            out.violations.push(v);
+            let v = self.add_violation(env, AntiHackType::FlyHack, cfg.flyhack_penalty * len, None, now);
+            out.violations.extend(v);
             if !cfg.flyhack_reject {
                 return;
             }

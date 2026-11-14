@@ -93,10 +93,14 @@ impl Run {
     fn call(&mut self, tag: &str, method: &str, args: &[&str]) {
         let Some(id) = self.id(tag) else { return };
         let e = self.tags[tag];
+        let first = args.first().and_then(|t| self.id(t));
         let w = self.h.sim.world_mut();
         let arg = |i: usize| args.get(i).copied().unwrap_or("");
         match method {
             "Kill" => crate::entity::kill::kill(w, e),
+            "BeginRotate" => with_io(w, |io| rsf_io::gearbox::begin_rotate(io, id, first.unwrap())),
+            "CancelRotate" => with_io(w, |io| rsf_io::gearbox::cancel_player_rotation(io, id)),
+            "ResetIOState" => with_io(w, |io| rsf_io::virt::reset_io_state(io, id)),
             "SetFrequency" => with_io(w, |io| rsf_io::rf::set_frequency(io, id, arg(0).parse().unwrap())),
             "SetBranchOffPower" => with_io(w, |io| rsf_io::dividers::branch_set_branch_off_power(io, id, arg(0).parse().unwrap())),
             "SetSwitch" => with_io(w, |io| rsf_io::switches::switch_set_switch(io, id, arg(0) == "true")),

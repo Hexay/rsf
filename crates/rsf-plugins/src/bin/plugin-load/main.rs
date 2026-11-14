@@ -85,15 +85,33 @@ fn run_child(host: &Path, file: &str) -> Result<rank::Run, String> {
     rank::Run::parse(line)
 }
 
-/// Oxide's `// Requires: Name` dependencies, from the plugin's own directory.
+/// Oxide's `// Requires: Name` dependencies, transitively, from the plugin's own directory, else
+/// from `RSF_PLUGIN_DEPS` (`:`-separated dirs, e.g. a wider corpus).
 fn requires(file: &Path) -> Vec<PathBuf> {
-    let dir = file.parent().unwrap_or(Path::new("."));
+    let mut dirs = vec![file.parent().unwrap_or(Path::new(".")).to_path_buf()];
+    dirs.extend(std::env::var_os("RSF_PLUGIN_DEPS").iter().flat_map(std::env::split_paths));
+    let mut found: Vec<PathBuf> = Vec::new();
+    let mut queue = vec![file.to_path_buf()];
+    while let Some(f) = queue.pop() {
+        for name in required_names(&f) {
+            let Some(p) = dirs.iter().map(|d| d.join(format!("{name}.cs"))).find(|p| p.is_file()) else { continue };
+            if p != file && !found.contains(&p) {
+                found.push(p.clone());
+                queue.push(p);
+            }
+        }
+    }
+    found
+}
+
+fn required_names(file: &Path) -> Vec<String> {
     std::fs::read_to_string(file)
         .unwrap_or_default()
         .lines()
-        .filter_map(|l| l.trim().strip_prefix("//")?.trim().strip_prefix("Requires:"))
-        .map(|n| dir.join(format!("{}.cs", n.trim())))
-        .filter(|p| p.is_file())
+        // Many plugins start with a UTF-8 BOM, which trim() keeps.
+        .filter_map(|l| l.trim_start_matches('\u{feff}').trim().strip_prefix("//")?.trim().strip_prefix("Requires:"))
+        .map(|n| n.trim().trim_end_matches(".cs").to_owned())
+        .filter(|n| !n.is_empty())
         .collect()
 }
 

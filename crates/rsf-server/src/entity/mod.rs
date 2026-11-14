@@ -5,6 +5,7 @@
 pub mod admission;
 pub mod antihack;
 pub mod antihack_env;
+mod antihack_hook;
 mod antihack_life;
 pub mod associated;
 pub mod attack;
@@ -37,6 +38,7 @@ pub mod net_cached;
 pub mod network;
 pub mod player;
 mod player_consts;
+pub mod player_grid;
 pub mod regroup;
 pub mod respawn;
 pub mod rpc;

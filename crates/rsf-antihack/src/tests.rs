@@ -192,10 +192,25 @@ fn climbing_into_the_air_is_flyhack() {
 #[test]
 fn a_violation_over_the_limit_is_enforced() {
     let mut s = Sim::new();
-    s.state
-        .add_violation(AntiHackType::FlyHack, 150.0, None, 1.0);
+    s.state.add_violation(&OceanOnly, AntiHackType::FlyHack, 150.0, None, 1.0);
     let reason = s.state.enforce(&s.cfg).unwrap_or_default();
     assert_eq!(reason, "FlyHack Violation Level 150");
+}
+
+struct Cancels;
+impl crate::env::Env for Cancels {
+    fn on_violation(&self, _kind: AntiHackType, _amount: f32) -> bool {
+        true
+    }
+}
+
+#[test]
+fn a_cancelled_violation_changes_nothing() {
+    let mut s = Sim::new();
+    let before = s.state.clone();
+    assert!(s.state.add_violation(&Cancels, AntiHackType::FlyHack, 150.0, None, 1.0).is_none());
+    assert_eq!(s.state.enforce(&s.cfg), None);
+    assert_eq!(s.state.player.violation_level, before.player.violation_level);
 }
 
 #[test]
@@ -206,7 +221,7 @@ fn below_both_terrain_surfaces_is_inside_terrain() {
     let under = s.pos - Vec3::UP;
     let v = st.terrain_check(&s.cfg, &game, &OceanOnly, under, 1.0);
     assert_eq!(
-        v.map(|v| v.violation.kind),
+        v.and_then(|v| v.violation).map(|v| v.kind),
         Some(AntiHackType::InsideTerrain)
     );
     assert!(
