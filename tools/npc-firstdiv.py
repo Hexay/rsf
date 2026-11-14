@@ -20,21 +20,30 @@ for line in open(inv):
         w = line.rstrip("\n").rsplit("@", 1)[1].split(",")
         van[int(p[0])] = [struct.unpack(">f", bytes.fromhex(x))[0] for x in w]
 tick = re.compile(r"npc tick f(\d+) " + oid + r" body \[([^\]]*)\]")
-ours = {}
+raw = {}
 for line in open(log):
     m = tick.search(line)
     if m:
-        ours[int(m.group(1)) - 2] = [float(x) for x in m.group(2).split(",")]
+        raw[int(m.group(1))] = [float(x) for x in m.group(2).split(",")]
+# the SimTime→det offset the most tick frames agree on (2 for frame-phase systems, 1 for invokes)
+off = max(range(0, 4), key=lambda k: sum((f - k) in van for f in raw))
+ours = {f - off: p for f, p in raw.items()}
+print("frame offset %d" % off)
 if not van or not ours:
     sys.exit("no ticks: vanilla %d, ours %d (trace needs rsf_server::npc=trace)" % (len(van), len(ours)))
 
 start = max(min(van), min(ours))
-frames = sorted(f for f in set(van) | set(ours) if f >= start)
+frames = sorted(f for f in van if f >= start)
 found = 0
 for f in frames:
-    v, o = van.get(f), ours.get(f)
-    if v is None or o is None:
-        print("c%d: tick only on %s (%s)" % (f, "vanilla" if o is None else "ours", [round(x, 4) for x in (v or o)]))
+    # a tick one frame off vanilla's is a phase difference, reported only with its body
+    g = next((g for g in (f, f - 1, f + 1) if g in ours), None)
+    v, o = van[f], ours.get(g)
+    if o is None:
+        print("c%d: vanilla ticks, ours not within a frame (%s)" % (f, [round(x, 4) for x in v]))
+        found += 1
+    elif g != f and max(abs(v[i] - o[i]) for i in range(3)) > tol:
+        print("c%d: ours ticked c%d, vanilla %s ours %s" % (f, g, [round(x, 4) for x in v], [round(x, 4) for x in o]))
         found += 1
     else:
         d = max(abs(v[0] - o[0]), abs(v[1] - o[1]), abs(v[2] - o[2]))
