@@ -272,6 +272,9 @@ pub(super) fn run_scenario_cfg(log: &str, dir: &std::path::Path, cfg: impl FnOnc
     if let Some(waves) = crate::events::heli::water::WaveHeights::load(&dir.join("probe.jsonl")) {
         w.insert_resource(waves);
     }
+    if let Some(pins) = crate::populate::collider_pins::ColliderPins::load(log, dir) {
+        w.insert_resource(pins);
+    }
     if let Some(pins) = crate::events::ch47::pins::Ch47Pins::load(&dir.join("probe.jsonl")) {
         w.insert_resource(pins);
     }

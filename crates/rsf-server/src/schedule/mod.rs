@@ -101,6 +101,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::item::removes::heartbeat_slot.run_if(resource_exists::<StartFrame>),
                 crate::metabolism::offline::run,
                 crate::scenario::frame,
+                crate::populate::collider_pins::frame,
                 crate::events::frame,
             )
                 .chain(),
