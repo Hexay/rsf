@@ -13,6 +13,7 @@ pub mod dwelling;
 pub mod events_api;
 mod host;
 mod nav;
+pub mod navtiles;
 pub mod overrides;
 mod points;
 mod sense;
@@ -120,6 +121,7 @@ pub fn init(world: &mut World) {
         Ok(d) => d,
         Err(e) => return tracing::warn!("rsf.npc.live: {e}"),
     };
+    navtiles::init(world, ai.navtiles.as_deref());
     let nav = match (ai.rustnative, ai.navmesh) {
         (Some(lib), Some(mesh)) => NavMesh::load(&lib, &mesh, 1).map_err(|e| tracing::warn!("rsf.navmesh: {e}")).ok(),
         _ => None,
@@ -220,6 +222,7 @@ fn with_host<R>(world: &mut World, e: Entity, ai: &mut NpcAi, brain: &mut NpcBra
 /// The frame's brains: attach new NPCs, think the due ones, step the agents.
 pub fn frame(world: &mut World) {
     let Some(mut ai) = world.remove_resource::<NpcAi>() else { return };
+    navtiles::frame(world, ai.nav.as_mut().map(|n| n.get_mut()));
     attach(world, &mut ai);
     sleep::frame(world, &mut ai);
     let human_tick = think::human_queue_frame(world);

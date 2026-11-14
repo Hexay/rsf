@@ -37,6 +37,8 @@
     <!-- TerrainCollider / TerrainData for the drop oracle's terrain dump. -->
     <Reference Include="UnityEngine.TerrainModule"><HintPath>$(RustManagedDir)\UnityEngine.TerrainModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.TerrainPhysicsModule"><HintPath>$(RustManagedDir)\UnityEngine.TerrainPhysicsModule.dll</HintPath><Private>false</Private></Reference>
+    <!-- NavMesh.GetSettingsByID for npcs.json's agentSettings. -->
+    <Reference Include="UnityEngine.AIModule"><HintPath>$(RustManagedDir)\UnityEngine.AIModule.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 
 </Project>
