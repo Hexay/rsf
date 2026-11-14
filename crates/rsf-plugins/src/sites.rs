@@ -59,6 +59,11 @@ sites! {
     CollectibleEntityDoPickup = "CollectibleEntity.DoPickup(BasePlayer,Boolean)" Call,
     ResourceDispenserGiveResourceFromItem = "ResourceDispenser.GiveResourceFromItem(BasePlayer,ItemAmount,Single,Single,AttackEntity)" Gate,
     ResourceDispenserAssignFinishBonus = "ResourceDispenser.AssignFinishBonus(BasePlayer,Single,AttackEntity)" Gate,
+    ChatSayImpl = "Chat.sayImpl(ChatChannel,Arg)" Gate,
+    ChatBroadcast = "Chat.Broadcast(String,String,String,UInt64)" Call,
+    BasePlayerPlayerInit = "BasePlayer.PlayerInit(Connection)" Gate,
+    SaveRestoreDoAutomatedSave = "SaveRestore.DoAutomatedSave(Boolean)" Gate,
+    SaveRestoreLoad = "SaveRestore.Load(String,Boolean)" Query,
     // Plugin calls (Standin/Impl/Calls.cs): our code does not route them.
     BaseEntitySetParent = "BaseEntity.SetParent(BaseEntity,UInt32,Boolean,Boolean)" Call,
     BaseCombatEntityHurt = "BaseCombatEntity.Hurt(Single,DamageType,BaseEntity,Boolean)" Call,
@@ -69,6 +74,9 @@ sites! {
     BaseMountableDismountPlayer = "BaseMountable.DismountPlayer(BasePlayer,Boolean)" Call,
     BaseOvenStartCooking = "BaseOven.StartCooking()" Call,
     BaseOvenStopCooking = "BaseOven.StopCooking()" Call,
+    // At once: the plugin reads the filled inventory right after (RsfHost resyncs it).
+    LootContainerSpawnLoot = "LootContainer.SpawnLoot()" Query,
+    LootContainerPopulateLoot = "LootContainer.PopulateLoot()" Query,
 }
 
 const _: () = assert!(Site::ALL.len() <= 64);
@@ -104,7 +112,7 @@ pub struct Route {
     pub vec2: [f32; 3],
     pub f: [f32; 2],
     pub i: [i64; 2],
-    pub s: [String; 2],
+    pub s: [String; 3],
     /// See `RouteAbi::ret`.
     pub ret: f64,
 }
@@ -122,7 +130,7 @@ impl Route {
                 vec2: self.vec2,
                 f: self.f,
                 i: self.i,
-                s: [Str::of(&self.s[0]), Str::of(&self.s[1])],
+                s: [Str::of(&self.s[0]), Str::of(&self.s[1]), Str::of(&self.s[2])],
                 ret: self.ret,
             };
             let out = f(&mut a);
@@ -140,7 +148,7 @@ impl Route {
             vec2: a.vec2,
             f: a.f,
             i: a.i,
-            s: [arg(a.s[0]), arg(a.s[1])],
+            s: [arg(a.s[0]), arg(a.s[1]), arg(a.s[2])],
             ret: a.ret,
         }
     }

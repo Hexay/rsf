@@ -100,12 +100,15 @@ fn add(s: &mut Scene, (_, kind, v, w, asleep, p, r): Pending, rid: Option<u32>) 
     Ok(id)
 }
 
+/// A pending body: entity, velocity, angular velocity, asleep, position.
+type Waiting = (Entity, [f32; 3], [f32; 3], bool, [f32; 3]);
+
 /// Pending bodies join the scene for the step ending at `now` (a launch at its step: `grid`).
 pub fn add_pending(world: &mut World, now: f32) {
     let ours = super::grid::index(now);
     let live_awake = world.query::<&PhysxBody>().iter(world).any(|b| matches!(b, PhysxBody::Live { asleep: false, .. }));
     let mut q = world.query::<(Entity, &PhysxBody, &Transform)>();
-    let waiting: Vec<(Entity, [f32; 3], [f32; 3], bool, [f32; 3])> = q
+    let waiting: Vec<Waiting> = q
         .iter(world)
         .filter_map(|(e, b, t)| match *b {
             PhysxBody::Pending { v, w, asleep } => Some((e, v, w, asleep, [t.position.x, t.position.y, t.position.z])),

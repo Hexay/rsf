@@ -137,6 +137,10 @@ fn take_player(world: &mut World, player: Entity, container: usize, slot: i32) -
 /// `item.MoveToContainer(player container, slot)`; the item back when refused.
 fn give_player(world: &mut World, player: Entity, item: Item, container: usize, slot: i32) -> Option<Item> {
     let uid = item.uid;
+    let into = world.get::<PlayerInventory>(player)?.containers.0[container].uid;
+    if !crate::plugins::item_hooks::can_accept_item(world, into, &item, slot, None) {
+        return Some(item);
+    }
     let rest = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
         let mut inv = world.get_mut::<PlayerInventory>(player)?;
         inv.containers.move_to_container(&defs, Moving::Loose(item), container, slot, MoveOpts::default()).err()
@@ -159,7 +163,7 @@ fn put_locker(world: &mut World, locker: Entity, mut item: Item, slot: i32) -> O
         && world.get::<LootInventory>(locker).is_some_and(|l| {
             !l.0.slot_taken(slot) && l.0.can_accept_item(world.resource::<ItemDefinitions>(), &item, slot)
         });
-    if !ok {
+    if !ok || !crate::plugins::item_hooks::accepts_into(world, locker, &item, slot, None) {
         return Some(item);
     }
     item.position = slot;

@@ -13,6 +13,7 @@ pub mod item_hooks;
 mod net;
 mod queries;
 pub mod route;
+pub mod route_server;
 mod view;
 mod writes;
 
@@ -119,6 +120,12 @@ pub fn frame(world: &mut World) {
     }
 }
 
+/// After each inbound message: OnItemAdded/RemovedFromContainer for the moves its handler made
+/// (the rest, from timers and ticks, at `frame`).
+pub fn after_message(world: &mut World) {
+    item_hooks::fire_container_moves(world);
+}
+
 fn boot(world: &mut World, mut s: Settings) -> Vec<Effects> {
     if let Some(id) = net::community(world) {
         s.info.push(("rsf.community".into(), id.to_string()));
@@ -126,6 +133,7 @@ fn boot(world: &mut World, mut s: Settings) -> Vec<Effects> {
     match rsf_plugins::with_view(&mut view::View(world), || PluginHost::start(&s)) {
         Ok((host, fx)) => {
             world.resource_mut::<Plugins>().host = Some(host);
+            route_server::boot_load(world);
             hooks::spawned_before_boot(world);
             std::iter::once(fx).chain(with_host(world, PluginHost::server_initialized)).collect()
         }

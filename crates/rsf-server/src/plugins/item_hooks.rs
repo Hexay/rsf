@@ -54,6 +54,16 @@ pub fn settle_accept(world: &mut World, player: Option<Entity>, mut dry: impl Fn
     gate
 }
 
+/// [`can_accept_item`] into entity `e`'s loot inventory (one question: the single-container
+/// deposit paths, which settle no dry run).
+pub fn accepts_into(world: &mut World, e: Entity, item: &Item, target: i32, player: Option<Entity>) -> bool {
+    if !subscribed(Hook::CanAcceptItem) {
+        return true;
+    }
+    let Some(uid) = world.get::<LootInventory>(e).map(|l| l.0.uid) else { return true };
+    can_accept_item(world, uid, item, target, player)
+}
+
 /// CanAcceptItem(container, item, targetPos, player) where ItemContainer.CanAcceptItem has passed
 /// `onlyAllowedItems`: a CanAcceptResult other than CanAccept refuses. Out: `ints` = [result, _,
 /// 1 = answered].

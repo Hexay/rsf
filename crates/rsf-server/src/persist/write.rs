@@ -169,6 +169,7 @@ mod tests {
             },
             created: 1_792_832_140,
             epoch0: 0.0,
+            loaded: false,
         };
         let h = header(&p);
         let json = br#"{"WipeId":"1a4d31af5bf84adab2928728eed78539","DiscoveredLivestockSpecials":[]}"#;

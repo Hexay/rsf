@@ -40,15 +40,23 @@ pub fn broadcast_player_action2(
 }
 
 /// port: Chat.Broadcast — `chat.add 2 0 "<color=…>user</color> message"` to every connected
-/// connection; recorded for RCON only (userid 0).
+/// connection; recorded for RCON only. Our callers pass userid 0. Harmony patches run first
+/// (`plugins::route_server`).
 #[crate::probe::hit]
 pub fn broadcast(world: &mut World, message: &str, username: &str, color: &str) {
+    if !crate::plugins::route_server::broadcast(world, message, username, color, 0) {
+        broadcast_unrouted(world, message, username, color, 0);
+    }
+}
+
+/// [`broadcast`] without Harmony routing (a patched Broadcast's original; plugins' own calls).
+pub fn broadcast_unrouted(world: &mut World, message: &str, username: &str, color: &str, userid: u64) {
     let text = format!("<color={color}>{}</color> {message}", escape_rich_text(username));
     broadcast_to_all_clients(world, "chat.add", &[CHANNEL_SERVER.into(), "0".into(), text]);
     crate::rcon::chat(world, |time| crate::rcon::ChatEntry {
         channel: 2,
         message: message.to_owned(),
-        user_id: "0".into(),
+        user_id: userid.to_string(),
         username: username.to_owned(),
         color: color.to_owned(),
         time,

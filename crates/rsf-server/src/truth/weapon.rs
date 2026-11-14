@@ -96,6 +96,23 @@ pub struct WeaponPrefab {
     /// `WaterBall.waterExplosion`.
     pub water_explosion: Option<String>,
     pub liquid: Option<super::liquid_weapon::LiquidWeaponFields>,
+    pub weapon_mod: Option<ModFields>,
+}
+
+/// `ProjectileWeaponMod.Modifier`.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Modifier {
+    pub enabled: bool,
+    pub offset: f32,
+    pub scalar: f32,
+}
+
+/// `ProjectileWeaponMod` fields (only the ones a port reads).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct ModFields {
+    pub needs_on_for_effects: bool,
+    pub is_light: bool,
+    pub sight_aim_cone: Modifier,
 }
 
 /// `BaseLiquidVessel` fields.
@@ -215,6 +232,14 @@ impl WeaponPrefab {
             }),
             water_explosion: is("WaterBall").then(|| s(v, "waterExplosion")).flatten(),
             liquid: super::liquid_weapon::parse(v, chain),
+            weapon_mod: is("ProjectileWeaponMod").then(|| {
+                let m = v.get("sightAimCone").cloned().unwrap_or(Value::Null);
+                ModFields {
+                    needs_on_for_effects: b(v, "needsOnForEffects", false),
+                    is_light: b(v, "isLight", false),
+                    sight_aim_cone: Modifier { enabled: b(&m, "enabled", false), offset: f(&m, "offset", 0.0), scalar: f(&m, "scalar", 1.0) },
+                }
+            }),
         }
     }
 }

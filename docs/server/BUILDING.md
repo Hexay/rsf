@@ -184,8 +184,8 @@ pipe colliders ("Blocked by industrial piping"),
 runtime road meshes (not in physics: a box on a road fails its AreaChecks with Not stable enough
 where vanilla reaches Too close to road), water beyond the ocean at
 rest, conditional models (`modelState` 0), growable genes' plant weights and the quality/growth
-model, workbench upgrades and storage, high-wall nearby-block rule. Hammer: repair of types
-with their own DoRepair/BuildCost (vehicles, siege, constructables, boats: `combat::repair`
-`OWN_REPAIR`), ShouldRepairViaParent, the teammate `BlockedByPlayer` toast (teams), timed
+model, workbench upgrades and storage, high-wall nearby-block rule. Hammer: ConstructableEntity's
+build-progress DoRepair (skipped; other per-type overrides are `combat::repair_own`), TrainCar's
+ActualDeath re-invoke, the teammate `BlockedByPlayer` toast (teams), timed
 explosives blocking rotation, custom colours / `RefreshSkin` details, wallpaper, conditional
 models, `GlobalNetworkHandler`, navmesh, missions and analytics.

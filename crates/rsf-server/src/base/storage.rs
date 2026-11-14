@@ -70,6 +70,9 @@ pub fn deposit(world: &mut World, player: Entity, src: Entity, uid: u64, slot: i
     };
     let mut part = item.clone();
     part.amount = amount.min(item.amount);
+    if !crate::plugins::item_hooks::accepts_into(world, src, &part, slot, Some(player)) {
+        return true;
+    }
     if part.amount < item.amount {
         part = split(world, &item, part.amount);
     }
