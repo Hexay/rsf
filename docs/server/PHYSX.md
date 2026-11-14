@@ -12,7 +12,16 @@ With the flag on, these are PhysX 4.1.2 bodies instead of the sphere
   over its library colliders;
 - a `BaseCorpse` with a `corpses.json` box: `SetupRigidBody`'s box, mass 10, damping 0.5/0.5,
   launched with its `Vector3Ex.Range` draws (`velocity::corpse_launch`; their means, `(0, 1, 0)`
-  and no spin, when the capture lacks the site). A player's corpse turns to `eyes.bodyRotation`.
+  and no spin, when the capture lacks the site). A player's corpse turns to `eyes.bodyRotation`;
+- a `ServerGib` piece (`item_physics::gib`, `Kind::Gib`): its gib source renderer's mesh, convex,
+  Discrete, damping 0.1/0.1, Default layer; one `CreateGibs` call's pieces ignore each other (an
+  ignore group above the layer bits of the shape's filter word). The pieces are worldmodels.bin
+  entries keyed by the `servergibs_*` prefab, part index = piece index (`rsf-physics bake
+  --gib-sources`). Thin pieces tunnel through the heightfield as vanilla's do (PCM, no CCD) and
+  die below −500 (`ValidBounds` in their position tick): docs/server/HELI.md § Physics.
+
+A body sphere-simulated in PhysX mode (`ItemBody`: crates, fireballs) is a Rigidbody in vanilla,
+so its colliders are not added as statics. `RSF_PX_WORLDMODELS` points the scene at a staged bake.
 
 Saved bodies of these types join asleep, where they lie, once their cell is loaded.
 

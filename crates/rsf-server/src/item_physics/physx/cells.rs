@@ -155,7 +155,8 @@ pub fn load_around_bodies(world: &mut World) {
 /// Entity colliders (`EntityColliders`) in loaded cells as statics: added, moved, removed with
 /// their entities. Bodies' own entities are skipped.
 pub fn sync_entities(world: &mut World) {
-    let mut q = world.query_filtered::<(Entity, &Networkable, &Transform), (With<EntityColliders>, Without<PhysxBody>)>();
+    // a sphere body (`ItemBody`: a crate, a fireball) is a Rigidbody in vanilla, never a static
+    let mut q = world.query_filtered::<(Entity, &Networkable, &Transform), (With<EntityColliders>, Without<PhysxBody>, Without<crate::item_physics::ItemBody>)>();
     let seen: Vec<(Entity, u32, Vec3, Vec3)> = q.iter(world).map(|(e, n, t)| (e, n.prefab_id, t.position.into(), t.rotation.into())).collect();
     let extra: Vec<(Quat, Vec3)> = seen.iter().map(|s| (crate::entity::bounds::rotation_of(world, s.0), crate::entity::bounds::scale_of(world, s.0))).collect();
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };

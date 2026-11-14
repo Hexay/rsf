@@ -21,6 +21,8 @@ pub struct BakeInput {
     /// Prefab id → asset path (`read_stringpool`).
     pub paths: HashMap<u32, String>,
     pub ids: Vec<u32>,
+    /// `ServerGib` prefabs baked as their gib source's pieces instead (`walk_gibs`).
+    pub gib_sources: HashSet<u32>,
 }
 
 #[derive(Default, Debug, Clone)]
@@ -47,6 +49,8 @@ pub struct BakeReport {
     pub materials: usize,
     pub unresolved_materials: usize,
     pub skipped: Skipped,
+    /// Per gib source prefab, its pieces' renderer names (part order), or why it was left out.
+    pub gibs: Vec<(u32, Result<Vec<String>, String>)>,
     /// Layer → part count.
     pub layers: [usize; 32],
 }
@@ -97,7 +101,21 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         let mut best_destroyers = Vec::new();
         let mut best_site = sites[0];
         let solid = |parts: &[RawPart]| parts.iter().filter(|p| p.kind == RawKind::Solid).count();
-        for &site in sites {
+        if input.gib_sources.contains(id) {
+            let found = sites.iter().find_map(|&s| sources.walk_gib_source(s).map(|g| (s, g)));
+            let Some((site, (raw, names))) = found else {
+                report.gibs.push((*id, Err("no ServerGib _gibSource".into())));
+                continue;
+            };
+            if raw.iter().any(|p| p.mesh.is_none()) {
+                report.gibs.push((*id, Err(format!("a piece without a mesh: {names:?}"))));
+                continue;
+            }
+            best = raw;
+            best_site = site;
+            report.gibs.push((*id, Ok(names)));
+        }
+        for &site in sites.iter().filter(|_| !input.gib_sources.contains(id)) {
             let (found, destroyers) = sources.walk(site, &mut report.skipped);
             if solid(&found) > solid(&best) || (best.is_empty() && !found.is_empty()) {
                 best = found;
@@ -127,6 +145,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         let mut parts = Vec::with_capacity(best.len());
         let mut part_mats = Vec::with_capacity(best.len());
         let mut volumes = Vec::new();
+        let pieces = best.len();
         for raw in best {
             let shape = match (raw.shape, raw.mesh) {
                 (PartShape::Mesh { convex, .. }, Some(site)) => {
@@ -179,6 +198,13 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
                 chain: raw.chain,
                 shape,
             });
+        }
+        // a gib's part index is its piece's: an undecodable mesh would shift the rest
+        if input.gib_sources.contains(id) && parts.len() != pieces {
+            if let Some(last) = report.gibs.last_mut() {
+                last.1 = Err("an undecodable piece mesh".into());
+            }
+            continue;
         }
         if !volumes.is_empty() {
             ignores.insert(*id, volumes);

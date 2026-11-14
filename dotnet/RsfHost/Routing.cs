@@ -64,12 +64,22 @@ static unsafe class Routing
                 if (Entities.Find(a->Ent) is not CollectibleEntity c || Entities.Find(a->Other) is not BasePlayer picker) return false;
                 c.DoPickup(picker, a->I[0] != 0);
                 break;
+            case Sites.GiveResourceFromItem or Sites.AssignFinishBonus:
+                if (Dispenser(a->Ent) is not { } d || Entities.Find(a->Other) is not BasePlayer gatherer) return false;
+                if (a->Site.ToString() == Sites.AssignFinishBonus) d.AssignFinishBonus(gatherer, a->F[0], null);
+                else d.GiveResourceFromItem(gatherer, new ItemAmount(ItemManager.FindItemDefinition((int)a->I[0])), a->F[0], a->F[1], null);
+                break;
             default:
                 return false;
         }
         a->Ret = reached;
         return true;
     }
+
+    /// The entity's ResourceDispenser component (added on first use: proxies carry none).
+    static ResourceDispenser? Dispenser(ulong id) => Entities.Find(id) is BaseEntity e
+        ? e.gameObject.GetComponent<ResourceDispenser>() ?? e.gameObject.AddComponent<ResourceDispenser>()
+        : null;
 
     static Effect Effect(RouteAbi* a) => new()
     {
@@ -90,6 +100,7 @@ static unsafe class Routing
         {
             BaseNetworkable n => n.net?.ID.Value ?? 0,
             Item i => i.uid.Value,
+            ResourceDispenser d => d.gameObject?.GetComponent<BaseEntity>()?.net?.ID.Value ?? 0,
             _ => 0,
         };
         if (instance != null && call.Ent == 0 || Host.Api.Original == null) return 0;
@@ -129,6 +140,15 @@ static unsafe class Routing
             case Sites.DoPickup:
                 call.Other = (args[0] as BaseNetworkable)?.net?.ID.Value ?? 0;
                 call.I[0] = (bool)args[1]! ? 1 : 0;
+                break;
+            case Sites.GiveResourceFromItem:
+                call.Other = (args[0] as BaseNetworkable)?.net?.ID.Value ?? 0;
+                call.I[0] = (args[1] as ItemAmount)?.itemid ?? 0;
+                (call.F[0], call.F[1]) = ((float)args[2]!, (float)args[3]!);
+                break;
+            case Sites.AssignFinishBonus:
+                call.Other = (args[0] as BaseNetworkable)?.net?.ID.Value ?? 0;
+                call.F[0] = (float)args[1]!;
                 break;
             case Sites.SetParent:
                 call.Other = (args[0] as BaseNetworkable)?.net?.ID.Value ?? 0;

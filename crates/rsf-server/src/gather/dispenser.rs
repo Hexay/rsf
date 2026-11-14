@@ -100,34 +100,33 @@ impl Dispenser {
         if gather_damage <= 0.0 {
             return None;
         }
+        let pick = self.pick(rng)?;
+        self.give_picked(pick, rng, pinned, Some((gather_damage, destroy_fraction)), health, max_health)
+    }
+
+    /// GiveResources' pick: from a random start index, the first item with something left.
+    pub fn pick(&self, rng: &mut impl Draw) -> Option<usize> {
         let count = self.contained.len();
-        let mut i = rng.range_int(0, count as i32) as usize;
-        let mut left = count;
-        let mut pick = None;
-        while left > 0 {
-            if i >= count {
-                i = 0;
-            }
-            if self.contained[i].amount > 0.0 {
-                pick = Some(i);
-                break;
-            }
-            i += 1;
-            left -= 1;
-        }
-        let pick = pick?;
+        let start = rng.range_int(0, count as i32) as usize;
+        (0..count).map(|k| (start + k) % count).find(|&i| self.contained[i].amount > 0.0)
+    }
+
+    /// GiveResources' tail: GiveResourceFromItem on item `pick` with (gatherDamage,
+    /// destroyFraction) — `None`: a plugin skipped it — then UpdateVars.
+    pub fn give_picked(
+        &mut self,
+        pick: usize,
+        rng: &mut impl Draw,
+        pinned: Option<&[(i32, i32)]>,
+        gather: Option<(f32, f32)>,
+        health: f32,
+        max_health: f32,
+    ) -> Option<(i32, i32)> {
         let starting = self.starting_item_counts;
         let coin = super::pins::pinned_win(pinned, self.contained[pick].itemid, 1);
-        let given = give_from_item(
-            &mut self.contained[pick],
-            rng,
-            coin,
-            starting,
-            gather_damage,
-            destroy_fraction,
-            health,
-            max_health,
-        );
+        let given = gather.and_then(|(gather_damage, destroy_fraction)| {
+            give_from_item(&mut self.contained[pick], rng, coin, starting, gather_damage, destroy_fraction, health, max_health)
+        });
         self.update_vars();
         given.map(|n| (self.contained[pick].itemid, n))
     }

@@ -350,8 +350,8 @@ tasks:
     cmds: ['cargo run -q -j 4 --manifest-path crates/rsf-physx/Cargo.toml --release --bin bv4-bake -- --library out/physics/{{.PROTO_BUILD}}/colliders5.bin']
 
   physics:worldmodels:
-    desc: bake every item world model's colliders to worldmodels.bin (rsf-server `physx` feature; docs/server/PHYSX.md)
-    cmds: ['cargo run -q -p rsf-physics --release -- bake --install "{{.RUST_SERVER_DIR}}" --map {{.MAP}} --stringpool out/truth/{{.PROTO_BUILD}}/stringpool.json --out out/physics/{{.PROTO_BUILD}}/worldmodels.bin --no-map-prefabs --entity-suffixes ".worldmodel.prefab,/generic_world.prefab"']
+    desc: bake every item world model's colliders and the ServerGib pieces to worldmodels.bin (rsf-server `physx` feature; docs/server/PHYSX.md)
+    cmds: ['cargo run -q -p rsf-physics --release -- bake --install "{{.RUST_SERVER_DIR}}" --map {{.MAP}} --stringpool out/truth/{{.PROTO_BUILD}}/stringpool.json --out out/physics/{{.PROTO_BUILD}}/worldmodels.bin --no-map-prefabs --entity-suffixes ".worldmodel.prefab,/generic_world.prefab" --gib-sources "/servergibs_"']
 
   occlusion:grid:
     desc: boot staging on the test map to write vanilla's server-occlusion grid to out/occlusion/<build>/ (docs/server/OCCLUSION.md; background)

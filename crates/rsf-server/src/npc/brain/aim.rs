@@ -2,7 +2,10 @@
 //! `GetAimDirection` / `TargetAimPositionOffset` and `HumanNPC.SetAimDirection` with the held
 //! gun's `BaseProjectile.ModifyAIAim` sway.
 
+use bevy_ecs::entity::Entity;
+use bevy_ecs::world::World;
 use rsf_ai::math::{V3, inverse_lerp, magnitude, normalized, sub};
+use rsf_physics::{Quat, Vec3, v3};
 
 use super::arms::held;
 use super::host::pv;
@@ -10,7 +13,29 @@ use super::{Facing, Live};
 use crate::entity::Networkable;
 use crate::entity::player::Player;
 use crate::entity::player::flags::SLEEPING;
+use crate::math::unity::{lerp, look_rotation, rotate};
 use crate::truth::Prefabs;
+
+/// `PlayerEyes.bodyRotation` (unparented: `eyes.rotation`), `HumanNPC.lastAimSetTime`,
+/// `modelState.aiming`.
+#[derive(Clone, Copy)]
+pub(crate) struct Eyes {
+    pub rotation: Quat,
+    pub last_set: f32,
+    pub aiming: bool,
+}
+
+impl Eyes {
+    /// `BasePlayer.ServerInit`: `eyes.bodyRotation = transform.rotation`.
+    pub(super) fn of(world: &World, e: Entity) -> Self {
+        Eyes { rotation: crate::entity::bounds::rotation_of(world, e), last_set: 0.0, aiming: false }
+    }
+
+    /// `eyes.BodyForward()`.
+    pub(super) fn forward(&self) -> V3 {
+        pv(rotate(self.rotation, crate::math::unity::FORWARD))
+    }
+}
 
 impl Live<'_> {
     /// port: NPCPlayerNavigator.ApplyFacingDirectionOverride
@@ -36,7 +61,7 @@ impl Live<'_> {
 
     /// port: NPCPlayerNavigator.TargetAimPositionOffset
     #[crate::probe::hit]
-    fn aim_position_offset(&self, t: bevy_ecs::entity::Entity, pos: V3) -> V3 {
+    fn aim_position_offset(&self, t: Entity, pos: V3) -> V3 {
         let Some(p) = self.w.get::<Player>(t) else {
             return pv(crate::entity::bounds::center_point(self.w, t));
         };
@@ -48,29 +73,47 @@ impl Live<'_> {
     }
 
     /// port: HumanNPC.SetAimDirection
-    /// Unmounted, unparented. Gotcha: the sway is added to the direction vector as if it were
-    /// Euler angles. The eyes' `Lerp` by `(Time.time - lastAimSetTime) · 25` is complete at the
-    /// movement tick's 0.1 s, so the eyes take the look rotation outright.
+    /// Unmounted, unparented: `eyes.rotation = Lerp(eyes.rotation, LookRotation(aim,
+    /// transform.up), dt · 25)`. Gotcha: `transform.up` carries the last aim's pitch, so yaw turns
+    /// while pitched leave a roll that persists (vanilla's s1 eyes roll up to 20°). Scarecrows
+    /// run `NPCPlayer.SetAimDirection`: world up, no Lerp, unscaled sway. Returns the new
+    /// `ServerRotation`.
     #[crate::probe::hit]
-    pub(super) fn set_aim_direction(&self, aim: V3) -> Option<V3> {
+    pub(super) fn set_aim_direction(&mut self, aim: V3) -> Option<Quat> {
         if aim == [0.0; 3] {
             return None;
         }
-        Some(normalized(self.modify_ai_aim(aim)))
+        let now = self.now();
+        let dt = now - self.b.eyes.last_set;
+        self.b.eyes.last_set = now;
+        let scarecrow = crate::npc::is_scarecrow(self.w, self.e);
+        let sway = if scarecrow { 1.0 } else { 1.0 - inverse_lerp(1.0, 3.0, now - self.b.fire.last_gun_shot_time) };
+        let a = self.modify_ai_aim(aim, sway);
+        let a = v3(a[0], a[1], a[2]);
+        let q = if scarecrow {
+            look_rotation(a, Vec3::UP)
+        } else {
+            let up = rotate(crate::entity::bounds::rotation_of(self.w, self.e), Vec3::UP);
+            lerp(self.b.eyes.rotation, look_rotation(a, up), dt * 25.0)
+        };
+        self.b.eyes.rotation = q;
+        if tracing::enabled!(target: "rsf_server::npc", tracing::Level::TRACE) {
+            let (f, d) = { let t = self.w.resource::<crate::sim::SimTime>(); (t.frame, t.delta) };
+            tracing::trace!(target: "rsf_server::npc", "npc aim f{f} {} t {now} dt {d} in {aim:?} out {a:?} q {q:?}", self.uid);
+        }
+        Some(q)
     }
 
     /// port: BaseProjectile.ModifyAIAim
-    /// With `HumanNPC.GetAimSwayScalar` (fades 1 → 0 over 1–3 s after the last shot).
     #[crate::probe::hit]
-    fn modify_ai_aim(&self, mut aim: V3) -> V3 {
+    fn modify_ai_aim(&self, mut aim: V3, sway: f32) -> V3 {
         let Some(gun) = held(self.w, self.e).filter(|&g| self.w.get::<crate::guns::magazine::Magazine>(g).is_some()) else { return aim };
         let Some(f) = self.w.get::<Networkable>(gun).and_then(|n| self.w.resource::<Prefabs>().get(n.prefab_id)?.fields.npc.ai_attack) else { return aim };
         let (time, dt) = (self.now(), self.w.resource::<crate::sim::SimTime>().delta);
-        let scalar = 1.0 - inverse_lerp(1.0, 3.0, time - self.b.fire.last_gun_shot_time);
         let n = time * (f.aim_sway_speed * 1.0 + f.ai_aim_sway_offset);
         let s = f64::from(time * 2.0).sin() as f32;
         let fade = if s < 0.0 { 1.0 - (s.abs() / 1.0).clamp(0.0, 1.0) } else { 1.0 };
-        let amount = (f.aim_sway * 1.0 + f.ai_aim_sway_offset) * 1.0 * fade * scalar;
+        let amount = (f.aim_sway * 1.0 + f.ai_aim_sway_offset) * 1.0 * fade * sway;
         aim[1] += (rsf_io::perlin::perlin_noise(n, n) - 0.5) * amount * dt;
         aim[0] += (rsf_io::perlin::perlin_noise(n + 0.1, n + 0.2) - 0.5) * amount * dt;
         aim
