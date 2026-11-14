@@ -1,56 +1,57 @@
-# Electricity handover (fix-io13)
+# Electricity handover (fix-io14)
 
-Branch `fix-io13` (worktree `/srv/agents/work/rf-io6`), from fix-io12 + master 89eb2c67. Every
-port carries `/// port:`; IO ports are checked by `cargo test -p rsf-io --test vectors` (dirs
-`data/vectors`, `io-queues`, `io-logic`, `io-devices`, `io-kinetic`, `io-climate`, `io-biofuel`,
-`io-powergrid`, `io-gearbox`; `RSF_IO_VECTORS=<absolute dir>` runs one — a relative path silently
-runs none). IO world check: `RSF_IO_WORLD=<vanilla server.log> task io:world` (default
-out/io-world2); it also compares PackedSyncVar sends (`tests/io_world/sync_check.rs`). Earlier
-work: git history of this file. Docs: docs/server/DEPLOYABLES.md § IO graph, § CCTV.
+Branch `fix-io14` (worktree `/srv/agents/work/rf-io6`) = fix-io13 + master 7f2a350e (merge
+c915a0fc, pinned by main as `fix-io14-pin`) + the commits below. IO ports are checked by
+`cargo test -p rsf-io --test vectors` (`RSF_IO_VECTORS=<absolute dir>` runs one). IO world check:
+`RSF_IO_WORLD=<vanilla server.log> task io:world`. Earlier work: git history of this file.
+Docs: docs/server/DEPLOYABLES.md § IO graph, § CCTV, ComputerStation, PagerEntity.
 
-## Done (fix-io13)
+## Done (fix-io14)
 
-1. **GearBox leftovers** (c3d3f291, 0408ec58): rotateProgress / outputtedPower /
-   PassthroughItemId sync var sends (`entity/sync_vars.rs` `NetOnly` bytes after the auto-saved
-   ones; `io/gearbox.rs`), RefreshCurrentPassthroughItemId every frame, DoRemoves' second
-   `OnItemAddedOrRemoved` (`Removal::Restrictor`), lockstep boot phase of
-   `TickDestroyPassthroughItem` (`determinism/start.rs`). io-gearbox 4/4 + sync vars 51/51 sends
-   identical; io-world2 25/25.
-2. **ComputerStation** (f36549e6): `electric/computer.rs`, `computer_rpc.rs`, `cctv_view.rs`,
-   `entity/secondary.rs` (SwitchSecondaryGroup → subscriptions). Repro `data/repro/computer.txt`
-   (bot verb `rpcs` = one string argument): 0/23 actions differ, all COBALT1-carrying RPCs and
-   snapshots paired.
-3. ComputerStation `PostServerLoad` gathers in 1 s (vanilla's runs while loading): the replay
-   statediff roundtrip test caught an immediate gather.
+1. **`wire` repro verb** (e7ca64dd): `wire <out prefab> <slot> <in prefab> <slot>`
+   (`crates/rsf-client/src/bot/script_wire.rs`); `rpcs` takes several strings (`""` = empty,
+   Server_SetID needs old + new); replay remaps the ids in RPC_WireStarted / RPC_MakeConnection
+   (`tools/replay/src/rewrite.rs`: without it a net-id shift wires the wrong entity in ours).
+   Check: `data/repro/cctv-wired.txt` runs r5/r7/r8 — generator→camera and generator→ioEnt
+   connections, line points and slack equal vanilla's window.end.sav.
+2. **Pager** (ba8fb448): the pager is an item's associated entity, spawned without ServerInit,
+   so ours saved frequency 0; statediff prints an all-default submessage as `ioEntity: - | {}`,
+   which looked like "vanilla has no ioEntity". `entity/associated.rs` now runs the electric
+   ServerInit. The 4 entries are each 1 state diff better (`regress run …`: 143/475/126/277).
+3. **ComputerStationIO / generator** (4ef8d20e): the deployed station's power input is its
+   `computerstation.ioEnt` child (rsf-io `Kind::Light`, consumption 5, On follows power: it had no
+   io node, so a wire to it was refused); `spawnedIo` links in `children::spawn_for` (an unmounted
+   station saved `simpleUID {}`); ElectricGenerator.Save writes `electricGenerator` on disk.
 
 ## Gate
 
-f77daed8 (`out/gate/rf-io6-20261114-022254`): 162/166, all four failures the pager (backed out
-since). Gate the head again before merging.
+Goal commits 4ef8d20e: clippy (rsf-client, rsf-server, rsf-io, replay, porttags), porttags lint,
+rsf-io tests ok; not gated yet (main: gate once fix-io14-pin is on master). Expect the 4 pager
+entries better (ratchet `--update`) and possibly windows with deployed computer stations / new
+generators to move (ioEnt node, electricGenerator on disk).
 
 ## Open (next)
 
-- CCTV `ServerTick`: only `Locked` on a viewed non-static camera is observable
-  (IsObstructedByGeometry: eye = `Eye` (0, 0.0727, 0.179) under CCTV_PITCH, pitch at 0 under
-  CCTV_YAW (0.0009, -0.005, 0.0183) under CCTVArm (0, 0.11, 0.221); OverlapSphere r 0.17 at
-  eye − 0.1·forward + 0.2 m trace, mask 2162688; serverLerpSpeed 30 via `Mathx.Lerp`). Ticks
-  run from `CCTVWorkQueue` on a 0.05 ms realtime budget, so flips are not frame-exact. Blocked on
-  a check: a deployed camera must be powered to be viewed, and repro scripts cannot wire power
-  (`rsf.call` is scenario-only). Needs a `wire` script verb or a scenario that mounts a player.
-- `pager.entity` `ioEntity`: a straight port of PagerEntity.Save (always `genericInt1`, default
-  55) made 4 regress entries worse (clocks3-relations, deaths3-prevlives-s3, metab-lifestory-s3,
-  sja2-firespread-s35: vanilla absent, ours `{}`), so it was backed out. Find out first why
-  vanilla's disk record has no ioEntity there.
-- Clan score of the gearbox rotator (`AddClanScore` not ported).
+- CCTV `ServerTick` `Locked` (goal 2): blocked on mounting the deployed station in
+  `data/repro/cctv-wired.txt`: `RPC_WantsMount` replies but the bot is not mounted (no
+  ReceiveBookmarks), so AddBookmark/BeginControlling do nothing (vanilla and ours agree).
+  Likely `CanPlayerSeeMountAnchor` (capsule eyes → mountAnchor + 0.3 up, Deployed layer) from
+  where the bot stands; try standing on the anchor side (spawns face the bot's spot at spawn
+  time) or a `beside`-style teleport to the anchor. Server_SetID also fails MaxDistance(3) at
+  times (camera position from the bot's approach). Port facts: ticks run from `CCTVWorkQueue`;
+  `Locked` only while Reserved5 and non-static; IsObstructedByGeometry geometry in git history.
+- ComputerStationIO.ShouldDrainBattery (drain only while the station is On): not ported.
+- Clan score of the gearbox rotator: `AddClanScore` → ClanManager.AddScore → LocalClan
+  AddScoreEvent (SQLite score table); not small, not started.
 - Not ported in ComputerStation: `AddRemoteVoiceListeners`, BIG_BROTHER achievement.
-- Item uid order inside vanilla's frame-288 boat burst (rhib drybox items) and a 3-take event
-  one frame late in ours (vanilla f319, ours f320: fuel_storage items) — not IO.
-- Not live-checked: catchers and rentable shops on the grid (m2 has none; needs the bigmap).
-- Gotcha: `+rsf.persist <f>` loads `<f>` when it exists — delete it before each world-check run.
-- Gotcha: binaries built with `--target-dir target/alt` need `libsteam_api.so` copied from
-  `target/sim/` (exit 127 otherwise).
+- The `wire` verb picks the *nearest* prefab by name: a stale generator from an earlier run gets
+  wired (`--reset` keeps entities the bot did not see spawn); `clear 20` at the script's top.
+- Gotcha: Edit with an empty new_string that ends a line joins the next line onto it; check the
+  diff after deleting debug lines.
+- Gotcha: `+rsf.persist <f>` loads `<f>` when it exists; `--target-dir target/alt` binaries need
+  `libsteam_api.so` copied from `target/sim/`.
 
 ## Install at merge
 
-- New vanilla captures (world-check references): `out/vectors/io-gearbox` (fix-io12),
-  `out/vectors/io11-pg-spawns`, `out/vectors/io-powergrid3` (fix-io11). No truth changes.
+- No truth changes. Earlier captures: `out/vectors/io-gearbox`, `out/vectors/io11-pg-spawns`,
+  `out/vectors/io-powergrid3`.

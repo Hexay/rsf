@@ -1,0 +1,25 @@
+# botfarm repro script (docs/net/REPRO.md): a deployed CCTV camera and computer station (both
+# spawned: DoPlace wants a wall / flat ground) wired to a small generator (`wire`:
+# WireTool.RPC_WireStarted + RPC_MakeConnection; the station's power input is its
+# computerstation.ioent child), the camera named CAM1, bookmarked, viewed (Reserved5; ServerTick's
+# Locked on a non-static camera), dismount.
+# fixed spots around the bigmap rally (-256, 440); spawns face the bot
+clear 20
+spawn generator.small 0 -256 444
+spawn cctv_deployed 0 -252 443
+spawn computerstation.deployed 0 -259 437
+wire generator.small 0 cctv_deployed 0
+wire generator.small 1 computerstation.ioent 0
+wait 1000
+rpcs cctv_deployed PoweredRemoteControlEntity.Server_SetID "" CAM1
+wait 800
+# back in front of the station (it faces the spawn spot): its mount anchor check
+teleport -256 440
+rpc computerstation.deployed BaseMountable.RPC_WantsMount
+wait 800
+rpcs computerstation.deployed ComputerStation.AddBookmark CAM1
+wait 1200
+rpcs computerstation.deployed ComputerStation.BeginControllingBookmark CAM1
+wait 4000
+rpc computerstation.deployed BaseMountable.RPC_WantsDismount
+wait 1000
