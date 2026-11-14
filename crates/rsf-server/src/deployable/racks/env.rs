@@ -102,7 +102,7 @@ impl<'w> WorldEnv<'w> {
         let ok = self.world.get::<LootInventory>(container).is_some_and(|c| {
             !c.0.is_full() && (slot < 0 || !c.0.slot_taken(slot)) && c.0.can_accept_item(self.world.resource::<ItemDefinitions>(), &item, slot)
         });
-        if !ok {
+        if !ok || !crate::plugins::item_hooks::accepts_into(self.world, container, &item, slot, None) {
             return Err(item);
         }
         item.position = slot;
@@ -116,6 +116,10 @@ impl<'w> WorldEnv<'w> {
     /// `MoveToContainer(player container, slot)` of a taken item; the item back when refused.
     pub fn give(&mut self, item: Item, player: Entity, to: usize, slot: i32) -> Result<(), Item> {
         let uid = item.uid;
+        let into = self.world.get::<PlayerInventory>(player).map_or(0, |inv| inv.containers.0[to].uid);
+        if !crate::plugins::item_hooks::can_accept_item(self.world, into, &item, slot, Some(player)) {
+            return Err(item);
+        }
         let res = self.world.resource_scope(|world, defs: Mut<ItemDefinitions>| match world.get_mut::<PlayerInventory>(player) {
             Some(mut inv) => inv.containers.move_to_container(&defs, Moving::Loose(item), to, slot, MoveOpts::default()).map(|_| ()),
             None => Err(item),

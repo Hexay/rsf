@@ -33,7 +33,7 @@ and next steps: `research/plugins-handover.md`.
 
 | part | where |
 |---|---|
-| hostfxr boot, C ABI (`ABI_VERSION` 12), hook bitset, large sigaltstack per calling thread | `crates/rsf-plugins` (`hostfxr.rs`, `abi.rs`, `hooks.rs`, `altstack.rs`, `lib.rs`) |
+| hostfxr boot, C ABI (`ABI_VERSION` 13), hook bitset, large sigaltstack per calling thread | `crates/rsf-plugins` (`hostfxr.rs`, `abi.rs`, `hooks.rs`, `altstack.rs`, `lib.rs`) |
 | server glue: boot on the first step, frame, entry points, effects | `crates/rsf-server/src/plugins/` |
 | managed driver: Oxide boot and frame, console and chat dispatch, player proxies, load report | `dotnet/RsfHost` (`Driver`, `Commands`, `Players`, `Entities`, `EntityHooks`, `Routing`, `Prefabs`, `WorldSync`, `TruthData`, `Monuments`, `LoadReport`) |
 
@@ -281,7 +281,7 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
   Clans), and a first-run "configuration file is corrupt" notice counts as degraded.
   `// Requires:` dependencies are copied in transitively (a leading BOM is skipped), from the
   plugin's directory, else from `RSF_PLUGIN_DEPS` (`:`-separated, e.g. `out/modscan/src/oxide-top500`).
-  Last top-200 run (fix-plugins16, ABI 12, `RSF_PLUGIN_DEPS` = top 500): 158 load, ok 151,
+  Last top-200 run (fix-plugins17, ABI 13, `RSF_PLUGIN_DEPS` = top 500): 158 load, ok 151,
   compile 37, failed 5, crash 0; every compile failure is a member vanilla 26139947 lacks (the
   plugin targets another build), see `research/plugins-handover.md` § Top-200 failures.
 - Some plugins also fail against vanilla 26139947, because they were written for older builds:

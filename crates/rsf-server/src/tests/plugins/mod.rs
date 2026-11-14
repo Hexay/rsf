@@ -10,6 +10,7 @@ mod hooks;
 mod items;
 mod members;
 mod player;
+mod routes;
 mod spawn;
 mod teams;
 mod world;
@@ -134,17 +135,14 @@ fn setup() -> Result<PathBuf, String> {
         let from = src.join(format!("{name}.cs"));
         std::fs::copy(&from, dir.join(format!("{name}.cs"))).map_err(|e| format!("{}: {e}", from.display()))?;
     }
-    std::fs::write(dir.join("RsfTimer.cs"), OURS).map_err(|e| e.to_string())?;
-    std::fs::write(dir.join("RsfEntities.cs"), ENTITIES).map_err(|e| e.to_string())?;
-    std::fs::write(dir.join("RsfHooks.cs"), hooks::HOOKS).map_err(|e| e.to_string())?;
-    std::fs::write(dir.join("RsfHarmony.cs"), harmony::HARMONY).map_err(|e| e.to_string())?;
-    std::fs::write(dir.join("RsfPlayer.cs"), player::PLAYER).map_err(|e| e.to_string())?;
-    std::fs::write(dir.join("RsfTeams.cs"), teams::TEAMS).map_err(|e| e.to_string())?;
-    std::fs::write(dir.join("RsfWorld.cs"), world::WORLD).map_err(|e| e.to_string())?;
-    std::fs::write(dir.join("RsfMembers.cs"), members::MEMBERS).map_err(|e| e.to_string())?;
-    std::fs::write(dir.join("RsfLoot.cs"), loot::LOOT).map_err(|e| e.to_string())?;
-    std::fs::write(dir.join("RsfSpawn.cs"), spawn::SPAWN).map_err(|e| e.to_string())?;
-    std::fs::write(dir.join("RsfItems.cs"), items::ITEMS).map_err(|e| e.to_string())?;
+    let ours = [
+        ("Timer", OURS), ("Entities", ENTITIES), ("Hooks", hooks::HOOKS), ("Harmony", harmony::HARMONY),
+        ("Player", player::PLAYER), ("Teams", teams::TEAMS), ("World", world::WORLD), ("Members", members::MEMBERS),
+        ("Loot", loot::LOOT), ("Spawn", spawn::SPAWN), ("Items", items::ITEMS), ("Routes", routes::ROUTES),
+    ];
+    for (name, src) in ours {
+        std::fs::write(dir.join(format!("Rsf{name}.cs")), src).map_err(|e| e.to_string())?;
+    }
     Ok(root)
 }
 
@@ -202,8 +200,8 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     let mut p = super::gather::holding_rock(h);
     hooks::community_snapshot_on_join(&p, &join);
 
-    // RustCore + the fourteen of the directory.
-    assert_eq!(run(&mut p.h, "rsf.plugincount").as_deref(), Some("15"), "every plugin loaded (see the [plugins] log)");
+    // RustCore + the fifteen of the directory.
+    assert_eq!(run(&mut p.h, "rsf.plugincount").as_deref(), Some("16"), "every plugin loaded (see the [plugins] log)");
     // Swings right after the rock is held, as tests/gather.rs does.
     hooks::gather_and_pickup(&mut p);
     let h = &mut p.h;
@@ -223,6 +221,7 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     hooks::build(&mut p);
     harmony::vanish_teleport(&mut p.h);
     harmony::gates_and_query(&mut p.h);
+    routes::chat_init_and_save(&mut p.h);
     player::sync(&mut p.h);
     let me = player(&p.h, 1);
     teams::team_and_move(&mut p.h, me);

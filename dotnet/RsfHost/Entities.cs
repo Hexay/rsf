@@ -40,6 +40,10 @@ static class Entities
 
     public static BaseNetworkable? Find(ulong netId) => Host.Entity(netId) is { } e ? Of(e) : null;
 
+    /// User `userId`'s proxy as entity `netId`, which may carry no user id yet (PlayerInit sets it).
+    public static BasePlayer? Player(ulong netId, ulong userId) =>
+        Host.Entity(netId) is { } e ? (BasePlayer)Refresh(Players.OfId(userId), e) : null;
+
     /// `GameManager.CreateEntity`: an unspawned proxy of the prefab's vanilla type at the pose.
     public static BaseEntity? Create(string path, UnityEngine.Vector3 pos, UnityEngine.Quaternion rot)
     {
@@ -120,6 +124,8 @@ static class Entities
             be.parentEntity.uid = new NetworkableId(e.Parent);
         }
         if (p is BaseCombatEntity c) c._health = e.Health;
+        // Its inventory is a field: read where the proxy is seen.
+        if (p is DroppedItemContainer d) ContainerSync.Sync(d);
         WriteBack.Seen(p, e);
         return p;
     }

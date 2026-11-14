@@ -113,4 +113,9 @@ fn can_accept(h: &mut Harness, p: bevy_ecs::entity::Entity) {
         let seen = run(h, "rsf.items").unwrap_or_default();
         assert_eq!(seen, format!("accept stones {slot} True;"), "asked once, before the move");
     }
+    let w = h.sim.world_mut();
+    let more = crate::item_create::create(w, STONES, 5).unwrap();
+    crate::gather::give::give_item(w, p, more, crate::gather::give::GiveReason::Generic);
+    let seen = run(h, "rsf.items").unwrap_or_default();
+    assert_eq!(seen, "accept stones 3 True;", "BasePlayer.GiveItem asks at the stack it merges into");
 }

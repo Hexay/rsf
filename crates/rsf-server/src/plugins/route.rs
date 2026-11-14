@@ -26,7 +26,7 @@ pub fn signal_broadcast(world: &mut World, e: Entity, signal: i32, source: u64, 
     }
     let call_args = Route {
         i: [signal.into(), source as i64],
-        s: [String::new(), fallback.unwrap_or_default().to_owned()],
+        s: [String::new(), fallback.unwrap_or_default().to_owned(), String::new()],
         f: [max_distance, 0.0],
         ..Route::default()
     };
@@ -46,7 +46,7 @@ pub fn effect_send(world: &mut World, path: &str, fx: &EffectData, attached: Opt
         vec: [fx.origin.x, fx.origin.y, fx.origin.z],
         vec2: [fx.normal.x, fx.normal.y, fx.normal.z],
         i: [fx.source as i64, fx.bone.into()],
-        s: [path.to_owned(), String::new()],
+        s: [path.to_owned(), String::new(), String::new()],
         ..Route::default()
     };
     call(world, Site::EffectNetworkSend, None, call_args).map(|ran| ran != 0.0)
@@ -59,7 +59,7 @@ pub fn item_ownership(world: &mut World, uid: u64, itemid: i32, player: Entity, 
         return None;
     }
     let other = world.get::<Networkable>(player)?.id.0;
-    let call_args = Route { ent: uid, other, i: [itemid.into(), 0], s: [phrase.to_owned(), String::new()], ..Route::default() };
+    let call_args = Route { ent: uid, other, i: [itemid.into(), 0], s: [phrase.to_owned(), String::new(), String::new()], ..Route::default() };
     call(world, Site::ItemSetItemOwnership, None, call_args).map(|ran| ran != 0.0)
 }
 
@@ -111,7 +111,7 @@ fn call(world: &mut World, site: Site, e: Option<Entity>, mut args: Route) -> Op
 
 /// The patched method's `ret`; `e` = the instance (None: static, or `args.ent` set by the caller).
 /// A gate's `args` come back as its prefixes left them.
-fn call_mut(world: &mut World, site: Site, e: Option<Entity>, args: &mut Route) -> Option<f64> {
+pub(super) fn call_mut(world: &mut World, site: Site, e: Option<Entity>, args: &mut Route) -> Option<f64> {
     if let Some(e) = e {
         args.ent = world.get::<Networkable>(e)?.id.0;
     }
@@ -174,6 +174,9 @@ pub(super) fn original(world: &mut World, site: Site, call: &Route) -> f64 {
                 crate::loot::pickup::collectible_pickup_unrouted(world, p, c, call.i[0] != 0);
             }
         }
+        Site::ChatSayImpl | Site::ChatBroadcast | Site::BasePlayerPlayerInit | Site::SaveRestoreDoAutomatedSave | Site::SaveRestoreLoad => {
+            return super::route_server::original(world, site, e, call);
+        }
         Site::BaseEntitySetParent
         | Site::BaseCombatEntityHurt
         | Site::BasePlayerEndLooting
@@ -182,7 +185,9 @@ pub(super) fn original(world: &mut World, site: Site, call: &Route) -> f64 {
         | Site::BasePlayerDie
         | Site::BaseMountableDismountPlayer
         | Site::BaseOvenStartCooking
-        | Site::BaseOvenStopCooking => super::calls::original(world, site, e, call),
+        | Site::BaseOvenStopCooking
+        | Site::LootContainerSpawnLoot
+        | Site::LootContainerPopulateLoot => super::calls::original(world, site, e, call),
     }
     0.0
 }
