@@ -172,7 +172,8 @@ mugshot requests vs 47 (all extra; gates not yet traced).
 Voice (`conn/voice.rs`): `VoiceData` up to `maxpacketsize_voicedata` (8096) goes to every
 connection within 100 m of the speaker (+50 with `VoiceRangeBoost`), the speaker's own included,
 as `VoiceData(net id, bytes)` at Immediate priority (BasePlayer.OnReceivedVoice). Not ported:
-spectators, invisible players, ComputerStation listeners, telephones, NPC noise.
+spectators, invisible players, ComputerStation listeners, telephones, NPC noise. Listeners come
+from the PlayerGrid (`entity/player_grid.rs`), whose cell lags a respawn until the next move.
 
 ## Join order (what a client receives)
 

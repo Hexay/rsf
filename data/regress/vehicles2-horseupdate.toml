@@ -25,7 +25,7 @@ max_differ = 63
 max_unmapped = 3
 max_kicked = 20
 max_unequal_probes = 6
-max_state_diffs = 495
+max_state_diffs = 494
 absent = [
     "ConsoleCommand extra destroy item_drop_backpack @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "ConsoleCommand missing rpc client_horseupdate @ -: RPC #: IsActiveItem failed",
@@ -193,6 +193,7 @@ absent = [
     "rpc server_clearpointsofinterest missing destroy firecrackers.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile extra effect fleshbloodimpact @ piano.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc takephoto extra effect fleshbloodimpact @ instant_camera.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc server_clearpointsofinterest missing destroy firecrackers.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add2 @ -: AntiHack AttackHack: Owner not found (cannon.deployed)",

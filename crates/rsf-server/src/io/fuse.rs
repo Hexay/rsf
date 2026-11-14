@@ -35,7 +35,7 @@ pub fn poll(world: &mut World) {
         s.io.nodes
             .values()
             .filter_map(|n| match n.kind {
-                Kind::FlowRestrictor { has_item } => Some((n.id, *s.ents.get(&n.id)?, has_item)),
+                Kind::FlowRestrictor { has_item, .. } => Some((n.id, *s.ents.get(&n.id)?, has_item)),
                 _ => None,
             })
             .collect()
@@ -72,6 +72,21 @@ pub fn tick_decay(world: &mut World, e: Entity) {
         inv.0.dirty = true;
         mark_looters(world, e);
     }
+}
+
+/// port: ItemBasedFlowRestrictor.TickDestroyPassthroughItem's `item.UseItem()` (the graph made
+/// the `OnItemAddedOrRemoved`, so [`poll`] sees no change).
+// TODO: DoRemoves' second callback (a MarkDirty) a frame or more later; the rotator's clan score;
+// PassthroughItemId's sync var send.
+#[crate::probe::hit]
+pub fn destroy_passthrough_item(world: &mut World, e: Entity) {
+    let Some(mut inv) = world.get_mut::<LootInventory>(e) else { return };
+    let Some(i) = inv.0.slot(0) else { return };
+    if crate::item::take::use_item(&mut inv.0.items[i], 1) {
+        inv.0.items.remove(i);
+    }
+    inv.0.dirty = true;
+    mark_looters(world, e);
 }
 
 pub(super) fn mark_looters(world: &mut World, e: Entity) {

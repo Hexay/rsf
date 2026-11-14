@@ -64,6 +64,7 @@ namespace Rsf.Truth
             if (ent is BatteringRam) Poses(ser, go, ent, comps, "RamNodes", "damagePoint");
             if (ent is Catapult) Poses(ser, go, ent, comps, "CatapultNodes", "muzzle");
             if (ent is DeployableSiegeExplosive) Poses(ser, go, ent, comps, "SiegeExplosiveNodes", "ExplosionSpawnPoint");
+            if (ent is HotAirBalloonEquipment eq && eq.healthThresholdToggle != null) Thresholds(eq.healthThresholdToggle, comps);
             foreach (var h in go.GetComponentsInChildren<TriggerHurtNotChild>(true))
             {
                 var d = ser.Expand(h);
@@ -108,6 +109,22 @@ namespace Rsf.Truth
                 }
                 d[name] = list;
             }
+            comps.Add(d);
+        }
+
+        /// HealthThresholdToggle.entries (private): HotAirBalloonEquipment's DetachedPanelsSync mask.
+        private static void Thresholds(HealthThresholdToggle t, List<object> comps)
+        {
+            var d = Obj("HealthThresholds");
+            var list = new List<object>();
+            if (HarmonyLib.AccessTools.Field(typeof(HealthThresholdToggle), "entries")?.GetValue(t) is HealthThresholdToggle.ThresholdEntry[] es)
+                foreach (var e in es)
+                    list.Add(new SortedDictionary<string, object>(StringComparer.Ordinal)
+                    {
+                        ["disableAtHealthFraction"] = e.disableAtHealthFraction,
+                        ["side"] = e.side.ToString(),
+                    });
+            d["entries"] = list;
             comps.Add(d);
         }
 

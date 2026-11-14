@@ -96,6 +96,7 @@ fn move_fuel_to_output(io: &mut Io, id: u64, n: i32) {
     let x = bm(io, id);
     (x.dirty, x.marked) = (true, true);
     if let Some(k) = x.slot(OUTPUT_SLOT) {
+        x.merged += 1;
         x.items[k].amount += n;
         on_food_added(io, id, k, n);
         return;

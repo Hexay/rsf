@@ -219,6 +219,7 @@ pub(crate) fn use_item_amount(world: &mut World, w: Entity, n: i32) {
     let (Some(player), Some(uid)) = (owner_player(world, w), world.get::<Held>(w).map(|h| h.item_uid)) else {
         return;
     };
+    let n = crate::plugins::item_hooks::item_use(world, player, uid, n);
     let spent = {
         let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
             return;

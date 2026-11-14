@@ -96,9 +96,14 @@ pub fn on_item_added_or_removed(io: &mut Io, id: u64, a: &Map<String, Value>, ad
     Ok(())
 }
 
-/// `QueueSyncVar`'s `WarmupSyncVars` invoke, for a generator whose sync vars changed.
+/// `QueueSyncVar`'s `WarmupSyncVars` invoke, for a generator or gearbox whose sync vars changed.
 pub fn queue_sync_vars(io: &mut Io) {
-    let ids: Vec<u64> = io.nodes.values().filter(|n| matches!(&n.kind, Kind::Biofuel(x) if x.synced != 0)).map(|n| n.id).collect();
+    let synced = |k: &Kind| match k {
+        Kind::Biofuel(x) => x.synced != 0,
+        Kind::FlowRestrictor { gear: Some(g), .. } => g.synced != 0,
+        _ => false,
+    };
+    let ids: Vec<u64> = io.nodes.values().filter(|n| synced(&n.kind)).map(|n| n.id).collect();
     for id in ids {
         if !io.is_invoking(id, SEND_SYNC_VARS) {
             io.invokes.seed(id, SEND_SYNC_VARS);

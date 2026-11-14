@@ -179,6 +179,7 @@ impl ItemContainer {
             return Err(item);
         };
         item.position = pos;
+        super::container_log::note(self.uid, &item, true);
         self.items.push(item);
         self.dirty = true;
         Ok(())
@@ -191,6 +192,7 @@ impl ItemContainer {
         let mut item = self.items.remove(i);
         item.position = 0;
         self.dirty = true;
+        super::container_log::note(self.uid, &item, false);
         Some(item)
     }
 }

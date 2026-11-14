@@ -74,6 +74,7 @@ pub fn amount_of(world: &World, player: Entity, uid: u64) -> i32 {
 /// (`ItemManager.DoRemoves`).
 #[crate::probe::hit]
 pub fn use_item(world: &mut World, player: Entity, uid: u64, n: i32) {
+    let n = crate::plugins::item_hooks::item_use(world, player, uid, n);
     let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
         return;
     };

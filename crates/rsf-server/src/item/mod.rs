@@ -3,6 +3,7 @@
 //! The player-side wiring (uids, held entities, RPCs, network updates) is `entity::inventory`.
 
 pub mod container;
+pub mod container_log;
 pub mod contents;
 pub mod cooking;
 mod give;

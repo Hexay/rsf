@@ -19,9 +19,32 @@ fn voice(out: &[crate::net::NetCommand], conn: u64) -> Vec<VoiceDataS2C> {
         .collect()
 }
 
-fn place(h: &mut Harness, conn: u64, x: f32) {
+/// The transform only (RespawnAt): the PlayerGrid keeps its cell.
+fn set_position(h: &mut Harness, conn: u64, x: f32) {
     let e = player(h, conn);
     h.sim.world_mut().get_mut::<Transform>(e).unwrap().position = Vec3::new(x, 10.0, 0.0);
+}
+
+/// `MovePosition`: the transform and the PlayerGrid cell.
+fn place(h: &mut Harness, conn: u64, x: f32) {
+    set_position(h, conn, x);
+    let e = player(h, conn);
+    crate::entity::player_grid::move_player(h.sim.world_mut(), e);
+}
+
+#[test]
+fn voice_misses_a_player_whose_grid_cell_is_stale() {
+    let mut h = Harness::new();
+    for (conn, user, x) in [(1, 7, 0.0), (2, 8, 140.0)] {
+        h.join(conn, user);
+        place(&mut h, conn, x);
+    }
+    set_position(&mut h, 2, 50.0);
+    let out = h.send(1, VoiceDataC2S(vec![1]).encode().unwrap());
+    assert!(voice(&out, 2).is_empty(), "still in its 140 m cell");
+    place(&mut h, 2, 50.0);
+    let out = h.send(1, VoiceDataC2S(vec![1]).encode().unwrap());
+    assert_eq!(voice(&out, 2).len(), 1);
 }
 
 #[test]

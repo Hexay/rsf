@@ -96,7 +96,7 @@ pub(crate) fn server_use(world: &mut World, turret: Entity, w: Entity, from: Vec
     signal_broadcast_with_fallback(world, w, SIGNAL_ATTACK, 0, attack_fx.as_deref(), f.max_attack_effect_distance);
     let velocity = ammo.projectile_velocity * speed_modifier;
     let burst = f.is_burst_weapon && !crate::guns::fire::burst_disabled(&f, crate::deployable::ctx::flags(world, w));
-    let cone = ammo.projectile_spread + f.aim_cone * if burst { f.internal_burst_aim_cone_scale } else { 1.0 };
+    let cone = ammo.projectile_spread + f.get_aim_cone(burst, m.capacity);
     for _ in 0..ammo.num_projectiles {
         let dir = crate::weapons::launcher::aim_cone_direction(world, cone, fwd);
         let mut distance = 0.0;

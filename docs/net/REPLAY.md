@@ -225,7 +225,7 @@ life it writes `life<N>-ours.jsonl` (our server's `+rsf.capture`), `life<N>-serv
     (`vehicle::ballista::tick_pins`), with vanilla's dt.
 - **Diff** (`events.rs`, `align.rs`): each non-tick client packet is an action; its window runs
   to the next action or 1.5 s. Keys per side: RPCs (minus per-frame noise), `note.inv` toasts,
-  effects, spawns within 12 m (a parented spawn by its root's position, resolved when the root
+  effects, relayed voice (`voice <bytes>(<speaker role>)`), spawns within 12 m (a parented spawn by its root's position, resolved when the root
   first shows up: vanilla may send a crate's marker before the crate), updates of the action's target, destroys (`destroy <prefab>` when
   its spawn was seen), each fresh dropped item's first `EntityPosition` (`position
   generic_world`: networked while it falls; later ones follow rigid-body tumbling; *fresh* = an

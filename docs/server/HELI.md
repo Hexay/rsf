@@ -27,7 +27,8 @@ store; `math::unity`).
   nearest crash-site monument within 1200 m, the spinout (8× rotation, a ground point 20–60 m off,
   10 s), `KillOfNaturalCauses`, `OnDied`: explosion marker, 10 gibs (`wreck::create_gibs`),
   8 fireballs, 4 `LockedByEntCrate`s locked by a fireball (`wreck.rs`, 1 s `Think`).
-- `targets.rs`: `UpdateTargetList` (first in `Update`): players in the player grid's 32 m cells
+- `targets.rs`: `UpdateTargetList` (first in `Update`): players in the PlayerGrid's 32 m cells
+  (`entity/player_grid.rs`: a cell moves on a moving tick or `MovePosition`, not on RespawnAt)
   covering 150 m (`GetPlayersInSphere`, no distance check) with `GetThreatLevel` > 0.5 (cached
   30 s: a belt gun 2, three worn items 1, asleep 0) and `PlayerVisible` (a trace from 6 m under
   the heli to the eyes, first hit the player; night: within 40 m of the interest zone); a
@@ -72,7 +73,11 @@ store; `math::unity`).
   first diff: h1 `rot.y`/`rot.w` from dump 124; casts walk vanilla's pruner tree,
   docs/physics/PHYSICS.md § Pruner order):
   - Main's gibs: 4 of vanilla's 10 sink through the terrain (PhysX convex vs heightfield, no
-    ignore volume) and die at y < −500 before f3808; ours rest on it (588 entries).
+    ignore volume) and die at y < −500 before f3808; ours rest on it (588 entries). The same
+    four (pieces part00/05/07/08, ids 5807/5812/5814/5815) fall in all four vanilla captures
+    (cap3, events17 heli-pf/rot/rot2): 5814/5815 pass the surface in free fall, 5807 stops on it
+    (f3393–3405) and then sinks. `HelicopterDebris` is Discrete (`useContinuousCollision` 0),
+    convex `MeshCollider` of the gib source's renderer meshes (not in the colliders library).
   - Main's h1 rotation: first differs at f5550 (per-frame recapture), where vanilla's rotation
     leaves a Lerp fixed point and turns x/z to −0, which native `Lerp` + store cannot do from
     +0: another writer (research/events-handover.md § Next).
