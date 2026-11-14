@@ -23,6 +23,7 @@ mod think;
 mod throw;
 mod zones;
 
+pub use arms::{TRIGGER_DOWN, trigger_down};
 pub use strike::{STRIKE, strike};
 pub use think::{SERVER_THINK, load_balanced, server_think};
 
@@ -94,8 +95,7 @@ pub(crate) struct Body {
     pub thrower: rsf_npc::thrown::Thrower,
     /// `DoThrow`'s coroutine: (thrown weapon, target, due).
     pub throwing: Option<(u64, u64, f32)>,
-    /// `modelState.aiming`.
-    pub aiming: bool,
+    pub eyes: aim::Eyes,
 }
 
 #[derive(Component)]
@@ -175,7 +175,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
             next_zone_search: 0.0,
             thrower: Default::default(),
             throwing: None,
-            aiming: false,
+            eyes: aim::Eyes::of(world, e),
             class: class.clone(),
         };
         let core = Core { owner: id, design: class.design.clone(), think_rate: 0.25, can_be_blinded: class.prefab.can_be_blinded, heal_below_health_fraction: class.prefab.heal_below, heal_chance: class.prefab.heal_chance, ..Default::default() };
@@ -270,24 +270,23 @@ pub fn attach_spawned(world: &mut World) {
 
 /// `BaseAIBrain.TickMovement` (its invoke): `DoMovementTick` → `Navigator.Think`.
 pub fn tick_movement(world: &mut World, e: Entity) {
-    let Some(mut ai) = world.remove_resource::<NpcAi>() else { return };
-    if let Some(mut brain) = world.entity_mut(e).take::<NpcBrain>() {
-        with_host(world, e, &mut ai, &mut brain, |_, h| h.do_movement_tick());
-        world.entity_mut(e).insert(brain);
-    }
-    world.insert_resource(ai);
+    with_brain(world, e, |h| h.do_movement_tick());
 }
 
 /// `HumanNPC.Hurt`'s tail: `Brain.Senses.Memory.SetKnown(initiator, this, null)` (not itself).
 pub fn on_hurt(world: &mut World, e: Entity, initiator: Option<Entity>) {
     let Some(by) = initiator.filter(|&a| a != e).and_then(|a| uid(world, a)) else { return };
+    with_brain(world, e, |h| {
+        let mut s = std::mem::take(&mut h.b.senses);
+        s.set_known_with(by, h, false);
+        h.b.senses = s;
+    });
+}
+
+fn with_brain(world: &mut World, e: Entity, f: impl FnOnce(&mut Live)) {
     let Some(mut ai) = world.remove_resource::<NpcAi>() else { return };
     if let Some(mut brain) = world.entity_mut(e).take::<NpcBrain>() {
-        with_host(world, e, &mut ai, &mut brain, |_, h| {
-            let mut s = std::mem::take(&mut h.b.senses);
-            s.set_known_with(by, h, false);
-            h.b.senses = s;
-        });
+        with_host(world, e, &mut ai, &mut brain, |_, h| f(h));
         world.entity_mut(e).insert(brain);
     }
     world.insert_resource(ai);

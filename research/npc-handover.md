@@ -1,4 +1,4 @@
-# NPC AI port handover (branch fix-npc10, worktree /srv/agents/work/rf-npc3)
+# NPC AI port handover (branch fix-npc12, worktree /srv/agents/work/rf-npc3)
 
 Task: port the Gen1 player-NPC decision layer (HumanNPC / ScarecrowNPC `BaseAIBrain`) exactly and
 run it live. State, oracle, vector counts and harness gotchas: docs/server/AI.md § Gen1 NPC brains;
@@ -172,7 +172,55 @@ steps before comparing counts.
   `IndependantNavmesh.Navmesh` + its bounds at `RSF_TAP_NAVSAVE`; ours loads them beside the default and
   picks by position. Check first whether vanilla UDs ever enter Roam (probe `ScientistBrain+RoamState.StateEnter`).
 
+## fix-npc11
+
+npcw1 304/304/177/383/359 → 330/330/223/383/374 (state/container/pos/health/target).
+- 1fed4df9 agents as `letUnityMoveAgentIfPossible`, isStopped flag, base offset once, spawn pose
+  sync (NPCS.md § Live brains). sd's LOS: vanilla physics oracle agreed bit-exact on 200 probes
+  (blocker = `rock_formation_small_a`; `rsf-physics probe`'s placement labels ignore destroys, so
+  fix-npc10's names were wrong) — the cause was movement. sd now senses p5 at f476 (vanilla 474);
+  pl's post-wound hits land f249/f285 (vanilla 247/283 — ours' frame = census frame + 2).
+- 5c139279 AI sleep (`npc/brain/sleep.rs`): UDs sleep (vanilla never enters their Roam, npcw4),
+  TDs stay awake. TODO: TickWakeAIZ's jitter draws, 3 s active rate, coarse-grid cancel.
+- Remaining rows (npcw1): 113 ScientistNPC = deep-sea `scientistnpc_rhib` crews on AI-driven
+  rhibs (BoatAI RunThink/state unported, `spawn_group/boat_tick.rs`) — vehicle work, not brains.
+  ScientistNPC#1 (s1): vanilla TakeCover from f395 via AmmoBelow(0.2); ours fires TargetLost at
+  f385 because p0 died: ours' s1 lands a hit at f337 vanilla misses → p0 wounded 4 census frames
+  early (f349 vs 353) → GoToCrawling misses the census (crawl health 10 vs 8) → killed at f381.
+  The miss: ours' s1 eyes ~7 cm off and aim forward up to 0.025 off vanilla's per shot (npcw5
+  probe: `ServerUse` eyes, `GetModifiedAimConeDirection` input) — next: probe
+  `HumanNPC.SetAimDirection` / `ModifyAIAim` / eyes rotation per movement tick.
+  Also vanilla's cone is 0.0004–0.0007° under ours (e.g. 10.49945 vs 10.5) on every weapon:
+  likely `RecoilProperties.overrideAimconeWithCurve` (`aimconeCurve.Evaluate(0)·scale`, the server
+  never counts `numShotsFired`); truth has only the recoil asset's name — dump it in the extractor.
+  TDs: combat with tunnel players (targets differ from dump 2).
+- Captures: out/vectors/npcw4 (sight probes), npcw5 (+ `BaseAIBrain.EventTriggeredStateChange`:
+  every design switch with its source event; clk frame − 56058 = census frame).
+
+## fix-npc12
+
+Merged base npcw1: 339/339/225/383/380 (master moved 330→339). Now 343/343/221/383/370.
+- 5dd5b4c1 aim: eyes as vanilla's quaternion with roll (`SetAimDirection` Lerp over `transform.up`;
+  scarecrows `NPCPlayer.SetAimDirection`); s1's first shot pose is bit-equal. Census: brain
+  TickMovement jitter keyed by owner (`census::log_lines`), s1–s3/sc tick frames now equal npcw1's.
+  `TriggerDown` as an invoke (shots after the tick, as `curList`). s1 now TakeCover at dumps 3–10
+  (+7 state). Lost: pl dies late (vanilla 283): s2's hit at census 139 misses (vanilla's census has
+  3 hits there, ours 1) → pl wounds at 177 not 168 → sc/s2/s3 targets at dumps 2–3 (−10 target).
+  s2's body lags vanilla by ~1 movement tick early on (5–8 cm): agent start, next lead.
+- f66e43c4 `GetAimCone` + recoil `aimconeCurve(0)·scale` (`truth/recoil.rs`): s1's cone 10.499451 =
+  vanilla. Score-neutral on npcw1. Needs the staged entities.json (below); until then the term is 0.
+- Tools: `RUST_LOG=…,rsf_server::npc=trace` adds `npc tick` / `npc aim` lines; `npc shot` (debug)
+  has eyes, fwd, cone, pose. `RSF_WORLD_TRUTH=<dir>` runs the world check on a staged truth.
+- Not done: goal TD combat targets (TD rows mixed ±, ids untagged so their jitter can mis-pair);
+  WakeAIZ jitter/3 s rate: vanilla ticks it only 5 times in npcw1 (coarse-grid cancel + `Dirty`
+  re-arm via `SubscribePlayerChanges`); low value until a player enters a lab.
+
 ## Install at merge
+
+- `out/truth-stage/npc12/entities.json` (entities.json with `recoil` inlined; extractor change in
+  PrefabDump.cs) → `out/truth/26139947/entities.json`. `out/truth-stage/npc12/full` = shared truth +
+  it (for `RSF_WORLD_TRUTH`/`RSF_REGRESS_TRUTH`).
+
 
 Nothing new (npcs.json with `dwellings` installed by the coordinator at the fix-npc9 merge).
 Keep `out/truth-stage/npc3/bigmap/npcs.json` for monument zones once the loader
@@ -186,9 +234,8 @@ takes a second path. The rebuilt truth extractor (defaultDesign) goes out with t
 
 ## Next, in order
 
-0. fix-npc10 leads (§ fix-npc10): sd's LOS through the decor rocks (physics oracle); pl's two
-   post-wound hits vanilla misses (ServerUse probe); dweller navmeshes (IndependantNavmesh bake, tunnel
-   regions vs the shore cull); crew's next divergence (`task bradley:world`, 68/733).
+0. § fix-npc12: s2's census-139 hit (agent start lag); TD combat targets; dweller IndependantNavmesh bake (not needed for Idle); crew's next
+   divergence (`task bradley:world`, 68/733).
 1. World check: § fix-npc6 open items (scarecrow Chase/Attack first; think-queue order probe).
    Zone grid needs the zone's `CellSize` in NpcDump; `RoamAroundHomePoint` too.
 2. Brain-host gaps, TODOs in code (NPCS.md § Live brains): ducking (flag only), gestures, safe
