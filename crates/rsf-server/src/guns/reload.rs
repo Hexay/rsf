@@ -63,7 +63,7 @@ fn reload_idle(world: &World, w: Entity) -> f32 {
     (now(world) - state(world, w).next_reload_time).max(0.0)
 }
 
-/// port: BaseProjectile.OnHeldChanged — the reload handshake restarts.
+/// port: BaseProjectile.OnHeldChanged — the reload handshake restarts, the lights follow.
 #[crate::probe::hit]
 pub fn on_held_changed(world: &mut World, w: Entity) {
     if world.get::<ReloadState>(w).is_some() {
@@ -72,6 +72,9 @@ pub fn on_held_changed(world: &mut World, w: Entity) {
             s.finished = false;
             s.fractional_inserts = 0;
         });
+    }
+    if weapon_fields(world, w).is_some() {
+        crate::guns::attachments::update_attachments_state(world, w);
     }
 }
 

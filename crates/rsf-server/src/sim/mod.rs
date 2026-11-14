@@ -218,7 +218,7 @@ impl Sim {
         for conn in conns {
             kick(&mut self.world, conn, "Server Shutting Down");
         }
-        crate::persist::save_now(&mut self.world);
+        crate::persist::do_automated_save(&mut self.world, true);
         crate::rand::log::flush(&self.world);
         out.extend(self.world.resource_mut::<Outbox>().take());
         out

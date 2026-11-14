@@ -70,6 +70,8 @@ fn triggers(world: &World, e: Entity) -> Vec<(HurtTrigger, bool)> {
             let (front, rear) = (t.path.ends_with("FrontTrigger"), t.path.ends_with("RearTrigger"));
             let on = if heli {
                 falling
+            } else if t.inactive_self && !toggles {
+                false
             } else if front {
                 !toggles || v > 1.0
             } else if rear {

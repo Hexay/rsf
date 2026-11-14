@@ -26,7 +26,7 @@ pub fn signal_broadcast(world: &mut World, e: Entity, signal: i32, source: u64, 
     }
     let call_args = Route {
         i: [signal.into(), source as i64],
-        s: [String::new(), fallback.unwrap_or_default().to_owned()],
+        s: [String::new(), fallback.unwrap_or_default().to_owned(), String::new()],
         f: [max_distance, 0.0],
         ..Route::default()
     };
@@ -46,7 +46,7 @@ pub fn effect_send(world: &mut World, path: &str, fx: &EffectData, attached: Opt
         vec: [fx.origin.x, fx.origin.y, fx.origin.z],
         vec2: [fx.normal.x, fx.normal.y, fx.normal.z],
         i: [fx.source as i64, fx.bone.into()],
-        s: [path.to_owned(), String::new()],
+        s: [path.to_owned(), String::new(), String::new()],
         ..Route::default()
     };
     call(world, Site::EffectNetworkSend, None, call_args).map(|ran| ran != 0.0)
@@ -59,7 +59,7 @@ pub fn item_ownership(world: &mut World, uid: u64, itemid: i32, player: Entity, 
         return None;
     }
     let other = world.get::<Networkable>(player)?.id.0;
-    let call_args = Route { ent: uid, other, i: [itemid.into(), 0], s: [phrase.to_owned(), String::new()], ..Route::default() };
+    let call_args = Route { ent: uid, other, i: [itemid.into(), 0], s: [phrase.to_owned(), String::new(), String::new()], ..Route::default() };
     call(world, Site::ItemSetItemOwnership, None, call_args).map(|ran| ran != 0.0)
 }
 
@@ -91,12 +91,31 @@ pub fn collectible_pickup(world: &mut World, c: Entity, player: Entity, eat: boo
     call(world, Site::CollectibleEntityDoPickup, Some(c), Route { other, i: [eat.into(), 0], ..Route::default() }).is_some()
 }
 
-/// The patched method's `ret`; `e` = the instance (None: static, or `args.ent` set by the caller).
+/// ResourceDispenser.GiveResourceFromItem(BasePlayer,ItemAmount,float,float,AttackEntity) and
+/// AssignFinishBonus(BasePlayer,float,AttackEntity) (gates) on `e`'s dispenser: `other` = the
+/// player's net id, `i[0]` = the item id, `f` = (gatherDamage, destroyFraction) or (fraction, _).
+/// `Some(None)`: a prefix skipped it; else the `f` its prefixes left.
+pub fn dispenser_gate(world: &mut World, site: Site, e: Entity, player: Entity, itemid: i32, f: [f32; 2]) -> Option<Option<[f32; 2]>> {
+    if !patched(site) {
+        return None;
+    }
+    let other = world.get::<Networkable>(player)?.id.0;
+    let mut args = Route { other, i: [itemid.into(), 0], f, ..Route::default() };
+    let ran = call_mut(world, site, Some(e), &mut args)?;
+    Some((ran != 0.0).then_some(args.f))
+}
+
 fn call(world: &mut World, site: Site, e: Option<Entity>, mut args: Route) -> Option<f64> {
+    call_mut(world, site, e, &mut args)
+}
+
+/// The patched method's `ret`; `e` = the instance (None: static, or `args.ent` set by the caller).
+/// A gate's `args` come back as its prefixes left them.
+pub(super) fn call_mut(world: &mut World, site: Site, e: Option<Entity>, args: &mut Route) -> Option<f64> {
     if let Some(e) = e {
         args.ent = world.get::<Networkable>(e)?.id.0;
     }
-    let fx = with_host(world, |h| h.routed(site, &mut args)).flatten()?;
+    let fx = with_host(world, |h| h.routed(site, args)).flatten()?;
     if let Some(mut p) = world.get_resource_mut::<Plugins>() {
         p.queued.push(fx);
     }
@@ -137,8 +156,9 @@ pub(super) fn original(world: &mut World, site: Site, call: &Route) -> f64 {
             };
             crate::combat::effects::send_unrouted(world, &call.s[0], fx, attached);
         }
-        // A plugin's own call on an item proxy: the item is not in the world to change.
-        Site::ItemSetItemOwnership => {}
+        // A plugin's own call on an item proxy: the item is not in the world to change. A
+        // dispenser's: no hit to gather from.
+        Site::ItemSetItemOwnership | Site::ResourceDispenserGiveResourceFromItem | Site::ResourceDispenserAssignFinishBonus => {}
         Site::BasePlayerCanBeLooted => {
             let looter = entity(world, call.other);
             let ok = e.zip(looter).is_some_and(|(t, l)| crate::persist::sleeper_loot::can_be_looted_unrouted(world, t, l));
@@ -154,6 +174,9 @@ pub(super) fn original(world: &mut World, site: Site, call: &Route) -> f64 {
                 crate::loot::pickup::collectible_pickup_unrouted(world, p, c, call.i[0] != 0);
             }
         }
+        Site::ChatSayImpl | Site::ChatBroadcast | Site::BasePlayerPlayerInit | Site::SaveRestoreDoAutomatedSave | Site::SaveRestoreLoad => {
+            return super::route_server::original(world, site, e, call);
+        }
         Site::BaseEntitySetParent
         | Site::BaseCombatEntityHurt
         | Site::BasePlayerEndLooting
@@ -162,7 +185,9 @@ pub(super) fn original(world: &mut World, site: Site, call: &Route) -> f64 {
         | Site::BasePlayerDie
         | Site::BaseMountableDismountPlayer
         | Site::BaseOvenStartCooking
-        | Site::BaseOvenStopCooking => super::calls::original(world, site, e, call),
+        | Site::BaseOvenStopCooking
+        | Site::LootContainerSpawnLoot
+        | Site::LootContainerPopulateLoot => super::calls::original(world, site, e, call),
     }
     0.0
 }

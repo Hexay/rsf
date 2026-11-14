@@ -49,6 +49,7 @@ namespace Oxide.CSharp
                     var owners = entry.owner != null ? new[] { entry.owner } : sources.Select(s => s.owner).Where(o => o != null);
                     string errors = string.Join("\n", group.Take(5).Select(Format));
                     foreach (var owner in owners) owner.CompilerErrors = errors;
+                    if (entry.owner != null) entry.owner.FailedSourceAt = entry.owner.GetLastModificationTime();
                     trees.RemoveAll(t => t.tree == group.Key || owners.Contains(t.owner));
                 }
             }

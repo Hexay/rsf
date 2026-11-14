@@ -19,6 +19,7 @@ pub fn on_network_message(world: &mut World) {
             NetEvent::Message { conn, data } => route(world, conn, &data),
             NetEvent::Disconnected { conn, reason } => on_disconnected(world, conn, &reason),
         }
+        crate::plugins::after_message(world);
     }
 }
 

@@ -1,9 +1,9 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles22` (fix-vehicles21 af125f19 + origin/master c3cf808c), worktree
+Branch `fix-vehicles23` (origin/master 96ddac4b, fix-vehicles22 merged), worktree
 /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
-fuel (Kayak, AttackHelicopter, HotAirBalloon), § Player boats, § Shore drift, § MLRS, § World
-check. Method list: `task rsre -- packet vehicles` (regenerate out/packets/26139947/vehicles.md:
+fuel (Kayak, AttackHelicopter, HotAirBalloon), § Player boats, § Shore drift, § MLRS, § Siege
+engines, § World check. Method list: `task rsre -- packet vehicles` (regenerate out/packets/26139947/vehicles.md:
 it predates most ports).
 
 ## Install at merge
@@ -17,7 +17,8 @@ out/truth/26139947:
 
 Raw runs: out/truth-stage/veh20-runs/{comp,big}.
 
-Tap bin `out/tap-bin/veh19` adds the MLRS line to `rsf.dumpveh`.
+Tap bin `out/tap-bin/veh19` adds the MLRS line to `rsf.dumpveh`; `out/tap-bin/veh23` the ram's
+`r=` column (tools/tap ScenarioInput.Ram).
 
 ## Done
 
@@ -67,40 +68,44 @@ Tap bin `out/tap-bin/veh19` adds the MLRS line to `rsf.dumpveh`.
   on the shared stream; OnTick runs in the next frame's `ServerMgr.Update` (`BoatWorkQueue`);
   vanilla's boat positions per frame are in npcw1's det-invokes.txt (`AIDriverUpdateLoop … @x,y,z`).
 
+- fix-vehicles23: catapult fire, `DeployableSiegeExplosive`, the battering ram's engine
+  (`Kind::Ram`) and its world-check scenario (VEHICLES.md § Siege engines); MLRS launch offset
+  0 (was 1); mount.rs split (`mount_anchor.rs`); tools/replay `vehicle_deaths` skips catapult
+  ammo. Scratch decoders used for repro diffs: spawns/updates/destroys by net id over a tap
+  jsonl (Entities field 1 → baseNetworkable uid 1 / prefabID 3).
+
 ## Open (in the brief's order)
 
-- Catapult `SERVER_WantsFire`/`Fire` (not started; siege.rs is at 300 lines: move the reload
-  part into a `vehicle/catapult/` module first). Recon (Catapult.cs:276–361):
-  - CanFire = `reloadProgress >= 0.4 && !Reserved4` (waterlogged skipped); force = progress;
-    `num = Lerp(2,1,f)`, `num2 = Lerp(0.5,1,f)`; FireRecoil is rigid body (skip).
-  - A non-driver passenger is ragdolled out of `muzzle` (`ProjectileSpawnPoint`; truth
-    `CatapultNodes` in out/truth-stage/veh19 components.json) and nothing fires.
-  - `CheckSphere(muzzle, 1, 1236994833)` → `Trace(pos + up*2 → muzzle, 10 m)`: on a hit the
-    shot starts at `hit.point − up` and every projectile `ForceExplode`s.
-  - Boulder (`loadedAmmoDef == catapult.ammo.boulder`; items.json `ItemModCatapultBoulder`:
-    3 small g 0.05, 3 mid g 0.1, 1 large g 0.2, spread 6): per projectile `Euler(Range(±6),
-    Range(±6), 0) * muzzle.forward`, `FireProjectile(prefab, pos, dir, shooter, 0.25, 30*num2)`,
-    then `gravityModifier *= num * Range(1−g, 1+g)`; then `loadedAmmoItem.UseItem()`.
-  - Other ammo: `TryFireProjectile(ammo storage, CATAPULT_BOULDER, …, 0.25, 30*num2)` (needs
-    `launch_offset` as a parameter of `torpedo::try_fire_projectile_ent`), `gravityModifier *=
-    num`. Both set `ignoreEntity = this` (add an ignore owner to `weapons::explosive::Explosive`
-    and filter it in `flight::cast`) and `shooter.MarkHostileFor()`.
-  - Then progress 0, `timeSinceLastFire`, the fire effect (`fireEffects` by loaded def, else
-    `dryFireEffectPrefab`, broadcast at the catapult), `CLIENT_Fire` to the group.
-  - `UpdateLoadedAmmo` (CatapultAmmoContainer.OnItemAddedOrRemoved): `SetFlagLocal(Unused23)` +
-    snapshot; poll the storage like `engine/rockets.rs` `Seen`. `AttemptMount` refuses while
-    `Unused23`. Save: `catapult.ammoType`.
-- Siege explosive `DeployableSiegeExplosive` (not started; 138 lines): Hurt (unlit) scales damage
-  to 0, sets `Reserved1` (lit), `Invoke(ActuallyExplode, Range(3,10))`; `Ignite` same; a splash
-  unlights and cancels; PostServerLoad of a lit one re-rolls the fuse. ActuallyExplode spawns
-  `ExplosionEffect` at `ExplosionSpawnPoint`, sets its creator, `Explode()`s it, runs
-  `ExplosionImpact` at `position + EffectOffset`, `Hurt(3, Heat)`s each unlit neighbour within
-  `NeighbourExplodeRadius` (2) of `CenterPoint` that `CanSee` its spawn point, then `Kill()`s.
-- Ram world check: tools/tap's scenario input needs a `SERVER_WantsAttack` driver (and a dump
-  of head health/flags); then a data/scenarios/ram.txt capture (ram, On, a wooden wall ahead,
-  driver mounted, attack).
-- BoatAI leftovers: VEHICLES.md § Not ported (deep-sea RHIBs). The pos rows need the RHIB rigid
-  body (PhysX boat + buoyancy) or a pose pin from det-invokes for the world check.
+- Catapult repro (`data/repro/catapult.txt`): 1/25 actions differ — an extra `update(target)`
+  in the first `SERVER_WantsFire` (boulder ammo). Ours sends `UpdateLoadedAmmo`'s immediate
+  update at the next DoRemoves heartbeat, 0.3 s after the shot; vanilla's comes 1.96 s after
+  (its heartbeat phase in the window). Not a catapult bug: a heartbeat-phase question.
+- Siege explosive: not vanilla-checked yet. Planner placement near the rally failed (monument
+  proximity, line of sight); the script now `spawn`s the charges at `flat 0 0 14`, but in r7
+  ours rejected the bot's post-teleport tick (AntiHack too_far → ForcePositionToParentOffset), so
+  the spawns and the swing landed elsewhere (5/20 differ, all downstream of that). Next: a
+  `teleport` to a known open spot instead of `flat`, or a data/scenarios capture.
+- Ram world check `task ram:world` 367/903 (capture out/vectors/ram, tap bin
+  out/tap-bin/veh23). The rest is the driver column: ours kills pl1 at the f600 dismount (no
+  valid dismount point for the ram; vanilla dismounts). Next: the ram's dismount points, then a
+  hit case (vanilla's spawned ram rolls ~7 m; pin its pose or spawn it settled).
+- Catapult end state: fireballs now spawn (incendiary); their rest positions are ~0.5 m off
+  vanilla's (`flame_explode` rolls; the replay's `fireballs` pins are only taken by
+  `create_on_impact`/flame ticks, and our impact point is a step from vanilla's).
+- Deep-sea RHIB hull motion (npc:world pos_1m 172/387; ~113 misses are 12 boat scientists).
+  Not feasible as a port that matches to 1 m. Vanilla's hull is a PhysX rigid body moved by:
+  `Buoyancy` per-point forces (`BuoyancyForceAccumulationBurst`: point size/force, random
+  offsets, wave frequency/scale, flow direction) over `WaterSystem.GetHeightArray` with the
+  deep-sea `OceanSimulation` (3 octaves, 256² spectra, 72 physics frames at 4 fps blended by
+  Beaufort weather; data baked in the client bundles), MotorRowboat/RHIB thrust and rudder
+  forces, drag, and the PhysX solver. Our PhysX path (`item_physics/physx/`) runs dropped items
+  and bodies only ("Vehicles are not bodies", PHYSX.md); the hull's Rigidbody mass/inertia/
+  centre of mass and convex colliders are not in truth, and the ocean simulation is not ported.
+  Any ulp of drift in the wave height compounds over a 100–350 m track, so even a full port
+  would need bit-exact ocean + PhysX to hit 1 m. What closes the world check instead: a pose pin
+  in `tests/npc_world` from npcw1's det-invokes (`AIDriverUpdateLoop … @x,y,z` per frame) applied
+  to each RHIB root, like replays' `vehicle_tracks`; the scientists ride its seats, so their
+  `pos` follows (est. most of the 113 rows).
 
 PlayerBoat.cs is 2420 lines: read it in ranged slices (method list: `grep -nE '^\t(public|private|protected)[^=;]*\('`)
 or through `task rsre -- xref`, never whole.

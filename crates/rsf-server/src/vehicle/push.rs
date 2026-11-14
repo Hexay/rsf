@@ -19,7 +19,7 @@ pub fn recently_pushed(world: &World, e: Entity) -> bool {
 }
 
 /// port: BaseVehicle.RPC_WantsPush (MaxDistance 5) — not mounted, not pushed within 1 s,
-/// `CanPushNow` (engine off; a siege weapon not being pulled), a rigidbody of its own (not a car
+/// `CanPushNow` (engine off; a siege weapon not being pulled; a catapult 2 s after a shot), a rigidbody of its own (not a car
 /// module); `false` for another RPC.
 #[crate::probe::hit]
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> bool {
@@ -33,6 +33,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
         || flags::has(world, target, ON)
         || super::prefab(world, target).is_some_and(|p| p.is("BaseVehicleModule"))
         || (super::prefab(world, target).is_some_and(|p| p.is("BaseSiegeWeapon")) && flags::has(world, target, RESERVED12))
+        || (super::catapult::is_catapult(world, target) && super::catapult::since_last_fire(world, target) <= 2.0)
     {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsPush: refused");
         return true;

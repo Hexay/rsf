@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "5fa2f401b741581c160926143676e07a44e828b7661303647f0519570a740b0f"
 
 [expect]
-max_differ = 57
+max_differ = 54
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 4
@@ -50,10 +50,12 @@ absent = [
     "ConsoleCommand missing effect mannequin-change-pose @ -: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing effect mannequin-change-pose @ -: DoDemolish rejected: CanDemolish",
     "rpc server_changepose missing effect mannequin-change-pose @ mannequin_deployed: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
+    "rpc rpc_pickupstart extra effect fleshbloodimpact @ advendcalendar.deployed: player hurt: # type # health #.# [player #]",
+    "rpc sv_requestfile extra effect fleshbloodimpact @ cow: player hurt: # type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy jellyfish @ -: -",
-    "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy chair.deployed @ -: -",
     "ConsoleCommand missing destroy player_temp_ragdoll @ -: -",
     "ConsoleCommand missing effect lock.code.updated @ -: -",
@@ -77,7 +79,6 @@ causes = [
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ industrialcrafter.deployed: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
-    "rpc rpc_pickupstart extra effect fleshbloodimpact @ advendcalendar.deployed: player hurt: # type # health #.# [player #]",
     "rpc rpc_pickupstart missing rpc client_horseupdate @ electrical.branch.deployed: -",
     "rpc rpc_pickupstart missing rpc rpc_triggeralarm @ tincan.alarm.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_pickupstart missing update @ industrialcrafter.deployed: -",
@@ -91,7 +92,6 @@ causes = [
     "rpc serverrequestemojidata missing rpc rpc_triggeralarm @ player: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
     "rpc sv_requestfile extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
-    "rpc sv_requestfile extra effect fleshbloodimpact @ cow: player hurt: # type # health #.# [player #]",
     "rpc sv_requestfile missing effect handcuffs-break @ tincan.alarm.deployed: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_requestfile missing rpc client_receiveaimdir @ industrial_autoturret_deployed: -",

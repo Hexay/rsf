@@ -1,0 +1,14 @@
+# botfarm repro script (docs/net/REPRO.md): DeployableSiegeExplosive — two explosive charges
+# side by side and an incendiary one (entity.spawn: Planner placement near the rally fails on
+# monument and line-of-sight checks); a hatchet hit lights the first (Hurt: no damage, a fuse),
+# its blast lights the neighbour (Hurt(3, Heat)) and the chain goes off.
+god
+flat 0 0 14
+spawn explosivesiegedeployable 3
+wait 1000
+spawn explosivesiegedeployable 4
+wait 1000
+spawn flammablesiegedeployable 5
+wait 1500
+swing -1252059217 explosivesiegedeployable 1
+wait 25000

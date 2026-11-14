@@ -9,6 +9,7 @@ use rsf_physics::Vec3 as PVec3;
 use rsf_plugins::{Site, patched};
 
 use super::super::damage_fixture::player;
+use super::super::gather::{Player as GatherPlayer, WOOD, notes};
 use super::super::harness::{Harness, packets};
 use crate::entity::Transform;
 use crate::entity::antihack::{FORCE_POSITION_TO, teleport};
@@ -30,6 +31,29 @@ namespace Oxide.Plugins
         static class CanBeLooted_Patch
         {
             static void Postfix(ref bool __result) { if (lootable) __result = true; }
+        }
+
+        static float gatherScale = 1;
+        static bool skipGather, skipBonus;
+        static int bonusSeen;
+
+        [HarmonyPatch(typeof(ResourceDispenser), "GiveResourceFromItem"), AutoPatch]
+        static class Give_Patch
+        {
+            static bool Prefix(ref float gatherDamage) { gatherDamage *= gatherScale; return !skipGather; }
+        }
+
+        [HarmonyPatch(typeof(ResourceDispenser), "AssignFinishBonus"), AutoPatch]
+        static class Bonus_Patch
+        {
+            static bool Prefix(BasePlayer player) { if (player != null) bonusSeen++; return !skipBonus; }
+        }
+
+        [ConsoleCommand("rsf.gather")]
+        void Gather(ConsoleSystem.Arg arg)
+        {
+            (gatherScale, skipGather, skipBonus) = (arg.GetFloat(0), arg.GetString(1) == "1", arg.GetString(2) == "1");
+            arg.ReplyWith("bonus " + bonusSeen);
         }
 
         [ConsoleCommand("rsf.lootable")]
@@ -129,6 +153,38 @@ pub(super) fn gates_and_query(h: &mut Harness) {
     run(h, "rsf.lootable 1");
     assert!(crate::persist::sleeper_loot::can_be_looted(h.sim.world_mut(), p, p), "the postfix's __result");
     run(h, "rsf.lootable 0");
+}
+
+/// GiveResourceFromItem's prefix doubles gatherDamage, then skips the give; AssignFinishBonus's
+/// prefix runs when a tree is used up and skips its bonus. RsfHooks' OnDispenserGather triples.
+pub(super) fn dispenser_gates(p: &mut GatherPlayer) {
+    use crate::gather::dispenser::Dispenser;
+    use crate::testing::synthetic::PINE;
+    for site in [Site::ResourceDispenserGiveResourceFromItem, Site::ResourceDispenserAssignFinishBonus] {
+        assert!(patched(site), "{site:?} patched");
+    }
+    let gather = |p: &mut GatherPlayer, args: &str| crate::console::run_server(p.h.sim.world_mut(), &format!("rsf.gather {args}")).unwrap_or_default();
+    let tree = p.spawn(PINE, Vec3::new(1.0, 0.0, -1.0));
+    // Past the rock's attack cooldown first.
+    let swing = |p: &mut GatherPlayer| {
+        p.wait(2.0);
+        notes(&p.swing(tree, rsf_physics::v3(-0.3, 2.5, 0.0)))
+    };
+    gather(p, "2 0 0");
+    assert_eq!(swing(p), [(WOOD, 30)], "gatherDamage doubled by the prefix");
+    gather(p, "1 1 0");
+    assert_eq!(swing(p), [], "the prefix skipped the give");
+    let e = route_entity(p, tree);
+    for c in &mut p.h.sim.world_mut().get_mut::<Dispenser>(e).unwrap().contained {
+        c.amount = c.amount.min(1.0);
+    }
+    gather(p, "1 0 1");
+    assert_eq!(swing(p), [(WOOD, 3)], "the last wood, no finish bonus");
+    assert_eq!(gather(p, "1 0 0"), "bonus 1");
+}
+
+fn route_entity(p: &GatherPlayer, id: u64) -> bevy_ecs::entity::Entity {
+    p.h.sim.world().resource::<crate::entity::NetIndex>().0[&crate::entity::NetId(id)]
 }
 
 const ROCK: i32 = 963_906_841;

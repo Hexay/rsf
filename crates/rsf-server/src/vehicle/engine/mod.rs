@@ -12,6 +12,7 @@ mod env_helpers;
 mod ground;
 pub mod horse;
 mod human;
+mod inputs;
 pub mod kayak;
 mod net;
 pub mod rockets;
@@ -33,6 +34,7 @@ use crate::truth::Prefabs;
 use env::WorldEnv;
 
 pub use boat::{boat_ai_gas, boat_ai_heartbeat, boat_ai_input, boat_ai_start_engine, boat_ai_stop_engine, boat_engine_toggle, on_rpc};
+pub use inputs::{bike_fuel_and_sprint, driving_inputs, sub_inputs};
 pub use tank::{TankUids, fuel_added, fuel_removed};
 use tank::{defer_fuel_removal, tank_changes, vanilla_time_zero};
 
@@ -69,6 +71,8 @@ pub fn server_init(world: &mut World, e: Entity) {
         Kind::Train
     } else if info.is("DiverPropulsionVehicle") {
         Kind::Dpv
+    } else if info.is("BatteringRam") {
+        Kind::Ram
     } else if info.is("Kayak") {
         // Kayak.ServerInit: `timeSinceLastUsed = 0`
         let kayak = rsf_vehicle::kayak::Kayak { last_used: crate::determinism::start::time(world), ..Default::default() };
@@ -231,6 +235,7 @@ pub fn fixed_update(world: &mut World) {
                 Kind::Dpv => return rsf_vehicle::dpv::fixed_update(env, v),
                 Kind::Kayak => return rsf_vehicle::kayak::fixed_update(env, v),
                 Kind::Horse => return rsf_vehicle::horse::fixed_update(env, v),
+                Kind::Ram => return rsf_vehicle::ram::fixed_update(env, v),
                 Kind::Train => {
                     rsf_vehicle::train::fixed_update(env, v);
                     return rsf_vehicle::complete_train::reset_update_tick(v);
@@ -245,40 +250,6 @@ pub fn fixed_update(world: &mut World) {
             rsf_vehicle::terrain::fixed_update(env, v);
         });
     }
-}
-
-/// `GetThrottleInput`, `GetBrakeInput` and the steer input (a car's `GetSteerInput`, else `_steer`),
-/// with a car's `GetHandbrakeInput`; `None` for a vehicle without an engine model.
-pub fn driving_inputs(world: &mut World, e: Entity) -> Option<([f32; 3], bool)> {
-    use rsf_vehicle::car;
-    let mut v = world.get::<Engine>(e)?.0.clone();
-    v.flags = flags::get(world, e);
-    let env = &mut WorldEnv { world, e };
-    Some(match v.kind {
-        Kind::ModularCar => ([car::get_throttle_input(env, &v), car::get_brake_input(env, &v), car::get_steer_input(env, &v)], car::get_handbrake_input(env, &v)),
-        Kind::Train | Kind::Horse => ([0.0; 3], false),
-        Kind::Dpv => ([rsf_vehicle::dpv::throttle_input(&v), 0.0, v.sub.rudder], false),
-        _ => ([rsf_vehicle::ride::throttle_input(&v), v.ride.brake, v.ride.steer], false),
-    })
-}
-
-/// port: Bike.GetFuelFraction — `Clamp01(GetFuelAmount() / 100)`; with `SprintPercentRemaining`.
-#[crate::probe::hit]
-pub fn bike_fuel_and_sprint(world: &mut World, e: Entity) -> Option<(f32, f32)> {
-    let mut v = world.get::<Engine>(e)?.0.clone();
-    let tank = crate::vehicle::loot::fuel_storage(world, e);
-    v.fuel.tank = tank.and_then(|t| world.get::<Networkable>(t)).map(|n| n.id.0);
-    let amount = rsf_vehicle::fuel::get_fuel_amount(&mut WorldEnv { world, e }, &v.fuel);
-    Some(((amount as f32 / 100.0).clamp(0.0, 1.0), v.ride.sprint_left))
-}
-
-/// A submarine's `[RudderInput, ThrottleInput, UpDownInput, Oxygen]` now.
-pub fn sub_inputs(world: &mut World, e: Entity) -> Option<[f32; 4]> {
-    let mut v = world.get::<Engine>(e)?.0.clone();
-    v.flags = flags::get(world, e);
-    let on = rsf_vehicle::engine::state(&v) == rsf_vehicle::engine::EngineState::On;
-    let up_down = rsf_vehicle::sub::up_down_input(&v, crate::determinism::start::time(world));
-    Some([v.sub.rudder, if on { v.sub.throttle } else { 0.0 }, up_down, v.sub.oxygen])
 }
 
 /// port: PlayerHelicopter.OnFlagsChanged for a change made outside the model (wheel flags, mount

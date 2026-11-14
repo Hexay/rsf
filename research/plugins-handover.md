@@ -1,78 +1,60 @@
-# Oxide plugin host: handover (2026-11-13, fix-plugins15)
+# Oxide plugin host: handover (2026-11-14, fix-plugins17)
 
-Branch `fix-plugins15` (fix-plugins14 + origin/master 6497b0f8), worktree
+Branch `fix-plugins17` (origin/fix-plugins16 + work below + origin/master 8e3aa18e), worktree
 `/srv/agents/work/rf-plugins5`.
-ABI stays **12**. Stand-in unchanged (out/plugins13/standin). RsfHost changed (`ItemHooks.cs`,
-`EntityHooks.cs`): the shared `out/plugins/26139947` needs `task plugins:build` after the merge.
-Branch host: `out/plugins15/host`; tests: `out/plugins15/t.sh`; gate with
-`RSF_PLUGIN_HOST=…/out/plugins15/host tools/fixgate.sh`.
-Truth: nothing new (fix-plugins14's `out/truth-staged/plugins14/blueprints.json` still applies
-if not installed).
+ABI **13** (RouteAbi gains a third string, `s: [Str; 3]`). Stand-in changed (`Standin/Impl`:
+Routed.cs, Calls.cs, Containers.cs) and RsfHost changed: the shared `out/plugins/26139947` needs
+`task plugins:build` after the merge (a host of ABI 12 refuses to boot).
+Branch host: `out/plugins17/host`; tests: `out/plugins17/t.sh`; gate with
+`RSF_PLUGIN_HOST=…/out/plugins17/host tools/fixgate.sh`.
+Truth: nothing new. Vectors: 8 new DoRepair vectors (`data/scenarios/repair_own.txt`).
 
-## Done on fix-plugins15
+## Done on fix-plugins17
 
-- Hooks (PLUGINS-HOOKS.md rows, `tests/plugins/items.rs`): OnPlayerViolation
-  (`rsf_antihack::Env::on_violation` at AddViolation's start; `add_violation` returns `Option`,
-  server env `entity/antihack_hook.rs` lends the world while a plugin listens), OnItemUse
-  (`plugins::item_hooks::item_use` at pay/ammo/thrown UseItem; int result = amount),
-  OnFuelConsume (`OvenEnv::on_fuel_consume`), OnItemAddedToContainer/RemovedFromContainer
-  (`item::container_log` notes Insert/Remove while subscribed, fired in `plugins::frame`).
-  Injection points read from Oxide's Rust.opj (InjectionIndex vs `rsre show --il`).
-- plugin-load: `// Requires:` with a UTF-8 BOM was never copied (trim keeps U+FEFF); now
-  transitive, plus `RSF_PLUGIN_DEPS` dirs.
+- Harmony routes (PLUGINS-HARMONY.md): Chat.sayImpl (Gate), Chat.Broadcast (Call),
+  BasePlayer.PlayerInit (Gate, the name rides in `s[0]`), SaveRestore.DoAutomatedSave (Gate; every
+  save, `server.save` and shutdown go through `persist::do_automated_save`), SaveRestore.Load
+  (Query, replayed at boot with `Persist.loaded`). Hook-firing bodies are gates: hooks inside a
+  managed call are skipped, so the body runs after it (postfixes run before the body).
+  Test: `tests/plugins/routes.rs`.
+- LootContainer.SpawnLoot / PopulateLoot are plugin calls that run at once (`loot::fill::populate_loot`);
+  the proxy re-reads the filled inventory in the call. Test: `tests/plugins/loot.rs`.
+- Container mirror covers ContainerIOEntity and DroppedItemContainer (`ContainerSync` keyed by
+  entity); OnItemAdded/Removed fire after each client message (`plugins::after_message`) as well
+  as after the step, and for those containers too.
+- Bone children follow a moving parent (`children::parenting::BonePose`, `entity::bounds::level`).
+- CanAcceptItem at oven deposits, gives (`item::give::give_gated` dry run), racks, lockers and
+  swaps out of loot (`item_hooks::accepts_into`).
+- Per-type repair (`combat::repair_own`): ShouldRepairViaParent / BallistaGun / balloon equipment
+  redirects, PlayerHelicopter's engine-on refusal, BatteringRamHead cooldown 0, PlayerBoat cost
+  fraction 1, HotAirBalloon's equipment BuildCost, TrainCar revive. Bug fixed: BuildCost read only
+  craftable blueprints; uncraftable repair items (minicopter, ram head, balloon) are in
+  `itemBlueprints`. `tests/repair_vanilla.rs` (ignored) matches all 30 vectors bit for bit.
+  The engine-on refusal has no vector: an idle minicopter clears `On` before the next frame.
 
-## Top-200 failures (fix-plugins15 run: 158 load / 151 ok, compile 36, failed 5, crash 1)
+## Top-200 (fix-plugins17 run: 158 load / 151 ok, compile 37, failed 5, crash 0)
 
-Before (fix-plugins14): 156 / 149, compile 34, failed 10, crash 0. DynamicPVP and ZonePerms
-now load (ZoneManager pulled in). Every compile failure was checked against the 26139947
-decompile: each is a member the build lacks (plugins written for newer/older builds), none a
-stand-in gap. Clusters: FileStorage API with NetworkableId/HasFiles/Reassign/GetCrc
-(ImageLibrary 2.0.69 and its dependents UiPlus/LustyMap/AbsolutGifts, SignArtist, CopyPaste,
-MonumentAddons, Backpacks, TebexPlugin); `BaseEntity.SetFlag` (renamed in 26139947: AutoCode,
-BuildingActions, QuickSmelt, VendingManager, WarCopter, WorldShops); `ConsoleSystem.Arg.Args` is
-`StringView[]` (Arkan, WarpSystem, WipeAssistant, UpdateNotice); `Pool.FreeList/GetList`
-(MagicLoot, NightZombies, WeaponTrajectory); `BasePlayer.ClientRPCPlayer`/`SendFullSnapshot`
-(TownTeleport, WarpSystem, WorldShops, EventManager); `string.IsNullOrEmpty` misuse (GUIShop,
-ServerArmour, XPerience); removed types (MiniCopter, BaseRidableAnimal, NPCPlayerApex);
-singles (ActiveSort ItemId, BaseRepair GetForPosition, CupboardNoDecay authorizedPlayers,
-NightVision ToProto(NetWrite), RaidableBases, VehicleVendorOptions, WhoaBoy, WipeBlock, XpRevived).
-Failed: ClanTeam (Clans plugin not in the corpus), DiscordStatus/Rustcord (Oxide.Ext.Discord, an
-extension DLL), SkipNightUI (needs ImageLibrary), Voter (needs an API key). Crash: AbsolutGifts
-now times out (120 s) with its ImageLibrary dependency failing to compile; not looked at.
-Environment note: our compile is LanguageVersion.Preview over .NET 9 (`RoslynCompiler.cs`), so
-MonumentAddons also hits a C# 13 `string.Join` params-span ambiguity vanilla's Mono refs lack.
+Same as fix-plugins16; every compile failure is still a member 26139947 lacks.
 
 ## Not done / next
 
-- **Priority: compile loop on a failing `// Requires:` dependency.** AbsolutGifts + ImageLibrary
-  (which can't compile on 26139947): Oxide recompiles ImageLibrary endlessly (about 1236 rounds in
-  300 s) and plugin-load never reports, so a server running both most likely hangs in plugin boot.
-  UiPlus with the same dependency fails fast with "requires missing dependencies". Suspect: our
-  in-process `CompilerService`/`RoslynCompiler` leaves the failed requirement in
-  `LoadingPlugins`, or a new compilation keeps re-adding it. Fix: a compile failure is final for
-  its source until the file changes; its dependents fail as missing; add a host test with a
-  dependency that fails to compile. Repro: `RSF_PLUGIN_DEPS=out/modscan/src/oxide-top500
-  RSF_PLUGIN_LOAD_KEEP=1 target/debug/plugin-load --one
-  out/modscan/src/oxide-top200/AbsolutGifts.cs --host out/plugins15/host`.
-- CanAcceptItem: `ItemContainer::can_accept_item` runs inside borrowed inventories (moves.rs,
-  swap.rs, deposit.rs…); firing it needs those callers to lift the check out of the borrow.
 - OnItemUse at container UseItem sites (turret ammo, quarry/coop, vehicle fuel, craft).
-- Harmony routes: ResourceDispenser.GiveResourceFromItem / AssignFinishBonus, Chat.sayImpl /
-  Broadcast (Route has two strings; Broadcast needs three), BasePlayer.PlayerInit (stash conn +
-  identity for the original), SaveRestore.Load / DoAutomatedSave.
-- Engine gaps: bone children don't follow a moving parent; containers mirrored for
-  StorageContainer only; `LootContainer.PopulateLoot`/`SpawnLoot` throw.
-- OWN_REPAIR types' own DoRepair/BuildCost; doors can't be `rsf.spawn`ed alone (need a doorway).
-- PlayerGrid staleness after a teleport (voice relay, heli targets): see fix-plugins14's
-  handover in git history (`git show a154f436:research/plugins-handover.md`).
+- ConstructableEntity's build-progress DoRepair (skipped); TrainCar's ActualDeath re-invoke.
+- Doors can't be `rsf.spawn`ed alone (need a doorway).
+- PlayerGrid staleness after a teleport: `git show a154f436:research/plugins-handover.md`.
+- Top-200 failure clusters: `git show 056e6b8f:research/plugins-handover.md` § Top-200 failures.
 
 ## Tools
 
-- One plugin: `RSF_PLUGIN_LOAD_KEEP=1 target/debug/plugin-load --one <file.cs> --host <dir>`.
+- One plugin: `RSF_PLUGIN_LOAD_KEEP=1 target/debug/plugin-load --one <file.cs> --host <dir>`
+  (Oxide's log: `/tmp/rsf-plugin-load-<pid>/logs`).
 - Top 200: `RSF_PLUGIN_DEPS=out/modscan/src/oxide-top500 target/debug/plugin-load --host
-  out/plugins15/host --plugins out/modscan/src/oxide-top200 --out out/plugins15/load200`.
+  out/plugins17/host --plugins out/modscan/src/oxide-top200 --out out/plugins17/load200`.
 - A hook's vanilla point: Rust.opj (`out/oxide-src/Oxide.Rust/resources/Rust.opj`,
   InjectionIndex = IL instruction index; ArgumentBehavior 3 = all incl. `this`, 2 = params) and
   `task rsre -- show 26139947 "Type::Method" --il`.
+- Repair vectors: `SYSTEM=repair_own PROBES=data/vector-probes/repair.toml FRAMES=1500
+  tools/locked.sh vanilla sh tools/vectors-run.sh` (own `PORT`/`SERVER_DIR` when another session
+  holds the other vanilla slot); scenario `rsf.call` can't reach `SetFlag` (use `rsf.set <tag> flags`).
 - botfarm repro in a worktree needs `target/sim/libsteam_api.so` (copy it from the cargo build
   dir's `steamworks-sys-*/out`).

@@ -31,10 +31,14 @@ pub struct NpcPrefab {
     pub movement_tick_start_delay: f32,
     /// `BaseNavigator.Speed` (UpdateSpeed: `Agent.speed = Speed · fraction`).
     pub speed: f32,
+    /// `BaseNavigator.Acceleration` / `TurnSpeed`, written to the agent by `Init`.
+    pub acceleration: f32,
+    pub turn_speed: f32,
 }
 
-/// `RustNavMeshAgent`'s serialized fields as NpcDump writes them.
-fn agent(a: &Value) -> Option<rsf_ai::agent::Params> {
+/// `RustNavMeshAgent`'s serialized fields as NpcDump writes them, `settings` = its
+/// `NavMesh.GetSettingsByID` (`agentTypeRadius`).
+fn agent(a: &Value, settings: Option<&Value>) -> Option<rsf_ai::agent::Params> {
     let f = |k: &str| a.get(k).and_then(|v| v.get("defaultValue").or(Some(v))).and_then(Value::as_f64).map(|x| x as f32);
     const GAITS: [&str; 6] = ["Sneak", "Walk", "Jog", "Run", "Sprint", "FullSprint"];
     let gait = a.get("minimumGait").and_then(Value::as_str).and_then(|g| GAITS.iter().position(|x| *x == g)).unwrap_or(0) as i32;
@@ -48,8 +52,13 @@ fn agent(a: &Value) -> Option<rsf_ai::agent::Params> {
         base_offset: f("_baseOffset")?,
         can_steer: flag(a, "canSteer"),
         let_unity_move: flag(a, "letUnityMoveAgentIfPossible"),
-        // TODO: agent type -1372625422's NavMesh settings radius (Humanoid, id 0, is Unity's 0.5)
-        agent_type_radius: 0.5,
+        // older truth lacks agentSettings: vanilla's values (Humanoid 0 → 0.25, -1372625422 → 0.5)
+        agent_type_radius: match settings.and_then(|s| s.get("agentRadius")).and_then(Value::as_f64) {
+            Some(r) if r > 0.0 => r as f32,
+            Some(_) => 0.5,
+            None if a.get("_agentTypeID").and_then(Value::as_i64) == Some(0) => 0.25,
+            None => 0.5,
+        },
         can_swim: flag(a, "canSwim"),
         can_open_doors: flag(a, "canOpenDoors"),
         minimum_gait: gait,
@@ -162,7 +171,7 @@ pub fn parse(rec: &Value) -> Option<NpcPrefab> {
         senses,
         nav,
         navigator,
-        agent: rec.get("agent").filter(|a| a.is_object()).and_then(agent),
+        agent: rec.get("agent").filter(|a| a.is_object()).and_then(|a| agent(a, rec.get("agentSettings"))),
         can_be_blinded: flag(b, "CanBeBlinded"),
         allowed_to_sleep: b.get("AllowedToSleep").and_then(Value::as_bool).unwrap_or(true),
         heal_below: num(b, "HealBelowHealthFraction", 0.5),
@@ -170,6 +179,8 @@ pub fn parse(rec: &Value) -> Option<NpcPrefab> {
         attack_range_multiplier: num(b, "AttackRangeMultiplier", 1.0),
         movement_tick_start_delay: num(b, "MovementTickStartDelay", 1.0),
         speed: num(n, "Speed", 5.0),
+        acceleration: num(n, "Acceleration", 5.0),
+        turn_speed: num(n, "TurnSpeed", 10.0),
     })
 }
 

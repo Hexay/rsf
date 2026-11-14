@@ -38,6 +38,25 @@ prefixes (skips, `ref` arguments) and postfixes run around our port:
 | BasePlayer.CanBeLooted(BasePlayer) | Query | `persist::sleeper_loot::can_be_looted` | Vanish (postfix: a vanished player is not lootable) |
 | ItemCrafter.GetScaledDuration(ItemBlueprint,float,bool) (static) | Query | `craft::update::scaled_duration` at ServerUpdate | GatherManager, InstantCraft HarmonyMods (postfix: craft time) |
 | CollectibleEntity.DoPickup(BasePlayer,bool) | Call | `loot::pickup::collectible_pickup` | GatherManager HarmonyMod (prefix: pickup yield) |
+| ResourceDispenser.GiveResourceFromItem(BasePlayer,ItemAmount,float,float,AttackEntity) | Gate | `gather::resource::do_gather` between `Dispenser::pick` and `give_picked` | GatherManager (a transpiler: not served) |
+| ResourceDispenser.AssignFinishBonus(BasePlayer,float,AttackEntity) | Gate | `gather::resource::do_gather` finish branch | GatherManager (a transpiler: not served) |
+| Chat.sayImpl(ChatChannel,Arg) (static) | Gate | `conn::chat_say::say_impl` | Auxide, ChatFilter (prefixes: read or drop a line) |
+| Chat.Broadcast(string,string,string,ulong) (static) | Call | `conn::chat::broadcast` | Auxide (prefix: OnServerMessage) |
+| BasePlayer.PlayerInit(Connection) | Gate | `entity::player::player_init` | GatherManager (postfix), NoSteam (prefix), RustServerMetrics (a transpiler: not served) |
+| SaveRestore.DoAutomatedSave(bool) | Gate | `persist::do_automated_save` (`server.save`, the save interval, shutdown) | Auxide, NoSteam, CustomSave (prefixes) |
+| SaveRestore.Load(string,bool) (static) | Query | replayed at plugin boot (`plugins::route_server::boot_load`) | Auxide (prefix: OnNewSave) |
+
+The chat, PlayerInit and save sites are gates, not calls, because their bodies fire Oxide hooks
+(IOnPlayerChat, IOnPlayerConnected, OnServerSave), which a port run inside a managed call would
+skip: the body runs once the patched method returned, so postfixes run before it. PlayerInit's
+proxy is the player's by user id (`Entities.Player`) and takes the connection's name. Load runs
+before plugins in vanilla but after the world loaded here: patches see the call and its result
+(`Persist::loaded`), and a prefix's skip changes nothing.
+
+A gate reached in its own routed call hands back the slots its prefixes left (`PluginHost::routed`
+copies them into the caller's `Route`): the dispenser gates read gatherDamage/destroyFraction and
+the bonus fraction from there. Their ResourceDispenser is a component added to the entity proxy
+on first use. Transpilers never reach our ports: stand-in bodies are not vanilla's IL.
 
 Not routed: methods with a list or string result (`BaseNetworkable.GetConnectionsWithin`,
 `Chat.GetNameColor`) and unported targets (BetterLoot's dispensers, HumanNPC's `IsBot`).
@@ -58,13 +77,14 @@ hands its arguments to `Bridge.Original`, the call is queued (`Effects::calls`) 
 
 | site | ours | notes |
 |---|---|---|
-| BaseEntity.SetParent(BaseEntity,uint,bool,bool) (+ the string-bone and bone-less overloads) | `children::parenting::set_parent`; a player: `parent::set_parent` | The proxy's `Transform` is parented at once (`Standin/Impl/Transform.cs`). An unspawned proxy's parent is applied at its `Spawn`: spawned at the world pose, then parented. A bone is the parent model's rest pose from truth `bones.json` (`truth::bones`: Model.FindBone, ReparentToTargetBone; a model-less parent such as a player is its root); the local pose sent is the bone's, the proxy's stays root-relative. The server does not move a bone child with its parent (`entity::bounds::level`). |
+| BaseEntity.SetParent(BaseEntity,uint,bool,bool) (+ the string-bone and bone-less overloads) | `children::parenting::set_parent`; a player: `parent::set_parent` | The proxy's `Transform` is parented at once (`Standin/Impl/Transform.cs`). An unspawned proxy's parent is applied at its `Spawn`: spawned at the world pose, then parented. A bone is the parent model's rest pose from truth `bones.json` (`truth::bones`: Model.FindBone, ReparentToTargetBone; a model-less parent such as a player is its root); the local pose sent is the bone's, the proxy's stays root-relative. The child's world pose follows its parent through the bone's rest pose (`children::parenting::BonePose`, `entity::bounds::level`); no skeleton is animated. |
 | BaseCombatEntity.Hurt(float,DamageType,BaseEntity,bool) (+ `Hurt(float)`) | `combat::hurt_call::hurt_amount` | The type's `Hurt(HitInfo)`; the patrol heli and Bradley through their OnAttacked. `Hurt(HitInfo)` itself still throws. |
 | BasePlayer.EndLooting(), PlayerLoot.Clear() | `loot::panel::clear` | |
 | BasePlayer.EnsureDismounted() | `vehicle::mount::ensure_dismounted` | |
 | BasePlayer.Die(HitInfo) | `combat::wounded::die` | The HitInfo is dropped: the initiator is `lastAttacker`. |
 | BaseMountable.DismountPlayer(BasePlayer,bool) | `vehicle::dismount::dismount_player`, `dismount_player_lite` | Only when that player is mounted there; `lite` (route `i[0]`) leaves the seat in place: no dismount point, move or ForcePositionTo. |
 | BaseOven.StartCooking(), StopCooking() | `base::oven::start_cooking` / `stop_cooking` | |
+| LootContainer.SpawnLoot(), PopulateLoot() | `loot::refresh::spawn_loot` / `loot::fill::populate_loot` | Queries: run at once, so the plugin reads the filled `inventory` in the same call. RsfHost first queues the plugin's edits of that container and the port applies them (`rsf_plugins::take_container_sets`); the mirror re-reads on next use. OnLootSpawn does not fire for a plugin's own SpawnLoot. |
 
 `GameObject`/`Component.SendMessage`, `BroadcastMessage`, `SendMessageUpwards`
 (`Standin/Impl/SendMessage.cs`) call the method on each live MonoBehaviour of the proxy's object

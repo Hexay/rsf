@@ -32,6 +32,10 @@ pub struct HurtTrigger {
     pub has_source: bool,
     pub ignore_all_vehicle_mounted: bool,
     pub activation_delay: f32,
+    /// Switched off in the prefab below the pooled template's `ServerOnly`/`Server` root (siege
+    /// tower front/rear, horse front, minicopter kill): on only where code `SetActive`s it (probed:
+    /// a fresh siege tower's front/rear never run `OnEnable`).
+    pub inactive_self: bool,
     /// Its transform path (`ServerOnly/PlayerHurtFrontTrigger`, `…RearTrigger`, `…RepelTrigger`).
     pub path: String,
     pub center: Vec3,
@@ -101,6 +105,13 @@ pub fn mount_parts(c: &Value) -> MountParts {
     MountParts { anchor, dismounts: points("dismountPositions"), stationary: points("stationaryDismounts"), eye }
 }
 
+/// [`HurtTrigger::inactive_self`] from truth `$inactiveSelf` (the off nodes' names).
+fn inactive_self(c: &Value) -> bool {
+    c.get("$inactiveSelf")
+        .and_then(Value::as_array)
+        .is_some_and(|a| a.iter().any(|n| !matches!(n.as_str(), Some("ServerOnly" | "Server"))))
+}
+
 /// `None` without a box collider (the only shape the vehicles' hurt triggers use).
 pub fn hurt_trigger(c: &Value) -> Option<HurtTrigger> {
     let cols = c.get("$colliders").and_then(Value::as_array)?;
@@ -118,6 +129,7 @@ pub fn hurt_trigger(c: &Value) -> Option<HurtTrigger> {
         has_source: c.get("SourceEntity").is_some_and(|s| !s.is_null()),
         ignore_all_vehicle_mounted: flag(c, "ignoreAllVehicleMounted", false),
         activation_delay: num(c, "activationDelay").unwrap_or(0.0),
+        inactive_self: inactive_self(c),
         path: c.get("$path").and_then(Value::as_str).unwrap_or_default().to_owned(),
         center: vec3(b.get("center"))?,
         size: vec3(b.get("size"))?.mul_elem(scale),

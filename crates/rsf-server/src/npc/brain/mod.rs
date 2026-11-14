@@ -13,6 +13,7 @@ pub mod dwelling;
 pub mod events_api;
 mod host;
 mod nav;
+pub mod navtiles;
 pub mod overrides;
 mod points;
 mod sense;
@@ -120,6 +121,7 @@ pub fn init(world: &mut World) {
         Ok(d) => d,
         Err(e) => return tracing::warn!("rsf.npc.live: {e}"),
     };
+    navtiles::init(world, ai.navtiles.as_deref());
     let nav = match (ai.rustnative, ai.navmesh) {
         (Some(lib), Some(mesh)) => NavMesh::load(&lib, &mesh, 1).map_err(|e| tracing::warn!("rsf.navmesh: {e}")).ok(),
         _ => None,
@@ -152,10 +154,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
         let Some(tf) = world.get::<Transform>(e).cloned() else { continue };
         let home = [tf.position.x, tf.position.y, tf.position.z];
         let q = crate::math::unity::euler(rsf_physics::v3(tf.rotation.x, tf.rotation.y, tf.rotation.z));
-        let agent = match (&mut ai.nav, class.prefab.agent.clone()) {
-            (Some(nav), Some(p)) => Some(Agent::new(nav.get_mut(), p, home, [q.x, q.y, q.z, q.w])),
-            _ => None,
-        };
+        let agent = ai.nav.as_mut().and_then(|nav| agent::new_agent(nav.get_mut(), &class.prefab, home, [q.x, q.y, q.z, q.w]));
         agent::sync_spawn_pose(world, e, agent.as_ref());
         let now = crate::determinism::start::time(world);
         let delay = overrides::tick_start_delay(world, e, class.prefab.movement_tick_start_delay);
@@ -223,6 +222,7 @@ fn with_host<R>(world: &mut World, e: Entity, ai: &mut NpcAi, brain: &mut NpcBra
 /// The frame's brains: attach new NPCs, think the due ones, step the agents.
 pub fn frame(world: &mut World) {
     let Some(mut ai) = world.remove_resource::<NpcAi>() else { return };
+    navtiles::frame(world, ai.nav.as_mut().map(|n| n.get_mut()));
     attach(world, &mut ai);
     sleep::frame(world, &mut ai);
     let human_tick = think::human_queue_frame(world);

@@ -1,0 +1,28 @@
+# Siege tower hurt-trigger probe (gatherfarm Open 7): which triggers see the bot, and when they tick.
+# Use: `up --probes data/probes-siegehurt.toml`, script data/repro/siegetower-hurt.txt.
+
+[[probe]]
+fn = "TriggerBase.OnTriggerEnter"
+args = ["collider"]
+watch = ["this.name", "this.transform.position", "this.gameObject.activeInHierarchy", "collider.name", "collider.transform.position"]
+
+[[probe]]
+fn = "TriggerBase.OnEntityEnter"
+args = ["ent"]
+watch = ["this.name", "this.transform.position"]
+
+[[probe]]
+fn = "TriggerHurtNotChild.IsInterested"
+args = ["ent"]
+watch = ["this.name"]
+ret = true
+
+[[probe]]
+fn = "TriggerHurtNotChild.OnTick"
+args = []
+watch = ["this.name", "this.transform.position", "this.entityContents"]
+
+[[probe]]
+fn = "TriggerHurtNotChild.OnEnable"
+args = []
+watch = ["this.name", "this.transform.position"]

@@ -1,6 +1,7 @@
 //! A player's three containers and the item moves between them: `Item.MoveToContainer`,
 //! `SplitItem`, `CanStack`, `CanMoveTo`, `PlayerInventory.GiveItem`.
 
+use super::gate::Gate;
 use super::{Item, ItemContainer};
 use crate::truth::ItemDefinitions;
 use crate::truth::items::def_flags;
@@ -88,9 +89,11 @@ impl Containers {
         parent: Option<usize>,
         to: usize,
         target: i32,
+        gate: &mut Gate,
     ) -> bool {
         let c = &self.0[to];
         c.can_accept_item(defs, item, target)
+            && gate.accepts(c, item, target)
             && target < c.capacity
             && !(parent == Some(to) && target == item.position)
     }
@@ -107,10 +110,7 @@ impl Containers {
         -1
     }
 
-    /// port: Item.MoveToContainer — true when the item moved, stacked or swapped. A loose
-    /// item that does not move comes back in `Err`. Player containers have no `maxStackSize`,
-    /// so the container-limit splits never apply.
-    #[crate::probe::hit]
+    /// `move_to_container_gated` with no plugin answers.
     pub fn move_to_container(
         &mut self,
         defs: &ItemDefinitions,
@@ -118,6 +118,22 @@ impl Containers {
         to: usize,
         target: i32,
         opts: MoveOpts,
+    ) -> Result<bool, Item> {
+        self.move_to_container_gated(defs, mv, to, target, opts, &mut Gate::open())
+    }
+
+    /// port: Item.MoveToContainer — true when the item moved, stacked or swapped. A loose
+    /// item that does not move comes back in `Err`. Player containers have no `maxStackSize`,
+    /// so the container-limit splits never apply. `gate`: CanAcceptItem's answers.
+    #[crate::probe::hit]
+    pub fn move_to_container_gated(
+        &mut self,
+        defs: &ItemDefinitions,
+        mv: Moving,
+        to: usize,
+        target: i32,
+        opts: MoveOpts,
+        gate: &mut Gate,
     ) -> Result<bool, Item> {
         let parent = match &mv {
             Moving::In { container, .. } => Some(*container),
@@ -155,12 +171,12 @@ impl Containers {
                 }
                 target = (0..self.0[to].capacity)
                     .find(|&i| {
-                        !self.0[to].slot_taken(i) && self.can_move_to(defs, &item, parent, to, i)
+                        !self.0[to].slot_taken(i) && self.can_move_to(defs, &item, parent, to, i, gate)
                     })
                     .unwrap_or(-1);
             }
         }
-        if target == -1 || !self.can_move_to(defs, &item, parent, to, target) {
+        if target == -1 || !self.can_move_to(defs, &item, parent, to, target, gate) {
             return fail(mv);
         }
         if let Some(si) = self.0[to].slot(target) {
@@ -174,10 +190,10 @@ impl Containers {
                     return fail(mv);
                 }
                 let n = (max - slot.amount).min(item.amount);
-                return self.stack_into(mv, to, si, n, auto, defs, opts);
+                return self.stack_into(mv, to, si, n, auto, defs, opts, gate);
             }
             if let (Some(from), true) = (parent, opts.allow_swap) {
-                return Ok(self.swap(defs, from, &item, to, &slot));
+                return Ok(self.swap(defs, from, &item, to, &slot, gate));
             }
             return fail(mv);
         }
@@ -218,6 +234,7 @@ impl Containers {
         auto: bool,
         defs: &ItemDefinitions,
         opts: MoveOpts,
+        gate: &mut Gate,
     ) -> Result<bool, Item> {
         let mut src = match &mv {
             Moving::Loose(i) => i.clone(),
@@ -248,7 +265,7 @@ impl Containers {
             Moving::Loose(_) => Moving::Loose(src),
         };
         match (auto, next) {
-            (true, next) => self.move_to_container(defs, next, to, -1, opts),
+            (true, next) => self.move_to_container_gated(defs, next, to, -1, opts, gate),
             (false, Moving::Loose(rest)) => Err(rest),
             (false, Moving::In { .. }) => Ok(false),
         }
@@ -263,8 +280,9 @@ impl Containers {
         item: &Item,
         to: usize,
         slot: &Item,
+        gate: &mut Gate,
     ) -> bool {
-        if !self.can_move_to(defs, slot, Some(to), from, item.position) {
+        if !self.can_move_to(defs, slot, Some(to), from, item.position, gate) {
             return false;
         }
         let (Some(mut a), Some(mut b)) =

@@ -1,5 +1,5 @@
-//! Oxide's item hooks: OnItemUse, OnItemAddedToContainer, OnItemRemovedFromContainer
-//! (docs/server/PLUGINS-HOOKS.md). Slots (dotnet/RsfHost/ItemHooks.cs): `value` = item uid,
+//! Oxide's item hooks: OnItemUse, CanAcceptItem, OnItemAddedToContainer,
+//! OnItemRemovedFromContainer (docs/server/PLUGINS-HOOKS.md). Slots (dotnet/RsfHost/ItemHooks.cs): `value` = item uid,
 //! `value2` = container uid, `item` = the item as the server has it.
 
 use bevy_ecs::prelude::*;
@@ -8,6 +8,7 @@ use rsf_plugins::{Args, Hook, HookItem, subscribed};
 use super::hooks::{call, call_full};
 use crate::entity::inventory::PlayerInventory;
 use crate::item::Item;
+use crate::item::gate::Gate;
 use crate::loot::LootInventory;
 
 fn hook_item(i: &Item) -> HookItem {
@@ -27,6 +28,55 @@ pub fn item_use(world: &mut World, player: Entity, uid: u64, n: i32) -> i32 {
     match call_full(world, Hook::OnItemUse, player, None, args) {
         Some(out) if out.ints[1] == 1 => out.ints[0],
         _ => n,
+    }
+}
+
+/// The CanAcceptItem answers for one move by `player`. `dry` runs the move on a copy with the
+/// gate until it asks nothing new; each new question fires the hook on the world as it was
+/// before the move (vanilla asks mid-move, where an earlier step of the same move is already done).
+pub fn settle_accept(world: &mut World, player: Option<Entity>, mut dry: impl FnMut(&World, &mut Gate)) -> Gate {
+    if !subscribed(Hook::CanAcceptItem) {
+        return Gate::open();
+    }
+    let mut gate = Gate::listening();
+    // Each round answers at least one new question; a move asks only a few.
+    for _ in 0..16 {
+        dry(world, &mut gate);
+        let asked = gate.take_asked();
+        if asked.is_empty() {
+            break;
+        }
+        for ((container, uid, amount, target), item) in asked {
+            let ok = can_accept_item(world, container, &item, target, player);
+            gate.answer((container, uid, amount, target), ok);
+        }
+    }
+    gate
+}
+
+/// [`can_accept_item`] into entity `e`'s loot inventory (one question: the single-container
+/// deposit paths, which settle no dry run).
+pub fn accepts_into(world: &mut World, e: Entity, item: &Item, target: i32, player: Option<Entity>) -> bool {
+    if !subscribed(Hook::CanAcceptItem) {
+        return true;
+    }
+    let Some(uid) = world.get::<LootInventory>(e).map(|l| l.0.uid) else { return true };
+    can_accept_item(world, uid, item, target, player)
+}
+
+/// CanAcceptItem(container, item, targetPos, player) where ItemContainer.CanAcceptItem has passed
+/// `onlyAllowedItems`: a CanAcceptResult other than CanAccept refuses. Out: `ints` = [result, _,
+/// 1 = answered].
+pub fn can_accept_item(world: &mut World, container: u64, item: &Item, target: i32, player: Option<Entity>) -> bool {
+    if !subscribed(Hook::CanAcceptItem) {
+        return true;
+    }
+    let Some((owner, which)) = container_owner(world, container) else { return true };
+    let mut hi = hook_item(item);
+    let args = Args { value: item.uid, value2: container, ints: [which, target, 0], item: Some(&mut hi), ..Args::default() };
+    match call_full(world, Hook::CanAcceptItem, owner, player, args) {
+        Some(out) if out.ints[2] == 1 => out.ints[0] == 0,
+        _ => true,
     }
 }
 

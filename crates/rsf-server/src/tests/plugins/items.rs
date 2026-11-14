@@ -44,6 +44,12 @@ namespace Oxide.Plugins
             return false;
         }
 
+        object CanAcceptItem(ItemContainer container, Item item, int targetPos)
+        {
+            seen += "accept " + item.info.shortname + " " + targetPos + " " + (container.playerOwner != null) + ";";
+            return targetPos == 4 ? ItemContainer.CanAcceptResult.CannotAccept : (object)null;
+        }
+
         [ConsoleCommand("rsf.items")]
         void Seen(ConsoleSystem.Arg arg) { arg.ReplyWith(seen); seen = ""; }
     }
@@ -83,4 +89,33 @@ pub(super) fn hooks(h: &mut Harness) {
     let item = rsf_plugins::HookItem { item_id: fuel.itemid, amount: fuel.amount, skin: fuel.skin };
     assert!(crate::plugins::action_hooks::fuel_consume(w, fire, fuel.uid, item), "non-null skips ConsumeFuel");
     assert_eq!(run(h, "rsf.items").as_deref(), Some("fuel wood True;"));
+    can_accept(h, p);
+}
+
+/// MoveItem into the belt: CanAcceptItem refuses slot 4, accepts slot 3.
+fn can_accept(h: &mut Harness, p: bevy_ecs::entity::Entity) {
+    use crate::item::moves::{BELT, MAIN};
+    let w = h.sim.world_mut();
+    let stones = crate::item_create::create(w, STONES, 10).unwrap();
+    let uid = stones.uid;
+    assert!(w.get_mut::<PlayerInventory>(p).unwrap().containers.0[MAIN].insert(stones).is_ok());
+    h.advance(Duration::from_millis(50));
+    run(h, "rsf.items");
+    let belt = |h: &Harness| h.sim.world().get::<PlayerInventory>(p).unwrap().containers.0[BELT].clone();
+    for (slot, moved) in [(4u8, false), (3, true)] {
+        let mut args = uid.to_le_bytes().to_vec();
+        args.extend(belt(h).uid.to_le_bytes());
+        args.push(slot);
+        args.extend(10u32.to_le_bytes());
+        args.extend(0i32.to_le_bytes());
+        crate::entity::rpc_inventory::move_item(h.sim.world_mut(), p, &args).unwrap();
+        assert_eq!(belt(h).find(uid).is_some(), moved, "slot {slot}");
+        let seen = run(h, "rsf.items").unwrap_or_default();
+        assert_eq!(seen, format!("accept stones {slot} True;"), "asked once, before the move");
+    }
+    let w = h.sim.world_mut();
+    let more = crate::item_create::create(w, STONES, 5).unwrap();
+    crate::gather::give::give_item(w, p, more, crate::gather::give::GiveReason::Generic);
+    let seen = run(h, "rsf.items").unwrap_or_default();
+    assert_eq!(seen, "accept stones 3 True;", "BasePlayer.GiveItem asks at the stack it merges into");
 }

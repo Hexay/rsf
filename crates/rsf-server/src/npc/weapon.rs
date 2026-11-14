@@ -39,12 +39,14 @@ pub fn add_mod(world: &mut World, weapon: &mut Item, shortname: &str) -> bool {
     true
 }
 
-/// port: HeldEntity.SetLightsOn — Reserved5.
+/// port: HeldEntity.SetLightsOn — Reserved5; `BaseProjectile`'s override then
+/// `UpdateAttachmentsState` (a no-op for a gun without mods).
 #[crate::probe::hit]
 pub fn set_lights_on(world: &mut World, gun: Entity, on: bool) {
     let Some(mut h) = world.get_mut::<Held>(gun) else { return };
     h.flags = if on { h.flags | RESERVED5 } else { h.flags & !RESERVED5 };
     world.entity_mut(gun).insert(NetworkDirty);
+    crate::guns::attachments::update_attachments_state(world, gun);
 }
 
 /// port: NpcShootingComponent.ServerInitPostNetworkGroupAssign — the gun created, networked, held

@@ -31,6 +31,14 @@ namespace Oxide.Plugins
 }
 "#;
 
+/// A dependency that cannot compile, a dependent sorted before it (looped forever in Oxide's
+/// AddDependency) and one that uses its type.
+const DEPS: [(&str, &str); 3] = [
+    ("BrokenDep", "namespace Oxide.Plugins { [Info(\"BrokenDep\", \"rsf\", \"1.0.0\")] class BrokenDep : RustPlugin { public static int Value = NoSuchMember; } }"),
+    ("AaDependent", "// Requires: BrokenDep\nnamespace Oxide.Plugins { [Info(\"AaDependent\", \"rsf\", \"1.0.0\")] class AaDependent : RustPlugin { [PluginReference] Oxide.Core.Plugins.Plugin BrokenDep; } }"),
+    ("ZTyped", "// Requires: BrokenDep\nnamespace Oxide.Plugins { [Info(\"ZTyped\", \"rsf\", \"1.0.0\")] class ZTyped : RustPlugin { int v = BrokenDep.Value; } }"),
+];
+
 fn host_dir() -> PathBuf {
     std::env::var_os("RSF_PLUGIN_HOST")
         .map(PathBuf::from)
@@ -48,6 +56,10 @@ fn boots_oxide_and_runs_a_plugin() -> Result<(), String> {
     let root = std::env::temp_dir().join(format!("rsf-plugins-host-{}", std::process::id()));
     std::fs::create_dir_all(root.join("plugins")).map_err(|e| e.to_string())?;
     std::fs::write(root.join("plugins/RsfProbe.cs"), PLUGIN).map_err(|e| e.to_string())?;
+    for (name, src) in DEPS {
+        std::fs::write(root.join(format!("plugins/{name}.cs")), src).map_err(|e| e.to_string())?;
+    }
+    let booted = std::time::Instant::now();
     let truth = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../out/truth/26139947");
     let info = vec![
         ("server.port".into(), "28015".into()),
@@ -63,6 +75,7 @@ fn boots_oxide_and_runs_a_plugin() -> Result<(), String> {
         }
         r => r?,
     };
+    assert!(booted.elapsed().as_secs() < 60, "plugin boot took {:?}", booted.elapsed());
     host.server_initialized();
 
     let alice = Caller { user_id: 76561198000000001, user_name: "alice", auth_level: 0, source: SOURCE_CLIENT };
@@ -82,8 +95,14 @@ fn boots_oxide_and_runs_a_plugin() -> Result<(), String> {
 
     let report = host.report().ok_or("no report")?;
     assert!(report.contains(r#""name":"RsfProbe""#), "{report}");
+    assert!(report.contains(r#""AaDependent":"Missing dependencies: BrokenDep""#), "{report}");
+    assert!(report.contains(r#""ZTyped":"Failed to compile: Missing dependencies: BrokenDep""#), "{report}");
+    assert!(!report.contains(r#""name":"BrokenDep""#), "{report}");
     host.player_disconnected(&alice, "Disconnected");
     host.shutdown();
+    let log = std::fs::read_dir(root.join("logs")).map_err(|e| e.to_string())?.flatten();
+    let log: String = log.filter_map(|e| std::fs::read_to_string(e.path()).ok()).collect();
+    assert_eq!(log.matches("Error while compiling BrokenDep").count(), 1, "a failed source compiles once");
     let _ = std::fs::remove_dir_all(root);
     Ok(())
 }
