@@ -1,4 +1,4 @@
-# Events handover (fix-events20)
+# Events handover (fix-events21)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -56,6 +56,15 @@ Docs:
     `lossy_scale` oracle rows exact (PHYSICS.md). None of the 12 capsule distance misses is
     mirrored, so they did not move (3,029/3,041).
   - The physx heli check no longer needs `RSF_PX_WORLDMODELS` (absolute colliders path).
+- fix-events21:
+  - **Dive sites** (HELI.md § Physics): the "missing seabed collider" at f6676 is divesite_d 5136,
+    one of 8 dive sites vanilla's `SpawnTick` places at f1932 (not in the save: `DiveSite` is not
+    saved). Not a bake gap. `populate::collider_pins` places vanilla's (tap `rsf.dumptype <Type>`
+    + `RSF_DET_SPAWNS`) as colliders in the event checks. Main recaptured (out/ev21/heli-main):
+    2072/2072 physx. Diag captures out/ev21/heli-p3, heli-p4 (p4: per-frame f6593–6800, 3095/3095).
+  - Heli parenting: snapshots carry the local pose + `ParentInfo`; a moved host carries the heli; a
+    dying host kills it; `reparent_scale` (Unity's `SetParent` localScale, general 3×3 inverse,
+    fitted on h1) gives the 1-ulp localScale.
 
 ## World checks
 
@@ -64,26 +73,31 @@ Docs:
 | bradley / guns / road | 2065/2065, 429/429, 880/880 |
 | bradley crew | 68/733 (first diff: NPC brain; was 70/726 before the master merge, not the tree) |
 | airdrop, cargo, ch47 | 67/67, 19128/19128 (NPC poses to 1 cm), 6081/6081 |
-| heli main / guns / strafe3 / flee | 1955/2072 physx (1955/2660 without), 166/166, 672/672, 482/482 |
+| heli main / guns / strafe3 / flee | 2072/2072 physx (out/ev21/heli-main), 166/166, 672/672, 482/482 |
 
 ## Install at merge
 
-- Nothing (fix-events20).
+- Nothing to install (fix-events21: out/ev21/heli-main is already under the shared out/).
 
 ## Next
 
-1. **Heli main (117 entries left, all h1 from dump 135)**: the seabed sweep of
-   `GetAppropriatePosition` at f6676 (HELI.md § Known gaps). Ours hits flat terrain at
-   y −49.99; vanilla's point is 0.7 m higher and off in x/z, so a seabed collider ours lacks
-   (dive site? junk? the f2401 break-orbit point (415, −50, −303) is nearby). `rsf-physics probe
-   --cast "43ededda 4315fd48 c39a4c24 0 bf800000 0 40a00000 43430000 00a10010"` shows ours;
-   next: the physics oracle on the m2 save at that cast, or list vanilla's colliders there.
-   Parenting not ported for the wire (parent id in position updates) or for a moving/dying host.
-2. Cargo NPC poses' last ulps (deck hits on hull shapes); layout colliders may be what vanilla hits.
-3. Pruner: b2 insert/remove for entities spawned after the dump; a bigmap tree (regress world).
-4. Remaining capsule distance misses (12 of 3,041, out/events13/caps): not mirrored chains
-   (none of the hit capsules is); lossyScale 1 to 1+4 ulps. Compare: `rsf-physics probe --batch
-   probes.bin` vs answers.bin distances.
+1. **Capsule distance misses = re-rooted monument entities** (out/events13/caps). The 5 ulp-level
+   misses on the same capsule are all `sentry.bandit.static` in fishing_village_a: vanilla
+   re-roots map-nested entities (caps name = the GameObject's own, no prefab path), so its
+   lossyScale is `lossy_scale([(q, old_lossy)], q)` (1+4 ulp x/z) where ours keeps the monument
+   chain's (1+2). Applying that to every static capsule fixes all 5 but breaks 216 other probes
+   (experiment: out/ev21/reroot-exp.patch, not committed), so it must apply only below an
+   entity GameObject: the bake has to mark, per part, the chain level whose GameObject carries a
+   BaseEntity script (walk_prefab's MonoBehaviour branch, `script()`; entity class names from
+   truth prefabs.json type chains), store it in a new trailing section, and `place` collapse the
+   chain there (root = world pos/rot, scale = old lossy). Meshes/boxes under such entities likely
+   move too (mesh-ray exactness). The other capsule-list diffs are vanilla hitting something
+   else (fresh-boot junkpiles, powerline_io): not capsule maths. Compare: out/ev21/capcmp.py
+   (`probe --batch` output, answers.bin, probes.bin).
+2. Main's wreck fireballs: ours keeps 1–2 more than vanilla from f~6700 (counted only).
+3. Cargo NPC poses' last ulps (deck hits on hull shapes); layout colliders may be what vanilla hits.
+4. Pruner: b2 insert/remove for entities spawned after the dump; a bigmap tree (regress world).
+   Dive site pins are dynamic colliders; ties with them are not pruner-ordered.
 5. `scene-diff` ours-only: vine trees, oil-rig groups, harbor parts, `autoFindMonument` names.
 6. `task physics:worldmodels` must be re-run on a new build (it bakes the gib sources too).
 

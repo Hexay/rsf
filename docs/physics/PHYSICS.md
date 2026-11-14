@@ -223,8 +223,9 @@ PxRigidStatic carries the whole pose:
 - radius = r·max(across lossyScale), hh = `max(height·along·0.5 − radius, 5e-6)`.
 
 Fit on 3,041 oracle hits (`sample --capsules-far` probes, out/events13/caps): pose 3,034,
-radius/hh 2,972, distances 3,029 exact (no hit capsule sits on a mirrored chain: the 12 distance
-misses are unit-scale chains, cause open); the heli
+radius/hh 2,972, distances 3,029 exact (no hit capsule sits on a mirrored chain; the same-capsule distance
+misses are `sentry.bandit.static`s that vanilla re-roots out of their monument: lossyScale
+`lossy_scale([(q, old_lossy)], q)`, not ported, research/events-handover.md § Next); the heli
 pole cast is exact (17.661425). `probe --batch` casts as the oracle does, through `new Ray`: the
 managed normalisation runs once more there (`PhysicsScene.SphereCast` normalises `direction /
 magnitude`; `Raycast` normalises and builds a `Ray` again). Without it 173 of these differ.

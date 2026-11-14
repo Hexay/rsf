@@ -59,10 +59,11 @@ fn set_parent(world: &World, h: &mut PatrolHeli, host: Option<Entity>) {
         return;
     };
     let frame = host_frame(world, host);
+    let rotation = transform::local_for_world(&[frame, transform::local(PVec3::ZERO, Quat::IDENTITY)], h.rot);
     let local = Local {
         position: transform::inverse_transform_point(&[frame], h.pos),
-        rotation: transform::local_for_world(&[frame, transform::local(PVec3::ZERO, Quat::IDENTITY)], h.rot),
-        scale: PVec3::ONE,
+        rotation,
+        scale: rsf_physics::math::lossy::reparent_scale([(h.rot, PVec3::ONE)], [(frame.rotation, frame.scale), (rotation, PVec3::ONE)]),
     };
     let par = HeliParent { host, frame, local };
     h.pos = transform::world_position(&par.chain());

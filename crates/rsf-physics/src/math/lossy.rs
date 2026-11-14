@@ -53,3 +53,58 @@ where
     let m = mul(&rotation(world.conjugate()), &rs);
     v3(m[0][0], m[1][1], m[2][2])
 }
+
+fn world_rs<I>(levels: I) -> Option<M3>
+where
+    I: IntoIterator<Item = (Quat, Vec3)>,
+    I::IntoIter: DoubleEndedIterator,
+{
+    levels.into_iter().rev().map(|(q, s)| mul(&rotation(q), &scale(s))).reduce(|child, here| mul(&here, &child))
+}
+
+/// `Matrix3x3f::Invert`: the adjugate times `1 / det`.
+fn invert(a: &M3) -> M3 {
+    let c = |r0: usize, c0: usize, r1: usize, c1: usize| a[r0][c0] * a[r1][c1] - a[r0][c1] * a[r1][c0];
+    let adj = [
+        [c(1, 1, 2, 2), c(0, 2, 2, 1), c(0, 1, 1, 2)],
+        [c(1, 2, 2, 0), c(0, 0, 2, 2), c(0, 2, 1, 0)],
+        [c(1, 0, 2, 1), c(0, 1, 2, 0), c(0, 0, 1, 1)],
+    ];
+    let det = a[0][0] * adj[0][0] + a[0][1] * adj[1][0] + a[0][2] * adj[2][0];
+    let d = 1.0 / det;
+    std::array::from_fn(|i| std::array::from_fn(|j| adj[i][j] * d))
+}
+
+/// port: Transform.SetParent(worldPositionStays) (native `SetWorldRotationAndScale`) — the new
+/// `localScale`: `diag(inverse(RS_new) · RS_old)`, `RS_new` the new chain's with the node's scale 1
+/// (`new_levels`, root first, the node last). Fitted on vanilla h1 under the swing bridge.
+pub fn reparent_scale<A, B>(old_levels: A, new_levels: B) -> Vec3
+where
+    A: IntoIterator<Item = (Quat, Vec3)>,
+    A::IntoIter: DoubleEndedIterator,
+    B: IntoIterator<Item = (Quat, Vec3)>,
+    B::IntoIter: DoubleEndedIterator,
+{
+    let (Some(old), Some(new)) = (world_rs(old_levels), world_rs(new_levels)) else { return Vec3::ONE };
+    let m = mul(&invert(&new), &old);
+    v3(m[0][0], m[1][1], m[2][2])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::math::quat;
+
+    fn q(b: [u32; 4]) -> Quat {
+        quat(f32::from_bits(b[0]), f32::from_bits(b[1]), f32::from_bits(b[2]), f32::from_bits(b[3]))
+    }
+
+    /// Vanilla h1 parented to the harbor swing bridge (out/events20/heli-full2 f5550: `ls`).
+    #[test]
+    fn reparent_scale_matches_vanilla_heli() {
+        let bridge = q([0, 0x3d1c69ff, 0, 0x3f7fd033]);
+        let local = q([0x8000_0000, 0x3f66ac85, 0x8000_0000, 0x3ede0a80]);
+        let s = reparent_scale([(q([0, 0x3f6abec5, 0, 0x3ecc42f6]), Vec3::ONE)], [(bridge, Vec3::ONE), (local, Vec3::ONE)]);
+        assert_eq!([s.x.to_bits(), s.y.to_bits(), s.z.to_bits()], [0x3f80_0001, 0x3f80_0000, 0x3f80_0001]);
+    }
+}
