@@ -58,7 +58,7 @@ namespace Rsf.Tap
             var targets = string.Join(",", ai._targetList.Select(t =>
                 $"{Fmt(t.ply)}:{Fmt(t.lastSeenTime)}:{Fmt(t.visibleFor)}:{Fmt(t.nextLOSCheck)}"));
             return $"{Tokens(ai, "", Ai)} health={Fmt(h.health)} weakspots={weak} targets={(targets.Length == 0 ? "-" : targets)} " +
-                   $"{Tokens(ai.leftGun, "L.", Gun)} {Tokens(ai.rightGun, "R.", Gun)}";
+                   $"{Tokens(ai.leftGun, "L.", Gun)} {Tokens(ai.rightGun, "R.", Gun)}{HeliRotTap.Tokens(ai)}";
         }
     }
 }
