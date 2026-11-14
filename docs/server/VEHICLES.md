@@ -294,8 +294,12 @@ order before the car's `CheckEngineState`; seats live on modules, so `HasDriver`
 wheels' grounded flags — no body: a spawned heli rests on all wheels — and clears them while
 `SleepWheels` has them off; a woken wheel reports `IsGrounded` only after one simulate,
 `Heli::wheels_off_last_step`). An `Engine` component holds the model; input from the mounted
-driver's `serverInput`; the 1/16 s grid in net id order, descending; the model's clock is vanilla's
-`Time.time` (`determinism::start::time`). `UpdateClients` sends the live throttle/brake/steer and
+driver's `serverInput`; each 1/16 s fixed step in net id order, descending; the model's clock is vanilla's
+`Time.time` (`determinism::start::time`, `fixedTime` inside a step). Fixed steps (engines, MLRS,
+cargo, CH47, patrol heli, Bradley) come from `clocks::fixed`: Unity's accumulator, one step per
+grid point a frame's `Time.time` reached. Before fix-vehicles24 each system ran only on a frame
+whose time was exactly k/16: lockstep every 2nd frame (unchanged), a free clock (live play,
+window replays) almost never, so live engines never burnt fuel and cargo never moved. `UpdateClients` sends the live throttle/brake/steer and
 handbrake. A car's health is its chassis item's `condition.max` (`ModularCar.StartHealth`).
 Boats and balloons (`rsf-vehicle` `boat.rs`, no controller): MotorRowboat / RHIB
 `VehicleFixedUpdate` (RHIB gas easing around the base call, BaseBoat's input reset while off,
@@ -534,8 +538,9 @@ entities.json (`truth::mlrs_fields`) and components.json `MLRSNodes` (`hRotator`
 - **Not ported:** `RPC_SetTargetHitPos` and the other client RPCs, the rocket owner's
   kill credit, and the module item's `repairable` test.
 - **World check:** data/scenarios/mlrs.txt (`task mlrs:world`; dumps add
-  `m=User:True:hRot:vRot:gravity:ammo:realigning:next:radiusMod`). 2026-11-13:
-  - 120/903 lines identical. Every diff is in `TrueHitPos` (≤ 16 ulps in x/z; up to 763 in y on
+  `m=User:True:hRot:vRot:gravity:ammo:realigning:next:radiusMod`). 2026-11-14: 799/903 (the
+  120/903 of 2026-11-13 predates later merges).
+  - The rest is in `TrueHitPos` (≤ 16 ulps in x/z; up to 763 in y on
     seabed hits) or `HRotation` (≤ 5 ulps): terrain raycasts and the native transform's floats.
   - Flags, ammo, firing, gravity, the target and the rockets match on every line.
 
@@ -691,7 +696,7 @@ layer above feeds it unchanged when it lands.
   poses instead (`tests/npc_world.rs` `boat_pins`: each frame's `AIDriverUpdateLoop … @x,y,z`
   from npcw1's det-invokes as `rsf.pose rhib.deepsea.prefab~ …`, the nearest hull; yaw = heading
   over ±8 frames; `RSF_NPC_BOAT_PINS=0` runs without): a pin of physics ours cannot seed (ocean
-  simulation, buoyancy, PhysX), not a port. `pos_1m` 226 → 254/387. The rest of the boat crew
+  simulation, buoyancy, PhysX), not a port. `pos_1m` 221 → 254/387 (master e1d66cf4). The rest of the boat crew
   pairs wrong: vanilla ran the three `SetupInternal`s (so `AIDriverUpdateLoop` registration and
   the f192 `SpawnAllScientists`) in hull order 1, 3, 2, ours 1, 2, 3, so scientists 8–15 sit on
   swapped hulls by net id (swapping the pins gives 326/387). Likely the InvokeHandler's
