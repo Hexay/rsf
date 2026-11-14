@@ -1,6 +1,7 @@
 # Oxide plugin host: handover (2026-11-13, fix-plugins16)
 
-Branch `fix-plugins16` (fix-plugins15 056e6b8f + work below), worktree
+Branch `fix-plugins16` (fix-plugins15 056e6b8f + work below + origin/master; gate 4ec4e840:
+166/166 regress, tests, clippy), worktree
 `/srv/agents/work/rf-plugins5`.
 ABI stays **12**. Stand-in changed (`Standin/Impl/Routed.cs`: ResourceDispenser routes): branch
 stand-in `out/plugins16/standin`. RsfHost and the Oxide patches changed: the shared
