@@ -100,6 +100,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::metabolism::offline::run,
                 crate::farming::frame,
                 crate::scenario::frame,
+                crate::populate::collider_pins::frame,
                 crate::events::frame,
             )
                 .chain(),
