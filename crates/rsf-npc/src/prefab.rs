@@ -31,6 +31,9 @@ pub struct NpcPrefab {
     pub movement_tick_start_delay: f32,
     /// `BaseNavigator.Speed` (UpdateSpeed: `Agent.speed = Speed · fraction`).
     pub speed: f32,
+    /// `BaseNavigator.Acceleration` / `TurnSpeed`, written to the agent by `Init`.
+    pub acceleration: f32,
+    pub turn_speed: f32,
 }
 
 /// `RustNavMeshAgent`'s serialized fields as NpcDump writes them.
@@ -170,6 +173,8 @@ pub fn parse(rec: &Value) -> Option<NpcPrefab> {
         attack_range_multiplier: num(b, "AttackRangeMultiplier", 1.0),
         movement_tick_start_delay: num(b, "MovementTickStartDelay", 1.0),
         speed: num(n, "Speed", 5.0),
+        acceleration: num(n, "Acceleration", 5.0),
+        turn_speed: num(n, "TurnSpeed", 10.0),
     })
 }
 

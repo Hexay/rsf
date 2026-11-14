@@ -23,6 +23,17 @@ pub(super) fn set_server_rotation(world: &mut bevy_ecs::world::World, e: bevy_ec
     world.entity_mut(e).insert(s);
 }
 
+/// port: BaseNavigator.Init
+/// Its agent writes on a new `RustNavMeshAgent`: `acceleration = Acceleration` (with
+/// `letUnityMoveAgentIfPossible` the setter writes deceleration too), `angularSpeed = TurnSpeed`.
+#[crate::probe::hit]
+pub(super) fn new_agent(nav: &rsf_nav::NavMesh, prefab: &rsf_npc::prefab::NpcPrefab, home: V3, q: rsf_ai::agent::burst::Quat) -> Option<rsf_ai::agent::Agent> {
+    let mut a = rsf_ai::agent::Agent::new(nav, prefab.agent.clone()?, home, q);
+    a.set_acceleration(prefab.acceleration);
+    a.p.angular_speed = prefab.turn_speed;
+    Some(a)
+}
+
 /// The agent component's `OnEnable` at instantiation: `TrySyncWorldPosWithNavPos` moves the body
 /// onto its sampled navmesh point plus `baseOffset`.
 pub(super) fn sync_spawn_pose(world: &mut bevy_ecs::world::World, e: bevy_ecs::entity::Entity, agent: Option<&rsf_ai::agent::Agent>) {
@@ -47,20 +58,23 @@ impl Live<'_> {
     /// port: BaseNavigator.UpdateMovement
     /// Via `BaseAIBrain.DoMovementTick` (its delta is realtime; only the stuck timer reads it,
     /// unported with `TriggerStuckEvent` off). `UpdateSpeed`: `_desiredSpeed = Speed · fraction`.
-    /// Any alive NPC re-aims each tick (`UpdatePositionAndRotation` → the facing override), a
-    /// stopped one too; only a NavMesh move with its agent on moves the body.
+    /// Any alive, unwounded NPC (`NPCPlayerNavigator.CanUpdateMovement`) sets the agent's speed and
+    /// re-aims each tick (`UpdatePositionAndRotation` → the facing override), a stopped one too;
+    /// only a NavMesh move with its agent on moves the body.
     #[crate::probe::hit]
     pub fn do_movement_tick(&mut self) {
         self.b.last_move_tick = self.rt();
         tracing::trace!(target: "rsf_server::npc", "npc tick f{} {}", self.w.resource::<crate::sim::SimTime>().frame, self.uid);
-        if self.health_of(self.e).2 {
+        if self.health_of(self.e).2 || crate::combat::wounded::is_wounded(self.w, self.e) {
             return;
+        }
+        let speed = self.b.class.prefab.speed * self.b.navigator.current_speed_fraction;
+        if let Some(a) = &mut self.b.agent {
+            a.desired = speed;
         }
         let mut moved = None;
         if self.b.navigator.current == NavType::NavMesh && self.b.agent_on {
-            let speed = self.b.class.prefab.speed * self.b.navigator.current_speed_fraction;
             let Some(a) = &mut self.b.agent else { return };
-            a.desired = speed;
             let (pos, vel, dest) = (add(a.next, [0.0, a.p.base_offset, 0.0]), a.velocity, a.destination());
             if distance(self.me(), dest) <= self.b.navigator.stopping_distance {
                 let mut n = std::mem::take(&mut self.b.navigator);

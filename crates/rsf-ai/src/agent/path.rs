@@ -81,14 +81,20 @@ impl Agent {
             self.set_gait(g);
         }
         if let Some(a) = d.acceleration {
-            // the `acceleration` setter writes both (letUnityMoveAgentIfPossible off)
-            self.acceleration = a;
-            self.deceleration = a;
+            self.set_acceleration(a);
         }
         if let Some(x) = d.deceleration {
             self.deceleration = x;
         }
         true
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.set_acceleration
+    pub fn set_acceleration(&mut self, v: f32) {
+        self.acceleration = v;
+        if self.p.let_unity_move {
+            self.deceleration = v;
+        }
     }
 
     /// Not vanilla: `warp` to `pos`, then the same destination re-pathed with the movement

@@ -44,7 +44,8 @@ pub(super) fn server_use(h: &mut Live, damage_scale: f32) {
     signal_broadcast_with_fallback(h.w, gun, SIGNAL_ATTACK, 0, fx.as_deref(), fields.max_attack_effect_distance);
     let ai = h.w.get::<Networkable>(gun).and_then(|n| h.w.resource::<Prefabs>().get(n.prefab_id)?.fields.npc.ai_attack);
     let human = h.w.get::<Networkable>(h.e).and_then(|n| h.w.resource::<Prefabs>().get(n.prefab_id)?.fields.npc.human);
-    let cone = ammo.projectile_spread + fields.get_aim_cone(false, mag.capacity) + ai.map_or(0.0, |a| a.ai_aim_cone) * human.map_or(2.0, |h| h.aim_cone_scale);
+    let sight = crate::guns::attachments::sight_aim_cone(h.w, gun);
+    let cone = ammo.projectile_spread + fields.get_aim_cone(false, mag.capacity, sight) + ai.map_or(0.0, |a| a.ai_aim_cone) * human.map_or(2.0, |h| h.aim_cone_scale);
     if tracing::enabled!(target: "rsf_server::npc", tracing::Level::DEBUG) {
         tracing::debug!(target: "rsf_server::npc", "npc shot f{} {} eyes {from:?} fwd {fwd:?} cone {cone} at {:?} rot {:?}", h.w.resource::<crate::sim::SimTime>().frame, h.uid, h.me(), h.b.eyes.rotation);
     }

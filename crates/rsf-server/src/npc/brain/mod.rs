@@ -152,10 +152,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
         let Some(tf) = world.get::<Transform>(e).cloned() else { continue };
         let home = [tf.position.x, tf.position.y, tf.position.z];
         let q = crate::math::unity::euler(rsf_physics::v3(tf.rotation.x, tf.rotation.y, tf.rotation.z));
-        let agent = match (&mut ai.nav, class.prefab.agent.clone()) {
-            (Some(nav), Some(p)) => Some(Agent::new(nav.get_mut(), p, home, [q.x, q.y, q.z, q.w])),
-            _ => None,
-        };
+        let agent = ai.nav.as_mut().and_then(|nav| agent::new_agent(nav.get_mut(), &class.prefab, home, [q.x, q.y, q.z, q.w]));
         agent::sync_spawn_pose(world, e, agent.as_ref());
         let now = crate::determinism::start::time(world);
         let delay = overrides::tick_start_delay(world, e, class.prefab.movement_tick_start_delay);
