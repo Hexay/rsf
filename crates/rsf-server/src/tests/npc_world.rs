@@ -83,6 +83,16 @@ fn compare(i: usize, want: &Dump, got: &Dump, t: &mut Tally) {
     }
 }
 
+/// The spawn populations over the booted save (`SpawnHandler`, as `runtime::preload` loads them).
+fn populations(w: &mut bevy_ecs::world::World) {
+    let truth = w.resource::<crate::config::ServerConfig>().truth.clone();
+    let mut defs = crate::truth::spawns::SpawnPopulations::from_json(&std::fs::read_to_string(truth.join("spawns.json")).unwrap()).unwrap();
+    let checks = std::fs::read_to_string(truth.join("spawnchecks.json")).unwrap();
+    defs.checks = std::sync::Arc::new(crate::truth::spawn_checks::SpawnChecks::from_json(&checks).unwrap());
+    let layers = w.resource::<crate::world::layers::TerrainLayers>().clone();
+    crate::populate::init(w, defs, layers, true);
+}
+
 #[test]
 #[ignore = "needs out/truth/26139947, staged npcs.json, the m2 map + navmesh, the install and a vanilla npc-combat run"]
 fn npc_combat_matches_vanilla() {
@@ -117,6 +127,8 @@ fn npc_combat_matches_vanilla() {
         c.ai.navtiles_replay = std::env::var("RSF_NPC_NAVREPLAY").is_ok_and(|v| v == "1");
         // npcw7's boot rebuilds park behind the start save and land at det frame 32
         c.ai.navtiles_gate = Some(32);
+        // tools/tap DetMode builds every rebuild synchronously
+        c.ai.navtiles_sync = true;
         // the tile builder re-reads the map's terrain and placements
         c.map = format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map").into();
         c.ai.npc_designs = Some(format!("{install}/cfg/ai").into());
@@ -131,6 +143,8 @@ fn npc_combat_matches_vanilla() {
         let invokes = crate::determinism::start::start_invokes(w);
         w.insert_resource(invokes);
         crate::spawn_group::tick::install(w);
+        // vanilla's 60 s SpawnTick (f1920 on): dive sites and junk piles request tile rebuilds
+        populations(w);
     };
     let mut h = super::event_world::run_scenario_cfg(&log, dir, cfg, install);
     let ours = h.sim.world_mut().remove_resource::<NpcDumps>().unwrap().0;

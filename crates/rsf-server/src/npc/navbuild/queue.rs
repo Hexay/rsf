@@ -10,8 +10,13 @@ use bevy_ecs::prelude::*;
 use rsf_nav::NavMesh;
 use rsf_nav::build::params::{Bounds, Grid};
 use rsf_nav::build::tile::{Fail, Knobs, MeshData, Shape, Source};
+use rsf_vehicle::shore::Shore;
 
 use super::MapInputs;
+use crate::vehicle::shore_drift::ShoreMap;
+
+/// `RustNav.maxShoreDistance`.
+const MAX_SHORE_DISTANCE: f32 = 100.0;
 use super::check::Check;
 use super::collect;
 use super::statics::{Kind, Mesh};
@@ -35,21 +40,48 @@ pub struct TileBuilder {
     built: Vec<Built>,
     gate: Option<u64>,
     knobs: Knobs,
+    /// `rsf.navtiles.sync`.
+    pub sync: bool,
     pub check: Option<Check>,
 }
 
 impl TileBuilder {
-    pub fn new(inputs: Arc<MapInputs>, grid: Grid, gate: Option<u64>, check: Option<Check>) -> Self {
-        Self { inputs, grid, queue: Vec::new(), built: Vec::new(), gate, knobs: Knobs::default(), check }
+    pub fn new(inputs: Arc<MapInputs>, grid: Grid, gate: Option<u64>, sync: bool, check: Option<Check>) -> Self {
+        Self { inputs, grid, queue: Vec::new(), built: Vec::new(), gate, knobs: Knobs::default(), sync, check }
+    }
+
+    /// Whether a request builds and lands at once: synchronous and past the save gate.
+    pub fn synchronous_at(&self, frame: u64) -> bool {
+        self.sync && !self.gate.is_some_and(|g| frame < g)
     }
 
     /// port: Rust.Ai.Gen2.Nav.BackgroundTileBuilder.EnqueueOnMainThread
-    /// TODO: `IsTileFarFromShore`'s FailTile at enqueue (TerrainTexturing's coarse shore distance).
+    /// Cancels `t`'s pending build; a tile out at sea fails at once, else it queues last.
     #[crate::probe::hit]
-    pub fn enqueue(&mut self, t: [i32; 2]) {
+    pub fn enqueue(&mut self, nav: &mut NavMesh, t: [i32; 2], shore: Option<&Shore>, frame: u64) {
         self.queue.retain(|&q| q != t);
         self.built.retain(|b| b.tile != t);
+        if shore.is_some_and(|s| self.far_from_shore(s, t)) {
+            nav.remove_tile(t[0], t[1]);
+            if let Some(c) = &mut self.check {
+                c.land(t, frame, None);
+            }
+            return;
+        }
         self.queue.push(t);
+    }
+
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.IsTileFarFromShore
+    /// The default navmesh culls (`cullTilesFarFromShore`), `nav.maxShoreDistance` 100.
+    #[crate::probe::hit]
+    fn far_from_shore(&self, shore: &Shore, t: [i32; 2]) -> bool {
+        let b = self.grid.expand(self.grid.tile_bounds(t[0], t[1]));
+        let d = shore.coarse_distance(b.center);
+        if !d.is_finite() {
+            return false;
+        }
+        let r = (f64::from(b.extents[0]).powi(2) + f64::from(b.extents[2]).powi(2)).sqrt() as f32;
+        d - r > MAX_SHORE_DISTANCE && !self.inputs.statics.in_tunnel(&(b.min(), b.max()))
     }
 
     /// Lands the due results: AddTile, or FailTile for a failed build.
@@ -111,9 +143,10 @@ pub fn tick(world: &mut World, nav: &mut NavMesh, frame: u64) {
     let Some(mut b) = world.remove_resource::<TileBuilder>() else { return };
     b.land(nav, frame);
     let requests = world.get_resource_mut::<NavRequests>().map(|mut r| std::mem::take(&mut r.0)).unwrap_or_default();
+    let shore = world.get_resource::<ShoreMap>().map(|s| &s.0);
     for r in requests {
         for t in b.grid.tiles_in(r) {
-            b.enqueue(t);
+            b.enqueue(nav, t, shore, frame);
         }
     }
     if let Some(phys) = world.get_resource::<crate::physics::Physics>().cloned() {

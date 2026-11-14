@@ -35,6 +35,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     // links exist by now, unlinked while a save loads, as vanilla's are.
     crate::building::skin::update_skin(world, e, false);
     crate::building::manager::server_init(world, e);
+    crate::npc::navbuild::flush(world);
 }
 
 /// Every restored entity, in net id order so RNG draws replay, under `isLoadingSave`; then the

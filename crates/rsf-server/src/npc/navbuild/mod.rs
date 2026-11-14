@@ -6,7 +6,9 @@ pub mod check;
 pub mod collect;
 pub mod hooks;
 pub mod matrix;
+pub mod overlap;
 pub mod queue;
+pub mod settle;
 pub mod statics;
 #[cfg(test)]
 mod tests;
@@ -68,6 +70,7 @@ pub fn map_inputs(map: &rsf_map::Map, lib: &rsf_physics::library::ColliderLibrar
 pub fn install_requests(world: &mut World) {
     if world.resource::<crate::config::ServerConfig>().ai.npc_live {
         world.init_resource::<queue::NavRequests>();
+        world.init_resource::<settle::Settles>();
     }
 }
 
@@ -94,6 +97,7 @@ pub fn start(world: &mut World, nav: Option<&NavMesh>, ai: &crate::animal::brain
     if let Some(c) = &check {
         tracing::info!("rsf.navtiles: checking ours against {} recorded tile landings", c.recorded());
     }
+    settle::restored(world);
     if ai.navtiles_gate.is_some() {
         // a det-start navmesh was saved after the load's rebuilds landed
         if let Some(mut r) = world.get_resource_mut::<queue::NavRequests>() {
@@ -102,18 +106,37 @@ pub fn start(world: &mut World, nav: Option<&NavMesh>, ai: &crate::animal::brain
     } else {
         hooks::restored_spawns(world);
     }
-    world.insert_resource(queue::TileBuilder::new(inputs, Grid::new(payload), ai.navtiles_gate, check));
+    world.insert_resource(queue::TileBuilder::new(inputs, Grid::new(payload), ai.navtiles_gate, ai.navtiles_sync, check));
+}
+
+/// `SimTime.frame` runs 2 ahead of vanilla's det frame.
+fn det_frame(world: &World) -> Option<u64> {
+    world.get_resource::<crate::sim::SimTime>().map(|t| t.frame.saturating_sub(2))
+}
+
+fn run(world: &mut World, f: u64) {
+    let Some(mut ai) = world.remove_resource::<crate::npc::brain::NpcAi>() else { return };
+    if let Some(nav) = ai.nav.as_mut() {
+        queue::tick(world, nav.get_mut(), f);
+    }
+    world.insert_resource(ai);
 }
 
 /// The builder's frame (`RustNavigation.Tick`), after the frame's spawns: its requests land in it
-/// (npcw7's stamps). `SimTime.frame` runs 2 ahead of vanilla's det frame.
+/// (npcw7's stamps).
 pub fn end_of_frame(world: &mut World) {
-    if !world.contains_resource::<queue::TileBuilder>() {
-        return;
+    if let (true, Some(f)) = (world.contains_resource::<queue::TileBuilder>(), det_frame(world)) {
+        settle::transform_changed(world);
+        run(world, f);
     }
-    let (Some(f), Some(mut ai)) = (world.get_resource::<crate::sim::SimTime>().map(|t| t.frame), world.remove_resource::<crate::npc::brain::NpcAi>()) else { return };
-    if let Some(nav) = ai.nav.as_mut() {
-        queue::tick(world, nav.get_mut(), f.saturating_sub(2));
+}
+
+/// After an entity's `ServerInit` (where vanilla requests): a synchronous builder builds and lands
+/// the pending requests now, against the world as it stands.
+pub fn flush(world: &mut World) {
+    let Some(f) = det_frame(world) else { return };
+    let ready = world.get_resource::<queue::TileBuilder>().is_some_and(|b| b.synchronous_at(f));
+    if ready && world.get_resource::<queue::NavRequests>().is_some_and(|r| !r.0.is_empty()) {
+        run(world, f);
     }
-    world.insert_resource(ai);
 }

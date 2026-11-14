@@ -17,6 +17,9 @@ pub struct AiConvars {
     /// rebuilds are already in it; tiles built before this frame park until it (the save's
     /// `OnNavmeshSaveGateLifted`, wall-clock in vanilla).
     pub navtiles_gate: Option<u64>,
+    /// `rsf.navtiles.sync 1`: every rebuild builds and lands at its request (the det run's
+    /// tools/tap `DetMode` forces `synchronous`), not at the frame's end.
+    pub navtiles_sync: bool,
     /// `rsf.rustnative <libRustNative.so>`: the player's install's library (never shipped).
     pub rustnative: Option<PathBuf>,
     /// `rsf.ai.live 1`: a replay's `animals` pins are dropped (no puppets, no pinned animal bites).
@@ -40,6 +43,7 @@ impl AiConvars {
                 | "rsf.navtiles"
                 | "rsf.navtiles.replay"
                 | "rsf.navtiles.gate"
+                | "rsf.navtiles.sync"
                 | "rsf.rustnative"
                 | "rsf.ai.live"
                 | "rsf.ai.trace"
@@ -62,6 +66,7 @@ impl AiConvars {
             "rsf.navtiles" => self.navtiles = path,
             "rsf.navtiles.replay" => self.navtiles_replay = matches!(value, "1" | "true"),
             "rsf.navtiles.gate" => self.navtiles_gate = Some(value.parse().map_err(|e| format!("rsf.navtiles.gate: {e}"))?),
+            "rsf.navtiles.sync" => self.navtiles_sync = matches!(value, "1" | "true"),
             "rsf.rustnative" => self.rustnative = path,
             _ => return Err(format!("not an AI convar: {name}")),
         }

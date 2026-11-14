@@ -49,7 +49,7 @@ fn entities(world: &mut World, lib: &ColliderLibrary, aabb: &Aabb, out: &mut Vec
     let mut hi = false;
     for (_, e, prefab) in ids.into_iter().filter(|x| !skipped(prefabs, x.2)) {
         let before = out.len();
-        out.extend(entity_items(world, lib, e, prefab).into_iter().filter(|i| statics::overlaps(&i.aabb, aabb)));
+        out.extend(entity_items(world, lib, e, prefab).into_iter().filter(|i| statics::overlaps(&i.aabb, aabb) && super::overlap::touches(lib, i, aabb)));
         hi |= out.len() > before && building_block(prefabs, prefab);
     }
     hi
@@ -68,7 +68,8 @@ pub fn entity_items(world: &World, lib: &ColliderLibrary, e: Entity, prefab: u32
 /// The sources of tile `aabb` (its expanded bounds); `force_hi` = `RustNavmesh.ForceHiRes`.
 #[crate::probe::hit]
 pub fn collect(world: &mut World, idx: &statics::Index, lib: &ColliderLibrary, aabb: &Aabb, force_hi: bool) -> Collected {
-    let mut items: Vec<Item> = idx.items.iter().filter(|i| statics::overlaps(&i.aabb, aabb)).copied().collect();
+    let touches = |i: &Item| statics::overlaps(&i.aabb, aabb) && super::overlap::touches(lib, i, aabb);
+    let mut items: Vec<Item> = idx.items.iter().filter(|i| touches(i)).copied().collect();
     let mut hi_res = force_hi || idx.in_tunnel(aabb) || items.iter().any(|i| i.kind == Kind::HiRes);
     hi_res |= entities(world, lib, aabb, &mut items);
     items.retain(|i| i.kind != Kind::HiRes);
