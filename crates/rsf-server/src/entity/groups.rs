@@ -206,6 +206,7 @@ pub fn on_subscription_change(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 fn update_high_priority_subscriptions(world: &mut World, e: Entity, group: u32) {
     let near = world.resource::<VisibilityGrid>().visible_from_near(group);
+    let near = super::secondary::add_secondary(world, e, near);
     let Some(sub) = world.get::<Subscriber>(e) else {
         return;
     };

@@ -126,8 +126,16 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   `UpdateRCAccess(IsPowered())`, so a powered deployed camera joins the registry.
   World check (2026-11-13, `rsf.call` on cameras in `electric/cctv_scenario.rs`): c1–c3 and the
   static cameras' `rcEntity` (aim bits, identifier, zoom) equal vanilla's det-end.sav.
-  No viewing (ComputerStation), no `Hurt` → `TryDisableCamera` (no captured prefab has
-  `disableWhenShot`), no CargoShip camera aim.
+  No `Hurt` → `TryDisableCamera` (no captured prefab has `disableWhenShot`), no CargoShip camera
+  aim, no CCTV `ServerTick` (UpdateRotation / IsObstructedByGeometry → `Locked`).
+- ComputerStation (`electric/computer.rs`, RPCs `computer_rpc.rs`, camera side `cctv_view.rs`):
+  bookmarks (save/load, `GatherStaticCameras` at 5 s, Add/Delete + admin RPCs), mount
+  (`CanPlayerSeeMountAnchor`, `ReceiveBookmarks`, `On`), BeginControllingBookmark →
+  InitializeControl (ViewerCount/controller, `Reserved5`), `Reserved2` + per-frame
+  `ControlCheck`, the viewer's secondary group (`entity/secondary.rs`: its near ring joins the
+  player's subscriptions), PTZ manual aim from PlayerServerInput, StopControl on disconnect and
+  dismount. Check (2026-11-14): `data/repro/computer.txt` 0/23 actions differ, every
+  COBALT1-carrying RPC/snapshot paired. Not ported: remote voice listeners, the achievement.
 - Biofuel: `rsf_io::biofuel` (CanAcceptItem, yields, UpdateProcessingProgress, item callbacks)
   + `biofuel_process` (ProcessFood invoke, OutputProcessedFuel, stir charge, DoRemoves); the node
   mirrors the generator's `LootInventory` (`io/biofuel.rs`: written back after each graph call,

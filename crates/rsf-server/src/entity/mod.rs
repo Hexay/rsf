@@ -47,6 +47,7 @@ pub mod server_fall;
 pub mod swap_hotbar;
 pub mod rpc_server;
 pub mod sash;
+pub mod secondary;
 pub mod save;
 mod save_player;
 pub mod saved;

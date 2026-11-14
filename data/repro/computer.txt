@@ -1,0 +1,19 @@
+# botfarm repro script (docs/net/REPRO.md): a static ComputerStation viewing a static CCTV camera
+# (cctv.static: rcIdentifier COBALT1, installed at ServerInit). The station gathers it 5 s after
+# spawning; mount → ReceiveBookmarks + On; BeginControllingBookmark → secondary group, Reserved2,
+# the camera's Reserved5; disconnect; again; dismount (StopControl, On off).
+spawn cctv.static 6
+spawn computerstation.static 2.5
+wait 6500
+rpc computerstation.static BaseMountable.RPC_WantsMount
+wait 800
+rpcs computerstation.static ComputerStation.BeginControllingBookmark COBALT1
+wait 2000
+rpc computerstation.static ComputerStation.Server_DisconnectControl
+wait 800
+rpcs computerstation.static ComputerStation.BeginControllingBookmark COBALT1
+wait 1500
+rpcs computerstation.static ComputerStation.BeginControllingBookmark NOPE
+wait 800
+rpc computerstation.static BaseMountable.RPC_WantsDismount
+wait 1000
