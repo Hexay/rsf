@@ -8,11 +8,11 @@ use super::{Farming, net_id};
 use crate::entity::save::SaveInfo;
 use crate::entity::saved::Restored;
 
-/// A restored growable's saved state: `None` for a fresh spawn, `Some(None)` for a record
-/// without a growable message (vanilla rolls random genes).
-pub fn saved_growable(world: &World, e: Entity) -> Option<Option<Saved>> {
+/// A restored growable's saved state; `None` for a fresh spawn. Vanilla's Save always writes
+/// the growable message, and a fresh spawn's `Restored` is only its network template.
+pub fn saved_growable(world: &World, e: Entity) -> Option<Saved> {
     let r = world.get::<Restored>(e)?;
-    Some(r.0.growable_entity.as_deref().map(|g| Saved {
+    r.0.growable_entity.as_deref().map(|g| Saved {
         state: g.state,
         total_age: g.total_age,
         stage_age: g.stage_age,
@@ -21,7 +21,7 @@ pub fn saved_growable(world: &World, e: Entity) -> Option<Option<Saved>> {
         fertilized: g.fertilized,
         genes: g.genes,
         previous_genes: g.previous_genes,
-    }))
+    })
 }
 
 /// port: PlanterBox.Load — `soilSaturation = resource.stage`.

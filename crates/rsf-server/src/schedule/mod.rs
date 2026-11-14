@@ -80,6 +80,8 @@ pub fn add_schedules(world: &mut World) {
                 life_story::update.run_if(resource_exists::<StartFrame>),
                 // lockstep only: replays' player RefreshColliderSize draws share its stream
                 crate::entity::bot_colliders::run.run_if(resource_exists::<crate::rand::shared::Shared>),
+                // ServerMgr.Update's GrowableEntity.BudgetedUpdate: after ServerCycle, before LateUpdate's invokes
+                crate::farming::frame,
             )
                 .chain(),
             auth::auth_poll,
@@ -98,7 +100,6 @@ pub fn add_schedules(world: &mut World) {
                 invokes::run_invokes,
                 crate::item::removes::heartbeat_slot.run_if(resource_exists::<StartFrame>),
                 crate::metabolism::offline::run,
-                crate::farming::frame,
                 crate::scenario::frame,
                 crate::events::frame,
             )
