@@ -198,8 +198,6 @@ absent = [
     "rpc playerattack missing effect decal_bullet_flesh_exit_01 @ player: player hurt: # type # health #.# [player #]",
     "rpc rpc_changefilters missing update @ industrialconveyor.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: player hurt: #.# type # health #.# [player #]",
-    "rpc rpc_changefilters missing update @ industrialconveyor.deployed: -",
-    "rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: -",
 ]
 causes = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
@@ -258,4 +256,5 @@ accepted = [
     "fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) [fix-mount] — let through: cause back: ConsoleCommand extra destroy lr300.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: rpc broadcastsignalfromclient missing rpc rpc_playnpcattackimpactsound @ slotmachine: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted; cause back: rpc rpc_wantsmount missing destroy player @ slotmachine: RPC_WantsMount: not mounted in the recording [user #]",
     "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 309>307",
     "prefab-inactive hurt triggers (siege tower front/rear, horse front) off: probed repro-gf7 r1, extra player hurts gone; differ better, one draw-shifted cause back each — let through: cause back: rpc rpc_changefilters missing update @ industrialconveyor.deployed: -; cause back: rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: -",
+    "prefab-inactive hurt triggers stay off as in vanilla; differ 71→67, one earlier cause (conveyor filter update) back [fix-gatherfarm7] — let through: cause back: rpc rpc_changefilters missing update @ industrialconveyor.deployed: -; cause back: rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: -",
 ]

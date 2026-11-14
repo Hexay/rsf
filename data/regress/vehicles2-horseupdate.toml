@@ -193,7 +193,6 @@ absent = [
     "rpc server_clearpointsofinterest missing destroy firecrackers.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile extra effect fleshbloodimpact @ piano.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc takephoto extra effect fleshbloodimpact @ instant_camera.entity: player hurt: #.# type # health #.# [player #]",
-    "rpc server_clearpointsofinterest missing destroy firecrackers.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add2 @ -: AntiHack AttackHack: Owner not found (cannon.deployed)",
@@ -269,4 +268,5 @@ accepted = [
     "found-condition roll back (PopulateLoot per-site stream re-aligned to vanilla: more pinned PopulateLoot/SpawnIntoContainer calls, first mismatch later or closer in time) — let through: differ 69>67; state≠ 498>495; cause back: rpc serverrpc_underwearchange missing rpc client_setjustattacked @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "found-condition roll, PopulateLoot stream re-aligned to vanilla [fix-turret2] — let through: differ 69>67; state≠ 498>495; cause back: ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand extra spawn pistol_revolver.entity @ -: player hurt: # type # health # [player #]; cause back: rpc itemcmd missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]; cause back: rpc serverrpc_underwearchange missing rpc client_setjustattacked @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "prefab-inactive hurt triggers (siege tower front/rear, horse front) off: probed repro-gf7 r1, extra player hurts gone; differ better, one draw-shifted cause back each — let through: cause back: rpc server_clearpointsofinterest missing destroy firecrackers.entity @ -: -",
+    "the horse's prefab-inactive front hurt trigger stays off as in vanilla; differ 69→63, extra player hurts 22→13, one earlier cause (firecrackers destroy) back [fix-gatherfarm7] — let through: cause back: rpc server_clearpointsofinterest missing destroy firecrackers.entity @ -: -",
 ]
