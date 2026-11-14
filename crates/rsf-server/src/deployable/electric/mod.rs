@@ -32,6 +32,8 @@ pub fn handler(key: &str) -> Option<Handler> {
         "WheelSwitch.BeginRotate" => kinetic::begin_rotate,
         "BiofuelGenerator.RPC_Stir" => biofuel::rpc_stir,
         "WheelSwitch.CancelRotate" => kinetic::cancel_rotate,
+        "ItemRestrictedWheelSwitch.BeginRotate" => kinetic::gear_begin_rotate,
+        "ItemRestrictedWheelSwitch.CancelRotate" => kinetic::gear_cancel_rotate,
         "ElectricSwitch.RPC_Switch" => rpc_switch,
         "SmartSwitch.ToggleSwitch" => controls::smart_toggle,
         "ElectricalBranch.RPC_SetBranchOffPower" => controls::set_branch_off_power,

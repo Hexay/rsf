@@ -41,8 +41,9 @@ pub fn seconds_since_attacked(world: &World, e: Entity) -> f32 {
 
 /// `health = value` of a non-player, with the network form's mirror (`baseCombat.health`).
 pub fn set_health(world: &mut World, e: Entity, health: f32) {
+    let mut old = None;
     if let Some(mut c) = world.get_mut::<Combat>(e) {
-        c.health = health;
+        old = Some(std::mem::replace(&mut c.health, health));
     }
     if let Some(mut r) = world.get_mut::<Restored>(e)
         && let Some(bc) = r.0.base_combat.as_mut()
@@ -50,6 +51,9 @@ pub fn set_health(world: &mut World, e: Entity, health: f32) {
         bc.health = health;
     }
     crate::farming::mirror_health(world, e, health);
+    if let Some(old) = old.filter(|&o| o != health) {
+        crate::vehicle::balloon_equip::on_health_changed(world, e, old, health);
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

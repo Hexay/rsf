@@ -36,7 +36,8 @@ pub fn test_inside_terrain(cfg: &Config, world: &PhysicsWorld, env: &dyn Env, po
 /// The outcome of one terrain check.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct TerrainVerdict {
-    pub violation: Violation,
+    /// None: OnPlayerViolation cancelled it (the kill still applies, as vanilla's flag is set first).
+    pub violation: Option<Violation>,
     /// `terrain_kill`: `Hurt(1000, Suicide)`.
     pub kill: bool,
 }
@@ -62,8 +63,7 @@ impl AntiHackState {
             // TODO: terrain_check_geometry (IsInsideMesh: back-face ray up) — off by default.
             return None;
         }
-        let violation =
-            self.add_violation(AntiHackType::InsideTerrain, cfg.terrain_penalty, None, now);
+        let violation = self.add_violation(env, AntiHackType::InsideTerrain, cfg.terrain_penalty, None, now);
         Some(TerrainVerdict {
             violation,
             kill: cfg.terrain_kill,

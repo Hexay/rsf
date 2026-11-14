@@ -32,7 +32,7 @@ use crate::entity::net_cached::with_query;
 use crate::truth::Prefabs;
 use env::WorldEnv;
 
-pub use boat::{boat_ai_tick, boat_engine_toggle, on_rpc};
+pub use boat::{boat_ai_gas, boat_ai_heartbeat, boat_ai_input, boat_ai_start_engine, boat_ai_stop_engine, boat_engine_toggle, on_rpc};
 pub use tank::{TankUids, fuel_added, fuel_removed};
 use tank::{defer_fuel_removal, tank_changes, vanilla_time_zero};
 

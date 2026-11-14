@@ -51,7 +51,31 @@ pub fn balloon_schedule_off(world: &mut World, e: Entity) {
     with_engine(world, e, |env, v| rsf_vehicle::balloon::schedule_off(env, v));
 }
 
-/// `BoatAI.OnTick`'s heartbeat and engine start on `e`'s boat engine.
-pub fn boat_ai_tick(world: &mut World, e: Entity) {
-    with_engine(world, e, |env, v| rsf_vehicle::boat::ai_tick(env, v));
+/// `MotorRowboat.DriverHeartbeat` on `e`.
+pub fn boat_ai_heartbeat(world: &mut World, e: Entity) {
+    with_engine(world, e, |env, v| rsf_vehicle::boat::driver_heartbeat(env, v));
+}
+
+/// `BoatAI.StartEngine` on `e` while it is off; `false` when it has no boat engine.
+pub fn boat_ai_start_engine(world: &mut World, e: Entity) -> bool {
+    with_engine(world, e, |env, v| rsf_vehicle::boat::ai_start_engine(env, v)).is_some()
+}
+
+/// BoatAI's writes to `e`'s `steering` and `gasPedal`.
+pub fn boat_ai_input(world: &mut World, e: Entity, steering: f32, gas: f32) {
+    if let Some(mut en) = world.get_mut::<Engine>(e) {
+        (en.0.boat.steering, en.0.boat.gas_pedal) = (steering, gas);
+    }
+}
+
+/// `BoatAI.StopEngine` on `e`.
+pub fn boat_ai_stop_engine(world: &mut World, e: Entity) {
+    with_engine(world, e, |env, v| rsf_vehicle::boat::ai_stop_engine(env, v));
+}
+
+/// BoatAI's write to `e`'s `gasPedal` alone.
+pub fn boat_ai_gas(world: &mut World, e: Entity, gas: f32) {
+    if let Some(mut en) = world.get_mut::<Engine>(e) {
+        en.0.boat.gas_pedal = gas;
+    }
 }

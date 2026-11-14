@@ -274,6 +274,8 @@ pub struct ClockPins {
     pub herd_recorded: Option<bool>,
     #[serde(skip)]
     pub familiar_recorded: Option<bool>,
+    #[serde(skip)]
+    pub spoil_recorded: Option<bool>,
 }
 
 impl ClockPins {
@@ -286,6 +288,11 @@ impl ClockPins {
     /// Credits recorded: an older capture's forgetting without them would undo vanilla's credits.
     pub fn familiar_recorded(&mut self) -> bool {
         *self.familiar_recorded.get_or_insert(!self.herd_familiar.is_empty())
+    }
+
+    /// The spoil queue's jobs are recorded: ours runs them, not its own (`spoil_queue`).
+    pub fn spoil_recorded(&mut self) -> bool {
+        *self.spoil_recorded.get_or_insert(self.recorded && !self.spoil.is_empty())
     }
 }
 

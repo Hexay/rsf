@@ -81,6 +81,9 @@ static unsafe class EntityHooks
             case var _ when PlayerHooks.Names.Contains(hook):
                 r = PlayerHooks.Call(hook, target, by, a);
                 break;
+            case var _ when ItemHooks.Names.Contains(hook):
+                r = ItemHooks.Call(hook, target, a);
+                break;
             default:
                 r = Interface.CallHook(hook, target);
                 break;

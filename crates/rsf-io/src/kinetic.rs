@@ -85,7 +85,7 @@ fn push_outputs(io: &mut Io, id: u64, mut amount: f32, own_type: bool) -> f32 {
 /// `IOEntity.IOInput`, virtual.
 pub fn io_input(io: &mut Io, id: u64, ty: i32, amount: f32, slot: i32) -> f32 {
     match &io.n(id).kind {
-        Kind::ProgressDoor(_) => progress_io_input(io, id, amount, slot),
+        Kind::ProgressDoor(_) => progress_io_input(io, id, ty, amount, slot),
         Kind::WheelSwitch(_) => wheel_io_input(io, id, ty, amount, slot),
         k => {
             k.unported();
@@ -97,8 +97,8 @@ pub fn io_input(io: &mut Io, id: u64, ty: i32, amount: f32, slot: i32) -> f32 {
 }
 
 /// port: ProgressDoor.IOInput — stores positive energy (all passed on once full), else NoEnergy.
-pub fn progress_io_input(io: &mut Io, id: u64, amount: f32, slot: i32) -> f32 {
-    traced(io, "ProgressDoor.IOInput", Some(id), || vec![("inputType", int(2)), ("inputAmount", float(amount)), ("slot", int(slot))], |io| {
+pub fn progress_io_input(io: &mut Io, id: u64, ty: i32, amount: f32, slot: i32) -> f32 {
+    traced(io, "ProgressDoor.IOInput", Some(id), || vec![("inputType", int(ty)), ("inputAmount", float(amount)), ("slot", int(slot))], |io| {
         if amount > 0.0 {
             add_energy(io, id, amount);
             let d = door(io, id);

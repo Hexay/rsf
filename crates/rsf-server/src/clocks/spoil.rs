@@ -28,7 +28,7 @@ const ARCTIC: i32 = 8;
 const REFRIGERATED: i32 = 0x40;
 
 /// `TerrainMeta.BiomeMap.GetBiome(pos, Arctic) > 0`: food there does not spoil.
-fn arctic(world: &World, e: Entity) -> bool {
+pub(super) fn arctic(world: &World, e: Entity) -> bool {
     let (Some(s), Some(t)) = (world.get_resource::<Spawner>(), world.get::<Transform>(e)) else {
         return false;
     };
@@ -61,7 +61,7 @@ pub fn refrigerate_food(world: &World, e: Entity, c: &mut ItemContainer) {
 /// port: FoodSpoilingWorkQueue.DeductTimeFromFoodItem (`setDirty` false) — true when the
 /// refrigeration flag changed.
 #[crate::probe::hit]
-fn deduct(item: &mut Item, cold: bool, dt: f32) -> bool {
+pub(super) fn deduct(item: &mut Item, cold: bool, dt: f32) -> bool {
     if item.instance_data.is_none() {
         return false;
     }
@@ -109,7 +109,7 @@ pub struct Index([Vec<Option<Slot>>; 7]);
 type Slot = (Entity, Option<Tick>, Vec<u64>);
 
 #[derive(Clone, Copy)]
-enum Holder {
+pub(super) enum Holder {
     Loot,
     Customer,
     Mailbox,
@@ -124,7 +124,10 @@ type Holders = FxHashMap<u64, (Entity, Holder)>;
 
 type Each<'a> = &'a mut dyn FnMut(&ItemContainer);
 
-fn scan<C: Component>(world: &mut World, ix: &mut Index, want: &FxHashSet<u64>, at: &mut Holders, h: Holder, cs: fn(&C, Each)) {
+/// Per holder entity: its food uids (cached; a world item's own item not among them).
+pub(super) type Visit<'a> = &'a mut dyn FnMut(Entity, Holder, &[u64]);
+
+fn scan<C: Component>(world: &mut World, ix: &mut Index, h: Holder, cs: fn(&C, Each), each: Visit) {
     let now = world.read_change_tick();
     with_query::<(Entity, Ref<C>), (), _>(world, |q, w| {
         let defs = w.get_resource::<ItemDefinitions>();
@@ -142,26 +145,35 @@ fn scan<C: Component>(world: &mut World, ix: &mut Index, want: &FxHashSet<u64>, 
                 cs(&c, &mut |c| food_uids(defs, c, &mut uids));
                 *slot = Some((e, tick, uids));
             }
-            let uids = slot.as_ref().map_or(&[][..], |s| &s.2[..]);
-            at.extend(uids.iter().filter(|u| want.contains(u)).map(|&u| (u, (e, h))));
+            each(e, h, slot.as_ref().map_or(&[][..], |s| &s.2[..]));
         }
     });
+}
+
+/// Every holder of every kind, with the food uids in its containers.
+pub(super) fn each_holder(world: &mut World, ix: &mut Index, each: Visit) {
+    scan::<LootInventory>(world, ix, Holder::Loot, |c, f| f(&c.0), each);
+    scan::<CustomerInventory>(world, ix, Holder::Customer, |c, f| f(&c.0), each);
+    scan::<MailboxInput>(world, ix, Holder::Mailbox, |c, f| f(&c.0), each);
+    scan::<HorseInventories>(world, ix, Holder::Horse, |c, f| [&c.0, &c.1].into_iter().for_each(f), each);
+    scan::<PlayerInventory>(world, ix, Holder::Player, |c, f| c.containers.0.iter().for_each(f), each);
+    scan::<PlayerCorpse>(world, ix, Holder::Corpse, |c, f| c.containers.iter().for_each(f), each);
+    scan::<WorldItem>(world, ix, Holder::World, |c, f| c.0.contents.as_deref().into_iter().for_each(f), each);
+}
+
+/// The world items whose own item is food, with its uid.
+pub(super) fn food_world_items(world: &mut World) -> Vec<(Entity, u64)> {
+    with_query::<(Entity, &WorldItem), (), _>(world, |q, w| {
+        let defs = w.get_resource::<ItemDefinitions>();
+        q.iter(w).filter(|(_, wi)| food(defs, &wi.0)).map(|(e, wi)| (e, wi.0.uid)).collect()
+    })
 }
 
 /// Where each food item of `want` is; a uid held twice keeps the last holder scanned.
 fn holders(world: &mut World, ix: &mut Index, want: &FxHashSet<u64>) -> Holders {
     let mut at = Holders::default();
-    scan::<LootInventory>(world, ix, want, &mut at, Holder::Loot, |c, f| f(&c.0));
-    scan::<CustomerInventory>(world, ix, want, &mut at, Holder::Customer, |c, f| f(&c.0));
-    scan::<MailboxInput>(world, ix, want, &mut at, Holder::Mailbox, |c, f| f(&c.0));
-    scan::<HorseInventories>(world, ix, want, &mut at, Holder::Horse, |c, f| [&c.0, &c.1].into_iter().for_each(f));
-    scan::<PlayerInventory>(world, ix, want, &mut at, Holder::Player, |c, f| c.containers.0.iter().for_each(f));
-    scan::<PlayerCorpse>(world, ix, want, &mut at, Holder::Corpse, |c, f| c.containers.iter().for_each(f));
-    scan::<WorldItem>(world, ix, want, &mut at, Holder::World, |c, f| c.0.contents.as_deref().into_iter().for_each(f));
-    with_query::<(Entity, &WorldItem), (), _>(world, |q, w| {
-        let defs = w.get_resource::<ItemDefinitions>();
-        at.extend(q.iter(w).filter(|(_, wi)| want.contains(&wi.0.uid) && food(defs, &wi.0)).map(|(e, wi)| (wi.0.uid, (e, Holder::World))));
-    });
+    each_holder(world, ix, &mut |e, h, uids| at.extend(uids.iter().filter(|u| want.contains(u)).map(|&u| (u, (e, h)))));
+    at.extend(food_world_items(world).into_iter().filter(|(_, u)| want.contains(u)).map(|(e, u)| (u, (e, Holder::World))));
     at
 }
 

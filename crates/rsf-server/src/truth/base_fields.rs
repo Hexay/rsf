@@ -124,6 +124,8 @@ pub struct BaseFields {
     /// `Mannequin.AvailablePoses.Length`.
     pub mannequin_poses: Option<i32>,
     pub quarry: Option<super::quarry::QuarryFields>,
+    /// `Recycler.recyclerType` (Green 0, Yellow 1, Red 2).
+    pub recycler_type: Option<i32>,
 }
 
 fn f(v: &Value, key: &str, default: f32) -> f32 {
@@ -270,6 +272,7 @@ impl BaseFields {
             }),
             mannequin_poses: is("Mannequin").then(|| v.get("AvailablePoses").and_then(Value::as_array).map_or(0, |a| a.len() as i32)),
             quarry: super::quarry::parse(v, chain),
+            recycler_type: is("Recycler").then(|| ["Green", "Yellow", "Red"].iter().position(|t| s(v, "recyclerType").as_deref() == Some(t)).unwrap_or(0) as i32),
         }
     }
 }

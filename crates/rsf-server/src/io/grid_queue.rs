@@ -129,6 +129,29 @@ fn recycler_var(world: &World, e: Entity, k: usize) -> i32 {
     sync_vars::bytes(world, e).and_then(|b| b.get(k * 4..k * 4 + 4)).map_or(0, |s| i32::from_le_bytes([s[0], s[1], s[2], s[3]]))
 }
 
+/// port: Recycler.ServerInit's powergrid part, a spawn outside a save load: `base.ServerInit`'s
+/// `Server_AddPowergridEntity` tells it the stage, then `RecyclerTypeSyncVar` = its prefab's type
+/// and the refresh. A spawned rentable shop is only told the stage.
+#[crate::probe::hit]
+pub fn server_init(world: &mut World, e: Entity) {
+    if world.contains_resource::<crate::stability::LoadingSave>() || matches!(target(world, e), None | Some(Target::Node(_))) {
+        return;
+    }
+    let ty = ctx::prefab(world, e).and_then(|p| p.fields.base.recycler_type);
+    if ty.is_some()
+        && let Some(base) = world.get_mut::<crate::entity::saved::Restored>(e).and_then(|r| r.into_inner().0.base_entity.as_deref_mut())
+    {
+        base.sync_vars.get_or_insert_with(|| vec![0; 8]);
+    }
+    on_spawned(world, e);
+    let Some(ty) = ty else { return };
+    if let Some(b) = sync_vars::bytes_mut(world, e).filter(|b| b.len() >= 8 && b[4..8] != ty.to_le_bytes()) {
+        b[4..8].copy_from_slice(&ty.to_le_bytes());
+        sync_vars::queue(world, e, 1, recycler_layout);
+    }
+    recycler_refresh(world, e);
+}
+
 /// port: Recycler.Server_OnPowergridStageChanged — `CurrentReceivedPowergridStage` (auto-saved
 /// sync var 0), then the refresh.
 #[crate::probe::hit]

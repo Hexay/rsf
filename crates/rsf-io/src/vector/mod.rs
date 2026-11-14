@@ -68,8 +68,9 @@ impl Port for IoPort {
         }))
     }
 
-    fn ignored(&self, _ty: &str, field: &str) -> bool {
-        IGNORED.contains(&field)
+    fn ignored(&self, ty: &str, field: &str) -> bool {
+        // the gearbox's inventory is the host's (used-up gears linger at amount 0 until DoRemoves)
+        IGNORED.contains(&field) || (ty == "ItemRestrictedWheelSwitch" && field.starts_with("inventory."))
     }
 
     fn unordered_calls(&self, f: &str) -> bool {

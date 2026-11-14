@@ -7,7 +7,8 @@ namespace Rsf.Truth
     /// <summary>
     /// stringpool.json (StringPool both ways — the prefab ids on the wire), prefabs.json
     /// (GameManifest prefabProperties / guidPaths / entities) and entities.json (each entity
-    /// prefab's root BaseEntity type and its fields declared below BaseEntity).
+    /// prefab's root BaseEntity type and its fields declared below BaseEntity; a gun's
+    /// RecoilProperties inline, for <c>BaseProjectile.GetAimCone</c>'s aimcone curve).
     /// </summary>
     internal static class PrefabDump
     {
@@ -46,7 +47,7 @@ namespace Rsf.Truth
 
         public static void Entities(Out o)
         {
-            var ser = new Ser(maxDepth: 3, maxList: 64);
+            var ser = new Ser(maxDepth: 3, maxList: 64, typeof(RecoilProperties));
             var list = new List<object>();
             foreach (var e in Game.Entities())
             {

@@ -136,6 +136,7 @@ namespace Rsf.Tap
             else if (e is ShopFront sf && arg.GetString(3) == "customer") ok = item.MoveToContainer(sf.customerInventory);
             else if (e is Mailbox mb && arg.GetString(3) == "input") ok = item.MoveToContainer(mb.InputContainer);            else if (e is IItemContainerEntity ic && ic.inventory != null) ok = item.MoveToContainer(ic.inventory, arg.GetInt(3, -1));
             else if (e is PowergridFuseBox fb) ok = item.MoveToContainer((ItemContainer)AccessTools.Field(typeof(PowergridFuseBox), "inventory").GetValue(fb), arg.GetInt(3, -1));
+            else if (e is ItemBasedFlowRestrictor fr) ok = item.MoveToContainer((ItemContainer)AccessTools.Field(typeof(ItemBasedFlowRestrictor), "inventory").GetValue(fr), arg.GetInt(3, -1));
             else ok = false;
             if (!ok) item.Remove();
             arg.ReplyWith($"rsf.give {arg.GetString(1)} -> {ok}");

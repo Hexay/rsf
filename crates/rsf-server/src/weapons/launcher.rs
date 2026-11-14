@@ -85,7 +85,7 @@ pub fn sv_launch(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> R
         log("ProjectileHack", &format!("Item mod not found ({name})"));
         return Ok(());
     };
-    let cone = weapon_fields(world, w).map_or(0.0, |f| f.aim_cone) + ammo.projectile_spread;
+    let cone = weapon_fields(world, w).map_or(0.0, |f| f.get_aim_cone(false, mag.capacity)) + ammo.projectile_spread;
     let pinned = world
         .get_resource_mut::<crate::gather::pins::SpawnPins>()
         .and_then(|mut p| p.take_launch());

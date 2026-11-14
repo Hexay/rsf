@@ -7,7 +7,7 @@ use crate::env::Env;
 use crate::graph::{Clock, Io};
 use crate::kind::Kind;
 use crate::workq::{Which, run_list};
-use crate::{base, battery, biofuel, catcher, detector, doors, gates, kinetic, lights, liquid, monument, pump, solar, sprinkler, switches, wheel, windmill};
+use crate::{base, battery, biofuel, catcher, detector, doors, gates, gearbox, kinetic, lights, liquid, monument, pump, solar, sprinkler, switches, wheel, windmill};
 
 // gotcha: the closures pin `dyn Env`'s object lifetime; the bare fn items don't coerce
 #[allow(clippy::redundant_closure)]
@@ -113,6 +113,8 @@ pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
         kinetic::POWERED => kinetic::powered(io, id),
         kinetic::STOPPED_ROTATING_CHECK => kinetic::stopped_rotating_check(io, id),
         kinetic::ROTATE_PROGRESS => io.host_invokes.push((id, kinetic::ROTATE_CHECK)),
+        gearbox::DECAY_MAX_POWER_OUTPUT => gearbox::decay_max_power_output(io, id),
+        gearbox::TICK_DESTROY => gearbox::tick_destroy_passthrough_item(io, id),
         liquid::UPDATE_DRAIN_AMOUNT => crate::liquid_drain::update_drain_amount(io, id),
         liquid::DEDUCT_FUEL => crate::liquid_drain::deduct_fuel(io, id),
         liquid::UPDATE_PUSH_TARGETS => crate::liquid_push::update_push_liquid_targets(io, id),
@@ -148,4 +150,5 @@ pub const DECAY: &str = "TickPassthroughItemDecay";
 /// `ItemBasedFlowRestrictor.ServerInit`'s `InvokeRandomized(TickPassthroughItemDecay, 1, 1, 0.015)`.
 pub fn restrictor_server_init(io: &mut Io, id: u64) {
     io.invoke_randomized(id, DECAY, 1.0, 1.0, 0.015);
+    gearbox::server_init(io, id);
 }

@@ -22,8 +22,9 @@ pub enum Kind {
     CardReader,
     PressButton(PressButton),
     DummySwitch { duration: f32 },
-    /// ItemBasedFlowRestrictor: `HasPassthroughItem()` as the host's inventory answers it.
-    FlowRestrictor { has_item: bool },
+    /// ItemBasedFlowRestrictor: `HasPassthroughItem()` as the host's inventory answers it;
+    /// `gear`: the ItemRestrictedWheelSwitch subclass.
+    FlowRestrictor { has_item: bool, gear: Option<Box<crate::gearbox::GearBox>> },
     PowergridAccess { current_powergrid_stage: i32 },
     RfBroadcaster { frequency: i32 },
     RfReceiver { frequency: i32 },
@@ -190,7 +191,8 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "CardReader" => Kind::CardReader,
         "PressButton" => Kind::PressButton(PressButton { press_duration: 5.0, press_power_time: 0.5, press_power_amount: 2, small_burst: false }),
         "DummySwitch" => Kind::DummySwitch { duration: -1.0 },
-        "ItemBasedFlowRestrictor" => Kind::FlowRestrictor { has_item: false },
+        "ItemBasedFlowRestrictor" => Kind::FlowRestrictor { has_item: false, gear: None },
+        "ItemRestrictedWheelSwitch" => Kind::FlowRestrictor { has_item: false, gear: Some(Default::default()) },
         "PowergridIOAccessPoint" => Kind::PowergridAccess { current_powergrid_stage: 0 },
         "RFBroadcaster" => Kind::RfBroadcaster { frequency: 0 },
         "RFReceiver" => Kind::RfReceiver { frequency: 0 },
@@ -218,8 +220,18 @@ pub fn of_type(ty: &str) -> Option<Kind> {
     })
 }
 
-impl Kind {
+impl crate::graph::Node {
     /// `ConsumptionAmount()`.
+    pub fn consumption(&self) -> i32 {
+        match &self.kind {
+            Kind::FlowRestrictor { gear: Some(g), .. } => crate::gearbox::consumption(g, self.flags),
+            k => k.consumption(),
+        }
+    }
+}
+
+impl Kind {
+    /// `ConsumptionAmount()` of a class whose answer is its state alone.
     pub fn consumption(&self) -> i32 {
         match self {
             Kind::Plain { consumption } | Kind::Light { consumption } | Kind::CeilingLight { consumption, .. } => *consumption,

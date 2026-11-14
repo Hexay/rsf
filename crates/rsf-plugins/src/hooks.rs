@@ -94,6 +94,12 @@ hooks! {
     OnGrowableGather,
     OnPlayerRespawn,
     OnStructureRepair,
+    OnPlayerViolation,
+    OnItemUse,
+    OnFuelConsume,
+    CanAcceptItem,
+    OnItemAddedToContainer,
+    OnItemRemovedFromContainer,
 }
 
 const WORDS: usize = 4;

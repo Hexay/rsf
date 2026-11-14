@@ -44,6 +44,17 @@ trigger repeat, a due throw; the movement tick (invoke under lockstep, else ever
 0.1 s), for any alive NPC, sets `_desiredSpeed = Speed · fraction`, stops on arrival and writes
 `ServerPosition` on a NavMesh move, and `ServerRotation` from `SetAimDirection` (the facing
 override, else the move's velocity; `ModifyAIAim` sway, `aim.rs`) — a stopped NPC re-aims too.
+The eyes keep vanilla's quaternion (`aim::Eyes`, `StoredRotation` on the transform): HumanNPC
+Lerps toward `LookRotation(aim, transform.up)`, so roll accumulates (s1 up to 20°). Vanilla's
+census logs the brain's `BaseAIBrain.TickMovement` with id 0; `census::log_lines` gives it the
+owner's id by matching `where` (prefab@position), so its jitter pairs. `TriggerDown` is an
+invoke under lockstep (vanilla's `curList` runs it after the brain's tick in a frame).
+Agents: every Gen1 NPC prefab has `letUnityMoveAgentIfPossible` (no steering; Unity braking
+inside `2 · agentTypeRadius`; rest at `stoppingDistance`); `isStopped` is a flag `SetPath` clears,
+not a pause; the body goes to `nextPosition + baseOffset` once; the agent's `OnEnable` moves the
+spawn onto its navmesh sample (`sync_spawn_pose`). AI sleep (`sleep.rs`): only a dungeon base's
+merged `AIZ` sleeps (SetupAI's WakeAIZ `Init`; tunnel/oil-rig WakeAIZ never init), its brains
+register at `InitializeAI` and skip Think until a non-NPC player is in the wake box.
 `LoadAIDesign` resets every container's events first (each Timer draws: `AIDesign.Load`), then
 enters the default state. `HumanNPC.Hurt` puts the attacker in
 memory (`on_hurt`); `BaseCombatEntity.Hurt` keeps `lastAttacker`, `lastDealtDamage*`,

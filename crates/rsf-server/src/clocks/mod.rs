@@ -2,7 +2,8 @@
 //! turrets' idle sweep, monument blockers' decay grace timer, food spoiling, the
 //! livestock needs, NPC vending machines' sales countdown and horse decay; the relationship update
 //! queue's runs (`relation_runs`) and loot refresh countdowns (`loot_countdown`), dung timer restarts (`dung_restart`) for their owners. A replay runs them on the recording's ticks (`rsf.pins` `clock_ticks`, tools/tap
-//! ClockTap); without them (live play, older captures) they stay as loaded. See
+//! ClockTap); without them (live play, older captures) they stay as loaded, but food spoils on
+//! ours' own queue (`spoil_queue`). See
 //! docs/server/PERSISTENCE.md § Disk form.
 
 pub(crate) mod decay;
@@ -17,6 +18,7 @@ mod queues;
 pub mod save_clock;
 pub mod sentry;
 mod spoil;
+mod spoil_queue;
 pub use spoil::refrigerate_food;
 mod turret;
 pub use turret::send_aim_dir;
@@ -136,6 +138,9 @@ pub fn frame(world: &mut World) {
     let herd_pinned = world.get_resource_mut::<SpawnPins>().is_some_and(|mut p| p.clocks.herd_recorded());
     if !herd_pinned {
         crate::livestock::overgrazed::expire_loaded(world, now.loaded);
+    }
+    if !world.get_resource_mut::<SpawnPins>().is_some_and(|mut p| p.clocks.spoil_recorded()) {
+        spoil_queue::run(world);
     }
     let Some(mut c) = world.get_resource_mut::<SpawnPins>().filter(|p| p.clocks.recorded).map(|mut p| std::mem::take(&mut p.clocks))
     else {
