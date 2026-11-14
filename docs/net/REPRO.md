@@ -56,7 +56,8 @@ socket), `spawn <prefab> [ahead] [x z]` (`entity.spawn`, at (x, z) on the terrai
 flattest dry 14 m square), `beside <prefab>` (admin teleport 1 m past the nearest one, out from its parent, eyes at its
 height: a quarry's fuel storage and switch), `clear <radius>` (`entid kill` every root non-player entity in view
 within it: ores, trees, animals in a deployable's SphereCheck), `fill <prefab> <itemid> [amount]` (loot it, move the stack in),
-`rpc <prefab> <Type.Method> [id]` (no-arg RPC on the nearest one) · `wait <ms>` ·
+`rpc <prefab> <Type.Method> [id]` (no-arg RPC on the nearest one), `rpcs <prefab> <Type.Method> <text>`
+(one string argument) · `wait <ms>` ·
 `god` (the bot joins with `global.god` "True" in ClientReady's info: `IsGod` for the owner bot;
 vanilla's `GetBool` is `bool.TryParse`, so "1" reads false).
 Examples in `data/repro/`. `run --keep-bodies` skips the `rsf.clearbodies` before the start save,

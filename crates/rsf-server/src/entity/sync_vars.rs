@@ -20,6 +20,11 @@ pub const SEND_DELAY: f32 = 0.0333;
 /// Each var's byte range in a type's `syncVars` (weaver id order); `None` when they run short.
 pub type Layout = fn(&[u8]) -> Option<Vec<Range<usize>>>;
 
+/// Test record of every `PackedSyncVar` sent: (net id, mask, values).
+#[cfg(test)]
+#[derive(Resource, Debug, Default)]
+pub struct SentLog(pub Vec<(u64, u32, Vec<u8>)>);
+
 /// The vars queued for the next `PackedSyncVar` (`_serverSyncVarQueue`).
 #[derive(Component, Debug)]
 pub struct Queued {
@@ -27,8 +32,22 @@ pub struct Queued {
     layout: Layout,
 }
 
+/// A type's network-only vars (not in `WriteAutoSaveSyncVars`), after the auto-saved ones in a
+/// [`Layout`]'s bytes.
+#[derive(Component, Debug, Clone, Default)]
+pub struct NetOnly(pub Vec<u8>);
+
 pub fn bytes(world: &World, e: Entity) -> Option<&[u8]> {
     world.get::<Restored>(e)?.0.base_entity.as_deref()?.sync_vars.as_deref()
+}
+
+/// The auto-saved bytes then [`NetOnly`]'s; `None` when the entity has neither.
+fn values(world: &World, e: Entity) -> Option<Vec<u8>> {
+    let (saved, net) = (bytes(world, e), world.get::<NetOnly>(e));
+    if saved.is_none() && net.is_none() {
+        return None;
+    }
+    Some([saved.unwrap_or_default(), net.map_or(&[][..], |n| &n.0)].concat())
 }
 
 pub fn bytes_mut(world: &mut World, e: Entity) -> Option<&mut Vec<u8>> {
@@ -51,9 +70,13 @@ pub fn queue(world: &mut World, e: Entity, id: u8, layout: Layout) {
 #[crate::probe::hit]
 pub fn send_queue(world: &mut World, e: Entity) {
     let Some(Queued { mask, layout }) = world.entity_mut(e).take::<Queued>() else { return };
-    let (Some(net), Some(b)) = (world.get::<Networkable>(e).cloned(), bytes(world, e)) else { return };
-    let (Some(r), Some(g)) = (layout(b), net.group) else { return };
-    let values = (0..r.len()).filter(|&i| mask & 1 << i != 0).flat_map(|i| b[r[i].clone()].to_vec()).collect();
+    let (Some(net), Some(b)) = (world.get::<Networkable>(e).cloned(), values(world, e)) else { return };
+    let (Some(r), Some(g)) = (layout(&b), net.group) else { return };
+    let values: Vec<u8> = (0..r.len()).filter(|&i| mask & 1 << i != 0).flat_map(|i| b[r[i].clone()].to_vec()).collect();
+    #[cfg(test)]
+    if let Some(mut log) = world.get_resource_mut::<SentLog>() {
+        log.0.push((net.id.0, mask, values.clone()));
+    }
     let msg = PackedSyncVar { entity: net.id.0, mask, values };
     let subs = world.resource::<Groups>().subscribers(g).to_vec();
     if let Some(data) = crate::net::encode(&msg) {
@@ -65,8 +88,8 @@ pub fn send_queue(world: &mut World, e: Entity) {
 /// port: BaseEntity.SV_SyncVarSend — var `id` alone, now, as `SyncVar`; `HandleCache` as above.
 #[crate::probe::hit]
 pub fn send_now(world: &mut World, e: Entity, id: u8, layout: Layout) {
-    let (Some(net), Some(b)) = (world.get::<Networkable>(e).cloned(), bytes(world, e)) else { return };
-    let (Some(r), Some(g)) = (layout(b), net.group) else { return };
+    let (Some(net), Some(b)) = (world.get::<Networkable>(e).cloned(), values(world, e)) else { return };
+    let (Some(r), Some(g)) = (layout(&b), net.group) else { return };
     let Some(value) = r.get(id as usize).map(|r| b[r.clone()].to_vec()) else { return };
     let msg = rsf_net::SyncVar { entity: net.id.0, var: id, value };
     let subs = world.resource::<Groups>().subscribers(g).to_vec();

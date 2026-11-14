@@ -15,6 +15,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
     }
     match a.key.method {
         "ItemBasedFlowRestrictor.TickPassthroughItemDecay" => crate::io::fuse::tick_decay(world, e),
+        rsf_io::gearbox::DESTROY_ITEM => crate::io::fuse::lockstep_tick_destroy(world, e),
         crate::io::grid::SERVER_TICK => crate::io::grid::server_tick(world),
         crate::io::grid::DETERIORATION_TICK => crate::io::grid_decay::deterioration_tick(world),
         "NPCShopKeeper.DelayedSleepEnd" => npc_end_sleeping(world, a),
