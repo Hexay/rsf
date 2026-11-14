@@ -38,6 +38,10 @@ impl StoredRotation {
     }
 }
 
+/// A parented entity whose `Transform` still holds its world pose (a seed planted in a planter).
+#[derive(Component, Debug, Clone, Copy, PartialEq)]
+pub struct WorldTransform;
+
 /// `transform.localScale` set at spawn (ResourceEntity/BushEntity `InitShared`: the decor scale);
 /// not networked (`networkEntityScale` is off for them).
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
@@ -85,6 +89,9 @@ fn level(world: &World, e: Entity) -> (PVec3, Quat, Option<Entity>) {
             Some(b) => (b.pos + b.rot.rotate(p.local_pos), b.rot.mul_native(p.local_rot), Some(p.parent)),
             None => (own.0, own.1, None),
         };
+    }
+    if world.get::<WorldTransform>(e).is_some() {
+        return (own.0, own.1, None);
     }
     let parent = parent_entity(world, e).filter(|&p| world.get::<Transform>(p).is_some());
     (own.0, own.1, parent)

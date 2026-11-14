@@ -212,8 +212,10 @@ impl Agent {
         self.anchor(self.current_poly(), self.next);
         self.auto_braking = true;
         self.desired = 0.0;
-        self.acceleration = self.p.acceleration;
-        self.deceleration = self.p.deceleration;
+        if !self.p.let_unity_move {
+            self.acceleration = self.p.acceleration;
+            self.deceleration = self.p.deceleration;
+        }
         self.deviation = 0.0;
         self.stopping_override = -1.0;
     }

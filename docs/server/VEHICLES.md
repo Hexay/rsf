@@ -20,8 +20,8 @@ vehicles' seats and storages count as theirs (`children::parent_of`).
 | `UpdateClients` RPCs and their `InvokeRandomized` cadence (`update.rs`): `CLIENT_BatteringRamUpdate` always (0.1 ± 0.01 s); `BikeUpdate`/`SP`/`SC`, `SnowmobileUpdate` (0.15 ± 0.02), `SubmarineUpdate`, `ModularCarUpdate`, the DPV's `CL_UpdateCosmetics` with a driver; `PlayerHelicopter.UpdateNetwork` (0.2 ± 0.05: a network update while driven); `CLIENT_HorseUpdate` (0.333 ± 0.1) while a horse is ridden (`IsLeading` not ported; a spawned horse's payload is the model's, § Horses; a saved one's: stamina as restored, walk gait, no input). A replay runs them when vanilla sent them (`vehicle_tracks` `updates`, `track::UpdatePins`): the jitter is vanilla's global `Random` | `vehicle_tracks`: every root rigid body's poses as vanilla's physics moved it (`track.rs`) — vehicles, hackable crates and any other root entity no other pin or system moves (players, AI, dropped items, thrown/fired things, fireballs, corpses excluded); saved and pinned-world ones by uid, fresh ones by prefab + spawn ≤ 1 m / ±1 s; snapshot steps carry the group. A body moved within 0.25 s is *moving*: its colliders go to AntiHack's cast checks (`ShouldUseCastNoClipChecks`' velocity rule, `entity::cast_noclip`), and its velocity feeds `GetSpeed`. Its `PhysicsEffects` `PhysImpact` signals (a boat bumping the shore, a heli landing) are sent at vanilla's times (`impacts` → `item_physics::effects::PinnedImpacts`): no collision of ours stands for them |
 | `RPC_WantsMount` / `RPC_WantsDismount` (`mount.rs`, `dismount.rs`): IsVisible(3), CanInteract, seat taken, dead/wounded; the DPV's `WaterIsDeepEnough` (`dpv.rs`: ocean depth over the terrain ≥ 0.75 m, 0 where `GetWaterInfo` is invalid — above the surface or > 1 m under the terrain — else `CL_TooShallowToMount`); a snowmobile's driver seat first while it has no driver, behind `CanPlayerSeeMountPoint` (`snowmobile.rs`); the free seat whose mount anchor is nearest the eyes + 1 m (a pinned mount's seat type first); `MountPlayer` / `DismountPlayer` (position, immediate update, `ForcePositionTo` + `ForceResetRotation`, seat `Busy`, vehicle `InUse`/`Reserved11`/`Reserved17`); a destroyed seat (`DoServerDestroy` → `DismountAllPlayers`, `entity::kill`) or a disconnect off a seat without `allowSleeperMounting` (`StartSleeping` → `EnsureDismounted`) puts its rider off the same way; riders follow their seat's root every frame; mounted ticks are dropped by AntiHack | `mounts`: per userid, each `basePlayer.mounted` change vanilla made (time, position, seat prefab, `dies`: the player dead within 0.25 s — a destroyed seat's invalid dismount point, which ours answers with `ForcePositionTo` in place + `Hurt(1000, Suicide)`): the `HasValidDismountPosition` / seat-clip / anchor-distance checks are physics. A request (or a seat's destruction) takes a matching change within −0.2/+1 s; unpinned, the anchor is the prefab's `mountAnchor`; dismount points are ours (§ Dismount points), and a pinned dismount keeps ours where it is vanilla's point |
 | Loot RPCs (`loot.rs`): `RPC_OpenFuel` (bikes, snowmobile driver, cars, ram, submarines, DPV, crane, rowboat driver, balloon; a helicopter's driver or nobody, IsVisible 6), `RPC_OpenStorage` (attack heli rockets, IsVisible 3; flares of the scrap/mini heli, off and unmounted), `RPC_OpenItemStorage` / `RPC_OpenTorpedoStorage` (MaxDistance 3; torpedoes mounted), `SERVER_OpenAmmo` (catapult, not `Reserved11`) → the child storage of the type's `*StoragePrefab` → `StorageContainer.PlayerOpenLoot` (`loot::panel::player_open_loot`; fuel within 3 m of the storage) | `vehicle_collisions`: unattached effects under `assets/content/vehicles/` named `collision`, `debris_effect`, `wheel-impact`, played where vanilla did while a vehicle of ours is within 12 m |
-| `TriggerHurtNotChild` (`hurt.rs`): per box, occupants = players whose server colliders overlap it, taken on vanilla's 16 Hz physics grid (`body_pins::next_fixed_step`) one step late (gotcha: a siege ram spawned onto a player enters vanilla's at once, so its ticks run one step, ~60 ms, ahead of ours: hunt-13 s7); `OnTick` every `1/DamageTickRate` while occupied, occupants in `entityContents` HashSet order (`hurt_contents.rs`: enter order, freed slots reused; same-step enters by net id — PhysX's pair order is not ported): mounted on the source (or any vehicle, `ignoreAllVehicleMounted`) skipped, a player parented on the source (`HasEntityInParents`, `TriggerParent`) skipped, `activationDelay` since the box went active (trains, Bradley), `DamageDelay`, `RequireUpAxis`; damage `DamagePerSecond/rate`, × \|`GetSpeed`\| when the prefab sets a GroundVehicle or RidableHorse `SourceEntity` (a standing horse hurts for 0; the siege weapons set none: full damage, the weapon as initiator, riders hurt too); `OnAttacked` with Flesh at the player's +1 m, then `ImpactEffect`. Front/rear triggers of bikes, snowmobiles, cars and trains only beyond ±1 m/s (their other triggers, a car's `PlayerRepelTrigger` under its chassis, always on; a train's off); the crane's `OnTriggers` only with the engine on; a helicopter's kill triggers (`BaseHelicopter.VehicleFixedUpdate`: `SetActive(velocity.y < 0)`, no engine or rotor condition) while its pinned track descends, by the velocity carried into the step's pose, and during a fresh heli's unrecorded fall (`track::Pending`: any fresh body first seen after ours' spawn, however soon; `entity.spawn` replies mark a body fresh) | `vehicle_pushes`: `SetInheritedVelocity` (`TriggerPlayerForce` push-out triggers) per userid, sent while the player is within 12 m of a vehicle |
-| `RPC_WantsPush` (`push.rs`, MaxDistance 5): not mounted, not pushed within 1 s, engine off, a siege weapon not being pulled → 3 calories and `SendChanges` (the push's forces are the pinned poses). Siege weapons (`siege.rs`): `SERVER_StartPulling` (MaxDistance 3, `CanPullNow`: 3 calories, `Reserved12`) / `SERVER_StopPulling`, `DoPullAction`'s stop (the puller a metre off its pull point, dead or asleep → `CLIENT_StopPulling`); the catapult's `SERVER_ReloadStart` / `SERVER_CancelReload` (MaxDistance + IsVisible 3; `Reserved4`, `ReloadProgress` every 0.1 s by `0.1/reloadTime`, stopped past 5 m 2D, `catapult.reloadProgress` in its save); the ram's `RPC_OpenDoor` / `RPC_CloseDoor` (`Unused23`, `Reserved14`, the door effects) and the driver's `SERVER_WantsAttack` (`CLIENT_Attack`, `Busy` for `timeBetweenFire`, the swing: § Not ported) | `vehicle_deaths` (`death.rs`): each helicopter `EntityDestroy` (Gib) in the frame of an explosion at it — vanilla's collisions dealt the damage. At that time `BaseHelicopter.OnDied`: the explosion to everyone, 12 fireballs (each the recorded `fireballs` pin nearest the centre, else rolled), `Kill(Gib)` |
+| `TriggerHurtNotChild` (`hurt.rs`): per box, occupants = players whose server colliders overlap it, taken on vanilla's 16 Hz physics grid (`body_pins::next_fixed_step`) one step late (gotcha: a siege ram spawned onto a player enters vanilla's at once, so its ticks run one step, ~60 ms, ahead of ours: hunt-13 s7); `OnTick` every `1/DamageTickRate` while occupied, occupants in `entityContents` HashSet order (`hurt_contents.rs`: enter order, freed slots reused; same-step enters by net id — PhysX's pair order is not ported): mounted on the source (or any vehicle, `ignoreAllVehicleMounted`) skipped, a player parented on the source (`HasEntityInParents`, `TriggerParent`) skipped, `activationDelay` since the box went active (trains, Bradley), `DamageDelay`, `RequireUpAxis`; damage `DamagePerSecond/rate`, × \|`GetSpeed`\| when the prefab sets a GroundVehicle or RidableHorse `SourceEntity` (a standing horse hurts for 0; the siege weapons set none: full damage, the weapon as initiator, riders hurt too); `OnAttacked` with Flesh at the player's +1 m, then `ImpactEffect`. A trigger switched off in the prefab (truth `$inactiveSelf`: the siege tower's front/rear, the horse's front) never runs (probed, repro-gf7 r1: the tower's never `OnEnable`). Front/rear triggers of bikes, snowmobiles, cars and trains only beyond ±1 m/s (their other triggers, a car's `PlayerRepelTrigger` under its chassis, always on; a train's off); the crane's `OnTriggers` only with the engine on; a helicopter's kill triggers (`BaseHelicopter.VehicleFixedUpdate`: `SetActive(velocity.y < 0)`, no engine or rotor condition) while its pinned track descends, by the velocity carried into the step's pose, and during a fresh heli's unrecorded fall (`track::Pending`: any fresh body first seen after ours' spawn, however soon; `entity.spawn` replies mark a body fresh) | `vehicle_pushes`: `SetInheritedVelocity` (`TriggerPlayerForce` push-out triggers) per userid, sent while the player is within 12 m of a vehicle |
+| `RPC_WantsPush` (`push.rs`, MaxDistance 5): not mounted, not pushed within 1 s, engine off, a siege weapon not being pulled → 3 calories and `SendChanges` (the push's forces are the pinned poses). Siege weapons (`siege.rs`): `SERVER_StartPulling` (MaxDistance 3, `CanPullNow`: 3 calories, `Reserved12`) / `SERVER_StopPulling`, `DoPullAction`'s stop (the puller a metre off its pull point, dead or asleep → `CLIENT_StopPulling`); the catapult's `SERVER_ReloadStart` / `SERVER_CancelReload` (MaxDistance + IsVisible 3; `Reserved4`, `ReloadProgress` every 0.1 s by `0.1/reloadTime`, stopped past 5 m 2D, `catapult.reloadProgress` in its save); the ram's `RPC_OpenDoor` / `RPC_CloseDoor` (`Unused23`, `Reserved14`, the door effects) and the driver's `SERVER_WantsAttack` (`CLIENT_Attack`, `Busy` for `timeBetweenFire`, the swing, the catapult's fire, siege explosives: § Siege engines) | `vehicle_deaths` (`death.rs`): each helicopter `EntityDestroy` (Gib) in the frame of an explosion at it — vanilla's collisions dealt the damage. At that time `BaseHelicopter.OnDied`: the explosion to everyone, 12 fireballs (each the recorded `fireballs` pin nearest the centre, else rolled), `Kill(Gib)` |
 
 Spawn-time items (uids in vanilla's `TakeUID` order): a spawned `ModularCar`'s module and
 chassis containers, chassis item and one module item before each preset module entity (the
@@ -519,7 +519,8 @@ entities.json (`truth::mlrs_fields`) and components.json `MLRSNodes` (`hRotator`
     Gotcha: vanilla zeroes the true target's y once any safe zone exists.
   - `Fire` (`Reserved6`; `FireNextRocket` every 0.5 s). Each rocket is fired with
     `insideUnitCircle × radius mod` through `torpedo::try_fire_projectile_ent`, its gravity set
-    to the aim's.
+    to the aim's. `FireProjectile`'s launch offset is 0 here (the default 1 m was used before
+    fix-vehicles23).
   - `EndFiring`: the aiming module loses 1 condition and, broken with max ≤ 5, is removed at the
     heartbeat; then `Broken`.
   - `AdminFixUp`.
@@ -636,6 +637,47 @@ Physics boundary (kept pinned): WheelCollider / `CarPhysics` drive forces, rigid
 PhysX vehicle SDK is research/physx-stage14-vehicles.md (~6000 lines, S14a–g) — the engine-free
 layer above feeds it unchanged when it lands.
 
+## Siege engines (`siege.rs`, `catapult/`, `ram_attack.rs`, `siege_explosive.rs`)
+
+- Catapult (`catapult/`): `SERVER_ReloadStart`/`CancelReload` and `ReloadProgress`
+  (`reload.rs`), `SERVER_WantsFire` + `Fire` (`fire.rs`): `CanFire` (progress ≥ 0.4, not
+  `Reserved4`), force = progress; the muzzle is truth `CatapultNodes.muzzle`; a blocked muzzle
+  (`CheckSphere` 1 m, then the trace from 2 m up) fires from the hit − up and every projectile
+  `ForceExplode`s. Boulder ammo: per `ItemModCatapultBoulder` setting `count` projectiles,
+  `Euler(Range(±spread) ×2)`, launch offset 0.25, speed `30·Lerp(0.5,1,f)`, gravity ×
+  `Lerp(2,1,f)·Range(1±g)`, then `UseItem`. Other ammo: `TryFireProjectile(CATAPULT_BOULDER)`.
+  Both set `ServerProjectile.ignoreEntity` (`Explosive::ignore`, filtered in `flight::cast`)
+  and `MarkHostileFor`; then the loaded ammo's fire effect (broadcast) and `CLIENT_Fire`.
+  `UpdateLoadedAmmo` is a per-frame poll of the ammo storage (`Unused23` + immediate update; a
+  used-up item leaves at DoRemoves); `AttemptMount` refuses while loaded; `CanPushNow` refuses
+  within 2 s of a shot. Admin `catapult.reload <0-5>` / `catapult.fire`. A passenger's ragdoll
+  launch is not modelled (logged). Repro `data/repro/catapult.txt`.
+- `DeployableSiegeExplosive` (`siege_explosive.rs`): an unlit charge's `Hurt` deals nothing and
+  lights it (`Reserved1`, `Invoke(ActuallyExplode, Range(min, max fuse))`), as does `Ignite`; a
+  water splash puts it out (`io/splash_targets.rs`); a lit one re-rolls its fuse on load.
+  `ActuallyExplode`: the `ExplosionEffect` explosive at `SiegeExplosiveNodes.ExplosionSpawnPoint`
+  (creator kept, `Explode`), `ExplosionImpact` at `position + EffectOffset`, `Hurt(3, Heat)` on
+  every unlit neighbour within `NeighbourExplodeRadius` that can see its spawn point, `Kill`.
+  Repro `data/repro/siege-explosive.txt`.
+- Battering ram: the engine is `rsf-vehicle` `ram.rs` (`Kind::Ram`: a FORWARD/BACKWARD press
+  starts it, throttle/brake/steer, `MeetsEngineRequirements` = a driver, the fuel burn from
+  `engine.idleFuelPerSec`/`maxFuelPerSec`); `CLIENT_BatteringRamUpdate` carries its inputs. The
+  swing (`ram_attack.rs`): `CanAttack` (On, not Busy or Broken) gates `SERVER_WantsAttack`; 2 s
+  later `ScanEntities` (`Vis.Entities` r 1 at truth `RamNodes.damagePoint`, `CanHeadReach` line
+  of sight from 0.5 m behind it, else any foreign collider there; `CLIENT_AttackResult(hit,
+  breaks)`), 0.5 s later `OnRamImpact` (`DamageEntities`: Explosion 100 + Blunt 50 from the
+  driver, blocks above Stone spared; the head's `TakeDamage` and `UpdateDamageFlags`, `Broken`
+  on both at ≤ 20; the impact effect, `hitEffect`). Ours' colliders have no PhysicMaterial names,
+  so the impact is always `defaultRamImpactEffect`. `InSafeZone`, `SeismicSensor.Notify`, the
+  recoil push and the vehicle impulse are not modelled. World check: `data/scenarios/ram.txt`,
+  `task ram:world` (`rsf.dumpveh`'s `r=headFlags:headHealth`): 367/903 (fix-vehicles23). Flags,
+  fuel, inputs, the engine start, Busy and the head match on every line; the 536 others are the
+  driver column only: ours finds no valid dismount point at f600 and kills pl1 (§ Dismount
+  points), so the check cannot map its net id back to the tag. The swing never hits: vanilla's
+  spawned ram rolls ~7 m (rigid body) and ours stays put, so no target is in reach of both.
+- Replays: catapult boulders live under `assets/content/vehicles/…/ammo/`; tools/replay's
+  `vehicle_deaths` skips them (they were killed as vehicle deaths before their impact).
+
 ## Not ported (and why)
 
 - Deep-sea RHIBs (`rhib.deepsea`): their `rhibaidriver` child is a `BoatAI`, ported in
@@ -652,16 +694,7 @@ layer above feeds it unchanged when it lands.
 
 - No data in batch-2/3 (no `EngineStartFailed`, `CLIENT_Fire` or `CLIENT_Attack` in vanilla's
   captures; every vehicle that died outside the helicopters was an admin `entid kill`): collision damage
-  (`DoCollisionDamage`), deaths of non-helicopter vehicles, the catapult's `SERVER_WantsFire`
-  (projectiles). The ram's swing (`ram_attack.rs`): `CanAttack` (On, not Busy or Broken) gates
-  `SERVER_WantsAttack`; 2 s later `ScanEntities` (`Vis.Entities` r 1 at truth
-  `RamNodes.damagePoint`, `CanHeadReach` line of sight from 0.5 m behind it, else any foreign
-  collider there; `CLIENT_AttackResult(hit, breaks)`), 0.5 s later `OnRamImpact` (`DamageEntities`:
-  Explosion 100 + Blunt 50 from the driver, blocks above Stone spared; the head's `TakeDamage` and
-  `UpdateDamageFlags`, `Broken` on both at ≤ 20; the impact effect, `hitEffect`). Not checked
-  against vanilla (no capture has an attack; the tap's scenario input has no ram RPC yet); ours'
-  colliders have no PhysicMaterial names, so the impact is always `defaultRamImpactEffect`.
-  `InSafeZone`, `SeismicSensor.Notify`, the recoil push and the vehicle impulse are not modelled.
+  (`DoCollisionDamage`), deaths of non-helicopter vehicles. Siege engines: § Siege engines.
   The ram door's fall (0.55 s to `openBounceEffect`, from one recording) and its local
   effect position are constants, not physics; `CloseDoor` never clears `Reserved14`.
 - Vine swings (`vehicle/vine.rs`): only vines without launch points are ported — `spawn`ed

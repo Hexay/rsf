@@ -53,8 +53,8 @@ pub fn wants(world: &World, e: Entity, class: &str, amount: i32) -> bool {
 }
 
 /// port: BaseOven.DoSplash, Candle.DoSplash, DeployableSiegeExplosive.DoSplash,
-/// SprayCanSpray.DoSplash — the water used. Candle's `UpdateInvokes` and the siege fuse's
-/// `CancelInvoke(ActuallyExplode)` have nothing to cancel (burn and fuse not ported).
+/// SprayCanSpray.DoSplash — the water used. Candle's `UpdateInvokes` has nothing to cancel (burn
+/// not ported).
 #[crate::probe::hit]
 pub fn splash(world: &mut World, e: Entity, class: &str, amount: i32) -> i32 {
     match class {
@@ -69,6 +69,7 @@ pub fn splash(world: &mut World, e: Entity, class: &str, amount: i32) -> i32 {
         "Candle" => amount,
         "DeployableSiegeExplosive" => {
             ctx::set(world, e, RESERVED1, false);
+            crate::vehicle::siege_explosive::cancel_fuse(world, e);
             0
         }
         "SprayCanSpray" => {

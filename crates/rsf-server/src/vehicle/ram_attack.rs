@@ -64,8 +64,7 @@ fn damage_point(world: &World, ram: Entity) -> (Vec3, Vec3) {
 }
 
 fn head_of(world: &mut World, ram: Entity) -> Option<Entity> {
-    let id = world.get::<Networkable>(ram)?.id;
-    crate::base::slots::children_of(world, id).into_iter().find(|&c| super::prefab(world, c).is_some_and(|p| p.is("BatteringRamHead")))
+    super::engine::car::children(world, ram, "BatteringRamHead").first().copied()
 }
 
 /// port: BatteringRam.ScanEntities — `Vis.Entities` at the damage point filtered to what the head
@@ -177,6 +176,14 @@ fn update_damage_flags(world: &mut World, head: Entity) {
     let pick = if frac <= 0.1 { RESERVED8 } else if frac <= 0.5 { RESERVED7 } else if frac <= 0.75 { RESERVED6 } else { 0 };
     for f in [RESERVED6, RESERVED7, RESERVED8] {
         flags::set(world, head, f, f == pick);
+    }
+}
+
+/// `rsf.dumpveh`'s ram part (tools/tap ScenarioInput.Ram): `r=headFlags:headHealth` (bits).
+pub fn dump(world: &mut World, ram: Entity) -> String {
+    match head_of(world, ram) {
+        Some(h) => format!("r={}:0x{:08x}", flags::get(world, h), crate::combat::state::health(world, h).to_bits()),
+        None => "r=-".into(),
     }
 }
 

@@ -24,11 +24,11 @@ console = false
 "window.sav" = "135d4e38e91a3d10eac489c881c9b71bbaafcb032428086c2c6fcc7e5a59f253"
 
 [expect]
-max_differ = 35
+max_differ = 32
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 129
+max_state_diffs = 126
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy huntingtrophysmall.deployed @ -: -",
@@ -117,11 +117,12 @@ absent = [
     "ConsoleCommand missing destroy sculpture.rock.deployed @ -: -",
     "rpc server_requesttrees extra destroy sculpture.rock.deployed @ tree_manager: -",
     "rpc engineswitch missing update @ hotairballoon: -",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
+    "rpc server_requestopenpanel extra effect fleshbloodimpact @ rfbroadcaster: player hurt: # type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy fuel_storage @ -: -",
     "ConsoleCommand extra destroy lock.code @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "ConsoleCommand extra rpc updateloot @ -: RPC_WantsMount: BallistaGun.HasGround / IsSeatClipping",
     "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
@@ -148,7 +149,6 @@ causes = [
     "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsPush: refused",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: -",
-    "rpc server_requestopenpanel extra effect fleshbloodimpact @ rfbroadcaster: player hurt: # type # health #.# [player #]",
     "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
     "rpc server_requesttrees missing destroy fuel_storage @ tree_manager: -",
     "rpc sv_requestfile missing update @ magnetcrane.entity: RPC # rejected: MaxDistance(#)",
