@@ -91,6 +91,16 @@ fn npc_combat_matches_vanilla() {
     let npcs = std::env::var("RSF_NPC_TRUTH").unwrap_or_else(|_| format!("{OUT}/truth-stage/npc9/small/npcs.json"));
     let install = std::env::var("RSF_INSTALL").unwrap_or_else(|_| "/srv/agents/work/rust-builds/26139947".into());
     let want = vanilla_dumps(&log);
+    let mut by_type: std::collections::HashMap<String, Vec<u64>> = Default::default();
+    for l in want.iter().flatten() {
+        let mut a = l.split_whitespace();
+        if let (Some(id), Some(ty)) = (a.next().and_then(|i| i.parse().ok()), a.next()) {
+            let ids = by_type.entry(ty.to_owned()).or_default();
+            if !ids.contains(&id) {
+                ids.push(id);
+            }
+        }
+    }
     let dir = std::path::Path::new(&log_path).parent().unwrap();
     let cfg = |c: &mut crate::config::ServerConfig| {
         c.ai.npc_live = true;
@@ -105,6 +115,7 @@ fn npc_combat_matches_vanilla() {
     // SpawnInitial and SpawnHandler's group tick, as determinism::start::install
     let install = |w: &mut bevy_ecs::world::World| {
         w.insert_resource(NpcDumps::default());
+        w.insert_resource(crate::determinism::census_pairs::NpcPairs::new(by_type));
         let invokes = crate::determinism::start::start_invokes(w);
         w.insert_resource(invokes);
         crate::spawn_group::tick::install(w);

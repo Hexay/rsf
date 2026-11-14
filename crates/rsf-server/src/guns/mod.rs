@@ -5,6 +5,7 @@
 //! hurt path (`melee::on_attacked`) applies. See docs/server/COMBAT.md.
 
 pub mod ammo;
+pub mod attachments;
 pub mod attack;
 pub mod attack_check;
 pub mod broadcast;

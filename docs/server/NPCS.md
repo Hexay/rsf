@@ -50,7 +50,8 @@ census logs the brain's `BaseAIBrain.TickMovement` with id 0; `census::log_lines
 owner's id by matching `where` (prefab@position), so its jitter pairs. `TriggerDown` is an
 invoke under lockstep (vanilla's `curList` runs it after the brain's tick in a frame).
 Agents: every Gen1 NPC prefab has `letUnityMoveAgentIfPossible` (no steering; Unity braking
-inside `2 · agentTypeRadius`; rest at `stoppingDistance`); `isStopped` is a flag `SetPath` clears,
+inside `2 · agentTypeRadius`, Humanoid 0.25 fitted; acceleration = the navigator's, `BaseNavigator.Init`;
+the tick moves the body (only with `HasPath`), then aims from it; rest at `stoppingDistance`); `isStopped` is a flag `SetPath` clears,
 not a pause; the body goes to `nextPosition + baseOffset` once; the agent's `OnEnable` moves the
 spawn onto its navmesh sample (`sync_spawn_pose`). AI sleep (`sleep.rs`): only a dungeon base's
 merged `AIZ` sleeps (SetupAI's WakeAIZ `Init`; tunnel/oil-rig WakeAIZ never init), its brains

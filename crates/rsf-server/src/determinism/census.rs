@@ -33,12 +33,17 @@ pub fn jitter_key(method: &str, id: u64) -> String {
 #[derive(bevy_ecs::prelude::Resource, Debug, Default)]
 pub struct VanillaIds(pub HashMap<String, u64>);
 
-/// [`jitter_key`] of `sender`'s invoke under the id vanilla's census knows it by: a tagged
-/// entity's, or a tagged spawn's child's at the same id offset (children spawn in prefab order).
+/// [`jitter_key`] of `sender`'s invoke under the id vanilla's census knows it by: a tagged (or
+/// `NpcPairs`-paired) entity's, or such a spawn's child's at the same id offset (children spawn
+/// in prefab order).
 pub fn census_key(world: &bevy_ecs::world::World, method: &str, sender: bevy_ecs::entity::Entity, id: u64) -> String {
+    let pairs = world.get_resource::<super::census_pairs::NpcPairs>();
     let vanilla = world.get_resource::<VanillaIds>().and_then(|v| {
         let (tags, _) = world.get_resource::<crate::scenario::Scenario>()?.tags();
-        let tagged = |e| tags.iter().find(|(_, x)| **x == e).and_then(|(t, _)| v.0.get(t)).copied();
+        let tagged = |e| {
+            let t = tags.iter().find(|(_, x)| **x == e).and_then(|(t, _)| v.0.get(t)).copied();
+            t.or_else(|| pairs?.vanilla_id(world, e))
+        };
         if let Some(vid) = tagged(sender) {
             return Some(vid);
         }
