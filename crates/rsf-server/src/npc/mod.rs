@@ -8,6 +8,7 @@ pub mod brain;
 pub mod corpse;
 pub mod damage;
 pub mod equip;
+pub mod navbuild;
 pub mod pins;
 pub mod scenario;
 pub mod shots;

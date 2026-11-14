@@ -121,11 +121,11 @@ pub fn init(world: &mut World) {
         Ok(d) => d,
         Err(e) => return tracing::warn!("rsf.npc.live: {e}"),
     };
-    navtiles::init(world, ai.navtiles.as_deref());
-    let nav = match (ai.rustnative, ai.navmesh) {
+    let nav = match (ai.rustnative.clone(), ai.navmesh.clone()) {
         (Some(lib), Some(mesh)) => NavMesh::load(&lib, &mesh, 1).map_err(|e| tracing::warn!("rsf.navmesh: {e}")).ok(),
         _ => None,
     };
+    crate::npc::navbuild::start(world, nav.as_ref(), &ai);
     tracing::info!("npc ai: {} brain prefabs, {} zones, navmesh {}", data.classes.len(), data.zones.len(), nav.is_some());
     let zones = data.zones.iter().enumerate().map(|(i, z)| z.picker(i)).collect();
     world.insert_resource(sleep::ZoneSleep::new(&data.zones));

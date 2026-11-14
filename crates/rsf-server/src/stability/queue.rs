@@ -135,7 +135,7 @@ pub fn notify_neighbours(world: &mut World, b: Bounds) {
 
 /// port: OBB.ToBounds — the axis-aligned box around an entity's world bounds.
 #[crate::probe::hit]
-fn aabb_bounds(world: &World, e: Entity) -> Option<Bounds> {
+pub(crate) fn aabb_bounds(world: &World, e: Entity) -> Option<Bounds> {
     let obb = world_bounds(world, e)?;
     let (r, u, f) = (
         obb.right * obb.extents.x,

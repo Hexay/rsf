@@ -1,6 +1,6 @@
-//! `+rsf.navtiles`: vanilla's runtime default-navmesh tile changes, landed on the NPC navmesh at
-//! their det frame. Ours builds no tiles (`BackgroundTileBuilder` is unported), so a world check
-//! replays vanilla's (docs/server/NPCS.md § Live brains, navmesh).
+//! `+rsf.navtiles <file> +rsf.navtiles.replay 1`: vanilla's runtime default-navmesh tile changes,
+//! landed on the NPC navmesh at their det frame instead of ours' builds (`npc::navbuild`); a
+//! fallback, docs/server/NPCS.md § Live brains, navmesh.
 
 use bevy_ecs::prelude::*;
 use rsf_nav::NavMesh;
