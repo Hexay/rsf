@@ -13,6 +13,8 @@ wire generator.small 1 computerstation.ioent 0
 wait 1000
 rpcs cctv_deployed PoweredRemoteControlEntity.Server_SetID "" CAM1
 wait 800
+# back in front of the station (it faces the spawn spot): its mount anchor check
+teleport -256 440
 rpc computerstation.deployed BaseMountable.RPC_WantsMount
 wait 800
 rpcs computerstation.deployed ComputerStation.AddBookmark CAM1
