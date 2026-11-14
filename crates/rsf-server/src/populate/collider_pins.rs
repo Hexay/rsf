@@ -74,8 +74,7 @@ pub fn frame(world: &mut World) {
     let Some(f) = world.get_resource::<Scenario>().map(|s| s.tags().1) else { return };
     let Some(phys) = world.get_resource::<Physics>().cloned() else { return };
     let Some(mut pins) = world.get_resource_mut::<ColliderPins>() else { return };
-    while pins.0.last().is_some_and(|p| p.frame <= f) {
-        let p = pins.0.pop().unwrap();
+    while let Some(p) = pins.0.pop_if(|p| p.frame <= f) {
         let mut parts = Vec::new();
         phys.library.instantiate_stage(p.prefab, p.pos, p.rot, p.scale, crate::entity::colliders::owner(crate::entity::NetId(p.id)), 0, &mut parts);
         for c in parts {
