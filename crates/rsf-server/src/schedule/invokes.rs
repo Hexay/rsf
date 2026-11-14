@@ -39,6 +39,7 @@ fn run(world: &mut World, late: bool) {
             Invoke::CheckInvalidBoat => crate::vehicle::boat_load::check_invalid_boat(world, e),
             Invoke::BoatActualDeath => crate::vehicle::boat_load::actual_death(world, e),
             Invoke::BalloonScheduleOff => crate::vehicle::engine::boat::balloon_schedule_off(world, e),
+            Invoke::SiegeExplode => crate::vehicle::siege_explosive::actually_explode(world, e),
             Invoke::HeliTurretRefresh => crate::vehicle::engine::turret::refresh_invoke(world, e),
             Invoke::Livestock(t) => crate::livestock::run_timer(world, e, t),
             Invoke::Event(t) => crate::events::run_timer(world, e, t),

@@ -38,6 +38,8 @@ pub struct Explosive {
     pub dud_chance: f32,
     /// `predictedThrower`: gets `Client_BodyVelocity` while it flies.
     pub predicted_thrower: Option<Entity>,
+    /// `ServerProjectile.ignoreEntity`: `IsAValidHit` skips it (a catapult's own boulders).
+    pub ignore: Option<Entity>,
 }
 
 /// The prefab's `TimedExplosive` fields.
@@ -68,6 +70,7 @@ impl Explosive {
             only_damage_parent: false,
             dud_chance: 0.0,
             predicted_thrower: None,
+            ignore: None,
         }
     }
 }

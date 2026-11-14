@@ -82,7 +82,9 @@ fn fields(world: &mut World, e: Entity, tag: &str) -> String {
     // the tap's `GetSpeed` column is a GroundVehicle's: 0 for a horse
     let horse = model.as_ref().is_some_and(|v| v.kind == rsf_vehicle::Kind::Horse);
     let speed = if horse { 0.0 } else { pinned(world, tag).unwrap_or_else(|| crate::vehicle::hurt::speed(world, e)) };
+    let ram = crate::vehicle::prefab(world, e).is_some_and(|p| p.is("BatteringRam"));
     let engines = match model.as_ref().map(|v| (v.kind, v.heli)) {
+        _ if ram => crate::vehicle::ram_attack::dump(world, e),
         Some((rsf_vehicle::Kind::ModularCar, _)) => engines(world, e),
         Some((rsf_vehicle::Kind::Heli, h)) => {
             let gc = cs(h.ground_control);
