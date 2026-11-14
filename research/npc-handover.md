@@ -1,4 +1,4 @@
-# NPC AI port handover (branch fix-npc13, worktree /srv/agents/work/rf-npc3)
+# NPC AI port handover (branch fix-npc14, worktree /srv/agents/work/rf-npc3)
 
 Task: port the Gen1 player-NPC decision layer (HumanNPC / ScarecrowNPC `BaseAIBrain`) exactly and
 run it live. State, oracle, vector counts and harness gotchas: docs/server/AI.md § Gen1 NPC brains;
@@ -243,7 +243,36 @@ TD rows reshuffled).
 - Tool: `scratchpad npc/firstdiv.py`-style compare (vanilla `NPCPlayer.TickMovement` poses vs ours'
   `npc agent` next at `npc tick` frames) finds an NPC's first pose divergence; worth a tools/ script.
 
+## fix-npc14
+
+npcw1 base (fix-npc13 + master): 335/335/211/383/358. Now 339/339/229/383/370.
+- Tunnel navmesh: no separate tunnel navmesh. Vanilla's det run builds `DefaultNavmesh` at boot
+  (cache file deleted per run), then ~500 boot `RebuildTilesInBounds` requests (save entities:
+  DecayEntity kills, vehicles, ore, junkpiles) park behind the start save and land at det frame 32,
+  among them tiles (52–53, 56–57) under TD#5. Their rebuilt polys make the corner at (66.33, 107.75);
+  ours' map cache (`out/nav/…navmesh`, map-sav boot) and vanilla's frame-0 save both lack it.
+  Fix: `+rsf.navtiles` replays a capture's recorded tile/door-flag changes at their det frame on the
+  NPC navmesh; the world check loads `out/vectors/npcw7` (npcw1 rerun with `RSF_TAP_NAV=1`, det hashes
+  equal on all 4801 frames) `start.navmesh` + `navtiles.jsonl` (rsf-nav `navtiles` bin). TD#5's path
+  is vanilla's corner for corner (CalculatePath probe), combat at c123, SetDestinations equal through
+  c363. Live servers still need the `BackgroundTileBuilder` port (collect colliders by
+  `OverlapBounds` mask 1629585665 + terrain, native `CreateNavData`, hi-res in tunnel regions):
+  without it any runtime rebuild (crate kills, vehicles) diverges.
+- Agent radius: truth npcs.json `agentSettings` (GetSettingsByID): Humanoid 0.25, -1372625422 0.5 —
+  the fit and the guess were right; prefab.rs reads it.
+- Next divergences: `firstdiv.py` compares ours' agent `next` with vanilla's body, so after a stop it
+  reports false positives: s1 (c150) and s2 (c154) bodies equal vanilla's (their next SetDestination
+  starts at vanilla's pose). Open: vanilla's s2 agent stops moving after the f152 pose (3D remaining
+  0.325 > stoppingDistance 0.25; navigator ReachedPosition 0.5 only at the next tick), ours' agent
+  walks 2 more frames before its arrival reset; harmless while ours' paths start from the body —
+  check `plan_from(self.next)` vs vanilla's start (vanilla starts at the body pose). td2 (c123),
+  sd (c486), sc dumps 8–10 not looked at.
+
 ## Install at merge
+
+- `out/truth-stage/npc14/small/npcs.json` (npcs.json + `agentSettings`; NpcDump.cs +
+  GameAssemblies.props AIModule) → `out/truth/26139947/npcs.json` (only `agentSettings` differs
+  from npc9's staged one).
 
 - `out/truth-stage/npc12/entities.json` (entities.json with `recoil` inlined; extractor change in
   PrefabDump.cs) → `out/truth/26139947/entities.json`. `out/truth-stage/npc12/full` = shared truth +
@@ -262,7 +291,8 @@ takes a second path. The rebuilt truth extractor (defaultDesign) goes out with t
 
 ## Next, in order
 
-0. § fix-npc13: TD#5's tunnel path (census-139 shot chain), s2's c154 stop, sc's dumps 8–10; TD combat targets; dweller IndependantNavmesh bake (not needed for Idle); crew's next
+0. § fix-npc14: td2's c123 and sd's c486 poses, sc's dumps 8–10, s2's agent stop after f152;
+   `BackgroundTileBuilder` port (runtime tile builds); TD combat targets; crew's next
    divergence (`task bradley:world`, 68/733).
 1. World check: § fix-npc6 open items (scarecrow Chase/Attack first; think-queue order probe).
    Zone grid needs the zone's `CellSize` in NpcDump; `RoamAroundHomePoint` too.

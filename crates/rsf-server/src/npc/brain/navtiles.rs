@@ -19,10 +19,6 @@ impl NavTiles {
         Ok(NavTiles { recs, next: 0 })
     }
 
-    pub fn len(&self) -> usize {
-        self.recs.len()
-    }
-
     /// Lands every change stamped at or before det frame `frame`; the count landed.
     pub fn land(&mut self, nav: &mut NavMesh, frame: u64) -> usize {
         let start = self.next;
@@ -38,7 +34,7 @@ pub fn init(world: &mut World, path: Option<&std::path::Path>) {
     let Some(p) = path else { return };
     match NavTiles::load(p) {
         Ok(t) => {
-            tracing::info!("rsf.navtiles: {} tile changes", t.len());
+            tracing::info!("rsf.navtiles: {} tile changes", t.recs.len());
             world.insert_resource(t);
         }
         Err(e) => tracing::warn!("rsf.navtiles: {e}"),
