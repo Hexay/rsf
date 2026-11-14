@@ -74,38 +74,54 @@ impl Live<'_> {
         }
         let mut moved = None;
         if self.b.navigator.current == NavType::NavMesh && self.b.agent_on {
+            let me = self.me();
             let Some(a) = &mut self.b.agent else { return };
-            let (pos, vel, dest) = (add(a.next, [0.0, a.p.base_offset, 0.0]), a.velocity, a.destination());
-            if distance(self.me(), dest) <= self.b.navigator.stopping_distance {
+            // `HasPath` off (the agent's own ResetPath at its end): moveToPosition is the body's
+            let pos = if a.following { add(a.next, [0.0, a.p.base_offset, 0.0]) } else { me };
+            let (vel, dest) = (a.velocity, a.destination());
+            if distance(me, dest) <= self.b.navigator.stopping_distance {
                 let mut n = std::mem::take(&mut self.b.navigator);
                 n.stop(self);
                 self.b.navigator = n;
             }
             moved = Some((pos, vel));
         }
+        // the facing override aims from the moved body's eyes
+        let moved_body = moved.is_some_and(|m| self.move_body(m.0));
         let aim = self.facing_aim(moved.map(|m| m.1)).and_then(|d| self.set_aim_direction(d));
-        let pos = moved.map_or_else(|| self.me(), |m| m.0);
-        if moved.is_some() || aim.is_some() {
-            self.place(pos, aim);
+        let turned = aim.is_some_and(|q| self.turn(q));
+        if moved_body || turned {
+            self.sync_body();
         }
     }
 
-    /// `ServerPosition` / `ServerRotation` (= `eyes.rotation`, full pitch): transform, colliders,
-    /// grid group, `SendNetworkUpdate_Position`.
+    /// `ServerPosition` / `ServerRotation` (= `eyes.rotation`, full pitch), then `sync_body`.
     fn place(&mut self, p: V3, aim: Option<rsf_physics::Quat>) {
-        let w = &mut *self.w;
-        let e = self.e;
-        let Some(tf) = w.get::<Transform>(e) else { return };
+        let moved = self.move_body(p);
+        if aim.is_some_and(|q| self.turn(q)) || moved {
+            self.sync_body();
+        }
+    }
+
+    /// The transform's position only; whether it changed.
+    fn move_body(&mut self, p: V3) -> bool {
         let pos = Vec3::new(p[0], p[1], p[2]);
-        let was = (tf.position, tf.rotation);
-        if let Some(q) = aim {
-            set_server_rotation(w, e, q);
-        }
-        let Some(mut tf) = w.get_mut::<Transform>(e) else { return };
-        if (pos, tf.rotation) == was {
-            return;
-        }
+        let Some(mut tf) = self.w.get_mut::<Transform>(self.e) else { return false };
+        let changed = tf.position != pos;
         tf.position = pos;
+        changed
+    }
+
+    /// `ServerRotation = eyes.rotation`; whether the transform's rotation changed.
+    fn turn(&mut self, q: rsf_physics::Quat) -> bool {
+        let was = self.w.get::<Transform>(self.e).map(|t| t.rotation);
+        set_server_rotation(self.w, self.e, q);
+        was != self.w.get::<Transform>(self.e).map(|t| t.rotation)
+    }
+
+    /// Colliders, grid group, `SendNetworkUpdate_Position` after the body moved or turned.
+    fn sync_body(&mut self) {
+        let (w, e) = (&mut *self.w, self.e);
         colliders::move_colliders(w, e);
         let group = grid_group(w, e);
         let was = w.get::<crate::entity::Networkable>(e).and_then(|n| n.group);

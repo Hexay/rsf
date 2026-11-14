@@ -51,8 +51,9 @@ fn agent(a: &Value) -> Option<rsf_ai::agent::Params> {
         base_offset: f("_baseOffset")?,
         can_steer: flag(a, "canSteer"),
         let_unity_move: flag(a, "letUnityMoveAgentIfPossible"),
-        // TODO: agent type -1372625422's NavMesh settings radius (Humanoid, id 0, is Unity's 0.5)
-        agent_type_radius: 0.5,
+        // NavMesh.GetSettingsByID(id).agentRadius: Humanoid (0) fitted to npcw1's s2 braking (2·0.25
+        // matches bit-exact). TODO: dump the settings in the extractor; -1372625422 is a guess
+        agent_type_radius: if a.get("_agentTypeID").and_then(Value::as_i64) == Some(0) { 0.25 } else { 0.5 },
         can_swim: flag(a, "canSwim"),
         can_open_doors: flag(a, "canOpenDoors"),
         minimum_gait: gait,

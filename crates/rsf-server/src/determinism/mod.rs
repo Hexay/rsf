@@ -5,6 +5,7 @@
 //! depends on such an order (`replay regress run --canary`; docs/net/REPLAY.md § Order canaries).
 
 pub mod census;
+pub mod census_pairs;
 pub mod input;
 pub mod spawnlog;
 pub mod start;
