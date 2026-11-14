@@ -208,6 +208,7 @@ fn refill(world: &mut World, e: Entity, b: &mut Brain, w: Entity, f: &WeaponFiel
 
 /// `Item.UseItem` on the turret's stack.
 fn use_item(world: &mut World, e: Entity, uid: u64, n: i32) {
+    let n = crate::plugins::item_hooks::item_use_in(world, e, uid, n);
     let Some(mut c) = world.get_mut::<LootInventory>(e) else { return };
     let Some(i) = c.0.find(uid) else { return };
     let used_up = crate::item::take::use_item(&mut c.0.items[i], n);

@@ -80,9 +80,11 @@ pub fn tick_decay(world: &mut World, e: Entity) {
 // PassthroughItemId's sync var send.
 #[crate::probe::hit]
 pub fn destroy_passthrough_item(world: &mut World, e: Entity) {
+    let Some(uid) = world.get::<LootInventory>(e).and_then(|inv| inv.0.slot(0).map(|i| inv.0.items[i].uid)) else { return };
+    let n = crate::plugins::item_hooks::item_use_in(world, e, uid, 1);
     let Some(mut inv) = world.get_mut::<LootInventory>(e) else { return };
-    let Some(i) = inv.0.slot(0) else { return };
-    if crate::item::take::use_item(&mut inv.0.items[i], 1) {
+    let Some(i) = inv.0.find(uid) else { return };
+    if crate::item::take::use_item(&mut inv.0.items[i], n) {
         inv.0.items.remove(i);
     }
     inv.0.dirty = true;

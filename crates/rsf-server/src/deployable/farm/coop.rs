@@ -74,7 +74,14 @@ pub fn submit_egg(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         rpc.reject("not looting this coop");
         return Ok(());
     }
-    if crate::item::take::use_item(&mut inv.0.items[i], 1) {
+    let uid = inv.0.items[i].uid;
+    let n = crate::plugins::item_hooks::item_use_in(world, e, uid, 1);
+    let Some(mut inv) = world.get_mut::<LootInventory>(e) else {
+        return Ok(());
+    };
+    if let Some(i) = inv.0.find(uid)
+        && crate::item::take::use_item(&mut inv.0.items[i], n)
+    {
         inv.0.items.remove(i);
     }
     inv.0.dirty = true;
