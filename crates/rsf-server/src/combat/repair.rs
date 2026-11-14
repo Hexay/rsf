@@ -60,13 +60,13 @@ fn base_do_repair(world: &mut World, player: Entity, e: Entity, r: &Repair, k: K
     }
     let since = seconds_since_attacked(world, e);
     if since <= cooldown {
-        return failed(world, player, e, &r, RECENTLY_DAMAGED, &[format!("{:.0}", cooldown - since)]);
+        return failed(world, player, e, r, RECENTLY_DAMAGED, &[format!("{:.0}", cooldown - since)]);
     }
     let max = crate::privilege::decay::max_health(world, e);
     let missing = max - crate::combat::state::health(world, e);
     let fraction = missing / max;
     if missing <= 0.0 || fraction <= 0.0 {
-        return failed(world, player, e, &r, NOT_DAMAGED, &[]);
+        return failed(world, player, e, r, NOT_DAMAGED, &[]);
     }
     let extra = if balloon { repair_own::balloon_equipment_cost(world, e) } else { Vec::new() };
     let Some(cost) = repair_cost(world, e, r, fraction, cost_fraction, extra) else { return };

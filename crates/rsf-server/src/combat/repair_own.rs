@@ -22,7 +22,7 @@ pub enum Own {
     Skip,
 }
 
-fn prefab<'a>(world: &'a World, e: Entity) -> Option<&'a PrefabInfo> {
+fn prefab(world: &World, e: Entity) -> Option<&PrefabInfo> {
     world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
 }
 

@@ -281,7 +281,7 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
   Clans), and a first-run "configuration file is corrupt" notice counts as degraded.
   `// Requires:` dependencies are copied in transitively (a leading BOM is skipped), from the
   plugin's directory, else from `RSF_PLUGIN_DEPS` (`:`-separated, e.g. `out/modscan/src/oxide-top500`).
-  Last top-200 run (fix-plugins16, ABI 12, `RSF_PLUGIN_DEPS` = top 500): 158 load, ok 151,
+  Last top-200 run (fix-plugins17, ABI 13, `RSF_PLUGIN_DEPS` = top 500): 158 load, ok 151,
   compile 37, failed 5, crash 0; every compile failure is a member vanilla 26139947 lacks (the
   plugin targets another build), see `research/plugins-handover.md` § Top-200 failures.
 - Some plugins also fail against vanilla 26139947, because they were written for older builds:
