@@ -20,14 +20,13 @@ work: git history of this file. Docs: docs/server/DEPLOYABLES.md § IO graph, §
    `entity/secondary.rs` (SwitchSecondaryGroup → subscriptions). Repro `data/repro/computer.txt`
    (bot verb `rpcs` = one string argument): 0/23 actions differ, all COBALT1-carrying RPCs and
    snapshots paired.
-3. **Pager frequency**: `PagerEntity` default 55, Load and Save of `ioEntity.genericInt1`
-   (`electric/rf.rs`).
+3. ComputerStation `PostServerLoad` gathers in 1 s (vanilla's runs while loading): the replay
+   statediff roundtrip test caught an immediate gather.
 
 ## Gate
 
-0408ec58 (goal 1): `out/gate/rf-io6-20261113-233518` build/porttags/tests/clippy ok; regress (all
-166) queued on the shared gate lock for 1.5 h+. Goals 2–3 not gated yet: porttags lint and clippy
-(rsf-server, rsf-client) clean.
+f77daed8 (`out/gate/rf-io6-20261114-022254`): 162/166, all four failures the pager (backed out
+since). Gate the head again before merging.
 
 ## Open (next)
 
@@ -38,6 +37,10 @@ work: git history of this file. Docs: docs/server/DEPLOYABLES.md § IO graph, §
   run from `CCTVWorkQueue` on a 0.05 ms realtime budget, so flips are not frame-exact. Blocked on
   a check: a deployed camera must be powered to be viewed, and repro scripts cannot wire power
   (`rsf.call` is scenario-only). Needs a `wire` script verb or a scenario that mounts a player.
+- `pager.entity` `ioEntity`: a straight port of PagerEntity.Save (always `genericInt1`, default
+  55) made 4 regress entries worse (clocks3-relations, deaths3-prevlives-s3, metab-lifestory-s3,
+  sja2-firespread-s35: vanilla absent, ours `{}`), so it was backed out. Find out first why
+  vanilla's disk record has no ioEntity there.
 - Clan score of the gearbox rotator (`AddClanScore` not ported).
 - Not ported in ComputerStation: `AddRemoteVoiceListeners`, BIG_BROTHER achievement.
 - Item uid order inside vanilla's frame-288 boat burst (rhib drybox items) and a 3-take event
