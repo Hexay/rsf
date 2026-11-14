@@ -50,8 +50,8 @@ fn host_frame(world: &World, host: Entity) -> Local {
     Local { position, rotation, scale: PVec3::ONE }
 }
 
-/// port: BaseEntity.SetParent(parent, worldPositionStays: true) — the heli's world pose re-expressed
-/// under the host (or back as a root).
+/// port: BaseEntity.SetParent — `worldPositionStays`: the heli's world pose re-expressed under
+/// the host (or kept as a root's).
 #[crate::probe::hit]
 fn set_parent(world: &World, h: &mut PatrolHeli, host: Option<Entity>) {
     let Some(host) = host else {
@@ -93,16 +93,32 @@ fn overlaps(world: &mut World, e: Entity, h: &PatrolHeli) -> Vec<(Entity, usize)
     out
 }
 
-/// port: TriggerParent.ShouldParent for a non-player: not under another entity, unless the
-/// trigger overrides it.
+/// port: TriggerParent.ShouldParent — a non-player: not under another entity, unless the trigger
+/// overrides it.
 #[crate::probe::hit]
 fn should_parent(h: &PatrolHeli, host: Entity, t: &ParentTrigger, bypass: bool) -> bool {
     bypass || t.override_other_triggers || h.parent.is_none_or(|p| p.host == host)
 }
 
-/// The physics step's trigger enter/leave for one heli (`OnEntityEnter` → `Parent`,
-/// `OnEntityLeave` → `Unparent`: another trigger it is in, else none).
+/// port: TriggerParent.OnEntityLeave — `Unparent`: another trigger it is in, else none.
 #[crate::probe::hit]
+fn on_entity_leave(world: &World, h: &mut PatrolHeli, host: Entity, inside: &[(Entity, usize)]) {
+    if h.parent.is_some_and(|p| p.host == host) {
+        let other = inside.iter().find(|(o, j)| *o != host && triggers(world, *o).get(*j).is_some_and(|t| should_parent(h, *o, t, true)));
+        set_parent(world, h, other.map(|o| o.0));
+    }
+}
+
+/// port: TriggerParent.OnEntityEnter — `ShouldParent` → `Parent`.
+#[crate::probe::hit]
+fn on_entity_enter(world: &World, h: &mut PatrolHeli, host: Entity, i: usize) {
+    let parent = triggers(world, host).get(i).is_some_and(|t| should_parent(h, host, t, false));
+    if parent && h.parent.is_none_or(|p| p.host != host) {
+        set_parent(world, h, Some(host));
+    }
+}
+
+/// The physics step's trigger leaves, then enters, for one heli.
 pub fn physics_step(world: &mut World, e: Entity, h: &mut PatrolHeli) {
     if let Some(p) = h.parent.as_mut() {
         p.frame = host_frame(world, p.host);
@@ -110,16 +126,10 @@ pub fn physics_step(world: &mut World, e: Entity, h: &mut PatrolHeli) {
     let now = overlaps(world, e, h);
     let seen = std::mem::replace(&mut h.parent_seen, now.clone());
     for &(host, _) in seen.iter().filter(|s| !now.contains(s)) {
-        if h.parent.is_some_and(|p| p.host == host) {
-            let other = now.iter().find(|(o, j)| *o != host && triggers(world, *o).get(*j).is_some_and(|t| should_parent(h, *o, t, true)));
-            set_parent(world, h, other.map(|o| o.0));
-        }
+        on_entity_leave(world, h, host, &now);
     }
     for &(host, i) in now.iter().filter(|s| !seen.contains(s)) {
-        let parent = triggers(world, host).get(i).is_some_and(|t| should_parent(h, host, t, false));
-        if parent && h.parent.is_none_or(|p| p.host != host) {
-            set_parent(world, h, Some(host));
-        }
+        on_entity_enter(world, h, host, i);
     }
 }
 
