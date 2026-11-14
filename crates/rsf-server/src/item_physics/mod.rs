@@ -5,6 +5,7 @@
 //! Deviation and tuning: docs/server/METABOLISM.md § Dropped items.
 
 pub mod effects;
+pub mod gib;
 pub mod integrate;
 pub mod merge;
 pub mod net_position;
@@ -74,14 +75,19 @@ pub struct PhysicsClock(pub f32);
 /// spawn; a world item with recorded poses follows them (`track`). With `+rsf.physx 1` a world
 /// item is a PhysX body instead, and its recorded poses are only a reference (`physx`).
 pub fn launch(world: &mut World, e: Entity, velocity: PVec3) {
+    launch_spinning(world, e, velocity, PVec3::ZERO);
+}
+
+/// [`launch`] with an angular velocity (only a PhysX body spins).
+pub fn launch_spinning(world: &mut World, e: Entity, velocity: PVec3, spin: PVec3) {
     let now = world.get_resource_or_init::<PhysicsClock>().0;
     #[cfg(feature = "physx")]
     let physx = physx::takes(world, e);
     #[cfg(not(feature = "physx"))]
-    let physx = false;
+    let (physx, _) = (false, spin);
     if physx {
         #[cfg(feature = "physx")]
-        physx::launch(world, e, velocity);
+        physx::launch_spinning(world, e, velocity, spin);
     } else {
         world.entity_mut(e).insert(ItemBody {
             velocity,

@@ -1,4 +1,4 @@
-# Events handover (fix-events17)
+# Events handover (fix-events19)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -34,6 +34,18 @@ Docs:
     keeps 75 with fix-plugins14's voice change (76 without the grid).
   - Lead (not fixed): the heli root has a kinematic Rigidbody (mass 1, no interpolation,
     implicit COM/tensor; `rsf-assets-scan --prefab … --fields N` now prints class 54).
+- fix-events19:
+  - **Heli gibs as PhysX bodies** (`item_physics::gib`, `Kind::Gib`, PHYSX.md): the gib source's
+    renderer meshes baked into worldmodels.bin (`rsf-physics bake --gib-sources "/servergibs_"`,
+    in `task physics:worldmodels`; 4 servergibs prefabs, the heli's 10 pieces in heli.json order),
+    convex, Discrete, one `CreateGibs` call's pieces in one ignore group (shim filter word0 >> 5),
+    the `Vector3Ex.Range` spin applied, a `syncPosition` tick so `ValidBounds` kills them below
+    −500. PhysX mode no longer adds sphere bodies' (`ItemBody`: crates, fireballs) colliders as
+    statics: the wreck's crate knocked 5812 and held 5807 up. With `--features physx` all four
+    vanilla gibs (5807/5812/5814/5815) fall through and die; the heli check is 1947/2072 (all
+    125 left are h1's rotation). The physx feature build was broken on fix-events18
+    (`TrackPin.parent`); fixed. `cargo clippy --features physx` still has 4 old lints in
+    physx/bodies.rs, buoyancy.rs, cells.rs.
 
 ## World checks
 
@@ -42,28 +54,19 @@ Docs:
 | bradley / guns / road | 2065/2065, 429/429, 880/880 |
 | bradley crew | 68/733 (first diff: NPC brain; was 70/726 before the master merge, not the tree) |
 | airdrop, cargo, ch47 | 67/67, 19128/19128 (NPC poses to 1 cm), 6081/6081 |
-| heli main / guns / strafe3 / flee | 1947/2660, 166/166, 672/672, 482/482 |
+| heli main / guns / strafe3 / flee | 1947/2072 physx (1947/2660 without), 166/166, 672/672, 482/482 |
 
 ## Install at merge
 
 - `out/truth-stage/events17/pruner.1000.12345.txt` → `out/physics/26139947/pruner.1000.12345.txt`
   (m2 save boot's tree; the server and the event checks find it there).
+- `out/physics-stage/ev19/worldmodels.bin` → `out/physics/26139947/worldmodels.bin` (the old
+  item world models plus the 4 servergibs prefabs; same as `task physics:worldmodels` now bakes).
+  Until then the physx heli check needs `RSF_PX_WORLDMODELS=<that file>`.
 
 ## Next
 
-1. **Heli main gibs (588 of the 713 missing entries)**: vanilla's gibs 5807/5812/5814/5815 land
-   at (1.5, 4.5, 84) (terrain 4.516, no ignore volume, no terrain holes in Rust), sink through
-   the heightfield (PhysX convex `ServerGib` vs heightfield) and die at y < −500 ("Invalid
-   Position") between f3712 and f3808. Ours rests them on the terrain. Needs the gibs as PhysX
-   bodies (docs/server/PHYSX.md path) or a model of that fall-through. fix-events18: the same
-   four pieces (part00/05/07/08) fall in all 4 vanilla captures, so the outcome is deterministic
-   (HELI.md § Physics); 5814/5815 cross the surface in free fall, 5807 rests ~10 frames then
-   sinks: consistent with Discrete PCM convex-vs-heightfield tunnelling of thin pieces.
-   Real-sim plan: bake the gib source's renderer meshes (`_gibSource` @3:5133; not in
-   colliders5.bin, `rsf-physics list --prefix …servergibs` = 0 parts), a `Kind::Gib` in
-   `item_physics/physx/kinds.rs` (convex, mass clamp(|bounds|²·20, 10, 2000), damping 0.1/0.1,
-   Default layer, gib pairs ignored), then run the heli check with `--features physx`.
-2. **Heli main h1 rotation (125 entries)**: per-frame recapture out/events17/heli-pf (scenario
+1. **Heli main h1 rotation (125 entries)**: per-frame recapture out/events17/heli-pf (scenario
    out/events17/heli-pf.txt, `5537-5631/1`): first diff f5550. Vanilla's rot goes from
    (0, 0x3f6abec5, 0, 0x3ecc42f6) to (−0, …c6, −0, …f6) with targetRotation (0, …c8, 0, …e6),
    rotationSpeed 1, dt 1/32 unchanged; then it creeps toward the target. Native
@@ -75,10 +78,23 @@ Docs:
    writer exists (PatrolHelicopterAI.cs:905); the root's kinematic Rigidbody (implicit inertia
    frame) is the candidate: a physics pose writeback composes body2World with body2Actor⁻¹,
    which can sign zeros. Hook Unity's Rigidbody pose fetch natively at f5550.
-3. Cargo NPC poses' last ulps (deck hits on hull shapes); layout colliders may be what vanilla hits.
-4. Pruner: b2 insert/remove for entities spawned after the dump; a bigmap tree (regress world).
-5. Remaining capsule misses (12 of 3,041): our lossyScale on mirrored chains.
-6. `scene-diff` ours-only: vine trees, oil-rig groups, harbor parts, `autoFindMonument` names.
+   fix-events19 (offline, no vanilla run): the writer is not a one-off. From f5550 every frame
+   keeps x/z = −0 and moves y/w by ±1–2 ulps toward the target (f5550–5560: y c6 c7 c6 c7 c7 c8
+   c7 c8 c6 c8, w f6 f6 f4 f4 f2 f1 ee ed ec ec eb). Our Lerp + normalize from either (±0, c5|c6,
+   ±0, f6) is a fixed point for 6+ frames and turns −0 into +0, so from f5550 the value Lerp reads
+   (or what the store keeps) is not Lerp's last output, on every frame, fixed step or not. That
+   fits a per-frame lossy composition (a parent / matrix round trip on get or set) better than
+   a fixed-step body writeback. A hook can watch any frame after f5550 of that capture.
+2. Cargo NPC poses' last ulps (deck hits on hull shapes); layout colliders may be what vanilla hits.
+3. Pruner: b2 insert/remove for entities spawned after the dump; a bigmap tree (regress world).
+4. Remaining capsule misses (12 of 3,041): our lossyScale on mirrored chains. fix-events19: in
+   the `lossy_scale` oracle (58 mirrored rows) the level below a mirrored parent reads back a
+   non-unit localRotation (norm 0.94–1.08) and vanilla's world rotation is unit, so Unity's
+   world rotation renormalises (or decomposes a matrix) under a negative scale. A leaf-only
+   mirror row still differs by ulps from the wide-double `mul` fold. Conjugating the child by
+   the scale signs (`q.x·sy·sz, q.y·sx·sz, q.z·sx·sy`) alone matches 0 of 58 rows.
+5. `scene-diff` ours-only: vine trees, oil-rig groups, harbor parts, `autoFindMonument` names.
+6. `task physics:worldmodels` must be re-run on a new build (it bakes the gib sources too).
 
 ## Gotchas
 
