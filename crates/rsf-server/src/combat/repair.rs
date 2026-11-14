@@ -164,12 +164,13 @@ pub fn repair_cost(world: &World, e: Entity, r: &Repair, missing: f32, cost_frac
     Some(cost_list(&build, fraction, missing, r, defs, bps))
 }
 
-/// port: BaseCombatEntity.BuildCost — `repair.itemTarget`'s blueprint ingredients; `None` without one.
+/// port: BaseCombatEntity.BuildCost — `repair.itemTarget.Blueprint`'s ingredients (an uncraftable
+/// repair item's too); `None` without one.
 #[crate::probe::hit]
 pub fn item_build_cost(world: &World, r: &Repair) -> Option<Vec<Cost>> {
     let item = world.resource::<ItemDefinitions>().by_name(r.item.as_deref()?)?.itemid;
-    let bp = world.resource::<crate::truth::blueprints::Blueprints>().get(item)?;
-    Some(bp.ingredients.iter().map(|&(itemid, amount)| Cost { itemid, amount }).collect())
+    let ingredients = world.resource::<crate::truth::blueprints::Blueprints>().item_ingredients(item)?;
+    Some(ingredients.iter().map(|&(itemid, amount)| Cost { itemid, amount }).collect())
 }
 
 /// RepairCost from the BuildCost items, `RepairCostFraction` and the missing fraction.
