@@ -183,12 +183,13 @@ pub async fn fill(bot: &mut Bot, short: &str, item: i32, amount: u32) -> Result<
 }
 
 /// `rpc <prefab> <Type.Method> [id]`: the method on the nearest `prefab`, no arguments (`id`
-/// when the surface lacks the name).
-pub async fn rpc(bot: &mut Bot, short: &str, method: &str, id: u32) -> Result<()> {
+/// when the surface lacks the name); `rpci <prefab> <Type.Method> <i32>`: one Int32 argument.
+pub async fn rpc(bot: &mut Bot, short: &str, method: &str, id: u32, arg: Option<i32>) -> Result<()> {
     let Some(n) = nearest(bot, short) else { return missing(bot, "rpc", short) };
     let (ty, name) = method.split_once('.').unwrap_or(("", method));
     approach(bot, &n).await?;
-    bot.rpc_named((ty, name, id), n.id, Vec::new(), Value::Null, 1000).await.map(drop)
+    let (bytes, shown) = arg.map_or((Vec::new(), Value::Null), |a| (a.to_le_bytes().to_vec(), serde_json::json!([a])));
+    bot.rpc_named((ty, name, id), n.id, bytes, shown, 1000).await.map(drop)
 }
 
 /// `swing <itemid> <prefab> [n]`: wields the item and swings it `n` times (default 1) at the

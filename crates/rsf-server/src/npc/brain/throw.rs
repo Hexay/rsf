@@ -12,7 +12,7 @@ use super::host::pv;
 use crate::entity::attack::{has_attack_cooldown, start_attack_cooldown};
 use crate::entity::bounds::{center_point, eyes_position};
 use crate::entity::inventory::PlayerInventory;
-use crate::entity::{NetId, NetIndex, Networkable, Transform};
+use crate::entity::{NetId, NetIndex, Networkable};
 use crate::item::moves::BELT;
 use crate::truth::Prefabs;
 use crate::weapons::thrown::{create, spawn_thrown, thrown_fields, use_item_amount};
@@ -64,7 +64,7 @@ impl ThrowHost for Live<'_> {
         crate::entity::inventory::update_active_item(self.w, self.e, item);
         let held = super::arms::held(self.w, self.e).and_then(|g| self.w.get::<Networkable>(g).map(|n| n.id.0));
         let Some(w) = held.filter(|&h| is_thrown(self.w, h).is_some()) else { return false };
-        self.b.aiming = true;
+        self.b.eyes.aiming = true;
         self.b.throwing = Some((w, target, self.now() + 1.5));
         true
     }
@@ -83,16 +83,14 @@ pub(super) fn due(h: &mut Live) {
     h.b.throwing = None;
     let to = h.pos_of(target);
     if let (Some(to), Some(weapon)) = (to, is_thrown(h.w, w)) {
-        // NPCPlayer.SetAimDirection(Direction(target, me)); a thrown weapon's ModifyAIAim is a no-op
-        if let Some(aim) = h.set_aim_direction(normalized(sub(to, h.me())))
-            && let Some(mut tf) = h.w.get_mut::<Transform>(h.e)
-        {
-            tf.rotation = super::agent::aim_euler(aim);
+        // a thrown weapon's ModifyAIAim is a no-op
+        if let Some(q) = h.set_aim_direction(normalized(sub(to, h.me()))) {
+            super::agent::set_server_rotation(h.w, h.e, q);
         }
         h.w.entity_mut(weapon).remove::<crate::entity::attack::AttackCooldown>();
         server_throw(h, weapon, to);
     }
-    h.b.aiming = false;
+    h.b.eyes.aiming = false;
     crate::entity::invoke_handler::invoke_randomized(h.w, h.e, "NPCPlayer.EquipTest", 0.5, -1.0, 0.0);
 }
 

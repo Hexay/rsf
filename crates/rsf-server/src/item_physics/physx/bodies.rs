@@ -55,12 +55,7 @@ pub fn world_model(models: &[(i32, u32)], amount: i32) -> Option<u32> {
 /// `item_models` key of the fallback model (no item has id 0).
 pub const GENERIC: i32 = 0;
 
-/// A launch (`item_physics::launch`, `settle`) in PhysX mode: the body joins at the next step.
-pub fn launch(world: &mut World, e: Entity, velocity: rsf_physics::Vec3) {
-    launch_spinning(world, e, velocity, rsf_physics::Vec3::ZERO);
-}
-
-/// `launch` with an angular velocity (a corpse's `SetupRigidBody`).
+/// A launch (`item_physics::launch_spinning`, `settle`) in PhysX mode: the body joins at the next step.
 pub fn launch_spinning(world: &mut World, e: Entity, v: rsf_physics::Vec3, w: rsf_physics::Vec3) {
     world.entity_mut(e).insert(PhysxBody::Pending { v: [v.x, v.y, v.z], w: [w.x, w.y, w.z], asleep: false });
 }

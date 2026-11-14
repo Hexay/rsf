@@ -9,7 +9,7 @@
 
 pub mod anchored;
 pub mod boat;
-mod boat_tick;
+pub mod boat_ai;
 mod chatter;
 mod data;
 pub mod junk;
@@ -195,7 +195,13 @@ pub fn run(world: &mut World, method: &str, sender: Entity) -> bool {
             true
         }
         "BaseVehicle.AIDriverUpdateLoop" => {
-            boat_tick::on_tick(world, sender);
+            boat_ai::driver_update_loop(world, sender);
+            true
+        }
+        "BoatAI.TargetCheck" => {
+            if let Some(b) = world.get::<boat::BoatAi>(sender).map(|a| a.boat) {
+                boat_ai::target::target_check(world, b);
+            }
             true
         }
         "ScientistNPC.PlayRadioChatter" => {
@@ -208,6 +214,10 @@ pub fn run(world: &mut World, method: &str, sender: Entity) -> bool {
         }
         crate::npc::brain::TICK_MOVEMENT => {
             crate::npc::brain::tick_movement(world, sender);
+            true
+        }
+        crate::npc::brain::TRIGGER_DOWN => {
+            crate::npc::brain::trigger_down(world, sender);
             true
         }
         crate::npc::brain::STRIKE => {

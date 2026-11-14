@@ -4,7 +4,9 @@
 
 pub mod associated;
 pub mod ballista_fields;
+pub mod hab_equipment;
 pub mod mlrs_fields;
+pub mod ram_fields;
 pub mod ballista_nodes;
 pub mod base_fields;
 pub mod base_items;
@@ -38,6 +40,7 @@ pub mod modular_car;
 pub mod parent_triggers;
 pub mod prefabs;
 pub mod projectile;
+pub mod recoil;
 pub mod projectile_mods;
 pub mod protection;
 pub mod radiation;

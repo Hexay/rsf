@@ -7,17 +7,20 @@ use rsf_ai::math::{V3, add, distance};
 use rsf_npc::navigator::{AgentHost, NavType};
 
 use super::Live;
+use crate::entity::bounds::StoredRotation;
 use crate::entity::groups::switch_group;
 use crate::entity::network::{send_network_group_change, send_network_update_position};
 use crate::entity::regroup::grid_group;
 use crate::entity::{Transform, colliders};
 use crate::math::Vec3;
 
-/// `ServerRotation = Quaternion.LookRotation(aim, up)` as Euler degrees.
-pub(super) fn aim_euler(d: V3) -> Vec3 {
-    let yaw = d[0].atan2(d[2]).to_degrees();
-    let pitch = -d[1].clamp(-1.0, 1.0).asin().to_degrees();
-    Vec3::new(pitch, yaw, 0.0)
+/// `ServerRotation = eyes.rotation`: the transform keeps the stored quaternion (roll included).
+pub(super) fn set_server_rotation(world: &mut bevy_ecs::world::World, e: bevy_ecs::entity::Entity, q: rsf_physics::Quat) {
+    let s = StoredRotation::new(q);
+    if let Some(mut t) = world.get_mut::<Transform>(e) {
+        t.rotation = s.euler;
+    }
+    world.entity_mut(e).insert(s);
 }
 
 /// The agent component's `OnEnable` at instantiation: `TrySyncWorldPosWithNavPos` moves the body
@@ -49,6 +52,7 @@ impl Live<'_> {
     #[crate::probe::hit]
     pub fn do_movement_tick(&mut self) {
         self.b.last_move_tick = self.rt();
+        tracing::trace!(target: "rsf_server::npc", "npc tick f{} {}", self.w.resource::<crate::sim::SimTime>().frame, self.uid);
         if self.health_of(self.e).2 {
             return;
         }
@@ -74,17 +78,20 @@ impl Live<'_> {
 
     /// `ServerPosition` / `ServerRotation` (= `eyes.rotation`, full pitch): transform, colliders,
     /// grid group, `SendNetworkUpdate_Position`.
-    fn place(&mut self, p: V3, aim: Option<V3>) {
+    fn place(&mut self, p: V3, aim: Option<rsf_physics::Quat>) {
         let w = &mut *self.w;
         let e = self.e;
-        let Some(mut tf) = w.get_mut::<Transform>(e) else { return };
+        let Some(tf) = w.get::<Transform>(e) else { return };
         let pos = Vec3::new(p[0], p[1], p[2]);
-        let rot = aim.map_or(tf.rotation, aim_euler);
-        if tf.position == pos && tf.rotation == rot {
+        let was = (tf.position, tf.rotation);
+        if let Some(q) = aim {
+            set_server_rotation(w, e, q);
+        }
+        let Some(mut tf) = w.get_mut::<Transform>(e) else { return };
+        if (pos, tf.rotation) == was {
             return;
         }
         tf.position = pos;
-        tf.rotation = rot;
         colliders::move_colliders(w, e);
         let group = grid_group(w, e);
         let was = w.get::<crate::entity::Networkable>(e).and_then(|n| n.group);

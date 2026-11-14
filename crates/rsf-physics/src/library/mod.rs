@@ -15,6 +15,7 @@ mod prevent;
 mod scene;
 mod stages;
 mod walk;
+mod walk_gibs;
 mod walk_prefab;
 
 pub use actors::{PhysMaterial, PlacedPart, WorldPart};

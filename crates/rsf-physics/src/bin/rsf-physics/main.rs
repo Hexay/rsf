@@ -176,6 +176,12 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
         };
         ids.extend(entity_ids(&list)?.into_iter().filter(|id| !skipped(id)));
     }
+    // `ServerGib` prefabs (path substrings) baked as their gib source's pieces (rsf-server `Kind::Gib`).
+    let gib_sources: std::collections::HashSet<u32> = flag(argv, "--gib-sources").map_or_else(Default::default, |s| {
+        let keys: Vec<String> = s.split(',').map(str::to_lowercase).collect();
+        paths.iter().filter(|(_, p)| keys.iter().any(|k| p.to_lowercase().contains(k.as_str()))).map(|(id, _)| *id).collect()
+    });
+    ids.extend(gib_sources.iter().copied());
     for b in &bundles {
         println!("bundle        {}", b.display());
     }
@@ -185,6 +191,7 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
         bundles,
         paths,
         ids,
+        gib_sources,
     };
     let (library, r) = bake(&input).map_err(|e| e.to_string())?;
     println!("baked in      {:.1} s", started.elapsed().as_secs_f64());
@@ -225,6 +232,9 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
     println!("layers        {}", layers.join(" "));
     println!("materials     {} distinct, {} references unresolved (default kept)", r.materials, r.unresolved_materials);
     println!("destroyers    {} RandomDestroy/DestroyIfInMonumentNoBuildZone holding colliders", r.destroyers);
+    for (id, g) in &r.gibs {
+        println!("gib source    {id}: {g:?}");
+    }
     let mut library = library;
     let seed = |library: &mut rsf_physics::library::ColliderLibrary, path: &str, key: u64| match map_seed(path) {
         Some(s) => {

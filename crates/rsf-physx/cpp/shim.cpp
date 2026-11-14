@@ -8,8 +8,10 @@ static PxFilterFlags filter_shader(PxFilterObjectAttributes a0, PxFilterData f0,
     // Unity checks the layers before the trigger flag: an ignored trigger pair is suppressed too.
     // collides[32] = what an ignored layer pair returns: 0 a counted pair without contacts,
     // 1 eSUPPRESS (Unity's: research/physx-spike.md § Sleep rule), 2 eKILL.
+    // word0 >> 5: an ignore group (Physics.IgnoreCollision among one ServerGib.CreateGibs' pieces).
     const PxU32* collides = static_cast<const PxU32*>(block);
-    if (!(collides[f0.word0 & 31] & (1u << (f1.word0 & 31)))) {
+    const bool grouped = (f0.word0 >> 5) != 0 && (f0.word0 >> 5) == (f1.word0 >> 5);
+    if (grouped || !(collides[f0.word0 & 31] & (1u << (f1.word0 & 31)))) {
         flags = PxPairFlags();
         const PxU32 mode = collides[32];
         return mode == 1 ? PxFilterFlags(PxFilterFlag::eSUPPRESS) : mode == 2 ? PxFilterFlags(PxFilterFlag::eKILL) : PxFilterFlags(PxFilterFlag::eDEFAULT);

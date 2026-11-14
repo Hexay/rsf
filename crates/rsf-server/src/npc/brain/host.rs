@@ -235,7 +235,7 @@ impl FleeNav for Live<'_> {
         ok
     }
     fn aiming(&mut self) -> bool {
-        self.b.aiming
+        self.b.eyes.aiming
     }
     fn roam_around_home_point(&mut self) -> bool {
         let prefab = self.w.get::<crate::entity::Networkable>(self.e).map(|n| n.prefab_id);

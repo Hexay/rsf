@@ -237,8 +237,8 @@ fn close_door(world: &mut World, ram: Entity) {
     door_effect(world, ram, "closeEffect");
 }
 
-/// port: BatteringRam.SERVER_WantsAttack — the driver's swing: `CLIENT_Attack`, `Busy` for
-/// `timeBetweenFire`. The head's scan and damage (`ScanEntities`, `OnRamImpact`) are not ported.
+/// port: BatteringRam.SERVER_WantsAttack + CanAttack — `CLIENT_Attack`, the head's scan and impact
+/// (`ram_attack`), `Busy` for `timeBetweenFire`. The driver's `InSafeZone` is not modelled.
 #[crate::probe::hit]
 fn wants_attack(world: &mut World, player: Entity, ram: Entity) {
     let driver = super::seats_of(world, ram)
@@ -249,8 +249,13 @@ fn wants_attack(world: &mut World, player: Entity, ram: Entity) {
         tracing::debug!(target: "rsf_server::validate", "SERVER_WantsAttack: not the driver or busy");
         return;
     }
+    if !flags::has(world, ram, flags::ON) || flags::has(world, ram, flags::BROKEN) {
+        tracing::debug!(target: "rsf_server::validate", "SERVER_WantsAttack: CanAttack (off or broken)");
+        return;
+    }
     let id = world.resource::<StringPool>().get("CLIENT_Attack");
     rpc_to_group(world, ram, id, Vec::new());
+    super::ram_attack::start(world, ram, player);
     flags::set(world, ram, BUSY, true);
     let every = super::prefab(world, ram).and_then(|p| p.fields.vehicle.as_ref()).map_or(4.5, |v| v.time_between_fire);
     let now = world.resource::<SimTime>().seconds();
