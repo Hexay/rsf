@@ -37,10 +37,15 @@ impl Containers {
         item: Item,
         container: Option<usize>,
     ) -> Result<(), Item> {
+        self.give_gated(defs, item, container, &mut super::gate::Gate::open())
+    }
+
+    /// [`Self::give`] asking `gate` (CanAcceptItem) at each container.
+    pub fn give_gated(&mut self, defs: &ItemDefinitions, item: Item, container: Option<usize>, gate: &mut super::gate::Gate) -> Result<(), Item> {
         let container = container.or_else(|| self.ideal_pickup_container(defs, &item));
         let mut item = item;
         for to in container.into_iter().chain([MAIN, BELT]) {
-            match self.move_to_container(defs, Moving::Loose(item), to, -1, MoveOpts::default()) {
+            match self.move_to_container_gated(defs, Moving::Loose(item), to, -1, MoveOpts::default(), gate) {
                 Ok(_) => return Ok(()),
                 Err(back) => item = back,
             }

@@ -74,12 +74,17 @@ pub fn parent_entity(world: &World, e: Entity) -> Option<Entity> {
 
 /// One level of `world_frame`: the entity's pose in its parent's frame and that parent; a root's
 /// pose is the world one. A restored child's `Transform` is local; a spawned child (`Parented`)
-/// keeps its world pose in `Transform` and its local one in the component — off a bone, which is
-/// not modelled, the world pose is taken as it is.
+/// keeps its world pose in `Transform` and its local one in the component — off a bone, through
+/// the bone's rest pose when a plugin's SetParent knew it (`BonePose`), else the world pose as it is.
 fn level(world: &World, e: Entity) -> (PVec3, Quat, Option<Entity>) {
     let own = (world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into()), rotation_of(world, e));
     if let Some(p) = world.get::<crate::weapons::world_object::Parented>(e) {
-        return if p.bone == 0 { (p.local_pos, p.local_rot, Some(p.parent)) } else { (own.0, own.1, None) };
+        let bone = world.get::<crate::children::parenting::BonePose>(e).map(|b| b.0);
+        return match bone {
+            _ if p.bone == 0 => (p.local_pos, p.local_rot, Some(p.parent)),
+            Some(b) => (b.pos + b.rot.rotate(p.local_pos), b.rot.mul_native(p.local_rot), Some(p.parent)),
+            None => (own.0, own.1, None),
+        };
     }
     let parent = parent_entity(world, e).filter(|&p| world.get::<Transform>(p).is_some());
     (own.0, own.1, parent)

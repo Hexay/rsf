@@ -100,6 +100,16 @@ pub fn take_effects() -> Effects {
     OUTBOX.with(|o| std::mem::take(&mut *o.borrow_mut()))
 }
 
+/// The container sets the managed call in flight queued for `net_id`, out of its effects.
+pub fn take_container_sets(net_id: u64) -> Vec<ContainerSet> {
+    OUTBOX.with(|o| {
+        let fx = &mut o.borrow_mut().containers;
+        let (hit, rest) = std::mem::take(fx).into_iter().partition(|s| s.net_id == net_id);
+        *fx = rest;
+        hit
+    })
+}
+
 pub(crate) fn push(f: impl FnOnce(&mut Effects)) {
     guarded(|| OUTBOX.with(|o| f(&mut o.borrow_mut())))
 }

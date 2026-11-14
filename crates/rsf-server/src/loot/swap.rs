@@ -42,6 +42,12 @@ pub fn from_loot(world: &mut World, player: Entity, src: Entity, uid: u64, to: u
     if !back_ok || !in_ok {
         return true;
     }
+    let into = world.get::<PlayerInventory>(player).map_or(0, |inv| inv.containers.0[to].uid);
+    if !crate::plugins::item_hooks::can_accept_item(world, into, &item, slot, Some(player))
+        || !crate::plugins::item_hooks::accepts_into(world, src, &occupant, item.position, Some(player))
+    {
+        return true;
+    }
     let Some(mut moved) = world.get_mut::<LootInventory>(src).and_then(|mut c| c.0.remove(uid)) else {
         return true;
     };
@@ -105,7 +111,8 @@ pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, u
     let back_ok = world
         .get::<PlayerInventory>(player)
         .is_some_and(|inv| inv.containers.0[from].can_accept_item(defs, &occupant, back_slot));
-    if !back_ok {
+    let back = world.get::<PlayerInventory>(player).map_or(0, |inv| inv.containers.0[from].uid);
+    if !back_ok || !crate::plugins::item_hooks::can_accept_item(world, back, &occupant, back_slot, Some(player)) {
         return true;
     }
     let mut part = item.clone();
