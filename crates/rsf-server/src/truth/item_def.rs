@@ -71,6 +71,8 @@ pub struct ItemDefinition {
     pub engine_item: Option<(String, i32)>,
     /// `ItemModVehicleChassis.socketsTaken`.
     pub chassis_sockets: Option<i32>,
+    pub hab_equipment: Option<crate::truth::hab_equipment::HabEquipment>,
+    pub catapult_boulder: Option<Box<crate::truth::catapult::CatapultBoulder>>,
     /// `ItemModCompostable.BaitValue > 0`: in `FishLookup.BaitItems`.
     pub bait: bool,
     /// `AlignWorldModelOnDrop`: its `WorldModelDropOffset` (Euler degrees).

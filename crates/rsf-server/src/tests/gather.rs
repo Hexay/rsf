@@ -111,7 +111,7 @@ impl Player {
         out
     }
 
-    fn wait(&mut self, secs: f32) -> Vec<NetCommand> {
+    pub(super) fn wait(&mut self, secs: f32) -> Vec<NetCommand> {
         let t = tick_holding(&mut self.s, self.pos, Vec3::ZERO, 0, ROCK);
         self.h.send(1, t);
         self.h.advance(Duration::from_secs_f32(secs))

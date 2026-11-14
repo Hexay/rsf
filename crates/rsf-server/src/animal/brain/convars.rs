@@ -7,6 +7,9 @@ pub struct AiConvars {
     pub prefabs: Option<PathBuf>,
     /// `rsf.navmesh <file>`: the default navmesh (`RustNavmesh.Save` output) the agents walk.
     pub navmesh: Option<PathBuf>,
+    /// `rsf.navtiles <navtiles.jsonl>`: vanilla's recorded default-navmesh tile changes, each
+    /// stamped with its det frame (`navtiles` tool), landed on the NPC navmesh at that frame.
+    pub navtiles: Option<PathBuf>,
     /// `rsf.rustnative <libRustNative.so>`: the player's install's library (never shipped).
     pub rustnative: Option<PathBuf>,
     /// `rsf.ai.live 1`: a replay's `animals` pins are dropped (no puppets, no pinned animal bites).
@@ -23,7 +26,7 @@ pub struct AiConvars {
 
 impl AiConvars {
     pub fn owns(name: &str) -> bool {
-        matches!(name, "rsf.ai" | "rsf.navmesh" | "rsf.rustnative" | "rsf.ai.live" | "rsf.ai.trace" | "rsf.npc.live" | "rsf.npcs" | "rsf.npc.designs")
+        matches!(name, "rsf.ai" | "rsf.navmesh" | "rsf.navtiles" | "rsf.rustnative" | "rsf.ai.live" | "rsf.ai.trace" | "rsf.npc.live" | "rsf.npcs" | "rsf.npc.designs")
     }
 
     pub fn set(&mut self, name: &str, value: &str) -> Result<(), String> {
@@ -36,6 +39,7 @@ impl AiConvars {
             "rsf.npc.designs" => self.npc_designs = path,
             "rsf.ai" => self.prefabs = path,
             "rsf.navmesh" => self.navmesh = path,
+            "rsf.navtiles" => self.navtiles = path,
             "rsf.rustnative" => self.rustnative = path,
             _ => return Err(format!("not an AI convar: {name}")),
         }

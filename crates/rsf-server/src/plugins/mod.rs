@@ -9,9 +9,11 @@ pub mod team_hooks;
 mod calls;
 mod effects;
 pub mod hooks;
+pub mod item_hooks;
 mod net;
 mod queries;
 pub mod route;
+pub mod route_server;
 mod view;
 mod writes;
 
@@ -109,12 +111,19 @@ pub fn frame(world: &mut World) {
     let settings = p.settings.take();
     let mut fx = settings.map(|s| boot(world, s)).unwrap_or_default();
     hooks::flush_spawned(world);
+    item_hooks::fire_container_moves(world);
     let now = world.resource::<SimTime>().now.as_secs_f64();
     let frame_fx = with_host(world, |h| h.frame(now));
     fx.append(&mut world.resource_mut::<Plugins>().queued);
     for fx in fx.into_iter().chain(frame_fx) {
         effects::apply(world, fx);
     }
+}
+
+/// After each inbound message: OnItemAdded/RemovedFromContainer for the moves its handler made
+/// (the rest, from timers and ticks, at `frame`).
+pub fn after_message(world: &mut World) {
+    item_hooks::fire_container_moves(world);
 }
 
 fn boot(world: &mut World, mut s: Settings) -> Vec<Effects> {
@@ -124,6 +133,7 @@ fn boot(world: &mut World, mut s: Settings) -> Vec<Effects> {
     match rsf_plugins::with_view(&mut view::View(world), || PluginHost::start(&s)) {
         Ok((host, fx)) => {
             world.resource_mut::<Plugins>().host = Some(host);
+            route_server::boot_load(world);
             hooks::spawned_before_boot(world);
             std::iter::once(fx).chain(with_host(world, PluginHost::server_initialized)).collect()
         }

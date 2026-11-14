@@ -55,7 +55,7 @@ public unsafe struct RouteAbi
     public fixed float Vec2[3];
     public fixed float F[2];
     public fixed long I[2];
-    public Str S0, S1;
+    public Str S0, S1, S2;
     /// A non-void site's result (bool = 0/1), both ways.
     public double Ret;
 }
@@ -197,7 +197,7 @@ public unsafe struct ManagedApi
 /// Calls into the Rust host. Sim thread only.
 public static unsafe partial class Host
 {
-    public const uint AbiVersion = 12;
+    public const uint AbiVersion = 13;
     internal static HostApi Api;
 
     public static void Log(int level, string msg) => Send(msg, s => Api.Log(level, s));

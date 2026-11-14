@@ -64,11 +64,13 @@ namespace Rsf.Truth
             if (ent is BatteringRam) Poses(ser, go, ent, comps, "RamNodes", "damagePoint");
             if (ent is Catapult) Poses(ser, go, ent, comps, "CatapultNodes", "muzzle");
             if (ent is DeployableSiegeExplosive) Poses(ser, go, ent, comps, "SiegeExplosiveNodes", "ExplosionSpawnPoint");
+            if (ent is HotAirBalloonEquipment eq && eq.healthThresholdToggle != null) Thresholds(eq.healthThresholdToggle, comps);
             foreach (var h in go.GetComponentsInChildren<TriggerHurtNotChild>(true))
             {
                 var d = ser.Expand(h);
                 d["$path"] = Path(h.transform, go.transform);
                 d["$active"] = h.gameObject.activeInHierarchy;
+                d["$inactiveSelf"] = InactiveSelf(h.transform, go.transform);
                 d["$enabled"] = h.enabled;
                 d["$interestLayers"] = h.InterestLayers.value;
                 var cols = new List<object>();
@@ -76,6 +78,15 @@ namespace Rsf.Truth
                 d["$colliders"] = cols;
                 comps.Add(d);
             }
+        }
+
+        /// Names of the nodes from `t` up to (not including) `root` whose own `activeSelf` is off.
+        private static List<object> InactiveSelf(Transform t, Transform root)
+        {
+            var off = new List<object>();
+            for (var x = t; x != null && x != root; x = x.parent)
+                if (!x.gameObject.activeSelf) off.Add(x.name);
+            return off;
         }
 
         /// Transform fields (single or array) as prefab-space poses plus their local TRS, in field order.
@@ -98,6 +109,22 @@ namespace Rsf.Truth
                 }
                 d[name] = list;
             }
+            comps.Add(d);
+        }
+
+        /// HealthThresholdToggle.entries (private): HotAirBalloonEquipment's DetachedPanelsSync mask.
+        private static void Thresholds(HealthThresholdToggle t, List<object> comps)
+        {
+            var d = Obj("HealthThresholds");
+            var list = new List<object>();
+            if (HarmonyLib.AccessTools.Field(typeof(HealthThresholdToggle), "entries")?.GetValue(t) is HealthThresholdToggle.ThresholdEntry[] es)
+                foreach (var e in es)
+                    list.Add(new SortedDictionary<string, object>(StringComparer.Ordinal)
+                    {
+                        ["disableAtHealthFraction"] = e.disableAtHealthFraction,
+                        ["side"] = e.side.ToString(),
+                    });
+            d["entries"] = list;
             comps.Add(d);
         }
 

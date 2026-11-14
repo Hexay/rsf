@@ -4,9 +4,11 @@
 //! status: docs/server/VEHICLES.md.
 
 pub mod ballista;
+pub mod balloon_equip;
 pub mod balloon_ground;
 pub mod boat_load;
 pub mod car_damage;
+pub mod catapult;
 pub mod climb;
 pub mod clipping;
 pub mod death;
@@ -25,13 +27,16 @@ pub mod mlrs;
 pub mod modular_car;
 pub mod modular_load;
 pub mod mount;
+mod mount_anchor;
 pub mod mounted_weapon;
 pub mod npc_mount;
 pub mod pins;
 pub mod push;
+pub mod ram_attack;
 mod seats;
 pub mod shore_drift;
 pub mod siege;
+pub mod siege_explosive;
 pub mod siege_tower;
 pub mod snowmobile;
 pub mod spawned;
@@ -52,7 +57,7 @@ use crate::sim::SimTime;
 use crate::truth::{PrefabInfo, Prefabs};
 
 pub use mount::Mounted;
-pub use seats::{has_driver, is_driver_seat, seats_of};
+pub use seats::{from_mounted, has_driver, is_driver_seat, seats_of};
 
 /// Which `UpdateClients` a vehicle sends.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -165,6 +170,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     ballista::server_init(world, e);
     balloon_ground::server_init(world, e);
     mlrs::server_init(world, e);
+    catapult::server_init(world, e);
     vine::server_init(world, e);
     // Any rigid body, not only vehicles (hackable crates settle too).
     track::claim_fresh(world, e);
@@ -201,6 +207,8 @@ pub fn frame(world: &mut World) {
     vine::frame(world);
     mount::sync(world);
     siege::frame(world);
+    catapult::frame(world);
+    ram_attack::frame(world);
     ballista::frame(world);
     hurt::frame(world);
     death::frame(world);
@@ -222,10 +230,12 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         || keycode::on_rpc(world, player, target, msg)?
         || push::on_rpc(world, player, target, msg.name_id)
         || siege::on_rpc(world, player, target, msg.name_id)
+        || catapult::on_rpc(world, player, target, msg.name_id)
         || ballista::rpc::on_rpc(world, player, target, msg)?
         || vine::on_rpc(world, player, target, msg)?
         || engine::on_rpc(world, player, target, msg)?
         || engine::attack::on_rpc(world, player, target, msg)
+        || balloon_equip::on_rpc(world, player, target, msg)?
     {
         return Ok(true);
     }
@@ -241,6 +251,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut rsf_proto::gener
     mlrs::save::save(world, e, msg);
     vine::save(world, e, msg);
     engine::storage::save(world, e, msg);
+    balloon_equip::save(world, e, msg);
 }
 
 /// port: BasePlayer.OnReceiveTick's `GetMounted().PlayerServerInput(serverInput, this)` — a gun
@@ -263,28 +274,10 @@ pub fn scale_damage_for_player(world: &World, player: Entity, info: &mut crate::
     ballista::damage::scale_damage_for_player(world, seat, info);
 }
 
-/// port: BaseEntity.RPC_Server.FromMounted — the target is a mountable the player sits on (its
-/// own rider: a vehicle with child seats has none, the Ballista's is its driver), or the target's
-/// parent is.
-#[crate::probe::hit]
-pub fn from_mounted(world: &mut World, target: Entity, player: Entity) -> bool {
-    let mountable = |world: &World, e: Entity| prefab(world, e).is_some_and(|i| i.is("BaseMountable"));
-    let seat = if mountable(world, target) { Some(target) } else { parent_of(world, target).filter(|&p| mountable(world, p)) };
-    let Some(seat) = seat else { return false };
-    if prefab(world, seat).is_some_and(|i| i.is("Ballista")) {
-        return loot::driver_of(world, seat) == Some(player);
-    }
-    mount::mounted_on(world, seat) == Some(player)
-}
-
-/// The entity's parent (`entity::bounds::parent_entity`).
-pub fn parent_of(world: &World, e: Entity) -> Option<Entity> {
-    crate::entity::bounds::parent_entity(world, e)
-}
+pub use crate::entity::bounds::parent_entity as parent_of;
 
 fn prefab(world: &World, e: Entity) -> Option<&PrefabInfo> {
-    let id = world.get::<Networkable>(e)?.prefab_id;
-    world.resource::<Prefabs>().get(id)
+    world.resource::<Prefabs>().get(world.get::<Networkable>(e)?.prefab_id)
 }
 
 /// The vehicle a mountable belongs to (`VehicleParent`; a vehicle is its own).

@@ -23,6 +23,19 @@ pub enum Channel {
     Clan = 5,
 }
 
+impl Channel {
+    pub fn of(v: i64) -> Option<Channel> {
+        Some(match v {
+            0 => Channel::Global,
+            1 => Channel::Team,
+            3 => Channel::Cards,
+            4 => Channel::Local,
+            5 => Channel::Clan,
+            _ => return None,
+        })
+    }
+}
+
 /// `BasePlayer.NextChatTime` (realtime seconds; 0 until the first message).
 #[derive(Component, Debug, Default)]
 pub struct NextChatTime(pub f32);
@@ -42,9 +55,22 @@ pub fn channel(sub: &str) -> Option<Option<Channel>> {
 
 /// port: ConVar.Chat.sayImpl — admins and developers skip the rate limit; anyone else waits 1.5 s
 /// between messages, and each early one adds 2 s (kicked past 120 s). The wait resets when
-/// `sayAs` refuses the message.
+/// `sayAs` refuses the message. Harmony patches run first (`plugins::route_server`).
 #[crate::probe::hit]
 pub fn say_impl(world: &mut World, conn: ConnId, player: Entity, ch: Channel, args: &str) {
+    match crate::plugins::route_server::say_impl(world, player, ch as i32, args) {
+        Some(None) => {}
+        Some(Some((ch, args))) => {
+            if let Some(ch) = Channel::of(ch.into()) {
+                say_impl_unrouted(world, conn, player, ch, &args);
+            }
+        }
+        None => say_impl_unrouted(world, conn, player, ch, args),
+    }
+}
+
+/// [`say_impl`] without Harmony routing.
+pub fn say_impl_unrouted(world: &mut World, conn: ConnId, player: Entity, ch: Channel, args: &str) {
     let now = world.resource::<SimTime>().seconds();
     let privileged = world
         .get::<Player>(player)

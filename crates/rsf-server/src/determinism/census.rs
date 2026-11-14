@@ -33,12 +33,17 @@ pub fn jitter_key(method: &str, id: u64) -> String {
 #[derive(bevy_ecs::prelude::Resource, Debug, Default)]
 pub struct VanillaIds(pub HashMap<String, u64>);
 
-/// [`jitter_key`] of `sender`'s invoke under the id vanilla's census knows it by: a tagged
-/// entity's, or a tagged spawn's child's at the same id offset (children spawn in prefab order).
+/// [`jitter_key`] of `sender`'s invoke under the id vanilla's census knows it by: a tagged (or
+/// `NpcPairs`-paired) entity's, or such a spawn's child's at the same id offset (children spawn
+/// in prefab order).
 pub fn census_key(world: &bevy_ecs::world::World, method: &str, sender: bevy_ecs::entity::Entity, id: u64) -> String {
+    let pairs = world.get_resource::<super::census_pairs::NpcPairs>();
     let vanilla = world.get_resource::<VanillaIds>().and_then(|v| {
         let (tags, _) = world.get_resource::<crate::scenario::Scenario>()?.tags();
-        let tagged = |e| tags.iter().find(|(_, x)| **x == e).and_then(|(t, _)| v.0.get(t)).copied();
+        let tagged = |e| {
+            let t = tags.iter().find(|(_, x)| **x == e).and_then(|(t, _)| v.0.get(t)).copied();
+            t.or_else(|| pairs?.vanilla_id(world, e))
+        };
         if let Some(vid) = tagged(sender) {
             return Some(vid);
         }
@@ -144,14 +149,14 @@ fn label_jitter(draws: &mut [Draw], invokes: &str) {
     let mut runs: HashMap<String, Vec<(i64, f32, f32, f32)>> = HashMap::new();
     let mut order: Vec<(i64, String)> = Vec::new();
     let mut first = None;
-    for p in invokes.lines().map(|l| l.split(' ').collect::<Vec<_>>()).filter(|p| p.len() >= 9 && p[1] == "InvokeHandler") {
+    for (p, id) in log_lines(invokes) {
         let Ok(f) = p[0].parse::<i64>() else { continue };
         let first = *first.get_or_insert(f);
         let (due, repeat, random) = (p[3].parse::<f32>().unwrap_or(f32::NAN), p[7].parse().unwrap_or(-1.0), p[8].parse().unwrap_or(0.0));
         if repeat < 0.0 || random <= 0.0 {
             continue;
         }
-        let key = jitter_key(p[4], p[6].parse().unwrap_or(0));
+        let key = jitter_key(p[4], id);
         runs.entry(key.clone()).or_default().push((f, due, repeat, random));
         if f != first {
             order.push((f, key));
@@ -199,11 +204,37 @@ pub fn invoke_order(dir: &Path) -> Option<InvokeOrder> {
     let text = std::fs::read_to_string(dir.join("det-invokes.txt")).ok()?;
     let mut out: HashMap<i64, HashMap<String, u32>> = HashMap::new();
     let mut first = None;
-    for p in text.lines().map(|l| l.split(' ').collect::<Vec<_>>()).filter(|p| p.len() >= 9 && p[1] == "InvokeHandler") {
-        let (Ok(f), Ok(i), Ok(id)) = (p[0].parse::<i64>(), p[2].parse::<u32>(), p[6].parse::<u64>()) else { continue };
+    for (p, id) in log_lines(&text) {
+        let (Ok(f), Ok(i)) = (p[0].parse::<i64>(), p[2].parse::<u32>()) else { continue };
         if *first.get_or_insert(f) != f {
             out.entry(f).or_default().insert(jitter_key(p[4], id), i);
         }
     }
     Some(InvokeOrder(out))
+}
+
+/// InvokeLog lines with their owner's net id. A component's invoke (`BaseAIBrain.TickMovement`)
+/// logs id 0: it takes the id of the entity whose invoke logged the same `where` (prefab and
+/// position, bit for bit) last at or before its frame, else first after it.
+fn log_lines(text: &str) -> Vec<(Vec<&str>, u64)> {
+    let lines: Vec<Vec<&str>> = text.lines().map(|l| l.split(' ').collect::<Vec<_>>()).filter(|p| p.len() >= 9 && p[1] == "InvokeHandler").collect();
+    let place = |p: &[&str]| p[9..].join(" ");
+    let mut seen: HashMap<String, Vec<(i64, u64)>> = HashMap::new();
+    for p in lines.iter().filter(|p| p.len() > 9) {
+        if let (Ok(f), Ok(id @ 1..)) = (p[0].parse::<i64>(), p[6].parse::<u64>()) {
+            seen.entry(place(p)).or_default().push((f, id));
+        }
+    }
+    let owner = |p: &[&str]| -> u64 {
+        if p.len() <= 9 {
+            return 0;
+        }
+        let (Ok(f), Some(at)) = (p[0].parse::<i64>(), seen.get(&place(p))) else { return 0 };
+        let i = at.partition_point(|x| x.0 <= f);
+        at.get(i.wrapping_sub(1)).or(at.get(i)).map_or(0, |x| x.1)
+    };
+    lines.iter().map(|p| match p[6].parse::<u64>().unwrap_or(0) {
+        0 => (p.clone(), owner(p)),
+        id => (p.clone(), id),
+    }).collect()
 }

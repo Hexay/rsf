@@ -46,6 +46,16 @@ namespace Oxide.Plugins
             foreach (var item in Find(arg).inventory.itemList) item.amount *= 2;
             arg.ReplyWith("ok");
         }
+
+        // SimpleLoot's OnLootSpawn: clear, PopulateLoot, read what it put in.
+        [ConsoleCommand("rsf.lootcall")]
+        void Call(ConsoleSystem.Arg arg)
+        {
+            var c = (LootContainer)Find(arg);
+            if (arg.GetString(1) == "spawn") c.SpawnLoot();
+            else { c.inventory.Clear(); c.PopulateLoot(); }
+            arg.ReplyWith(c.inventory.itemList.Count.ToString());
+        }
     }
 }
 "#;
@@ -76,4 +86,17 @@ pub(super) fn fill(h: &mut Harness) {
     assert_eq!(contents(h, id).0, [(SCRAP, 18, 0), (WOOD, 600, 42)], "an edit outside a hook");
     assert_eq!(contents(h, id).2, uids, "edited items keep their uids");
     assert_eq!(run(h, "rsf.lootfill off").as_deref(), Some("ok"));
+
+    // A plugin's own PopulateLoot / SpawnLoot run at once; the proxy reads the result in the call.
+    // The harness's barrel has no table: a scrap-only one.
+    let table = crate::truth::loot::LootTable { scrap_amount: 4, ..Default::default() };
+    let w = h.sim.world_mut();
+    w.get_resource_or_insert_with(crate::truth::loot::LootTables::default).0.insert(crate::testing::synthetic::BARREL, table);
+    for how in ["populate", "spawn"] {
+        let n = run(h, &format!("rsf.lootcall {id} {how}")).unwrap_or_default();
+        h.advance(std::time::Duration::from_millis(50));
+        assert_eq!(contents(h, id).0, [(SCRAP, 4, 0)], "{how}: cleared, then the table's scrap");
+        assert_eq!(n, "1", "{how}: the proxy saw the fill");
+    }
+    h.sim.world_mut().resource_mut::<crate::truth::loot::LootTables>().0.remove(&crate::testing::synthetic::BARREL);
 }

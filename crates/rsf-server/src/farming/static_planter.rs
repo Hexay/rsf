@@ -83,7 +83,7 @@ fn spawn_plant(world: &mut World, planter: Entity, pid: u64, path: &str, local: 
     let Some(prefab) = world.resource::<crate::truth::Prefabs>().id_of(path) else { return };
     let pos = crate::parent::to_world(world, planter, local);
     let Some(g) = crate::entity::spawn::create_prefab(world, prefab, pos.into(), crate::math::Vec3::new(0.0, 0.0, 0.0), crate::math::Vec3::new(1.0, 1.0, 1.0)) else { return };
-    world.entity_mut(g).insert(Child { parent: NetId(pid), bone: 0 });
+    world.entity_mut(g).insert((Child { parent: NetId(pid), bone: 0 }, crate::entity::bounds::WorldTransform));
     crate::building::unplanned::before_server_init(world, g);
     crate::lifecycle::server_init(world, g);
     crate::base::flags::set_local(world, g, GOD, true);

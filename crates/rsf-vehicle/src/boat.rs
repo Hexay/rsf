@@ -171,12 +171,22 @@ fn apply(env: &mut dyn Env, v: &mut Vehicle, want: &[(i32, bool)]) {
     env.set_flags(v, on, off);
 }
 
-/// port: BoatAI.OnTick's boat calls past its gates — `DriverHeartbeat`, then `StartEngine` while
-/// off. The AI's steering and gas pedal are not ported.
-pub fn ai_tick(env: &mut dyn Env, v: &mut Vehicle) {
+/// port: MotorRowboat.DriverHeartbeat
+pub fn driver_heartbeat(env: &mut dyn Env, v: &mut Vehicle) {
     v.boat.last_had_driver = env.time();
+}
+
+/// BoatAI.OnTick's `if (!Boat.IsOn()) StartEngine(Boat)`.
+pub fn ai_start_engine(env: &mut dyn Env, v: &mut Vehicle) {
     if !engine_on(v) {
         engine_toggle(env, v, true);
+    }
+}
+
+/// BoatAI.StopEngine
+pub fn ai_stop_engine(env: &mut dyn Env, v: &mut Vehicle) {
+    if engine_on(v) {
+        engine_toggle(env, v, false);
     }
 }
 

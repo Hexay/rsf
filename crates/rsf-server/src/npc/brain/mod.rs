@@ -13,6 +13,7 @@ pub mod dwelling;
 pub mod events_api;
 mod host;
 mod nav;
+pub mod navtiles;
 pub mod overrides;
 mod points;
 mod sense;
@@ -23,6 +24,7 @@ mod think;
 mod throw;
 mod zones;
 
+pub use arms::{TRIGGER_DOWN, trigger_down};
 pub use strike::{STRIKE, strike};
 pub use think::{SERVER_THINK, load_balanced, server_think};
 
@@ -94,8 +96,7 @@ pub(crate) struct Body {
     pub thrower: rsf_npc::thrown::Thrower,
     /// `DoThrow`'s coroutine: (thrown weapon, target, due).
     pub throwing: Option<(u64, u64, f32)>,
-    /// `modelState.aiming`.
-    pub aiming: bool,
+    pub eyes: aim::Eyes,
 }
 
 #[derive(Component)]
@@ -120,6 +121,7 @@ pub fn init(world: &mut World) {
         Ok(d) => d,
         Err(e) => return tracing::warn!("rsf.npc.live: {e}"),
     };
+    navtiles::init(world, ai.navtiles.as_deref());
     let nav = match (ai.rustnative, ai.navmesh) {
         (Some(lib), Some(mesh)) => NavMesh::load(&lib, &mesh, 1).map_err(|e| tracing::warn!("rsf.navmesh: {e}")).ok(),
         _ => None,
@@ -152,10 +154,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
         let Some(tf) = world.get::<Transform>(e).cloned() else { continue };
         let home = [tf.position.x, tf.position.y, tf.position.z];
         let q = crate::math::unity::euler(rsf_physics::v3(tf.rotation.x, tf.rotation.y, tf.rotation.z));
-        let agent = match (&mut ai.nav, class.prefab.agent.clone()) {
-            (Some(nav), Some(p)) => Some(Agent::new(nav.get_mut(), p, home, [q.x, q.y, q.z, q.w])),
-            _ => None,
-        };
+        let agent = ai.nav.as_mut().and_then(|nav| agent::new_agent(nav.get_mut(), &class.prefab, home, [q.x, q.y, q.z, q.w]));
         agent::sync_spawn_pose(world, e, agent.as_ref());
         let now = crate::determinism::start::time(world);
         let delay = overrides::tick_start_delay(world, e, class.prefab.movement_tick_start_delay);
@@ -175,7 +174,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
             next_zone_search: 0.0,
             thrower: Default::default(),
             throwing: None,
-            aiming: false,
+            eyes: aim::Eyes::of(world, e),
             class: class.clone(),
         };
         let core = Core { owner: id, design: class.design.clone(), think_rate: 0.25, can_be_blinded: class.prefab.can_be_blinded, heal_below_health_fraction: class.prefab.heal_below, heal_chance: class.prefab.heal_chance, ..Default::default() };
@@ -223,6 +222,7 @@ fn with_host<R>(world: &mut World, e: Entity, ai: &mut NpcAi, brain: &mut NpcBra
 /// The frame's brains: attach new NPCs, think the due ones, step the agents.
 pub fn frame(world: &mut World) {
     let Some(mut ai) = world.remove_resource::<NpcAi>() else { return };
+    navtiles::frame(world, ai.nav.as_mut().map(|n| n.get_mut()));
     attach(world, &mut ai);
     sleep::frame(world, &mut ai);
     let human_tick = think::human_queue_frame(world);
@@ -270,24 +270,23 @@ pub fn attach_spawned(world: &mut World) {
 
 /// `BaseAIBrain.TickMovement` (its invoke): `DoMovementTick` → `Navigator.Think`.
 pub fn tick_movement(world: &mut World, e: Entity) {
-    let Some(mut ai) = world.remove_resource::<NpcAi>() else { return };
-    if let Some(mut brain) = world.entity_mut(e).take::<NpcBrain>() {
-        with_host(world, e, &mut ai, &mut brain, |_, h| h.do_movement_tick());
-        world.entity_mut(e).insert(brain);
-    }
-    world.insert_resource(ai);
+    with_brain(world, e, |h| h.do_movement_tick());
 }
 
 /// `HumanNPC.Hurt`'s tail: `Brain.Senses.Memory.SetKnown(initiator, this, null)` (not itself).
 pub fn on_hurt(world: &mut World, e: Entity, initiator: Option<Entity>) {
     let Some(by) = initiator.filter(|&a| a != e).and_then(|a| uid(world, a)) else { return };
+    with_brain(world, e, |h| {
+        let mut s = std::mem::take(&mut h.b.senses);
+        s.set_known_with(by, h, false);
+        h.b.senses = s;
+    });
+}
+
+fn with_brain(world: &mut World, e: Entity, f: impl FnOnce(&mut Live)) {
     let Some(mut ai) = world.remove_resource::<NpcAi>() else { return };
     if let Some(mut brain) = world.entity_mut(e).take::<NpcBrain>() {
-        with_host(world, e, &mut ai, &mut brain, |_, h| {
-            let mut s = std::mem::take(&mut h.b.senses);
-            s.set_known_with(by, h, false);
-            h.b.senses = s;
-        });
+        with_host(world, e, &mut ai, &mut brain, |_, h| f(h));
         world.entity_mut(e).insert(brain);
     }
     world.insert_resource(ai);

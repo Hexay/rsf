@@ -25,6 +25,7 @@ pub mod npc_hits;
 pub mod persistence;
 pub mod pins;
 pub mod repair;
+pub mod repair_own;
 pub mod player;
 pub mod projectile;
 pub mod protection;

@@ -109,8 +109,6 @@ fn eval(op: &str, a: &[f32], clamps: &Clamps) -> Option<Vec<f32>> {
             out.extend(qs(transform::world_rotation(&chain)));
             out
         }
-        // Mirrored chains: Unity's world rotation absorbs the mirror; not ported.
-        "lossy_scale" if a.chunks(7).any(|l| l[4..].iter().any(|&s| s < 0.0)) => return None,
         "lossy_scale" => {
             let chain: Vec<transform::Local> = a
                 .chunks(7)

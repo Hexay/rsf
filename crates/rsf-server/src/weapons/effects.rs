@@ -26,11 +26,29 @@ fn v(p: PVec3) -> rsf_proto::generated::unityengine::Vector3 {
 #[crate::probe::hit]
 pub fn run_broadcast(world: &mut World, path: &str, pos: PVec3, normal: PVec3) {
     let fx = EffectData {
-        pooledstringid: world.resource::<StringPool>().get(path),
         origin: v(pos),
         normal: v(normal),
         ..Default::default()
     };
+    broadcast(world, path, fx);
+}
+
+/// port: Effect.server.Run(string,BaseEntity,uint,Vector3,Vector3,Connection,bool,…) with
+/// `broadcast`: on `entity` (bone 0) at its local `pos`.
+#[crate::probe::hit]
+pub fn run_broadcast_on(world: &mut World, path: &str, entity: Entity, pos: PVec3, normal: PVec3) {
+    let Some(id) = world.get::<crate::entity::Networkable>(entity).map(|n| n.id.0) else { return };
+    let fx = EffectData {
+        origin: v(pos),
+        normal: v(normal),
+        entity: rsf_proto::generated::global::NetworkableId(id),
+        ..Default::default()
+    };
+    broadcast(world, path, fx);
+}
+
+fn broadcast(world: &mut World, path: &str, mut fx: EffectData) {
+    fx.pooledstringid = world.resource::<StringPool>().get(path);
     if fx.pooledstringid == 0 {
         return tracing::debug!("String ID is 0 - unknown effect {path}");
     }

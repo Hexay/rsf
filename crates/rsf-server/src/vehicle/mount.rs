@@ -17,6 +17,9 @@ use crate::entity::{NetworkDirty, Networkable, PositionDirty, Transform, collide
 use crate::math::Vec3;
 use crate::sim::SimTime;
 
+pub use super::mount_anchor::anchor_rotation;
+pub(crate) use super::mount_anchor::{anchor_position, ideal_seat, seat_frame};
+
 pub const RPC_WANTS_MOUNT: u32 = 4_014_300_952;
 pub const RPC_WANTS_DISMOUNT: u32 = 1_735_799_362;
 /// `ModelState.Flag.Mounted`.
@@ -97,6 +100,11 @@ fn wants_mount(world: &mut World, player: Entity, target: Entity) {
             if mounted_on(world, v).is_some() {
                 return;
             }
+            // port: Catapult.AttemptMount — refused while loaded (`Unused23`).
+            if super::catapult::is_catapult(world, v) && flags::has(world, v, flags::UNUSED23) {
+                tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: catapult loaded");
+                return;
+            }
             let chosen = super::snowmobile::seat(world, v, player).unwrap_or_else(|| ideal_seat(world, v, player));
             match chosen {
                 Some(s) => s,
@@ -109,63 +117,6 @@ fn wants_mount(world: &mut World, player: Entity, target: Entity) {
         _ => target,
     };
     attempt_mount(world, player, seat);
-}
-
-/// port: BaseVehicle.GetIdealMountPoint — the free seat nearest a metre ahead of the eyes (the
-/// seat's position stands in for its mount anchor); a pinned mount names vanilla's seat type.
-#[crate::probe::hit]
-pub(super) fn ideal_seat(world: &mut World, vehicle: Entity, player: Entity) -> Option<Entity> {
-    let eyes = crate::entity::bounds::eyes_position(world, player);
-    let p = world.get::<Player>(player)?;
-    let (fwd, userid) = (Vec3::forward_from_euler(p.view_angles), p.userid);
-    let aim = rsf_physics::v3(eyes.x + fwd.x, eyes.y + fwd.y, eyes.z + fwd.z);
-    let want = super::pins::pinned_seat(world, userid);
-    let free: Vec<Entity> = super::seats_of(world, vehicle).into_iter().filter(|&s| mounted_on(world, s).is_none()).collect();
-    let is_pinned = |s: Entity| world.get::<Networkable>(s).map(|n| n.prefab_id) == want;
-    let any_pinned = free.iter().any(|&s| is_pinned(s));
-    let replaying = super::pins::replaying(world);
-    // `vanilla_d` runs clip checks as vanilla's loop (replay: only for a mount it made, by its seat).
-    let (mut best, mut best_d, mut vanilla_d) = (None, f32::INFINITY, f32::INFINITY);
-    for s in free {
-        let d = (anchor_position(world, s) - aim).length();
-        let clip = d <= vanilla_d && (!replaying || want.is_some()) && super::clipping::is_seat_clipping(world, vehicle, s);
-        if d <= vanilla_d && !clip {
-            vanilla_d = d;
-        }
-        if d > best_d || (any_pinned && !is_pinned(s)) || (!replaying && clip) {
-            continue;
-        }
-        (best, best_d) = (Some(s), d);
-    }
-    best
-}
-
-/// A seat's world pose: a child's pose is local to its parent.
-pub(super) fn seat_frame(world: &World, seat: Entity) -> (rsf_physics::Vec3, rsf_physics::Quat) {
-    crate::entity::bounds::world_frame(world, seat)
-}
-
-/// port: BaseMountable.GetMountedPosition — the mount anchor (a gun's node chain, else
-/// components.json), else the seat.
-#[crate::probe::hit]
-pub(crate) fn anchor_position(world: &World, seat: Entity) -> rsf_physics::Vec3 {
-    if let Some(a) = super::ballista::pose::anchor_position(world, seat) {
-        return a;
-    }
-    let (p, q) = seat_frame(world, seat);
-    match super::prefab(world, seat).and_then(|i| i.components.mount.as_ref()?.anchor) {
-        Some((a, _)) => p + q.rotate(a),
-        None => p,
-    }
-}
-
-/// `mountAnchor.rotation` (components.json), else the seat's: a `RepositionPerFrame` rider's.
-pub fn anchor_rotation(world: &World, seat: Entity) -> rsf_physics::Quat {
-    let (_, q) = seat_frame(world, seat);
-    match super::prefab(world, seat).and_then(|i| i.components.mount.as_ref()?.anchor) {
-        Some((_, r)) => crate::math::unity::mul(q, r),
-        None => q,
-    }
 }
 
 /// port: BaseMountable.AttemptMount — the checks with a subject here (seat taken, dead,

@@ -44,6 +44,17 @@ pub(super) fn original(world: &mut World, site: Site, e: Option<Entity>, call: &
         }
         Site::BaseOvenStartCooking => crate::base::oven::start_cooking(world, e),
         Site::BaseOvenStopCooking => crate::base::oven::stop_cooking(world, e),
+        Site::LootContainerSpawnLoot | Site::LootContainerPopulateLoot => {
+            // The plugin's edits so far first (RsfHost flushed them into this call's effects).
+            let id = call.ent;
+            for set in rsf_plugins::take_container_sets(id) {
+                super::writes::container(world, set);
+            }
+            match site {
+                Site::LootContainerSpawnLoot => crate::loot::refresh::spawn_loot(world, e),
+                _ => crate::loot::fill::populate_loot(world, e),
+            }
+        }
         _ => {}
     }
 }

@@ -212,14 +212,19 @@ impl AntiHackState {
         self.player.tick_distance_pausetime = self.player.tick_distance_pausetime.max(seconds);
     }
 
-    /// port: AntiHack.AddViolation (AntiHack.cs:1780), without the logging.
+    /// port: AntiHack.AddViolation (AntiHack.cs:1780), without the logging. None = Oxide's
+    /// OnPlayerViolation cancelled it (`Env::on_violation`, at the method's start).
     pub fn add_violation(
         &mut self,
+        env: &dyn crate::env::Env,
         kind: AntiHackType,
         amount: f32,
         collider: Option<ColliderRef>,
         now: f32,
-    ) -> Violation {
+    ) -> Option<Violation> {
+        if env.on_violation(kind, amount) {
+            return None;
+        }
         let p = &mut self.player;
         p.last_violation_type = kind;
         p.last_violation_time = now;
@@ -227,11 +232,11 @@ impl AntiHackState {
         if kind.is_movement() {
             p.last_movement_violation_time = now;
         }
-        Violation {
+        Some(Violation {
             kind,
             amount,
             level: p.violation_level,
             collider,
-        }
+        })
     }
 }

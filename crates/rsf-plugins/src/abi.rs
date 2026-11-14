@@ -11,7 +11,7 @@ pub use crate::world::{EntityInfo, SkyTime};
 pub use crate::reads::ItemInfo;
 pub use crate::queries::{NavHit, PhysicsHit, PhysicsQuery};
 
-pub const ABI_VERSION: u32 = 12;
+pub const ABI_VERSION: u32 = 13;
 
 /// UTF-8, not NUL-terminated; valid for the duration of the call only.
 #[repr(C)]
@@ -101,7 +101,7 @@ pub struct RouteAbi {
     pub vec2: [f32; 3],
     pub f: [f32; 2],
     pub i: [i64; 2],
-    pub s: [Str; 2],
+    pub s: [Str; 3],
     /// A non-void site's result (bool = 0/1): our port's into the stand-in body (`original`),
     /// the patched method's out of `routed`.
     pub ret: f64,

@@ -55,12 +55,7 @@ pub fn world_model(models: &[(i32, u32)], amount: i32) -> Option<u32> {
 /// `item_models` key of the fallback model (no item has id 0).
 pub const GENERIC: i32 = 0;
 
-/// A launch (`item_physics::launch`, `settle`) in PhysX mode: the body joins at the next step.
-pub fn launch(world: &mut World, e: Entity, velocity: rsf_physics::Vec3) {
-    launch_spinning(world, e, velocity, rsf_physics::Vec3::ZERO);
-}
-
-/// `launch` with an angular velocity (a corpse's `SetupRigidBody`).
+/// A launch (`item_physics::launch_spinning`, `settle`) in PhysX mode: the body joins at the next step.
 pub fn launch_spinning(world: &mut World, e: Entity, v: rsf_physics::Vec3, w: rsf_physics::Vec3) {
     world.entity_mut(e).insert(PhysxBody::Pending { v: [v.x, v.y, v.z], w: [w.x, w.y, w.z], asleep: false });
 }
@@ -105,12 +100,15 @@ fn add(s: &mut Scene, (_, kind, v, w, asleep, p, r): Pending, rid: Option<u32>) 
     Ok(id)
 }
 
+/// A pending body: entity, velocity, angular velocity, asleep, position.
+type Waiting = (Entity, [f32; 3], [f32; 3], bool, [f32; 3]);
+
 /// Pending bodies join the scene for the step ending at `now` (a launch at its step: `grid`).
 pub fn add_pending(world: &mut World, now: f32) {
     let ours = super::grid::index(now);
     let live_awake = world.query::<&PhysxBody>().iter(world).any(|b| matches!(b, PhysxBody::Live { asleep: false, .. }));
     let mut q = world.query::<(Entity, &PhysxBody, &Transform)>();
-    let waiting: Vec<(Entity, [f32; 3], [f32; 3], bool, [f32; 3])> = q
+    let waiting: Vec<Waiting> = q
         .iter(world)
         .filter_map(|(e, b, t)| match *b {
             PhysxBody::Pending { v, w, asleep } => Some((e, v, w, asleep, [t.position.x, t.position.y, t.position.z])),

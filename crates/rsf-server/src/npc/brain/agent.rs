@@ -7,17 +7,31 @@ use rsf_ai::math::{V3, add, distance};
 use rsf_npc::navigator::{AgentHost, NavType};
 
 use super::Live;
+use crate::entity::bounds::StoredRotation;
 use crate::entity::groups::switch_group;
 use crate::entity::network::{send_network_group_change, send_network_update_position};
 use crate::entity::regroup::grid_group;
 use crate::entity::{Transform, colliders};
 use crate::math::Vec3;
 
-/// `ServerRotation = Quaternion.LookRotation(aim, up)` as Euler degrees.
-pub(super) fn aim_euler(d: V3) -> Vec3 {
-    let yaw = d[0].atan2(d[2]).to_degrees();
-    let pitch = -d[1].clamp(-1.0, 1.0).asin().to_degrees();
-    Vec3::new(pitch, yaw, 0.0)
+/// `ServerRotation = eyes.rotation`: the transform keeps the stored quaternion (roll included).
+pub(super) fn set_server_rotation(world: &mut bevy_ecs::world::World, e: bevy_ecs::entity::Entity, q: rsf_physics::Quat) {
+    let s = StoredRotation::new(q);
+    if let Some(mut t) = world.get_mut::<Transform>(e) {
+        t.rotation = s.euler;
+    }
+    world.entity_mut(e).insert(s);
+}
+
+/// port: BaseNavigator.Init
+/// Its agent writes on a new `RustNavMeshAgent`: `acceleration = Acceleration` (with
+/// `letUnityMoveAgentIfPossible` the setter writes deceleration too), `angularSpeed = TurnSpeed`.
+#[crate::probe::hit]
+pub(super) fn new_agent(nav: &rsf_nav::NavMesh, prefab: &rsf_npc::prefab::NpcPrefab, home: V3, q: rsf_ai::agent::burst::Quat) -> Option<rsf_ai::agent::Agent> {
+    let mut a = rsf_ai::agent::Agent::new(nav, prefab.agent.clone()?, home, q);
+    a.set_acceleration(prefab.acceleration);
+    a.p.angular_speed = prefab.turn_speed;
+    Some(a)
 }
 
 /// The agent component's `OnEnable` at instantiation: `TrySyncWorldPosWithNavPos` moves the body
@@ -44,47 +58,70 @@ impl Live<'_> {
     /// port: BaseNavigator.UpdateMovement
     /// Via `BaseAIBrain.DoMovementTick` (its delta is realtime; only the stuck timer reads it,
     /// unported with `TriggerStuckEvent` off). `UpdateSpeed`: `_desiredSpeed = Speed · fraction`.
-    /// Any alive NPC re-aims each tick (`UpdatePositionAndRotation` → the facing override), a
-    /// stopped one too; only a NavMesh move with its agent on moves the body.
+    /// Any alive, unwounded NPC (`NPCPlayerNavigator.CanUpdateMovement`) sets the agent's speed and
+    /// re-aims each tick (`UpdatePositionAndRotation` → the facing override), a stopped one too;
+    /// only a NavMesh move with its agent on moves the body.
     #[crate::probe::hit]
     pub fn do_movement_tick(&mut self) {
         self.b.last_move_tick = self.rt();
-        if self.health_of(self.e).2 {
+        tracing::trace!(target: "rsf_server::npc", "npc tick f{} {}", self.w.resource::<crate::sim::SimTime>().frame, self.uid);
+        if self.health_of(self.e).2 || crate::combat::wounded::is_wounded(self.w, self.e) {
             return;
+        }
+        let speed = self.b.class.prefab.speed * self.b.navigator.current_speed_fraction;
+        if let Some(a) = &mut self.b.agent {
+            a.desired = speed;
         }
         let mut moved = None;
         if self.b.navigator.current == NavType::NavMesh && self.b.agent_on {
-            let speed = self.b.class.prefab.speed * self.b.navigator.current_speed_fraction;
+            let me = self.me();
             let Some(a) = &mut self.b.agent else { return };
-            a.desired = speed;
-            let (pos, vel, dest) = (add(a.next, [0.0, a.p.base_offset, 0.0]), a.velocity, a.destination());
-            if distance(self.me(), dest) <= self.b.navigator.stopping_distance {
+            // `HasPath` off (the agent's own ResetPath at its end): moveToPosition is the body's
+            let pos = if a.following { add(a.next, [0.0, a.p.base_offset, 0.0]) } else { me };
+            let (vel, dest) = (a.velocity, a.destination());
+            if distance(me, dest) <= self.b.navigator.stopping_distance {
                 let mut n = std::mem::take(&mut self.b.navigator);
                 n.stop(self);
                 self.b.navigator = n;
             }
             moved = Some((pos, vel));
         }
+        // the facing override aims from the moved body's eyes
+        let moved_body = moved.is_some_and(|m| self.move_body(m.0));
         let aim = self.facing_aim(moved.map(|m| m.1)).and_then(|d| self.set_aim_direction(d));
-        let pos = moved.map_or_else(|| self.me(), |m| m.0);
-        if moved.is_some() || aim.is_some() {
-            self.place(pos, aim);
+        let turned = aim.is_some_and(|q| self.turn(q));
+        if moved_body || turned {
+            self.sync_body();
         }
     }
 
-    /// `ServerPosition` / `ServerRotation` (= `eyes.rotation`, full pitch): transform, colliders,
-    /// grid group, `SendNetworkUpdate_Position`.
-    fn place(&mut self, p: V3, aim: Option<V3>) {
-        let w = &mut *self.w;
-        let e = self.e;
-        let Some(mut tf) = w.get_mut::<Transform>(e) else { return };
-        let pos = Vec3::new(p[0], p[1], p[2]);
-        let rot = aim.map_or(tf.rotation, aim_euler);
-        if tf.position == pos && tf.rotation == rot {
-            return;
+    /// `ServerPosition` / `ServerRotation` (= `eyes.rotation`, full pitch), then `sync_body`.
+    fn place(&mut self, p: V3, aim: Option<rsf_physics::Quat>) {
+        let moved = self.move_body(p);
+        if aim.is_some_and(|q| self.turn(q)) || moved {
+            self.sync_body();
         }
+    }
+
+    /// The transform's position only; whether it changed.
+    fn move_body(&mut self, p: V3) -> bool {
+        let pos = Vec3::new(p[0], p[1], p[2]);
+        let Some(mut tf) = self.w.get_mut::<Transform>(self.e) else { return false };
+        let changed = tf.position != pos;
         tf.position = pos;
-        tf.rotation = rot;
+        changed
+    }
+
+    /// `ServerRotation = eyes.rotation`; whether the transform's rotation changed.
+    fn turn(&mut self, q: rsf_physics::Quat) -> bool {
+        let was = self.w.get::<Transform>(self.e).map(|t| t.rotation);
+        set_server_rotation(self.w, self.e, q);
+        was != self.w.get::<Transform>(self.e).map(|t| t.rotation)
+    }
+
+    /// Colliders, grid group, `SendNetworkUpdate_Position` after the body moved or turned.
+    fn sync_body(&mut self) {
+        let (w, e) = (&mut *self.w, self.e);
         colliders::move_colliders(w, e);
         let group = grid_group(w, e);
         let was = w.get::<crate::entity::Networkable>(e).and_then(|n| n.group);

@@ -68,6 +68,10 @@ pub fn command(j: &Job, out: &Path) -> Command {
     if let Some(p) = j.probes {
         cmd.arg("--probes").arg(p);
     }
+    // as regress's: a staged truth dump instead of out/truth/<build>
+    if let Ok(t) = std::env::var("RSF_REGRESS_TRUTH") {
+        cmd.args(["--truth", &t]);
+    }
     cmd
 }
 

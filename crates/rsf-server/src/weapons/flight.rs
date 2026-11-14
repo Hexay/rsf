@@ -138,22 +138,24 @@ pub fn tick(world: &mut World) {
     }
 }
 
-fn creator_owner(world: &World, e: Entity) -> Option<u64> {
-    let c = world.get::<Explosive>(e)?.creator?;
-    world.get::<Networkable>(c).map(|n| n.id.0)
+fn net_owner(world: &World, e: Option<Entity>) -> Option<u64> {
+    world.get::<Networkable>(e?).map(|n| n.id.0)
 }
 
-/// The nearest hit along `new Ray(from, dir)` that is neither the body nor its creator.
+/// The nearest hit along `new Ray(from, dir)` that is not the body, its creator or its
+/// `ignoreEntity`.
 pub(super) fn cast(world: &World, e: Entity, from: PVec3, dir: PVec3, radius: f32, len: f32, mask: i32) -> Option<rsf_physics::Hit> {
     let dir = normalized(dir);
     let me = world.get::<Networkable>(e).map(|n| colliders::owner(n.id));
-    let creator = creator_owner(world, e);
+    let x = world.get::<Explosive>(e);
+    let creator = net_owner(world, x.and_then(|x| x.creator));
+    let ignore = net_owner(world, x.and_then(|x| x.ignore));
     let mut hits = Vec::new();
     let phys = world.resource::<Physics>();
     phys.game()
         .trace_all_unordered(from, dir, radius, len, mask, me, &mut hits);
     hits.into_iter()
-        .filter(|h| h.owner == 0 || Some(h.owner) != creator)
+        .filter(|h| h.owner == 0 || (Some(h.owner) != creator && Some(h.owner) != ignore))
         .min_by(|a, b| a.distance.total_cmp(&b.distance))
 }
 

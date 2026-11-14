@@ -161,7 +161,8 @@ pub fn update_clients(world: &mut World, e: Entity) {
     let (name, args) = match kind {
         Kind::BatteringRam => {
             let fuel = (fuel_fraction(world, e) * 255.0) as u8;
-            let a = Args(Vec::new()).f(t).f(0.0).b(THROTTLE_AND_BRAKE_IDLE).f(0.0).b(fuel).f(RAM_DOOR_CLOSED);
+            let (pedals, steer, _) = inputs(world, e);
+            let a = Args(Vec::new()).f(t).f(steer).b(pedals).f(0.0).b(fuel).f(RAM_DOOR_CLOSED);
             ("CLIENT_BatteringRamUpdate", a)
         }
         Kind::Bike { sidecar, sprint } => {

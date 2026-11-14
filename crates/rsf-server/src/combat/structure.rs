@@ -30,12 +30,18 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
             None => Outcome::Alive,
         };
     }
+    if let Some(hab) = crate::vehicle::balloon_equip::armor_owner(world, e) {
+        return crate::vehicle::balloon_equip::armor_hurt(world, e, hab, info);
+    }
     if let Some(tower) = crate::vehicle::siege_tower::tower_of(world, e) {
         let died = !is_dead(world, tower) && crate::vehicle::siege_tower::protected_hurt(world, tower, info);
         return if died && die(world, tower) { Outcome::PassedOnDied(tower) } else { Outcome::Alive };
     }
     if is_dead(world, e) {
         return Outcome::Alive;
+    }
+    if crate::vehicle::siege_explosive::is(world, e) {
+        return crate::vehicle::siege_explosive::hurt(world, e, info);
     }
     let pve = world.resource::<crate::config::ServerConfig>().decay.pve;
     if world.get::<Block>(e).is_some()
@@ -52,6 +58,7 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
     if world.get::<crate::animal::brain::Brain>(e).is_some() {
         crate::animal::brain::on_hurt(world, e, info.initiator);
     }
+    crate::vehicle::balloon_equip::note_balloon_damage(world, e, info);
     if base_hurt(world, e, info, |w, i| scale_damage(w, e, i)) && die(world, e) {
         return Outcome::Died;
     }

@@ -1,24 +1,21 @@
-//! Siege weapons (`BaseSiegeWeapon`, `Catapult`, `BatteringRam`): pulling, the catapult's reload,
-//! the ram's door and attack swing. The forces these put on the body (pull, recoil, the falling
-//! door) are vanilla's rigidbody, which a replay's pinned poses carry (`super::track`).
+//! Siege weapons (`BaseSiegeWeapon`, `BatteringRam`; the catapult's own RPCs: `super::catapult`):
+//! pulling, the ram's door and attack swing. The forces these put on the body (pull, recoil, the
+//! falling door) are vanilla's rigidbody, which a replay's pinned poses carry (`super::track`).
 
-use crate::base::flags::{RESERVED4, RESERVED12, UNUSED23};
+use crate::base::flags::{RESERVED12, UNUSED23};
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
 
 use crate::base::flags::{self, BUSY, RESERVED14};
 use crate::entity::bounds::world_frame;
-use crate::entity::guards::{is_visible, max_distance};
+use crate::entity::guards::max_distance;
 use crate::entity::net_cached::with_query;
 use crate::entity::player::{Player, flags as pflags, life};
 use crate::entity::rpc::rpc_to_group;
-use crate::entity::saved::Restored;
-use crate::entity::{NetworkDirty, Transform};
+use crate::entity::Transform;
 use crate::sim::SimTime;
 use crate::truth::StringPool;
 
-/// `Catapult.progressTickRate`.
-const RELOAD_TICK: f32 = 0.1;
 /// The ram door's local position (`doorTransform.localPosition`, from a recording's effects).
 const RAM_DOOR: [f32; 3] = [0.0, 1.23, -3.47];
 /// The door's fall until a door wheel is grounded (`DoorBusyTick`), from a recording: physics.
@@ -29,13 +26,6 @@ const RAM_DOOR_FALL: f32 = 0.55;
 pub struct Puller {
     player: Entity,
     local: PVec3,
-}
-
-/// `Catapult.reloadingPlayer` and the `ReloadProgress` invoke's next run.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct Reloader {
-    player: Entity,
-    next: f32,
 }
 
 /// Pending timed work: the ram door landing open (`DoorBusyTick`), the swing's `Busy` reset.
@@ -49,8 +39,6 @@ pub struct SiegeTimers {
 enum Rpc {
     StartPulling,
     StopPulling,
-    ReloadStart,
-    CancelReload,
     OpenDoor,
     CloseDoor,
     WantsAttack,
@@ -61,8 +49,6 @@ fn rpc_of(world: &World, name: u32) -> Option<Rpc> {
     [
         ("SERVER_StartPulling", Rpc::StartPulling),
         ("SERVER_StopPulling", Rpc::StopPulling),
-        ("SERVER_ReloadStart", Rpc::ReloadStart),
-        ("SERVER_CancelReload", Rpc::CancelReload),
         ("RPC_OpenDoor", Rpc::OpenDoor),
         ("RPC_CloseDoor", Rpc::CloseDoor),
         ("SERVER_WantsAttack", Rpc::WantsAttack),
@@ -81,7 +67,6 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
     let Some(rpc) = rpc_of(world, name) else { return false };
     match rpc {
         Rpc::StartPulling | Rpc::StopPulling if !is(world, target, "BaseSiegeWeapon") => return false,
-        Rpc::ReloadStart | Rpc::CancelReload if !is(world, target, "Catapult") => return false,
         Rpc::OpenDoor | Rpc::CloseDoor | Rpc::WantsAttack if !is(world, target, "BatteringRam") => return false,
         _ => {}
     }
@@ -90,14 +75,6 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
         Rpc::StopPulling => {
             if world.get::<Puller>(target).is_some_and(|p| p.player == player) {
                 stop_pulling(world, target);
-            }
-        }
-        Rpc::ReloadStart if max_distance(world, target, player, 3.0) && is_visible(world, target, player, 3.0) => {
-            reload_start(world, player, target)
-        }
-        Rpc::CancelReload if max_distance(world, target, player, 3.0) && is_visible(world, target, player, 3.0) => {
-            if world.get::<Reloader>(target).is_some_and(|r| r.player == player) {
-                stop_reload(world, target);
             }
         }
         Rpc::OpenDoor if max_distance(world, target, player, 3.0) => {
@@ -116,11 +93,11 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
     true
 }
 
-fn alive_awake(world: &World, p: Entity) -> bool {
+pub(super) fn alive_awake(world: &World, p: Entity) -> bool {
     world.get::<Player>(p).is_some_and(|p| p.lifestate == life::ALIVE && !p.has(pflags::SLEEPING))
 }
 
-fn pos(world: &World, e: Entity) -> PVec3 {
+pub(super) fn pos(world: &World, e: Entity) -> PVec3 {
     world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into())
 }
 
@@ -151,56 +128,6 @@ fn stop_pulling(world: &mut World, target: Entity) {
     let id = world.resource::<StringPool>().get("CLIENT_StopPulling");
     rpc_to_group(world, target, id, Vec::new());
     flags::set(world, target, RESERVED12, false);
-}
-
-/// The catapult's `reloadProgress` (its save's `catapult.reloadProgress`).
-fn reload_progress(world: &World, e: Entity) -> f32 {
-    world.get::<Restored>(e).and_then(|r| r.0.catapult.as_ref()).map_or(0.0, |c| c.reload_progress)
-}
-
-fn set_reload_progress(world: &mut World, e: Entity, v: f32) {
-    if let Some(mut r) = world.get_mut::<Restored>(e) {
-        r.0.catapult.get_or_insert_with(Default::default).reload_progress = v;
-    }
-}
-
-/// port: Catapult.SERVER_ReloadStart + CanReload (waterlogging not modelled).
-#[crate::probe::hit]
-fn reload_start(world: &mut World, player: Entity, target: Entity) {
-    let can = !flags::has(world, target, RESERVED4) && !flags::has(world, target, RESERVED12) && reload_progress(world, target) != 1.0;
-    if !crate::base::door::can_interact(world, player, false) || !can {
-        return;
-    }
-    flags::set(world, target, RESERVED4, true);
-    let now = world.resource::<SimTime>().seconds();
-    world.entity_mut(target).insert(Reloader { player, next: now });
-}
-
-/// port: Catapult.StopPlayerReload
-#[crate::probe::hit]
-fn stop_reload(world: &mut World, target: Entity) {
-    world.entity_mut(target).remove::<Reloader>();
-    flags::set(world, target, RESERVED4, false);
-}
-
-/// port: Catapult.ReloadProgress — the reloader stays within 5 m (2D), alive and awake.
-#[crate::probe::hit]
-fn reload_tick(world: &mut World, target: Entity, r: Reloader) {
-    let d = pos(world, r.player) - pos(world, target);
-    if !alive_awake(world, r.player) || (d.x * d.x + d.z * d.z).sqrt() > 5.0 {
-        stop_reload(world, target);
-        return;
-    }
-    let time = super::prefab(world, target).and_then(|p| p.fields.vehicle.as_ref()).map_or(6.0, |v| v.reload_time);
-    let mut v = reload_progress(world, target) + RELOAD_TICK / time;
-    if v >= 1.0 {
-        v = 1.0;
-    }
-    set_reload_progress(world, target, v);
-    if v >= 1.0 {
-        stop_reload(world, target);
-    }
-    world.entity_mut(target).insert(NetworkDirty);
 }
 
 fn door_busy(world: &World, e: Entity) -> bool {
@@ -237,10 +164,10 @@ fn close_door(world: &mut World, ram: Entity) {
     door_effect(world, ram, "closeEffect");
 }
 
-/// port: BatteringRam.SERVER_WantsAttack — the driver's swing: `CLIENT_Attack`, `Busy` for
-/// `timeBetweenFire`. The head's scan and damage (`ScanEntities`, `OnRamImpact`) are not ported.
+/// port: BatteringRam.SERVER_WantsAttack + CanAttack — `CLIENT_Attack`, the head's scan and impact
+/// (`ram_attack`), `Busy` for `timeBetweenFire`. The driver's `InSafeZone` is not modelled.
 #[crate::probe::hit]
-fn wants_attack(world: &mut World, player: Entity, ram: Entity) {
+pub(crate) fn wants_attack(world: &mut World, player: Entity, ram: Entity) {
     let driver = super::seats_of(world, ram)
         .into_iter()
         .filter(|&s| super::is_driver_seat(world, ram, s))
@@ -249,8 +176,13 @@ fn wants_attack(world: &mut World, player: Entity, ram: Entity) {
         tracing::debug!(target: "rsf_server::validate", "SERVER_WantsAttack: not the driver or busy");
         return;
     }
+    if !flags::has(world, ram, flags::ON) || flags::has(world, ram, flags::BROKEN) {
+        tracing::debug!(target: "rsf_server::validate", "SERVER_WantsAttack: CanAttack (off or broken)");
+        return;
+    }
     let id = world.resource::<StringPool>().get("CLIENT_Attack");
     rpc_to_group(world, ram, id, Vec::new());
+    super::ram_attack::start(world, ram, player);
     flags::set(world, ram, BUSY, true);
     let every = super::prefab(world, ram).and_then(|p| p.fields.vehicle.as_ref()).map_or(4.5, |v| v.time_between_fire);
     let now = world.resource::<SimTime>().seconds();
@@ -260,7 +192,7 @@ fn wants_attack(world: &mut World, player: Entity, ram: Entity) {
 }
 
 /// Per frame: `DoPullAction` (the puller strays a metre from its pull point, dies or sleeps:
-/// `StopPulling`), the catapult's `ReloadProgress` invoke, the ram's timers.
+/// `StopPulling`), the ram's timers.
 pub fn frame(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let pulls: Vec<(Entity, Puller)> = with_query::<(Entity, &Puller), (), _>(world, |q, world| q.iter(world).map(|(e, p)| (e, *p)).collect());
@@ -269,14 +201,6 @@ pub fn frame(world: &mut World) {
         let at = o + q.rotate(p.local);
         if !alive_awake(world, p.player) || (pos(world, p.player) - at).length() >= 1.0 {
             stop_pulling(world, e);
-        }
-    }
-    let reloads: Vec<(Entity, Reloader)> = with_query::<(Entity, &Reloader), (), _>(world, |q, world| q.iter(world).map(|(e, r)| (e, *r)).collect());
-    for (e, mut r) in reloads {
-        while world.get::<Reloader>(e).is_some() && r.next <= now {
-            r.next += RELOAD_TICK;
-            world.entity_mut(e).insert(r);
-            reload_tick(world, e, r);
         }
     }
     let timers: Vec<(Entity, SiegeTimers)> = with_query::<(Entity, &SiegeTimers), (), _>(world, |q, world| q.iter(world).map(|(e, t)| (e, *t)).collect());

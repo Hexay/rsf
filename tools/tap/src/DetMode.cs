@@ -67,6 +67,7 @@ namespace Rsf.Tap
             RandCensus.Arm(h, _dir);
             InvokeLog.Arm(h, _dir);
             InvokeRegLog.Arm(h, _dir);
+            HeliRotTap.Arm(h);
             InvokeOrder.Arm(h);
             SpawnOrder.Arm(h);
             RandIsolate.Arm(h);

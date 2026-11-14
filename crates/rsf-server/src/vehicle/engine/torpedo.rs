@@ -35,11 +35,11 @@ pub fn try_fire_projectile(
     shooter: Option<Entity>,
     min_speed: f32,
 ) -> bool {
-    try_fire_projectile_ent(world, mountable, storage, ammo, pos, dir, shooter, min_speed).is_some()
+    try_fire_projectile_ent(world, mountable, storage, ammo, pos, dir, shooter, 1.0, min_speed).is_some()
 }
 
-/// [`try_fire_projectile`] with the projectile: `None` = nothing fired; `Some(None)` = fired, no
-/// entity made.
+/// [`try_fire_projectile`] with the projectile and the launch offset: `None` = nothing fired;
+/// `Some(None)` = fired, no entity made.
 #[allow(clippy::too_many_arguments)]
 pub fn try_fire_projectile_ent(
     world: &mut World,
@@ -49,22 +49,29 @@ pub fn try_fire_projectile_ent(
     pos: rsf_physics::Vec3,
     dir: rsf_physics::Vec3,
     shooter: Option<Entity>,
+    launch_offset: f32,
     min_speed: f32,
 ) -> Option<Option<Entity>> {
     let c = world.get::<LootInventory>(storage)?;
     let pick = c.0.items.iter().rev().filter(|i| i.amount > 0 && ammo(i.itemid)).find_map(|i| Some((i.uid, crate::guns::magazine::ammo_def(world, i.itemid)?)));
     let (uid, def) = pick?;
     let prefab = world.resource::<crate::truth::Prefabs>().id_of(&def.projectile_object)?;
-    let proj = crate::vehicle::fire_projectile::fire_projectile(world, mountable, prefab, pos, dir, shooter, 1.0, min_speed);
-    let fired = Some(proj);
-    let Some(mut c) = world.get_mut::<LootInventory>(storage) else { return fired };
-    let Some(i) = c.0.items.iter().position(|i| i.uid == uid) else { return fired };
+    let proj = crate::vehicle::fire_projectile::fire_projectile(world, mountable, prefab, pos, dir, shooter, launch_offset, min_speed);
+    use_storage_item(world, storage, uid);
+    Some(proj)
+}
+
+/// `Item.UseItem()` on a storage's item: one used; used up, it is `Remove`d (its held entity
+/// killed) but stays listed at 0 until DoRemoves (`HasAmmo`, Reserved6, still sees it).
+pub fn use_storage_item(world: &mut World, storage: Entity, uid: u64) {
+    let Some(mut c) = world.get_mut::<LootInventory>(storage) else { return };
+    let Some(i) = c.0.items.iter().position(|i| i.uid == uid) else { return };
     let used_up = crate::item::take::use_item(&mut c.0.items[i], 1);
     c.0.dirty = true;
     if used_up {
-        // listed at 0 until DoRemoves: `HasAmmo` (Reserved6) still sees it
         c.0.items[i].amount = 0;
+        let item = c.0.items[i].clone();
+        crate::building::pay::remove_item(world, &item);
         crate::item::removes::queue_loot(world, storage, uid);
     }
-    fired
 }

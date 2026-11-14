@@ -138,6 +138,12 @@ fn bone(h: &mut Harness, parent: u64, child: u64) {
     let p = *h.sim.world().get::<Parented>(ce).unwrap();
     assert_eq!((p.bone, p.local_pos.y), (spine, -0.5), "an unknown bone: the model transform");
     assert_eq!(h.sim.world().get::<crate::entity::Transform>(ce).unwrap().position.x, 43.0, "world pose kept");
+    let frame = |h: &Harness| crate::entity::bounds::world_frame(h.sim.world(), ce).0;
+    let before = frame(h);
+    let shift = |h: &mut Harness, dx: f32| h.sim.world_mut().get_mut::<crate::entity::Transform>(pe).unwrap().position.x += dx;
+    shift(h, 5.0);
+    assert_eq!((before.x, frame(h).x, frame(h).y), (43.0, 48.0, before.y), "the bone child follows its parent");
+    shift(h, -5.0);
     assert_eq!(run(h, &format!("rsf.parent {child} 0")).as_deref(), Some("43 43"));
     h.sim.world_mut().remove_resource::<Bones>();
 }

@@ -16,6 +16,13 @@ namespace Rsf.Standin
         public const string CanBeLooted = "BasePlayer.CanBeLooted(BasePlayer)";
         public const string ScaledDuration = "ItemCrafter.GetScaledDuration(ItemBlueprint,Single,Boolean)";
         public const string DoPickup = "CollectibleEntity.DoPickup(BasePlayer,Boolean)";
+        public const string GiveResourceFromItem = "ResourceDispenser.GiveResourceFromItem(BasePlayer,ItemAmount,Single,Single,AttackEntity)";
+        public const string AssignFinishBonus = "ResourceDispenser.AssignFinishBonus(BasePlayer,Single,AttackEntity)";
+        public const string SayImpl = "Chat.sayImpl(ChatChannel,Arg)";
+        public const string Broadcast = "Chat.Broadcast(String,String,String,UInt64)";
+        public const string PlayerInit = "BasePlayer.PlayerInit(Connection)";
+        public const string AutomatedSave = "SaveRestore.DoAutomatedSave(Boolean)";
+        public const string Load = "SaveRestore.Load(String,Boolean)";
         public const string SetParent = "BaseEntity.SetParent(BaseEntity,UInt32,Boolean,Boolean)";
         public const string Hurt = "BaseCombatEntity.Hurt(Single,DamageType,BaseEntity,Boolean)";
         public const string EndLooting = "BasePlayer.EndLooting()";
@@ -25,6 +32,8 @@ namespace Rsf.Standin
         public const string DismountPlayer = "BaseMountable.DismountPlayer(BasePlayer,Boolean)";
         public const string StartCooking = "BaseOven.StartCooking()";
         public const string StopCooking = "BaseOven.StopCooking()";
+        public const string SpawnLoot = "LootContainer.SpawnLoot()";
+        public const string PopulateLoot = "LootContainer.PopulateLoot()";
     }
 }
 
@@ -37,6 +46,38 @@ public partial class BasePlayer
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     public override bool CanBeLooted(BasePlayer player) => Bridge.Original(Sites.CanBeLooted, this, new object[] { player }) != 0;
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void PlayerInit(Connection c) => Bridge.Original(Sites.PlayerInit, this, new object[] { c });
+}
+
+namespace ConVar
+{
+    public partial class Chat
+    {
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static void sayImpl(ChatChannel targetChannel, ConsoleSystem.Arg arg) =>
+            Bridge.Original(Sites.SayImpl, null, new object[] { targetChannel, arg });
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static void Broadcast(string message, string username = "SERVER", string color = "#eee", ulong userid = 0uL) =>
+            Bridge.Original(Sites.Broadcast, null, new object[] { message, username, color, userid });
+    }
+}
+
+public partial class SaveRestore
+{
+    // Not an iterator: patches run at the call, as on vanilla's, and the save is done when it returns.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public System.Collections.IEnumerator DoAutomatedSave(bool AndWait = false)
+    {
+        Bridge.Original(Sites.AutomatedSave, this, new object[] { AndWait });
+        return System.Linq.Enumerable.Empty<object>().GetEnumerator();
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static bool Load(string strFilename = "", bool allowOutOfDateSaves = false) =>
+        Bridge.Original(Sites.Load, null, new object[] { strFilename, allowOutOfDateSaves }) != 0;
 }
 
 public partial class BaseEntity
@@ -65,6 +106,17 @@ public partial class CollectibleEntity
 {
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void DoPickup(BasePlayer reciever, bool eat = false) => Bridge.Original(Sites.DoPickup, this, new object[] { reciever, eat });
+}
+
+public partial class ResourceDispenser
+{
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void GiveResourceFromItem(BasePlayer entity, ItemAmount itemAmt, float gatherDamage, float destroyFraction, AttackEntity attackWeapon) =>
+        Bridge.Original(Sites.GiveResourceFromItem, this, new object[] { entity, itemAmt, gatherDamage, destroyFraction, attackWeapon });
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void AssignFinishBonus(BasePlayer player, float fraction, AttackEntity weapon) =>
+        Bridge.Original(Sites.AssignFinishBonus, this, new object[] { player, fraction, weapon });
 }
 
 public partial class Item

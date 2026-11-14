@@ -182,15 +182,22 @@ pub async fn fill(bot: &mut Bot, short: &str, item: i32, amount: u32) -> Result<
     bot.end_loot().await.map(drop)
 }
 
+pub enum RpcArg<'a> {
+    None,
+    Str(&'a str),
+    Int(i32),
+}
+
 /// `rpc <prefab> <Type.Method> [id]`: the method on the nearest `prefab`, no arguments (`id`
-/// when the surface lacks the name); `rpcs …`: one string argument (`text`).
-pub async fn rpc(bot: &mut Bot, short: &str, method: &str, id: u32, text: Option<&str>) -> Result<()> {
+/// when the surface lacks the name); `rpcs …`: one string argument; `rpci …`: one Int32 argument.
+pub async fn rpc(bot: &mut Bot, short: &str, method: &str, id: u32, arg: RpcArg<'_>) -> Result<()> {
     let Some(n) = nearest(bot, short) else { return missing(bot, "rpc", short) };
     let (ty, name) = method.split_once('.').unwrap_or(("", method));
     approach(bot, &n).await?;
-    let (args, shown) = match text {
-        Some(t) => ([(t.len() as u32).to_le_bytes().as_slice(), t.as_bytes()].concat(), json!([t])),
-        None => (Vec::new(), Value::Null),
+    let (args, shown) = match arg {
+        RpcArg::Str(t) => ([(t.len() as u32).to_le_bytes().as_slice(), t.as_bytes()].concat(), json!([t])),
+        RpcArg::Int(a) => (a.to_le_bytes().to_vec(), json!([a])),
+        RpcArg::None => (Vec::new(), Value::Null),
     };
     bot.rpc_named((ty, name, id), n.id, args, shown, 1000).await.map(drop)
 }

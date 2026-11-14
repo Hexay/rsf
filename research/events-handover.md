@@ -1,4 +1,4 @@
-# Events handover (fix-events17)
+# Events handover (fix-events20)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -34,6 +34,28 @@ Docs:
     keeps 75 with fix-plugins14's voice change (76 without the grid).
   - Lead (not fixed): the heli root has a kinematic Rigidbody (mass 1, no interpolation,
     implicit COM/tensor; `rsf-assets-scan --prefab … --fields N` now prints class 54).
+- fix-events19:
+  - **Heli gibs as PhysX bodies** (`item_physics::gib`, `Kind::Gib`, PHYSX.md): the gib source's
+    renderer meshes baked into worldmodels.bin (`rsf-physics bake --gib-sources "/servergibs_"`,
+    in `task physics:worldmodels`; 4 servergibs prefabs, the heli's 10 pieces in heli.json order),
+    convex, Discrete, one `CreateGibs` call's pieces in one ignore group (shim filter word0 >> 5),
+    the `Vector3Ex.Range` spin applied, a `syncPosition` tick so `ValidBounds` kills them below
+    −500. PhysX mode no longer adds sphere bodies' (`ItemBody`: crates, fireballs) colliders as
+    statics: the wreck's crate knocked 5812 and held 5807 up. With `--features physx` all four
+    vanilla gibs (5807/5812/5814/5815) fall through and die; the heli check is 1947/2072 (all
+    125 left are h1's rotation). The physx feature build was broken on fix-events18
+    (`TrackPin.parent`); fixed.
+- fix-events20:
+  - The gate lints `rsf-server --features physx` (`clippy-physx` stage, ~27 s per gate); its 4
+    old lints are fixed.
+  - **h1 rotation = parenting**: h1 flies through the harbor swing bridge's `TriggerParent`
+    (f5550–f5576) and vanilla parents it; while parented, every pose write round-trips through
+    the bridge (x/z −0, y/w ulps). Found with `RSF_TAP_HELIROT=1` (tools/tap `HeliRotTap`).
+    Ported: `events/heli/parent.rs` (HELI.md § Parenting). Main 1947 → 1955/2072.
+  - **Mirrored chains**: Unity's world rotation applies `scaleMulQuat` per level; all 400
+    `lossy_scale` oracle rows exact (PHYSICS.md). None of the 12 capsule distance misses is
+    mirrored, so they did not move (3,029/3,041).
+  - The physx heli check no longer needs `RSF_PX_WORLDMODELS` (absolute colliders path).
 
 ## World checks
 
@@ -42,43 +64,28 @@ Docs:
 | bradley / guns / road | 2065/2065, 429/429, 880/880 |
 | bradley crew | 68/733 (first diff: NPC brain; was 70/726 before the master merge, not the tree) |
 | airdrop, cargo, ch47 | 67/67, 19128/19128 (NPC poses to 1 cm), 6081/6081 |
-| heli main / guns / strafe3 / flee | 1947/2660, 166/166, 672/672, 482/482 |
+| heli main / guns / strafe3 / flee | 1955/2072 physx (1955/2660 without), 166/166, 672/672, 482/482 |
 
 ## Install at merge
 
-- `out/truth-stage/events17/pruner.1000.12345.txt` → `out/physics/26139947/pruner.1000.12345.txt`
-  (m2 save boot's tree; the server and the event checks find it there).
+- Nothing (fix-events20).
 
 ## Next
 
-1. **Heli main gibs (588 of the 713 missing entries)**: vanilla's gibs 5807/5812/5814/5815 land
-   at (1.5, 4.5, 84) (terrain 4.516, no ignore volume, no terrain holes in Rust), sink through
-   the heightfield (PhysX convex `ServerGib` vs heightfield) and die at y < −500 ("Invalid
-   Position") between f3712 and f3808. Ours rests them on the terrain. Needs the gibs as PhysX
-   bodies (docs/server/PHYSX.md path) or a model of that fall-through. fix-events18: the same
-   four pieces (part00/05/07/08) fall in all 4 vanilla captures, so the outcome is deterministic
-   (HELI.md § Physics); 5814/5815 cross the surface in free fall, 5807 rests ~10 frames then
-   sinks: consistent with Discrete PCM convex-vs-heightfield tunnelling of thin pieces.
-   Real-sim plan: bake the gib source's renderer meshes (`_gibSource` @3:5133; not in
-   colliders5.bin, `rsf-physics list --prefix …servergibs` = 0 parts), a `Kind::Gib` in
-   `item_physics/physx/kinds.rs` (convex, mass clamp(|bounds|²·20, 10, 2000), damping 0.1/0.1,
-   Default layer, gib pairs ignored), then run the heli check with `--features physx`.
-2. **Heli main h1 rotation (125 entries)**: per-frame recapture out/events17/heli-pf (scenario
-   out/events17/heli-pf.txt, `5537-5631/1`): first diff f5550. Vanilla's rot goes from
-   (0, 0x3f6abec5, 0, 0x3ecc42f6) to (−0, …c6, −0, …f6) with targetRotation (0, …c8, 0, …e6),
-   rotationSpeed 1, dt 1/32 unchanged; then it creeps toward the target. Native
-   `QuaternionScripting::Lerp` (UnityPlayer.so 0x7f7cb0, disassembled: same formula as ours) +
-   store leave that rotation fixed, and cannot turn +0 into −0, so another writer touches the
-   transform at f5550. Probing `UpdateRotation` changes the trajectory (out/events17/heli-rot*,
-   wave timing), and there the chain follows Lerp + store exactly (17.5k frames). Next: probe a
-   cheap native-side hook, or watch the transform from the tap's dump only. Only one managed
-   writer exists (PatrolHelicopterAI.cs:905); the root's kinematic Rigidbody (implicit inertia
-   frame) is the candidate: a physics pose writeback composes body2World with body2Actor⁻¹,
-   which can sign zeros. Hook Unity's Rigidbody pose fetch natively at f5550.
-3. Cargo NPC poses' last ulps (deck hits on hull shapes); layout colliders may be what vanilla hits.
-4. Pruner: b2 insert/remove for entities spawned after the dump; a bigmap tree (regress world).
-5. Remaining capsule misses (12 of 3,041): our lossyScale on mirrored chains.
-6. `scene-diff` ours-only: vine trees, oil-rig groups, harbor parts, `autoFindMonument` names.
+1. **Heli main (117 entries left, all h1 from dump 135)**: the seabed sweep of
+   `GetAppropriatePosition` at f6676 (HELI.md § Known gaps). Ours hits flat terrain at
+   y −49.99; vanilla's point is 0.7 m higher and off in x/z, so a seabed collider ours lacks
+   (dive site? junk? the f2401 break-orbit point (415, −50, −303) is nearby). `rsf-physics probe
+   --cast "43ededda 4315fd48 c39a4c24 0 bf800000 0 40a00000 43430000 00a10010"` shows ours;
+   next: the physics oracle on the m2 save at that cast, or list vanilla's colliders there.
+   Parenting not ported for the wire (parent id in position updates) or for a moving/dying host.
+2. Cargo NPC poses' last ulps (deck hits on hull shapes); layout colliders may be what vanilla hits.
+3. Pruner: b2 insert/remove for entities spawned after the dump; a bigmap tree (regress world).
+4. Remaining capsule distance misses (12 of 3,041, out/events13/caps): not mirrored chains
+   (none of the hit capsules is); lossyScale 1 to 1+4 ulps. Compare: `rsf-physics probe --batch
+   probes.bin` vs answers.bin distances.
+5. `scene-diff` ours-only: vine trees, oil-rig groups, harbor parts, `autoFindMonument` names.
+6. `task physics:worldmodels` must be re-run on a new build (it bakes the gib sources too).
 
 ## Gotchas
 

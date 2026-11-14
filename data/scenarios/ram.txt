@@ -1,0 +1,27 @@
+# Battering ram (docs/server/VEHICLES.md § Siege engines): a ram on the flat field at (-45, 100),
+# fuelled, pl1 driving. An attack with the engine off is refused (CanAttack); a FORWARD press
+# starts the engine (0.5 s), then the attacks: the first swings at nothing (ScanEntities miss,
+# OnRamImpact), one while Busy (refused), the third after timeBetweenFire; the fourth after pl1
+# steps off (not the driver). The wall stays out of reach: vanilla's spawned ram rolls ~7 m
+# (rigid body), ours stays put, so a target in reach of one is out of reach of the other.
+# Dumps: `[rsf-tap] veh ram BatteringRam … r=headFlags:headHealth`
+# (tools/tap ScenarioInput.Ram): `task ram:world`.
+# Capture: OUT=out/vectors/ram FRAMES=960 TAP_BIN=out/tap-bin/veh23 RSF_DET_RANDLOG=1
+# RSF_DET_INVOKES=0-960 RSF_SCENARIO=$PWD/data/scenarios/ram.txt
+# tools/locked.sh vanilla sh tools/determinism-run.sh
+1 ai.think false
+32 rsf.spawn ram assets/content/vehicles/siegeweapons/batteringram/batteringram.entity.prefab -45 100 0
+32 rsf.spawn pl1 assets/prefabs/player/player.prefab -47 100
+40 rsf.fuel ram 50
+48 rsf.spawn w1 assets/prefabs/building/wall.external.high.wood/wall.external.high.wood.prefab -45 130 0
+48-950/1 rsf.dumpveh
+64 rsf.call ram AttemptMount pl1 False
+70-99/1 rsf.input pl1 -
+80 rsf.call ram SERVER_WantsAttack pl1
+100 rsf.input pl1 FORWARD
+101-899/1 rsf.input pl1 -
+160 rsf.call ram SERVER_WantsAttack pl1
+200 rsf.call ram SERVER_WantsAttack pl1
+320 rsf.call ram SERVER_WantsAttack pl1
+600 rsf.call pl1 EnsureDismounted
+640 rsf.call ram SERVER_WantsAttack pl1

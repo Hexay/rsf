@@ -37,8 +37,11 @@ pub fn fixed_update(world: &mut World) {
         return;
     }
     let helis: Vec<Entity> = with_query::<(Entity, &PatrolHeli), (), _>(world, |q, w| q.iter(w).map(|(e, _)| e).collect());
-    for e in helis {
+    for &e in &helis {
         with_heli(world, e, |world, h| death::physics_death_check(world, h));
+    }
+    for e in helis {
+        with_heli(world, e, |world, h| super::parent::physics_step(world, e, h));
     }
 }
 

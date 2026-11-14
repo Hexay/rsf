@@ -48,6 +48,10 @@ pub struct VehicleFields {
     /// `BallistaGun` and its subtypes.
     pub gun: Option<super::ballista_fields::GunFields>,
     pub mlrs: Option<super::mlrs_fields::MlrsFields>,
+    pub ram: Option<super::ram_fields::RamFields>,
+    pub catapult: Option<super::catapult::CatapultFields>,
+    /// `HotAirBalloonArmor.AdditionalHealth` (an equipment entity's only vehicle field).
+    pub hab_armor_health: Option<f32>,
     pub clip: SeatClip,
     pub dismount: Dismount,
     /// Engine and fuel fields (`truth::vehicle_engine`).
@@ -135,7 +139,7 @@ fn v3(v: Option<&Value>) -> [f32; 3] {
 /// `None` unless the prefab is a `BaseMountable` or a `HotAirBalloon` (no mountable, but its
 /// `fuelStoragePrefab` is opened by `vehicle::loot`).
 pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
-    if !chain.iter().any(|c| c == "BaseMountable" || c == "HotAirBalloon") {
+    if !chain.iter().any(|c| c == "BaseMountable" || c == "HotAirBalloon" || c == "HotAirBalloonEquipment") {
         return None;
     }
     let mount_points = v
@@ -193,6 +197,9 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
             .unwrap_or_default(),
         gun: super::ballista_fields::parse(v, chain),
         mlrs: super::mlrs_fields::parse(v, chain),
+        ram: super::ram_fields::parse(v, chain),
+        catapult: super::catapult::parse(v, chain),
+        hab_armor_health: chain.iter().any(|c| c == "HotAirBalloonArmor").then(|| v.get("AdditionalHealth").and_then(Value::as_f64).unwrap_or(100.0) as f32),
         clip: seat_clip(v),
         dismount: dismount(v),
         engine: super::vehicle_engine::parse(v, chain),

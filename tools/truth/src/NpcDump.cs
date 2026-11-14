@@ -38,6 +38,7 @@ namespace Rsf.Truth
                 // NPCPlayer navigates over the Gen2 agent (research/ai/human-nav-weapons.md § 2)
                 var agent = go.GetComponent<Rust.Ai.Gen2.RustNavMeshAgent>();
                 rec["agent"] = agent != null ? ser.Fields(agent) : null;
+                rec["agentSettings"] = agent != null ? AgentSettings(ser, agent.agentTypeID) : null;
                 prefabs.Add(rec);
             }
             var zones = new List<object>();
@@ -55,6 +56,19 @@ namespace Rsf.Truth
             tree["zones"] = zones;
             tree["dwellings"] = dwellings;
             o.Write("npcs.json", tree, prefabs.Count + zones.Count + dwellings.Count);
+        }
+
+        /// <summary>`NavMesh.GetSettingsByID` (the agent's `agentTypeRadius` source; id -1 when unknown).</summary>
+        private static object AgentSettings(Ser ser, int id)
+        {
+            var s = UnityEngine.AI.NavMesh.GetSettingsByID(id);
+            var o = Out.Obj();
+            o["agentTypeID"] = s.agentTypeID;
+            o["agentRadius"] = ser.Value(s.agentRadius);
+            o["agentHeight"] = ser.Value(s.agentHeight);
+            o["agentClimb"] = ser.Value(s.agentClimb);
+            o["agentSlope"] = ser.Value(s.agentSlope);
+            return o;
         }
 
         /// <summary>

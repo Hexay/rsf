@@ -57,6 +57,13 @@ sites! {
     BasePlayerCanBeLooted = "BasePlayer.CanBeLooted(BasePlayer)" Query,
     ItemCrafterGetScaledDuration = "ItemCrafter.GetScaledDuration(ItemBlueprint,Single,Boolean)" Query,
     CollectibleEntityDoPickup = "CollectibleEntity.DoPickup(BasePlayer,Boolean)" Call,
+    ResourceDispenserGiveResourceFromItem = "ResourceDispenser.GiveResourceFromItem(BasePlayer,ItemAmount,Single,Single,AttackEntity)" Gate,
+    ResourceDispenserAssignFinishBonus = "ResourceDispenser.AssignFinishBonus(BasePlayer,Single,AttackEntity)" Gate,
+    ChatSayImpl = "Chat.sayImpl(ChatChannel,Arg)" Gate,
+    ChatBroadcast = "Chat.Broadcast(String,String,String,UInt64)" Call,
+    BasePlayerPlayerInit = "BasePlayer.PlayerInit(Connection)" Gate,
+    SaveRestoreDoAutomatedSave = "SaveRestore.DoAutomatedSave(Boolean)" Gate,
+    SaveRestoreLoad = "SaveRestore.Load(String,Boolean)" Query,
     // Plugin calls (Standin/Impl/Calls.cs): our code does not route them.
     BaseEntitySetParent = "BaseEntity.SetParent(BaseEntity,UInt32,Boolean,Boolean)" Call,
     BaseCombatEntityHurt = "BaseCombatEntity.Hurt(Single,DamageType,BaseEntity,Boolean)" Call,
@@ -67,6 +74,9 @@ sites! {
     BaseMountableDismountPlayer = "BaseMountable.DismountPlayer(BasePlayer,Boolean)" Call,
     BaseOvenStartCooking = "BaseOven.StartCooking()" Call,
     BaseOvenStopCooking = "BaseOven.StopCooking()" Call,
+    // At once: the plugin reads the filled inventory right after (RsfHost resyncs it).
+    LootContainerSpawnLoot = "LootContainer.SpawnLoot()" Query,
+    LootContainerPopulateLoot = "LootContainer.PopulateLoot()" Query,
 }
 
 const _: () = assert!(Site::ALL.len() <= 64);
@@ -102,7 +112,7 @@ pub struct Route {
     pub vec2: [f32; 3],
     pub f: [f32; 2],
     pub i: [i64; 2],
-    pub s: [String; 2],
+    pub s: [String; 3],
     /// See `RouteAbi::ret`.
     pub ret: f64,
 }
@@ -120,7 +130,7 @@ impl Route {
                 vec2: self.vec2,
                 f: self.f,
                 i: self.i,
-                s: [Str::of(&self.s[0]), Str::of(&self.s[1])],
+                s: [Str::of(&self.s[0]), Str::of(&self.s[1]), Str::of(&self.s[2])],
                 ret: self.ret,
             };
             let out = f(&mut a);
@@ -138,7 +148,7 @@ impl Route {
             vec2: a.vec2,
             f: a.f,
             i: a.i,
-            s: [arg(a.s[0]), arg(a.s[1])],
+            s: [arg(a.s[0]), arg(a.s[1]), arg(a.s[2])],
             ret: a.ret,
         }
     }
@@ -147,6 +157,13 @@ impl Route {
 thread_local! {
     /// The routed call in flight: its stand-in body runs our port at once (`original`).
     static ROUTING: Cell<Option<(Site, u64)>> = const { Cell::new(None) };
+    /// A gate's slots as its prefixes left them, reached in its own routed call.
+    static GATED: std::cell::RefCell<Option<Route>> = const { std::cell::RefCell::new(None) };
+}
+
+/// The arguments the routed gate's body was reached with (`PluginHost::routed` copies them back).
+pub(crate) fn take_gated() -> Option<Route> {
+    GATED.with(|g| g.borrow_mut().take())
 }
 
 /// Runs `f` (the managed call) as the routed call of `site` on entity `ent`.
@@ -170,7 +187,10 @@ pub(crate) extern "C" fn original(a: *mut RouteAbi) {
         let call = Route::of(a);
         let own = ROUTING.with(|r| r.get() == Some((site, call.ent)) && r.take().is_some());
         match (site.kind(), own) {
-            (Kind::Gate, true) => a.ret = 1.0,
+            (Kind::Gate, true) => {
+                a.ret = 1.0;
+                GATED.with(|g| *g.borrow_mut() = Some(call));
+            }
             (kind, own) if kind == Kind::Query || own => match read_view(|v| v.original(site, &call)) {
                 Some(ret) => a.ret = ret,
                 None if kind == Kind::Call => push(|fx| fx.calls.push((site, call))),
