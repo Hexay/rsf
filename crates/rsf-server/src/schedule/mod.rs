@@ -161,6 +161,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::spawn_group::boat::end_of_frame,
                 crate::events::bradley::deploy::end_of_frame,
                 crate::populate::tick::end_of_frame,
+                crate::npc::navbuild::end_of_frame,
             )
                 .chain(),
         )

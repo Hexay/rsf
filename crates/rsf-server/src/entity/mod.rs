@@ -221,13 +221,15 @@ fn networkable_added(mut world: bevy_ecs::world::DeferredWorld, ctx: bevy_ecs::l
         crate::determinism::spawnlog::spawned(ctx.entity, n);
     }
     crate::plugins::hooks::note_spawned(&mut world, ctx.entity);
+    crate::npc::navbuild::hooks::on_spawn(&mut world, ctx.entity);
     crate::persist::save_list::on_add(world, ctx);
 }
 
-fn networkable_removed(world: bevy_ecs::world::DeferredWorld, ctx: bevy_ecs::lifecycle::HookContext) {
+fn networkable_removed(mut world: bevy_ecs::world::DeferredWorld, ctx: bevy_ecs::lifecycle::HookContext) {
     if let Some(n) = world.get::<Networkable>(ctx.entity) {
         crate::determinism::spawnlog::killed(n);
     }
+    crate::npc::navbuild::hooks::on_kill(&mut world, ctx.entity);
     crate::persist::save_list::on_remove(world, ctx);
 }
 

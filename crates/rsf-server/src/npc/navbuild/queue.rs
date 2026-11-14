@@ -1,0 +1,136 @@
+//! `BackgroundTileBuilder`'s queue on the sim thread: `RebuildTilesInBounds` requests become tile
+//! collects (a re-request cancels the pending one and queues last), each collect builds at once
+//! and lands on the next `TickOnMainThread`, or at the boot save's gate lift
+//! (`rsf.navtiles.gate`). Vanilla's worker threads and ms budgets are wall-clock; ours lands every
+//! result one frame after its collect.
+
+use std::sync::Arc;
+
+use bevy_ecs::prelude::*;
+use rsf_nav::NavMesh;
+use rsf_nav::build::params::{Bounds, Grid};
+use rsf_nav::build::tile::{Fail, Knobs, MeshData, Shape, Source};
+
+use super::MapInputs;
+use super::check::Check;
+use super::collect;
+use super::statics::{Kind, Mesh};
+
+/// `RustNavigation.RebuildTilesInBounds` calls not yet turned into tiles (hooks run before the
+/// builder exists: the save's entities load first).
+#[derive(Resource, Default)]
+pub struct NavRequests(pub Vec<Bounds>);
+
+struct Built {
+    tile: [i32; 2],
+    due: u64,
+    result: Result<Vec<u8>, Fail>,
+}
+
+#[derive(Resource)]
+pub struct TileBuilder {
+    inputs: Arc<MapInputs>,
+    grid: Grid,
+    queue: Vec<[i32; 2]>,
+    built: Vec<Built>,
+    gate: Option<u64>,
+    knobs: Knobs,
+    pub check: Option<Check>,
+}
+
+impl TileBuilder {
+    pub fn new(inputs: Arc<MapInputs>, grid: Grid, gate: Option<u64>, check: Option<Check>) -> Self {
+        Self { inputs, grid, queue: Vec::new(), built: Vec::new(), gate, knobs: Knobs::default(), check }
+    }
+
+    /// port: Rust.Ai.Gen2.Nav.BackgroundTileBuilder.EnqueueOnMainThread
+    /// TODO: `IsTileFarFromShore`'s FailTile at enqueue (TerrainTexturing's coarse shore distance).
+    #[crate::probe::hit]
+    pub fn enqueue(&mut self, t: [i32; 2]) {
+        self.queue.retain(|&q| q != t);
+        self.built.retain(|b| b.tile != t);
+        self.queue.push(t);
+    }
+
+    /// Lands the due results: AddTile, or FailTile for a failed build.
+    fn land(&mut self, nav: &mut NavMesh, frame: u64) {
+        if self.gate.is_some_and(|g| frame < g) {
+            return;
+        }
+        let (due, rest): (Vec<Built>, Vec<Built>) = std::mem::take(&mut self.built).into_iter().partition(|b| b.due <= frame);
+        self.built = rest;
+        for b in due {
+            let [tx, ty] = b.tile;
+            let ok = match &b.result {
+                Ok(data) => nav.add_tile(tx, ty, data),
+                Err(_) => {
+                    nav.remove_tile(tx, ty);
+                    false
+                }
+            };
+            if let Some(c) = &mut self.check {
+                c.land(b.tile, frame, b.result.as_deref().ok().filter(|_| ok));
+            }
+        }
+    }
+
+    fn build(&self, world: &mut World, nav: &NavMesh, lib: &rsf_physics::library::ColliderLibrary, t: [i32; 2]) -> Result<Vec<u8>, Fail> {
+        let b = self.grid.expand(self.grid.tile_bounds(t[0], t[1]));
+        let got = collect::collect(world, &self.inputs.statics, lib, &(b.min(), b.max()), false);
+        let meshes: Vec<Option<Mesh<'_>>> = got
+            .items
+            .iter()
+            .map(|i| match i.kind {
+                Kind::Mesh(m) => lib.meshes().get(m as usize).map(|m| Mesh(m)),
+                _ => None,
+            })
+            .collect();
+        let sources: Vec<Source<'_>> = got
+            .items
+            .iter()
+            .zip(&meshes)
+            .filter_map(|(i, m)| {
+                let shape = match (i.kind, m) {
+                    (Kind::Box(size), _) => Shape::Box { size },
+                    (Kind::Mesh(_), Some(m)) => Shape::Mesh(m as &dyn MeshData),
+                    _ => return None,
+                };
+                Some(Source { shape, transform: i.m, force_unwalkable: false })
+            })
+            .collect();
+        let params = if got.hi_res { self.grid.p.params_hi } else { self.grid.p.params };
+        let terrain = self.inputs.terrain.terrain();
+        nav.build_tile(&self.grid, &params, t[0], t[1], Some(&terrain), &sources, &[], self.knobs)
+    }
+}
+
+/// port: Rust.Ai.Gen2.Nav.BackgroundTileBuilder.TickOnMainThread
+/// Lands due results, then collects and builds every queued tile. `frame` is the det frame.
+#[crate::probe::hit]
+pub fn tick(world: &mut World, nav: &mut NavMesh, frame: u64) {
+    let Some(mut b) = world.remove_resource::<TileBuilder>() else { return };
+    b.land(nav, frame);
+    let requests = world.get_resource_mut::<NavRequests>().map(|mut r| std::mem::take(&mut r.0)).unwrap_or_default();
+    for r in requests {
+        for t in b.grid.tiles_in(r) {
+            b.enqueue(t);
+        }
+    }
+    if let Some(phys) = world.get_resource::<crate::physics::Physics>().cloned() {
+        for t in std::mem::take(&mut b.queue) {
+            let result = b.build(world, nav, &phys.library, t);
+            b.built.push(Built { tile: t, due: frame, result });
+        }
+    }
+    b.land(nav, frame);
+    world.insert_resource(b);
+}
+
+/// port: Rust.Ai.Gen2.Nav.RustNavigation.RebuildTilesInBounds
+/// Queues `bounds` for the builder (no-op without live NPC navigation).
+#[crate::probe::hit]
+pub fn rebuild_tiles_in_bounds(world: &mut bevy_ecs::world::DeferredWorld, bounds: Bounds) {
+    if let Some(mut r) = world.get_resource_mut::<NavRequests>() {
+        r.0.push(bounds);
+    }
+}

@@ -4,6 +4,7 @@
 //! wrappers around them (`SamplePositionPoly`, `Raycast`, `CalculatePath`, `FindDonutPointsInCircle`).
 //! Same binary, same file, same inputs → vanilla's results (docs/server/AI.md § Navmesh).
 
+pub mod build;
 pub mod corridor;
 pub mod edit;
 pub mod replay;
@@ -33,6 +34,8 @@ pub struct NavMesh {
     pub change_version: i32,
     /// `TileDataVersion`: bumped when a tile's data changed (agents re-check their anchor).
     pub data_version: i32,
+    /// The file's `ManagedNavPayload` (bounds, build params, tile grid).
+    pub payload: Option<build::params::Payload>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -51,7 +54,8 @@ pub struct RayHit {
 }
 
 impl NavMesh {
-    /// `RecastWrapper.LoadNavMesh` on a saved navmesh (the managed blob is the door-gate state, unread).
+    /// `RecastWrapper.LoadNavMesh` on a saved navmesh; the managed blob's head is the payload (its
+    /// pending-tile list is unread).
     pub fn load(lib: &Path, navmesh: &Path, threads: i32) -> Result<Self, String> {
         let api = Api::open(lib)?;
         let p = CString::new(navmesh.to_string_lossy().as_bytes()).map_err(|e| e.to_string())?;
@@ -61,7 +65,16 @@ impl NavMesh {
         if handle.is_null() {
             return Err(format!("LoadNavMesh failed: {}", navmesh.display()));
         }
-        Ok(Self { api, handle, change_version: 0, data_version: 0 })
+        let payload = (!blob.is_null() && blob_len as usize >= build::params::PAYLOAD_LEN).then(|| {
+            // SAFETY: native hands blob_len readable bytes, freed by FreeManagedBlob.
+            let b = unsafe { std::slice::from_raw_parts(blob.cast::<u8>(), build::params::PAYLOAD_LEN) };
+            build::params::Payload::parse(b)
+        });
+        if !blob.is_null() {
+            // SAFETY: the blob LoadNavMesh returned, freed once.
+            unsafe { (api.build.free_blob)(blob) };
+        }
+        Ok(Self { api, handle, change_version: 0, data_version: 0, payload: payload.flatten() })
     }
 
     /// port: Rust.Ai.Gen2.Nav.RustNavmesh.SamplePositionPoly

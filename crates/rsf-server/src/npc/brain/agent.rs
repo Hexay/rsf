@@ -64,7 +64,7 @@ impl Live<'_> {
     #[crate::probe::hit]
     pub fn do_movement_tick(&mut self) {
         self.b.last_move_tick = self.rt();
-        tracing::trace!(target: "rsf_server::npc", "npc tick f{} {}", self.w.resource::<crate::sim::SimTime>().frame, self.uid);
+        tracing::trace!(target: "rsf_server::npc", "npc tick f{} {} body {:?}", self.w.resource::<crate::sim::SimTime>().frame, self.uid, self.me());
         if self.health_of(self.e).2 || crate::combat::wounded::is_wounded(self.w, self.e) {
             return;
         }

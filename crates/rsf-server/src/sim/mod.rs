@@ -110,6 +110,7 @@ impl Sim {
         world.insert_resource(content.truth.missions);
         world.insert_resource(content.truth.usernames);
         world.insert_resource(content.truth.terrain);
+        crate::npc::navbuild::install_requests(&mut world);
         crate::entity::map_entities::spawn(&mut world, content.pins.live_save);
         let mut pins = content.pins;
         let tags = std::mem::take(&mut pins.clocks.draw_tags);
