@@ -17,17 +17,26 @@ prefixes (skips, `ref` arguments) and postfixes run around our port:
   call this runs the unrouted port (`*_unrouted`) at once, on the world the port holds; the
   instance's proxy is then refreshed, so postfixes see the result. A plugin calling the method
   itself queues the port (`Effects::calls`, applied after the call).
-- A routed call inside another managed call (a hook, the original) is not routed: the port runs
-  as is. Plugin position writes use `teleport_unrouted` (a field write runs no patch).
+- A routed call inside another managed call (a hook) is not routed: the port runs as is. Inside
+  a routed body it is (below). Plugin position writes use `teleport_unrouted` (a field write runs no patch).
 - `RouteAbi` slots per site: `plugins/route.rs` and `Routing.cs`. `ret` (f64) carries a result
   both ways. `routed` returns `None` when the managed call threw: the port then runs its body.
 - A site's kind (`sites!`) decides what `original` does:
   - `Call`: inside its own routed call the port runs at once; a plugin's own call is queued.
   - `Query`: the port runs at once, also for a plugin's own call; the result goes back in `ret`.
-  - `Gate`: inside its own routed call only `ret = 1` is set, and the caller then runs its own
-    body. A plugin's own call is queued and rebuilt from the slots. The rebuild is lossy: an
+  - `Gate`: the caller passes its body as a closure (`plugins::route_gate::gate`); inside its own
+    routed call the stand-in body runs that closure with the slots the prefixes left (`ret = 1`).
+    A plugin's own call is queued and rebuilt from the slots. The rebuild is lossy: an
     `EffectNetwork.Send` loses broadcast/targets; `Item.SetItemOwnership` is a no-op (the item is
     not in the world).
+- Order is Harmony's for every own routed call: prefixes, our body, postfixes (which see
+  `__result`, the arguments as the prefixes left them and the world after the body; the proxies
+  of the instance and the entity arguments are re-read). A skipping prefix still runs the
+  postfixes. Before the body, RsfHost flushes the prefixes' proxy writes and the server applies
+  what they queued (`View::own_body`), so the body sees them.
+- Hooks inside a body the server runs at once (own routed calls, a plugin's own Query) fire:
+  the host is lent for that body (`PluginHost::lent`), and a routed site reached there routes
+  too. A plugin's own Call or Gate is still queued, so its postfixes run before our port.
 
 | site | kind | ours | patched by |
 |---|---|---|---|
@@ -46,9 +55,10 @@ prefixes (skips, `ref` arguments) and postfixes run around our port:
 | SaveRestore.DoAutomatedSave(bool) | Gate | `persist::do_automated_save` (`server.save`, the save interval, shutdown) | Auxide, NoSteam, CustomSave (prefixes) |
 | SaveRestore.Load(string,bool) (static) | Query | replayed at plugin boot (`plugins::route_server::boot_load`) | Auxide (prefix: OnNewSave) |
 
-The chat, PlayerInit and save sites are gates, not calls, because their bodies fire Oxide hooks
-(IOnPlayerChat, IOnPlayerConnected, OnServerSave), which a port run inside a managed call would
-skip: the body runs once the patched method returned, so postfixes run before it. PlayerInit's
+The chat, PlayerInit and save sites are gates because their bodies need the caller's locals; the
+hooks inside them (IOnPlayerChat, IOnPlayerConnected, OnServerSave) fire between the prefixes and
+the postfixes. Test: `tests/plugins/routes.rs` (`rsf.order`), the dispenser's in
+`tests/plugins/harmony.rs`. PlayerInit's
 proxy is the player's by user id (`Entities.Player`) and takes the connection's name. Load runs
 before plugins in vanilla but after the world loaded here: patches see the call and its result
 (`Persist::loaded`), and a prefix's skip changes nothing.
@@ -65,7 +75,9 @@ HarmonyMods: `<server>/HarmonyMods/*.dll` (the Oxide root's sibling) load at boo
 through vanilla's decompiled `HarmonyLoader` (`IHarmonyModHooks.OnLoaded`, `PatchAll`). Two members
 differ (`Standin/Impl/HarmonyLoader.cs`): it drives the host's 0Harmony instead of a byte copy
 of the install's, and `LoadAssembly` is vanilla's Cecil rename. Their patches land on stand-in
-methods like a plugin's: managed callers see them, server code only at the routed sites above. Of
+methods like a plugin's: managed callers see them, server code only at the routed sites above.
+Vanilla's `harmony.load <name>` / `harmony.unload <name>` (ConVar.Harmony, admin only from a
+client) run from the console through RsfHost's `Commands.HostOwned`. Of
 137 patch targets in the HarmonyMods sample (`out/modscan/src/harmony`) none repeats in more than
 two mods, so routing grows per target, not per mod.
 
@@ -84,7 +96,7 @@ hands its arguments to `Bridge.Original`, the call is queued (`Effects::calls`) 
 | BasePlayer.Die(HitInfo) | `combat::wounded::die` | The HitInfo is dropped: the initiator is `lastAttacker`. |
 | BaseMountable.DismountPlayer(BasePlayer,bool) | `vehicle::dismount::dismount_player`, `dismount_player_lite` | Only when that player is mounted there; `lite` (route `i[0]`) leaves the seat in place: no dismount point, move or ForcePositionTo. |
 | BaseOven.StartCooking(), StopCooking() | `base::oven::start_cooking` / `stop_cooking` | |
-| LootContainer.SpawnLoot(), PopulateLoot() | `loot::refresh::spawn_loot` / `loot::fill::populate_loot` | Queries: run at once, so the plugin reads the filled `inventory` in the same call. RsfHost first queues the plugin's edits of that container and the port applies them (`rsf_plugins::take_container_sets`); the mirror re-reads on next use. OnLootSpawn does not fire for a plugin's own SpawnLoot. |
+| LootContainer.SpawnLoot(), PopulateLoot() | `loot::refresh::spawn_loot` / `loot::fill::populate_loot` | Queries: run at once, so the plugin reads the filled `inventory` in the same call. RsfHost first queues the plugin's edits of that container and the port applies them (`rsf_plugins::take_container_sets`); the mirror re-reads on next use. OnLootSpawn fires inside a plugin's own SpawnLoot (the host is lent to its body). |
 
 `GameObject`/`Component.SendMessage`, `BroadcastMessage`, `SendMessageUpwards`
 (`Standin/Impl/SendMessage.cs`) call the method on each live MonoBehaviour of the proxy's object

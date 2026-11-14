@@ -16,8 +16,8 @@ use crate::truth::{ItemDefinitions, Prefabs};
 
 const RECENTLY_DAMAGED: (&str, &str) = ("error_recentlydamaged", "Recently damaged, repairable in {0} seconds");
 const NOT_DAMAGED: (&str, &str) = ("error_notdamaged", "Not damaged");
-const FX_REPAIR: &str = "assets/bundled/prefabs/fx/build/repair.prefab";
-const FX_FULL: &str = "assets/bundled/prefabs/fx/build/repair_full.prefab";
+pub(super) const FX_REPAIR: &str = "assets/bundled/prefabs/fx/build/repair.prefab";
+pub(super) const FX_FULL: &str = "assets/bundled/prefabs/fx/build/repair_full.prefab";
 const FX_FAILED: &str = "assets/bundled/prefabs/fx/build/repair_failed.prefab";
 fn prefab_of(world: &World, e: Entity) -> Option<&crate::truth::prefabs::PrefabInfo> {
     world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
@@ -34,6 +34,7 @@ pub fn do_repair(world: &mut World, player: Entity, e: Entity) {
         Own::Redirect(p) => return do_repair(world, player, p),
         Own::Refuse(phrase) => return failed(world, player, e, &r, phrase, &[]),
         Own::Skip => return,
+        Own::Construct => return super::repair_construct::do_repair(world, player, e, &r),
         Own::Base => {}
     }
     base_do_repair(world, player, e, &r, Kind { cooldown, cost_fraction: fraction, decay_entity, balloon });
@@ -134,7 +135,7 @@ fn failed(world: &mut World, player: Entity, e: Entity, r: &Repair, phrase: (&st
     show_toast(world, player, phrase, args);
 }
 
-fn effect(world: &mut World, e: Entity, path: &str) {
+pub(super) fn effect(world: &mut World, e: Entity, path: &str) {
     let zero = rsf_physics::Vec3::ZERO;
     crate::combat::effects::run_on(world, path, e, 0, zero, zero, 0, 0);
 }

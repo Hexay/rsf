@@ -63,7 +63,7 @@ pub fn submit_egg(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     }
     let egg = world.resource::<ItemDefinitions>().by_name("egg").map(|d| d.itemid);
     let looting = world.get::<Looting>(rpc.player).and_then(|l| l.source) == Some(e);
-    let Some(mut inv) = world.get_mut::<LootInventory>(e) else {
+    let Some(inv) = world.get::<LootInventory>(e) else {
         return Ok(());
     };
     let Some(i) = inv.0.slot(0).filter(|&i| Some(inv.0.items[i].itemid) == egg) else {
