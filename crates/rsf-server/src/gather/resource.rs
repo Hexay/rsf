@@ -13,7 +13,7 @@ use crate::entity::bounds::position;
 use crate::entity::held::{owner_item_lose_condition, send_punch};
 use crate::entity::{Networkable, kill};
 use crate::plugins::hooks;
-use rsf_plugins::Hook;
+use rsf_plugins::{Hook, Site};
 use crate::rand;
 
 const GIVE_RESOURCES: &str = "ResourceDispenser.GiveResources";
@@ -130,6 +130,11 @@ fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
 /// the fraction taken applied back as one Generic hit (the finish bonus when emptied). The
 /// dispenser's entity is a `ResourceEntity` or a combat entity (an animal corpse).
 #[crate::probe::hit]
+/// A dispenser gate's arguments: as given when unrouted, `None` when a prefix skipped it.
+fn route_gate(world: &mut World, site: Site, e: Entity, p: Entity, itemid: i32, f: [f32; 2]) -> Option<[f32; 2]> {
+    crate::plugins::route::dispenser_gate(world, site, e, p, itemid, f).unwrap_or(Some(f))
+}
+
 pub(crate) fn do_gather(world: &mut World, e: Entity, info: &mut HitInfo) {
     if !info.can_gather || info.did_gather {
         return;
@@ -169,10 +174,16 @@ pub(crate) fn do_gather(world: &mut World, e: Entity, info: &mut HitInfo) {
     let pinned = world
         .get_resource::<ActionGives>()
         .and_then(|g| g.pinned().map(<[_]>::to_vec));
-    let mut rng = rand::take(world, GIVE_RESOURCES);
-    let given = d.give_resources(&mut rng, pinned.as_deref(), gather_damage, destroy_fraction, health, max);
-    rand::put(world, GIVE_RESOURCES, rng);
     let player = info.initiator;
+    // port: ResourceDispenser.GiveResources, split around the GiveResourceFromItem route.
+    let mut rng = rand::take(world, GIVE_RESOURCES);
+    let pick = (gather_damage > 0.0).then(|| d.pick(&mut rng)).flatten();
+    let gather = match (pick, player) {
+        (Some(i), Some(p)) => route_gate(world, Site::ResourceDispenserGiveResourceFromItem, e, p, d.contained[i].itemid, [gather_damage, destroy_fraction]),
+        _ => Some([gather_damage, destroy_fraction]),
+    };
+    let given = pick.and_then(|i| d.give_picked(i, &mut rng, pinned.as_deref(), gather.map(|[g, f]| (g, f)), health, max));
+    rand::put(world, GIVE_RESOURCES, rng);
     let kind = d.gather_type as i32;
     let start_of = |list: &[super::dispenser::ItemAmount], id: i32| list.iter().find(|i| i.itemid == id).map_or(0.0, |i| i.start);
     if let (Some(player), Some((itemid, n))) = (player, given) {
@@ -189,9 +200,13 @@ pub(crate) fn do_gather(world: &mut World, e: Entity, info: &mut HitInfo) {
         }
     }
     let damage = if d.fraction_remaining <= 0.0 {
-        if info.did_gather && destroy_fraction < d.max_destroy_fraction_for_finish_bonus {
+        let assign = |world: &mut World, p| route_gate(world, Site::ResourceDispenserAssignFinishBonus, e, p, 0, [1.0 - destroy_fraction, 0.0]);
+        if info.did_gather
+            && destroy_fraction < d.max_destroy_fraction_for_finish_bonus
+            && let Some([fraction, _]) = player.map_or(Some([1.0 - destroy_fraction, 0.0]), |p| assign(world, p))
+        {
             ore::finish_bonus_assigned(world, e);
-            for (itemid, n) in d.finish_bonus(1.0 - destroy_fraction) {
+            for (itemid, n) in d.finish_bonus(fraction) {
                 let n = n + gather_bonus(world, e, player, d.gather_type, itemid, start_of(&d.finish_bonus, itemid), n);
                 if let (Some(p), Some(item)) = (player, create(world, itemid, n))
                     && let Some(item) = through_hook(world, item, |w, i| {

@@ -38,6 +38,13 @@ prefixes (skips, `ref` arguments) and postfixes run around our port:
 | BasePlayer.CanBeLooted(BasePlayer) | Query | `persist::sleeper_loot::can_be_looted` | Vanish (postfix: a vanished player is not lootable) |
 | ItemCrafter.GetScaledDuration(ItemBlueprint,float,bool) (static) | Query | `craft::update::scaled_duration` at ServerUpdate | GatherManager, InstantCraft HarmonyMods (postfix: craft time) |
 | CollectibleEntity.DoPickup(BasePlayer,bool) | Call | `loot::pickup::collectible_pickup` | GatherManager HarmonyMod (prefix: pickup yield) |
+| ResourceDispenser.GiveResourceFromItem(BasePlayer,ItemAmount,float,float,AttackEntity) | Gate | `gather::resource::do_gather` between `Dispenser::pick` and `give_picked` | GatherManager (a transpiler: not served) |
+| ResourceDispenser.AssignFinishBonus(BasePlayer,float,AttackEntity) | Gate | `gather::resource::do_gather` finish branch | GatherManager (a transpiler: not served) |
+
+A gate reached in its own routed call hands back the slots its prefixes left (`PluginHost::routed`
+copies them into the caller's `Route`): the dispenser gates read gatherDamage/destroyFraction and
+the bonus fraction from there. Their ResourceDispenser is a component added to the entity proxy
+on first use. Transpilers never reach our ports: stand-in bodies are not vanilla's IL.
 
 Not routed: methods with a list or string result (`BaseNetworkable.GetConnectionsWithin`,
 `Chat.GetNameColor`) and unported targets (BetterLoot's dispensers, HumanNPC's `IsBot`).
