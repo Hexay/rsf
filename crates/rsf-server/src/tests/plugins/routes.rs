@@ -21,12 +21,17 @@ namespace Oxide.Plugins
     {
         static int inits, saves, loads, hooked;
         static bool loaded, skipSave;
+        static string order = "";
 
         [HarmonyPatch(typeof(ConVar.Chat), "sayImpl"), AutoPatch]
         static class Say_Patch
         {
-            static bool Prefix(ConsoleSystem.Arg arg) => !arg.FullString.ToString().Contains("hushed");
+            static bool Prefix(ConsoleSystem.Arg arg) { order += "say;"; return !arg.FullString.ToString().Contains("hushed"); }
+            static void Postfix() => order += "said;";
         }
+
+        object OnPlayerChat(BasePlayer player, string message, ConVar.Chat.ChatChannel channel) { order += "chat;"; return null; }
+        void OnPlayerConnected(BasePlayer player) => order += "connected;";
 
         [HarmonyPatch(typeof(ConVar.Chat), "Broadcast"), AutoPatch]
         static class Broadcast_Patch
@@ -42,13 +47,15 @@ namespace Oxide.Plugins
         [HarmonyPatch(typeof(BasePlayer), "PlayerInit"), AutoPatch]
         static class Init_Patch
         {
-            static void Prefix(BasePlayer __instance, Network.Connection c) { if (c != null && c.userid == __instance.userID) inits++; }
+            static void Prefix(BasePlayer __instance, Network.Connection c) { if (c != null && c.userid == __instance.userID) inits++; order += "init;"; }
+            static void Postfix(BasePlayer __instance) => order += $"inited {__instance.IsConnected};";
         }
 
         [HarmonyPatch(typeof(SaveRestore), "DoAutomatedSave"), AutoPatch]
         static class Save_Patch
         {
-            static bool Prefix() { saves++; return !skipSave; }
+            static bool Prefix() { saves++; order += "save;"; return !skipSave; }
+            static void Postfix() => order += "saved;";
         }
 
         [HarmonyPatch(typeof(SaveRestore), "Load"), AutoPatch]
@@ -57,7 +64,10 @@ namespace Oxide.Plugins
             static void Postfix(bool __result) { loads++; loaded = __result; }
         }
 
-        void OnServerSave() => hooked++;
+        void OnServerSave() { hooked++; order += "hook;"; }
+
+        [ConsoleCommand("rsf.order")]
+        void Order(ConsoleSystem.Arg arg) { arg.ReplyWith(order); order = ""; }
 
         [ConsoleCommand("rsf.routes")]
         void Routes(ConsoleSystem.Arg arg)
@@ -86,11 +96,19 @@ pub(super) fn chat_init_and_save(h: &mut Harness) {
     }
     // Player 1's PlayerInit ran through the patch (the proxy has its user id); no save to load.
     assert_eq!(counts(h, "rsf.routes"), "1 0 0 1 False");
+    // Prefix, the body (its OnPlayerConnected), then the postfix on the joined player.
+    let joined = counts(h, "rsf.order");
+    assert!(joined.contains("init;connected;inited True;"), "{joined}");
 
     // Past the chat rate limit. The prefix skips "hushed"; Oxide's chat hook still answers /echo.
     h.advance(Duration::from_secs(2));
     assert_eq!(chat(h, "hushed words"), Vec::<String>::new(), "the prefix skipped sayImpl");
+    assert_eq!(counts(h, "rsf.order"), "say;said;", "a skipped original still runs the postfix");
     assert_eq!(chat(h, "/echo routed"), [r#"chat.add "2" "0" "routed""#]);
+    h.advance(Duration::from_secs(2));
+    counts(h, "rsf.order");
+    chat(h, "plain words");
+    assert_eq!(counts(h, "rsf.order"), "say;chat;said;", "OnPlayerChat inside the original");
 
     // Ours and a plugin's own Broadcast run the prefix: the message it left, or none.
     crate::conn::chat::broadcast(h.sim.world_mut(), "rsf:a", "SERVER", "#eee");
@@ -103,6 +121,8 @@ pub(super) fn chat_init_and_save(h: &mut Harness) {
     // server.save's DoAutomatedSave: the prefix, then OnServerSave (no save path here); skipped: neither.
     crate::persist::do_automated_save(h.sim.world_mut(), true);
     assert_eq!(counts(h, "rsf.routes 1"), "1 1 1 1 False");
+    assert_eq!(counts(h, "rsf.order"), "save;hook;saved;");
     crate::persist::do_automated_save(h.sim.world_mut(), true);
     assert_eq!(counts(h, "rsf.routes 0"), "1 2 1 1 False");
+    assert_eq!(counts(h, "rsf.order"), "save;saved;");
 }

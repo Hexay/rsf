@@ -194,7 +194,7 @@ pub const SOURCE_CLIENT: i32 = 2;
 
 /// Entry points the managed `Init` fills. Each returns < 0 on a managed exception (already logged).
 #[repr(C)]
-#[derive(Default)]
+#[derive(Clone, Copy, Default)]
 pub struct ManagedApi {
     pub boot: Option<unsafe extern "C" fn(*const BootConfig) -> i32>,
     pub frame: Option<unsafe extern "C" fn(now: f64) -> i32>,

@@ -80,6 +80,11 @@ pub trait WorldView {
     /// A routed method's own body (our port), as its patched stand-in reached it; its result
     /// (`Route::ret`; 0 for void).
     fn original(&mut self, site: crate::sites::Site, call: &crate::sites::Route) -> f64;
+    /// `original` in the routed call the server made itself (a gate: the caller's body). The
+    /// server first applies what the prefixes queued so far (`take_prefix_effects`).
+    fn own_body(&mut self, site: crate::sites::Site, call: &crate::sites::Route) -> f64 {
+        self.original(site, call)
+    }
     /// A `Physics` query's hits (casts: nearest first unless `all`); none without a physics world.
     fn physics(&mut self, _q: &crate::queries::PhysicsQuery, _out: &mut Vec<crate::queries::PhysicsHit>) {}
     /// `NavMesh.SamplePosition`; none without a navmesh.

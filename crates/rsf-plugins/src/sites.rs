@@ -18,8 +18,8 @@ pub enum Kind {
     Call,
     /// At once, also for a plugin's own call: its result (`Route::ret`) is the answer.
     Query,
-    /// The port's arguments are local data: in its routed call only `ret` = 1 (the port then runs
-    /// its body itself); a plugin's own call is queued and rebuilt from the slots.
+    /// The port's arguments are local data: in its routed call the caller's body closure runs
+    /// (`WorldView::own_body`, `ret` = 1); a plugin's own call is queued and rebuilt from the slots.
     Gate,
 }
 
@@ -157,13 +157,25 @@ impl Route {
 thread_local! {
     /// The routed call in flight: its stand-in body runs our port at once (`original`).
     static ROUTING: Cell<Option<(Site, u64)>> = const { Cell::new(None) };
-    /// A gate's slots as its prefixes left them, reached in its own routed call.
-    static GATED: std::cell::RefCell<Option<Route>> = const { std::cell::RefCell::new(None) };
+    /// How many routed bodies run now (`PluginHost::lent`).
+    static BODIES: Cell<u32> = const { Cell::new(0) };
 }
 
-/// The arguments the routed gate's body was reached with (`PluginHost::routed` copies them back).
-pub(crate) fn take_gated() -> Option<Route> {
-    GATED.with(|g| g.borrow_mut().take())
+pub(crate) fn in_body() -> bool {
+    BODIES.get() > 0
+}
+
+/// Our port's body run inside the patched method, with the host lent to its hooks.
+fn body<R>(f: impl FnOnce() -> R) -> R {
+    BODIES.set(BODIES.get() + 1);
+    struct Done;
+    impl Drop for Done {
+        fn drop(&mut self) {
+            BODIES.set(BODIES.get() - 1);
+        }
+    }
+    let _done = Done;
+    f()
 }
 
 /// Runs `f` (the managed call) as the routed call of `site` on entity `ent`.
@@ -175,7 +187,8 @@ pub(crate) fn routing<R>(site: Site, ent: u64, f: impl FnOnce() -> R) -> R {
 }
 
 /// The stand-in body of a routed method was reached; what runs is the site's `Kind`. "Now" is on
-/// the world the call site holds, its result into `ret`; queued calls run after the managed call.
+/// the world the call site holds, its result into `ret`, between the prefixes and the postfixes;
+/// queued calls run after the managed call.
 pub(crate) extern "C" fn original(a: *mut RouteAbi) {
     if a.is_null() {
         return;
@@ -186,17 +199,16 @@ pub(crate) extern "C" fn original(a: *mut RouteAbi) {
         let Some(site) = Site::from_key(&arg(a.site)) else { return };
         let call = Route::of(a);
         let own = ROUTING.with(|r| r.get() == Some((site, call.ent)) && r.take().is_some());
-        match (site.kind(), own) {
-            (Kind::Gate, true) => {
-                a.ret = 1.0;
-                GATED.with(|g| *g.borrow_mut() = Some(call));
-            }
-            (kind, own) if kind == Kind::Query || own => match read_view(|v| v.original(site, &call)) {
-                Some(ret) => a.ret = ret,
-                None if kind == Kind::Call => push(|fx| fx.calls.push((site, call))),
-                None => {}
-            },
-            _ => push(|fx| fx.calls.push((site, call))),
+        let kind = site.kind();
+        let ran = match own {
+            true => body(|| read_view(|v| v.own_body(site, &call))),
+            false if kind == Kind::Query => body(|| read_view(|v| v.original(site, &call))),
+            false => None,
+        };
+        match ran {
+            Some(ret) => a.ret = ret,
+            None if kind != Kind::Query => push(|fx| fx.calls.push((site, call))),
+            None => {}
         }
     })
 }
