@@ -26,6 +26,7 @@ rsf-vehicle = { path = "../rsf-vehicle" }
 rsf-io = { path = "../rsf-io" }
 rsf-map = { path = "../rsf-map" }
 rsf-nav = { path = "../rsf-nav" }
+base64 = "0.22"
 rsf-net = { path = "../rsf-net" }
 rsf-npc = { path = "../rsf-npc" }
 rsf-physics = { path = "../rsf-physics" }

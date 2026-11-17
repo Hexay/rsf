@@ -53,7 +53,7 @@ pub fn looking_at(root: &[Local], rig: Rig, point: Vec3) -> (f32, f32) {
     (pitch, yaw)
 }
 
-fn rig(world: &World, e: Entity) -> Rig {
+pub(super) fn rig(world: &World, e: Entity) -> Rig {
     let f = |n: &str| ctx::prefab(world, e).and_then(|p| p.io.as_ref()?.get(n).cloned());
     let pair = |n: &str| {
         let v = f(n).unwrap_or_default();

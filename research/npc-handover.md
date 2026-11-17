@@ -271,6 +271,35 @@ npcw1 base (fix-npc13 + master): 335/335/211/383/358. Now 339/339/229/383/370.
   in Combat between c133 and c373 (compare bodies, not agent `next`). sd (c486), sc dumps 8–10 not
   looked at.
 
+## fix-npc15
+
+npcw1 base (fix-npc14 + master, replay): 339/339/229/383/370. Now, ours' own tile builds:
+344/344/227/383/377. `RSF_NPC_NAVREPLAY=1` reproduces the base exactly.
+- Ported `BackgroundTileBuilder` (AI.md § Tile builds): rsf-nav `build` (payload, grid, terrain
+  samplers, native Recast chain); rsf-server `npc/navbuild` (static index, entity colliders,
+  hooks, end-of-frame queue, checker). Offline: `navbuild_statics` (ignored) builds npcw7's boot
+  tiles from terrain + statics alone: 5/31 byte-equal, hi/lo-res right on all 31, ours always
+  fewer polys (entities missing there by design).
+- World check: 25 of ours' landings byte-equal, 19 differ, 25 vanilla never landed, of 516
+  recorded. Landing frames match vanilla's (f32–39, f160) since the tick runs at end of frame.
+- Model: `rsf.navtiles.gate 32` = det-start navmesh: the load's ~500 requests already landed in
+  `start.navmesh` (vanilla's -305-frame requests), so ours drops them; the det window's spawns
+  (crates = DecayEntity, junk piles, spawn groups) are vanilla's f32 burst.
+- Open, ranked: (1) f1932–2002: vanilla lands 310 tiles + 977 sea FailTiles from 8–48 requests
+  per frame; ours requests none (vehicle settle rebuilds `BaseVehicle.CheckNavmeshSettled`?
+  unidentified source with ~100 m bounds). (2) `IsTileFarFromShore` (ours adds (93,8)/(93,12) at
+  f128, vanilla fails them). (3) Door rules in collect (`Door.IsNavGate`/`IsNpcOpenable`) and
+  `RustNavDoorGates` (bake volumes + poly flags): unported, so builder mode drops the replay's
+  door-flag writes. (4) The 19 differing tiles: dump one with vanilla's `DumpGeometryRequest`
+  (geometry of a tile build) to split geometry from matrix/ulp causes.
+- Goal 2, tool only: `tools/npc-firstdiv.py <det-invokes> <trace> <vanilla id> <ours id> [cm]`
+  pairs vanilla TickMovement bodies with ours' `npc tick f… <uid> body [..]` lines (trace:
+  `RUST_LOG=warn,rsf_server::npc=trace`, grep `npc tick` into out/, 53k lines) within ±1 frame,
+  auto frame offset. First run (builder mode, ours ids s1 3587 / s2 3596): s2's first body
+  divergence c126 (vanilla moves on its c126 tick, ours ticked at c125: tick phase), with ticks
+  vanilla has and ours lacks at c107/c117; s1 c124 missing tick, c153 body d 11 cm. Next: the
+  tick-phase (invoke jitter) for s2 before c126, then td2/sd/sc per § fix-npc14.
+
 ## Install at merge
 
 - `out/truth-stage/npc14/small/npcs.json` (npcs.json + `agentSettings`; NpcDump.cs +

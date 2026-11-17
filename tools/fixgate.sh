@@ -36,6 +36,8 @@ if [ "${1:-}" = --cargo ]; then
   run test cargo test -q -j 4 --profile sim $pk
   # shellcheck disable=SC2086
   [ "$clippy" = 1 ] && run clippy cargo clippy -q -j 4 --profile sim $pk --all-targets -- -D warnings
+  # the physx feature is off by default and broke unnoticed once: lint it too
+  [ "$clippy" = 1 ] && run clippy-physx cargo clippy -q -j 4 --profile sim -p rsf-server --features physx --all-targets -- -D warnings
   exit 0
 fi
 

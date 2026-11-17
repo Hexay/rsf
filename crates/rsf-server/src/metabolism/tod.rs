@@ -130,7 +130,7 @@ pub struct TodClock {
     /// The clock as loaded, for the save's replay of recorded frames.
     pub loaded: Option<Box<TodClock>>,
     /// `timeFraction` was pinned (or found unpinned) at the first update.
-    phased: bool,
+    pub(crate) phased: bool,
 }
 
 impl TodClock {
@@ -204,7 +204,7 @@ pub fn update(world: &mut World) {
             c.loaded.iter_mut().for_each(|l| l.fraction = f);
         }
     }
-    let dts = crate::clocks::frames::take_due(world).unwrap_or_else(|| vec![world.resource::<crate::sim::SimTime>().delta]);
+    let dts = crate::clocks::frames::take_due(world).unwrap_or_else(|| vec![crate::determinism::start::delta(world)]);
     if let Some(length) = day_length(world, baked) {
         let mut c = world.resource_mut::<TodClock>();
         for dt in dts {

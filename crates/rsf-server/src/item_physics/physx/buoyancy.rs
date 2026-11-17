@@ -17,7 +17,6 @@ pub fn pinned_wakes(world: &mut World) {
         let Some(&PhysxBody::Live { id, asleep: true }) = world.get::<PhysxBody>(e) else { continue };
         let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
         s.world.wake(id);
-        drop(s);
         tracing::debug!(target: "physx_trace", "buoyancy wake {e:?}");
         world.entity_mut(e).insert(PhysxBody::Live { id, asleep: false });
     }

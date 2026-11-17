@@ -14,7 +14,7 @@ const CLIP_CHECK_MASK: i32 = 1_218_511_105;
 const UNDER_FEET_MASK: i32 = 1_503_731_969;
 
 /// The trigger's box in world space, `padding` added to its size (`Bounds.Expand`).
-pub(super) fn obb(world: &World, host: Entity, t: &ParentTrigger, padding: f32) -> Obb {
+pub(crate) fn obb(world: &World, host: Entity, t: &ParentTrigger, padding: f32) -> Obb {
     let (pos, rot) = super::frame(world, host);
     let half = (t.size + PVec3::ONE * padding) * 0.5;
     Obb { center: pos + rot.rotate(t.center), rotation: rot.mul_native(t.rotation), half }

@@ -101,6 +101,7 @@ pub struct Api {
     pub flags_in_obb: SetFlagsInObb,
     pub dt_alloc: DtAlloc,
     pub corridor: CorridorApi,
+    pub build: crate::build::ffi::BuildApi,
 }
 
 impl Api {
@@ -143,6 +144,7 @@ impl Api {
                 is_valid: sym!(CorridorIsValid, b"CorridorIsValid\0"),
                 first_poly: sym!(CorridorFirstPoly, b"CorridorGetFirstPoly\0"),
             },
+            build: crate::build::ffi::BuildApi::open(&l)?,
             _lib: l,
         })
     }

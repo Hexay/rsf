@@ -49,6 +49,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
         kill(world, child);
     }
     crate::parent::on_parent_removed(world, e);
+    crate::events::heli::on_parent_removed(world, e);
     crate::spawn_group::on_destroy(world, e);
     crate::loot::on_destroy(world, e);
     crate::farming::on_kill(world, e);

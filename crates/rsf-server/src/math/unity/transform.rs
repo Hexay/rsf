@@ -1,9 +1,9 @@
 //! A Transform hierarchy as UnityPlayer.so composes it (`TransformHierarchy`, SIMD): chains are
-//! slices of local poses, root first. Ports assume positive scales (the per-level sign flips for
-//! negative scale are not ported).
+//! slices of local poses, root first. `world_rotation` applies negative scales' sign flips; the
+//! other walks assume positive scales.
 
 pub use rsf_physics::math::unity::mul_hierarchy as mul;
-use rsf_physics::math::unity::{normalize_on_store, rotate_native};
+use rsf_physics::math::unity::{normalize_on_store, rotate_native, scale_mul_quat};
 use rsf_physics::{Quat, Vec3, v3};
 
 /// One node's stored local pose.
@@ -23,7 +23,7 @@ pub fn store(q: Quat) -> Quat {
 /// vanilla's mortar pitch (8 levels) and FirePoint (9) poses match it, not root-down.
 pub fn world_rotation(chain: &[Local]) -> Quat {
     let Some((node, ancestors)) = chain.split_last() else { return Quat::IDENTITY };
-    ancestors.iter().rev().fold(node.rotation, |q, a| mul(a.rotation, q))
+    ancestors.iter().rev().fold(node.rotation, |q, a| mul(a.rotation, scale_mul_quat(a.scale, q)))
 }
 
 /// `Transform.position` of the chain's last node (zero for an empty chain).

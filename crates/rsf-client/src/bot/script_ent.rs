@@ -28,7 +28,7 @@ fn prefab_id(bot: &Bot, short: &str) -> Option<u32> {
 
 /// The nearest entity whose prefab file name is `short`, a child placed with its parent's yaw
 /// (the view drops it).
-fn nearest(bot: &mut Bot, short: &str) -> Option<Near> {
+pub(super) fn nearest(bot: &mut Bot, short: &str) -> Option<Near> {
     let v = bot.view();
     let t = &bot.sh.truth;
     let mut n = v.near.iter().find(|n| n.dist < NEARBY && t.short(n.prefab).eq_ignore_ascii_case(short))?.clone();
@@ -42,12 +42,12 @@ fn nearest(bot: &mut Bot, short: &str) -> Option<Near> {
     Some(n)
 }
 
-fn missing(bot: &mut Bot, step: &str, what: &str) -> Result<()> {
+pub(super) fn missing(bot: &mut Bot, step: &str, what: &str) -> Result<()> {
     bot.note("script", step, Value::Null, &Outcome::failed(format!("{what} not found")));
     Ok(())
 }
 
-async fn approach(bot: &mut Bot, n: &Near) -> Result<()> {
+pub(super) async fn approach(bot: &mut Bot, n: &Near) -> Result<()> {
     approach_within(bot, n, STAND).await
 }
 
@@ -182,14 +182,24 @@ pub async fn fill(bot: &mut Bot, short: &str, item: i32, amount: u32) -> Result<
     bot.end_loot().await.map(drop)
 }
 
+pub enum RpcArg<'a> {
+    None,
+    Strs(&'a [String]),
+    Int(i32),
+}
+
 /// `rpc <prefab> <Type.Method> [id]`: the method on the nearest `prefab`, no arguments (`id`
-/// when the surface lacks the name); `rpci <prefab> <Type.Method> <i32>`: one Int32 argument.
-pub async fn rpc(bot: &mut Bot, short: &str, method: &str, id: u32, arg: Option<i32>) -> Result<()> {
+/// when the surface lacks the name); `rpcs …`: one string argument; `rpci …`: one Int32 argument.
+pub async fn rpc(bot: &mut Bot, short: &str, method: &str, id: u32, arg: RpcArg<'_>) -> Result<()> {
     let Some(n) = nearest(bot, short) else { return missing(bot, "rpc", short) };
     let (ty, name) = method.split_once('.').unwrap_or(("", method));
     approach(bot, &n).await?;
-    let (bytes, shown) = arg.map_or((Vec::new(), Value::Null), |a| (a.to_le_bytes().to_vec(), serde_json::json!([a])));
-    bot.rpc_named((ty, name, id), n.id, bytes, shown, 1000).await.map(drop)
+    let (args, shown) = match arg {
+        RpcArg::Strs(ts) => (ts.iter().flat_map(|t| [(t.len() as u32).to_le_bytes().as_slice(), t.as_bytes()].concat()).collect(), json!(ts)),
+        RpcArg::Int(a) => (a.to_le_bytes().to_vec(), json!([a])),
+        RpcArg::None => (Vec::new(), Value::Null),
+    };
+    bot.rpc_named((ty, name, id), n.id, args, shown, 1000).await.map(drop)
 }
 
 /// `swing <itemid> <prefab> [n]`: wields the item and swings it `n` times (default 1) at the

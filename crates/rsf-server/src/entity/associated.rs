@@ -43,9 +43,11 @@ pub fn on_item_created(world: &mut World, item: &mut Item) {
         return;
     }
     let one = Vec3::new(1.0, 1.0, 1.0);
-    let Some(e) = super::spawn::spawn_prefab(world, d.prefab, Vec3::ZERO, Vec3::ZERO, one) else {
+    let Some(e) = super::spawn::create_prefab(world, d.prefab, Vec3::ZERO, Vec3::ZERO, one) else {
         return;
     };
+    crate::deployable::electric::server_init(world, e);
+    send_network_update_immediate(world, e);
     let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
     item.instance_data = Some(Box::new(ItemInstanceData {
         sub_entity: NetworkableId(id),

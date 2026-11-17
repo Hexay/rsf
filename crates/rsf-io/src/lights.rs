@@ -4,9 +4,19 @@ use crate::base;
 use crate::graph::{Io, ON, RESERVED3, RESERVED8, Send};
 use crate::trace::{int, traced};
 
-/// port: SimpleLight.ResetIOState
+/// The declaring class: ComputerStationIO's IOStateChanged / ResetIOState are SimpleLight's.
+fn name(io: &Io, id: u64, method: &str) -> String {
+    match io.trace {
+        None => String::new(),
+        Some(_) if io.n(id).ty == "ComputerStationIO" => format!("ComputerStationIO.{method}"),
+        Some(_) => format!("SimpleLight.{method}"),
+    }
+}
+
+/// port: SimpleLight.ResetIOState, ComputerStationIO.ResetIOState
 pub fn reset_io_state(io: &mut Io, id: u64) {
-    traced(io, "SimpleLight.ResetIOState", Some(id), Vec::new, |io| {
+    let f = name(io, id, "ResetIOState");
+    traced(io, &f, Some(id), Vec::new, |io| {
         base::reset_io_state(io, id);
         if io.n(id).has(ON) {
             io.m(id).set(ON, false);
@@ -15,9 +25,10 @@ pub fn reset_io_state(io: &mut Io, id: u64) {
     })
 }
 
-/// port: SimpleLight.IOStateChanged
+/// port: SimpleLight.IOStateChanged, ComputerStationIO.IOStateChanged
 pub fn io_state_changed(io: &mut Io, id: u64, amount: i32, slot: i32) {
-    traced(io, "SimpleLight.IOStateChanged", Some(id), || vec![("inputAmount", int(amount)), ("inputSlot", int(slot))], |io| {
+    let f = name(io, id, "IOStateChanged");
+    traced(io, &f, Some(id), || vec![("inputAmount", int(amount)), ("inputSlot", int(slot))], |io| {
         base::io_state_changed(io, id, amount, slot);
         let powered = io.n(id).has(RESERVED8);
         if io.n(id).has(ON) != powered {
