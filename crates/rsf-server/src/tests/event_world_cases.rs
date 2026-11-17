@@ -73,6 +73,12 @@ fn ch47_matches_vanilla() {
 }
 
 #[test]
+#[ignore = "needs out/truth/26139947 (+ ch47.json), the m2 map + colliders and a vanilla ch47-reinforce run"]
+fn ch47_reinforce_matches_vanilla() {
+    check("RSF_CH47_REINFORCE", "ev29/reinf1/server.log");
+}
+
+#[test]
 #[ignore = "needs out/truth/26139947 (+ bradley.json), the m2 map + colliders and a vanilla bradley run"]
 fn bradley_matches_vanilla() {
     check("RSF_BRADLEY_WORLD", "events11/bradley1/server.log");

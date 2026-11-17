@@ -50,6 +50,7 @@ pub fn cook(env: &mut dyn OvenEnv, o: &mut Oven, dt: f32) {
         }
         let speed = smelting_speed(env, o);
         increase_cook_time(env, o, dt * speed);
+        env.fire_mod_cook(o, dt);
         let Some(uid) = fuel else { return };
         let t = cooking_temperature(env, o);
         let Some(i) = o.item(uid) else { return };

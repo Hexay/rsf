@@ -13,13 +13,16 @@ pub mod grid;
 pub mod grid_decay;
 pub mod grid_queue;
 pub mod grid_spawn;
+mod laser;
 pub mod liquid;
 pub mod powergrid;
+pub mod purifier;
 pub mod queues;
 pub mod save;
 pub mod spawn;
 mod splash;
 pub mod splash_targets;
+mod tesla;
 pub mod turret;
 mod wheel;
 pub mod wire;
@@ -92,7 +95,10 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
     let effects = std::mem::take(&mut s.io.effects);
     flush(world, s);
     for (id, field) in effects {
-        turret::run_effect(world, id, field);
+        let reader = world.resource::<IoState>().ents.get(&id).copied();
+        if !reader.is_some_and(|e| crate::deployable::electric::card_reader::run_effect(world, e, field)) {
+            turret::run_effect(world, id, field);
+        }
     }
     if !missing.is_empty() {
         door::find_requested(world, missing);
@@ -120,12 +126,19 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
                 let amount = f * crate::privilege::decay::max_health(world, e);
                 crate::combat::hurt_call::hurt_amount(world, e, amount, crate::combat::damage::DECAY, Some(e), false);
             }
+            rsf_io::purifier::CHECK_COOL_DOWN_METHOD => purifier::check_cool_down(world, e, id),
+            rsf_io::tesla::DISCHARGE => tesla::discharge(world, e, id),
+            rsf_io::clock::STOP_RINGING => crate::deployable::electric::clock::stop_ringing_rpc(world, e),
             rsf_io::elevator::CALL_ELEVATOR => crate::deployable::elevator::call_elevator(world, e),
             rsf_io::elevator::REFRESH_POWER_STATUS => crate::deployable::elevator::refresh_power_status(world, e),
             rsf_io::kinetic::ROTATE_CHECK => crate::deployable::electric::kinetic::rotate_progress(world, e, id),
             rsf_io::biofuel::DISMOUNT_ALL => biofuel::dismount_all(world, e),
             rsf_io::gearbox::DESTROY_ITEM => fuse::destroy_passthrough_item(world, e),
-            rsf_io::tick::WIND_UPDATE | rsf_io::tick::UPDATE_PASSTHROUGH | rsf_io::tick::CREATE_WATER | rsf_io::tick::DO_SPLASH => {
+            rsf_io::tick::WIND_UPDATE
+            | rsf_io::tick::UPDATE_PASSTHROUGH
+            | rsf_io::tick::CREATE_WATER
+            | rsf_io::tick::DO_SPLASH
+            | rsf_io::laser::VISIBILITY_CHECK => {
                 queues::with_env(world, |io, env| {
                     rsf_io::tick::run_host_invoke(io, env, id, method);
                 });
@@ -229,6 +242,7 @@ pub fn frame(world: &mut World) {
         liquid::poll(world);
         biofuel::poll(world);
         crate::deployable::electric::igniter::poll(world);
+        tesla::poll(world);
         wheel::link_mountables(world);
         let c = clock(world);
         queues::frame(world, c);

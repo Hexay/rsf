@@ -21,6 +21,7 @@ pub mod save_clock;
 pub mod sentry;
 mod spoil;
 mod spoil_queue;
+pub(crate) mod spoil_swap;
 pub use spoil::refrigerate_food;
 mod turret;
 pub use turret::send_aim_dir;

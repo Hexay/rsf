@@ -7,6 +7,7 @@ pub mod shopfront;
 pub mod vending;
 mod vending_admin;
 pub mod vending_defs;
+mod vending_drone;
 pub mod vending_env;
 pub(crate) mod vending_items;
 mod vending_load;

@@ -96,6 +96,9 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         let stage = g.required_powergrid_stage;
         msg.electric_generator = Some(Box::new(rsf_proto::generated::protobuf::ElectricGenerator { required_powergrid_stage: stage }));
     }
+    if let Kind::Clock { .. } = &n.kind {
+        msg.digital_clock = Some(Box::new(crate::deployable::electric::clock::save(world, e)));
+    }
     if let Some(radius) = radius {
         msg.sphere_entity = Some(Box::new(rsf_proto::generated::protobuf::SphereEntity { radius }));
     }
