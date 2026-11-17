@@ -300,6 +300,29 @@ npcw1 base (fix-npc14 + master, replay): 339/339/229/383/370. Now, ours' own til
   vanilla has and ours lacks at c107/c117; s1 c124 missing tick, c153 body d 11 cm. Next: the
   tick-phase (invoke jitter) for s2 before c126, then td2/sd/sc per § fix-npc14.
 
+## fix-npc16
+
+npcw1 base (fix-npc15): 344/344/227/383/377; tiles 25 equal / 19 differ / 25 ours-only of 516.
+- f1932–2002 source: vanilla's 60 s `SpawnTick` (dive sites f1932 → the 977 sea FailTiles; junk
+  piles f1936 → 310 adds; workcarts f2002). The world check never ran populations; it now does
+  (`npc_world.rs` `populations`). DiveSite is a JunkPile (`RebuildTilesUnder`).
+- Det captures build synchronously (tools/tap DetMode patches `synchronous = true`): each request
+  builds and lands inside the requesting ServerInit, duplicates included. `rsf.navtiles.sync`.
+- Ported `IsTileFarFromShore` (FailTiles 1171/1173 match), `BaseVehicle` settle rebuilds (ours'
+  idle rowboat/bike never move in the harness, so vanilla's f171–573 settles, 44 adds, stay
+  missing: vehicle physics), OverlapBounds narrow phase.
+- Now: 157 equal / 263 differ / 34 ours-only; npcw1 336/336/230/383/370. Every tally change sits
+  in TunnelDweller rows (pairing by creation order; dump 8's TD#8 now pairs at 2 cm).
+- Differing tiles (`RSF_NAVTILES_DUMP`, scratch `tilecmp.py` header compare): 239 have other
+  poly/vert counts (geometry), 16 only the header's y extent, 8 detail-mesh only. One
+  (33,38) built hi-res on ours. Next: a vanilla `DumpGeometryRequest` of one f1936 tile.
+- Goal 2 was a tool artifact: NPCPlayer.TickMovement moves nothing (LegacyNavigation off), it only
+  samples the body; the body moves in BaseAIBrain.TickMovement (det sender id 0). Ours' brain
+  dues equal vanilla's. `tools/npc-firstdiv.py` now compares the sample with ours' body as of that
+  frame: s2's first divergence is c253 (10 cm), s1's c137 (one move ahead, 6 cm).
+- Door gates not ported: needs extractor data per door (navGateIsGate, moving colliders, aperture,
+  leaf rest slabs: `Door.InitializeNavGate` measures animated leaves at runtime).
+
 ## Install at merge
 
 - `out/truth-stage/npc14/small/npcs.json` (npcs.json + `agentSettings`; NpcDump.cs +

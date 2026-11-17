@@ -85,10 +85,17 @@ Vanilla does not use Unity's navmesh: every query goes to Facepunch's native Rec
   → `CreateNavData` from the install's libRustNative.
 - Queue (`queue.rs`): requests from the spawn/kill hooks (`hooks.rs`) collect and land in the same
   end-of-frame tick; a re-request supersedes. Vanilla's workers and ms budgets are wall-clock.
+  `IsTileFarFromShore` fails a tile at enqueue (truth shore map, not in a tunnel region).
+  `+rsf.navtiles.sync 1`: each request builds and lands at once (after the requesting
+  `ServerInit`), as det captures run: tools/tap `DetMode` forces `synchronous`.
+- Overlap (`overlap.rs`): AABB, then a SAT of the collider's boxes/triangles against the tile box
+  (an AABB-only hit widens the tile's y extent in the header).
+- Vehicles (`settle.rs`): moved > 1 m → `CheckNavmeshSettled` (1 s, 0.25 s) → old and new bounds.
 - Check: `navbuild_statics` (ignored test) rebuilds npcw7's boot tiles from statics alone;
-  `+rsf.navtiles` compares every landing in the world check.
-- TODO: `IsTileFarFromShore` (vanilla culls open-sea tiles at enqueue), `BaseVehicle` settle
-  rebuilds, door/navgate collider rules, `RustNavmeshModifierVolume`, deep-sea heights.
+  `+rsf.navtiles` compares every landing and FailTile in the world check; `RSF_NAVTILES_DUMP=<dir>`
+  writes differing pairs.
+- TODO: door/navgate collider rules and `RustNavDoorGates` (needs per-door gate data from the
+  extractor), `RustNavmeshModifierVolume`, `MonumentBlocker`, deep-sea heights.
 
 ## Server
 
