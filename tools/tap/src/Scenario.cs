@@ -252,11 +252,15 @@ namespace Rsf.Tap
         }
 
         /// The newest (highest net id) live entity of C# type `Type` (an event's spawn) under `tag`.
+        /// With `<x> <y> <z>`: the one nearest that point instead (a static world entity).
         private static void Tag(ConsoleSystem.Arg arg)
         {
-            var e = BaseNetworkable.serverEntities.OfType<BaseEntity>()
-                .Where(x => !x.IsDestroyed && x.GetType().Name == arg.GetString(1))
-                .OrderByDescending(x => x.net.ID.Value).FirstOrDefault();
+            var all = BaseNetworkable.serverEntities.OfType<BaseEntity>()
+                .Where(x => !x.IsDestroyed && x.GetType().Name == arg.GetString(1));
+            var near = (arg.Args?.Length ?? 0) >= 5 ? new Vector3(arg.GetFloat(2), arg.GetFloat(3), arg.GetFloat(4)) : (Vector3?)null;
+            var e = near is Vector3 at
+                ? all.OrderBy(x => Vector3.Distance(x.transform.position, at)).FirstOrDefault()
+                : all.OrderByDescending(x => x.net.ID.Value).FirstOrDefault();
             if (e == null) { arg.ReplyWith("rsf.tag: no " + arg.GetString(1)); return; }
             Tags[arg.GetString(0)] = e;
             arg.ReplyWith($"rsf.tag {arg.GetString(0)} = {e.net.ID.Value}");
@@ -272,10 +276,12 @@ namespace Rsf.Tap
         private static void Set(ConsoleSystem.Arg arg)
         {
             var e = Find(arg.GetString(0));
-            var f = e == null ? null : AccessTools.Field(e.GetType(), arg.GetString(1));
+            // the entity's field first, then its other components' (PuzzleReset)
+            var targets = e == null ? Enumerable.Empty<Component>() : new Component[] { e }.Concat(e.GetComponents<MonoBehaviour>().Where(c => c != e));
+            var (f, owner) = targets.Select(c => (AccessTools.Field(c.GetType(), arg.GetString(1)), c)).FirstOrDefault(t => t.Item1 != null);
             if (f == null) { arg.ReplyWith("rsf.set: no field " + arg.GetString(1)); return; }
-            f.SetValue(e, Parse(arg.GetString(2), f.FieldType));
-            arg.ReplyWith($"rsf.set {arg.GetString(1)} = {f.GetValue(e)}");
+            f.SetValue(owner, Parse(arg.GetString(2), f.FieldType));
+            arg.ReplyWith($"rsf.set {arg.GetString(1)} = {f.GetValue(owner)}");
         }
 
         private static object Parse(string s, Type t)

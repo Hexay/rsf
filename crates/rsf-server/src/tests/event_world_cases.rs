@@ -79,6 +79,18 @@ fn ch47_reinforce_matches_vanilla() {
 }
 
 #[test]
+#[ignore = "needs out/truth/26139947 (+ the twotier prefabs in radiation.json), the m2 map + colliders and a vanilla puzzle-radiation run"]
+fn puzzle_radiation_matches_vanilla() {
+    // the puzzle's ResetTick is a start-list invoke: this check runs the whole start list; the zone
+    // templates come from radiation.json (runtime's load)
+    let log = std::env::var("RSF_PUZZLE_RAD").unwrap_or_else(|_| format!("{OUT}/ev30/puzrad2/server.log"));
+    world_check_cfg(&log, |_| {}, |w| {
+        crate::metabolism::radiation::load(w);
+        crate::determinism::start::install_start_invokes(w);
+    });
+}
+
+#[test]
 #[ignore = "needs out/truth/26139947 (+ bradley.json), the m2 map + colliders and a vanilla bradley run"]
 fn bradley_matches_vanilla() {
     check("RSF_BRADLEY_WORLD", "events11/bradley1/server.log");
