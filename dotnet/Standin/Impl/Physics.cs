@@ -106,8 +106,31 @@ namespace UnityEngine
         public float drag { get => linearDamping; set => linearDamping = value; }
         public float angularDrag { get; set; } = 0.05f;
         public float mass { get; set; } = 1f;
+        public bool detectCollisions { get; set; } = true;
+        public bool freezeRotation { get; set; }
+        public RigidbodyConstraints constraints { get; set; }
+        public CollisionDetectionMode collisionDetectionMode { get; set; }
+        public RigidbodyInterpolation interpolation { get; set; }
+        public float maxAngularVelocity { get; set; } = 7f;
+        public Vector3 centerOfMass { get; set; }
+        public Vector3 inertiaTensor { get; set; } = Vector3.one;
+        public Quaternion inertiaTensorRotation { get; set; } = Quaternion.identity;
+        public Vector3 position { get => transform.position; set => transform.position = value; }
+        public Quaternion rotation { get => transform.rotation; set => transform.rotation = value; }
+        public void MovePosition(Vector3 position) => transform.position = position;
+        public void MoveRotation(Quaternion rot) => transform.rotation = rot;
+        bool sleeping;
+        public void Sleep() => sleeping = true;
+        public void WakeUp() => sleeping = false;
+        public bool IsSleeping() => sleeping;
         public void AddForce(Vector3 force) { }
         public void AddForce(Vector3 force, ForceMode mode) { }
+        public void AddRelativeForce(Vector3 force) { }
+        public void AddRelativeForce(Vector3 force, ForceMode mode) { }
+        public void AddTorque(Vector3 torque) { }
+        public void AddTorque(Vector3 torque, ForceMode mode) { }
+        public void AddForceAtPosition(Vector3 force, Vector3 position) { }
+        public void AddForceAtPosition(Vector3 force, Vector3 position, ForceMode mode) { }
     }
 
     public partial struct RaycastHit

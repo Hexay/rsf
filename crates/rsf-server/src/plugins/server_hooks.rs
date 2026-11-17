@@ -26,6 +26,25 @@ pub(super) fn terrain_initialized(world: &mut World) {
     }
 }
 
+/// IOnRconMessage(ip, message) — start of the RCON listener's OnMessage (Oxide's OnRconMessage,
+/// then OnRconCommand); `text` = the address and the command's JSON, newline-separated. Non-null:
+/// the command is dropped.
+pub fn rcon_message(world: &mut World, cmd: &crate::rcon::wire::Command) -> bool {
+    if !subscribed(Hook::OnRconCommand) && !subscribed(Hook::OnRconMessage) {
+        return false;
+    }
+    let json = serde_json::json!({ "Identifier": cmd.identifier, "Message": cmd.message, "Name": cmd.name });
+    let text = format!("{}\n{json}", cmd.ip);
+    world_call(world, Hook::OnRconCommand, Args { text: &text, ..Args::default() })
+}
+
+/// OnPlayerKicked(player, reason, canReserveSlot) — end of BasePlayer.Kick (ours never reserves).
+pub fn player_kicked(world: &mut World, player: Entity, reason: &str) {
+    if subscribed(Hook::OnPlayerKicked) {
+        call(world, Hook::OnPlayerKicked, player, None, Args { text: reason, ..Args::default() });
+    }
+}
+
 /// OnClientCommand(connection, command) — ConsoleNetwork.OnClientCommand before the run; the
 /// connection is `player`'s (ours ignores commands from a connection without one).
 pub fn client_command(world: &mut World, player: Entity, line: &str) -> bool {

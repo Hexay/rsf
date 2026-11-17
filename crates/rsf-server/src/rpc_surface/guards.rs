@@ -7,6 +7,7 @@ use rsf_net::NetReader;
 use super::{Guard, Validated};
 use crate::entity::guards::{is_visible, is_visible_two_way, max_distance};
 use crate::entity::rpc_server::RpcError;
+use crate::plugins::guard_hooks::{self, Site};
 
 /// The first guard the call fails, if any. `InputValidation` reads its values outside the
 /// handler's try/catch: one past the end is ServerMgr's "Invalid Packet: RPC Message".
@@ -15,13 +16,15 @@ pub fn first_failed(
     player: Entity,
     target: Entity,
     id: u32,
+    name: &str,
     guards: &[Guard],
     args: &[u8],
 ) -> Result<Option<Guard>, RpcError> {
+    let site = Site { ent: target, player, id, name };
     for &g in guards {
         let ok = match g {
             Guard::InputValidation(values) => input_valid(values, args).ok_or(RpcError::Invalid)?,
-            _ => passes(world, player, target, id, g),
+            _ => passes(world, site, g),
         };
         if !ok {
             return Ok(Some(g));
@@ -50,17 +53,18 @@ fn input_valid(values: &[Validated], args: &[u8]) -> Option<bool> {
     Some(true)
 }
 
-fn passes(world: &mut World, p: Entity, t: Entity, id: u32, g: Guard) -> bool {
+fn passes(world: &mut World, s: Site, g: Guard) -> bool {
+    let (p, t) = (s.player, s.ent);
     match g {
-        Guard::CallsPerSecond(n) => crate::entity::rpc_server::calls_per_second(world, p, id, n),
-        Guard::IsVisible(d) => is_visible(world, t, p, d),
+        Guard::CallsPerSecond(n) => crate::entity::rpc_server::calls_per_second(world, p, s.id, n),
+        Guard::IsVisible(d) => guard_hooks::visibility(world, s, d).unwrap_or_else(|| is_visible(world, t, p, d)),
         Guard::IsVisibleTwoWay(d) => is_visible_two_way(world, t, p, d),
-        Guard::MaxDistance { max, check_parent } => {
+        Guard::MaxDistance { max, check_parent } => guard_hooks::distance(world, s, max, check_parent).unwrap_or_else(|| {
             max_distance(world, t, p, max)
                 || check_parent
                     && crate::children::parent_of(world, t).is_some_and(|pe| max_distance(world, pe, p, max))
-        }
-        Guard::FromOwner => from_owner(world, p, t),
+        }),
+        Guard::FromOwner => guard_hooks::from_owner(world, s).unwrap_or_else(|| from_owner(world, p, t)),
         Guard::IsActiveItem => crate::melee::is_active_item(world, p, t),
         Guard::FromMounted => from_mounted(world, p, t),
         Guard::FromOwnerOrMounted => from_owner(world, p, t) || from_mounted(world, p, t),

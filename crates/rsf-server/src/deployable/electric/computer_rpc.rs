@@ -1,8 +1,10 @@
 //! ComputerStation's RPCs (no guards beyond `[RPC_Server]`): bookmarks, start and stop viewing.
 
 use bevy_ecs::prelude::*;
+use rsf_plugins::Hook;
 
 use super::computer::{self, Station};
+use crate::plugins::interact_hooks::bookmark;
 use super::{Timer, cctv_view, timer};
 use crate::base::flags::RESERVED2;
 use crate::deployable::ctx::{self, ReadOr, Rpc};
@@ -34,9 +36,13 @@ pub fn begin_controlling_bookmark(world: &mut World, rpc: &Rpc) -> Result<(), Rp
     if !cctv_view::can_control(world, cam) || (at(rpc.target) - at(cam)).length() >= 10_000.0 {
         return Ok(());
     }
+    if bookmark(world, Hook::OnBookmarkControl, rpc.target, Some(rpc.player), &text, Some(cam)) {
+        return Ok(());
+    }
     let s = world.get::<Station>(rpc.target).cloned().unwrap_or_default();
     if let Some(old) = computer::controlling(world, rpc.target) {
         cctv_view::stop_control(world, old, s.player);
+        bookmark(world, Hook::OnBookmarkControlEnded, rpc.target, Some(rpc.player), "", Some(old));
     }
     let g = world.get::<crate::entity::Networkable>(cam).and_then(|n| n.group);
     groups::switch_secondary_group(world, rpc.player, g);
@@ -49,6 +55,7 @@ pub fn begin_controlling_bookmark(world: &mut World, rpc: &Rpc) -> Result<(), Rp
     ctx::update_now(world, rpc.target);
     computer::send_bookmarks(world, rpc.target, Some(rpc.player));
     ctx::invoke(world, rpc.target, timer(Timer::ControlCheck), 0.0);
+    bookmark(world, Hook::OnBookmarkControlStarted, rpc.target, Some(rpc.player), &text, Some(cam));
     Ok(())
 }
 
