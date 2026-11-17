@@ -1,57 +1,51 @@
-# Electricity handover (fix-io21)
+# Electricity handover (fix-io22)
 
-Branch `fix-io21` (worktree `/srv/agents/work/rf-io6`) = fix-io20 296842c3 + origin/fix-events26-pin
-(merge c1cb8341, batch 8) + the commits below. IO ports: `cargo test -p rsf-io --test vectors
---test prefab`; IO world check: `RSF_IO_WORLD=<vanilla server.log> task io:world`. Docs:
-docs/server/DEPLOYABLES.md § IO graph and § Elevator, docs/server/PARENTING.md,
-docs/server/TURRETS.md § Player turrets: brain. Earlier work: git history of this file.
+Branch `fix-io22` (worktree `/srv/agents/work/rf-io6`) = fix-io21 e8248cec + io23 commit 042b182f
++ merge of origin/master 6867e14b (1c658be3; conflict in `display/vending.rs`: master's
+CanUseVending hook kept inside the new `player_open_loot`). IO ports: `cargo test -p rsf-io
+--test vectors --test prefab`; IO world check: `RSF_IO_WORLD=<vanilla server.log> task io:world`.
+Docs: docs/server/DEPLOYABLES.md § IO graph. Earlier work: git history of this file.
 
-## Done (fix-io21)
+## Done (io23)
 
-1. Merge with fix-events26-pin: `Invoke::late` keeps Elevator and Hunt timers; RAW_FIELD_TYPES is
-   the union (16).
-2. io20's crush-trigger order + dead-player rule re-verified: offline rerun of repro-io21 r1
-   (`data/repro/elevator-crush.txt`) 0/32 differ, state unchanged (11 differ, none the lift).
-3. `rsf-io/src/kind.rs` → `kind/{mod,state,types}.rs` (enum + impls / state structs / `of_type`).
-4. New kinds: PressurePad (`pad.rs`, root; server `io/detector.rs` box trigger from the bundle),
-   SpookySpeaker (`spooky.rs`), StrobeLight (`strobe.rs`); RPCs in `electric/lights.rs`, host
-   requests in `io/mod.rs`. DEPLOYABLES.md § IO graph has the rules.
-5. IFoodSpoilModifier (`clocks/refrigeration.rs`): powered Fridge / VendingMachine multiplier,
-   InRefrigeratedContainer, refrigeratedSeconds.
+1. VendingMachine = `Kind::Plain` (PowerConsumption 5): powered → spoil multiplier 0.1.
+   ContainerIOEntity.RPC_OpenLoot on a VendingMachine (`display/vending.rs` `rpc_open_loot`,
+   admin panel from behind; was "RPC 331989034 has no M1 handler").
+2. Spoiled swap (`clocks/spoil_swap.rs`): DeductTimeFromFoodItem crossing 0 → SpoilItem
+   (`ItemDefinition.spoil_item`), same amount, GiveItem to the same container, else drop at owner
+   + bounds.size.y / Remove; a world item's own food re-drops in place and the entity dies.
+   Admin `debug.foodspoilinginventoryhours`. `loot::move_to_with` (defs, borrowed container).
+3. WaterPurifier / PoweredWaterPurifier (rsf-io `purifier.rs`, `Liquid.purifier`; host
+   `io/purifier.rs`): storage child linked by SpawnedBy / PostServerLoad; ConvertWater,
+   powered ConvertWater invoke (5 ± 0.5 s), OnFlagsChanged (storage mirrors R8), PowerDrain;
+   campfire Cook through `OvenEnv::fire_mod_cook` + CheckCoolDown (host invoke).
+   `Liquid.only_allowed` (onlyAllowedItem) now gates `liquid::accepts` (catchers: water only).
 
-## Repro (vanilla `BOTFARM_REPRO_RUN=repro-io22`, install 26139947-io, port 29315; down)
+## Repro (vanilla `BOTFARM_REPRO_RUN=repro-io23`, install 26139947-io, port 29315; down)
 
 Up: `repro up --server-dir /srv/agents/work/rust-builds/26139947-io --port 29315 --world bigmap
---probes data/probes-io.toml` (147 s; probes-io.toml now has the pad/strobe/speaker fns).
+--probes data/probes-io.toml` (probes now include FoodSpoilingInventoryHours,
+DeductTimeFromFoodItem, WaterPurifier/PoweredWaterPurifier.ConvertWater, OnFlagsChanged).
 
-- r1 `data/repro/io-small.txt` (new): pad → strobe, speaker and powered fridge with apples;
-  2/35 differ. State: every IO entity equal (strobe health after SelfDamage, fridge items);
-  13 differ are frogs/cows/balloon/research-table ulps. #12: missing
-  `client_receivevalidmissionstates` at the join (missions, not IO). #34: one `PlaySpookySound`
-  missing — vanilla's repeats came at +11.1/+6.1/+6.3 s (probe), InvokeRandomized jitter from
-  vanilla's Random; a non-lockstep replay draws ours' own stream (DEPLOYABLES.md § IO graph,
-  invoke jitter), so not a port gap.
-
-## Regress
-
-`replay regress run siege-wire-s1 siege-wire-s3 parent-balloon clocks-s5 hurt-fire-s33 -j 2`:
-5 pass on c1cb8341 and on b7b43d07 (siege-wire-s1 better: 56 < 57). No Regress-Accept needed.
+- `data/repro/io-vend.txt`: powered vending, 5 apples stocked from behind, 49 h spoil on the
+  bot's 4 apples. 0/27 differ; vending stock (flags 192, refrigeratedSeconds) and the swapped
+  inventory equal. Vanilla probe: one setDirty deduction of 176400 s.
+- `data/repro/io-purifier.txt`: sea pump hosed into a powered purifier on a generator. 0/33
+  differ; vanilla ran ConvertWater 7× (PoweredWaterPurifier) / 4× (WaterPurifier); no purifier or
+  storage state diffs. Other diffs: animals/balloon, not IO.
 
 ## Open (next)
 
-- IO classes still without a Kind: PoweredWaterPurifier (needs the WaterPurifier liquid
-  conversion, none ported), DigitalClock (alarms need a TOD OnMinute hook + RPC_SetAlarms +
-  Save/Load); medium: LaserDetector (BaseDetector + TraceAll spherecast CanSee), StorageMonitor,
-  TeslaCoil, FogMachine/SnowMachine power, NeonSign, FluidSwitch (liquid gravity source),
-  IndustrialStorageAdaptor; large: IndustrialConveyor, IndustrialCrafter. VendingMachine has no
-  IO kind (ConsumptionAmount = PowerConsumption 5): until it has, ours never powers one, so its
-  0.1 spoil multiplier never applies.
-- ElevatorStatic (monument lifts: elevator.static[.top|.office.top]): floors found by a 200 m
-  TraceAll down on layer 18 triggers at Spawn / 1 s after load, Reserved8 always, R3 power pulse
-  for 10 s on arrival, floorList/floorDisplay in Save. Not started.
-- Spoiled swap at 0 (DeductTimeFromFoodItem) still not ported.
-- AudioVisualisationEntity / ConnectedSpeaker: R8-rising `Client_PlayAudioFrom` not ported.
-- Gearbox clan score: clans area (`io/fuse.rs:120`). Elevator first-ride 1/32: replay grid phase.
+- Campfire WaterPurifier not live-checked (FireMod slot set on placement? `base/slots.rs`);
+  children.json records its storage loose (parent -1), vanilla parents it to the campfire.
+- VendingMachine Reserved3 (DroneAccessible, `UpdateDronePrediction` raycasts) not ported:
+  vanilla 0x10600 vs ours 0x10400 in an earlier io-vend run.
+- NPCVendingMachine (ContainerIOEntity, no slots) still has no IO kind → no ioEntity on its wire.
+- LaserDetector (BaseDetector + TraceAll spherecast CanSee; trigger box from the bundle:
+  `rsf-assets-scan <install> --prefab …LaserDetector.prefab`), DigitalClock, StorageMonitor,
+  TeslaCoil, FogMachine/SnowMachine power, NeonSign, FluidSwitch, IndustrialStorageAdaptor;
+  large: IndustrialConveyor, IndustrialCrafter. ElevatorStatic not started.
+- AudioVisualisationEntity R8-rising `Client_PlayAudioFrom`; Gearbox clan score.
 
 ## Install at merge
 
