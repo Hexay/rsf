@@ -47,7 +47,8 @@ pub struct WorldTransform;
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct EntityScale(pub PVec3);
 
-/// `transform.lossyScale` of a root entity: its spawn scale, the saved `baseEntity.scale`, else one.
+/// `transform.lossyScale` of a root entity: its spawn scale, the saved `baseEntity.scale`, else
+/// its prefab root's `localScale`.
 pub fn scale_of(world: &World, e: Entity) -> PVec3 {
     if let Some(EntityScale(s)) = world.get::<EntityScale>(e) {
         return *s;
@@ -57,7 +58,12 @@ pub fn scale_of(world: &World, e: Entity) -> PVec3 {
         .and_then(|r| r.0.base_entity.as_deref())
         .map(|b| b.scale.clone())
         .filter(|s| s.x != 0.0 || s.y != 0.0 || s.z != 0.0)
-        .map_or(PVec3::ONE, |s| rsf_physics::v3(s.x, s.y, s.z))
+        .map_or_else(|| world.get::<Networkable>(e).map_or(PVec3::ONE, |n| prefab_scale(world, n.prefab_id)), |s| rsf_physics::v3(s.x, s.y, s.z))
+}
+
+/// The prefab root's `localScale`, which `Instantiate` keeps (one without a library).
+pub fn prefab_scale(world: &World, prefab: u32) -> PVec3 {
+    world.get_resource::<crate::physics::Physics>().map_or(PVec3::ONE, |p| p.library.root_scale(prefab))
 }
 
 /// port: BaseEntity.WorldSpaceBounds — `OBB(position, lossyScale, rotation, bounds)`; `None`
