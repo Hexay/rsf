@@ -80,7 +80,7 @@ fn unparent(world: &mut World, player: Entity, host: Entity) {
     }
     let others = world.get::<Player>(player).map(|p| p.parent_triggers.inside.clone()).unwrap_or_default();
     let other = others.iter().find(|c| {
-        c.host != host && trigger(world, c.host, c.trigger).is_some_and(|t| should_parent(world, player, c.host, &t, true))
+        c.host != host && trigger(world, c.host, c.trigger).is_some_and(|t| should_parent(world, player, c.host, &t, true, false))
     });
     match other {
         Some(c) => super::set_parent(world, player, Some(c.host)),
@@ -96,7 +96,7 @@ fn contacts_mut(world: &mut World, player: Entity) -> Option<Mut<'_, Contacts>> 
 #[crate::probe::hit]
 fn on_enter(world: &mut World, player: Entity, host: Entity, i: usize) {
     let Some(t) = trigger(world, host, i) else { return };
-    if should_parent(world, player, host, &t, false) {
+    if should_parent(world, player, host, &t, false, false) {
         parent(world, player, host);
     }
     let Some(mut c) = contacts_mut(world, player) else { return };
@@ -122,7 +122,7 @@ fn leave(world: &mut World, player: Entity, host: Entity, i: usize) {
 fn can_reparent(world: &World, player: Entity, host: Entity) -> bool {
     let Some(p) = world.get::<Player>(player) else { return false };
     p.parent_triggers.inside.iter().any(|c| {
-        c.host != host && trigger(world, c.host, c.trigger).is_some_and(|t| should_parent(world, player, c.host, &t, true))
+        c.host != host && trigger(world, c.host, c.trigger).is_some_and(|t| should_parent(world, player, c.host, &t, true, false))
     })
 }
 
@@ -208,7 +208,7 @@ fn run_on_tick(world: &mut World, player: Entity, now: f32) {
             continue;
         }
         let Some(t) = trigger(world, k.host, k.trigger) else { continue };
-        let should = should_parent(world, player, k.host, &t, false);
+        let should = should_parent(world, player, k.host, &t, false, true);
         if let Some(left) = k.left {
             let sleeping = world.get::<Player>(player).is_some_and(|p| p.has(flags::SLEEPING));
             if sleeping || can_reparent(world, player, k.host) || !should || now - left > DELAYED_EXIT {
@@ -224,20 +224,31 @@ fn run_on_tick(world: &mut World, player: Entity, now: f32) {
     }
 }
 
-/// `ForceUpdateTriggers` after a teleport: the triggers the player no longer overlaps leave now.
+/// port: BaseEntity.ForceUpdateTriggers (`MovePosition`'s) for the parenting triggers: the ones
+/// the player no longer overlaps leave, then the newly overlapped ones enter (a teleport onto a lift).
+#[crate::probe::hit]
 pub fn force_update(world: &mut World, player: Entity) {
     let Some(inside) = world.get::<Player>(player).map(|p| p.parent_triggers.inside.clone()) else { return };
-    if inside.is_empty() {
-        return;
-    }
-    let hosts: Vec<(u64, Entity)> = inside.iter().map(|k| (0, k.host)).collect();
-    let found = overlaps(world, &hosts);
-    for k in inside {
-        if !found.contains(&(player, k.host, k.trigger)) {
+    let hosts = hosts(world);
+    let found: Vec<(Entity, usize)> =
+        if hosts.is_empty() { Vec::new() } else { overlaps(world, &hosts).into_iter().filter(|f| f.0 == player).map(|f| (f.1, f.2)).collect() };
+    for k in &inside {
+        if !found.contains(&(k.host, k.trigger)) {
             if let Some(mut c) = contacts_mut(world, player) {
                 c.seen.retain(|s| *s != (k.host, k.trigger));
             }
             leave(world, player, k.host, k.trigger);
         }
+    }
+    for (host, i) in found {
+        if inside.iter().any(|k| (k.host, k.trigger) == (host, i)) {
+            continue;
+        }
+        if let Some(mut c) = contacts_mut(world, player)
+            && !c.seen.contains(&(host, i))
+        {
+            c.seen.push((host, i));
+        }
+        on_enter(world, player, host, i);
     }
 }

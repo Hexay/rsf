@@ -178,12 +178,14 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   `GetWorldSpaceFloorPosition`, root rotation; lift Reserved5 = IsPowered), the lift's
   `Server_RaiseLowerFloor` (Reserved1/2/6 for 0.7 s, button effect), `RequestMoveLiftTo` (LOS
   mask 2097152, Busy over the shaft, ClearBusy after travel + LiftEndMoveDelay) with LeanTween
-  `moveY` per frame in `base::frame` (`lift.rs`), Save/Load, kill cascade (floor below becomes
-  top, floors above gib). Not ported: ElevatorStatic, the lift's VehicleTrigger (`CanMove` true)
+  `moveY` per frame in `base::frame` (`lift.rs`: the lift's colliders follow, its `syncPosition`
+  tick sends EntityPosition, no full update), Save/Load, kill cascade (floor below becomes
+  top, floors above gib). The floor's two server-side `EntityFlag_Toggle`s on colliders
+  (`colliders.rs`): `elevator_shaft_top` only on the top floor (else a rider clips the floor
+  below's top cap and unparents), the shaft section's MeshCollider off while Busy. Not ported: ElevatorStatic, the lift's VehicleTrigger (`CanMove` true)
   and descending hurt trigger, `ConstructionSocket_Elevator`'s MaxFloor/OBB checks, Hurt and
   AdminKill forwarding to the owner, lockstep invokes (ClearBusy/ClearDirection are ours' timers).
-  Unchecked against vanilla: `data/repro/elevator.txt` never got a floor placed (the bot's
-  DoPlace fails IsActiveItem on both servers).
+  Checked by `data/repro/elevator.txt` (two floors, teleport onto the lift, two rides).
 - `IOEntity.ProcessQueue` frame budgets (0.5–1 ms wall time): ours drains every queue. Vanilla can
   split a root's duplicate queue entries (MarkDirty + OnCircuitChanged) over frames, so an igniter
   wired live gets UpdateFromInput twice a frame apart, and ignites twice (repro igniter: one

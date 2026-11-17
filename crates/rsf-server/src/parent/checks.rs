@@ -53,13 +53,18 @@ fn has_in_parents(world: &World, e: Entity, host: Entity) -> bool {
 }
 
 /// port: TriggerParent.IsClipping without an `associatedMountable`: any collider of the clip mask
-/// in the player's `WorldSpaceBounds`.
+/// in the player's `WorldSpaceBounds`. TriggerParentElevator.IsClipping (`entities_ignored`:
+/// `IgnoreParentEntityColliders`) counts only colliders of no entity.
 #[crate::probe::hit]
-fn is_clipping(world: &World, player: Entity) -> bool {
+fn is_clipping(world: &World, player: Entity, entities_ignored: bool) -> bool {
     let Some(b) = crate::entity::bounds::world_bounds(world, player) else { return false };
     let obb = Obb { center: b.position, rotation: b.rotation, half: b.extents };
     let mut refs = Vec::new();
-    world.resource::<Physics>().world.overlap(&Volume::Box(obb), &QueryFilter::mask(CLIP_CHECK_MASK), &mut refs);
+    let phys = world.resource::<Physics>();
+    phys.world.overlap(&Volume::Box(obb), &QueryFilter::mask(CLIP_CHECK_MASK), &mut refs);
+    if entities_ignored {
+        return refs.iter().any(|r| phys.world.describe(*r).is_none_or(|(_, owner)| owner == 0));
+    }
     !refs.is_empty()
 }
 
@@ -79,14 +84,15 @@ fn has_obj_under_feet(world: &World, player: Entity, host: Entity, t: &ParentTri
 
 /// port: TriggerParent.ShouldParent (+ Enclosed) for a player. Not ported: `TriggerParentExclusion`,
 /// swimming, an `associatedMountable` (its clipping exemption and dismount-position test).
+/// `batched`: RunOnTick's job path, whose clip test is the base one (no virtual `IsClipping`).
 #[crate::probe::hit]
-pub(super) fn should_parent(world: &World, player: Entity, host: Entity, t: &ParentTrigger, bypass_other: bool) -> bool {
+pub(super) fn should_parent(world: &World, player: Entity, host: Entity, t: &ParentTrigger, bypass_other: bool, batched: bool) -> bool {
     let Some(p) = world.get::<Player>(player) else { return false };
     let mounted = world.get::<crate::vehicle::Mounted>(player).is_some();
     if !bypass_other && !t.override_other_triggers && (mounted || p.parent.is_some_and(|par| par.entity != host)) {
         return false;
     }
-    if t.do_clipping_check && is_clipping(world, player) {
+    if t.do_clipping_check && is_clipping(world, player, t.ignore_entity_colliders && !batched) {
         return false;
     }
     if t.check_for_obj_under_feet && has_obj_under_feet(world, player, host, t) {

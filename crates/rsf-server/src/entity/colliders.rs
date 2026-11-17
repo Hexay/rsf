@@ -3,6 +3,8 @@
 //! Added on spawn, rebuilt on move, removed on kill.
 
 use bevy_ecs::prelude::*;
+use rsf_physics::library::Trs;
+use rsf_physics::math::unity::normalize_on_store;
 use rsf_physics::{Collider, DynamicHandle, Geom, Owner};
 
 use super::bounds::{rotation_of, scale_of};
@@ -57,6 +59,13 @@ pub fn add_colliders(world: &mut World, e: Entity) {
         phys.library.instantiate_moved_body(net.prefab_id, at, rot, scale, owner(net.id), stage, &mut parts);
     } else if on_body(world, e, net.prefab_id) {
         phys.library.instantiate_body(net.prefab_id, at, rot, scale, owner(net.id), stage, &mut parts);
+    } else if let Some(keep) = crate::deployable::elevator::colliders::keep(world, e) {
+        let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
+        for p in phys.library.prefab(net.prefab_id).unwrap_or_default().iter().filter(|p| keep(p)) {
+            if let Some(geom) = phys.library.place_part(p, &root, None) {
+                parts.push(Collider { geom, layer: p.layer, owner: owner(net.id) });
+            }
+        }
     } else {
         phys.library.instantiate_stage(net.prefab_id, at, rot, scale, owner(net.id), stage, &mut parts);
     }

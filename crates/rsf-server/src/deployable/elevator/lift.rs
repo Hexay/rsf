@@ -182,7 +182,10 @@ pub fn frame(world: &mut World) {
         if let Some(mut tf) = world.get_mut::<Transform>(l) {
             tf.position.y = y;
         }
-        ctx::update(world, l);
+        crate::entity::colliders::move_colliders(world, l);
+        if let Some(mut tick) = world.get_mut::<crate::item_physics::net_position::PositionTick>(l) {
+            tick.changed = true;
+        }
         if t.passed >= t.time {
             world.entity_mut(l).remove::<Tween>();
         } else {
