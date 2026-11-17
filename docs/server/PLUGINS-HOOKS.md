@@ -143,6 +143,18 @@ in `HookAbi.flag` (`HookOut::value`).
 | TerrainMeta.PostSetupComponents | `plugins::boot`, before the save's OnEntitySpawned | `OnTerrainInitialized()` |
 | PlayerLoot.SendUpdate, the player valid | `loot::panel::send_update` | `OnLootNetworkUpdate(loot)` (the player's PlayerLoot, `entitySource` set); non-null: nothing sent |
 | DroppedItem.OnDroppedOn, both items present | `item_physics::merge::on_dropped_on` | `CanCombineDroppedItem(into, dropped)`; non-null: no merge |
+| BasePlayer.Kick end (admin kicks/bans, AntiHack, unresponsive, invalid rotation) | `conn::kick_player` | `OnPlayerKicked(player, reason, false)` |
+| RCON listener OnMessage start | `rcon::run_command` (sim thread) | `IOnRconMessage(ip, json)` → OnRconMessage, OnRconCommand; non-null: dropped |
+| Mannequin.Server_RequestSwap after the dead check / Server_ChangePose after CanBuild | `MannequinEnv::plugin_refuses` (rsf-deploy) | `CanMannequinSwap`, `CanMannequinChangePose` (mannequin, player); non-null: nothing |
+| BaseProjectile.TryReloadMagazine start | `guns::load::try_reload_magazine` | `OnMagazineReload(gun, owner.inventory, owner)`; non-null: no reload |
+| SprayCan.CreateSpray, before the decal | `deployable::signs::spray::create_spray` | `OnSprayCreate(can, position, rotation)`; non-null: none made |
+| ComputerStation.BeginControllingBookmark: camera checked / old one released / end | `deployable::electric::computer_rpc` | `OnBookmarkControl(station, player, name, camera)` (non-null: no control), `OnBookmarkControlEnded(station, player, old)`, `OnBookmarkControlStarted(station, player, name, camera)` |
+| ComputerStation.StopControl start / end | `deployable::electric::computer::stop_control` | `OnBookmarkControlEnd` (non-null: no stop), `OnBookmarkControlEnded` (station, player, camera) |
+| PowerCounter.SERVER_SetTarget / ToggleDisplayMode start (Oxide reads the first value before CanBuild) | `deployable::electric::controls` | `OnCounterTargetChange(counter, player, amount)`, `OnCounterModeToggle(counter, player, on)`; non-null: nothing |
+| Deployer.DoDeploy after its reads | `base::deployer::do_deploy` | `CanDeployItem(player, deployer, entityId)`; non-null: nothing |
+| BaseCombatEntity/BasePlayer.MarkHostileFor start | `combat::state::mark_hostile_for` | `OnEntityMarkHostile(entity, duration)`; non-null: not marked |
+| HackableLockedCrate.SetWasDropped end | `loot::hackable::set_was_dropped` | `OnCrateDropped(crate)` (an entity without a network id yet fires none) |
+| RPC_Server MaxDistance / IsVisible / FromOwner .Test, after the null checks | `rpc_surface::guards` (not ports that test a guard inline) | `OnEntityDistanceCheck`, `OnEntityVisibilityCheck`, `OnEntityFromOwnerCheck` (ent, player, id, method[, max[, checkParent]]); a `bool` is the answer |
 
 ## Coverage audit (2026-11-17, Rust.opj × top-500)
 

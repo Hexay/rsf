@@ -70,6 +70,7 @@ struct WasDropped;
 #[crate::probe::hit]
 pub fn set_was_dropped(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(WasDropped);
+    crate::plugins::interact_hooks::answer_one(world, rsf_plugins::Hook::OnCrateDropped, e);
 }
 
 /// port: HackableLockedCrate.LandCheck's hit — `hasLanded` (its effect has no subject here). The

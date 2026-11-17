@@ -2,7 +2,7 @@ using Oxide.Core;
 
 namespace RsfHost;
 
-/// Hooks of crates/rsf-server/src/plugins/interact_hooks.rs, event_hooks.rs, server_hooks.rs and
+/// Hooks of crates/rsf-server/src/plugins/interact_hooks.rs, event_hooks.rs, server_hooks.rs, guard_hooks.rs and
 /// OnMeleeThrown (they say which slot holds what); the rest pass (target, by).
 static unsafe class InteractHooks
 {
@@ -20,8 +20,21 @@ static unsafe class InteractHooks
         "OnTurretStartup", "OnTurretShutdown", "CanLock", "CanUnlock", "OnCodeChanged", "OnDoorKnocked",
         "OnStashHidden", "OnButtonPress", "OnMixingTableToggle", "OnHotAirBalloonToggle", "OnCrateHackEnd",
         "OnMlrsFiringEnded", "CanRenameBed", "OnVendingShopRename", "OnToggleVendingBroadcast",
-        "CanHelicopterStrafe", "CanHelicopterUseNapalm", "OnPlayerSleepEnd",
+        "CanHelicopterStrafe", "CanHelicopterUseNapalm", "OnPlayerSleepEnd", "OnPlayerKicked", "OnRconCommand",
+        "CanMannequinSwap", "CanMannequinChangePose", "OnMagazineReload", "OnSprayCreate", "OnBookmarkControlStarted",
+        "OnBookmarkControl", "OnBookmarkControlEnd", "OnBookmarkControlEnded", "OnCounterTargetChange", "OnCounterModeToggle",
+        "CanDeployItem", "OnEntityMarkHostile", "OnCrateDropped",
+        "OnEntityDistanceCheck", "OnEntityVisibilityCheck", "OnEntityFromOwnerCheck",
     ];
+
+    static float Bits(int i) => BitConverter.Int32BitsToSingle(i);
+
+    /// IOnRconMessage(address, the command's JSON): Oxide raises OnRconMessage and OnRconCommand.
+    static object? RconMessage(string text)
+    {
+        var t = text.Split('\n', 2);
+        return t.Length == 2 && System.Net.IPAddress.TryParse(t[0], out var ip) ? Interface.CallHook("IOnRconMessage", ip, t[1]) : null;
+    }
 
     /// The heli's AI component (plugins read `helicopterBase` and the target list off it).
     static PatrolHelicopterAI? HeliAi(BaseNetworkable? heli)
@@ -104,7 +117,7 @@ static unsafe class InteractHooks
                 return PlayerHooks.OwnItem(p, a->Value) is { } active ? Interface.CallHook(hook, p, active) : null;
             case "OnAirdrop":
                 return Interface.CallHook(hook, target, new UnityEngine.Vector3(a->Px, a->Py, a->Pz));
-            case "CanDropActiveItem" or "OnPlayerRecovered" or "OnCargoShipEgress" or "OnCargoShipHarborArrived" or "OnCargoShipHarborLeave" or "OnExplosiveDud" or "OnTurretStartup" or "OnTurretShutdown" or "OnCrateHackEnd" or "OnMlrsFiringEnded" or "OnPlayerSleepEnd":
+            case "CanDropActiveItem" or "OnPlayerRecovered" or "OnCargoShipEgress" or "OnCargoShipHarborArrived" or "OnCargoShipHarborLeave" or "OnExplosiveDud" or "OnTurretStartup" or "OnTurretShutdown" or "OnCrateHackEnd" or "OnMlrsFiringEnded" or "OnPlayerSleepEnd" or "OnCrateDropped":
                 return Interface.CallHook(hook, target);
             case "OnTerrainInitialized":
                 return Interface.CallHook(hook);
@@ -114,6 +127,33 @@ static unsafe class InteractHooks
                 return Interface.CallHook(hook, target, a->Text.ToString(), by);
             case "OnTrapTrigger":
                 return Interface.CallHook(hook, target, by?.gameObject);
+            case "OnCounterTargetChange":
+                return Interface.CallHook(hook, target, by, a->I0);
+            case "OnCounterModeToggle":
+                return Interface.CallHook(hook, target, by, a->I0 != 0);
+            case "CanDeployItem":
+                return Interface.CallHook(hook, target, by, new NetworkableId(a->Value));
+            case "OnEntityMarkHostile":
+                return Interface.CallHook(hook, target, a->Px);
+            case "OnPlayerKicked":
+                return Interface.CallHook(hook, target, a->Text.ToString(), false);
+            case "OnRconCommand":
+                return RconMessage(a->Text.ToString());
+            case "OnMagazineReload":
+                return Interface.CallHook(hook, target, (by as BasePlayer)?.inventory, by);
+            case "OnSprayCreate":
+                var rot = UnityEngine.Quaternion.Euler(Bits(a->I0), Bits(a->I1), Bits(a->I2));
+                return Interface.CallHook(hook, target, new UnityEngine.Vector3(a->Px, a->Py, a->Pz), rot);
+            // Text = the bookmark name; empty: the hook takes none.
+            case "OnBookmarkControl" or "OnBookmarkControlStarted" or "OnBookmarkControlEnd" or "OnBookmarkControlEnded":
+                var cam = a->Third == null ? null : Entities.Of(*a->Third) as IRemoteControllable;
+                var mark = a->Text.ToString();
+                return mark.Length == 0 ? Interface.CallHook(hook, target, by, cam) : Interface.CallHook(hook, target, by, mark, cam);
+            // Value = RPC id, Text = its method, Px = maxDistance; I0/I1 = maxDistance/checkParent passed.
+            case "OnEntityDistanceCheck" or "OnEntityVisibilityCheck" or "OnEntityFromOwnerCheck":
+                var (id, name) = ((uint)a->Value, a->Text.ToString());
+                if (a->I1 != 0) return Interface.CallHook(hook, target, by, id, name, a->Px, a->I2 != 0);
+                return a->I0 != 0 ? Interface.CallHook(hook, target, by, id, name, a->Px) : Interface.CallHook(hook, target, by, id, name);
             default:
                 return Interface.CallHook(hook, target, by);
         }

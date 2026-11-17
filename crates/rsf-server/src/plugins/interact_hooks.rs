@@ -10,7 +10,8 @@ use super::hooks::{call, call_out};
 
 /// `hook(e, other)`: OnDoorClosed, OnRotateVendingMachine, OnVendingShopOpened, CanHideStash,
 /// OnSpinWheel, OnVehiclePush, OnPlayerRevive, OnHealingItemUse, CanCombineDroppedItem,
-/// OnMlrsFire, OnTrapTrigger, OnWeaponReload.
+/// OnMlrsFire, OnTrapTrigger, OnWeaponReload, OnMagazineReload (gun, owner: the source is the
+/// owner's inventory), CanMannequinSwap, CanMannequinChangePose.
 pub fn pair(world: &mut World, hook: Hook, e: Entity, other: Entity) -> bool {
     subscribed(hook) && call(world, hook, e, Some(other), Args::default())
 }
@@ -50,7 +51,8 @@ pub fn heli_gun_target(world: &mut World, heli: Entity, left: bool, target: Enti
 
 /// `hook(e)` whose `bool` is the answer: CanDropActiveItem(player) (start of
 /// BasePlayer.ShouldDropActiveItem), CanHelicopterStrafe / CanHelicopterUseNapalm(heli AI) (start
-/// of PatrolHelicopterAI.CanStrafe / CanUseNapalm, before their draws).
+/// of PatrolHelicopterAI.CanStrafe / CanUseNapalm, before their draws); OnCrateDropped(crate)
+/// (end of HackableLockedCrate.SetWasDropped, the answer unused).
 pub fn answer_one(world: &mut World, hook: Hook, e: Entity) -> Option<bool> {
     if !subscribed(hook) {
         return None;
@@ -98,6 +100,41 @@ pub fn can_assign_bed(world: &mut World, player: Entity, bag: Entity, target: u6
 /// is accepted (non-null: unchanged), OnCodeChanged at the end.
 pub fn change_code(world: &mut World, hook: Hook, player: Entity, lock: Entity, code: &str, guest: bool) -> bool {
     subscribed(hook) && call(world, hook, player, Some(lock), Args { text: code, ints: [i32::from(guest), 0, 0], ..Args::default() })
+}
+
+/// OnSprayCreate(can, position, rotation) — SprayCan.CreateSpray before the decal is made
+/// (`ints` = the rotation's Euler degrees as f32 bits); non-null: none made.
+pub fn spray_create(world: &mut World, can: Entity, at: [f32; 3], euler: [f32; 3]) -> bool {
+    subscribed(Hook::OnSprayCreate)
+        && call(world, Hook::OnSprayCreate, can, None, Args { position: at, ints: euler.map(|d| d.to_bits() as i32), ..Args::default() })
+}
+
+/// ComputerStation's `hook(station, player, [bookmarkName,] controllable)` (`text` = the name;
+/// empty: no name argument): BeginControllingBookmark's OnBookmarkControl (the camera checked;
+/// non-null: no control), OnBookmarkControlEnded (the old camera released) and
+/// OnBookmarkControlStarted (end); StopControl's OnBookmarkControlEnd (start; non-null: no stop)
+/// and OnBookmarkControlEnded (end).
+pub fn bookmark(world: &mut World, hook: Hook, station: Entity, player: Option<Entity>, name: &str, cam: Option<Entity>) -> bool {
+    if !subscribed(hook) {
+        return false;
+    }
+    let third = cam.and_then(|c| super::view::info(world, c));
+    call(world, hook, station, player, Args { third, text: name, ..Args::default() })
+}
+
+/// `hook(e, other, n)` with `n` in `ints[0]`: OnCounterTargetChange(counter, player, amount) and
+/// OnCounterModeToggle(counter, player, bool) — start of PowerCounter.SERVER_SetTarget /
+/// ToggleDisplayMode, the message's first value read (before CanBuild); non-null: nothing.
+/// CanDeployItem(player, deployer, entityId) uses `value` — Deployer.DoDeploy after its reads.
+pub fn with_value(world: &mut World, hook: Hook, e: Entity, other: Entity, n: i32, value: u64) -> bool {
+    subscribed(hook) && call(world, hook, e, Some(other), Args { ints: [n, 0, 0], value, ..Args::default() })
+}
+
+/// OnEntityMarkHostile(entity, duration) — start of BaseCombatEntity/BasePlayer.MarkHostileFor;
+/// non-null: not marked.
+pub fn mark_hostile(world: &mut World, e: Entity, duration: f32) -> bool {
+    subscribed(Hook::OnEntityMarkHostile)
+        && call(world, Hook::OnEntityMarkHostile, e, None, Args { position: [duration, 0.0, 0.0], ..Args::default() })
 }
 
 /// OnItemResearch(table, item, player) — ResearchTable.DoResearch past its checks.

@@ -20,7 +20,7 @@ pub fn decl_for(world: &World, target: Entity, id: u32) -> Option<&'static RpcDe
 
 /// `msg`'s conditionals on `target`; `Ok(false)` when one fails (logged as the call's reject).
 pub fn conditions(world: &mut World, player: Entity, target: Entity, decl: &RpcDecl, msg: &RpcMessage) -> Result<bool, RpcError> {
-    match guards::first_failed(world, player, target, msg.name_id, &decl.guards, &msg.args)? {
+    match guards::first_failed(world, player, target, msg.name_id, decl.method, &decl.guards, &msg.args)? {
         Some(g) => {
             tracing::debug!(target: "rsf_server::validate", "{}: {g:?}", decl.key);
             Ok(false)
