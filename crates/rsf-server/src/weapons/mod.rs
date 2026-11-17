@@ -117,6 +117,7 @@ pub fn fixed_step(world: &mut World) {
 pub fn frame(world: &mut World) {
     explosive::tick(world);
     fireball::tick(world);
+    crate::item_physics::pose_sync::pause(world);
     orphans(world);
     let due = [flight::next_due(world), explosive::next_due(world), fireball::next_due(world)]
         .into_iter()

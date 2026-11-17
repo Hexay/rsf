@@ -103,6 +103,34 @@ pub fn dispenser_gate(world: &mut World, site: Site, e: Entity, player: Entity, 
     gate(world, site, Some(e), args, |w, r| body(w, r.f));
 }
 
+/// BaseCombatEntity.Die(HitInfo) (a gate around `body`, the death): `other` = the initiator's net
+/// id. false = a prefix skipped it.
+pub fn combat_die(world: &mut World, e: Entity, initiator: Option<Entity>, body: impl FnOnce(&mut World)) -> bool {
+    if !patched(Site::BaseCombatEntityDie) {
+        body(world);
+        return true;
+    }
+    let other = initiator.and_then(|i| world.get::<Networkable>(i)).map_or(0, |n| n.id.0);
+    gate(world, Site::BaseCombatEntityDie, Some(e), Route { other, ..Route::default() }, |w, _| body(w))
+}
+
+/// BasePlayer.OnDisconnected() (a gate around `body`: OnPlayerDisconnected and the player's
+/// teardown).
+pub fn player_disconnected(world: &mut World, player: Entity, body: impl FnOnce(&mut World)) {
+    if !patched(Site::BasePlayerOnDisconnected) {
+        return body(world);
+    }
+    gate(world, Site::BasePlayerOnDisconnected, Some(player), Route::default(), |w, _| body(w));
+}
+
+/// BasePlayer.ShouldDropActiveItem() (a query); None = unpatched (vanilla's `true`).
+pub fn should_drop_active_item(world: &mut World, player: Entity) -> Option<bool> {
+    if !patched(Site::BasePlayerShouldDropActiveItem) {
+        return None;
+    }
+    call(world, Site::BasePlayerShouldDropActiveItem, Some(player), Route::default()).map(|r| r != 0.0)
+}
+
 fn call(world: &mut World, site: Site, e: Option<Entity>, mut args: Route) -> Option<f64> {
     call_mut(world, site, e, &mut args)
 }
@@ -158,6 +186,14 @@ pub(super) fn original(world: &mut World, site: Site, call: &Route) -> f64 {
         // dispenser's: no hit to gather from.
         Site::ItemSetItemOwnership | Site::ResourceDispenserGiveResourceFromItem | Site::ResourceDispenserAssignFinishBonus => {}
         Site::BasePlayerCanBuild => return f64::from(u8::from(e.is_some_and(|p| crate::privilege::lookup::can_build(world, p)))),
+        Site::BasePlayerShouldDropActiveItem => return 1.0,
+        // A plugin's own call: the server's teardown runs at the disconnect itself.
+        Site::BasePlayerOnDisconnected => {}
+        Site::BaseCombatEntityDie => {
+            if let Some(e) = e {
+                crate::combat::hurt_call::die_call(world, e, entity(world, call.other));
+            }
+        }
         Site::BasePlayerCanBeLooted => {
             let looter = entity(world, call.other);
             let ok = e.zip(looter).is_some_and(|(t, l)| crate::persist::sleeper_loot::can_be_looted_unrouted(world, t, l));
@@ -178,9 +214,13 @@ pub(super) fn original(world: &mut World, site: Site, call: &Route) -> f64 {
         | Site::BasePlayerPlayerInit
         | Site::SaveRestoreDoAutomatedSave
         | Site::SaveRestoreLoad
-        | Site::ServerMgrOpenConnection => {
+        | Site::ServerMgrOpenConnection
+        | Site::ChatSay
+        | Site::ChatBroadcastPlayerAction
+        | Site::ChatBroadcastPlayerAction2 => {
             return super::route_server::original(world, site, e, call);
         }
+        Site::BaseMountableMountPlayer | Site::BaseOvenSVSwitch => super::route_entity::original(world, site, e, call),
         Site::BaseEntitySetParent
         | Site::BaseCombatEntityHurt
         | Site::BasePlayerEndLooting

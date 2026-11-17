@@ -75,6 +75,19 @@ pub async fn beside(bot: &mut Bot, short: &str) -> Result<()> {
     bot.face(&n.pos)
 }
 
+/// `front <prefab> <dist>`: admin teleport `dist` m along the nearest root one's forward, facing
+/// it: a seat's `CanPlayerSeeMountAnchor` capsule clears its own desk and chair only from the front.
+pub async fn front(bot: &mut Bot, short: &str, dist: f32) -> Result<()> {
+    let Some(n) = nearest(bot, short) else { return missing(bot, "front", short) };
+    let Some(yaw) = bot.client().ok().and_then(|c| c.cache.get(n.id)).map(|e| e.rot.y.to_radians()) else {
+        return missing(bot, "front", "rotation");
+    };
+    let (x, z) = (n.pos.x + yaw.sin() * dist, n.pos.z + yaw.cos() * dist);
+    let Some(y) = bot.sh.ground(x, z) else { return missing(bot, "front", "map") };
+    bot.teleport_exact(x, y + 0.05, z).await?;
+    bot.face(&n.pos)
+}
+
 /// `place <itemid> <prefab> [ahead]`: Planner DoPlace of the item's deployable on the ground
 /// `ahead` m (default 4) from us; waits for it to spawn.
 pub async fn place(bot: &mut Bot, item: i32, short: &str, ahead: f32) -> Result<()> {

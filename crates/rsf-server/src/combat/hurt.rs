@@ -264,10 +264,18 @@ pub fn set_just_attacked(world: &mut World, e: Entity) {
     rpc_to_group(world, e, name, Vec::new());
 }
 
+/// [`die_unrouted`] through Harmony routing (`plugins::route::combat_die`); false also when a
+/// prefix skipped it.
+pub fn die(world: &mut World, e: Entity) -> bool {
+    let mut died = false;
+    crate::plugins::route::combat_die(world, e, None, |w| died = die_unrouted(w, e));
+    died
+}
+
 /// port: BaseCombatEntity.Die (a non-player) — health 0, lifestate Dead; `OnDied` is the
 /// caller's. `false` when it was already dead.
 #[crate::probe::port(this = e)]
-pub fn die(world: &mut World, e: Entity) -> bool {
+pub fn die_unrouted(world: &mut World, e: Entity) -> bool {
     if world.get::<Combat>(e).is_none_or(|c| c.dead) {
         return false;
     }

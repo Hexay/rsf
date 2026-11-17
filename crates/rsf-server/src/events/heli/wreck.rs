@@ -52,17 +52,7 @@ pub fn create_gibs_from(world: &mut World, path: &str, gibs: &[(PVec3, Quat)], p
         let Some(g) = g else { continue };
         world.entity_mut(g).insert(crate::item_physics::gib::GibPiece { index: index as u16, group });
         crate::item_physics::launch_spinning(world, g, inherit + n * 3.0, unity::normalized_v(rsf_physics::v3(x, y, z)));
-        sync_position(world, g);
-    }
-}
-
-/// port: BaseEntity.ServerInit's `ToggleNetworkPositionTick` for a `syncPosition` gib prefab (its
-/// `TransformChanged` kills one that left `ValidBounds`); the ±5 % jitter at its mean.
-#[crate::probe::hit]
-fn sync_position(world: &mut World, e: Entity) {
-    let prefab = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.prefab_id);
-    if let Some((rate, fixed)) = world.resource::<crate::truth::Prefabs>().get(prefab).and_then(|p| p.position_tick).filter(|t| t.0 >= 0.0) {
-        crate::item_physics::net_position::start_with(world, e, rate, fixed);
+        crate::item_physics::net_position::start_synced(world, g);
     }
 }
 

@@ -59,11 +59,13 @@ pub struct Knobs {
     pub legacy: bool,
     pub detail_dist: f32,
     pub detail_error: f32,
+    /// The requesting frame, for `RSF_NAVGEO_DUMP` file names (`geo`).
+    pub frame: i64,
 }
 
 impl Default for Knobs {
     fn default() -> Self {
-        Self { legacy: false, detail_dist: 12.0, detail_error: 1.0 }
+        Self { legacy: false, detail_dist: 12.0, detail_error: 1.0, frame: -1 }
     }
 }
 
@@ -189,6 +191,9 @@ impl NavMesh {
         }
         let tb = grid.tile_bounds(tx, ty);
         let (b0, b1) = (V3 { x: tb.min()[0], y: lo, z: tb.min()[2] }, V3 { x: tb.max()[0], y: hi, z: tb.max()[2] });
+        if let Some(dir) = std::env::var_os("RSF_NAVGEO_DUMP") {
+            let _ = super::geo::dump(dir.as_ref(), knobs.frame, params, tx, ty, b0, b1, &verts, &tris, &areas);
+        }
         let area_ptr = if unwalkable { areas.as_ptr() } else { std::ptr::null() };
         // SAFETY: every pointer lives for its call; each Create* result is freed by its Owned.
         unsafe {

@@ -27,6 +27,7 @@ static class WorldSync
         RsfPhysics.Entity = id => Entities.Find(id);
         TerrainMaps();
         Singletons();
+        ClimateSync.Boot();
         SpawnSync.Boot();
         RsfWorld.PlayerName = Players.Name;
         RsfWorld.WaterFactor = Host.WaterFactor;
@@ -74,6 +75,7 @@ static class WorldSync
     {
         var sky = (TOD_Sky)Proxy.Create(typeof(TOD_Sky));
         cycle = sky.Cycle ??= new TOD_CycleParameters();
+        sky.World = TruthData.SkyWorld;
         var components = (TOD_Components)Proxy.Create(typeof(TOD_Components));
         var time = (TOD_Time)Proxy.Create(typeof(TOD_Time));
         Set(components, "Time", time);
@@ -88,6 +90,7 @@ static class WorldSync
 
     public static void BeforeFrame()
     {
+        ClimateSync.BeforeFrame();
         if (cycle == null || RsfWorld.Sky == null || Host.Sky() is not { } t) return;
         (cycle.Hour, cycle.Day, cycle.Month, cycle.Year) = (t.Hour, t.Day, t.Month, t.Year);
         last = (t.Hour, t.Day, t.Month, t.Year);

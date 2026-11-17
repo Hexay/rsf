@@ -1,4 +1,4 @@
-# Events handover (fix-events21)
+# Events handover (fix-events23)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -76,6 +76,19 @@ Docs:
     mesh sweeps fall back to index order. `RSF_WORLD_COLLIDERS` = a staged bake for event checks.
   - Event checks print the fireballs only one side has when the counts differ.
 
+- fix-events23:
+  - **Wreck fireballs teleport** (HELI.md § Physics): tap `FireBallTap` (`RSF_TAP_FIREBALL=1`:
+    transform per player-loop phase, the first physics queries after a spread child's Spawn).
+    Unity resets an interpolated body's transform to its PhysX pose before a frame's fixed
+    steps; a child moved off its `CreateEntity` origin keeps the spot only if some physics query
+    (autoSyncTransforms on: each syncs) runs before. Vanilla main: all 4 teleports had 0 queries
+    before the next step; every stayed one had one (a stationary fireball's `Vis.Entities` later
+    in the invoke pass, or the next frame's heli/player casts). Ported: `item_physics::pose_sync`
+    (`PhysicsWorld::query_count`; Update-phase window between our fireball tick and
+    `run_late_invokes` excluded), fireball invokes in time order, fireballs' `syncPosition`
+    tick (`net_position::start_synced`, also the gibs'). Fireball-count dumps 88 → 29 differ.
+  - Gotcha: reading any `Rigidbody` property in a tap syncs transforms and hides the bug.
+
 ## World checks
 
 | Check | Score |
@@ -87,27 +100,19 @@ Docs:
 
 ## Install at merge
 
-- fix-events22, after the merge's binaries are built (an older reader rejects the `RERT`
-  section): copy out/physics-stage/ev22/colliders5.bin over out/physics/26139947/colliders5.bin.
-  Its bytes are the current bake plus `RERT`, meshes unchanged, so colliders5.bv4 and
-  pruner.1000.12345.txt stay. Heli main stays 2072/2072 physx on it.
+- Nothing (fix-events22's RERT bake is installed).
 
 ## Next
 
 1. **Dive sites from the real population** (goal carried over): once fix-npc16 (npc world check
    runs `populate::init` over the booted save) is on master, switch the event checks to that path
    and drop `populate::collider_pins` for dive sites (or keep it as a flagged fallback).
-2. **Wreck fireballs** (kill cause found, not ported): vanilla's extra deaths are spread children
-   (`fireball.prefab`, `TryToSpread`) that `Spawn` at the parent's spot and one frame later sit
-   at ~(0, 0–1, 0) (heli-p4 per-frame: 5919 spawned f6661 at (10.35, 4.81, 82.26), f6662 exactly
-   (0,0,0)), then fall through the world and die by `OnInvalidPosition` (`ValidBounds`) ~11 s
-   later. Main: 5916, 5919, 5921, 5923 (det-spawns.jsonl kill sites). Ours never teleports them,
-   so they live 30–40 s and keep spreading (0.9 each, generation stays 0): main ends with 71
-   fireballs spawned vs vanilla's 23. Both prefabs have `m_Interpolate=1`. Every teleported one
-   spawned in a frame without a fixed step (capture dt 1/32, fixed 1/16), but so did 6 that
-   stayed put (f6205/f6277 in both runs, p4 f6533/f6681); main and p4 differ at f6681 with the same
-   parent. Next: tap the child's `Rigidbody.position` vs `transform.position` in its spawn frame
-   and the next two (and whether its GameObject came from the pool) before porting.
+2. **Wreck fireball timing** (teleport ported, fix-events23): ours spreads a frame late (child
+   moved at 208.81 vs vanilla f6681 = 208.75, `RUST_LOG=rsf_server::item_physics::pose_sync=debug`)
+   and spawns 22 children vs vanilla's 12 (main: 5912–5923, teleports 5916/5919/5921/5923). Find
+   why `TryToSpread`'s invoke time drifts (ServerInit `now` of a child vs vanilla's), then compare
+   teleports. `ItemModProjectileSpawn` fireballs are `CreateEntity`-at-origin too: not flagged
+   (fireball_small's interpolation unverified).
 3. Capsule probe left: `PressButton (2)/big_button` (probe 6163) is 1 ulp off since the reroot.
 4. Cargo NPC poses' last ulps (deck hits on hull shapes); layout colliders may be what vanilla hits.
 5. Pruner: b2 insert/remove for entities spawned after the dump; a bigmap tree (regress world).

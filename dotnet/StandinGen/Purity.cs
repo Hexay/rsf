@@ -5,17 +5,34 @@ namespace StandinGen;
 
 /// Members of UnityEngine.Object types that may run vanilla anyway: their IL calls only the BCL, plain data
 /// types, hand-written impls or other pure members (PrefabName, HasFlag, MaxHealth…). Anything reaching an
-/// ECS-backed member stays throwing. Recursion is resolved conservatively (impure while being computed).
+/// ECS-backed member stays throwing. Recursion is optimistic: a method still being computed counts as pure
+/// (LootSpawn.SpawnIntoContainer ↔ SubCategoryIntoContainer); when it turns out impure, every result
+/// decided after it started is dropped and recomputed.
 sealed class Purity(TypeSelection sel, ImplIndex impl)
 {
     readonly Dictionary<MethodDefinition, bool> memo = new();
     readonly HashSet<TypeDefinition> closures = new();
+    readonly Dictionary<MethodDefinition, int> active = new();
+    readonly List<MethodDefinition> decided = new();
+    readonly HashSet<MethodDefinition> assumed = new();
 
     public bool IsPure(MethodDefinition m)
     {
         if (memo.TryGetValue(m, out var r)) return r;
-        memo[m] = false;
-        return memo[m] = Compute(m);
+        if (active.ContainsKey(m)) { assumed.Add(m); return true; }
+        int start = decided.Count;
+        active[m] = start;
+        bool pure = Compute(m);
+        active.Remove(m);
+        if (!pure && assumed.Remove(m))
+        {
+            foreach (var d in decided.Skip(start)) memo.Remove(d);
+            decided.RemoveRange(start, decided.Count - start);
+        }
+        else assumed.Remove(m);
+        memo[m] = pure;
+        decided.Add(m);
+        return pure;
     }
 
     bool Compute(MethodDefinition m)

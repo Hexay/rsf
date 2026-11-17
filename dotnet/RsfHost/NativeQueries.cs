@@ -35,6 +35,32 @@ public static unsafe partial class Host
 
     public static float WaterFactor(ulong netId) => Api.WaterFactor == null ? 0f : Api.WaterFactor(netId);
 
+    /// A gun's (capacity, contents, ammo item id); null for anything else.
+    public static (int Capacity, int Contents, int AmmoType)? Magazine(ulong netId)
+    {
+        if (Api.Magazine == null) return null;
+        var m = stackalloc int[3];
+        return Api.Magazine(netId, m) == 1 ? (m[0], m[1], m[2]) : null;
+    }
+
+    /// A server convar's value, after setting it to `set` when given; null for an unknown name.
+    public static string? Convar(string name, string? set)
+    {
+        if (Api.Convar == null) return null;
+        byte[] n = System.Text.Encoding.UTF8.GetBytes(name), v = System.Text.Encoding.UTF8.GetBytes(set ?? "");
+        var buf = new byte[256];
+        var doSet = set != null;
+        while (true)
+        {
+            nint len;
+            fixed (byte* pn = n, pv = v, pb = buf)
+                len = Api.Convar(new Str { Ptr = pn, Len = (nuint)n.Length }, new Str { Ptr = pv, Len = (nuint)v.Length }, doSet ? (byte)1 : (byte)0, pb, (nuint)buf.Length);
+            if (len < 0) return null;
+            if (len <= buf.Length) return System.Text.Encoding.UTF8.GetString(buf, 0, (int)len);
+            (buf, doSet) = (new byte[len], false);
+        }
+    }
+
     public static NavHit? NavSample(UnityEngine.Vector3 pos, float maxDistance, int areaMask)
     {
         if (Api.NavSample == null) return null;

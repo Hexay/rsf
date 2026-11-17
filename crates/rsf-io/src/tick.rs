@@ -121,6 +121,7 @@ pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
         liquid::PUSH_LIQUID => crate::liquid_push::push_liquid_through_outputs(io, id),
         biofuel::PROCESS_FOOD => crate::biofuel_process::process_food_invoke(io, id),
         biofuel::UPDATE_STIR_CHARGE => crate::biofuel_process::update_stir_charge(io, id),
+        crate::igniter::IGNITE_IN_RANGE => io.host_invokes.push((id, crate::igniter::IGNITE_IN_RANGE)),
         DECAY | windmill::WIND_UPDATE | detector::UPDATE_PASSTHROUGH | pump::CREATE_WATER | sprinkler::DO_SPLASH => io.host_invokes.push((id, method(name))),
         _ => debug_assert!(false, "unknown IO invoke {name}"),
     }

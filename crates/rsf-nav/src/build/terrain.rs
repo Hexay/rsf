@@ -51,13 +51,15 @@ fn lerp(a: f32, b: f32, t: f32) -> f32 {
 }
 
 /// port: TerrainHeightMap.HeightSampler.SampleRow
+/// Gotcha: Mono keeps the local `num` in double here (unlike `BeginRow`'s); `navbuild_terrain`
+/// rules out every other narrowing combination.
 fn height_row(h: &Layer<'_, i16>, m: &TerrainMeta, ax: &Axis, row: (usize, usize, f32), x: f32) -> f32 {
     let len = h.res - 1;
-    let num = ax.at(x);
+    let num = f64::from(x) * f64::from(ax.scale) + f64::from(ax.base);
     let i = num as i32;
-    let t = clamp01(num - i as f32);
+    let t = clamp01((num - f64::from(i)) as f32);
     let i = (i.max(0) as usize).min(len);
-    let d = usize::from(num < len as f32);
+    let d = usize::from(num < len as f64);
     let s = |k: usize| f32::from(h.data[k]) * SHORT;
     let (top, bot, wz) = row;
     let a = lerp(s(top + i), s(top + i + d), t);

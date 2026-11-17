@@ -62,6 +62,9 @@ fn do_demolish(world: &mut World, player: Entity, e: Entity) {
         tracing::debug!(target: "rsf_server::validate", "DoDemolish rejected: CanDemolish");
         return;
     }
+    if crate::plugins::world_hooks::structure_demolish(world, e, player, false) {
+        return;
+    }
     crate::entity::kill::kill_mode(world, e, rsf_net::DestroyMode::GIB);
 }
 
@@ -76,6 +79,9 @@ fn do_immediate_demolish(world: &mut World, player: Entity, e: Entity) {
         .is_some_and(|p| p.has(player_flags::IS_ADMIN))
     {
         tracing::debug!(target: "rsf_server::validate", "DoImmediateDemolish rejected: not admin");
+        return;
+    }
+    if crate::plugins::world_hooks::structure_demolish(world, e, player, true) {
         return;
     }
     crate::entity::kill::kill_mode(world, e, rsf_net::DestroyMode::GIB);

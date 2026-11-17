@@ -53,6 +53,13 @@ pub fn channel(sub: &str) -> Option<Option<Channel>> {
     })
 }
 
+/// port: ConVar.Chat.say — `sayImpl(Global, arg)` (`chat.globalchat` is not ported: on). Harmony
+/// patches run first (`plugins::route_server`).
+#[crate::probe::hit]
+pub fn say(world: &mut World, conn: ConnId, player: Entity, args: &str) {
+    crate::plugins::route_server::say(world, player, args, |w, args| say_impl(w, conn, player, Channel::Global, args));
+}
+
 /// port: ConVar.Chat.sayImpl — admins and developers skip the rate limit; anyone else waits 1.5 s
 /// between messages, and each early one adds 2 s (kicked past 120 s). The wait resets when
 /// `sayAs` refuses the message. Harmony patches run first (`plugins::route_server`).
