@@ -20,7 +20,6 @@ use rsf_physics::{QueryFilter, Vec3 as PVec3};
 
 use crate::entity::Transform;
 use crate::physics::Physics;
-use crate::sim::SimTime;
 use crate::world::WorldInfo;
 
 /// A moving world item (removed once asleep).
@@ -157,8 +156,10 @@ pub fn step_bodies(world: &mut World) {
     net_position::run(world);
 }
 
+/// Gotcha: the fixed grid runs on `Time.time` (`start::time`); lockstep's `SimTime` is ~one frame
+/// ahead of it and stepped a frame early (a spread fireball skipped its teleport, fix-events24).
 fn step_fixed(world: &mut World) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     let mut done = world.get_resource_or_init::<PhysicsClock>().0;
     let mut steps = 0;
     while done + FIXED_DT <= now && steps < MAX_STEPS {

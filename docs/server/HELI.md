@@ -30,7 +30,8 @@ store; `math::unity`).
 - `targets.rs`: `UpdateTargetList` (first in `Update`): players in the PlayerGrid's 32 m cells
   (`entity/player_grid.rs`: a cell moves on a moving tick or `MovePosition`, not on RespawnAt)
   covering 150 m (`GetPlayersInSphere`, no distance check) with `GetThreatLevel` > 0.5 (cached
-  30 s: a belt gun 2, three worn items 1, asleep 0) and `PlayerVisible` (a trace from 6 m under
+  30 s: a belt gun 2, three worn items 1, asleep 0), not `InSafeZone` (new targets only;
+  SERVER.md § Safe zones) and `PlayerVisible` (a trace from 6 m under
   the heli to the eyes, first hit the player; night: within 40 m of the interest zone); a
   line-of-sight check each second, dropped after 6 s unseen or dead. Each kept target makes
   `CanStrafe`/`CanUseNapalm`'s draws. With targets, patrol keeps its interest zone and orbits
@@ -81,10 +82,10 @@ store; `math::unity`).
     at the origin, then moved) whose move no physics query syncs before the next frame with a
     fixed step starts that step from the origin (Unity writes an interpolated body's PhysX pose
     back first), falls and dies by `OnInvalidPosition` (`item_physics::pose_sync`; every
-    `PhysicsWorld` query counts as a sync; fireballs run their `syncPosition` tick). Probed with
-    tools/tap `FireBallTap` (`RSF_TAP_FIREBALL=1`; out/ev23/heli-f3). Left: 29 dumps differ
-    (ours spawns 22 children vs vanilla's 12), our spread times land a frame late (208.81 vs
-    f6681).
+    `PhysicsWorld` query counts as a sync, a trigger contact does not; the fixed grid runs on
+    `Time.time`; fireballs run their `syncPosition` tick; children are generation + 1). Probed
+    with tools/tap `FireBallTap` (`RSF_TAP_FIREBALL=1`; out/ev23/heli-f3). Left: 12 dumps differ
+    from f6277 on: in-frame invoke order (vanilla's list order, ours time order).
   - Main's gibs (PhysX only; without the feature they rest on the terrain: 588 entries): 4 of
     vanilla's 10 (pieces part00/05/07/08, ids 5807/5812/5814/5815, in all four vanilla captures)
     sink through the terrain (Discrete PCM convex vs heightfield) and die at y < −500 before

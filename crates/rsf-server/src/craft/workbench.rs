@@ -110,7 +110,7 @@ pub fn update_triggers(world: &mut World) {
     let mut inside: Vec<(u64, Entity)> = Vec::new();
     for (bench, obb) in &benches {
         let mut refs = Vec::new();
-        phys.world.overlap(&Volume::Box(*obb), &filter, &mut refs);
+        phys.world.trigger_overlap(&Volume::Box(*obb), &filter, &mut refs);
         for r in refs {
             if let Some((_, owner)) = phys.world.describe(r)
                 && !inside.contains(&(owner, *bench))

@@ -111,7 +111,8 @@ pub(crate) fn take_pin(world: &mut World, at: PVec3) -> Option<FirePin> {
 
 /// port: ItemModProjectileSpawn.ServerProjectileHit — each chance: the roll, line of sight from
 /// the attack's start to just short of the hit, the entity (and a spread velocity when the angle
-/// is set).
+/// is set). `CreateEntity` made it at the origin and every `createOnImpact` prefab interpolates
+/// (`m_Interpolate=1`): `pose_sync` may put it back there.
 #[crate::probe::hit]
 pub fn create_on_impact(world: &mut World, s: &ImpactSpawn, info: &HitInfo) {
     let velocity = info.projectile.as_ref().map_or(PVec3::ZERO, |p| p.velocity);
@@ -134,6 +135,9 @@ pub fn create_on_impact(world: &mut World, s: &ImpactSpawn, info: &HitInfo) {
             let cone = super::launcher::aim_cone_direction(world, s.spread_angle, normalized(info.hit_normal_world));
             let speed = rand::range(world, SPAWN_SITE, s.velocity.0, s.velocity.1);
             crate::item_physics::launch(world, e, cone * speed);
+        }
+        if pin.is_none() {
+            crate::item_physics::pose_sync::moved_from_origin(world, e, false);
         }
     }
 }

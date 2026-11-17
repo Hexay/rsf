@@ -30,13 +30,14 @@ pub(super) fn try_to_spread(world: &mut World, e: Entity, now: f32) {
     let Some(c) = spawn_fireball(world, prefab, pos + rsf_physics::v3(0.0, 0.25, 0.0), None) else {
         return;
     };
+    // `SendMessage("SetGeneration", float)` reaches `SetGeneration(int)`: vanilla's rolls
+    // (heli-main f6712: 0.83 fails) put the child at the parent's generation + 1
     if let Some(mut fb) = world.get_mut::<FireBall>(c) {
         fb.creator = f.creator;
+        fb.generation = f.generation + 1.0;
     }
     let dir = super::super::launcher::aim_cone_direction(world, 45.0, PVec3::UP);
     let speed = rand::range(world, SPREAD_SITE, 5.0, 8.0);
     crate::item_physics::launch(world, c, dir * speed);
-    crate::item_physics::pose_sync::moved_from_origin(world, c);
-    // Gotcha: vanilla's `SendMessage("SetGeneration", float)` meets `SetGeneration(int)` and
-    // fails, so every child stays generation 0.
+    crate::item_physics::pose_sync::moved_from_origin(world, c, true);
 }

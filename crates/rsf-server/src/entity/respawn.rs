@@ -103,6 +103,7 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
         life_story: None,
         parent: None,
         parent_triggers: Default::default(),
+        safe_zones: Default::default(),
         fall: None,
         grid_cell: Some(super::player_grid::cell(point.pos)),
     };
