@@ -7,7 +7,7 @@ use rsf_net::NetReader;
 
 use rsf_deploy::signs;
 
-use super::access::{self, can_interact, can_update};
+use super::access::{self, can_interact, can_update, can_update_hooked};
 use super::{fields, state};
 use crate::base::flags::{LOCKED, RESERVED1};
 use crate::deployable::ctx::{self, ReadOr, Rpc};
@@ -27,7 +27,7 @@ fn read_color(r: &mut NetReader, rpc: &Rpc) -> Result<[f32; 4], RpcError> {
 /// (local), an update, `OwnerID` = the locker.
 #[crate::probe::hit]
 pub fn lock_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    if !can_interact(world, rpc.player) || !can_update(world, rpc.player, rpc.target) {
+    if !can_interact(world, rpc.player) || !can_update_hooked(world, rpc.player, rpc.target) {
         rpc.reject("CanUpdateSign");
         return Ok(());
     }
@@ -55,7 +55,7 @@ pub fn unlock_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 /// bit is honoured; an upload's CRC is not computed (`rsf_deploy::signs::update_slot`).
 #[crate::probe::hit]
 pub fn update_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    if !can_update(world, rpc.player, rpc.target) {
+    if !can_update_hooked(world, rpc.player, rpc.target) {
         rpc.reject("CanUpdateSign");
         return Ok(());
     }
@@ -81,6 +81,7 @@ pub fn update_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let crc = image.is_none().then_some(0);
     log_edit(world, rpc, |env, s, p| signs::update_slot(env, s, frame as usize, crc, p.id, p.userid));
     ctx::update(world, rpc.target);
+    crate::plugins::interact_hooks::sign_updated(world, rpc.target, rpc.player, Some(frame));
     Ok(())
 }
 
@@ -94,7 +95,7 @@ fn log_edit(world: &mut World, rpc: &Rpc, f: impl FnOnce(&mut dyn rsf_deploy::en
 /// kept), `LogEdit`, then an update.
 #[crate::probe::hit]
 pub fn photo_frame_update_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    if !can_update(world, rpc.player, rpc.target) {
+    if !can_update_hooked(world, rpc.player, rpc.target) {
         rpc.reject("CanUpdateSign");
         return Ok(());
     }
@@ -102,6 +103,7 @@ pub fn photo_frame_update_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcEr
     if image.is_some_and(|png| access::is_valid_png(&png, 1024, 1024)) {
         log_edit(world, rpc, |env, s, p| signs::log_edit(env, s, p.id, p.userid));
         ctx::update(world, rpc.target);
+        crate::plugins::interact_hooks::sign_updated(world, rpc.target, rpc.player, None);
     }
     Ok(())
 }
@@ -123,7 +125,7 @@ pub fn neon_set_animation_speed(world: &mut World, rpc: &Rpc) -> Result<(), RpcE
 /// its lights, an update.
 #[crate::probe::hit]
 pub fn neon_update_colors(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    if !can_update(world, rpc.player, rpc.target) {
+    if !can_update_hooked(world, rpc.player, rpc.target) {
         rpc.reject("CanUpdateSign");
         return Ok(());
     }

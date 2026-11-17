@@ -123,6 +123,7 @@ fn recover_from_wounded(world: &mut World, e: Entity) {
     set_flag(world, e, WOUNDED, false);
     set_flag(world, e, INCAPACITATED, false);
     crate::entity::colliders::refresh_player_collider(world, e);
+    crate::plugins::world_hooks::single(world, rsf_plugins::Hook::OnPlayerRecovered, e);
 }
 
 /// port: BasePlayer.StopWounded — `RecoverFromWounded` and the tick cancelled.

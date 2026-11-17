@@ -22,7 +22,9 @@ pub(crate) struct Live<'w> {
     pub e: Entity,
     pub uid: u64,
     pub b: &'w mut Body,
+    /// The bound navmesh (`navs.mesh(b.bound)`).
     pub nav: Option<&'w NavMesh>,
+    pub navs: crate::npc::navbuild::indnav::Navs<'w>,
     pub data: &'w super::data::NpcData,
     /// `AIPoint.SetUsedBy` claims: point → (owner, until).
     pub used: &'w mut std::collections::HashMap<u64, (u64, f32)>,

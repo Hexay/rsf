@@ -23,19 +23,7 @@ pub(super) fn encode(lib: &ColliderLibrary) -> Vec<u8> {
     let mut w = Vec::new();
     w.extend_from_slice(MAGIC);
     put_str(&mut w, &lib.build);
-    put_u32(&mut w, lib.meshes.len() as u32);
-    for mesh in &lib.meshes {
-        put_u32(&mut w, mesh.vertices().len() as u32);
-        for v in mesh.vertices() {
-            put_v3(&mut w, *v);
-        }
-        put_u32(&mut w, mesh.triangle_count() as u32);
-        for t in 0..mesh.triangle_count() as u32 {
-            for i in mesh.triangle_indices(t) {
-                put_u32(&mut w, i);
-            }
-        }
-    }
+    put_meshes(&mut w, &lib.meshes);
     let mut ids: Vec<&u32> = lib.prefabs.keys().collect();
     ids.sort_unstable();
     put_u32(&mut w, ids.len() as u32);
@@ -57,6 +45,33 @@ pub(super) fn encode(lib: &ColliderLibrary) -> Vec<u8> {
     }
     super::codec_sections::encode(&mut w, lib);
     w
+}
+
+pub(super) fn put_meshes(w: &mut Vec<u8>, meshes: &[Arc<TriMesh>]) {
+    put_u32(w, meshes.len() as u32);
+    for mesh in meshes {
+        put_u32(w, mesh.vertices().len() as u32);
+        for v in mesh.vertices() {
+            put_v3(w, *v);
+        }
+        put_u32(w, mesh.triangle_count() as u32);
+        for t in 0..mesh.triangle_count() as u32 {
+            for i in mesh.triangle_indices(t) {
+                put_u32(w, i);
+            }
+        }
+    }
+}
+
+pub(super) fn read_meshes(r: &mut Reader) -> io::Result<Vec<Arc<TriMesh>>> {
+    let mesh_count = r.u32()? as usize;
+    let mut meshes = Vec::with_capacity(mesh_count);
+    for _ in 0..mesh_count {
+        let vertices = (0..r.u32()?).map(|_| r.v3()).collect::<io::Result<Vec<_>>>()?;
+        let indices = (0..r.u32()? * 3).map(|_| r.u32()).collect::<io::Result<Vec<_>>>()?;
+        meshes.push(Arc::new(TriMesh::new(vertices, &indices).ok_or_else(|| bad("degenerate mesh"))?));
+    }
+    Ok(meshes)
 }
 
 pub(super) fn put_parts(w: &mut Vec<u8>, parts: &[Part]) {
@@ -145,19 +160,7 @@ pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
         _ => return Err(bad("not a colliders.bin (bad magic)")),
     };
     let build = r.string()?;
-    let mesh_count = r.u32()? as usize;
-    let mut meshes = Vec::with_capacity(mesh_count);
-    for _ in 0..mesh_count {
-        let vertices = (0..r.u32()?)
-            .map(|_| r.v3())
-            .collect::<io::Result<Vec<_>>>()?;
-        let indices = (0..r.u32()? * 3)
-            .map(|_| r.u32())
-            .collect::<io::Result<Vec<_>>>()?;
-        meshes.push(Arc::new(
-            TriMesh::new(vertices, &indices).ok_or_else(|| bad("degenerate mesh"))?,
-        ));
-    }
+    let meshes = read_meshes(&mut r)?;
     let mut prefabs = HashMap::new();
     for _ in 0..r.u32()? {
         let id = r.u32()?;
@@ -199,6 +202,7 @@ pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
         destroyers: s.destroyers,
         seeds: s.seeds,
         reroots: s.reroots,
+        triggers: Default::default(),
     })
 }
 

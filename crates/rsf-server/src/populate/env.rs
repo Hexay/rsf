@@ -30,8 +30,9 @@ impl SpawnWorld for Env<'_> {
         n.y.clamp(-1.0, 1.0).acos().to_degrees() / 90.0
     }
 
+    // SpawnDistribution.Sample passes no QueryTriggerInteraction (UseGlobal): triggers count.
     fn placement_cast(&self, origin: Vec3, dist: f32, radius: f32, mask: u32) -> Option<(f32, u8)> {
-        let filter = rsf_physics::QueryFilter::mask(mask as i32);
+        let filter = rsf_physics::QueryFilter::mask(mask as i32).with_triggers();
         let down = rsf_physics::v3(0.0, -1.0, 0.0);
         let hit = if radius == 0.0 {
             self.phys.world.raycast(origin.into(), down, dist, &filter)
@@ -44,7 +45,7 @@ impl SpawnWorld for Env<'_> {
     }
 
     fn check_sphere(&self, pos: Vec3, radius: f32, mask: u32) -> bool {
-        let filter = rsf_physics::QueryFilter::mask(mask as i32);
+        let filter = rsf_physics::QueryFilter::mask(mask as i32).with_triggers();
         self.phys.world.check_sphere(pos.into(), radius, &filter)
     }
 }

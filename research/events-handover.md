@@ -127,7 +127,7 @@ Docs:
 | Check | Score |
 |---|---|
 | bradley / guns / road | 2065/2065, 429/429, 880/880 |
-| bradley crew | 67/733 (first diff dump 25: the bot's health 14.06 vanilla / 18.86 ours, crew fire = NPC brain; its fireballs from dump 34 follow) |
+| bradley crew | 260/676 on master a25a56a2 (first diff dump 25: the bot's health 14.06 vanilla / 18.86 ours, crew fire = NPC brain; its fireballs from dump 34 follow) |
 | airdrop, cargo, ch47 | 67/67, 19128/19128 (NPC poses to 1 cm), 6081/6081 |
 | heli main / guns / strafe3 / flee | 2072/2072 physx (out/ev21/heli-main), 166/166, 672/672, 482/482; fireball dumps 0 |
 | heli-f3 (out/ev23/heli-f3) | 3269/3271 (h1 `targetWindVec` dumps 359/360, also on the events24 base); fireball dumps 0 |
@@ -139,9 +139,8 @@ Docs:
 
 ## Next
 
-1. Dive sites: the heli main check now fills the real populations (2072/2072, ~6 min);
-   npc_world (fix-npc23) has its own copy of `populations` — use `event_world_cases::populations`
-   once both are on master. Pins: `RSF_EVENT_DIVE_PINS=1`.
+1. Dive sites: the heli main check fills the real populations (2072/2072, ~6 min;
+   `event_world_cases::populations`, shared with npc_world). Pins: `RSF_EVENT_DIVE_PINS=1`.
 2. Bradley crew: its first diff is NPC brain fire (NPC line's, not ported here).
 3. Safe zones in other lines (not this one's): NPC brains (`npc/brain/sense.rs`, `host.rs`
    `in_safe_zone` stubs), animals (`animal/brain/sight.rs`, BaseNPC2 by bounds), turrets

@@ -73,14 +73,11 @@ fn spawn_crate(world: &mut World, e: Entity, s: &mut CargoShip, path: &str) {
 /// count from 10 s, `DelayedDestroy` after `egress_duration_minutes`.
 #[crate::probe::hit]
 pub fn start_egress(world: &mut World, e: Entity) {
-    let started = with_ship(world, e, |_, s| {
-        let go = !s.approaching && !s.egressing;
-        s.egressing |= go;
-        go
-    });
-    if started != Some(true) {
+    let go = with_ship(world, e, |_, s| !s.approaching && !s.egressing);
+    if go != Some(true) || crate::plugins::world_hooks::single(world, rsf_plugins::Hook::OnCargoShipEgress, e) {
         return;
     }
+    with_ship(world, e, |_, s| s.egressing = true);
     cancel(world, e, Timer::PlayHorn);
     crate::base::flags::set(world, e, RESERVED8, true);
     repeating(world, e, Timer::UpdateRadiation, 10.0, 1.0);

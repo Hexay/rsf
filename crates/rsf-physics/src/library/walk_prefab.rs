@@ -24,7 +24,7 @@ const MAX_DEPTH: usize = 24;
 type Collider<'v> = (i64, i32, Value<'v>);
 
 impl Sources<'_> {
-    /// Every enabled, non-trigger collider under the GameObject at `root`, every
+    /// Every enabled collider under the GameObject at `root` (triggers as `RawKind::Trigger`), every
     /// `TerrainCollisionTrigger` volume and every enabled Prevent_Building collider (triggers
     /// too), skipping inactive subtrees; and the destroying components (`destroy`) with their
     /// GameObjects' chains, which `RawPart::destroyers` index.
@@ -115,21 +115,26 @@ impl Sources<'_> {
                 destroyers: inherited.clone(),
                 entity,
             };
+            // EnvironmentVolume's collider is a trigger: each volume is in the trigger set too.
+            let mut volume_part = |comp, shape, mesh| {
+                out.push((comp, part(shape, mesh, 0, RawKind::TerrainIgnore)));
+                out.push((comp, part(shape, mesh, 0, RawKind::Trigger)));
+            };
             let trigger = volume.trigger(colliders.first().map(|(c, k, _)| (*c, *k)));
             let trigger_comp = match trigger {
                 Some(IgnoreTrigger::Added(shape)) => {
-                    out.push((0, part(shape, None, 0, RawKind::TerrainIgnore)));
+                    volume_part(0, shape, None);
                     None
                 }
                 Some(IgnoreTrigger::Resized(comp, shape)) => {
-                    out.push((comp, part(shape, None, 0, RawKind::TerrainIgnore)));
+                    volume_part(comp, shape, None);
                     Some(comp)
                 }
                 Some(IgnoreTrigger::Collider(comp)) => {
                     if let Some((_, class, v)) = colliders.iter().find(|(c, _, _)| *c == comp)
                         && let Some((shape, mesh)) = self.shape_of(go_site, *class, v, skipped)
                     {
-                        out.push((comp, part(shape, mesh, 0, RawKind::TerrainIgnore)));
+                        volume_part(comp, shape, mesh);
                     }
                     Some(comp)
                 }
@@ -152,11 +157,6 @@ impl Sources<'_> {
                     continue;
                 }
                 let is_trigger = v.get("m_IsTrigger").and_then(Value::as_i64).unwrap_or(0) != 0;
-                // DeployVolume's overlaps collide with triggers; only Prevent_Building ones are kept.
-                if is_trigger && layer != PREVENT_BUILDING {
-                    skipped.triggers += 1;
-                    continue;
-                }
                 let Some((shape, mesh)) = self.shape_of(go_site, class, &v, skipped) else {
                     continue;
                 };
@@ -165,6 +165,8 @@ impl Sources<'_> {
                     out.push((comp, part(shape, mesh, 0, RawKind::PreventBuilding(monument.clone()))));
                 }
                 if is_trigger {
+                    skipped.triggers += 1;
+                    out.push((comp, part(shape, mesh, 0, RawKind::Trigger)));
                     continue;
                 }
                 let exclude_layers = v

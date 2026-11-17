@@ -12,6 +12,10 @@ use crate::physics::Physics;
 #[derive(Component, Debug, Default)]
 pub struct EntityColliders(pub Vec<DynamicHandle>);
 
+/// The entity's prefab trigger colliders, in the world's trigger set (`QueryFilter::hit_triggers`).
+#[derive(Component, Debug, Default)]
+pub struct EntityTriggers(pub Vec<DynamicHandle>);
+
 /// `StagedResourceEntity.stage`: which destruction stage's collider meshes the entity has.
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct ColliderStage(pub usize);
@@ -43,7 +47,7 @@ fn on_body(world: &World, e: Entity, prefab: u32) -> bool {
     world.get::<RootBody>(e).is_some() || world.get_resource::<crate::truth::Prefabs>().and_then(|p| p.get(prefab)).is_some_and(root_body)
 }
 
-/// Instantiates `e`'s prefab colliders where it stands; nothing for a prefab without any.
+/// Instantiates `e`'s prefab colliders and triggers where it stands; nothing for a prefab without any.
 pub fn add_colliders(world: &mut World, e: Entity) {
     let Some(phys) = world.get_resource::<Physics>().cloned() else {
         return;
@@ -53,6 +57,15 @@ pub fn add_colliders(world: &mut World, e: Entity) {
     };
     let mut parts = Vec::new();
     let (at, rot, scale, stage) = (tf.position.into(), rotation_of(world, e), scale_of(world, e), world.get::<ColliderStage>(e).map_or(0, |s| s.0));
+    let mut triggers = Vec::new();
+    phys.library.instantiate_triggers(net.prefab_id, at, rot, scale, owner(net.id), &mut triggers);
+    if !triggers.is_empty() {
+        let handles = triggers.into_iter().map(|c| phys.world.add_trigger(c)).collect();
+        world.entity_mut(e).insert(EntityTriggers(handles));
+    }
+    let (Some(net), Some(tf)) = (world.get::<Networkable>(e), world.get::<Transform>(e)) else {
+        return;
+    };
     if moved_body(world, net.prefab_id) {
         phys.library.instantiate_moved_body(net.prefab_id, at, rot, scale, owner(net.id), stage, &mut parts);
     } else if on_body(world, e, net.prefab_id) {
@@ -198,19 +211,21 @@ pub fn remove_colliders(world: &mut World, e: Entity) {
 }
 
 fn remove_prefab_colliders(world: &mut World, e: Entity) {
-    let Some(EntityColliders(handles)) = world.entity_mut(e).take::<EntityColliders>() else {
-        return;
-    };
+    let solids = world.entity_mut(e).take::<EntityColliders>();
+    let triggers = world.entity_mut(e).take::<EntityTriggers>();
     if let Some(phys) = world.get_resource::<Physics>() {
-        for h in handles {
+        for h in solids.into_iter().flat_map(|s| s.0) {
             phys.world.remove_dynamic(h);
+        }
+        for h in triggers.into_iter().flat_map(|t| t.0) {
+            phys.world.remove_trigger(h);
         }
     }
 }
 
-/// After a transform change: the prefab colliders follow (rebuilt; entities have few parts).
+/// After a transform change: the prefab colliders and triggers follow (rebuilt; entities have few parts).
 pub fn move_colliders(world: &mut World, e: Entity) {
-    if world.get::<EntityColliders>(e).is_some() {
+    if world.get::<EntityColliders>(e).is_some() || world.get::<EntityTriggers>(e).is_some() {
         remove_prefab_colliders(world, e);
         add_colliders(world, e);
     }

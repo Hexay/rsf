@@ -120,6 +120,7 @@ impl PhysicsWorld {
                 return true;
             }
         }
-        false
+        drop(dynamic);
+        self.overlap_triggers(volume, filter, &mut found)
     }
 }

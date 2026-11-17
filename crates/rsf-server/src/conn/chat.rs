@@ -65,6 +65,9 @@ pub fn broadcast(world: &mut World, message: &str, username: &str, color: &str) 
 
 /// [`broadcast`] without Harmony routing (a patched Broadcast's original; plugins' own calls).
 pub fn broadcast_unrouted(world: &mut World, message: &str, username: &str, color: &str, userid: u64) {
+    if crate::plugins::server_hooks::server_message(world, message, username, color, userid) {
+        return;
+    }
     let text = format!("<color={color}>{}</color> {message}", escape_rich_text(username));
     broadcast_to_all_clients(world, "chat.add", &[CHANNEL_SERVER.into(), "0".into(), text]);
     crate::rcon::chat(world, |time| crate::rcon::ChatEntry {

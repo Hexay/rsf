@@ -158,8 +158,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
         let Some(tf) = world.get::<Transform>(e).cloned() else { continue };
         let home = [tf.position.x, tf.position.y, tf.position.z];
         let q = crate::math::unity::euler(rsf_physics::v3(tf.rotation.x, tf.rotation.y, tf.rotation.z));
-        let bound = agent::bind_at(&ai.ind, home);
-        let agent = agent::mesh(&mut ai.nav, &mut ai.ind, bound).and_then(|nav| agent::new_agent(nav, &class.prefab, home, [q.x, q.y, q.z, q.w]));
+        let (bound, agent) = agent::spawn(&mut ai.nav, &mut ai.ind, &class.prefab, home, [q.x, q.y, q.z, q.w]);
         agent::sync_spawn_pose(world, e, agent.as_ref());
         let now = crate::determinism::start::time(world);
         let delay = overrides::tick_start_delay(world, e, class.prefab.movement_tick_start_delay);
@@ -218,7 +217,8 @@ fn with_host<R>(world: &mut World, e: Entity, ai: &mut NpcAi, brain: &mut NpcBra
     let id = uid(world, e)?;
     let NpcAi { data, nav, ind, used, zones } = ai;
     let before = dump::state_key(&brain.kind);
-    let mut h = Live { w: world, e, uid: id, nav: agent::mesh(nav, ind, body.bound).map(|n| n as &NavMesh), b: &mut body, data, used, zones };
+    let navs = crate::npc::navbuild::indnav::Navs::new(nav, ind);
+    let mut h = Live { w: world, e, uid: id, nav: navs.mesh(body.bound), navs, b: &mut body, data, used, zones };
     let r = f(&mut brain.kind, &mut h);
     brain.body = Some(Excl::new(body));
     dump::trace_switch(world, e, id, before, &brain.kind);

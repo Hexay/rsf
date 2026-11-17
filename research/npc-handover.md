@@ -608,29 +608,43 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
 - `spawn_try` trace (`rsf_server::spawn=trace`) in `distribution::sample`; scratchpad npc26/
   try_at.py finds an attempt's tries from its first Sample draw's s0 (junkpiles: dithering 0).
 
-### Trigger port plan (next blocker, attempt 232; fresh agent, coordinated rebake)
+## fix-npc27 done (not gated; ungated push at handover; origin/master a25a56a2 merged)
 
-- Evidence: attempt 232 = node (158,108); try 1 (118.5915, −77.4243): vanilla rejects (9 draws =
-  reject + accept), ours accepts on terrain y 12.05 (filter factor 1.0, no NPC/junkpile/spawn
-  near). Vanilla's end save has bush `mormon_tea_c` (uid 2511, a save entity) at 0.41 m. Its root
-  has only a trigger `CapsuleCollider` (r 0.5, h 1.1, centre y 0.5, DecorScale 0.85–1.25), which
-  the bake skips (`walk_prefab.rs` `is_trigger` → `skipped.triggers`; all 58 bush prefabs: 0 parts).
-  `SpawnDistribution.Sample`'s Raycast/SphereCast/CheckSphere pass no QueryTriggerInteraction
-  (UseGlobal) and nothing in the decompile sets `queriesHitTriggers`, so the ray hits the trigger,
-  layer ≠ PlacementMask → reject. To confirm before porting: the install's
-  `globalgamemanagers` PhysicsManager `m_QueriesHitTriggers` (true expected).
-- Format: bake keeps non-Prevent_Building triggers as `RawKind::Trigger` → library
-  `triggers: HashMap<u32, Vec<Part>>` + a codec section (old libraries: none, as `ignores`).
-  Map statics' triggers too (monument volumes) for full fidelity.
-- World: a separate trigger set beside the dynamic/static ones (no `Collider` field change: 36
-  construction sites); `QueryFilter` gets `hit_triggers` (default false = today's behaviour).
-- Queries opting in (UseGlobal, vanilla passes no QTI): `SpawnDistribution.Sample` placement cast
-  + radius `CheckSphere` (`populate/env.rs`). Audit other UseGlobal sites before widening.
-- Server: `entity::colliders::add_colliders`/move/remove also place the prefab's triggers
-  (scale/rotation as solids; bushes' decor scale via `apply_restored_scale`/`apply_spawned_scale`).
-- Rebake: `task physics:scene physics:bake physics:bv4` into a staged path (never over
-  out/physics); the world check needs a colliders override to use it. Expected: junkpile fill
-  draws match past attempt 232, f1936/f1968–1970 tile diffs shrink.
+- Triggers (attempt 232's bush): `m_QueriesHitTriggers` = 1 in the install's globalgamemanagers
+  (scratchpad npc27/ggm.py). Port: PHYSICS.md § Semantics, Triggers (`.trig` sidecar; main
+  `colliders5.bin` rebakes byte-identical, `cmp` checked). `RSF_WORLD_COLLIDERS` in npc_world.
+  Junkpile fill: per-attempt Sample draws equal over all 12500 attempts / 118500 draws (attempts
+  1655–56, 2463–69 split 13+5 vs 9+9: same draws, attempt boundary only; s0 realigns). Control
+  without the sidecar: first split at 232. Scores unmoved (npcw1 367/367/352/383/383, tiles
+  365/95/0, doors 442/18/0/153), f1936 tile diffs not shrunk.
+- Regress (staged bake, filtered): corpse-gather-s1, deaths-helispawn-s21, deaths-npchits-s14,
+  itemphys-poses-s10/s40, frames-mutate-r1, frames-siege-r2, siege-spawn-r7, siege-explosive-r2,
+  netids-spawnpins-s15, spawns-unsaved-s4, ai9-bears: all pass (siege-explosive-r2 failed 52>48
+  on the pre-merge base with or without the sidecar; passes after the merge).
+- Trigger query audit (vanilla QTI × mask vs trigger layers; only Sample opts in so far). Vanilla
+  hits triggers, ranked by triggers on the overlapping layers: BoatAI feelers
+  (`boat_ai/avoid.rs:43`, QueryParameters default, layer 18: 6414); PlayerHelicopter.IsGrounded
+  (`vehicle/engine/ground.rs:41`, bare Raycast, all layers); BatteringRam.GetRamImpactEffect (47);
+  Ballistics.GetBulletHitPoint / heli+Bradley gun traces / FireProjectile / SV_Launch /
+  ThrownWeapon.DoDrop / Vis.Entities (Collide) splash+radius callers (24); ValidDismountPosition
+  (23); AutoTurret.ObjectVisible, heli PlayerVisible, BoatAI spawn CheckSphere, FlameThrower,
+  LiquidWeapon (22); CH47 casts, WaterCatcher (21); then ≤ 19: IsVisible, GetGroundInfo,
+  SunRaycast, heli terrain casts, Snowmobile, NPCDwelling, ComputerStation, IsOutside, small Vis
+  callers. `GamePhysics` wrappers (`game.rs`) still ignore triggers though vanilla's Trace*/Check*
+  default to UseGlobal: opt in per site with a regress run each. Ignore in vanilla (keep): every
+  LineOfSight*, ServerFall, IsSeatClipping, SettleOnGround, ServerProjectile, Catapult, BaseBoat
+  drift, TriggerParent checks, OverlapSphere users.
+- Trigger gaps: map-nested entities' triggers are not rerooted (`reroot_level`); body-rooted
+  entities place triggers in Entity form; entity triggers don't follow `ColliderStage`.
+- Agent rebind: `indnav::Navs` (default + independent meshes, borrowed per brain tick);
+  `BindNavmeshAt` on spawn, OnEnable (`set_agent_enabled`) and an unanchored `isOnNavMesh`. TODO:
+  rsf-ai's own anchor-loss `try_bind` (`EnsureAnchorValidAfterTileRebuild`, path.rs) stays on the
+  bound mesh (needs the agent API to take a mesh resolver).
+- Lab door (18 writes, 504.85 −396.62): only axis.x differs, 1 ulp. Vanilla's quaternion has `w`
+  2 ulp higher (search over ±2 ulp per component: every hit is w+2, y+0; ours' managed rotate and
+  Normalize reproduce ours'). Ours' rotation comes from the save's Euler; vanilla's runtime
+  transform is the monument hierarchy's composition. Fix = compose map-entity world rotations as
+  the hierarchy does (or pin it). Trace: `door right` (navbuild=trace), scratchpad npc27/door2.py.
 
 ## fix-npc21 (as given)
 
@@ -665,6 +679,11 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
    dumps 8–10. `npc-firstdiv.py` per NPC first (vanilla brain-invoke poses).
 
 ## Install at merge
+
+- `out/physics-stage/npc27/colliders5.trig` → `out/physics/26139947/colliders5.trig` (new sidecar,
+  RSFTRG01; the staged `colliders5.bin` is byte-identical to the installed one, nothing else to
+  copy). Older binaries never open it; binaries without it see no triggers. `rsf-physics bake`
+  (`task physics:bake`) now writes it beside its `--out`.
 
 - `out/vectors/npc24nav/navtiles.jsonl` → `out/vectors/npcw7/navtiles.jsonl` (regenerated by the
   fix-npc24 `navtiles` bin: default records byte-identical, plus 896 independent landings without

@@ -41,6 +41,9 @@ fn balloon_engine_switch(world: &mut World, player: Entity, target: Entity, msg:
         tracing::debug!(target: "rsf_server::validate", "EngineSwitch: attribute guard");
         return Ok(true);
     }
+    if crate::plugins::interact_hooks::pair(world, rsf_plugins::Hook::OnHotAirBalloonToggle, target, player) {
+        return Ok(true);
+    }
     let on = rsf_net::NetReader::new(&msg.args).bool()?;
     with_engine(world, target, |env, v| rsf_vehicle::balloon::engine_switch(env, v, on));
     Ok(true)
