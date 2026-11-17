@@ -116,6 +116,7 @@ absent = [
     "rpc serverrequestemojidata missing rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc addselfauthorize missing update @ industrial_autoturret_deployed: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc server_notifywoundedclose missing destroy pistol_revolver.entity @ door.hinged.industrial_a_c: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
@@ -155,7 +156,7 @@ causes = [
     "rpc rpc_pickupstart extra update @ cow: -",
     "rpc rpc_reqforceswapseat missing rpc client_setjustattacked @ player: -",
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
-    "rpc server_notifywoundedclose missing destroy pistol_revolver.entity @ door.hinged.industrial_a_c: player hurt: # type # health # [player #]",
+    "rpc server_notifywoundedclose missing destroy pistol_revolver.entity @ door.hinged.industrial_a_c: Door.Server_NotifyWoundedClose: IsVisible(#.#)",
     "rpc serverhangup missing spawn lock.code.a.pilot @ telephone.deployed: -",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
     "rpc sv_drink extra spawn mortarpattern @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
