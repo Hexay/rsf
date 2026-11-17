@@ -65,5 +65,6 @@ pub(crate) fn host_api() -> HostApi {
         magazine: crate::reads::magazine,
         convar: crate::reads::convar,
         craft_queue: crate::reads::craft_queue,
+        weather: crate::reads::weather,
     }
 }

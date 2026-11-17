@@ -184,7 +184,11 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     };
     let host = host_dir();
     // The building fixture's content: campfire, bags, locks, deployer, hemp, chair for spawn.rs.
-    let content = super::building_fixture::content(&[]);
+    let mut content = super::building_fixture::content(&[]);
+    // The fixture's truth has no convars; proxies::convar sets a real one.
+    if let Ok(json) = std::fs::read_to_string(repo().join("out/truth/26139947/convars.json")) {
+        content.truth.convars = crate::conn::convars::ConsoleVars::from_json(&json).unwrap();
+    }
     let mut h = Harness::with_content(
         |c| {
             c.plugins.dir = Some(root.clone());
@@ -231,6 +235,8 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     proxies::mirrors(&mut p.h, me);
     proxies::user_approve(&mut p.h);
     proxies::convar(&mut p.h);
+    proxies::weather(&mut p.h);
+    proxies::skins(&mut p.h);
     world::physics(&mut p.h);
     let id = barrel(&mut p.h, 31.0);
     world::realm(&mut p.h, id);

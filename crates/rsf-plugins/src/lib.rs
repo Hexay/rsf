@@ -30,7 +30,7 @@ pub fn take_prefix_effects() -> Effects {
 }
 pub use hooks::{Hook, subscribed};
 pub use sites::{Route, Site, patched};
-pub use world::{EntityInfo, NO_GROUP, SkyTime, Terrain, WorldView, with_view};
+pub use world::{EntityInfo, NO_GROUP, SkyTime, Terrain, WeatherInfo, WorldView, with_view};
 
 pub use args::{Args, Hit, HookOut};
 

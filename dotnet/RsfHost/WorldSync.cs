@@ -27,7 +27,7 @@ static class WorldSync
         RsfPhysics.Entity = id => Entities.Find(id);
         TerrainMaps();
         Singletons();
-        ClimateParts();
+        ClimateSync.Boot();
         SpawnSync.Boot();
         RsfWorld.PlayerName = Players.Name;
         RsfWorld.WaterFactor = Host.WaterFactor;
@@ -90,6 +90,7 @@ static class WorldSync
 
     public static void BeforeFrame()
     {
+        ClimateSync.BeforeFrame();
         if (cycle == null || RsfWorld.Sky == null || Host.Sky() is not { } t) return;
         (cycle.Hour, cycle.Day, cycle.Month, cycle.Year) = (t.Hour, t.Day, t.Month, t.Year);
         last = (t.Hour, t.Day, t.Month, t.Year);
@@ -127,26 +128,6 @@ static class WorldSync
                 break;
             }
         }
-    }
-
-    /// port: Climate.Awake (presets Reset, overrides at -1), plus the prefab's Weather chances from truth.
-    // TODO: WeatherState stays Reset; mirror the server's (rsf_io::climate) through the host API.
-    static void ClimateParts()
-    {
-        if (SingletonComponent<Climate>.Instance is not { } c) return;
-        static WeatherPreset Preset()
-        {
-            var p = (WeatherPreset)Proxy.Create(typeof(WeatherPreset));
-            p.Reset();
-            return p;
-        }
-        c.WeatherState = Preset();
-        c.DeepSeaWeatherState = Preset();
-        c.WeatherClampsMin = Preset();
-        c.WeatherClampsMax = Preset();
-        c.WeatherOverrides = Preset();
-        c.Overrides = new LegacyWeatherState(c.WeatherOverrides);
-        c.Weather = TruthData.Weather;
     }
 
     static void Set(object target, string member, object? value)

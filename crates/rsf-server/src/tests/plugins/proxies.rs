@@ -53,6 +53,18 @@ namespace Oxide.Plugins
             var pops = SpawnHandler.Instance?.AllSpawnPopulations?.Length ?? 0;
             arg.ReplyWith($"{p.CanBuild()} {n} {World.Serialization?.world?.prefabs?.Count ?? -1} {pops}");
         }
+
+        [ConsoleCommand("rsf.weather")]
+        void Weather(ConsoleSystem.Arg arg)
+        {
+            var c = SingletonComponent<Climate>.Instance;
+            var s = c.WeatherState;
+            arg.ReplyWith($"{s.Rain:R} {s.Atmosphere.Fogginess:R} {s.Clouds.Coverage:R} {c.WeatherStateBlend:R} {c.WeatherSeedTarget} {c.WeatherStateTarget?.name}");
+        }
+
+        [ConsoleCommand("rsf.skins")]
+        void Skins(ConsoleSystem.Arg arg) =>
+            arg.ReplyWith(Skinnable.All == null ? "null" : $"{Skinnable.All.Length} {Rust.Workshop.Approved.All.Count}");
     }
 }
 "#;
@@ -109,6 +121,42 @@ pub(super) fn convar(h: &mut Harness) {
     assert_eq!(vars.get("decay.scale"), Some("0.5"));
     assert_eq!(run(h, "decay.scale 1").as_deref(), Some(r#"decay.scale: "1""#));
     assert_eq!(run(h, "rsf.convar no.such 1").as_deref(), Some("none"));
+}
+
+/// `Climate.Instance`'s WeatherState, blend, target seed and preset are the server's Climate.Update
+/// (a TOD clock and truth's presets put in for the check).
+pub(super) fn weather(h: &mut Harness) {
+    use crate::metabolism::{tod, weather};
+    let w = h.sim.world_mut();
+    let had = w.remove_resource::<tod::TodClock>();
+    // 2025-06-21, 15:00.
+    w.insert_resource(tod::TodClock::load(638_861_148_000_000_000, tod::TimeCurves::new(&std::array::from_fn(|h| h as f32)), 45.0));
+    if !w.contains_resource::<weather::WeatherPresets>() {
+        weather::load(w, &super::repo().join("out/truth/26139947/weather.json"));
+    }
+    h.advance(Duration::from_millis(50));
+    let reply = run(h, "rsf.weather").unwrap_or_default();
+    let w = h.sim.world_mut();
+    let want = weather::state(w).expect("presets and a clock");
+    let target = want.picks[1].map(|i| w.resource::<weather::WeatherPresets>().0.list[i].name.clone()).unwrap_or_default();
+    let f: Vec<&str> = reply.split(' ').collect();
+    let near = |i: usize, v: f32| (f[i].parse::<f32>().unwrap() - v).abs() < 1e-3;
+    assert!(f.len() == 6 && near(0, want.state.rain) && near(1, want.state.fogginess) && near(2, want.state.coverage) && near(3, want.blend), "{reply} vs {want:?}");
+    assert_eq!((f[4], f[5]), (want.seeds[1].to_string().as_str(), target.as_str()), "{reply}");
+    w.remove_resource::<tod::TodClock>();
+    if let Some(c) = had {
+        w.insert_resource(c);
+    }
+}
+
+/// `Skinnable.All` from truth skinnables.json, so `Rust.Workshop.Approved` initialises.
+pub(super) fn skins(h: &mut Harness) {
+    let path = super::repo().join("out/truth/26139947/skinnables.json");
+    let reply = run(h, "rsf.skins").unwrap_or_default();
+    let Ok(text) = std::fs::read_to_string(&path) else { return assert_eq!(reply, "null") };
+    let v: serde_json::Value = serde_json::from_str(&text).unwrap();
+    let want = format!("{} {}", v["skinnables"].as_array().unwrap().len(), v["approvedCount"]);
+    assert_eq!(reply, want);
 }
 
 /// CanUserLogin's string refuses user 13 at ConnectionAuth; user 7 was approved at its join.

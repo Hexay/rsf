@@ -33,7 +33,7 @@ and next steps: `research/plugins-handover.md`.
 
 | part | where |
 |---|---|
-| hostfxr boot, C ABI (`ABI_VERSION` 15; the HostApi table in `host_api.rs`), hook bitset, large sigaltstack per calling thread | `crates/rsf-plugins` (`hostfxr.rs`, `abi.rs`, `hooks.rs`, `altstack.rs`, `lib.rs`) |
+| hostfxr boot, C ABI (`ABI_VERSION` 16; the HostApi table in `host_api.rs`), hook bitset, large sigaltstack per calling thread | `crates/rsf-plugins` (`hostfxr.rs`, `abi.rs`, `hooks.rs`, `altstack.rs`, `lib.rs`) |
 | server glue: boot on the first step, frame, entry points, effects | `crates/rsf-server/src/plugins/` |
 | managed driver: Oxide boot and frame, console and chat dispatch, player proxies, load report | `dotnet/RsfHost` (`Driver`, `Commands`, `Players`, `Entities`, `EntityHooks`, `Routing`, `Prefabs`, `WorldSync`, `TruthData`, `Monuments`, `LoadReport`) |
 
@@ -159,6 +159,13 @@ Proxies (`dotnet/Standin/Impl` + `dotnet/RsfHost`):
   unpopulated proxies; `TOD_Sky.Instance.Cycle` follows the server's sky clock and plugin
   changes go back as `Effects.sky`; `SunriseTime`/`SunsetTime` are the server's
   (`metabolism::sun::sun_times`, a port of UpdateCelestials) (`WorldSync.cs`).
+- `Climate.Instance` (`RsfHost/ClimateSync.cs`): `WeatherPresets` and `Weather` chances from truth
+  weather.json; before each frame `WeatherState` (wind, rain, thunder, rainbow, fogginess,
+  coverage), `WeatherStateBlend`, the three seeds and previous/target/next presets are the
+  server's `Climate.Update` (`HostApi.weather` → `metabolism::weather::state`). Other preset
+  fields stay at Reset's -1 (weather.json does not carry them).
+- `Skinnable.All` comes from truth skinnables.json (`RsfHost/Skinnables.cs`; asset references
+  null), so `Rust.Workshop.Approved` initialises (Kits, ServerRewards, skin plugins).
 - `UnityEngine.Time` is the server's sim clock since boot (`RsfClock`, set per frame);
   `realtimeSinceStartup` too, so replays stay deterministic. Coroutines honour `WaitForSeconds`,
   `WaitUntil`, `WaitWhile` (`Yields.cs`) and wait for an `AsyncOperation` to be done.

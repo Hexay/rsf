@@ -9,7 +9,7 @@ pub use crate::world::{EntityInfo, SkyTime};
 pub use crate::reads::ItemInfo;
 pub use crate::queries::{NavHit, PhysicsHit, PhysicsQuery};
 
-pub const ABI_VERSION: u32 = 15;
+pub const ABI_VERSION: u32 = 16;
 
 /// UTF-8, not NUL-terminated; valid for the duration of the call only.
 #[repr(C)]
@@ -102,6 +102,8 @@ pub struct HostApi {
     pub convar: extern "C" fn(name: Str, value: Str, set: u8, out: *mut u8, cap: usize) -> isize,
     /// Fills up to `cap` of a player's craft queue; returns how many there are.
     pub craft_queue: extern "C" fn(user_id: u64, out: *mut crate::reads::CraftInfo, cap: usize) -> usize,
+    /// The server's `Climate` weather; 1 = it has one.
+    pub weather: extern "C" fn(out: *mut crate::world::WeatherInfo) -> u8,
 }
 
 /// A Harmony-routed call (`sites::Route`); strings valid for the call.

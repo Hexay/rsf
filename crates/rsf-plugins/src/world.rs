@@ -63,6 +63,18 @@ pub struct SkyTime {
     pub sunset: f32,
 }
 
+/// `Climate.Update`'s result: `WeatherState` (wind, rain, thunder, rainbow, fogginess, coverage),
+/// `WeatherStateBlend`, `WeatherSeedPrevious/Target/Next` and the picked presets' indices into
+/// truth weather.json's non-null presets (-1: none of the rolled type).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct WeatherInfo {
+    pub state: [f32; 6],
+    pub blend: f32,
+    pub seeds: [u32; 3],
+    pub picks: [i32; 3],
+}
+
 pub trait WorldView {
     /// Every networked entity.
     fn entities(&mut self, out: &mut Vec<EntityInfo>);
@@ -120,6 +132,10 @@ pub trait WorldView {
     /// A server convar's value by lowercase full name, after setting it to `set` (the server's
     /// own `Command.Set`); none for an unknown name.
     fn convar(&mut self, _name: &str, _set: Option<&str>) -> Option<String> {
+        None
+    }
+    /// The server's weather this frame; none without weather presets or a TOD clock.
+    fn weather(&mut self) -> Option<WeatherInfo> {
         None
     }
 }

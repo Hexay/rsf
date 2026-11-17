@@ -150,6 +150,17 @@ impl WorldView for View<'_> {
         crate::conn::convars::get_or_set(self.0, name, set)
     }
 
+    fn weather(&mut self) -> Option<rsf_plugins::WeatherInfo> {
+        let w = crate::metabolism::weather::state(self.0)?;
+        let f = w.state;
+        Some(rsf_plugins::WeatherInfo {
+            state: [f.wind, f.rain, f.thunder, f.rainbow, f.fogginess, f.coverage],
+            blend: w.blend,
+            seeds: w.seeds,
+            picks: w.picks.map(|p| p.map_or(-1, |i| i as i32)),
+        })
+    }
+
     fn spawn_populations(&mut self, out: &mut Vec<u8>) {
         out.extend(crate::populate::plugin::populations_json(self.0).into_bytes());
     }

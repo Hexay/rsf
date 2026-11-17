@@ -20,6 +20,8 @@ static class TruthData
         ServerConvars.Load(Path.Combine(dir, "convars.json"));
         LoadSkyWorld(Path.Combine(dir, "tod.json"));
         LoadWeather(Path.Combine(dir, "weather.json"));
+        try { Skinnables.Load(Path.Combine(dir, "skinnables.json")); }
+        catch (Exception e) { Host.Warn($"skinnables.json: {e.Message}"); }
     }
 
     /// TOD_Sky.World as the server scene's sky has it (WorldSync.Sky); vanilla's defaults without truth.
@@ -48,7 +50,17 @@ static class TruthData
         {
             ClearChance = c[0], DustChance = c[1], FogChance = c[2], OvercastChance = c[3], StormChance = c[4], RainChance = c[5],
         };
+        static float Hex(JsonElement e) => BitConverter.UInt32BitsToSingle(Convert.ToUInt32(e.GetString(), 16));
+        // Null entries skipped, as rsf_io::climate::Presets (the server's pick indices count without them).
+        WeatherPresets = doc.RootElement.GetProperty("presets").EnumerateArray()
+            .Where(p => p.ValueKind == JsonValueKind.Object && p.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.Number)
+            .Select(p => (p.GetProperty("name").GetString() ?? "", p.GetProperty("type").GetInt32(),
+                new[] { "wind", "rain", "thunder", "rainbow", "fogginess", "coverage" }.Select(k => Hex(p.GetProperty(k))).ToArray()))
+            .ToList();
     }
+
+    /// weather.json's presets: name, WeatherPresetType, then rsf_plugins::WeatherInfo's state order.
+    public static List<(string Name, int Type, float[] V)> WeatherPresets = [];
 
     /// ItemManager.bpList and each definition's ItemBlueprint component (ItemDefinition.Blueprint).
     static void LoadBlueprints(string path)

@@ -131,7 +131,8 @@ fn child(host: &Path, file: &str) -> Result<(), String> {
             std::fs::copy(&dep, root.join("plugins").join(name)).map_err(|e| format!("{}: {e}", dep.display()))?;
         }
     }
-    let truth = std::path::absolute(TRUTH).map_err(|e| e.to_string())?.to_string_lossy().into_owned();
+    let truth = std::env::var_os("RSF_PLUGIN_TRUTH").map_or_else(|| PathBuf::from(TRUTH), PathBuf::from);
+    let truth = std::path::absolute(truth).map_err(|e| e.to_string())?.to_string_lossy().into_owned();
     // No world: CUI goes through a detached CommunityEntity proxy.
     let info = vec![("rsf.truth".to_owned(), truth), ("rsf.community".to_owned(), "1".to_owned())];
     let s = Settings { root: root.clone(), host_dir: host.into(), server_name: "rsf plugin-load".into(), info };
