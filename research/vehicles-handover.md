@@ -142,9 +142,15 @@ or through `task rsre -- xref`, never whole.
   membership of its colliders) for a `TriggerSafeZone` whose `GetSafeLevel` (maxDepth/maxAltitude
   height checks) is > 0. Ours has no general trigger membership; heli targets, BoatAI targets and
   the NPC/animal brains stub it too, so port it once as a shared server fn, not per turret.
-- Goal 2 (live fixed-grid timing): build botfarm, reflink-clone the install,
-  `BOTFARM_REPRO_RUN=<name>`, `repro up --server-dir <clone> --port <free>`,
-  `repro run data/repro/drive.txt`, compare our live vehicle send timing with vanilla's.
+- Live fixed-grid timing (`data/repro/drive.txt`, own run `BOTFARM_REPRO_RUN=veh25`, r2: 2/19
+  differ). Not answered yet: the bot never sat down. `RPC_WantsMount` on the car is rejected
+  `IsVisible` by vanilla and ours alike (precond::mount faces the car's origin + 0.5 m; aim at
+  the driver seat's eye point instead). The diffs it did show:
+  - #17: vanilla sends 6 `update` of the spawned car settling (rigid body; ours has none).
+  - #19 `entity.spawn ch47scientists.entity` at the bot's view: vanilla's CH47 dies at once
+    (13 `servergibs_ch47`, no seats/marker sent to the bot); ours lives and sends ch47marker,
+    pilot/copilot/passenger/test seats. A spawn-on-ground collision death: check
+    `CH47HelicopterAIController`/`BaseHelicopter` collision damage before blaming the grid.
 - vehicles4's 2 lines (f658–659): physics; a ` gr=` IsGrounded column + pin would close them.
 - mount.rs is over 300 lines (pre-existing): split it on the next change there.
 
