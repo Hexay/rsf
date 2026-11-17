@@ -60,6 +60,7 @@ pub struct Player {
     /// `parentEntity` set by a `TriggerParent` (`crate::parent`); a seat's rider is `Mounted`.
     pub parent: Option<crate::parent::Parent>,
     pub parent_triggers: crate::parent::trigger::Contacts,
+    pub safe_zones: crate::world::safe_zone_trigger::Contacts,
     /// The `ServerFall` invoke while it runs (`super::server_fall`).
     pub fall: Option<super::server_fall::Fall>,
     /// Its `PlayerGrid` cell (`super::player_grid`); `None` = not in the grid.

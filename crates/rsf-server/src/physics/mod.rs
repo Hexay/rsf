@@ -57,6 +57,18 @@ impl Physics {
     pub fn game(&self) -> GamePhysics<'_> {
         GamePhysics::new(&self.world)
     }
+
+    /// port: CollectibleEntity.PreProcess (serverside: the root collider goes). A library shared
+    /// already (a test's clone) is left whole.
+    #[crate::probe::hit]
+    pub fn server_preprocess(&mut self, prefabs: &crate::truth::Prefabs) {
+        let Some(lib) = Arc::get_mut(&mut self.library) else {
+            return tracing::warn!("physics: collider library shared, server preprocess skipped");
+        };
+        let ids: Vec<u32> = prefabs.iter().filter(|i| i.is("CollectibleEntity")).map(|i| i.id).collect();
+        let n = ids.into_iter().filter(|&id| lib.remove_root_collider(id)).count();
+        tracing::info!("physics: {n} CollectibleEntity root colliders removed");
+    }
 }
 
 /// The `.map` again, parsed whole (physics and spawn layers need more than `WorldInfo`).

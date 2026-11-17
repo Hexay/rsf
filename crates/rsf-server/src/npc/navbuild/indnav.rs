@@ -3,6 +3,8 @@
 //! grid over `GetBounds()` with the default navmesh's build params (docs/server/AI.md
 //! § Independent navmeshes). Missing file = none (vanilla's `AnyRegistered` false).
 
+use crate::animal::brain::Excl;
+use rsf_nav::NavMesh;
 use rsf_nav::build::params::{Bounds, BuildParams, Grid, Payload};
 use rsf_physics::{Vec3, quat, v3};
 use serde::Deserialize;
@@ -41,6 +43,49 @@ pub struct IndNav {
 #[derive(Debug, Default)]
 pub struct IndNavs(pub Vec<IndNav>);
 
+/// An independent navmesh's native half, indexed as `IndNavs` (held by `NpcAi` with the default).
+pub struct IndMesh {
+    pub nav: Option<Excl<NavMesh>>,
+    bounds: Bounds,
+    tiles: usize,
+    /// `Tile.wasBuiltOnce` (AddTile or FailTile).
+    built: std::collections::HashSet<[i32; 2]>,
+}
+
+impl IndMesh {
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.IsBuilt
+    #[crate::probe::hit]
+    pub fn is_built(&self) -> bool {
+        self.nav.is_some() && self.built.len() == self.tiles
+    }
+
+    /// AddTile (`Some` data) or FailTile (removes the tile); false when the add failed.
+    pub fn land(&mut self, t: [i32; 2], data: Option<&[u8]>) -> bool {
+        let Some(nav) = self.nav.as_mut().map(Excl::get_mut) else { return false };
+        let ok = match data {
+            Some(d) => nav.add_tile(t[0], t[1], d),
+            None => {
+                nav.remove_tile(t[0], t[1]);
+                true
+            }
+        };
+        self.built.insert(t);
+        ok
+    }
+}
+
+/// port: Rust.Ai.Gen2.Nav.IndependantNavmesh.FindNavmeshAtPosition
+/// The first valid navmesh whose `GetBounds()` holds `p` (registration order, as `in_bounds`).
+#[crate::probe::hit]
+pub fn find_at(meshes: &mut [IndMesh], p: [f32; 3]) -> Option<&mut IndMesh> {
+    find_index(meshes, p).map(|i| &mut meshes[i])
+}
+
+/// [`find_at`]'s index into `meshes`.
+pub fn find_index(meshes: &[IndMesh], p: [f32; 3]) -> Option<usize> {
+    meshes.iter().position(|m| m.nav.is_some() && m.bounds.contains(p))
+}
+
 impl IndNavs {
     /// port: Rust.Ai.Gen2.Nav.IndependantNavmesh.Rebuild
     /// Every navmesh's tiles, row by row (`RustNavmesh`'s constructor enqueue). Its
@@ -68,6 +113,20 @@ impl IndNavs {
     pub fn tiles_in(&self, b: &Bounds) -> Vec<NavTile> {
         let navs = self.in_bounds(b).into_iter().filter(|&i| !self.0[i].can_move);
         navs.flat_map(|i| self.0[i].grid.tiles_in(*b).into_iter().map(move |t| (Some(i), t))).collect()
+    }
+
+    /// port: Rust.Ai.Gen2.Nav.IndependantNavmesh.Rebuild
+    /// Each navmesh's native `RustNavmesh` (`CreateEmptyNavMesh` over `GetBounds()`, lo-res
+    /// params); without `rsf.rustnative` none is valid.
+    /// TODO: moving navmeshes build in `buildTimeTransform` space; ours are world-space.
+    #[crate::probe::hit]
+    pub fn meshes(&self, lib: Option<&std::path::Path>) -> Vec<IndMesh> {
+        let mesh = |n: &IndNav| {
+            let nav = lib.and_then(|l| NavMesh::empty(l, n.grid.p).map_err(|e| tracing::warn!("navbuild {}: {e}", n.name)).ok());
+            let [nx, ny] = n.grid.p.tile_num;
+            IndMesh { nav: nav.map(Excl::new), bounds: n.grid.p.bounds, tiles: (nx * ny) as usize, built: Default::default() }
+        };
+        self.0.iter().map(mesh).collect()
     }
 
     /// port: Rust.Ai.Gen2.Nav.IndependantNavmesh.FindNavmeshesInBounds

@@ -24,8 +24,8 @@ console = false
 max_differ = 66
 max_unmapped = 3
 max_kicked = 0
-max_unequal_probes = 3012
-max_state_diffs = 847
+max_unequal_probes = 2906
+max_state_diffs = 844
 absent = [
     "rpc rpc_wantsmount missing destroy drumkit.deployed @ drumkit.deployed: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",

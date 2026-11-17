@@ -124,6 +124,8 @@ pub struct Vehicle {
     jitter: UnityRandom,
     /// Run by lockstep's invoke list instead (`update::heli_server_init`).
     lockstep: bool,
+    /// Its `TriggerSafeZone` contacts (`world::safe_zone_trigger`).
+    pub safe_zones: crate::world::safe_zone_trigger::Contacts,
 }
 
 /// Types the runtime networks but whose movement is not simulated or pinned (AI-driven).
@@ -153,7 +155,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         let kind = Kind::of(info);
         let now = world.resource::<SimTime>().seconds();
         let jitter = UnityRandom::init_state(net.id.0 as i32);
-        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false });
+        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default() });
         if kind == Kind::PlayerHelicopter {
             update::heli_server_init(world, e);
         }

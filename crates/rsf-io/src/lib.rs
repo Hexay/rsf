@@ -23,6 +23,7 @@ pub mod fluid;
 pub mod gates;
 pub mod gearbox;
 pub mod graph;
+pub mod elevator;
 pub mod igniter;
 pub mod invoke;
 pub mod kind;

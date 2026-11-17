@@ -75,7 +75,7 @@ pub fn server_init_loaded(world: &mut World, e: Entity) {
         .and_then(|p| p.combat.saved_fireballs.iter().find(|s| s.uid == uid).copied());
     let fb = match pin {
         Some(s) => FireBall::on_clock(fields, pos, s.think, s.die, uid),
-        None => rolled(world, fields, pos),
+        None => rolled(world, e, fields, pos),
     };
     world.entity_mut(e).insert((fb, EntityFlags(flags)));
     if pin.is_none() {
