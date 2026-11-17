@@ -63,9 +63,10 @@ impl Env for WorldEnv<'_> {
 
     fn use_item(&mut self, tank: u64, amount: i32) -> bool {
         let Some(t) = self.ent(tank) else { return false };
+        let Some(uid) = self.world.get::<LootInventory>(t).and_then(|c| c.0.slot(0).map(|i| c.0.items[i].uid)) else { return false };
+        let amount = crate::plugins::item_hooks::item_use_in(self.world, t, uid, amount);
         let Some(mut c) = self.world.get_mut::<LootInventory>(t) else { return false };
-        let Some(i) = c.0.slot(0) else { return false };
-        let uid = c.0.items[i].uid;
+        let Some(i) = c.0.find(uid) else { return false };
         let used_up = crate::item::take::use_item(&mut c.0.items[i], amount);
         c.0.dirty = true;
         if used_up {

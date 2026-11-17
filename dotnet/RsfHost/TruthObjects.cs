@@ -37,7 +37,8 @@ static class TruthObjects
 
     static (bool, object?) Convert(JsonElement v, Type t, object? current)
     {
-        if (v.ValueKind == JsonValueKind.Null) return (!t.IsValueType, null);
+        // Unity never deserializes a null GameObjectRef: an unset one has an empty guid.
+        if (v.ValueKind == JsonValueKind.Null) return t == typeof(GameObjectRef) ? (true, new GameObjectRef()) : (!t.IsValueType, null);
         if (t == typeof(string)) return (true, v.ValueKind == JsonValueKind.String ? v.GetString() : v.ToString());
         if (t.IsEnum)
             return v.ValueKind == JsonValueKind.Number ? (true, Enum.ToObject(t, v.GetInt64()))

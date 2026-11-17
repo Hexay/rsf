@@ -31,12 +31,13 @@ static class Commands
         // Vanilla commands live in Rust: a stand-in Command carries the name for OnServerCommand.
         arg.cmd ??= Placeholder(c.Line);
         if (Interface.CallHook("IOnServerCommand", arg) is bool) return true;
-        if (!plugin) return false;
-        if (c.Source == Caller.Client && !arg.cmd.ServerUser && !(arg.cmd.ServerAdmin && arg.IsAdmin)) return false;
+        var call = plugin ? arg.cmd.Call : HostOwned.GetValueOrDefault(arg.cmd.FullName);
+        if (call == null) return false;
+        if (c.Source == Caller.Client && !arg.cmd.ServerUser && !((arg.cmd.ServerAdmin || !plugin) && arg.IsAdmin)) return false;
         capture = c.Source == Caller.Client ? null : new List<string>();
         try
         {
-            arg.cmd.Call(arg);
+            call(arg);
         }
         finally
         {
@@ -46,6 +47,13 @@ static class Commands
         if (!string.IsNullOrEmpty(arg.Reply)) Host.Reply(arg.Reply);
         return true;
     }
+
+    /// Vanilla server commands whose state is the host's (ServerVars: admin only from a client).
+    static readonly Dictionary<string, Action<ConsoleSystem.Arg>> HostOwned = new()
+    {
+        ["harmony.load"] = ConVar.Harmony.Load,
+        ["harmony.unload"] = ConVar.Harmony.Unload,
+    };
 
     static ConsoleSystem.Command Placeholder(string line)
     {

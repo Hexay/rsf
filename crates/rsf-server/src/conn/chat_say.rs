@@ -58,15 +58,11 @@ pub fn channel(sub: &str) -> Option<Option<Channel>> {
 /// `sayAs` refuses the message. Harmony patches run first (`plugins::route_server`).
 #[crate::probe::hit]
 pub fn say_impl(world: &mut World, conn: ConnId, player: Entity, ch: Channel, args: &str) {
-    match crate::plugins::route_server::say_impl(world, player, ch as i32, args) {
-        Some(None) => {}
-        Some(Some((ch, args))) => {
-            if let Some(ch) = Channel::of(ch.into()) {
-                say_impl_unrouted(world, conn, player, ch, &args);
-            }
+    crate::plugins::route_server::say_impl(world, player, ch as i32, args, |w, ch, args| {
+        if let Some(ch) = Channel::of(ch.into()) {
+            say_impl_unrouted(w, conn, player, ch, args);
         }
-        None => say_impl_unrouted(world, conn, player, ch, args),
-    }
+    });
 }
 
 /// [`say_impl`] without Harmony routing.

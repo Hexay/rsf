@@ -47,9 +47,8 @@ pub fn set_ownership_by(world: &mut World, item: &mut Item, player: Entity, phra
     let Some(name) = world.get::<crate::entity::player::Player>(player).map(|p| p.name.clone()) else {
         return;
     };
-    if crate::plugins::route::item_ownership(world, item.uid, item.itemid, player, phrase) != Some(false) {
-        item.set_ownership(&name, phrase);
-    }
+    let (uid, itemid) = (item.uid, item.itemid);
+    crate::plugins::route::item_ownership(world, uid, itemid, player, phrase, || item.set_ownership(&name, phrase));
 }
 
 /// port: Item.OnVirginSpawn(creatingPlayer) — `ItemModContainer.OnVirginItem`: each default

@@ -13,6 +13,7 @@ mod ballista_tick_pins;
 mod building;
 mod building_deploy;
 mod building_fixture;
+mod construct;
 mod building_physics_fixture;
 mod building_harness;
 mod building_vanilla;

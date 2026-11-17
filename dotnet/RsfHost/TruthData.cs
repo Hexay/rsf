@@ -23,16 +23,39 @@ static class TruthData
     {
         if (!File.Exists(path)) return;
         using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
+        var root = doc.RootElement;
+        var list = Attach(root.GetProperty("blueprints"));
+        // Non-craftable ones (repair, recycle) are components only, not in bpList.
+        var all = root.TryGetProperty("itemBlueprints", out var other) ? list.Concat(Attach(other)).ToList() : list;
+        ItemManager.bpList = list;
+        ItemManager.defaultBlueprints = root.TryGetProperty("defaultBlueprints", out var d) && d.ValueKind == JsonValueKind.Array
+            ? d.EnumerateArray().Select(x => x.GetInt32()).ToArray() : Array.Empty<int>();
+        IndexBlueprints(list, all);
+    }
+
+    static List<ItemBlueprint> Attach(JsonElement array)
+    {
         var list = new List<ItemBlueprint>();
-        foreach (var e in doc.RootElement.GetProperty("blueprints").EnumerateArray())
+        foreach (var e in array.EnumerateArray())
         {
             if (ItemManager.FindItemDefinition(e.GetProperty("$itemid").GetInt32()) is not { } def) continue;
+            if (def.gameObject.GetComponent<ItemBlueprint>() != null) continue;
             if (TruthObjects.Create(e, typeof(ItemBlueprint)) is not ItemBlueprint bp) continue;
             bp._targetItem = def;
             def.gameObject.Attach(bp);
             list.Add(bp);
         }
-        ItemManager.bpList = list;
+        return list;
+    }
+
+    /// ItemManager.Initialize's lookups past itemList (Initialize itself returns once itemList is set).
+    static void IndexBlueprints(List<ItemBlueprint> list, List<ItemBlueprint> all)
+    {
+        ItemManager.itemToBlueprint = all.ToDictionary(b => b.targetItem);
+        ItemManager.blueprintBaseDef = ItemManager.FindItemDefinition("blueprintbase");
+        ItemManager.redirectPerItem = ItemManager.GetItemDefinitions().Where(d => d.isRedirectOf != null).GroupBy(d => d.isRedirectOf).ToDictionary(g => g.Key, g => g.ToList());
+        ItemManager.ingredientToBlueprints = list.SelectMany(b => (b.ingredients ?? new()).Where(i => i.itemDef != null).Select(i => (i.itemDef, b)))
+            .GroupBy(p => p.itemDef).ToDictionary(g => g.Key, g => g.Select(p => p.b).ToList());
     }
 
     static void LoadItems(string path)

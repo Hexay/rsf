@@ -145,9 +145,37 @@ pub fn explain(world: &mut World, seat: Entity) -> String {
     let name = super::prefab(world, m).map_or("?".to_owned(), |i| i.path.rsplit('/').next().unwrap_or("").to_owned());
     let verdicts: Vec<String> = points(world, m)
         .into_iter()
-        .map(|p| format!("({:.3},{:.3},{:.3}) {}", p.x, p.y, p.z, failure(world, m, p).unwrap_or("ok")))
+        .map(|p| {
+            let why = failure(world, m, p);
+            let blockers = if why == Some("capsule") { capsule_blockers(world, p) } else { String::new() };
+            format!("({:.3},{:.3},{:.3}) {}{blockers}", p.x, p.y, p.z, why.unwrap_or("ok"))
+        })
         .collect();
     format!("{name}: {}", verdicts.join("; "))
+}
+
+/// For [`explain`]: the clearance capsule's colliders as `[layer:owner …]` (terrain `t`).
+fn capsule_blockers(world: &World, dis: PVec3) -> String {
+    use rsf_physics::{ColliderRef, QueryFilter};
+    let Some(phys) = world.get_resource::<Physics>().cloned() else { return String::new() };
+    let game = phys.game();
+    let up = v3(0.0, 1.0, 0.0);
+    let volume = rsf_physics::Volume::Capsule { a: dis + up * 0.5, b: dis + up * 1.3, radius: 0.5 };
+    let mut hits = Vec::new();
+    game.world.overlap(&volume, &QueryFilter::mask(CLEARANCE_MASK), &mut hits);
+    let names: Vec<String> = hits
+        .into_iter()
+        .map(|r| match r {
+            ColliderRef::Terrain => "t".to_owned(),
+            ColliderRef::Static(i) => game.world.static_collider(i).map_or(format!("s{i}"), |c| {
+                let b = c.geom.aabb();
+                format!("s{i}:{} {:?}..{:?}", c.layer, b.min, b.max)
+            }),
+            ColliderRef::Dynamic(h) => game.world.dynamic(h).map_or("d?".to_owned(), |c| format!("{}:{}", c.layer, c.owner)),
+            ColliderRef::Water => "w".to_owned(),
+        })
+        .collect();
+    format!(" [{}]", names.join(" "))
 }
 
 /// The first of the points that decide for `seat`, unchecked.
