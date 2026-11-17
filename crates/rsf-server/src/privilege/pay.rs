@@ -44,6 +44,8 @@ fn take_and_use(world: &mut World, tc: Entity, itemid: i32, amount: i32) {
     inv.0.dirty = true;
     world.entity_mut(tc).insert(inv);
     for item in &taken {
+        // UseItem leaves a partly used item parentless: gone either way, so only the hook matters.
+        crate::plugins::item_hooks::item_use_loose(world, tc, item, item.amount);
         crate::building::pay::remove_item(world, item);
     }
 }

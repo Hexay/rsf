@@ -70,8 +70,14 @@ static class Players
     public static void RefreshAll()
     {
         foreach (var (id, p) in byId)
-            if (p.rsfConnected && Host.Player(id) is { } e) Entities.Of(e);
+            if (p.rsfConnected && Host.Player(id) is { } e)
+            {
+                Entities.Of(e);
+                BaseEntity.Query.Server?.MovePlayer(p);
+            }
     }
+
+    public static string? Name(ulong userId) => byId.TryGetValue(userId, out var p) ? p.displayName : null;
 
     /// A player seen only as an entity (a hook argument): known proxy, else a sleeper's.
     public static BasePlayer OfId(ulong userId)
@@ -82,6 +88,30 @@ static class Players
         return p;
     }
 
+    /// IOnUserApprove (ConnectionAuth.OnNewConnection after the auth level): Oxide's groups and
+    /// covalence join, CanClientLogin/CanUserLogin, OnUserApprove(d). True = refused; the
+    /// ConnectionAuth.Reject reason, if one was given, is the reply.
+    public static bool Approve(Caller c)
+    {
+        var conn = new Network.Connection
+        {
+            userid = c.UserId, ownerid = c.UserId, username = c.UserName,
+            authLevel = (uint)Math.Max(c.AuthLevel, 0), ipaddress = c.Line,
+        };
+        ConnectionAuth.rsfApproving = conn;
+        ConnectionAuth.rsfRejected = null;
+        try
+        {
+            if (Interface.CallHook("IOnUserApprove", conn) == null) return false;
+            if (ConnectionAuth.rsfRejected is { } reason) Host.Reply(reason);
+            return true;
+        }
+        finally
+        {
+            ConnectionAuth.rsfApproving = null;
+        }
+    }
+
     public static void Connected(Caller c)
     {
         var p = Of(c);
@@ -90,6 +120,7 @@ static class Players
         p.Connection.ipaddress = c.Line;
         BasePlayer.sleepingPlayerList.Remove(p);
         BasePlayer.activePlayerList.Add(p);
+        BaseEntity.Query.Server?.AddPlayer(p);
         Interface.CallHook("IOnPlayerConnected", p);
     }
 
@@ -100,6 +131,7 @@ static class Players
         p.rsfConnected = false;
         p.Connection.connected = false;
         BasePlayer.activePlayerList.Remove(p);
+        BaseEntity.Query.Server?.RemovePlayer(p);
         BasePlayer.sleepingPlayerList.Add(p);
     }
 }

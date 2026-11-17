@@ -27,6 +27,10 @@ static class WorldSync
         RsfPhysics.Entity = id => Entities.Find(id);
         TerrainMaps();
         Singletons();
+        SpawnSync.Boot();
+        RsfWorld.PlayerName = Players.Name;
+        RsfWorld.WaterFactor = Host.WaterFactor;
+        if (SingletonComponent<ServerMgr>.Instance is { } mgr) mgr.persistance = (UserPersistance)Proxy.Create(typeof(UserPersistance));
         // TODO: skins.asset from truth; empty keeps ForItem's callers (WeaponDamageScaler) off FileSystem.Load.
         var skins = (ItemSkinDirectory)Proxy.Create(typeof(ItemSkinDirectory));
         skins.skins = Array.Empty<ItemSkinDirectory.Skin>();
@@ -45,6 +49,25 @@ static class WorldSync
         // TerrainGenerator: 1000 m tall, its origin 500 m down (crates/rsf-server/src/world/height.rs).
         TerrainMeta.Size = new UnityEngine.Vector3(size, 1000f, size);
         TerrainMeta.Position = new UnityEngine.Vector3(-size / 2, -500f, -size / 2);
+        // Connected players only (Players.cs); the entity and brain grids stay empty.
+        BaseEntity.Query.Server = new BaseEntity.Query.EntityTree(size > 0 ? size : Spatial.Grid<BaseEntity>.DefaultWorldSize);
+        World.Serialization = MapPrefabs();
+    }
+
+    /// The map's prefab records only: maps and paths stay empty.
+    static WorldSerialization MapPrefabs()
+    {
+        var ws = new WorldSerialization();
+        ws.world.prefabs ??= new List<ProtoBuf.PrefabData>();
+        using var r = new BinaryReader(new MemoryStream(Host.WorldPrefabs()));
+        ProtoBuf.VectorData V() => new(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+        while (r.BaseStream.Position < r.BaseStream.Length)
+        {
+            var p = new ProtoBuf.PrefabData { id = r.ReadUInt32(), position = V(), rotation = V(), scale = V() };
+            p.category = System.Text.Encoding.UTF8.GetString(r.ReadBytes(r.ReadUInt16()));
+            ws.world.prefabs.Add(p);
+        }
+        return ws;
     }
 
     static TOD_Sky Sky()

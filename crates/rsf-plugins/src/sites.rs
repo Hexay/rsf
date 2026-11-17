@@ -75,9 +75,11 @@ sites! {
     BaseMountableDismountPlayer = "BaseMountable.DismountPlayer(BasePlayer,Boolean)" Call,
     BaseOvenStartCooking = "BaseOven.StartCooking()" Call,
     BaseOvenStopCooking = "BaseOven.StopCooking()" Call,
+    BaseNetworkableKill = "BaseNetworkable.Kill(DestroyMode,Boolean)" Call,
     // At once: the plugin reads the filled inventory right after (RsfHost resyncs it).
     LootContainerSpawnLoot = "LootContainer.SpawnLoot()" Query,
     LootContainerPopulateLoot = "LootContainer.PopulateLoot()" Query,
+    BasePlayerCanBuild = "BasePlayer.CanBuild()" Query,
 }
 
 const _: () = assert!(Site::ALL.len() <= 64);

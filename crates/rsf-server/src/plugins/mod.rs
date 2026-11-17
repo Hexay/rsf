@@ -7,6 +7,7 @@ pub mod player_hooks;
 pub mod spawn_hooks;
 pub mod team_hooks;
 mod calls;
+mod connect;
 mod effects;
 pub mod hooks;
 pub mod item_hooks;
@@ -27,6 +28,7 @@ use crate::console::Source;
 use crate::entity::player::Player;
 use crate::sim::SimTime;
 
+pub use connect::{player_connected, player_disconnected, user_approve};
 pub use net::COMMUNITY_PREFAB;
 
 /// The host build for the staging build: `task plugins:build`.
@@ -72,6 +74,8 @@ struct Plugins {
     spawned: Vec<Entity>,
     /// Why the host did not start (tests skip on another branch's ABI in the shared out/plugins).
     boot_error: Option<String>,
+    /// Oxide's root: the shutdown writes the host's report to `logs/rsf-report.json`.
+    root: PathBuf,
 }
 
 /// Why the plugin host failed to boot, if it did.
@@ -102,7 +106,8 @@ pub fn install(world: &mut World, cfg: &crate::config::ServerConfig) {
         server_name: cfg.hostname.clone(),
         info: info.into_iter().map(|(k, v)| (k.to_owned(), v)).collect(),
     };
-    world.insert_resource(Plugins { settings: Some(settings), host: None, queued: Vec::new(), spawned: Vec::new(), boot_error: None });
+    let root = root.clone();
+    world.insert_resource(Plugins { settings: Some(settings), host: None, queued: Vec::new(), spawned: Vec::new(), boot_error: None, root });
 }
 
 /// End of every step: boot (then OnServerInitialized) on the first, the step's unfired spawns,
@@ -176,30 +181,6 @@ pub fn chat(world: &mut World, player: Entity, text: &str, channel: i32) -> bool
     }
 }
 
-/// The IOnPlayerConnected call at the end of BasePlayer.PlayerInit.
-pub fn player_connected(world: &mut World, player: Entity) {
-    let Some((user_id, name, auth)) = player_identity(world, player) else { return };
-    let addr = world
-        .get::<Player>(player)
-        .and_then(|p| p.owner)
-        .and_then(|c| crate::conn::connection(world, c))
-        .map(|c| c.addr.to_string())
-        .unwrap_or_default();
-    let who = Caller { user_id, user_name: &name, auth_level: auth, source: rsf_plugins::SOURCE_CLIENT };
-    if let Some(fx) = with_host(world, |h| h.player_connected(&who, &addr)) {
-        effects::apply(world, fx);
-    }
-}
-
-/// The OnPlayerDisconnected call at the start of BasePlayer.OnDisconnected.
-pub fn player_disconnected(world: &mut World, player: Entity, reason: &str) {
-    let Some((user_id, name, auth)) = player_identity(world, player) else { return };
-    let who = Caller { user_id, user_name: &name, auth_level: auth, source: rsf_plugins::SOURCE_CLIENT };
-    if let Some(fx) = with_host(world, |h| h.player_disconnected(&who, reason)) {
-        effects::apply(world, fx);
-    }
-}
-
 /// (user id, name, auth level) when the host runs and `player` is a player.
 fn player_identity(world: &World, player: Entity) -> Option<(u64, String, i32)> {
     host_up(world)?;
@@ -217,11 +198,21 @@ pub fn server_save(world: &mut World) {
 
 /// OnServerShutdown, then every plugin unloads.
 pub fn shutdown(world: &mut World) {
+    write_report(world);
     if let Some(fx) = with_host(world, PluginHost::shutdown) {
         effects::apply(world, fx);
     }
     if let Some(mut p) = world.get_resource_mut::<Plugins>() {
         p.host = None;
+    }
+}
+
+/// The host's report (stand-in members hit, error lines) for `plugin-load soak`.
+fn write_report(world: &mut World) {
+    let Some(report) = with_host(world, PluginHost::report).flatten() else { return };
+    let path = world.resource::<Plugins>().root.join("logs").join("rsf-report.json");
+    if let Err(e) = std::fs::write(&path, report) {
+        tracing::warn!("plugins: {}: {e}", path.display());
     }
 }
 
