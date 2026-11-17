@@ -290,6 +290,7 @@ fn call(world: &mut World, tag: &str, method: &str, args: &[String]) -> String {
                 || crate::events::cargo::scenario_call(world, e, method, args)
                 || crate::events::ch47::scenario_call(world, e, method, args)
                 || crate::events::bradley::scenario_call(world, e, method, args)
+                || crate::events::f15::scenario_call(world, e, method)
                 || crate::vehicle::engine::scenario::call(world, e, method, player, args)
         }
     };

@@ -1,0 +1,11 @@
+# F15 flyby (docs/server/EVENTS.md § F15): two `event_f15e` jets. j1 patrols monuments (its own
+# CH47PathFinder visited list) and is sent home early with `RetireToSunset`: it dies past 4900 m.
+# j2 keeps patrolling. `rsf.dumpev` dumps both (pose, flags, movePosition, altitude, timers).
+# Capture: SYSTEM=f15 OUT=out/ev26/f15a FRAMES=3400 VEC_OUT=out/ev26/f15a/vectors RSF_DET_RANDLOG=1 RSF_DET_INVOKES=0-3400 TAP_BIN=out/tap-bin/ev26 SERVER_DIR=/srv/agents/work/rust-builds/26139947-ev23 PORT=29470 tools/locked.sh vanilla sh tools/vectors-run.sh
+32 eventschedule.triggerevent event_f15e
+33 rsf.tag j1 F15
+200 eventschedule.triggerevent event_f15e
+201 rsf.tag j2 F15
+1700 rsf.call j1 RetireToSunset
+33-3360/16 rsf.dumpev
+1690-1720/1 rsf.dumpev

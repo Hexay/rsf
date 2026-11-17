@@ -50,6 +50,8 @@ namespace Rsf.Tap
             "State_Roam.TrySetRoamDestination", "Trans_RandomChance.OnStateEnter",
             "Trans_ElapsedTimeRandomized.OnStateEnter", "State_AnimalMontageLoop.OnStateEnter",
             "RustNavMeshAgent.SampleConnectedPositions", "SenseComponent.Hurt", "State_Dead.StartRagdoll",
+            "EggHuntEvent.SpawnEggs", "EggHuntEvent.GetRandomSpawnPoint", "EggHuntEvent.SpawnEggAtPoint",
+            "EggHuntEvent.OnEggCollected", "CollectableEasterEgg.ServerInit",
         };
 
         private static readonly FieldInfo[] StateFields =

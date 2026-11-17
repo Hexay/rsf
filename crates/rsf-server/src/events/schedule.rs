@@ -117,11 +117,15 @@ pub fn trigger(world: &mut World, i: usize) {
 
 /// port: TriggeredEventPrefab.RunEvent — `CreateEntity`, `TriggeredEventSpawn`, `Spawn`, then the
 /// world notification. `TriggeredEventPostSpawn` (no ported receiver) and `Kill` are not ported,
-/// nor other event types (bar `RoadBradleys`), nor targets outside `super::PORTED` (they would sit inert).
+/// nor other event types (bar `RoadBradleys`, `TravellingVendorEvent`), nor targets outside
+/// `super::PORTED` (they would sit inert).
 #[crate::probe::hit]
 fn run_event(world: &mut World, ev: &TriggeredEvent) {
     if ev.ty == "RoadBradleys" {
         return super::bradley::road::run_road_bradleys(world);
+    }
+    if ev.ty == "TravellingVendorEvent" {
+        return super::vendor::run_event(world);
     }
     let prefabs = world.resource::<crate::truth::Prefabs>();
     let ported = |path: &str| prefabs.id_of(path).and_then(|id| prefabs.get(id)).is_some_and(|p| super::PORTED.iter().any(|t| p.is(t)));

@@ -1,0 +1,16 @@
+# F15 flyby (data/scenarios/f15.txt): call records beside ours' event world check (`[rsf-tap] ev`
+# dumps). Capture: the line in data/scenarios/f15.txt (docs/server/EVENTS.md § Checks).
+
+[[probe]]
+fn = "EventSchedule.Trigger"
+watch = ["this.hoursRemaining"]
+
+[[probe]]
+fn = "F15.PickNewPatrolPoint"
+watch = ["this.movePosition"]
+
+[[probe]]
+fn = "CH47PathFinder.GetRandomPatrolPoint"
+
+[[probe]]
+fn = "F15.RetireToSunset"
