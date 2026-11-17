@@ -61,7 +61,7 @@ pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputStat
         s.primary_fire = input.is_down(button::FIRE_PRIMARY);
         let fresh = [button::FORWARD, button::BACKWARD, button::SPRINT, button::DUCK].iter().any(|&b| input.just_pressed(b));
         if engine::state(v) == EngineState::Off && fresh {
-            engine::try_start_engine(env, v);
+            engine::try_start_engine(env, v, player);
         }
     })
 }

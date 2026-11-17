@@ -55,7 +55,7 @@ fn item_filter(world: &World, item: &Item, slot: i32) -> bool {
 /// zipper on `spine3`, sets `IsEquipping` (Reserved1) and clears it 1.5 s later.
 #[crate::probe::hit]
 pub fn rpc_equip(world: &mut World, player: Entity, locker: Entity, args: &[u8]) -> rsf_net::NetResult<()> {
-    if !crate::entity::guards::is_visible(world, locker, player, 3.0) {
+    if !crate::rpc_surface::guards::test(world, player, locker, RPC_EQUIP, crate::rpc_surface::Guard::IsVisible(3.0)) {
         return Ok(());
     }
     let set = NetReader::new(args).i32()?;

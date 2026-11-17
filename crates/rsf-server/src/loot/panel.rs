@@ -10,7 +10,6 @@ use super::LootInventory;
 use super::pickup::can_interact;
 use crate::building::errors::show_toast;
 use crate::entity::bounds::{distance, eyes_position};
-use crate::entity::guards::is_visible_two_way;
 use crate::entity::player::Player;
 use crate::entity::rpc::client_rpc;
 use crate::entity::saved::Restored;
@@ -54,7 +53,8 @@ pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool 
         return true;
     }
     let lootable = super::hackable::is_lootable(world, target).or_else(|| crate::events::supply_drop::is_lootable(world, target)).unwrap_or(s.is_lootable);
-    if !is_visible_two_way(world, target, player, 3.0) || !lootable || !can_interact(world, player) {
+    let visible = crate::rpc_surface::guards::test(world, player, target, RPC_OPEN_LOOT, crate::rpc_surface::Guard::IsVisibleTwoWay(3.0));
+    if !visible || !lootable || !can_interact(world, player) {
         return true;
     }
     if crate::deployable::mailbox::player_open_loot(world, target, player).is_none() {

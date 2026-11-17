@@ -8,10 +8,10 @@ pub mod reload;
 use bevy_ecs::prelude::*;
 
 use crate::base::flags::{self, UNUSED23};
-use crate::entity::guards::{is_visible, max_distance};
 use crate::entity::net_cached::with_query;
 use crate::entity::saved::Restored;
 use crate::loot::LootInventory;
+use crate::rpc_surface::{Guard, guards::test};
 use crate::sim::SimTime;
 use crate::truth::StringPool;
 
@@ -87,12 +87,12 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
     if ![start, cancel, fire].contains(&name) || !is_catapult(world, target) {
         return false;
     }
-    let near = max_distance(world, target, player, 3.0);
+    let near = test(world, player, target, name, Guard::distance(3.0));
     if name == fire {
         if near {
             fire::wants_fire(world, player, target);
         }
-    } else if !near || !is_visible(world, target, player, 3.0) {
+    } else if !near || !test(world, player, target, name, Guard::IsVisible(3.0)) {
         tracing::debug!(target: "rsf_server::validate", "siege RPC: attribute guard");
     } else if name == start {
         reload::reload_start(world, player, target);

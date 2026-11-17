@@ -154,7 +154,9 @@ in `HookAbi.flag` (`HookOut::value`).
 | Deployer.DoDeploy after its reads | `base::deployer::do_deploy` | `CanDeployItem(player, deployer, entityId)`; non-null: nothing |
 | BaseCombatEntity/BasePlayer.MarkHostileFor start | `combat::state::mark_hostile_for` | `OnEntityMarkHostile(entity, duration)`; non-null: not marked |
 | HackableLockedCrate.SetWasDropped end | `loot::hackable::set_was_dropped` | `OnCrateDropped(crate)` (an entity without a network id yet fires none) |
-| RPC_Server MaxDistance / IsVisible / FromOwner .Test, after the null checks | `rpc_surface::guards` (not ports that test a guard inline) | `OnEntityDistanceCheck`, `OnEntityVisibilityCheck`, `OnEntityFromOwnerCheck` (ent, player, id, method[, max[, checkParent]]); a `bool` is the answer |
+| RPC_Server MaxDistance / IsVisible / FromOwner .Test, after the null checks | `rpc_surface::guards` (dispatch's conditionals, and `guards::test`/`test_named` for a port's inline guard) | `OnEntityDistanceCheck`, `OnEntityVisibilityCheck`, `OnEntityFromOwnerCheck` (ent, player, id, method[, max[, checkParent]]); a `bool` is the answer |
+| VehicleEngineController.TryStartEngine, CanRunEngine passed / end; MotorRowboat.EngineToggle(true), fuel passed / flags set | `rsf_vehicle::engine` / `boat::engine_toggle` → `Env::engine_hook` → `interact_hooks::engine` | `OnEngineStart(vehicle, player)` (non-null: not started), `OnEngineStarted(vehicle, player)`; the rowboat passes `GetDriver()` |
+| VehicleEngineController.FinishStartingEngine end; StopEngine past `IsOff` / end | as above | `OnEngineStartFinished(vehicle)`, `OnEngineStop(vehicle)` (non-null: keeps running), `OnEngineStopped(vehicle)` |
 
 ## Coverage audit (2026-11-17, Rust.opj × top-500)
 

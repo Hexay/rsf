@@ -60,3 +60,10 @@ pub fn has_driver(world: &mut World, vehicle: Entity) -> bool {
     let seats = seats_of(world, vehicle);
     seats.into_iter().any(|s| super::mount::mounted_on(world, s).is_some() && is_driver_seat(world, vehicle, s))
 }
+
+/// port: BaseVehicle.GetDriver — the player on the first occupied driver seat.
+#[crate::probe::hit]
+pub fn driver(world: &mut World, vehicle: Entity) -> Option<Entity> {
+    let seats = seats_of(world, vehicle);
+    seats.into_iter().filter(|&s| is_driver_seat(world, vehicle, s)).find_map(|s| super::mount::mounted_on(world, s))
+}

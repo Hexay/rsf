@@ -5,7 +5,6 @@ use crate::base::flags::{RESERVED12};
 use bevy_ecs::prelude::*;
 
 use crate::base::flags::{self, ON};
-use crate::entity::guards::max_distance;
 use crate::sim::SimTime;
 use crate::truth::StringPool;
 
@@ -27,7 +26,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
         return false;
     }
     let now = world.resource::<SimTime>().seconds();
-    if !max_distance(world, target, player, 5.0)
+    if !crate::rpc_surface::guards::test(world, player, target, name, crate::rpc_surface::Guard::distance(5.0))
         || world.get::<super::Mounted>(player).is_some()
         || world.get::<LastPush>(target).is_some_and(|l| now - l.0 < 1.0)
         || flags::has(world, target, ON)

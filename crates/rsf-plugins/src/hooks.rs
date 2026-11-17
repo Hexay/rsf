@@ -214,6 +214,11 @@ hooks! {
     OnEntityDistanceCheck,
     OnEntityVisibilityCheck,
     OnEntityFromOwnerCheck,
+    OnEngineStart,
+    OnEngineStarted,
+    OnEngineStartFinished,
+    OnEngineStop,
+    OnEngineStopped,
 }
 
 const WORDS: usize = 4;
