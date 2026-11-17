@@ -67,6 +67,13 @@ pub fn can_update(world: &World, player: Entity, e: Entity) -> bool {
     true
 }
 
+/// `can_update` behind Oxide's CanUpdateSign (Signage, PhotoFrame, CarvablePumpkin): a plugin's
+/// `bool` is the answer.
+pub fn can_update_hooked(world: &mut World, player: Entity, e: Entity) -> bool {
+    crate::plugins::interact_hooks::answer(world, rsf_plugins::Hook::CanUpdateSign, player, e)
+        .unwrap_or_else(|| can_update(world, player, e))
+}
+
 /// port: Signage.CanUnlockSign — also CarvablePumpkin/PhotoFrame.CanUnlockSign
 /// (`rsf_deploy::signs`); PartyBalloon's: locked and `CanUpdateBalloon`.
 #[crate::probe::hit]

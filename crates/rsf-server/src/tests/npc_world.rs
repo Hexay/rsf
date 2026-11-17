@@ -83,16 +83,6 @@ fn compare(i: usize, want: &Dump, got: &Dump, t: &mut Tally) {
     }
 }
 
-/// The spawn populations over the booted save (`SpawnHandler`, as `runtime::preload` loads them).
-fn populations(w: &mut bevy_ecs::world::World) {
-    let truth = w.resource::<crate::config::ServerConfig>().truth.clone();
-    let mut defs = crate::truth::spawns::SpawnPopulations::from_json(&std::fs::read_to_string(truth.join("spawns.json")).unwrap()).unwrap();
-    let checks = std::fs::read_to_string(truth.join("spawnchecks.json")).unwrap();
-    defs.checks = std::sync::Arc::new(crate::truth::spawn_checks::SpawnChecks::from_json(&checks).unwrap());
-    let layers = w.resource::<crate::world::layers::TerrainLayers>().clone();
-    crate::populate::init(w, defs, layers, true);
-}
-
 /// The deep-sea RHIBs' hull poses as `rsf.pose` steps: vanilla's buoyancy + PhysX motion is
 /// unseedable (VEHICLES.md § Not ported), so each frame's `AIDriverUpdateLoop … @x,y,z` (det-invokes)
 /// pins the root; yaw is the heading over ±`HALF` frames, kept while the hull barely moves.
@@ -154,6 +144,10 @@ fn npc_combat_matches_vanilla() {
         if let Ok(t) = std::env::var("RSF_WORLD_TRUTH") {
             c.truth = t.into();
         }
+        // a staged bake (its .bv4/.trig/pruner beside it) before it replaces out/physics
+        if let Ok(p) = std::env::var("RSF_WORLD_COLLIDERS") {
+            c.colliders = Some(p.into());
+        }
         c.ai.rustnative = Some(format!("{install}/RustDedicated_Data/Plugins/libRustNative.so").into());
         // vanilla's own det-start navmesh + its runtime tile changes (a bit-identical npc-combat rerun
         // with RSF_TAP_NAV=1), else the map's cache, whose tunnel tiles lack the boot rebuilds
@@ -185,7 +179,7 @@ fn npc_combat_matches_vanilla() {
         crate::spawn_group::tick::install(w);
         crate::determinism::start::pin_start_uid(w, dir);
         // vanilla's 60 s SpawnTick (f1920 on): dive sites and junk piles request tile rebuilds
-        populations(w);
+        super::event_world_cases::populations(w);
     };
     let mut h = super::event_world::run_scenario_cfg(&log, dir, cfg, install);
     let ours = h.sim.world_mut().remove_resource::<NpcDumps>().unwrap().0;

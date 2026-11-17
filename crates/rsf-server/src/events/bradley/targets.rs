@@ -38,7 +38,7 @@ fn targetable(world: &World, e: Entity) -> bool {
 
 /// port: BradleyAPC.VisibilityTest
 #[crate::probe::hit]
-pub fn visibility_test(world: &World, me: Entity, b: &Bradley, ent: Entity) -> bool {
+pub fn visibility_test(world: &mut World, me: Entity, b: &Bradley, ent: Entity) -> bool {
     if world.get_entity(ent).is_err() {
         return false;
     }
@@ -46,6 +46,11 @@ pub fn visibility_test(world: &World, me: Entity, b: &Bradley, ent: Entity) -> b
     if !(distance(pos(world, ent), b.pos) < view) {
         return false;
     }
+    let seen = line_of_sight(world, me, b, ent);
+    crate::plugins::interact_hooks::answer(world, rsf_plugins::Hook::CanBradleyApcTarget, me, ent).unwrap_or(seen)
+}
+
+fn line_of_sight(world: &World, me: Entity, b: &Bradley, ent: Entity) -> bool {
     if world.get::<Player>(ent).is_none() {
         return crate::entity::guards::is_visible_from(world, me, crate::entity::bounds::center_point(world, ent), f32::INFINITY);
     }

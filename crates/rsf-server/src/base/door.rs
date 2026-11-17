@@ -138,6 +138,7 @@ fn close(world: &mut World, player: Entity, door: Entity, d: &DoorFields) {
     }
     flags::set_local(world, door, OPEN, false);
     network::send_network_update_immediate(world, door);
+    crate::plugins::interact_hooks::pair(world, rsf_plugins::Hook::OnDoorClosed, door, player);
 }
 
 /// port: Door.RPC_KnockDoor — 0.5 s apart; a knocker in `LowerCenterDecoration` knocks
@@ -163,6 +164,7 @@ fn knock(world: &mut World, player: Entity, door: Entity, d: &DoorFields) {
     }
     let zero = rsf_physics::Vec3::ZERO;
     crate::combat::effects::run_on(world, &fx, door, 0, zero, zero, 0, 0);
+    crate::plugins::event_hooks::pair(world, rsf_plugins::Hook::OnDoorKnocked, door, player);
 }
 
 /// port: DoorKnocker.Knock — `ClientKnock(player.position)` to the knocker's network group.
@@ -171,6 +173,7 @@ fn knocker_knock(world: &mut World, knocker: Entity, player: Entity) {
     let p = position(world, player).unwrap_or(rsf_physics::Vec3::ZERO);
     let args = crate::deployable::ctx::Args::new().vec3([p.x, p.y, p.z]);
     crate::deployable::ctx::rpc_group(world, knocker, "ClientKnock", args);
+    crate::plugins::event_hooks::pair(world, rsf_plugins::Hook::OnDoorKnocked, knocker, player);
 }
 
 /// port: Door.RPC_ToggleHatch — `Reserved3` flips (SendNetworkUpdate).

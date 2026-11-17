@@ -41,6 +41,9 @@ fn transact(env: &mut dyn VendingEnv, m: &mut Machine, buyer: u64, index: i32, t
     if env.distance(buyer, m.id) > 4.0 {
         return false;
     }
+    if let Some(answer) = env.on_transaction(m.id, buyer, index, transactions) {
+        return answer;
+    }
     let stock_list = env.stock(m.id);
     let items = stock::get_items_to_sell(&o, &stock_list);
     let Some(&first) = items.first() else { return false };

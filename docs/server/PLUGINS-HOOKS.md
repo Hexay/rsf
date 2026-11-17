@@ -93,6 +93,56 @@ in `HookAbi.flag` (`HookOut::value`).
 | PlayerMetabolism.RunMetabolism start | `metabolism::update::run_metabolism` | `OnRunPlayerMetabolism(metabolism, player, delta)`; non-null: skipped |
 | ServerUsers.Set / Remove (from commands) | `users::set_hooked` / `remove_hooked` (ban, unban, owner/moderator/skipqueue) | RustCore `OnServerUserSet` / `OnServerUserRemove` → `OnPlayerBanned`/`OnUserBanned`, `OnPlayerUnbanned`/`OnUserUnbanned`; the host mirrors these into `ServerUsers.users` |
 | ServerMgr.DoTick | `plugins::frame` (once per sim step, not `server.tickrate`) | `OnTick` |
+| Door.RPC_CloseDoor end | `base::door::close` | `OnDoorClosed(door, player)` |
+| Signage / PhotoFrame / CarvablePumpkin.CanUpdateSign start | `signs::access::can_update_hooked` (sign RPCs; not WantedPoster) | `CanUpdateSign(player, sign)`; a `bool` is the answer |
+| Signage / PhotoFrame.UpdateSign end | `signs::signage` | `OnSignUpdated(sign, player[, frame])` (the frame: Signage only) |
+| VendingMachine.CanPlayerAdmin start | `display::vending::can_player_admin` | `CanAdministerVending(player, vm)`; a `bool` is the answer |
+| VendingMachine.RPC_RotateVM start / RPC_OpenShop end | `display::vending` | `OnRotateVendingMachine(vm, player)` (non-null: kept), `OnVendingShopOpened(vm, player)` |
+| VendingMachine.BuyItem, request read past the wait | `display::vending::buy_item` | `OnBuyVendingItem(vm, player, sellOrderId, count)`; non-null: no order |
+| StashContainer.RPC_HideStash start / SpinnerWheel.RPC_Spin past CanInteract / BaseVehicle.RPC_WantsPush past checks | `display::misc`, `games::spinner`, `vehicle::push` | `CanHideStash(player, stash)`, `OnSpinWheel(player, wheel)`, `OnVehiclePush(vehicle, player)`; non-null cancels |
+| SleepingBag.AssignToFriend, target read | `base::bag_rpc` | `CanAssignBed(player, bag, targetId)`; non-null: not assigned |
+| CodeLock.RPC_ChangeCode, code valid | `base::code_lock::change_code` | `CanChangeCode(player, lock, code, guest)`; non-null: unchanged |
+| BasePlayer.OnMedicalToolApplied, revive / RecoverFromWounded end | `metabolism::medical`, `combat::wound_recovery` | `OnPlayerRevive(healer, target)` (non-null: nothing applied), `OnPlayerRecovered(player)` |
+| MedicalTool.GiveEffectsTo, consumable found | `metabolism::medical::apply` | `OnHealingItemUse(tool, player)`; non-null: no effects (the item is still used) |
+| ResearchTable.DoResearch past checks | `deployable::farm::bench` | `OnItemResearch(table, item, player)` |
+| BuildingBlock.CanChangeToGrade / CanAffordUpgrade start | `building::hammer` | `CanChangeGrade` / `CanAffordUpgrade(player, block, grade, skin)`; a `bool` is the answer |
+| BasePlayer.ShouldDropActiveItem start / PlayerBelt.DropActive, item found | `combat::wounded`, `combat::death::drop_active` | `CanDropActiveItem(player)` (a `bool`), `OnPlayerDropActiveItem(player, item)` (non-null: kept) |
+| ItemCrafter.CancelTask, task cancelled | `craft::crafter::cancel_task` | `OnItemCraftCancelled(task, crafter)` |
+| BaseMelee.PlayerAttack, HitInfo loaded | `melee::player_attack_checked` | `OnMeleeAttack(player, info)`; damage in place; non-null: no attack |
+| FireBall.DoRadialDamage, per target | `weapons::fireball_damage` | `OnFireBallDamage(fireball, entity, info)`; damage in place |
+| SupplySignal.Explode / CargoPlane.Update drop / UpdateDropPosition end | `events::supply_signal`, `events::cargo_plane` | `OnCargoPlaneSignaled(plane, signal)`, `OnSupplyDropDropped(drop, plane)`, `OnAirdrop(plane, position)` (plane not yet spawned: may be skipped) |
+| CargoShip.StartEgress, not egressing | `events::cargo::loot::start_egress` | `OnCargoShipEgress(ship)`; non-null: no egress |
+| CargoShip.StartHarborApproach start / OnArrivedAtHarbor end / LeaveHarbor end | `events::cargo::harbor` | `OnCargoShipHarborApproach(ship, null)` (non-null: no approach), `OnCargoShipHarborArrived(ship)`, `OnCargoShipHarborLeave(ship)` |
+| PatrolHelicopterAI.PlayerVisible / ValidRocketTarget start | `events::heli::targets::player_visible`, `heli::strafe::valid_rocket_target` | `CanHelicopterTarget(ai, player)`, `CanHelicopterStrafeTarget(ai, player)`; a `bool` is the answer (`ai` = the heli's `myAI`, added on first use) |
+| BradleyAPC.VisibilityTest, past the range checks | `events::bradley::targets::visibility_test` | `CanBradleyApcTarget(apc, entity)`; a `bool` is the answer |
+| AutoTurret.ObjectVisible start (player turrets, NPC sentries) | `autoturret::scan::object_visible`, `clocks::sentry::scan::object_visible` | `CanBeTargeted(target, turret)`; a `bool` is the answer (`true` keeps the peek index) |
+| VendingMachine.CanOpenLootPanel | `deployable::display::vending::open_shop` | `CanUseVending(player, vm)`; a `bool` is the answer |
+| Chat.Broadcast start (the original, under Harmony) | `conn::chat::broadcast_unrouted` | `OnServerMessage(message, username, color, userId)`; non-null: not sent |
+| ConsoleNetwork.OnClientCommand, before the run | `conn::console::on_client_command` (connections with a player) | `OnClientCommand(connection, command)`; non-null: not run |
+| BaseMelee.CLProject end, the item released | `weapons::throw::cl_project` | `OnMeleeThrown(player, item)` (item = a copy under the server's uid) |
+| FireBall.TryToSpread, the child made / FlameThrower.FlameTick, the fireball made | `weapons::fireball`, `weapons::flame_tick` | `OnFireBallSpread(fireball, child)` (spawned, creator set, as vanilla), `OnFlameThrowerBurn(flamethrower, fireball)` (vanilla: before `Spawn`; ours after it: effects queue either way) |
+| VendingMachine.DoTransaction, after the index and distance checks | rsf-deploy `VendingEnv::on_transaction` → `interact_hooks::vending_transaction` | `OnVendingTransaction(vm, buyer, sellOrderId, n, null)`; a `bool` is returned |
+| MiningQuarry.ProcessResources, the item created | `deployable::quarry::tick` `to_hopper` → `gather::give::through_hook` | `OnQuarryGather(quarry, item)`; item changed in place; non-null: removed, the quarry stays on |
+| BearTrap / Landmine.ObjectEntered, armed | rsf-deploy `TrapEnv::on_trigger` | `OnTrapTrigger(trap, gameObject)`; non-null: nothing |
+| HelicopterTurret.InFiringArc start / SetTarget start | `events::heli::guns` | `CanBeTargeted(target, gun)` (a `bool` is the answer), `OnHelicopterTarget(gun, target)` (non-null: not set); the gun = the heli AI's `leftGun`/`rightGun`, added on first use |
+| DudTimedExplosive.Explode, the dud roll passed | `weapons::explosive::dud::explode` | `OnExplosiveDud(explosive)`; non-null: it explodes |
+| MLRS.Fire, checks passed / end | `vehicle::mlrs::fire` | `OnMlrsFire(mlrs, player)` (non-null: no fire), `OnMlrsFired(mlrs, player)` |
+| BaseProjectile.StartReload, after VerifyClientRPC (opj: ProcessStartReload, a later build's) | `guns::reload::start_reload` | `OnWeaponReload(weapon, player)`; non-null: no reload |
+| AutoTurret.InitiateStartup / InitiateShutdown, the state changing | `io::turret::run_effect` (the online/offline sound rsf-io queued) | `OnTurretStartup(turret)`, `OnTurretShutdown(turret)`: after the graph step, so non-null cancels nothing |
+| Planner.PayForPlacement start | `building::build::do_build` (after OnEntityBuilt: ours pays last) | `OnPayForPlacement(player, planner, construction)`; non-null: nothing taken |
+| CodeLock.TryLock / TryUnlock, KeyLock.Lock / RPC_Unlock: after CanInteract and the lock state, before the whitelist/permission | `base::code_lock`, `base::key_lock` | `CanLock(player, lock)`, `CanUnlock(player, lock)`; non-null: nothing |
+| CodeLock.RPC_ChangeCode end | `base::code_lock::change_code` | `OnCodeChanged(player, lock, code, isGuest)` |
+| Door.RPC_KnockDoor end / DoorKnocker.Knock end | `base::door` | `OnDoorKnocked(door or knocker, player)` |
+| StashContainer.RPC_HideStash end | `deployable::display::misc::hide_stash` | `OnStashHidden(stash, player)` |
+| PressButton.RPC_Press, MixingTable.SVSwitch, HotAirBalloon.EngineSwitch start | `deployable::electric::controls`, `deployable::farm::bench`, `vehicle::engine::boat` | `OnButtonPress`, `OnMixingTableToggle`, `OnHotAirBalloonToggle` (entity, player); non-null: nothing |
+| HackableLockedCrate.HackProgress, the hack done / MLRS.EndFiring end | `loot::hackable`, `vehicle::mlrs::fire` | `OnCrateHackEnd(crate)`, `OnMlrsFiringEnded(mlrs)` |
+| SleepingBag.Rename after the read / VendingMachine.RPC_UpdateShopName, admin passed | `base::bag_rpc`, `deployable::display::vending_admin` | `CanRenameBed(player, bag, name)`, `OnVendingShopRename(vm, name, player)`; non-null: unchanged |
+| VendingMachine.RPC_Broadcast, the flag set | as above (after the marker update: vanilla before it) | `OnToggleVendingBroadcast(vm, player)` |
+| PatrolHelicopterAI.CanStrafe / CanUseNapalm start (before the draw) | `events::heli::targets` | `CanHelicopterStrafe(ai)`, `CanHelicopterUseNapalm(ai)`; a `bool` is the answer |
+| BasePlayer.EndSleeping, asleep | `entity::player::end_sleeping` | `OnPlayerSleepEnd(player)`; non-null: stays asleep |
+| TerrainMeta.PostSetupComponents | `plugins::boot`, before the save's OnEntitySpawned | `OnTerrainInitialized()` |
+| PlayerLoot.SendUpdate, the player valid | `loot::panel::send_update` | `OnLootNetworkUpdate(loot)` (the player's PlayerLoot, `entitySource` set); non-null: nothing sent |
+| DroppedItem.OnDroppedOn, both items present | `item_physics::merge::on_dropped_on` | `CanCombineDroppedItem(into, dropped)`; non-null: no merge |
 
 ## Coverage audit (2026-11-17, Rust.opj × top-500)
 
@@ -101,19 +151,23 @@ names plus RsfHost's `CallHook` names; RustCore's I-hook re-emits are folded in)
 `out/plugins24/hook-audit.tsv` (hook, source hook, top-500 subscribers, fired, category, vanilla
 methods). Subscribers = plugins declaring a method of the hook's name.
 
-- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 117 (before this pass 88); of the
-  subscribed, 101 (76). Unfired subscriptions 473 (596), 1867 fired.
+- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 187; of the subscribed, 171.
+  Unfired subscriptions 303, 2037 fired (regenerate: `out/plugins27/fired.txt` = the `hooks!`
+  names + RsfHost's `CallHook` literals). The opj is a later build's: its injection points are
+  read against 26139947's IL (`ProcessStartReload` = our build's `StartReload`).
 - Fired elsewhere than vanilla's point: OnEntitySpawned (first network update), the container
   add/remove pair (after the message), CanAcceptItem (asked on a pre-move copy), OnTick (per sim
   step), OnServerUserSet/Remove (commands only; users loaded from cfg at boot are not in the host's
   `ServerUsers.users`, so unbanning one fires no OnUserUnbanned). The rest of the table: at the point.
-- Not fired, ≥4 subscribers: OnNpcTarget 9 and the targeting family (CanHelicopterTarget,
-  CanBradleyApcTarget, CanBeTargeted, CanHelicopterStrafeTarget, OnHelicopterTarget, OnSamSiteTarget,
-  OnCorpsePopulate, OnNpcConversationEnded: no AI port), OnEntityEnter 8 (triggers), OnWeaponFired 7
-  (no ProcessCLProject port), OnQuarryGather 6, OnEntitySaved 5, OnItemResearch 5, OnMapMarkerAdded 5,
-  OnVendingTransaction 5, CanNetworkTo, CanUpdateSign, CanWearItem, OnExcavatorGather,
-  OnFireBallDamage, OnHealingItemUse, OnItemCraftCancelled, OnItemSplit, OnLoseCondition (4 each).
-  33 more at 3, 193 at 1–2: the tsv.
+- Not fired, ≥4 subscribers: OnNpcTarget 9 (no AI port), OnEntityEnter 8 (triggers),
+  OnWeaponFired 7 (no ProcessCLProject port), OnEntitySaved 5, OnMapMarkerAdded 5 (no
+  Server_AddMarker port), CanNetworkTo (nine `&World` callers), CanWearItem / OnItemSplit /
+  OnLoseCondition (item methods without a world), OnCorpsePopulate (our NPC corpse fills its loot
+  before spawning), OnSamSiteTarget (no SamSite port), OnNpcConversationEnded, OnExcavatorGather
+  (4 each). At 3: mannequin RPCs (rsf-deploy), OnEntityReskin (no
+  reskin port), OnEventTrigger (`this` is the TriggeredEventPrefab component); 1–2: the tsv.
+  rsf-deploy hooks go through a defaulted env method (`VendingEnv::on_transaction`,
+  `TrapEnv::on_trigger`): the vector harness keeps the default.
 
 Item hooks pass a `HookItem` (id, amount, skin) in and out. The host creates an Item from it, and
 the server applies what comes back: a new item id creates a new item, and amount 0 means nothing

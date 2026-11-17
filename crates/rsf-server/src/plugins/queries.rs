@@ -45,7 +45,7 @@ fn collider(c: ColliderRef, owner: u64) -> (u8, u64) {
         _ if owner != 0 => (COLLIDER_ENTITY, owner),
         ColliderRef::Terrain => (COLLIDER_TERRAIN, 0),
         ColliderRef::Static(i) => (COLLIDER_STATIC, i.into()),
-        ColliderRef::Dynamic(_) => (COLLIDER_STATIC, u64::MAX),
+        ColliderRef::Dynamic(_) | ColliderRef::Trigger(_) => (COLLIDER_STATIC, u64::MAX),
         ColliderRef::Water => (COLLIDER_WATER, 0),
     }
 }

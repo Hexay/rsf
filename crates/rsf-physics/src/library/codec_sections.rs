@@ -39,13 +39,34 @@ fn sorted<V>(map: &HashMap<u32, V>) -> Vec<u32> {
     ids
 }
 
-fn put_list(w: &mut Vec<u8>, list: &[u32]) {
+pub(super) fn put_list(w: &mut Vec<u8>, list: &[u32]) {
     put_u32(w, list.len() as u32);
     list.iter().for_each(|&i| put_u32(w, i));
 }
 
-fn read_list(r: &mut Reader) -> io::Result<Vec<u32>> {
+pub(super) fn read_list(r: &mut Reader) -> io::Result<Vec<u32>> {
     (0..r.u32()?).map(|_| r.u32()).collect()
+}
+
+pub(super) fn put_destroy_kind(w: &mut Vec<u8>, kind: DestroyKind, chain: &[Trs]) {
+    let (tag, seed, p) = match kind {
+        DestroyKind::Random { seed, probability } => (0, seed, probability),
+        DestroyKind::NoBuildZone => (1, 0, 0.0),
+    };
+    put_u32(w, tag);
+    put_u32(w, seed);
+    put_u32(w, f32::to_bits(p));
+    put_chain(w, chain);
+}
+
+pub(super) fn read_destroy_kind(r: &mut Reader) -> io::Result<(DestroyKind, Vec<Trs>)> {
+    let (tag, seed, p) = (r.u32()?, r.u32()?, f32::from_bits(r.u32()?));
+    let kind = match tag {
+        0 => DestroyKind::Random { seed, probability: p },
+        1 => DestroyKind::NoBuildZone,
+        _ => return Err(bad("unknown destroyer kind")),
+    };
+    Ok((kind, read_chain(r)?))
 }
 
 fn put_destroyers(w: &mut Vec<u8>, lib: &ColliderLibrary) {
@@ -55,14 +76,7 @@ fn put_destroyers(w: &mut Vec<u8>, lib: &ColliderLibrary) {
         put_u32(w, id);
         put_u32(w, lib.destroyers[&id].len() as u32);
         for d in &lib.destroyers[&id] {
-            let (tag, seed, p) = match d.kind {
-                DestroyKind::Random { seed, probability } => (0, seed, probability),
-                DestroyKind::NoBuildZone => (1, 0, 0.0),
-            };
-            put_u32(w, tag);
-            put_u32(w, seed);
-            put_u32(w, f32::to_bits(p));
-            put_chain(w, &d.chain);
+            put_destroy_kind(w, d.kind, &d.chain);
             [&d.solids, &d.ignores, &d.prevent].into_iter().for_each(|l| put_list(w, l));
         }
     }
@@ -81,13 +95,7 @@ fn read_destroyers(r: &mut Reader, s: &mut Sections) -> io::Result<()> {
         let id = r.u32()?;
         let list = (0..r.u32()?)
             .map(|_| {
-                let (tag, seed, p) = (r.u32()?, r.u32()?, f32::from_bits(r.u32()?));
-                let kind = match tag {
-                    0 => DestroyKind::Random { seed, probability: p },
-                    1 => DestroyKind::NoBuildZone,
-                    _ => return Err(bad("unknown destroyer kind")),
-                };
-                let chain = read_chain(r)?;
+                let (kind, chain) = read_destroy_kind(r)?;
                 Ok(Destroyer { kind, chain, solids: read_list(r)?, ignores: read_list(r)?, prevent: read_list(r)? })
             })
             .collect::<io::Result<Vec<_>>>()?;
