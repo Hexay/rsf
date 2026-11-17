@@ -62,9 +62,6 @@ pub fn restored(world: &mut World) {
 pub fn transform_changed(world: &mut World) {
     let Some(mut s) = world.remove_resource::<Settles>() else { return };
     let now = time(world);
-    if world.resource::<crate::sim::SimTime>().frame == 40 {
-        tracing::debug!(target: "rsf_server::navbuild", "navbuild settle: {} vehicles tracked", s.0.len());
-    }
     let mut start = Vec::new();
     for (&e, v) in s.0.iter_mut() {
         let Some(p) = world.get::<Transform>(e).map(|t| t.position) else { continue };
