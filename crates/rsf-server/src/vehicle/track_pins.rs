@@ -27,9 +27,10 @@ pub fn due_updates(world: &mut World) -> Vec<(Entity, usize)> {
     })
 }
 
-/// A replayed vehicle's `Reserved7` as vanilla's snapshots showed it: `(time, on)`.
+/// A replayed vehicle's `Reserved7` as vanilla's snapshots showed it, `(time, on)`, and the
+/// rigidbody's pinned sleep (the last one applied).
 #[derive(Component, Debug, Clone, Default)]
-pub struct StationaryPins(pub(super) VecDeque<(f64, bool)>);
+pub struct StationaryPins(pub(super) VecDeque<(f64, bool)>, bool);
 
 /// Takes a claimed vehicle's pins. The first is its state when first seen (a viewer streaming
 /// it in, its spawn snapshot), not a flip: set without a send.
@@ -37,25 +38,40 @@ pub fn claim_stationary(world: &mut World, e: Entity, mut pins: VecDeque<(f64, b
     let Some((_, on)) = pins.pop_front() else { return };
     flags::set_local(world, e, RESERVED7, on);
     if !pins.is_empty() {
-        world.entity_mut(e).insert(StationaryPins(pins));
+        world.entity_mut(e).insert(StationaryPins(pins, on));
     }
 }
 
-/// port: BaseVehicle.VehicleFixedUpdate's `Reserved7 = DetermineIfStationary()` for pinned
-/// bodies: ours has no rigidbody to sleep, so the flips vanilla sent are replayed (the flag set
-/// is the `SendNetworkUpdate` of its flags scope).
+/// port: BaseVehicle.VehicleFixedUpdate's `Reserved7 = DetermineIfStationary()`
+/// (`rigidBody.IsSleeping() && !AnyMounted()`) for pinned bodies: ours has no rigidbody, so the
+/// sleep is vanilla's flips replayed; a mount clears it in ours' own frame, with the mount's
+/// update (vanilla's flip there rides the same snapshot).
 #[crate::probe::hit]
 pub fn apply_stationary(world: &mut World) {
     let Some(t) = crate::populate::pinned::clock(world) else { return };
-    let due: Vec<(Entity, bool)> = with_query::<(Entity, &mut StationaryPins), (), _>(world, |q, world| {
+    let pinned: Vec<(Entity, Option<bool>, bool)> = with_query::<(Entity, &mut StationaryPins), (), _>(world, |q, world| {
         q.iter_mut(world)
-            .filter_map(|(e, mut p)| {
+            .map(|(e, mut p)| {
                 let n = p.0.iter().take_while(|s| s.0 <= t).count();
-                p.0.drain(..n).last().map(|s| (e, s.1))
+                (e, p.0.drain(..n).last().map(|s| s.1), p.1)
             })
             .collect()
     });
-    for (e, on) in due {
-        flags::set(world, e, RESERVED7, on);
+    for (e, flip, mut sleeping) in pinned {
+        let mounted = any_mounted(world, e);
+        // A clear while ours has a rider is AnyMounted's, not the body waking.
+        if let Some(on) = flip.filter(|&on| on || !mounted) {
+            sleeping = on;
+            if let Some(mut p) = world.get_mut::<StationaryPins>(e) {
+                p.1 = on;
+            }
+        }
+        flags::set(world, e, RESERVED7, sleeping && !mounted);
     }
+}
+
+/// `BaseVehicle.AnyMounted` over `allMountPoints` (a car's are its modules').
+fn any_mounted(world: &mut World, vehicle: Entity) -> bool {
+    let seats = super::engine::car::seats(world, vehicle);
+    seats.into_iter().chain([vehicle]).any(|s| super::mount::mounted_on(world, s).is_some())
 }

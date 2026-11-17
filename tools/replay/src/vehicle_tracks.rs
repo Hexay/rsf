@@ -178,5 +178,9 @@ pub fn tracks(
     }
     let flips = |t: &Track| t.stationary.len() > 1 || t.stationary.iter().any(|s| s.1);
     out.retain(|t| (!t.steps.is_empty() || !t.updates.is_empty() || !t.gun_ticks.is_empty() || !t.impacts.is_empty() || flips(t)) && !parented.contains(&t.uid));
+    // A check of ours' own UpdateClients clock (the fixed-grid repro, data/repro/drive.txt).
+    if std::env::var_os("RSF_REPLAY_UNPIN_UPDATES").is_some() {
+        out.iter_mut().for_each(|t| t.updates.clear());
+    }
     out
 }
