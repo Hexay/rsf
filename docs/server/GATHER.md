@@ -191,8 +191,9 @@ vanilla numbers: `tests/gather.rs`.
   (eating applies no `ItemModConsumable.effects`), `BaseCombatEntity.DoRepair`.
 - Loot: other server eras and game-mode weights in `LootSpawn`, no container refresh; `DropUtil` velocity physics is static.
 - Skipped populations wait on their entity types.
-- Gather repro (`data/repro/gather.txt`, repro-gf9 r3, 23/85 differ): ours' AntiHack NoClip
-  rejects the bot walking up to the console-spawned `ores/stone-ore` (layer 0 collider 40810,
-  path start already overlapping) and force-positions it ~800 times; vanilla accepts. Ore
-  collider shape/pose vs vanilla unchecked. Corpses: vanilla's ragdoll settles (pos/rot move),
+- Gather repro (`data/repro/gather.txt`, repro-gf9 r3, 2/85 differ): the NoClip on the spawned
+  stone-ore was its missing decor scale (`populate::apply_spawned_scale`, InitShared for
+  console spawns). Left: two pickaxe swings ours rejects as CooldownHack (T-0.27 s, T-0.06 s)
+  that vanilla takes — `attack::calculate_cooldown_time`'s desync/frame inputs, unprobed.
+  Corpses: vanilla's ragdoll settles (pos/rot move),
   ours stays at the spawn pose. Excavator: unported. Softcore `gather_rate`: untested.

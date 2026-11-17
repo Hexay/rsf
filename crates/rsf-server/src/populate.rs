@@ -174,6 +174,33 @@ pub fn apply_restored_scale(world: &mut World, layers: &TerrainLayers) {
     }
 }
 
+/// port: ResourceEntity/BushEntity.InitShared for one spawned after load (`entity.spawn`, …);
+/// a population's spawn and restored ones bring theirs.
+#[crate::probe::hit]
+pub fn apply_spawned_scale(world: &mut World, e: Entity) {
+    if world.contains_resource::<crate::stability::LoadingSave>() || world.get::<EntityScale>(e).is_some() {
+        return;
+    }
+    let (Some(seed), Some(phys), Some(n), Some(tf)) = (
+        world.get_resource::<WorldInfo>().map(|w| w.seed),
+        world.get_resource::<Physics>().cloned(),
+        world.get::<Networkable>(e).map(|n| n.prefab_id),
+        world.get::<Transform>(e).copied(),
+    ) else {
+        return;
+    };
+    if !world.contains_resource::<TerrainLayers>() {
+        return;
+    }
+    let scale = world.resource_scope(|world, layers: Mut<TerrainLayers>| {
+        decor_scale(world, n, tf.position, tf.rotation, seed, &Env { phys: &phys, layers: &layers })
+    });
+    if let Some(scale) = scale {
+        world.entity_mut(e).insert(EntityScale(scale.into()));
+        colliders::move_colliders(world, e);
+    }
+}
+
 fn decor_scale(
     world: &World,
     prefab: u32,

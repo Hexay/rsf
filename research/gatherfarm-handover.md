@@ -1,4 +1,30 @@
-# gatherfarm handover (2026-11-17, eleventh pass: fix-gatherfarm9)
+# gatherfarm handover (2026-11-17, twelfth pass: fix-gatherfarm10)
+
+fix-gatherfarm10 (off fix-gatherfarm9 8cfc0dd8, master e8d6fa7d). Truth: none new.
+- Goal 2 fixed: console-spawned ResourceEntity/BushEntity had no decor scale (InitShared), so the
+  stone-ore's collider was full size → NoClip. `populate::apply_spawned_scale` in
+  `lifecycle::server_init`. Gather repro 23 → 2/85 (left: 2 pickaxe CooldownHack, GATHER.md § Open).
+  The 9 entries' numbers are unchanged by it.
+- Goal 1, the 9 worse entries. Runs kept in out/gf10/{base,head,…} (base = out/bin/f47377e3 =
+  master code; head = this branch). `randdiff` base vs head: identical draws in clans, metab2,
+  frames-siege; elsewhere only BasePlayer.EndSleeping/RefreshColliderSize interleave at a join
+  (0 unpinned draws moved). Per-session ours−vanilla time offsets unchanged except netvis s14.
+  Attribution by a rephase-off binary (temp env toggle, not committed; out/gf10/replay-toggle,
+  `RSF_NO_REPHASE=1`):
+  - Rephase (591539e9 + 1fc38a21 admission), accepted by trailer: clans-results-s33 (+1: the
+    join's cell spawns land in #12 not the next window), cmds-terrainkill-s3 (+1 net: s7 #15
+    fixed, s17 hammer spawn moves #1 → #5), frames-siege-r2 (state +2), inv4-partialname-s28
+    (state +1), itemphys-poses-s40 (+1: extra setjustattacked in #17). Same messages, one update
+    window over; the rephase made 19 other entries better.
+  - NOT the rephase, still worse with it off — OPEN, cause in the gather commits (1d8f8111
+    corpse ServerInit, 1fc38a21 entity.spawn order / OnTreeSpawned, ecd7e790, 56bf2efb):
+    deaths4-sleeperwound-s23 (s18 #2 missing batteringramupdate), inv3-pickupeat-s13 (s11 #70),
+    metab2-posy-s24 (s1 #75/#79/#80/#114: extra destroy chicken/stag(other), pistolbullet
+    effects), netvis-reconnect (s14 #1 missing validmissionstates; ours FL 0.06 s later).
+    Next: bisect these four over those commits (build each, `regress run --fresh <4>`).
+- Full regress on the final tree not run (stopped at the wrap budget).
+
+# eleventh pass: fix-gatherfarm9
 
 fix-gatherfarm9 (662fc232, pushed ungated; master e8d6fa7d merged). Truth: none new.
 - Goal 1, join rephase v4 reapplied (591539e9) + phase-at-target fix (1fc38a21: `grid_after`
