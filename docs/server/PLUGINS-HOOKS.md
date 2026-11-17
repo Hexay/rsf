@@ -142,7 +142,19 @@ in `HookAbi.flag` (`HookOut::value`).
 | BasePlayer.EndSleeping, asleep | `entity::player::end_sleeping` | `OnPlayerSleepEnd(player)`; non-null: stays asleep |
 | TerrainMeta.PostSetupComponents | `plugins::boot`, before the save's OnEntitySpawned | `OnTerrainInitialized()` |
 | PlayerLoot.SendUpdate, the player valid | `loot::panel::send_update` | `OnLootNetworkUpdate(loot)` (the player's PlayerLoot, `entitySource` set); non-null: nothing sent |
-| DroppedItem.OnDroppedOn, both items present | `item_physics::merge::on_dropped_on` | `CanCombineDroppedItem(into, dropped)`; non-null: no merge |
+| DroppedItem.OnDroppedOn, both items present | `item_physics::merge::on_dropped_on` | `CanCombineDroppedItem(into, dropped)` (each proxy's `item` = the server's, with its uid); non-null: no merge |
+| BasePlayer.Kick end (admin kicks/bans, AntiHack, unresponsive, invalid rotation) | `conn::kick_player` | `OnPlayerKicked(player, reason, false)` |
+| RCON listener OnMessage start | `rcon::run_command` (sim thread) | `IOnRconMessage(ip, json)` → OnRconMessage, OnRconCommand; non-null: dropped |
+| Mannequin.Server_RequestSwap after the dead check / Server_ChangePose after CanBuild | `MannequinEnv::plugin_refuses` (rsf-deploy) | `CanMannequinSwap`, `CanMannequinChangePose` (mannequin, player); non-null: nothing |
+| BaseProjectile.TryReloadMagazine start | `guns::load::try_reload_magazine` | `OnMagazineReload(gun, owner.inventory, owner)`; non-null: no reload |
+| SprayCan.CreateSpray, before the decal | `deployable::signs::spray::create_spray` | `OnSprayCreate(can, position, rotation)`; non-null: none made |
+| ComputerStation.BeginControllingBookmark: camera checked / old one released / end | `deployable::electric::computer_rpc` | `OnBookmarkControl(station, player, name, camera)` (non-null: no control), `OnBookmarkControlEnded(station, player, old)`, `OnBookmarkControlStarted(station, player, name, camera)` |
+| ComputerStation.StopControl start / end | `deployable::electric::computer::stop_control` | `OnBookmarkControlEnd` (non-null: no stop), `OnBookmarkControlEnded` (station, player, camera) |
+| PowerCounter.SERVER_SetTarget / ToggleDisplayMode start (Oxide reads the first value before CanBuild) | `deployable::electric::controls` | `OnCounterTargetChange(counter, player, amount)`, `OnCounterModeToggle(counter, player, on)`; non-null: nothing |
+| Deployer.DoDeploy after its reads | `base::deployer::do_deploy` | `CanDeployItem(player, deployer, entityId)`; non-null: nothing |
+| BaseCombatEntity/BasePlayer.MarkHostileFor start | `combat::state::mark_hostile_for` | `OnEntityMarkHostile(entity, duration)`; non-null: not marked |
+| HackableLockedCrate.SetWasDropped end | `loot::hackable::set_was_dropped` | `OnCrateDropped(crate)` (an entity without a network id yet fires none) |
+| RPC_Server MaxDistance / IsVisible / FromOwner .Test, after the null checks | `rpc_surface::guards` (not ports that test a guard inline) | `OnEntityDistanceCheck`, `OnEntityVisibilityCheck`, `OnEntityFromOwnerCheck` (ent, player, id, method[, max[, checkParent]]); a `bool` is the answer |
 
 ## Coverage audit (2026-11-17, Rust.opj × top-500)
 
@@ -151,8 +163,8 @@ names plus RsfHost's `CallHook` names; RustCore's I-hook re-emits are folded in)
 `out/plugins24/hook-audit.tsv` (hook, source hook, top-500 subscribers, fired, category, vanilla
 methods). Subscribers = plugins declaring a method of the hook's name.
 
-- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 187; of the subscribed, 171.
-  Unfired subscriptions 303, 2037 fired (regenerate: `out/plugins27/fired.txt` = the `hooks!`
+- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 207; of the subscribed, 189.
+  Unfired subscriptions 274 (regenerate: `out/plugins28/audit.sh`: fired = the `hooks!`
   names + RsfHost's `CallHook` literals). The opj is a later build's: its injection points are
   read against 26139947's IL (`ProcessStartReload` = our build's `StartReload`).
 - Fired elsewhere than vanilla's point: OnEntitySpawned (first network update), the container
@@ -164,10 +176,11 @@ methods). Subscribers = plugins declaring a method of the hook's name.
   Server_AddMarker port), CanNetworkTo (nine `&World` callers), CanWearItem / OnItemSplit /
   OnLoseCondition (item methods without a world), OnCorpsePopulate (our NPC corpse fills its loot
   before spawning), OnSamSiteTarget (no SamSite port), OnNpcConversationEnded, OnExcavatorGather
-  (4 each). At 3: mannequin RPCs (rsf-deploy), OnEntityReskin (no
-  reskin port), OnEventTrigger (`this` is the TriggeredEventPrefab component); 1–2: the tsv.
+  (4 each). At 3: OnEntityReskin (no reskin port), OnEventTrigger (`this` is the
+  TriggeredEventPrefab component), OnEngineStarted (rsf-vehicle's TryStartEngine has no player),
+  OnRecyclerToggle (no Recycler.SVSwitch port); 1–2: the tsv.
   rsf-deploy hooks go through a defaulted env method (`VendingEnv::on_transaction`,
-  `TrapEnv::on_trigger`): the vector harness keeps the default.
+  `TrapEnv::on_trigger`, `MannequinEnv::plugin_refuses`): the vector harness keeps the default.
 
 Item hooks pass a `HookItem` (id, amount, skin) in and out. The host creates an Item from it, and
 the server applies what comes back: a new item id creates a new item, and amount 0 means nothing

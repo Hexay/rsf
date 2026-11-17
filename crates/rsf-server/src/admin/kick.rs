@@ -4,7 +4,7 @@ use bevy_ecs::prelude::*;
 
 use super::{active_players, conn_of, display_name, find_active, find_by_id, steamid_arg, userid};
 use crate::conn::chat::broadcast;
-use crate::conn::{connection, kick as net_kick};
+use crate::conn::{connection, kick_player as net_kick};
 use crate::console::Arg;
 use crate::console::text::format_seconds_long;
 use crate::net::ConnId;

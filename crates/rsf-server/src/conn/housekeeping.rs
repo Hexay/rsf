@@ -2,7 +2,7 @@
 
 use bevy_ecs::prelude::*;
 
-use super::{Connections, kick};
+use super::{Connections, kick_player};
 use crate::config::ServerConfig;
 use crate::entity::player::{Player, flags, life};
 use crate::sim::SimTime;
@@ -26,7 +26,7 @@ pub fn kick_unresponsive(world: &mut World) {
         .collect();
     stale.sort();
     for conn in stale {
-        kick(world, conn, "Unresponsive");
+        kick_player(world, conn,"Unresponsive");
     }
 }
 
@@ -37,7 +37,7 @@ pub fn apply_pending_kicks(world: &mut World) {
     };
     let list = std::mem::take(&mut k.0);
     for (conn, reason) in list {
-        kick(world, conn, &reason);
+        kick_player(world, conn,&reason);
     }
 }
 

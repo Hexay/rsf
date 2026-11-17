@@ -117,8 +117,13 @@ pub fn controlling(world: &World, e: Entity) -> Option<Entity> {
 /// port: ComputerStation.StopControl
 #[crate::probe::hit]
 pub fn stop_control(world: &mut World, e: Entity, player: Option<Entity>) {
+    use crate::plugins::interact_hooks::bookmark;
     let viewer = world.get::<Station>(e).map_or(0, |s| s.player);
-    if let Some(c) = controlling(world, e) {
+    let cam = controlling(world, e);
+    if bookmark(world, rsf_plugins::Hook::OnBookmarkControlEnd, e, player, "", cam) {
+        return;
+    }
+    if let Some(c) = cam {
         cctv_view::stop_control(world, c, viewer);
     }
     if let Some(p) = player {
@@ -131,6 +136,7 @@ pub fn stop_control(world: &mut World, e: Entity, player: Option<Entity>) {
     ctx::update(world, e);
     send_bookmarks(world, e, player);
     ctx::cancel(world, e, timer(Timer::ControlCheck));
+    bookmark(world, rsf_plugins::Hook::OnBookmarkControlEnded, e, player, "", cam);
 }
 
 /// port: ComputerStation.ControlCheck (InvokeRepeating 0, 0: every frame) — the mounted player

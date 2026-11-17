@@ -10,8 +10,9 @@ mod crew;
 pub mod data;
 pub mod dump;
 mod flight;
-mod path;
+pub(super) mod path;
 pub mod pins;
+pub mod reinforce;
 mod states;
 
 use bevy_ecs::prelude::*;
