@@ -17,8 +17,11 @@ reads come back empty. Output: `out/modscan/load.md` + `load.json`, status per p
 - Loading one plugin at a time fails plugins that depend on another (ImageLibrary, ZoneManager,
   Clans); a first-run "configuration file is corrupt" notice counts as degraded.
 - Compile failures are members vanilla 26139947 lacks: the plugin targets another build (`SetFlag`
-  on entities, `Pool.FreeList`, `NPCTalking.ConversationHost`, `string.IsNullOrEmpty` extension
-  misuse…). They are not stand-in gaps. Latest counts: `research/plugins-handover.md`.
+  on entities, `Pool.FreeList`, `NPCTalking.ConversationHost`, `ConsoleSystem.Arg.Args` as
+  `string[]` (it is `StringView[]`), id structs as uint…). They are not stand-in gaps. Latest
+  counts and the per-plugin causes: `research/plugins-handover.md`.
+- `RSF_PLUGIN_TRUTH=<dir>` points the load check and the soak's server (`+rsf.truth`) at another
+  truth dir, e.g. one holding a staged dump beside symlinks to the shared files.
 
 ## Runtime soak (`task plugins:soak`, background, ~8 min)
 

@@ -112,7 +112,8 @@ namespace Oxide.CSharp
             {
                 string[] missing = plugin.Requires.Where(n => !compilation.IncludesRequiredPlugin(n)).ToArray();
                 if (missing.Length == 0) continue;
-                plugin.CompilerErrors = $"Missing dependencies: {string.Join(",", missing)}";
+                // Its own errors after the line: a cycle's other side may be the one at fault.
+                plugin.CompilerErrors = $"Missing dependencies: {string.Join(",", missing)}\n{plugin.CompilerErrors}";
                 plugin.FailedSourceAt = default;
                 Log(LogType.Error, $"[Error][{plugin.ScriptName}] Missing dependencies: {string.Join(",", missing)}");
             }
