@@ -74,3 +74,16 @@ pub(super) fn decode(bytes: &[u8]) -> io::Result<(String, HashMap<u32, Vec3>)> {
     }
     Ok((build, out))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sidecar_round_trips() {
+        let scales = HashMap::from([(7, v3(1.495, 1.495, 1.495)), (3, v3(0.5, 2.0, 1.0))]);
+        let (build, back) = decode(&encode("26139947", &scales)).unwrap();
+        assert_eq!((build.as_str(), back), ("26139947", scales));
+        assert!(decode(b"RSFTRG01").is_err());
+    }
+}
