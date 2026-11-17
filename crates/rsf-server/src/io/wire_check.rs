@@ -1,5 +1,5 @@
-//! WireTool's checks on players, entities and wire lines. Not ported: `TriggerMonumentIOArea` and
-//! the `IgnoreWireCheck` overlap (a builder may always wire), creative `unlimitedIo`, swimming,
+//! WireTool's checks on players, entities and wire lines. Not ported: `TriggerMonumentIOArea`
+//! (which skips the eyes' Prevent_Building overlap), creative `unlimitedIo`, swimming,
 //! vehicles and boat stations (`AllowWireConnections`, `SharesRootParent`: nothing is parented),
 //! door line anchors (a line with anchors is refused) and the industrial line of sight.
 
@@ -65,10 +65,23 @@ pub fn out_of_reach(world: &World, player: Entity, p: Vec3) -> bool {
     d.dot(d) > 25.0
 }
 
-/// port: WireTool.CanPlayerUseWires — the held tool is the RPC guard's; `CanBuild` at the player.
+/// port: WireTool.CanPlayerUseWires — the held tool is the RPC guard's; `CanBuild` at the player,
+/// then no Prevent_Building collider (the map's or an entity's) at the eyes (`OverlapSphere`
+/// 0.1 m; no collider is tagged `IgnoreWireCheck` here).
 #[crate::probe::hit]
 pub fn can_player_use_wires(world: &World, player: Entity) -> bool {
-    crate::privilege::lookup::can_build(world, player)
+    if !crate::privilege::lookup::can_build(world, player) {
+        return false;
+    }
+    let eyes = crate::entity::bounds::eyes_position(world, player);
+    let sphere = rsf_physics::Volume::Sphere { center: eyes, radius: 0.1 };
+    let map: Vec<String> = world.get_resource::<crate::physics::Physics>().map_or_else(Vec::new, |p| p.world.prevent_building(&sphere).into_iter().map(str::to_owned).collect());
+    let entities = crate::building::entity_prevent::overlapping(world, &sphere);
+    if map.is_empty() && entities.is_empty() {
+        return true;
+    }
+    tracing::debug!("{player:?}: wires refused: Prevent_Building at the eyes {eyes:?} (map {map:?}, entities {entities:?})");
+    false
 }
 
 fn can_build_at_entity(world: &World, player: Entity, e: Entity) -> bool {

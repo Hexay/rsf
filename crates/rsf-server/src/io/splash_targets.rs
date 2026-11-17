@@ -53,8 +53,7 @@ pub fn wants(world: &World, e: Entity, class: &str, amount: i32) -> bool {
 }
 
 /// port: BaseOven.DoSplash, Candle.DoSplash, DeployableSiegeExplosive.DoSplash,
-/// SprayCanSpray.DoSplash — the water used. Candle's `UpdateInvokes` has nothing to cancel (burn
-/// not ported).
+/// SprayCanSpray.DoSplash — the water used.
 #[crate::probe::hit]
 pub fn splash(world: &mut World, e: Entity, class: &str, amount: i32) -> i32 {
     match class {
@@ -64,6 +63,7 @@ pub fn splash(world: &mut World, e: Entity, class: &str, amount: i32) -> i32 {
         }
         "Candle" if amount > 1 => {
             ctx::set(world, e, ON, false);
+            crate::deployable::electric::candle::update_invokes(world, e);
             amount - 1
         }
         "Candle" => amount,

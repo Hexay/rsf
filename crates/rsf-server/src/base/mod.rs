@@ -103,6 +103,7 @@ pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
     crate::vehicle::vine::on_flags_changed(world, e, new);
     crate::vehicle::engine::on_flags_changed(world, e, new);
     crate::vehicle::balloon_ground::on_flags_changed(world, e, new);
+    crate::deployable::elevator::on_flags_changed(world, e, old, new);
 }
 
 /// Per frame (Inbound): door animations, code-lock lockouts, the oven cook queue, fireworks.
@@ -111,6 +112,7 @@ pub fn frame(world: &mut World) {
     code_lock::tick(world);
     cook::tick(world);
     firework::tick(world);
+    crate::deployable::elevator::lift::frame(world);
 }
 
 /// Startup: blueprints the dump lacks (the door key's) join the craftable ones.

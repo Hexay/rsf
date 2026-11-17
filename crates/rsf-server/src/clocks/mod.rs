@@ -158,17 +158,20 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
         let st = c.turrets.entry(id).or_insert_with(|| turret::init(world, e, &tick));
         match tick.dt() {
             Some(dt) => {
-                if !sentry::scheduled_tick(world, e, id, st, &mut c.sentries, at) {
+                if !crate::autoturret::replay::scheduled_tick(world, e, at) && !sentry::scheduled_tick(world, e, id, st, &mut c.sentries, at) {
                     turret::idle_tick(world, e, st, &tick, dt);
+                    crate::autoturret::replay::idled(world, e, st);
                 }
             }
             None => {
-                let targeting = c.sentries.has_target(world, id);
+                let player = crate::autoturret::replay::send_state(world, e, st);
+                let targeting = player.unwrap_or_else(|| c.sentries.has_target(world, id));
                 turret::send_aim_dir(world, e, st.aim, &mut st.last_sent, targeting);
             }
         }
     }
     sentry::frame(world, &mut c.turrets, &mut c.sentries, now.game);
+    crate::autoturret::replay::frame(world, &mut c.turrets, now.game);
     for (_, id, tick) in due(&mut c.decay, now) {
         let (Some(e), Some(dt)) = (entity(world, id), tick.dt()) else { continue };
         let loaded = world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.monument_blocker.as_deref()).map_or(0.0, |m| m.grace_period_timer);

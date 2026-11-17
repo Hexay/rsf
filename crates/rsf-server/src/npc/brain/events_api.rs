@@ -25,14 +25,16 @@ fn with_brain<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut Kind, &mut Li
     r
 }
 
-/// `RustNavMeshHelpers.SamplePosition(pos, out _, max, areaMask)` on the default navmesh (Gen2
-/// has no areas). No navmesh loaded: true.
-// TODO: the IndependantNavmesh branch (cargo ship, monuments)
+/// `RustNavMeshHelpers.SamplePosition(pos, out _, max, areaMask)` (Gen2 has no areas). No
+/// navmesh loaded: true.
 pub fn sample_navmesh(world: &mut World, pos: crate::math::Vec3, max: f32) -> bool {
-    let Some(nav) = world.get_resource_mut::<NpcAi>().and_then(|mut ai| ai.nav.as_mut().map(|n| n.get_mut().sample_position([pos.x, pos.y, pos.z], [max; 3], false, false).is_some())) else {
-        return true;
-    };
-    nav
+    let Some(mut ai) = world.get_resource_mut::<NpcAi>() else { return true };
+    let ai = ai.bypass_change_detection();
+    let p = [pos.x, pos.y, pos.z];
+    if let Some(m) = crate::npc::navbuild::indnav::find_at(&mut ai.ind, p).filter(|m| m.is_built()) {
+        return m.nav.as_mut().is_some_and(|n| n.get_mut().sample_position(p, [max; 3], false, false).is_some());
+    }
+    ai.nav.as_mut().is_none_or(|n| n.get_mut().sample_position(p, [max; 3], false, false).is_some())
 }
 
 /// `SpawnScientist`'s brain setup: the spawner noted.

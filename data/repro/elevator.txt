@@ -1,0 +1,38 @@
+# botfarm repro script (docs/net/REPRO.md): two elevator floors on a foundation (DoPlace onto its
+# block socket, then onto the first floor's elevator socket), one powered (input 2, 5) by a
+# small generator (any floor's power reaches all: RefreshPowerStatus); the lift is called down and up (ElevatorLift.Server_RaiseLowerFloor: Int32
+# floor, Bool relative; int.MinValue = bottom, express). Ours: deployable/elevator/.
+# Fixed spots around the bigmap rally (-256, 440); spawns face the bot.
+clear 20
+# the rally teleport's network groups arrive with the bot's next ticks: entities spawned before
+# reach it seconds late (`not found`)
+wait 3000
+give 1177596584 2
+# raised 1.5 m: on the terrain the elevator's DoPlace is "Blocked by terrain"
+console entity.spawn foundation -253,5.3,442 0,0,1
+# large boxes as stands: eyes below a socket's surface fail DoPlace's line of sight
+# ("error_lineofsightblocked"); a floor's top socket is 3 m up; eyes ≤ maxplaceDistance + 1 m
+# from the placement ("error_toofar")
+console entity.spawn box.wooden.large -253,5.3,446 0,0,1
+console entity.spawn box.wooden.large -253,8.3,446 0,0,1
+wait 1500
+console global.teleportpos -253,6.4,446
+wait 1500
+socket 1177596584 elevator foundation foundation/sockets/block-female/1
+wait 800
+console global.teleportpos -253,9.4,446
+wait 1500
+socket 1177596584 elevator elevator elevator/sockets/elevator-female
+wait 800
+teleport -256 440
+wait 1000
+spawn generator.small 0 -257 444
+wire generator.small 0 elevator 2
+wait 2000
+# onto the lift at the top floor (the lift's RPCs are IsVisible: from outside the shaft they fail)
+console global.teleportpos -253,8.45,442
+wait 1500
+rpci elevator_lift ElevatorLift.Server_RaiseLowerFloor -2147483648 0
+wait 9000
+rpci elevator_lift ElevatorLift.Server_RaiseLowerFloor 1 1
+wait 9000

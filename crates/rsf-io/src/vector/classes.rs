@@ -112,6 +112,11 @@ pub fn read(kind: &mut Kind, ty: &str, v: &Map<String, Value>) -> Result<(), Str
             x.start_delay = f(v, "IgniteStartDelay").unwrap_or(x.start_delay);
             x.frequency = f(v, "IgniteFrequency").unwrap_or(x.frequency);
         }
+        Kind::Elevator(x) => {
+            for (k, a) in list(v, "previousPowerAmount").iter().filter_map(Value::as_i64).take(3).enumerate() {
+                x.previous_power_amount[k] = a as i32;
+            }
+        }
         Kind::Plain { .. } | Kind::Light { .. } | Kind::Switch | Kind::Splitter | Kind::CardReader | Kind::OilSwitch | Kind::Cctv | Kind::Unported(_) => {}
     }
     Ok(())
@@ -194,6 +199,7 @@ pub fn write(kind: &Kind, m: &mut Map<String, Value>) {
         k @ (Kind::Liquid(_) | Kind::Sprinkler(_)) => super::fluid::write(k, m),
         Kind::Biofuel(x) => super::biofuel::write(x, m),
         Kind::FlowRestrictor { gear: Some(g), .. } => super::kinetic::gear_write(g, m),
+        Kind::Elevator(x) => put(m, "previousPowerAmount", Value::Array(x.previous_power_amount.iter().map(|&a| Value::from(a)).collect())),
         Kind::Plain { .. }
         | Kind::Igniter(_)
         | Kind::Light { .. }

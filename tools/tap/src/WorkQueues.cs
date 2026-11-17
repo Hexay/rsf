@@ -43,7 +43,12 @@ namespace Rsf.Tap
                         catch (Exception ex) { Debug.LogWarning($"[rsf-det] {b}.{name} not patched: {ex.Message}"); }
                     }
                 }
-            Debug.Log($"[rsf-det] work queues: {done.Count} runners unbudgeted");
+            // IOEntity.ProcessQueue's budgets: one UpdateOutputs can outlast 0.5 ms, splitting a
+            // generator's duplicate queue entries over frames (igniter self-hurts, repro igniter)
+            IOEntity.frameBudgetElectricHighPriorityMs = IOEntity.frameBudgetElectricLowPriorityMs = 1e9f;
+            IOEntity.frameBudgetFluidMs = IOEntity.frameBudgetKineticMs = 1e9f;
+            IOEntity.frameBudgetGenericMs = IOEntity.frameBudgetIndustrialMs = 1e9f;
+            Debug.Log($"[rsf-det] work queues: {done.Count} runners unbudgeted, IO queues too");
         }
 
         private static void Prefix(ref double maximumMilliseconds) => maximumMilliseconds = 1e9;

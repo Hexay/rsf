@@ -55,3 +55,30 @@ fn deployed_press_button_pulses() -> Result<(), serde_json::Error> {
     assert!(deployed > 0 && monument > 0, "deployed {deployed} monument {monument}");
     Ok(())
 }
+
+/// Elevator.UpdateHasPower: input 2 alone sets Reserved8 (≥ 5) and asks for the shaft refresh;
+/// inputs 0/1 call the lift on a rising edge only.
+#[test]
+fn elevator_power_and_calls() -> Result<(), serde_json::Error> {
+    use rsf_io::elevator::{CALL_ELEVATOR, REFRESH_POWER_STATUS, update_has_power};
+    use rsf_io::graph::{Io, RESERVED8};
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out/truth/26139947/entities.json");
+    let Ok(text) = std::fs::read_to_string(path) else { return Ok(()) };
+    let all: Vec<Value> = serde_json::from_str(&text)?;
+    let Some(e) = all.iter().find(|e| e["type"] == "Elevator") else { panic!("no Elevator prefab") };
+    let fields = e["fields"].as_object().cloned().unwrap_or_default();
+    let Some(node) = rsf_io::prefab::node_of_prefab(1, "Elevator", &fields) else { panic!("Elevator node") };
+    let mut io = Io::default();
+    io.nodes.insert(1, node);
+    update_has_power(&mut io, 1, 4, 2);
+    assert!(!io.n(1).has(RESERVED8));
+    assert_eq!(io.host_invokes, vec![(1, REFRESH_POWER_STATUS)]);
+    update_has_power(&mut io, 1, 5, 2);
+    assert!(io.n(1).has(RESERVED8));
+    io.host_invokes.clear();
+    update_has_power(&mut io, 1, 5, 2);
+    update_has_power(&mut io, 1, 1, 0);
+    update_has_power(&mut io, 1, 2, 0);
+    assert_eq!(io.host_invokes, vec![(1, CALL_ELEVATOR)]);
+    Ok(())
+}
