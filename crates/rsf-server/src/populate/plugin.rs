@@ -4,7 +4,8 @@
 //! are not).
 
 use bevy_ecs::prelude::*;
-use serde_json::{Value, json};
+use rsf_plugins::spawns::SpawnPopulation;
+use serde_json::Value;
 
 use super::Spawner;
 use super::env::Env;
@@ -21,25 +22,32 @@ fn players(world: &World) -> u32 {
 pub fn populations_json(world: &World) -> String {
     let Some(s) = world.get_resource::<Spawner>() else { return String::new() };
     let (size, players, convars) = (s.layers().size, players(world), SpawnConvars::default());
-    let all: Vec<Value> = s
+    let all: Vec<SpawnPopulation> = s
         .handler
         .populations
         .iter()
         .map(|p| {
             let d = &p.def;
-            json!({
-                "name": d.name, "type": d.type_name, "convar": d.population_convar,
-                "count": p.distribution.count, "density": p.distribution.density,
-                "target": p.target_count(size, &convars, players),
-                "targetDensity": d.target_density, "spawnRate": d.spawn_rate,
-                "clusterSizeMin": d.cluster_size_min, "clusterSizeMax": d.cluster_size_max,
-                "scaleWithLargeMaps": d.scale_with_large_maps, "scaleWithSpawnFilter": d.scale_with_spawn_filter,
-                "scaleWithServerPopulation": d.scale_with_server_population,
-                "enforcePopulationLimits": d.enforce_population_limits, "alignToNormal": d.align_to_normal,
-            })
+            SpawnPopulation {
+                name: d.name.clone(),
+                type_name: d.type_name.clone(),
+                convar: d.population_convar.clone(),
+                count: p.distribution.count,
+                density: p.distribution.density,
+                target: p.target_count(size, &convars, players),
+                target_density: d.target_density,
+                spawn_rate: d.spawn_rate,
+                cluster_size_min: d.cluster_size_min,
+                cluster_size_max: d.cluster_size_max,
+                scale_with_large_maps: d.scale_with_large_maps,
+                scale_with_spawn_filter: d.scale_with_spawn_filter,
+                scale_with_server_population: d.scale_with_server_population,
+                enforce_population_limits: d.enforce_population_limits,
+                align_to_normal: d.align_to_normal,
+            }
         })
         .collect();
-    Value::Array(all).to_string()
+    rsf_plugins::spawns::populations_json(&all)
 }
 
 /// `set <index> <json>` (changed fields), `enforce <0|1>` (EnforceLimits(forceAll)), `fill`.

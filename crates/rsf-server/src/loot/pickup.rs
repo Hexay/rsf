@@ -174,6 +174,10 @@ fn world_item_pickup(world: &mut World, player: Entity, e: Entity) {
     let Some(WorldItem(item)) = world.get::<WorldItem>(e).cloned() else {
         return;
     };
+    let hooked = rsf_plugins::HookItem { item_id: item.itemid, amount: item.amount, skin: item.skin };
+    if crate::plugins::world_hooks::item_pickup(world, e, player, hooked) {
+        return;
+    }
     let sound = world.resource::<StringPool>().get("PickupSound");
     rpc_to_group(world, e, sound, Vec::new());
     kill::kill(world, e);

@@ -11,6 +11,7 @@ mod outbox;
 mod queries;
 mod reads;
 pub mod sites;
+pub mod spawns;
 mod world;
 
 use std::path::{Path, PathBuf};

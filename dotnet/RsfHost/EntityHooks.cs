@@ -20,7 +20,7 @@ static unsafe class EntityHooks
                 r = Interface.CallHook(target is BasePlayer ? "IOnBasePlayerHurt" : "IOnBaseCombatEntityHurt", target, info);
                 CopyDamage(info, a->Hit);
                 break;
-            case "OnEntityDeath" or "OnPlayerDeath":
+            case "OnEntityDeath" or "OnPlayerDeath" or "CanBeWounded" or "OnPlayerWound":
                 r = Interface.CallHook(hook, target, Hit(target, by, a->Hit));
                 break;
             // (player, info): the hit entity is `third`; damage in/out.
@@ -83,6 +83,9 @@ static unsafe class EntityHooks
                 break;
             case var _ when ItemHooks.Names.Contains(hook):
                 r = ItemHooks.Call(hook, target, by, a);
+                break;
+            case var _ when WorldHooks.Names.Contains(hook):
+                r = WorldHooks.Call(hook, target, by, a);
                 break;
             default:
                 r = Interface.CallHook(hook, target);

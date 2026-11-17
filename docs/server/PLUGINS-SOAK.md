@@ -14,8 +14,13 @@ reads come back empty. Output: `out/modscan/load.md` + `load.json`, status per p
   `out/modscan/src/oxide-top200`), then `task modscan:load PLUGINS=out/modscan/src/oxide-top200`.
 - `// Requires:` dependencies are copied in transitively (a leading BOM is skipped), from the
   plugin's directory, else from `RSF_PLUGIN_DEPS` (`:`-separated, e.g. `out/modscan/src/oxide-top500`).
-- Loading one plugin at a time fails plugins that depend on another (ImageLibrary, ZoneManager,
-  Clans); a first-run "configuration file is corrupt" notice counts as degraded.
+- `--one` also stages the plugin's own `[PluginReference]` partners from `RSF_PLUGIN_DEPS`, plus
+  their `// Requires:`, not partners' partners (`plugin-load/deps.rs`); the soak stages only
+  `// Requires:`. A staged partner's compile error counts against the partner (`rank.rs`).
+- The world serves `SpawnHandler.AllSpawnPopulations` from truth `spawns.json` in the server's
+  shape (`rsf_plugins::spawns`), counts 0 (no map; vanilla fills them before OnServerInitialized).
+- Loading one plugin at a time still fails plugins whose dependency is outside the corpus
+  (Economics); a first-run "configuration file is corrupt" notice counts as degraded.
 - Compile failures are members vanilla 26139947 lacks: the plugin targets another build (`SetFlag`
   on entities, `Pool.FreeList`, `NPCTalking.ConversationHost`, `ConsoleSystem.Arg.Args` as
   `string[]` (it is `StringView[]`), id structs as uint…). They are not stand-in gaps. Latest

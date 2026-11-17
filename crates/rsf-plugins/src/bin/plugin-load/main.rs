@@ -6,9 +6,12 @@
 //!   plugin-load --one <file.cs|-> --host <dir>   (child: prints one report line)
 //!   plugin-load soak --host <dir> --plugins <dir> --load <load.json> --out <dir>   (soak/mod.rs)
 
+mod deps;
 mod rank;
 mod soak;
 mod world;
+
+use deps::requires;
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -90,54 +93,25 @@ fn run_child(host: &Path, file: &str) -> Result<rank::Run, String> {
     rank::Run::parse(line)
 }
 
-/// Oxide's `// Requires: Name` dependencies, transitively, from the plugin's own directory, else
-/// from `RSF_PLUGIN_DEPS` (`:`-separated dirs, e.g. a wider corpus).
-fn requires(file: &Path) -> Vec<PathBuf> {
-    let mut dirs = vec![file.parent().unwrap_or(Path::new(".")).to_path_buf()];
-    dirs.extend(std::env::var_os("RSF_PLUGIN_DEPS").iter().flat_map(std::env::split_paths));
-    let mut found: Vec<PathBuf> = Vec::new();
-    let mut queue = vec![file.to_path_buf()];
-    while let Some(f) = queue.pop() {
-        for name in required_names(&f) {
-            let Some(p) = dirs.iter().map(|d| d.join(format!("{name}.cs"))).find(|p| p.is_file()) else { continue };
-            if p != file && !found.contains(&p) {
-                found.push(p.clone());
-                queue.push(p);
-            }
-        }
-    }
-    found
-}
-
-fn required_names(file: &Path) -> Vec<String> {
-    std::fs::read_to_string(file)
-        .unwrap_or_default()
-        .lines()
-        // Many plugins start with a UTF-8 BOM, which trim() keeps.
-        .filter_map(|l| l.trim_start_matches('\u{feff}').trim().strip_prefix("//")?.trim().strip_prefix("Requires:"))
-        .map(|n| n.trim().trim_end_matches(".cs").to_owned())
-        .filter(|n| !n.is_empty())
-        .collect()
-}
-
 /// One plugin (or none for `-`): boot, OnServerInitialized, a player joins and chats, a few
 /// seconds of frames, then the report.
 fn child(host: &Path, file: &str) -> Result<(), String> {
     let root = std::env::temp_dir().join(format!("rsf-plugin-load-{}", std::process::id()));
     std::fs::create_dir_all(root.join("plugins")).map_err(|e| e.to_string())?;
     if file != "-" {
-        for dep in std::iter::once(PathBuf::from(file)).chain(requires(Path::new(file))) {
+        for dep in std::iter::once(PathBuf::from(file)).chain(deps::with_refs(Path::new(file))) {
             let name = dep.file_name().ok_or("bad file")?;
             std::fs::copy(&dep, root.join("plugins").join(name)).map_err(|e| format!("{}: {e}", dep.display()))?;
         }
     }
     let truth = std::env::var_os("RSF_PLUGIN_TRUTH").map_or_else(|| PathBuf::from(TRUTH), PathBuf::from);
     let truth = std::path::absolute(truth).map_err(|e| e.to_string())?.to_string_lossy().into_owned();
+    let mut world = world::Fresh::new(Path::new(&truth));
     // No world: CUI goes through a detached CommunityEntity proxy.
-    let info = vec![("rsf.truth".to_owned(), truth), ("rsf.community".to_owned(), "1".to_owned())];
+    let info =vec![("rsf.truth".to_owned(), truth), ("rsf.community".to_owned(), "1".to_owned())];
     let s = Settings { root: root.clone(), host_dir: host.into(), server_name: "rsf plugin-load".into(), info };
     let (mut h, _) = PluginHost::start(&s)?;
-    let report = rsf_plugins::with_view(&mut world::Fresh, || run(&mut h))?;
+    let report = rsf_plugins::with_view(&mut world,|| run(&mut h))?;
     println!("{REPORT_PREFIX}{report}");
     // A plugin's Unload may block; the report is out, so do not let that cost the timeout.
     std::thread::spawn(|| {

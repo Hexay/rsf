@@ -98,7 +98,10 @@ pub fn die(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     if crate::plugins::route::should_drop_active_item(world, e).unwrap_or(true) {
         super::death::drop_active(world, e);
     }
-    if let Some(info) = info.filter(|i| eligible_for_wounding(world, e, i)) {
+    let eligible = |world: &mut World, i: &HitInfo| {
+        crate::plugins::world_hooks::can_be_wounded(world, e, i).unwrap_or_else(|| eligible_for_wounding(world, e, i))
+    };
+    if let Some(info) = info.filter(|i| eligible(world, i)) {
         become_wounded(world, e, Some(info));
         return;
     }
@@ -171,7 +174,7 @@ fn eligible_for_wounding(world: &World, e: Entity, info: &HitInfo) -> bool {
 /// else crawls; already crawling → incapacitated.
 #[crate::probe::hit]
 pub fn become_wounded(world: &mut World, e: Entity, info: Option<&HitInfo>) {
-    if has(world, e, WOUNDED) {
+    if has(world, e, WOUNDED) || crate::plugins::world_hooks::player_wound(world, e, info) {
         return;
     }
     let fall = info.is_some_and(|i| i.damage_types.majority() == damage::FALL);

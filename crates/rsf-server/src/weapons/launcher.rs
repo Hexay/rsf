@@ -105,9 +105,10 @@ pub fn sv_launch(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> R
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
         .and_then(|p| p.fields.weapon.launcher_speed_multiplier)
         .unwrap_or(1.0);
-    if launch(world, Some(player), &ammo.projectile_object, eye + dir * ahead, dir, mult).is_none() {
+    let Some(rocket) = launch(world, Some(player), &ammo.projectile_object, eye + dir * ahead, dir, mult) else {
         return Ok(());
-    }
+    };
+    crate::plugins::world_hooks::rocket_launched(world, player, rocket);
     let delay = weapon_fields(world, w).map_or(0.0, |f| f.repeat_delay);
     start_attack_cooldown(world, w, Some(player), delay);
     if !infinite {

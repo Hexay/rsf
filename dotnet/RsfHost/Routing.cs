@@ -9,7 +9,7 @@ namespace RsfHost;
 /// methods call Invoke, which calls the patched stand-in method; its stand-in body (Bridge.Original)
 /// hands the arguments back through Host.Original, which runs the port. Slots per site mirror
 /// crates/rsf-server/src/plugins/route.rs. Sites only plugins call (SetParent, Hurt, …) have no Invoke case.
-static unsafe class Routing
+static unsafe partial class Routing
 {
     static HashSet<string> reported = new();
     /// The `Ret` of the last Original in this Invoke: a void site's answer (a gate's 1 = body reached).
@@ -107,7 +107,8 @@ static unsafe class Routing
                 a->Ret = holder.ShouldDropActiveItem() ? 1 : 0;
                 return true;
             default:
-                return false;
+                if (!InvokeMore(a)) return false;
+                break;
         }
         a->Ret = reached;
         return true;
@@ -259,7 +260,8 @@ static unsafe class Routing
                 call.I[0] = (bool)args[1]! ? 1 : 0;
                 break;
             default:
-                return 0;
+                if (!OriginalMore(site, args, ref call, ref s0, ref s1)) return 0;
+                break;
         }
         // The prefixes' proxy writes reach the server before the body runs (rsf-server View::own_body).
         WriteBack.Flush();
