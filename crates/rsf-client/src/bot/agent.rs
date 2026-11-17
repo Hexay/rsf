@@ -117,7 +117,12 @@ impl Bot {
 
     /// Keeps ticking for `ms`; a kick drops the connection.
     pub async fn idle(&mut self, ms: u64) -> Result<()> {
-        let r = self.client()?.idle(Duration::from_millis(ms)).await;
+        self.hold_buttons(0, ms).await
+    }
+
+    /// Keeps ticking for `ms` with `buttons` held; a kick drops the connection.
+    pub async fn hold_buttons(&mut self, buttons: i32, ms: u64) -> Result<()> {
+        let r = self.client()?.hold_buttons(buttons, Duration::from_millis(ms)).await;
         self.on_result(r)
     }
 
