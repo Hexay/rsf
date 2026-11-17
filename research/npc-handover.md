@@ -679,6 +679,30 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `data/vector-probes/npc.toml` (SenseComponent/AttackTick state) to see the first-think inputs.
   `RSF_NPC_RANDLOG` now works for the crew check.
 
+## fix-npc29 done (not gated; ungated push at handover; origin/master 6867e14b merged)
+
+- New crew capture `out/vectors/crew29` (bradley-crew.txt + `data/vector-probes/npc.toml`,
+  det-invokes, det-rand). Candidate crew reference: `RSF_BRADLEY_CREW=out/vectors/crew29/server.log`.
+  Bradley crew vs crew29: 260/676 → 339/637 (first diff dump 25 → 44).
+- Ported: `NPCPlayer.EquipWeapon(skipDeployDelay)` → `AttackEntity.ResetAttackCooldown` (the
+  f227 burst); NPC FlameThrower (`weapons/flame_npc.rs`: ServerUse/StopFlameState 1.25 s,
+  ServerReload, ammo top-up; FlameTick 0.4 s first fireball, 0.25 s cadence, npcDamageScale, no
+  0x800, ignoreNPC fireballs, no condition loss); FlameTick/StopFlameState in LateUpdate's slot;
+  FireBall merge (`weapons/fireball_merge.rs`, canMerge from entities.json); fireballs'
+  ignoreNPC covers NPCPlayer/RidableHorse; `RustNavMeshAgent` starts at the prefab's
+  `_desiredSpeed` (Gen1 via npcs.json; rsf-ai's oracle `loco.rs` still 0, TODO).
+- Crew check pairs event NPCs with vanilla ids by prefab (`NpcPairs::from_invokes`, under
+  `/npcplayer/`): TriggerDown's curList slot and census jitter.
+- Open, first diff dump 44 (vanilla FireBall#1 at (9.00, 17.79, −117.76) ours lacks): fireball
+  physics. Ours' 1189 comes to rest (Think's `|Δpos/dt| < 0.05`, same as vanilla) at ours f353 =
+  det 351 and merges 1190/1191; vanilla's 4865 rests two thinks later (det 383, out at 415).
+  Next: the flamethrower fireball's rigidbody settle vs vanilla (vehicles/physics line?). Also scientist 3689 poses drift
+  from det 272 (0.9 cm → 11 cm; scratchpad pose.py compares TickMovement poses vs "npc tick").
+- rsf-npc vectors on crew29 (`RSF_NPC_VECTORS=…/crew29/vec`): 2583 pass, 4 fail — AttackTick /
+  TriggerDown write flamethrower `ammo` (149), not modelled in rsf-npc.
+- Vanilla bug kept: FireBall merge's `fireBall.Invoke(Extinguish, 1f)` binds the merging one's
+  own Extinguish (fireball_merge.rs header).
+
 ## fix-npc21 (as given)
 
 1. Run the world check (`RSF_WORLD_TRUTH` until aac90803 is on master); read `door writes` and the
@@ -748,6 +772,7 @@ takes a second path. The rebuilt truth extractor (defaultDesign) goes out with t
 - `AIBrainSenses.GetNearest`: `num` never updated → last live entity in range, not nearest.
 - `AIInformationZone.GetBestMovePointNear(returnRandom)`: index over the 2048-slot buffer.
 - `NPCDoorTriggerBox.OnTriggerEnter`: `layer & 17` (a value, not a mask bit).
+- `FireBall.UpdateIsStationary`: merge extinguishes the merging fireball, not the merged ones.
 
 ## Next, in order
 

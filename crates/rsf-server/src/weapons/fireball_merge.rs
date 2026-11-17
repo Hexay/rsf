@@ -21,6 +21,7 @@ pub(super) fn realtime(world: &World) -> f32 {
 }
 
 /// port: FireBall.MaxLifeTime
+#[crate::probe::hit]
 fn max_life_time(f: &FireBall) -> f32 {
     f.fields.life_time.1 * 2.5
 }
