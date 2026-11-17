@@ -160,6 +160,13 @@ swinging trees, oil rig and harbor parts).
   the solids); `ColliderRef::Trigger`. Queries see them only with `QueryFilter::with_triggers()`,
   set per call site where vanilla's would hit them; today `SpawnDistribution.Sample` only (the
   site audit: research/npc-handover.md § fix-npc27).
+- **Prefab root scale.** A part's chain starts below the root (a placement's TRS is the root's),
+  but `Instantiate` keeps the prefab root's `localScale`, so a spawned or restored entity's
+  `lossyScale` starts there (cacti: 1.495), and `ResourceEntity/BushEntity.InitShared` multiplies
+  the decor scale into it. The bake writes non-unit root scales to the `.root` sidecar
+  (`library/roots.rs`, magic `RSFRSC01`; 26139947: 87 prefabs); rsf-server `bounds::scale_of`
+  falls back to it, `populate::decor_scale` starts from it. `SpawnHandler.Validate` still checks
+  with scale one.
 - **`TerrainMargin` planes.** `PhysicsWorld::from_map` appends the 8 terrain-sized planes ringing
   the map (layer 16, y = heightmap texel (0,0)) after the library statics (`world/margin.rs`);
   the built-in Plane mesh isn't in the bundles, so it is a table read from the install's

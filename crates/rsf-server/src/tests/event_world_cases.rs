@@ -113,6 +113,7 @@ fn bradley_crew_matches_vanilla() {
         c.ai.rustnative = Some(format!("{install}/RustDedicated_Data/Plugins/libRustNative.so").into());
         c.ai.navmesh = Some(format!("{OUT}/nav/proceduralmap.1000.12345.289.navmesh").into());
         c.ai.npc_designs = Some(format!("{install}/cfg/ai").into());
+        c.determ.randlog = std::env::var("RSF_NPC_RANDLOG").ok().map(Into::into);
     };
     let data = crate::events::bradley::data::BradleyData::from_json(&std::fs::read_to_string(json).expect("bradley.json")).unwrap();
     world_check_cfg(&log, cfg, |w| w.insert_resource(data));

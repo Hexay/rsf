@@ -114,6 +114,15 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
                 let powered = world.resource::<IoState>().io.n(id).has(rsf_io::graph::RESERVED8);
                 crate::deployable::electric::update_rc_access(world, e, powered);
             }
+            rsf_io::spooky::SEND_PLAY_SOUND => {
+                let name = world.resource::<crate::truth::StringPool>().get("PlaySpookySound");
+                crate::entity::rpc::rpc_to_group(world, e, name, Vec::new());
+            }
+            rsf_io::strobe::SELF_DAMAGE => {
+                let f = rsf_io::strobe::self_damage(&mut world.resource_mut::<IoState>().io, id);
+                let amount = f * crate::privilege::decay::max_health(world, e);
+                crate::combat::hurt_call::hurt_amount(world, e, amount, crate::combat::damage::DECAY, Some(e), false);
+            }
             rsf_io::elevator::CALL_ELEVATOR => crate::deployable::elevator::call_elevator(world, e),
             rsf_io::elevator::REFRESH_POWER_STATUS => crate::deployable::elevator::refresh_power_status(world, e),
             rsf_io::kinetic::ROTATE_CHECK => crate::deployable::electric::kinetic::rotate_progress(world, e, id),

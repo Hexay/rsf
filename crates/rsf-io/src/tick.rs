@@ -77,6 +77,8 @@ pub fn method(name: &str) -> &'static str {
         sprinkler::DO_SPLASH => DO_SPLASH,
         liquid::PUSH_LIQUID => "LiquidContainer.PushLiquidThroughOutputs",
         biofuel::PROCESS_FOOD => "BiofuelGenerator.ProcessFood",
+        crate::spooky::SEND_PLAY_SOUND => crate::spooky::SEND_PLAY_SOUND,
+        crate::strobe::SELF_DAMAGE => crate::strobe::SELF_DAMAGE,
         _ => "",
     }
 }
@@ -123,6 +125,10 @@ pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
         biofuel::PROCESS_FOOD => crate::biofuel_process::process_food_invoke(io, id),
         biofuel::UPDATE_STIR_CHARGE => crate::biofuel_process::update_stir_charge(io, id),
         crate::igniter::IGNITE_IN_RANGE => io.host_invokes.push((id, crate::igniter::IGNITE_IN_RANGE)),
+        crate::spooky::SEND_PLAY_SOUND => io.host_invokes.push((id, crate::spooky::SEND_PLAY_SOUND)),
+        crate::spooky::DELAYED_OFF => crate::spooky::delayed_off(io, id),
+        crate::pad::UNPOWER_TIME => crate::pad::unpower_time(io, id),
+        crate::strobe::SELF_DAMAGE => io.host_invokes.push((id, crate::strobe::SELF_DAMAGE)),
         DECAY | windmill::WIND_UPDATE | detector::UPDATE_PASSTHROUGH | pump::CREATE_WATER | sprinkler::DO_SPLASH => io.host_invokes.push((id, method(name))),
         _ => debug_assert!(false, "unknown IO invoke {name}"),
     }

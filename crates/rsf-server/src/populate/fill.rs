@@ -96,7 +96,7 @@ fn with_ctx(world: &RefCell<&mut World>, s: &mut Spawner, rng: &mut dyn SpawnRng
 pub(super) fn place(world: &mut World, id: Option<NetId>, prefab: u32, tf: Transform, population: u32, w: &Env, children: bool) -> Option<Entity> {
     let seed = world.resource::<WorldInfo>().seed;
     let scale = decor_scale(world, prefab, tf.position, tf.rotation, seed, w)
-        .unwrap_or(Vec3::new(1.0, 1.0, 1.0));
+        .unwrap_or_else(|| crate::entity::bounds::prefab_scale(world, prefab).into());
     let e = spawn_prefab_as(world, id, prefab, tf.position, tf.rotation, scale)?;
     if scale != Vec3::new(1.0, 1.0, 1.0) {
         world.entity_mut(e).insert(EntityScale(scale.into()));

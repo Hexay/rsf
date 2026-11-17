@@ -2,6 +2,7 @@
 //! aims at) and `DoPlacement` (the pose it puts the construction in), per `Socket_Base` subclass.
 //! Compatibility of two sockets is W3's `stability::socket::is_compatible`.
 
+use bevy_ecs::entity::Entity;
 use rsf_physics::{Quat, Vec3, v3};
 
 use super::Cx;
@@ -141,6 +142,17 @@ fn restricted_angles_ok(d: &ConstructionSocketDef, suggested: Quat, target: &Tar
     a <= d.angle_allowed * 0.5 && a >= d.angle_allowed * -0.5
 }
 
+/// port: ConstructionSocket_Elevator.CanConnectToEntity — not onto a floor at `MaxFloor`, nor
+/// where a 2 × 0.5 × 2 box at the female socket hits Construction.
+#[crate::probe::hit]
+fn elevator_can_connect_to_entity(cx: &Cx, d: &ConstructionSocketDef, te: Entity, at: Vec3, rot: Quat) -> bool {
+    if crate::deployable::ctx::is(cx.world, te, "Elevator") && crate::deployable::elevator::floor(cx.world, te) >= d.max_floor {
+        return false;
+    }
+    let filter = rsf_physics::QueryFilter::mask(rsf_physics::layers::mask::CONSTRUCTION);
+    !cx.phys.world.check_box(at, v3(1.0, 0.25, 1.0), rot, &filter)
+}
+
 /// port: ConstructionSocket.DoPlacement
 #[crate::probe::hit]
 fn construction_placement(
@@ -158,6 +170,9 @@ fn construction_placement(
     ) else {
         return Placement::none();
     };
+    if matches!(s.kind, SocketKind::Elevator(_)) && !elevator_can_connect_to_entity(cx, d, te.entity, at, female_rot) {
+        return Placement::none();
+    }
     let target_def = target
         .socket
         .as_ref()

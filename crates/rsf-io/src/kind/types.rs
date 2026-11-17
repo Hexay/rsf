@@ -1,0 +1,88 @@
+//! Which `Kind` a vanilla type name is.
+
+use super::*;
+
+/// The default `Kind` of a vanilla type, `None` when its logic isn't ported.
+pub fn of_type(ty: &str) -> Option<Kind> {
+    Some(match ty {
+        // FlasherLight / AudioAlarm override nothing server-side
+        "IOEntity" | "SirenLight" | "FlasherLight" | "AudioAlarm" => Kind::Plain { consumption: 1 },
+        "ElectricalHeater" => Kind::Plain { consumption: 3 },
+        // ConsumptionAmount overrides only (the lights' power logic is IOEntity's); the
+        // AudioVisualisationEntity family's OnFlagsChanged speaker link is client-facing
+        "Chandelier" => Kind::Plain { consumption: 4 },
+        // `PowerConsumption` (classes.rs); its IFoodSpoilModifier is the spoil clock's
+        "Fridge" => Kind::Plain { consumption: 5 },
+        "StringLights" | "ChristmasLights" => Kind::Plain { consumption: 5 },
+        "AudioVisualisationEntityLight" | "DiscoFloor" | "LaserLight" => Kind::Plain { consumption: 1 },
+        // On follows power as a SimpleLight's; ShouldDrainBattery: battery.rs `should_drain`
+        "ComputerStationIO" => Kind::Light { consumption: 1 },
+        "ElectricGenerator" => Kind::Generator(Generator { electric_amount: 8.0, required_powergrid_stage: 0, if_powergrid_disabled: 0, current_powergrid_stage: 0 }),
+        "ElectricBattery" => Kind::Battery(Battery {
+            max_output: 0,
+            max_capactiy_seconds: 0.0,
+            rust_watt_seconds: 0.0,
+            maximum_inbound_energy_ratio: 4.0,
+            rechargable: false,
+            charge_ratio: 0.25,
+            active_drain: 0,
+            last_charge_in: 0.0,
+            was_loaded: false,
+            last_discharge_check: 0.0,
+            input_history: Vec::new(),
+        }),
+        // SmartSwitch's power overrides are ElectricSwitch's (BroadcastValueChange: the app's)
+        "ElectricSwitch" | "SmartSwitch" => Kind::Switch,
+        "ElectricalBranch" => Kind::Branch { branch_amount: 2 },
+        "Splitter" => Kind::Splitter,
+        "ANDSwitch" => Kind::And(Pair::default()),
+        "ORSwitch" => Kind::Or(Pair::default()),
+        "XORSwitch" => Kind::Xor(Xor { input1_amount: 0, input2_amount: 0, input1_set: false, input2_set: false, first_run: true }),
+        "ElectricalCombiner" => Kind::Combiner([0; 3]),
+        "ElectricalBlocker" => Kind::Blocker(Pair::default()),
+        // CustomTimerSwitch only adds the SERVER_SetTime RPC
+        "TimerSwitch" | "CustomTimerSwitch" => Kind::Timer(Timer { timer_length: 10.0, time_passed: 0.0, input1_amount: 0.0, server_start_time: -1.0 }),
+        "DoorManipulator" => Kind::DoorManipulator(DoorManipulator { target_door: None, entity_ref: 0, power_action: 0, toggle: true }),
+        "CustomDoorManipulator" => Kind::CustomDoor(CustomDoor::default()),
+        "SimpleLight" | "PanelLight" => Kind::Light { consumption: 1 },
+        // IOEntity's power logic; OnFlagsChanged: lights.rs
+        "SearchLight" => Kind::Plain { consumption: 10 },
+        "OrientableLight" => Kind::Light { consumption: 5 },
+        // OnFlagsChanged's audio-source link is the host's
+        "ConnectedSpeaker" => Kind::Plain { consumption: 1 },
+        "CardReader" => Kind::CardReader,
+        "PressButton" => Kind::PressButton(PressButton { press_duration: 5.0, press_power_time: 0.5, press_power_amount: 2, small_burst: false }),
+        "DummySwitch" => Kind::DummySwitch { duration: -1.0 },
+        "ItemBasedFlowRestrictor" => Kind::FlowRestrictor { has_item: false, gear: None },
+        "ItemRestrictedWheelSwitch" => Kind::FlowRestrictor { has_item: false, gear: Some(Default::default()) },
+        "PowergridIOAccessPoint" => Kind::PowergridAccess { current_powergrid_stage: 0 },
+        "RFBroadcaster" => Kind::RfBroadcaster { frequency: 0 },
+        "RFReceiver" => Kind::RfReceiver { frequency: 0 },
+        "OilSwitchBroadcast" => Kind::OilSwitch,
+        "MicrophoneStandIOEntity" => Kind::Microphone { power_cost: 5, is_static: false },
+        "AutoTurret" => Kind::AutoTurret(Turret::default()),
+        "SolarPanel" => Kind::Solar(Default::default()),
+        "ElectricWaterWheel" => Kind::Wheel(Default::default()),
+        "ElectricalDFlipFlop" => Kind::FlipFlop(Default::default()),
+        "PowerCounter" => Kind::Counter(Default::default()),
+        "RANDSwitch" => Kind::Rand(Default::default()),
+        "ElectricWindmill" => Kind::Windmill(Default::default()),
+        "HBHFSensor" => Kind::Hbhf(Default::default()),
+        "CeilingLight" => Kind::CeilingLight { consumption: 2, affects_growables: true },
+        "ProgressDoor" => Kind::ProgressDoor(Default::default()),
+        "SlidingProgressDoor" => Kind::ProgressDoor(crate::kinetic::ProgressDoor { sliding: Some(Default::default()), ..Default::default() }),
+        "WheelSwitch" => Kind::WheelSwitch(Default::default()),
+        "LiquidContainer" => Kind::Liquid(Default::default()),
+        "WaterCatcher" => Kind::Liquid(Box::new(crate::liquid::Liquid { catcher: Some(Default::default()), ..Default::default() })),
+        "WaterPump" => Kind::Liquid(Box::new(crate::liquid::Liquid { pump: Some(Default::default()), ..Default::default() })),
+        "Sprinkler" => Kind::Sprinkler(Default::default()),
+        "CCTV_RC" => Kind::Cctv,
+        "BiofuelGenerator" => Kind::Biofuel(Default::default()),
+        "Igniter" => Kind::Igniter(Default::default()),
+        "Elevator" => Kind::Elevator(Default::default()),
+        "SpookySpeaker" => Kind::Spooky(Default::default()),
+        "PressurePad" => Kind::PressurePad(Default::default()),
+        "StrobeLight" => Kind::Strobe(Default::default()),
+        _ => return None,
+    })
+}
