@@ -105,7 +105,7 @@ fn f15_matches_vanilla() {
 #[test]
 #[ignore = "needs out/truth/26139947 (+ npcs.json), staged bradley.json (RSF_BRADLEY_JSON), the navmesh, the install and a vanilla bradley-crew run"]
 fn bradley_crew_matches_vanilla() {
-    let log = std::env::var("RSF_BRADLEY_CREW").unwrap_or_else(|_| format!("{OUT}/vectors/crew29/server.log"));
+    let log = std::env::var("RSF_BRADLEY_CREW").unwrap_or_else(|_| format!("{OUT}/events12/crew1/server.log"));
     let json = std::env::var("RSF_BRADLEY_JSON").unwrap_or_else(|_| format!("{OUT}/truth-stage/events12/bradley.json"));
     let install = std::env::var("RSF_INSTALL").unwrap_or_else(|_| "/srv/agents/work/rust-builds/26139947".into());
     let cfg = |c: &mut crate::config::ServerConfig| {
@@ -114,10 +114,10 @@ fn bradley_crew_matches_vanilla() {
         c.ai.navmesh = Some(format!("{OUT}/nav/proceduralmap.1000.12345.289.navmesh").into());
         c.ai.npc_designs = Some(format!("{install}/cfg/ai").into());
         c.determ.randlog = std::env::var("RSF_NPC_RANDLOG").ok().map(Into::into);
-        // with the physx feature the flamethrower's fireballs are PhysX bodies (patrolheli's setup)
+        // with the physx feature the flamethrower's fireballs are PhysX bodies
         if cfg!(feature = "physx") {
             c.physx = true;
-            c.colliders = Some(format!("{OUT}/../{}", crate::config::DEFAULT_COLLIDERS).into());
+            c.map = format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map").into();
         }
     };
     let data = crate::events::bradley::data::BradleyData::from_json(&std::fs::read_to_string(json).expect("bradley.json")).unwrap();
