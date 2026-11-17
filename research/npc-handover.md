@@ -323,6 +323,19 @@ npcw1 base (fix-npc15): 344/344/227/383/377; tiles 25 equal / 19 differ / 25 our
 - Door gates not ported: needs extractor data per door (navGateIsGate, moving colliders, aperture,
   leaf rest slabs: `Door.InitializeNavGate` measures animated leaves at runtime).
 
+## fix-npc17 (next, from 2211e3c7)
+
+1. s2 stop (c253): ours' trace shows the body still at (-47.5086, 39.4043, -43.1352) through f255,
+   then the f256 path starts from the agent's `next` (-47.6049, 39.4768, -43.0800) and the body
+   snaps there. Vanilla's body leaves from its body pose. s2's tile (≈42,42) is never rebuilt, so
+   it's the agent: ours' agent walked on after vanilla's stop (§ fix-npc14, remaining 0.325 >
+   stopping 0.25), or `plan_from(self.next)` (`rsf-ai/src/agent/tick.rs`) should start at the body.
+2. RustNavDoorGates + collect door rules (`BackgroundTileBuilder.DoInitialWorkOnMainThread`: a nav
+   gate's moving colliders and NPC-openable non-gate doors are not sources; gate doors add
+   `GetBakeVolumes` (leaf slabs area 6, doorway area 3) to the build; `SetDoorPolyFlags` after
+   builds). Extractor: per live door, `navGateIsGate`, moving colliders, `navGateApertureLocal`,
+   leaf rest slabs, the bake volumes (lo/hi res); stage under out/truth-stage/npc17.
+
 ## Install at merge
 
 - `out/truth-stage/npc14/small/npcs.json` (npcs.json + `agentSettings`; NpcDump.cs +
