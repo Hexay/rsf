@@ -20,8 +20,8 @@ static prefab colliders in a BVH, dynamic entity colliders in a hash grid, Unity
 
 `PhysicsWorld` is `Send + Sync`: queries take `&self`; dynamic edits take a short `RwLock` write.
 `QueryFilter { mask, ignore_owner }` — `ignore_owner` is `GamePhysics.Verify`'s `ignoreEntity`.
-Triggers are never in the world (every vanilla gameplay query passes `QueryTriggerInteraction.Ignore`),
-except two side lists: terrain-ignore volumes and Prevent_Building colliders (§ Semantics).
+Trigger colliders sit in their own set, seen only by a filter with `hit_triggers` (§ Semantics,
+Triggers); terrain-ignore volumes and Prevent_Building colliders also keep their side lists.
 
 ## Pipeline
 
@@ -41,7 +41,8 @@ r 0.05 level); `sample --capsules` sweeps aimed at static capsules (§ Sphere sw
 
 `bake` reads `Bundles/shared/*.bundle` (not preloads) and `Bundles/maps/maps.bundle` in place
 through rsf-assets' mmap reader (every block is stored; no unpack cache). It walks each
-placed prefab's hierarchy for enabled, non-trigger Box/Sphere/Capsule/MeshColliders and their
+placed prefab's hierarchy for enabled Box/Sphere/Capsule/MeshColliders (triggers to the `.trig`
+sidecar, § Semantics) and their
 GameObject layer, storing each collider's local TRS chain. Ids → paths come from the truth dump's
 `stringpool.json`. Bake is build-pinned like the proto codecs: re-bake per game build (and map:
 26139947's 1000/12345 world differs from 25675327's; 26139947 bake: 1929 prefab ids, 1435 with
@@ -144,6 +145,21 @@ swinging trees, oil rig and harbor parts).
   `autoFindMonument` not resolved — oil rigs, underwater labs). `PhysicsWorld::prevent_building
   (&Volume)` lists the ones a volume overlaps; `DeployVolume.Check` (Collide) reads it. 26139947
   map: harbor_2, lighthouse, substation, fishing village and oil rig volumes.
+- **Triggers.** The install's `globalgamemanagers` PhysicsManager has `m_QueriesHitTriggers` = 1
+  (byte after `m_QueriesHitBackfaces`; nothing in the decompile sets `Physics.queriesHitTriggers`),
+  so a vanilla query with `QueryTriggerInteraction.UseGlobal` (the default of bare `Physics.*`, of
+  `QueryParameters`, and of `GamePhysics.Trace*/CheckSphere/CheckCapsule/CheckOBB`) or `Collide`
+  hits triggers; `GamePhysics.LineOfSight*`, `OverlapSphere` and the generic `Check*<T>` pass
+  `Ignore`. The bake keeps every enabled trigger collider (terrain-ignore and Prevent_Building
+  ones too) with its own meshes and destroyers in the `.trig` sidecar beside `colliders5.bin`
+  (`library/triggers.rs`, `codec_triggers.rs`, magic `RSFTRG01`): the main file stays byte-identical,
+  so older readers never see them, and a library without the sidecar has none. 26139947: 7960
+  triggers, 6392 on layer 18, 1445 on 29, 58 on 26 (bushes), the rest ≤ 26 per layer.
+  `PhysicsWorld` holds the map's in a BVH (`set_static_triggers`, destroyers applied) and entity
+  ones in their own dynamic set (`add_trigger`; rsf-server `EntityTriggers`, placed and moved with
+  the solids); `ColliderRef::Trigger`. Queries see them only with `QueryFilter::with_triggers()`,
+  set per call site where vanilla's would hit them; today `SpawnDistribution.Sample` only (the
+  site audit: research/npc-handover.md § fix-npc27).
 - **`TerrainMargin` planes.** `PhysicsWorld::from_map` appends the 8 terrain-sized planes ringing
   the map (layer 16, y = heightmap texel (0,0)) after the library statics (`world/margin.rs`);
   the built-in Plane mesh isn't in the bundles, so it is a table read from the install's

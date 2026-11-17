@@ -73,6 +73,7 @@ impl DoorGates {
         // `transform.right` / `lossyScale` read the Transform's stored (store-normalised) rotation
         let stored = crate::math::unity::transform::store(root.rotation);
         let r = stored.rotate(rsf_physics::v3(1.0, 0.0, 0.0));
+        tracing::trace!(target: "rsf_server::navbuild", "door right {pos:?} q {:?} stored {:?} right {:?}", [root.rotation.x, root.rotation.y, root.rotation.z, root.rotation.w].map(f32::to_bits), [stored.x, stored.y, stored.z, stored.w].map(f32::to_bits), [r.x, r.y, r.z].map(f32::to_bits));
         let open = flags::has(world, e, OPEN);
         let state = if open { OPEN_STATE } else if super::collect::npc_openable(world, e).unwrap_or(false) { 1 } else { BLOCKED };
         let s = rsf_physics::math::lossy::lossy_scale([(stored, root.scale)], stored);

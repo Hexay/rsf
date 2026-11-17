@@ -58,6 +58,8 @@ pub(super) enum RawKind {
     /// A Prevent_Building collider (a trigger, or a copy of a solid); its `PreventBuildingMonumentTag`'s monument display name
     /// ("" without a tag or an attached monument).
     PreventBuilding(String),
+    /// An enabled trigger collider (the `TRIG` sidecar, `library::triggers`).
+    Trigger,
 }
 
 #[derive(Default, Debug, Clone, Copy)]

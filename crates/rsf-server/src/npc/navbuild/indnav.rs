@@ -86,6 +86,44 @@ pub fn find_index(meshes: &[IndMesh], p: [f32; 3]) -> Option<usize> {
     meshes.iter().position(|m| m.nav.is_some() && m.bounds.contains(p))
 }
 
+/// The navmeshes an agent can bind, borrowed for a brain tick: the default and each independent
+/// one (`bounds`, its mesh, `IsBuilt`).
+pub struct Navs<'a> {
+    pub default: Option<&'a NavMesh>,
+    ind: Vec<(&'a Bounds, Option<&'a NavMesh>, bool)>,
+}
+
+impl<'a> Navs<'a> {
+    pub fn new(default: &'a mut Option<Excl<NavMesh>>, ind: &'a mut [IndMesh]) -> Self {
+        let ind = ind
+            .iter_mut()
+            .map(|m| {
+                let built = m.is_built();
+                (&m.bounds, m.nav.as_mut().map(|n| &*n.get_mut()), built)
+            })
+            .collect();
+        Navs { default: default.as_mut().map(|n| &*n.get_mut()), ind }
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.BindNavmeshAt
+    /// The independent navmesh holding `p` (`FindNavmeshAtPosition`) when built
+    /// (`HasValidIndependantNavmesh`), else the default (ours is always built).
+    #[crate::probe::hit]
+    pub fn bind_at(&self, p: [f32; 3]) -> Option<usize> {
+        let at = self.ind.iter().position(|(b, nav, _)| nav.is_some() && b.contains(p));
+        tracing::debug!(target: "rsf_server::npc", "npc bind {p:?}: independent {at:?} built {:?}", at.map(|i| self.ind[i].2));
+        at.filter(|&i| self.ind[i].2)
+    }
+
+    /// The bound navmesh: independent `bound`, else the default.
+    pub fn mesh(&self, bound: Option<usize>) -> Option<&'a NavMesh> {
+        match bound {
+            Some(i) => self.ind.get(i)?.1,
+            None => self.default,
+        }
+    }
+}
+
 impl IndNavs {
     /// port: Rust.Ai.Gen2.Nav.IndependantNavmesh.Rebuild
     /// Every navmesh's tiles, row by row (`RustNavmesh`'s constructor enqueue). Its

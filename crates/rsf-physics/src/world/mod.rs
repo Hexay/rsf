@@ -3,15 +3,18 @@
 
 mod build;
 mod dynamic;
+mod filter;
 mod ignores;
 mod margin;
 mod overlap;
 mod prevent;
 mod pruner;
 mod query;
+mod triggers;
 
 pub use build::{MapBuild, MapPlacement, map_placements};
 pub use dynamic::DynamicHandle;
+pub use filter::QueryFilter;
 pub use pruner::{StaticTree, TreeStats};
 pub use query::Visit;
 
@@ -32,6 +35,15 @@ pub enum ColliderRef {
     Dynamic(DynamicHandle),
     /// `WaterSystem.Trace`'s hit: no collider (`water::Ocean`).
     Water,
+    /// A trigger collider (`QueryFilter::hit_triggers`).
+    Trigger(TriggerRef),
+}
+
+/// A trigger collider: a map placement's, or an entity's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum TriggerRef {
+    Static(u32),
+    Dynamic(DynamicHandle),
 }
 
 /// `RaycastHit` as the server reads it.
@@ -45,44 +57,6 @@ pub struct Hit {
     pub owner: Owner,
     /// `RaycastHit.triangleIndex` for mesh colliders and the terrain.
     pub triangle: Option<u32>,
-}
-
-/// Which colliders a query sees: a Unity layer mask, and optionally one owner to skip
-/// (`GamePhysics.Verify`'s `ignoreEntity`). Triggers are never part of the world.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct QueryFilter {
-    pub mask: i32,
-    pub ignore_owner: Option<Owner>,
-}
-
-impl QueryFilter {
-    pub const fn mask(mask: i32) -> QueryFilter {
-        QueryFilter {
-            mask,
-            ignore_owner: None,
-        }
-    }
-
-    pub const fn ignoring(self, owner: Owner) -> QueryFilter {
-        QueryFilter {
-            ignore_owner: Some(owner),
-            ..self
-        }
-    }
-
-    fn accepts(&self, layer: Layer, owner: Owner) -> bool {
-        layers::in_mask(self.mask, layer) && !(owner != 0 && self.ignore_owner == Some(owner))
-    }
-
-    fn sees_terrain(&self) -> bool {
-        layers::in_mask(self.mask, layers::layer::TERRAIN)
-    }
-}
-
-impl Default for QueryFilter {
-    fn default() -> Self {
-        QueryFilter::mask(layers::DEFAULT_RAYCAST)
-    }
 }
 
 pub struct PhysicsWorld {
@@ -99,6 +73,7 @@ pub struct PhysicsWorld {
     static_excludes: std::collections::HashMap<u32, i32>,
     ignores: ignores::TerrainIgnores,
     prevent: prevent::PreventVolumes,
+    triggers: triggers::Triggers,
     dynamic: RwLock<DynamicSet>,
     ocean: Option<crate::water::Ocean>,
     queries: std::sync::atomic::AtomicU64,
@@ -127,6 +102,7 @@ impl PhysicsWorld {
             static_excludes: Default::default(),
             ignores: ignores::TerrainIgnores::new(Vec::new()),
             prevent: Default::default(),
+            triggers: Default::default(),
             dynamic: RwLock::default(),
             ocean: None,
             queries: Default::default(),
@@ -211,6 +187,7 @@ impl PhysicsWorld {
             ColliderRef::Static(i) => self.statics.get(i as usize).map(|c| (c.layer, c.owner)),
             ColliderRef::Dynamic(h) => self.read_dynamic().get(h).map(|c| (c.layer, c.owner)),
             ColliderRef::Water => Some((layers::layer::WATER, 0)),
+            ColliderRef::Trigger(t) => self.trigger(t).map(|c| (c.layer, c.owner)),
         }
     }
 
