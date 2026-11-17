@@ -4,9 +4,12 @@
 
 use rsf_ai::agent::tick::Frame;
 use rsf_ai::math::{V3, add, distance};
+use rsf_nav::NavMesh;
 use rsf_npc::navigator::{AgentHost, NavType};
 
 use super::Live;
+use crate::animal::brain::Excl;
+use crate::npc::navbuild::indnav::{IndMesh, find_index};
 use crate::entity::bounds::StoredRotation;
 use crate::entity::groups::switch_group;
 use crate::entity::network::{send_network_group_change, send_network_update_position};
@@ -21,6 +24,24 @@ pub(super) fn set_server_rotation(world: &mut bevy_ecs::world::World, e: bevy_ec
         t.rotation = s.euler;
     }
     world.entity_mut(e).insert(s);
+}
+
+/// port: Rust.Ai.Gen2.RustNavMeshAgent.BindNavmeshAt
+/// The independent navmesh holding `p` when built (`HasValidIndependantNavmesh`), else the
+/// default (ours is always built). TODO: rebinds at `OnEnable`/anchor loss stay on the bound mesh.
+#[crate::probe::hit]
+pub(super) fn bind_at(ind: &[IndMesh], p: V3) -> Option<usize> {
+    let at = find_index(ind, p);
+    tracing::debug!(target: "rsf_server::npc", "npc bind {p:?}: independent {at:?} built {:?}", at.map(|i| ind[i].is_built()));
+    at.filter(|&i| ind[i].is_built())
+}
+
+/// The bound navmesh: independent `bound`, else the default.
+pub(super) fn mesh<'a>(nav: &'a mut Option<Excl<NavMesh>>, ind: &'a mut [IndMesh], bound: Option<usize>) -> Option<&'a mut NavMesh> {
+    match bound {
+        Some(i) => ind.get_mut(i)?.nav.as_mut().map(Excl::get_mut),
+        None => nav.as_mut().map(Excl::get_mut),
+    }
 }
 
 /// port: BaseNavigator.Init

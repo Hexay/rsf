@@ -17,7 +17,7 @@ struct Pending {
     e: Entity,
     /// `PhysicsWorld::query_count` at its move, shifted past the excluded queries.
     seen: u64,
-    /// Spawned in the current frame (only those skip the Update-phase window).
+    /// Moved by an invoke in the current frame (only those skip the Update-phase window).
     this_frame: bool,
 }
 
@@ -31,11 +31,12 @@ fn count(world: &World) -> u64 {
     world.resource::<Physics>().world.query_count()
 }
 
-/// `e` was moved off the origin it was created at; no sync has run since.
-pub fn moved_from_origin(world: &mut World, e: Entity) {
+/// `e` was moved off the origin it was created at; no sync has run since. `in_invoke`: by an
+/// invoke (LateUpdate), not an RPC (Update: the paused window's queries come after it).
+pub fn moved_from_origin(world: &mut World, e: Entity, in_invoke: bool) {
     let seen = count(world);
     tracing::debug!("pose_sync: {e:?} moved at {}", world.resource::<SimTime>().seconds());
-    world.get_resource_or_init::<PendingSync>().bodies.push(Pending { e, seen, this_frame: true });
+    world.get_resource_or_init::<PendingSync>().bodies.push(Pending { e, seen, this_frame: in_invoke });
 }
 
 /// After ours runs the invokes that move such bodies: the systems up to [`resume`] are Update-phase
@@ -65,7 +66,7 @@ pub fn frame_start(world: &mut World) {
         return;
     }
     let now = count(world);
-    let steps = world.get_resource_or_init::<PhysicsClock>().0 + FIXED_DT <= world.resource::<SimTime>().seconds();
+    let steps = world.get_resource_or_init::<PhysicsClock>().0 + FIXED_DT <= crate::determinism::start::time(world);
     bodies.retain(|b| now == b.seen && world.get_entity(b.e).is_ok());
     if steps {
         for b in bodies.drain(..) {

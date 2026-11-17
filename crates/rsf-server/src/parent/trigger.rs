@@ -151,7 +151,7 @@ fn overlaps(world: &World, hosts: &[(u64, Entity)]) -> Vec<(Entity, Entity, usiz
                 continue;
             }
             let mut refs = Vec::new();
-            phys.world.overlap(&Volume::Box(obb(world, host, t, 0.0)), &QueryFilter::mask(SERVER_PLAYERS), &mut refs);
+            phys.world.trigger_overlap(&Volume::Box(obb(world, host, t, 0.0)), &QueryFilter::mask(SERVER_PLAYERS), &mut refs);
             for owner in refs.into_iter().filter_map(|r| phys.world.describe(r).map(|(_, o)| o)) {
                 if let Some(&p) = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(owner)) {
                     out.push((p, host, i));

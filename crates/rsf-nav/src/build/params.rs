@@ -69,6 +69,12 @@ impl Bounds {
         (0..3).all(|i| a0[i] <= b1[i] && a1[i] >= b0[i])
     }
 
+    /// Unity's `Bounds.Contains` (inclusive).
+    pub fn contains(&self, p: [f32; 3]) -> bool {
+        let (lo, hi) = (self.min(), self.max());
+        (0..3).all(|i| lo[i] <= p[i] && p[i] <= hi[i])
+    }
+
     pub fn encapsulate(&mut self, o: &Bounds) {
         let (a0, a1, b0, b1) = (self.min(), self.max(), o.min(), o.max());
         self.set_min_max(zip(a0, b0, f32::min), zip(a1, b1, f32::max));
