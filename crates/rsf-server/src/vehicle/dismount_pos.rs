@@ -173,6 +173,7 @@ fn capsule_blockers(world: &World, dis: PVec3) -> String {
             }),
             ColliderRef::Dynamic(h) => game.world.dynamic(h).map_or("d?".to_owned(), |c| format!("{}:{}", c.layer, c.owner)),
             ColliderRef::Water => "w".to_owned(),
+            ColliderRef::Trigger(t) => format!("trigger {t:?}"),
         })
         .collect();
     format!(" [{}]", names.join(" "))
