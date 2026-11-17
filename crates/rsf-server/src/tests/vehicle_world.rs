@@ -178,8 +178,7 @@ fn vehicles_match_vanilla() {
         crate::world::safe_zones::load_world(w, 1000, 12345);
         w.resource_mut::<crate::scenario::Scenario>().add_steps(collisions);
         // e.g. the oil rig's puzzle reset: three RHIBs at f128, HasFuel drawers first in order
-        let h = crate::determinism::start::start_invokes(w);
-        w.insert_resource(h);
+        crate::determinism::start::install_start_invokes(w);
     });
     let w = h.sim.world_mut();
     let otags: HashMap<u64, String> = w.resource::<crate::scenario::Scenario>().tags().0.iter().filter_map(|(t, &e)| Some((w.get::<crate::entity::Networkable>(e)?.id.0, t.clone()))).collect();
