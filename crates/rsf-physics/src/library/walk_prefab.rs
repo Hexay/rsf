@@ -7,7 +7,7 @@ use rsf_assets::Value;
 use super::PartShape;
 use super::Trs;
 use super::behaviours::{
-    IgnoreTrigger, TerrainVolume, destroy_kind, monument_name, monument_tag, realmed_server_collider,
+    self, IgnoreTrigger, TerrainVolume, destroy_kind, monument_name, monument_tag, realmed_server_collider,
 };
 use super::destroy::DestroyKind;
 use super::components::{
@@ -32,9 +32,9 @@ impl Sources<'_> {
         let mut out = Vec::new();
         let mut removed = HashSet::new();
         let mut destroyers = Vec::new();
-        let mut stack = vec![(root.path_id(), Vec::<Trs>::new(), 0usize, Vec::<u16>::new())];
+        let mut stack = vec![(root.path_id(), Vec::<Trs>::new(), 0usize, Vec::<u16>::new(), 0u8)];
         let mut seen = HashSet::new();
-        while let Some((id, chain, depth, mut inherited)) = stack.pop() {
+        while let Some((id, chain, depth, mut inherited, mut entity)) = stack.pop() {
             if depth > MAX_DEPTH || !seen.insert(id) {
                 continue;
             }
@@ -64,6 +64,7 @@ impl Sources<'_> {
             let mut volume = TerrainVolume::default();
             let mut tag = None;
             let mut kinds = Vec::new();
+            let mut is_entity = false;
             for comp in components {
                 let Some((class, v)) = self.read(root.with_path_id(comp)) else {
                     continue;
@@ -90,15 +91,19 @@ impl Sources<'_> {
                         volume.note(&v);
                         tag = tag.or_else(|| monument_tag(&v));
                         kinds.extend(destroy_kind(&v, || self.script(go_site, &v)));
+                        is_entity |= behaviours::is_entity(&v);
                     }
                     _ => {}
                 }
+            }
+            if depth > 0 && is_entity && entity == 0 {
+                entity = own_chain.len().min(u8::MAX as usize) as u8;
             }
             for kind in kinds {
                 inherited.push(destroyers.len() as u16);
                 destroyers.push((kind, own_chain.clone()));
             }
-            stack.extend(children.into_iter().map(|c| (c, own_chain.clone(), depth + 1, inherited.clone())));
+            stack.extend(children.into_iter().map(|c| (c, own_chain.clone(), depth + 1, inherited.clone(), entity)));
             let part = |shape, mesh, exclude_layers, kind| RawPart {
                 layer,
                 exclude_layers,
@@ -108,6 +113,7 @@ impl Sources<'_> {
                 kind,
                 material: None,
                 destroyers: inherited.clone(),
+                entity,
             };
             let trigger = volume.trigger(colliders.first().map(|(c, k, _)| (*c, *k)));
             let trigger_comp = match trigger {
