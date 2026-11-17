@@ -113,7 +113,7 @@ pub(super) fn calls(h: &mut Harness) {
 }
 
 /// `prefab` spawned and initialised at x: its entity and net id.
-fn spawn(h: &mut Harness, prefab: u32, x: f32) -> (Entity, u64) {
+pub(super) fn spawn(h: &mut Harness, prefab: u32, x: f32) -> (Entity, u64) {
     let w = h.sim.world_mut();
     let e = crate::entity::spawn::spawn_prefab(w, prefab, Vec3::new(x, 10.0, 0.0), Vec3::ZERO, Vec3::new(1.0, 1.0, 1.0)).unwrap();
     crate::lifecycle::server_init(w, e);

@@ -33,7 +33,7 @@ and next steps: `research/plugins-handover.md`.
 
 | part | where |
 |---|---|
-| hostfxr boot, C ABI (`ABI_VERSION` 14; the HostApi table in `host_api.rs`), hook bitset, large sigaltstack per calling thread | `crates/rsf-plugins` (`hostfxr.rs`, `abi.rs`, `hooks.rs`, `altstack.rs`, `lib.rs`) |
+| hostfxr boot, C ABI (`ABI_VERSION` 16; the HostApi table in `host_api.rs`), hook bitset, large sigaltstack per calling thread | `crates/rsf-plugins` (`hostfxr.rs`, `abi.rs`, `hooks.rs`, `altstack.rs`, `lib.rs`) |
 | server glue: boot on the first step, frame, entry points, effects | `crates/rsf-server/src/plugins/` |
 | managed driver: Oxide boot and frame, console and chat dispatch, player proxies, load report | `dotnet/RsfHost` (`Driver`, `Commands`, `Players`, `Entities`, `EntityHooks`, `Routing`, `Prefabs`, `WorldSync`, `TruthData`, `Monuments`, `LoadReport`) |
 
@@ -69,7 +69,9 @@ Stand-in generation rules:
   Vector4, Quaternion, Rect, Assert…) run their decompiled bodies, ctors and static initializers
   when Purity accepts them; externs (no IL) throw unless an impl displaces them (`Time.cs`).
 - A decompiled body that fails to compile falls back to the throwing body (`report.txt` counts and
-  groups them).
+  groups them; `members.tsv` gives each one's error in a sixth column).
+- Burst: `X$BurstManaged` is emitted as `X_0024BurstManaged`, and a `[BurstCompile]` entry point's
+  call through its `…$BurstDirectCall.Invoke` stub becomes a direct call to it (`MemberEmit.Unburst`).
 - An impl partial displaces the generated member by name or signature. Explicit interface members
   are keyed `~Name`. An impl method or property written without `virtual`/`override` drops
   vanilla's overrides of it, and the generator then gives its declaration vanilla's virtual-ness
@@ -157,6 +159,13 @@ Proxies (`dotnet/Standin/Impl` + `dotnet/RsfHost`):
   unpopulated proxies; `TOD_Sky.Instance.Cycle` follows the server's sky clock and plugin
   changes go back as `Effects.sky`; `SunriseTime`/`SunsetTime` are the server's
   (`metabolism::sun::sun_times`, a port of UpdateCelestials) (`WorldSync.cs`).
+- `Climate.Instance` (`RsfHost/ClimateSync.cs`): `WeatherPresets` and `Weather` chances from truth
+  weather.json; before each frame `WeatherState` (wind, rain, thunder, rainbow, fogginess,
+  coverage), `WeatherStateBlend`, the three seeds and previous/target/next presets are the
+  server's `Climate.Update` (`HostApi.weather` → `metabolism::weather::state`). Other preset
+  fields stay at Reset's -1 (weather.json does not carry them).
+- `Skinnable.All` comes from truth skinnables.json (`RsfHost/Skinnables.cs`; asset references
+  null; without the file it stays null and the host warns), so `Rust.Workshop.Approved` initialises (Kits, ServerRewards, skin plugins).
 - `UnityEngine.Time` is the server's sim clock since boot (`RsfClock`, set per frame);
   `realtimeSinceStartup` too, so replays stay deterministic. Coroutines honour `WaitForSeconds`,
   `WaitUntil`, `WaitWhile` (`Yields.cs`) and wait for an `AsyncOperation` to be done.
@@ -169,8 +178,10 @@ Proxies (`dotnet/Standin/Impl` + `dotnet/RsfHost`):
   `Players.RefreshAll` re-reads every connected player at frame start. `ItemManager.bpList`,
   `ItemDefinition.Blueprint` (non-craftable ones too) and Initialize's lookups (`itemToBlueprint`,
   `defaultBlueprints`, `ingredientToBlueprints`) come from truth blueprints.json
-  (`RsfHost/TruthData.cs`). A player proxy also has an empty `ItemCrafter` and `PlayerEyes`
-  looking along +z (view angles are not mirrored).
+  (`RsfHost/TruthData.cs`). A player proxy's `ItemCrafter.queue` mirrors the server's (read-only)
+  and `PlayerEyes.bodyRotation` is the server's. Entity proxies start with their prefab's truth
+  fields; a gun's `primaryMagazine` is the server's, a `contents` write goes back. Server convars
+  sit in `ConsoleSystem.Index.Server` (`RsfHost/ServerConvars.cs`): `String`/`Set` are the server's.
   `PersistantPlayerInfo` is not mirrored: the server has no per-player blueprint store yet.
 - `GameManifest.GUIDToObject` resolves through `GUIDToPath` to the prefab template (HumanNPC loads).
 - Write-back (`RsfHost/WriteBack.cs`): after every managed call, each entity proxy's position,

@@ -14,7 +14,7 @@ sealed class TypeSelection
     /// which no game signature references.
     public static readonly string[] RootAssemblies =
         ["UnityEngine.CoreModule", "UnityEngine.PhysicsModule", "UnityEngine.UI", "UnityEngine.TextRenderingModule", "BoomlagoonJSON",
-         "UnityEngine.UnityWebRequestModule", "UnityEngine.AIModule"];
+         "UnityEngine.UnityWebRequestModule", "UnityEngine.AIModule", "UnityEngine.ImageConversionModule"];
 
     public readonly ExternalIndex Ext;
     public readonly Dictionary<string, TypeDefinition> Defs = new(StringComparer.Ordinal);

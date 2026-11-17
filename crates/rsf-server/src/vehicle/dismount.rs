@@ -174,6 +174,27 @@ fn pause_dismount_object(world: &mut World, player: Entity) {
     }
 }
 
+/// `DismountPlayer(lite)`: off the seat where it is (and the seat's flags when it was its rider).
+pub(super) fn leave_in_place(world: &mut World, player: Entity, m: Mounted, seat_ok: bool) {
+    world.entity_mut(player).remove::<Mounted>();
+    crate::entity::colliders::refresh_player_collider(world, player);
+    world.entity_mut(player).insert(NetworkDirty);
+    if seat_ok {
+        world.entity_mut(m.seat).remove::<Rider>();
+        update_mount_flags(world, m.seat);
+        super::ballista::on_dismounted(world, m.seat);
+    }
+}
+
+/// port: BasePlayer.OnDied's `EnsureDismounted` for an NPC, which is killed right after: lite.
+#[crate::probe::hit]
+pub fn dismount_dying_npc(world: &mut World, npc: Entity) {
+    if let Some(m) = world.get::<Mounted>(npc).copied() {
+        let seat_ok = world.get::<Rider>(m.seat).is_some_and(|r| r.0 == npc);
+        leave_in_place(world, npc, m, seat_ok);
+    }
+}
+
 /// port: BaseMountable.DismountPlayer with `lite` (plugins only): off the seat where the player
 /// is, no dismount point, move or ForcePositionTo.
 #[crate::probe::hit]

@@ -1,4 +1,4 @@
-# NPC AI port handover (branch fix-npc14, worktree /srv/agents/work/rf-npc3)
+# NPC AI port handover (branch fix-npc19, worktree /srv/agents/work/rf-npc3)
 
 Task: port the Gen1 player-NPC decision layer (HumanNPC / ScarecrowNPC `BaseAIBrain`) exactly and
 run it live. State, oracle, vector counts and harness gotchas: docs/server/AI.md § Gen1 NPC brains;
@@ -300,7 +300,308 @@ npcw1 base (fix-npc14 + master, replay): 339/339/229/383/370. Now, ours' own til
   vanilla has and ours lacks at c107/c117; s1 c124 missing tick, c153 body d 11 cm. Next: the
   tick-phase (invoke jitter) for s2 before c126, then td2/sd/sc per § fix-npc14.
 
+## fix-npc16
+
+npcw1 base (fix-npc15): 344/344/227/383/377; tiles 25 equal / 19 differ / 25 ours-only of 516.
+- f1932–2002 source: vanilla's 60 s `SpawnTick` (dive sites f1932 → the 977 sea FailTiles; junk
+  piles f1936 → 310 adds; workcarts f2002). The world check never ran populations; it now does
+  (`npc_world.rs` `populations`). DiveSite is a JunkPile (`RebuildTilesUnder`).
+- Det captures build synchronously (tools/tap DetMode patches `synchronous = true`): each request
+  builds and lands inside the requesting ServerInit, duplicates included. `rsf.navtiles.sync`.
+- Ported `IsTileFarFromShore` (FailTiles 1171/1173 match), `BaseVehicle` settle rebuilds (ours'
+  idle rowboat/bike never move in the harness, so vanilla's f171–573 settles, 44 adds, stay
+  missing: vehicle physics), OverlapBounds narrow phase.
+- Now: 157 equal / 263 differ / 34 ours-only; npcw1 336/336/230/383/370. Every tally change sits
+  in TunnelDweller rows (pairing by creation order; dump 8's TD#8 now pairs at 2 cm).
+- Differing tiles (`RSF_NAVTILES_DUMP`, scratch `tilecmp.py` header compare): 239 have other
+  poly/vert counts (geometry), 16 only the header's y extent, 8 detail-mesh only. One
+  (33,38) built hi-res on ours. Next: a vanilla `DumpGeometryRequest` of one f1936 tile.
+- Goal 2 was a tool artifact: NPCPlayer.TickMovement moves nothing (LegacyNavigation off), it only
+  samples the body; the body moves in BaseAIBrain.TickMovement (det sender id 0). Ours' brain
+  dues equal vanilla's. `tools/npc-firstdiv.py` now compares the sample with ours' body as of that
+  frame: s2's first divergence is c253 (10 cm), s1's c137 (one move ahead, 6 cm).
+- Door gates not ported: needs extractor data per door (navGateIsGate, moving colliders, aperture,
+  leaf rest slabs: `Door.InitializeNavGate` measures animated leaves at runtime).
+
+## fix-npc17 (the list as given, from 2211e3c7)
+
+1. s2 stop (c253): ours' trace shows the body still at (-47.5086, 39.4043, -43.1352) through f255,
+   then the f256 path starts from the agent's `next` (-47.6049, 39.4768, -43.0800) and the body
+   snaps there. Vanilla's body leaves from its body pose. s2's tile (≈42,42) is never rebuilt, so
+   it's the agent: ours' agent walked on after vanilla's stop (§ fix-npc14, remaining 0.325 >
+   stopping 0.25), or `plan_from(self.next)` (`rsf-ai/src/agent/tick.rs`) should start at the body.
+2. RustNavDoorGates + collect door rules (`BackgroundTileBuilder.DoInitialWorkOnMainThread`: a nav
+   gate's moving colliders and NPC-openable non-gate doors are not sources; gate doors add
+   `GetBakeVolumes` (leaf slabs area 6, doorway area 3) to the build; `SetDoorPolyFlags` after
+   builds). Extractor: per live door, `navGateIsGate`, moving colliders, `navGateApertureLocal`,
+   leaf rest slabs, the bake volumes (lo/hi res); stage under out/truth-stage/npc17.
+3. The 239 geometry diffs: dump one f1936 tile's sources from vanilla (`DumpGeometryRequest`)
+   against ours (`RSF_NAVTILES_DUMP`); tile (33,38) builds hi-res on ours, lo-res on vanilla.
+4. Settle adds (vanilla f171–573, 44 tiles): ours' rowboat 2547 and bike 2543 never move in the
+   world check (vehicle physics in the harness); `settle.rs` fires once they do.
+5. Goal 3: td2's Combat split (bodies between c133 and c373), sd at c486, sc losing its target
+   in dumps 8–10.
+
+## fix-npc17 done
+
+npcw1 base (fix-npc16): 336/336/230/383/370. Now 363/363/247/379/383.
+- s2 stop: vanilla's arrival `Stop` reads the agent's `destination`, which without a path is
+  `_nextPositionNS` (ours returned the zero vector, so ours never stopped: the agent kept ticking
+  and decayed its speed). Stop disables the agent (no ticks, `currentSpeed` kept); the next
+  `SetDestination` re-enables it and `OnEnable` rebinds at the body (`Agent::enable`). s1 and s2
+  now equal vanilla on every brain tick (`npc-firstdiv.py`: 1451 / 1448).
+- `tools/npc-firstdiv.py` compares `BaseAIBrain.TickMovement` pre-move poses (NPCPlayer samples
+  sit before or after the brain tick in a frame; s1's "c137" was that).
+- Health 383 → 379: ScarecrowNPC#3 (dumps 7–10) is at 172.6 on vanilla, 200 on ours (something
+  hits it on vanilla only; goal 3).
+- Door gates: extractor `DoorNavDump` → staged `out/truth-stage/npc17/doornav.json` (m2 world,
+  80 Door prefabs, 63 gates; 89 world doors, 71 gates). `rsf-nav build/doors.rs` bake volumes
+  bit-exact on all 142 (ignored `bake_volumes_match_vanilla`). Not wired into collect yet.
+- Geometry: capture `out/vectors/npcw8` = npcw7 + `RSF_TAP_NAVGEO` (vanilla's Recast input for
+  every det-window build, `geo/`); ours `RSF_NAVGEO_DUMP`; `tools/navgeo-cmp.py`.
+  Tiles 157 equal / 264 differ (unchanged). Survey of the 138 differing pairs with both dumps
+  (scratch `survey.py`: pair by frame + tile, triangle multisets at 1e-4):
+  - ~90 (most f1936 tunnel-side tiles, e.g. (30,39)): the same triangle set (equal at 1e-2), sources
+    in another order (vanilla = `OverlapBounds` collider order, ours = net-id sort), plus a sparse
+    set of terrain vertices with y off by ~5e-5 (both signs; tile corners off the heightmap texel
+    grid, so `ExtractTerrainGeometry`'s interpolation rounds differently): check `terrain::extract`.
+  - 31 pairs: other `params` bytes = hi/lo-res choice differs (e.g. (32,43), (33,36), (34,36)).
+  - 19 pairs: vanilla marks source triangles area 62 (`forceUnwalkable`: collider under a
+    `RustNavmeshModifierVolume`); ours never does. Needs extractor data (which prefab/static
+    colliders sit under one).
+  - (53,57) f32: ours adds two door-leaf boxes at (75–76, 5–7, 113) vanilla leaves out (door
+    collect rule) + 126 unwalkable tris.
+
+## fix-npc18 done
+
+Base (fix-npc17): tiles 157 equal / 263 differ / 34 ours-only; npcw1 363/363/247/379/383.
+Now (with origin/master e591d0ec merged): tiles 182 / 238 / 34; npcw1 362/362/279/379/383. The
+merge brings the RHIB boat pins into `npc_world.rs` (`boat_pins`), so the pos/state moves are not
+the tile fix's alone.
+- Hi/lo-res (all 31 ours-hi pairs, now 0): the Prevent_Building monument markers lost their shape
+  (`Kind::HiRes`), so the narrow phase passed them on AABB alone; two ~500 m volumes' AABBs cover
+  the f1936 tunnel-side tiles. Items now keep their shape plus a `hi_res` flag; spheres/capsules
+  overlap as swept spheres (`statics::Round`, `overlap::swept`), not as their box source.
+- Terrain: `navbuild_terrain` (ignored test, tests.rs) compares `terrain::extract` with the leading
+  vertices of every npcw8 vanilla dump: 7528 / 122638 vertices (470 / 1339 dumps) have y off by
+  1e-5–6e-5 (both signs; x/z equal). Not fixed: the rounding model in `height_row` (Mono double
+  per statement, narrowed at locals) is off somewhere; try f32-per-op and other narrowing points
+  until the test passes. `rsf_nav::build::geo::read` reads dumps.
+- Remaining differing pairs (scratch `npc18/survey.py vanilla_geo ours_geo tiles_dir`): 109 same
+  params with triangles only one side has (terrain y, source order, doors), 19 with area-62
+  triangles (modifier volumes), 9 vanilla never dumped.
+
+## fix-npc19 done (not gated; ungated push at handover)
+
+Base (fix-npc18): tiles 182 / 238 / 34; npcw1 362/362/279/379/383. Now: tiles 202 equal / 218 differ / 34 ours-only; npcw1
+unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=out/truth-stage/npc19/full`
+(shared truth + doornav.json + modvol.json) until both are installed.
+- Terrain: `navbuild_terrain` passes (0 / 122638). Mono keeps `SampleRow`'s local `num` in double;
+  found by sweeping every narrowing combination (rsf-nav terrain.rs). Tiles 182 → 184.
+- Source order alone changes tile bytes: (30,42) f1936 has the exact same vertex set and params on
+  both sides and still differs. Vanilla = `GamePhysics.OverlapBounds` = PhysX scene-query order
+  (static `BVHPruner`, then dynamics); docs/physics/PHYSICS.md § Pruner order has the static tree
+  dump and the sweep/raycast walk, not the overlap walk. Most remaining "vanilla-only+ours-only"
+  pairs are this plus 1-ulp vertex diffs from `localToWorldMatrix` (e.g. (30,39): 27 verts off by
+  one ulp, a native matrix product ours' `matrix::chain` rounds differently).
+- Area 62: tools/truth `ModVolDump` → staged `out/truth-stage/npc19/modvol.json` (m2 save; 482
+  static mesh colliders in monuments, 106 entity prefabs). `navbuild/modvol.rs`; tiles → 196.
+  Left: (1936,34/35,38/39) an entity under a volume sits elsewhere on ours (pose, not area).
+- Door gates in collect: `navbuild/gates.rs` (moving colliders / NPC-openable doors out, gate set,
+  `CollectGateDoorsReaching`, bake volumes into `build_tile`). Monument-nested doors' colliders are
+  in the monument's baked parts: dropped by the dumped world doors' matrices
+  (`is_world_door_part`). (53,57) f32 now equal to vanilla's input; tiles 196 → 202.
+- Not done: `SetDoorPolyFlags` (RustNavDoorGates.cs 393–940: `ReassertAll` when the default navmesh
+  is set, `OnTileBuilt` → `FlushTileReasserts(complete:false)` 24/tick from the tile tick, owners
+  via `doorGrid` +12, ref cache `apertureRefs`; vanilla's writes are in npcw7's navtiles.jsonl for
+  a check), settle adds, goal 3.
+
+## fix-npc20 done (not gated; ungated push at handover; 580428db merged)
+
+- `SetDoorPolyFlags` ported: `navbuild/doorflags.rs` (registry in `Register` order, `doorGrid`,
+  owners + neighbour lists, `OnDoorToggled`, `with_nav`) and `doorapply.rs` (`ApplyDoors`,
+  `ApplyGroupToNavmesh`, `SetDoorObbFlags` with the aperture ref cache, `OnTileBuilt`,
+  `FlushTileReasserts` 24/tick or complete after a sync request, `ReassertAll` once on the
+  builder's first tick, unchecked). Hooks: `door_model::server_init` → register,
+  `on_flags_changed` (Open bit) → toggled. Check: `navbuild/doorcheck.rs` against navtiles.jsonl's
+  default-navmesh writes (frame, area, state, centre/half/axis/owner bits, owners, out count);
+  summary line `door writes: …` in the world test, `differ:` debug lines show vanilla's vs ours' key.
+- Probed: native out count = polys matched, not changed (boot's 145 writes replayed on npcw7
+  start.navmesh give vanilla's counts), so re-running ReassertAll on start.navmesh rebuilds
+  vanilla's ref cache.
+- First run (before the overlap order): tiles 202/218/34 (unchanged), npcw1 362/362/279/379/383
+  (unchanged); `door writes: 6 equal, 8 differ, 2 ours-only, 599 vanilla-only, of 613`. Ours
+  writes only at f32: vanilla's big batches (f128 ×172, f160 ×343, then 2–4 per toggle from
+  f1013) are missing — find why (no OnTileBuilt reach? toggles not hooked? tunnel doors' reasserts
+  queued by independent navmeshes). At f32 doors 1163/1221 equal, 1062/1188 differ (the reworked
+  doorcheck prints both keys: not yet run). Underwater-lab doors (y −43, f9/f10/f32):
+  vanilla queues them from IndependantNavmesh tile landings; ours builds no independent navmeshes
+  (TODO in doorflags.rs; their default writes change 0 polys).
+- Overlap order: `BVHPruner::overlap` = UnityPlayer.so 0x1f90f10 (vtable 0x221f428), shape type
+  at ShapeData+0x62, box case 0x1f914aa, isOBB +0x60, AABB walk 0x1f9172f: stack DFS, child1
+  descended first, child2 pushed — a leaf's order = preorder rank. `navbuild/prune_order.rs`
+  sorts the map statics by matched leaf rank (kind + centre ≤ 2 cm, one per leaf) from
+  `pruner.<size>.<seed>.txt`; unmatched after. Not yet scored (built, not run).
+
+## fix-npc21 done (not gated; ungated push at handover; 580428db not yet on master)
+
+- 0716cc55: porttags lint clean, build ok. World runs need an ABSOLUTE `RSF_WORLD_TRUTH`
+  (`$PWD/out/truth-stage/npc19/full`; cargo test's cwd is the crate dir).
+- Pruner order was never applied in the world test: `cfg.colliders` was relative, so
+  `physics::tree_path` missed. event_world now sets it absolute. With it: 8696 of 8777 statics in
+  pruner order; tiles 202/218/34 → 204/216/34 (f1936 [32,44], f32 [56,56] now equal, no tile
+  regressed; per-tile diff of the two runs). Kept.
+- Door writes: `DoorHalfExtents` uses `Transform.lossyScale` (rsf-physics `lossy_scale`, 1-ulp
+  x/z on rotated doors): 8 differ → 0, now 14 equal. `PlayerBoat.IsPartOfPlayerBoat` ported
+  (Register skips, OnDoorToggled unregisters; `IsBuiltOntoAnUnfinishedBoat` TODO, no
+  BoatBuildingStation). Summary now counts vanilla-only writes that change no polys.
+- Why the 599 vanilla-only: all are underwater-lab (y −43) or oil-rig (off-map x≈830) doors, all
+  `outRefCount` 0. `RustNavigation.RebuildTilesInBounds` rebuilds each `IndependantNavmesh` in
+  bounds first (synchronous: its `AddTile` → `OnTileBuilt` queues the doors, then
+  `FlushTileReasserts()` complete), and `IndependantNavmesh.Rebuild` → `ReassertInBounds` (f9/f10).
+  Late pairs (f1013, f1073, …) are door 821.6/36.3/−431.7 on the oil rig toggling. Porting needs
+  an `IndependantNavmesh` dump (position, rotation, `size`, `canMove`, `forceHiRes`; none in
+  truth) and their tile builds (AddTile vs FailTile decides `OnTileBuilt`).
+- The 2 ours-only writes (door 1034, industrial_a_c, a real gate) come from ours-only tile
+  landings at f1936 ((57,46..49), (58..60,49)): ours' rebuild bounds are one row/column larger
+  there. Fix the tiles; the door writes follow.
+- ScarecrowNPC#3 (sa): it is OURS at 172.6, vanilla stays 200 (the old note had it backwards).
+  Ours: its own beancan (thrown det f1904, as vanilla's 4957) explodes at f2017 and hits it for
+  115 raw. Vanilla: fuse ends f1945, draws the dud roll (0.168 < 0.4 → dud, no damage). Ours' draw
+  log (`RSF_NPC_RANDLOG`): ours' state at the f1904 `GetRandomTimerTime` is one draw ahead of
+  vanilla's (ours 3 draws → ×1 fuse; vanilla 2 → ×0.334); the extra draw is ours' dud roll at
+  f486 for the f369 grenade, which vanilla skips (NPC creator). Ported
+  `DudTimedExplosive.Explode`'s NPC-creator branch (dud.rs), but the world run still showed the
+  f2017 hit: not yet confirmed whether the f486 draw is gone (rerun with `RSF_NPC_RANDLOG`).
+  Open: vanilla DOES draw the dud roll at f1945, so its creator there is not a live NPC; find
+  why (thrower destroyed? creator unset?) before ours can match.
+
+## fix-npc22 done (not gated; ungated push at handover; 4e9bb871 not yet on master)
+
+- 305c7a72 merged (coordinator's 4e9bb871 + origin/master). porttags lint clean; clippy not run
+  (the merge runs it). `navbuild/indnav.rs` and its `navbuild::start` hook were never compiled
+  (written after the last world run's build); scores above predate them.
+  `RSF_WORLD_TRUTH` still needed until 305c7a72 is on master.
+
+- sa's grenade solved. Vanilla's f1945 `DudTimedExplosive.Explode` draw is NOT a dud roll: the
+  explosion effect (beancan_grenade_explosion, tap t=…764.366) is sent, and det-rand nests
+  `TreeEntity.DoBirds` (same s0) inside it: the blast hit a tree. The NPC-creator branch (dud.rs)
+  is right; ours' f486 dud draw is gone (randlog). Real cause: ours keyed all three fuse draws
+  `DudTimedExplosive.GetRandomTimerTime`, but the census keys the base draw by its innermost
+  method `TimedExplosive.GetRandomTimerTime`, so the lockstep seek started one draw late (×1 fuse
+  instead of ×0.334). Fixed (`random_timer_time`: `range_as`). npcw1 362/362/279/379/383 →
+  366/366/281/383/383; sa 200 = vanilla. Tiles/doors unchanged (204/216/34, 14/0/2/599).
+- Not ported: `ThrownWeapon.ServerThrow`'s tumble (3 draws, `tumbleVelocity` 40 on beancans;
+  the census has no key for them, ours' `Body` has no spin).
+- Ours-only tiles at f1936: the request is junkpile_e (net 5346, prefab 2264041007 at
+  132.3/3.0/7.2), `RebuildTilesUnder` bounds [118.2,-1.0,-6.9]..[146.4,7.0,21.3] → tiles
+  (57..60, 46..49); junkpile_h/_g's requests land on (58..62, 44..48), which vanilla has. So
+  vanilla's _e bounds are smaller on −x and +z. Layer mask matches (SOURCE_MASK = 0x41218101).
+  Suspect `Collider.bounds` (PhysX world bounds of a rotated mesh collider) vs ours' transformed
+  local AABB (`hooks::under`); dump the pile's collider bounds next. Debug line
+  `navbuild tiles f… [first]..[last] for min..max` (queue.rs) shows each request's tiles.
+- Independent navmeshes: vanilla builds oil rigs (324, 289 tiles), lab (40), minedungeon (64)
+  just after the det start; npcw7 probe.jsonl (not navtiles.jsonl, filtered to default) holds
+  their AddTile/FailTile. Big door batches f128/f160 line up with default FailTiles of off-map
+  requests (clamped edge tiles): those requests reach the rig navmeshes first, whose AddTiles
+  queue rig doors, flushed complete. Added: tools/truth `IndNavDump` (indnav.json), registry
+  `navbuild/indnav.rs` (GetBounds, rcCalcTileNum, FindNavmeshesInBounds; loaded at
+  `navbuild::start`, not yet used), AI.md § Independent navmeshes. Staged dump: 4 active (rigs
+  324/289 tiles, lab 40, minedungeon 64 = vanilla's log), 8 inactive (deep-sea islands,
+  ghostships `canMove`); the dump runs before their tiles land (`built` 0, `withData` empty), so
+  the AddTile oracle is npcw7 probe.jsonl. Next: queue.rs builds per
+  navmesh (`Built` gets a navmesh index, grid per navmesh, ForceHiRes), `RebuildTilesInBounds`
+  independents first, `OnTileBuilt` with the independent's grid, boot `Rebuild` +
+  `ReassertInBounds`; check against probe.jsonl's per-navmesh AddTiles.
+
+## fix-npc23 done (not gated; ungated push at handover; 305c7a72 not yet on master)
+
+- indnav.rs + `navbuild::start` hook compile clean (check + clippy). At 133c9218 as is: npcw1
+  366/366/354/383/382 (pos 281→354, target 383→382 vs the pre-305c7a72-merge numbers; no
+  baseline rerun), tiles 204/216/34, doors 14/0/2/599.
+- Independent navmeshes routed (`queue.rs`/`indnav.rs`, AI.md § Independent navmeshes): boot
+  `Rebuild` queues all 717 tiles, requests hit independents first, a built independent tile only
+  feeds `OnTileBuilt` (no native navmesh yet). Doors 14/0/2/599 → 369 equal / 81 differ / 53
+  ours-only / 163 vanilla-only of 613; npcw1 and tiles unchanged. Next: where the remaining
+  door mismatches sit (`RUST_LOG=rsf_server::navbuild=debug`); likely boot tiles landing all on
+  tick 0 vs vanilla's ticks 0–10 (npcw7 probe.jsonl per-nav AddTile ticks: rigs 0–9, lab 9–10,
+  minedungeon 10), and FailTiles (lab/minedungeon) vs ours' results.
+- junkpile_e bounds hypothesis refuted. Tap: `NavTileTap.Under` (`RSF_TAP_NAV=1`) records
+  `RebuildTilesUnder`'s pose, `WorldSpaceBounds` and every collider's `bounds`; capture
+  `out/vectors/npc23u` (1990 frames; NOT npcw7's run: boot took 347502 frames, det hashes differ
+  from f0 on, no junkpile_e at f1936). Its junkpile_e (seq 24826) at the same pose in ours
+  (`navbuild_under_bounds`, ignored test): mesh and box AABBs equal vanilla's to 1e-4 (PhysX =
+  transformed cooked local AABB, as ours); capsules ~0.1 m looser (ours a box) but enclosed by
+  mesh 76's. So ours' f1936 extra row is the pile's pose: ours' request is 8.0 m tall, an upright
+  junkpile_e is 6.48 m (vanilla's piles are all yaw-only) → ours' pile is tilted or scaled.
+  Next: log ours' junkpile_e rotation at spawn (spawn_group/spawn.rs `random_rotation`/align).
+
+## fix-npc24 done (not gated; ungated push at handover; c5611340 not yet on master)
+
+- Base c5611340 (8803b07b + plugins test fix). Baseline there: npcw1 366/366/354/383/382, tiles
+  204/216/34 (FailTile 1171/0/2), doors 369/81/53/163. `tools/npc-world.sh <tag>` (nice, log to
+  out/npc-world/<tag>.log, prints score lines); world runs still need `RSF_WORLD_TRUTH` and now
+  `RSF_NPC_NAV=$PWD/out/vectors/npc24nav` until its navtiles.jsonl is installed (§ Install at merge).
+- Boot tile timing (goal 3): vanilla's per-tick budgets are wall-clock, so it is a pin (AI.md
+  § Independent navmeshes): navtiles.jsonl carries independents' landing frames, the gate holds
+  only the default. Doors 369/81/53/163 → 375/85/2/153; npcw1, tiles unchanged. Left: f128
+  vanilla 172 writes vs ours 47 (vanilla lands oilrig_1 (9,7) six times at f128, one per request;
+  count ours with the `navbuild ind land` debug line), f10 4 short, f193 2, f1013+ one pair each.
+- junkpile_e (goal 2): NOT a pose port. Ours' pile is yaw-only (345.77°); the 8.0 m height is an
+  upright _e (npc23u's piles are 7.65–9.78 m; the 6.48 m figure was wrong). The yaw is RNG drift:
+  vanilla's matching Sample (det-rand f1936 s0 [3374699254,…]) draws x .65243, z .25771, dither
+  .96048/.73179, yaw .74548 = 268.37°; ours' attempt starts 2 draws early and takes .96048.
+  Sample run lengths split at run 109 of the f1936 fill (scratch runs.py: vanilla's det-rand
+  vs ours' randlog). Vanilla has no `DensitySpawnPopulation.SubFill` draws there (ours draws
+  `Range(ClusterSizeMin, ClusterSizeMax+1)` = Range(1,2) per node); check where vanilla keys that
+  draw and the Sample/TryTake interleave before touching spawn code.
+- Goal 4 groundwork: `rsf_nav::NavMesh::empty` (CreateEmptyNavMesh), compiles, unused.
+
+## fix-npc21 (as given)
+
+1. Run the world check (`RSF_WORLD_TRUTH` until aac90803 is on master); read `door writes` and the
+   `differ:` lines (1062/1188 at f32 first); score tiles with the pruner order (log line
+   `navbuild: N static sources (M in pruner order)`). If tiles regress, check leaf matching.
+2. Independent navmeshes' `OnTileBuilt` reasserts (or document as a pin).
+3. Settle adds (§ fix-npc17 4).
+4. Goal 3 (ScarecrowNPC#3's 27.4 damage, td2 Combat split, sd c486, sc dumps 8–10).
+
+## fix-npc22 (next)
+
+1. Merge origin/master once 580428db lands (doornav.json, modvol.json installed; drop
+   `RSF_WORLD_TRUTH`).
+2. sa's grenade (§ fix-npc21 done): confirm the f486 dud draw is gone (`RSF_NPC_RANDLOG`), then
+   find why vanilla's f1904 grenade has no live NPC creator at f1945.
+3. Ours-only tiles at f1936/f1969 (rebuild bounds one tile wider); the 2 ours-only door writes go
+   with them.
+4. `IndependantNavmesh`: extractor dump, registry, tile builds, `RebuildTilesInBounds`' order and
+   `ReassertInBounds` (the 599 inert door writes; also oil-rig/lab NPC navigation).
+5. Settle adds (§ fix-npc17 4); td2 Combat split, sd c486, sc dumps 8–10.
+
+## fix-npc20 (as given)
+
+1. `SetDoorPolyFlags` (above); check against npcw7's recorded door writes (rsf-nav replay.rs reads
+   them).
+2. Overlap order: port `BVHPruner`'s overlap walk over the dumped static tree (PHYSICS.md § Pruner
+   order) and order collect's statics by it; entities after, then re-survey (scratch
+   `npc19/survey.py`, `Q=` quantum env; `npc19/areas.py` per-tile area-62 diff).
+3. Settle adds (vanilla f171–573, 44 tiles) as § fix-npc17 4.
+4. Goal 3: ScarecrowNPC#3's 27.4 damage (vanilla only, dumps 7–10), td2's Combat split, sd c486, sc
+   dumps 8–10. `npc-firstdiv.py` per NPC first (vanilla brain-invoke poses).
+
 ## Install at merge
+
+- `out/vectors/npc24nav/navtiles.jsonl` → `out/vectors/npcw7/navtiles.jsonl` (regenerated by the
+  fix-npc24 `navtiles` bin: default records byte-identical, plus 896 independent landings without
+  data; older readers filter them out).
+
+- `out/truth-stage/npc22/indnav.json` → `out/truth/26139947/indnav.json` (new file, IndNavDump;
+  navbuild reads `<rsf.truth>/indnav.json`, missing = no independent navmeshes).
+
+- `out/truth-stage/npc19/modvol.json` → `out/truth/26139947/modvol.json` (new file, ModVolDump;
+  navbuild reads `<rsf.truth>/modvol.json`, missing = no area 62).
+- `out/truth-stage/npc17/doornav.json` → `out/truth/26139947/doornav.json` (new file; navbuild
+  reads `<rsf.truth>/doornav.json` since fix-npc19, missing = no door gates).
 
 - `out/truth-stage/npc14/small/npcs.json` (npcs.json + `agentSettings`; NpcDump.cs +
   GameAssemblies.props AIModule) → `out/truth/26139947/npcs.json` (only `agentSettings` differs

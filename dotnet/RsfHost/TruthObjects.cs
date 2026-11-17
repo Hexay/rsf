@@ -69,9 +69,8 @@ static class TruthObjects
             return (true, list);
         }
         if (v.ValueKind != JsonValueKind.Object)
-            // "Type:name" references to assets: an unpopulated proxy carrying the name.
-            return typeof(UnityEngine.Object).IsAssignableFrom(t) && v.ValueKind == JsonValueKind.String && Proxy.Create(t) is UnityEngine.Object o
-                ? (true, Named(o, v.GetString()!)) : (false, null);
+            return typeof(UnityEngine.Object).IsAssignableFrom(t) && v.ValueKind == JsonValueKind.String && Asset(v.GetString()!, t) is { } o
+                ? (true, o) : (false, null);
         if (v.TryGetProperty("$type", out _)) return (true, Create(v, t));
         var target = current ?? (t.IsValueType ? Activator.CreateInstance(t) : Proxy.Create(t));
         if (target == null) return (false, null);
@@ -79,9 +78,35 @@ static class TruthObjects
         return (true, target);
     }
 
-    static UnityEngine.Object Named(UnityEngine.Object o, string s)
+    static readonly Dictionary<string, JsonElement> assets = new();
+    static readonly Dictionary<string, UnityEngine.Object> made = new();
+    static JsonDocument? assetDoc;
+
+    /// Asset definitions that entities.json references by name only: every `$type` + `$name` object in
+    /// `path` (loot.json: LootSpawn trees).
+    public static void LoadAssets(string path)
     {
-        o.name = s[(s.IndexOf(':') + 1)..];
+        if (!File.Exists(path)) return;
+        assetDoc = JsonDocument.Parse(File.ReadAllBytes(path));
+        Index(assetDoc.RootElement);
+    }
+
+    static void Index(JsonElement e)
+    {
+        if (e.ValueKind == JsonValueKind.Array) { foreach (var x in e.EnumerateArray()) Index(x); return; }
+        if (e.ValueKind != JsonValueKind.Object) return;
+        if (e.TryGetProperty("$type", out var t) && e.TryGetProperty("$name", out var n)) assets.TryAdd($"{t.GetString()}:{n.GetString()}", e);
+        foreach (var p in e.EnumerateObject()) Index(p.Value);
+    }
+
+    /// A "Type:name" asset reference: one shared object per asset, as Unity loads it; populated when an
+    /// asset file defines it, else an unpopulated proxy carrying the name.
+    static UnityEngine.Object? Asset(string s, Type t)
+    {
+        if (made.TryGetValue(s, out var o)) return o;
+        if (assets.TryGetValue(s, out var e)) o = Create(e, t) as UnityEngine.Object;
+        else if (Proxy.Create(t) is UnityEngine.Object p) { p.name = s[(s.IndexOf(':') + 1)..]; o = p; }
+        if (o != null) made[s] = o;
         return o;
     }
 }

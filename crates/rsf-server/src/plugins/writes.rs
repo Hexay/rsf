@@ -2,7 +2,7 @@
 //! (`effects::apply`). Each goes through the server's own port of the vanilla setter.
 
 use bevy_ecs::prelude::*;
-use rsf_plugins::{ContainerSet, EntityWrite, ItemGive, WRITE_FLAGS, WRITE_HEALTH, WRITE_METABOLISM, WRITE_POSITION};
+use rsf_plugins::{ContainerSet, EntityWrite, ItemGive, WRITE_FLAGS, WRITE_HEALTH, WRITE_MAGAZINE, WRITE_METABOLISM, WRITE_POSITION};
 
 use crate::entity::player::Player;
 use crate::entity::{NetId, NetIndex, NetworkDirty, PositionDirty, Transform};
@@ -52,6 +52,11 @@ pub(super) fn entity(world: &mut World, w: EntityWrite) {
                 }
                 m.dirty = true;
             }
+        }
+        // A `primaryMagazine.contents` field write: the item's `ammoCount` follows (SetAmmoCount).
+        WRITE_MAGAZINE if world.get::<crate::guns::magazine::Magazine>(e).is_some() => {
+            crate::guns::magazine::set_ammo_count(world, e, w.flags);
+            world.entity_mut(e).insert(NetworkDirty);
         }
         _ => {}
     }

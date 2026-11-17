@@ -9,7 +9,7 @@ namespace RsfHost;
 /// methods call Invoke, which calls the patched stand-in method; its stand-in body (Bridge.Original)
 /// hands the arguments back through Host.Original, which runs the port. Slots per site mirror
 /// crates/rsf-server/src/plugins/route.rs. Sites only plugins call (SetParent, Hurt, …) have no Invoke case.
-static unsafe class Routing
+static unsafe partial class Routing
 {
     static HashSet<string> reported = new();
     /// The `Ret` of the last Original in this Invoke: a void site's answer (a gate's 1 = body reached).
@@ -94,11 +94,40 @@ static unsafe class Routing
                 if (SingletonComponent<ServerMgr>.Instance is not { } mgr) return false;
                 mgr.OpenConnection(a->I[0] != 0);
                 break;
+            case Sites.CombatDie:
+                if (Entities.Find(a->Ent) is not BaseCombatEntity dying) return false;
+                baseDie(dying, new HitInfo { Initiator = Entities.Find(a->Other) as BaseEntity, HitEntity = dying });
+                break;
+            case Sites.OnDisconnected:
+                if (Entities.Find(a->Ent) is not BasePlayer leaving) return false;
+                leaving.OnDisconnected();
+                break;
+            case Sites.ShouldDropActiveItem:
+                if (Entities.Find(a->Ent) is not BasePlayer holder) return false;
+                a->Ret = holder.ShouldDropActiveItem() ? 1 : 0;
+                return true;
             default:
-                return false;
+                if (!InvokeMore(a)) return false;
+                break;
         }
         a->Ret = reached;
         return true;
+    }
+
+    /// `BaseCombatEntity.Die` called non-virtually (a player proxy's own Die is BasePlayer.Die, another site),
+    /// as vanilla's `base.Die` reaches it.
+    static readonly Action<BaseCombatEntity, HitInfo> baseDie = NonVirtual();
+
+    static Action<BaseCombatEntity, HitInfo> NonVirtual()
+    {
+        var m = typeof(BaseCombatEntity).GetMethod(nameof(BaseCombatEntity.Die), [typeof(HitInfo)])!;
+        var dm = new System.Reflection.Emit.DynamicMethod("BaseCombatEntityDie", null, [typeof(BaseCombatEntity), typeof(HitInfo)], typeof(Routing).Module, true);
+        var il = dm.GetILGenerator();
+        il.Emit(System.Reflection.Emit.OpCodes.Ldarg_0);
+        il.Emit(System.Reflection.Emit.OpCodes.Ldarg_1);
+        il.Emit(System.Reflection.Emit.OpCodes.Call, m);
+        il.Emit(System.Reflection.Emit.OpCodes.Ret);
+        return dm.CreateDelegate<Action<BaseCombatEntity, HitInfo>>();
     }
 
     /// The entity's ResourceDispenser component (added on first use: proxies carry none).
@@ -213,7 +242,11 @@ static unsafe class Routing
                 if (filled == null) return 0;
                 ContainerSync.BeforeServerFill(filled);
                 break;
-            case Sites.EndLooting or Sites.LootClear or Sites.EnsureDismounted or Sites.Die or Sites.StartCooking or Sites.StopCooking or Sites.CanBuild:
+            case Sites.EndLooting or Sites.LootClear or Sites.EnsureDismounted or Sites.Die or Sites.StartCooking or Sites.StopCooking or Sites.CanBuild
+                or Sites.OnDisconnected or Sites.ShouldDropActiveItem:
+                break;
+            case Sites.CombatDie:
+                call.Other = (args[0] as HitInfo)?.Initiator?.net?.ID.Value ?? 0;
                 break;
             case Sites.Kill:
                 call.I[0] = (int)(BaseNetworkable.DestroyMode)args[0]!;
@@ -227,7 +260,8 @@ static unsafe class Routing
                 call.I[0] = (bool)args[1]! ? 1 : 0;
                 break;
             default:
-                return 0;
+                if (!OriginalMore(site, args, ref call, ref s0, ref s1)) return 0;
+                break;
         }
         // The prefixes' proxy writes reach the server before the body runs (rsf-server View::own_body).
         WriteBack.Flush();

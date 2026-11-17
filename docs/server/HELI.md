@@ -77,8 +77,14 @@ store; `math::unity`).
 - Known gaps (2026-11-14; main 2072/2072 with `--features physx` (out/ev21/heli-main); guns
   166/166, strafe 672/672, flee 482/482; casts walk vanilla's pruner tree, docs/physics/PHYSICS.md
   § Pruner order):
-  - Main's wreck fireballs (counted, not failing): ours keeps 1–2 more than vanilla from dump 136
-    (f~6700) on: a `FireBall` lifetime / extinguish difference.
+  - Main's wreck fireballs (counted, not failing): a spread child (`TryToSpread`: `CreateEntity`
+    at the origin, then moved) whose move no physics query syncs before the next frame with a
+    fixed step starts that step from the origin (Unity writes an interpolated body's PhysX pose
+    back first), falls and dies by `OnInvalidPosition` (`item_physics::pose_sync`; every
+    `PhysicsWorld` query counts as a sync; fireballs run their `syncPosition` tick). Probed with
+    tools/tap `FireBallTap` (`RSF_TAP_FIREBALL=1`; out/ev23/heli-f3). Left: 29 dumps differ
+    (ours spawns 22 children vs vanilla's 12), our spread times land a frame late (208.81 vs
+    f6681).
   - Main's gibs (PhysX only; without the feature they rest on the terrain: 588 entries): 4 of
     vanilla's 10 (pieces part00/05/07/08, ids 5807/5812/5814/5815, in all four vanilla captures)
     sink through the terrain (Discrete PCM convex vs heightfield) and die at y < −500 before

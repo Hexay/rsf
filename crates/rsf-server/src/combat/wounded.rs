@@ -95,8 +95,13 @@ pub fn die(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     {
         return;
     }
-    super::death::drop_active(world, e);
-    if let Some(info) = info.filter(|i| eligible_for_wounding(world, e, i)) {
+    if crate::plugins::route::should_drop_active_item(world, e).unwrap_or(true) {
+        super::death::drop_active(world, e);
+    }
+    let eligible = |world: &mut World, i: &HitInfo| {
+        crate::plugins::world_hooks::can_be_wounded(world, e, i).unwrap_or_else(|| eligible_for_wounding(world, e, i))
+    };
+    if let Some(info) = info.filter(|i| eligible(world, i)) {
         become_wounded(world, e, Some(info));
         return;
     }
@@ -106,9 +111,14 @@ pub fn die(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     base_die(world, e, info);
 }
 
+/// [`base_die_unrouted`] through Harmony routing (`plugins::route::combat_die`).
+fn base_die(world: &mut World, e: Entity, info: Option<&HitInfo>) {
+    crate::plugins::route::combat_die(world, e, info.and_then(|i| i.initiator), |w| base_die_unrouted(w, e, info));
+}
+
 /// port: BaseCombatEntity.Die (`BasePlayer.Die`'s `base.Die`) — health 0, lifestate Dead, `OnDied`.
 #[crate::probe::port(this = e)]
-fn base_die(world: &mut World, e: Entity, info: Option<&HitInfo>) {
+pub(crate) fn base_die_unrouted(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     crate::plugins::hooks::entity_death(world, e, info);
     let net = |x: Option<Entity>| x.and_then(|x| world.get::<Networkable>(x)).map_or(0, |n| n.id.0);
     tracing::debug!(
@@ -164,7 +174,7 @@ fn eligible_for_wounding(world: &World, e: Entity, info: &HitInfo) -> bool {
 /// else crawls; already crawling → incapacitated.
 #[crate::probe::hit]
 pub fn become_wounded(world: &mut World, e: Entity, info: Option<&HitInfo>) {
-    if has(world, e, WOUNDED) {
+    if has(world, e, WOUNDED) || crate::plugins::world_hooks::player_wound(world, e, info) {
         return;
     }
     let fall = info.is_some_and(|i| i.damage_types.majority() == damage::FALL);

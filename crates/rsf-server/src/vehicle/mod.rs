@@ -40,7 +40,6 @@ pub mod siege_explosive;
 pub mod siege_tower;
 pub mod snowmobile;
 pub mod spawned;
-pub mod nav_settle;
 pub mod track;
 pub mod track_pins;
 pub mod update;
@@ -155,7 +154,6 @@ pub fn server_init(world: &mut World, e: Entity) {
         let now = world.resource::<SimTime>().seconds();
         let jitter = UnityRandom::init_state(net.id.0 as i32);
         world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false });
-        nav_settle::server_init(world, e);
         if kind == Kind::PlayerHelicopter {
             update::heli_server_init(world, e);
         }
@@ -208,7 +206,6 @@ pub fn frame(world: &mut World) {
     engine::rockets::poll(world);
     track::frame(world);
     track_pins::apply_stationary(world);
-    nav_settle::frame(world);
     vine::frame(world);
     mount::sync(world);
     siege::frame(world);

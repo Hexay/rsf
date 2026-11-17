@@ -67,13 +67,16 @@ public unsafe struct HookAbi
     /// OnPlayerVoice's data.
     public byte* Bytes;
     public nuint BytesLen;
+    /// OnCollectiblePickup's itemList, changed in place.
+    public HookItem* Items;
+    public nuint ItemsLen;
 }
 
 [StructLayout(LayoutKind.Sequential)]
 public struct EntityWrite
 {
-    /// Metabolism: NewFlags = PlayerSync attribute index, X = value.
-    public const uint Position = 0, Flags = 1, Health = 2, Metabolism = 3;
+    /// Metabolism: NewFlags = PlayerSync attribute index, X = value. Magazine: NewFlags = contents.
+    public const uint Position = 0, Flags = 1, Health = 2, Metabolism = 3, Magazine = 4;
     public ulong NetId;
     public uint Kind;
     public int NewFlags;
@@ -104,6 +107,8 @@ public struct EntityInfo
     public ulong Parent;
     public const uint NoGroup = uint.MaxValue;
     public uint Group;
+    /// A player's eyes.bodyRotation (x, y, z, w).
+    public float Ex, Ey, Ez, Ew;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -166,7 +171,7 @@ public unsafe struct ManagedApi
 /// Calls into the Rust host. Sim thread only.
 public static unsafe partial class Host
 {
-    public const uint AbiVersion = 14;
+    public const uint AbiVersion = 16;
     internal static HostApi Api;
 
     public static void Log(int level, string msg) => Send(msg, s => Api.Log(level, s));

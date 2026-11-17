@@ -1,7 +1,7 @@
 //! The entity events that call `RustNavigation.RebuildTilesInBounds`: `WorldSpaceBounds().ToBounds()`
 //! of ores, vehicles and decay entities; `RebuildTilesUnder` (those bounds and the colliders') of
-//! junk piles. A vehicle's settle rebuilds: `vehicle::nav_settle`. TODO: `MonumentBlocker`,
-//! `BuildingBlock` grade changes.
+//! junk piles; vehicles' settle rebuilds in `settle`. TODO: `MonumentBlocker`, `BuildingBlock`
+//! grade changes.
 
 use bevy_ecs::prelude::*;
 use bevy_ecs::world::DeferredWorld;
@@ -16,7 +16,7 @@ const SPAWN_TYPES: &[&str] = &["OreResourceEntity", "BaseVehicle", "DecayEntity"
 /// `DecayEntity.DoServerDestroy`, `OreResourceEntity.DestroyShared`, `JunkPile.DoServerDestroy`.
 const KILL_TYPES: &[&str] = &["DecayEntity", "OreResourceEntity", "JunkPile"];
 
-fn is_any(world: &World, e: Entity, types: &[&str]) -> bool {
+pub(super) fn is_any(world: &World, e: Entity, types: &[&str]) -> bool {
     let Some(n) = world.get::<Networkable>(e) else { return false };
     world.get_resource::<Prefabs>().and_then(|p| p.get(n.prefab_id)).is_some_and(|i| types.iter().any(|t| i.is(t)))
 }
@@ -36,7 +36,7 @@ fn under(world: &World, e: Entity, b: Bounds) -> Bounds {
 }
 
 /// `WorldSpaceBounds().ToBounds()`.
-pub fn world_bounds(world: &World, e: Entity) -> Option<Bounds> {
+pub(super) fn world_bounds(world: &World, e: Entity) -> Option<Bounds> {
     let b = crate::stability::queue::aabb_bounds(world, e)?;
     let v = |p: rsf_physics::Vec3| [p.x, p.y, p.z];
     Some(Bounds { center: v(b.center), extents: v(b.extents) })
@@ -44,11 +44,14 @@ pub fn world_bounds(world: &World, e: Entity) -> Option<Bounds> {
 
 fn request(world: &mut DeferredWorld, e: Entity) {
     let Some(mut b) = world_bounds(world, e) else { return };
+    if is_any(world, e, &["BaseVehicle"]) {
+        super::settle::server_init(world, e, b);
+    }
     if is_any(world, e, &["JunkPile"]) {
         b = under(world, e, b);
     }
-    if let Some(n) = world.get::<Networkable>(e) {
-        tracing::debug!(target: "rsf_server::navbuild", "navbuild request {} prefab {} at {:?}", n.id.0, n.prefab_id, b.center);
+    if let (Some(n), Some(tf)) = (world.get::<Networkable>(e), world.get::<crate::entity::Transform>(e)) {
+        tracing::debug!(target: "rsf_server::navbuild", "navbuild request {} prefab {} at {:?} pos {:?} rot {:?} ext {:?}", n.id.0, n.prefab_id, b.center, tf.position, tf.rotation, b.extents);
     }
     rebuild_tiles_in_bounds(world, b);
 }
@@ -66,6 +69,9 @@ pub fn on_spawn(world: &mut DeferredWorld, e: Entity) {
 pub fn on_kill(world: &mut DeferredWorld, e: Entity) {
     if world.contains_resource::<NavRequests>() && is_any(world, e, KILL_TYPES) {
         request(world, e);
+    }
+    if let Some(mut s) = world.get_resource_mut::<super::settle::Settles>() {
+        s.remove(&e);
     }
 }
 

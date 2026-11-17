@@ -87,9 +87,15 @@ pub fn stop_cooking(world: &mut World, e: Entity) {
 }
 
 /// port: BaseOven.SVSwitch (guard `MaxDistance(3)`) — `Bit on`; a lock without permission
-/// toasts "Container locked"; `needsBuildingPrivilegeToUse` needs `CanBuild`.
+/// toasts "Container locked"; `needsBuildingPrivilegeToUse` needs `CanBuild`. Harmony patches run
+/// around it (`plugins::route_entity`).
 #[crate::probe::hit]
 pub fn sv_switch(world: &mut World, player: Entity, e: Entity, on: bool) {
+    crate::plugins::route_entity::sv_switch(world, e, player, on, |w| sv_switch_unrouted(w, player, e, on));
+}
+
+/// [`sv_switch`] without Harmony routing.
+pub fn sv_switch_unrouted(world: &mut World, player: Entity, e: Entity, on: bool) {
     if crate::plugins::action_hooks::oven_toggle(world, e, player) || on == is_on(world, e) {
         return;
     }

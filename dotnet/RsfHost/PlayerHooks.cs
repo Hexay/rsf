@@ -70,7 +70,7 @@ static unsafe class PlayerHooks
         return null;
     }
 
-    static Item? OwnItem(BasePlayer? p, ulong uid)
+    internal static Item? OwnItem(BasePlayer? p, ulong uid)
     {
         var inv = p?.inventory;
         return new[] { inv?.containerMain, inv?.containerBelt, inv?.containerWear }

@@ -16,8 +16,30 @@ namespace Oxide.Plugins
         bool fill;
         int fills;
 
+        string vanilla;
+
+        // BetterLoot's vanilla path: a prefab's LootSpawn tree runs on the stand-in.
+        [ConsoleCommand("rsf.lootvanilla")]
+        void Vanilla(ConsoleSystem.Arg arg) { vanilla = arg.GetString(0) == "off" ? null : arg.GetString(0); arg.ReplyWith("ok"); }
+
+        string spawned = "";
+        [ConsoleCommand("rsf.lootspawned")]
+        void Spawned(ConsoleSystem.Arg arg) => arg.ReplyWith(spawned);
+
         object OnLootSpawn(LootContainer container)
         {
+            if (vanilla != null)
+            {
+                var def = GameManager.server.FindPrefab(vanilla)?.GetComponent<LootContainer>()?.lootDefinition;
+                if (def == null) return null;
+                if (container.inventory == null) container.CreateInventory(true);
+                container.inventory.Clear();
+                // The synthetic barrel's capacity is 0; BetterLoot sets its own too.
+                container.inventory.capacity = 12;
+                def.SpawnIntoContainer(container.inventory);
+                spawned = string.Join(",", container.inventory.itemList.Where(i => i.position >= 0).Select(i => i.info.itemid + ":" + i.amount));
+                return true;
+            }
             if (!fill) return null;
             if (container.inventory == null) container.CreateInventory(true);
             var inv = container.inventory;
@@ -99,4 +121,31 @@ pub(super) fn fill(h: &mut Harness) {
         assert_eq!(n, "1", "{how}: the proxy saw the fill");
     }
     h.sim.world_mut().resource_mut::<crate::truth::loot::LootTables>().0.remove(&crate::testing::synthetic::BARREL);
+    vanilla_tree(h);
+}
+
+/// `LootSpawn.SpawnIntoContainer` (vanilla on the stand-in) in OnLootSpawn: its items are the server's.
+fn vanilla_tree(h: &mut Harness) {
+    let cmd = "rsf.lootvanilla assets/bundled/prefabs/radtown/loot_barrel_1.prefab";
+    assert_eq!(run(h, cmd).as_deref(), Some("ok"));
+    // The fixture defines a few items: the real ones for this check.
+    use crate::truth::ItemDefinitions;
+    let real = crate::truth::load(&super::repo().join("out/truth/26139947")).unwrap().items;
+    let fixture = std::mem::replace(&mut *h.sim.world_mut().resource_mut::<ItemDefinitions>(), real);
+    let mut kept = 0;
+    for n in 0..4 {
+        let id = super::barrel(h, 54.0 + 2.0 * n as f32);
+        let spawned = run(h, "rsf.lootspawned").unwrap_or_default();
+        assert!(!spawned.is_empty(), "loot_barrel_1's tree spawned nothing");
+        let want: Vec<(i32, i32)> = spawned
+            .split(',')
+            .map(|s| s.split_once(':').map(|(i, a)| (i.parse().unwrap(), a.parse().unwrap())).unwrap())
+            .collect();
+        let got: Vec<(i32, i32)> = contents(h, id).0.iter().map(|&(i, a, _)| (i, a)).collect();
+        assert_eq!(got, want, "the server's container holds the tree's items ({spawned})");
+        kept += got.len();
+    }
+    assert!(kept > 0);
+    *h.sim.world_mut().resource_mut::<ItemDefinitions>() = fixture;
+    assert_eq!(run(h, "rsf.lootvanilla off").as_deref(), Some("ok"));
 }

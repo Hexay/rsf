@@ -2,8 +2,8 @@
 //! camera it views and the viewer's secondary network group. RPCs: `computer_rpc.rs`; the
 //! camera's side: `cctv_view.rs`. The deployed station's IO child is a children.json child
 //! (`SpawnIOEnt`), linked once it exists. `DestroyShared`'s StopControl: the kill's
-//! `DismountAllPlayers` → `OnPlayerDismounted` does it. Not ported: `AddRemoteVoiceListeners`, the
-//! BIG_BROTHER achievement (`GameInfo.HasAchievements` is off on a dedicated server), reskins.
+//! `DismountAllPlayers` → `OnPlayerDismounted` does it. Not ported: the BIG_BROTHER
+//! achievement (`GameInfo.HasAchievements` is off on a dedicated server), reskins.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::NetworkableId;
@@ -58,6 +58,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         }
     }
     world.entity_mut(e).insert(s);
+    sync_drain(world, e);
     ctx::invoke(world, e, timer(Timer::GatherStaticCameras), 5.0);
 }
 
@@ -168,6 +169,7 @@ pub fn on_player_mounted(world: &mut World, seat: Entity) {
         ctx::set_local(world, seat, ON, true);
         ctx::update(world, seat);
     }
+    sync_drain(world, seat);
 }
 
 /// port: ComputerStation.OnPlayerDismounted — control stops, `On` off.
@@ -181,6 +183,7 @@ pub fn on_player_dismounted(world: &mut World, seat: Entity, player: Entity) {
         ctx::set_local(world, seat, ON, false);
         ctx::update(world, seat);
     }
+    sync_drain(world, seat);
 }
 
 /// port: ComputerStation.AttemptMount (CanPlayerSeeMountAnchor) — nothing between the eyes and
@@ -216,6 +219,31 @@ pub fn player_server_input(world: &mut World, player: Entity, seat: Entity) {
     {
         let (buttons, mouse) = (p.buttons, (p.mouse_delta.x, p.mouse_delta.y));
         cctv_view::user_input(world, c, buttons, mouse);
+    }
+}
+
+/// port: ComputerStation.AddRemoteVoiceListeners — riders viewing a camera within `range` hear
+/// voice there.
+#[crate::probe::hit]
+pub fn add_remote_voice_listeners(world: &mut World, to: &mut Vec<crate::net::ConnId>, pos: crate::math::Vec3, range: f32) {
+    let seats: Vec<(Entity, Entity)> = world.query::<(Entity, &Station)>().iter(world).filter_map(|(e, s)| Some((e, s.controlling?))).collect();
+    for (seat, cam) in seats {
+        let Some(c) = crate::vehicle::mount::mounted_on(world, seat).and_then(|p| world.get::<crate::entity::player::Player>(p)?.owner) else { continue };
+        let Some(at) = crate::entity::bounds::position(world, cam) else { continue };
+        if (at - pos.into()).length_squared() <= range * range && !to.contains(&c) {
+            to.push(c);
+        }
+    }
+}
+
+/// `ComputerStationIO.ShouldDrainBattery` reads `parentComputer.IsOn()` live: the graph's copy.
+fn sync_drain(world: &mut World, seat: Entity) {
+    link_io(world, seat);
+    let io = world.get::<Station>(seat).map_or(0, |s| s.spawned_io);
+    let on = ctx::has(world, seat, ON);
+    if let (true, Some(mut s)) = (io != 0, world.get_resource_mut::<crate::io::IoState>()) {
+        let set = &mut s.io.world.stations_on;
+        if on { set.insert(io) } else { set.remove(&io) };
     }
 }
 

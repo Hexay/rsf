@@ -127,6 +127,40 @@ impl WorldView for View<'_> {
         }
     }
 
+    fn craft_queue(&mut self, user_id: u64, out: &mut Vec<rsf_plugins::CraftInfo>) {
+        let Some(c) = crate::admin::find_by_id(self.0, user_id).and_then(|e| self.0.get::<crate::craft::crafter::ItemCrafter>(e)) else { return };
+        out.extend(c.queue.iter().map(|t| rsf_plugins::CraftInfo {
+            item_id: t.itemid,
+            amount: t.amount,
+            task_uid: t.task_uid,
+            skin: t.skin_id,
+            num_crafted: t.num_crafted,
+            cancelled: t.cancelled.into(),
+            end_time: t.end_time,
+        }));
+    }
+
+    fn magazine(&mut self, net_id: u64) -> Option<[i32; 3]> {
+        let e = *self.0.get_resource::<NetIndex>()?.0.get(&NetId(net_id))?;
+        let m = self.0.get::<crate::guns::magazine::Magazine>(e)?;
+        Some([m.capacity, m.contents, m.ammo_type])
+    }
+
+    fn convar(&mut self, name: &str, set: Option<&str>) -> Option<String> {
+        crate::conn::convars::get_or_set(self.0, name, set)
+    }
+
+    fn weather(&mut self) -> Option<rsf_plugins::WeatherInfo> {
+        let w = crate::metabolism::weather::state(self.0)?;
+        let f = w.state;
+        Some(rsf_plugins::WeatherInfo {
+            state: [f.wind, f.rain, f.thunder, f.rainbow, f.fogginess, f.coverage],
+            blend: w.blend,
+            seeds: w.seeds,
+            picks: w.picks.map(|p| p.map_or(-1, |i| i as i32)),
+        })
+    }
+
     fn spawn_populations(&mut self, out: &mut Vec<u8>) {
         out.extend(crate::populate::plugin::populations_json(self.0).into_bytes());
     }
@@ -177,6 +211,7 @@ pub(super) fn info(world: &World, e: Entity) -> Option<EntityInfo> {
         health: crate::combat::state::health(world, e),
         parent,
         group: net.group.unwrap_or(rsf_plugins::NO_GROUP),
+        eyes: player.map_or([0.0; 4], |p| [p.body_rotation.x, p.body_rotation.y, p.body_rotation.z, p.body_rotation.w]),
     })
 }
 

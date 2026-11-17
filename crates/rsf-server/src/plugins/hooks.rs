@@ -171,10 +171,11 @@ pub fn loot_entity_end(world: &mut World, player: Entity, target: Entity) {
 }
 
 /// OnCollectiblePickup(collectible, player, eat) — start of CollectibleEntity.DoPickup once it
-/// has items; true = a plugin returned non-null (no pickup).
-pub fn collectible_pickup(world: &mut World, e: Entity, player: Entity, eat: bool) -> bool {
+/// has items; true = a plugin returned non-null (no pickup). `items` is its `itemList`: plugins
+/// change the amounts in place.
+pub fn collectible_pickup(world: &mut World, e: Entity, player: Entity, eat: bool, items: &mut [HookItem]) -> bool {
     subscribed(Hook::OnCollectiblePickup)
-        && call(world, Hook::OnCollectiblePickup, e, Some(player), Args { flag: eat.into(), ..Args::default() })
+        && call(world, Hook::OnCollectiblePickup, e, Some(player), Args { flag: eat.into(), items, ..Args::default() })
 }
 
 /// OnDispenserGather(dispenser, player, item) — ResourceDispenser.GiveResourceFromItem once the

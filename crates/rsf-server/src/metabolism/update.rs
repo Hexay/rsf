@@ -113,6 +113,9 @@ fn set_no_sprint(world: &mut World, e: Entity, on: bool) {
 /// is the ocean at rest (`environment::water_factor`); workbench flags are `craft::workbench`'s.
 #[crate::probe::hit]
 fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
+    if crate::plugins::world_hooks::run_player_metabolism(world, e, delta) {
+        return;
+    }
     if world.get::<Player>(e).is_none_or(|p| p.owner.is_none()) {
         super::get_mut(world, e).refresh_calorie_capacity();
         return super::recovery::move_oxygen(world, e, delta);

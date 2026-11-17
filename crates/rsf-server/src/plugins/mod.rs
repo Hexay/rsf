@@ -14,9 +14,11 @@ pub mod item_hooks;
 mod net;
 mod queries;
 pub mod route;
+pub mod route_entity;
 mod route_gate;
 pub mod route_server;
 mod view;
+pub mod world_hooks;
 mod writes;
 
 use std::path::PathBuf;
@@ -118,6 +120,7 @@ pub fn frame(world: &mut World) {
     let mut fx = settings.map(|s| boot(world, s)).unwrap_or_default();
     hooks::flush_spawned(world);
     item_hooks::fire_container_moves(world);
+    world_hooks::tick(world);
     let now = world.resource::<SimTime>().now.as_secs_f64();
     let frame_fx = with_host(world, |h| h.frame(now));
     fx.append(&mut world.resource_mut::<Plugins>().queued);

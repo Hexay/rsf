@@ -16,14 +16,22 @@ pub struct Check {
     pub extra: usize,
     /// Ours' NoGeometry/build failures where vanilla added a tile.
     pub failed: usize,
+    /// Vanilla's FailTile count per tile, and ours' fails that had one / did not.
+    want_fails: HashMap<[i32; 2], usize>,
+    fails_matched: usize,
+    fails_extra: usize,
 }
 
 impl Check {
     pub fn load(path: &std::path::Path) -> Result<Self, String> {
         let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let mut c = Check::default();
-        for r in rsf_nav::replay::records(&text).into_iter().filter(|r| r.name == "AddTile") {
+        for r in rsf_nav::replay::records(&text).into_iter().filter(|r| r.name == "AddTile" || r.name == "FailTile") {
             let t = [r.v["tx"].as_i64().unwrap_or(0) as i32, r.v["ty"].as_i64().unwrap_or(0) as i32];
+            if r.name == "FailTile" {
+                *c.want_fails.entry(t).or_default() += 1;
+                continue;
+            }
             let Some(d) = r.v.get("data").and_then(|d| d.as_str()) else { continue };
             let Ok(d) = base64::engine::general_purpose::STANDARD.decode(d) else { continue };
             c.want.entry(t).or_default().push((r.frame.unwrap_or(0), d));
@@ -40,6 +48,13 @@ impl Check {
         let k = self.landed.entry(t).or_default();
         let want = self.want.get(&t).and_then(|w| w.get(*k));
         let Some(got) = got else {
+            match self.want_fails.get_mut(&t).filter(|n| **n > 0) {
+                Some(n) => {
+                    *n -= 1;
+                    self.fails_matched += 1;
+                }
+                None => self.fails_extra += 1,
+            }
             if let Some((f, _)) = want {
                 self.failed += 1;
                 tracing::debug!(target: "rsf_server::navbuild", "navtiles check f{frame} {t:?}: ours failed, vanilla added (f{f})");
@@ -54,6 +69,10 @@ impl Check {
             }
             Some((f, w)) => {
                 self.differ += 1;
+                if let Ok(dir) = std::env::var("RSF_NAVTILES_DUMP") {
+                    let name = format!("{dir}/f{frame}_{}_{}_{k}", t[0], t[1]);
+                    let _ = std::fs::write(format!("{name}.ours"), got).and_then(|_| std::fs::write(format!("{name}.vanilla"), w));
+                }
                 format!("differ: vanilla f{f} {} bytes", w.len())
             }
             None => {
@@ -66,12 +85,15 @@ impl Check {
 
     pub fn summary(&self) -> String {
         format!(
-            "navtiles check: {} byte-equal, {} differ, {} ours-only, {} ours failed, of {} recorded",
+            "navtiles check: {} byte-equal, {} differ, {} ours-only, {} ours failed, of {} recorded; FailTile {} as vanilla, {} ours-only, {} vanilla-only",
             self.equal,
             self.differ,
             self.extra,
             self.failed,
-            self.recorded()
+            self.recorded(),
+            self.fails_matched,
+            self.fails_extra,
+            self.want_fails.values().sum::<usize>()
         )
     }
 }

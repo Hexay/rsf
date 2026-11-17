@@ -55,6 +55,13 @@ prefixes (skips, `ref` arguments) and postfixes run around our port:
 | SaveRestore.DoAutomatedSave(bool) | Gate | `persist::do_automated_save` (`server.save`, the save interval, shutdown) | Auxide, NoSteam, CustomSave (prefixes) |
 | SaveRestore.Load(string,bool) (static) | Query | replayed at plugin boot (`plugins::route_server::boot_load`) | Auxide (prefix: OnNewSave) |
 | ServerMgr.OpenConnection(bool) | Query | replayed at plugin boot after Load; a no-op body | CustomGenerator, NoGibs, ZeroPopFPSLimit HarmonyMods (postfix: server up) |
+| BaseCombatEntity.Die(HitInfo) | Gate | `combat::hurt::die`, a player's `wounded::base_die`; a plugin's own call: `combat::hurt_call::die_call` (initiator only) | RaidRustPlus (postfix), Auxide (a transpiler: not served) |
+| BasePlayer.OnDisconnected() | Gate | `conn::on_disconnected` (OnPlayerDisconnected + teardown) | ZeroPopFPSLimit (postfix) |
+| BasePlayer.ShouldDropActiveItem() | Query | `combat::wounded::die` | NoActiveItemDrop (prefix), NoWeaponDrop (a transpiler: not served) |
+| Chat.say(Arg) (static) | Gate | `conn::chat_say::say` (`chat.say`; its body is the routed sayImpl) | grimm.Spawns, grimm.DiscordLinks (prefixes: chat commands) |
+| Chat.BroadcastPlayerAction(BasePlayer,string) and (BasePlayer,string,BasePlayer,string) (static) | Call | `conn::chat::broadcast_player_action{,2}` | grimm.HideAdminActions (prefixes: drop "gave" lines) |
+| BaseMountable.MountPlayer(BasePlayer) | Gate | `vehicle::mount::mount_player`; a plugin's own call mounts at the seat's anchor | Auxide (prefix/postfix: CanMount/OnMounted) |
+| BaseOven.SVSwitch(RPCMessage) | Gate | `base::oven::sv_switch` | Auxide (prefix/postfix: CanToggleSwitch/OnToggleSwitch) |
 
 The chat, PlayerInit and save sites are gates because their bodies need the caller's locals; the
 hooks inside them (IOnPlayerChat, IOnPlayerConnected, OnServerSave) fire between the prefixes and
@@ -69,8 +76,16 @@ copies them into the caller's `Route`): the dispenser gates read gatherDamage/de
 the bonus fraction from there. Their ResourceDispenser is a component added to the entity proxy
 on first use. Transpilers never reach our ports: stand-in bodies are not vanilla's IL.
 
+SVSwitch's `RPCMessage` carries the player, its connection and a one-byte `read` holding the bit
+(the server read it already: our body uses its own; a plugin's own call reads `msg.read`). Test:
+`tests/plugins/harmony_more.rs`.
+
 Not routed: methods with a list or string result (`BaseNetworkable.GetConnectionsWithin`,
-`Chat.GetNameColor`) and unported targets (BetterLoot's dispensers, HumanNPC's `IsBot`).
+`Chat.GetNameColor`), `object[]` arguments (`ConsoleNetwork.SendClientCommand`), methods with no
+single port (`StorageContainer.CanOpenLootPanel`, `PlayerCorpse.OnStartBeingLooted`), RPCs whose
+prefab no test fixture holds (`ElectricSwitch.RPC_Switch`) and unported targets (BetterLoot's
+dispensers, HumanNPC's `IsBot`). BetterLoot's Gen2 livestock patches (Cow.TryMilk is ported) are
+not routed yet.
 
 HarmonyMods: `<server>/HarmonyMods/*.dll` (the Oxide root's sibling) load at boot, before Oxide,
 through vanilla's decompiled `HarmonyLoader` (`IHarmonyModHooks.OnLoaded`, `PatchAll`). Two members
