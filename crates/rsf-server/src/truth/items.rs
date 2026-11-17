@@ -215,6 +215,12 @@ impl ItemDefinitions {
                 engine_item: r.components.iter().find(|c| kind(c) == "ItemModEngineItem").and_then(|c| {
                     Some((c.get("engineItemType")?.as_str()?.to_owned(), c.get("tier")?.as_i64()? as i32))
                 }),
+                keycard_level: r
+                    .components
+                    .iter()
+                    .find(|c| kind(c) == "ItemModKeycard")
+                    .and_then(|c| c.get("accessLevel")?.as_i64())
+                    .unwrap_or(0) as i32,
                 chassis_sockets: r
                     .components
                     .iter()

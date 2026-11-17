@@ -219,6 +219,7 @@ pub enum RpcArg<'a> {
     None,
     Strs(&'a [String]),
     Int(i32, Option<bool>),
+    Bool(bool),
 }
 
 /// `rpc <prefab> <Type.Method> [id]`: the method on the nearest `prefab`, no arguments (`id`
@@ -231,6 +232,7 @@ pub async fn rpc(bot: &mut Bot, short: &str, method: &str, id: u32, arg: RpcArg<
         RpcArg::Strs(ts) => (ts.iter().flat_map(|t| [(t.len() as u32).to_le_bytes().as_slice(), t.as_bytes()].concat()).collect(), json!(ts)),
         RpcArg::Int(a, None) => (a.to_le_bytes().to_vec(), json!([a])),
         RpcArg::Int(a, Some(b)) => ([a.to_le_bytes().as_slice(), &[b as u8]].concat(), json!([a, b])),
+        RpcArg::Bool(b) => (vec![b as u8], json!([b])),
         RpcArg::None => (Vec::new(), Value::Null),
     };
     bot.rpc_named((ty, name, id), n.id, args, shown, 1000).await.map(drop)
@@ -249,6 +251,14 @@ pub async fn swing(bot: &mut Bot, itemid: i32, short: &str, n: u32) -> Result<()
         super::templates::swing_at(bot, h.entity, &t).await?;
     }
     Ok(())
+}
+
+/// `swipe <itemid> <prefab>`: wields the card and sends `CardReader.ServerCardSwiped` (its held
+/// entity's id) to the nearest `prefab` from where the bot stands (the reader wants ≤ 1 m, 2D).
+pub async fn swipe(bot: &mut Bot, itemid: i32, short: &str) -> Result<()> {
+    let Some(h) = bot.wield(itemid, 1).await? else { return missing(bot, "swipe", "the card") };
+    let Some(n) = nearest(bot, short) else { return missing(bot, "swipe", short) };
+    bot.rpc_named(("CardReader", "ServerCardSwiped", 0), n.id, h.entity.to_le_bytes().to_vec(), json!([h.entity]), 1000).await.map(drop)
 }
 
 /// `drive <prefab> <ms> [buttons]`: mounts the nearest one, holds `buttons` (default FORWARD)

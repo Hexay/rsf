@@ -57,6 +57,8 @@ pub struct Group {
     pub points: Vec<Point>,
     /// In SpawnHandler.SpawnGroups (not `temporary`): SpawnGroupTick walks it.
     pub registered: bool,
+    /// `resetBehavior` (`Default`, `Exclude`, `Include`).
+    pub reset_behavior: String,
 }
 
 impl Group {
@@ -97,6 +99,7 @@ pub struct Ticker {
     pub groups: Vec<String>,
     /// Its `GetResetObjects` (places, in the dump's order).
     pub resets: Vec<String>,
+    pub puzzle: Option<Box<super::puzzle_tick::Cfg>>,
 }
 
 /// A `ProceduralDynamicDungeon`: where it is, its `entranceHack` cell, and per spawned cell (in
@@ -195,6 +198,7 @@ pub(crate) fn group(v: &Value, pool: &StringPool) -> Group {
         rotation: quat(v, "$rotation"),
         points: arr(v, "$points").map(point).collect(),
         registered: !b(v, "temporary"),
+        reset_behavior: v.get("resetBehavior").and_then(Value::as_str).unwrap_or("Default").to_owned(),
     }
 }
 
@@ -259,7 +263,8 @@ pub fn parse(json: &Value, pool: &StringPool) -> Data {
         let mut groups: Vec<String> = arr(p, "$spawnGroups").filter_map(Value::as_str).map(str::to_owned).collect();
         groups.sort();
         let resets = arr(p, "$resetObjects").filter_map(Value::as_str).map(str::to_owned).collect();
-        Ticker { type_name: "PuzzleReset".into(), place, on_entity, repeat: 10.0, random: 0.5, groups, resets }
+        let puzzle = Some(Box::new(super::puzzle_tick::Cfg::parse(p)));
+        Ticker { type_name: "PuzzleReset".into(), place, on_entity, repeat: 10.0, random: 0.5, groups, resets, puzzle }
     });
     Data {
         seed: json.get("seed").and_then(Value::as_u64).unwrap_or(0) as u32,
