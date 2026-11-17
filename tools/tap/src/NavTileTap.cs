@@ -23,6 +23,24 @@ namespace Rsf.Tap
             h.Patch(AccessTools.Method(t, nameof(RustNavmesh.FailTile)), prefix: M(nameof(Fail)));
             h.Patch(AccessTools.Method(t, nameof(RustNavmesh.SetDoorPolyFlagsForRefs)), postfix: M(nameof(ForRefs)));
             h.Patch(AccessTools.Method(t, nameof(RustNavmesh.SetDoorPolyFlags)), postfix: M(nameof(InObb)));
+            if (GeoDir != null)
+                h.Patch(AccessTools.Method(typeof(BackgroundTileBuilder), "DoWorkFromBackgroundThread"), prefix: M(nameof(Geo)));
+        }
+
+        /// `RSF_TAP_NAVGEO=<dir>`: every tile build's Recast input (`DumpTileGeometry`, v3) to
+        /// `<dir>/f<detframe>_<tx>_<ty>_<seq>.geo`; det captures build synchronously, so the frame is the request's.
+        private static readonly string GeoDir = Environment.GetEnvironmentVariable("RSF_TAP_NAVGEO");
+        private static int _geoSeq;
+
+        private static void Geo(object[] __args)
+        {
+            if (DetClock.StartFrame < 0) return;
+            var f = Time.frameCount - DetClock.StartFrame;
+            var req = __args[0];
+            var tx = (int)AccessTools.Field(req.GetType(), "tx").GetValue(req);
+            var ty = (int)AccessTools.Field(req.GetType(), "ty").GetValue(req);
+            Directory.CreateDirectory(GeoDir);
+            BackgroundTileBuilder.DumpGeometryRequest = (tx, ty, Path.Combine(GeoDir, $"f{f}_{tx}_{ty}_{_geoSeq++}.geo"));
         }
 
         public static void SaveStart(string dir)

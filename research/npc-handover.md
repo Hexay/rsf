@@ -1,4 +1,4 @@
-# NPC AI port handover (branch fix-npc14, worktree /srv/agents/work/rf-npc3)
+# NPC AI port handover (branch fix-npc17, worktree /srv/agents/work/rf-npc3)
 
 Task: port the Gen1 player-NPC decision layer (HumanNPC / ScarecrowNPC `BaseAIBrain`) exactly and
 run it live. State, oracle, vector counts and harness gotchas: docs/server/AI.md § Gen1 NPC brains;
@@ -323,7 +323,7 @@ npcw1 base (fix-npc15): 344/344/227/383/377; tiles 25 equal / 19 differ / 25 our
 - Door gates not ported: needs extractor data per door (navGateIsGate, moving colliders, aperture,
   leaf rest slabs: `Door.InitializeNavGate` measures animated leaves at runtime).
 
-## fix-npc17 (next, from 2211e3c7)
+## fix-npc17 (the list as given, from 2211e3c7)
 
 1. s2 stop (c253): ours' trace shows the body still at (-47.5086, 39.4043, -43.1352) through f255,
    then the f256 path starts from the agent's `next` (-47.6049, 39.4768, -43.0800) and the body
@@ -342,7 +342,54 @@ npcw1 base (fix-npc15): 344/344/227/383/377; tiles 25 equal / 19 differ / 25 our
 5. Goal 3: td2's Combat split (bodies between c133 and c373), sd at c486, sc losing its target
    in dumps 8–10.
 
+## fix-npc17 done
+
+npcw1 base (fix-npc16): 336/336/230/383/370. Now 363/363/247/379/383.
+- s2 stop: vanilla's arrival `Stop` reads the agent's `destination`, which without a path is
+  `_nextPositionNS` (ours returned the zero vector, so ours never stopped: the agent kept ticking
+  and decayed its speed). Stop disables the agent (no ticks, `currentSpeed` kept); the next
+  `SetDestination` re-enables it and `OnEnable` rebinds at the body (`Agent::enable`). s1 and s2
+  now equal vanilla on every brain tick (`npc-firstdiv.py`: 1451 / 1448).
+- `tools/npc-firstdiv.py` compares `BaseAIBrain.TickMovement` pre-move poses (NPCPlayer samples
+  sit before or after the brain tick in a frame; s1's "c137" was that).
+- Health 383 → 379: ScarecrowNPC#3 (dumps 7–10) is at 172.6 on vanilla, 200 on ours (something
+  hits it on vanilla only; goal 3).
+- Door gates: extractor `DoorNavDump` → staged `out/truth-stage/npc17/doornav.json` (m2 world,
+  80 Door prefabs, 63 gates; 89 world doors, 71 gates). `rsf-nav build/doors.rs` bake volumes
+  bit-exact on all 142 (ignored `bake_volumes_match_vanilla`). Not wired into collect yet.
+- Geometry: capture `out/vectors/npcw8` = npcw7 + `RSF_TAP_NAVGEO` (vanilla's Recast input for
+  every det-window build, `geo/`); ours `RSF_NAVGEO_DUMP`; `tools/navgeo-cmp.py`.
+  Tiles 157 equal / 264 differ (unchanged). Survey of the 138 differing pairs with both dumps
+  (scratch `survey.py`: pair by frame + tile, triangle multisets at 1e-4):
+  - ~90 (most f1936 tunnel-side tiles, e.g. (30,39)): the same triangle set (equal at 1e-2), sources
+    in another order (vanilla = `OverlapBounds` collider order, ours = net-id sort), plus a sparse
+    set of terrain vertices with y off by ~5e-5 (both signs; tile corners off the heightmap texel
+    grid, so `ExtractTerrainGeometry`'s interpolation rounds differently): check `terrain::extract`.
+  - 31 pairs: other `params` bytes = hi/lo-res choice differs (e.g. (32,43), (33,36), (34,36)).
+  - 19 pairs: vanilla marks source triangles area 62 (`forceUnwalkable`: collider under a
+    `RustNavmeshModifierVolume`); ours never does. Needs extractor data (which prefab/static
+    colliders sit under one).
+  - (53,57) f32: ours adds two door-leaf boxes at (75–76, 5–7, 113) vanilla leaves out (door
+    collect rule) + 126 unwalkable tris.
+
+## fix-npc18 (next, from fix-npc17)
+
+1. Tile inputs, by count: terrain interpolation y (`terrain::extract` vs vanilla
+   `ExtractTerrainGeometry`, tile (30,39) f1936: `vdiff.py`-style per-vertex compare), source order
+   (`OverlapBounds` order; check whether order alone changes tile bytes), hi/lo-res choice (31).
+2. Door gates in collect: load doornav.json, match moving colliders to library parts by door-local
+   bounds, skip NPC-openable non-gate doors, add gate doors reaching the tile (`DoorReachTouches`,
+   write bounds) and their `bake_volumes` to `build_tile` (leaves first, then doorways). Then
+   `SetDoorPolyFlags` (`ApplyDoors`, owners). Player-built doors need the raw aperture computed.
+3. `RustNavmeshModifierVolume` (area 62): extractor data + collect flag.
+4. Settle adds (vanilla f171–573, 44 tiles) as § fix-npc17 4.
+5. Goal 3: ScarecrowNPC#3's 27.4 damage (vanilla only, dumps 7–10), td2's Combat split, sd c486, sc
+   dumps 8–10. `npc-firstdiv.py` per NPC first (vanilla brain-invoke poses).
+
 ## Install at merge
+
+- `out/truth-stage/npc17/doornav.json` → `out/truth/26139947/doornav.json` (new file; nothing
+  reads it from the shared truth yet, the test defaults to the stage).
 
 - `out/truth-stage/npc14/small/npcs.json` (npcs.json + `agentSettings`; NpcDump.cs +
   GameAssemblies.props AIModule) → `out/truth/26139947/npcs.json` (only `agentSettings` differs

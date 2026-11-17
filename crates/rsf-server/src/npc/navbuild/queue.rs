@@ -150,6 +150,7 @@ pub fn tick(world: &mut World, nav: &mut NavMesh, frame: u64) {
         }
     }
     if let Some(phys) = world.get_resource::<crate::physics::Physics>().cloned() {
+        b.knobs.frame = frame as i64;
         for t in std::mem::take(&mut b.queue) {
             let result = b.build(world, nav, &phys.library, t);
             b.built.push(Built { tile: t, due: frame, result });

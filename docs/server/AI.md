@@ -66,8 +66,11 @@ Vanilla does not use Unity's navmesh: every query goes to Facepunch's native Rec
 - The Burst `MovementTransformJob` path (Sleef acos/sin, pairwise dots) is implemented from
   `lib_burst_generated.so` but no capture exercises it: unverified.
 - A ref's salt counts the tile's runtime rebuilds; map refs by tile + poly (`ours_ref`).
-- Not ported: door-gate bake volumes and poly flags (`RustNavDoorGates`), root motion of
-  death/attack clips.
+- `Agent.enabled` (navigator `SetNavMeshEnabled`): OnDisable resets the path and the agent stops
+  ticking (its `currentSpeed` is kept); OnEnable rebinds at the body (`Agent::enable`), not at the
+  old `next`. `destination` without a path is `next` (the navigator's arrival `Stop` reads it).
+- Not ported: door-gate poly flags (`RustNavDoorGates`; bake volumes: § Tile builds), root motion
+  of death/attack clips.
 
 ## Tile builds
 
@@ -93,9 +96,19 @@ Vanilla does not use Unity's navmesh: every query goes to Facepunch's native Rec
 - Vehicles (`settle.rs`): moved > 1 m → `CheckNavmeshSettled` (1 s, 0.25 s) → old and new bounds.
 - Check: `navbuild_statics` (ignored test) rebuilds npcw7's boot tiles from statics alone;
   `+rsf.navtiles` compares every landing and FailTile in the world check; `RSF_NAVTILES_DUMP=<dir>`
-  writes differing pairs.
-- TODO: door/navgate collider rules and `RustNavDoorGates` (needs per-door gate data from the
-  extractor), `RustNavmeshModifierVolume`, `MonumentBlocker`, deep-sea heights.
+  writes differing pairs. Recast input per build (`DumpTileGeometry` v3): ours `RSF_NAVGEO_DUMP=<dir>`
+  (`build/geo.rs`), vanilla's det capture `RSF_TAP_NAVGEO=<dir>` (tools/tap `NavTileTap`), both
+  `f<frame>_<tx>_<ty>_<seq>.geo`; `tools/navgeo-cmp.py` lists the triangles only one side has.
+- Door gates: truth `doornav.json` (tools/truth `DoorNavDump`: per Door prefab its
+  `InitializeNavGate` result — gate, NPC-openable, aperture, leaf rest slabs, each collider's
+  door-local bounds and moving flag; per world door its matrix, raw aperture and `GetBakeVolumes`).
+  The raw aperture is measured per instance through world matrices (ulps differ by pose); leaf
+  slabs come from the prefab's first measurement (`navGateCacheByPrefab`). `build/doors.rs`
+  (`RefreshNavAperture`, `TryGetNavDoorwayBakeVolume`, `BuildDoorVolume`, `BuildBakeVolumes`) is
+  bit-exact on all world gate doors (`bake_volumes_match_vanilla`, ignored).
+- TODO: wire door gates into collect (moving colliders / NPC-openable doors not sources, gate
+  doors' volumes into the build, `HashSet<Door>` order) and `SetDoorPolyFlags` after builds;
+  `RustNavmeshModifierVolume`, `MonumentBlocker`, deep-sea heights.
 
 ## Server
 
