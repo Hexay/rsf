@@ -1,4 +1,4 @@
-# Events handover (fix-events27)
+# Events handover (fix-events28)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -147,14 +147,29 @@ Docs:
 | f15 (out/ev26/f15a) | 438/438 |
 | halloween hunt (regress `events27-halloween`) | 0/33 actions differ, 0 unmapped |
 
+| keycard puzzle repro (data/repro/keycard.txt, ev28 r8) | 1/26 actions differ (the reset: § Next 1) |
+
 ## Install at merge
 
-- Nothing to install: no truth change; the regress entry `events27-halloween` is already in
-  out/regress (pinned from out/botfarm/ev27/r1). Rebuild shared tap bins for the new rand sites.
+- out/ev28/stage/spawngroups.json → out/truth/26139947/spawngroups.json (the installed file plus
+  `$origin`/`$resetWorld` on all 24 active puzzles). The truth dumper change
+  (tools/truth/src/SpawnGroupDump.cs) writes the same on the next `task truth`.
+- Rebuild shared tap bins (new rand site `PuzzleReset.ResetTimer` reuse, new probes).
 
 ## Next
 
-1. Dive sites: the heli main check fills the real populations (2072/2072, ~6 min;
+1. Puzzle reset in a window (repro keycard.txt r8, action `debug.puzzlereset 10`): vanilla's
+   `Clear` kills two restored `crate_normal_2` that ours' window-mode groups don't hold (map the
+   save's group instances or the dangling list; dangling ids already differ in the end-state
+   diff), and spawns `door_barricade_a` + `barricade_spawn` effect that ours doesn't (find its
+   source: a reset group ours lacks, or a DoorManipulator/IO reset side effect). Then pin it as
+   `events28-keycard` (`task regress:pin`). Window replays build the puzzle senders lazily
+   (`spawn_group::install_tickers`, from the command) and never tick: the reset counters are not
+   saved (EVENTS.md § Puzzles); a window with high `debug.puzzleresettimemultiplier` diverges.
+2. Launch site `BradleySpawner`, Excavator: on neither test world; needs a world that has them.
+3. CH47 reinforcements still unchecked (bot never saw the rig crate; deep-sea net layer is a
+   guess, unverified).
+4. Dive sites: the heli main check fills the real populations (2072/2072, ~6 min;
    `event_world_cases::populations`, shared with npc_world). Pins: `RSF_EVENT_DIVE_PINS=1`.
 2. Bradley crew: its first diff is NPC brain fire (NPC line's, not ported here).
 3. Safe zones in other lines (not this one's): NPC brains (`npc/brain/sense.rs`, `host.rs`
@@ -167,8 +182,10 @@ Docs:
    first, plan in § Travelling vendor) and CH47 reinforcements (unchecked: bigmap landing zones
    missing from truth ch47.json, which is the 1000 world's; the repro bot never saw the crate it
    spawned on the rig at (828, 36.1, −441), maybe the rig lies outside the network grid).
-   Missing, by value: `PuzzleReset.ResetTick` (852 lines), keycard doors (CardReader/FuseBox),
-   Excavator, Launch site `BradleySpawner`, `WipeTimer` (F15/road Bradley gates), DeepSea opening.
+   events28 ported `PuzzleReset` (ResetTick, DoReset, TryForceReset, `debug.puzzlereset`) and
+   `CardReader`; `WipeTimer` is absent on both worlds (vanilla RCON confirms), so the
+   F15/road-Bradley wipe gate never passes there. Missing, by value: Excavator, launch site
+   `BradleySpawner`, DeepSea opening.
 5. Fireball merge (`UpdateIsStationary`'s `CanMerge` branch, `AddLife`) once flame turret or
    flamethrower fireballs spawn.
 6. Capsule probe left: `PressButton (2)/big_button` (probe 6163) is 1 ulp off since the reroot.

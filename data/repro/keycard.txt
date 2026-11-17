@@ -1,0 +1,28 @@
+# botfarm repro script (docs/net/REPRO.md), `up --world default` (1000/12345: truth spawngroups.json
+# is this world's): the green-card puzzle whose generator stands at (48.5, 7.7, 105.8) — a fuse
+# into its fuse box, the switch beside it on, a green card swiped (CardReader → DoorManipulator →
+# door), then `debug.puzzlereset 10` resets the reader, door and groups (docs/server/EVENTS.md
+# § Puzzles). The multiplier goes back to 1: vanilla keeps convars across runs, and the reset
+# counters it speeds up are not in the window's save.
+god
+console debug.puzzleresettimemultiplier 1
+console teleportpos 49,6,104
+wait 2000
+front fusebox 0.8
+wait 1500
+fill fusebox -629028935 1
+wait 1500
+front simpleswitch 0.8
+wait 1500
+rpcb simpleswitch ElectricSwitch.RPC_Switch 1
+wait 1500
+console teleportpos 50.4,5.5,147.5
+wait 2000
+front cardreader 0.7
+wait 1500
+swipe 37122747 cardreader
+wait 5000
+console teleportpos 49,6,104
+wait 2000
+console debug.puzzlereset 10
+wait 5000

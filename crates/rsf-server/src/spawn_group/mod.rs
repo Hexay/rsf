@@ -16,6 +16,8 @@ pub mod junk;
 mod loadout;
 mod npc;
 mod puzzle;
+mod puzzle_io;
+pub mod puzzle_tick;
 mod spawn;
 pub mod tick;
 
@@ -26,6 +28,7 @@ use bevy_ecs::prelude::*;
 pub use data::{Dwelling, Group};
 pub use loadout::{NpcDefs, restored_kit};
 pub use npc::server_init_spawned as npc_server_init;
+pub use puzzle::puzzlereset_command;
 use crate::entity::invoke_handler::{InvokeAction, Key};
 
 /// One live group: its data (world space), which points are free, and what it spawned.
@@ -116,6 +119,26 @@ pub fn boot_invokes(world: &mut World) -> Vec<(String, &'static str, String, Inv
         let sender = world.spawn(GroupSender(i)).id();
         out.push((type_name, method, place, action(sender, method, 1.0, -1.0, 0.0)));
     }
+    for (type_name, place, sender, repeat, random) in install_tickers(world) {
+        out.push((type_name, "PuzzleReset.ResetTick", place, action(sender, "PuzzleReset.ResetTick", 0.0, repeat, random)));
+    }
+    let dungeons: Vec<_> = world.get_resource::<SpawnGroups>().map_or_else(Vec::new, |s| s.dungeons.iter().map(|d| d.position).collect());
+    for (i, at) in dungeons.into_iter().enumerate() {
+        let Some((e, id, place)) = entity_at(world, at) else { continue };
+        world.entity_mut(e).insert(DungeonIndex(i));
+        // ProceduralDynamicDungeon.ServerInit: Invoke(InitSpawnGroups, 1)
+        let method = "ProceduralDynamicDungeon.InitSpawnGroups";
+        out.push(("ProceduralDynamicDungeon".into(), method, place, InvokeAction { id, ..action(e, method, 1.0, -1.0, 0.0) }));
+    }
+    out
+}
+
+/// The puzzle resets' and tickers' senders (once: consumes `Tickers`), each with its groups, reset
+/// objects, saved puzzle fields and carrier link: `(type, place, sender, repeat, random)` for the
+/// caller to queue `ResetTick` with. A window replay never queues it (the reset counters are not
+/// saved, EVENTS.md § Puzzles) but `debug.puzzlereset` needs the senders.
+pub fn install_tickers(world: &mut World) -> Vec<(String, String, Entity, f32, f32)> {
+    let mut out = Vec::new();
     for t in world.remove_resource::<Tickers>().unwrap_or_default().0 {
         let (place, on) = match t.on_entity {
             None => (t.place, None),
@@ -130,18 +153,17 @@ pub fn boot_invokes(world: &mut World) -> Vec<(String, &'static str, String, Inv
         };
         let resets = puzzle::reset_objects(world, &t.resets);
         let sender = world.spawn((Ticker, puzzle::Puzzle(groups), resets)).id();
+        if let Some(mut cfg) = t.puzzle {
+            let saved = on.and_then(|e| world.get::<crate::persist::disk::DiskOnly>(e)?.0.puzzle_reset.clone());
+            if let Some(s) = saved {
+                puzzle_tick::load(&mut cfg, &s);
+            }
+            world.entity_mut(sender).insert(puzzle_tick::Timer::new(*cfg));
+        }
         if let Some(e) = on {
             world.entity_mut(e).insert(puzzle::PuzzleOf(sender));
         }
-        out.push((t.type_name, "PuzzleReset.ResetTick", place, action(sender, "PuzzleReset.ResetTick", 0.0, t.repeat, t.random)));
-    }
-    let dungeons: Vec<_> = world.get_resource::<SpawnGroups>().map_or_else(Vec::new, |s| s.dungeons.iter().map(|d| d.position).collect());
-    for (i, at) in dungeons.into_iter().enumerate() {
-        let Some((e, id, place)) = entity_at(world, at) else { continue };
-        world.entity_mut(e).insert(DungeonIndex(i));
-        // ProceduralDynamicDungeon.ServerInit: Invoke(InitSpawnGroups, 1)
-        let method = "ProceduralDynamicDungeon.InitSpawnGroups";
-        out.push(("ProceduralDynamicDungeon".into(), method, place, InvokeAction { id, ..action(e, method, 1.0, -1.0, 0.0) }));
+        out.push((t.type_name, place, sender, t.repeat, t.random));
     }
     out
 }
@@ -177,7 +199,10 @@ pub fn run(world: &mut World, method: &str, sender: Entity) -> bool {
             }
             true
         }
-        "PuzzleReset.ResetTick" => true,
+        "PuzzleReset.ResetTick" => {
+            puzzle_tick::reset_tick(world, sender);
+            true
+        }
         "PuzzleReset.RespawnGroups" => {
             puzzle::respawn_groups(world, sender);
             true

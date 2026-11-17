@@ -4,6 +4,7 @@
 
 mod biofuel;
 pub mod candle;
+pub mod card_reader;
 mod cctv;
 pub mod cctv_aim;
 mod cctv_rpc;
@@ -49,6 +50,7 @@ pub fn handler(key: &str) -> Option<Handler> {
         "PowerCounter.SERVER_SetTarget" => controls::counter_set_target,
         "PowerCounter.ToggleDisplayMode" => controls::counter_toggle_display,
         "PressButton.RPC_Press" => controls::rpc_press,
+        "CardReader.ServerCardSwiped" => card_reader::server_card_swiped,
         "SeismicSensor.RPC_SetRange" => controls::set_range,
         "IndustrialConveyor.SvSwitch" => controls::conveyor_switch,
         "IndustrialConveyor.Server_RequestUpToDateFilters" => controls::conveyor_filters,

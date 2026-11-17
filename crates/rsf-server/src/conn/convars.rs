@@ -154,6 +154,7 @@ fn quote_safe(s: &str) -> String {
 fn apply(world: &mut World, name: &str, value: &str) {
     if crate::events::heli::Convars::set(world, name, value)
         || crate::events::cargo::Convars::set(world, name, value)
+        || crate::spawn_group::puzzle_tick::Convars::set(world, name, value)
         || crate::loot::hackable::set_convar(world, name, value)
         || crate::populate::plugin::set_population_convar(world, name, value)
     {

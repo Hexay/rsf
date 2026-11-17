@@ -143,11 +143,18 @@ pub fn taken_out(world: &World, src: Entity, item: &mut Item, split: bool) {
     }
 }
 
+/// `LootContainer.HasBeenLooted` (not saved; `SpawnLoot` clears it).
+#[derive(Component, Debug, Clone, Copy)]
+pub struct HasBeenLooted;
+
 /// After `item` left a looted container: `whole` — OnItemAddedOrRemoved(false) (a mailbox's full
 /// flag, an oven's); a part split off — an oven's OnItemRemovedFromStack visual food count.
 pub fn after_take(world: &mut World, src: Entity, item: &Item, whole: bool) {
     if whole {
         crate::deployable::mailbox::on_item_added_or_removed(world, src, false);
+        if crate::deployable::ctx::is(world, src, "LootContainer") {
+            world.entity_mut(src).insert(HasBeenLooted);
+        }
     }
     if oven::fields(world, src).is_some() {
         cook::on_taken(world, src, item, whole);

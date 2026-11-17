@@ -16,7 +16,9 @@ and the spawned body's `centerOfMass`).
   (docs/server/BRADLEY.md) run: the target
   spawned at the origin (its `TriggeredEventSpawn` first: `events::triggered_event_spawn`), `Client_DoWorldNotification`
   to active, connected, awake players when `shouldBroadcastSpawn`. `EventScheduleWipeOffset`
-  (F15, road Bradleys) is skipped: it needs `WipeTimer.serverinstance`, not placed on our maps. `server.events` off stops them all.
+  (F15, road Bradleys) never runs: it needs `WipeTimer.serverinstance`, and neither test world
+  places a `WipeTimer` (prefab 2783201446; vanilla's `wipetimer.printwipe` on 1000/12345 replies
+  "WipeTimer not found!"). `server.events` off stops them all.
 - Console: `eventschedule.triggerevent <name>` (admin table).
 
 ## Airdrop
@@ -144,6 +146,23 @@ Parity plan then: pin the rigid body's pose/velocity per fixed step from probe r
 does (`ch47/pins.rs`); port `ProcessState`, pullover queries, `FetchTargets`, obstacle sweeps,
 indicators and the invokes on top; capture with bots (patrons need real connections).
 
+## Puzzles (`spawn_group/puzzle*.rs`, `deployable/electric/card_reader.rs`)
+
+- `PuzzleReset` on a generator: truth spawngroups.json `puzzles[]` (`$origin` = playerDetectionOrigin,
+  `$resetWorld` = resetPositions in world space; tools/truth SpawnGroupDump). `ResetTick` every
+  10 s (randomized 0.5): unlooted pause (`HasBeenLooted` on loot containers, NPC groups), radiation
+  reset (enter, then 120 s empty), AIZ sleep or no players in radius. `DoReset`: sleepers killed,
+  `ResetIOEntRecursive` from the carrier and the IO roots at reset positions (Vis 0.5 m), dangling
+  kill, groups cleared, respawn 1 s later, `OnPuzzleReset` (boats, radiation spheres, the oil rig
+  world notification: oilrig_1 Large, oilrig_2 Small). `ForcePuzzleReset` at boot skips alerts.
+  Console: `debug.puzzlereset [m]`, the six `server.monumentpuzzle*` / `debug.puzzle*` convars.
+- Reset counters (`resetTimeElapsed` …) are not saved: a window's reset starts them at 0 where
+  vanilla's ran since boot. A window that lets a tick reset (high multiplier) diverges; the repro
+  resets by command instead.
+- `CardReader.ServerCardSwiped`: powered, ≤ 1 m 2D, not busy/on; swipe effect, then GrantCard (card
+  level = `ItemModKeycard.accessLevel`, 1 condition) or FailCard 0.5 s later; effects at `audioPos`.
+- Repro: data/repro/keycard.txt (fuse, switch, swipe, `debug.puzzlereset 10`).
+
 ## Coverage (vanilla 26139947)
 
 | System | Ours | Check |
@@ -152,20 +171,20 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
 | `event_helicopter` (PatrolHelicopter) | ported | HELI.md world checks |
 | `event_cargoship` + scientists | ported; cranes, harbor containers, radiation volume not | 19128/19128 |
 | `event_cargoheli` (CH47) | ported | 6081/6081 |
-| `event_roadbradley` | ported; `WipeTimer` gate skipped | BRADLEY.md |
-| `event_f15e` | ported; `WipeTimer` gate skipped | 438/438 |
+| `event_roadbradley` | ported; `WipeTimer` gate never passes (as vanilla here) | BRADLEY.md |
+| `event_f15e` | ported; `WipeTimer` gate never passes (as vanilla here) | 438/438 |
 | `event_halloween` (HalloweenHunt) | ported | regress `events27-halloween` |
 | `event_travellingvendor` | gate only (no ring road on our worlds) | — |
-| `EventScheduleWipeOffset` / `WipeTimer` | missing | — |
+| `EventScheduleWipeOffset` / `WipeTimer` | no instance on our worlds; cron wipe time missing | RCON `wipetimer.printwipe` |
 | Easter `EggHuntEvent` (no schedule; spawned by hand) | ported with the hunt | unchecked |
 | Oil rig hackable crate | ported | replays |
 | Oil rig CH47 reinforcements (`CH47ReinforcementListener`) | ported (`ch47/reinforce.rs`) | unchecked (§ CH47) |
 | Oil rig RHIBs (`ScientistBoatOilrigManager`, BoatAI) | ported | VEHICLES.md |
-| Monument puzzles: `PuzzleReset` | load-time `ForcePuzzleReset` only; `ResetTick` timer missing | replays |
-| Keycard doors (`CardReader`, `FuseBox`) / `PressButton` | missing / ported | — |
+| Monument puzzles: `PuzzleReset` | ported (§ Puzzles); radiation zone level, toast missing | repro `keycard.txt` |
+| Keycard doors (`CardReader`, `FuseBox`) / `PressButton` | ported | repro `keycard.txt` |
 | `NoPlayersIOReset` | missing | — |
-| Launch site Bradley (`BradleySpawner`) | missing | — |
-| Excavator (`ExcavatorArm`, `ExcavatorSignalComputer`) | missing | — |
+| Launch site Bradley (`BradleySpawner`) | missing; no launch site on either test world | — |
+| Excavator (`ExcavatorArm`, `ExcavatorSignalComputer`) | missing; no excavator on either test world | — |
 | MLRS | ported | VEHICLES.md § MLRS |
 | Deep sea (`DeepSeaManager`) | closed timer, portals; opening, islands, ghost ships missing | — |
 | Dive sites | populations ported | heli main check |
