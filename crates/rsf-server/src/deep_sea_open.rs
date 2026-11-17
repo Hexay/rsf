@@ -54,7 +54,7 @@ fn data(world: &mut World) -> DeepSeaData {
 
 /// `path`'s refs (truth deepsea.json) as the [`DeepSeaData`] resource.
 pub fn load(world: &mut World, path: &std::path::Path) -> DeepSeaData {
-    let json: serde_json::Value = std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    let json: serde_json::Value = std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
     let prefabs = world.resource::<crate::truth::Prefabs>();
     let ids = |f: &str| json.get(f).and_then(|a| a.as_array()).map_or_else(Vec::new, |a| a.iter().filter_map(|p| prefabs.id_of(p.as_str()?)).collect());
     let d = DeepSeaData(STAGES.map(|(_, f)| ids(f)));
