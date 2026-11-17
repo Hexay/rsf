@@ -171,10 +171,9 @@ pub fn save_regularly(world: &mut World) {
 /// either way: `and_wait` only reaches Harmony patches, which run first, `plugins::route_server`).
 #[crate::probe::hit]
 pub fn do_automated_save(world: &mut World, and_wait: bool) -> bool {
-    match crate::plugins::route_server::automated_save(world, and_wait) {
-        Some(false) => false,
-        _ => do_automated_save_unrouted(world),
-    }
+    let mut saved = false;
+    crate::plugins::route_server::automated_save(world, and_wait, |w| saved = do_automated_save_unrouted(w));
+    saved
 }
 
 /// [`do_automated_save`] without Harmony routing.

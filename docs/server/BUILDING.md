@@ -185,7 +185,8 @@ runtime road meshes (not in physics: a box on a road fails its AreaChecks with N
 where vanilla reaches Too close to road), water beyond the ocean at
 rest, conditional models (`modelState` 0), growable genes' plant weights and the quality/growth
 model, workbench upgrades and storage, high-wall nearby-block rule. Hammer: ConstructableEntity's
-build-progress DoRepair (skipped; other per-type overrides are `combat::repair_own`), TrainCar's
+build-progress DoRepair (`combat::repair_construct`) has no PlayerDetectionTrigger block and no
+`timePlaced`, its subclasses (ContainerCorpse, RepairableVehiclePad) are skipped, TrainCar's
 ActualDeath re-invoke, the teammate `BlockedByPlayer` toast (teams), timed
 explosives blocking rotation, custom colours / `RefreshSkin` details, wallpaper, conditional
 models, `GlobalNetworkHandler`, navmesh, missions and analytics.

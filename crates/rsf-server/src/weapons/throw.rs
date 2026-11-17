@@ -143,13 +143,14 @@ pub fn cl_entity_throw(world: &mut World, player: Entity, w: Entity) {
 /// The thrown item leaves the inventory (even when its projectile was refused): the whole
 /// stack (`SetParent(null)`, its held entity unparented), else one used up (`UseItem`).
 fn release_item(world: &mut World, player: Entity, uid: u64, full_stack: bool) -> Option<Item> {
+    let n = if full_stack { 0 } else { crate::plugins::item_hooks::item_use(world, player, uid, 1) };
     let mut inv = world.get_mut::<PlayerInventory>(player)?;
     let (c, i) = inv.containers.find(uid)?;
     inv.containers.0[c].dirty = true;
     let removed: Option<Item> = if full_stack {
         inv.containers.0[c].remove(uid)
     } else {
-        crate::item::take::use_item(&mut inv.containers.0[c].items[i], 1);
+        crate::item::take::use_item(&mut inv.containers.0[c].items[i], n);
         let left = inv.containers.0[c].items[i].amount;
         (left == 0).then(|| inv.containers.0[c].remove(uid)).flatten()
     };

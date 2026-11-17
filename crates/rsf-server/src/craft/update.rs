@@ -152,7 +152,8 @@ fn finish_crafting(world: &mut World, player: Entity, bp: &Blueprint, task: &mut
         for taken in task.taken.iter_mut() {
             if taken.itemid == ingredient {
                 let used = taken.amount.min(need);
-                use_item(taken, need);
+                let n = crate::plugins::item_hooks::item_use_loose(world, player, taken, need);
+                use_item(taken, n);
                 need -= used;
             }
             if need <= 0 {
