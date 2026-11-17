@@ -99,6 +99,16 @@ pub trait WorldView {
     fn container(&mut self, _net_id: u64, _out: &mut Vec<crate::reads::ItemInfo>) -> Option<i32> {
         None
     }
+    /// `SpawnHandler.AllSpawnPopulations` with their distributions' counts, as JSON; empty
+    /// without a spawner.
+    fn spawn_populations(&mut self, _out: &mut Vec<u8>) {}
+    /// A player's `WaterFactor()`; 0 for other entities.
+    fn water_factor(&mut self, _net_id: u64) -> f32 {
+        0.0
+    }
+    /// The map's prefab records, each `id: u32, position, rotation, scale: [f32; 3], category
+    /// length: u16, category` (little-endian); empty without a map.
+    fn world_prefabs(&mut self, _out: &mut Vec<u8>) {}
 }
 
 thread_local! {

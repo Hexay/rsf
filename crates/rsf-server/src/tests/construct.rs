@@ -44,7 +44,12 @@ fn hammer_hits_build_a_ballista() {
     crate::deployable::signs::access::set_owner(w, e, 7);
     give_to_inventory(w, p, id, 400);
 
-    let hit = |h: &mut Harness| crate::combat::repair::do_repair(h.sim.world_mut(), p, e);
+    let placed = |h: &Harness| h.sim.world().get::<crate::entity::cast_noclip::TimePlaced>(e).map(|t| t.0);
+    let spawned = placed(&h);
+    let hit = |h: &mut Harness| {
+        h.advance(Duration::from_millis(50));
+        crate::combat::repair::do_repair(h.sim.world_mut(), p, e)
+    };
     hit(&mut h);
     assert_eq!(h.sim.world().get::<Construction>(e).map(|c| c.0.clone()), Some(vec![75]));
     assert_eq!(wood(&h, p, id), 325);
@@ -53,6 +58,7 @@ fn hammer_hits_build_a_ballista() {
     }
     hit(&mut h);
     assert_eq!(h.sim.world().get::<Construction>(e).map(|c| c.0.clone()), Some(vec![400]), "the last 25 of a short stack");
+    assert!(placed(&h) > spawned, "UpdateState's stage change restamped timePlaced: {spawned:?} → {:?}", placed(&h));
     hit(&mut h);
     assert_eq!(h.sim.world().get::<Construction>(e).map(|c| c.0.clone()), Some(vec![400]), "no wood: nothing added");
 

@@ -21,7 +21,7 @@ console = false
 "window.sav" = "8098a87597031eb809e955f7e05e7b26b6f86515cde5899ca84903f624eaffe3"
 
 [expect]
-max_differ = 67
+max_differ = 66
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 3012
@@ -149,6 +149,7 @@ absent = [
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing effect pistolbullet @ -: -",
+    "rpc rpc_open_dashboard missing rpc rpc_openlootpanel @ mlrs.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -186,7 +187,6 @@ causes = [
     "rpc onprojectileupdate missing destroy junkpile_h @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc reload extra destroy waterstorage @ thompson.entity: AntiHack ReloadHack: Request skipped (thompson.entity)",
     "rpc requestanimalstats missing destroy junkpile_c @ cow: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc rpc_open_dashboard missing rpc rpc_openlootpanel @ mlrs.entity: -",
     "rpc rpc_pickupstart missing spawn mortarpattern @ player: -",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
     "rpc rpc_reqequiphood missing rpc client_setjustattacked @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

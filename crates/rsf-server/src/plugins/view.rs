@@ -106,6 +106,31 @@ impl WorldView for View<'_> {
         super::queries::nav_sample(self.0, pos, max_distance)
     }
 
+    fn water_factor(&mut self, net_id: u64) -> f32 {
+        let Some(&e) = self.0.get_resource::<NetIndex>().and_then(|i| i.0.get(&NetId(net_id))) else { return 0.0 };
+        if self.0.get::<crate::entity::player::Player>(e).is_none() {
+            return 0.0;
+        }
+        crate::metabolism::environment::water_factor(self.0, e)
+    }
+
+    fn world_prefabs(&mut self, out: &mut Vec<u8>) {
+        let Some(info) = self.0.get_resource::<crate::world::WorldInfo>() else { return };
+        for p in &info.prefabs {
+            out.extend(p.id.to_le_bytes());
+            for v in [&p.position, &p.rotation, &p.scale] {
+                out.extend([v.x, v.y, v.z].iter().flat_map(|f| f.to_le_bytes()));
+            }
+            let cat = p.category.as_deref().unwrap_or_default().as_bytes();
+            out.extend((cat.len() as u16).to_le_bytes());
+            out.extend(cat);
+        }
+    }
+
+    fn spawn_populations(&mut self, out: &mut Vec<u8>) {
+        out.extend(crate::populate::plugin::populations_json(self.0).into_bytes());
+    }
+
     fn spawn(&mut self, prefab_id: u32, [x, y, z]: [f32; 3], [rx, ry, rz]: [f32; 3]) -> Option<EntityInfo> {
         // A player needs a connection or a bot's setup (scenario.rs); plugins' NPC players are not served.
         if prefab_id == crate::entity::player::PLAYER_PREFAB {

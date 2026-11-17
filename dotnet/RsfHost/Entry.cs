@@ -25,6 +25,7 @@ public static unsafe class Entry
         managed->Report = &Report;
         managed->EntityHook = &EntityHook;
         managed->Routed = &Routed;
+        managed->UserApprove = &UserApprove;
         return 0;
     }
 
@@ -79,6 +80,9 @@ public static unsafe class Entry
 
     [UnmanagedCallersOnly]
     static int PlayerConnected(CommandCall* call) => Answer(Caller.Of(call), c => { Players.Connected(c); return true; });
+
+    [UnmanagedCallersOnly]
+    static int UserApprove(CommandCall* call) => Answer(Caller.Of(call), Players.Approve);
 
     [UnmanagedCallersOnly]
     static int PlayerDisconnected(CommandCall* call) => Answer(Caller.Of(call), c => { Players.Disconnected(c); return true; });

@@ -165,9 +165,9 @@ fn npc_combat_matches_vanilla() {
         w.resource_mut::<crate::scenario::Scenario>().add_steps(pins);
         w.insert_resource(NpcDumps::default());
         w.insert_resource(crate::determinism::census_pairs::NpcPairs::new(by_type));
-        let invokes = crate::determinism::start::start_invokes(w);
-        w.insert_resource(invokes);
+        crate::determinism::start::install_start_invokes(w);
         crate::spawn_group::tick::install(w);
+        crate::determinism::start::pin_start_uid(w, dir);
     };
     let mut h = super::event_world::run_scenario_cfg(&log, dir, cfg, install);
     let ours = h.sim.world_mut().remove_resource::<NpcDumps>().unwrap().0;

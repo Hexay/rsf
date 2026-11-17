@@ -40,6 +40,18 @@ pub(super) fn repeat(world: &mut World, pop: usize) {
     world.into_inner().insert_resource(s);
 }
 
+/// `SpawnHandler.FillPopulations` called at runtime (a plugin), drawing from the unpinned stream.
+pub(super) fn fill_all(world: &mut World) {
+    let Some(mut s) = world.remove_resource::<Spawner>() else {
+        return;
+    };
+    let world = RefCell::new(world);
+    let mut rng = WorldRng { world: &world, site: "" };
+    let placed = with_ctx(&world, &mut s, &mut rng, None, false);
+    log_placed(placed, "FillPopulations");
+    world.into_inner().insert_resource(s);
+}
+
 fn log_placed(placed: usize, what: &str) {
     if placed > 0 {
         tracing::info!("spawn: {placed} entities placed ({what})");

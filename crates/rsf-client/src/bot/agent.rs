@@ -51,7 +51,7 @@ impl Bot {
         let rng = Rng::for_bot(sh.cfg.seed, idx);
         Self {
             idx,
-            userid: LoopbackAuth::BASE_ID + idx as u64,
+            userid: LoopbackAuth::BASE_ID + sh.cfg.id_base + idx as u64,
             sh,
             rng,
             client: None,
@@ -60,7 +60,7 @@ impl Bot {
     }
 
     fn auth(&self) -> Result<Box<dyn Auth>> {
-        let username = format!("rsfbot{}", self.idx);
+        let username = format!("rsfbot{}", self.userid - LoopbackAuth::BASE_ID);
         match self.sh.cfg.auth.as_str() {
             "dev" => Ok(Box::new(DevAuth { userid: self.userid, username })),
             "loopback" => Ok(Box::new(LoopbackAuth { userid: self.userid, username })),
@@ -117,7 +117,12 @@ impl Bot {
 
     /// Keeps ticking for `ms`; a kick drops the connection.
     pub async fn idle(&mut self, ms: u64) -> Result<()> {
-        let r = self.client()?.idle(Duration::from_millis(ms)).await;
+        self.hold_buttons(0, ms).await
+    }
+
+    /// Keeps ticking for `ms` with `buttons` held; a kick drops the connection.
+    pub async fn hold_buttons(&mut self, buttons: i32, ms: u64) -> Result<()> {
+        let r = self.client()?.hold_buttons(buttons, Duration::from_millis(ms)).await;
         self.on_result(r)
     }
 

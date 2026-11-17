@@ -213,7 +213,13 @@ static unsafe class Routing
                 if (filled == null) return 0;
                 ContainerSync.BeforeServerFill(filled);
                 break;
-            case Sites.EndLooting or Sites.LootClear or Sites.EnsureDismounted or Sites.Die or Sites.StartCooking or Sites.StopCooking:
+            case Sites.EndLooting or Sites.LootClear or Sites.EnsureDismounted or Sites.Die or Sites.StartCooking or Sites.StopCooking or Sites.CanBuild:
+                break;
+            case Sites.Kill:
+                call.I[0] = (int)(BaseNetworkable.DestroyMode)args[0]!;
+                break;
+            case Sites.LimitNetworking:
+                call.I[0] = (bool)args[0]! ? 1 : 0;
                 break;
             case Sites.DismountPlayer:
                 call.Other = (args[0] as BaseNetworkable)?.net?.ID.Value ?? 0;

@@ -82,6 +82,8 @@ pub struct Effects {
     pub calls: Vec<(Site, Route)>,
     /// Storage containers a plugin changed: their whole new contents.
     pub containers: Vec<ContainerSet>,
+    /// SpawnHandler edits and calls, as RsfHost/SpawnSync.cs words them (`populate::plugin`).
+    pub spawn_commands: Vec<String>,
 }
 
 /// A storage entity's container as a plugin left it (RsfHost/ContainerSync.cs).
@@ -172,6 +174,10 @@ pub(crate) extern "C" fn set_container(net_id: u64, capacity: i32, items: *const
     // SAFETY: `items` holds `n` entries for the call (null when empty).
     let items = if items.is_null() { Vec::new() } else { unsafe { std::slice::from_raw_parts(items, n) }.to_vec() };
     push(|fx| fx.containers.push(ContainerSet { net_id, capacity, items }))
+}
+
+pub(crate) extern "C" fn spawn_command(cmd: Str) {
+    push(|fx| fx.spawn_commands.push(arg(cmd)))
 }
 
 pub(crate) extern "C" fn send_snapshot(user_id: u64, net_id: u64) {
