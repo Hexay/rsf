@@ -18,6 +18,7 @@ mod members;
 mod npc;
 mod puzzle;
 mod puzzle_io;
+pub mod puzzle_rad;
 pub mod puzzle_tick;
 mod spawn;
 pub mod tick;

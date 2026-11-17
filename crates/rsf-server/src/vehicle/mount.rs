@@ -246,9 +246,9 @@ pub(super) fn update_mount_flags(world: &mut World, seat: Entity) {
     flags::set(world, v, RESERVED17, driver);
 }
 
-/// Per frame: `BaseMountable.PlayerSyncCycle` (`RepositionPerFrame`: a moved rider, e.g. an admin
-/// teleport, is put back on its anchor); a rider that died or whose seat is gone is dismounted
-/// in place (`DismountPlayer(lite)`).
+/// Per frame, late: a rider moved since [`player_sync_cycle`] (an admin teleport, a vehicle moved
+/// in Update) is put back on its anchor; a rider that died or whose seat is gone is dismounted in
+/// place (`DismountPlayer(lite)`).
 pub fn sync(world: &mut World) {
     let riders: Vec<(Entity, Mounted)> = world.query::<(Entity, &Mounted)>().iter(world).map(|(e, m)| (e, *m)).collect();
     for (player, m) in riders {
@@ -258,10 +258,28 @@ pub fn sync(world: &mut World) {
             super::dismount::leave_in_place(world, player, m, seat_ok);
             continue;
         }
-        let anchor = super::ballista::pose::anchor_position(world, m.seat).map_or_else(|| m.anchor(world), Vec3::from);
-        if world.get::<Transform>(player).is_some_and(|t| t.position != anchor) {
-            move_position(world, player, anchor);
+        reposition(world, player, &m);
+    }
+}
+
+/// port: BaseMountable.PlayerSyncCycle — in ServerMgr.Update: after the fixed steps, before invokes.
+#[crate::probe::hit]
+pub fn player_sync_cycle(world: &mut World) {
+    let riders: Vec<(Entity, Mounted)> = world.query::<(Entity, &Mounted)>().iter(world).map(|(e, m)| (e, *m)).collect();
+    for (player, m) in riders {
+        let seat_ok = world.get::<Rider>(m.seat).is_some_and(|r| r.0 == player);
+        if seat_ok && !crate::combat::state::is_dead(world, player) {
+            reposition(world, player, &m);
         }
+    }
+}
+
+/// port: BaseMountable.MountedPlayerSync (`RepositionPerFrame`)
+#[crate::probe::hit]
+fn reposition(world: &mut World, player: Entity, m: &Mounted) {
+    let anchor = super::ballista::pose::anchor_position(world, m.seat).map_or_else(|| m.anchor(world), Vec3::from);
+    if world.get::<Transform>(player).is_some_and(|t| t.position != anchor) {
+        move_position(world, player, anchor);
     }
 }
 

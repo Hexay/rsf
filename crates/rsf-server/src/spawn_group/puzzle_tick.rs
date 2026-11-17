@@ -27,6 +27,7 @@ pub struct Cfg {
     pub time_between: f32,
     pub pause_until_looted: bool,
     pub radiation_reset: bool,
+    pub ignore_above_ground: bool,
     /// `resetPositions` in world space (truth `$resetWorld`).
     pub reset_world: Vec<Vec3>,
 }
@@ -37,8 +38,8 @@ impl Cfg {
         let reset_world = p.get("$resetWorld").and_then(Value::as_array).map_or_else(Vec::new, |a| {
             a.iter().map(|v| Vec3::new(f(v, "x"), f(v, "y"), f(v, "z"))).collect()
         });
-        // TODO: scaleWithServerPopulation, ignoreAboveGroundPlayers, broadcastResetMessage (no
-        // active reset of 26139947's sets them)
+        // TODO: scaleWithServerPopulation, broadcastResetMessage (no active reset of 26139947's
+        // sets them)
         Self {
             position: vec(p, "$position"),
             origin,
@@ -49,6 +50,7 @@ impl Cfg {
             time_between: f(p, "timeBetweenResets"),
             pause_until_looted: b(p, "pauseUntilLooted"),
             radiation_reset: b(p, "radiationReset"),
+            ignore_above_ground: b(p, "ignoreAboveGroundPlayers"),
             reset_world,
         }
     }
@@ -107,11 +109,26 @@ pub struct Convars {
     pub empty_time: f32,
     pub pre_reset_time: f32,
     pub radiation_override: bool,
+    pub radiation_amount: f32,
+    pub radius_multiplier: f32,
+    pub max_radius_increase: f32,
+    pub warnings: bool,
 }
 
 impl Default for Convars {
     fn default() -> Self {
-        Self { multiplier: 1.0, pause_unlooted: true, radiation: true, empty_time: 120.0, pre_reset_time: 300.0, radiation_override: false }
+        Self {
+            multiplier: 1.0,
+            pause_unlooted: true,
+            radiation: true,
+            empty_time: 120.0,
+            pre_reset_time: 300.0,
+            radiation_override: false,
+            radiation_amount: 3.0,
+            radius_multiplier: 1.5,
+            max_radius_increase: 20.0,
+            warnings: true,
+        }
     }
 }
 
@@ -126,6 +143,10 @@ impl Convars {
             "server.monumentpuzzleresetradiationplayeremptytime" => c.empty_time = fl.unwrap_or(c.empty_time),
             "server.monumentpuzzleresetradiationpreresettime" => c.pre_reset_time = fl.unwrap_or(c.pre_reset_time),
             "server.monumentpuzzleresetradiationoverride" => c.radiation_override = on.unwrap_or(c.radiation_override),
+            "server.monumentpuzzleresetradiationamount" => c.radiation_amount = fl.unwrap_or(c.radiation_amount),
+            "server.monumentpuzzleresetradiationradiusmultiplier" => c.radius_multiplier = fl.unwrap_or(c.radius_multiplier),
+            "server.monumentpuzzleresetradiationmaxradiusincrease" => c.max_radius_increase = fl.unwrap_or(c.max_radius_increase),
+            "server.monumentpuzzleresetwarnings" => c.warnings = on.unwrap_or(c.warnings),
             _ => return false,
         }
         true
@@ -237,8 +258,9 @@ pub fn reset_tick(world: &mut World, sender: Entity) {
     }
     let left = spacing - t.elapsed;
     if can_rad && (left < c.pre_reset_time || c.radiation_override) {
-        // SetRadiusRadiationAmount: TODO the TwoTierRadiationZone (trigger, warnings, hurt)
         t.last_rad = if c.radiation_override { 0.95 } else { 1.0 - (left / c.pre_reset_time).clamp(0.0, 1.0) };
+        super::puzzle_rad::set_amount(world, sender, &t.cfg, can_rad, t.last_rad);
+        super::puzzle_rad::notify(world, sender, &t.cfg);
     }
     world.entity_mut(sender).insert(t);
 }
