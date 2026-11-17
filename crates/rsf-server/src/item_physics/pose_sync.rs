@@ -34,6 +34,7 @@ fn count(world: &World) -> u64 {
 /// `e` was moved off the origin it was created at; no sync has run since.
 pub fn moved_from_origin(world: &mut World, e: Entity) {
     let seen = count(world);
+    tracing::debug!("pose_sync: {e:?} moved at {}", world.resource::<SimTime>().seconds());
     world.get_resource_or_init::<PendingSync>().bodies.push(Pending { e, seen, this_frame: true });
 }
 
@@ -68,6 +69,7 @@ pub fn frame_start(world: &mut World) {
     bodies.retain(|b| now == b.seen && world.get_entity(b.e).is_ok());
     if steps {
         for b in bodies.drain(..) {
+            tracing::debug!("pose_sync: {:?} back at the origin at {}", b.e, world.resource::<SimTime>().seconds());
             if let Some(mut tf) = world.get_mut::<Transform>(b.e) {
                 tf.position = crate::math::Vec3::ZERO;
             }
