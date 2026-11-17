@@ -124,7 +124,7 @@ pub fn on_rpc(world: &mut World, player: Entity, bag: Entity, id: u32, args: &[u
     let deployer = world.get::<Bag>(bag).map_or(0, |b| b.deployer);
     let me = user(world, player);
     match id {
-        RENAME if can => rename(world, bag, &r.game_string(256)?),
+        RENAME if can => rename(world, player, bag, &r.game_string(256)?),
         ASSIGN_TO_FRIEND if can && deployer == me && f.can_reassign_to_friends => {
             assign_to_friend(world, player, bag, r.u64()?);
         }
@@ -152,7 +152,10 @@ pub fn on_rpc(world: &mut World, player: Entity, bag: Entity, id: u32, args: &[u
 /// port: SleepingBag.Rename — no word filter; empty → "Unnamed Sleeping Bag"; over 24 UTF-16
 /// units → the first 22 + "..".
 #[crate::probe::hit]
-fn rename(world: &mut World, bag: Entity, name: &str) {
+fn rename(world: &mut World, player: Entity, bag: Entity, name: &str) {
+    if crate::plugins::interact_hooks::text(world, rsf_plugins::Hook::CanRenameBed, player, bag, name) {
+        return;
+    }
     let mut s = if name.is_empty() {
         "Unnamed Sleeping Bag".to_owned()
     } else {
@@ -173,7 +176,7 @@ fn rename(world: &mut World, bag: Entity, name: &str) {
 /// port: SleepingBag.AssignToFriend — `UInt64 target` (0 ignored), the limit's toasts.
 #[crate::probe::hit]
 fn assign_to_friend(world: &mut World, player: Entity, bag: Entity, target: u64) {
-    if target == 0 {
+    if target == 0 || crate::plugins::interact_hooks::can_assign_bed(world, player, bag, target) {
         return;
     }
     let other = player_of(world, target);

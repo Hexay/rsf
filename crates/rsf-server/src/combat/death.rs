@@ -29,6 +29,9 @@ pub fn drop_active(world: &mut World, e: Entity) {
     else {
         return;
     };
+    if crate::plugins::interact_hooks::player_drop_active_item(world, e, uid) {
+        return;
+    }
     let item = world
         .get_mut::<PlayerInventory>(e)
         .and_then(|mut inv| inv.containers.0[BELT].remove(uid));

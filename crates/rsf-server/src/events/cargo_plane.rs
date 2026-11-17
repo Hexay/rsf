@@ -107,6 +107,7 @@ fn update_drop_position(world: &mut World, e: Entity, drop: PVec3) {
         stored,
         CargoPlane { start_pos: start, end_pos: end, seconds_to_take: seconds, seconds_taken: 0.0, dropped: false, drop_position: drop },
     ));
+    crate::plugins::event_hooks::airdrop(world, e, [drop.x, drop.y, drop.z]);
 }
 
 /// `Vector3.Lerp` (t clamped; wide per component).
@@ -138,8 +139,10 @@ fn tick(world: &mut World, e: Entity, dt: f32) {
     if !p.dropped && num >= 0.5 {
         p.dropped = true;
         let at = world.get::<Transform>(e).map_or(crate::math::Vec3::new(0.0, 0.0, 0.0), |t| t.position);
-        if let Some(path) = super::raw_field(world, e, "prefabDrop").and_then(|v| v.as_str().map(str::to_owned)) {
-            super::spawn_with(world, &path, at, super::supply_drop::global_broadcast);
+        if let Some(path) = super::raw_field(world, e, "prefabDrop").and_then(|v| v.as_str().map(str::to_owned))
+            && let Some(drop) = super::spawn_with(world, &path, at, super::supply_drop::global_broadcast)
+        {
+            crate::plugins::event_hooks::pair(world, rsf_plugins::Hook::OnSupplyDropDropped, drop, e);
         }
     }
     let pos = lerp(p.start_pos, p.end_pos, num);

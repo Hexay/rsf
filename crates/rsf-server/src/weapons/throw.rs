@@ -121,6 +121,8 @@ pub fn cl_project(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> 
         rec.pickup_item = Some(item);
         crate::guns::fired::put(world, player, id, rec);
     }
+    let left = if throw.throw_full_stack { item.amount } else { item.amount - 1 };
+    crate::plugins::item_hooks::melee_thrown(world, player, &item, left);
     Ok(())
 }
 

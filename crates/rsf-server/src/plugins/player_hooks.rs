@@ -103,10 +103,23 @@ pub fn item_craft(world: &mut World, player: Entity, t: &Task) -> Option<bool> {
     call_out(world, Hook::OnItemCraft, player, None, task_args(t)).1
 }
 
+/// OnItemCraftCancelled(task, crafter) — ItemCrafter.CancelTask, the task marked cancelled.
+pub fn item_craft_cancelled(world: &mut World, player: Entity, t: &Task) {
+    if subscribed(Hook::OnItemCraftCancelled) {
+        call(world, Hook::OnItemCraftCancelled, player, None, task_args(t));
+    }
+}
+
 /// OnItemCraftFinished(task, item, crafter) — ItemCrafter.FinishCrafting before the give; the
 /// item (amount, skin) changed in place.
 pub fn item_craft_finished(world: &mut World, player: Entity, t: &Task, uid: u64, item: &mut HookItem) {
     if subscribed(Hook::OnItemCraftFinished) {
         call(world, Hook::OnItemCraftFinished, player, None, Args { value: uid, item: Some(item), ..task_args(t) });
     }
+}
+
+/// OnLootNetworkUpdate(loot) — PlayerLoot.SendUpdate, the player valid; `source` = what it loots
+/// (`entitySource`); non-null: nothing sent.
+pub fn loot_network_update(world: &mut World, player: Entity, source: Option<Entity>) -> bool {
+    subscribed(Hook::OnLootNetworkUpdate) && call(world, Hook::OnLootNetworkUpdate, player, source, Args::default())
 }

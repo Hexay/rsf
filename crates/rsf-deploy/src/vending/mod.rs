@@ -205,6 +205,10 @@ pub trait VendingEnv: Env {
     fn buyer_items(&mut self, buyer: u64, itemid: i32) -> Vec<Stack>;
     /// `Vector3.Distance` of two entities' positions.
     fn distance(&mut self, a: u64, b: u64) -> f32;
+    /// The `OnVendingTransaction(m, buyer, sellOrderId, n, null)` plugin hook: a `bool` is returned.
+    fn on_transaction(&mut self, _m: u64, _buyer: u64, _index: i32, _n: i32) -> Option<bool> {
+        None
+    }
     /// `n` of the buyer's stack `uid` (all of it when `whole`, else `SplitItem(n)`) to
     /// `TakeCurrencyItem` (an NPC machine destroys it).
     fn take_currency(&mut self, m: &Machine, buyer: u64, uid: u64, n: i32, whole: bool);

@@ -58,6 +58,7 @@ pub(super) fn radial_damage(world: &mut World, e: Entity, f: &FireBallFields) {
             ..Default::default()
         };
         h.damage_types.0[HEAT] += amount;
+        crate::plugins::event_hooks::fireball_damage(world, e, t, &mut h);
         crate::melee::on_attacked(world, t, &mut h);
     }
 }
