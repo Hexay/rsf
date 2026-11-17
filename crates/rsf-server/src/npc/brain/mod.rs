@@ -51,6 +51,8 @@ pub(crate) use host::Live;
 pub struct NpcAi {
     pub data: NpcData,
     pub nav: Option<Excl<NavMesh>>,
+    /// Independent navmeshes' native meshes (`navbuild::indnav`).
+    pub ind: Vec<crate::npc::navbuild::indnav::IndMesh>,
     pub used: std::collections::HashMap<u64, (u64, f32)>,
     /// Each zone's picker state (`data::Zone::picker`), indexed as `data.zones`.
     pub zones: Vec<rsf_npc::zone::Zone>,
@@ -125,11 +127,11 @@ pub fn init(world: &mut World) {
         (Some(lib), Some(mesh)) => NavMesh::load(&lib, &mesh, 1).map_err(|e| tracing::warn!("rsf.navmesh: {e}")).ok(),
         _ => None,
     };
-    crate::npc::navbuild::start(world, nav.as_ref(), &ai);
+    let ind = crate::npc::navbuild::start(world, nav.as_ref(), &ai);
     tracing::info!("npc ai: {} brain prefabs, {} zones, navmesh {}", data.classes.len(), data.zones.len(), nav.is_some());
     let zones = data.zones.iter().enumerate().map(|(i, z)| z.picker(i)).collect();
     world.insert_resource(sleep::ZoneSleep::new(&data.zones));
-    world.insert_resource(NpcAi { data, nav: nav.map(Excl::new), used: Default::default(), zones });
+    world.insert_resource(NpcAi { data, nav: nav.map(Excl::new), ind, used: Default::default(), zones });
 }
 
 fn uid(world: &World, e: Entity) -> Option<u64> {
@@ -210,7 +212,7 @@ fn load_design<B: Bodies>(b: &mut Brain<B>, h: &mut dyn Npc) {
 fn with_host<R>(world: &mut World, e: Entity, ai: &mut NpcAi, brain: &mut NpcBrain, f: impl FnOnce(&mut Kind, &mut Live) -> R) -> Option<R> {
     let mut body = brain.body.take()?.into_inner();
     let id = uid(world, e)?;
-    let NpcAi { data, nav, used, zones } = ai;
+    let NpcAi { data, nav, used, zones, .. } = ai;
     let before = dump::state_key(&brain.kind);
     let mut h = Live { w: world, e, uid: id, b: &mut body, nav: nav.as_mut().map(|n| n.get_mut() as &NavMesh), data, used, zones };
     let r = f(&mut brain.kind, &mut h);
