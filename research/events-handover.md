@@ -1,4 +1,4 @@
-# Events handover (fix-events29)
+# Events handover (fix-events30)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -131,6 +131,19 @@ Docs:
     saving. Regress `events28-keycard` 0/26.
   - Filtered regress (14 incl. all `frame_grid` entries, halloween, loot/spawn/hack entries): all
     pass, 3 "better".
+- fix-events30:
+  - **CH47 reinforcements 1552/1552**: not the passengers' brains. Riders were synced to their
+    anchors only late in the frame (`vehicle::frame`); vanilla's `BaseMountable.PlayerSyncCycle`
+    runs in ServerMgr.Update, before the scenario postfix and LateUpdate's invokes. Now
+    `mount::player_sync_cycle` after the fixed-update chain (the late `sync` keeps dismounts). The
+    climbing heli showed the one-step lag; ch47a's dumps fell on frames without a fixed step.
+  - **Puzzle pre-reset radiation zone** (`spawn_group/puzzle_rad.rs`): the
+    `twotierradiationsphere` (truth radiation.json `prefabs`, new in `RadiationDump.cs`) at the
+    origin, levels/bypass/height checks, 25 Radiation at full, warning toasts; doses through
+    `metabolism::radiation::OwnedZones`. Only one active `radiationReset` puzzle on 1000/12345
+    (harbor_2's green card, radius 7). Repro data/repro/puzzle-radiation.txt.
+  - `NoPlayersIOReset` exists only on the train caboose prefabs (truth `noPlayersResets`): ours
+    has no caboose, so nothing to port here.
 - fix-events26:
   - **heli-f3 wind**: not a port bug. Its census ends at f8100 (capture FRAMES=8100) and the last
     dumps (f8128..f8320) follow it, so vanilla's `UpdateWind` draws there are unknown. World checks
@@ -157,7 +170,11 @@ Docs:
 | halloween hunt (regress `events27-halloween`) | 0/33 actions differ, 0 unmapped |
 
 | keycard puzzle (regress `events28-keycard`, ev28 r8) | 0/26 actions differ, 34 state≠ (= before the reset) |
-| ch47 reinforcements (out/ev29/reinf1) | 507/1552: CH47 + crate exact over 435 dumps; heavy passengers from dump 5 (§ Next 3) |
+| ch47 reinforcements (out/ev29/reinf1) | 1552/1552 over 435 dumps (fix-events30) |
+
+fix-events30 also re-ran every vehicle world check on the `player_sync_cycle` binary: vehicles
+24865/25208, v2 4611/4611, v3 637/637, v4 635/637, boats 6674/6674, kayak 637/637, mlrs 799/903,
+ram 903/903, horse 1001/1001, sub 3137/3137, trains 1937/1937 (all as documented before).
 
 ## Install at merge
 
@@ -166,18 +183,24 @@ Docs:
   (tools/truth/src/SpawnGroupDump.cs) writes the same on the next `task truth`.
 - Rebuild shared tap bins (new rand site `PuzzleReset.ResetTimer` reuse, new probes).
 - fix-events29: nothing new to install (the reinforce capture lives in out/ev29/reinf1).
+- fix-events30: out/ev30/install/radiation.json → out/truth/26139947/radiation.json (the installed
+  file plus the two `twotier*` prefabs; without them the puzzle zone logs a warning and stays off)
+  and out/ev30/install/spawngroups.json → out/truth/26139947/spawngroups.json (installed file plus
+  `noPlayersResets`). Both dumper changes write the same on the next `task truth`. Gotcha: a fresh
+  `SEED=12345` boot (out/ev30/stage) lists 809 groups where the installed dump has 717: never
+  install a stage wholesale without diffing.
 
 ## Next
 
-1. Puzzle pre-reset radiation zone (`SetRadiusRadiationAmount`: `TwoTierRadiationZone` created
-   under the reset, level from `lastNormalizedRadiation`, 25 rad hurt at full): ours tracks the
-   level only. Needs a capture whose puzzle ticks into pre-reset with a player inside.
-   `NoPlayersIOReset`: no truth instances yet (add to tools/truth SpawnGroupDump first).
+1. Puzzle pre-reset radiation zone: ported (fix-events30), unchecked. Windows run no `ResetTick`
+   (start-list invoke, lockstep only), so the repro (data/repro/puzzle-radiation.txt; vanilla
+   r1: toast 14 s in, bot killed by the next tick's 25 Radiation) can't be replayed. Checking it
+   needs either window ticks with vanilla's phase (pin ResetTick hits from probe.jsonl) or a
+   lockstep capture with a connected player. `NoPlayersIOReset`: caboose only (trains line).
 2. Launch site `BradleySpawner`, Excavator: on neither test world; needs a world that has them.
-3. CH47 reinforcements: `ch47_reinforce_matches_vanilla` 507/1552. The 11 `scientistnpc_heavy`
-   passengers drop ~1.3 m (heli space) at dump 5 (frame 122) and stay off. Unverified cause: their
-   brain runs mounted in vanilla (only `scientistPrefab` gets `SetEnabled(false)`); compare ours'
-   brain tick on a mounted NPC (`npc/brain`) — NPC line's code. Bigmap landing zones still missing.
+3. CH47 reinforcements: bigmap landing zones still missing from truth ch47.json. Deep sea opening
+   (`DeepSeaManager.OpenDeepSea`, content generation, islands, ghost ships: ~2200 lines) is the
+   largest coverage row our worlds contain.
 4. Dive sites: the heli main check fills the real populations (2072/2072, ~6 min;
    `event_world_cases::populations`, shared with npc_world). Pins: `RSF_EVENT_DIVE_PINS=1`.
 2. Bradley crew: its first diff is NPC brain fire (NPC line's, not ported here).

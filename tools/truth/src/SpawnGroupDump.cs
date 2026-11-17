@@ -76,6 +76,7 @@ namespace Rsf.Truth
             tree["groups"] = groups;
             tree["individuals"] = individuals;
             tree["puzzles"] = puzzles;
+            tree["noPlayersResets"] = NoPlayersResets(ser);
             tree["dungeons"] = Dungeons(ser);
             o.Write("spawngroups.json", tree, groups.Count);
         }
@@ -224,6 +225,21 @@ namespace Rsf.Truth
             foreach (var w in Object.FindObjectsByType<WakeAIZ>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 wakes.Add(Pose(ser, w, w.transform));
             return wakes;
+        }
+
+        /// NoPlayersIOReset: entitiesToReset as $path@$position (Place)
+        private static List<object> NoPlayersResets(Ser ser)
+        {
+            var list = new List<object>();
+            var field = typeof(NoPlayersIOReset).GetField("entitiesToReset", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            foreach (var r in Object.FindObjectsByType<NoPlayersIOReset>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var rec = Pose(ser, r, r.transform);
+                var ents = field?.GetValue(r) as IOEntity[] ?? new IOEntity[0];
+                rec["$entities"] = ents.Where(x => x != null).Select(x => Place(x.transform)).ToList();
+                list.Add(rec);
+            }
+            return list;
         }
 
         /// tools/tap InvokeOrder.Where

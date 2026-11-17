@@ -25,6 +25,9 @@ namespace Rsf.Truth
                 if (p.name.StartsWith(Autospawn, StringComparison.Ordinal) && Array.TrueForAll(Skip, s => !p.name.Contains(s)))
                     paths.Add(p.name);
             foreach (var e in Game.Entities()) paths.Add(e.Key);
+            // PuzzleReset's pre-reset zones (CreatePrefab, not entities)
+            paths.Add("assets/prefabs/io/electric/generators/twotierradiationsphere.prefab");
+            paths.Add("assets/prefabs/io/electric/generators/twotierradiationbox.prefab");
             var prefabs = new List<object>();
             var failed = new List<object>();
             foreach (var path in paths)
