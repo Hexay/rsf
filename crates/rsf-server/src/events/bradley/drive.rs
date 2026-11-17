@@ -18,7 +18,7 @@ use crate::math::unity::{dot_v, magnitude};
 pub fn fixed_update(world: &mut World) {
     let mut all: Vec<(u64, Entity)> = with_query::<(Entity, &crate::entity::Networkable, &Bradley), (), _>(world, |q, w| q.iter(w).map(|(e, n, _)| (n.id.0, e)).collect());
     all.sort_unstable();
-    if (f64::from(time(world)) * 16.0).fract() == 0.0 {
+    crate::clocks::fixed::each_step(world, |world, _| {
         // every hull at its pre-step body pose first: the others' colliders are where PhysX has them
         let pinned: Vec<bool> = all
             .iter()
@@ -35,7 +35,7 @@ pub fn fixed_update(world: &mut World) {
         for (&(_, e), pinned) in all.iter().zip(pinned) {
             super::with_bradley(world, e, |world, b| step(world, e, b, pinned));
         }
-    }
+    });
     for (_, e) in all {
         super::with_bradley(world, e, |world, b| super::pins::take_late(world, e, b));
         super::pins::write_pose(world, e);
