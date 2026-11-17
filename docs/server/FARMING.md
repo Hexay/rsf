@@ -75,8 +75,19 @@ Server-side inputs and entry points:
   generic method: its draws sit in the caller's span, after the jitter). RunUpdate and
   CalculateRainFactor run on lockstep's `InvokeHandler` (vanilla's due grid, keyed DoTick jitter;
   `farming::invokes`), ours' timers otherwise. 2026-11-13 (out/det/gf6-farm-vanilla): every one of
-  vanilla's 371 farm draws made on its state. 2026-11-13 (out/det/gf7/a3): planter set equal (p1
-  dies at 2600, p2 at 5600); genes, ages, stages equal; pumpkin yieldFraction 2482 ulps.
+  vanilla's 371 farm draws made on its state. 2026-11-14 (vanilla out/det/gf8-farm-vanilla with
+  `data/probes-farmyield.toml`, ours out/det/gf8/c5): every growable's per-tick
+  `UpdateHealthAndYield` inputs bit-exact, no farm field in `replay statediff`. What it took:
+  - A fresh growable's `Restored` is its network template, not a restore (`save::saved_growable`
+    needs the growable message): ServerInit's `CalculateQualities` (own caches) runs before
+    `OnParentChanging`'s (the planter's), so each unkeyed TCV draw lands on vanilla's cache.
+  - The growable queue (`farming::frame`) runs in ServerMgr.Update's slot (after ServerCycle's
+    `RefreshColliderSize`, before LateUpdate's invokes): its `CalculateWaterConsumption` refreshes
+    the planter's `plantTemperature` there.
+  - `Climate.GetTemperature`'s hour: lockstep starts `TOD_Time.timeFraction` at vanilla's
+    (det.jsonl start `todfrac`) and steps it with dt 0 on the start frame, so the 1-in-16 frames
+    without a TOD step are vanilla's. Same-frame RunUpdates take vanilla's list order
+    (`InvokeOrder` from det-invokes.txt), so a planter's water goes to its plants in vanilla's order.
 
 ## Pins
 

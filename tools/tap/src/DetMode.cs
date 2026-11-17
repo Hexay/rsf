@@ -100,7 +100,7 @@ namespace Rsf.Tap
                     SpawnOrder.Apply();
                     Reseed();
                 }
-                _out.WriteLine($"{{\"start\":{_startFrame},\"tt\":{Bits(Time.time)},\"wall\":{Time.realtimeSinceStartup.ToString(CultureInfo.InvariantCulture)},\"capture\":{Bits(Time.captureDeltaTime)},\"maxdt\":{Bits(Time.maximumDeltaTime)},\"fixed\":{Bits(Time.fixedDeltaTime)}}}");
+                _out.WriteLine($"{{\"start\":{_startFrame},\"tt\":{Bits(Time.time)},\"wall\":{Time.realtimeSinceStartup.ToString(CultureInfo.InvariantCulture)},\"capture\":{Bits(Time.captureDeltaTime)},\"maxdt\":{Bits(Time.maximumDeltaTime)},\"fixed\":{Bits(Time.fixedDeltaTime)},\"todfrac\":{Bits(TodFraction())}}}");
             }
             var f = Time.frameCount - _startFrame;
             var sb = new StringBuilder(128).Append("{\"f\":").Append(f).Append(",\"tt\":").Append(Bits(Time.time))
@@ -220,6 +220,15 @@ namespace Rsf.Tap
         }
 
         private static string Bits(float v) => ((uint)BitConverter.SingleToInt32Bits(v)).ToString(CultureInfo.InvariantCulture);
+
+        /// `TOD_Time.timeFraction` (firstpass, not referenced): the clock's unsaved sub-step carry.
+        private static float TodFraction()
+        {
+            var t = AccessTools.TypeByName("TOD_Time");
+            var c = t == null ? null : UnityEngine.Object.FindObjectOfType(t);
+            var f = t == null ? null : AccessTools.Field(t, "timeFraction");
+            return c != null && f != null ? (float)f.GetValue(c) : float.NaN;
+        }
 
         private static double EnvDouble(string name, double fallback) =>
             double.TryParse(Environment.GetEnvironmentVariable(name), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) && v > 0 ? v : fallback;

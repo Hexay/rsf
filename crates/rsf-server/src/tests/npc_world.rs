@@ -113,6 +113,12 @@ fn npc_combat_matches_vanilla() {
         let own = start.exists() && tiles.exists();
         c.ai.navmesh = Some(if own { start } else { format!("{OUT}/nav/proceduralmap.1000.12345.289.navmesh").into() });
         c.ai.navtiles = own.then_some(tiles);
+        // ours builds the runtime tiles; the record checks them (RSF_NPC_NAVREPLAY=1 lands it instead)
+        c.ai.navtiles_replay = std::env::var("RSF_NPC_NAVREPLAY").is_ok_and(|v| v == "1");
+        // npcw7's boot rebuilds park behind the start save and land at det frame 32
+        c.ai.navtiles_gate = Some(32);
+        // the tile builder re-reads the map's terrain and placements
+        c.map = format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map").into();
         c.ai.npc_designs = Some(format!("{install}/cfg/ai").into());
         // ours' draw log beside vanilla's det-rand.jsonl (`replay randdiff`)
         c.determ.randlog = std::env::var("RSF_NPC_RANDLOG").ok().map(Into::into);
@@ -128,6 +134,9 @@ fn npc_combat_matches_vanilla() {
     };
     let mut h = super::event_world::run_scenario_cfg(&log, dir, cfg, install);
     let ours = h.sim.world_mut().remove_resource::<NpcDumps>().unwrap().0;
+    if let Some(c) = h.sim.world().get_resource::<crate::npc::navbuild::queue::TileBuilder>().and_then(|b| b.check.as_ref()) {
+        println!("{}", c.summary());
+    }
     let (mut lv, mut lo, mut t) = (Labels::default(), Labels::default(), Tally::default());
     for (i, (v, o)) in want.iter().zip(&ours).enumerate() {
         let (v, o) = (lv.relabel(v.iter().map(String::as_str)), lo.relabel(o.iter().map(String::as_str)));

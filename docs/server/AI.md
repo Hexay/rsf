@@ -20,7 +20,7 @@ senses, prefab params, RNG sites), `research/ai/locomotion.md` (navmesh), `resea
 | Sight: `SenseComponent.Tick` (refresh interval, sphere query, `UpdateEntityVisibility` → `IsInAnyRange` cone/rectangle/touch, LOS for players, clarity), `VisibilityStatus` upkeep and forgetting, Dictionary slot order, Hurt's simulated sighting | `vision/` | sight oracle |
 | Blackboard, NPCEncounterTimer | `blackboard.rs`, `encounter.rs` | unit |
 | `UnityEngine.Random` (xorshift128) | `rng.rs` | life oracle (state after every call) |
-| Navmesh queries, corridors (`RecastWrapper.Corridor*`), runtime tile/door edits | `rsf-nav` | nav oracle |
+| Navmesh queries, corridors (`RecastWrapper.Corridor*`), runtime tile/door edits, tile builds | `rsf-nav` | nav oracle, `+rsf.navtiles` |
 
 Not ported: hearing, food/fire detection, allies; the eye transform's matrix → quaternion step
 (≤ 2 ulps of clarity); Wolf2/critter FSMs, steering agents' `RotateTowardsFlat`.
@@ -66,7 +66,29 @@ Vanilla does not use Unity's navmesh: every query goes to Facepunch's native Rec
 - The Burst `MovementTransformJob` path (Sleef acos/sin, pairwise dots) is implemented from
   `lib_burst_generated.so` but no capture exercises it: unverified.
 - A ref's salt counts the tile's runtime rebuilds; map refs by tile + poly (`ours_ref`).
-- Not ported: building tile bytes (obstacle carving), root motion of death/attack clips.
+- Not ported: door-gate bake volumes and poly flags (`RustNavDoorGates`), root motion of
+  death/attack clips.
+
+## Tile builds
+
+`BackgroundTileBuilder` on the sim thread (`rsf-server npc/navbuild`, rsf-nav `build`):
+- Grid, params, bounds: the loaded file's `ManagedNavPayload` (lo-res cs 1/3 × 32, hi-res
+  cs 1/12 × 128 on 1000/12345); Unity `Bounds` math with Mono double statements (`build/params.rs`).
+- Collect (`collect.rs`): the expanded tile box's colliders in mask 1629585665 — map statics and
+  world-generation meshes indexed at load (`statics.rs`, `localToWorldMatrix` composed leaf up,
+  conservative AABBs), then live entities' prefab colliders (stage meshes applied); tree entities
+  skipped. Hi-res when the box meets a tunnel region (each "Dungeon" placement's collider bounds),
+  a monument-tagged Prevent_Building collider, or a building block.
+- Build (`build/tile.rs`): `ExtractTerrainGeometry` (height + alpha samplers), sources'
+  triangles (boxes for primitives), then the native chain `ComputeTriangleYExtent` →
+  `CreateHeightFieldRaw` → `CreateCompactHeightField` → `CreatePolymesh` → `CreateDetailPolymesh`
+  → `CreateNavData` from the install's libRustNative.
+- Queue (`queue.rs`): requests from the spawn/kill hooks (`hooks.rs`) collect and land in the same
+  end-of-frame tick; a re-request supersedes. Vanilla's workers and ms budgets are wall-clock.
+- Check: `navbuild_statics` (ignored test) rebuilds npcw7's boot tiles from statics alone;
+  `+rsf.navtiles` compares every landing in the world check.
+- TODO: `IsTileFarFromShore` (vanilla culls open-sea tiles at enqueue), `BaseVehicle` settle
+  rebuilds, door/navgate collider rules, `RustNavmeshModifierVolume`, deep-sea heights.
 
 ## Server
 

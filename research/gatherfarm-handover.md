@@ -1,4 +1,12 @@
-# gatherfarm handover (2026-11-13, ninth pass: fix-gatherfarm7)
+# gatherfarm handover (2026-11-14, tenth pass: fix-gatherfarm8)
+
+fix-gatherfarm8 (off fix-gatherfarm7, + its re-merge a06b8889): Open 9 fixed, farming world check
+bit-exact (FARMING.md § Server, the 2026-11-14 entry). New vanilla reference
+out/det/gf8-farm-vanilla (tap with det.jsonl `todfrac`; census, det-invokes 0–6400, yield probe);
+out/det/gf8-farm-vanilla-tod probes `TOD_Time.Update` (fraction, hour) per frame. Four causes:
+fresh growables taken for restores (2a7bed91), TOD start phase, in-frame invoke order, growable
+queue slot (a78d721d). Goal 4 (balloon `HealthThresholds` missing from a fresh dump): a stale
+extractor (24f71981 predates 27afe91f), nothing to fix. Open 1 not resumed (below). Truth: none new.
 
 fix-gatherfarm7 (off origin/master dcbaf805): Open 8 (planter deaths) and 7 (siege tower hurt)
 fixed, 9 (pumpkin) located; rsf-farm in the gate's packages, its vectors test without `expect()`.
@@ -59,7 +67,10 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
      move needs its own evidence before a Regress-Accept; not done.
    Next, if resumed: per failing entry, check whether the newly scored key is a pre-existing
    join-snapshot/subscription mismatch (vanilla's packets before #1 in tap.jsonl), fix those
-   first, then reapply v4.
+   first, then reapply v4. v4's code (not on master): `git diff f59d379c dec2415f --
+   crates/rsf-server/src/entity/admission.rs crates/rsf-server/src/notify/pins.rs
+   tools/replay/src/modifier_sends.rs tools/replay/src/multi_pins.rs` (+ re-pin windows for the
+   `enter_games_by_user` key). Still not resumed in fix-gatherfarm8 (context spent on Open 9).
 2. **Quarry repro: pinned** as `quarry-run` (repro-gf4 r5). Its last two diffs, explained, not fixed:
    - `rot.y` 90.00001 vs 90: `building::geom::euler_angles` is `spawn::quat::to_euler`, not
      Unity's native eulerAngles. Switching to `math::unity::euler_angles` makes it exact (test
@@ -171,7 +182,16 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
    from a plant. Next: port that call
    (`building::ground_watch::on_physics_neighbour_changed` for each entity in the bounds), check
    why vanilla's planter check fails at the scenario spot.
-9. **Pumpkin yieldFraction (2482 ulps): cause located, not fixed.** Per-tick probe of
+9. **Pumpkin yieldFraction: fixed (fix-gatherfarm8).** Not the TCV draw's site: ours' fresh seeds
+   skipped ServerInit's qualities (template `Restored`), so the planter's caches took draws 1–3
+   instead of 3–5; then the TOD skip frame (Climate temperature one step behind on 1 in 16 frames),
+   then the queue's `CalculateWaterConsumption` refresh drawing before vanilla's slot. Tools that
+   found them: `replay`-free per-tick compare of the yield probe against a temporary eprintln of the
+   same fields; census gaps (`s1` of one record ≠ `s0` of the next = an uncensused draw, e.g. the
+   queue's TCV between `RefreshColliderSize` and `JunkPileWater`). Gotcha left: the queue now
+   runs after ServerCycle but before ours' FixedUpdate-equivalents; a vanilla Update-phase draw
+   between ServerCycle and BudgetedUpdate (AI queues, DroppedItem) would still misplace its TCV
+   draw. Old notes: Per-tick probe of
    `UpdateHealthAndYield` (vanilla out/det/gf7-farm-vanilla-probe with `data/probes-farmyield.toml`,
    same run as gf6-farm-vanilla; ours: a temporary eprintln of the same fields, removed): the 198
    ticks of d1 (4017) agree in every input except `TemperatureQuality` from tick 20: p3's

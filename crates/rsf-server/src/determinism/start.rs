@@ -25,6 +25,8 @@ const TABLE: &[(&str, &str, f32, f32, f32)] = &[
     ("RadiationSphere", "RadiationSphere.UpdateRadiation", 5.0, 5.0, 0.5),
     ("JunkPileWater", "JunkPileWater.EnqueueNearPlayersCheck", 0.0, 0.75, 0.25),
     ("ItemBasedFlowRestrictor", "ItemBasedFlowRestrictor.TickPassthroughItemDecay", 1.0, 1.0, 0.015),
+    // InvokeRepeating, every gearbox prefab (destroyPassthroughItemEveryXSeconds 30)
+    ("ItemRestrictedWheelSwitch", rsf_io::gearbox::DESTROY_ITEM, 1.0, 1.0, 0.0),
     // ServerTick (every frame) stays io::grid's own
     ("PowergridManager", "PowergridManager.ServerFuseDeteriorationTick", 1.0, 1.0, 0.015),
     ("NPCVendingMachine", "NPCVendingMachine.HourCheck", 1.0, 15.0, 0.1),
@@ -76,6 +78,15 @@ pub fn time(world: &World) -> f32 {
     (k as f64 * s.dt) as f32
 }
 
+/// This step's `Time.deltaTime`: 0 on lockstep's start frame, as vanilla's (det.jsonl `f` 0).
+pub fn delta(world: &World) -> f32 {
+    let delta = world.resource::<SimTime>().delta;
+    match world.get_resource::<StartFrame>() {
+        Some(s) if world.resource::<SimTime>().frame == s.frame => 0.0,
+        _ => delta,
+    }
+}
+
 /// After boot: the next step is vanilla's start frame.
 pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
     let frame = world.resource::<SimTime>().frame + 1;
@@ -89,6 +100,10 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
     // the piles' Awake draws are load-time: before the shared stream, and before tick::install
     crate::spawn_group::junk::install(world);
     world.insert_resource(Shared::new(seed, frame, draws));
+    // vanilla's in-frame run order of the invokes ours has (det-invokes.txt beside the census)
+    if let Some(o) = c.fill.as_deref().and_then(census::invoke_order) {
+        world.insert_resource(o);
+    }
     let h = start_invokes(world);
     world.insert_resource(h);
     crate::io::fuse::hand_decay_to_lockstep(world);
@@ -99,6 +114,24 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
         tracing::info!("lockstep: net ids continue after vanilla's {uid} (ours {})", ids.last());
         ids.take_next_as(uid + 1);
     }
+    let frac = load_or_off("rsf.detfill todfrac", c.fill.as_deref(), start_tod_fraction);
+    if let (Some(f), Some(mut tod)) = (frac, world.get_resource_mut::<crate::metabolism::tod::TodClock>()) {
+        tracing::info!("lockstep: TOD timeFraction {f} (vanilla's at its start frame)");
+        tod.fraction = f;
+        tod.phased = true;
+    }
+}
+
+/// `TOD_Time.timeFraction` at the det run's start (det.jsonl start record `todfrac`, f32 bits).
+fn start_tod_fraction(dir: &Path) -> Result<f32, String> {
+    let text = std::fs::read_to_string(dir.join("det.jsonl")).map_err(|e| e.to_string())?;
+    text.lines()
+        .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
+        .find(|v| v.get("start").is_some())
+        .and_then(|v| v.get("todfrac")?.as_u64())
+        .map(|b| f32::from_bits(b as u32))
+        .filter(|f| f.is_finite())
+        .ok_or_else(|| "no start-record todfrac (a det run before it was recorded)".into())
 }
 
 /// The start frame's invoke list: [`TABLE`]'s and the spawn groups' / puzzle tickers', in
