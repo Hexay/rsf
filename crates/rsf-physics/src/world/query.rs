@@ -195,6 +195,11 @@ impl PhysicsWorld {
                 sink.record(hit, ColliderRef::Dynamic(handle), c.layer, c.owner);
             }
         }
+        let reach = sink.reach;
+        for (r, hit, layer, owner) in self.cast_triggers(filter, |c| narrow(c, radius, origin, dir, reach), origin, dir, reach, radius) {
+            sink.part = None;
+            sink.record(hit, r, layer, owner);
+        }
         sink.trace
     }
 

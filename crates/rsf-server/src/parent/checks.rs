@@ -76,7 +76,7 @@ fn has_obj_under_feet(world: &World, player: Entity, host: Entity, t: &ParentTri
     let (_, rot) = super::frame(world, host);
     let down = rot.mul_native(t.rotation).rotate(PVec3::UP * -1.0);
     let me = world.get::<Networkable>(player).map(|n| n.id.0);
-    let filter = QueryFilter { mask: UNDER_FEET_MASK, ignore_owner: me };
+    let filter = QueryFilter { mask: UNDER_FEET_MASK, ignore_owner: me, hit_triggers: false };
     let origin = pos + PVec3::UP * 0.1;
     let Some(hit) = world.resource::<Physics>().world.raycast(origin, down, t.size.y + 0.1, &filter) else { return false };
     !(hit.owner != 0 && entity_of(world, hit.owner).is_some_and(|e| has_in_parents(world, e, host)))

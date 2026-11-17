@@ -235,6 +235,7 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
     println!("layers        {}", layers.join(" "));
     println!("materials     {} distinct, {} references unresolved (default kept)", r.materials, r.unresolved_materials);
     println!("rerooted      {} parts under map-nested entities", r.rerooted);
+    println!("triggers      {} trigger colliders (.trig sidecar)", r.triggers);
     println!("destroyers    {} RandomDestroy/DestroyIfInMonumentNoBuildZone holding colliders", r.destroyers);
     for (id, g) in &r.gibs {
         println!("gib source    {id}: {g:?}");

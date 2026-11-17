@@ -7,8 +7,9 @@ Both run the `plugin-load` binary (`crates/rsf-plugins/src/bin/plugin-load`) aga
 
 Each plugin loads in its own process, with OnServerInitialized, a player joining, waking
 (OnPlayerSleepEnded) and chatting, and 30 frames. Its world (`plugin-load/world.rs`) holds only a
-fresh server's important entities (EnvSync, net_global, tree_manager); terrain, physics and navmesh
-reads come back empty. Output: `out/modscan/load.md` + `load.json`, status per plugin
+fresh server's important entities (EnvSync, net_global, tree_manager) and the joined players
+(spawned, net ids from 10, all in network group 1 and subscribed to it); terrain, physics and
+navmesh reads come back empty. Output: `out/modscan/load.md` + `load.json`, status per plugin
 (ok | degraded | compile | failed | crash), ranked blocking stand-in members, compile errors.
 - `-- --only <Name>` runs one plugin. Wider sets: `TOP=200 tools/modscan/fetch.sh` (resumable, into
   `out/modscan/src/oxide-top200`), then `task modscan:load PLUGINS=out/modscan/src/oxide-top200`.

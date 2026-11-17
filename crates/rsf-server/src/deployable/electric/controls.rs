@@ -68,6 +68,11 @@ pub fn timer_sv_switch(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 /// with the queued one.
 #[crate::probe::hit]
 pub fn counter_set_target(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if let Ok(n) = rpc.read().i32()
+        && crate::plugins::interact_hooks::with_value(world, rsf_plugins::Hook::OnCounterTargetChange, rpc.target, rpc.player, n, 0)
+    {
+        return Ok(());
+    }
     if !can_build(world, rpc.player) {
         return Ok(());
     }
@@ -85,6 +90,11 @@ pub fn counter_set_target(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> 
 /// update.
 #[crate::probe::hit]
 pub fn counter_toggle_display(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if let Ok(on) = rpc.read().bool()
+        && crate::plugins::interact_hooks::with_value(world, rsf_plugins::Hook::OnCounterModeToggle, rpc.target, rpc.player, i32::from(on), 0)
+    {
+        return Ok(());
+    }
     if !can_build(world, rpc.player) {
         return Ok(());
     }
@@ -102,6 +112,9 @@ pub fn counter_toggle_display(world: &mut World, rpc: &Rpc) -> Result<(), RpcErr
 #[crate::probe::hit]
 pub fn rpc_press(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
+    if crate::plugins::interact_hooks::pair(world, rsf_plugins::Hook::OnButtonPress, e, rpc.player) {
+        return Ok(());
+    }
     if let Some(id) = crate::io::node_id(world, e) {
         crate::io::with_io(world, |io| rsf_io::monument::press_press(io, id));
         return Ok(());

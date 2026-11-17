@@ -139,7 +139,11 @@ pub fn trace_all_r(world: &World, from: Vec3, dir: Vec3, radius: f32, len: f32, 
     hits.into_iter().map(|h| { let o = owner(world, &h); (h, o) }).collect()
 }
 
-pub fn object_visible(world: &World, e: Entity, rig: &Rig, st: &Turret, obj: Entity) -> Option<usize> {
+/// CanBeTargeted's `true` keeps `peek` (vanilla returns before setting peekIndex).
+pub fn object_visible(world: &mut World, e: Entity, rig: &Rig, st: &Turret, obj: Entity, peek: usize) -> Option<usize> {
+    if let Some(answer) = crate::plugins::interact_hooks::answer(world, rsf_plugins::Hook::CanBeTargeted, obj, e) {
+        return answer.then_some(peek);
+    }
     object_visible_from(world, e, geom::eye(world, e, rig, st.aim), rig.sight_range, obj)
 }
 
@@ -220,7 +224,7 @@ pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: 
         if world.get::<Player>(t).is_some() && ignore(world, t) {
             continue;
         }
-        if is_entity_hostile(world, t, asleep_for(world, t)) && alive(world, t) && should_target(world, t) && object_visible(world, e, rig, st, t).is_some() {
+        if is_entity_hostile(world, t, asleep_for(world, t)) && alive(world, t) && should_target(world, t) && object_visible(world, e, rig, st, t, s.peek).is_some() {
             tracing::debug!("sentry {e:?}: target {t:?} ({})", crate::deployable::ctx::net_id(world, t));
             set_target(world, e, s, Some(t), now);
             break;

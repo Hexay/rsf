@@ -39,6 +39,7 @@ impl Physics {
             built.generated,
             library.prefab_count()
         );
+        tracing::info!("physics: {} static triggers, {} prefab triggers (.trig sidecar)", world.static_trigger_count(), library.trigger_count());
         Ok(Self {
             world: Arc::new(world),
             library: Arc::new(library),

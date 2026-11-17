@@ -30,6 +30,8 @@ pub struct Destroyed {
     pub solids: Vec<u32>,
     pub ignores: Vec<u32>,
     pub prevent: Vec<u32>,
+    /// Trigger parts (`ColliderLibrary::triggers` order).
+    pub triggers: Vec<u32>,
 }
 
 impl Destroyer {
@@ -41,7 +43,18 @@ impl Destroyer {
 
 impl Destroyed {
     pub fn is_empty(&self) -> bool {
-        self.solids.is_empty() && self.ignores.is_empty() && self.prevent.is_empty()
+        self.solids.is_empty() && self.ignores.is_empty() && self.prevent.is_empty() && self.triggers.is_empty()
+    }
+}
+
+/// Whether a destroying component at `at` removes its subtree.
+fn fires(kind: DestroyKind, at: Vec3, world_seed: u32, no_build: &impl Fn(Vec3) -> bool) -> bool {
+    match kind {
+        DestroyKind::Random { seed, probability } => {
+            let mut s = position_seed(at, world_seed.wrapping_add(seed));
+            seed_value(&mut s) <= probability
+        }
+        DestroyKind::NoBuildZone => no_build(at),
     }
 }
 
@@ -87,21 +100,18 @@ impl ColliderLibrary {
         let root = Trs { position, rotation: normalize_on_store(rotation), scale };
         let mut out = Destroyed::default();
         for d in self.destroyers(id) {
-            let at = d.position(&root);
-            let gone = match d.kind {
-                DestroyKind::Random { seed, probability } => {
-                    let mut s = position_seed(at, world_seed.wrapping_add(seed));
-                    seed_value(&mut s) <= probability
-                }
-                DestroyKind::NoBuildZone => no_build(at),
-            };
-            if gone {
+            if fires(d.kind, d.position(&root), world_seed, &no_build) {
                 out.solids.extend(&d.solids);
                 out.ignores.extend(&d.ignores);
                 out.prevent.extend(&d.prevent);
             }
         }
-        for v in [&mut out.solids, &mut out.ignores, &mut out.prevent] {
+        for d in self.trigger_destroyers(id) {
+            if fires(d.kind, place::chain_position(&d.chain, &root), world_seed, &no_build) {
+                out.triggers.extend(&d.triggers);
+            }
+        }
+        for v in [&mut out.solids, &mut out.ignores, &mut out.prevent, &mut out.triggers] {
             v.sort_unstable();
             v.dedup();
         }

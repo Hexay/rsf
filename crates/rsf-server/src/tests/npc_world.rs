@@ -144,6 +144,10 @@ fn npc_combat_matches_vanilla() {
         if let Ok(t) = std::env::var("RSF_WORLD_TRUTH") {
             c.truth = t.into();
         }
+        // a staged bake (its .bv4/.trig/pruner beside it) before it replaces out/physics
+        if let Ok(p) = std::env::var("RSF_WORLD_COLLIDERS") {
+            c.colliders = Some(p.into());
+        }
         c.ai.rustnative = Some(format!("{install}/RustDedicated_Data/Plugins/libRustNative.so").into());
         // vanilla's own det-start navmesh + its runtime tile changes (a bit-identical npc-combat rerun
         // with RSF_TAP_NAV=1), else the map's cache, whose tunnel tiles lack the boot rebuilds

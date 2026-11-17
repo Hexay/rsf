@@ -24,10 +24,17 @@ static unsafe class EntityHooks
                 r = Interface.CallHook(hook, target, Hit(target, by, a->Hit));
                 break;
             // (player, info): the hit entity is `third`; damage in/out.
-            case "OnPlayerAttack" or "OnHammerHit":
+            case "OnPlayerAttack" or "OnHammerHit" or "OnMeleeAttack":
                 var attack = Hit(a->Third == null ? null : Entities.Of(*a->Third), by, a->Hit);
                 r = Interface.CallHook(hook, target, attack);
                 CopyDamage(attack, a->Hit);
+                break;
+            // (fireball, entity, info): the hit entity is `third`.
+            case "OnFireBallDamage":
+                var burned = a->Third == null ? null : Entities.Of(*a->Third);
+                var fire = Hit(burned, by, a->Hit);
+                r = Interface.CallHook(hook, target, burned, fire);
+                CopyDamage(fire, a->Hit);
                 break;
             // (target, other) in the order the server passes them.
             case "CanLootPlayer" or "CanMountEntity" or "OnEntityMounted" or "CanDismountEntity" or "OnEntityDismounted" or "OnOvenToggle"
@@ -65,7 +72,7 @@ static unsafe class EntityHooks
             case "OnCollectiblePickup":
                 r = CollectiblePickup(target as CollectibleEntity, by, a);
                 break;
-            case "OnDispenserGather" or "OnDispenserBonus" or "OnDispenserGathered" or "OnDispenserBonusReceived" or "OnCollectiblePickedup":
+            case "OnDispenserGather" or "OnDispenserBonus" or "OnDispenserGathered" or "OnDispenserBonusReceived" or "OnCollectiblePickedup" or "OnQuarryGather":
                 r = Gather.Call(hook, target, by, a);
                 break;
             case "CanBuild":
@@ -74,6 +81,9 @@ static unsafe class EntityHooks
             // (player, old, new): the server passes the values in `position`.
             case "OnPlayerHealthChange":
                 r = Interface.CallHook(hook, target, a->Px, a->Py);
+                break;
+            case "OnPayForPlacement":
+                r = Interface.CallHook(hook, by, target, Building.Construction(a->Prefab));
                 break;
             case "OnEntityBuilt":
                 r = a->Third == null ? null : Interface.CallHook(hook, target, Entities.Of(*a->Third)?.gameObject);
@@ -86,6 +96,9 @@ static unsafe class EntityHooks
                 break;
             case var _ when WorldHooks.Names.Contains(hook):
                 r = WorldHooks.Call(hook, target, by, a);
+                break;
+            case var _ when InteractHooks.Names.Contains(hook):
+                r = InteractHooks.Call(hook, target, by, a);
                 break;
             default:
                 r = Interface.CallHook(hook, target);

@@ -9,8 +9,8 @@ use rsf_npc::navigator::{AgentHost, NavType};
 
 use super::Live;
 use crate::animal::brain::Excl;
-use crate::npc::navbuild::indnav::{IndMesh, find_index};
 use crate::entity::bounds::StoredRotation;
+use crate::npc::navbuild::indnav::{IndMesh, Navs};
 use crate::entity::groups::switch_group;
 use crate::entity::network::{send_network_group_change, send_network_update_position};
 use crate::entity::regroup::grid_group;
@@ -26,22 +26,11 @@ pub(super) fn set_server_rotation(world: &mut bevy_ecs::world::World, e: bevy_ec
     world.entity_mut(e).insert(s);
 }
 
-/// port: Rust.Ai.Gen2.RustNavMeshAgent.BindNavmeshAt
-/// The independent navmesh holding `p` when built (`HasValidIndependantNavmesh`), else the
-/// default (ours is always built). TODO: rebinds at `OnEnable`/anchor loss stay on the bound mesh.
-#[crate::probe::hit]
-pub(super) fn bind_at(ind: &[IndMesh], p: V3) -> Option<usize> {
-    let at = find_index(ind, p);
-    tracing::debug!(target: "rsf_server::npc", "npc bind {p:?}: independent {at:?} built {:?}", at.map(|i| ind[i].is_built()));
-    at.filter(|&i| ind[i].is_built())
-}
-
-/// The bound navmesh: independent `bound`, else the default.
-pub(super) fn mesh<'a>(nav: &'a mut Option<Excl<NavMesh>>, ind: &'a mut [IndMesh], bound: Option<usize>) -> Option<&'a mut NavMesh> {
-    match bound {
-        Some(i) => ind.get_mut(i)?.nav.as_mut().map(Excl::get_mut),
-        None => nav.as_mut().map(Excl::get_mut),
-    }
+/// An NPC's agent at spawn, bound where it stands (`BindNavmeshAt`): the bound mesh and the agent.
+pub(super) fn spawn(nav: &mut Option<Excl<NavMesh>>, ind: &mut [IndMesh], prefab: &rsf_npc::prefab::NpcPrefab, home: V3, q: rsf_ai::agent::burst::Quat) -> (Option<usize>, Option<rsf_ai::agent::Agent>) {
+    let navs = Navs::new(nav, ind);
+    let bound = navs.bind_at(home);
+    (bound, navs.mesh(bound).and_then(|n| new_agent(n, prefab, home, q)))
 }
 
 /// port: BaseNavigator.Init
@@ -124,6 +113,16 @@ impl Live<'_> {
         }
     }
 
+    /// `TryBindNavmesh`'s `BindNavmeshAt(AgentTransform.position)`, before the agent re-anchors on
+    /// the mesh it picks. TODO: the agent's own anchor-loss rebind (`EnsureAnchorValidAfterTileRebuild`)
+    /// stays on the bound mesh.
+    fn rebind(&mut self) {
+        if self.b.agent.is_some() {
+            self.b.bound = self.navs.bind_at(self.me());
+            self.nav = self.navs.mesh(self.b.bound);
+        }
+    }
+
     /// The transform's position only; whether it changed.
     fn move_body(&mut self, p: V3) -> bool {
         let pos = Vec3::new(p[0], p[1], p[2]);
@@ -165,6 +164,10 @@ impl AgentHost for Live<'_> {
         self.place(p, None);
     }
     fn is_on_navmesh(&mut self) -> bool {
+        // an unanchored agent's isOnNavMesh runs TryBindNavmesh
+        if self.b.agent.as_ref().is_some_and(|a| a.current_poly() == 0) {
+            self.rebind();
+        }
         match (&mut self.b.agent, self.nav) {
             (Some(a), Some(nav)) => a.is_on_navmesh(nav),
             _ => false,
@@ -173,10 +176,14 @@ impl AgentHost for Live<'_> {
     fn agent_enabled(&mut self) -> bool {
         self.b.agent_on
     }
-    /// OnDisable: `ResetPath`; OnEnable: rebind at the body and `TrySyncWorldPosWithNavPos`.
+    /// OnDisable: `ResetPath`; OnEnable: rebind at the body (`TryBindNavmesh`, maybe onto another
+    /// navmesh) and `TrySyncWorldPosWithNavPos`.
     fn set_agent_enabled(&mut self, flag: bool) {
         let was = std::mem::replace(&mut self.b.agent_on, flag);
         let me = self.me();
+        if flag && !was {
+            self.rebind();
+        }
         let Some(a) = &mut self.b.agent else { return };
         if !flag {
             a.reset_path();
