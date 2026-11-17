@@ -49,6 +49,7 @@ fn run(world: &mut World, late: bool) {
             Invoke::StopMainTrigger => crate::autoturret::spin::stop_main_trigger(world, e),
             Invoke::DelayedHits => crate::autoturret::run_delayed_hits(world, e),
             Invoke::FlameTick => crate::weapons::flamethrower::flame_tick(world, e, at),
+            Invoke::StopFlameState => crate::weapons::flamethrower::stop_flame_state(world, e),
             Invoke::ChainsawEngineTick | Invoke::ChainsawAttackTick => {
                 // Rescheduled first: the tick may stop the engine, which cancels it.
                 schedule(world, e, kind, at + 1.0 - world.resource::<SimTime>().seconds());

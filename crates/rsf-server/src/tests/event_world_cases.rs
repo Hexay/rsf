@@ -116,5 +116,12 @@ fn bradley_crew_matches_vanilla() {
         c.determ.randlog = std::env::var("RSF_NPC_RANDLOG").ok().map(Into::into);
     };
     let data = crate::events::bradley::data::BradleyData::from_json(&std::fs::read_to_string(json).expect("bradley.json")).unwrap();
-    world_check_cfg(&log, cfg, |w| w.insert_resource(data));
+    // the crew's invoke order and jitter under vanilla's ids
+    let pairs = crate::determinism::census_pairs::NpcPairs::from_invokes(std::path::Path::new(&log).parent().unwrap(), "/npcplayer/");
+    world_check_cfg(&log, cfg, |w| {
+        w.insert_resource(data);
+        if let Some(p) = pairs {
+            w.insert_resource(p);
+        }
+    });
 }
