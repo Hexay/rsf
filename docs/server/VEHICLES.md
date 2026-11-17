@@ -107,7 +107,11 @@ Known divergences:
   `transform::world_rotation` gives vanilla's mortar `pitchTransform.rotation` 61/61 and
   `FirePoint.forward` 66/66 bit-exact; root-down 0/61 and 1/66.
 - A fresh Ballista is `Reserved7` from its first frame; vanilla's body is awake for its first
-  moments. `Reserved7` for other vehicles: not ported.
+  moments. Other vehicles in a replay (`track_pins.rs`): `Reserved7` = pinned sleep &&
+  `!AnyMounted` (allMountPoints). The sleep is vanilla's snapshot flips (tools/replay
+  `vehicle_tracks.stationary`; the first is the state when first seen, set without a send); a
+  mount clears it in ours' own frame, riding the mount's update, and a pinned clear while ours has
+  a rider is taken as the mount's, not a wake. Live: not ported (no rigidbody sleep).
 - Cannon is unit-tested only: the bot cannot deploy it yet (needs a construction; on a
   `PlayerBoat` needs boat building, out of scope). Ballista hit redirect never seen live.
 - Not modelled: `RefreshLastUseTime`, NPC noise, `InSafeZone`, waterlogging, `DoRepair` (with the
@@ -287,8 +291,9 @@ double: the ports compute in f64 and store f32. Leaves vanilla records (`GetSpee
 uncapped: a capped second drops the callee from every vector in it.
 
 Server (`engine/`): fuel bikes, snowmobiles, modular cars (`car.rs`: modules' fuel burn in reverse
-order before the car's `CheckEngineState`; seats live on modules, so `HasDriver`, mount flags and
-`allMountPoints` go car → modules; `CheckEnableCentralLocking`'s `Reserved2`), engine storages
+order before the car's `CheckEngineState`; seats live on modules, so `HasDriver`, mount flags,
+`GetIdealMountPoint` (`car::seats`; a `WantsMount` on the car took the car itself before
+fix-vehicles26) and `allMountPoints` go car → modules; `CheckEnableCentralLocking`'s `Reserved2`), engine storages
 (`storage.rs`: refreshed on any item change by a per-frame poll and by `OnModuleDamaged`; saved as
 `engineStorage`), minicopter / scrap heli (`Reserved4` starting, 5 s; `UpdateNetwork` sets the
 wheels' grounded flags — no body: a spawned heli rests on all wheels — and clears them while
