@@ -93,6 +93,8 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "TeslaCoil" => Kind::Tesla(Default::default()),
         "DigitalClock" => Kind::Clock { is_ringing: false },
         "StorageMonitor" => Kind::StorageMonitor,
+        "FogMachine" | "SnowMachine" => Kind::Fog(Default::default()),
+        "NeonSign" => Kind::Neon(Default::default()),
         _ => return None,
     })
 }

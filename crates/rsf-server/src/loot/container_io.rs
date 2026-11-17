@@ -1,7 +1,7 @@
 //! Inventories of entities that are no `StorageContainer` (`truth::container_io`): created at
 //! `ServerInit` (or loaded from the save's `storageBox`) and looted through `RPC_OpenLoot`.
-//! Not ported: subclass behaviour around the panel (`FogMachine`'s fuel flag on close, a
-//! `BiofuelGenerator`'s processing update); the types `truth::container_io` leaves out.
+//! Not ported: subclass behaviour around the panel (a `BiofuelGenerator`'s processing update;
+//! FogMachine's fuel flag: `io::fog`); the types `truth::container_io` leaves out.
 
 use bevy_ecs::prelude::*;
 

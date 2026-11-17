@@ -203,6 +203,7 @@ pub fn clear(world: &mut World, player: Entity) {
     if super::container_io::keeps_open(world, source) || crate::deployable::mailbox::player_stopped_looting(world, source, player) {
         return;
     }
+    crate::io::fog::player_stopped_looting(world, source);
     set_open(world, source, false);
     if world.get::<crate::autoturret::Brain>(source).is_some() {
         crate::autoturret::weapon::player_stopped_looting(world, source);

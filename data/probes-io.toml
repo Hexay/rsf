@@ -117,3 +117,27 @@ fn = "DigitalClock.Ring"
 
 [[probe]]
 fn = "DigitalClock.RPC_SetAlarms"
+
+# io26: fog / snow machines and neon signs; the neighbour check's trigger.
+[[probe]]
+fn = "BuildingBlock.DoUpgradeToGrade"
+
+[[probe]]
+fn = "FogMachine.UpdateHasPower"
+args = ["inputAmount", "inputSlot"]
+
+[[probe]]
+fn = "FogMachine.StartFogging"
+
+[[probe]]
+fn = "FogMachine.FinishFogging"
+
+[[probe]]
+fn = "NeonSign.UpdateFromInput"
+args = ["inputAmount", "inputSlot"]
+
+[[probe]]
+fn = "NeonSign.SwitchToNextFrame"
+
+[[probe]]
+fn = "NeonSign.SetAnimationSpeed"
