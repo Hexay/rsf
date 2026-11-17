@@ -34,6 +34,11 @@ pub struct UpdateTick {
 #[derive(Resource, Debug, Default)]
 pub struct Admitted(Vec<Entity>);
 
+/// Vanilla redrew `lastPlayerTick` (idle over 100 intervals) since this player last entered the
+/// game; a quicker reconnect keeps its grid, so only these rephase on entering.
+#[derive(Component, Debug)]
+struct TickReset;
+
 /// port: BasePlayer.GatherPlayersToUpdate + BasePlayer.UpdateSubscriptions(indices) — every frame,
 /// before the positions.
 #[crate::probe::hit]
@@ -56,6 +61,9 @@ pub fn gather_players_to_update(world: &mut World) {
         }
         if now < last + i {
             continue;
+        }
+        if last < now - 100.0 * i {
+            world.entity_mut(e).insert(TickReset);
         }
         let last = match segs.as_deref().and_then(|s| grid_after(world, s, now + i / 2.0)) {
             Some(next) => next - i,
@@ -116,10 +124,19 @@ fn enter_game_at(world: &World, e: Entity, now: f64) -> Option<f64> {
 /// After `e` entered the game in this update: its next update on the pinned grid, counted from
 /// vanilla's realtime for this one ([`enter_game_at`]).
 fn rephase_after_enter(world: &mut World, e: Entity) {
+    if world.entity_mut(e).take::<TickReset>().is_none() {
+        return;
+    }
     let now = f64::from(world.resource::<SimTime>().seconds());
     let i = crate::config::ServerConfig::network_period(world.resource()).as_secs_f64();
     let Some(segs) = phases(world, e).map(<[_]>::to_vec) else { return };
-    let Some(next) = enter_game_at(world, e, now).and_then(|r| grid_after(world, &segs, r + i)) else { return };
+    let (Some(clock), Some(r)) = (crate::populate::pinned::clock(world), enter_game_at(world, e, now)) else { return };
+    // This session's segment starts at its FinishLoading, up to ~0.1 s after `r`: past `r + i`,
+    // so the phase lookup would take the previous session's.
+    let r_pins = r - now + clock + SEND_LAG;
+    let from = segs.iter().position(|s| s[0] >= r_pins && s[0] <= r_pins + 0.25).unwrap_or(0);
+    let Some(next) = grid_after(world, &segs[from..], r + i) else { return };
+    tracing::debug!("join rephase of {e:?}: now {now:.4} enter-game update {r:.4} (pins {r_pins:.4}) segment {from}/{} next {next:.4}", segs.len());
     world.entity_mut(e).insert(UpdateTick { last: next - i, pinned: true });
 }
 
