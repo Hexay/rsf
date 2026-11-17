@@ -114,6 +114,11 @@ fn bradley_crew_matches_vanilla() {
         c.ai.navmesh = Some(format!("{OUT}/nav/proceduralmap.1000.12345.289.navmesh").into());
         c.ai.npc_designs = Some(format!("{install}/cfg/ai").into());
         c.determ.randlog = std::env::var("RSF_NPC_RANDLOG").ok().map(Into::into);
+        // with the physx feature the flamethrower's fireballs are PhysX bodies
+        if cfg!(feature = "physx") {
+            c.physx = true;
+            c.map = format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map").into();
+        }
     };
     let data = crate::events::bradley::data::BradleyData::from_json(&std::fs::read_to_string(json).expect("bradley.json")).unwrap();
     // the crew's invoke order and jitter under vanilla's ids
