@@ -119,6 +119,8 @@ Docs:
     World + Player Server; `rsf-assets-scan --behaviour TriggerSafeZone`); `Vehicle::safe_zones`.
     Wired: sub torpedo (driver `Env::in_safe_zone`), attack heli gunner view + `Reserved10`,
     `BaseHelicopter.OnDied` fireballs. No capture exercises a vehicle in a zone.
+  - **Dive sites from the real population** in the heli main check (`populate::init` in its
+    install; the divesites population alone gave 1955/2072: the fill's draws are shared).
 
 ## World checks
 
@@ -137,9 +139,9 @@ Docs:
 
 ## Next
 
-1. **Dive sites from the real population** (goal carried over): once c5611340 (npc23,
-   `populate::init`) is on master, switch the event checks to that path and drop
-   `populate::collider_pins` for dive sites (or keep it as a flagged fallback).
+1. Dive sites: the heli main check now fills the real populations (2072/2072, ~6 min);
+   npc_world (fix-npc23) has its own copy of `populations` — use `event_world_cases::populations`
+   once both are on master. Pins: `RSF_EVENT_DIVE_PINS=1`.
 2. Bradley crew: its first diff is NPC brain fire (NPC line's, not ported here).
 3. Safe zones in other lines (not this one's): NPC brains (`npc/brain/sense.rs`, `host.rs`
    `in_safe_zone` stubs), animals (`animal/brain/sight.rs`, BaseNPC2 by bounds), turrets

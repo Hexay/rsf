@@ -72,9 +72,11 @@ store; `math::unity`).
 - Unity's native `Random` (`onUnitSphere`: wind) uses the platform libm: glibc on Linux captures.
 - **Dive sites**: the save holds none (`DiveSite` is not saved), so vanilla's `SpawnTick` places
   8 at f1932 (`divesites` population); their `junkpile_b` meshes (layer 16) are seabed colliders
-  in `GetAppropriatePosition`'s sweeps (h1 at f6676 hits divesite_d 5136). The event checks don't
-  fill populations: `populate::collider_pins` places vanilla's (`rsf.dumptype DiveSite` poses,
-  spawn frames from `det-spawns.jsonl`, capture with `RSF_DET_SPAWNS`) as colliders only.
+  in `GetAppropriatePosition`'s sweeps (h1 at f6676 hits divesite_d 5136). The main heli check
+  fills the real populations (`populate::init`, ~5 min; the dive sites alone don't place
+  vanilla's: the fill shares draws with the other populations). Fallback `RSF_EVENT_DIVE_PINS=1`:
+  `populate::collider_pins` places vanilla's (`rsf.dumptype DiveSite` poses, spawn frames from
+  `det-spawns.jsonl`, capture with `RSF_DET_SPAWNS`) as colliders only.
 - Known gaps (2026-11-14; main 2072/2072 with `--features physx` (out/ev21/heli-main); guns
   166/166, strafe 672/672, flee 482/482; casts walk vanilla's pruner tree, docs/physics/PHYSICS.md
   § Pruner order):
