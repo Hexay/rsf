@@ -198,6 +198,7 @@ pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
         world: s.world,
         destroyers: s.destroyers,
         seeds: s.seeds,
+        reroots: s.reroots,
     })
 }
 

@@ -84,6 +84,7 @@ impl Sources<'_> {
                 kind: RawKind::Solid,
                 material,
                 destroyers: Vec::new(),
+                entity: 0,
             });
             out.1.push(name);
         }
