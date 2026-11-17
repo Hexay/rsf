@@ -127,6 +127,10 @@ pub(crate) fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
     if !super::waterwheel::attempt_mount(world, player, seat) {
         return;
     }
+    if !crate::deployable::electric::computer::can_see_mount_anchor(world, player, seat) {
+        tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: CanPlayerSeeMountAnchor");
+        return;
+    }
     if mounted_on(world, seat).is_some() || world.get::<Player>(player).is_none() {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: seat taken");
         return;
@@ -188,6 +192,7 @@ pub(super) fn mount_player(world: &mut World, player: Entity, seat: Entity, anch
     update_mount_flags(world, seat);
     super::ballista::on_mounted(world, seat);
     super::engine::on_player_mounted(world, seat);
+    crate::deployable::electric::computer::on_player_mounted(world, seat);
     crate::plugins::action_hooks::mounted(world, seat, player);
     world.entity_mut(seat).insert(NetworkDirty);
 }

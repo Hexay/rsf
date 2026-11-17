@@ -74,6 +74,14 @@ pub fn mul_hierarchy(a: Quat, b: Quat) -> Quat {
     )
 }
 
+/// The child rotation a parent of stored scale `s` composes (`scaleMulQuat`): each vector lane's
+/// sign flipped by the product of the other two axes' scale signs. Identity for positive scales.
+pub fn scale_mul_quat(s: Vec3, q: Quat) -> Quat {
+    let neg = |a: f32, b: f32| a.is_sign_negative() != b.is_sign_negative();
+    let flip = |v: f32, a: f32, b: f32| if neg(a, b) { -v } else { v };
+    quat(flip(q.x, s.y, s.z), flip(q.y, s.x, s.z), flip(q.z, s.x, s.y), q.w)
+}
+
 /// One level of `Transform.position` for a child: `local` scaled by the parent's stored scale,
 /// rotated by the parent's rotation `q`, then the parent's position added (`CalculateGlobalPosition`).
 /// Apply child-upward, once per ancestor.

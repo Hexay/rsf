@@ -39,6 +39,12 @@ impl Run {
         Self { h, tags: BTreeMap::new(), vanilla, blocks: Vec::new() }
     }
 
+    /// Each tag's net id.
+    pub fn ids(&self) -> Vec<(String, u64)> {
+        let w = self.h.sim.world();
+        self.tags.iter().filter_map(|(t, &e)| Some((t.clone(), w.get::<crate::entity::Networkable>(e)?.id.0))).collect()
+    }
+
     fn id(&self, tag: &str) -> Option<u64> {
         let e = *self.tags.get(tag)?;
         self.h.sim.world().get::<Networkable>(e).map(|n| n.id.0)

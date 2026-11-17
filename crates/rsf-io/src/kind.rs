@@ -158,6 +158,8 @@ pub fn of_type(ty: &str) -> Option<Kind> {
     Some(match ty {
         "IOEntity" | "SirenLight" => Kind::Plain { consumption: 1 },
         "ElectricalHeater" => Kind::Plain { consumption: 3 },
+        // On follows power as a SimpleLight's; ShouldDrainBattery (only while the station is On): not ported
+        "ComputerStationIO" => Kind::Light { consumption: 1 },
         "ElectricGenerator" => Kind::Generator(Generator { electric_amount: 8.0, required_powergrid_stage: 0, if_powergrid_disabled: 0, current_powergrid_stage: 0 }),
         "ElectricBattery" => Kind::Battery(Battery {
             max_output: 0,

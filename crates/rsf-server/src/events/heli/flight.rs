@@ -53,10 +53,7 @@ pub fn write_pose(world: &mut World, e: Entity, h: &PatrolHeli) {
     world.entity_mut(e).insert(stored);
 }
 
-/// `transform.rotation = q`
-pub fn set_rotation(h: &mut PatrolHeli, q: Quat) {
-    h.rot = unity::transform::store(q);
-}
+pub use super::parent::{set_position, set_rotation};
 
 /// port: PatrolHelicopterAI.GetThrottleForDistance
 #[crate::probe::hit]
@@ -127,7 +124,7 @@ pub fn move_to_destination(world: &World, h: &mut PatrolHeli) {
     terrain_pushback(world, h);
     let wind = p.wind_vec * p.wind_force * dt;
     let step = dir * num * dt;
-    h.pos = h.pos + (step + wind);
+    set_position(h, h.pos + (step + wind));
     let speed = distance(h.last_pos, h.pos) / dt;
     h.move_speed = lerp_exact(h.move_speed, speed, dt * 2.0);
     h.last_pos = h.pos;
@@ -176,7 +173,7 @@ pub fn terrain_pushback(world: &World, h: &mut PatrolHeli) {
     }
     let dt = dt(world);
     h.push_vec = lerp_v(h.push_vec, push, dt);
-    h.pos = h.pos + h.push_vec * dt;
+    set_position(h, h.pos + h.push_vec * dt);
 }
 
 /// port: PatrolHelicopterAI.UpdateRotation

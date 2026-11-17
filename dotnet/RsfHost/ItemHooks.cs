@@ -52,6 +52,8 @@ static unsafe class ItemHooks
     {
         BasePlayer { inventory: { } inv } => which switch { 0 => inv.containerMain, 1 => inv.containerBelt, 2 => inv.containerWear, _ => null },
         StorageContainer sc => sc.inventory,
+        ContainerIOEntity io => io.inventory,
+        DroppedItemContainer d => d.inventory,
         _ => null,
     };
 

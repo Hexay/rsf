@@ -13,6 +13,7 @@ fn proto(v: rsf_physics::Vec3) -> rsf_proto::generated::unityengine::Vector3 {
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     let Some(h) = world.get::<PatrolHeli>(e) else { return };
+    super::parent::save(world, h, msg);
     msg.helicopter = Some(Box::new(Helicopter {
         tilt_rot: proto(crate::math::unity::euler_angles(h.anim.rotor_pivot)),
         spotlight_vec: proto(h.spotlight_target),

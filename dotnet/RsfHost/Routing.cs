@@ -69,6 +69,27 @@ static unsafe class Routing
                 if (a->Site.ToString() == Sites.AssignFinishBonus) d.AssignFinishBonus(gatherer, a->F[0], null);
                 else d.GiveResourceFromItem(gatherer, new ItemAmount(ItemManager.FindItemDefinition((int)a->I[0])), a->F[0], a->F[1], null);
                 break;
+            case Sites.SayImpl:
+                if (Entities.Find(a->Other) is not BasePlayer talker) return false;
+                var said = new ConsoleSystem.Arg(ConsoleSystem.Option.Server.FromConnection(talker.Connection), "chat.say " + a->S0.ToString());
+                ConVar.Chat.sayImpl((ConVar.Chat.ChatChannel)a->I[0], said);
+                break;
+            case Sites.Broadcast:
+                ConVar.Chat.Broadcast(a->S0.ToString(), a->S1.ToString(), a->S2.ToString(), (ulong)a->I[0]);
+                break;
+            case Sites.PlayerInit:
+                if (Entities.Player(a->Ent, (ulong)a->I[0]) is not { } joining) return false;
+                // OfId's first sight names it by its id; vanilla's PlayerInit names it from the connection.
+                joining.displayName = joining.name = joining.Connection.username = a->S0.ToString();
+                joining.PlayerInit(joining.Connection);
+                break;
+            case Sites.AutomatedSave:
+                if (SingletonComponent<SaveRestore>.Instance is not { } saver) return false;
+                saver.DoAutomatedSave(a->I[0] != 0);
+                break;
+            case Sites.Load:
+                a->Ret = SaveRestore.Load(a->S0.ToString(), a->I[0] != 0) ? 1 : 0;
+                return true;
             default:
                 return false;
         }
@@ -95,7 +116,8 @@ static unsafe class Routing
     public static double Original(string site, object instance, object?[] args)
     {
         var call = new RouteAbi();
-        string s0 = "", s1 = "";
+        string s0 = "", s1 = "", s2 = "";
+        StorageContainer? filled = null;
         call.Ent = instance switch
         {
             BaseNetworkable n => n.net?.ID.Value ?? 0,
@@ -103,7 +125,7 @@ static unsafe class Routing
             ResourceDispenser d => d.gameObject?.GetComponent<BaseEntity>()?.net?.ID.Value ?? 0,
             _ => 0,
         };
-        if (instance != null && call.Ent == 0 || Host.Api.Original == null) return 0;
+        if (instance is not (null or SaveRestore) && call.Ent == 0 || Host.Api.Original == null) return 0;
         switch (site)
         {
             case Sites.Teleport:
@@ -162,6 +184,31 @@ static unsafe class Routing
                 call.Other = (args[2] as BaseNetworkable)?.net?.ID.Value ?? 0;
                 call.I[1] = (bool)args[3]! ? 1 : 0;
                 break;
+            case Sites.SayImpl:
+                call.I[0] = (int)(ConVar.Chat.ChatChannel)args[0]!;
+                if (args[1] is not ConsoleSystem.Arg arg || arg.Connection?.player is not BaseNetworkable talker) return 0;
+                call.Other = talker.net?.ID.Value ?? 0;
+                s0 = arg.FullString.ToString();
+                break;
+            case Sites.Broadcast:
+                (s0, s1, s2) = (args[0] as string ?? "", args[1] as string ?? "", args[2] as string ?? "");
+                call.I[0] = (long)(ulong)args[3]!;
+                break;
+            case Sites.PlayerInit:
+                call.I[0] = (long)((args[0] as Network.Connection)?.userid ?? 0);
+                break;
+            case Sites.AutomatedSave:
+                call.I[0] = (bool)args[0]! ? 1 : 0;
+                break;
+            case Sites.Load:
+                s0 = args[0] as string ?? "";
+                call.I[0] = (bool)args[1]! ? 1 : 0;
+                break;
+            case Sites.SpawnLoot or Sites.PopulateLoot:
+                filled = instance as StorageContainer;
+                if (filled == null) return 0;
+                ContainerSync.BeforeServerFill(filled);
+                break;
             case Sites.EndLooting or Sites.LootClear or Sites.EnsureDismounted or Sites.Die or Sites.StartCooking or Sites.StopCooking:
                 break;
             case Sites.DismountPlayer:
@@ -172,14 +219,16 @@ static unsafe class Routing
             default:
                 return 0;
         }
-        byte[] site8 = Encoding.UTF8.GetBytes(site), b0 = Encoding.UTF8.GetBytes(s0), b1 = Encoding.UTF8.GetBytes(s1);
-        fixed (byte* ps = site8, p0 = b0, p1 = b1)
+        byte[] site8 = Encoding.UTF8.GetBytes(site), b0 = Encoding.UTF8.GetBytes(s0), b1 = Encoding.UTF8.GetBytes(s1), b2 = Encoding.UTF8.GetBytes(s2);
+        fixed (byte* ps = site8, p0 = b0, p1 = b1, p2 = b2)
         {
             call.Site = new Str { Ptr = ps, Len = (nuint)site8.Length };
             call.S0 = new Str { Ptr = p0, Len = (nuint)b0.Length };
             call.S1 = new Str { Ptr = p1, Len = (nuint)b1.Length };
+            call.S2 = new Str { Ptr = p2, Len = (nuint)b2.Length };
             Host.Api.Original(&call);
         }
+        if (filled != null) ContainerSync.AfterServerFill(filled);
         // The port may have changed it: postfixes and the write-back see the server's state.
         if (call.Ent != 0 && instance is BaseNetworkable) Entities.Find(call.Ent);
         return reached = call.Ret;

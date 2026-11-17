@@ -143,9 +143,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     if let Kind::AutoTurret(t) = &mut node.kind {
         super::turret::load(world, e, t);
     }
-    if let Kind::FlowRestrictor { has_item, .. } = &mut node.kind {
-        *has_item = super::fuse::server_init(world, e);
-    }
+    super::fuse::server_init(world, e, &mut node.kind);
     // WheelSwitch.Load (SlidingProgressDoor.Load reads nothing back)
     if let Kind::WheelSwitch(w) = &mut node.kind
         && let Some(r) = world.get::<SavedRecord>(e).and_then(|r| r.0.sphere_entity.as_ref().map(|s| s.radius))

@@ -151,6 +151,7 @@ impl Sim {
         crate::children::spawn_for_restored(&mut world);
         crate::deployable::display::post_server_load(&mut world);
         crate::deployable::quarry::post_server_load(&mut world);
+        crate::deployable::electric::computer::post_server_load(&mut world);
         // brains first: live AI drops the pins of the classes they cover
         crate::animal::brain::init(&mut world);
         crate::npc::brain::init(&mut world);
@@ -219,7 +220,7 @@ impl Sim {
         for conn in conns {
             kick(&mut self.world, conn, "Server Shutting Down");
         }
-        crate::persist::save_now(&mut self.world);
+        crate::persist::do_automated_save(&mut self.world, true);
         crate::rand::log::flush(&self.world);
         out.extend(self.world.resource_mut::<Outbox>().take());
         out

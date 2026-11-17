@@ -91,5 +91,21 @@ namespace Rsf.Tap
             }
             arg.ReplyWith($"rsf.dumpev {n}");
         }
+
+        /// `rsf.dumptype <Type>`: `[rsf-tap] typed <netid> <prefabID> <pos> <rot xyzw> <localScale>`
+        /// (bits) per live entity of exactly that type (population spawns such as DiveSite).
+        public static void DumpType(ConsoleSystem.Arg arg)
+        {
+            var type = arg.GetString(0);
+            var live = BaseNetworkable.serverEntities.OfType<BaseEntity>()
+                .Where(e => !e.IsDestroyed && e.GetType().Name == type)
+                .OrderBy(e => e.net.ID.Value).ToList();
+            foreach (var e in live)
+            {
+                var r = e.transform.rotation;
+                Debug.Log($"[rsf-tap] typed {e.net.ID.Value} {e.prefabID} {Hex(e.transform.position)} 0x{Bits(r.x):x8} 0x{Bits(r.y):x8} 0x{Bits(r.z):x8} 0x{Bits(r.w):x8} {Hex(e.transform.localScale)}");
+            }
+            arg.ReplyWith($"rsf.dumptype {live.Count}");
+        }
     }
 }

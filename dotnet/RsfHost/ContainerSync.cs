@@ -2,9 +2,10 @@ using Rsf.Standin;
 
 namespace RsfHost;
 
-/// Storage entities' containers (`StorageContainer.inventory`, Standin/Impl/Containers.cs): read from the server
-/// once per managed call that touches one, and after the call a changed container goes back whole
-/// (Host.SetContainer; crates/rsf-server plugins/writes.rs `apply_set`).
+/// Storage entities' containers (StorageContainer / ContainerIOEntity `inventory`, Standin/Impl/Containers.cs;
+/// DroppedItemContainer's field at each proxy refresh): the server's LootInventory, read once per managed call
+/// that touches one, and after the call a changed container goes back whole (Host.SetContainer;
+/// crates/rsf-server plugins/writes.rs `apply_set`).
 static unsafe class ContainerSync
 {
     sealed class State
@@ -15,11 +16,30 @@ static unsafe class ContainerSync
         public ItemInfo[] Items = [];
     }
 
-    static readonly Dictionary<StorageContainer, State> states = new(ReferenceEqualityComparer.Instance);
+    static readonly Dictionary<BaseEntity, State> states = new(ReferenceEqualityComparer.Instance);
 
-    public static void Sync(StorageContainer sc)
+    static ItemContainer? Get(BaseEntity e) => e switch
+    {
+        StorageContainer s => s._inventory,
+        ContainerIOEntity io => io._inventory,
+        DroppedItemContainer d => d.inventory,
+        _ => null,
+    };
+
+    static void Set(BaseEntity e, ItemContainer c)
+    {
+        switch (e)
+        {
+            case StorageContainer s: s._inventory = c; break;
+            case ContainerIOEntity io: io._inventory = c; break;
+            case DroppedItemContainer d: d.inventory = c; break;
+        }
+    }
+
+    public static void Sync(BaseEntity sc)
     {
         if (sc.net == null || !sc.isSpawned || sc.rsfDestroyed) return;
+        if (sc is not (StorageContainer or ContainerIOEntity or DroppedItemContainer)) return;
         if (!states.TryGetValue(sc, out var s)) states[sc] = s = new State();
         if (s.Epoch == NetGroups.Epoch) return;
         s.Epoch = NetGroups.Epoch;
@@ -27,7 +47,7 @@ static unsafe class ContainerSync
         if (Host.Container(s.NetId, out var capacity) is not { } items) return;
         (s.Capacity, s.Items) = (capacity, items);
         // Kept when unchanged, so a plugin's Item references stay the container's.
-        if (sc._inventory is { } c && c.capacity == capacity && Current(c).SequenceEqual(items)) return;
+        if (Get(sc) is { } c && c.capacity == capacity && Current(c).SequenceEqual(items)) return;
         Rebuild(sc, capacity, items);
     }
 
@@ -37,12 +57,29 @@ static unsafe class ContainerSync
         foreach (var (sc, s) in states.ToList())
         {
             if (sc.rsfDestroyed) { states.Remove(sc); continue; }
-            if (s.Epoch < 0 || sc._inventory is not { } c) continue;
-            var now = Current(c);
-            if (c.capacity == s.Capacity && now.SequenceEqual(s.Items)) continue;
-            (s.Capacity, s.Items) = (c.capacity, now);
-            Host.SetContainer(s.NetId, c.capacity, now);
+            Flush(sc, s);
         }
+    }
+
+    static void Flush(BaseEntity sc, State s)
+    {
+        if (s.Epoch < 0 || Get(sc) is not { } c) return;
+        var now = Current(c);
+        if (c.capacity == s.Capacity && now.SequenceEqual(s.Items)) return;
+        (s.Capacity, s.Items) = (c.capacity, now);
+        Host.SetContainer(s.NetId, c.capacity, now);
+    }
+
+    /// Around a server call that fills `sc` (LootContainer.SpawnLoot/PopulateLoot): its edits go first, and
+    /// its next use reads the server's result.
+    public static void BeforeServerFill(StorageContainer sc)
+    {
+        if (states.TryGetValue(sc, out var s)) Flush(sc, s);
+    }
+
+    public static void AfterServerFill(StorageContainer sc)
+    {
+        if (states.TryGetValue(sc, out var s)) s.Epoch = -1;
     }
 
     /// The live items: `Item.Remove` leaves a removed one in `itemList` (position -1) until DoRemoves.
@@ -55,9 +92,10 @@ static unsafe class ContainerSync
                 Held = i.heldEntity.uid.Value,
             }).ToArray();
 
-    static void Rebuild(StorageContainer sc, int capacity, ItemInfo[] items)
+    static void Rebuild(BaseEntity sc, int capacity, ItemInfo[] items)
     {
-        var c = sc._inventory ??= new ItemContainer { entityOwner = sc, isServer = true, allowedContents = ItemContainer.ContentsType.Generic };
+        if (Get(sc) is not { } c)
+            Set(sc, c = new ItemContainer { entityOwner = sc, isServer = true, allowedContents = ItemContainer.ContentsType.Generic });
         c.capacity = capacity;
         (c.itemList ??= new List<Item>()).Clear();
         foreach (var i in items)

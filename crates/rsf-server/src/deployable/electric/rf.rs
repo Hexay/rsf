@@ -207,6 +207,30 @@ pub fn pager_set_frequency(world: &mut World, rpc: &Rpc) -> Result<(), RpcError>
     Ok(())
 }
 
+/// `PagerEntity.frequency`'s initializer.
+const PAGER_FREQUENCY: i32 = 55;
+
+/// port: PagerEntity.ServerInit (+ Load: `ioEntity.genericInt1`) — the frequency; listening is
+/// not ported.
+#[crate::probe::hit]
+pub fn pager_server_init(world: &mut World, e: Entity) {
+    if !ctx::is(world, e, "PagerEntity") {
+        return;
+    }
+    let saved = world.get::<crate::persist::load::SavedRecord>(e).and_then(|r| r.0.io_entity.as_ref().map(|io| io.generic_int1));
+    let s = Rf { frequency: saved.unwrap_or(PAGER_FREQUENCY), ..rf(world, e) };
+    world.entity_mut(e).insert(s);
+}
+
+/// port: PagerEntity.Save — `ioEntity.genericInt1` = the frequency (network and disk).
+#[crate::probe::hit]
+pub fn pager_save(world: &World, e: Entity, msg: &mut rsf_proto::generated::protobuf::Entity) {
+    if ctx::is(world, e, "PagerEntity") {
+        let io = rsf_proto::generated::protobuf::IOEntity { generic_int1: rf(world, e).frequency, ..Default::default() };
+        msg.io_entity = Some(Box::new(io));
+    }
+}
+
 /// `TinCanAlarm.usingPlayer`.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct ArmingPlayer(Entity);

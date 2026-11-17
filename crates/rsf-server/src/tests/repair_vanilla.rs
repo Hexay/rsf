@@ -1,7 +1,7 @@
 //! BaseCombatEntity.DoRepair against vanilla: data/vectors/BaseCombatEntity.DoRepair.jsonl
-//! (data/scenarios/repair.txt) holds each call's entity health, `lastAttackedTime`, clock and the
-//! player's stacks before and after. Ours recomputes the cooldown, RepairCost (with
-//! StripComponentRepairCost), the takes and the health, bit for bit.
+//! (data/scenarios/repair.txt, repair_own.txt) holds each call's entity health, `lastAttackedTime`,
+//! clock and the player's stacks before and after. Ours recomputes the cooldown, RepairCost (with
+//! StripComponentRepairCost and the type's `repair_own` fraction), the takes and the health, bit for bit.
 
 use std::path::PathBuf;
 
@@ -9,6 +9,7 @@ use serde_json::Value;
 
 use crate::building::defs::{Cost, grade};
 use crate::combat::repair::{cost_list, repaired, takes, total};
+use crate::combat::repair_own;
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 
@@ -25,6 +26,12 @@ fn stacks(node: &Value) -> Vec<(i32, i32)> {
 
 fn amount(s: &[(i32, i32)], id: i32) -> i32 {
     s.iter().filter(|x| x.0 == id).map(|x| x.1).sum()
+}
+
+/// BaseCombatEntity.BuildCost: the item's blueprint ingredients.
+fn item_cost(truth: &crate::truth::Truth, item: &str) -> Vec<Cost> {
+    let bp = truth.items.by_name(item).and_then(|d| truth.blueprints.item_ingredients(d.itemid)).unwrap_or_else(|| panic!("no blueprint for {item}"));
+    bp.iter().map(|&(itemid, amount)| Cost { itemid, amount }).collect()
 }
 
 #[test]
@@ -54,9 +61,12 @@ fn do_repair_matches_vanilla() {
                 (g.max_health, defs.cost_to_build(c, g, grade::NONE, 1.0), 1.0)
             }
             None => {
-                let item = truth.items.by_name(r.item.as_deref().unwrap()).unwrap().itemid;
-                let bp = truth.blueprints.get(item).unwrap();
-                (f32_of(&ent["_maxHealth"]).unwrap(), bp.ingredients.iter().map(|&(itemid, amount)| Cost { itemid, amount }).collect(), 0.5)
+                let mut build = item_cost(&truth, r.item.as_deref().unwrap());
+                // repair_own.txt's balloon carries a T1 armor: its BuildCost joins the balloon's.
+                if prefab.is("HotAirBalloon") {
+                    build.extend(item_cost(&truth, "hab.armor"));
+                }
+                (f32_of(&ent["_maxHealth"]).unwrap(), build, repair_own::cost_fraction(prefab))
             }
         };
         let missing = max - hp;
@@ -69,7 +79,7 @@ fn do_repair_matches_vanilla() {
                 "inventory.containerMain.itemList.*.amount": p["inventory.containerMain.itemList.*.amount"]}));
         }
         let (mut got_hp, mut got_stacks) = (hp, have.clone());
-        if since > 30.0 && missing > 0.0 && missing / max > 0.0 {
+        if since > repair_own::cooldown(prefab) && missing > 0.0 && missing / max > 0.0 {
             let cost = cost_list(&build, fraction, missing / max, r, &truth.items, &truth.blueprints);
             let sum = total(&cost);
             if sum > 0.0 {

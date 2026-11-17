@@ -4,7 +4,7 @@
 //! and `EntityPosition` use, and the world pose follows the parent every frame (`follow`).
 
 pub mod antihack;
-mod checks;
+pub(crate) mod checks;
 pub mod trigger;
 
 use bevy_ecs::prelude::*;
