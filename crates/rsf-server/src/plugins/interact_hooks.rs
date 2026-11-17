@@ -9,7 +9,8 @@ use rsf_plugins::{Args, Hook, HookItem, subscribed};
 use super::hooks::{call, call_out};
 
 /// `hook(e, other)`: OnDoorClosed, OnRotateVendingMachine, OnVendingShopOpened, CanHideStash,
-/// OnSpinWheel, OnVehiclePush, OnPlayerRevive, OnHealingItemUse, CanCombineDroppedItem.
+/// OnSpinWheel, OnVehiclePush, OnPlayerRevive, OnHealingItemUse, CanCombineDroppedItem,
+/// OnMlrsFire, OnTrapTrigger, OnWeaponReload.
 pub fn pair(world: &mut World, hook: Hook, e: Entity, other: Entity) -> bool {
     subscribed(hook) && call(world, hook, e, Some(other), Args::default())
 }
@@ -22,6 +23,22 @@ pub fn answer(world: &mut World, hook: Hook, e: Entity, other: Entity) -> Option
         return None;
     }
     call_out(world, hook, e, Some(other), Args::default()).1
+}
+
+/// CanBeTargeted(target, gun) — start of HelicopterTurret.InFiringArc (`ints` = [left, 1]: the
+/// heli's door gun); a `bool` is the answer.
+pub fn heli_gun_can_target(world: &mut World, heli: Entity, left: bool, target: Entity) -> Option<bool> {
+    if !subscribed(Hook::CanBeTargeted) {
+        return None;
+    }
+    call_out(world, Hook::CanBeTargeted, target, Some(heli), Args { ints: [i32::from(left), 1, 0], ..Args::default() }).1
+}
+
+/// OnHelicopterTarget(gun, target) — start of HelicopterTurret.SetTarget (`ints[0]` = left);
+/// non-null: the target is not set.
+pub fn heli_gun_target(world: &mut World, heli: Entity, left: bool, target: Entity) -> bool {
+    subscribed(Hook::OnHelicopterTarget)
+        && call(world, Hook::OnHelicopterTarget, heli, Some(target), Args { ints: [i32::from(left), 0, 0], ..Args::default() })
 }
 
 /// CanDropActiveItem(player) — start of BasePlayer.ShouldDropActiveItem: a `bool` is the answer.
@@ -52,6 +69,15 @@ pub fn sign_updated(world: &mut World, sign: Entity, player: Entity, frame: Opti
 pub fn buy_vending_item(world: &mut World, vm: Entity, player: Entity, index: i32, count: i32) -> bool {
     subscribed(Hook::OnBuyVendingItem)
         && call(world, Hook::OnBuyVendingItem, vm, Some(player), Args { ints: [index, count, 0], ..Args::default() })
+}
+
+/// OnVendingTransaction(vm, player, sellOrderId, numberOfTransactions, null) —
+/// VendingMachine.DoTransaction after the index and distance checks; a `bool` is returned.
+pub fn vending_transaction(world: &mut World, vm: Entity, player: Entity, index: i32, count: i32) -> Option<bool> {
+    if !subscribed(Hook::OnVendingTransaction) {
+        return None;
+    }
+    call_out(world, Hook::OnVendingTransaction, vm, Some(player), Args { ints: [index, count, 0], ..Args::default() }).1
 }
 
 /// CanAssignBed(player, bag, targetPlayerId) — SleepingBag.AssignToFriend, the target read.

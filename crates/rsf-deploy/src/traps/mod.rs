@@ -116,6 +116,10 @@ pub trait TrapEnv: Env {
     fn random_range_int(&mut self, min: i32, max: i32) -> i32;
     /// `UnityEngine.Random.Range(float, float)`
     fn random_range(&mut self, min: f32, max: f32) -> f32;
+    /// The `OnTrapTrigger(trap, gameObject)` plugin hook: true = non-null, the trap does nothing.
+    fn on_trigger(&mut self, _trap: u64, _ent: u64) -> bool {
+        false
+    }
 }
 
 /// port: BearTrap.Armed / Landmine.Armed
@@ -163,7 +167,7 @@ pub fn object_entered(env: &mut dyn TrapEnv, t: &mut Trap, ent: u64, player: Opt
     let f = format!("{}.ObjectEntered", t.kind.class());
     traced(env, &f, t.id, &[], |env| match t.kind {
         Kind::BearTrap => {
-            if armed(env, t) {
+            if armed(env, t) && !env.on_trigger(t.id, ent) {
                 t.hurt_target = Some(ent);
                 env.invoke(t.id, "DelayedFire", 0.05);
             }
@@ -172,7 +176,7 @@ pub fn object_entered(env: &mut dyn TrapEnv, t: &mut Trap, ent: u64, player: Opt
             if !armed(env, t) {
                 env.cancel_invoke(t.id, "Arm");
                 t.blocked = true;
-            } else {
+            } else if !env.on_trigger(t.id, ent) {
                 trigger(env, t, player);
             }
         }

@@ -18,11 +18,12 @@ pub fn pair(world: &mut World, hook: Hook, e: Entity, other: Entity) {
     }
 }
 
-/// `hook(ship)`: OnCargoShipHarborApproach (start of CargoShip.StartHarborApproach; the
+/// `hook(e)`: OnCargoShipHarborApproach (start of CargoShip.StartHarborApproach; the
 /// CargoNotifier passes null; non-null: no approach), OnCargoShipHarborArrived (end of
-/// OnArrivedAtHarbor), OnCargoShipHarborLeave (end of LeaveHarbor).
-pub fn ship(world: &mut World, hook: Hook, ship: Entity) -> bool {
-    subscribed(hook) && call(world, hook, ship, None, Args::default())
+/// OnArrivedAtHarbor), OnCargoShipHarborLeave (end of LeaveHarbor), OnExplosiveDud
+/// (DudTimedExplosive.Explode, the dud roll failed; non-null: it explodes).
+pub fn one(world: &mut World, hook: Hook, e: Entity) -> bool {
+    subscribed(hook) && call(world, hook, e, None, Args::default())
 }
 
 /// OnAirdrop(plane, dropPosition) — end of CargoPlane.UpdateDropPosition.

@@ -120,7 +120,17 @@ in `HookAbi.flag` (`HookOut::value`).
 | Chat.Broadcast start (the original, under Harmony) | `conn::chat::broadcast_unrouted` | `OnServerMessage(message, username, color, userId)`; non-null: not sent |
 | ConsoleNetwork.OnClientCommand, before the run | `conn::console::on_client_command` (connections with a player) | `OnClientCommand(connection, command)`; non-null: not run |
 | BaseMelee.CLProject end, the item released | `weapons::throw::cl_project` | `OnMeleeThrown(player, item)` (item = a copy under the server's uid) |
-| FireBall.TryToSpread, the child made / FlameThrower.FlameTick, the fireball made | `weapons::fireball`, `weapons::flame_tick` | `OnFireBallSpread(fireball, child)`, `OnFlameThrowerBurn(flamethrower, fireball)` (both already spawned here) |
+| FireBall.TryToSpread, the child made / FlameThrower.FlameTick, the fireball made | `weapons::fireball`, `weapons::flame_tick` | `OnFireBallSpread(fireball, child)` (spawned, creator set, as vanilla), `OnFlameThrowerBurn(flamethrower, fireball)` (vanilla: before `Spawn`; ours after it: effects queue either way) |
+| VendingMachine.DoTransaction, after the index and distance checks | rsf-deploy `VendingEnv::on_transaction` → `interact_hooks::vending_transaction` | `OnVendingTransaction(vm, buyer, sellOrderId, n, null)`; a `bool` is returned |
+| MiningQuarry.ProcessResources, the item created | `deployable::quarry::tick` `to_hopper` → `gather::give::through_hook` | `OnQuarryGather(quarry, item)`; item changed in place; non-null: removed, the quarry stays on |
+| BearTrap / Landmine.ObjectEntered, armed | rsf-deploy `TrapEnv::on_trigger` | `OnTrapTrigger(trap, gameObject)`; non-null: nothing |
+| HelicopterTurret.InFiringArc start / SetTarget start | `events::heli::guns` | `CanBeTargeted(target, gun)` (a `bool` is the answer), `OnHelicopterTarget(gun, target)` (non-null: not set); the gun = the heli AI's `leftGun`/`rightGun`, added on first use |
+| DudTimedExplosive.Explode, the dud roll passed | `weapons::explosive::dud::explode` | `OnExplosiveDud(explosive)`; non-null: it explodes |
+| MLRS.Fire, checks passed / end | `vehicle::mlrs::fire` | `OnMlrsFire(mlrs, player)` (non-null: no fire), `OnMlrsFired(mlrs, player)` |
+| BaseProjectile.StartReload, after VerifyClientRPC (opj: ProcessStartReload, a later build's) | `guns::reload::start_reload` | `OnWeaponReload(weapon, player)`; non-null: no reload |
+| AutoTurret.InitiateStartup / InitiateShutdown, the state changing | `io::turret::run_effect` (the online/offline sound rsf-io queued) | `OnTurretStartup(turret)`, `OnTurretShutdown(turret)`: after the graph step, so non-null cancels nothing |
+| Planner.PayForPlacement start | `building::build::do_build` (after OnEntityBuilt: ours pays last) | `OnPayForPlacement(player, planner, construction)`; non-null: nothing taken |
+| TerrainMeta.PostSetupComponents | `plugins::boot`, before the save's OnEntitySpawned | `OnTerrainInitialized()` |
 | PlayerLoot.SendUpdate, the player valid | `loot::panel::send_update` | `OnLootNetworkUpdate(loot)` (the player's PlayerLoot, `entitySource` set); non-null: nothing sent |
 | DroppedItem.OnDroppedOn, both items present | `item_physics::merge::on_dropped_on` | `CanCombineDroppedItem(into, dropped)`; non-null: no merge |
 
@@ -131,21 +141,23 @@ names plus RsfHost's `CallHook` names; RustCore's I-hook re-emits are folded in)
 `out/plugins24/hook-audit.tsv` (hook, source hook, top-500 subscribers, fired, category, vanilla
 methods). Subscribers = plugins declaring a method of the hook's name.
 
-- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 159; of the subscribed, 143.
-  Unfired subscriptions 355, 1985 fired (regenerate: `out/plugins26/fired.txt` = the `hooks!`
-  names + RsfHost's `CallHook` literals).
+- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 171; of the subscribed, 155.
+  Unfired subscriptions 319, 2021 fired (regenerate: `out/plugins27/fired.txt` = the `hooks!`
+  names + RsfHost's `CallHook` literals). The opj is a later build's: its injection points are
+  read against 26139947's IL (`ProcessStartReload` = our build's `StartReload`).
 - Fired elsewhere than vanilla's point: OnEntitySpawned (first network update), the container
   add/remove pair (after the message), CanAcceptItem (asked on a pre-move copy), OnTick (per sim
   step), OnServerUserSet/Remove (commands only; users loaded from cfg at boot are not in the host's
   `ServerUsers.users`, so unbanning one fires no OnUserUnbanned). The rest of the table: at the point.
 - Not fired, ≥4 subscribers: OnNpcTarget 9 (no AI port), OnEntityEnter 8 (triggers),
-  OnWeaponFired 7 (no ProcessCLProject port), OnQuarryGather 6 (rsf-deploy), OnEntitySaved 5,
-  OnMapMarkerAdded 5 (no Server_AddMarker port), OnVendingTransaction 5 (rsf-deploy), CanNetworkTo
-  (nine `&World` callers), CanWearItem / OnItemSplit / OnLoseCondition (item methods without a
-  world), OnCorpsePopulate (our NPC corpse fills its loot before spawning), OnHelicopterTarget,
-  OnSamSiteTarget, OnNpcConversationEnded, OnExcavatorGather (4 each). CanBeTargeted fires for
-  turrets, not HelicopterTurret.InFiringArc. 21 more at 3 (turret startup/shutdown in engine-free
-  rsf-io, mannequin RPCs in rsf-deploy: need an env callback), 172 at 1–2: the tsv.
+  OnWeaponFired 7 (no ProcessCLProject port), OnEntitySaved 5, OnMapMarkerAdded 5 (no
+  Server_AddMarker port), CanNetworkTo (nine `&World` callers), CanWearItem / OnItemSplit /
+  OnLoseCondition (item methods without a world), OnCorpsePopulate (our NPC corpse fills its loot
+  before spawning), OnSamSiteTarget (no SamSite port), OnNpcConversationEnded, OnExcavatorGather
+  (4 each). At 3: mannequin RPCs (rsf-deploy), OnEntityReskin (no
+  reskin port), OnEventTrigger (`this` is the TriggeredEventPrefab component); 1–2: the tsv.
+  rsf-deploy hooks go through a defaulted env method (`VendingEnv::on_transaction`,
+  `TrapEnv::on_trigger`): the vector harness keeps the default.
 
 Item hooks pass a `HookItem` (id, amount, skin) in and out. The host creates an Item from it, and
 the server applies what comes back: a new item id creates a new item, and amount 0 means nothing

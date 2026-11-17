@@ -33,7 +33,7 @@ pub fn play_horn(world: &mut World, e: Entity) {
 /// port: CargoShip.StartHarborApproach
 #[crate::probe::hit]
 pub fn start_harbor_approach(world: &mut World, e: Entity, s: &mut CargoShip) {
-    if crate::plugins::event_hooks::ship(world, Hook::OnCargoShipHarborApproach, e) {
+    if crate::plugins::event_hooks::one(world, Hook::OnCargoShipHarborApproach, e) {
         return;
     }
     horn(world, e, s);
@@ -73,7 +73,7 @@ fn on_arrived_at_harbor(world: &mut World, e: Entity, s: &mut CargoShip) {
         _ => {}
     }
     timer(world, e, Timer::LeaveHarbor, c.dock_time);
-    crate::plugins::event_hooks::ship(world, Hook::OnCargoShipHarborArrived, e);
+    crate::plugins::event_hooks::one(world, Hook::OnCargoShipHarborArrived, e);
 }
 
 /// port: CargoShip.LeaveHarbor
@@ -85,7 +85,7 @@ pub fn leave_harbor(world: &mut World, e: Entity) {
         flags::set(world, e, RESERVED2, true);
         s.harbor_node += 1;
     });
-    crate::plugins::event_hooks::ship(world, Hook::OnCargoShipHarborLeave, e);
+    crate::plugins::event_hooks::one(world, Hook::OnCargoShipHarborLeave, e);
 }
 
 /// port: CargoShip.EndHarborApproach — back on the patrol path; when every harbor is done,

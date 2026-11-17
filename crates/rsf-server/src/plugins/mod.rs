@@ -145,6 +145,7 @@ fn boot(world: &mut World, mut s: Settings) -> Vec<Effects> {
     match rsf_plugins::with_view(&mut view::View(world), || PluginHost::start(&s)) {
         Ok((host, fx)) => {
             world.resource_mut::<Plugins>().host = Some(host);
+            server_hooks::terrain_initialized(world);
             route_server::boot_load(world);
             hooks::spawned_before_boot(world);
             std::iter::once(fx).chain(with_host(world, PluginHost::server_initialized)).collect()

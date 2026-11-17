@@ -72,7 +72,7 @@ static unsafe class EntityHooks
             case "OnCollectiblePickup":
                 r = CollectiblePickup(target as CollectibleEntity, by, a);
                 break;
-            case "OnDispenserGather" or "OnDispenserBonus" or "OnDispenserGathered" or "OnDispenserBonusReceived" or "OnCollectiblePickedup":
+            case "OnDispenserGather" or "OnDispenserBonus" or "OnDispenserGathered" or "OnDispenserBonusReceived" or "OnCollectiblePickedup" or "OnQuarryGather":
                 r = Gather.Call(hook, target, by, a);
                 break;
             case "CanBuild":
@@ -81,6 +81,9 @@ static unsafe class EntityHooks
             // (player, old, new): the server passes the values in `position`.
             case "OnPlayerHealthChange":
                 r = Interface.CallHook(hook, target, a->Px, a->Py);
+                break;
+            case "OnPayForPlacement":
+                r = Interface.CallHook(hook, by, target, Building.Construction(a->Prefab));
                 break;
             case "OnEntityBuilt":
                 r = a->Third == null ? null : Interface.CallHook(hook, target, Entities.Of(*a->Third)?.gameObject);

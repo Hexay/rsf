@@ -62,12 +62,16 @@ pub fn fire(world: &mut World, e: Entity, owner: Entity) {
     update_storage_state(world, e, &mut m);
     let usable = flags::has(world, e, HAS_MODULE) && !flags::has(world, e, flags::BROKEN);
     let can_fire = usable && m.ammo > 0 && !flags::has(world, e, FIRING) && !m.realigning;
-    if can_fire && crate::vehicle::mount::mounted_on(world, e).is_some() {
+    if can_fire
+        && crate::vehicle::mount::mounted_on(world, e).is_some()
+        && !crate::plugins::interact_hooks::pair(world, rsf_plugins::Hook::OnMlrsFire, e, owner)
+    {
         flags::set(world, e, FIRING, true);
         m.radius_mod = 0;
         m.next_rocket = (m.ammo - 1).min(m.def.tubes.len() as i32 - 1);
         m.owner = Some(owner);
         invoke_randomized(world, e, FIRE_NEXT, 0.0, 0.5, 0.0);
+        crate::plugins::event_hooks::pair(world, rsf_plugins::Hook::OnMlrsFired, e, owner);
     }
     world.entity_mut(e).insert(m);
 }

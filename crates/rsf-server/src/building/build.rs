@@ -133,7 +133,9 @@ pub fn do_build(
         .default_grade()
         .map(|g| g.cost.clone())
         .unwrap_or_default();
-    pay::pay(world, player, &cost, deployable_item);
+    if !crate::plugins::hooks::pay_for_placement(world, b.planner, player, c.prefab_id) {
+        pay::pay(world, player, &cost, deployable_item);
+    }
     tracing::debug!(
         "DoPlace: {} {:?} at {pos:?}",
         c.path,

@@ -18,6 +18,14 @@ pub fn server_message(world: &mut World, message: &str, username: &str, color: &
     world_call(world, Hook::OnServerMessage, Args { value: userid, text: &text, ..Args::default() })
 }
 
+/// OnTerrainInitialized() — end of TerrainMeta.PostSetupComponents; the plugins boot after our
+/// world is up, so it fires at boot before the save's OnEntitySpawned.
+pub(super) fn terrain_initialized(world: &mut World) {
+    if subscribed(Hook::OnTerrainInitialized) {
+        world_call(world, Hook::OnTerrainInitialized, Args::default());
+    }
+}
+
 /// OnClientCommand(connection, command) — ConsoleNetwork.OnClientCommand before the run; the
 /// connection is `player`'s (ours ignores commands from a connection without one).
 pub fn client_command(world: &mut World, player: Entity, line: &str) -> bool {

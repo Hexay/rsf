@@ -167,6 +167,18 @@ hooks! {
     OnFireBallSpread,
     OnFlameThrowerBurn,
     OnLootNetworkUpdate,
+    OnHelicopterTarget,
+    OnQuarryGather,
+    OnVendingTransaction,
+    OnExplosiveDud,
+    OnMlrsFire,
+    OnMlrsFired,
+    OnTerrainInitialized,
+    OnTrapTrigger,
+    OnWeaponReload,
+    OnTurretStartup,
+    OnTurretShutdown,
+    OnPayForPlacement,
 }
 
 const WORDS: usize = 4;

@@ -26,6 +26,15 @@ fn entity(world: &World, id: u64) -> Option<Entity> {
 /// turret, `SetTarget`'s two at its position.
 pub fn run_effect(world: &mut World, id: u64, field: &str) {
     let Some(e) = entity(world, id).filter(|&e| world.get_entity(e).is_ok()) else { return };
+    // Gotcha: rsf-io's graph runs without the world, so these fire after the change: not cancellable.
+    let hook = match field {
+        "onlineSound" => Some(rsf_plugins::Hook::OnTurretStartup),
+        "offlineSound" => Some(rsf_plugins::Hook::OnTurretShutdown),
+        _ => None,
+    };
+    if let Some(hook) = hook {
+        crate::plugins::event_hooks::one(world, hook, e);
+    }
     let Some(path) = ctx::prefab(world, e).and_then(|p| p.io.as_ref()?.get(field)?.as_str().map(str::to_owned)) else { return };
     let zero = rsf_physics::v3(0.0, 0.0, 0.0);
     if matches!(field, "targetLostEffect" | "targetAcquiredEffect" | "detectUpEffectPrefab" | "detectDownEffectPrefab") {

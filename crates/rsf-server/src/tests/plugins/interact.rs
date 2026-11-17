@@ -36,6 +36,12 @@ namespace Oxide.Plugins
         object OnClientCommand(Network.Connection conn, string command) { seen += "cmd " + command + " " + conn.userid + ";"; return command == "quit" ? (object)true : null; }
         void OnCargoShipHarborArrived(BaseEntity ship) { seen += "docked;"; }
         object CanCombineDroppedItem(BaseEntity a, BaseEntity b) { seen += "combine?;"; return false; }
+        object OnVendingTransaction(BaseEntity vm, BasePlayer buyer, int order, int n, ItemContainer c) { seen += "trade " + order + "x" + n + (c == null) + ";"; return false; }
+        object OnExplosiveDud(BaseEntity e) { seen += "dud;"; return true; }
+        object OnMlrsFire(BaseEntity m, BasePlayer p) { seen += "mlrs;"; return true; }
+        object OnQuarryGather(BaseEntity q, Item item) { item.amount *= 2; seen += "quarry;"; return null; }
+        object OnPayForPlacement(BasePlayer p, BaseEntity planner, Construction c) { seen += "pay " + c.prefabID + ";"; return true; }
+        void OnTurretStartup(BaseEntity t) { seen += "up;"; }
 
         [ConsoleCommand("rsf.interact")]
         void Seen(ConsoleSystem.Arg arg) { arg.ReplyWith(seen); seen = ""; }
@@ -67,11 +73,19 @@ pub(super) fn hooks(h: &mut Harness) {
     assert!(crate::plugins::server_hooks::server_message(w, "hi", "SERVER", "#eee", 0), "non-null: not sent");
     assert!(crate::plugins::server_hooks::client_command(w, p, "quit"));
     assert!(!crate::plugins::server_hooks::client_command(w, p, "status"));
-    eh::ship(w, Hook::OnCargoShipHarborArrived, p);
+    eh::one(w, Hook::OnCargoShipHarborArrived, p);
     assert!(ih::pair(w, Hook::CanCombineDroppedItem, p, p), "non-null: no merge");
+    assert_eq!(ih::vending_transaction(w, p, p, 1, 3), Some(false), "the bool is returned");
+    assert!(eh::one(w, Hook::OnExplosiveDud, p));
+    assert!(ih::pair(w, Hook::OnMlrsFire, p, p));
+    let mut ore = HookItem { item_id: -1252059217, amount: 5, skin: 0 };
+    assert!(!crate::plugins::hooks::quarry_gather(w, p, &mut ore));
+    assert_eq!(ore.amount, 10, "the item changed in place");
+    assert!(crate::plugins::hooks::pay_for_placement(w, p, p, 7));
+    eh::one(w, Hook::OnTurretStartup, p);
     h.advance(Duration::from_millis(50));
     let uid = h.sim.world().get::<crate::entity::player::Player>(p).map_or(0, |pl| pl.userid);
-    let tail = format!("target?;vend?;msg hi SERVER #eee;cmd quit {uid};cmd status {uid};docked;combine?;");
+    let tail = format!("target?;vend?;msg hi SERVER #eee;cmd quit {uid};cmd status {uid};docked;combine?;trade 1x3True;dud;mlrs;quarry;pay 7;up;");
     assert_eq!(
         run(h, "rsf.interact").as_deref(),
         Some(format!("closed;sign?;sign 3;buy 2x5;bed 42;code 1234 True;research hatchet;afford Stone;drop?;cancel 9;melee;airdrop 5;{tail}").as_str())

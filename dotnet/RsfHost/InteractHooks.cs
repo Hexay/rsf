@@ -15,7 +15,9 @@ static unsafe class InteractHooks
         "CanHelicopterTarget", "CanHelicopterStrafeTarget", "CanBradleyApcTarget", "CanBeTargeted", "CanUseVending",
         "OnServerMessage", "OnClientCommand", "OnCargoShipHarborApproach", "OnCargoShipHarborArrived", "OnCargoShipHarborLeave",
         "OnMeleeThrown", "CanCombineDroppedItem", "OnFireBallSpread", "OnFlameThrowerBurn",
-        "OnLootNetworkUpdate",
+        "OnLootNetworkUpdate", "OnHelicopterTarget", "OnVendingTransaction",
+        "OnExplosiveDud", "OnMlrsFire", "OnMlrsFired", "OnTerrainInitialized", "OnTrapTrigger", "OnWeaponReload",
+        "OnTurretStartup", "OnTurretShutdown",
     ];
 
     /// The heli's AI component (plugins read `helicopterBase` and the target list off it).
@@ -25,6 +27,19 @@ static unsafe class InteractHooks
         h.myAI ??= h.gameObject.AddComponent<PatrolHelicopterAI>();
         h.myAI.helicopterBase = h;
         return h.myAI;
+    }
+
+    /// The heli AI's left or right `HelicopterTurret`, added on first use.
+    static HelicopterTurret? HeliGun(BaseNetworkable? heli, bool left)
+    {
+        if (HeliAi(heli) is not { } ai) return null;
+        var gun = left ? ai.leftGun : ai.rightGun;
+        if (gun != null) return gun;
+        gun = ai.gameObject.AddComponent<HelicopterTurret>();
+        gun._heliAI = ai;
+        gun.left = left;
+        if (left) ai.leftGun = gun; else ai.rightGun = gun;
+        return gun;
     }
 
     /// The server's item (HookItem) under its uid (Value).
@@ -45,6 +60,8 @@ static unsafe class InteractHooks
                 return a->I1 != 0 ? Interface.CallHook(hook, target, by, a->I0) : Interface.CallHook(hook, target, by);
             case "OnBuyVendingItem":
                 return Interface.CallHook(hook, target, by, a->I0, a->I1);
+            case "OnVendingTransaction":
+                return Interface.CallHook(hook, target, by, a->I0, a->I1, (ItemContainer?)null);
             case "CanAssignBed":
                 return Interface.CallHook(hook, target, by, a->Value);
             case "CanChangeCode":
@@ -54,6 +71,11 @@ static unsafe class InteractHooks
                 return ServerItem(a) is { } item ? Interface.CallHook(hook, target, item, by) : null;
             case "OnMeleeThrown":
                 return ServerItem(a) is { } thrown ? Interface.CallHook(hook, target, thrown) : null;
+            // I0 = left; CanBeTargeted with I1 set is a heli door gun's (`by` = the heli).
+            case "CanBeTargeted" when a->I1 != 0:
+                return HeliGun(by, a->I0 != 0) is { } gun ? Interface.CallHook(hook, target, gun) : null;
+            case "OnHelicopterTarget":
+                return HeliGun(target, a->I0 != 0) is { } heliGun ? Interface.CallHook(hook, heliGun, by) : null;
             case "CanHelicopterTarget" or "CanHelicopterStrafeTarget":
                 return HeliAi(target) is { } ai ? Interface.CallHook(hook, ai, by as BasePlayer) : null;
             // `text` = message, username, color.
@@ -77,8 +99,12 @@ static unsafe class InteractHooks
                 return PlayerHooks.OwnItem(p, a->Value) is { } active ? Interface.CallHook(hook, p, active) : null;
             case "OnAirdrop":
                 return Interface.CallHook(hook, target, new UnityEngine.Vector3(a->Px, a->Py, a->Pz));
-            case "CanDropActiveItem" or "OnPlayerRecovered" or "OnCargoShipEgress" or "OnCargoShipHarborArrived" or "OnCargoShipHarborLeave":
+            case "CanDropActiveItem" or "OnPlayerRecovered" or "OnCargoShipEgress" or "OnCargoShipHarborArrived" or "OnCargoShipHarborLeave" or "OnExplosiveDud" or "OnTurretStartup" or "OnTurretShutdown":
                 return Interface.CallHook(hook, target);
+            case "OnTerrainInitialized":
+                return Interface.CallHook(hook);
+            case "OnTrapTrigger":
+                return Interface.CallHook(hook, target, by?.gameObject);
             default:
                 return Interface.CallHook(hook, target, by);
         }

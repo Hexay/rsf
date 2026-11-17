@@ -24,7 +24,10 @@ const DUD_LIFETIME: f32 = 1200.0;
 pub fn explode(world: &mut World, e: Entity) {
     let chance = world.get::<Explosive>(e).map_or(0.0, |x| x.dud_chance);
     let is_dud = fields(world, e).is_some_and(|f| f.dud.is_some());
-    if is_dud && rand::range(world, "DudTimedExplosive.Explode", 0.0, 1.0) < chance {
+    if is_dud
+        && rand::range(world, "DudTimedExplosive.Explode", 0.0, 1.0) < chance
+        && !crate::plugins::event_hooks::one(world, rsf_plugins::Hook::OnExplosiveDud, e)
+    {
         return become_dud(world, e);
     }
     super::explode(world, e);

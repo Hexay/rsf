@@ -174,4 +174,9 @@ impl TrapEnv for WorldEnv<'_> {
     fn random_range(&mut self, min: f32, max: f32) -> f32 {
         crate::rand::range(self.0, "Landmine.OnDied", min, max)
     }
+
+    fn on_trigger(&mut self, trap: u64, ent: u64) -> bool {
+        let (Some(t), Some(e)) = (self.ent(trap), self.ent(ent)) else { return false };
+        crate::plugins::interact_hooks::pair(self.0, rsf_plugins::Hook::OnTrapTrigger, t, e)
+    }
 }
