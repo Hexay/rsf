@@ -40,6 +40,8 @@ pub struct Construct {
     pub hits_to_complete: i32,
     pub entity_to_spawn: Option<String>,
     pub spawn_effect: Option<String>,
+    /// `states.Length`: the build stages UpdateState switches between.
+    pub states: usize,
 }
 
 fn construct(v: &Value) -> Option<Construct> {
@@ -49,5 +51,6 @@ fn construct(v: &Value) -> Option<Construct> {
         let item = super::fields::ref_name(i.get("itemDef")?.as_str()?).to_owned();
         Some((item, i.get("amount")?.as_f64()? as f32))
     });
-    Some(Construct { ingredients: ingredients.collect(), hits_to_complete: hits, entity_to_spawn: s("entityToSpawn"), spawn_effect: s("spawnEffect") })
+    let states = v.get("states").and_then(Value::as_array).map_or(0, Vec::len);
+    Some(Construct { ingredients: ingredients.collect(), hits_to_complete: hits, entity_to_spawn: s("entityToSpawn"), spawn_effect: s("spawnEffect"), states })
 }

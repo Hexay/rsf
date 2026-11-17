@@ -248,6 +248,8 @@ absent = [
     "rpc server_finishediting extra effect fleshbloodimpact @ spraylinedecal: player hurt: # type # health #.# [player #]",
     "rpc serversetfireworkdesign extra effect fleshbloodimpact @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "rpc sv_requestraise missing rpc setinheritedvelocity @ siegetower.entity: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand extra rpc client_domugshot @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_stopdeploying missing rpc client_stopdeploying @ xmas.advanced.lights.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy spray.decal @ -: bite # → #: target not spawned",
@@ -256,8 +258,8 @@ causes = [
     "ConsoleCommand extra effect catapult_debris_effect @ -: StaticInstrument.Server_PlayNote: FromMounted",
     "ConsoleCommand extra position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc client_domugshot @ -: -",
-    "ConsoleCommand extra rpc client_domugshot @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand extra rpc client_domugshot @ -: Door.DoSimpleUpgrade: IsVisible(#.#)",
     "ConsoleCommand extra rpc client_domugshot @ -: Workbench.RPC_OpenRecycleBin: no recycle bin upgrade",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -382,7 +384,7 @@ causes = [
     "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: -",
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.deployed: -",
     "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc server_stopdeploying missing rpc client_stopdeploying @ xmas.advanced.lights.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_stopdeploying missing rpc client_stopdeploying @ xmas.advanced.lights.deployed: Door.DoSimpleUpgrade: IsVisible(#.#)",
     "rpc server_stopnote extra rpc client_domugshot @ drumkit.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc setshellfuselength missing update @ mortarpattern: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc setstrobe missing update @ strobelight: -",

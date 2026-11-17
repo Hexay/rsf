@@ -246,8 +246,13 @@ impl Client {
 
     /// Keeps ticking in place, so the server sees us idle rather than stalled.
     pub async fn idle(&mut self, d: Duration) -> Result<()> {
+        self.hold_buttons(0, d).await
+    }
+
+    /// Keeps ticking in place with `buttons` held (a mounted driver's input).
+    pub async fn hold_buttons(&mut self, buttons: i32, d: Duration) -> Result<()> {
         let ticks = d.as_millis() as u64 / TICK_INTERVAL.as_millis() as u64;
-        self.drive(|_, n| (n < ticks).then_some((0, 0.0))).await
+        self.drive(|_, n| (n < ticks).then_some((buttons, 0.0))).await
     }
 
     /// The real client's `Disconnect("Disconnected", sendReasonToServer: true)`: DisconnectReason

@@ -535,8 +535,10 @@ entities.json (`truth::mlrs_fields`) and components.json `MLRSNodes` (`hRotator`
     Gotcha: every load restores the launcher settled on its target (as in a window's live save).
     A boot's `Load` re-aims at `TrueHitPos` instead; doing that in a replay makes the first step
     realign and send an update vanilla never sent.
-- **Not ported:** `RPC_SetTargetHitPos` and the other client RPCs, the rocket owner's
-  kill credit, and the module item's `repairable` test.
+- **Client RPCs** (`mlrs/rpc.rs`, guards from surface.json): `RPC_SetTargetHitPos` and
+  `RPC_Fire_Rockets` for a player mounted on it, `RPC_Open_Rockets` / `RPC_Open_Dashboard` open
+  the child storage. Not vanilla-checked (no capture fires one).
+- **Not ported:** the rocket owner's kill credit, and the module item's `repairable` test.
 - **World check:** data/scenarios/mlrs.txt (`task mlrs:world`; dumps add
   `m=User:True:hRot:vRot:gravity:ammo:realigning:next:radiusMod`). 2026-11-14: 799/903 (the
   120/903 of 2026-11-13 predates later merges).
@@ -696,12 +698,16 @@ layer above feeds it unchanged when it lands.
   poses instead (`tests/npc_world.rs` `boat_pins`: each frame's `AIDriverUpdateLoop … @x,y,z`
   from npcw1's det-invokes as `rsf.pose rhib.deepsea.prefab~ …`, the nearest hull; yaw = heading
   over ±8 frames; `RSF_NPC_BOAT_PINS=0` runs without): a pin of physics ours cannot seed (ocean
-  simulation, buoyancy, PhysX), not a port. `pos_1m` 221 → 254/387 (master e1d66cf4). The rest of the boat crew
-  pairs wrong: vanilla ran the three `SetupInternal`s (so `AIDriverUpdateLoop` registration and
-  the f192 `SpawnAllScientists`) in hull order 1, 3, 2, ours 1, 2, 3, so scientists 8–15 sit on
-  swapped hulls by net id (swapping the pins gives 326/387). Likely the InvokeHandler's
-  swap-remove of the spawn frame's immediate one-shots (children's `SendGlobalNetworkUpdate`),
-  which ours keeps outside the handler; not fixed. Their (and their children's) pose, network
+  simulation, buoyancy, PhysX), not a port. Hull setup order: vanilla runs the three
+  `SetupInternal`s (`Invoke` of a `SetupAI` closure, InvokeLog `<>c__DisplayClass159_0.<SetupAI>b__0`)
+  in hull order 1, 3, 2: its `curList` swap-removes. Ours' list is not vanilla's, so the census
+  `InvokeOrder` orders them (`census::ported_name` maps the closure to `BoatAI.SetupInternal`,
+  keyed by the BoatAI's net id). That needs vanilla's net ids: `npc_world` continues ours' ids
+  after the det run's start uid (`start::pin_start_uid`) and runs the start list as
+  `start::install` does (`install_start_invokes`: the loaded NPC vending machines' install was
+  running twice, an extra fishing rod + paddle), and an NPC loadout's `playerOnlyEntity` item
+  (MedicalTool) creates its held entity (`held_parent::on_given_to_player`). npc:world on master
+  dbdd5ca0: `pos_1m` 259 → 325/387, state 344 → 345, target 377 → 377. Their (and their children's) pose, network
   group and steering flags are allow-listed by root in `data/statediff-allow.toml`; the DeepSea
   event's own spawns (`smallboatpassenger <missing>` in a window that opens it) are not. Not
   ported: `NightCheck`, the sync vars (`GroupId`, `BoatID`, `LoadMode`), `BoatAttacked` /
