@@ -29,6 +29,16 @@ static unsafe class InteractHooks
 
     static float Bits(int i) => BitConverter.Int32BitsToSingle(i);
 
+    /// The server's item `h` under its uid.
+    static Item? ItemOf(HookItem h, ulong uid)
+    {
+        var item = ItemManager.CreateByItemID(h.ItemId, Math.Max(1, h.Amount), h.Skin);
+        if (item == null) return null;
+        item.uid = new ItemId(uid);
+        item.amount = h.Amount;
+        return item;
+    }
+
     /// IOnRconMessage(address, the command's JSON): Oxide raises OnRconMessage and OnRconCommand.
     static object? RconMessage(string text)
     {
@@ -59,13 +69,7 @@ static unsafe class InteractHooks
     }
 
     /// The server's item (HookItem) under its uid (Value).
-    static Item? ServerItem(HookAbi* a)
-    {
-        if (a->Item == null || ItemManager.CreateByItemID(a->Item->ItemId, Math.Max(1, a->Item->Amount), a->Item->Skin) is not { } item) return null;
-        item.uid = new ItemId(a->Value);
-        item.amount = a->Item->Amount;
-        return item;
-    }
+    static Item? ServerItem(HookAbi* a) => a->Item == null ? null : ItemOf(*a->Item, a->Value);
 
     public static object? Call(string hook, BaseNetworkable? target, BaseEntity? by, HookAbi* a)
     {
@@ -127,6 +131,11 @@ static unsafe class InteractHooks
                 return Interface.CallHook(hook, target, a->Text.ToString(), by);
             case "OnTrapTrigger":
                 return Interface.CallHook(hook, target, by?.gameObject);
+            // Items = (into, dropped)'s items, uids in Value and Value2.
+            case "CanCombineDroppedItem":
+                if (a->ItemsLen >= 2 && target is WorldItem into) into.item = ItemOf(a->Items[0], a->Value);
+                if (a->ItemsLen >= 2 && by is WorldItem dropped) dropped.item = ItemOf(a->Items[1], a->Value2);
+                return Interface.CallHook(hook, target, by);
             case "OnCounterTargetChange":
                 return Interface.CallHook(hook, target, by, a->I0);
             case "OnCounterModeToggle":

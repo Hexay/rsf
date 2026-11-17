@@ -9,7 +9,7 @@ use rsf_plugins::{Args, Hook, HookItem, subscribed};
 use super::hooks::{call, call_out};
 
 /// `hook(e, other)`: OnDoorClosed, OnRotateVendingMachine, OnVendingShopOpened, CanHideStash,
-/// OnSpinWheel, OnVehiclePush, OnPlayerRevive, OnHealingItemUse, CanCombineDroppedItem,
+/// OnSpinWheel, OnVehiclePush, OnPlayerRevive, OnHealingItemUse,
 /// OnMlrsFire, OnTrapTrigger, OnWeaponReload, OnMagazineReload (gun, owner: the source is the
 /// owner's inventory), CanMannequinSwap, CanMannequinChangePose.
 pub fn pair(world: &mut World, hook: Hook, e: Entity, other: Entity) -> bool {
@@ -100,6 +100,17 @@ pub fn can_assign_bed(world: &mut World, player: Entity, bag: Entity, target: u6
 /// is accepted (non-null: unchanged), OnCodeChanged at the end.
 pub fn change_code(world: &mut World, hook: Hook, player: Entity, lock: Entity, code: &str, guest: bool) -> bool {
     subscribed(hook) && call(world, hook, player, Some(lock), Args { text: code, ints: [i32::from(guest), 0, 0], ..Args::default() })
+}
+
+/// CanCombineDroppedItem(into, dropped) — DroppedItem.OnDroppedOn, both items present; `items` =
+/// their items (uids in `value`, `value2`), set as the proxies' `item`. Non-null: no merge.
+pub fn combine_dropped(world: &mut World, (into, a): (Entity, &crate::item::Item), (from, b): (Entity, &crate::item::Item)) -> bool {
+    if !subscribed(Hook::CanCombineDroppedItem) {
+        return false;
+    }
+    let hook = |i: &crate::item::Item| HookItem { item_id: i.itemid, amount: i.amount, skin: i.skin };
+    let mut items = [hook(a), hook(b)];
+    call(world, Hook::CanCombineDroppedItem, into, Some(from), Args { items: &mut items, value: a.uid, value2: b.uid, ..Args::default() })
 }
 
 /// OnSprayCreate(can, position, rotation) — SprayCan.CreateSpray before the decal is made
