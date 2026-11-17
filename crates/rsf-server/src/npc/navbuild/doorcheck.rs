@@ -22,7 +22,7 @@ fn key(frame: u64, d: &DoorObb, out: usize) -> Key {
 pub struct DoorCheck {
     want: HashMap<Key, usize>,
     /// Vanilla's write count per (frame, owner bits): to tell a missing write from a differing one.
-    by_door: HashMap<(u64, [u32; 3]), usize>,
+    by_door: HashMap<(u64, [u32; 3]), Vec<Key>>,
     recorded: usize,
     pub equal: usize,
     /// Ours' writes vanilla made for the same door in the same frame, inputs or count differing.
@@ -41,8 +41,9 @@ impl DoorCheck {
             let axis = [a.first().and_then(f).unwrap_or(0.0), a.get(1).and_then(f).unwrap_or(0.0)];
             let d = DoorObb { center, half_extents: half, axis, state: int("state") as i32, area: int("area") as i32, owner, owners: vec![[0.0; 3]; owners], max_out: 0 };
             let frame = r.frame.unwrap_or(0);
-            *c.want.entry(key(frame, &d, int("outRefCount").max(0) as usize)).or_default() += 1;
-            *c.by_door.entry((frame, bits(owner))).or_default() += 1;
+            let k = key(frame, &d, int("outRefCount").max(0) as usize);
+            *c.want.entry(k).or_default() += 1;
+            c.by_door.entry((frame, bits(owner))).or_default().push(k);
             c.recorded += 1;
         }
         c
@@ -51,29 +52,33 @@ impl DoorCheck {
     /// Ours wrote `d` at det frame `frame`, changing `out` polys.
     pub fn write(&mut self, frame: u64, d: &DoorObb, out: usize) {
         let k = key(frame, d, out);
-        let door = self.by_door.get_mut(&(frame, bits(d.owner))).filter(|n| **n > 0);
+        let door = self.by_door.get_mut(&(frame, bits(d.owner))).filter(|v| !v.is_empty());
         let verdict = match (self.want.get_mut(&k).filter(|n| **n > 0), door) {
-            (Some(n), Some(m)) => {
+            (Some(n), Some(v)) => {
                 *n -= 1;
-                *m -= 1;
+                if let Some(i) = v.iter().position(|x| *x == k) {
+                    v.remove(i);
+                }
                 self.equal += 1;
-                "equal"
+                "equal".to_owned()
             }
-            (_, Some(m)) => {
-                *m -= 1;
+            (_, Some(v)) => {
+                // the same area's write, else the door's first left
+                let i = v.iter().position(|x| x.1 == k.1).unwrap_or(0);
+                let w = v.remove(i);
                 self.differ += 1;
-                "differ"
+                format!("differ: vanilla {w:?}, ours {k:?}")
             }
             _ => {
                 self.extra += 1;
-                "ours only"
+                "ours only".to_owned()
             }
         };
         tracing::debug!(target: "rsf_server::navbuild", "door check f{frame} {:?} area {} state {} out {out}: {verdict}", d.owner, d.area, d.state);
     }
 
     pub fn summary(&self) -> String {
-        let missing: usize = self.by_door.values().sum();
+        let missing: usize = self.by_door.values().map(Vec::len).sum();
         format!("door writes: {} equal, {} differ, {} ours-only, {} vanilla-only, of {} recorded", self.equal, self.differ, self.extra, missing, self.recorded)
     }
 }

@@ -416,7 +416,43 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   via `doorGrid` +12, ref cache `apertureRefs`; vanilla's writes are in npcw7's navtiles.jsonl for
   a check), settle adds, goal 3.
 
-## fix-npc20 (next)
+## fix-npc20 done (not gated; ungated push at handover; 580428db merged)
+
+- `SetDoorPolyFlags` ported: `navbuild/doorflags.rs` (registry in `Register` order, `doorGrid`,
+  owners + neighbour lists, `OnDoorToggled`, `with_nav`) and `doorapply.rs` (`ApplyDoors`,
+  `ApplyGroupToNavmesh`, `SetDoorObbFlags` with the aperture ref cache, `OnTileBuilt`,
+  `FlushTileReasserts` 24/tick or complete after a sync request, `ReassertAll` once on the
+  builder's first tick, unchecked). Hooks: `door_model::server_init` → register,
+  `on_flags_changed` (Open bit) → toggled. Check: `navbuild/doorcheck.rs` against navtiles.jsonl's
+  default-navmesh writes (frame, area, state, centre/half/axis/owner bits, owners, out count);
+  summary line `door writes: …` in the world test, `differ:` debug lines show vanilla's vs ours' key.
+- Probed: native out count = polys matched, not changed (boot's 145 writes replayed on npcw7
+  start.navmesh give vanilla's counts), so re-running ReassertAll on start.navmesh rebuilds
+  vanilla's ref cache.
+- First run (before the overlap order): tiles 202/218/34 (unchanged), npcw1 362/362/279/379/383
+  (unchanged); `door writes: 6 equal, 8 differ, 2 ours-only, 599 vanilla-only, of 613`. Ours
+  writes only at f32: vanilla's big batches (f128 ×172, f160 ×343, then 2–4 per toggle from
+  f1013) are missing — find why (no OnTileBuilt reach? toggles not hooked? tunnel doors' reasserts
+  queued by independent navmeshes). At f32 doors 1163/1221 equal, 1062/1188 differ (the reworked
+  doorcheck prints both keys: not yet run). Underwater-lab doors (y −43, f9/f10/f32):
+  vanilla queues them from IndependantNavmesh tile landings; ours builds no independent navmeshes
+  (TODO in doorflags.rs; their default writes change 0 polys).
+- Overlap order: `BVHPruner::overlap` = UnityPlayer.so 0x1f90f10 (vtable 0x221f428), shape type
+  at ShapeData+0x62, box case 0x1f914aa, isOBB +0x60, AABB walk 0x1f9172f: stack DFS, child1
+  descended first, child2 pushed — a leaf's order = preorder rank. `navbuild/prune_order.rs`
+  sorts the map statics by matched leaf rank (kind + centre ≤ 2 cm, one per leaf) from
+  `pruner.<size>.<seed>.txt`; unmatched after. Not yet scored (built, not run).
+
+## fix-npc21 (next)
+
+1. Run the world check (`RSF_WORLD_TRUTH` until aac90803 is on master); read `door writes` and the
+   `differ:` lines (1062/1188 at f32 first); score tiles with the pruner order (log line
+   `navbuild: N static sources (M in pruner order)`). If tiles regress, check leaf matching.
+2. Independent navmeshes' `OnTileBuilt` reasserts (or document as a pin).
+3. Settle adds (§ fix-npc17 4).
+4. Goal 3 (ScarecrowNPC#3's 27.4 damage, td2 Combat split, sd c486, sc dumps 8–10).
+
+## fix-npc20 (as given)
 
 1. `SetDoorPolyFlags` (above); check against npcw7's recorded door writes (rsf-nav replay.rs reads
    them).
