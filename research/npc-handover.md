@@ -335,6 +335,12 @@ npcw1 base (fix-npc15): 344/344/227/383/377; tiles 25 equal / 19 differ / 25 our
    `GetBakeVolumes` (leaf slabs area 6, doorway area 3) to the build; `SetDoorPolyFlags` after
    builds). Extractor: per live door, `navGateIsGate`, moving colliders, `navGateApertureLocal`,
    leaf rest slabs, the bake volumes (lo/hi res); stage under out/truth-stage/npc17.
+3. The 239 geometry diffs: dump one f1936 tile's sources from vanilla (`DumpGeometryRequest`)
+   against ours (`RSF_NAVTILES_DUMP`); tile (33,38) builds hi-res on ours, lo-res on vanilla.
+4. Settle adds (vanilla f171–573, 44 tiles): ours' rowboat 2547 and bike 2543 never move in the
+   world check (vehicle physics in the harness); `settle.rs` fires once they do.
+5. Goal 3: td2's Combat split (bodies between c133 and c373), sd at c486, sc losing its target
+   in dumps 8–10.
 
 ## Install at merge
 
