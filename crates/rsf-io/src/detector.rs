@@ -81,6 +81,8 @@ pub fn detector_on_contents(io: &mut Io, id: u64, f: &str, has: bool) {
 pub fn on_contents(io: &mut Io, env: &mut dyn Env, id: u64, has: bool) {
     match (&io.n(id).kind, has) {
         (Kind::PressurePad(_), _) => crate::pad::on_contents(io, id, has),
+        (Kind::Laser, true) => detector_on_contents(io, id, "BaseDetector.OnObjects", true),
+        (Kind::Laser, false) => crate::laser::on_empty(io, id),
         (_, true) => on_objects(io, env, id),
         (_, false) => on_empty(io, env, id),
     }

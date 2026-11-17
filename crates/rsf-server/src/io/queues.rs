@@ -46,6 +46,10 @@ impl Env for ServerEnv<'_> {
         super::detector::count_detected_players(self.world, self.ents, id)
     }
 
+    fn laser_sees(&mut self, id: u64) -> Option<bool> {
+        super::laser::sees(self.world, self.ents, id)
+    }
+
     fn wheel_mountable(&mut self, id: u64) -> Option<(bool, bool)> {
         super::wheel::mountable_state(self.world, id)
     }

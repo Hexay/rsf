@@ -26,6 +26,12 @@ pub trait Env {
     /// `HBHFSensor.CountDetectedPlayers`: awake players in its trigger it may count and sees.
     fn count_detected_players(&mut self, id: u64) -> i32;
 
+    /// LaserDetector `id`'s VisibilityCheck: whether it `CanSee` any of its trigger's entities;
+    /// `None` when the trigger holds none.
+    fn laser_sees(&mut self, _id: u64) -> Option<bool> {
+        None
+    }
+
     /// WaterWheelMountable `id`'s `(AnyMounted(), HasFlag(Reserved11))`; `None`: no such entity.
     fn wheel_mountable(&mut self, _id: u64) -> Option<(bool, bool)> {
         None

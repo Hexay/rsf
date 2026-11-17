@@ -40,6 +40,9 @@ pub struct Liquid {
     pub last_output_drain_update: f32,
     pub pump: Option<crate::pump::Pump>,
     pub catcher: Option<crate::catcher::Catcher>,
+    pub purifier: Option<crate::purifier::Purifier>,
+    /// `inventory.onlyAllowedItems` (`onlyAllowedItem` shortname).
+    pub only_allowed: Option<String>,
     /// The inventory changed since the host last mirrored it.
     pub dirty: bool,
 }
@@ -63,6 +66,8 @@ impl Default for Liquid {
             last_output_drain_update: 0.0,
             pump: None,
             catcher: None,
+            purifier: None,
+            only_allowed: None,
             dirty: false,
         }
     }
@@ -97,10 +102,11 @@ pub fn count(io: &Io, id: u64) -> i32 {
 }
 
 /// `ItemContainer.CanAcceptItem(null, item, 0)` for a liquid (`allowedContents` = Liquid on
-/// every ported container; `ValidItems` through LiquidContainer's `canAcceptItem`).
+/// every ported container; `onlyAllowedItems`, then `ValidItems` through LiquidContainer's
+/// `canAcceptItem`).
 pub fn accepts(io: &Io, id: u64, short: &str) -> bool {
-    let v = &l(io, id).valid_items;
-    v.is_empty() || v.iter().any(|s| s == short)
+    let x = l(io, id);
+    x.only_allowed.as_ref().is_none_or(|o| o == short) && (x.valid_items.is_empty() || x.valid_items.iter().any(|s| s == short))
 }
 
 /// `inventory.AddItem(def, amount)` (LimitStack.Existing, one slot): onto a stack of the same
@@ -172,7 +178,10 @@ pub fn on_item_added_or_removed(io: &mut Io, id: u64, added: bool) {
             let t = io.clock.time;
             lm(io, id).water_transfer_start_time = t + 10.0;
         }
-    })
+    });
+    if virt::powered_purifier(l(io, id)) {
+        crate::purifier::on_item_added_or_removed(io, id, added);
+    }
 }
 
 /// port: LiquidContainer.UpdateOnFlag — On while slot 0 holds liquid.

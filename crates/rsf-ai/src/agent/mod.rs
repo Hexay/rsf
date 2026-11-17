@@ -30,6 +30,8 @@ pub struct Params {
     pub angular_speed: f32,
     pub max_turn_radius: f32,
     pub base_offset: f32,
+    /// The prefab's `_desiredSpeed`: the agent moves at it before the first `speed` write.
+    pub desired_speed: f32,
     pub can_steer: bool,
     /// `letUnityMoveAgentIfPossible`: Gen1 NPCs' agents; no steering, Unity-style braking.
     pub let_unity_move: bool,
@@ -123,7 +125,7 @@ impl Agent {
             rotation,
             speed: 0.0,
             damp: 0.0,
-            desired: 0.0,
+            desired: p.desired_speed,
             acceleration: p.acceleration,
             deceleration: p.deceleration,
             auto_braking: true,

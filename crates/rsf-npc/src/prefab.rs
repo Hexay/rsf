@@ -50,6 +50,7 @@ fn agent(a: &Value, settings: Option<&Value>) -> Option<rsf_ai::agent::Params> {
         angular_speed: f("_angularSpeed")?,
         max_turn_radius: f("maxTurnRadius")?,
         base_offset: f("_baseOffset")?,
+        desired_speed: f("_desiredSpeed").unwrap_or(0.0),
         can_steer: flag(a, "canSteer"),
         let_unity_move: flag(a, "letUnityMoveAgentIfPossible"),
         // older truth lacks agentSettings: vanilla's values (Humanoid 0 → 0.25, -1372625422 → 0.5)

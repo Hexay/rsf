@@ -1,7 +1,7 @@
 //! `FlameThrower` (and the military one) on the held entity: its fuel (`ammo`, networked as the
 //! primary magazine's contents and mirrored into the item's `ammoCount`), the flame state
 //! (`OnFire`) with its `FlameTick` every 0.15 s (`flame_tick`), and the reload/unload of
-//! low grade fuel. Players only: no NPC owners (`NpcFireManager`, `npcDamageScale`).
+//! low grade fuel; an NPC owner's `ServerUse` / `ServerReload` (`flame_npc.rs`).
 //! Gotcha: vanilla times the tick's damage, fuel and fireballs on `realtimeSinceStartup`; ours
 //! uses sim time for both clocks.
 
@@ -24,6 +24,9 @@ use crate::truth::{ItemDefinitions, Prefabs};
 #[path = "flame_tick.rs"]
 mod tick;
 pub use tick::flame_tick;
+#[path = "flame_npc.rs"]
+mod npc;
+pub use npc::{server_reload, server_use, stop_flame_state, top_up_ammo};
 
 /// `FlameThrower` RPCs.
 pub const DO_RELOAD: u32 = 3_381_353_917;
@@ -38,6 +41,8 @@ pub struct FlameThrower {
     ammo_remainder: f32,
     last_flame_tick: f32,
     next_flame_time: f32,
+    /// `lastReloadTime` (Time.time).
+    last_reload_time: f32,
 }
 
 pub fn fields(world: &World, w: Entity) -> Option<FlameThrowerFields> {
@@ -49,7 +54,7 @@ pub fn fields(world: &World, w: Entity) -> Option<FlameThrowerFields> {
 pub fn server_init(world: &mut World, w: Entity, saved: Option<i32>) {
     let Some(f) = fields(world, w) else { return };
     let ammo = saved.unwrap_or(f.ammo);
-    world.entity_mut(w).insert(FlameThrower { ammo, ammo_remainder: 0.0, last_flame_tick: 0.0, next_flame_time: 0.0 });
+    world.entity_mut(w).insert(FlameThrower { ammo, ammo_remainder: 0.0, last_flame_tick: 0.0, next_flame_time: 0.0, last_reload_time: -10.0 });
 }
 
 pub fn ammo(world: &World, w: Entity) -> Option<i32> {
@@ -75,6 +80,11 @@ fn on_fuel_amount_changed(world: &mut World, w: Entity) {
         inv.containers.0[c].items[i].ammo_count = n + 1;
         inv.containers.0[c].dirty = true;
     }
+}
+
+/// `GetOwnerPlayer().IsNpc`.
+fn npc_owned(world: &World, w: Entity) -> bool {
+    owner_player(world, w).is_some_and(|p| crate::npc::is(world, p))
 }
 
 fn infinite(world: &World, w: Entity) -> bool {
@@ -107,7 +117,8 @@ fn flame_on(world: &World, w: Entity) -> bool {
 }
 
 /// port: FlameThrower.SetFlameState — turning on costs one fuel (an empty one stays off); `OnFire`
-/// with `SendNetworkUpdate` on change; on: the first fireball after 1 s and `FlameTick` repeating.
+/// with `SendNetworkUpdate` on change; on: the first fireball after 1 s (0.4 s for an NPC owner)
+/// and `FlameTick` repeating.
 #[crate::probe::hit]
 pub fn set_flame_state(world: &mut World, w: Entity, mut wants_on: bool) {
     if wants_on {
@@ -126,8 +137,9 @@ pub fn set_flame_state(world: &mut World, w: Entity, mut wants_on: bool) {
         return cancel(world, w, Invoke::FlameTick);
     }
     let now = world.resource::<SimTime>().seconds();
+    let first = if npc_owned(world, w) { 0.4 } else { 1.0 };
     if let Some(mut s) = world.get_mut::<FlameThrower>(w) {
-        s.next_flame_time = now + 1.0;
+        s.next_flame_time = now + first;
         s.last_flame_tick = now;
     }
     schedule(world, w, Invoke::FlameTick, TICK_RATE);

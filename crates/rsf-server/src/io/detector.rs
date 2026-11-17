@@ -30,25 +30,41 @@ const PAD_LAYERS: i32 = 165_888;
 #[derive(Resource, Default)]
 pub struct DetectorTriggers(pub BTreeMap<u64, Vec<u64>>);
 
-/// The detectors, `true` for a pressure pad.
-fn sensors(world: &World) -> Vec<(u64, Entity, bool)> {
+#[derive(Clone, Copy)]
+enum Sensor {
+    Hbhf,
+    Pad,
+    Laser,
+}
+
+fn sensors(world: &World) -> Vec<(u64, Entity, Sensor)> {
     let Some(s) = world.get_resource::<IoState>() else { return Vec::new() };
     s.io.nodes
         .values()
-        .filter(|n| matches!(n.kind, Kind::Hbhf(_) | Kind::PressurePad(_)))
-        .filter_map(|n| Some((n.id, *s.ents.get(&n.id)?, matches!(n.kind, Kind::PressurePad(_)))))
+        .filter_map(|n| {
+            let kind = match n.kind {
+                Kind::Hbhf(_) => Sensor::Hbhf,
+                Kind::PressurePad(_) => Sensor::Pad,
+                Kind::Laser => Sensor::Laser,
+                _ => return None,
+            };
+            Some((n.id, *s.ents.get(&n.id)?, kind))
+        })
         .collect()
 }
 
 /// The sensor's trigger volume and interest layers.
-fn trigger(world: &World, e: Entity, pad: bool) -> Option<(Volume, i32)> {
+fn trigger(world: &World, e: Entity, sensor: Sensor) -> Option<(Volume, i32)> {
     let p: rsf_physics::Vec3 = world.get::<Transform>(e)?.position.into();
-    if !pad {
-        return Some((Volume::Sphere { center: p, radius: TRIGGER_RADIUS }, SERVER_PLAYERS));
+    match sensor {
+        Sensor::Hbhf => Some((Volume::Sphere { center: p, radius: TRIGGER_RADIUS }, SERVER_PLAYERS)),
+        Sensor::Laser => Some((super::laser::trigger(world, e)?, super::laser::INTEREST_LAYERS)),
+        Sensor::Pad => {
+            let rotation = rotation_of(world, e);
+            let half = v3(PAD_HALF[0], PAD_HALF[1], PAD_HALF[2]);
+            Some((Volume::Box(Obb { center: p + rotation.rotate(v3(0.0, PAD_CENTER_Y, 0.0)), rotation, half }), PAD_LAYERS))
+        }
     }
-    let rotation = rotation_of(world, e);
-    let half = v3(PAD_HALF[0], PAD_HALF[1], PAD_HALF[2]);
-    Some((Volume::Box(Obb { center: p + rotation.rotate(v3(0.0, PAD_CENTER_Y, 0.0)), rotation, half }), PAD_LAYERS))
 }
 
 /// port: TriggerBase.OnEntityEnter / OnEntityLeave (PlayerDetectionTrigger) — first one in:
@@ -63,8 +79,8 @@ pub fn update_triggers(world: &mut World) {
     let mut trig = world.remove_resource::<DetectorTriggers>().unwrap_or_default();
     trig.0.retain(|id, _| list.iter().any(|(s, _, _)| s == id));
     let mut changes = Vec::new();
-    for (id, e, pad) in list {
-        let Some((volume, mask)) = trigger(world, e, pad) else { continue };
+    for (id, e, sensor) in list {
+        let Some((volume, mask)) = trigger(world, e, sensor) else { continue };
         let mut now = phys.world.overlap_owners(&volume, &QueryFilter::mask(mask));
         now.sort_unstable();
         now.dedup();

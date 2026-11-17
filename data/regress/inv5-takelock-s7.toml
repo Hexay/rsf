@@ -23,12 +23,12 @@ console = false
 "window.sav" = "11b288003f85637193714607164ad868684bb6873b1ae5dd9176e77e2849cf33"
 
 [expect]
-max_differ = 32
+max_differ = 31
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 110
-absent = []
+absent = ["rpc rpc_setalarms missing update @ electric.digitalclock.deployed: -"]
 causes = [
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn bota_bag.entity @ -: -",
@@ -51,7 +51,6 @@ causes = [
     "rpc reload missing destroy detonator.entity @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc rpc_pickupstart extra rpc client_stopfillingsounds @ beartrap: -",
     "rpc rpc_pickupstart extra update @ cow: RPC_PickupStart: MaxDistance(#)",
-    "rpc rpc_setalarms missing update @ electric.digitalclock.deployed: -",
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
     "rpc server_changerelationship extra rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_clearpointsofinterest missing destroy @ -: -",

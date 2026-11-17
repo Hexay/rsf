@@ -53,6 +53,7 @@ const COMMANDS: &[(&str, Command)] = &[
     ("bradleyapc.spawnroadbradley", crate::events::bradley::road::spawn_command),
     ("travellingvendor.startevent", crate::events::vendor::start_event_command),
     ("deepsea.open", crate::deep_sea_open::open_command),
+    ("debug.foodspoilinginventoryhours", crate::clocks::spoil_swap::inventory_hours_command),
 ];
 
 /// The command named `name` (full, lowercase).
