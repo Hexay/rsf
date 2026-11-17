@@ -50,7 +50,7 @@ struct Door {
     geo: DoorGeo,
     open: bool,
     reserved1: bool,
-    /// port: RustNavDoorGates.ApertureState
+    /// `RustNavDoorGates.ApertureState`.
     state: i32,
 }
 
@@ -83,6 +83,7 @@ impl DoorGates {
     }
 
     /// port: SparseGrid.GetInBounds (cells x-major, `Register` order within a cell)
+    #[crate::probe::hit]
     fn in_bounds(&self, b: &Bounds) -> Vec<Entity> {
         let (lo, hi) = (b.min(), b.max());
         let mut v: Vec<((i32, i32), usize, Entity)> = (self.doors.iter().enumerate())
@@ -94,6 +95,7 @@ impl DoorGates {
     }
 
     /// port: RustNavDoorGates.DoorReachTouches
+    #[crate::probe::hit]
     fn touches(&self, world: &World, e: Entity, region: &Bounds) -> bool {
         let p = self.index(e).map(|i| self.doors[i].grid).or_else(|| world.get::<Transform>(e).map(|t| [t.position.x, t.position.y, t.position.z]));
         p.is_none_or(|p| reach_touches(p, region))
@@ -107,6 +109,7 @@ impl DoorGates {
     }
 
     /// port: RustNavDoorGates.GetOwners
+    #[crate::probe::hit]
     fn owners(&mut self, world: &World, i: usize) -> Vec<Entity> {
         if let Some(o) = &self.doors[i].owners {
             return o.clone();
@@ -118,6 +121,7 @@ impl DoorGates {
     }
 
     /// port: RustNavDoorGates.AddToNeighbourLists
+    #[crate::probe::hit]
     fn add_to_neighbours(&mut self, world: &World, i: usize) {
         let e = self.doors[i].e;
         for o in self.owners(world, i) {
@@ -145,6 +149,7 @@ fn expanded(b: &Bounds, amount: f32) -> Bounds {
 /// port: Rust.Ai.Gen2.Nav.RustNavDoorGates.Register
 /// Before the builder runs (the save loading) the door is listed for `start`; after, a gate door
 /// registers and applies with its owners.
+#[crate::probe::hit]
 pub fn register(world: &mut World, e: Entity) {
     let Some(mut g) = world.remove_resource::<DoorGates>() else { return };
     let live = g.inputs.is_some();
@@ -171,13 +176,14 @@ pub fn start(world: &mut World, inputs: Arc<MapInputs>, check: Option<DoorCheck>
 }
 
 /// port: Rust.Ai.Gen2.Nav.RustNavDoorGates.OnDoorToggled
+#[crate::probe::hit]
 pub fn on_door_toggled(world: &mut World, e: Entity) {
     let Some(mut g) = world.remove_resource::<DoorGates>() else { return };
     let (Some(i), Some(t), true) = (g.index(e), world.get::<Transform>(e), g.inputs.is_some()) else { return world.insert_resource(g) };
     let p = [t.position.x, t.position.y, t.position.z];
     let d = g.doors[i].grid;
     if (0..3).map(|k| (p[k] - d[k]).powi(2)).sum::<f32>() > 1.0 {
-        // port: RustNavDoorGates.RemoveFromNeighbourLists
+        // RustNavDoorGates.RemoveFromNeighbourLists
         for o in g.doors[i].owners.take().unwrap_or_default() {
             if let Some(list) = g.index(o).and_then(|j| g.doors[j].owners.as_mut()) {
                 list.retain(|&x| x != e);

@@ -43,6 +43,7 @@ pub struct DoorGeo {
 
 impl DoorGeo {
     /// port: Door.GetNavLeafActiveSlabs
+    #[crate::probe::hit]
     pub fn active_slabs(&self, reserved1: bool) -> &[Bounds] {
         let n = self.leaf_slabs.len();
         let start = self.reverse_start.min(n);
@@ -50,6 +51,7 @@ impl DoorGeo {
     }
 
     /// port: RustNavDoorGates.BuildDoorWriteBounds
+    #[crate::probe::hit]
     pub fn write_bounds(&self, m: &Mat4) -> Bounds {
         let mut b = transform(&self.aperture, m);
         if let Some(leaf) = &self.leaf_region {
@@ -189,6 +191,7 @@ pub fn gate_door(dn: &DoorNav, world: &World, e: Entity, prefab: u32, m: Mat4) -
 /// port: Rust.Ai.Gen2.Nav.RustNavDoorGates.CollectGateDoorsReaching
 /// Appends the gate doors whose write bounds reach the tile `aabb` (+10) not yet in `set`, in
 /// `doorGrid` order (32 m cells, x-major; net id within a cell, as `Register` runs at spawn).
+#[crate::probe::hit]
 pub fn collect_reaching(dn: &DoorNav, world: &mut World, aabb: &Aabb, pose: impl Fn(&World, Entity) -> Mat4, set: &mut Vec<GateDoor>) {
     let mut region = Bounds::default();
     region.set_min_max(aabb.0, aabb.1);

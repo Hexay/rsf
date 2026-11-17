@@ -18,6 +18,7 @@ enum Owners {
 }
 
 /// port: Vector2.Normalize (Mono sums the squares in double)
+#[crate::probe::hit]
 fn axis_xz(right: [f32; 3]) -> [f32; 2] {
     let (x, z) = (right[0], right[2]);
     if x * x + z * z < 0.0001 {
@@ -29,6 +30,7 @@ fn axis_xz(right: [f32; 3]) -> [f32; 2] {
 
 impl DoorGates {
     /// port: Rust.Ai.Gen2.Nav.RustNavDoorGates.ApplyDoors (the default navmesh's group)
+    #[crate::probe::hit]
     pub(super) fn apply_doors(&mut self, world: &World, nav: &mut NavMesh, seeds: Vec<Entity>, neighbours: bool) {
         let mut list: Vec<Entity> = Vec::new();
         for e in seeds {
@@ -52,6 +54,7 @@ impl DoorGates {
     }
 
     /// port: RustNavDoorGates.ApplyGroupToNavmesh
+    #[crate::probe::hit]
     fn apply_group(&mut self, world: &World, nav: &mut NavMesh, list: &[Entity]) {
         let mut positions = Vec::new();
         let owners: Vec<Owners> = list.iter().map(|&e| if self.from_ref_cache(world, e) { Owners::Deferred } else { self.gather(world, e, &mut positions) }).collect();
@@ -77,12 +80,14 @@ impl DoorGates {
     }
 
     /// port: RustNavDoorGates.WillWriteFromRefCache
+    #[crate::probe::hit]
     fn from_ref_cache(&self, world: &World, e: Entity) -> bool {
         let leaf = self.door(world, e).is_none_or(|d| d.geo.leaf_region.is_some());
         !leaf && self.index(e).is_some_and(|i| self.doors[i].refs.is_some())
     }
 
     /// port: RustNavDoorGates.GatherOwnerPositions
+    #[crate::probe::hit]
     fn gather(&mut self, world: &World, e: Entity, out: &mut Vec<[f32; 3]>) -> Owners {
         let Some(i) = self.index(e).filter(|_| self.door(world, e).is_some()) else { return Owners::None };
         let start = out.len();
@@ -98,6 +103,7 @@ impl DoorGates {
     }
 
     /// port: RustNavDoorGates.SetDoorObbFlags
+    #[crate::probe::hit]
     #[allow(clippy::too_many_arguments)]
     fn set_obb(&mut self, world: &World, nav: &mut NavMesh, e: Entity, d: Option<&Door>, local: &Bounds, state: i32, area: i32, positions: &[[f32; 3]], owners: Owners) {
         let (Some(d), false) = (d, matches!(owners, Owners::None)) else { return };
@@ -133,6 +139,7 @@ impl DoorGates {
     }
 
     /// port: Rust.Ai.Gen2.Nav.RustNavDoorGates.OnTileBuilt
+    #[crate::probe::hit]
     pub fn on_tile_built(&mut self, world: &World, grid: &Grid, t: [i32; 2]) {
         let region = expanded(&grid.tile_bounds(t[0], t[1]), 10.0);
         for e in self.reaching(world, &region, 0.0, None) {
@@ -148,6 +155,7 @@ impl DoorGates {
     }
 
     /// port: Rust.Ai.Gen2.Nav.RustNavDoorGates.FlushTileReasserts
+    #[crate::probe::hit]
     pub fn flush_reasserts(&mut self, world: &World, nav: &mut NavMesh, complete: bool) {
         let n = if complete { self.pending.len() } else { self.pending.len().min(REASSERTS_PER_TICK) };
         let batch: Vec<Entity> = self.pending.drain(..n).collect();
@@ -163,6 +171,7 @@ impl DoorGates {
 
     /// port: Rust.Ai.Gen2.Nav.RustNavDoorGates.ReassertAll
     /// Unchecked: vanilla's ran before the det start save.
+    #[crate::probe::hit]
     fn reassert_all(&mut self, world: &World, nav: &mut NavMesh) {
         self.pending.clear();
         let all: Vec<Entity> = self.doors.iter().map(|d| d.e).collect();
