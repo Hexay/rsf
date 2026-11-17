@@ -156,18 +156,19 @@ pub fn player_server_input(world: &mut World, player: Entity, seat: Entity) {
     m.left_right = if down(b::LEFT) { -1.0 } else if down(b::RIGHT) { 1.0 } else { 0.0 };
 }
 
-/// The MLRSs' `VehicleFixedUpdate` on vanilla's 1/16 s grid, in net id order, descending.
+/// The MLRSs' `VehicleFixedUpdate` per fixed step (`clocks::fixed`), in net id order, descending.
 pub fn fixed_update(world: &mut World) {
     link_storages(world);
-    let time = crate::determinism::start::time(world);
-    if (f64::from(time) * 16.0).fract() != 0.0 || crate::determinism::start::off_fixed_grid(world) {
+    if crate::determinism::start::off_fixed_grid(world) {
         return;
     }
-    let mut due: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable, &Mlrs), (), _>(world, |q, w| q.iter(w).map(|(e, n, _)| (n.id.0, e)).collect());
-    due.sort_unstable_by_key(|a| std::cmp::Reverse(a.0));
-    for (_, e) in due {
-        vehicle_fixed_update(world, e, time);
-    }
+    crate::clocks::fixed::each_step(world, |world, time| {
+        let mut due: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable, &Mlrs), (), _>(world, |q, w| q.iter(w).map(|(e, n, _)| (n.id.0, e)).collect());
+        due.sort_unstable_by_key(|a| std::cmp::Reverse(a.0));
+        for (_, e) in due {
+            vehicle_fixed_update(world, e, time);
+        }
+    });
 }
 
 /// port: MLRS.OnChildAdded — the storages' ids once spawned (a fresh MLRS's children follow its

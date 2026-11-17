@@ -23,9 +23,31 @@ pub fn item_use(world: &mut World, player: Entity, uid: u64, n: i32) -> i32 {
     }
     let Some(inv) = world.get::<PlayerInventory>(player) else { return n };
     let Some((c, i)) = inv.containers.find(uid) else { return n };
-    let mut item = hook_item(&inv.containers.0[c].items[i]);
+    let item = hook_item(&inv.containers.0[c].items[i]);
+    fire_item_use(world, player, uid, item, n)
+}
+
+/// OnItemUse on item `uid` of storage entity `e`'s container (turret ammo, fuel tanks, quarry
+/// fuel, coop eggs).
+pub fn item_use_in(world: &mut World, e: Entity, uid: u64, n: i32) -> i32 {
+    if n <= 0 || !subscribed(Hook::OnItemUse) {
+        return n;
+    }
+    let Some(item) = world.get::<LootInventory>(e).and_then(|c| c.0.find(uid).map(|i| hook_item(&c.0.items[i]))) else { return n };
+    fire_item_use(world, e, uid, item, n)
+}
+
+/// OnItemUse on an item no container holds (a craft's taken ingredients); `by` = the crafter.
+pub fn item_use_loose(world: &mut World, by: Entity, item: &Item, n: i32) -> i32 {
+    if n <= 0 || !subscribed(Hook::OnItemUse) {
+        return n;
+    }
+    fire_item_use(world, by, item.uid, hook_item(item), n)
+}
+
+fn fire_item_use(world: &mut World, e: Entity, uid: u64, mut item: HookItem, n: i32) -> i32 {
     let args = Args { value: uid, ints: [n, 0, 0], item: Some(&mut item), ..Args::default() };
-    match call_full(world, Hook::OnItemUse, player, None, args) {
+    match call_full(world, Hook::OnItemUse, e, None, args) {
         Some(out) if out.ints[1] == 1 => out.ints[0],
         _ => n,
     }

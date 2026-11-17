@@ -126,7 +126,8 @@ store; `math::unity`).
   bits and lifestate; net ids in targets/gun tokens compare as labels.
 - Strafe / flee world checks (`patrolheli_strafe_matches_vanilla`, `RSF_HELI_STRAFE`, default
   out/heli/strafe3: per-frame dumps f674–f704, `Explode`/`OnHealthChanged` probes; `patrolheli_flee_matches_vanilla`, `RSF_HELI_FLEE`, out/heli/flee2;
-  `RSF_WORLD_PRUNER` = a staged pruner dump for every event check):
+  `RSF_WORLD_PRUNER` / `RSF_WORLD_COLLIDERS` = a staged pruner dump / bake (its `.bv4` beside
+  it) for every event check):
   data/scenarios/patrolheli-strafe.txt (guns off, a box hides the bot), patrolheli-flee.txt
   (`rsf.hit`: `OnAttacked` from a bot onto a hit bone). Rockets, napalm and boxes are dumped.
   Projectiles step on lockstep's `fixedTime` grid (`body_pins::next_fixed_step`).

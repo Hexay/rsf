@@ -64,9 +64,10 @@ pub fn try_fire_projectile_ent(
 /// `Item.UseItem()` on a storage's item: one used; used up, it is `Remove`d (its held entity
 /// killed) but stays listed at 0 until DoRemoves (`HasAmmo`, Reserved6, still sees it).
 pub fn use_storage_item(world: &mut World, storage: Entity, uid: u64) {
+    let n = crate::plugins::item_hooks::item_use_in(world, storage, uid, 1);
     let Some(mut c) = world.get_mut::<LootInventory>(storage) else { return };
     let Some(i) = c.0.items.iter().position(|i| i.uid == uid) else { return };
-    let used_up = crate::item::take::use_item(&mut c.0.items[i], 1);
+    let used_up = crate::item::take::use_item(&mut c.0.items[i], n);
     c.0.dirty = true;
     if used_up {
         c.0.items[i].amount = 0;

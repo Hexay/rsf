@@ -6,8 +6,9 @@ Part of `docs/server/PLUGINS.md`.
 one load and branch when no plugin listens (plugins off: never set; no resource, query or draw is
 added). Effects are queued and applied by the next `plugins::frame`, never inside a spawn, kill or
 hit. During every managed call the host is out of `Plugins` and `plugins/view.rs` serves world
-reads (entities by net id, `TOD_Sky.Cycle`); a hook reached from inside a call is skipped (so
-CanLootPlayer does not fire while CanBeLooted is Harmony-routed). A hook's `bool` result comes back
+reads (entities by net id, `TOD_Sky.Cycle`); a hook reached from inside a call is skipped,
+except inside a routed method's body (PLUGINS-HARMONY.md: CanLootPlayer fires inside a routed
+CanBeLooted, OnCollectiblePickup inside DoPickup). A hook's `bool` result comes back
 in `HookAbi.flag` (`HookOut::value`).
 
 | vanilla point | ours | hook, semantics |
@@ -81,8 +82,11 @@ Gaps: OnTeamMemberPromote and OnTeamDisband/Disbanded fire only while the (new o
 player entity exists, since a hook needs an entity; CanMoveItem's loot item has no `parent`.
 The container hooks fire after the message's handler, not inside Insert/Remove (a container has
 no world), and only where ours goes through `ItemContainer::insert`/`remove`; corpses', shop
-fronts' customer and mailbox containers fire none (not mirrored). OnItemUse fires at the
-player-inventory UseItem sites above, not at containers' (turrets, quarries, vehicle fuel).
+fronts' customer and mailbox containers fire none (not mirrored). OnItemUse at containers'
+UseItem: `item_hooks::item_use_in` (turret ammo, vehicle turret reload, torpedoes and other
+storage ammo, vehicle fuel, quarry diesel, coop eggs, fuse passthrough, fertilizer), and
+`item_use_loose` for a craft's taken ingredients; not at the cupboard's upkeep (its taken items
+are removed whole).
 CanAcceptItem: a move asks an `item::gate::Gate`; `settle_accept` first runs the move on a copy
 until it asks nothing new, firing each question on the world as it was before the move (vanilla
 asks mid-move), then the real move reads the answers. Single-container deposits (ovens, swaps,

@@ -171,7 +171,26 @@ fn destroyers_and_seeds_round_trip_and_remove_their_parts() {
     assert_eq!((back.destroyers(42), back.world_seed(1 << 40 | 7)), (lib.destroyers(42), Some(12345)));
     let gone = back.destroyed(42, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE, 12345, |at| at == v3(1.0, 2.0, 3.0));
     assert_eq!((gone.solids, gone.prevent), (vec![1, 2, 3], vec![0]));
+    assert_eq!(back.reroot_level(42, 2), 0, "a bake without RERT keeps every chain");
     let mut v = vec!['a', 'b', 'c', 'd', 'e', 'f'];
     drop_indices(&mut v, 2, &[0, 2, 3]);
     assert_eq!(v, ['a', 'b', 'd']);
+}
+
+#[test]
+fn reroot_levels_round_trip_and_cut_static_chains_only() {
+    let mut lib = library();
+    lib.reroots = HashMap::from([(42, vec![0, 0, 1, 0])]);
+    let bytes = encode(&lib);
+    assert_eq!(&bytes[bytes.len() - 32..bytes.len() - 28], b"RERT");
+    let back = decode(&bytes).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!((back.reroot_level(42, 2), back.reroot_level(42, 1), back.reroot_level(7, 0)), (1, 0, 0));
+    let q = crate::math::unity::normalize_on_store(quat(0.0, 0.6, 0.0, 0.8));
+    let root = Trs { position: v3(5.0, 0.0, 0.0), rotation: q, scale: v3(1.1, 1.0, 1.1) };
+    let (rest, at) = super::super::reroot::reroot(&parts()[2], &root, 1).unwrap_or_else(|| panic!("level 1"));
+    assert_eq!((rest.chain.len(), at.position), (1, super::super::place::chain_position(&parts()[2].chain[..1], &root)));
+    let mut out = Vec::new();
+    back.instantiate(42, root.position, q, root.scale, 0, &mut out);
+    let rerooted = super::super::place::place(back.meshes(), &rest, &at, None, super::super::place::Form::Static);
+    assert_eq!(format!("{:?}", out[2].geom), format!("{rerooted:?}").trim_start_matches("Some(").trim_end_matches(')'));
 }

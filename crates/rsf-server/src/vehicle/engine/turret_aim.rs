@@ -183,10 +183,13 @@ fn try_reload(world: &mut World, e: Entity, w: Entity) -> bool {
     }
     let mut need = world.get::<Magazine>(w).map_or(0, |m| m.capacity - m.contents);
     for uid in uids {
+        let Some(have) = world.get::<LootInventory>(e).map(|c| c.0.find(uid).map(|i| c.0.items[i].amount)) else { break };
+        let Some(have) = have else { continue };
+        let n = need.min(have);
+        let used = crate::plugins::item_hooks::item_use_in(world, e, uid, n);
         let Some(mut c) = world.get_mut::<LootInventory>(e) else { break };
         let Some(i) = c.0.find(uid) else { continue };
-        let n = need.min(c.0.items[i].amount);
-        if crate::item::take::use_item(&mut c.0.items[i], n) {
+        if crate::item::take::use_item(&mut c.0.items[i], used) {
             crate::item::removes::queue_loot(world, e, uid);
         }
         if let Some(mut c) = world.get_mut::<LootInventory>(e) {

@@ -90,6 +90,10 @@ static unsafe class Routing
             case Sites.Load:
                 a->Ret = SaveRestore.Load(a->S0.ToString(), a->I[0] != 0) ? 1 : 0;
                 return true;
+            case Sites.OpenConnection:
+                if (SingletonComponent<ServerMgr>.Instance is not { } mgr) return false;
+                mgr.OpenConnection(a->I[0] != 0);
+                break;
             default:
                 return false;
         }
@@ -125,7 +129,7 @@ static unsafe class Routing
             ResourceDispenser d => d.gameObject?.GetComponent<BaseEntity>()?.net?.ID.Value ?? 0,
             _ => 0,
         };
-        if (instance is not (null or SaveRestore) && call.Ent == 0 || Host.Api.Original == null) return 0;
+        if (instance is not (null or SaveRestore or ServerMgr) && call.Ent == 0 || Host.Api.Original == null) return 0;
         switch (site)
         {
             case Sites.Teleport:
@@ -197,7 +201,7 @@ static unsafe class Routing
             case Sites.PlayerInit:
                 call.I[0] = (long)((args[0] as Network.Connection)?.userid ?? 0);
                 break;
-            case Sites.AutomatedSave:
+            case Sites.AutomatedSave or Sites.OpenConnection:
                 call.I[0] = (bool)args[0]! ? 1 : 0;
                 break;
             case Sites.Load:
@@ -219,6 +223,8 @@ static unsafe class Routing
             default:
                 return 0;
         }
+        // The prefixes' proxy writes reach the server before the body runs (rsf-server View::own_body).
+        WriteBack.Flush();
         byte[] site8 = Encoding.UTF8.GetBytes(site), b0 = Encoding.UTF8.GetBytes(s0), b1 = Encoding.UTF8.GetBytes(s1), b2 = Encoding.UTF8.GetBytes(s2);
         fixed (byte* ps = site8, p0 = b0, p1 = b1, p2 = b2)
         {
@@ -229,8 +235,11 @@ static unsafe class Routing
             Host.Api.Original(&call);
         }
         if (filled != null) ContainerSync.AfterServerFill(filled);
-        // The port may have changed it: postfixes and the write-back see the server's state.
+        // The port may have changed them: postfixes and the write-back see the server's state.
+        NetGroups.Epoch++;
         if (call.Ent != 0 && instance is BaseNetworkable) Entities.Find(call.Ent);
+        foreach (var a in args)
+            if (a is BaseNetworkable { net: { } n }) Entities.Find(n.ID.Value);
         return reached = call.Ret;
     }
 }
