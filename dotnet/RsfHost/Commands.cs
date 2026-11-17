@@ -27,7 +27,7 @@ static class Commands
             _ => ConsoleSystem.Option.Unrestricted,
         };
         var arg = new ConsoleSystem.Arg(option, c.Line);
-        var plugin = arg.cmd?.Call != null;
+        var plugin = arg.cmd?.Call != null && !ServerConvars.Owns(arg.cmd);
         // Vanilla commands live in Rust: a stand-in Command carries the name for OnServerCommand.
         arg.cmd ??= Placeholder(c.Line);
         if (Interface.CallHook("IOnServerCommand", arg) is bool) return true;

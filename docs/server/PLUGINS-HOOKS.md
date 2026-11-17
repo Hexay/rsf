@@ -71,6 +71,49 @@ in `HookAbi.flag` (`HookOut::value`).
 | ItemContainer.CanAcceptItem after `onlyAllowedItems` (Item.CanMoveTo in MoveToContainer) | `Containers::move_to_container_gated` (MoveItem within the player, loot → player, `give_gated`: BasePlayer.GiveItem), `loot::deposit::move_to_loot` (player → box), `base::storage::deposit` (ovens), `loot::swap` (both items of a swap), `base::locker`, `deployable::racks::env` put/give; `plugins::item_hooks::settle_accept` / `accepts_into` | `CanAcceptItem(container, item, targetPos, player)`; a CanAcceptResult other than CanAccept refuses |
 | ItemContainer.Insert / Remove end (success) | `ItemContainer::insert`/`remove` note it (`item::container_log`); fired after each inbound message (`plugins::after_message`), the rest at `plugins::frame` | `OnItemAddedToContainer` / `OnItemRemovedFromContainer(container, item, null)`; players' containers and LootInventory ones (storage, ContainerIOEntity, dropped containers) |
 | RelationshipManager.DisbandTeam start / end | `teams::disband` (the last member left) | `OnTeamDisband(team)` (non-null: kept, empty), `OnTeamDisbanded(team)` (memberless proxy) |
+| BasePlayer.UpdateActiveItem end | `entity::inventory::update_active_item` | `OnActiveItemChanged(player, old, new)` (the proxy's items by uid) |
+| GrowableEntity.GiveFruit, item made | `farming::effects::give` (the plant's pickup item, to a player) | `OnGrowableGathered(growable, item, player)`; amount/skin changed in place |
+| BasePlayer.EligibleForWounding start | `combat::wounded::die` | `CanBeWounded(player, info)`; a `bool` is the answer |
+| BasePlayer.BecomeWounded, not wounded | `combat::wounded::become_wounded` | `OnPlayerWound(player, info)`; non-null: not wounded |
+| BasePlayer.RecoverFromWounded start | `combat::wound_recovery` | `OnPlayerRecover(player)`; non-null: stays wounded |
+| WorldItem.Pickup past its checks | `loot::pickup::world_item_pickup` | `OnItemPickup(item, player, worldItem)`; non-null: not picked up |
+| DecayEntity.DoDemolish / DoImmediateDemolish past checks | `building::demolish` | `OnStructureDemolish(entity, player, immediate)`; non-null: kept |
+| BuildingBlock.DoRotation past checks | `building::hammer::do_rotation` | `OnStructureRotate(block, player)`; non-null: not rotated |
+| DestroyOnGroundMissing.OnGroundMissing | `building::ground_watch` | `OnEntityGroundMissing(entity)`; non-null: kept |
+| SupplyDrop.OnCollisionEnter, landed | `events::supply_drop` | `OnSupplyDropLanded(drop)` |
+| HackableLockedCrate.RPC_Hack, not hacking / StartHacking start | `loot::hackable` | `CanHackCrate(player, crate)` (non-null: refused), `OnCrateHack(crate)` |
+| CodeLock.UnlockWithCode, code read | `base::code_lock` | `OnCodeEntered(lock, player, code)`; non-null: ignored |
+| BaseLock.RPC_TakeLock past checks | `base::lock::take_lock` | `CanPickupLock(player, lock)`; non-null: refused |
+| BasePlayer.RPC_LootPlayer, looting started | `persist::sleeper_loot` | `OnLootPlayer(target, looter)` |
+| ElectricSwitch.RPC_Switch start / end | `deployable::electric::rpc_switch` | `OnSwitchToggle(entity, player)` (non-null: no switch), `OnSwitchToggled` |
+| Door.RPC_OpenDoor end | `base::door::open` | `OnDoorOpened(door, player)` |
+| AutoTurret.AddSelfAuthorize past checks | `deployable::electric::turret` | `OnTurretAuthorize(turret, player)`; non-null: not added |
+| BaseLauncher.SV_Launch, projectile spawned | `weapons::launcher::sv_launch` | `OnRocketLaunched(player, entity)` |
+| Item.Drop, world object made | `entity::world_item::drop_turned` | `OnItemDropped(item, worldEntity)` |
+| PlayerMetabolism.RunMetabolism start | `metabolism::update::run_metabolism` | `OnRunPlayerMetabolism(metabolism, player, delta)`; non-null: skipped |
+| ServerUsers.Set / Remove (from commands) | `users::set_hooked` / `remove_hooked` (ban, unban, owner/moderator/skipqueue) | RustCore `OnServerUserSet` / `OnServerUserRemove` → `OnPlayerBanned`/`OnUserBanned`, `OnPlayerUnbanned`/`OnUserUnbanned`; the host mirrors these into `ServerUsers.users` |
+| ServerMgr.DoTick | `plugins::frame` (once per sim step, not `server.tickrate`) | `OnTick` |
+
+## Coverage audit (2026-11-17, Rust.opj × top-500)
+
+`out/plugins24/hook-audit.py <Rust.opj> <plugins dir> <fired.txt> <out.tsv>` (fired = the `hooks!`
+names plus RsfHost's `CallHook` names; RustCore's I-hook re-emits are folded in) →
+`out/plugins24/hook-audit.tsv` (hook, source hook, top-500 subscribers, fired, category, vanilla
+methods). Subscribers = plugins declaring a method of the hook's name.
+
+- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 117 (before this pass 88); of the
+  subscribed, 101 (76). Unfired subscriptions 473 (596), 1867 fired.
+- Fired elsewhere than vanilla's point: OnEntitySpawned (first network update), the container
+  add/remove pair (after the message), CanAcceptItem (asked on a pre-move copy), OnTick (per sim
+  step), OnServerUserSet/Remove (commands only; users loaded from cfg at boot are not in the host's
+  `ServerUsers.users`, so unbanning one fires no OnUserUnbanned). The rest of the table: at the point.
+- Not fired, ≥4 subscribers: OnNpcTarget 9 and the targeting family (CanHelicopterTarget,
+  CanBradleyApcTarget, CanBeTargeted, CanHelicopterStrafeTarget, OnHelicopterTarget, OnSamSiteTarget,
+  OnCorpsePopulate, OnNpcConversationEnded: no AI port), OnEntityEnter 8 (triggers), OnWeaponFired 7
+  (no ProcessCLProject port), OnQuarryGather 6, OnEntitySaved 5, OnItemResearch 5, OnMapMarkerAdded 5,
+  OnVendingTransaction 5, CanNetworkTo, CanUpdateSign, CanWearItem, OnExcavatorGather,
+  OnFireBallDamage, OnHealingItemUse, OnItemCraftCancelled, OnItemSplit, OnLoseCondition (4 each).
+  33 more at 3, 193 at 1–2: the tsv.
 
 Item hooks pass a `HookItem` (id, amount, skin) in and out. The host creates an Item from it, and
 the server applies what comes back: a new item id creates a new item, and amount 0 means nothing

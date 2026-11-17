@@ -96,7 +96,8 @@ fn boots_oxide_and_runs_a_plugin() -> Result<(), String> {
     let report = host.report().ok_or("no report")?;
     assert!(report.contains(r#""name":"RsfProbe""#), "{report}");
     assert!(report.contains(r#""AaDependent":"Missing dependencies: BrokenDep""#), "{report}");
-    assert!(report.contains(r#""ZTyped":"Failed to compile: Missing dependencies: BrokenDep""#), "{report}");
+    // the plugin's own compile errors follow the missing-dependency line
+    assert!(report.contains(r#""ZTyped":"Failed to compile: Missing dependencies: BrokenDep\n"#), "{report}");
     assert!(!report.contains(r#""name":"BrokenDep""#), "{report}");
     host.player_disconnected(&alice, "Disconnected");
     host.shutdown();

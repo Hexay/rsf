@@ -4,7 +4,9 @@
 //! binary that boots CoreCLR (one runtime per process). Skips without .NET, the built host
 //! (`task plugins:build`; `RSF_PLUGIN_HOST` overrides the directory) or the fetched plugins.
 
+mod actions;
 mod harmony;
+mod harmony_more;
 mod loot;
 mod hooks;
 mod items;
@@ -140,7 +142,8 @@ fn setup() -> Result<PathBuf, String> {
         ("Timer", OURS), ("Entities", ENTITIES), ("Hooks", hooks::HOOKS), ("Harmony", harmony::HARMONY),
         ("Player", player::PLAYER), ("Teams", teams::TEAMS), ("World", world::WORLD), ("Members", members::MEMBERS),
         ("Loot", loot::LOOT), ("Spawn", spawn::SPAWN), ("Items", items::ITEMS), ("Routes", routes::ROUTES),
-        ("Proxies", proxies::PROXIES),
+        ("Proxies", proxies::PROXIES), ("Actions", actions::ACTIONS),
+        ("HarmonyMore", harmony_more::MORE),
     ];
     for (name, src) in ours {
         std::fs::write(dir.join(format!("Rsf{name}.cs")), src).map_err(|e| e.to_string())?;
@@ -184,7 +187,11 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     };
     let host = host_dir();
     // The building fixture's content: campfire, bags, locks, deployer, hemp, chair for spawn.rs.
-    let content = super::building_fixture::content(&[]);
+    let mut content = super::building_fixture::content(&[]);
+    // The fixture's truth has no convars; proxies::convar sets a real one.
+    if let Ok(json) = std::fs::read_to_string(repo().join("out/truth/26139947/convars.json")) {
+        content.truth.convars = crate::conn::convars::ConsoleVars::from_json(&json).unwrap();
+    }
     let mut h = Harness::with_content(
         |c| {
             c.plugins.dir = Some(root.clone());
@@ -202,8 +209,8 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     let mut p = super::gather::holding_rock(h);
     hooks::community_snapshot_on_join(&p, &join);
 
-    // RustCore + the sixteen of the directory.
-    assert_eq!(run(&mut p.h, "rsf.plugincount").as_deref(), Some("17"),"every plugin loaded (see the [plugins] log)");
+    // RustCore + the seventeen of the directory.
+    assert_eq!(run(&mut p.h, "rsf.plugincount").as_deref(), Some("19"),"every plugin loaded (see the [plugins] log)");
     // Swings right after the rock is held, as tests/gather.rs does.
     hooks::gather_and_pickup(&mut p);
     let h = &mut p.h;
@@ -230,6 +237,9 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     teams::team_and_move(&mut p.h, me);
     proxies::mirrors(&mut p.h, me);
     proxies::user_approve(&mut p.h);
+    proxies::convar(&mut p.h);
+    proxies::weather(&mut p.h);
+    proxies::skins(&mut p.h);
     world::physics(&mut p.h);
     let id = barrel(&mut p.h, 31.0);
     world::realm(&mut p.h, id);
@@ -244,6 +254,9 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     spawn::calls(&mut p.h);
     spawn::hooks(&mut p.h);
     items::hooks(&mut p.h);
+    harmony_more::chat_and_actions(&mut p.h);
+    harmony_more::mount_and_switch(&mut p.h);
+    actions::hooks(&mut p.h);
     spawn::die_and_respawn(&mut p.h);
     let _ = std::fs::remove_dir_all(root.parent().unwrap_or(Path::new(&root)));
 }

@@ -63,6 +63,7 @@ pub fn rpc_loot_player(world: &mut World, looter: Entity, target: Entity) -> boo
     clear(world, looter);
     crate::notify::contacts_rpc::on_start_being_looted(world, looter, target);
     crate::loot::panel::start_looting(world, looter, target);
+    crate::plugins::world_hooks::loot_player(world, target, looter);
     crate::loot::panel::send_update(world, looter);
     crate::loot::panel::open_panel(world, looter, "player_corpse");
     true

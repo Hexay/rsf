@@ -85,16 +85,19 @@ pub fn run(world: &mut World, name: &str, args: &str, admin: bool) -> Option<Str
         return None;
     }
     let args = crate::console_args::Args::parse(args);
-    let value = match args.0.first() {
-        Some(raw) => {
-            let v = parse(var.kind, raw);
-            apply(world, name, &v);
-            world.resource_mut::<ConsoleVars>().0.get_mut(name)?.value = v.clone();
-            v
-        }
-        None => var.value,
-    };
+    let value = get_or_set(world, name, args.0.first().map(String::as_str))?;
     Some(format!("{name}: {}", quote_safe(&value)))
+}
+
+/// A variable's value after `Command.Set(set)` when given (parsed as its type, applied live);
+/// `None` for an unknown name. No permission check: the server's and plugins' own sets.
+pub fn get_or_set(world: &mut World, name: &str, set: Option<&str>) -> Option<String> {
+    let var = world.get_resource::<ConsoleVars>()?.0.get(name)?.clone();
+    let Some(raw) = set else { return Some(var.value) };
+    let v = parse(var.kind, raw);
+    apply(world, name, &v);
+    world.resource_mut::<ConsoleVars>().0.get_mut(name)?.value = v.clone();
+    Some(v)
 }
 
 /// The generated `SetOveride` then `GetOveride`: the string parsed as the field's type and
@@ -152,6 +155,7 @@ fn apply(world: &mut World, name: &str, value: &str) {
     if crate::events::heli::Convars::set(world, name, value)
         || crate::events::cargo::Convars::set(world, name, value)
         || crate::loot::hackable::set_convar(world, name, value)
+        || crate::populate::plugin::set_population_convar(world, name, value)
     {
         return;
     }

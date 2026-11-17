@@ -119,6 +119,7 @@ namespace UnityEngine
     {
         public Behaviour() : base(default(Chain)) { }
         public bool enabled { get; set; } = true;
+        public bool isActiveAndEnabled => enabled && !rsfDestroyed && gameObject.activeInHierarchy;
     }
 
     public partial class MonoBehaviour

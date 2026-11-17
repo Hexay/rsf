@@ -10,10 +10,16 @@ use bevy_ecs::prelude::*;
 use rsf_nav::NavMesh;
 use rsf_nav::build::params::{Bounds, Grid};
 use rsf_nav::build::tile::{Fail, Knobs, MeshData, Shape, Source};
+use rsf_vehicle::shore::Shore;
 
 use super::MapInputs;
+use crate::vehicle::shore_drift::ShoreMap;
+
+/// `RustNav.maxShoreDistance`.
+const MAX_SHORE_DISTANCE: f32 = 100.0;
 use super::check::Check;
 use super::collect;
+use super::indnav::{IndNavs, NavTile};
 use super::statics::{Kind, Mesh};
 
 /// `RustNavigation.RebuildTilesInBounds` calls not yet turned into tiles (hooks run before the
@@ -22,7 +28,7 @@ use super::statics::{Kind, Mesh};
 pub struct NavRequests(pub Vec<Bounds>);
 
 struct Built {
-    tile: [i32; 2],
+    tile: NavTile,
     due: u64,
     result: Result<Vec<u8>, Fail>,
 }
@@ -31,52 +37,107 @@ struct Built {
 pub struct TileBuilder {
     inputs: Arc<MapInputs>,
     grid: Grid,
-    queue: Vec<[i32; 2]>,
+    ind: IndNavs,
+    queue: Vec<NavTile>,
+    /// Pinned boot landings' det frames (`IndNavs::boot_pinned`).
+    due: std::collections::HashMap<NavTile, u64>,
     built: Vec<Built>,
     gate: Option<u64>,
     knobs: Knobs,
+    /// `rsf.navtiles.sync`.
+    pub sync: bool,
     pub check: Option<Check>,
 }
 
 impl TileBuilder {
-    pub fn new(inputs: Arc<MapInputs>, grid: Grid, gate: Option<u64>, check: Option<Check>) -> Self {
-        Self { inputs, grid, queue: Vec::new(), built: Vec::new(), gate, knobs: Knobs::default(), check }
+    /// Queues every independent navmesh's boot build (`IndependantNavmesh.Rebuild`), or with a
+    /// gate and `pin`, only the pinned ones.
+    pub fn new(inputs: Arc<MapInputs>, grid: Grid, ind: IndNavs, gate: Option<u64>, sync: bool, check: Option<Check>, pin: Option<Vec<(NavTile, u64)>>) -> Self {
+        let mut due = std::collections::HashMap::new();
+        let queue = match (gate, pin) {
+            (Some(_), Some(pin)) => pin.into_iter().filter(|&(t, f)| !due.contains_key(&t) && due.insert(t, f).is_none()).map(|p| p.0).collect(),
+            _ => ind.rebuild_all(),
+        };
+        Self { inputs, grid, ind, queue, due, built: Vec::new(), gate, knobs: Knobs::default(), sync, check }
+    }
+
+    /// Whether a request builds and lands at once: synchronous and past the save gate.
+    pub fn synchronous_at(&self, frame: u64) -> bool {
+        self.sync && !self.gate.is_some_and(|g| frame < g)
     }
 
     /// port: Rust.Ai.Gen2.Nav.BackgroundTileBuilder.EnqueueOnMainThread
-    /// TODO: `IsTileFarFromShore`'s FailTile at enqueue (TerrainTexturing's coarse shore distance).
+    /// Cancels `t`'s pending build; a tile out at sea fails at once, else it queues last.
     #[crate::probe::hit]
-    pub fn enqueue(&mut self, t: [i32; 2]) {
+    pub fn enqueue(&mut self, nav: &mut NavMesh, t: NavTile, shore: Option<&Shore>, frame: u64) {
         self.queue.retain(|&q| q != t);
         self.built.retain(|b| b.tile != t);
-        self.queue.push(t);
-    }
-
-    /// Lands the due results: AddTile, or FailTile for a failed build.
-    fn land(&mut self, nav: &mut NavMesh, frame: u64) {
-        if self.gate.is_some_and(|g| frame < g) {
+        let (None, t) = t else { return self.queue.push(t) };
+        if shore.is_some_and(|s| self.far_from_shore(s, t)) {
+            nav.remove_tile(t[0], t[1]);
+            if let Some(c) = &mut self.check {
+                c.land(t, frame, None);
+            }
             return;
         }
-        let (due, rest): (Vec<Built>, Vec<Built>) = std::mem::take(&mut self.built).into_iter().partition(|b| b.due <= frame);
+        self.queue.push((None, t));
+    }
+
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.IsTileFarFromShore
+    /// The default navmesh culls (`cullTilesFarFromShore`), `nav.maxShoreDistance` 100.
+    #[crate::probe::hit]
+    fn far_from_shore(&self, shore: &Shore, t: [i32; 2]) -> bool {
+        let b = self.grid.expand(self.grid.tile_bounds(t[0], t[1]));
+        let d = shore.coarse_distance(b.center);
+        if !d.is_finite() {
+            return false;
+        }
+        let r = (f64::from(b.extents[0]).powi(2) + f64::from(b.extents[2]).powi(2)).sqrt() as f32;
+        d - r > MAX_SHORE_DISTANCE && !self.inputs.statics.in_tunnel(&(b.min(), b.max()))
+    }
+
+    /// The default navmesh's grid (`None`) or independent `i`'s.
+    pub fn grid(&self, nav: Option<usize>) -> &Grid {
+        nav.map_or(&self.grid, |i| &self.ind.0[i].grid)
+    }
+
+    /// Lands the due results: AddTile, or FailTile for a failed build. Appends the added tiles.
+    /// TODO: independents have no native navmesh; their builds only drive `OnTileBuilt`.
+    fn land(&mut self, nav: &mut NavMesh, frame: u64, added: &mut Vec<NavTile>) {
+        // the det start save gates the default navmesh only (npcw7: rigs/lab land at f0–10)
+        let gated = self.gate.is_some_and(|g| frame < g);
+        let (due, rest): (Vec<Built>, Vec<Built>) =
+            std::mem::take(&mut self.built).into_iter().partition(|b| b.due <= frame && (b.tile.0.is_some() || !gated));
         self.built = rest;
         for b in due {
-            let [tx, ty] = b.tile;
+            let (None, [tx, ty]) = b.tile else {
+                tracing::debug!(target: "rsf_server::navbuild", "navbuild ind land f{frame} {:?} ok {}", b.tile, b.result.is_ok());
+                if b.result.is_ok() {
+                    added.push(b.tile);
+                }
+                continue;
+            };
             let ok = match &b.result {
-                Ok(data) => nav.add_tile(tx, ty, data),
+                Ok(data) => nav.add_tile(tx, ty, data) && {
+                    added.push(b.tile);
+                    true
+                },
                 Err(_) => {
                     nav.remove_tile(tx, ty);
                     false
                 }
             };
             if let Some(c) = &mut self.check {
-                c.land(b.tile, frame, b.result.as_deref().ok().filter(|_| ok));
+                c.land([tx, ty], frame, b.result.as_deref().ok().filter(|_| ok));
             }
         }
     }
 
-    fn build(&self, world: &mut World, nav: &NavMesh, lib: &rsf_physics::library::ColliderLibrary, t: [i32; 2]) -> Result<Vec<u8>, Fail> {
-        let b = self.grid.expand(self.grid.tile_bounds(t[0], t[1]));
-        let got = collect::collect(world, &self.inputs.statics, lib, &(b.min(), b.max()), false);
+    fn build(&self, world: &mut World, nav: &NavMesh, lib: &rsf_physics::library::ColliderLibrary, (n, t): NavTile) -> Result<Vec<u8>, Fail> {
+        let grid = self.grid(n);
+        let b = grid.expand(grid.tile_bounds(t[0], t[1]));
+        let force_hi = n.is_some_and(|i| self.ind.0[i].force_hi_res);
+        let got = collect::collect(world, &self.inputs, lib, &(b.min(), b.max()), force_hi);
         let meshes: Vec<Option<Mesh<'_>>> = got
             .items
             .iter()
@@ -95,35 +156,47 @@ impl TileBuilder {
                     (Kind::Mesh(_), Some(m)) => Shape::Mesh(m as &dyn MeshData),
                     _ => return None,
                 };
-                Some(Source { shape, transform: i.m, force_unwalkable: false })
+                Some(Source { shape, transform: i.m, force_unwalkable: i.unwalkable })
             })
             .collect();
-        let params = if got.hi_res { self.grid.p.params_hi } else { self.grid.p.params };
+        let params = if got.hi_res { grid.p.params_hi } else { grid.p.params };
+        let volumes = super::gates::volumes(&got.gates, params.agent_radius);
         let terrain = self.inputs.terrain.terrain();
-        nav.build_tile(&self.grid, &params, t[0], t[1], Some(&terrain), &sources, &[], self.knobs)
+        nav.build_tile(grid, &params, t[0], t[1], Some(&terrain), &sources, &volumes, self.knobs)
     }
 }
 
 /// port: Rust.Ai.Gen2.Nav.BackgroundTileBuilder.TickOnMainThread
 /// Lands due results, then collects and builds every queued tile. `frame` is the det frame.
+/// Returns the tiles added, in landing order.
 #[crate::probe::hit]
-pub fn tick(world: &mut World, nav: &mut NavMesh, frame: u64) {
-    let Some(mut b) = world.remove_resource::<TileBuilder>() else { return };
-    b.land(nav, frame);
+pub fn tick(world: &mut World, nav: &mut NavMesh, frame: u64) -> Vec<NavTile> {
+    let mut added = Vec::new();
+    let Some(mut b) = world.remove_resource::<TileBuilder>() else { return added };
+    b.land(nav, frame, &mut added);
     let requests = world.get_resource_mut::<NavRequests>().map(|mut r| std::mem::take(&mut r.0)).unwrap_or_default();
+    let shore = world.get_resource::<ShoreMap>().map(|s| &s.0);
     for r in requests {
-        for t in b.grid.tiles_in(r) {
-            b.enqueue(t);
+        for t in b.ind.tiles_in(&r) {
+            b.enqueue(nav, t, shore, frame);
+        }
+        let ts = b.grid.tiles_in(r);
+        tracing::debug!(target: "rsf_server::navbuild", "navbuild tiles f{frame} {:?}..{:?} for {:?}..{:?}", ts.first(), ts.last(), r.min(), r.max());
+        for t in ts {
+            b.enqueue(nav, (None, t), shore, frame);
         }
     }
     if let Some(phys) = world.get_resource::<crate::physics::Physics>().cloned() {
+        b.knobs.frame = frame as i64;
         for t in std::mem::take(&mut b.queue) {
             let result = b.build(world, nav, &phys.library, t);
-            b.built.push(Built { tile: t, due: frame, result });
+            let due = b.due.remove(&t).unwrap_or(frame);
+            b.built.push(Built { tile: t, due, result });
         }
     }
-    b.land(nav, frame);
+    b.land(nav, frame, &mut added);
     world.insert_resource(b);
+    added
 }
 
 /// port: Rust.Ai.Gen2.Nav.RustNavigation.RebuildTilesInBounds

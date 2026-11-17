@@ -145,7 +145,9 @@ pub(super) fn harmony_mod(h: &mut Harness) {
 }
 
 pub(super) fn outbound(h: &mut Harness) {
-    assert_eq!(run(h, "rsf.http send").as_deref(), Some(""), "nothing completes synchronously");
+    // Oxide logs the refusal from its request thread, so that line may land in this capture.
+    let sync = run(h, "rsf.http send").unwrap_or_default();
+    assert!(!sync.contains("oxide ") && !sync.contains("unity "), "nothing completes synchronously: {sync}");
     // Oxide's completion comes through its web request thread: a few frames, more under load.
     let mut got = String::new();
     for _ in 0..100 {

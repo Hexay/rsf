@@ -69,6 +69,27 @@ pub fn primitive(shape: &PartShape, m: &Mat4) -> Option<([f32; 3], Mat4)> {
     })
 }
 
+/// A sphere's or capsule's world geometry at `m` (PhysX: radius × the largest cross-axis scale).
+pub fn round(shape: &PartShape, m: &Mat4) -> super::statics::Round {
+    use super::statics::Round;
+    let col = |i: usize| (m[i][0] * m[i][0] + m[i][1] * m[i][1] + m[i][2] * m[i][2]).sqrt();
+    let at = |c: rsf_physics::Vec3| -> [f32; 3] { mul_point(m, [c.x, c.y, c.z]).into() };
+    match *shape {
+        PartShape::Sphere { center, radius } => Round::Swept(at(center), at(center), radius * col(0).max(col(1)).max(col(2))),
+        PartShape::Capsule { center, radius, height, direction } => {
+            let d = usize::from(direction.min(2));
+            let r = radius * (0..3).filter(|&i| i != d).map(col).fold(0.0, f32::max);
+            let half = (0.5 * height * col(d) - r).max(0.0) / col(d).max(f32::MIN_POSITIVE);
+            let mut a = [center.x, center.y, center.z];
+            let mut b = a;
+            a[d] -= half;
+            b[d] += half;
+            Round::Swept(mul_point(m, a).into(), mul_point(m, b).into(), r)
+        }
+        _ => Round::No,
+    }
+}
+
 /// A centred box's local (min, max).
 pub fn half_box(size: [f32; 3]) -> ([f32; 3], [f32; 3]) {
     (size.map(|s| -0.5 * s), size.map(|s| 0.5 * s))

@@ -131,6 +131,9 @@ public partial class BaseNetworkable
     public void SendNetworkUpdate(BasePlayer.NetworkQueue queue = (BasePlayer.NetworkQueue)0) { }
     public void SendNetworkUpdateImmediate() { }
     public void SendNetworkUpdate_Position() { }
+    // Proxies have no native TransformHandle: their Transform holds the mirrored pose.
+    public virtual UnityEngine.Vector3 GetNetworkPosition() => transform.localPosition;
+    public virtual UnityEngine.Quaternion GetNetworkRotation() => transform.localRotation;
 }
 
 public partial class BaseEntity

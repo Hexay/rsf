@@ -83,6 +83,16 @@ fn compare(i: usize, want: &Dump, got: &Dump, t: &mut Tally) {
     }
 }
 
+/// The spawn populations over the booted save (`SpawnHandler`, as `runtime::preload` loads them).
+fn populations(w: &mut bevy_ecs::world::World) {
+    let truth = w.resource::<crate::config::ServerConfig>().truth.clone();
+    let mut defs = crate::truth::spawns::SpawnPopulations::from_json(&std::fs::read_to_string(truth.join("spawns.json")).unwrap()).unwrap();
+    let checks = std::fs::read_to_string(truth.join("spawnchecks.json")).unwrap();
+    defs.checks = std::sync::Arc::new(crate::truth::spawn_checks::SpawnChecks::from_json(&checks).unwrap());
+    let layers = w.resource::<crate::world::layers::TerrainLayers>().clone();
+    crate::populate::init(w, defs, layers, true);
+}
+
 /// The deep-sea RHIBs' hull poses as `rsf.pose` steps: vanilla's buoyancy + PhysX motion is
 /// unseedable (VEHICLES.md § Not ported), so each frame's `AIDriverUpdateLoop … @x,y,z` (det-invokes)
 /// pins the root; yaw is the heading over ±`HALF` frames, kept while the hull barely moves.
@@ -140,6 +150,10 @@ fn npc_combat_matches_vanilla() {
     let cfg = |c: &mut crate::config::ServerConfig| {
         c.ai.npc_live = true;
         c.ai.npcs = Some(npcs.into());
+        // a staged truth dump (doornav.json, modvol.json) before it replaces out/truth
+        if let Ok(t) = std::env::var("RSF_WORLD_TRUTH") {
+            c.truth = t.into();
+        }
         c.ai.rustnative = Some(format!("{install}/RustDedicated_Data/Plugins/libRustNative.so").into());
         // vanilla's own det-start navmesh + its runtime tile changes (a bit-identical npc-combat rerun
         // with RSF_TAP_NAV=1), else the map's cache, whose tunnel tiles lack the boot rebuilds
@@ -152,6 +166,8 @@ fn npc_combat_matches_vanilla() {
         c.ai.navtiles_replay = std::env::var("RSF_NPC_NAVREPLAY").is_ok_and(|v| v == "1");
         // npcw7's boot rebuilds park behind the start save and land at det frame 32
         c.ai.navtiles_gate = Some(32);
+        // tools/tap DetMode builds every rebuild synchronously
+        c.ai.navtiles_sync = true;
         // the tile builder re-reads the map's terrain and placements
         c.map = format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map").into();
         c.ai.npc_designs = Some(format!("{install}/cfg/ai").into());
@@ -168,10 +184,15 @@ fn npc_combat_matches_vanilla() {
         crate::determinism::start::install_start_invokes(w);
         crate::spawn_group::tick::install(w);
         crate::determinism::start::pin_start_uid(w, dir);
+        // vanilla's 60 s SpawnTick (f1920 on): dive sites and junk piles request tile rebuilds
+        populations(w);
     };
     let mut h = super::event_world::run_scenario_cfg(&log, dir, cfg, install);
     let ours = h.sim.world_mut().remove_resource::<NpcDumps>().unwrap().0;
     if let Some(c) = h.sim.world().get_resource::<crate::npc::navbuild::queue::TileBuilder>().and_then(|b| b.check.as_ref()) {
+        println!("{}", c.summary());
+    }
+    if let Some(c) = h.sim.world().get_resource::<crate::npc::navbuild::doorflags::DoorGates>().and_then(|g| g.check.as_ref()) {
         println!("{}", c.summary());
     }
     let (mut lv, mut lo, mut t) = (Labels::default(), Labels::default(), Tally::default());

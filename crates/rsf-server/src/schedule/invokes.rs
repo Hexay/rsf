@@ -13,6 +13,7 @@ pub fn run_invokes(world: &mut World) {
 
 /// The [`Invoke::late`] kinds, in `InvokeHandler.LateUpdate`'s slot of the frame.
 pub fn run_late_invokes(world: &mut World) {
+    crate::item_physics::pose_sync::resume(world);
     run(world, true);
 }
 

@@ -9,6 +9,7 @@ pub mod gib;
 pub mod integrate;
 pub mod merge;
 pub mod net_position;
+pub mod pose_sync;
 #[cfg(feature = "physx")]
 pub mod physx;
 pub mod track;

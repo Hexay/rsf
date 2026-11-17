@@ -20,7 +20,7 @@ static unsafe class EntityHooks
                 r = Interface.CallHook(target is BasePlayer ? "IOnBasePlayerHurt" : "IOnBaseCombatEntityHurt", target, info);
                 CopyDamage(info, a->Hit);
                 break;
-            case "OnEntityDeath" or "OnPlayerDeath":
+            case "OnEntityDeath" or "OnPlayerDeath" or "CanBeWounded" or "OnPlayerWound":
                 r = Interface.CallHook(hook, target, Hit(target, by, a->Hit));
                 break;
             // (player, info): the hit entity is `third`; damage in/out.
@@ -63,7 +63,7 @@ static unsafe class EntityHooks
                 r = Interface.CallHook(hook, by, target);
                 break;
             case "OnCollectiblePickup":
-                r = Interface.CallHook(hook, target, by, a->Flag != 0);
+                r = CollectiblePickup(target as CollectibleEntity, by, a);
                 break;
             case "OnDispenserGather" or "OnDispenserBonus" or "OnDispenserGathered" or "OnDispenserBonusReceived" or "OnCollectiblePickedup":
                 r = Gather.Call(hook, target, by, a);
@@ -83,6 +83,9 @@ static unsafe class EntityHooks
                 break;
             case var _ when ItemHooks.Names.Contains(hook):
                 r = ItemHooks.Call(hook, target, by, a);
+                break;
+            case var _ when WorldHooks.Names.Contains(hook):
+                r = WorldHooks.Call(hook, target, by, a);
                 break;
             default:
                 r = Interface.CallHook(hook, target);
@@ -104,6 +107,18 @@ static unsafe class EntityHooks
         if (item == null) return null;
         item.uid = new ItemId(a->Value);
         return Interface.CallHook("CanMoveItem", item, inv, new ItemContainerId(a->Value2), a->I0, a->I1, (ItemMoveModifier)a->I2);
+    }
+
+    /// `itemList` is the server's for this pickup; the amounts plugins leave go back (DoPickup gives `(int)amount`).
+    static object? CollectiblePickup(CollectibleEntity? c, BaseEntity? by, HookAbi* a)
+    {
+        if (c == null) return null;
+        var n = (int)a->ItemsLen;
+        c.itemList = new ItemAmount[n];
+        for (var i = 0; i < n; i++) c.itemList[i] = new ItemAmount(ItemManager.FindItemDefinition(a->Items[i].ItemId), a->Items[i].Amount);
+        var r = Interface.CallHook("OnCollectiblePickup", c, by, a->Flag != 0);
+        for (var i = 0; i < n && i < (c.itemList?.Length ?? 0); i++) a->Items[i].Amount = (int)c.itemList![i].amount;
+        return r;
     }
 
     /// The `PlayerTeam` is read from the server by id (`Value2`); `Value` = the other SteamID.

@@ -254,7 +254,9 @@ pub(super) fn run_scenario_cfg(log: &str, dir: &std::path::Path, cfg: impl FnOnc
     let map = crate::world::map::load(std::path::Path::new(&format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map")), None).unwrap();
     let auth = Box::new(crate::conn::auth::DevAuth::default());
     let building = format!("{OUT}/../{}", crate::config::DEFAULT_BUILDING);
-    let mut h = Harness::on_map(|c| { c.truth = truth_dir.into(); c.combat = Some(combat.into()); c.building = Some(building.into()); c.determ.lockstep = STEP.as_secs_f64(); cfg(c) }, content(), auth, map);
+    // navbuild reads the pruner dump beside it (`physics::tree_path`); relative paths miss under cargo test
+    let colliders = format!("{OUT}/../{}", crate::config::DEFAULT_COLLIDERS);
+    let mut h = Harness::on_map(|c| { c.truth = truth_dir.into(); c.combat = Some(combat.into()); c.building = Some(building.into()); c.colliders = Some(colliders.into()); c.determ.lockstep = STEP.as_secs_f64(); cfg(c) }, content(), auth, map);
     let w = h.sim.world_mut();
     // vanilla's DetClock realtime runs 3600 s ahead of the frame clock
     w.insert_resource(crate::sim::RealTimeSkew(3600.0));
