@@ -5,24 +5,27 @@ fix-gatherfarm10 (off fix-gatherfarm9 8cfc0dd8, master e8d6fa7d). Truth: none ne
   stone-ore's collider was full size → NoClip. `populate::apply_spawned_scale` in
   `lifecycle::server_init`. Gather repro 23 → 2/85 (left: 2 pickaxe CooldownHack, GATHER.md § Open).
   The 9 entries' numbers are unchanged by it.
-- Goal 1, the 9 worse entries. Runs kept in out/gf10/{base,head,…} (base = out/bin/f47377e3 =
-  master code; head = this branch). `randdiff` base vs head: identical draws in clans, metab2,
-  frames-siege; elsewhere only BasePlayer.EndSleeping/RefreshColliderSize interleave at a join
-  (0 unpinned draws moved). Per-session ours−vanilla time offsets unchanged except netvis s14.
-  Attribution by a rephase-off binary (temp env toggle, not committed; out/gf10/replay-toggle,
-  `RSF_NO_REPHASE=1`):
-  - Rephase (591539e9 + 1fc38a21 admission), accepted by trailer: clans-results-s33 (+1: the
-    join's cell spawns land in #12 not the next window), cmds-terrainkill-s3 (+1 net: s7 #15
-    fixed, s17 hammer spawn moves #1 → #5), frames-siege-r2 (state +2), inv4-partialname-s28
-    (state +1), itemphys-poses-s40 (+1: extra setjustattacked in #17). Same messages, one update
-    window over; the rephase made 19 other entries better.
-  - NOT the rephase, still worse with it off — OPEN, cause in the gather commits (1d8f8111
-    corpse ServerInit, 1fc38a21 entity.spawn order / OnTreeSpawned, ecd7e790, 56bf2efb):
-    deaths4-sleeperwound-s23 (s18 #2 missing batteringramupdate), inv3-pickupeat-s13 (s11 #70),
-    metab2-posy-s24 (s1 #75/#79/#80/#114: extra destroy chicken/stag(other), pistolbullet
-    effects), netvis-reconnect (s14 #1 missing validmissionstates; ours FL 0.06 s later).
-    Next: bisect these four over those commits (build each, `regress run --fresh <4>`).
-- Full regress on the final tree not run (stopped at the wrap budget).
+- Goal 1, the 9 worse entries: 7 fixed, 2 accepted. `randdiff` vs master: identical draws or only
+  an EndSleeping/RefreshColliderSize interleave at a join (0 unpinned draws moved), so all 9 were
+  update timing. Tools: scratchpad `sessdiff.py` (changed differing actions + ours−vanilla offset
+  per session), `joinbursts.py` (sends after a Ready, vanilla tap vs ours.jsonl); temp env
+  toggles (never committed) attributed causes.
+  - clans-results-s33, cmds-terrainkill-s3, inv4-partialname-s28: the v4 rephase also ran on
+    quick reconnects. Vanilla redraws `lastPlayerTick` only after 100 idle intervals
+    (BasePlayer.cs:11085), else the grid continues: `TickReset` gates the rephase. Fixed (inv4
+    25 < 28).
+  - deaths4-sleeperwound-s23, inv3-pickupeat-s13, metab2-posy-s24, netvis-reconnect: 1fc38a21's
+    phase-at-target in `grid_after` (the normal path too) took the next 10 s chunk's phase at
+    chunk edges. Reverted to phase-now; a join's own segment now comes from
+    `rephase_after_enter`'s slice (the chunk starting at its FinishLoading, ≤0.25 s after R0).
+    Fixed, all back to master.
+  - frames-siege-r2 (state +2: player metabolism calories/hydration/temperature ulps) and
+    itemphys-poses-s40 (+1: a metabolism-hurt `client_setjustattacked` lands in #17): metabolism
+    runs on the joiner's update grid, which the rephase now sets by vanilla's reset formula
+    (first update in (R0+i, R0+2i] on the joiner's measured phase). Accepted by trailer. Open:
+    a probe of vanilla's metabolism tick times would show which grid is right.
+- Filtered regress on the final tree (the 9 + corpse/quarry/hackcrate entries): all pass but
+  those 2; hackcrate-loot better. Full regress: run after the coordinator's merge batch.
 
 # eleventh pass: fix-gatherfarm9
 
