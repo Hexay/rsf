@@ -135,3 +135,9 @@ namespace UnityEngine.AI
         }
     }
 }
+
+public partial class TriggerBase
+{
+    // Proxies have no colliders to set exclude layers on; keeps Awake vanilla (plugin triggers).
+    public void UpdateExcludeLayers() { }
+}

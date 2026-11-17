@@ -42,8 +42,10 @@ pub fn run_player(world: &mut World, conn: ConnId, arg: &Arg, admin: bool) -> Op
     Some(match arg.parts() {
         ("craft", sub) if crate::craft::console::run(world, conn, player, sub, args) => None,
         ("chat", sub) if super::chat_say::channel(sub).is_some() => {
-            if let Some(Some(ch)) = super::chat_say::channel(sub) {
-                super::chat_say::say_impl(world, conn, player, ch, args);
+            match super::chat_say::channel(sub) {
+                Some(Some(super::chat_say::Channel::Global)) => super::chat_say::say(world, conn, player, args),
+                Some(Some(ch)) => super::chat_say::say_impl(world, conn, player, ch, args),
+                _ => {}
             }
             None
         }

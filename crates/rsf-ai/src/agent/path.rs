@@ -209,8 +209,8 @@ impl Agent {
         nav.raycast(&mut start, self.next, target, self.npc_doors()).hit
     }
 
-    /// The current path's destination (`CurPathNS.GetDestinationNS`).
+    /// `destination`: the current path's (`CurPathNS.GetDestinationNS`), or `next` without one.
     pub fn destination(&self) -> V3 {
-        self.path.destination()
+        if self.following { self.path.destination() } else { self.next }
     }
 }

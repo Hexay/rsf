@@ -14,11 +14,19 @@ reads come back empty. Output: `out/modscan/load.md` + `load.json`, status per p
   `out/modscan/src/oxide-top200`), then `task modscan:load PLUGINS=out/modscan/src/oxide-top200`.
 - `// Requires:` dependencies are copied in transitively (a leading BOM is skipped), from the
   plugin's directory, else from `RSF_PLUGIN_DEPS` (`:`-separated, e.g. `out/modscan/src/oxide-top500`).
-- Loading one plugin at a time fails plugins that depend on another (ImageLibrary, ZoneManager,
-  Clans); a first-run "configuration file is corrupt" notice counts as degraded.
+- `--one` also stages the plugin's own `[PluginReference]` partners from `RSF_PLUGIN_DEPS`, plus
+  their `// Requires:`, not partners' partners (`plugin-load/deps.rs`); the soak stages only
+  `// Requires:`. A staged partner's compile error counts against the partner (`rank.rs`).
+- The world serves `SpawnHandler.AllSpawnPopulations` from truth `spawns.json` in the server's
+  shape (`rsf_plugins::spawns`), counts 0 (no map; vanilla fills them before OnServerInitialized).
+- Loading one plugin at a time still fails plugins whose dependency is outside the corpus
+  (Economics); a first-run "configuration file is corrupt" notice counts as degraded.
 - Compile failures are members vanilla 26139947 lacks: the plugin targets another build (`SetFlag`
-  on entities, `Pool.FreeList`, `NPCTalking.ConversationHost`, `string.IsNullOrEmpty` extension
-  misuse…). They are not stand-in gaps. Latest counts: `research/plugins-handover.md`.
+  on entities, `Pool.FreeList`, `NPCTalking.ConversationHost`, `ConsoleSystem.Arg.Args` as
+  `string[]` (it is `StringView[]`), id structs as uint…). They are not stand-in gaps. Latest
+  counts and the per-plugin causes: `research/plugins-handover.md`.
+- `RSF_PLUGIN_TRUTH=<dir>` points the load check and the soak's server (`+rsf.truth`) at another
+  truth dir, e.g. one holding a staged dump beside symlinks to the shared files.
 
 ## Runtime soak (`task plugins:soak`, background, ~8 min)
 
@@ -42,6 +50,11 @@ stay in `--out`.
 
 Options: `--server`, `--client` (default `target/sim/…`), `--script`, `--seconds`, `--port`
 (29520). A host that refuses the server's ABI fails the run at boot ("running without plugins").
+
+A plugin that catches and swallows its own exception (BetterLoot's "Error initializing plugin"):
+`RSF_PLUGIN_FIRST_CHANCE=1` on the soak or server logs every exception thrown under a plugin frame on
+the sim thread, caught or not, with its stack (`RsfHost/FirstChance.cs`). Soak only that plugin
+(a dir holding its symlink, `--seconds 20`): the log is large.
 
 Expected plugin-side failures (not ours): outbound HTTP is refused (StackSizeController's
 vanilla-defaults download, so its Unload NREs), missing optional plugins (PlayerDLCAPI,

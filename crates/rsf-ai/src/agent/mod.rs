@@ -157,6 +157,14 @@ impl Agent {
         a
     }
 
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.OnEnable
+    /// Re-enabled with the owner's transform at `position`: rebinds there, not at the old `next`.
+    pub fn enable(&mut self, nav: &NavMesh, position: V3) {
+        self.position = position;
+        self.try_bind(nav);
+        self.sync_world();
+    }
+
     fn unported(&mut self, what: &'static str) {
         self.unported.get_or_insert(what);
     }

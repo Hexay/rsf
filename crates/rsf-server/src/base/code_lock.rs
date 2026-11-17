@@ -194,6 +194,9 @@ fn unlock_with_code(world: &mut World, player: Entity, l: Entity, r: &mut NetRea
         return Ok(());
     }
     let text = r.game_string(256)?;
+    if crate::plugins::world_hooks::code_entered(world, l, player, &text) {
+        return Ok(());
+    }
     let Some(c) = code(world, l) else {
         return Ok(());
     };

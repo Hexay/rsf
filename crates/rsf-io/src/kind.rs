@@ -51,6 +51,7 @@ pub enum Kind {
     /// CCTV_RC (PoweredRemoteControlEntity): power is the host's RC registry ([`UPDATE_RC_ACCESS`]).
     Cctv,
     Biofuel(Box<crate::biofuel::Biofuel>),
+    Igniter(crate::igniter::Igniter),
     Unported(String),
 }
 
@@ -158,7 +159,7 @@ pub fn of_type(ty: &str) -> Option<Kind> {
     Some(match ty {
         "IOEntity" | "SirenLight" => Kind::Plain { consumption: 1 },
         "ElectricalHeater" => Kind::Plain { consumption: 3 },
-        // On follows power as a SimpleLight's; ShouldDrainBattery (only while the station is On): not ported
+        // On follows power as a SimpleLight's; ShouldDrainBattery: battery.rs `should_drain`
         "ComputerStationIO" => Kind::Light { consumption: 1 },
         "ElectricGenerator" => Kind::Generator(Generator { electric_amount: 8.0, required_powergrid_stage: 0, if_powergrid_disabled: 0, current_powergrid_stage: 0 }),
         "ElectricBattery" => Kind::Battery(Battery {
@@ -187,6 +188,8 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "DoorManipulator" => Kind::DoorManipulator(DoorManipulator { target_door: None, entity_ref: 0, power_action: 0, toggle: true }),
         "CustomDoorManipulator" => Kind::CustomDoor(CustomDoor::default()),
         "SimpleLight" | "PanelLight" => Kind::Light { consumption: 1 },
+        // IOEntity's power logic; OnFlagsChanged: lights.rs
+        "SearchLight" => Kind::Plain { consumption: 10 },
         "OrientableLight" => Kind::Light { consumption: 5 },
         // OnFlagsChanged's audio-source link is the host's
         "ConnectedSpeaker" => Kind::Plain { consumption: 1 },
@@ -218,6 +221,7 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "Sprinkler" => Kind::Sprinkler(Default::default()),
         "CCTV_RC" => Kind::Cctv,
         "BiofuelGenerator" => Kind::Biofuel(Default::default()),
+        "Igniter" => Kind::Igniter(Default::default()),
         _ => return None,
     })
 }
@@ -253,6 +257,7 @@ impl Kind {
             Kind::Sprinkler(_) => 2,
             Kind::Cctv => 3,
             Kind::Biofuel(x) => x.power_consumption,
+            Kind::Igniter(x) => x.consumption,
             Kind::Microphone { power_cost, .. } => *power_cost,
             Kind::AutoTurret(_) => 10,
             Kind::Unported(_) => self.unported(),

@@ -197,6 +197,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         doors::update_animation_parameters(env, d, true);
         doors::initialize_npc_interaction(env, d);
     });
+    crate::npc::navbuild::doorflags::register(world, e);
 }
 
 /// port: Door.OnFlagsChanged — the port's part, then the leaf colliders (present iff neither
@@ -212,6 +213,9 @@ pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
         colliders::add_colliders(world, e);
     } else if !closed && has {
         colliders::remove_colliders(world, e);
+    }
+    if (old ^ new) & OPEN != 0 {
+        crate::npc::navbuild::doorflags::on_door_toggled(world, e);
     }
 }
 

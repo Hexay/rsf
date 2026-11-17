@@ -1,0 +1,129 @@
+//! `IndependantNavmesh` registry: the scene's independent navmeshes (oil rigs, underwater labs,
+//! mission dungeons) from truth `indnav.json` (tools/truth IndNavDump), each a `RustNavmesh` tile
+//! grid over `GetBounds()` with the default navmesh's build params (docs/server/AI.md
+//! § Independent navmeshes). Missing file = none (vanilla's `AnyRegistered` false).
+
+use rsf_nav::build::params::{Bounds, BuildParams, Grid, Payload};
+use rsf_physics::{Vec3, quat, v3};
+use serde::Deserialize;
+
+/// A tile of the default navmesh (`None`) or of independent navmesh `i`.
+pub type NavTile = (Option<usize>, [i32; 2]);
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Live {
+    root: String,
+    position: [f32; 3],
+    rotation: [f32; 4],
+    size: [f32; 3],
+    can_move: bool,
+    force_hi_res: bool,
+    active: bool,
+}
+
+#[derive(Debug, Deserialize)]
+struct File {
+    live: Vec<Live>,
+}
+
+/// One registered independent navmesh.
+#[derive(Debug, Clone)]
+pub struct IndNav {
+    /// `debugName` (the transform's root name).
+    pub name: String,
+    pub grid: Grid,
+    pub can_move: bool,
+    pub force_hi_res: bool,
+}
+
+/// `IndependantNavmesh.navmeshLookup` (registration order = the dump's path order).
+#[derive(Debug, Default)]
+pub struct IndNavs(pub Vec<IndNav>);
+
+impl IndNavs {
+    /// port: Rust.Ai.Gen2.Nav.IndependantNavmesh.Rebuild
+    /// Every navmesh's tiles, row by row (`RustNavmesh`'s constructor enqueue). Its
+    /// `ReassertInBounds` ran before the det start save, as `ReassertAll`.
+    #[crate::probe::hit]
+    pub fn rebuild_all(&self) -> Vec<NavTile> {
+        let mut out = Vec::new();
+        for (i, n) in self.0.iter().enumerate() {
+            let [nx, ny] = n.grid.p.tile_num;
+            out.extend((0..ny).flat_map(|y| (0..nx).map(move |x| (Some(i), [x, y]))));
+        }
+        out
+    }
+
+    /// Pin: the boot tiles a det capture landed before `gate`, at their det frame (wall-clock
+    /// timing, AI.md § Independent navmeshes); the rest landed before its start save.
+    pub fn boot_pinned(&self, landings: &[(String, [i32; 2], u64)], gate: u64) -> Vec<(NavTile, u64)> {
+        let index = |n: &str| self.0.iter().position(|x| x.name == n);
+        landings.iter().filter(|l| l.2 < gate).filter_map(|(n, t, f)| Some(((Some(index(n)?), *t), *f))).collect()
+    }
+
+    /// port: Rust.Ai.Gen2.Nav.IndependantNavmesh.RebuildTilesInBounds
+    /// The tiles of every static navmesh under `b` (moving ones log and skip).
+    #[crate::probe::hit]
+    pub fn tiles_in(&self, b: &Bounds) -> Vec<NavTile> {
+        let navs = self.in_bounds(b).into_iter().filter(|&i| !self.0[i].can_move);
+        navs.flat_map(|i| self.0[i].grid.tiles_in(*b).into_iter().map(move |t| (Some(i), t))).collect()
+    }
+
+    /// port: Rust.Ai.Gen2.Nav.IndependantNavmesh.FindNavmeshesInBounds
+    /// TODO: `SparseGridWithBounds.FindAll`'s hash-set order; ours is registration order.
+    #[crate::probe::hit]
+    pub fn in_bounds(&self, b: &Bounds) -> Vec<usize> {
+        (0..self.0.len()).filter(|&i| self.0[i].grid.p.bounds.intersects(b)).collect()
+    }
+}
+
+/// `<truth>/indnav.json`'s active navmeshes over the default's `payload`; none when absent.
+pub fn load(truth: &std::path::Path, payload: &Payload) -> IndNavs {
+    let path = truth.join("indnav.json");
+    let Ok(text) = std::fs::read_to_string(&path) else { return IndNavs::default() };
+    let file: File = match serde_json::from_str(&text) {
+        Ok(f) => f,
+        Err(e) => {
+            tracing::warn!("navbuild: {} unreadable: {e}", path.display());
+            return IndNavs::default();
+        }
+    };
+    let navs = file.live.into_iter().filter(|l| l.active).map(|l| {
+        let bounds = get_bounds(v3(l.position[0], l.position[1], l.position[2]), l.size, l.rotation);
+        let p = Payload { bounds, tile_num: tile_num(&bounds, &payload.params), ..*payload };
+        IndNav { name: l.root, grid: Grid::new(p), can_move: l.can_move, force_hi_res: l.force_hi_res }
+    });
+    IndNavs(navs.collect())
+}
+
+fn encapsulate(b: &mut Bounds, p: Vec3) {
+    let (lo, hi) = (b.min(), b.max());
+    b.set_min_max([lo[0].min(p.x), lo[1].min(p.y), lo[2].min(p.z)], [hi[0].max(p.x), hi[1].max(p.y), hi[2].max(p.z)]);
+}
+
+/// port: Rust.Ai.Gen2.Nav.IndependantNavmesh.GetBounds — `new OBB(position, size, rotation).ToBounds()`.
+#[crate::probe::hit]
+fn get_bounds(pos: Vec3, size: [f32; 3], rot: [f32; 4]) -> Bounds {
+    let q = quat(rot[0], rot[1], rot[2], rot[3]);
+    let (r, u, f) = (q.rotate(v3(1.0, 0.0, 0.0)), q.rotate(v3(0.0, 1.0, 0.0)), q.rotate(v3(0.0, 0.0, 1.0)));
+    let (vr, vu, vf) = (r * (size[0] * 0.5), u * (size[1] * 0.5), f * (size[2] * 0.5));
+    let mut b = Bounds { center: [pos.x, pos.y, pos.z], extents: [0.0; 3] };
+    for su in [1.0, -1.0] {
+        for sr in [1.0, -1.0] {
+            for sf in [1.0, -1.0] {
+                encapsulate(&mut b, pos + vu * su + vr * sr + vf * sf);
+            }
+        }
+    }
+    b
+}
+
+/// port: Rust.Ai.Gen2.Nav.RustNavmesh.rcCalcTileNum
+#[crate::probe::hit]
+fn tile_num(b: &Bounds, p: &BuildParams) -> [i32; 2] {
+    let (lo, hi) = (b.min(), b.max());
+    let cells = |a: f32, z: f32| ((z - a) / p.cell_size + 0.5) as i32;
+    let tiles = |n: i32| ((n as f32 + p.tile_size - 1.0) / p.tile_size) as i32;
+    [tiles(cells(lo[0], hi[0])), tiles(cells(lo[2], hi[2]))]
+}

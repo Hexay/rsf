@@ -59,7 +59,10 @@ impl Outcome {
             .collect();
         let mut blockers = BTreeSet::new();
         let mut errors = BTreeSet::new();
-        for p in run.problems.iter().filter(|p| p.contains("[Error]")) {
+        // Staged partners' compile errors are theirs (loader_errors); a missing hard dep still
+        // shows in this plugin's own entry.
+        let other_compile = |p: &str| p.split_once("] Error while compiling ").is_some_and(|(_, r)| !r.starts_with(&format!("{name}:")));
+        for p in run.problems.iter().filter(|p| p.contains("[Error]") && !other_compile(p)) {
             match p.split_once("rsf stand-in: ") {
                 Some((_, rest)) => _ = blockers.insert(rest.split([')', '\n', '\r']).next().unwrap_or(rest).trim().to_owned()),
                 None => _ = errors.insert(first_line(p)),

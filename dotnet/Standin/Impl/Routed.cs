@@ -24,6 +24,14 @@ namespace Rsf.Standin
         public const string AutomatedSave = "SaveRestore.DoAutomatedSave(Boolean)";
         public const string Load = "SaveRestore.Load(String,Boolean)";
         public const string OpenConnection = "ServerMgr.OpenConnection(Boolean)";
+        public const string CombatDie = "BaseCombatEntity.Die(HitInfo)";
+        public const string OnDisconnected = "BasePlayer.OnDisconnected()";
+        public const string ShouldDropActiveItem = "BasePlayer.ShouldDropActiveItem()";
+        public const string Say = "Chat.say(Arg)";
+        public const string PlayerAction = "Chat.BroadcastPlayerAction(BasePlayer,String)";
+        public const string PlayerAction2 = "Chat.BroadcastPlayerAction(BasePlayer,String,BasePlayer,String)";
+        public const string MountPlayer = "BaseMountable.MountPlayer(BasePlayer)";
+        public const string OvenSwitch = "BaseOven.SVSwitch(RPCMessage)";
         public const string SetParent = "BaseEntity.SetParent(BaseEntity,UInt32,Boolean,Boolean)";
         public const string Hurt = "BaseCombatEntity.Hurt(Single,DamageType,BaseEntity,Boolean)";
         public const string EndLooting = "BasePlayer.EndLooting()";
@@ -53,6 +61,19 @@ public partial class BasePlayer
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void PlayerInit(Connection c) => Bridge.Original(Sites.PlayerInit, this, new object[] { c });
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public virtual void OnDisconnected() => Bridge.Original(Sites.OnDisconnected, this, new object[0]);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public virtual bool ShouldDropActiveItem() => Bridge.Original(Sites.ShouldDropActiveItem, this, new object[0]) != 0;
+}
+
+public partial class BaseCombatEntity
+{
+    // The server passes the initiator only (HitInfo.Initiator); a plugin's own call keeps it too.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public virtual void Die(HitInfo info = null) => Bridge.Original(Sites.CombatDie, this, new object[] { info });
 }
 
 namespace ConVar
@@ -66,7 +87,31 @@ namespace ConVar
         [MethodImpl(MethodImplOptions.NoInlining)]
         public static void Broadcast(string message, string username = "SERVER", string color = "#eee", ulong userid = 0uL) =>
             Bridge.Original(Sites.Broadcast, null, new object[] { message, username, color, userid });
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static void say(ConsoleSystem.Arg arg) => Bridge.Original(Sites.Say, null, new object[] { arg });
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static void BroadcastPlayerAction(BasePlayer subject, string action) =>
+            Bridge.Original(Sites.PlayerAction, null, new object[] { subject, action });
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public static void BroadcastPlayerAction(BasePlayer subjectA, string middle, BasePlayer subjectB, string suffix) =>
+            Bridge.Original(Sites.PlayerAction2, null, new object[] { subjectA, middle, subjectB, suffix });
     }
+}
+
+public partial class BaseMountable
+{
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void MountPlayer(BasePlayer player) => Bridge.Original(Sites.MountPlayer, this, new object[] { player });
+}
+
+public partial class BaseOven
+{
+    // The server read the bit already; Bridge.Original reads it again from `msg.read` (RsfHost/RoutingEntity.cs).
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public virtual void SVSwitch(BaseEntity.RPCMessage msg) => Bridge.Original(Sites.OvenSwitch, this, new object[] { msg });
 }
 
 public partial class SaveRestore

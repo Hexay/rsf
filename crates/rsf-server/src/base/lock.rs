@@ -178,6 +178,7 @@ fn take_lock(world: &mut World, player: Entity, l: Entity) {
     if !crate::loot::pickup::can_interact(world, player)
         || !f.can_remove
         || flags::has(world, l, LOCKED)
+        || crate::plugins::world_hooks::can_pickup_lock(world, player, l)
     {
         return;
     }

@@ -24,6 +24,8 @@ pub const WRITE_FLAGS: u32 = 1;
 pub const WRITE_HEALTH: u32 = 2;
 /// `flags` = the `reads::METABOLISM` index, `value[0]` = the attribute's new `value`.
 pub const WRITE_METABOLISM: u32 = 3;
+/// `flags` = a gun's new `primaryMagazine.contents`.
+pub const WRITE_MAGAZINE: u32 = 4;
 
 /// `BasePlayer.GiveItem` / `PlayerInventory.GiveItem` of a plugin-created item.
 #[repr(C)]

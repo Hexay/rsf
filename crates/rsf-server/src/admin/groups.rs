@@ -40,7 +40,7 @@ fn add(world: &mut World, arg: &Arg, group: UserGroup, level: u32) -> String {
         let what = if group == UserGroup::Owner { "an Owner" } else { "a Moderator" };
         return format!("User {id} is already {what}");
     }
-    world.resource_mut::<ServerUsers>().set(id, group, &name, notes, -1);
+    crate::users::set_hooked(world, id, group, &name, notes, -1);
     cfg::save(world);
     set_admin(world, id, level);
     let what = if group == UserGroup::Owner { "owner" } else { "moderator" };
@@ -63,7 +63,7 @@ fn remove(world: &mut World, arg: &Arg, group: UserGroup) -> String {
     if group_of(world, id) != group {
         return format!("User {id} isn't {}", if owner { "an owner" } else { "a moderator" });
     }
-    world.resource_mut::<ServerUsers>().remove(id);
+    crate::users::remove_hooked(world, id);
     cfg::save(world);
     set_admin(world, id, 0);
     format!("Removed {}: {id}", if owner { "Owner" } else { "Moderator" })
@@ -108,7 +108,7 @@ pub fn skipqueueid(world: &mut World, arg: &Arg) -> String {
         }
         UserGroup::Banned => format!("User {id} is banned"),
         UserGroup::None => {
-            world.resource_mut::<ServerUsers>().set(id, UserGroup::SkipQueue, &name, notes, -1);
+            crate::users::set_hooked(world, id, UserGroup::SkipQueue, &name, notes, -1);
             format!("Added skip queue permission for {name} ({id})")
         }
     }
@@ -126,7 +126,7 @@ pub fn removeskipqueue(world: &mut World, arg: &Arg) -> String {
             format!("User is a {}, cannot remove skip queue permission with this command", g.name())
         }
         UserGroup::SkipQueue => {
-            world.resource_mut::<ServerUsers>().remove(id);
+            crate::users::remove_hooked(world, id);
             format!("Removed skip queue permission: {id}")
         }
         _ => "User does not have skip queue permission".into(),

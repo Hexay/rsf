@@ -43,7 +43,7 @@ fn bytes_segment_with_size(r: &mut NetReader<'_>, max: u32) -> rsf_net::NetResul
 /// port: BasePlayer.OnReceivedVoice —`VoiceData(net.ID, data)` at Immediate priority to every
 /// connection within range (`GetConnectionsWithin(pos, range, includeInvisPlayers: true)`, the
 /// speaker's own included). Not ported (none modelled): spectators of players in range, invisible
-/// players, ComputerStation remote listeners, telephones, NpcNoiseManager.
+/// players, telephones, NpcNoiseManager.
 #[crate::probe::hit]
 pub fn received_voice(world: &mut World, player: Entity, data: Vec<u8>) {
     let (Some(p), Some(tf), Some(net)) = (world.get::<Player>(player), world.get::<Transform>(player), world.get::<Networkable>(player)) else {
@@ -51,7 +51,8 @@ pub fn received_voice(world: &mut World, player: Entity, data: Vec<u8>) {
     };
     let range = VOICE_RANGE + if p.flags & VOICE_RANGE_BOOST_FLAG != 0 { VOICE_RANGE_BOOST } else { 0.0 };
     let (pos, entity) = (tf.position, net.id.0);
-    let to = connections_within(world, pos, range);
+    let mut to = connections_within(world, pos, range);
+    crate::deployable::electric::computer::add_remote_voice_listeners(world, &mut to, pos, range);
     let Some(bytes) = crate::net::encode(&VoiceDataS2C { entity, data }) else { return };
     let info = SendInfo { method: SendMethod::Reliable, priority: Priority::Immediate, channel: 0 };
     world.resource_mut::<Outbox>().broadcast(to, &bytes, info);

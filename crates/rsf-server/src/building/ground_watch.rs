@@ -232,7 +232,7 @@ pub fn on_physics_neighbour_changed(world: &mut World, e: Entity) {
 /// port: DestroyOnGroundMissing.OnGroundMissing — `Die()` for a combat entity, else `Kill(Gib)`.
 #[crate::probe::hit]
 fn on_ground_missing(world: &mut World, e: Entity, destroy: bool) {
-    if !destroy {
+    if !destroy || crate::plugins::world_hooks::single(world, rsf_plugins::Hook::OnEntityGroundMissing, e) {
         return;
     }
     if world.get::<Combat>(e).is_none() {

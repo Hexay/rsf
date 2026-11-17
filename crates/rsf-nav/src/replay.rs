@@ -64,6 +64,22 @@ pub fn records(text: &str) -> Vec<NavRec> {
     v
 }
 
+/// Independent navmeshes' landings (navmesh name, tile, det frame), in seq order.
+pub fn independent_landings(text: &str) -> Vec<(String, [i32; 2], u64)> {
+    let mut v: Vec<(u64, String, [i32; 2], u64)> = text
+        .lines()
+        .filter_map(|line| {
+            let j: Value = serde_json::from_str(line).ok()?;
+            let name = j.get("fn")?.as_str()?.strip_prefix("Rust.Ai.Gen2.Nav.RustNavmesh.")?;
+            let nav = j.pointer("/v/nav")?.as_str().filter(|&n| n != "default" && matches!(name, "AddTile" | "FailTile"))?;
+            let t = |k: &str| j.pointer(&format!("/v/{k}")).and_then(Value::as_i64).map(|x| x as i32);
+            Some((j.get("seq")?.as_u64()?, nav.to_owned(), [t("tx")?, t("ty")?], j.get("frame")?.as_u64()?))
+        })
+        .collect();
+    v.sort_by_key(|r| r.0);
+    v.into_iter().map(|(_, n, t, f)| (n, t, f)).collect()
+}
+
 /// The records from the det start frame's `Save` on (the saved file is the navmesh then).
 pub fn from_save(recs: Vec<NavRec>) -> Vec<NavRec> {
     let start = recs.iter().find(|r| r.name == "Save").map_or(0, |r| r.seq);

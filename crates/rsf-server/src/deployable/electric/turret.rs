@@ -40,6 +40,9 @@ pub fn add_self_authorize(world: &mut World, e: Entity, player: Entity) {
     if ctx::has(world, e, ON) || !can_build(world, player) || ctx::has(world, e, RESERVED4) {
         return;
     }
+    if crate::plugins::world_hooks::turret_authorize(world, e, player) {
+        return;
+    }
     let uid = ctx::userid(world, player);
     edit_list(world, e, |l| {
         if !l.contains(&uid) {

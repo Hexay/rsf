@@ -28,7 +28,7 @@ static class Report
         w.WriteLine("type\tkind\tname\tsignature\tstatus");
         foreach (var u in all.Where(u => !u.Dropped))
             foreach (var m in u.Members.Where(Emitted))
-                w.WriteLine($"{u.Label}\t{m.MemberKind}\t{m.Name}\t{m.Sig}\t{m.Status}");
+                w.WriteLine($"{u.Label}\t{m.MemberKind}\t{m.Name}\t{m.Sig}\t{m.Status}{(m.BodyError == null ? "" : "\t" + m.BodyError.ReplaceLineEndings(" "))}");
     }
 
     public static void Write(string path, IReadOnlyList<string> header, TypeSelection sel, List<TypeUnit> all, Compiler c)

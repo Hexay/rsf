@@ -11,13 +11,12 @@ use crate::entity::rpc::command;
 const CHANNEL_SERVER: &str = "2";
 
 /// port: Chat.BroadcastPlayerAction(BasePlayer,string) — `<color=#eee>SERVER</color> <name>
-/// <action>` to each active player; no chat record (`RecordPlayerAction`) is kept.
+/// <action>` to each active player; no chat record (`RecordPlayerAction`) is kept. Harmony
+/// patches run first (`plugins::route_server`).
 #[crate::probe::hit]
 pub fn broadcast_player_action(world: &mut World, subject: Option<Entity>, action: &str) {
-    for viewer in subscribers_in_order(world) {
-        let name = subject.map_or_else(|| "SERVER".to_owned(), |s| name_stream_safe(world, viewer, s));
-        let line = format!("<color=#eee>SERVER</color> {} {action}", escape_rich_text(&name));
-        chat_add(world, viewer, line);
+    if !crate::plugins::route_server::player_action(world, subject, action, None) {
+        player_action_unrouted(world, subject, action, None);
     }
 }
 
@@ -30,6 +29,21 @@ pub fn broadcast_player_action2(
     b: Option<Entity>,
     suffix: &str,
 ) {
+    if !crate::plugins::route_server::player_action(world, a, middle, Some((b, suffix))) {
+        player_action_unrouted(world, a, middle, Some((b, suffix)));
+    }
+}
+
+/// Both BroadcastPlayerAction overloads without Harmony routing; `b` = (subjectB, suffix).
+pub fn player_action_unrouted(world: &mut World, a: Option<Entity>, middle: &str, b: Option<(Option<Entity>, &str)>) {
+    let Some((b, suffix)) = b else {
+        for viewer in subscribers_in_order(world) {
+            let name = a.map_or_else(|| "SERVER".to_owned(), |s| name_stream_safe(world, viewer, s));
+            let line = format!("<color=#eee>SERVER</color> {} {middle}", escape_rich_text(&name));
+            chat_add(world, viewer, line);
+        }
+        return;
+    };
     for viewer in subscribers_in_order(world) {
         let name = |s: Option<Entity>| {
             escape_rich_text(&s.map_or_else(|| "SERVER".to_owned(), |s| name_stream_safe(world, viewer, s)))
