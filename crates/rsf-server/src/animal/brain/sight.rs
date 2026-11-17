@@ -1,6 +1,6 @@
 //! The sense tick on the server (rsf-ai `vision`): the entities near a brain as vanilla's player and
 //! brain grids return them, their facts and bodies, line of sight through the game physics.
-//! Gaps: no `TriggerSafeZone` (no animal is in a safe zone), no smoke, mounted players count as on
+//! Gaps: no smoke, mounted players count as on
 //! foot, a player's head forward is its body rotation.
 
 use bevy_ecs::prelude::*;
@@ -128,7 +128,7 @@ impl SightWorld for ServerSight<'_> {
             destroyed: false,
             transfer_protected: false,
             dead: player.map_or_else(|| w.get::<Combat>(e).is_some_and(|c| c.dead), |p| p.lifestate == life::DEAD),
-            in_safe_zone: false,
+            in_safe_zone: crate::world::safe_zone_trigger::entity_in_safe_zone(w, e),
             team: self.team(e),
             position: [pos.x, pos.y, pos.z],
         })
