@@ -97,7 +97,7 @@ pub fn node_of_prefab(id: u64, ty: &str, fields: &Map<String, Value>) -> Option<
     if let Some(items) = fields.get("ValidItems").and_then(Value::as_array) {
         m.insert("ValidItems.*.shortname".into(), Value::Array(items.iter().filter_map(short).collect()));
     }
-    for k in ["defaultLiquid", "itemToCreate"] {
+    for k in ["defaultLiquid", "itemToCreate", "onlyAllowedItem", "freshWater"] {
         if let Some(s) = fields.get(k).and_then(short) {
             m.insert(format!("{k}.shortname"), s);
         }

@@ -15,6 +15,7 @@ pub mod grid_queue;
 pub mod grid_spawn;
 pub mod liquid;
 pub mod powergrid;
+pub mod purifier;
 pub mod queues;
 pub mod save;
 pub mod spawn;
@@ -120,6 +121,7 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
                 let amount = f * crate::privilege::decay::max_health(world, e);
                 crate::combat::hurt_call::hurt_amount(world, e, amount, crate::combat::damage::DECAY, Some(e), false);
             }
+            rsf_io::purifier::CHECK_COOL_DOWN_METHOD => purifier::check_cool_down(world, e, id),
             rsf_io::elevator::CALL_ELEVATOR => crate::deployable::elevator::call_elevator(world, e),
             rsf_io::elevator::REFRESH_POWER_STATUS => crate::deployable::elevator::refresh_power_status(world, e),
             rsf_io::kinetic::ROTATE_CHECK => crate::deployable::electric::kinetic::rotate_progress(world, e, id),

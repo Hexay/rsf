@@ -63,3 +63,21 @@ fn = "StrobeLight.SelfDamage"
 
 [[probe]]
 fn = "SpookySpeaker.SendPlaySound"
+
+[[probe]]
+fn = "ConVar.Debugging.FoodSpoilingInventoryHours"
+
+[[probe]]
+fn = "ItemModFoodSpoiling+FoodSpoilingWorkQueue.DeductTimeFromFoodItem"
+args = ["timeToApply", "setDirty"]
+
+[[probe]]
+fn = "WaterPurifier.ConvertWater"
+args = ["timeCooked"]
+
+[[probe]]
+fn = "PoweredWaterPurifier.ConvertWater"
+
+[[probe]]
+fn = "PoweredWaterPurifier.OnFlagsChanged"
+args = ["old", "next"]

@@ -33,6 +33,7 @@ pub fn read(kind: &mut Kind, v: &Map<String, Value>) {
             x.max_stack = i(v, "inventory.maxStackSize").or(i(v, "maxStackSize")).unwrap_or(x.max_stack);
             x.valid_items = list(v, "ValidItems.*.shortname").iter().filter_map(Value::as_str).map(str::to_string).collect();
             x.default_liquid = short(v, "defaultLiquid.shortname");
+            x.only_allowed = short(v, "onlyAllowedItem.shortname");
             x.starting_amount = i(v, "startingAmount").unwrap_or(0);
             x.autofill_outputs = b(v, "autofillOutputs").unwrap_or(x.autofill_outputs);
             x.autofill_tick_rate = f(v, "autofillTickRate").unwrap_or(x.autofill_tick_rate);
@@ -47,6 +48,18 @@ pub fn read(kind: &mut Kind, v: &Map<String, Value>) {
                 p.pump_interval = f(v, "PumpInterval").unwrap_or(p.pump_interval);
                 p.amount_per_pump = i(v, "AmountPerPump").unwrap_or(p.amount_per_pump);
                 p.power_consumption = i(v, "PowerConsumption").unwrap_or(p.power_consumption);
+            }
+            if let Some(p) = x.purifier.as_mut() {
+                p.fresh_water = short(v, "freshWater.shortname").unwrap_or(std::mem::take(&mut p.fresh_water));
+                p.water_to_process_per_minute = i(v, "waterToProcessPerMinute").unwrap_or(p.water_to_process_per_minute);
+                p.fresh_water_ratio = i(v, "freshWaterRatio").unwrap_or(p.fresh_water_ratio);
+                p.stop_when_output_full = b(v, "stopWhenOutputFull").unwrap_or(p.stop_when_output_full);
+                p.dirty_water_processed = f(v, "dirtyWaterProcssed").unwrap_or(0.0);
+                p.pending_fresh_water = f(v, "pendingFreshWater").unwrap_or(0.0);
+                if let Some((t, d)) = p.powered.as_mut() {
+                    *t = f(v, "ConvertInterval").unwrap_or(*t);
+                    *d = i(v, "PowerDrain").unwrap_or(*d);
+                }
             }
             if let Some(c) = x.catcher.as_mut() {
                 c.next_collect = f(v, "nextCollect").unwrap_or(0.0);

@@ -220,6 +220,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         }
     }
     super::grid_queue::on_spawned(world, e);
+    super::purifier::link_spawned(world, e, id);
 }
 
 /// port: IOEntity.PostServerLoad → Init, for every loaded node in net id order.
@@ -263,6 +264,7 @@ pub fn post_server_load(world: &mut World) {
         rsf_io::spooky::post_server_load(io);
     });
     super::biofuel::post_server_load(world);
+    super::purifier::link_restored(world);
     super::grid::post_server_load(world);
     super::grid_queue::post_server_load(world);
 }

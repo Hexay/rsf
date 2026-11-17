@@ -12,7 +12,7 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         // AudioVisualisationEntity family's OnFlagsChanged speaker link is client-facing
         "Chandelier" => Kind::Plain { consumption: 4 },
         // `PowerConsumption` (classes.rs); its IFoodSpoilModifier is the spoil clock's
-        "Fridge" => Kind::Plain { consumption: 5 },
+        "Fridge" | "VendingMachine" => Kind::Plain { consumption: 5 },
         "StringLights" | "ChristmasLights" => Kind::Plain { consumption: 5 },
         "AudioVisualisationEntityLight" | "DiscoFloor" | "LaserLight" => Kind::Plain { consumption: 1 },
         // On follows power as a SimpleLight's; ShouldDrainBattery: battery.rs `should_drain`
@@ -75,6 +75,11 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "LiquidContainer" => Kind::Liquid(Default::default()),
         "WaterCatcher" => Kind::Liquid(Box::new(crate::liquid::Liquid { catcher: Some(Default::default()), ..Default::default() })),
         "WaterPump" => Kind::Liquid(Box::new(crate::liquid::Liquid { pump: Some(Default::default()), ..Default::default() })),
+        "WaterPurifier" => Kind::Liquid(Box::new(crate::liquid::Liquid { purifier: Some(Default::default()), ..Default::default() })),
+        "PoweredWaterPurifier" => {
+            let purifier = crate::purifier::Purifier { powered: Some((5.0, 5)), ..Default::default() };
+            Kind::Liquid(Box::new(crate::liquid::Liquid { purifier: Some(purifier), ..Default::default() }))
+        }
         "Sprinkler" => Kind::Sprinkler(Default::default()),
         "CCTV_RC" => Kind::Cctv,
         "BiofuelGenerator" => Kind::Biofuel(Default::default()),

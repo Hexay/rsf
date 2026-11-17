@@ -159,14 +159,23 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   `ioEntity: - | {}`, which read as "vanilla has none").
 - ElectricGenerator.Save: `electricGenerator` on disk for every generator (`io/save.rs`).
 - Consumption-only classes as `Kind::Plain`: Chandelier 4, StringLights / ChristmasLights 5,
-  Fridge `PowerConsumption`, AudioVisualisationEntityLight / DiscoFloor / LaserLight 1 (their
+  Fridge / VendingMachine `PowerConsumption`, AudioVisualisationEntityLight / DiscoFloor / LaserLight 1 (their
   R8-rising `Client_PlayAudioFrom` to an upstream audio source is not ported). SmartSwitch =
   `Kind::Switch` (its overrides are ElectricSwitch's; `ToggleSwitch`: `electric/controls.rs`).
 - IFoodSpoilModifier (`clocks/refrigeration.rs`): a Fridge / VendingMachine holder with Reserved8
   answers its prefab's `PoweredFoodSpoilageRateMultiplier` (fridges 0, vending 0.1), else 1; items
   directly in its containers get Refrigerated + InRefrigeratedContainer and `refrigeratedSeconds`
-  (cream at 4 h); nested containers have no `entityOwner`. VendingMachine has no IO kind yet, so
-  ours never powers one.
+  (cream at 4 h); nested containers have no `entityOwner`. Food crossing 0 is swapped for its
+  `SpoilItem` (`clocks/spoil_swap.rs`): same amount, given to the same container, else dropped at
+  the owner entity + bounds height (no owner: removed); a world item's own food re-drops in place.
+  `debug.foodspoilinginventoryhours <h>` (admin) runs it on the caller's main + belt.
+- WaterPurifier / PoweredWaterPurifier (rsf-io `purifier.rs`, a `Kind::Liquid` with `purifier`;
+  host `io/purifier.rs`): the storage child comes from children.json and is linked at its spawn
+  (`SpawnedBy`) or PostServerLoad; ConvertWater (waterToProcessPerMinute, freshWaterRatio,
+  stopWhenOutputFull; another liquid in the storage is removed, vanilla's bug). Powered:
+  `ConvertWater` every ConvertInterval ± 10 % while R8 and holding liquid, storage mirrors R8,
+  PowerDrain. Campfire: the oven's FireMod slot `Cook(dt)` (`OvenEnv::fire_mod_cook`) → boiling
+  R1 + `CheckCoolDown` every 2 s. `onlyAllowedItem` gates liquid pushes (`liquid::accepts`).
 - SpookySpeaker (`spooky.rs`): any update on input 0 → On, input 1 → off; On runs
   `SendPlaySound` (host `PlaySpookySound` to the group) every soundSpacing ± rand and DelayedOff
   at 2 h; `SetWantsOn` RPC, PostServerLoad's UpdateInvokes. StrobeLight (`strobe.rs`): inputs

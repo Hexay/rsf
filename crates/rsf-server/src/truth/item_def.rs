@@ -29,6 +29,8 @@ pub struct ItemDefinition {
     pub wear_armor: Option<String>,
     /// `ItemModFoodSpoiling.TotalSpoilTimeHours`.
     pub spoil_hours: Option<f32>,
+    /// `ItemModFoodSpoiling.SpoilItem` (shortname).
+    pub spoil_item: Option<String>,
     /// `ItemDefinition.category` (`ItemCategory` name).
     pub category: String,
     /// Category `Component` or `treatAsComponentForRepairs` (RepairBench.StripComponentRepairCost).

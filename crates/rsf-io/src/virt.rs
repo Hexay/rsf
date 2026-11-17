@@ -57,7 +57,7 @@ pub fn update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
             base::update_has_power(io, id, amount, slot);
             io.host_invokes.push((id, crate::kind::UPDATE_RC_ACCESS));
         }
-        Kind::Liquid(x) if x.pump.is_some() => flags_hooked(io, id, amount, slot),
+        Kind::Liquid(x) if x.pump.is_some() || powered_purifier(x) => flags_hooked(io, id, amount, slot),
         Kind::Plain { .. } if io.n(id).ty == "SearchLight" => flags_hooked(io, id, amount, slot),
         _ => base::update_has_power(io, id, amount, slot),
     }
@@ -212,12 +212,20 @@ pub fn on_circuit_changed(io: &mut Io, id: u64, force: bool) {
     }
 }
 
+pub fn powered_purifier(x: &crate::liquid::Liquid) -> bool {
+    x.purifier.as_ref().is_some_and(|p| p.powered.is_some())
+}
+
 /// `OnFlagsChanged(old, next)` of the classes whose override the graph models.
 pub fn on_flags_changed(io: &mut Io, id: u64, old: i32) {
     if let Kind::Liquid(x) = &io.n(id).kind
         && x.pump.is_some()
     {
         crate::pump::on_flags_changed(io, id, old);
+    } else if let Kind::Liquid(x) = &io.n(id).kind
+        && powered_purifier(x)
+    {
+        crate::purifier::on_flags_changed(io, id, old);
     } else if io.n(id).ty == "SearchLight" {
         crate::lights::search_light_on_flags_changed(io, id, old);
     }

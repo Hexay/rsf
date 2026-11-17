@@ -79,6 +79,8 @@ pub fn method(name: &str) -> &'static str {
         biofuel::PROCESS_FOOD => "BiofuelGenerator.ProcessFood",
         crate::spooky::SEND_PLAY_SOUND => crate::spooky::SEND_PLAY_SOUND,
         crate::strobe::SELF_DAMAGE => crate::strobe::SELF_DAMAGE,
+        crate::purifier::CONVERT_WATER => "PoweredWaterPurifier.ConvertWater",
+        crate::purifier::CHECK_COOL_DOWN => crate::purifier::CHECK_COOL_DOWN_METHOD,
         _ => "",
     }
 }
@@ -128,6 +130,8 @@ pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
         crate::spooky::DELAYED_OFF => crate::spooky::delayed_off(io, id),
         crate::pad::UNPOWER_TIME => crate::pad::unpower_time(io, id),
         crate::strobe::SELF_DAMAGE => io.host_invokes.push((id, crate::strobe::SELF_DAMAGE)),
+        crate::purifier::CONVERT_WATER => crate::purifier::convert_water_invoke(io, id),
+        crate::purifier::CHECK_COOL_DOWN => io.host_invokes.push((id, crate::purifier::CHECK_COOL_DOWN_METHOD)),
         DECAY | windmill::WIND_UPDATE | detector::UPDATE_PASSTHROUGH | pump::CREATE_WATER | sprinkler::DO_SPLASH => io.host_invokes.push((id, method(name))),
         _ => debug_assert!(false, "unknown IO invoke {name}"),
     }

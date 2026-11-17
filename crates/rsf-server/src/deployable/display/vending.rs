@@ -132,6 +132,27 @@ pub fn rpc_open_admin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 #[crate::probe::hit]
 fn open_shop(world: &mut World, vm: Entity, player: Entity, panel_name: &str) {
     send_sell_orders(world, vm, player);
+    player_open_loot(world, vm, player, panel_name);
+}
+
+/// port: ContainerIOEntity.RPC_OpenLoot (guard IsVisible(3)) on a VendingMachine →
+/// `PlayerOpenLoot(lootPanelName)`: the admin panel from behind. `false`: no vending machine.
+#[crate::probe::hit]
+pub fn rpc_open_loot(world: &mut World, player: Entity, vm: Entity) -> bool {
+    if world.get::<Vending>(vm).is_none() {
+        return false;
+    }
+    let panel_name = ctx::prefab(world, vm).and_then(|p| p.io.as_ref()?.get("lootPanelName")?.as_str().map(str::to_owned));
+    if crate::entity::guards::is_visible(world, vm, player, 3.0) {
+        player_open_loot(world, vm, player, panel_name.as_deref().unwrap_or("generic_resizable"));
+    }
+    true
+}
+
+/// port: VendingMachine.PlayerOpenLoot → CanOpenLootPanel (customer panel, else `CanPlayerAdmin`)
+/// → StorageContainer's open.
+#[crate::probe::hit]
+fn player_open_loot(world: &mut World, vm: Entity, player: Entity, panel_name: &str) {
     if panel_name != CUSTOMER_PANEL && !can_player_admin(world, vm, player) {
         return;
     }

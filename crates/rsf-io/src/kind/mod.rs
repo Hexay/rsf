@@ -98,7 +98,11 @@ impl Kind {
             | Kind::ProgressDoor(_)
             | Kind::WheelSwitch(_)
             | Kind::Wheel(_) => 1,
-            Kind::Liquid(x) => x.pump.as_ref().map_or(1, |p| p.power_consumption),
+            Kind::Liquid(x) => match (&x.pump, x.purifier.as_ref().and_then(|p| p.powered)) {
+                (Some(p), _) => p.power_consumption,
+                (None, Some((_, drain))) => drain,
+                _ => 1,
+            },
             Kind::Sprinkler(_) => 2,
             Kind::Cctv => 3,
             Kind::Biofuel(x) => x.power_consumption,

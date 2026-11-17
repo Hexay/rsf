@@ -258,6 +258,8 @@ pub trait OvenEnv: Env {
     fn send_flags(&mut self, _oven: &Oven) {}
     /// `Item.MarkDirty` / `ItemContainer.MarkDirty` of the oven's container.
     fn dirty(&mut self, _oven: &Oven) {}
+    /// `GetSlot(Slot.FireMod).SendMessage("Cook", deltaTime)` (a WaterPurifier's).
+    fn fire_mod_cook(&mut self, _oven: &Oven, _dt: f32) {}
     /// Oxide's OnFuelConsume(oven, fuel, burnable) at the start of ConsumeFuel: true = skipped.
     fn on_fuel_consume(&mut self, _oven: &Oven, _fuel: &OvenItem) -> bool {
         false

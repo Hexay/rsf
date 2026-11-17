@@ -39,6 +39,7 @@ pub mod pad;
 pub mod perlin;
 pub mod prefab;
 pub mod pump;
+pub mod purifier;
 pub mod rf;
 pub mod rng;
 pub mod solar;
