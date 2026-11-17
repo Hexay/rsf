@@ -37,6 +37,7 @@ namespace Rsf.Standin
         public const string PopulateLoot = "LootContainer.PopulateLoot()";
         public const string CanBuild = "BasePlayer.CanBuild()";
         public const string Kill = "BaseNetworkable.Kill(DestroyMode,Boolean)";
+        public const string LimitNetworking = "BaseNetworkable.set_limitNetworking(Boolean)";
     }
 }
 

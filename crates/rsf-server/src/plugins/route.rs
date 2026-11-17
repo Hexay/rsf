@@ -191,6 +191,7 @@ pub(super) fn original(world: &mut World, site: Site, call: &Route) -> f64 {
         | Site::BaseOvenStartCooking
         | Site::BaseOvenStopCooking
         | Site::BaseNetworkableKill
+        | Site::BaseNetworkableLimitNetworking
         | Site::LootContainerSpawnLoot
         | Site::LootContainerPopulateLoot => super::calls::original(world, site, e, call),
     }

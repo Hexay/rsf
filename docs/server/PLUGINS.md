@@ -33,7 +33,7 @@ and next steps: `research/plugins-handover.md`.
 
 | part | where |
 |---|---|
-| hostfxr boot, C ABI (`ABI_VERSION` 13), hook bitset, large sigaltstack per calling thread | `crates/rsf-plugins` (`hostfxr.rs`, `abi.rs`, `hooks.rs`, `altstack.rs`, `lib.rs`) |
+| hostfxr boot, C ABI (`ABI_VERSION` 14; the HostApi table in `host_api.rs`), hook bitset, large sigaltstack per calling thread | `crates/rsf-plugins` (`hostfxr.rs`, `abi.rs`, `hooks.rs`, `altstack.rs`, `lib.rs`) |
 | server glue: boot on the first step, frame, entry points, effects | `crates/rsf-server/src/plugins/` |
 | managed driver: Oxide boot and frame, console and chat dispatch, player proxies, load report | `dotnet/RsfHost` (`Driver`, `Commands`, `Players`, `Entities`, `EntityHooks`, `Routing`, `Prefabs`, `WorldSync`, `TruthData`, `Monuments`, `LoadReport`) |
 
@@ -115,6 +115,16 @@ Proxies (`dotnet/Standin/Impl` + `dotnet/RsfHost`):
   entity's collider (so `GetEntity()`/`ToBaseEntity` work), a `TerrainCollider` named "Terrain",
   or one unnamed `MeshCollider` per map collider, with the hit's layer. Capsule and box casts are
   not served. Triggers are never in the server's world.
+- `World.Serialization.world.prefabs` holds the server map's prefab records (`HostApi.world_prefabs`,
+  read at boot; maps and paths stay empty). `BaseEntity.Query.Server` is an EntityTree whose
+  PlayerGrid holds the connected players (added at connect, moved each frame, removed at
+  disconnect, as vanilla's); its entity and brain grids stay empty.
+- `SpawnHandler.Instance` mirrors the server's populations (`RsfHost/SpawnSync.cs` ↔
+  `populate/plugin.rs`, once a second): `AllSpawnPopulations` with their fields,
+  `SpawnDistributions` with Count/Density and `GetTargetCount`. Field edits go back as `set`;
+  `FillPopulations`/`EnforceLimits` run the server's (`HostApi.spawn_command`).
+- `BasePlayer.WaterFactor()` is the server's (`HostApi.water_factor`); `ServerMgr.persistance` is
+  an in-memory UserPersistance (names fall back to the player proxies).
 - `NavMesh.SamplePosition` samples the Gen2 navmesh (`rsf.navmesh`, crates/rsf-nav; Unity's
   sphere of `maxDistance` as a box, clipped); false without one.
 - `BaseNetworkable.serverEntities`: `Find`/`Contains` ask the server per id; enumeration and
@@ -207,6 +217,7 @@ methods whose effect is the server's (SetParent, Hurt, EndLooting…) queue our 
 |---|---|---|
 | ConsoleSystem.Run | `console::run` → `plugins::console` (before the built-ins) | `IOnServerCommand`, then the command index; `[Info]` log lines during the call become the reply |
 | ConVar.Chat.sayAs | `conn/chat_say` → `plugins::chat` (`true` = not broadcast) | `IOnPlayerChat` (`/` chat commands, bool return) |
+| ConnectionAuth.OnNewConnection, after the auth level | `conn/handshake` → `plugins::user_approve` | `IOnUserApprove` (PLUGINS-HOOKS.md) |
 | BasePlayer.PlayerInit end | `entity/player::player_init` → `plugins::player_connected` | `IOnPlayerConnected` |
 | BasePlayer.OnDisconnected start | `conn::on_disconnected` → `plugins::player_disconnected` | `OnPlayerDisconnected` |
 | SaveRestore save | `persist::save_now` → `plugins::server_save` | `OnServerSave` |
@@ -276,25 +287,5 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
   `LD_LIBRARY_PATH=<build_directory>/<profile>/build/steamworks-sys-*/out` (`build_directory` from
   `cargo metadata --format-version 1 --no-deps`, under `/srv/agents/cache/cargo/`;
   `tools/fixgate.sh` sets it).
-- `task modscan:load` (background, ~3 min) runs the `plugin-load` binary. It loads each top-50
-  plugin in its own process, with OnServerInitialized, a player joining, waking
-  (OnPlayerSleepEnded) and chatting, and 30 frames. Its world (`plugin-load/world.rs`) holds only a
-  fresh server's important entities (EnvSync, net_global, tree_manager); terrain, physics and
-  navmesh reads come back empty. Output is `out/modscan/load.md` + `load.json`: status per plugin
-  (ok | degraded | compile | failed | crash), ranked blocking stand-in members, and compile errors.
-  `-- --only <Name>` runs one plugin. Wider sets: `TOP=200 tools/modscan/fetch.sh` (resumable,
-  into `out/modscan/src/oxide-top200`), then `task modscan:load PLUGINS=out/modscan/src/oxide-top200`.
-  Loading one plugin at a time fails plugins that depend on another (ImageLibrary, ZoneManager,
-  Clans), and a first-run "configuration file is corrupt" notice counts as degraded.
-  `// Requires:` dependencies are copied in transitively (a leading BOM is skipped), from the
-  plugin's directory, else from `RSF_PLUGIN_DEPS` (`:`-separated, e.g. `out/modscan/src/oxide-top500`).
-  Last top-200 run (fix-plugins17, ABI 13, `RSF_PLUGIN_DEPS` = top 500): 158 load, ok 151,
-  compile 37, failed 5, crash 0; every compile failure is a member vanilla 26139947 lacks (the
-  plugin targets another build), see `research/plugins-handover.md` § Top-200 failures.
-- Some plugins also fail against vanilla 26139947, because they were written for older builds:
-  - `SetFlag` on entities;
-  - `Pool.FreeList`;
-  - `NPCTalking.ConversationHost`;
-  - `string.IsNullOrEmpty` extension misuse.
-
-  These count as compile failures and are not stand-in gaps.
+- Load check (`task modscan:load`, one plugin per process) and runtime soak (`task plugins:soak`,
+  the clean loaders together with bots playing): `docs/server/PLUGINS-SOAK.md`.

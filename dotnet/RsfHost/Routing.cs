@@ -218,6 +218,9 @@ static unsafe class Routing
             case Sites.Kill:
                 call.I[0] = (int)(BaseNetworkable.DestroyMode)args[0]!;
                 break;
+            case Sites.LimitNetworking:
+                call.I[0] = (bool)args[0]! ? 1 : 0;
+                break;
             case Sites.DismountPlayer:
                 call.Other = (args[0] as BaseNetworkable)?.net?.ID.Value ?? 0;
                 if (call.Other == 0) return 0;

@@ -144,6 +144,10 @@ pub fn should_network_to(world: &World, target: Entity, viewer: Entity) -> bool 
     if world.get::<LimitNetworking>(target).is_none() {
         return crate::occlusion::network_to(world, target, viewer);
     }
+    // BaseEntity.ShouldNetworkTo's first check: a player limited by a plugin (Vanish) still sees itself.
+    if target == viewer {
+        return true;
+    }
     let parent = world
         .get::<Held>(target)
         .and_then(|h| h.owner.map(|o| o.0))

@@ -44,7 +44,8 @@ pub(super) fn original(world: &mut World, site: Site, e: Option<Entity>, call: &
         }
         Site::BaseOvenStartCooking => crate::base::oven::start_cooking(world, e),
         Site::BaseOvenStopCooking => crate::base::oven::stop_cooking(world, e),
-        Site::BaseNetworkableKill => crate::entity::kill::kill_mode(world, e, rsf_net::DestroyMode(call.i[0] as u8)),
+        Site::BaseNetworkableLimitNetworking => crate::entity::held::set_limit_networking(world, e, call.i[0] != 0),
+        Site::BaseNetworkableKill =>crate::entity::kill::kill_mode(world, e, rsf_net::DestroyMode(call.i[0] as u8)),
         Site::LootContainerSpawnLoot | Site::LootContainerPopulateLoot => {
             // The plugin's edits so far first (RsfHost flushed them into this call's effects).
             let id = call.ent;
