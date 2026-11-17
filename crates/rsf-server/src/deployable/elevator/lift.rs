@@ -84,9 +84,8 @@ pub fn raise_lower(world: &mut World, e: Entity, target: i32, relative: bool) ->
 }
 
 /// port: Elevator.RequestMoveLiftTo — powered, idle, a valid other floor, a lift with a clear
-/// line to it: tween there at `LiftSpeedPerMetre`, Busy over the shaft until `+LiftEndMoveDelay`.
-/// Not modelled: the lift's VehicleTrigger (`CanMove`: no vehicles ride it) and its descending
-/// hurt trigger.
+/// line to it: tween there at `LiftSpeedPerMetre`, Busy over the shaft until `+LiftEndMoveDelay`,
+/// the crush trigger on while it goes below the top floor.
 #[crate::probe::hit]
 pub fn request_move_lift_to(world: &mut World, e: Entity, target: i32) -> Option<f32> {
     if ctx::has(world, e, BUSY) || !ctx::has(world, e, RESERVED8) || target < 0 || target > floor(world, e) {
@@ -96,6 +95,9 @@ pub fn request_move_lift_to(world: &mut World, e: Entity, target: i32) -> Option
         return None;
     }
     let l = lift_of(world, e)?;
+    if !super::triggers::can_move(world, l) {
+        return None;
+    }
     let to = floor_position(world, e, target);
     let from = pos(world, l);
     let phys = world.get_resource::<crate::physics::Physics>()?;
@@ -109,8 +111,10 @@ pub fn request_move_lift_to(world: &mut World, e: Entity, target: i32) -> Option
     // init's `time <= 0 → Mathf.Epsilon`
     let tween_time = if travel <= 0.0 { f32::from_bits(1) } else { travel };
     world.entity_mut(l).insert(Tween { to: to.y, time: tween_time, delay, passed: 0.0, from: None });
-    let time = travel + delay;
-    ctx::set(world, e, BUSY, true);
+    let time = travel + delay;    ctx::set(world, e, BUSY, true);
+    if target < floor(world, e) {
+        super::triggers::toggle_hurt_trigger(world, l, true);
+    }
     ctx::set(world, l, BUSY, true);
     schedule(world, e, invoke(Timer::ClearBusy), time + end_delay);
     for x in super::broadcast(world, e) {
@@ -121,9 +125,9 @@ pub fn request_move_lift_to(world: &mut World, e: Entity, target: i32) -> Option
 
 /// port: Elevator.ClearBusy
 #[crate::probe::hit]
-pub fn clear_busy(world: &mut World, e: Entity) {
-    ctx::set(world, e, BUSY, false);
+pub fn clear_busy(world: &mut World, e: Entity) {    ctx::set(world, e, BUSY, false);
     if let Some(l) = lift_of(world, e) {
+        super::triggers::toggle_hurt_trigger(world, l, false);
         ctx::set(world, l, BUSY, false);
     }
     for x in super::broadcast(world, e) {
@@ -134,12 +138,19 @@ pub fn clear_busy(world: &mut World, e: Entity) {
 /// port: ElevatorLift.ClearDirection
 #[crate::probe::hit]
 pub fn clear_direction(world: &mut World, l: Entity) {
-    let f = ctx::flags(world, l);
-    let new = f & !(RESERVED1 | RESERVED2 | RESERVED6);
+    let f = ctx::flags(world, l);    let new = f & !(RESERVED1 | RESERVED2 | RESERVED6);
     if new != f {
         crate::base::flags::set_local(world, l, RESERVED1 | RESERVED2 | RESERVED6, false);
         ctx::update(world, l);
     }
+}
+
+/// port: ElevatorLift.Hurt — `Some` for a lift: the hit goes to its owner floor (`None`: an
+/// ownerless lift takes nothing).
+#[crate::probe::hit]
+pub fn hurt_owner(world: &World, e: Entity) -> Option<Option<Entity>> {
+    world.get::<super::Lift>(e)?;
+    Some(owner_of(world, e))
 }
 
 /// port: ElevatorLift.Server_RaiseLowerFloor (IsVisible 3 m: the surface guard)
@@ -147,8 +158,7 @@ pub fn clear_direction(world: &mut World, l: Entity) {
 pub fn rpc_raise_lower_floor(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
     let target = r.i32().or_kick(rpc)?;
-    let relative = r.bool().or_kick(rpc)?;
-    let Some(owner) = owner_of(world, rpc.target) else { return Err(rpc.err()) };
+    let relative = r.bool().or_kick(rpc)?;    let Some(owner) = owner_of(world, rpc.target) else { return Err(rpc.err()) };
     let up = raise_lower(world, owner, target, relative);
     let l = rpc.target;
     let old = ctx::flags(world, l);
@@ -182,7 +192,10 @@ pub fn frame(world: &mut World) {
         if let Some(mut tf) = world.get_mut::<Transform>(l) {
             tf.position.y = y;
         }
-        ctx::update(world, l);
+        crate::entity::colliders::move_colliders(world, l);
+        if let Some(mut tick) = world.get_mut::<crate::item_physics::net_position::PositionTick>(l) {
+            tick.changed = true;
+        }
         if t.passed >= t.time {
             world.entity_mut(l).remove::<Tween>();
         } else {

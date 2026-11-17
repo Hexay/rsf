@@ -128,7 +128,7 @@ fn on_receive_tick(
     super::antihack::receive_tick(world, e, tick, now);
     if invalid {
         if let Some(conn) = world.get::<Player>(e).and_then(|p| p.owner) {
-            crate::conn::kick(world, conn, "Kicked: Invalid Rotation");
+            crate::conn::kick_player(world, conn, "Kicked: Invalid Rotation");
         }
         return;
     }

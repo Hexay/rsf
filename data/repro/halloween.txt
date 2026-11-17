@@ -1,0 +1,36 @@
+# botfarm repro script (docs/net/REPRO.md): the Halloween candy hunt (docs/server/EVENTS.md
+# § Halloween hunt). The schedule's event (HalloweenHunt at the origin) spawns 4–5 candies 15–25 m
+# around each active player, disabled for the 15 s warmup; the bot picks up five (StartPickUp, ~1.2 s,
+# PickUp: each spawns 1–2 more ahead of it), then waits out the 180 s hunt, the awards and the
+# 10 s cooldown kill. Flat field on the bigmap (quarry.txt's spot).
+teleport -269.2 490
+wait 2000
+console eventschedule.triggerevent event_halloween
+wait 17000
+beside collectablecandy
+rpc collectablecandy CollectableEasterEgg.RPC_StartPickUp
+wait 1200
+rpc collectablecandy CollectableEasterEgg.RPC_PickUp
+wait 1000
+beside collectablecandy
+rpc collectablecandy CollectableEasterEgg.RPC_StartPickUp
+wait 1200
+rpc collectablecandy CollectableEasterEgg.RPC_PickUp
+wait 1000
+beside collectablecandy
+rpc collectablecandy CollectableEasterEgg.RPC_StartPickUp
+wait 1200
+rpc collectablecandy CollectableEasterEgg.RPC_PickUp
+wait 1000
+beside collectablecandy
+rpc collectablecandy CollectableEasterEgg.RPC_StartPickUp
+wait 300
+rpc collectablecandy CollectableEasterEgg.RPC_PickUp
+wait 1500
+rpc collectablecandy CollectableEasterEgg.RPC_PickUp
+wait 1000
+beside collectablecandy
+rpc collectablecandy CollectableEasterEgg.RPC_StartPickUp
+wait 1200
+rpc collectablecandy CollectableEasterEgg.RPC_PickUp
+wait 190000

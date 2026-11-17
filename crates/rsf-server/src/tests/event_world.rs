@@ -9,6 +9,7 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
+use super::event_world_compare::compare;
 use super::harness::Harness;
 use super::io_world::log::executed;
 use crate::sim::Content;
@@ -19,7 +20,7 @@ const STEP: Duration = Duration::from_nanos(31_250_000);
 /// One dump: `(type, fields after the type)` by net id.
 type Dump = BTreeMap<u64, (String, Vec<String>)>;
 
-fn f(s: &str) -> f32 {
+pub(super) fn f(s: &str) -> f32 {
     f32::from_bits(u32::from_str_radix(s.trim_start_matches("0x"), 16).unwrap_or(0))
 }
 
@@ -30,12 +31,13 @@ fn parse(line: &str) -> Option<(u64, (String, Vec<String>))> {
     Some((id, (ty, a.collect())))
 }
 
-/// Vanilla's dumps; a block closes at its `rsf.dumpev` reply.
-fn vanilla_dumps(log: &str) -> Vec<Dump> {
+/// Vanilla's dumps with their frames; a block closes at its `rsf.dumpev` reply.
+fn vanilla_dumps(log: &str) -> Vec<(u32, Dump)> {
     let (mut out, mut cur) = (Vec::new(), Dump::new());
     for l in log.lines() {
-        if l.contains("[rsf-tap] scenario f") && l.contains(": rsf.dumpev") {
-            out.push(std::mem::take(&mut cur));
+        if let Some(r) = l.split_once("[rsf-tap] scenario f").map(|(_, r)| r).filter(|_| l.contains(": rsf.dumpev")) {
+            let frame = r.split(|c: char| !c.is_ascii_digit()).next().and_then(|n| n.parse().ok()).unwrap_or(0);
+            out.push((frame, std::mem::take(&mut cur)));
         } else if let Some((id, v)) = l.split_once("[rsf-tap] ev ").and_then(|(_, r)| parse(r)) {
             // the world's own hackable crates (oil rigs): only a CH47's dropped one is ported
             if v.0 == "HackableLockedCrate" && v.1.get(9).is_some_and(|t| t == "False") {
@@ -105,85 +107,6 @@ fn content() -> Content {
     Content { truth, physics, layers, save, building, blocks, ..Default::default() }
 }
 
-/// A heli line's differing fields: `name vanilla/ours` (the pose by component).
-fn heli_diff(v: &[String], g: &[String]) -> String {
-    const POSE: [&str; 8] = ["pos.x", "pos.y", "pos.z", "rot.x", "rot.y", "rot.z", "rot.w", "flags"];
-    let n = v.len().max(g.len());
-    (0..n)
-        .filter(|&k| v.get(k) != g.get(k))
-        .map(|k| {
-            let (a, b) = (v.get(k).map_or("-", String::as_str), g.get(k).map_or("-", String::as_str));
-            match POSE.get(k) {
-                Some(name) => format!("{name} {a}/{b}"),
-                None => format!("{a} / {}", b.split_once('=').map_or(b, |x| x.1)),
-            }
-        })
-        .collect::<Vec<_>>()
-        .join("; ")
-}
-
-/// The largest position component difference, in cm.
-fn pose_cm(v: &[String], g: &[String]) -> f32 {
-    (0..3).map(|k| ((f(&v[k]) - f(&g[k])) * 100.0).abs()).fold(0.0f32, f32::max)
-}
-
-/// The rotations (tokens 3..7) within ~0.8° of each other.
-fn rot_close(v: &[String], g: &[String]) -> bool {
-    (3..7).map(|k| f(&v[k]) * f(&g[k])).sum::<f32>().abs() > 0.99997
-}
-
-/// `(same, total)`; prints each difference.
-fn compare(i: usize, want: &BTreeMap<String, Vec<String>>, got: &BTreeMap<String, Vec<String>>) -> (usize, usize) {
-    let (mut same, mut total) = (0, 0);
-    let fireballs = |m: &BTreeMap<String, Vec<String>>| m.keys().filter(|l| l.starts_with("FireBall")).count();
-    if fireballs(want) != fireballs(got) {
-        println!("   dump {i}: fireballs {} / ours {}", fireballs(want), fireballs(got));
-        let only = |a: &BTreeMap<String, Vec<String>>, b: &BTreeMap<String, Vec<String>>| a.iter().filter(|(l, v)| l.starts_with("FireBall") && !b.contains_key(*l) && v.len() > 2).map(|(l, v)| format!("{l} {:.2} {:.2} {:.2}", f(&v[0]), f(&v[1]), f(&v[2]))).collect::<Vec<_>>();
-        println!("     vanilla only {:?}; ours only {:?}", only(want, got), only(got, want));
-    }
-    let skip = |l: &str| l.starts_with("FireBall");
-    for (label, v) in want.iter().filter(|(l, _)| !skip(l)) {
-        let g = got.get(label);
-        let ok = match g {
-            None => false,
-            // the heli wreck is PhysX (gibs, crates) and fire spread: gibs exist, crates' flags and loot
-            Some(_) if label.starts_with("HelicopterDebris") => true,
-            Some(g) if label.starts_with("LockedByEntCrate") => v[7..] == g[7..],
-            // the signal sits where ours' synthetic terrain puts it (and vanilla's rolls): flags only
-            Some(g) if label.starts_with("SupplySignal") => v[7] == g[7],
-            // landed (no parachute): flags, lootable, loot exact; the pose to 25 cm
-            Some(g) if label.starts_with("SupplyDrop") && v[7] == "0" => {
-                let cm = pose_cm(v, g);
-                if cm > 0.0 {
-                    println!("   dump {i} {label}: rest pose {cm:.1} cm off");
-                }
-                v[7..] == g[7..] && cm < 25.0
-            }
-            // a CH47's crate is PhysX (rotation noise, the rest pose); a CH47 rider's local pose is
-            // float noise per dump in vanilla too: the pose by tolerance, the rest exact
-            Some(g) if label.starts_with("HackableLockedCrate") => v[7..] == g[7..] && pose_cm(v, g) < 25.0 && rot_close(v, g),
-            Some(g) if v.get(8).is_some_and(|t| t == "ch47") => v[7..] == g[7..] && pose_cm(v, g) < 1.0 && rot_close(v, g),
-            // a ship NPC's deck hit is ulps off on some of the hull's shapes (EVENTS.md § Cargo ship)
-            Some(g) if label.starts_with("ScientistNPC") && v.get(8).is_some_and(|t| t == "local") => {
-                v[7..] == g[7..] && pose_cm(v, g) < 1.0 && rot_close(v, g)
-            }
-            Some(g) => v == g,
-        };
-        total += 1;
-        same += usize::from(ok);
-        if !ok && let Some(g) = g.filter(|_| ["PatrolHelicopter", "CargoShip", "CH47", "BradleyAPC"].iter().any(|p| label.starts_with(p))) {
-            println!("!! dump {i} {label}: {}", heli_diff(v, g));
-        } else if !ok {
-            println!("!! dump {i} {label}: vanilla {} | ours {}", v.join(" "), g.map_or("-".into(), |g| g.join(" ")));
-        }
-    }
-    for (label, g) in got.iter().filter(|(l, _)| !want.contains_key(*l) && !skip(l)) {
-        total += 1;
-        println!("!! dump {i} {label}: only ours {}", g.join(" "));
-    }
-    (same, total)
-}
-
 /// The scenario `log_path`'s vanilla ran, on ours, every dump compared (the cases:
 /// `event_world_cases`).
 pub(super) fn world_check(log_path: &str) { world_check_cfg(log_path, |_| {}, |_| {}) }
@@ -191,8 +114,11 @@ pub(super) fn world_check(log_path: &str) { world_check_cfg(log_path, |_| {}, |_
 /// `world_check` with a config change and extra resources (live NPCs, staged truth).
 pub(super) fn world_check_cfg(log_path: &str, cfg: impl FnOnce(&mut crate::config::ServerConfig), extra: impl FnOnce(&mut bevy_ecs::world::World)) {
     let log = std::fs::read_to_string(log_path).expect("vanilla server.log");
+    let dir = std::path::Path::new(log_path).parent().unwrap();
+    // past the census's end (det-done.json `frames`) vanilla's draws are unknown: those dumps aren't compared
+    let end = std::fs::read_to_string(dir.join("det-done.json")).ok().and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok()?.get("frames")?.as_u64()).map_or(u32::MAX, |f| f as u32);
     let want = vanilla_dumps(&log);
-    let mut h = run_scenario_cfg(&log, std::path::Path::new(log_path).parent().unwrap(), cfg, |w| {
+    let mut h = run_scenario_cfg(&log, dir, cfg, |w| {
         w.insert_resource(crate::events::dump::Dumps::default());
         w.insert_resource(vanilla_ids(&log));
         extra(w);
@@ -200,12 +126,13 @@ pub(super) fn world_check_cfg(log_path: &str, cfg: impl FnOnce(&mut crate::confi
     let ours: Vec<Dump> = h.sim.world_mut().remove_resource::<crate::events::dump::Dumps>().unwrap().0.iter().map(|d| d.iter().filter_map(|l| parse(l)).collect()).collect();
     let (mut lv, mut lo) = (Labels::default(), Labels::default());
     let (mut same, mut total) = (0, 0);
-    for (i, (v, o)) in want.iter().zip(&ours).enumerate() {
+    let compared = want.iter().take_while(|(f, _)| *f <= end).count();
+    for (i, ((_, v), o)) in want.iter().zip(&ours).take(compared).enumerate() {
         let (s, t) = compare(i, &lv.relabel(v), &lo.relabel(o));
         same += s;
         total += t;
     }
-    println!("events world check: {same}/{total} identical over {} dumps", want.len());
+    println!("events world check: {same}/{total} identical over {compared} dumps ({} past the census end)", want.len() - compared);
     print_unmatched(&h);
     assert_eq!(want.len(), ours.len(), "dump counts differ");
     assert_eq!(same, total);

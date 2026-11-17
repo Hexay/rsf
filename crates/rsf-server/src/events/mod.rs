@@ -1,7 +1,8 @@
 //! Scheduled events (docs/server/EVENTS.md): the world's `EventSchedule`s (`schedule`) and the
 //! airdrop — `CargoPlane` (`cargo_plane`), its `SupplyDrop` (`supply_drop`) and the
 //! `SupplySignal` that calls one (`supply_signal`); the patrol heli (`heli`), the cargo ship
-//! (`cargo`), the CH47 (`ch47`), the road Bradley (`bradley`).
+//! (`cargo`), the CH47 (`ch47`), the road Bradley (`bradley`), the F15 flyby (`f15`), the egg
+//! and candy hunts (`hunt`), the travelling vendor's event gate (`vendor`).
 
 pub mod bradley;
 pub mod cargo;
@@ -9,8 +10,11 @@ pub mod cargo_plane;
 pub mod ch47;
 pub mod data;
 pub mod dump;
+pub mod f15;
 pub mod fall;
+pub mod hunt;
 pub mod schedule;
+pub mod vendor;
 pub mod smoke_grenade;
 pub mod supply_drop;
 pub mod supply_signal;
@@ -23,10 +27,16 @@ use crate::math::Vec3;
 use crate::truth::Prefabs;
 
 /// The event targets a schedule spawns (the rest are not ported).
-pub const PORTED: [&str; 4] = ["CargoPlane", "PatrolHelicopter", "CargoShip", "CH47HelicopterAIController"];
+pub const PORTED: [&str; 6] = ["CargoPlane", "PatrolHelicopter", "CargoShip", "CH47HelicopterAIController", "F15", "EggHuntEvent"];
 
 /// Entity types whose raw prefab fields truth keeps for this module (`PrefabInfo::io`).
-pub const RAW_FIELD_TYPES: [&str; 10] = [
+pub const RAW_FIELD_TYPES: [&str; 16] = [
+    "ElevatorLift",
+    "ElevatorLiftPlayer",
+    "CH47ReinforcementListener",
+    "EggHuntEvent",
+    "HalloweenHunt",
+    "CollectableEasterEgg",
     "CargoPlane",
     "SupplySignal",
     "PatrolHelicopter",
@@ -55,6 +65,8 @@ pub enum Timer {
     Cargo(cargo::Timer),
     Ch47(ch47::Timer),
     Bradley(bradley::Timer),
+    F15(f15::Timer),
+    Hunt(hunt::Timer),
 }
 
 /// Startup: truth events.json's schedules (none without the file).
@@ -83,6 +95,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     cargo::server_init(world, e);
     ch47::server_init(world, e);
     bradley::server_init(world, e);
+    f15::server_init(world, e);
+    hunt::server_init(world, e);
 }
 
 /// `TriggeredEventSpawn` (the `TriggeredEventPrefab`'s message before `Spawn`).
@@ -99,13 +113,15 @@ pub fn fixed_update(world: &mut World) {
     cargo::fixed_update(world);
     ch47::fixed_update(world);
     bradley::fixed_update(world);
+    f15::fixed_update(world);
 }
 
-/// Each frame (Unity `Update`, after `ServerMgr.Update`): the schedules, the planes.
+/// Each frame (Unity `Update`, after `ServerMgr.Update`): the schedules, the planes, the hunts.
 pub fn frame(world: &mut World) {
     schedule::frame(world);
     cargo_plane::update(world);
     heli::update(world);
+    hunt::update(world);
 }
 
 pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
@@ -118,6 +134,8 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::Cargo(t) => cargo::run_timer(world, e, t),
         Timer::Ch47(t) => ch47::run_timer(world, e, t),
         Timer::Bradley(t) => bradley::run_timer(world, e, t),
+        Timer::F15(t) => f15::run_timer(world, e, t),
+        Timer::Hunt(t) => hunt::run_timer(world, e, t),
     }
 }
 

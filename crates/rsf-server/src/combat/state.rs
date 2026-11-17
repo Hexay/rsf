@@ -132,6 +132,9 @@ pub fn is_dead(world: &World, e: Entity) -> bool {
 /// hostile pauses exist here.
 #[crate::probe::hit]
 pub fn mark_hostile_for(world: &mut World, e: Entity, duration: f32) {
+    if crate::plugins::interact_hooks::mark_hostile(world, e, duration) {
+        return;
+    }
     let now = world.resource::<SimTime>().seconds();
     let until = un_hostile(world, e);
     let Some((userid, conn)) = world.get::<Player>(e).map(|p| (p.userid, p.owner)) else {

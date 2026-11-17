@@ -132,6 +132,23 @@ pub fn kick(world: &mut World, conn: ConnId, reason: &str) {
     on_disconnected(world, conn, &format!("Kicked: {reason}"));
 }
 
+/// port: BasePlayer.Kick — the connection's kick, then OnPlayerKicked on its player.
+#[crate::probe::hit]
+pub fn kick_player(world: &mut World, conn: ConnId, reason: &str) {
+    let player = rsf_plugins::subscribed(rsf_plugins::Hook::OnPlayerKicked)
+        .then(|| {
+            world
+                .query::<(Entity, &crate::entity::player::Player)>()
+                .iter(world)
+                .find_map(|(e, p)| (p.owner == Some(conn)).then_some(e))
+        })
+        .flatten();
+    kick(world, conn, reason);
+    if let Some(e) = player.filter(|&e| world.get_entity(e).is_ok()) {
+        crate::plugins::server_hooks::player_kicked(world, e, reason);
+    }
+}
+
 /// port: ServerMgr.OnDisconnected (+ Network.Server.RemoveConnection) — leave auth (ending the
 /// Steam session if it was ok), the player's `OnDisconnected`, forget the connection.
 #[crate::probe::hit]

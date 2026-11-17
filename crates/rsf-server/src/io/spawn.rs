@@ -260,6 +260,7 @@ pub fn post_server_load(world: &mut World) {
                 n.flags = f;
             }
         }
+        rsf_io::spooky::post_server_load(io);
     });
     super::biofuel::post_server_load(world);
     super::grid::post_server_load(world);

@@ -1,5 +1,5 @@
 //! `SenseHost` for [`Live`]: the player and brain grids, candidates' facts, the owner's eyes and
-//! sight (game physics LOS). Gaps: no safe zones, noise, hostility timers.
+//! sight (game physics LOS). Gaps: noise, hostility timers.
 
 use bevy_ecs::prelude::*;
 use rsf_ai::math::{V3, distance};
@@ -103,8 +103,8 @@ impl SenseHost for Live<'_> {
     fn brains_in_sphere(&mut self, pos: V3, range: f32) -> Vec<u64> {
         self.in_sphere(pos, range, true)
     }
-    fn in_safe_zone(&mut self, _id: u64) -> bool {
-        false
+    fn in_safe_zone(&mut self, id: u64) -> bool {
+        rsf_npc::host::Host::in_safe_zone(self, id)
     }
     fn last_noise(&mut self, id: u64) -> (f32, V3) {
         (f32::NEG_INFINITY, self.pos_of(id).unwrap_or_default())

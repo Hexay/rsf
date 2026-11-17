@@ -4,7 +4,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use super::{ColliderLibrary, codec, codec_triggers};
+use super::{ColliderLibrary, codec, codec_triggers, roots};
 
 impl ColliderLibrary {
     /// Also attaches PhysX's cooked mesh trees from the `.bv4` sidecar beside it when present
@@ -21,6 +21,13 @@ impl ColliderLibrary {
                 return Err(codec::bad(&format!("triggers sidecar is build {build}, colliders {}", lib.build)));
             }
             lib.triggers = triggers;
+        }
+        if let Ok(bytes) = std::fs::read(Self::roots_path(path)) {
+            let (build, scales) = roots::decode(&bytes)?;
+            if build != lib.build {
+                return Err(codec::bad(&format!("root-scale sidecar is build {build}, colliders {}", lib.build)));
+            }
+            lib.root_scales = scales;
         }
         Ok(lib)
     }
@@ -42,6 +49,9 @@ impl ColliderLibrary {
         std::fs::write(path, codec::encode(self))?;
         if self.trigger_count() > 0 {
             std::fs::write(Self::triggers_path(path), codec_triggers::encode(&self.build, &self.triggers))?;
+        }
+        if !self.root_scales.is_empty() {
+            std::fs::write(Self::roots_path(path), roots::encode(&self.build, &self.root_scales))?;
         }
         Ok(())
     }

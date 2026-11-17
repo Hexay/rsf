@@ -106,6 +106,9 @@ pub fn create_spray(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let path = fields::str_or(world, rpc.target, "SprayDecalEntityRef", "assets/prefabs/tools/spraycan/sprays/spray.decal.prefab");
     let Some(prefab) = world.resource::<crate::truth::Prefabs>().id_of(&path) else { return Ok(()) };
     let rot = facing(Vec3::new(normal.x, normal.y, normal.z));
+    if crate::plugins::interact_hooks::spray_create(world, rpc.target, [at.x, at.y, at.z], [rot.x, rot.y, rot.z]) {
+        return Ok(());
+    }
     let one = Vec3::new(1.0, 1.0, 1.0);
     if let Some(e) = crate::entity::spawn::create_prefab(world, prefab, at, rot, one) {
         let share = crate::entity::held::owner_item_take_ownership(world, rpc.target);

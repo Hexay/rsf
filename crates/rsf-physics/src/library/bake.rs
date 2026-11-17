@@ -96,7 +96,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     let mut material_index: HashMap<Site, u16> = HashMap::new();
     let mut materials = Vec::new();
     let mut part_materials = HashMap::new();
-    let mut reroots = HashMap::new();
+    let (mut reroots, mut root_scales) = (HashMap::new(), HashMap::new());
     let mut triggers = TriggerBake::default();
     for (id, full, stem) in &keys {
         // The full path is unambiguous; a stem can name several prefabs in different folders.
@@ -139,10 +139,10 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         let mut note = |raw: &[u16], pick: fn(&mut Destroyer) -> &mut Vec<u32>, index: usize| {
             raw.iter().for_each(|&d| pick(&mut destroyers[usize::from(d)]).push(index as u32));
         };
-        let mut cache = MeshCache {
-            index: &mut mesh_index,
-            meshes: &mut meshes,
-        };
+        let mut cache = MeshCache { index: &mut mesh_index, meshes: &mut meshes };
+        if let Some(s) = sources.root_scale(best_site).filter(|&s| !super::roots::is_unit(s)) {
+            root_scales.insert(*id, s);
+        }
         let staged: Vec<Vec<u32>> = sources
             .stage_meshes(best_site)
             .into_iter()
@@ -245,10 +245,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         }
     }
     report.meshes = meshes.len();
-    report.triangles = meshes
-        .iter()
-        .map(|m: &Arc<TriMesh>| m.triangle_count())
-        .sum();
+    report.triangles = meshes.iter().map(|m: &Arc<TriMesh>| m.triangle_count()).sum();
     report.staged = stages.len();
     let mut lib = ColliderLibrary::new(input.build.clone(), prefabs, meshes);
     lib.stages = stages;
@@ -259,6 +256,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     lib.materials = materials;
     lib.part_materials = part_materials;
     lib.reroots = reroots;
+    lib.root_scales = root_scales;
     report.triggers = triggers.count();
     report.broken_meshes += triggers.broken_meshes;
     lib.triggers = triggers.set;

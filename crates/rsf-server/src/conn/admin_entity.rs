@@ -116,7 +116,12 @@ fn admin_kill(world: &mut World, e: Entity) {
     else {
         return;
     };
-    let parent = crate::children::parent_of(world, e);
+    // ElevatorLift.AdminKill: its `owner` floor, not a parent (the lift is a root entity)
+    let parent = if info.is("ElevatorLift") {
+        crate::deployable::elevator::owner_of(world, e)
+    } else {
+        crate::children::parent_of(world, e)
+    };
     if ["ApartmentRoom", "DeepSeaFloatingCity", "DeepSeaIsland", "NexusDockTerminal"].iter().any(|t| info.is(t)) {
         return;
     }

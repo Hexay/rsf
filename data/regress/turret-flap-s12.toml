@@ -140,6 +140,7 @@ absent = [
     "rpc moveitem missing rpc signalfromserver @ -: -",
     "rpc pumpwater missing rpc signalfromserver @ watergun.entity: -",
     "rpc stopfiring missing update @ watergun.entity: -",
+    "rpc itemcmd extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: player hurt: #.# type # health #.# [player #]",
@@ -209,7 +210,7 @@ causes = [
     'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
     "rpc doplace missing effect frame_place @ building_planner.entity: -",
     "rpc issuepetcommandraycast missing effect decal_bullet_flesh_exit_01 @ player: -",
-    "rpc itemcmd extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc itemcmd extra destroy building_planner.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_arid_cactus/cactus-#.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra effect chandelier-adjust-height @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra spawn reinforcedwoodshield.entity @ -: -",

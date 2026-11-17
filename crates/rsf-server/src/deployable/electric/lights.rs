@@ -8,7 +8,35 @@ use crate::base::flags::ON;
 use crate::deployable::ctx::{self, ReadOr, Rpc};
 use crate::entity::Transform;
 use crate::entity::rpc_server::RpcError;
+/// port: SpookySpeaker.SetWantsOn — through the graph (`rsf_io::spooky`).
+#[crate::probe::hit]
+pub fn spooky_set_wants_on(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let on = rpc.read().bool().or_kick(rpc)?;
+    if let Some(id) = crate::io::node_id(world, rpc.target) {
+        crate::io::with_io(world, |io| rsf_io::spooky::set_target_state(io, id, on));
+    }
+    Ok(())
+}
 
+/// port: StrobeLight.SetStrobe — through the graph (`rsf_io::strobe`).
+#[crate::probe::hit]
+pub fn strobe_set(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let on = rpc.read().bool().or_kick(rpc)?;
+    if let Some(id) = crate::io::node_id(world, rpc.target) {
+        crate::io::with_io(world, |io| rsf_io::strobe::set_strobe(io, id, on));
+    }
+    Ok(())
+}
+
+/// port: StrobeLight.SetStrobeSpeed — through the graph.
+#[crate::probe::hit]
+pub fn strobe_set_speed(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let speed = rpc.read().i32().or_kick(rpc)?;
+    if let Some(id) = crate::io::node_id(world, rpc.target) {
+        crate::io::with_io(world, |io| rsf_io::strobe::set_strobe_speed(io, id, speed));
+    }
+    Ok(())
+}
 
 /// port: Candle.SetWantsOn — `On` with a queued update, then the burn (`candle`).
 #[crate::probe::hit]

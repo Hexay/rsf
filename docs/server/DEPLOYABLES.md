@@ -158,6 +158,22 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   without it ours saved frequency 0 (statediff shows an all-default submessage as
   `ioEntity: - | {}`, which read as "vanilla has none").
 - ElectricGenerator.Save: `electricGenerator` on disk for every generator (`io/save.rs`).
+- Consumption-only classes as `Kind::Plain`: Chandelier 4, StringLights / ChristmasLights 5,
+  Fridge `PowerConsumption`, AudioVisualisationEntityLight / DiscoFloor / LaserLight 1 (their
+  R8-rising `Client_PlayAudioFrom` to an upstream audio source is not ported). SmartSwitch =
+  `Kind::Switch` (its overrides are ElectricSwitch's; `ToggleSwitch`: `electric/controls.rs`).
+- IFoodSpoilModifier (`clocks/refrigeration.rs`): a Fridge / VendingMachine holder with Reserved8
+  answers its prefab's `PoweredFoodSpoilageRateMultiplier` (fridges 0, vending 0.1), else 1; items
+  directly in its containers get Refrigerated + InRefrigeratedContainer and `refrigeratedSeconds`
+  (cream at 4 h); nested containers have no `entityOwner`. VendingMachine has no IO kind yet, so
+  ours never powers one.
+- SpookySpeaker (`spooky.rs`): any update on input 0 → On, input 1 → off; On runs
+  `SendPlaySound` (host `PlaySpookySound` to the group) every soundSpacing ± rand and DelayedOff
+  at 2 h; `SetWantsOn` RPC, PostServerLoad's UpdateInvokes. StrobeLight (`strobe.rs`): inputs
+  0/1/2, `SetStrobe`/`SetStrobeSpeed`, speed flags R9–R11, `SelfDamage` every 10 s (host Hurt,
+  Decay, burnRate / lifeTime × MaxHealth). PressurePad (`pad.rs`, a root): the host's box trigger
+  (`io/detector.rs`, bundle collider + interest layers) → OnObjects pulses
+  max(pressPowerAmount, input) for pressPowerTime (R3), then passes a powered input while occupied.
 - SearchLight: rsf-io `Kind::Plain` (consumption 10); `OnFlagsChanged`: HasPower arriving while
   flickering → host `Hurt(25)`. The RPC side: `electric/lights.rs`; `aimDir` (SetTargetAimpoint,
   Save's `autoturret.aimDir`): `electric/search_light_aim.rs`. Candle.Burn: `electric/candle.rs`.
@@ -178,12 +194,22 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   `GetWorldSpaceFloorPosition`, root rotation; lift Reserved5 = IsPowered), the lift's
   `Server_RaiseLowerFloor` (Reserved1/2/6 for 0.7 s, button effect), `RequestMoveLiftTo` (LOS
   mask 2097152, Busy over the shaft, ClearBusy after travel + LiftEndMoveDelay) with LeanTween
-  `moveY` per frame in `base::frame` (`lift.rs`), Save/Load, kill cascade (floor below becomes
-  top, floors above gib). Not ported: ElevatorStatic, the lift's VehicleTrigger (`CanMove` true)
-  and descending hurt trigger, `ConstructionSocket_Elevator`'s MaxFloor/OBB checks, Hurt and
-  AdminKill forwarding to the owner, lockstep invokes (ClearBusy/ClearDirection are ours' timers).
-  Unchecked against vanilla: `data/repro/elevator.txt` never got a floor placed (the bot's
-  DoPlace fails IsActiveItem on both servers).
+  `moveY` per frame in `base::frame` (`lift.rs`: the lift's colliders follow, its `syncPosition`
+  tick sends EntityPosition, no full update), Save/Load, kill cascade (floor below becomes
+  top, floors above gib). The floor's two server-side `EntityFlag_Toggle`s on colliders
+  (`colliders.rs`): `elevator_shaft_top` only on the top floor (else a rider clips the floor
+  below's top cap and unparents), the shaft section's MeshCollider off while Busy. ClearBusy /
+  ClearDirection run in InvokeHandler.LateUpdate's slot (`Invoke::late`): due in a player-update
+  frame, their update waits for the next one (vanilla's ride-1 third `update`; whether ours
+  matches depends on the replay's derived frame grid, ±1 frame). The lift's triggers
+  (`triggers.rs`, boxes from the prefab dump): `VehicleTrigger` → `CanMove` (only truth's
+  `vehicleWhitelist` prefabs on Vehicle_World in the box; overlap taken at the call), the
+  `CrushTrigger` on while moving below the top floor (players/AI in its box, centre below it, in
+  sight: 1200 BluntTrauma every 4 s, the lift as attacker). The lift's Hurt and AdminKill go to its
+  owner floor; `ConstructionSocket_Elevator.CanConnectToEntity` (`MaxFloor`, 2 × 0.5 × 2
+  Construction box) in DoPlacement; its `CanConnect` box is not (stability is physics-free). Not
+  ported: ElevatorStatic. Checked by `data/repro/elevator.txt` (two floors, teleport onto the
+  lift, two rides) and `data/repro/elevator-crush.txt` (the lift called down onto the bot).
 - `IOEntity.ProcessQueue` frame budgets (0.5–1 ms wall time): ours drains every queue. Vanilla can
   split a root's duplicate queue entries (MarkDirty + OnCircuitChanged) over frames, so an igniter
   wired live gets UpdateFromInput twice a frame apart, and ignites twice (repro igniter: one
