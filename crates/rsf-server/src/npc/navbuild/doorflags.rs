@@ -74,7 +74,7 @@ impl DoorGates {
         let r = super::matrix::trs(&unit)[0];
         let open = flags::has(world, e, OPEN);
         let state = if open { OPEN_STATE } else if super::collect::npc_openable(world, e).unwrap_or(false) { 1 } else { BLOCKED };
-        let s = root.scale;
+        let s = rsf_physics::math::lossy::lossy_scale([(root.rotation, root.scale)], root.rotation);
         Some(Door { pos, m: super::matrix::trs(&root), right: [r[0], r[1], r[2]], scale: [s.x, s.y, s.z], geo, open, reserved1: flags::has(world, e, RESERVED1), state })
     }
 
@@ -131,14 +131,44 @@ impl DoorGates {
         }
     }
 
+    /// port: RustNavDoorGates.RemoveFromNeighbourLists
+    #[crate::probe::hit]
+    fn remove_from_neighbours(&mut self, i: usize) {
+        let e = self.doors[i].e;
+        for o in self.doors[i].owners.take().unwrap_or_default() {
+            if let Some(list) = self.index(o).and_then(|j| self.doors[j].owners.as_mut()) {
+                list.retain(|&x| x != e);
+            }
+        }
+    }
+
     fn register_entry(&mut self, world: &World, e: Entity) -> bool {
-        let Some(t) = world.get::<Transform>(e) else { return false };
+        let Some(t) = world.get::<Transform>(e).filter(|_| !part_of_player_boat(world, e)) else { return false };
         self.doors.push(Entry { e, grid: [t.position.x, t.position.y, t.position.z], owners: None, refs: None });
         let i = self.doors.len() - 1;
         self.add_to_neighbours(world, i);
         true
     }
 }
+
+/// port: PlayerBoat.IsPartOfPlayerBoat
+/// TODO: `IsBuiltOntoAnUnfinishedBoat` (needs `BoatBuildingStation`, not ported).
+#[crate::probe::hit]
+fn part_of_player_boat(world: &World, e: Entity) -> bool {
+    let prefabs = world.resource::<crate::truth::Prefabs>();
+    let mut at = Some(e);
+    while let Some(x) = at {
+        let info = world.get::<Networkable>(x).and_then(|n| prefabs.get(n.prefab_id));
+        if info.is_some_and(|i| BOAT_PIECES.iter().any(|t| i.is(t))) {
+            return true;
+        }
+        at = crate::children::parent_of(world, x).filter(|&p| p != x);
+    }
+    false
+}
+
+/// `PlayerBoat`, `BoatBuildingBlock` and the `IBoatBuildingPiece` types.
+const BOAT_PIECES: [&str; 8] = ["PlayerBoat", "BoatBuildingBlock", "SteeringWheel", "Plank", "Anchor", "Sail", "SmallEngine", "SmallRamp"];
 
 fn expanded(b: &Bounds, amount: f32) -> Bounds {
     let mut b = *b;
@@ -182,13 +212,14 @@ pub fn on_door_toggled(world: &mut World, e: Entity) {
     let (Some(i), Some(t), true) = (g.index(e), world.get::<Transform>(e), g.inputs.is_some()) else { return world.insert_resource(g) };
     let p = [t.position.x, t.position.y, t.position.z];
     let d = g.doors[i].grid;
+    if part_of_player_boat(world, e) {
+        // RustNavDoorGates.Unregister; gotcha: allDoors' freed slot is not reused here
+        g.remove_from_neighbours(i);
+        g.doors.remove(i);
+        return world.insert_resource(g);
+    }
     if (0..3).map(|k| (p[k] - d[k]).powi(2)).sum::<f32>() > 1.0 {
-        // RustNavDoorGates.RemoveFromNeighbourLists
-        for o in g.doors[i].owners.take().unwrap_or_default() {
-            if let Some(list) = g.index(o).and_then(|j| g.doors[j].owners.as_mut()) {
-                list.retain(|&x| x != e);
-            }
-        }
+        g.remove_from_neighbours(i);
         g.doors[i].grid = p;
         g.doors[i].refs = None;
         g.add_to_neighbours(world, i);

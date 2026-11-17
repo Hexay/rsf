@@ -79,6 +79,7 @@ impl DoorCheck {
 
     pub fn summary(&self) -> String {
         let missing: usize = self.by_door.values().map(Vec::len).sum();
-        format!("door writes: {} equal, {} differ, {} ours-only, {} vanilla-only, of {} recorded", self.equal, self.differ, self.extra, missing, self.recorded)
+        let inert = self.by_door.values().flatten().filter(|k| k.8 == 0).count();
+        format!("door writes: {} equal, {} differ, {} ours-only, {} vanilla-only ({inert} changing no polys), of {} recorded", self.equal, self.differ, self.extra, missing, self.recorded)
     }
 }

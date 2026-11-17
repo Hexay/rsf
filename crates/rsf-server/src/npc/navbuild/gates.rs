@@ -199,7 +199,8 @@ pub fn collect_reaching(dn: &DoorNav, world: &mut World, aabb: &Aabb, pose: impl
     let (lo, hi) = (region.min(), region.max());
     let cell = |x: f32| (x / 32.0).floor() as i32;
     let mut q = world.query::<(Entity, &Networkable, &Transform)>();
-    let mut found: Vec<((i32, i32), u64, Entity, u32, [f32; 3])> = q
+    type Found = ((i32, i32), u64, Entity, u32, [f32; 3]);
+    let mut found: Vec<Found> = q
         .iter(world)
         .filter(|(_, n, _)| dn.is_gate(n.prefab_id))
         .map(|(e, n, t)| {

@@ -443,7 +443,40 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   sorts the map statics by matched leaf rank (kind + centre ≤ 2 cm, one per leaf) from
   `pruner.<size>.<seed>.txt`; unmatched after. Not yet scored (built, not run).
 
-## fix-npc21 (next)
+## fix-npc21 done (not gated; ungated push at handover; 580428db not yet on master)
+
+- 0716cc55: porttags lint clean, build ok. World runs need an ABSOLUTE `RSF_WORLD_TRUTH`
+  (`$PWD/out/truth-stage/npc19/full`; cargo test's cwd is the crate dir).
+- Pruner order was never applied in the world test: `cfg.colliders` was relative, so
+  `physics::tree_path` missed. event_world now sets it absolute. With it: 8696 of 8777 statics in
+  pruner order; tiles 202/218/34 → 204/216/34 (f1936 [32,44], f32 [56,56] now equal, no tile
+  regressed; per-tile diff of the two runs). Kept.
+- Door writes: `DoorHalfExtents` uses `Transform.lossyScale` (rsf-physics `lossy_scale`, 1-ulp
+  x/z on rotated doors): 8 differ → 0, now 14 equal. `PlayerBoat.IsPartOfPlayerBoat` ported
+  (Register skips, OnDoorToggled unregisters; `IsBuiltOntoAnUnfinishedBoat` TODO, no
+  BoatBuildingStation). Summary now counts vanilla-only writes that change no polys.
+- Why the 599 vanilla-only: all are underwater-lab (y −43) or oil-rig (off-map x≈830) doors, all
+  `outRefCount` 0. `RustNavigation.RebuildTilesInBounds` rebuilds each `IndependantNavmesh` in
+  bounds first (synchronous: its `AddTile` → `OnTileBuilt` queues the doors, then
+  `FlushTileReasserts()` complete), and `IndependantNavmesh.Rebuild` → `ReassertInBounds` (f9/f10).
+  Late pairs (f1013, f1073, …) are door 821.6/36.3/−431.7 on the oil rig toggling. Porting needs
+  an `IndependantNavmesh` dump (position, rotation, `size`, `canMove`, `forceHiRes`; none in
+  truth) and their tile builds (AddTile vs FailTile decides `OnTileBuilt`).
+- The 2 ours-only writes (door 1034, industrial_a_c, a real gate) come from ours-only tile
+  landings at f1936 ((57,46..49), (58..60,49)): ours' rebuild bounds are one row/column larger
+  there. Fix the tiles; the door writes follow.
+- ScarecrowNPC#3 (sa): it is OURS at 172.6, vanilla stays 200 (the old note had it backwards).
+  Ours: its own beancan (thrown det f1904, as vanilla's 4957) explodes at f2017 and hits it for
+  115 raw. Vanilla: fuse ends f1945, draws the dud roll (0.168 < 0.4 → dud, no damage). Ours' draw
+  log (`RSF_NPC_RANDLOG`): ours' state at the f1904 `GetRandomTimerTime` is one draw ahead of
+  vanilla's (ours 3 draws → ×1 fuse; vanilla 2 → ×0.334); the extra draw is ours' dud roll at
+  f486 for the f369 grenade, which vanilla skips (NPC creator). Ported
+  `DudTimedExplosive.Explode`'s NPC-creator branch (dud.rs), but the world run still showed the
+  f2017 hit: not yet confirmed whether the f486 draw is gone (rerun with `RSF_NPC_RANDLOG`).
+  Open: vanilla DOES draw the dud roll at f1945, so its creator there is not a live NPC; find
+  why (thrower destroyed? creator unset?) before ours can match.
+
+## fix-npc21 (as given)
 
 1. Run the world check (`RSF_WORLD_TRUTH` until aac90803 is on master); read `door writes` and the
    `differ:` lines (1062/1188 at f32 first); score tiles with the pruner order (log line
@@ -451,6 +484,18 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
 2. Independent navmeshes' `OnTileBuilt` reasserts (or document as a pin).
 3. Settle adds (§ fix-npc17 4).
 4. Goal 3 (ScarecrowNPC#3's 27.4 damage, td2 Combat split, sd c486, sc dumps 8–10).
+
+## fix-npc22 (next)
+
+1. Merge origin/master once 580428db lands (doornav.json, modvol.json installed; drop
+   `RSF_WORLD_TRUTH`).
+2. sa's grenade (§ fix-npc21 done): confirm the f486 dud draw is gone (`RSF_NPC_RANDLOG`), then
+   find why vanilla's f1904 grenade has no live NPC creator at f1945.
+3. Ours-only tiles at f1936/f1969 (rebuild bounds one tile wider); the 2 ours-only door writes go
+   with them.
+4. `IndependantNavmesh`: extractor dump, registry, tile builds, `RebuildTilesInBounds`' order and
+   `ReassertInBounds` (the 599 inert door writes; also oil-rig/lab NPC navigation).
+5. Settle adds (§ fix-npc17 4); td2 Combat split, sd c486, sc dumps 8–10.
 
 ## fix-npc20 (as given)
 
