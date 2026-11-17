@@ -95,7 +95,9 @@ pub fn die(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     {
         return;
     }
-    if crate::plugins::route::should_drop_active_item(world, e).unwrap_or(true) {
+    let drop = crate::plugins::route::should_drop_active_item(world, e)
+        .or_else(|| crate::plugins::interact_hooks::can_drop_active_item(world, e));
+    if drop.unwrap_or(true) {
         super::death::drop_active(world, e);
     }
     let eligible = |world: &mut World, i: &HitInfo| {

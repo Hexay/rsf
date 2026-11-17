@@ -24,6 +24,9 @@ pub struct StashToggled(pub f32);
 #[crate::probe::hit]
 pub fn hide_stash(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
+    if crate::plugins::interact_hooks::pair(world, rsf_plugins::Hook::CanHideStash, rpc.player, e) {
+        return Ok(());
+    }
     let now = ctx::now(world);
     let recent = world.get::<StashToggled>(e).is_some_and(|t| now - t.0 < 3.0);
     if recent || ctx::has(world, e, RESERVED5) {

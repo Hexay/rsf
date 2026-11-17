@@ -93,6 +93,25 @@ in `HookAbi.flag` (`HookOut::value`).
 | PlayerMetabolism.RunMetabolism start | `metabolism::update::run_metabolism` | `OnRunPlayerMetabolism(metabolism, player, delta)`; non-null: skipped |
 | ServerUsers.Set / Remove (from commands) | `users::set_hooked` / `remove_hooked` (ban, unban, owner/moderator/skipqueue) | RustCore `OnServerUserSet` / `OnServerUserRemove` → `OnPlayerBanned`/`OnUserBanned`, `OnPlayerUnbanned`/`OnUserUnbanned`; the host mirrors these into `ServerUsers.users` |
 | ServerMgr.DoTick | `plugins::frame` (once per sim step, not `server.tickrate`) | `OnTick` |
+| Door.RPC_CloseDoor end | `base::door::close` | `OnDoorClosed(door, player)` |
+| Signage / PhotoFrame / CarvablePumpkin.CanUpdateSign start | `signs::access::can_update_hooked` (sign RPCs; not WantedPoster) | `CanUpdateSign(player, sign)`; a `bool` is the answer |
+| Signage / PhotoFrame.UpdateSign end | `signs::signage` | `OnSignUpdated(sign, player[, frame])` (the frame: Signage only) |
+| VendingMachine.CanPlayerAdmin start | `display::vending::can_player_admin` | `CanAdministerVending(player, vm)`; a `bool` is the answer |
+| VendingMachine.RPC_RotateVM start / RPC_OpenShop end | `display::vending` | `OnRotateVendingMachine(vm, player)` (non-null: kept), `OnVendingShopOpened(vm, player)` |
+| VendingMachine.BuyItem, request read past the wait | `display::vending::buy_item` | `OnBuyVendingItem(vm, player, sellOrderId, count)`; non-null: no order |
+| StashContainer.RPC_HideStash start / SpinnerWheel.RPC_Spin past CanInteract / BaseVehicle.RPC_WantsPush past checks | `display::misc`, `games::spinner`, `vehicle::push` | `CanHideStash(player, stash)`, `OnSpinWheel(player, wheel)`, `OnVehiclePush(vehicle, player)`; non-null cancels |
+| SleepingBag.AssignToFriend, target read | `base::bag_rpc` | `CanAssignBed(player, bag, targetId)`; non-null: not assigned |
+| CodeLock.RPC_ChangeCode, code valid | `base::code_lock::change_code` | `CanChangeCode(player, lock, code, guest)`; non-null: unchanged |
+| BasePlayer.OnMedicalToolApplied, revive / RecoverFromWounded end | `metabolism::medical`, `combat::wound_recovery` | `OnPlayerRevive(healer, target)` (non-null: nothing applied), `OnPlayerRecovered(player)` |
+| MedicalTool.GiveEffectsTo, consumable found | `metabolism::medical::apply` | `OnHealingItemUse(tool, player)`; non-null: no effects (the item is still used) |
+| ResearchTable.DoResearch past checks | `deployable::farm::bench` | `OnItemResearch(table, item, player)` |
+| BuildingBlock.CanChangeToGrade / CanAffordUpgrade start | `building::hammer` | `CanChangeGrade` / `CanAffordUpgrade(player, block, grade, skin)`; a `bool` is the answer |
+| BasePlayer.ShouldDropActiveItem start / PlayerBelt.DropActive, item found | `combat::wounded`, `combat::death::drop_active` | `CanDropActiveItem(player)` (a `bool`), `OnPlayerDropActiveItem(player, item)` (non-null: kept) |
+| ItemCrafter.CancelTask, task cancelled | `craft::crafter::cancel_task` | `OnItemCraftCancelled(task, crafter)` |
+| BaseMelee.PlayerAttack, HitInfo loaded | `melee::player_attack_checked` | `OnMeleeAttack(player, info)`; damage in place; non-null: no attack |
+| FireBall.DoRadialDamage, per target | `weapons::fireball_damage` | `OnFireBallDamage(fireball, entity, info)`; damage in place |
+| SupplySignal.Explode / CargoPlane.Update drop / UpdateDropPosition end | `events::supply_signal`, `events::cargo_plane` | `OnCargoPlaneSignaled(plane, signal)`, `OnSupplyDropDropped(drop, plane)`, `OnAirdrop(plane, position)` (plane not yet spawned: may be skipped) |
+| CargoShip.StartEgress, not egressing | `events::cargo::loot::start_egress` | `OnCargoShipEgress(ship)`; non-null: no egress |
 
 ## Coverage audit (2026-11-17, Rust.opj × top-500)
 

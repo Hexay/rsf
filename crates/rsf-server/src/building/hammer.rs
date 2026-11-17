@@ -3,6 +3,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_net::{NetError, NetReader};
+use rsf_plugins::Hook;
 
 use super::block::{Block, Placed, ROTATE_SECONDS, flags};
 use super::defs::{BuildingDefs, ConstructionGrade, Cost, grade};
@@ -56,7 +57,9 @@ pub fn do_upgrade_to_grade(
     };
     // `GetGrade` falls back to the default grade: its asset decides, not the request.
     let (to, to_skin) = asset_of(world, &g);
-    if !can_change_to_grade(world, player, block, &b, to, to_skin) {
+    let can_change = crate::plugins::interact_hooks::grade_check(world, Hook::CanChangeGrade, player, block, to, to_skin)
+        .unwrap_or_else(|| can_change_to_grade(world, player, block, &b, to, to_skin));
+    if !can_change {
         // TODO: DeployVolume.LastDeployHit's BlockedByPlayer toast (teams are not ported).
         return reject("CanChangeToGrade");
     }
@@ -68,7 +71,9 @@ pub fn do_upgrade_to_grade(
         world
             .resource::<BuildingDefs>()
             .cost_to_build(&p, &g, b.grade, cfg.cost_multiplier(to));
-    if !cfg.can_upgrade_to(to) || !has_amounts(world, player, &cost) {
+    let afford = crate::plugins::interact_hooks::grade_check(world, Hook::CanAffordUpgrade, player, block, to, to_skin)
+        .unwrap_or_else(|| has_amounts(world, player, &cost));
+    if !cfg.can_upgrade_to(to) || !afford {
         return reject("CanAffordUpgrade");
     }
     let since = seconds_since_attacked(world, block);

@@ -24,10 +24,17 @@ static unsafe class EntityHooks
                 r = Interface.CallHook(hook, target, Hit(target, by, a->Hit));
                 break;
             // (player, info): the hit entity is `third`; damage in/out.
-            case "OnPlayerAttack" or "OnHammerHit":
+            case "OnPlayerAttack" or "OnHammerHit" or "OnMeleeAttack":
                 var attack = Hit(a->Third == null ? null : Entities.Of(*a->Third), by, a->Hit);
                 r = Interface.CallHook(hook, target, attack);
                 CopyDamage(attack, a->Hit);
+                break;
+            // (fireball, entity, info): the hit entity is `third`.
+            case "OnFireBallDamage":
+                var burned = a->Third == null ? null : Entities.Of(*a->Third);
+                var fire = Hit(burned, by, a->Hit);
+                r = Interface.CallHook(hook, target, burned, fire);
+                CopyDamage(fire, a->Hit);
                 break;
             // (target, other) in the order the server passes them.
             case "CanLootPlayer" or "CanMountEntity" or "OnEntityMounted" or "CanDismountEntity" or "OnEntityDismounted" or "OnOvenToggle"
@@ -86,6 +93,9 @@ static unsafe class EntityHooks
                 break;
             case var _ when WorldHooks.Names.Contains(hook):
                 r = WorldHooks.Call(hook, target, by, a);
+                break;
+            case var _ when InteractHooks.Names.Contains(hook):
+                r = InteractHooks.Call(hook, target, by, a);
                 break;
             default:
                 r = Interface.CallHook(hook, target);

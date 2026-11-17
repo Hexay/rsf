@@ -138,6 +138,7 @@ fn close(world: &mut World, player: Entity, door: Entity, d: &DoorFields) {
     }
     flags::set_local(world, door, OPEN, false);
     network::send_network_update_immediate(world, door);
+    crate::plugins::interact_hooks::pair(world, rsf_plugins::Hook::OnDoorClosed, door, player);
 }
 
 /// port: Door.RPC_KnockDoor — 0.5 s apart; a knocker in `LowerCenterDecoration` knocks

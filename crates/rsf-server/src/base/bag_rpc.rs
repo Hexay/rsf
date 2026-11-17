@@ -173,7 +173,7 @@ fn rename(world: &mut World, bag: Entity, name: &str) {
 /// port: SleepingBag.AssignToFriend — `UInt64 target` (0 ignored), the limit's toasts.
 #[crate::probe::hit]
 fn assign_to_friend(world: &mut World, player: Entity, bag: Entity, target: u64) {
-    if target == 0 {
+    if target == 0 || crate::plugins::interact_hooks::can_assign_bed(world, player, bag, target) {
         return;
     }
     let other = player_of(world, target);

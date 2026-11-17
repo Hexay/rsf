@@ -122,6 +122,9 @@ fn change_code(world: &mut World, player: Entity, l: Entity, r: &mut NetReader) 
             c.has_code);
         return Ok(());
     }
+    if crate::plugins::interact_hooks::can_change_code(world, player, l, &text, guest) {
+        return Ok(());
+    }
     if !c.has_code && !guest {
         flags::set(world, l, LOCKED, true);
     }

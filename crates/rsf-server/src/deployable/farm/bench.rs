@@ -172,6 +172,12 @@ pub fn do_research(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         rpc.reject("not researchable");
         return Ok(());
     }
+    if rsf_plugins::subscribed(rsf_plugins::Hook::OnItemResearch)
+        && let Some(it) = world.get::<LootInventory>(e).and_then(|i| i.0.slot(0).map(|ix| i.0.items[ix].clone()))
+    {
+        let h = rsf_plugins::HookItem { item_id: it.itemid, amount: it.amount, skin: it.skin };
+        crate::plugins::interact_hooks::item_research(world, e, rpc.player, h, it.uid);
+    }
     ctx::invoke(world, e, timer(Timer::ResearchFinished), RESEARCH_DURATION);
     set_locked(world, e, true);
     ctx::set_local(world, e, ON, true);
