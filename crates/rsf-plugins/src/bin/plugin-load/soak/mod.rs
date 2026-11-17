@@ -171,11 +171,11 @@ fn wait_boot(root: &Path, log: &Path, plugins: usize, server: &mut Child) -> Res
         if listening.is_none() && text.contains("listening on") {
             listening = Some(Instant::now());
         }
-        if let Some(t) = listening {
-            if loaded(root) >= plugins || t.elapsed() > Duration::from_secs(150) {
-                std::thread::sleep(Duration::from_secs(10));
-                return Ok(());
-            }
+        if let Some(t) = listening
+            && (loaded(root) >= plugins || t.elapsed() > Duration::from_secs(150))
+        {
+            std::thread::sleep(Duration::from_secs(10));
+            return Ok(());
         }
         std::thread::sleep(Duration::from_millis(500));
     }
