@@ -38,8 +38,14 @@ impl MeshData for Mesh<'_> {
 pub enum Kind {
     Mesh(u32),
     Box([f32; 3]),
-    /// A Prevent_Building collider with a monument tag: the tile builds hi-res.
-    HiRes,
+}
+
+/// A sphere's or capsule's own geometry for the overlap's narrow phase (its source is a box).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Round {
+    No,
+    /// World segment ends (equal for a sphere) and radius.
+    Swept([f32; 3], [f32; 3], f32),
 }
 
 /// One collider a tile's overlap can find.
@@ -48,15 +54,16 @@ pub struct Item {
     pub aabb: Aabb,
     pub kind: Kind,
     pub m: Mat4,
+    pub round: Round,
+    /// A Prevent_Building collider with a monument tag: never a source, the tile builds hi-res.
+    pub hi_res: bool,
 }
 
 impl Item {
-    /// The source shape (`None` for a hi-res marker).
     pub fn shape<'a>(&self, meshes: &'a [Mesh<'a>]) -> Option<Shape<'a>> {
         match self.kind {
             Kind::Mesh(i) => meshes.get(i as usize).map(|m| Shape::Mesh(m as &dyn MeshData)),
             Kind::Box(size) => Some(Shape::Box { size }),
-            Kind::HiRes => None,
         }
     }
 }
@@ -73,6 +80,7 @@ fn mesh_bounds(lib: &ColliderLibrary, i: u32) -> Option<Aabb> {
 /// `part` at `root` as (kind, transform, world AABB); `None` for an unknown mesh.
 fn posed(lib: &ColliderLibrary, part: &Part, root: &Trs, hi_res: bool) -> Option<Item> {
     let m = matrix::chain(root, &part.chain);
+    let round = matrix::round(&part.shape, &m);
     let (kind, m, local) = match part.shape {
         PartShape::Mesh { mesh, .. } => (Kind::Mesh(mesh), m, mesh_bounds(lib, mesh)?),
         _ => {
@@ -80,7 +88,7 @@ fn posed(lib: &ColliderLibrary, part: &Part, root: &Trs, hi_res: bool) -> Option
             (Kind::Box(size), m, matrix::half_box(size))
         }
     };
-    Some(Item { aabb: matrix::world_aabb(&m, local), kind: if hi_res { Kind::HiRes } else { kind }, m })
+    Some(Item { aabb: matrix::world_aabb(&m, local), kind, m, round, hi_res })
 }
 
 /// The part as a source item at `root`; `None` off the source mask.

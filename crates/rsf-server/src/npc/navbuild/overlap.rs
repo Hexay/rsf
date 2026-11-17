@@ -6,7 +6,7 @@
 use rsf_nav::build::tile::mul_point;
 use rsf_physics::library::ColliderLibrary;
 
-use super::statics::{Aabb, Item, Kind};
+use super::statics::{Aabb, Item, Kind, Round};
 
 type V = [f64; 3];
 
@@ -58,8 +58,31 @@ fn point(m: &rsf_nav::build::tile::Mat4, p: [f32; 3]) -> V {
     [f64::from(w.x), f64::from(w.y), f64::from(w.z)]
 }
 
+fn box_dist2(p: V, b: &Aabb) -> f64 {
+    (0..3).map(|k| (f64::from(b.0[k]) - p[k]).max(p[k] - f64::from(b.1[k])).max(0.0).powi(2)).sum()
+}
+
+/// Whether the segment `a`–`c` swept by `r` meets `b` (the box distance is convex along it).
+fn swept(a: [f32; 3], c: [f32; 3], r: f32, b: &Aabb) -> bool {
+    let (a, d) = (a.map(f64::from), sub(c.map(f64::from), a.map(f64::from)));
+    let at = |t: f64| box_dist2([a[0] + d[0] * t, a[1] + d[1] * t, a[2] + d[2] * t], b);
+    let (mut lo, mut hi) = (0.0, 1.0);
+    for _ in 0..100 {
+        let (m1, m2) = (lo + (hi - lo) / 3.0, hi - (hi - lo) / 3.0);
+        if at(m1) <= at(m2) {
+            hi = m2;
+        } else {
+            lo = m1;
+        }
+    }
+    at(0.5 * (lo + hi)).min(at(0.0)).min(at(1.0)) <= f64::from(r).powi(2)
+}
+
 /// Whether `item`'s collider geometry meets `b` (its AABB already does).
 pub fn touches(lib: &ColliderLibrary, item: &Item, b: &Aabb) -> bool {
+    if let Round::Swept(a, c, r) = item.round {
+        return swept(a, c, r, b);
+    }
     match item.kind {
         Kind::Box(size) => {
             let h = size.map(|s| 0.5 * s);
@@ -78,6 +101,5 @@ pub fn touches(lib: &ColliderLibrary, item: &Item, b: &Aabb) -> bool {
                 sat(&[a, c, d], &edges, &[cross(edges[0], edges[1])], b)
             })
         }
-        Kind::HiRes => true,
     }
 }

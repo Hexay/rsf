@@ -4,7 +4,7 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::library::{ColliderLibrary, NO_MESH, Part, PartShape, Trs};
 
-use super::statics::{self, Aabb, Item, Kind};
+use super::statics::{self, Aabb, Item};
 use crate::entity::bounds::{rotation_of, scale_of};
 use crate::entity::colliders::{ColliderStage, EntityColliders};
 use crate::entity::{Networkable, Transform};
@@ -70,8 +70,8 @@ pub fn entity_items(world: &World, lib: &ColliderLibrary, e: Entity, prefab: u32
 pub fn collect(world: &mut World, idx: &statics::Index, lib: &ColliderLibrary, aabb: &Aabb, force_hi: bool) -> Collected {
     let touches = |i: &Item| statics::overlaps(&i.aabb, aabb) && super::overlap::touches(lib, i, aabb);
     let mut items: Vec<Item> = idx.items.iter().filter(|i| touches(i)).copied().collect();
-    let mut hi_res = force_hi || idx.in_tunnel(aabb) || items.iter().any(|i| i.kind == Kind::HiRes);
+    let mut hi_res = force_hi || idx.in_tunnel(aabb) || items.iter().any(|i| i.hi_res);
     hi_res |= entities(world, lib, aabb, &mut items);
-    items.retain(|i| i.kind != Kind::HiRes);
+    items.retain(|i| !i.hi_res);
     Collected { items, hi_res }
 }
