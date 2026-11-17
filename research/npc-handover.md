@@ -679,7 +679,13 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `data/vector-probes/npc.toml` (SenseComponent/AttackTick state) to see the first-think inputs.
   `RSF_NPC_RANDLOG` now works for the crew check.
 
-## fix-npc29 done (not gated; ungated push at handover; origin/master 6867e14b merged)
+## fix-npc29 done (not gated; ungated push at handover; origin/master f9957ba2 merged)
+
+- Scores on the merged tree: npcw1 367/367/352/383/383 and tiles 380/80/0 unmoved; doors not
+  re-run (no door code touched). Filtered regress (combat5-flame-s26, combat6-fire-s28,
+  sja2-flamepin-s10, sja2-firespread-s35, attacked-fireball, sja3-npcshots-s25, hurt-fire-s33,
+  deaths-npchits-s14, deaths2-npchits-s9, ai9-bears): 10/10 pass, attacked-fireball better
+  (96 → 94 differ).
 
 - New crew capture `out/vectors/crew29` (bradley-crew.txt + `data/vector-probes/npc.toml`,
   det-invokes, det-rand). Candidate crew reference: `RSF_BRADLEY_CREW=out/vectors/crew29/server.log`.
