@@ -154,8 +154,14 @@ pub fn do_reset(world: &mut World, sender: Entity, cfg: &super::puzzle_tick::Cfg
     for &g in &groups {
         clear(world, g);
     }
-    if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
-        h.queue_add(action(sender, "PuzzleReset.RespawnGroups", 1.0, -1.0, 0.0));
+    match world.get_resource_mut::<InvokeHandler>() {
+        Some(mut h) => h.queue_add(action(sender, "PuzzleReset.RespawnGroups", 1.0, -1.0, 0.0)),
+        // ours' invokes run on networked entities: the carrier's
+        None => {
+            if let Some(e) = carrier {
+                crate::entity::invoke::schedule(world, e, crate::entity::invoke::Invoke::Event(crate::events::Timer::PuzzleRespawn), 1.0);
+            }
+        }
     }
     on_puzzle_reset(world, sender, skip_alerts);
 }
@@ -236,6 +242,13 @@ fn on_puzzle_reset(world: &mut World, sender: Entity, skip_alerts: bool) {
         }
     }
     world.entity_mut(sender).insert(objects);
+}
+
+/// [`respawn_groups`] of the reset `carrier` carries.
+pub fn respawn_carried(world: &mut World, carrier: Entity) {
+    if let Some(PuzzleOf(sender)) = world.get::<PuzzleOf>(carrier).copied() {
+        respawn_groups(world, sender);
+    }
 }
 
 #[crate::probe::hit]
