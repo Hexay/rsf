@@ -71,6 +71,8 @@ namespace UnityEngine
     {
         public static string dataPath =>
             System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Environment.GetEnvironmentVariable("RSF_OXIDE_DIR")?.TrimEnd('/')) ?? ".", "RustDedicated_Data");
+        public static bool isEditor => false;
+        public static bool isBatchMode => true;
     }
 
     public static partial class StringExtensions
@@ -127,6 +129,8 @@ public partial class BaseNetworkable
 {
     // Write-back already sends a changed position, flags and health after the managed call.
     public void SendNetworkUpdate(BasePlayer.NetworkQueue queue = (BasePlayer.NetworkQueue)0) { }
+    public void SendNetworkUpdateImmediate() { }
+    public void SendNetworkUpdate_Position() { }
 }
 
 public partial class BaseEntity

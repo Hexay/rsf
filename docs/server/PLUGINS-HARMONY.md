@@ -97,12 +97,14 @@ hands its arguments to `Bridge.Original`, the call is queued (`Effects::calls`) 
 | BasePlayer.Die(HitInfo) | `combat::wounded::die` | The HitInfo is dropped: the initiator is `lastAttacker`. |
 | BaseMountable.DismountPlayer(BasePlayer,bool) | `vehicle::dismount::dismount_player`, `dismount_player_lite` | Only when that player is mounted there; `lite` (route `i[0]`) leaves the seat in place: no dismount point, move or ForcePositionTo. |
 | BaseOven.StartCooking(), StopCooking() | `base::oven::start_cooking` / `stop_cooking` | |
+| BaseNetworkable.Kill(DestroyMode,bool) | `entity::kill::kill_mode` | The proxy is `IsDestroyed` (and its behaviours destroyed) at once; OnEntityKill fires at the server's kill. An unspawned proxy is only marked. |
+| BasePlayer.CanBuild() | `privilege::lookup::can_build` | Query. |
 | LootContainer.SpawnLoot(), PopulateLoot() | `loot::refresh::spawn_loot` / `loot::fill::populate_loot` | Queries: run at once, so the plugin reads the filled `inventory` in the same call. RsfHost first queues the plugin's edits of that container and the port applies them (`rsf_plugins::take_container_sets`); the mirror re-reads on next use. OnLootSpawn fires inside a plugin's own SpawnLoot (the host is lent to its body). |
 
 `GameObject`/`Component.SendMessage`, `BroadcastMessage`, `SendMessageUpwards`
 (`Standin/Impl/SendMessage.cs`) call the method on each live MonoBehaviour of the proxy's object
 (no children: proxies have none).
 
-`HeldEntity.GetItem` finds the owner's item whose `heldEntity` is this one (`ItemInfo.held`; a
-held entity's proxy parent is its `Held.owner`);
+`HeldEntity.GetItem` and `GetOwnerItem` find the owner's item whose `heldEntity` is this one
+(`ItemInfo.held`; a held entity's proxy parent is its `Held.owner`);
 `Item.GetHeldEntity` runs vanilla's body over it.

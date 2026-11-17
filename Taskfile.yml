@@ -50,6 +50,13 @@ tasks:
       - cargo build -j 4 -p rsf-plugins --bin plugin-load
       - 'target/debug/plugin-load --host {{.PLUGINHOST}} --plugins {{.PLUGINS}} --out {{.LOADOUT | default "out/modscan"}} {{.CLI_ARGS}}'
 
+  plugins:soak:
+    desc: 'rsf-server with the plugins that load clean (LOAD=load.json of modscan:load) + bots playing a few minutes → out/plugins-soak/soak.md: plugin errors grouped by cause (background: ~8 min; docs/server/PLUGINS-SOAK.md)'
+    cmds:
+      - cargo build -j 4 --profile sim -p rsf-server -p rsf-client
+      - cargo build -j 4 -p rsf-plugins --bin plugin-load
+      - 'target/debug/plugin-load soak --host {{.PLUGINHOST}} --plugins {{.PLUGINS}} --load {{.LOAD | default "out/modscan/load.json"}} --out {{.SOAKOUT | default "out/plugins-soak"}} {{.CLI_ARGS}}'
+
   standin:
     desc: 'signatures-only stand-in of the game managed API → out/standin/<build>/Assembly-CSharp.dll + report.txt (dotnet/StandinGen; impls dotnet/Standin/Impl)'
     vars:

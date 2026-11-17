@@ -1,0 +1,48 @@
+# Plugin load check and runtime soak
+
+Both run the `plugin-load` binary (`crates/rsf-plugins/src/bin/plugin-load`) against a built host
+(`task plugins:build`; a branch host with `PLUGINHOST=out/x/host`).
+
+## Load check (`task modscan:load`, background, ~3 min for the top 50)
+
+Each plugin loads in its own process, with OnServerInitialized, a player joining, waking
+(OnPlayerSleepEnded) and chatting, and 30 frames. Its world (`plugin-load/world.rs`) holds only a
+fresh server's important entities (EnvSync, net_global, tree_manager); terrain, physics and navmesh
+reads come back empty. Output: `out/modscan/load.md` + `load.json`, status per plugin
+(ok | degraded | compile | failed | crash), ranked blocking stand-in members, compile errors.
+- `-- --only <Name>` runs one plugin. Wider sets: `TOP=200 tools/modscan/fetch.sh` (resumable, into
+  `out/modscan/src/oxide-top200`), then `task modscan:load PLUGINS=out/modscan/src/oxide-top200`.
+- `// Requires:` dependencies are copied in transitively (a leading BOM is skipped), from the
+  plugin's directory, else from `RSF_PLUGIN_DEPS` (`:`-separated, e.g. `out/modscan/src/oxide-top500`).
+- Loading one plugin at a time fails plugins that depend on another (ImageLibrary, ZoneManager,
+  Clans); a first-run "configuration file is corrupt" notice counts as degraded.
+- Compile failures are members vanilla 26139947 lacks: the plugin targets another build (`SetFlag`
+  on entities, `Pool.FreeList`, `NPCTalking.ConversationHost`, `string.IsNullOrEmpty` extension
+  misuse…). They are not stand-in gaps. Latest counts: `research/plugins-handover.md`.
+
+## Runtime soak (`task plugins:soak`, background, ~8 min)
+
+`plugin-load soak` (`plugin-load/soak/`) stages every plugin a load check marked `ok` (`LOAD=`
+its load.json) plus their `// Requires:`, boots the sim `rsf-server` on the bigmap world
+(`out/m2-26139947-2000/proceduralmap.2000.2026.289.{map,sav}`, `+rsf.auth dev`, loopback), waits for
+every plugin's "Loaded plugin" line, grants each bot `*` (`oxide.grant user`; ids 0–2 and 10–11 are
+also `+moderatorid`) and plays:
+- 3 `rsf-client bot --scenario auto` bots for the whole run (`--seconds`, default 240);
+- 2 scripted bots (`--id-base 10`, `data/plugins/soak.txt`: chat and chat commands, gather,
+  craft, loot, lock, deploy/pickup, melee, mount, revive, shoot, a minicopter, death and
+  respawn), pass after pass until the run ends.
+
+The server stops on SIGINT (plugins unload; the host's stand-in hit report goes to
+`<root>/logs/rsf-report.json`). Output in `--out` (default `out/plugins-soak`): `soak.md` +
+`soak.json`, every failure grouped by (kind, plugin, hook/timer/command, error, first non-framework
+frame): `hook`, `timer`, `command`, `error` (Oxide log), `unity` (`[plugins]` lines outside Oxide's
+log format: Debug.Log warnings, coroutine exceptions), `host` (rsf-plugins WARN/ERROR), `panic`;
+`slow` (Oxide's "took N ms" warnings) is listed but not counted as an error. Server and bot logs
+stay in `--out`.
+
+Options: `--server`, `--client` (default `target/sim/…`), `--script`, `--seconds`, `--port`
+(29520). A host that refuses the server's ABI fails the run at boot ("running without plugins").
+
+Expected plugin-side failures (not ours): outbound HTTP is refused (StackSizeController's
+vanilla-defaults download, so its Unload NREs), missing optional plugins (PlayerDLCAPI,
+ImageLibrary warnings).

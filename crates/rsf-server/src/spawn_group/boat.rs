@@ -10,7 +10,7 @@ use serde_json::Value;
 
 use super::data::{f, vec};
 use super::{SpawnGroups, action, boat_ai, spawn};
-use crate::entity::invoke_handler::{InvokeHandler, invoke_randomized};
+use crate::entity::invoke_handler::{InvokeAction, InvokeHandler, invoke_randomized};
 use crate::math::{Vec3, unity};
 use crate::rand;
 use crate::spawn::quat::Quat;
@@ -149,8 +149,9 @@ fn setup_ai(world: &mut World, boat: Entity) {
     let scientist = scientist.and_then(|p| world.resource::<Prefabs>().id_of(&p));
     world.entity_mut(ai).insert(BoatAi { boat, scientist });
     world.entity_mut(boat).insert(boat_ai::Brain::new(ai, fields));
+    let id = world.get::<crate::entity::Networkable>(ai).map_or(0, |n| n.id.0);
     if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
-        h.queue_add(action(ai, "BoatAI.SetupInternal", 1.0, -1.0, 0.0));
+        h.queue_add(InvokeAction { id, ..action(ai, "BoatAI.SetupInternal", 1.0, -1.0, 0.0) });
     }
 }
 

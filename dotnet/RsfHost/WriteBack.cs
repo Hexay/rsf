@@ -32,6 +32,7 @@ static class WriteBack
         }
         PlayerSync.Flush();
         ContainerSync.Flush();
+        SpawnSync.Flush();
     }
 
     static Snap Current(BaseNetworkable p, Snap s) => s with

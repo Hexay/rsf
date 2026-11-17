@@ -1,6 +1,6 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles24` (origin/master e1d66cf4, fix-vehicles23 merged), worktree
+Branch `fix-vehicles25` (origin/master 932c26b5 merged, fix-vehicles25-pin = 9fb881ca on master), worktree
 /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
 fuel (Kayak, AttackHelicopter, HotAirBalloon), § Player boats, § Shore drift, § MLRS, § Siege
 engines, § World check. Method list: `task rsre -- packet vehicles` (regenerate out/packets/26139947/vehicles.md:
@@ -8,8 +8,11 @@ it predates most ports).
 
 ## Install at merge
 
-Nothing (fix-vehicles24): the veh19 truth and the veh23 tap bin are installed. New capture
+Nothing (fix-vehicles25): the veh19 truth and the veh23 tap bin are installed. Capture
 out/vectors/ram2 (ram:world; made with out/tap-bin/veh23).
+
+Gotcha: never edit the worktree while a gate builds, tests or runs clippy: its stages compile the
+live tree (a mid-gate edit failed clippy-physx once). Park work as patches until regress starts.
 
 ## Done
 
@@ -65,6 +68,27 @@ out/vectors/ram2 (ram:world; made with out/tap-bin/veh23).
   ammo. Scratch decoders used for repro diffs: spawns/updates/destroys by net id over a tap
   jsonl (Entities field 1 → baseNetworkable uid 1 / prefabID 3).
 
+- fix-vehicles25:
+  - Heli frame merge (9fb881ca): fixed-step `each_step` runs death check then events21's parent
+    step.
+  - RHIB hull setup order (1f50fa5d): vanilla's `curList` swap-remove order, followed through the
+    census (`census::ported_name` maps the `<SetupAI>b__0` closure to `BoatAI.SetupInternal`,
+    the queued invoke carries the BoatAI's net id, `start::pin_start_uid` pins ours' id counter
+    to det.jsonl's, `install_start_invokes` once, and loadout's `on_given_to_player` creates a
+    MedicalTool's held entity). npc:world `Tally { npcs: 387, state: 344→345, container:
+    344→345, pos_1m: 259→325, health: 383, target: 377 }`. Vehicle world checks unchanged.
+  - MLRS client RPCs (6d87d1fe, `vehicle/mlrs/rpc.rs`): SetTargetHitPos, Fire_Rockets,
+    Open_Rockets, Open_Dashboard, guards from surface.json.
+  - Bot step `drive <prefab> <ms> [buttons]` (c9dd9c6e), `data/repro/drive.txt` (car + CH47
+    scientists). The live fixed-grid repro (goal 2) has not been run yet.
+- event_world baseline failures (diagnosed, not fixed):
+  - `patrolheli_matches_vanilla` (out/ev21/heli-main): 2072/2660. All 588 misses are
+    `HelicopterDebris` "only ours": gib physics needs `--features physx` and a staged
+    `RSF_PX_WORLDMODELS`; the test's default (non-physx) config cannot pass it.
+  - `bradley_crew`: 67/733, the documented NPC combat divergence (BRADLEY.md, 67/730); the test
+    asserts equality. Scenario note: `patrolhelicopter.lifetimeminutes 5` is rejected by vanilla
+    too (the convar is `heli.lifetimeminutes`): both keep 30 min, not a cause.
+
 ## Open (in the brief's order)
 
 - Catapult repro (`data/repro/catapult.txt`): 1/25 actions differ — an extra `update(target)`
@@ -80,9 +104,6 @@ out/vectors/ram2 (ram:world; made with out/tap-bin/veh23).
   position with the tick cache's end point in replay.log.
 - Ram MLRS-style roll: the ram world check is 903/903 on out/vectors/ram2 (VEHICLES.md § Siege
   engines). The wall's own damage is not dumped (only the head's).
-- RHIB boat crew order: vanilla ran the three `SetupInternal`s in hull order 1, 3, 2 (ours 1,
-  2, 3), so scientist net ids per hull differ (VEHICLES.md § Not ported, deep-sea RHIBs). Fixing
-  it would lift npc:world pos_1m 254 → ~326/387 (swapping the pins shows it).
 - Catapult end state: fireballs now spawn (incendiary); their rest positions are ~0.5 m off
   vanilla's (`flame_explode` rolls; the replay's `fireballs` pins are only taken by
   `create_on_impact`/flame ticks, and our impact point is a step from vanilla's).
@@ -104,9 +125,10 @@ or through `task rsre -- xref`, never whole.
 - PlayerBoat, server side: boat building comes first. Plan and work breakdown:
   research/boat-building-scope.md (scoped, not started). A world check can then run on
   data/scenarios/playerboat.txt (dumps exist: `[rsf-tap] pboat`).
-- `HandleBeachedPushing`: the shore map is in place; not ported.
+- `HandleBeachedPushing` (PlayerBoat.cs:1197): runs in `VehicleFixedUpdate` and pushes the
+  hull's rigid body with per-plane-fit-point forces after 10 s beached. Blocked on boat building
+  and a hull rigid body; the shore map is in place.
 - MLRS leftovers:
-  - The client RPCs (`RPC_SetTargetHitPos`, opens).
   - The rocket owner's kill credit.
   - Vector probes: none. The world check covers it.
 - HotAirBalloon:
@@ -116,8 +138,13 @@ or through `task rsre -- xref`, never whole.
 - Horse leftovers: leading, hitching, equipment/double saddle, `ReplenishStaminaCore`, towing,
   ragdoll, collision damage; saved horses stay dormant records.
 - Turret `InSafeZone` (`Reserved10`): truth now has the safe zones' centre and radius
-  (`world::safe_zones`). `InSafeZone` intersects the trigger collider with the entity's bounds, so
-  it may need the collider shape as well.
+  (`world::safe_zones`). `BaseEntity.InSafeZone` walks the entity's `triggers` (Unity trigger
+  membership of its colliders) for a `TriggerSafeZone` whose `GetSafeLevel` (maxDepth/maxAltitude
+  height checks) is > 0. Ours has no general trigger membership; heli targets, BoatAI targets and
+  the NPC/animal brains stub it too, so port it once as a shared server fn, not per turret.
+- Goal 2 (live fixed-grid timing): build botfarm, reflink-clone the install,
+  `BOTFARM_REPRO_RUN=<name>`, `repro up --server-dir <clone> --port <free>`,
+  `repro run data/repro/drive.txt`, compare our live vehicle send timing with vanilla's.
 - vehicles4's 2 lines (f658–659): physics; a ` gr=` IsGrounded column + pin would close them.
 - mount.rs is over 300 lines (pre-existing): split it on the next change there.
 

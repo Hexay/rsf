@@ -28,6 +28,16 @@ public partial class BasePlayer
     public void ChatMessage(string msg) => Bridge.Chat(userID, msg);
     public void SendConsoleCommand(string command, params object[] obj) => Bridge.ClientCommand(userID, ConsoleSystem.BuildCommand(command, obj));
     public void Kick(string reason, bool reserveSlot = true) => Bridge.RunConsole(ConsoleSystem.BuildCommand("kick", UserIDString, reason));
+    public override float WaterFactor() => RsfWorld.WaterFactor(net?.ID.Value ?? 0);
+}
+
+namespace Rsf.Standin
+{
+    public static partial class RsfWorld
+    {
+        /// A player's WaterFactor by net id (the server's GetUnmountedWaterFactor port).
+        public static System.Func<ulong, float> WaterFactor = _ => 0f;
+    }
 }
 
 public partial struct EncryptedValue<TInner>

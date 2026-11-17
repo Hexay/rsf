@@ -98,6 +98,7 @@ static class Entities
         if (!byId.Remove(netId, out var p)) return;
         WriteBack.Forget(p);
         p.rsfDestroyed = true;
+        p.IsDestroyed = true;
         p.isSpawned = false;
     }
 
