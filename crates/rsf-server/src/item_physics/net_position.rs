@@ -42,6 +42,16 @@ pub fn start_with(world: &mut World, e: Entity, rate: f32, fixed_time: bool) {
     world.entity_mut(e).insert(PositionTick { next: now + rate, stopped: 0, changed: true, rate, fixed_time });
 }
 
+/// port: BaseEntity.ServerInit's `ToggleNetworkPositionTick` for a `syncPosition` prefab (gibs,
+/// fireballs: `TransformChanged` kills one that left `ValidBounds`); the ±5 % jitter at its mean.
+#[crate::probe::hit]
+pub fn start_synced(world: &mut World, e: Entity) {
+    let prefab = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.prefab_id);
+    if let Some((rate, fixed)) = world.resource::<crate::truth::Prefabs>().get(prefab).and_then(|p| p.position_tick).filter(|t| t.0 >= 0.0) {
+        start_with(world, e, rate, fixed);
+    }
+}
+
 /// Runs the ticks due this frame, after the fixed steps (Unity: FixedUpdate before the invokes).
 pub fn run(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
