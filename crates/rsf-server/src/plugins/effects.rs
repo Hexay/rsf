@@ -39,6 +39,9 @@ pub fn apply(world: &mut World, fx: Effects) -> String {
     for set in fx.containers {
         super::writes::container(world, set);
     }
+    for cmd in fx.spawn_commands {
+        crate::populate::plugin::apply(world, &cmd);
+    }
     for p in fx.packets {
         super::net::send(world, p);
     }

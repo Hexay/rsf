@@ -51,7 +51,7 @@ impl Bot {
         let rng = Rng::for_bot(sh.cfg.seed, idx);
         Self {
             idx,
-            userid: LoopbackAuth::BASE_ID + idx as u64,
+            userid: LoopbackAuth::BASE_ID + sh.cfg.id_base + idx as u64,
             sh,
             rng,
             client: None,
@@ -60,7 +60,7 @@ impl Bot {
     }
 
     fn auth(&self) -> Result<Box<dyn Auth>> {
-        let username = format!("rsfbot{}", self.idx);
+        let username = format!("rsfbot{}", self.userid - LoopbackAuth::BASE_ID);
         match self.sh.cfg.auth.as_str() {
             "dev" => Ok(Box::new(DevAuth { userid: self.userid, username })),
             "loopback" => Ok(Box::new(LoopbackAuth { userid: self.userid, username })),

@@ -46,6 +46,8 @@ pub struct BotConfig {
     pub script: Option<PathBuf>,
     /// ClientReady's info carries `global.god` (a script's `god` line): `BasePlayer.IsGod`.
     pub god: bool,
+    /// Added to every bot's index for its SteamID and name, so two bot processes can share a server.
+    pub id_base: u64,
 }
 
 impl BotConfig {

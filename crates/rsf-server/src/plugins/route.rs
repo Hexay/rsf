@@ -157,6 +157,7 @@ pub(super) fn original(world: &mut World, site: Site, call: &Route) -> f64 {
         // A plugin's own call on an item proxy: the item is not in the world to change. A
         // dispenser's: no hit to gather from.
         Site::ItemSetItemOwnership | Site::ResourceDispenserGiveResourceFromItem | Site::ResourceDispenserAssignFinishBonus => {}
+        Site::BasePlayerCanBuild => return f64::from(u8::from(e.is_some_and(|p| crate::privilege::lookup::can_build(world, p)))),
         Site::BasePlayerCanBeLooted => {
             let looter = entity(world, call.other);
             let ok = e.zip(looter).is_some_and(|(t, l)| crate::persist::sleeper_loot::can_be_looted_unrouted(world, t, l));
@@ -189,6 +190,8 @@ pub(super) fn original(world: &mut World, site: Site, call: &Route) -> f64 {
         | Site::BaseMountableDismountPlayer
         | Site::BaseOvenStartCooking
         | Site::BaseOvenStopCooking
+        | Site::BaseNetworkableKill
+        | Site::BaseNetworkableLimitNetworking
         | Site::LootContainerSpawnLoot
         | Site::LootContainerPopulateLoot => super::calls::original(world, site, e, call),
     }

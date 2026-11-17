@@ -94,6 +94,20 @@ pub(crate) extern "C" fn container(net_id: u64, capacity: *mut i32, out: *mut It
     n
 }
 
+pub(crate) extern "C" fn spawn_populations(out: *mut u8, cap: usize) -> usize {
+    fill(out, cap, |v, all| v.spawn_populations(all))
+}
+
+pub(crate) extern "C" fn world_prefabs(out: *mut u8, cap: usize) -> usize {
+    fill(out, cap, |v, all| v.world_prefabs(all))
+}
+
+pub(crate) extern "C" fn water_factor(net_id: u64) -> f32 {
+    let mut f = 0.0;
+    guarded(|| f = read_view(|v| v.water_factor(net_id)).unwrap_or(0.0));
+    f
+}
+
 pub(crate) extern "C" fn team(key: u64, by_user: u8, out: *mut u64, cap: usize) -> usize {
     fill(out, cap, |v, all| v.team(key, by_user != 0, all))
 }

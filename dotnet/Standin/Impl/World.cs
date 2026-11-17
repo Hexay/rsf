@@ -49,6 +49,16 @@ namespace UnityEngine
         public static Object FindObjectOfType(Type type) => Of(type).FirstOrDefault();
         public static T[] FindObjectsByType<T>(FindObjectsSortMode sortMode) where T : Object => FindObjectsOfType<T>();
         public static T FindFirstObjectByType<T>() where T : Object => FindObjectOfType<T>();
+        public static T[] FindObjectsByType<T>(FindObjectsInactive findObjectsInactive, FindObjectsSortMode sortMode) where T : Object => FindObjectsOfType<T>();
+        public static Object[] FindObjectsByType(Type type, FindObjectsSortMode sortMode) => Of(type).ToArray();
+        public static Object[] FindObjectsByType(Type type, FindObjectsInactive findObjectsInactive, FindObjectsSortMode sortMode) => Of(type).ToArray();
+        public static T FindFirstObjectByType<T>(FindObjectsInactive findObjectsInactive) where T : Object => FindObjectOfType<T>();
+        public static T FindAnyObjectByType<T>() where T : Object => FindObjectOfType<T>();
+        public static T FindAnyObjectByType<T>(FindObjectsInactive findObjectsInactive) where T : Object => FindObjectOfType<T>();
+        public static Object FindFirstObjectByType(Type type) => Of(type).FirstOrDefault();
+        public static Object FindAnyObjectByType(Type type) => Of(type).FirstOrDefault();
+        public static Object FindFirstObjectByType(Type type, FindObjectsInactive findObjectsInactive) => Of(type).FirstOrDefault();
+        public static Object FindAnyObjectByType(Type type, FindObjectsInactive findObjectsInactive) => Of(type).FirstOrDefault();
 
         public static void Destroy(Object obj) => Behaviours.Destroyed(obj);
         public static void Destroy(Object obj, float t) => Behaviours.Destroyed(obj);
