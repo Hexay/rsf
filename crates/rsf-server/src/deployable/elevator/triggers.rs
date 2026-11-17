@@ -96,19 +96,26 @@ pub fn toggle_hurt_trigger(world: &mut World, l: Entity, on: bool) {
 /// while any.
 #[crate::probe::hit]
 pub fn frame(world: &mut World) {
-    let lifts: Vec<Entity> = world.query_filtered::<Entity, With<Crush>>().iter(world).collect();
+    let mut lifts: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable), With<Crush>, _>(world, |q, world| {
+        q.iter(world).map(|(e, n)| (n.id.0, e)).collect()
+    });
+    lifts.sort_unstable();
     if lifts.is_empty() {
         return;
     }
     let stepped = crate::vehicle::hurt::physics_stepped(world);
     let now = world.resource::<SimTime>().seconds();
-    for l in lifts {
+    for (_, l) in lifts {
         let Some(mut s) = world.get::<Crush>(l).cloned() else { continue };
         if stepped {
             let inside = obb(world, l, CRUSH_AT, CRUSH_HALF).map_or(Vec::new(), |b| overlapping(world, b, CRUSH_LAYERS));
             s.contents = std::mem::replace(&mut s.seen, inside);
         }
-        s.contents.retain(|&e| world.get_entity(e).is_ok() && world.get::<crate::entity::colliders::EntityColliders>(e).is_some());
+        // a dead player's colliders go (`RemoveFromTriggers`): it leaves at once
+        s.contents.retain(|&e| {
+            world.get_entity(e).is_ok()
+                && (world.get::<crate::entity::player::Player>(e).is_none() || world.get::<crate::entity::colliders::EntityColliders>(e).is_some())
+        });
         if s.contents.is_empty() {
             s.next_tick = None;
         } else if *s.next_tick.get_or_insert(now) <= now {
