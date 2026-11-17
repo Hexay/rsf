@@ -108,7 +108,7 @@ fn run(world: &mut World, cmd: &str) -> String {
         }
         "rsf.dumpev" => format!("rsf.dumpev {}", crate::events::dump::dump(world)),
         "rsf.dumpnpc" => format!("rsf.dumpnpc {}", crate::npc::brain::dump::dump(world)),
-        "rsf.tag" => tag(world, a(1), a(2)),
+        "rsf.tag" => tag(world, a(1), a(2), (args.len() >= 6).then(|| crate::math::Vec3::new(num(3), num(4), num(5)))),
         "rsf.hit" => crate::combat::hit::scenario_hit(world, find(world, a(1)), find(world, a(2)), num(3), a(4), a(5)),
         "rsf.end" => {
             let saved = crate::persist::save_now(world);
@@ -119,11 +119,19 @@ fn run(world: &mut World, cmd: &str) -> String {
     }
 }
 
-/// The newest (highest net id) entity of C# type `ty` under `tag`.
-fn tag(world: &mut World, tag: &str, ty: &str) -> String {
+/// The newest (highest net id) entity of C# type `ty` under `tag`; with `near`, the one nearest it.
+fn tag(world: &mut World, tag: &str, ty: &str, near: Option<crate::math::Vec3>) -> String {
     let newest = crate::entity::net_cached::with_query::<(Entity, &crate::entity::Networkable), (), _>(world, |q, w| {
         let prefabs = w.resource::<crate::truth::Prefabs>();
-        q.iter(w).filter(|(_, n)| prefabs.get(n.prefab_id).is_some_and(|p| p.type_name == ty)).max_by_key(|(_, n)| n.id.0).map(|(e, n)| (e, n.id.0))
+        let all = q.iter(w).filter(|(_, n)| prefabs.get(n.prefab_id).is_some_and(|p| p.type_name == ty));
+        match near {
+            Some(at) => all
+                .filter_map(|(e, n)| Some((w.get::<crate::entity::Transform>(e)?.position, e, n.id.0)))
+                .map(|(p, e, id)| (crate::events::heli::flight::distance(p.into(), at.into()), e, id))
+                .min_by(|a, b| a.0.total_cmp(&b.0))
+                .map(|(_, e, id)| (e, id)),
+            None => all.max_by_key(|(_, n)| n.id.0).map(|(e, n)| (e, n.id.0)),
+        }
     });
     let Some((e, id)) = newest else { return format!("rsf.tag: no {ty}") };
     if let Some(mut s) = world.get_resource_mut::<Scenario>() {
@@ -194,7 +202,8 @@ fn set(world: &mut World, tag: &str, field: &str, value: &str) -> String {
             let other = find(world, value);
             let set = crate::npc::scenario::set(world, e, field, value)
                 .or_else(|| crate::deployable::quarry::scenario::set(world, e, field, value))
-                .or_else(|| crate::io::biofuel::scenario_set(world, e, field, value));
+                .or_else(|| crate::io::biofuel::scenario_set(world, e, field, value))
+                .or_else(|| crate::spawn_group::puzzle_scenario::set(world, e, field, value));
             match set.or_else(|| crate::deployable::display::vending_scenario::set(world, e, field, value, other)) {
                 Some(true) => {}
                 Some(false) => return bad(),

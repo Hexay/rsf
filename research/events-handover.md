@@ -171,6 +171,7 @@ Docs:
 
 | keycard puzzle (regress `events28-keycard`, ev28 r8) | 0/26 actions differ, 34 state≠ (= before the reset) |
 | ch47 reinforcements (out/ev29/reinf1) | 1552/1552 over 435 dumps (fix-events30) |
+| puzzle radiation (out/ev30/puzrad2, needs RSF_WORLD_TRUTH=out/ev30/truth until installed) | 192/197 over 186 dumps (Next 1) |
 
 fix-events30 also re-ran every vehicle world check on the `player_sync_cycle` binary: vehicles
 24865/25208, v2 4611/4611, v3 637/637, v4 635/637, boats 6674/6674, kayak 637/637, mlrs 799/903,
@@ -192,11 +193,12 @@ ram 903/903, horse 1001/1001, sub 3137/3137, trains 1937/1937 (all as documented
 
 ## Next
 
-1. Puzzle pre-reset radiation zone: ported (fix-events30), unchecked. Windows run no `ResetTick`
-   (start-list invoke, lockstep only), so the repro (data/repro/puzzle-radiation.txt; vanilla
-   r1: toast 14 s in, bot killed by the next tick's 25 Radiation) can't be replayed. Checking it
-   needs either window ticks with vanilla's phase (pin ResetTick hits from probe.jsonl) or a
-   lockstep capture with a connected player. `NoPlayersIOReset`: caboose only (trains line).
+1. Puzzle pre-reset radiation zone: `puzzle_radiation_matches_vanilla` 192/197 (capture
+   out/ev30/puzrad2, tap bin out/tap-bin/ev30). Zone state exact; the misses are ResetTick
+   due times ±1 dump from tick 6 (jitter: the event harness installs the start list at its own
+   frame, with frame-1 DoTick draws vanilla lacks). Fix = start the harness's start list on
+   vanilla's boot frame, or run the check on the real lockstep binary. Toasts unchecked (no
+   connection in lockstep; windows don't tick). `NoPlayersIOReset`: caboose only (trains line).
 2. Launch site `BradleySpawner`, Excavator: on neither test world; needs a world that has them.
 3. CH47 reinforcements: bigmap landing zones still missing from truth ch47.json. Deep sea opening
    (`DeepSeaManager.OpenDeepSea`, content generation, islands, ghost ships: ~2200 lines) is the
