@@ -6,6 +6,8 @@ mod biofuel;
 mod cctv;
 pub mod cctv_aim;
 mod cctv_rpc;
+pub mod cctv_tick;
+pub mod igniter;
 pub mod cctv_scenario;
 mod cctv_view;
 pub mod computer;

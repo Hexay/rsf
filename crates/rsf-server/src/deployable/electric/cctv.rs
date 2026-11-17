@@ -1,9 +1,8 @@
 //! CCTV_RC (deployed and monument cameras): the aim, zoom index and RC identifier they save and
 //! load, the RC registry (`installed`), identifier changes on `rsf_deploy::cctv` (RPCs:
-//! `cctv_rpc.rs`), aim (`cctv_aim.rs`), power (rsf-io `Kind::Cctv` → `update_rc_access`). Not
-//! ported: viewing (no ComputerStation: `Reserved5` stays off, so `ServerTick`'s `Locked` test
-//! never runs and `UpdateRotation` only moves server-side transforms), a static camera's initial
-//! aim (both prefabs' pitch/yaw local rotations are identity: 0).
+//! `cctv_rpc.rs`), aim (`cctv_aim.rs`), power (rsf-io `Kind::Cctv` → `update_rc_access`),
+//! ServerTick's `Locked` (`cctv_tick.rs`). A static camera's initial aim: both prefabs' pitch/yaw
+//! local rotations are identity (0).
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, RCEntity};
@@ -25,6 +24,8 @@ pub struct Camera {
     pub is_static: bool,
     /// In `RemoteControlEntity.allControllables` (`UpdateRCAccess`).
     pub installed: bool,
+    /// ServerTick's state, PTZ cameras only (a field: a new component would move the archetype).
+    pub tick: Option<super::cctv_tick::Pose>,
 }
 
 /// The engine side of `rsf_deploy::cctv`: CanBuild, IsBuildingAuthed, the registry.
@@ -123,6 +124,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         let net = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
         update_identifier(world, e, &format!("{}{net}", &current[..k]));
     }
+    super::cctv_tick::server_init(world, e);
 }
 
 /// port: CCTV_RC.Save, PoweredRemoteControlEntity.Save — the identifier on disk or for a static
