@@ -158,13 +158,14 @@ pub async fn teleport_flat(bot: &mut Bot, x: f32, z: f32, radius: f32) -> Result
     bot.teleport(cx, 0.0, cz).await.map(drop)
 }
 
-/// `wet <prefab> <x> <z> <radius>`: teleports onto dry ground 6 m from the sea floor point (ground
-/// ≤ −1 m, 2 m grid) nearest (x, z) that has one, then `entity.spawn`s the prefab on that floor (a
-/// water pump's intake under water). Needs the map.
-pub async fn spawn_wet(bot: &mut Bot, short: &str, x: f32, z: f32, radius: f32) -> Result<()> {
+/// `wet <prefab> <x> <z> <radius> [dry]`: teleports onto dry ground `dry` m (default 6) from the
+/// sea floor point (ground ≤ −1 m, 2 m grid) nearest (x, z) that has one, then `entity.spawn`s the
+/// prefab on that floor (a water pump's intake under water). Needs the map. `rsf-physics coast`
+/// lists spots outside every Prevent_Building volume.
+pub async fn spawn_wet(bot: &mut Bot, short: &str, x: f32, z: f32, radius: f32, reach: f32) -> Result<()> {
     let Some(prefab) = prefab_id(bot, short) else { return missing(bot, "wet", short) };
     let dry = |bot: &Bot, wx: f32, wz: f32| {
-        (0..8).map(|k| (k as f32 * 45f32).to_radians()).map(|a| (wx + 6.0 * a.sin(), wz + 6.0 * a.cos())).find(|&(dx, dz)| bot.sh.ground(dx, dz).is_some_and(|h| h > 0.5))
+        (0..8).map(|k| (k as f32 * 45f32).to_radians()).map(|a| (wx + reach * a.sin(), wz + reach * a.cos())).find(|&(dx, dz)| bot.sh.ground(dx, dz).is_some_and(|h| h > 0.5))
     };
     let n = (radius / 2.0) as i32;
     let mut spots: Vec<(f32, f32)> = (-n..=n).flat_map(|i| (-n..=n).map(move |j| (x + i as f32 * 2.0, z + j as f32 * 2.0))).collect();
@@ -218,6 +219,7 @@ pub enum RpcArg<'a> {
     None,
     Strs(&'a [String]),
     Int(i32, Option<bool>),
+    Bool(bool),
 }
 
 /// `rpc <prefab> <Type.Method> [id]`: the method on the nearest `prefab`, no arguments (`id`
@@ -230,6 +232,7 @@ pub async fn rpc(bot: &mut Bot, short: &str, method: &str, id: u32, arg: RpcArg<
         RpcArg::Strs(ts) => (ts.iter().flat_map(|t| [(t.len() as u32).to_le_bytes().as_slice(), t.as_bytes()].concat()).collect(), json!(ts)),
         RpcArg::Int(a, None) => (a.to_le_bytes().to_vec(), json!([a])),
         RpcArg::Int(a, Some(b)) => ([a.to_le_bytes().as_slice(), &[b as u8]].concat(), json!([a, b])),
+        RpcArg::Bool(b) => (vec![b as u8], json!([b])),
         RpcArg::None => (Vec::new(), Value::Null),
     };
     bot.rpc_named((ty, name, id), n.id, args, shown, 1000).await.map(drop)
@@ -248,6 +251,14 @@ pub async fn swing(bot: &mut Bot, itemid: i32, short: &str, n: u32) -> Result<()
         super::templates::swing_at(bot, h.entity, &t).await?;
     }
     Ok(())
+}
+
+/// `swipe <itemid> <prefab>`: wields the card and sends `CardReader.ServerCardSwiped` (its held
+/// entity's id) to the nearest `prefab` from where the bot stands (the reader wants ≤ 1 m, 2D).
+pub async fn swipe(bot: &mut Bot, itemid: i32, short: &str) -> Result<()> {
+    let Some(h) = bot.wield(itemid, 1).await? else { return missing(bot, "swipe", "the card") };
+    let Some(n) = nearest(bot, short) else { return missing(bot, "swipe", short) };
+    bot.rpc_named(("CardReader", "ServerCardSwiped", 0), n.id, h.entity.to_le_bytes().to_vec(), json!([h.entity]), 1000).await.map(drop)
 }
 
 /// `drive <prefab> <ms> [buttons]`: mounts the nearest one, holds `buttons` (default FORWARD)

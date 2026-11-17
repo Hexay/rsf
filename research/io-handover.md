@@ -1,52 +1,50 @@
-# Electricity handover (fix-io18)
+# Electricity handover (fix-io23)
 
-Branch `fix-io18` (worktree `/srv/agents/work/rf-io6`) = fix-io17 e9bc1eab + the commit below
-(merge origin/master once fix-io15 0177c99a is on it; it was not on 2026-11-17). IO ports:
-`cargo test -p rsf-io --test vectors --test prefab`; IO world check:
-`RSF_IO_WORLD=<vanilla server.log> task io:world`. Docs: docs/server/DEPLOYABLES.md § IO graph,
-docs/server/TURRETS.md § Player turrets: brain. Earlier work: git history of this file.
+Branch `fix-io23` (worktree `/srv/agents/work/rf-io6`) = fix-io22 3a307ae7 + io24 commit. IO
+ports: `cargo test -p rsf-io --test vectors --test prefab`; IO world check:
+`RSF_IO_WORLD=<vanilla server.log> task io:world`. Docs: docs/server/DEPLOYABLES.md § IO graph.
+Earlier work: git history of this file.
 
-## Done (fix-io18)
+## Done (io24)
 
-1. Player turret targeting on replays (`autoturret/replay.rs`, TURRETS.md): the brain runs beside
-   the recorded idle ticks. turret-power now equal to vanilla (targetacquired, aimDir).
-2. `GlobalPowerCounter` starts at 1 (rsf-io `turret.rs`): a spawned turret's `powerOrder`;
-   AutoTurret.Save writes `rcEntity` on disk (identifier/password "").
-3. `WireTool.CanPlayerUseWires`: the eyes' Prevent_Building overlap (map + entity colliders;
-   `IgnoreWireCheck` tags and `TriggerMonumentIOArea` not baked). Vanilla refused the sprinkler
-   repro's wires at a lighthouse; ours connected. Debug line names the volume's monument.
-4. Bot: `respawn` waits for the new life before `wake` (a joined-dead bot stayed asleep, so every
-   tick holstered: the elevator's "not the active item" on both servers). `wet` verb (REPRO.md).
-5. `data/probes-io.toml`: AutoTurret SetTarget/SetIsOnline/OfflineTick/TargetTick/ObjectVisible.
+1. LaserDetector (`rsf-io laser.rs`, host `io/laser.rs`; beam trigger box + interest layers from
+   the bundle via `rsf-assets-scan --prefab`): OnFlagsChanged → VisibilityCheck (host CanSee).
+2. TeslaCoil (`tesla.rs`, host `io/tesla.rs`): DesiredPower/UpdateFromInput/Discharge; CanDischarge
+   polled per frame from health.
+3. FluidSwitch (`fluid_switch.rs`): IOStateChanged, SetSwitch (virtual `virt::set_switch`),
+   gravity source, R6 disregards gravity, off blocks liquid.
+4. DigitalClock (`clock.rs`, host `electric/clock.rs`): TOD OnMinute (`TodClock::frame` now
+   returns AddHours' minute events; TimeCurves split to `metabolism/tod_curve.rs`), alarms
+   RPC/Save/Load, Ring/StopRinging RPCs.
+5. NPCVendingMachine = `Kind::Plain` (ioEntity on its wire). VendingMachine R3 (DroneAccessible)
+   at ServerInit (`display/vending_drone.rs`, swept-box overlap for the BoxCast).
 
-## Repro status (vanilla `BOTFARM_REPRO_RUN=repro-io16`, install 26139947-io, port 29315; down)
+## Repro (vanilla `BOTFARM_REPRO_RUN=repro-io24`, install 26139947-io, port 29315; down)
 
 Up: `repro up --server-dir /srv/agents/work/rust-builds/26139947-io --port 29315 --world bigmap
---probes data/probes-io.toml` (94 s warm).
-- turret-power r1 (offline rerun with this branch): 1/28 — an NPC sentry's extra targetlost +
-  firegun at #20 (preexisting, not looked at); turret state equal.
-- elevator r5: both floors placed (boxes as stands), lift RPCs run; 3/32 differ, all the lift
-  ride: (a) ours' AntiHack rejects the tick after `teleportpos` onto the lift and sends
-  `forcepositiontoparentoffset` (vanilla none); (b) ours' parent flaps lift↔none while it moves
-  (TriggerParent on the moving lift) and sends an extra lift `update`; (c) so the second
-  `Server_RaiseLowerFloor` fails ours' `IsVisible(3.0)`. Lift parenting = next.
-- sprinkler r6–r9: the `wet` spots found (-510,244 lighthouse; -682,-412 lighthouse; 736,-386 and
-  634,130 harbor) are Prevent_Building: both servers refuse the wires, states equal. Needs a coast
-  spot outside monuments (give `wet` a larger inland offset or a spot list), then the hose.
-- igniter: `moveitem` extra `updateloot` (furnace fill): ours' `PlayerLoot.MarkDirty` 0.1 s
-  invoke sends where vanilla's does not; check `SendUpdate`'s early outs vs the bot's loot end.
+--probes data/probes-io.toml` (probes now include LaserDetector, TeslaCoil.Discharge,
+FluidSwitch.IOStateChanged).
+
+- `io-laser.txt` (`--rally -256,440`): 0/29 differ, vanilla 11 VisibilityCheck/CanSee, 3
+  OnObjects/OnEmpty; no laser/light state diffs.
+- `io-tesla.txt` (default rally): 0/26 differ, vanilla 52 Discharge; coil and player health equal.
+  At `--rally -256,440` vanilla's player took unexplained damage at 2 s (no Discharge) — avoid.
+- `io-fluidswitch.txt`: 0/36 differ, 13 IOStateChanged; no switch/barrel/pump diffs.
+- `io-clock.txt` (`--rally -256,440`): 0/17 differ; no clock diffs (no alarms: script can't send
+  RPC_SetAlarms' proto, so Ring/OnMinute aren't live-checked).
+- `io-vend.txt`: 0/28 differ, vending machine state equal (R3 now matches).
+- Shared noise in these windows: the bot's held-item entities missing, vehicle-module decay health.
 
 ## Open (next)
 
-- Elevator lift ride (above); then the hurt trigger, VehicleTrigger, MaxFloor/OBB checks.
-- IO classes without a Kind (truth entities.json, IOEntity chain): Chandelier, StrobeLight,
-  StringLights, ChristmasLights, NeonSign, DigitalClock, SpookySpeaker, TeslaCoil, FogMachine,
-  SnowMachine, LaserLight/DiscoFloor/AudioVisualisationEntityLight, PressurePad, LaserDetector,
-  SmartSwitch/SmartAlarm/StorageMonitor, Fridge, WaterPurifier(s), FluidSwitch, industrial set.
-- Clan score of the gearbox rotator (`AddClanScore`): not started.
-- Gotchas: `wait 3000` after `clear 20`; `wire` approaches both ends (the input last: a pump in
-  the sea puts the bot's eyes there); DoPlace needs eyes ≤ maxplaceDistance + 1 m and above the
-  socket surface (LOS).
+- DigitalClock alarms live check: needs a repro verb for a proto RPC arg.
+- Campfire WaterPurifier: not live-checkable — truth building.json has no Construction for
+  waterpurifier.deployed (item deploys via `generic_deploy (obsolete)`); maybe unobtainable.
+- StorageMonitor: needs container add/remove/stack callbacks across the inventory code.
+- TeslaCoil.OnRepair; VendingMachine OnPhysicsNeighbourChanged re-checks of R3.
+- NeonSign, FogMachine/SnowMachine power, IndustrialStorageAdaptor; large: IndustrialConveyor,
+  IndustrialCrafter; ElevatorStatic not started.
+- AudioVisualisationEntity R8-rising `Client_PlayAudioFrom`; Gearbox clan score.
 
 ## Install at merge
 

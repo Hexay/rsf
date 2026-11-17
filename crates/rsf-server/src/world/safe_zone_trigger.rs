@@ -105,6 +105,16 @@ pub fn in_safe_zone(world: &World, e: Entity) -> bool {
     inside.iter().filter_map(|&i| zones.0.get(i)).any(|z| z.passes_height_checks(pos))
 }
 
+/// port: BaseNPC2.InSafeZone — `IsBoundsInsideSafeZone(WorldSpaceBounds())`; any other entity
+/// answers through [`in_safe_zone`] (the virtual call's dispatch).
+#[crate::probe::hit]
+pub fn entity_in_safe_zone(world: &World, e: Entity) -> bool {
+    if crate::animal::is(world, e) {
+        return crate::entity::bounds::world_bounds(world, e).is_some_and(|b| super::safe_zones::is_bounds_inside(world, &b));
+    }
+    in_safe_zone(world, e)
+}
+
 #[cfg(test)]
 mod tests {
     use super::Contacts;

@@ -1,17 +1,17 @@
-# botfarm repro script (docs/net/REPRO.md): a water pump on the sea floor (`wet`: the coast nearest
-# the bigmap rally), powered by a small generator, hosed (`hose`: the hose tool's WireTool clicks)
-# into a sprinkler; a small planter placed (OnDeployed joins the SplashableGrid) in its reach. The
-# pump makes salt water every 10 s (WaterResourceLocation = its origin), the sprinkler splashes it.
+# botfarm repro script (docs/net/REPRO.md): a water pump on the sea floor (`wet`), powered by a
+# small generator, hosed (`hose`: the hose tool's WireTool clicks) into a sprinkler. The pump
+# makes salt water every 10 s (WaterResourceLocation = its origin), the sprinkler splashes it.
 # Water can't be given ("item not found"), so the pump is the source.
-# not the coasts at (-510, 244), (-682, -412) or (736, -386): monuments' (lighthouses', the
-# harbor's) Prevent_Building zones, where CanPlayerUseWires refuses every wire
-wet water.pump.deployed 230 -40 900
+# bigmap's only coasts with dry ground 6 m off are monuments' (Harbor, Ferry Terminal)
+# Prevent_Building zones, where CanPlayerUseWires refuses every wire; `rsf-physics coast --at
+# 230,-40 --radius 1000 --dry 10` lists (654, -240) as the nearest clear one (16 m around).
+# No planter: within `server.sprinklerRadius` of the sprinkler the ground is sea (error_inwater)
+# or too steep (error_invalidangle) on both servers.
+wet water.pump.deployed 654 -240 4 10
 # entities spawned right after a teleport reach the bot late (see elevator.txt)
 wait 3000
 spawn generator.small 3
 spawn electric.sprinkler.deployed 3
 wire generator.small 0 water.pump.deployed 0
 hose water.pump.deployed 0 electric.sprinkler.deployed 0
-wait 1000
-place 1903654061 planter.small.deployed 2
 wait 30000

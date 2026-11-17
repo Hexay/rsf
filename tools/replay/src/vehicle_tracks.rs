@@ -71,11 +71,13 @@ fn is_vehicle(path: &str) -> bool {
 }
 
 /// Root entities whose moves other pins or the server already produce: players, AI (animals,
-/// NPCs), dropped items (`impacts`), thrown and fired things (`bodies`, `fireballs`), corpses.
+/// NPCs), dropped items (`impacts`), thrown and fired things (`bodies`, `fireballs`), corpses,
+/// a deployed elevator's lift (ours' tween).
 fn moved_elsewhere(path: &str) -> bool {
     ["assets/prefabs/player/", "assets/rust.ai/", "assets/prefabs/npc/", "assets/prefabs/weapons/", "assets/prefabs/ammo/", "assets/bundled/prefabs/fx/"]
         .iter()
         .any(|p| path.starts_with(p))
+        || path == "assets/prefabs/deployable/elevator/elevator_lift.prefab"
         || ["generic_world", "item_drop", "fireball", "corpse", "/fx/", "rocket", "grenade", "explosive"].iter().any(|k| path.contains(k))
 }
 

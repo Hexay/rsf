@@ -1,4 +1,5 @@
-//! HBHFSensor's `PlayerDetectionTrigger` (a 13 m sphere on the prefab root, Player layer) and
+//! HBHFSensor's and PressurePad's `PlayerDetectionTrigger` (HBHF: a 13 m sphere on the prefab
+//! root, Player layer; pad: a box over the plate) and HBHF's
 //! `CountDetectedPlayers` for rsf-io's detector port. Membership is re-tested each Network run,
 //! as `craft::workbench::update_triggers` does.
 
@@ -7,7 +8,7 @@ use std::collections::BTreeMap;
 use bevy_ecs::prelude::*;
 use rsf_io::kind::Kind;
 use rsf_physics::layers::mask::SERVER_PLAYERS;
-use rsf_physics::{QueryFilter, Volume, v3};
+use rsf_physics::{Obb, QueryFilter, Volume, v3};
 
 use super::IoState;
 use crate::entity::bounds::{closest_point, rotation_of};
@@ -19,21 +20,55 @@ use crate::physics::Physics;
 /// bundles of 26139947; not in truth components.json).
 const TRIGGER_RADIUS: f32 = 13.0;
 
+/// pressurepad.deployed.prefab's `trigger` BoxCollider (centre y 0.25, 0.918 × 0.5 × 0.918) and
+/// its PlayerDetectionTrigger `interestLayers` (AI, Vehicle World, Player Server; client bundles).
+const PAD_CENTER_Y: f32 = 0.25;
+const PAD_HALF: [f32; 3] = [0.459, 0.25, 0.459];
+const PAD_LAYERS: i32 = 165_888;
+
 /// `myTrigger.entityContents` per sensor net id: the players' net ids.
 #[derive(Resource, Default)]
 pub struct DetectorTriggers(pub BTreeMap<u64, Vec<u64>>);
 
-fn sensors(world: &World) -> Vec<(u64, Entity)> {
+#[derive(Clone, Copy)]
+enum Sensor {
+    Hbhf,
+    Pad,
+    Laser,
+}
+
+fn sensors(world: &World) -> Vec<(u64, Entity, Sensor)> {
     let Some(s) = world.get_resource::<IoState>() else { return Vec::new() };
     s.io.nodes
         .values()
-        .filter(|n| matches!(n.kind, Kind::Hbhf(_)))
-        .filter_map(|n| Some((n.id, *s.ents.get(&n.id)?)))
+        .filter_map(|n| {
+            let kind = match n.kind {
+                Kind::Hbhf(_) => Sensor::Hbhf,
+                Kind::PressurePad(_) => Sensor::Pad,
+                Kind::Laser => Sensor::Laser,
+                _ => return None,
+            };
+            Some((n.id, *s.ents.get(&n.id)?, kind))
+        })
         .collect()
 }
 
-/// port: TriggerBase.OnEntityEnter / OnEntityLeave (PlayerDetectionTrigger) — first player in:
-/// `HBHFSensor.OnObjects`; last one out: `OnEmpty`.
+/// The sensor's trigger volume and interest layers.
+fn trigger(world: &World, e: Entity, sensor: Sensor) -> Option<(Volume, i32)> {
+    let p: rsf_physics::Vec3 = world.get::<Transform>(e)?.position.into();
+    match sensor {
+        Sensor::Hbhf => Some((Volume::Sphere { center: p, radius: TRIGGER_RADIUS }, SERVER_PLAYERS)),
+        Sensor::Laser => Some((super::laser::trigger(world, e)?, super::laser::INTEREST_LAYERS)),
+        Sensor::Pad => {
+            let rotation = rotation_of(world, e);
+            let half = v3(PAD_HALF[0], PAD_HALF[1], PAD_HALF[2]);
+            Some((Volume::Box(Obb { center: p + rotation.rotate(v3(0.0, PAD_CENTER_Y, 0.0)), rotation, half }), PAD_LAYERS))
+        }
+    }
+}
+
+/// port: TriggerBase.OnEntityEnter / OnEntityLeave (PlayerDetectionTrigger) — first one in:
+/// the detector's `OnObjects`; last one out: `OnEmpty`.
 #[crate::probe::hit]
 pub fn update_triggers(world: &mut World) {
     let list = sensors(world);
@@ -41,13 +76,12 @@ pub fn update_triggers(world: &mut World) {
         return;
     }
     let phys = world.resource::<Physics>().clone();
-    let filter = QueryFilter::mask(SERVER_PLAYERS);
     let mut trig = world.remove_resource::<DetectorTriggers>().unwrap_or_default();
-    trig.0.retain(|id, _| list.iter().any(|(s, _)| s == id));
+    trig.0.retain(|id, _| list.iter().any(|(s, _, _)| s == id));
     let mut changes = Vec::new();
-    for (id, e) in list {
-        let Some(p) = world.get::<Transform>(e).map(|t| t.position) else { continue };
-        let mut now = phys.world.overlap_owners(&Volume::Sphere { center: p.into(), radius: TRIGGER_RADIUS }, &filter);
+    for (id, e, sensor) in list {
+        let Some((volume, mask)) = trigger(world, e, sensor) else { continue };
+        let mut now = phys.world.overlap_owners(&volume, &QueryFilter::mask(mask));
         now.sort_unstable();
         now.dedup();
         let (had, has) = (trig.0.get(&id).is_some_and(|v| !v.is_empty()), !now.is_empty());
@@ -58,9 +92,7 @@ pub fn update_triggers(world: &mut World) {
     }
     world.insert_resource(trig);
     for (id, has) in changes {
-        super::queues::with_env(world, |io, env| {
-            if has { rsf_io::detector::on_objects(io, env, id) } else { rsf_io::detector::on_empty(io, env, id) }
-        });
+        super::queues::with_env(world, |io, env| rsf_io::detector::on_contents(io, env, id, has));
     }
 }
 

@@ -1,0 +1,12 @@
+# botfarm repro script (docs/net/REPRO.md): io23. A water pump on the sea floor (`wet`, the
+# sprinkler.txt spot) hosed into a powered water purifier's Water In (slot 0); a small generator
+# powers the pump and the purifier (Power In, slot 1). The purifier converts its salt water into
+# fresh water in its storage child every 5 s (± 0.5) while powered; the storage mirrors Reserved8.
+wet water.pump.deployed 654 -240 4 10
+wait 3000
+spawn generator.small 3
+spawn poweredwaterpurifier.deployed 5
+wire generator.small 0 water.pump.deployed 0
+wire generator.small 1 poweredwaterpurifier.deployed 1
+hose water.pump.deployed 0 poweredwaterpurifier.deployed 0
+wait 40000

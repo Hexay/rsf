@@ -200,6 +200,11 @@ pub fn scenario_call(world: &mut World, e: Entity, method: &str, args: &[String]
             .is_some()
         }
         "DropCrate" => with_ch47(world, e, |w, h| crew::drop_crate(w, e, h)).is_some(),
+        // the reinforcements' trigger, without a hacking player
+        "StartHacking" if crate::events::is(world, e, "HackableLockedCrate") => {
+            crate::loot::hackable::start_hacking(world, e);
+            true
+        }
         "ForceSetAge" => {
             let Some(age) = args.first().and_then(|a| a.parse::<f32>().ok()) else { return false };
             with_ch47(world, e, |_, h| h.brain.age = age).is_some()

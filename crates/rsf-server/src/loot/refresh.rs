@@ -204,6 +204,10 @@ pub fn spawn_loot(world: &mut World, e: Entity) {
         pairs.into_iter().for_each(|(v, o)| crate::clocks::alias_spoil(world, v, o));
     }
     crate::clocks::refrigerate_food(world, e, &mut c);
+    // Item.SetParent: loot of a container with saving off never saves its held entities
+    if world.get::<crate::persist::save_list::Unsaved>(e).is_some() {
+        crate::persist::held_saving::forbid(world, &c.items);
+    }
     world.entity_mut(e).insert(LootInventory(c));
     if let Some(t) = table(world, e).filter(refreshes) {
         restart(world, e, &t);

@@ -123,7 +123,9 @@ pub fn server_init(world: &mut World, e: Entity) {
     let last_hour_check = crate::determinism::start::time(world);
     world.entity_mut(e).insert(Vending { m, name_last_edited_by, last_hour_check });
     let has_template_marker = crate::children::has_marker_template(world, e);
+    let drone = super::vending_drone::drone_accessible(world, e);
     with_machine(world, e, |env, m| {
+        m.set(crate::base::flags::RESERVED3, drone);
         m.set(RESERVED10, false);
         vend::refresh_sell_order_stock_level(env, m, None);
         if !has_template_marker {

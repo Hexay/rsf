@@ -3,8 +3,10 @@
 //! and the lift's moves (`lift.rs`), Save/Load and the kill cascade. See docs/server/DEPLOYABLES.md
 //! § Elevator.
 
+pub mod colliders;
 pub mod lift;
 mod links;
+pub mod triggers;
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Vec3, v3};
@@ -179,6 +181,7 @@ pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, new: i32) {
     if !is(world, e) {
         return;
     }
+    colliders::on_flags_changed(world, e, old, new);
     if (old ^ new) & RESERVED1 != 0 && !world.contains_resource::<crate::stability::LoadingSave>() {
         update_child_entities(world, e, new & RESERVED1 != 0);
         ctx::update(world, e);
@@ -212,18 +215,22 @@ pub fn on_kill(world: &mut World, e: Entity) {
 }
 
 /// port: Elevator.Load / ElevatorLift.Load + PostServerLoad — floor and lift ref, owner ref;
-/// Busy (floor) and the lift's direction flags cleared.
+/// Busy (floor) and the lift's direction flags cleared. A lift (`syncPosition`) starts
+/// BaseEntity.ServerInit's position tick.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    let Some(r) = world.get::<crate::persist::load::SavedRecord>(e).map(|r| r.0.clone()) else { return };
-    if let Some(m) = r.elevator.as_ref().filter(|_| is(world, e)) {
+    let r = world.get::<crate::persist::load::SavedRecord>(e).map(|r| r.0.clone());
+    if let Some(m) = r.as_ref().and_then(|r| r.elevator.as_ref()).filter(|_| is(world, e)) {
         let lift = (m.spawned_lift.0 != 0).then_some(NetId(m.spawned_lift.0));
         world.entity_mut(e).insert(Elevator { floor: m.floor, lift });
         crate::base::flags::set_local(world, e, BUSY, false);
     }
-    if let Some(m) = r.elevator_lift.as_ref() {
+    if let Some(m) = r.as_ref().and_then(|r| r.elevator_lift.as_ref()) {
         world.entity_mut(e).insert(Lift { owner: NetId(m.owner.0) });
         lift::clear_direction(world, e);
+    }
+    if world.get::<Lift>(e).is_some() {
+        crate::item_physics::net_position::start_synced(world, e);
     }
 }
 

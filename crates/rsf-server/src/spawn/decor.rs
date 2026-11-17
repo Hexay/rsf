@@ -245,14 +245,15 @@ fn align(
 }
 
 /// port: DecorComponentEx.ApplyDecorComponentsScaleOnly — the scale `ResourceEntity`/`BushEntity`
-/// `InitShared` give a spawned entity (prefab scale assumed 1).
+/// `InitShared` give a spawned entity, from its `localScale` (the prefab root's).
 #[crate::probe::hit]
 pub fn scale_only(
     components: &[DecorComponent],
     pos: Vec3,
     rot: Quat,
+    scale: Vec3,
     world_seed: u32,
     world: &dyn SpawnWorld,
 ) -> Vec3 {
-    apply(components, pos, rot, ONE, world_seed, world).2
+    apply(components, pos, rot, scale, world_seed, world).2
 }

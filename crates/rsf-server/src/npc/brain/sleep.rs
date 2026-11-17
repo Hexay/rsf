@@ -50,6 +50,13 @@ impl ZoneSleep {
     }
 }
 
+/// `AIInformationZone.GetForPoint(p).Sleeping` (false without a zone: `AIZSleeping`).
+pub fn zone_sleeping_at(world: &World, p: V3) -> bool {
+    let Some(ai) = world.get_resource::<super::NpcAi>() else { return false };
+    let Some(zone) = super::zones::for_point(&ai.data.zones, p) else { return false };
+    world.get_resource::<ZoneSleep>().is_some_and(|s| s.0.iter().any(|w| w.zone == zone && w.sleeping))
+}
+
 fn core(kind: &mut Kind) -> &mut rsf_npc::brain::Core {
     match kind {
         Kind::Scientist(b) => &mut b.core,

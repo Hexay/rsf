@@ -74,7 +74,7 @@ memory (`on_hurt`); `BaseCombatEntity.Hurt` keeps `lastAttacker`, `lastDealtDama
 | `Arms`, `BaseProjectile.ServerUse` (aim cone, `TraceAll`, `process_hit`, projectile effect) | `arms.rs`, `shoot.rs` |
 | Event entities' calls (Bradley `InitScientist`, recall, `MountAPC` hand-back, `LoadAIDesignAtIndex`) | `events_api.rs` |
 
-Gaps (TODO in code): ducking, gestures, Relaxed, healing, safe zones, noise, hostility,
+Gaps (TODO in code): ducking, gestures, Relaxed, healing, noise, hostility,
 Chainsaw attack status/engine, networked `aiming`, FlameThrower reload, the
 zone point grid (not in npcs.json), the shot's ColliderInfo `Shootable` check and > 0.2 s flight
 delay. Navmesh: vanilla's det run builds its `DefaultNavmesh` at boot, then rebuilds tiles at
