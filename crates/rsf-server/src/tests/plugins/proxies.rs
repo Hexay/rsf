@@ -36,6 +36,14 @@ namespace Oxide.Plugins
             arg.ReplyWith(e.IsDestroyed.ToString());
         }
 
+        [ConsoleCommand("rsf.convar")]
+        void Convar(ConsoleSystem.Arg arg)
+        {
+            var c = ConsoleSystem.Index.Server.Find(arg.GetString(0));
+            c?.Set(arg.GetString(1));
+            arg.ReplyWith(c == null ? "none" : c.String);
+        }
+
         [ConsoleCommand("rsf.mirrors")]
         void Mirrors(ConsoleSystem.Arg arg)
         {
@@ -91,6 +99,16 @@ pub(super) fn mirrors(h: &mut Harness, me: bevy_ecs::entity::Entity) {
     // One connected player at its own position; populations: an empty list without a spawner.
     let want = format!("{can_build} 1 {prefabs} {pops}");
     assert_eq!(run(h, "rsf.mirrors"), Some(want));
+}
+
+/// `ConsoleSystem.Index.Server.Find(convar).Set` (EntityReducer) sets the server's variable; the
+/// console line itself stays the server's.
+pub(super) fn convar(h: &mut Harness) {
+    assert_eq!(run(h, "rsf.convar decay.scale 0.5").as_deref(), Some("0.5"));
+    let vars = h.sim.world().resource::<crate::conn::convars::ConsoleVars>();
+    assert_eq!(vars.get("decay.scale"), Some("0.5"));
+    assert_eq!(run(h, "decay.scale 1").as_deref(), Some(r#"decay.scale: "1""#));
+    assert_eq!(run(h, "rsf.convar no.such 1").as_deref(), Some("none"));
 }
 
 /// CanUserLogin's string refuses user 13 at ConnectionAuth; user 7 was approved at its join.

@@ -94,11 +94,39 @@ static unsafe class Routing
                 if (SingletonComponent<ServerMgr>.Instance is not { } mgr) return false;
                 mgr.OpenConnection(a->I[0] != 0);
                 break;
+            case Sites.CombatDie:
+                if (Entities.Find(a->Ent) is not BaseCombatEntity dying) return false;
+                baseDie(dying, new HitInfo { Initiator = Entities.Find(a->Other) as BaseEntity, HitEntity = dying });
+                break;
+            case Sites.OnDisconnected:
+                if (Entities.Find(a->Ent) is not BasePlayer leaving) return false;
+                leaving.OnDisconnected();
+                break;
+            case Sites.ShouldDropActiveItem:
+                if (Entities.Find(a->Ent) is not BasePlayer holder) return false;
+                a->Ret = holder.ShouldDropActiveItem() ? 1 : 0;
+                return true;
             default:
                 return false;
         }
         a->Ret = reached;
         return true;
+    }
+
+    /// `BaseCombatEntity.Die` called non-virtually (a player proxy's own Die is BasePlayer.Die, another site),
+    /// as vanilla's `base.Die` reaches it.
+    static readonly Action<BaseCombatEntity, HitInfo> baseDie = NonVirtual();
+
+    static Action<BaseCombatEntity, HitInfo> NonVirtual()
+    {
+        var m = typeof(BaseCombatEntity).GetMethod(nameof(BaseCombatEntity.Die), [typeof(HitInfo)])!;
+        var dm = new System.Reflection.Emit.DynamicMethod("BaseCombatEntityDie", null, [typeof(BaseCombatEntity), typeof(HitInfo)], typeof(Routing).Module, true);
+        var il = dm.GetILGenerator();
+        il.Emit(System.Reflection.Emit.OpCodes.Ldarg_0);
+        il.Emit(System.Reflection.Emit.OpCodes.Ldarg_1);
+        il.Emit(System.Reflection.Emit.OpCodes.Call, m);
+        il.Emit(System.Reflection.Emit.OpCodes.Ret);
+        return dm.CreateDelegate<Action<BaseCombatEntity, HitInfo>>();
     }
 
     /// The entity's ResourceDispenser component (added on first use: proxies carry none).
@@ -213,7 +241,11 @@ static unsafe class Routing
                 if (filled == null) return 0;
                 ContainerSync.BeforeServerFill(filled);
                 break;
-            case Sites.EndLooting or Sites.LootClear or Sites.EnsureDismounted or Sites.Die or Sites.StartCooking or Sites.StopCooking or Sites.CanBuild:
+            case Sites.EndLooting or Sites.LootClear or Sites.EnsureDismounted or Sites.Die or Sites.StartCooking or Sites.StopCooking or Sites.CanBuild
+                or Sites.OnDisconnected or Sites.ShouldDropActiveItem:
+                break;
+            case Sites.CombatDie:
+                call.Other = (args[0] as HitInfo)?.Initiator?.net?.ID.Value ?? 0;
                 break;
             case Sites.Kill:
                 call.I[0] = (int)(BaseNetworkable.DestroyMode)args[0]!;

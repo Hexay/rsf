@@ -59,6 +59,21 @@ pub fn apply(world: &mut World, cmd: &str) {
     }
 }
 
+/// port: ConvarControlledSpawnPopulation.TargetDensity — read live from its convar, so a set
+/// changes the populations it controls. true = `name` is such a convar.
+pub fn set_population_convar(world: &mut World, name: &str, value: &str) -> bool {
+    let Some(mut s) = world.get_resource_mut::<Spawner>() else { return false };
+    let density = value.parse::<f32>().unwrap_or(0.0);
+    let mut found = false;
+    for p in &mut s.handler.populations {
+        if p.def.population_convar.as_deref().is_some_and(|c| c.eq_ignore_ascii_case(name)) {
+            p.def.target_density = density;
+            found = true;
+        }
+    }
+    found
+}
+
 fn set_fields(d: &mut PopulationDef, v: &Value) {
     let f = |k: &str| v.get(k).and_then(Value::as_f64).map(|x| x as f32);
     let i = |k: &str| v.get(k).and_then(Value::as_i64).map(|x| x as i32);

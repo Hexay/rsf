@@ -2,6 +2,7 @@
 //! `WorldItem.Pickup` (dropped items).
 
 use bevy_ecs::prelude::*;
+use rsf_plugins::HookItem;
 
 use crate::combat::effects::run_at;
 use crate::entity::bounds::position;
@@ -95,17 +96,23 @@ pub(crate) fn collectible_pickup_unrouted(world: &mut World, player: Entity, e: 
     else {
         return;
     };
-    if crate::plugins::hooks::collectible_pickup(world, e, player, eat) {
+    let defs = world.resource::<ItemDefinitions>();
+    let mut items: Vec<HookItem> = c
+        .items
+        .iter()
+        .map(|(name, amount, _tutorial)| HookItem { item_id: defs.by_name(name).map_or(0, |d| d.itemid), amount: *amount as i32, skin: 0 })
+        .collect();
+    if crate::plugins::hooks::collectible_pickup(world, e, player, eat, &mut items) {
         return;
     }
-    for (name, amount, _tutorial) in &c.items {
-        let Some((id, food)) = world.resource::<ItemDefinitions>().by_name(name).map(|d| {
+    for HookItem { item_id, amount, .. } in items {
+        let Some((id, food)) = world.resource::<ItemDefinitions>().get(item_id).map(|d| {
             let food = (d.category == "Food").then(|| d.consume.clone()).flatten();
             (d.itemid, food)
         }) else {
             continue;
         };
-        let Some(item) = create(world, id, *amount as i32) else {
+        let Some(item) = create(world, id, amount) else {
             continue;
         };
         match food.filter(|_| eat) {

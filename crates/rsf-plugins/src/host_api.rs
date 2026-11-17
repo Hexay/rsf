@@ -62,5 +62,8 @@ pub(crate) fn host_api() -> HostApi {
         spawn_command: crate::outbox::spawn_command,
         water_factor: crate::reads::water_factor,
         world_prefabs: crate::reads::world_prefabs,
+        magazine: crate::reads::magazine,
+        convar: crate::reads::convar,
+        craft_queue: crate::reads::craft_queue,
     }
 }

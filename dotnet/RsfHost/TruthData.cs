@@ -16,6 +16,7 @@ static class TruthData
         catch (Exception e) { Host.Warn($"monuments.json: {e.Message}"); }
         LoadItems(Path.Combine(dir, "items.json"));
         LoadBlueprints(Path.Combine(dir, "blueprints.json"));
+        ServerConvars.Load(Path.Combine(dir, "convars.json"));
     }
 
     /// ItemManager.bpList and each definition's ItemBlueprint component (ItemDefinition.Blueprint).

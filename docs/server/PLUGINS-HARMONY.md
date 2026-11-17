@@ -55,6 +55,9 @@ prefixes (skips, `ref` arguments) and postfixes run around our port:
 | SaveRestore.DoAutomatedSave(bool) | Gate | `persist::do_automated_save` (`server.save`, the save interval, shutdown) | Auxide, NoSteam, CustomSave (prefixes) |
 | SaveRestore.Load(string,bool) (static) | Query | replayed at plugin boot (`plugins::route_server::boot_load`) | Auxide (prefix: OnNewSave) |
 | ServerMgr.OpenConnection(bool) | Query | replayed at plugin boot after Load; a no-op body | CustomGenerator, NoGibs, ZeroPopFPSLimit HarmonyMods (postfix: server up) |
+| BaseCombatEntity.Die(HitInfo) | Gate | `combat::hurt::die`, a player's `wounded::base_die`; a plugin's own call: `combat::hurt_call::die_call` (initiator only) | RaidRustPlus (postfix), Auxide (a transpiler: not served) |
+| BasePlayer.OnDisconnected() | Gate | `conn::on_disconnected` (OnPlayerDisconnected + teardown) | ZeroPopFPSLimit (postfix) |
+| BasePlayer.ShouldDropActiveItem() | Query | `combat::wounded::die` | NoActiveItemDrop (prefix), NoWeaponDrop (a transpiler: not served) |
 
 The chat, PlayerInit and save sites are gates because their bodies need the caller's locals; the
 hooks inside them (IOnPlayerChat, IOnPlayerConnected, OnServerSave) fire between the prefixes and

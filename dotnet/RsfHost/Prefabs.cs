@@ -35,6 +35,12 @@ static class Prefabs
 
     public static GameObjectRef Ref(string path) => new() { guid = path.ToLowerInvariant() };
 
+    /// A new entity proxy gets its prefab's serialized fields, as an instantiated prefab has them.
+    public static void Fill(UnityEngine.Component c, string path)
+    {
+        if (fields.TryGetValue(path, out var f)) TruthObjects.Populate(c, f);
+    }
+
     static UnityEngine.GameObject? Template(string path)
     {
         if (templates.TryGetValue(path, out var go)) return go;

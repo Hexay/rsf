@@ -33,7 +33,7 @@ and next steps: `research/plugins-handover.md`.
 
 | part | where |
 |---|---|
-| hostfxr boot, C ABI (`ABI_VERSION` 14; the HostApi table in `host_api.rs`), hook bitset, large sigaltstack per calling thread | `crates/rsf-plugins` (`hostfxr.rs`, `abi.rs`, `hooks.rs`, `altstack.rs`, `lib.rs`) |
+| hostfxr boot, C ABI (`ABI_VERSION` 15; the HostApi table in `host_api.rs`), hook bitset, large sigaltstack per calling thread | `crates/rsf-plugins` (`hostfxr.rs`, `abi.rs`, `hooks.rs`, `altstack.rs`, `lib.rs`) |
 | server glue: boot on the first step, frame, entry points, effects | `crates/rsf-server/src/plugins/` |
 | managed driver: Oxide boot and frame, console and chat dispatch, player proxies, load report | `dotnet/RsfHost` (`Driver`, `Commands`, `Players`, `Entities`, `EntityHooks`, `Routing`, `Prefabs`, `WorldSync`, `TruthData`, `Monuments`, `LoadReport`) |
 
@@ -169,8 +169,10 @@ Proxies (`dotnet/Standin/Impl` + `dotnet/RsfHost`):
   `Players.RefreshAll` re-reads every connected player at frame start. `ItemManager.bpList`,
   `ItemDefinition.Blueprint` (non-craftable ones too) and Initialize's lookups (`itemToBlueprint`,
   `defaultBlueprints`, `ingredientToBlueprints`) come from truth blueprints.json
-  (`RsfHost/TruthData.cs`). A player proxy also has an empty `ItemCrafter` and `PlayerEyes`
-  looking along +z (view angles are not mirrored).
+  (`RsfHost/TruthData.cs`). A player proxy's `ItemCrafter.queue` mirrors the server's (read-only)
+  and `PlayerEyes.bodyRotation` is the server's. Entity proxies start with their prefab's truth
+  fields; a gun's `primaryMagazine` is the server's, a `contents` write goes back. Server convars
+  sit in `ConsoleSystem.Index.Server` (`RsfHost/ServerConvars.cs`): `String`/`Set` are the server's.
   `PersistantPlayerInfo` is not mirrored: the server has no per-player blueprint store yet.
 - `GameManifest.GUIDToObject` resolves through `GUIDToPath` to the prefab template (HumanNPC loads).
 - Write-back (`RsfHost/WriteBack.cs`): after every managed call, each entity proxy's position,

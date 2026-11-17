@@ -24,6 +24,9 @@ namespace Rsf.Standin
         public const string AutomatedSave = "SaveRestore.DoAutomatedSave(Boolean)";
         public const string Load = "SaveRestore.Load(String,Boolean)";
         public const string OpenConnection = "ServerMgr.OpenConnection(Boolean)";
+        public const string CombatDie = "BaseCombatEntity.Die(HitInfo)";
+        public const string OnDisconnected = "BasePlayer.OnDisconnected()";
+        public const string ShouldDropActiveItem = "BasePlayer.ShouldDropActiveItem()";
         public const string SetParent = "BaseEntity.SetParent(BaseEntity,UInt32,Boolean,Boolean)";
         public const string Hurt = "BaseCombatEntity.Hurt(Single,DamageType,BaseEntity,Boolean)";
         public const string EndLooting = "BasePlayer.EndLooting()";
@@ -53,6 +56,19 @@ public partial class BasePlayer
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void PlayerInit(Connection c) => Bridge.Original(Sites.PlayerInit, this, new object[] { c });
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public virtual void OnDisconnected() => Bridge.Original(Sites.OnDisconnected, this, new object[0]);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public virtual bool ShouldDropActiveItem() => Bridge.Original(Sites.ShouldDropActiveItem, this, new object[0]) != 0;
+}
+
+public partial class BaseCombatEntity
+{
+    // The server passes the initiator only (HitInfo.Initiator); a plugin's own call keeps it too.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public virtual void Die(HitInfo info = null) => Bridge.Original(Sites.CombatDie, this, new object[] { info });
 }
 
 namespace ConVar

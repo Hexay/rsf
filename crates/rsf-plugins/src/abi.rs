@@ -9,7 +9,7 @@ pub use crate::world::{EntityInfo, SkyTime};
 pub use crate::reads::ItemInfo;
 pub use crate::queries::{NavHit, PhysicsHit, PhysicsQuery};
 
-pub const ABI_VERSION: u32 = 14;
+pub const ABI_VERSION: u32 = 15;
 
 /// UTF-8, not NUL-terminated; valid for the duration of the call only.
 #[repr(C)]
@@ -95,6 +95,13 @@ pub struct HostApi {
     /// The map's `WorldSerialization.world.prefabs`, packed (`WorldView::world_prefabs`); returns
     /// the full length.
     pub world_prefabs: extern "C" fn(out: *mut u8, cap: usize) -> usize,
+    /// A gun's `primaryMagazine` as (capacity, contents, ammo item id); 1 = it has one.
+    pub magazine: extern "C" fn(net_id: u64, out: *mut [i32; 3]) -> u8,
+    /// A server convar (`set` 1: set to `value` first); fills up to `cap` bytes of its value and
+    /// returns the full length, -1 for an unknown name.
+    pub convar: extern "C" fn(name: Str, value: Str, set: u8, out: *mut u8, cap: usize) -> isize,
+    /// Fills up to `cap` of a player's craft queue; returns how many there are.
+    pub craft_queue: extern "C" fn(user_id: u64, out: *mut crate::reads::CraftInfo, cap: usize) -> usize,
 }
 
 /// A Harmony-routed call (`sites::Route`); strings valid for the call.
@@ -166,6 +173,9 @@ pub struct HookAbi {
     /// OnPlayerVoice's data (null when empty).
     pub bytes: *const u8,
     pub bytes_len: usize,
+    /// OnCollectiblePickup's `itemList` (amounts changed in place by plugins); null when empty.
+    pub items: *mut HookItem,
+    pub items_len: usize,
 }
 
 /// Paths and identity the managed side boots Oxide with.

@@ -65,6 +65,9 @@ sites! {
     SaveRestoreDoAutomatedSave = "SaveRestore.DoAutomatedSave(Boolean)" Gate,
     SaveRestoreLoad = "SaveRestore.Load(String,Boolean)" Query,
     ServerMgrOpenConnection = "ServerMgr.OpenConnection(Boolean)" Query,
+    BaseCombatEntityDie = "BaseCombatEntity.Die(HitInfo)" Gate,
+    BasePlayerOnDisconnected = "BasePlayer.OnDisconnected()" Gate,
+    BasePlayerShouldDropActiveItem = "BasePlayer.ShouldDropActiveItem()" Query,
     // Plugin calls (Standin/Impl/Calls.cs): our code does not route them.
     BaseEntitySetParent = "BaseEntity.SetParent(BaseEntity,UInt32,Boolean,Boolean)" Call,
     BaseCombatEntityHurt = "BaseCombatEntity.Hurt(Single,DamageType,BaseEntity,Boolean)" Call,

@@ -37,4 +37,7 @@ public unsafe struct HostApi
     public delegate* unmanaged<Str, void> SpawnCommand;
     public delegate* unmanaged<ulong, float> WaterFactor;
     public delegate* unmanaged<byte*, nuint, nuint> WorldPrefabs;
+    public delegate* unmanaged<ulong, int*, byte> Magazine;
+    public delegate* unmanaged<Str, Str, byte, byte*, nuint, nint> Convar;
+    public delegate* unmanaged<ulong, CraftInfo*, nuint, nuint> CraftQueue;
 }

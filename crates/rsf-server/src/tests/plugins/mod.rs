@@ -230,6 +230,7 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     teams::team_and_move(&mut p.h, me);
     proxies::mirrors(&mut p.h, me);
     proxies::user_approve(&mut p.h);
+    proxies::convar(&mut p.h);
     world::physics(&mut p.h);
     let id = barrel(&mut p.h, 31.0);
     world::realm(&mut p.h, id);

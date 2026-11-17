@@ -25,6 +25,8 @@ pub struct EntityInfo {
     pub parent: u64,
     /// `net.group.ID` ([`NO_GROUP`] = none; 0 is the global group).
     pub group: u32,
+    /// A player's `eyes.bodyRotation` (x, y, z, w); zero for other entities.
+    pub eyes: [f32; 4],
 }
 
 pub const NO_GROUP: u32 = u32::MAX;
@@ -109,6 +111,17 @@ pub trait WorldView {
     /// The map's prefab records, each `id: u32, position, rotation, scale: [f32; 3], category
     /// length: u16, category` (little-endian); empty without a map.
     fn world_prefabs(&mut self, _out: &mut Vec<u8>) {}
+    /// A player's `inventory.crafting.queue`, in order.
+    fn craft_queue(&mut self, _user_id: u64, _out: &mut Vec<crate::reads::CraftInfo>) {}
+    /// A gun's `primaryMagazine`: (capacity, contents, ammo item id); none for anything else.
+    fn magazine(&mut self, _net_id: u64) -> Option<[i32; 3]> {
+        None
+    }
+    /// A server convar's value by lowercase full name, after setting it to `set` (the server's
+    /// own `Command.Set`); none for an unknown name.
+    fn convar(&mut self, _name: &str, _set: Option<&str>) -> Option<String> {
+        None
+    }
 }
 
 thread_local! {

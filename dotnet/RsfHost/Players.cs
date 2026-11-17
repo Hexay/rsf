@@ -53,12 +53,12 @@ static class Players
         inv.containerWear = new ItemContainer { capacity = 8, playerOwner = p };
         // TODO: mirror the open loot panel; it is always empty here.
         inv.loot = (PlayerLoot)go.Attach(new PlayerLoot(default(Chain)));
-        // An empty queue: the server's craft queue is not mirrored.
+        // Its queue mirrors the server's (PlayerSync.RefreshCrafting).
         inv.crafting = (ItemCrafter)go.Attach(new ItemCrafter(default(Chain)));
         inv.crafting.owner = p;
         p.inventoryValue ??= new HiddenValue<PlayerInventory>();
         p.inventoryValue.Set(inv);
-        // TODO: mirror the view angles; the eyes look along +z.
+        // bodyRotation follows the server's at each refresh (Entities.Refresh).
         var eyes = (PlayerEyes)go.Attach(new PlayerEyes(default(Chain)));
         eyes.bodyRotation = UnityEngine.Quaternion.identity;
         p.eyesValue ??= new HiddenValue<PlayerEyes>();

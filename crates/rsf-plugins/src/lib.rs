@@ -3,6 +3,7 @@
 
 pub mod abi;
 mod altstack;
+mod args;
 pub mod hooks;
 mod host_api;
 mod hostfxr;
@@ -17,8 +18,8 @@ use std::path::{Path, PathBuf};
 pub use abi::{CommandCall, HookItem, SOURCE_CLIENT, SOURCE_RCON, SOURCE_SERVER};
 use abi::{BootConfig, HitAbi, HookAbi, InitFn, ManagedApi, Str};
 use host_api::host_api;
-pub use outbox::{ContainerSet, EntityWrite, Effects, ItemGive, Packet, take_container_sets, WRITE_FLAGS, WRITE_HEALTH, WRITE_METABOLISM, WRITE_POSITION};
-pub use reads::{ItemInfo, METABOLISM, Metabolism};
+pub use outbox::{ContainerSet, EntityWrite, Effects, ItemGive, Packet, take_container_sets, WRITE_FLAGS, WRITE_HEALTH, WRITE_MAGAZINE, WRITE_METABOLISM, WRITE_POSITION};
+pub use reads::{CraftInfo, ItemInfo, METABOLISM, Metabolism};
 pub use queries::{COLLIDER_ENTITY, COLLIDER_STATIC, COLLIDER_TERRAIN, COLLIDER_WATER, NavHit, PhysicsHit, PhysicsKind, PhysicsQuery};
 use outbox::take_effects;
 
@@ -31,43 +32,7 @@ pub use hooks::{Hook, subscribed};
 pub use sites::{Route, Site, patched};
 pub use world::{EntityInfo, NO_GROUP, SkyTime, Terrain, WorldView, with_view};
 
-/// A damage hook's `HitInfo`; plugins may scale `damage` in place.
-pub struct Hit<'a> {
-    /// `damageTypes.types`, indexed by `Rust.DamageType`.
-    pub damage: &'a mut [f32],
-    pub position: [f32; 3],
-    pub bone: u32,
-    pub weapon_prefab: u32,
-}
-
-/// An entity hook's arguments beyond the entity (`abi::HookAbi` says which hook reads what).
-#[derive(Default)]
-pub struct Args<'a> {
-    pub other: Option<EntityInfo>,
-    pub third: Option<EntityInfo>,
-    pub hit: Option<Hit<'a>>,
-    pub item: Option<&'a mut HookItem>,
-    pub flag: i32,
-    pub prefab: u32,
-    pub position: [f32; 3],
-    pub value: u64,
-    pub value2: u64,
-    pub ints: [i32; 3],
-    pub text: &'a str,
-    pub bytes: &'a [u8],
-}
-
-/// An entity hook's answer: `handled` = a plugin returned non-null; `value` = its `bool`, if
-/// that is what it returned.
-pub struct HookOut {
-    pub handled: bool,
-    pub value: Option<bool>,
-    pub fx: Effects,
-    /// The slots after the call: hooks that answer in them (OnPlayerRespawn).
-    pub position: [f32; 3],
-    pub ints: [i32; 3],
-    pub id: u64,
-}
+pub use args::{Args, Hit, HookOut};
 
 const HOST_ASSEMBLY: &str = "RsfHost";
 const ENTRY_TYPE: &str = "RsfHost.Entry, RsfHost";
@@ -250,6 +215,8 @@ impl PluginHost {
             text: Str::of(args.text),
             bytes: if args.bytes.is_empty() { std::ptr::null() } else { args.bytes.as_ptr() },
             bytes_len: args.bytes.len(),
+            items: if args.items.is_empty() { std::ptr::null_mut() } else { args.items.as_mut_ptr() },
+            items_len: args.items.len(),
         };
         // SAFETY: as `frame`; every pointer outlives the call, `hit.damage` and `item` are
         // exclusively borrowed.
