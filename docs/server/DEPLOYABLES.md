@@ -159,10 +159,21 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   `ioEntity: - | {}`, which read as "vanilla has none").
 - ElectricGenerator.Save: `electricGenerator` on disk for every generator (`io/save.rs`).
 - Consumption-only classes as `Kind::Plain`: Chandelier 4, StringLights / ChristmasLights 5,
-  Fridge `PowerConsumption` (its IFoodSpoilModifier is not linked: `clocks/spoil.rs` treats every
-  container as none), AudioVisualisationEntityLight / DiscoFloor / LaserLight 1 (their R8-rising
-  `Client_PlayAudioFrom` to an upstream audio source is not ported). SmartSwitch = `Kind::Switch`
-  (its overrides are ElectricSwitch's; `ToggleSwitch`: `electric/controls.rs`).
+  Fridge `PowerConsumption`, AudioVisualisationEntityLight / DiscoFloor / LaserLight 1 (their
+  R8-rising `Client_PlayAudioFrom` to an upstream audio source is not ported). SmartSwitch =
+  `Kind::Switch` (its overrides are ElectricSwitch's; `ToggleSwitch`: `electric/controls.rs`).
+- IFoodSpoilModifier (`clocks/refrigeration.rs`): a Fridge / VendingMachine holder with Reserved8
+  answers its prefab's `PoweredFoodSpoilageRateMultiplier` (fridges 0, vending 0.1), else 1; items
+  directly in its containers get Refrigerated + InRefrigeratedContainer and `refrigeratedSeconds`
+  (cream at 4 h); nested containers have no `entityOwner`. VendingMachine has no IO kind yet, so
+  ours never powers one.
+- SpookySpeaker (`spooky.rs`): any update on input 0 → On, input 1 → off; On runs
+  `SendPlaySound` (host `PlaySpookySound` to the group) every soundSpacing ± rand and DelayedOff
+  at 2 h; `SetWantsOn` RPC, PostServerLoad's UpdateInvokes. StrobeLight (`strobe.rs`): inputs
+  0/1/2, `SetStrobe`/`SetStrobeSpeed`, speed flags R9–R11, `SelfDamage` every 10 s (host Hurt,
+  Decay, burnRate / lifeTime × MaxHealth). PressurePad (`pad.rs`, a root): the host's box trigger
+  (`io/detector.rs`, bundle collider + interest layers) → OnObjects pulses
+  max(pressPowerAmount, input) for pressPowerTime (R3), then passes a powered input while occupied.
 - SearchLight: rsf-io `Kind::Plain` (consumption 10); `OnFlagsChanged`: HasPower arriving while
   flickering → host `Hurt(25)`. The RPC side: `electric/lights.rs`; `aimDir` (SetTargetAimpoint,
   Save's `autoturret.aimDir`): `electric/search_light_aim.rs`. Candle.Burn: `electric/candle.rs`.

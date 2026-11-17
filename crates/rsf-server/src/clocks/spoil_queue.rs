@@ -6,7 +6,8 @@ use bevy_ecs::component::Mutable;
 use bevy_ecs::prelude::*;
 use rustc_hash::FxHashMap;
 
-use super::spoil::{Holder, Index, arctic, deduct, each_holder, food_world_items};
+use super::refrigeration::{Cold, deduct};
+use super::spoil::{Holder, Index, each_holder, food_world_items};
 use crate::base::mailbox::MailboxInput;
 use crate::combat::corpse::PlayerCorpse;
 use crate::entity::inventory::PlayerInventory;
@@ -32,13 +33,14 @@ fn time_to_apply(last: &mut FxHashMap<u64, f32>, uid: u64, now: f32) -> f32 {
     last.insert(uid, now).map_or(0.0, |t| now - t)
 }
 
-fn walk(c: &mut ItemContainer, uids: &[u64], f: &mut dyn FnMut(&mut Item)) {
+/// `f(item, cold)` for the `uids` under `c`, nested ones with [`Cold::nested`].
+fn walk(c: &mut ItemContainer, uids: &[u64], cold: Cold, f: &mut dyn FnMut(&mut Item, Cold)) {
     for i in &mut c.items {
         if uids.contains(&i.uid) {
-            f(i);
+            f(i, cold);
         }
         if let Some(c) = i.contents.as_deref_mut() {
-            walk(c, uids, f);
+            walk(c, uids, cold.nested(), f);
         }
     }
 }
@@ -46,12 +48,12 @@ fn walk(c: &mut ItemContainer, uids: &[u64], f: &mut dyn FnMut(&mut Item)) {
 /// The jobs on `uids` in `e`'s containers; values move silently (`setDirty` false), a changed
 /// refrigeration flag dirties its container.
 fn run_in<C: Component<Mutability = Mutable>>(world: &mut World, e: Entity, uids: &[u64], q: &mut SpoilQueue, now: f32, cs: fn(&mut C) -> Vec<&mut ItemContainer>) {
-    let cold = arctic(world, e);
+    let cold = Cold::at(world, e);
     let Some(mut comp) = world.get_mut::<C>(e) else { return };
     let mut changed = false;
     for c in cs(comp.bypass_change_detection()) {
         let mut dirty = false;
-        walk(c, uids, &mut |i| dirty |= deduct(i, cold, time_to_apply(&mut q.last, i.uid, now)));
+        walk(c, uids, cold, &mut |i, cold| dirty |= deduct(i, cold, time_to_apply(&mut q.last, i.uid, now)));
         c.dirty |= dirty;
         changed |= dirty;
     }
@@ -62,12 +64,12 @@ fn run_in<C: Component<Mutability = Mutable>>(world: &mut World, e: Entity, uids
 
 /// A world item's contents (`uids`) and its own item when it is food (no parent: never cold).
 fn run_world(world: &mut World, e: Entity, uids: &[u64], own: bool, q: &mut SpoilQueue, now: f32) {
-    let cold = arctic(world, e);
+    let cold = Cold::at(world, e).nested();
     let Some(mut wi) = world.get_mut::<WorldItem>(e) else { return };
     let it = &mut wi.bypass_change_detection().0;
-    let mut changed = own && deduct(it, false, time_to_apply(&mut q.last, it.uid, now));
+    let mut changed = own && deduct(it, Cold::default(), time_to_apply(&mut q.last, it.uid, now));
     if let Some(c) = it.contents.as_deref_mut() {
-        walk(c, uids, &mut |i| changed |= deduct(i, cold, time_to_apply(&mut q.last, i.uid, now)));
+        walk(c, uids, cold, &mut |i, cold| changed |= deduct(i, cold, time_to_apply(&mut q.last, i.uid, now)));
     }
     if changed {
         schedule(world, e, Invoke::SendItemUpdate, 0.1);

@@ -77,6 +77,15 @@ pub fn detector_on_contents(io: &mut Io, id: u64, f: &str, has: bool) {
     })
 }
 
+/// The trigger's first in (`has`) or last out, to the sensor's class.
+pub fn on_contents(io: &mut Io, env: &mut dyn Env, id: u64, has: bool) {
+    match (&io.n(id).kind, has) {
+        (Kind::PressurePad(_), _) => crate::pad::on_contents(io, id, has),
+        (_, true) => on_objects(io, env, id),
+        (_, false) => on_empty(io, env, id),
+    }
+}
+
 /// port: HBHFSensor.OnObjects — count now, then every second (0.1 s jitter).
 pub fn on_objects(io: &mut Io, env: &mut dyn Env, id: u64) {
     traced(io, "HBHFSensor.OnObjects", Some(id), Vec::new, |io| {
