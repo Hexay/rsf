@@ -95,6 +95,7 @@ impl Invoke {
                 | Self::BalloonScheduleOff
                 | Self::SiegeExplode
                 | Self::Deployable(crate::deployable::Timer::Elevator(_))
+                | Self::Event(crate::events::Timer::Hunt(_))
         )
     }
 }

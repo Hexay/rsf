@@ -1,4 +1,4 @@
-# Events handover (fix-events25)
+# Events handover (fix-events27)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -122,35 +122,55 @@ Docs:
   - **Dive sites from the real population** in the heli main check (`populate::init` in its
     install; the divesites population alone gave 1955/2072: the fill's draws are shared).
 
+- fix-events26:
+  - **heli-f3 wind**: not a port bug. Its census ends at f8100 (capture FRAMES=8100) and the last
+    dumps (f8128..f8320) follow it, so vanilla's `UpdateWind` draws there are unknown. World checks
+    now compare only dumps up to det-done.json `frames` (`event_world::world_check_cfg`).
+  - **Heli main check time**: boot + population init take ~4 s; the rest is per frame (populated
+    world ticking, the wreck's PhysX). A snapshot can't skip it: left as is.
+  - **FireBall.Think stationary test** ported (`(pos − lastPos) / deltaTime < 0.05`, lastPos from
+    zero). Fire regress entries pass; hurt-fire-s33 state≠ 111 → 109. `CanMerge`/`AddLife` stay
+    unported: only flame turret and flamethrower fireballs have `canMerge` (none spawned yet).
+  - **F15** (`events/f15.rs`, EVENTS.md § F15): `event_f15e`, 438/438 (out/ev26/f15a). Gotcha:
+    entities.json has it as `Assets/Scripts/Entity/Misc/F15/F15E.prefab` (search it lowercased);
+    don't store a rotation twice (`StoredRotation::new` stores again: 1-ulp x/z).
+
 ## World checks
 
 | Check | Score |
 |---|---|
 | bradley / guns / road | 2065/2065, 429/429, 880/880 |
-| bradley crew | 67/733 (first diff dump 25: the bot's health 14.06 vanilla / 18.86 ours, crew fire = NPC brain; its fireballs from dump 34 follow) |
+| bradley crew | 260/676 on master a25a56a2 (first diff dump 25: the bot's health 14.06 vanilla / 18.86 ours, crew fire = NPC brain; its fireballs from dump 34 follow) |
 | airdrop, cargo, ch47 | 67/67, 19128/19128 (NPC poses to 1 cm), 6081/6081 |
 | heli main / guns / strafe3 / flee | 2072/2072 physx (out/ev21/heli-main), 166/166, 672/672, 482/482; fireball dumps 0 |
-| heli-f3 (out/ev23/heli-f3) | 3269/3271 (h1 `targetWindVec` dumps 359/360, also on the events24 base); fireball dumps 0 |
+| heli-f3 (out/ev23/heli-f3) | 3238/3238 over 358 dumps (3 past the census end); fireball dumps 0 |
+| f15 (out/ev26/f15a) | 438/438 |
+| halloween hunt (regress `events27-halloween`) | 0/33 actions differ, 0 unmapped |
 
 ## Install at merge
 
-- out/ev24/truth/safezones.1000.12345.json and out/ev24/truth2000/safezones.2000.2026.json →
-  out/truth/26139947/ (the extended `SafeZoneDump`; the old files still load with defaults).
+- Nothing to install: no truth change; the regress entry `events27-halloween` is already in
+  out/regress (pinned from out/botfarm/ev27/r1). Rebuild shared tap bins for the new rand sites.
 
 ## Next
 
-1. Dive sites: the heli main check now fills the real populations (2072/2072, ~6 min);
-   npc_world (fix-npc23) has its own copy of `populations` — use `event_world_cases::populations`
-   once both are on master. Pins: `RSF_EVENT_DIVE_PINS=1`.
+1. Dive sites: the heli main check fills the real populations (2072/2072, ~6 min;
+   `event_world_cases::populations`, shared with npc_world). Pins: `RSF_EVENT_DIVE_PINS=1`.
 2. Bradley crew: its first diff is NPC brain fire (NPC line's, not ported here).
 3. Safe zones in other lines (not this one's): NPC brains (`npc/brain/sense.rs`, `host.rs`
    `in_safe_zone` stubs), animals (`animal/brain/sight.rs`, BaseNPC2 by bounds), turrets
    (`autoturret`), BoatAI, siege (`vehicle/siege.rs` driver), ballista (`ballista/fire.rs`),
    attack heli rockets (`engine/rockets.rs`: `InSafeZone` false), player-side effects,
    `TriggerSafeZoneOverride`. Vehicles re-evaluate `Reserved10` on safe zone changes only.
-4. heli-f3's h1 `targetWindVec` (dumps 359/360): `UpdateWind`'s `onUnitSphere`, pre-existing.
-5. Fireball merge (`UpdateIsStationary` + `CanMerge`, flame turret / flamethrower fireballs) and
-   the stationary test (`(localPosition − lastPos) / deltaTime < 0.05`) are not ported.
+4. Coverage table: docs/server/EVENTS.md § Coverage. events27 ported the Halloween hunt (checked),
+   the vendor's event gate (no ring road on either test world: the vehicle needs a ring-road world
+   first, plan in § Travelling vendor) and CH47 reinforcements (unchecked: bigmap landing zones
+   missing from truth ch47.json, which is the 1000 world's; the repro bot never saw the crate it
+   spawned on the rig at (828, 36.1, −441), maybe the rig lies outside the network grid).
+   Missing, by value: `PuzzleReset.ResetTick` (852 lines), keycard doors (CardReader/FuseBox),
+   Excavator, Launch site `BradleySpawner`, `WipeTimer` (F15/road Bradley gates), DeepSea opening.
+5. Fireball merge (`UpdateIsStationary`'s `CanMerge` branch, `AddLife`) once flame turret or
+   flamethrower fireballs spawn.
 6. Capsule probe left: `PressButton (2)/big_button` (probe 6163) is 1 ulp off since the reroot.
 7. Cargo NPC poses' last ulps (deck hits on hull shapes); layout colliders may be what vanilla hits.
 8. Pruner: b2 insert/remove for entities spawned after the dump; a bigmap tree (regress world).
@@ -160,6 +180,10 @@ Docs:
 
 ## Gotchas
 
+- Repro on our own clone: `BOTFARM_REPRO_RUN=ev27 TAP_BIN=out/tap-bin/ev27`, `up --server-dir
+  /srv/agents/work/rust-builds/26139947-ev23 --port 29770` (`--world default` for 1000/12345). A new
+  rand site needs tools/tap/src/RandTap.cs and a fresh `up` (tap-run rebuilds it); `up` restarts
+  the run counter, overwriting r1….
 - Per-frame dumps: a scenario range needs the step (`33-370/1`). A scenario outside data/:
   `SYSTEM=../../out/<dir>/<name> PROBES=… VEC_OUT=out/…` (vectors-run writes data/vectors otherwise).
 - Captures need `RSF_DET_RANDLOG=1`, and `RSF_DET_INVOKES=0-<frames>` when invoke order matters.

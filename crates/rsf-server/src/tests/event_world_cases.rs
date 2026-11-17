@@ -31,8 +31,8 @@ fn patrolheli_matches_vanilla() {
 }
 
 /// The spawn populations over the booted save (`SpawnHandler`, as `runtime::preload` loads them),
-/// in place of a capture's collider pins.
-fn populations(w: &mut bevy_ecs::world::World) {
+/// in place of a capture's collider pins (npc_world's too).
+pub(super) fn populations(w: &mut bevy_ecs::world::World) {
     w.remove_resource::<crate::populate::collider_pins::ColliderPins>();
     let truth = w.resource::<crate::config::ServerConfig>().truth.clone();
     let read = |f: &str| std::fs::read_to_string(truth.join(f)).unwrap();
@@ -88,6 +88,12 @@ fn bradley_guns_matches_vanilla() {
 #[ignore = "needs out/truth/26139947 (+ bradley.json), the m2 map + colliders and a vanilla bradley-road run"]
 fn bradley_road_matches_vanilla() {
     check("RSF_BRADLEY_ROAD", "events13/road2/server.log");
+}
+
+#[test]
+#[ignore = "needs out/truth/26139947 (entities.json with f15e), the m2 map + colliders and a vanilla f15 run"]
+fn f15_matches_vanilla() {
+    check("RSF_F15_WORLD", "ev26/f15a/server.log");
 }
 
 #[test]
