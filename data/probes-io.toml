@@ -141,3 +141,12 @@ fn = "NeonSign.SwitchToNextFrame"
 
 [[probe]]
 fn = "NeonSign.SetAnimationSpeed"
+
+[[probe]]
+fn = "StorageMonitor.OnContainerChanged"
+
+[[probe]]
+fn = "StorageMonitor.ResetSwitch"
+
+[[probe]]
+fn = "Deployer.DoDeploy_Slot"

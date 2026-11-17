@@ -4,7 +4,7 @@
 //! `box` (place a wooden box) · `open` (open the nearest storage container, end the loot) ·
 //! `place <itemid> <prefab> [ahead]` · `socket <itemid> <prefab> <target prefab> <socket>` ·
 //! `spawn <prefab> [ahead]` · `flat <x> <z> <radius>` · `wet <prefab> <x> <z> <radius>` · `fill <prefab> <itemid> [amount]` · `rpc <prefab> <Type.Method> [id]`
-//! · `rpcs <prefab> <Type.Method> <text>` · `rpci <prefab> <Type.Method> <i32>` · `rpcx <prefab> <Type.Method> <hex>` (script_ent.rs) ·
+//! · `rpcs <prefab> <Type.Method> <text>` · `rpci <prefab> <Type.Method> <i32>` · `rpcx <prefab> <Type.Method> <hex>` (script_ent.rs) · `deploy <itemid> <prefab>` (script_deploy.rs) ·
 //! `swing <itemid> <prefab> [n]` · `wire <out prefab> <slot> <in prefab> <slot>` (script_wire.rs) ·`voice <bytes>` (one raw VoiceData) · `only <bot> <step…>` ·
 //! `wait <ms>` · `god` (join with `global.god` on). After the steps the bot writes `placed-<bot>.json` to `--out`: the entities that
 //! appeared near it since its join, for the next run's reset.
@@ -40,6 +40,7 @@ pub enum Step {
     Open,
     Place(i32, String, f32),
     Socket(i32, String, String, String),
+    Deploy(i32, String),
     /// `spawn <prefab> [ahead] [x z]`: at (x, z) when given, else `ahead` m off in a random direction.
     Spawn(String, f32, Option<(f32, f32)>),
     Flat(f32, f32, f32),
@@ -116,6 +117,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             "box" => Step::PlaceBox,
             "open" => Step::Open,
             "place" => Step::Place(num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(4.0), |s| num(Some(s), line))?),
+            "deploy" => Step::Deploy(num(w.next(), line)?, word(w.next(), line)?),
             "socket" => Step::Socket(num(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)?),
             "spawn" => {
                 let prefab = word(w.next(), line)?;
@@ -204,6 +206,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Open => open_nearest(bot).await,
         Step::Place(item, prefab, ahead) => script_ent::place(bot, *item, prefab, *ahead).await,
         Step::Socket(item, prefab, target, socket) => script_ent::place_socket(bot, *item, prefab, (target, socket)).await,
+        Step::Deploy(item, target) => super::script_deploy::deploy(bot, *item, target).await,
         Step::Spawn(prefab, ahead, at) => script_ent::spawn(bot, prefab, *ahead, *at).await,
         Step::Flat(x, z, r) => script_ent::teleport_flat(bot, *x, *z, *r).await,
         Step::Wet(prefab, x, z, r, dry) => script_ent::spawn_wet(bot, prefab, *x, *z, *r, *dry).await,

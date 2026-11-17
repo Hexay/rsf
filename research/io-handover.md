@@ -29,14 +29,16 @@ Wire steps need the bot within reach of both ends (a refused wire shows as
 | io-fog | 2/29 (clear's wildlife: chicken, debris) | StartFogging 2 (0 s, 59 s); fog machine state equal |
 | io-snow | 0/26 | StartFogging 1 |
 | io-neon | 0/25 | UpdateFromInput slot 0 / 2, SwitchToNextFrame 13, SetAnimationSpeed 1; sign equal |
+| io-storage-monitor | 0/33 | DoDeploy_Slot 1, OnContainerChanged 2; state: outputs' niceName ("Power Out") absent in ours |
 
 Over a machine the upgrade is refused (IsUpgradeBlocked: the machine in the deploy volume);
 beside it, it goes through.
 
 ## Open (next)
 
-- StorageMonitor live check after the extra.json install (below): box + deploy item
-  1149964039 onto it, wire, `fill` the box.
+- StorageMonitor save: both outputs' `niceName` missing in ours' state (vanilla "Power Out" /
+  "Passthrough"; truth has them, inputs are fine) — find where the deployed child's IoProto
+  loses them. Only `box.wooden.large`-type containers are `isMonitorable` (not woodbox).
 - TeslaCoil OnRepair live: why the hammer swing doesn't repair (aim? cooldown?).
 - R3 flip on a neighbour change (a block destroyed over a machine): only the no-flip path is
   live-checked.
@@ -48,7 +50,6 @@ beside it, it goes through.
 - IndustrialStorageAdaptor; large: IndustrialConveyor, IndustrialCrafter. Campfire
   WaterPurifier, AudioVisualisationEntity R8-rising `Client_PlayAudioFrom`, Gearbox clan score.
 
-## Install at merge
+## Installs
 
-- `out/building/26139947/extra.json` ← staged `out/staging/io25/extra.json` (the six existing
-  prefabs identical; adds storagemonitor.deployed: toSlot 1, slot 7).
+- None pending (io25's extra.json with storagemonitor.deployed is installed).
