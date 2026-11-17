@@ -48,6 +48,8 @@ pub struct BakeReport {
     /// Distinct PhysicMaterials, and material references that did not resolve (default kept).
     pub materials: usize,
     pub unresolved_materials: usize,
+    /// Solid parts under a map-nested `BaseEntity` GameObject (`ColliderLibrary::reroot_level`).
+    pub rerooted: usize,
     pub skipped: Skipped,
     /// Per gib source prefab, its pieces' renderer names (part order), or why it was left out.
     pub gibs: Vec<(u32, Result<Vec<String>, String>)>,
@@ -91,6 +93,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     let mut material_index: HashMap<Site, u16> = HashMap::new();
     let mut materials = Vec::new();
     let mut part_materials = HashMap::new();
+    let mut reroots = HashMap::new();
     for (id, full, stem) in &keys {
         // The full path is unambiguous; a stem can name several prefabs in different folders.
         let Some(sites) = by_name.get(full).or_else(|| by_name.get(stem)) else {
@@ -144,6 +147,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         }
         let mut parts = Vec::with_capacity(best.len());
         let mut part_mats = Vec::with_capacity(best.len());
+        let mut part_reroots = Vec::with_capacity(best.len());
         let mut volumes = Vec::new();
         let pieces = best.len();
         for raw in best {
@@ -191,6 +195,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
                 })
             });
             part_mats.push(material);
+            part_reroots.push(raw.entity);
             note(&raw.destroyers, |d| &mut d.solids, parts.len());
             parts.push(Part {
                 layer: raw.layer,
@@ -217,6 +222,10 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         if part_mats.iter().any(|&m| m != NO_MATERIAL) {
             part_materials.insert(*id, part_mats);
         }
+        if part_reroots.iter().any(|&l| l != 0) {
+            report.rerooted += part_reroots.iter().filter(|&&l| l != 0).count();
+            reroots.insert(*id, part_reroots);
+        }
         if parts.is_empty() {
             report.without_colliders += 1;
         } else {
@@ -238,6 +247,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     report.materials = materials.len();
     lib.materials = materials;
     lib.part_materials = part_materials;
+    lib.reroots = reroots;
     Ok((lib, report))
 }
 

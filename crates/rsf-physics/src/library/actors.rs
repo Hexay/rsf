@@ -80,7 +80,13 @@ impl ColliderLibrary {
     pub fn placed_parts(&self, id: u32, position: Vec3, rotation: Quat, scale: Vec3) -> Vec<PlacedPart<'_>> {
         let root = Trs { position, rotation: normalize_on_store(rotation), scale };
         let parts = self.prefab(id).unwrap_or_default();
-        (0..parts.len()).filter_map(|i| self.placed(&parts[i], &root, self.part_material(id, i))).collect()
+        (0..parts.len())
+            .filter_map(|i| {
+                let rerooted = self.rerooted(id, i, &parts[i], &root);
+                let (part, at) = rerooted.as_ref().map_or((&parts[i], &root), |(p, r)| (p, r));
+                self.placed(&parts[i], part, at, self.part_material(id, i))
+            })
+            .collect()
     }
 
     /// World `map`'s generated colliders as map statics (owner 0, no `excludeLayers`).
@@ -95,12 +101,13 @@ impl ColliderLibrary {
 
     /// World `map`'s generated colliders, placed.
     pub fn placed_world(&self, map: u64) -> Vec<PlacedPart<'_>> {
-        self.world.iter().filter(|w| w.map == map).filter_map(|w| self.placed(&w.part, &w.root, self.material_at(w.material))).collect()
+        self.world.iter().filter(|w| w.map == map).filter_map(|w| self.placed(&w.part, &w.part, &w.root, self.material_at(w.material))).collect()
     }
 
-    fn placed<'a>(&'a self, part: &'a Part, root: &Trs, material: Option<PhysMaterial>) -> Option<PlacedPart<'a>> {
+    /// `stored` placed as `part` (itself, or re-rooted: `reroot`) under `root`.
+    fn placed<'a>(&'a self, stored: &'a Part, part: &Part, root: &Trs, material: Option<PhysMaterial>) -> Option<PlacedPart<'a>> {
         let geom = place::place(&self.meshes, part, root, None, place::Form::Static)?;
         let (position, rotation, lossy) = place::transform(part, root);
-        Some(PlacedPart { position, rotation, lossy, part, material, geom })
+        Some(PlacedPart { position, rotation, lossy, part: stored, material, geom })
     }
 }
