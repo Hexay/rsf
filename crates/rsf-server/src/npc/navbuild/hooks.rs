@@ -50,8 +50,8 @@ fn request(world: &mut DeferredWorld, e: Entity) {
     if is_any(world, e, &["JunkPile"]) {
         b = under(world, e, b);
     }
-    if let Some(n) = world.get::<Networkable>(e) {
-        tracing::debug!(target: "rsf_server::navbuild", "navbuild request {} prefab {} at {:?}", n.id.0, n.prefab_id, b.center);
+    if let (Some(n), Some(tf)) = (world.get::<Networkable>(e), world.get::<crate::entity::Transform>(e)) {
+        tracing::debug!(target: "rsf_server::navbuild", "navbuild request {} prefab {} at {:?} pos {:?} rot {:?} ext {:?}", n.id.0, n.prefab_id, b.center, tf.position, tf.rotation, b.extents);
     }
     rebuild_tiles_in_bounds(world, b);
 }

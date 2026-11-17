@@ -55,6 +55,13 @@ impl IndNavs {
         out
     }
 
+    /// Pin: the boot tiles a det capture landed before `gate`, at their det frame (wall-clock
+    /// timing, AI.md § Independent navmeshes); the rest landed before its start save.
+    pub fn boot_pinned(&self, landings: &[(String, [i32; 2], u64)], gate: u64) -> Vec<(NavTile, u64)> {
+        let index = |n: &str| self.0.iter().position(|x| x.name == n);
+        landings.iter().filter(|l| l.2 < gate).filter_map(|(n, t, f)| Some(((Some(index(n)?), *t), *f))).collect()
+    }
+
     /// port: Rust.Ai.Gen2.Nav.IndependantNavmesh.RebuildTilesInBounds
     /// The tiles of every static navmesh under `b` (moving ones log and skip).
     #[crate::probe::hit]

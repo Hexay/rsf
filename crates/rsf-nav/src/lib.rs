@@ -77,6 +77,19 @@ impl NavMesh {
         Ok(Self { api, handle, change_version: 0, data_version: 0, payload: payload.flatten() })
     }
 
+    /// `RustNavmesh`'s constructor on an unsaved navmesh (`IndependantNavmesh`): an empty
+    /// `CreateEmptyNavMesh` over `payload.bounds` with its lo-res params; tiles land by `add_tile`.
+    pub fn empty(lib: &Path, payload: build::params::Payload) -> Result<Self, String> {
+        let api = Api::open(lib)?;
+        let (lo, hi) = (V3::from(payload.bounds.min()), V3::from(payload.bounds.max()));
+        // SAFETY: repr(C) params and bounds by reference, as RecastWrapper's `in` arguments.
+        let handle = unsafe { (api.build.create_empty)(&payload.params, &lo, &hi) };
+        if handle.is_null() {
+            return Err("CreateEmptyNavMesh failed".into());
+        }
+        Ok(Self { api, handle, change_version: 0, data_version: 0, payload: Some(payload) })
+    }
+
     /// port: Rust.Ai.Gen2.Nav.RustNavmesh.SamplePositionPoly
     /// Nearest navmesh point within `extents` (and its poly), `None` when none or at the origin.
     pub fn sample_position(&self, pos: [f32; 3], extents: [f32; 3], gated_doors: bool, npc_doors: bool) -> Option<([f32; 3], u64)> {

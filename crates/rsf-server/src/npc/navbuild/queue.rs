@@ -39,6 +39,8 @@ pub struct TileBuilder {
     grid: Grid,
     ind: IndNavs,
     queue: Vec<NavTile>,
+    /// Pinned boot landings' det frames (`IndNavs::boot_pinned`).
+    due: std::collections::HashMap<NavTile, u64>,
     built: Vec<Built>,
     gate: Option<u64>,
     knobs: Knobs,
@@ -48,10 +50,15 @@ pub struct TileBuilder {
 }
 
 impl TileBuilder {
-    /// Queues every independent navmesh's boot build (`IndependantNavmesh.Rebuild`).
-    pub fn new(inputs: Arc<MapInputs>, grid: Grid, ind: IndNavs, gate: Option<u64>, sync: bool, check: Option<Check>) -> Self {
-        let queue = ind.rebuild_all();
-        Self { inputs, grid, ind, queue, built: Vec::new(), gate, knobs: Knobs::default(), sync, check }
+    /// Queues every independent navmesh's boot build (`IndependantNavmesh.Rebuild`), or with a
+    /// gate and `pin`, only the pinned ones.
+    pub fn new(inputs: Arc<MapInputs>, grid: Grid, ind: IndNavs, gate: Option<u64>, sync: bool, check: Option<Check>, pin: Option<Vec<(NavTile, u64)>>) -> Self {
+        let mut due = std::collections::HashMap::new();
+        let queue = match (gate, pin) {
+            (Some(_), Some(pin)) => pin.into_iter().filter(|&(t, f)| !due.contains_key(&t) && due.insert(t, f).is_none()).map(|p| p.0).collect(),
+            _ => ind.rebuild_all(),
+        };
+        Self { inputs, grid, ind, queue, due, built: Vec::new(), gate, knobs: Knobs::default(), sync, check }
     }
 
     /// Whether a request builds and lands at once: synchronous and past the save gate.
@@ -97,13 +104,14 @@ impl TileBuilder {
     /// Lands the due results: AddTile, or FailTile for a failed build. Appends the added tiles.
     /// TODO: independents have no native navmesh; their builds only drive `OnTileBuilt`.
     fn land(&mut self, nav: &mut NavMesh, frame: u64, added: &mut Vec<NavTile>) {
-        if self.gate.is_some_and(|g| frame < g) {
-            return;
-        }
-        let (due, rest): (Vec<Built>, Vec<Built>) = std::mem::take(&mut self.built).into_iter().partition(|b| b.due <= frame);
+        // the det start save gates the default navmesh only (npcw7: rigs/lab land at f0–10)
+        let gated = self.gate.is_some_and(|g| frame < g);
+        let (due, rest): (Vec<Built>, Vec<Built>) =
+            std::mem::take(&mut self.built).into_iter().partition(|b| b.due <= frame && (b.tile.0.is_some() || !gated));
         self.built = rest;
         for b in due {
             let (None, [tx, ty]) = b.tile else {
+                tracing::debug!(target: "rsf_server::navbuild", "navbuild ind land f{frame} {:?} ok {}", b.tile, b.result.is_ok());
                 if b.result.is_ok() {
                     added.push(b.tile);
                 }
@@ -182,7 +190,8 @@ pub fn tick(world: &mut World, nav: &mut NavMesh, frame: u64) -> Vec<NavTile> {
         b.knobs.frame = frame as i64;
         for t in std::mem::take(&mut b.queue) {
             let result = b.build(world, nav, &phys.library, t);
-            b.built.push(Built { tile: t, due: frame, result });
+            let due = b.due.remove(&t).unwrap_or(frame);
+            b.built.push(Built { tile: t, due, result });
         }
     }
     b.land(nav, frame, &mut added);

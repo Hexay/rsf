@@ -111,7 +111,8 @@ pub fn start(world: &mut World, nav: Option<&NavMesh>, ai: &crate::animal::brain
         world.remove_resource::<doorflags::DoorGates>();
         return tracing::warn!("navbuild: no map inputs or navmesh payload, no tile builds");
     };
-    let recs = ai.navtiles.as_deref().and_then(|p| std::fs::read_to_string(p).ok()).map(|t| rsf_nav::replay::records(&t));
+    let text = ai.navtiles.as_deref().and_then(|p| std::fs::read_to_string(p).ok());
+    let recs = text.as_deref().map(rsf_nav::replay::records);
     doorflags::start(world, inputs.clone(), recs.map(|r| doorcheck::DoorCheck::load(&r)));
     let check = ai.navtiles.as_deref().and_then(|p| check::Check::load(p).map_err(|e| tracing::warn!("rsf.navtiles: {e}")).ok());
     if let Some(c) = &check {
@@ -128,8 +129,10 @@ pub fn start(world: &mut World, nav: Option<&NavMesh>, ai: &crate::animal::brain
     }
     let truth = world.resource::<crate::config::ServerConfig>().truth.clone();
     let navs = indnav::load(&truth, &payload);
-    tracing::info!("navbuild: {} independent navmeshes", navs.0.len());
-    world.insert_resource(queue::TileBuilder::new(inputs, Grid::new(payload), navs, ai.navtiles_gate, ai.navtiles_sync, check));
+    let landings = text.as_deref().map(rsf_nav::replay::independent_landings).filter(|l| !l.is_empty());
+    let pin = landings.zip(ai.navtiles_gate).map(|(l, g)| navs.boot_pinned(&l, g));
+    tracing::info!("navbuild: {} independent navmeshes, {:?} pinned boot tiles", navs.0.len(), pin.as_ref().map(Vec::len));
+    world.insert_resource(queue::TileBuilder::new(inputs, Grid::new(payload), navs, ai.navtiles_gate, ai.navtiles_sync, check, pin));
 }
 
 /// `SimTime.frame` runs 2 ahead of vanilla's det frame.

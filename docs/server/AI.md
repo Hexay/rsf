@@ -136,9 +136,16 @@ tile's region (10 m) for the default's `FlushTileReasserts`, and `Rebuild` ends 
 these. Ours (`queue.rs`): `TileBuilder` holds the registry; boot `Rebuild` queues every
 independent tile row by row at `navbuild::start`, requests route independents first, builds use
 the navmesh's grid and `ForceHiRes`, and a built tile only feeds `OnTileBuilt` (its grid).
-`ReassertInBounds` is skipped (vanilla's ran before the det start save). Vanilla lands boot tiles
-over det ticks 0–10 (wall clock, background builder); ours all on the first tick.
-TODO: native independent navmeshes (`CreateEmptyNavMesh`) for rig/lab NPC queries.
+`ReassertInBounds` is skipped (vanilla's ran before the det start save). The det start save gates
+only the default navmesh's landings (`rsf.navtiles.gate`); independents land through it.
+Boot timing pin: vanilla lands its still-pending boot tiles over det ticks 1–10 (wall-clock
+`addTileBudgetMs`/`collectBudgetMs` and worker latency, unseedable). The `navtiles` bin keeps the
+independents' AddTile/FailTile frames (no data) in navtiles.jsonl; with a gate, `boot_pinned`
+queues only the tiles landed before it, each due at vanilla's frame (others landed before the
+save). Without the records, every tile queues and lands on the first tick.
+TODO: native independent navmeshes for rig/lab NPC queries: `NavMesh::empty`
+(`CreateEmptyNavMesh`, lo-res params, world-space for static ones) exists, not yet wired; queries
+route by `IndependantNavmesh.FindNavmeshAtPosition` (RustNavMeshHelpers).
 
 ## Server
 
