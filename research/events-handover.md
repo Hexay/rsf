@@ -1,4 +1,4 @@
-# Events handover (fix-events25)
+# Events handover (fix-events26)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -122,6 +122,19 @@ Docs:
   - **Dive sites from the real population** in the heli main check (`populate::init` in its
     install; the divesites population alone gave 1955/2072: the fill's draws are shared).
 
+- fix-events26:
+  - **heli-f3 wind**: not a port bug. Its census ends at f8100 (capture FRAMES=8100) and the last
+    dumps (f8128..f8320) follow it, so vanilla's `UpdateWind` draws there are unknown. World checks
+    now compare only dumps up to det-done.json `frames` (`event_world::world_check_cfg`).
+  - **Heli main check time**: boot + population init take ~4 s; the rest is per frame (populated
+    world ticking, the wreck's PhysX). A snapshot can't skip it: left as is.
+  - **FireBall.Think stationary test** ported (`(pos − lastPos) / deltaTime < 0.05`, lastPos from
+    zero). Fire regress entries pass; hurt-fire-s33 state≠ 111 → 109. `CanMerge`/`AddLife` stay
+    unported: only flame turret and flamethrower fireballs have `canMerge` (none spawned yet).
+  - **F15** (`events/f15.rs`, EVENTS.md § F15): `event_f15e`, 438/438 (out/ev26/f15a). Gotcha:
+    entities.json has it as `Assets/Scripts/Entity/Misc/F15/F15E.prefab` (search it lowercased);
+    don't store a rotation twice (`StoredRotation::new` stores again: 1-ulp x/z).
+
 ## World checks
 
 | Check | Score |
@@ -130,7 +143,8 @@ Docs:
 | bradley crew | 260/676 on master a25a56a2 (first diff dump 25: the bot's health 14.06 vanilla / 18.86 ours, crew fire = NPC brain; its fireballs from dump 34 follow) |
 | airdrop, cargo, ch47 | 67/67, 19128/19128 (NPC poses to 1 cm), 6081/6081 |
 | heli main / guns / strafe3 / flee | 2072/2072 physx (out/ev21/heli-main), 166/166, 672/672, 482/482; fireball dumps 0 |
-| heli-f3 (out/ev23/heli-f3) | 3269/3271 (h1 `targetWindVec` dumps 359/360, also on the events24 base); fireball dumps 0 |
+| heli-f3 (out/ev23/heli-f3) | 3238/3238 over 358 dumps (3 past the census end); fireball dumps 0 |
+| f15 (out/ev26/f15a) | 438/438 |
 
 ## Install at merge
 
@@ -147,9 +161,12 @@ Docs:
    (`autoturret`), BoatAI, siege (`vehicle/siege.rs` driver), ballista (`ballista/fire.rs`),
    attack heli rockets (`engine/rockets.rs`: `InSafeZone` false), player-side effects,
    `TriggerSafeZoneOverride`. Vehicles re-evaluate `Reserved10` on safe zone changes only.
-4. heli-f3's h1 `targetWindVec` (dumps 359/360): `UpdateWind`'s `onUnitSphere`, pre-existing.
-5. Fireball merge (`UpdateIsStationary` + `CanMerge`, flame turret / flamethrower fireballs) and
-   the stationary test (`(localPosition − lastPos) / deltaTime < 0.05`) are not ported.
+4. Events not covered: `event_travellingvendor` (TravellingVendor, 1671 lines: WheelCollider
+   vehicle on road splines, pullovers, patrons; needs wheel physics), `event_halloween`
+   (HalloweenHunt = EggHuntEvent: eggs around active players, scores, awards; a capture needs
+   bots). `EventScheduleWipeOffset` runs (F15, road Bradleys) need `WipeTimer`.
+5. Fireball merge (`UpdateIsStationary`'s `CanMerge` branch, `AddLife`) once flame turret or
+   flamethrower fireballs spawn.
 6. Capsule probe left: `PressButton (2)/big_button` (probe 6163) is 1 ulp off since the reroot.
 7. Cargo NPC poses' last ulps (deck hits on hull shapes); layout colliders may be what vanilla hits.
 8. Pruner: b2 insert/remove for entities spawned after the dump; a bigmap tree (regress world).
