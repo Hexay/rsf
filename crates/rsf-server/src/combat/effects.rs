@@ -27,9 +27,7 @@ fn proto(v: PVec3) -> rsf_proto::generated::unityengine::Vector3 {
 /// port: EffectNetwork.Send(Effect,EntityNetworkRange) — unknown names are dropped.
 #[crate::probe::hit]
 fn send(world: &mut World, path: &str, fx: EffectData, attached: Option<Entity>) {
-    if crate::plugins::route::effect_send(world, path, &fx, attached) != Some(false) {
-        send_unrouted(world, path, fx, attached);
-    }
+    crate::plugins::route::effect_send(world, path, fx, attached);
 }
 
 /// `send`'s body (Harmony routing: plugins/route.rs).

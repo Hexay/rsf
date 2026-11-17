@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5c1f4a9266ec1ff85e21b5af01f0c876e334fbffa8ffcd95262b541d6a4fe36f"
 
 [expect]
-max_differ = 35
+max_differ = 34
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -147,6 +147,7 @@ absent = [
     "rpc sendfilling missing update @ waterpistol.entity: -",
     "rpc startfiring missing rpc updateditemcontainer @ waterpistol.entity: -",
     "rpc stopfiring missing update @ waterpistol.entity: player hurt: # type # health #.# [player #]",
+    "rpc rpc_pickupstart missing update @ tomahasnowmobile: -",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
@@ -173,7 +174,6 @@ causes = [
     "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
     "rpc moveitem missing destroy lock.code @ -: -",
     "rpc playerattack missing rpc client_setjustattacked @ player: player hurt: # type # health #.# [player #]",
-    "rpc rpc_pickupstart missing update @ tomahasnowmobile: -",
     "rpc rpc_setalarms missing update @ electric.digitalclock.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_takelock missing destroy lock.code @ lock.code: -",
     "rpc rpc_triggerrocketreload missing destroy pistol_revolver.entity @ attackhelicopter.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

@@ -12,7 +12,7 @@ use crate::shape::{Geom, PxSegment};
 
 /// World position and rotation of `part` under `root`: the chain composed child-upward, as
 /// Transform.position / .rotation walk the hierarchy natively.
-fn pose(chain: &[Trs], root: &Trs) -> (Vec<Trs>, Vec3, Quat) {
+pub(super) fn pose(chain: &[Trs], root: &Trs) -> (Vec<Trs>, Vec3, Quat) {
     let levels: Vec<Trs> = std::iter::once(*root).chain(chain.iter().copied()).collect();
     let (mut p, mut q) = (Vec3::ZERO, Quat::IDENTITY);
     for (k, level) in levels.iter().enumerate().rev() {

@@ -19,6 +19,12 @@ pub use outbox::{ContainerSet, EntityWrite, Effects, ItemGive, Packet, take_cont
 pub use reads::{ItemInfo, METABOLISM, Metabolism};
 pub use queries::{COLLIDER_ENTITY, COLLIDER_STATIC, COLLIDER_TERRAIN, COLLIDER_WATER, NavHit, PhysicsHit, PhysicsKind, PhysicsQuery};
 use outbox::take_effects;
+
+/// What the managed call in flight queued so far: a routed body applies its prefixes' effects
+/// before it runs (`WorldView::own_body`).
+pub fn take_prefix_effects() -> Effects {
+    take_effects()
+}
 pub use hooks::{Hook, subscribed};
 pub use sites::{Route, Site, patched};
 pub use world::{EntityInfo, NO_GROUP, SkyTime, Terrain, WorldView, with_view};
@@ -89,6 +95,10 @@ impl Caller<'static> {
 
 type CallFn = unsafe extern "C" fn(*const CommandCall) -> i32;
 
+thread_local! {
+    static RUNNING: std::cell::Cell<Option<(hostfxr::Runtime, ManagedApi)>> = const { std::cell::Cell::new(None) };
+}
+
 /// The managed host. Not `Send`: every call must stay on the thread that started it.
 pub struct PluginHost {
     _runtime: hostfxr::Runtime,
@@ -120,6 +130,7 @@ impl PluginHost {
             return Err(format!("RsfHost.Entry.Init failed ({rc}): ABI {} expected", abi::ABI_VERSION));
         }
         let h = PluginHost { _runtime: runtime, api, _not_send: std::marker::PhantomData };
+        RUNNING.set(Some((runtime, api)));
         let (root, dir) = (s.root.to_string_lossy(), host_dir.to_string_lossy());
         let hooks = Hook::ALL.iter().map(|h| h.name()).collect::<Vec<_>>().join("\n");
         let info = s.info.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>().join("\n");
@@ -165,7 +176,15 @@ impl PluginHost {
         Self::call(self.api.shutdown, |f| unsafe { f() });
         hooks::clear_all();
         sites::clear_all();
+        RUNNING.set(None);
         take_effects()
+    }
+
+    /// The running host while a routed method's own body runs (`sites::original`): the caller's
+    /// host is out for the managed call, and hooks in that body fire as vanilla's do.
+    pub fn lent() -> Option<PluginHost> {
+        let (runtime, api) = RUNNING.get().filter(|_| sites::in_body())?;
+        Some(PluginHost { _runtime: runtime, api, _not_send: std::marker::PhantomData })
     }
 
     /// JSON: plugins, loader errors, error/warning lines, stand-in members hit (`modscan:load`).
@@ -240,9 +259,6 @@ impl PluginHost {
             sites::routing(site, ent, || Self::call(self.api.routed, |f| unsafe { f(a) }))
         });
         let fx = take_effects();
-        if let Some(gated) = sites::take_gated() {
-            *call = Route { ret: call.ret, ..gated };
-        }
         // < 0: the managed call threw; the port runs its body itself.
         (rc > 0).then_some(fx)
     }

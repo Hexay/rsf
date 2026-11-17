@@ -45,6 +45,9 @@ pub(super) struct RawPart {
     pub material: Option<Site>,
     /// Indices into the walk's destroyers whose GameObject holds this collider's.
     pub destroyers: Vec<u16>,
+    /// `ColliderLibrary::reroot_level`: the chain length down to the first `BaseEntity`
+    /// GameObject below the root, 0 for none.
+    pub entity: u8,
 }
 
 #[derive(Clone, Debug, PartialEq)]

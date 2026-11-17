@@ -1,6 +1,6 @@
 //! BaseCombatEntity.DoRepair's per-type overrides (vehicles, siege, boats): which entity a hammer
 //! hit repairs, the cooldown, `RepairCostFraction`, extra BuildCost and what follows a repair.
-//! ConstructableEntity's own DoRepair (build progress) is not ported: it has no server model.
+//! ConstructableEntity's own DoRepair (build progress): `repair_construct`.
 
 use bevy_ecs::prelude::*;
 
@@ -20,6 +20,8 @@ pub enum Own {
     Refuse((&'static str, &'static str)),
     /// Nothing happens.
     Skip,
+    /// ConstructableEntity's own DoRepair (`repair_construct`).
+    Construct,
 }
 
 fn prefab(world: &World, e: Entity) -> Option<&PrefabInfo> {
@@ -33,7 +35,7 @@ fn parent_is(world: &World, e: Entity, type_name: &str) -> Option<Entity> {
 /// port: Hammer.DoAttackShared's ShouldRepairViaParent (BoatBuildingBlock: its PlayerBoat while
 /// `HammerRepairEnabled`, default on), BallistaGun.DoRepair (a parented gun repairs its
 /// Ballista), HotAirBalloonEquipment.DoRepair (its balloon), PlayerHelicopter.DoRepair (not
-/// with the engine on), ConstructableEntity (not ported: skipped).
+/// with the engine on), ConstructableEntity (its own; subclasses skipped: not ported).
 #[crate::probe::hit]
 pub fn dispatch(world: &World, e: Entity, info: &PrefabInfo) -> Own {
     let parent = |t| parent_is(world, e, t).map_or(Own::Base, Own::Redirect);
@@ -45,6 +47,8 @@ pub fn dispatch(world: &World, e: Entity, info: &PrefabInfo) -> Own {
         parent_is(world, e, "HotAirBalloon").map_or(Own::Skip, Own::Redirect)
     } else if info.is("PlayerHelicopter") && crate::base::flags::has(world, e, crate::base::flags::ON) {
         Own::Refuse(ENGINE_ON)
+    } else if info.type_name == "ConstructableEntity" {
+        Own::Construct
     } else if info.is("ConstructableEntity") {
         Own::Skip
     } else {

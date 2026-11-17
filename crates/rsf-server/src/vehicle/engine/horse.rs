@@ -53,7 +53,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     flags::set_local(world, e, flags::RESERVED9, true);
     let decay = crate::rand::unpinned_range(world, SITE, 30.0, 60.0);
     // a replay pins the body (`vehicle_tracks`) and the updates (`track::UpdatePins`): no model
-    if world.contains_resource::<crate::gather::pins::SpawnPins>() {
+    // Gotcha: every sim holds a (default) SpawnPins; a replay is its pins' clock running.
+    if crate::vehicle::pins::replaying(world) {
         return;
     }
     world.entity_mut(e).insert(Engine(Vehicle { id, kind: Kind::Horse, horse: Horse::new(breed), ..Default::default() }));

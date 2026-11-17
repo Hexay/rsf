@@ -136,6 +136,12 @@ pub(super) fn install_harmony_mod(host: &Path, oxide: &Path) -> Result<(), Strin
 /// Vanilla's HarmonyLoader loaded it at boot: listed, and its `CanSuicide` prefix answers.
 pub(super) fn harmony_mod(h: &mut Harness) {
     assert_eq!(run(h, "rsf.harmonymods").as_deref(), Some("RsfHarmonyMod False"));
+    // Vanilla's harmony.unload / harmony.load (ConVar.Harmony): unpatched, then loaded again.
+    run(h, "harmony.unload RsfHarmonyMod");
+    let unloaded = run(h, "rsf.harmonymods").unwrap_or_default();
+    assert!(!unloaded.contains("RsfHarmonyMod") && !unloaded.ends_with("False"), "{unloaded}");
+    run(h, "harmony.load RsfHarmonyMod");
+    assert_eq!(run(h, "rsf.harmonymods").as_deref(), Some("RsfHarmonyMod False"));
 }
 
 pub(super) fn outbound(h: &mut Harness) {

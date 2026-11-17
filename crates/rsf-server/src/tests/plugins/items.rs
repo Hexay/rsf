@@ -89,7 +89,19 @@ pub(super) fn hooks(h: &mut Harness) {
     let item = rsf_plugins::HookItem { item_id: fuel.itemid, amount: fuel.amount, skin: fuel.skin };
     assert!(crate::plugins::action_hooks::fuel_consume(w, fire, fuel.uid, item), "non-null skips ConsumeFuel");
     assert_eq!(run(h, "rsf.items").as_deref(), Some("fuel wood True;"));
+    container_use(h, fire, fuel.uid);
     can_accept(h, p);
+}
+
+/// OnItemUse on a storage's item (a vehicle storage's UseItem, here on a campfire's wood): the
+/// mirrored container item, and an `int` replaces the amount.
+fn container_use(h: &mut Harness, fire: bevy_ecs::entity::Entity, uid: u64) {
+    let wood = |h: &Harness| h.sim.world().get::<crate::loot::LootInventory>(fire).and_then(|l| l.0.find(uid).map(|i| l.0.items[i].amount));
+    let before = wood(h).unwrap();
+    crate::vehicle::engine::torpedo::use_storage_item(h.sim.world_mut(), fire, uid);
+    assert_eq!(wood(h), Some(before - 1));
+    assert_eq!(crate::plugins::item_hooks::item_use_in(h.sim.world_mut(), fire, uid, 5), 2, "the hook's int");
+    assert_eq!(run(h, "rsf.items").as_deref(), Some("use wood 1;use wood 5;"));
 }
 
 /// MoveItem into the belt: CanAcceptItem refuses slot 4, accepts slot 3.

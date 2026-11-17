@@ -17,6 +17,7 @@ use crate::entity::player::Player;
 use crate::math::Vec3;
 
 pub(super) const HARMONY: &str = r#"
+using System.Linq;
 using HarmonyLib;
 using Oxide.Core.Plugins;
 
@@ -40,8 +41,18 @@ namespace Oxide.Plugins
         [HarmonyPatch(typeof(ResourceDispenser), "GiveResourceFromItem"), AutoPatch]
         static class Give_Patch
         {
-            static bool Prefix(ref float gatherDamage) { gatherDamage *= gatherScale; return !skipGather; }
+            static bool Prefix(ref float gatherDamage) { gatherDamage *= gatherScale; order += "pre;"; return !skipGather; }
+            static void Postfix(BasePlayer entity, float gatherDamage) => order += $"post {gatherDamage} {Wood(entity)};";
         }
+
+        static string order = "";
+        static int Wood(BasePlayer p) => p.inventory.containerMain.itemList.Concat(p.inventory.containerBelt.itemList)
+            .Where(i => i.info.shortname == "wood").Sum(i => i.amount);
+
+        void OnDispenserGathered(ResourceDispenser dispenser, BaseEntity entity, Item item) => order += $"hook {item.amount};";
+
+        [ConsoleCommand("rsf.gorder")]
+        void Order(ConsoleSystem.Arg arg) { arg.ReplyWith(order); order = ""; }
 
         [HarmonyPatch(typeof(ResourceDispenser), "AssignFinishBonus"), AutoPatch]
         static class Bonus_Patch
@@ -170,10 +181,17 @@ pub(super) fn dispenser_gates(p: &mut GatherPlayer) {
         p.wait(2.0);
         notes(&p.swing(tree, rsf_physics::v3(-0.3, 2.5, 0.0)))
     };
+    let order = |p: &mut GatherPlayer| crate::console::run_server(p.h.sim.world_mut(), "rsf.gorder").unwrap_or_default();
     gather(p, "2 0 0");
+    order(p);
     assert_eq!(swing(p), [(WOOD, 30)], "gatherDamage doubled by the prefix");
+    // The postfix runs after the body: the prefix's gatherDamage, the hook inside, the wood given.
+    let first = order(p);
     gather(p, "1 1 0");
     assert_eq!(swing(p), [], "the prefix skipped the give");
+    let skipped = order(p);
+    assert_eq!(first, "pre;hook 30;post 20 145;", "the postfix sees the 30 wood given (115 before)");
+    assert_eq!(skipped, "pre;post 10 145;", "skipped: the postfix still runs, nothing given");
     let e = route_entity(p, tree);
     for c in &mut p.h.sim.world_mut().get_mut::<Dispenser>(e).unwrap().contained {
         c.amount = c.amount.min(1.0);

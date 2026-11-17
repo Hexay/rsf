@@ -2,7 +2,8 @@
 //! § World check): `rsf.input <player> <buttons|-> [mouseDx]` (`serverInput.Flip`, then the mounted
 //! seat's `PlayerServerInput`), `rsf.fuel <vehicle> <n>` (`AddFuel`), `rsf.dumpveh` ([`dump`]),
 //! `rsf.give` into an engine storage's slot, `rsf.call <vehicle> AttemptMount <player> False` and
-//! `rsf.call <player> EnsureDismounted`; `rsf.collide` is ours only (vanilla's collisions, pinned).
+//! `rsf.call <player> EnsureDismounted`; `rsf.collide` and `rsf.pose` are ours only (vanilla's collisions and hull poses,
+//! pinned).
 
 use std::collections::HashMap;
 
@@ -71,8 +72,39 @@ pub fn run(world: &mut World, args: &[String], find: Find) -> Option<String> {
             }
             _ => format!("rsf.heli_impact: no {}", a(1)),
         },
+        "rsf.pose" => pose(world, a(1), &args[2.min(args.len())..], find).unwrap_or_else(|| format!("rsf.pose: no {}", a(1))),
         _ => return None,
     })
+}
+
+/// The entity of prefab file `file` nearest `to` (net ids differ between ours and vanilla once
+/// their spawn histories do; a per-frame pin keeps each hull nearest its own next pose).
+fn nearest_of_prefab(world: &mut World, file: &str, to: crate::math::Vec3) -> Option<Entity> {
+    let all: Vec<(u32, Entity, crate::math::Vec3)> =
+        world.query::<(Entity, &Networkable, &crate::entity::Transform)>().iter(world).map(|(e, n, t)| (n.prefab_id, e, t.position)).collect();
+    let prefabs = world.resource::<crate::truth::Prefabs>();
+    let is = |p: &crate::truth::PrefabInfo| p.path.rsplit('/').next().is_some_and(|f| f.eq_ignore_ascii_case(file));
+    let d = |p: crate::math::Vec3| (p.x - to.x).powi(2) + (p.y - to.y).powi(2) + (p.z - to.z).powi(2);
+    all.into_iter().filter(|a| prefabs.get(a.0).is_some_and(is)).min_by(|a, b| d(a.2).total_cmp(&d(b.2))).map(|a| a.1)
+}
+
+/// `rsf.pose <vehicle|prefab file~> <x> <y> <z> [yaw]` (f32 bits; ours only): a world check's pin
+/// of vanilla's rigid-body pose, where its physics cannot be reproduced (VEHICLES.md § Not ported,
+/// RHIBs); `<file>~` poses the nearest entity of that prefab.
+fn pose(world: &mut World, target: &str, a: &[String], find: Find) -> Option<String> {
+    let b: Vec<f32> = a.iter().map(|s| s.parse::<u32>().ok().map(f32::from_bits)).collect::<Option<_>>()?;
+    let (&[x, y, z, ..], yaw) = (&b[..], b.get(3)) else { return None };
+    let v = match target.strip_suffix('~') {
+        Some(file) => nearest_of_prefab(world, file, crate::math::Vec3::new(x, y, z))?,
+        None => tagged(world, target, find)?,
+    };
+    let mut tf = world.get_mut::<crate::entity::Transform>(v)?;
+    tf.position = crate::math::Vec3::new(x, y, z);
+    if let Some(&yaw) = yaw {
+        tf.rotation = crate::math::Vec3::new(0.0, yaw, 0.0);
+    }
+    crate::entity::colliders::move_colliders(world, v);
+    Some("rsf.pose ok".into())
 }
 
 /// `<tag>+<offset>`: the tagged entity's net id plus the offset.
