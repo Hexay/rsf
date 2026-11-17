@@ -90,7 +90,6 @@ fn content() -> Content {
     let truth = crate::truth::load(std::path::Path::new(&truth_dir())).unwrap();
     let map = crate::physics::parse_map(std::path::Path::new(&format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map"))).unwrap();
     let layers = crate::world::layers::TerrainLayers::from_map(&map).ok();
-    // RSF_WORLD_COLLIDERS: a staged bake (before it replaces the shared one)
     let colliders = std::env::var("RSF_WORLD_COLLIDERS").unwrap_or_else(|_| format!("{OUT}/../{}", crate::config::DEFAULT_COLLIDERS));
     let mut physics = crate::physics::load(&map, Some(std::path::Path::new(&colliders))).ok();
     // RSF_WORLD_PRUNER: a staged pruner dump (before it lands beside the colliders)
@@ -139,11 +138,8 @@ fn compare(i: usize, want: &BTreeMap<String, Vec<String>>, got: &BTreeMap<String
     let fireballs = |m: &BTreeMap<String, Vec<String>>| m.keys().filter(|l| l.starts_with("FireBall")).count();
     if fireballs(want) != fireballs(got) {
         println!("   dump {i}: fireballs {} / ours {}", fireballs(want), fireballs(got));
-        for (side, a, b) in [("vanilla", want, got), ("ours", got, want)] {
-            for (l, v) in a.iter().filter(|(l, _)| l.starts_with("FireBall") && !b.contains_key(*l)) {
-                println!("     {side} only {l} {}", v[..3].iter().map(|x| format!("{:.2}", f(x))).collect::<Vec<_>>().join(" "));
-            }
-        }
+        let only = |a: &BTreeMap<String, Vec<String>>, b: &BTreeMap<String, Vec<String>>| a.iter().filter(|(l, v)| l.starts_with("FireBall") && !b.contains_key(*l) && v.len() > 2).map(|(l, v)| format!("{l} {:.2} {:.2} {:.2}", f(&v[0]), f(&v[1]), f(&v[2]))).collect::<Vec<_>>();
+        println!("     vanilla only {:?}; ours only {:?}", only(want, got), only(got, want));
     }
     let skip = |l: &str| l.starts_with("FireBall");
     for (label, v) in want.iter().filter(|(l, _)| !skip(l)) {
