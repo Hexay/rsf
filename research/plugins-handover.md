@@ -1,6 +1,6 @@
 # Oxide plugin host: handover (2026-11-17, fix-plugins27, plugins29 pass)
 
-Branch `fix-plugins27` (from fix-plugins26 0111c222; origin/master 6867e14b = batch 7 merged),
+Branch `fix-plugins27` (from fix-plugins26 0111c222; origin/master 107381ca = batch 10 merged),
 worktree `/srv/agents/work/rf-plugins5`. ABI **17** (`ItemInfo` gained `blueprint_target` /
 `data_int`; `abi.rs` + `RsfHost/Native.cs` + PLUGINS.md). RsfHost changed (InteractHooks,
 ContainerSync, PlayerSync): the shared host needs `task plugins:build` from the merged tree before
@@ -15,7 +15,7 @@ lint; plus `cargo test -p rsf-vehicle --lib engine::`.
 - RPC guard hooks at inline guards: ports that tested MaxDistance / IsVisible / IsVisibleTwoWay
   themselves (28 sites: doors, locks (CheckParent), lockers, bags, ovens, pickups, loot panels,
   corpses, sleepers, assist, drone, hammer, demolish, dud, farming, vine, mount, siege, catapult,
-  ballista fuse, vehicle loot/push/attack heli/balloon, cupboard) call
+  ballista fuse, vehicle loot/push/attack heli/balloon, cupboard, vending admin panel) call
   `rpc_surface::guards::test(world, player, target, id, Guard)` / `test_named(.., "Method", ..)`,
   the dispatch's own test with its hook. Outcomes unchanged without a plugin (same functions,
   same order); the lock's parent now comes from `children::parent_of` (a lock's `Child` first).
