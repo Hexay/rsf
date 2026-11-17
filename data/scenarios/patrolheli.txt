@@ -3,7 +3,7 @@
 # DestroyMe 240 s later). h2 is hurt to ~10 % at 90 s, then a second hit takes it critical: the
 # crash flight to a monument, spinout, death (crates, fireballs, gibs). `rsf.dumpev` dumps every
 # event entity.
-# Capture: SYSTEM=patrolheli FRAMES=17700 RSF_DET_RANDLOG=1 TAP_BIN=out/tap-bin/heli tools/locked.sh vanilla sh tools/vectors-run.sh
+# Capture: SYSTEM=patrolheli FRAMES=17700 RSF_DET_RANDLOG=1 RSF_DET_SPAWNS=17700 TAP_BIN=out/tap-bin/heli tools/locked.sh vanilla sh tools/vectors-run.sh
 1 ai.think false
 # a calm sea: WaterSystem.Trace's plane branch (ours doesn't simulate waves)
 1 weather.ocean_scale 0
@@ -20,3 +20,6 @@
 2881 rsf.dumpev
 2897-3600/16 rsf.dumpev
 17632-17696/32 rsf.dumpev
+# the dive sites SpawnTick places at f1932 (seabed colliders in h1's sweeps): ours pins them
+# (populate::collider_pins) at their det-spawns.jsonl frame
+1950 rsf.dumptype DiveSite

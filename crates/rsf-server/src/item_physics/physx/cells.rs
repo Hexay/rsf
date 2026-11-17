@@ -28,6 +28,9 @@ struct Placement {
     scale: Vec3,
 }
 
+/// An entity's placed position, rotation (euler) and actors by part index.
+type Placed = (Vec3, Vec3, Vec<(usize, u32)>);
+
 pub struct Cells {
     library: Arc<ColliderLibrary>,
     placements: Vec<Placement>,
@@ -36,7 +39,7 @@ pub struct Cells {
     loaded_cells: HashSet<Cell>,
     loaded: HashSet<(u32, u32)>,
     /// Entity → the transform its actors were placed at, and the actors by part index.
-    entities: HashMap<Entity, (Vec3, Vec3, Vec<(usize, u32)>)>,
+    entities: HashMap<Entity, Placed>,
     /// Entity prefabs with a part PhysX refused (warned once).
     failed: HashSet<u32>,
 }
@@ -111,14 +114,14 @@ impl Cells {
     /// static collider (no wake), when the same parts are placed; else rebuilt.
     fn place(&mut self, px: &mut rsf_physx::World, e: Entity, (prefab, pos, rot): (u32, Vec3, Vec3), (q, scale): (Quat, Vec3)) {
         let parts = self.library.placed_parts(prefab, pos, q, scale);
-        if let Some(old) = self.entities.get_mut(&e) {
-            if old.2.iter().all(|&(k, _)| parts.get(k).is_some_and(|pp| keeps(pp.part.layer))) {
-                for &(k, id) in &old.2 {
-                    px.set_static_pose(id, rsf_physx::statics::pose(&parts[k]));
-                }
-                (old.0, old.1) = (pos, rot);
-                return;
+        if let Some(old) = self.entities.get_mut(&e)
+            && old.2.iter().all(|&(k, _)| parts.get(k).is_some_and(|pp| keeps(pp.part.layer)))
+        {
+            for &(k, id) in &old.2 {
+                px.set_static_pose(id, rsf_physx::statics::pose(&parts[k]));
             }
+            (old.0, old.1) = (pos, rot);
+            return;
         }
         if let Some((_, _, ids)) = self.entities.remove(&e) {
             ids.into_iter().for_each(|(_, id)| px.remove_static(id));

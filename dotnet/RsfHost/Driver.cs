@@ -73,6 +73,7 @@ static class Driver
         Interface.Oxide.RegisterEngineClock(() => (float)(double.IsNaN(started) ? 0 : now - started));
         Interface.Initialize();
         HookSync.Refresh();
+        Routing.Refresh();
     }
 
     public static void Frame(double t)

@@ -64,6 +64,16 @@ public partial class BaseOven
     public virtual void StopCooking() => Bridge.Original(Sites.StopCooking, this, new object[0]);
 }
 
+// At once (RsfHost resyncs `inventory`); OnLootSpawn does not fire for a plugin's own SpawnLoot.
+public partial class LootContainer
+{
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public virtual void SpawnLoot() => Bridge.Original(Sites.SpawnLoot, this, new object[0]);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public virtual void PopulateLoot() => Bridge.Original(Sites.PopulateLoot, this, new object[0]);
+}
+
 public partial class PlayerLoot
 {
     [MethodImpl(MethodImplOptions.NoInlining)]

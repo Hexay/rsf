@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use super::{Part, PartShape, Trs};
 use crate::math::lossy::lossy_scale;
-use crate::math::unity::{local_in_body, mul_hierarchy, transform_point_native};
+use crate::math::unity::{local_in_body, mul_hierarchy, scale_mul_quat, transform_point_native};
 use crate::math::{Quat, Vec3, physx, quat};
 use crate::mesh::TriMesh;
 use crate::narrow::gjk::Obb;
@@ -20,7 +20,7 @@ fn pose(chain: &[Trs], root: &Trs) -> (Vec<Trs>, Vec3, Quat) {
             (p, q) = (level.position, level.rotation);
         } else {
             p = transform_point_native(level.rotation, level.position, level.scale, p);
-            q = mul_hierarchy(level.rotation, q);
+            q = mul_hierarchy(level.rotation, scale_mul_quat(level.scale, q));
         }
     }
     (levels, p, q)

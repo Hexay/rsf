@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 
 pub use abi::{CommandCall, HookItem, SOURCE_CLIENT, SOURCE_RCON, SOURCE_SERVER};
 use abi::{BootConfig, HitAbi, HookAbi, InitFn, ManagedApi, Str, host_api};
-pub use outbox::{ContainerSet, EntityWrite, Effects, ItemGive, Packet, WRITE_FLAGS, WRITE_HEALTH, WRITE_METABOLISM, WRITE_POSITION};
+pub use outbox::{ContainerSet, EntityWrite, Effects, ItemGive, Packet, take_container_sets, WRITE_FLAGS, WRITE_HEALTH, WRITE_METABOLISM, WRITE_POSITION};
 pub use reads::{ItemInfo, METABOLISM, Metabolism};
 pub use queries::{COLLIDER_ENTITY, COLLIDER_STATIC, COLLIDER_TERRAIN, COLLIDER_WATER, NavHit, PhysicsHit, PhysicsKind, PhysicsQuery};
 use outbox::take_effects;

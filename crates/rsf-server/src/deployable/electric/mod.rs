@@ -7,6 +7,9 @@ mod cctv;
 pub mod cctv_aim;
 mod cctv_rpc;
 pub mod cctv_scenario;
+mod cctv_view;
+pub mod computer;
+mod computer_rpc;
 mod controls;
 pub mod kinetic;
 mod lights;
@@ -75,6 +78,13 @@ pub fn handler(key: &str) -> Option<Handler> {
         "PoweredRemoteControlEntity.Server_AdminUpdateIdentifier" => cctv_rpc::admin_update_identifier,
         "PoweredRemoteControlEntity.SERVER_RequestOpenRCPanel" => cctv_rpc::request_open_rc_panel,
         "CCTV_RC.Server_SetDir" => cctv_aim::server_set_dir,
+        "ComputerStation.BeginControllingBookmark" => computer_rpc::begin_controlling_bookmark,
+        "ComputerStation.Server_DisconnectControl" => computer_rpc::disconnect_control,
+        "ComputerStation.AddBookmark" => computer_rpc::add_bookmark,
+        "ComputerStation.DeleteBookmark" => computer_rpc::delete_bookmark,
+        "ComputerStation.AdminForceAddBookmark" => computer_rpc::admin_add_bookmark,
+        "ComputerStation.AdminForceDeleteBookmark" => computer_rpc::admin_delete_bookmark,
+        "ComputerStation.AdminForceClearBookmarks" => computer_rpc::admin_clear_bookmarks,
         "WireTool.RPC_WireStarted" => crate::io::wire::rpc_wire_started,
         "WireTool.RPC_MakeConnection" => crate::io::wire::rpc_make_connection,
         "WireTool.RPC_RequestClear" => crate::io::wire::rpc_request_clear,
@@ -94,6 +104,10 @@ pub enum Timer {
     ButtonUnpress,
     /// `SearchLight.Update` while mounted (every frame)
     SearchLightTick,
+    /// `ComputerStation.GatherStaticCameras`
+    GatherStaticCameras,
+    /// `ComputerStation.ControlCheck` (every frame while viewing)
+    ControlCheck,
 }
 
 pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
@@ -102,16 +116,22 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::ButtonUnpowerTime => controls::button_unpower_time(world, e),
         Timer::ButtonUnpress => controls::button_unpress(world, e),
         Timer::SearchLightTick => lights::search_light_tick(world, e),
+        Timer::GatherStaticCameras => computer::gather_static_cameras(world, e),
+        Timer::ControlCheck => computer::control_check(world, e),
     }
 }
 
 pub fn server_init(world: &mut World, e: Entity) {
     cctv::server_init(world, e);
+    computer::server_init(world, e);
+    rf::pager_server_init(world, e);
 }
 
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     crate::io::turret::save(world, e, info, msg);
     cctv::save(world, e, info, msg);
+    computer::save(world, e, info, msg);
+    rf::pager_save(world, e, msg);
 }
 
 /// `player.CanBuild()`.

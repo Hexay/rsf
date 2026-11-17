@@ -1,0 +1,9 @@
+# botfarm repro script (docs/net/REPRO.md): a siege tower spawned on the standing bot (decay-vehicles-s20
+# #124: ours' PlayerHurtFrontTrigger hurt the player under a fresh tower, vanilla's did not).
+# Probes: data/probes-siegehurt.toml.
+flat -260 490 20
+wait 1500
+spawn siegetower.entity 0
+wait 4000
+spawn siegetower.entity 2
+wait 4000

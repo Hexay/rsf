@@ -16,6 +16,11 @@ use crate::math::unity::{euler, euler_angles};
 use crate::truth::bones::Pose;
 use crate::weapons::world_object::Parented;
 
+/// The bone a `Parented` child of `set_parent` sits on, in its parent's root space (its world
+/// pose follows the parent through it: `entity::bounds::world_frame`).
+#[derive(Component, Debug, Clone, Copy)]
+pub struct BonePose(pub Pose);
+
 /// port: BaseEntity.SetParent(entity, boneID, worldPositionStays, sendImmediate) — a bone is the
 /// parent's own transform (bone poses are not known here); no `OnParentChanging` overrides, and
 /// children's own updates are not resent.
@@ -31,7 +36,7 @@ pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u3
         Some(o) if !world_stays => (o.local_pos, o.local_rot),
         _ => (pos, rot),
     };
-    world.entity_mut(e).remove::<(Parented, SpawnedBy, Child)>();
+    world.entity_mut(e).remove::<(Parented, SpawnedBy, Child, BonePose)>();
     let group = match parent.and_then(|p| Some((p, pose(world, p)?))) {
         None => {
             if let Some(mut r) = world.get_mut::<Restored>(e) {
@@ -54,6 +59,9 @@ pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u3
             let chain = [frame[0], frame[1], local(local_pos, local_rot)];
             set_pose(world, e, world_position(&chain), world_rotation(&chain));
             world.entity_mut(e).insert((Parented { parent: p, bone, local_pos, local_rot }, SpawnedBy(p)));
+            if bone != 0 {
+                world.entity_mut(e).insert(BonePose(at));
+            }
             match world.get::<Networkable>(p).and_then(|n| n.group) {
                 Some(g) => g,
                 None => crate::entity::regroup::grid_group(world, e),

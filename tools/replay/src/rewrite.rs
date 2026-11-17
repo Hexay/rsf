@@ -3,7 +3,7 @@
 
 use capdiff::names::Names;
 use rsf_net::{ConsoleCommandC2S, NetReader, Packet, Payload, RpcMessage, TickStream};
-use rsf_proto::generated::protobuf::{Attack, CreateBuilding, PlayerAttack, PlayerProjectileAttack};
+use rsf_proto::generated::protobuf::{Attack, CreateBuilding, PlayerAttack, PlayerProjectileAttack, WireConnectionMessage};
 use rsf_proto::{Limits, Message};
 
 use crate::remap::Remap;
@@ -106,6 +106,16 @@ impl Rewriter {
                 b.entity.0 = self.remap.id(b.entity.0, cx.van, cx.ours);
                 out.args = b.to_bytes().map_err(|e| e.to_string())?;
             }
+            "rpc_makeconnection" => {
+                let mut w: WireConnectionMessage = proto(&m.args)?;
+                for id in [&mut w.input_id, &mut w.output_id] {
+                    id.0 = self.remap.id(id.0, cx.van, cx.ours);
+                }
+                for a in &mut w.line_anchors {
+                    a.parent_id.0 = self.remap.id(a.parent_id.0, cx.van, cx.ours);
+                }
+                out.args = w.to_bytes().map_err(|e| e.to_string())?;
+            }
             name => {
                 for &at in id_offsets(name) {
                     let Some(b) = out.args.get(at..at + 8) else { break };
@@ -136,6 +146,8 @@ fn id_offsets(rpc: &str) -> &'static [usize] {
         "dodeploy" => &[24],
         // bool relative, Vector3, NetworkableId
         "rpc_startclimb" => &[13],
+        // WireTool: EntityID, slot, …
+        "rpc_wirestarted" | "rpc_requestclear" | "rpc_requestchangecolor" => &[0],
         _ => &[],
     }
 }

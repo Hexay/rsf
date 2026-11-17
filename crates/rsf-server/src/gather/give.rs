@@ -65,7 +65,12 @@ pub fn give_item(world: &mut World, player: Entity, item: Item, reason: GiveReas
             crate::entity::life_story::add_life_stat(world, player, &format!("harvest.{short}"), amount);
         }
     }
-    match place(world, player, item, |c, defs, item| c.give(defs, item, None)) {
+    let mut gate = crate::plugins::item_hooks::settle_accept(world, Some(player), |w, gate| {
+        if let Some(inv) = w.get::<PlayerInventory>(player) {
+            _ = inv.containers.clone().give_gated(w.resource::<ItemDefinitions>(), item.clone(), None, gate);
+        }
+    });
+    match place(world, player, item, |c, defs, item| c.give_gated(defs, item, None, &mut gate)) {
         Ok(()) => command(
             world,
             player,

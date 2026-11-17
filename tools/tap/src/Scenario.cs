@@ -86,6 +86,7 @@ namespace Rsf.Tap
             add(Cmd("set", "<tag> <field> <value>", Set));
             add(Cmd("dumpio", "", DumpIo));
             add(Cmd("dumpev", "", ScenarioEvents.Dump));
+            add(Cmd("dumptype", "<Type>", ScenarioEvents.DumpType));
             add(Cmd("dumpnpc", "", ScenarioNpcs.Dump));
             add(Cmd("give", "<tag> <shortname> <amount> [slot|customer]", Give));
             add(Cmd("auth", "<turret> <player tag>", Auth));

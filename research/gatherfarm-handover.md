@@ -1,4 +1,17 @@
-# gatherfarm handover (2026-11-13, eighth pass: fix-gatherfarm6)
+# gatherfarm handover (2026-11-14, tenth pass: fix-gatherfarm8)
+
+fix-gatherfarm8 (off fix-gatherfarm7, + its re-merge a06b8889): Open 9 fixed, farming world check
+bit-exact (FARMING.md § Server, the 2026-11-14 entry). New vanilla reference
+out/det/gf8-farm-vanilla (tap with det.jsonl `todfrac`; census, det-invokes 0–6400, yield probe);
+out/det/gf8-farm-vanilla-tod probes `TOD_Time.Update` (fraction, hour) per frame. Four causes:
+fresh growables taken for restores (2a7bed91), TOD start phase, in-frame invoke order, growable
+queue slot (a78d721d). Goal 4 (balloon `HealthThresholds` missing from a fresh dump): a stale
+extractor (24f71981 predates 27afe91f), nothing to fix. Open 1 not resumed (below). Truth: none new.
+
+fix-gatherfarm7 (off origin/master dcbaf805): Open 8 (planter deaths) and 7 (siege tower hurt)
+fixed, 9 (pumpkin) located; rsf-farm in the gate's packages, its vectors test without `expect()`.
+Open 1 (join rephase) not resumed. Truth to install: components.json from
+out/truth-stage/gf8/26139947 (adds only `$inactiveSelf` to hurt triggers).
 
 Branch `fix-gatherfarm6` (worktree /srv/agents/work/rf-gatherfarm2, off fix-gatherfarm5 d343a801 +
 origin/master 54485dfc). Earlier passes: survey charges (fix-gatherfarm3), deployed quarries
@@ -54,7 +67,10 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
      move needs its own evidence before a Regress-Accept; not done.
    Next, if resumed: per failing entry, check whether the newly scored key is a pre-existing
    join-snapshot/subscription mismatch (vanilla's packets before #1 in tap.jsonl), fix those
-   first, then reapply v4.
+   first, then reapply v4. v4's code (not on master): `git diff f59d379c dec2415f --
+   crates/rsf-server/src/entity/admission.rs crates/rsf-server/src/notify/pins.rs
+   tools/replay/src/modifier_sends.rs tools/replay/src/multi_pins.rs` (+ re-pin windows for the
+   `enter_games_by_user` key). Still not resumed in fix-gatherfarm8 (context spent on Open 9).
 2. **Quarry repro: pinned** as `quarry-run` (repro-gf4 r5). Its last two diffs, explained, not fixed:
    - `rot.y` 90.00001 vs 90: `building::geom::euler_angles` is `spawn::quat::to_euler`, not
      Unity's native eulerAngles. Switching to `math::unity::euler_angles` makes it exact (test
@@ -132,7 +148,13 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
    +rsf.persist …` with `RUST_LOG=info,lockstep=debug`. Left: restored plants at lockstep start
    keep ours' timers (their jitters unkeyed); `CreateStaticPlants`' `Range(0, count)` unkeyed.
    The nested `X+Y.RunJob` strings in rsf-farm/rsf-deploy are vector `fn` keys, not draw sites.
-7. **decay-vehicles-s20's extra hurt (+68.812, ours #124): not fixed.** The host is not a car: it
+7. **Siege tower hurt: fixed (fix-gatherfarm7).** Probe (repro-gf7 r1, `data/probes-siegehurt.toml`,
+   `data/repro/siegetower-hurt.txt`): a fresh tower's `PlayerHurtFrontTrigger`/`RearTrigger` never
+   run `OnEnable` — they are `activeSelf` off in the prefab (truth `$inactiveSelf`, VehicleDump.cs;
+   also the horse's front trigger and the minicopter's KillTrigger, which BaseHelicopter toggles).
+   `vehicle::hurt::triggers` keeps such a trigger off unless its owner toggles it. Needs the staged
+   components.json (out/truth-stage/gf8/26139947: installed components.json + `$inactiveSelf` only).
+   decay-vehicles-s20 differ 39→29, state≠ 237→236. Old notes: The host is not a car: it
    is siege tower 35563 (`siegetower.entity`), respawned by the bot's console command in #124 at
    (706.52, 4.47, -674.86) on top of player 34859; ours' `PlayerHurtFrontTrigger` ticks 0.38 s
    later for 4 (DPS 4, tick rate 1; the siege triggers' `SourceEntity` is null in truth, so no
@@ -143,7 +165,12 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
    +0.98). Vanilla code has no toggle for siege triggers (BaseSiegeWeapon/SiegeTower never touch
    them). Next: probe it (botfarm repro: `spawn siegetower.entity` on a standing bot, watch
    OnTriggerEnter/OnTick of the tower's `TriggerHurtNotChild`) before changing `vehicle::hurt`.
-8. **Planters die in vanilla, not ours (likely cause, unverified; not ported).** In the farming scenario
+8. **Planter deaths: fixed (fix-gatherfarm7).** The path was `BaseCombatEntity.UpdateSurroundingsOnDestroy`
+   (ours had it), not StagedResourceEntity (GrowableEntity is a BaseCombatEntity). Ours' queue got the
+   plant's bounds at twice its position: a planted seed's `Transform` is world but `world_frame`
+   treated the slot child's as local. `entity::bounds::WorldTransform` marks it; the planter's
+   GroundWatch then fails and it gibs with its plants at 2600/5600 (out/det/gf7/a3: planter set
+   equal to vanilla's). Old notes: In the farming scenario
    vanilla destroys p1 and its hemps at frame 2600 (h3's `PickFruit`: hemp disappears after
    harvest → `Die`) and p2 at ~5600 (c3's `RemoveDying`); ours keeps them. Vanilla's only
    `GroundWatch.PhysicsChanged` caller is `StagedResourceEntity.UpdateStage` (GrowableEntity's
@@ -155,10 +182,37 @@ R0 + `serverTickInterval`. R0 = the first group/snapshot send before the FinishL
    from a plant. Next: port that call
    (`building::ground_watch::on_physics_neighbour_changed` for each entity in the bounds), check
    why vanilla's planter check fails at the scenario spot.
+9. **Pumpkin yieldFraction: fixed (fix-gatherfarm8).** Not the TCV draw's site: ours' fresh seeds
+   skipped ServerInit's qualities (template `Restored`), so the planter's caches took draws 1–3
+   instead of 3–5; then the TOD skip frame (Climate temperature one step behind on 1 in 16 frames),
+   then the queue's `CalculateWaterConsumption` refresh drawing before vanilla's slot. Tools that
+   found them: `replay`-free per-tick compare of the yield probe against a temporary eprintln of the
+   same fields; census gaps (`s1` of one record ≠ `s0` of the next = an uncensused draw, e.g. the
+   queue's TCV between `RefreshColliderSize` and `JunkPileWater`). Gotcha left: the queue now
+   runs after ServerCycle but before ours' FixedUpdate-equivalents; a vanilla Update-phase draw
+   between ServerCycle and BudgetedUpdate (AI queues, DroppedItem) would still misplace its TCV
+   draw. Old notes: Per-tick probe of
+   `UpdateHealthAndYield` (vanilla out/det/gf7-farm-vanilla-probe with `data/probes-farmyield.toml`,
+   same run as gf6-farm-vanilla; ours: a temporary eprintln of the same fields, removed): the 198
+   ticks of d1 (4017) agree in every input except `TemperatureQuality` from tick 20: p3's
+   `plantTemperature` TimeCachedValue (refresh 20 + U(0,5) s) refreshes 2 ticks early in ours
+   (vanilla tick 22: 0x3f2515b6; ours tick 20: 0x3f24ffc5). The planting frame's 3 unkeyed TCV
+   draws take vanilla's states (ours f53 = vanilla f52 gap), so suspect which TCV gets which draw,
+   or an earlier refresh vanilla makes of p3's caches. Next: probe `TimeCachedValue`1.Get` callers
+   (watch `this.refreshCooldown`, `cooldown`) on p3 in vanilla. Also seen: vanilla's probed
+   `this.health` of d1 starts at 10 (0x41200000), ours' farm health at 99.9 — check what the probe
+   path reads before trusting it.
 4. Unchanged: softcore `gather_rate` untested; sprinklers wait on the fluid IO network; dq1's
    same-frame invoke-vs-scenario tick.
 
 ## Merge notes
+
+- fix-gatherfarm7 gate (f324bc49, RSF_REGRESS_TRUTH=out/truth-stage/gf8/26139947): build, test
+  (rsf-farm included), clippy, porttags pass; regress 160/166, the 6 fails all better on differ with
+  one cause back each, passing on installed truth (so the staged `$inactiveSelf`); accepted
+  (vehicles2-horseupdate: ours' extra `player hurt` lines 22 → 13). Install the staged
+  components.json at merge (it is the installed one plus `$inactiveSelf`), else these 6 entries
+  and decay-vehicles-s20's gain revert.
 
 - Truth: none. No pin changes (the `enter_games_by_user` key went with the revert).
 - fix-gatherfarm6 gate (dfc430f6, master 21cc283b's ratcheted pins): 163/166; state≠ +2 over

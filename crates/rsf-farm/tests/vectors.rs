@@ -15,15 +15,16 @@ fn vectors() {
     let components = std::fs::read_to_string(root.join("out/truth/26139947/components.json"))
         .ok()
         .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok());
-    let plants = match Plants::load(&plants) {
-        Ok(mut p) => {
-            p.add_dispensers(components.as_ref().expect("truth components.json"));
+    let plants = match (Plants::load(&plants), components) {
+        (Ok(mut p), Some(c)) => {
+            p.add_dispensers(&c);
             Arc::new(p)
         }
-        Err(e) => {
+        (Err(e), _) => {
             println!("skipped: {e} (run `task truth` for build 26139947)");
             return;
         }
+        (Ok(_), None) => panic!("truth components.json missing or unparsable"),
     };
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |p| {

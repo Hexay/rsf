@@ -22,12 +22,13 @@ pub fn aimcone_curve(v: &Value) -> f32 {
 
 impl WeaponFields {
     /// port: BaseProjectile.GetAimCone
-    /// Server-side: no mods (scale 1, offset 0), penalties 0, `aiming || isServer`. `capacity` is
-    /// the live `primaryMagazine.capacity` (the prefab's is 0).
+    /// Server-side: penalties 0, `aiming || isServer`. `capacity` is the live
+    /// `primaryMagazine.capacity` (the prefab's is 0); `sight` = `guns::attachments::sight_aim_cone`.
     #[crate::probe::hit]
-    pub fn get_aim_cone(&self, burst: bool, capacity: i32) -> f32 {
+    pub fn get_aim_cone(&self, burst: bool, capacity: i32, sight: (f32, f32)) -> f32 {
         let cone = self.aim_cone * if burst { self.internal_burst_aim_cone_scale } else { 1.0 };
-        if capacity > 0 { cone + self.aimcone_curve } else { cone }
+        let cone = if capacity > 0 { cone + self.aimcone_curve } else { cone };
+        cone * sight.0 + sight.1
     }
 }
 

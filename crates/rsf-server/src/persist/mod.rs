@@ -40,6 +40,8 @@ pub struct Persist {
     pub created: i32,
     /// Unix seconds at sim second 0: the one wall-clock read, at startup.
     pub epoch0: f64,
+    /// The world came from a save (`SaveRestore.Load`'s result).
+    pub loaded: bool,
 }
 
 impl Persist {
@@ -108,6 +110,7 @@ pub fn init(world: &mut World, cfg: &ServerConfig, save: Option<&SavFile>) {
         extra,
         created: save.and_then(|s| s.created).unwrap_or(boot as i64 as i32),
         epoch0,
+        loaded: save.is_some(),
     });
     world.init_resource::<save_list::SaveList>();
 }
@@ -139,7 +142,6 @@ pub fn save_now(world: &mut World) -> bool {
     let Some(path) = p.path.as_deref() else {
         return false;
     };
-    crate::plugins::server_save(world);
     let (bytes, n) = write::to_bytes(world);
     match write::write_file(path, &bytes, p.backups) {
         Ok(()) => {
@@ -161,6 +163,22 @@ pub fn save_regularly(world: &mut World) {
         .get_resource::<Persist>()
         .is_some_and(|p| p.path.is_some() && now - p.last_save >= p.interval);
     if due {
-        save_now(world);
+        do_automated_save(world, false);
     }
+}
+
+/// port: SaveRestore.DoAutomatedSave — Oxide's OnServerSave, then [`save_now`] (synchronous
+/// either way: `and_wait` only reaches Harmony patches, which run first, `plugins::route_server`).
+#[crate::probe::hit]
+pub fn do_automated_save(world: &mut World, and_wait: bool) -> bool {
+    match crate::plugins::route_server::automated_save(world, and_wait) {
+        Some(false) => false,
+        _ => do_automated_save_unrouted(world),
+    }
+}
+
+/// [`do_automated_save`] without Harmony routing.
+pub fn do_automated_save_unrouted(world: &mut World) -> bool {
+    crate::plugins::server_save(world);
+    save_now(world)
 }

@@ -21,11 +21,11 @@ console = false
 "window.sav" = "20fcd0139616b91e40e38fff7c061922542fd0a647e336c13959b148a42dd0f1"
 
 [expect]
-max_differ = 53
+max_differ = 52
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
-max_state_diffs = 394
+max_state_diffs = 390
 absent = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
     "ConsoleCommand extra destroy door.double.hinged.toptier @ -: -",
@@ -192,7 +192,6 @@ absent = [
     "ConsoleCommand extra effect fleshbloodimpact @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "rpc sv_requestfile extra update @ scraptransporthelicopter: -",
-    "rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc doimmediatedemolish missing rpc signalfromserverex @ electric.wallcabinet.deployed: -",
     "rpc moveitem missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -201,15 +200,16 @@ absent = [
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: -",
     "rpc moveitem missing rpc clientrpc_receivepaintballcolorchanged @ -: -",
     "rpc server_requesttrees extra spawn boar @ tree_manager: -",
+    "ConsoleCommand extra console chat.add @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health # [player #]",
+    "rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: player hurt: # type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
-    "ConsoleCommand extra console chat.add @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy lock.code @ -: -",
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
-    "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc onrespawninformation @ -: -",
     "ConsoleCommand extra rpc signalfromserverex @ -: DismountPlayer: invalid dismount point, killing the player",
     "ConsoleCommand missing console echo @ -: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
@@ -251,7 +251,7 @@ causes = [
     "rpc sv_requestfile extra update @ calfmale: -",
     "rpc sv_requestfile extra update @ scraptransporthelicopter: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_togglereverse missing destroy @ smallengine.deployed: -",
-    "rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: player hurt: # type # health #.# [player #]",
+    "rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: -",
     "rpc tryunlock missing effect lock.code.unlock @ lock.code: -",
 ]
 accepted = [
@@ -261,4 +261,6 @@ accepted = [
     "same actions; causes re-keyed by the new validate 'player hurt'/'player died' log lines — let through: cause back: rpc sv_requestfile extra update @ scraptransporthelicopter: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each — let through: state≠ 401>400",
     "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 2>0",
+    "prefab-inactive hurt triggers (siege tower front/rear, horse front) off: probed repro-gf7 r1, extra player hurts gone; differ better, one draw-shifted cause back each — let through: cause back: rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: -",
+    "prefab-inactive hurt triggers stay off as in vanilla (repro-gf7 r1); differ 53→52, state≠ 394→393, one earlier cause (takephoto revolver spawn) back [fix-gatherfarm7] — let through: cause back: rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: -",
 ]

@@ -7,6 +7,16 @@ pub struct AiConvars {
     pub prefabs: Option<PathBuf>,
     /// `rsf.navmesh <file>`: the default navmesh (`RustNavmesh.Save` output) the agents walk.
     pub navmesh: Option<PathBuf>,
+    /// `rsf.navtiles <navtiles.jsonl>`: vanilla's recorded default-navmesh tile changes, each
+    /// stamped with its det frame (`navtiles` tool): ours' tile builds are checked against them.
+    pub navtiles: Option<PathBuf>,
+    /// `rsf.navtiles.replay 1`: land the recorded changes at their frame instead of building
+    /// (fallback; vanilla's state, not a port).
+    pub navtiles_replay: bool,
+    /// `rsf.navtiles.gate <det frame>`: `rsf.navmesh` is a det run's start save, so the load's
+    /// rebuilds are already in it; tiles built before this frame park until it (the save's
+    /// `OnNavmeshSaveGateLifted`, wall-clock in vanilla).
+    pub navtiles_gate: Option<u64>,
     /// `rsf.rustnative <libRustNative.so>`: the player's install's library (never shipped).
     pub rustnative: Option<PathBuf>,
     /// `rsf.ai.live 1`: a replay's `animals` pins are dropped (no puppets, no pinned animal bites).
@@ -23,7 +33,20 @@ pub struct AiConvars {
 
 impl AiConvars {
     pub fn owns(name: &str) -> bool {
-        matches!(name, "rsf.ai" | "rsf.navmesh" | "rsf.rustnative" | "rsf.ai.live" | "rsf.ai.trace" | "rsf.npc.live" | "rsf.npcs" | "rsf.npc.designs")
+        matches!(
+            name,
+            "rsf.ai"
+                | "rsf.navmesh"
+                | "rsf.navtiles"
+                | "rsf.navtiles.replay"
+                | "rsf.navtiles.gate"
+                | "rsf.rustnative"
+                | "rsf.ai.live"
+                | "rsf.ai.trace"
+                | "rsf.npc.live"
+                | "rsf.npcs"
+                | "rsf.npc.designs"
+        )
     }
 
     pub fn set(&mut self, name: &str, value: &str) -> Result<(), String> {
@@ -36,6 +59,9 @@ impl AiConvars {
             "rsf.npc.designs" => self.npc_designs = path,
             "rsf.ai" => self.prefabs = path,
             "rsf.navmesh" => self.navmesh = path,
+            "rsf.navtiles" => self.navtiles = path,
+            "rsf.navtiles.replay" => self.navtiles_replay = matches!(value, "1" | "true"),
+            "rsf.navtiles.gate" => self.navtiles_gate = Some(value.parse().map_err(|e| format!("rsf.navtiles.gate: {e}"))?),
             "rsf.rustnative" => self.rustnative = path,
             _ => return Err(format!("not an AI convar: {name}")),
         }

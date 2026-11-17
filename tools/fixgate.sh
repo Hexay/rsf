@@ -9,7 +9,7 @@
 set -uo pipefail
 if [ "${1:-}" = --cargo ]; then
   log=$2; clippy=$3
-  pk=${PKGS:--p rsf-server -p replay -p rsf-physics -p porttags -p rsf-ai -p rsf-npc -p rsf-nav -p rsf-vehicle -p rsf-plugins -p rsf-deploy}
+  pk=${PKGS:--p rsf-server -p replay -p rsf-physics -p porttags -p rsf-ai -p rsf-npc -p rsf-nav -p rsf-vehicle -p rsf-plugins -p rsf-deploy -p rsf-farm}
   bdir=$(cargo metadata -q --format-version 1 --no-deps | python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(d.get("build_directory") or d["target_directory"])')
   run() {
     local name=$1 t=$(date +%s) rc gone; shift
@@ -36,6 +36,8 @@ if [ "${1:-}" = --cargo ]; then
   run test cargo test -q -j 4 --profile sim $pk
   # shellcheck disable=SC2086
   [ "$clippy" = 1 ] && run clippy cargo clippy -q -j 4 --profile sim $pk --all-targets -- -D warnings
+  # the physx feature is off by default and broke unnoticed once: lint it too
+  [ "$clippy" = 1 ] && run clippy-physx cargo clippy -q -j 4 --profile sim -p rsf-server --features physx --all-targets -- -D warnings
   exit 0
 fi
 

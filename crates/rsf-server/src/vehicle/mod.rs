@@ -263,6 +263,7 @@ pub fn player_server_input(world: &mut World, player: Entity) {
     engine::player_server_input(world, player, seat);
     mlrs::player_server_input(world, player, seat);
     waterwheel::player_server_input(world, player, seat);
+    crate::deployable::electric::computer::player_server_input(world, player, seat);
 }
 
 /// port: BasePlayer.ScaleDamage's `GetMounted().ScaleDamageForPlayer(this, info)` — only the siege

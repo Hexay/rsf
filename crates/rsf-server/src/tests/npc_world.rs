@@ -123,15 +123,37 @@ fn boat_pins(dir: &std::path::Path) -> Vec<(u32, String)> {
 fn npc_combat_matches_vanilla() {
     let log_path = std::env::var("RSF_NPC_WORLD").unwrap_or_else(|_| format!("{OUT}/vectors/npcw1/server.log"));
     let log = std::fs::read_to_string(&log_path).expect("vanilla server.log");
-    let npcs = std::env::var("RSF_NPC_TRUTH").unwrap_or_else(|_| format!("{OUT}/truth-stage/npc9/small/npcs.json"));
+    let npcs = std::env::var("RSF_NPC_TRUTH").unwrap_or_else(|_| format!("{OUT}/truth-stage/npc14/small/npcs.json"));
     let install = std::env::var("RSF_INSTALL").unwrap_or_else(|_| "/srv/agents/work/rust-builds/26139947".into());
     let want = vanilla_dumps(&log);
+    let mut by_type: std::collections::HashMap<String, Vec<u64>> = Default::default();
+    for l in want.iter().flatten() {
+        let mut a = l.split_whitespace();
+        if let (Some(id), Some(ty)) = (a.next().and_then(|i| i.parse().ok()), a.next()) {
+            let ids = by_type.entry(ty.to_owned()).or_default();
+            if !ids.contains(&id) {
+                ids.push(id);
+            }
+        }
+    }
     let dir = std::path::Path::new(&log_path).parent().unwrap();
     let cfg = |c: &mut crate::config::ServerConfig| {
         c.ai.npc_live = true;
         c.ai.npcs = Some(npcs.into());
         c.ai.rustnative = Some(format!("{install}/RustDedicated_Data/Plugins/libRustNative.so").into());
-        c.ai.navmesh = Some(format!("{OUT}/nav/proceduralmap.1000.12345.289.navmesh").into());
+        // vanilla's own det-start navmesh + its runtime tile changes (a bit-identical npc-combat rerun
+        // with RSF_TAP_NAV=1), else the map's cache, whose tunnel tiles lack the boot rebuilds
+        let navdir = std::path::PathBuf::from(std::env::var("RSF_NPC_NAV").unwrap_or_else(|_| format!("{OUT}/vectors/npcw7")));
+        let (start, tiles) = (navdir.join("start.navmesh"), navdir.join("navtiles.jsonl"));
+        let own = start.exists() && tiles.exists();
+        c.ai.navmesh = Some(if own { start } else { format!("{OUT}/nav/proceduralmap.1000.12345.289.navmesh").into() });
+        c.ai.navtiles = own.then_some(tiles);
+        // ours builds the runtime tiles; the record checks them (RSF_NPC_NAVREPLAY=1 lands it instead)
+        c.ai.navtiles_replay = std::env::var("RSF_NPC_NAVREPLAY").is_ok_and(|v| v == "1");
+        // npcw7's boot rebuilds park behind the start save and land at det frame 32
+        c.ai.navtiles_gate = Some(32);
+        // the tile builder re-reads the map's terrain and placements
+        c.map = format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map").into();
         c.ai.npc_designs = Some(format!("{install}/cfg/ai").into());
         // ours' draw log beside vanilla's det-rand.jsonl (`replay randdiff`)
         c.determ.randlog = std::env::var("RSF_NPC_RANDLOG").ok().map(Into::into);
@@ -142,12 +164,16 @@ fn npc_combat_matches_vanilla() {
     let install = |w: &mut bevy_ecs::world::World| {
         w.resource_mut::<crate::scenario::Scenario>().add_steps(pins);
         w.insert_resource(NpcDumps::default());
+        w.insert_resource(crate::determinism::census_pairs::NpcPairs::new(by_type));
         let invokes = crate::determinism::start::start_invokes(w);
         w.insert_resource(invokes);
         crate::spawn_group::tick::install(w);
     };
     let mut h = super::event_world::run_scenario_cfg(&log, dir, cfg, install);
     let ours = h.sim.world_mut().remove_resource::<NpcDumps>().unwrap().0;
+    if let Some(c) = h.sim.world().get_resource::<crate::npc::navbuild::queue::TileBuilder>().and_then(|b| b.check.as_ref()) {
+        println!("{}", c.summary());
+    }
     let (mut lv, mut lo, mut t) = (Labels::default(), Labels::default(), Tally::default());
     for (i, (v, o)) in want.iter().zip(&ours).enumerate() {
         let (v, o) = (lv.relabel(v.iter().map(String::as_str)), lo.relabel(o.iter().map(String::as_str)));

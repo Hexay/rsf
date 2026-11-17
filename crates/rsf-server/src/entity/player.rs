@@ -154,9 +154,16 @@ pub fn update_network_group(world: &mut World, e: Entity) {
 /// snapshot, RPC StartLoading, the admin UI commands, the craft queue (`SendToOwner`);
 /// `previousLifeStory` from the user's persistence (`combat::persistence`), the StatSave invoke's
 /// draws (the save itself is not ported). No ocean patrol path
-/// yet, so no ReceiveCargoPatrolPath (TODO BaseBoat.GenerateOceanPatrolPath).
+/// yet, so no ReceiveCargoPatrolPath (TODO BaseBoat.GenerateOceanPatrolPath). Harmony patches
+/// run first (`plugins::route_server`).
 #[crate::probe::hit]
 pub fn player_init(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdentity) {
+    if crate::plugins::route_server::player_init(world, e, who.userid, &who.name) != Some(false) {
+        player_init_unrouted(world, e, conn, who);
+    }
+}
+
+fn player_init_unrouted(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdentity) {
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return;
     };

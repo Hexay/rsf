@@ -50,7 +50,8 @@ census logs the brain's `BaseAIBrain.TickMovement` with id 0; `census::log_lines
 owner's id by matching `where` (prefab@position), so its jitter pairs. `TriggerDown` is an
 invoke under lockstep (vanilla's `curList` runs it after the brain's tick in a frame).
 Agents: every Gen1 NPC prefab has `letUnityMoveAgentIfPossible` (no steering; Unity braking
-inside `2 · agentTypeRadius`; rest at `stoppingDistance`); `isStopped` is a flag `SetPath` clears,
+inside `2 · agentTypeRadius`, Humanoid 0.25 fitted; acceleration = the navigator's, `BaseNavigator.Init`;
+the tick moves the body (only with `HasPath`), then aims from it; rest at `stoppingDistance`); `isStopped` is a flag `SetPath` clears,
 not a pause; the body goes to `nextPosition + baseOffset` once; the agent's `OnEnable` moves the
 spawn onto its navmesh sample (`sync_spawn_pose`). AI sleep (`sleep.rs`): only a dungeon base's
 merged `AIZ` sleeps (SetupAI's WakeAIZ `Init`; tunnel/oil-rig WakeAIZ never init), its brains
@@ -76,10 +77,21 @@ memory (`on_hurt`); `BaseCombatEntity.Hurt` keeps `lastAttacker`, `lastDealtDama
 Gaps (TODO in code): ducking, gestures, Relaxed, healing, safe zones, noise, hostility,
 Chainsaw attack status/engine, networked `aiming`, FlameThrower reload, the
 zone point grid (not in npcs.json), the shot's ColliderInfo `Shootable` check and > 0.2 s flight
-delay. Navmesh: TunnelDweller#7's roam target (x < 180) is off ours' static navmesh, so it stalls
-in Roam; vanilla's own `DefaultNavmesh` saved late in the run (tap `RSF_TAP_NAVSAVE=<frame>` →
-`start.navmesh`) doesn't reach it either, so the tunnel area is likely on the runtime-built
-dungeon navmesh (DetMode `NavBuilding`), unported.
+delay. Navmesh: vanilla's det run builds its `DefaultNavmesh` at boot, then rebuilds tiles at
+runtime (`RustNavigation.RebuildTilesInBounds`: loot crates and other DecayEntities spawning or
+dying, ores, junk piles, vehicles). The load's ~500 requests land before the det start save; the
+det window's spawns (spawn groups, junk piles) rebuild the tunnel tiles TD#5 walks at det frame 32.
+Ours builds them itself (`npc/navbuild`, AI.md § Tile builds). The world check loads the capture's
+`start.navmesh` (`rsf.navtiles.gate 32`: the load's requests are already in it) and checks each
+tile ours lands byte for byte against the recorded `navtiles.jsonl` (`+rsf.navtiles`;
+`RSF_NPC_NAVREPLAY=1` / `+rsf.navtiles.replay 1` lands the record instead, a fallback; file from
+`navtiles <probe.jsonl> <det.jsonl> <out>` in rsf-nav on a `RSF_TAP_NAV=1` capture whose probes
+clock `BackgroundTileBuilder.TickOnMainThread`; `out/vectors/npcw7` = npcw1 rerun, det hashes
+equal on all 4801 frames, `RSF_NPC_NAV=<dir>` overrides). Door-gate poly flags
+(`RustNavDoorGates`) are unported: builds run without them and the replay's door records are
+not applied. Agent radius: truth npcs.json `agentSettings` (`NavMesh.GetSettingsByID`: Humanoid
+0.25, -1372625422 0.5). First body divergence: `tools/npc-firstdiv.py` (det-invokes TickMovement
+bodies vs ours' `npc tick … body` trace lines).
 
 World check (`task npc:world`, `tests/npc_world.rs`): data/scenarios/npc-combat.txt on ours vs
 vanilla's det run `out/vectors/npcw1` (`rsf.dumpnpc` = tools/tap `ScenarioNpcs.cs`; capture:
