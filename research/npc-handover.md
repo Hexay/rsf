@@ -1,4 +1,4 @@
-# NPC AI port handover (branch fix-npc17, worktree /srv/agents/work/rf-npc3)
+# NPC AI port handover (branch fix-npc18, worktree /srv/agents/work/rf-npc3)
 
 Task: port the Gen1 player-NPC decision layer (HumanNPC / ScarecrowNPC `BaseAIBrain`) exactly and
 run it live. State, oracle, vector counts and harness gotchas: docs/server/AI.md § Gen1 NPC brains;
@@ -372,16 +372,40 @@ npcw1 base (fix-npc16): 336/336/230/383/370. Now 363/363/247/379/383.
   - (53,57) f32: ours adds two door-leaf boxes at (75–76, 5–7, 113) vanilla leaves out (door
     collect rule) + 126 unwalkable tris.
 
-## fix-npc18 (next, from fix-npc17)
+## fix-npc18 done
 
-1. Tile inputs, by count: terrain interpolation y (`terrain::extract` vs vanilla
-   `ExtractTerrainGeometry`, tile (30,39) f1936: `vdiff.py`-style per-vertex compare), source order
-   (`OverlapBounds` order; check whether order alone changes tile bytes), hi/lo-res choice (31).
+Base (fix-npc17): tiles 157 equal / 263 differ / 34 ours-only; npcw1 363/363/247/379/383.
+Now (with origin/master e591d0ec merged): tiles 182 / 238 / 34; npcw1 362/362/279/379/383. The
+merge brings the RHIB boat pins into `npc_world.rs` (`boat_pins`), so the pos/state moves are not
+the tile fix's alone.
+- Hi/lo-res (all 31 ours-hi pairs, now 0): the Prevent_Building monument markers lost their shape
+  (`Kind::HiRes`), so the narrow phase passed them on AABB alone; two ~500 m volumes' AABBs cover
+  the f1936 tunnel-side tiles. Items now keep their shape plus a `hi_res` flag; spheres/capsules
+  overlap as swept spheres (`statics::Round`, `overlap::swept`), not as their box source.
+- Terrain: `navbuild_terrain` (ignored test, tests.rs) compares `terrain::extract` with the leading
+  vertices of every npcw8 vanilla dump: 7528 / 122638 vertices (470 / 1339 dumps) have y off by
+  1e-5–6e-5 (both signs; x/z equal). Not fixed: the rounding model in `height_row` (Mono double
+  per statement, narrowed at locals) is off somewhere; try f32-per-op and other narrowing points
+  until the test passes. `rsf_nav::build::geo::read` reads dumps.
+- Remaining differing pairs (scratch `npc18/survey.py vanilla_geo ours_geo tiles_dir`): 109 same
+  params with triangles only one side has (terrain y, source order, doors), 19 with area-62
+  triangles (modifier volumes), 9 vanilla never dumped.
+
+## fix-npc19 (next, from fix-npc18)
+
+1. Terrain y: make `navbuild_terrain` pass (above), then re-survey; check whether source order
+   (`OverlapBounds` order vs ours' net-id sort) alone changes tile bytes.
 2. Door gates in collect: load doornav.json, match moving colliders to library parts by door-local
-   bounds, skip NPC-openable non-gate doors, add gate doors reaching the tile (`DoorReachTouches`,
-   write bounds) and their `bake_volumes` to `build_tile` (leaves first, then doorways). Then
-   `SetDoorPolyFlags` (`ApplyDoors`, owners). Player-built doors need the raw aperture computed.
-3. `RustNavmeshModifierVolume` (area 62): extractor data + collect flag.
+   bounds (`TryGetColliderLocalBounds`: centre/extents ~1e-4), skip NPC-openable non-gate doors
+   (all their colliders), add gate doors from the overlap first, then `CollectGateDoorsReaching`
+   (bounds +10, `DoorReachTouches` margin 6, write bounds = aperture ∪ leaf region, +2, through
+   `BoundsEx.Transform`), and their `bake_volumes` (all leaves, then all doorways) to `build_tile`.
+   Then `SetDoorPolyFlags` (`ApplyDoors`/`ApplyGroupToNavmesh`, owners, at Register, toggle and
+   `OnTileBuilt`); rsf-nav `edit.rs` `set_door_flags` already wraps the native call. Doors with a
+   lock slot get `canNpcOpen = false` (`InitializeNpcInteraction`).
+3. `RustNavmeshModifierVolume` (area 62): `forceUnwalkable` = the collider has one on itself or an
+   ancestor (`GetComponentInParent`). tools/truth has no data: add a dump (per prefab, which
+   collider parts; per map static too), stage under out/truth-stage/npc19.
 4. Settle adds (vanilla f171–573, 44 tiles) as § fix-npc17 4.
 5. Goal 3: ScarecrowNPC#3's 27.4 damage (vanilla only, dumps 7–10), td2's Combat split, sd c486, sc
    dumps 8–10. `npc-firstdiv.py` per NPC first (vanilla brain-invoke poses).
