@@ -1,7 +1,8 @@
 # botfarm repro script (docs/net/REPRO.md): the gather loop on vanilla vs ours, `note.inv` amounts
 # per hit (docs/server/GATHER.md § Gathering). Spawned nodes on a cleared spot (the quarry's
 # bigmap cell): a fir (rock, then hatchet), stone/metal/sulfur ore (rock, pickaxe), a boar and a
-# bear corpse (bone knife), hemp and stone collectables.
+# bear corpse (bone knife), hemp and stone collectables. Trees and ores share file names across
+# biome folders, so they spawn by full path.
 teleport -269.2 490
 wait 2000
 clear 25
@@ -10,10 +11,10 @@ give -1252059217 1
 give -1302129395 1
 give 1814288539 1
 give 963906841 1
-spawn douglas_fir_d 0 -263 490
-spawn stone-ore 0 -269.2 496
-spawn metal-ore 0 -275 490
-spawn sulfur-ore 0 -269.2 484
+spawn assets/bundled/prefabs/autospawn/resource/v3_temp_forestside_pine/douglas_fir_d.prefab 0 -263 490
+spawn assets/bundled/prefabs/autospawn/resource/ores/stone-ore.prefab 0 -269.2 496
+spawn assets/bundled/prefabs/autospawn/resource/ores/metal-ore.prefab 0 -275 490
+spawn assets/bundled/prefabs/autospawn/resource/ores/sulfur-ore.prefab 0 -269.2 484
 spawn boar.corpse 0 -265 494
 spawn bear.corpse 0 -273 494
 spawn hemp-collectable 0 -265 486
@@ -25,8 +26,20 @@ swing 963906841 stone-ore 3
 swing -1302129395 stone-ore 10
 swing -1302129395 metal-ore 8
 swing -1302129395 sulfur-ore 8
-swing 1814288539 boar.corpse 8
-swing 1814288539 bear.corpse 6
+# the bone knife's repeatDelay is past the swing gap (CooldownHack): one swing per step
+swing 1814288539 boar.corpse 1
+wait 600
+swing 1814288539 boar.corpse 1
+wait 600
+swing 1814288539 boar.corpse 1
+wait 600
+swing 1814288539 boar.corpse 1
+wait 600
+swing 1814288539 bear.corpse 1
+wait 600
+swing 1814288539 bear.corpse 1
+wait 600
+swing 1814288539 bear.corpse 1
 rpc hemp-collectable CollectibleEntity.Pickup
 rpc stone-collectable CollectibleEntity.Pickup
 wait 3000
