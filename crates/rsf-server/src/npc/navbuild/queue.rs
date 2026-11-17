@@ -108,7 +108,7 @@ impl TileBuilder {
 
     fn build(&self, world: &mut World, nav: &NavMesh, lib: &rsf_physics::library::ColliderLibrary, t: [i32; 2]) -> Result<Vec<u8>, Fail> {
         let b = self.grid.expand(self.grid.tile_bounds(t[0], t[1]));
-        let got = collect::collect(world, &self.inputs.statics, lib, &(b.min(), b.max()), false);
+        let got = collect::collect(world, &self.inputs, lib, &(b.min(), b.max()), false);
         let meshes: Vec<Option<Mesh<'_>>> = got
             .items
             .iter()
@@ -127,12 +127,13 @@ impl TileBuilder {
                     (Kind::Mesh(_), Some(m)) => Shape::Mesh(m as &dyn MeshData),
                     _ => return None,
                 };
-                Some(Source { shape, transform: i.m, force_unwalkable: false })
+                Some(Source { shape, transform: i.m, force_unwalkable: i.unwalkable })
             })
             .collect();
         let params = if got.hi_res { self.grid.p.params_hi } else { self.grid.p.params };
+        let volumes = super::gates::volumes(&got.gates, params.agent_radius);
         let terrain = self.inputs.terrain.terrain();
-        nav.build_tile(&self.grid, &params, t[0], t[1], Some(&terrain), &sources, &[], self.knobs)
+        nav.build_tile(&self.grid, &params, t[0], t[1], Some(&terrain), &sources, &volumes, self.knobs)
     }
 }
 

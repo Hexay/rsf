@@ -57,9 +57,21 @@ pub struct Item {
     pub round: Round,
     /// A Prevent_Building collider with a monument tag: never a source, the tile builds hi-res.
     pub hi_res: bool,
+    /// Under a `RustNavmeshModifierVolume`: its triangles are area 62 (`modvol`).
+    pub unwalkable: bool,
 }
 
 impl Item {
+    /// The shape bounds' centre in `m`'s target space (`modvol`'s key, door collider matching).
+    pub fn centre(&self, lib: &ColliderLibrary) -> [f32; 3] {
+        let local = match self.kind {
+            Kind::Mesh(i) => mesh_bounds(lib, i).map_or([0.0; 3], |(lo, hi)| std::array::from_fn(|k| (lo[k] + hi[k]) * 0.5)),
+            Kind::Box(_) => [0.0; 3],
+        };
+        let p = rsf_nav::build::tile::mul_point(&self.m, local);
+        [p.x, p.y, p.z]
+    }
+
     pub fn shape<'a>(&self, meshes: &'a [Mesh<'a>]) -> Option<Shape<'a>> {
         match self.kind {
             Kind::Mesh(i) => meshes.get(i as usize).map(|m| Shape::Mesh(m as &dyn MeshData)),
@@ -88,7 +100,7 @@ fn posed(lib: &ColliderLibrary, part: &Part, root: &Trs, hi_res: bool) -> Option
             (Kind::Box(size), m, matrix::half_box(size))
         }
     };
-    Some(Item { aabb: matrix::world_aabb(&m, local), kind, m, round, hi_res })
+    Some(Item { aabb: matrix::world_aabb(&m, local), kind, m, round, hi_res, unwalkable: false })
 }
 
 /// The part as a source item at `root`; `None` off the source mask.
@@ -102,6 +114,7 @@ pub struct Index {
     /// `RustNavigation.tunnelRegions`: per "Dungeon" placement, its non-Prevent_Building colliders'
     /// bounds (`DungeonNavmesh.RegisterTunnelRegions`).
     pub tunnels: Vec<Aabb>,
+    pub vols: super::modvol::ModVols,
 }
 
 impl Index {
@@ -118,7 +131,7 @@ fn encapsulate(a: Option<Aabb>, b: Aabb) -> Aabb {
 
 /// Every map static, world-generation mesh and monument Prevent_Building volume. `skip(prefab)`
 /// drops a placement's colliders (tree entities: `TreeEntity.IncludeInNavmesh` false).
-pub fn index(map: &rsf_map::Map, lib: &ColliderLibrary, skip: impl Fn(u32) -> bool) -> Index {
+pub fn index(map: &rsf_map::Map, lib: &ColliderLibrary, vols: super::modvol::ModVols, skip: impl Fn(u32) -> bool) -> Index {
     let (mut out, mut tunnels) = (Vec::new(), Vec::new());
     let (placements, _) = rsf_physics::map_placements(map, lib);
     for (p, src) in placements.iter().zip(&map.world.prefabs) {
@@ -150,5 +163,8 @@ pub fn index(map: &rsf_map::Map, lib: &ColliderLibrary, skip: impl Fn(u32) -> bo
     for w in lib.world_parts().iter().filter(|w| w.map == key) {
         out.extend(item(lib, &w.part, &w.root));
     }
-    Index { items: out, tunnels }
+    for i in out.iter_mut().filter(|i| !i.hi_res) {
+        i.unwalkable = vols.static_hit(i.centre(lib));
+    }
+    Index { items: out, tunnels, vols }
 }

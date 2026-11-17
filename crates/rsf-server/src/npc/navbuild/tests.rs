@@ -32,7 +32,7 @@ fn navbuild_statics() {
     let tree = |id: u32| {
         prefabs.as_ref().and_then(|p| p.get(id)).is_some_and(|i| i.chain.iter().any(|c| c == "TreeEntity") && i.type_name != "VineSwingingTree")
     };
-    let idx = statics::index(&map, &lib, tree);
+    let idx = statics::index(&map, &lib, Default::default(), tree);
     let items = &idx.items;
     let meshes: Vec<Mesh<'_>> = lib.meshes().iter().map(|m| Mesh(m)).collect();
     let terrain = super::TerrainLayers::from_map(&map).unwrap();

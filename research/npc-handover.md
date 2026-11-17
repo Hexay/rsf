@@ -1,4 +1,4 @@
-# NPC AI port handover (branch fix-npc18, worktree /srv/agents/work/rf-npc3)
+# NPC AI port handover (branch fix-npc19, worktree /srv/agents/work/rf-npc3)
 
 Task: port the Gen1 player-NPC decision layer (HumanNPC / ScarecrowNPC `BaseAIBrain`) exactly and
 run it live. State, oracle, vector counts and harness gotchas: docs/server/AI.md § Gen1 NPC brains;
@@ -391,29 +391,48 @@ the tile fix's alone.
   params with triangles only one side has (terrain y, source order, doors), 19 with area-62
   triangles (modifier volumes), 9 vanilla never dumped.
 
-## fix-npc19 (next, from fix-npc18)
+## fix-npc19 done (not gated; ungated push at handover)
 
-1. Terrain y: make `navbuild_terrain` pass (above), then re-survey; check whether source order
-   (`OverlapBounds` order vs ours' net-id sort) alone changes tile bytes.
-2. Door gates in collect: load doornav.json, match moving colliders to library parts by door-local
-   bounds (`TryGetColliderLocalBounds`: centre/extents ~1e-4), skip NPC-openable non-gate doors
-   (all their colliders), add gate doors from the overlap first, then `CollectGateDoorsReaching`
-   (bounds +10, `DoorReachTouches` margin 6, write bounds = aperture ∪ leaf region, +2, through
-   `BoundsEx.Transform`), and their `bake_volumes` (all leaves, then all doorways) to `build_tile`.
-   Then `SetDoorPolyFlags` (`ApplyDoors`/`ApplyGroupToNavmesh`, owners, at Register, toggle and
-   `OnTileBuilt`); rsf-nav `edit.rs` `set_door_flags` already wraps the native call. Doors with a
-   lock slot get `canNpcOpen = false` (`InitializeNpcInteraction`).
-3. `RustNavmeshModifierVolume` (area 62): `forceUnwalkable` = the collider has one on itself or an
-   ancestor (`GetComponentInParent`). tools/truth has no data: add a dump (per prefab, which
-   collider parts; per map static too), stage under out/truth-stage/npc19.
-4. Settle adds (vanilla f171–573, 44 tiles) as § fix-npc17 4.
-5. Goal 3: ScarecrowNPC#3's 27.4 damage (vanilla only, dumps 7–10), td2's Combat split, sd c486, sc
+Base (fix-npc18): tiles 182 / 238 / 34; npcw1 362/362/279/379/383. Now: tiles 202 equal / 218 differ / 34 ours-only; npcw1
+unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=out/truth-stage/npc19/full`
+(shared truth + doornav.json + modvol.json) until both are installed.
+- Terrain: `navbuild_terrain` passes (0 / 122638). Mono keeps `SampleRow`'s local `num` in double;
+  found by sweeping every narrowing combination (rsf-nav terrain.rs). Tiles 182 → 184.
+- Source order alone changes tile bytes: (30,42) f1936 has the exact same vertex set and params on
+  both sides and still differs. Vanilla = `GamePhysics.OverlapBounds` = PhysX scene-query order
+  (static `BVHPruner`, then dynamics); docs/physics/PHYSICS.md § Pruner order has the static tree
+  dump and the sweep/raycast walk, not the overlap walk. Most remaining "vanilla-only+ours-only"
+  pairs are this plus 1-ulp vertex diffs from `localToWorldMatrix` (e.g. (30,39): 27 verts off by
+  one ulp, a native matrix product ours' `matrix::chain` rounds differently).
+- Area 62: tools/truth `ModVolDump` → staged `out/truth-stage/npc19/modvol.json` (m2 save; 482
+  static mesh colliders in monuments, 106 entity prefabs). `navbuild/modvol.rs`; tiles → 196.
+  Left: (1936,34/35,38/39) an entity under a volume sits elsewhere on ours (pose, not area).
+- Door gates in collect: `navbuild/gates.rs` (moving colliders / NPC-openable doors out, gate set,
+  `CollectGateDoorsReaching`, bake volumes into `build_tile`). Monument-nested doors' colliders are
+  in the monument's baked parts: dropped by the dumped world doors' matrices
+  (`is_world_door_part`). (53,57) f32 now equal to vanilla's input; tiles 196 → 202.
+- Not done: `SetDoorPolyFlags` (RustNavDoorGates.cs 393–940: `ReassertAll` when the default navmesh
+  is set, `OnTileBuilt` → `FlushTileReasserts(complete:false)` 24/tick from the tile tick, owners
+  via `doorGrid` +12, ref cache `apertureRefs`; vanilla's writes are in npcw7's navtiles.jsonl for
+  a check), settle adds, goal 3.
+
+## fix-npc20 (next)
+
+1. `SetDoorPolyFlags` (above); check against npcw7's recorded door writes (rsf-nav replay.rs reads
+   them).
+2. Overlap order: port `BVHPruner`'s overlap walk over the dumped static tree (PHYSICS.md § Pruner
+   order) and order collect's statics by it; entities after, then re-survey (scratch
+   `npc19/survey.py`, `Q=` quantum env; `npc19/areas.py` per-tile area-62 diff).
+3. Settle adds (vanilla f171–573, 44 tiles) as § fix-npc17 4.
+4. Goal 3: ScarecrowNPC#3's 27.4 damage (vanilla only, dumps 7–10), td2's Combat split, sd c486, sc
    dumps 8–10. `npc-firstdiv.py` per NPC first (vanilla brain-invoke poses).
 
 ## Install at merge
 
-- `out/truth-stage/npc17/doornav.json` → `out/truth/26139947/doornav.json` (new file; nothing
-  reads it from the shared truth yet, the test defaults to the stage).
+- `out/truth-stage/npc19/modvol.json` → `out/truth/26139947/modvol.json` (new file, ModVolDump;
+  navbuild reads `<rsf.truth>/modvol.json`, missing = no area 62).
+- `out/truth-stage/npc17/doornav.json` → `out/truth/26139947/doornav.json` (new file; navbuild
+  reads `<rsf.truth>/doornav.json` since fix-npc19, missing = no door gates).
 
 - `out/truth-stage/npc14/small/npcs.json` (npcs.json + `agentSettings`; NpcDump.cs +
   GameAssemblies.props AIModule) → `out/truth/26139947/npcs.json` (only `agentSettings` differs

@@ -4,8 +4,10 @@
 
 pub mod check;
 pub mod collect;
+pub mod gates;
 pub mod hooks;
 pub mod matrix;
+pub mod modvol;
 pub mod overlap;
 pub mod queue;
 pub mod settle;
@@ -56,14 +58,19 @@ impl TerrainLayers {
 pub struct MapInputs {
     pub terrain: TerrainLayers,
     pub statics: statics::Index,
+    pub doors: gates::DoorNav,
 }
 
-/// The map's inputs (`None` without height/alpha layers).
-pub fn map_inputs(map: &rsf_map::Map, lib: &rsf_physics::library::ColliderLibrary, prefabs: &crate::truth::Prefabs) -> Option<MapInputs> {
+/// The map's inputs (`None` without height/alpha layers); `truth` holds modvol.json and
+/// doornav.json (missing: no area-62 sources, no door gates).
+pub fn map_inputs(map: &rsf_map::Map, lib: &rsf_physics::library::ColliderLibrary, prefabs: &crate::truth::Prefabs, truth: &std::path::Path) -> Option<MapInputs> {
     let terrain = TerrainLayers::from_map(map)?;
-    let statics = statics::index(map, lib, |id| collect::skipped(Some(prefabs), id));
+    let vols = modvol::ModVols::load(&truth.join("modvol.json")).unwrap_or_default();
+    let doors = gates::DoorNav::load(&truth.join("doornav.json")).unwrap_or_default();
+    let mut statics = statics::index(map, lib, vols, |id| collect::skipped(Some(prefabs), id));
+    statics.items.retain(|i| !doors.is_world_door_part(i.centre(lib)));
     tracing::info!("navbuild: {} static sources, {} tunnel regions", statics.items.len(), statics.tunnels.len());
-    Some(MapInputs { terrain, statics })
+    Some(MapInputs { terrain, statics, doors })
 }
 
 /// Before the save's entities load: their rebuild requests queue for the builder.
@@ -75,9 +82,10 @@ pub fn install_requests(world: &mut World) {
 }
 
 fn load_inputs(world: &World) -> Option<MapInputs> {
-    let map = crate::physics::parse_map(&world.resource::<crate::config::ServerConfig>().map).map_err(|e| tracing::warn!("navbuild: {e:?}")).ok()?;
+    let cfg = world.resource::<crate::config::ServerConfig>();
+    let map = crate::physics::parse_map(&cfg.map).map_err(|e| tracing::warn!("navbuild: {e:?}")).ok()?;
     let phys = world.get_resource::<crate::physics::Physics>()?;
-    map_inputs(&map, &phys.library, world.get_resource::<crate::truth::Prefabs>()?)
+    map_inputs(&map, &phys.library, world.get_resource::<crate::truth::Prefabs>()?, &cfg.truth)
 }
 
 /// Starts the builder on the NPC navmesh (`init`, after the navmesh loads): requests queued since

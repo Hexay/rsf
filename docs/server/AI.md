@@ -106,9 +106,22 @@ Vanilla does not use Unity's navmesh: every query goes to Facepunch's native Rec
   slabs come from the prefab's first measurement (`navGateCacheByPrefab`). `build/doors.rs`
   (`RefreshNavAperture`, `TryGetNavDoorwayBakeVolume`, `BuildDoorVolume`, `BuildBakeVolumes`) is
   bit-exact on all world gate doors (`bake_volumes_match_vanilla`, ignored).
-- TODO: wire door gates into collect (moving colliders / NPC-openable doors not sources, gate
-  doors' volumes into the build, `HashSet<Door>` order) and `SetDoorPolyFlags` after builds;
-  `RustNavmeshModifierVolume`, `MonumentBlocker`, deep-sea heights.
+- Collect (`navbuild/gates.rs`, from `<truth>/doornav.json`): a gate door's moving colliders
+  (matched to library parts by door-local shape centre) and every collider of an NPC-openable
+  non-gate door are not sources; gate doors join the tile's set from the overlap, then
+  `CollectGateDoorsReaching` (32 m `doorGrid` cells, reach +6, write bounds); their
+  `GetBakeVolumes` (all leaves, then all doorways) go to the build. Per-instance raw apertures
+  come from the dump's world doors (by position), else the prefab's.
+- Area 62 (`navbuild/modvol.rs`, from `<truth>/modvol.json`, tools/truth `ModVolDump`): colliders
+  under a `RustNavmeshModifierVolume` (self or ancestor) are `forceUnwalkable`. Map statics match
+  the dump's live entity-less volumes by world shape centre, entity parts the prefab's colliders
+  by root-local centre (prefab-asset `enabled` is always false: ignored).
+- Source order matters: same triangles in another source order give other tile bytes (vanilla =
+  `OverlapBounds` = PhysX pruner order; ours = statics index order, then entities by net id).
+- Terrain: `HeightSampler.SampleRow` keeps its local `num` in double (Mono), `BeginRow` narrows;
+  `navbuild_terrain` (ignored) is exact on all npcw8 dumps.
+- TODO: `SetDoorPolyFlags` (`ApplyDoors`/`ApplyGroupToNavmesh`, owners, ref cache, `ReassertAll`
+  at load, `OnTileBuilt` + `FlushTileReasserts`), `MonumentBlocker`, deep-sea heights.
 
 ## Server
 
