@@ -1,11 +1,11 @@
 # Oxide plugin host: handover (2026-11-17, fix-plugins25, plugins27 pass)
 
 Branch `fix-plugins25` (from f5b845de = fix-plugins24), worktree `/srv/agents/work/rf-plugins5`.
-ABI **16** (unchanged: hooks are name-mapped). Not merged with origin/master (58b00879 was not on
-it at push time): merge origin/master once it is. The shared host needs `task plugins:build` at
-the merge (RsfHost InteractHooks/EntityHooks/GatherBuild changed; stand-in unchanged). Truth to
-install (unchanged since plugins23): `out/truth-stage/plugins23/skinnables.json` →
-`out/truth/26139947/`. Branch host `out/plugins27/host`; `RSF_PLUGIN_TRUTH=out/plugins24/truth`.
+ABI **16** (unchanged: hooks are name-mapped). Merged origin/master (a25a56a2) and
+origin/fix-events24-pin (heli safe-zone check, NPC-creator dud check, TryToSpread moved to
+`fireball_spread.rs`; hooks kept at vanilla's points). The shared host needs `task plugins:build`
+at the merge (RsfHost InteractHooks/EntityHooks/GatherBuild changed; stand-in unchanged). Truth: no
+new installs. Branch host `out/plugins27/host`; `RSF_PLUGIN_TRUTH=out/plugins24/truth`.
 Pushed ungated; checks run (`out/plugins27/test.sh`): plugins server test, gate clippy set
 `--profile sim -D warnings`, `cargo test -p rsf-plugins -p rsf-deploy`, porttags lint.
 
@@ -30,7 +30,25 @@ Pushed ungated; checks run (`out/plugins27/test.sh`): plugins server test, gate 
 
 ## Results
 
-PENDING: see § Verify runs below (filled in when the runs finish).
+Top-500 load (rows = ok / loaded of 498 / crash):
+
+| run | binaries | ok | loaded | crash |
+|---|---|---|---|---|
+| plugins23 | — | 360 | 389 | — |
+| before | a9dcc51c (`out/plugins25/before`) | 364 | 382 | 9 |
+| after | f0cd4af5 (`out/plugins25/after`) | 365 | 384 | 6 |
+| final | 3441a063 (`out/plugins27/final`) | 371 | 390 | 0 |
+
+- Every "crash" row was a 120 s timeout while a build ran; each one is ok in the next run.
+  final vs after: only the 6 crash rows changed (AdminNoLoot..AdvancedGather → ok).
+- plugins24's +14 harness-only rows show up from plugins23 to before (BombTrucks, EntityReducer, 12
+  Magic*Panel → ok). It is offset by the crash timeouts and by rows that now reach their staged
+  partners: CustomSpawnPoints and Underworld degraded (partner NREs), ZoneManagerAutoZones
+  degraded (Rigidbody.detectCollisions), Rustcord compile (Oxide.Ext.Discord).
+- 78-plugin soak (port 29730, with LD_LIBRARY_PATH): 4 errors in each of baseline
+  (`out/plugins27/before-soak`), after (`out/plugins27/after-soak`) and final
+  (`out/plugins27/final/soak78`). Same rows each time (StackSizeController Unload NRE + 3
+  missing-partner warnings), 0 stand-in hits, server exit 0.
 
 ## Next
 
