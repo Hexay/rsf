@@ -50,6 +50,7 @@ pub fn update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
         Kind::Hbhf(_) => crate::detector::update_has_power(io, id, amount, slot),
         Kind::Sprinkler(_) => crate::sprinkler::update_has_power(io, id, amount, slot),
         Kind::Biofuel(_) => crate::biofuel::update_has_power(io, id, amount, slot),
+        Kind::Elevator(_) => crate::elevator::update_has_power(io, id, amount, slot),
         Kind::Cctv => {
             base::update_has_power(io, id, amount, slot);
             io.host_invokes.push((id, crate::kind::UPDATE_RC_ACCESS));
@@ -151,6 +152,8 @@ pub fn desired_power(io: &mut Io, id: u64, input: i32) -> i32 {
         Kind::Sprinkler(_) => crate::sprinkler::desired_power(io, id, input),
         Kind::Biofuel(_) => crate::biofuel::desired_power(io, id, input),
         Kind::Igniter(_) => crate::igniter::desired_power(io, id, input),
+        // port: Elevator.DesiredPower — 5, whatever the slot or energy
+        Kind::Elevator(_) => crate::elevator::CONSUMPTION,
         _ => base::desired_power(io, id, input),
     }
 }

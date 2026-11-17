@@ -1,10 +1,11 @@
 //! Player-deployed `AutoTurret` (NPC sentries: `clocks::sentry`): its schedule (`ServerThink` →
 //! `RunScheduledTick`, `ServerDo`, `SendAimDir`), idle sweep, targeting, the attached weapon and
 //! its ammo. Power, interference and auth: rsf-io `turret` + `io::turret`. Replays keep vanilla's
-//! recorded ticks (`clocks::turret`). See docs/server/TURRETS.md § Player turrets.
+//! recorded idle ticks (`clocks::turret`, `replay`). See docs/server/TURRETS.md § Player turrets.
 
 pub mod aim;
 pub(crate) mod fire;
+pub mod replay;
 pub mod scan;
 mod schedule;
 pub mod spin;
@@ -40,6 +41,8 @@ pub struct Brain {
     pub next_shot: f64,
     peek: usize,
     last_offset: Vec3,
+    /// Replays: the next unrecorded `RunScheduledTick` (`replay`).
+    replay_next_tick: f32,
     /// The `TargetTrigger`'s contents last scan (`OnEntityEnterTrigger`).
     inside: Vec<Entity>,
     pub weapon: weapon::Attached,
@@ -64,6 +67,7 @@ impl Brain {
             next_shot: 0.0,
             peek: 0,
             last_offset: Vec3::ZERO,
+            replay_next_tick: 0.0,
             inside: Vec::new(),
             weapon: weapon::Attached::default(),
         }

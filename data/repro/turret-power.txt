@@ -1,0 +1,17 @@
+# botfarm repro script (docs/net/REPRO.md): an auto turret (no ammo, nobody authorised) wired to
+# a small generator; its outputs Has Target (0) and No Ammo (2) wired to lights. Powered,
+# it starts up and targets the bot standing in front of it.
+# Fixed spots around the bigmap rally (-256, 440); spawns face the bot.
+clear 20
+spawn generator.small 0 -256 444
+spawn autoturret_deployed 0 -253 442
+spawn electric.flasherlight.deployed 0 -251 444
+spawn ceilinglight.deployed 0 -251 441
+wire generator.small 0 autoturret_deployed 0
+wire autoturret_deployed 0 electric.flasherlight.deployed 0
+wire autoturret_deployed 2 ceilinglight.deployed 0
+wait 6000
+front autoturret_deployed 4
+wait 8000
+teleport -262 436
+wait 6000

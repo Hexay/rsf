@@ -70,12 +70,13 @@ impl DoorGates {
         let pos = [t.position.x, t.position.y, t.position.z];
         let geo = self.inputs.as_ref()?.doors.geo(prefab, pos)?;
         let root = super::collect::root_of(world, e)?;
-        let unit = rsf_physics::library::Trs { scale: rsf_physics::math::Vec3::ONE, ..root };
-        let r = super::matrix::trs(&unit)[0];
+        // `transform.right` / `lossyScale` read the Transform's stored (store-normalised) rotation
+        let stored = crate::math::unity::transform::store(root.rotation);
+        let r = stored.rotate(rsf_physics::v3(1.0, 0.0, 0.0));
         let open = flags::has(world, e, OPEN);
         let state = if open { OPEN_STATE } else if super::collect::npc_openable(world, e).unwrap_or(false) { 1 } else { BLOCKED };
-        let s = rsf_physics::math::lossy::lossy_scale([(root.rotation, root.scale)], root.rotation);
-        Some(Door { pos, m: super::matrix::trs(&root), right: [r[0], r[1], r[2]], scale: [s.x, s.y, s.z], geo, open, reserved1: flags::has(world, e, RESERVED1), state })
+        let s = rsf_physics::math::lossy::lossy_scale([(stored, root.scale)], stored);
+        Some(Door { pos, m: super::matrix::trs(&root), right: [r.x, r.y, r.z], scale: [s.x, s.y, s.z], geo, open, reserved1: flags::has(world, e, RESERVED1), state })
     }
 
     fn index(&self, e: Entity) -> Option<usize> {

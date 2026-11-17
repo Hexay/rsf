@@ -19,7 +19,7 @@ use crate::vehicle::shore_drift::ShoreMap;
 const MAX_SHORE_DISTANCE: f32 = 100.0;
 use super::check::Check;
 use super::collect;
-use super::indnav::{IndNavs, NavTile};
+use super::indnav::{IndMesh, IndNavs, NavTile};
 use super::statics::{Kind, Mesh};
 
 /// `RustNavigation.RebuildTilesInBounds` calls not yet turned into tiles (hooks run before the
@@ -41,6 +41,8 @@ pub struct TileBuilder {
     queue: Vec<NavTile>,
     /// Pinned boot landings' det frames (`IndNavs::boot_pinned`).
     due: std::collections::HashMap<NavTile, u64>,
+    /// Boot tiles landed before the det start save: only their native mesh sees them.
+    silent: std::collections::HashSet<NavTile>,
     built: Vec<Built>,
     gate: Option<u64>,
     knobs: Knobs,
@@ -50,15 +52,26 @@ pub struct TileBuilder {
 }
 
 impl TileBuilder {
-    /// Queues every independent navmesh's boot build (`IndependantNavmesh.Rebuild`), or with a
-    /// gate and `pin`, only the pinned ones.
+    /// Queues every independent navmesh's boot build (`IndependantNavmesh.Rebuild`); with a gate
+    /// and `pin`, the pinned ones at their frames and the rest silently on the first tick.
     pub fn new(inputs: Arc<MapInputs>, grid: Grid, ind: IndNavs, gate: Option<u64>, sync: bool, check: Option<Check>, pin: Option<Vec<(NavTile, u64)>>) -> Self {
         let mut due = std::collections::HashMap::new();
+        let mut silent = std::collections::HashSet::new();
         let queue = match (gate, pin) {
-            (Some(_), Some(pin)) => pin.into_iter().filter(|&(t, f)| !due.contains_key(&t) && due.insert(t, f).is_none()).map(|p| p.0).collect(),
+            (Some(_), Some(pin)) => {
+                let mut q: Vec<NavTile> = pin.into_iter().filter(|&(t, f)| !due.contains_key(&t) && due.insert(t, f).is_none()).map(|p| p.0).collect();
+                silent.extend(ind.rebuild_all().into_iter().filter(|t| !due.contains_key(t)));
+                q.extend(ind.rebuild_all().into_iter().filter(|t| silent.contains(t)));
+                q
+            }
             _ => ind.rebuild_all(),
         };
-        Self { inputs, grid, ind, queue, due, built: Vec::new(), gate, knobs: Knobs::default(), sync, check }
+        Self { inputs, grid, ind, queue, due, silent, built: Vec::new(), gate, knobs: Knobs::default(), sync, check }
+    }
+
+    /// The registry's native meshes (`IndNavs::meshes`).
+    pub fn ind_meshes(&self, lib: Option<&std::path::Path>) -> Vec<IndMesh> {
+        self.ind.meshes(lib)
     }
 
     /// Whether a request builds and lands at once: synchronous and past the save gate.
@@ -72,6 +85,7 @@ impl TileBuilder {
     pub fn enqueue(&mut self, nav: &mut NavMesh, t: NavTile, shore: Option<&Shore>, frame: u64) {
         self.queue.retain(|&q| q != t);
         self.built.retain(|b| b.tile != t);
+        self.silent.remove(&t);
         let (None, t) = t else { return self.queue.push(t) };
         if shore.is_some_and(|s| self.far_from_shore(s, t)) {
             nav.remove_tile(t[0], t[1]);
@@ -102,8 +116,7 @@ impl TileBuilder {
     }
 
     /// Lands the due results: AddTile, or FailTile for a failed build. Appends the added tiles.
-    /// TODO: independents have no native navmesh; their builds only drive `OnTileBuilt`.
-    fn land(&mut self, nav: &mut NavMesh, frame: u64, added: &mut Vec<NavTile>) {
+    fn land(&mut self, nav: &mut NavMesh, ind: &mut [IndMesh], frame: u64, added: &mut Vec<NavTile>) {
         // the det start save gates the default navmesh only (npcw7: rigs/lab land at f0–10)
         let gated = self.gate.is_some_and(|g| frame < g);
         let (due, rest): (Vec<Built>, Vec<Built>) =
@@ -111,7 +124,11 @@ impl TileBuilder {
         self.built = rest;
         for b in due {
             let (None, [tx, ty]) = b.tile else {
-                tracing::debug!(target: "rsf_server::navbuild", "navbuild ind land f{frame} {:?} ok {}", b.tile, b.result.is_ok());
+                let ok = b.tile.0.and_then(|i| ind.get_mut(i)).is_some_and(|m| m.land(b.tile.1, b.result.as_deref().ok()));
+                if self.silent.remove(&b.tile) {
+                    continue;
+                }
+                tracing::debug!(target: "rsf_server::navbuild", "navbuild ind land f{frame} {:?} ok {} native {ok}", b.tile, b.result.is_ok());
                 if b.result.is_ok() {
                     added.push(b.tile);
                 }
@@ -170,10 +187,10 @@ impl TileBuilder {
 /// Lands due results, then collects and builds every queued tile. `frame` is the det frame.
 /// Returns the tiles added, in landing order.
 #[crate::probe::hit]
-pub fn tick(world: &mut World, nav: &mut NavMesh, frame: u64) -> Vec<NavTile> {
+pub fn tick(world: &mut World, nav: &mut NavMesh, ind: &mut [IndMesh], frame: u64) -> Vec<NavTile> {
     let mut added = Vec::new();
     let Some(mut b) = world.remove_resource::<TileBuilder>() else { return added };
-    b.land(nav, frame, &mut added);
+    b.land(nav, ind, frame, &mut added);
     let requests = world.get_resource_mut::<NavRequests>().map(|mut r| std::mem::take(&mut r.0)).unwrap_or_default();
     let shore = world.get_resource::<ShoreMap>().map(|s| &s.0);
     for r in requests {
@@ -194,7 +211,7 @@ pub fn tick(world: &mut World, nav: &mut NavMesh, frame: u64) -> Vec<NavTile> {
             b.built.push(Built { tile: t, due, result });
         }
     }
-    b.land(nav, frame, &mut added);
+    b.land(nav, ind, frame, &mut added);
     world.insert_resource(b);
     added
 }

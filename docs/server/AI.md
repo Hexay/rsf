@@ -143,9 +143,10 @@ Boot timing pin: vanilla lands its still-pending boot tiles over det ticks 1–1
 independents' AddTile/FailTile frames (no data) in navtiles.jsonl; with a gate, `boot_pinned`
 queues only the tiles landed before it, each due at vanilla's frame (others landed before the
 save). Without the records, every tile queues and lands on the first tick.
-TODO: native independent navmeshes for rig/lab NPC queries: `NavMesh::empty`
-(`CreateEmptyNavMesh`, lo-res params, world-space for static ones) exists, not yet wired; queries
-route by `IndependantNavmesh.FindNavmeshAtPosition` (RustNavMeshHelpers).
+Native independent navmeshes: `NavMesh::empty` (`CreateEmptyNavMesh`, lo-res params,
+world-space for static ones) in `NpcAi.ind`; helper queries route by
+`IndependantNavmesh.FindNavmeshAtPosition`, NPC agents bind at spawn (`agent::bind_at`,
+`Body.bound`). TODO: rebinds on OnEnable/anchor loss, moving navmeshes' nav space.
 
 ## Server
 

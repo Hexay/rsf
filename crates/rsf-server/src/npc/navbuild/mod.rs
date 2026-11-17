@@ -98,18 +98,21 @@ fn load_inputs(world: &World) -> Option<MapInputs> {
 
 /// Starts the builder on the NPC navmesh (`init`, after the navmesh loads): requests queued since
 /// load start building; `rsf.navtiles` checks ours against vanilla's record, or with
-/// `rsf.navtiles.replay` lands it instead (`brain::navtiles`).
-pub fn start(world: &mut World, nav: Option<&NavMesh>, ai: &crate::animal::brain::AiConvars) {
+/// `rsf.navtiles.replay` lands it instead (`brain::navtiles`). Returns the independent navmeshes'
+/// native meshes.
+pub fn start(world: &mut World, nav: Option<&NavMesh>, ai: &crate::animal::brain::AiConvars) -> Vec<indnav::IndMesh> {
     if ai.navtiles_replay && nav.is_some() {
         world.remove_resource::<queue::NavRequests>();
         world.remove_resource::<doorflags::DoorGates>();
-        return crate::npc::brain::navtiles::init(world, ai.navtiles.as_deref());
+        crate::npc::brain::navtiles::init(world, ai.navtiles.as_deref());
+        return Vec::new();
     }
     let payload = nav.and_then(|n| n.payload);
     let (Some(inputs), Some(payload)) = (payload.and_then(|_| load_inputs(world)).map(Arc::new), payload) else {
         world.remove_resource::<queue::NavRequests>();
         world.remove_resource::<doorflags::DoorGates>();
-        return tracing::warn!("navbuild: no map inputs or navmesh payload, no tile builds");
+        tracing::warn!("navbuild: no map inputs or navmesh payload, no tile builds");
+        return Vec::new();
     };
     let text = ai.navtiles.as_deref().and_then(|p| std::fs::read_to_string(p).ok());
     let recs = text.as_deref().map(rsf_nav::replay::records);
@@ -132,7 +135,10 @@ pub fn start(world: &mut World, nav: Option<&NavMesh>, ai: &crate::animal::brain
     let landings = text.as_deref().map(rsf_nav::replay::independent_landings).filter(|l| !l.is_empty());
     let pin = landings.zip(ai.navtiles_gate).map(|(l, g)| navs.boot_pinned(&l, g));
     tracing::info!("navbuild: {} independent navmeshes, {:?} pinned boot tiles", navs.0.len(), pin.as_ref().map(Vec::len));
-    world.insert_resource(queue::TileBuilder::new(inputs, Grid::new(payload), navs, ai.navtiles_gate, ai.navtiles_sync, check, pin));
+    let b = queue::TileBuilder::new(inputs, Grid::new(payload), navs, ai.navtiles_gate, ai.navtiles_sync, check, pin);
+    let meshes = b.ind_meshes(ai.rustnative.as_deref());
+    world.insert_resource(b);
+    meshes
 }
 
 /// `SimTime.frame` runs 2 ahead of vanilla's det frame.
@@ -145,7 +151,7 @@ fn det_frame(world: &World) -> Option<u64> {
 fn run(world: &mut World, f: u64, complete: bool) {
     doorflags::with_nav(world, |w, g, nav| g.reassert_once(w, nav));
     let Some(mut ai) = world.remove_resource::<crate::npc::brain::NpcAi>() else { return };
-    let added = ai.nav.as_mut().map(|nav| queue::tick(world, nav.get_mut(), f)).unwrap_or_default();
+    let added = ai.nav.as_mut().map(|nav| queue::tick(world, nav.get_mut(), &mut ai.ind, f)).unwrap_or_default();
     world.insert_resource(ai);
     doorflags::with_nav(world, |w, g, nav| {
         if let Some(b) = w.get_resource::<queue::TileBuilder>() {

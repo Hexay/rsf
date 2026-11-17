@@ -22,6 +22,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         crate::io::grid::DETERIORATION_TICK => crate::io::grid_decay::deterioration_tick(world),
         "NPCShopKeeper.DelayedSleepEnd" => npc_end_sleeping(world, a),
         "PatrolHelicopterAI.UpdateWind" => crate::events::heli::update_wind(world, e),
+        crate::deployable::electric::candle::BURN => crate::deployable::electric::candle::burn(world, e),
         crate::vehicle::engine::train::HAZARDS => crate::vehicle::engine::train::check_for_hazards(world, e),
         crate::vehicle::update::HELI_UPDATE | crate::vehicle::engine::horse::UPDATE => crate::vehicle::update::lockstep_update_invoke(world, e),
         crate::vehicle::engine::turret::REFRESH => crate::vehicle::engine::turret::refresh_gun_state(world, e),

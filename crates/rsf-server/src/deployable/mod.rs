@@ -7,6 +7,7 @@ pub mod ctx;
 
 pub mod display;
 pub mod electric;
+pub mod elevator;
 pub mod farm;
 pub mod games;
 pub mod mailbox;
@@ -38,6 +39,7 @@ fn handler(key: &str) -> Option<Handler> {
         .or_else(|| traps::handler(key))
         .or_else(|| mailbox::handler(key))
         .or_else(|| quarry::handler(key))
+        .or_else(|| (key == "ElevatorLift.Server_RaiseLowerFloor").then_some(elevator::lift::rpc_raise_lower_floor as Handler))
         .or_else(|| (key == "HackableLockedCrate.RPC_Hack").then_some(crate::loot::hackable::rpc_hack as Handler))
 }
 
@@ -52,6 +54,7 @@ pub enum Timer {
     Display(display::Timer),
     Racks(racks::Timer),
     Traps(traps::Timer),
+    Elevator(elevator::lift::Timer),
 }
 
 /// Runs a due [`Timer`].
@@ -65,6 +68,7 @@ pub fn run_timer(world: &mut World, e: Entity, timer: Timer) {
         Timer::Display(t) => display::run_timer(world, e, t),
         Timer::Racks(t) => racks::run_timer(world, e, t),
         Timer::Traps(t) => traps::run_timer(world, e, t),
+        Timer::Elevator(t) => elevator::lift::run_timer(world, e, t),
     }
 }
 
@@ -81,6 +85,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     display::server_init(world, e);
     racks::server_init(world, e);
     traps::server_init(world, e);
+    elevator::server_init(world, e);
     quarry::server_init(world, e);
     quarry::survey::crater_server_init(world, e);
 }
@@ -112,6 +117,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     traps::save(world, e, info, msg);
     mailbox::save(world, e, msg);
     quarry::save(world, e, info, msg);
+    elevator::save(world, e, msg);
 }
 
 /// A client RPC on a world or held entity; `false` when no family ports it.
