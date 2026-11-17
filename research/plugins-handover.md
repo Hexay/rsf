@@ -1,63 +1,66 @@
-# Oxide plugin host: handover (2026-11-17, fix-plugins20, plugins22 pass)
+# Oxide plugin host: handover (2026-11-17, fix-plugins21, plugins23 pass)
 
-Branch `fix-plugins20` (from fix-plugins19 9a1faa0c; origin/master e591d0ec merged in; fix-plugins19 itself
-was still queued for master), worktree `/srv/agents/work/rf-plugins5`.
-ABI **15** (14 → 15 in 7547fa34: `EntityInfo.eyes`, `HookAbi.items`/`items_len`, HostApi `magazine`,
-`convar`, `craft_queue`; write kind `WRITE_MAGAZINE`; sites `BaseCombatEntity.Die(HitInfo)`,
-`BasePlayer.OnDisconnected()`, `BasePlayer.ShouldDropActiveItem()`). 7547fa34 left the managed
-`Native.AbiVersion` at 14, so its host refused every boot; fixed in 3f39fcb8. The shared host needs
-`task plugins:build` at the merge. Branch host: `out/plugins22/host` (stand-in `out/plugins22/standin`);
-gate with `RSF_PLUGIN_HOST=…/out/plugins22/host tools/fixgate.sh`. Truth: nothing new.
+Branch `fix-plugins21` (from fix-plugins20 9aceb9fe, plus f42b6208 = fix-plugins20-pin), worktree
+`/srv/agents/work/rf-plugins5`. ABI **16** (15 → 16: HostApi `weather`, `rsf_plugins::WeatherInfo`;
+Rust `abi::ABI_VERSION` and managed `Host.AbiVersion` both 16). The shared host needs `task plugins:build`
+at the merge (stand-in changed too). Branch host: `out/plugins23/host` (stand-in `out/plugins23/standin`).
+Truth to install: `out/truth-stage/plugins23/skinnables.json` → `out/truth/26139947/` (new file, new
+`SkinnableDump.cs`; without it the host warns and `Rust.Workshop.Approved` throws as before).
+`out/plugins23/truth` = symlinks to the shared truth + that file (`RSF_PLUGIN_TRUTH`).
 
-## Results (branch binaries + out/plugins22/host)
+## Results (branch binaries + out/plugins23/host)
 
-- 39-plugin soak (`out/plugins20/soak39-11`): 4 errors, 0 ours-side, 0 stand-in hits (soak-6: 25, with
-  21 AdminUtilities NREs). Left: StackSizeController Unload (HTTP refused), PlayerDLCAPI/ImageLibrary
-  warnings.
-- 78-plugin soak (`out/plugins20/top100`): 57 errors / 2 stand-in hits before (`soak100-before`,
-  fix-plugins19 binaries) → 6 / 0 (`soak100-after6`). One ours-side group left: "Failed to initialize
-  approved skins" (below).
-- Top-500 load (`out/plugins20/load500-2`): 386/498 load, 357 ok, no per-plugin status change against
-  out/plugins19/load500.
-- "slow" lines (~14 s on first connect for every plugin, Unload = run length) look the same before and
-  after: a timing artifact, not plugin cost.
+- 78-plugin soak: before 6 errors / 0 stand-in hits (`out/plugins20/soak100-after6`); after
+  4 / 0 (`out/plugins23/soak78-3`, staged skinnables): "Failed to initialize approved skins" gone;
+  left StackSizeController Unload (HTTP refused), PlayerDLCAPI/ImageLibrary warnings — all plugin-side.
+  Without skinnables.json installed the approved-skins pair stays, plus the host's warning.
+- Top-500 load (`out/plugins23/load500`): 389/498 load, 360 ok (before 386/357, `out/plugins20/load500-2`).
+  GUIShop, XPerience, RustMapApi compile → ok; no other status change.
+- Top-500 non-ok causes (141 before; table `out/plugins23/classify.tsv`, columns name, status,
+  side, cause, evidence vs the 26139947 decomp):
+  - Ours-side, fixed: websocket-sharp `Ext.IsNullOrEmpty` (GUIShop, XPerience; ServerArmour now
+    stops at plugin-side id-struct errors), ImageConversionModule not in the stand-in (RustMapApi).
+  - Ours-side, harness only: EntityReducer ("SpawnHandler is missing") — the load-check world has no
+    populations; the server's mirror serves it. 15 degraded are soft `[PluginReference]` deps the
+    one-plugin load check does not copy (MagicPanel family, SpawnModularCar, ZoneManager).
+  - Ours-side, not fixable alone: MonumentAddons' `string.Join(ArraySegment)` is ambiguous under .NET 9
+    (`params ReadOnlySpan`), but it also uses another build's FileStorage signatures.
+  - Plugin-side 131 → 132 (the EventManager group of 4 turned out plugin-side: EventManager itself
+    uses `BasePlayer.ClientRPCPlayer`; "Missing dependencies" now keeps the plugin's own errors):
+    removed/changed members 97 (SetFlag 17, StringView args 11, id structs 9, authorizedPlayers
+    HashSet 7, signatures 7, FileStorage API 5, Pool.GetList/FreeList 5, ClientRPC 5, snapshot 5,
+    ItemCraftTask.owner 4, AllItems 3, NPCTalking 2, others 7, EventManager chain 4…), missing deps
+    9 + ImageLibrary chain 5, config notices 7, Discord extension 3, refused HTTP 2, filename ≠ class 2,
+    API key 1.
 
 ## Done in this pass
 
-- Stand-in generator: Burst entry points call their `X$BurstManaged` twin (emitted as `X_0024BurstManaged`;
-  GJK.Distance for BuildingWorkbench); purity is optimistic over recursion (`Purity.IsPure`, +1262 vanilla
-  bodies, LootSpawn among them); members.tsv has each fallback's compile error in a sixth column.
-- Host: crafter sources (main + belt: NoEscape CanCraft), `TOD_Sky.World` from tod.json and Climate's
-  Awake presets + weather.json chances (ClearNight), `GameManifest.prefabProperties` from the pooled
-  prefab paths (BetterLoot init), asset references resolve to loot.json's LootSpawn trees (BetterLoot's
-  vanilla loot path), `TriggerBase.UpdateExcludeLayers` no-op impl (plugin triggers' Awake),
-  `GetNetworkPosition/Rotation` from the proxy Transform (EnvSync.Save), `Behaviour.isActiveAndEnabled`.
-- `RSF_PLUGIN_FIRST_CHANCE=1` (PLUGINS-SOAK.md): stacks for exceptions plugins swallow.
+- Climate mirror (`RsfHost/ClimateSync.cs`): WeatherPresets from weather.json; each frame
+  WeatherState (6 fields), blend, seeds, previous/target/next = the server's `weather::state`.
+- `Skinnable.All` from truth skinnables.json (`RsfHost/Skinnables.cs`; Rust.Workshop is merged into
+  the stand-in, the host dir's Rust.Workshop.dll is an empty facade).
+- Tests (`tests/plugins`): weather mirror, skins (null without the file), BetterLoot's vanilla path
+  (`lootDefinition.SpawnIntoContainer` in OnLootSpawn → the server's container, real item defs);
+  the plugin harness now loads truth convars.json — `proxies::convar` had never passed (the gate
+  skipped the test on the shared host's ABI).
+- `RSF_PLUGIN_TRUTH` for plugin-load and the soak (PLUGINS-SOAK.md).
 
 ## Next
 
-- Approved skins: `Skinnable.All` is null (vanilla loads `Skinnable/` assets), so `Rust.Workshop.Approved`
-  init throws (Kits/ServerRewards path). Needs a truth dump of Skinnable (Name, ItemName, …) in
-  tools/truth, then the host fills `Skinnable.All`.
-- Climate `WeatherState` stays at Reset values: mirror the server's (rsf_io::climate models 6 fields;
-  Atmosphere/Clouds presets are not in weather.json) through the host API (ABI bump).
-- BetterLoot's LootSpawn now runs vanilla on the stand-in (System.Random, ItemManager.Create): check
-  items land in server-backed containers via ContainerSync, not just the proxy.
-- No route/mirror test beyond `convar` (`tests/plugins/proxies.rs`).
-- TrainCar ActualDeath: not a plugin gap (vehicles area; `combat::repair_own::train_car_revive`).
-- Older notes: `git show 9a1faa0c:research/plugins-handover.md` (fix-plugins19), `7547fa34` (plugins21).
+- Atmosphere/Clouds preset fields beyond Fogginess/Coverage are not in weather.json (stay -1).
+- Load check: copy `[PluginReference]` plugins found in `RSF_PLUGIN_DEPS` (15 degraded), give the
+  Fresh world spawn populations (EntityReducer).
+- MonumentAddons-style .NET 9 overload ambiguities: reference Mono-shaped BCL assemblies.
+- TrainCar ActualDeath: vehicles area, not plugins. Older notes: `git show 9aceb9fe:research/plugins-handover.md`.
 
 ## Tools
 
-- Soak: `RSF_PLUGIN_DEPS=out/modscan/src/oxide-top500 target/debug/plugin-load soak --host
-  out/plugins22/host --plugins <dir> --load out/plugins19/load500/load.json --out out/plugins20/soak-N`
-  (~8 min; `--port` to run two at once; the server needs `libsteam_api.so` next to it). Sets: the 39 =
-  `out/modscan/src/oxide`, the 78 = `out/plugins20/top100`.
-- One plugin: `RSF_PLUGIN_DEPS=out/modscan/src/oxide-top500 RSF_PLUGIN_LOAD_KEEP=1
-  target/debug/plugin-load --one <file.cs> --host <dir>` (empty world: world-dependent failures need a
-  one-plugin soak, PLUGINS-SOAK.md).
-- Top 500: `RSF_PLUGIN_DEPS=out/modscan/src/oxide-top500 target/debug/plugin-load --host
-  out/plugins22/host --plugins out/modscan/src/oxide-top500 --out out/plugins20/load500-N` (~25 min).
-- Branch host rebuild: `task plugins:build STANDIN=out/plugins22/standin PLUGINHOST=out/plugins22/host`
-  (RsfHost-only change: the `dotnet build dotnet/RsfHost/…` step alone).
-- A hook's vanilla point: Rust.opj and `task rsre -- show 26139947 "Type::Method"`.
+- Soak: `RSF_PLUGIN_TRUTH=out/plugins23/truth RSF_PLUGIN_DEPS=out/modscan/src/oxide-top500
+  target/debug/plugin-load soak --host out/plugins23/host --plugins out/plugins20/top100 --load
+  out/plugins19/load500/load.json --out out/plugins23/soak-N --port 29620` (~8 min).
+- One plugin: `RSF_PLUGIN_DEPS=… RSF_PLUGIN_LOAD_KEEP=1 target/debug/plugin-load --one <file.cs> --host <dir>`
+  (the kept root's `logs/` holds Oxide's compile log).
+- Top 500: `… target/debug/plugin-load --host <host> --plugins out/modscan/src/oxide-top500 --out <dir>` (~25 min).
+- Truth dump of one dumper: `SERVER_DIR=… DEST=out/truth-stage/<x> TRUTH_BIN=out/<x>/truth-bin
+  RSF_TRUTH_ONLY=skinnables tools/truth-run.sh`.
+- Branch host: `task plugins:build STANDIN=out/plugins23/standin PLUGINHOST=out/plugins23/host`.

@@ -165,7 +165,7 @@ Proxies (`dotnet/Standin/Impl` + `dotnet/RsfHost`):
   server's `Climate.Update` (`HostApi.weather` → `metabolism::weather::state`). Other preset
   fields stay at Reset's -1 (weather.json does not carry them).
 - `Skinnable.All` comes from truth skinnables.json (`RsfHost/Skinnables.cs`; asset references
-  null), so `Rust.Workshop.Approved` initialises (Kits, ServerRewards, skin plugins).
+  null; without the file it stays null and the host warns), so `Rust.Workshop.Approved` initialises (Kits, ServerRewards, skin plugins).
 - `UnityEngine.Time` is the server's sim clock since boot (`RsfClock`, set per frame);
   `realtimeSinceStartup` too, so replays stay deterministic. Coroutines honour `WaitForSeconds`,
   `WaitUntil`, `WaitWhile` (`Yields.cs`) and wait for an `AsyncOperation` to be done.
