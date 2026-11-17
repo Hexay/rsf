@@ -8,7 +8,7 @@ use bevy_ecs::prelude::*;
 use serde_json::Value;
 
 use crate::entity::inventory::PlayerInventory;
-use crate::entity::{NetIds, held};
+use crate::entity::NetIds;
 use crate::item::moves::{BELT, MAIN, WEAR};
 use crate::truth::ItemDefinitions;
 
@@ -120,12 +120,13 @@ fn give_item(world: &mut World, npc: Entity, c: usize, it: &LoadItem) {
     };
     let Some(mut item) = crate::item_create::create(world, itemid, amount) else { return };
     item.skin = it.skin;
-    let h = item.held_entity;
+    let uid = item.uid;
     let given = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
         world.get_mut::<PlayerInventory>(npc).is_some_and(|mut inv| inv.containers.give(&defs, item, Some(c)).is_ok())
     });
-    if given && h != 0 {
-        held::set_owner_player(world, crate::entity::NetId(h), npc);
+    // OnParentChanged: a playerOnlyEntity item (MedicalTool) creates its held entity here
+    if given {
+        crate::entity::held_parent::on_given_to_player(world, npc, uid);
     }
 }
 
