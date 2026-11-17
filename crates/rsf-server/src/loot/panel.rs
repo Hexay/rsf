@@ -141,6 +141,9 @@ pub(crate) fn set_open(world: &mut World, e: Entity, open: bool) {
 #[crate::probe::hit]
 pub(crate) fn send_update(world: &mut World, player: Entity) {
     let source = world.get::<Looting>(player).and_then(|l| l.source);
+    if crate::plugins::player_hooks::loot_network_update(world, player, source) {
+        return;
+    }
     let mut msg = PlayerUpdateLoot::default();
     if let Some(s) = source {
         msg.entity_id = NetworkableId(world.get::<Networkable>(s).map_or(0, |n| n.id.0));

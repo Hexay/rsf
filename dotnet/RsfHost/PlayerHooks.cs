@@ -9,6 +9,7 @@ static unsafe class PlayerHooks
     [
         "OnPlayerLootEnd", "OnPlayerInput", "OnPlayerVoice", "CanUseLockedEntity", "OnItemAction", "OnLootSpawn",
         "OnItemCraft", "OnItemCraftFinished", "CanCraft", "OnItemDeployed", "OnGrowableGather", "OnPlayerRespawn",
+        "OnItemCraftCancelled",
     ];
 
     public static object? Call(string hook, BaseNetworkable? target, BaseEntity? by, HookAbi* a)
@@ -60,6 +61,8 @@ static unsafe class PlayerHooks
                 return Blueprint(a->I0) is { } bp ? Interface.CallHook(hook, Crafter(player), bp, a->I1, a->Flag != 0) : null;
             case "OnItemCraft":
                 return Task(player, a) is { } task ? Interface.CallHook(hook, task, player, null) : null;
+            case "OnItemCraftCancelled":
+                return Task(player, a) is { } cancelled ? Interface.CallHook(hook, cancelled, Crafter(player)) : null;
             case "OnItemCraftFinished":
                 if (Task(player, a) is not { } done || a->Item == null) return null;
                 var made = ItemManager.CreateByItemID(a->Item->ItemId, a->Item->Amount, a->Item->Skin);

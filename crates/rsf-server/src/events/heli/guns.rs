@@ -60,14 +60,17 @@ fn angle_to_target(world: &World, h: &PatrolHeli, left: bool, t: Entity) -> f32 
 
 /// port: HelicopterTurret.InFiringArc
 #[crate::probe::hit]
-fn in_firing_arc(world: &World, h: &PatrolHeli, left: bool, t: Entity) -> bool {
+fn in_firing_arc(world: &mut World, e: Entity, h: &PatrolHeli, left: bool, t: Entity) -> bool {
+    if let Some(answer) = crate::plugins::interact_hooks::heli_gun_can_target(world, e, left, t) {
+        return answer;
+    }
     angle_to_target(world, h, left, t) < 80.0
 }
 
 /// port: HelicopterTurret.UpdateTargetVisibility — eyes within range, in the arc and first on a
 /// trace from 6 m past the muzzle.
 #[crate::probe::hit]
-fn update_target_visibility(world: &World, h: &PatrolHeli, g: &mut Gun, left: bool) {
+fn update_target_visibility(world: &mut World, e: Entity, h: &PatrolHeli, g: &mut Gun, left: bool) {
     let Some(t) = g.target.filter(|_| has_target(world, g)) else { return };
     let at = if world.get::<crate::entity::player::Player>(t).is_some() || crate::npc::is(world, t) {
         crate::entity::bounds::eyes_position(world, t)
@@ -78,7 +81,7 @@ fn update_target_visibility(world: &World, h: &PatrolHeli, g: &mut Gun, left: bo
     let num = distance(at, m);
     let dir = unity::normalized_v(at - m);
     let seen = num < turret(world, left).max_target_range
-        && in_firing_arc(world, h, left, t)
+        && in_firing_arc(world, e, h, left, t)
         && trace(world, m + dir * 6.0, dir, num * 1.1, VIS_MASK).is_some_and(|hit| hit_entity(world, &hit) == Some(t));
     if seen {
         g.last_seen = realtime(world);
@@ -95,20 +98,29 @@ fn needs_new_target(world: &World, g: &Gun, left: bool) -> bool {
 /// port: HelicopterTurret.UpdateTargetFromList — from a random index, the first visible target
 /// in the arc.
 #[crate::probe::hit]
-fn update_target_from_list(world: &mut World, h: &PatrolHeli, g: &mut Gun, left: bool) -> bool {
+fn update_target_from_list(world: &mut World, e: Entity, h: &PatrolHeli, g: &mut Gun, left: bool) -> bool {
     let n = h.targets.len();
     let mut i = crate::rand::range_int(world, PICK, 0, n as i32) as usize;
     let now = realtime(world);
     for _ in 0..=n {
         let t = h.targets[i];
-        if live(world, t.ply) && t.visible(now) && in_firing_arc(world, h, left, t.ply) {
-            g.target = Some(t.ply);
-            update_target_visibility(world, h, g, left);
+        if live(world, t.ply) && t.visible(now) && in_firing_arc(world, e, h, left, t.ply) {
+            set_target(world, e, h, g, left, t.ply);
             return true;
         }
         i = (i + 1) % n;
     }
     false
+}
+
+/// port: HelicopterTurret.SetTarget
+#[crate::probe::hit]
+fn set_target(world: &mut World, e: Entity, h: &PatrolHeli, g: &mut Gun, left: bool, t: Entity) {
+    if crate::plugins::interact_hooks::heli_gun_target(world, e, left, t) {
+        return;
+    }
+    g.target = Some(t);
+    update_target_visibility(world, e, h, g, left);
 }
 
 /// port: HelicopterTurret.TurretThink — bursts on `Time.time`.
@@ -123,12 +135,12 @@ fn turret_think(world: &mut World, e: Entity, h: &PatrolHeli, g: &mut Gun, left:
     let time = crate::determinism::start::time(world);
     let w = f64::from;
     if w(time) - w(g.last_burst) > w(p.burst_length) + w(p.time_between_bursts) && {
-        update_target_visibility(world, h, g, left);
+        update_target_visibility(world, e, h, g, left);
         g.visible
     } {
         g.last_burst = time;
     }
-    if w(time) < w(g.last_burst) + w(p.burst_length) && w(time) - w(g.last_fire) >= w(p.fire_rate) && in_firing_arc(world, h, left, t) {
+    if w(time) < w(g.last_burst) + w(p.burst_length) && w(time) - w(g.last_fire) >= w(p.fire_rate) && in_firing_arc(world, e, h, left, t) {
         g.last_fire = time;
         let at = crate::entity::bounds::position(world, t).unwrap_or_default() + v3(0.0, 0.25, 0.0);
         fire_gun(world, e, h, at, left);
@@ -142,7 +154,7 @@ pub fn do_machine_guns(world: &mut World, e: Entity, h: &mut PatrolHeli) {
     if !h.targets.is_empty() {
         for (k, g) in guns.iter_mut().enumerate() {
             if needs_new_target(world, g, k == 0) {
-                update_target_from_list(world, h, g, k == 0);
+                update_target_from_list(world, e, h, g, k == 0);
             }
         }
     }

@@ -235,12 +235,12 @@ pub fn spawn_player_sleeping(
 /// `ForceCastNoClip` test, the collider's forced refresh; no triggers or other invokes).
 #[crate::probe::hit]
 pub fn end_sleeping(world: &mut World, e: Entity) {
-    let Some(mut p) = world
-        .get_mut::<Player>(e)
-        .filter(|p| p.has(flags::SLEEPING))
-    else {
+    if !world.get::<Player>(e).is_some_and(|p| p.has(flags::SLEEPING))
+        || crate::plugins::event_hooks::one(world, rsf_plugins::Hook::OnPlayerSleepEnd, e)
+    {
         return;
-    };
+    }
+    let Some(mut p) = world.get_mut::<Player>(e) else { return };
     p.set(flags::SLEEPING, false);
     super::server_fall::set_server_fall(world, e, false);
     world.entity_mut(e).insert(NetworkDirty);

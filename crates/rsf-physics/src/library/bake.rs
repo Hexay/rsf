@@ -11,6 +11,7 @@ use super::actors::NO_MATERIAL;
 use super::scene::intern;
 use super::walk::{RawKind, RawPart, Site, Skipped, Sources};
 use super::destroy::Destroyer;
+use super::triggers::TriggerBake;
 use super::{ColliderLibrary, NO_MESH, Part, PartShape};
 use crate::mesh::TriMesh;
 
@@ -50,6 +51,8 @@ pub struct BakeReport {
     pub unresolved_materials: usize,
     /// Solid parts under a map-nested `BaseEntity` GameObject (`ColliderLibrary::reroot_level`).
     pub rerooted: usize,
+    /// Trigger colliders (the `.trig` sidecar).
+    pub triggers: usize,
     pub skipped: Skipped,
     /// Per gib source prefab, its pieces' renderer names (part order), or why it was left out.
     pub gibs: Vec<(u32, Result<Vec<String>, String>)>,
@@ -94,6 +97,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     let mut materials = Vec::new();
     let mut part_materials = HashMap::new();
     let mut reroots = HashMap::new();
+    let mut triggers = TriggerBake::default();
     for (id, full, stem) in &keys {
         // The full path is unambiguous; a stem can name several prefabs in different folders.
         let Some(sites) = by_name.get(full).or_else(|| by_name.get(stem)) else {
@@ -104,6 +108,8 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         let mut best_destroyers = Vec::new();
         let mut best_site = sites[0];
         let solid = |parts: &[RawPart]| parts.iter().filter(|p| p.kind == RawKind::Solid).count();
+        // Triggers never decide the site (the solid lists stay as before triggers were baked).
+        let kept = |parts: &[RawPart]| parts.iter().any(|p| p.kind != RawKind::Trigger);
         if input.gib_sources.contains(id) {
             let found = sites.iter().find_map(|&s| sources.walk_gib_source(s).map(|g| (s, g)));
             let Some((site, (raw, names))) = found else {
@@ -120,7 +126,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         }
         for &site in sites.iter().filter(|_| !input.gib_sources.contains(id)) {
             let (found, destroyers) = sources.walk(site, &mut report.skipped);
-            if solid(&found) > solid(&best) || (best.is_empty() && !found.is_empty()) {
+            if solid(&found) > solid(&best) || (!kept(&best) && kept(&found)) || (best.is_empty() && !found.is_empty()) {
                 best = found;
                 best_destroyers = destroyers;
                 best_site = site;
@@ -151,6 +157,10 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         let mut volumes = Vec::new();
         let pieces = best.len();
         for raw in best {
+            if raw.kind == RawKind::Trigger {
+                triggers.add(&sources, raw);
+                continue;
+            }
             let shape = match (raw.shape, raw.mesh) {
                 (PartShape::Mesh { convex, .. }, Some(site)) => {
                     let Some(mesh) = cache.get(&sources,site) else {
@@ -177,7 +187,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
                     list.push((part, monument));
                     continue;
                 }
-                RawKind::Solid => {}
+                RawKind::Solid | RawKind::Trigger => {}
             }
             let kind = match shape {
                 PartShape::Box { .. } => 0,
@@ -204,6 +214,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
                 shape,
             });
         }
+        triggers.finish(*id, &destroyers);
         // a gib's part index is its piece's: an undecodable mesh would shift the rest
         if input.gib_sources.contains(id) && parts.len() != pieces {
             if let Some(last) = report.gibs.last_mut() {
@@ -248,17 +259,20 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     lib.materials = materials;
     lib.part_materials = part_materials;
     lib.reroots = reroots;
+    report.triggers = triggers.count();
+    report.broken_meshes += triggers.broken_meshes;
+    lib.triggers = triggers.set;
     Ok((lib, report))
 }
 
 /// Mesh assets decoded once each, by site; a broken mesh is remembered as `None`.
-struct MeshCache<'a> {
-    index: &'a mut HashMap<Site, Option<u32>>,
-    meshes: &'a mut Vec<Arc<TriMesh>>,
+pub(super) struct MeshCache<'a> {
+    pub index: &'a mut HashMap<Site, Option<u32>>,
+    pub meshes: &'a mut Vec<Arc<TriMesh>>,
 }
 
 impl MeshCache<'_> {
-    fn get(&mut self, sources: &Sources<'_>, site: Site) -> Option<u32> {
+    pub fn get(&mut self, sources: &Sources<'_>, site: Site) -> Option<u32> {
         if let Some(&i) = self.index.get(&site) {
             return i;
         }

@@ -186,7 +186,13 @@ pub fn dispenser_gather(world: &mut World, e: Entity, player: Entity, gather_typ
         && call(world, Hook::OnDispenserGather, e, Some(player), Args { item: Some(item), flag: gather_type, ..Args::default() })
 }
 
-/// OnDispenserBonus(dispenser, player, item) — ResourceDispenser.AssignFinishBonus per created
+/// OnQuarryGather(quarry, item) — MiningQuarry.ProcessResources once the item exists; true =
+/// non-null: the item is removed (the quarry stays on).
+pub fn quarry_gather(world: &mut World, quarry: Entity, item: &mut HookItem) -> bool {
+    subscribed(Hook::OnQuarryGather) && call(world, Hook::OnQuarryGather, quarry, None, Args { item: Some(item), ..Args::default() })
+}
+
+/// OnDispenserBonus(dispenser, player, item) —ResourceDispenser.AssignFinishBonus per created
 /// item; a returned `Item` replaces it (the host copies it into `item`).
 pub fn dispenser_bonus(world: &mut World, e: Entity, player: Entity, gather_type: i32, item: &mut HookItem) {
     if subscribed(Hook::OnDispenserBonus) {
@@ -229,7 +235,13 @@ pub fn can_build(world: &mut World, planner: Entity, player: Entity, prefab: u32
     call(world, Hook::CanBuild, planner, Some(player), Args { third, prefab, position, ..Args::default() })
 }
 
-/// OnEntityBuilt(planner, gameObject) — Planner.DoBuild(Target) once DoPlacement made `built`.
+/// OnPayForPlacement(player, planner, construction) — start of Planner.PayForPlacement; non-null:
+/// nothing is taken.
+pub fn pay_for_placement(world: &mut World, planner: Entity, player: Entity, prefab: u32) -> bool {
+    subscribed(Hook::OnPayForPlacement) && call(world, Hook::OnPayForPlacement, planner, Some(player), Args { prefab, ..Args::default() })
+}
+
+/// OnEntityBuilt(planner, gameObject) —Planner.DoBuild(Target) once DoPlacement made `built`.
 pub fn entity_built(world: &mut World, planner: Entity, player: Entity, built: Entity) {
     if subscribed(Hook::OnEntityBuilt) {
         let third = view::info(world, built);

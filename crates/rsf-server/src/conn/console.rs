@@ -20,7 +20,10 @@ pub fn on_client_command(world: &mut World, conn: ConnId, data: &[u8]) {
     let Ok(ConsoleCommandC2S(line)) = ConsoleCommandC2S::decode(data) else {
         return;
     };
-    if !world.resource::<SubscriberIndex>().0.contains_key(&conn) {
+    let Some(&player) = world.resource::<SubscriberIndex>().0.get(&conn) else {
+        return;
+    };
+    if crate::plugins::server_hooks::client_command(world, player, &line) {
         return;
     }
     let reply = crate::console::run(world, &Source::Client(conn), &line);

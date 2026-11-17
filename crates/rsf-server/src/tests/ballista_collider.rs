@@ -24,7 +24,7 @@ fn phys(b: &Bal) -> Physics {
 
 /// The owner of a downward ray's hit on the collider's layer through `at`.
 fn hit_owner(b: &Bal, at: PVec3) -> Option<u64> {
-    let filter = QueryFilter { mask: bit(15), ignore_owner: None };
+    let filter = QueryFilter::mask(bit(15));
     phys(b).world.raycast(at + v3(0.0, 3.0, 0.0), v3(0.0, -1.0, 0.0), 5.0, &filter).map(|h| h.owner)
 }
 

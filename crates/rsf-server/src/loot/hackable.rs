@@ -220,6 +220,8 @@ fn hack_progress(world: &mut World, e: Entity) {
     h.hack_seconds += 1.0;
     let seconds = h.hack_seconds;
     if seconds > required {
+        crate::plugins::event_hooks::one(world, rsf_plugins::Hook::OnCrateHackEnd, e);
+        let Some(mut h) = world.get_mut::<HackCrate>(e) else { return };
         h.lootable = true;
         h.next = None;
         refresh_decay(world, e);

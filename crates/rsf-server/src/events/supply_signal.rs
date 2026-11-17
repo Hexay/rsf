@@ -25,9 +25,12 @@ pub fn explode(world: &mut World, e: Entity) {
         let (ox, oz) = crate::rand::range2(world, "SupplySignal.Explode", (-20.0, 20.0), (-20.0, 20.0));
         let pos: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into());
         let drop = v3(pos.x + ox, pos.y, pos.z + oz);
-        super::spawn_with(world, &path, Vec3::new(0.0, 0.0, 0.0), |world, plane| {
+        let plane = super::spawn_with(world, &path, Vec3::new(0.0, 0.0, 0.0), |world, plane| {
             super::cargo_plane::init_drop_position(world, plane, drop);
         });
+        if let Some(plane) = plane {
+            crate::plugins::event_hooks::pair(world, rsf_plugins::Hook::OnCargoPlaneSignaled, plane, e);
+        }
     }
     invoke::schedule(world, e, Invoke::Event(Timer::FinishUp), SMOKE_FOR);
     crate::weapons::explosive::set_flag(world, e, ON, true);

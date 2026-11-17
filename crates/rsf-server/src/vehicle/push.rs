@@ -38,6 +38,9 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsPush: refused");
         return true;
     }
+    if crate::plugins::interact_hooks::pair(world, rsf_plugins::Hook::OnVehiclePush, target, player) {
+        return true;
+    }
     if let Some(mut m) = world.get_mut::<crate::metabolism::Metabolism>(player) {
         m.calories.subtract(3.0);
     }

@@ -26,6 +26,9 @@ pub fn rpc_spin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if !can_interact(world, rpc.player) || ctx::is(world, e, "BigWheelGame") {
         return Ok(());
     }
+    if crate::plugins::interact_hooks::pair(world, rsf_plugins::Hook::OnSpinWheel, rpc.player, e) {
+        return Ok(());
+    }
     let anyone = ctx::has(world, e, RESERVED3);
     if !anyone && !crate::privilege::lookup::can_build(world, rpc.player) {
         rpc.reject("CanBuild");
