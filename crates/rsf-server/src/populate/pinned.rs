@@ -18,7 +18,7 @@ pub struct Delayed {
     start: Option<f32>,
     /// `SpawnPins::hold_clock`: no start until `start_clock`.
     held: bool,
-    queue: Vec<WorldPin>,
+    pub(super) queue: Vec<WorldPin>,
     /// Pins with a `sink`, latest first.
     sinks: Vec<WorldPin>,
 }

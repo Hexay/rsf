@@ -34,6 +34,15 @@ pub fn on_puzzle_reset(world: &mut World, e: Entity) {
     }
 }
 
+/// port: RadiationSphere.RestartRadiation
+#[crate::probe::hit]
+pub fn restart_radiation(world: &mut World, e: Entity) {
+    let now = crate::determinism::start::time(world);
+    if let Some(mut s) = world.get_mut::<RadiationSphere>(e) {
+        s.time_started = now;
+    }
+}
+
 /// port: BaseEntity.BroadcastEntityMessage("HackingStarted", 20, 257) → RadiationSphere's
 /// OnEntityMessage → RestartRadiation.
 #[crate::probe::hit]

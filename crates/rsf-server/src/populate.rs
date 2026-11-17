@@ -4,6 +4,7 @@
 //! prefab is a type the server simulates are run (`skipped`). A recorded world (`rsf.pins`)
 //! replaces the fill and the ticks (`pinned`).
 
+pub mod claim;
 pub mod collider_pins;
 mod env;
 mod fill;

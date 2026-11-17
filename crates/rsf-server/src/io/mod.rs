@@ -92,7 +92,10 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
     let effects = std::mem::take(&mut s.io.effects);
     flush(world, s);
     for (id, field) in effects {
-        turret::run_effect(world, id, field);
+        let reader = world.resource::<IoState>().ents.get(&id).copied();
+        if !reader.is_some_and(|e| crate::deployable::electric::card_reader::run_effect(world, e, field)) {
+            turret::run_effect(world, id, field);
+        }
     }
     if !missing.is_empty() {
         door::find_requested(world, missing);

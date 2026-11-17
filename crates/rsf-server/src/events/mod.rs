@@ -67,6 +67,8 @@ pub enum Timer {
     Bradley(bradley::Timer),
     F15(f15::Timer),
     Hunt(hunt::Timer),
+    /// `PuzzleReset.RespawnGroups` outside lockstep, on the reset's carrier.
+    PuzzleRespawn,
 }
 
 /// Startup: truth events.json's schedules (none without the file).
@@ -136,6 +138,7 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::Bradley(t) => bradley::run_timer(world, e, t),
         Timer::F15(t) => f15::run_timer(world, e, t),
         Timer::Hunt(t) => hunt::run_timer(world, e, t),
+        Timer::PuzzleRespawn => crate::spawn_group::respawn_carried(world, e),
     }
 }
 

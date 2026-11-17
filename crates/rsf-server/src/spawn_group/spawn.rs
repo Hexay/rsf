@@ -71,13 +71,24 @@ fn spawn(world: &mut World, i: usize, n: i32) {
         if let Some(a) = anchor {
             super::anchored::parent(world, a, e, pos, rot);
         }
+        world.entity_mut(e).insert(super::members::Instance { group: i, point: p });
         let mut s = world.resource_mut::<SpawnGroups>();
         let l = &mut s.live[i];
+        l.spawned.push((e, prefab));
         if l.def.points[p].kind != PointKind::Radial {
             l.free[p] = false;
         }
-        l.spawned.push((e, prefab));
+        if let Some(fx) = g.points[p].effect.clone() {
+            object_spawned_effect(world, e, &fx);
+        }
     }
+}
+
+#[crate::probe::hit]
+/// port: GenericSpawnPoint.ObjectSpawned's `spawnEffect` on the entity.
+fn object_spawned_effect(world: &mut World, e: Entity, fx: &str) {
+    let up = rsf_physics::v3(0.0, 1.0, 0.0);
+    crate::combat::effects::run_on(world, fx, e, 0, rsf_physics::Vec3::ZERO, up, 0, 0);
 }
 
 #[crate::probe::hit]
@@ -165,7 +176,12 @@ fn drop_to_ground(world: &World, pos: &mut Vec3, rot: &mut Quat) {
 pub(super) fn create(world: &mut World, prefab: u32, pos: Vec3, rot: Quat, unsaved: bool) -> Option<Entity> {
     let info = world.resource::<Prefabs>().get(prefab)?.clone();
     let nested = info.is("NPCDwelling").then(|| npc::dwelling_awake(world, prefab, pos, rot));
-    let e = crate::entity::spawn::create_prefab_as(world, None, prefab, pos, rot.to_euler(), Vec3::new(1.0, 1.0, 1.0))?;
+    let id = crate::populate::claim::claim(world, prefab, pos).map(crate::entity::NetId);
+    if let Some(id) = id {
+        // its contents' ids follow it, as vanilla's
+        world.resource_mut::<crate::entity::NetIds>().take_next_as(id.0);
+    }
+    let e = crate::entity::spawn::create_prefab_as(world, id, prefab, pos, rot.to_euler(), Vec3::new(1.0, 1.0, 1.0))?;
     npc::position_tick(world, e, &info);
     crate::lifecycle::server_init(world, e);
     if info.is("NPCPlayer") {

@@ -98,6 +98,7 @@ pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
         "SetOnline" => crate::turret::set_is_online(io, id, true),
         "GrantCard" => monument::card_reader_grant_card(io, id),
         "CancelAccess" => monument::card_reader_cancel_access(io, id),
+        "FailCard" => monument::card_reader_fail_card(io, id),
         "<DoAction>b__0" => {
             if let Kind::DoorManipulator(d) = &io.n(id).kind {
                 let a = d.power_action;
