@@ -149,6 +149,7 @@ impl PhysicsWorld {
         out: &mut Vec<Hit>,
         trace: bool,
     ) -> Option<Vec<Visit>> {
+        self.count_query();
         let dir = normalized_managed(direction);
         if dir == Vec3::ZERO || !origin.is_finite() || max.is_nan() || max < 0.0 {
             return None;
