@@ -152,10 +152,21 @@ impl AgentHost for Live<'_> {
     fn agent_enabled(&mut self) -> bool {
         self.b.agent_on
     }
+    /// OnDisable: `ResetPath`; OnEnable: rebind at the body and `TrySyncWorldPosWithNavPos`.
     fn set_agent_enabled(&mut self, flag: bool) {
-        self.b.agent_on = flag;
-        if !flag && let Some(a) = &mut self.b.agent {
+        let was = std::mem::replace(&mut self.b.agent_on, flag);
+        let me = self.me();
+        let Some(a) = &mut self.b.agent else { return };
+        if !flag {
             a.reset_path();
+        } else if !was && let Some(nav) = self.nav {
+            a.enable(nav, me);
+            if a.p.update_position {
+                let p = a.position;
+                if self.move_body(p) {
+                    colliders::move_colliders(self.w, self.e);
+                }
+            }
         }
     }
     fn set_agent_stopped(&mut self, flag: bool) {

@@ -108,15 +108,10 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
     if let Some(o) = c.fill.as_deref().and_then(census::invoke_order) {
         world.insert_resource(o);
     }
-    let h = start_invokes(world);
-    world.insert_resource(h);
-    crate::io::fuse::hand_decay_to_lockstep(world);
-    crate::deployable::display::hand_install_to_lockstep(world);
+    install_start_invokes(world);
     crate::spawn_group::tick::install(world);
     if let Some(uid) = load_or_off("rsf.detids", c.ids.as_deref(), start_uid) {
-        let mut ids = world.resource_mut::<crate::entity::NetIds>();
-        tracing::info!("lockstep: net ids continue after vanilla's {uid} (ours {})", ids.last());
-        ids.take_next_as(uid + 1);
+        continue_ids_after(world, uid);
     }
     let frac = load_or_off("rsf.detfill todfrac", c.fill.as_deref(), start_tod_fraction);
     if let (Some(f), Some(mut tod)) = (frac, world.get_resource_mut::<crate::metabolism::tod::TodClock>()) {
@@ -138,9 +133,31 @@ fn start_tod_fraction(dir: &Path) -> Result<f32, String> {
         .ok_or_else(|| "no start-record todfrac (a det run before it was recorded)".into())
 }
 
+/// Ours' next net id follows vanilla's last at the det run's start (`dir`'s det.jsonl).
+pub fn pin_start_uid(world: &mut World, dir: &Path) {
+    if let Some(uid) = load_or_off("det start uid", Some(dir), start_uid) {
+        continue_ids_after(world, uid);
+    }
+}
+
+fn continue_ids_after(world: &mut World, uid: u64) {
+    let mut ids = world.resource_mut::<crate::entity::NetIds>();
+    tracing::info!("lockstep: net ids continue after vanilla's {uid} (ours {})", ids.last());
+    ids.take_next_as(uid + 1);
+}
+
+/// The start list as the `InvokeHandler`, which then owns the loaded entities' invokes ours
+/// queued on its own timers at boot (fuse decay, NPC vending installs).
+pub fn install_start_invokes(world: &mut World) {
+    let h = start_invokes(world);
+    world.insert_resource(h);
+    crate::io::fuse::hand_decay_to_lockstep(world);
+    crate::deployable::display::hand_install_to_lockstep(world);
+}
+
 /// The start frame's invoke list: [`TABLE`]'s and the spawn groups' / puzzle tickers', in
 /// canonical order, each at its start due.
-pub fn start_invokes(world: &mut World) -> InvokeHandler {
+fn start_invokes(world: &mut World) -> InvokeHandler {
     let mut list = boot_invokes(world);
     for (type_name, method, place, a) in crate::spawn_group::boot_invokes(world) {
         let site = format!("{type_name}/{method}/{place}");

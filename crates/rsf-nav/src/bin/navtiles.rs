@@ -1,5 +1,5 @@
-//! `navtiles <probe.jsonl> <det.jsonl> <out.jsonl>`: a det capture's default-navmesh changes after
-//! its `start.navmesh` save (tools/tap `RSF_TAP_NAV=1`), each stamped with the det frame it landed
+//! `navtiles <probe.jsonl> <det.jsonl> <out.jsonl>`: a det capture's default-navmesh changes (and
+//! independents' landings, no data) after its `start.navmesh` save (tools/tap `RSF_TAP_NAV=1`), each stamped with the det frame it landed
 //! in, for the server's `+rsf.navtiles` (docs/server/NPCS.md § Live brains). Frames come from the
 //! clocked probes (`clk` = Time.time, realtime, frameCount; det frame = frameCount − det.jsonl's
 //! `start`); arm `BackgroundTileBuilder.TickOnMainThread` with `clock = true` so every landing has
@@ -28,6 +28,16 @@ fn main() -> Result<(), String> {
         }
         let name = j.get("fn").and_then(Value::as_str).and_then(|f| f.strip_prefix(NAV)).unwrap_or("").to_owned();
         if j.pointer("/v/nav").and_then(Value::as_str) != Some("default") {
+            // independents' landings, frames only: the boot timing pin (AI.md § Independent navmeshes)
+            if saved && matches!(name.as_str(), "AddTile" | "FailTile") && j.pointer("/v/nav").is_some_and(Value::is_string) {
+                if let Some(v) = j.get_mut("v").and_then(Value::as_object_mut) {
+                    v.remove("data");
+                }
+                if let Some(o) = j.as_object_mut() {
+                    o.remove("t");
+                }
+                changes.push((seq, j));
+            }
             continue;
         }
         saved |= name == "Save";

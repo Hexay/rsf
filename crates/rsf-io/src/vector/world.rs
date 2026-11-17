@@ -62,6 +62,7 @@ pub fn read(s: &Map<String, Value>) -> World {
         powerline_energy: powerline_energy(s),
         oil_production_start_delay: s.get("WaterCatcher.OilProductionStartDelay").and_then(f32_of).unwrap_or(900.0),
         turret_power_counter: s.get("AutoTurret.GlobalPowerCounter").and_then(Value::as_i64).unwrap_or(0) as i32,
+        stations_on: Default::default(),
         force_enable_conditional_spawning: s.get("WaterCatcher.ForceEnableConditionalSpawning").and_then(Value::as_bool).unwrap_or(false),
     }
 }

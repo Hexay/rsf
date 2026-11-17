@@ -1,0 +1,14 @@
+# botfarm repro script (docs/net/REPRO.md): an igniter and a search light wired to a test
+# generator (100 power). The igniter (2 m from its eyes) lights a furnace with wood and a
+# candle set; it hurts itself 0.5 every 2 s. The search light (consumption 10) gets HasPower.
+# Fixed spots around the bigmap rally (-256, 440); spawns face the bot.
+clear 20
+spawn generator.small 0 -256 444
+spawn igniter.deployed 0 -253 442
+spawn furnace 0 -253 443.4
+spawn smallcandleset 0 -251.8 442
+spawn searchlight.deployed 0 -259 443
+fill furnace -151838493 100
+wire generator.small 0 igniter.deployed 0
+wire generator.small 1 searchlight.deployed 0
+wait 9000

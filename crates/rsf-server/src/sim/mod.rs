@@ -152,6 +152,7 @@ impl Sim {
         crate::deployable::display::post_server_load(&mut world);
         crate::deployable::quarry::post_server_load(&mut world);
         crate::deployable::electric::computer::post_server_load(&mut world);
+        crate::deployable::electric::cctv_tick::post_server_load(&mut world);
         // brains first: live AI drops the pins of the classes they cover
         crate::animal::brain::init(&mut world);
         crate::npc::brain::init(&mut world);

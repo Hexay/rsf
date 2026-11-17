@@ -207,10 +207,17 @@ pub fn invoke_order(dir: &Path) -> Option<InvokeOrder> {
     for (p, id) in log_lines(&text) {
         let (Ok(f), Ok(i)) = (p[0].parse::<i64>(), p[2].parse::<u32>()) else { continue };
         if *first.get_or_insert(f) != f {
-            out.entry(f).or_default().insert(jitter_key(p[4], id), i);
+            out.entry(f).or_default().insert(jitter_key(ported_name(p[4]), id), i);
         }
     }
     Some(InvokeOrder(out))
+}
+
+/// A closure invoke InvokeLog names by its compiler class (`<>c__DisplayClass159_0.<SetupAI>b__0`)
+/// under the `Type.Method` ours registers it as.
+fn ported_name(logged: &str) -> &str {
+    const CLOSURES: &[(&str, &str)] = &[(".<SetupAI>b__0", "BoatAI.SetupInternal")];
+    CLOSURES.iter().find(|(c, _)| logged.starts_with("<>c__DisplayClass") && logged.ends_with(c)).map_or(logged, |(_, m)| m)
 }
 
 /// InvokeLog lines with their owner's net id. A component's invoke (`BaseAIBrain.TickMovement`)

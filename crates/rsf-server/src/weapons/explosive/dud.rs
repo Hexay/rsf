@@ -18,13 +18,16 @@ pub const RPC_PICKUP: u32 = 2_436_818_324;
 /// `Invoke(KillMessage, 1200)` of a dud.
 const DUD_LIFETIME: f32 = 1200.0;
 
-/// port: DudTimedExplosive.Explode — a dud (`Random.Range(0, 1) < dudChance`) fizzles, anything
-/// else explodes (`TimedExplosive.Explode`). No NPC throwers.
+/// port: DudTimedExplosive.Explode — a live NPC creator's always explodes; else a dud
+/// (`Random.Range(0, 1) < dudChance`) fizzles, anything else explodes (`TimedExplosive.Explode`).
 #[crate::probe::hit]
 pub fn explode(world: &mut World, e: Entity) {
     let chance = world.get::<Explosive>(e).map_or(0.0, |x| x.dud_chance);
     let is_dud = fields(world, e).is_some_and(|f| f.dud.is_some());
+    // animals (BaseNpc.IsNpc) never throw, so an NPC creator is an NPCPlayer
+    let npc_creator = world.get::<Explosive>(e).and_then(|x| x.creator).is_some_and(|c| crate::npc::is(world, c));
     if is_dud
+        && !npc_creator
         && rand::range(world, "DudTimedExplosive.Explode", 0.0, 1.0) < chance
         && !crate::plugins::event_hooks::one(world, rsf_plugins::Hook::OnExplosiveDud, e)
     {

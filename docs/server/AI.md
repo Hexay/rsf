@@ -66,8 +66,11 @@ Vanilla does not use Unity's navmesh: every query goes to Facepunch's native Rec
 - The Burst `MovementTransformJob` path (Sleef acos/sin, pairwise dots) is implemented from
   `lib_burst_generated.so` but no capture exercises it: unverified.
 - A ref's salt counts the tile's runtime rebuilds; map refs by tile + poly (`ours_ref`).
-- Not ported: door-gate bake volumes and poly flags (`RustNavDoorGates`), root motion of
-  death/attack clips.
+- `Agent.enabled` (navigator `SetNavMeshEnabled`): OnDisable resets the path and the agent stops
+  ticking (its `currentSpeed` is kept); OnEnable rebinds at the body (`Agent::enable`), not at the
+  old `next`. `destination` without a path is `next` (the navigator's arrival `Stop` reads it).
+- Not ported: door-gate poly flags (`RustNavDoorGates`; bake volumes: § Tile builds), root motion
+  of death/attack clips.
 
 ## Tile builds
 
@@ -85,10 +88,64 @@ Vanilla does not use Unity's navmesh: every query goes to Facepunch's native Rec
   → `CreateNavData` from the install's libRustNative.
 - Queue (`queue.rs`): requests from the spawn/kill hooks (`hooks.rs`) collect and land in the same
   end-of-frame tick; a re-request supersedes. Vanilla's workers and ms budgets are wall-clock.
+  `IsTileFarFromShore` fails a tile at enqueue (truth shore map, not in a tunnel region).
+  `+rsf.navtiles.sync 1`: each request builds and lands at once (after the requesting
+  `ServerInit`), as det captures run: tools/tap `DetMode` forces `synchronous`.
+- Overlap (`overlap.rs`): AABB, then a SAT of the collider's boxes/triangles against the tile box
+  (an AABB-only hit widens the tile's y extent in the header).
+- Vehicles (`settle.rs`): moved > 1 m → `CheckNavmeshSettled` (1 s, 0.25 s) → old and new bounds.
 - Check: `navbuild_statics` (ignored test) rebuilds npcw7's boot tiles from statics alone;
-  `+rsf.navtiles` compares every landing in the world check.
-- TODO: `IsTileFarFromShore` (vanilla culls open-sea tiles at enqueue), `BaseVehicle` settle
-  rebuilds, door/navgate collider rules, `RustNavmeshModifierVolume`, deep-sea heights.
+  `+rsf.navtiles` compares every landing and FailTile in the world check; `RSF_NAVTILES_DUMP=<dir>`
+  writes differing pairs. Recast input per build (`DumpTileGeometry` v3): ours `RSF_NAVGEO_DUMP=<dir>`
+  (`build/geo.rs`), vanilla's det capture `RSF_TAP_NAVGEO=<dir>` (tools/tap `NavTileTap`), both
+  `f<frame>_<tx>_<ty>_<seq>.geo`; `tools/navgeo-cmp.py` lists the triangles only one side has.
+- Door gates: truth `doornav.json` (tools/truth `DoorNavDump`: per Door prefab its
+  `InitializeNavGate` result — gate, NPC-openable, aperture, leaf rest slabs, each collider's
+  door-local bounds and moving flag; per world door its matrix, raw aperture and `GetBakeVolumes`).
+  The raw aperture is measured per instance through world matrices (ulps differ by pose); leaf
+  slabs come from the prefab's first measurement (`navGateCacheByPrefab`). `build/doors.rs`
+  (`RefreshNavAperture`, `TryGetNavDoorwayBakeVolume`, `BuildDoorVolume`, `BuildBakeVolumes`) is
+  bit-exact on all world gate doors (`bake_volumes_match_vanilla`, ignored).
+- Collect (`navbuild/gates.rs`, from `<truth>/doornav.json`): a gate door's moving colliders
+  (matched to library parts by door-local shape centre) and every collider of an NPC-openable
+  non-gate door are not sources; gate doors join the tile's set from the overlap, then
+  `CollectGateDoorsReaching` (32 m `doorGrid` cells, reach +6, write bounds); their
+  `GetBakeVolumes` (all leaves, then all doorways) go to the build. Per-instance raw apertures
+  come from the dump's world doors (by position), else the prefab's.
+- Area 62 (`navbuild/modvol.rs`, from `<truth>/modvol.json`, tools/truth `ModVolDump`): colliders
+  under a `RustNavmeshModifierVolume` (self or ancestor) are `forceUnwalkable`. Map statics match
+  the dump's live entity-less volumes by world shape centre, entity parts the prefab's colliders
+  by root-local centre (prefab-asset `enabled` is always false: ignored).
+- Source order matters: same triangles in another source order give other tile bytes (vanilla =
+  `OverlapBounds` = PhysX pruner order; ours = statics index order, then entities by net id).
+- Terrain: `HeightSampler.SampleRow` keeps its local `num` in double (Mono), `BeginRow` narrows;
+  `navbuild_terrain` (ignored) is exact on all npcw8 dumps.
+- TODO: `MonumentBlocker`, deep-sea heights.
+
+### Independent navmeshes
+
+`IndependantNavmesh` (oil rigs, underwater labs, mission dungeons): its own `RustNavmesh` over
+`GetBounds()` (= `OBB(position, size, rotation).ToBounds()`), the default's build params, built by
+the same `BackgroundTileBuilder` pipeline. Data: `<truth>/indnav.json` (tools/truth `IndNavDump`:
+live transforms, `size`, `canMove`/`forceHiRes`/`buildOnEnable`, owning entity, built tiles with
+data when the dump runs after the build); registry `navbuild/indnav.rs` (missing = none).
+`RustNavigation.RebuildTilesInBounds` rebuilds the independents in bounds first (moving ones
+refuse), then the default; their `AddTile` → `RustNavDoorGates.OnTileBuilt` queues doors in the
+tile's region (10 m) for the default's `FlushTileReasserts`, and `Rebuild` ends with
+`ReassertInBounds(bounds)`. npcw7's lab/rig door writes (all 0 polys on the default) come from
+these. Ours (`queue.rs`): `TileBuilder` holds the registry; boot `Rebuild` queues every
+independent tile row by row at `navbuild::start`, requests route independents first, builds use
+the navmesh's grid and `ForceHiRes`, and a built tile only feeds `OnTileBuilt` (its grid).
+`ReassertInBounds` is skipped (vanilla's ran before the det start save). The det start save gates
+only the default navmesh's landings (`rsf.navtiles.gate`); independents land through it.
+Boot timing pin: vanilla lands its still-pending boot tiles over det ticks 1–10 (wall-clock
+`addTileBudgetMs`/`collectBudgetMs` and worker latency, unseedable). The `navtiles` bin keeps the
+independents' AddTile/FailTile frames (no data) in navtiles.jsonl; with a gate, `boot_pinned`
+queues only the tiles landed before it, each due at vanilla's frame (others landed before the
+save). Without the records, every tile queues and lands on the first tick.
+TODO: native independent navmeshes for rig/lab NPC queries: `NavMesh::empty`
+(`CreateEmptyNavMesh`, lo-res params, world-space for static ones) exists, not yet wired; queries
+route by `IndependantNavmesh.FindNavmeshAtPosition` (RustNavMeshHelpers).
 
 ## Server
 

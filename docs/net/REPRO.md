@@ -54,14 +54,16 @@ file name (`script_ent.rs`): `place <itemid> <prefab> [ahead]` (DoPlace on the g
 `socket <itemid> <prefab> <target prefab> <socket>` (DoPlace onto the nearest target's female
 socket), `spawn <prefab> [ahead] [x z]` (`entity.spawn`, at (x, z) on the terrain when given), `flat <x> <z> <radius>` (teleport to the
 flattest dry 14 m square), `beside <prefab>` (admin teleport 1 m past the nearest one, out from its parent, eyes at its
-height: a quarry's fuel storage and switch), `clear <radius>` (`entid kill` every root non-player entity in view
+height: a quarry's fuel storage and switch), `front <prefab> <dist>` (admin teleport `dist` m along its forward,
+facing it: a seat's mount distance/LOS), `clear <radius>` (`entid kill` every root non-player entity in view
 within it: ores, trees, animals in a deployable's SphereCheck), `fill <prefab> <itemid> [amount]` (loot it, move the stack in),
 `rpc <prefab> <Type.Method> [id]` (no-arg RPC on the nearest one), `rpcs <prefab> <Type.Method> <text…>`
 (one string argument per word, `""` = empty), `rpci <prefab> <Type.Method> <i32>`,
 `wire <out prefab> <out slot> <in prefab> <in slot>` (`script_wire.rs`: wields the wire tool,
 `RPC_WireStarted` at the output, `RPC_MakeConnection` from the input; the line runs bounds centre
 to bounds centre in the output's space, full Euler rotation, a child under its parent's; e.g.
-`data/repro/cctv-wired.txt`) · `wait <ms>` ·
+`data/repro/cctv-wired.txt`) · `drive <prefab> <ms> [buttons]` (mount the nearest, hold the
+`InputState` buttons, default FORWARD = 2, then dismount; `data/repro/drive.txt`) · `wait <ms>` ·
 `god` (the bot joins with `global.god` "True" in ClientReady's info: `IsGod` for the owner bot;
 vanilla's `GetBool` is `bool.TryParse`, so "1" reads false).
 Examples in `data/repro/`. `run --keep-bodies` skips the `rsf.clearbodies` before the start save,

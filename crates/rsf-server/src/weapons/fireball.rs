@@ -26,6 +26,9 @@ use crate::truth::projectile_mods::ImpactSpawn;
 #[path = "fireball_damage.rs"]
 mod damage;
 use damage::radial_damage;
+#[path = "fireball_spread.rs"]
+mod spread;
+use spread::try_to_spread;
 
 /// `BaseEntity.Flags.OnFire`.
 const ON_FIRE: i32 = 0x4;
@@ -164,6 +167,7 @@ pub(crate) fn spawn_fireball(world: &mut World, prefab: u32, at: PVec3, pin: Opt
         None => rolled(world, fields, at),
     };
     world.entity_mut(e).insert((fb, EntityFlags(ON_FIRE)));
+    crate::item_physics::net_position::start_synced(world, e);
     if pin.is_none() {
         crate::item_physics::launch(world, e, PVec3::ZERO);
     }
@@ -224,53 +228,27 @@ pub fn tick(world: &mut World) {
     resolve_clock(world);
     super::fire_pins::spread_frame(world);
     let now = world.resource::<SimTime>().seconds();
-    let due: Vec<Entity> = with_query::<(Entity, &FireBall), (), _>(world, |q, world| {
+    // InvokeHandler runs the due invokes in time order: a later Think's query syncs an earlier spread (pose_sync)
+    let mut due: Vec<(f32, u8, Entity)> = with_query::<(Entity, &FireBall), (), _>(world, |q, world| {
         q.iter(world)
-            .filter(|(_, f)| f.next_think <= now || f.die_at <= now || f.spread_at.is_some_and(|t| t <= now))
-            .map(|(e, _)| e)
+            .flat_map(|(e, f)| [(f.next_think < f.die_at).then_some((f.next_think, 0, e)), f.spread_at.map(|t| (t, 1, e)), Some((f.die_at, 2, e))])
+            .flatten()
+            .filter(|&(t, _, _)| t <= now)
             .collect()
     });
-    for e in due {
-        while world.get::<FireBall>(e).is_some_and(|f| f.next_think <= now && f.next_think < f.die_at) {
-            think(world, e);
+    due.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for (_, kind, e) in due {
+        match kind {
+            0 => {
+                while world.get::<FireBall>(e).is_some_and(|f| f.next_think <= now && f.next_think < f.die_at) {
+                    think(world, e);
+                }
+            }
+            1 => try_to_spread(world, e, now),
+            _ if world.get::<FireBall>(e).is_some_and(|f| f.die_at <= now) => kill::kill(world, e),
+            _ => {}
         }
-        try_to_spread(world, e, now);
-        if world.get::<FireBall>(e).is_some_and(|f| f.die_at <= now) {
-            kill::kill(world, e);
-        }
     }
-}
-
-const SPREAD_SITE: &str = "FireBall.TryToSpread";
-
-/// port: FireBall.TryToSpread — won against `0.9 − generation × 0.1`, the `spreadSubEntity`
-/// spawns 0.25 m up and flies off a 45° cone around up at 5–8 m/s.
-#[crate::probe::hit]
-fn try_to_spread(world: &mut World, e: Entity, now: f32) {
-    let Some(f) = world.get::<FireBall>(e).filter(|f| f.spread_at.is_some_and(|t| t <= now)).cloned() else {
-        return;
-    };
-    let won = rand::range(world, SPREAD_SITE, 0.0, 1.0) < 0.9 - f.generation * 0.1;
-    if let Some(mut fb) = world.get_mut::<FireBall>(e) {
-        fb.spread_at = None;
-    }
-    let child = f.fields.spread_sub_entity.as_deref().filter(|_| won);
-    let Some(prefab) = child.and_then(|p| world.resource::<Prefabs>().id_of(p)) else {
-        return;
-    };
-    let pos: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |x| x.position.into());
-    let Some(c) = spawn_fireball(world, prefab, pos + rsf_physics::v3(0.0, 0.25, 0.0), None) else {
-        return;
-    };
-    if let Some(mut fb) = world.get_mut::<FireBall>(c) {
-        fb.creator = f.creator;
-    }
-    let dir = super::launcher::aim_cone_direction(world, 45.0, PVec3::UP);
-    crate::plugins::event_hooks::pair(world, rsf_plugins::Hook::OnFireBallSpread, e, c);
-    let speed = rand::range(world, SPREAD_SITE, 5.0, 8.0);
-    crate::item_physics::launch(world, c, dir * speed);
-    // Gotcha: vanilla's `SendMessage("SetGeneration", float)` meets `SetGeneration(int)` and
-    // fails, so every child stays generation 0.
 }
 
 /// port: FireBall.Think — stationary when it has stopped (pinned: from its recorded rest), the

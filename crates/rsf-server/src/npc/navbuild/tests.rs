@@ -32,7 +32,7 @@ fn navbuild_statics() {
     let tree = |id: u32| {
         prefabs.as_ref().and_then(|p| p.get(id)).is_some_and(|i| i.chain.iter().any(|c| c == "TreeEntity") && i.type_name != "VineSwingingTree")
     };
-    let idx = statics::index(&map, &lib, tree);
+    let idx = statics::index(&map, &lib, Default::default(), tree);
     let items = &idx.items;
     let meshes: Vec<Mesh<'_>> = lib.meshes().iter().map(|m| Mesh(m)).collect();
     let terrain = super::TerrainLayers::from_map(&map).unwrap();
@@ -46,8 +46,8 @@ fn navbuild_statics() {
         let bounds = grid.expand(grid.tile_bounds(tx, ty));
         let aabb = (bounds.min(), bounds.max());
         let found: Vec<_> = items.iter().filter(|i| statics::overlaps(&i.aabb, &aabb)).collect();
-        let hi = found.iter().any(|i| i.kind == statics::Kind::HiRes) || idx.in_tunnel(&aabb);
-        let srcs: Vec<Source<'_>> = found.iter().filter_map(|i| Some(Source { shape: i.shape(&meshes)?, transform: i.m, force_unwalkable: false })).collect();
+        let hi = found.iter().any(|i| i.hi_res) || idx.in_tunnel(&aabb);
+        let srcs: Vec<Source<'_>> = found.iter().filter(|i| !i.hi_res).filter_map(|i| Some(Source { shape: i.shape(&meshes)?, transform: i.m, force_unwalkable: false })).collect();
         let want_cs = 1.0 / f32::from_le_bytes(want[96..100].try_into().unwrap());
         let vanilla_hi = (want_cs - grid.p.params_hi.cell_size).abs() < 1e-4;
         let params = if vanilla_hi { grid.p.params_hi } else { grid.p.params };
@@ -65,4 +65,54 @@ fn navbuild_statics() {
         }
     }
     eprintln!("navbuild statics: {equal}/{total} tiles byte-equal");
+}
+
+/// `ExtractTerrainGeometry` against the leading terrain vertices of every vanilla geo dump in
+/// `RSF_NAVGEO_VANILLA` (default out/vectors/npcw8/geo).
+#[test]
+#[ignore]
+fn navbuild_terrain() {
+    let out = format!("{ROOT}/out");
+    let dir = std::env::var("RSF_NAVGEO_VANILLA").unwrap_or_else(|_| format!("{out}/vectors/npcw8/geo"));
+    let map = crate::physics::parse_map(format!("{out}/m2-26139947/proceduralmap.1000.12345.289.map").as_ref()).unwrap();
+    let layers = super::TerrainLayers::from_map(&map).unwrap();
+    let t = layers.terrain();
+    let lib_path = format!("{ROOT}/../rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so");
+    let nav = NavMesh::load(lib_path.as_ref(), format!("{out}/vectors/npcw7/start.navmesh").as_ref(), 1).unwrap();
+    let grid = Grid::new(nav.payload.unwrap());
+    let (mut files, mut bad_files, mut verts, mut bad) = (0, 0, 0, 0);
+    for e in std::fs::read_dir(&dir).unwrap() {
+        let g = rsf_nav::build::geo::read(&std::fs::read(e.unwrap().path()).unwrap()).unwrap();
+        let (mut v, mut tr) = (Vec::new(), Vec::new());
+        let b = grid.expand(grid.tile_bounds(g.tile.0, g.tile.1));
+        let m = b.min();
+        rsf_nav::build::terrain::extract(&t.height, &t.alpha, &t.meta, [m[0], 0.0, m[2]], b.size()[0].ceil() as i32, &mut v, &mut tr);
+        files += 1;
+        let n = v.iter().zip(&g.verts).filter(|(a, b)| a != b).count() + v.len().saturating_sub(g.verts.len());
+        verts += v.len();
+        bad += n;
+        if n > 0 {
+            bad_files += 1;
+            if bad_files <= 3 {
+                for (a, b) in v.iter().zip(&g.verts).filter(|(a, b)| a != b).take(4) {
+                    eprintln!("{:?}: ours {a:?} vanilla {b:?} d {:e}", g.tile, b.y - a.y);
+                }
+            }
+        }
+    }
+    eprintln!("navbuild terrain: {bad_files}/{files} dumps differ, {bad}/{verts} vertices");
+    assert_eq!(bad, 0);
+}
+
+/// junkpile_e's colliders at vanilla's `RebuildTilesUnder` pose (out/vectors/npc23u probe seq 24826).
+#[test]
+#[ignore]
+fn navbuild_under_bounds() {
+    use rsf_physics::{library::Trs, quat, v3};
+    let lib = rsf_physics::library::ColliderLibrary::load(format!("{ROOT}/{}", crate::config::DEFAULT_COLLIDERS).as_ref()).unwrap();
+    let root = Trs { position: v3(141.2431, 5.0959, 5.775), rotation: quat(0.0, 0.4089, 0.0, -0.9126), scale: v3(1.0, 1.0, 1.0) };
+    for p in lib.prefab(2_264_041_007).unwrap_or_default() {
+        let i = statics::item(&lib, p, &root);
+        eprintln!("layer {} {:?}: {:?}", p.layer, p.shape, i.map(|i| i.aabb));
+    }
 }

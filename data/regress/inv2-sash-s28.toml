@@ -138,6 +138,7 @@ absent = [
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_setattacking missing destroy @ chainsaw.entity: Chainsaw.Server_SetAttacking: IsActiveItem",
+    "rpc rpc_open_rockets missing destroy player @ mlrs.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -175,7 +176,7 @@ causes = [
     "rpc itemcmd missing spawn torch.entity @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc moveitem missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_assist missing update @ player: RPC_Assist: IsVisible(#)",
-    "rpc rpc_open_rockets missing destroy player @ mlrs.entity: -",
+    "rpc rpc_open_rockets missing destroy player @ mlrs.entity: rocketStoragePrefab loot RPC: no such child",
     "rpc rpc_openloot missing destroy @ codelockedhackablecrate: -",
     "rpc rpc_reqdorestrainedpush missing rpc updateditemcontainer @ player: BasePlayer.RPC_ReqDoRestrainedPush: IsVisible(#.#)",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ piano.deployed: RPC_WantsMount: IsVisible(#)",

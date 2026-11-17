@@ -15,6 +15,7 @@ pub type CreateDetailPolymesh = unsafe extern "C" fn(*const BuildParams, Ptr, Pt
 pub type CreateNavData = unsafe extern "C" fn(*const BuildParams, i32, i32, Ptr, Ptr, *mut i32) -> Ptr;
 pub type FreePtr = unsafe extern "C" fn(Ptr) -> u8;
 pub type FreeManagedBlob = unsafe extern "C" fn(Ptr);
+pub type CreateEmptyNavMesh = unsafe extern "C" fn(*const BuildParams, *const V3, *const V3) -> Ptr;
 
 #[derive(Clone, Copy)]
 pub struct BuildApi {
@@ -31,6 +32,7 @@ pub struct BuildApi {
     pub free_detail: FreePtr,
     pub free_tile: FreePtr,
     pub free_blob: FreeManagedBlob,
+    pub create_empty: CreateEmptyNavMesh,
 }
 
 impl BuildApi {
@@ -56,6 +58,7 @@ impl BuildApi {
             free_detail: sym!(FreePtr, b"FreeDetailPolymesh\0"),
             free_tile: sym!(FreePtr, b"FreeTileData\0"),
             free_blob: sym!(FreeManagedBlob, b"FreeManagedBlob\0"),
+            create_empty: sym!(CreateEmptyNavMesh, b"CreateEmptyNavMesh\0"),
         })
     }
 }
