@@ -148,8 +148,7 @@ Docs:
 
 ## Install at merge
 
-- out/ev24/truth/safezones.1000.12345.json and out/ev24/truth2000/safezones.2000.2026.json →
-  out/truth/26139947/ (the extended `SafeZoneDump`; the old files still load with defaults).
+- Nothing (events24's safezones installed with batch 5; F15 needs no truth change).
 
 ## Next
 
