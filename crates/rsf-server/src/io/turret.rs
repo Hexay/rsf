@@ -4,7 +4,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_io::kind::Kind;
-use rsf_proto::generated::protobuf::{AutoTurret as ProtoTurret, Entity as ProtoEntity, PlayerNameID};
+use rsf_proto::generated::protobuf::{AutoTurret as ProtoTurret, Entity as ProtoEntity, PlayerNameID, RCEntity};
 use rsf_proto::generated::unityengine::Vector3;
 
 use super::{IoState, with_io};
@@ -97,5 +97,9 @@ pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: 
     {
         t.power_order = k.power_order;
         t.interference_list = k.interfering.iter().map(|&n| rsf_proto::generated::global::NetworkableId(n)).collect();
+    }
+    // rcEntity on disk: a loaded record's passes through; no RC identifier is ported (`rcIdentifier` "")
+    if info.for_disk && msg.rc_entity.is_none() {
+        msg.rc_entity = Some(Box::new(RCEntity { identifier: Some(String::new()), password: Some(String::new()), ..Default::default() }));
     }
 }

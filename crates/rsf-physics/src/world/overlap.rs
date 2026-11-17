@@ -70,9 +70,27 @@ impl PhysicsWorld {
         &self,
         volume: &Volume,
         filter: &QueryFilter,
-        mut found: impl FnMut(ColliderRef) -> bool,
+        found: impl FnMut(ColliderRef) -> bool,
     ) -> bool {
         self.count_query();
+        self.scan(volume, filter, found)
+    }
+
+    /// A trigger's contacts from the simulation step: an overlap that is not a query (no
+    /// transform sync, not in `query_count`).
+    pub fn trigger_overlap(&self, volume: &Volume, filter: &QueryFilter, out: &mut Vec<ColliderRef>) {
+        self.scan(volume, filter, |r| {
+            out.push(r);
+            false
+        });
+    }
+
+    fn scan(
+        &self,
+        volume: &Volume,
+        filter: &QueryFilter,
+        mut found: impl FnMut(ColliderRef) -> bool,
+    ) -> bool {
         if filter.sees_terrain()
             && let Some(t) = &self.terrain
             && t.heightfield().overlaps(volume)

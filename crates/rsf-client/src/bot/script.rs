@@ -3,7 +3,7 @@
 //! `template <name>` · `teleport <x> <z>` · `give <itemid> <amount>` · `drop <itemid> <amount>` · `console <command…>` ·
 //! `box` (place a wooden box) · `open` (open the nearest storage container, end the loot) ·
 //! `place <itemid> <prefab> [ahead]` · `socket <itemid> <prefab> <target prefab> <socket>` ·
-//! `spawn <prefab> [ahead]` · `flat <x> <z> <radius>` · `fill <prefab> <itemid> [amount]` · `rpc <prefab> <Type.Method> [id]`
+//! `spawn <prefab> [ahead]` · `flat <x> <z> <radius>` · `wet <prefab> <x> <z> <radius>` · `fill <prefab> <itemid> [amount]` · `rpc <prefab> <Type.Method> [id]`
 //! · `rpcs <prefab> <Type.Method> <text>` · `rpci <prefab> <Type.Method> <i32>` (script_ent.rs) ·
 //! `swing <itemid> <prefab> [n]` · `wire <out prefab> <slot> <in prefab> <slot>` (script_wire.rs) ·`voice <bytes>` (one raw VoiceData) · `only <bot> <step…>` ·
 //! `wait <ms>` · `god` (join with `global.god` on). After the steps the bot writes `placed-<bot>.json` to `--out`: the entities that
@@ -43,6 +43,8 @@ pub enum Step {
     /// `spawn <prefab> [ahead] [x z]`: at (x, z) when given, else `ahead` m off in a random direction.
     Spawn(String, f32, Option<(f32, f32)>),
     Flat(f32, f32, f32),
+    /// `wet <prefab> <x> <z> <radius>` (script_ent.rs).
+    Wet(String, f32, f32, f32),
     Clear(f32),
     Beside(String),
     Front(String, f32),
@@ -50,8 +52,8 @@ pub enum Step {
     Rpc(String, String, u32),
     /// `rpcs <prefab> <Type.Method> <text>`: one string argument.
     RpcStr(String, String, Vec<String>),
-    /// `rpci <prefab> <Type.Method> <i32>`: one Int32 argument.
-    RpcInt(String, String, i32),
+    /// `rpci <prefab> <Type.Method> <i32> [0|1]`: an Int32 argument, then a Bool if given.
+    RpcInt(String, String, i32, Option<bool>),
     Wait(u64),
     /// `god`: joins with `global.god` on (applied at the join, wherever the line stands).
     God,
@@ -59,8 +61,9 @@ pub enum Step {
     Voice(usize),
     /// `swing <itemid> <prefab> [n]` (script_ent.rs).
     Swing(i32, String, u32),
-    /// `wire <out prefab> <out slot> <in prefab> <in slot>` (script_wire.rs).
-    Wire(String, i32, String, i32),
+    /// `wire|hose <out prefab> <out slot> <in prefab> <in slot>` (script_wire.rs); the last field
+    /// is `hose`.
+    Wire(String, i32, String, i32, bool),
     /// `drive <prefab> <ms> [buttons]` (script_ent.rs).
     Drive(String, u64, i32),
     /// `only <bot> <step…>`: the step for bot index `bot` only; the others skip it.
@@ -109,13 +112,14 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
                 Step::Spawn(prefab, ahead, at)
             }
             "flat" => Step::Flat(num(w.next(), line)?, num(w.next(), line)?, num(w.next(), line)?),
+            "wet" => Step::Wet(word(w.next(), line)?, num(w.next(), line)?, num(w.next(), line)?, num(w.next(), line)?),
             "clear" => Step::Clear(num(w.next(), line)?),
             "beside" => Step::Beside(word(w.next(), line)?),
             "front" => Step::Front(word(w.next(), line)?, num(w.next(), line)?),
             "fill" => Step::Fill(word(w.next(), line)?, num(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "rpc" => Step::Rpc(word(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "drive" => Step::Drive(word(w.next(), line)?, num(w.next(), line)?, w.next().map_or(Ok(crate::movement::buttons::FORWARD), |s| num(Some(s), line))?),
-            "wire" => Step::Wire(word(w.next(), line)?, num(w.next(), line)?, word(w.next(), line)?, num(w.next(), line)?),
+            "wire" | "hose" => Step::Wire(word(w.next(), line)?, num(w.next(), line)?, word(w.next(), line)?, num(w.next(), line)?, verb == "hose"),
             "rpcs" => {
                 let (prefab, method) = (word(w.next(), line)?, word(w.next(), line)?);
                 let texts: Vec<String> = w.map(|t| if t == "\"\"" { String::new() } else { t.to_owned() }).collect();
@@ -124,7 +128,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
                 }
                 Step::RpcStr(prefab, method, texts)
             }
-            "rpci" => Step::RpcInt(word(w.next(), line)?, word(w.next(), line)?, num(w.next(), line)?),
+            "rpci" => Step::RpcInt(word(w.next(), line)?, word(w.next(), line)?, num(w.next(), line)?, w.next().map(|b| b == "1")),
             "wait" => Step::Wait(num(w.next(), line)?),
             "god" => Step::God,
             _ => return Err(format!("unknown script line: {line}")),
@@ -179,13 +183,14 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Socket(item, prefab, target, socket) => script_ent::place_socket(bot, *item, prefab, (target, socket)).await,
         Step::Spawn(prefab, ahead, at) => script_ent::spawn(bot, prefab, *ahead, *at).await,
         Step::Flat(x, z, r) => script_ent::teleport_flat(bot, *x, *z, *r).await,
+        Step::Wet(prefab, x, z, r) => script_ent::spawn_wet(bot, prefab, *x, *z, *r).await,
         Step::Clear(radius) => script_ent::clear(bot, *radius).await,
         Step::Beside(prefab) => script_ent::beside(bot, prefab).await,
         Step::Front(prefab, d) => script_ent::front(bot, prefab, *d).await,
         Step::Fill(prefab, item, n) => script_ent::fill(bot, prefab, *item, *n).await,
         Step::Rpc(prefab, method, id) => script_ent::rpc(bot, prefab, method, *id, RpcArg::None).await,
         Step::RpcStr(prefab, method, text) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Strs(text)).await,
-        Step::RpcInt(prefab, method, arg) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Int(*arg)).await,
+        Step::RpcInt(prefab, method, arg, b) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Int(*arg, *b)).await,
         Step::Wait(ms) => bot.idle(*ms).await,
         Step::God => Ok(()),
         Step::Voice(n) => {
@@ -196,7 +201,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
             bot.intent("script", "VoiceData", json!({"bytes": n}), 0, 900, |c| c.send_packet(packet)).await.map(drop)
         }
         Step::Swing(item, prefab, n) => script_ent::swing(bot, *item, prefab, *n).await,
-        Step::Wire(o, ok, i, ik) => super::script_wire::wire(bot, (o, *ok), (i, *ik)).await,
+        Step::Wire(o, ok, i, ik, hose) => super::script_wire::wire(bot, (o, *ok), (i, *ik), *hose).await,
         Step::Drive(prefab, ms, buttons) => script_ent::drive(bot, prefab, *ms, *buttons).await,
         Step::Only(idx, step) if *idx == bot.idx => Box::pin(run_step(bot, step)).await,
         Step::Only(..) => Ok(()),

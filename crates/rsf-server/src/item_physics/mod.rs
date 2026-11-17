@@ -20,7 +20,6 @@ use rsf_physics::{QueryFilter, Vec3 as PVec3};
 
 use crate::entity::Transform;
 use crate::physics::Physics;
-use crate::sim::SimTime;
 use crate::world::WorldInfo;
 
 /// A moving world item (removed once asleep).
@@ -90,11 +89,13 @@ pub fn launch_spinning(world: &mut World, e: Entity, velocity: PVec3, spin: PVec
         #[cfg(feature = "physx")]
         physx::launch_spinning(world, e, velocity, spin);
     } else {
+        // every FireBall prefab's Rigidbody has m_LinearDamping 0 (rsf-assets-scan --prefab)
+        let drag = if world.get::<crate::weapons::fireball::FireBall>(e).is_some() { 0.0 } else { AIR_DRAG };
         world.entity_mut(e).insert(ItemBody {
             velocity,
             radius: ITEM_RADIUS,
             offset: 0.0,
-            drag: AIR_DRAG,
+            drag,
             resting: 0.0,
         });
     }
@@ -157,8 +158,10 @@ pub fn step_bodies(world: &mut World) {
     net_position::run(world);
 }
 
+/// Gotcha: the fixed grid runs on `Time.time` (`start::time`); lockstep's `SimTime` is ~one frame
+/// ahead of it and stepped a frame early (a spread fireball skipped its teleport, fix-events24).
 fn step_fixed(world: &mut World) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     let mut done = world.get_resource_or_init::<PhysicsClock>().0;
     let mut steps = 0;
     while done + FIXED_DT <= now && steps < MAX_STEPS {

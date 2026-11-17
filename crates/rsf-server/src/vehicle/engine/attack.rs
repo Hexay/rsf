@@ -1,6 +1,5 @@
 //! The attack helicopter's RPCs (`rsf-vehicle` `attack_heli`; the pod: `rockets`): gunner view,
-//! rocket ammo type and reload, and a passenger's dismount. Safe zones are not ported
-//! (`InSafeZone` false).
+//! rocket ammo type and reload, a passenger's dismount, and the safe zone flag.
 
 use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;
@@ -59,7 +58,23 @@ pub fn gunner_view(world: &mut World, target: Entity, player: Entity, open: bool
         return;
     }
     let passenger = is_passenger(world, target, player);
-    with_engine(world, target, |env, v| rsf_vehicle::attack_heli::set_gunner_view(env, v, open, passenger, false));
+    let safe = crate::world::safe_zone_trigger::in_safe_zone(world, target);
+    with_engine(world, target, |env, v| rsf_vehicle::attack_heli::set_gunner_view(env, v, open, passenger, safe));
+}
+
+/// port: AttackHelicopter.EnterTrigger / LeaveTrigger — `Reserved10` = `InSafeZone()`. Ours runs
+/// on a safe zone enter/leave only (a vehicle's other triggers don't re-evaluate it).
+#[crate::probe::hit]
+pub fn on_safe_zone_change(world: &mut World, e: Entity) {
+    if !attack(world, e) {
+        return;
+    }
+    let safe = crate::world::safe_zone_trigger::in_safe_zone(world, e);
+    let flag = crate::base::flags::RESERVED10;
+    with_engine(world, e, |env, v| {
+        let (on, off) = if safe { (flag, 0) } else { (0, flag) };
+        rsf_vehicle::env::Env::set_flags(env, v, on, off);
+    });
 }
 
 /// `PrePlayerDismount(player, seat)` on the seat's attack helicopter.

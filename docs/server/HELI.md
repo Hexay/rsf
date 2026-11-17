@@ -30,7 +30,8 @@ store; `math::unity`).
 - `targets.rs`: `UpdateTargetList` (first in `Update`): players in the PlayerGrid's 32 m cells
   (`entity/player_grid.rs`: a cell moves on a moving tick or `MovePosition`, not on RespawnAt)
   covering 150 m (`GetPlayersInSphere`, no distance check) with `GetThreatLevel` > 0.5 (cached
-  30 s: a belt gun 2, three worn items 1, asleep 0) and `PlayerVisible` (a trace from 6 m under
+  30 s: a belt gun 2, three worn items 1, asleep 0), not `InSafeZone` (new targets only;
+  SERVER.md § Safe zones) and `PlayerVisible` (a trace from 6 m under
   the heli to the eyes, first hit the player; night: within 40 m of the interest zone); a
   line-of-sight check each second, dropped after 6 s unseen or dead. Each kept target makes
   `CanStrafe`/`CanUseNapalm`'s draws. With targets, patrol keeps its interest zone and orbits
@@ -71,20 +72,24 @@ store; `math::unity`).
 - Unity's native `Random` (`onUnitSphere`: wind) uses the platform libm: glibc on Linux captures.
 - **Dive sites**: the save holds none (`DiveSite` is not saved), so vanilla's `SpawnTick` places
   8 at f1932 (`divesites` population); their `junkpile_b` meshes (layer 16) are seabed colliders
-  in `GetAppropriatePosition`'s sweeps (h1 at f6676 hits divesite_d 5136). The event checks don't
-  fill populations: `populate::collider_pins` places vanilla's (`rsf.dumptype DiveSite` poses,
-  spawn frames from `det-spawns.jsonl`, capture with `RSF_DET_SPAWNS`) as colliders only.
+  in `GetAppropriatePosition`'s sweeps (h1 at f6676 hits divesite_d 5136). The main heli check
+  fills the real populations (`populate::init`, ~5 min; the dive sites alone don't place
+  vanilla's: the fill shares draws with the other populations). Fallback `RSF_EVENT_DIVE_PINS=1`:
+  `populate::collider_pins` places vanilla's (`rsf.dumptype DiveSite` poses, spawn frames from
+  `det-spawns.jsonl`, capture with `RSF_DET_SPAWNS`) as colliders only.
 - Known gaps (2026-11-14; main 2072/2072 with `--features physx` (out/ev21/heli-main); guns
   166/166, strafe 672/672, flee 482/482; casts walk vanilla's pruner tree, docs/physics/PHYSICS.md
   § Pruner order):
-  - Main's wreck fireballs (counted, not failing): a spread child (`TryToSpread`: `CreateEntity`
+  - Main's wreck fireballs (counted, not failing; 0 dumps differ on main and out/ev23/heli-f3): a spread child (`TryToSpread`: `CreateEntity`
     at the origin, then moved) whose move no physics query syncs before the next frame with a
     fixed step starts that step from the origin (Unity writes an interpolated body's PhysX pose
     back first), falls and dies by `OnInvalidPosition` (`item_physics::pose_sync`; every
-    `PhysicsWorld` query counts as a sync; fireballs run their `syncPosition` tick). Probed with
-    tools/tap `FireBallTap` (`RSF_TAP_FIREBALL=1`; out/ev23/heli-f3). Left: 29 dumps differ
-    (ours spawns 22 children vs vanilla's 12), our spread times land a frame late (208.81 vs
-    f6681).
+    `PhysicsWorld` query counts as a sync, a trigger contact does not; the fixed grid runs on
+    `Time.time`; fireballs run their `syncPosition` tick; children are generation + 1). Probed
+    with tools/tap `FireBallTap` (`RSF_TAP_FIREBALL=1`; out/ev23/heli-f3). Under lockstep a
+    fireball's `Think`/`TryToSpread`/`Extinguish` are `InvokeHandler` entries (vanilla's list
+    order within a frame: 5823's spread before 5851/5821's Thinks at f6277); every FireBall
+    prefab's Rigidbody has `m_LinearDamping` 0 (the fallen ones reach y −500 on vanilla's frame).
   - Main's gibs (PhysX only; without the feature they rest on the terrain: 588 entries): 4 of
     vanilla's 10 (pieces part00/05/07/08, ids 5807/5812/5814/5815, in all four vanilla captures)
     sink through the terrain (Discrete PCM convex vs heightfield) and die at y < −500 before

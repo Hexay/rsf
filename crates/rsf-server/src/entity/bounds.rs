@@ -16,6 +16,12 @@ pub fn rotation_of(world: &World, e: Entity) -> Quat {
     if let Some(p) = world.get::<Player>(e) {
         return euler(0.0, p.transform_yaw, 0.0);
     }
+    transform_rotation(world, e)
+}
+
+/// A non-player's `transform.rotation`: its `StoredRotation` while it stands, else `Quaternion.Euler`
+/// of the networked angles.
+pub fn transform_rotation(world: &World, e: Entity) -> Quat {
     world.get::<Transform>(e).map_or(Quat::IDENTITY, |t| match world.get::<StoredRotation>(e) {
         Some(s) if s.euler == t.rotation => s.q,
         _ => euler(t.rotation.x, t.rotation.y, t.rotation.z),

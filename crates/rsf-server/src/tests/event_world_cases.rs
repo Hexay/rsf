@@ -24,7 +24,22 @@ fn patrolheli_matches_vanilla() {
         c.colliders = Some(format!("{OUT}/../{}", crate::config::DEFAULT_COLLIDERS).into());
         c.map = format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map").into();
     };
-    world_check_cfg(&log, physx, |_| {});
+    // the dive sites the heli's seabed sweeps hit come from the real population (~5 min);
+    // RSF_EVENT_DIVE_PINS=1 places vanilla's as colliders instead (populate::collider_pins)
+    let pins = std::env::var("RSF_EVENT_DIVE_PINS").is_ok_and(|v| v == "1");
+    world_check_cfg(&log, physx, |w| if !pins { populations(w) });
+}
+
+/// The spawn populations over the booted save (`SpawnHandler`, as `runtime::preload` loads them),
+/// in place of a capture's collider pins.
+fn populations(w: &mut bevy_ecs::world::World) {
+    w.remove_resource::<crate::populate::collider_pins::ColliderPins>();
+    let truth = w.resource::<crate::config::ServerConfig>().truth.clone();
+    let read = |f: &str| std::fs::read_to_string(truth.join(f)).unwrap();
+    let mut defs = crate::truth::spawns::SpawnPopulations::from_json(&read("spawns.json")).unwrap();
+    defs.checks = std::sync::Arc::new(crate::truth::spawn_checks::SpawnChecks::from_json(&read("spawnchecks.json")).unwrap());
+    let layers = w.resource::<crate::world::layers::TerrainLayers>().clone();
+    crate::populate::init(w, defs, layers, true);
 }
 
 #[test]

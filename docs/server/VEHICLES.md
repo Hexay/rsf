@@ -333,7 +333,7 @@ a torpedo in the torpedo storage; lights off 300 s unused). `curSubDepthY` (wate
 engine's: the flat ocean (level 0) over the body, pinned in the world check. `SubmarineUpdate`
 sends the live rudder, packed throttle/`GetUpDownInput` (auto-surface 0.15 past
 `timeUntilAutoSurface`), fuel and oxygen. Torpedo fire (the driver's primary fire, in the water
-and past `reloadTime`: `InSafeZone` only resets the reload — no safe zones here; else
+and past `reloadTime`: the driver's `InSafeZone` (SERVER.md § Safe zones) only resets the reload; else
 `TryFireProjectile` at `GetSpeed() + 2`, `MarkHostileFor`, `TorpedoFired`; a fresh press that
 launched nothing tells the driver `TorpedoFireFailed`, at most every 0.5 s) and `LightToggle`
 (the driver's `Reserved5`). The launch (`engine/torpedo.rs`): the storage's last loaded
@@ -381,7 +381,7 @@ riderless and grounded, `SetDefaultInputState` leaves throttle 0, airborne −1)
 fires nothing → `WeaponFireFailed` when the pod is empty; a FIRE_SECONDARY press → `TryFireFlare`,
 else `FlareFireFailed`), the gunner's input time, `RPC_Open/CloseGunnerView`,
 `RPC_SetRocketAmmoType` / `RPC_TriggerRocketReload` (driver, IsVisible 3) and `PrePlayerDismount`
-(`Reserved9`; no safe zones). The pod (`AttackHelicopterRockets`, `rockets::Pod` on the
+(`Reserved9`; not opened in a safe zone). The pod (`AttackHelicopterRockets`, `rockets::Pod` on the
 `rocketStoragePrefab` child; fields: truth `attack_heli.rs`): `CanFireRocket`/`IsReloading`
 (0.5 s apart, 6 per 8 s reload), `GetRocketAmount` by `preferredRocketType`, the muzzles
 alternate right first (components.json `AttackHeliRocketMuzzles`, tools/truth `VehicleDump`),
@@ -406,9 +406,9 @@ heli excluded as a parent; empty clip → reload), aim from `serverInput.aimAngl
 (components.json `TurretMuzzle`, tools/truth `VehicleDump`); its socket-space `.y` is
 `muzzleYOffset`, and `ServerUse` fires from it along the socket's forward. A spin-up gun
 (`ITurretNotify`): `OnAddedRemovedToTurret` on attach, `WarmupTick(true)` + `CanShoot` before a
-shot, `WarmupTick(false)` while not firing or on detach (`autoturret::spin`). Not ported:
-`Reserved10` / `InSafeZone` (no `TriggerSafeZone` volumes in truth or anywhere in the server), gunner
-input reset. World checks (2026-11-13, staged truth out/truth-stage/veh15-full): `task vehicles3:world`
+shot, `WarmupTick(false)` while not firing or on detach (`autoturret::spin`). `Reserved10` =
+`InSafeZone` on a safe zone enter/leave (`attack::on_safe_zone_change`; vanilla re-evaluates on
+any trigger). Not ported: gunner input reset. World checks (2026-11-13, staged truth out/truth-stage/veh15-full): `task vehicles3:world`
 **637/637**; `task vehicles4:world` (turret and gunner; out/vectors/vehicles4) **635/637**: the two
 left (f658–659, `h=` throttle −1 vs ours 0) are physics. The first stale-input
 `SetDefaultInputState` after both riders left finds vanilla's body off the ground for one step

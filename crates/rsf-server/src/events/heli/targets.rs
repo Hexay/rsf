@@ -138,8 +138,7 @@ pub fn in_deep_sea(p: PVec3) -> bool {
     inside(p.x, -5900.0) && inside(p.y, 0.0) && inside(p.z, 0.0)
 }
 
-/// A target the list drops or never takes: in a no-go zone or the deep sea. Gotcha: safe zones
-/// (`InSafeZone`: TriggerSafeZone volumes of monuments) are not ported.
+/// A target the list drops or never takes: in a no-go zone or the deep sea.
 fn excluded(world: &World, h: &PatrolHeli, ply: Entity) -> bool {
     let p = pos(world, ply);
     super::zones::in_no_go(h, p) || in_deep_sea(p)
@@ -195,7 +194,8 @@ pub fn update_target_list(world: &mut World, h: &mut PatrolHeli) {
 #[crate::probe::hit]
 fn add_new_targets(world: &mut World, h: &mut PatrolHeli) {
     for ply in crate::entity::player_grid::players_in_grid(world, h.pos, 150.0) {
-        if excluded(world, h, ply) || h.targets.iter().any(|t| t.ply == ply) || threat_level(world, ply) <= 0.5 || !player_visible(world, h, ply) {
+        let safe = crate::world::safe_zone_trigger::in_safe_zone(world, ply);
+        if safe || excluded(world, h, ply) || h.targets.iter().any(|t| t.ply == ply) || threat_level(world, ply) <= 0.5 || !player_visible(world, h, ply) {
             continue;
         }
         try_add(world, h, ply);
