@@ -198,7 +198,7 @@ pub async fn fill(bot: &mut Bot, short: &str, item: i32, amount: u32) -> Result<
 pub enum RpcArg<'a> {
     None,
     Strs(&'a [String]),
-    Int(i32),
+    Int(i32, Option<bool>),
 }
 
 /// `rpc <prefab> <Type.Method> [id]`: the method on the nearest `prefab`, no arguments (`id`
@@ -209,7 +209,8 @@ pub async fn rpc(bot: &mut Bot, short: &str, method: &str, id: u32, arg: RpcArg<
     approach(bot, &n).await?;
     let (args, shown) = match arg {
         RpcArg::Strs(ts) => (ts.iter().flat_map(|t| [(t.len() as u32).to_le_bytes().as_slice(), t.as_bytes()].concat()).collect(), json!(ts)),
-        RpcArg::Int(a) => (a.to_le_bytes().to_vec(), json!([a])),
+        RpcArg::Int(a, None) => (a.to_le_bytes().to_vec(), json!([a])),
+        RpcArg::Int(a, Some(b)) => ([a.to_le_bytes().as_slice(), &[b as u8]].concat(), json!([a, b])),
         RpcArg::None => (Vec::new(), Value::Null),
     };
     bot.rpc_named((ty, name, id), n.id, args, shown, 1000).await.map(drop)

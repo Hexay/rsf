@@ -3,6 +3,7 @@
 //! unwired.
 
 mod biofuel;
+pub mod candle;
 mod cctv;
 pub mod cctv_aim;
 mod cctv_rpc;
@@ -16,6 +17,7 @@ mod controls;
 pub mod kinetic;
 mod lights;
 mod rf;
+mod search_light_aim;
 mod turret;
 
 pub use cctv::{loaded_zoom, update_rc_access};
@@ -110,6 +112,8 @@ pub enum Timer {
     GatherStaticCameras,
     /// `ComputerStation.ControlCheck` (every frame while viewing)
     ControlCheck,
+    /// `Candle.Burn` off lockstep
+    CandleBurn,
 }
 
 pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
@@ -120,6 +124,7 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::SearchLightTick => lights::search_light_tick(world, e),
         Timer::GatherStaticCameras => computer::gather_static_cameras(world, e),
         Timer::ControlCheck => computer::control_check(world, e),
+        Timer::CandleBurn => candle::burn_timer(world, e),
     }
 }
 
@@ -131,6 +136,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     crate::io::turret::save(world, e, info, msg);
+    search_light_aim::save(world, e, msg);
     cctv::save(world, e, info, msg);
     computer::save(world, e, info, msg);
     rf::pager_save(world, e, msg);

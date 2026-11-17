@@ -47,6 +47,7 @@ pub fn ignite_in_range(world: &mut World, e: Entity, id: u64) {
             }
         } else if ctx::is(world, t, "Candle") {
             ctx::set(world, t, ON, true);
+            super::candle::update_invokes(world, t);
         }
     }
     let damage = field(world, e, "SelfDamagePerIgnite", 0.5);

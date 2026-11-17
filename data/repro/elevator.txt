@@ -1,0 +1,19 @@
+# botfarm repro script (docs/net/REPRO.md): two elevator floors on a foundation (DoPlace onto its
+# block socket, then onto the first floor's elevator socket), one powered (input 2, 5) by a
+# small generator (any floor's power reaches all: RefreshPowerStatus); the lift is called down and up (ElevatorLift.Server_RaiseLowerFloor: Int32
+# floor, Bool relative; int.MinValue = bottom, express). Not ported in ours yet: Elevator/ElevatorLift.
+# Fixed spots around the bigmap rally (-256, 440); spawns face the bot.
+clear 20
+spawn foundation 0 -253 442
+wait 500
+socket 1177596584 elevator foundation foundation/sockets/block-female/1
+wait 800
+socket 1177596584 elevator elevator elevator/sockets/elevator-female
+wait 800
+spawn generator.small 0 -257 444
+wire generator.small 0 elevator 2
+wait 2000
+rpci elevator_lift ElevatorLift.Server_RaiseLowerFloor -2147483648 0
+wait 9000
+rpci elevator_lift ElevatorLift.Server_RaiseLowerFloor 1 1
+wait 9000

@@ -50,8 +50,8 @@ pub enum Step {
     Rpc(String, String, u32),
     /// `rpcs <prefab> <Type.Method> <text>`: one string argument.
     RpcStr(String, String, Vec<String>),
-    /// `rpci <prefab> <Type.Method> <i32>`: one Int32 argument.
-    RpcInt(String, String, i32),
+    /// `rpci <prefab> <Type.Method> <i32> [0|1]`: an Int32 argument, then a Bool if given.
+    RpcInt(String, String, i32, Option<bool>),
     Wait(u64),
     /// `god`: joins with `global.god` on (applied at the join, wherever the line stands).
     God,
@@ -59,8 +59,9 @@ pub enum Step {
     Voice(usize),
     /// `swing <itemid> <prefab> [n]` (script_ent.rs).
     Swing(i32, String, u32),
-    /// `wire <out prefab> <out slot> <in prefab> <in slot>` (script_wire.rs).
-    Wire(String, i32, String, i32),
+    /// `wire|hose <out prefab> <out slot> <in prefab> <in slot>` (script_wire.rs); the last field
+    /// is `hose`.
+    Wire(String, i32, String, i32, bool),
     /// `drive <prefab> <ms> [buttons]` (script_ent.rs).
     Drive(String, u64, i32),
     /// `only <bot> <step…>`: the step for bot index `bot` only; the others skip it.
@@ -115,7 +116,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             "fill" => Step::Fill(word(w.next(), line)?, num(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "rpc" => Step::Rpc(word(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "drive" => Step::Drive(word(w.next(), line)?, num(w.next(), line)?, w.next().map_or(Ok(crate::movement::buttons::FORWARD), |s| num(Some(s), line))?),
-            "wire" => Step::Wire(word(w.next(), line)?, num(w.next(), line)?, word(w.next(), line)?, num(w.next(), line)?),
+            "wire" | "hose" => Step::Wire(word(w.next(), line)?, num(w.next(), line)?, word(w.next(), line)?, num(w.next(), line)?, verb == "hose"),
             "rpcs" => {
                 let (prefab, method) = (word(w.next(), line)?, word(w.next(), line)?);
                 let texts: Vec<String> = w.map(|t| if t == "\"\"" { String::new() } else { t.to_owned() }).collect();
@@ -124,7 +125,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
                 }
                 Step::RpcStr(prefab, method, texts)
             }
-            "rpci" => Step::RpcInt(word(w.next(), line)?, word(w.next(), line)?, num(w.next(), line)?),
+            "rpci" => Step::RpcInt(word(w.next(), line)?, word(w.next(), line)?, num(w.next(), line)?, w.next().map(|b| b == "1")),
             "wait" => Step::Wait(num(w.next(), line)?),
             "god" => Step::God,
             _ => return Err(format!("unknown script line: {line}")),
@@ -185,7 +186,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Fill(prefab, item, n) => script_ent::fill(bot, prefab, *item, *n).await,
         Step::Rpc(prefab, method, id) => script_ent::rpc(bot, prefab, method, *id, RpcArg::None).await,
         Step::RpcStr(prefab, method, text) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Strs(text)).await,
-        Step::RpcInt(prefab, method, arg) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Int(*arg)).await,
+        Step::RpcInt(prefab, method, arg, b) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Int(*arg, *b)).await,
         Step::Wait(ms) => bot.idle(*ms).await,
         Step::God => Ok(()),
         Step::Voice(n) => {
@@ -196,7 +197,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
             bot.intent("script", "VoiceData", json!({"bytes": n}), 0, 900, |c| c.send_packet(packet)).await.map(drop)
         }
         Step::Swing(item, prefab, n) => script_ent::swing(bot, *item, prefab, *n).await,
-        Step::Wire(o, ok, i, ik) => super::script_wire::wire(bot, (o, *ok), (i, *ik)).await,
+        Step::Wire(o, ok, i, ik, hose) => super::script_wire::wire(bot, (o, *ok), (i, *ik), *hose).await,
         Step::Drive(prefab, ms, buttons) => script_ent::drive(bot, prefab, *ms, *buttons).await,
         Step::Only(idx, step) if *idx == bot.idx => Box::pin(run_step(bot, step)).await,
         Step::Only(..) => Ok(()),

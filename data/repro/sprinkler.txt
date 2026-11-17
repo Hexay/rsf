@@ -1,0 +1,13 @@
+# botfarm repro script (docs/net/REPRO.md): a water barrel filled with water, hosed (`hose`:
+# the hose tool's WireTool clicks) into a sprinkler; a small planter placed (OnDeployed joins the
+# SplashableGrid) in its reach. The sprinkler drains the barrel 1/s and splashes the planter.
+# Fixed spots around the bigmap rally (-256, 440); spawns face the bot.
+clear 20
+spawn waterbarrel 0 -256 444
+fill waterbarrel -1779180711 200
+spawn electric.sprinkler.deployed 0 -254 442
+hose waterbarrel 0 electric.sprinkler.deployed 0
+wait 1000
+teleport -253 440
+place 1903654061 planter.small.deployed 2
+wait 20000

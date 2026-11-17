@@ -159,7 +159,8 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   `ioEntity: - | {}`, which read as "vanilla has none").
 - ElectricGenerator.Save: `electricGenerator` on disk for every generator (`io/save.rs`).
 - SearchLight: rsf-io `Kind::Plain` (consumption 10); `OnFlagsChanged`: HasPower arriving while
-  flickering → host `Hurt(25)`. The RPC/aim side: `electric/lights.rs`.
+  flickering → host `Hurt(25)`. The RPC side: `electric/lights.rs`; `aimDir` (SetTargetAimpoint,
+  Save's `autoturret.aimDir`): `electric/search_light_aim.rs`. Candle.Burn: `electric/candle.rs`.
 - Igniter (rsf-io `igniter.rs`, host `electric/igniter.rs`): On + `IgniteInRange` repeat while
   powered and `CanIgnite` (health ≥ 10 %, polled into the node per frame; a rise is `OnRepair`'s
   SendChangedToRoot); DesiredPower 0 when it can't. IgniteInRange: Vis.Entities from `Eyes`
@@ -167,8 +168,8 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   then `Hurt(SelfDamagePerIgnite, ElectricShock)`. Not ported: torches, fireworks, sky lanterns,
   confetti cannons, dud explosives as targets. Check (2026-11-17, `data/repro/igniter.txt`):
   0/29 actions differ; the igniter (On, health 247), lit furnace, candle set and search light
-  equal vanilla's window.end.sav. Left: the generator output's `worldSpaceRotation` is 4–5 ulps
-  off for a non-axis-aligned input (the spawn's LookRotation through `wire_check::handle_direction`).
+  equal vanilla's window.end.sav. The output's `worldSpaceRotation` uses the input's stored
+  quaternion (`entity::bounds::transform_rotation` in `entity_chain`): equal since fix-io16.
 - Biofuel: `rsf_io::biofuel` (CanAcceptItem, yields, UpdateProcessingProgress, item callbacks)
   + `biofuel_process` (ProcessFood invoke, OutputProcessedFuel, stir charge, DoRemoves); the node
   mirrors the generator's `LootInventory` (`io/biofuel.rs`: written back after each graph call,
