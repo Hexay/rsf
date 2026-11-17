@@ -711,7 +711,13 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   (prefab library box). The crew check runs it under `--features physx` (m2 map for the scene):
   fireballs rest within ~5 cm of vanilla's, the merge lands at det 383 as vanilla's, first diff
   dump 44 → 63 (FireBall#1/#5 vanilla-only, score still 339/637). Default (sphere) builds keep
-  dump 44. Next: dump 63's fireballs, then whatever moves the score. Also scientist 3689 poses drift
+  dump 44. Next: dump 63's fireballs, then whatever moves the score.
+- Trigger opt-ins (goal 3): FlameThrower's flame `SphereCast` and its fireball-spawn
+  `GamePhysics.CheckSphere` (`GamePhysics::check_sphere_global`) now hit triggers; combat5-flame-s26
+  and sja2-flamepin-s10 pass (state≠ 360 → 359). The NPC shot's `TraceAll` passes `Ignore`
+  (no change). Run filtered regress directly (`target/sim/replay regress run -j 2 …`), not through
+  locked.sh: merge waves hold the gate lock for the whole batch. Lab-door rotation and the rsf-ai
+  anchor-loss rebind are untouched. Also scientist 3689 poses drift
   from det 272 (0.9 cm → 11 cm; scratchpad pose.py compares TickMovement poses vs "npc tick").
 - rsf-npc vectors on crew29 (`RSF_NPC_VECTORS=…/crew29/vec`): 2583 pass, 4 fail — AttackTick /
   TriggerDown write flamethrower `ammo` (149), not modelled in rsf-npc.
