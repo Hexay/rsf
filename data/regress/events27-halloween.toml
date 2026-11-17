@@ -1,0 +1,29 @@
+note = "HalloweenHunt via event_halloween: initial candies, 4 pickups (+1 too early, +1 too late), replacements ahead, end messages and award"
+source = "out/botfarm/ev27/r1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "1a0b8089efbd97be726bd96ac16a95a4697f9758394524c1498183ea27fd4aee"
+"tap.jsonl" = "45f0d492c510e11d7adf87427bb6e0855307263f9a0aa66f17b994e16cce661b"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "3d402915b52678a56e4a2f7175a0eec1e93681c408e652ce047b3cbaf0bb585a"
+"window.end.sav" = "e435519548eab9c25aaf7dce6c34f4b595e1cbe7edbf0cdbdc984cb1c784890e"
+"window.navmesh" = "dfeda25a9cbf2210089a92a9424590e1c7017e389f20da1c341262e4ea7a37bf"
+"window.sav" = "1947b2df7ca744cb4a4dd25a10e12daf93f6f246cfcc60b0bbb6c4df98e84e83"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 47
+absent = []
+causes = []

@@ -1,0 +1,11 @@
+# botfarm repro script (docs/net/REPRO.md), `up --world default` (1000/12345: truth ch47.json's
+# landing zones are this world's): a hackable oil rig crate spawned beside the large rig's
+# ReinforcementsListener (826, 36, −441), hacked: `HackingStarted` calls a landing CH47 from 500 m
+# out (docs/server/EVENTS.md § CH47). God mode: the rig's scientists.
+god
+console teleportpos 826,37.5,-441
+wait 3000
+console entity.spawn codelockedhackablecrate_oilrig 828,36.1,-441
+wait 1500
+rpc codelockedhackablecrate_oilrig HackableLockedCrate.RPC_Hack
+wait 90000
