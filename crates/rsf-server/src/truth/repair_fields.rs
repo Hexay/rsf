@@ -14,6 +14,7 @@ pub struct Repair {
     pub effect: Option<String>,
     pub full_effect: Option<String>,
     pub failed_effect: Option<String>,
+    pub construct: Option<Construct>,
 }
 
 pub fn parse(v: &Value) -> Repair {
@@ -27,5 +28,26 @@ pub fn parse(v: &Value) -> Repair {
         effect: s("repairEffect"),
         full_effect: s("repairFullEffect"),
         failed_effect: s("repairFailedEffect"),
+        construct: construct(v),
     }
+}
+
+/// `ConstructableEntity`'s build-by-hammer fields (its DoRepair: `combat::repair_construct`).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Construct {
+    /// `ingredients`: (shortname, amount).
+    pub ingredients: Vec<(String, f32)>,
+    pub hits_to_complete: i32,
+    pub entity_to_spawn: Option<String>,
+    pub spawn_effect: Option<String>,
+}
+
+fn construct(v: &Value) -> Option<Construct> {
+    let hits = v.get("hitsToComplete")?.as_i64()? as i32;
+    let s = |k: &str| v.get(k).and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_owned);
+    let ingredients = v.get("ingredients").and_then(Value::as_array).into_iter().flatten().filter_map(|i| {
+        let item = super::fields::ref_name(i.get("itemDef")?.as_str()?).to_owned();
+        Some((item, i.get("amount")?.as_f64()? as f32))
+    });
+    Some(Construct { ingredients: ingredients.collect(), hits_to_complete: hits, entity_to_spawn: s("entityToSpawn"), spawn_effect: s("spawnEffect") })
 }

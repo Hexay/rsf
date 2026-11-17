@@ -152,6 +152,8 @@ fn run(h: &mut PluginHost) -> Result<String, String> {
     h.server_initialized();
     let who = Caller { user_id: 76561198000000001, user_name: "probe", auth_level: 2, source: SOURCE_CLIENT };
     h.player_connected(&who, "127.0.0.1:50000");
+    // Components added on connect Start on the next frame; a real client chats many frames later.
+    h.frame(0.0);
     // A real client wakes before it chats (Authentication registers players on wake).
     let me = rsf_plugins::EntityInfo { user_id: who.user_id, ..Default::default() };
     h.entity_hook(rsf_plugins::Hook::OnPlayerSleepEnded, &me, rsf_plugins::Args::default());

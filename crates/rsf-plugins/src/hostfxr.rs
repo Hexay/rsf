@@ -81,6 +81,7 @@ fn newest_fxr(root: &Path) -> Option<PathBuf> {
 
 /// A running CoreCLR; one per process (hostfxr refuses a second runtime). hostfxr stays
 /// loaded for the process: CoreCLR cannot be unloaded.
+#[derive(Clone, Copy)]
 pub struct Runtime {
     get_fn: GetFunctionPointer,
 }

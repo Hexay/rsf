@@ -8,7 +8,7 @@
 use bevy_ecs::prelude::*;
 use rsf_plugins::{Route, Site, patched};
 
-use super::route::{call_mut, entity};
+use super::route::{call_mut, entity, gate};
 use crate::entity::Networkable;
 use crate::entity::player::Player;
 
@@ -16,15 +16,13 @@ fn strings(a: &str, b: &str, c: &str) -> [String; 3] {
     [a.to_owned(), b.to_owned(), c.to_owned()]
 }
 
-/// Chat.sayImpl: `Some(None)` = a prefix skipped it, else the channel and arguments it left.
-pub fn say_impl(world: &mut World, player: Entity, channel: i32, args: &str) -> Option<Option<(i32, String)>> {
-    if !patched(Site::ChatSayImpl) {
-        return None;
-    }
-    let other = world.get::<Networkable>(player)?.id.0;
-    let mut call = Route { other, i: [channel.into(), 0], s: strings(args, "", ""), ..Route::default() };
-    let ran = call_mut(world, Site::ChatSayImpl, None, &mut call)?;
-    Some((ran != 0.0).then(|| (call.i[0] as i32, std::mem::take(&mut call.s[0]))))
+/// Chat.sayImpl around `body`, which gets the channel and arguments the prefixes left.
+pub fn say_impl(world: &mut World, player: Entity, channel: i32, args: &str, body: impl FnOnce(&mut World, i32, &str)) {
+    let Some(other) = world.get::<Networkable>(player).filter(|_| patched(Site::ChatSayImpl)).map(|n| n.id.0) else {
+        return body(world, channel, args);
+    };
+    let call = Route { other, i: [channel.into(), 0], s: strings(args, "", ""), ..Route::default() };
+    gate(world, Site::ChatSayImpl, None, call, |w, r| body(w, r.i[0] as i32, &r.s[0]));
 }
 
 /// Chat.Broadcast: true when the patched method ran (the original inside it).
@@ -36,33 +34,36 @@ pub fn broadcast(world: &mut World, message: &str, username: &str, color: &str, 
     call_mut(world, Site::ChatBroadcast, None, &mut call).is_some()
 }
 
-/// BasePlayer.PlayerInit: `Some(false)` = a prefix skipped it.
-pub fn player_init(world: &mut World, e: Entity, userid: u64, name: &str) -> Option<bool> {
+/// BasePlayer.PlayerInit around `body`.
+pub fn player_init(world: &mut World, e: Entity, userid: u64, name: &str, body: impl FnOnce(&mut World)) {
     if !patched(Site::BasePlayerPlayerInit) {
-        return None;
+        return body(world);
     }
-    let mut call = Route { i: [userid as i64, 0], s: strings(name, "", ""), ..Route::default() };
-    call_mut(world, Site::BasePlayerPlayerInit, Some(e), &mut call).map(|r| r != 0.0)
+    let call = Route { i: [userid as i64, 0], s: strings(name, "", ""), ..Route::default() };
+    gate(world, Site::BasePlayerPlayerInit, Some(e), call, |w, _| body(w));
 }
 
-/// SaveRestore.DoAutomatedSave: `Some(false)` = a prefix skipped it.
-pub fn automated_save(world: &mut World, and_wait: bool) -> Option<bool> {
+/// SaveRestore.DoAutomatedSave around `body`.
+pub fn automated_save(world: &mut World, and_wait: bool, body: impl FnOnce(&mut World)) {
     if !patched(Site::SaveRestoreDoAutomatedSave) {
-        return None;
+        return body(world);
     }
-    let mut call = Route { i: [and_wait.into(), 0], ..Route::default() };
-    call_mut(world, Site::SaveRestoreDoAutomatedSave, None, &mut call).map(|r| r != 0.0)
+    let call = Route { i: [and_wait.into(), 0], ..Route::default() };
+    gate(world, Site::SaveRestoreDoAutomatedSave, None, call, |w, _| body(w));
 }
 
 /// SaveRestore.Load, replayed once the plugins are up (vanilla loads them first): patches see the
 /// call and its result, but the world is already loaded (a prefix's skip changes nothing).
+/// ServerMgr.OpenConnection follows it the same way (its body is a no-op: ours listens already).
 pub(super) fn boot_load(world: &mut World) {
-    if !patched(Site::SaveRestoreLoad) {
-        return;
+    if patched(Site::SaveRestoreLoad) {
+        let file = world.get_resource::<crate::persist::Persist>().and_then(|p| p.path.as_ref()).map(|p| p.display().to_string());
+        let mut call = Route { s: strings(&file.unwrap_or_default(), "", ""), ..Route::default() };
+        call_mut(world, Site::SaveRestoreLoad, None, &mut call);
     }
-    let file = world.get_resource::<crate::persist::Persist>().and_then(|p| p.path.as_ref()).map(|p| p.display().to_string());
-    let mut call = Route { s: strings(&file.unwrap_or_default(), "", ""), ..Route::default() };
-    call_mut(world, Site::SaveRestoreLoad, None, &mut call);
+    if patched(Site::ServerMgrOpenConnection) {
+        call_mut(world, Site::ServerMgrOpenConnection, None, &mut Route { i: [1, 0], ..Route::default() });
+    }
 }
 
 /// `route::original` for these sites. A plugin's own PlayerInit has no connection to init: no-op.

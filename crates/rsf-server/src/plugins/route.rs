@@ -8,6 +8,7 @@ use bevy_ecs::prelude::*;
 use rsf_plugins::{Route, Site, patched};
 use rsf_proto::generated::global::{EffectData, NetworkableId};
 
+pub(super) use super::route_gate::gate;
 use super::{Plugins, with_host};
 use crate::entity::{NetId, NetIndex, Networkable};
 use crate::math::Vec3;
@@ -33,12 +34,12 @@ pub fn signal_broadcast(world: &mut World, e: Entity, signal: i32, source: u64, 
     call(world, Site::BaseEntitySignalBroadcast, Some(e), call_args).is_some()
 }
 
-/// EffectNetwork.Send(Effect,EntityNetworkRange) (static, a gate): `s[0]` = effect path, `i` =
-/// (source user id, bone), `vec`/`vec2` = world position/normal, `other` = the attached entity's
-/// net id. `Some(false)`: a prefix skipped it.
-pub fn effect_send(world: &mut World, path: &str, fx: &EffectData, attached: Option<Entity>) -> Option<bool> {
+/// EffectNetwork.Send(Effect,EntityNetworkRange) (static, a gate around `send_unrouted`): `s[0]`
+/// = effect path, `i` = (source user id, bone), `vec`/`vec2` = world position/normal, `other` =
+/// the attached entity's net id.
+pub fn effect_send(world: &mut World, path: &str, fx: EffectData, attached: Option<Entity>) {
     if !patched(Site::EffectNetworkSend) {
-        return None;
+        return crate::combat::effects::send_unrouted(world, path, fx, attached);
     }
     let other = attached.and_then(|e| world.get::<Networkable>(e)).map_or(0, |n| n.id.0);
     let call_args = Route {
@@ -49,18 +50,17 @@ pub fn effect_send(world: &mut World, path: &str, fx: &EffectData, attached: Opt
         s: [path.to_owned(), String::new(), String::new()],
         ..Route::default()
     };
-    call(world, Site::EffectNetworkSend, None, call_args).map(|ran| ran != 0.0)
+    gate(world, Site::EffectNetworkSend, None, call_args, |w, _| crate::combat::effects::send_unrouted(w, path, fx, attached));
 }
 
-/// Item.SetItemOwnership(BasePlayer,Translate.Phrase) (a gate): `ent` = item uid, `i[0]` = item
-/// id, `other` = the player's net id, `s[0]` = the phrase token. `Some(false)`: a prefix skipped it.
-pub fn item_ownership(world: &mut World, uid: u64, itemid: i32, player: Entity, phrase: &str) -> Option<bool> {
-    if !patched(Site::ItemSetItemOwnership) {
-        return None;
-    }
-    let other = world.get::<Networkable>(player)?.id.0;
+/// Item.SetItemOwnership(BasePlayer,Translate.Phrase) (a gate around `set`): `ent` = item uid,
+/// `i[0]` = item id, `other` = the player's net id, `s[0]` = the phrase token.
+pub fn item_ownership(world: &mut World, uid: u64, itemid: i32, player: Entity, phrase: &str, set: impl FnOnce()) {
+    let Some(other) = world.get::<Networkable>(player).filter(|_| patched(Site::ItemSetItemOwnership)).map(|n| n.id.0) else {
+        return set();
+    };
     let call_args = Route { ent: uid, other, i: [itemid.into(), 0], s: [phrase.to_owned(), String::new(), String::new()], ..Route::default() };
-    call(world, Site::ItemSetItemOwnership, None, call_args).map(|ran| ran != 0.0)
+    gate(world, Site::ItemSetItemOwnership, None, call_args, |_, _| set());
 }
 
 /// BasePlayer.CanBeLooted(BasePlayer) (a query): `other` = the looter's net id.
@@ -93,16 +93,14 @@ pub fn collectible_pickup(world: &mut World, c: Entity, player: Entity, eat: boo
 
 /// ResourceDispenser.GiveResourceFromItem(BasePlayer,ItemAmount,float,float,AttackEntity) and
 /// AssignFinishBonus(BasePlayer,float,AttackEntity) (gates) on `e`'s dispenser: `other` = the
-/// player's net id, `i[0]` = the item id, `f` = (gatherDamage, destroyFraction) or (fraction, _).
-/// `Some(None)`: a prefix skipped it; else the `f` its prefixes left.
-pub fn dispenser_gate(world: &mut World, site: Site, e: Entity, player: Entity, itemid: i32, f: [f32; 2]) -> Option<Option<[f32; 2]>> {
-    if !patched(site) {
-        return None;
-    }
-    let other = world.get::<Networkable>(player)?.id.0;
-    let mut args = Route { other, i: [itemid.into(), 0], f, ..Route::default() };
-    let ran = call_mut(world, site, Some(e), &mut args)?;
-    Some((ran != 0.0).then_some(args.f))
+/// player's net id, `i[0]` = the item id, `f` = (gatherDamage, destroyFraction) or (fraction, _),
+/// which `body` gets as the prefixes left them.
+pub fn dispenser_gate(world: &mut World, site: Site, e: Entity, player: Entity, itemid: i32, f: [f32; 2], body: impl FnOnce(&mut World, [f32; 2])) {
+    let Some(other) = world.get::<Networkable>(player).filter(|_| patched(site)).map(|n| n.id.0) else {
+        return body(world, f);
+    };
+    let args = Route { other, i: [itemid.into(), 0], f, ..Route::default() };
+    gate(world, site, Some(e), args, |w, r| body(w, r.f));
 }
 
 fn call(world: &mut World, site: Site, e: Option<Entity>, mut args: Route) -> Option<f64> {
@@ -174,7 +172,12 @@ pub(super) fn original(world: &mut World, site: Site, call: &Route) -> f64 {
                 crate::loot::pickup::collectible_pickup_unrouted(world, p, c, call.i[0] != 0);
             }
         }
-        Site::ChatSayImpl | Site::ChatBroadcast | Site::BasePlayerPlayerInit | Site::SaveRestoreDoAutomatedSave | Site::SaveRestoreLoad => {
+        Site::ChatSayImpl
+        | Site::ChatBroadcast
+        | Site::BasePlayerPlayerInit
+        | Site::SaveRestoreDoAutomatedSave
+        | Site::SaveRestoreLoad
+        | Site::ServerMgrOpenConnection => {
             return super::route_server::original(world, site, e, call);
         }
         Site::BaseEntitySetParent
