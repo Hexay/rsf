@@ -514,6 +514,28 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   independents first, `OnTileBuilt` with the independent's grid, boot `Rebuild` +
   `ReassertInBounds`; check against probe.jsonl's per-navmesh AddTiles.
 
+## fix-npc23 done (not gated; ungated push at handover; 305c7a72 not yet on master)
+
+- indnav.rs + `navbuild::start` hook compile clean (check + clippy). At 133c9218 as is: npcw1
+  366/366/354/383/382 (pos 281→354, target 383→382 vs the pre-305c7a72-merge numbers; no
+  baseline rerun), tiles 204/216/34, doors 14/0/2/599.
+- Independent navmeshes routed (`queue.rs`/`indnav.rs`, AI.md § Independent navmeshes): boot
+  `Rebuild` queues all 717 tiles, requests hit independents first, a built independent tile only
+  feeds `OnTileBuilt` (no native navmesh yet). Doors 14/0/2/599 → 369 equal / 81 differ / 53
+  ours-only / 163 vanilla-only of 613; npcw1 and tiles unchanged. Next: where the remaining
+  door mismatches sit (`RUST_LOG=rsf_server::navbuild=debug`); likely boot tiles landing all on
+  tick 0 vs vanilla's ticks 0–10 (npcw7 probe.jsonl per-nav AddTile ticks: rigs 0–9, lab 9–10,
+  minedungeon 10), and FailTiles (lab/minedungeon) vs ours' results.
+- junkpile_e bounds hypothesis refuted. Tap: `NavTileTap.Under` (`RSF_TAP_NAV=1`) records
+  `RebuildTilesUnder`'s pose, `WorldSpaceBounds` and every collider's `bounds`; capture
+  `out/vectors/npc23u` (1990 frames; NOT npcw7's run: boot took 347502 frames, det hashes differ
+  from f0 on, no junkpile_e at f1936). Its junkpile_e (seq 24826) at the same pose in ours
+  (`navbuild_under_bounds`, ignored test): mesh and box AABBs equal vanilla's to 1e-4 (PhysX =
+  transformed cooked local AABB, as ours); capsules ~0.1 m looser (ours a box) but enclosed by
+  mesh 76's. So ours' f1936 extra row is the pile's pose: ours' request is 8.0 m tall, an upright
+  junkpile_e is 6.48 m (vanilla's piles are all yaw-only) → ours' pile is tilted or scaled.
+  Next: log ours' junkpile_e rotation at spawn (spawn_group/spawn.rs `random_rotation`/align).
+
 ## fix-npc21 (as given)
 
 1. Run the world check (`RSF_WORLD_TRUTH` until aac90803 is on master); read `door writes` and the

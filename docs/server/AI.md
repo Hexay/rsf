@@ -133,7 +133,12 @@ data when the dump runs after the build); registry `navbuild/indnav.rs` (missing
 refuse), then the default; their `AddTile` → `RustNavDoorGates.OnTileBuilt` queues doors in the
 tile's region (10 m) for the default's `FlushTileReasserts`, and `Rebuild` ends with
 `ReassertInBounds(bounds)`. npcw7's lab/rig door writes (all 0 polys on the default) come from
-these. TODO: route requests and tile builds through the registry (`queue.rs`), boot `Rebuild`.
+these. Ours (`queue.rs`): `TileBuilder` holds the registry; boot `Rebuild` queues every
+independent tile row by row at `navbuild::start`, requests route independents first, builds use
+the navmesh's grid and `ForceHiRes`, and a built tile only feeds `OnTileBuilt` (its grid).
+`ReassertInBounds` is skipped (vanilla's ran before the det start save). Vanilla lands boot tiles
+over det ticks 0–10 (wall clock, background builder); ours all on the first tick.
+TODO: native independent navmeshes (`CreateEmptyNavMesh`) for rig/lab NPC queries.
 
 ## Server
 

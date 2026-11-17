@@ -129,8 +129,7 @@ pub fn start(world: &mut World, nav: Option<&NavMesh>, ai: &crate::animal::brain
     let truth = world.resource::<crate::config::ServerConfig>().truth.clone();
     let navs = indnav::load(&truth, &payload);
     tracing::info!("navbuild: {} independent navmeshes", navs.0.len());
-    world.insert_resource(navs);
-    world.insert_resource(queue::TileBuilder::new(inputs, Grid::new(payload), ai.navtiles_gate, ai.navtiles_sync, check));
+    world.insert_resource(queue::TileBuilder::new(inputs, Grid::new(payload), navs, ai.navtiles_gate, ai.navtiles_sync, check));
 }
 
 /// `SimTime.frame` runs 2 ahead of vanilla's det frame.
@@ -147,8 +146,8 @@ fn run(world: &mut World, f: u64, complete: bool) {
     world.insert_resource(ai);
     doorflags::with_nav(world, |w, g, nav| {
         if let Some(b) = w.get_resource::<queue::TileBuilder>() {
-            for t in added {
-                g.on_tile_built(w, b.grid(), t);
+            for (n, t) in added {
+                g.on_tile_built(w, b.grid(n), t);
             }
         }
         g.flush_reasserts(w, nav, complete);

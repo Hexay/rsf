@@ -23,6 +23,7 @@ namespace Rsf.Tap
             h.Patch(AccessTools.Method(t, nameof(RustNavmesh.FailTile)), prefix: M(nameof(Fail)));
             h.Patch(AccessTools.Method(t, nameof(RustNavmesh.SetDoorPolyFlagsForRefs)), postfix: M(nameof(ForRefs)));
             h.Patch(AccessTools.Method(t, nameof(RustNavmesh.SetDoorPolyFlags)), postfix: M(nameof(InObb)));
+            h.Patch(AccessTools.Method(typeof(RustNavigation), nameof(RustNavigation.RebuildTilesUnder)), prefix: M(nameof(Under)));
             if (GeoDir != null)
                 h.Patch(AccessTools.Method(typeof(BackgroundTileBuilder), "DoWorkFromBackgroundThread"), prefix: M(nameof(Geo)));
         }
@@ -71,6 +72,31 @@ namespace Rsf.Tap
                 NavTap.Kv(sb, ref f, "tx", tx);
                 NavTap.Kv(sb, ref f, "ty", ty);
                 NavTap.Kv(sb, ref f, "data", Convert.ToBase64String(b));
+            });
+        }
+
+        /// `RebuildTilesUnder`'s inputs: the entity pose, `WorldSpaceBounds` and each collider's `bounds`.
+        private static void Under(BaseEntity entity)
+        {
+            var wb = entity.WorldSpaceBounds().ToBounds();
+            var tr = entity.transform;
+            var cols = entity.GetComponentsInChildren<Collider>();
+            ProbeTap.Raw("Rust.Ai.Gen2.Nav.RustNavigation.RebuildTilesUnder", sb =>
+            {
+                var f = true;
+                NavTap.Kv(sb, ref f, "ent", entity.net?.ID.Value ?? 0);
+                NavTap.Kv(sb, ref f, "pos", tr.position);
+                NavTap.Kv(sb, ref f, "rot", tr.rotation);
+                NavTap.Kv(sb, ref f, "wmin", wb.min);
+                NavTap.Kv(sb, ref f, "wmax", wb.max);
+                for (var i = 0; i < cols.Length; i++)
+                {
+                    var c = cols[i];
+                    var tag = $"{c.GetType().Name}/{c.gameObject.layer}/{(c.enabled ? 1 : 0)}{(c.isTrigger ? 1 : 0)}";
+                    NavTap.Kv(sb, ref f, $"c{i}", tag);
+                    NavTap.Kv(sb, ref f, $"c{i}min", c.bounds.min);
+                    NavTap.Kv(sb, ref f, $"c{i}max", c.bounds.max);
+                }
             });
         }
 

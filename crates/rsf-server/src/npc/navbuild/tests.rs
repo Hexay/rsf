@@ -103,3 +103,16 @@ fn navbuild_terrain() {
     eprintln!("navbuild terrain: {bad_files}/{files} dumps differ, {bad}/{verts} vertices");
     assert_eq!(bad, 0);
 }
+
+/// junkpile_e's colliders at vanilla's `RebuildTilesUnder` pose (out/vectors/npc23u probe seq 24826).
+#[test]
+#[ignore]
+fn navbuild_under_bounds() {
+    use rsf_physics::{library::Trs, quat, v3};
+    let lib = rsf_physics::library::ColliderLibrary::load(format!("{ROOT}/{}", crate::config::DEFAULT_COLLIDERS).as_ref()).unwrap();
+    let root = Trs { position: v3(141.2431, 5.0959, 5.775), rotation: quat(0.0, 0.4089, 0.0, -0.9126), scale: v3(1.0, 1.0, 1.0) };
+    for p in lib.prefab(2_264_041_007).unwrap_or_default() {
+        let i = statics::item(&lib, p, &root);
+        eprintln!("layer {} {:?}: {:?}", p.layer, p.shape, i.map(|i| i.aabb));
+    }
+}

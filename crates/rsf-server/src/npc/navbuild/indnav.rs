@@ -3,10 +3,12 @@
 //! grid over `GetBounds()` with the default navmesh's build params (docs/server/AI.md
 //! § Independent navmeshes). Missing file = none (vanilla's `AnyRegistered` false).
 
-use bevy_ecs::prelude::*;
 use rsf_nav::build::params::{Bounds, BuildParams, Grid, Payload};
 use rsf_physics::{Vec3, quat, v3};
 use serde::Deserialize;
+
+/// A tile of the default navmesh (`None`) or of independent navmesh `i`.
+pub type NavTile = (Option<usize>, [i32; 2]);
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -36,10 +38,31 @@ pub struct IndNav {
 }
 
 /// `IndependantNavmesh.navmeshLookup` (registration order = the dump's path order).
-#[derive(Resource, Debug, Default)]
+#[derive(Debug, Default)]
 pub struct IndNavs(pub Vec<IndNav>);
 
 impl IndNavs {
+    /// port: Rust.Ai.Gen2.Nav.IndependantNavmesh.Rebuild
+    /// Every navmesh's tiles, row by row (`RustNavmesh`'s constructor enqueue). Its
+    /// `ReassertInBounds` ran before the det start save, as `ReassertAll`.
+    #[crate::probe::hit]
+    pub fn rebuild_all(&self) -> Vec<NavTile> {
+        let mut out = Vec::new();
+        for (i, n) in self.0.iter().enumerate() {
+            let [nx, ny] = n.grid.p.tile_num;
+            out.extend((0..ny).flat_map(|y| (0..nx).map(move |x| (Some(i), [x, y]))));
+        }
+        out
+    }
+
+    /// port: Rust.Ai.Gen2.Nav.IndependantNavmesh.RebuildTilesInBounds
+    /// The tiles of every static navmesh under `b` (moving ones log and skip).
+    #[crate::probe::hit]
+    pub fn tiles_in(&self, b: &Bounds) -> Vec<NavTile> {
+        let navs = self.in_bounds(b).into_iter().filter(|&i| !self.0[i].can_move);
+        navs.flat_map(|i| self.0[i].grid.tiles_in(*b).into_iter().map(move |t| (Some(i), t))).collect()
+    }
+
     /// port: Rust.Ai.Gen2.Nav.IndependantNavmesh.FindNavmeshesInBounds
     /// TODO: `SparseGridWithBounds.FindAll`'s hash-set order; ours is registration order.
     #[crate::probe::hit]
