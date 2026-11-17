@@ -48,12 +48,14 @@ pub fn heli_gun_target(world: &mut World, heli: Entity, left: bool, target: Enti
         && call(world, Hook::OnHelicopterTarget, heli, Some(target), Args { ints: [i32::from(left), 0, 0], ..Args::default() })
 }
 
-/// CanDropActiveItem(player) — start of BasePlayer.ShouldDropActiveItem: a `bool` is the answer.
-pub fn can_drop_active_item(world: &mut World, player: Entity) -> Option<bool> {
-    if !subscribed(Hook::CanDropActiveItem) {
+/// `hook(e)` whose `bool` is the answer: CanDropActiveItem(player) (start of
+/// BasePlayer.ShouldDropActiveItem), CanHelicopterStrafe / CanHelicopterUseNapalm(heli AI) (start
+/// of PatrolHelicopterAI.CanStrafe / CanUseNapalm, before their draws).
+pub fn answer_one(world: &mut World, hook: Hook, e: Entity) -> Option<bool> {
+    if !subscribed(hook) {
         return None;
     }
-    call_out(world, Hook::CanDropActiveItem, player, None, Args::default()).1
+    call_out(world, hook, e, None, Args::default()).1
 }
 
 /// OnPlayerDropActiveItem(player, item) — PlayerBelt.DropActive, the item found (by uid).

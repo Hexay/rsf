@@ -37,10 +37,10 @@ pub fn valid_rocket_target(world: &mut World, e: Entity, ply: Entity) -> bool {
 
 /// port: PatrolHelicopterAI.StartStrafe (State_Strafe_Enter)
 #[crate::probe::hit]
-pub fn strafe_enter(world: &mut World, h: &mut PatrolHeli, target: Entity, should_use_napalm: bool) {
+pub fn strafe_enter(world: &mut World, e: Entity, h: &mut PatrolHeli, target: Entity, should_use_napalm: bool) {
     h.strafe_target = Some(target);
     h.get_out_of_strafe_distance = crate::rand::range(world, START, 13.0, 17.0);
-    if can_use_napalm(world, h) && should_use_napalm {
+    if can_use_napalm(world, e, h) && should_use_napalm {
         h.pass_napalm = should_use_napalm;
         h.use_napalm = true;
         h.last_napalm_time = realtime(world);

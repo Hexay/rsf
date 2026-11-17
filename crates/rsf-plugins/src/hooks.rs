@@ -192,6 +192,9 @@ hooks! {
     CanRenameBed,
     OnVendingShopRename,
     OnToggleVendingBroadcast,
+    CanHelicopterStrafe,
+    CanHelicopterUseNapalm,
+    OnPlayerSleepEnd,
 }
 
 const WORDS: usize = 4;

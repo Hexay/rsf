@@ -138,6 +138,8 @@ in `HookAbi.flag` (`HookOut::value`).
 | HackableLockedCrate.HackProgress, the hack done / MLRS.EndFiring end | `loot::hackable`, `vehicle::mlrs::fire` | `OnCrateHackEnd(crate)`, `OnMlrsFiringEnded(mlrs)` |
 | SleepingBag.Rename after the read / VendingMachine.RPC_UpdateShopName, admin passed | `base::bag_rpc`, `deployable::display::vending_admin` | `CanRenameBed(player, bag, name)`, `OnVendingShopRename(vm, name, player)`; non-null: unchanged |
 | VendingMachine.RPC_Broadcast, the flag set | as above (after the marker update: vanilla before it) | `OnToggleVendingBroadcast(vm, player)` |
+| PatrolHelicopterAI.CanStrafe / CanUseNapalm start (before the draw) | `events::heli::targets` | `CanHelicopterStrafe(ai)`, `CanHelicopterUseNapalm(ai)`; a `bool` is the answer |
+| BasePlayer.EndSleeping, asleep | `entity::player::end_sleeping` | `OnPlayerSleepEnd(player)`; non-null: stays asleep |
 | TerrainMeta.PostSetupComponents | `plugins::boot`, before the save's OnEntitySpawned | `OnTerrainInitialized()` |
 | PlayerLoot.SendUpdate, the player valid | `loot::panel::send_update` | `OnLootNetworkUpdate(loot)` (the player's PlayerLoot, `entitySource` set); non-null: nothing sent |
 | DroppedItem.OnDroppedOn, both items present | `item_physics::merge::on_dropped_on` | `CanCombineDroppedItem(into, dropped)`; non-null: no merge |
@@ -149,8 +151,8 @@ names plus RsfHost's `CallHook` names; RustCore's I-hook re-emits are folded in)
 `out/plugins24/hook-audit.tsv` (hook, source hook, top-500 subscribers, fired, category, vanilla
 methods). Subscribers = plugins declaring a method of the hook's name.
 
-- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 184; of the subscribed, 168.
-  Unfired subscriptions 306, 2034 fired (regenerate: `out/plugins27/fired.txt` = the `hooks!`
+- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 187; of the subscribed, 171.
+  Unfired subscriptions 303, 2037 fired (regenerate: `out/plugins27/fired.txt` = the `hooks!`
   names + RsfHost's `CallHook` literals). The opj is a later build's: its injection points are
   read against 26139947's IL (`ProcessStartReload` = our build's `StartReload`).
 - Fired elsewhere than vanilla's point: OnEntitySpawned (first network update), the container

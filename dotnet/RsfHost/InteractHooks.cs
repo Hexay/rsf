@@ -20,6 +20,7 @@ static unsafe class InteractHooks
         "OnTurretStartup", "OnTurretShutdown", "CanLock", "CanUnlock", "OnCodeChanged", "OnDoorKnocked",
         "OnStashHidden", "OnButtonPress", "OnMixingTableToggle", "OnHotAirBalloonToggle", "OnCrateHackEnd",
         "OnMlrsFiringEnded", "CanRenameBed", "OnVendingShopRename", "OnToggleVendingBroadcast",
+        "CanHelicopterStrafe", "CanHelicopterUseNapalm", "OnPlayerSleepEnd",
     ];
 
     /// The heli's AI component (plugins read `helicopterBase` and the target list off it).
@@ -78,6 +79,8 @@ static unsafe class InteractHooks
                 return HeliGun(by, a->I0 != 0) is { } gun ? Interface.CallHook(hook, target, gun) : null;
             case "OnHelicopterTarget":
                 return HeliGun(target, a->I0 != 0) is { } heliGun ? Interface.CallHook(hook, heliGun, by) : null;
+            case "CanHelicopterStrafe" or "CanHelicopterUseNapalm":
+                return HeliAi(target) is { } heliAi ? Interface.CallHook(hook, heliAi) : null;
             case "CanHelicopterTarget" or "CanHelicopterStrafeTarget":
                 return HeliAi(target) is { } ai ? Interface.CallHook(hook, ai, by as BasePlayer) : null;
             // `text` = message, username, color.
@@ -101,7 +104,7 @@ static unsafe class InteractHooks
                 return PlayerHooks.OwnItem(p, a->Value) is { } active ? Interface.CallHook(hook, p, active) : null;
             case "OnAirdrop":
                 return Interface.CallHook(hook, target, new UnityEngine.Vector3(a->Px, a->Py, a->Pz));
-            case "CanDropActiveItem" or "OnPlayerRecovered" or "OnCargoShipEgress" or "OnCargoShipHarborArrived" or "OnCargoShipHarborLeave" or "OnExplosiveDud" or "OnTurretStartup" or "OnTurretShutdown" or "OnCrateHackEnd" or "OnMlrsFiringEnded":
+            case "CanDropActiveItem" or "OnPlayerRecovered" or "OnCargoShipEgress" or "OnCargoShipHarborArrived" or "OnCargoShipHarborLeave" or "OnExplosiveDud" or "OnTurretStartup" or "OnTurretShutdown" or "OnCrateHackEnd" or "OnMlrsFiringEnded" or "OnPlayerSleepEnd":
                 return Interface.CallHook(hook, target);
             case "OnTerrainInitialized":
                 return Interface.CallHook(hook);

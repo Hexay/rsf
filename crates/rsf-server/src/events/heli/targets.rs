@@ -81,14 +81,20 @@ pub fn can_interrupt_state(h: &PatrolHeli) -> bool {
 
 /// port: PatrolHelicopterAI.CanStrafe — draws on every call.
 #[crate::probe::hit]
-pub fn can_strafe(world: &mut World, h: &PatrolHeli) -> bool {
+pub fn can_strafe(world: &mut World, e: Entity, h: &PatrolHeli) -> bool {
+    if let Some(answer) = crate::plugins::interact_hooks::answer_one(world, rsf_plugins::Hook::CanHelicopterStrafe, e) {
+        return answer;
+    }
     let since = realtime(world) - h.last_strafe_time;
     since >= crate::rand::range(world, STRAFE, 15.0, 25.0) && can_interrupt_state(h)
 }
 
 /// port: PatrolHelicopterAI.CanUseNapalm — draws on every call.
 #[crate::probe::hit]
-pub fn can_use_napalm(world: &mut World, h: &PatrolHeli) -> bool {
+pub fn can_use_napalm(world: &mut World, e: Entity, h: &PatrolHeli) -> bool {
+    if let Some(answer) = crate::plugins::interact_hooks::answer_one(world, rsf_plugins::Hook::CanHelicopterUseNapalm, e) {
+        return answer;
+    }
     let since = realtime(world) - h.last_napalm_time;
     since >= crate::rand::range(world, NAPALM, 25.0, 35.0)
 }
@@ -165,7 +171,7 @@ pub fn update_target_list(world: &mut World, e: Entity, h: &mut PatrolHeli) {
         if h.targets[i].since_seen(realtime(world)) >= 6.0 || dead {
             let roll = crate::rand::range(world, TARGETS, 0.0, 1.0) >= 0.0;
             let gun_target = h.guns.iter().any(|g| g.target == Some(ply));
-            if (can_strafe(world, h) || can_use_napalm(world, h)) && is_alive(h) && strafe.is_none() && !dead && gun_target && roll {
+            if (can_strafe(world, e, h) || can_use_napalm(world, e, h)) && is_alive(h) && strafe.is_none() && !dead && gun_target && roll {
                 let napalm = !super::strafe::valid_rocket_target(world, e, ply) || crate::rand::range(world, TARGETS, 0.0, 1.0) > 0.75;
                 strafe = Some((ply, napalm));
             }
@@ -174,7 +180,7 @@ pub fn update_target_list(world: &mut World, e: Entity, h: &mut PatrolHeli) {
                 g.target = None;
             }
         }
-        if strafe.is_none() && (can_strafe(world, h) || can_use_napalm(world, h)) && is_alive(h) {
+        if strafe.is_none() && (can_strafe(world, e, h) || can_use_napalm(world, e, h)) && is_alive(h) {
             let now = f64::from(realtime(world));
             let due = now - f64::from(h.last_napalm_time) > 20.0 || now - f64::from(h.last_strafe_time) > 15.0;
             let zone = super::zones::in_danger(h, pos(world, ply)).filter(|_| due);
@@ -190,7 +196,7 @@ pub fn update_target_list(world: &mut World, e: Entity, h: &mut PatrolHeli) {
     add_new_targets(world, e, h);
     if let Some((ply, napalm)) = strafe.filter(|_| !h.is_retiring && !h.is_dead) {
         super::states::exit_current_state(world, h);
-        super::strafe::strafe_enter(world, h, ply, napalm);
+        super::strafe::strafe_enter(world, e, h, ply, napalm);
     }
 }
 

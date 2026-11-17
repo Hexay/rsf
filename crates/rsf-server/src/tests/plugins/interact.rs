@@ -65,7 +65,7 @@ pub(super) fn hooks(h: &mut Harness) {
     assert!(ih::change_code(w, Hook::CanChangeCode, p, p, "1234", true));
     ih::item_research(w, p, p, HookItem { item_id: -1252059217, amount: 1, skin: 0 }, 7);
     assert_eq!(ih::grade_check(w, Hook::CanAffordUpgrade, p, p, 2, 0), Some(true));
-    assert_eq!(ih::can_drop_active_item(w, p), Some(false));
+    assert_eq!(ih::answer_one(w, Hook::CanDropActiveItem, p), Some(false));
     let t = crate::plugins::player_hooks::Task { itemid: -1252059217, uid: 9, amount: 1, skin: 0 };
     crate::plugins::player_hooks::item_craft_cancelled(w, p, &t);
     let mut info = generic(10.0);
