@@ -1,5 +1,6 @@
 //! `doors` against truth doornav.json: each world gate door's captured `GetBakeVolumes` at radius
 //! 0.25 / 0.5, bit for bit, from its prefab's measured gate state and its matrix.
+#![allow(clippy::unwrap_used)]
 
 use serde_json::Value;
 
