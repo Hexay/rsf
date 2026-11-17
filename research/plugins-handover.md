@@ -13,7 +13,7 @@ gate with `RSF_PLUGIN_HOST=…/out/plugins19/host tools/fixgate.sh`. Truth: noth
 - Runtime soak: `task plugins:soak` (`plugin-load soak`, docs/server/PLUGINS-SOAK.md): the clean
   loaders + 3 auto and 2 scripted bots (`data/plugins/soak.txt`, `rsf-client bot --id-base`) for
   240 s on bigmap, failures grouped by cause. Errors (slow excluded), same 39 plugins:
-  before (fix-plugins18 server + host) 112 in 51 groups → after 45 → see § Soak.
+  before (fix-plugins18 server + host) 112 in 51 groups → after 25 in 5 groups (§ Soak).
 - IOnUserApprove at ConnectionAuth.OnNewConnection (`plugins::user_approve`, `Players.Approve`,
   `Standin/Impl/ConnectionAuth.cs` Reject): Oxide groups/covalence/CanUserLogin now run on join.
 - SpawnHandler mirror (`RsfHost/SpawnSync.cs` ↔ `populate/plugin.rs`): populations, distributions,
@@ -35,9 +35,13 @@ gate with `RSF_PLUGIN_HOST=…/out/plugins19/host tools/fixgate.sh`. Truth: noth
 - Split for size: `crates/rsf-plugins/src/host_api.rs` (HostApi table), `RsfHost/HostApi.cs`,
   `tests/plugins/proxies.rs` (write-back moved there + kill, mirrors, IOnUserApprove refusal).
 
-## Soak (`out/plugins19/soak-before` vs `soak-4`)
+## Soak (`out/plugins19/soak-before` vs `soak-6`) and top-500
 
-Remaining ours: AdminUtilities OnPlayerDisconnected NRE in `AdminUtilitiesItem..ctor` (likely
+Top 500 (`out/plugins19/load500`): 386/498 load, ok 357, compile 100, degraded 29, failed 12, no
+status changes vs fix-plugins18. EntityReducer still "failed" there (the load-check world has no
+Spawner); on the real server it runs (`out/plugins19/soak-er`, 0 errors).
+
+Remaining ours (21 of 25): AdminUtilities OnPlayerDisconnected NRE in `AdminUtilitiesItem..ctor` (likely
 `BaseProjectile.primaryMagazine` null: magazines are not in `ItemInfo`); GatherManager
 OnCollectiblePickup NRE (`CollectibleEntity.itemList` not mirrored, intermittent). Plugin-side:
 StackSizeController Unload (its vanilla-defaults download is refused), PlayerDLCAPI/ImageLibrary
