@@ -23,6 +23,25 @@ namespace Rsf.Tap
             h.Patch(AccessTools.Method(t, nameof(RustNavmesh.FailTile)), prefix: M(nameof(Fail)));
             h.Patch(AccessTools.Method(t, nameof(RustNavmesh.SetDoorPolyFlagsForRefs)), postfix: M(nameof(ForRefs)));
             h.Patch(AccessTools.Method(t, nameof(RustNavmesh.SetDoorPolyFlags)), postfix: M(nameof(InObb)));
+            h.Patch(AccessTools.Method(typeof(RustNavigation), nameof(RustNavigation.RebuildTilesUnder)), prefix: M(nameof(Under)));
+            if (GeoDir != null)
+                h.Patch(AccessTools.Method(typeof(BackgroundTileBuilder), "DoWorkFromBackgroundThread"), prefix: M(nameof(Geo)));
+        }
+
+        /// `RSF_TAP_NAVGEO=<dir>`: every tile build's Recast input (`DumpTileGeometry`, v3) to
+        /// `<dir>/f<detframe>_<tx>_<ty>_<seq>.geo`; det captures build synchronously, so the frame is the request's.
+        private static readonly string GeoDir = Environment.GetEnvironmentVariable("RSF_TAP_NAVGEO");
+        private static int _geoSeq;
+
+        private static void Geo(object[] __args)
+        {
+            if (DetClock.StartFrame < 0) return;
+            var f = Time.frameCount - DetClock.StartFrame;
+            var req = __args[0];
+            var tx = (int)AccessTools.Field(req.GetType(), "tx").GetValue(req);
+            var ty = (int)AccessTools.Field(req.GetType(), "ty").GetValue(req);
+            Directory.CreateDirectory(GeoDir);
+            BackgroundTileBuilder.DumpGeometryRequest = (tx, ty, Path.Combine(GeoDir, $"f{f}_{tx}_{ty}_{_geoSeq++}.geo"));
         }
 
         public static void SaveStart(string dir)
@@ -53,6 +72,31 @@ namespace Rsf.Tap
                 NavTap.Kv(sb, ref f, "tx", tx);
                 NavTap.Kv(sb, ref f, "ty", ty);
                 NavTap.Kv(sb, ref f, "data", Convert.ToBase64String(b));
+            });
+        }
+
+        /// `RebuildTilesUnder`'s inputs: the entity pose, `WorldSpaceBounds` and each collider's `bounds`.
+        private static void Under(BaseEntity entity)
+        {
+            var wb = entity.WorldSpaceBounds().ToBounds();
+            var tr = entity.transform;
+            var cols = entity.GetComponentsInChildren<Collider>();
+            ProbeTap.Raw("Rust.Ai.Gen2.Nav.RustNavigation.RebuildTilesUnder", sb =>
+            {
+                var f = true;
+                NavTap.Kv(sb, ref f, "ent", entity.net?.ID.Value ?? 0);
+                NavTap.Kv(sb, ref f, "pos", tr.position);
+                NavTap.Kv(sb, ref f, "rot", tr.rotation);
+                NavTap.Kv(sb, ref f, "wmin", wb.min);
+                NavTap.Kv(sb, ref f, "wmax", wb.max);
+                for (var i = 0; i < cols.Length; i++)
+                {
+                    var c = cols[i];
+                    var tag = $"{c.GetType().Name}/{c.gameObject.layer}/{(c.enabled ? 1 : 0)}{(c.isTrigger ? 1 : 0)}";
+                    NavTap.Kv(sb, ref f, $"c{i}", tag);
+                    NavTap.Kv(sb, ref f, $"c{i}min", c.bounds.min);
+                    NavTap.Kv(sb, ref f, $"c{i}max", c.bounds.max);
+                }
             });
         }
 

@@ -133,6 +133,9 @@ namespace Rsf.Truth
             o.Run("bradley", BradleyDump.Bradley);
             o.Run("npcs", NpcDump.Npcs);
             o.Run("bones", BoneDump.Bones);
+            o.Run("doornav", DoorNavDump.DoorNav);
+            o.Run("modvol", ModVolDump.ModVol);
+            o.Run("indnav", IndNavDump.IndNav);
             // Last: it spawns and kills every entity prefab.
             o.Run("children", ChildrenDump.Children);
             if (Out.Only != null)
