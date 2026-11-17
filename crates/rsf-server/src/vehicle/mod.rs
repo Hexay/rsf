@@ -236,6 +236,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         || engine::on_rpc(world, player, target, msg)?
         || engine::attack::on_rpc(world, player, target, msg)
         || balloon_equip::on_rpc(world, player, target, msg)?
+        || mlrs::rpc::on_rpc(world, player, target, msg)?
     {
         return Ok(true);
     }

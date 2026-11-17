@@ -61,6 +61,8 @@ pub enum Step {
     Swing(i32, String, u32),
     /// `wire <out prefab> <out slot> <in prefab> <in slot>` (script_wire.rs).
     Wire(String, i32, String, i32),
+    /// `drive <prefab> <ms> [buttons]` (script_ent.rs).
+    Drive(String, u64, i32),
     /// `only <bot> <step…>`: the step for bot index `bot` only; the others skip it.
     Only(usize, Box<Step>),
 }
@@ -112,6 +114,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             "front" => Step::Front(word(w.next(), line)?, num(w.next(), line)?),
             "fill" => Step::Fill(word(w.next(), line)?, num(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "rpc" => Step::Rpc(word(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
+            "drive" => Step::Drive(word(w.next(), line)?, num(w.next(), line)?, w.next().map_or(Ok(crate::movement::buttons::FORWARD), |s| num(Some(s), line))?),
             "wire" => Step::Wire(word(w.next(), line)?, num(w.next(), line)?, word(w.next(), line)?, num(w.next(), line)?),
             "rpcs" => {
                 let (prefab, method) = (word(w.next(), line)?, word(w.next(), line)?);
@@ -194,6 +197,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         }
         Step::Swing(item, prefab, n) => script_ent::swing(bot, *item, prefab, *n).await,
         Step::Wire(o, ok, i, ik) => super::script_wire::wire(bot, (o, *ok), (i, *ik)).await,
+        Step::Drive(prefab, ms, buttons) => script_ent::drive(bot, prefab, *ms, *buttons).await,
         Step::Only(idx, step) if *idx == bot.idx => Box::pin(run_step(bot, step)).await,
         Step::Only(..) => Ok(()),
     }

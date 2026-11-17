@@ -20,6 +20,21 @@ public static unsafe partial class Host
         return Api.Spawn(prefabId, pose, &e) == 1 ? e : null;
     }
 
+    /// `HostApi.spawn_populations`: populate/plugin.rs's JSON ("" without a spawner).
+    public static string SpawnPopulations() =>
+        Api.SpawnPopulations == null ? "" : System.Text.Encoding.UTF8.GetString(Fill<byte>(8192, (p, cap) => Api.SpawnPopulations(p, cap)));
+
+    /// `HostApi.world_prefabs`: the map's prefab records, packed (crates/rsf-plugins/src/world.rs).
+    public static byte[] WorldPrefabs() =>
+        Api.WorldPrefabs == null ? [] : Fill<byte>(1 << 20, (p, cap) => Api.WorldPrefabs(p, cap));
+
+    public static void SpawnCommand(string cmd)
+    {
+        if (Api.SpawnCommand != null) Send(cmd, s => Api.SpawnCommand(s));
+    }
+
+    public static float WaterFactor(ulong netId) => Api.WaterFactor == null ? 0f : Api.WaterFactor(netId);
+
     public static NavHit? NavSample(UnityEngine.Vector3 pos, float maxDistance, int areaMask)
     {
         if (Api.NavSample == null) return null;

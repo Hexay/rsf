@@ -62,7 +62,8 @@ within it: ores, trees, animals in a deployable's SphereCheck), `fill <prefab> <
 `wire <out prefab> <out slot> <in prefab> <in slot>` (`script_wire.rs`: wields the wire tool,
 `RPC_WireStarted` at the output, `RPC_MakeConnection` from the input; the line runs bounds centre
 to bounds centre in the output's space, full Euler rotation, a child under its parent's; e.g.
-`data/repro/cctv-wired.txt`) · `wait <ms>` ·
+`data/repro/cctv-wired.txt`) · `drive <prefab> <ms> [buttons]` (mount the nearest, hold the
+`InputState` buttons, default FORWARD = 2, then dismount; `data/repro/drive.txt`) · `wait <ms>` ·
 `god` (the bot joins with `global.god` "True" in ClientReady's info: `IsGod` for the owner bot;
 vanilla's `GetBool` is `bool.TryParse`, so "1" reads false).
 Examples in `data/repro/`. `run --keep-bodies` skips the `rsf.clearbodies` before the start save,

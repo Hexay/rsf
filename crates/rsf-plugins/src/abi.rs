@@ -4,14 +4,12 @@
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
-use crate::hooks::{Hook, set_subscribed};
-use crate::sites::{Site, set_patched};
 pub use crate::outbox::{EntityWrite, ItemGive, PacketAbi};
 pub use crate::world::{EntityInfo, SkyTime};
 pub use crate::reads::ItemInfo;
 pub use crate::queries::{NavHit, PhysicsHit, PhysicsQuery};
 
-pub const ABI_VERSION: u32 = 13;
+pub const ABI_VERSION: u32 = 14;
 
 /// UTF-8, not NUL-terminated; valid for the duration of the call only.
 #[repr(C)]
@@ -88,6 +86,15 @@ pub struct HostApi {
     pub container: extern "C" fn(net_id: u64, capacity: *mut i32, out: *mut ItemInfo, cap: usize) -> usize,
     /// A plugin's edit of a storage entity's container: its whole new contents.
     pub set_container: extern "C" fn(net_id: u64, capacity: i32, items: *const ItemInfo, n: usize),
+    /// `SpawnHandler`'s populations as JSON (UTF-8, up to `cap` bytes); returns the full length.
+    pub spawn_populations: extern "C" fn(out: *mut u8, cap: usize) -> usize,
+    /// A plugin's SpawnHandler edit or call (`Effects::spawn_commands`).
+    pub spawn_command: extern "C" fn(cmd: Str),
+    /// A player's `WaterFactor()` (0 for anything else).
+    pub water_factor: extern "C" fn(net_id: u64) -> f32,
+    /// The map's `WorldSerialization.world.prefabs`, packed (`WorldView::world_prefabs`); returns
+    /// the full length.
+    pub world_prefabs: extern "C" fn(out: *mut u8, cap: usize) -> usize,
 }
 
 /// A Harmony-routed call (`sites::Route`); strings valid for the call.
@@ -216,6 +223,8 @@ pub struct ManagedApi {
     pub entity_hook: Option<unsafe extern "C" fn(hook: u32, args: *mut HookAbi) -> i32>,
     /// Calls the patched stand-in method. 1 = called, 0 = no proxy for it (the port runs itself).
     pub routed: Option<unsafe extern "C" fn(call: *mut RouteAbi) -> i32>,
+    /// `line` = the client's address. 1 = refused (IOnUserApprove returned non-null).
+    pub user_approve: Option<unsafe extern "C" fn(*const CommandCall) -> i32>,
 }
 
 pub type InitFn = unsafe extern "C" fn(*const HostApi, *mut ManagedApi) -> i32;
@@ -232,59 +241,3 @@ pub(crate) fn arg(s: Str) -> String {
     unsafe { s.read() }
 }
 
-extern "C" fn log(level: i32, msg: Str) {
-    guarded(|| {
-        let m = arg(msg);
-        match level {
-            0 => tracing::debug!("[plugins] {m}"),
-            1 => tracing::info!("[plugins] {m}"),
-            2 => tracing::warn!("[plugins] {m}"),
-            _ => tracing::error!("[plugins] {m}"),
-        }
-    })
-}
-
-extern "C" fn hook_subscribed(name: Str, on: u8) {
-    guarded(|| {
-        let name = arg(name);
-        if let Some(h) = Hook::from_name(&name) {
-            set_subscribed(h, on != 0);
-        } else if let Some(s) = Site::from_key(&name) {
-            set_patched(s, on != 0);
-        }
-    })
-}
-
-pub fn host_api() -> HostApi {
-    use crate::outbox::{chat, client_command, entity_write, give_item, reply, run_console, send_packet, send_snapshot, set_sky};
-    use crate::reads::{entities, entity, group_subscribers, inventory, metabolism, player, sky, team, terrain};
-    HostApi {
-        abi_version: ABI_VERSION,
-        log,
-        reply,
-        run_console,
-        chat,
-        hook_subscribed,
-        client_command,
-        entities,
-        entity,
-        sky,
-        set_sky,
-        entity_write,
-        give_item,
-        send_packet,
-        send_snapshot,
-        original: crate::sites::original,
-        group_subscribers,
-        player,
-        metabolism,
-        inventory,
-        team,
-        terrain,
-        physics: crate::queries::physics,
-        nav_sample: crate::queries::nav_sample,
-        spawn: crate::queries::spawn,
-        container: crate::reads::container,
-        set_container: crate::outbox::set_container,
-    }
-}

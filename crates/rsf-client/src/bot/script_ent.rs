@@ -230,5 +230,16 @@ pub async fn swing(bot: &mut Bot, itemid: i32, short: &str, n: u32) -> Result<()
     Ok(())
 }
 
+/// `drive <prefab> <ms> [buttons]`: mounts the nearest one, holds `buttons` (default FORWARD)
+/// for `ms`, dismounts.
+pub async fn drive(bot: &mut Bot, short: &str, ms: u64, buttons: i32) -> Result<()> {
+    let Some(n) = nearest(bot, short) else { return missing(bot, "drive", short) };
+    if super::precond::mount(bot, &n).await?.is_none() {
+        return missing(bot, "drive", "a seat that takes us");
+    }
+    bot.hold_buttons(buttons, ms).await?;
+    super::precond::dismount(bot).await
+}
+
 /// Past the slowest melee repeatDelay (CooldownHack rejects a swing early), after the RPC's settle.
 const SWING_GAP: u64 = 1000;

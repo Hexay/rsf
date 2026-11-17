@@ -1,0 +1,25 @@
+# plugin-load soak: one pass of the scripted bots (docs/server/PLUGINS-SOAK.md); script.rs syntax.
+console chat.say hello from the soak
+console chat.say /help
+give -1302129395 1
+console entity.spawn stone-ore
+wait 1500
+swing -1302129395 stone-ore 6
+swing -1252059217 stone-ore 3
+template craft
+template box_loot
+template lock_box
+template deploy_pickup
+console chat.say /kit
+template melee
+template siege
+console entity.spawn minicopter.entity
+wait 3000
+template duel_revive
+console kill
+wait 2500
+console respawn
+wait 2500
+template loot_sleeper
+console chat.say /remove
+template shoot
