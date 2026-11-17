@@ -121,6 +121,9 @@ pub fn rpc_hack(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if ctx::has(world, e, HACKING) || ctx::has(world, e, FULLY_HACKED) {
         return Ok(());
     }
+    if crate::plugins::world_hooks::can_hack_crate(world, rpc.player, e) {
+        return Ok(());
+    }
     let userid = ctx::userid(world, rpc.player);
     if let Some(mut h) = world.get_mut::<HackCrate>(e) {
         h.original_hacker = userid;
@@ -133,6 +136,7 @@ pub fn rpc_hack(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 /// server-side listeners only (`radiation_sphere`).
 #[crate::probe::hit]
 fn start_hacking(world: &mut World, e: Entity) {
+    crate::plugins::world_hooks::single(world, rsf_plugins::Hook::OnCrateHack, e);
     ctx::set(world, e, HACKING, true);
     crate::radiation_sphere::hacking_started(world, e);
     let next = first_run(world, e);

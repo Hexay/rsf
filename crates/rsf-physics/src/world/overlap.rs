@@ -6,6 +6,16 @@ use crate::narrow::gjk::Obb;
 use crate::shape::Volume;
 
 impl PhysicsWorld {
+    /// How many queries (casts, overlaps) ran: each is a `Physics.SyncTransforms` in vanilla,
+    /// whose `autoSyncTransforms` is on (rsf-server `item_physics::pose_sync`).
+    pub fn query_count(&self) -> u64 {
+        self.queries.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    pub(super) fn count_query(&self) {
+        self.queries.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
+
     /// `Physics.Overlap*`: every collider `volume` touches. The terrain counts only where the
     /// volume meets its surface.
     pub fn overlap(&self, volume: &Volume, filter: &QueryFilter, out: &mut Vec<ColliderRef>) {
@@ -62,6 +72,7 @@ impl PhysicsWorld {
         filter: &QueryFilter,
         mut found: impl FnMut(ColliderRef) -> bool,
     ) -> bool {
+        self.count_query();
         if filter.sees_terrain()
             && let Some(t) = &self.terrain
             && t.heightfield().overlaps(volume)

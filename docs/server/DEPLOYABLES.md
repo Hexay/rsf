@@ -127,7 +127,13 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   World check (2026-11-13, `rsf.call` on cameras in `electric/cctv_scenario.rs`): c1–c3 and the
   static cameras' `rcEntity` (aim bits, identifier, zoom) equal vanilla's det-end.sav.
   No `Hurt` → `TryDisableCamera` (no captured prefab has `disableWhenShot`), no CargoShip camera
-  aim, no CCTV `ServerTick` (UpdateRotation / IsObstructedByGeometry → `Locked`).
+  aim. `ServerTick` (`electric/cctv_tick.rs`, per frame before the IO queues; only PTZ cameras,
+  static ones too: fixed ones have `rcControls` None → `skipMoveUpdate`, never queued; state in
+  `Camera::tick`, not a component: a new one moves the archetype): the yaw/pitch lerp
+  (`Mathx.Lerp`, server/client lerp speed) and, on a viewed (`Reserved5`) non-static camera,
+  `Locked` = IsObstructedByGeometry (eye chain off the bundles). `Locked` stays set after viewing
+  stops (ServerTick returns before it). Check (2026-11-17, `data/repro/cctv-wired.txt`): with a
+  foundation cutting each eye, the PTZ camera ends Locked and the fixed one not, as vanilla.
 - ComputerStation (`electric/computer.rs`, RPCs `computer_rpc.rs`, camera side `cctv_view.rs`):
   bookmarks (save/load, `GatherStaticCameras` at 5 s, Add/Delete + admin RPCs), mount
   (`CanPlayerSeeMountAnchor`, `ReceiveBookmarks`, `On`), BeginControllingBookmark →
@@ -135,18 +141,34 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   `ControlCheck`, the viewer's secondary group (`entity/secondary.rs`: its near ring joins the
   player's subscriptions), PTZ manual aim from PlayerServerInput, StopControl on disconnect and
   dismount. Check (2026-11-14): `data/repro/computer.txt` 0/23 actions differ, every
-  COBALT1-carrying RPC/snapshot paired. Not ported: remote voice listeners, the achievement.
+  COBALT1-carrying RPC/snapshot paired. `AddRemoteVoiceListeners`: a rider viewing a camera
+  within the speaker's voice range hears them (`conn/voice.rs`). Not ported: the achievement.
   The deployed station's power input is its `computerstation.ioEnt` child (ComputerStationIO:
   rsf-io `Kind::Light`, consumption = `powerConsumption` 5, On follows power; ShouldDrainBattery
-  not ported); `spawnedIo` links in `children::spawn_for`, so a station never mounted saves its
+  only while the station is On: `Io::world.stations_on`, kept by `computer::sync_drain` at
+  ServerInit and mount/dismount); `spawnedIo` links in `children::spawn_for`, so a station never mounted saves its
   `simpleUID`. Wired check (2026-11-14, `data/repro/cctv-wired.txt`, `wire` verb): the
   generator→camera and generator→ioEnt connections, lines and the ioEnt's On equal vanilla's
-  window.end.sav.
+  window.end.sav; 2026-11-17: mount, AddBookmark, BeginControllingBookmark on the deployed
+  station 0/41 actions differ. Not ported: AttemptMount's LOS trace (`checkPlayerLosOnMount`) and
+  `maxMountDistance` check (`vehicle/mount.rs`: the pin decides). Seen live: unwired, the
+  station's PlayerServerInput dismounts at once (r9, matched).
 - PagerEntity (`electric/rf.rs`): frequency 55, Save/Load `ioEntity.genericInt1`. The pager is
   an item's associated entity (`entity/associated.rs`), which now runs the electric ServerInit;
   without it ours saved frequency 0 (statediff shows an all-default submessage as
   `ioEntity: - | {}`, which read as "vanilla has none").
 - ElectricGenerator.Save: `electricGenerator` on disk for every generator (`io/save.rs`).
+- SearchLight: rsf-io `Kind::Plain` (consumption 10); `OnFlagsChanged`: HasPower arriving while
+  flickering → host `Hurt(25)`. The RPC/aim side: `electric/lights.rs`.
+- Igniter (rsf-io `igniter.rs`, host `electric/igniter.rs`): On + `IgniteInRange` repeat while
+  powered and `CanIgnite` (health ≥ 10 %, polled into the node per frame; a rise is `OnRepair`'s
+  SendChangedToRoot); DesiredPower 0 when it can't. IgniteInRange: Vis.Entities from `Eyes`
+  (0, 0.5, 0), unlit and `IsVisible` → ovens StartCooking, siege explosives and candles Ignite;
+  then `Hurt(SelfDamagePerIgnite, ElectricShock)`. Not ported: torches, fireworks, sky lanterns,
+  confetti cannons, dud explosives as targets. Check (2026-11-17, `data/repro/igniter.txt`):
+  0/29 actions differ; the igniter (On, health 247), lit furnace, candle set and search light
+  equal vanilla's window.end.sav. Left: the generator output's `worldSpaceRotation` is 4–5 ulps
+  off for a non-axis-aligned input (the spawn's LookRotation through `wire_check::handle_direction`).
 - Biofuel: `rsf_io::biofuel` (CanAcceptItem, yields, UpdateProcessingProgress, item callbacks)
   + `biofuel_process` (ProcessFood invoke, OutputProcessedFuel, stir charge, DoRemoves); the node
   mirrors the generator's `LootInventory` (`io/biofuel.rs`: written back after each graph call,

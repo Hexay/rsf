@@ -108,6 +108,9 @@ pub fn wounding_tick(world: &mut World, e: Entity) {
 /// port: BasePlayer.RecoverFromWounded — a crawler gets 2–6 health plus what it healed.
 #[crate::probe::hit]
 fn recover_from_wounded(world: &mut World, e: Entity) {
+    if crate::plugins::world_hooks::single(world, rsf_plugins::Hook::OnPlayerRecover, e) {
+        return;
+    }
     if is_crawling(world, e) {
         let h = rand::range(world, "BasePlayer.RecoverFromWounded", 2.0, 6.0);
         rand::end_call(world, "BasePlayer.RecoverFromWounded");

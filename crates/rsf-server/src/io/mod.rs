@@ -104,6 +104,8 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
             rsf_io::turret::SET_OFFLINE_NOTIFY => crate::autoturret::spin::on_added_removed(world, e, false),
             // TODO: Hurt(DecayPerSplash) (every ported sprinkler has 0)
             rsf_io::sprinkler::HURT => {}
+            rsf_io::igniter::IGNITE_IN_RANGE => crate::deployable::electric::igniter::ignite_in_range(world, e, id),
+            rsf_io::lights::SEARCH_LIGHT_HURT => crate::combat::hurt_call::hurt_amount(world, e, 25.0, crate::combat::damage::GENERIC, None, true),
             rsf_io::lights::REFRESH_GROWABLES => crate::farming::artificial::ceiling_light_refresh(world, e),
             rsf_io::kind::UPDATE_RC_ACCESS => {
                 let powered = world.resource::<IoState>().io.n(id).has(rsf_io::graph::RESERVED8);
@@ -209,11 +211,13 @@ pub fn mirror_flags(world: &mut World, e: Entity, flags: i32) {
 /// Per frame (Inbound), in `ServerMgr.Update`: the IO work queues and `IOEntity.ProcessQueue`
 /// (rsf_io::tick::frame).
 pub fn frame(world: &mut World) {
+    crate::deployable::electric::cctv_tick::frame(world);
     let stage_queue = grid::frame(world);
     if world.get_resource::<IoState>().is_some_and(|s| !s.io.nodes.is_empty()) {
         fuse::poll(world);
         liquid::poll(world);
         biofuel::poll(world);
+        crate::deployable::electric::igniter::poll(world);
         wheel::link_mountables(world);
         let c = clock(world);
         queues::frame(world, c);

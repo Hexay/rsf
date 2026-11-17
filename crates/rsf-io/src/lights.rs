@@ -81,3 +81,15 @@ pub fn reset_recently_hit(io: &mut Io, id: u64) {
         io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(RESERVED3, false));
     })
 }
+
+/// Host: `Hurt(25)` on the search light.
+pub const SEARCH_LIGHT_HURT: &str = "SearchLight.Hurt";
+
+/// port: SearchLight.OnFlagsChanged — power arriving while the input flickers hurts the light.
+pub fn search_light_on_flags_changed(io: &mut Io, id: u64, old: i32) {
+    traced(io, "SearchLight.OnFlagsChanged", Some(id), || vec![("old", int(old))], |io| {
+        if old & RESERVED8 == 0 && io.n(id).has(RESERVED8) && base::is_flickering(io, id) {
+            io.host_invokes.push((id, SEARCH_LIGHT_HURT));
+        }
+    })
+}

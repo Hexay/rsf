@@ -10,7 +10,7 @@ use crate::combat::hit::HitInfo;
 
 /// `hook(e, info)` with the hit's damage in/out (plugins scale it in place); `other` = the hit's
 /// initiator, `third` = its hit entity.
-fn with_hit(world: &mut World, hook: Hook, e: Entity, info: &mut HitInfo) -> bool {
+pub(super) fn with_hit(world: &mut World, hook: Hook, e: Entity, info: &mut HitInfo) -> bool {
     let (position, bone, weapon_prefab) = hit_parts(world, info);
     let (by, third) = (info.initiator, info.hit_entity.and_then(|t| super::view::info(world, t)));
     let hit = Hit { damage: &mut info.damage_types.0, position, bone, weapon_prefab };

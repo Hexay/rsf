@@ -11,12 +11,56 @@ static class TruthData
     {
         if (!Directory.Exists(dir)) { Host.Warn($"no truth dir {dir}: ItemManager and StringPool stay empty"); return; }
         LoadStringPool(Path.Combine(dir, "stringpool.json"));
+        TruthObjects.LoadAssets(Path.Combine(dir, "loot.json"));
         Prefabs.Load(dir);
         try { Monuments.Load(dir); }
         catch (Exception e) { Host.Warn($"monuments.json: {e.Message}"); }
         LoadItems(Path.Combine(dir, "items.json"));
         LoadBlueprints(Path.Combine(dir, "blueprints.json"));
+        ServerConvars.Load(Path.Combine(dir, "convars.json"));
+        LoadSkyWorld(Path.Combine(dir, "tod.json"));
+        LoadWeather(Path.Combine(dir, "weather.json"));
+        try { Skinnables.Load(Path.Combine(dir, "skinnables.json")); }
+        catch (Exception e) { Host.Warn($"skinnables.json: {e.Message}"); }
     }
+
+    /// TOD_Sky.World as the server scene's sky has it (WorldSync.Sky); vanilla's defaults without truth.
+    public static TOD_WorldParameters SkyWorld = new();
+
+    static void LoadSkyWorld(string path)
+    {
+        if (!File.Exists(path)) return;
+        using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
+        var r = doc.RootElement;
+        float F(string k) => BitConverter.UInt32BitsToSingle(Convert.ToUInt32(r.GetProperty(k).GetString(), 16));
+        SkyWorld = new TOD_WorldParameters { Latitude = F("latitude"), Longitude = F("longitude"), UTC = F("utc") };
+    }
+
+    /// Climate.Weather as the server's Climate prefab has it (weather.json chances); vanilla's defaults without truth.
+    public static Climate.WeatherParameters Weather = new();
+
+    static void LoadWeather(string path)
+    {
+        if (!File.Exists(path)) return;
+        using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
+        var c = doc.RootElement.GetProperty("chances").EnumerateArray()
+            .Select(e => BitConverter.UInt32BitsToSingle(Convert.ToUInt32(e.GetString(), 16))).ToArray();
+        // Order: tools/truth WeatherDump.cs.
+        Weather = new Climate.WeatherParameters
+        {
+            ClearChance = c[0], DustChance = c[1], FogChance = c[2], OvercastChance = c[3], StormChance = c[4], RainChance = c[5],
+        };
+        static float Hex(JsonElement e) => BitConverter.UInt32BitsToSingle(Convert.ToUInt32(e.GetString(), 16));
+        // Null entries skipped, as rsf_io::climate::Presets (the server's pick indices count without them).
+        WeatherPresets = doc.RootElement.GetProperty("presets").EnumerateArray()
+            .Where(p => p.ValueKind == JsonValueKind.Object && p.TryGetProperty("type", out var t) && t.ValueKind == JsonValueKind.Number)
+            .Select(p => (p.GetProperty("name").GetString() ?? "", p.GetProperty("type").GetInt32(),
+                new[] { "wind", "rain", "thunder", "rainbow", "fogginess", "coverage" }.Select(k => Hex(p.GetProperty(k))).ToArray()))
+            .ToList();
+    }
+
+    /// weather.json's presets: name, WeatherPresetType, then rsf_plugins::WeatherInfo's state order.
+    public static List<(string Name, int Type, float[] V)> WeatherPresets = [];
 
     /// ItemManager.bpList and each definition's ItemBlueprint component (ItemDefinition.Blueprint).
     static void LoadBlueprints(string path)

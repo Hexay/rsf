@@ -1,0 +1,66 @@
+using Oxide.Core;
+
+namespace RsfHost;
+
+/// Hooks of crates/rsf-server/src/plugins/world_hooks.rs (it says which slot holds what).
+static unsafe class WorldHooks
+{
+    public static readonly HashSet<string> Names =
+    [
+        "OnLootPlayer", "OnStructureRotate", "OnDoorOpened", "OnTurretAuthorize", "OnSwitchToggle", "OnSwitchToggled",
+        "CanHackCrate", "CanPickupLock", "OnStructureDemolish", "OnCodeEntered", "OnActiveItemChanged", "OnItemPickup",
+        "OnGrowableGathered", "OnServerUserSet", "OnServerUserRemove", "OnTick", "OnItemDropped", "OnRunPlayerMetabolism",
+        "OnRocketLaunched",
+    ];
+
+    public static object? Call(string hook, BaseNetworkable? target, BaseEntity? by, HookAbi* a)
+    {
+        switch (hook)
+        {
+            case "OnStructureDemolish":
+                return Interface.CallHook(hook, target, by, a->I0 != 0);
+            case "OnCodeEntered":
+                return Interface.CallHook(hook, target, by, a->Text.ToString());
+            case "OnActiveItemChanged":
+                var p = target as BasePlayer;
+                return Interface.CallHook(hook, p, PlayerHooks.OwnItem(p, a->Value), PlayerHooks.OwnItem(p, a->Value2));
+            // (item, player, worldItem): the server passes the world item as the entity.
+            case "OnItemPickup":
+                return Item(a) is { } picked ? Interface.CallHook(hook, picked, by, target) : null;
+            // (growable, item, player): amount and skin go back.
+            case "OnGrowableGathered":
+                if (Item(a) is not { } fruit) return null;
+                var r = Interface.CallHook(hook, target, fruit, by);
+                *a->Item = new HookItem { ItemId = a->Item->ItemId, Amount = fruit.amount, Skin = fruit.skin };
+                return r;
+            // RustCore's (steamId, group, name, notes, expiry): no entity; Text = "name\nnotes".
+            case "OnServerUserSet":
+                var t = a->Text.ToString().Split('\n', 2);
+                var user = new ServerUsers.User
+                {
+                    steamid = a->Value, group = (ServerUsers.UserGroup)a->I0, username = t[0], notes = t.Length > 1 ? t[1] : "", expiry = (long)a->Value2,
+                };
+                // RustCore's OnServerUserRemove reads `users`: it mirrors the changes the server reports.
+                (ServerUsers.users ??= new())[user.steamid] = user;
+                return Interface.CallHook(hook, user.steamid, user.group, user.username, user.notes, user.expiry);
+            case "OnServerUserRemove":
+                var removed = Interface.CallHook(hook, a->Value);
+                ServerUsers.users?.Remove(a->Value);
+                return removed;
+            // (item, worldEntity): the item carries the server's uid (Value).
+            case "OnItemDropped":
+                if (Item(a) is not { } dropped) return null;
+                dropped.uid = new ItemId(a->Value);
+                return Interface.CallHook(hook, dropped, target);
+            case "OnRunPlayerMetabolism":
+                return target is BasePlayer mp ? Interface.CallHook(hook, mp.metabolism, mp, a->Px) : null;
+            case "OnTick":
+                return Interface.CallHook(hook);
+            default:
+                return Interface.CallHook(hook, target, by);
+        }
+    }
+
+    static Item? Item(HookAbi* a) =>
+        a->Item == null ? null : ItemManager.CreateByItemID(a->Item->ItemId, Math.Max(1, a->Item->Amount), a->Item->Skin);
+}

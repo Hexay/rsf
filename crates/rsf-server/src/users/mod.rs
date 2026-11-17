@@ -210,6 +210,18 @@ pub fn group_of(world: &mut World, steamid: u64) -> UserGroup {
         .map_or(UserGroup::None, |mut u| u.group(steamid, now))
 }
 
+/// `ServerUsers.Set` from a command, with its Oxide hooks (OnServerUserRemove, OnServerUserSet).
+pub fn set_hooked(world: &mut World, id: u64, group: UserGroup, name: &str, notes: &str, expiry: i64) {
+    world.resource_mut::<ServerUsers>().set(id, group, name, notes, expiry);
+    crate::plugins::world_hooks::server_user_set(world, id, group as i32, name, notes, expiry);
+}
+
+/// `ServerUsers.Remove` from a command, with its Oxide hook (OnServerUserRemove).
+pub fn remove_hooked(world: &mut World, id: u64) {
+    crate::plugins::world_hooks::server_user_remove(world, id);
+    world.resource_mut::<ServerUsers>().remove(id);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -76,6 +76,7 @@ pub struct PhysicsWorld {
     triggers: triggers::Triggers,
     dynamic: RwLock<DynamicSet>,
     ocean: Option<crate::water::Ocean>,
+    queries: std::sync::atomic::AtomicU64,
 }
 
 /// Sizes of the world's parts, for the load report.
@@ -104,6 +105,7 @@ impl PhysicsWorld {
             triggers: Default::default(),
             dynamic: RwLock::default(),
             ocean: None,
+            queries: Default::default(),
         }
     }
 
@@ -192,6 +194,7 @@ impl PhysicsWorld {
     /// The non-zero owners of the colliders `overlap` lists for `volume`, unordered and possibly
     /// repeated, without walking the statics when none has an owner (terrain and water have none).
     pub fn overlap_owners(&self, volume: &crate::shape::Volume, filter: &QueryFilter) -> Vec<Owner> {
+        self.count_query();
         let query = volume.aabb();
         let mut out = Vec::new();
         let hit = |c: &Collider| c.owner != 0 && filter.accepts(c.layer, c.owner) && c.geom.overlaps(volume);

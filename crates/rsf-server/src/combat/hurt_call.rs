@@ -18,6 +18,19 @@ pub fn hurt_amount(world: &mut World, e: Entity, amount: f32, ty: usize, attacke
     hurt_info(world, e, &mut info);
 }
 
+/// A plugin's own `BaseCombatEntity.Die(info)` (the initiator is all its HitInfo keeps): a
+/// player's base Die, else the death and `OnDied` as a hit's (`hurt_info`).
+pub fn die_call(world: &mut World, e: Entity, initiator: Option<Entity>) {
+    let at = position(world, e).unwrap_or_default();
+    let info = HitInfo::new_damage(initiator, e, 0, 0.0, at, at);
+    if world.get::<Player>(e).is_some() {
+        return super::wounded::base_die_unrouted(world, e, Some(&info));
+    }
+    if super::hurt::die_unrouted(world, e) {
+        crate::melee::on_died(world, e, &info);
+    }
+}
+
 /// `Hurt(HitInfo)` by type, as `melee::on_attacked` picks it: players, NPCs, then the patrol heli
 /// and Bradley through their OnAttacked (a player attacker also gets the hit notify), else the
 /// base Hurt (`combat::structure`) and `OnDied` on a death.

@@ -135,6 +135,7 @@ pub fn update_active_item(world: &mut World, player: Entity, item_uid: u64) {
     if inv.active_item == item_uid {
         return;
     }
+    let old_uid = inv.active().map_or(0, |i| i.uid);
     let old = inv.active().map(|i| i.held_entity);
     if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
         inv.active_item = item_uid;
@@ -150,6 +151,8 @@ pub fn update_active_item(world: &mut World, player: Entity, item_uid: u64) {
         held::set_held(world, e, true);
     }
     super::holster::updated_visible_holstered_items(world, player);
+    let new_uid = world.get::<PlayerInventory>(player).and_then(|inv| inv.active().map(|i| i.uid)).unwrap_or(0);
+    crate::plugins::world_hooks::active_item_changed(world, player, old_uid, new_uid);
 }
 
 fn held_entity(world: &World, id: u64) -> Option<Entity> {

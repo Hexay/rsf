@@ -2,7 +2,7 @@
 //! outside one. Players' metabolism and inventory mirror into their proxies (RsfHost/PlayerSync.cs).
 
 use crate::abi::guarded;
-use crate::world::{EntityInfo, SkyTime, Terrain, WorldView, read_view};
+use crate::world::{EntityInfo, SkyTime, Terrain, WeatherInfo, WorldView, read_view};
 
 /// One inventory item (RsfHost/PlayerSync.cs `ItemInfo`).
 #[repr(C)]
@@ -20,6 +20,22 @@ pub struct ItemInfo {
     pub max_condition: f32,
     /// The item's held entity's net id (0 = none).
     pub held: u64,
+}
+
+/// One `ItemCraftTask` of a player's queue (RsfHost/PlayerSync.cs `CraftInfo`).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct CraftInfo {
+    /// `blueprint.targetItem.itemid`.
+    pub item_id: i32,
+    pub amount: i32,
+    pub task_uid: i32,
+    pub skin: i32,
+    pub num_crafted: i32,
+    /// 1 = `cancelled`.
+    pub cancelled: i32,
+    /// `endTime`, sim seconds (0 until it starts).
+    pub end_time: f32,
 }
 
 /// `PlayerMetabolism`'s attributes in the order the host reads them (PlayerSync.cs `attrs`; the
@@ -102,6 +118,29 @@ pub(crate) extern "C" fn world_prefabs(out: *mut u8, cap: usize) -> usize {
     fill(out, cap, |v, all| v.world_prefabs(all))
 }
 
+pub(crate) extern "C" fn craft_queue(user_id: u64, out: *mut CraftInfo, cap: usize) -> usize {
+    fill(out, cap, |v, all| v.craft_queue(user_id, all))
+}
+
+pub(crate) extern "C" fn magazine(net_id: u64, out: *mut [i32; 3]) -> u8 {
+    one(out, |v| v.magazine(net_id))
+}
+
+/// `set` = 0: read only. Returns the value's full length, -1 for an unknown convar.
+pub(crate) extern "C" fn convar(name: crate::abi::Str, value: crate::abi::Str, set: u8, out: *mut u8, cap: usize) -> isize {
+    let (name, value) = (crate::abi::arg(name), crate::abi::arg(value));
+    let mut found = None;
+    guarded(|| found = read_view(|v| v.convar(&name.to_lowercase(), (set != 0).then_some(value.as_str()))).flatten());
+    let Some(s) = found else { return -1 };
+    if !out.is_null() {
+        // SAFETY: the managed side passes a buffer of `cap` bytes.
+        let buf = unsafe { std::slice::from_raw_parts_mut(out, cap) };
+        let n = cap.min(s.len());
+        buf[..n].copy_from_slice(&s.as_bytes()[..n]);
+    }
+    s.len() as isize
+}
+
 pub(crate) extern "C" fn water_factor(net_id: u64) -> f32 {
     let mut f = 0.0;
     guarded(|| f = read_view(|v| v.water_factor(net_id)).unwrap_or(0.0));
@@ -122,6 +161,10 @@ pub(crate) extern "C" fn player(user_id: u64, out: *mut EntityInfo) -> u8 {
 
 pub(crate) extern "C" fn sky(out: *mut SkyTime) -> u8 {
     one(out, |v| v.sky())
+}
+
+pub(crate) extern "C" fn weather(out: *mut WeatherInfo) -> u8 {
+    one(out, |v| v.weather())
 }
 
 pub(crate) extern "C" fn terrain(kind: u8, x: f32, z: f32, out: *mut f64) -> u8 {

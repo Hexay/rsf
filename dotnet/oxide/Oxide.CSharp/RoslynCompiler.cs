@@ -41,7 +41,11 @@ namespace Oxide.CSharp
                 var comp = CSharpCompilation.Create(assembly, trees.Select(t => t.tree), refs, options);
                 using var ms = new MemoryStream();
                 var result = comp.Emit(ms);
-                if (result.Success) return ms.ToArray();
+                if (result.Success)
+                {
+                    foreach (var t in trees) if (t.owner != null) t.owner.FailedSourceAt = default;
+                    return ms.ToArray();
+                }
                 var bad = result.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Error)
                     .GroupBy(d => d.Location.SourceTree).ToList();
                 if (bad.Count == 0 || bad.Any(g => g.Key == null || trees.All(t => t.tree != g.Key)))
