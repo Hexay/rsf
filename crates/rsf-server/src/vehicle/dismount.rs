@@ -100,6 +100,7 @@ fn leave_seat(world: &mut World, player: Entity, seat: Entity) {
     super::ballista::on_dismounted(world, seat);
     super::engine::player_dismounted(world, seat);
     super::waterwheel::on_player_dismounted(world, seat);
+    crate::deployable::electric::computer::on_player_dismounted(world, seat, player);
 }
 
 /// port: BasePlayer.StartSleeping's `EnsureDismounted` (a disconnect) — off a seat that does not

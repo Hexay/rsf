@@ -21,6 +21,8 @@ pub enum Removal {
     Fuel(Entity),
     /// A used-up item (`uid`) left listed at 0 in a storage until now (a submarine's torpedo).
     Loot(Entity, u64),
+    /// A restrictor's used-up passthrough item (removed at once; the callback waits).
+    Restrictor(Entity),
 }
 
 /// port: ItemManager.RemoveItem of a storage's used-up item, which stays listed until DoRemoves.
@@ -86,6 +88,7 @@ pub fn do_removes(world: &mut World) {
             }
             Removal::Oven(e) => crate::base::cook::purge(world, e),
             Removal::Fuel(e) => crate::vehicle::engine::fuel_removed(world, e),
+            Removal::Restrictor(e) => crate::io::fuse::item_removed(world, e),
             Removal::Loot(e, uid) => {
                 if let Some(mut c) = world.get_mut::<crate::loot::LootInventory>(e) {
                     c.0.remove(uid);

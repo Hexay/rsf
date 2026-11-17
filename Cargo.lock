@@ -5092,6 +5092,7 @@ dependencies = [
 name = "rsf-server"
 version = "0.1.0"
 dependencies = [
+ "base64",
  "bevy_ecs",
  "bytes",
  "fidelity",

@@ -78,15 +78,20 @@ Gaps (TODO in code): ducking, gestures, Relaxed, healing, safe zones, noise, hos
 Chainsaw attack status/engine, networked `aiming`, FlameThrower reload, the
 zone point grid (not in npcs.json), the shot's ColliderInfo `Shootable` check and > 0.2 s flight
 delay. Navmesh: vanilla's det run builds its `DefaultNavmesh` at boot, then rebuilds tiles at
-runtime (`RustNavigation.RebuildTilesInBounds` from DecayEntity kills, vehicles, ore, junkpiles,
-building blocks; ~500 boot requests park behind the start save and land at det frame 32, among them
-the tunnel tiles TD#5 walks). Ours builds no tiles (`BackgroundTileBuilder` + native `CreateNavData`
-unported), so the world check loads the capture's own `start.navmesh` and lands its recorded tile
-and door-flag changes at their det frame (`+rsf.navtiles`, `npc/brain/navtiles.rs`; file from
+runtime (`RustNavigation.RebuildTilesInBounds`: loot crates and other DecayEntities spawning or
+dying, ores, junk piles, vehicles). The load's ~500 requests land before the det start save; the
+det window's spawns (spawn groups, junk piles) rebuild the tunnel tiles TD#5 walks at det frame 32.
+Ours builds them itself (`npc/navbuild`, AI.md § Tile builds). The world check loads the capture's
+`start.navmesh` (`rsf.navtiles.gate 32`: the load's requests are already in it) and checks each
+tile ours lands byte for byte against the recorded `navtiles.jsonl` (`+rsf.navtiles`;
+`RSF_NPC_NAVREPLAY=1` / `+rsf.navtiles.replay 1` lands the record instead, a fallback; file from
 `navtiles <probe.jsonl> <det.jsonl> <out>` in rsf-nav on a `RSF_TAP_NAV=1` capture whose probes
 clock `BackgroundTileBuilder.TickOnMainThread`; `out/vectors/npcw7` = npcw1 rerun, det hashes
-equal on all 4801 frames, `RSF_NPC_NAV=<dir>` overrides). Agent radius: truth npcs.json
-`agentSettings` (`NavMesh.GetSettingsByID`: Humanoid 0.25, -1372625422 0.5).
+equal on all 4801 frames, `RSF_NPC_NAV=<dir>` overrides). Door-gate poly flags
+(`RustNavDoorGates`) are unported: builds run without them and the replay's door records are
+not applied. Agent radius: truth npcs.json `agentSettings` (`NavMesh.GetSettingsByID`: Humanoid
+0.25, -1372625422 0.5). First body divergence: `tools/npc-firstdiv.py` (det-invokes TickMovement
+bodies vs ours' `npc tick … body` trace lines).
 
 World check (`task npc:world`, `tests/npc_world.rs`): data/scenarios/npc-combat.txt on ours vs
 vanilla's det run `out/vectors/npcw1` (`rsf.dumpnpc` = tools/tap `ScenarioNpcs.cs`; capture:

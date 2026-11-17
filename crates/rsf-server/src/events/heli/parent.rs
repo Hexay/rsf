@@ -59,10 +59,11 @@ fn set_parent(world: &World, h: &mut PatrolHeli, host: Option<Entity>) {
         return;
     };
     let frame = host_frame(world, host);
+    let rotation = transform::local_for_world(&[frame, transform::local(PVec3::ZERO, Quat::IDENTITY)], h.rot);
     let local = Local {
         position: transform::inverse_transform_point(&[frame], h.pos),
-        rotation: transform::local_for_world(&[frame, transform::local(PVec3::ZERO, Quat::IDENTITY)], h.rot),
-        scale: PVec3::ONE,
+        rotation,
+        scale: rsf_physics::math::lossy::reparent_scale([(h.rot, PVec3::ONE)], [(frame.rotation, frame.scale), (rotation, PVec3::ONE)]),
     };
     let par = HeliParent { host, frame, local };
     h.pos = transform::world_position(&par.chain());
@@ -118,10 +119,15 @@ fn on_entity_enter(world: &World, h: &mut PatrolHeli, host: Entity, i: usize) {
     }
 }
 
-/// The physics step's trigger leaves, then enters, for one heli.
+/// The physics step's trigger leaves, then enters, for one heli; a moved host carries it along.
 pub fn physics_step(world: &mut World, e: Entity, h: &mut PatrolHeli) {
     if let Some(p) = h.parent.as_mut() {
-        p.frame = host_frame(world, p.host);
+        let frame = host_frame(world, p.host);
+        if frame != p.frame {
+            p.frame = frame;
+            h.pos = transform::world_position(&p.chain());
+            h.rot = transform::world_rotation(&p.chain());
+        }
     }
     let now = overlaps(world, e, h);
     let seen = std::mem::replace(&mut h.parent_seen, now.clone());
@@ -131,6 +137,29 @@ pub fn physics_step(world: &mut World, e: Entity, h: &mut PatrolHeli) {
     for &(host, i) in now.iter().filter(|s| !seen.contains(s)) {
         on_entity_enter(world, h, host, i);
     }
+}
+
+/// port: BaseEntity.OnParentRemoved — from the host's `DoServerDestroy`: its helis are killed.
+#[crate::probe::hit]
+pub fn on_parent_removed(world: &mut World, host: Entity) {
+    let mut helis: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable, &PatrolHeli), (), _>(world, |q, w| {
+        q.iter(w).filter(|(_, _, h)| h.parent.is_some_and(|p| p.host == host)).map(|(e, n, _)| (n.id.0, e)).collect()
+    });
+    helis.sort_unstable_by_key(|h| h.0);
+    for (_, e) in helis {
+        crate::entity::kill::kill(world, e);
+    }
+}
+
+/// `BaseEntity.Save` under a host: `localPosition`, `localRotation.eulerAngles` and `ParentInfo`.
+pub fn save(world: &World, h: &PatrolHeli, msg: &mut rsf_proto::generated::protobuf::Entity) {
+    let Some(p) = h.parent else { return };
+    let Some(uid) = world.get::<Networkable>(p.host).map(|n| n.id.0) else { return };
+    if let Some(b) = msg.base_entity.as_deref_mut() {
+        b.pos = crate::math::Vec3::from(p.local.position).proto();
+        b.rot = crate::math::Vec3::from(crate::math::unity::euler_angles(p.local.rotation)).proto();
+    }
+    msg.parent = Some(Box::new(rsf_proto::generated::protobuf::ParentInfo { uid: rsf_proto::generated::global::NetworkableId(uid), bone: 0 }));
 }
 
 #[cfg(test)]

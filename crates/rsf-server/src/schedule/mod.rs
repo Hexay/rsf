@@ -101,6 +101,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::item::removes::heartbeat_slot.run_if(resource_exists::<StartFrame>),
                 crate::metabolism::offline::run,
                 crate::scenario::frame,
+                crate::populate::collider_pins::frame,
                 crate::events::frame,
             )
                 .chain(),
@@ -161,6 +162,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::spawn_group::boat::end_of_frame,
                 crate::events::bradley::deploy::end_of_frame,
                 crate::populate::tick::end_of_frame,
+                crate::npc::navbuild::end_of_frame,
             )
                 .chain(),
         )

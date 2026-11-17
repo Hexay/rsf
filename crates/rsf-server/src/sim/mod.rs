@@ -110,6 +110,7 @@ impl Sim {
         world.insert_resource(content.truth.missions);
         world.insert_resource(content.truth.usernames);
         world.insert_resource(content.truth.terrain);
+        crate::npc::navbuild::install_requests(&mut world);
         crate::entity::map_entities::spawn(&mut world, content.pins.live_save);
         let mut pins = content.pins;
         let tags = std::mem::take(&mut pins.clocks.draw_tags);
@@ -150,6 +151,7 @@ impl Sim {
         crate::children::spawn_for_restored(&mut world);
         crate::deployable::display::post_server_load(&mut world);
         crate::deployable::quarry::post_server_load(&mut world);
+        crate::deployable::electric::computer::post_server_load(&mut world);
         // brains first: live AI drops the pins of the classes they cover
         crate::animal::brain::init(&mut world);
         crate::npc::brain::init(&mut world);

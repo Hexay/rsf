@@ -8,6 +8,7 @@ pub mod biofuel;
 pub mod detector;
 pub mod door;
 pub mod fuse;
+mod gearbox;
 pub mod grid;
 pub mod grid_decay;
 pub mod grid_queue;
@@ -149,9 +150,11 @@ fn flush(world: &mut World, mut s: IoState) {
     let ents: Vec<Option<Entity>> = sends.iter().map(|(id, _)| s.ents.get(id).copied()).collect();
     let liquids = liquid::take_dirty(&mut s);
     let bio = biofuel::take_dirty(&mut s);
+    let gears = gearbox::take_dirty(&mut s);
     world.insert_resource(s);
     liquid::write_back(world, liquids);
     biofuel::write_back(world, bio);
+    gearbox::write_back(world, gears);
     for (e, new) in changed {
         let old = ctx::flags(world, e);
         ctx::set_local(world, e, new & !old, true);

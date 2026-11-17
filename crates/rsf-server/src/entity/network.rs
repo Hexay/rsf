@@ -108,6 +108,7 @@ pub fn update_subscriptions_of(world: &mut World, e: Entity) {
         return;
     };
     let wanted = world.resource::<VisibilityGrid>().visible_from_far(group);
+    let wanted = super::secondary::add_secondary(world, e, wanted);
     let (added, removed) = diff(&sub.subscribed, &wanted);
     let conn = sub.conn;
     let receiving = p.has(flags::RECEIVING_SNAPSHOT);

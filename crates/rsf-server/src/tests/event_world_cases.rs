@@ -17,7 +17,7 @@ fn airdrop_matches_vanilla() {
 #[ignore = "needs out/truth/26139947 (+ heli.json), the m2 map + colliders and a vanilla patrolheli run"]
 fn patrolheli_matches_vanilla() {
     // with the physx feature the wreck's gibs are PhysX bodies (RSF_PX_WORLDMODELS: a staged bake)
-    let log = std::env::var("RSF_HELI_WORLD").unwrap_or_else(|_| format!("{OUT}/heli/cap3/server.log"));
+    let log = std::env::var("RSF_HELI_WORLD").unwrap_or_else(|_| format!("{OUT}/ev21/heli-main/server.log"));
     let physx = |c: &mut crate::config::ServerConfig| {
         c.physx = cfg!(feature = "physx");
         // worldmodels.bin sits beside the colliders; the test runs in the crate directory

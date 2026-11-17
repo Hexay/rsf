@@ -69,13 +69,16 @@ store; `math::unity`).
   f1872; the world check restores that save. Their colliders are compound shapes of the root
   Rigidbody (`entity::colliders::ROOT_BODY`, PHYSICS.md § Semantics).
 - Unity's native `Random` (`onUnitSphere`: wind) uses the platform libm: glibc on Linux captures.
-- Known gaps (2026-11-14; main 1955/2072 with `--features physx`, 1955/2660 without; guns
+- **Dive sites**: the save holds none (`DiveSite` is not saved), so vanilla's `SpawnTick` places
+  8 at f1932 (`divesites` population); their `junkpile_b` meshes (layer 16) are seabed colliders
+  in `GetAppropriatePosition`'s sweeps (h1 at f6676 hits divesite_d 5136). The event checks don't
+  fill populations: `populate::collider_pins` places vanilla's (`rsf.dumptype DiveSite` poses,
+  spawn frames from `det-spawns.jsonl`, capture with `RSF_DET_SPAWNS`) as colliders only.
+- Known gaps (2026-11-14; main 2072/2072 with `--features physx` (out/ev21/heli-main); guns
   166/166, strafe 672/672, flee 482/482; casts walk vanilla's pruner tree, docs/physics/PHYSICS.md
   § Pruner order):
-  - Main's first diff: dump 135 (f6676), h1's `GenerateRandomDestination` →
-    `GetAppropriatePosition` seabed sphere sweep from (475.86, 150, −308.59): ours hits the flat
-    terrain straight below (y −49.99), vanilla a point 0.7 m higher and (−0.16, +0.23) off in
-    x/z: a seabed collider ours lacks (capture out/events20/heli-p2, per-frame f6593–6700).
+  - Main's wreck fireballs (counted, not failing): ours keeps 1–2 more than vanilla from dump 136
+    (f~6700) on: a `FireBall` lifetime / extinguish difference.
   - Main's gibs (PhysX only; without the feature they rest on the terrain: 588 entries): 4 of
     vanilla's 10 (pieces part00/05/07/08, ids 5807/5812/5814/5815, in all four vanilla captures)
     sink through the terrain (Discrete PCM convex vs heightfield) and die at y < −500 before
@@ -87,9 +90,6 @@ store; `math::unity`).
     Unity's actor pose (PHYSICS.md § Sphere sweeps, capsules); the guns check is exact.
   - `GetAppropriatePosition`'s terrain sweeps are exact (PHYSICS.md § Native oracle, terrain vs
     vanilla: Unity's heightfield bounds keep 0); `GetThrottleForDistance` widens `0.05f`.
-  - h1 from f2401 (per-frame dump 206): the break-orbit `GetAppropriatePosition` returns x
-    0x43cfd3aa, vanilla 0x43cfd3a9: the seabed sphere sweep's hit point at (415.65, −49.92,
-    −303.38), origin bits equal; main's first diff (dump 48) on is downstream (h1 skims the sea).
   - Strafe box (exact): rocket 4787 takes the box 300 → 181.8 and kills the bot; the dead bot
     (no connection) runs `Invoke(KillMessage, 0)` in LateUpdate (`Invoke::KillMessage`, after the
     frame's dump), its `DestroyShared` queues `UpdateSurroundingsOnDestroy`, and the next frame's
@@ -101,7 +101,11 @@ store; `math::unity`).
   every `transform.position` / `.rotation` write round-trips through the host's pose
   (`local_for_world` + `world_rotation`, `inverse_transform_point` + `world_position`): x/z turn
   −0 and y/w move by ulps. Overlap = the prefab colliders on an interest layer vs the trigger box.
-  Not ported: the parent id on the wire, the host moving or dying, the child's 1-ulp localScale.
+  A moved host carries the heli at the next physics step; a dying host kills it
+  (`BaseEntity.OnParentRemoved`). Snapshots carry the local pose and `ParentInfo` (`parent::save`).
+  `localScale` at `SetParent` = `rsf_physics::math::lossy::reparent_scale` (1+1 ulp in x/z under
+  the bridge, as vanilla's); nothing reads the leaf's scale yet. No capture exercises a moving or
+  dying host.
   Find such writers with `RSF_TAP_HELIROT=1` (tools/tap `HeliRotTap`: logs a rotation changed
   between frames, a setter that kept other bits than the Lerp, and every heli `SetParent`).
 - Localizing a drift: a scenario `rsf.dumpev` every frame around the first differing dump (e.g.
@@ -111,7 +115,8 @@ store; `math::unity`).
 
 - World check (`task events:world`, `patrolheli_matches_vanilla`, `RSF_HELI_WORLD`):
   data/scenarios/patrolheli.txt (two helis; h1 patrols and retires, h2 is shot down). Heli lines
-  exact; gibs by count, crates by flags + loot, fireballs counted only. Built with `--features
+  exact; gibs by count, crates by flags + loot, fireballs counted only. Default capture
+  out/ev21/heli-main (`RSF_DET_SPAWNS`: the dive site pins). Built with `--features
   physx` it runs `+rsf.physx 1` (gibs as PhysX bodies; `RSF_PX_WORLDMODELS` = a staged bake). Capture (~9 min; keep
   server.log, det-rand.jsonl, probe.jsonl): the line in the scenario. `data/vector-probes/patrolheli.toml`
   records the calls and the wave heights.
