@@ -89,11 +89,13 @@ pub fn launch_spinning(world: &mut World, e: Entity, velocity: PVec3, spin: PVec
         #[cfg(feature = "physx")]
         physx::launch_spinning(world, e, velocity, spin);
     } else {
+        // every FireBall prefab's Rigidbody has m_LinearDamping 0 (rsf-assets-scan --prefab)
+        let drag = if world.get::<crate::weapons::fireball::FireBall>(e).is_some() { 0.0 } else { AIR_DRAG };
         world.entity_mut(e).insert(ItemBody {
             velocity,
             radius: ITEM_RADIUS,
             offset: 0.0,
-            drag: AIR_DRAG,
+            drag,
             resting: 0.0,
         });
     }

@@ -78,14 +78,16 @@ store; `math::unity`).
 - Known gaps (2026-11-14; main 2072/2072 with `--features physx` (out/ev21/heli-main); guns
   166/166, strafe 672/672, flee 482/482; casts walk vanilla's pruner tree, docs/physics/PHYSICS.md
   § Pruner order):
-  - Main's wreck fireballs (counted, not failing): a spread child (`TryToSpread`: `CreateEntity`
+  - Main's wreck fireballs (counted, not failing; 0 dumps differ on main and out/ev23/heli-f3): a spread child (`TryToSpread`: `CreateEntity`
     at the origin, then moved) whose move no physics query syncs before the next frame with a
     fixed step starts that step from the origin (Unity writes an interpolated body's PhysX pose
     back first), falls and dies by `OnInvalidPosition` (`item_physics::pose_sync`; every
     `PhysicsWorld` query counts as a sync, a trigger contact does not; the fixed grid runs on
     `Time.time`; fireballs run their `syncPosition` tick; children are generation + 1). Probed
-    with tools/tap `FireBallTap` (`RSF_TAP_FIREBALL=1`; out/ev23/heli-f3). Left: 12 dumps differ
-    from f6277 on: in-frame invoke order (vanilla's list order, ours time order).
+    with tools/tap `FireBallTap` (`RSF_TAP_FIREBALL=1`; out/ev23/heli-f3). Under lockstep a
+    fireball's `Think`/`TryToSpread`/`Extinguish` are `InvokeHandler` entries (vanilla's list
+    order within a frame: 5823's spread before 5851/5821's Thinks at f6277); every FireBall
+    prefab's Rigidbody has `m_LinearDamping` 0 (the fallen ones reach y −500 on vanilla's frame).
   - Main's gibs (PhysX only; without the feature they rest on the terrain: 588 entries): 4 of
     vanilla's 10 (pieces part00/05/07/08, ids 5807/5812/5814/5815, in all four vanilla captures)
     sink through the terrain (Discrete PCM convex vs heightfield) and die at y < −500 before

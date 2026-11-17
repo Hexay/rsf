@@ -14,8 +14,8 @@ const SPREAD_SITE: &str = "FireBall.TryToSpread";
 /// spawns 0.25 m up and flies off a 45° cone around up at 5–8 m/s. `CreateEntity` made it at the
 /// origin: `pose_sync` may put it back there.
 #[crate::probe::hit]
-pub(super) fn try_to_spread(world: &mut World, e: Entity, now: f32) {
-    let Some(f) = world.get::<FireBall>(e).filter(|f| f.spread_at.is_some_and(|t| t <= now)).cloned() else {
+pub(super) fn try_to_spread(world: &mut World, e: Entity) {
+    let Some(f) = world.get::<FireBall>(e).cloned() else {
         return;
     };
     let won = rand::range(world, SPREAD_SITE, 0.0, 1.0) < 0.9 - f.generation * 0.1;

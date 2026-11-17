@@ -13,7 +13,7 @@ use rsf_physics::math::unity::normalized_managed as normalized;
 use super::explosive::{has_flag, set_flag};
 use super::world_object::{EntityFlags, flags};
 use crate::combat::hit::HitInfo;
-use crate::entity::net_cached::with_query;
+use crate::entity::invoke_handler::{InvokeHandler, invoke_randomized};
 use crate::entity::{Transform, kill, network, spawn};
 use crate::gather::pins::{FirePin, SpawnPins};
 use crate::physics::Physics;
@@ -29,6 +29,9 @@ use damage::radial_damage;
 #[path = "fireball_spread.rs"]
 mod spread;
 use spread::try_to_spread;
+#[path = "fireball_timers.rs"]
+mod timers;
+pub use timers::{next_due, tick};
 
 /// `BaseEntity.Flags.OnFire`.
 const ON_FIRE: i32 = 0x4;
@@ -44,6 +47,9 @@ const PLAYER_SERVER: i32 = 0x8000;
 const FIRE_EFFECT: &str = "assets/bundled/prefabs/fx/impacts/additive/fire.prefab";
 const SPAWN_SITE: &str = "ItemModProjectileSpawn.ServerProjectileHit";
 const INIT_SITE: &str = "FireBall.ServerInit";
+const THINK: &str = "FireBall.Think";
+const EXTINGUISH: &str = "FireBall.Extinguish";
+const SPREAD: &str = "FireBall.TryToSpread";
 
 #[derive(Component, Debug, Clone)]
 pub struct FireBall {
@@ -168,7 +174,7 @@ pub(crate) fn spawn_fireball(world: &mut World, prefab: u32, at: PVec3, pin: Opt
                 fields,
             }
         }
-        None => rolled(world, fields, at),
+        None => rolled(world, e, fields, at),
     };
     world.entity_mut(e).insert((fb, EntityFlags(ON_FIRE)));
     crate::item_physics::net_position::start_synced(world, e);
@@ -179,19 +185,28 @@ pub(crate) fn spawn_fireball(world: &mut World, prefab: u32, at: PVec3, pin: Opt
     Some(e)
 }
 
-/// port: FireBall.ServerInit's rolls — the `Think` phase, the lifetime and the spread time.
+/// port: FireBall.ServerInit's rolls — the `Think` phase, the lifetime and the spread time; under
+/// lockstep its three invokes go on the `InvokeHandler` (vanilla runs a frame's due ones in list
+/// order, not time order), else on the fireball's own timers (`tick`).
 #[crate::probe::hit]
-pub(super) fn rolled(world: &mut World, fields: FireBallFields, at: PVec3) -> FireBall {
+pub(super) fn rolled(world: &mut World, e: Entity, fields: FireBallFields, at: PVec3) -> FireBall {
     let now = world.resource::<SimTime>().seconds();
     let phase = rand::range(world, INIT_SITE, 0.0, 1.0);
     let num = rand::range(world, INIT_SITE, fields.life_time.0, fields.life_time.1);
     let life = num * rand::range(world, INIT_SITE, 0.9, 1.1);
     let spread = num * rand::range(world, INIT_SITE, 0.3, 0.5);
+    let handler = world.contains_resource::<InvokeHandler>();
+    if handler {
+        invoke_randomized(world, e, THINK, phase, fields.tick_rate, 0.0);
+        invoke_randomized(world, e, EXTINGUISH, life, -1.0, 0.0);
+        invoke_randomized(world, e, SPREAD, spread, -1.0, 0.0);
+    }
+    let own = |t: f32| if handler { f32::INFINITY } else { now + t };
     FireBall {
         fields,
-        next_think: now + phase,
-        die_at: now + life,
-        spread_at: Some(now + spread),
+        next_think: own(phase),
+        die_at: own(life),
+        spread_at: (!handler).then_some(now + spread),
         generation: 0.0,
         rest: None,
         last_pos: at,
@@ -201,58 +216,15 @@ pub(super) fn rolled(world: &mut World, fields: FireBallFields, at: PVec3) -> Fi
     }
 }
 
-/// A pinned fireball's timers, once the pins' clock runs: the next `Think` on its grid.
-fn resolve_clock(world: &mut World) {
-    let Some(clock) = crate::populate::pinned::clock(world) else { return };
-    let now = world.resource::<SimTime>().seconds();
-    with_query::<&mut FireBall, (), _>(world, |q, world| {
-        for mut f in q.iter_mut(world) {
-            let Some((think, die)) = f.on_clock.take() else { continue };
-            let tick = f64::from(f.fields.tick_rate);
-            f.next_think = now + think.map_or(tick, |t| (t - clock).rem_euclid(tick)) as f32;
-            f.die_at = die.map_or(f32::INFINITY, |d| now + (d - clock) as f32);
-        }
-    });
-}
-
-/// The next `Think`, `TryToSpread` or `Extinguish` of any fireball.
-pub fn next_due(world: &mut World) -> Option<f32> {
-    let spread = super::fire_pins::spread_next_due(world);
-    with_query::<&FireBall, (), _>(world, |q, world| {
-        q.iter(world)
-            .flat_map(|f| [(f.next_think < f.die_at).then_some(f.next_think), Some(f.die_at), f.spread_at])
-            .flatten()
-            .chain(spread)
-            .min_by(f32::total_cmp)
-    })
-}
-
-/// Every frame: each fireball's `Think`s and `TryToSpread` due, then its `Extinguish`.
-pub fn tick(world: &mut World) {
-    resolve_clock(world);
-    super::fire_pins::spread_frame(world);
-    let now = world.resource::<SimTime>().seconds();
-    // InvokeHandler runs the due invokes in time order: a later Think's query syncs an earlier spread (pose_sync)
-    let mut due: Vec<(f32, u8, Entity)> = with_query::<(Entity, &FireBall), (), _>(world, |q, world| {
-        q.iter(world)
-            .flat_map(|(e, f)| [(f.next_think < f.die_at).then_some((f.next_think, 0, e)), f.spread_at.map(|t| (t, 1, e)), Some((f.die_at, 2, e))])
-            .flatten()
-            .filter(|&(t, _, _)| t <= now)
-            .collect()
-    });
-    due.sort_by(|a, b| a.0.total_cmp(&b.0));
-    for (_, kind, e) in due {
-        match kind {
-            0 => {
-                while world.get::<FireBall>(e).is_some_and(|f| f.next_think <= now && f.next_think < f.die_at) {
-                    think(world, e);
-                }
-            }
-            1 => try_to_spread(world, e, now),
-            _ if world.get::<FireBall>(e).is_some_and(|f| f.die_at <= now) => kill::kill(world, e),
-            _ => {}
-        }
+/// The lockstep handler's run of a `FireBall.*` invoke; false for other methods.
+pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
+    match method {
+        THINK => think(world, e),
+        EXTINGUISH => kill::kill(world, e),
+        SPREAD => try_to_spread(world, e),
+        _ => return false,
     }
+    true
 }
 
 /// port: FireBall.Think — stationary when it has stopped (pinned: from its recorded rest), the

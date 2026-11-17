@@ -1,4 +1,4 @@
-# Events handover (fix-events24)
+# Events handover (fix-events25)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -107,14 +107,28 @@ Docs:
     physics step, `in_safe_zone`), `safe_zones::is_bounds_inside` (BaseNPC2), truth dump extended
     (transform, height limits, collider shape). Wired: heli new targets, Bradley targets.
 
+- fix-events25:
+  - **Fireball invokes on the `InvokeHandler`** (lockstep): `FireBall.ServerInit` queues
+    `Think`/`Extinguish`/`TryToSpread` (`fireball::rolled`, `run_method`); census `InvokeOrder`
+    gives vanilla's list order. The own-timer path (`fireball_timers.rs`) stays for non-lockstep
+    and pinned replays. heli-f3 fireball dumps 12 → 2; the 4 teleports land on vanilla's frames.
+  - **Fireball drag 0**: every FireBall prefab's Rigidbody has `m_LinearDamping` 0
+    (`rsf-assets-scan --prefab`; tap: vx/vz bit-constant per step); ours used DroppedItem's 0.1,
+    so fallen ones died late. Fireball dumps 2 → 0 (main and heli-f3).
+  - **Safe zones for vehicles**: monument `TriggerSafeZone.interestLayers` = 163840 (Vehicle
+    World + Player Server; `rsf-assets-scan --behaviour TriggerSafeZone`); `Vehicle::safe_zones`.
+    Wired: sub torpedo (driver `Env::in_safe_zone`), attack heli gunner view + `Reserved10`,
+    `BaseHelicopter.OnDied` fireballs. No capture exercises a vehicle in a zone.
+
 ## World checks
 
 | Check | Score |
 |---|---|
 | bradley / guns / road | 2065/2065, 429/429, 880/880 |
-| bradley crew | 67/733 (first diff: NPC brain; same on the fix-events23 base) |
+| bradley crew | 67/733 (first diff dump 25: the bot's health 14.06 vanilla / 18.86 ours, crew fire = NPC brain; its fireballs from dump 34 follow) |
 | airdrop, cargo, ch47 | 67/67, 19128/19128 (NPC poses to 1 cm), 6081/6081 |
-| heli main / guns / strafe3 / flee | 2072/2072 physx (out/ev21/heli-main), 166/166, 672/672, 482/482 |
+| heli main / guns / strafe3 / flee | 2072/2072 physx (out/ev21/heli-main), 166/166, 672/672, 482/482; fireball dumps 0 |
+| heli-f3 (out/ev23/heli-f3) | 3269/3271 (h1 `targetWindVec` dumps 359/360, also on the events24 base); fireball dumps 0 |
 
 ## Install at merge
 
@@ -126,22 +140,21 @@ Docs:
 1. **Dive sites from the real population** (goal carried over): once c5611340 (npc23,
    `populate::init`) is on master, switch the event checks to that path and drop
    `populate::collider_pins` for dive sites (or keep it as a flagged fallback).
-2. **Wreck fireball invoke order**: the 12 dumps left start at 5915 (f6277): vanilla's list
-   order runs 5823's `TryToSpread` (slot 678) before the `Think`s of 5851/5821 (905, 951), whose
-   `Vis.Entities` sync the child; ours runs the due invokes in time order (Thinks first), so it
-   teleports. Port: fireball invokes into `entity::invoke_handler` (lockstep list, census
-   `InvokeOrder` for vanilla's slots; heli-main has no det-invokes, heli-f3 does: out/ev23).
-3. Safe zones elsewhere: NPC brains (`npc/brain/sense.rs`, `host.rs` `in_safe_zone` stubs),
-   animals (`animal/brain/sight.rs`, BaseNPC2 by bounds), turrets, BoatAI, `BaseHelicopter.OnDied`
-   fireballs (vehicle's own triggers: membership is players only), player-side effects.
-4. Fireball merge (`UpdateIsStationary` + `CanMerge`, flame turret / flamethrower fireballs) and
+2. Bradley crew: its first diff is NPC brain fire (NPC line's, not ported here).
+3. Safe zones in other lines (not this one's): NPC brains (`npc/brain/sense.rs`, `host.rs`
+   `in_safe_zone` stubs), animals (`animal/brain/sight.rs`, BaseNPC2 by bounds), turrets
+   (`autoturret`), BoatAI, siege (`vehicle/siege.rs` driver), ballista (`ballista/fire.rs`),
+   attack heli rockets (`engine/rockets.rs`: `InSafeZone` false), player-side effects,
+   `TriggerSafeZoneOverride`. Vehicles re-evaluate `Reserved10` on safe zone changes only.
+4. heli-f3's h1 `targetWindVec` (dumps 359/360): `UpdateWind`'s `onUnitSphere`, pre-existing.
+5. Fireball merge (`UpdateIsStationary` + `CanMerge`, flame turret / flamethrower fireballs) and
    the stationary test (`(localPosition − lastPos) / deltaTime < 0.05`) are not ported.
-5. Capsule probe left: `PressButton (2)/big_button` (probe 6163) is 1 ulp off since the reroot.
-6. Cargo NPC poses' last ulps (deck hits on hull shapes); layout colliders may be what vanilla hits.
-7. Pruner: b2 insert/remove for entities spawned after the dump; a bigmap tree (regress world).
+6. Capsule probe left: `PressButton (2)/big_button` (probe 6163) is 1 ulp off since the reroot.
+7. Cargo NPC poses' last ulps (deck hits on hull shapes); layout colliders may be what vanilla hits.
+8. Pruner: b2 insert/remove for entities spawned after the dump; a bigmap tree (regress world).
    Dive site pins are dynamic colliders; ties with them are not pruner-ordered.
-8. `scene-diff` ours-only: vine trees, oil-rig groups, harbor parts, `autoFindMonument` names.
-9. `task physics:worldmodels` must be re-run on a new build (it bakes the gib sources too).
+9. `scene-diff` ours-only: vine trees, oil-rig groups, harbor parts, `autoFindMonument` names.
+10. `task physics:worldmodels` must be re-run on a new build (it bakes the gib sources too).
 
 ## Gotchas
 
