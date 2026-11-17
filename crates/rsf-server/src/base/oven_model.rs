@@ -209,6 +209,12 @@ impl OvenEnv for WorldEnv<'_> {
         }
     }
 
+    fn fire_mod_cook(&mut self, _oven: &ovens::Oven, dt: f32) {
+        if let Some(s) = super::slots::get_slot(self.world, self.e, super::slots::FIRE_MOD) {
+            crate::io::purifier::cook(self.world, s, dt);
+        }
+    }
+
     fn flags_changed(&mut self, o: &ovens::Oven, old: i32, update: Option<Update>) {
         let changed = old ^ o.flags;
         for bit in (0..32).map(|b| 1i32 << b).filter(|b| changed & b != 0) {

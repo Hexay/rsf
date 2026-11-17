@@ -12,63 +12,13 @@ use crate::conn::convars::ConsoleVars;
 
 const TICKS_PER_DAY: i64 = 864_000_000_000;
 const TICKS_PER_MS: i64 = 10_000;
+const TICKS_PER_MINUTE: i64 = 600_000_000;
 const TICKS_MASK: i64 = 0x3FFF_FFFF_FFFF_FFFF;
 /// `1f / 30f`.
 const STEP: f32 = 1.0 / 30.0;
 
-/// `TOD_Time.timeCurve` / `timeCurveInverse`: keys `[time, value, in, out]`, looping.
-#[derive(Debug, Clone, PartialEq)]
-pub struct TimeCurves {
-    curve: Vec<[f32; 4]>,
-    inverse: Vec<[f32; 4]>,
-}
-
-impl TimeCurves {
-    /// port: TOD_Time.ApproximateCurve — `TimeCurve` sampled at hours 0..=24, kept rising.
-    #[crate::probe::hit]
-    pub fn new(samples: &[f32; 25]) -> Self {
-        let mut num = -0.01f32;
-        let vals: Vec<f32> = samples
-            .iter()
-            .map(|&s| {
-                num = (num + 0.01).max(s);
-                num
-            })
-            .collect();
-        let hours = (0..25).map(|i| i as f32);
-        Self {
-            curve: linear_tangents(hours.clone().zip(vals.iter().copied())),
-            inverse: linear_tangents(vals.iter().copied().zip(hours)),
-        }
-    }
-}
-
-/// port: TOD_Time.CalculateLinearTangents
-#[crate::probe::hit]
-fn linear_tangents(pts: impl Iterator<Item = (f32, f32)>) -> Vec<[f32; 4]> {
-    let mut k: Vec<[f32; 4]> = pts.map(|(t, v)| [t, v, 0.0, 0.0]).collect();
-    for i in 0..k.len() {
-        if i > 0 {
-            k[i][2] = (k[i][1] - k[i - 1][1]) / (k[i][0] - k[i - 1][0]);
-        }
-        if i + 1 < k.len() {
-            k[i][3] = (k[i + 1][1] - k[i][1]) / (k[i + 1][0] - k[i][0]);
-        }
-    }
-    k
-}
-
-/// `AnimationCurve.Evaluate` under `WrapMode.Loop`.
-fn looped(keys: &[[f32; 4]], x: f32) -> f32 {
-    let (lo, hi) = (keys[0][0], keys[keys.len() - 1][0]);
-    let x = if x < lo || x > hi {
-        let (r, d) = (hi - lo, x - lo);
-        (d - (d / r).floor() * r) + lo
-    } else {
-        x
-    };
-    crate::math::curve::evaluate(keys, x)
-}
+pub use super::tod_curve::TimeCurves;
+use super::tod_curve::looped;
 
 /// port: DateTime.AddHours (Mono): whole milliseconds, rounded half away from zero.
 #[crate::probe::hit]
@@ -163,22 +113,28 @@ impl TodClock {
         }
     }
 
-    /// port: TOD_Time.Update (one frame; `AddSeconds` → `AddHours` with the time curve; the
-    /// OnSecond…OnSunset events have no server listener).
+    /// port: TOD_Time.Update (one frame; `AddSeconds` → `AddHours` with the time curve). Returns
+    /// the `OnMinute` events (AddHours' Year…Minute cascade: the new `DateTime` in a later
+    /// minute); its other events have no server listener.
     #[crate::probe::hit]
-    pub fn frame(&mut self, delta: f32, day_length: f32) {
+    pub fn frame(&mut self, delta: f32, day_length: f32) -> u32 {
         if day_length <= 0.0 {
-            return;
+            return 0;
         }
         let rate = 1440.0 / day_length;
         let mut left = self.fraction + delta;
+        let mut minutes = 0;
         for _ in 0..(left / STEP).floor() as i32 + 1 {
             let step = if left >= STEP { STEP } else { 0.0 };
             let hours = self.apply_time_curve(step * rate / 3600.0);
-            self.cycle = Cycle::from_ticks(add_hours(self.cycle.ticks(), f64::from(hours)));
+            let old = self.cycle.ticks();
+            let new = add_hours(old, f64::from(hours));
+            minutes += u32::from(new / TICKS_PER_MINUTE > old / TICKS_PER_MINUTE);
+            self.cycle = Cycle::from_ticks(new);
             left -= step;
         }
         self.fraction = left;
+        minutes
     }
 }
 
@@ -205,12 +161,14 @@ pub fn update(world: &mut World) {
         }
     }
     let dts = crate::clocks::frames::take_due(world).unwrap_or_else(|| vec![crate::determinism::start::delta(world)]);
+    let mut minutes = 0;
     if let Some(length) = day_length(world, baked) {
         let mut c = world.resource_mut::<TodClock>();
         for dt in dts {
-            c.frame(dt, length);
+            minutes += c.frame(dt, length);
         }
     }
+    crate::deployable::electric::clock::on_minute(world, minutes);
     super::rain_grace::update(world);
 }
 
@@ -239,7 +197,9 @@ pub fn save_binary(world: &World, time: f32) -> Option<i64> {
         let loaded = world.get_resource::<crate::persist::clocks::LoadedAt>()?.time;
         let dts = crate::clocks::save_clock::frames_between(world, loaded, time)?;
         let mut r = l.clone();
-        dts.into_iter().for_each(|dt| r.frame(dt, len));
+        dts.into_iter().for_each(|dt| {
+            r.frame(dt, len);
+        });
         Some(r.binary())
     });
     Some(replayed.unwrap_or_else(|| c.binary()))

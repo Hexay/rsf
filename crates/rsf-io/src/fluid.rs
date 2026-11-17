@@ -1,7 +1,7 @@
 //! IOEntity's fluid side: gravity between handles (`AllowLiquidPassthrough`, `FindGravitySource`)
 //! and the virtual predicates the fluid classes override.
 
-use crate::graph::{Io, IoType, RESERVED8};
+use crate::graph::{Io, IoType, RESERVED6, RESERVED8};
 use crate::kind::Kind;
 
 /// `Quaternion * Vector3` (Unity's managed formula).
@@ -27,12 +27,17 @@ pub fn transform_point(io: &Io, id: u64, local: [f32; 3]) -> [f32; 3] {
 
 /// `IsGravitySource`.
 pub fn is_gravity_source(io: &Io, id: u64) -> bool {
-    matches!(io.n(id).kind, Kind::Liquid(_))
+    matches!(io.n(id).kind, Kind::Liquid(_) | Kind::FluidSwitch(_))
 }
 
-/// `DisregardGravityRestrictionsOnLiquid` (LiquidContainer: while it has power).
+/// `DisregardGravityRestrictionsOnLiquid` (LiquidContainer: while it has power; FluidSwitch:
+/// while its pump is powered).
 pub fn disregard_gravity(io: &Io, id: u64) -> bool {
-    matches!(io.n(id).kind, Kind::Liquid(_)) && io.n(id).has(RESERVED8)
+    match io.n(id).kind {
+        Kind::Liquid(_) => io.n(id).has(RESERVED8),
+        Kind::FluidSwitch(_) => io.n(id).has(RESERVED6),
+        _ => false,
+    }
 }
 
 /// `BlockFluidDraining`.
@@ -44,8 +49,12 @@ pub fn block_fluid_draining(io: &Io, id: u64) -> bool {
     }
 }
 
-/// `AllowLiquidPassthrough` (`LiquidPassthroughGravityThreshold` = 1 for every ported class).
+/// `AllowLiquidPassthrough` (`LiquidPassthroughGravityThreshold` = 1 for every ported class; a
+/// FluidSwitch that is off passes nothing).
 pub fn allow_liquid_passthrough(io: &Io, id: u64, from: u64, source_world: [f32; 3]) -> bool {
+    if matches!(io.n(id).kind, Kind::FluidSwitch(_)) && !io.n(id).is_on() {
+        return false;
+    }
     if disregard_gravity(io, from) || disregard_gravity(io, id) {
         return true;
     }

@@ -1,0 +1,18 @@
+# botfarm repro script (docs/net/REPRO.md): io23. A vending machine on a generator (input 0): its
+# IO kind powers it (Reserved8), so GetSpoilMultiplier answers 0.1 and the spoil queue sets
+# Refrigerated + InRefrigeratedContainer on the apples the bot stocks from behind it
+# (CanPlayerAdmin). Then debug.foodspoilinginventoryhours 49 (apples last 48 h) spoils the apples
+# left in the bot's inventory: DeductTimeFromFoodItem swaps each stack for apple.spoiled.
+clear 20
+spawn generator.small 0 -256 444
+spawn vendingmachine.deployed 0 -253 446
+# entities spawned at a spot reach the bot late (see elevator.txt)
+wait 3000
+wire generator.small 0 vendingmachine.deployed 0
+front vendingmachine.deployed -1.2
+fill vendingmachine.deployed 1548091822 5
+wait 3000
+give 1548091822 4
+wait 1000
+console debug.foodspoilinginventoryhours 49
+wait 3000
