@@ -11,6 +11,7 @@ mod components;
 mod destroy;
 mod names;
 mod place;
+mod preprocess;
 mod prevent;
 mod reroot;
 mod scene;
