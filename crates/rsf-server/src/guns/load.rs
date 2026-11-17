@@ -14,6 +14,10 @@ use crate::entity::network::send_network_update_immediate;
 /// removals and `inventory.ServerUpdate(0)` (no shields).
 #[crate::probe::hit]
 pub fn try_reload_magazine(world: &mut World, player: Entity, w: Entity, desired: i32) -> bool {
+    let owner = owner_player(world, w).unwrap_or(player);
+    if crate::plugins::interact_hooks::pair(world, rsf_plugins::Hook::OnMagazineReload, w, owner) {
+        return false;
+    }
     if !try_reload(world, player, w, desired) {
         return false;
     }

@@ -119,6 +119,12 @@ impl MannequinEnv for WorldEnv<'_> {
     }
 
     /// StorageContainer.CanBeLooted (no vehicle parents, no privilege needed) and `!IsDead()`.
+    fn plugin_refuses(&mut self, m: u64, player: u64, swap: bool) -> bool {
+        let (Some(me), Some(p)) = (self.entity(m), self.entity(player)) else { return false };
+        let hook = if swap { rsf_plugins::Hook::CanMannequinSwap } else { rsf_plugins::Hook::CanMannequinChangePose };
+        crate::plugins::interact_hooks::pair(self.world, hook, me, p)
+    }
+
     fn can_loot(&mut self, m: u64, player: u64) -> bool {
         let (Some(me), Some(p)) = (self.entity(m), self.entity(player)) else { return false };
         crate::vehicle::loot::modules_allow_loot(self.world, me, p) && self.world.get::<Player>(p).is_some_and(|p| p.lifestate != life::DEAD)

@@ -88,7 +88,18 @@ impl Invoke {
     /// Run in `InvokeHandler.LateUpdate`'s slot (`schedule::invokes::run_late_invokes`), after the
     /// frame's Update work, as vanilla's are; the rest still run early in the frame.
     pub fn late(self) -> bool {
-        matches!(self, Self::KillMessage | Self::FinishStartingEngine | Self::CheckInvalidBoat | Self::BoatActualDeath | Self::BalloonScheduleOff | Self::SiegeExplode | Self::FlameTick | Self::StopFlameState)
+        matches!(
+            self,
+            Self::KillMessage
+                | Self::FinishStartingEngine
+                | Self::CheckInvalidBoat
+                | Self::BoatActualDeath
+                | Self::BalloonScheduleOff
+                | Self::SiegeExplode
+                | Self::Event(crate::events::Timer::Hunt(_))
+                | Self::FlameTick
+                | Self::StopFlameState
+        )
     }
 }
 

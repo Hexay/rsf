@@ -70,6 +70,7 @@ struct WasDropped;
 #[crate::probe::hit]
 pub fn set_was_dropped(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(WasDropped);
+    crate::plugins::interact_hooks::answer_one(world, rsf_plugins::Hook::OnCrateDropped, e);
 }
 
 /// port: HackableLockedCrate.LandCheck's hit — `hasLanded` (its effect has no subject here). The
@@ -133,12 +134,15 @@ pub fn rpc_hack(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 /// port: HackableLockedCrate.StartHacking — `BroadcastEntityMessage("HackingStarted")` reaches
-/// server-side listeners only (`radiation_sphere`).
+/// server-side listeners only (`radiation_sphere`, the oil rigs' CH47 reinforcements).
 #[crate::probe::hit]
 fn start_hacking(world: &mut World, e: Entity) {
     crate::plugins::world_hooks::single(world, rsf_plugins::Hook::OnCrateHack, e);
     ctx::set(world, e, HACKING, true);
     crate::radiation_sphere::hacking_started(world, e);
+    if let Some(at) = crate::entity::bounds::position(world, e) {
+        crate::events::ch47::reinforce::entity_message(world, at, "HackingStarted");
+    }
     let next = first_run(world, e);
     let snapped = crate::populate::pinned::clock(world).is_some();
     if let Some(mut h) = world.get_mut::<HackCrate>(e) {

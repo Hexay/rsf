@@ -10,7 +10,8 @@ namespace Rsf.Tap
     /// entity, by net id: `[rsf-tap] ev <netid> <type> <pos> <rot xyzw> <flags> <extra>` (floats as
     /// bits). Extra: a CargoPlane's `secondsToTake secondsTaken dropped dropPosition`, a SupplyDrop's
     /// `isLootable` and its items (`shortname:amount` by slot), a bot BasePlayer's health and lifestate,
-    /// a CargoShip's state and its riders (ScenarioCargo).
+    /// a CargoShip's state and its riders (ScenarioCargo), an F15's `movePosition altitude
+    /// blockTurningFor turnSeconds isRetiring`.
     /// </summary>
     internal static class ScenarioEvents
     {
@@ -18,7 +19,7 @@ namespace Rsf.Tap
         {
             "CargoPlane", "SupplyDrop", "SupplySignal", "PatrolHelicopter", "LockedByEntCrate", "HelicopterDebris", "FireBall",
             "BasePlayer", "TimedExplosive", "FlameExplosive", "BoxStorage", "CargoShip", "CH47HelicopterAIController",
-            "HackableLockedCrate", "BradleyAPC", "ServerGib",
+            "HackableLockedCrate", "BradleyAPC", "ServerGib", "F15",
         };
 
         private static uint Bits(float f) => BitConverter.ToUInt32(BitConverter.GetBytes(f), 0);
@@ -84,6 +85,10 @@ namespace Rsf.Tap
                         break;
                     case BradleyAPC apc:
                         extra = ScenarioBradley.Extra(apc);
+                        break;
+                    case F15 jet:
+                        var move = (Vector3)AccessTools.Field(typeof(F15), "movePosition").GetValue(jet);
+                        extra = $"{Hex(move)} 0x{Bits(jet.altitude):x8} {F(jet, "blockTurningFor")} {F(jet, "turnSeconds")} {AccessTools.Field(typeof(F15), "isRetiring").GetValue(jet)}";
                         break;
                 }
                 Debug.Log($"[rsf-tap] ev {e.net.ID.Value} {e.GetType().Name} {Hex(e.transform.position)} 0x{Bits(r.x):x8} 0x{Bits(r.y):x8} 0x{Bits(r.z):x8} 0x{Bits(r.w):x8} {(int)e.flags} {extra}");

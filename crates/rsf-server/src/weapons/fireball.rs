@@ -190,7 +190,7 @@ pub(crate) fn spawn_fireball(world: &mut World, prefab: u32, at: PVec3, pin: Opt
                 fields,
             }
         }
-        None => rolled(world, e, fields, at),
+        None => rolled(world, e, fields),
     };
     world.entity_mut(e).insert((fb, EntityFlags(ON_FIRE)));
     crate::item_physics::net_position::start_synced(world, e);
@@ -205,7 +205,7 @@ pub(crate) fn spawn_fireball(world: &mut World, prefab: u32, at: PVec3, pin: Opt
 /// lockstep its three invokes go on the `InvokeHandler` (vanilla runs a frame's due ones in list
 /// order, not time order), else on the fireball's own timers (`tick`).
 #[crate::probe::hit]
-pub(super) fn rolled(world: &mut World, e: Entity, fields: FireBallFields, at: PVec3) -> FireBall {
+pub(super) fn rolled(world: &mut World, e: Entity, fields: FireBallFields) -> FireBall {
     let now = world.resource::<SimTime>().seconds();
     let phase = rand::range(world, INIT_SITE, 0.0, 1.0);
     let num = rand::range(world, INIT_SITE, fields.life_time.0, fields.life_time.1);
@@ -225,7 +225,7 @@ pub(super) fn rolled(world: &mut World, e: Entity, fields: FireBallFields, at: P
         spread_at: (!handler).then_some(now + spread),
         generation: 0.0,
         rest: None,
-        last_pos: at,
+        last_pos: PVec3::ZERO,
         on_clock: None,
         creator: None,
         uid: None,
@@ -246,7 +246,8 @@ pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
     true
 }
 
-/// port: FireBall.Think — stationary when it has stopped (pinned: from its recorded rest), the
+/// port: FireBall.Think — stationary under 0.05 m/s since the last `Think` over this frame's
+/// `deltaTime` (`lastPos` starts at zero; pinned: from its recorded rest), the
 /// flag sent on change, and heat while stationary.
 #[crate::probe::hit]
 fn think(world: &mut World, e: Entity) {
@@ -262,7 +263,10 @@ fn think(world: &mut World, e: Entity) {
             }
             resting && !super::fire_pins::unrest(world, f.uid, t)
         }
-        None => world.get::<crate::item_physics::ItemBody>(e).is_none() && pos == f.last_pos,
+        None => {
+            let (d, dt) = (pos - f.last_pos, crate::determinism::start::delta(world));
+            crate::entity::tick_history::magnitude(rsf_physics::v3(d.x / dt, d.y / dt, d.z / dt)) < 0.05
+        }
     };
     f.last_pos = pos;
     world.entity_mut(e).insert(f.clone());

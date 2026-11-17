@@ -10,6 +10,7 @@ mod calls;
 mod connect;
 mod effects;
 pub mod event_hooks;
+pub mod guard_hooks;
 pub mod hooks;
 pub mod interact_hooks;
 pub mod item_hooks;

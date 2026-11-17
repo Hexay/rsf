@@ -12,9 +12,17 @@ use serde_json::Value;
 /// is the detached CommunityEntity (`rsf.community`).
 const IMPORTANT: [(u64, u32); 3] = [(2, 3_337_594_668), (3, 3_134_327_264), (4, 1_308_421_945)];
 
+const PLAYER_PREFAB: u32 = 4_108_440_852;
+/// Net id of the first joined player (later ones follow).
+const FIRST_PLAYER: u64 = 10;
+/// The grid cell every joined player stands in and subscribes to.
+const PLAYER_GROUP: u32 = 1;
+
 /// `spawn_populations`: truth spawns.json's density populations, empty distributions (no map).
+/// Joined players are spawned entities in one network group, as vanilla's are.
 pub struct Fresh {
     pub populations: String,
+    players: Vec<u64>,
 }
 
 impl Fresh {
@@ -28,7 +36,12 @@ impl Fresh {
             .filter(|p| matches!(p["$type"].as_str(), Some("DensitySpawnPopulation" | "ConvarControlledSpawnPopulation")))
             .map(population)
             .collect();
-        Self { populations: populations_json(&all) }
+        Self { populations: populations_json(&all), players: Vec::new() }
+    }
+
+    fn player_info(&self, i: usize) -> EntityInfo {
+        let net_id = FIRST_PLAYER + i as u64;
+        EntityInfo { net_id, prefab_id: PLAYER_PREFAB, user_id: self.players[i], group: PLAYER_GROUP, ..Default::default() }
     }
 }
 
@@ -68,11 +81,21 @@ impl WorldView for Fresh {
     }
 
     fn entity(&mut self, net_id: u64) -> Option<EntityInfo> {
+        if let Some(i) = net_id.checked_sub(FIRST_PLAYER).filter(|&i| i < self.players.len() as u64) {
+            return Some(self.player_info(i as usize));
+        }
         IMPORTANT.iter().find(|e| e.0 == net_id).map(info)
     }
 
-    fn player(&mut self, _user_id: u64) -> Option<EntityInfo> {
-        None
+    fn player(&mut self, user_id: u64) -> Option<EntityInfo> {
+        if user_id == 0 {
+            return None;
+        }
+        let i = self.players.iter().position(|&u| u == user_id).unwrap_or_else(|| {
+            self.players.push(user_id);
+            self.players.len() - 1
+        });
+        Some(self.player_info(i))
     }
 
     fn metabolism(&mut self, _user_id: u64) -> Option<Metabolism> {
@@ -91,7 +114,11 @@ impl WorldView for Fresh {
         None
     }
 
-    fn subscribers(&mut self, _group: u32, _out: &mut Vec<u64>) {}
+    fn subscribers(&mut self, group: u32, out: &mut Vec<u64>) {
+        if group == PLAYER_GROUP {
+            out.extend(&self.players);
+        }
+    }
 
     fn original(&mut self, _site: Site, _call: &Route) -> f64 {
         0.0
