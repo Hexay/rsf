@@ -16,6 +16,7 @@ mod place;
 mod preprocess;
 mod prevent;
 mod reroot;
+mod roots;
 mod scene;
 mod stages;
 mod triggers;
@@ -116,6 +117,8 @@ pub struct ColliderLibrary {
     reroots: HashMap<u32, Vec<u8>>,
     /// Trigger colliders, from the `.trig` sidecar (`triggers`).
     triggers: triggers::Triggers,
+    /// Non-unit prefab root scales, from the `.root` sidecar (`roots`).
+    root_scales: HashMap<u32, Vec3>,
 }
 
 impl ColliderLibrary {

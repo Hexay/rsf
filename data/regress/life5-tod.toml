@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5e3a5488552588c6c73b8f305f8b84c442dd19350c76bc77e7cf4b7863cb8f28"
 
 [expect]
-max_differ = 70
+max_differ = 69
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -130,6 +130,7 @@ absent = [
     "ConsoleCommand extra spawn hatchet.entity @ -: player hurt: # type # health #.# [player #]",
     "rpc server_setenginestatus missing update @ jackhammer.entity: -",
     "rpc server_requesttrees extra spawn scarecrow @ tree_manager: -",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -137,7 +138,6 @@ causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy woodenshield.entity @ -: -",
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
     "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",

@@ -87,8 +87,9 @@ fn spawn_decor_jitter() {
     assert!((1.0..=1.25).contains(&s.x) && s.x == s.z);
     assert!(((s.y - 1.0) - 2.0 * (s.x - 1.0)).abs() < 1e-5);
     assert!(r.x.abs() < 1e-6 && r.z.abs() < 1e-6 && r != Quat::IDENTITY);
-    assert_eq!(decor::scale_only(&comps, pos, Quat::IDENTITY, 12345, &w), s);
-    assert_ne!(decor::scale_only(&comps, pos, Quat::IDENTITY, 54321, &w), s);
+    let one = Vec3::new(1.0, 1.0, 1.0);
+    assert_eq!(decor::scale_only(&comps, pos, Quat::IDENTITY, one, 12345, &w), s);
+    assert_ne!(decor::scale_only(&comps, pos, Quat::IDENTITY, one, 54321, &w), s);
 }
 
 #[test]
