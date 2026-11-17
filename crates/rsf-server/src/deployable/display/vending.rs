@@ -4,6 +4,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_deploy::vending::{self as vend, Machine};
+use rsf_plugins::Hook;
 use rsf_proto::Message;
 
 use crate::base::flags::{OPEN, RESERVED1, RESERVED10};
@@ -48,7 +49,10 @@ fn player_behind(world: &World, vm: Entity, player: Entity) -> bool {
 /// port: VendingMachine.CanPlayerAdmin — behind the machine (`OccupiedCheck` passes: vending
 /// machines are not `onlyOneUser`); NPC machines never.
 #[crate::probe::hit]
-pub fn can_player_admin(world: &World, vm: Entity, player: Entity) -> bool {
+pub fn can_player_admin(world: &mut World, vm: Entity, player: Entity) -> bool {
+    if let Some(answer) = crate::plugins::interact_hooks::answer(world, Hook::CanAdministerVending, player, vm) {
+        return answer;
+    }
     world.get::<Vending>(vm).is_some_and(|v| v.m.npc.is_none()) && player_behind(world, vm, player)
 }
 
@@ -90,6 +94,9 @@ pub fn buy_item(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         ctx::toast(world, rpc.player, 1, "vendingmachine.wait", "Please wait...");
         return Ok(());
     }
+    if crate::plugins::interact_hooks::buy_vending_item(world, vm, rpc.player, index, count) {
+        return Ok(());
+    }
     let buyer = ctx::net_id(world, rpc.player);
     let set = with_machine(world, vm, |env, m| vend::set_pending_order(env, m, buyer, index, count).then(|| vend::buy_duration(m)));
     let Some(Some(delay)) = set else { return Err(rpc.err()) };
@@ -113,6 +120,7 @@ pub fn transaction_start(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError>
 #[crate::probe::hit]
 pub fn rpc_open_shop(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     open_shop(world, rpc.target, rpc.player, CUSTOMER_PANEL);
+    crate::plugins::interact_hooks::pair(world, Hook::OnVendingShopOpened, rpc.target, rpc.player);
     Ok(())
 }
 
@@ -132,7 +140,8 @@ pub fn rpc_open_admin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 #[crate::probe::hit]
 fn open_shop(world: &mut World, vm: Entity, player: Entity, panel_name: &str) {
     send_sell_orders(world, vm, player);
-    if panel_name != CUSTOMER_PANEL && !can_player_admin(world, vm, player) {
+    let allowed = crate::plugins::interact_hooks::answer(world, Hook::CanUseVending, player, vm);
+    if !allowed.unwrap_or_else(|| panel_name == CUSTOMER_PANEL || can_player_admin(world, vm, player)) {
         return;
     }
     if world.get::<LootInventory>(vm).is_none() || !crate::loot::pickup::can_interact(world, player) {
@@ -158,6 +167,9 @@ pub fn update_empty_flag(world: &mut World, vm: Entity) {
 #[crate::probe::hit]
 pub fn rpc_rotate_vm(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let vm = rpc.target;
+    if crate::plugins::interact_hooks::pair(world, Hook::OnRotateVendingMachine, vm, rpc.player) {
+        return Ok(());
+    }
     if world.get::<Vending>(vm).is_none_or(|v| v.m.npc.is_some()) {
         return Ok(());
     }

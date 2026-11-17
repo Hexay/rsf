@@ -128,6 +128,7 @@ fn apply(world: &mut World, from: Entity, to: Entity, tool: Entity) {
         .get(itemid)
         .and_then(|d| d.consumable.clone());
     match effects {
+        Some(_) if crate::plugins::interact_hooks::pair(world, rsf_plugins::Hook::OnHealingItemUse, tool, from) => {}
         Some(effects) => on_medical_tool_applied(world, from, to, &effects, can_revive),
         None => tracing::warn!("No consumable for medicaltool: {itemid}"),
     }
@@ -158,6 +159,9 @@ pub fn on_medical_tool_applied(
         .get::<Player>(to)
         .is_some_and(|p| p.has(crate::combat::wounded::WOUNDED));
     if from != to && wounded && can_revive {
+        if crate::plugins::interact_hooks::pair(world, rsf_plugins::Hook::OnPlayerRevive, from, to) {
+            return;
+        }
         crate::combat::wounded::stop_wounded(world, to);
     }
     for e in effects {

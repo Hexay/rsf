@@ -111,6 +111,9 @@ pub fn start_reload(world: &mut World, player: Entity, w: Entity) {
     if !verify_client_rpc(world, player, w) {
         return reject(world, w);
     }
+    if crate::plugins::interact_hooks::pair(world, rsf_plugins::Hook::OnWeaponReload, w, player) {
+        return;
+    }
     set_state(world, w, |s| {
         s.finished = false;
         s.started = true;

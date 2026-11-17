@@ -83,6 +83,7 @@ pub fn on_deployed(world: &mut World, l: Entity, player: Entity) {
 fn lock(world: &mut World, l: Entity, player: Entity) {
     if crate::loot::pickup::can_interact(world, player)
         && !flags::has(world, l, LOCKED)
+        && !crate::plugins::interact_hooks::pair(world, rsf_plugins::Hook::CanLock, player, l)
         && has_lock_permission(world, l, player)
     {
         flags::set(world, l, LOCKED, true);
@@ -95,6 +96,7 @@ pub fn on_rpc(world: &mut World, player: Entity, l: Entity, id: u32) {
         RPC_UNLOCK => {
             if crate::loot::pickup::can_interact(world, player)
                 && flags::has(world, l, LOCKED)
+                && !crate::plugins::interact_hooks::pair(world, rsf_plugins::Hook::CanUnlock, player, l)
                 && has_lock_permission(world, l, player)
             {
                 flags::set(world, l, LOCKED, false);

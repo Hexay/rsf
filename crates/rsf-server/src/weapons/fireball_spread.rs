@@ -37,6 +37,7 @@ pub(super) fn try_to_spread(world: &mut World, e: Entity) {
         fb.generation = f.generation + 1.0;
     }
     let dir = super::super::launcher::aim_cone_direction(world, 45.0, PVec3::UP);
+    crate::plugins::event_hooks::pair(world, rsf_plugins::Hook::OnFireBallSpread, e, c);
     let speed = rand::range(world, SPREAD_SITE, 5.0, 8.0);
     crate::item_physics::launch(world, c, dir * speed);
     crate::item_physics::pose_sync::moved_from_origin(world, c, true);

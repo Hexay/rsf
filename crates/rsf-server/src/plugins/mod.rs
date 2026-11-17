@@ -9,7 +9,9 @@ pub mod team_hooks;
 mod calls;
 mod connect;
 mod effects;
+pub mod event_hooks;
 pub mod hooks;
+pub mod interact_hooks;
 pub mod item_hooks;
 mod net;
 mod queries;
@@ -17,6 +19,7 @@ pub mod route;
 pub mod route_entity;
 mod route_gate;
 pub mod route_server;
+pub mod server_hooks;
 mod view;
 pub mod world_hooks;
 mod writes;
@@ -142,6 +145,7 @@ fn boot(world: &mut World, mut s: Settings) -> Vec<Effects> {
     match rsf_plugins::with_view(&mut view::View(world), || PluginHost::start(&s)) {
         Ok((host, fx)) => {
             world.resource_mut::<Plugins>().host = Some(host);
+            server_hooks::terrain_initialized(world);
             route_server::boot_load(world);
             hooks::spawned_before_boot(world);
             std::iter::once(fx).chain(with_host(world, PluginHost::server_initialized)).collect()

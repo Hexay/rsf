@@ -182,6 +182,11 @@ impl VendingEnv for WorldEnv<'_> {
         (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt()
     }
 
+    fn on_transaction(&mut self, m: u64, buyer: u64, index: i32, n: i32) -> Option<bool> {
+        let (vm, player) = (self.entity(m)?, self.entity(buyer)?);
+        crate::plugins::interact_hooks::vending_transaction(self.0, vm, player, index, n)
+    }
+
     fn take_currency(&mut self, m: &Machine, buyer: u64, uid: u64, n: i32, whole: bool) {
         let Some(item) = self.take_from_player(buyer, uid, n, whole) else { return };
         let npc = m.npc.is_some();

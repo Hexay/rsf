@@ -141,6 +141,7 @@ pub fn broadcast(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
             m.set(RESERVED4, on);
             vend::update_map_marker(env, m, false);
         });
+        crate::plugins::event_hooks::pair(world, rsf_plugins::Hook::OnToggleVendingBroadcast, rpc.target, rpc.player);
     }
     Ok(())
 }
@@ -161,6 +162,9 @@ pub fn set_skin_mode(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 pub fn update_shop_name(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let name = rpc.read().game_string(32).or_kick(rpc)?;
     if can_player_admin(world, rpc.target, rpc.player) {
+        if crate::plugins::interact_hooks::text(world, rsf_plugins::Hook::OnVendingShopRename, rpc.target, rpc.player, &name) {
+            return Ok(());
+        }
         let by = ctx::userid(world, rpc.player);
         if let Some(mut v) = world.get_mut::<Vending>(rpc.target) {
             v.m.shop_name = name;

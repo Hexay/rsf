@@ -116,6 +116,15 @@ pub(super) fn fire_container_moves(world: &mut World) {
     }
 }
 
+/// OnMeleeThrown(player, item) — end of BaseMelee.CLProject, the item released; `amount` = what
+/// is left of it.
+pub fn melee_thrown(world: &mut World, player: Entity, item: &Item, amount: i32) {
+    if subscribed(Hook::OnMeleeThrown) {
+        let mut thrown = HookItem { amount, ..hook_item(item) };
+        call(world, Hook::OnMeleeThrown, player, None, Args { item: Some(&mut thrown), value: item.uid, ..Args::default() });
+    }
+}
+
 /// The owner and which of its containers: a player's main/belt/wear index, -1 = a loot inventory.
 fn container_owner(world: &mut World, uid: u64) -> Option<(Entity, i32)> {
     let mut players = world.query::<(Entity, &PlayerInventory)>();

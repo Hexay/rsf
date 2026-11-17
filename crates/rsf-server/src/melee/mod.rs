@@ -97,6 +97,9 @@ fn player_attack_checked(
     info.initiator = Some(player);
     info.weapon = Some(weapon);
     info.source = world.get::<Player>(player).map_or(0, |p| p.userid);
+    if crate::plugins::event_hooks::melee_attack(world, player, &mut info) {
+        return Ok(());
+    }
     if info.is_nan_or_infinity() {
         tracing::debug!(target: "rsf_server::validate", "AntiHack MeleeHack: Contains NaN");
         return Ok(());

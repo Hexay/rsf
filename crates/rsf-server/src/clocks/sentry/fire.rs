@@ -39,7 +39,7 @@ pub fn target_tick(world: &mut World, e: Entity, rig: &Rig, st: &Turret, s: &mut
     let Some(t) = s.target else { return };
     if now >= s.next_vis {
         s.next_vis = now + rand::range(world, "AutoTurret.TargetTick", 0.2, 0.3);
-        let seen = object_visible(world, e, rig, st, t);
+        let seen = object_visible(world, e, rig, st, t, s.peek);
         s.visible = seen.is_some();
         if let Some(i) = seen {
             s.peek = i;

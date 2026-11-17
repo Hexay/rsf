@@ -210,6 +210,7 @@ pub fn cancel_task(world: &mut World, player: Entity, task_uid: i32) -> bool {
     };
     task.cancelled = true;
     let refund = std::mem::take(&mut task.taken);
+    let hooked = crate::plugins::player_hooks::Task { itemid: task.itemid, uid: task_uid, amount: task.amount, skin: task.skin_id };
     world.entity_mut(player).insert(crafter);
     command(
         world,
@@ -217,6 +218,7 @@ pub fn cancel_task(world: &mut World, player: Entity, task_uid: i32) -> bool {
         "note.craft_done",
         &[task_uid.to_string(), "0".into()],
     );
+    crate::plugins::player_hooks::item_craft_cancelled(world, player, &hooked);
     for item in refund.into_iter().filter(|i| i.amount > 0) {
         refund_item(world, player, item);
     }
