@@ -42,6 +42,7 @@ pub struct IndNavs(pub Vec<IndNav>);
 impl IndNavs {
     /// port: Rust.Ai.Gen2.Nav.IndependantNavmesh.FindNavmeshesInBounds
     /// TODO: `SparseGridWithBounds.FindAll`'s hash-set order; ours is registration order.
+    #[crate::probe::hit]
     pub fn in_bounds(&self, b: &Bounds) -> Vec<usize> {
         (0..self.0.len()).filter(|&i| self.0[i].grid.p.bounds.intersects(b)).collect()
     }
