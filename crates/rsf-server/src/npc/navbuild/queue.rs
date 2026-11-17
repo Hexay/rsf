@@ -84,8 +84,12 @@ impl TileBuilder {
         d - r > MAX_SHORE_DISTANCE && !self.inputs.statics.in_tunnel(&(b.min(), b.max()))
     }
 
-    /// Lands the due results: AddTile, or FailTile for a failed build.
-    fn land(&mut self, nav: &mut NavMesh, frame: u64) {
+    pub fn grid(&self) -> &Grid {
+        &self.grid
+    }
+
+    /// Lands the due results: AddTile, or FailTile for a failed build. Appends the added tiles.
+    fn land(&mut self, nav: &mut NavMesh, frame: u64, added: &mut Vec<[i32; 2]>) {
         if self.gate.is_some_and(|g| frame < g) {
             return;
         }
@@ -94,7 +98,10 @@ impl TileBuilder {
         for b in due {
             let [tx, ty] = b.tile;
             let ok = match &b.result {
-                Ok(data) => nav.add_tile(tx, ty, data),
+                Ok(data) => nav.add_tile(tx, ty, data) && {
+                    added.push(b.tile);
+                    true
+                },
                 Err(_) => {
                     nav.remove_tile(tx, ty);
                     false
@@ -139,10 +146,12 @@ impl TileBuilder {
 
 /// port: Rust.Ai.Gen2.Nav.BackgroundTileBuilder.TickOnMainThread
 /// Lands due results, then collects and builds every queued tile. `frame` is the det frame.
+/// Returns the tiles added, in landing order.
 #[crate::probe::hit]
-pub fn tick(world: &mut World, nav: &mut NavMesh, frame: u64) {
-    let Some(mut b) = world.remove_resource::<TileBuilder>() else { return };
-    b.land(nav, frame);
+pub fn tick(world: &mut World, nav: &mut NavMesh, frame: u64) -> Vec<[i32; 2]> {
+    let mut added = Vec::new();
+    let Some(mut b) = world.remove_resource::<TileBuilder>() else { return added };
+    b.land(nav, frame, &mut added);
     let requests = world.get_resource_mut::<NavRequests>().map(|mut r| std::mem::take(&mut r.0)).unwrap_or_default();
     let shore = world.get_resource::<ShoreMap>().map(|s| &s.0);
     for r in requests {
@@ -157,8 +166,9 @@ pub fn tick(world: &mut World, nav: &mut NavMesh, frame: u64) {
             b.built.push(Built { tile: t, due: frame, result });
         }
     }
-    b.land(nav, frame);
+    b.land(nav, frame, &mut added);
     world.insert_resource(b);
+    added
 }
 
 /// port: Rust.Ai.Gen2.Nav.RustNavigation.RebuildTilesInBounds

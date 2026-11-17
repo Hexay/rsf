@@ -46,7 +46,7 @@ fn staged(lib: &ColliderLibrary, prefab: u32, stage: usize, part: &Part) -> Opti
     Some(Part { shape: PartShape::Mesh { mesh, convex }, ..part.clone() })
 }
 
-fn root_of(world: &World, e: Entity) -> Option<Trs> {
+pub(super) fn root_of(world: &World, e: Entity) -> Option<Trs> {
     let tf = world.get::<Transform>(e)?;
     Some(Trs { position: tf.position.into(), rotation: rotation_of(world, e), scale: scale_of(world, e) })
 }
@@ -67,7 +67,7 @@ pub fn entity_items(world: &World, lib: &ColliderLibrary, e: Entity, prefab: u32
 }
 
 /// `Door.IsNpcOpenable` of a live door.
-fn npc_openable(world: &World, e: Entity) -> Option<bool> {
+pub(super) fn npc_openable(world: &World, e: Entity) -> Option<bool> {
     crate::base::door_model::model(world, e).map(|d| d.can_npc_open && !d.def.is_security_door)
 }
 

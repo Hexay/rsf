@@ -192,6 +192,9 @@ fn npc_combat_matches_vanilla() {
     if let Some(c) = h.sim.world().get_resource::<crate::npc::navbuild::queue::TileBuilder>().and_then(|b| b.check.as_ref()) {
         println!("{}", c.summary());
     }
+    if let Some(c) = h.sim.world().get_resource::<crate::npc::navbuild::doorflags::DoorGates>().and_then(|g| g.check.as_ref()) {
+        println!("{}", c.summary());
+    }
     let (mut lv, mut lo, mut t) = (Labels::default(), Labels::default(), Tally::default());
     for (i, (v, o)) in want.iter().zip(&ours).enumerate() {
         let (v, o) = (lv.relabel(v.iter().map(String::as_str)), lo.relabel(o.iter().map(String::as_str)));

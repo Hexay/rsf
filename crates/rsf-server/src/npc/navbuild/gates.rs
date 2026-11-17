@@ -25,6 +25,39 @@ struct Prefab {
     /// `navGateLeafRegionLocal` when `HasNavSwingLeaf`.
     leaf_region: Option<Bounds>,
     npc_openable: bool,
+    /// `navGateLeafReverseSlabStart`, and `canReverseOpen`.
+    reverse_start: usize,
+    can_reverse: bool,
+}
+
+/// A gate door's nav-gate state as `RustNavDoorGates` reads it off the `Door`.
+pub struct DoorGeo {
+    /// `TryGetNavDoorwayVolume`.
+    pub aperture: Bounds,
+    /// `TryGetNavLeafRegion` (Some iff `HasNavSwingLeaf`).
+    pub leaf_region: Option<Bounds>,
+    leaf_slabs: Vec<Bounds>,
+    reverse_start: usize,
+    can_reverse: bool,
+}
+
+impl DoorGeo {
+    /// port: Door.GetNavLeafActiveSlabs
+    pub fn active_slabs(&self, reserved1: bool) -> &[Bounds] {
+        let n = self.leaf_slabs.len();
+        let start = self.reverse_start.min(n);
+        if self.can_reverse && reserved1 && self.reverse_start < n { &self.leaf_slabs[start..] } else { &self.leaf_slabs[..start] }
+    }
+
+    /// port: RustNavDoorGates.BuildDoorWriteBounds
+    pub fn write_bounds(&self, m: &Mat4) -> Bounds {
+        let mut b = transform(&self.aperture, m);
+        if let Some(leaf) = &self.leaf_region {
+            b.encapsulate(&transform(leaf, m));
+        }
+        expand(&mut b, 2.0);
+        b
+    }
 }
 
 #[derive(Default)]
@@ -60,7 +93,7 @@ fn transform(b: &Bounds, m: &Mat4) -> Bounds {
     Bounds { center: [c.x, c.y, c.z], extents: e }
 }
 
-fn expand(b: &mut Bounds, amount: f32) {
+pub(super) fn expand(b: &mut Bounds, amount: f32) {
     b.extents = b.extents.map(|e| e + amount * 0.5);
 }
 
@@ -78,7 +111,9 @@ impl DoorNav {
             let moving = cs.filter(|c| c["moving"] == true).filter_map(|c| v3(&c["localBounds"][0])).collect();
             let leaf_region = (p["hasNavSwingLeaf"] == true).then(|| bounds(&p["leafRegion"])).flatten();
             let npc_openable = p["isNpcOpenable"] == true;
-            out.prefabs.insert(id as u32, Prefab { gate: gate.flatten(), moving, leaf_region, npc_openable });
+            let reverse_start = p["leafReverseSlabStart"].as_u64().unwrap_or(0) as usize;
+            let can_reverse = p["canReverseOpen"] == true;
+            out.prefabs.insert(id as u32, Prefab { gate: gate.flatten(), moving, leaf_region, npc_openable, reverse_start, can_reverse });
         }
         for w in d["doors"].as_array()? {
             if let (true, Some(p), Some(b)) = (w["isNavGate"] == true, v3(&w["position"]), bounds(&w["apertureRaw"])) {
@@ -120,14 +155,11 @@ impl DoorNav {
         Some(g)
     }
 
-    /// port: RustNavDoorGates.BuildDoorWriteBounds
-    fn write_bounds(&self, prefab: u32, g: &Gate, m: &Mat4) -> Bounds {
-        let mut b = transform(&g.aperture, m);
-        if let Some(leaf) = self.prefabs.get(&prefab).and_then(|p| p.leaf_region.as_ref()) {
-            b.encapsulate(&transform(leaf, m));
-        }
-        expand(&mut b, 2.0);
-        b
+    /// The gate door `prefab` at `pos`, as `RustNavDoorGates` sees it.
+    pub fn geo(&self, prefab: u32, pos: [f32; 3]) -> Option<DoorGeo> {
+        let p = self.prefabs.get(&prefab)?;
+        let g = self.gate(prefab, pos)?;
+        Some(DoorGeo { aperture: g.aperture, leaf_region: p.leaf_region, leaf_slabs: g.leaf_slabs, reverse_start: p.reverse_start, can_reverse: p.can_reverse })
     }
 }
 
@@ -180,8 +212,8 @@ pub fn collect_reaching(dn: &DoorNav, world: &mut World, aabb: &Aabb, pose: impl
             continue;
         }
         let m = pose(world, e);
-        let Some(g) = gate_door(dn, world, e, prefab, m) else { continue };
-        if dn.write_bounds(prefab, &g.gate, &m).intersects(&region) {
+        let (Some(g), Some(geo)) = (gate_door(dn, world, e, prefab, m), dn.geo(prefab, p)) else { continue };
+        if geo.write_bounds(&m).intersects(&region) {
             set.push(g);
         }
     }

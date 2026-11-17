@@ -4,11 +4,14 @@
 
 pub mod check;
 pub mod collect;
+pub mod doorcheck;
+pub mod doorflags;
 pub mod gates;
 pub mod hooks;
 pub mod matrix;
 pub mod modvol;
 pub mod overlap;
+pub mod prune_order;
 pub mod queue;
 pub mod settle;
 pub mod statics;
@@ -63,13 +66,15 @@ pub struct MapInputs {
 
 /// The map's inputs (`None` without height/alpha layers); `truth` holds modvol.json and
 /// doornav.json (missing: no area-62 sources, no door gates).
-pub fn map_inputs(map: &rsf_map::Map, lib: &rsf_physics::library::ColliderLibrary, prefabs: &crate::truth::Prefabs, truth: &std::path::Path) -> Option<MapInputs> {
+/// `tree`: the dumped static pruner (`physics::tree_path`), the statics' overlap order.
+pub fn map_inputs(map: &rsf_map::Map, lib: &rsf_physics::library::ColliderLibrary, prefabs: &crate::truth::Prefabs, truth: &std::path::Path, tree: Option<&str>) -> Option<MapInputs> {
     let terrain = TerrainLayers::from_map(map)?;
     let vols = modvol::ModVols::load(&truth.join("modvol.json")).unwrap_or_default();
     let doors = gates::DoorNav::load(&truth.join("doornav.json")).unwrap_or_default();
     let mut statics = statics::index(map, lib, vols, |id| collect::skipped(Some(prefabs), id));
     statics.items.retain(|i| !doors.is_world_door_part(i.centre(lib)));
-    tracing::info!("navbuild: {} static sources, {} tunnel regions", statics.items.len(), statics.tunnels.len());
+    let ranked = tree.map_or(0, |t| prune_order::order(&mut statics.items, lib, t));
+    tracing::info!("navbuild: {} static sources ({ranked} in pruner order), {} tunnel regions", statics.items.len(), statics.tunnels.len());
     Some(MapInputs { terrain, statics, doors })
 }
 
@@ -78,6 +83,7 @@ pub fn install_requests(world: &mut World) {
     if world.resource::<crate::config::ServerConfig>().ai.npc_live {
         world.init_resource::<queue::NavRequests>();
         world.init_resource::<settle::Settles>();
+        world.init_resource::<doorflags::DoorGates>();
     }
 }
 
@@ -85,7 +91,8 @@ fn load_inputs(world: &World) -> Option<MapInputs> {
     let cfg = world.resource::<crate::config::ServerConfig>();
     let map = crate::physics::parse_map(&cfg.map).map_err(|e| tracing::warn!("navbuild: {e:?}")).ok()?;
     let phys = world.get_resource::<crate::physics::Physics>()?;
-    map_inputs(&map, &phys.library, world.get_resource::<crate::truth::Prefabs>()?, &cfg.truth)
+    let tree = cfg.colliders.as_deref().and_then(|c| crate::physics::tree_path(c, &cfg.map)).and_then(|p| std::fs::read_to_string(p).ok());
+    map_inputs(&map, &phys.library, world.get_resource::<crate::truth::Prefabs>()?, &cfg.truth, tree.as_deref())
 }
 
 /// Starts the builder on the NPC navmesh (`init`, after the navmesh loads): requests queued since
@@ -94,13 +101,17 @@ fn load_inputs(world: &World) -> Option<MapInputs> {
 pub fn start(world: &mut World, nav: Option<&NavMesh>, ai: &crate::animal::brain::AiConvars) {
     if ai.navtiles_replay && nav.is_some() {
         world.remove_resource::<queue::NavRequests>();
+        world.remove_resource::<doorflags::DoorGates>();
         return crate::npc::brain::navtiles::init(world, ai.navtiles.as_deref());
     }
     let payload = nav.and_then(|n| n.payload);
     let (Some(inputs), Some(payload)) = (payload.and_then(|_| load_inputs(world)).map(Arc::new), payload) else {
         world.remove_resource::<queue::NavRequests>();
+        world.remove_resource::<doorflags::DoorGates>();
         return tracing::warn!("navbuild: no map inputs or navmesh payload, no tile builds");
     };
+    let recs = ai.navtiles.as_deref().and_then(|p| std::fs::read_to_string(p).ok()).map(|t| rsf_nav::replay::records(&t));
+    doorflags::start(world, inputs.clone(), recs.map(|r| doorcheck::DoorCheck::load(&r)));
     let check = ai.navtiles.as_deref().and_then(|p| check::Check::load(p).map_err(|e| tracing::warn!("rsf.navtiles: {e}")).ok());
     if let Some(c) = &check {
         tracing::info!("rsf.navtiles: checking ours against {} recorded tile landings", c.recorded());
@@ -122,12 +133,21 @@ fn det_frame(world: &World) -> Option<u64> {
     world.get_resource::<crate::sim::SimTime>().map(|t| t.frame.saturating_sub(2))
 }
 
-fn run(world: &mut World, f: u64) {
+/// The builder's tick, then the door gates: `OnTileBuilt` per added tile and
+/// `FlushTileReasserts` (`complete` after a synchronous request, else 24 per tick).
+fn run(world: &mut World, f: u64, complete: bool) {
+    doorflags::with_nav(world, |w, g, nav| g.reassert_once(w, nav));
     let Some(mut ai) = world.remove_resource::<crate::npc::brain::NpcAi>() else { return };
-    if let Some(nav) = ai.nav.as_mut() {
-        queue::tick(world, nav.get_mut(), f);
-    }
+    let added = ai.nav.as_mut().map(|nav| queue::tick(world, nav.get_mut(), f)).unwrap_or_default();
     world.insert_resource(ai);
+    doorflags::with_nav(world, |w, g, nav| {
+        if let Some(b) = w.get_resource::<queue::TileBuilder>() {
+            for t in added {
+                g.on_tile_built(w, b.grid(), t);
+            }
+        }
+        g.flush_reasserts(w, nav, complete);
+    });
 }
 
 /// The builder's frame (`RustNavigation.Tick`), after the frame's spawns: its requests land in it
@@ -135,7 +155,7 @@ fn run(world: &mut World, f: u64) {
 pub fn end_of_frame(world: &mut World) {
     if let (true, Some(f)) = (world.contains_resource::<queue::TileBuilder>(), det_frame(world)) {
         settle::transform_changed(world);
-        run(world, f);
+        run(world, f, false);
     }
 }
 
@@ -145,6 +165,6 @@ pub fn flush(world: &mut World) {
     let Some(f) = det_frame(world) else { return };
     let ready = world.get_resource::<queue::TileBuilder>().is_some_and(|b| b.synchronous_at(f));
     if ready && world.get_resource::<queue::NavRequests>().is_some_and(|r| !r.0.is_empty()) {
-        run(world, f);
+        run(world, f, true);
     }
 }
