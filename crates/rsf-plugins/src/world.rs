@@ -25,6 +25,8 @@ pub struct EntityInfo {
     pub parent: u64,
     /// `net.group.ID` ([`NO_GROUP`] = none; 0 is the global group).
     pub group: u32,
+    /// A player's `eyes.bodyRotation` (x, y, z, w); zero for other entities.
+    pub eyes: [f32; 4],
 }
 
 pub const NO_GROUP: u32 = u32::MAX;
@@ -59,6 +61,18 @@ pub struct SkyTime {
     pub year: i32,
     pub sunrise: f32,
     pub sunset: f32,
+}
+
+/// `Climate.Update`'s result: `WeatherState` (wind, rain, thunder, rainbow, fogginess, coverage),
+/// `WeatherStateBlend`, `WeatherSeedPrevious/Target/Next` and the picked presets' indices into
+/// truth weather.json's non-null presets (-1: none of the rolled type).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct WeatherInfo {
+    pub state: [f32; 6],
+    pub blend: f32,
+    pub seeds: [u32; 3],
+    pub picks: [i32; 3],
 }
 
 pub trait WorldView {
@@ -99,8 +113,8 @@ pub trait WorldView {
     fn container(&mut self, _net_id: u64, _out: &mut Vec<crate::reads::ItemInfo>) -> Option<i32> {
         None
     }
-    /// `SpawnHandler.AllSpawnPopulations` with their distributions' counts, as JSON; empty
-    /// without a spawner.
+    /// `SpawnHandler.AllSpawnPopulations` with their distributions' counts, as
+    /// `spawns::populations_json`; empty without a spawner.
     fn spawn_populations(&mut self, _out: &mut Vec<u8>) {}
     /// A player's `WaterFactor()`; 0 for other entities.
     fn water_factor(&mut self, _net_id: u64) -> f32 {
@@ -109,6 +123,21 @@ pub trait WorldView {
     /// The map's prefab records, each `id: u32, position, rotation, scale: [f32; 3], category
     /// length: u16, category` (little-endian); empty without a map.
     fn world_prefabs(&mut self, _out: &mut Vec<u8>) {}
+    /// A player's `inventory.crafting.queue`, in order.
+    fn craft_queue(&mut self, _user_id: u64, _out: &mut Vec<crate::reads::CraftInfo>) {}
+    /// A gun's `primaryMagazine`: (capacity, contents, ammo item id); none for anything else.
+    fn magazine(&mut self, _net_id: u64) -> Option<[i32; 3]> {
+        None
+    }
+    /// A server convar's value by lowercase full name, after setting it to `set` (the server's
+    /// own `Command.Set`); none for an unknown name.
+    fn convar(&mut self, _name: &str, _set: Option<&str>) -> Option<String> {
+        None
+    }
+    /// The server's weather this frame; none without weather presets or a TOD clock.
+    fn weather(&mut self) -> Option<WeatherInfo> {
+        None
+    }
 }
 
 thread_local! {

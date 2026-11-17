@@ -115,6 +115,7 @@ pub fn drop_turned(
     schedule(world, e, Invoke::SendItemUpdate, 0.1);
     start_despawn(world, e);
     crate::item_physics::launch(world, e, velocity);
+    crate::plugins::world_hooks::item_dropped(world, e, &item);
     Some(e)
 }
 

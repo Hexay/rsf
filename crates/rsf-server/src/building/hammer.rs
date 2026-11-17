@@ -252,7 +252,10 @@ pub fn do_rotation(world: &mut World, player: Entity, block: Entity) {
         tracing::debug!(target: "rsf_server::validate", "DoRotation rejected: volume blocked");
         return;
     }
-    let q = crate::entity::bounds::rotation_of(world, block);
+    if crate::plugins::world_hooks::structure_rotate(world, block, player) {
+        return;
+    }
+    let q =crate::entity::bounds::rotation_of(world, block);
     let turned = super::geom::mul(q, super::geom::euler(c.rotation_amount));
     if let Some(mut tf) = world.get_mut::<Transform>(block) {
         tf.rotation = super::geom::euler_angles(turned).into();

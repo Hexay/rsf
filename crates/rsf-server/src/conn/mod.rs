@@ -142,9 +142,12 @@ pub fn on_disconnected(world: &mut World, conn: ConnId, reason: &str) {
     tracing::info!("{conn:?} disconnected: {reason}");
     auth::routine::on_disconnect(world, conn);
     world.resource_mut::<Connections>().0.remove(&conn);
-    if let Some(&p) = world.resource::<crate::entity::groups::SubscriberIndex>().0.get(&conn) {
-        crate::plugins::player_disconnected(world, p, reason);
+    match world.resource::<crate::entity::groups::SubscriberIndex>().0.get(&conn).copied() {
+        Some(p) => crate::plugins::route::player_disconnected(world, p, |w| {
+            crate::plugins::player_disconnected(w, p, reason);
+            player::on_disconnected(w, conn);
+        }),
+        None => player::on_disconnected(world, conn),
     }
-    player::on_disconnected(world, conn);
     world.despawn(e);
 }

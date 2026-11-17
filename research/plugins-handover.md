@@ -1,71 +1,45 @@
-# Oxide plugin host: handover (2026-11-17, fix-plugins19)
+# Oxide plugin host: handover (2026-11-17, fix-plugins22, plugins24 pass)
 
-Branch `fix-plugins19` (origin/master 274ef6e7 incl. fix-plugins18 + work below), worktree
-`/srv/agents/work/rf-plugins5`.
-ABI **14** (13 → 14: `ManagedApi.user_approve`; HostApi `spawn_populations`, `spawn_command`,
-`water_factor`, `world_prefabs`). The shared `out/plugins/26139947` needs `task plugins:build`
-after the merge (a 13 host refuses a 14 server: plugins off).
-Branch host: `out/plugins19/host` (stand-in `out/plugins19/standin`); tests: `out/plugins19/t.sh`;
-gate with `RSF_PLUGIN_HOST=…/out/plugins19/host tools/fixgate.sh`. Truth: nothing new.
+Branch `fix-plugins22` (from fix-plugins21 431f7d82 + 616aa985), worktree `/srv/agents/work/rf-plugins5`.
+ABI **16** (unchanged). The shared host needs `task plugins:build` at the merge (stand-in `Routed.cs`
+and RsfHost changed). Truth to install (unchanged from plugins23): `out/truth-stage/plugins23/skinnables.json`
+→ `out/truth/26139947/`. Branch host `out/plugins24/host`; `out/plugins24/truth` = shared truth +
+skinnables (`RSF_PLUGIN_TRUTH`). Pushed ungated; checks run: plugins server test (19 plugins),
+clippy -D warnings (rsf-server, rsf-plugins), rsf-plugins tests, porttags lint.
 
-## Done on fix-plugins19
+## Done in this pass
 
-- Runtime soak: `task plugins:soak` (`plugin-load soak`, docs/server/PLUGINS-SOAK.md): the clean
-  loaders + 3 auto and 2 scripted bots (`data/plugins/soak.txt`, `rsf-client bot --id-base`) for
-  240 s on bigmap, failures grouped by cause. Errors (slow excluded), same 39 plugins:
-  before (fix-plugins18 server + host) 112 in 51 groups → after 25 in 5 groups (§ Soak).
-- IOnUserApprove at ConnectionAuth.OnNewConnection (`plugins::user_approve`, `Players.Approve`,
-  `Standin/Impl/ConnectionAuth.cs` Reject): Oxide groups/covalence/CanUserLogin now run on join.
-- SpawnHandler mirror (`RsfHost/SpawnSync.cs` ↔ `populate/plugin.rs`): populations, distributions,
-  target counts; field edits, FillPopulations, EnforceLimits (`/// port: SpawnHandler.EnforceLimits`)
-  go to the server. For EntityReducer-style plugins.
-- OnItemUse at upkeep payment (`privilege::pay::take_and_use`, whole taken item).
-- ConstructableEntity.UpdateState (`combat::repair_construct::state`): a stage change restamps
-  `timePlaced`. PlayerDetectionTrigger still not modelled: truth lacks its volume
-  (`player_check_trigger`), needs a truth re-extraction.
-- Routed plugin calls: `BaseNetworkable.Kill` (proxy destroyed at once, server kill after the call),
-  `set_limitNetworking` (`entity::held::set_limit_networking`; `should_network_to` now lets a
-  limited player see itself, BaseEntity.ShouldNetworkTo's first check), `BasePlayer.CanBuild` (Query).
-- Mirrors/impls: `World.Serialization` prefabs from the server map, `BaseEntity.Query.Server`
-  player grid, `BasePlayer.WaterFactor`, in-memory UserPersistance, `HeldEntity.GetOwnerItem`,
-  `FindObjectsByType`/`FindAnyObjectByType` overloads, `SendNetworkUpdateImmediate` (no-op),
-  `SetServerFall` (flag), player collider toggles, `ItemModEntity.OnParentChanged` (no-op),
-  `Application.isEditor/isBatchMode`, `Transform.Set/GetLocalPositionAndRotation`, proxy
-  `IsDestroyed` after a server kill.
-- Split for size: `crates/rsf-plugins/src/host_api.rs` (HostApi table), `RsfHost/HostApi.cs`,
-  `tests/plugins/proxies.rs` (write-back moved there + kill, mirrors, IOnUserApprove refusal).
+- Hook audit (PLUGINS-HOOKS.md § Coverage audit; `out/plugins24/hook-audit.py`, gitignored, →
+  `hook-audit.tsv`): subscribed-and-fired 76 → 101 of 352; unfired subscriptions 596 → 473.
+  New: `plugins/world_hooks.rs` + `RsfHost/WorldHooks.cs` (25 hooks; table rows in PLUGINS-HOOKS.md),
+  ban/unban via `users::set_hooked`/`remove_hooked`. Test `tests/plugins/actions.rs`.
+- Harmony (PLUGINS-HARMONY.md): routes Chat.say, both Chat.BroadcastPlayerAction, BaseMountable.MountPlayer,
+  BaseOven.SVSwitch (`route_entity.rs`, `RoutingMore.cs`); test `tests/plugins/harmony_more.rs`.
+- Load check (PLUGINS-SOAK.md): `--one` stages `[PluginReference]` partners (`plugin-load/deps.rs`),
+  partner compile errors count against the partner (`rank.rs`), Fresh world serves spawn populations
+  (`rsf_plugins::spawns`). Of the 16 harness-only rows: 14 ok in one-plugin runs (`out/plugins24/sub/`),
+  SurveyMySpot = plugin-side load order, MagicEconomicsPanel = Economics not in the corpus.
 
-## Soak (`out/plugins19/soak-before` vs `soak-6`) and top-500
+## Results
 
-Top 500 (`out/plugins19/load500`): 386/498 load, ok 357, compile 100, degraded 29, failed 12, no
-status changes vs fix-plugins18. EntityReducer still "failed" there (the load-check world has no
-Spawner); on the real server it runs (`out/plugins19/soak-er`, 0 errors).
+- Top-500 load: the plugins24 run is invalid (plugin-load was rebuilt mid-run → 424 "crash"
+  No such file). Rerun: `RSF_PLUGIN_TRUTH=out/plugins24/truth RSF_PLUGIN_DEPS=out/modscan/src/oxide-top500
+  target/debug/plugin-load --host out/plugins24/host --plugins out/modscan/src/oxide-top500 --out
+  out/plugins24/load500` (~25 min; build nothing in the worktree meanwhile). Baseline plugins23: 389/498
+  load, 360 ok; expect +14 ok from the harness rows.
+- 78-plugin soak: `out/plugins24/soak78` (see soak78.log; baseline plugins23 4 errors / 0 stand-in hits).
 
-Remaining ours (21 of 25): AdminUtilities OnPlayerDisconnected NRE in `AdminUtilitiesItem..ctor` (likely
-`BaseProjectile.primaryMagazine` null: magazines are not in `ItemInfo`); GatherManager
-OnCollectiblePickup NRE (`CollectibleEntity.itemList` not mirrored, intermittent). Plugin-side:
-StackSizeController Unload (its vanilla-defaults download is refused), PlayerDLCAPI/ImageLibrary
-warnings. 32 `slow` entries are first-call JIT (OnPlayerConnected/OnUserGroupAdded).
+## Next
 
-## Not done / next
-
-- Mirror magazine contents (ItemInfo ammo) and collectible `itemList`.
-- EntityReducer's convar path (`ConsoleSystem.Index.Server.Find(convar)?.Set`) is a stand-in no-op.
-- Routes for BaseCombatEntity.Die, BasePlayer.OnDisconnected, ShouldDropActiveItem (2 mods each).
-- PlayerEyes view angles and the craft queue are not mirrored; TrainCar ActualDeath re-invoke.
-- Older notes: `git show 48dbdb6d:research/plugins-handover.md` (fix-plugins18), `056e6b8f`, `a154f436`.
+- Unfired, most-used: OnNpcTarget + targeting family (no AI), OnEntityEnter (triggers), OnWeaponFired
+  (no ProcessCLProject port), OnQuarryGather, OnItemResearch, OnMapMarkerAdded, OnVendingTransaction.
+- OnServerUserRemove: users loaded from cfg at boot are not mirrored into `ServerUsers.users`.
+- OnTick fires per sim step, not at `server.tickrate`.
+- Harmony next: TreeEntity.DidHitMarker, TimedExplosive.SetFuse, CalculateGatherBonus,
+  ItemContainer.CanAcceptItem, DisbandTeam/leaveteam, RespawnAt/StartHealth; ElectricSwitch.RPC_Switch
+  needs a fixture. Older notes: `git show 431f7d82:research/plugins-handover.md`.
 
 ## Tools
 
-- Soak: `RSF_PLUGIN_DEPS=out/modscan/src/oxide-top500 target/debug/plugin-load soak --host
-  out/plugins19/host --plugins out/modscan/src/oxide --load out/plugins18/load500b/load.json
-  --out out/plugins19/soak-N` (~8 min; baseline server: `--server <other worktree>/target/sim/rsf-server`,
-  which needs `libsteam_api.so` next to it).
-- One plugin: `RSF_PLUGIN_DEPS=out/modscan/src/oxide-top500 RSF_PLUGIN_LOAD_KEEP=1
-  target/debug/plugin-load --one <file.cs> --host <dir>` (Oxide's log: `/tmp/rsf-plugin-load-<pid>/logs`).
-- Top 500: `RSF_PLUGIN_DEPS=out/modscan/src/oxide-top500 target/debug/plugin-load --host
-  out/plugins19/host --plugins out/modscan/src/oxide-top500 --out out/plugins19/load500` (~25 min).
-- Branch host rebuild: `task plugins:build STANDIN=out/plugins19/standin PLUGINHOST=out/plugins19/host`;
-  never rebuild a host a running load check or soak uses.
-- A hook's vanilla point: Rust.opj (`out/oxide-src/Oxide.Rust/resources/Rust.opj`) and
-  `task rsre -- show 26139947 "Type::Method" --il`.
+- `out/plugins24/test.sh` (RsfHost rebuild + plugins server test), `final.sh`, `sweep.sh` (load + soak).
+- Soak, one plugin, top 500, truth dump, branch host: as `git show 431f7d82:research/plugins-handover.md` § Tools.

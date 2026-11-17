@@ -124,6 +124,7 @@ namespace Rsf.Truth
             o.Run("plants", PlantDump.Plants);
             o.Run("tod", TodDump.Tod);
             o.Run("weather", WeatherDump.Weather);
+            o.Run("skinnables", SkinnableDump.Skinnables);
             o.Run("racks", RacksDump.Racks);
             o.Run("events", EventDump.Events);
             o.Run("heli", HeliDump.Heli);

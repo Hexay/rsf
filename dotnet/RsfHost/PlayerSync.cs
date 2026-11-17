@@ -15,7 +15,15 @@ public struct ItemInfo
     public ulong Held;
 }
 
-/// A player proxy's metabolism and inventory from the server (once per managed call that sees it), and plugin
+/// Mirrors crates/rsf-plugins/src/reads.rs `CraftInfo`.
+[StructLayout(LayoutKind.Sequential)]
+public struct CraftInfo
+{
+    public int ItemId, Amount, TaskUid, Skin, NumCrafted, Cancelled;
+    public float EndTime;
+}
+
+/// A player proxy's metabolism, craft queue (read-only) and inventory from the server (once per managed call that sees it), and plugin
 /// writes to its metabolism values back (EntityWrite.Metabolism). Inventory is read-only here: gives go through
 /// GiveItem (Writes.cs); other item edits stay in the proxy.
 static unsafe class PlayerSync
@@ -33,6 +41,7 @@ static unsafe class PlayerSync
         public ulong NetId;
         public float[] Values = Array.Empty<float>();
         public ItemInfo[] Items = Array.Empty<ItemInfo>();
+        public CraftInfo[] Crafts = Array.Empty<CraftInfo>();
     }
 
     static readonly Dictionary<BasePlayer, State> states = new(ReferenceEqualityComparer.Instance);
@@ -55,6 +64,7 @@ static unsafe class PlayerSync
                     s.Values = Current(p);
                 }
         }
+        RefreshCrafting(p, s);
         if (Host.Api.Inventory == null) return;
         var items = Host.Fill<ItemInfo>(64, (b, cap) => Host.Api.Inventory(user, b, cap));
         if (items.AsSpan().SequenceEqual(s.Items)) return;
@@ -74,6 +84,24 @@ static unsafe class PlayerSync
                     Host.Write(new EntityWrite { NetId = s.NetId, Kind = EntityWrite.Metabolism, NewFlags = i, X = now[i] });
             s.Values = now;
         }
+    }
+
+    /// Rebuilt only when the server's queue changed, so a plugin's task references stay the queue's.
+    static void RefreshCrafting(BasePlayer p, State s)
+    {
+        if (Host.Api.CraftQueue == null || p.inventory?.crafting is not { } crafter) return;
+        ulong user = p.userID;
+        var tasks = Host.Fill<CraftInfo>(8, (b, cap) => Host.Api.CraftQueue(user, b, cap));
+        if (tasks.AsSpan().SequenceEqual(s.Crafts)) return;
+        s.Crafts = tasks;
+        var queue = crafter.queue ??= new LinkedList<ItemCraftTask>();
+        queue.Clear();
+        foreach (var t in tasks)
+            queue.AddLast(new ItemCraftTask
+            {
+                blueprint = ItemManager.FindItemDefinition(t.ItemId)?.Blueprint, amount = t.Amount, taskUID = t.TaskUid, skinID = t.Skin,
+                numCrafted = t.NumCrafted, cancelled = t.Cancelled != 0, endTime = t.EndTime,
+            });
     }
 
     static float[] Current(BasePlayer p) =>

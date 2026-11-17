@@ -142,6 +142,9 @@ fn start_server(o: &Opts, root: &Path, log: &Path) -> Result<(Child, ChildStdin)
     args.extend(["+server.port".into(), o.port.to_string()]);
     args.extend(["+rsf.plugins".into(), root.to_string_lossy().into_owned()]);
     args.extend(["+rsf.pluginhost".into(), o.host.to_string_lossy().into_owned()]);
+    if let Some(t) = std::env::var_os("RSF_PLUGIN_TRUTH") {
+        args.extend(["+rsf.truth".into(), t.to_string_lossy().into_owned()]);
+    }
     for id in bot_ids() {
         args.extend(["+moderatorid".into(), id.to_string()]);
     }

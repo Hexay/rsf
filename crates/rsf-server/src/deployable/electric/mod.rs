@@ -163,8 +163,12 @@ fn server_request_data(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 /// port: ElectricSwitch.RPC_Switch
 #[crate::probe::hit]
 fn rpc_switch(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if crate::plugins::world_hooks::switch_toggle(world, rpc.target, rpc.player, false) {
+        return Ok(());
+    }
     let on = rpc.read().bool().or_kick(rpc)?;
     set_switch(world, rpc.target, on, &[]);
+    crate::plugins::world_hooks::switch_toggle(world, rpc.target, rpc.player, true);
     Ok(())
 }
 

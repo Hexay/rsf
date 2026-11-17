@@ -56,9 +56,15 @@ fn give(world: &mut World, from: u64, player: Option<u64>, short: &str, amount: 
     let plant = entity_of(world, from);
     match player.map(Entity::from_bits) {
         Some(p) => {
-            let dying = plant
+            let props = plant
                 .and_then(|e| world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id))
-                .and_then(|pf| world.resource::<Farming>().0.plants.get(pf).and_then(|p| p.remove_dying_item.clone()));
+                .and_then(|pf| world.resource::<Farming>().0.plants.get(pf).map(|p| (p.remove_dying_item.clone(), p.pickup_item.clone())));
+            let (dying, fruit) = props.unwrap_or_default();
+            if let Some(e) = plant.filter(|_| fruit.as_deref() == Some(short)) {
+                let mut h = rsf_plugins::HookItem { item_id: item.itemid, amount: item.amount, skin: item.skin };
+                crate::plugins::world_hooks::growable_gathered(world, e, p, &mut h);
+                (item.amount, item.skin) = (h.amount, h.skin);
+            }
             let reason = if dying.as_deref() == Some(short) { GiveReason::PickedUp } else { GiveReason::ResourceHarvested };
             give_item(world, p, item, reason);
         }

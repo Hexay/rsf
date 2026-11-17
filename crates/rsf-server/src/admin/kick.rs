@@ -8,7 +8,7 @@ use crate::conn::{connection, kick as net_kick};
 use crate::console::Arg;
 use crate::console::text::format_seconds_long;
 use crate::net::ConnId;
-use crate::users::{ServerUsers, UserGroup, cfg, group_of};
+use crate::users::{UserGroup, cfg, group_of};
 
 const NOT_FOUND: &str = "Player not found";
 
@@ -75,7 +75,7 @@ fn share_owner(world: &World, e: Entity) -> Option<(u64, u64)> {
 }
 
 fn set_ban(world: &mut World, id: u64, name: &str, notes: &str, expiry: i64) {
-    world.resource_mut::<ServerUsers>().set(id, UserGroup::Banned, name, notes, expiry);
+    crate::users::set_hooked(world, id, UserGroup::Banned, name, notes, expiry);
 }
 
 /// port: ConVar.Admin.ban — an online player, banned (with a family-share owner, permanently),
@@ -153,6 +153,6 @@ pub fn unban(world: &mut World, arg: &Arg) -> String {
     if group_of(world, id) != UserGroup::Banned {
         return format!("User {id} isn't banned");
     }
-    world.resource_mut::<ServerUsers>().remove(id);
+    crate::users::remove_hooked(world, id);
     format!("Unbanned User: {id}")
 }

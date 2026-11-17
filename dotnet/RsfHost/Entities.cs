@@ -31,8 +31,10 @@ static class Entities
         if (e.UserId != 0) return Refresh(Players.OfId(e.UserId), e);
         if (!byId.TryGetValue(e.NetId, out var p) || p.rsfDestroyed)
         {
-            var type = prefabs.TryGetValue(e.PrefabId, out var pf) && pf.Type is { IsAbstract: false } t ? t : typeof(BaseEntity);
+            var known = prefabs.TryGetValue(e.PrefabId, out var pf);
+            var type = known && pf.Type is { IsAbstract: false } t ? t : typeof(BaseEntity);
             p = (BaseNetworkable)Proxy.Create(type);
+            if (known) RsfHost.Prefabs.Fill(p, pf.Path);
             byId[e.NetId] = p;
         }
         return Refresh(p, e);
@@ -116,7 +118,14 @@ static class Entities
         if (p is BasePlayer bp)
         {
             bp.playerFlags = (BasePlayer.PlayerFlags)e.Flags;
+            if (bp.eyes != null && (e.Ex, e.Ey, e.Ez, e.Ew) != (0, 0, 0, 0)) bp.eyes.bodyRotation = new UnityEngine.Quaternion(e.Ex, e.Ey, e.Ez, e.Ew);
             PlayerSync.Refresh(bp, e.NetId);
+        }
+        if (p is BaseProjectile gun && Host.Magazine(e.NetId) is { } m)
+        {
+            var mag = gun.primaryMagazine ??= new BaseProjectile.Magazine();
+            (mag.capacity, mag.contents) = (m.Capacity, m.Contents);
+            if (mag.ammoType?.itemid != m.AmmoType) mag.ammoType = m.AmmoType == 0 ? null : ItemManager.FindItemDefinition(m.AmmoType);
         }
         if (p is BaseEntity be)
         {

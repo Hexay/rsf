@@ -175,9 +175,15 @@ pub(crate) fn attempt_mount(world: &mut World, player: Entity, seat: Entity) {
 }
 
 /// port: BaseMountable.MountPlayer — `RepositionPerFrame`: the player moves to the anchor, an
-/// immediate update, then the seat's and its vehicle's mount flags.
+/// immediate update, then the seat's and its vehicle's mount flags. Harmony patches run around it
+/// (`plugins::route_entity`).
 #[crate::probe::hit]
-pub(super) fn mount_player(world: &mut World, player: Entity, seat: Entity, anchor: Vec3) {
+pub(crate) fn mount_player(world: &mut World, player: Entity, seat: Entity, anchor: Vec3) {
+    crate::plugins::route_entity::mount_player(world, seat, player, |w| mount_player_unrouted(w, player, seat, anchor));
+}
+
+/// [`mount_player`] without Harmony routing.
+pub(crate) fn mount_player_unrouted(world: &mut World, player: Entity, seat: Entity, anchor: Vec3) {
     if crate::plugins::action_hooks::can_mount(world, player, seat) {
         return;
     }
@@ -240,27 +246,6 @@ pub(super) fn update_mount_flags(world: &mut World, seat: Entity) {
     flags::set(world, v, RESERVED17, driver);
 }
 
-/// `DismountPlayer(lite)`: off the seat where it is (and the seat's flags when it was its rider).
-fn leave_in_place(world: &mut World, player: Entity, m: Mounted, seat_ok: bool) {
-    world.entity_mut(player).remove::<Mounted>();
-    crate::entity::colliders::refresh_player_collider(world, player);
-    world.entity_mut(player).insert(NetworkDirty);
-    if seat_ok {
-        world.entity_mut(m.seat).remove::<Rider>();
-        update_mount_flags(world, m.seat);
-        super::ballista::on_dismounted(world, m.seat);
-    }
-}
-
-/// port: BasePlayer.OnDied's `EnsureDismounted` for an NPC, which is killed right after: lite.
-#[crate::probe::hit]
-pub fn dismount_dying_npc(world: &mut World, npc: Entity) {
-    if let Some(m) = world.get::<Mounted>(npc).copied() {
-        let seat_ok = world.get::<Rider>(m.seat).is_some_and(|r| r.0 == npc);
-        leave_in_place(world, npc, m, seat_ok);
-    }
-}
-
 /// Per frame: `BaseMountable.PlayerSyncCycle` (`RepositionPerFrame`: a moved rider, e.g. an admin
 /// teleport, is put back on its anchor); a rider that died or whose seat is gone is dismounted
 /// in place (`DismountPlayer(lite)`).
@@ -270,7 +255,7 @@ pub fn sync(world: &mut World) {
         let alive = !crate::combat::state::is_dead(world, player);
         let seat_ok = world.get::<Rider>(m.seat).is_some_and(|r| r.0 == player);
         if !alive || !seat_ok {
-            leave_in_place(world, player, m, seat_ok);
+            super::dismount::leave_in_place(world, player, m, seat_ok);
             continue;
         }
         let anchor = super::ballista::pose::anchor_position(world, m.seat).map_or_else(|| m.anchor(world), Vec3::from);

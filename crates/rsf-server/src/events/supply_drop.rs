@@ -78,4 +78,5 @@ pub fn check_night_light(world: &mut World, e: Entity) {
 fn on_collision_enter(world: &mut World, e: Entity) {
     flags::set(world, e, SHOW_PARACHUTE, false);
     make_lootable(world, e);
+    crate::plugins::world_hooks::single(world, rsf_plugins::Hook::OnSupplyDropLanded, e);
 }

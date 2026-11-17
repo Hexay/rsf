@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Mono.Cecil;
 
 namespace StandinGen;
@@ -39,7 +40,8 @@ sealed class MemberEmit(Signatures sig, ImplIndex impl, TypeSelection sel, Bodie
         bool isExplicit = Meta.IsExplicit(m);
         if (m.Name == "Finalize" && m.Parameters.Count == 0 && m.IsVirtual) { u.Drop(kind, m.Name, "", "finalizer: not mirrored"); return; }
         if (m.CallingConvention == MethodCallingConvention.VarArg) { u.Drop(kind, m.Name, "", "varargs: __arglist"); return; }
-        if (!isExplicit && !Meta.IsIdent(m.Name)) { u.Drop(kind, m.Name, "", "bad name: " + m.Name); return; }
+        bool burst = m.Name.EndsWith(BurstSuffix);
+        if (!isExplicit && !burst && !Meta.IsIdent(m.Name)) { u.Drop(kind, m.Name, "", "bad name: " + m.Name); return; }
 
         var norm = new List<string>();
         // Everything is public in the stand-in: a non-public extension would clash with public ones
@@ -57,7 +59,7 @@ sealed class MemberEmit(Signatures sig, ImplIndex impl, TypeSelection sel, Bodie
             return;
         }
 
-        string name = Meta.Ident(m.Name);
+        string name = burst ? BurstName(m.Name) : Meta.Ident(m.Name);
         if (isExplicit)
         {
             if (sig.ExplicitName(m, Meta.Ident(m.Overrides[0].Name)) is not { } en) { u.Drop(kind, m.Name, sigText, sig.Missing!); return; }
@@ -79,8 +81,20 @@ sealed class MemberEmit(Signatures sig, ImplIndex impl, TypeSelection sel, Bodie
             "operator" => $"{mods} {ret} operator {Meta.Operators[m.Name]}({ps})",
             _ => $"{mods} {ret} {name}{gps}({ps}){cons}",
         };
-        AddBodied(u, kind, m, sigText, head.TrimStart(), Body($"{u.Label}.{m.Name}", body), body ? Vanilla(u, m) : null);
+        AddBodied(u, kind, m, sigText, head.TrimStart(), Body($"{u.Label}.{m.Name}", body), body ? Unburst(m, Vanilla(u, m)) : null);
     }
+
+    const string BurstSuffix = "$BurstManaged";
+    // In-process ILSpy prints the stub's `$` unescaped (`Distance_0000009A$BurstDirectCall`), ilspycmd as `_0024`.
+    static readonly Regex DirectCall = new(@"[\w.:]+(\$|_0024)BurstDirectCall\.Invoke\(");
+
+    /// ilspycmd's spelling of `X$BurstManaged`.
+    static string BurstName(string n) => n.Replace("$", "_0024");
+
+    /// A [BurstCompile] entry point calls its managed twin directly: the direct-call stub needs Unity.Burst.
+    static string? Unburst(MethodDefinition m, string? body) =>
+        body != null && m.DeclaringType.Methods.Any(x => x.Name == m.Name + BurstSuffix)
+            ? DirectCall.Replace(body, BurstName(m.Name + BurstSuffix) + "(") : body;
 
     bool BaseHasImpl(TypeDefinition d, string name, List<string> norm, bool finalOnly)
     {
