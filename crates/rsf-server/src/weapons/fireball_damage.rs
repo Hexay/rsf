@@ -41,7 +41,7 @@ pub(super) fn radial_damage(world: &mut World, e: Entity, f: &FireBallFields) {
             continue;
         }
         let siege = prefab_is(world, t, "BaseSiegeWeapon") || prefab_is(world, t, "BallistaGun");
-        if (prefab_is(world, t, "BaseVehicle") && !siege) || (f.ignore_npc && prefab_is(world, t, "BaseNpc")) {
+        if (prefab_is(world, t, "BaseVehicle") && !siege) || (f.ignore_npc && ["BaseNpc", "NPCPlayer", "RidableHorse"].iter().any(|n| prefab_is(world, t, n))) {
             continue;
         }
         let amount = f.damage_per_second * f.tick_rate * if siege { 0.2 } else { 1.0 };
