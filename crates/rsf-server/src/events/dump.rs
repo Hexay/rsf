@@ -104,7 +104,7 @@ pub fn dump(w: &mut World) -> usize {
         tracing::info!("[rsf-tap] ev {line}");
         lines.push(line);
     }
-    for line in crate::spawn_group::puzzle_scenario::dump_lines(w) {
+    for line in crate::spawn_group::puzzle_scenario::dump_lines(w).into_iter().chain(crate::deep_sea_open::dump_lines(w)) {
         tracing::info!("[rsf-tap] ev {line}");
         lines.push(line);
     }

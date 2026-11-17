@@ -128,6 +128,7 @@ namespace Rsf.Truth
             o.Run("racks", RacksDump.Racks);
             o.Run("events", EventDump.Events);
             o.Run("heli", HeliDump.Heli);
+            o.Run("deepsea", DeepSeaDump.DeepSea);
             o.Run("cargo", CargoDump.Cargo);
             o.Run("ch47", Ch47Dump.Ch47);
             o.Run("bradley", BradleyDump.Bradley);
