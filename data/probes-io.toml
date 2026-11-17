@@ -1,0 +1,49 @@
+# IO probes for the igniter / elevator repros (docs/net/REPRO.md, docs/net/PROBES.md):
+# `repro up --probes data/probes-io.toml`.
+
+[[probe]]
+fn = "Igniter.UpdateFromInput"
+args = ["inputAmount", "inputSlot"]
+
+[[probe]]
+fn = "Igniter.IgniteInRange"
+
+[[probe]]
+fn = "Elevator.UpdateHasPower"
+args = ["inputAmount", "inputSlot"]
+
+[[probe]]
+fn = "Elevator.RequestMoveLiftTo"
+args = ["targetFloor"]
+ret = true
+
+[[probe]]
+fn = "Elevator.ClearBusy"
+
+[[probe]]
+fn = "Elevator.OnDeployed"
+
+# turret-power: when a player turret acquires its target.
+[[probe]]
+fn = "AutoTurret.SetTarget"
+args = ["targ"]
+watch = ["this.aimDir", "this.targetVisible", "this.target", "this.flags"]
+
+[[probe]]
+fn = "AutoTurret.SetIsOnline"
+args = ["online"]
+watch = ["this.aimDir"]
+
+[[probe]]
+fn = "AutoTurret.OfflineTick"
+watch = ["this.aimDir"]
+
+[[probe]]
+fn = "AutoTurret.TargetTick"
+watch = ["this.aimDir", "this.targetVisible", "this.nextVisCheck"]
+
+[[probe]]
+fn = "AutoTurret.ObjectVisible"
+args = ["obj"]
+watch = ["this.aimDir", "this.eyePos.position"]
+ret = true

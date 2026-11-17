@@ -66,11 +66,11 @@ fn level(world: &World, e: Entity) -> (Vec3, Quat, Option<Entity>) {
     }
     let tf = world.get::<Transform>(e).copied().unwrap_or_default();
     let parent = crate::entity::bounds::parent_entity(world, e).filter(|&p| world.get::<Transform>(p).is_some());
-    (tf.position.into(), u::euler(tf.rotation.into()), parent)
+    (tf.position.into(), crate::entity::bounds::transform_rotation(world, e), parent)
 }
 
-/// `e`'s Transform chain, root first, its rotations as Unity stores `Quaternion.Euler` of the
-/// networked angles.
+/// `e`'s Transform chain, root first, its rotations as Unity's transforms hold them
+/// (`entity::bounds::transform_rotation`).
 pub fn entity_chain(world: &World, e: Entity) -> Vec<Local> {
     let mut chain = vec![];
     let mut at = Some(e);

@@ -10,12 +10,12 @@ use crate::entity::Transform;
 use crate::entity::rpc_server::RpcError;
 
 
-/// port: Candle.SetWantsOn — `On` with a queued update. The burn (`InvokeRandomized(Burn)`,
-/// decay damage every ~10 s) is not ported.
+/// port: Candle.SetWantsOn — `On` with a queued update, then the burn (`candle`).
 #[crate::probe::hit]
 pub fn candle_set_wants_on(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let on = rpc.read().bool().or_kick(rpc)?;
     ctx::set(world, rpc.target, ON, on);
+    super::candle::update_invokes(world, rpc.target);
     Ok(())
 }
 
@@ -72,6 +72,7 @@ pub fn search_light_tick(world: &mut World, e: Entity) {
         player_exit(world, e);
         return;
     }
+    super::search_light_aim::aim_at_user_forward(world, e, p);
     ctx::update(world, e);
     ctx::invoke(world, e, timer(Timer::SearchLightTick), 0.0);
 }
