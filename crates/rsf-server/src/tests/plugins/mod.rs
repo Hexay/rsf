@@ -10,6 +10,7 @@ mod hooks;
 mod items;
 mod members;
 mod player;
+mod proxies;
 mod routes;
 mod spawn;
 mod teams;
@@ -139,6 +140,7 @@ fn setup() -> Result<PathBuf, String> {
         ("Timer", OURS), ("Entities", ENTITIES), ("Hooks", hooks::HOOKS), ("Harmony", harmony::HARMONY),
         ("Player", player::PLAYER), ("Teams", teams::TEAMS), ("World", world::WORLD), ("Members", members::MEMBERS),
         ("Loot", loot::LOOT), ("Spawn", spawn::SPAWN), ("Items", items::ITEMS), ("Routes", routes::ROUTES),
+        ("Proxies", proxies::PROXIES),
     ];
     for (name, src) in ours {
         std::fs::write(dir.join(format!("Rsf{name}.cs")), src).map_err(|e| e.to_string())?;
@@ -200,8 +202,8 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     let mut p = super::gather::holding_rock(h);
     hooks::community_snapshot_on_join(&p, &join);
 
-    // RustCore + the fifteen of the directory.
-    assert_eq!(run(&mut p.h, "rsf.plugincount").as_deref(), Some("16"), "every plugin loaded (see the [plugins] log)");
+    // RustCore + the sixteen of the directory.
+    assert_eq!(run(&mut p.h, "rsf.plugincount").as_deref(), Some("17"),"every plugin loaded (see the [plugins] log)");
     // Swings right after the rock is held, as tests/gather.rs does.
     hooks::gather_and_pickup(&mut p);
     let h = &mut p.h;
@@ -215,7 +217,8 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     assert!(ticks.contains(&r#"chat.add "2" "0" "tick player7""#.to_owned()), "{ticks:?}");
 
     entity_hooks(h);
-    write_back(h);
+    proxies::write_back(h);
+    proxies::kill(h);
     hooks::cui(&mut p);
     hooks::group_rpc(&mut p);
     hooks::build(&mut p);
@@ -225,6 +228,8 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     player::sync(&mut p.h);
     let me = player(&p.h, 1);
     teams::team_and_move(&mut p.h, me);
+    proxies::mirrors(&mut p.h, me);
+    proxies::user_approve(&mut p.h);
     world::physics(&mut p.h);
     let id = barrel(&mut p.h, 31.0);
     world::realm(&mut p.h, id);
@@ -241,32 +246,6 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     items::hooks(&mut p.h);
     spawn::die_and_respawn(&mut p.h);
     let _ = std::fs::remove_dir_all(root.parent().unwrap_or(Path::new(&root)));
-}
-
-/// Plugin writes to proxies reach the server; TOD sunrise and Time.time come from it.
-fn write_back(h: &mut Harness) {
-    let id = barrel(h, 28.0);
-    assert_eq!(run(h, &format!("rsf.write {id}")).as_deref(), Some("ok"));
-    let e = entity(h, id).unwrap();
-    let w = h.sim.world();
-    assert_eq!(w.get::<crate::entity::Transform>(e).unwrap().position, Vec3::new(30.0, 12.0, 4.0));
-    assert_eq!(crate::combat::state::health(w, e), 7.0);
-
-    let user = h.sim.world().get::<Player>(player(h, 1)).unwrap().userid;
-    assert_eq!(run(h, &format!("rsf.give {user}")).as_deref(), Some("ok"));
-    let out = lines(&h.advance(Duration::from_millis(50)));
-    assert!(out.iter().any(|l| l.starts_with(r#"note.inv "-151838493" "100""#)), "{out:?}");
-
-    let reply = run(h, "rsf.sun").unwrap();
-    let Some((sunrise, time)) = reply.split_once(' ') else { panic!("rsf.sun: {reply}") };
-    let w = h.sim.world();
-    // The harness has no sky clock: the proxy keeps 7 (with one, the server's `sun_times`).
-    let want = match (w.get_resource::<crate::metabolism::tod::TodClock>(), w.get_resource::<crate::metabolism::sun::Sky>()) {
-        (Some(c), Some(sky)) => crate::metabolism::sun::sun_times(sky, c.cycle.date(), c.cycle.hour).0,
-        _ => 7.0,
-    };
-    assert!((sunrise.parse::<f32>().unwrap() - want).abs() < 0.01, "{reply} vs {want}");
-    assert!(time.parse::<f32>().unwrap() > 0.0, "{reply}");
 }
 
 fn entity_hooks(h: &mut Harness) {

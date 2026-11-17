@@ -45,6 +45,8 @@ namespace UnityEngine
         public Vector3 TransformDirection(Vector3 d) => rotation * d;
         public Vector3 InverseTransformDirection(Vector3 d) => Quaternion.Inverse(rotation) * d;
         public void SetPositionAndRotation(Vector3 position, Quaternion rotation) { this.position = position; this.rotation = rotation; }
+        public void SetLocalPositionAndRotation(Vector3 localPosition, Quaternion localRotation) { this.localPosition = localPosition; this.localRotation = localRotation; }
+        public void GetLocalPositionAndRotation(out Vector3 localPosition, out Quaternion localRotation) { localPosition = this.localPosition; localRotation = this.localRotation; }
         public bool hasChanged { get; set; }
         public void Rotate(Vector3 eulers, Space relativeTo) =>
             rotation = relativeTo == Space.Self ? rotation * Quaternion.Euler(eulers) : Quaternion.Euler(eulers) * rotation;

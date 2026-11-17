@@ -4,8 +4,10 @@
 //!
 //!   plugin-load --host out/plugins/26139947 --plugins out/modscan/src/oxide --out out/modscan
 //!   plugin-load --one <file.cs|-> --host <dir>   (child: prints one report line)
+//!   plugin-load soak --host <dir> --plugins <dir> --load <load.json> --out <dir>   (soak/mod.rs)
 
 mod rank;
+mod soak;
 mod world;
 
 use std::path::{Path, PathBuf};
@@ -21,7 +23,10 @@ const TRUTH: &str = "out/truth/26139947";
 
 fn main() -> Result<(), String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let opt = |k: &str| args.iter().position(|a| a == k).and_then(|i| args.get(i + 1)).cloned();
+    if args.first().is_some_and(|a| a == "soak") {
+        return soak::main(&args[1..]);
+    }
+    let opt =|k: &str| args.iter().position(|a| a == k).and_then(|i| args.get(i + 1)).cloned();
     let host = PathBuf::from(opt("--host").ok_or("--host <dir> required")?);
     if let Some(one) = opt("--one") {
         return child(&host, &one);

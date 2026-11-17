@@ -87,6 +87,7 @@ static class Driver
         Rsf.Standin.RsfClock.Frame++;
         WorldSync.BeforeFrame();
         Players.RefreshAll();
+        SpawnSync.Refresh(t);
         Rsf.Standin.Behaviours.Tick((float)(t - started));
         Interface.Oxide.OnFrame(dt);
         WorldSync.AfterFrame();
@@ -96,6 +97,7 @@ static class Driver
 
     public static void ServerInitialized()
     {
+        SpawnSync.Read();
         Interface.CallHook("IOnServerInitialized");
         HookSync.Refresh();
         Routing.Refresh();

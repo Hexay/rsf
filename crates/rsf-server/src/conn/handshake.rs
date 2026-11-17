@@ -126,6 +126,12 @@ pub fn connection_auth_on_new_connection(world: &mut World, conn: ConnId) {
     if let Some(mut c) = connection_mut(world, conn) {
         c.auth_level = level;
     }
+    if let Some(reason) = crate::plugins::user_approve(world, conn) {
+        if !reason.is_empty() {
+            reject(world, conn, &reason);
+        }
+        return;
+    }
     routine::begin(world, conn);
 }
 

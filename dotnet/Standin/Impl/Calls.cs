@@ -64,6 +64,57 @@ public partial class BaseOven
     public virtual void StopCooking() => Bridge.Original(Sites.StopCooking, this, new object[0]);
 }
 
+public partial class BaseNetworkable
+{
+    public bool limitNetworking
+    {
+        get => _limitedNetworking;
+        set
+        {
+            if (_limitedNetworking == value) return;
+            _limitedNetworking = value;
+            SetLimitNetworking(value);
+        }
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    void SetLimitNetworking(bool on) => Bridge.Original(Sites.LimitNetworking, this, new object[] { on });
+
+    // Destroyed at once for the plugin; the server's kill (and its OnEntityKill) runs after the call.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void Kill(DestroyMode mode = DestroyMode.None, bool callOnKilled = true)
+    {
+        if (IsDestroyed) return;
+        Bridge.Original(Sites.Kill, this, new object[] { mode, callOnKilled });
+        IsDestroyed = true;
+        if (gameObject != null) Behaviours.Destroyed(gameObject);
+    }
+}
+
+// The server's privilege lookup at the player's bounds (a query: answered at once).
+public partial class BasePlayer
+{
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public bool CanBuild() => Bridge.Original(Sites.CanBuild, this, new object[0]) != 0;
+}
+
+// The flag only (write-back sends it): the server runs no ServerFall invoke.
+public partial class BasePlayer
+{
+    public void SetServerFall(bool wantsOn) => SetPlayerFlag(PlayerFlags.ServerFall, wantsOn && ConVar.Server.playerserverfall);
+
+    // Proxies have no capsule (null) and no triggers to leave.
+    public void EnablePlayerCollider()
+    {
+        if (playerCollider != null) playerCollider.enabled = true;
+    }
+
+    public void DisablePlayerCollider()
+    {
+        if (playerCollider != null) playerCollider.enabled = false;
+    }
+}
+
 // At once (RsfHost resyncs `inventory`); OnLootSpawn does not fire for a plugin's own SpawnLoot.
 public partial class LootContainer
 {
@@ -80,12 +131,22 @@ public partial class PlayerLoot
     public void Clear() => Bridge.Original(Sites.LootClear, baseEntity, new object[0]);
 }
 
+public partial class ItemModEntity
+{
+    // The server moves the held entity with its item (container write-back).
+    public override void OnParentChanged(Item item) { }
+}
+
 public partial class HeldEntity
 {
-    /// The owner's item whose held entity this is (PlayerSync sets each item's `heldEntity`).
-    public Item GetItem()
+    public Item GetItem() => GetOwnerItem(GetOwnerPlayer());
+
+    public Item GetOwnerItem() => GetOwnerItem(GetOwnerPlayer());
+
+    /// By held entity: PlayerSync sets each item's `heldEntity`, not this proxy's ownerItemUID.
+    public Item GetOwnerItem(BasePlayer ownerPlayer)
     {
-        if (net == null || GetOwnerPlayer()?.inventory is not { } inv) return null;
+        if (net == null || ownerPlayer?.inventory is not { } inv) return null;
         foreach (var c in new[] { inv.containerBelt, inv.containerMain, inv.containerWear })
             if (c?.itemList != null)
                 foreach (var i in c.itemList)

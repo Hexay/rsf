@@ -8,7 +8,7 @@ use super::shared::BotConfig;
 pub const USAGE: &str = "usage: rsf-client bot --server 127.0.0.1:PORT [--bots N] [--groups G] [--scenario auto|reach|gaps|<template>] \
 [--seed S] [--surface surface.json] [--coverage coverage.json] [--auth dev|loopback|steam] \
 [--duration SECS] [--out DIR] [--truth out/truth/<build>] [--map F.map] [--explore 0.15] [--rally x,z] \
-[--rallies rallies.json] [--script steps.txt] [-v]\n\
+[--rallies rallies.json] [--script steps.txt] [--id-base N] [-v]\n\
 templates: box_loot lock_box try_lock craft melee shoot duel_revive sleep loot_sleeper deploy_pickup";
 
 fn num<T: std::str::FromStr>(s: &str) -> Result<T, String> {
@@ -36,6 +36,7 @@ pub fn parse(mut it: impl Iterator<Item = String>) -> Result<(BotConfig, bool), 
         rallies: None,
         script: None,
         god: false,
+        id_base: 0,
     };
     let mut verbose = false;
     while let Some(flag) = it.next() {
@@ -56,6 +57,7 @@ pub fn parse(mut it: impl Iterator<Item = String>) -> Result<(BotConfig, bool), 
             "--truth" => cfg.truth = val()?.into(),
             "--map" => cfg.map = Some(val()?.into()),
             "--explore" => cfg.explore = num(&val()?)?,
+            "--id-base" => cfg.id_base = num(&val()?)?,
             "--rally" => {
                 let v = val()?;
                 let (x, z) = v.split_once(',').ok_or(format!("--rally wants x,z: {v}"))?;

@@ -24,6 +24,9 @@ namespace Network
     public partial class Networkable
     {
         public Connection connection { get; set; }
+
+        // The server keeps the entity's groups (proxies have no `sv`): nothing changed here.
+        public bool UpdateGroups(UnityEngine.Vector3 position, EntityNetworkRange range) => false;
     }
 }
 

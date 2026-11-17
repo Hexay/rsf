@@ -10,6 +10,7 @@ mod fill;
 pub mod junkpile;
 pub mod pinned;
 pub mod player_spawn;
+pub mod plugin;
 mod rng;
 pub mod tick;
 mod validate;
@@ -26,7 +27,7 @@ use crate::math::Vec3;
 use crate::physics::Physics;
 use crate::spawn::decor::{DecorComponent, scale_only};
 use crate::spawn::quat::Quat;
-use crate::spawn::{SpawnContext, SpawnConvars, SpawnDistribution, SpawnHandler, XorshiftRng};
+use crate::spawn::{SpawnDistribution, SpawnHandler, XorshiftRng};
 use crate::truth::Prefabs;
 use crate::truth::spawns::SpawnPopulations;
 use crate::world::WorldInfo;
@@ -197,28 +198,7 @@ fn decor_scale(
 /// port: SpawnHandler.EnforceLimits — the excess of each limited population killed, first ones first.
 #[crate::probe::hit]
 fn enforce_limits(world: &mut World, saved: &[(Entity, Spawnable)]) {
-    let Some(s) = world.remove_resource::<Spawner>() else {
-        return;
-    };
-    let phys = world.resource::<Physics>().clone();
-    let w = Env {
-        phys: &phys,
-        layers: &s.layers,
-    };
-    let mut rng = s.rng.clone();
-    let ctx = SpawnContext {
-        world: &w,
-        rng: &mut rng,
-        handler: &s.handler.settings,
-        convars: &SpawnConvars::default(),
-        players: 0,
-    };
-    let excess = s.handler.enforce_limits(&ctx, false);
-    world.insert_resource(s);
-    for (pop, n) in excess {
-        let id = world.resource::<Spawner>().handler.populations[pop]
-            .def
-            .filename_string_id;
+    for (id, n) in plugin::excess(world, false, 0) {
         let victims: Vec<Entity> = saved
             .iter()
             .filter(|(_, s)| s.population == id)

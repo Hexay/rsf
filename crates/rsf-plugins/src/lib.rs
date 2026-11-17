@@ -4,6 +4,7 @@
 pub mod abi;
 mod altstack;
 pub mod hooks;
+mod host_api;
 mod hostfxr;
 mod outbox;
 mod queries;
@@ -14,7 +15,8 @@ mod world;
 use std::path::{Path, PathBuf};
 
 pub use abi::{CommandCall, HookItem, SOURCE_CLIENT, SOURCE_RCON, SOURCE_SERVER};
-use abi::{BootConfig, HitAbi, HookAbi, InitFn, ManagedApi, Str, host_api};
+use abi::{BootConfig, HitAbi, HookAbi, InitFn, ManagedApi, Str};
+use host_api::host_api;
 pub use outbox::{ContainerSet, EntityWrite, Effects, ItemGive, Packet, take_container_sets, WRITE_FLAGS, WRITE_HEALTH, WRITE_METABOLISM, WRITE_POSITION};
 pub use reads::{ItemInfo, METABOLISM, Metabolism};
 pub use queries::{COLLIDER_ENTITY, COLLIDER_STATIC, COLLIDER_TERRAIN, COLLIDER_WATER, NavHit, PhysicsHit, PhysicsKind, PhysicsQuery};
@@ -210,6 +212,13 @@ impl PluginHost {
         self.command(self.api.player_connected, address, who, 0).unwrap_or_default()
     }
 
+    /// IOnUserApprove; `address` = the client's `ip:port`. `true` = a plugin refused the
+    /// connection; the reason it passed to `ConnectionAuth.Reject` (if any) is the first reply.
+    pub fn user_approve(&mut self, who: &Caller, address: &str) -> (bool, Effects) {
+        let (rc, fx) = self.command_rc(self.api.user_approve, address, who, 0);
+        (rc == 1, fx)
+    }
+
     /// OnPlayerDisconnected.
     pub fn player_disconnected(&mut self, who: &Caller, reason: &str) -> Effects {
         self.command(self.api.player_disconnected, reason, who, 0).unwrap_or_default()
@@ -264,6 +273,11 @@ impl PluginHost {
     }
 
     fn command(&mut self, f: Option<CallFn>, line: &str, who: &Caller, channel: i32) -> Option<Effects> {
+        let (rc, fx) = self.command_rc(f, line, who, channel);
+        (rc == 1).then_some(fx)
+    }
+
+    fn command_rc(&mut self, f: Option<CallFn>, line: &str, who: &Caller, channel: i32) -> (i32, Effects) {
         let call = CommandCall {
             line: Str::of(line),
             user_id: who.user_id,
@@ -274,8 +288,7 @@ impl PluginHost {
         };
         // SAFETY: as `frame`; `call` outlives it.
         let rc = Self::call(f, |f| unsafe { f(&call) });
-        let fx = take_effects();
-        (rc == 1).then_some(fx)
+        (rc, take_effects())
     }
 
     fn call<F: Copy>(f: Option<F>, run: impl FnOnce(F) -> i32) -> i32 {
