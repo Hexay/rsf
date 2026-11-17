@@ -91,6 +91,12 @@ fn bradley_road_matches_vanilla() {
 }
 
 #[test]
+#[ignore = "needs out/truth/26139947 (entities.json with f15e), the m2 map + colliders and a vanilla f15 run"]
+fn f15_matches_vanilla() {
+    check("RSF_F15_WORLD", "ev26/f15a/server.log");
+}
+
+#[test]
 #[ignore = "needs out/truth/26139947 (+ npcs.json), staged bradley.json (RSF_BRADLEY_JSON), the navmesh, the install and a vanilla bradley-crew run"]
 fn bradley_crew_matches_vanilla() {
     let log = std::env::var("RSF_BRADLEY_CREW").unwrap_or_else(|_| format!("{OUT}/events12/crew1/server.log"));

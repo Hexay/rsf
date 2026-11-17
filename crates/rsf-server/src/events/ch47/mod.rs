@@ -10,7 +10,7 @@ mod crew;
 pub mod data;
 pub mod dump;
 mod flight;
-mod path;
+pub(super) mod path;
 pub mod pins;
 mod states;
 
