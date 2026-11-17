@@ -158,13 +158,14 @@ pub async fn teleport_flat(bot: &mut Bot, x: f32, z: f32, radius: f32) -> Result
     bot.teleport(cx, 0.0, cz).await.map(drop)
 }
 
-/// `wet <prefab> <x> <z> <radius>`: teleports onto dry ground 6 m from the sea floor point (ground
-/// ≤ −1 m, 2 m grid) nearest (x, z) that has one, then `entity.spawn`s the prefab on that floor (a
-/// water pump's intake under water). Needs the map.
-pub async fn spawn_wet(bot: &mut Bot, short: &str, x: f32, z: f32, radius: f32) -> Result<()> {
+/// `wet <prefab> <x> <z> <radius> [dry]`: teleports onto dry ground `dry` m (default 6) from the
+/// sea floor point (ground ≤ −1 m, 2 m grid) nearest (x, z) that has one, then `entity.spawn`s the
+/// prefab on that floor (a water pump's intake under water). Needs the map. `rsf-physics coast`
+/// lists spots outside every Prevent_Building volume.
+pub async fn spawn_wet(bot: &mut Bot, short: &str, x: f32, z: f32, radius: f32, reach: f32) -> Result<()> {
     let Some(prefab) = prefab_id(bot, short) else { return missing(bot, "wet", short) };
     let dry = |bot: &Bot, wx: f32, wz: f32| {
-        (0..8).map(|k| (k as f32 * 45f32).to_radians()).map(|a| (wx + 6.0 * a.sin(), wz + 6.0 * a.cos())).find(|&(dx, dz)| bot.sh.ground(dx, dz).is_some_and(|h| h > 0.5))
+        (0..8).map(|k| (k as f32 * 45f32).to_radians()).map(|a| (wx + reach * a.sin(), wz + reach * a.cos())).find(|&(dx, dz)| bot.sh.ground(dx, dz).is_some_and(|h| h > 0.5))
     };
     let n = (radius / 2.0) as i32;
     let mut spots: Vec<(f32, f32)> = (-n..=n).flat_map(|i| (-n..=n).map(move |j| (x + i as f32 * 2.0, z + j as f32 * 2.0))).collect();

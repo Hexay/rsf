@@ -10,6 +10,7 @@
 //!   rsf-physics compare --map <f.map> --library <colliders.bin> --probes <probes.bin> --answers <answers.bin> [--dump <tsv>]
 //!   rsf-physics list --library <colliders.bin> --stringpool <stringpool.json> [--prefix <path>]
 //!   rsf-physics probe --map <f.map> --library <colliders.bin> --from x,y,z --dir x,y,z [--len L] [--mask M]
+//!   rsf-physics coast --map <f.map> --library <colliders.bin> --at x,z [--radius R] [--clear C] [--count N]
 //!   rsf-physics sweep-check < queries   (mesh sphere sweeps, hex f32 lines: sweep_check.rs)
 //!   rsf-physics box-sweep-check --oracle <physx_oracle> [--n N] [--seed S]   (box_check.rs)
 //!   rsf-physics terrain-sweep-check --oracle <physx_oracle> --samples F --terrain F --map M … (terrain_check.rs)
@@ -18,6 +19,7 @@
 
 mod bench;
 mod box_check;
+mod coast;
 mod compare;
 mod list;
 mod oracle;
@@ -41,6 +43,7 @@ fn main() -> ExitCode {
         Some("compare") => compare::compare(&argv),
         Some("list") => list::run(&argv),
         Some("probe") => probe::run(&argv),
+        Some("coast") => coast::run(&argv),
         Some("sweep-check") => sweep_check::run(),
         Some("box-sweep-check") => box_check::run(&argv),
         Some("terrain-sweep-check") => terrain_check::run(&argv),
