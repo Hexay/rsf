@@ -166,6 +166,9 @@ pub fn run_command(world: &mut World, cmd: &Command) {
     let Some(rcon) = world.get_resource::<Rcon>().cloned() else {
         return;
     };
+    if crate::plugins::server_hooks::rcon_message(world, cmd) {
+        return;
+    }
     if rcon.print {
         log::quiet(|| tracing::info!("[rcon] {}: {}", cmd.ip, cmd.message));
     }

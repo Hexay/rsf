@@ -62,6 +62,11 @@ pub trait MannequinEnv: Env {
     /// A flag change through `StartSetFlags(SendNetworkUpdate)`.
     fn set_flag(&mut self, m: &mut Mannequin, flag: i32, on: bool);
     fn invoke(&mut self, m: u64, method: &'static str, delay: f32);
+    /// The `CanMannequinSwap` (`swap`) / `CanMannequinChangePose(m, player)` plugin hooks:
+    /// true = a plugin refused.
+    fn plugin_refuses(&mut self, _m: u64, _player: u64, _swap: bool) -> bool {
+        false
+    }
     /// `QueueSyncVar(0)` after `PoseIndex` changed.
     fn queue_pose(&mut self, m: u64);
 }
@@ -69,7 +74,7 @@ pub trait MannequinEnv: Env {
 /// port: Mannequin.Server_ChangePose — the next pose (wrapping) for a player who can build.
 pub fn change_pose(env: &mut dyn MannequinEnv, m: &mut Mannequin, player: u64) {
     traced(env, "Mannequin.Server_ChangePose", m.id, &[], |env| {
-        if player == 0 || !can_build(env, player) {
+        if player == 0 || !can_build(env, player) || env.plugin_refuses(m.id, player, false) {
             return;
         }
         let mut n = m.pose + 1;
@@ -87,7 +92,7 @@ pub fn change_pose(env: &mut dyn MannequinEnv, m: &mut Mannequin, player: u64) {
 /// port: Mannequin.Server_RequestSwap — swap clothes with the player, then `IsEquipping` for 1.5 s.
 pub fn request_swap(env: &mut dyn MannequinEnv, m: &mut Mannequin, player: u64) {
     traced(env, "Mannequin.Server_RequestSwap", m.id, &[], |env| {
-        if m.flags & IS_EQUIPPING != 0 || player == 0 || !env.can_loot(m.id, player) {
+        if m.flags & IS_EQUIPPING != 0 || player == 0 || !env.can_loot(m.id, player) || env.plugin_refuses(m.id, player, true) {
             return;
         }
         if env.lock_refuses(m.id, player) {

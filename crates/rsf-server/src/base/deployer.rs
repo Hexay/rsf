@@ -72,6 +72,9 @@ fn do_deploy(world: &mut World, player: Entity, held: Entity, args: &[u8]) -> Ne
     let mut r = NetReader::new(args);
     let (_origin, _dir) = (r.vector3()?, r.vector3()?);
     let target = r.u64()?;
+    if crate::plugins::interact_hooks::with_value(world, rsf_plugins::Hook::CanDeployItem, player, held, 0, target) {
+        return Ok(());
+    }
     if dep.to_slot {
         let fx = dep.place_effect.as_deref();
         deploy_slot(world, (player, held), uid, prefab, dep.slot, fx, target);
