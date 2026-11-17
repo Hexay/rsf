@@ -1,0 +1,15 @@
+# botfarm repro script (docs/net/REPRO.md), `up --world default` (1000/12345): the harbor puzzle
+# with `radiationReset` (generator at (48.5, 7.7, 105.8), origin (52.2, 4.7, 152.3), radius 7).
+# Unpaused and sped up 160×, a player inside makes the next tick enter the pre-reset window (level
+# 1/3, warning toast), the one after it full (25 Radiation). Vanilla (ev30 r1): one toast 14 s in,
+# the bot killed by Radiation at the next tick. Ours' window replays run no ResetTick (no
+# InvokeHandler outside lockstep), so the replay can't follow it (docs/server/EVENTS.md § Puzzles).
+console server.pauseunlootedpuzzles 0
+console debug.puzzleresettimemultiplier 160
+console teleportpos 51.5,5.5,150
+wait 26000
+console teleportpos 49,6,104
+wait 16000
+console debug.puzzleresettimemultiplier 1
+console server.pauseunlootedpuzzles 1
+wait 1000

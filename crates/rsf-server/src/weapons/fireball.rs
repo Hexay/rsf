@@ -31,6 +31,8 @@ mod spread;
 use spread::try_to_spread;
 #[path = "fireball_timers.rs"]
 mod timers;
+#[path = "fireball_merge.rs"]
+mod merge;
 pub use timers::{next_due, tick};
 
 /// `BaseEntity.Flags.OnFire`.
@@ -68,9 +70,18 @@ pub struct FireBall {
     pub creator: Option<Entity>,
     /// Pinned: vanilla's id, for `fire_pins::unrest`.
     uid: Option<u64>,
+    /// `canMerge` (the prefab's until merged away).
+    can_merge: bool,
+    /// `deathTime` (realtime).
+    death_time: f32,
 }
 
 impl FireBall {
+    /// `ignoreNPC = true` (an NPC's flamethrower).
+    pub fn ignore_npcs(&mut self) {
+        self.fields.ignore_npc = true;
+    }
+
     /// A restored fireball whose timers the recording pins: at rest where it was saved.
     pub fn on_clock(fields: FireBallFields, pos: PVec3, think: Option<f64>, die: Option<f64>, uid: u64) -> Self {
         Self {
@@ -84,6 +95,8 @@ impl FireBall {
             on_clock: Some((think, die)),
             creator: None,
             uid: Some(uid),
+            can_merge: false,
+            death_time: f32::INFINITY,
         }
     }
 }
@@ -171,6 +184,9 @@ pub(crate) fn spawn_fireball(world: &mut World, prefab: u32, at: PVec3, pin: Opt
                 on_clock: None,
                 creator: None,
                 uid: p.uid,
+                // pinned: the recording's lifetime stands
+                can_merge: false,
+                death_time: f32::INFINITY,
                 fields,
             }
         }
@@ -196,6 +212,7 @@ pub(super) fn rolled(world: &mut World, e: Entity, fields: FireBallFields) -> Fi
     let life = num * rand::range(world, INIT_SITE, 0.9, 1.1);
     let spread = num * rand::range(world, INIT_SITE, 0.3, 0.5);
     let handler = world.contains_resource::<InvokeHandler>();
+    let death_time = merge::realtime(world) + life;
     if handler {
         invoke_randomized(world, e, THINK, phase, fields.tick_rate, 0.0);
         invoke_randomized(world, e, EXTINGUISH, life, -1.0, 0.0);
@@ -203,7 +220,6 @@ pub(super) fn rolled(world: &mut World, e: Entity, fields: FireBallFields) -> Fi
     }
     let own = |t: f32| if handler { f32::INFINITY } else { now + t };
     FireBall {
-        fields,
         next_think: own(phase),
         die_at: own(life),
         spread_at: (!handler).then_some(now + spread),
@@ -213,6 +229,9 @@ pub(super) fn rolled(world: &mut World, e: Entity, fields: FireBallFields) -> Fi
         on_clock: None,
         creator: None,
         uid: None,
+        can_merge: fields.can_merge,
+        death_time,
+        fields,
     }
 }
 
@@ -252,6 +271,9 @@ fn think(world: &mut World, e: Entity) {
     f.last_pos = pos;
     world.entity_mut(e).insert(f.clone());
     if stationary != has_flag(world, e, STATIONARY) {
+        if stationary {
+            merge::merge(world, e, pos);
+        }
         set_flag(world, e, STATIONARY, stationary);
     }
     if stationary {

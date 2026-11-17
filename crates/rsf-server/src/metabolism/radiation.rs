@@ -31,6 +31,15 @@ pub struct Zone {
 #[derive(Resource, Debug, Clone, Default)]
 pub struct RadiationZones(pub Vec<Zone>);
 
+/// Zones that come and go with their owner (a puzzle reset's pre-reset spheres).
+#[derive(Resource, Debug, Clone, Default)]
+pub struct OwnedZones(pub std::collections::BTreeMap<Entity, Vec<Zone>>);
+
+/// Created (non-entity) prefabs' triggers, `(GameObject path, volume)` in prefab space (truth
+/// radiation.json `prefabs`).
+#[derive(Resource, Debug, Clone, Default)]
+pub struct PrefabTriggers(pub std::collections::BTreeMap<String, Vec<(String, RadiationVolume)>>);
+
 fn vec(a: [f32; 3]) -> PVec3 {
     v3(a[0], a[1], a[2])
 }
@@ -47,7 +56,10 @@ pub fn load(world: &mut World) {
         return tracing::warn!("radiation: {} missing — no radiation zones", path.display());
     };
     match serde_json::from_str(&text) {
-        Ok(v) => install(world, &crate::truth::radiation::parse(&v)),
+        Ok(v) => {
+            install(world, &crate::truth::radiation::parse(&v));
+            world.insert_resource(PrefabTriggers(crate::truth::radiation::parse_prefabs(&v)));
+        }
         Err(e) => tracing::warn!("radiation: {}: {e}", path.display()),
     }
 }
@@ -147,11 +159,11 @@ pub fn radiation_protection(world: &World, player: Entity) -> f32 {
 /// port: BaseEntity.radiationLevel — the strongest dose among the zones at its world position.
 #[crate::probe::hit]
 pub fn radiation_level(world: &World, e: Entity) -> f32 {
-    let (Some(zones), Some(tf)) = (world.get_resource::<RadiationZones>(), world.get::<Transform>(e)) else {
-        return 0.0;
-    };
+    let Some(tf) = world.get::<Transform>(e) else { return 0.0 };
     let pos: PVec3 = tf.position.into();
-    let near: Vec<&Zone> = zones.0.iter().filter(|z| reach(z) >= distance(z.position, pos)).collect();
+    let fixed = world.get_resource::<RadiationZones>().map(|z| z.0.as_slice()).unwrap_or_default();
+    let owned = world.get_resource::<OwnedZones>().into_iter().flat_map(|o| o.0.values().flatten());
+    let near: Vec<&Zone> = fixed.iter().chain(owned).filter(|z| reach(z) >= distance(z.position, pos)).collect();
     if near.is_empty() {
         return 0.0;
     }

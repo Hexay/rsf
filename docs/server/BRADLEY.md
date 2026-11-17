@@ -73,7 +73,7 @@ Without probe records, the hull keeps the last pinned pose.
   is set, so older captures stay comparable). The first deploy (smoke, two scientists, spawn
   timing) matches. Vanilla's scientists kill p1 before the second hit (no initiator, no second
   deploy); ours do not, so ours deploys group 2 and diverges from there: NPC combat parity
-  (docs/server/NPCS.md), not the APC. Score 67/730 (2026-11-13). The coax now matches: the tree
+  (docs/server/NPCS.md), not the APC. Score 339/637 against out/vectors/crew29 (2026-11-17; research/npc-handover.md § fix-npc29). The coax now matches: the tree
   that blocked ours' `VisibilityTest` one tick early (m2 save's american_beech_b, net id 2340)
   had the prefab scale 1, vanilla's decor scale is 0.7666 (`populate::apply_restored_scale`, run
   at boot without spawn populations, seeded by the real map's World.Seed). First diff now: p1's

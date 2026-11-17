@@ -1,6 +1,7 @@
-//! `Arms` for [`Live`]: the held weapon (`AttackEntity` + magazine), range, reloads and the
-//! trigger. The 0.01 s `TriggerDown` repeat runs once per frame while held: lockstep's invoke
-//! (vanilla's `curList` order: after the brain's movement tick), else the brain frame.
+//! `Arms` for [`Live`]: the held weapon (`AttackEntity` + magazine or flamethrower fuel), range,
+//! reloads and the trigger. The 0.01 s `TriggerDown` repeat runs once per frame while held:
+//! lockstep's invoke (its `curList` slot; a world check's census gives vanilla's), else the brain
+//! frame.
 
 use bevy_ecs::prelude::*;
 use rsf_ai::math::{V3, distance};
@@ -41,9 +42,18 @@ pub(super) fn fire_of(world: &World, npc: Entity) -> Fire {
     }
 }
 
-/// `HumanNPC.AmmoFractionRemaining`.
+/// `HumanNPC.AmmoFractionRemaining` (`AmmoFraction`: BaseProjectile's or FlameThrower's).
 pub(super) fn ammo_fraction(world: &World, npc: Entity) -> f32 {
-    held(world, npc).and_then(|g| world.get::<Magazine>(g)).map_or(0.0, |m| if m.capacity > 0 { m.contents as f32 / m.capacity as f32 } else { 0.0 })
+    let Some(g) = held(world, npc) else { return 0.0 };
+    if let Some((ammo, max)) = flame_ammo(world, g) {
+        return ammo as f32 / max as f32;
+    }
+    world.get::<Magazine>(g).map_or(0.0, |m| if m.capacity > 0 { m.contents as f32 / m.capacity as f32 } else { 0.0 })
+}
+
+/// A flamethrower's `ammo` and `maxAmmo`.
+fn flame_ammo(world: &World, gun: Entity) -> Option<(i32, i32)> {
+    Some((crate::weapons::flamethrower::ammo(world, gun)?, crate::weapons::flamethrower::fields(world, gun)?.max_ammo))
 }
 
 /// `NPCPlayer.AttemptReload` (rsf-npc's port over [`ReloadHost`]).
@@ -55,16 +65,27 @@ impl ReloadHost for Live<'_> {
     fn attack_entity(&mut self) -> Option<HeldReload> {
         let g = held(self.w, self.e)?;
         ai_attack(self.w, g)?;
+        if let Some((ammo, max_ammo)) = flame_ammo(self.w, g) {
+            return Some(HeldReload::FlameThrower { ammo, max_ammo });
+        }
         Some(match self.w.get::<Magazine>(g) {
             Some(m) => HeldReload::Projectile { contents: m.contents, capacity: m.capacity },
-            // TODO: FlameThrower ammo (no NPC carries one)
             None => HeldReload::Other,
         })
     }
     fn server_reload(&mut self) {
         if let Some(g) = held(self.w, self.e) {
-            server_reload(self, g);
+            any_server_reload(self, g);
         }
+    }
+}
+
+/// `attackEntity.ServerReload()`: FlameThrower's or BaseProjectile's.
+fn any_server_reload(h: &mut Live, gun: Entity) {
+    if h.w.get::<crate::weapons::flamethrower::FlameThrower>(gun).is_some() {
+        crate::weapons::flamethrower::server_reload(h.w, gun);
+    } else {
+        server_reload(h, gun);
     }
 }
 
@@ -114,19 +135,23 @@ impl Arms for Live<'_> {
     fn weapon(&mut self) -> Option<Weapon> {
         let g = held(self.w, self.e)?;
         let a = ai_attack(self.w, g)?;
-        let kind = match self.w.get::<Magazine>(g) {
-            Some(m) => WeaponKind::Projectile { contents: m.contents, next_attack_time: self.w.get::<AttackCooldown>(g).map_or(f32::NEG_INFINITY, |c| c.next_attack_time) },
-            None => WeaponKind::Other,
+        let kind = match (self.w.get::<Magazine>(g), crate::weapons::flamethrower::ammo(self.w, g)) {
+            (Some(m), _) => WeaponKind::Projectile { contents: m.contents, next_attack_time: self.w.get::<AttackCooldown>(g).map_or(f32::NEG_INFINITY, |c| c.next_attack_time) },
+            (None, Some(ammo)) => WeaponKind::FlameThrower { ammo },
+            (None, None) => WeaponKind::Other,
         };
         Some(Weapon { kind, attack_length_min: a.attack_length_min, attack_length_max: a.attack_length_max, attack_spacing: a.attack_spacing })
     }
     fn server_reload(&mut self) {
         if let Some(g) = held(self.w, self.e) {
-            server_reload(self, g);
+            any_server_reload(self, g);
         }
     }
     fn server_use(&mut self, damage_scale: f32) {
-        super::shoot::server_use(self, damage_scale);
+        match held(self.w, self.e) {
+            Some(g) if self.w.get::<crate::weapons::flamethrower::FlameThrower>(g).is_some() => crate::weapons::flamethrower::server_use(self.w, g),
+            _ => super::shoot::server_use(self, damage_scale),
+        }
     }
     fn is_invoking_trigger_down(&mut self) -> bool {
         self.b.trigger_held

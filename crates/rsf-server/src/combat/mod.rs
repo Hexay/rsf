@@ -53,6 +53,7 @@ pub mod damage {
     pub const SLASH: usize = 10;
     pub const BLUNT: usize = 11;
     pub const FALL: usize = 12;
+    pub const RADIATION: usize = 13;
     pub const BITE: usize = 14;
     pub const STAB: usize = 15;
     pub const EXPLOSION: usize = 16;
