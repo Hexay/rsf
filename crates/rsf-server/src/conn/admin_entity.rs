@@ -16,7 +16,8 @@ fn stem(path: &str) -> &str {
 }
 
 /// port: ConVar.Entity.GetSpawnEntityFromName — the prefab whose file name contains `name`
-/// (ignoring case); of several, the one it names exactly.
+/// (ignoring case); of several, the first in `GameManifest.entities` (path order: `stone-ore`
+/// = `ores/`, not `ores_sand/`) it names exactly.
 #[crate::probe::hit]
 fn prefab_by_name(prefabs: &Prefabs, name: &str) -> Result<u32, String> {
     if name.is_empty() {
@@ -26,9 +27,10 @@ fn prefab_by_name(prefabs: &Prefabs, name: &str) -> Result<u32, String> {
     let mut found: Vec<(&str, u32)> = prefabs
         .iter()
         .filter(|p| stem(&p.path).to_lowercase().contains(&lower))
-        .map(|p| (stem(&p.path), p.id))
+        .map(|p| (p.path.as_str(), p.id))
         .collect();
     found.sort_unstable();
+    let found: Vec<(&str, u32)> = found.into_iter().map(|(p, id)| (stem(p), id)).collect();
     match found.as_slice() {
         [] => Err("Entity type not found".into()),
         [(_, id)] => Ok(*id),

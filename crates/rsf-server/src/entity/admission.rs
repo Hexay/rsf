@@ -88,7 +88,9 @@ fn grid_after(world: &World, segs: &[[f64; 2]], t: f64) -> Option<f64> {
     let clock = crate::populate::pinned::clock(world)?;
     let now = f64::from(world.resource::<SimTime>().seconds());
     let i = crate::config::ServerConfig::network_period(world.resource()).as_secs_f64();
-    let phase = segs.iter().rev().find(|s| s[0] <= clock).or(segs.first())?[1];
+    // the phase at `t`, not now: a join's first update past `t` starts its new segment
+    let at = clock + (t - now);
+    let phase = segs.iter().rev().find(|s| s[0] <= at).or(segs.first())?[1];
     let (period, base) = (2.0 * i, now - clock + phase - SEND_LAG);
     let k = ((t - base) / period).floor() + 1.0;
     Some(base + k * period)

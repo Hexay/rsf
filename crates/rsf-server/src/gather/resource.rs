@@ -177,7 +177,7 @@ pub(crate) fn do_gather(world: &mut World, e: Entity, info: &mut HitInfo) {
     let player = info.initiator;
     // port: ResourceDispenser.GiveResources, split around the GiveResourceFromItem route.
     let mut rng = rand::take(world, GIVE_RESOURCES);
-    let pick = (gather_damage > 0.0).then(|| d.pick(&mut rng)).flatten();
+    let pick = (gather_damage > 0.0).then(|| d.pick(&mut rng, pinned.as_deref())).flatten();
     let gather = match (pick, player) {
         (Some(i), Some(p)) => route_gate(world, Site::ResourceDispenserGiveResourceFromItem, e, p, d.contained[i].itemid, [gather_damage, destroy_fraction]),
         _ => Some([gather_damage, destroy_fraction]),
