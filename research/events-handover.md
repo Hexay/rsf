@@ -1,4 +1,4 @@
-# Events handover (fix-events28)
+# Events handover (fix-events29)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -122,6 +122,15 @@ Docs:
   - **Dive sites from the real population** in the heli main check (`populate::init` in its
     install; the divesites population alone gave 1955/2072: the fill's draws are shared).
 
+- fix-events29:
+  - **Puzzle reset in windows** (EVENTS.md § Puzzles): `RespawnGroups` scheduled outside lockstep
+    (it never ran in windows: no `InvokeHandler`); window group members adopted at the points;
+    ported spawns claim vanilla's delayed pin (uid, contents after it); `GetSpawnGroups` in dump
+    order (was sorted: barricade/card uids swapped); `SpawnPointInstance.Retire` on death;
+    `GenericSpawnPoint.spawnEffect`; a loot refill into an unsaved container forbids held-entity
+    saving. Regress `events28-keycard` 0/26.
+  - Filtered regress (14 incl. all `frame_grid` entries, halloween, loot/spawn/hack entries): all
+    pass, 3 "better".
 - fix-events26:
   - **heli-f3 wind**: not a port bug. Its census ends at f8100 (capture FRAMES=8100) and the last
     dumps (f8128..f8320) follow it, so vanilla's `UpdateWind` draws there are unknown. World checks
@@ -147,7 +156,8 @@ Docs:
 | f15 (out/ev26/f15a) | 438/438 |
 | halloween hunt (regress `events27-halloween`) | 0/33 actions differ, 0 unmapped |
 
-| keycard puzzle repro (data/repro/keycard.txt, ev28 r8) | 1/26 actions differ (the reset: § Next 1) |
+| keycard puzzle (regress `events28-keycard`, ev28 r8) | 0/26 actions differ, 34 state≠ (= before the reset) |
+| ch47 reinforcements (out/ev29/reinf1) | 507/1552: CH47 + crate exact over 435 dumps; heavy passengers from dump 5 (§ Next 3) |
 
 ## Install at merge
 
@@ -155,20 +165,19 @@ Docs:
   `$origin`/`$resetWorld` on all 24 active puzzles). The truth dumper change
   (tools/truth/src/SpawnGroupDump.cs) writes the same on the next `task truth`.
 - Rebuild shared tap bins (new rand site `PuzzleReset.ResetTimer` reuse, new probes).
+- fix-events29: nothing new to install (the reinforce capture lives in out/ev29/reinf1).
 
 ## Next
 
-1. Puzzle reset in a window (repro keycard.txt r8, action `debug.puzzlereset 10`): vanilla's
-   `Clear` kills two restored `crate_normal_2` that ours' window-mode groups don't hold (map the
-   save's group instances or the dangling list; dangling ids already differ in the end-state
-   diff), and spawns `door_barricade_a` + `barricade_spawn` effect that ours doesn't (find its
-   source: a reset group ours lacks, or a DoorManipulator/IO reset side effect). Then pin it as
-   `events28-keycard` (`task regress:pin`). Window replays build the puzzle senders lazily
-   (`spawn_group::install_tickers`, from the command) and never tick: the reset counters are not
-   saved (EVENTS.md § Puzzles); a window with high `debug.puzzleresettimemultiplier` diverges.
+1. Puzzle pre-reset radiation zone (`SetRadiusRadiationAmount`: `TwoTierRadiationZone` created
+   under the reset, level from `lastNormalizedRadiation`, 25 rad hurt at full): ours tracks the
+   level only. Needs a capture whose puzzle ticks into pre-reset with a player inside.
+   `NoPlayersIOReset`: no truth instances yet (add to tools/truth SpawnGroupDump first).
 2. Launch site `BradleySpawner`, Excavator: on neither test world; needs a world that has them.
-3. CH47 reinforcements still unchecked (bot never saw the rig crate; deep-sea net layer is a
-   guess, unverified).
+3. CH47 reinforcements: `ch47_reinforce_matches_vanilla` 507/1552. The 11 `scientistnpc_heavy`
+   passengers drop ~1.3 m (heli space) at dump 5 (frame 122) and stay off. Unverified cause: their
+   brain runs mounted in vanilla (only `scientistPrefab` gets `SetEnabled(false)`); compare ours'
+   brain tick on a mounted NPC (`npc/brain`) — NPC line's code. Bigmap landing zones still missing.
 4. Dive sites: the heli main check fills the real populations (2072/2072, ~6 min;
    `event_world_cases::populations`, shared with npc_world). Pins: `RSF_EVENT_DIVE_PINS=1`.
 2. Bradley crew: its first diff is NPC brain fire (NPC line's, not ported here).

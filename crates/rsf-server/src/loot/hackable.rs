@@ -136,7 +136,7 @@ pub fn rpc_hack(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 /// port: HackableLockedCrate.StartHacking — `BroadcastEntityMessage("HackingStarted")` reaches
 /// server-side listeners only (`radiation_sphere`, the oil rigs' CH47 reinforcements).
 #[crate::probe::hit]
-fn start_hacking(world: &mut World, e: Entity) {
+pub(crate) fn start_hacking(world: &mut World, e: Entity) {
     crate::plugins::world_hooks::single(world, rsf_plugins::Hook::OnCrateHack, e);
     ctx::set(world, e, HACKING, true);
     crate::radiation_sphere::hacking_started(world, e);

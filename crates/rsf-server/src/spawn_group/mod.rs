@@ -14,6 +14,7 @@ mod chatter;
 mod data;
 pub mod junk;
 mod loadout;
+mod members;
 mod npc;
 mod puzzle;
 mod puzzle_io;
@@ -28,7 +29,7 @@ use bevy_ecs::prelude::*;
 pub use data::{Dwelling, Group};
 pub use loadout::{NpcDefs, restored_kit};
 pub use npc::server_init_spawned as npc_server_init;
-pub use puzzle::puzzlereset_command;
+pub use puzzle::{puzzlereset_command, respawn_carried};
 use crate::entity::invoke_handler::{InvokeAction, Key};
 
 /// One live group: its data (world space), which points are free, and what it spawned.
@@ -151,6 +152,7 @@ pub fn install_tickers(world: &mut World) -> Vec<(String, String, Entity, f32, f
             let live = &world.resource::<SpawnGroups>().live;
             t.groups.iter().filter_map(|p| live.iter().position(|l| &l.def.place == p)).collect()
         };
+        members::adopt_window(world, &groups);
         let resets = puzzle::reset_objects(world, &t.resets);
         let sender = world.spawn((Ticker, puzzle::Puzzle(groups), resets)).id();
         if let Some(mut cfg) = t.puzzle {
@@ -178,6 +180,7 @@ fn entity_at(world: &mut World, at: crate::math::Vec3) -> Option<(Entity, u64, S
 
 /// The spawn-group half of an entity's DestroyShared (a dwelling's own groups).
 pub fn on_destroy(world: &mut World, e: Entity) {
+    members::retire(world, e);
     npc::cleanup_spawned(world, e);
 }
 

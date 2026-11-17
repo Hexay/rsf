@@ -28,6 +28,8 @@ pub struct Point {
     /// RadialSpawnPoint's enabled x/y/z rotation ranges.
     pub rot_ranges: [Option<(f32, f32)>; 3],
     pub y_offset: Option<(f32, f32)>,
+    /// GenericSpawnPoint's `spawnEffect` path.
+    pub effect: Option<String>,
     /// An anchored group's pose chain under the anchor (root's child first; see `anchored`).
     pub chain: Vec<crate::math::unity::transform::Local>,
 }
@@ -172,6 +174,7 @@ fn point(v: &Value) -> Point {
         radius: f(v, "radius"),
         rot_ranges: [range("x"), range("y"), range("z")],
         y_offset: b(v, "randomYAxisOffsetEnabled").then(|| (f(v, "yAxisOffsetMin"), f(v, "yAxisOffsetMax"))),
+        effect: v.get("spawnEffect").and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_owned),
         chain: Vec::new(),
     }
 }
@@ -260,8 +263,8 @@ pub fn parse(json: &Value, pool: &StringPool) -> Data {
     let puzzles = arr(json, "puzzles").filter(|p| b(p, "$active") && f(p, "timeBetweenResets").is_finite());
     let puzzles = puzzles.map(|p| {
         let (place, on_entity) = if scene(p) { (place(p), None) } else { (String::new(), Some(vec(p, "$position"))) };
-        let mut groups: Vec<String> = arr(p, "$spawnGroups").filter_map(Value::as_str).map(str::to_owned).collect();
-        groups.sort();
+        // GetSpawnGroups' overlap order, as the dump wrote it (vanilla's uids follow it)
+        let groups: Vec<String> = arr(p, "$spawnGroups").filter_map(Value::as_str).map(str::to_owned).collect();
         let resets = arr(p, "$resetObjects").filter_map(Value::as_str).map(str::to_owned).collect();
         let puzzle = Some(Box::new(super::puzzle_tick::Cfg::parse(p)));
         Ticker { type_name: "PuzzleReset".into(), place, on_entity, repeat: 10.0, random: 0.5, groups, resets, puzzle }

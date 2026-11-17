@@ -1,0 +1,10 @@
+# CH47 reinforcements (docs/server/EVENTS.md § CH47): an oil rig hackable crate spawned beside the
+# large rig's ReinforcementsListener (826, 36, −441) starts hacking: `HackingStarted` (Vis.Entities
+# 20 m, mask 257) calls a landing CH47 `startDist` out from the closest landing zone. `rsf.dumpev`
+# dumps it, its riders and the crate.
+# Capture: SYSTEM=ch47-reinforce PROBES=data/vector-probes/ch47.toml OUT=out/ev29/reinf1 FRAMES=7000 VEC_OUT=out/ev29/reinf1/vectors RSF_DET_RANDLOG=1 TAP_BIN=out/tap-bin/ev28 SERVER_DIR=/srv/agents/work/rust-builds/26139947-ev23 PORT=29770 tools/locked.sh vanilla sh tools/vectors-run.sh
+1 weather.ocean_scale 0
+32 rsf.spawnat k assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab 828 36.1 -441
+40 rsf.call k StartHacking
+41 rsf.tag c1 CH47HelicopterAIController
+42-6990/16 rsf.dumpev
