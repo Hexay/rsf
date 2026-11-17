@@ -99,7 +99,10 @@ pub fn on_target_seen(world: &World, b: &mut Brain, t: Entity, now: f64) {
 
 /// port: AutoTurret.ObjectVisible (sets `peekIndex` when seen)
 #[crate::probe::hit]
-pub fn object_visible(world: &World, e: Entity, b: &mut Brain, obj: Entity) -> bool {
+pub fn object_visible(world: &mut World, e: Entity, b: &mut Brain, obj: Entity) -> bool {
+    if let Some(answer) = crate::plugins::interact_hooks::answer(world, rsf_plugins::Hook::CanBeTargeted, obj, e) {
+        return answer;
+    }
     let seen = object_visible_from(world, e, aim::eye(world, e), SIGHT_RANGE, obj);
     if let Some(i) = seen {
         b.peek = i;

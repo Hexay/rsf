@@ -140,7 +140,8 @@ pub fn rpc_open_admin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 #[crate::probe::hit]
 fn open_shop(world: &mut World, vm: Entity, player: Entity, panel_name: &str) {
     send_sell_orders(world, vm, player);
-    if panel_name != CUSTOMER_PANEL && !can_player_admin(world, vm, player) {
+    let allowed = crate::plugins::interact_hooks::answer(world, Hook::CanUseVending, player, vm);
+    if !allowed.unwrap_or_else(|| panel_name == CUSTOMER_PANEL || can_player_admin(world, vm, player)) {
         return;
     }
     if world.get::<LootInventory>(vm).is_none() || !crate::loot::pickup::can_interact(world, player) {

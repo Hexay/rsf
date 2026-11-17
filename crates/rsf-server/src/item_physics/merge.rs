@@ -39,6 +39,9 @@ pub fn on_dropped_on(world: &mut World, into: Entity, from: Entity) -> bool {
         return false;
     };
     let (mut a, mut b) = (a.0.clone(), b.0.clone());
+    if crate::plugins::interact_hooks::pair(world, rsf_plugins::Hook::CanCombineDroppedItem, into, from) {
+        return false;
+    }
     let sum = a.amount + b.amount;
     let defs = world.resource::<ItemDefinitions>();
     if !a.can_stack(defs, a.stackable, &b) || sum > a.stackable || sum == 0 {

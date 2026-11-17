@@ -17,7 +17,7 @@ fn pair(world: &mut World, hook: Hook, e: Entity, other: Entity) -> bool {
 }
 
 /// A hook with no entity (RustCore's ServerUsers pass-throughs, OnTick).
-fn world_call(world: &mut World, hook: Hook, args: Args) -> bool {
+pub(super) fn world_call(world: &mut World, hook: Hook, args: Args) -> bool {
     let ent = rsf_plugins::EntityInfo::default();
     let Some(mut out) = with_host(world, |h| h.entity_hook(hook, &ent, args)) else { return false };
     if let Some(mut p) = world.get_resource_mut::<Plugins>() {

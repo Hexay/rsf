@@ -44,7 +44,7 @@ pub fn fixed_update(world: &mut World) {
 }
 
 fn tick(world: &mut World, e: Entity, h: &mut PatrolHeli) {
-    targets::update_target_list(world, h);
+    targets::update_target_list(world, e, h);
     flight::move_to_destination(world, h);
     flight::update_rotation(world, h);
     update_spotlight(world, h);

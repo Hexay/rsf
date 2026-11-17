@@ -266,6 +266,7 @@ fn try_to_spread(world: &mut World, e: Entity, now: f32) {
         fb.creator = f.creator;
     }
     let dir = super::launcher::aim_cone_direction(world, 45.0, PVec3::UP);
+    crate::plugins::event_hooks::pair(world, rsf_plugins::Hook::OnFireBallSpread, e, c);
     let speed = rand::range(world, SPREAD_SITE, 5.0, 8.0);
     crate::item_physics::launch(world, c, dir * speed);
     // Gotcha: vanilla's `SendMessage("SetGeneration", float)` meets `SetGeneration(int)` and

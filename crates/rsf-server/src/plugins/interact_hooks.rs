@@ -9,12 +9,14 @@ use rsf_plugins::{Args, Hook, HookItem, subscribed};
 use super::hooks::{call, call_out};
 
 /// `hook(e, other)`: OnDoorClosed, OnRotateVendingMachine, OnVendingShopOpened, CanHideStash,
-/// OnSpinWheel, OnVehiclePush, OnPlayerRevive, OnHealingItemUse.
+/// OnSpinWheel, OnVehiclePush, OnPlayerRevive, OnHealingItemUse, CanCombineDroppedItem.
 pub fn pair(world: &mut World, hook: Hook, e: Entity, other: Entity) -> bool {
     subscribed(hook) && call(world, hook, e, Some(other), Args::default())
 }
 
-/// `hook(e, other)` whose `bool` is the answer: CanUpdateSign, CanAdministerVending.
+/// `hook(e, other)` whose `bool` is the answer: CanUpdateSign, CanAdministerVending, CanUseVending,
+/// the targeting checks (CanHelicopterTarget, CanHelicopterStrafeTarget, CanBradleyApcTarget,
+/// CanBeTargeted).
 pub fn answer(world: &mut World, hook: Hook, e: Entity, other: Entity) -> Option<bool> {
     if !subscribed(hook) {
         return None;

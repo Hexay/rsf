@@ -9,11 +9,20 @@ use super::action_hooks::with_hit;
 use super::hooks::call;
 use crate::combat::hit::HitInfo;
 
-/// `hook(e, other)`: OnCargoPlaneSignaled(plane, signal), OnSupplyDropDropped(drop, plane).
+/// `hook(e, other)`: OnCargoPlaneSignaled(plane, signal), OnSupplyDropDropped(drop, plane),
+/// OnFireBallSpread(fireball, child) (FireBall.TryToSpread, before the child's speed draw),
+/// OnFlameThrowerBurn(flamethrower, fireball) (FlameThrower.FlameTick, the fireball made).
 pub fn pair(world: &mut World, hook: Hook, e: Entity, other: Entity) {
     if subscribed(hook) {
         call(world, hook, e, Some(other), Args::default());
     }
+}
+
+/// `hook(ship)`: OnCargoShipHarborApproach (start of CargoShip.StartHarborApproach; the
+/// CargoNotifier passes null; non-null: no approach), OnCargoShipHarborArrived (end of
+/// OnArrivedAtHarbor), OnCargoShipHarborLeave (end of LeaveHarbor).
+pub fn ship(world: &mut World, hook: Hook, ship: Entity) -> bool {
+    subscribed(hook) && call(world, hook, ship, None, Args::default())
 }
 
 /// OnAirdrop(plane, dropPosition) — end of CargoPlane.UpdateDropPosition.

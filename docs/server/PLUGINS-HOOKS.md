@@ -112,6 +112,17 @@ in `HookAbi.flag` (`HookOut::value`).
 | FireBall.DoRadialDamage, per target | `weapons::fireball_damage` | `OnFireBallDamage(fireball, entity, info)`; damage in place |
 | SupplySignal.Explode / CargoPlane.Update drop / UpdateDropPosition end | `events::supply_signal`, `events::cargo_plane` | `OnCargoPlaneSignaled(plane, signal)`, `OnSupplyDropDropped(drop, plane)`, `OnAirdrop(plane, position)` (plane not yet spawned: may be skipped) |
 | CargoShip.StartEgress, not egressing | `events::cargo::loot::start_egress` | `OnCargoShipEgress(ship)`; non-null: no egress |
+| CargoShip.StartHarborApproach start / OnArrivedAtHarbor end / LeaveHarbor end | `events::cargo::harbor` | `OnCargoShipHarborApproach(ship, null)` (non-null: no approach), `OnCargoShipHarborArrived(ship)`, `OnCargoShipHarborLeave(ship)` |
+| PatrolHelicopterAI.PlayerVisible / ValidRocketTarget start | `events::heli::targets::player_visible`, `heli::strafe::valid_rocket_target` | `CanHelicopterTarget(ai, player)`, `CanHelicopterStrafeTarget(ai, player)`; a `bool` is the answer (`ai` = the heli's `myAI`, added on first use) |
+| BradleyAPC.VisibilityTest, past the range checks | `events::bradley::targets::visibility_test` | `CanBradleyApcTarget(apc, entity)`; a `bool` is the answer |
+| AutoTurret.ObjectVisible start (player turrets, NPC sentries) | `autoturret::scan::object_visible`, `clocks::sentry::scan::object_visible` | `CanBeTargeted(target, turret)`; a `bool` is the answer (`true` keeps the peek index) |
+| VendingMachine.CanOpenLootPanel | `deployable::display::vending::open_shop` | `CanUseVending(player, vm)`; a `bool` is the answer |
+| Chat.Broadcast start (the original, under Harmony) | `conn::chat::broadcast_unrouted` | `OnServerMessage(message, username, color, userId)`; non-null: not sent |
+| ConsoleNetwork.OnClientCommand, before the run | `conn::console::on_client_command` (connections with a player) | `OnClientCommand(connection, command)`; non-null: not run |
+| BaseMelee.CLProject end, the item released | `weapons::throw::cl_project` | `OnMeleeThrown(player, item)` (item = a copy under the server's uid) |
+| FireBall.TryToSpread, the child made / FlameThrower.FlameTick, the fireball made | `weapons::fireball`, `weapons::flame_tick` | `OnFireBallSpread(fireball, child)`, `OnFlameThrowerBurn(flamethrower, fireball)` (both already spawned here) |
+| PlayerLoot.SendUpdate, the player valid | `loot::panel::send_update` | `OnLootNetworkUpdate(loot)` (the player's PlayerLoot, `entitySource` set); non-null: nothing sent |
+| DroppedItem.OnDroppedOn, both items present | `item_physics::merge::on_dropped_on` | `CanCombineDroppedItem(into, dropped)`; non-null: no merge |
 
 ## Coverage audit (2026-11-17, Rust.opj × top-500)
 
@@ -120,20 +131,21 @@ names plus RsfHost's `CallHook` names; RustCore's I-hook re-emits are folded in)
 `out/plugins24/hook-audit.tsv` (hook, source hook, top-500 subscribers, fired, category, vanilla
 methods). Subscribers = plugins declaring a method of the hook's name.
 
-- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 144; of the subscribed, 128.
-  Unfired subscriptions 399, 1941 fired (regenerate: `out/plugins25/fired.txt` = the `hooks!`
+- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 159; of the subscribed, 143.
+  Unfired subscriptions 355, 1985 fired (regenerate: `out/plugins26/fired.txt` = the `hooks!`
   names + RsfHost's `CallHook` literals).
 - Fired elsewhere than vanilla's point: OnEntitySpawned (first network update), the container
   add/remove pair (after the message), CanAcceptItem (asked on a pre-move copy), OnTick (per sim
   step), OnServerUserSet/Remove (commands only; users loaded from cfg at boot are not in the host's
   `ServerUsers.users`, so unbanning one fires no OnUserUnbanned). The rest of the table: at the point.
-- Not fired, ≥4 subscribers: OnNpcTarget 9 and the targeting family (CanHelicopterTarget,
-  CanBradleyApcTarget, CanBeTargeted, CanHelicopterStrafeTarget, OnHelicopterTarget, OnSamSiteTarget,
-  OnCorpsePopulate, OnNpcConversationEnded: no AI port), OnEntityEnter 8 (triggers), OnWeaponFired 7
-  (no ProcessCLProject port), OnQuarryGather 6 (rsf-deploy), OnEntitySaved 5, OnMapMarkerAdded 5
-  (no Server_AddMarker port), OnVendingTransaction 5 (rsf-deploy), CanNetworkTo, CanWearItem,
-  OnExcavatorGather, OnItemSplit, OnLoseCondition (4 each). 24 more at 3 (turret startup/shutdown
-  live in engine-free rsf-io: need a host callback), 180 at 1–2: the tsv.
+- Not fired, ≥4 subscribers: OnNpcTarget 9 (no AI port), OnEntityEnter 8 (triggers),
+  OnWeaponFired 7 (no ProcessCLProject port), OnQuarryGather 6 (rsf-deploy), OnEntitySaved 5,
+  OnMapMarkerAdded 5 (no Server_AddMarker port), OnVendingTransaction 5 (rsf-deploy), CanNetworkTo
+  (nine `&World` callers), CanWearItem / OnItemSplit / OnLoseCondition (item methods without a
+  world), OnCorpsePopulate (our NPC corpse fills its loot before spawning), OnHelicopterTarget,
+  OnSamSiteTarget, OnNpcConversationEnded, OnExcavatorGather (4 each). CanBeTargeted fires for
+  turrets, not HelicopterTurret.InFiringArc. 21 more at 3 (turret startup/shutdown in engine-free
+  rsf-io, mannequin RPCs in rsf-deploy: need an env callback), 172 at 1–2: the tsv.
 
 Item hooks pass a `HookItem` (id, amount, skin) in and out. The host creates an Item from it, and
 the server applies what comes back: a new item id creates a new item, and amount 0 means nothing

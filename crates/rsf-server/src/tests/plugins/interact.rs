@@ -30,6 +30,12 @@ namespace Oxide.Plugins
         void OnItemCraftCancelled(ItemCraftTask task, ItemCrafter crafter) { seen += "cancel " + task.taskUID + ";"; }
         object OnMeleeAttack(BasePlayer player, HitInfo info) { info.damageTypes.ScaleAll(2f); seen += "melee;"; return null; }
         void OnAirdrop(BaseEntity plane, UnityEngine.Vector3 at) { seen += "airdrop " + at.x + ";"; }
+        object CanBeTargeted(BaseCombatEntity target, UnityEngine.MonoBehaviour turret) { seen += "target?;"; return false; }
+        object CanUseVending(BasePlayer player, BaseEntity vm) { seen += "vend?;"; return true; }
+        object OnServerMessage(string m, string name, string color, ulong id) { if (m != "hi") return null; seen += "msg " + m + " " + name + " " + color + ";"; return true; }
+        object OnClientCommand(Network.Connection conn, string command) { seen += "cmd " + command + " " + conn.userid + ";"; return command == "quit" ? (object)true : null; }
+        void OnCargoShipHarborArrived(BaseEntity ship) { seen += "docked;"; }
+        object CanCombineDroppedItem(BaseEntity a, BaseEntity b) { seen += "combine?;"; return false; }
 
         [ConsoleCommand("rsf.interact")]
         void Seen(ConsoleSystem.Arg arg) { arg.ReplyWith(seen); seen = ""; }
@@ -56,9 +62,18 @@ pub(super) fn hooks(h: &mut Harness) {
     assert!(!eh::melee_attack(w, p, &mut info));
     assert_eq!(info.damage_types.total(), 20.0, "damage changed in place");
     eh::airdrop(w, p, [5.0, 0.0, 0.0]);
+    assert_eq!(ih::answer(w, Hook::CanBeTargeted, p, p), Some(false));
+    assert_eq!(ih::answer(w, Hook::CanUseVending, p, p), Some(true));
+    assert!(crate::plugins::server_hooks::server_message(w, "hi", "SERVER", "#eee", 0), "non-null: not sent");
+    assert!(crate::plugins::server_hooks::client_command(w, p, "quit"));
+    assert!(!crate::plugins::server_hooks::client_command(w, p, "status"));
+    eh::ship(w, Hook::OnCargoShipHarborArrived, p);
+    assert!(ih::pair(w, Hook::CanCombineDroppedItem, p, p), "non-null: no merge");
     h.advance(Duration::from_millis(50));
+    let uid = h.sim.world().get::<crate::entity::player::Player>(p).map_or(0, |pl| pl.userid);
+    let tail = format!("target?;vend?;msg hi SERVER #eee;cmd quit {uid};cmd status {uid};docked;combine?;");
     assert_eq!(
         run(h, "rsf.interact").as_deref(),
-        Some("closed;sign?;sign 3;buy 2x5;bed 42;code 1234 True;research hatchet;afford Stone;drop?;cancel 9;melee;airdrop 5;")
+        Some(format!("closed;sign?;sign 3;buy 2x5;bed 42;code 1234 True;research hatchet;afford Stone;drop?;cancel 9;melee;airdrop 5;{tail}").as_str())
     );
 }

@@ -19,6 +19,7 @@ pub mod route;
 pub mod route_entity;
 mod route_gate;
 pub mod route_server;
+pub mod server_hooks;
 mod view;
 pub mod world_hooks;
 mod writes;

@@ -152,6 +152,21 @@ hooks! {
     OnSupplyDropDropped,
     OnAirdrop,
     OnCargoShipEgress,
+    CanHelicopterTarget,
+    CanHelicopterStrafeTarget,
+    CanBradleyApcTarget,
+    CanBeTargeted,
+    CanUseVending,
+    OnServerMessage,
+    OnClientCommand,
+    OnCargoShipHarborApproach,
+    OnCargoShipHarborArrived,
+    OnCargoShipHarborLeave,
+    OnMeleeThrown,
+    CanCombineDroppedItem,
+    OnFireBallSpread,
+    OnFlameThrowerBurn,
+    OnLootNetworkUpdate,
 }
 
 const WORDS: usize = 4;

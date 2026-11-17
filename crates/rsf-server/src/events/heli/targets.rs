@@ -54,7 +54,10 @@ pub fn live(world: &World, e: Entity) -> bool {
 
 /// port: PatrolHelicopterAI.PlayerVisible
 #[crate::probe::hit]
-pub fn player_visible(world: &World, h: &PatrolHeli, ply: Entity) -> bool {
+pub fn player_visible(world: &mut World, e: Entity, h: &PatrolHeli, ply: Entity) -> bool {
+    if let Some(answer) = crate::plugins::interact_hooks::answer(world, rsf_plugins::Hook::CanHelicopterTarget, e, ply) {
+        return answer;
+    }
     let eyes = crate::entity::bounds::eyes_position(world, ply);
     let ocean = rsf_physics::water::OCEAN_LEVEL;
     let cutoff = world.resource::<super::data::HeliData>().params.ocean_depth_target_cutoff;
@@ -98,13 +101,13 @@ pub fn is_alive(h: &PatrolHeli) -> bool {
 
 /// port: PatrolHelicopterAI.UpdateTargetLineOfSightTime
 #[crate::probe::hit]
-fn update_los(world: &World, h: &mut PatrolHeli, i: usize) {
+fn update_los(world: &mut World, e: Entity, h: &mut PatrolHeli, i: usize) {
     let now = realtime(world);
     if now <= h.targets[i].next_los {
         return;
     }
     h.targets[i].next_los = now + 1.0;
-    if player_visible(world, h, h.targets[i].ply) {
+    if player_visible(world, e, h, h.targets[i].ply) {
         h.targets[i].last_seen = now;
         h.targets[i].visible_for += 1.0;
     } else {
@@ -148,7 +151,7 @@ fn excluded(world: &World, h: &PatrolHeli, ply: Entity) -> bool {
 /// port: PatrolHelicopterAI.UpdateTargetList — a gun's target lost for 6 s, else the target in the
 /// highest-scoring danger zone, may start a strafe.
 #[crate::probe::hit]
-pub fn update_target_list(world: &mut World, h: &mut PatrolHeli) {
+pub fn update_target_list(world: &mut World, e: Entity, h: &mut PatrolHeli) {
     let mut strafe = None;
     let mut zone_pick: Option<(Entity, f32)> = None;
     for i in (0..h.targets.len()).rev() {
@@ -157,13 +160,13 @@ pub fn update_target_list(world: &mut World, h: &mut PatrolHeli) {
             remove_target(h, i);
             continue;
         }
-        update_los(world, h, i);
+        update_los(world, e, h, i);
         let dead = crate::combat::state::is_dead(world, ply);
         if h.targets[i].since_seen(realtime(world)) >= 6.0 || dead {
             let roll = crate::rand::range(world, TARGETS, 0.0, 1.0) >= 0.0;
             let gun_target = h.guns.iter().any(|g| g.target == Some(ply));
             if (can_strafe(world, h) || can_use_napalm(world, h)) && is_alive(h) && strafe.is_none() && !dead && gun_target && roll {
-                let napalm = !super::strafe::valid_rocket_target(world, ply) || crate::rand::range(world, TARGETS, 0.0, 1.0) > 0.75;
+                let napalm = !super::strafe::valid_rocket_target(world, e, ply) || crate::rand::range(world, TARGETS, 0.0, 1.0) > 0.75;
                 strafe = Some((ply, napalm));
             }
             remove_target(h, i);
@@ -181,10 +184,10 @@ pub fn update_target_list(world: &mut World, h: &mut PatrolHeli) {
         }
     }
     if let Some((ply, _)) = zone_pick.filter(|_| strafe.is_none()) {
-        let napalm = !super::strafe::valid_rocket_target(world, ply) || crate::rand::range(world, TARGETS, 0.0, 1.0) > 0.75;
+        let napalm = !super::strafe::valid_rocket_target(world, e, ply) || crate::rand::range(world, TARGETS, 0.0, 1.0) > 0.75;
         strafe = Some((ply, napalm));
     }
-    add_new_targets(world, h);
+    add_new_targets(world, e, h);
     if let Some((ply, napalm)) = strafe.filter(|_| !h.is_retiring && !h.is_dead) {
         super::states::exit_current_state(world, h);
         super::strafe::strafe_enter(world, h, ply, napalm);
@@ -193,9 +196,9 @@ pub fn update_target_list(world: &mut World, h: &mut PatrolHeli) {
 
 /// port: PatrolHelicopterAI.AddNewTargetsToList
 #[crate::probe::hit]
-fn add_new_targets(world: &mut World, h: &mut PatrolHeli) {
+fn add_new_targets(world: &mut World, e: Entity, h: &mut PatrolHeli) {
     for ply in crate::entity::player_grid::players_in_grid(world, h.pos, 150.0) {
-        if excluded(world, h, ply) || h.targets.iter().any(|t| t.ply == ply) || threat_level(world, ply) <= 0.5 || !player_visible(world, h, ply) {
+        if excluded(world, h, ply) || h.targets.iter().any(|t| t.ply == ply) || threat_level(world, ply) <= 0.5 || !player_visible(world, e, h, ply) {
             continue;
         }
         try_add(world, h, ply);

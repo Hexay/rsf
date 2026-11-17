@@ -28,7 +28,10 @@ fn forward(h: &PatrolHeli) -> PVec3 {
 
 /// port: PatrolHelicopterAI.ValidRocketTarget
 #[crate::probe::hit]
-pub fn valid_rocket_target(world: &World, ply: Entity) -> bool {
+pub fn valid_rocket_target(world: &mut World, e: Entity, ply: Entity) -> bool {
+    if let Some(answer) = crate::plugins::interact_hooks::answer(world, rsf_plugins::Hook::CanHelicopterStrafeTarget, e, ply) {
+        return answer;
+    }
     live(world, ply) && !crate::privilege::lookup::is_near_enemy_base(world, ply)
 }
 
