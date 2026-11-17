@@ -96,10 +96,10 @@ fields (entities.json).
   (Vis.Entities 20 m, mask 257) reaches the oil rigs' `ReinforcementsListener` → `TryCall`: a
   landing CH47 `startDist` (500) out from the closest landing zone, away from the world centre.
   World check `ch47_reinforce_matches_vanilla` (data/scenarios/ch47-reinforce.txt, `out/ev29/reinf1`,
-  `rsf.call <crate> StartHacking` without a player): 507/1552; the CH47 and crate match in all 435
-  dumps, the 11 heavy passengers (`dismountablePrefab`) leave vanilla's seat pose from dump 5 (ours
-  drop ~1.3 m in the heli's space; unverified cause: vanilla disables only `scientistPrefab`'s
-  brain, so the passengers' brains run while mounted — NPC brain line). Truth's
+  `rsf.call <crate> StartHacking` without a player): 1552/1552 over 435 dumps. Riders sit on
+  their anchors through `BaseMountable.PlayerSyncCycle` (`vehicle::mount::player_sync_cycle`,
+  ServerMgr.Update: after the fixed steps, before invokes and the scenario postfix); synced only
+  late in the frame, the passengers lagged one fixed step of the climbing heli. Truth's
   landing zones are the 1000/12345 world's (bigmap's rigs need their own). The bot repro
   (`data/repro/oilrig-hack.txt`) never lists the spawned crate.
 - World check `ch47_matches_vanilla` (`out/events9/ch47a`, data/scenarios/ch47.txt, capture line
@@ -170,8 +170,18 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   are missed). A ported spawn takes the delayed pin of vanilla's same spawn (`populate::claim`):
   its uid, contents after it, the pin dropped.
 - Reset counters (`resetTimeElapsed` …) are not saved: a window's reset starts them at 0 where
-  vanilla's ran since boot. A window that lets a tick reset (high multiplier) diverges; the repro
-  resets by command instead.
+  vanilla's ran since boot. Windows run no `ResetTick` (it is a start-list invoke: lockstep only),
+  so the repros reset by command.
+- Pre-reset radiation (`puzzle_rad.rs`, `SetRadiusRadiationAmount`): in the last
+  `monumentPuzzleResetRadiationPreResetTime` (or 0.95 under the override) a
+  `twotierradiationsphere` (truth radiation.json `prefabs`: Inner falloff 1, Outer 0.5, LOW) sits
+  at the origin, inner radius `playerDetectionRadius`, outer `ScaleRadiusByConVar`; levels
+  n × 3 / n × 10, armor bypassed, local height floors; at n = 1 players (NPCs too) in the inner
+  sphere take 25 Radiation unprotected; each tick's human players in either get the
+  `monument.blocked.warning` toast. Contents = Vis.Entities on the player layer. Doses through
+  `metabolism::radiation::OwnedZones`. 1000/12345 has one such reset (harbor_2, radius 7).
+  Unchecked against vanilla: data/repro/puzzle-radiation.txt shows vanilla's toast and the 25
+  hurt, but windows don't tick.
 - `CardReader.ServerCardSwiped`: powered, ≤ 1 m 2D, not busy/on; swipe effect, then GrantCard (card
   level = `ItemModKeycard.accessLevel`, 1 condition) or FailCard 0.5 s later; effects at `audioPos`.
 - Repro: data/repro/keycard.txt (fuse, switch, swipe, `debug.puzzlereset 10`); regress
@@ -192,11 +202,11 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
 | `EventScheduleWipeOffset` / `WipeTimer` | no instance on our worlds; cron wipe time missing | RCON `wipetimer.printwipe` |
 | Easter `EggHuntEvent` (no schedule; spawned by hand) | ported with the hunt | unchecked |
 | Oil rig hackable crate | ported | replays |
-| Oil rig CH47 reinforcements (`CH47ReinforcementListener`) | ported (`ch47/reinforce.rs`) | 507/1552: heli + crate exact, passengers' brains (§ CH47) |
+| Oil rig CH47 reinforcements (`CH47ReinforcementListener`) | ported (`ch47/reinforce.rs`) | 1552/1552 |
 | Oil rig RHIBs (`ScientistBoatOilrigManager`, BoatAI) | ported | VEHICLES.md |
-| Monument puzzles: `PuzzleReset` | ported (§ Puzzles); the pre-reset radiation zone missing (no reset toast: no active reset sets `broadcastResetMessage`) | regress `events28-keycard` 0/26 |
+| Monument puzzles: `PuzzleReset` | ported (§ Puzzles) with the pre-reset radiation zone (no reset toast: no active reset sets `broadcastResetMessage`) | regress `events28-keycard` 0/26 |
 | Keycard doors (`CardReader`, `FuseBox`) / `PressButton` | ported | repro `keycard.txt` |
-| `NoPlayersIOReset` | missing | — |
+| `NoPlayersIOReset` | missing: only on `traincaboose.entity`/`.static` (its two light switches, 50 m, 180 s; truth spawngroups.json `noPlayersResets`); ours has no caboose | — |
 | Launch site Bradley (`BradleySpawner`) | missing; no launch site on either test world | — |
 | Excavator (`ExcavatorArm`, `ExcavatorSignalComputer`) | missing; no excavator on either test world | — |
 | MLRS | ported | VEHICLES.md § MLRS |
