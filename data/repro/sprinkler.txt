@@ -3,7 +3,11 @@
 # SplashableGrid) in its reach. The sprinkler drains the barrel 1/s and splashes the planter.
 # Fixed spots around the bigmap rally (-256, 440); spawns face the bot.
 clear 20
+# see elevator.txt: entities spawned right after the rally teleport reach the bot late
+wait 3000
 spawn waterbarrel 0 -256 444
+# TODO: no water reaches the barrel: water can't be given or held ("item not found"); needs a
+# source (pump under water, catcher in rain)
 fill waterbarrel -1779180711 200
 spawn electric.sprinkler.deployed 0 -254 442
 hose waterbarrel 0 electric.sprinkler.deployed 0

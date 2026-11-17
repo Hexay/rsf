@@ -1,0 +1,24 @@
+# IO probes for the igniter / elevator repros (docs/net/REPRO.md, docs/net/PROBES.md):
+# `repro up --probes data/probes-io.toml`.
+
+[[probe]]
+fn = "Igniter.UpdateFromInput"
+args = ["inputAmount", "inputSlot"]
+
+[[probe]]
+fn = "Igniter.IgniteInRange"
+
+[[probe]]
+fn = "Elevator.UpdateHasPower"
+args = ["inputAmount", "inputSlot"]
+
+[[probe]]
+fn = "Elevator.RequestMoveLiftTo"
+args = ["targetFloor"]
+ret = true
+
+[[probe]]
+fn = "Elevator.ClearBusy"
+
+[[probe]]
+fn = "Elevator.OnDeployed"

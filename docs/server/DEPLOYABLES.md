@@ -170,6 +170,25 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   0/29 actions differ; the igniter (On, health 247), lit furnace, candle set and search light
   equal vanilla's window.end.sav. The output's `worldSpaceRotation` uses the input's stored
   quaternion (`entity::bounds::transform_rotation` in `entity_chain`): equal since fix-io16.
+- Elevator (rsf-io `elevator.rs`, host `deployable/elevator/`): `UpdateHasPower` replaces
+  IOEntity's (inputs 0/1 rising → `CallElevator`; input 2 → Reserved8 = `HasPowerInput` (≥ 5),
+  then `RefreshPowerStatus` over the shaft: host invokes, run after the IO call). Floors link on
+  Elevator-type sockets (`links.rs`: `GetElevatorInDirection`, `EntityLinkBroadcast`).
+  OnDeployed / OnFlagsChanged (Reserved1 = top: spawns or kills the lift at
+  `GetWorldSpaceFloorPosition`, root rotation; lift Reserved5 = IsPowered), the lift's
+  `Server_RaiseLowerFloor` (Reserved1/2/6 for 0.7 s, button effect), `RequestMoveLiftTo` (LOS
+  mask 2097152, Busy over the shaft, ClearBusy after travel + LiftEndMoveDelay) with LeanTween
+  `moveY` per frame in `base::frame` (`lift.rs`), Save/Load, kill cascade (floor below becomes
+  top, floors above gib). Not ported: ElevatorStatic, the lift's VehicleTrigger (`CanMove` true)
+  and descending hurt trigger, `ConstructionSocket_Elevator`'s MaxFloor/OBB checks, Hurt and
+  AdminKill forwarding to the owner, lockstep invokes (ClearBusy/ClearDirection are ours' timers).
+  Unchecked against vanilla: `data/repro/elevator.txt` never got a floor placed (the bot's
+  DoPlace fails IsActiveItem on both servers).
+- `IOEntity.ProcessQueue` frame budgets (0.5–1 ms wall time): ours drains every queue. Vanilla can
+  split a root's duplicate queue entries (MarkDirty + OnCircuitChanged) over frames, so an igniter
+  wired live gets UpdateFromInput twice a frame apart, and ignites twice (repro igniter: one
+  `client_setjustattacked` fewer per MakeConnection). The tap's RSF_DETERMINISM unbudgets them
+  (tools/tap/src/WorkQueues.cs).
 - Biofuel: `rsf_io::biofuel` (CanAcceptItem, yields, UpdateProcessingProgress, item callbacks)
   + `biofuel_process` (ProcessFood invoke, OutputProcessedFuel, stir charge, DoRemoves); the node
   mirrors the generator's `LootInventory` (`io/biofuel.rs`: written back after each graph call,

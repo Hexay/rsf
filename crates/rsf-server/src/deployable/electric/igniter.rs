@@ -1,6 +1,6 @@
 //! Igniter's host side (`rsf_io::igniter`): `IgniteInRange` and the node's `can_ignite`. Lights
 //! ovens, siege explosives and candles; not ported: the other IIgniteables (torches, fireworks,
-//! sky lanterns, confetti cannons, dud explosives) and a candle's burn.
+//! sky lanterns, confetti cannons, dud explosives).
 
 use bevy_ecs::prelude::*;
 use rsf_physics::v3;

@@ -85,7 +85,11 @@ pub fn spawn_construction(
     if rotatable {
         fl |= flags::CAN_ROTATE;
     }
-    world.entity_mut(e).insert(PlacedRotation(rot));
+    let stored = crate::math::unity::transform::store(rot);
+    world.entity_mut(e).insert((
+        PlacedRotation(rot),
+        crate::entity::bounds::StoredRotation { q: stored, euler: rotation.into() },
+    ));
     world.entity_mut(e).insert(Placed {
         construction: c.clone(),
         flags: fl,

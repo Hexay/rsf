@@ -16,6 +16,7 @@ pub mod socket_type {
     pub const SHUTTERS: i32 = 12;
     pub const WALL_FRAME: i32 = 13;
     pub const FLOOR_FRAME: i32 = 14;
+    pub const ELEVATOR: i32 = 17;
 
     /// The enum's names in value order (building.json writes them as names).
     pub const NAMES: &[&str] = &[

@@ -1,59 +1,62 @@
-# Electricity handover (fix-io16)
+# Electricity handover (fix-io17)
 
-Branch `fix-io16` (worktree `/srv/agents/work/rf-io6`) = fix-io15 0177c99a + the commit below
-(merge origin/master once 0177c99a is on it). IO ports: `cargo test -p rsf-io --test vectors`;
-IO world check: `RSF_IO_WORLD=<vanilla server.log> task io:world`. Docs: docs/server/DEPLOYABLES.md
-§ IO graph, SearchLight, Igniter. Earlier work: git history of this file.
+Branch `fix-io17` (worktree `/srv/agents/work/rf-io6`) = fix-io16 54d833b6 + the commit below
+(merge origin/master once 0177c99a is on it; it was not on 2026-11-17). IO ports:
+`cargo test -p rsf-io --test vectors --test prefab`; IO world check:
+`RSF_IO_WORLD=<vanilla server.log> task io:world`. Docs: docs/server/DEPLOYABLES.md § IO graph,
+Igniter, Elevator, ProcessQueue budgets. Earlier work: git history of this file.
 
-## Done (fix-io16)
+## Done (fix-io17)
 
-1. **Wire `worldSpaceRotation` ulps** (igniter): `ballista::pose::entity_chain` now takes each
-   level's rotation from `entity::bounds::transform_rotation` (the `StoredRotation` quaternion
-   while it stands, i.e. `entity.spawn`'s `LookRotation`), not `Quaternion.Euler` of the networked
-   angles. Igniter repro r1 (repro-io16): no wire rotation diff left. Also feeds CCTV aim/tick,
-   igniter eyes, MLRS/ballista parents. `PlacedRotation` (DoPlace) is not in it yet: a placed,
-   non-axis-aligned input may still be ulps off — check with a `place`d input before adding.
-2. **Candle.Burn** (`electric/candle.rs`): UpdateInvokes from SetWantsOn, igniter Ignite, splash;
-   lockstep → InvokeHandler (`invoke_actions` "Candle.Burn"), else ours' timer (jitter drawn first,
-   site "Candle.Burn"). Restored lit candles burn only under lockstep (window phase unknown).
-3. **SearchLight.aimDir** (`electric/search_light_aim.rs`): Save writes `autoturret.aimDir`
-   (vanilla always does; ours wrote none), MountedUpdate's SetTargetAimpoint (Eyes 0,1.229,0 from
-   the bundle). Not live-checked with a user aiming.
-4. Bot verbs: `hose` (= `wire` with the hose tool), `rpci <prefab> <method> <i32> [0|1]` (Bool).
-5. Repro scripts: `data/repro/sprinkler.txt`, `turret-power.txt`, `elevator.txt` (not run yet).
+1. `PlacedRotation` (DoPlace, `building/spawn.rs`) also inserts `StoredRotation` (the stored
+   quaternion stands while the Transform's euler is unchanged), so wire/pose chains of placed
+   blocks take the exact quaternion like `entity.spawn`'s.
+2. FlasherLight, AudioAlarm → rsf-io `Kind::Plain` (consumption 1; neither overrides anything
+   server-side). Turret-power repro: ours refused the turret → flasher MakeConnection (no node),
+   so outputs/inputs/powerOrder/rcEntity were absent in the state diff.
+3. Elevator / ElevatorLift port (rsf-io `elevator.rs`, host `deployable/elevator/`): see
+   DEPLOYABLES.md § Elevator. Not checked against vanilla yet (below).
+4. Igniter's missing `client_setjustattacked`: cause found, not a port gap. Vanilla's
+   `IOEntity.ProcessQueue` is wall-time budgeted; the generator is queued twice on a connect
+   (MarkDirty + OnCircuitChanged) and the second `UpdateOutputs` lands a frame later, so the
+   igniter's InvokeRepeating re-adds after its first fire (probes: UpdateFromInput 14.49/14.82,
+   16.49/16.59, each followed by IgniteInRange). Ours drains the queue in one frame. The tap's
+   RSF_DETERMINISM now unbudgets IO queues too (`tools/tap/src/WorkQueues.cs`; botfarm runs
+   without determinism, so repro igniter keeps this diff).
+5. `io/wire.rs`: debug lines (`rsf_server::io::wire`) name the failing WireStarted /
+   MakeConnection check. `data/probes-io.toml`: Igniter/Elevator probes for `repro up --probes`.
 
 ## Repro status (vanilla `BOTFARM_REPRO_RUN=repro-io16`, install 26139947-io, port 29315)
 
-- igniter r1 (before items 2–3): 1/28 actions differ (missing `client_setjustattacked` in the last
-  MakeConnection's window: one fewer igniter self-hurt, health 247 vs 246.5 — edge timing?),
-  candle set 50 vs 49.93 (burn, now ported), searchlight `autoturret` absent (now ported).
-- Rerun with items 2–3, then sprinkler, turret-power: NOT run (the rebuild raced the clippy
-  build in the same target dir, "can't find crate"; rebuild alone first). Logs will land in `out/botfarm/repro-io16.run-{igniter,sprinkler,turret-power}.log`; state diff:
-  `target/sim/replay statediff r<n>/window.end.sav r<n>/replay/ours.end.sav --idmap
-  r<n>/replay/idmap.json --start r<n>/window.sav` under `out/botfarm/repro-io16/`). Rerun with
-  `BOTFARM_REPRO_RUN=repro-io16 target/sim/botfarm repro run data/repro/<s>.txt --reset`
-  (needs `repro up --server-dir /srv/agents/work/rust-builds/26139947-io --port 29315 --world
-  bigmap` if it was shut down).
+- igniter r5: 4/29 differ: 2× MakeConnection missing `client_setjustattacked` (item 4), kit
+  `destroy` noise, `moveitem` extra `updateloot` (the furnace Fill; new, not looked at).
+- turret-power r4 (before item 2): 5/29 — kit noise + the missing `targetacquired` (item 2).
+  r7 (with item 2, offline rerun: the in-run replay was CPU-starved and timed out; the repro dir
+  has no map, pass `--map out/botfarm/ai7/vanilla/proceduralmap.2000.2026.289.map`): turret and
+  flasher state now equal; left: kit noise + vanilla's `effect targetacquired` at the
+  turret → flasher MakeConnection (the powered turret acquiring the bot; ours' turret target
+  scan, `clocks/sentry/` / TURRETS.md, does not run for player turrets) — next.
+- sprinkler r6: 2/26, kit noise only — but the barrel never gets water: water can't be given
+  (`give`/`fill` → "item not found"). Needs a water source (pump under water, catcher in rain).
+- elevator r6: no floor placed on either server: the bot's DoPlace fails IsActiveItem (ours'
+  validate: `active item Some(0)`) right after `give` + MoveItem to the belt. Fix the bot's
+  active-item handoff for `socket` after `give` (other scripts take the kit's item), then rerun
+  for the lift's wire truth (position networking while moving, tween first frame).
 
 ## Open (next)
 
-- **Elevator / ElevatorLift: not ported at all** (Elevator.cs 503 lines, ElevatorLift.cs 253).
-  OnDeployed (floor = below + 1, Reserved1 top flag, lift spawn at GetWorldSpaceFloorPosition with
-  LiftRoot rotation), UpdateHasPower per slot (0/1 call, 2 power ≥ 5 → Reserved8 broadcast over
-  Elevator-socket links), lift Reserved5 = IsPowered, Save floor/spawnedLift + lift
-  owner/topElevatorHeight, Server_RaiseLowerFloor (IsVisible 3; Reserved1/2/6 for 0.7 s),
-  RequestMoveLiftTo (LOS mask 2097152, LeanTween moveY linear over |dy| / LiftSpeedPerMetre,
-  Busy on all, ClearBusy after +LiftEndMoveDelay; hurt trigger descending), Cleanup/kill cascade.
-  Movement needs LeanTween's per-frame position on ours' frame grid. Run `elevator.txt` on vanilla
-  first for the wire/state truth.
-- Sprinklers/pumps: the pump needs a spot under water near the rally (no script yet).
-- BIG_BROTHER: gated by `server.official` (off on private servers) — nothing to port.
-  Reskins (`ComputerStation.Reskin_Preserve/Restore`): only via SprayCan reskin, ours'
-  `signs/spray.rs` has no IO preserve; low priority.
+- Elevator truth run (above); then the lift's hurt trigger, VehicleTrigger, MaxFloor/OBB socket
+  checks, lockstep invokes for ClearBusy/ClearDirection.
+- IO classes without a Kind (truth entities.json, IOEntity chain): Chandelier, StrobeLight,
+  StringLights, ChristmasLights, NeonSign, DigitalClock, SpookySpeaker, TeslaCoil, FogMachine,
+  SnowMachine, LaserLight/DiscoFloor/AudioVisualisationEntityLight, PressurePad, LaserDetector,
+  SmartSwitch/SmartAlarm/StorageMonitor, Fridge, WaterPurifier(s), FluidSwitch, industrial set.
+  A wire to any of them is refused by ours (no node).
+- BIG_BROTHER: gated by `server.official` — nothing to port. Reskin preserve: low priority.
 - Clan score of the gearbox rotator (`AddClanScore`): not started.
-- Gotcha: `wire` picks the nearest prefab by name; `clear 20` at the script's top; `entity.spawn`
-  name picks need a unique stem (ours sorts, vanilla takes manifest order on exact ties).
+- Gotchas: `wait 3000` after `clear 20` (the rally's network groups reach the bot late);
+  `wire` picks the nearest prefab by name; `entity.spawn` name picks need a unique stem.
 
 ## Install at merge
 
-- No truth changes.
+- No truth changes. Tap rebuild (`tools/tap`, WorkQueues.cs) for RSF_DETERMINISM users.

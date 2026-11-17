@@ -52,6 +52,7 @@ pub enum Kind {
     Cctv,
     Biofuel(Box<crate::biofuel::Biofuel>),
     Igniter(crate::igniter::Igniter),
+    Elevator(crate::elevator::Elevator),
     Unported(String),
 }
 
@@ -157,7 +158,8 @@ pub struct CustomDoor {
 /// The default `Kind` of a vanilla type, `None` when its logic isn't ported.
 pub fn of_type(ty: &str) -> Option<Kind> {
     Some(match ty {
-        "IOEntity" | "SirenLight" => Kind::Plain { consumption: 1 },
+        // FlasherLight / AudioAlarm override nothing server-side
+        "IOEntity" | "SirenLight" | "FlasherLight" | "AudioAlarm" => Kind::Plain { consumption: 1 },
         "ElectricalHeater" => Kind::Plain { consumption: 3 },
         // On follows power as a SimpleLight's; ShouldDrainBattery: battery.rs `should_drain`
         "ComputerStationIO" => Kind::Light { consumption: 1 },
@@ -222,6 +224,7 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "CCTV_RC" => Kind::Cctv,
         "BiofuelGenerator" => Kind::Biofuel(Default::default()),
         "Igniter" => Kind::Igniter(Default::default()),
+        "Elevator" => Kind::Elevator(Default::default()),
         _ => return None,
     })
 }
@@ -258,6 +261,7 @@ impl Kind {
             Kind::Cctv => 3,
             Kind::Biofuel(x) => x.power_consumption,
             Kind::Igniter(x) => x.consumption,
+            Kind::Elevator(_) => crate::elevator::CONSUMPTION,
             Kind::Microphone { power_cost, .. } => *power_cost,
             Kind::AutoTurret(_) => 10,
             Kind::Unported(_) => self.unported(),
