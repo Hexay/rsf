@@ -96,7 +96,7 @@ fn wants_mount(world: &mut World, player: Entity, target: Entity) {
         return;
     }
     let seat = match super::vehicle_of(world, target) {
-        Some(v) if !super::seats_of(world, v).is_empty() => {
+        Some(v) if !super::engine::car::seats(world, v).is_empty() => {
             if mounted_on(world, v).is_some() {
                 return;
             }

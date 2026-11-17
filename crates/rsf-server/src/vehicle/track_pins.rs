@@ -31,6 +31,16 @@ pub fn due_updates(world: &mut World) -> Vec<(Entity, usize)> {
 #[derive(Component, Debug, Clone, Default)]
 pub struct StationaryPins(pub(super) VecDeque<(f64, bool)>);
 
+/// Takes a claimed vehicle's pins. The first is its state when first seen (a viewer streaming
+/// it in, its spawn snapshot), not a flip: set without a send.
+pub fn claim_stationary(world: &mut World, e: Entity, mut pins: VecDeque<(f64, bool)>) {
+    let Some((_, on)) = pins.pop_front() else { return };
+    flags::set_local(world, e, RESERVED7, on);
+    if !pins.is_empty() {
+        world.entity_mut(e).insert(StationaryPins(pins));
+    }
+}
+
 /// port: BaseVehicle.VehicleFixedUpdate's `Reserved7 = DetermineIfStationary()` for pinned
 /// bodies: ours has no rigidbody to sleep, so the flips vanilla sent are replayed (the flag set
 /// is the `SendNetworkUpdate` of its flags scope).

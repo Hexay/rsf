@@ -51,7 +51,6 @@ pub struct TrackPin {
 pub struct GunTicks(pub VecDeque<(f64, u32)>);
 
 pub use super::track_pins::{UpdatePins, due_updates};
-use super::track_pins::StationaryPins;
 
 fn claim(world: &mut World, e: Entity, k: TrackPin) {
     // A fresh body's first pose moves it from its spawn: that fall is its first velocity.
@@ -67,9 +66,7 @@ fn claim(world: &mut World, e: Entity, k: TrackPin) {
     if !k.impacts.is_empty() {
         ent.insert(crate::item_physics::effects::PinnedImpacts(k.impacts));
     }
-    if !k.stationary.is_empty() {
-        ent.insert(StationaryPins(k.stationary));
-    }
+    super::track_pins::claim_stationary(world, e, k.stationary);
 }
 
 /// The poses still to come; the last one applied (pins' clock), the velocity it implies and the
