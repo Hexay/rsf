@@ -1,10 +1,8 @@
 # botfarm repro script (docs/net/REPRO.md): the fixed-update grid on a free clock
 # (clocks/fixed.rs, docs/server/VEHICLES.md § Fixed steps). An admin car (T1 parts, fuel) driven
-# forward and steered, then a CH47 spawned overhead.
+# forward and steered. (`entity.spawn <name>` without a position spawns at the world origin.)
 spawn car_2mod_01 5
 wait 4000
 drive car_2mod_01 6000 2
 drive car_2mod_01 3000 18
-wait 2000
-console entity.spawn ch47scientists.entity
-wait 15000
+wait 3000

@@ -28,6 +28,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         crate::vehicle::mlrs::fire::FIRE_NEXT => crate::vehicle::mlrs::fire::fire_next_rocket(world, e),
         crate::vehicle::shore_drift::CHECK => crate::vehicle::shore_drift::check_drift_to_shore(world, e),
         crate::vehicle::balloon_ground::UPDATE => crate::vehicle::balloon_ground::update_is_grounded(world, e),
+        crate::vehicle::nav_settle::CHECK => crate::vehicle::nav_settle::check_navmesh_settled(world, e),
         "MetalDetectorSource.SpawnSources" => crate::metal_detector_source::spawn_sources(world, e),
         "MetalDetectorSource.Timeout" => super::kill::kill(world, e),
         "NPCVendingMachine.InstallFromVendingOrders" => crate::deployable::display::lockstep_install(world, e),

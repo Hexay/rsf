@@ -38,6 +38,19 @@ pub struct Track {
     /// Its `PhysicsEffects` `PhysImpact` signals: `(time, argument)`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub impacts: Vec<(f64, String)>,
+    /// Its `Reserved7` (`DetermineIfStationary`: the body asleep, nobody mounted) at each snapshot
+    /// that changed it: `(time, on)`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub stationary: Vec<(f64, bool)>,
+}
+
+/// `BaseEntity.Flags.Reserved7`.
+const RESERVED7: i32 = 0x8000;
+
+/// A vehicle whose `Reserved7` is `DetermineIfStationary` alone: a Ballista's is ours
+/// (`ballista::owner`), a battering ram's is also its damage stage.
+fn pins_stationary(path: &str) -> bool {
+    is_vehicle(path) && !path.contains("ballista") && !path.contains("batteringram")
 }
 
 /// The `UpdateClients` RPCs (rsf_server::vehicle::update).
@@ -106,6 +119,13 @@ pub fn tracks(
                 let fresh = uid > max_uid || spawned.contains(&uid);
                 max_uid = max_uid.max(uid);
                 let (pos, rot) = pose(b);
+                let still = b.flags & RESERVED7 != 0;
+                if let Some(&i) = index.get(&uid) {
+                    let t = &mut out[i];
+                    if pins_stationary(&names.get(t.prefab)) && t.stationary.last().is_none_or(|s| s.1 != still) {
+                        t.stationary.push(((p.t - fl).max(0.0), still));
+                    }
+                }
                 if let std::collections::hash_map::Entry::Vacant(slot) = index.entry(uid) {
                     let root = e.entity.parent.as_deref().is_none_or(|p| p.uid.0 == 0);
                     // Neither saved nor fresh: a pinned runtime-world entity (it keeps its uid).
@@ -114,7 +134,8 @@ pub fn tracks(
                     }
                     let at = (fresh && !saved.contains(&uid) && p.t >= fl).then_some(p.t - fl);
                     slot.insert(out.len());
-                    out.push(Track { uid, prefab: n.prefab_id, at, spawn: pos, steps: Vec::new(), updates: Vec::new(), gun_ticks: Vec::new(), impacts: Vec::new() });
+                    let stationary = if pins_stationary(&names.get(n.prefab_id)) { vec![((p.t - fl).max(0.0), still)] } else { Vec::new() };
+                    out.push(Track { uid, prefab: n.prefab_id, at, spawn: pos, steps: Vec::new(), updates: Vec::new(), gun_ticks: Vec::new(), impacts: Vec::new(), stationary });
                     continue;
                 }
                 // A child whose spawn snapshot predates its SetParent: its poses are local.
@@ -155,6 +176,7 @@ pub fn tracks(
             out[i].gun_ticks.push((t, dt));
         }
     }
-    out.retain(|t| (!t.steps.is_empty() || !t.updates.is_empty() || !t.gun_ticks.is_empty() || !t.impacts.is_empty()) && !parented.contains(&t.uid));
+    let flips = |t: &Track| t.stationary.len() > 1 || t.stationary.iter().any(|s| s.1);
+    out.retain(|t| (!t.steps.is_empty() || !t.updates.is_empty() || !t.gun_ticks.is_empty() || !t.impacts.is_empty() || flips(t)) && !parented.contains(&t.uid));
     out
 }

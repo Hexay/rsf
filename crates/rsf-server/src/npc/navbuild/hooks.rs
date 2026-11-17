@@ -1,7 +1,7 @@
 //! The entity events that call `RustNavigation.RebuildTilesInBounds`: `WorldSpaceBounds().ToBounds()`
 //! of ores, vehicles and decay entities; `RebuildTilesUnder` (those bounds and the colliders') of
-//! junk piles. TODO: `BaseVehicle.CheckNavmeshSettled` (moved > 1 m, settled 1 s),
-//! `MonumentBlocker`, `BuildingBlock` grade changes.
+//! junk piles. A vehicle's settle rebuilds: `vehicle::nav_settle`. TODO: `MonumentBlocker`,
+//! `BuildingBlock` grade changes.
 
 use bevy_ecs::prelude::*;
 use bevy_ecs::world::DeferredWorld;
@@ -35,10 +35,15 @@ fn under(world: &World, e: Entity, b: Bounds) -> Bounds {
     b
 }
 
-fn request(world: &mut DeferredWorld, e: Entity) {
-    let Some(b) = crate::stability::queue::aabb_bounds(world, e) else { return };
+/// `WorldSpaceBounds().ToBounds()`.
+pub fn world_bounds(world: &World, e: Entity) -> Option<Bounds> {
+    let b = crate::stability::queue::aabb_bounds(world, e)?;
     let v = |p: rsf_physics::Vec3| [p.x, p.y, p.z];
-    let mut b = Bounds { center: v(b.center), extents: v(b.extents) };
+    Some(Bounds { center: v(b.center), extents: v(b.extents) })
+}
+
+fn request(world: &mut DeferredWorld, e: Entity) {
+    let Some(mut b) = world_bounds(world, e) else { return };
     if is_any(world, e, &["JunkPile"]) {
         b = under(world, e, b);
     }
