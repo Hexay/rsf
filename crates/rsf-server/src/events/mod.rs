@@ -30,7 +30,9 @@ use crate::truth::Prefabs;
 pub const PORTED: [&str; 6] = ["CargoPlane", "PatrolHelicopter", "CargoShip", "CH47HelicopterAIController", "F15", "EggHuntEvent"];
 
 /// Entity types whose raw prefab fields truth keeps for this module (`PrefabInfo::io`).
-pub const RAW_FIELD_TYPES: [&str; 14] = [
+pub const RAW_FIELD_TYPES: [&str; 16] = [
+    "ElevatorLift",
+    "ElevatorLiftPlayer",
     "CH47ReinforcementListener",
     "EggHuntEvent",
     "HalloweenHunt",
@@ -65,6 +67,8 @@ pub enum Timer {
     Bradley(bradley::Timer),
     F15(f15::Timer),
     Hunt(hunt::Timer),
+    /// `PuzzleReset.RespawnGroups` outside lockstep, on the reset's carrier.
+    PuzzleRespawn,
 }
 
 /// Startup: truth events.json's schedules (none without the file).
@@ -134,6 +138,7 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::Bradley(t) => bradley::run_timer(world, e, t),
         Timer::F15(t) => f15::run_timer(world, e, t),
         Timer::Hunt(t) => hunt::run_timer(world, e, t),
+        Timer::PuzzleRespawn => crate::spawn_group::respawn_carried(world, e),
     }
 }
 

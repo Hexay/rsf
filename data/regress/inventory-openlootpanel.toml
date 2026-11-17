@@ -23,7 +23,7 @@ console = false
 "window.sav" = "02f8c4be1c123df44240db31021f0125ae04e7c0353c00c55f88b3520b8023c7"
 
 [expect]
-max_differ = 173
+max_differ = 170
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
@@ -262,6 +262,9 @@ absent = [
     "rpc sv_requestraise missing rpc setinheritedvelocity @ siegetower.entity: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_stopdeploying missing rpc client_stopdeploying @ xmas.advanced.lights.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc setstrobe missing update @ strobelight: -",
+    "rpc setstrobespeed missing update @ strobelight: -",
+    "rpc setwantson missing update @ spookyspeaker: bite # → #: target not spawned",
 ]
 causes = [
     "ConsoleCommand extra destroy spray.decal @ -: bite # → #: target not spawned",
@@ -399,10 +402,7 @@ causes = [
     "rpc server_stopdeploying missing rpc client_stopdeploying @ xmas.advanced.lights.deployed: Door.DoSimpleUpgrade: IsVisible(#.#)",
     "rpc server_stopnote extra rpc client_domugshot @ drumkit.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc setshellfuselength missing update @ mortarpattern: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "rpc setstrobe missing update @ strobelight: -",
-    "rpc setstrobespeed missing update @ strobelight: -",
     "rpc setwantson missing rpc updateditemcontainer @ spookyspeaker: -",
-    "rpc setwantson missing update @ spookyspeaker: bite # → #: target not spawned",
     "rpc startdurationplace missing effect decal_bullet_flesh_exit_01 @ wallpaper.tool.entity: -",
     "rpc sv_openstorage extra rpc updateditemcontainer @ drone.deployed: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
     "rpc sv_requestfile extra rpc client_domugshot @ anchor.deployed: -",

@@ -123,6 +123,8 @@ pub fn params(r: &Rec) -> Option<Params> {
         angular_speed: f("_angularSpeed")?,
         max_turn_radius: f("maxTurnRadius")?,
         base_offset: f("_baseOffset")?,
+        // TODO: the prefab's _desiredSpeed (Gen1 reads it from truth npcs.json)
+        desired_speed: 0.0,
         can_steer: b(r, "canSteer"),
         let_unity_move: b(r, "letUnityMoveAgentIfPossible"),
         agent_type_radius: 0.5,

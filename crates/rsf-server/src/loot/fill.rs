@@ -103,12 +103,13 @@ pub fn delay_fill(world: &mut World, e: Entity) {
 }
 
 /// port: LootContainer.PopulateLoot on a spawned loot container — onto what it holds (a plugin's
-/// call; `refresh::spawn_loot` clears it first). `HasBeenLooted` / `FirstLooterId` are not kept.
+/// call; `refresh::spawn_loot` clears it first). clears `HasBeenLooted`; `FirstLooterId` is not kept.
 #[crate::probe::hit]
 pub fn populate_loot(world: &mut World, e: Entity) {
     let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else { return };
     let Some(mut c) = world.get::<LootInventory>(e).map(|l| l.0.clone()) else { return };
     super::spawn_loot(world, prefab, &mut c);
+    world.entity_mut(e).remove::<crate::base::storage::HasBeenLooted>();
     c.dirty = true;
     world.entity_mut(e).insert(LootInventory(c));
 }

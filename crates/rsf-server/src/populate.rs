@@ -4,6 +4,7 @@
 //! prefab is a type the server simulates are run (`skipped`). A recorded world (`rsf.pins`)
 //! replaces the fill and the ticks (`pinned`).
 
+pub mod claim;
 pub mod collider_pins;
 mod env;
 mod fill;
@@ -192,7 +193,8 @@ fn decor_scale(
         .iter()
         .filter_map(DecorComponent::from_json)
         .collect();
-    Some(scale_only(&decor, pos, Quat::euler(rot), seed, w))
+    let root: Vec3 = crate::entity::bounds::prefab_scale(world, prefab).into();
+    Some(scale_only(&decor, pos, Quat::euler(rot), root, seed, w))
 }
 
 /// port: SpawnHandler.EnforceLimits — the excess of each limited population killed, first ones first.

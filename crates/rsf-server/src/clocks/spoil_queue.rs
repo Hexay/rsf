@@ -6,7 +6,9 @@ use bevy_ecs::component::Mutable;
 use bevy_ecs::prelude::*;
 use rustc_hash::FxHashMap;
 
-use super::spoil::{Holder, Index, arctic, deduct, each_holder, food_world_items};
+use super::refrigeration::{Cold, deduct};
+use super::spoil::{Holder, Index, each_holder, food_world_items};
+use super::spoil_swap::swap;
 use crate::base::mailbox::MailboxInput;
 use crate::combat::corpse::PlayerCorpse;
 use crate::entity::inventory::PlayerInventory;
@@ -32,50 +34,64 @@ fn time_to_apply(last: &mut FxHashMap<u64, f32>, uid: u64, now: f32) -> f32 {
     last.insert(uid, now).map_or(0.0, |t| now - t)
 }
 
-fn walk(c: &mut ItemContainer, uids: &[u64], f: &mut dyn FnMut(&mut Item)) {
+/// `f(item, cold)` for the `uids` under `c`, nested ones with [`Cold::nested`].
+fn walk(c: &mut ItemContainer, uids: &[u64], cold: Cold, f: &mut dyn FnMut(&mut Item, Cold)) {
     for i in &mut c.items {
         if uids.contains(&i.uid) {
-            f(i);
+            f(i, cold);
         }
         if let Some(c) = i.contents.as_deref_mut() {
-            walk(c, uids, f);
+            walk(c, uids, cold.nested(), f);
         }
     }
 }
 
+/// One job: the item's deduction; a spoiled item goes on `spoiled` as `(uid, itemid)`.
+fn job(i: &mut Item, cold: Cold, q: &mut SpoilQueue, now: f32, spoiled: &mut Vec<(u64, i32)>) -> bool {
+    let d = deduct(i, cold, time_to_apply(&mut q.last, i.uid, now));
+    if d.spoiled {
+        spoiled.push((i.uid, i.itemid));
+    }
+    d.dirty
+}
+
 /// The jobs on `uids` in `e`'s containers; values move silently (`setDirty` false), a changed
-/// refrigeration flag dirties its container.
-fn run_in<C: Component<Mutability = Mutable>>(world: &mut World, e: Entity, uids: &[u64], q: &mut SpoilQueue, now: f32, cs: fn(&mut C) -> Vec<&mut ItemContainer>) {
-    let cold = arctic(world, e);
-    let Some(mut comp) = world.get_mut::<C>(e) else { return };
+/// refrigeration flag dirties its container. Returns the spoiled items.
+fn run_in<C: Component<Mutability = Mutable>>(world: &mut World, e: Entity, uids: &[u64], q: &mut SpoilQueue, now: f32, cs: fn(&mut C) -> Vec<&mut ItemContainer>) -> Vec<(u64, i32)> {
+    let cold = Cold::at(world, e);
+    let mut spoiled = Vec::new();
+    let Some(mut comp) = world.get_mut::<C>(e) else { return spoiled };
     let mut changed = false;
     for c in cs(comp.bypass_change_detection()) {
         let mut dirty = false;
-        walk(c, uids, &mut |i| dirty |= deduct(i, cold, time_to_apply(&mut q.last, i.uid, now)));
+        walk(c, uids, cold, &mut |i, cold| dirty |= job(i, cold, q, now, &mut spoiled));
         c.dirty |= dirty;
         changed |= dirty;
     }
     if changed {
         comp.set_changed();
     }
+    spoiled
 }
 
 /// A world item's contents (`uids`) and its own item when it is food (no parent: never cold).
-fn run_world(world: &mut World, e: Entity, uids: &[u64], own: bool, q: &mut SpoilQueue, now: f32) {
-    let cold = arctic(world, e);
-    let Some(mut wi) = world.get_mut::<WorldItem>(e) else { return };
+fn run_world(world: &mut World, e: Entity, uids: &[u64], own: bool, q: &mut SpoilQueue, now: f32) -> Vec<(u64, i32)> {
+    let cold = Cold::at(world, e).nested();
+    let mut spoiled = Vec::new();
+    let Some(mut wi) = world.get_mut::<WorldItem>(e) else { return spoiled };
     let it = &mut wi.bypass_change_detection().0;
-    let mut changed = own && deduct(it, false, time_to_apply(&mut q.last, it.uid, now));
+    let mut changed = own && job(it, Cold::default(), q, now, &mut spoiled);
     if let Some(c) = it.contents.as_deref_mut() {
-        walk(c, uids, &mut |i| changed |= deduct(i, cold, time_to_apply(&mut q.last, i.uid, now)));
+        walk(c, uids, cold, &mut |i, cold| changed |= job(i, cold, q, now, &mut spoiled));
     }
     if changed {
         schedule(world, e, Invoke::SendItemUpdate, 0.1);
     }
+    spoiled
 }
 
 /// port: PersistentObjectWorkQueue.RunList for `foodSpoilItems` (`ServerMgr` BudgetedUpdate),
-/// unbudgeted. Not ported: refrigerators (`IFoodSpoilModifier`), the spoiled swap at 0.
+/// unbudgeted.
 #[crate::probe::hit]
 pub fn run(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
@@ -90,7 +106,7 @@ pub fn run(world: &mut World) {
     let own = food_world_items(world);
     for (e, h, uids) in &hs {
         let (e, uids, q) = (*e, &uids[..], &mut q);
-        match h {
+        let spoiled = match h {
             Holder::Loot => run_in::<LootInventory>(world, e, uids, q, now, |c| vec![&mut c.0]),
             Holder::Customer => run_in::<CustomerInventory>(world, e, uids, q, now, |c| vec![&mut c.0]),
             Holder::Mailbox => run_in::<MailboxInput>(world, e, uids, q, now, |c| vec![&mut c.0]),
@@ -98,10 +114,15 @@ pub fn run(world: &mut World) {
             Holder::Player => run_in::<PlayerInventory>(world, e, uids, q, now, |c| c.containers.0.iter_mut().collect()),
             Holder::Corpse => run_in::<PlayerCorpse>(world, e, uids, q, now, |c| c.containers.iter_mut().collect()),
             Holder::World => run_world(world, e, uids, own.iter().any(|&(o, _)| o == e), q, now),
+        };
+        for (uid, itemid) in spoiled {
+            swap(world, e, *h, uid, itemid);
         }
     }
     for &(e, _) in own.iter().filter(|(e, _)| !hs.iter().any(|(h, _, _)| h == e)) {
-        run_world(world, e, &[], true, &mut q, now);
+        for (uid, itemid) in run_world(world, e, &[], true, &mut q, now) {
+            swap(world, e, Holder::World, uid, itemid);
+        }
     }
     *world.resource_mut::<SpoilQueue>() = q;
 }

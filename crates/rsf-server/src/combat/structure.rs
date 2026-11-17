@@ -30,6 +30,13 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
             None => Outcome::Alive,
         };
     }
+    if let Some(owner) = crate::deployable::elevator::lift::hurt_owner(world, e) {
+        let Some(owner) = owner else { return Outcome::Alive };
+        return match hurt(world, owner, info).killed(owner) {
+            Some(d) => Outcome::PassedOnDied(d),
+            None => Outcome::Alive,
+        };
+    }
     if let Some(hab) = crate::vehicle::balloon_equip::armor_owner(world, e) {
         return crate::vehicle::balloon_equip::armor_hurt(world, e, hab, info);
     }

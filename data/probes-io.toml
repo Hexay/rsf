@@ -47,3 +47,57 @@ fn = "AutoTurret.ObjectVisible"
 args = ["obj"]
 watch = ["this.aimDir", "this.eyePos.position"]
 ret = true
+
+[[probe]]
+fn = "PressurePad.OnDetectorTriggered"
+
+[[probe]]
+fn = "PressurePad.UnpowerTime"
+
+[[probe]]
+fn = "StrobeLight.UpdateHasPower"
+args = ["inputAmount", "inputSlot"]
+
+[[probe]]
+fn = "StrobeLight.SelfDamage"
+
+[[probe]]
+fn = "SpookySpeaker.SendPlaySound"
+
+[[probe]]
+fn = "ConVar.Debugging.FoodSpoilingInventoryHours"
+
+[[probe]]
+fn = "ItemModFoodSpoiling+FoodSpoilingWorkQueue.DeductTimeFromFoodItem"
+args = ["timeToApply", "setDirty"]
+
+[[probe]]
+fn = "WaterPurifier.ConvertWater"
+args = ["timeCooked"]
+
+[[probe]]
+fn = "PoweredWaterPurifier.ConvertWater"
+
+[[probe]]
+fn = "PoweredWaterPurifier.OnFlagsChanged"
+args = ["old", "next"]
+
+[[probe]]
+fn = "LaserDetector.VisibilityCheck"
+
+[[probe]]
+fn = "LaserDetector.CanSee"
+ret = true
+
+[[probe]]
+fn = "LaserDetector.OnEmpty"
+
+[[probe]]
+fn = "BaseDetector.OnObjects"
+
+[[probe]]
+fn = "TeslaCoil.Discharge"
+
+[[probe]]
+fn = "FluidSwitch.IOStateChanged"
+args = ["inputAmount", "inputSlot"]

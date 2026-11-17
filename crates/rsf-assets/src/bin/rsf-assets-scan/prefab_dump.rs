@@ -1,4 +1,5 @@
-//! `--prefab <path> [--fields <n>]`: one prefab's GameObject tree with every component; Unity
+//! `--prefab <path> [--fields <n>]`: one prefab's GameObject tree (`name @pathid`: a UnityEvent
+//! target `@0:<pathid>` names it) with every component; Unity
 //! classes by id, MonoBehaviours by script name, each Transform's local TRS, and (up to `n` chars) each non-geometry
 //! component's fields, GameObjectRef guids shown as their manifest path. For finding how Rust
 //! encodes LODs and nested prefabs.
@@ -13,8 +14,9 @@ use std::error::Error;
 use std::fmt::Write;
 use std::path::Path;
 
-/// Classes whose fields are geometry/material plumbing, not structure.
-const QUIET: &[i32] = &[CLASS_GAMEOBJECT, CLASS_TRANSFORM, 33, 23, 64, 65];
+/// Classes whose fields are geometry/material plumbing, not structure (BoxColliders print: trigger
+/// volumes).
+const QUIET: &[i32] = &[CLASS_GAMEOBJECT, CLASS_TRANSFORM, 33, 23, 64];
 
 pub fn run(dir: &Path, prefab: &str, max_chars: usize) -> Result<(), Box<dyn Error>> {
     let lib = Library::open_dir(dir)?;
@@ -27,9 +29,10 @@ pub fn run(dir: &Path, prefab: &str, max_chars: usize) -> Result<(), Box<dyn Err
     while let Some((at, depth)) = stack.pop() {
         let go: GameObject = res.typed(at)?;
         println!(
-            "{:indent$}{}{}",
+            "{:indent$}{} @{}{}",
             "",
             go.name,
+            at.object.path_id,
             if go.is_active { "" } else { " [inactive]" },
             indent = depth * 2
         );

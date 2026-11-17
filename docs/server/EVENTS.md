@@ -16,7 +16,9 @@ and the spawned body's `centerOfMass`).
   (docs/server/BRADLEY.md) run: the target
   spawned at the origin (its `TriggeredEventSpawn` first: `events::triggered_event_spawn`), `Client_DoWorldNotification`
   to active, connected, awake players when `shouldBroadcastSpawn`. `EventScheduleWipeOffset`
-  (F15, road Bradleys) is skipped: it needs `WipeTimer.serverinstance`, not placed on our maps. `server.events` off stops them all.
+  (F15, road Bradleys) never runs: it needs `WipeTimer.serverinstance`, and neither test world
+  places a `WipeTimer` (prefab 2783201446; vanilla's `wipetimer.printwipe` on 1000/12345 replies
+  "WipeTimer not found!"). `server.events` off stops them all.
 - Console: `eventschedule.triggerevent <name>` (admin table).
 
 ## Airdrop
@@ -93,9 +95,13 @@ fields (entities.json).
 - Reinforcements (`reinforce.rs`): `HackableLockedCrate.StartHacking`'s `HackingStarted`
   (Vis.Entities 20 m, mask 257) reaches the oil rigs' `ReinforcementsListener` → `TryCall`: a
   landing CH47 `startDist` (500) out from the closest landing zone, away from the world centre.
-  Unchecked: truth's landing zones are the 1000/12345 world's (bigmap's rigs need their own), and a
-  repro (`data/repro/oilrig-hack.txt`, `up --world default`) could not reach the spawned crate
-  (the bot's view never listed it); the listener also needs a collider on mask 257 in our scene.
+  World check `ch47_reinforce_matches_vanilla` (data/scenarios/ch47-reinforce.txt, `out/ev29/reinf1`,
+  `rsf.call <crate> StartHacking` without a player): 1552/1552 over 435 dumps. Riders sit on
+  their anchors through `BaseMountable.PlayerSyncCycle` (`vehicle::mount::player_sync_cycle`,
+  ServerMgr.Update: after the fixed steps, before invokes and the scenario postfix); synced only
+  late in the frame, the passengers lagged one fixed step of the climbing heli. Truth's
+  landing zones are the 1000/12345 world's (bigmap's rigs need their own). The bot repro
+  (`data/repro/oilrig-hack.txt`) never lists the spawned crate.
 - World check `ch47_matches_vanilla` (`out/events9/ch47a`, data/scenarios/ch47.txt, capture line
   there): 6081/6081 over 1041 dumps. Riders by local pose (1 cm), the crate's rest pose to 25 cm.
 
@@ -144,6 +150,43 @@ Parity plan then: pin the rigid body's pose/velocity per fixed step from probe r
 does (`ch47/pins.rs`); port `ProcessState`, pullover queries, `FetchTargets`, obstacle sweeps,
 indicators and the invokes on top; capture with bots (patrons need real connections).
 
+## Puzzles (`spawn_group/puzzle*.rs`, `deployable/electric/card_reader.rs`)
+
+- `PuzzleReset` on a generator: truth spawngroups.json `puzzles[]` (`$origin` = playerDetectionOrigin,
+  `$resetWorld` = resetPositions in world space; tools/truth SpawnGroupDump). `ResetTick` every
+  10 s (randomized 0.5): unlooted pause (`HasBeenLooted` on loot containers, NPC groups), radiation
+  reset (enter, then 120 s empty), AIZ sleep or no players in radius. `DoReset`: sleepers killed,
+  `ResetIOEntRecursive` from the carrier and the IO roots at reset positions (Vis 0.5 m), dangling
+  kill, groups cleared, respawn 1 s later, `OnPuzzleReset` (boats, radiation spheres, the oil rig
+  world notification: oilrig_1 Large, oilrig_2 Small). `ForcePuzzleReset` at boot skips alerts.
+  Console: `debug.puzzlereset [m]`, the six `server.monumentpuzzle*` / `debug.puzzle*` convars.
+- Groups in `GetSpawnGroups` order (the dump's overlap order; vanilla's uids follow it). Each spawn
+  carries a `SpawnPointInstance` (`spawn_group/members.rs`): retired when it dies (out of the
+  group, its generic point free again); a generic point's `spawnEffect` runs on spawn (the
+  barricade's `barricade_spawn`). Outside lockstep `RespawnGroups` is an `Invoke::Event` on the
+  carrier.
+- Windows: a live save holds no `SpawnPointInstance`s, so `install_tickers` adopts the window's
+  entities of a group prefab standing at a point (`members::adopt_window`; moved mobile spawns
+  are missed). A ported spawn takes the delayed pin of vanilla's same spawn (`populate::claim`):
+  its uid, contents after it, the pin dropped.
+- Reset counters (`resetTimeElapsed` …) are not saved: a window's reset starts them at 0 where
+  vanilla's ran since boot. Windows run no `ResetTick` (it is a start-list invoke: lockstep only),
+  so the repros reset by command.
+- Pre-reset radiation (`puzzle_rad.rs`, `SetRadiusRadiationAmount`): in the last
+  `monumentPuzzleResetRadiationPreResetTime` (or 0.95 under the override) a
+  `twotierradiationsphere` (truth radiation.json `prefabs`: Inner falloff 1, Outer 0.5, LOW) sits
+  at the origin, inner radius `playerDetectionRadius`, outer `ScaleRadiusByConVar`; levels
+  n × 3 / n × 10, armor bypassed, local height floors; at n = 1 players (NPCs too) in the inner
+  sphere take 25 Radiation unprotected; each tick's human players in either get the
+  `monument.blocked.warning` toast. Contents = Vis.Entities on the player layer. Doses through
+  `metabolism::radiation::OwnedZones`. 1000/12345 has one such reset (harbor_2, radius 7).
+  Unchecked against vanilla: data/repro/puzzle-radiation.txt shows vanilla's toast and the 25
+  hurt, but windows don't tick.
+- `CardReader.ServerCardSwiped`: powered, ≤ 1 m 2D, not busy/on; swipe effect, then GrantCard (card
+  level = `ItemModKeycard.accessLevel`, 1 condition) or FailCard 0.5 s later; effects at `audioPos`.
+- Repro: data/repro/keycard.txt (fuse, switch, swipe, `debug.puzzlereset 10`); regress
+  `events28-keycard` 0/26.
+
 ## Coverage (vanilla 26139947)
 
 | System | Ours | Check |
@@ -152,20 +195,20 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
 | `event_helicopter` (PatrolHelicopter) | ported | HELI.md world checks |
 | `event_cargoship` + scientists | ported; cranes, harbor containers, radiation volume not | 19128/19128 |
 | `event_cargoheli` (CH47) | ported | 6081/6081 |
-| `event_roadbradley` | ported; `WipeTimer` gate skipped | BRADLEY.md |
-| `event_f15e` | ported; `WipeTimer` gate skipped | 438/438 |
+| `event_roadbradley` | ported; `WipeTimer` gate never passes (as vanilla here) | BRADLEY.md |
+| `event_f15e` | ported; `WipeTimer` gate never passes (as vanilla here) | 438/438 |
 | `event_halloween` (HalloweenHunt) | ported | regress `events27-halloween` |
 | `event_travellingvendor` | gate only (no ring road on our worlds) | — |
-| `EventScheduleWipeOffset` / `WipeTimer` | missing | — |
+| `EventScheduleWipeOffset` / `WipeTimer` | no instance on our worlds; cron wipe time missing | RCON `wipetimer.printwipe` |
 | Easter `EggHuntEvent` (no schedule; spawned by hand) | ported with the hunt | unchecked |
 | Oil rig hackable crate | ported | replays |
-| Oil rig CH47 reinforcements (`CH47ReinforcementListener`) | ported (`ch47/reinforce.rs`) | unchecked (§ CH47) |
+| Oil rig CH47 reinforcements (`CH47ReinforcementListener`) | ported (`ch47/reinforce.rs`) | 1552/1552 |
 | Oil rig RHIBs (`ScientistBoatOilrigManager`, BoatAI) | ported | VEHICLES.md |
-| Monument puzzles: `PuzzleReset` | load-time `ForcePuzzleReset` only; `ResetTick` timer missing | replays |
-| Keycard doors (`CardReader`, `FuseBox`) / `PressButton` | missing / ported | — |
-| `NoPlayersIOReset` | missing | — |
-| Launch site Bradley (`BradleySpawner`) | missing | — |
-| Excavator (`ExcavatorArm`, `ExcavatorSignalComputer`) | missing | — |
+| Monument puzzles: `PuzzleReset` | ported (§ Puzzles) with the pre-reset radiation zone (no reset toast: no active reset sets `broadcastResetMessage`) | regress `events28-keycard` 0/26 |
+| Keycard doors (`CardReader`, `FuseBox`) / `PressButton` | ported | repro `keycard.txt` |
+| `NoPlayersIOReset` | missing: only on `traincaboose.entity`/`.static` (its two light switches, 50 m, 180 s; truth spawngroups.json `noPlayersResets`); ours has no caboose | — |
+| Launch site Bradley (`BradleySpawner`) | missing; no launch site on either test world | — |
+| Excavator (`ExcavatorArm`, `ExcavatorSignalComputer`) | missing; no excavator on either test world | — |
 | MLRS | ported | VEHICLES.md § MLRS |
 | Deep sea (`DeepSeaManager`) | closed timer, portals; opening, islands, ghost ships missing | — |
 | Dive sites | populations ported | heli main check |

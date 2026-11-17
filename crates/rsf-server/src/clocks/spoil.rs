@@ -10,66 +10,25 @@ use bevy_ecs::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::base::mailbox::MailboxInput;
+use super::refrigeration::{Cold, deduct, refresh};
 use crate::combat::corpse::PlayerCorpse;
-use crate::entity::Transform;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::invoke::{Invoke, schedule};
 use crate::entity::net_cached::with_query;
 use crate::entity::world_item::WorldItem;
 use crate::item::{Item, ItemContainer};
 use crate::loot::{CustomerInventory, LootInventory};
-use crate::populate::Spawner;
 use crate::truth::ItemDefinitions;
 use crate::vehicle::horse_inventory::HorseInventories;
-
-/// `TerrainBiome.ARCTIC`.
-const ARCTIC: i32 = 8;
-/// `Item.Flag.Refrigerated`.
-const REFRIGERATED: i32 = 0x40;
-
-/// `TerrainMeta.BiomeMap.GetBiome(pos, Arctic) > 0`: food there does not spoil.
-pub(super) fn arctic(world: &World, e: Entity) -> bool {
-    let (Some(s), Some(t)) = (world.get_resource::<Spawner>(), world.get::<Transform>(e)) else {
-        return false;
-    };
-    let l = s.layers();
-    l.biome.biome(l.normalize(t.position.x), l.normalize(t.position.z), ARCTIC) > 0.0
-}
-
-/// port: FoodSpoilingWorkQueue.RefreshRefrigeration — a storage container is no
-/// `IFoodSpoilModifier`, so the multiplier is 0 in the arctic, else 1, and the flag follows it.
-/// True when the flag changed (vanilla's `MarkDirty`).
-#[crate::probe::hit]
-fn refresh_refrigeration(item: &mut Item, arctic: bool) -> bool {
-    let changed = item.has_flag(REFRIGERATED) != arctic;
-    if changed {
-        item.flags ^= REFRIGERATED;
-    }
-    changed
-}
 
 /// port: ItemModFoodSpoiling.OnParentChanged — the food among `c`'s items, `e`'s storage.
 #[crate::probe::hit]
 pub fn refrigerate_food(world: &World, e: Entity, c: &mut ItemContainer) {
-    let cold = arctic(world, e);
+    let cold = Cold::at(world, e);
     let defs = world.resource::<ItemDefinitions>();
     for item in c.items.iter_mut().filter(|i| defs.get(i.itemid).is_some_and(|d| d.spoil_hours.is_some())) {
-        c.dirty |= refresh_refrigeration(item, cold);
+        c.dirty |= refresh(item, cold);
     }
-}
-
-/// port: FoodSpoilingWorkQueue.DeductTimeFromFoodItem (`setDirty` false) — true when the
-/// refrigeration flag changed.
-#[crate::probe::hit]
-pub(super) fn deduct(item: &mut Item, cold: bool, dt: f32) -> bool {
-    if item.instance_data.is_none() {
-        return false;
-    }
-    let changed = refresh_refrigeration(item, cold);
-    if let Some(d) = item.instance_data.as_mut().filter(|_| !cold) {
-        d.data_float -= dt;
-    }
-    changed
 }
 
 fn holds(c: &ItemContainer, uid: u64) -> bool {
@@ -178,27 +137,31 @@ fn holders(world: &mut World, ix: &mut Index, want: &FxHashSet<u64>) -> Holders 
 }
 
 /// The job on `uid` in one of `e`'s containers; the container is dirtied when the flag changed.
-fn deduct_in<C: Component<Mutability = Mutable>>(world: &mut World, e: Entity, uid: u64, cold: bool, dt: f32, cs: fn(&mut C) -> Vec<&mut ItemContainer>) {
-    let Some(mut comp) = world.get_mut::<C>(e) else { return };
-    let Some(c) = cs(&mut comp).into_iter().find(|c| holds(c, uid)) else { return };
-    if let Some(item) = find_deep(c, uid) {
-        c.dirty |= deduct(item, cold, dt);
-    }
+/// `Some(itemid)`: the item spoiled.
+fn deduct_in<C: Component<Mutability = Mutable>>(world: &mut World, e: Entity, uid: u64, cold: Cold, dt: f32, cs: fn(&mut C) -> Vec<&mut ItemContainer>) -> Option<i32> {
+    let mut comp = world.get_mut::<C>(e)?;
+    let c = cs(&mut comp).into_iter().find(|c| holds(c, uid))?;
+    let cold = if c.items.iter().any(|i| i.uid == uid) { cold } else { cold.nested() };
+    let item = find_deep(c, uid)?;
+    let (d, itemid) = (deduct(item, cold, dt), item.itemid);
+    c.dirty |= d.dirty;
+    d.spoiled.then_some(itemid)
 }
 
 /// A world item's own item (no parent: `GetWorldPositionForItem` fails, multiplier 1) or one in
 /// its contents; a changed flag is `MarkDirty` → `WorldItem.OnItemDirty` → `DoItemNetworking`.
-fn deduct_world(world: &mut World, e: Entity, uid: u64, cold: bool, dt: f32) {
-    let Some(mut wi) = world.get_mut::<WorldItem>(e) else { return };
-    let changed = if wi.0.uid == uid {
-        deduct(&mut wi.0, false, dt)
+fn deduct_world(world: &mut World, e: Entity, uid: u64, cold: Cold, dt: f32) -> Option<i32> {
+    let mut wi = world.get_mut::<WorldItem>(e)?;
+    let (item, cold) = if wi.0.uid == uid {
+        (&mut wi.0, Cold::default())
     } else {
-        let Some(item) = wi.0.contents.as_deref_mut().and_then(|c| find_deep(c, uid)) else { return };
-        deduct(item, cold, dt)
+        (wi.0.contents.as_deref_mut().and_then(|c| find_deep(c, uid))?, cold.nested())
     };
-    if changed {
+    let (d, itemid) = (deduct(item, cold, dt), item.itemid);
+    if d.dirty {
         schedule(world, e, Invoke::SendItemUpdate, 0.1);
     }
+    d.spoiled.then_some(itemid)
 }
 
 /// About 4 s of frames: an item still missing by then is held where ours does not look.
@@ -207,8 +170,7 @@ const MAX_PENDING: usize = 256;
 /// port: ItemModFoodSpoiling.FoodSpoilingWorkQueue.RunJob → DeductTimeFromFoodItem, for the
 /// frame's `(uid, dt)` jobs; the arctic check is at the holding entity. `pending`: jobs on items
 /// ours has not created yet (a pinned spawn, e.g. an egg, lands on the wire clock, the jobs on
-/// `Time.time`), applied in order once the item exists. Not ported: refrigerators
-/// (`IFoodSpoilModifier`) and the spoiled swap at 0.
+/// `Time.time`), applied in order once the item exists; food reaching 0 is swapped (`spoil_swap`).
 #[crate::probe::hit]
 pub fn spoil(world: &mut World, pending: &mut HashMap<u64, Vec<f32>>, ix: &mut Index, jobs: &[(u64, f32)]) {
     if jobs.is_empty() && pending.is_empty() {
@@ -238,8 +200,8 @@ pub fn spoil(world: &mut World, pending: &mut HashMap<u64, Vec<f32>>, ix: &mut I
     }
     for (uid, dt) in run {
         let Some(&(e, h)) = at.get(&uid) else { continue };
-        let cold = arctic(world, e);
-        match h {
+        let cold = Cold::at(world, e);
+        let spoiled = match h {
             Holder::Loot => deduct_in::<LootInventory>(world, e, uid, cold, dt, |c| vec![&mut c.0]),
             Holder::Customer => deduct_in::<CustomerInventory>(world, e, uid, cold, dt, |c| vec![&mut c.0]),
             Holder::Mailbox => deduct_in::<MailboxInput>(world, e, uid, cold, dt, |c| vec![&mut c.0]),
@@ -247,6 +209,9 @@ pub fn spoil(world: &mut World, pending: &mut HashMap<u64, Vec<f32>>, ix: &mut I
             Holder::Player => deduct_in::<PlayerInventory>(world, e, uid, cold, dt, |c| c.containers.0.iter_mut().collect()),
             Holder::Corpse => deduct_in::<PlayerCorpse>(world, e, uid, cold, dt, |c| c.containers.iter_mut().collect()),
             Holder::World => deduct_world(world, e, uid, cold, dt),
+        };
+        if let Some(itemid) = spoiled {
+            super::spoil_swap::swap(world, e, h, uid, itemid);
         }
     }
 }

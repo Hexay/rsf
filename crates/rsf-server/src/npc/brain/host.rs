@@ -162,6 +162,8 @@ impl Host for Live<'_> {
     }
     fn attack_tick(&mut self, delta: f32, target: Option<u64>, los: bool) {
         let mut f = self.b.fire;
+        tracing::trace!(target: "rsf_server::npc", "npc attack f{} {} d {delta} t {target:?} los {los} aimed {}",
+            self.w.resource::<crate::sim::SimTime>().frame, self.uid, f.target_aimed_duration);
         f.tick_attack(self, delta, target, los);
         self.b.fire = f;
     }
@@ -189,9 +191,8 @@ impl Host for Live<'_> {
     fn ignore_safe_zone_players(&self) -> bool {
         self.b.senses.p.ignore_safe_zone_players
     }
-    fn in_safe_zone(&mut self, _id: u64) -> bool {
-        // TODO: TriggerSafeZone volumes
-        false
+    fn in_safe_zone(&mut self, id: u64) -> bool {
+        self.ent(id).is_some_and(|e| crate::world::safe_zone_trigger::entity_in_safe_zone(self.w, e))
     }
     fn blinded(&mut self) -> bool {
         false

@@ -111,11 +111,12 @@ fn kind(c: &serde_json::Map<String, serde_json::Value>) -> &str {
         .unwrap_or_default()
 }
 
-fn wear_ref(
-    components: &[serde_json::Map<String, serde_json::Value>],
-    key: &str,
-) -> Option<String> {
-    let c = components.iter().find(|c| kind(c) == "ItemModWearable")?;
+fn wear_ref(components: &[serde_json::Map<String, serde_json::Value>], key: &str) -> Option<String> {
+    mod_ref(components, "ItemModWearable", key)
+}
+
+fn mod_ref(components: &[serde_json::Map<String, serde_json::Value>], ty: &str, key: &str) -> Option<String> {
+    let c = components.iter().find(|c| kind(c) == ty)?;
     let r = c.get(key)?.as_str().filter(|s| !s.is_empty())?;
     Some(super::fields::ref_name(r).to_owned())
 }
@@ -184,6 +185,7 @@ impl ItemDefinitions {
                     .find(|c| kind(c) == "ItemModFoodSpoiling")
                     .and_then(|c| c.get("TotalSpoilTimeHours")?.as_f64())
                     .map(|h| h as f32),
+                spoil_item: mod_ref(&r.components, "ItemModFoodSpoiling", "SpoilItem"),
                 consume: super::consume::parse(&r.components).map(Box::new),
                 consumable: super::consume::consumable_effects(&r.components),
                 biofuel: rsf_io::biofuel::food(&r.category, &r.components),
@@ -213,6 +215,12 @@ impl ItemDefinitions {
                 engine_item: r.components.iter().find(|c| kind(c) == "ItemModEngineItem").and_then(|c| {
                     Some((c.get("engineItemType")?.as_str()?.to_owned(), c.get("tier")?.as_i64()? as i32))
                 }),
+                keycard_level: r
+                    .components
+                    .iter()
+                    .find(|c| kind(c) == "ItemModKeycard")
+                    .and_then(|c| c.get("accessLevel")?.as_i64())
+                    .unwrap_or(0) as i32,
                 chassis_sockets: r
                     .components
                     .iter()

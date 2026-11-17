@@ -646,6 +646,69 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   transform is the monument hierarchy's composition. Fix = compose map-entity world rotations as
   the hierarchy does (or pin it). Trace: `door right` (navbuild=trace), scratchpad npc27/door2.py.
 
+## fix-npc28 done (not gated; ungated push at handover; origin/master 71fe610c merged)
+
+- Scores (staged `.root`, `RSF_WORLD_COLLIDERS=out/physics-stage/npc28/colliders5.bin`): tiles
+  365/95/0 → 380/80/0; npcw1 367/367/352/383/383 and doors 442/18/0/153 unmoved. Bradley crew
+  260/676 unmoved. Filtered regress (12 entries incl. corpse-gather-s1, itemphys-poses-s10,
+  deaths-npchits-s14, sja3-npcshots-s25, ai9-bears, quarry-run, physics-corpse-settle): all pass.
+- Tiles, cause 1 (ported): prefab root scale. `Instantiate` keeps the prefab root's `localScale`
+  (cacti 1.495) and `ResourceEntity.InitShared` multiplies the decor scale into it; ours started
+  from one, so restored cacti were 1/1.495 too small. PHYSICS.md § Prefab root scale.
+  Staging a bake for a world check: copy `colliders5.bv4` and `pruner.1000.12345.txt` beside it
+  (the pruner is read from beside the colliders; without it the statics lose vanilla's order).
+- Tiles, cause 2 (open, first divergence): collectable-resource-stone's repeating fill (vanilla
+  det f1923 = ours randlog f1925) makes one attempt more than vanilla (3 trailing draws). Ours
+  rejects a halloween-metal collectable at (−193.27, 26.84, −48.48) on `BoundsCheck` against
+  4-module car 2584 (layer 15); vanilla places it (its tile (29,42) has the box). Every later
+  density/count decision then shifts: the halloween/wood collectable diffs at f1936–1970 (tiles
+  27–31 × 42–45, 33,39, 58,38, 60,36, 60,41). Car 2584's root barely moves in vanilla
+  (det-invokes poses), so ours' car colliders differ: also seen at cars 2568 (2-module) and 2610
+  (3-module): vanilla has 8/4 boxes where ours has 6/3, extents shifted ~0.7 m (tiles 34–35 ×
+  38–39, 58,46–47). Next: dump a modular car's colliders (modules are child entities) vs the
+  prefab chain; vehicle line may own it. Tools: scratchpad npc28/seqdiv.py (vanilla census calls
+  vs ours' per-draw randlog: missing states, trailing extra draws), vdiff.py (vertex-order diffs),
+  `RSF_NAVSRC_AT`-style probe (removed; re-add in `collect::collect` to name a source).
+- Safe zones wired: `safe_zone_trigger::entity_in_safe_zone` (BaseNPC2: `IsBoundsInsideSafeZone(
+  WorldSpaceBounds())`, else `BaseEntity.InSafeZone`) in the NPC host/senses and animal sight.
+- Bradley crew (first diff dump 25): vanilla's f217 scientist fires a 4-shot burst at det f227
+  (ShotTest + 4 ServerUse, census); ours' first ShotTest is vanilla's second (f289 = ours f291),
+  first ServerUse at ours f459. EquipWeapon draws now match (f217/f226 = ours f219/f228). So
+  ours' brain misses the f227 burst: target/LOS/facing (`targetAimedDuration`) at its first
+  thinks after spawn. crew1 has no NPC probes: next is a crew capture with
+  `data/vector-probes/npc.toml` (SenseComponent/AttackTick state) to see the first-think inputs.
+  `RSF_NPC_RANDLOG` now works for the crew check.
+
+## fix-npc29 done (not gated; ungated push at handover; origin/master f9957ba2 merged)
+
+- Scores on the merged tree: npcw1 367/367/352/383/383 and tiles 380/80/0 unmoved; doors not
+  re-run (no door code touched). Filtered regress (combat5-flame-s26, combat6-fire-s28,
+  sja2-flamepin-s10, sja2-firespread-s35, attacked-fireball, sja3-npcshots-s25, hurt-fire-s33,
+  deaths-npchits-s14, deaths2-npchits-s9, ai9-bears): 10/10 pass, attacked-fireball better
+  (96 → 94 differ).
+
+- New crew capture `out/vectors/crew29` (bradley-crew.txt + `data/vector-probes/npc.toml`,
+  det-invokes, det-rand). Candidate crew reference: `RSF_BRADLEY_CREW=out/vectors/crew29/server.log`.
+  Bradley crew vs crew29: 260/676 → 339/637 (first diff dump 25 → 44).
+- Ported: `NPCPlayer.EquipWeapon(skipDeployDelay)` → `AttackEntity.ResetAttackCooldown` (the
+  f227 burst); NPC FlameThrower (`weapons/flame_npc.rs`: ServerUse/StopFlameState 1.25 s,
+  ServerReload, ammo top-up; FlameTick 0.4 s first fireball, 0.25 s cadence, npcDamageScale, no
+  0x800, ignoreNPC fireballs, no condition loss); FlameTick/StopFlameState in LateUpdate's slot;
+  FireBall merge (`weapons/fireball_merge.rs`, canMerge from entities.json); fireballs'
+  ignoreNPC covers NPCPlayer/RidableHorse; `RustNavMeshAgent` starts at the prefab's
+  `_desiredSpeed` (Gen1 via npcs.json; rsf-ai's oracle `loco.rs` still 0, TODO).
+- Crew check pairs event NPCs with vanilla ids by prefab (`NpcPairs::from_invokes`, under
+  `/npcplayer/`): TriggerDown's curList slot and census jitter.
+- Open, first diff dump 44 (vanilla FireBall#1 at (9.00, 17.79, −117.76) ours lacks): fireball
+  physics. Ours' 1189 comes to rest (Think's `|Δpos/dt| < 0.05`, same as vanilla) at ours f353 =
+  det 351 and merges 1190/1191; vanilla's 4865 rests two thinks later (det 383, out at 415).
+  Next: the flamethrower fireball's rigidbody settle vs vanilla (vehicles/physics line?). Also scientist 3689 poses drift
+  from det 272 (0.9 cm → 11 cm; scratchpad pose.py compares TickMovement poses vs "npc tick").
+- rsf-npc vectors on crew29 (`RSF_NPC_VECTORS=…/crew29/vec`): 2583 pass, 4 fail — AttackTick /
+  TriggerDown write flamethrower `ammo` (149), not modelled in rsf-npc.
+- Vanilla bug kept: FireBall merge's `fireBall.Invoke(Extinguish, 1f)` binds the merging one's
+  own Extinguish (fireball_merge.rs header).
+
 ## fix-npc21 (as given)
 
 1. Run the world check (`RSF_WORLD_TRUTH` until aac90803 is on master); read `door writes` and the
@@ -680,10 +743,10 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
 
 ## Install at merge
 
-- `out/physics-stage/npc27/colliders5.trig` → `out/physics/26139947/colliders5.trig` (new sidecar,
-  RSFTRG01; the staged `colliders5.bin` is byte-identical to the installed one, nothing else to
-  copy). Older binaries never open it; binaries without it see no triggers. `rsf-physics bake`
-  (`task physics:bake`) now writes it beside its `--out`.
+- fix-npc28: `out/physics-stage/npc28/colliders5.root` → `out/physics/26139947/colliders5.root`
+  (new sidecar, RSFRSC01; staged `colliders5.bin` and `.trig` are byte-identical to the installed
+  ones, `cmp` checked). Older binaries never open it; without it every root scale is one.
+- (installed) fix-npc27's `colliders5.trig`.
 
 - `out/vectors/npc24nav/navtiles.jsonl` → `out/vectors/npcw7/navtiles.jsonl` (regenerated by the
   fix-npc24 `navtiles` bin: default records byte-identical, plus 896 independent landings without
@@ -715,6 +778,7 @@ takes a second path. The rebuilt truth extractor (defaultDesign) goes out with t
 - `AIBrainSenses.GetNearest`: `num` never updated → last live entity in range, not nearest.
 - `AIInformationZone.GetBestMovePointNear(returnRandom)`: index over the 2048-slot buffer.
 - `NPCDoorTriggerBox.OnTriggerEnter`: `layer & 17` (a value, not a mask bit).
+- `FireBall.UpdateIsStationary`: merge extinguishes the merging fireball, not the merged ones.
 
 ## Next, in order
 

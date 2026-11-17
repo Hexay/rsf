@@ -25,6 +25,8 @@ pub enum Invoke {
     UseFuel,
     /// `FlameThrower.FlameTick` (repeating every 0.15 s)
     FlameTick,
+    /// `FlameThrower.StopFlameState` (an NPC's `ServerUse`, 1.25 s on)
+    StopFlameState,
     /// `Chainsaw.EngineTick` / `AttackTick` (repeating every second), `DisableHitEffects`
     ChainsawEngineTick,
     ChainsawAttackTick,
@@ -94,7 +96,10 @@ impl Invoke {
                 | Self::BoatActualDeath
                 | Self::BalloonScheduleOff
                 | Self::SiegeExplode
+                | Self::Deployable(crate::deployable::Timer::Elevator(_))
                 | Self::Event(crate::events::Timer::Hunt(_))
+                | Self::FlameTick
+                | Self::StopFlameState
         )
     }
 }

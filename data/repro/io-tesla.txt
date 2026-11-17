@@ -1,0 +1,14 @@
+# botfarm repro script (docs/net/REPRO.md): io24. A tesla coil on a small generator (input 0):
+# it discharges every 0.25 s (Reserved3: strong shorting), hurting itself; the bot steps within
+# its 3 m trigger for a moment (ElectricShock, up to 35 × 0.25 per discharge) and leaves. Run at
+# the default rally (the -256,440 one had a vanilla-only player hurt in this window).
+clear 20
+spawn teslacoil.deployed 6
+spawn generator.small 10
+wait 1500
+wire generator.small 0 teslacoil.deployed 0
+wait 2000
+front teslacoil.deployed 2
+wait 1200
+front teslacoil.deployed 9
+wait 6000

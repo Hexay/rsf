@@ -29,10 +29,10 @@ pub fn switch_calculate_current_energy(io: &mut Io, id: u64, amount: i32, slot: 
 pub fn switch_update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
     traced(io, "ElectricSwitch.UpdateHasPower", Some(id), || vec![("inputAmount", int(amount)), ("inputSlot", int(slot))], |io| {
         if slot == 1 && amount > 0 {
-            switch_set_switch(io, id, true);
+            virt::set_switch(io, id, true);
         }
         if slot == 2 && amount > 0 {
-            switch_set_switch(io, id, false);
+            virt::set_switch(io, id, false);
         }
         if slot == 0 {
             base::update_has_power(io, id, amount, slot);

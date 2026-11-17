@@ -23,7 +23,7 @@ console = false
 "window.sav" = "de4b6aa3b9dc6f4814ea052dc8ccf8d5cdaaf9923d89cfeff68a0cdf43fd770e"
 
 [expect]
-max_differ = 92
+max_differ = 91
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 105
@@ -56,6 +56,7 @@ absent = [
     "rpc rpc_wantsmount missing rpc enginestartfailed @ motorbike: RPC_WantsMount: no free seat",
     "ConsoleCommand extra effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc updatespectatepositionfromdebugcamera extra effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_setalarms missing update @ electric.digitalclock.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -96,7 +97,6 @@ causes = [
     "rpc rpc_pickupstart missing rpc rpcsyncjoints @ marketterminal: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_reqforcemountnearest missing rpc destroyentity @ player: BasePlayer.RPC_ReqForceMountNearest: MaxDistance { max: #.#, check_parent: false }",
     "rpc rpc_reqforceswapseat extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_setalarms missing update @ electric.digitalclock.deployed: -",
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
     "rpc rpc_wantsmount extra update @ ridablehorse: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

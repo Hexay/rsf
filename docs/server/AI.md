@@ -160,8 +160,8 @@ Without a navmesh the graph waits in `WaitForNavmesh`, as vanilla.
 
 - Senses (`brain/sight.rs`): before the FSM tick, a due bite invoke, then the sense tick when its
   refresh is due over the frame's player/brain grid (32 m cells; order within a cell by net id,
-  vanilla's is HashSet order); LOS = game physics, mask 1218519041; no smoke, safe zones,
-  vehicles or `Reserved3` combat flag. Targets feed every guard (HasTarget … CanReachTarget).
+  vanilla's is HashSet order); LOS = game physics, mask 1218519041; safe zones
+  (`safe_zone_trigger::entity_in_safe_zone`); no smoke, vehicles or `Reserved3` combat flag. Targets feed every guard (HasTarget … CanReachTarget).
   Unbrained classes' teams (`PUPPET_TEAMS`: Wolf2 = NPCTeam_Wolf, as vision.jsonl records it) make
   boars and stags fear pinned wolves.
 - Bite (`brain/bite.rs`): `DoDamage` at the invoke time, range from `ServerPosition` +

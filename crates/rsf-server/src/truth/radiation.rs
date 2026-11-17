@@ -115,6 +115,18 @@ pub fn parse(json: &Value) -> BTreeMap<String, Vec<RadiationVolume>> {
     out.into_iter().map(|(k, v)| (k, v.into_values().collect())).collect()
 }
 
+/// Prefab path → its triggers (`$path` below the prefab, volume in prefab space), from `prefabs`.
+pub fn parse_prefabs(json: &Value) -> BTreeMap<String, Vec<(String, RadiationVolume)>> {
+    let mut out = BTreeMap::new();
+    for p in json.get("prefabs").and_then(Value::as_array).into_iter().flatten() {
+        let Some(path) = p.get("path").and_then(Value::as_str) else { continue };
+        let list = p.get("triggers").and_then(Value::as_array).into_iter().flatten();
+        let vols = list.filter_map(|t| Some((t.get("$path")?.as_str()?.to_owned(), volume(t)?))).collect();
+        out.insert(path.to_owned(), vols);
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
