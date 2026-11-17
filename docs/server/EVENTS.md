@@ -12,7 +12,7 @@ and the spawned body's `centerOfMass`).
   `EventScheduleDynamicTickrate`), `Trigger` at 0 → new hours, `Random.Range(0, n)` picks a
   `TriggeredEvent`, `RunEvent`.
 - Only `TriggeredEventPrefab` with a ported target (`events::PORTED`: the cargo plane, the patrol
-  helicopter (docs/server/HELI.md), the cargo ship, the CH47) and `RoadBradleys`
+  helicopter (docs/server/HELI.md), the cargo ship, the CH47, the F15) and `RoadBradleys`
   (docs/server/BRADLEY.md) run: the target
   spawned at the origin (its `TriggeredEventSpawn` first: `events::triggered_event_spawn`), `Client_DoWorldNotification`
   to active, connected, awake players when `shouldBroadcastSpawn`. `EventScheduleWipeOffset`
@@ -97,6 +97,16 @@ fields (entities.json).
 
 Road-driving `BradleyAPC` (`events/bradley/`): see docs/server/BRADLEY.md.
 
+## F15
+
+`events/f15.rs`: the `event_f15e` jet (its schedule is `EventScheduleWipeOffset`, so only
+`eventschedule.triggerevent` spawns it on ours). Kinematic, on the fixed step: altitude lerped
+toward the mean of six heights ahead, a turn toward the patrol point (its own `CH47PathFinder`,
+`ch47::path`) unless `blockTurningFor` holds the heading, Reserved1/2 = turning right/left, 150
+m/s along the stored rotation's forward. `RetireToSunset` (600 s, or `rsf.call`) heads to
+(10000, 10000); past 4900 m `DelayedDestroy` kills it. The rotation is stored once (re-storing
+moves an ulp). Missiles (`nextMissileTime`) are never fired by vanilla's server.
+
 ## Checks
 
 - Census: multi-draw calls (`Vector3Ex.Range`, `SupplySignal.Explode`, `EventSchedule.Trigger`,
@@ -110,5 +120,10 @@ Road-driving `BradleyAPC` (`events/bradley/`): see docs/server/BRADLEY.md.
   loot rounds, 5 min event): ship state, crates by local pose and loot, exact; ship NPCs by local
   pose to 1 cm, flags exact (19128/19128). Capture line in the scenario file (~7 min). Drift on a ship
   token: add a `<from>-<to>/1 rsf.dumpev` range around it and recapture.
+- F15 world check (`f15_matches_vanilla`, `RSF_F15_WORLD`, default out/ev26/f15a/server.log):
+  data/scenarios/f15.txt (two jets, j1 retired at f1700 and killed): 438/438. Capture line in the
+  scenario file (~3 min).
+- A world check compares only dumps up to its census's end (det-done.json `frames`): past it,
+  vanilla's draws are unknown (heli-f3's last wind dumps).
 - `data/vector-probes/airdrop.toml` records the calls (no vector state: the world check is the
   oracle).
