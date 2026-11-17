@@ -209,8 +209,8 @@ pub fn player_dismounted(world: &mut World, seat: Entity) {
     }
 }
 
-/// port: BaseMountable.FixedUpdateCycle — each frame the engine storages' polls; on vanilla's 1/16 s
-/// steps (`AllMountables` from the last registered: net id order, descending), engines on or off —
+/// port: BaseMountable.FixedUpdateCycle — each frame the engine storages' polls; per 1/16 s fixed
+/// step (`clocks::fixed`; `AllMountables` from the last registered: net id order, descending), engines on or off —
 /// BaseVehicle's `Reserved7`, a car's modules' fuel burn (`VehicleModuleEngine.VehicleFixedUpdate`)
 /// before its own `CheckEngineState`, a bike's or snowmobile's burn and check, a helicopter's, a
 /// boat's, a submarine's and a train's step. Then the balloons' own `FixedUpdate` (a
@@ -218,10 +218,10 @@ pub fn player_dismounted(world: &mut World, seat: Entity) {
 #[crate::probe::hit]
 pub fn fixed_update(world: &mut World) {
     storage::poll(world);
-    let time = crate::determinism::start::time(world);
-    if (f64::from(time) * 16.0).fract() != 0.0 {
-        return;
-    }
+    crate::clocks::fixed::each_step(world, fixed_step);
+}
+
+fn fixed_step(world: &mut World, _: f32) {
     let mut due: Vec<(u64, Entity, Kind)> = with_query::<(Entity, &Networkable, &Engine), (), _>(world, |q, w| q.iter(w).map(|(e, n, en)| (n.id.0, e, en.0.kind)).collect());
     due.sort_unstable_by_key(|a| std::cmp::Reverse(a.0));
     let (balloons, mountables): (Vec<_>, Vec<_>) = due.into_iter().partition(|d| d.2 == Kind::Balloon);

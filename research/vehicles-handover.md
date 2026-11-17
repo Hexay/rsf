@@ -1,6 +1,6 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles23` (origin/master 96ddac4b, fix-vehicles22 merged), worktree
+Branch `fix-vehicles24` (origin/master e1d66cf4, fix-vehicles23 merged), worktree
 /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
 fuel (Kayak, AttackHelicopter, HotAirBalloon), § Player boats, § Shore drift, § MLRS, § Siege
 engines, § World check. Method list: `task rsre -- packet vehicles` (regenerate out/packets/26139947/vehicles.md:
@@ -8,17 +8,8 @@ it predates most ports).
 
 ## Install at merge
 
-From out/truth-stage/veh19 (a full staged copy; gate with `RSF_REGRESS_TRUTH` on it) into
-out/truth/26139947:
-- components.json: the node-pose dumps `BalloonNodes`, `MLRSNodes`, `RamNodes`, `CatapultNodes`,
-  `SiegeExplosiveNodes`; the balloon armor's `HealthThresholds` (fix-vehicles20).
-- shore.1000.12345.bin, safezones.1000.12345.json.
-- shore.2000.2026.bin, safezones.2000.2026.json (the bigmap; fix-vehicles20).
-
-Raw runs: out/truth-stage/veh20-runs/{comp,big}.
-
-Tap bin `out/tap-bin/veh19` adds the MLRS line to `rsf.dumpveh`; `out/tap-bin/veh23` the ram's
-`r=` column (tools/tap ScenarioInput.Ram).
+Nothing (fix-vehicles24): the veh19 truth and the veh23 tap bin are installed. New capture
+out/vectors/ram2 (ram:world; made with out/tap-bin/veh23).
 
 ## Done
 
@@ -80,19 +71,22 @@ Tap bin `out/tap-bin/veh19` adds the MLRS line to `rsf.dumpveh`; `out/tap-bin/ve
   in the first `SERVER_WantsFire` (boulder ammo). Ours sends `UpdateLoadedAmmo`'s immediate
   update at the next DoRemoves heartbeat, 0.3 s after the shot; vanilla's comes 1.96 s after
   (its heartbeat phase in the window). Not a catapult bug: a heartbeat-phase question.
-- Siege explosive: not vanilla-checked yet. Planner placement near the rally failed (monument
-  proximity, line of sight); the script now `spawn`s the charges at `flat 0 0 14`, but in r7
-  ours rejected the bot's post-teleport tick (AntiHack too_far → ForcePositionToParentOffset), so
-  the spawns and the swing landed elsewhere (5/20 differ, all downstream of that). Next: a
-  `teleport` to a known open spot instead of `flat`, or a data/scenarios capture.
-- Ram world check `task ram:world` 367/903 (capture out/vectors/ram, tap bin
-  out/tap-bin/veh23). The rest is the driver column: ours kills pl1 at the f600 dismount (no
-  valid dismount point for the ram; vanilla dismounts). Next: the ram's dismount points, then a
-  hit case (vanilla's spawned ram rolls ~7 m; pin its pose or spawn it settled).
+- Siege explosive: vanilla-checked (fix-vehicles24). Four repro runs (shared r10, own
+  repro-veh24 r1/r2, `data/repro/siege-explosive.txt` unchanged): 0/18–0/20 differ, no
+  post-teleport AntiHack rejection, no end-state diff on the charges; r2 (all three go off) is
+  pinned as `siege-explosive-r2`. r7's rejection did not recur and its run dir was overwritten;
+  ours' Teleport/tick path reads as vanilla's (MovePosition resets the tick cache, same
+  ShouldIgnore/tick-distance rule). If it shows again: compare the bot's first post-teleport tick
+  position with the tick cache's end point in replay.log.
+- Ram MLRS-style roll: the ram world check is 903/903 on out/vectors/ram2 (VEHICLES.md § Siege
+  engines). The wall's own damage is not dumped (only the head's).
+- RHIB boat crew order: vanilla ran the three `SetupInternal`s in hull order 1, 3, 2 (ours 1,
+  2, 3), so scientist net ids per hull differ (VEHICLES.md § Not ported, deep-sea RHIBs). Fixing
+  it would lift npc:world pos_1m 254 → ~326/387 (swapping the pins shows it).
 - Catapult end state: fireballs now spawn (incendiary); their rest positions are ~0.5 m off
   vanilla's (`flame_explode` rolls; the replay's `fireballs` pins are only taken by
   `create_on_impact`/flame ticks, and our impact point is a step from vanilla's).
-- Deep-sea RHIB hull motion (npc:world pos_1m 172/387; ~113 misses are 12 boat scientists).
+- Deep-sea RHIB hull motion: pinned in npc:world (fix-vehicles24, `rsf.pose`; 221 → 254/387).
   Not feasible as a port that matches to 1 m. Vanilla's hull is a PhysX rigid body moved by:
   `Buoyancy` per-point forces (`BuoyancyForceAccumulationBurst`: point size/force, random
   offsets, wave frequency/scale, flow direction) over `WaterSystem.GetHeightArray` with the
@@ -102,10 +96,7 @@ Tap bin `out/tap-bin/veh19` adds the MLRS line to `rsf.dumpveh`; `out/tap-bin/ve
   and bodies only ("Vehicles are not bodies", PHYSX.md); the hull's Rigidbody mass/inertia/
   centre of mass and convex colliders are not in truth, and the ocean simulation is not ported.
   Any ulp of drift in the wave height compounds over a 100–350 m track, so even a full port
-  would need bit-exact ocean + PhysX to hit 1 m. What closes the world check instead: a pose pin
-  in `tests/npc_world` from npcw1's det-invokes (`AIDriverUpdateLoop … @x,y,z` per frame) applied
-  to each RHIB root, like replays' `vehicle_tracks`; the scientists ride its seats, so their
-  `pos` follows (est. most of the 113 rows).
+  would need bit-exact ocean + PhysX to hit 1 m.
 
 PlayerBoat.cs is 2420 lines: read it in ranged slices (method list: `grep -nE '^\t(public|private|protected)[^=;]*\('`)
 or through `task rsre -- xref`, never whole.

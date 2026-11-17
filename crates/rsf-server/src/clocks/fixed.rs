@@ -1,0 +1,50 @@
+//! Unity's fixed-step clock: each frame, before `Update`, `FixedUpdate` runs once per 1/16 s step
+//! the frame's `Time.time` has reached (`while fixedTime + fixedDeltaTime <= time`), with
+//! `Time.time` = that step's `fixedTime` inside it. Lockstep frames (1/32 s) reach one step every
+//! second frame, exactly where the old `(time·16).fract() == 0` gate ran; a free clock (live
+//! play, window replays) reaches one at the first frame past each grid point, where the old gate
+//! almost never ran.
+
+use bevy_ecs::prelude::*;
+
+pub const FIXED_DT: f64 = 0.0625;
+
+/// Gotcha: ours does not cap a frame's `Time.time` advance (`maximumDeltaTime`); after a longer
+/// stall the clock skips to the grid instead of replaying every missed step.
+const MAX_STEPS: usize = 8;
+
+/// The next step's time, the steps due this frame, and the one running now (`start::time`).
+#[derive(Resource, Debug, Default)]
+pub struct FixedSteps {
+    next: Option<f64>,
+    due: Vec<f32>,
+    pub(crate) now: Option<f32>,
+}
+
+/// Once per frame, before the fixed-update systems: the steps this frame reaches.
+pub fn begin_frame(world: &mut World) {
+    let now = f64::from(crate::determinism::start::time(world));
+    let mut s = world.get_resource_or_insert_with(FixedSteps::default);
+    // a clock that went back (lockstep's start frame restarts `Time.time` at 0) restarts the grid
+    let mut next = s.next.filter(|&n| n <= now + FIXED_DT).unwrap_or_else(|| (now * 16.0).ceil() / 16.0);
+    s.due.clear();
+    while next <= now {
+        if s.due.len() == MAX_STEPS {
+            next = (now * 16.0).floor() / 16.0 + FIXED_DT;
+            break;
+        }
+        s.due.push(next as f32);
+        next += FIXED_DT;
+    }
+    s.next = Some(next);
+}
+
+/// Runs `step` once per fixed step due this frame, `Time.time` reading that step's time.
+pub fn each_step(world: &mut World, mut step: impl FnMut(&mut World, f32)) {
+    let due = world.get_resource::<FixedSteps>().map(|s| s.due.clone()).unwrap_or_default();
+    for t in due {
+        world.resource_mut::<FixedSteps>().now = Some(t);
+        step(world, t);
+        world.resource_mut::<FixedSteps>().now = None;
+    }
+}

@@ -8,6 +8,7 @@
 
 pub(crate) mod decay;
 mod due;
+pub mod fixed;
 pub mod frames;
 pub mod grid;
 mod horse;

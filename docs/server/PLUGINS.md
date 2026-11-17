@@ -77,7 +77,11 @@ Stand-in generation rules:
   lets a subclass override that the stand-in does not (`standingen virtuals <dll> <Managed>`;
   must be empty).
 - Empty facade assemblies (`facades/`) named after the merged game/engine assemblies (plus
-  `System.Drawing`) satisfy plugins' `// Reference:` file check.
+  `System.Drawing`) satisfy plugins' `// Reference:` file check. System.Drawing.Common stays 4.7
+  (bitmaps through libgdiplus); its types the runtime moved (ColorTranslator) are hidden from
+  plugin compiles (`Oxide.CSharp/RoslynCompiler.cs` `HideMoved`).
+- `Debug.Log*` fire `Application.logMessageReceived(Threaded)`; Get/SetStackTraceLogType keep a
+  per-type value (`Standin/Impl/Logging.cs`).
 - `task plugins:build STANDIN=out/x/standin PLUGINHOST=out/x/host` (and `modscan:load PLUGINHOST=…
   LOADOUT=…`) builds a worktree's own host instead of the shared `out/plugins/<build>`.
 
@@ -152,8 +156,11 @@ Proxies (`dotnet/Standin/Impl` + `dotnet/RsfHost`):
     (`HostApi.metabolism`).
   - Inventory: the main/belt/wear items as `ItemInfo` (`HostApi.inventory`). The containers are
     rebuilt only when that list changed.
-  `Players.RefreshAll` re-reads every connected player at frame start. `ItemManager.bpList` and
-  `ItemDefinition.Blueprint` come from truth blueprints.json.
+  `Players.RefreshAll` re-reads every connected player at frame start. `ItemManager.bpList`,
+  `ItemDefinition.Blueprint` (non-craftable ones too) and Initialize's lookups (`itemToBlueprint`,
+  `defaultBlueprints`, `ingredientToBlueprints`) come from truth blueprints.json
+  (`RsfHost/TruthData.cs`). A player proxy also has an empty `ItemCrafter` and `PlayerEyes`
+  looking along +z (view angles are not mirrored).
   `PersistantPlayerInfo` is not mirrored: the server has no per-player blueprint store yet.
 - `GameManifest.GUIDToObject` resolves through `GUIDToPath` to the prefab template (HumanNPC loads).
 - Write-back (`RsfHost/WriteBack.cs`): after every managed call, each entity proxy's position,

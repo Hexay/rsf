@@ -83,6 +83,41 @@ fn compare(i: usize, want: &Dump, got: &Dump, t: &mut Tally) {
     }
 }
 
+/// The deep-sea RHIBs' hull poses as `rsf.pose` steps: vanilla's buoyancy + PhysX motion is
+/// unseedable (VEHICLES.md § Not ported), so each frame's `AIDriverUpdateLoop … @x,y,z` (det-invokes)
+/// pins the root; yaw is the heading over ±`HALF` frames, kept while the hull barely moves.
+/// `RSF_NPC_BOAT_PINS=0` runs without (the unpinned score).
+fn boat_pins(dir: &std::path::Path) -> Vec<(u32, String)> {
+    const HALF: usize = 8;
+    if std::env::var("RSF_NPC_BOAT_PINS").is_ok_and(|v| v == "0") {
+        return Vec::new();
+    }
+    let text = std::fs::read_to_string(dir.join("det-invokes.txt")).unwrap_or_default();
+    let mut tracks: BTreeMap<u64, Vec<(u32, [u32; 3])>> = BTreeMap::new();
+    for l in text.lines().filter(|l| l.contains(" BaseVehicle.AIDriverUpdateLoop RHIB ")) {
+        let w: Vec<&str> = l.split_whitespace().collect();
+        let (Some(frame), Some(id), Some((_, at))) = (w[0].parse().ok(), w.get(6).and_then(|s| s.parse().ok()), l.rsplit_once('@')) else { continue };
+        let b: Vec<u32> = at.split(',').filter_map(|h| u32::from_str_radix(h, 16).ok()).collect();
+        if let [x, y, z] = b[..] {
+            tracks.entry(id).or_default().push((frame, [x, y, z]));
+        }
+    }
+    let mut steps = Vec::new();
+    for t in tracks.into_values() {
+        let mut yaw: Option<f32> = None;
+        for (i, &(frame, p)) in t.iter().enumerate() {
+            let (a, b) = (t[i.saturating_sub(HALF)].1, t[(i + HALF).min(t.len() - 1)].1);
+            let (dx, dz) = (f32::from_bits(b[0]) - f32::from_bits(a[0]), f32::from_bits(b[2]) - f32::from_bits(a[2]));
+            if dx.hypot(dz) > 0.2 {
+                yaw = Some(dx.atan2(dz).to_degrees());
+            }
+            let y = yaw.map_or(String::new(), |y| format!(" {}", y.to_bits()));
+            steps.push((frame, format!("rsf.pose rhib.deepsea.prefab~ {} {} {}{y}", p[0], p[1], p[2])));
+        }
+    }
+    steps
+}
+
 #[test]
 #[ignore = "needs out/truth/26139947, staged npcs.json, the m2 map + navmesh, the install and a vanilla npc-combat run"]
 fn npc_combat_matches_vanilla() {
@@ -125,7 +160,9 @@ fn npc_combat_matches_vanilla() {
     };
     // the save's spawn groups (tunnel/underwater dwellers, dungeon scarecrows): their start-list
     // SpawnInitial and SpawnHandler's group tick, as determinism::start::install
+    let pins = boat_pins(dir);
     let install = |w: &mut bevy_ecs::world::World| {
+        w.resource_mut::<crate::scenario::Scenario>().add_steps(pins);
         w.insert_resource(NpcDumps::default());
         w.insert_resource(crate::determinism::census_pairs::NpcPairs::new(by_type));
         let invokes = crate::determinism::start::start_invokes(w);

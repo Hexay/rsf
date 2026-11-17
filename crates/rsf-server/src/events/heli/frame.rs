@@ -29,20 +29,18 @@ pub fn update(world: &mut World) {
     wreck::think(world);
 }
 
-/// port: PatrolHelicopterAI.FixedUpdate — on vanilla's 1/16 s fixed steps (every 2nd frame).
+/// port: PatrolHelicopterAI.FixedUpdate — on vanilla's 1/16 s fixed steps (`clocks::fixed`).
 #[crate::probe::hit]
 pub fn fixed_update(world: &mut World) {
-    let time = crate::determinism::start::time(world);
-    if (f64::from(time) * 16.0).fract() != 0.0 {
-        return;
-    }
-    let helis: Vec<Entity> = with_query::<(Entity, &PatrolHeli), (), _>(world, |q, w| q.iter(w).map(|(e, _)| e).collect());
-    for &e in &helis {
-        with_heli(world, e, |world, h| death::physics_death_check(world, h));
-    }
-    for e in helis {
-        with_heli(world, e, |world, h| super::parent::physics_step(world, e, h));
-    }
+    crate::clocks::fixed::each_step(world, |world, _| {
+        let helis: Vec<Entity> = with_query::<(Entity, &PatrolHeli), (), _>(world, |q, w| q.iter(w).map(|(e, _)| e).collect());
+        for &e in &helis {
+            with_heli(world, e, |world, h| death::physics_death_check(world, h));
+        }
+        for e in helis {
+            with_heli(world, e, |world, h| super::parent::physics_step(world, e, h));
+        }
+    });
 }
 
 fn tick(world: &mut World, e: Entity, h: &mut PatrolHeli) {

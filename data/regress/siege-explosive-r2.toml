@@ -1,0 +1,30 @@
+note = "repro siege-explosive: two explosive charges and an incendiary one spawned, a hatchet hit lights the first, its blast lights the neighbours, the chain goes off"
+source = "out/botfarm/repro-veh24/r2"
+area = "siege"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "5c58e4925bfc43657203c66ffa9cc34a18cc52b7b8e2215ce9dbbbecd34821d2"
+"tap.jsonl" = "a7bee589f7ad5af1133c4ac0c1949257127893a84c632ab6307d4944a71388f5"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "7132c798adf48073761025325399c5929e5321049dca8efccc49305a3e91b00d"
+"window.end.sav" = "43372b9c085fa3568e9f7fe815140000333d59b3e7e7bd7ba4f819a7b316d72a"
+"window.navmesh" = "5fe48cdebab4e96409ad9c97dfe433ba058c9d4585b84da3c2ba29842a4aec41"
+"window.sav" = "6a4fad9a10cf780ef4aa5f9a247794f0601d19d956c7e6dda3b97cfe88580f30"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 52
+absent = []
+causes = []

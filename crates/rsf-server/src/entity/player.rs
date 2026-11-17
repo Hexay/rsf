@@ -158,9 +158,7 @@ pub fn update_network_group(world: &mut World, e: Entity) {
 /// run first (`plugins::route_server`).
 #[crate::probe::hit]
 pub fn player_init(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdentity) {
-    if crate::plugins::route_server::player_init(world, e, who.userid, &who.name) != Some(false) {
-        player_init_unrouted(world, e, conn, who);
-    }
+    crate::plugins::route_server::player_init(world, e, who.userid, &who.name, |w| player_init_unrouted(w, e, conn, who));
 }
 
 fn player_init_unrouted(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdentity) {

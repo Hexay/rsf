@@ -13,6 +13,7 @@ pub mod item_hooks;
 mod net;
 mod queries;
 pub mod route;
+mod route_gate;
 pub mod route_server;
 mod view;
 mod writes;
@@ -147,7 +148,7 @@ fn boot(world: &mut World, mut s: Settings) -> Vec<Effects> {
 
 /// A console line, before the built-in commands; `Some(reply)` when a plugin took it.
 pub fn console(world: &mut World, source: &Source, line: &str) -> Option<String> {
-    world.get_resource::<Plugins>()?.host.as_ref()?;
+    host_up(world)?;
     let (user_id, name, auth, kind) = match source {
         Source::Server => (0, String::new(), 2, rsf_plugins::SOURCE_SERVER),
         Source::Rcon { name, .. } => (0, name.clone(), 2, rsf_plugins::SOURCE_RCON),
@@ -201,7 +202,7 @@ pub fn player_disconnected(world: &mut World, player: Entity, reason: &str) {
 
 /// (user id, name, auth level) when the host runs and `player` is a player.
 fn player_identity(world: &World, player: Entity) -> Option<(u64, String, i32)> {
-    world.get_resource::<Plugins>()?.host.as_ref()?;
+    host_up(world)?;
     let p = world.get::<Player>(player)?;
     let auth = p.owner.and_then(|c| crate::conn::connection(world, c)).map_or(0, |c| c.auth_level as i32);
     Some((p.userid, p.name.clone(), auth))
@@ -229,12 +230,21 @@ fn absolute(p: &std::path::Path) -> String {
 }
 
 /// `f` with the world readable by the managed side (`view`). The host is out of `Plugins` while
-/// `f` runs, so a call reached from inside it (a re-entrant hook) finds none and is skipped.
+/// `f` runs, so a call reached from inside it (a re-entrant hook) finds none and is skipped,
+/// unless a routed method's own body runs (`PluginHost::lent`).
 fn with_host<R>(world: &mut World, f: impl FnOnce(&mut PluginHost) -> R) -> Option<R> {
-    let mut host = world.get_resource_mut::<Plugins>()?.host.take()?;
+    let taken = world.get_resource_mut::<Plugins>()?.host.take();
+    let lent = taken.is_none();
+    let mut host = taken.or_else(PluginHost::lent)?;
     let r = rsf_plugins::with_view(&mut view::View(world), || f(&mut host));
-    if let Some(mut p) = world.get_resource_mut::<Plugins>() {
+    if let Some(mut p) = world.get_resource_mut::<Plugins>().filter(|_| !lent) {
         p.host = Some(host);
     }
     Some(r)
+}
+
+/// The host is up and reachable from here (`with_host`).
+fn host_up(world: &World) -> Option<()> {
+    let p = world.get_resource::<Plugins>()?;
+    (p.host.is_some() || PluginHost::lent().is_some()).then_some(())
 }

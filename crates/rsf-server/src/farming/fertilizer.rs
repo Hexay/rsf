@@ -42,10 +42,13 @@ pub fn on_item_added(world: &mut World, planter: Entity, itemid: i32) {
 /// `Item.UseItem(1)` on the fertilizer stack in `slot` of planter `planter`.
 pub fn use_one(world: &mut World, planter: u64, slot: i32) {
     let (Some(e), Some(fid)) = (entity_of(world, planter), fertilizer_id(world)) else { return };
+    let stack = world.get::<LootInventory>(e).and_then(|inv| inv.0.items.iter().find(|i| i.position == slot && i.itemid == fid).map(|i| i.uid));
+    let Some(uid) = stack else { return };
+    let n = crate::plugins::item_hooks::item_use_in(world, e, uid, 1);
     let Some(mut inv) = world.get_mut::<LootInventory>(e) else { return };
     let c = &mut inv.0;
-    let Some(i) = c.items.iter().position(|i| i.position == slot && i.itemid == fid) else { return };
-    c.items[i].amount -= 1;
+    let Some(i) = c.find(uid) else { return };
+    c.items[i].amount -= n;
     if c.items[i].amount <= 0 {
         c.items.remove(i);
     }

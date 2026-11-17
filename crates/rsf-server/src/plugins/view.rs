@@ -88,6 +88,16 @@ impl WorldView for View<'_> {
         super::route::original(self.0, site, call)
     }
 
+    /// The prefixes' effects land first, as a prefix's writes and calls do in vanilla.
+    fn own_body(&mut self, site: Site, call: &Route) -> f64 {
+        super::effects::apply(self.0, rsf_plugins::take_prefix_effects());
+        if site.kind() != rsf_plugins::sites::Kind::Gate {
+            return super::route::original(self.0, site, call);
+        }
+        super::route_gate::run_own(self.0, site, call);
+        1.0
+    }
+
     fn physics(&mut self, q: &rsf_plugins::PhysicsQuery, out: &mut Vec<rsf_plugins::PhysicsHit>) {
         super::queries::physics(self.0, q, out);
     }
