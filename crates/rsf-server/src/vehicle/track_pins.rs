@@ -53,7 +53,7 @@ pub fn apply_stationary(world: &mut World) {
         q.iter_mut(world)
             .map(|(e, mut p)| {
                 let n = p.0.iter().take_while(|s| s.0 <= t).count();
-                (e, p.0.drain(..n).last().map(|s| s.1), p.1)
+                (e, p.0.drain(..n).next_back().map(|s| s.1), p.1)
             })
             .collect()
     });
@@ -70,8 +70,7 @@ pub fn apply_stationary(world: &mut World) {
     }
 }
 
-/// `BaseVehicle.AnyMounted` over `allMountPoints` (a car's are its modules').
-fn any_mounted(world: &mut World, vehicle: Entity) -> bool {
-    let seats = super::engine::car::seats(world, vehicle);
-    seats.into_iter().chain([vehicle]).any(|s| super::mount::mounted_on(world, s).is_some())
+/// `BaseVehicle.AnyMounted`: its `InUse` (`mount::update_mount_flags`).
+fn any_mounted(world: &World, vehicle: Entity) -> bool {
+    flags::has(world, vehicle, flags::IN_USE)
 }

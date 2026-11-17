@@ -42,7 +42,8 @@ fn root_frame(world: &World, root: Entity) -> (rsf_physics::Vec3, rsf_physics::Q
 
 impl Mounted {
     fn new(world: &World, seat: Entity, anchor: Vec3) -> Self {
-        let root = super::vehicle_of(world, seat).unwrap_or(seat);
+        // A module's transform is car-local: a car seat's frame is the car's.
+        let root = super::engine::car::car_of(world, seat).unwrap_or(seat);
         let (p, q) = root_frame(world, root);
         let a: rsf_physics::Vec3 = anchor.into();
         Self { seat, root, local: q.rotate_inv(a - p) }
