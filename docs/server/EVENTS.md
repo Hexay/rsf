@@ -90,6 +90,12 @@ fields (entities.json).
   `events::fall` (its `hasLanded` when it lands). Off the map it lands on the `TerrainMargin`
   planes (rsf-physics `world/margin.rs`).
 - NPC deaths dismount their seat (`EnsureDismounted`); `ValidBounds` kills NPCs outside the world.
+- Reinforcements (`reinforce.rs`): `HackableLockedCrate.StartHacking`'s `HackingStarted`
+  (Vis.Entities 20 m, mask 257) reaches the oil rigs' `ReinforcementsListener` → `TryCall`: a
+  landing CH47 `startDist` (500) out from the closest landing zone, away from the world centre.
+  Unchecked: truth's landing zones are the 1000/12345 world's (bigmap's rigs need their own), and a
+  repro (`data/repro/oilrig-hack.txt`, `up --world default`) could not reach the spawned crate
+  (the bot's view never listed it); the listener also needs a collider on mask 257 in our scene.
 - World check `ch47_matches_vanilla` (`out/events9/ch47a`, data/scenarios/ch47.txt, capture line
   there): 6081/6081 over 1041 dumps. Riders by local pose (1 cm), the crate's rest pose to 25 cm.
 
@@ -106,6 +112,65 @@ toward the mean of six heights ahead, a turn toward the patrol point (its own `C
 m/s along the stored rotation's forward. `RetireToSunset` (600 s, or `rsf.call`) heads to
 (10000, 10000); past 4900 m `DelayedDestroy` kills it. The rotation is stored once (re-storing
 moves an ulp). Missiles (`nextMissileTime`) are never fired by vanilla's server.
+
+## Halloween hunt (`hunt/`)
+
+`event_halloween` (every 24–36 h) spawns `HalloweenHunt` (an `EggHuntEvent`) at the origin; prefab
+data = truth entities.json raw fields (warmup 15 s, warn 20 s, `HuntablePrefab`, `placementAwards`).
+- `ServerInit`: a previous `serverEvent` killed; `SpawnInitialEggs` runs to its first yield inside
+  `SpawnEggs` (rand site), drawing 4–5 points per visible active player (`onUnitSphere` flattened,
+  15–25 m); the 105 m casts (mask 10551297, else `GetHeight`) and the spawns follow next frame,
+  Disabled until `StartEvent`. Each `CollectableEasterEgg.ServerInit` draws one of Reserved1–3.
+- `RPC_StartPickUp`/`RPC_PickUp` (IsVisible 3): 0.8–2 s apart on realtime unless an `EasterBasket`
+  is held; an active hunt scores (`DoNetworkUpdate` 2 s later), gives `itemToGive` and spawns 1–2
+  more in a 90° cone ahead (cast from 100 m), ≤ 25 per player.
+- `Update`: Reserved1 20 s before the end; at 180 s Reserved2, eggs killed, the winners
+  broadcast/told, awards (PickedUp), `Cooldown` kill 10 s later. Hunt invokes run late.
+- Gaps: `eggVision` and `isInvisible` read as 0/false; the coroutine's 1.5 ms frame budget is not
+  modelled (all casts in one frame); `List.Sort` ties past 16 hunters.
+- Check: regress `events27-halloween` (botfarm repro `data/repro/halloween.txt`, bigmap): 0/33
+  actions differ, every candy mapped, the end messages equal. Its rand sites are new in tools/tap
+  (`EggHuntEvent.*`, `CollectableEasterEgg.ServerInit`).
+
+## Travelling vendor (`vendor.rs`)
+
+`TravellingVendorEvent.RunEvent` needs a main road (path `hierarchy` 0) and a ring road among them
+(ends equal): only `GenerateRoadRing` makes main roads, from its `MinWorldSize`. Neither test world
+has one (1000/12345: Road 0 hierarchy 1, Road 1 hierarchy 2; 2000/2026: 1 and 2 only), so vanilla
+never spawns the vendor there; ours ports the gate, `SpawnTravellingVendorForEvent` up to the ring
+lookup and `travellingvendor.startevent`. The vehicle (WheelCollider drive, pullovers, patrons,
+`BuildingCheck`, lifetime) waits for a ring-road world (truth, physics and building bakes for it).
+Parity plan then: pin the rigid body's pose/velocity per fixed step from probe records as the CH47
+does (`ch47/pins.rs`); port `ProcessState`, pullover queries, `FetchTargets`, obstacle sweeps,
+indicators and the invokes on top; capture with bots (patrons need real connections).
+
+## Coverage (vanilla 26139947)
+
+| System | Ours | Check |
+|---|---|---|
+| `event_airdrop` (CargoPlane, SupplyDrop, SupplySignal) | ported | world check 67/67 |
+| `event_helicopter` (PatrolHelicopter) | ported | HELI.md world checks |
+| `event_cargoship` + scientists | ported; cranes, harbor containers, radiation volume not | 19128/19128 |
+| `event_cargoheli` (CH47) | ported | 6081/6081 |
+| `event_roadbradley` | ported; `WipeTimer` gate skipped | BRADLEY.md |
+| `event_f15e` | ported; `WipeTimer` gate skipped | 438/438 |
+| `event_halloween` (HalloweenHunt) | ported | regress `events27-halloween` |
+| `event_travellingvendor` | gate only (no ring road on our worlds) | — |
+| `EventScheduleWipeOffset` / `WipeTimer` | missing | — |
+| Easter `EggHuntEvent` (no schedule; spawned by hand) | ported with the hunt | unchecked |
+| Oil rig hackable crate | ported | replays |
+| Oil rig CH47 reinforcements (`CH47ReinforcementListener`) | ported (`ch47/reinforce.rs`) | unchecked (§ CH47) |
+| Oil rig RHIBs (`ScientistBoatOilrigManager`, BoatAI) | ported | VEHICLES.md |
+| Monument puzzles: `PuzzleReset` | load-time `ForcePuzzleReset` only; `ResetTick` timer missing | replays |
+| Keycard doors (`CardReader`, `FuseBox`) / `PressButton` | missing / ported | — |
+| `NoPlayersIOReset` | missing | — |
+| Launch site Bradley (`BradleySpawner`) | missing | — |
+| Excavator (`ExcavatorArm`, `ExcavatorSignalComputer`) | missing | — |
+| MLRS | ported | VEHICLES.md § MLRS |
+| Deep sea (`DeepSeaManager`) | closed timer, portals; opening, islands, ghost ships missing | — |
+| Dive sites | populations ported | heli main check |
+| XMas refill, `SantaSleigh`, `AdventCalendar` (`xmas.enabled` off) | missing | — |
+| `ConvarTimedPrefabSpawner` (interval 0: off) | missing | — |
 
 ## Checks
 

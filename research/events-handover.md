@@ -1,4 +1,4 @@
-# Events handover (fix-events26)
+# Events handover (fix-events27)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -145,10 +145,12 @@ Docs:
 | heli main / guns / strafe3 / flee | 2072/2072 physx (out/ev21/heli-main), 166/166, 672/672, 482/482; fireball dumps 0 |
 | heli-f3 (out/ev23/heli-f3) | 3238/3238 over 358 dumps (3 past the census end); fireball dumps 0 |
 | f15 (out/ev26/f15a) | 438/438 |
+| halloween hunt (regress `events27-halloween`) | 0/33 actions differ, 0 unmapped |
 
 ## Install at merge
 
-- Nothing (events24's safezones installed with batch 5; F15 needs no truth change).
+- Nothing to install: no truth change; the regress entry `events27-halloween` is already in
+  out/regress (pinned from out/botfarm/ev27/r1). Rebuild shared tap bins for the new rand sites.
 
 ## Next
 
@@ -160,10 +162,13 @@ Docs:
    (`autoturret`), BoatAI, siege (`vehicle/siege.rs` driver), ballista (`ballista/fire.rs`),
    attack heli rockets (`engine/rockets.rs`: `InSafeZone` false), player-side effects,
    `TriggerSafeZoneOverride`. Vehicles re-evaluate `Reserved10` on safe zone changes only.
-4. Events not covered: `event_travellingvendor` (TravellingVendor, 1671 lines: WheelCollider
-   vehicle on road splines, pullovers, patrons; needs wheel physics), `event_halloween`
-   (HalloweenHunt = EggHuntEvent: eggs around active players, scores, awards; a capture needs
-   bots). `EventScheduleWipeOffset` runs (F15, road Bradleys) need `WipeTimer`.
+4. Coverage table: docs/server/EVENTS.md § Coverage. events27 ported the Halloween hunt (checked),
+   the vendor's event gate (no ring road on either test world: the vehicle needs a ring-road world
+   first, plan in § Travelling vendor) and CH47 reinforcements (unchecked: bigmap landing zones
+   missing from truth ch47.json, which is the 1000 world's; the repro bot never saw the crate it
+   spawned on the rig at (828, 36.1, −441), maybe the rig lies outside the network grid).
+   Missing, by value: `PuzzleReset.ResetTick` (852 lines), keycard doors (CardReader/FuseBox),
+   Excavator, Launch site `BradleySpawner`, `WipeTimer` (F15/road Bradley gates), DeepSea opening.
 5. Fireball merge (`UpdateIsStationary`'s `CanMerge` branch, `AddLife`) once flame turret or
    flamethrower fireballs spawn.
 6. Capsule probe left: `PressButton (2)/big_button` (probe 6163) is 1 ulp off since the reroot.
@@ -175,6 +180,10 @@ Docs:
 
 ## Gotchas
 
+- Repro on our own clone: `BOTFARM_REPRO_RUN=ev27 TAP_BIN=out/tap-bin/ev27`, `up --server-dir
+  /srv/agents/work/rust-builds/26139947-ev23 --port 29770` (`--world default` for 1000/12345). A new
+  rand site needs tools/tap/src/RandTap.cs and a fresh `up` (tap-run rebuilds it); `up` restarts
+  the run counter, overwriting r1….
 - Per-frame dumps: a scenario range needs the step (`33-370/1`). A scenario outside data/:
   `SYSTEM=../../out/<dir>/<name> PROBES=… VEC_OUT=out/…` (vectors-run writes data/vectors otherwise).
 - Captures need `RSF_DET_RANDLOG=1`, and `RSF_DET_INVOKES=0-<frames>` when invoke order matters.

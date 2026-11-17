@@ -12,6 +12,7 @@ pub mod dump;
 mod flight;
 pub(super) mod path;
 pub mod pins;
+pub mod reinforce;
 mod states;
 
 use bevy_ecs::prelude::*;
