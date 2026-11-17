@@ -16,6 +16,7 @@ mod loot;
 pub use loot::by_ticks as loot_by_ticks;
 pub mod pins;
 mod queues;
+mod refrigeration;
 pub mod save_clock;
 pub mod sentry;
 mod spoil;

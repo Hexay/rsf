@@ -1,52 +1,57 @@
-# Electricity handover (fix-io18)
+# Electricity handover (fix-io21)
 
-Branch `fix-io18` (worktree `/srv/agents/work/rf-io6`) = fix-io17 e9bc1eab + the commit below
-(merge origin/master once fix-io15 0177c99a is on it; it was not on 2026-11-17). IO ports:
-`cargo test -p rsf-io --test vectors --test prefab`; IO world check:
-`RSF_IO_WORLD=<vanilla server.log> task io:world`. Docs: docs/server/DEPLOYABLES.md § IO graph,
+Branch `fix-io21` (worktree `/srv/agents/work/rf-io6`) = fix-io20 296842c3 + origin/fix-events26-pin
+(merge c1cb8341, batch 8) + the commits below. IO ports: `cargo test -p rsf-io --test vectors
+--test prefab`; IO world check: `RSF_IO_WORLD=<vanilla server.log> task io:world`. Docs:
+docs/server/DEPLOYABLES.md § IO graph and § Elevator, docs/server/PARENTING.md,
 docs/server/TURRETS.md § Player turrets: brain. Earlier work: git history of this file.
 
-## Done (fix-io18)
+## Done (fix-io21)
 
-1. Player turret targeting on replays (`autoturret/replay.rs`, TURRETS.md): the brain runs beside
-   the recorded idle ticks. turret-power now equal to vanilla (targetacquired, aimDir).
-2. `GlobalPowerCounter` starts at 1 (rsf-io `turret.rs`): a spawned turret's `powerOrder`;
-   AutoTurret.Save writes `rcEntity` on disk (identifier/password "").
-3. `WireTool.CanPlayerUseWires`: the eyes' Prevent_Building overlap (map + entity colliders;
-   `IgnoreWireCheck` tags and `TriggerMonumentIOArea` not baked). Vanilla refused the sprinkler
-   repro's wires at a lighthouse; ours connected. Debug line names the volume's monument.
-4. Bot: `respawn` waits for the new life before `wake` (a joined-dead bot stayed asleep, so every
-   tick holstered: the elevator's "not the active item" on both servers). `wet` verb (REPRO.md).
-5. `data/probes-io.toml`: AutoTurret SetTarget/SetIsOnline/OfflineTick/TargetTick/ObjectVisible.
+1. Merge with fix-events26-pin: `Invoke::late` keeps Elevator and Hunt timers; RAW_FIELD_TYPES is
+   the union (16).
+2. io20's crush-trigger order + dead-player rule re-verified: offline rerun of repro-io21 r1
+   (`data/repro/elevator-crush.txt`) 0/32 differ, state unchanged (11 differ, none the lift).
+3. `rsf-io/src/kind.rs` → `kind/{mod,state,types}.rs` (enum + impls / state structs / `of_type`).
+4. New kinds: PressurePad (`pad.rs`, root; server `io/detector.rs` box trigger from the bundle),
+   SpookySpeaker (`spooky.rs`), StrobeLight (`strobe.rs`); RPCs in `electric/lights.rs`, host
+   requests in `io/mod.rs`. DEPLOYABLES.md § IO graph has the rules.
+5. IFoodSpoilModifier (`clocks/refrigeration.rs`): powered Fridge / VendingMachine multiplier,
+   InRefrigeratedContainer, refrigeratedSeconds.
 
-## Repro status (vanilla `BOTFARM_REPRO_RUN=repro-io16`, install 26139947-io, port 29315; down)
+## Repro (vanilla `BOTFARM_REPRO_RUN=repro-io22`, install 26139947-io, port 29315; down)
 
 Up: `repro up --server-dir /srv/agents/work/rust-builds/26139947-io --port 29315 --world bigmap
---probes data/probes-io.toml` (94 s warm).
-- turret-power r1 (offline rerun with this branch): 1/28 — an NPC sentry's extra targetlost +
-  firegun at #20 (preexisting, not looked at); turret state equal.
-- elevator r5: both floors placed (boxes as stands), lift RPCs run; 3/32 differ, all the lift
-  ride: (a) ours' AntiHack rejects the tick after `teleportpos` onto the lift and sends
-  `forcepositiontoparentoffset` (vanilla none); (b) ours' parent flaps lift↔none while it moves
-  (TriggerParent on the moving lift) and sends an extra lift `update`; (c) so the second
-  `Server_RaiseLowerFloor` fails ours' `IsVisible(3.0)`. Lift parenting = next.
-- sprinkler r6–r9: the `wet` spots found (-510,244 lighthouse; -682,-412 lighthouse; 736,-386 and
-  634,130 harbor) are Prevent_Building: both servers refuse the wires, states equal. Needs a coast
-  spot outside monuments (give `wet` a larger inland offset or a spot list), then the hose.
-- igniter: `moveitem` extra `updateloot` (furnace fill): ours' `PlayerLoot.MarkDirty` 0.1 s
-  invoke sends where vanilla's does not; check `SendUpdate`'s early outs vs the bot's loot end.
+--probes data/probes-io.toml` (147 s; probes-io.toml now has the pad/strobe/speaker fns).
+
+- r1 `data/repro/io-small.txt` (new): pad → strobe, speaker and powered fridge with apples;
+  2/35 differ. State: every IO entity equal (strobe health after SelfDamage, fridge items);
+  13 differ are frogs/cows/balloon/research-table ulps. #12: missing
+  `client_receivevalidmissionstates` at the join (missions, not IO). #34: one `PlaySpookySound`
+  missing — vanilla's repeats came at +11.1/+6.1/+6.3 s (probe), InvokeRandomized jitter from
+  vanilla's Random; a non-lockstep replay draws ours' own stream (DEPLOYABLES.md § IO graph,
+  invoke jitter), so not a port gap.
+
+## Regress
+
+`replay regress run siege-wire-s1 siege-wire-s3 parent-balloon clocks-s5 hurt-fire-s33 -j 2`:
+5 pass on c1cb8341 and on b7b43d07 (siege-wire-s1 better: 56 < 57). No Regress-Accept needed.
 
 ## Open (next)
 
-- Elevator lift ride (above); then the hurt trigger, VehicleTrigger, MaxFloor/OBB checks.
-- IO classes without a Kind (truth entities.json, IOEntity chain): Chandelier, StrobeLight,
-  StringLights, ChristmasLights, NeonSign, DigitalClock, SpookySpeaker, TeslaCoil, FogMachine,
-  SnowMachine, LaserLight/DiscoFloor/AudioVisualisationEntityLight, PressurePad, LaserDetector,
-  SmartSwitch/SmartAlarm/StorageMonitor, Fridge, WaterPurifier(s), FluidSwitch, industrial set.
-- Clan score of the gearbox rotator (`AddClanScore`): not started.
-- Gotchas: `wait 3000` after `clear 20`; `wire` approaches both ends (the input last: a pump in
-  the sea puts the bot's eyes there); DoPlace needs eyes ≤ maxplaceDistance + 1 m and above the
-  socket surface (LOS).
+- IO classes still without a Kind: PoweredWaterPurifier (needs the WaterPurifier liquid
+  conversion, none ported), DigitalClock (alarms need a TOD OnMinute hook + RPC_SetAlarms +
+  Save/Load); medium: LaserDetector (BaseDetector + TraceAll spherecast CanSee), StorageMonitor,
+  TeslaCoil, FogMachine/SnowMachine power, NeonSign, FluidSwitch (liquid gravity source),
+  IndustrialStorageAdaptor; large: IndustrialConveyor, IndustrialCrafter. VendingMachine has no
+  IO kind (ConsumptionAmount = PowerConsumption 5): until it has, ours never powers one, so its
+  0.1 spoil multiplier never applies.
+- ElevatorStatic (monument lifts: elevator.static[.top|.office.top]): floors found by a 200 m
+  TraceAll down on layer 18 triggers at Spawn / 1 s after load, Reserved8 always, R3 power pulse
+  for 10 s on arrival, floorList/floorDisplay in Save. Not started.
+- Spoiled swap at 0 (DeductTimeFromFoodItem) still not ported.
+- AudioVisualisationEntity / ConnectedSpeaker: R8-rising `Client_PlayAudioFrom` not ported.
+- Gearbox clan score: clans area (`io/fuse.rs:120`). Elevator first-ride 1/32: replay grid phase.
 
 ## Install at merge
 

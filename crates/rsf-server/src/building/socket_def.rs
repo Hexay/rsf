@@ -58,6 +58,8 @@ pub struct ConstructionSocketDef {
     pub angle_allowed: f32,
     pub wants_inside: bool,
     pub support: f32,
+    /// `ConstructionSocket_Elevator.MaxFloor` (0 on other sockets).
+    pub max_floor: i32,
 }
 
 /// `Socket_Free`'s fields (also `Socket_Free_Snappable`'s).

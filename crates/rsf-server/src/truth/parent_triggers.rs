@@ -40,6 +40,8 @@ pub struct ParentTrigger {
     pub override_other_triggers: bool,
     pub check_for_obj_under_feet: bool,
     pub do_clipping_check: bool,
+    /// `TriggerParentElevator.IgnoreParentEntityColliders`.
+    pub ignore_entity_colliders: bool,
     /// `associatedMountable`'s transform path, when set.
     pub associated_mountable: Option<String>,
 }
@@ -94,6 +96,7 @@ pub fn parse(c: &Value) -> Option<ParentTrigger> {
         override_other_triggers: flag(c, "overrideOtherTriggers", false),
         check_for_obj_under_feet: flag(c, "checkForObjUnderFeet", false),
         do_clipping_check: flag(c, "doClippingCheck", false),
+        ignore_entity_colliders: kind == Kind::Elevator && flag(c, "IgnoreParentEntityColliders", false),
         associated_mountable: c.get("$associatedMountable").and_then(Value::as_str).map(str::to_owned),
     })
 }

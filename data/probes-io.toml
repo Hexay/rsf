@@ -47,3 +47,19 @@ fn = "AutoTurret.ObjectVisible"
 args = ["obj"]
 watch = ["this.aimDir", "this.eyePos.position"]
 ret = true
+
+[[probe]]
+fn = "PressurePad.OnDetectorTriggered"
+
+[[probe]]
+fn = "PressurePad.UnpowerTime"
+
+[[probe]]
+fn = "StrobeLight.UpdateHasPower"
+args = ["inputAmount", "inputSlot"]
+
+[[probe]]
+fn = "StrobeLight.SelfDamage"
+
+[[probe]]
+fn = "SpookySpeaker.SendPlaySound"

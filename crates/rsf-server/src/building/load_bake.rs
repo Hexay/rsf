@@ -26,6 +26,7 @@ fn construction_socket(f: &Json) -> ConstructionSocketDef {
         angle_allowed: f32_of(f, "angleAllowed"),
         wants_inside: bool_of(f, "wantsInside"),
         support: f32_or(f, "support", 1.0),
+        max_floor: i32_of(f, "MaxFloor"),
     }
 }
 

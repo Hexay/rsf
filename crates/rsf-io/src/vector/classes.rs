@@ -31,6 +31,7 @@ pub fn read(kind: &mut Kind, ty: &str, v: &Map<String, Value>) -> Result<(), Str
         }
         Kind::Branch { branch_amount } => *branch_amount = need_i("branchAmount")?,
         Kind::Light { consumption } if ty != "OrientableLight" => *consumption = need_i("powerConsumption")?,
+        Kind::Plain { consumption } if ty == "Fridge" => *consumption = need_i("PowerConsumption")?,
         Kind::CustomDoor(c) => {
             c.target_door = v.get("targetDoor").and_then(Value::as_u64);
             c.input_open_amount = i(v, "inputOpenAmount").unwrap_or(0);
@@ -111,6 +112,18 @@ pub fn read(kind: &mut Kind, ty: &str, v: &Map<String, Value>) -> Result<(), Str
             x.consumption = i(v, "PowerConsumption").unwrap_or(x.consumption);
             x.start_delay = f(v, "IgniteStartDelay").unwrap_or(x.start_delay);
             x.frequency = f(v, "IgniteFrequency").unwrap_or(x.frequency);
+        }
+        Kind::PressurePad(x) => {
+            x.press_power_time = f(v, "pressPowerTime").unwrap_or(x.press_power_time);
+            x.press_power_amount = i(v, "pressPowerAmount").unwrap_or(x.press_power_amount);
+        }
+        Kind::Strobe(x) => {
+            x.burn_rate = f(v, "burnRate").unwrap_or(x.burn_rate);
+            x.life_time_seconds = f(v, "lifeTimeSeconds").unwrap_or(x.life_time_seconds);
+        }
+        Kind::Spooky(x) => {
+            x.sound_spacing = f(v, "soundSpacing").unwrap_or(x.sound_spacing);
+            x.sound_spacing_rand = f(v, "soundSpacingRand").unwrap_or(x.sound_spacing_rand);
         }
         Kind::Elevator(x) => {
             for (k, a) in list(v, "previousPowerAmount").iter().filter_map(Value::as_i64).take(3).enumerate() {
@@ -202,6 +215,9 @@ pub fn write(kind: &Kind, m: &mut Map<String, Value>) {
         Kind::Elevator(x) => put(m, "previousPowerAmount", Value::Array(x.previous_power_amount.iter().map(|&a| Value::from(a)).collect())),
         Kind::Plain { .. }
         | Kind::Igniter(_)
+        | Kind::Spooky(_)
+        | Kind::PressurePad(_)
+        | Kind::Strobe(_)
         | Kind::Light { .. }
         | Kind::Switch
         | Kind::Splitter
