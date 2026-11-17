@@ -189,9 +189,8 @@ impl Host for Live<'_> {
     fn ignore_safe_zone_players(&self) -> bool {
         self.b.senses.p.ignore_safe_zone_players
     }
-    fn in_safe_zone(&mut self, _id: u64) -> bool {
-        // TODO: TriggerSafeZone volumes
-        false
+    fn in_safe_zone(&mut self, id: u64) -> bool {
+        self.ent(id).is_some_and(|e| crate::world::safe_zone_trigger::entity_in_safe_zone(self.w, e))
     }
     fn blinded(&mut self) -> bool {
         false
