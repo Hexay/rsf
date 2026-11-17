@@ -11,6 +11,7 @@ static class TruthData
     {
         if (!Directory.Exists(dir)) { Host.Warn($"no truth dir {dir}: ItemManager and StringPool stay empty"); return; }
         LoadStringPool(Path.Combine(dir, "stringpool.json"));
+        TruthObjects.LoadAssets(Path.Combine(dir, "loot.json"));
         Prefabs.Load(dir);
         try { Monuments.Load(dir); }
         catch (Exception e) { Host.Warn($"monuments.json: {e.Message}"); }
