@@ -120,8 +120,9 @@ names plus RsfHost's `CallHook` names; RustCore's I-hook re-emits are folded in)
 `out/plugins24/hook-audit.tsv` (hook, source hook, top-500 subscribers, fired, category, vanilla
 methods). Subscribers = plugins declaring a method of the hook's name.
 
-- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 117 (before this pass 88); of the
-  subscribed, 101 (76). Unfired subscriptions 473 (596), 1867 fired.
+- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 144; of the subscribed, 128.
+  Unfired subscriptions 399, 1941 fired (regenerate: `out/plugins25/fired.txt` = the `hooks!`
+  names + RsfHost's `CallHook` literals).
 - Fired elsewhere than vanilla's point: OnEntitySpawned (first network update), the container
   add/remove pair (after the message), CanAcceptItem (asked on a pre-move copy), OnTick (per sim
   step), OnServerUserSet/Remove (commands only; users loaded from cfg at boot are not in the host's
@@ -129,10 +130,10 @@ methods). Subscribers = plugins declaring a method of the hook's name.
 - Not fired, ≥4 subscribers: OnNpcTarget 9 and the targeting family (CanHelicopterTarget,
   CanBradleyApcTarget, CanBeTargeted, CanHelicopterStrafeTarget, OnHelicopterTarget, OnSamSiteTarget,
   OnCorpsePopulate, OnNpcConversationEnded: no AI port), OnEntityEnter 8 (triggers), OnWeaponFired 7
-  (no ProcessCLProject port), OnQuarryGather 6, OnEntitySaved 5, OnItemResearch 5, OnMapMarkerAdded 5,
-  OnVendingTransaction 5, CanNetworkTo, CanUpdateSign, CanWearItem, OnExcavatorGather,
-  OnFireBallDamage, OnHealingItemUse, OnItemCraftCancelled, OnItemSplit, OnLoseCondition (4 each).
-  33 more at 3, 193 at 1–2: the tsv.
+  (no ProcessCLProject port), OnQuarryGather 6 (rsf-deploy), OnEntitySaved 5, OnMapMarkerAdded 5
+  (no Server_AddMarker port), OnVendingTransaction 5 (rsf-deploy), CanNetworkTo, CanWearItem,
+  OnExcavatorGather, OnItemSplit, OnLoseCondition (4 each). 24 more at 3 (turret startup/shutdown
+  live in engine-free rsf-io: need a host callback), 180 at 1–2: the tsv.
 
 Item hooks pass a `HookItem` (id, amount, skin) in and out. The host creates an Item from it, and
 the server applies what comes back: a new item id creates a new item, and amount 0 means nothing

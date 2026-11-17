@@ -1,45 +1,45 @@
-# Oxide plugin host: handover (2026-11-17, fix-plugins22, plugins24 pass)
+# Oxide plugin host: handover (2026-11-17, fix-plugins23, plugins25 pass)
 
-Branch `fix-plugins22` (from fix-plugins21 431f7d82 + 616aa985), worktree `/srv/agents/work/rf-plugins5`.
-ABI **16** (unchanged). The shared host needs `task plugins:build` at the merge (stand-in `Routed.cs`
-and RsfHost changed). Truth to install (unchanged from plugins23): `out/truth-stage/plugins23/skinnables.json`
-→ `out/truth/26139947/`. Branch host `out/plugins24/host`; `out/plugins24/truth` = shared truth +
-skinnables (`RSF_PLUGIN_TRUTH`). Pushed ungated; checks run: plugins server test (19 plugins),
-clippy -D warnings (rsf-server, rsf-plugins), rsf-plugins tests, porttags lint.
+Branch `fix-plugins23` (from 58b00879 = a9dcc51c + the host.rs test fix), worktree
+`/srv/agents/work/rf-plugins5`. ABI **16** (unchanged: hooks are name-mapped). The shared host needs
+`task plugins:build` at the merge (RsfHost changed: `InteractHooks.cs`, EntityHooks, PlayerHooks;
+stand-in unchanged). Truth to install (unchanged since plugins23):
+`out/truth-stage/plugins23/skinnables.json` → `out/truth/26139947/`. Branch host `out/plugins25/host`;
+`RSF_PLUGIN_TRUTH=out/plugins24/truth`. Pushed ungated; checks run: plugins server test (20 plugins),
+clippy -D warnings (rsf-server, rsf-plugins, all targets), `cargo test -p rsf-plugins`, porttags lint.
 
 ## Done in this pass
 
-- Hook audit (PLUGINS-HOOKS.md § Coverage audit; `out/plugins24/hook-audit.py`, gitignored, →
-  `hook-audit.tsv`): subscribed-and-fired 76 → 101 of 352; unfired subscriptions 596 → 473.
-  New: `plugins/world_hooks.rs` + `RsfHost/WorldHooks.cs` (25 hooks; table rows in PLUGINS-HOOKS.md),
-  ban/unban via `users::set_hooked`/`remove_hooked`. Test `tests/plugins/actions.rs`.
-- Harmony (PLUGINS-HARMONY.md): routes Chat.say, both Chat.BroadcastPlayerAction, BaseMountable.MountPlayer,
-  BaseOven.SVSwitch (`route_entity.rs`, `RoutingMore.cs`); test `tests/plugins/harmony_more.rs`.
-- Load check (PLUGINS-SOAK.md): `--one` stages `[PluginReference]` partners (`plugin-load/deps.rs`),
-  partner compile errors count against the partner (`rank.rs`), Fresh world serves spawn populations
-  (`rsf_plugins::spawns`). Of the 16 harness-only rows: 14 ok in one-plugin runs (`out/plugins24/sub/`),
-  SurveyMySpot = plugin-side load order, MagicEconomicsPanel = Economics not in the corpus.
+- 27 hooks at their vanilla points (PLUGINS-HOOKS.md table, rows from OnDoorClosed down):
+  `plugins/interact_hooks.rs` (doors, signs, vending, stash, spinner, push, bags, code change,
+  revive/healing, research, CanChangeGrade/CanAffordUpgrade, CanDropActiveItem,
+  OnPlayerDropActiveItem), `plugins/event_hooks.rs` (OnMeleeAttack, OnFireBallDamage, airdrop trio,
+  OnCargoShipEgress), OnPlayerRecovered, OnItemCraftCancelled; host `RsfHost/InteractHooks.cs`;
+  test `tests/plugins/interact.rs`.
+- Audit (`out/plugins25/hook-audit.tsv`): subscribed-and-fired 101 → 128 of 352; unfired
+  subscriptions 473 → 399.
 
-## Results
+## Results: pending (runs not read by plugins25)
 
-- Top-500 load: the plugins24 run is invalid (plugin-load was rebuilt mid-run → 424 "crash"
-  No such file). Rerun: `RSF_PLUGIN_TRUTH=out/plugins24/truth RSF_PLUGIN_DEPS=out/modscan/src/oxide-top500
-  target/debug/plugin-load --host out/plugins24/host --plugins out/modscan/src/oxide-top500 --out
-  out/plugins24/load500` (~25 min; build nothing in the worktree meanwhile). Baseline plugins23: 389/498
-  load, 360 ok; expect +14 ok from the harness rows.
-- 78-plugin soak: `out/plugins24/soak78` (see soak78.log; baseline plugins23 4 errors / 0 stand-in hits).
+`out/plugins25/verify.sh <tag> <host> <bindir>` = top-500 load then 78-plugin soak on frozen
+binaries; summary in `out/plugins25/<tag>/verify.log`.
+- Baseline (a9dcc51c, started this pass): `out/plugins25/before/` (host-base, bin). Baseline
+  plugins23: 389/498 load, 360 ok; soak 4 errors, 0 stand-in hits. Expect +14 ok (plugins24 rows).
+- After (f0cd4af5): once `out/plugins25/bin-after` + `host-after` exist (frozen by a background
+  build) and `before` has finished: `bash out/plugins25/verify.sh after out/plugins25/host-after
+  out/plugins25/bin-after` (background, ~1 h; never rebuild those dirs while it runs). Compare
+  load status counts and soak.md error groups with `before`.
 
 ## Next
 
 - Unfired, most-used: OnNpcTarget + targeting family (no AI), OnEntityEnter (triggers), OnWeaponFired
-  (no ProcessCLProject port), OnQuarryGather, OnItemResearch, OnMapMarkerAdded, OnVendingTransaction.
-- OnServerUserRemove: users loaded from cfg at boot are not mirrored into `ServerUsers.users`.
-- OnTick fires per sim step, not at `server.tickrate`.
-- Harmony next: TreeEntity.DidHitMarker, TimedExplosive.SetFuse, CalculateGatherBonus,
-  ItemContainer.CanAcceptItem, DisbandTeam/leaveteam, RespawnAt/StartHealth; ElectricSwitch.RPC_Switch
-  needs a fixture. Older notes: `git show 431f7d82:research/plugins-handover.md`.
+  (no ProcessCLProject port), OnQuarryGather / OnVendingTransaction (in rsf-deploy: need an env
+  callback), OnMapMarkerAdded (no port), CanWearItem, OnItemSplit, OnLoseCondition; turret
+  startup/shutdown/toggle (rsf-io, engine-free).
+- OnAirdrop fires before the plane spawns: skipped when the entity has no view yet.
+- Older notes: `git show a9dcc51c:research/plugins-handover.md`.
 
 ## Tools
 
-- `out/plugins24/test.sh` (RsfHost rebuild + plugins server test), `final.sh`, `sweep.sh` (load + soak).
-- Soak, one plugin, top 500, truth dump, branch host: as `git show 431f7d82:research/plugins-handover.md` § Tools.
+- `out/plugins25/test.sh` (host rebuild, plugins test, clippy, rsf-plugins tests, porttags),
+  `il.sh Type::Method [from] [to]` (IL numbered by opj InjectionIndex), `verify.sh`.
