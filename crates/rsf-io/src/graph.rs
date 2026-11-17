@@ -218,6 +218,8 @@ pub struct World {
     pub oil_production_start_delay: f32,
     /// `AutoTurret.GlobalPowerCounter`.
     pub turret_power_counter: i32,
+    /// ComputerStationIO nodes whose parent station is On (`parentComputer.IsOn()`; the host's).
+    pub stations_on: BTreeSet<u64>,
     /// `WaterCatcher.ForceEnableConditionalSpawning`.
     pub force_enable_conditional_spawning: bool,
 }

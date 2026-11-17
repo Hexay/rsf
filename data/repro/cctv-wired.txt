@@ -1,25 +1,44 @@
-# botfarm repro script (docs/net/REPRO.md): a deployed CCTV camera and computer station (both
-# spawned: DoPlace wants a wall / flat ground) wired to a small generator (`wire`:
-# WireTool.RPC_WireStarted + RPC_MakeConnection; the station's power input is its
-# computerstation.ioent child), the camera named CAM1, bookmarked, viewed (Reserved5; ServerTick's
-# Locked on a non-static camera), dismount.
-# fixed spots around the bigmap rally (-256, 440); spawns face the bot
+# botfarm repro script (docs/net/REPRO.md): a fixed and a PTZ deployed CCTV camera wired to a small
+# generator (`wire`: WireTool.RPC_WireStarted + RPC_MakeConnection), named CAM1/PTZ1, bookmarked
+# from a deployed computer station (powered through its computerstation.ioent child: unpowered,
+# PlayerServerInput dismounts), each viewed (Reserved5) with a foundation cutting its eye, dismount.
+# ServerTick's Locked: only the PTZ one ticks (fixed: skipMoveUpdate) → only it locks.
+# fixed spots around the bigmap rally (-256, 440); spawns face the bot. Gotcha: on the bigmap
+# window something at (-259, 437) fails the deployed station's AttemptMount LOS trace.
 clear 20
 spawn generator.small 0 -256 444
 spawn cctv_deployed 0 -252 443
-spawn computerstation.deployed 0 -259 437
+# hung in the air (identity rotation, faces +z): its eye ~0.29 below the root
+console entity.spawn ptz_cctv_deployed -249,6,440
+spawn computerstation.deployed 0 -253 438
 wire generator.small 0 cctv_deployed 0
 wire generator.small 1 computerstation.ioent 0
+wire generator.small 2 ptz_cctv_deployed 0
 wait 1000
+# Server_SetID: MaxDistance(3); no cupboard: CanChangeID refuses it, the moderator's admin path names it
+front cctv_deployed 1.5
 rpcs cctv_deployed PoweredRemoteControlEntity.Server_SetID "" CAM1
 wait 800
-# back in front of the station (it faces the spawn spot): its mount anchor check
-teleport -256 440
+rpcs cctv_deployed PoweredRemoteControlEntity.Server_AdminUpdateIdentifier "" CAM1
+wait 800
+front ptz_cctv_deployed 2.5
+rpcs ptz_cctv_deployed PoweredRemoteControlEntity.Server_AdminUpdateIdentifier "" PTZ1
+wait 800
+# foundations (Construction) whose top face (y +0.1) cuts each eye (fixed ~-252.33,4.09,442.75;
+# PTZ ~-249,5.71,440.15). Gotcha: an eye inside the mesh collider is no hit.
+console entity.spawn foundation -252.3,4.0,442.7
+console entity.spawn foundation -249,5.61,440.15
+wait 500
+front computerstation.deployed 1.3
 rpc computerstation.deployed BaseMountable.RPC_WantsMount
 wait 800
 rpcs computerstation.deployed ComputerStation.AddBookmark CAM1
 wait 1200
+rpcs computerstation.deployed ComputerStation.AddBookmark PTZ1
+wait 1200
 rpcs computerstation.deployed ComputerStation.BeginControllingBookmark CAM1
-wait 4000
+wait 2000
+rpcs computerstation.deployed ComputerStation.BeginControllingBookmark PTZ1
+wait 3000
 rpc computerstation.deployed BaseMountable.RPC_WantsDismount
 wait 1000

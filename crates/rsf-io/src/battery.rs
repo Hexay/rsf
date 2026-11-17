@@ -165,8 +165,11 @@ fn add_connected_recursive(io: &mut Io, root: u64, input: i32, set: &mut Vec<(u6
     }
 }
 
-/// `ShouldDrainBattery`: same IO type (no ported class overrides it).
+/// `ShouldDrainBattery`: same IO type; ComputerStationIO's only while its station is On.
 fn should_drain(io: &Io, e: u64, battery: u64) -> bool {
+    if io.n(e).ty == "ComputerStationIO" && !io.world.stations_on.contains(&e) {
+        return false;
+    }
     io.n(e).io_type == io.n(battery).io_type
 }
 

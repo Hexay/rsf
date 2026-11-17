@@ -24,6 +24,7 @@ pub fn update_from_input(io: &mut Io, id: u64, amount: i32, slot: i32) {
         Kind::CustomDoor(_) => doors::custom_update_from_input(io, id, amount, slot),
         Kind::RfBroadcaster { .. } => rf::broadcaster_update_from_input(io, id, amount, slot),
         Kind::RfReceiver { .. } => rf::receiver_update_from_input(io, id, amount, slot),
+        Kind::Igniter(_) => crate::igniter::update_from_input(io, id, amount, slot),
         _ => base::update_from_input(io, id, amount, slot),
     }
 }
@@ -53,14 +54,18 @@ pub fn update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
             base::update_has_power(io, id, amount, slot);
             io.host_invokes.push((id, crate::kind::UPDATE_RC_ACCESS));
         }
-        Kind::Liquid(x) if x.pump.is_some() => {
-            let old = io.n(id).flags;
-            base::update_has_power(io, id, amount, slot);
-            if io.n(id).flags != old {
-                on_flags_changed(io, id, old);
-            }
-        }
+        Kind::Liquid(x) if x.pump.is_some() => flags_hooked(io, id, amount, slot),
+        Kind::Plain { .. } if io.n(id).ty == "SearchLight" => flags_hooked(io, id, amount, slot),
         _ => base::update_has_power(io, id, amount, slot),
+    }
+}
+
+/// `SetFlagLocal(Reserved8)` runs `OnFlagsChanged` for the classes that override it.
+fn flags_hooked(io: &mut Io, id: u64, amount: i32, slot: i32) {
+    let old = io.n(id).flags;
+    base::update_has_power(io, id, amount, slot);
+    if io.n(id).flags != old {
+        on_flags_changed(io, id, old);
     }
 }
 
@@ -145,6 +150,7 @@ pub fn desired_power(io: &mut Io, id: u64, input: i32) -> i32 {
         Kind::Microphone { .. } => monument::mic_desired_power(io, id, input),
         Kind::Sprinkler(_) => crate::sprinkler::desired_power(io, id, input),
         Kind::Biofuel(_) => crate::biofuel::desired_power(io, id, input),
+        Kind::Igniter(_) => crate::igniter::desired_power(io, id, input),
         _ => base::desired_power(io, id, input),
     }
 }
@@ -206,6 +212,8 @@ pub fn on_flags_changed(io: &mut Io, id: u64, old: i32) {
         && x.pump.is_some()
     {
         crate::pump::on_flags_changed(io, id, old);
+    } else if io.n(id).ty == "SearchLight" {
+        crate::lights::search_light_on_flags_changed(io, id, old);
     }
 }
 

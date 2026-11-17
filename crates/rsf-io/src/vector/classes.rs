@@ -107,6 +107,11 @@ pub fn read(kind: &mut Kind, ty: &str, v: &Map<String, Value>) -> Result<(), Str
         k @ (Kind::ProgressDoor(_) | Kind::WheelSwitch(_)) => super::kinetic::read(k, v),
         k @ (Kind::Liquid(_) | Kind::Sprinkler(_)) => super::fluid::read(k, v),
         Kind::Biofuel(x) => super::biofuel::read(x, v)?,
+        Kind::Igniter(x) => {
+            x.consumption = i(v, "PowerConsumption").unwrap_or(x.consumption);
+            x.start_delay = f(v, "IgniteStartDelay").unwrap_or(x.start_delay);
+            x.frequency = f(v, "IgniteFrequency").unwrap_or(x.frequency);
+        }
         Kind::Plain { .. } | Kind::Light { .. } | Kind::Switch | Kind::Splitter | Kind::CardReader | Kind::OilSwitch | Kind::Cctv | Kind::Unported(_) => {}
     }
     Ok(())
@@ -190,6 +195,7 @@ pub fn write(kind: &Kind, m: &mut Map<String, Value>) {
         Kind::Biofuel(x) => super::biofuel::write(x, m),
         Kind::FlowRestrictor { gear: Some(g), .. } => super::kinetic::gear_write(g, m),
         Kind::Plain { .. }
+        | Kind::Igniter(_)
         | Kind::Light { .. }
         | Kind::Switch
         | Kind::Splitter
