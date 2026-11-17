@@ -142,15 +142,33 @@ or through `task rsre -- xref`, never whole.
   membership of its colliders) for a `TriggerSafeZone` whose `GetSafeLevel` (maxDepth/maxAltitude
   height checks) is > 0. Ours has no general trigger membership; heli targets, BoatAI targets and
   the NPC/animal brains stub it too, so port it once as a shared server fn, not per turret.
-- Live fixed-grid timing (`data/repro/drive.txt`, own run `BOTFARM_REPRO_RUN=veh25`, r2: 2/19
-  differ). Not answered yet: the bot never sat down. `RPC_WantsMount` on the car is rejected
-  `IsVisible` by vanilla and ours alike (precond::mount faces the car's origin + 0.5 m; aim at
-  the driver seat's eye point instead). The diffs it did show:
-  - #17: vanilla sends 6 `update` of the spawned car settling (rigid body; ours has none).
-  - #19 `entity.spawn ch47scientists.entity` at the bot's view: vanilla's CH47 dies at once
-    (13 `servergibs_ch47`, no seats/marker sent to the bot); ours lives and sends ch47marker,
-    pilot/copilot/passenger/test seats. A spawn-on-ground collision death: check
-    `CH47HelicopterAIController`/`BaseHelicopter` collision damage before blaming the grid.
+- Live drive repro (`data/repro/drive.txt`, own run `BOTFARM_REPRO_RUN=veh25`; d1b3faa2):
+  - Mount: the first r2 failure was the bot's walk stopping at once (`blocked`, 5 m off;
+    `IsVisible(3)` is the head ray into the bounds, else eyes → CenterPoint/ClosestPoint within
+    3 m). precond::mount now teleports beside a seat a walk could not reach; vanilla mounts.
+  - Spawned car settle: vanilla's 6 extra `update`s were `Reserved7` (`DetermineIfStationary`)
+    flipping as the body sleeps/wakes. tools/replay pins the flips per vehicle
+    (`vehicle_tracks.stationary`, not ballista/ram); `track_pins::StationaryPins` replays them.
+    A real rigid body (WheelCollider settle) is not feasible to match; pins are the design here.
+  - r1 after the fixes (6/19 differ; two are fresh-boot chat/mission noise): ours mounts but
+    sends no `ModularCarUpdate` while driven (vanilla 10+ in #16; pinned `updates` exist, so
+    `update_clients`' `has_driver` is false for ours' seat: check which seat ours mounted vs
+    the pin's `seat_prefab` 1924089654), dismount lacks `ForcePositionTo`/`ForceResetRotation`
+    (#17), so the bot stays behind and the remount fails `IsVisible` (#18). Live fixed-grid send
+    timing is still unchecked until ours drives.
+  - CH47 "ground spawn": not a ground spawn. `entity.spawn <name>` with no position is
+    `svspawn(name, (0,0,0), zero dir)` ("Look rotation viewing vector is zero") on both sides:
+    the CH47 starts at the world origin. Vanilla sends the bot only the CH47 root (5 snapshots,
+    no ch47marker/seat children, though `CreateMapMarker` parents one); ours sends the marker
+    and every seat. Vanilla's then dies (13 `servergibs_ch47` in the end save; its scientists are
+    killed one by one for "invalid dismount point" near (0,33,0)). Next: why vanilla's children
+    are not networked to a 500 m-away player while the root is (group of a parented child vs
+    `globalBroadcast`), and the death cause (probe `BaseCombatEntity.Hurt`/`OnKilled` on it).
+- Vehicle navmesh settle (`vehicle::nav_settle`): `BaseVehicle.TransformChanged` (move > 1 m) →
+  `CheckNavmeshSettled` invoke (1 s, 0.25 s) → `RebuildTile` (old + new bounds), only while
+  `NavRequests` exists. npc_world pins the idle rowboat/bike settle from their
+  `CheckNavmeshSettled @pos` runs (`settle_pins`: pose at F1−32 and Fn−32). npc:world score with
+  it: not measured yet (the run was killed by a restart; rerun `npc_combat_matches_vanilla`).
 - vehicles4's 2 lines (f658–659): physics; a ` gr=` IsGrounded column + pin would close them.
 - mount.rs is over 300 lines (pre-existing): split it on the next change there.
 
