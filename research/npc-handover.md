@@ -557,6 +557,38 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   draw and the Sample/TryTake interleave before touching spawn code.
 - Goal 4 groundwork: `rsf_nav::NavMesh::empty` (CreateEmptyNavMesh), compiles, unused.
 
+## fix-npc25 done (not gated; ungated push at handover)
+
+- Base fc6418a3 + fix-npc24-pin (cda2a852). Baseline there unchanged: npcw1 366/366/354/383/382,
+  tiles 204/216/34, doors 375/85/2/153.
+- junkpile_e drift (goal 1): the npc24 premise was wrong. Vanilla does draw `SubFill`'s
+  `Range(1,2)`: det-rand records nest (a method's record spans its callees; `SubFill` shows once,
+  frame-wide), and there is exactly one unrecorded draw before every `Sample` record. Per-attempt
+  Sample draw counts match ours through attempt 217 of the f1936 fill; attempt 218 (node 165,125)
+  is the first split: vanilla accepts try 7 (29 draws), ours rejects it and all later tries (60).
+  Ours' try 7 at (144.6485, -9.0136) hits layer 0 at y 6.456 in `placement_cast` (PlacementCheckMask
+  includes 0, PlacementMask = terrain only). That is ours' halloween-bone-collectable (id 5126, spawned
+  at sim f1925 at (144.659, 5.773, -9.345), population collectable-resource-stone, `AlignToNormal`; capsule
+  r 0.33, h 1.08, center y 0.36, layer 0). The ray is 0.3318 m from the pivot horizontally, so the
+  hit depends on the capsule's tilt to within about 2 mm. Next: log ours' rotation and normal for that
+  spawn (a trace in `distribution::sample` on success). Then check `HeightMap.GetNormal`,
+  `LookRotationForcedUp` and the ray-capsule test against vanilla, or probe vanilla's collectable
+  pose. The trace run failed to link: an rlib went missing from the shared build dir.
+  Scratch scripts (scratchpad npc24/): gaps.py (unrecorded draws between records), attempts.py
+  (per-attempt counts, vanilla vs ours' randlog), findtry.py (find an attempt in `spawn_try`
+  traces), draws.py, vruns.py.
+- Independent navmeshes (goal 2): `IndNavs::meshes` makes a native `RustNavmesh` per registered
+  navmesh (`NavMesh::empty` over `GetBounds()`, lo-res params; moving ones still world-space, TODO).
+  They are held in `NpcAi.ind`. Landings AddTile/FailTile into them (`IndMesh::land`, `IsBuilt` via
+  wasBuiltOnce). With a gate and pin, the non-pinned boot tiles build and land silently on the
+  first tick (vanilla landed them before the start save), with no `OnTileBuilt`. `indnav::find_at`
+  (FindNavmeshAtPosition) feeds `events_api::sample_navmesh` (RustNavMeshHelpers.SamplePosition).
+  Not wired: agent binding (`RustNavMeshAgent.BindNavmeshAt`: Body would carry the bound mesh and
+  `Live` would pick it), Raycast/CalculatePath helpers, the animal `nav_sample` in plugins.
+  World check (ind25): every logged independent landing adds natively (826 `native true`, 0
+  false). Scores unchanged: npcw1 366/366/354/383/382, tiles 204/216/34, doors 375/85/2/153.
+- Goal 3 (door diffs) not started.
+
 ## fix-npc21 (as given)
 
 1. Run the world check (`RSF_WORLD_TRUTH` until aac90803 is on master); read `door writes` and the
