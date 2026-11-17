@@ -7,8 +7,10 @@ mod bake;
 mod behaviours;
 mod codec;
 mod codec_sections;
+mod codec_triggers;
 mod components;
 mod destroy;
+mod files;
 mod names;
 mod place;
 mod preprocess;
@@ -16,6 +18,7 @@ mod prevent;
 mod reroot;
 mod scene;
 mod stages;
+mod triggers;
 mod walk;
 mod walk_gibs;
 mod walk_prefab;
@@ -24,6 +27,7 @@ pub use actors::{PhysMaterial, PlacedPart, WorldPart};
 pub use bake::{BakeInput, BakeReport, bake};
 pub use destroy::{DestroyKind, Destroyed, Destroyer, drop_indices, position_seed, seed_value};
 pub use names::read_stringpool;
+pub use triggers::TriggerDestroyer;
 pub use scene::{import_scene, map_key};
 pub use walk::Skipped;
 
@@ -110,6 +114,8 @@ pub struct ColliderLibrary {
     seeds: HashMap<u64, u32>,
     /// Per prefab, each part's `reroot_level` (only prefabs with a nonzero one).
     reroots: HashMap<u32, Vec<u8>>,
+    /// Trigger colliders, from the `.trig` sidecar (`triggers`).
+    triggers: triggers::Triggers,
 }
 
 impl ColliderLibrary {
@@ -148,27 +154,6 @@ impl ColliderLibrary {
 
     pub fn meshes(&self) -> &[Arc<TriMesh>] {
         &self.meshes
-    }
-
-    /// Also attaches PhysX's cooked mesh trees from the `.bv4` sidecar beside it when present
-    /// (`mesh::bv4`); without it mesh sweeps keep the index-order fallback.
-    pub fn load(path: &std::path::Path) -> std::io::Result<ColliderLibrary> {
-        let lib = codec::decode(&std::fs::read(path)?)?;
-        if let Ok(bytes) = std::fs::read(Self::bv4_path(path)) {
-            crate::mesh::bv4::read_sidecar(&bytes, &lib.meshes).map_err(std::io::Error::other)?;
-        }
-        Ok(lib)
-    }
-
-    pub fn bv4_path(colliders: &std::path::Path) -> std::path::PathBuf {
-        colliders.with_extension("bv4")
-    }
-
-    pub fn save(&self, path: &std::path::Path) -> std::io::Result<()> {
-        if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir)?;
-        }
-        std::fs::write(path, codec::encode(self))
     }
 
     /// Prefab `id`'s colliders as `GameManager.CreatePrefab(path, position, rotation, scale)` would

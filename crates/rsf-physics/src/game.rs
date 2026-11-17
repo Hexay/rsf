@@ -63,10 +63,7 @@ impl<'w> GamePhysics<'w> {
         ignore: Option<Owner>,
     ) -> bool {
         let m = self.handle_ignore_collision((start + end) * 0.5, layer_mask);
-        let filter = QueryFilter {
-            mask: m,
-            ignore_owner: ignore,
-        };
+        let filter = QueryFilter { mask: m, ignore_owner: ignore, hit_triggers: false };
         self.world.check_capsule(start, end, radius, &filter)
     }
 

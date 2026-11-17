@@ -1,0 +1,48 @@
+//! A library on disk: `colliders5.bin` (`codec`) and its sidecars, `.bv4` (`mesh::bv4`) and
+//! `.trig` (`codec_triggers`).
+
+use std::io;
+use std::path::{Path, PathBuf};
+
+use super::{ColliderLibrary, codec, codec_triggers};
+
+impl ColliderLibrary {
+    /// Also attaches PhysX's cooked mesh trees from the `.bv4` sidecar beside it when present
+    /// (without it mesh sweeps keep the index-order fallback), and the `.trig` sidecar's
+    /// triggers (none without it).
+    pub fn load(path: &Path) -> io::Result<ColliderLibrary> {
+        let mut lib = codec::decode(&std::fs::read(path)?)?;
+        if let Ok(bytes) = std::fs::read(Self::bv4_path(path)) {
+            crate::mesh::bv4::read_sidecar(&bytes, &lib.meshes).map_err(io::Error::other)?;
+        }
+        if let Ok(bytes) = std::fs::read(Self::triggers_path(path)) {
+            let (build, triggers) = codec_triggers::decode(&bytes)?;
+            if build != lib.build {
+                return Err(codec::bad(&format!("triggers sidecar is build {build}, colliders {}", lib.build)));
+            }
+            lib.triggers = triggers;
+        }
+        Ok(lib)
+    }
+
+    pub fn bv4_path(colliders: &Path) -> PathBuf {
+        colliders.with_extension("bv4")
+    }
+
+    /// The trigger sidecar beside a `colliders5.bin`.
+    pub fn triggers_path(colliders: &Path) -> PathBuf {
+        colliders.with_extension("trig")
+    }
+
+    /// Writes the `.trig` sidecar too when the library has triggers.
+    pub fn save(&self, path: &Path) -> io::Result<()> {
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        std::fs::write(path, codec::encode(self))?;
+        if self.trigger_count() > 0 {
+            std::fs::write(Self::triggers_path(path), codec_triggers::encode(&self.build, &self.triggers))?;
+        }
+        Ok(())
+    }
+}
