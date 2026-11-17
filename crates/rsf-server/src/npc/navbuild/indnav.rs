@@ -78,7 +78,12 @@ impl IndMesh {
 /// The first valid navmesh whose `GetBounds()` holds `p` (registration order, as `in_bounds`).
 #[crate::probe::hit]
 pub fn find_at(meshes: &mut [IndMesh], p: [f32; 3]) -> Option<&mut IndMesh> {
-    meshes.iter_mut().find(|m| m.nav.is_some() && m.bounds.contains(p))
+    find_index(meshes, p).map(|i| &mut meshes[i])
+}
+
+/// [`find_at`]'s index into `meshes`.
+pub fn find_index(meshes: &[IndMesh], p: [f32; 3]) -> Option<usize> {
+    meshes.iter().position(|m| m.nav.is_some() && m.bounds.contains(p))
 }
 
 impl IndNavs {

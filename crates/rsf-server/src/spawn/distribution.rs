@@ -171,6 +171,7 @@ impl SpawnDistribution {
                     world.placement_cast(from, h, radius, handler.placement_check_mask)
                 {
                     if (1u32 << layer) & handler.placement_mask == 0 {
+                        tracing::trace!(target: "rsf_server::spawn", "spawn_try {x} {z} node {} {}: placement layer {layer} at {hit_y}", node.x, node.y);
                         continue;
                     }
                     y = hit_y;
@@ -184,8 +185,10 @@ impl SpawnDistribution {
                     handler.radius_check_mask,
                 )
             {
+                tracing::trace!(target: "rsf_server::spawn", "spawn_try {x} {z} node {} {}: radius check", node.x, node.y);
                 continue;
             }
+            tracing::trace!(target: "rsf_server::spawn", "spawn_try {x} {z} node {} {}: ok at {y} factor {:?}", node.x, node.y, filter.map(|(f, c)| (f.factor_world(world.layers(), x, z), c)));
             let mut rot = Quat::euler(Vec3::new(0.0, rng.range_f(0.0, 360.0), 0.0));
             if align_to_normal {
                 rot = Quat::look_rotation_forced_up(rot * FORWARD, world.normal(x, z));

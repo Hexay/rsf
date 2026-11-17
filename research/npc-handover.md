@@ -589,6 +589,49 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   false). Scores unchanged: npcw1 366/366/354/383/382, tiles 204/216/34, doors 375/85/2/153.
 - Goal 3 (door diffs) not started.
 
+## fix-npc26 done (not gated; ungated push at handover)
+
+- Base fix-npc25 e3dd2fde (fix-npc24-pin not yet on master at push). Scores (npc26a, with
+  `RSF_WORLD_TRUTH=out/truth-stage/npc23/full RSF_NPC_NAV=out/vectors/npc24nav`): npcw1
+  367/367/352/383/383 (was 366/366/354/383/382), tiles 365/95/0 (was 204/216/34), doors
+  442/18/0/153 (was 375/85/2/153). pos_1m −2 = late tunnel-dweller dumps 8–10 reshuffled (chaotic).
+- Bone (attempt 218): not tilt math. Vanilla's pose equals ours (probe `SpawnHandler.Validate`,
+  capture `out/vectors/npc26spawn`, det hashes = npcw1 to f2000): `CollectibleEntity.PreProcess`
+  removes the root collider serverside. Ported: `ColliderLibrary::remove_root_collider`
+  (rsf-physics `library/preprocess.rs`), applied by `Physics::server_preprocess` in `Sim::new`.
+  Junkpile fill (vanilla f1936 = ours' randlog frame 1938) now matches through attempt 231.
+- Doors: `transform.right`/`lossyScale` read the store-normalised rotation (`doorflags::door`).
+  Left: 18 writes of one lab door (504.85, −396.62; Euler with x/z ≈ 1e-4): no candidate matches.
+- Agent binding: `agent::bind_at` (BindNavmeshAt: independent mesh at the spawn when built, else
+  the default), `Body.bound`, `agent::mesh` feeds `Live.nav`. Underwater dwellers already matched,
+  scores unmoved. TODO: OnEnable/anchor-loss rebinds stay on the bound mesh.
+- `spawn_try` trace (`rsf_server::spawn=trace`) in `distribution::sample`; scratchpad npc26/
+  try_at.py finds an attempt's tries from its first Sample draw's s0 (junkpiles: dithering 0).
+
+### Trigger port plan (next blocker, attempt 232; fresh agent, coordinated rebake)
+
+- Evidence: attempt 232 = node (158,108); try 1 (118.5915, −77.4243): vanilla rejects (9 draws =
+  reject + accept), ours accepts on terrain y 12.05 (filter factor 1.0, no NPC/junkpile/spawn
+  near). Vanilla's end save has bush `mormon_tea_c` (uid 2511, a save entity) at 0.41 m. Its root
+  has only a trigger `CapsuleCollider` (r 0.5, h 1.1, centre y 0.5, DecorScale 0.85–1.25), which
+  the bake skips (`walk_prefab.rs` `is_trigger` → `skipped.triggers`; all 58 bush prefabs: 0 parts).
+  `SpawnDistribution.Sample`'s Raycast/SphereCast/CheckSphere pass no QueryTriggerInteraction
+  (UseGlobal) and nothing in the decompile sets `queriesHitTriggers`, so the ray hits the trigger,
+  layer ≠ PlacementMask → reject. To confirm before porting: the install's
+  `globalgamemanagers` PhysicsManager `m_QueriesHitTriggers` (true expected).
+- Format: bake keeps non-Prevent_Building triggers as `RawKind::Trigger` → library
+  `triggers: HashMap<u32, Vec<Part>>` + a codec section (old libraries: none, as `ignores`).
+  Map statics' triggers too (monument volumes) for full fidelity.
+- World: a separate trigger set beside the dynamic/static ones (no `Collider` field change: 36
+  construction sites); `QueryFilter` gets `hit_triggers` (default false = today's behaviour).
+- Queries opting in (UseGlobal, vanilla passes no QTI): `SpawnDistribution.Sample` placement cast
+  + radius `CheckSphere` (`populate/env.rs`). Audit other UseGlobal sites before widening.
+- Server: `entity::colliders::add_colliders`/move/remove also place the prefab's triggers
+  (scale/rotation as solids; bushes' decor scale via `apply_restored_scale`/`apply_spawned_scale`).
+- Rebake: `task physics:scene physics:bake physics:bv4` into a staged path (never over
+  out/physics); the world check needs a colliders override to use it. Expected: junkpile fill
+  draws match past attempt 232, f1936/f1968–1970 tile diffs shrink.
+
 ## fix-npc21 (as given)
 
 1. Run the world check (`RSF_WORLD_TRUTH` until aac90803 is on master); read `door writes` and the

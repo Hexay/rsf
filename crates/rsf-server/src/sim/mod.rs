@@ -60,7 +60,7 @@ pub struct Sim {
 }
 
 impl Sim {
-    pub fn new(cfg: ServerConfig, map: WorldInfo, auth: Box<dyn Auth>, content: Content) -> Self {
+    pub fn new(cfg: ServerConfig, map: WorldInfo, auth: Box<dyn Auth>, mut content: Content) -> Self {
         let mut world = World::new();
         let canary = cfg.determ.canary;
         crate::determinism::pad(&mut world, canary);
@@ -91,7 +91,9 @@ impl Sim {
         world.insert_resource(cfg);
         world.insert_resource(map);
         crate::occlusion::install(&mut world);
-        world.insert_resource(content.physics.clone().unwrap_or_else(Physics::empty));
+        let mut physics = content.physics.take().unwrap_or_else(Physics::empty);
+        physics.server_preprocess(&content.truth.prefabs);
+        world.insert_resource(physics);
         if let Some(sav) = &content.save {
             let report = saved::load(&mut world, sav, &content.truth.prefabs);
             log_load(&report);

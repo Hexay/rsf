@@ -79,6 +79,8 @@ pub(crate) struct Body {
     pub senses: Senses,
     pub navigator: Navigator,
     pub agent: Option<Agent>,
+    /// `RustNavMeshAgent.boundNavmesh`: an independent navmesh's index, `None` = the default.
+    pub bound: Option<usize>,
     /// `Agent.enabled`.
     pub agent_on: bool,
     /// `CalculatePath`'s result, for `Agent.SetPath`.
@@ -156,7 +158,8 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
         let Some(tf) = world.get::<Transform>(e).cloned() else { continue };
         let home = [tf.position.x, tf.position.y, tf.position.z];
         let q = crate::math::unity::euler(rsf_physics::v3(tf.rotation.x, tf.rotation.y, tf.rotation.z));
-        let agent = ai.nav.as_mut().and_then(|nav| agent::new_agent(nav.get_mut(), &class.prefab, home, [q.x, q.y, q.z, q.w]));
+        let bound = agent::bind_at(&ai.ind, home);
+        let agent = agent::mesh(&mut ai.nav, &mut ai.ind, bound).and_then(|nav| agent::new_agent(nav, &class.prefab, home, [q.x, q.y, q.z, q.w]));
         agent::sync_spawn_pose(world, e, agent.as_ref());
         let now = crate::determinism::start::time(world);
         let delay = overrides::tick_start_delay(world, e, class.prefab.movement_tick_start_delay);
@@ -164,6 +167,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
             senses: Senses { p: class.prefab.senses, ..Default::default() },
             navigator: class.prefab.navigator.clone(),
             agent,
+            bound,
             agent_on: false,
             path: None,
             fire: arms::fire_of(world, e),
@@ -212,9 +216,9 @@ fn load_design<B: Bodies>(b: &mut Brain<B>, h: &mut dyn Npc) {
 fn with_host<R>(world: &mut World, e: Entity, ai: &mut NpcAi, brain: &mut NpcBrain, f: impl FnOnce(&mut Kind, &mut Live) -> R) -> Option<R> {
     let mut body = brain.body.take()?.into_inner();
     let id = uid(world, e)?;
-    let NpcAi { data, nav, used, zones, .. } = ai;
+    let NpcAi { data, nav, ind, used, zones } = ai;
     let before = dump::state_key(&brain.kind);
-    let mut h = Live { w: world, e, uid: id, b: &mut body, nav: nav.as_mut().map(|n| n.get_mut() as &NavMesh), data, used, zones };
+    let mut h = Live { w: world, e, uid: id, nav: agent::mesh(nav, ind, body.bound).map(|n| n as &NavMesh), b: &mut body, data, used, zones };
     let r = f(&mut brain.kind, &mut h);
     brain.body = Some(Excl::new(body));
     dump::trace_switch(world, e, id, before, &brain.kind);
@@ -292,9 +296,4 @@ fn with_brain(world: &mut World, e: Entity, f: impl FnOnce(&mut Live)) {
         world.entity_mut(e).insert(brain);
     }
     world.insert_resource(ai);
-}
-
-/// The brain's current state and container (dumps, traces).
-pub fn state_of(world: &World, e: Entity) -> Option<(i32, i32)> {
-    world.get::<NpcBrain>(e).map(|b| dump::state_key(&b.kind))
 }
