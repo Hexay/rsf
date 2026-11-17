@@ -479,7 +479,8 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
 ## fix-npc22 done (not gated; ungated push at handover; 4e9bb871 not yet on master)
 
 - 305c7a72 merged (coordinator's 4e9bb871 + origin/master). porttags lint clean; clippy not run
-  (the merge runs it); the indnav registry compiled only in the pre-merge world runs.
+  (the merge runs it). `navbuild/indnav.rs` and its `navbuild::start` hook were never compiled
+  (written after the last world run's build); scores above predate them.
   `RSF_WORLD_TRUTH` still needed until 305c7a72 is on master.
 
 - sa's grenade solved. Vanilla's f1945 `DudTimedExplosive.Explode` draw is NOT a dud roll: the
