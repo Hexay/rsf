@@ -108,7 +108,7 @@ Known divergences:
   `FirePoint.forward` 66/66 bit-exact; root-down 0/61 and 1/66.
 - A fresh Ballista is `Reserved7` from its first frame; vanilla's body is awake for its first
   moments. Other vehicles in a replay (`track_pins.rs`): `Reserved7` = pinned sleep &&
-  `!AnyMounted` (allMountPoints). The sleep is vanilla's snapshot flips (tools/replay
+  `!AnyMounted` (`InUse`; ModularCar's override is pose-unchanged, riders ignored). The sleep is vanilla's snapshot flips (tools/replay
   `vehicle_tracks.stationary`; the first is the state when first seen, set without a send); a
   mount clears it in ours' own frame, riding the mount's update, and a pinned clear while ours has
   a rider is taken as the mount's, not a wake. Live: not ported (no rigidbody sleep).

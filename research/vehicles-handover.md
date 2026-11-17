@@ -1,6 +1,6 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles25` (origin/master 932c26b5 merged, fix-vehicles25-pin = 9fb881ca on master), worktree
+Branch `fix-vehicles26` (origin/master f9dfdc94-era merged; see git log), worktree
 /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
 fuel (Kayak, AttackHelicopter, HotAirBalloon), § Player boats, § Shore drift, § MLRS, § Siege
 engines, § World check. Method list: `task rsre -- packet vehicles` (regenerate out/packets/26139947/vehicles.md:
@@ -81,6 +81,21 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     Open_Rockets, Open_Dashboard, guards from surface.json.
   - Bot step `drive <prefab> <ms> [buttons]` (c9dd9c6e), `data/repro/drive.txt` (car + CH47
     scientists). The live fixed-grid repro (goal 2) has not been run yet.
+- fix-vehicles26:
+  - A `WantsMount` on a modular car picked the car itself (its seats live on modules):
+    `GetIdealMountPoint` now walks `allMountPoints` (`car::seats`). A car seat's `Mounted` frame is
+    the car's (module transforms are car-local, so the rider never followed the car and dismounts
+    picked another closest point). Drive repro r1/r5: 6/19 → 1/20 differ (mount, ModularCarUpdate
+    while driven, ForcePositionTo/ForceResetRotation on dismount, remount all match).
+  - Reserved7 pins (`track_pins.rs`): the first pin is the state at first sight, set without a
+    send; flag = pinned sleep && !AnyMounted (`InUse`; ModularCar ignores riders: its override is
+    pose-unchanged). combat6-fire-s28 back to its ceiling (an extra update at a sub's mount).
+  - CH47 is `globalBroadcast` (MainIsland group 2), set in `ch47::server_init`: vanilla sends a far
+    player the root, marker and seats together; ours sent only the children (the replay counts
+    unrooted spawns at distance 0, so it showed as "extra children").
+  - `vehicle::nav_settle` dropped: master's `npc::navbuild::settle` ports the same.
+  - tools/replay `RSF_REPLAY_UNPIN_UPDATES=1`: drops `vehicle_tracks.updates` to check ours' own
+    UpdateClients clock.
 - event_world baseline failures (diagnosed, not fixed):
   - `patrolheli_matches_vanilla` (out/ev21/heli-main): 2072/2660. All 588 misses are
     `HelicopterDebris` "only ours": gib physics needs `--features physx` and a staged
@@ -150,27 +165,28 @@ or through `task rsre -- xref`, never whole.
     flipping as the body sleeps/wakes. tools/replay pins the flips per vehicle
     (`vehicle_tracks.stationary`, not ballista/ram); `track_pins::StationaryPins` replays them.
     A real rigid body (WheelCollider settle) is not feasible to match; pins are the design here.
-  - r1 after the fixes (6/19 differ; two are fresh-boot chat/mission noise): ours mounts but
-    sends no `ModularCarUpdate` while driven (vanilla 10+ in #16; pinned `updates` exist, so
-    `update_clients`' `has_driver` is false for ours' seat: check which seat ours mounted vs
-    the pin's `seat_prefab` 1924089654), dismount lacks `ForcePositionTo`/`ForceResetRotation`
-    (#17), so the bot stays behind and the remount fails `IsVisible` (#18). Live fixed-grid send
-    timing is still unchecked until ours drives.
-  - CH47 "ground spawn": not a ground spawn. `entity.spawn <name>` with no position is
-    `svspawn(name, (0,0,0), zero dir)` ("Look rotation viewing vector is zero") on both sides:
-    the CH47 starts at the world origin. Vanilla sends the bot only the CH47 root (5 snapshots,
-    no ch47marker/seat children, though `CreateMapMarker` parents one); ours sends the marker
-    and every seat. Vanilla's then dies (13 `servergibs_ch47` in the end save; its scientists are
-    killed one by one for "invalid dismount point" near (0,33,0)). Next: why vanilla's children
-    are not networked to a 500 m-away player while the root is (group of a parented child vs
-    `globalBroadcast`), and the death cause (probe `BaseCombatEntity.Hurt`/`OnKilled` on it).
-- Vehicle navmesh settle (`vehicle::nav_settle`): `BaseVehicle.TransformChanged` (move > 1 m) →
-  `CheckNavmeshSettled` invoke (1 s, 0.25 s) → `RebuildTile` (old + new bounds), only while
-  `NavRequests` exists. npc_world pins the idle rowboat/bike settle from their
-  `CheckNavmeshSettled @pos` runs (`settle_pins`: pose at F1−32 and Fn−32). npc:world score with
-  it: not measured yet (the run was killed by a restart; rerun `npc_combat_matches_vanilla`).
+  - fix-vehicles26 (own vanilla `BOTFARM_REPRO_RUN=veh26`, clone rust-builds/26139947-veh25,
+    port 28740): r5 1/20 differ (6 `update`s in the drive, Reserved7: fixed after r5 by the
+    ModularCar rule, rerun pending: r6 panicked on master's `CargoData` resource missing
+    (events/cargo/mod.rs:122, a cargo ship in the window; not ours)).
+  - Live UpdateClients clock (`RSF_REPLAY_UNPIN_UPDATES=1`, r2): ModularCarUpdate counts match per
+    action; mean interval vanilla 0.157 s vs ours 0.151 s (72 vs 69 sends over 10.9 s, drift −0.37 s).
+    Vanilla's invoke overshoots by its server frame (~70 fps); ours' free clock at 240 fps. Not a
+    port gap: the frame rate.
+- CH47 at the origin, open: vanilla's dies (13 gibs). `BaseHelicopter.ProcessCollision`
+  (relativeVelocity 7–30 m/s → `DelayedImpactDamage`) is the likely cause: spawned at y=0 under
+  the terrain. Needs a probe (`BaseCombatEntity.Hurt` on it) and a hull collision ours lacks.
+  Its scientists die "invalid dismount point" at y≈33 (`TryDismountOne` over no landing zone).
+- Modular car module colliders (npc28 finding): ours gives a parented child no colliders
+  (`children::spawn_one` only for unparented, `entity/saved.rs:222` only roots), so a car's
+  modules have none (vanilla 8/4 boxes vs ours 6/3, ~0.7 m shift on cars 2568/2610). It makes
+  ours reject a collectable placement (BoundsCheck vs car 2584) and drives most remaining NPC tile
+  diffs. Port: add module colliders at module world pose, moved with the car.
+- mount-staletick state≠ 134→135 (Regress-Accept): car 11930's last observed Reserved7 is False
+  (pins 119.75); vanilla's end save has it True (an unobserved re-stationary after the viewer
+  left). Before the pins ours kept the save's flag, a match by accident.
+- npc:world with master's settle: re-score on the merged tree (not done here).
 - vehicles4's 2 lines (f658–659): physics; a ` gr=` IsGrounded column + pin would close them.
-- mount.rs is over 300 lines (pre-existing): split it on the next change there.
 
 ## Probe recipe (short det capture, own clone)
 

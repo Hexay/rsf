@@ -53,7 +53,8 @@ pub fn apply_stationary(world: &mut World) {
         q.iter_mut(world)
             .map(|(e, mut p)| {
                 let n = p.0.iter().take_while(|s| s.0 <= t).count();
-                (e, p.0.drain(..n).next_back().map(|s| s.1), p.1)
+                let flip = p.0.drain(..n).next_back().map(|s| s.1);
+                (e, flip, p.1)
             })
             .collect()
     });
@@ -70,7 +71,8 @@ pub fn apply_stationary(world: &mut World) {
     }
 }
 
-/// `BaseVehicle.AnyMounted`: its `InUse` (`mount::update_mount_flags`).
+/// `BaseVehicle.AnyMounted`: its `InUse` (`mount::update_mount_flags`). ModularCar's
+/// `DetermineIfStationary` is the pose unchanged since the last step, riders or not.
 fn any_mounted(world: &World, vehicle: Entity) -> bool {
-    flags::has(world, vehicle, flags::IN_USE)
+    flags::has(world, vehicle, flags::IN_USE) && !super::prefab(world, vehicle).is_some_and(|i| i.is("ModularCar"))
 }
