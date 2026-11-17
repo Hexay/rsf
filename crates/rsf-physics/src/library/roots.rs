@@ -80,10 +80,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn sidecar_round_trips() {
+    fn sidecar_round_trips() -> io::Result<()> {
         let scales = HashMap::from([(7, v3(1.495, 1.495, 1.495)), (3, v3(0.5, 2.0, 1.0))]);
-        let (build, back) = decode(&encode("26139947", &scales)).unwrap();
+        let (build, back) = decode(&encode("26139947", &scales))?;
         assert_eq!((build.as_str(), back), ("26139947", scales));
         assert!(decode(b"RSFTRG01").is_err());
+        Ok(())
     }
 }
