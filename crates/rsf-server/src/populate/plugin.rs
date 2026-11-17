@@ -61,6 +61,7 @@ pub fn apply(world: &mut World, cmd: &str) {
 
 /// port: ConvarControlledSpawnPopulation.TargetDensity — read live from its convar, so a set
 /// changes the populations it controls. true = `name` is such a convar.
+#[crate::probe::hit]
 pub fn set_population_convar(world: &mut World, name: &str, value: &str) -> bool {
     let Some(mut s) = world.get_resource_mut::<Spawner>() else { return false };
     let density = value.parse::<f32>().unwrap_or(0.0);
