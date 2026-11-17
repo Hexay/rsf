@@ -92,7 +92,7 @@ impl Shared {
         let n = self.frame_span(frame as i64 - self.start as i64);
         let span = &self.fill[self.next..self.next + n];
         let mut run: Vec<usize> = Vec::new();
-        for (i, d) in span.iter().enumerate().filter(|(_, d)| d.key == SERVER_UPDATE) {
+        for (i, _) in span.iter().enumerate().filter(|(_, d)| d.key == SERVER_UPDATE) {
             if run.last().is_some_and(|&j| j + 1 != i) {
                 run.clear();
             }

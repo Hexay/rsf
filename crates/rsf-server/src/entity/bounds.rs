@@ -172,7 +172,7 @@ pub fn antihack_padding(world: &World, e: Entity) -> f32 {
     } else if is("PlayerCorpse") {
         0.9
     } else if is("Shield") {
-        let bot = super::held_owner::owner_player(world, e)
+        let bot = super::held::owner_player(world, e)
             .and_then(|o| world.get::<Player>(o))
             .is_some_and(|p| p.userid < 10_000_000);
         if bot { 3.0 } else { 0.75 }
