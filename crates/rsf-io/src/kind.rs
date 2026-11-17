@@ -161,6 +161,13 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         // FlasherLight / AudioAlarm override nothing server-side
         "IOEntity" | "SirenLight" | "FlasherLight" | "AudioAlarm" => Kind::Plain { consumption: 1 },
         "ElectricalHeater" => Kind::Plain { consumption: 3 },
+        // ConsumptionAmount overrides only (the lights' power logic is IOEntity's); the
+        // AudioVisualisationEntity family's OnFlagsChanged speaker link is client-facing
+        "Chandelier" => Kind::Plain { consumption: 4 },
+        // `PowerConsumption` (classes.rs); its IFoodSpoilModifier is the spoil clock's
+        "Fridge" => Kind::Plain { consumption: 5 },
+        "StringLights" | "ChristmasLights" => Kind::Plain { consumption: 5 },
+        "AudioVisualisationEntityLight" | "DiscoFloor" | "LaserLight" => Kind::Plain { consumption: 1 },
         // On follows power as a SimpleLight's; ShouldDrainBattery: battery.rs `should_drain`
         "ComputerStationIO" => Kind::Light { consumption: 1 },
         "ElectricGenerator" => Kind::Generator(Generator { electric_amount: 8.0, required_powergrid_stage: 0, if_powergrid_disabled: 0, current_powergrid_stage: 0 }),
@@ -177,7 +184,8 @@ pub fn of_type(ty: &str) -> Option<Kind> {
             last_discharge_check: 0.0,
             input_history: Vec::new(),
         }),
-        "ElectricSwitch" => Kind::Switch,
+        // SmartSwitch's power overrides are ElectricSwitch's (BroadcastValueChange: the app's)
+        "ElectricSwitch" | "SmartSwitch" => Kind::Switch,
         "ElectricalBranch" => Kind::Branch { branch_amount: 2 },
         "Splitter" => Kind::Splitter,
         "ANDSwitch" => Kind::And(Pair::default()),

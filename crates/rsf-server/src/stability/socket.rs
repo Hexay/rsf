@@ -41,7 +41,8 @@ pub fn can_connect(a: &Socket, pa: Pose, b: &Socket, pb: Pose) -> bool {
     }
     match a.kind {
         SocketKind::Construction(_) => construction_can_connect(a, pa, b, pb),
-        // TODO: ConstructionSocket_Elevator's GamePhysics.CheckOBB clearance (elevators are not in M3).
+        // TODO: ConstructionSocket_Elevator.CanConnect's CheckOBB clearance (physics-free here; DoPlacement's
+        // CanConnectToEntity has it: building::socket)
         SocketKind::Elevator(_) => construction_can_connect(a, pa, b, pb),
         SocketKind::Stability { .. } | SocketKind::Neighbour => {
             select_bounds(a, pa).intersects(&select_bounds(b, pb))

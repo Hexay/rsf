@@ -1,0 +1,29 @@
+# botfarm repro script (docs/net/REPRO.md): data/repro/elevator.txt's two powered floors, then the
+# bot stands at the bottom floor under the lift and calls it down onto itself: the lift's
+# CrushTrigger (on while it descends; 300 dps at 0.25 Hz = 1200 BluntTrauma per tick) kills it.
+# Ours: deployable/elevator/triggers.rs.
+clear 20
+wait 3000
+give 1177596584 2
+console entity.spawn foundation -253,5.3,442 0,0,1
+console entity.spawn box.wooden.large -253,5.3,446 0,0,1
+console entity.spawn box.wooden.large -253,8.3,446 0,0,1
+wait 1500
+console global.teleportpos -253,6.4,446
+wait 1500
+socket 1177596584 elevator foundation foundation/sockets/block-female/1
+wait 800
+console global.teleportpos -253,9.4,446
+wait 1500
+socket 1177596584 elevator elevator elevator/sockets/elevator-female
+wait 800
+teleport -256 440
+wait 1000
+spawn generator.small 0 -257 444
+wire generator.small 0 elevator 2
+wait 2000
+# into the shaft at the bottom floor, under the lift (still at the top)
+console global.teleportpos -253,5.45,442
+wait 1500
+rpci elevator_lift ElevatorLift.Server_RaiseLowerFloor -2147483648 0
+wait 6000

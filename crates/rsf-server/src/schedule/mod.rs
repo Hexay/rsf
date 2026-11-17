@@ -129,6 +129,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::parent::trigger::frame,
                 crate::world::safe_zone_trigger::frame,
                 crate::vehicle::hurt::ticks,
+                crate::deployable::elevator::triggers::frame,
                 crate::io::frame,
                 crate::autoturret::update,
             )

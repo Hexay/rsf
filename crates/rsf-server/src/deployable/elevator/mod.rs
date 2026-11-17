@@ -6,6 +6,7 @@
 pub mod colliders;
 pub mod lift;
 mod links;
+pub mod triggers;
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Vec3, v3};
