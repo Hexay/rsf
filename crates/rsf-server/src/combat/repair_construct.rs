@@ -1,7 +1,7 @@
 //! ConstructableEntity's DoRepair (siege weapon build progress): each hammer hit adds up to
 //! `ceil(amount / hitsToComplete)` of each ingredient from the player; fully built, the
 //! constructable is replaced by `entityToSpawn`. Not modelled: CanRepair's PlayerDetectionTrigger
-//! (players or vehicles in the way), UpdateState's `timePlaced`; ContainerCorpse and
+//! (players or vehicles in the way; truth lacks the trigger volume); ContainerCorpse and
 //! RepairableVehiclePad (their own overrides) are not built here.
 
 use bevy_ecs::prelude::*;
@@ -52,11 +52,15 @@ pub fn do_repair(world: &mut World, player: Entity, e: Entity, r: &Repair) {
         return;
     }
     let done = c.ingredients.iter().zip(&current).all(|((_, a), &have)| have as f32 >= *a);
+    let restaged = state(c, &materials(world, e, c)) != state(c, &current);
     world.entity_mut(e).insert(Construction(current));
     if health != 0.0 {
         set_health(world, e, (crate::combat::state::health(world, e) + health).min(max));
     }
     world.entity_mut(e).insert(NetworkDirty);
+    if restaged {
+        crate::entity::cast_noclip::mark_placed(world, e);
+    }
     if done {
         super::repair::effect(world, e, r.full_effect.as_deref().unwrap_or(super::repair::FX_FULL));
         construction_complete(world, e, c);
@@ -73,6 +77,20 @@ fn materials(world: &World, e: Entity, c: &Construct) -> Vec<i32> {
     let mut m = saved.unwrap_or_default();
     m.resize(c.ingredients.len(), 0);
     m
+}
+
+/// port: ConstructableEntity.UpdateState — the stage index of GetTotalMaterialFraction; a change
+/// stamps `timePlaced`.
+#[crate::probe::hit]
+fn state(c: &Construct, current: &[i32]) -> i32 {
+    let (mut have, mut total) = (0.0f32, 0.0f32);
+    for ((_, amount), &n) in c.ingredients.iter().zip(current) {
+        have += (n as f32).min(*amount);
+        total += amount;
+    }
+    let fraction = if total > 0.0 { have / total } else { 0.0 };
+    let n = c.states as i32;
+    ((fraction * n as f32).floor() as i32).clamp(0, (n - 1).max(0))
 }
 
 /// port: ConstructableEntity.OnBuildFailedResources

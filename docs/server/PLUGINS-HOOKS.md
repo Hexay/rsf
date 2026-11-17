@@ -14,6 +14,7 @@ in `HookAbi.flag` (`HookOut::value`).
 | vanilla point | ours | hook, semantics |
 |---|---|---|
 | BaseNetworkable.Spawn end | `Networkable` on_add notes it; fires at its `send_network_update_immediate`, else its kill or the step's end | `OnEntitySpawned` |
+| ConnectionAuth.OnNewConnection, after the auth level | `conn::handshake` → `plugins::user_approve` | `IOnUserApprove(connection)` (RustCore: Oxide groups, covalence, CanClientLogin/CanUserLogin, OnUserApprove(d)); non-null refuses the join, with the `ConnectionAuth.Reject` reason if one was given |
 | BaseNetworkable.Kill start | `entity::kill::kill_mode` | `OnEntityKill`; non-null cancels |
 | BaseCombatEntity.Hurt start (non-players) | `combat::hurt::base_hurt` | `OnEntityTakeDamage` via `IOnBaseCombatEntityHurt`; non-null cancels, scaled damage is used |
 | BasePlayer.Hurt start | `combat::player::hurt` | `OnEntityTakeDamage` via `IOnBasePlayerHurt`; as above |
@@ -85,8 +86,8 @@ no world), and only where ours goes through `ItemContainer::insert`/`remove`; co
 fronts' customer and mailbox containers fire none (not mirrored). OnItemUse at containers'
 UseItem: `item_hooks::item_use_in` (turret ammo, vehicle turret reload, torpedoes and other
 storage ammo, vehicle fuel, quarry diesel, coop eggs, fuse passthrough, fertilizer), and
-`item_use_loose` for a craft's taken ingredients; not at the cupboard's upkeep (its taken items
-are removed whole).
+`item_use_loose` for a craft's taken ingredients and the cupboard's upkeep payment
+(`privilege::pay::take_and_use`; the amount is the whole taken item).
 CanAcceptItem: a move asks an `item::gate::Gate`; `settle_accept` first runs the move on a copy
 until it asks nothing new, firing each question on the world as it was before the move (vanilla
 asks mid-move), then the real move reads the answers. Single-container deposits (ovens, swaps,

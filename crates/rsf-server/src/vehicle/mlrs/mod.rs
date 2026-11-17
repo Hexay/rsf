@@ -4,6 +4,7 @@
 
 pub mod aim;
 pub mod fire;
+pub mod rpc;
 pub mod save;
 
 use bevy_ecs::prelude::*;

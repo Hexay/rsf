@@ -93,12 +93,14 @@ absent = [
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack ProjectileHack: Missing ID (#)",
     "rpc sv_requestfile missing effect decal_bullet_flesh_entry_01 @ chickencoop.deployed: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_open_dashboard missing rpc rpc_openlootpanel @ mlrs.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy chicken @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra rpc updateloot @ -: -",
     "ConsoleCommand extra spawn bikedriverseat @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
     "ConsoleCommand extra spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -148,7 +150,6 @@ causes = [
     "rpc requestanimalstats missing effect damage @ chickencoop.deployed: -",
     "rpc requestanimalstats missing spawn building_planner.entity @ cow: -",
     "rpc rpc_lead missing destroy building_planner.entity @ cow: -",
-    "rpc rpc_open_dashboard missing rpc rpc_openlootpanel @ mlrs.entity: -",
     "rpc rpc_pickupstart missing update @ cow: -",
     "rpc rpc_updatesplinedistance extra rpc client_startreloading @ pooltable.mountable: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     "rpc rpc_wantsdismount extra destroy building_planner.entity @ mlrs.entity: -",
