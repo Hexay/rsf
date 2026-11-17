@@ -1,0 +1,25 @@
+# botfarm repro script (docs/net/REPRO.md): io22's kinds. A pressure pad wired to a strobe light
+# (input 0): the bot steps on the pad (pulse pressPowerAmount 1 for 0.5 s, then nothing: the pad
+# is unpowered) and the strobe strobes, decays (SelfDamage) and stops. A spooky speaker on a
+# generator (input 0: On, PlaySpookySound every 10 ± 5 s). A powered fridge with apples: the spoil
+# queue sets Refrigerated + InRefrigeratedContainer. Fixed spots around the bigmap rally (-256, 440).
+clear 20
+spawn generator.small 0 -256 444
+spawn pressurepad.deployed 0 -253 438
+spawn strobelight 0 -251 438
+spawn spookyspeaker 0 -259 443
+spawn fridge.deployed 0 -253 446
+fill fridge.deployed 1548091822 5
+wire pressurepad.deployed 0 strobelight 0
+wire generator.small 0 spookyspeaker 0
+wire generator.small 1 fridge.deployed 0
+rpci strobelight StrobeLight.SetStrobeSpeed 3
+wait 2000
+teleport -253 438
+wait 3000
+teleport -256 434
+wait 12000
+teleport -253 438
+wait 1500
+teleport -256 434
+wait 12000

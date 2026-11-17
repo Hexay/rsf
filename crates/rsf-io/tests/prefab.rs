@@ -82,3 +82,46 @@ fn elevator_power_and_calls() -> Result<(), serde_json::Error> {
     assert_eq!(io.host_invokes, vec![(1, CALL_ELEVATOR)]);
     Ok(())
 }
+
+fn truth_node(ty: &str) -> Option<rsf_io::graph::Node> {
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out/truth/26139947/entities.json");
+    let all: Vec<Value> = serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()?;
+    let e = all.iter().find(|e| e["type"] == ty)?;
+    rsf_io::prefab::node_of_prefab(1, ty, &e["fields"].as_object().cloned().unwrap_or_default())
+}
+
+/// PressurePad: stepping on it pulses pressPowerAmount (truth 1) unpowered; afterwards it passes
+/// only a powered input; stepping off ends both.
+#[test]
+fn pressure_pad_pulses_then_passes() {
+    use rsf_io::graph::{Io, RESERVED8};
+    use rsf_io::pad::{get_passthrough_amount, on_contents, unpower_time};
+    let Some(node) = truth_node("PressurePad") else { return };
+    let mut io = Io::default();
+    io.nodes.insert(1, node);
+    assert!(io.n(1).kind.is_root());
+    on_contents(&mut io, 1, true);
+    assert_eq!(get_passthrough_amount(&mut io, 1, 0), 1);
+    unpower_time(&mut io, 1);
+    assert_eq!(get_passthrough_amount(&mut io, 1, 0), 0);
+    io.m(1).set(RESERVED8, true);
+    on_contents(&mut io, 1, false);
+    assert_eq!(get_passthrough_amount(&mut io, 1, 0), 0);
+}
+
+/// SpookySpeaker: an update on input 0 turns it on (even at 0), input 1 off; on, it plays every
+/// soundSpacing (truth 10) s.
+#[test]
+fn spooky_speaker_inputs_and_sound() {
+    use rsf_io::graph::{Io, ON};
+    use rsf_io::spooky::{SEND_PLAY_SOUND, update_has_power};
+    let Some(node) = truth_node("SpookySpeaker") else { return };
+    let mut io = Io::default();
+    io.nodes.insert(1, node);
+    update_has_power(&mut io, 1, 0, 0);
+    assert!(io.n(1).has(ON));
+    assert!(io.is_invoking(1, SEND_PLAY_SOUND));
+    update_has_power(&mut io, 1, 3, 1);
+    assert!(!io.n(1).has(ON));
+    assert!(!io.is_invoking(1, SEND_PLAY_SOUND));
+}

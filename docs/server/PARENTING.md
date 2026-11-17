@@ -29,7 +29,7 @@ has none: nothing is ever parented.
 | `ForcePositionToParentOffset(localPos, parent uid)` | `entity::antihack::force` |
 | Snapshot `pos` = local + `ParentInfo`; `EntityPosition` local + parent id | `entity::save`, `entity::network` (network only; the disk form stays world) |
 | `Unparent`: `UpdateUnparentTime`, flyhack/speedhack/tick-distance paused 5 s | `parent::unparent` |
-| `Teleport` → `MovePosition` (local reset) → `ForceUpdateTriggers` | `entity::antihack::teleport` → `trigger::force_update` |
+| `Teleport` → `MovePosition` (local reset) → `ForceUpdateTriggers` (leaves, then enters: a teleport onto a lift parents at once) | `entity::antihack::teleport` → `trigger::force_update` |
 | `RespawnAt` → `SetParent(null)`; `MountPlayer` → `SetParent(seat)` | `respawn_at`; `parent::drop_for_mount` |
 
 ## Not ported
@@ -43,4 +43,7 @@ has none: nothing is ever parented.
   (`IsColliderBlocking`), the elevator-lift recheck, tick history in parent space.
 - Non-player entities (corpses, dropped items, deployables) are never trigger-parented; NPCs neither.
 - `TriggerParent.TickMode` 1's sleeping-trigger skip: every content is re-checked every frame.
+  That batched re-check uses the base clip test, so `TriggerParentElevator.IgnoreParentEntityColliders`
+  only matters on enter; a ride stays parented because the floors' shaft-top colliders are off
+  below the top floor (`deployable/elevator/colliders.rs`).
 - Triggers a prefab adds at runtime (`PlayerBoat` blocks, `Lift`, `BaseVehicleModule`).

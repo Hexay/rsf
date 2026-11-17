@@ -24,7 +24,7 @@ console = false
 "window.sav" = "f4a697f300825dbdc0f5932a3d5db8da699c61d54eddaf29d307774ac69b6107"
 
 [expect]
-max_differ = 55
+max_differ = 53
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -57,6 +57,8 @@ absent = [
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_clearmapmarkers missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_openstorage missing effect riflebullet @ drone.deployed: -",
+    "rpc setstrobe missing update @ strobelight: -",
+    "rpc setstrobespeed missing update @ strobelight: -",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
@@ -105,8 +107,6 @@ causes = [
     "rpc rpc_wantspush extra spawn arcadeuser @ chippyarcademachine: RPC_WantsPush: refused",
     "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsMount: IsVisible(#)",
     "rpc server_setspinbutton missing rpc updateditemcontainer @ minigun.entity: -",
-    "rpc setstrobe missing update @ strobelight: -",
-    "rpc setstrobespeed missing update @ strobelight: -",
     "rpc startreload missing rpc updateditemcontainer @ m249.entity: -",
     "rpc sv_requestfile missing destroy sickle.entity @ building_planner.entity: -",
     "rpc sv_requestfile missing update @ magnetcrane.entity: -",
