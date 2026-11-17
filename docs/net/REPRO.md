@@ -52,7 +52,9 @@ One step per line, `#` comments (`crates/rsf-client/src/bot/script.rs`):
 (place a wooden box) · `open` (open the nearest storage container, end loot) · aimed at a prefab
 file name (`script_ent.rs`): `place <itemid> <prefab> [ahead]` (DoPlace on the ground),
 `socket <itemid> <prefab> <target prefab> <socket>` (DoPlace onto the nearest target's female
-socket), `spawn <prefab> [ahead] [x z]` (`entity.spawn`, at (x, z) on the terrain when given), `flat <x> <z> <radius>` (teleport to the
+socket), `spawn <prefab> [ahead] [x z]` (`entity.spawn`, at (x, z) on the terrain when given), `wet <prefab> <x> <z> <radius>`
+(teleport onto dry ground 6 m from the sea floor point nearest (x, z), spawn the prefab on that floor: a water pump;
+bigmap's nearest coasts are monuments' Prevent_Building, where wires are refused), `flat <x> <z> <radius>` (teleport to the
 flattest dry 14 m square), `beside <prefab>` (admin teleport 1 m past the nearest one, out from its parent, eyes at its
 height: a quarry's fuel storage and switch), `front <prefab> <dist>` (admin teleport `dist` m along its forward,
 facing it: a seat's mount distance/LOS), `clear <radius>` (`entid kill` every root non-player entity in view

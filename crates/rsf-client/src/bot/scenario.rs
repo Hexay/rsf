@@ -167,6 +167,13 @@ async fn step(bot: &mut Bot) -> Result<()> {
 
 async fn respawn(bot: &mut Bot) -> Result<()> {
     bot.intent("setup", "global.respawn", Value::Null, 0, 3000, |c| c.console("respawn")).await?;
+    // Gotcha: the reply can beat the new life's snapshot; `wake` would see the dead player awake.
+    for _ in 0..30 {
+        if !bot.view().dead {
+            break;
+        }
+        bot.idle(100).await?;
+    }
     bot.resync()?;
     bot.wake().await
 }

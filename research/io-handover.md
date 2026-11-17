@@ -1,62 +1,53 @@
-# Electricity handover (fix-io17)
+# Electricity handover (fix-io18)
 
-Branch `fix-io17` (worktree `/srv/agents/work/rf-io6`) = fix-io16 54d833b6 + the commit below
-(merge origin/master once 0177c99a is on it; it was not on 2026-11-17). IO ports:
+Branch `fix-io18` (worktree `/srv/agents/work/rf-io6`) = fix-io17 e9bc1eab + the commit below
+(merge origin/master once fix-io15 0177c99a is on it; it was not on 2026-11-17). IO ports:
 `cargo test -p rsf-io --test vectors --test prefab`; IO world check:
 `RSF_IO_WORLD=<vanilla server.log> task io:world`. Docs: docs/server/DEPLOYABLES.md § IO graph,
-Igniter, Elevator, ProcessQueue budgets. Earlier work: git history of this file.
+docs/server/TURRETS.md § Player turrets: brain. Earlier work: git history of this file.
 
-## Done (fix-io17)
+## Done (fix-io18)
 
-1. `PlacedRotation` (DoPlace, `building/spawn.rs`) also inserts `StoredRotation` (the stored
-   quaternion stands while the Transform's euler is unchanged), so wire/pose chains of placed
-   blocks take the exact quaternion like `entity.spawn`'s.
-2. FlasherLight, AudioAlarm → rsf-io `Kind::Plain` (consumption 1; neither overrides anything
-   server-side). Turret-power repro: ours refused the turret → flasher MakeConnection (no node),
-   so outputs/inputs/powerOrder/rcEntity were absent in the state diff.
-3. Elevator / ElevatorLift port (rsf-io `elevator.rs`, host `deployable/elevator/`): see
-   DEPLOYABLES.md § Elevator. Not checked against vanilla yet (below).
-4. Igniter's missing `client_setjustattacked`: cause found, not a port gap. Vanilla's
-   `IOEntity.ProcessQueue` is wall-time budgeted; the generator is queued twice on a connect
-   (MarkDirty + OnCircuitChanged) and the second `UpdateOutputs` lands a frame later, so the
-   igniter's InvokeRepeating re-adds after its first fire (probes: UpdateFromInput 14.49/14.82,
-   16.49/16.59, each followed by IgniteInRange). Ours drains the queue in one frame. The tap's
-   RSF_DETERMINISM now unbudgets IO queues too (`tools/tap/src/WorkQueues.cs`; botfarm runs
-   without determinism, so repro igniter keeps this diff).
-5. `io/wire.rs`: debug lines (`rsf_server::io::wire`) name the failing WireStarted /
-   MakeConnection check. `data/probes-io.toml`: Igniter/Elevator probes for `repro up --probes`.
+1. Player turret targeting on replays (`autoturret/replay.rs`, TURRETS.md): the brain runs beside
+   the recorded idle ticks. turret-power now equal to vanilla (targetacquired, aimDir).
+2. `GlobalPowerCounter` starts at 1 (rsf-io `turret.rs`): a spawned turret's `powerOrder`;
+   AutoTurret.Save writes `rcEntity` on disk (identifier/password "").
+3. `WireTool.CanPlayerUseWires`: the eyes' Prevent_Building overlap (map + entity colliders;
+   `IgnoreWireCheck` tags and `TriggerMonumentIOArea` not baked). Vanilla refused the sprinkler
+   repro's wires at a lighthouse; ours connected. Debug line names the volume's monument.
+4. Bot: `respawn` waits for the new life before `wake` (a joined-dead bot stayed asleep, so every
+   tick holstered: the elevator's "not the active item" on both servers). `wet` verb (REPRO.md).
+5. `data/probes-io.toml`: AutoTurret SetTarget/SetIsOnline/OfflineTick/TargetTick/ObjectVisible.
 
-## Repro status (vanilla `BOTFARM_REPRO_RUN=repro-io16`, install 26139947-io, port 29315)
+## Repro status (vanilla `BOTFARM_REPRO_RUN=repro-io16`, install 26139947-io, port 29315; down)
 
-- igniter r5: 4/29 differ: 2× MakeConnection missing `client_setjustattacked` (item 4), kit
-  `destroy` noise, `moveitem` extra `updateloot` (the furnace Fill; new, not looked at).
-- turret-power r4 (before item 2): 5/29 — kit noise + the missing `targetacquired` (item 2).
-  r7 (with item 2, offline rerun: the in-run replay was CPU-starved and timed out; the repro dir
-  has no map, pass `--map out/botfarm/ai7/vanilla/proceduralmap.2000.2026.289.map`): turret and
-  flasher state now equal; left: kit noise + vanilla's `effect targetacquired` at the
-  turret → flasher MakeConnection (the powered turret acquiring the bot; ours' turret target
-  scan, `clocks/sentry/` / TURRETS.md, does not run for player turrets) — next.
-- sprinkler r6: 2/26, kit noise only — but the barrel never gets water: water can't be given
-  (`give`/`fill` → "item not found"). Needs a water source (pump under water, catcher in rain).
-- elevator r6: no floor placed on either server: the bot's DoPlace fails IsActiveItem (ours'
-  validate: `active item Some(0)`) right after `give` + MoveItem to the belt. Fix the bot's
-  active-item handoff for `socket` after `give` (other scripts take the kit's item), then rerun
-  for the lift's wire truth (position networking while moving, tween first frame).
+Up: `repro up --server-dir /srv/agents/work/rust-builds/26139947-io --port 29315 --world bigmap
+--probes data/probes-io.toml` (94 s warm).
+- turret-power r1 (offline rerun with this branch): 1/28 — an NPC sentry's extra targetlost +
+  firegun at #20 (preexisting, not looked at); turret state equal.
+- elevator r5: both floors placed (boxes as stands), lift RPCs run; 3/32 differ, all the lift
+  ride: (a) ours' AntiHack rejects the tick after `teleportpos` onto the lift and sends
+  `forcepositiontoparentoffset` (vanilla none); (b) ours' parent flaps lift↔none while it moves
+  (TriggerParent on the moving lift) and sends an extra lift `update`; (c) so the second
+  `Server_RaiseLowerFloor` fails ours' `IsVisible(3.0)`. Lift parenting = next.
+- sprinkler r6–r9: the `wet` spots found (-510,244 lighthouse; -682,-412 lighthouse; 736,-386 and
+  634,130 harbor) are Prevent_Building: both servers refuse the wires, states equal. Needs a coast
+  spot outside monuments (give `wet` a larger inland offset or a spot list), then the hose.
+- igniter: `moveitem` extra `updateloot` (furnace fill): ours' `PlayerLoot.MarkDirty` 0.1 s
+  invoke sends where vanilla's does not; check `SendUpdate`'s early outs vs the bot's loot end.
 
 ## Open (next)
 
-- Elevator truth run (above); then the lift's hurt trigger, VehicleTrigger, MaxFloor/OBB socket
-  checks, lockstep invokes for ClearBusy/ClearDirection.
+- Elevator lift ride (above); then the hurt trigger, VehicleTrigger, MaxFloor/OBB checks.
 - IO classes without a Kind (truth entities.json, IOEntity chain): Chandelier, StrobeLight,
   StringLights, ChristmasLights, NeonSign, DigitalClock, SpookySpeaker, TeslaCoil, FogMachine,
   SnowMachine, LaserLight/DiscoFloor/AudioVisualisationEntityLight, PressurePad, LaserDetector,
   SmartSwitch/SmartAlarm/StorageMonitor, Fridge, WaterPurifier(s), FluidSwitch, industrial set.
-  A wire to any of them is refused by ours (no node).
-- BIG_BROTHER: gated by `server.official` — nothing to port. Reskin preserve: low priority.
 - Clan score of the gearbox rotator (`AddClanScore`): not started.
-- Gotchas: `wait 3000` after `clear 20` (the rally's network groups reach the bot late);
-  `wire` picks the nearest prefab by name; `entity.spawn` name picks need a unique stem.
+- Gotchas: `wait 3000` after `clear 20`; `wire` approaches both ends (the input last: a pump in
+  the sea puts the bot's eyes there); DoPlace needs eyes ≤ maxplaceDistance + 1 m and above the
+  socket surface (LOS).
 
 ## Install at merge
 
-- No truth changes. Tap rebuild (`tools/tap`, WorkQueues.cs) for RSF_DETERMINISM users.
+- No truth changes.

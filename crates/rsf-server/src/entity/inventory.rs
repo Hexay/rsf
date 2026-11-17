@@ -136,6 +136,7 @@ pub fn update_active_item(world: &mut World, player: Entity, item_uid: u64) {
         return;
     }
     let old = inv.active().map(|i| i.held_entity);
+    tracing::debug!("{player:?}: active item {} -> {item_uid}", inv.active_item);
     if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
         inv.active_item = item_uid;
     }

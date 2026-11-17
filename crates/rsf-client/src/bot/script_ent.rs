@@ -158,6 +158,25 @@ pub async fn teleport_flat(bot: &mut Bot, x: f32, z: f32, radius: f32) -> Result
     bot.teleport(cx, 0.0, cz).await.map(drop)
 }
 
+/// `wet <prefab> <x> <z> <radius>`: teleports onto dry ground 6 m from the sea floor point (ground
+/// ≤ −1 m, 2 m grid) nearest (x, z) that has one, then `entity.spawn`s the prefab on that floor (a
+/// water pump's intake under water). Needs the map.
+pub async fn spawn_wet(bot: &mut Bot, short: &str, x: f32, z: f32, radius: f32) -> Result<()> {
+    let Some(prefab) = prefab_id(bot, short) else { return missing(bot, "wet", short) };
+    let dry = |bot: &Bot, wx: f32, wz: f32| {
+        (0..8).map(|k| (k as f32 * 45f32).to_radians()).map(|a| (wx + 6.0 * a.sin(), wz + 6.0 * a.cos())).find(|&(dx, dz)| bot.sh.ground(dx, dz).is_some_and(|h| h > 0.5))
+    };
+    let n = (radius / 2.0) as i32;
+    let mut spots: Vec<(f32, f32)> = (-n..=n).flat_map(|i| (-n..=n).map(move |j| (x + i as f32 * 2.0, z + j as f32 * 2.0))).collect();
+    spots.sort_by(|a, b| (a.0 - x).hypot(a.1 - z).total_cmp(&(b.0 - x).hypot(b.1 - z)));
+    let found = spots.into_iter().filter(|&(wx, wz)| bot.sh.ground(wx, wz).is_some_and(|h| h <= -1.0)).find_map(|(wx, wz)| Some(((wx, wz), dry(bot, wx, wz)?)));
+    let Some(((wx, wz), (dx, dz))) = found else { return missing(bot, "wet", "sea floor") };
+    bot.note("script", "wet", json!([wx, wz, dx, dz]), &Outcome::default());
+    bot.teleport(dx, 0.0, dz).await?;
+    let y = bot.sh.ground(wx, wz).unwrap_or(-1.0);
+    bot.spawn_entity(prefab, &Vector3 { x: wx, y, z: wz }).await.map(drop)
+}
+
 /// `clear <radius>`: `entid kill` of every root non-player entity in view within `radius` m (ores,
 /// trees, animals in a deployable's way), survey craters left alone.
 pub async fn clear(bot: &mut Bot, radius: f32) -> Result<()> {

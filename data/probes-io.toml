@@ -22,3 +22,28 @@ fn = "Elevator.ClearBusy"
 
 [[probe]]
 fn = "Elevator.OnDeployed"
+
+# turret-power: when a player turret acquires its target.
+[[probe]]
+fn = "AutoTurret.SetTarget"
+args = ["targ"]
+watch = ["this.aimDir", "this.targetVisible", "this.target", "this.flags"]
+
+[[probe]]
+fn = "AutoTurret.SetIsOnline"
+args = ["online"]
+watch = ["this.aimDir"]
+
+[[probe]]
+fn = "AutoTurret.OfflineTick"
+watch = ["this.aimDir"]
+
+[[probe]]
+fn = "AutoTurret.TargetTick"
+watch = ["this.aimDir", "this.targetVisible", "this.nextVisCheck"]
+
+[[probe]]
+fn = "AutoTurret.ObjectVisible"
+args = ["obj"]
+watch = ["this.aimDir", "this.eyePos.position"]
+ret = true

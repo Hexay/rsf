@@ -3,7 +3,7 @@
 //! `template <name>` · `teleport <x> <z>` · `give <itemid> <amount>` · `drop <itemid> <amount>` · `console <command…>` ·
 //! `box` (place a wooden box) · `open` (open the nearest storage container, end the loot) ·
 //! `place <itemid> <prefab> [ahead]` · `socket <itemid> <prefab> <target prefab> <socket>` ·
-//! `spawn <prefab> [ahead]` · `flat <x> <z> <radius>` · `fill <prefab> <itemid> [amount]` · `rpc <prefab> <Type.Method> [id]`
+//! `spawn <prefab> [ahead]` · `flat <x> <z> <radius>` · `wet <prefab> <x> <z> <radius>` · `fill <prefab> <itemid> [amount]` · `rpc <prefab> <Type.Method> [id]`
 //! · `rpcs <prefab> <Type.Method> <text>` · `rpci <prefab> <Type.Method> <i32>` (script_ent.rs) ·
 //! `swing <itemid> <prefab> [n]` · `wire <out prefab> <slot> <in prefab> <slot>` (script_wire.rs) ·`voice <bytes>` (one raw VoiceData) · `only <bot> <step…>` ·
 //! `wait <ms>` · `god` (join with `global.god` on). After the steps the bot writes `placed-<bot>.json` to `--out`: the entities that
@@ -43,6 +43,8 @@ pub enum Step {
     /// `spawn <prefab> [ahead] [x z]`: at (x, z) when given, else `ahead` m off in a random direction.
     Spawn(String, f32, Option<(f32, f32)>),
     Flat(f32, f32, f32),
+    /// `wet <prefab> <x> <z> <radius>` (script_ent.rs).
+    Wet(String, f32, f32, f32),
     Clear(f32),
     Beside(String),
     Front(String, f32),
@@ -110,6 +112,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
                 Step::Spawn(prefab, ahead, at)
             }
             "flat" => Step::Flat(num(w.next(), line)?, num(w.next(), line)?, num(w.next(), line)?),
+            "wet" => Step::Wet(word(w.next(), line)?, num(w.next(), line)?, num(w.next(), line)?, num(w.next(), line)?),
             "clear" => Step::Clear(num(w.next(), line)?),
             "beside" => Step::Beside(word(w.next(), line)?),
             "front" => Step::Front(word(w.next(), line)?, num(w.next(), line)?),
@@ -180,6 +183,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Socket(item, prefab, target, socket) => script_ent::place_socket(bot, *item, prefab, (target, socket)).await,
         Step::Spawn(prefab, ahead, at) => script_ent::spawn(bot, prefab, *ahead, *at).await,
         Step::Flat(x, z, r) => script_ent::teleport_flat(bot, *x, *z, *r).await,
+        Step::Wet(prefab, x, z, r) => script_ent::spawn_wet(bot, prefab, *x, *z, *r).await,
         Step::Clear(radius) => script_ent::clear(bot, *radius).await,
         Step::Beside(prefab) => script_ent::beside(bot, prefab).await,
         Step::Front(prefab, d) => script_ent::front(bot, prefab, *d).await,

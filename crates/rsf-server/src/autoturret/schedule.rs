@@ -43,15 +43,21 @@ fn push(q: &mut VecDeque<Entity>, e: Entity) {
     }
 }
 
+/// The scan list (`updateAutoTurretScanQueue`), in insertion order.
+pub(super) fn scan_list(world: &World) -> Vec<Entity> {
+    world.get_resource::<Queues>().map_or_else(Vec::new, |q| q.scan.clone())
+}
+
 /// port: AutoTurret.ServerInit — the scheduling half (power and interference: `io::spawn`); the
-/// loaded `aimDir` (`Load`). A restored turret's invokes are lockstep's boot list.
+/// loaded `aimDir` (`Load`). A restored turret's invokes are lockstep's boot list. Replays: no
+/// invokes (`autoturret::replay`), and the sentries are `clocks::sentry`'s.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(p) = ctx::prefab(world, e) else { return };
-    if !p.is("AutoTurret") || replaying(world) {
+    let player = !p.is("NPCAutoTurret");
+    if !p.is("AutoTurret") || (replaying(world) && !player) {
         return;
     }
-    let player = !p.is("NPCAutoTurret");
     let restored = world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.autoturret.as_deref()).map(|a| rsf_physics::v3(a.aim_dir.x, a.aim_dir.y, a.aim_dir.z));
     world.entity_mut(e).insert(Brain::new(player, restored.unwrap_or(rsf_physics::Vec3::ZERO)));
     if let Some(mut c) = world.get_mut::<crate::loot::LootInventory>(e).filter(|_| player) {
@@ -61,7 +67,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     if !q.scan.contains(&e) {
         q.scan.push(e);
     }
-    if world.get_resource::<crate::stability::LoadingSave>().is_some() {
+    if world.get_resource::<crate::stability::LoadingSave>().is_some() || replaying(world) {
         return;
     }
     let lockstep = world.contains_resource::<InvokeHandler>();

@@ -155,8 +155,10 @@ pub fn set_peacekeeper_mode(io: &mut Io, id: u64, on: bool) {
 /// port: AutoTurret.OnTurretPowerChanged
 fn on_turret_power_changed(io: &mut Io, id: u64, online: bool) {
     if online {
-        t_mut(io, id).power_order = io.world.turret_power_counter;
-        io.world.turret_power_counter += 1;
+        // `GlobalPowerCounter` starts at 1
+        let order = io.world.turret_power_counter.max(1);
+        t_mut(io, id).power_order = order;
+        io.world.turret_power_counter = order + 1;
         recalculate_interference(io, id);
     } else {
         on_turret_disabled(io, id);
