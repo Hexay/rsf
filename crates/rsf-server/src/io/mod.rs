@@ -111,6 +111,8 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
                 let powered = world.resource::<IoState>().io.n(id).has(rsf_io::graph::RESERVED8);
                 crate::deployable::electric::update_rc_access(world, e, powered);
             }
+            rsf_io::elevator::CALL_ELEVATOR => crate::deployable::elevator::call_elevator(world, e),
+            rsf_io::elevator::REFRESH_POWER_STATUS => crate::deployable::elevator::refresh_power_status(world, e),
             rsf_io::kinetic::ROTATE_CHECK => crate::deployable::electric::kinetic::rotate_progress(world, e, id),
             rsf_io::biofuel::DISMOUNT_ALL => biofuel::dismount_all(world, e),
             rsf_io::gearbox::DESTROY_ITEM => fuse::destroy_passthrough_item(world, e),

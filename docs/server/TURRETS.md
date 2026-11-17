@@ -51,6 +51,12 @@ play has no recorded ticks, so turrets keep their loaded aim.
   aim up / `TargetTick` / `IdleTick` (two draws on the shared stream). NPC sentries get a brain
   for the idle sweep only (vanilla's draws come in the same frames). Replays keep vanilla's
   recorded ticks and pins (`clocks::turret`): the turret draws on the global stream.
+- Replays (`replay.rs`): player turrets get the brain without invokes. The tap records
+  `IdleTick` only, so ours runs `OfflineTick` (aim up) every frame while offline, `ServerDo`
+  every frame, `TargetTick` on the 0.2 s grid from the last recorded tick (a recorded idle tick
+  while ours targets runs `TargetTick`), `TargetScan` from the scan list; the clocks' aim (save,
+  `SendAimDir`) follows the brain. Gotcha: `TargetScan` waits while `aimDir == up`, so a turret
+  acquires only after its first idle tick past `SetOnline` (turret-power probes).
 - Targeting (`scan.rs`): trigger contents within `sightRange`, hostility/auth/peacekeeper rules,
   `ObjectVisible` with the peek offsets, `OnAttacked` retarget; `SetTarget`'s IO half is rsf-io's.
 - Weapon (`weapon.rs`, `fire.rs`): slot 0's gun attached 0.5 s after an inventory change,

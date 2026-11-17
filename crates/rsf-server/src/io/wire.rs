@@ -74,6 +74,8 @@ pub fn rpc_wire_started(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let near = check::handle(world, e, k as usize, input).is_some_and(|h| !out_of_reach(world, rpc.player, h));
     if near && ty == wire_type(world, rpc.target) && check::can_modify(world, rpc.player, e) {
         world.entity_mut(rpc.target).insert(PendingWire { entity: id, slot: k, is_input: input });
+    } else {
+        tracing::debug!(target: "rsf_server::io::wire", "WireStarted {id}:{k} input {input} refused: near {near} type {ty}");
     }
     Ok(())
 }
@@ -108,21 +110,22 @@ pub fn rpc_make_connection(world: &mut World, rpc: &Rpc) -> Result<(), RpcError>
     let (Some(si), Some(so)) = (slot(world, in_id, m.input_index, true), slot(world, out_id, m.output_index, false)) else { return Ok(()) };
     let root_only = world.resource::<IoState>().io.n(in_id).inputs[m.input_index as usize].root_connections_only;
     let out_root = world.resource::<IoState>().io.n(out_id).kind.is_root();
-    if !check::can_player_use_wires(world, rpc.player)
-        || !check::validate_line(world, &points, input, output, rpc.player)
-        || si.1.is_some()
-        || so.1.is_some()
-        || si.0 != ty
-        || so.0 != ty
-        || (root_only && !out_root)
-        || !check::can_modify(world, rpc.player, input)
-        || !check::can_modify(world, rpc.player, output)
-    {
+    let fails = [
+        !check::can_player_use_wires(world, rpc.player),
+        !check::validate_line(world, &points, input, output, rpc.player),
+        si.1.is_some() || so.1.is_some(),
+        si.0 != ty || so.0 != ty,
+        root_only && !out_root,
+        !check::can_modify(world, rpc.player, input) || !check::can_modify(world, rpc.player, output),
+    ];
+    if fails.iter().any(|&f| f) {
+        tracing::debug!(target: "rsf_server::io::wire", "MakeConnection {out_id}:{} → {in_id}:{} refused: use/line/occupied/type/root/modify {fails:?}", m.output_index, m.input_index);
         return Ok(());
     }
     let p = pending(world, rpc.target);
     let (want, k) = if p.is_input { (in_id, m.input_index) } else { (out_id, m.output_index) };
     if want != p.entity || k != p.slot {
+        tracing::debug!(target: "rsf_server::io::wire", "MakeConnection {want}:{k} refused: pending {}:{}", p.entity, p.slot);
         return Ok(());
     }
     world.entity_mut(rpc.target).insert(PendingWire { entity: 0, slot: -1, is_input: p.is_input });

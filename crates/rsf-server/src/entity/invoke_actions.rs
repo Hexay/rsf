@@ -10,6 +10,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
     if crate::spawn_group::run(world, a.key.method, e) || crate::events::cargo::run_method(world, e, a.key.method) || crate::events::ch47::run_method(world, e, a.key.method)
         || crate::events::bradley::run_method(world, e, a.key.method)
         || crate::farming::run_method(world, e, a.key.method)
+        || crate::weapons::fireball::run_method(world, e, a.key.method)
     {
         return;
     }
@@ -20,6 +21,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         crate::io::grid::DETERIORATION_TICK => crate::io::grid_decay::deterioration_tick(world),
         "NPCShopKeeper.DelayedSleepEnd" => npc_end_sleeping(world, a),
         "PatrolHelicopterAI.UpdateWind" => crate::events::heli::update_wind(world, e),
+        crate::deployable::electric::candle::BURN => crate::deployable::electric::candle::burn(world, e),
         crate::vehicle::engine::train::HAZARDS => crate::vehicle::engine::train::check_for_hazards(world, e),
         crate::vehicle::update::HELI_UPDATE | crate::vehicle::engine::horse::UPDATE => crate::vehicle::update::lockstep_update_invoke(world, e),
         crate::vehicle::engine::turret::REFRESH => crate::vehicle::engine::turret::refresh_gun_state(world, e),

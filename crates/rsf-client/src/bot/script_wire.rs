@@ -15,6 +15,7 @@ use super::view::Near;
 use crate::error::Result;
 
 const WIRE_TOOL: i32 = -144_417_939;
+const HOSE_TOOL: i32 = 363_163_265;
 /// Surface ids, used when the surface lacks the names.
 const RPC_WIRE_STARTED: u32 = 4_283_846_014;
 const RPC_MAKE_CONNECTION: u32 = 2_571_821_359;
@@ -55,10 +56,11 @@ fn local(m: &Mat, origin: &Vector3, p: &Vector3) -> Vector3 {
     Vector3 { x: l(0), y: l(1), z: l(2) }
 }
 
-pub async fn wire(bot: &mut Bot, (out_short, out_slot): (&str, i32), (in_short, in_slot): (&str, i32)) -> Result<()> {
+pub async fn wire(bot: &mut Bot, (out_short, out_slot): (&str, i32), (in_short, in_slot): (&str, i32), hose: bool) -> Result<()> {
     let Some(o) = nearest(bot, out_short) else { return missing(bot, "wire", out_short) };
     let Some(i) = nearest(bot, in_short) else { return missing(bot, "wire", in_short) };
-    let Some(h) = bot.wield(WIRE_TOOL, 1).await? else { return missing(bot, "wire", "the wire tool") };
+    let tool = if hose { HOSE_TOOL } else { WIRE_TOOL };
+    let Some(h) = bot.wield(tool, 1).await? else { return missing(bot, "wire", "the wire tool") };
     approach(bot, &o).await?;
     let mut args = o.id.to_le_bytes().to_vec();
     args.extend(out_slot.to_le_bytes());
