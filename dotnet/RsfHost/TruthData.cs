@@ -17,6 +17,36 @@ static class TruthData
         LoadItems(Path.Combine(dir, "items.json"));
         LoadBlueprints(Path.Combine(dir, "blueprints.json"));
         ServerConvars.Load(Path.Combine(dir, "convars.json"));
+        LoadSkyWorld(Path.Combine(dir, "tod.json"));
+        LoadWeather(Path.Combine(dir, "weather.json"));
+    }
+
+    /// TOD_Sky.World as the server scene's sky has it (WorldSync.Sky); vanilla's defaults without truth.
+    public static TOD_WorldParameters SkyWorld = new();
+
+    static void LoadSkyWorld(string path)
+    {
+        if (!File.Exists(path)) return;
+        using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
+        var r = doc.RootElement;
+        float F(string k) => BitConverter.UInt32BitsToSingle(Convert.ToUInt32(r.GetProperty(k).GetString(), 16));
+        SkyWorld = new TOD_WorldParameters { Latitude = F("latitude"), Longitude = F("longitude"), UTC = F("utc") };
+    }
+
+    /// Climate.Weather as the server's Climate prefab has it (weather.json chances); vanilla's defaults without truth.
+    public static Climate.WeatherParameters Weather = new();
+
+    static void LoadWeather(string path)
+    {
+        if (!File.Exists(path)) return;
+        using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
+        var c = doc.RootElement.GetProperty("chances").EnumerateArray()
+            .Select(e => BitConverter.UInt32BitsToSingle(Convert.ToUInt32(e.GetString(), 16))).ToArray();
+        // Order: tools/truth WeatherDump.cs.
+        Weather = new Climate.WeatherParameters
+        {
+            ClearChance = c[0], DustChance = c[1], FogChance = c[2], OvercastChance = c[3], StormChance = c[4], RainChance = c[5],
+        };
     }
 
     /// ItemManager.bpList and each definition's ItemBlueprint component (ItemDefinition.Blueprint).

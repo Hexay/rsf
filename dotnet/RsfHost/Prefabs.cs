@@ -25,6 +25,9 @@ static class Prefabs
         GameManifest.guidToPath = manifest.entities.ToDictionary(p => p, p => p);
         manifest.pooledStrings = StringPool.toString?.Select(kv => new GameManifest.PooledString { hash = kv.Key, str = kv.Value }).ToArray()
             ?? Array.Empty<GameManifest.PooledString>();
+        // Every prefab, as the pooled prefab paths (guid = path, as above); `pool` is not in truth.
+        manifest.prefabProperties = manifest.pooledStrings.Where(s => s.str.EndsWith(".prefab", StringComparison.Ordinal))
+            .Select(s => new GameManifest.PrefabProperties { name = s.str, guid = s.str, hash = s.hash }).ToArray();
         RsfWorld.Manifest = manifest;
         RsfWorld.Prefab = Template;
         // FileSystem.Backend.cache: the prefab paths as keys (Build enumerates them); loads still throw.

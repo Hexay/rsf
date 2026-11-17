@@ -69,7 +69,9 @@ Stand-in generation rules:
   Vector4, Quaternion, Rect, Assert…) run their decompiled bodies, ctors and static initializers
   when Purity accepts them; externs (no IL) throw unless an impl displaces them (`Time.cs`).
 - A decompiled body that fails to compile falls back to the throwing body (`report.txt` counts and
-  groups them).
+  groups them; `members.tsv` gives each one's error in a sixth column).
+- Burst: `X$BurstManaged` is emitted as `X_0024BurstManaged`, and a `[BurstCompile]` entry point's
+  call through its `…$BurstDirectCall.Invoke` stub becomes a direct call to it (`MemberEmit.Unburst`).
 - An impl partial displaces the generated member by name or signature. Explicit interface members
   are keyed `~Name`. An impl method or property written without `virtual`/`override` drops
   vanilla's overrides of it, and the generator then gives its declaration vanilla's virtual-ness

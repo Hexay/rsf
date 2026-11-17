@@ -43,6 +43,11 @@ stay in `--out`.
 Options: `--server`, `--client` (default `target/sim/…`), `--script`, `--seconds`, `--port`
 (29520). A host that refuses the server's ABI fails the run at boot ("running without plugins").
 
+A plugin that catches and swallows its own exception (BetterLoot's "Error initializing plugin"):
+`RSF_PLUGIN_FIRST_CHANCE=1` on the soak or server logs every exception thrown under a plugin frame on
+the sim thread, caught or not, with its stack (`RsfHost/FirstChance.cs`). Soak only that plugin
+(a dir holding its symlink, `--seconds 20`): the log is large.
+
 Expected plugin-side failures (not ours): outbound HTTP is refused (StackSizeController's
 vanilla-defaults download, so its Unload NREs), missing optional plugins (PlayerDLCAPI,
 ImageLibrary warnings).

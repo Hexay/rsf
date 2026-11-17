@@ -20,6 +20,7 @@ static class Driver
             AssemblyLoadContext.Default.LoadFromAssemblyPath(Path.Combine(hostDir, name + ".dll"));
         HookSync.Init(hooks);
         OutboundGuard.Install();
+        FirstChance.Install();
         ConfigureStandin(info);
         WorldSync.Boot();
         NetServer.Install(info);

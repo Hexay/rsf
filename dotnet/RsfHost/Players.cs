@@ -56,6 +56,9 @@ static class Players
         // Its queue mirrors the server's (PlayerSync.RefreshCrafting).
         inv.crafting = (ItemCrafter)go.Attach(new ItemCrafter(default(Chain)));
         inv.crafting.owner = p;
+        // port: PlayerInventory.ServerInit (crafting sources).
+        inv.crafting.containers.Add(inv.containerMain);
+        inv.crafting.containers.Add(inv.containerBelt);
         p.inventoryValue ??= new HiddenValue<PlayerInventory>();
         p.inventoryValue.Set(inv);
         // bodyRotation follows the server's at each refresh (Entities.Refresh).

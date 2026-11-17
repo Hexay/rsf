@@ -171,7 +171,7 @@ public unsafe struct ManagedApi
 /// Calls into the Rust host. Sim thread only.
 public static unsafe partial class Host
 {
-    public const uint AbiVersion = 14;
+    public const uint AbiVersion = 15;
     internal static HostApi Api;
 
     public static void Log(int level, string msg) => Send(msg, s => Api.Log(level, s));

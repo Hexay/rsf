@@ -27,6 +27,7 @@ static class WorldSync
         RsfPhysics.Entity = id => Entities.Find(id);
         TerrainMaps();
         Singletons();
+        ClimateParts();
         SpawnSync.Boot();
         RsfWorld.PlayerName = Players.Name;
         RsfWorld.WaterFactor = Host.WaterFactor;
@@ -74,6 +75,7 @@ static class WorldSync
     {
         var sky = (TOD_Sky)Proxy.Create(typeof(TOD_Sky));
         cycle = sky.Cycle ??= new TOD_CycleParameters();
+        sky.World = TruthData.SkyWorld;
         var components = (TOD_Components)Proxy.Create(typeof(TOD_Components));
         var time = (TOD_Time)Proxy.Create(typeof(TOD_Time));
         Set(components, "Time", time);
@@ -125,6 +127,26 @@ static class WorldSync
                 break;
             }
         }
+    }
+
+    /// port: Climate.Awake (presets Reset, overrides at -1), plus the prefab's Weather chances from truth.
+    // TODO: WeatherState stays Reset; mirror the server's (rsf_io::climate) through the host API.
+    static void ClimateParts()
+    {
+        if (SingletonComponent<Climate>.Instance is not { } c) return;
+        static WeatherPreset Preset()
+        {
+            var p = (WeatherPreset)Proxy.Create(typeof(WeatherPreset));
+            p.Reset();
+            return p;
+        }
+        c.WeatherState = Preset();
+        c.DeepSeaWeatherState = Preset();
+        c.WeatherClampsMin = Preset();
+        c.WeatherClampsMax = Preset();
+        c.WeatherOverrides = Preset();
+        c.Overrides = new LegacyWeatherState(c.WeatherOverrides);
+        c.Weather = TruthData.Weather;
     }
 
     static void Set(object target, string member, object? value)
