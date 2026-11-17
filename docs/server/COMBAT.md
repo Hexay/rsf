@@ -457,8 +457,9 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   `CollectedForCrafting` (also the flamethrower's) are not ported. `Jackhammer`
   (`weapons::jackhammer`): `Server_SetEngineStatus` (unguarded) = `Reserved8`, off on holster.
 - FireBall beyond impacts (`fireball`, `fire_pins`): `TryToSpread` spawns `spreadSubEntity`
-  0.25 m up, flung off a 45° cone at 5–8 m/s (generation never grows: vanilla's
-  `SendMessage("SetGeneration", float)` misses the `int` overload); `DoRadialDamage` skips
+  0.25 m up, flung off a 45° cone at 5–8 m/s, at the parent's generation + 1
+  (`SendMessage("SetGeneration", float)` does reach the `int` overload: vanilla's spread rolls
+  fail at 0.83 for a grandchild, heli-main f6712); `DoRadialDamage` skips
   vehicles but siege weapons (×0.2) and NPCs when `ignoreNPC`. A fireball restored from the save
   runs `ServerInit` again (`lifecycle::server_init`), as vanilla's load does. Botfarm windows pin
   them (tools/replay `fire_saved`; both pins cover every `FireBall` prefab, `fire::is_fireball` —

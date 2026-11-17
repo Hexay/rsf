@@ -30,10 +30,10 @@ fn pos(world: &World, e: Entity) -> PVec3 {
     crate::entity::bounds::position(world, e).unwrap_or_default()
 }
 
-/// A player the Bradley may target (vanilla's NPC, dead and ignore-list filters; no safe zones on
-/// our maps).
+/// A player the Bradley may target (vanilla's NPC, dead, ignore-list and safe-zone filters).
 fn targetable(world: &World, e: Entity) -> bool {
-    world.get::<Player>(e).is_some() && !crate::npc::is(world, e) && !crate::combat::state::is_dead(world, e)
+    let safe = crate::world::safe_zone_trigger::in_safe_zone(world, e) && !crate::combat::state::is_hostile(world, e);
+    world.get::<Player>(e).is_some() && !crate::npc::is(world, e) && !crate::combat::state::is_dead(world, e) && !safe
 }
 
 /// port: BradleyAPC.VisibilityTest

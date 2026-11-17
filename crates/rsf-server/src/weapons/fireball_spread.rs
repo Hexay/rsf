@@ -14,8 +14,8 @@ const SPREAD_SITE: &str = "FireBall.TryToSpread";
 /// spawns 0.25 m up and flies off a 45° cone around up at 5–8 m/s. `CreateEntity` made it at the
 /// origin: `pose_sync` may put it back there.
 #[crate::probe::hit]
-pub(super) fn try_to_spread(world: &mut World, e: Entity, now: f32) {
-    let Some(f) = world.get::<FireBall>(e).filter(|f| f.spread_at.is_some_and(|t| t <= now)).cloned() else {
+pub(super) fn try_to_spread(world: &mut World, e: Entity) {
+    let Some(f) = world.get::<FireBall>(e).cloned() else {
         return;
     };
     let won = rand::range(world, SPREAD_SITE, 0.0, 1.0) < 0.9 - f.generation * 0.1;
@@ -30,14 +30,15 @@ pub(super) fn try_to_spread(world: &mut World, e: Entity, now: f32) {
     let Some(c) = spawn_fireball(world, prefab, pos + rsf_physics::v3(0.0, 0.25, 0.0), None) else {
         return;
     };
+    // `SendMessage("SetGeneration", float)` reaches `SetGeneration(int)`: vanilla's rolls
+    // (heli-main f6712: 0.83 fails) put the child at the parent's generation + 1
     if let Some(mut fb) = world.get_mut::<FireBall>(c) {
         fb.creator = f.creator;
+        fb.generation = f.generation + 1.0;
     }
     let dir = super::super::launcher::aim_cone_direction(world, 45.0, PVec3::UP);
     crate::plugins::event_hooks::pair(world, rsf_plugins::Hook::OnFireBallSpread, e, c);
     let speed = rand::range(world, SPREAD_SITE, 5.0, 8.0);
     crate::item_physics::launch(world, c, dir * speed);
-    crate::item_physics::pose_sync::moved_from_origin(world, c);
-    // Gotcha: vanilla's `SendMessage("SetGeneration", float)` meets `SetGeneration(int)` and
-    // fails, so every child stays generation 0.
+    crate::item_physics::pose_sync::moved_from_origin(world, c, true);
 }

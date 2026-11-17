@@ -1,4 +1,4 @@
-# Events handover (fix-events23)
+# Events handover (fix-events25)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -89,42 +89,84 @@ Docs:
     tick (`net_position::start_synced`, also the gibs'). Fireball-count dumps 88 → 29 differ.
   - Gotcha: reading any `Rigidbody` property in a tap syncs transforms and hides the bug.
 
+- fix-events24:
+  - **Spread generation**: `SetGeneration` does take the float (vanilla's rolls: a grandchild
+    fails at 0.83, heli-main f6712); children are parent + 1 (COMBAT.md). Ours had 22 children.
+  - **Fixed grid on `Time.time`** (`item_physics::step_fixed`, `pose_sync::frame_start`): the
+    "frame late" spread was our clock. Lockstep `SimTime` = vanilla `Time.time` + 0.032; the
+    PhysicsClock grid is vanilla's `fixedTime`, so ours stepped a frame early (f6681 instead of
+    f6682) and the 5916 teleport never happened. Now `start::time`. Census FireBall misses: 0.
+    Fireball-count dumps 29 → 12 differ.
+  - Trigger contacts are not queries (`PhysicsWorld::trigger_overlap`, no transform sync): parent
+    triggers, hurt triggers, workbench triggers, safe zones. The workbench one synced 5916.
+  - **Impact fireballs** (`create_on_impact`): every `createOnImpact` prefab interpolates
+    (`rsf-assets-scan --prefab … --fields 600`: `m_Interpolate=1` on fireball_small, _arrow,
+    _shotgun, _molotov), so the origin rule applies; `moved_from_origin(.., in_invoke: false)`:
+    an RPC spawn counts the Update-phase queries after it (no pause window).
+  - **Safe zones** (SERVER.md § Safe zones): `world::safe_zone_trigger` (player membership per
+    physics step, `in_safe_zone`), `safe_zones::is_bounds_inside` (BaseNPC2), truth dump extended
+    (transform, height limits, collider shape). Wired: heli new targets, Bradley targets.
+
+- fix-events25:
+  - **Fireball invokes on the `InvokeHandler`** (lockstep): `FireBall.ServerInit` queues
+    `Think`/`Extinguish`/`TryToSpread` (`fireball::rolled`, `run_method`); census `InvokeOrder`
+    gives vanilla's list order. The own-timer path (`fireball_timers.rs`) stays for non-lockstep
+    and pinned replays. heli-f3 fireball dumps 12 → 2; the 4 teleports land on vanilla's frames.
+  - **Fireball drag 0**: every FireBall prefab's Rigidbody has `m_LinearDamping` 0
+    (`rsf-assets-scan --prefab`; tap: vx/vz bit-constant per step); ours used DroppedItem's 0.1,
+    so fallen ones died late. Fireball dumps 2 → 0 (main and heli-f3).
+  - **Safe zones for vehicles**: monument `TriggerSafeZone.interestLayers` = 163840 (Vehicle
+    World + Player Server; `rsf-assets-scan --behaviour TriggerSafeZone`); `Vehicle::safe_zones`.
+    Wired: sub torpedo (driver `Env::in_safe_zone`), attack heli gunner view + `Reserved10`,
+    `BaseHelicopter.OnDied` fireballs. No capture exercises a vehicle in a zone.
+  - **Dive sites from the real population** in the heli main check (`populate::init` in its
+    install; the divesites population alone gave 1955/2072: the fill's draws are shared).
+
 ## World checks
 
 | Check | Score |
 |---|---|
 | bradley / guns / road | 2065/2065, 429/429, 880/880 |
-| bradley crew | 68/733 (first diff: NPC brain; was 70/726 before the master merge, not the tree) |
+| bradley crew | 67/733 (first diff dump 25: the bot's health 14.06 vanilla / 18.86 ours, crew fire = NPC brain; its fireballs from dump 34 follow) |
 | airdrop, cargo, ch47 | 67/67, 19128/19128 (NPC poses to 1 cm), 6081/6081 |
-| heli main / guns / strafe3 / flee | 2072/2072 physx (out/ev21/heli-main), 166/166, 672/672, 482/482 |
+| heli main / guns / strafe3 / flee | 2072/2072 physx (out/ev21/heli-main), 166/166, 672/672, 482/482; fireball dumps 0 |
+| heli-f3 (out/ev23/heli-f3) | 3269/3271 (h1 `targetWindVec` dumps 359/360, also on the events24 base); fireball dumps 0 |
 
 ## Install at merge
 
-- Nothing (fix-events22's RERT bake is installed).
+- out/ev24/truth/safezones.1000.12345.json and out/ev24/truth2000/safezones.2000.2026.json →
+  out/truth/26139947/ (the extended `SafeZoneDump`; the old files still load with defaults).
 
 ## Next
 
-1. **Dive sites from the real population** (goal carried over): once fix-npc16 (npc world check
-   runs `populate::init` over the booted save) is on master, switch the event checks to that path
-   and drop `populate::collider_pins` for dive sites (or keep it as a flagged fallback).
-2. **Wreck fireball timing** (teleport ported, fix-events23): ours spreads a frame late (child
-   moved at 208.81 vs vanilla f6681 = 208.75, `RUST_LOG=rsf_server::item_physics::pose_sync=debug`)
-   and spawns 22 children vs vanilla's 12 (main: 5912–5923, teleports 5916/5919/5921/5923). Find
-   why `TryToSpread`'s invoke time drifts (ServerInit `now` of a child vs vanilla's), then compare
-   teleports. `ItemModProjectileSpawn` fireballs are `CreateEntity`-at-origin too: not flagged
-   (fireball_small's interpolation unverified).
-3. Capsule probe left: `PressButton (2)/big_button` (probe 6163) is 1 ulp off since the reroot.
-4. Cargo NPC poses' last ulps (deck hits on hull shapes); layout colliders may be what vanilla hits.
-5. Pruner: b2 insert/remove for entities spawned after the dump; a bigmap tree (regress world).
+1. Dive sites: the heli main check now fills the real populations (2072/2072, ~6 min);
+   npc_world (fix-npc23) has its own copy of `populations` — use `event_world_cases::populations`
+   once both are on master. Pins: `RSF_EVENT_DIVE_PINS=1`.
+2. Bradley crew: its first diff is NPC brain fire (NPC line's, not ported here).
+3. Safe zones in other lines (not this one's): NPC brains (`npc/brain/sense.rs`, `host.rs`
+   `in_safe_zone` stubs), animals (`animal/brain/sight.rs`, BaseNPC2 by bounds), turrets
+   (`autoturret`), BoatAI, siege (`vehicle/siege.rs` driver), ballista (`ballista/fire.rs`),
+   attack heli rockets (`engine/rockets.rs`: `InSafeZone` false), player-side effects,
+   `TriggerSafeZoneOverride`. Vehicles re-evaluate `Reserved10` on safe zone changes only.
+4. heli-f3's h1 `targetWindVec` (dumps 359/360): `UpdateWind`'s `onUnitSphere`, pre-existing.
+5. Fireball merge (`UpdateIsStationary` + `CanMerge`, flame turret / flamethrower fireballs) and
+   the stationary test (`(localPosition − lastPos) / deltaTime < 0.05`) are not ported.
+6. Capsule probe left: `PressButton (2)/big_button` (probe 6163) is 1 ulp off since the reroot.
+7. Cargo NPC poses' last ulps (deck hits on hull shapes); layout colliders may be what vanilla hits.
+8. Pruner: b2 insert/remove for entities spawned after the dump; a bigmap tree (regress world).
    Dive site pins are dynamic colliders; ties with them are not pruner-ordered.
-6. `scene-diff` ours-only: vine trees, oil-rig groups, harbor parts, `autoFindMonument` names.
-7. `task physics:worldmodels` must be re-run on a new build (it bakes the gib sources too).
+9. `scene-diff` ours-only: vine trees, oil-rig groups, harbor parts, `autoFindMonument` names.
+10. `task physics:worldmodels` must be re-run on a new build (it bakes the gib sources too).
 
 ## Gotchas
 
 - Per-frame dumps: a scenario range needs the step (`33-370/1`). A scenario outside data/:
   `SYSTEM=../../out/<dir>/<name> PROBES=… VEC_OUT=out/…` (vectors-run writes data/vectors otherwise).
 - Captures need `RSF_DET_RANDLOG=1`, and `RSF_DET_INVOKES=0-<frames>` when invoke order matters.
+- The check's "draws vanilla doesn't make" keeps only 64 entries (DoTick jitter fills it): for a
+  site's misses run with `RUST_LOG=lockstep=debug` and grep `fill: no <site>`.
+- Lockstep `SimTime` ≠ `Time.time` (+0.032 in heli-main): fixed-step and invoke timing compare
+  against `determinism::start::time`.
 - The heli trajectory depends on the probe set (sea waves follow wall time); each capture is
   self-consistent because the check pins its own `GetHeight` returns.
 - The event world checks replay the scenario lines vanilla's log ran, not data/scenarios: a new

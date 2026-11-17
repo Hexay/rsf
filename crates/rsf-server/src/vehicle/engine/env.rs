@@ -10,8 +10,6 @@ use crate::entity::invoke;
 use crate::entity::net_cached::with_query;
 use crate::entity::player::Player;
 use crate::entity::Networkable;
-use crate::loot::LootInventory;
-use crate::truth::ItemDefinitions;
 
 pub struct WorldEnv<'w> {
     pub world: &'w mut World,
@@ -40,13 +38,7 @@ impl Env for WorldEnv<'_> {
     }
 
     fn fuel_item(&mut self, tank: u64) -> Option<(i32, i32)> {
-        let t = self.ent(tank)?;
-        let c = &self.world.get::<LootInventory>(t)?.0;
-        let item = &c.items[c.slot(0)?];
-        // Item.MaxStackable: the container's maxStackSize caps it (a DPV's tank: 100)
-        let def = self.world.resource::<ItemDefinitions>().get(item.itemid).map_or(1, |d| d.stackable);
-        let stack = if c.max_stack_size > 0 { c.max_stack_size.min(def) } else { def };
-        Some((item.amount, stack))
+        super::fuel_env::fuel_item(self.world, self.ent(tank)?)
     }
 
     fn driver_food(&mut self, _ent: u64) -> Option<[(f32, f32); 2]> {
@@ -62,18 +54,11 @@ impl Env for WorldEnv<'_> {
     }
 
     fn use_item(&mut self, tank: u64, amount: i32) -> bool {
-        let Some(t) = self.ent(tank) else { return false };
-        let Some(uid) = self.world.get::<LootInventory>(t).and_then(|c| c.0.slot(0).map(|i| c.0.items[i].uid)) else { return false };
-        let amount = crate::plugins::item_hooks::item_use_in(self.world, t, uid, amount);
-        let Some(mut c) = self.world.get_mut::<LootInventory>(t) else { return false };
-        let Some(i) = c.0.find(uid) else { return false };
-        let used_up = crate::item::take::use_item(&mut c.0.items[i], amount);
-        c.0.dirty = true;
-        if used_up {
-            c.0.remove(uid);
-            super::defer_fuel_removal(self.world, self.e, uid);
-        }
-        used_up
+        self.ent(tank).is_some_and(|t| super::fuel_env::use_item(self.world, self.e, t, amount))
+    }
+
+    fn in_safe_zone(&mut self, player: u64) -> bool {
+        self.ent(player).is_some_and(|p| crate::world::safe_zone_trigger::in_safe_zone(self.world, p))
     }
 
     fn set_flags(&mut self, v: &mut Vehicle, on: i32, off: i32) {
