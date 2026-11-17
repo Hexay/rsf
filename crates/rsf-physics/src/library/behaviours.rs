@@ -1,6 +1,7 @@
 //! The MonoBehaviours the prefab walk reads, recognised by their serialized fields (`m_Script` is
 //! resolved only to confirm a destroying component): `RealmedCollider`, the terrain-ignore
-//! volumes, `PreventBuildingMonumentTag`, `RandomDestroy`, `DestroyIfInMonumentNoBuildZone`.
+//! volumes, `PreventBuildingMonumentTag`, `RandomDestroy`, `DestroyIfInMonumentNoBuildZone`,
+//! `BaseEntity`.
 
 use rsf_assets::{AssetRef, Value};
 
@@ -94,6 +95,11 @@ pub(super) fn destroy_kind(v: &Value<'_>, script: impl FnOnce() -> Option<String
         "DestroyIfInMonumentNoBuildZone" if !random => Some(DestroyKind::NoBuildZone),
         _ => None,
     }
+}
+
+/// A `BaseEntity` script: `BaseNetworkable.prefabID` and `BaseEntity.enableSaving` serialized.
+pub(super) fn is_entity(v: &Value<'_>) -> bool {
+    v.get("prefabID").is_some() && v.get("enableSaving").is_some()
 }
 
 /// A `MonumentInfo`'s `displayPhrase` English (`legacyEnglish`; what `translated` is on a server).

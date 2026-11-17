@@ -1,7 +1,7 @@
 //! `colliders.bin`'s trailing sections after the stages: `IGNR` (terrain-ignore volumes), `PRVB`
 //! (Prevent_Building colliders and their monument names), `WRLD` (world-generation colliders,
 //! `scene`), `MATL` (PhysicMaterials and each part's), `DSTR` (destroying components, then
-//! `World.Seed` per map key: `destroy`). Each one is written, even empty, whenever a later one
+//! `World.Seed` per map key: `destroy`), `RERT` (each part's `reroot_level`). Each one is written, even empty, whenever a later one
 //! follows, so a reader that predates a section stops cleanly right before it; a reader meeting
 //! a section it does not know fails.
 
@@ -19,6 +19,7 @@ const PREVENT: &[u8; 4] = b"PRVB";
 const WORLD: &[u8; 4] = b"WRLD";
 const MATERIALS: &[u8; 4] = b"MATL";
 const DESTROY: &[u8; 4] = b"DSTR";
+const REROOT: &[u8; 4] = b"RERT";
 
 #[derive(Default)]
 pub(super) struct Sections {
@@ -29,6 +30,7 @@ pub(super) struct Sections {
     pub part_materials: HashMap<u32, Vec<u16>>,
     pub destroyers: HashMap<u32, Vec<Destroyer>>,
     pub seeds: HashMap<u64, u32>,
+    pub reroots: HashMap<u32, Vec<u8>>,
 }
 
 fn sorted<V>(map: &HashMap<u32, V>) -> Vec<u32> {
@@ -99,7 +101,8 @@ fn read_destroyers(r: &mut Reader, s: &mut Sections) -> io::Result<()> {
 }
 
 pub(super) fn encode(w: &mut Vec<u8>, lib: &ColliderLibrary) {
-    let destroy = !lib.destroyers.is_empty() || !lib.seeds.is_empty();
+    let reroot = !lib.reroots.is_empty();
+    let destroy = !lib.destroyers.is_empty() || !lib.seeds.is_empty() || reroot;
     let materials = !lib.materials.is_empty() || !lib.part_materials.is_empty() || destroy;
     let world = !lib.world.is_empty() || materials;
     let prevent = !lib.prevent.is_empty() || world;
@@ -152,6 +155,15 @@ pub(super) fn encode(w: &mut Vec<u8>, lib: &ColliderLibrary) {
     if destroy {
         put_destroyers(w, lib);
     }
+    if reroot {
+        w.extend_from_slice(REROOT);
+        put_u32(w, lib.reroots.len() as u32);
+        for id in sorted(&lib.reroots) {
+            put_u32(w, id);
+            put_u32(w, lib.reroots[&id].len() as u32);
+            lib.reroots[&id].iter().for_each(|&l| put_u32(w, u32::from(l)));
+        }
+    }
 }
 
 pub(super) fn decode(r: &mut Reader, meshes: usize) -> io::Result<Sections> {
@@ -203,6 +215,13 @@ pub(super) fn decode(r: &mut Reader, meshes: usize) -> io::Result<Sections> {
                 }
             }
             t if t == DESTROY => read_destroyers(r, &mut s)?,
+            t if t == REROOT => {
+                for _ in 0..r.u32()? {
+                    let id = r.u32()?;
+                    let list = (0..r.u32()?).map(|_| Ok(r.u32()? as u8)).collect::<io::Result<Vec<_>>>()?;
+                    s.reroots.insert(id, list);
+                }
+            }
             _ => return Err(bad("unknown trailing section")),
         }
     }
