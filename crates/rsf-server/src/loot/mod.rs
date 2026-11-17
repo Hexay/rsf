@@ -187,9 +187,13 @@ fn create(world: &mut World, shortname: &str, amount: i32) -> Option<Item> {
 
 /// `Item.MoveToContainer(container)` for a loose item: onto the highest-slot stack of the same
 /// item with room (again for the rest, as vanilla recurses; ownership migrates), else the first
-/// free slot; the rest comes back when neither.
+/// free slot; the rest comes back when neither. `move_to_with`: for a container borrowed from
+/// the world.
 pub(crate) fn move_to(world: &World, c: &mut ItemContainer, item: Item) -> Option<Item> {
-    match place(world, c, item) {
+    move_to_with(world.resource::<ItemDefinitions>(), c, item)
+}
+pub(crate) fn move_to_with(defs: &ItemDefinitions, c: &mut ItemContainer, item: Item) -> Option<Item> {
+    match place(defs, c, item) {
         Placed::Inserted | Placed::Stacked(_) => None,
         Placed::Rest(rest) => Some(rest),
     }
@@ -202,8 +206,7 @@ enum Placed {
     Rest(Item),
 }
 
-fn place(world: &World, c: &mut ItemContainer, mut item: Item) -> Placed {
-    let defs = world.resource::<ItemDefinitions>();
+fn place(defs: &ItemDefinitions, c: &mut ItemContainer, mut item: Item) -> Placed {
     let max = c.max_stackable(&item);
     while let Some(s) = c
         .items
@@ -230,7 +233,7 @@ fn place(world: &World, c: &mut ItemContainer, mut item: Item) -> Placed {
 /// `MoveToContainer` or else `Item.Remove` (its held entity killed); a fully stacked item is
 /// removed too. `false`: `MoveToContainer` failed.
 pub(crate) fn move_or_remove(world: &mut World, c: &mut ItemContainer, item: Item) -> bool {
-    let (gone, moved) = match place(world, c, item) {
+    let (gone, moved) = match place(world.resource::<ItemDefinitions>(), c, item) {
         Placed::Inserted => return true,
         Placed::Stacked(gone) => (gone, true),
         Placed::Rest(gone) => (gone, false),

@@ -54,6 +54,8 @@ pub enum Step {
     RpcStr(String, String, Vec<String>),
     /// `rpci <prefab> <Type.Method> <i32> [0|1]`: an Int32 argument, then a Bool if given.
     RpcInt(String, String, i32, Option<bool>),
+    /// `rpcb <prefab> <Type.Method> <0|1>`: one Bool argument (`ElectricSwitch.RPC_Switch`).
+    RpcBool(String, String, bool),
     Wait(u64),
     /// `god`: joins with `global.god` on (applied at the join, wherever the line stands).
     God,
@@ -61,6 +63,8 @@ pub enum Step {
     Voice(usize),
     /// `swing <itemid> <prefab> [n]` (script_ent.rs).
     Swing(i32, String, u32),
+    /// `swipe <itemid> <prefab>` (script_ent.rs).
+    Swipe(i32, String),
     /// `wire|hose <out prefab> <out slot> <in prefab> <in slot>` (script_wire.rs); the last field
     /// is `hose`.
     Wire(String, i32, String, i32, bool),
@@ -92,6 +96,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
                 Step::Only(num(Some(idx), line)?, Box::new(parse_line(step.trim())?))
             }
             "voice" => Step::Voice(num(w.next(), line)?),
+            "swipe" => Step::Swipe(num(w.next(), line)?, word(w.next(), line)?),
             "swing" => Step::Swing(num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(1), |s| num(Some(s), line))?),
             "template" => Step::Template(Template::by_name(rest.trim()).ok_or_else(|| format!("unknown template: {line}"))?),
             "teleport" => Step::Teleport(num(w.next(), line)?, num(w.next(), line)?),
@@ -135,6 +140,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
                 Step::RpcStr(prefab, method, texts)
             }
             "rpci" => Step::RpcInt(word(w.next(), line)?, word(w.next(), line)?, num(w.next(), line)?, w.next().map(|b| b == "1")),
+            "rpcb" => Step::RpcBool(word(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)? == "1"),
             "wait" => Step::Wait(num(w.next(), line)?),
             "god" => Step::God,
             _ => return Err(format!("unknown script line: {line}")),
@@ -197,6 +203,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Rpc(prefab, method, id) => script_ent::rpc(bot, prefab, method, *id, RpcArg::None).await,
         Step::RpcStr(prefab, method, text) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Strs(text)).await,
         Step::RpcInt(prefab, method, arg, b) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Int(*arg, *b)).await,
+        Step::RpcBool(prefab, method, b) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Bool(*b)).await,
         Step::Wait(ms) => bot.idle(*ms).await,
         Step::God => Ok(()),
         Step::Voice(n) => {
@@ -207,6 +214,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
             bot.intent("script", "VoiceData", json!({"bytes": n}), 0, 900, |c| c.send_packet(packet)).await.map(drop)
         }
         Step::Swing(item, prefab, n) => script_ent::swing(bot, *item, prefab, *n).await,
+        Step::Swipe(item, prefab) => script_ent::swipe(bot, *item, prefab).await,
         Step::Wire(o, ok, i, ik, hose) => super::script_wire::wire(bot, (o, *ok), (i, *ik), *hose).await,
         Step::Drive(prefab, ms, buttons) => script_ent::drive(bot, prefab, *ms, *buttons).await,
         Step::Only(idx, step) if *idx == bot.idx => Box::pin(run_step(bot, step)).await,

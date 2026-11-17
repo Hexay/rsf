@@ -1,4 +1,4 @@
-# Events handover (fix-events27)
+# Events handover (fix-events29)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -122,6 +122,15 @@ Docs:
   - **Dive sites from the real population** in the heli main check (`populate::init` in its
     install; the divesites population alone gave 1955/2072: the fill's draws are shared).
 
+- fix-events29:
+  - **Puzzle reset in windows** (EVENTS.md § Puzzles): `RespawnGroups` scheduled outside lockstep
+    (it never ran in windows: no `InvokeHandler`); window group members adopted at the points;
+    ported spawns claim vanilla's delayed pin (uid, contents after it); `GetSpawnGroups` in dump
+    order (was sorted: barricade/card uids swapped); `SpawnPointInstance.Retire` on death;
+    `GenericSpawnPoint.spawnEffect`; a loot refill into an unsaved container forbids held-entity
+    saving. Regress `events28-keycard` 0/26.
+  - Filtered regress (14 incl. all `frame_grid` entries, halloween, loot/spawn/hack entries): all
+    pass, 3 "better".
 - fix-events26:
   - **heli-f3 wind**: not a port bug. Its census ends at f8100 (capture FRAMES=8100) and the last
     dumps (f8128..f8320) follow it, so vanilla's `UpdateWind` draws there are unknown. World checks
@@ -147,14 +156,29 @@ Docs:
 | f15 (out/ev26/f15a) | 438/438 |
 | halloween hunt (regress `events27-halloween`) | 0/33 actions differ, 0 unmapped |
 
+| keycard puzzle (regress `events28-keycard`, ev28 r8) | 0/26 actions differ, 34 state≠ (= before the reset) |
+| ch47 reinforcements (out/ev29/reinf1) | 507/1552: CH47 + crate exact over 435 dumps; heavy passengers from dump 5 (§ Next 3) |
+
 ## Install at merge
 
-- Nothing to install: no truth change; the regress entry `events27-halloween` is already in
-  out/regress (pinned from out/botfarm/ev27/r1). Rebuild shared tap bins for the new rand sites.
+- out/ev28/stage/spawngroups.json → out/truth/26139947/spawngroups.json (the installed file plus
+  `$origin`/`$resetWorld` on all 24 active puzzles). The truth dumper change
+  (tools/truth/src/SpawnGroupDump.cs) writes the same on the next `task truth`.
+- Rebuild shared tap bins (new rand site `PuzzleReset.ResetTimer` reuse, new probes).
+- fix-events29: nothing new to install (the reinforce capture lives in out/ev29/reinf1).
 
 ## Next
 
-1. Dive sites: the heli main check fills the real populations (2072/2072, ~6 min;
+1. Puzzle pre-reset radiation zone (`SetRadiusRadiationAmount`: `TwoTierRadiationZone` created
+   under the reset, level from `lastNormalizedRadiation`, 25 rad hurt at full): ours tracks the
+   level only. Needs a capture whose puzzle ticks into pre-reset with a player inside.
+   `NoPlayersIOReset`: no truth instances yet (add to tools/truth SpawnGroupDump first).
+2. Launch site `BradleySpawner`, Excavator: on neither test world; needs a world that has them.
+3. CH47 reinforcements: `ch47_reinforce_matches_vanilla` 507/1552. The 11 `scientistnpc_heavy`
+   passengers drop ~1.3 m (heli space) at dump 5 (frame 122) and stay off. Unverified cause: their
+   brain runs mounted in vanilla (only `scientistPrefab` gets `SetEnabled(false)`); compare ours'
+   brain tick on a mounted NPC (`npc/brain`) — NPC line's code. Bigmap landing zones still missing.
+4. Dive sites: the heli main check fills the real populations (2072/2072, ~6 min;
    `event_world_cases::populations`, shared with npc_world). Pins: `RSF_EVENT_DIVE_PINS=1`.
 2. Bradley crew: its first diff is NPC brain fire (NPC line's, not ported here).
 3. Safe zones in other lines (not this one's): NPC brains (`npc/brain/sense.rs`, `host.rs`
@@ -167,8 +191,10 @@ Docs:
    first, plan in § Travelling vendor) and CH47 reinforcements (unchecked: bigmap landing zones
    missing from truth ch47.json, which is the 1000 world's; the repro bot never saw the crate it
    spawned on the rig at (828, 36.1, −441), maybe the rig lies outside the network grid).
-   Missing, by value: `PuzzleReset.ResetTick` (852 lines), keycard doors (CardReader/FuseBox),
-   Excavator, Launch site `BradleySpawner`, `WipeTimer` (F15/road Bradley gates), DeepSea opening.
+   events28 ported `PuzzleReset` (ResetTick, DoReset, TryForceReset, `debug.puzzlereset`) and
+   `CardReader`; `WipeTimer` is absent on both worlds (vanilla RCON confirms), so the
+   F15/road-Bradley wipe gate never passes there. Missing, by value: Excavator, launch site
+   `BradleySpawner`, DeepSea opening.
 5. Fireball merge (`UpdateIsStationary`'s `CanMerge` branch, `AddLife`) once flame turret or
    flamethrower fireballs spawn.
 6. Capsule probe left: `PressButton (2)/big_button` (probe 6163) is 1 ulp off since the reroot.

@@ -159,14 +159,23 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   `ioEntity: - | {}`, which read as "vanilla has none").
 - ElectricGenerator.Save: `electricGenerator` on disk for every generator (`io/save.rs`).
 - Consumption-only classes as `Kind::Plain`: Chandelier 4, StringLights / ChristmasLights 5,
-  Fridge `PowerConsumption`, AudioVisualisationEntityLight / DiscoFloor / LaserLight 1 (their
+  Fridge / VendingMachine `PowerConsumption`, AudioVisualisationEntityLight / DiscoFloor / LaserLight 1 (their
   R8-rising `Client_PlayAudioFrom` to an upstream audio source is not ported). SmartSwitch =
   `Kind::Switch` (its overrides are ElectricSwitch's; `ToggleSwitch`: `electric/controls.rs`).
 - IFoodSpoilModifier (`clocks/refrigeration.rs`): a Fridge / VendingMachine holder with Reserved8
   answers its prefab's `PoweredFoodSpoilageRateMultiplier` (fridges 0, vending 0.1), else 1; items
   directly in its containers get Refrigerated + InRefrigeratedContainer and `refrigeratedSeconds`
-  (cream at 4 h); nested containers have no `entityOwner`. VendingMachine has no IO kind yet, so
-  ours never powers one.
+  (cream at 4 h); nested containers have no `entityOwner`. Food crossing 0 is swapped for its
+  `SpoilItem` (`clocks/spoil_swap.rs`): same amount, given to the same container, else dropped at
+  the owner entity + bounds height (no owner: removed); a world item's own food re-drops in place.
+  `debug.foodspoilinginventoryhours <h>` (admin) runs it on the caller's main + belt.
+- WaterPurifier / PoweredWaterPurifier (rsf-io `purifier.rs`, a `Kind::Liquid` with `purifier`;
+  host `io/purifier.rs`): the storage child comes from children.json and is linked at its spawn
+  (`SpawnedBy`) or PostServerLoad; ConvertWater (waterToProcessPerMinute, freshWaterRatio,
+  stopWhenOutputFull; another liquid in the storage is removed, vanilla's bug). Powered:
+  `ConvertWater` every ConvertInterval ± 10 % while R8 and holding liquid, storage mirrors R8,
+  PowerDrain. Campfire: the oven's FireMod slot `Cook(dt)` (`OvenEnv::fire_mod_cook`) → boiling
+  R1 + `CheckCoolDown` every 2 s. `onlyAllowedItem` gates liquid pushes (`liquid::accepts`).
 - SpookySpeaker (`spooky.rs`): any update on input 0 → On, input 1 → off; On runs
   `SendPlaySound` (host `PlaySpookySound` to the group) every soundSpacing ± rand and DelayedOff
   at 2 h; `SetWantsOn` RPC, PostServerLoad's UpdateInvokes. StrobeLight (`strobe.rs`): inputs
@@ -174,6 +183,24 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   Decay, burnRate / lifeTime × MaxHealth). PressurePad (`pad.rs`, a root): the host's box trigger
   (`io/detector.rs`, bundle collider + interest layers) → OnObjects pulses
   max(pressPowerAmount, input) for pressPowerTime (R3), then passes a powered input while occupied.
+- LaserDetector (`laser.rs`; host `io/laser.rs`): the bundle's 12 m beam box is its trigger
+  (`io/detector.rs`); powered with contents (OnFlagsChanged) → `VisibilityCheck` every 1 s
+  (host `CanSee`: 0.12 m sweep down the beam, first entity hit; a vehicle over 5 m/s also by a
+  0.25 m sweep to its next fixed-step position) → R12 passes currentEnergy.
+- TeslaCoil (`tesla.rs`; host `io/tesla.rs`): consumption ceil(maxDamage / ratio); powered and
+  `CanDischarge` (health ≥ 10 %, polled per frame) → `Discharge` every 0.25 s (R1/R3 by input vs
+  powerForHeavyShorting): ElectricShock to combat entities in the 3 m trigger visible from
+  damageEyes, then self Hurt; too hurt → SendChangedToRoot. OnRepair's SendChangedToRoot is not ported.
+- FluidSwitch (`fluid_switch.rs`): ElectricSwitch plus IOStateChanged (slot 1 toggles, slot 2 =
+  pump → R6, no gravity limit), SetSwitch → DelayedSendChanged, a gravity source, no liquid
+  while off. `virt::set_switch` is the virtual SetSwitch.
+- DigitalClock (`clock.rs`; host `electric/clock.rs`): On = R8, passes power only while ringing;
+  TOD `OnMinute` (`TodClock::frame` counts AddHours' minute cascade) → CheckAlarms → Ring
+  (RPC_StartRinging, StopRinging in 5 s); RPC_SetAlarms (CanBuild), Save/Load `digitalClock`.
+- NPCVendingMachine = `Kind::Plain` like VendingMachine. VendingMachine.UpdateDronePrediction
+  at ServerInit (`display/vending_drone.rs`, CobaltDeliveryDroneConfig from the bundles): R3 when
+  the 200 m box drop onto offset (0,1,1) or 1 m further is clear (its swept box's overlap) and
+  visible; `OnPhysicsNeighbourChanged` re-checks are not ported.
 - SearchLight: rsf-io `Kind::Plain` (consumption 10); `OnFlagsChanged`: HasPower arriving while
   flickering → host `Hurt(25)`. The RPC side: `electric/lights.rs`; `aimDir` (SetTargetAimpoint,
   Save's `autoturret.aimDir`): `electric/search_light_aim.rs`. Candle.Burn: `electric/candle.rs`.

@@ -41,6 +41,12 @@ pub fn card_reader_cancel_access(io: &mut Io, id: u64) {
 pub fn card_reader_grant_card(io: &mut Io, id: u64) {
     io.set_flag(id, ON, true);
     mark_dirty(io, id);
+    io.effects.push((id, "accessGrantedEffect"));
+}
+
+/// port: CardReader.FailCard — the effect is the host's.
+pub fn card_reader_fail_card(io: &mut Io, id: u64) {
+    io.effects.push((id, "accessDeniedEffect"));
 }
 
 /// port: CardReader.GetPassthroughAmount

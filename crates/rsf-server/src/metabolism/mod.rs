@@ -16,6 +16,7 @@ mod recovery;
 pub mod send;
 pub mod sun;
 pub mod tod;
+mod tod_curve;
 mod tod_phase;
 pub mod update;
 pub mod weather;

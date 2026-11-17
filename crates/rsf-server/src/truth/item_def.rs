@@ -29,6 +29,8 @@ pub struct ItemDefinition {
     pub wear_armor: Option<String>,
     /// `ItemModFoodSpoiling.TotalSpoilTimeHours`.
     pub spoil_hours: Option<f32>,
+    /// `ItemModFoodSpoiling.SpoilItem` (shortname).
+    pub spoil_item: Option<String>,
     /// `ItemDefinition.category` (`ItemCategory` name).
     pub category: String,
     /// Category `Component` or `treatAsComponentForRepairs` (RepairBench.StripComponentRepairCost).
@@ -71,6 +73,8 @@ pub struct ItemDefinition {
     pub engine_item: Option<(String, i32)>,
     /// `ItemModVehicleChassis.socketsTaken`.
     pub chassis_sockets: Option<i32>,
+    /// `ItemModKeycard.accessLevel` (0: none, as `Keycard.accessLevel`).
+    pub keycard_level: i32,
     pub hab_equipment: Option<crate::truth::hab_equipment::HabEquipment>,
     pub catapult_boulder: Option<Box<crate::truth::catapult::CatapultBoulder>>,
     /// `ItemModCompostable.BaitValue > 0`: in `FishLookup.BaitItems`.

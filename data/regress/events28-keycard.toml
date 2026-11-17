@@ -1,0 +1,29 @@
+note = "harbor green-card puzzle: fuse, switch, swipe, debug.puzzlereset 10 (groups cleared + respawned, barricade spawn effect)"
+source = "out/botfarm/ev28/r8"
+
+[replay]
+from_mark = "start-8"
+to_mark = "end-8"
+map = "proceduralmap.1000.12345.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.1000.12345.289.map" = "d563f2232bf06d4445f3184eb7319791381ebd54c1903d66a831573dada95896"
+"rand.jsonl" = "8416b4a98421036ff3c2db5ff63ea3a0eb3c38fbc9d675dd1da87fa32f73238f"
+"tap.jsonl" = "935630077c9b0f7f29f2b7a222ca678c78289167ec797f64fe1fc4fea532f5de"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "11c1f8f7945991cff33904c0315d7d1055c585042f9c2ee7302a7857bf47a0d8"
+"window.end.sav" = "c58a6d10fc6210b7885a47eef3fa14ff23f8caa4c5c52f26f97f1a0f107e4135"
+"window.navmesh" = "fb701aa3eaa427c8a6cb81fc5685316e4337f06b194518f761e58ba2bef3c37d"
+"window.sav" = "46bd4858e140053ff4d1049b9aeddfec441354b32a4f4419aae963ef5ef64505"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 34
+absent = ["ConsoleCommand missing destroy crate_normal_2 @ -: -"]
+causes = []

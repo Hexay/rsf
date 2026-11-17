@@ -68,8 +68,9 @@ pub fn frame(world: &mut World) {
     }
 }
 
-/// port: EventSchedule.RunSchedule — `EventScheduleWipeOffset` runs only near a wipe (no
-/// `WipeTimer` here: never).
+/// port: EventSchedule.RunSchedule — `EventScheduleWipeOffset.RunSchedule` returns while
+/// `WipeTimer.serverinstance` is null, as on both test worlds (EVENTS.md § Schedules). TODO: the
+/// cron wipe time for a world that places a WipeTimer.
 #[crate::probe::hit]
 fn run_schedule(world: &mut World, i: usize) {
     if !events_enabled(world) || world.resource::<Schedules>().0[i].def.ty == "EventScheduleWipeOffset" {
