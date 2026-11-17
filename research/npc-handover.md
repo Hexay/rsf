@@ -476,6 +476,39 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   Open: vanilla DOES draw the dud roll at f1945, so its creator there is not a live NPC; find
   why (thrower destroyed? creator unset?) before ours can match.
 
+## fix-npc22 done (not gated; ungated push at handover; 4e9bb871 not yet on master)
+
+- sa's grenade solved. Vanilla's f1945 `DudTimedExplosive.Explode` draw is NOT a dud roll: the
+  explosion effect (beancan_grenade_explosion, tap t=…764.366) is sent, and det-rand nests
+  `TreeEntity.DoBirds` (same s0) inside it: the blast hit a tree. The NPC-creator branch (dud.rs)
+  is right; ours' f486 dud draw is gone (randlog). Real cause: ours keyed all three fuse draws
+  `DudTimedExplosive.GetRandomTimerTime`, but the census keys the base draw by its innermost
+  method `TimedExplosive.GetRandomTimerTime`, so the lockstep seek started one draw late (×1 fuse
+  instead of ×0.334). Fixed (`random_timer_time`: `range_as`). npcw1 362/362/279/379/383 →
+  366/366/281/383/383; sa 200 = vanilla. Tiles/doors unchanged (204/216/34, 14/0/2/599).
+- Not ported: `ThrownWeapon.ServerThrow`'s tumble (3 draws, `tumbleVelocity` 40 on beancans;
+  the census has no key for them, ours' `Body` has no spin).
+- Ours-only tiles at f1936: the request is junkpile_e (net 5346, prefab 2264041007 at
+  132.3/3.0/7.2), `RebuildTilesUnder` bounds [118.2,-1.0,-6.9]..[146.4,7.0,21.3] → tiles
+  (57..60, 46..49); junkpile_h/_g's requests land on (58..62, 44..48), which vanilla has. So
+  vanilla's _e bounds are smaller on −x and +z. Layer mask matches (SOURCE_MASK = 0x41218101).
+  Suspect `Collider.bounds` (PhysX world bounds of a rotated mesh collider) vs ours' transformed
+  local AABB (`hooks::under`); dump the pile's collider bounds next. Debug line
+  `navbuild tiles f… [first]..[last] for min..max` (queue.rs) shows each request's tiles.
+- Independent navmeshes: vanilla builds oil rigs (324, 289 tiles), lab (40), minedungeon (64)
+  just after the det start; npcw7 probe.jsonl (not navtiles.jsonl, filtered to default) holds
+  their AddTile/FailTile. Big door batches f128/f160 line up with default FailTiles of off-map
+  requests (clamped edge tiles): those requests reach the rig navmeshes first, whose AddTiles
+  queue rig doors, flushed complete. Added: tools/truth `IndNavDump` (indnav.json), registry
+  `navbuild/indnav.rs` (GetBounds, rcCalcTileNum, FindNavmeshesInBounds; loaded at
+  `navbuild::start`, not yet used), AI.md § Independent navmeshes. Staged dump: 4 active (rigs
+  324/289 tiles, lab 40, minedungeon 64 = vanilla's log), 8 inactive (deep-sea islands,
+  ghostships `canMove`); the dump runs before their tiles land (`built` 0, `withData` empty), so
+  the AddTile oracle is npcw7 probe.jsonl. Next: queue.rs builds per
+  navmesh (`Built` gets a navmesh index, grid per navmesh, ForceHiRes), `RebuildTilesInBounds`
+  independents first, `OnTileBuilt` with the independent's grid, boot `Rebuild` +
+  `ReassertInBounds`; check against probe.jsonl's per-navmesh AddTiles.
+
 ## fix-npc21 (as given)
 
 1. Run the world check (`RSF_WORLD_TRUTH` until aac90803 is on master); read `door writes` and the
@@ -509,6 +542,9 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
    dumps 8–10. `npc-firstdiv.py` per NPC first (vanilla brain-invoke poses).
 
 ## Install at merge
+
+- `out/truth-stage/npc22/indnav.json` → `out/truth/26139947/indnav.json` (new file, IndNavDump;
+  navbuild reads `<rsf.truth>/indnav.json`, missing = no independent navmeshes).
 
 - `out/truth-stage/npc19/modvol.json` → `out/truth/26139947/modvol.json` (new file, ModVolDump;
   navbuild reads `<rsf.truth>/modvol.json`, missing = no area 62).

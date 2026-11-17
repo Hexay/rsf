@@ -112,7 +112,8 @@ fn random_timer_time(world: &mut World, f: &ExplosiveFields) -> f32 {
     } else {
         "TimedExplosive.GetRandomTimerTime"
     };
-    let t = rand::range(world, site, f.timer_min, f.timer_max);
+    // the census keys a draw by its innermost method: the base call's is TimedExplosive's
+    let t = rand::range_as(world, site, "TimedExplosive.GetRandomTimerTime", f.timer_min, f.timer_max);
     if f.dud.is_none() {
         return t;
     }

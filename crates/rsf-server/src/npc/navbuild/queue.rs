@@ -155,7 +155,9 @@ pub fn tick(world: &mut World, nav: &mut NavMesh, frame: u64) -> Vec<[i32; 2]> {
     let requests = world.get_resource_mut::<NavRequests>().map(|mut r| std::mem::take(&mut r.0)).unwrap_or_default();
     let shore = world.get_resource::<ShoreMap>().map(|s| &s.0);
     for r in requests {
-        for t in b.grid.tiles_in(r) {
+        let ts = b.grid.tiles_in(r);
+        tracing::debug!(target: "rsf_server::navbuild", "navbuild tiles f{frame} {:?}..{:?} for {:?}..{:?}", ts.first(), ts.last(), r.min(), r.max());
+        for t in ts {
             b.enqueue(nav, t, shore, frame);
         }
     }

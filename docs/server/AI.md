@@ -120,8 +120,20 @@ Vanilla does not use Unity's navmesh: every query goes to Facepunch's native Rec
   `OverlapBounds` = PhysX pruner order; ours = statics index order, then entities by net id).
 - Terrain: `HeightSampler.SampleRow` keeps its local `num` in double (Mono), `BeginRow` narrows;
   `navbuild_terrain` (ignored) is exact on all npcw8 dumps.
-- TODO: `SetDoorPolyFlags` (`ApplyDoors`/`ApplyGroupToNavmesh`, owners, ref cache, `ReassertAll`
-  at load, `OnTileBuilt` + `FlushTileReasserts`), `MonumentBlocker`, deep-sea heights.
+- TODO: `MonumentBlocker`, deep-sea heights.
+
+### Independent navmeshes
+
+`IndependantNavmesh` (oil rigs, underwater labs, mission dungeons): its own `RustNavmesh` over
+`GetBounds()` (= `OBB(position, size, rotation).ToBounds()`), the default's build params, built by
+the same `BackgroundTileBuilder` pipeline. Data: `<truth>/indnav.json` (tools/truth `IndNavDump`:
+live transforms, `size`, `canMove`/`forceHiRes`/`buildOnEnable`, owning entity, built tiles with
+data when the dump runs after the build); registry `navbuild/indnav.rs` (missing = none).
+`RustNavigation.RebuildTilesInBounds` rebuilds the independents in bounds first (moving ones
+refuse), then the default; their `AddTile` → `RustNavDoorGates.OnTileBuilt` queues doors in the
+tile's region (10 m) for the default's `FlushTileReasserts`, and `Rebuild` ends with
+`ReassertInBounds(bounds)`. npcw7's lab/rig door writes (all 0 polys on the default) come from
+these. TODO: route requests and tile builds through the registry (`queue.rs`), boot `Rebuild`.
 
 ## Server
 

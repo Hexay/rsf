@@ -8,6 +8,7 @@ pub mod doorcheck;
 pub mod doorflags;
 pub mod gates;
 pub mod hooks;
+pub mod indnav;
 pub mod matrix;
 pub mod modvol;
 pub mod overlap;
@@ -125,6 +126,10 @@ pub fn start(world: &mut World, nav: Option<&NavMesh>, ai: &crate::animal::brain
     } else {
         hooks::restored_spawns(world);
     }
+    let truth = world.resource::<crate::config::ServerConfig>().truth.clone();
+    let navs = indnav::load(&truth, &payload);
+    tracing::info!("navbuild: {} independent navmeshes", navs.0.len());
+    world.insert_resource(navs);
     world.insert_resource(queue::TileBuilder::new(inputs, Grid::new(payload), ai.navtiles_gate, ai.navtiles_sync, check));
 }
 
