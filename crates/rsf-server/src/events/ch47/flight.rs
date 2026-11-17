@@ -48,17 +48,16 @@ fn up(h: &Ch47) -> PVec3 {
     rotate(h.rot, UP)
 }
 
-/// Each frame before `Update` on vanilla's 1/16 s grid: every CH47 in net id order.
+/// Each frame before `Update`, per fixed step due (`clocks::fixed`): every CH47 in net id order.
 pub fn fixed_update(world: &mut World) {
-    if (f64::from(super::brain::time(world)) * 16.0).fract() != 0.0 {
-        return;
-    }
-    let mut all: Vec<(u64, Entity)> = with_query::<(Entity, &crate::entity::Networkable, &Ch47), (), _>(world, |q, w| q.iter(w).map(|(e, n, _)| (n.id.0, e)).collect());
-    all.sort_unstable();
-    for (_, e) in all {
-        super::with_ch47(world, e, |world, h| step(world, e, h));
-        super::pins::write_pose(world, e);
-    }
+    crate::clocks::fixed::each_step(world, |world, _| {
+        let mut all: Vec<(u64, Entity)> = with_query::<(Entity, &crate::entity::Networkable, &Ch47), (), _>(world, |q, w| q.iter(w).map(|(e, n, _)| (n.id.0, e)).collect());
+        all.sort_unstable();
+        for (_, e) in all {
+            super::with_ch47(world, e, |world, h| step(world, e, h));
+            super::pins::write_pose(world, e);
+        }
+    });
 }
 
 /// One fixed step: the pose PhysX left, the vehicle's update (`ServerMgr.FixedUpdate` runs before

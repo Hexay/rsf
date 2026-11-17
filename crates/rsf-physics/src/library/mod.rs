@@ -12,6 +12,7 @@ mod destroy;
 mod names;
 mod place;
 mod prevent;
+mod reroot;
 mod scene;
 mod stages;
 mod walk;
@@ -106,6 +107,8 @@ pub struct ColliderLibrary {
     destroyers: HashMap<u32, Vec<destroy::Destroyer>>,
     /// `World.Seed` by `map_key`, for the maps the bake was given.
     seeds: HashMap<u64, u32>,
+    /// Per prefab, each part's `reroot_level` (only prefabs with a nonzero one).
+    reroots: HashMap<u32, Vec<u8>>,
 }
 
 impl ColliderLibrary {
@@ -249,7 +252,7 @@ impl ColliderLibrary {
                 None => Some(mesh),
             }
         };
-        for part in parts {
+        for (i, part) in parts.iter().enumerate() {
             let swapped;
             let part = match part.shape {
                 PartShape::Mesh { mesh, convex } if stage > 0 => {
@@ -262,7 +265,8 @@ impl ColliderLibrary {
                 }
                 _ => part,
             };
-            if let Some(geom) = place::place(&self.meshes, part, &root, None, form) {
+            let rerooted = if form == place::Form::Static { self.rerooted(id, i, part, &root) } else { None };
+            let (part, at) = rerooted.as_ref().map_or((part, &root), |(p, r)| (p, r));            if let Some(geom) = place::place(&self.meshes, part, at, None, form) {
                 out.push(Collider {
                     geom,
                     layer: part.layer,

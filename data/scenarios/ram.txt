@@ -1,19 +1,21 @@
-# Battering ram (docs/server/VEHICLES.md § Siege engines): a ram on the flat field at (-45, 100),
+# Battering ram (docs/server/VEHICLES.md § Siege engines): a ram facing +x on the open floor at
+# (-80, 96) (clear of statics: the old spot (-45, 100) spawned it inside a monument's structure,
+# PhysX threw it ~7 m and ours' dismount points sat in that structure), dropped onto vanilla's
+# resting height (dy 0.314: the floor at 4.73), a high wooden wall 0.7 m past its damage point,
 # fuelled, pl1 driving. An attack with the engine off is refused (CanAttack); a FORWARD press
-# starts the engine (0.5 s), then the attacks: the first swings at nothing (ScanEntities miss,
+# starts the engine (0.5 s), then the attacks: the first hits the wall (ScanEntities,
 # OnRamImpact), one while Busy (refused), the third after timeBetweenFire; the fourth after pl1
-# steps off (not the driver). The wall stays out of reach: vanilla's spawned ram rolls ~7 m
-# (rigid body), ours stays put, so a target in reach of one is out of reach of the other.
+# steps off (not the driver).
 # Dumps: `[rsf-tap] veh ram BatteringRam … r=headFlags:headHealth`
 # (tools/tap ScenarioInput.Ram): `task ram:world`.
-# Capture: OUT=out/vectors/ram FRAMES=960 TAP_BIN=out/tap-bin/veh23 RSF_DET_RANDLOG=1
+# Capture: OUT=out/vectors/ram2 FRAMES=960 TAP_BIN=out/tap-bin/veh23 RSF_DET_RANDLOG=1
 # RSF_DET_INVOKES=0-960 RSF_SCENARIO=$PWD/data/scenarios/ram.txt
 # tools/locked.sh vanilla sh tools/determinism-run.sh
 1 ai.think false
-32 rsf.spawn ram assets/content/vehicles/siegeweapons/batteringram/batteringram.entity.prefab -45 100 0
-32 rsf.spawn pl1 assets/prefabs/player/player.prefab -47 100
+32 rsf.spawn ram assets/content/vehicles/siegeweapons/batteringram/batteringram.entity.prefab -80 96 90 0.314
+32 rsf.spawn pl1 assets/prefabs/player/player.prefab -80 99
 40 rsf.fuel ram 50
-48 rsf.spawn w1 assets/prefabs/building/wall.external.high.wood/wall.external.high.wood.prefab -45 130 0
+48 rsf.spawn w1 assets/prefabs/building/wall.external.high.wood/wall.external.high.wood.prefab -74.5 96 90
 48-950/1 rsf.dumpveh
 64 rsf.call ram AttemptMount pl1 False
 70-99/1 rsf.input pl1 -

@@ -258,8 +258,8 @@ tasks:
     cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/mlrs/server.log cargo test -q -j 4 -p rsf-server --profile sim --lib vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   ram:world:
-    desc: 'Battering ram world check: data/scenarios/ram.txt on ours vs vanilla''s out/vectors/ram run (docs/server/VEHICLES.md § Siege engines)'
-    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/ram/server.log cargo test -q -j 4 -p rsf-server --profile sim --lib vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    desc: 'Battering ram world check: data/scenarios/ram.txt on ours vs vanilla''s out/vectors/ram2 run (docs/server/VEHICLES.md § Siege engines)'
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/ram2/server.log cargo test -q -j 4 -p rsf-server --profile sim --lib vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   horse:world:
     desc: 'Horse world check: data/scenarios/horse.txt on ours vs vanilla''s out/vectors/horse run (docs/server/VEHICLES.md § Horses)'
