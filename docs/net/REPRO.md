@@ -60,7 +60,8 @@ height: a quarry's fuel storage and switch), `front <prefab> <dist>` (admin tele
 facing it: a seat's mount distance/LOS), `clear <radius>` (`entid kill` every root non-player entity in view
 within it: ores, trees, animals in a deployable's SphereCheck), `fill <prefab> <itemid> [amount]` (loot it, move the stack in),
 `rpc <prefab> <Type.Method> [id]` (no-arg RPC on the nearest one), `rpcs <prefab> <Type.Method> <text…>`
-(one string argument per word, `""` = empty), `rpci <prefab> <Type.Method> <i32> [0|1]` (a trailing Bool when given), `hose …` (`wire` with the hose tool),
+(one string argument per word, `""` = empty), `rpci <prefab> <Type.Method> <i32> [0|1]` (a trailing Bool when given), `rpcx <prefab> <Type.Method> <hex>`
+(raw argument bytes: a `msg.read.Proto<T>()` body hand-encoded, e.g. `data/repro/io-clock-alarm.txt`), `hose …` (`wire` with the hose tool),
 `wire <out prefab> <out slot> <in prefab> <in slot>` (`script_wire.rs`: wields the wire tool,
 `RPC_WireStarted` at the output, `RPC_MakeConnection` from the input; the line runs bounds centre
 to bounds centre in the output's space, full Euler rotation, a child under its parent's; e.g.

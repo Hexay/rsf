@@ -109,6 +109,27 @@ fn pressure_pad_pulses_then_passes() {
     assert_eq!(get_passthrough_amount(&mut io, 1, 0), 0);
 }
 
+/// StorageMonitor: a container change while powered turns it On (1 out of slot 0, the rest out
+/// of slot 1) until ResetSwitch 0.5 s later; unpowered, nothing.
+#[test]
+fn storage_monitor_pulses_on_container_change() {
+    use rsf_io::graph::{Io, ON, RESERVED8};
+    use rsf_io::storage_monitor::{RESET_SWITCH, get_passthrough_amount, on_container_changed, reset_switch};
+    let Some(node) = truth_node("StorageMonitor") else { return };
+    let mut io = Io::default();
+    io.nodes.insert(1, node);
+    io.m(1).current_energy = 5;
+    on_container_changed(&mut io, 1);
+    assert!(!io.n(1).has(ON) && !io.is_invoking(1, RESET_SWITCH));
+    assert_eq!((get_passthrough_amount(&mut io, 1, 0), get_passthrough_amount(&mut io, 1, 1)), (0, 4));
+    io.m(1).set(RESERVED8, true);
+    on_container_changed(&mut io, 1);
+    assert!(io.n(1).has(ON) && io.is_invoking(1, RESET_SWITCH));
+    assert_eq!((get_passthrough_amount(&mut io, 1, 0), get_passthrough_amount(&mut io, 1, 1)), (1, 3));
+    reset_switch(&mut io, 1);
+    assert!(!io.n(1).has(ON));
+}
+
 /// SpookySpeaker: an update on input 0 turns it on (even at 0), input 1 off; on, it plays every
 /// soundSpacing (truth 10) s.
 #[test]

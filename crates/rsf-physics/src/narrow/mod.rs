@@ -1,6 +1,7 @@
 //! Shape-pair narrowphase: GJK distance and the casts built on it.
 
 pub(crate) mod aos;
+pub(crate) mod box_cast;
 pub(crate) mod cast;
 pub(crate) mod gjk;
 mod simplex;
