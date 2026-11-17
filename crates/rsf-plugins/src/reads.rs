@@ -20,6 +20,9 @@ pub struct ItemInfo {
     pub max_condition: f32,
     /// The item's held entity's net id (0 = none).
     pub held: u64,
+    /// `instanceData.blueprintTarget` / `dataInt` (0 without instance data).
+    pub blueprint_target: i32,
+    pub data_int: i32,
 }
 
 /// One `ItemCraftTask` of a player's queue (RsfHost/PlayerSync.cs `CraftInfo`).

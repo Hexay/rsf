@@ -165,8 +165,8 @@ names plus RsfHost's `CallHook` names; RustCore's I-hook re-emits are folded in)
 `out/plugins24/hook-audit.tsv` (hook, source hook, top-500 subscribers, fired, category, vanilla
 methods). Subscribers = plugins declaring a method of the hook's name.
 
-- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 207; of the subscribed, 189.
-  Unfired subscriptions 274 (regenerate: `out/plugins28/audit.sh`: fired = the `hooks!`
+- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 212; of the subscribed, 193.
+  Unfired subscriptions 268 (regenerate: `out/plugins29/audit.sh`: fired = the `hooks!`
   names + RsfHost's `CallHook` literals). The opj is a later build's: its injection points are
   read against 26139947's IL (`ProcessStartReload` = our build's `StartReload`).
 - Fired elsewhere than vanilla's point: OnEntitySpawned (first network update), the container
@@ -179,8 +179,9 @@ methods). Subscribers = plugins declaring a method of the hook's name.
   OnLoseCondition (item methods without a world), OnCorpsePopulate (our NPC corpse fills its loot
   before spawning), OnSamSiteTarget (no SamSite port), OnNpcConversationEnded, OnExcavatorGather
   (4 each). At 3: OnEntityReskin (no reskin port), OnEventTrigger (`this` is the
-  TriggeredEventPrefab component), OnEngineStarted (rsf-vehicle's TryStartEngine has no player),
-  OnRecyclerToggle (no Recycler.SVSwitch port); 1–2: the tsv.
+  TriggeredEventPrefab component), OnRecyclerToggle (no Recycler.SVSwitch port); 1–2: the tsv,
+  e.g. OnCardSwipe (no ServerCardSwiped port), OnSurveyGather (our charge is killed before its
+  drops: no proxy), OnTurretToggle (SetIsOnline is in rsf-io, no host callback).
   rsf-deploy hooks go through a defaulted env method (`VendingEnv::on_transaction`,
   `TrapEnv::on_trigger`, `MannequinEnv::plugin_refuses`): the vector harness keeps the default.
 

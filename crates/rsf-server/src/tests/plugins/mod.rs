@@ -263,6 +263,7 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     interact::hooks(&mut p.h);
     guards::hooks(&mut p.h);
     guards::combine_drops(&mut p.h);
+    guards::blueprint_target(&mut p.h);
     spawn::die_and_respawn(&mut p.h);
     let _ = std::fs::remove_dir_all(root.parent().unwrap_or(Path::new(&root)));
 }

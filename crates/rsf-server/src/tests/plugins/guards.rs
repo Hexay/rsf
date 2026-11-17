@@ -26,6 +26,8 @@ namespace Oxide.Plugins
         void OnEngineStopped(BaseEntity v) { seen += "stopped;"; }
         object CanCombineDroppedItem(BaseEntity a, BaseEntity b) { seen += "combine " + Shown(a) + "+" + Shown(b) + ";"; return null; }
 
+        void OnItemAction(Item item, string action, BasePlayer p) { if (action == "rsf.bp") seen += "bp " + ItemManager.FindItemDefinition(item.blueprintTarget)?.shortname + ";"; }
+
         static string Shown(BaseEntity e) { var i = (e as WorldItem)?.item; return i == null ? "none" : i.info.shortname + " " + i.amount; }
 
         [ConsoleCommand("rsf.guards")]
@@ -70,4 +72,20 @@ pub(super) fn combine_drops(h: &mut Harness) {
     assert!(!crate::item_physics::merge::on_dropped_on(w, stacks[0], stacks[1]), "a non-null answer: no merge");
     assert!(stacks.iter().all(|&e| w.get::<WorldItem>(e).is_some()), "both stacks stay");
     assert_eq!(run(h, "rsf.guards").as_deref(), Some("combine wood 5+wood 3;"));
+}
+
+/// A blueprint in the player's mirror carries its target (BlueprintShare's `blueprintTargetDef`).
+pub(super) fn blueprint_target(h: &mut Harness) {
+    let p = player(h, 1);
+    let w = h.sim.world_mut();
+    // The harness's item set has no `blueprintbase`: any item carries instanceData.
+    let mut bp = crate::entity::inventory::create_item(w, "wood").unwrap();
+    let hatchet = rsf_proto::generated::protobuf::ItemInstanceData { blueprint_target: -1252059217, ..Default::default() };
+    bp.instance_data = Some(Box::new(hatchet));
+    let uid = bp.uid;
+    crate::gather::give::give_item(w, p, bp, crate::gather::give::GiveReason::Generic);
+    h.advance(std::time::Duration::from_millis(50));
+    crate::plugins::player_hooks::item_action(h.sim.world_mut(), p, uid, "rsf.bp");
+    // The step also ran the two drops' contact merge (item_physics::merge::on_contacts), both ways.
+    assert_eq!(run(h, "rsf.guards").as_deref(), Some("combine wood 3+wood 5;combine wood 5+wood 3;bp hatchet;"));
 }

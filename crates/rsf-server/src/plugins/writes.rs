@@ -81,6 +81,10 @@ pub(super) fn apply_set(world: &mut World, c: &mut ItemContainer, set: &Containe
         if info.max_condition > 0.0 && item.condition.is_some() {
             item.condition = Some((info.condition, info.max_condition));
         }
+        if info.blueprint_target != 0 || info.data_int != 0 || item.instance_data.is_some() {
+            let d = item.instance_data.get_or_insert_with(Default::default);
+            (d.blueprint_target, d.data_int) = (info.blueprint_target, info.data_int);
+        }
         c.items.push(item);
     }
     for item in &old {
