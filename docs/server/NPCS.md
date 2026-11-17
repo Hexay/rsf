@@ -75,7 +75,7 @@ memory (`on_hurt`); `BaseCombatEntity.Hurt` keeps `lastAttacker`, `lastDealtDama
 | Event entities' calls (Bradley `InitScientist`, recall, `MountAPC` hand-back, `LoadAIDesignAtIndex`) | `events_api.rs` |
 
 Gaps (TODO in code): ducking, gestures, Relaxed, healing, noise, hostility,
-Chainsaw attack status/engine, networked `aiming`, FlameThrower reload, the
+Chainsaw attack status/engine, networked `aiming`, `NpcFireManager.Move` (flame aim), the
 zone point grid (not in npcs.json), the shot's ColliderInfo `Shootable` check and > 0.2 s flight
 delay. Navmesh: vanilla's det run builds its `DefaultNavmesh` at boot, then rebuilds tiles at
 runtime (`RustNavigation.RebuildTilesInBounds`: loot crates and other DecayEntities spawning or

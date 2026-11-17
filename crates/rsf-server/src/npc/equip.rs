@@ -29,16 +29,20 @@ fn belt_slot0(world: &World, npc: Entity) -> Option<Item> {
     world.get::<PlayerInventory>(npc)?.containers.0[BELT].items.iter().find(|i| i.position == 0).cloned()
 }
 
-/// port: NPCPlayer.EquipWeapon(skipDeployDelay) (+ ScientistNPC's override) — the
-/// attack cooldown reset has no state here.
+/// port: NPCPlayer.EquipWeapon(skipDeployDelay) (+ ScientistNPC's override); every caller is
+/// `EquipTest` (skipDeployDelay true).
 #[crate::probe::hit]
 pub fn equip_weapon(world: &mut World, npc: Entity) {
     let Some(mut item) = belt_slot0(world, npc) else { return };
     crate::entity::inventory::update_active_item(world, npc, item.uid);
     let Some(gun) = entity_of(world, item.held_entity) else { return };
+    if is_type(world, gun, "AttackEntity") {
+        crate::entity::attack::reset_attack_cooldown(world, gun);
+    }
     if let Some(c) = world.get::<crate::guns::magazine::Magazine>(gun).map(|m| m.capacity) {
         crate::guns::magazine::set_ammo_count(world, gun, c);
     }
+    crate::weapons::flamethrower::top_up_ammo(world, gun);
     if !is_type(world, npc, "ScientistNPC") || item.contents.is_none() {
         return;
     }

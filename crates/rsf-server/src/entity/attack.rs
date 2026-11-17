@@ -108,6 +108,12 @@ pub fn on_held_changed(world: &mut World, weapon: Entity, owner: Option<Entity>)
     }
 }
 
+/// port: AttackEntity.ResetAttackCooldown
+#[crate::probe::hit]
+pub fn reset_attack_cooldown(world: &mut World, weapon: Entity) {
+    world.entity_mut(weapon).insert(AttackCooldown::default());
+}
+
 /// port: AttackEntity.HasAttackCooldown
 #[crate::probe::hit]
 pub fn has_attack_cooldown(world: &World, weapon: Entity) -> bool {

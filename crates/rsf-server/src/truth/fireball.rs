@@ -11,6 +11,7 @@ pub struct FireBallFields {
     pub water_to_extinguish: i32,
     pub attack_layers: i32,
     pub ignore_npc: bool,
+    pub can_merge: bool,
     /// `spreadSubEntity`'s resource path (`TryToSpread`'s child).
     pub spread_sub_entity: Option<String>,
 }
@@ -28,6 +29,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<FireBallFields> {
         water_to_extinguish: f(v, "waterToExtinguish", 200.0) as i32,
         attack_layers: v.get("AttackLayers").and_then(Value::as_i64).map_or(1_220_225_809, |m| m as i32),
         ignore_npc: v.get("ignoreNPC").and_then(Value::as_bool).unwrap_or(false),
+        can_merge: v.get("canMerge").and_then(Value::as_bool).unwrap_or(false),
         spread_sub_entity: v.get("spreadSubEntity").and_then(Value::as_str).map(str::to_owned),
     })
 }
