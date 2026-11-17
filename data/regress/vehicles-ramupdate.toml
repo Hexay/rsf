@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 139
+max_differ = 137
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 264
@@ -304,6 +304,8 @@ absent = [
     "rpc beginrotate missing update @ wheelswitch: -",
     'rpc server_requestdata missing update @ wheelswitch: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "rpc sv_requestfile missing update @ wheelswitch: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc setstrobe missing update @ strobelight: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc setwantson missing update @ spookyspeaker: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -425,8 +427,6 @@ causes = [
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "rpc servertoggleplay missing destroy hatchet.entity @ boomboxportable.weapon: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc setshellfuselength missing rpc client_batteringramupdate @ mortarpattern: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
-    "rpc setstrobe missing update @ strobelight: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc setwantson missing update @ spookyspeaker: -",
     "rpc sv_requestfile extra spawn metalshield.entity @ cctv_deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile missing destroy lasersight.entity @ item_drop_buoyant: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
