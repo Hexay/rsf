@@ -183,6 +183,24 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   Decay, burnRate / lifeTime × MaxHealth). PressurePad (`pad.rs`, a root): the host's box trigger
   (`io/detector.rs`, bundle collider + interest layers) → OnObjects pulses
   max(pressPowerAmount, input) for pressPowerTime (R3), then passes a powered input while occupied.
+- LaserDetector (`laser.rs`; host `io/laser.rs`): the bundle's 12 m beam box is its trigger
+  (`io/detector.rs`); powered with contents (OnFlagsChanged) → `VisibilityCheck` every 1 s
+  (host `CanSee`: 0.12 m sweep down the beam, first entity hit; a vehicle over 5 m/s also by a
+  0.25 m sweep to its next fixed-step position) → R12 passes currentEnergy.
+- TeslaCoil (`tesla.rs`; host `io/tesla.rs`): consumption ceil(maxDamage / ratio); powered and
+  `CanDischarge` (health ≥ 10 %, polled per frame) → `Discharge` every 0.25 s (R1/R3 by input vs
+  powerForHeavyShorting): ElectricShock to combat entities in the 3 m trigger visible from
+  damageEyes, then self Hurt; too hurt → SendChangedToRoot. OnRepair's SendChangedToRoot is not ported.
+- FluidSwitch (`fluid_switch.rs`): ElectricSwitch plus IOStateChanged (slot 1 toggles, slot 2 =
+  pump → R6, no gravity limit), SetSwitch → DelayedSendChanged, a gravity source, no liquid
+  while off. `virt::set_switch` is the virtual SetSwitch.
+- DigitalClock (`clock.rs`; host `electric/clock.rs`): On = R8, passes power only while ringing;
+  TOD `OnMinute` (`TodClock::frame` counts AddHours' minute cascade) → CheckAlarms → Ring
+  (RPC_StartRinging, StopRinging in 5 s); RPC_SetAlarms (CanBuild), Save/Load `digitalClock`.
+- NPCVendingMachine = `Kind::Plain` like VendingMachine. VendingMachine.UpdateDronePrediction
+  at ServerInit (`display/vending_drone.rs`, CobaltDeliveryDroneConfig from the bundles): R3 when
+  the 200 m box drop onto offset (0,1,1) or 1 m further is clear (its swept box's overlap) and
+  visible; `OnPhysicsNeighbourChanged` re-checks are not ported.
 - SearchLight: rsf-io `Kind::Plain` (consumption 10); `OnFlagsChanged`: HasPower arriving while
   flickering → host `Hurt(25)`. The RPC side: `electric/lights.rs`; `aimDir` (SetTargetAimpoint,
   Save's `autoturret.aimDir`): `electric/search_light_aim.rs`. Candle.Burn: `electric/candle.rs`.

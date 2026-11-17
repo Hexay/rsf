@@ -62,6 +62,11 @@ pub enum Kind {
     Spooky(crate::spooky::Spooky),
     PressurePad(crate::pad::Pad),
     Strobe(crate::strobe::Strobe),
+    Laser,
+    FluidSwitch(crate::fluid_switch::FluidSwitch),
+    Tesla(crate::tesla::Tesla),
+    /// DigitalClock: `isRinging` (`clock`).
+    Clock { is_ringing: bool },
     Unported(String),
 }
 
@@ -95,6 +100,8 @@ impl Kind {
             | Kind::RfReceiver { .. }
             | Kind::OilSwitch
             | Kind::Hbhf(_)
+            | Kind::Laser
+            | Kind::Clock { .. }
             | Kind::ProgressDoor(_)
             | Kind::WheelSwitch(_)
             | Kind::Wheel(_) => 1,
@@ -107,6 +114,7 @@ impl Kind {
             Kind::Cctv => 3,
             Kind::Biofuel(x) => x.power_consumption,
             Kind::Igniter(x) => x.consumption,
+            Kind::Tesla(x) => crate::tesla::consumption(x),
             Kind::Elevator(_) => crate::elevator::CONSUMPTION,
             Kind::Microphone { power_cost, .. } => *power_cost,
             Kind::AutoTurret(_) => 10,

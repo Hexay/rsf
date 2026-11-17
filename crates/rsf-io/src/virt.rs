@@ -25,6 +25,7 @@ pub fn update_from_input(io: &mut Io, id: u64, amount: i32, slot: i32) {
         Kind::RfBroadcaster { .. } => rf::broadcaster_update_from_input(io, id, amount, slot),
         Kind::RfReceiver { .. } => rf::receiver_update_from_input(io, id, amount, slot),
         Kind::Igniter(_) => crate::igniter::update_from_input(io, id, amount, slot),
+        Kind::Tesla(_) => crate::tesla::update_from_input(io, id, amount, slot),
         _ => base::update_from_input(io, id, amount, slot),
     }
 }
@@ -42,7 +43,7 @@ pub fn update_outputs(io: &mut Io, id: u64) {
 pub fn update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
     match kind(io, id) {
         Kind::And(_) | Kind::Or(_) | Kind::Xor(_) | Kind::Combiner(_) | Kind::Blocker(_) => gates::update_has_power(io, id, amount, slot),
-        Kind::Switch => switches::switch_update_has_power(io, id, amount, slot),
+        Kind::Switch | Kind::FluidSwitch(_) => switches::switch_update_has_power(io, id, amount, slot),
         Kind::Timer(_) => switches::timer_update_has_power(io, id, amount, slot),
         Kind::CustomDoor(_) => doors::custom_update_has_power(io, id, amount, slot),
         Kind::FlipFlop(_) | Kind::Counter(_) => logic::update_has_power_slot0(io, id, amount, slot),
@@ -53,6 +54,8 @@ pub fn update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
         Kind::Elevator(_) => crate::elevator::update_has_power(io, id, amount, slot),
         Kind::Spooky(_) => crate::spooky::update_has_power(io, id, amount, slot),
         Kind::Strobe(_) => crate::strobe::update_has_power(io, id, amount, slot),
+        Kind::Laser => crate::laser::update_has_power(io, id, amount, slot),
+        Kind::Clock { .. } => crate::clock::update_has_power(io, id, amount, slot),
         Kind::Cctv => {
             base::update_has_power(io, id, amount, slot);
             io.host_invokes.push((id, crate::kind::UPDATE_RC_ACCESS));
@@ -84,6 +87,7 @@ pub fn get_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) -> bool {
 pub fn io_state_changed(io: &mut Io, id: u64, amount: i32, slot: i32) {
     match kind(io, id) {
         Kind::Battery(_) => battery::io_state_changed(io, id, amount, slot),
+        Kind::FluidSwitch(_) => crate::fluid_switch::io_state_changed(io, id, amount, slot),
         Kind::Or(_) | Kind::Xor(_) | Kind::Blocker(_) | Kind::Rand(_) => gates::io_state_changed(io, id, amount, slot),
         Kind::DoorManipulator(_) => doors::io_state_changed(io, id, amount, slot),
         Kind::CustomDoor(_) => doors::custom_io_state_changed(io, id, amount, slot),
@@ -99,6 +103,7 @@ pub fn io_state_changed(io: &mut Io, id: u64, amount: i32, slot: i32) {
 pub fn get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {
     match kind(io, id) {
         Kind::Battery(_) => battery::get_passthrough_amount(io, id, slot),
+        Kind::FluidSwitch(_) => crate::fluid_switch::get_passthrough_amount(io, id, slot),
         Kind::Generator(_) => switches::generator_get_passthrough_amount(io, id, slot),
         Kind::Switch => switches::switch_get_passthrough_amount(io, id, slot),
         Kind::Timer(_) => switches::timer_get_passthrough_amount(io, id, slot),
@@ -120,6 +125,8 @@ pub fn get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {
         Kind::Windmill(_) => crate::windmill::get_passthrough_amount(io, id, slot),
         Kind::Hbhf(_) => crate::detector::get_passthrough_amount(io, id, slot),
         Kind::PressurePad(_) => crate::pad::get_passthrough_amount(io, id, slot),
+        Kind::Laser => crate::laser::get_passthrough_amount(io, id, slot),
+        Kind::Clock { .. } => crate::clock::get_passthrough_amount(io, id, slot),
         Kind::Liquid(x) if x.pump.is_some() => crate::pump::get_passthrough_amount(io, id, slot),
         Kind::Biofuel(_) => crate::biofuel::get_passthrough_amount(io, id, slot),
         _ => base::get_passthrough_amount(io, id, slot),
@@ -139,7 +146,7 @@ pub fn get_current_energy(io: &mut Io, id: u64) -> i32 {
 pub fn calculate_current_energy(io: &mut Io, id: u64, amount: i32, slot: i32) -> i32 {
     match kind(io, id) {
         Kind::Generator(_) => switches::generator_calculate_current_energy(io, id, amount, slot),
-        Kind::Switch => switches::switch_calculate_current_energy(io, id, amount, slot),
+        Kind::Switch | Kind::FluidSwitch(_) => switches::switch_calculate_current_energy(io, id, amount, slot),
         Kind::PowergridAccess { .. } => monument::access_calculate_current_energy(io, id, amount, slot),
         Kind::Microphone { .. } => monument::mic_calculate_current_energy(io, id, amount, slot),
         Kind::Liquid(_) => crate::liquid::calculate_current_energy(io, id, amount, slot),
@@ -155,6 +162,7 @@ pub fn desired_power(io: &mut Io, id: u64, input: i32) -> i32 {
         Kind::Sprinkler(_) => crate::sprinkler::desired_power(io, id, input),
         Kind::Biofuel(_) => crate::biofuel::desired_power(io, id, input),
         Kind::Igniter(_) => crate::igniter::desired_power(io, id, input),
+        Kind::Tesla(_) => crate::tesla::desired_power(io, id, input),
         // port: Elevator.DesiredPower — 5, whatever the slot or energy
         Kind::Elevator(_) => crate::elevator::CONSUMPTION,
         _ => base::desired_power(io, id, input),
@@ -164,7 +172,7 @@ pub fn desired_power(io: &mut Io, id: u64, input: i32) -> i32 {
 pub fn wants_power(io: &mut Io, id: u64, input: i32) -> bool {
     match kind(io, id) {
         Kind::Battery(_) => battery::wants_power(io, id, input),
-        Kind::Switch => switches::switch_wants_power(io, id, input),
+        Kind::Switch | Kind::FluidSwitch(_) => switches::switch_wants_power(io, id, input),
         Kind::Timer(_) => switches::timer_wants_power(io, id, input),
         Kind::CustomDoor(_) => doors::custom_wants_power(io, id, input),
         Kind::DummySwitch { .. } => monument::dummy_wants_power(io, id, input),
@@ -187,7 +195,8 @@ pub fn wants_passthrough_power(io: &mut Io, id: u64) -> bool {
 
 pub fn reset_io_state(io: &mut Io, id: u64) {
     match kind(io, id) {
-        Kind::Switch => switches::switch_reset_io_state(io, id),
+        Kind::Switch | Kind::FluidSwitch(_) => switches::switch_reset_io_state(io, id),
+        Kind::Clock { .. } => crate::clock::reset_io_state(io, id),
         Kind::Timer(_) => switches::timer_reset_io_state(io, id),
         Kind::Light { .. } => lights::reset_io_state(io, id),
         Kind::CardReader => monument::card_reader_reset_io_state(io, id),
@@ -226,6 +235,8 @@ pub fn on_flags_changed(io: &mut Io, id: u64, old: i32) {
         && powered_purifier(x)
     {
         crate::purifier::on_flags_changed(io, id, old);
+    } else if let Kind::Laser = &io.n(id).kind {
+        crate::laser::on_flags_changed(io, id, old);
     } else if io.n(id).ty == "SearchLight" {
         crate::lights::search_light_on_flags_changed(io, id, old);
     }
@@ -235,6 +246,14 @@ pub fn on_flags_changed(io: &mut Io, id: u64, old: i32) {
 pub fn set_fuel_type(io: &mut Io, id: u64, def: Option<&str>, source: Option<u64>) {
     if let Kind::Sprinkler(_) = kind(io, id) {
         crate::sprinkler::set_fuel_type(io, id, def, source);
+    }
+}
+
+/// `SetSwitch(wantsOn)`.
+pub fn set_switch(io: &mut Io, id: u64, on: bool) {
+    match kind(io, id) {
+        Kind::FluidSwitch(_) => crate::fluid_switch::set_switch(io, id, on),
+        _ => switches::switch_set_switch(io, id, on),
     }
 }
 

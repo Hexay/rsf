@@ -12,7 +12,7 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         // AudioVisualisationEntity family's OnFlagsChanged speaker link is client-facing
         "Chandelier" => Kind::Plain { consumption: 4 },
         // `PowerConsumption` (classes.rs); its IFoodSpoilModifier is the spoil clock's
-        "Fridge" | "VendingMachine" => Kind::Plain { consumption: 5 },
+        "Fridge" | "VendingMachine" | "NPCVendingMachine" => Kind::Plain { consumption: 5 },
         "StringLights" | "ChristmasLights" => Kind::Plain { consumption: 5 },
         "AudioVisualisationEntityLight" | "DiscoFloor" | "LaserLight" => Kind::Plain { consumption: 1 },
         // On follows power as a SimpleLight's; ShouldDrainBattery: battery.rs `should_drain`
@@ -88,6 +88,10 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "SpookySpeaker" => Kind::Spooky(Default::default()),
         "PressurePad" => Kind::PressurePad(Default::default()),
         "StrobeLight" => Kind::Strobe(Default::default()),
+        "LaserDetector" => Kind::Laser,
+        "FluidSwitch" => Kind::FluidSwitch(Default::default()),
+        "TeslaCoil" => Kind::Tesla(Default::default()),
+        "DigitalClock" => Kind::Clock { is_ringing: false },
         _ => return None,
     })
 }

@@ -31,7 +31,7 @@ pub fn read(kind: &mut Kind, ty: &str, v: &Map<String, Value>) -> Result<(), Str
         }
         Kind::Branch { branch_amount } => *branch_amount = need_i("branchAmount")?,
         Kind::Light { consumption } if ty != "OrientableLight" => *consumption = need_i("powerConsumption")?,
-        Kind::Plain { consumption } if ty == "Fridge" || ty == "VendingMachine" => *consumption = need_i("PowerConsumption")?,
+        Kind::Plain { consumption } if matches!(ty, "Fridge" | "VendingMachine" | "NPCVendingMachine") => *consumption = need_i("PowerConsumption")?,
         Kind::CustomDoor(c) => {
             c.target_door = v.get("targetDoor").and_then(Value::as_u64);
             c.input_open_amount = i(v, "inputOpenAmount").unwrap_or(0);
@@ -117,6 +117,14 @@ pub fn read(kind: &mut Kind, ty: &str, v: &Map<String, Value>) -> Result<(), Str
             x.press_power_time = f(v, "pressPowerTime").unwrap_or(x.press_power_time);
             x.press_power_amount = i(v, "pressPowerAmount").unwrap_or(x.press_power_amount);
         }
+        Kind::Tesla(x) => {
+            x.power_to_damage_ratio = f(v, "powerToDamageRatio").unwrap_or(x.power_to_damage_ratio);
+            x.discharge_tick_rate = f(v, "dischargeTickRate").unwrap_or(x.discharge_tick_rate);
+            x.max_discharge_self_damage_seconds = f(v, "maxDischargeSelfDamageSeconds").unwrap_or(x.max_discharge_self_damage_seconds);
+            x.max_damage_output = f(v, "maxDamageOutput").unwrap_or(x.max_damage_output);
+            x.power_for_heavy_shorting = i(v, "powerForHeavyShorting").unwrap_or(x.power_for_heavy_shorting);
+            x.last_discharge_time = f(v, "lastDischargeTime").unwrap_or(x.last_discharge_time);
+        }
         Kind::Strobe(x) => {
             x.burn_rate = f(v, "burnRate").unwrap_or(x.burn_rate);
             x.life_time_seconds = f(v, "lifeTimeSeconds").unwrap_or(x.life_time_seconds);
@@ -130,7 +138,8 @@ pub fn read(kind: &mut Kind, ty: &str, v: &Map<String, Value>) -> Result<(), Str
                 x.previous_power_amount[k] = a as i32;
             }
         }
-        Kind::Plain { .. } | Kind::Light { .. } | Kind::Switch | Kind::Splitter | Kind::CardReader | Kind::OilSwitch | Kind::Cctv | Kind::Unported(_) => {}
+        Kind::Plain { .. } | Kind::Light { .. } | Kind::Switch | Kind::Splitter | Kind::CardReader | Kind::OilSwitch | Kind::Cctv | Kind::Laser | Kind::FluidSwitch(_) | Kind::Unported(_) => {}
+        Kind::Clock { is_ringing } => *is_ringing = b(v, "isRinging").unwrap_or(false),
     }
     Ok(())
 }
@@ -218,6 +227,10 @@ pub fn write(kind: &Kind, m: &mut Map<String, Value>) {
         | Kind::Spooky(_)
         | Kind::PressurePad(_)
         | Kind::Strobe(_)
+        | Kind::Laser
+        | Kind::FluidSwitch(_)
+        | Kind::Tesla(_)
+        | Kind::Clock { .. }
         | Kind::Light { .. }
         | Kind::Switch
         | Kind::Splitter

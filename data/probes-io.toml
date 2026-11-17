@@ -81,3 +81,23 @@ fn = "PoweredWaterPurifier.ConvertWater"
 [[probe]]
 fn = "PoweredWaterPurifier.OnFlagsChanged"
 args = ["old", "next"]
+
+[[probe]]
+fn = "LaserDetector.VisibilityCheck"
+
+[[probe]]
+fn = "LaserDetector.CanSee"
+ret = true
+
+[[probe]]
+fn = "LaserDetector.OnEmpty"
+
+[[probe]]
+fn = "BaseDetector.OnObjects"
+
+[[probe]]
+fn = "TeslaCoil.Discharge"
+
+[[probe]]
+fn = "FluidSwitch.IOStateChanged"
+args = ["inputAmount", "inputSlot"]

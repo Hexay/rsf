@@ -1,0 +1,19 @@
+# botfarm repro script (docs/net/REPRO.md): io24. A sea-floor water pump (the io-purifier spot)
+# hosed into a fluid switch (Water In, slot 0), the switch's output into a water barrel. A small
+# generator powers the pump (output 0), later the switch's toggle (output 1 → slot 1: On, water
+# flows), then its pump input (output 2 → slot 2: Reserved6, no gravity limit; ElectricSwitch's
+# slot-2 SetSwitch(false) turns it off again).
+wet water.pump.deployed 654 -240 4 10
+wait 3000
+spawn generator.small 3
+spawn fluidswitch 5
+spawn waterbarrel 7
+wait 1500
+wire generator.small 0 water.pump.deployed 0
+hose water.pump.deployed 0 fluidswitch 0
+hose fluidswitch 0 waterbarrel 0
+wait 8000
+wire generator.small 1 fluidswitch 1
+wait 15000
+wire generator.small 2 fluidswitch 2
+wait 12000

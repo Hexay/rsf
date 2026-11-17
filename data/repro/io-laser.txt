@@ -1,0 +1,20 @@
+# botfarm repro script (docs/net/REPRO.md): io24. A laser detector on the ground aimed at the bot
+# at the rally (-252, 440; run with --rally -256,440): its beam (trigger box, 12 m down local +z)
+# runs through the rally spot. A generator powers it (input 0); its output feeds a ceiling light.
+# The bot stands in the beam, leaves, comes back: OnObjects → VisibilityCheck every 1 s
+# (Reserved12 passes power on) → OnEmpty.
+clear 20
+spawn laserdetector 0 -256 446
+spawn generator.small 0 -260 447
+spawn ceilinglight.deployed 0 -261 444
+wire generator.small 0 laserdetector 0
+wire laserdetector 0 ceilinglight.deployed 0
+wait 2000
+teleport -252 440
+wait 4000
+teleport -260 436
+wait 3000
+teleport -254 443
+wait 3000
+teleport -260 436
+wait 3000

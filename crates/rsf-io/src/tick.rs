@@ -80,6 +80,8 @@ pub fn method(name: &str) -> &'static str {
         crate::spooky::SEND_PLAY_SOUND => crate::spooky::SEND_PLAY_SOUND,
         crate::strobe::SELF_DAMAGE => crate::strobe::SELF_DAMAGE,
         crate::purifier::CONVERT_WATER => "PoweredWaterPurifier.ConvertWater",
+        crate::laser::VISIBILITY_CHECK => crate::laser::VISIBILITY_CHECK,
+        crate::tesla::DISCHARGE => crate::tesla::DISCHARGE,
         crate::purifier::CHECK_COOL_DOWN => crate::purifier::CHECK_COOL_DOWN_METHOD,
         _ => "",
     }
@@ -129,10 +131,15 @@ pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
         crate::spooky::SEND_PLAY_SOUND => io.host_invokes.push((id, crate::spooky::SEND_PLAY_SOUND)),
         crate::spooky::DELAYED_OFF => crate::spooky::delayed_off(io, id),
         crate::pad::UNPOWER_TIME => crate::pad::unpower_time(io, id),
+        crate::fluid_switch::DELAYED_SEND_CHANGED => crate::fluid_switch::delayed_send_changed(io, id),
+        crate::clock::STOP_RINGING => crate::clock::stop_ringing(io, id),
         crate::strobe::SELF_DAMAGE => io.host_invokes.push((id, crate::strobe::SELF_DAMAGE)),
+        crate::tesla::DISCHARGE => io.host_invokes.push((id, crate::tesla::DISCHARGE)),
         crate::purifier::CONVERT_WATER => crate::purifier::convert_water_invoke(io, id),
         crate::purifier::CHECK_COOL_DOWN => io.host_invokes.push((id, crate::purifier::CHECK_COOL_DOWN_METHOD)),
-        DECAY | windmill::WIND_UPDATE | detector::UPDATE_PASSTHROUGH | pump::CREATE_WATER | sprinkler::DO_SPLASH => io.host_invokes.push((id, method(name))),
+        DECAY | windmill::WIND_UPDATE | detector::UPDATE_PASSTHROUGH | pump::CREATE_WATER | sprinkler::DO_SPLASH | crate::laser::VISIBILITY_CHECK => {
+            io.host_invokes.push((id, method(name)))
+        }
         _ => debug_assert!(false, "unknown IO invoke {name}"),
     }
 }
@@ -150,6 +157,7 @@ pub fn run_host_invoke(io: &mut Io, env: &mut dyn Env, id: u64, method: &str) ->
         UPDATE_PASSTHROUGH => detector::update_passthrough_amount(io, env, id),
         CREATE_WATER => pump::create_water(io, env, id),
         DO_SPLASH => sprinkler::do_splash(io, env, id),
+        crate::laser::VISIBILITY_CHECK => crate::laser::visibility_check(io, env, id),
         _ => return false,
     }
     true

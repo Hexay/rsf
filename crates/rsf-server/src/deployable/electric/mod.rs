@@ -4,6 +4,7 @@
 
 mod biofuel;
 pub mod candle;
+pub mod clock;
 mod cctv;
 pub mod cctv_aim;
 mod cctv_rpc;
@@ -57,6 +58,7 @@ pub fn handler(key: &str) -> Option<Handler> {
         "AppIOEntity.PairWithApp" => controls::pair_with_app,
         "AudioVisualisationEntity.ServerUpdateSettings" => controls::av_update_settings,
         "Candle.SetWantsOn" => lights::candle_set_wants_on,
+        "DigitalClock.RPC_SetAlarms" => clock::rpc_set_alarms,
         "SpookySpeaker.SetWantsOn" => lights::spooky_set_wants_on,
         "StrobeLight.SetStrobe" => lights::strobe_set,
         "StrobeLight.SetStrobeSpeed" => lights::strobe_set_speed,
@@ -188,7 +190,7 @@ fn rpc_switch(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 #[crate::probe::hit]
 pub fn set_switch(world: &mut World, e: Entity, on: bool, clear: &[i32]) {
     if let Some(id) = crate::io::node_id(world, e) {
-        crate::io::with_io(world, |io| rsf_io::switches::switch_set_switch(io, id, on));
+        crate::io::with_io(world, |io| rsf_io::virt::set_switch(io, id, on));
         return;
     }
     if on == ctx::has(world, e, ON) {
