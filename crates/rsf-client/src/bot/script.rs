@@ -4,7 +4,7 @@
 //! `box` (place a wooden box) · `open` (open the nearest storage container, end the loot) ·
 //! `place <itemid> <prefab> [ahead]` · `socket <itemid> <prefab> <target prefab> <socket>` ·
 //! `spawn <prefab> [ahead]` · `flat <x> <z> <radius>` · `wet <prefab> <x> <z> <radius>` · `fill <prefab> <itemid> [amount]` · `rpc <prefab> <Type.Method> [id]`
-//! · `rpcs <prefab> <Type.Method> <text>` · `rpci <prefab> <Type.Method> <i32>` (script_ent.rs) ·
+//! · `rpcs <prefab> <Type.Method> <text>` · `rpci <prefab> <Type.Method> <i32>` · `rpcx <prefab> <Type.Method> <hex>` (script_ent.rs) ·
 //! `swing <itemid> <prefab> [n]` · `wire <out prefab> <slot> <in prefab> <slot>` (script_wire.rs) ·`voice <bytes>` (one raw VoiceData) · `only <bot> <step…>` ·
 //! `wait <ms>` · `god` (join with `global.god` on). After the steps the bot writes `placed-<bot>.json` to `--out`: the entities that
 //! appeared near it since its join, for the next run's reset.
@@ -56,6 +56,8 @@ pub enum Step {
     RpcInt(String, String, i32, Option<bool>),
     /// `rpcb <prefab> <Type.Method> <0|1>`: one Bool argument (`ElectricSwitch.RPC_Switch`).
     RpcBool(String, String, bool),
+    /// `rpcx <prefab> <Type.Method> <hex>`: raw argument bytes (a `msg.read.Proto<T>()` body).
+    RpcRaw(String, String, Vec<u8>),
     Wait(u64),
     /// `god`: joins with `global.god` on (applied at the join, wherever the line stands).
     God,
@@ -80,6 +82,14 @@ fn num<T: std::str::FromStr>(s: Option<&str>, line: &str) -> std::result::Result
 
 fn word(s: Option<&str>, line: &str) -> std::result::Result<String, String> {
     s.map(str::to_owned).ok_or_else(|| format!("missing word in script line: {line}"))
+}
+
+fn hex(s: &str, line: &str) -> std::result::Result<Vec<u8>, String> {
+    let bad = || format!("bad hex in script line: {line}");
+    if !s.len().is_multiple_of(2) {
+        return Err(bad());
+    }
+    (0..s.len()).step_by(2).map(|i| u8::from_str_radix(s.get(i..i + 2).ok_or_else(bad)?, 16).map_err(|_| bad())).collect()
 }
 
 pub fn parse(text: &str) -> std::result::Result<Vec<Step>, String> {
@@ -141,6 +151,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             }
             "rpci" => Step::RpcInt(word(w.next(), line)?, word(w.next(), line)?, num(w.next(), line)?, w.next().map(|b| b == "1")),
             "rpcb" => Step::RpcBool(word(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)? == "1"),
+            "rpcx" => Step::RpcRaw(word(w.next(), line)?, word(w.next(), line)?, hex(&word(w.next(), line)?, line)?),
             "wait" => Step::Wait(num(w.next(), line)?),
             "god" => Step::God,
             _ => return Err(format!("unknown script line: {line}")),
@@ -204,6 +215,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::RpcStr(prefab, method, text) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Strs(text)).await,
         Step::RpcInt(prefab, method, arg, b) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Int(*arg, *b)).await,
         Step::RpcBool(prefab, method, b) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Bool(*b)).await,
+        Step::RpcRaw(prefab, method, bytes) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Raw(bytes)).await,
         Step::Wait(ms) => bot.idle(*ms).await,
         Step::God => Ok(()),
         Step::Voice(n) => {

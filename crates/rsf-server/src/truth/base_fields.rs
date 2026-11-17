@@ -98,6 +98,8 @@ pub struct BaseFields {
     pub pickup: Option<PickupFields>,
     /// `StorageContainer.isLockable`, `onlyOneUser`, `needsBuildingPrivilegeToUse`.
     pub storage_lockable: bool,
+    /// `StorageContainer.isMonitorable`.
+    pub storage_monitorable: bool,
     pub only_one_user: bool,
     pub needs_building_privilege_to_use: bool,
     /// `StorageContainer.allowedItems` + `allowedItem` + `allowedItem2` (shortnames, nulls
@@ -236,6 +238,7 @@ impl BaseFields {
             oven,
             pickup,
             storage_lockable: is("StorageContainer") && b(v, "isLockable", true),
+            storage_monitorable: is("StorageContainer") && b(v, "isMonitorable", false),
             only_one_user: b(v, "onlyOneUser", false),
             needs_building_privilege_to_use: b(v, "needsBuildingPrivilegeToUse", false),
             storage_allowed_items: if is("StorageContainer") {
