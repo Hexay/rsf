@@ -72,7 +72,7 @@ fn find(world: &mut World, d: &DeathPin) -> Option<Entity> {
         .map(|(e, _)| e)
 }
 
-/// port: BaseHelicopter.OnDied (explosion, fireballs; no server gibs on these prefabs) →
+/// port: BaseHelicopter.OnDied (explosion, fireballs outside a safe zone; no server gibs on these prefabs) →
 /// BaseCombatEntity.OnDied's `Kill(Gib)`; other vehicles only the latter. The seats' riders are
 /// put off by the kill (`dismount::dismount_all_players`).
 #[crate::probe::hit]
@@ -86,7 +86,8 @@ pub(crate) fn on_died(world: &mut World, e: Entity) {
         if let Some(fx) = info.fields.vehicle.as_ref().and_then(|v| v.explosion_effect.clone()) {
             broadcast_effect(world, &fx, pos);
         }
-        let fireball = info.fields.vehicle.as_ref().and_then(|v| v.fireball.clone());
+        let safe = crate::world::safe_zone_trigger::in_safe_zone(world, e);
+        let fireball = info.fields.vehicle.as_ref().and_then(|v| v.fireball.clone()).filter(|_| !safe);
         if let Some(id) = fireball.and_then(|f| world.resource::<Prefabs>().id_of(&f)) {
             let center = crate::entity::bounds::center_point(world, e);
             for _ in 0..12 {

@@ -208,7 +208,7 @@ fn occupants(world: &mut World, host: Entity, t: &HurtTrigger) -> Vec<Entity> {
     let Some(b) = obb(world, host, t) else { return Vec::new() };
     let phys = world.resource::<Physics>().clone();
     let mut refs = Vec::new();
-    phys.world.overlap(&Volume::Box(b), &QueryFilter::mask(SERVER_PLAYERS), &mut refs);
+    phys.world.trigger_overlap(&Volume::Box(b), &QueryFilter::mask(SERVER_PLAYERS), &mut refs);
     let owners: Vec<u64> = refs.into_iter().filter_map(|r| phys.world.describe(r).map(|(_, o)| o)).collect();
     if owners.is_empty() {
         return Vec::new();

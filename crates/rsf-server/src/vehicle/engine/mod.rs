@@ -9,6 +9,7 @@ pub mod car;
 mod dump;
 mod env;
 mod env_helpers;
+mod fuel_env;
 mod ground;
 pub mod horse;
 mod human;

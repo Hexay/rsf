@@ -10,6 +10,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
     if crate::spawn_group::run(world, a.key.method, e) || crate::events::cargo::run_method(world, e, a.key.method) || crate::events::ch47::run_method(world, e, a.key.method)
         || crate::events::bradley::run_method(world, e, a.key.method)
         || crate::farming::run_method(world, e, a.key.method)
+        || crate::weapons::fireball::run_method(world, e, a.key.method)
     {
         return;
     }

@@ -272,6 +272,22 @@ Test map: `out/maps/proceduralmap.1000.12345.289.map`, vanilla's own (staging-25
 Unit and integration tests use `testing::synthetic_map` (vanilla container, one stored LZ4Stream
 chunk, a 65² sloped heightmap, two prefabs, one path).
 
+### Safe zones
+
+`world::safe_zones`: `TriggerSafeZone.allSafeZones` from truth `safezones.<size>.<seed>.json`
+(1000/12345: the fishing village sphere). `world::safe_zone_trigger`: membership of players and
+vehicles (monument zones' `interestLayers` = Vehicle World + Player Server, from
+`rsf-assets-scan --behaviour TriggerSafeZone`), each physics step's trigger contacts
+(`trigger_overlap`, not a query: no transform sync, as TriggerParent and hurt triggers), applied
+a step late like `parent::trigger`, stored on `Player::safe_zones` / `Vehicle::safe_zones`;
+`in_safe_zone` = `BaseEntity.InSafeZone` (plus `PassesHeightChecks`). BaseNPC2's bounds form:
+`safe_zones::is_bounds_inside`. Wired: patrol heli new targets, Bradley targets, the sub's
+torpedo (driver), the attack heli's gunner view and `Reserved10` (re-evaluated on a safe zone
+enter/leave only), `BaseHelicopter.OnDied` fireballs. Not ported: `TriggerSafeZoneOverride` combat zones, the player-side effects
+(sleeper `ScheduledDeath`, hostile timers, weapon rules). The truth fields `position`,
+`rotation`, `lossyScale`, `maxDepth`, `maxAltitude`, `sphereRadius`/`boxCenter`+`boxSize`
+default (bounds centre, identity, 1, 20, −1, world radius) on an older dump.
+
 ## Entities and visibility
 
 - Ids: `Network.Server.TakeUID`, first id 1025 (`net_global`, spawned with the sim); the player's
