@@ -229,7 +229,7 @@ pub fn change_skin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 pub fn mixing_switch(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let on = rpc.read().bool().or_kick(rpc)?;
     let e = rpc.target;
-    if on == ctx::has(world, e, ON) {
+    if crate::plugins::interact_hooks::pair(world, rsf_plugins::Hook::OnMixingTableToggle, e, rpc.player) || on == ctx::has(world, e, ON) {
         return Ok(());
     }
     if on {

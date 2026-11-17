@@ -29,12 +29,12 @@ pub fn hide_stash(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     }
     let now = ctx::now(world);
     let recent = world.get::<StashToggled>(e).is_some_and(|t| now - t.0 < 3.0);
-    if recent || ctx::has(world, e, RESERVED5) {
-        return Ok(());
+    if !recent && !ctx::has(world, e, RESERVED5) {
+        ctx::invoke(world, e, timer(Timer::RemoveFromNetworkRange), 3.0);
+        world.entity_mut(e).insert(StashToggled(now));
+        ctx::set(world, e, RESERVED5, true);
     }
-    ctx::invoke(world, e, timer(Timer::RemoveFromNetworkRange), 3.0);
-    world.entity_mut(e).insert(StashToggled(now));
-    ctx::set(world, e, RESERVED5, true);
+    crate::plugins::event_hooks::pair(world, rsf_plugins::Hook::OnStashHidden, e, rpc.player);
     Ok(())
 }
 

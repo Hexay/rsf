@@ -134,6 +134,7 @@ fn end_firing(world: &mut World, e: Entity, m: &mut Mlrs) {
     let f = flags::get(world, e);
     crate::guns::broadcast::send_flags(world, e, f);
     m.broken_at = crate::determinism::start::time(world);
+    crate::plugins::event_hooks::one(world, rsf_plugins::Hook::OnMlrsFiringEnded, e);
 }
 
 /// port: MLRS.FireNextRocket — the next tube's rocket at `TrueHitPos` plus a point of the target

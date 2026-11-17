@@ -130,6 +130,14 @@ in `HookAbi.flag` (`HookOut::value`).
 | BaseProjectile.StartReload, after VerifyClientRPC (opj: ProcessStartReload, a later build's) | `guns::reload::start_reload` | `OnWeaponReload(weapon, player)`; non-null: no reload |
 | AutoTurret.InitiateStartup / InitiateShutdown, the state changing | `io::turret::run_effect` (the online/offline sound rsf-io queued) | `OnTurretStartup(turret)`, `OnTurretShutdown(turret)`: after the graph step, so non-null cancels nothing |
 | Planner.PayForPlacement start | `building::build::do_build` (after OnEntityBuilt: ours pays last) | `OnPayForPlacement(player, planner, construction)`; non-null: nothing taken |
+| CodeLock.TryLock / TryUnlock, KeyLock.Lock / RPC_Unlock: after CanInteract and the lock state, before the whitelist/permission | `base::code_lock`, `base::key_lock` | `CanLock(player, lock)`, `CanUnlock(player, lock)`; non-null: nothing |
+| CodeLock.RPC_ChangeCode end | `base::code_lock::change_code` | `OnCodeChanged(player, lock, code, isGuest)` |
+| Door.RPC_KnockDoor end / DoorKnocker.Knock end | `base::door` | `OnDoorKnocked(door or knocker, player)` |
+| StashContainer.RPC_HideStash end | `deployable::display::misc::hide_stash` | `OnStashHidden(stash, player)` |
+| PressButton.RPC_Press, MixingTable.SVSwitch, HotAirBalloon.EngineSwitch start | `deployable::electric::controls`, `deployable::farm::bench`, `vehicle::engine::boat` | `OnButtonPress`, `OnMixingTableToggle`, `OnHotAirBalloonToggle` (entity, player); non-null: nothing |
+| HackableLockedCrate.HackProgress, the hack done / MLRS.EndFiring end | `loot::hackable`, `vehicle::mlrs::fire` | `OnCrateHackEnd(crate)`, `OnMlrsFiringEnded(mlrs)` |
+| SleepingBag.Rename after the read / VendingMachine.RPC_UpdateShopName, admin passed | `base::bag_rpc`, `deployable::display::vending_admin` | `CanRenameBed(player, bag, name)`, `OnVendingShopRename(vm, name, player)`; non-null: unchanged |
+| VendingMachine.RPC_Broadcast, the flag set | as above (after the marker update: vanilla before it) | `OnToggleVendingBroadcast(vm, player)` |
 | TerrainMeta.PostSetupComponents | `plugins::boot`, before the save's OnEntitySpawned | `OnTerrainInitialized()` |
 | PlayerLoot.SendUpdate, the player valid | `loot::panel::send_update` | `OnLootNetworkUpdate(loot)` (the player's PlayerLoot, `entitySource` set); non-null: nothing sent |
 | DroppedItem.OnDroppedOn, both items present | `item_physics::merge::on_dropped_on` | `CanCombineDroppedItem(into, dropped)`; non-null: no merge |
@@ -141,8 +149,8 @@ names plus RsfHost's `CallHook` names; RustCore's I-hook re-emits are folded in)
 `out/plugins24/hook-audit.tsv` (hook, source hook, top-500 subscribers, fired, category, vanilla
 methods). Subscribers = plugins declaring a method of the hook's name.
 
-- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 171; of the subscribed, 155.
-  Unfired subscriptions 319, 2021 fired (regenerate: `out/plugins27/fired.txt` = the `hooks!`
+- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 184; of the subscribed, 168.
+  Unfired subscriptions 306, 2034 fired (regenerate: `out/plugins27/fired.txt` = the `hooks!`
   names + RsfHost's `CallHook` literals). The opj is a later build's: its injection points are
   read against 26139947's IL (`ProcessStartReload` = our build's `StartReload`).
 - Fired elsewhere than vanilla's point: OnEntitySpawned (first network update), the container

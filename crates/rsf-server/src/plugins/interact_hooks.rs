@@ -15,6 +15,13 @@ pub fn pair(world: &mut World, hook: Hook, e: Entity, other: Entity) -> bool {
     subscribed(hook) && call(world, hook, e, Some(other), Args::default())
 }
 
+/// `hook(e, other)` with a string in `text`: CanRenameBed(player, bag, name) (SleepingBag.Rename
+/// after the read), OnVendingShopRename(vm, name, player) (RPC_UpdateShopName, the admin check
+/// passed); non-null: unchanged.
+pub fn text(world: &mut World, hook: Hook, e: Entity, other: Entity, text: &str) -> bool {
+    subscribed(hook) && call(world, hook, e, Some(other), Args { text, ..Args::default() })
+}
+
 /// `hook(e, other)` whose `bool` is the answer: CanUpdateSign, CanAdministerVending, CanUseVending,
 /// the targeting checks (CanHelicopterTarget, CanHelicopterStrafeTarget, CanBradleyApcTarget,
 /// CanBeTargeted).
@@ -85,10 +92,10 @@ pub fn can_assign_bed(world: &mut World, player: Entity, bag: Entity, target: u6
     subscribed(Hook::CanAssignBed) && call(world, Hook::CanAssignBed, player, Some(bag), Args { value: target, ..Args::default() })
 }
 
-/// CanChangeCode(player, lock, newCode, isGuestCode) — CodeLock.RPC_ChangeCode, the code accepted.
-pub fn can_change_code(world: &mut World, player: Entity, lock: Entity, code: &str, guest: bool) -> bool {
-    subscribed(Hook::CanChangeCode)
-        && call(world, Hook::CanChangeCode, player, Some(lock), Args { text: code, ints: [i32::from(guest), 0, 0], ..Args::default() })
+/// `hook(player, lock, code, isGuestCode)` of CodeLock.RPC_ChangeCode: CanChangeCode once the code
+/// is accepted (non-null: unchanged), OnCodeChanged at the end.
+pub fn change_code(world: &mut World, hook: Hook, player: Entity, lock: Entity, code: &str, guest: bool) -> bool {
+    subscribed(hook) && call(world, hook, player, Some(lock), Args { text: code, ints: [i32::from(guest), 0, 0], ..Args::default() })
 }
 
 /// OnItemResearch(table, item, player) — ResearchTable.DoResearch past its checks.

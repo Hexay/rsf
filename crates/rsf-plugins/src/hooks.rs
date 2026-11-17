@@ -179,6 +179,19 @@ hooks! {
     OnTurretStartup,
     OnTurretShutdown,
     OnPayForPlacement,
+    CanLock,
+    CanUnlock,
+    OnCodeChanged,
+    OnDoorKnocked,
+    OnStashHidden,
+    OnButtonPress,
+    OnMixingTableToggle,
+    OnHotAirBalloonToggle,
+    OnCrateHackEnd,
+    OnMlrsFiringEnded,
+    CanRenameBed,
+    OnVendingShopRename,
+    OnToggleVendingBroadcast,
 }
 
 const WORDS: usize = 4;

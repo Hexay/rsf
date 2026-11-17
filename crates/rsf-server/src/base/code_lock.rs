@@ -3,6 +3,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_net::{NetReader, NetResult};
+use rsf_plugins::Hook;
 use rsf_proto::generated::protobuf::{CodeLock as ProtoCodeLock, Entity as ProtoEntity};
 
 use super::flags::{self, LOCKED, RESERVED11};
@@ -122,13 +123,14 @@ fn change_code(world: &mut World, player: Entity, l: Entity, r: &mut NetReader) 
             c.has_code);
         return Ok(());
     }
-    if crate::plugins::interact_hooks::can_change_code(world, player, l, &text, guest) {
+    if crate::plugins::interact_hooks::change_code(world, Hook::CanChangeCode, player, l, &text, guest) {
         return Ok(());
     }
     if !c.has_code && !guest {
         flags::set(world, l, LOCKED, true);
     }
     let who = user(world, player);
+    let changed = text.clone();
     with_code(world, l, |c| {
         if guest {
             c.guest_code = text;
@@ -144,6 +146,7 @@ fn change_code(world: &mut World, player: Entity, l: Entity, r: &mut NetReader) 
     effect(world, l, fx.as_deref());
     world.entity_mut(l).insert(NetworkDirty);
     mark_group_upkeep_dirty(world, l);
+    crate::plugins::interact_hooks::change_code(world, Hook::OnCodeChanged, player, l, &changed, guest);
     Ok(())
 }
 
@@ -161,11 +164,11 @@ fn mark_group_upkeep_dirty(world: &mut World, l: Entity) {
 /// port: CodeLock.TryUnlock — a whitelisted player, entry not blocked.
 #[crate::probe::hit]
 fn try_unlock(world: &mut World, player: Entity, l: Entity) {
-    let listed = code(world, l).is_some_and(|c| c.whitelist.contains(&user(world, player)));
     if crate::loot::pickup::can_interact(world, player)
         && flags::has(world, l, LOCKED)
+        && !crate::plugins::interact_hooks::pair(world, Hook::CanUnlock, player, l)
         && !flags::has(world, l, RESERVED11)
-        && listed
+        && code(world, l).is_some_and(|c| c.whitelist.contains(&user(world, player)))
     {
         let fx = fields(world, l).and_then(|f| f.effect_unlocked);
         effect(world, l, fx.as_deref());
@@ -176,9 +179,12 @@ fn try_unlock(world: &mut World, player: Entity, l: Entity) {
 /// port: CodeLock.TryLock — a whitelisted player and a 4-character code.
 #[crate::probe::hit]
 fn try_lock(world: &mut World, player: Entity, l: Entity) {
-    let ok = code(world, l)
-        .is_some_and(|c| c.code.encode_utf16().count() == 4 && c.whitelist.contains(&user(world, player)));
-    if crate::loot::pickup::can_interact(world, player) && !flags::has(world, l, LOCKED) && ok {
+    if crate::loot::pickup::can_interact(world, player)
+        && !flags::has(world, l, LOCKED)
+        && code(world, l).is_some_and(|c| c.code.encode_utf16().count() == 4)
+        && !crate::plugins::interact_hooks::pair(world, Hook::CanLock, player, l)
+        && code(world, l).is_some_and(|c| c.whitelist.contains(&user(world, player)))
+    {
         let fx = fields(world, l).and_then(|f| f.effect_locked);
         effect(world, l, fx.as_deref());
         flags::set(world, l, LOCKED, true);

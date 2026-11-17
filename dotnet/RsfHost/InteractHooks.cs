@@ -17,7 +17,9 @@ static unsafe class InteractHooks
         "OnMeleeThrown", "CanCombineDroppedItem", "OnFireBallSpread", "OnFlameThrowerBurn",
         "OnLootNetworkUpdate", "OnHelicopterTarget", "OnVendingTransaction",
         "OnExplosiveDud", "OnMlrsFire", "OnMlrsFired", "OnTerrainInitialized", "OnTrapTrigger", "OnWeaponReload",
-        "OnTurretStartup", "OnTurretShutdown",
+        "OnTurretStartup", "OnTurretShutdown", "CanLock", "CanUnlock", "OnCodeChanged", "OnDoorKnocked",
+        "OnStashHidden", "OnButtonPress", "OnMixingTableToggle", "OnHotAirBalloonToggle", "OnCrateHackEnd",
+        "OnMlrsFiringEnded", "CanRenameBed", "OnVendingShopRename", "OnToggleVendingBroadcast",
     ];
 
     /// The heli's AI component (plugins read `helicopterBase` and the target list off it).
@@ -64,7 +66,7 @@ static unsafe class InteractHooks
                 return Interface.CallHook(hook, target, by, a->I0, a->I1, (ItemContainer?)null);
             case "CanAssignBed":
                 return Interface.CallHook(hook, target, by, a->Value);
-            case "CanChangeCode":
+            case "CanChangeCode" or "OnCodeChanged":
                 return Interface.CallHook(hook, target, by, a->Text.ToString(), a->I0 != 0);
             // (table, item, player): the item carries the server's uid (Value).
             case "OnItemResearch":
@@ -99,10 +101,14 @@ static unsafe class InteractHooks
                 return PlayerHooks.OwnItem(p, a->Value) is { } active ? Interface.CallHook(hook, p, active) : null;
             case "OnAirdrop":
                 return Interface.CallHook(hook, target, new UnityEngine.Vector3(a->Px, a->Py, a->Pz));
-            case "CanDropActiveItem" or "OnPlayerRecovered" or "OnCargoShipEgress" or "OnCargoShipHarborArrived" or "OnCargoShipHarborLeave" or "OnExplosiveDud" or "OnTurretStartup" or "OnTurretShutdown":
+            case "CanDropActiveItem" or "OnPlayerRecovered" or "OnCargoShipEgress" or "OnCargoShipHarborArrived" or "OnCargoShipHarborLeave" or "OnExplosiveDud" or "OnTurretStartup" or "OnTurretShutdown" or "OnCrateHackEnd" or "OnMlrsFiringEnded":
                 return Interface.CallHook(hook, target);
             case "OnTerrainInitialized":
                 return Interface.CallHook(hook);
+            case "CanRenameBed":
+                return Interface.CallHook(hook, target, by, a->Text.ToString());
+            case "OnVendingShopRename":
+                return Interface.CallHook(hook, target, a->Text.ToString(), by);
             case "OnTrapTrigger":
                 return Interface.CallHook(hook, target, by?.gameObject);
             default:
