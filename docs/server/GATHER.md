@@ -195,5 +195,6 @@ vanilla numbers: `tests/gather.rs`.
   sentry's `Client_SetJustAttacked` on another entity). The pickaxe CooldownHacks were
   `desyncTimeRaw`: vanilla caches it in ServerCycle (`attack::cache_desync`), after the frame's
   RPCs, so an attack in a Tick's frame reads the previous frame's ~0.025 s (probe:
-  `data/probes-cooldown.toml`). Corpses: vanilla's ragdoll settles (pos/rot move),
+  `data/probes-cooldown.toml`). A console-spawned animal corpse now saves `corpse {}` as
+  BaseCorpse.Save does. Corpses: vanilla's ragdoll settles (pos/rot move),
   ours stays at the spawn pose. Excavator: unported. Softcore `gather_rate`: untested.
