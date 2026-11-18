@@ -99,3 +99,19 @@ fn a_restored_vanilla_world_resaves_byte_identical() {
     assert!(r.identical(), "round trip differs");
     assert_eq!(again, bytes, "byte for byte");
 }
+
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947, out/physics|building|combat/26139947"]
+fn a_saved_cargo_ship_restores() {
+    // its ServerInit reads CargoData, loaded before the save's entities init (vehicles26's panic)
+    let mut first = boot(&vanilla_save());
+    let path = "assets/content/vehicles/boats/cargoship/cargoshiptest.prefab";
+    crate::events::spawn(first.world_mut(), path, crate::math::Vec3::new(-400.0, 0.0, -400.0)).expect("cargo ship");
+    let dir = Path::new(OUT).join("persist");
+    std::fs::create_dir_all(&dir).unwrap();
+    let ours = dir.join("m2-26139947.cargo.sav");
+    std::fs::write(&ours, to_bytes(first.world()).0).unwrap();
+    let mut second = boot(&ours);
+    let ships = second.world_mut().query::<&crate::events::cargo::CargoShip>().iter(second.world()).count();
+    assert_eq!(ships, 1, "the restored ship runs CargoShip.ServerInit");
+}
