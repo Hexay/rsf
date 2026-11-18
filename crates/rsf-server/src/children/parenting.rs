@@ -37,6 +37,7 @@ pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u3
         _ => (pos, rot),
     };
     world.entity_mut(e).remove::<(Parented, SpawnedBy, Child, BonePose)>();
+    crate::determinism::spawnlog::parented(world, e, parent);
     let group = match parent.and_then(|p| Some((p, pose(world, p)?))) {
         None => {
             if let Some(mut r) = world.get_mut::<Restored>(e) {
