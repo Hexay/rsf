@@ -54,6 +54,7 @@ pub mod save;
 mod save_player;
 pub mod saved;
 pub mod spawn;
+pub mod standing;
 pub mod sync_vars;
 pub mod tick;
 pub mod tick_history;
