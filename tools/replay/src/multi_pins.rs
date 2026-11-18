@@ -36,6 +36,7 @@ pub fn build(
     let mut gives = Vec::new();
     let mut consumes = Vec::new();
     let mut by_user: BTreeMap<String, Vec<f64>> = BTreeMap::new();
+    let mut periods: BTreeMap<String, Vec<[f64; 2]>> = BTreeMap::new();
     let mut team_updates: BTreeMap<String, Vec<f64>> = BTreeMap::new();
     let mut mission_sends: BTreeMap<String, Vec<f64>> = BTreeMap::new();
     let mut mission_at_once: BTreeMap<String, Vec<f64>> = BTreeMap::new();
@@ -54,7 +55,10 @@ pub fn build(
         consumes.extend(pins::consumes_at(&m.plan, &m.life, names).into_iter().map(|(t, x)| (at(t), x)));
         let d = shift(g, m);
         let user = m.plan.session.userid;
-        let ticks = ticks::inventory_ticks(&m.plan, &m.life, names).into_iter().map(|t| t + d);
+        let ticks: Vec<f64> = ticks::inventory_ticks(&m.plan, &m.life, names).into_iter().map(|t| t + d).collect();
+        if let Some(p) = ticks::inventory_period(&ticks) {
+            periods.entry(user.to_string()).or_default().push([ticks[0], p]);
+        }
         by_user.entry(user.to_string()).or_default().extend(ticks);
         let heard = teams::team_updates(&m.plan, &m.life, names).into_iter().map(|t| t + d);
         team_updates.entry(user.to_string()).or_default().extend(heard);
@@ -140,6 +144,7 @@ pub fn build(
         ("draw_tag_times", json!(draws::tag_times(rand, plan, span, g.origin()))),
         ("team_ids", json!(teams::team_ids(plan, names))),
         ("team_updates_by_user", json!(team_updates)),
+        ("inventory_periods_by_user", json!(periods)),
         ("mission_sends_by_user", json!(mission_sends)),
         ("mission_at_once_by_user", json!(mission_at_once)),
         ("modifiers_unsent_users", json!(crate::modifier_sends::unsent_users(g, names))),

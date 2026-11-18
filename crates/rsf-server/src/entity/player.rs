@@ -247,8 +247,8 @@ pub fn end_sleeping(world: &mut World, e: Entity) {
     p.set(flags::SLEEPING, false);
     super::server_fall::set_server_fall(world, e, false);
     world.entity_mut(e).insert(NetworkDirty);
-    end_sleeping_invokes(world, e);
-    super::inventory::start_inventory_updates(world, e);
+    let repeat = end_sleeping_invokes(world, e);
+    super::inventory::start_inventory_updates(world, e, repeat);
     super::colliders::refresh_player_collider(world, e);
     super::antihack_life::on_end_sleeping(world, e);
     crate::teams::update::on_end_sleeping(world, e);
@@ -259,17 +259,18 @@ pub fn end_sleeping(world: &mut World, e: Entity) {
     }
 }
 
-/// BasePlayer.EndSleeping's invokes: InventoryUpdate's repeat draw (TODO: ours' own inventory
-/// update keeps 0.1 s), and under lockstep the vanilla InvokeHandler's InventoryUpdate, TeamUpdate
+/// BasePlayer.EndSleeping's invokes: InventoryUpdate's repeat draw (returned: ours' own inventory
+/// update runs on it), and under lockstep the vanilla InvokeHandler's InventoryUpdate, TeamUpdate
 /// and UpdateClanLastSeen.
-pub fn end_sleeping_invokes(world: &mut World, e: Entity) {
+pub fn end_sleeping_invokes(world: &mut World, e: Entity) -> f32 {
     use super::invoke_handler::invoke_randomized;
-    let r = crate::rand::unpinned_range(world, "BasePlayer.EndSleeping", 0.99, 1.01);
-    invoke_randomized(world, e, "BasePlayer.InventoryUpdate", 1.0, 0.1 * r, 0.0);
+    let repeat = 0.1 * crate::rand::unpinned_range(world, "BasePlayer.EndSleeping", 0.99, 1.01);
+    invoke_randomized(world, e, "BasePlayer.InventoryUpdate", 1.0, repeat, 0.0);
     if crate::teams::MAX_TEAM_SIZE > 0 {
         invoke_randomized(world, e, "BasePlayer.TeamUpdate", 1.0, 4.0, 1.0);
     }
     invoke_randomized(world, e, "BasePlayer.UpdateClanLastSeen", 300.0, 300.0, 60.0);
+    repeat
 }
 
 /// port: BasePlayer.OnDisconnected — the subscriber closed (`net.OnDisconnected` →

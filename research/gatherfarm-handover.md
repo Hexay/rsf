@@ -1,4 +1,31 @@
-# gatherfarm handover (2026-11-18, eighteenth pass: fix-gatherfarm17)
+# gatherfarm handover (2026-11-18, nineteenth pass: fix-gatherfarm18)
+
+fix-gatherfarm18 (off fix-gatherfarm17 30aa5634, no master merge). Truth: none new. No vanilla run.
+- life6 49.11 s relationship send: not the sleeper bounds (unchanged, still right). The ray is
+  exactly level, and vanilla's `OBB.Trace` skips a slab whose direction component is 0, so a
+  level ray at eye height "enters" the half-height box. `guards::obb_trace` now calls the exact
+  port (`rsf_physics::vanilla::Obb::trace`); `visible_ray` normalizes the direction as `Ray` does.
+  Evidence: life6 probe.jsonl seq 78926 (`IsVisibleSpecificLayers` eye→eye, ret true).
+- `UpdateAcquaintancesFor` now takes `GetCloseConnections` (`entity::close_connections`: the
+  subscribers of the Small cell at the player, bounds within range). Vanilla's runs right after
+  a cross-map teleport list nobody (life6 556–560 s: no `ClosestPoint`/`GetRelations` until the
+  subscriptions catch up); ours saw everyone and capped 002→000 at 60 before vanilla's 66.
+  life6 57 → 48 differ, no relationship divergence or weight row left.
+  Not converted: `io/industrial/conveyor_frames::send_transfer` (same pattern, 30 m).
+- Temperature (goal 2): the container/metabolism rows are the last inventory run's hour. Cause:
+  `InventoryUpdate`'s repeat is `0.1 × Random.Range(0.99, 1.01)` per wake; ours ran 0.1, so the
+  grid drifts up to 1 %. Now the drawn repeat is used live (`end_sleeping_invokes` returns it),
+  the reschedule is the Mono-double `invoke_handler::reschedule`, and replays fit the repeat per
+  wake from the observed runs (`ticks::inventory_period` → `inventory_periods(_by_user)`,
+  `gather::inventory_pins`; else 0.1). held-loot-s39: all 6 container temperature rows exact
+  (were 26–27 ulps). Strict fit: only ~1 in 5 wakes fits (few observed runs or 25 ms+ spread);
+  others keep 0.1. Next: a ClockTap `inventory` record (prefix on `BasePlayer.InventoryUpdate`,
+  Time.time) for new captures would pin every run exactly; then remaining rows are TOD-frame.
+  Without recorded frames (clocks3-relations) the left error is ±1 vanilla frame of hour.
+- held-loot-s39 accepted 22 → 23 differ: #37 `missing rpc updateditemcontainer(other)` is the
+  entry's existing family (#7/#16/#20 already miss it: ours does not send another player's dirty
+  belt/wear at its tick); the moved tick put one more in that family.
+- Sizes: `gather/pins.rs` is over 300 (328); inventory pins moved out to `inventory_pins.rs`.
 
 fix-gatherfarm17 (off fix-gatherfarm16 43407007, merged origin/master b541fd59). Truth: none new.
 - combat3-metabolism-s2 #96 backpack destroys: these come from an `entity.spawn item_drop_backpack`

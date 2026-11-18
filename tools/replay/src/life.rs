@@ -38,6 +38,7 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
     let impacts = impacts::impacts(plan, life, names);
     let merges = merges::merges(plan, life, names, &impacts.iter().map(|i| i.uid).collect());
     let npcs = npcs::npcs(plan, life, cx.saved, names);
+    let inventory_ticks = ticks::inventory_ticks(plan, life, names);
     let mut pins = serde_json::json!({
         "spots": pins::bonus_spots(plan, life, names),
         "world": world.world,
@@ -57,7 +58,8 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
         "bodies": bodies::bodies(plan, life, names),
         "fixed_grid": bodies::fixed_grid(plan, life, names),
         "game_lag": bodies::game_lag(plan, life, names),
-        "inventory_ticks": ticks::inventory_ticks(plan, life, names),
+        "inventory_ticks": inventory_ticks,
+        "inventory_periods": ticks::inventory_period(&inventory_ticks).map(|p| vec![[inventory_ticks[0], p]]).unwrap_or_default(),
         "start_health": { (plan.session.userid.to_string()): [plan::spawn_health(plan, life).filter(|_| !life.dead)] },
         "start_metabolism": { (plan.session.userid.to_string()): [plan::spawn_metabolism(plan, life).filter(|_| !life.dead)] },
         "merges": merges,

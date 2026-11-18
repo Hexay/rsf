@@ -8,6 +8,7 @@ use rsf_physics::Vec3 as PVec3;
 use super::contacts::{Contacts, kind, manager};
 use crate::entity::bounds::{center_point, eyes_position, position, world_eye_position};
 use crate::entity::guards::{VISIBLE_MASK, visible_specific_layers};
+use crate::entity::close_connections::close_connections;
 use crate::entity::network::subscribers_in_order;
 use crate::entity::player::{Player, flags, life};
 use crate::entity::Networkable;
@@ -86,8 +87,8 @@ fn dist(a: PVec3, b: PVec3) -> f32 {
     ((a.x - b.x).powi(2) + (a.y - b.y).powi(2) + (a.z - b.z).powi(2)).sqrt()
 }
 
-/// port: RelationshipManager.UpdateAcquaintancesFor — connected players within `SEEN_DISTANCE`
-/// (`GetCloseConnections`), alive and awake, get an entry and `lastSeenTime`; one this player
+/// port: RelationshipManager.UpdateAcquaintancesFor — players within `SEEN_DISTANCE` subscribed to
+/// this player's cell (`GetCloseConnections`), alive and awake, get an entry and `lastSeenTime`; one this player
 /// sees (occlusion cache, then `IsPlayerVisibleToUs`) gains `ceil(delta)` acquaintance weight
 /// (none in a safe zone) up to `WEIGHT_CAP`. `now` = `realtimeSinceStartup`; `writes`, a replayed
 /// run's recorded writes: who it saw (in that order) and vanilla's own read for each
@@ -103,7 +104,10 @@ fn update_acquaintances_for(world: &mut World, player: Entity, delta: f32, now: 
     let id =|w: &World, e: Entity| w.get::<Networkable>(e).map_or(0, |n| n.id.0);
     let close: Vec<Entity> = match writes {
         Some(w) => w.iter().filter_map(|p| connected(world, p[0])).collect(),
-        None => subscribers_in_order(world).into_iter().filter(|&o| o != player && dist(here, pos(world, o)) <= SEEN_DISTANCE).collect(),
+        None => close_connections(world, Vec3::new(here.x, here.y, here.z), SEEN_DISTANCE)
+            .into_iter()
+            .filter(|&o| o != player && dist(here, pos(world, o)) <= SEEN_DISTANCE)
+            .collect(),
     };
     for other in close {
         let Some((userid, name, ok)) = world

@@ -19,10 +19,11 @@ use crate::sim::SimTime;
 use crate::truth::ItemDefinitions;
 
 pub const UPDATED_ITEM_CONTAINER: u32 = 1_571_447_769;
-/// `InvokeRepeating(InventoryUpdate, 1f, 0.1f * Random.Range(0.99f, 1.01f))`: the jitter is
-/// dropped for determinism; a replay follows the recorded runs (`pinned_tick`).
+/// `InvokeRepeating(InventoryUpdate, 1f, 0.1f * Random.Range(0.99f, 1.01f))`: the repeat is
+/// drawn per wake (`player::end_sleeping_invokes`); a replay takes the one fitted to vanilla's runs
+/// and follows the recorded runs (`pinned_tick`). `ServerUpdate` always gets 0.1.
 const INVENTORY_UPDATE_DELAY: f32 = 1.0;
-const INVENTORY_UPDATE_PERIOD: f32 = 0.1;
+pub(crate) const INVENTORY_UPDATE_PERIOD: f32 = 0.1;
 
 #[derive(Component, Debug, Clone)]
 pub struct PlayerInventory {
@@ -31,6 +32,8 @@ pub struct PlayerInventory {
     pub active_item: u64,
     /// The next `InventoryUpdate` invoke, sim seconds; `None` while asleep.
     pub next_update: Option<f32>,
+    /// The invoke's repeat for this wake.
+    pub update_period: f32,
 }
 
 impl PlayerInventory {
@@ -48,6 +51,7 @@ impl PlayerInventory {
             containers: Containers([main, belt, wear]),
             active_item: 0,
             next_update: None,
+            update_period: INVENTORY_UPDATE_PERIOD,
         }
     }
 
@@ -161,13 +165,22 @@ fn held_entity(world: &World, id: u64) -> Option<Entity> {
     (world.get::<Held>(e).is_some() && held::is_held_entity(world, e)).then_some(e)
 }
 
-/// port: BasePlayer.EndSleeping's `InvokeRepeating(InventoryUpdate, 1f, …)`.
+/// port: BasePlayer.EndSleeping's `InvokeRepeating(InventoryUpdate, 1f, repeat)` — `repeat` is
+/// its draw; a replay's fitted one for this wake replaces it. Gotcha: a replay without a fit runs
+/// 0.1, the draw's middle (ours' draw is not vanilla's).
 #[crate::probe::hit]
-pub fn start_inventory_updates(world: &mut World, player: Entity) {
+pub fn start_inventory_updates(world: &mut World, player: Entity, repeat: f32) {
     let now = world.resource::<SimTime>().seconds();
+    let user = world.get::<Player>(player).map_or(0, |p| p.userid);
+    let pins = world.get_resource::<crate::gather::pins::SpawnPins>();
+    // A wake while the pins' clock is held (players in game when the window opens) is at its start.
+    let at = crate::populate::pinned::clock(world).unwrap_or(0.0);
+    let fitted = pins.and_then(|pins| pins.inventory.period_of(user, at));
+    let repeat = fitted.unwrap_or(if pins.is_some() { INVENTORY_UPDATE_PERIOD } else { repeat });
     let first = pinned_tick(world, player, now + INVENTORY_UPDATE_DELAY);
     if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
         inv.next_update = Some(first);
+        inv.update_period = repeat;
     }
 }
 
@@ -189,8 +202,8 @@ pub fn inventory_update(world: &mut World) {
         // InvokeHandlerBase.DoTick: the next run stays on the invoke's grid.
         let next = world
             .get::<PlayerInventory>(e)
-            .and_then(|i| i.next_update)
-            .map(|t| pinned_tick(world, e, now + INVENTORY_UPDATE_PERIOD - (now - t) % INVENTORY_UPDATE_PERIOD));
+            .and_then(|i| Some((i.next_update?, i.update_period)))
+            .map(|(t, repeat)| pinned_tick(world, e, super::invoke_handler::reschedule(now, t, repeat)));
         if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
             inv.next_update = next;
         }
@@ -207,7 +220,7 @@ fn pinned_tick(world: &World, player: Entity, next: f32) -> f32 {
     let Some(pins) = world.get_resource::<crate::gather::pins::SpawnPins>() else {
         return next;
     };
-    let ticks = pins.inventory_ticks_of(world.get::<Player>(player).map_or(0, |p| p.userid));
+    let ticks = pins.inventory.ticks_of(world.get::<Player>(player).map_or(0, |p| p.userid));
     crate::populate::pinned::nearest_tick(world, ticks, next, INVENTORY_UPDATE_PERIOD / 2.0).unwrap_or(next)
 }
 

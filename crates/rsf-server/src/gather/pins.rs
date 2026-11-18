@@ -119,11 +119,9 @@ struct Full {
     fixed_grid: Vec<[f64; 2]>,
     #[serde(default)]
     game_lag: Vec<[f64; 2]>,
-    #[serde(default)]
-    inventory_ticks: Vec<f64>,
+    #[serde(flatten)]
+    inventory: super::inventory_pins::InventoryPins,
     // Gotcha: string keys — `flatten` above buffers the map, and u64 keys then fail to parse.
-    #[serde(default)]
-    inventory_ticks_by_user: HashMap<String, Vec<f64>>,
     #[serde(default)]
     spawns: HashMap<String, Vec<[f32; 4]>>,
     #[serde(default)]
@@ -192,10 +190,7 @@ pub struct SpawnPins {
     /// Hitches that set the recording's game clock back while bodies flew: (seconds, lost);
     /// consumed as they pass (`weapons::body_pins::apply_lag`).
     pub game_lag: VecDeque<[f64; 2]>,
-    /// When vanilla's `InventoryUpdate` ran, pin-clock seconds (`entity::inventory`).
-    pub inventory_ticks: Vec<f64>,
-    /// The same per player (userid), when several replayed players are pinned.
-    pub inventory_ticks_by_user: HashMap<u64, Vec<f64>>,
+    pub inventory: super::inventory_pins::InventoryPins,
     /// Per userid, each next `RespawnAt`'s point `[x, y, z, yaw]` (several replayed players;
     /// `rsf.spawnpoint` is one point for everyone).
     spawns: HashMap<u64, VecDeque<[f32; 4]>>,
@@ -281,8 +276,7 @@ impl SpawnPins {
             bodies: f.bodies,
             fixed_grid: f.fixed_grid,
             game_lag: f.game_lag.into(),
-            inventory_ticks: f.inventory_ticks,
-            inventory_ticks_by_user: by_user(f.inventory_ticks_by_user)?,
+            inventory: f.inventory,
             spawns: by_user(f.spawns)?.into_iter().map(|(u, v)| (u, v.into())).collect(),
             hold_clock: f.hold_clock,
             live_save: f.live_save,
@@ -315,11 +309,6 @@ impl SpawnPins {
         if let Some(q) = self.spawns.get_mut(&userid) {
             q.pop_front();
         }
-    }
-
-    /// The `InventoryUpdate` runs pinned for `userid`.
-    pub fn inventory_ticks_of(&self, userid: u64) -> &[f64] {
-        self.inventory_ticks_by_user.get(&userid).unwrap_or(&self.inventory_ticks)
     }
 
     /// The next pinned launch rotation, consumed.

@@ -200,5 +200,6 @@ pub fn inventory(world: &World, p: &rsf_proto::generated::protobuf::PlayerInvent
         ]),
         active_item: 0,
         next_update: None,
+        update_period: crate::entity::inventory::INVENTORY_UPDATE_PERIOD,
     })
 }
