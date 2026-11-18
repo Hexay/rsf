@@ -116,11 +116,17 @@ pub fn admin_fix_up(world: &mut World, e: Entity) -> bool {
 fn end_firing(world: &mut World, e: Entity, m: &mut Mlrs) {
     cancel_invoke(world, e, FIRE_NEXT);
     m.owner = None;
-    if let Some(dash) = storage(world, e, "dashboardStoragePrefab")
+    let dash = storage(world, e, "dashboardStoragePrefab");
+    let first = dash.and_then(|d| world.get::<LootInventory>(d)?.0.items.first().map(|i| i.uid));
+    let loss = match (dash, first) {
+        (Some(d), Some(uid)) => crate::plugins::item_hooks::lose_condition(world, d, uid, 1.0),
+        _ => 1.0,
+    };
+    if let Some(dash) = dash
         && let Some(mut c) = world.get_mut::<LootInventory>(dash)
         && let Some(item) = c.0.items.first_mut()
     {
-        let (dirty, broke) = item.lose_condition(1.0);
+        let (dirty, broke) = item.lose_condition(loss);
         // Item.OnBroken: `maxCondition <= 5` → Remove (the repairable test is not ported)
         let removed = broke && item.condition.is_some_and(|(_, max)| max <= 5.0);
         let uid = item.uid;

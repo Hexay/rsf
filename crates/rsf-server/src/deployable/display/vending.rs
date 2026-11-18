@@ -151,7 +151,7 @@ pub fn rpc_open_loot(world: &mut World, player: Entity, vm: Entity) -> bool {
         return false;
     }
     let panel_name = ctx::prefab(world, vm).and_then(|p| p.io.as_ref()?.get("lootPanelName")?.as_str().map(str::to_owned));
-    if crate::entity::guards::is_visible(world, vm, player, 3.0) {
+    if crate::rpc_surface::guards::test(world, player, vm, crate::loot::panel::RPC_OPEN_LOOT, crate::rpc_surface::Guard::IsVisible(3.0)) {
         player_open_loot(world, vm, player, panel_name.as_deref().unwrap_or("generic_resizable"));
     }
     true

@@ -89,6 +89,11 @@ impl Agent {
         true
     }
 
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.set_autoBraking
+    pub fn set_auto_braking(&mut self, on: bool) {
+        self.auto_braking = on;
+    }
+
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.set_acceleration
     pub fn set_acceleration(&mut self, v: f32) {
         self.acceleration = v;

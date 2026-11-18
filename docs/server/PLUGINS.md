@@ -33,7 +33,7 @@ and next steps: `research/plugins-handover.md`.
 
 | part | where |
 |---|---|
-| hostfxr boot, C ABI (`ABI_VERSION` 16; the HostApi table in `host_api.rs`), hook bitset, large sigaltstack per calling thread | `crates/rsf-plugins` (`hostfxr.rs`, `abi.rs`, `hooks.rs`, `altstack.rs`, `lib.rs`) |
+| hostfxr boot, C ABI (`ABI_VERSION` 17; the HostApi table in `host_api.rs`), hook bitset, large sigaltstack per calling thread | `crates/rsf-plugins` (`hostfxr.rs`, `abi.rs`, `hooks.rs`, `altstack.rs`, `lib.rs`) |
 | server glue: boot on the first step, frame, entry points, effects | `crates/rsf-server/src/plugins/` |
 | managed driver: Oxide boot and frame, console and chat dispatch, player proxies, load report | `dotnet/RsfHost` (`Driver`, `Commands`, `Players`, `Entities`, `EntityHooks`, `Routing`, `Prefabs`, `WorldSync`, `TruthData`, `Monuments`, `LoadReport`) |
 
@@ -173,7 +173,8 @@ Proxies (`dotnet/Standin/Impl` + `dotnet/RsfHost`):
   `RsfHost/PlayerSync.cs` fills them from the server once per managed call:
   - Metabolism: 13 attributes as (value, min, max), in `rsf_plugins::METABOLISM` order
     (`HostApi.metabolism`).
-  - Inventory: the main/belt/wear items as `ItemInfo` (`HostApi.inventory`). The containers are
+  - Inventory: the main/belt/wear items as `ItemInfo` (`HostApi.inventory`; instanceData's
+    `blueprintTarget`/`dataInt` included, so `blueprintTargetDef` works). The containers are
     rebuilt only when that list changed.
   `Players.RefreshAll` re-reads every connected player at frame start. `ItemManager.bpList`,
   `ItemDefinition.Blueprint` (non-craftable ones too) and Initialize's lookups (`itemToBlueprint`,

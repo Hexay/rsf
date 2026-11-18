@@ -1,0 +1,6 @@
+# Deep sea opening (docs/server/EVENTS.md § Deep sea): `deepsea.open` on the closed manager, the
+# manager state and the content roots dumped every second while it opens (one root per 5 s).
+1 weather.ocean_scale 0
+2 rsf.deepsearefs
+40 deepsea.open
+36-5980/32 rsf.dumpev

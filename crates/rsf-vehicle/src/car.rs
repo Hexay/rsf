@@ -73,7 +73,7 @@ fn driver_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputState, player: 
         s.brake = 0.0;
     }
     if engine::state(v) == EngineState::Off && input.start_press() {
-        engine::try_start_engine(env, v);
+        engine::try_start_engine(env, v, player);
     }
 }
 

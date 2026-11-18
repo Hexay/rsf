@@ -19,7 +19,7 @@ fn axis(plus: bool, minus: bool) -> f32 {
 
 /// port: DiverPropulsionVehicle.PlayerServerInput — a fresh FORWARD or BACKWARD press starts an
 /// engine that is off.
-pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputState) {
+pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputState, player: u64) {
     traced(env, "DiverPropulsionVehicle.PlayerServerInput", Some(v.id), &[], |env| {
         let s = &mut v.sub;
         s.last_used = env.time();
@@ -27,7 +27,7 @@ pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputStat
         s.rudder = if input.is_down(button::LEFT) { -1.0 } else if input.is_down(button::RIGHT) { 1.0 } else { 0.0 };
         s.up_down = axis(input.is_down(button::SPRINT), input.is_down(button::DUCK));
         if engine::state(v) == EngineState::Off && (input.just_pressed(button::FORWARD) || input.just_pressed(button::BACKWARD)) {
-            engine::try_start_engine(env, v);
+            engine::try_start_engine(env, v, player);
         }
     })
 }

@@ -82,6 +82,7 @@ pub fn owner_item_lose_condition(world: &mut World, held: Entity, amount: f32) -
     ) else {
         return true;
     };
+    let amount = crate::plugins::item_hooks::lose_condition(world, player, uid, amount);
     let Some(mut inv) = world.get_mut::<crate::entity::inventory::PlayerInventory>(player) else {
         return true;
     };

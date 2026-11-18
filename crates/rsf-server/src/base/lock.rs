@@ -120,14 +120,6 @@ pub fn entity_can_open(world: &mut World, e: Entity, player: Entity) -> bool {
     }
 }
 
-/// port: RPC_Server.MaxDistance.Test(…, checkParent: true)
-#[crate::probe::hit]
-fn max_distance(world: &World, l: Entity, player: Entity) -> bool {
-    use crate::entity::guards::max_distance;
-    max_distance(world, l, player, 3.0)
-        || slots::parent_of(world, l).is_some_and(|p| max_distance(world, p, player, 3.0))
-}
-
 /// Routes a lock RPC; `Ok(false)` when `target` is no lock or the RPC is not one of its own.
 /// A read failure is the caller's "RPC Error in <name>" kick.
 pub fn on_rpc(
@@ -150,7 +142,8 @@ pub fn on_rpc(
             None => return Ok(false),
         },
     };
-    if !max_distance(world, target, player) {
+    let guard = crate::rpc_surface::Guard::MaxDistance { max: 3.0, check_parent: true };
+    if !crate::rpc_surface::guards::test(world, player, target, msg.name_id, guard) {
         use crate::entity::bounds::{distance, eyes_position};
         let eyes = eyes_position(world, player);
         let parent = slots::parent_of(world, target).map(|p| distance(world, p, eyes));

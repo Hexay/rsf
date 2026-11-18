@@ -48,6 +48,7 @@ fn deteriorate_fuse(world: &mut World, e: Entity, uid: u64, dt: f32, scale: f32,
         return;
     }
     let Some(loss) = pg::fuse_condition_loss(max, scale, dt, c) else { return };
+    let loss = crate::plugins::item_hooks::lose_condition(world, e, uid, loss);
     let Some(mut inv) = world.get_mut::<LootInventory>(e) else { return };
     let Some(item) = inv.0.items.iter_mut().find(|i| i.uid == uid) else { return };
     let (dirty, broke) = item.lose_condition(loss);

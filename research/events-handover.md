@@ -1,4 +1,4 @@
-# Events handover (fix-events30)
+# Events handover (fix-events31)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -171,7 +171,8 @@ Docs:
 
 | keycard puzzle (regress `events28-keycard`, ev28 r8) | 0/26 actions differ, 34 state≠ (= before the reset) |
 | ch47 reinforcements (out/ev29/reinf1) | 1552/1552 over 435 dumps (fix-events30) |
-| puzzle radiation (out/ev30/puzrad2) | 192/197 over 186 dumps (Next 1) |
+| puzzle radiation (out/ev31/puzrad3) | 197/197 over 186 dumps |
+| deep sea opening (out/ev31/deepsea2) | 1898/1945 over 186 dumps (exact through dump 138; Next 1) |
 
 fix-events30 also re-ran every vehicle world check on the `player_sync_cycle` binary: vehicles
 24865/25208, v2 4611/4611, v3 637/637, v4 635/637, boats 6674/6674, kayak 637/637, mlrs 799/903,
@@ -190,19 +191,22 @@ ram 903/903, horse 1001/1001, sub 3137/3137, trains 1937/1937 (all as documented
   `noPlayersResets`). Both dumper changes write the same on the next `task truth`. Gotcha: a fresh
   `SEED=12345` boot (out/ev30/stage) lists 809 groups where the installed dump has 717: never
   install a stage wholesale without diffing. Installed before batch 10.
+- fix-events31: out/ev31/stage/deepsea.json → out/truth/26139947/deepsea.json (new file; the deep
+  sea manager's content refs; tools/truth DeepSeaDump writes the same on the next `task truth`).
+  Rebuild shared tap bins (RandCensus patches `DeepSeaManager.GeneratePortalDirections`, new
+  `rsf.deepsearefs`, deep sea `rsf.dumpev` lines only while it is open/busy).
 
 ## Next
 
-1. Start-list boot frame in the event harness: `puzzle_radiation_matches_vanilla` 192/197
-   (capture out/ev30/puzrad2, tap bin out/tap-bin/ev30). Zone state exact; the 5 misses are
-   ResetTick due times ±1 dump from tick 6: tests/event_world.rs installs the start list
-   (`install_start_invokes`, only this case) at the harness's own start frame, with frame-1
-   DoTick draws vanilla doesn't make, so the jitter stream shifts. Fix: install it on vanilla's
-   boot frame (as the lockstep binary does), or run the check on the real lockstep binary.
-   Toasts unchecked (no connection in lockstep; windows don't tick). `NoPlayersIOReset`: caboose
-   only (trains line).
-2. Deep sea opening (`DeepSeaManager.OpenDeepSea`, content generation, islands, ghost ships:
-   ~2200 lines): the largest coverage row our worlds contain; not started.
+1. Deep sea opening, piece 2 (EVENTS.md § Deep sea, Next): `TriggerSpawnGroups` on each
+   `IDeepSeaSpawner`, nav mesh timing, then the rest of `OpenDeepSeaAsync` up to Open, the open
+   ServerTick and `CloseDeepSea`. Check `deepsea_open_matches_vanilla` (capture out/ev31/deepsea2,
+   tap bin out/tap-bin/ev31; `RSF_DEEPSEA_JSON=out/ev31/stage/deepsea.json` until installed).
+   The puzzle-radiation 192/197 was not the start frame: puzrad2 lacked `RSF_DET_INVOKES`, and
+   vanilla logs every scene ResetTick with id 0 (fixed: `census::place_id`, `puzzle::tick_id`).
+   One ResetTick (ours id 1272, a carrier without its own invokes) still keys by carrier where
+   vanilla keys by place: harmless here, unmatched at f23.
+2. Toasts unchecked (no connection in lockstep). `NoPlayersIOReset`: caboose only (trains line).
 3. Launch site `BradleySpawner`, Excavator: on neither test world; needs a world that has them.
    CH47 reinforcements: bigmap landing zones still missing from truth ch47.json.
 4. Dive sites: the heli main check fills the real populations (2072/2072, ~6 min;
@@ -239,7 +243,10 @@ ram 903/903, horse 1001/1001, sub 3137/3137, trains 1937/1937 (all as documented
   the run counter, overwriting r1….
 - Per-frame dumps: a scenario range needs the step (`33-370/1`). A scenario outside data/:
   `SYSTEM=../../out/<dir>/<name> PROBES=… VEC_OUT=out/…` (vectors-run writes data/vectors otherwise).
-- Captures need `RSF_DET_RANDLOG=1`, and `RSF_DET_INVOKES=0-<frames>` when invoke order matters.
+- Captures need `RSF_DET_RANDLOG=1`, and `RSF_DET_INVOKES=0-<frames>` when invoke order or any
+  randomized invoke's jitter matters (without it DoTick draws are unkeyed).
+- A draw made only inside a generic helper (`ListEx.GetRandom<T>`) has no census record: patch
+  its non-generic caller in RandCensus.Arm's explicit list.
 - The check's "draws vanilla doesn't make" keeps only 64 entries (DoTick jitter fills it): for a
   site's misses run with `RUST_LOG=lockstep=debug` and grep `fill: no <site>`.
 - Lockstep `SimTime` ≠ `Time.time` (+0.032 in heli-main): fixed-step and invoke timing compare

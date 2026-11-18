@@ -96,7 +96,7 @@ fn pilot_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputState, player: u
     h.yaw = axis(input.is_down(button::RIGHT), input.is_down(button::LEFT));
     h.last_player_input_time = env.time();
     if engine::state(v) == EngineState::Off && input.just_pressed(button::FORWARD) {
-        engine::try_start_engine(env, v);
+        engine::try_start_engine(env, v, player);
     }
     let h = &mut v.heli;
     h.ground_control = input.is_down(button::DUCK);

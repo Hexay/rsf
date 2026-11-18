@@ -240,7 +240,8 @@ fn alive_scientist_count(world: &World, c: &Crew, b: &Bradley) -> i32 {
 /// port: BradleyAPC.OnScientistMounted — the prefab back on the remount list.
 #[crate::probe::hit]
 pub fn on_scientist_mounted(world: &mut World, e: Entity, scientist: Entity) {
-    let Some(prefab) = world.get::<crate::entity::Networkable>(scientist).map(|n| n.prefab_id) else { return };
+    let Some((prefab, id)) = world.get::<crate::entity::Networkable>(scientist).map(|n| (n.prefab_id, n.id.0)) else { return };
+    tracing::debug!(target: "rsf_server::events", "bradley mount f{} scientist {id}", world.resource::<crate::sim::SimTime>().frame);
     let path = world.resource::<crate::truth::Prefabs>().get(prefab).map(|p| p.path.clone());
     let known = world.resource::<BradleyData>().crew.groups.iter().flat_map(|g| g.1.iter()).find(|p| path.as_deref().is_some_and(|q| q.eq_ignore_ascii_case(p))).cloned();
     with_crew(world, e, |_, c| {

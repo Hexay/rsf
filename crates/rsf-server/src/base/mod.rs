@@ -56,7 +56,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
     if world.get::<bag::Bag>(target).is_some()
         && let Some(name) = bag_rpc::rpc_name(msg.name_id)
     {
-        if !crate::entity::guards::is_visible(world, target, player, 3.0) {
+        if !crate::rpc_surface::guards::test(world, player, target, msg.name_id, crate::rpc_surface::Guard::IsVisible(3.0)) {
             tracing::debug!(target: "rsf_server::validate", "{name}: IsVisible(3)");
             return Ok(true);
         }
@@ -65,7 +65,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         return Ok(true);
     }
     if msg.name_id == oven::SV_SWITCH && world.get::<oven::Oven>(target).is_some() {
-        if !crate::entity::guards::max_distance(world, target, player, 3.0) {
+        if !crate::rpc_surface::guards::test(world, player, target, msg.name_id, crate::rpc_surface::Guard::distance(3.0)) {
             return Ok(true);
         }
         let on = rsf_net::NetReader::new(&msg.args)

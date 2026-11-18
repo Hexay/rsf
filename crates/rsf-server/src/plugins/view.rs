@@ -218,7 +218,8 @@ pub(super) fn info(world: &World, e: Entity) -> Option<EntityInfo> {
 fn item_info(i: &crate::item::Item, container: i32) -> ItemInfo {
     let (condition, max_condition) = i.condition.unwrap_or_default();
     let (uid, skin, item_id, amount, slot, held) = (i.uid, i.skin, i.itemid, i.amount, i.position, i.held_entity);
-    ItemInfo { uid, skin, item_id, amount, container, slot, condition, max_condition, held }
+    let (blueprint_target, data_int) = i.instance_data.as_deref().map_or((0, 0), |d| (d.blueprint_target, d.data_int));
+    ItemInfo { uid, skin, item_id, amount, container, slot, condition, max_condition, held, blueprint_target, data_int }
 }
 
 /// `OwnerID`: a placed block's or deployable's, else a restored record's `ownerInfo`.

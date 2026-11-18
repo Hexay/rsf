@@ -68,7 +68,7 @@ pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputStat
             set_flag(env, v, RESERVED8, input.is_down(button::DUCK));
         }
         if engine::state(v) == EngineState::Off && input.start_press() {
-            engine::try_start_engine(env, v);
+            engine::try_start_engine(env, v, player);
         }
         let now = env.time();
         if v.kind != Kind::Snowmobile && v.ride.has_bell && input.just_pressed(button::FIRE_PRIMARY) && now - v.ride.bell_ding > 1.0 {

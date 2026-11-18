@@ -1,7 +1,7 @@
 //! Oxide's hooks in the `RPC_Server` conditionals (BaseEntity.RPC_Server.*.Test, after the null
 //! checks): `hook(ent, player, id, debugName[, maxDistance[, checkParent]])`; a plugin's `bool`
-//! replaces the test. They fire where `rpc_surface::guards` runs the conditionals, not in ports
-//! that test a guard inline. Slots: dotnet/RsfHost/InteractHooks.cs.
+//! replaces the test. They fire where `rpc_surface::guards` runs the conditionals, also for ports
+//! that test one inline (`guards::test`). Slots: dotnet/RsfHost/InteractHooks.cs.
 
 use bevy_ecs::prelude::*;
 use rsf_plugins::{Args, Hook, subscribed};

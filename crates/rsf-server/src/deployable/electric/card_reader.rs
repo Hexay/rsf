@@ -86,6 +86,9 @@ pub fn server_card_swiped(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> 
     }
     let Some(card) = card else { return Ok(()) };
     let Some((card_level, usable)) = keycard(world, card, rpc.player) else { return Ok(()) };
+    if crate::plugins::device_hooks::card_swipe(world, e, card, rpc.player) {
+        return Ok(());
+    }
     if card_level == level && usable {
         crate::io::with_io(world, |io| io.invoke_in(id, "GrantCard", 0.5));
         owner_item_lose_condition(world, card, 1.0);
