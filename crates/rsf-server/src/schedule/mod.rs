@@ -113,6 +113,7 @@ pub fn add_schedules(world: &mut World) {
             crate::combat::tick::combat_tick,
             crate::weapons::frame,
             (
+                crate::io::industrial::adaptor::poll_dirty,
                 crate::loot::panel::loot_tick,
                 crate::loot::hackable::frame,
                 crate::deep_sea::frame,
@@ -143,13 +144,14 @@ pub fn add_schedules(world: &mut World) {
                 network::send_network_positions,
                 admission::connected_players_update,
                 life_story::run_queue,
+                crate::io::industrial::run_queue,
                 crate::notify::contacts::frame,
                 crate::teams::update::frame,
                 crate::clans::frame,
                 crate::spawn_group::boat_ai::run_queue,
             )
                 .chain(),
-            trees::send_pending_trees,
+            (trees::send_pending_trees, crate::io::industrial::adaptor::run_sort_queue).chain(),
             (
                 crate::entity::holster::watch_holdables,
                 crate::populate::tick::mid_frame,

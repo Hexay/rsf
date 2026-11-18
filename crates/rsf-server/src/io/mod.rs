@@ -13,6 +13,7 @@ pub mod grid;
 pub mod grid_decay;
 pub mod grid_queue;
 pub mod grid_spawn;
+pub mod industrial;
 mod laser;
 pub mod liquid;
 pub mod powergrid;
@@ -128,6 +129,9 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
                 let powered = world.resource::<IoState>().io.n(id).has(rsf_io::graph::RESERVED8);
                 crate::deployable::electric::update_rc_access(world, e, powered);
             }
+            rsf_io::crafter::CHECK_CRAFT => industrial::add(world, id),
+            rsf_io::adaptor::ADD_TO_QUEUE => industrial::adaptor::add_to_queue(world, id),
+            rsf_io::crafter::COMPLETE_CRAFT => industrial::crafter::complete_craft(world, e, id),
             rsf_io::spooky::SEND_PLAY_SOUND => {
                 let name = world.resource::<crate::truth::StringPool>().get("PlaySpookySound");
                 crate::entity::rpc::rpc_to_group(world, e, name, Vec::new());
@@ -278,6 +282,6 @@ pub fn late_update(world: &mut World) {
     biofuel::poll(world);
     let c = clock(world);
     // lockstep: the repeats' jitter is the shared stream's DoTick draw (queues::LentDraws)
-    let lockstep = world.contains_resource::<crate::rand::shared::Shared>();
-    with_io_lent(world, lockstep, |io| rsf_io::tick::late_update(io, c, None));
+    let lent = world.contains_resource::<crate::rand::shared::Shared>() || crate::rand::jitter::any(world);
+    with_io_lent(world, lent, |io| rsf_io::tick::late_update(io, c, None));
 }

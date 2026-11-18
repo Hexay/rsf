@@ -55,6 +55,8 @@ pub fn handler(key: &str) -> Option<Handler> {
         "SeismicSensor.RPC_SetRange" => controls::set_range,
         "IndustrialConveyor.SvSwitch" => controls::conveyor_switch,
         "IndustrialConveyor.Server_RequestUpToDateFilters" => controls::conveyor_filters,
+        "IndustrialCrafter.SvSwitch" => crate::io::industrial::crafter_rpc::sv_switch,
+        "IndustrialStorageAdaptor.UpdatedStorageSettings" => crate::io::industrial::adaptor::updated_storage_settings,
         "SmartAlarm.StartSetupNotification" => controls::alarm_start_setup,
         "SmartAlarm.SetNotificationTextImpl" => controls::alarm_set_text,
         "AppIOEntity.PairWithApp" => controls::pair_with_app,

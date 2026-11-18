@@ -514,6 +514,9 @@ replay randdiff <vanilla rand.jsonl | dir> <ours replay out dir>       # port ga
   recorded site the first call ours never opened (`Missing`), drew less of (`Incomplete`), drew
   > `--tol` (0.25 s) off vanilla's time (`Moved`, after the median offset), or ran past (`Extra`);
   plus the unrecorded sites ours draws only unpinned (port gaps where vanilla's draws aren't ours).
+- `DoTick/<Type.Method>` sites: InvokeRandomized's ±random jitter of an IOEntity's repeat
+  (tools/tap `JitterTap.cs`, AutoTurret left out: ~450 records/s at monuments), tagged by net id;
+  ours replays them from `rand::jitter` (IO graph invokes and `entity::invoke_handler`).
 
 ## Spawn stream (`det-spawns.jsonl`, `replay spawndiff`)
 
