@@ -823,6 +823,35 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc44 (not gated; ungated push; base fix-npc43 8cd4556b)
+
+- Real-time scene NPCs (goal 1): `runtime.rs` without lockstep calls `start::install_free`
+  (junk piles, start invokes, spawn-group tick; skipped for a recorded world: `pins_world` or
+  `live_save`). Boot 1000/12345 real-time 90 s (`out/npc44/rt-boot.sh`, det-spawns counts):
+  Scientist2 41, RHIB 13, TunnelDweller 9, Scarecrow_Dungeon 7; lockstep 41/15/9/7. Fast
+  replays never go through runtime.rs; RT replays of 25675327 get the InvokeHandler paths now.
+- Restored NPC capsule (goal 2): `npc::spawn::restored` rebuilds a root NPC's colliders after
+  the Npc mark. Sentry FireGun/ApplyDamage treat NPCs as BasePlayer (`scan::base_player`).
+  turret-hostile-s7 49>47: the 3 bandit NPCs now sit in sentry 310's TargetTrigger, so it scans
+  every scantimer and next_shot shifts. Vanilla probe (repro r23, out/npc44/probes-sentry.toml):
+  every sentry has entityContents 3–4 and lastScanTime steps ~1 s: accepted (trailer on 99e728b1).
+- Critters (goal 3): nav-ready pin (`restore.rs` `nav_ready`, ANIMALS.md § Pins). With critters
+  live (drives_pinned incl. critters): ai5-roam PASS, ai8-roam2 state 38>33, ai8-hunt 10>9
+  (the lone TakeDamageHits come back missing). 12668 wakes at t 5.3 vs vanilla ~10.2: ours'
+  first no-players check after Deactivate finds the bot (rally teleport at t 0.11), vanilla's
+  doesn't — next: `HasCloseConnections` (visibility group subscribers, `connection.active`)
+  after a teleport. Critter pin kept. ai8-hunt's hits: window at the bandit camp, no player
+  shots in [5.3, 6.9]; source still open (decode tap around t 6.23/6.30).
+- Regress (10 entries): all PASS at ratchets.
+- sci2 4442 (goal 4): y is off ~2 ulps low in vanilla on the first moving row (f164
+  27.035284 vs ours .035286) and again while standing still (f3915 27.08334 vs 27.083344), x/z
+  bit-equal, spawn row exact. So not the corridor move (native `dtPathCorridor`, same mesh):
+  vanilla's job writes `path.position + up·baseOffset`; ours' `sci2::agent_params` hardcodes
+  `base_offset` 0.0 (Gen2 prefabs are not in npcs.json). Next: probe scientist2's
+  `RustNavMeshAgent._baseOffset`, `_nextPositionNS` and `transform.position` (repro).
+- sci2 4412 (goal 5): not reached. Scores (npcw1): sci2 exact 23398, ≤1 cm 27644 of 62548.
+- Next: 12668 wake (`HasCloseConnections` after the teleport), 4442 probe, 4412 aitrace.
+
 ## fix-npc43 (not gated; ungated push; base fix-npc42 50ec3ce4, origin/master aa6a7bd2 merged)
 
 - Regress (goal 1): on fix-npc42's binary 5 FAIL (ai8-herd, ai9-bears, ai8-hunt, ai5-roam,
