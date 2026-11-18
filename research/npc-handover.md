@@ -823,6 +823,28 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc36 (not gated; ungated push; base fix-npc35 7e997d98)
+
+- Scores: npcw1 380/380/375/383/383, sci2 exact 23670, tiles 382/85/0, doors 442/18/0/153 (all
+  unchanged); puzzle radiation 197/197; deep sea (`RSF_DEEPSEA_NAV=1`, `RSF_NPC_TRUTH=` staged
+  npcs.json) 33975/33975 (was 28630), its sci2 exact 36775, ≤1 cm 64839 (was 29352/32373).
+- World check default npcs.json = shared truth again (rig grids installed).
+- Ghost ships spawned no scientists: the `buildOnEnable` navmesh built from the `Networkable`
+  insert hook, whose commands apply inside `World::spawn` before `add_colliders`, so every ship
+  tile was NoGeometry and the NPCSpawner's 2 m samples missed. `runtime::on_enable` now runs
+  after the colliders (create_prefab_with). Rotated spawns put `StoredRotation` in the spawn
+  bundle (colliders/navmesh pose by the quaternion; only deep sea spawns rotated).
+- Vanilla's ghost scientists never move (probes, scratch `npc36/ghost{,2,3}-probes.toml`,
+  `out/npc36/vghost*`): the ship's AIInfoZone is slept by its TriggerWakeAIZ (sphere 500 m) at
+  spawn and `NpcSleepingComponent` registers each scientist asleep (FSM, shooting, agent off,
+  limitNetworking). Ported in `npc/entity_zones.rs` over the new npcs.json `entityZones`.
+  18 of 24 are ≤1 cm but not exact (spawn sample z off ~0.6 mm on ships 1–3; ship 4 exact):
+  ship navmesh tile geometry, not yet traced.
+- Goal 2 (TD spawn heights): vanilla's `PlaceOnNavMesh` returns early (agent already on the
+  navmesh; probe `out/npc36/vplace`), and the TDs' tiles (≈[51–53,54–56], [63,56]) are not among
+  the 27 differing runtime tiles (`out/npc36/tiles-a.log`). Next: per-tick agent y of 3786 vs a
+  vanilla `RustNavMeshAgent` position probe. TD path precision (3654, 4 cm) not started.
+
 ## fix-npc35 (not gated; ungated push; base fix-npc34 903e09a9, origin/master 048e10fb merged)
 
 - Scores: npcw1 380/380/375/383/383 (was 366/366/354), sci2 exact 23670 (≤1 cm 28005, ≤1 m
@@ -942,7 +964,11 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
 
 ## Install at merge
 
-- fix-npc35: zone `grid` in npcs.json — re-run `task truth` with the new NpcDump (or add the rig
+- fix-npc36: npcs.json `entityZones` (NpcDump.cs) — `out/truth-stage/npc36/full/npcs.json` (=
+  the shared one + `entityZones`, jq-checked) → `out/truth/26139947/npcs.json`. Older readers
+  ignore the key; without it ghost scientists stay awake and walk.
+
+- (installed) fix-npc35: zone `grid` in npcs.json — re-run `task truth` with the new NpcDump (or add the rig
   grids from `out/truth-stage/npc35/small/npcs.json` by zone `$path`) for `out/truth/26139947/`.
   Older readers ignore the key.
 
