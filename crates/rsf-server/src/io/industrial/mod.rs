@@ -1,11 +1,17 @@
 //! Industrial entities' host side: `IndustrialEntity.Queue` (an `ObjectWorkQueue`: FIFO, each
-//! entity once) and the crafter (`crafter`, its RPCs `crafter_rpc`). The IO side is rsf-io's.
-//! See docs/server/DEPLOYABLES.md § Industrial.
+//! entity once), the crafter (`crafter`, its RPCs `crafter_rpc`) and the conveyor (`conveyor`).
+//! The IO side is rsf-io's. See docs/server/DEPLOYABLES.md § Industrial.
 
 pub mod adaptor;
+pub mod adaptor_name;
 pub mod adaptor_sort;
+pub mod conveyor;
+pub mod conveyor_filter;
+pub mod conveyor_move;
+pub mod conveyor_rpc;
 pub mod crafter;
 pub mod crafter_rpc;
+pub mod storage;
 
 use std::collections::VecDeque;
 
@@ -34,8 +40,10 @@ pub fn add(world: &mut World, id: u64) {
 pub fn run_queue(world: &mut World) {
     while let Some(id) = world.get_resource_mut::<IndustrialQueue>().and_then(|mut q| q.0.pop_front()) {
         let Some((e, kind)) = node(world, id) else { continue };
-        if let Kind::Crafter = kind {
-            crafter::run_job(world, e, id);
+        match kind {
+            Kind::Crafter => crafter::run_job(world, e, id),
+            Kind::Conveyor(_) => conveyor::run_conveyor(world, e, id),
+            _ => {}
         }
     }
 }
@@ -52,6 +60,7 @@ pub fn save(world: &World, e: Entity, kind: &Kind, for_disk: bool, msg: &mut rsf
     match kind {
         Kind::Crafter => crafter::save(world, e, for_disk, msg),
         Kind::StorageAdaptor { .. } => adaptor::save(world, e, msg),
+        Kind::Conveyor(_) => conveyor_rpc::save(world, e, msg),
         _ => {}
     }
 }
@@ -62,6 +71,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     match node(world, id) {
         Some((_, Kind::Crafter)) => crafter::server_init(world, e, id),
         Some((_, Kind::StorageAdaptor { .. })) => adaptor::server_init(world, e),
+        Some((_, Kind::Conveyor(_))) => conveyor_rpc::server_init(world, e, id),
         _ => {}
     }
 }

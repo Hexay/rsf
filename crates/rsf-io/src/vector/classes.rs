@@ -138,7 +138,7 @@ pub fn read(kind: &mut Kind, ty: &str, v: &Map<String, Value>) -> Result<(), Str
                 x.previous_power_amount[k] = a as i32;
             }
         }
-        Kind::Plain { .. } | Kind::Light { .. } | Kind::Switch | Kind::Splitter | Kind::CardReader | Kind::OilSwitch | Kind::Cctv | Kind::Laser | Kind::StorageMonitor | Kind::Crafter | Kind::StorageAdaptor { .. } | Kind::FluidSwitch(_) | Kind::Unported(_) => {}
+        Kind::Plain { .. } | Kind::Light { .. } | Kind::Switch | Kind::Splitter | Kind::CardReader | Kind::OilSwitch | Kind::Cctv | Kind::Laser | Kind::StorageMonitor | Kind::Crafter | Kind::StorageAdaptor { .. } | Kind::Conveyor(_) | Kind::FluidSwitch(_) | Kind::Unported(_) => {}
         Kind::Clock { is_ringing } => *is_ringing = b(v, "isRinging").unwrap_or(false),
         Kind::Fog(x) => {
             x.fog_length = f(v, "fogLength").unwrap_or(x.fog_length);
@@ -243,6 +243,7 @@ pub fn write(kind: &Kind, m: &mut Map<String, Value>) {
         | Kind::StorageMonitor
         | Kind::Crafter
         | Kind::StorageAdaptor { .. }
+        | Kind::Conveyor(_)
         | Kind::Fog(_)
         | Kind::Neon(_)
         | Kind::FluidSwitch(_)

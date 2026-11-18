@@ -85,6 +85,7 @@ pub fn method(name: &str) -> &'static str {
         crate::tesla::DISCHARGE => crate::tesla::DISCHARGE,
         crate::purifier::CHECK_COOL_DOWN => crate::purifier::CHECK_COOL_DOWN_METHOD,
         crate::crafter::CHECK_CRAFT => crate::crafter::CHECK_CRAFT,
+        crate::conveyor::SCHEDULE_MOVE => crate::conveyor::SCHEDULE_MOVE,
         _ => "",
     }
 }
@@ -146,6 +147,8 @@ pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
         crate::crafter::CHECK_CRAFT => io.host_invokes.push((id, crate::crafter::CHECK_CRAFT)),
         crate::crafter::COMPLETE_CRAFT => io.host_invokes.push((id, crate::crafter::COMPLETE_CRAFT)),
         crate::crafter::UNBUSY => crate::crafter::unbusy(io, id),
+        crate::conveyor::SCHEDULE_MOVE => io.host_invokes.push((id, crate::conveyor::SCHEDULE_MOVE)),
+        crate::conveyor::UNBUSY => crate::conveyor::unbusy(io, id),
         crate::adaptor::ADD_TO_QUEUE => io.host_invokes.push((id, crate::adaptor::ADD_TO_QUEUE)),
         crate::tesla::DISCHARGE => io.host_invokes.push((id, crate::tesla::DISCHARGE)),
         crate::purifier::CONVERT_WATER => crate::purifier::convert_water_invoke(io, id),

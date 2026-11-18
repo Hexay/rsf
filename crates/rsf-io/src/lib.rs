@@ -52,6 +52,8 @@ pub mod sprinkler;
 pub mod storage_monitor;
 pub mod crafter;
 pub mod adaptor;
+pub mod conveyor;
+pub mod industrial;
 pub mod fog;
 pub mod neon;
 pub mod switches;

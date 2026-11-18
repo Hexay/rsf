@@ -10,6 +10,7 @@ use crate::loot::LootInventory;
 use crate::truth::ItemDefinitions;
 
 /// `SortSettings.SortMode`.
+const NAME: i32 = 0;
 const COUNT: i32 = 1;
 const CONDITION: i32 = 2;
 const CATEGORY: i32 = 3;
@@ -83,14 +84,15 @@ pub fn apply_sorting(world: &mut World, e: Entity) -> Option<bool> {
     if !allow || world.get::<LootInventory>(p).is_none_or(|c| c.0.items.is_empty()) {
         return None;
     }
-    // TODO: SortMode.Name (Translate.GetServerTranslation + InvariantCultureIgnoreCase compare)
-    if settings.sort_mode == 0 {
-        tracing::debug!(target: "rsf_server::io", "storage adaptor: name sort not ported");
-        return None;
-    }
+    let names = if settings.sort_mode == NAME {
+        let items = world.get::<LootInventory>(p)?.0.items.clone();
+        Some(super::adaptor_name::keys(world, &items, settings.translate_language.as_deref().unwrap_or(""))?)
+    } else {
+        None
+    };
     let (changed, used_up) = world.resource_scope::<ItemDefinitions, _>(|world, defs| {
         let mut inv = world.get_mut::<LootInventory>(p)?;
-        Some(sort_container(&mut inv.0, &settings, &defs))
+        Some(sort_container(&mut inv.0, &settings, &defs, names.as_deref()))
     })?;
     for uid in used_up {
         crate::item::removes::queue_loot(world, p, uid);
@@ -98,8 +100,9 @@ pub fn apply_sorting(world: &mut World, e: Entity) -> Option<bool> {
     Some(changed)
 }
 
-/// ApplySorting's body past its guards: (positions changed, used-up stack sources).
-fn sort_container(c: &mut crate::item::ItemContainer, settings: &rsf_proto::generated::protobuf::SortSettings, defs: &ItemDefinitions) -> (bool, Vec<u64>) {
+/// ApplySorting's body past its guards: (positions changed, used-up stack sources). `names`: each
+/// item's Name sort key (`adaptor_name`), by index.
+fn sort_container(c: &mut crate::item::ItemContainer, settings: &rsf_proto::generated::protobuf::SortSettings, defs: &ItemDefinitions, names: Option<&[i32]>) -> (bool, Vec<u64>) {
     let mut used_up = Vec::new();
     if settings.stack {
         let max = |i: &Item| defs.get(i.itemid).map_or(1, |d| d.stackable);
@@ -120,7 +123,10 @@ fn sort_container(c: &mut crate::item::ItemContainer, settings: &rsf_proto::gene
     let mut order: Vec<usize> = (0..c.items.len()).collect();
     let items = &c.items;
     let sort = |o: &mut Vec<usize>, f: &mut dyn FnMut(&Item, &Item) -> Ordering| crate::item::sort::introsort(o, &mut |a: &usize, b: &usize| f(&items[*a], &items[*b]));
-    if settings.sort_mode == CUSTOM {
+    if let Some(names) = names.filter(|_| settings.sort_mode == NAME) {
+        // port: NameComparer.Compare
+        crate::item::sort::introsort(&mut order, &mut |a: &usize, b: &usize| if a == b { Ordering::Equal } else { names[*a].cmp(&names[*b]) });
+    } else if settings.sort_mode == CUSTOM {
         sort(&mut order, &mut |x, y| if x.uid == y.uid { Ordering::Equal } else { slot(x, y) });
         sort(&mut order, &mut |x, y| if x.uid == y.uid { Ordering::Equal } else { custom(&settings.custom_list, defs, x, y) });
     } else if (COUNT..=CATEGORY).contains(&settings.sort_mode) {

@@ -318,11 +318,18 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   IndustrialStorageAdaptor (`adaptor.rs`, `adaptor_sort.rs`): passthrough = Power In − 1; the
   parent container's dirty mark (polled before `loot_tick`) → RequestSort → `SortQueue` after the
   pending trees → ApplySorting (stack merge, `item::sort` = .NET introsort, positions). Name sort
-  is not ported (needs server translations). Repro `data/repro/io-adaptor-sort.txt`.
+  (`adaptor_name.rs`) compares truth translations.json ranks (TranslateDump: each item's
+  GetServerTranslation per server language, ranked by vanilla's InvariantCultureIgnoreCase
+  compare); without the file it stays off. Repro `data/repro/io-adaptor-sort.txt`.
+  IndustrialConveyor (rsf-io `conveyor`, `industrial` = FindContainerSource; host
+  `conveyor*.rs`, `storage.rs`): ScheduleMove every 5 ± 2.5 s while On → RunConveyor (filters
+  Any/And/Not, buffers, min/max, quick move, split + MoveToContainer, ReceiveItemTransferDetails
+  within 30 m); `refresh` from NotifyIndustrialNetworkChanged (pipe connect, Disconnect,
+  ClearConnections, load). Strict mode (wall-time budget) not modelled. Adaptors on ovens: no
+  container (not ported). Repro `data/repro/io-conveyor.txt` (`pipe` step = the pipe tool).
   Placement parents a setSocketParent deployable to a `SupportsChildDeployables` target
   (`farming::parent::supports_child_deployables`; building blocks still not). Not ported:
-  IndustrialConveyor's transfers (RunConveyor), ElevatorStatic (bigmap has it only on deep-sea
-  floating cities).
+  ElevatorStatic (bigmap has it only on deep-sea floating cities).
 - Not wired: detonator frequency persistence, the 0.25 s delay before CustomDoor pairing.
 
 ## Dispatch (`mod.rs`, `ctx.rs`; `rpc_surface/`)

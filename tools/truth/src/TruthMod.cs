@@ -139,6 +139,7 @@ namespace Rsf.Truth
             o.Run("indnav", IndNavDump.IndNav);
             // Last: it spawns and kills every entity prefab.
             o.Run("children", ChildrenDump.Children);
+            o.Run("translations", TranslateDump.Translations);
             if (Out.Only != null)
             {
                 Finish(o);

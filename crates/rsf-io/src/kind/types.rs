@@ -95,6 +95,7 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "StorageMonitor" => Kind::StorageMonitor,
         "IndustrialCrafter" => Kind::Crafter,
         "IndustrialStorageAdaptor" => Kind::StorageAdaptor { cached_passthrough_power: 0 },
+        "IndustrialConveyor" => Kind::Conveyor(Default::default()),
         "FogMachine" | "SnowMachine" => Kind::Fog(Default::default()),
         "NeonSign" => Kind::Neon(Default::default()),
         _ => return None,

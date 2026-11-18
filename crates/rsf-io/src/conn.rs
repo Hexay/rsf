@@ -94,6 +94,11 @@ pub fn disconnect(io: &mut Io, id: u64, index: i32, is_input: bool) -> bool {
             }
         }
         io.send(other, Send::Immediate);
+        for e in [id, other] {
+            if io.n(e).io_type == crate::graph::IoType::Industrial {
+                crate::conveyor::notify_industrial_network_changed(io, e);
+            }
+        }
         true
     })
 }
@@ -101,8 +106,12 @@ pub fn disconnect(io: &mut Io, id: u64, index: i32, is_input: bool) -> bool {
 /// port: IOEntity.ClearConnections — every wire off both ways, the far ends told 0, then us.
 pub fn clear_connections(io: &mut Io, id: u64) {
     traced(io, "IOEntity.ClearConnections", Some(id), Vec::new, |io| {
+        let mut industrial = Vec::new();
         for i in 0..io.n(id).inputs.len() {
             let up = io.connected(id, i, true);
+            if let Some(up) = up.filter(|_| io.n(id).inputs[i].ty == crate::graph::IoType::Industrial) {
+                industrial.push(up);
+            }
             if let Some(up) = up {
                 for s in &mut io.m(up).outputs {
                     if s.connected == Some(id) {
@@ -118,6 +127,9 @@ pub fn clear_connections(io: &mut Io, id: u64) {
         let mut downstream = Vec::new();
         for i in 0..io.n(id).outputs.len() {
             if let Some(down) = io.connected(id, i, false) {
+                if io.n(id).outputs[i].ty == crate::graph::IoType::Industrial {
+                    industrial.push(down);
+                }
                 downstream.push(down);
                 for s in &mut io.m(down).inputs {
                     if s.connected == Some(id) {
@@ -138,6 +150,11 @@ pub fn clear_connections(io: &mut Io, id: u64) {
         }
         for k in 0..io.n(id).inputs.len() {
             virt::update_from_input(io, id, 0, k as i32);
+        }
+        for e in industrial {
+            if io.nodes.get(&e).is_some_and(|n| !n.destroyed) {
+                crate::conveyor::notify_industrial_network_changed(io, e);
+            }
         }
     })
 }

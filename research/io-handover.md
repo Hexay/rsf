@@ -1,4 +1,25 @@
-# Electricity handover (fix-io28)
+# Electricity handover (fix-io29)
+
+## io29 (branch fix-io29, worktree rf-io6)
+
+- IndustrialConveyor: rsf-io `conveyor` (IO side, Kind::Conveyor) + `industrial`
+  (FindContainerSource, NotifyIndustrialNetworkChanged on pipe connect/Disconnect/
+  ClearConnections); host `io/industrial/conveyor*.rs`, `storage.rs`. RPC_ChangeFilters,
+  Server_RequestUpToDateFilters, save/load. Bot `pipe` step (pipe tool).
+- Repro `data/repro/io-conveyor.txt`, run dir `BOTFARM_REPRO_RUN=repro-io29` (r3): 0/67 actions
+  differ; state: two box.wooden.large `contents[].amount` differ (vanilla 870, ours 900 on one
+  stack, and its complement) — vanilla ran RunConveyor 19× (probe.jsonl); ours' count not
+  checked (ours' probe pairing showed 0 paired). Next: count ours' runs (ScheduleMove pins are
+  recorded: rand.jsonl `DoTick/IndustrialConveyor.ScheduleMove`, 19), then the filter phase.
+- Name sort (goal 2) written, not verified: `adaptor_name.rs` reads truth `translations.json`
+  (new `tools/truth/src/TranslateDump.cs`: GetServerTranslation per language + ranks by vanilla's
+  InvariantCultureIgnoreCase compare). Not dumped yet: run `SERVER_DIR=<install>
+  DEST=out/truth-stage/io29 RSF_TRUTH_ONLY=translations tools/truth-run.sh`, then install
+  translations.json into out/truth/26139947 and repro a Name sort (io-adaptor-sort with
+  sort_mode 0). Localization source decompiled to out/decomp/26139947-extra/Rust.Localization.
+- Goals 3–4 untouched.
+
+# fix-io28
 
 Branch `fix-io28` (worktree `/srv/agents/work/rf-io6`), pinned 7df9ee8f as fix-io28-pin (batch 15:
 io28 on master e21ff79b + batch 14 pins). IO ports:
