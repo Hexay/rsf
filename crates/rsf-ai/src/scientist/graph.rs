@@ -53,7 +53,8 @@ impl<H: Host<Leaf = Leaf>> B<'_, H> {
 /// Builds the graph; [`start`] then enters `WaitForNavMesh` and activates it.
 pub fn build<H: Host<State = Kind, Leaf = Leaf>>() -> (Fsm<H>, Handles) {
     let mut f = Fsm::<H>::default();
-    let idle = f.state("PatrolIdle", Kind::PatrolIdle);
+    // names as scientist2.prefab serializes them (deepsea-npc32 state enters)
+    let idle = f.state("Idle", Kind::PatrolIdle);
     let patrol = f.state("Patrol", Kind::Patrol);
     let search = f.state("Search", Kind::Search { predict: false, looping: true });
     let chase = f.state("ScientistRush", Kind::Rush);

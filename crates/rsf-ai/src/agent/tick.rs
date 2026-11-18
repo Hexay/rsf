@@ -23,25 +23,43 @@ impl Agent {
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.Tick
     pub fn tick(&mut self, nav: &NavMesh, fr: Frame) {
         self.tick_inner(nav, fr);
-        self.prev = self.next;
+        if !self.rebind_pending {
+            self.prev = self.next;
+        }
+    }
+
+    /// The no-path branch's `currentSpeed` decay.
+    pub(super) fn idle_speed(&mut self, fr: Frame) {
+        let w = f64::from;
+        if self.speed == 0.0 && math::approx_eq(self.prev, self.next) {
+            return;
+        }
+        let moved = (w(math::magnitude(math::sub(self.next, self.prev))) / w(fr.dt)) as f32;
+        let smooth = (w(fr.smooth_dt) * 10.0) as f32;
+        self.speed = math::smooth_damp(self.speed, moved, &mut self.damp, 1.0, 9999.0, smooth);
+        if self.speed < 0.005 {
+            self.speed = 0.0;
+        }
     }
 
     fn tick_inner(&mut self, nav: &NavMesh, fr: Frame) {
         let w = f64::from;
+        // TODO: isScientist without an override faces the senses' eye (the host's)
+        if self.p.update_rotation
+            && let Some(d) = self.override_dir
+        {
+            let q = rotation::look_rotation_native(math::normalize_xz(d));
+            self.rotation = rotation::store_rotation(rotation::rotate_towards_mono(self.rotation, q, self.p.angular_speed * fr.dt));
+            self.cached_forward = None;
+        }
         if !self.following || self.paused || self.stopped {
             if !self.following {
                 self.ensure_anchor_valid_after_rebuild(nav);
+                if self.rebind_pending {
+                    return;
+                }
             }
-            if self.speed == 0.0 && math::approx_eq(self.prev, self.next) {
-                return;
-            }
-            let moved = (w(math::magnitude(math::sub(self.next, self.prev))) / w(fr.dt)) as f32;
-            let smooth = (w(fr.smooth_dt) * 10.0) as f32;
-            self.speed = math::smooth_damp(self.speed, moved, &mut self.damp, 1.0, 9999.0, smooth);
-            if self.speed < 0.005 {
-                self.speed = 0.0;
-            }
-            return;
+            return self.idle_speed(fr);
         }
         let steer = self.steers();
         let rest = self.resting(self.stopping());
@@ -105,7 +123,7 @@ impl Agent {
         if self.anchor_data != nav.data_version && !self.paused {
             self.anchor_data = nav.data_version;
             if self.current_poly() != 0 {
-                self.ensure_anchor_valid(nav);
+                self.ensure_anchor_valid(nav, true);
             }
         }
     }
@@ -200,12 +218,12 @@ impl Agent {
         let opt = self.pending_optimize.take();
         let doors = self.npc_doors();
         let moved = nav.corridor_move_with_query(&mut self.corridor, &mut self.query, desired, opt, 20.0, &mut pos, doors);
-        let world = burst::add(pos, burst::scale([0.0, 1.0, 0.0], self.p.base_offset));
+        let world = super::space::to_world(self.space.as_ref(), burst::add(pos, burst::scale([0.0, 1.0, 0.0], self.p.base_offset)));
         v2[1] = 0.0;
-        let turned = self.p.update_rotation && (v2[0] * v2[0] + v2[1] * v2[1] + v2[2] * v2[2]) > 1e-6;
+        let turned = self.p.update_rotation && self.override_dir.is_none() && (v2[0] * v2[0] + v2[1] * v2[1] + v2[2] * v2[2]) > 1e-6;
         // rotation as the unbatched MoveInternal path writes it (captured animals never batch): see rotation.rs
         if turned {
-            let q = rotation::look_rotation_native(v2);
+            let q = rotation::look_rotation_native(super::space::dir_to_world(self.space.as_ref(), v2));
             if steering {
                 forward = Some(burst::normalized(v2));
                 self.rotation = q;

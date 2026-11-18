@@ -1,13 +1,26 @@
 //! The no-target bodies: `State_Patrol`, `State_PatrolIdle`, `State_ScientistDead`'s effect, over
-//! [`ScientistEnv`] (the animal env plus what a humanoid's patrol reads).
+//! [`ScientistEnv`] (Eqs sampling plus what a humanoid's patrol reads).
 
 use crate::agent::NavPath;
-use crate::animal::env::{AnimalEnv, Gait};
-use crate::animal::eqs::{sample_navigable, sort_by_score_desc};
+use crate::animal::env::Gait;
+use crate::animal::eqs::{EqsEnv, sample_navigable, sort_by_score_desc};
 use crate::fsm::Status;
 use crate::math::{self, V3};
 
-pub trait ScientistEnv: AnimalEnv {
+pub trait ScientistEnv: EqsEnv {
+    /// `Random.value`.
+    fn draw_value(&mut self, site: &'static str) -> f32;
+    /// `Agent.nextPosition`.
+    fn nav_position(&mut self) -> V3;
+    /// `Agent.SamplePosition(p, out hit, max)` (nav space).
+    fn sample_position(&mut self, p: V3, max_distance: f32) -> Option<V3>;
+    /// `Agent.IsInWater` (world space).
+    fn in_water(&mut self, p: V3) -> bool;
+    fn has_path(&mut self) -> bool;
+    fn reset_path(&mut self);
+    fn gait_speed(&mut self, gait: Gait) -> f32;
+    /// `Owner.transform.forward`.
+    fn forward(&mut self) -> V3;
     /// `State_Patrol.Reset`: `Senses.ClearTarget`, `Blackboard.Clear`, and full health when hurt
     /// but not attacked for 120 s.
     fn patrol_reset(&mut self);

@@ -3,9 +3,28 @@
 use super::env::AnimalEnv;
 use crate::math::{self, V3};
 
+/// What `Eqs` sampling reads (any Gen2 owner).
+pub trait EqsEnv {
+    fn draw_range(&mut self, site: &'static str, min: f32, max: f32) -> f32;
+    fn donut_points(&mut self, center: V3, max_radius: f32, min_radius: f32, angle: f32, count: i32) -> Option<Vec<V3>>;
+    fn shuffled(&mut self, points: Vec<V3>) -> Option<Vec<V3>>;
+}
+
+impl<T: AnimalEnv> EqsEnv for T {
+    fn draw_range(&mut self, site: &'static str, min: f32, max: f32) -> f32 {
+        AnimalEnv::draw_range(self, site, min, max)
+    }
+    fn donut_points(&mut self, center: V3, max_radius: f32, min_radius: f32, angle: f32, count: i32) -> Option<Vec<V3>> {
+        AnimalEnv::donut_points(self, center, max_radius, min_radius, angle, count)
+    }
+    fn shuffled(&mut self, points: Vec<V3>) -> Option<Vec<V3>> {
+        AnimalEnv::shuffled(self, points)
+    }
+}
+
 /// port: Eqs.SampleNavigablePositions
 /// (points, whether they came from the navmesh); the fallback donut is unvalidated.
-pub fn sample_navigable(env: &mut impl AnimalEnv, center: V3, outer: f32, inner: f32, n: i32) -> (Vec<V3>, bool) {
+pub fn sample_navigable(env: &mut impl EqsEnv, center: V3, outer: f32, inner: f32, n: i32) -> (Vec<V3>, bool) {
     let angle = env.draw_range("RustNavMeshAgent.SampleConnectedPositions", 0.0, std::f32::consts::TAU);
     if let Some(p) = env.donut_points(center, outer, inner, angle, n) {
         return (p, true);

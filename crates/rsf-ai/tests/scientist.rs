@@ -44,7 +44,7 @@ fn names(f: &Fsm<Mock>, s: &str) -> Vec<String> {
 #[test]
 fn hierarchy_and_transition_counts() {
     let (f, _) = graph::build::<Mock>();
-    assert_eq!(names(&f, "PatrolIdle"), ["Root", "Alive", "OnNavmesh", "No target", "PatrolIdle"]);
+    assert_eq!(names(&f, "Idle"), ["Root", "Alive", "OnNavmesh", "No target", "Idle"]);
     assert_eq!(
         names(&f, "StayInCover"),
         ["Root", "Alive", "OnNavmesh", "Has target", "Ready to assist rush", "Looking for grenade opportunities", "StayInCover"]
@@ -81,13 +81,13 @@ fn no_target_cycle() {
     h.path_done = true;
     h.now = 1.0;
     f.tick(&mut h);
-    assert_eq!(f.current_name(), Some("PatrolIdle"));
+    assert_eq!(f.current_name(), Some("Idle"));
     assert_eq!(h.draws, ["Rust.Ai.Gen2.Trans_ElapsedTimeRandomized.OnStateEnter"]);
     h.path_done = false;
     // duration = 1 + 0.5 * 9
     h.now = 5.4;
     f.tick(&mut h);
-    assert_eq!(f.current_name(), Some("PatrolIdle"));
+    assert_eq!(f.current_name(), Some("Idle"));
     h.now = 6.6;
     f.tick(&mut h);
     assert_eq!(f.current_name(), Some("Patrol"));
