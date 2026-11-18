@@ -107,7 +107,8 @@ mod tests {
         assert_eq!(index(2), 1, "Temperate");
         assert_eq!(index(8), 3, "Arctic");
         assert_eq!(evaluate(&c.curves[index(2)], 14.0), 22.0);
-        assert_eq!(evaluate(&c.curves[index(2)], 7.0), 15.0, "flat tangents: the midpoint");
+        // Not exactly 15: the native cache rounds 1/dx before squaring it.
+        assert!((evaluate(&c.curves[index(2)], 7.0) - 15.0).abs() < 1e-5, "flat tangents: the midpoint");
         assert_eq!(evaluate(&c.curves[index(8)], 12.0), -35.0);
         assert!(c.curves[index(1)].is_empty(), "absent biome");
     }

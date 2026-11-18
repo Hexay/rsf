@@ -102,8 +102,8 @@ PlayerInventory.cs (GetDropVelocity).
   (`tod::late_hour`; one 1/30 s step ≈ 33 ulps of temperature otherwise). A capture's recorded
   InventoryUpdate runs (ClockTap `inventory`, `Time.time`) are due on the recorded frames' clock
   (`frames::vanilla_now`), not the sim clock (`entity::inventory_tick`). The biome blend is Mono's
-  wide `Mathf.Lerp` (`lerp_exact`); ~12 % of reads stay 1 ulp off from the native
-  `AnimationCurve.Evaluate` (variants tried: research/gatherfarm-handover.md). `EnvSync.Save` writes the clock replayed to the save's frame (`tod::save_binary`). Without the file, the EnvSync or the biome map:
+  wide `Mathf.Lerp` (`lerp_exact`); the curve is UnityPlayer's segment cache as disassembled
+  (`rsf_farm::curve`): 328/329 probed reads exact, the other is a different TOD frame. `EnvSync.Save` writes the clock replayed to the save's frame (`tod::save_binary`). Without the file, the EnvSync or the biome map:
   15 °C, vanilla's uninitialised value. The `ClimateTemperature` resource overrides it (tests).
   batch-3 s5 (10:04, arid/temperate beach): 25.7 °C; core temperatures now follow vanilla's
   (rsfbot0 26.96 vs 27.11), and a cold bot stops regenerating and sending `UpdateMetabolism` as
