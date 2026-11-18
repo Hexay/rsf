@@ -4,7 +4,7 @@
 //! thinks each frame its rate allows (`AIThinkManager` with no budget), and moves through its
 //! `BaseNavigator` over rsf-ai's agent on rsf-nav. See docs/server/NPCS.md § Live brains.
 
-mod agent;
+pub(crate) mod agent;
 mod aim;
 mod arms;
 pub mod data;
@@ -161,7 +161,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
         let q = crate::math::unity::euler(rsf_physics::v3(tf.rotation.x, tf.rotation.y, tf.rotation.z));
         let (bound, mut agent) = agent::spawn(&mut ai.nav, &mut ai.ind, &class.prefab, home, [q.x, q.y, q.z, q.w]);
         overrides::agent_type(world, e, &mut agent);
-        agent::sync_spawn_pose(world, e, agent.as_ref());
+        if world.entity_mut(e).take::<agent::EnableSynced>().is_none() { agent::sync_spawn_pose(world, e, agent.as_ref()) }
         let now = crate::determinism::start::time(world);
         let delay = overrides::tick_start_delay(world, e, class.prefab.movement_tick_start_delay);
         let body = Body {

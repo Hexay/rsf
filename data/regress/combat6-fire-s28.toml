@@ -238,7 +238,7 @@ absent = [
     "rpc itemcmd extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: -",
     "rpc server_requesttrees extra spawn boar @ tree_manager: -",
-    "ConsoleCommand missing rpc sethostilelength @ -: ShopFront.AcceptClicked: IsVisible(#.#)",
+    "ConsoleCommand missing rpc sethostilelength @ -: Door.DoSimpleUpgrade: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -272,7 +272,7 @@ causes = [
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc sethostilelength @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/batteringram/batteringram.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc sethostilelength @ -: Door.DoSimpleUpgrade: IsVisible(#.#)",
+    "ConsoleCommand missing rpc sethostilelength @ -: ShopFront.AcceptClicked: IsVisible(#.#)",
     "ConsoleCommand missing rpc sethostilelength @ -: bite # → #: target not spawned",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -324,4 +324,5 @@ accepted = [
     "merge churn: cause accepted on master (5afc9dd), dropped by fix-corpse/fix-mount's older ceilings — let through: cause back: rpc rename extra update @ modular_car_sleepingbag_campervan: ClanManager.Server_SwapRoles: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: cause back: ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "frame batching changes the sim frame count, moving the unpinned AntiHack terrain timeslice (one more InsideTerrain kick); a join chat.add crosses the 50 ms burst boundary — let through: differ 83>81; kicked 27>26",
+    "same label shift; #38 missing sethostilelength unchanged, cause now keyed ShopFront.AcceptClicked IsVisible; counts unchanged, 2 fresh runs (out/b15-diag/b18b) [fix-npc39b-pin] — let through: cause back: ConsoleCommand missing rpc sethostilelength @ -: ShopFront.AcceptClicked: IsVisible(#.#)",
 ]

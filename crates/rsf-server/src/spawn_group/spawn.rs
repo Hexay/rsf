@@ -132,12 +132,11 @@ fn get_prefab(world: &mut World, i: usize) -> Option<u32> {
 #[crate::probe::hit]
 /// port: SpawnGroup.GetSpawnPoint — the first free point from a random start. A prefab needing
 /// the navmesh (`DoesRequireNavmeshToSpawn`) takes the point's 2 m navmesh sample, or tries the
-/// next point. TODO: `HasPlayersIntersecting`; Gen1 NPCs' `BaseNavigator.CanUseNavMesh` (only
-/// Gen2 `RustNavMeshAgent` owners sample).
+/// next point. TODO: `HasPlayersIntersecting`.
 fn get_spawn_point(world: &mut World, i: usize, prefab: u32) -> Option<(usize, Vec3, Quat)> {
     let l = &world.resource::<SpawnGroups>().live[i];
     let (points, free, anchor) = (l.def.points.clone(), l.free.clone(), l.anchor);
-    let needs_nav = world.resource::<Prefabs>().get(prefab).is_some_and(|p| p.is("BaseNPC2"));
+    let needs_nav = world.resource::<Prefabs>().get(prefab).is_some_and(|p| p.is("BaseNPC2")) || crate::npc::brain::events_api::requires_navmesh_to_spawn(world, prefab);
     let start = rand::range_int(world, "SpawnGroup.GetSpawnPoint", 0, points.len() as i32) as usize;
     for p in (0..points.len()).map(|k| (start + k) % points.len()) {
         if !free[p] || (anchor.is_none() && !space_free(world, &points[p], prefab)) {
@@ -209,6 +208,7 @@ fn drop_to_ground(world: &World, pos: &mut Vec3, rot: &mut Quat) {
     let phys = world.resource::<crate::physics::Physics>();
     let origin = v3(pos.x, pos.y + 0.25, pos.z);
     if let Some(hit) = phys.world.raycast(origin, v3(0.0, -1.0, 0.0), 20.25, &QueryFilter::mask(GROUND_MASK)) {
+        super::anchored::trace_ground_hit(phys, origin, &hit);
         *pos = Vec3::new(hit.point.x, hit.point.y, hit.point.z);
         *rot = Quat::look_rotation(*rot * FORWARD, Vec3::new(hit.normal.x, hit.normal.y, hit.normal.z));
     }
@@ -232,6 +232,7 @@ pub(super) fn create(world: &mut World, prefab: u32, pos: Vec3, rot: Quat, unsav
     let q = crate::math::unity::transform::store(rsf_physics::quat(rot.x, rot.y, rot.z, rot.w));
     let stored = crate::entity::bounds::StoredRotation { q, euler };
     let e = crate::entity::spawn::create_prefab_with(world, id, prefab, pos, euler, Vec3::new(1.0, 1.0, 1.0), stored)?;
+    crate::npc::brain::agent::on_enable(world, e);
     npc::position_tick(world, e, &info);
     crate::lifecycle::server_init(world, e);
     if info.is("NPCPlayer") {

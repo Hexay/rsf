@@ -61,7 +61,14 @@ fn entity_parts(world: &World, lib: &ColliderLibrary, e: Entity, prefab: u32) ->
     let keep = crate::vehicle::conditionals::keep(world, e, lib);
     let all = lib.prefab(prefab).unwrap_or_default().iter().filter(|p| keep.as_ref().is_none_or(|k| k(p)));
     let parts = all.filter_map(|p| staged(lib, prefab, stage, p));
-    parts.filter_map(|p| Some((statics::item(lib, &p, &root)?, statics::item(lib, &p, &id)?.centre(lib)))).collect()
+    let mut out: Vec<_> = parts.filter_map(|p| Some((statics::item(lib, &p, &root)?, statics::item(lib, &p, &id)?.centre(lib)))).collect();
+    let cells = world.get::<crate::spawn_group::dungeon_cells::DungeonCells>(e).map_or(&[][..], |c| c.0.as_slice());
+    for &(cell, at) in cells {
+        let at: Vec3 = at.into();
+        let (placed, local) = (Trs { position: at, ..id }, Trs { position: at - root.position, ..id });
+        out.extend(lib.prefab(cell).unwrap_or_default().iter().filter_map(|p| Some((statics::item(lib, p, &placed)?, statics::item(lib, p, &local)?.centre(lib)))));
+    }
+    out
 }
 
 /// `e`'s prefab colliders in the overlap mask at its pose (destruction stage applied).

@@ -155,7 +155,11 @@ and `Agent::resume_tick` finishes it on that mesh (rsf-ai `agent/bind.rs`; Gen1 
 `CalculatePath`'s own anchor check still rebinds on the bound mesh). Moving navmeshes
 (`canMove`): `Agent.space` (`agent/space.rs`, `IndependantNavmesh.Transform*`: build-time and
 current matrices, two Mono multiplies each way) places the body and the look direction; the host
-supplies the matrices. TODO: the native `Matrix4x4.inverse` / `worldToLocalMatrix` bits.
+supplies the matrices: `navbuild/space.rs` (`buildTimeTransform` = TRS, its `inverse` = native
+`InvertMatrix4x4_Full`, Mesa Gauss-Jordan f32, `worldToLocalMatrix` = `Rᵀ`, `Rᵀ·(−p)`; bit-exact
+vs probe out/npc37/vxform), carried as `IndMesh.space` and `Navs::space(bound)`. Every
+`SamplePosition` / bind / sync on such a mesh rounds through the transforms, so a ghost scientist's
+spawn ends two round trips (sample, then the agent's OnEnable sync) off the raw navmesh point.
 Runtime registration (`navbuild/runtime.rs`, `RustNavigation.AddNavmesh`/`RemoveNavmesh`):
 `buildOnEnable` entity prefabs (indnav.json `prefabs`: the ghost ships, `canMove` → built and
 landed synchronously at spawn, `runtime::on_enable` right after the entity's colliders are placed:
@@ -165,8 +169,8 @@ API (all no-ops without `rsf.npc.live` navigation, `runtime::live`): `nav_at(wor
 size, can_move, hi_res)` builds an `IndNav` over entity `e`'s node (prefab-space pose);
 `add(world, nav, synchronous) -> Option<usize>`; `remove(world, i)`; `is_built(world, i)`;
 `building_at(world, p)` (`FindNavmeshAtPosition` + `!IsBuilt`); `OwnNav(i)` on the registering
-entity. Moving navmeshes still build in world space at the spawn pose (`buildTimeTransform` =
-the pose then, so nav space = world space until the entity moves).
+entity. Moving navmeshes build in world space at the spawn pose (`buildTimeTransform` = the pose
+then); ours never move after it, so the current matrices are the build ones.
 
 ## Server
 

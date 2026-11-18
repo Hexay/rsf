@@ -81,43 +81,66 @@ pub(crate) fn ray_capsule(
     best
 }
 
-pub(crate) fn ray_obb(origin: Vec3, dir: Vec3, max: f32, obb: &Obb) -> Option<Cast> {
-    let local_o = obb.rotation.rotate_inv(origin - obb.center);
-    let local_d = obb.rotation.rotate_inv(dir);
-    let h = obb.half;
-    if local_o.x.abs() <= h.x && local_o.y.abs() <= h.y && local_o.z.abs() <= h.z {
+/// PhysX 4.1.2's `Gu::raycast_box`: `(t, normal, point)`, the point solved in the box's frame
+/// and transformed back. An origin inside the box is no hit (module doc).
+pub(crate) fn ray_obb(origin: Vec3, dir: Vec3, max: f32, obb: &Obb) -> Option<(f32, Vec3, Vec3)> {
+    use crate::math::physx::{rotate, rotate_inv};
+    let local_o = rotate_inv(obb.rotation, origin - obb.center);
+    let local_d = rotate_inv(obb.rotation, dir);
+    let (impact, t, plane) = ray_aabb_intersect2(-obb.half, obb.half, local_o, local_d)?;
+    if t > max {
         return None;
     }
-    let (mut t0, mut t1, mut axis, mut sign) = (0.0f32, max, 0usize, 1.0f32);
-    for a in 0..3 {
-        let (o, d, e) = (local_o.axis(a), local_d.axis(a), h.axis(a));
-        if d.abs() < 1e-12 {
-            if o.abs() > e {
-                return None;
+    let mut n = Vec3::ZERO;
+    let s = if impact.axis(plane) > 0.0 { 1.0 } else { -1.0 };
+    match plane {
+        0 => n.x = s,
+        1 => n.y = s,
+        _ => n.z = s,
+    }
+    Some((t, rotate(obb.rotation, n), rotate(obb.rotation, impact) + obb.center))
+}
+
+/// `Gu::rayAABBIntersect2` (`RAYAABB_EPSILON` on): `(impact, t, plane)`; `None` from inside.
+fn ray_aabb_intersect2(min: Vec3, max: Vec3, ro: Vec3, rd: Vec3) -> Option<(Vec3, f32, usize)> {
+    const EPS: f32 = 0.00001;
+    let (mut coord, mut max_t, mut inside) = ([0.0f32; 3], [-1.0f32; 3], true);
+    for i in 0..3 {
+        let (o, d, lo, hi) = (ro.axis(i), rd.axis(i), min.axis(i), max.axis(i));
+        // PX_IR: any non-zero bit pattern divides, -0 included
+        if o < lo {
+            (coord[i], inside) = (lo, false);
+            if d.to_bits() != 0 {
+                max_t[i] = (lo - o) / d;
             }
-            continue;
+        } else if o > hi {
+            (coord[i], inside) = (hi, false);
+            if d.to_bits() != 0 {
+                max_t[i] = (hi - o) / d;
+            }
         }
-        let inv = 1.0 / d;
-        let (mut near, mut far, mut s) = ((-e - o) * inv, (e - o) * inv, -1.0);
-        if near > far {
-            std::mem::swap(&mut near, &mut far);
-            s = 1.0;
-        }
-        if near > t0 {
-            (t0, axis, sign) = (near, a, s);
-        }
-        t1 = t1.min(far);
-        if t0 > t1 {
+    }
+    if inside {
+        return None;
+    }
+    let mut plane = 0;
+    if max_t[1] > max_t[plane] {
+        plane = 1;
+    }
+    if max_t[2] > max_t[plane] {
+        plane = 2;
+    }
+    let t = max_t[plane];
+    if t.is_sign_negative() {
+        return None;
+    }
+    for i in (0..3).filter(|&i| i != plane) {
+        coord[i] = ro.axis(i) + t * rd.axis(i);
+        if coord[i] < min.axis(i) - EPS || coord[i] > max.axis(i) + EPS {
             return None;
         }
     }
-    let mut n = Vec3::ZERO;
-    match axis {
-        0 => n.x = sign,
-        1 => n.y = sign,
-        _ => n.z = sign,
-    }
-    Some((t0, obb.rotation.rotate(n)))
+    Some((Vec3 { x: coord[0], y: coord[1], z: coord[2] }, t, plane))
 }
 
 /// Conservative advancement: the first `t` at which the point `origin + dir*t` comes within
@@ -192,10 +215,10 @@ mod tests {
             half: v3(1.0, 1.0, 3.0),
         };
         // A 90° yaw turns the 3 m z extent onto x.
-        let (t, n) = ray_obb(Vec3::ZERO, X, 100.0, &obb).unwrap_or_default();
+        let (t, n, p) = ray_obb(Vec3::ZERO, X, 100.0, &obb).unwrap_or_default();
         assert!(
-            (t - 7.0).abs() < 1e-5 && (n.x + 1.0).abs() < 1e-5,
-            "{t} {n:?}"
+            (t - 7.0).abs() < 1e-5 && (n.x + 1.0).abs() < 1e-5 && (p.x - 7.0).abs() < 1e-5,
+            "{t} {n:?} {p:?}"
         );
         assert!(ray_obb(v3(10.0, 0.0, 0.0), X, 100.0, &obb).is_none());
     }
@@ -227,7 +250,7 @@ mod tests {
             half: v3(1.0, 2.0, 0.5),
         };
         let (o, d) = (v3(-4.0, 1.2, -2.1), X);
-        let (a, _) = ray_obb(o, d, 100.0, &obb).unwrap_or_default();
+        let (a, ..) = ray_obb(o, d, 100.0, &obb).unwrap_or_default();
         let (b, _) = cast_convex(&obb, 0.0, o, d, 100.0).unwrap_or_default();
         assert!(a > 0.0 && (a - b).abs() < 1e-3, "{a} vs {b}");
     }

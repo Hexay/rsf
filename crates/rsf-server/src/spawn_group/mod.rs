@@ -12,6 +12,7 @@ pub mod boat;
 pub mod boat_ai;
 mod chatter;
 mod data;
+pub mod dungeon_cells;
 mod invokes;
 pub mod junk;
 mod loadout;
@@ -82,7 +83,7 @@ pub struct Ticker;
 #[derive(Resource, Debug, Default)]
 struct Tickers(Vec<data::Ticker>);
 
-fn read(world: &World) -> Option<serde_json::Value> {
+pub(super) fn read(world: &World) -> Option<serde_json::Value> {
     let path = world.resource::<crate::config::ServerConfig>().truth.join("spawngroups.json");
     match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str(&t).map_err(|e| e.to_string())) {
         Ok(v) => Some(v),
@@ -185,7 +186,7 @@ pub fn install_tickers(world: &mut World) -> Vec<(String, String, Entity, f32, f
 }
 
 /// The networked entity at exactly `at`: its net id and place (`determinism::start::place`).
-fn entity_at(world: &mut World, at: crate::math::Vec3) -> Option<(Entity, u64, String)> {
+pub(super) fn entity_at(world: &mut World, at: crate::math::Vec3) -> Option<(Entity, u64, String)> {
     let mut q = world.query::<(Entity, &crate::entity::Networkable, &crate::entity::Transform)>();
     let same = |t: &crate::entity::Transform| [t.position.x, t.position.y, t.position.z].map(f32::to_bits) == [at.x, at.y, at.z].map(f32::to_bits);
     let (e, net, t) = q.iter(world).find(|(_, _, t)| same(t))?;

@@ -150,7 +150,7 @@ impl TileBuilder {
                 if self.silent.remove(&b.tile) {
                     continue;
                 }
-                tracing::debug!(target: "rsf_server::navbuild", "navbuild ind land f{frame} {:?} ok {} native {ok}", b.tile, b.result.is_ok());
+                tracing::debug!(target: "rsf_server::navbuild", "navbuild ind land f{frame} {:?} ok {} native {ok} {:?}", b.tile, b.result.is_ok(), b.result.as_ref().err());
                 if b.result.is_ok() {
                     added.push(b.tile);
                 }
