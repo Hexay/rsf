@@ -78,6 +78,34 @@ game code.
 | `RandomUsernames.json` | Not the mod's: the run script copies the install's `StreamingAssets/RandomUsernames.json` (`Facepunch.RandomUsernames`, firstpass; a player corpse's `streamerName`). Read by `truth::usernames` (optional). | 5163 |
 | `manifest.json` | The build id, `Rust.Protocol` read by reflection (these are consts, so compiled values would come from the build the mod was compiled against), `BuildInfo.Current`, Unity version, manifest CRC, worldsize/seed, per-file counts, errors, and UTC timestamps. | — |
 
+## Oracle (`src/Oracle*.cs`, `data/oracle/`)
+
+Generic vanilla oracle + differential fuzz for pure, native and live-object fns: one toml per fn,
+no C# per question.
+
+- **Config** `data/oracle/<name>.toml`: `fn = "Type::Method"` (managed or icall, private too;
+  overload picked by `args`); `args` = type specs `f32 f64 i32 i64 bool vec2 vec3 quat` or
+  `Full.Type(spec,…)` (built by its constructor). Optional: `this` = selectors (`Type:path` = first
+  live object then a member path, `Type::static.path`) or `{ new = "Type", args = [...] }` (a fresh
+  object per row; `params T[]` ctors pack); `state` = member paths of each `this` recorded in the
+  header; `set` = `[{path, type}]` assigned before the call; `read` = member paths appended to the
+  outputs; `sync_physics`; `seed`; `known` = mismatch reason (report, don't fail).
+- **Generators** `[[gen]] in = [one per flat slot]`, `count`: enumerating `list` (numbers, `"0x…"`
+  bits, `"nan" "inf" "-0"`), `edges` (f32 specials), `ulps = N` with `around = [...]` or `live =
+  "keys[].time"` (a path on `this`) — expanded as a product × `count`; drawn per row `range`,
+  `log10`, `bits` (any f32/i32 pattern), `between = [i, j]`, `plus = i` (+ inner draw), `same`,
+  with `zero`/`neg` probabilities. Examples: `curve-*.toml` (gf22's CurveOracle, reproduced bit for
+  bit), `tod-celestials.toml` (set/read).
+- **Run** `SERVER_DIR=<your clone> task oracle:run [NAMES="a b"]` (background; `tools/oracle-run.sh`):
+  `oracle spec` → one truth-only boot (`RSF_TRUTH_ONLY=oracle`, `RSF_ORACLE_IN`, world 1000/12345,
+  port 28955, mod in `out/truth-stage/oracle/bin`) → `out/truth-stage/oracle/run/oracle.<name>.jsonl`
+  → copied to `data/oracle/<name>.jsonl` (`IMPORT=0` stages only). Rows: header `{fn, world, in,
+  this:[{sel, state}]}`, then `{t, in, out | err}`; f32 = 8 hex digits, f64 = 16, ints as numbers.
+- **Check** `task oracle` (part of `task vectors`): a crate's `tests/oracle.rs` calls
+  `rsf_vectors::oracle::check(name, |oracle, row| Some(vec![Out::F32(port(row.f32(0)))]))` and
+  `.assert()`: exact / mismatched / skipped / vanilla errs, max ulps, the first and worst inputs.
+  `RSF_ORACLE_DIR=$PWD/out/truth-stage/oracle/run task oracle` checks staged rows before import.
+
 ## Serializer (`src/Ser.cs`)
 
 - Follows Unity's serialization rule: fields that are public or `[SerializeField]` and not

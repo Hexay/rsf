@@ -4,7 +4,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_ai::agent::tick::Frame;
-use rsf_ai::animal::{Kind, Leaf, basic};
+use rsf_ai::animal::{Kind, Leaf, basic, critter};
 use rsf_ai::fsm::{self, Status};
 use rsf_ai::math;
 use rsf_ai::senses::{Facts, Stance};
@@ -12,12 +12,9 @@ use rsf_nav::NavMesh;
 
 use super::{Ai, Brain, Excl, Parts};
 use crate::combat::hurt::Combat;
-use crate::entity::groups::switch_group;
-use crate::entity::network::{send_network_group_change, send_network_update_position};
-use crate::entity::regroup::grid_group;
+use super::place::place;
 use crate::entity::rpc::rpc_to_group;
-use crate::entity::{Networkable, Transform, colliders};
-use crate::math::Vec3;
+use crate::entity::{Networkable, Transform};
 use crate::rand::lend::{Lent, give_back, lend};
 use crate::sim::SimTime;
 use crate::truth::{Prefabs, StringPool};
@@ -44,6 +41,12 @@ pub struct Host {
     pub(super) ragdoll_now: bool,
     /// RPCs to the owner's group: (name, args).
     pub(super) sends: Vec<(&'static str, Vec<u8>)>,
+    /// Networked flag changes (`SetFlag` with `SendNetworkUpdate`), in order.
+    pub(super) flags: Vec<(i32, bool)>,
+    /// The connected players' positions (sight.rs `Grids`).
+    pub(super) conns: Vec<[f32; 3]>,
+    /// `lastAttackedTime` (0 when never: vanilla's guard reads `> 0`).
+    pub(super) last_attacked: f32,
 }
 
 /// The rand site of a namespaced `Rust.Ai.Gen2.Type.Method` (rand sites are `Type.Method`).
@@ -93,9 +96,15 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
         bite_now: false,
         ragdoll_now: false,
         sends: Vec::new(),
+        flags: Vec::new(),
+        conns: grids.1.clone(),
+        last_attacked: world.get::<crate::combat::hurt::LastAttacked>(e).map_or(0.0, |a| a.0),
     };
     if brain.fsm.current.is_none() {
-        basic::start(&mut brain.fsm, &mut h);
+        match h.parts.critter.is_some() {
+            true => critter::start(&mut brain.fsm, &mut h),
+            false => basic::start(&mut brain.fsm, &mut h),
+        }
     }
     if let Some(rec) = &restore {
         super::restore::enter(&mut brain.fsm, &mut h, rec);
@@ -103,18 +112,27 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
     brain.fsm.tick(&mut h);
     h.agent_tick();
     h.montage_tick();
+    if let Some(p) = h.asleep_pose([tf.position.x, tf.position.y, tf.position.z])
+        && let Some(a) = &mut h.parts.agent
+    {
+        a.position = p;
+    }
     ai.nav = h.nav.take().map(Excl);
     *layers = h.layers.take();
     give_back(world, std::mem::replace(&mut h.rand, Lent(World::new())));
     let pose = h.parts.agent.as_ref().map_or(h.pose, |a| (a.position, a.rotation));
     let moved = h.parts.agent.is_some();
     let sends = std::mem::take(&mut h.sends);
-    let bite = h.bite_now.then(|| h.target.as_ref().map(|f| f.id)).flatten().map(|t| (t, super::bite::params(&h.parts.prefab)));
+    let flags = std::mem::take(&mut h.flags);
+    let bite =h.bite_now.then(|| h.target.as_ref().map(|f| f.id)).flatten().map(|t| (t, super::bite::params(&h.parts.prefab)));
     let ragdoll = h.ragdoll_now;
     brain.parts = Some(Excl(h.parts));
     world.entity_mut(e).insert(brain);
     if moved {
         place(world, e, pose);
+    }
+    for (flag, on) in flags {
+        super::critter::set_networked_flag(world, e, flag, on);
     }
     for (name, args) in sends {
         let id = world.resource::<StringPool>().get(name);
@@ -126,26 +144,6 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
     if ragdoll {
         super::death::start_ragdoll(world, e);
     }
-}
-
-/// The agent moved the owner: transform, colliders, its grid group, `SendNetworkUpdate_Position`.
-fn place(world: &mut World, e: Entity, (p, q): ([f32; 3], [f32; 4])) {
-    let pos = Vec3::new(p[0], p[1], p[2]);
-    let r = crate::math::unity::euler_angles(rsf_physics::quat(q[0], q[1], q[2], q[3]));
-    let rot = Vec3::new(r.x, r.y, r.z);
-    let Some(mut tf) = world.get_mut::<Transform>(e) else { return };
-    if tf.position == pos && tf.rotation == rot {
-        return;
-    }
-    tf.position = pos;
-    tf.rotation = rot;
-    colliders::move_colliders(world, e);
-    let group = grid_group(world, e);
-    let was = world.get::<Networkable>(e).and_then(|n| n.group);
-    if was != Some(group) && switch_group(world, e, group) && was.is_some() {
-        send_network_group_change(world, e);
-    }
-    send_network_update_position(world, e);
 }
 
 impl Host {
@@ -168,10 +166,8 @@ impl Host {
     }
 
     pub(super) fn unpause(&mut self, clip: usize) {
-        if self.parts.clips[clip].pauses
-            && let (Some(a), Some(nav)) = (&mut self.parts.agent, &self.nav)
-        {
-            a.unpause(nav);
+        if self.parts.clips[clip].pauses {
+            self.release_pause();
         }
     }
 
@@ -201,9 +197,13 @@ impl Host {
         math::distance(t.position, from) <= range
     }
 
-    fn guard(&mut self, leaf: &Leaf) -> bool {
+    fn guard(&mut self, leaf: &mut Leaf) -> bool {
+        if let Some(r) = self.critter_guard(leaf) {
+            return r;
+        }
         match *leaf {
             Leaf::IsNavmeshReady => match (&mut self.parts.agent, &self.nav) {
+                _ if self.parts.nav_ready_at.is_some_and(|t| self.now < t) => false,
                 (Some(a), Some(nav)) => a.is_on_navmesh(nav),
                 _ => false,
             },
@@ -226,6 +226,8 @@ impl Host {
                 (Some(f), Some(a), Some(nav)) => a.can_reach(nav, f.position),
                 _ => false,
             },
+            // critter_guard's
+            _ => false,
         }
     }
 }
@@ -275,6 +277,9 @@ impl fsm::Host for Host {
 impl Host {
     fn body(&mut self, name: &str, kind: Kind, method: &str, dt: f32) -> Status {
         let prefab = self.parts.prefab.clone();
+        if let Some(s) = self.critter_body(kind, method, prefab.states.get(name)) {
+            return s;
+        }
         let Some(rec) = prefab.states.get(name) else {
             // no captured State_Dead (its clips): the corpse at once, as without a clip
             if kind == Kind::Dead && method.ends_with(".OnStateEnter") {

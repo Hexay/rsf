@@ -76,8 +76,11 @@ fn with_ctx(world: &RefCell<&mut World>, s: &mut Spawner, rng: &mut dyn SpawnRng
             tracing::debug!("spawn: prefab {} rejected at {:?}", d.prefab_id, d.position);
             return false;
         }
-        let tf = Transform { position: d.position, rotation: d.rotation.to_euler() };
         let mut world = world.borrow_mut();
+        if super::live_only(&world, d.prefab_id) {
+            return place_live(&mut world, d, ids[d.population]);
+        }
+        let tf = Transform { position: d.position, rotation: d.rotation.to_euler() };
         let Some(e) = place(&mut world, None, d.prefab_id, tf, ids[d.population], &w, !initial) else { return false };
         if !initial {
             crate::spawn_group::junk::spawned(&mut world, e);
@@ -88,6 +91,15 @@ fn with_ctx(world: &RefCell<&mut World>, s: &mut Spawner, rng: &mut dyn SpawnRng
         None => s.handler.fill_populations(&mut ctx, &mut try_spawn).len(),
         Some(i) => s.handler.populations[i].spawn_repeating(&mut ctx, &mut try_spawn).len(),
     }
+}
+
+/// port: SpawnHandler.TrySpawn of an NPC or animal: `SpawnEntity(active: false)`,
+/// `AwakeFromInstantiate`, `Spawn` — as a spawn group's ([`crate::spawn_group::create`]).
+#[crate::probe::hit]
+fn place_live(world: &mut World, d: &SpawnDecision, population: u32) -> bool {
+    let Some(e) = crate::spawn_group::create(world, d.prefab_id, d.position, d.rotation, false) else { return false };
+    world.entity_mut(e).insert(Spawnable { population, prefab: d.prefab_id, position: d.position });
+    true
 }
 
 /// Spawns a population's prefab (`id`: a net id taken beforehand) with its decor scale; at runtime

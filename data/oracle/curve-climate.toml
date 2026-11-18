@@ -1,0 +1,22 @@
+# gf22's CurveOracle `climate` as config: each biome's live ClimateParameters.Temperature (Loop wrap).
+fn = "UnityEngine.AnimationCurve::Evaluate"
+args = ["f32"]
+this = [
+  "Climate:Arid.Temperature",
+  "Climate:Temperate.Temperature",
+  "Climate:Tundra.Temperature",
+  "Climate:Arctic.Temperature",
+  "Climate:Jungle.Temperature",
+]
+state = ["keys", "preWrapMode", "postWrapMode"]
+known = "Loop wrap + segment cache port is on fix-gatherfarm22 (rsf_farm::curve::evaluate_loop), not master"
+
+[[gen]] # every key ±3 ulps
+in = [{ ulps = 3, live = "keys[].time" }]
+
+[[gen]] # the wrap seams
+in = [{ ulps = 3, around = [0, 24, -24, 48] }]
+
+[[gen]]
+count = 800
+in = [{ range = [-0.5, 24.5] }]

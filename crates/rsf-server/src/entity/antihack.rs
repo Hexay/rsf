@@ -256,9 +256,8 @@ fn owner_prefab(world: &World, owner: rsf_physics::Owner) -> &str {
     }
 }
 
-/// port: BasePlayer.Teleport(Vector3) — `MovePosition` (the AntiHack tick path restarts there, in
-/// the parent's space; `ForceUpdateTriggers` may unparent), then `ForcePositionTo` to the owner.
-/// Harmony patches on it run first (`plugins::route`).
+/// port: BasePlayer.Teleport(Vector3) — `MovePosition` (AntiHack tick path restarts in the parent's
+/// space; `ForceUpdateTriggers`: parenting, hurt), `ForcePositionTo`; Harmony first (`plugins::route`).
 #[crate::probe::hit]
 pub fn teleport(world: &mut World, e: Entity, to: crate::math::Vec3) {
     if !crate::plugins::route::teleport(world, e, to) {
@@ -284,6 +283,7 @@ pub fn teleport_unrouted(world: &mut World, e: Entity, to: crate::math::Vec3) {
     move_to(world, e, to.into(), now);
     super::player_grid::move_player(world, e);
     crate::parent::trigger::force_update(world, e);
+    crate::vehicle::hurt::force_update(world, e);
     force(world, e, ForceRpc::PositionTo, to.into());
 }
 

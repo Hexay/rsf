@@ -8,7 +8,7 @@ use super::*;
 use crate::sim::SimTime;
 
 #[derive(Clone, Default)]
-struct Sink(Arc<Mutex<Vec<u8>>>);
+pub(super) struct Sink(Arc<Mutex<Vec<u8>>>);
 
 impl Write for Sink {
     fn write(&mut self, b: &[u8]) -> std::io::Result<usize> {
@@ -61,7 +61,7 @@ fn world(sink: &Sink) -> World {
     w
 }
 
-fn lines(sink: &Sink) -> Vec<Value> {
+pub(super) fn lines(sink: &Sink) -> Vec<Value> {
     let b = sink.0.lock().unwrap();
     String::from_utf8_lossy(&b).lines().map(|l| serde_json::from_str(l).unwrap()).collect()
 }

@@ -61,6 +61,7 @@ pub fn link(world: &mut World, e: Entity, kids: &[Entity]) {
             .map_or(NetworkableId(0), |k| net_id(world, k)),
     };
     let storage_uid = storage.map_or(NetworkableId(0), |k| net_id(world, k));
+    let base_train = super::engine::train_car::base_train(world, e, &info, kids);
     world.entity_mut(e).insert(MountPointSeats(seats));
     let Some(mut r) = world.get_mut::<Restored>(e) else { return };
     let msg = &mut r.0;
@@ -72,6 +73,9 @@ pub fn link(world: &mut World, e: Entity, kids: &[Entity]) {
     }
     if info.is("VehicleModuleCamper") {
         msg.camper_module = Some(Box::new(camper));
+    }
+    if let Some(t) = base_train {
+        msg.base_train = Some(Box::new(t));
     }
 }
 

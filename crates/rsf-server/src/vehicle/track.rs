@@ -90,6 +90,9 @@ impl Track {
         self.4
     }
 
+    /// Unseen after a recorded pose: its velocity expired.
+    pub fn unobserved(&self) -> bool { self.3.is_none() && self.1.is_some() }
+
     /// A snapshot step (a `SendNetworkUpdate`) still to come at exactly `t`.
     pub(super) fn snapshot_at(&self, t: f64) -> bool {
         self.0.iter().any(|s| s.t == t && s.group.is_some())

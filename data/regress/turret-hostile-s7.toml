@@ -23,7 +23,7 @@ console = false
 "window.sav" = "a78f66baecff2ddd502fa136a9fd9b1fafa9144518a318bbe9cf082c2c3b3747"
 
 [expect]
-max_differ = 47
+max_differ = 49
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 337
@@ -106,9 +106,12 @@ absent = [
     "rpc reload missing destroy @ pistol_revolver.entity: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/rowboat/rowboat.prefab, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console gametip.showtoast_translated @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "ConsoleCommand extra effect decal_bullet_flesh_entry_01 @ -: AntiHack ReloadHack: Request skipped (pistol_revolver.entity)",
+    "ConsoleCommand extra effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health # [player #]",
     "ConsoleCommand extra effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health # [player #]",
     "ConsoleCommand extra effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
@@ -116,7 +119,7 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     'ConsoleCommand missing console echo @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
     "ConsoleCommand missing destroy mlrs.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy player @ -: player hurt: #.# type # health # [player #]",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: -",
@@ -152,4 +155,5 @@ accepted = [
     """NPC hit deaths move onto vanilla's times; other causes back [fix-deaths2] — let through: cause back: ConsoleCommand missing console echo @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village")); cause back: ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: rpc doplace missing rpc client_firegun @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain")); cause back: ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain")); cause back: ConsoleCommand missing rpc client_firegun @ -: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))""",
     """merge churn: causes 6f3bab7c accepted (fix-deaths2) re-entered absent from fix-metab's older toml; numbers at or below master's [fix-metab] — let through: cause back: ConsoleCommand missing console echo @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village")); cause back: ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: rpc doplace missing rpc client_firegun @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain")); cause back: ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain")); cause back: ConsoleCommand missing rpc client_firegun @ -: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))""",
     "state≠ 190→191 is 3module_car 11896 baseEntity.flags Reserved7: last observed flip False (pins 91.30), at rest through 91.97 as the last viewer leaves (91.86); vanilla's end save has it True again (re-slept unobserved); same accidental match before the pins (out/evfix-diag) [fix-vehicles27b-pin] — let through: state≠ 191>190",
+    "bandit sentry scans every scantimer with 3 restored NPCs in its TargetTrigger (vanilla probe out/botfarm/repro/r23: AutoTurret.TargetScan entityContents.Count 3-4 on every sentry, lastScanTime ~1 s apart); the window's realtime scan phase is not in the save [fix-npc44-pin] — let through: differ 49>47",
 ]

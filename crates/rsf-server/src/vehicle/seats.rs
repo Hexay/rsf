@@ -1,5 +1,7 @@
 //! A vehicle's seats (its child `BaseMountable`s) and who drives it.
 
+pub mod swap;
+
 use bevy_ecs::prelude::*;
 
 use super::prefab;

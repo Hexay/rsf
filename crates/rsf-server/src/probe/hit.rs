@@ -7,13 +7,24 @@ use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 pub struct Hit {
-    tag: &'static str,
+    pub(super) tag: &'static str,
     on: AtomicBool,
+    /// `+rsf.trace` names this fn (`trace::install`).
+    armed: AtomicBool,
 }
 
 impl Hit {
     pub const fn new(tag: &'static str) -> Self {
-        Self { tag, on: AtomicBool::new(false) }
+        Self { tag, on: AtomicBool::new(false), armed: AtomicBool::new(false) }
+    }
+
+    #[inline]
+    pub fn armed(&self) -> bool {
+        self.armed.load(Ordering::Relaxed)
+    }
+
+    pub(super) fn arm(&self) {
+        self.armed.store(true, Ordering::Relaxed);
     }
 
     #[inline]
@@ -29,9 +40,13 @@ pub struct HitRef(pub &'static Hit);
 
 inventory::collect!(HitRef);
 
+pub(super) fn all() -> impl Iterator<Item = &'static Hit> {
+    inventory::iter::<HitRef>.into_iter().map(|h| h.0)
+}
+
 /// The tags of every instrumented fn, and of those called so far.
 pub fn hits() -> (BTreeSet<&'static str>, BTreeSet<&'static str>) {
-    let all: Vec<&Hit> = inventory::iter::<HitRef>.into_iter().map(|h| h.0).collect();
+    let all: Vec<&Hit> = all().collect();
     let hit = all.iter().filter(|h| h.on.load(Ordering::Relaxed)).map(|h| h.tag).collect();
     (all.iter().map(|h| h.tag).collect(), hit)
 }

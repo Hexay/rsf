@@ -3,6 +3,8 @@
 //! children), and the admin bonus (fuel, engine parts). A loaded car's: `modular_load`. Module
 //! editing and the lift are not ported.
 
+pub mod lock;
+
 use bevy_ecs::prelude::*;
 
 use crate::entity::invoke::{Invoke, schedule};

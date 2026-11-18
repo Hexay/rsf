@@ -11,6 +11,7 @@ pub mod entity_zones;
 pub mod equip;
 pub mod navbuild;
 pub mod pins;
+pub mod poses;
 pub mod scenario;
 pub mod sci2;
 pub mod shots;

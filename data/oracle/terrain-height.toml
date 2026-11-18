@@ -1,0 +1,11 @@
+# PhysicsOracle's GetHeight half as config: TerrainHeightMap.GetHeight(Vector3) on world 1000/12345.
+fn = "TerrainHeightMap::GetHeight"
+args = ["vec3"]
+this = ["TerrainMeta::HeightMap"]
+
+[[gen]]
+count = 3000
+in = [{ range = [-520, 520] }, { list = [0] }, { range = [-520, 520] }]
+
+[[gen]] # the map edges and texel seams near the centre
+in = [{ ulps = 2, around = [-500, 500, 0, 0.48828125] }, { list = [0] }, { ulps = 2, around = [-500, 500, 0, 0.48828125] }]

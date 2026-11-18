@@ -143,6 +143,14 @@ pub fn angle_v(from: Vec3, to: Vec3) -> f32 {
     (wide(wide(c).acos() as f32) * wide(57.29578)) as f32
 }
 
+/// port: Vector3.SignedAngle (Mathf.Sign(0) is 1)
+#[crate::probe::hit]
+pub fn signed_angle_v(from: Vec3, to: Vec3, axis: Vec3) -> f32 {
+    let c = rsf_physics::v3(from.y * to.z - from.z * to.y, from.z * to.x - from.x * to.z, from.x * to.y - from.y * to.x);
+    let s = axis.x * c.x + axis.y * c.y + axis.z * c.z;
+    angle_v(from, to) * if s < 0.0 { -1.0 } else { 1.0 }
+}
+
 /// port: Vector3.operator ==
 #[crate::probe::hit]
 pub fn eq_v(a: Vec3, b: Vec3) -> bool {

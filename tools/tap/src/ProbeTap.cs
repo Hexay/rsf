@@ -17,7 +17,7 @@ namespace Rsf.Tap
     /// record format: docs/net/PROBES.md. Main thread only. The prefix encodes args/watch (pre-call)
     /// into the record; the finalizer adds `ret` and writes it, so nested records precede their parent's.
     /// </summary>
-    internal static class ProbeTap
+    internal static partial class ProbeTap
     {
         /// `RSF_PROBE_MAX_MB` (default 1024): probe.jsonl stops growing past it (vector probes with
         /// big graphs over a long scenario need more).
@@ -34,7 +34,16 @@ namespace Rsf.Tap
             /// Shared by the fn's overloads.
             public Budget Budget;
             public VectorSpec Vector;
+            public ProbeWhen When;
+            /// `when.args` keys → (root, members) as `Watch`.
+            public Dictionary<string, (int Root, string[] Members)> WhenPaths;
+            public int Stack;
+            /// Calls in flight of this fn, when some spec is `within` it; the parent's, for that spec.
+            public Flight Own, Within;
+            public string SpecFn, WithinFn;
         }
+
+        private sealed class Flight { public int N; }
 
         /// One probed call in flight: the record so far, and for a vector probe its `pre` snapshot.
         private sealed class Call
@@ -44,6 +53,8 @@ namespace Rsf.Tap
             public List<object> Nodes;
             public string Pre;
             public bool Skip;
+            /// Not recorded; only ends the call's flight.
+            public bool Silent;
         }
 
         private sealed class Budget
@@ -104,6 +115,14 @@ namespace Rsf.Tap
                     catch (Exception ex) { Debug.LogWarning($"[rsf-tap] probe {spec.Fn} not patched: {ex.Message}"); }
                 }
             }
+            var flights = Bounds.Values.Where(b => b.WithinFn != null).Select(b => b.WithinFn).Distinct().ToDictionary(f => f, f => new Flight());
+            foreach (var b in Bounds.Values)
+            {
+                if (b.WithinFn != null) b.Within = flights[b.WithinFn];
+                if (flights.TryGetValue(b.SpecFn, out var own)) b.Own = own;
+            }
+            foreach (var f in flights.Keys.Where(f => !Bounds.Values.Any(b => b.SpecFn == f)))
+                Debug.LogWarning("[rsf-tap] probe within an unprobed fn (never records): " + f);
             Debug.Log($"[rsf-tap] probes: {patched} methods patched from {path}");
             if (Environment.GetEnvironmentVariable("RSF_TAP_NAV") == "1") NavTap.Patch(harmony);
         }
@@ -122,16 +141,33 @@ namespace Rsf.Tap
                 Watch = spec.Watch.Select(w => { var s = w.Split('.'); return (w, Index(s[0]), s); }).ToArray(),
                 UserArg = Array.FindIndex(ps, p => typeof(BasePlayer).IsAssignableFrom(p.ParameterType.IsByRef ? p.ParameterType.GetElementType() : p.ParameterType)),
                 Budget = budget,
+                When = spec.When,
+                WhenPaths = spec.When?.Args.ToDictionary(a => a.Key, a => { var s = a.Key.Split('.'); return (Index(s[0]), s); }),
+                Stack = spec.Stack,
+                SpecFn = spec.Fn,
+                WithinFn = spec.Within,
             };
         }
+
+        private static bool Admits(Bound b, object inst, object[] args, BasePlayer user, double now) =>
+            b.When == null || b.When.Admits(ProbeTargets.OwnerOf(inst), user, now, k =>
+            {
+                var (root, members) = b.WhenPaths[k];
+                var sb = new StringBuilder();
+                ProbeValue.Append(sb, root == Missing ? null : ProbeValue.Walk(root == This ? inst : args[root], members, 1));
+                return sb.ToString();
+            });
 
         private static void Prefix(object __instance, object[] __args, MethodBase __originalMethod, out Call __state)
         {
             __state = null;
             if (_out == null || Thread.CurrentThread.ManagedThreadId != _mainThread || !Bounds.TryGetValue(__originalMethod, out var b)) return;
+            if (b.Within != null && b.Within.N == 0) return;
             var t0 = Stopwatch.GetTimestamp();
+            if (b.Own != null) b.Own.N++;
             var now = TapWriter.Seconds();
-            if (OverBudget(b, now))
+            var user = b.UserArg >= 0 ? __args[b.UserArg] as BasePlayer : __instance as BasePlayer;
+            if (!Admits(b, __instance, __args, user, now) || OverBudget(b, now))
             {
                 // A vector probe's skipped call still nests: `replay vectors` must not hand its
                 // children to the next record of this depth.
@@ -143,6 +179,7 @@ namespace Rsf.Tap
                     skip.Append(",\"depth\":").Append(_depth++).Append(",\"skip\":true");
                     __state = new Call { Sb = skip, B = b, Skip = true };
                 }
+                else if (b.Own != null) __state = new Call { B = b, Silent = true };
                 _ticks += Stopwatch.GetTimestamp() - t0;
                 return;
             }
@@ -151,10 +188,10 @@ namespace Rsf.Tap
             ProbeValue.Str(sb, b.Fn);
             sb.Append(",\"depth\":").Append(_depth++).Append(",\"ent\":");
             ProbeValue.Append(sb, ProbeTargets.OwnerOf(__instance));
-            var user = b.UserArg >= 0 ? __args[b.UserArg] as BasePlayer : __instance as BasePlayer;
             sb.Append(",\"user\":");
             if (user == null) sb.Append("null");
             else sb.Append(((ulong)user.userID).ToString(CultureInfo.InvariantCulture));
+            if (b.Stack > 0) ProbeWhen.AppendStack(sb, b.Stack);
             sb.Append(",\"v\":{");
             var first = true;
             foreach (var (name, i) in b.Args)
@@ -219,6 +256,8 @@ namespace Rsf.Tap
 
         private static void Finish(Call call, bool hasRet, object ret, bool threw)
         {
+            if (call.B.Own != null) call.B.Own.N--;
+            if (call.Silent) return;
             var t0 = Stopwatch.GetTimestamp();
             _depth--;
             var sb = call.Sb;
@@ -244,53 +283,6 @@ namespace Rsf.Tap
             sb.Append("}\n");
             Write(sb);
             _ticks += Stopwatch.GetTimestamp() - t0;
-        }
-
-        private static void Write(StringBuilder sb)
-        {
-            lock (Gate)
-            {
-                if (_out != null && _bytes + sb.Length <= MaxBytes)
-                {
-                    _bytes += sb.Length;
-                    _out.Write(sb.ToString());
-                    _records++;
-                }
-                else _dropped++;
-            }
-        }
-
-        /// A record built outside the generic probes (NavTap); `v` writes the object's members.
-        public static void Raw(string fn, Action<StringBuilder> v)
-        {
-            if (_out == null || Thread.CurrentThread.ManagedThreadId != _mainThread) return;
-            var sb = new StringBuilder(256);
-            sb.Append("{\"t\":").Append(TapWriter.Format(TapWriter.Seconds())).Append(",\"seq\":").Append(_seq++).Append(",\"fn\":");
-            ProbeValue.Str(sb, fn);
-            sb.Append(",\"depth\":").Append(_depth).Append(",\"ent\":null,\"user\":null,\"v\":{");
-            v(sb);
-            Write(sb.Append("}}\n"));
-        }
-
-        public static void Flush()
-        {
-            lock (Gate) _out?.Flush();
-        }
-
-        public static string Close()
-        {
-            lock (Gate)
-            {
-                _out?.Dispose();
-                _out = null;
-            }
-            return Summary();
-        }
-
-        public static string Summary()
-        {
-            var ms = _ticks * 1000.0 / Stopwatch.Frequency;
-            return $"{{\"records\":{_records},\"dropped\":{_dropped},\"capped\":{_capped},\"bytes\":{_bytes},\"ms\":{ms.ToString("F1", CultureInfo.InvariantCulture)}}}";
         }
     }
 }
