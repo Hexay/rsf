@@ -119,19 +119,19 @@ fn terrain_check(p: &PointCheck, w: &Env, filter: &SpawnFilter, at: Vec3) -> boo
 
 #[crate::probe::hit]
 /// port: BoundsCheckEx.ApplyBoundsChecks — rejects on a solid collider whose layer *index* ANDs
-/// with the mask (vanilla's bug: the mask's bit 0 makes that every odd layer it queries).
+/// with the mask (vanilla's bug: the mask's bit 0 makes that every odd layer it queries). Its box
+/// is half the bounds: the extents go to OBB's `(position, size, rotation)` ctor.
 fn bounds_check(bounds: Option<&rsf_physics::vanilla::Bounds>, w: &Env, pos: Vec3, rot: Quat, scale: Vec3) -> bool {
     let Some(b) = bounds else { return true };
     let query = 0x40000 | BOUNDS_CHECK_MASK;
     let reject = (0..32).filter(|&l| query >> l & 1 != 0 && l & BOUNDS_CHECK_MASK != 0).fold(0, |m, l| m | 1 << l);
     let center = add(pos, rot * scaled(Vec3::new(b.center.x, b.center.y, b.center.z), scale));
-    let half = scaled(Vec3::new(b.extents.x, b.extents.y, b.extents.z), scale);
+    let half = scaled(Vec3::new(b.extents.x * 0.5, b.extents.y * 0.5, b.extents.z * 0.5), scale);
     let q = quat(rot.x, rot.y, rot.z, rot.w);
     let obb = rsf_physics::Obb { center: v3(center.x, center.y, center.z), rotation: q, half: v3(half.x, half.y, half.z) };
     let mut hits = Vec::new();
     w.phys.world.overlap(&rsf_physics::shape::Volume::Box(obb), &QueryFilter::mask(reject), &mut hits);
     if let Some(&h) = hits.first() {
-        tracing::debug!("spawn: bounds reject at {pos:?}: {:?} {:?}", h, w.phys.world.describe(h));
-    }
+        tracing::debug!("spawn: bounds reject at {pos:?}: {:?} {:?}", h, w.phys.world.describe(h));    }
     hits.is_empty()
 }

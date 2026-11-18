@@ -127,6 +127,7 @@ impl Sim {
         let vending = world.resource::<crate::config::ServerConfig>().truth.join("vending.json");
         crate::deployable::display::vending_defs::load(&mut world, &vending);
         crate::vehicle::shore_drift::load(&mut world);
+        crate::vehicle::conditionals::data::load(&mut world);
         crate::world::safe_zones::load(&mut world);
         crate::loot::fill::load(&mut world);
         crate::farming::install(&mut world);
@@ -149,6 +150,7 @@ impl Sim {
         // After populate: its pins reserve vanilla's uids first.
         crate::npc::spawn::init(&mut world);
         crate::children::link_restored(&mut world);
+        crate::entity::child_colliders::add_restored(&mut world);
         crate::spawn_group::load_npc_defs(&mut world);
         crate::children::spawn_for_restored(&mut world);
         crate::deployable::display::post_server_load(&mut world);

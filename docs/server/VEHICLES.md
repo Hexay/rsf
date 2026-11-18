@@ -712,6 +712,12 @@ layer above feeds it unchanged when it lands.
 
 ## Not ported (and why)
 
+- Restored modular cars' boot settle, world checks only: npcw1's bare chassis 2568 tips from the
+  save's 45.9° to 60.9° pitch and stops at frame 470 (`NetworkPositionTick @x,y,z` in
+  det-invokes): CarPhysics + WheelCollider rigid-body motion that ours cannot seed (vehicles are
+  not PhysX bodies even under `+rsf.physx 1`: PHYSX.md § Not done). `task npc:world` pins it
+  (`tests/npc_world.rs` `rest_pins`): det-end.sav's pose (position + rotation, `rsf.pose
+  <file>~ x y z rx ry rz`) at the last frame the car moved. A pin, not a port.
 - Deep-sea RHIBs (`rhib.deepsea`): their `rhibaidriver` child is a `BoatAI`, ported in
   `spawn_group/boat_ai/` (OnTick on `BoatWorkQueue` the frame after the invoke, the states,
   context steering, avoidance feelers, think/pursuit, group coordination, RemoveAI). Its steering
