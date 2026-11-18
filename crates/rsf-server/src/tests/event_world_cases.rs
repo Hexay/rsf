@@ -91,9 +91,9 @@ fn puzzle_radiation_matches_vanilla() {
 }
 
 #[test]
-#[ignore = "needs out/truth/26139947 (+ deepsea.json, or RSF_DEEPSEA_JSON), the m2 map + colliders and a vanilla deepsea-open run"]
-fn deepsea_open_matches_vanilla() {
-    let log = std::env::var("RSF_DEEPSEA_OPEN").unwrap_or_else(|_| format!("{OUT}/ev31/deepsea2/server.log"));
+#[ignore = "needs out/truth/26139947 (+ deepsea.json, or RSF_DEEPSEA_JSON), the m2 map + colliders and a vanilla deepsea-cycle run"]
+fn deepsea_cycle_matches_vanilla() {
+    let log = std::env::var("RSF_DEEPSEA_CYCLE").unwrap_or_else(|_| format!("{OUT}/ev32/deepsea3/server.log"));
     world_check_cfg(&log, |_| {}, |w| {
         if let Ok(p) = std::env::var("RSF_DEEPSEA_JSON") {
             crate::deep_sea_open::load(w, std::path::Path::new(&p));

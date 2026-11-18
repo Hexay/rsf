@@ -45,8 +45,14 @@ impl Shared {
             return;
         }
         if self.fill.get(self.next).is_some_and(|d| d.f < f) {
+            let from = self.next;
             while self.fill.get(self.next).is_some_and(|d| d.f < f) {
                 self.next += 1;
+            }
+            if tracing::enabled!(target: "lockstep", tracing::Level::DEBUG) {
+                for (i, d) in self.fill[from..self.next].iter().enumerate().filter(|(i, _)| !self.taken.get(*i).copied().unwrap_or(false)) {
+                    tracing::debug!(target: "lockstep", "census: ours skipped {} at frame {} (#{})", d.key, d.f, from + i);
+                }
             }
             self.taken.clear();
         }

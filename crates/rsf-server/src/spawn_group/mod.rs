@@ -31,6 +31,9 @@ use bevy_ecs::prelude::*;
 pub use data::{Dwelling, Group};
 pub use loadout::{NpcDefs, restored_kit};
 pub use npc::server_init_spawned as npc_server_init;
+pub use members::Instance;
+pub use npc::{DwellingGroups, awake};
+pub use spawn::{fill, spawn_tick};
 pub use puzzle::{puzzlereset_command, respawn_carried};
 use crate::entity::invoke_handler::{InvokeAction, Key};
 

@@ -4,7 +4,7 @@
 use bevy_ecs::prelude::*;
 
 use super::spawn::spawn_initial;
-use super::{GroupSender, Live, SpawnGroups, action, loadout, tick};
+use super::{Group, GroupSender, Live, SpawnGroups, action, loadout, tick};
 use crate::entity::invoke_handler::{InvokeHandler, invoke_randomized};
 use crate::math::Vec3;
 use crate::rand;
@@ -70,16 +70,20 @@ pub fn server_init(world: &mut World, e: Entity, prefab: u32) {
     super::chatter::server_init(world, e);
 }
 
-#[crate::probe::hit]
-/// port: SpawnGroup.Awake of each of the dwelling's groups (`AwakeFromInstantiate`, before it
-/// spawns): `LocalClock.Add` for a timed one, SpawnHandler's list for a non-temporary one,
-/// `Invoke(SpawnInitial, 1)` for a forced one. The
-/// groups go live under the dwelling's pose; their indices come back. TODO: the Tier topology
-/// check (dwellings' groups are all-tier).
+/// The dwelling prefab's groups awake ([`awake`]) at `AwakeFromInstantiate`, before it spawns.
 pub fn dwelling_awake(world: &mut World, prefab: u32, pos: Vec3, rot: Quat) -> Vec<usize> {
     let Some(d) = world.resource::<SpawnGroups>().dwellings.get(&prefab).cloned() else { return Vec::new() };
+    awake(world, &d.groups, pos, rot)
+}
+
+#[crate::probe::hit]
+/// port: SpawnGroup.Awake of an instantiated prefab's groups (prefab space) under its pose:
+/// `LocalClock.Add` for a timed one, SpawnHandler's list for a non-temporary one,
+/// `Invoke(SpawnInitial, 1)` for a forced one; the live indices in `groups` order. TODO: the Tier
+/// topology check (dwellings' groups are all-tier).
+pub fn awake(world: &mut World, groups: &[Group], pos: Vec3, rot: Quat) -> Vec<usize> {
     let mut out = Vec::new();
-    for g in &d.groups {
+    for g in groups {
         let g = g.placed(pos, rot);
         let mut clock = None;
         if g.respawn_max != f32::INFINITY {

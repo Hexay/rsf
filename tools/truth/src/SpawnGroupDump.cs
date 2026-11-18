@@ -251,7 +251,7 @@ namespace Rsf.Truth
 
         private static string Bits(float v) => System.BitConverter.SingleToInt32Bits(v).ToString("x8");
 
-        private static SortedDictionary<string, object> Local(Ser ser, Object c, Transform tf, Transform root)
+        internal static SortedDictionary<string, object> Local(Ser ser, Object c, Transform tf, Transform root)
         {
             var d = ser.Expand(c);
             d["$type"] = c.GetType().Name;

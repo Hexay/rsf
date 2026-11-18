@@ -2,8 +2,7 @@
 //! sync vars (weaver ids 0–2: `TimeToWipe` f32, `TimeToNextOpening` f32,
 //! `CurrentEntrancePortalDirection` int; `entity::sync_vars`). The save does not carry the
 //! invoke's phase: a replay snaps it onto vanilla's `PackedSyncVar` sends (pins `sync_sends`).
-//! Opening: `deep_sea_open`. Not ported: `CloseDeepSea` and the open state (wipe countdown,
-//! steps, radiation).
+//! Opening: `deep_sea_open`; open: `deep_sea_life`; closing: `deep_sea_close`.
 
 use std::ops::Range;
 
@@ -141,17 +140,17 @@ pub fn frame(world: &mut World) {
     }
 }
 
-/// port: DeepSeaManager.ServerTick — the closed branch.
+/// port: DeepSeaManager.ServerTick — the closed branch, then the open one
+/// ([`crate::deep_sea_life::open_tick`]).
 #[crate::probe::hit]
 fn server_tick(world: &mut World, e: Entity) {
-    if ctx::has(world, e, OPEN) || ctx::has(world, e, BUSY) {
-        // TODO: the open state's TimeToWipe countdown, wipe steps and radiation volume.
-        return;
+    if !ctx::has(world, e, OPEN) && !ctx::has(world, e, BUSY) {
+        let Some(v) = time_to_next_opening(world, e) else { return };
+        if v <= 0.0 {
+            crate::deep_sea_open::open(world, e);
+        } else {
+            set_time_to_next_opening(world, e, v - 1.0);
+        }
     }
-    let Some(v) = time_to_next_opening(world, e) else { return };
-    if v <= 0.0 {
-        crate::deep_sea_open::open(world, e);
-        return;
-    }
-    set_time_to_next_opening(world, e, v - 1.0);
+    crate::deep_sea_life::open_tick(world, e);
 }

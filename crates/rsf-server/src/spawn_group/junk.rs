@@ -50,20 +50,23 @@ pub fn install(world: &mut World) {
 
 #[crate::probe::hit]
 /// port: JunkPile.ServerInit + JunkPile.Spawn of a pile a population spawned — its groups' Awake
-/// (at instantiate), StartTimeout, `StartCoroutine(SpawnInitialCoroutine)`, then Spawn's
-/// `Invoke(KillIfOnSleepingBag, 4, 2)`; JunkPileWater.ServerInit's EnqueueNearPlayersCheck.
-pub fn spawned(world: &mut World, e: Entity) {
-    let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else { return };
-    let Some(info) = world.resource::<Prefabs>().get(prefab).cloned() else { return };
+/// (at instantiate), StartTimeout (GhostShip's is empty), `StartCoroutine(SpawnInitialCoroutine)`,
+/// then Spawn's `Invoke(KillIfOnSleepingBag, 4, 2)`; JunkPileWater.ServerInit's
+/// EnqueueNearPlayersCheck. The pile's live groups (prefab group order) come back.
+pub fn spawned(world: &mut World, e: Entity) -> Vec<usize> {
+    let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else { return Vec::new() };
+    let Some(info) = world.resource::<Prefabs>().get(prefab).cloned() else { return Vec::new() };
     if !info.is("JunkPile") || !world.contains_resource::<SpawnGroups>() {
-        return;
+        return Vec::new();
     }
     let order = world.get_resource::<SpawnGroups>().and_then(|s| s.dwellings.get(&prefab)).map(|d| d.spawn_groups.clone());
-    let Some(tf) = world.get::<Transform>(e).copied() else { return };
+    let Some(tf) = world.get::<Transform>(e).copied() else { return Vec::new() };
     let live = npc::dwelling_awake(world, prefab, tf.position, Quat::euler(tf.rotation));
-    let timeout = 1800.0 + crate::rand::unpinned_range(world, "JunkPile.StartTimeout", -30.0, 30.0);
-    invoke_randomized(world, e, "JunkPile.TimeOut", timeout, -1.0, 0.0);
-    invoke_randomized(world, e, "JunkPile.CheckEmpty", 10.0, 30.0, 5.0);
+    if !info.is("GhostShip") {
+        let timeout = 1800.0 + crate::rand::unpinned_range(world, "JunkPile.StartTimeout", -30.0, 30.0);
+        invoke_randomized(world, e, "JunkPile.TimeOut", timeout, -1.0, 0.0);
+        invoke_randomized(world, e, "JunkPile.CheckEmpty", 10.0, 30.0, 5.0);
+    }
     let groups = order.unwrap_or_default().iter().filter_map(|&g| live.get(g).copied()).collect();
     let until = crate::determinism::start::time(world) + 1.0;
     world.get_resource_or_init::<Coroutines>().0.push(Coroutine { until, groups, next: 0, last: None });
@@ -73,6 +76,7 @@ pub fn spawned(world: &mut World, e: Entity) {
     let half = SLEEPING_BAG_CHECK * 0.5;
     let check = SLEEPING_BAG_CHECK + crate::rand::unpinned_range(world, "FacepunchBehaviour.Invoke", -half, half);
     invoke_randomized(world, e, "JunkPile.KillIfOnSleepingBag", check, -1.0, 0.0);
+    live
 }
 
 /// End of frame: each resumed pile's next group.

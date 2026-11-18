@@ -46,6 +46,15 @@ pub fn spawn_tick(world: &mut World, i: usize) {
 }
 
 #[crate::probe::hit]
+/// port: SpawnGroup.Fill
+pub fn fill(world: &mut World, i: usize) {
+    let g = def(world, i);
+    if g.active {
+        spawn(world, i, g.max_population);
+    }
+}
+
+#[crate::probe::hit]
 /// port: SpawnGroup.Spawn(int) — a generic point stays taken after `ObjectSpawned`;
 /// JunkpileNPCSpawner's override spawns only within `ai.npc_junkpilespawn_chance`.
 fn spawn(world: &mut World, i: usize, n: i32) {
@@ -65,7 +74,7 @@ fn spawn(world: &mut World, i: usize, n: i32) {
         if world.resource::<Prefabs>().get(prefab).is_none() {
             continue;
         }
-        let Some((p, pos, rot)) = get_spawn_point(world, i) else { continue };
+        let Some((p, pos, rot)) = get_spawn_point(world, i, prefab) else { continue };
         let unsaved = g.block_saving && g.points[p].kind != PointKind::SpaceChecking;
         let Some(e) = create(world, prefab, pos, rot, unsaved) else { continue };
         if let Some(a) = anchor {
@@ -116,17 +125,30 @@ fn get_prefab(world: &mut World, i: usize) -> Option<u32> {
 /// port: SpawnGroup.GetSpawnPoint — the first free point from a random start. A prefab needing
 /// the navmesh samples it there: found at the point (TODO: the sampled position; tools/tap builds
 /// navmeshes synchronously, so dungeon cells have theirs at InitSpawnGroups). TODO:
-/// `HasPlayersIntersecting`, SpaceCheckingSpawnPoint's bounds check.
-fn get_spawn_point(world: &mut World, i: usize) -> Option<(usize, Vec3, Quat)> {
+/// `HasPlayersIntersecting`.
+fn get_spawn_point(world: &mut World, i: usize, prefab: u32) -> Option<(usize, Vec3, Quat)> {
     let l = &world.resource::<SpawnGroups>().live[i];
     let (points, free, anchor) = (l.def.points.clone(), l.free.clone(), l.anchor);
     let start = rand::range_int(world, "SpawnGroup.GetSpawnPoint", 0, points.len() as i32) as usize;
-    let p = (0..points.len()).map(|k| (start + k) % points.len()).find(|&p| free[p])?;
+    let p = (0..points.len()).map(|k| (start + k) % points.len()).find(|&p| free[p] && (anchor.is_some() || space_free(world, &points[p], prefab)))?;
     let (pos, rot) = match anchor {
         Some(a) => super::anchored::location(world, a, &points[p])?,
         None => location(world, &points[p]),
     };
     Some((p, pos, rot))
+}
+
+#[crate::probe::hit]
+/// port: SpaceCheckingSpawnPoint.IsAvailableTo → SpawnHandler.CheckBounds — no collider of the
+/// mask (triggers too) in the prefab's bounds, scaled, at the point's own pose. TODO: anchored
+/// points (cargo).
+fn space_free(world: &World, p: &Point, prefab: u32) -> bool {
+    let Some((mask, scale)) = p.bounds_check else { return true };
+    let Some(b) = world.resource::<Prefabs>().get(prefab).and_then(|i| i.bounds) else { return true };
+    let rot = rsf_physics::Quat { x: p.rotation.x, y: p.rotation.y, z: p.rotation.z, w: p.rotation.w };
+    let center = v3(p.position.x, p.position.y, p.position.z) + crate::math::unity::rotate(rot, b.center * scale);
+    let filter = QueryFilter { hit_triggers: true, ..QueryFilter::mask(mask) };
+    !world.resource::<crate::physics::Physics>().world.check_box(center, b.extents * scale, rot, &filter)
 }
 
 #[crate::probe::hit]

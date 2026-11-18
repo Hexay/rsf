@@ -1,8 +1,8 @@
-//! `DeepSeaManager.OpenDeepSea` and `OpenDeepSeaAsync` up to its content (docs/server/EVENTS.md
-//! § Deep sea): portal directions, the timers, then `GenerateContentAsync`'s floating cities,
-//! islands, ghost ships and RHIB groups, one per `WaitEntitySpawnInterval` (mid-frame resumes).
-//! Not ported yet: `TriggerSpawnGroups`, nav meshes, portals' activation, billboards, the crate
-//! and the rad volumes; the manager stays Busy.
+//! `DeepSeaManager.OpenDeepSea` and `OpenDeepSeaAsync` (docs/server/EVENTS.md § Deep sea): portal
+//! directions, the timers, `GenerateContentAsync`'s floating cities, islands, ghost ships and
+//! RHIB groups (one per `WaitEntitySpawnInterval`), `TriggerSpawnGroups`
+//! ([`crate::deep_sea_spawners`]), the islands' nav meshes, then the opening's end
+//! ([`crate::deep_sea_life::finish_open`]). Waits resume mid-frame.
 
 use std::collections::VecDeque;
 
@@ -10,6 +10,7 @@ use bevy_ecs::prelude::*;
 
 use crate::base::flags::{BUSY, OPEN, RESERVED2};
 use crate::deep_sea_scatter::{CITY, GHOST_SHIP, ISLAND, Kind, RHIB, Run, Scatter};
+use crate::deep_sea_spawners::{Trigger, Wait};
 use crate::deployable::ctx;
 use crate::math::Vec3;
 use crate::rand;
@@ -21,6 +22,9 @@ const SPAWN_INTERVAL: f32 = 5.0;
 /// Content kinds in generation order, with their deepsea.json ref arrays; a kind without refs is
 /// skipped (islands are not: theirs is unconditional).
 const STAGES: [(Kind, &str); 3] = [(CITY, "floatingCityRefs"), (ISLAND, "islandRefs"), (GHOST_SHIP, "ghostShipRefs")];
+/// `Content` slots: `ServerFloatingCities`, `ServerIslands`, `ServerGhostShips`.
+pub const ISLANDS: usize = 1;
+pub const GHOST_SHIPS: usize = 2;
 
 /// Each stage's placement callback (census site).
 const PLACED: [&str; 3] = ["DeepSeaManager.<GenerateContentAsync>b__113_0", "DeepSeaManager.<GenerateContentAsync>b__113_1", "DeepSeaManager.<GenerateContentAsync>b__113_2"];
@@ -33,15 +37,31 @@ pub struct DeepSeaData(pub [Vec<u32>; 3]);
 #[derive(Resource, Debug, Default)]
 pub struct Content(pub [Vec<Entity>; 3]);
 
-/// `OpenDeepSeaAsync` in its content generation, on the manager.
+/// `ExitPortalDirection` and `placedPoints.Count`, as the manager last set them.
+#[derive(Component, Debug, Default, Clone, Copy)]
+pub struct OpenInfo {
+    pub exit: i32,
+    pub placed: usize,
+}
+
+/// A coroutine wait: until a time, or the frame after one.
+#[derive(Debug, Clone, Copy)]
+enum Resume {
+    At(f32),
+    After(u64),
+}
+
+/// `OpenDeepSeaAsync` in progress, on the manager.
 #[derive(Component, Debug)]
 pub struct Opening {
     scatter: Scatter,
     stage: usize,
     run: Option<Run>,
     queue: VecDeque<u32>,
-    resume: f32,
-    pub exit: i32,
+    trigger: Option<Trigger>,
+    /// Islands whose nav mesh is done (`GenerateIslandNavMeshes`).
+    nav: Option<usize>,
+    resume: Resume,
 }
 
 fn data(world: &mut World) -> DeepSeaData {
@@ -52,7 +72,8 @@ fn data(world: &mut World) -> DeepSeaData {
     load(world, &path)
 }
 
-/// `path`'s refs (truth deepsea.json) as the [`DeepSeaData`] resource.
+/// `path`'s refs and spawners (truth deepsea.json) as [`DeepSeaData`] and
+/// [`crate::deep_sea_spawners::SpawnerDefs`]; the manager's fields as [`crate::deep_sea_life`]'s.
 pub fn load(world: &mut World, path: &std::path::Path) -> DeepSeaData {
     let json: serde_json::Value = std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
     let prefabs = world.resource::<crate::truth::Prefabs>();
@@ -62,12 +83,14 @@ pub fn load(world: &mut World, path: &std::path::Path) -> DeepSeaData {
         tracing::warn!("deep sea: no content refs in {}", path.display());
     }
     world.insert_resource(d.clone());
+    crate::deep_sea_spawners::load(world, &json);
+    crate::deep_sea_life::load(world, &json);
     d
 }
 
 #[crate::probe::hit]
 /// port: CardinalDirectionEx.Opposite
-fn opposite(d: i32) -> i32 {
+pub fn opposite(d: i32) -> i32 {
     match d {
         1 => 3,
         2 => 4,
@@ -79,35 +102,71 @@ fn opposite(d: i32) -> i32 {
 
 #[crate::probe::hit]
 /// port: DeepSeaManager.GeneratePortalDirections — North..West less the current entrance,
-/// `List.GetRandom`; returns the exit direction.
-fn generate_portal_directions(world: &mut World, e: Entity) -> i32 {
+/// `List.GetRandom`; the exit faces the other way.
+fn generate_portal_directions(world: &mut World, e: Entity) {
     let current = crate::deep_sea::entrance_direction(world, e);
     let list: Vec<i32> = (1..=4).filter(|&d| d != current).collect();
     let pick = list[rand::range_int(world, "DeepSeaManager.GeneratePortalDirections", 0, list.len() as i32) as usize];
+    world.entity_mut(e).insert(OpenInfo { exit: opposite(pick), placed: 0 });
     crate::deep_sea::set_entrance_direction(world, e, pick);
-    opposite(pick)
 }
 
 #[crate::probe::hit]
 /// port: DeepSeaManager.OpenDeepSea — the coroutine runs to its first wait at once.
 pub fn open(world: &mut World, e: Entity) {
-    let exit = generate_portal_directions(world, e);
+    generate_portal_directions(world, e);
     // OpenDeepSeaAsync, up to GenerateContentAsync
     ctx::set_local(world, e, BUSY, true);
     crate::deep_sea::set_time_to_wipe(world, e, WIPE_DURATION);
     crate::deep_sea::set_time_to_next_opening(world, e, 0.0);
-    world.init_resource::<Content>();
+    world.insert_resource(Content::default());
     let scatter = Scatter::new(&[CITY, ISLAND, GHOST_SHIP, RHIB]);
-    resume(world, e, Opening { scatter, stage: 0, run: None, queue: VecDeque::new(), resume: 0.0, exit });
+    resume(world, e, Opening { scatter, stage: 0, run: None, queue: VecDeque::new(), trigger: None, nav: None, resume: Resume::At(0.0) });
     ctx::set_local(world, e, RESERVED2, true);
 }
 
-/// Runs the coroutine to its next wait; past the content it waits forever (not ported further).
+/// Runs the coroutine to its next wait, or to its end.
 fn resume(world: &mut World, e: Entity, mut op: Opening) {
-    if !step(world, &mut op) {
-        op.resume = f32::INFINITY;
+    match advance(world, &mut op) {
+        Some(r) => {
+            op.resume = r;
+            world.entity_mut(e).insert(op);
+        }
+        None => crate::deep_sea_life::finish_open(world, e),
     }
-    world.entity_mut(e).insert(op);
+}
+
+fn advance(world: &mut World, op: &mut Opening) -> Option<Resume> {
+    let now = crate::determinism::start::time(world);
+    let frame = world.resource::<crate::sim::SimTime>().frame;
+    if op.trigger.is_none() {
+        if content_step(world, op) {
+            return Some(Resume::At(now + SPAWN_INTERVAL));
+        }
+        let c = world.resource::<Content>();
+        op.trigger = Some(Trigger::new(&c.0[ISLANDS], &c.0[GHOST_SHIPS]));
+    }
+    if op.nav.is_none() {
+        match crate::deep_sea_spawners::step(world, op.trigger.as_mut()?) {
+            Wait::Seconds(s) => return Some(Resume::At(now + s)),
+            Wait::Frame => return Some(Resume::After(frame)),
+            Wait::Done => op.nav = Some(0),
+        }
+    }
+    generate_island_nav_meshes(world, op.nav.as_mut()?).then_some(Resume::After(frame))
+}
+
+#[crate::probe::hit]
+/// port: DeepSeaManager.GenerateIslandNavMeshes — `AI.move`, RustNav (not `useUnityNavmesh`):
+/// each island's `UpdateNavMeshAndWait` registers its IndependantNavmesh at once and the yielded
+/// finished coroutine resumes a frame later; `true` while one is left. TODO: the nav meshes.
+fn generate_island_nav_meshes(world: &mut World, done: &mut usize) -> bool {
+    let islands = world.resource::<Content>().0[ISLANDS].len();
+    if *done < islands {
+        *done += 1;
+        return true;
+    }
+    false
 }
 
 #[crate::probe::hit]
@@ -120,9 +179,9 @@ fn shuffled(world: &mut World, refs: &[u32]) -> VecDeque<u32> {
 }
 
 #[crate::probe::hit]
-/// port: DeepSeaManager.GenerateContentAsync — runs until the next wait (`true`, `resume` set)
-/// or past the ghost ships (`false`).
-fn step(world: &mut World, op: &mut Opening) -> bool {
+/// port: DeepSeaManager.GenerateContentAsync — runs until the next wait (`true`) or past the RHIB
+/// groups (`false`).
+fn content_step(world: &mut World, op: &mut Opening) -> bool {
     let data = data(world);
     loop {
         // the RHIB groups follow the content kinds (`AI.scientist_spawners_enabled`, default on)
@@ -151,14 +210,17 @@ fn step(world: &mut World, op: &mut Opening) -> bool {
         } else {
             place(world, op.stage, p, &mut op.queue, refs);
         }
-        op.resume = crate::determinism::start::time(world) + SPAWN_INTERVAL;
+        let n = op.scatter.placed.len();
+        for mut info in world.query::<&mut OpenInfo>().iter_mut(world) {
+            info.placed = n;
+        }
         return true;
     }
 }
 
 #[crate::probe::hit]
 /// port: DeepSeaManager.GetNextPrefab, then the placement callback: a yaw draw and
-/// `SpawnEntityAt` at sea level.
+/// `SpawnEntityAt` at sea level; an island's or ghost ship's ServerInit takes its groups.
 fn place(world: &mut World, stage: usize, p: (f32, f32), queue: &mut VecDeque<u32>, refs: &[u32]) {
     // the census keys both draws by the stage's callback (ArrayEx.GetRandom isn't patchable)
     let site = PLACED[stage];
@@ -169,6 +231,9 @@ fn place(world: &mut World, stage: usize, p: (f32, f32), queue: &mut VecDeque<u3
     let yaw = rand::range(world, site, 0.0, 360.0);
     let rot = crate::math::unity::euler(rsf_physics::v3(0.0, yaw, 0.0));
     let Some(root) = crate::entity::spawn::create_entity_rotated(world, prefab, Vec3::new(p.0, 0.0, p.1), rot) else { return };
+    if stage == ISLANDS || stage == GHOST_SHIPS {
+        crate::deep_sea_spawners::server_init(world, root);
+    }
     world.resource_mut::<Content>().0[stage].push(root);
 }
 
@@ -182,39 +247,18 @@ fn boat_group(world: &mut World, p: (f32, f32)) {
     crate::spawn_group::boat::spawn_group_at(world, p, rot, true);
 }
 
-/// Mid-frame (`WaitForSeconds` resumes after Update): the opening's due resume.
+/// Mid-frame (`WaitForSeconds` and `yield null` resume after Update): the opening's due resume.
 pub fn mid_frame(world: &mut World) {
     let Some(e) = crate::deep_sea::instance(world) else { return };
-    let now = crate::determinism::start::time(world);
-    if world.get::<Opening>(e).is_none_or(|o| now < o.resume) {
-        return;
-    }
-    if let Some(op) = world.entity_mut(e).take::<Opening>() {
+    let (now, frame) = (crate::determinism::start::time(world), world.resource::<crate::sim::SimTime>().frame);
+    let due = world.get::<Opening>(e).is_some_and(|o| match o.resume {
+        Resume::At(t) => now >= t,
+        Resume::After(f) => frame > f,
+    });
+    if due && let Some(op) = world.entity_mut(e).take::<Opening>() {
         resume(world, e, op);
     }
-}
-
-fn bits(v: f32) -> String {
-    format!("0x{:08x}", v.to_bits())
-}
-
-/// tools/tap ScenarioDeepSea's `rsf.dumpev` lines (after `[rsf-tap] ev `), while open or busy.
-pub fn dump_lines(world: &mut World) -> Vec<String> {
-    let Some(e) = crate::deep_sea::instance(world).filter(|&e| ctx::has(world, e, OPEN) || ctx::has(world, e, BUSY)) else { return Vec::new() };
-    let f = |id| crate::deep_sea::var(world, e, id).map_or(0.0, f32::from_le_bytes);
-    let (wipe, next) = (f(0), f(1));
-    let (exit, placed) = world.get::<Opening>(e).map_or((0, 0), |o| (o.exit, o.scatter.placed.len()));
-    let flags = ctx::flags(world, e);
-    let mut out = vec![format!("{} DeepSeaManager {flags} {} {} {} {exit} {placed}", ctx::net_id(world, e), bits(wipe), bits(next), crate::deep_sea::entrance_direction(world, e))];
-    let roots: Vec<Entity> = world.get_resource::<Content>().map_or_else(Vec::new, |c| c.0.concat());
-    for r in roots {
-        let Some(n) = world.get::<crate::entity::Networkable>(r) else { continue };
-        let ty = world.resource::<crate::truth::Prefabs>().get(n.prefab_id).map_or("?", |i| i.type_name.as_str());
-        let (p, q) = (crate::entity::bounds::position(world, r).unwrap_or_default(), crate::entity::bounds::rotation_of(world, r));
-        let pose = [p.x, p.y, p.z, q.x, q.y, q.z, q.w].map(bits).join(" ");
-        out.push(format!("{} {ty} {} {pose}", n.id.0, n.prefab_id));
-    }
-    out
+    crate::deep_sea_life::mid_frame(world, e);
 }
 
 /// `deepsea.open`
