@@ -11,8 +11,9 @@ namespace Rsf.Truth
     /// world the check uses): `dropZones` (CH47DropZone positions, static list order),
     /// `landingZones` (position, rotation, dropoffScale). Prefab: the live body (`body`: Rigidbody
     /// constants after ServerInit, colliders), `dismountPositions` (pose chains), each mount point's
-    /// seat `mountAnchor` chain within the seat prefab (`seatAnchors`, by seat prefab), and the dropped
-    /// crate's body (`crate`). Floats as hex bits.
+    /// seat `mountAnchor` chain within the seat prefab (`seatAnchors`, by seat prefab), the dropped
+    /// crate's body (`crate`) and `serverGibs` with its pieces (`servergibs`, `gibs`: HeliDump.Gibs).
+    /// Floats as hex bits.
     /// </summary>
     internal static class Ch47Dump
     {
@@ -46,6 +47,9 @@ namespace Rsf.Truth
                 root["seatAnchors"] = seats;
                 var crate = heli.lockedCratePrefab?.Get();
                 if (crate != null) root["crate"] = Live(heli.lockedCratePrefab.resourcePath, EventDump.Body(crate));
+                var gibs = Traverse.Create(heli).Field("serverGibs").GetValue<GameObjectRef>();
+                root["servergibs"] = gibs?.resourcePath;
+                root["gibs"] = HeliDump.Gibs(gibs);
             }
             o.Write("ch47.json", root, heli == null ? 0 : 1);
         }

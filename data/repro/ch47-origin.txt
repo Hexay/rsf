@@ -1,0 +1,5 @@
+# botfarm repro script (docs/net/REPRO.md): a CH47 spawned at the world origin (inside bigmap's
+# terrain) dies on its first impact in vanilla (docs/server/VEHICLES.md § CH47 at the origin).
+wait 1000
+console entity.spawn ch47scientists.entity
+wait 15000

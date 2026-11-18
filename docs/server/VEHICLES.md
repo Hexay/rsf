@@ -107,7 +107,11 @@ Known divergences:
   `transform::world_rotation` gives vanilla's mortar `pitchTransform.rotation` 61/61 and
   `FirePoint.forward` 66/66 bit-exact; root-down 0/61 and 1/66.
 - A fresh Ballista is `Reserved7` from its first frame; vanilla's body is awake for its first
-  moments. `Reserved7` for other vehicles: not ported.
+  moments. Other vehicles in a replay (`track_pins.rs`): `Reserved7` = pinned sleep &&
+  `!AnyMounted` (`InUse`; ModularCar's override is pose-unchanged, riders ignored). The sleep is vanilla's snapshot flips (tools/replay
+  `vehicle_tracks.stationary`; the first is the state when first seen, set without a send); a
+  mount clears it in ours' own frame, riding the mount's update, and a pinned clear while ours has
+  a rider is taken as the mount's, not a wake. Live: not ported (no rigidbody sleep).
 - Cannon is unit-tested only: the bot cannot deploy it yet (needs a construction; on a
   `PlayerBoat` needs boat building, out of scope). Ballista hit redirect never seen live.
 - Not modelled: `RefreshLastUseTime`, NPC noise, `InSafeZone`, waterlogging, `DoRepair` (with the
@@ -265,6 +269,14 @@ module never dies (its `Die` is empty) and the car dies once every module is at 
 take `Bike.DoCollisionDamage`'s share past `playerDamageThreshold` (driver `(d − t) / 2`,
 passengers half, 9999 past `playerDeathThreshold`; the ragdoll is not ported).
 
+Helicopters: `ProcessCollision`'s pending sum is pinned (clock `heli_damage`), `DelayedImpactDamage`
+and `OnDied` are ported (`heli_damage.rs`, `death.rs`). A CH47 spawned at the origin
+(`data/repro/ch47-origin.txt`, bigmap; probe capture out/botfarm/veh27/r1) hits a
+`wall_300_pillar` at 27.6 m/s (pending 0.897, 4000 → 412 HP), a second impact 4 s later kills it.
+`OnDied`'s `ServerGib.CreateGibs` (`death::create_gibs`): pieces from truth ch47.json `gibs`
+(7, CH47 only); ours spawns 7 `servergibs_ch47` then the 12 fireballs, as vanilla; the replay
+pairs neither (fresh ids). Their rest poses need `--features physx`.
+
 ## Engines and fuel (`engine/`, crate `rsf-vehicle`)
 
 The logic is engine-free in `crates/rsf-vehicle` and vector-checked (`task vectors`; probes
@@ -287,8 +299,9 @@ double: the ports compute in f64 and store f32. Leaves vanilla records (`GetSpee
 uncapped: a capped second drops the callee from every vector in it.
 
 Server (`engine/`): fuel bikes, snowmobiles, modular cars (`car.rs`: modules' fuel burn in reverse
-order before the car's `CheckEngineState`; seats live on modules, so `HasDriver`, mount flags and
-`allMountPoints` go car → modules; `CheckEnableCentralLocking`'s `Reserved2`), engine storages
+order before the car's `CheckEngineState`; seats live on modules, so `HasDriver`, mount flags,
+`GetIdealMountPoint` (`car::seats`; a `WantsMount` on the car took the car itself before
+fix-vehicles26) and `allMountPoints` go car → modules; `CheckEnableCentralLocking`'s `Reserved2`), engine storages
 (`storage.rs`: refreshed on any item change by a per-frame poll and by `OnModuleDamaged`; saved as
 `engineStorage`), minicopter / scrap heli (`Reserved4` starting, 5 s; `UpdateNetwork` sets the
 wheels' grounded flags — no body: a spawned heli rests on all wheels — and clears them while

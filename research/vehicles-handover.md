@@ -1,6 +1,6 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles25` (origin/master 932c26b5 merged, fix-vehicles25-pin = 9fb881ca on master), worktree
+Branch `fix-vehicles27` (from fix-vehicles26 dc27cbb7; see git log), worktree
 /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
 fuel (Kayak, AttackHelicopter, HotAirBalloon), § Player boats, § Shore drift, § MLRS, § Siege
 engines, § World check. Method list: `task rsre -- packet vehicles` (regenerate out/packets/26139947/vehicles.md:
@@ -8,8 +8,9 @@ it predates most ports).
 
 ## Install at merge
 
-Nothing (fix-vehicles25): the veh19 truth and the veh23 tap bin are installed. Capture
-out/vectors/ram2 (ram:world; made with out/tap-bin/veh23).
+fix-vehicles27: `out/truth-stage/veh27/ch47.json` → `out/truth/26139947/ch47.json` (adds
+`servergibs`/`gibs`; built from this branch's tools/truth, default world; the rest of the file is
+unchanged). Without it the CH47 still dies, gibless as before.
 
 Gotcha: never edit the worktree while a gate builds, tests or runs clippy: its stages compile the
 live tree (a mid-gate edit failed clippy-physx once). Park work as patches until regress starts.
@@ -81,6 +82,21 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     Open_Rockets, Open_Dashboard, guards from surface.json.
   - Bot step `drive <prefab> <ms> [buttons]` (c9dd9c6e), `data/repro/drive.txt` (car + CH47
     scientists). The live fixed-grid repro (goal 2) has not been run yet.
+- fix-vehicles26:
+  - A `WantsMount` on a modular car picked the car itself (its seats live on modules):
+    `GetIdealMountPoint` now walks `allMountPoints` (`car::seats`). A car seat's `Mounted` frame is
+    the car's (module transforms are car-local, so the rider never followed the car and dismounts
+    picked another closest point). Drive repro r1/r5: 6/19 → 1/20 differ (mount, ModularCarUpdate
+    while driven, ForcePositionTo/ForceResetRotation on dismount, remount all match).
+  - Reserved7 pins (`track_pins.rs`): the first pin is the state at first sight, set without a
+    send; flag = pinned sleep && !AnyMounted (`InUse`; ModularCar ignores riders: its override is
+    pose-unchanged). combat6-fire-s28 back to its ceiling (an extra update at a sub's mount).
+  - CH47 is `globalBroadcast` (MainIsland group 2), set in `ch47::server_init`: vanilla sends a far
+    player the root, marker and seats together; ours sent only the children (the replay counts
+    unrooted spawns at distance 0, so it showed as "extra children").
+  - `vehicle::nav_settle` dropped: master's `npc::navbuild::settle` ports the same.
+  - tools/replay `RSF_REPLAY_UNPIN_UPDATES=1`: drops `vehicle_tracks.updates` to check ours' own
+    UpdateClients clock.
 - event_world baseline failures (diagnosed, not fixed):
   - `patrolheli_matches_vanilla` (out/ev21/heli-main): 2072/2660. All 588 misses are
     `HelicopterDebris` "only ours": gib physics needs `--features physx` and a staged
@@ -142,11 +158,52 @@ or through `task rsre -- xref`, never whole.
   membership of its colliders) for a `TriggerSafeZone` whose `GetSafeLevel` (maxDepth/maxAltitude
   height checks) is > 0. Ours has no general trigger membership; heli targets, BoatAI targets and
   the NPC/animal brains stub it too, so port it once as a shared server fn, not per turret.
-- Goal 2 (live fixed-grid timing): build botfarm, reflink-clone the install,
-  `BOTFARM_REPRO_RUN=<name>`, `repro up --server-dir <clone> --port <free>`,
-  `repro run data/repro/drive.txt`, compare our live vehicle send timing with vanilla's.
+- Live drive repro (`data/repro/drive.txt`, own run `BOTFARM_REPRO_RUN=veh25`; d1b3faa2):
+  - Mount: the first r2 failure was the bot's walk stopping at once (`blocked`, 5 m off;
+    `IsVisible(3)` is the head ray into the bounds, else eyes → CenterPoint/ClosestPoint within
+    3 m). precond::mount now teleports beside a seat a walk could not reach; vanilla mounts.
+  - Spawned car settle: vanilla's 6 extra `update`s were `Reserved7` (`DetermineIfStationary`)
+    flipping as the body sleeps/wakes. tools/replay pins the flips per vehicle
+    (`vehicle_tracks.stationary`, not ballista/ram); `track_pins::StationaryPins` replays them.
+    A real rigid body (WheelCollider settle) is not feasible to match; pins are the design here.
+  - fix-vehicles26 (own vanilla `BOTFARM_REPRO_RUN=veh26`, clone rust-builds/26139947-veh25,
+    port 28740): r5 1/20 differ (6 `update`s in the drive, Reserved7: fixed after r5 by the
+    ModularCar rule, rerun pending: r6 panicked on master's `CargoData` resource missing
+    (events/cargo/mod.rs:122, a cargo ship in the window; not ours)).
+  - Live UpdateClients clock (`RSF_REPLAY_UNPIN_UPDATES=1`, r2): ModularCarUpdate counts match per
+    action; mean interval vanilla 0.157 s vs ours 0.151 s (72 vs 69 sends over 10.9 s, drift −0.37 s).
+    Vanilla's invoke overshoots by its server frame (~70 fps); ours' free clock at 240 fps. Not a
+    port gap: the frame rate.
+- CH47 at the origin (fix-vehicles27): probed (own vanilla, `data/repro/ch47-origin.txt`, probes
+  BaseCombatEntity.Hurt/Die, BaseHelicopter.ProcessCollision/DelayedImpactDamage/OnDied; capture
+  out/botfarm/veh27/r1). Death = two pinned impacts (VEHICLES.md § Collision damage); ours already
+  died, the gap was `ServerGib.CreateGibs` (now ported, truth ch47.json `gibs`). Replay of r1 with
+  the staged truth: 0/15 actions differ, 7 gibs + 11 fireballs each side, unpaired (fresh ids).
+- Modular car module colliders (npc28 finding), NOT pushed: patch
+  `out/veh27-module-colliders.patch` (`entity::child_colliders`: `BaseVehicleModule` children get
+  colliders at their world pose, rebuilt when the car's move; nav collect / PhysX cells use the
+  world pose). Vehicle world checks all at baseline, drive repro unchanged, but `npc:world` tiles
+  382/85/0 → 147/254/32 (same tree, env switch). Cause, measured: each module bakes 1 box + 4
+  spheres on layer 15; vanilla's tile geometry (out/vectors/npcw8/geo f1936_34_38_964 vs ours
+  out/veh27-geo f1936_34_38_386) has the car as 8 boxes (chassis 2 box + 4 capsule, 1 box per
+  module): the module spheres are inactive at runtime (likely `BaseVehicleModule.RefreshConditionals`
+  ConditionalObjects, adjacency/health/lockable). Ours with all parts = 16 → collectable BoundsChecks
+  and the f1936 rebuild batch cascade (vanilla 4 builds of (34,38), ours 3). Next: extractor dump
+  of each module prefab's conditionals (gameObject collider parts + restrictions), apply them
+  (`RefreshConditional`) to the module's parts, re-score npc:world, then filtered regress (11/23 of
+  the vehicle set ran with the full patch: all pass but the known mount-staletick 135>134).
+- mount-staletick state≠ 134→135 (Regress-Accept): car 11930's last observed Reserved7 is False
+  (pins 119.75); vanilla's end save has it True (an unobserved re-stationary after the viewer
+  left). Before the pins ours kept the save's flag, a match by accident.
+- npc:world on fix-vehicles27 (no module colliders): tiles 382/85/0, npcw1 387/365/365/354/383/383.
+- Drive repro last diff (r7 action #17, one `update(target)`): ours' car-root Reserved7 sends lag
+  vanilla's by ~0.125 s on most clears (5.837→5.977, 6.962→7.100, 7.711→7.851, 8.087→8.225) while
+  sets match (+0.015); around the mount a set lags too (9.713→9.849). A trace in
+  `track_pins::apply_stationary` showed the pins themselves apply on vanilla's cadence (off 6.137,
+  on 6.008 …), so the delay is between `flags::set` and the send. Not fixed. Next: trace
+  `NetworkDirty` flush for the car in that frame (scratch decoder for Entities flags by uid:
+  base fields 1/3, baseEntity field 3).
 - vehicles4's 2 lines (f658–659): physics; a ` gr=` IsGrounded column + pin would close them.
-- mount.rs is over 300 lines (pre-existing): split it on the next change there.
 
 ## Probe recipe (short det capture, own clone)
 

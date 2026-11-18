@@ -17,7 +17,7 @@ pub(crate) fn ideal_seat(world: &mut World, vehicle: Entity, player: Entity) -> 
     let (fwd, userid) = (Vec3::forward_from_euler(p.view_angles), p.userid);
     let aim = rsf_physics::v3(eyes.x + fwd.x, eyes.y + fwd.y, eyes.z + fwd.z);
     let want = super::pins::pinned_seat(world, userid);
-    let free: Vec<Entity> = super::seats_of(world, vehicle).into_iter().filter(|&s| mounted_on(world, s).is_none()).collect();
+    let free: Vec<Entity> = super::engine::car::seats(world, vehicle).into_iter().filter(|&s| mounted_on(world, s).is_none()).collect();
     let is_pinned = |s: Entity| world.get::<Networkable>(s).map(|n| n.prefab_id) == want;
     let any_pinned = free.iter().any(|&s| is_pinned(s));
     let replaying = super::pins::replaying(world);
