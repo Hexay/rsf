@@ -248,6 +248,8 @@ pub struct Io {
     pub effects: Vec<(u64, &'static str)>,
     /// NeonSign frame changes in call order: (id, frame, `ClientRPC(SetFrame, frame)` sent).
     pub neon_frames: Vec<(u64, i32, bool)>,
+    /// Speaker links and their `ClientRPC`s (`audio`).
+    pub audio: crate::audio::Audio,
     /// The host's random stream while lent (`Io::range_int`).
     pub draws: Option<crate::env::HostDraws>,
     /// Records probed calls when checking vectors.
@@ -277,9 +279,7 @@ impl Io {
         self.queues[q as usize].push_back(id);
     }
 
-    pub fn send(&mut self, id: u64, s: Send) {
-        self.sends.push((id, s));
-    }
+    pub fn send(&mut self, id: u64, s: Send) { self.sends.push((id, s)); }
 
     /// `using (StartSetFlags(mode))`: `mode`'s send on dispose when the flags changed (`None` = Local).
     pub fn flags_scope<R>(&mut self, id: u64, mode: Option<Send>, f: impl FnOnce(&mut Io) -> R) -> R {

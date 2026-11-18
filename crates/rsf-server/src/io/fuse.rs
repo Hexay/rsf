@@ -74,7 +74,21 @@ pub fn poll(world: &mut World) {
         let has = has_passthrough_item(world, e);
         if has != had {
             with_io(world, |io| rsf_io::monument::restrictor_on_item_added_or_removed(io, id, has));
+            if gear && !has {
+                gear_removed(world, id);
+            }
         }
+    }
+}
+
+/// port: ItemRestrictedWheelSwitch.OnItemAddedOrRemoved — a removal while someone rotates the
+/// wheel scores for their clan.
+#[crate::probe::hit]
+fn gear_removed(world: &mut World, id: u64) {
+    let Kind::FlowRestrictor { gear: Some(g), .. } = &world.resource::<IoState>().io.n(id).kind else { return };
+    let player = g.rotator.and_then(|r| world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(r)).copied());
+    if let Some(p) = player {
+        crate::clans::score::add_clan_score(world, p, crate::clans::score::ENABLE_WATER_TREATMENT_PLANT);
     }
 }
 
@@ -119,7 +133,6 @@ pub fn tick_decay(world: &mut World, e: Entity) {
 /// port: ItemBasedFlowRestrictor.TickDestroyPassthroughItem's `item.UseItem()` (the graph made
 /// the `OnItemAddedOrRemoved`, so [`poll`] sees no change); a used-up item's second callback
 /// waits for `DoRemoves` ([`item_removed`]).
-// TODO: the rotator's clan score (AddClanScore is not ported).
 #[crate::probe::hit]
 pub fn destroy_passthrough_item(world: &mut World, e: Entity) {
     let Some(uid) = world.get::<LootInventory>(e).and_then(|inv| inv.0.slot(0).map(|i| inv.0.items[i].uid)) else { return };
@@ -146,6 +159,9 @@ pub fn item_removed(world: &mut World, e: Entity) {
     refresh_passthrough_item_id(world, e, id, gear);
     let has = has_passthrough_item(world, e);
     with_io(world, |io| rsf_io::monument::restrictor_on_item_added_or_removed(io, id, has));
+    if gear {
+        gear_removed(world, id);
+    }
     if let Some(mut inv) = world.get_mut::<LootInventory>(e) {
         inv.0.dirty = true;
     }

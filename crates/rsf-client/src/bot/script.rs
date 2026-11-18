@@ -5,7 +5,7 @@
 //! `place <itemid> <prefab> [ahead]` · `socket <itemid> <prefab> <target prefab> <socket>` ·
 //! `spawn <prefab> [ahead]` · `flat <x> <z> <radius>` · `wet <prefab> <x> <z> <radius>` · `fill <prefab> <itemid> [amount]` · `rpc <prefab> <Type.Method> [id]`
 //! · `rpcs <prefab> <Type.Method> <text>` · `rpci <prefab> <Type.Method> <i32>` · `rpcx <prefab> <Type.Method> <hex>` (script_ent.rs) · `deploy <itemid> <prefab>` (script_deploy.rs) ·
-//! `swing <itemid> <prefab> [n]` · `wire <out prefab> <slot> <in prefab> <slot>` (script_wire.rs) ·`voice <bytes>` (one raw VoiceData) · `only <bot> <step…>` ·
+//! `swing <itemid> <prefab> [n] [centre]` · `wire <out prefab> <slot> <in prefab> <slot>` (script_wire.rs) ·`voice <bytes>` (one raw VoiceData) · `only <bot> <step…>` ·
 //! `wait <ms>` · `god` (join with `global.god` on). After the steps the bot writes `placed-<bot>.json` to `--out`: the entities that
 //! appeared near it since its join, for the next run's reset.
 
@@ -64,8 +64,8 @@ pub enum Step {
     God,
     /// `voice <bytes>`: one raw VoiceData packet, payload `i as u8` for i in 0..bytes.
     Voice(usize),
-    /// `swing <itemid> <prefab> [n]` (script_ent.rs).
-    Swing(i32, String, u32),
+    /// `swing <itemid> <prefab> [n] [centre]` (script_ent.rs).
+    Swing(i32, String, u32, bool),
     /// `swipe <itemid> <prefab>` (script_ent.rs).
     Swipe(i32, String),
     /// `wire|hose|pipe <out prefab> <out slot> <in prefab> <in slot>` (script_wire.rs); the last
@@ -108,7 +108,12 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             }
             "voice" => Step::Voice(num(w.next(), line)?),
             "swipe" => Step::Swipe(num(w.next(), line)?, word(w.next(), line)?),
-            "swing" => Step::Swing(num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(1), |s| num(Some(s), line))?),
+            "swing" => Step::Swing(
+                num(w.next(), line)?,
+                word(w.next(), line)?,
+                w.next().map_or(Ok(1), |s| num(Some(s), line))?,
+                w.next() == Some("centre"),
+            ),
             "template" => Step::Template(Template::by_name(rest.trim()).ok_or_else(|| format!("unknown template: {line}"))?),
             "teleport" => Step::Teleport(num(w.next(), line)?, num(w.next(), line)?),
             "give" => Step::Give(num(w.next(), line)?, num(w.next(), line)?),
@@ -228,7 +233,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
             let packet = w.finish();
             bot.intent("script", "VoiceData", json!({"bytes": n}), 0, 900, |c| c.send_packet(packet)).await.map(drop)
         }
-        Step::Swing(item, prefab, n) => script_ent::swing(bot, *item, prefab, *n).await,
+        Step::Swing(item, prefab, n, centre) => script_ent::swing(bot, *item, prefab, *n, *centre).await,
         Step::Swipe(item, prefab) => script_ent::swipe(bot, *item, prefab).await,
         Step::Wire(o, ok, i, ik, tool) => super::script_wire::wire(bot, (o, *ok), (i, *ik), *tool).await,
         Step::Drive(prefab, ms, buttons) => script_ent::drive(bot, prefab, *ms, *buttons).await,

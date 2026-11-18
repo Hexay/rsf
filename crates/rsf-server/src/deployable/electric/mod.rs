@@ -15,7 +15,7 @@ pub mod cctv_scenario;
 mod cctv_view;
 pub mod computer;
 mod computer_rpc;
-mod controls;
+pub(crate) mod controls;
 pub mod kinetic;
 mod lights;
 mod rf;

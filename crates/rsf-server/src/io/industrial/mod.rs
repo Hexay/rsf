@@ -7,6 +7,7 @@ pub mod adaptor_name;
 pub mod adaptor_sort;
 pub mod conveyor;
 pub mod conveyor_filter;
+pub mod conveyor_frames;
 pub mod conveyor_move;
 pub mod conveyor_rpc;
 pub mod crafter;

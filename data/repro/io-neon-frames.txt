@@ -1,0 +1,16 @@
+# botfarm repro script (docs/net/REPRO.md): io31. Textured neon frames: two 1×1 PNG uploads
+# (Signage.UpdateSign: frame, BytesWithSize) set textureIDs 0 and 1 to FileStorage CRCs
+# 3463206112 / 658244617; input 0 then powers the sign (R8), and the 1 s frame loop's
+# SwitchToFrame sends SetFrame for the textured frames only. Run with --reset.
+teleport -256 440
+wait 1500
+clear 20
+spawn sign.neon.125x215.animated 0 -256 442
+spawn generator.small 0 -258 441
+wait 1500
+rpcx sign.neon.125x215.animated Signage.UpdateSign 000000004500000089504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c63f8cfc0000003010100c9fe92ef0000000049454e44ae426082
+wait 500
+rpcx sign.neon.125x215.animated Signage.UpdateSign 010000004500000089504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c49444154789c636060f80f00010301000889c2ec0000000049454e44ae426082
+wait 1500
+wire generator.small 0 sign.neon.125x215.animated 0
+wait 7000

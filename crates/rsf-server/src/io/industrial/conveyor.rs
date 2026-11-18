@@ -1,17 +1,15 @@
 //! IndustrialConveyor's transfers: `RunConveyor` (the industrial queue, from `ScheduleMove` every
 //! 5 ± 2.5 s while On) moves items from the storages upstream of its industrial input to those
-//! downstream of its output. Strict mode (wall-time budgets) is not modelled: every transfer
-//! completes in one run, as RSF_DETERMINISM's queue. Filters: `conveyor_filter`; RPCs, save and
-//! load: `conveyor_rpc`.
+//! downstream of its output. Strict mode's multi-frame split: `conveyor_frames`. Filters:
+//! `conveyor_filter`; RPCs, save and load: `conveyor_rpc`.
 
 use bevy_ecs::prelude::*;
 use rsf_io::industrial::ContainerIo;
-use rsf_proto::Message;
-use rsf_proto::generated::global::NetworkableId;
-use rsf_proto::generated::protobuf::{IndustrialConveyorTransfer as Transfer, IndustrialConveyorTransferItemTransfer as ItemTransfer};
+use rsf_proto::generated::protobuf::IndustrialConveyorTransfer as Transfer;
 
 use super::conveyor_filter::{self as filter, AND, ANY, Buffers, ItemFilter, Lookups, NOT};
-use super::conveyor_move::{self as mv, Mover};
+use super::conveyor_frames::{self as frames, MultiFrame};
+use super::conveyor_move as mv;
 use super::storage::{self, Storage};
 use crate::io::with_io;
 use crate::loot::LootInventory;
@@ -19,10 +17,6 @@ use crate::truth::ItemDefinitions;
 
 /// `MaxStackSizePerMove` (industrialconveyor.deployed).
 const MAX_STACK_SIZE_PER_MOVE: i32 = 60;
-/// `ConVar.Server.industrialAllowQuickMove`.
-const ALLOW_QUICK_MOVE: bool = true;
-/// `ScreenUpdateRange`: `ReceiveItemTransferDetails` goes to connections this close.
-const SCREEN_UPDATE_RANGE: f32 = 30.0;
 
 /// The conveyor's host state.
 #[derive(Component, Debug, Clone)]
@@ -35,11 +29,25 @@ pub struct Conveyor {
     lookups: Lookups,
     inputs: Vec<ContainerIo>,
     outputs: Vec<ContainerIo>,
+    pub(super) frame: MultiFrame,
+    /// RunConveyor calls since the pins' clock started (`conveyor_frames::pinned_stops`).
+    runs: u32,
 }
 
 impl Default for Conveyor {
     fn default() -> Self {
-        Self { filters: Vec::new(), mode: ANY, buffers: Vec::new(), last_filter_state: None, filters_need_parsing: true, lookups: Lookups::default(), inputs: Vec::new(), outputs: Vec::new() }
+        Self {
+            filters: Vec::new(),
+            mode: ANY,
+            buffers: Vec::new(),
+            last_filter_state: None,
+            filters_need_parsing: true,
+            lookups: Lookups::default(),
+            inputs: Vec::new(),
+            outputs: Vec::new(),
+            frame: MultiFrame::default(),
+            runs: 0,
+        }
     }
 }
 
@@ -70,6 +78,7 @@ fn refresh_input_outputs(world: &mut World, e: Entity, id: u64) {
     if let Some(mut c) = world.get_mut::<Conveyor>(e) {
         c.inputs = ins;
         c.outputs = outs;
+        c.frame = MultiFrame::default();
     }
 }
 
@@ -87,10 +96,12 @@ fn resolve(world: &World, list: &[ContainerIo]) -> Vec<(Option<Storage>, i32)> {
 /// port: IndustrialConveyor.RunConveyor
 #[crate::probe::hit]
 pub fn run_conveyor(world: &mut World, e: Entity, id: u64) {
+    let _probe = frames::probe_entry(world, e, id);
     if rsf_io::conveyor::FREQUENCY <= 0.0 {
         return;
     }
-    world.entity_mut(e).entry::<Conveyor>().or_default();
+    let pinned = u32::from(crate::populate::pinned::clock(world).is_some());
+    world.entity_mut(e).entry::<Conveyor>().or_default().get_mut().runs += pinned;
     if with_io(world, |io| rsf_io::conveyor::take_refresh(io, id)) {
         refresh_input_outputs(world, e, id);
     }
@@ -117,11 +128,34 @@ pub fn run_conveyor(world: &mut World, e: Entity, id: u64) {
         return;
     }
     let mut run = Run { transfer: Transfer::default(), limited: false, used_up: false };
-    for (out, slot) in outputs.iter() {
+    let stops = frames::pinned_stops(world, id, c.runs);
+    let mut num = 0;
+    'outputs: for (out, slot) in outputs.iter() {
         let Some((out, dst)) = out.as_ref().and_then(|s| Some((*s, s.container?))) else { continue };
-        for p in &passes {
-            transfer_one(world, &mut c, &mut run, &inputs, (&out, *slot, dst), outputs.len() as i32, p);
+        if c.frame.in_process && c.frame.output > num {
+            num += 1;
+            continue;
         }
+        for (k, p) in passes.iter().enumerate() {
+            let num2 = k as i32 + 1;
+            if c.frame.in_process && num2 < c.frame.input {
+                continue;
+            }
+            c.frame.in_process = false;
+            let attempted = transfer_one(world, &mut c, &mut run, &inputs, (&out, *slot, dst), outputs.len() as i32, p);
+            if attempted && stops.contains(&(num, num2)) {
+                c.frame = MultiFrame { in_process: true, output: num, input: num2 };
+                break 'outputs;
+            }
+        }
+        if stops.contains(&(num, 0)) {
+            c.frame = MultiFrame { in_process: true, output: num, input: 0 };
+            break;
+        }
+        num += 1;
+    }
+    if c.frame.in_process && c.frame.output == outputs.len() as i32 {
+        c.frame.in_process = false;
     }
     world.entity_mut(e).insert(c.clone());
     if run.transfer.item_transfers.is_empty() && run.limited {
@@ -134,7 +168,7 @@ pub fn run_conveyor(world: &mut World, e: Entity, id: u64) {
         crate::item::removes::do_removes(world);
     }
     if !run.transfer.item_transfers.is_empty() {
-        send_transfer(world, e, &run.transfer);
+        frames::send_transfer(world, e, &run.transfer);
     }
 }
 
@@ -176,19 +210,20 @@ struct Run {
     used_up: bool,
 }
 
-/// One `filterPass` against one output: the body of RunConveyor's inner loop.
-fn transfer_one(world: &mut World, c: &mut Conveyor, run: &mut Run, inputs: &[(Option<Storage>, i32)], (out, out_slot, dst): (&Storage, i32, Entity), count: i32, p: &Pass) {
-    let Some(src_s) = inputs[p.input].0 else { return };
-    let Some(src) = src_s.container else { return };
+/// One `filterPass` against one output: the body of RunConveyor's inner loop. Whether it reached
+/// the move (where vanilla's strict-mode stop is checked).
+fn transfer_one(world: &mut World, c: &mut Conveyor, run: &mut Run, inputs: &[(Option<Storage>, i32)], (out, out_slot, dst): (&Storage, i32, Entity), count: i32, p: &Pass) -> bool {
+    let Some(src_s) = inputs[p.input].0 else { return false };
+    let Some(src) = src_s.container else { return false };
     let listed = |w: &World, at: Entity| w.get::<LootInventory>(at).and_then(|i| i.0.find(p.uid).map(|k| i.0.items[k].clone()));
     if listed(world, dst).is_some() {
-        return;
+        return false;
     }
     let range = storage::input_slot_range(world, out, out_slot);
-    let Some(key) = listed(world, src) else { return };
+    let Some(key) = listed(world, src) else { return false };
     let in_range = storage::output_slot_range(world, &src_s, inputs[p.input].1);
-    let Some((n, found)) = amount_to_move(world, c, run, (src, dst), &key, (in_range, range), count, &p.filter) else { return };
-    let (moved, amount, split) = attempt_move(world, run, (src, dst), &key, found, n, range);
+    let Some((n, found)) = amount_to_move(world, c, run, (src, dst), &key, (in_range, range), count, &p.filter) else { return false };
+    let (moved, amount, split) = mv::attempt_move(world, &mut run.used_up, (src, dst), &key, found, n, range);
     filter::deduct_buffer_remaining(&mut c.buffers, &p.filter, amount);
     if let Some(part) = split.filter(|_| !moved)
         && let Some(mut inv) = world.get_mut::<LootInventory>(src)
@@ -198,8 +233,9 @@ fn transfer_one(world: &mut World, c: &mut Conveyor, run: &mut Run, inputs: &[(O
         inv.0.dirty = true;
     }
     if moved {
-        add_transfer(&mut run.transfer, key.itemid, amount, src_s.net_id, out.net_id);
+        frames::add_transfer(&mut run.transfer, key.itemid, amount, src_s.net_id, out.net_id);
     }
+    true
 }
 
 /// `num4` (the amount to move) and QuickIndustrialPreCheck's slot, `None` to skip the item.
@@ -249,74 +285,4 @@ fn amount_to_move(world: &World, c: &Conveyor, run: &mut Run, (src, dst): (Entit
         return None;
     }
     Some((n, mv::quick_industrial_pre_check(world, dst, d, key, range)?))
-}
-
-/// The quick move onto `found`'s stack, else a split of `n` (when the stack is bigger) moved into
-/// the first slot of `range` that is free or holds a non-full stack of it. `(moved, amount2,
-/// the split part)`.
-fn attempt_move(world: &mut World, run: &mut Run, (src, dst): (Entity, Entity), key: &crate::item::Item, found: i32, n: i32, (lo, hi): (i32, i32)) -> (bool, i32, Option<crate::item::Item>) {
-    let target = world.get::<LootInventory>(dst).and_then(|d| d.0.slot(found).map(|k| (k, d.0.items[k].clone(), d.0.max_stackable(&d.0.items[k]))));
-    if let Some((k, item3, max)) = target.filter(|_| ALLOW_QUICK_MOVE && found >= 0)
-        && !mv::is_removed(world, dst, item3.uid)
-        && item3.itemid == key.itemid
-        && item3.uid != key.uid
-        && item3.can_stack(world.resource::<ItemDefinitions>(), max, key)
-    {
-        let n6 = n.min(item3.stackable - item3.amount);
-        if let Some(mut d) = world.get_mut::<LootInventory>(dst) {
-            d.0.items[k].amount += n6;
-            d.0.dirty = true;
-        }
-        let used_up = world.get_mut::<LootInventory>(src).is_some_and(|mut s| {
-            s.0.dirty = true;
-            s.0.find(key.uid).is_some_and(|j| crate::item::take::use_item(&mut s.0.items[j], n6))
-        });
-        if used_up {
-            crate::item::removes::queue_loot(world, src, key.uid);
-            run.used_up = true;
-        }
-        return (true, n6, None);
-    }
-    let mut part = (key.amount > n).then(|| mv::split(world, &mut Mover::Listed(src, key.uid), n)).flatten();
-    let amount = part.as_ref().map_or(key.amount, |p| p.amount);
-    let mut moved = false;
-    for j in lo..=hi {
-        let blocked = world.get::<LootInventory>(dst).and_then(|d| d.0.slot(j).map(|k| &d.0.items[k])).is_some_and(|i5| i5.itemid != key.itemid || mv::condition(i5) != mv::condition(key) || i5.amount >= i5.stackable);
-        if blocked {
-            continue;
-        }
-        let m = if part.is_some() { Mover::Loose(&mut part) } else { Mover::Listed(src, key.uid) };
-        if mv::move_to_slot(world, m, dst, j) {
-            moved = true;
-            break;
-        }
-    }
-    (moved, amount, part)
-}
-
-/// port: IndustrialConveyor.RunConveyor's AddTransfer
-#[crate::probe::hit]
-fn add_transfer(t: &mut Transfer, itemid: i32, amount: i32, from: u64, to: u64) {
-    if !t.input_entities.contains(&NetworkableId(from)) {
-        t.input_entities.push(NetworkableId(from));
-    }
-    if !t.output_entities.contains(&NetworkableId(to)) {
-        t.output_entities.push(NetworkableId(to));
-    }
-    match t.item_transfers.iter_mut().find(|x| x.item_id == itemid) {
-        Some(x) => x.amount += amount,
-        None => t.item_transfers.push(ItemTransfer { item_id: itemid, amount }),
-    }
-}
-
-/// `ClientRPC(RpcTarget.Players("ReceiveItemTransferDetails", GetCloseConnections(pos, 30)))`.
-fn send_transfer(world: &mut World, e: Entity, t: &Transfer) {
-    let (at, _) = crate::entity::bounds::world_frame(world, e);
-    let bytes = t.to_bytes().unwrap_or_default();
-    for p in crate::entity::network::subscribers_in_order(world) {
-        let (q, _) = crate::entity::bounds::world_frame(world, p);
-        if ((q.x - at.x).powi(2) + (q.y - at.y).powi(2) + (q.z - at.z).powi(2)).sqrt() <= SCREEN_UPDATE_RANGE {
-            crate::deployable::ctx::rpc_player(world, e, p, "ReceiveItemTransferDetails", crate::deployable::ctx::Args::new().bytes(&bytes));
-        }
-    }
 }
