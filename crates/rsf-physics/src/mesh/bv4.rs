@@ -231,18 +231,20 @@ mod codec {
         }
     }
 
-    /// Attaches every entry whose hash matches its mesh; returns how many did.
-    pub fn read_sidecar(bytes: &[u8], meshes: &[std::sync::Arc<TriMesh>]) -> Result<usize, String> {
+    /// Attaches every entry whose hash matches its mesh; returns how many did and how many
+    /// entries carried a tree.
+    pub fn read_sidecar(bytes: &[u8], meshes: &[std::sync::Arc<TriMesh>]) -> Result<(usize, usize), String> {
         let body = bytes.strip_prefix(MAGIC.as_slice()).ok_or("not a bv4 sidecar")?;
         let mut r = Reader(body);
         let bad = || "truncated bv4 sidecar".to_string();
         let count = r.u32().ok_or_else(bad)? as usize;
-        let mut attached = 0;
+        let (mut attached, mut cooked) = (0, 0);
         for i in 0..count {
             let hash = u64::from(r.u32().ok_or_else(bad)?) | (u64::from(r.u32().ok_or_else(bad)?) << 32);
             if r.u32().ok_or_else(bad)? == 0 {
                 continue;
             }
+            cooked += 1;
             let [nn, init_data, nv, nt] = [(); 4].map(|_| r.u32());
             let (nn, init_data, nv, nt) = (nn.ok_or_else(bad)? as usize, init_data.ok_or_else(bad)?, nv.ok_or_else(bad)? as usize, nt.ok_or_else(bad)? as usize);
             let c: Vec<f32> = (0..6).map(|_| r.f32()).collect::<Option<_>>().ok_or_else(bad)?;
@@ -262,6 +264,6 @@ mod codec {
             };
             attached += usize::from(mesh.set_bv4(b));
         }
-        Ok(attached)
+        Ok((attached, cooked))
     }
 }
