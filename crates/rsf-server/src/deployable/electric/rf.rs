@@ -124,14 +124,19 @@ pub fn detonator_set_frequency(world: &mut World, rpc: &Rpc) -> Result<(), RpcEr
     set_frequency(world, e, freq);
     ctx::update(world, e);
     let Some(uid) = world.get::<Held>(e).map(|h| h.item_uid) else { return Ok(()) };
+    let max = world
+        .get::<crate::entity::inventory::PlayerInventory>(rpc.player)
+        .and_then(|inv| inv.containers.find(uid).and_then(|(c, i)| inv.containers.0[c].items[i].condition))
+        .map(|(_, max)| max);
+    let loss = max.map(|m| crate::plugins::item_hooks::lose_condition(world, rpc.player, uid, m * 0.01));
     let Some(mut inv) = world.get_mut::<crate::entity::inventory::PlayerInventory>(rpc.player) else {
         return Ok(());
     };
     let Some((c, i)) = inv.containers.find(uid) else { return Ok(()) };
     let item = &mut inv.containers.0[c].items[i];
     item.instance_data.get_or_insert_with(Default::default).data_int = freq;
-    if let Some((_, max)) = item.condition {
-        item.lose_condition(max * 0.01);
+    if let Some(loss) = loss {
+        item.lose_condition(loss);
     }
     inv.containers.0[c].dirty = true;
     Ok(())

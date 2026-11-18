@@ -100,6 +100,9 @@ static unsafe class EntityHooks
             case var _ when InteractHooks.Names.Contains(hook):
                 r = InteractHooks.Call(hook, target, by, a);
                 break;
+            case var _ when DeviceHooks.Names.Contains(hook):
+                r = DeviceHooks.Call(hook, target, by, a);
+                break;
             default:
                 r = Interface.CallHook(hook, target);
                 break;
