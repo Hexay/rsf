@@ -112,6 +112,7 @@ pub struct StorageFields {
     pub sends_melee_hit_notification: bool,
     /// `BaseEntity.dropPosition` (local).
     pub drop_position: [f32; 3],
+    pub allow_sorting: bool,
 }
 
 /// `BaseCombatEntity` (+ `BaseMelee.damageProperties`, `DecayEntity` debris) fields.
@@ -172,9 +173,7 @@ fn f(v: &Value, key: &str, default: f32) -> f32 {
 
 fn b(v: &Value, key: &str, default: bool) -> bool { v.get(key).and_then(Value::as_bool).unwrap_or(default) }
 
-fn s(v: &Value, key: &str) -> Option<String> {
-    v.get(key).and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_owned)
-}
+fn s(v: &Value, key: &str) -> Option<String> { v.get(key).and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_owned) }
 
 /// `"LootSpawn:LootSpawn.Barrel"` → `LootSpawn.Barrel`; `"item:wood"` → `wood`.
 pub fn ref_name(r: &str) -> &str {
@@ -259,6 +258,7 @@ impl Fields {
             sends_hit_notification: b(v, "sendsHitNotification", false),
             sends_melee_hit_notification: b(v, "sendsMeleeHitNotification", false),
             drop_position: ["x", "y", "z"].map(|k| v.get("dropPosition").map_or(0.0, |d| f(d, k, 0.0))),
+            allow_sorting: b(v, "allowSorting", false),
         });
         let combat = (is("BaseCombatEntity") || is("BaseMelee")).then(|| {
             let rot = |k: &str| v.get("debrisRotationOffset").map_or(0.0, |o| f(o, k, 0.0));

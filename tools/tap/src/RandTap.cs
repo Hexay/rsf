@@ -89,7 +89,10 @@ namespace Rsf.Tap
             ClockTap.Arm(harmony);
             SaveClockTap.Arm(harmony);
             BodyTap.Arm(harmony);
+            JitterTap.Arm(harmony);
         }
+
+        internal static int Depth => _depth;
 
         private static void Prefix(out Random.State __state)
         {

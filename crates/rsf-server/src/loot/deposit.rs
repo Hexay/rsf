@@ -77,10 +77,10 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
     if let Some(p) = answer.as_ref().and_then(|a| a.part(world.resource::<ItemDefinitions>(), part.uid)) {
         part = p;
     }
-    let mut gate = crate::plugins::item_hooks::settle_accept(world, Some(player), |_, gate| {
-        place(&mut target.clone(), part.clone(), slot, gate);
+    let mut gate = crate::plugins::item_hooks::settle_accept(world, Some(player), |w, gate| {
+        place(w.resource::<ItemDefinitions>(), &mut target.clone(), part.clone(), slot, gate);
     });
-    let placed = place(target, part.clone(), slot, &mut gate);
+    let placed = place(world.resource::<ItemDefinitions>(), target, part.clone(), slot, &mut gate);
     if placed == 0 {
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no room for item {}", part.itemid);
         return;
@@ -103,15 +103,16 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
 /// How much of `part` goes in: onto the last stack of it with room, an auto-placed (`slot` -1)
 /// remainder trying again (`MoveToContainer`'s `flag` retry), else into `slot` or the first free one.
 /// `gate`: OnMaxStackable's answers.
-fn place(loot: &mut crate::item::ItemContainer, mut part: Item, slot: i32, gate: &mut crate::item::gate::Gate) -> i32 {
+fn place(defs: &ItemDefinitions, loot: &mut crate::item::ItemContainer, mut part: Item, slot: i32, gate: &mut crate::item::gate::Gate) -> i32 {
     let mut placed = 0;
+    let bp = crate::item::bp_target(&part);
     loop {
         let c: &crate::item::ItemContainer = loot;
         let stack = c
             .items
             .iter()
             .enumerate()
-            .filter(|(_, s)| s.itemid == part.itemid && part.stackable > 1 && s.amount < gate.max_stack(c, s))
+            .filter(|(_, s)| s.itemid == part.itemid && part.stackable > 1 && s.amount < gate.max_stack(c, s) && crate::item::bp_target(s) == bp)
             .max_by_key(|(_, s)| s.position)
             .map(|(i, _)| i);
         let Some(i) = stack else { break };
@@ -125,7 +126,14 @@ fn place(loot: &mut crate::item::ItemContainer, mut part: Item, slot: i32, gate:
         }
     }
     let n = part.amount;
-    part.position = slot;
+    // MoveToContainer without a slot: the first free one CanMoveTo accepts
+    part.position = match slot {
+        -1 => match (0..loot.capacity).find(|&i| loot.slot(i).is_none() && loot.can_accept_item(defs, &part, i)) {
+            Some(i) => i,
+            None => return placed,
+        },
+        s => s,
+    };
     placed + if loot.insert(part).is_ok() { n } else { 0 }
 }
 

@@ -1,0 +1,32 @@
+# botfarm repro script (docs/net/REPRO.md): IndustrialStorageAdaptor sorting. A large wooden box
+# with an adaptor on its adaptor01 socket (parented: setSocketParent), powered by a small
+# generator on Power In (input 1). UpdatedStorageSettings (rpcx: SortSettings) Count + stack, then
+# Custom ["rope","cloth"] reversed; each settings change and each fill re-requests the sort (1 s,
+# SortQueue). Fixed spot near the bigmap rally (-256, 440).
+clear 20
+give 833533164 1
+place 833533164 box.wooden.large 2
+wait 1500
+give -1049172752 1
+socket -1049172752 storageadaptor.deployed box.wooden.large box.wooden.large/sockets/adaptor01
+wait 1500
+spawn generator.small 0 -258 444
+wire generator.small 0 storageadaptor.deployed 1
+give -858312878 300
+give -932201673 50
+give 69511070 500
+give 1414245522 20
+give -1252059217 1
+give -2072273936 2
+fill box.wooden.large -858312878 300
+fill box.wooden.large -932201673 50
+fill box.wooden.large 69511070 500
+fill box.wooden.large -1252059217 1
+rpcx storageadaptor.deployed IndustrialStorageAdaptor.UpdatedStorageSettings 08011001180020013a02656e
+wait 3000
+fill box.wooden.large 1414245522 20
+wait 3000
+rpcx storageadaptor.deployed IndustrialStorageAdaptor.UpdatedStorageSettings 08011004180120002a04726f70652a05636c6f74683a02656e
+wait 3000
+fill box.wooden.large -2072273936 2
+wait 5000
