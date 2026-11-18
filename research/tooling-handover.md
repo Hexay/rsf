@@ -18,7 +18,7 @@ Docs: docs/net/REPLAY.md § How it works (uid sequence; `gone`).
 
 ## Evidence
 
-- io-crafter (`out/botfarm/repro-io25/r4`, offline, `tools`-free command in REPRO.md `repro:` line):
+- io-crafter (`out/botfarm/repro-io25/r4`, offline; command = the `repro:` line in its replay.log):
   on fix-io28 + this: crafter 33169 = vanilla's, storage contents equal (8 crafts), actions 1/41
   (the known doplace), state missing only chicken.corpse + keycard.entity (keycard: a monument
   keycard spawn ours doesn't make). Before: crafter 33166, 3 storage diffs, 9 missing.
