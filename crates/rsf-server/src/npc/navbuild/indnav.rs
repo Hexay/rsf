@@ -4,6 +4,7 @@
 //! § Independent navmeshes). Missing file = none (vanilla's `AnyRegistered` false).
 
 use crate::animal::brain::Excl;
+use rsf_ai::agent::space::NavSpace;
 use rsf_nav::NavMesh;
 use rsf_nav::build::params::{Bounds, BuildParams, Grid, Payload};
 use rsf_physics::{Vec3, quat, v3};
@@ -55,6 +56,8 @@ pub struct IndNav {
     pub force_hi_res: bool,
     /// `RemoveNavmesh` ran (its slot stays: indices are shared with `IndMesh`).
     pub removed: bool,
+    /// `canMove`: nav space at the build pose (ours never move after it).
+    pub space: Option<NavSpace>,
 }
 
 impl IndNav {
@@ -62,14 +65,15 @@ impl IndNav {
     pub fn new(name: String, pos: Vec3, rot: [f32; 4], size: [f32; 3], can_move: bool, force_hi_res: bool, payload: &Payload) -> Self {
         let bounds = get_bounds(pos, size, rot);
         let p = Payload { bounds, tile_num: tile_num(&bounds, &payload.params), ..*payload };
-        IndNav { name, grid: Grid::new(p), can_move, force_hi_res, removed: false }
+        let space = can_move.then(|| super::space::at_build(pos, rot)).flatten();
+        IndNav { name, grid: Grid::new(p), can_move, force_hi_res, removed: false, space }
     }
 
     /// Its native half (`CreateEmptyNavMesh`); without `rsf.rustnative` not valid.
     pub fn mesh(&self, lib: Option<&std::path::Path>) -> IndMesh {
         let nav = lib.and_then(|l| NavMesh::empty(l, self.grid.p).map_err(|e| tracing::warn!("navbuild {}: {e}", self.name)).ok());
         let [nx, ny] = self.grid.p.tile_num;
-        IndMesh { nav: nav.map(Excl::new), bounds: self.grid.p.bounds, tiles: (nx * ny) as usize, built: Default::default() }
+        IndMesh { nav: nav.map(Excl::new), bounds: self.grid.p.bounds, tiles: (nx * ny) as usize, built: Default::default(), space: self.space }
     }
 
     /// Every tile, row by row (`RustNavmesh`'s constructor enqueue).
@@ -91,6 +95,8 @@ pub struct IndMesh {
     tiles: usize,
     /// `Tile.wasBuiltOnce` (AddTile or FailTile).
     built: std::collections::HashSet<[i32; 2]>,
+    /// `IndependantNavmesh.Transform*`'s nav space (`canMove` only).
+    pub space: Option<NavSpace>,
 }
 
 impl IndMesh {
@@ -131,7 +137,7 @@ pub fn find_index(meshes: &[IndMesh], p: [f32; 3]) -> Option<usize> {
 /// one (`bounds`, its mesh, `IsBuilt`).
 pub struct Navs<'a> {
     pub default: Option<&'a NavMesh>,
-    ind: Vec<(&'a Bounds, Option<&'a NavMesh>, bool)>,
+    ind: Vec<(&'a Bounds, Option<&'a NavMesh>, bool, Option<NavSpace>)>,
 }
 
 impl<'a> Navs<'a> {
@@ -140,7 +146,7 @@ impl<'a> Navs<'a> {
             .iter_mut()
             .map(|m| {
                 let built = m.is_built();
-                (&m.bounds, m.nav.as_mut().map(|n| &*n.get_mut()), built)
+                (&m.bounds, m.nav.as_mut().map(|n| &*n.get_mut()), built, m.space)
             })
             .collect();
         Navs { default: default.as_mut().map(|n| &*n.get_mut()), ind }
@@ -151,7 +157,7 @@ impl<'a> Navs<'a> {
     /// (`HasValidIndependantNavmesh`), else the default (ours is always built).
     #[crate::probe::hit]
     pub fn bind_at(&self, p: [f32; 3]) -> Option<usize> {
-        let at = self.ind.iter().position(|(b, nav, _)| nav.is_some() && b.contains(p));
+        let at = self.ind.iter().position(|(b, nav, ..)| nav.is_some() && b.contains(p));
         tracing::debug!(target: "rsf_server::npc", "npc bind {p:?}: independent {at:?} built {:?}", at.map(|i| self.ind[i].2));
         at.filter(|&i| self.ind[i].2)
     }
@@ -162,6 +168,11 @@ impl<'a> Navs<'a> {
             Some(i) => self.ind.get(i)?.1,
             None => self.default,
         }
+    }
+
+    /// The bound navmesh's nav space (moving independents only).
+    pub fn space(&self, bound: Option<usize>) -> Option<NavSpace> {
+        bound.and_then(|i| self.ind.get(i)?.3)
     }
 }
 
@@ -192,7 +203,7 @@ impl IndNavs {
     /// port: Rust.Ai.Gen2.Nav.IndependantNavmesh.Rebuild
     /// Each navmesh's native `RustNavmesh` (`CreateEmptyNavMesh` over `GetBounds()`, lo-res
     /// params); without `rsf.rustnative` none is valid.
-    /// TODO: moving navmeshes build in `buildTimeTransform` space; ours are world-space.
+    /// Moving ones build in world space at `buildTimeTransform` too (`space`).
     #[crate::probe::hit]
     pub fn meshes(&self, lib: Option<&std::path::Path>) -> Vec<IndMesh> {
         self.0.iter().map(|n| n.mesh(lib)).collect()

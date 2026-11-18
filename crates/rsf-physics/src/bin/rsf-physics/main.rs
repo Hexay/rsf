@@ -21,6 +21,7 @@ mod bench;
 mod box_check;
 mod coast;
 mod compare;
+mod libdiff;
 mod list;
 mod oracle;
 mod probe;
@@ -42,6 +43,7 @@ fn main() -> ExitCode {
         Some("sample") => bench::sample(&argv),
         Some("compare") => compare::compare(&argv),
         Some("list") => list::run(&argv),
+        Some("libdiff") => libdiff::run(&argv),
         Some("probe") => probe::run(&argv),
         Some("coast") => coast::run(&argv),
         Some("sweep-check") => sweep_check::run(),

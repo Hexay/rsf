@@ -24,7 +24,7 @@ console = false
 "window.sav" = "2c7557b4bb6ccc3e459fdc7e8a6d632c15bdacc01543f9e72c90826e12a0e4b4"
 
 [expect]
-max_differ = 14
+max_differ = 13
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
@@ -64,6 +64,7 @@ absent = [
     "rpc rpc_pickupstart missing spawn spear_wooden.entity @ small_fuel_generator.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra effect fleshbloodimpact @ -: -",
     "rpc swaphotbar extra effect fleshbloodimpact @ -: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
 ]
 causes = [
     "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
@@ -71,7 +72,6 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra spawn generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy frog @ -: -",
-    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     'ConsoleCommand missing spawn item_drop @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ crate_underwater_basic: -",
