@@ -50,6 +50,10 @@ pub enum Step {
     Beside(String),
     Front(String, f32),
     Fill(String, i32, u32),
+    /// `take <prefab> [count]` (script_loot.rs).
+    Take(String, u32),
+    /// `wake`: end sleeping (after a `console respawn`).
+    Wake,
     Rpc(String, String, u32),
     /// `rpcs <prefab> <Type.Method> <text>`: one string argument.
     RpcStr(String, String, Vec<String>),
@@ -140,6 +144,8 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             "beside" => Step::Beside(word(w.next(), line)?),
             "front" => Step::Front(word(w.next(), line)?, num(w.next(), line)?),
             "fill" => Step::Fill(word(w.next(), line)?, num(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
+            "wake" => Step::Wake,
+            "take" => Step::Take(word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "rpc" => Step::Rpc(word(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "drive" => Step::Drive(word(w.next(), line)?, num(w.next(), line)?, w.next().map_or(Ok(crate::movement::buttons::FORWARD), |s| num(Some(s), line))?),
             "wire" | "hose" | "pipe" => Step::Wire(word(w.next(), line)?, num(w.next(), line)?, word(w.next(), line)?, num(w.next(), line)?, super::script_wire::tool(verb)),
@@ -214,6 +220,8 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Beside(prefab) => script_ent::beside(bot, prefab).await,
         Step::Front(prefab, d) => script_ent::front(bot, prefab, *d).await,
         Step::Fill(prefab, item, n) => script_ent::fill(bot, prefab, *item, *n).await,
+        Step::Take(prefab, n) => super::script_loot::take(bot, prefab, *n).await,
+        Step::Wake => bot.wake().await,
         Step::Rpc(prefab, method, id) => script_ent::rpc(bot, prefab, method, *id, RpcArg::None).await,
         Step::RpcStr(prefab, method, text) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Strs(text)).await,
         Step::RpcInt(prefab, method, arg, b) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Int(*arg, *b)).await,

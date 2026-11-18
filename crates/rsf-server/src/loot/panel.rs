@@ -200,6 +200,9 @@ pub fn clear(world: &mut World, player: Entity) {
     if crate::combat::corpse_loot::is_corpse(world, source) {
         return crate::combat::corpse_loot::stopped_looting(world, source);
     }
+    if crate::combat::drop_loot::stopped_looting(world, source) {
+        return;
+    }
     if super::container_io::keeps_open(world, source) || crate::deployable::mailbox::player_stopped_looting(world, source, player) {
         return;
     }

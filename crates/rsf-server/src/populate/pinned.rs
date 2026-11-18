@@ -86,7 +86,13 @@ fn arm_saved_despawns(world: &mut World) {
             continue;
         };
         let item = world.get::<crate::entity::world_item::WorldItem>(e).is_some();
-        let kind = if item { Invoke::IdleDestroy } else { Invoke::Kill };
+        let kind = if item {
+            Invoke::IdleDestroy
+        } else if crate::combat::drop_container::is_drop(world, e) {
+            Invoke::DropRemoveMe
+        } else {
+            Invoke::Kill
+        };
         schedule(world, e, kind, p.at as f32);
     }
     crate::building::block::arm_window_closes(world);

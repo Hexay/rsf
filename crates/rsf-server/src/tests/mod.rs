@@ -44,6 +44,7 @@ mod corpse_rejoin;
 mod damage;
 mod damage_fixture;
 mod damage_structure;
+mod drop_loot;
 mod death_marker;
 mod decay;
 mod director;
