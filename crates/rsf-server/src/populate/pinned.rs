@@ -276,7 +276,12 @@ fn spawn(world: &mut World, pins: &[WorldPin], children: bool) -> usize {
 /// Whether this places pin `p`: as its population's (index), else as loot / an item pickup
 /// (`true`: a pickup) no population has.
 fn placeable(world: &World, s: &Spawner, p: &WorldPin) -> Option<(Option<usize>, bool)> {
-    let pop = s.handler.populations.iter().position(|q| q.prefabs.iter().any(|e| e.id == p.prefab));
+    let pop = s
+        .handler
+        .populations
+        .iter()
+        .position(|q| q.prefabs.iter().any(|e| e.id == p.prefab))
+        .filter(|_| !s.skipped_prefabs.contains(&p.prefab));
     // A junkpile's spawn groups place simulated types no population has (crates, vehicle parts);
     // a monument's, item pickups (keycards).
     let pickup = world.resource::<crate::truth::Prefabs>().get(p.prefab).is_some_and(|i| i.fields.item_pickup.is_some());

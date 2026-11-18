@@ -47,13 +47,18 @@ pub fn init(world: &mut World) {
     }
 }
 
-/// A saved NPC (shopkeepers, mission providers) restored by `entity::saved`: its saved health.
+/// A saved NPC (shopkeepers, mission providers) restored by `entity::saved`: its saved health, and
+/// a root one's capsule as [`spawned`]'s (the load's `add_colliders` ran before the [`Npc`] mark).
 pub fn restored(world: &mut World, e: Entity) {
     let (health, dead) = world
         .get::<Restored>(e)
         .and_then(|r| r.0.base_combat.as_deref())
         .map_or((0.0, false), |c| (c.health, c.state != 0));
     world.entity_mut(e).insert((Npc, Combat { health, dead, last_notify_frame: 0 }));
+    let root = world.get::<Restored>(e).is_some_and(|r| r.0.parent.as_deref().is_none_or(|p| p.uid.0 == 0));
+    if root && world.get::<crate::entity::colliders::EntityColliders>(e).is_none() {
+        crate::entity::colliders::rebuild_colliders(world, e);
+    }
     let timers = world
         .get::<crate::persist::disk::DiskOnly>(e)
         .and_then(|d| d.0.base_player.as_deref())

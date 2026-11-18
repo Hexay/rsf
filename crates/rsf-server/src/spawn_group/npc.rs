@@ -116,7 +116,8 @@ pub struct DwellingGroups(pub Vec<usize>);
 
 #[crate::probe::hit]
 /// port: NPCDwelling.DestroyShared → CleanupSpawned — its `spawnGroups` cleared, then its NPC
-/// spawner; its zone points leave.
+/// spawner; its zone points leave; then its groups' OnDestroy (the GameObject's end-of-frame
+/// destroy; vanilla probe out/npc43/vsg: 4 dwellings' groups leave SpawnHandler at f128).
 pub fn cleanup_spawned(world: &mut World, e: Entity) {
     crate::npc::brain::dwelling::remove_points(world, e);
     let Some(DwellingGroups(groups)) = world.entity_mut(e).take::<DwellingGroups>() else { return };
@@ -124,6 +125,9 @@ pub fn cleanup_spawned(world: &mut World, e: Entity) {
     let Some(d) = world.resource::<SpawnGroups>().dwellings.get(&prefab).cloned() else { return };
     for &g in d.spawn_groups.iter().chain(&d.npc_spawner) {
         super::spawn::clear(world, groups[g]);
+    }
+    for &g in &groups {
+        tick::unregister(world, g);
     }
 }
 

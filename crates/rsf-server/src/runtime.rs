@@ -107,6 +107,8 @@ impl RunningServer {
         if let Some(l) = lockstep {
             sim.world_mut().insert_resource(l);
             crate::determinism::start::install(sim.world_mut(), l.0.as_secs_f64(), &determ);
+        } else {
+            crate::determinism::start::install_free(sim.world_mut());
         }
         let sim = thread::Builder::new()
             .name("rsf-sim".into())

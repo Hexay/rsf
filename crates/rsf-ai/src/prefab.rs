@@ -8,6 +8,7 @@ use serde_json::Value;
 
 use crate::agent::Params;
 use crate::animal::basic::BasicParams;
+use crate::animal::critter::{self, CritterParams};
 use crate::life::record::Rec;
 use crate::life::{self, basic_params, facts, loco};
 use crate::senses::Senses;
@@ -27,10 +28,41 @@ pub struct Prefab {
     /// Sight fields (the class's first `SenseComponent.Tick`, ai-vision's senses.jsonl), else
     /// the decompile's defaults.
     pub sight: vision::Params,
+    /// A `CritterAnimalFSM` owner's own fields (its `InitShared` record).
+    pub critter: Option<CritterParams>,
 }
 
 /// The key a prefabs.jsonl line carries: the owner entity's class (`Boar`, `Chicken` …).
 pub const CLASS: &str = "class";
+
+const INIT_SHARED: &str = "Rust.Ai.Gen2.CritterAnimalFSM.InitShared";
+
+/// `InitShared`'s state fields (`<field>.<key>`) → the state they belong to (critter::names).
+const CRITTER_STATES: [(&str, &str); 6] = [
+    ("randomIdle.", critter::names::IDLE),
+    ("roam.", critter::names::ROAM),
+    ("flee.", critter::names::FLEE),
+    ("startle.", critter::names::STARTLE),
+    ("_interested.", critter::names::INTERESTED),
+    ("dead.", critter::names::DEAD),
+];
+
+/// The critter states' fields from the `InitShared` record (states vanilla's capture never
+/// entered have no `OnStateEnter` record), and the FSM's own.
+fn critter_fields(init: &Rec, states: &mut HashMap<String, Rec>) -> CritterParams {
+    for (prefix, name) in CRITTER_STATES {
+        let mut r = init.clone();
+        r.pre = init.pre.iter().filter_map(|(k, v)| Some((k.strip_prefix(prefix)?.to_owned(), v.clone()))).collect();
+        states.entry(name.to_owned()).or_insert(r);
+    }
+    let d = CritterParams::default();
+    let t = |k: &str| init.pre.get(&format!("_interestedTransition.{k}"));
+    CritterParams {
+        search_radius: init.pre_f32("_interestedTransition.searchRadius").unwrap_or(d.search_radius),
+        interest_topology: t("interestTopology").and_then(Value::as_i64).map_or(d.interest_topology, |v| v as i32),
+        timeout_after_interest: init.pre_f32("_interestedTransition.timeoutAfterInterest").unwrap_or(d.timeout_after_interest),
+    }
+}
 
 /// `prefabs.jsonl`'s prefabs by class.
 pub fn load(text: &str) -> HashMap<String, Prefab> {
@@ -48,7 +80,7 @@ impl Prefab {
     pub fn of(recs: &[Rec]) -> Prefab {
         let agent_rec = recs.iter().find(|r| r.f == "Rust.Ai.Gen2.RustNavMeshAgent.Tick");
         let i = |k: &str| agent_rec.and_then(|r| r.pre.get(k)?.as_i64()).unwrap_or(0) as i32;
-        let states = recs
+        let mut states: HashMap<String, Rec> = recs
             .iter()
             .filter(|r| r.method() == "OnStateEnter")
             .filter_map(|r| {
@@ -66,7 +98,9 @@ impl Prefab {
         if let Some(o) = recs.iter().filter(|r| r.method() == "OnStateEnter").find_map(|r| r.pre_v3("AttackOffset")) {
             basic.attack_offset = o;
         }
+        let critter = recs.iter().find(|r| r.f == INIT_SHARED).map(|r| critter_fields(r, &mut states));
         Prefab {
+            critter,
             basic,
             agent: agent_rec.and_then(loco::params),
             states,

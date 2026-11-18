@@ -122,6 +122,19 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
     }
 }
 
+/// A free-clock server: vanilla's boot invokes, junk piles and spawn-group tick as [`install`]
+/// has them, minus its seeded stream, census and start frame. A recorded world's (`rsf.pins`)
+/// spawns come from its pins instead.
+pub fn install_free(world: &mut World) {
+    let pins = world.get_resource::<crate::gather::pins::SpawnPins>();
+    if pins.is_some_and(|p| p.pins_world() || p.live_save) {
+        return;
+    }
+    crate::spawn_group::junk::install(world);
+    install_start_invokes(world);
+    crate::spawn_group::tick::install(world);
+}
+
 /// `TOD_Time.timeFraction` at the det run's start (det.jsonl start record `todfrac`, f32 bits).
 fn start_tod_fraction(dir: &Path) -> Result<f32, String> {
     let text = std::fs::read_to_string(dir.join("det.jsonl")).map_err(|e| e.to_string())?;
