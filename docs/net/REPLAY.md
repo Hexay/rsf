@@ -421,7 +421,7 @@ A `--fast` window replay is deterministic, so `run` stores each entry's numbers 
 binary's bytes, the entry's `[replay]` section and pinned checksums, the bakes it reads
 (`out/{truth,physics,building,combat,climate,occlusion,ledger}`, by path + size + mtime), every
 `data/` file outside `data/regress/`, and the `RSF_TRUTH`/`RSF_MAP`/`RSF_COLLIDERS`/
-`STATEDIFF_EXAMPLES` env. Ceilings are judged fresh on every run (`--update`, `--accept` included),
+`STATEDIFF_EXAMPLES`/`RSF_WATCH` env. Ceilings are judged fresh on every run (`--update`, `--accept` included),
 pinned files are still verified, and a reused line ends `[…s cached]` with no `last-<pid>/` output.
 `--fresh` replays anyway (the output dir for a FAIL you want to read). `--cached-only` replays
 nothing: exit 3 when any entry misses, else the normal verdict; `tools/fixgate.sh` tries it before

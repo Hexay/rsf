@@ -4,7 +4,7 @@
 //! ```text
 //! replay statediff --watch <vanilla watch.jsonl | dir> <ours watch.jsonl | dir>
 //!     [--by t|frame] [--tol S] [--offset N] [--idmap F] [--allow F] [--schema F] [--names F]
-//!     [--top N] [--json F] [--around N [--ent <vanilla id>] [--field <path>]]
+//!     [--top N] [--json F] [--skip <path prefix,…>] [--around N [--ent <vanilla id>] [--field <path>]]
 //! ```
 //! `--by t` (default): each vanilla frame pairs with ours' last frame at or before its `Time.time`,
 //! at most `--tol` (0.05 s) earlier. `--by frame`: ours' frame = vanilla's + `--offset`.
@@ -64,19 +64,24 @@ fn around(c: &Ctx, van: &[Frame], ours: &[Frame], pairs: &[(usize, usize)], r: &
         Some(e) => e.parse().map_err(|e| format!("--ent: {e}"))?,
         None => r.first.as_ref().map_or(0, |h| h.vanilla_id),
     };
-    let first = r.entities.iter().find(|e| e.first.vanilla_id == ent).map(|e| &e.first);
-    let Some(path) = flag(flags, "field").map(str::to_owned).or_else(|| first.map(|h| h.path.clone())) else {
+    let first = r.entities.iter().find(|e| e.first.vanilla_id == ent).map(|e| e.first.path.clone());
+    let Some(path) = flag(flags, "field").map(str::to_owned).or(first) else {
         return Ok(format!("-- around: entity {ent} never differs; pass --field\n"));
     };
-    let at = first.and_then(|h| pairs.iter().position(|&(i, _)| van[i].f == h.vanilla_f)).unwrap_or(0);
-    let mut s = format!("-- {ent} {path} around f{}\n", first.map_or(0, |h| h.vanilla_f));
+    let oid = c.ids.get(super::tree::IdKind::Net, ent).unwrap_or(ent);
+    let get = |k: usize| {
+        let (i, j) = pairs[k];
+        let v = van[i].ents.get(&ent).map(|e| e.leaves.get(&path));
+        (v, ours[j].ents.get(&oid).and_then(|e| e.leaves.get(&path)))
+    };
+    let at = (0..pairs.len()).find(|&k| matches!(get(k), (Some(v), o) if v != o)).unwrap_or(0);
+    let mut s = format!("-- {ent} {path} around f{}\n", pairs.get(at).map_or(0, |&(i, _)| van[i].f));
     let show = |l: Option<&Val>| l.map_or("-".to_owned(), Val::show);
-    for &(i, j) in &pairs[at.saturating_sub(n)..(at + n + 1).min(pairs.len())] {
-        let Some(ve) = van[i].ents.get(&ent) else { continue };
-        let oid = c.ids.get(super::tree::IdKind::Net, ent).unwrap_or(ent);
-        let o = ours[j].ents.get(&oid).and_then(|e| e.leaves.get(&path));
-        let mark = if ve.leaves.get(&path) == o { ' ' } else { '!' };
-        _ = writeln!(s, "{mark} f{}/{} tt {:.4}  vanilla {}  ours {}", van[i].f, ours[j].f, van[i].tt, show(ve.leaves.get(&path)), show(o));
+    let from = at.saturating_sub(n);
+    for (k, &(i, j)) in pairs.iter().enumerate().skip(from).take(at + n + 1 - from) {
+        let (Some(v), o) = get(k) else { continue };
+        let mark = if v == o { ' ' } else { '!' };
+        _ = writeln!(s, "{mark} f{}/{} tt {:.4}  vanilla {}  ours {}", van[i].f, ours[j].f, van[i].tt, show(v), show(o));
     }
     Ok(s)
 }
@@ -96,7 +101,8 @@ pub fn run(pos: &[String], flags: &Flags) -> Result<bool, String> {
     let default_names = format!("{}/stringpool.json", rsf_server::config::DEFAULT_TRUTH);
     let names = Names::load(flag(flags, "names").unwrap_or(&default_names))?;
     let name = |p: u32| crate::events::short(&names.get(p)).to_owned();
-    let c = Ctx { ids: &ids, allow: &allow, name: &name };
+    let skip = flag(flags, "skip").map_or_else(Vec::new, |s| s.split(',').map(str::to_owned).collect());
+    let c = Ctx { ids: &ids, allow: &allow, name: &name, skip };
     let pairs = pair(&van, &ours, &by(flags)?);
     let r = report::report(&c, &van, &ours, &pairs);
     let top = flag(flags, "top").unwrap_or("20").parse().map_err(|e| format!("--top: {e}"))?;

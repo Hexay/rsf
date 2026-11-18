@@ -49,7 +49,7 @@ fn names_the_first_differing_frame_and_field() -> R {
     let ids = IdMap::identity(None);
     let allow = Allow::parse("")?;
     let name = |p: u32| format!("p{p}");
-    let r = report(&Ctx { ids: &ids, allow: &allow, name: &name }, &van, &ours, &pairs);
+    let r = report(&Ctx { ids: &ids, allow: &allow, name: &name, skip: Vec::new() }, &van, &ours, &pairs);
     let first = r.first.as_ref().ok_or("no first")?;
     assert_eq!((first.vanilla_f, first.ours_f, first.path.as_str(), first.prefab.as_str()), (102, 3, "baseEntity.pos.y", "p7"));
     assert_eq!((r.fields.len(), r.fields[0].frames), (1, 3), "the vanilla-only field is not a difference");

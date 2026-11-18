@@ -71,6 +71,8 @@ pub struct Ctx<'a> {
     pub ids: &'a IdMap,
     pub allow: &'a Allow,
     pub name: &'a dyn Fn(u32) -> String,
+    /// `--skip`: path prefixes left out.
+    pub skip: Vec<String>,
 }
 
 fn hit(v: &Frame, o: &Frame, prefab: &str, ids: (u64, u64), d: &FieldDiff) -> Hit {
@@ -97,6 +99,7 @@ pub fn frame_diffs(c: &Ctx, v: &Frame, o: &Frame, vid: u64) -> Option<(String, u
         Some(oe) => differing(&c.ids.translate(&ve.leaves), &oe.leaves),
         None => vec![FieldDiff { path: MISSING.into(), vanilla: None, ours: None, ulps: None }],
     };
+    let all: Vec<FieldDiff> = all.into_iter().filter(|d| !c.skip.iter().any(|p| d.path.starts_with(p.as_str()))).collect();
     let n = all.len();
     let kept: Vec<FieldDiff> = all.into_iter().filter(|d| c.allow.reason(&prefab, &prefab, &group_path(&d.path), d.ulps).is_none()).collect();
     let allowed = n - kept.len();

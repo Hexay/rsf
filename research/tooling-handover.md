@@ -57,3 +57,21 @@ Docs: docs/net/PROBES.md § Ours, docs/net/REPRO.md. Previous handover (fix-tool
 
 - io-jitter capture was overwritten (crafter run reused the dir); not re-checked live.
 - keycard.entity 33168 (monument keycard held entity) and chicken.corpse 33179 missing in io-crafter.
+
+## tool5: per-frame watch (fix-tool5, ungated)
+
+- Built: `+rsf.watch`/`RSF_WATCH` (ours `crates/rsf-server/src/watch/`), tap `WatchTap.cs`,
+  `replay statediff --watch` (`tools/replay/src/statediff/watch/`). Docs: REPLAY.md § Watch.
+- Validation: repro r1 (`out/botfarm/tool5/r1`, animals.txt on bigmap, origin/master base, so
+  npc43 is not in it). `statediff --watch r1/watch.jsonl r1/replay --skip @FSM,baseNetworkable.group`
+  names rabbit 12669 `baseEntity.pos.y` at f59418/2232 (vanilla 26.565144, ours 26.456594)
+  and 12668 at f59420 (vanilla 25.726517). That is npc43's wake warp (25.7265), with no
+  rebuild. `--around 3` prints the series.
+- Open: in that run, rabbits' `baseNetworkable.group` differs from the window's first frame
+  (12668, 12669) and `SpawnHandler.Instance.SpawnGroups.Count` reads 302 vs ours 0 (no group tick
+  outside lockstep). Neither is checked yet. Ours' FSM labels may not equal vanilla's
+  `FSMStateBase.Name`: rsf-ai has `WaitForNavmesh`, vanilla's rabbits report `WaitForNavMesh`.
+  Check before relying on the field.
+- Open: register more ours `watch::Field`/`Static` readers as hunts need them, named by vanilla's
+  path. Vanilla samples after ServerMgr.Update, so expect ±1 frame. Watch saves on vanilla may
+  add probe records.

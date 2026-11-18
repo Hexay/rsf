@@ -88,11 +88,16 @@ pub fn read(r: impl BufRead, schema: &Schema) -> Result<Vec<Frame>, String> {
         }
         let r: Value = serde_json::from_str(&line).map_err(|e| format!(":{}: {e}", n + 1))?;
         let f = r["f"].as_i64().ok_or_else(|| format!(":{}: no f", n + 1))?;
-        if out.last().is_none_or(|l| l.f != f) {
-            out.push(Frame { f, tt: tt_of(&r), ents: BTreeMap::new(), statics: Leaves::new() });
+        match out.last_mut() {
+            Some(l) if l.f == f => record(schema, &r, l),
+            _ => {
+                let mut fr = Frame { f, tt: tt_of(&r), ents: BTreeMap::new(), statics: Leaves::new() };
+                let done = record(schema, &r, &mut fr);
+                out.push(fr);
+                done
+            }
         }
-        let last = out.last_mut().expect("pushed above");
-        record(schema, &r, last).map_err(|e| format!(":{}: {e}", n + 1))?;
+        .map_err(|e| format!(":{}: {e}", n + 1))?;
     }
     Ok(out)
 }
