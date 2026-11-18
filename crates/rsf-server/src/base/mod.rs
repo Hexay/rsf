@@ -16,6 +16,7 @@ pub mod flags;
 pub mod heat;
 pub mod key_lock;
 pub mod lock;
+mod lock_save;
 pub mod locker;
 pub mod mailbox;
 pub mod oven;
@@ -145,8 +146,8 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         b.flags = f.0;
         b.skinid = world.get::<lock::LockState>(e).map_or(0, |s| s.skin);
     }
-    code_lock::save(world, e, info.for_connection, msg);
-    key_lock::save(world, e, info.for_connection, msg);
+    lock_save::code_lock(world, e, info, msg);
+    lock_save::key_lock(world, e, info, msg);
     bag::save(world, e, info, msg);
     if world.get::<oven::Oven>(e).is_some() {
         oven::save(world, e, info.for_disk, msg);

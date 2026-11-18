@@ -1,0 +1,17 @@
+# botfarm repro script (docs/net/REPRO.md): io27. SnowMachine's TemperatureTrigger (r 7.5 m,
+# 8 m ahead, -20 °C): active from EnableFogField (1 s after StartFogging) to FinishFogging. The
+# bot stands in the field for 15 s (metabolism temperature), then leaves. Needs the snow machine
+# in extra.json (tools/bake-all.sh extras). Run with --reset; the teleport replaces the rally.
+teleport -256 440
+wait 1500
+clear 20
+spawn snowmachine 0 -256 442
+spawn generator.small 0 -260 443
+wait 1500
+fill snowmachine -946369541 10
+wire generator.small 0 snowmachine 1
+wait 3000
+teleport -256 450
+wait 15000
+teleport -256 438
+wait 3000

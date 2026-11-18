@@ -2,6 +2,9 @@
 # On follows power (UpdateHasPower), its save carries digitalClock (no alarms; alarms:
 # io-clock-alarm.txt), it passes no power while not ringing (the ceiling light stays dark).
 # (Before io25 this spawned `digitalclock`, a name that resolves to nothing: no clock was checked.)
+# Run with --reset (a fresh kit has the wire tool); the teleport replaces the rally.
+teleport -256 440
+wait 1500
 clear 20
 spawn electric.digitalclock.deployed 0 -256 446
 spawn generator.small 0 -260 447

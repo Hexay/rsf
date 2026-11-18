@@ -26,6 +26,7 @@ pub fn update_from_input(io: &mut Io, id: u64, amount: i32, slot: i32) {
         Kind::RfReceiver { .. } => rf::receiver_update_from_input(io, id, amount, slot),
         Kind::Igniter(_) => crate::igniter::update_from_input(io, id, amount, slot),
         Kind::Tesla(_) => crate::tesla::update_from_input(io, id, amount, slot),
+        Kind::Neon(_) => crate::neon::update_from_input(io, id, amount, slot),
         _ => base::update_from_input(io, id, amount, slot),
     }
 }
@@ -56,6 +57,8 @@ pub fn update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
         Kind::Strobe(_) => crate::strobe::update_has_power(io, id, amount, slot),
         Kind::Laser => crate::laser::update_has_power(io, id, amount, slot),
         Kind::Clock { .. } => crate::clock::update_has_power(io, id, amount, slot),
+        Kind::Fog(_) => crate::fog::update_has_power(io, id, amount, slot),
+        Kind::Neon(_) => crate::neon::update_has_power(io, id, amount, slot),
         Kind::Cctv => {
             base::update_has_power(io, id, amount, slot);
             io.host_invokes.push((id, crate::kind::UPDATE_RC_ACCESS));
@@ -164,6 +167,7 @@ pub fn desired_power(io: &mut Io, id: u64, input: i32) -> i32 {
         Kind::Biofuel(_) => crate::biofuel::desired_power(io, id, input),
         Kind::Igniter(_) => crate::igniter::desired_power(io, id, input),
         Kind::Tesla(_) => crate::tesla::desired_power(io, id, input),
+        Kind::Neon(_) => crate::neon::desired_power(io, id, input),
         // port: Elevator.DesiredPower — 5, whatever the slot or energy
         Kind::Elevator(_) => crate::elevator::CONSUMPTION,
         _ => base::desired_power(io, id, input),

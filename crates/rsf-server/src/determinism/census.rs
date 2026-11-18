@@ -241,7 +241,17 @@ fn log_lines(text: &str) -> Vec<(Vec<&str>, u64)> {
         at.get(i.wrapping_sub(1)).or(at.get(i)).map_or(0, |x| x.1)
     };
     lines.iter().map(|p| match p[6].parse::<u64>().unwrap_or(0) {
-        0 => (p.clone(), owner(p)),
+        0 => {
+            let jitter = p.len() > 9 && p[8].parse::<f32>().is_ok_and(|r| r > 0.0);
+            (p.clone(), Some(owner(p)).filter(|&o| o > 0 || !jitter).unwrap_or_else(|| place_id(&place(p))))
+        }
         id => (p.clone(), id),
     }).collect()
+}
+
+/// The census id of a randomized invoke whose owner has no net id (a scene `PuzzleReset`): its `where`
+/// hashed (FNV-1a 64) into ids no entity takes, so each owner keys its own jitter.
+pub fn place_id(place: &str) -> u64 {
+    let h = place.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3));
+    h | 1 << 63
 }

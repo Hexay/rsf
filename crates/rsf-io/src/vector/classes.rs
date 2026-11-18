@@ -140,6 +140,18 @@ pub fn read(kind: &mut Kind, ty: &str, v: &Map<String, Value>) -> Result<(), Str
         }
         Kind::Plain { .. } | Kind::Light { .. } | Kind::Switch | Kind::Splitter | Kind::CardReader | Kind::OilSwitch | Kind::Cctv | Kind::Laser | Kind::StorageMonitor | Kind::FluidSwitch(_) | Kind::Unported(_) => {}
         Kind::Clock { is_ringing } => *is_ringing = b(v, "isRinging").unwrap_or(false),
+        Kind::Fog(x) => {
+            x.fog_length = f(v, "fogLength").unwrap_or(x.fog_length);
+            x.nozzle_blast_duration = f(v, "nozzleBlastDuration").unwrap_or(x.nozzle_blast_duration);
+            x.fuel_per_sec = f(v, "fuelPerSec").unwrap_or(x.fuel_per_sec);
+            x.pending_fuel = f(v, "pendingFuel").unwrap_or(x.pending_fuel);
+        }
+        Kind::Neon(x) => {
+            x.power_consumption = i(v, "powerConsumption").unwrap_or(x.power_consumption);
+            x.animation_speed = f(v, "animationSpeed").unwrap_or(x.animation_speed);
+            x.current_frame = i(v, "currentFrame").unwrap_or(x.current_frame);
+            x.is_animating = b(v, "isAnimating").unwrap_or(false);
+        }
     }
     Ok(())
 }
@@ -229,6 +241,8 @@ pub fn write(kind: &Kind, m: &mut Map<String, Value>) {
         | Kind::Strobe(_)
         | Kind::Laser
         | Kind::StorageMonitor
+        | Kind::Fog(_)
+        | Kind::Neon(_)
         | Kind::FluidSwitch(_)
         | Kind::Tesla(_)
         | Kind::Clock { .. }

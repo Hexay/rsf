@@ -1,0 +1,16 @@
+# botfarm repro script (docs/net/REPRO.md): io26. An animated neon sign (3 frames, inputs 0..3,
+# 5 power): generator output 0 → input 0 powers it (R8, the frame loop every 1 s; no textures,
+# so no SetFrame), output 1 → input 2 is aux power (R9) picking frame 1 (SetFrame 1, loop
+# restarted), then SetAnimationSpeed 2 s (rpcx: float LE) restarts the loop. Run with --reset.
+teleport -256 440
+wait 1500
+clear 20
+spawn sign.neon.125x215.animated 0 -256 442
+spawn generator.small 0 -258 441
+wait 1500
+wire generator.small 0 sign.neon.125x215.animated 0
+wait 4000
+wire generator.small 1 sign.neon.125x215.animated 2
+wait 4000
+rpcx sign.neon.125x215.animated NeonSign.SetAnimationSpeed 00000040
+wait 7000

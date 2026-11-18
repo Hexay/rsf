@@ -2,7 +2,8 @@
 //! sync vars (weaver ids 0–2: `TimeToWipe` f32, `TimeToNextOpening` f32,
 //! `CurrentEntrancePortalDirection` int; `entity::sync_vars`). The save does not carry the
 //! invoke's phase: a replay snaps it onto vanilla's `PackedSyncVar` sends (pins `sync_sends`).
-//! Not ported: `OpenDeepSea`/`CloseDeepSea` and the open state (wipe countdown, steps, radiation).
+//! Opening: `deep_sea_open`. Not ported: `CloseDeepSea` and the open state (wipe countdown,
+//! steps, radiation).
 
 use std::ops::Range;
 
@@ -19,7 +20,9 @@ use crate::populate::pinned::SEND_LAG;
 const PERIOD: f32 = 1.0;
 /// `InvokeRepeating(ServerTick, 5f, 1f)`'s first delay.
 const FIRST: f32 = 5.0;
+const TIME_TO_WIPE: u8 = 0;
 const TIME_TO_NEXT_OPENING: u8 = 1;
+const ENTRANCE: u8 = 2;
 /// `DeepSea.wipeCooldownMin` / `wipeCooldownMax` (server vars, default).
 pub const WIPE_COOLDOWN: (f32, f32) = (5400.0, 5400.0);
 
@@ -31,20 +34,53 @@ fn layout(b: &[u8]) -> Option<Vec<Range<usize>>> {
     (b.len() >= 12).then(|| vec![0..4, 4..8, 8..12])
 }
 
-fn time_to_next_opening(world: &World, e: Entity) -> Option<f32> {
-    let b = sync_vars::bytes(world, e)?;
-    Some(f32::from_le_bytes(b.get(4..8)?.try_into().ok()?))
+/// Sync var `id`'s bytes (0 `TimeToWipe`, 1 `TimeToNextOpening`, 2 `CurrentEntrancePortalDirection`).
+pub fn var(world: &World, e: Entity, id: u8) -> Option<[u8; 4]> {
+    let at = usize::from(id) * 4;
+    sync_vars::bytes(world, e)?.get(at..at + 4)?.try_into().ok()
 }
 
-/// port: DeepSeaManager.SetTimeToNextOpening (the sync var's setter: a change queues it).
-#[crate::probe::hit]
-fn set_time_to_next_opening(world: &mut World, e: Entity, v: f32) {
+fn time_to_next_opening(world: &World, e: Entity) -> Option<f32> {
+    var(world, e, TIME_TO_NEXT_OPENING).map(f32::from_le_bytes)
+}
+
+/// `CurrentEntrancePortalDirection` (a `CardinalDirection`; 0 = None).
+pub fn entrance_direction(world: &World, e: Entity) -> i32 {
+    var(world, e, ENTRANCE).map_or(0, i32::from_le_bytes)
+}
+
+/// A sync var's setter: a change queues it.
+fn set_var(world: &mut World, e: Entity, id: u8, v: [u8; 4]) {
+    let at = usize::from(id) * 4;
     let Some(b) = sync_vars::bytes_mut(world, e).filter(|b| b.len() >= 12) else { return };
-    if b[4..8] == v.to_le_bytes() {
+    if b[at..at + 4] == v {
         return;
     }
-    b[4..8].copy_from_slice(&v.to_le_bytes());
-    sync_vars::queue(world, e, TIME_TO_NEXT_OPENING, layout);
+    b[at..at + 4].copy_from_slice(&v);
+    sync_vars::queue(world, e, id, layout);
+}
+
+/// port: DeepSeaManager.SetTimeToNextOpening
+#[crate::probe::hit]
+pub fn set_time_to_next_opening(world: &mut World, e: Entity, v: f32) {
+    set_var(world, e, TIME_TO_NEXT_OPENING, v.to_le_bytes());
+}
+
+/// port: DeepSeaManager.SetTimeToWipe
+#[crate::probe::hit]
+pub fn set_time_to_wipe(world: &mut World, e: Entity, v: f32) {
+    set_var(world, e, TIME_TO_WIPE, v.to_le_bytes());
+}
+
+/// port: DeepSeaManager.set_CurrentEntrancePortalDirection
+#[crate::probe::hit]
+pub fn set_entrance_direction(world: &mut World, e: Entity, v: i32) {
+    set_var(world, e, ENTRANCE, v.to_le_bytes());
+}
+
+/// The manager (`PointEntity<DeepSeaManager>.ServerInstance`).
+pub fn instance(world: &mut World) -> Option<Entity> {
+    with_query::<Entity, With<DeepSeaTick>, _>(world, |q, w| q.iter(w).next())
 }
 
 /// Vanilla's runs as its sends place them (sim seconds = its `Time.time`), when pinned.
@@ -88,7 +124,7 @@ fn snap(world: &World, e: Entity, next: f32) -> f32 {
 
 /// `PointEntity<DeepSeaManager>.ServerInstance != null`.
 pub fn server_instance(world: &mut World) -> bool {
-    with_query::<(), With<DeepSeaTick>, _>(world, |q, w| q.iter(w).next().is_some())
+    instance(world).is_some()
 }
 
 /// The due `ServerTick` runs (every frame: Inbound).
@@ -114,7 +150,7 @@ fn server_tick(world: &mut World, e: Entity) {
     }
     let Some(v) = time_to_next_opening(world, e) else { return };
     if v <= 0.0 {
-        // TODO: OpenDeepSea.
+        crate::deep_sea_open::open(world, e);
         return;
     }
     set_time_to_next_opening(world, e, v - 1.0);

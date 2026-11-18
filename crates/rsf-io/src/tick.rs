@@ -81,6 +81,7 @@ pub fn method(name: &str) -> &'static str {
         crate::strobe::SELF_DAMAGE => crate::strobe::SELF_DAMAGE,
         crate::purifier::CONVERT_WATER => "PoweredWaterPurifier.ConvertWater",
         crate::laser::VISIBILITY_CHECK => crate::laser::VISIBILITY_CHECK,
+        crate::fog::CHECK_TRIGGER => crate::fog::CHECK_TRIGGER,
         crate::tesla::DISCHARGE => crate::tesla::DISCHARGE,
         crate::purifier::CHECK_COOL_DOWN => crate::purifier::CHECK_COOL_DOWN_METHOD,
         _ => "",
@@ -99,6 +100,11 @@ pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
         "UnpowerTime" => monument::press_unpower_time(io, id),
         "Unpress" => monument::press_unpress(io, id),
         crate::storage_monitor::RESET_SWITCH => crate::storage_monitor::reset_switch(io, id),
+        crate::fog::START_FOGGING => crate::fog::start_fogging(io, id),
+        crate::fog::ENABLE_FOG_FIELD => crate::fog::enable_fog_field(io, id),
+        crate::fog::DISABLE_NOZZLE => crate::fog::disable_nozzle(io, id),
+        crate::fog::FINISH_FOGGING => crate::fog::finish_fogging(io, id),
+        crate::neon::SWITCH_TO_NEXT_FRAME => crate::neon::switch_to_next_frame(io, id),
         "SetOff" => monument::dummy_set_on(io, id, false),
         "SetOnline" => crate::turret::set_is_online(io, id, true),
         "GrantCard" => monument::card_reader_grant_card(io, id),
@@ -139,7 +145,7 @@ pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
         crate::tesla::DISCHARGE => io.host_invokes.push((id, crate::tesla::DISCHARGE)),
         crate::purifier::CONVERT_WATER => crate::purifier::convert_water_invoke(io, id),
         crate::purifier::CHECK_COOL_DOWN => io.host_invokes.push((id, crate::purifier::CHECK_COOL_DOWN_METHOD)),
-        DECAY | windmill::WIND_UPDATE | detector::UPDATE_PASSTHROUGH | pump::CREATE_WATER | sprinkler::DO_SPLASH | crate::laser::VISIBILITY_CHECK => {
+        DECAY | windmill::WIND_UPDATE | detector::UPDATE_PASSTHROUGH | pump::CREATE_WATER | sprinkler::DO_SPLASH | crate::laser::VISIBILITY_CHECK | crate::fog::CHECK_TRIGGER => {
             io.host_invokes.push((id, method(name)))
         }
         _ => debug_assert!(false, "unknown IO invoke {name}"),
@@ -160,6 +166,7 @@ pub fn run_host_invoke(io: &mut Io, env: &mut dyn Env, id: u64, method: &str) ->
         CREATE_WATER => pump::create_water(io, env, id),
         DO_SPLASH => sprinkler::do_splash(io, env, id),
         crate::laser::VISIBILITY_CHECK => crate::laser::visibility_check(io, env, id),
+        crate::fog::CHECK_TRIGGER => crate::fog::check_trigger(io, env, id),
         _ => return false,
     }
     true

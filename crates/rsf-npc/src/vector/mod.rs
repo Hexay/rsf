@@ -37,11 +37,12 @@ pub struct NpcPort;
 
 /// Owner fields a callee (not the port) writes: `Senses.Update` stamps threats, `SetPlayerFlag`,
 /// `AttackTick`'s shot hits at once (shooter's and victim's damage fields), `ServerReload`'s
-/// magazine, `TryUseThrownWeapon`'s throw coroutine (`aiming` until its first yield).
+/// magazine, a FlameThrower shot's / reload's `ammo`, `TryUseThrownWeapon`'s throw coroutine
+/// (`aiming` until its first yield).
 const UNMODELLED: &[&str] = &[
     "Brain.Senses.LastThreatTimestamp", "playerFlags", "lastDealtDamageTime", "lastDealtDamageTo", "LastAttackedDir",
     "lastAttackedTime", "lastAttacker", "_health", "healthFraction", "lifestate", "GetHeldEntity().NextAttackTime",
-    "GetHeldEntity().primaryMagazine.contents", "GetAttackEntity().primaryMagazine.contents", "modelState.aiming",
+    "GetHeldEntity().primaryMagazine.contents", "GetAttackEntity().primaryMagazine.contents", "GetHeldEntity().ammo", "modelState.aiming",
 ];
 
 impl Port for NpcPort {

@@ -1,0 +1,14 @@
+# botfarm repro script (docs/net/REPRO.md): io26. VendingMachine.OnPhysicsNeighbourChanged: a
+# twig foundation beside a machine, upgraded to wood (rpcx DoUpgradeToGrade: grade 1, skin 0;
+# the kit's wood pays) → NotifyNeighbours → the machine re-runs the drone check. Over the
+# machine the upgrade is refused (IsUpgradeBlocked: the machine is in its deploy volume), and
+# DoUpgradeToGrade is MaxDistance(3). Run with --reset; the teleport replaces the rally.
+teleport -257 443
+wait 1500
+clear 20
+console entity.spawn foundation -256,5.0,446
+wait 1500
+spawn vendingmachine.deployed 0 -252.5 446
+wait 3000
+rpcx foundation BuildingBlock.DoUpgradeToGrade 010000000000000000000000
+wait 3000

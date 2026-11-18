@@ -4,7 +4,7 @@
 
 use bevy_ecs::prelude::*;
 
-use super::flags::{self, ON};
+use super::flags::{self, ON, RESERVED10};
 use crate::building::BuildingDefs;
 use crate::entity::Networkable;
 use crate::metabolism::environment::{ComfortTrigger, TemperatureTrigger};
@@ -29,13 +29,15 @@ pub fn attach(world: &mut World, e: Entity) {
     else {
         return;
     };
-    let on = flags::has(world, e, ON);
+    let on = flags::has(world, e, switch_flag(world, e));
+    // the bake's offsets are root space; the sources never move
+    let rot = crate::entity::bounds::rotation_of(world, e);
     if let Some((temperature, trigger_size, min_size, at)) = h.temperature {
         world.entity_mut(e).insert(TemperatureTrigger {
             temperature,
             trigger_size,
             min_size,
-            offset: v(at),
+            offset: rot.rotate(v(at)),
             on,
         });
     }
@@ -44,16 +46,23 @@ pub fn attach(world: &mut World, e: Entity) {
             trigger_size,
             base_comfort,
             min_comfort_range,
-            offset: v(at),
+            offset: rot.rotate(v(at)),
             on,
         });
     }
 }
 
+/// The flag the triggers follow: SnowMachine's `tempTrigger` is active from EnableFogField to
+/// FinishFogging (Reserved10's span), a fire's from `Flags.On`.
+fn switch_flag(world: &World, e: Entity) -> i32 {
+    if crate::deployable::ctx::is(world, e, "SnowMachine") { RESERVED10 } else { ON }
+}
+
 /// port: EntityFlag_Toggle (flag On) — the triggers follow the flag.
+/// port: SnowMachine.EnableFogField / SnowMachine.FinishFogging — `tempTrigger.SetActive`.
 #[crate::probe::hit]
 pub fn sync(world: &mut World, e: Entity) {
-    let on = flags::has(world, e, ON);
+    let on = flags::has(world, e, switch_flag(world, e));
     if let Some(mut t) = world.get_mut::<TemperatureTrigger>(e) {
         t.on = on;
     }
