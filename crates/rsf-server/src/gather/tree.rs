@@ -31,7 +31,7 @@ pub struct TreeState {
     pub bird_cycle: u32,
 }
 
-/// port: TreeEntity.ServerInit — `lastDirection` ±1 at random (tree additions: TODO).
+/// port: TreeEntity.ServerInit — `lastDirection` ±1 at random, then the tree addition.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let dir = if crate::rand::range_int(world, "TreeEntity.ServerInit", 0, 2) != 0 {
@@ -48,6 +48,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         next_bird_time: 0.0,
         bird_cycle: 0,
     });
+    super::tree_addition::try_add(world, e);
 }
 
 /// port: TreeEntity.OnAttacked — the bonus needs the marker hit, unless the tool bypasses the
@@ -191,6 +192,7 @@ pub fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
         cleanup_marker(world, &mut s);
         world.entity_mut(e).insert(s);
     }
+    super::tree_addition::try_kill(world, e);
     let (_, fall, duration) = prefab_info(world, e).unwrap_or((true, true, 1.5));
     if !fall {
         return kill::kill(world, e);

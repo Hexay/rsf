@@ -14,5 +14,6 @@ pub mod stream_pins;
 pub mod resource;
 pub mod stage;
 pub mod tree;
+pub mod tree_addition;
 mod tree_marker;
 pub mod yield_bonus;

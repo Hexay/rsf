@@ -86,6 +86,7 @@ pub struct ResourceFields {
     pub bonus_prefab: Option<String>,
     pub finish_effect: Option<String>,
     pub bonus_fail_effect: Option<String>,
+    pub tree_addition: Option<super::tree_fields::TreeAdditionDef>,
 }
 
 /// `CollectibleEntity` fields: `itemList` as (shortname, amount, ignoreInTutorial).
@@ -113,6 +114,7 @@ pub struct StorageFields {
     /// `BaseEntity.dropPosition` (local).
     pub drop_position: [f32; 3],
     pub allow_sorting: bool,
+    pub bee_swarm_prefab: Option<String>,
 }
 
 /// `BaseCombatEntity` (+ `BaseMelee.damageProperties`, `DecayEntity` debris) fields.
@@ -221,13 +223,12 @@ impl Fields {
         let resource = is("ResourceEntity").then(|| ResourceFields {
             base_protection: s(v, "baseProtection").map(|p| ref_name(&p).to_owned()),
             has_bonus_game: b(v, "hasBonusGame", true),
-            fall_on_died: b(v, "fallOnDied", true),
-            fall_duration: f(v, "fallDuration", 1.5),
-            use_hotspot_minigame: b(v, "useHotspotMinigame", true),
-            height_offset: f(v, "heightOffset", 0.0),
+            fall_on_died: b(v, "fallOnDied", true), fall_duration: f(v, "fallDuration", 1.5),
+            use_hotspot_minigame: b(v, "useHotspotMinigame", true), height_offset: f(v, "heightOffset", 0.0),
             bonus_prefab: s(v, "bonusPrefab"),
             finish_effect: s(v, "finishEffect"),
             bonus_fail_effect: s(v, "bonusFailEffect"),
+            tree_addition: super::tree_fields::parse(v),
         });
         let collectible = is("CollectibleEntity").then(|| CollectibleFields {
             items: v
@@ -255,10 +256,9 @@ impl Fields {
             drops_loot: b(v, "dropsLoot", true),
             block_player_item_input: b(v, "BlockPlayerItemInput", false),
             base_protection: s(v, "baseProtection").map(|p| ref_name(&p).to_owned()),
-            sends_hit_notification: b(v, "sendsHitNotification", false),
-            sends_melee_hit_notification: b(v, "sendsMeleeHitNotification", false),
+            sends_hit_notification: b(v, "sendsHitNotification", false), sends_melee_hit_notification: b(v, "sendsMeleeHitNotification", false),
             drop_position: ["x", "y", "z"].map(|k| v.get("dropPosition").map_or(0.0, |d| f(d, k, 0.0))),
-            allow_sorting: b(v, "allowSorting", false),
+            allow_sorting: b(v, "allowSorting", false), bee_swarm_prefab: s(v, "beeSwarmPrefab"),
         });
         let combat = (is("BaseCombatEntity") || is("BaseMelee")).then(|| {
             let rot = |k: &str| v.get("debrisRotationOffset").map_or(0.0, |o| f(o, k, 0.0));
