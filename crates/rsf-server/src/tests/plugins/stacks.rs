@@ -69,9 +69,27 @@ pub(in super::super) fn hooks(h: &mut Harness) {
     assert!(inside.is_empty() && refused == vec![p]);
     let inside = trigger_hooks::admit(w, TriggerKind::Target, target, &[], &mut refused, vec![p]);
     assert!(inside.is_empty(), "refused until it leaves: not asked again");
+    let wood_id = wood.itemid;
+    let (uid, _) = crate::tests::metabolism_fixture::give(h, 1, wood_id, 10);
+    let w = h.sim.world_mut();
+    let got = crate::building::pay::take(w, p, wood_id, 3);
+    let left = w.get::<crate::entity::inventory::PlayerInventory>(p).unwrap().containers.item(uid).map(|i| i.amount);
+    let got: Vec<_> = got.iter().map(|i| (i.amount, i.skin)).collect();
+    assert_eq!((got, left), (vec![(4, 77)], Some(6)), "Take's SplitItem asks OnItemSplit");
+    // Whole: no split asked; later fixtures expect no wood on the player.
+    crate::building::pay::take(w, p, wood_id, 6);
+    let mut c = w.get::<crate::loot::LootInventory>(target).unwrap().0.clone();
+    c.items.clear();
+    for n in [3, 10] {
+        let item = crate::item_create::create(w, wood_id, n).unwrap();
+        assert!(crate::loot::move_to_gated(w, target, &mut c, item).is_none());
+    }
+    let stacks: Vec<_> = c.items.iter().map(|i| i.amount).collect();
+    // The rest's retry asks the full stack again, as MoveToContainer's recursion does.
+    assert_eq!(stacks, [5, 8], "the 3 stack's max is the answer; the rest takes a slot");
     assert_eq!(
         run(h, "rsf.stacks").as_deref(),
-        Some("event assets/bundled/prefabs/world/event_airdrop.prefab assets/prefabs/npc/cargo plane/cargo_plane.prefab;net False;survey;split 3;max 10;enter True;enter True;")
+        Some("event assets/bundled/prefabs/world/event_airdrop.prefab assets/prefabs/npc/cargo plane/cargo_plane.prefab;net False;survey;split 3;max 10;enter True;enter True;split 3;max 3;max 5;")
     );
     assert_eq!(run(h, "rsf.stacks.on 0").as_deref(), Some("ok"));
 }

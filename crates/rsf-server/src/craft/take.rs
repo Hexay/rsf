@@ -1,10 +1,15 @@
 //! Ingredient access over the crafter's containers (`ItemCrafter.containers`: main, then belt),
 //! with redirects, over `crate::item::take`.
 
+use bevy_ecs::prelude::*;
+
+use crate::entity::NetIds;
+use crate::entity::inventory::PlayerInventory;
 use crate::item::Item;
 use crate::item::moves::{BELT, Containers, MAIN};
-use crate::item::take::{self, Want};
+use crate::item::take::{self, Split, Want};
 use crate::truth::ItemDefinitions;
+use crate::truth::blueprints::Blueprint;
 
 /// `PlayerInventory.Initialize`: `crafting.AddContainer(containerMain)`, then the belt.
 pub const CRAFT_CONTAINERS: [usize; 2] = [MAIN, BELT];
@@ -34,12 +39,36 @@ pub fn collect_ingredient(
     defs: &ItemDefinitions,
     mut want: Want,
     collect: &mut Vec<Item>,
-    new_uid: &mut dyn FnMut() -> u64,
+    split: &mut Split,
 ) {
     for k in CRAFT_CONTAINERS {
-        want.amount -= take::take(c, k, defs, want, collect, new_uid);
+        want.amount -= take::take(c, k, defs, want, collect, split);
         if want.amount <= 0 {
             break;
         }
     }
+}
+
+/// port: ItemCrafter.CollectIngredients — `CollectedForCrafting` has no subject for the
+/// default blueprints' ingredients (TODO ItemModEntity/ItemModContainer ingredients).
+#[crate::probe::hit]
+pub fn collect_ingredients(world: &mut World, player: Entity, bp: &Blueprint, amount: i32) -> Vec<Item> {
+    let mut list = Vec::new();
+    for (itemid, n) in bp.ingredients() {
+        let want = Want { itemid, amount: n * amount, take_broken: false, redirect: true };
+        let answer = crate::plugins::stack_hooks::take_split(
+            world,
+            player,
+            |w| w.get::<PlayerInventory>(player).map(|i| i.containers.clone()),
+            |c, defs, split| collect_ingredient(c, defs, want, &mut Vec::new(), split),
+        );
+        world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
+            world.resource_scope(|world, mut ids: Mut<NetIds>| {
+                let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else { return };
+                let mut split = take::splitter(|| ids.take().0, answer.as_ref());
+                collect_ingredient(&mut inv.containers, &defs, want, &mut list, &mut split);
+            });
+        });
+    }
+    list
 }

@@ -10,10 +10,9 @@ use crate::entity::bounds::eyes_position;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::player::{Player, flags};
 use crate::entity::rpc::command;
-use crate::entity::{NetIds, world_item};
+use crate::entity::world_item;
 use crate::item::Item;
 use crate::item::moves::{MAIN, MoveOpts, Moving};
-use crate::item::take::Want;
 use crate::truth::ItemDefinitions;
 use crate::truth::blueprints::Blueprint;
 
@@ -118,7 +117,7 @@ pub fn craft_item_with(
         if let Some(mut c) = world.get_mut::<ItemCrafter>(player) { c.task_uid = next_uid; }
         return answer;
     }
-    let taken = collect_ingredients(world, player, bp, amount);
+    let taken = take::collect_ingredients(world, player, bp, amount);
     let mut crafter = world
         .get::<ItemCrafter>(player)
         .cloned()
@@ -162,36 +161,6 @@ pub fn send_to_owner(world: &mut World, player: Entity) {
     for args in lines {
         command(world, player, "note.craft_add", &args);
     }
-}
-
-/// port: ItemCrafter.CollectIngredients — `CollectedForCrafting` has no subject for the
-/// default blueprints' ingredients (TODO ItemModEntity/ItemModContainer ingredients).
-#[crate::probe::hit]
-fn collect_ingredients(
-    world: &mut World,
-    player: Entity,
-    bp: &Blueprint,
-    amount: i32,
-) -> Vec<Item> {
-    let mut list = Vec::new();
-    world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
-        world.resource_scope(|world, mut ids: Mut<NetIds>| {
-            let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
-                return;
-            };
-            for (itemid, n) in bp.ingredients() {
-                let want = Want {
-                    itemid,
-                    amount: n * amount,
-                    take_broken: false,
-                    redirect: true,
-                };
-                let mut uid = || ids.take().0;
-                take::collect_ingredient(&mut inv.containers, &defs, want, &mut list, &mut uid);
-            }
-        });
-    });
-    list
 }
 
 /// port: ItemCrafter.CancelTask — marks the task cancelled, `note.craft_done uid 0`, and moves

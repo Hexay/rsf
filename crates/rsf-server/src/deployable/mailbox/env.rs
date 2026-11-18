@@ -66,9 +66,10 @@ impl MailboxEnv for WorldEnv<'_> {
         let Some(e) = self.ent(m.id) else { return false };
         let Some(item) = self.0.get_mut::<MailboxInput>(e).and_then(|mut c| c.0.remove(uid)) else { return false };
         let (pos, amount) = (item.position, item.amount);
+        let mut gate = crate::deployable::display::vending_items::stock_gate(self.0, e, &item);
         let back = self.0.resource_scope(|world, defs: Mut<ItemDefinitions>| {
             let mut inv = world.get_mut::<LootInventory>(e)?;
-            let r = crate::deployable::display::vending_items::move_into(&mut inv.0, &defs, item);
+            let r = crate::deployable::display::vending_items::move_into_gated(&mut inv.0, &defs, item, &mut gate);
             inv.0.dirty = true;
             r.err()
         });

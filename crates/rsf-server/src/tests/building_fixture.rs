@@ -199,8 +199,18 @@ fn truth_files(f: &Value, pool: &HashMap<String, u32>) -> Vec<String> {
 
 /// Test content;`rocks` are World-layer boxes.
 pub fn content(rocks: &[([f32; 3], [f32; 3])]) -> Content {
+    content_patched(rocks, |_| {})
+}
+
+/// [`content`] with `patch` over the truth files.
+pub fn content_patched(rocks: &[([f32; 3], [f32; 3])], patch: impl Fn(&mut [String])) -> Content {
     let f = fixture();
     let pool = pool(&f);
+    let truth_files = |f: &Value, pool: &HashMap<String, u32>| {
+        let mut files = truth_files(f, pool);
+        patch(&mut files);
+        files
+    };
     let truth = crate::truth::parse(&truth_files(&f, &pool)).unwrap();
     let src = crate::building::source::BuildingSource::parse(
         &f["truth"].to_string(),

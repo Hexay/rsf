@@ -24,7 +24,26 @@ namespace Oxide.Plugins
     class RsfHarmonyMore : RustPlugin
     {
         static string order = "";
-        static bool skipMount, skipSwitch, noFuel;
+        static bool skipMount, skipSwitch, noFuel, pickAll;
+
+        // AutoPlant-style: the single RPC replaced by its *All form.
+        [HarmonyPatch(typeof(GrowableEntity), "RPC_PickFruit"), AutoPatch]
+        static class Pick_Patch
+        {
+            static bool Prefix(GrowableEntity __instance, BaseEntity.RPCMessage msg)
+            {
+                order += "pick;";
+                if (!pickAll) return true;
+                __instance.RPC_PickFruitAll(msg);
+                return false;
+            }
+        }
+
+        [HarmonyPatch(typeof(GrowableEntity), "RPC_PickFruitAll"), AutoPatch]
+        static class PickAll_Patch
+        {
+            static void Postfix() => order += "all;";
+        }
 
         [HarmonyPatch(typeof(ConVar.Chat), "say"), AutoPatch]
         static class Say_Patch
@@ -84,7 +103,7 @@ namespace Oxide.Plugins
         [ConsoleCommand("rsf.more")]
         void More(ConsoleSystem.Arg arg)
         {
-            if (arg.HasArgs()) (skipMount, skipSwitch, noFuel) = (arg.GetString(0) == "1", arg.GetString(1) == "1", arg.GetString(2) == "1");
+            if (arg.HasArgs()) (skipMount, skipSwitch, noFuel, pickAll) = (arg.GetString(0) == "1", arg.GetString(1) == "1", arg.GetString(2) == "1", arg.GetString(3) == "1");
             arg.ReplyWith(order);
             order = "";
         }
@@ -182,12 +201,43 @@ pub(super) fn mount_and_switch(h: &mut Harness) {
     no_fuel(h, p);
 }
 
-/// BaseOven.get_CanRunWithNoFuel on a campfire without wood (NightLantern-style prefix); the
-/// Cow sites (no cow in this fixture) are only checked patched.
+/// BetterLoot-style Cow.TryMilk prefix (MilkCooldown 60 for the body) and MilkedAmount postfix (3).
+fn milk(h: &mut Harness, p: bevy_ecs::entity::Entity) {
+    let w = h.sim.world_mut();
+    let pos = w.get::<crate::entity::Transform>(p).unwrap().position;
+    let at = crate::math::Vec3::new(pos.x + 2.0, pos.y, pos.z);
+    let userid = w.get::<crate::entity::player::Player>(p).unwrap().userid;
+    let cow = super::super::livestock::spawn_cow(w, at, userid, 300.0, false);
+    let milk = super::super::livestock::MILK;
+    let before = crate::building::pay::get_amount(w, p, milk);
+    assert!(crate::livestock::milk::try_milk(w, p, cow));
+    assert_eq!(crate::building::pay::get_amount(w, p, milk) - before, 3, "the postfix's amount");
+    let now = w.resource::<crate::sim::SimTime>().seconds();
+    let due = crate::entity::invoke::due_at(w, cow, crate::entity::invoke::Invoke::Livestock(crate::livestock::Timer::EnableMilking));
+    assert_eq!(due, Some(now + 60.0), "the prefix's MilkCooldown, read by the body");
+}
+
+/// AutoPlant-style: RPC_PickFruit's prefix calls RPC_PickFruitAll and skips the body.
+fn pick(h: &mut Harness, p: bevy_ecs::entity::Entity) {
+    let (plant, _) = spawn(h, super::super::building_fixture::HEMP, 75.0);
+    let act = crate::farming::rpc::Act::PickFruit;
+    let mut ran = false;
+    order(h, "rsf.more 0 0 0 1");
+    crate::plugins::route_entity::growable(h.sim.world_mut(), plant, p, act, |_| ran = true);
+    assert!(!ran, "the prefix skipped the body");
+    assert_eq!(order(h, "rsf.more 0 0 0 0"), "pick;all;");
+    crate::plugins::route_entity::growable(h.sim.world_mut(), plant, p, act, |_| ran = true);
+    assert!(ran, "unskipped: the body ran inside the call");
+    assert_eq!(order(h, "rsf.more"), "pick;");
+}
+
+/// BaseOven.get_CanRunWithNoFuel on a campfire without wood (NightLantern-style prefix).
 fn no_fuel(h: &mut Harness, p: bevy_ecs::entity::Entity) {
     for site in [Site::BaseOvenCanRunWithNoFuel, Site::CowTryMilk, Site::CowMilkedAmount] {
         assert!(patched(site), "{site:?} patched");
     }
+    milk(h, p);
+    pick(h, p);
     let (bare, _) = spawn(h, super::super::base_fixture::CAMPFIRE, 74.0);
     h.sim.world_mut().get_mut::<crate::loot::LootInventory>(bare).unwrap().0.items.clear();
     let on = |h: &Harness| crate::base::oven::is_on(h.sim.world(), bare);

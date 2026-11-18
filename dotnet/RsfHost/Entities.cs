@@ -12,18 +12,31 @@ static class Entities
 
     public static IReadOnlyDictionary<uint, (string Path, Type? Type)> Prefabs => prefabs;
 
-    /// prefabID → (path, stand-in type) from entities.json.
+    /// prefabID → (path, stand-in type) from entities.json: the type, else the nearest concrete one
+    /// of its `typeChain` the stand-in has.
     public static void LoadPrefabs(string path)
     {
         if (!File.Exists(path)) return;
-        var asm = typeof(BaseNetworkable).Assembly;
+        var named = EntityTypes();
         using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
         foreach (var e in doc.RootElement.EnumerateArray())
         {
             var p = e.GetProperty("path").GetString() ?? "";
-            var t = asm.GetType(e.GetProperty("type").GetString() ?? "");
+            var chain = e.TryGetProperty("typeChain", out var c) ? c.EnumerateArray().Select(x => x.GetString() ?? "") : [];
+            var t = chain.Prepend(e.GetProperty("type").GetString() ?? "").Select(n => named.GetValueOrDefault(n)).FirstOrDefault(x => x is { IsAbstract: false });
             prefabs[e.GetProperty("prefabID").GetUInt32()] = (p.ToLowerInvariant(), t);
         }
+    }
+
+    /// Stand-in entity types by simple name (truth names them without namespace, e.g. Rust.Ai.Gen2.Cow
+    /// as "Cow"); a name two namespaces share maps to neither.
+    static Dictionary<string, Type?> EntityTypes()
+    {
+        Type?[] all;
+        try { all = typeof(BaseNetworkable).Assembly.GetTypes(); }
+        catch (System.Reflection.ReflectionTypeLoadException ex) { all = ex.Types; }
+        return all.OfType<Type>().Where(t => typeof(BaseNetworkable).IsAssignableFrom(t))
+            .GroupBy(t => t.Name).ToDictionary(g => g.Key, g => g.Count() == 1 ? g.First() : null);
     }
 
     public static BaseNetworkable? Of(in EntityInfo e)

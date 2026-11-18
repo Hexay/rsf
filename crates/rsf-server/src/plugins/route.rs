@@ -225,7 +225,13 @@ pub(super) fn original(world: &mut World, site: Site, call: &Route) -> f64 {
         | Site::BaseOvenSVSwitch
         | Site::CowTryMilk
         | Site::CowMilkedAmount
-        | Site::BaseOvenCanRunWithNoFuel => return super::route_entity::original(world, site, e, call),
+        | Site::BaseOvenCanRunWithNoFuel
+        | Site::GrowableEntityPickFruit
+        | Site::GrowableEntityTakeClone
+        | Site::GrowableEntityRemoveDying
+        | Site::GrowableEntityPickFruitAll
+        | Site::GrowableEntityTakeCloneAll
+        | Site::GrowableEntityRemoveDyingAll => return super::route_entity::original(world, site, e, call),
         Site::BaseEntitySetParent
         | Site::BaseCombatEntityHurt
         | Site::BasePlayerEndLooting

@@ -50,6 +50,12 @@ namespace Rsf.Standin
         public const string MilkedAmount = "Cow.MilkedAmount()";
         public const string TryMilk = "Cow.TryMilk(BasePlayer)";
         public const string CanRunWithNoFuel = "BaseOven.get_CanRunWithNoFuel()";
+        public const string PickFruit = "GrowableEntity.RPC_PickFruit(RPCMessage)";
+        public const string TakeClone = "GrowableEntity.RPC_TakeClone(RPCMessage)";
+        public const string RemoveDying = "GrowableEntity.RPC_RemoveDying(RPCMessage)";
+        public const string PickFruitAll = "GrowableEntity.RPC_PickFruitAll(RPCMessage)";
+        public const string TakeCloneAll = "GrowableEntity.RPC_TakeCloneAll(RPCMessage)";
+        public const string RemoveDyingAll = "GrowableEntity.RPC_RemoveDyingAll(RPCMessage)";
     }
 }
 
@@ -109,6 +115,27 @@ public partial class BaseMountable
 {
     [MethodImpl(MethodImplOptions.NoInlining)]
     public void MountPlayer(BasePlayer player) => Bridge.Original(Sites.MountPlayer, this, new object[] { player });
+}
+
+public partial class GrowableEntity
+{
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void RPC_PickFruit(BaseEntity.RPCMessage msg) => Bridge.Original(Sites.PickFruit, this, new object[] { msg });
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void RPC_TakeClone(BaseEntity.RPCMessage msg) => Bridge.Original(Sites.TakeClone, this, new object[] { msg });
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void RPC_RemoveDying(BaseEntity.RPCMessage msg) => Bridge.Original(Sites.RemoveDying, this, new object[] { msg });
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void RPC_PickFruitAll(BaseEntity.RPCMessage msg) => Bridge.Original(Sites.PickFruitAll, this, new object[] { msg });
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void RPC_TakeCloneAll(BaseEntity.RPCMessage msg) => Bridge.Original(Sites.TakeCloneAll, this, new object[] { msg });
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public void RPC_RemoveDyingAll(BaseEntity.RPCMessage msg) => Bridge.Original(Sites.RemoveDyingAll, this, new object[] { msg });
 }
 
 public partial class BaseOven

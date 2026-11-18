@@ -1,5 +1,7 @@
 use bevy_ecs::prelude::*;
 
+use crate::item::ItemContainer;
+use crate::item::gate::Gate;
 use crate::loot::LootInventory;
 use crate::truth::ItemDefinitions;
 
@@ -17,12 +19,13 @@ pub fn ensure_has_fuel(world: &mut World, boat: Entity) {
     let have = c.slot(0).map_or(0, |i| c.items[i].amount.max(0));
     if have < MIN_FUEL {
         let amount = MIN_FUEL - have;
-        let stack = c.items.iter().position(|i| i.itemid == itemid && i.amount < c.max_stackable(i));
-        if let Some(i) = stack {
+        let find = |c: &ItemContainer, gate: &mut Gate| c.items.iter().position(|i| i.itemid == itemid && i.amount < gate.max_stack(c, i));
+        let mut gate = crate::plugins::stack_hooks::settle_max(world, tank, |_, g| _ = find(&c, g));
+        if let Some(i) = find(&c, &mut gate) {
             c.items[i].amount += amount;
             c.dirty = true;
         } else if let Some(item) = crate::item_create::create(world, itemid, amount)
-            && let Some(rest) = crate::loot::move_to(world, &mut c, item)
+            && let Some(rest) = crate::loot::move_to_gated(world, tank, &mut c, item)
         {
             crate::building::pay::remove_item(world, &rest);
         }
