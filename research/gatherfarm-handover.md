@@ -1,4 +1,42 @@
-# gatherfarm handover (2026-11-18, seventeenth pass: fix-gatherfarm16)
+# gatherfarm handover (2026-11-18, eighteenth pass: fix-gatherfarm17)
+
+fix-gatherfarm17 (off fix-gatherfarm16 43407007, merged origin/master b541fd59). Truth: none new.
+- combat3-metabolism-s2 #96 backpack destroys: these come from an `entity.spawn item_drop_backpack`
+  (hunt-3 probe: `CalculateRemovalTime` returned 30 s, killed 30.01 s later). The fix is
+  `ItemBasedDespawn`, which `removal_time` had backwards (truth: item_drop_backpack on,
+  item_drop off). It now comes from truth (`base_fields.dropped`), and `drop_container::server_init`
+  (ServerInit's `ResetRemovalTime`) arms every drop, console-spawned ones included. Result:
+  differ 43→37, state≠ 928→906.
+- Drop looting is ported (`combat::drop_loot`): RPC_OpenLoot (IsVisible 3, mount `blockLooting`),
+  PlayerOpenLoot, OnStartBeingLooted (safe-zone toast, onlyOwnerLoot, NPC item ownership,
+  Reserved2), EvaluateBagConditions, PlayerStoppedLooting, and RemoveMe's IsOpen check
+  (`Invoke::DropRemoveMe`). Not ported: InVerifiedSafeCombatZone (no combat zones, so always
+  false) and BuryLeftoverItems.
+- Loot MoveItem now clamps to `MaxStackable` and splits ownership (`loot/panel_move.rs`).
+  Vanilla moved 1 of a stack of 3 with stackable 1, so the drop kept 2 and was not killed.
+- Repro `data/repro/drop-loot.txt` (new bot steps `take <prefab> [n]` and `wake`; a respawned bot
+  sleeps, and CanInteract fails until `wake`). Run on vanilla with probes for DroppedItemContainer
+  and PlayerLoot.Clear: two opens; the first stop resets the timer to 1200 s; the second stop with
+  items left resets it to 300 s. Pinned as `drop-loot-r2` (0/46 differ, 13 state≠: metabolism,
+  temperature, frog/rabbit).
+- Filtered regress, 12 entries, all pass. Better: combat3-metabolism-s2, drops-backpack-s9,
+  inv2-corpsepair-s3, clocks3-loot-s30, held-loot-s39, social-relationships-s2, inv3-corpseuids-s8.
+  Unchanged: inventory-openlootpanel, vehicles-ramupdate, corpse2-ownerpair-s28.
+- life6-lifeclock-s2 on the combined tree: 57/425 (ceiling 57), unchanged under
+  `--canary default`, so it is not order dependent. The relationship sends are not extra. Ours
+  misses vanilla's 49.11 s send to user …002, who joins at 48.39. Vanilla's recorded
+  UpdateAcquaintancesFor at 48.417 runs while the joiner still sleeps (EndSleeping is at 48.451 in
+  both servers) and marks it dirty twice. Ours runs the same tick and sees nobody: its sleeper OBB
+  (half height, top y 3.006) misses the horizontal ray from the other's eyes to the joiner's eye
+  (y 3.606). Vanilla's probe shows `IsVisibleSpecificLayers` on that exact ray (other eyes → joiner
+  eye, both y 0x4066c5f4) returns **true**. So vanilla's `WorldSpaceBounds` at that moment is not
+  the halved sleeper box. Lead: find which bounds vanilla's `IsVisible(Ray)` traces for a sleeper
+  that is just initialising (the `bounds` field, the order of PlayerInit/flags, the transform
+  scale), and probe `BasePlayer.WorldSpaceBounds` there instead of reasoning. The earlier lead
+  (recorded writes skip the sleeping check) is a different path: this run has no writes.
+- Ranking (`tools/regress-causes.py`, shared out): player/container temperature leads
+  (134 entries), then metabolism calories/hydration and corpse/backpack rest poses (PhysX line).
+  Not started.
 
 fix-gatherfarm16 (off fix-gatherfarm15 87810c99, no master merge). Truth: none new.
 - Spoil queue cost: not a regression. Measured alone (`perf stat -e instructions:u`, fresh)
