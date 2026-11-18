@@ -1,10 +1,12 @@
-//! The turret's `ITurretNotify` gun, `SpinUpWeapon` (the minigun): `WarmupTick` spins it up,
-//! `FireAttachedGun` waits for `FullySpun`, a shot holds the trigger flag for 1.1 repeat delays.
+//! `SpinUpWeapon` (the minigun), as the turret's `ITurretNotify` gun: `WarmupTick` spins it up,
+//! `FireAttachedGun` waits for `FullySpun`, a shot holds the trigger flag for 1.1 repeat delays;
+//! held, the player's spin button (`Server_SetSpinButton`).
 
 use bevy_ecs::prelude::*;
 
 use crate::base::flags::{RESERVED10, RESERVED11, RESERVED12};
 use crate::deployable::ctx;
+use crate::entity::held::{Held, entity_flags, owner_player};
 use crate::entity::invoke::{self, Invoke};
 use crate::guns::magazine::weapon_fields;
 
@@ -92,6 +94,49 @@ pub fn on_server_use(world: &mut World, w: Entity, repeat_delay: f32) {
     }
     set_flags(world, w, &[(SHOOTING, true)]);
     invoke::schedule(world, w, Invoke::StopMainTrigger, repeat_delay * 1.1);
+}
+
+/// port: SpinUpWeapon.Server_SetSpinButton (the held minigun; guards in `guns::on_weapon_rpc`)
+#[crate::probe::hit]
+pub fn server_set_spin_button(world: &mut World, w: Entity, on: bool) {
+    let now = realtime(world);
+    if now < world.get::<LastSpinToggle>(w).map_or(f32::NEG_INFINITY, |t| t.0) + 1.0 {
+        return;
+    }
+    invoke::cancel(world, w, Invoke::SetFullySpun);
+    if on {
+        set_flags(world, w, &[(SPINNING, true)]);
+        if let Some(spin_up) = spin_up_time(world, w) {
+            invoke::schedule(world, w, Invoke::SetFullySpun, spin_up);
+        }
+    } else {
+        set_flags(world, w, &[(SPINNING, false), (FULLY_SPUN, false)]);
+    }
+    world.entity_mut(w).insert(LastSpinToggle(now));
+}
+
+/// port: SpinUpWeapon.OnHeldChanged, after BaseProjectile's (`guns::reload::on_held_changed`);
+/// the `UpdateConditionLoss` invoke (a spinning gun's condition) is not ported.
+#[crate::probe::hit]
+pub fn on_held_changed(world: &mut World, w: Entity) {
+    if spin_up_time(world, w).is_none() {
+        return;
+    }
+    let disabled = world.get::<Held>(w).is_some_and(|h| h.flags & entity_flags::DISABLED != 0);
+    if owner_player(world, w).is_some_and(|p| crate::npc::is(world, p)) {
+        set_flags(world, w, &[(SPINNING, !disabled)]);
+    } else {
+        set_flags(world, w, &[(SPINNING, false), (FULLY_SPUN, false)]);
+        world.entity_mut(w).insert(LastSpinToggle(f32::NEG_INFINITY));
+    }
+    if disabled {
+        invoke::cancel(world, w, Invoke::SetFullySpun);
+    }
+}
+
+/// Whether `w` is a `SpinUpWeapon`.
+pub fn is_spin_up(world: &World, w: Entity) -> bool {
+    spin_up_time(world, w).is_some()
 }
 
 /// port: SpinUpWeapon.SetFullySpun

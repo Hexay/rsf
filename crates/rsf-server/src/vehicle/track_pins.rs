@@ -28,17 +28,24 @@ pub fn due_updates(world: &mut World) -> Vec<(Entity, usize)> {
 }
 
 /// A replayed vehicle's `Reserved7` as vanilla's snapshots showed it, `(time, on)`, and the
-/// rigidbody's pinned sleep (the last one applied).
+/// rigidbody's pinned sleep (the last one applied), and its unobserved rest (`claim_stationary`).
 #[derive(Component, Debug, Clone, Default)]
-pub struct StationaryPins(pub(super) VecDeque<(f64, bool)>, bool);
+pub struct StationaryPins(pub(super) VecDeque<(f64, bool)>, bool, Option<f64>);
+
+/// Vanilla's last pose send to its `Reserved7` sleep snapshot (drive repro r7: 0.040–0.044 s, 8 flips).
+const REST_SLEEP: f64 = 0.04;
 
 /// Takes a claimed vehicle's pins. The first is its state when first seen (a viewer streaming
-/// it in, its spawn snapshot), not a flip: set without a send.
-pub fn claim_stationary(world: &mut World, e: Entity, mut pins: VecDeque<(f64, bool)>) {
+/// it in, its spawn snapshot), not a flip: set without a send. A track ending awake goes back to
+/// sleep `REST_SLEEP` after its last pose (`last_step`) when it was seen asleep before, without a
+/// send: no viewer saw it (vanilla's end saves have it asleep; vehicles4's RHIB viewer got no
+/// update). One never seen asleep stays awake (mount-dpvshallow's fresh taxi).
+pub fn claim_stationary(world: &mut World, e: Entity, mut pins: VecDeque<(f64, bool)>, last_step: Option<f64>) {
+    let rest = pins.back().filter(|s| !s.1 && pins.iter().any(|s| s.1)).map(|s| s.0.max(last_step.unwrap_or(s.0)) + REST_SLEEP);
     let Some((_, on)) = pins.pop_front() else { return };
     flags::set_local(world, e, RESERVED7, on);
-    if !pins.is_empty() {
-        world.entity_mut(e).insert(StationaryPins(pins, on));
+    if !pins.is_empty() || rest.is_some() {
+        world.entity_mut(e).insert(StationaryPins(pins, on, rest));
     }
 }
 
@@ -50,18 +57,26 @@ pub fn claim_stationary(world: &mut World, e: Entity, mut pins: VecDeque<(f64, b
 pub fn apply_stationary(world: &mut World) {
     let Some(t) = crate::populate::pinned::clock(world) else { return };
     let lag = f64::from(crate::populate::pinned::SEND_LAG);
-    let pinned: Vec<(Entity, Option<bool>, bool)> = with_query::<(Entity, &mut StationaryPins), (), _>(world, |q, world| {
+    let pinned: Vec<(Entity, Option<bool>, bool, bool)> = with_query::<(Entity, &mut StationaryPins), (), _>(world, |q, world| {
         q.iter_mut(world)
             .map(|(e, mut p)| {
                 // a pin is the send's capture stamp: vanilla flipped in that send's frame (SEND_LAG)
                 let n = p.0.iter().take_while(|s| s.0 - lag <= t).count();
                 let flip = p.0.drain(..n).next_back().map(|s| s.1);
-                (e, flip, p.1)
+                let rest = n == 0 && p.0.is_empty() && p.2.is_some_and(|r| r <= t);
+                if rest {
+                    (p.1, p.2) = (true, None);
+                }
+                (e, flip, p.1, rest)
             })
             .collect()
     });
-    for (e, flip, mut sleeping) in pinned {
+    for (e, flip, mut sleeping, rest) in pinned {
         let mounted = any_mounted(world, e);
+        if rest {
+            flags::set_local(world, e, RESERVED7, !mounted);
+            continue;
+        }
         let mut blip = false;
         // A clear while ours has a rider is AnyMounted's, not the body waking.
         if let Some(on) = flip.filter(|&on| on || !mounted) {

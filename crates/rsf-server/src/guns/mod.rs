@@ -35,6 +35,8 @@ pub const FRACTIONAL_RELOAD_INSERT: u32 = 240_404_208;
 pub const START_RELOAD: u32 = 555_589_155;
 pub const SWITCH_AMMO_TO: u32 = 1_918_419_884;
 pub const TOGGLE_FIRE_MODE: u32 = 3_327_286_961;
+/// `SpinUpWeapon.Server_SetSpinButton`.
+pub const SET_SPIN_BUTTON: u32 = 2_014_484_270;
 /// `BasePlayer` projectile reports.
 pub const ON_PROJECTILE_ATTACK: u32 = 363_681_694;
 pub const ON_PROJECTILE_RICOCHET: u32 = 1_500_391_289;
@@ -49,6 +51,9 @@ pub fn on_weapon_rpc(
     w: Entity,
     msg: &RpcMessage,
 ) -> Result<bool, RpcError> {
+    if msg.name_id == SET_SPIN_BUTTON && crate::autoturret::spin::is_spin_up(world, w) {
+        return set_spin_button(world, player, w, msg).map(|()| true);
+    }
     let ids = [
         CL_PROJECT,
         RELOAD,
@@ -82,6 +87,21 @@ pub fn on_weapon_rpc(
         _ => fire::toggle_fire_mode(world, player, w),
     }
     Ok(true)
+}
+
+/// port: SpinUpWeapon.OnRpcMessage — `Server_SetSpinButton` (guards `CallsPerSecond(8)`, `IsActiveItem`)
+#[crate::probe::hit]
+fn set_spin_button(world: &mut World, player: Entity, w: Entity, msg: &RpcMessage) -> Result<(), RpcError> {
+    if !calls_per_second(world, player, msg.name_id, 8) {
+        return Ok(());
+    }
+    if !is_active_item(world, player, w) {
+        tracing::debug!(target: "rsf_server::validate", "RPC {}: IsActiveItem failed", msg.name_id);
+        return Ok(());
+    }
+    let on = NetReader::new(&msg.args).bool().map_err(|_| RpcError::InHandler("Server_SetSpinButton"))?;
+    crate::autoturret::spin::server_set_spin_button(world, w, on);
+    Ok(())
 }
 
 /// port: BasePlayer.OnRpcMessage — the projectile reports (`FromOwner`: the sender's player);

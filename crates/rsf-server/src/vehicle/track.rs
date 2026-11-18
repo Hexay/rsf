@@ -55,6 +55,7 @@ pub use super::track_pins::{UpdatePins, due_updates};
 fn claim(world: &mut World, e: Entity, k: TrackPin) {
     // A fresh body's first pose moves it from its spawn: that fall is its first velocity.
     let spawn = k.at.map(|t| StepPin { t, pos: k.spawn, rot: [0.0; 3], group: None });
+    let last_step = k.steps.back().map(|s| s.t);
     let mut ent = world.entity_mut(e);
     ent.insert(Track(k.steps, None, spawn, None, None));
     if !k.updates.is_empty() {
@@ -66,7 +67,7 @@ fn claim(world: &mut World, e: Entity, k: TrackPin) {
     if !k.impacts.is_empty() {
         ent.insert(crate::item_physics::effects::PinnedImpacts(k.impacts));
     }
-    super::track_pins::claim_stationary(world, e, k.stationary);
+    super::track_pins::claim_stationary(world, e, k.stationary, last_step);
 }
 
 /// The poses still to come; the last one applied (pins' clock), the velocity it implies and the

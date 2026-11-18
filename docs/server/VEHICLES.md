@@ -111,7 +111,16 @@ Known divergences:
   `!AnyMounted` (`InUse`; ModularCar's override is pose-unchanged, riders ignored). The sleep is vanilla's snapshot flips (tools/replay
   `vehicle_tracks.stationary`; the first is the state when first seen, set without a send); a
   mount clears it in ours' own frame, riding the mount's update, and a pinned clear while ours has
-  a rider is taken as the mount's, not a wake. Live: not ported (no rigidbody sleep).
+  a rider is taken as the mount's, not a wake. A snapshot repeating every flag to the same viewer
+  (no `GroupEnter`/`GroupLeave`/`EntityDestroy` between: a respawn re-enters every group and
+  resends unchanged) within 0.3 s of a real flip is a flip and back between two sends and
+  re-sends (`vehicle_tracks::repeats`, drive repro r7: 0.12, 0.25 s; a body that never flips
+  repeats on other fields' sends, vehicles4's magnet crane every 0.125 s). A track ending awake,
+  seen asleep before, goes back to sleep 0.04 s after its last pose (r7: last pose send → sleep
+  snapshot 0.040–0.044 s), without a send: no viewer saw it, and vanilla's end saves have it
+  asleep (mount-staletick, sja2-firespread-s35, turret-hostile-s7). Never seen asleep (a fresh
+  modular car) it stays awake, as those saves have it (mount-dpvshallow, netvis-dismountkill).
+  Live: not ported (no rigidbody sleep).
 - Cannon is unit-tested only: the bot cannot deploy it yet (needs a construction; on a
   `PlayerBoat` needs boat building, out of scope). Ballista hit redirect never seen live.
 - Not modelled: `RefreshLastUseTime`, NPC noise, `InSafeZone`, waterlogging, `DoRepair` (with the
