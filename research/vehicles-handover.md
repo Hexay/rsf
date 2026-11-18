@@ -1,6 +1,6 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles26` (origin/master f9dfdc94-era merged; see git log), worktree
+Branch `fix-vehicles27` (from fix-vehicles26 dc27cbb7; see git log), worktree
 /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
 fuel (Kayak, AttackHelicopter, HotAirBalloon), § Player boats, § Shore drift, § MLRS, § Siege
 engines, § World check. Method list: `task rsre -- packet vehicles` (regenerate out/packets/26139947/vehicles.md:
@@ -8,8 +8,9 @@ it predates most ports).
 
 ## Install at merge
 
-Nothing (fix-vehicles25): the veh19 truth and the veh23 tap bin are installed. Capture
-out/vectors/ram2 (ram:world; made with out/tap-bin/veh23).
+fix-vehicles27: `out/truth-stage/veh27/ch47.json` → `out/truth/26139947/ch47.json` (adds
+`servergibs`/`gibs`; built from this branch's tools/truth, default world; the rest of the file is
+unchanged). Without it the CH47 still dies, gibless as before.
 
 Gotcha: never edit the worktree while a gate builds, tests or runs clippy: its stages compile the
 live tree (a mid-gate edit failed clippy-physx once). Park work as patches until regress starts.
@@ -173,19 +174,35 @@ or through `task rsre -- xref`, never whole.
     action; mean interval vanilla 0.157 s vs ours 0.151 s (72 vs 69 sends over 10.9 s, drift −0.37 s).
     Vanilla's invoke overshoots by its server frame (~70 fps); ours' free clock at 240 fps. Not a
     port gap: the frame rate.
-- CH47 at the origin, open: vanilla's dies (13 gibs). `BaseHelicopter.ProcessCollision`
-  (relativeVelocity 7–30 m/s → `DelayedImpactDamage`) is the likely cause: spawned at y=0 under
-  the terrain. Needs a probe (`BaseCombatEntity.Hurt` on it) and a hull collision ours lacks.
-  Its scientists die "invalid dismount point" at y≈33 (`TryDismountOne` over no landing zone).
-- Modular car module colliders (npc28 finding): ours gives a parented child no colliders
-  (`children::spawn_one` only for unparented, `entity/saved.rs:222` only roots), so a car's
-  modules have none (vanilla 8/4 boxes vs ours 6/3, ~0.7 m shift on cars 2568/2610). It makes
-  ours reject a collectable placement (BoundsCheck vs car 2584) and drives most remaining NPC tile
-  diffs. Port: add module colliders at module world pose, moved with the car.
+- CH47 at the origin (fix-vehicles27): probed (own vanilla, `data/repro/ch47-origin.txt`, probes
+  BaseCombatEntity.Hurt/Die, BaseHelicopter.ProcessCollision/DelayedImpactDamage/OnDied; capture
+  out/botfarm/veh27/r1). Death = two pinned impacts (VEHICLES.md § Collision damage); ours already
+  died, the gap was `ServerGib.CreateGibs` (now ported, truth ch47.json `gibs`). Replay of r1 with
+  the staged truth: 0/15 actions differ, 7 gibs + 11 fireballs each side, unpaired (fresh ids).
+- Modular car module colliders (npc28 finding), NOT pushed: patch
+  `out/veh27-module-colliders.patch` (`entity::child_colliders`: `BaseVehicleModule` children get
+  colliders at their world pose, rebuilt when the car's move; nav collect / PhysX cells use the
+  world pose). Vehicle world checks all at baseline, drive repro unchanged, but `npc:world` tiles
+  382/85/0 → 147/254/32 (same tree, env switch). Cause, measured: each module bakes 1 box + 4
+  spheres on layer 15; vanilla's tile geometry (out/vectors/npcw8/geo f1936_34_38_964 vs ours
+  out/veh27-geo f1936_34_38_386) has the car as 8 boxes (chassis 2 box + 4 capsule, 1 box per
+  module): the module spheres are inactive at runtime (likely `BaseVehicleModule.RefreshConditionals`
+  ConditionalObjects, adjacency/health/lockable). Ours with all parts = 16 → collectable BoundsChecks
+  and the f1936 rebuild batch cascade (vanilla 4 builds of (34,38), ours 3). Next: extractor dump
+  of each module prefab's conditionals (gameObject collider parts + restrictions), apply them
+  (`RefreshConditional`) to the module's parts, re-score npc:world, then filtered regress (11/23 of
+  the vehicle set ran with the full patch: all pass but the known mount-staletick 135>134).
 - mount-staletick state≠ 134→135 (Regress-Accept): car 11930's last observed Reserved7 is False
   (pins 119.75); vanilla's end save has it True (an unobserved re-stationary after the viewer
   left). Before the pins ours kept the save's flag, a match by accident.
-- npc:world with master's settle: re-score on the merged tree (not done here).
+- npc:world on fix-vehicles27 (no module colliders): tiles 382/85/0, npcw1 387/365/365/354/383/383.
+- Drive repro last diff (r7 action #17, one `update(target)`): ours' car-root Reserved7 sends lag
+  vanilla's by ~0.125 s on most clears (5.837→5.977, 6.962→7.100, 7.711→7.851, 8.087→8.225) while
+  sets match (+0.015); around the mount a set lags too (9.713→9.849). A trace in
+  `track_pins::apply_stationary` showed the pins themselves apply on vanilla's cadence (off 6.137,
+  on 6.008 …), so the delay is between `flags::set` and the send. Not fixed. Next: trace
+  `NetworkDirty` flush for the car in that frame (scratch decoder for Entities flags by uid:
+  base fields 1/3, baseEntity field 3).
 - vehicles4's 2 lines (f658–659): physics; a ` gr=` IsGrounded column + pin would close them.
 
 ## Probe recipe (short det capture, own clone)

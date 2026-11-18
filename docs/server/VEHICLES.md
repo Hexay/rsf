@@ -269,6 +269,14 @@ module never dies (its `Die` is empty) and the car dies once every module is at 
 take `Bike.DoCollisionDamage`'s share past `playerDamageThreshold` (driver `(d − t) / 2`,
 passengers half, 9999 past `playerDeathThreshold`; the ragdoll is not ported).
 
+Helicopters: `ProcessCollision`'s pending sum is pinned (clock `heli_damage`), `DelayedImpactDamage`
+and `OnDied` are ported (`heli_damage.rs`, `death.rs`). A CH47 spawned at the origin
+(`data/repro/ch47-origin.txt`, bigmap; probe capture out/botfarm/veh27/r1) hits a
+`wall_300_pillar` at 27.6 m/s (pending 0.897, 4000 → 412 HP), a second impact 4 s later kills it.
+`OnDied`'s `ServerGib.CreateGibs` (`death::create_gibs`): pieces from truth ch47.json `gibs`
+(7, CH47 only); ours spawns 7 `servergibs_ch47` then the 12 fireballs, as vanilla; the replay
+pairs neither (fresh ids). Their rest poses need `--features physx`.
+
 ## Engines and fuel (`engine/`, crate `rsf-vehicle`)
 
 The logic is engine-free in `crates/rsf-vehicle` and vector-checked (`task vectors`; probes

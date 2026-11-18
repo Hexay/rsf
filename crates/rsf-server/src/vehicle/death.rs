@@ -72,7 +72,7 @@ fn find(world: &mut World, d: &DeathPin) -> Option<Entity> {
         .map(|(e, _)| e)
 }
 
-/// port: BaseHelicopter.OnDied (explosion, fireballs outside a safe zone; no server gibs on these prefabs) →
+/// port: BaseHelicopter.OnDied (explosion, server gibs (`create_gibs`), fireballs outside a safe zone) →
 /// BaseCombatEntity.OnDied's `Kill(Gib)`; other vehicles only the latter. The seats' riders are
 /// put off by the kill (`dismount::dismount_all_players`).
 #[crate::probe::hit]
@@ -86,6 +86,7 @@ pub(crate) fn on_died(world: &mut World, e: Entity) {
         if let Some(fx) = info.fields.vehicle.as_ref().and_then(|v| v.explosion_effect.clone()) {
             broadcast_effect(world, &fx, pos);
         }
+        create_gibs(world, e);
         let safe = crate::world::safe_zone_trigger::in_safe_zone(world, e);
         let fireball = info.fields.vehicle.as_ref().and_then(|v| v.fireball.clone()).filter(|_| !safe);
         if let Some(id) = fireball.and_then(|f| world.resource::<Prefabs>().id_of(&f)) {
@@ -96,6 +97,27 @@ pub(crate) fn on_died(world: &mut World, e: Entity) {
         }
     }
     kill::kill_mode(world, e, DestroyMode::GIB);
+}
+
+/// port: BaseHelicopter.OnDied's `ServerGib.CreateGibs(serverGibs, …, velocity × 0.25, 3)`. Pieces
+/// are in truth for the CH47's gibs only (ch47.json); other prefabs' `serverGibs` make none here.
+#[crate::probe::hit]
+fn create_gibs(world: &mut World, e: Entity) {
+    let path = crate::events::raw_field(world, e, "serverGibs").and_then(|v| v.as_str().map(str::to_lowercase));
+    let Some(d) = world.get_resource::<crate::events::ch47::data::Ch47Data>() else { return };
+    if path.is_none_or(|p| p != d.gib_prefab.to_lowercase()) || d.gibs.is_empty() {
+        return;
+    }
+    let (gib_path, gibs) = (d.gib_prefab.clone(), d.gibs.clone());
+    let (pos, rot, vel) = match world.get::<crate::events::ch47::Ch47>(e) {
+        Some(c) => (c.pos, c.rot, c.vel),
+        None => (
+            world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into()),
+            crate::entity::bounds::rotation_of(world, e),
+            PVec3::ZERO,
+        ),
+    };
+    crate::events::heli::wreck::create_gibs_from(world, &gib_path, &gibs, pos, rot, vel * 0.25);
 }
 
 /// `Effect.server.Run(…, broadcast: true)`: to every connection.
