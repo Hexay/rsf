@@ -9,7 +9,8 @@ namespace Rsf.Truth
     /// them by one Random.value each: docs/server/EVENTS.md § Deep sea) — `floatingCityRefs`,
     /// `islandRefs`, `ghostShipRefs` as resource paths, and `PortalPrefab`; `spawners`: per island
     /// and ghost ship ref its `_spawnGroups` as `GetAllSpawnGroups` finds them (active, hierarchy
-    /// order), each group in prefab space with its `$points` (spawngroups.json's group records).
+    /// order), each group in prefab space with its `$points` (spawngroups.json's group records);
+    /// `islandNavMeshes`: per island its MonumentNavMesh's `GetBounds().size` and node position.
     /// </summary>
     internal static class DeepSeaDump
     {
@@ -28,6 +29,26 @@ namespace Rsf.Truth
                 groups.Add(rec);
             }
             return groups;
+        }
+
+        // every ExcavatorSignalComputer prefab's fields and its dropPoints in prefab space
+        private static SortedDictionary<string, object> SignalComputers(Ser ser)
+        {
+            var all = Out.Obj();
+            foreach (var e in Game.Entities())
+            {
+                var c = Game.Prefab(e.Key)?.GetComponent<ExcavatorSignalComputer>();
+                if (c == null) continue;
+                var r = Out.Obj();
+                r["requiresPowerToCharge"] = c.requiresPowerToCharge;
+                r["startChargeMin"] = c.startChargeMin;
+                r["startChargeMax"] = c.startChargeMax;
+                r["maxNumSuppliesCalled"] = c.maxNumSuppliesCalled;
+                r["supplyPlanePrefab"] = c.supplyPlanePrefab?.resourcePath;
+                r["dropPoints"] = (c.dropPoints ?? new Transform[0]).Select(t => (object)ser.Value(c.transform.InverseTransformPoint(t.position))).ToList();
+                all[e.Key] = r;
+            }
+            return all;
         }
 
         public static void DeepSea(Out o)
@@ -63,6 +84,20 @@ namespace Rsf.Truth
                         }).ToList();
                 }
                 root["crateSpawnPoints"] = crates;
+                // UpdateNavMeshAndWait sizes the island's IndependantNavmesh by GetBounds().size
+                var navs = Out.Obj();
+                foreach (var r in m.islandRefs ?? new GameObjectRef[0])
+                {
+                    var island = Game.Prefab(r.resourcePath)?.GetComponent<DeepSeaIsland>();
+                    var mn = island?.monumentNavMesh;
+                    if (mn == null) continue;
+                    var n = Out.Obj();
+                    n["size"] = ser.Value(mn.GetBounds().size);
+                    n["$position"] = ser.Value(island.transform.InverseTransformPoint(mn.transform.position));
+                    navs[r.resourcePath] = n;
+                }
+                root["islandNavMeshes"] = navs;
+                root["excavatorSignalComputers"] = SignalComputers(ser);
                 var crateRefs = Out.Obj();
                 foreach (var r in m.ghostShipRefs ?? new GameObjectRef[0])
                     crateRefs[r.resourcePath] = Game.Prefab(r.resourcePath)?.GetComponent<Prefabs.Misc.GhostShip>()?.hackableLockedCratePrefab?.resourcePath;

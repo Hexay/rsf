@@ -183,8 +183,9 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   Lockstep check `puzzle_radiation_matches_vanilla` (data/scenarios/puzzle-radiation.txt,
   capture out/ev31/puzrad3 with `RSF_DET_INVOKES`; `rsf.tag g ElectricGenerator x y z` = nearest,
   `rsf.set` on the PuzzleReset timer, a `PuzzleReset` dump line while counting): 197/197.
-  `ResetTick`'s jitter is keyed by its carrier's net id, else by `census::place_id` of its place
-  (`puzzle::tick_id`; vanilla logs id 0 for every scene reset). Toasts
+  `ResetTick`'s jitter is keyed by `census::place_id` of its place on both sides (`puzzle::tick_id`;
+  vanilla logs id 0 for every one, generator-borne too, and the census skips its owner inference
+  for `PuzzleReset` lines). Toasts
   aren't visible (no connection); the repro (data/repro/puzzle-radiation.txt) shows vanilla's
   one toast, and windows don't tick.
 - `CardReader.ServerCardSwiped`: powered, ≤ 1 m 2D, not busy/on; swipe effect, then GrantCard (card
@@ -208,8 +209,16 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   `TriggerDwellingSpawnGroups` (Fill + a frame per dwelling group), 5 s per spawner; respawn
   variants and already-spawned initial groups skipped. A ghost ship is a JunkPile without
   StartTimeout. SpaceCheckingSpawnPoint's bounds check is ported (`spawn_group::spawn`).
-- `GenerateIslandNavMeshes`: one frame per island; an island's `NPCSpawner`s wait for it
-  (`deep_sea_nav.rs`: `Invoke(LateSpawn, 10)`, then every 5 s). The meshes themselves: TODO.
+- `GenerateIslandNavMeshes`: one frame per island; `UpdateNavMeshAndWait` (`deep_sea_nav.rs`)
+  adds the island's `IndependantNavmesh` outside the default navmesh (size = MonumentNavMesh
+  `GetBounds().size`, deepsea.json `islandNavMeshes`) to the tile builder
+  (`npc::navbuild::runtime`, AI.md § Independent navmeshes); `NPCSpawner.WaitingForNavMesh` reads
+  its `IsBuilt` (`Invoke(LateSpawn, 10)`, then every 5 s), elsewhere `FindNavmeshAtPosition`'s.
+  Without live navigation (`rsf.npc.live`) an island's is ready at once. 26139947's islands
+  carry no NPCs (no NPCSpawner, dwellings spawn none): the deep sea's NPCs are the ghost ships'
+  `ScientistNPC2` (Scientist2FSM, unported), on a `buildOnEnable`/`canMove` navmesh built
+  synchronously at spawn. `RSF_DEEPSEA_NAV=1` runs the cycle check with live navigation
+  (33937/33937; no vanilla tile record to compare).
 - Open (`deep_sea_life.rs`): entrance portal Open, exit portal, billboards (census
   `SpawnDeepSeaBillboards`), the ghost ship crate (`SpawnGhostShipHackableCrate`), Open, the
   open ServerTick (`TimeToWipe`, wipe steps' alarm effects, `Reserved1` and the wipe volume's
@@ -244,10 +253,10 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
 | Monument puzzles: `PuzzleReset` | ported (§ Puzzles) with the pre-reset radiation zone (no reset toast: no active reset sets `broadcastResetMessage`) | regress `events28-keycard` 0/26 |
 | Keycard doors (`CardReader`, `FuseBox`) / `PressButton` | ported | repro `keycard.txt` |
 | `NoPlayersIOReset` | missing: only on `traincaboose.entity`/`.static` (its two light switches, 50 m, 180 s; truth spawngroups.json `noPlayersResets`); ours has no caboose | — |
-| Launch site Bradley (`BradleySpawner`) | missing; no launch site on either test world | — |
-| Excavator (`ExcavatorArm`, `ExcavatorSignalComputer`) | missing; no excavator on either test world | — |
+| Launch site Bradley (`BradleySpawner`) | missing; no launch site on either test world (bigmap 2000/2026 neither) | — |
+| Excavator (`ExcavatorArm`, `ExcavatorSignalComputer`) | missing; no Giant Excavator on either test world (bigmap 2000/2026 neither) | — |
 | MLRS | ported | VEHICLES.md § MLRS |
-| Deep sea (`DeepSeaManager`) | open/close cycle ported (§ Deep sea); nav meshes, notification, planter boxes missing | 33937/33937 |
+| Deep sea (`DeepSeaManager`) | open/close cycle and island nav meshes ported (§ Deep sea); notification, planter boxes, `ExcavatorSignalComputer` (DeepSeaSignalComputer: auto charge, one supply drop) missing | 33937/33937 |
 | Dive sites | populations ported | heli main check |
 | XMas refill, `SantaSleigh`, `AdventCalendar` (`xmas.enabled` off) | missing | — |
 | `ConvarTimedPrefabSpawner` (interval 0: off) | missing | — |

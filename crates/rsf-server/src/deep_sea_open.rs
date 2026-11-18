@@ -85,6 +85,7 @@ pub fn load(world: &mut World, path: &std::path::Path) -> DeepSeaData {
     world.insert_resource(d.clone());
     crate::deep_sea_spawners::load(world, &json);
     crate::deep_sea_life::load(world, &json);
+    crate::deep_sea_nav::load(world, &json);
     d
 }
 
@@ -159,12 +160,12 @@ fn advance(world: &mut World, op: &mut Opening) -> Option<Resume> {
 #[crate::probe::hit]
 /// port: DeepSeaManager.GenerateIslandNavMeshes — `AI.move`, RustNav (not `useUnityNavmesh`):
 /// each island's `UpdateNavMeshAndWait` registers its IndependantNavmesh at once and the yielded
-/// finished coroutine resumes a frame later; `true` while one is left. TODO: the nav meshes.
+/// finished coroutine resumes a frame later; `true` while one is left.
 fn generate_island_nav_meshes(world: &mut World, done: &mut usize) -> bool {
     let islands = world.resource::<Content>().0[ISLANDS].clone();
     if let Some(&island) = islands.get(*done) {
         if world.get_entity(island).is_ok() {
-            world.entity_mut(island).insert(crate::deep_sea_nav::NavBuilt);
+            crate::deep_sea_nav::update_nav_mesh(world, island);
         }
         *done += 1;
         return true;

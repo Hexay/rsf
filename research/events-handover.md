@@ -151,6 +151,18 @@ Docs:
     (`spawn_group::spawn::space_free`). 33937/33937 (out/ev32/deepsea3) once merged with
     fix-gatherfarm10-pin (its census frame_span fix moved the ore field's draws; 33510 before).
   - `spawn_group::run` moved to `spawn_group/invokes.rs` (mod.rs over 300 lines).
+- fix-events33:
+  - **Island nav meshes** (EVENTS.md § Deep sea, AI.md § Independent navmeshes): runtime
+    `AddNavmesh`/`RemoveNavmesh` (`npc/navbuild/runtime.rs`), islands registered by
+    `UpdateNavMeshAndWait`, `buildOnEnable` prefabs (ghost ships, synchronous) at spawn;
+    `WaitingForNavMesh` reads `IsBuilt`. Finding: no island NPCs in 26139947; ghost ship
+    `ScientistNPC2` (Scientist2FSM) is unported anywhere (NPC line), so no movement check.
+    `RSF_DEEPSEA_NAV=1` cycle check 33937/33937.
+  - **Puzzle reset key**: every `ResetTick` keys by place on both sides (census skips owner
+    inference for `PuzzleReset`); puzzle radiation 197/197.
+  - **Cargo restore panic** (vehicles26): a saved cargo ship's ServerInit ran before
+    `events::install` loaded CargoData. Data loads split into `events::load_data`, before
+    `init_restored`; test `a_saved_cargo_ship_restores` (fails with the old order).
 - fix-events26:
   - **heli-f3 wind**: not a port bug. Its census ends at f8100 (capture FRAMES=8100) and the last
     dumps (f8128..f8320) follow it, so vanilla's `UpdateWind` draws there are unknown. World checks
@@ -179,7 +191,7 @@ Docs:
 | keycard puzzle (regress `events28-keycard`, ev28 r8) | 0/26 actions differ, 34 state≠ (= before the reset) |
 | ch47 reinforcements (out/ev29/reinf1) | 1552/1552 over 435 dumps (fix-events30) |
 | puzzle radiation (out/ev31/puzrad3) | 197/197 over 186 dumps |
-| deep sea cycle (out/ev32/deepsea3) | 33937/33937 over 236 dumps |
+| deep sea cycle (out/ev32/deepsea3) | 33937/33937 over 236 dumps (also with `RSF_DEEPSEA_NAV=1`) |
 
 fix-events30 also re-ran every vehicle world check on the `player_sync_cycle` binary: vehicles
 24865/25208, v2 4611/4611, v3 637/637, v4 635/637, boats 6674/6674, kayak 637/637, mlrs 799/903,
@@ -207,18 +219,24 @@ ram 903/903, horse 1001/1001, sub 3137/3137, trains 1937/1937 (all as documented
   billboard prefabs, `EndWipeRadiationCurve`, `wipeSteps`; DeepSeaDump writes the same on the
   next `task truth`). Without it the deep sea spawns no groups. Rebuild shared tap bins
   (ScenarioDeepSea's group spawn lines, `deepsea-groups`).
+- fix-events33: out/ev33/stage2/deepsea.json → out/truth/26139947/deepsea.json (ev32's plus
+  `islandNavMeshes` and `excavatorSignalComputers`; diffed: nothing else changed). Without it the
+  islands register no navmesh (live navigation only).
 
 ## Next
 
-1. Deep sea TODOs (EVENTS.md § Deep sea): nav meshes, notification, planter boxes, edge
-   radiation volumes. Check `deepsea_cycle_matches_vanilla` (full; tap bin out/tap-bin/ev32).
+1. Deep sea TODOs (EVENTS.md § Deep sea): `ExcavatorSignalComputer` (DeepSeaSignalComputer on
+   the islands' dwellings: no power needed, start charge 0.1–0.4 × 600 drawn at ServerInit —
+   census site `ExcavatorSignalComputer.ServerInit`, 3 draws in deepsea3 — ChargeThink every 1 s,
+   `RequestSupplies` cargo plane at a dropPoint ± 3 m, one supply; data staged in
+   `excavatorSignalComputers`; check: add `flags chargePower` to both sides' group spawn lines and
+   recapture), notification, planter boxes, edge radiation volumes. Check
+   `deepsea_cycle_matches_vanilla` (full; tap bin out/tap-bin/ev32).
    Negative result: ignoring the same frame's spawns in the space check fixed some ore points
    and broke barrels'; the ore diffs were census draw order (gatherfarm's frame_span fix).
-   Puzzle reset key (ours id 1272, f23, unchanged): every vanilla ResetTick in puzrad3's
-   det-invokes has id 0, generator-borne ones too; ours keys entity-borne ones by the carrier
-   (`puzzle::tick_id`). Harmless in puzzle_radiation (197/197).
 2. Toasts unchecked (no connection in lockstep). `NoPlayersIOReset`: caboose only (trains line).
-3. Launch site `BradleySpawner`, Excavator: on neither test world; needs a world that has them.
+3. Launch site `BradleySpawner`, Excavator: on neither test world, bigmap 2000/2026 included
+   (its scene dump has no launch_site/excavator monument); needs a new world seed with them.
    CH47 reinforcements: bigmap landing zones still missing from truth ch47.json.
 4. Dive sites: the heli main check fills the real populations (2072/2072, ~6 min;
    `event_world_cases::populations`, shared with npc_world). Pins: `RSF_EVENT_DIVE_PINS=1`.

@@ -21,11 +21,11 @@ pub struct PuzzleOf(pub Entity);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct TickId(pub u64);
 
-/// The id vanilla's census keys `ResetTick`'s jitter by: the carrying entity's, else its place's
-/// (`determinism::census::place_id`); kept on `sender` for `reset_timer`.
+/// The id vanilla's census keys `ResetTick`'s jitter by: vanilla logs id 0 for every one,
+/// generator-borne too, so its place's (`determinism::census::place_id`); kept on `sender` for
+/// `reset_timer`.
 pub fn tick_id(world: &mut World, sender: Entity, place: &str) -> u64 {
-    let carrier = world.query::<(&PuzzleOf, &crate::entity::Networkable)>().iter(world).find(|(p, _)| p.0 == sender).map(|(_, n)| n.id.0);
-    let id = carrier.unwrap_or_else(|| crate::determinism::census::place_id(place));
+    let id = crate::determinism::census::place_id(place);
     world.entity_mut(sender).insert(TickId(id));
     id
 }
