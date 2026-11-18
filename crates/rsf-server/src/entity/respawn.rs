@@ -228,6 +228,7 @@ pub fn start_sleeping(world: &mut World, e: Entity) {
         inv.next_update = None;
     }
     crate::loot::panel::clear(world, e);
+    crate::plugins::player_hooks::player_collider_enable(world, e);
     // botColliderWorkQueue.Remove → OnRemoved (called for any player) → forced refresh: lying down.
     super::colliders::refresh_player_collider(world, e);
 }

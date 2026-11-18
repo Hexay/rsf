@@ -249,6 +249,7 @@ pub fn end_sleeping(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(NetworkDirty);
     end_sleeping_invokes(world, e);
     super::inventory::start_inventory_updates(world, e);
+    crate::plugins::player_hooks::player_collider_enable(world, e);
     super::colliders::refresh_player_collider(world, e);
     super::antihack_life::on_end_sleeping(world, e);
     crate::teams::update::on_end_sleeping(world, e);

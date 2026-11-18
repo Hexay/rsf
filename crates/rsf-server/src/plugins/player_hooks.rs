@@ -151,8 +151,8 @@ pub fn inventory_network_update(world: &mut World, player: Entity, ty: usize, mo
     call(world, Hook::OnInventoryNetworkUpdate, player, None, args)
 }
 
-/// OnPlayerColliderEnable(player, collider) — BasePlayer.EnablePlayerCollider with the collider
-/// off (ServerInit, RespawnAt); non-null: it stays off.
+/// OnPlayerColliderEnable(player, collider) — BasePlayer.EnablePlayerCollider before its enabled
+/// guard (ServerInit, RespawnAt, Start/EndSleeping); non-null: an off collider stays off.
 pub fn player_collider_enable(world: &mut World, player: Entity) -> bool {
     subscribed(Hook::OnPlayerColliderEnable) && call(world, Hook::OnPlayerColliderEnable, player, None, Args::default())
 }

@@ -20,8 +20,8 @@ pub struct ServerEnv<'w> {
 
 impl Env for ServerEnv<'_> {
     fn sun(&mut self) -> Option<Sun> {
-        let sun = crate::metabolism::sun::now(&mut self.world.get())?;
-        let d = crate::metabolism::sun::direction(&mut self.world.get())?;
+        let sun = crate::metabolism::sun::now(&self.world.get())?;
+        let d = crate::metabolism::sun::direction(&self.world.get())?;
         Some(Sun { night: sun.is_night(), direction: [d.x, d.y, d.z] })
     }
 
@@ -29,41 +29,41 @@ impl Env for ServerEnv<'_> {
         // a splash target is no IO entity
         let e = self.ents.get(&id).copied().or_else(|| self.world.get().resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(id)).copied());
         let Some(e) = e else { return false };
-        crate::entity::guards::is_visible_from(&mut self.world.get(), e, rsf_physics::v3(p[0], p[1], p[2]), max)
+        crate::entity::guards::is_visible_from(&self.world.get(), e, rsf_physics::v3(p[0], p[1], p[2]), max)
     }
 
     fn ocean_noise_speed(&mut self, id: u64) -> f32 {
         let Some(&e) = self.ents.get(&id) else { return 1.0 };
         let Some(p) = self.world.get().get::<Transform>(e).map(|t| t.position) else { return 1.0 };
-        let scaling = crate::deployable::ctx::prefab(&mut self.world.get(), e)
+        let scaling = crate::deployable::ctx::prefab(&self.world.get(), e)
             .and_then(|p| p.io.as_ref()?.get("oceanPowerScaling")?.as_f64())
             .unwrap_or(1.0) as f32;
-        rsf_io::wheel::ocean_noise_speed(super::clock(&mut self.world.get()).time, [p.x, p.y, p.z], scaling)
+        rsf_io::wheel::ocean_noise_speed(super::clock(&self.world.get()).time, [p.x, p.y, p.z], scaling)
     }
 
     fn count_detected_players(&mut self, id: u64) -> i32 {
-        super::detector::count_detected_players(&mut self.world.get(), self.ents, id)
+        super::detector::count_detected_players(&self.world.get(), self.ents, id)
     }
 
     fn laser_sees(&mut self, id: u64) -> Option<bool> {
-        super::laser::sees(&mut self.world.get(), self.ents, id)
+        super::laser::sees(&self.world.get(), self.ents, id)
     }
 
     fn fog_motion_sees(&mut self, id: u64) -> bool {
-        super::fog::motion_sees(&mut self.world.get(), self.ents, id)
+        super::fog::motion_sees(&self.world.get(), self.ents, id)
     }
 
     fn wheel_mountable(&mut self, id: u64) -> Option<(bool, bool)> {
-        super::wheel::mountable_state(&mut self.world.get(), id)
+        super::wheel::mountable_state(&self.world.get(), id)
     }
 
     fn climate(&mut self, what: rsf_io::env::Climate, pos: [f32; 3]) -> f32 {
         use crate::metabolism::weather;
         let at = rsf_physics::v3(pos[0], pos[1], pos[2]);
         match what {
-            rsf_io::env::Climate::Fog => weather::fog(&mut self.world.get(), at),
-            rsf_io::env::Climate::Rain => weather::rain(&mut self.world.get(), at),
-            rsf_io::env::Climate::Snow => weather::snow(&mut self.world.get(), at),
+            rsf_io::env::Climate::Fog => weather::fog(&self.world.get(), at),
+            rsf_io::env::Climate::Rain => weather::rain(&self.world.get(), at),
+            rsf_io::env::Climate::Snow => weather::snow(&self.world.get(), at),
         }
     }
 
@@ -74,11 +74,11 @@ impl Env for ServerEnv<'_> {
     }
 
     fn splash_candidates(&mut self, _id: u64, eyes: [f32; 3], up: [f32; 3], _players: bool) -> Vec<Splashable> {
-        super::splash::candidates(&mut self.world.get(), eyes, up)
+        super::splash::candidates(&self.world.get(), eyes, up)
     }
 
     fn wants_splash(&mut self, t: Splashable, liquid: &str, amount: i32) -> bool {
-        super::splash::wants(&mut self.world.get(), t, liquid, amount)
+        super::splash::wants(&self.world.get(), t, liquid, amount)
     }
 
     fn do_splash(&mut self, t: Splashable, liquid: &str, amount: i32) -> i32 {
@@ -88,7 +88,7 @@ impl Env for ServerEnv<'_> {
     // TODO: WaterResourceLocation's offset (a child transform, not in truth): the pump's origin
     fn water_at(&mut self, id: u64) -> Option<String> {
         let p = self.world.get().get::<Transform>(*self.ents.get(&id)?)?.position;
-        let item = crate::liquid::water::type_at(&mut self.world.get(), rsf_physics::v3(p.x, p.y, p.z))?;
+        let item = crate::liquid::water::type_at(&self.world.get(), rsf_physics::v3(p.x, p.y, p.z))?;
         Some(self.world.get().resource::<crate::truth::ItemDefinitions>().get(item)?.shortname.clone())
     }
 }
