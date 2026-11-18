@@ -133,6 +133,7 @@ pub fn fixed_update(world: &mut World) {
 /// Each frame (Unity `Update`, after `ServerMgr.Update`): the schedules, the planes, the hunts.
 pub fn frame(world: &mut World) {
     schedule::frame(world);
+    bradley::spawner::frame(world);
     cargo_plane::update(world);
     heli::update(world);
     hunt::update(world);

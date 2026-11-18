@@ -105,7 +105,9 @@ fields (entities.json).
   landing zones are the 1000/12345 world's (bigmap's rigs need their own). The bot repro
   (`data/repro/oilrig-hack.txt`) never lists the spawned crate.
 - World check `ch47_matches_vanilla` (`out/events9/ch47a`, data/scenarios/ch47.txt, capture line
-  there): 6081/6081 over 1041 dumps. Riders by local pose (1 cm), the crate's rest pose to 25 cm.
+  there): 6081/6081 over 1041 dumps. Gotcha: ch47.json's `landingZones` are world data: dump it on
+  1000/12345 (tools/truth-run.sh defaults to `SEED=1`; a seed-1 dump broke both ch47 checks at
+  dump 21 `_aimDirection`). Riders by local pose (1 cm), the crate's rest pose to 25 cm.
 
 ## Bradley
 
@@ -225,7 +227,10 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   `SpawnDeepSeaBillboards`), the ghost ship crate (`SpawnGhostShipHackableCrate`), Open, the
   open ServerTick (`TimeToWipe`, wipe steps' alarm effects, `Reserved1` and the wipe volume's
   amount for the last 300 s). Close (`deep_sea_close.rs`, `deepsea.close`, or `TimeToWipe` at 0):
-  three `KillAllEntitiesAsync` passes, one kill per frame, then `ResetTimeToNextOpening`.
+  three `KillAllEntitiesAsync` passes, one kill per frame, then `ResetTimeToNextOpening`. Kill
+  order (`GetAllDeepSeaEntities`): the Server* lists, then the global and limbo groups' members
+  inside the bounds (supply planes and drops, killed within the close's first frames), then the
+  rest by net id (vanilla: `DeepSeaGroup`, then the grid's layer-5 cells; not modelled).
   Under lockstep `ServerTick` runs from the start list (the tap's boot phase).
 - Signal computers (`events/excavator_signal.rs`, `ExcavatorSignalComputer`; deepsea.json
   `excavatorSignalComputers`, drop points in prefab space): the islands' `DeepSeaSignalComputer`
@@ -234,9 +239,7 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   drifts the charge an ulp), `RequestSupplies` (one supply) calls a cargo plane to a drop point
   ± 3 m. The dump's group spawn line adds `<flags> <chargePower>` (captures from out/ev34 on).
   `RequestSupplies` / `StopTransmitting`: data/scenarios/deepsea-supplies.txt (`rsf.set sc
-  chargePower 599.5`, then `rsf.call sc RequestSupplies`), capture out/ev35/supplies1: 46850/46905,
-  plane and drop exact until the close; TODO: from dump 195 vanilla has neither (the close's
-  `KillAllEntitiesAsync` takes them, ours leaves them).
+  chargePower 599.5`, then `rsf.call sc RequestSupplies`), capture out/ev35/supplies1: 46850/46850.
   TODO: notification,
   `NetworkTreesScale`, planter boxes, edge radiation volumes, toasts, `ServerRHIBS`.
 - Check `deepsea_cycle_matches_vanilla` (data/scenarios/deepsea-cycle.txt: open, then
@@ -273,8 +276,8 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
 | Monument puzzles: `PuzzleReset` | ported (§ Puzzles) with the pre-reset radiation zone (no reset toast: no active reset sets `broadcastResetMessage`) | regress `events28-keycard` 0/26 |
 | Keycard doors (`CardReader`, `FuseBox`) / `PressButton` | ported | repro `keycard.txt` |
 | `NoPlayersIOReset` | missing: only on `traincaboose.entity`/`.static` (its two light switches, 50 m, 180 s; truth spawngroups.json `noPlayersResets`); ours has no caboose | — |
-| Launch site Bradley (`BradleySpawner`) | missing; no launch site on either test world (bigmap 2000/2026 neither) | — |
-| Excavator (`ExcavatorArm`; `ExcavatorSignalComputer` ported for the deep sea) | arm missing; no Giant Excavator on either test world (bigmap 2000/2026 neither) | — |
+| Launch site Bradley (`BradleySpawner`) | ported (BRADLEY.md § Launch site); world 3500/12345 staged in `out/w3500-12345/`, no capture yet | — |
+| Excavator (`ExcavatorArm`; `ExcavatorSignalComputer` ported for the deep sea) | arm missing; world 3500/12345 (staged in `out/w3500-12345/`) has `excavator_1` | — |
 | MLRS | ported | VEHICLES.md § MLRS |
 | Deep sea (`DeepSeaManager`) | open/close cycle and island nav meshes ported (§ Deep sea); `ExcavatorSignalComputer` ported (§ Deep sea); notification, planter boxes missing | 33937/33937 |
 | Dive sites | populations ported | heli main check |

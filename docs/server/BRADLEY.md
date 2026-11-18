@@ -99,6 +99,19 @@ Without probe records, the hull keeps the last pinned pose.
 - `TargetInfo.EnterPool` does not reset `damageReceivedFrom`, so a pooled target carries stale
   damage. This is not modelled (single Bradley).
 
+## Launch site
+
+`bradley/spawner.rs`: `BradleySpawner` from truth bradley.json `launchSite` (tools/truth BradleyDump:
+the spawner's fields and its `BasePath` in world space: nodes with `linked` indices, interest
+zones, speed zones' OBB inputs; null on worlds without a launch site). `Start` → `DelayedStart`
+(3 s, `initialSpawn`) → `CheckIfRespawnNeeded` every 5 s → `ScheduleRespawn`
+(`bradley.respawndelayminutes` ± `respawndelayvariance` minutes) → `SpawnBradley` at a random
+interest zone, `RoadSpawned` off (its scientists' `SpawnOverride`), the path installed as a
+`RuntimePath` with `base` set (`BasePath.GetRandomInterestNodeAwayFrom` rand site) and speed
+zones (`BradleyAPC` caps speed by `WorldSpaceBounds().Contains`, `drive.rs`). The timers run on
+sim time, not the lockstep `InvokeHandler`. Unchecked: needs a capture on the 3500/12345 world
+(`out/w3500-12345/`, research/events-handover.md § World 3500/12345).
+
 ## Gaps
 
 - Scientists' AIRoot zone (`bradley/zone.rs`): every point counts as active (the dump reads
@@ -107,6 +120,6 @@ Without probe records, the hull keeps the last pinned pose.
   `pos + rot·local` (managed math, not `Transform.TransformPoint`).
 - The scheduled `RoadBradleys` run is wipe-offset gated: `EventScheduleWipeOffset` needs
   `WipeTimer.serverinstance`, which no test map places, so ours skips it (`events/schedule.rs`);
-  `eventschedule.triggerevent` runs it. `BradleySpawner` (launch site) is not on any test map.
+  `eventschedule.triggerevent` runs it.
 - The opposite-direction branch of `RotateTowards` is Unity's reference source, not checked
   against the disassembly.

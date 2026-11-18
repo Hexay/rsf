@@ -88,9 +88,14 @@ fn truth_dir() -> String {
     std::env::var("RSF_WORLD_TRUTH").unwrap_or_else(|_| format!("{OUT}/truth/26139947"))
 }
 
+/// RSF_WORLD_M2: another world's map + save stem (default the 1000/12345 test world's).
+fn world_stem() -> String {
+    std::env::var("RSF_WORLD_M2").unwrap_or_else(|_| format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289"))
+}
+
 fn content() -> Content {
     let truth = crate::truth::load(std::path::Path::new(&truth_dir())).unwrap();
-    let map = crate::physics::parse_map(std::path::Path::new(&format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.map"))).unwrap();
+    let map = crate::physics::parse_map(std::path::Path::new(&format!("{}.map", world_stem()))).unwrap();
     let layers = crate::world::layers::TerrainLayers::from_map(&map).ok();
     let colliders = std::env::var("RSF_WORLD_COLLIDERS").unwrap_or_else(|_| format!("{OUT}/../{}", crate::config::DEFAULT_COLLIDERS));
     let mut physics = crate::physics::load(&map, Some(std::path::Path::new(&colliders))).ok();
@@ -100,9 +105,9 @@ fn content() -> Content {
         crate::physics::attach_tree(p, Some(std::path::Path::new(&tree)));
     }
     // vanilla booted this save (tools/determinism-run.sh): its water junkpiles are in the heli's casts
-    let save = crate::world::sav::load(std::path::Path::new(&format!("{OUT}/m2-26139947/proceduralmap.1000.12345.289.sav"))).ok();
+    let save = crate::world::sav::load(std::path::Path::new(&format!("{}.sav", world_stem()))).ok();
     // deployables' GroundWatch: the strafe box dies when the bot under it is killed
-    let placement = format!("{OUT}/../{}", crate::config::DEFAULT_BUILDING);
+    let placement = std::env::var("RSF_WORLD_PLACEMENT").unwrap_or_else(|_| format!("{OUT}/../{}", crate::config::DEFAULT_BUILDING));
     let (building, blocks) = crate::building::load::load_both(std::path::Path::new(&truth_dir()), Some(std::path::Path::new(&placement)), &truth).unwrap();
     Content { truth, physics, layers, save, building, blocks, ..Default::default() }
 }
