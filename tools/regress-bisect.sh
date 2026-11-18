@@ -43,21 +43,11 @@ if [ -z "${bin[0]:-}" ]; then
   done
 fi
 
-wt=$(dirname "$top")/rf-bisect
-build() { # step → bin[step], built at its first commit in $wt
-  local s=${first[$1]} t
+build() { # step → bin[step], built at its first commit (tools/replay-at.sh)
+  local s=${first[$1]} t b
   t=$(date +%s)
-  if [ ! -d "$wt" ]; then
-    git worktree add -q --detach "$wt" "$s" && ln -s "$(readlink -f out)" "$wt/out" || return 1
-  fi
-  git -C "$wt" checkout -q --detach "$s" || return 1
-  (cd "$wt" && "$top/tools/locked.sh" build cargo build -q -j 4 --profile sim -p replay) >"out/bisect-$e.build.txt" 2>&1 ||
-    { echo "  build $s FAILED (out/bisect-$e.build.txt)"; return 1; }
-  mkdir -p "out/bin/$s"
-  cp "$wt/target/sim/libsteam_api.so" "out/bin/$s/" 2>/dev/null
-  cp "$wt/target/sim/replay" "out/bin/$s/replay.tmp" && mv "out/bin/$s/replay.tmp" "out/bin/$s/replay" || return 1
-  printf '{"commit":"%s","profile":"sim","archived":%s,"from":"%s"}' "$s" "$(date +%s)" "$wt/target/sim/replay" >"out/bin/$s/build.json"
-  bin[$1]=out/bin/$s/replay
+  b=$(tools/replay-at.sh "$s") || { echo "  build $s FAILED (out/bin/$s.build.txt)"; return 1; }
+  bin[$1]=$b
   echo "  built step $1 (${s:0:10}) in $(($(date +%s) - t))s"
 }
 # One replay at a time, so no gate lock (it's for multi-entry runs): queueing each step behind
