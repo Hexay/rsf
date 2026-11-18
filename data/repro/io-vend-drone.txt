@@ -1,0 +1,11 @@
+# botfarm repro script (docs/net/REPRO.md): io25. VendingMachine drone access (Reserved3) at
+# ServerInit: Physics.BoxCast 200 m down onto the two drop points. One machine under a floating
+# foundation (the cast hits it: R3 off), one in the open (R3 on). OnPhysicsNeighbourChanged needs a
+# block destroyed / upgraded / rotated nearby (entity.spawn runs no NotifyNeighbours): not scripted.
+teleport -256 440
+clear 20
+console entity.spawn foundation -253,8.5,446
+wait 1500
+spawn vendingmachine.deployed 0 -253 446
+spawn vendingmachine.deployed 0 -262 446
+wait 3000

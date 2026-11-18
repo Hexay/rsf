@@ -6,6 +6,7 @@
 //! Replies log as vanilla's `[rsf-tap] scenario` lines.
 
 mod bot;
+mod tag;
 
 use std::collections::HashMap;
 
@@ -108,7 +109,7 @@ fn run(world: &mut World, cmd: &str) -> String {
         }
         "rsf.dumpev" => format!("rsf.dumpev {}", crate::events::dump::dump(world)),
         "rsf.dumpnpc" => format!("rsf.dumpnpc {}", crate::npc::brain::dump::dump(world)),
-        "rsf.tag" => tag(world, a(1), a(2)),
+        "rsf.tag" => tag::tag(world, a(1), a(2), (args.len() >= 6).then(|| crate::math::Vec3::new(num(3), num(4), num(5)))),
         "rsf.hit" => crate::combat::hit::scenario_hit(world, find(world, a(1)), find(world, a(2)), num(3), a(4), a(5)),
         "rsf.end" => {
             let saved = crate::persist::save_now(world);
@@ -117,19 +118,6 @@ fn run(world: &mut World, cmd: &str) -> String {
         }
         _ => crate::vehicle::engine::scenario::run(world, &args, find).or_else(|| crate::console::run_server(world, cmd)).unwrap_or_default(),
     }
-}
-
-/// The newest (highest net id) entity of C# type `ty` under `tag`.
-fn tag(world: &mut World, tag: &str, ty: &str) -> String {
-    let newest = crate::entity::net_cached::with_query::<(Entity, &crate::entity::Networkable), (), _>(world, |q, w| {
-        let prefabs = w.resource::<crate::truth::Prefabs>();
-        q.iter(w).filter(|(_, n)| prefabs.get(n.prefab_id).is_some_and(|p| p.type_name == ty)).max_by_key(|(_, n)| n.id.0).map(|(e, n)| (e, n.id.0))
-    });
-    let Some((e, id)) = newest else { return format!("rsf.tag: no {ty}") };
-    if let Some(mut s) = world.get_resource_mut::<Scenario>() {
-        s.tags.insert(tag.to_owned(), e);
-    }
-    format!("rsf.tag {tag} = {id}")
 }
 
 fn find(world: &World, tag: &str) -> Option<Entity> {
@@ -194,7 +182,8 @@ fn set(world: &mut World, tag: &str, field: &str, value: &str) -> String {
             let other = find(world, value);
             let set = crate::npc::scenario::set(world, e, field, value)
                 .or_else(|| crate::deployable::quarry::scenario::set(world, e, field, value))
-                .or_else(|| crate::io::biofuel::scenario_set(world, e, field, value));
+                .or_else(|| crate::io::biofuel::scenario_set(world, e, field, value))
+                .or_else(|| crate::spawn_group::puzzle_scenario::set(world, e, field, value));
             match set.or_else(|| crate::deployable::display::vending_scenario::set(world, e, field, value, other)) {
                 Some(true) => {}
                 Some(false) => return bad(),

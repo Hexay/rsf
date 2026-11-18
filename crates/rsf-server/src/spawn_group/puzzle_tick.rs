@@ -78,10 +78,10 @@ pub struct Timer {
     pub cfg: Cfg,
     current_total: f32,
     paused_unlooted: f32,
-    elapsed: f32,
-    empty_with_rads: f32,
+    pub(super) elapsed: f32,
+    pub(super) empty_with_rads: f32,
     blocked_with_rads: f32,
-    has_entered: bool,
+    pub(super) has_entered: bool,
     blocked: f32,
     /// `lastNormalizedRadiation`
     pub last_rad: f32,

@@ -42,7 +42,7 @@ pub fn flame_tick(world: &mut World, w: Entity, at: f32) {
     let hit = world
         .resource::<Physics>()
         .world
-        .spherecast(origin, dir, 0.3, f.flame_range, &QueryFilter::mask(CAST_MASK));
+        .spherecast(origin, dir, 0.3, f.flame_range, &QueryFilter::mask(CAST_MASK).with_triggers());
     let point = hit.as_ref().map_or(origin + dir * f.flame_range, |h| h.point);
     tracing::trace!(target: "rsf_server::weapons", "flame tick f{} origin {origin:?} dir {dir:?} hit {:?}", world.resource::<SimTime>().frame, hit.as_ref().map(|h| (h.distance, h.owner, h.layer)));
     heat(world, owner, w, &f, point - dir * 0.1, dt, npc);
@@ -103,10 +103,10 @@ fn npc_damage_scale(world: &World, w: Entity) -> f32 {
 fn fireball(world: &mut World, owner: Entity, w: Entity, f: &FlameThrowerFields, mut at: PVec3, npc: bool) {
     let game = world.resource::<Physics>().game();
     let up = at + rsf_physics::v3(0.0, 0.2, 0.0);
-    let mut clear = !game.check_sphere(at, 0.1, FIREBALL_MASK);
+    let mut clear = !game.check_sphere_global(at, 0.1, FIREBALL_MASK);
     if !clear && game.line_of_sight(at, up, FIREBALL_MASK, 0.0, 0.0, None) {
         at = up;
-        clear = !game.check_sphere(at, 0.1, FIREBALL_MASK);
+        clear = !game.check_sphere_global(at, 0.1, FIREBALL_MASK);
     }
     let prefab = f.fireball_prefab.as_deref().and_then(|p| world.resource::<Prefabs>().id_of(p));
     let (true, Some(prefab)) = (clear, prefab) else { return };
