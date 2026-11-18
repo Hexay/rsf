@@ -23,7 +23,7 @@ console = false
 "window.sav" = "a7d4e45fd10833ffb4962f885c079d9ed0e4299bce5ba9c7a99d53f68ed9b9c4"
 
 [expect]
-max_differ = 91
+max_differ = 90
 max_unmapped = 11
 max_kicked = 0
 max_unequal_probes = 0
@@ -113,6 +113,7 @@ absent = [
     "rpc consume missing rpc updateditemcontainer @ food_pie_generic.entity: player hurt: # type # health #.# [player #]",
     "rpc itemcmd missing rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
     "rpc switchammoto missing rpc updateditemcontainer @ minigun.entity: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: player hurt: # type # health #.# [player #]",
@@ -141,7 +142,6 @@ causes = [
     "ConsoleCommand missing rpc forcepositionto @ -: -",
     "ConsoleCommand missing rpc forcepositionto @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc forcepositionto @ -: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
-    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc sethostilelength @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
