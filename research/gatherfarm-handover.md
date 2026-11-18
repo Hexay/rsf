@@ -1,4 +1,35 @@
-# gatherfarm handover (2026-11-18, thirteenth pass: fix-gatherfarm11)
+# gatherfarm handover (2026-11-18, fourteenth pass: fix-gatherfarm12)
+
+fix-gatherfarm12 (off fix-gatherfarm11 a1fad3c0, no master merge). Truth: none new.
+- Ranking: `tools/regress-causes.py` (triage causes over each entry's newest `last-*`, digits
+  masked; `--run PID` one run, `--all`, `--entries REGEX` lists carriers). Gotcha: `regress run`
+  prunes old `last-*` dirs, so a baseline run's id vanishes for entries re-run since.
+- deathInfo (60 entries): `combat::attacker_info` ports `AttackerInfo` (entity: short prefab
+  name, SteamID 0, inflictor ""; HumanNPC/Scarecrow/Gingerbread: belt slot 0); attackerDistance
+  = `Distance(initiator)` = the victim's OBB to the attacker's pivot (was pivot to pivot, ~0.6 m
+  long); BasePlayer.WorldSpaceBounds' half-height sleeper box (`entity::bounds::world_bounds`).
+  Filtered regress: state≠ better in 7 of 8 carriers. Left: NPC kills with no initiator in ours
+  (scarecrow/sentry: NPC line), HumanNPC `DeathIconOverride` (TODO).
+- Spoil queue (live play and captures without spoil records): one job per item per frame at
+  240 fps rounds every deduction away above 2^17 s left (a potato never spoiled). Now
+  round-robin 7 items a frame (recorded jobs: 2–17, median ~7; the budget is wall time).
+  drops-backpack-s21 potato 6217 → 395 ulps; counts unchanged (not exact without records).
+- Measured, not fixed:
+  - Player/container temperature (136 entries): ~100 entries lack recorded frames/TOD pin
+    ("TOD timeFraction pinned" absent in server.log), so the hour drifts by steps. Pinned
+    entries: most differ by about one 0.1 s inventory tick at the window end (herd2-savepose:
+    ours one tick past vanilla's last before the disconnect); a few by 1–2 ulps at the same
+    hour (clocks4: arithmetic, Climate curve or biome weight). Vanilla's saved value is always
+    a periodic (delta 0.1) UpdateContainer.
+  - FarmableAnimal needs (19 entries, ~10k ulps): TickHappiness is not ported (stats stay as
+    loaded; vanilla decays by HungerDecayRate 5/h etc. from entities.json). Port needs
+    UpdateSunValue (SunSampler, CanSee), eat/drink from coop slots 1/2, eggs (Random draws),
+    Heal/Hurt; restored chickens' 1 s invoke phase is unrecorded, so not exact in replays.
+  - Corpse/backpack rest poses (56/52 entries): regress runs without `+rsf.physx`; the sphere
+    model cannot match (PhysX line). trash-pile item ids/cooktime: loot re-roll timing.
+  - `#[probe::hit]` fns are coverage only; probe records need `#[probe::port]`.
+
+# thirteenth pass: fix-gatherfarm11 (2026-11-18)
 
 fix-gatherfarm11 (off fix-gatherfarm10 a897cba4, master e21ff79b merged). Truth: none new.
 - Goal 1, pickaxe CooldownHack: `BasePlayer.desyncTimeRaw` is cached once a frame in
