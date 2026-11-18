@@ -189,7 +189,11 @@ fn spawn_lines(world: &World, g: usize, label: &str, out: &mut Vec<String>) {
         let Some(n) = world.get::<crate::entity::Networkable>(e) else { continue };
         let ty = world.resource::<crate::truth::Prefabs>().get(prefab).map_or("?", |i| i.type_name.as_str());
         let point = world.get::<crate::spawn_group::Instance>(e).map_or(-1, |i| i.point as i64);
-        out.push(format!("{} {ty} {prefab} {label} {point}", n.id.0));
+        let mut line = format!("{} {ty} {prefab} {label} {point}", n.id.0);
+        if let Some(s) = world.get::<crate::events::excavator_signal::SignalComputer>(e) {
+            line += &format!(" {} 0x{:08x}", crate::deployable::ctx::flags(world, e), s.charge.to_bits());
+        }
+        out.push(line);
         for (k, &inner) in dwelling_groups(world, e).iter().enumerate() {
             spawn_lines(world, inner, &format!("{label}.{k}"), out);
         }

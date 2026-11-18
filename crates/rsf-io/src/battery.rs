@@ -170,6 +170,9 @@ fn should_drain(io: &Io, e: u64, battery: u64) -> bool {
     if io.n(e).ty == "ComputerStationIO" && !io.world.stations_on.contains(&e) {
         return false;
     }
+    if let crate::kind::Kind::Crafter | crate::kind::Kind::Conveyor(_) = io.n(e).kind {
+        return crate::crafter::should_drain(io, e);
+    }
     io.n(e).io_type == io.n(battery).io_type
 }
 

@@ -90,12 +90,17 @@ pub fn do_build(
     };
     crate::entity::cast_noclip::mark_placed(world, e);
     crate::plugins::hooks::entity_built(world, b.planner, player, e);
-    // TODO: SetParent of setSocketParent deployables onto building blocks (planters only so far).
+    // TODO: SetParent onto building blocks (`farming::parent::supports_child_deployables`' classes only);
+    // a socket's parentToBone bone.
     if target.should_parent
         && let Some(t) = target.entity()
-        && world.get::<crate::farming::Growable>(e).is_some()
+        && world.get::<Networkable>(t).is_some_and(|n| crate::farming::parent::supports_child_deployables(world, n.prefab_id))
     {
-        crate::farming::parent::set_parent(world, e, t);
+        if world.get::<crate::farming::Growable>(e).is_some() {
+            crate::farming::parent::set_parent(world, e, t);
+        } else {
+            crate::children::parenting::set_parent(world, e, Some(t), 0, true, false);
+        }
     }
     // port: Planner.OnConstructionBuilt's ReceiveInstanceData (after SetParent)
     if let Some(data) = b

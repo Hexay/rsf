@@ -203,6 +203,19 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   left out: moves fire none) → while powered On + ResetSwitch in 0.5 s; On passes 1 out of slot
   0, the rest out of slot 1. Deployed into `Slot.StorageMonitor` of an `isMonitorable` container
   (extra.json `storagemonitor.deployed`, `base/deployer.rs`).
+- FogMachine / SnowMachine (`fog.rs`; host `io/fog.rs`): UpdateHasPower (input 0 level, 1 on, 2
+  off) and SetFogOn/Off share `switch` (On + StartFogging every `fogLength - 1` s); a round burns
+  `fuelPerSec` (slot 0, mirrored per frame; the host's `UseItem`), R6 nozzle, R10 field. R5 on
+  closing the panel. Motion mode (R9, SetMotionDetection): UpdateMotionMode's `Random.Range(0,
+  1.5)` start, CheckTrigger every 1 ± 0.5 s through `Env::fog_motion_sees` (host: a 3 m sphere 3 m
+  ahead on Player Server, awake unauthed players who `CanSee` it; GetCachedTc's 3 s cache not
+  kept). PostServerLoad (not in a replayed window: `persist::live_snapshot`). SnowMachine's
+  TriggerTemperature (extra.json, `base/heat.rs`) follows R10. Not ported: creative AlwaysOn.
+- NeonSign (`neon.rs`; host `io/neon.rs`): input 0 = R8 + the frame loop (`animationSpeed`),
+  inputs 1.. = aux R9 at `powerConsumption` and the frame pick (strongest, ties to the latest
+  powered); frame / speed / textured frames mirrored from the sign state, frame changes back via
+  `Io::neon_frames` (`SetFrame` only on a textured frame from the loop). SetAnimationSpeed
+  restarts the loop.
 - NPCVendingMachine = `Kind::Plain` like VendingMachine. VendingMachine.UpdateDronePrediction
   at ServerInit and on `OnPhysicsNeighbourChanged` (`NotifyNeighbours`; a flip re-invokes
   FullUpdate in 0.2 s) (`display/vending_drone.rs`, CobaltDeliveryDroneConfig from the bundles):
@@ -294,7 +307,29 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
   call of the capture kept), `io-devices`, `io-kinetic` (`RSF_IO_VECTORS=<dir>` checks one); the world check scenario `data/scenarios/io-world-queue.txt`
   (deployed button pulse, low vs high priority queues).
 - Invoke jitter: under lockstep (`rand::shared`) each repeat draws `DoTick`'s key from the shared
-  stream (census-filled: vanilla's number); otherwise from the graph's own stream.
+  stream (census-filled: vanilla's number); in a replay whose rand.jsonl has `DoTick/<Type.Method>`
+  records for that entity, the pinned draw (`rand::jitter`, tools/tap `JitterTap.cs`; REPLAY.md §
+  Draw log); otherwise from the graph's own stream.
+- Industrial (`io/industrial/`, IO side rsf-io `crafter`/`adaptor`): `IndustrialEntity.Queue` runs
+  after the life story queue, whole. IndustrialCrafter (`crafter.rs`, RPCs `crafter_rpc.rs`):
+  CheckCraft every 5 ± 2.5 s while On → RunJob (blueprint slots 0–3 with the parent workbench's
+  level, ingredients from 4–8, FullOutput when 9–12 can't take it) → CompleteCraft after the
+  blueprint time; `inventory.givebp` (conn/give.rs). Repro `data/repro/io-crafter.txt`.
+  IndustrialStorageAdaptor (`adaptor.rs`, `adaptor_sort.rs`): passthrough = Power In − 1; the
+  parent container's dirty mark (polled before `loot_tick`) → RequestSort → `SortQueue` after the
+  pending trees → ApplySorting (stack merge, `item::sort` = .NET introsort, positions). Name sort
+  (`adaptor_name.rs`) compares truth translations.json ranks (TranslateDump: each item's
+  GetServerTranslation per server language, ranked by vanilla's InvariantCultureIgnoreCase
+  compare); without the file it stays off. Repro `data/repro/io-adaptor-sort.txt`.
+  IndustrialConveyor (rsf-io `conveyor`, `industrial` = FindContainerSource; host
+  `conveyor*.rs`, `storage.rs`): ScheduleMove every 5 ± 2.5 s while On → RunConveyor (filters
+  Any/And/Not, buffers, min/max, quick move, split + MoveToContainer, ReceiveItemTransferDetails
+  within 30 m); `refresh` from NotifyIndustrialNetworkChanged (pipe connect, Disconnect,
+  ClearConnections, load). Strict mode (wall-time budget) not modelled. Adaptors on ovens: no
+  container (not ported). Repro `data/repro/io-conveyor.txt` (`pipe` step = the pipe tool).
+  Placement parents a setSocketParent deployable to a `SupportsChildDeployables` target
+  (`farming::parent::supports_child_deployables`; building blocks still not). Not ported:
+  ElevatorStatic (bigmap has it only on deep-sea floating cities).
 - Not wired: detonator frequency persistence, the 0.25 s delay before CustomDoor pairing.
 
 ## Dispatch (`mod.rs`, `ctx.rs`; `rpc_surface/`)

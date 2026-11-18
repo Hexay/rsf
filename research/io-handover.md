@@ -1,59 +1,92 @@
-# Electricity handover (fix-io24)
+# Electricity handover (fix-io29)
 
-Branch `fix-io24` (worktree `/srv/agents/work/rf-io6`) = fix-io23 eac2f7ea + io25 commit. IO
-ports: `cargo test -p rsf-io --test vectors --test prefab`; IO world check:
-`RSF_IO_WORLD=<vanilla server.log> task io:world`. Docs: docs/server/DEPLOYABLES.md § IO graph.
-Earlier work: git history of this file.
+## io29 (branch fix-io29, worktree rf-io6)
 
-## Done (io25)
+- IndustrialConveyor: rsf-io `conveyor` (IO side, Kind::Conveyor) + `industrial`
+  (FindContainerSource, NotifyIndustrialNetworkChanged on pipe connect/Disconnect/
+  ClearConnections); host `io/industrial/conveyor*.rs`, `storage.rs`. RPC_ChangeFilters,
+  Server_RequestUpToDateFilters, save/load. Bot `pipe` step (pipe tool).
+- Repro `data/repro/io-conveyor.txt`, run dir `BOTFARM_REPRO_RUN=repro-io29` (r3): 0/67 actions
+  differ; state: two box.wooden.large `contents[].amount` differ (vanilla 870, ours 900 on one
+  stack, and its complement) — vanilla ran RunConveyor 19× (probe.jsonl); ours' count not
+  checked (ours' probe pairing showed 0 paired). Next: count ours' runs (ScheduleMove pins are
+  recorded: rand.jsonl `DoTick/IndustrialConveyor.ScheduleMove`, 19), then the filter phase.
+- Name sort (goal 2) written, not verified: `adaptor_name.rs` reads truth `translations.json`
+  (new `tools/truth/src/TranslateDump.cs`: GetServerTranslation per language + ranks by vanilla's
+  InvariantCultureIgnoreCase compare). Not dumped yet: run `SERVER_DIR=<install>
+  DEST=out/truth-stage/io29 RSF_TRUTH_ONLY=translations tools/truth-run.sh`, then install
+  translations.json into out/truth/26139947 and repro a Name sort (io-adaptor-sort with
+  sort_mode 0). Localization source decompiled to out/decomp/26139947-extra/Rust.Localization.
+- Goals 3–4 untouched.
 
-1. rsf-physics `box_cast` / `box_cast_all` (`Physics.BoxCast(All)`, additive): meshes by PhysX's
-   SAT `triBoxSweepTestBoxSpace` port (`narrow/box_cast.rs`, BV4's shrinking reach and `mOffset`
-   prefilter, back faces culled `>=`); box/sphere/capsule/hull/heightfield triangles by GJK
-   advancement (PhysX runs `gjkRaycastPenetration` there: ~1e-5, not bit-exact); a collider
-   overlapped at the start is not reported. Tests: `narrow::box_cast::tests`,
-   `world::tests::box_casts_*`. Docs: PHYSICS.md § API.
-2. VendingMachine R3: real BoxCast; `OnPhysicsNeighbourChanged` from `notify_neighbours`
-   (`stability/queue.rs`, after GroundWatch) re-checks, a flip re-invokes FullUpdate 0.2 s.
-3. TeslaCoil.OnRepair (`combat/repair.rs` below-max branch → `io::tesla::on_repair`).
-4. Repro verb `rpcx <prefab> <Type.Method> <hex>` (raw proto body; REPRO.md).
-5. StorageMonitor: `Kind::StorageMonitor` (`rsf-io storage_monitor.rs`), host poll
-   (`io/storage_monitor.rs`: parent LootInventory (uid, amount) diff per frame → OnContainerChanged),
-   `Slot.StorageMonitor` in `has_slot` (`isMonitorable`), extra.json gets
-   `storagemonitor.deployed` (`tools/bake-all.sh`). Not live-checked: needs the staged extra.json.
+# fix-io28
 
-## Repro (vanilla `BOTFARM_REPRO_RUN=repro-io25`, install 26139947-io, port 29315; down)
+Branch `fix-io28` (worktree `/srv/agents/work/rf-io6`), pinned 7df9ee8f as fix-io28-pin (batch 15:
+io28 on master e21ff79b + batch 14 pins). IO ports:
+`cargo test -p rsf-io --test vectors --test prefab`; IO world check:
+`RSF_IO_WORLD=<vanilla server.log> task io:world`. Docs: docs/server/DEPLOYABLES.md § IO graph
+(Industrial, Invoke jitter), REPLAY.md § Draw log (DoTick sites). Earlier work: git history.
 
-Probes added to `data/probes-io.toml`: IsVendingMachineAccessible (ret), VendingMachine.
-OnPhysicsNeighbourChanged, TeslaCoil.OnRepair, DigitalClock.Ring / RPC_SetAlarms.
-Run these with `--reset` (fresh kit has the wire tool); they teleport to -256,440 themselves
-(`--reset` respawns the bot at a random spawn, often under the bandit camp sentries).
+## Done
 
-- `io-vend.txt`: 1/28 differ (vanilla player killed by a scarecrow: noise); vending state equal.
-- `io-vend-drone.txt`: 0/19 differ; vanilla IsVendingMachineAccessible false,false under a
-  foundation and false,true in the open; R3 equal.
-- `io-clock-alarm.txt`: 0/27 differ; vanilla 1 `DigitalClock.Ring` (12:02 active rang, 12:03
-  inactive did not). io24's `io-clock.txt` spawned `digitalclock` (resolves to nothing: its
-  0/17 checked no clock); fixed to `electric.digitalclock.deployed`, not re-run.
-- `io-tesla-repair.txt`: 0/34 differ, 18 Discharge, but the hammer swing repaired nothing in
-  vanilla either (no OnRepair hit): OnRepair is not live-checked.
+- io25–io27: see git history.
+- io28:
+  - DoTick jitter pinned in replays: `tools/tap/src/JitterTap.cs` records
+    `DoTick/<Type.Method>` per IOEntity (net id tag; AutoTurret excluded); ours `rand::jitter`
+    (IO graph + `entity::invoke_handler`). Pinned only when the entity's net id equals vanilla's.
+  - IndustrialCrafter (rsf-io `crafter`, server `io/industrial/`), `inventory.givebp`.
+  - IndustrialStorageAdaptor: passthrough, RequestSort/SortQueue/ApplySorting (no Name mode),
+    settings RPC + save/load; `item::sort` = .NET introsort.
+  - Placement parents setSocketParent deployables to SupportsChildDeployables targets
+    (workbench, boxes, ovens, …; `farming::parent::supports_child_deployables`).
+  - Item.CanStack's blueprint-target check; loot deposit without a slot takes the first free slot
+    the container accepts (crafter's blueprint slots 0–3).
 
-## Open (next)
+## Repro (vanilla `BOTFARM_REPRO_RUN=repro-io25`, install 26139947-io, port 29315)
 
-- StorageMonitor live check after the extra.json install: box + `socket`/deploy of item
-  1149964039 onto it, wire, `fill` the box. Deploy goes through `Deployer.DoDeploy` → slot 7.
-- VendingMachine OnPhysicsNeighbourChanged live: entity.spawn runs no NotifyNeighbours; needs a
-  block destroyed / upgraded / rotated next to a machine (BuildingBlock / DoServerDestroy).
-- TeslaCoil OnRepair live: find why the swing didn't repair (aim? cooldown?).
-- GroundWatch.PhysicsChanged (StagedResourceEntity) is not a broadcast site here yet.
-- NeonSign IO (UpdateHasPower R9, UpdateFromInput frame pick + animation invoke, DesiredPower,
-  SetAnimationSpeed restart; frame/speed state lives in `rsf-deploy signs::Neon`), FogMachine /
-  SnowMachine power, IndustrialStorageAdaptor; large: IndustrialConveyor, IndustrialCrafter;
-  ElevatorStatic not started.
-- Campfire WaterPurifier (no Construction in truth), AudioVisualisationEntity R8-rising
-  `Client_PlayAudioFrom`, Gearbox clan score.
+`up --server-dir /srv/agents/work/rust-builds/26139947-io --port 29315 --probes data/probes-io.toml`.
+Scripts teleport themselves; run with `--reset`. The tap must be rebuilt + vanilla restarted
+after a JitterTap change.
 
-## Install at merge
+| script | actions | state | note |
+|---|---|---|---|
+| io-jitter (new) | 0/26 | battery, light, strobe equal | every DoTick draw "pin" |
+| io-crafter (new) | 1/41 (doplace, pre-existing) | crafter slots/bps equal; vanilla 8 crafts, ours 6 | CheckCraft jitter unpinned: ours' crafter net id is 3 below vanilla's |
+| io-adaptor-sort (new) | 1/50 (doplace, pre-existing) | box sorted order equal, adaptor equal | |
 
-- `out/building/26139947/extra.json` ← staged `out/staging/io25/extra.json` (the six existing
-  prefabs identical; adds storagemonitor.deployed: toSlot 1, slot 7).
+Leftover diffs are background (balloon, animals, car modules, player temps).
+
+## Next goals (in order)
+
+1. IndustrialConveyor `RunConveyor` (IndustrialConveyor.cs 518–1010: transfers up to
+   MaxStackSizePerMove 60, filters, Filter Pass/Fail outputs, `RPC_ChangeFilters`,
+   `OnIndustrialNetworkChanged`); the SvSwitch/filter RPCs exist in deployable/electric/controls.rs.
+   Live-check with a box → conveyor → box repro like io-adaptor-sort.
+2. Storage adaptor Name sort (`adaptor_sort.rs` TODO): `Translate.GetServerTranslation` per
+   `translateLanguage` + `string.Compare(InvariantCultureIgnoreCase)`.
+3. Smaller IO classes: list below.
+4. ElevatorStatic: bigmap has it only in the deep-sea floating cities (children.json
+   deepsea_floatingcity1–4); port the class (ElevatorStatic.cs, 351 lines) and repro there
+   (`beside elevator.static` with deep sea open).
+
+## Open
+
+- Net id gap (assigned to tool1): in io-crafter (crafter vanilla 33169, ours 33166; ids after it re-align): not a
+  give-time held entity gap (item_create / held_parent already create them as vanilla). Vanilla
+  took 33166–33168 for world activity in the window (33166 a body, 33168 `keycard.entity`, a
+  monument keycard spawn ours doesn't make then), so a DoPlace entity right after gets a lower id
+  in ours and its id-tagged DoTick pins miss. Fix candidates: pin DoPlace ids like `spawn_ids`, or
+  map draw tags through the idmap. Separately, ours' end save lacks held entities of items in
+  leftover containers (rock/torch/hatchet/wiretool/bandage `.entity`, ids from before the window).
+- `doplace` of a last 1-stack item: ours destroys `building_planner.entity` twice (baseline too).
+- Verify `ClientUpdateCraftTimeRemaining` args (TimeUntilWithDuration serialization unknown; the
+  RPC never showed in the tap — check its send condition).
+- io-jitter not rerun on the merged tree (its capture was overwritten; needs a live run).
+- StrobeLight: vanilla runs SelfDamage twice at enable (consecutive frames), ours once.
+- TeslaCoil OnRepair live, NeonSign SetFrame, Fog/Snow PostServerLoad, Campfire WaterPurifier,
+  AudioVisualisationEntity `Client_PlayAudioFrom`, Gearbox clan score.
+
+## Installs
+
+- None pending (io27's extra.json is installed). Rebuild the tap for installs that should record
+  DoTick jitter.

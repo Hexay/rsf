@@ -18,6 +18,7 @@ use crate::math::Vec3;
 use crate::sim::SimTime;
 
 pub use super::mount_anchor::anchor_rotation;
+pub use super::mount_sync::{player_sync_cycle, sync};
 pub(crate) use super::mount_anchor::{anchor_position, ideal_seat, seat_frame};
 
 pub const RPC_WANTS_MOUNT: u32 = 4_014_300_952;
@@ -42,7 +43,8 @@ fn root_frame(world: &World, root: Entity) -> (rsf_physics::Vec3, rsf_physics::Q
 
 impl Mounted {
     fn new(world: &World, seat: Entity, anchor: Vec3) -> Self {
-        let root = super::vehicle_of(world, seat).unwrap_or(seat);
+        // A module's transform is car-local: a car seat's frame is the car's.
+        let root = super::engine::car::car_of(world, seat).unwrap_or(seat);
         let (p, q) = root_frame(world, root);
         let a: rsf_physics::Vec3 = anchor.into();
         Self { seat, root, local: q.rotate_inv(a - p) }
@@ -74,7 +76,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> R
         return Ok(false);
     }
     if name == RPC_WANTS_MOUNT {
-        if !crate::entity::guards::is_visible(world, target, player, 3.0) {
+        if !crate::rpc_surface::guards::test(world, player, target, name, crate::rpc_surface::Guard::IsVisible(3.0)) {
             tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: IsVisible(3)");            return Ok(true);
         }
         wants_mount(world, player, target);
@@ -96,7 +98,7 @@ fn wants_mount(world: &mut World, player: Entity, target: Entity) {
         return;
     }
     let seat = match super::vehicle_of(world, target) {
-        Some(v) if !super::seats_of(world, v).is_empty() => {
+        Some(v) if !super::engine::car::seats(world, v).is_empty() => {
             if mounted_on(world, v).is_some() {
                 return;
             }
@@ -244,43 +246,6 @@ pub(super) fn update_mount_flags(world: &mut World, seat: Entity) {
     let max = super::engine::horse::max_mounted(world, v);
     flags::set(world, v, RESERVED11, max.map_or(n > 0 && n == seats.len(), |m| n == m));
     flags::set(world, v, RESERVED17, driver);
-}
-
-/// Per frame, late: a rider moved since [`player_sync_cycle`] (an admin teleport, a vehicle moved
-/// in Update) is put back on its anchor; a rider that died or whose seat is gone is dismounted in
-/// place (`DismountPlayer(lite)`).
-pub fn sync(world: &mut World) {
-    let riders: Vec<(Entity, Mounted)> = world.query::<(Entity, &Mounted)>().iter(world).map(|(e, m)| (e, *m)).collect();
-    for (player, m) in riders {
-        let alive = !crate::combat::state::is_dead(world, player);
-        let seat_ok = world.get::<Rider>(m.seat).is_some_and(|r| r.0 == player);
-        if !alive || !seat_ok {
-            super::dismount::leave_in_place(world, player, m, seat_ok);
-            continue;
-        }
-        reposition(world, player, &m);
-    }
-}
-
-/// port: BaseMountable.PlayerSyncCycle — in ServerMgr.Update: after the fixed steps, before invokes.
-#[crate::probe::hit]
-pub fn player_sync_cycle(world: &mut World) {
-    let riders: Vec<(Entity, Mounted)> = world.query::<(Entity, &Mounted)>().iter(world).map(|(e, m)| (e, *m)).collect();
-    for (player, m) in riders {
-        let seat_ok = world.get::<Rider>(m.seat).is_some_and(|r| r.0 == player);
-        if seat_ok && !crate::combat::state::is_dead(world, player) {
-            reposition(world, player, &m);
-        }
-    }
-}
-
-/// port: BaseMountable.MountedPlayerSync (`RepositionPerFrame`)
-#[crate::probe::hit]
-fn reposition(world: &mut World, player: Entity, m: &Mounted) {
-    let anchor = super::ballista::pose::anchor_position(world, m.seat).map_or_else(|| m.anchor(world), Vec3::from);
-    if world.get::<Transform>(player).is_some_and(|t| t.position != anchor) {
-        move_position(world, player, anchor);
-    }
 }
 
 /// The mount parts of `Save`: a mounted player's `mounted` and model state (`UpdateModelState`),

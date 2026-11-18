@@ -101,6 +101,8 @@ pub fn tick_decay(world: &mut World, e: Entity) {
     if loss <= 0.0 || !crate::base::flags::has(world, e, crate::base::flags::ON) {
         return;
     }
+    let Some(uid) = world.get::<LootInventory>(e).and_then(|inv| inv.0.slot(0).map(|i| inv.0.items[i].uid)) else { return };
+    let loss = crate::plugins::item_hooks::lose_condition(world, e, uid, loss);
     let Some(mut inv) = world.get_mut::<LootInventory>(e) else { return };
     let Some(i) = inv.0.slot(0) else { return };
     let (dirty, broke) = inv.0.items[i].lose_condition(loss);

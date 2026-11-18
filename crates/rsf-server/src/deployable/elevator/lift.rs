@@ -88,7 +88,7 @@ pub fn raise_lower(world: &mut World, e: Entity, target: i32, relative: bool) ->
 /// the crush trigger on while it goes below the top floor.
 #[crate::probe::hit]
 pub fn request_move_lift_to(world: &mut World, e: Entity, target: i32) -> Option<f32> {
-    if ctx::has(world, e, BUSY) || !ctx::has(world, e, RESERVED8) || target < 0 || target > floor(world, e) {
+    if crate::plugins::device_hooks::elevator_move(world, e, target) || ctx::has(world, e, BUSY) || !ctx::has(world, e, RESERVED8) || target < 0 || target > floor(world, e) {
         return None;
     }
     if lift_position_to_floor(world, e) == target {
@@ -158,7 +158,11 @@ pub fn hurt_owner(world: &World, e: Entity) -> Option<Option<Entity>> {
 pub fn rpc_raise_lower_floor(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
     let target = r.i32().or_kick(rpc)?;
-    let relative = r.bool().or_kick(rpc)?;    let Some(owner) = owner_of(world, rpc.target) else { return Err(rpc.err()) };
+    let relative = r.bool().or_kick(rpc)?;
+    if crate::plugins::device_hooks::elevator_button(world, rpc.target, rpc.player, target, relative) {
+        return Ok(());
+    }
+    let Some(owner) = owner_of(world, rpc.target) else { return Err(rpc.err()) };
     let up = raise_lower(world, owner, target, relative);
     let l = rpc.target;
     let old = ctx::flags(world, l);

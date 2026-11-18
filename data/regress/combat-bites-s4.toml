@@ -27,7 +27,7 @@ console = false
 max_differ = 144
 max_unmapped = 14
 max_kicked = 1
-max_unequal_probes = 4062
+max_unequal_probes = 4063
 absent = [
     'rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     'rpc moveitem missing destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
@@ -281,4 +281,5 @@ accepted = [
     "probe bites on players replace the wire's; differ 168->155, one stag destroy cause back [fix-combat6] — let through: cause back: ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand extra destroy mortar_shell_basic @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     """fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) — let through: cause back: ConsoleCommand missing destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc moveitem extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc rpc_wantsdismount missing destroy building_planner.entity @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))""",
     """fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) [fix-mount] — let through: cause back: ConsoleCommand missing destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc moveitem extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc rpc_wantsdismount missing destroy building_planner.entity @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))""",
+    "+1 probe (first mortar shell DoMovement baseEntity 31728 vs vanilla 31725): DoPlace uid pins give foundation 31601 / mortar 31695 vanilla's ids (master 32644 / 31661); master's 31725 matched by chance (out/b14b-diag) [fix-tool1b-pin] — let through: probes≠ 4063>4062",
 ]

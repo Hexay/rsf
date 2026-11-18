@@ -28,6 +28,7 @@ pub mod modular_car;
 pub mod modular_load;
 pub mod mount;
 mod mount_anchor;
+mod mount_sync;
 pub mod mounted_weapon;
 pub mod npc_mount;
 pub mod pins;
@@ -41,6 +42,7 @@ pub mod siege_tower;
 pub mod snowmobile;
 pub mod spawned;
 pub mod track;
+pub mod track_pins;
 pub mod update;
 pub mod vine;
 pub mod waterwheel;
@@ -57,7 +59,7 @@ use crate::sim::SimTime;
 use crate::truth::{PrefabInfo, Prefabs};
 
 pub use mount::Mounted;
-pub use seats::{from_mounted, has_driver, is_driver_seat, seats_of};
+pub use seats::{driver, from_mounted, has_driver, is_driver_seat, seats_of};
 
 /// Which `UpdateClients` a vehicle sends.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -206,6 +208,7 @@ pub fn frame(world: &mut World) {
     engine::turret::poll(world);
     engine::rockets::poll(world);
     track::frame(world);
+    track_pins::apply_stationary(world);
     vine::frame(world);
     mount::sync(world);
     siege::frame(world);

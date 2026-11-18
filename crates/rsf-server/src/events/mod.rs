@@ -2,7 +2,8 @@
 //! airdrop — `CargoPlane` (`cargo_plane`), its `SupplyDrop` (`supply_drop`) and the
 //! `SupplySignal` that calls one (`supply_signal`); the patrol heli (`heli`), the cargo ship
 //! (`cargo`), the CH47 (`ch47`), the road Bradley (`bradley`), the F15 flyby (`f15`), the egg
-//! and candy hunts (`hunt`), the travelling vendor's event gate (`vendor`).
+//! and candy hunts (`hunt`), the travelling vendor's event gate (`vendor`), the excavator / deep
+//! sea signal computer (`excavator_signal`).
 
 pub mod bradley;
 pub mod cargo;
@@ -10,6 +11,7 @@ pub mod cargo_plane;
 pub mod ch47;
 pub mod data;
 pub mod dump;
+pub mod excavator_signal;
 pub mod f15;
 pub mod fall;
 pub mod hunt;
@@ -69,6 +71,10 @@ pub enum Timer {
     Hunt(hunt::Timer),
     /// `PuzzleReset.RespawnGroups` outside lockstep, on the reset's carrier.
     PuzzleRespawn,
+    /// `ExcavatorSignalComputer.ChargeThink` outside lockstep (repeating)
+    ChargeThink,
+    /// `ExcavatorSignalComputer.StopTransmitting`
+    StopTransmitting,
 }
 
 /// Startup: truth events.json's schedules (none without the file).
@@ -104,6 +110,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     bradley::server_init(world, e);
     f15::server_init(world, e);
     hunt::server_init(world, e);
+    excavator_signal::server_init(world, e);
 }
 
 /// `TriggeredEventSpawn` (the `TriggeredEventPrefab`'s message before `Spawn`).
@@ -144,6 +151,8 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::F15(t) => f15::run_timer(world, e, t),
         Timer::Hunt(t) => hunt::run_timer(world, e, t),
         Timer::PuzzleRespawn => crate::spawn_group::respawn_carried(world, e),
+        Timer::ChargeThink => excavator_signal::charge_think_timer(world, e),
+        Timer::StopTransmitting => excavator_signal::stop_transmitting(world, e),
     }
 }
 
@@ -164,7 +173,7 @@ pub fn spawn(world: &mut World, path: &str, pos: Vec3) -> Option<Entity> {
 }
 
 /// The prefab's raw serialized fields (truth `PrefabInfo::io`).
-fn raw_field(world: &World, e: Entity, name: &str) -> Option<serde_json::Value> {
+pub(crate) fn raw_field(world: &World, e: Entity, name: &str) -> Option<serde_json::Value> {
     let id = world.get::<Networkable>(e)?.prefab_id;
     world.resource::<Prefabs>().get(id)?.io.as_ref()?.get(name).cloned()
 }

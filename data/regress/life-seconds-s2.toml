@@ -28,7 +28,7 @@ max_differ = 36
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 553
+max_state_diffs = 532
 absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
     "rpc rpc_pickupstart missing rpc client_domugshot @ lamb: bite # → #: attacker or target not spawned",

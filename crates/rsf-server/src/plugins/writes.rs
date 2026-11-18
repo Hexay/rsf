@@ -4,6 +4,7 @@
 use bevy_ecs::prelude::*;
 use rsf_plugins::{ContainerSet, EntityWrite, ItemGive, WRITE_FLAGS, WRITE_HEALTH, WRITE_MAGAZINE, WRITE_METABOLISM, WRITE_POSITION};
 
+use crate::combat::corpse::PlayerCorpse;
 use crate::entity::player::Player;
 use crate::entity::{NetId, NetIndex, NetworkDirty, PositionDirty, Transform};
 use crate::gather::give::GiveReason;
@@ -64,7 +65,14 @@ pub(super) fn entity(world: &mut World, w: EntityWrite) {
 
 /// A plugin's edit of a storage container (`ContainerSet`).
 pub(super) fn container(world: &mut World, set: ContainerSet) {
-    let Some(e) = world.get_resource::<NetIndex>().and_then(|i| i.0.get(&NetId(set.net_id)).copied()) else { return };
+    let (id, slot) = super::view::corpse_slot(set.net_id);
+    let Some(e) = world.get_resource::<NetIndex>().and_then(|i| i.0.get(&NetId(id)).copied()) else { return };
+    if let Some(k) = slot {
+        let Some(mut corpse) = world.entity_mut(e).take::<PlayerCorpse>().filter(|c| k < c.containers.len()) else { return };
+        apply_set(world, &mut corpse.containers[k], &set);
+        world.entity_mut(e).insert((corpse, NetworkDirty));
+        return;
+    }
     let Some(LootInventory(mut c)) = world.entity_mut(e).take::<LootInventory>() else { return };
     apply_set(world, &mut c, &set);
     world.entity_mut(e).insert((LootInventory(c), NetworkDirty));
@@ -80,6 +88,10 @@ pub(super) fn apply_set(world: &mut World, c: &mut ItemContainer, set: &Containe
         (item.amount, item.skin, item.position) = (info.amount, info.skin, info.slot);
         if info.max_condition > 0.0 && item.condition.is_some() {
             item.condition = Some((info.condition, info.max_condition));
+        }
+        if info.blueprint_target != 0 || info.data_int != 0 || item.instance_data.is_some() {
+            let d = item.instance_data.get_or_insert_with(Default::default);
+            (d.blueprint_target, d.data_int) = (info.blueprint_target, info.data_int);
         }
         c.items.push(item);
     }

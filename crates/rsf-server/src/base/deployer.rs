@@ -1,5 +1,5 @@
-//! `Deployer.DoDeploy` (guard `IsActiveItem`): a held lock item deployed into a door's, box's or
-//! cupboard's lock slot (`DoDeploy_Slot`). `DoDeploy_Regular` has no subject (every in-scope
+//! `Deployer.DoDeploy` (guard `IsActiveItem`): a held slot item (lock, storage monitor) deployed
+//! into a door's, box's or cupboard's slot (`DoDeploy_Slot`). `DoDeploy_Regular` has no subject (every in-scope
 //! deployer item goes to a slot): only its no-permission toast is ported.
 
 use bevy_ecs::prelude::*;
@@ -139,16 +139,16 @@ fn deploy_slot(
     {
         return show_toast(world, player, NO_PERMISSION, &[]);
     }
-    let Some(lock) = spawn_child(world, prefab, parent, slot, item.skin, player) else {
+    let Some(child) = spawn_child(world, prefab, (parent, slot), item.skin, (player, held)) else {
         return;
     };
-    if let Some(id) = world.get::<Networkable>(lock).map(|n| n.id) {
+    if let Some(id) = world.get::<Networkable>(child).map(|n| n.id) {
         slots::set_slot(world, parent, slot, Some(id));
     }
     if let Some(fx) = place_effect {
         crate::combat::effects::run_at(world, fx, at, rsf_physics::Vec3::UP, 0);
     }
-    crate::plugins::spawn_hooks::item_deployed(world, held, parent, lock);
+    crate::plugins::spawn_hooks::item_deployed(world, held, parent, child);
     use_item_amount(world, player, held, uid, item.amount);
 }
 
@@ -163,44 +163,49 @@ fn use_item_amount(world: &mut World, player: Entity, held: Entity, uid: u64, am
     crate::building::pay::use_item(world, player, uid);
 }
 
-/// `CreateEntity` + `SetParent(parent, anchor)` + `OwnerID` + `OnDeployed` + `Spawn`: the lock at
-/// the parent's pose (its anchor bone is not baked), in the parent's group.
+/// `CreateEntity` + `SetParent(parent, anchor)` + `OwnerID` + `OnDeployed` + `Spawn`: the child
+/// at the parent's pose (its anchor bone is not baked), in the parent's group.
 fn spawn_child(
     world: &mut World,
     prefab: u32,
-    parent: Entity,
-    slot: i32,
+    (parent, slot): (Entity, i32),
     skin: u64,
-    player: Entity,
+    (player, held): (Entity, Entity),
 ) -> Option<Entity> {
     let tf = world.get::<Transform>(parent).copied()?;
     let parent_net = world.get::<Networkable>(parent).cloned()?;
     let one = crate::math::Vec3::new(1.0, 1.0, 1.0);
     let e = crate::entity::spawn::create_prefab(world, prefab, tf.position, tf.rotation, one)?;
-    let is_key = world.resource::<Prefabs>().get(prefab).is_some_and(|p| p.is("KeyLock"));
-    let kind = if is_key {
-        Kind::Key(Default::default())
-    } else {
-        Kind::Code(Box::<Code>::default())
-    };
-    let owner = super::lock::user(world, player);
     let bone = world.resource::<StringPool>().get(slots::anchor_name(slot));
-    world.entity_mut(e).insert((
-        LockState { owner, skin, kind },
-        BaseFlags::default(),
-        Child {
-            parent: parent_net.id,
-            bone,
-        },
-    ));
+    world.entity_mut(e).insert(Child { parent: parent_net.id, bone });
     if let Some(g) = parent_net.group {
         switch_group(world, e, g);
     }
-    if is_key {
-        key_lock::on_deployed(world, e, player);
+    let owner = super::lock::user(world, player);
+    let (lock, is_key) = world
+        .resource::<Prefabs>()
+        .get(prefab)
+        .map_or((false, false), |p| (p.is("BaseLock"), p.is("KeyLock")));
+    if lock {
+        let kind = if is_key { Kind::Key(Default::default()) } else { Kind::Code(Box::<Code>::default()) };
+        world.entity_mut(e).insert((LockState { owner, skin, kind }, BaseFlags::default()));
+    } else {
+        crate::deployable::signs::access::set_owner(world, e, owner);
     }
+    on_deployed(world, e, (player, held), is_key);
+    crate::lifecycle::server_init(world, e);
     // Before Spawn, KeyLock.Lock's SendNetworkUpdate reaches nobody.
     world.entity_mut(e).remove::<NetworkDirty>();
     network::send_network_update_immediate(world, e);
+    crate::children::spawn_for(world, e);
     Some(e)
+}
+
+/// port: BaseEntity.OnDeployed (the slot types' overrides: KeyLock; BaseCombatEntity's item ownership)
+#[crate::probe::hit]
+fn on_deployed(world: &mut World, e: Entity, (player, held): (Entity, Entity), is_key: bool) {
+    if is_key {
+        key_lock::on_deployed(world, e, player);
+    }
+    crate::entity::held::take_deployed_ownership(world, e, held);
 }

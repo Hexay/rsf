@@ -146,3 +146,97 @@ fn spooky_speaker_inputs_and_sound() {
     assert!(!io.n(1).has(ON));
     assert!(!io.is_invoking(1, SEND_PLAY_SOUND));
 }
+
+/// SnowMachine (truth: fogLength 180, nozzle 10, 3 fuel a second): no fuel, no start; fuelled,
+/// input 1 starts the loop, a round burns 3 and blasts; input 2 stops it; out of fuel turns off.
+#[test]
+fn snow_machine_rounds_burn_fuel() {
+    use rsf_io::fog::{DISABLE_NOZZLE, FINISH_FOGGING, START_FOGGING, USE_FUEL, set_fuel, start_fogging, take_used, update_has_power};
+    use rsf_io::graph::{Io, ON, RESERVED6};
+    let Some(node) = truth_node("SnowMachine") else { return };
+    let mut io = Io::default();
+    io.nodes.insert(1, node);
+    update_has_power(&mut io, 1, 10, 1);
+    assert!(!io.n(1).has(ON));
+    set_fuel(&mut io, 1, 4);
+    update_has_power(&mut io, 1, 10, 1);
+    assert!(io.n(1).has(ON) && io.is_invoking(1, START_FOGGING));
+    start_fogging(&mut io, 1);
+    assert!(io.n(1).has(RESERVED6) && io.is_invoking(1, DISABLE_NOZZLE) && io.is_invoking(1, FINISH_FOGGING));
+    assert_eq!((io.host_invokes.last().map(|h| h.1), take_used(&mut io, 1)), (Some(USE_FUEL), 3));
+    update_has_power(&mut io, 1, 10, 2);
+    assert!(!io.n(1).has(ON) && !io.is_invoking(1, START_FOGGING));
+    set_fuel(&mut io, 1, 0);
+    start_fogging(&mut io, 1);
+    assert!(!io.n(1).has(ON) && take_used(&mut io, 1) == 0);
+}
+
+/// An engine whose fog motion trigger holds a player it may fog for.
+struct Seen;
+
+impl rsf_io::env::Env for Seen {
+    fn sun(&mut self) -> Option<rsf_io::env::Sun> {
+        None
+    }
+    fn is_visible(&mut self, _: u64, _: [f32; 3], _: f32) -> bool {
+        false
+    }
+    fn ocean_noise_speed(&mut self, _: u64) -> f32 {
+        0.0
+    }
+    fn count_detected_players(&mut self, _: u64) -> i32 {
+        0
+    }
+    fn fog_motion_sees(&mut self, _: u64) -> bool {
+        true
+    }
+}
+
+/// FogMachine motion mode: SetMotionDetection(true) sets R9, turns On off and starts CheckTrigger;
+/// a check fogs (fuelled, not emitting), not while the nozzle blasts; off cancels the check.
+#[test]
+fn fog_motion_mode_checks_trigger() {
+    use rsf_io::fog::{CHECK_TRIGGER, check_trigger, set_fuel, set_motion_detection};
+    use rsf_io::graph::{Io, ON, RESERVED6, RESERVED9};
+    let Some(node) = truth_node("FogMachine") else { return };
+    let mut io = Io::default();
+    io.nodes.insert(1, node);
+    io.m(1).set(ON, true);
+    set_fuel(&mut io, 1, 3);
+    set_motion_detection(&mut io, &mut Seen, 1, true);
+    assert!(io.n(1).has(RESERVED9) && !io.n(1).has(ON) && io.is_invoking(1, CHECK_TRIGGER));
+    check_trigger(&mut io, &mut Seen, 1);
+    assert!(io.n(1).has(RESERVED6));
+    set_fuel(&mut io, 1, 0);
+    check_trigger(&mut io, &mut Seen, 1);
+    assert!(io.n(1).has(RESERVED6));
+    set_motion_detection(&mut io, &mut Seen, 1, false);
+    assert!(!io.n(1).has(RESERVED9) && !io.is_invoking(1, CHECK_TRIGGER));
+}
+
+/// NeonSign (the animated 3-frame one, 5 power): input 0 powers and starts the loop; aux input 2
+/// at ≥ 5 sets R9 and frame 1 (SetFrame); the loop skips the RPC on untextured frames.
+#[test]
+fn neon_sign_inputs_pick_frames() {
+    use rsf_io::graph::{Io, RESERVED8, RESERVED9};
+    use rsf_io::neon::{SWITCH_TO_NEXT_FRAME, switch_to_next_frame, sync_sign};
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out/truth/26139947/entities.json");
+    let Some(all) = std::fs::read_to_string(path).ok().and_then(|s| serde_json::from_str::<Vec<Value>>(&s).ok()) else { return };
+    let Some(e) = all.iter().find(|e| e["path"].as_str().is_some_and(|p| p.ends_with("sign.neon.125x215.animated.prefab"))) else { panic!("animated neon") };
+    let Some(node) = rsf_io::prefab::node_of_prefab(1, "NeonSign", &e["fields"].as_object().cloned().unwrap_or_default()) else { panic!("neon node") };
+    let mut io = Io::default();
+    io.nodes.insert(1, node);
+    sync_sign(&mut io, 1, 0, 1.0, vec![true, false, true]);
+    rsf_io::virt::update_from_input(&mut io, 1, 10, 0);
+    assert!(io.n(1).has(RESERVED8) && io.is_invoking(1, SWITCH_TO_NEXT_FRAME));
+    rsf_io::virt::update_from_input(&mut io, 1, 10, 2);
+    assert!(io.n(1).has(RESERVED9));
+    assert_eq!(std::mem::take(&mut io.neon_frames), vec![(1, 1, true)]);
+    switch_to_next_frame(&mut io, 1);
+    switch_to_next_frame(&mut io, 1);
+    assert_eq!(io.neon_frames, vec![(1, 2, true), (1, 0, true)]);
+    sync_sign(&mut io, 1, 0, 1.0, vec![false, false, false]);
+    io.neon_frames.clear();
+    switch_to_next_frame(&mut io, 1);
+    assert_eq!(io.neon_frames, vec![(1, 1, false)]);
+}

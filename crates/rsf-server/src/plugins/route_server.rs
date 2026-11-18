@@ -79,8 +79,12 @@ pub fn automated_save(world: &mut World, and_wait: bool, body: impl FnOnce(&mut 
 
 /// SaveRestore.Load, replayed once the plugins are up (vanilla loads them first): patches see the
 /// call and its result, but the world is already loaded (a prefix's skip changes nothing).
-/// ServerMgr.OpenConnection follows it the same way (its body is a no-op: ours listens already).
+/// Bootstrap.StartupShared (ItemManager.Initialize: the host's items are up) precedes it and
+/// ServerMgr.OpenConnection follows it the same way, with no-op bodies.
 pub(super) fn boot_load(world: &mut World) {
+    if patched(Site::BootstrapStartupShared) {
+        call_mut(world, Site::BootstrapStartupShared, None, &mut Route::default());
+    }
     if patched(Site::SaveRestoreLoad) {
         let file = world.get_resource::<crate::persist::Persist>().and_then(|p| p.path.as_ref()).map(|p| p.display().to_string());
         let mut call = Route { s: strings(&file.unwrap_or_default(), "", ""), ..Route::default() };

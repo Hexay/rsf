@@ -12,7 +12,6 @@ use rsf_proto::generated::protobuf::{
     StorageBox,
 };
 
-use crate::building::Placed;
 use crate::combat::corpse::PlayerCorpse;
 use crate::entity::save::SaveInfo;
 use crate::entity::spawn::Spawnable as LiveSpawnable;
@@ -149,8 +148,12 @@ fn npc_player(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
 /// port: BaseEntity.Save — `ownerInfo.steamid = OwnerID` on disk when it is set.
 #[crate::probe::hit]
 fn owner_info(world: &World, e: Entity, msg: &mut ProtoEntity) {
-    if let Some(p) = world.get::<Placed>(e).filter(|p| p.owner != 0) {
-        msg.owner_info = Some(Box::new(OwnerInfo { steamid: p.owner }));
+    let owner = match crate::deployable::signs::access::owner(world, e) {
+        0 => world.get::<crate::base::lock::LockState>(e).map_or(0, |l| l.owner),
+        o => o,
+    };
+    if owner != 0 {
+        msg.owner_info = Some(Box::new(OwnerInfo { steamid: owner }));
     }
 }
 

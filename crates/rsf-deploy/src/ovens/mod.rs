@@ -264,6 +264,10 @@ pub trait OvenEnv: Env {
     fn on_fuel_consume(&mut self, _oven: &Oven, _fuel: &OvenItem) -> bool {
         false
     }
+    /// Oxide's OnFindBurnable(oven) at the start of FindBurnable: `Some` = a plugin's Item (uid).
+    fn on_find_burnable(&mut self, _oven: &Oven) -> Option<u64> {
+        None
+    }
 }
 
 /// `body` as vanilla's `f` on the oven, traced.

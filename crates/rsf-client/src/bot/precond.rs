@@ -62,8 +62,13 @@ pub async fn mount(bot: &mut Bot, t: &Near) -> Result<Option<u64>> {
         if !bot.view().near.iter().any(|n| n.id == m.id) {
             return Ok(None);
         }
-        if m.dist > stand + 0.1 {
-            bot.go_to(&m.pos, stand).await?;
+        // Gotcha: a walk can stop short at once (blocked), leaving the seat past `IsVisible`'s
+        // 3 m; then teleport to the near side.
+        if m.dist > stand + 0.1 && !bot.go_to(&m.pos, stand).await? {
+            let from = bot.view().pos;
+            let (dx, dz) = (from.x - m.pos.x, from.z - m.pos.z);
+            let k = stand / dx.hypot(dz).max(stand);
+            bot.teleport(m.pos.x + dx * k, m.pos.y, m.pos.z + dz * k).await?;
         }
         bot.face(&Vector3 { y: m.pos.y + 0.5, ..m.pos.clone() })?;
         let o = bot.rpc_named(("BaseMountable", "RPC_WantsMount", id), m.id, Vec::new(), json!([]), 900).await?;

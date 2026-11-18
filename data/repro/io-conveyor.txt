@@ -1,0 +1,56 @@
+# botfarm repro script (docs/net/REPRO.md): IndustrialConveyor RunConveyor. Box A's storage
+# adaptor (output 0) pipes into a conveyor's Industrial Input (0); the conveyor's Industrial
+# Output (0) pipes into box B's adaptor (input 0); a small generator powers the conveyor (Power
+# In = input 1). SvSwitch on: ScheduleMove every 5 ± 2.5 s queues RunConveyor (60 per stack per
+# run). Then RPC_ChangeFilters (rpcx: Int32 mode + ItemFilterList): Any stones (max 200 in B,
+# retain 100 in A), Not category Resources, And wood (buffer 150) + metal fragments;
+# Server_RequestUpToDateFilters reads the buffers back. Fixed spots near the bigmap rally.
+clear 25
+teleport -256 440
+wait 4000
+give 833533164 1
+place 833533164 box.wooden.large 2
+wait 1500
+give -1049172752 1
+socket -1049172752 storageadaptor.deployed box.wooden.large box.wooden.large/sockets/adaptor01
+wait 1500
+teleport -263 440
+wait 4000
+give 833533164 1
+place 833533164 box.wooden.large 2
+wait 1500
+give -1049172752 1
+give -144513264 1
+socket -1049172752 storageadaptor.deployed box.wooden.large box.wooden.large/sockets/adaptor01
+wait 1500
+spawn industrialconveyor.deployed 0 -259.5 443
+spawn generator.small 0 -259.5 446
+wire generator.small 0 industrialconveyor.deployed 1
+teleport -256 440
+pipe storageadaptor.deployed 0 industrialconveyor.deployed 0
+teleport -263 440
+pipe industrialconveyor.deployed 0 storageadaptor.deployed 0
+teleport -256 440
+give -151838493 2000
+give -2099697608 1000
+give 69511070 500
+give -858312878 300
+give -1252059217 1
+fill box.wooden.large -151838493 1000
+fill box.wooden.large -151838493 1000
+fill box.wooden.large -2099697608 1000
+fill box.wooden.large 69511070 500
+fill box.wooden.large -858312878 300
+fill box.wooden.large -1252059217 1
+rpc industrialconveyor.deployed IndustrialConveyor.SvSwitch
+wait 25000
+rpcx industrialconveyor.deployed IndustrialConveyor.RPC_ChangeFilters 000000000a1f08b8d0e496f8ffffffff0110ffffffffffffffffff0118c801200028003064
+wait 20000
+rpcx industrialconveyor.deployed IndustrialConveyor.RPC_ChangeFilters 020000000a0c080010031800200028003000
+wait 20000
+rpcx industrialconveyor.deployed IndustrialConveyor.RPC_ChangeFilters 010000000a1f08e3c1ccb7ffffffffff0110ffffffffffffffffff011800200028960130000a18089ecf922110ffffffffffffffffff011800200028003000
+wait 25000
+rpc industrialconveyor.deployed IndustrialConveyor.Server_RequestUpToDateFilters
+wait 1500
+rpc industrialconveyor.deployed IndustrialConveyor.SvSwitch
+wait 3000

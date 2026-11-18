@@ -62,7 +62,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         return Ok(false);
     }
     let name = if msg.name_id == SV_DESCEND { "SV_Descend" } else { "SV_Swing" };
-    if !crate::entity::guards::is_visible(world, target, player, 3.0) {
+    if !crate::rpc_surface::guards::test(world, player, target, msg.name_id, crate::rpc_surface::Guard::IsVisible(3.0)) {
         tracing::debug!(target: "rsf_server::validate", "VineMountable.{name}: IsVisible(3)");
         return Ok(true);
     }

@@ -68,6 +68,16 @@ pub enum Kind {
     /// DigitalClock: `isRinging` (`clock`).
     Clock { is_ringing: bool },
     StorageMonitor,
+    /// IndustrialCrafter (`crafter`; its inventory and crafting are the host's).
+    Crafter,
+    /// IndustrialStorageAdaptor (`adaptor`; sorting is the host's).
+    StorageAdaptor { cached_passthrough_power: i32 },
+    /// IndustrialConveyor (`conveyor`; transfers and filters are the host's).
+    Conveyor(crate::conveyor::Conveyor),
+    /// FogMachine / SnowMachine (`fog`).
+    Fog(crate::fog::Fog),
+    /// NeonSign (`neon`).
+    Neon(crate::neon::Neon),
     Unported(String),
 }
 
@@ -104,6 +114,9 @@ impl Kind {
             | Kind::Laser
             | Kind::Clock { .. }
             | Kind::StorageMonitor
+            | Kind::Crafter
+            | Kind::StorageAdaptor { .. }
+            | Kind::Conveyor(_)
             | Kind::ProgressDoor(_)
             | Kind::WheelSwitch(_)
             | Kind::Wheel(_) => 1,
@@ -117,6 +130,7 @@ impl Kind {
             Kind::Biofuel(x) => x.power_consumption,
             Kind::Igniter(x) => x.consumption,
             Kind::Tesla(x) => crate::tesla::consumption(x),
+            Kind::Neon(x) => x.power_consumption,
             Kind::Elevator(_) => crate::elevator::CONSUMPTION,
             Kind::Microphone { power_cost, .. } => *power_cost,
             Kind::AutoTurret(_) => 10,

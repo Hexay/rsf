@@ -112,6 +112,9 @@ pub struct Shape {
     pub layer: u32,
     /// ≠ 0: shapes with the same key share one cooked mesh (the first one's vertices).
     pub mesh_key: u64,
+    /// ≠ 0: no contact with shapes of this ignore group (`Physics.IgnoreCollision` of one body
+    /// against a `CreateGibs` call's pieces); filter word1.
+    pub ignores: u32,
 }
 
 impl Shape {
@@ -146,6 +149,7 @@ impl Shape {
             cook_flags: 0,
             layer: 0,
             mesh_key: 0,
+            ignores: 0,
         }
     }
 }

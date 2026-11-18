@@ -21,6 +21,8 @@ pub enum Accept {
     Turret { ammo_types: i32 },
     /// `BiofuelGenerator.CanAcceptItem`: the prefab's `wasteItems` (0: none) and lowgradefuel.
     Biofuel { waste: [i32; 2], fuel: i32 },
+    /// `IndustrialCrafter.CanAcceptItem`: only blueprints into slots 0–3.
+    Crafter,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -128,6 +130,11 @@ impl ItemContainer {
     /// is 0 (items.json), never above a container's.
     #[crate::probe::hit]
     pub fn can_accept_item(&self, defs: &ItemDefinitions, item: &Item, target: i32) -> bool {
+        self.can_accept_item_with(defs, item, target, None)
+    }
+
+    /// As `can_accept_item`; `callback` = a plugin's CanWearItem answer replacing the callback's.
+    pub fn can_accept_item_with(&self, defs: &ItemDefinitions, item: &Item, target: i32, callback: Option<bool>) -> bool {
         if !self.whitelist.is_empty() && !self.whitelist.contains(&item.itemid)
             || !self.available_slots.is_empty()
             || !self.allowed_items.is_empty() && !self.allowed_items.contains(&item.itemid)
@@ -137,7 +144,7 @@ impl ItemContainer {
         let Some(def) = defs.get(item.itemid) else {
             return false;
         };
-        let callback = match self.accept {
+        let callback = callback.unwrap_or_else(|| match self.accept {
             Accept::Any => true,
             Accept::Belt => !def.has_flag(def_flags::NOT_ALLOWED_IN_BELT),
             // port: PlayerInventory.CanWearItem — wearables only; a backpack only in its slot.
@@ -158,7 +165,8 @@ impl ItemContainer {
                 weapon || ammo
             }
             Accept::Biofuel { waste, fuel } => rsf_io::biofuel::accepts(&waste, fuel, item.itemid, def.biofuel, target),
-        };
+            Accept::Crafter => !(0..=3).contains(&target) || item.instance_data.as_ref().is_some_and(|d| d.blueprint_target != 0),
+        });
         callback && self.allowed_contents & def.item_type == def.item_type
     }
 

@@ -92,7 +92,8 @@ impl Containers {
         gate: &mut Gate,
     ) -> bool {
         let c = &self.0[to];
-        c.can_accept_item(defs, item, target)
+        let wear = gate.wear(c, item, target);
+        c.can_accept_item_with(defs, item, target, wear)
             && gate.accepts(c, item, target)
             && target < c.capacity
             && !(parent == Some(to) && target == item.position)
@@ -155,7 +156,7 @@ impl Containers {
             if opts.allow_stack && item.stackable > 1 {
                 for s in self.0[to].items.iter().filter(|s| s.itemid == item.itemid) {
                     if s.position > target
-                        && self.can_stack(defs, s, Some(to), &item)
+                        && gate.stacks(s, &item).unwrap_or_else(|| self.can_stack(defs, s, Some(to), &item))
                         && s.amount < self.0[to].max_stackable(s)
                     {
                         target = s.position;
@@ -184,7 +185,7 @@ impl Containers {
             if slot.uid == item.uid {
                 return fail(mv);
             }
-            if opts.allow_stack && self.can_stack(defs, &slot, Some(to), &item) {
+            if opts.allow_stack && gate.stacks(&slot, &item).unwrap_or_else(|| self.can_stack(defs, &slot, Some(to), &item)) {
                 let max = self.0[to].max_stackable(&slot);
                 if slot.amount >= max {
                     return fail(mv);

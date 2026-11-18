@@ -1,0 +1,20 @@
+# botfarm repro script (docs/net/REPRO.md): io27. FogMachine motion mode: fuel in, then
+# SetMotionDetection(true) (UpdateMotionMode's Random.Range(0, 1.5) start, CheckTrigger every
+# 1 ± 0.5 s). The spawn faces the bot, so the MotionTrigger (r 3 m, 3 m ahead) holds it at
+# -256,440 (unauthed, no cupboard, sees the machine) → StartFogging, again once the nozzle (R6,
+# 5 s) is off; at -256,445 it is outside. Detection off, then 7 s so R6 is off at the end save
+# (DoTick's jitter is unpinned in replays: the rounds' times drift). Run with --reset.
+teleport -256 440
+wait 1500
+clear 20
+spawn fogmachine 0 -256 442
+wait 1500
+fill fogmachine -946369541 5
+rpcx fogmachine FogMachine.SetMotionDetection 01
+wait 4000
+teleport -256 445
+wait 6000
+teleport -256 440
+wait 8000
+rpcx fogmachine FogMachine.SetMotionDetection 00
+wait 7000

@@ -117,3 +117,59 @@ fn = "DigitalClock.Ring"
 
 [[probe]]
 fn = "DigitalClock.RPC_SetAlarms"
+
+# io26: fog / snow machines and neon signs; the neighbour check's trigger.
+[[probe]]
+fn = "BuildingBlock.DoUpgradeToGrade"
+
+[[probe]]
+fn = "FogMachine.UpdateHasPower"
+args = ["inputAmount", "inputSlot"]
+
+[[probe]]
+fn = "FogMachine.StartFogging"
+
+[[probe]]
+fn = "FogMachine.FinishFogging"
+
+[[probe]]
+fn = "NeonSign.UpdateFromInput"
+args = ["inputAmount", "inputSlot"]
+
+[[probe]]
+fn = "NeonSign.SwitchToNextFrame"
+
+[[probe]]
+fn = "NeonSign.SetAnimationSpeed"
+
+[[probe]]
+fn = "StorageMonitor.OnContainerChanged"
+
+[[probe]]
+fn = "StorageMonitor.ResetSwitch"
+
+[[probe]]
+fn = "Deployer.DoDeploy_Slot"
+
+# io27: fog motion mode, fog/snow PostServerLoad, the snow machine's field.
+[[probe]]
+fn = "FogMachine.CheckTrigger"
+
+[[probe]]
+fn = "FogMachine.UpdateMotionMode"
+
+[[probe]]
+fn = "FogMachine.PostServerLoad"
+
+[[probe]]
+fn = "FogMachine.EnableFogField"
+
+[[probe]]
+fn = "SnowMachine.EnableFogField"
+
+[[probe]]
+fn = "TriggerTemperature.WorkoutTemperature"
+
+# io-conveyor: each transfer run.
+[[probe]]
+fn = "IndustrialConveyor.RunConveyor"

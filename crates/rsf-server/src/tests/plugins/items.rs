@@ -44,6 +44,8 @@ namespace Oxide.Plugins
             return false;
         }
 
+        Item OnFindBurnable(BaseOven oven) => oven.inventory.itemList.Count > 0 ? oven.inventory.itemList[0] : null;
+
         object CanAcceptItem(ItemContainer container, Item item, int targetPos)
         {
             seen += "accept " + item.info.shortname + " " + targetPos + " " + (container.playerOwner != null) + ";";
@@ -89,6 +91,8 @@ pub(super) fn hooks(h: &mut Harness) {
     let item = rsf_plugins::HookItem { item_id: fuel.itemid, amount: fuel.amount, skin: fuel.skin };
     assert!(crate::plugins::action_hooks::fuel_consume(w, fire, fuel.uid, item), "non-null skips ConsumeFuel");
     assert_eq!(run(h, "rsf.items").as_deref(), Some("fuel wood True;"));
+    let w = h.sim.world_mut();
+    assert_eq!(crate::plugins::action_hooks::find_burnable(w, fire), Some(fuel.uid), "OnFindBurnable's Item is the mirrored wood");
     container_use(h, fire, fuel.uid);
     can_accept(h, p);
 }

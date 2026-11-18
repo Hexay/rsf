@@ -108,14 +108,21 @@ pub fn photo_frame_update_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcEr
     Ok(())
 }
 
-/// port: NeonSign.SetAnimationSpeed — clamped to 0.5..5 s, then an update (the frame loop only
-/// runs while powered, never here).
+/// port: NeonSign.SetAnimationSpeed — clamped to 0.5..5 s, the frame loop restarted while
+/// animating (`rsf_io::neon`), then an update.
 #[crate::probe::hit]
 pub fn neon_set_animation_speed(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let speed = rpc.read().f32().or_kick(rpc)?;
-    let mut set = false;
-    state::edit(world, rpc.target, |_, s| set = s.neon.as_mut().is_some_and(|n| signs::set_animation_speed(n, speed)));
-    if set {
+    let mut set = None;
+    state::edit(world, rpc.target, |_, s| {
+        if let Some(n) = s.neon.as_mut()
+            && signs::set_animation_speed(n, speed)
+        {
+            set = Some(n.animation_speed);
+        }
+    });
+    if let Some(speed) = set {
+        crate::io::neon::set_animation_speed(world, rpc.target, speed);
         ctx::update(world, rpc.target);
     }
     Ok(())

@@ -44,8 +44,12 @@ impl WorldView for View<'_> {
     }
 
     fn container(&mut self, net_id: u64, out: &mut Vec<ItemInfo>) -> Option<i32> {
-        let e = *self.0.get_resource::<NetIndex>()?.0.get(&NetId(net_id))?;
-        let c = &self.0.get::<crate::loot::LootInventory>(e)?.0;
+        let (id, slot) = corpse_slot(net_id);
+        let e = *self.0.get_resource::<NetIndex>()?.0.get(&NetId(id))?;
+        let c = match slot {
+            Some(k) => self.0.get::<crate::combat::corpse::PlayerCorpse>(e)?.containers.get(k)?,
+            None => &self.0.get::<crate::loot::LootInventory>(e)?.0,
+        };
         out.extend(c.items.iter().map(|i| item_info(i, 0)));
         Some(c.capacity)
     }
@@ -215,10 +219,19 @@ pub(super) fn info(world: &World, e: Entity) -> Option<EntityInfo> {
     })
 }
 
+/// RsfHost/ContainerSync.cs's container id: a corpse's container `k` is `net id | (k + 1) << 56`.
+pub(super) fn corpse_slot(id: u64) -> (u64, Option<usize>) {
+    match (id >> 56) as usize {
+        0 => (id, None),
+        k => (id & ((1 << 56) - 1), Some(k - 1)),
+    }
+}
+
 fn item_info(i: &crate::item::Item, container: i32) -> ItemInfo {
     let (condition, max_condition) = i.condition.unwrap_or_default();
     let (uid, skin, item_id, amount, slot, held) = (i.uid, i.skin, i.itemid, i.amount, i.position, i.held_entity);
-    ItemInfo { uid, skin, item_id, amount, container, slot, condition, max_condition, held }
+    let (blueprint_target, data_int) = i.instance_data.as_deref().map_or((0, 0), |d| (d.blueprint_target, d.data_int));
+    ItemInfo { uid, skin, item_id, amount, container, slot, condition, max_condition, held, blueprint_target, data_int }
 }
 
 /// `OwnerID`: a placed block's or deployable's, else a restored record's `ownerInfo`.

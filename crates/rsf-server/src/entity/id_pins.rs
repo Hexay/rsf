@@ -2,6 +2,7 @@
 //! reproduce vanilla's `TakeUID` sequence, the recorded ids put ours' counter back on it.
 //! - `spawn_ids`: each `entity.spawn` line's id from vanilla's reply; ours' spawn of the same
 //!   line takes it, whatever ours allocated before.
+//! - DoPlace: a placed entity takes the uid of vanilla's at the same spot (`before_place`).
 //! - Pins of entities ours never spawns at runtime (metal detector sources, grazed grass of
 //!   unrecorded herds, populations it doesn't run) keep their uid reserved, so ours' takes pass
 //!   over it as vanilla's did.
@@ -18,6 +19,32 @@ pub struct IdPins {
     /// `[entity.spawn arguments, vanilla's id]`, in command order.
     #[serde(default)]
     spawn_ids: Vec<(String, u64)>,
+    /// Fresh world pins a DoPlace of ours already took (`before_place`).
+    #[serde(skip)]
+    placed: Vec<u64>,
+}
+
+/// How far ours' placement may land from vanilla's and still be the same DoPlace.
+const PLACE_MATCH: f32 = 0.5;
+
+/// Before a DoPlace spawns `prefab` at `pos`: the uid of the nearest fresh world pin of the same
+/// prefab there (vanilla's entity of the same placement), whatever ours allocated before.
+pub fn before_place(world: &mut World, prefab: u32, pos: [f32; 3]) {
+    let Some(mut pins) = world.get_resource_mut::<SpawnPins>() else { return };
+    let pins = &mut *pins;
+    let taken = &pins.stream.ids.placed;
+    let d2 = |p: &WorldPin| p.pos.iter().zip(pos).map(|(a, b)| (a - b) * (a - b)).sum::<f32>();
+    let Some(uid) = pins
+        .world
+        .iter()
+        .filter(|p| p.at.is_some() && p.prefab == prefab && !taken.contains(&p.uid) && d2(p) <= PLACE_MATCH * PLACE_MATCH)
+        .min_by(|a, b| d2(a).total_cmp(&d2(b)).then(a.uid.cmp(&b.uid)))
+        .map(|p| p.uid)
+    else {
+        return;
+    };
+    pins.stream.ids.placed.push(uid);
+    world.resource_mut::<NetIds>().take_next_as(uid);
 }
 
 /// Spawned only by systems ours doesn't run; `DepletedArea` (grazed grass) unless the herds'

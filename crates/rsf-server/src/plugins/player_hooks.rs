@@ -37,6 +37,16 @@ pub fn player_input(world: &mut World, player: Entity, buttons: (i32, i32), aim:
         && call(world, Hook::OnPlayerInput, player, None, Args { ints: [buttons.0, buttons.1, 0], position: aim, ..Args::default() })
 }
 
+/// OnPlayerTick(player, PlayerTick, wasPlayerStalled) — BasePlayer.OnReceiveTick after the input
+/// flip: non-null skips the tick. The tick is re-encoded only when subscribed.
+pub fn player_tick(world: &mut World, player: Entity, tick: &impl rsf_proto::Message, stalled: bool) -> bool {
+    if !subscribed(Hook::OnPlayerTick) {
+        return false;
+    }
+    let bytes = tick.to_bytes().unwrap_or_default();
+    call(world, Hook::OnPlayerTick, player, None, Args { bytes: &bytes, flag: i32::from(stalled), ..Args::default() })
+}
+
 /// OnPlayerVoice(player, data) — ServerMgr.OnPlayerVoice: non-null drops it.
 pub fn player_voice(world: &mut World, player: Entity, data: &[u8]) -> bool {
     subscribed(Hook::OnPlayerVoice) && call(world, Hook::OnPlayerVoice, player, None, Args { bytes: data, ..Args::default() })

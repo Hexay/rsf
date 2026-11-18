@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 137
+max_differ = 135
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 264
@@ -306,6 +306,8 @@ absent = [
     "rpc sv_requestfile missing update @ wheelswitch: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc setstrobe missing update @ strobelight: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc setwantson missing update @ spookyspeaker: -",
+    "rpc rpc_enginetoggle missing update @ rhib: -",
+    'rpc sv_requestfile missing update @ rhib: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -389,7 +391,6 @@ causes = [
     "rpc rpc_arm extra destroy building_planner.entity @ beartrap: player hurt: # type # health # [player #]",
     "rpc rpc_assist missing rpc signalfromserverex @ player: PlayerAttack: IsActiveItem failed",
     "rpc rpc_configureframe missing rpc client_setjustattacked @ goldframe.xxl: player hurt: # type # health # [player #]",
-    "rpc rpc_enginetoggle missing update @ rhib: -",
     "rpc rpc_hack missing rpc signalfromserverex @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_lower missing update @ reactivetarget_deployed: -",
     "rpc rpc_openfuel extra spawn metalshield.entity @ smallengine.deployed: DoDemolish rejected: CanDemolish",
@@ -431,7 +432,6 @@ causes = [
     "rpc sv_requestfile missing destroy lasersight.entity @ item_drop_buoyant: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_requestfile missing rpc client_batteringramupdate @ ziplinelaunchpoint: Signage.UpdateSign: frame out of range",
-    'rpc sv_requestfile missing update @ rhib: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: player hurt: # type # health # [player #]",
     "rpc svdrink missing destroy creosote_bush_d @ paddlingpool.deployed: -",
 ]

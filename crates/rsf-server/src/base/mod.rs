@@ -16,6 +16,7 @@ pub mod flags;
 pub mod heat;
 pub mod key_lock;
 pub mod lock;
+mod lock_save;
 pub mod locker;
 pub mod mailbox;
 pub mod oven;
@@ -55,7 +56,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
     if world.get::<bag::Bag>(target).is_some()
         && let Some(name) = bag_rpc::rpc_name(msg.name_id)
     {
-        if !crate::entity::guards::is_visible(world, target, player, 3.0) {
+        if !crate::rpc_surface::guards::test(world, player, target, msg.name_id, crate::rpc_surface::Guard::IsVisible(3.0)) {
             tracing::debug!(target: "rsf_server::validate", "{name}: IsVisible(3)");
             return Ok(true);
         }
@@ -64,7 +65,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         return Ok(true);
     }
     if msg.name_id == oven::SV_SWITCH && world.get::<oven::Oven>(target).is_some() {
-        if !crate::entity::guards::max_distance(world, target, player, 3.0) {
+        if !crate::rpc_surface::guards::test(world, player, target, msg.name_id, crate::rpc_surface::Guard::distance(3.0)) {
             return Ok(true);
         }
         let on = rsf_net::NetReader::new(&msg.args)
@@ -145,8 +146,8 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         b.flags = f.0;
         b.skinid = world.get::<lock::LockState>(e).map_or(0, |s| s.skin);
     }
-    code_lock::save(world, e, info.for_connection, msg);
-    key_lock::save(world, e, info.for_connection, msg);
+    lock_save::code_lock(world, e, info, msg);
+    lock_save::key_lock(world, e, info, msg);
     bag::save(world, e, info, msg);
     if world.get::<oven::Oven>(e).is_some() {
         oven::save(world, e, info.for_disk, msg);

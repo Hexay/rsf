@@ -6,12 +6,12 @@ use rsf_plugins::HookItem;
 
 use crate::combat::effects::run_at;
 use crate::entity::bounds::position;
-use crate::entity::guards::{is_visible, max_distance};
 use crate::entity::rpc::{SIGNAL_GESTURE, rpc_to_group, signal_broadcast};
 use crate::entity::world_item::WorldItem;
 use crate::entity::{Networkable, kill};
 use crate::gather::give::{GiveReason, create, give_item, through_hook};
 use crate::gather::pins;
+use crate::rpc_surface::{Guard, guards::test};
 use crate::truth::{ItemDefinitions, Prefabs, StringPool};
 
 /// The RPC both share: `CollectibleEntity.Pickup` / `WorldItem.Pickup`.
@@ -46,7 +46,8 @@ pub fn on_collectible(world: &mut World, player: Entity, target: Entity, eat: bo
     }
     let uid = world.get::<Networkable>(target).map_or(0, |n| n.id.0);
     pins::begin_action(world, uid);
-    if max_distance(world, target, player, 3.0) && can_interact(world, player) {
+    let id = if eat { PICKUP_EAT } else { PICKUP };
+    if test(world, player, target, id, Guard::distance(3.0)) && can_interact(world, player) {
         collectible_pickup(world, player, target, eat);
     } else {
         tracing::debug!(target: "rsf_server::validate", "Pickup: MaxDistance(3)/CanInteract failed");
@@ -62,7 +63,7 @@ pub fn on_pickup(world: &mut World, player: Entity, target: Entity) -> bool {
     }
     if world.get::<WorldItem>(target).is_some() {
         // port: WorldItem.OnRpcMessage (Pickup) — guard IsVisible(3).
-        if is_visible(world, target, player, 3.0) && can_interact(world, player) {
+        if test(world, player, target, PICKUP, Guard::IsVisible(3.0)) && can_interact(world, player) {
             world_item_pickup(world, player, target);
         } else {
             let at = |e| world.get::<crate::entity::Transform>(e).map(|t| t.position);

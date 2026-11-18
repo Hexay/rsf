@@ -148,11 +148,42 @@ pub fn mark_hostile(world: &mut World, e: Entity, duration: f32) -> bool {
         && call(world, Hook::OnEntityMarkHostile, e, None, Args { position: [duration, 0.0, 0.0], ..Args::default() })
 }
 
+/// The engine hooks at `rsf_vehicle::engine::EngineHook`'s sites: OnEngineStart /
+/// OnEngineStarted(vehicle, the starter, else `GetDriver()`), OnEngineStartFinished /
+/// OnEngineStop / OnEngineStopped(vehicle). Non-null from Start/Stop cancels.
+pub fn engine(world: &mut World, v: Entity, hook: rsf_vehicle::engine::EngineHook, player: Option<Entity>) -> bool {
+    use rsf_vehicle::engine::EngineHook as E;
+    let (h, starter) = match hook {
+        E::Start => (Hook::OnEngineStart, true),
+        E::Started => (Hook::OnEngineStarted, true),
+        E::StartFinished => (Hook::OnEngineStartFinished, false),
+        E::Stop => (Hook::OnEngineStop, false),
+        E::Stopped => (Hook::OnEngineStopped, false),
+    };
+    if !subscribed(h) {
+        return false;
+    }
+    let player = if starter { player.or_else(|| crate::vehicle::driver(world, v)) } else { None };
+    call(world, h, v, player, Args::default())
+}
+
 /// OnItemResearch(table, item, player) — ResearchTable.DoResearch past its checks.
 pub fn item_research(world: &mut World, table: Entity, player: Entity, mut item: HookItem, uid: u64) {
     if subscribed(Hook::OnItemResearch) {
         call(world, Hook::OnItemResearch, table, Some(player), Args { item: Some(&mut item), value: uid, ..Args::default() });
     }
+}
+
+/// CanResearchItem(player, targetItem) — ResearchTable.DoResearch once not researching, before its
+/// checks (no item in slot 0: null). Non-null: no research.
+pub fn can_research(world: &mut World, table: Entity, player: Entity) -> bool {
+    if !subscribed(Hook::CanResearchItem) {
+        return false;
+    }
+    let it = world.get::<crate::loot::LootInventory>(table).and_then(|i| i.0.slot(0).map(|ix| i.0.items[ix].clone()));
+    let mut item = it.as_ref().map(|it| HookItem { item_id: it.itemid, amount: it.amount, skin: it.skin });
+    let uid = it.map_or(0, |it| it.uid);
+    call(world, Hook::CanResearchItem, table, Some(player), Args { item: item.as_mut(), value: uid, ..Args::default() })
 }
 
 /// CanChangeGrade(player, block, grade, skin) — start of BuildingBlock.CanChangeToGrade;

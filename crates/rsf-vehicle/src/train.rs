@@ -105,7 +105,7 @@ pub fn player_server_input(env: &mut dyn Env, v: &mut Vehicle, input: &InputStat
         let old = v.flags;
         let horn = if engine::state(v) == EngineState::Off {
             if input.just_pressed(button::FORWARD) || input.just_pressed(button::BACKWARD) {
-                engine::try_start_engine(env, v);
+                engine::try_start_engine(env, v, player);
             }
             false
         } else {

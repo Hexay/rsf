@@ -52,6 +52,7 @@ namespace Rsf.Tap
             "RustNavMeshAgent.SampleConnectedPositions", "SenseComponent.Hurt", "State_Dead.StartRagdoll",
             "EggHuntEvent.SpawnEggs", "EggHuntEvent.GetRandomSpawnPoint", "EggHuntEvent.SpawnEggAtPoint",
             "EggHuntEvent.OnEggCollected", "CollectableEasterEgg.ServerInit",
+            "FogMachine.UpdateMotionMode",
         };
 
         private static readonly FieldInfo[] StateFields =
@@ -88,7 +89,10 @@ namespace Rsf.Tap
             ClockTap.Arm(harmony);
             SaveClockTap.Arm(harmony);
             BodyTap.Arm(harmony);
+            JitterTap.Arm(harmony);
         }
+
+        internal static int Depth => _depth;
 
         private static void Prefix(out Random.State __state)
         {

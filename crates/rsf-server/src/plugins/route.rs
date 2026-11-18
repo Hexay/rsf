@@ -215,6 +215,7 @@ pub(super) fn original(world: &mut World, site: Site, call: &Route) -> f64 {
         | Site::SaveRestoreDoAutomatedSave
         | Site::SaveRestoreLoad
         | Site::ServerMgrOpenConnection
+        | Site::BootstrapStartupShared
         | Site::ChatSay
         | Site::ChatBroadcastPlayerAction
         | Site::ChatBroadcastPlayerAction2 => {

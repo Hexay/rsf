@@ -5,7 +5,7 @@
 use bevy_ecs::prelude::*;
 use rsf_plugins::{Args, Hit, Hook, subscribed};
 
-use super::hooks::{call, call_out, hit_parts};
+use super::hooks::{call, call_full, call_out, hit_parts};
 use crate::combat::hit::HitInfo;
 
 /// `hook(e, info)` with the hit's damage in/out (plugins scale it in place); `other` = the hit's
@@ -111,6 +111,15 @@ pub fn player_violation(world: &mut World, player: Entity, kind: i32, amount: f3
 pub fn fuel_consume(world: &mut World, oven: Entity, uid: u64, mut item: rsf_plugins::HookItem) -> bool {
     subscribed(Hook::OnFuelConsume)
         && call(world, Hook::OnFuelConsume, oven, None, Args { value: uid, item: Some(&mut item), ..Args::default() })
+}
+
+/// OnFindBurnable(oven) — start of BaseOven.FindBurnable: a returned Item's uid (0 = not one of
+/// the oven's), else None.
+pub fn find_burnable(world: &mut World, oven: Entity) -> Option<u64> {
+    if !subscribed(Hook::OnFindBurnable) {
+        return None;
+    }
+    call_full(world, Hook::OnFindBurnable, oven, None, Args::default()).filter(|o| o.handled).map(|o| o.id)
 }
 
 /// OnExplosiveThrown / OnExplosiveDropped(player, entity, weapon) — ThrownWeapon.DoThrow after

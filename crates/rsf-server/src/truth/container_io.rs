@@ -98,7 +98,8 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<ContainerIoFields> {
             _ if is("IndustrialCrafter") => 13,
             _ => i(v, "numSlots", 0),
         },
-        loot_panel_name: item(v, "lootPanelName").unwrap_or_else(|| "generic".into()),
+        // IndustrialCrafter's field is `LootPanelName`
+        loot_panel_name: item(v, "lootPanelName").or_else(|| item(v, "LootPanelName")).unwrap_or_else(|| "generic".into()),
         max_stack_size: if fuse { 1 } else { i(v, "maxStackSize", i32::from(!is("IndustrialCrafter"))) },
         allowed_contents: if fuse { contents::GENERIC } else { allowed_contents(v) },
         allowed_items,

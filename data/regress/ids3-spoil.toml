@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "5fa2f401b741581c160926143676e07a44e828b7661303647f0519570a740b0f"
 
 [expect]
-max_differ = 53
+max_differ = 49
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 4
@@ -54,6 +54,10 @@ absent = [
     "rpc rpc_pickupstart extra effect fleshbloodimpact @ advendcalendar.deployed: player hurt: # type # health #.# [player #]",
     "rpc sv_requestfile extra effect fleshbloodimpact @ cow: player hurt: # type # health #.# [player #]",
     "rpc sv_requestfile missing rpc client_receiveaimdir @ industrial_autoturret_deployed: -",
+    "rpc doimmediatedemolish missing console gametip.showtoast_translated @ industrialcrafter.deployed: -",
+    "rpc rpc_openloot missing rpc rpc_openlootpanel @ industrialcrafter.deployed: -",
+    "rpc rpc_pickupstart missing update @ industrialcrafter.deployed: -",
+    "rpc svswitch missing update @ industrialcrafter.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy jellyfish @ -: -",
@@ -71,18 +75,15 @@ causes = [
     "ConsoleCommand missing rpc rpcsyncjoints @ -: -",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc clentitythrow missing rpc rpc_triggeralarm @ chainsaw.entity: -",
-    "rpc doimmediatedemolish missing console gametip.showtoast_translated @ industrialcrafter.deployed: -",
     "rpc doimmediatedemolish missing rpc rpcsyncjoints @ electrical.branch.deployed: -",
     "rpc moveitem extra rpc updateloot @ -: -",
     "rpc moveitem missing destroy chair.deployed @ -: CarvablePumpkin.UpdateSign: frame out of range",
     "rpc rpc_assist missing rpc rpc_triggeralarm @ player: -",
     "rpc rpc_changecode missing effect lock.code.updated @ lock.code: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
-    "rpc rpc_openloot missing rpc rpc_openlootpanel @ industrialcrafter.deployed: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
     "rpc rpc_pickupstart missing rpc client_horseupdate @ electrical.branch.deployed: -",
     "rpc rpc_pickupstart missing rpc rpc_triggeralarm @ tincan.alarm.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_pickupstart missing update @ industrialcrafter.deployed: -",
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
@@ -96,7 +97,6 @@ causes = [
     "rpc sv_requestfile missing effect handcuffs-break @ tincan.alarm.deployed: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
-    "rpc svswitch missing update @ industrialcrafter.deployed: -",
     "rpc togglefiremode missing effect lock.code.updated @ homing_missile_launcher.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_engine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc unlockwithcode missing update @ lock.code: -",
 ]

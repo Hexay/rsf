@@ -1,6 +1,6 @@
 //! Lights and effect machines: candles, search lights, chandeliers, fog and snow machines.
 
-use crate::base::flags::{RESERVED5, RESERVED9};
+use crate::base::flags::RESERVED5;
 use bevy_ecs::prelude::*;
 
 use super::{Timer, can_build, timer};
@@ -150,10 +150,12 @@ pub fn adjust_chandelier(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
-/// port: FogMachine.SetFogOn — needs fuel (`HasFuel`); the fuel container is not modelled, so a
-/// machine never has any and nothing happens.
+/// port: FogMachine.SetFogOn — idle, fuelled (`rsf_io::fog::switch`) and `CanBuild`.
 #[crate::probe::hit]
-pub fn fog_on(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
+pub fn fog_on(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if can_build(world, rpc.player) {
+        crate::io::fog::switch(world, rpc.target, true);
+    }
     Ok(())
 }
 
@@ -161,25 +163,19 @@ pub fn fog_on(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
 #[crate::probe::hit]
 pub fn fog_off(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if ctx::has(world, rpc.target, ON) && can_build(world, rpc.player) {
-        ctx::set(world, rpc.target, ON, false);
+        crate::io::fog::switch(world, rpc.target, false);
     }
     Ok(())
 }
 
-/// port: FogMachine.SetMotionDetection — `Reserved9`, and off when detecting; the trigger check
-/// (`CheckTrigger`) never fogs without fuel.
+/// port: FogMachine.SetMotionDetection's read and `CanBuild` (the body: `rsf_io::fog`).
 #[crate::probe::hit]
 pub fn fog_motion(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let detect = rpc.read().bool().or_kick(rpc)?;
-    if !can_build(world, rpc.player) {
-        return Ok(());
-    }
-    let mut changed = ctx::set_local(world, rpc.target, RESERVED9, detect);
-    if detect {
-        changed |= ctx::set_local(world, rpc.target, ON, false);
-    }
-    if changed {
-        ctx::update(world, rpc.target);
+    if can_build(world, rpc.player)
+        && let Some(id) = crate::io::node_id(world, rpc.target)
+    {
+        crate::io::queues::with_env(world, |io, env| rsf_io::fog::set_motion_detection(io, env, id, detect));
     }
     Ok(())
 }

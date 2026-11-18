@@ -73,6 +73,7 @@ sites! {
     ChatBroadcastPlayerAction2 = "Chat.BroadcastPlayerAction(BasePlayer,String,BasePlayer,String)" Call,
     BaseMountableMountPlayer = "BaseMountable.MountPlayer(BasePlayer)" Gate,
     BaseOvenSVSwitch = "BaseOven.SVSwitch(RPCMessage)" Gate,
+    BootstrapStartupShared = "Bootstrap.StartupShared()" Query,
     // Plugin calls (Standin/Impl/Calls.cs): our code does not route them.
     BaseEntitySetParent = "BaseEntity.SetParent(BaseEntity,UInt32,Boolean,Boolean)" Call,
     BaseCombatEntityHurt = "BaseCombatEntity.Hurt(Single,DamageType,BaseEntity,Boolean)" Call,

@@ -124,6 +124,7 @@ pub fn create(world: &mut World, player: Entity, _flags_on_death: i32, info: Opt
     reset_removal_time(world, e);
     let fat = 2.0 + seconds_alive.map_or(0.0, |s| (s / 180.0).floor().clamp(0.0, 20.0));
     init_dispenser(world, e, Some(("fat.animal", fat)));
+    crate::plugins::device_hooks::pair(world, rsf_plugins::Hook::OnPlayerCorpseSpawned, player, e);
     let launch = crate::item_physics::velocity::corpse_launch(world);
     if let Some(dv) = crate::item_physics::velocity::corpse_push(info) {
         world.entity_mut(e).insert(crate::item_physics::VelocityChange(dv));

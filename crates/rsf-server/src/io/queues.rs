@@ -50,6 +50,10 @@ impl Env for ServerEnv<'_> {
         super::laser::sees(self.world, self.ents, id)
     }
 
+    fn fog_motion_sees(&mut self, id: u64) -> bool {
+        super::fog::motion_sees(self.world, self.ents, id)
+    }
+
     fn wheel_mountable(&mut self, id: u64) -> Option<(bool, bool)> {
         super::wheel::mountable_state(self.world, id)
     }
@@ -117,7 +121,7 @@ impl rsf_io::env::Draws for LentDraws {
     fn jitter(&mut self, id: u64, name: &str, r: f32) -> f32 {
         let w = &mut self.0.0;
         if !w.contains_resource::<crate::rand::shared::Shared>() {
-            return self.1.range(-r, r);
+            return crate::rand::jitter::pinned(w, rsf_io::tick::method(name), id, r).unwrap_or_else(|| self.1.range(-r, r));
         }
         let key = crate::determinism::census::jitter_key(rsf_io::tick::method(name), id);
         crate::rand::keyed_range(w, crate::determinism::census::DO_TICK, &key, -r, r)

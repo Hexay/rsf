@@ -13,6 +13,7 @@ pub mod grid;
 pub mod grid_decay;
 pub mod grid_queue;
 pub mod grid_spawn;
+pub mod industrial;
 mod laser;
 pub mod liquid;
 pub mod powergrid;
@@ -23,6 +24,8 @@ pub mod spawn;
 mod splash;
 pub mod splash_targets;
 mod storage_monitor;
+pub mod fog;
+pub mod neon;
 pub mod tesla;
 pub mod turret;
 mod wheel;
@@ -96,7 +99,13 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
     let missing = std::mem::take(&mut s.io.find_door);
     let host = std::mem::take(&mut s.io.host_invokes);
     let effects = std::mem::take(&mut s.io.effects);
+    let frames = std::mem::take(&mut s.io.neon_frames);
     flush(world, s);
+    for (id, frame, send) in frames {
+        if let Some(e) = world.resource::<IoState>().ents.get(&id).copied() {
+            neon::set_frame(world, e, frame, send);
+        }
+    }
     for (id, field) in effects {
         let reader = world.resource::<IoState>().ents.get(&id).copied();
         if !reader.is_some_and(|e| crate::deployable::electric::card_reader::run_effect(world, e, field)) {
@@ -120,6 +129,11 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
                 let powered = world.resource::<IoState>().io.n(id).has(rsf_io::graph::RESERVED8);
                 crate::deployable::electric::update_rc_access(world, e, powered);
             }
+            rsf_io::crafter::CHECK_CRAFT | rsf_io::conveyor::SCHEDULE_MOVE => industrial::add(world, id),
+            rsf_io::conveyor::SWITCHED_ON => industrial::conveyor::switched(world, e, true),
+            rsf_io::conveyor::SWITCHED_OFF => industrial::conveyor::switched(world, e, false),
+            rsf_io::adaptor::ADD_TO_QUEUE => industrial::adaptor::add_to_queue(world, id),
+            rsf_io::crafter::COMPLETE_CRAFT => industrial::crafter::complete_craft(world, e, id),
             rsf_io::spooky::SEND_PLAY_SOUND => {
                 let name = world.resource::<crate::truth::StringPool>().get("PlaySpookySound");
                 crate::entity::rpc::rpc_to_group(world, e, name, Vec::new());
@@ -131,6 +145,7 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
             }
             rsf_io::purifier::CHECK_COOL_DOWN_METHOD => purifier::check_cool_down(world, e, id),
             rsf_io::tesla::DISCHARGE => tesla::discharge(world, e, id),
+            rsf_io::fog::USE_FUEL => fog::use_fuel(world, e, id),
             rsf_io::clock::STOP_RINGING => crate::deployable::electric::clock::stop_ringing_rpc(world, e),
             rsf_io::elevator::CALL_ELEVATOR => crate::deployable::elevator::call_elevator(world, e),
             rsf_io::elevator::REFRESH_POWER_STATUS => crate::deployable::elevator::refresh_power_status(world, e),
@@ -141,7 +156,8 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
             | rsf_io::tick::UPDATE_PASSTHROUGH
             | rsf_io::tick::CREATE_WATER
             | rsf_io::tick::DO_SPLASH
-            | rsf_io::laser::VISIBILITY_CHECK => {
+            | rsf_io::laser::VISIBILITY_CHECK
+            | rsf_io::fog::CHECK_TRIGGER => {
                 queues::with_env(world, |io, env| {
                     rsf_io::tick::run_host_invoke(io, env, id, method);
                 });
@@ -247,6 +263,8 @@ pub fn frame(world: &mut World) {
         crate::deployable::electric::igniter::poll(world);
         tesla::poll(world);
         storage_monitor::poll(world);
+        fog::poll(world);
+        neon::poll(world);
         wheel::link_mountables(world);
         let c = clock(world);
         queues::frame(world, c);
@@ -266,6 +284,6 @@ pub fn late_update(world: &mut World) {
     biofuel::poll(world);
     let c = clock(world);
     // lockstep: the repeats' jitter is the shared stream's DoTick draw (queues::LentDraws)
-    let lockstep = world.contains_resource::<crate::rand::shared::Shared>();
-    with_io_lent(world, lockstep, |io| rsf_io::tick::late_update(io, c, None));
+    let lent = world.contains_resource::<crate::rand::shared::Shared>() || crate::rand::jitter::any(world);
+    with_io_lent(world, lent, |io| rsf_io::tick::late_update(io, c, None));
 }

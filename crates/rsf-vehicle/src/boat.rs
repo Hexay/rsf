@@ -194,8 +194,15 @@ pub fn ai_stop_engine(env: &mut dyn Env, v: &mut Vehicle) {
 /// wake-up is the engine's).
 pub fn engine_toggle(env: &mut dyn Env, v: &mut Vehicle, wants_on: bool) {
     traced(env, "MotorRowboat.EngineToggle", Some(v.id), &[("wantsOn", serde_json::Value::Bool(wants_on))], |env| {
+        use crate::engine::EngineHook;
         if fuel::has_fuel(env, &mut v.fuel, true) {
+            if wants_on && env.engine_hook(EngineHook::Start, v.id, None) {
+                return;
+            }
             apply(env, v, &[(ON, wants_on)]);
+            if wants_on {
+                env.engine_hook(EngineHook::Started, v.id, None);
+            }
         }
     })
 }
