@@ -823,6 +823,31 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc34 (not gated; ungated push; base fix-npc33 ce89c100)
+
+- npc33's score drops bisected (world checks, `NPC34_OFF` toggles, commits): none of npc33's
+  changes moves npcw1 or doors (the door-opener move alone gives sci2 its 2159 exact; off = 0).
+  The pin aa11ecce already scores 367/367/352/383/383, doors 434/18/36/161. npcw1 368→367 is the
+  events34-pin merge (cf9dfd31 368/368/354): late tunnel-dweller dumps 8–10, a knock-on of its
+  PuzzleReset census place keys (limiting place keys to PuzzleReset: 366/347, worse). Doors
+  442→434/36 is older: 73888210 442/18/0/153, 04c44eb4 (master with events28's PuzzleReset)
+  434/18/36/161; the 36 are extra f160 reasserts on both rigs (respawned entities' independent
+  tile landings, 64/32/30 vs vanilla's 57/34/31).
+- Cause of both and of the oilrig_2 spawn-call gap: the respawn's group order. tools/tap
+  SpawnOrder (det mode) sorts `PuzzleReset.GetSpawnGroups` by `InvokeOrder.Where` ordinal; ours
+  used the dump's overlap order. Probed on a det rerun of npcw1 (`out/npc34/vsg`, FRAMES=170,
+  probes `SpawnGroup.Spawn`/`GetSpawnPoint`/`RespawnGroups`, det states equal to npcw1's on f0–170):
+  every reset respawns in path order, n and currentPopulation as ours' Range would give.
+  Fix: `puzzle::det_group_order` at the det start (`boot_invokes`); windows keep the dump order.
+- Scores now: npcw1 366/366/354/383/383 (state −1 vs pin: tunnel dwellers 8–10 reshuffle again,
+  pos +2), doors 442/18/0/153, tiles 380/80/0 (FailTile 1171/2), sci2 ids pair 1:1 (missing
+  46127 → 1334; exact 2159 → 23285, ≤1 cm 2984 → 27531, ≤1 m 29832). Puzzle radiation 197/197.
+- Scratch (scratchpad npc34/): `porder.py` (probe.jsonl → respawn order), `vspawn.py` /
+  `ospawn.py` (census Spawn calls by stream position), `world.sh` (world check + summary).
+- Next: (1) tunnel-dweller churn in dumps 8–10 (first divergence per TD, `npc-firstdiv.py`);
+  (2) sci2 first strays (f194 4424, f402 4714, f600 4394: patrol draws / senses); (3) ghost
+  ships (goal 3 of npc34, not started).
+
 ## fix-npc33 (not gated; ungated push at handover; base fix-npc33m-pin aa11ecce)
 
 - Scientist2 brain host wired (`npc/sci2/`, AI.md § Scientist2; only with `+rsf.npc.live 1`):

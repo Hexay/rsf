@@ -21,6 +21,15 @@ pub struct PuzzleOf(pub Entity);
 #[derive(Component, Debug, Clone, Copy)]
 pub struct TickId(pub u64);
 
+/// The det start's `GetSpawnGroups` order: tools/tap SpawnOrder sorts the overlap's list by
+/// `InvokeOrder.Where` (ordinal) in det mode; elsewhere the dump's overlap order stands.
+pub fn det_group_order(world: &mut World, sender: Entity) {
+    let Some(mut groups) = world.get::<Puzzle>(sender).map(|p| p.0.clone()) else { return };
+    let live = &world.resource::<SpawnGroups>().live;
+    groups.sort_by(|&a, &b| live[a].def.place.as_bytes().cmp(live[b].def.place.as_bytes()));
+    world.entity_mut(sender).insert(Puzzle(groups));
+}
+
 /// The id vanilla's census keys `ResetTick`'s jitter by: vanilla logs id 0 for every one,
 /// generator-borne too, so its place's (`determinism::census::place_id`); kept on `sender` for
 /// `reset_timer`.

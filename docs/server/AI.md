@@ -216,6 +216,8 @@ Spawn: `SpawnGroup.GetSpawnPoint` samples a Gen2 prefab's point on the navmesh (
 Score (`tests/npc_world_sci2.rs`, printed by `task npc:world`): ours' pose after each tick vs
 npcw1's det-invokes `NetworkPositionTick ScientistNPC2` rows, ids paired by spawn pose (vanilla's
 `SendGlobalNetworkUpdate` row). `RSF_SCI2_ID=<vanilla id>` prints one scientist's first stray.
+The respawn's ids match vanilla's only with the det start's sorted `GetSpawnGroups`
+(EVENTS.md § Puzzles).
 
 ## Trace and mid-life restore
 

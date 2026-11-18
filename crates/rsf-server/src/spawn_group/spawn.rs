@@ -73,7 +73,7 @@ fn spawn(world: &mut World, i: usize, n: i32) {
     if let Some(a) = anchor {
         super::anchored::place_colliders(world, a);
     }
-    tracing::debug!(target: "rsf_server::spawn_group", "spawn group {i}: {n} wanted, {alive} alive of {}", g.max_population);
+    tracing::debug!(target: "rsf_server::spawn_group", "spawn group {i}: {n} wanted, {alive} alive of {} ({})", g.max_population, g.place);
     for _ in 0..n.min(g.max_population - alive) {
         let Some(prefab) = get_prefab(world, i) else { continue };
         if world.resource::<Prefabs>().get(prefab).is_none() {

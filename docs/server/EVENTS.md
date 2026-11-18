@@ -160,7 +160,10 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   kill, groups cleared, respawn 1 s later, `OnPuzzleReset` (boats, radiation spheres, the oil rig
   world notification: oilrig_1 Large, oilrig_2 Small). `ForcePuzzleReset` at boot skips alerts.
   Console: `debug.puzzlereset [m]`, the six `server.monumentpuzzle*` / `debug.puzzle*` convars.
-- Groups in `GetSpawnGroups` order (the dump's overlap order; vanilla's uids follow it). Each spawn
+- Groups in `GetSpawnGroups` order: the dump's overlap order (one boot's broadphase), except at a
+  det start, where tools/tap SpawnOrder sorts the list by `InvokeOrder.Where` ordinal and ours
+  does too (`puzzle::det_group_order`; probed on npcw1's rerun out/npc34/vsg, f160 respawns in
+  path order). Vanilla's uids follow it. Each spawn
   carries a `SpawnPointInstance` (`spawn_group/members.rs`): retired when it dies (out of the
   group, its generic point free again); a generic point's `spawnEffect` runs on spawn (the
   barricade's `barricade_spawn`). Outside lockstep `RespawnGroups` is an `Invoke::Event` on the
