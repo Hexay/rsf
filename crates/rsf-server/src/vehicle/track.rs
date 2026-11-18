@@ -41,34 +41,21 @@ pub struct TrackPin {
     /// Its rigidbody's `PhysImpact` signals: no collision of ours stands for them.
     #[serde(default)]
     pub impacts: VecDeque<(f64, String)>,
+    /// Its `Reserved7` flips (`track_pins::StationaryPins`).
+    #[serde(default)]
+    pub stationary: VecDeque<(f64, bool)>,
 }
 
 /// A Ballista's riderless gun `RotateBallista` runs: vanilla's (`ballista::tick_pins`).
 #[derive(Component, Debug, Clone, Default)]
 pub struct GunTicks(pub VecDeque<(f64, u32)>);
 
-/// A replayed vehicle's `UpdateClients` runs: vanilla's, in place of the jittered invoke.
-#[derive(Component, Debug, Clone, Default)]
-pub struct UpdatePins(VecDeque<f64>);
-
-/// The pinned vehicles' `UpdateClients` runs due now, consumed; vehicles without pins are not
-/// listed (they keep their invoke).
-pub fn due_updates(world: &mut World) -> Vec<(Entity, usize)> {
-    let Some(t) = crate::populate::pinned::clock(world) else { return Vec::new() };
-    with_query::<(Entity, &mut UpdatePins), (), _>(world, |q, world| {
-        q.iter_mut(world)
-            .map(|(e, mut u)| {
-                let n = u.0.iter().take_while(|&&at| at <= t).count();
-                u.0.drain(..n);
-                (e, n)
-            })
-            .collect()
-    })
-}
+pub use super::track_pins::{UpdatePins, due_updates};
 
 fn claim(world: &mut World, e: Entity, k: TrackPin) {
     // A fresh body's first pose moves it from its spawn: that fall is its first velocity.
     let spawn = k.at.map(|t| StepPin { t, pos: k.spawn, rot: [0.0; 3], group: None });
+    let last_step = k.steps.back().map(|s| s.t);
     let mut ent = world.entity_mut(e);
     ent.insert(Track(k.steps, None, spawn, None, None));
     if !k.updates.is_empty() {
@@ -80,6 +67,7 @@ fn claim(world: &mut World, e: Entity, k: TrackPin) {
     if !k.impacts.is_empty() {
         ent.insert(crate::item_physics::effects::PinnedImpacts(k.impacts));
     }
+    super::track_pins::claim_stationary(world, e, k.stationary, last_step);
 }
 
 /// The poses still to come; the last one applied (pins' clock), the velocity it implies and the

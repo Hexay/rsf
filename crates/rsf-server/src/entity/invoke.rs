@@ -62,6 +62,8 @@ pub enum Invoke {
     /// `SpinUpWeapon.SetFullySpun` / `StopMainTrigger` (`autoturret::spin`)
     SetFullySpun,
     StopMainTrigger,
+    /// `HelicopterDebris.OnCooledDown` (`item_physics::gib`)
+    DebrisCooledDown,
     /// `BaseProjectile.ServerUse`'s delayed `ProcessHit` (`autoturret::fire::DelayedHits`)
     DelayedHits,
     /// A scheduled event entity's delayed call (`crate::events::Timer`).

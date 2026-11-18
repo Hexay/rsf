@@ -57,8 +57,8 @@ pub struct Params {
     /// `rocket_tube_left`/`_right` pose chains.
     pub tubes: [Vec<Local>; 2],
     pub anim: super::anim::AnimParams,
-    /// `servergibs`' gib source pieces (local position, rotation), ServerGib.CreateGibs order.
-    pub gibs: Vec<(PVec3, Quat)>,
+    /// `servergibs`' gib source pieces (local position, rotation, name), ServerGib.CreateGibs order.
+    pub gibs: Vec<super::wreck::GibPose>,
     /// `servergibs` (the HelicopterDebris prefab).
     pub gib_prefab: String,
     /// `PatrolHelicopter.bulletDamage`
@@ -139,7 +139,7 @@ fn params(j: &Value) -> Params {
                 sway_smoothing_factor: a("swaySmoothingFactor", 0.1),
             }
         },
-        gibs: j["gibs"].as_array().into_iter().flatten().filter_map(|g| Some((vec(g.get("position")?)?, rot(g.get("rotation")?)?))).collect(),
+        gibs: j["gibs"].as_array().into_iter().flatten().filter_map(|g| Some((vec(g.get("position")?)?, rot(g.get("rotation")?)?, super::wreck::gib_name(g)))).collect(),
         gib_prefab: j["heli"].get("servergibs").and_then(Value::as_str).unwrap_or_default().to_owned(),
         bullet_damage: j["heli"].get("bulletDamage").and_then(bits).unwrap_or(20.0),
     }

@@ -116,6 +116,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     let pos = crate::entity::bounds::position(world, e).unwrap_or_default();
     let rot = crate::entity::bounds::rotation_of(world, e);
     world.entity_mut(e).insert(Ch47::new(pos, rot));
+    // The prefab's globalBroadcast (MainIsland): vanilla's root snapshot carries group 2.
+    crate::entity::groups::set_global_broadcast_in(world, e, crate::entity::visibility::MAIN_ISLAND_GROUP);
     timer(world, e, Timer::CheckSpawnScientists, 0.25);
 }
 

@@ -124,7 +124,7 @@ pub fn build(
         "vehicle_collisions": vehicles::collisions(plan, span, names),
         "mounts": vehicles::mounts(g),
         "vehicle_pushes": vehicles::pushes(g, names),
-        "vehicle_tracks": vehicle_tracks::tracks(plan, span, names, (saved, &spawned_ids), &aim_ticks::unridden(aim, plan, span)),
+        "vehicle_tracks": vehicle_tracks::tracks(plan, span, names, (saved, &spawned_ids), &aim_ticks::unridden(aim, plan, span), &vehicle_tracks::repeats(g.members.iter().map(|m| &m.plan.session))),
         "saved_fireballs": saved_fires,
         "fireball_spreads": spreads,
         "update_phases_by_user": crate::phases::by_user_of_group(g),

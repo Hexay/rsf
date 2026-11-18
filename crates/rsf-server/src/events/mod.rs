@@ -173,7 +173,7 @@ pub fn spawn(world: &mut World, path: &str, pos: Vec3) -> Option<Entity> {
 }
 
 /// The prefab's raw serialized fields (truth `PrefabInfo::io`).
-fn raw_field(world: &World, e: Entity, name: &str) -> Option<serde_json::Value> {
+pub(crate) fn raw_field(world: &World, e: Entity, name: &str) -> Option<serde_json::Value> {
     let id = world.get::<Networkable>(e)?.prefab_id;
     world.resource::<Prefabs>().get(id)?.io.as_ref()?.get(name).cloned()
 }

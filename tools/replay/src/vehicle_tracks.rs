@@ -4,6 +4,7 @@
 use std::collections::{HashMap, HashSet};
 
 use capdiff::names::Names;
+use capdiff::session::Session;
 use capdiff::{PHYS_IMPACT, signal_args};
 use rsf_net::{Direction, Packet};
 use serde::Serialize;
@@ -38,6 +39,60 @@ pub struct Track {
     /// Its `PhysicsEffects` `PhysImpact` signals: `(time, argument)`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub impacts: Vec<(f64, String)>,
+    /// Its `Reserved7` (`DetermineIfStationary`: the body asleep, nobody mounted) at each snapshot
+    /// that changed it, or that repeated every flag to one viewer (`repeats`: a flip and back
+    /// between two sends): `(time, on)`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub stationary: Vec<(f64, bool)>,
+}
+
+/// `BaseEntity.Flags.Reserved7`.
+const RESERVED7: i32 = 0x8000;
+
+/// A vehicle whose `Reserved7` is `DetermineIfStationary` alone: a Ballista's is ours
+/// (`ballista::owner`), a battering ram's is also its damage stage.
+fn pins_stationary(path: &str) -> bool {
+    is_vehicle(path) && !path.contains("ballista") && !path.contains("batteringram")
+}
+
+/// Each snapshot that repeated an entity's flags to the same viewer, with no `GroupEnter`,
+/// `GroupLeave` or `EntityDestroy` between (a (re)subscribe resends unchanged; a respawn enters
+/// every group again without leaving): `(uid, unix µs)`.
+pub fn repeats<'a>(sessions: impl Iterator<Item = &'a Session>) -> HashSet<(u64, i64)> {
+    let mut out = HashSet::new();
+    for s in sessions {
+        let mut last: HashMap<u64, (u32, i32)> = HashMap::new();
+        for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
+            match &p.packet {
+                Some(Packet::Entities(e)) => {
+                    let (Some(n), Some(b)) = (&e.entity.base_networkable, e.entity.base_entity.as_deref()) else { continue };
+                    if last.insert(n.uid.0, (n.group, b.flags)).is_some_and(|(_, f)| f == b.flags) {
+                        out.insert((n.uid.0, micros(s.start + p.t)));
+                    }
+                }
+                Some(Packet::GroupLeave(g)) => last.retain(|_, v| v.0 != g.0),
+                Some(Packet::GroupEnter(g)) => last.retain(|_, v| v.0 != g.0),
+                Some(Packet::EntityDestroy(d)) => {
+                    last.remove(&d.id);
+                }
+                _ => {}
+            }
+        }
+    }
+    out
+}
+
+/// A repeat is a flap only this soon after a real flip (drive repro r7: 0.12, 0.25 s); a body
+/// that never flips repeats on other fields' sends (vehicles4's magnet crane, every 0.125 s).
+const FLAP_WINDOW: f64 = 0.3;
+
+/// The time of the last pin that changed the flag.
+fn last_flip(pins: &[(f64, bool)]) -> Option<f64> {
+    pins.windows(2).rev().find(|w| w[0].1 != w[1].1).map(|w| w[1].0)
+}
+
+fn micros(unix: f64) -> i64 {
+    (unix * 1e6).round() as i64
 }
 
 /// The `UpdateClients` RPCs (rsf_server::vehicle::update).
@@ -88,6 +143,7 @@ pub fn tracks(
     names: &Names,
     (saved, spawned): (&HashSet<u64>, &HashSet<u64>),
     gun_ticks: &[(u64, f64, u32)],
+    repeats: &HashSet<(u64, i64)>,
 ) -> Vec<Track> {
     let mut max_uid = 0;
     let mut parented: HashSet<u64> = HashSet::new();
@@ -108,6 +164,15 @@ pub fn tracks(
                 let fresh = uid > max_uid || spawned.contains(&uid);
                 max_uid = max_uid.max(uid);
                 let (pos, rot) = pose(b);
+                let still = b.flags & RESERVED7 != 0;
+                let repeat = repeats.contains(&(uid, micros(plan.session.start + p.t)));
+                if let Some(&i) = index.get(&uid) {
+                    let t = &mut out[i];
+                    let repeat = repeat && last_flip(&t.stationary).is_some_and(|f| p.t - fl - f <= FLAP_WINDOW);
+                    if pins_stationary(&names.get(t.prefab)) && (repeat || t.stationary.last().is_none_or(|s| s.1 != still)) {
+                        t.stationary.push(((p.t - fl).max(0.0), still));
+                    }
+                }
                 if let std::collections::hash_map::Entry::Vacant(slot) = index.entry(uid) {
                     let root = e.entity.parent.as_deref().is_none_or(|p| p.uid.0 == 0);
                     // Neither saved nor fresh: a pinned runtime-world entity (it keeps its uid).
@@ -116,7 +181,8 @@ pub fn tracks(
                     }
                     let at = (fresh && !saved.contains(&uid) && p.t >= fl).then_some(p.t - fl);
                     slot.insert(out.len());
-                    out.push(Track { uid, prefab: n.prefab_id, at, spawn: pos, steps: Vec::new(), updates: Vec::new(), gun_ticks: Vec::new(), impacts: Vec::new() });
+                    let stationary = if pins_stationary(&names.get(n.prefab_id)) { vec![((p.t - fl).max(0.0), still)] } else { Vec::new() };
+                    out.push(Track { uid, prefab: n.prefab_id, at, spawn: pos, steps: Vec::new(), updates: Vec::new(), gun_ticks: Vec::new(), impacts: Vec::new(), stationary });
                     continue;
                 }
                 // A child whose spawn snapshot predates its SetParent: its poses are local.
@@ -157,6 +223,11 @@ pub fn tracks(
             out[i].gun_ticks.push((t, dt));
         }
     }
-    out.retain(|t| (!t.steps.is_empty() || !t.updates.is_empty() || !t.gun_ticks.is_empty() || !t.impacts.is_empty()) && !parented.contains(&t.uid));
+    let flips = |t: &Track| t.stationary.len() > 1 || t.stationary.iter().any(|s| s.1);
+    out.retain(|t| (!t.steps.is_empty() || !t.updates.is_empty() || !t.gun_ticks.is_empty() || !t.impacts.is_empty() || flips(t)) && !parented.contains(&t.uid));
+    // A check of ours' own UpdateClients clock (the fixed-grid repro, data/repro/drive.txt).
+    if std::env::var_os("RSF_REPLAY_UNPIN_UPDATES").is_some() {
+        out.iter_mut().for_each(|t| t.updates.clear());
+    }
     out
 }
