@@ -254,12 +254,13 @@ absent = [
     "rpc playerattack missing rpc rpc_playnpcattackimpactsound @ player: -",
     "rpc sv_requestfile missing update @ lamb: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: ClanManager.Server_GetScoreEvents: CallsPerSecond(#)",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bear @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy panther @ -: -",
     "ConsoleCommand extra destroy ptz_cctv_deployed @ -: -",
-    "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: RPC_WantsPush: refused",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: MoveItem: no container #",
     "ConsoleCommand extra spawn hatchet.entity @ -: -",
