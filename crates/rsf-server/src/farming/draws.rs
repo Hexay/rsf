@@ -23,13 +23,31 @@ struct Fill {
     /// Draw-log segments, key and the state before its draws, and the state each one ended at.
     segs: Vec<(String, [u32; 4])>,
     ends: Vec<[u32; 4]>,
+    /// In the growable queue's slot: vanilla's states for its unkeyed draws, in order
+    /// (`Shared::queue_draws`); past them the stream runs on.
+    queue: Vec<[u32; 4]>,
+}
+
+impl Fill {
+    fn start_seg(&mut self, key: &str, g: &UnityRandom) {
+        self.segs.push((key.to_owned(), g.s));
+    }
 }
 
 impl Seek for Fill {
     fn seek(&mut self, key: &str, g: &mut UnityRandom) {
         self.ends.push(g.s);
         self.shared.seek_at(self.frame, key, &mut g.s);
-        self.segs.push((key.to_owned(), g.s));
+        self.start_seg(key, g);
+    }
+
+    fn seek_unkeyed(&mut self, g: &mut UnityRandom) {
+        if self.queue.is_empty() {
+            return;
+        }
+        self.ends.push(g.s);
+        g.s = self.queue.remove(0);
+        self.start_seg(UNKEYED, g);
     }
 
     fn into_any(self: Box<Self>) -> Box<dyn Any> {
@@ -38,14 +56,15 @@ impl Seek for Fill {
 }
 
 /// Lends the world's shared stream to `fm` (its state and a [`Fill`] seeker); `None` off
-/// lockstep. Hand it back with [`give_back`].
-pub fn lend(world: &mut World, fm: &mut Farm) -> Option<UnityRandom> {
-    let shared = world.remove_resource::<Shared>()?;
+/// lockstep. `queue`: the call is the growable queue's slot. Hand it back with [`give_back`].
+pub fn lend(world: &mut World, fm: &mut Farm, queue: bool) -> Option<UnityRandom> {
+    let mut shared = world.remove_resource::<Shared>()?;
     let own = fm.rng;
     fm.rng.s = shared.g.s;
     let frame = world.resource::<SimTime>().frame;
     let segs = vec![(UNKEYED.to_owned(), fm.rng.s)];
-    fm.seeker = Some(Box::new(Fill { shared, frame, segs, ends: Vec::new() }));
+    let queue = if queue { shared.queue_draws(frame) } else { Vec::new() };
+    fm.seeker = Some(Box::new(Fill { shared, frame, segs, ends: Vec::new(), queue }));
     Some(own)
 }
 

@@ -174,7 +174,7 @@ pub(crate) fn do_gather(world: &mut World, e: Entity, info: &mut HitInfo) {
     let start_of = |list: &[super::dispenser::ItemAmount], id: i32| list.iter().find(|i| i.itemid == id).map_or(0.0, |i| i.start);
     // port: ResourceDispenser.GiveResources, split around the GiveResourceFromItem route (its body).
     let mut r = rand::take(world, GIVE_RESOURCES);
-    let pick = (gather_damage > 0.0).then(|| d.pick(&mut r)).flatten();
+    let pick = (gather_damage > 0.0).then(|| d.pick(&mut r, pinned.as_deref())).flatten();
     let mut rng = Some(r);
     if let Some(i) = pick {
         let itemid = d.contained[i].itemid;

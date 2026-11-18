@@ -59,6 +59,7 @@ pub mod tick_history;
 pub mod tiles;
 pub mod time_average;
 pub mod torch;
+pub mod tree_spawn;
 pub mod trees;
 pub mod valid_bounds;
 pub mod visibility;

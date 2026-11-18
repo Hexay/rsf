@@ -10,9 +10,12 @@ use crate::entity::Networkable;
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     crate::persist::load::load_record(world, e);
+    crate::populate::apply_spawned_scale(world, e);
     crate::privilege::decay::draw_variance(world, e);
     crate::gather::resource::server_init(world, e);
     crate::combat::hurt::server_init(world, e);
+    crate::animal::corpse::server_init(world, e);
+    crate::entity::tree_spawn::on_tree_spawned(world, e);
     crate::loot::server_init(world, e);
     crate::loot::hackable::server_init(world, e);
     crate::loot::container_io::server_init(world, e);

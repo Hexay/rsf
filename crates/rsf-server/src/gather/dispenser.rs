@@ -100,15 +100,19 @@ impl Dispenser {
         if gather_damage <= 0.0 {
             return None;
         }
-        let pick = self.pick(rng)?;
+        let pick = self.pick(rng, pinned)?;
         self.give_picked(pick, rng, pinned, Some((gather_damage, destroy_fraction)), health, max_health)
     }
 
     /// GiveResources' pick: from a random start index, the first item with something left.
-    pub fn pick(&self, rng: &mut impl Draw) -> Option<usize> {
+    /// `pinned`: the recording's gives decide the index (the draw is still taken); an item
+    /// they don't name falls back to the draw.
+    pub fn pick(&self, rng: &mut impl Draw, pinned: Option<&[(i32, i32)]>) -> Option<usize> {
         let count = self.contained.len();
         let start = rng.range_int(0, count as i32) as usize;
-        (0..count).map(|k| (start + k) % count).find(|&i| self.contained[i].amount > 0.0)
+        let order = || (0..count).map(|k| (start + k) % count).filter(|&i| self.contained[i].amount > 0.0);
+        let named = |i: &usize| pinned.is_some_and(|g| g.iter().any(|&(id, _)| id == self.contained[*i].itemid));
+        order().find(named).or_else(|| order().next())
     }
 
     /// GiveResources' tail: GiveResourceFromItem on item `pick` with (gatherDamage,
@@ -193,4 +197,29 @@ fn give_from_item(
         item.amount = 0.0;
     }
     (f >= 1.0).then(|| f.floor() as i32)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pinned_gives_choose_the_item() {
+        let item = |itemid| ItemAmount { itemid, amount: 10.0, start: 10.0 };
+        let d = Dispenser {
+            gather_type: GatherType::Flesh,
+            contained: vec![item(1), item(2), item(3)],
+            finish_bonus: Vec::new(),
+            max_destroy_fraction_for_finish_bonus: 0.2,
+            force_full_finish_bonus: false,
+            fraction_remaining: 1.0,
+            categories_remaining: 3,
+            starting_item_counts: 30.0,
+        };
+        let mut rng = crate::sim::SimRng::default();
+        for want in 0..3 {
+            assert_eq!(d.pick(&mut rng, Some(&[(want as i32 + 1, 13)])), Some(want));
+        }
+        assert!(d.pick(&mut rng, Some(&[(9, 1)])).is_some());
+    }
 }
