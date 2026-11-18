@@ -210,6 +210,7 @@ fn do_tick(world: &mut World, time: f32) {
             if a.random > 0.0 {
                 let key = census_key(world, a.key.method, a.key.sender, a.id);
                 next += crate::rand::keyed_range(world, DO_TICK, &key, -a.random, a.random);
+                tracing::trace!(target: "rsf_server::invoke", "invoke jitter t {time} {key} due {due} next {next}");
             }
             world.resource_mut::<InvokeHandler>().dues[i] = next;
         } else {

@@ -192,6 +192,8 @@ fn label_jitter(draws: &mut [Draw], invokes: &str) {
             if let Some(k) = hit {
                 draws[ticks[cursor + k]].key = fire.key.clone();
                 cursor += k + 1;
+            } else {
+                tracing::trace!(target: "lockstep", "label: no draw for {} at {f} (base {}, next {:?}, cursor {cursor}/{})", fire.key, fire.base, fire.next, ticks.len());
             }
         }
         at = end;

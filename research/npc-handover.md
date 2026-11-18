@@ -753,6 +753,34 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   (rsf_server::events debug), `interp` (physx_trace trace). Scratchpad npc30/: fb.py (vanilla
   fireball dumps), vthink.py, traj.py (vanilla NPT/Think vs ours' interp trace).
 
+## fix-npc31 done (not gated; ungated push at handover; origin/master 05117df1 merged)
+
+- Bradley crew 636/637 → 637/637 on the new reference `out/vectors/crew34` (crew1 stays 636).
+  Not the think cadence: vanilla thinks every 0.3125 s in det mode, as ours. Three harness causes:
+  1. Census ownership: the world's tunnel dwellers think in vanilla (not in the crew world) and draw
+     `TimerAIEvent.Reset` in the crew's frames; at det 1367 dweller 3637's Range(40, 40) drew before
+     4821's, ours' 3689 took it (cover 3.54 s vs 3.99). tools/tap RandCensus now writes `"ent"` for
+     Gen1 brain parts (BaseAIEvent, BaseAIBrain, states, senses, navigator); ours' brains take only
+     their NPC's draw (`rand::shared::with_owner`, vanilla id via `census_pairs::owner_id`).
+  2. Brain invokes: InvokeLog logged `BaseAIBrain.TickMovement` with id 0, and `log_lines`' where
+     match misses the spawn-frame run, so 4835's TickMovement jitter went unlabelled and its dues
+     drifted (stop point 4 cm off at det 776, cover cycle one think late from 1489). InvokeLog now
+     names the brain's NPC.
+  3. Dump timing: both mount at det 2409; the tap dumps in ServerMgr.Update's postfix (after the
+     think queue), ours before the thinks. `events::dump::AfterThinks` (crew check only) defers
+     `rsf.dumpev` to after `npc::brain::frame`. Deferring every check's dumps lost 5 checks;
+     moving `npc::brain::frame` before `scenario::frame` lost npcw1 state 368 → 364. Both reverted.
+- Captures: crew31 (npc.toml + TimerAIEvent/DoProcessing probes, probe.jsonl kept), crew32 (census
+  ent), crew33 (1000 frames, `data/vector-probes/npc-move.toml` per-frame agent Tick), crew34
+  (ent + brain invoke ids; the reference). Scratchpad npc31/: owners.py (census draw → owner via
+  probe rng), vtick.py (det-invokes rows), jit.py (DoTick walk values), vstates.py, vrec.py.
+- Traces added: `invoke jitter` (rsf_server::invoke trace), `label: no draw` (lockstep trace).
+- Event world baseline on this base: 12 pass, 2 fail before and after (the 2072/2660 and 192/197
+  checks), unchanged by this branch.
+- Not done: lab-door hierarchy rotation; rsf-ai anchor-loss rebind (only the non-following branch
+  rebinds, which uses no mesh after: a post-tick rebind is still inexact, since `try_bind` moves
+  `next`/`prev` before the speed smoothing); trigger opt-ins.
+
 ## fix-npc21 (as given)
 
 1. Run the world check (`RSF_WORLD_TRUTH` until aac90803 is on master); read `door writes` and the
