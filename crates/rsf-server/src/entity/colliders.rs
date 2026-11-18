@@ -49,16 +49,22 @@ fn on_body(world: &World, e: Entity, prefab: u32) -> bool {
     world.get::<RootBody>(e).is_some() || world.get_resource::<crate::truth::Prefabs>().and_then(|p| p.get(prefab)).is_some_and(root_body)
 }
 
-/// Instantiates `e`'s prefab colliders and triggers where it stands; nothing for a prefab without any.
+/// Instantiates `e`'s prefab colliders and triggers where it stands (nothing for a prefab without
+/// any), then re-places its body children's (`child_colliders`).
 pub fn add_colliders(world: &mut World, e: Entity) {
+    add_own_colliders(world, e);
+    super::child_colliders::follow(world, e);
+}
+
+fn add_own_colliders(world: &mut World, e: Entity) {
     let Some(phys) = world.get_resource::<Physics>().cloned() else {
         return;
     };
-    let (Some(net), Some(tf)) = (world.get::<Networkable>(e), world.get::<Transform>(e)) else {
+    let (Some(net), Some(_)) = (world.get::<Networkable>(e), world.get::<Transform>(e)) else {
         return;
     };
     let mut parts = Vec::new();
-    let (at, rot, scale, stage) = (tf.position.into(), rotation_of(world, e), scale_of(world, e), world.get::<ColliderStage>(e).map_or(0, |s| s.0));
+    let ((at, rot), scale, stage) = (super::child_colliders::pose(world, e), scale_of(world, e), world.get::<ColliderStage>(e).map_or(0, |s| s.0));
     let mut triggers = Vec::new();
     phys.library.instantiate_triggers(net.prefab_id, at, rot, scale, owner(net.id), &mut triggers);
     if !triggers.is_empty() {
@@ -72,6 +78,13 @@ pub fn add_colliders(world: &mut World, e: Entity) {
         phys.library.instantiate_moved_body(net.prefab_id, at, rot, scale, owner(net.id), stage, &mut parts);
     } else if on_body(world, e, net.prefab_id) {
         phys.library.instantiate_body(net.prefab_id, at, rot, scale, owner(net.id), stage, &mut parts);
+    } else if let Some(keep) = crate::vehicle::conditionals::keep(world, e, &phys.library) {
+        let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
+        for p in phys.library.prefab(net.prefab_id).unwrap_or_default().iter().filter(|p| keep(p)) {
+            if let Some(geom) = phys.library.place_part(p, &root, None) {
+                parts.push(Collider { geom, layer: p.layer, owner: owner(net.id) });
+            }
+        }
     } else if let Some(keep) = crate::deployable::elevator::colliders::keep(world, e) {
         let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
         for p in phys.library.prefab(net.prefab_id).unwrap_or_default().iter().filter(|p| keep(p)) {

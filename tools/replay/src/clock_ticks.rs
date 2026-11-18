@@ -183,7 +183,8 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
         }
     }
     let mut v = ClockTicks::new(out);
-    v.set("recorded", json!(!recs.is_empty()));
+    // An older capture's anchored vehicle decays alone are not the clock hooks.
+    v.set("recorded", json!(recs.iter().any(|r| r.clock != crate::decay_ticks::UNTIMED)));
     if !frames.is_empty() {
         v.set("frames", json!(frames));
         v.set("frame_runs", json!(runs));

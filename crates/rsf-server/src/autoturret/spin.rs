@@ -61,7 +61,7 @@ pub fn can_shoot(world: &World, w: Entity) -> bool {
 }
 
 /// port: SpinUpWeapon.OnAddedRemovedToTurret, for `e`'s attached gun (`UpdateUpdateAttachedWeapon`,
-/// `SetIsOnline`, `OnDied`); the condition-loss invoke is the held gun's, not ported.
+/// `SetIsOnline`, `OnDied`).
 #[crate::probe::hit]
 pub fn on_added_removed(world: &mut World, e: Entity, added: bool) {
     let Some(w) = super::brain(world, e).and_then(|b| b.weapon.weapon) else { return };
@@ -82,6 +82,7 @@ pub(super) fn notify(world: &mut World, w: Entity, added: bool) {
     if added {
         world.entity_mut(w).insert(LastSpinToggle(f32::NEG_INFINITY));
     } else {
+        invoke::cancel(world, w, Invoke::SpinConditionLoss);
         invoke::cancel(world, w, Invoke::SetFullySpun);
     }
 }
@@ -115,8 +116,7 @@ pub fn server_set_spin_button(world: &mut World, w: Entity, on: bool) {
     world.entity_mut(w).insert(LastSpinToggle(now));
 }
 
-/// port: SpinUpWeapon.OnHeldChanged, after BaseProjectile's (`guns::reload::on_held_changed`);
-/// the `UpdateConditionLoss` invoke (a spinning gun's condition) is not ported.
+/// port: SpinUpWeapon.OnHeldChanged, after BaseProjectile's (`guns::reload::on_held_changed`)
 #[crate::probe::hit]
 pub fn on_held_changed(world: &mut World, w: Entity) {
     if spin_up_time(world, w).is_none() {
@@ -130,8 +130,22 @@ pub fn on_held_changed(world: &mut World, w: Entity) {
         world.entity_mut(w).insert(LastSpinToggle(f32::NEG_INFINITY));
     }
     if disabled {
+        invoke::cancel(world, w, Invoke::SpinConditionLoss);
         invoke::cancel(world, w, Invoke::SetFullySpun);
+    } else {
+        invoke::schedule(world, w, Invoke::SpinConditionLoss, 0.0);
     }
+}
+
+/// port: SpinUpWeapon.UpdateConditionLoss — a player's (not an NPC's) spinning gun.
+#[crate::probe::hit]
+pub fn update_condition_loss(world: &mut World, w: Entity) {
+    let Some(p) = owner_player(world, w) else { return };
+    if crate::npc::is(world, p) || !ctx::has(world, w, SPINNING) {
+        return;
+    }
+    let loss = weapon_fields(world, w).map_or(1.0, |f| f.condition_loss_spinning);
+    crate::entity::held::owner_item_lose_condition(world, w, loss);
 }
 
 /// Whether `w` is a `SpinUpWeapon`.

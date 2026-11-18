@@ -120,6 +120,9 @@ Known divergences:
   snapshot 0.040–0.044 s), without a send: no viewer saw it, and vanilla's end saves have it
   asleep (mount-staletick, sja2-firespread-s35, turret-hostile-s7). Never seen asleep (a fresh
   modular car) it stays awake, as those saves have it (mount-dpvshallow, netvis-dismountkill).
+  It also stays awake when its last pose falls within 1 s of the end save (tools/replay
+  `mark_moving_at_save`). itemact-throw-s31's snowmobile was 0.22 s from the save and still moving
+  in vanilla's; the asleep cases above were ≥ 5.4 s.
   Live: not ported (no rigidbody sleep).
 - Cannon is unit-tested only: the bot cannot deploy it yet (needs a construction; on a
   `PlayerBoat` needs boat building, out of scope). Ballista hit redirect never seen live.
@@ -230,9 +233,12 @@ Saved horses are dormant records, but `RidableHorse.HorseDecay` (60 ± 6 s invok
 10 min of uptime) lands on the record: `MaxHealth / ridablehorse.decayminutes`, halved outside
 (`IsOutside` from the bounds centre; a dormant record has no colliders, any hit is a roof). A replay
 runs it on vanilla's recorded runs (ClockTap `horse_decay`: `MaxHealth` — breed data is not in the
-truth — and the unsaved lastRiddenTime / lastEatTime / nextDecayTime); a capture older than
-2026-11-05 has none, so its horses stay as loaded. Pinned: `vehicles3-horsedecay` (8 horses ×2,
-bit-exact).
+truth — and the unsaved lastRiddenTime / lastEatTime / nextDecayTime). A capture older than
+2026-11-05 has none: there a horse's probed `IsOutside()` (only HorseDecay calls it, past its
+gate; tools/replay `decay_ticks.rs` `vehicle_decay`, dropped for a horse ClockTap recorded) is the
+run, with vanilla's outside result (`horse::decay_recorded`); `MaxHealth` = `maxHealthOverride`,
+else `startHealth × breed.maxHealth` from truth `horse.json` (`truth::horse`; Bay 1.1, the rest
+1.0; none: no decay). Pinned: `vehicles3-horsedecay` (8 horses ×2, bit-exact).
 
 ## Spawned vehicles' save (`spawned.rs`)
 
@@ -710,8 +716,25 @@ layer above feeds it unchanged when it lands.
 - Replays: catapult boulders live under `assets/content/vehicles/…/ammo/`; tools/replay's
   `vehicle_deaths` skips them (they were killed as vehicle deaths before their impact).
 
+## Modular car modules' colliders (`entity/child_colliders.rs`, `vehicle/conditionals/`)
+
+A module's colliders are compound shapes of its car's Rigidbody: ours places them at the module's
+world pose and moves them with the car. `RefreshConditionals` (module add, `SetUpModule`,
+`OnHealthChanged`) switches parts off (bumpers, wheel covers, panels); parts match truth
+`vehiclemodules.json` (tools/truth VehicleModuleDump, `RSF_VEHICLEMODULES_JSON` overrides) by
+module-space centre. Without that file modules have no colliders. Checks:
+`conditionals_match_vanilla`, `conditional_colliders_match_parts`. Their layer-15 `Main_WorldCOL`
+boxes reach spawn bounds checks (`populate::validate::bounds_check`, whose box is half the bounds:
+probed with tools/tap `rsf.overlapbox` / `rsf.dumpcolliders`). npc:world tiles 414/53/0.
+
 ## Not ported (and why)
 
+- Restored modular cars' boot settle, world checks only: npcw1's bare chassis 2568 tips from the
+  save's 45.9° to 60.9° pitch and stops at frame 470 (`NetworkPositionTick @x,y,z` in
+  det-invokes): CarPhysics + WheelCollider rigid-body motion that ours cannot seed (vehicles are
+  not PhysX bodies even under `+rsf.physx 1`: PHYSX.md § Not done). `task npc:world` pins it
+  (`tests/npc_world.rs` `rest_pins`): det-end.sav's pose (position + rotation, `rsf.pose
+  <file>~ x y z rx ry rz`) at the last frame the car moved. A pin, not a port.
 - Deep-sea RHIBs (`rhib.deepsea`): their `rhibaidriver` child is a `BoatAI`, ported in
   `spawn_group/boat_ai/` (OnTick on `BoatWorkQueue` the frame after the invoke, the states,
   context steering, avoidance feelers, think/pursuit, group coordination, RemoveAI). Its steering

@@ -218,7 +218,7 @@ fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo) -> Entity {
     let e = ent.id();
     world.resource_mut::<NetIndex>().0.insert(id, e);
     world.resource_mut::<Groups>().join(bn.group, id);
-    // A child's transform is parent-local; no child type W5 queries has colliders of its own.
+    // A child's transform is parent-local; vehicle modules get theirs once linked (child_colliders).
     if disk.parent.as_deref().is_none_or(|p| p.uid.0 == 0) {
         super::colliders::add_colliders(world, e);
     }

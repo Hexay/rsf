@@ -48,6 +48,11 @@ fn run(world: &mut World, late: bool) {
             Invoke::SendSyncVars => crate::entity::sync_vars::send_queue(world, e),
             Invoke::SetFullySpun => crate::autoturret::spin::set_fully_spun(world, e),
             Invoke::StopMainTrigger => crate::autoturret::spin::stop_main_trigger(world, e),
+            Invoke::SpinConditionLoss => {
+                let next = at + 1.0 - world.resource::<SimTime>().seconds();
+                schedule(world, e, kind, next);
+                crate::autoturret::spin::update_condition_loss(world, e);
+            }
             Invoke::DelayedHits => crate::autoturret::run_delayed_hits(world, e),
             Invoke::DebrisCooledDown => crate::item_physics::gib::on_cooled_down(world, e),
             Invoke::FlameTick => crate::weapons::flamethrower::flame_tick(world, e, at),

@@ -1,15 +1,18 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles29` (from fix-vehicles28 828fe0a0), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
+Branch `fix-vehicles31` (from fix-vehicles30 f03f9e42), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
 fuel (Kayak, AttackHelicopter, HotAirBalloon), § Player boats, § Shore drift, § MLRS, § Siege
 engines, § World check. Method list: `task rsre -- packet vehicles` (regenerate out/packets/26139947/vehicles.md:
 it predates most ports).
 
 ## Install at merge
 
-fix-vehicles29, fix-vehicles28: none needed (`out/truth-stage/veh28/vehiclemodules.json` is read
-only by the parked conditionals patch, now `out/veh29-module-conditionals.patch`; install it to
-`out/truth/26139947/` together with that patch).
+fix-vehicles31: `out/truth-stage/veh31/horse.json` → `out/truth/26139947/horse.json` (HorseDump:
+breeds' maxHealth; without it old-capture horse decay is skipped, as before).
+
+fix-vehicles30: `out/truth-stage/veh28/vehiclemodules.json` → `out/truth/26139947/vehiclemodules.json`
+(module colliders + conditionals, now committed; without it modules have no colliders, as before).
+fix-vehicles29, fix-vehicles28: none needed.
 
 fix-vehicles27: `out/truth-stage/veh27/ch47.json` → `out/truth/26139947/ch47.json` (adds
 `servergibs`/`gibs`; built from this branch's tools/truth, default world; the rest of the file is
@@ -110,6 +113,40 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
 
 ## Open (in the brief's order)
 
+- fix-vehicles31 (2026-11-18). Ranking of vehicle causes (`tools/regress-causes.py`, main checkout's
+  out/regress):
+  - Rigid-body end poses: rowboat (51 entries), balloon (40), Nmodule cars (26). They are ulp-to-cm
+    settles of unobserved bodies. A pin would be the answer, and the port needs PhysX vehicles
+    (research/physx-stage14-vehicles.md; S14a bake not started).
+  - Decay: horse, balloon and car-module health (25/12/12 entries). Old captures had no ClockTap
+    `tt`, so `decay_ticks::derive` dropped their probed `IsOutside` runs. Fixed: `vehicle_decay` is
+    derived untimed and `anchor`ed in tools/replay (start save clock + time since origin; runs past
+    the end-save mark are dropped). The server runs `decay::run` for it even when `!recorded`.
+    Horses use `horse::decay_recorded` with truth horse.json. A capture without `IsOutside` probes
+    (ai9-bears' balloon) stays unfixable.
+  - batteringRam.time (23 entries): `persist::clocks::advance` now writes FixedTime.
+  - Reserved7 on unobserved motorbikes and cars (10–13 entries): vanilla's flag 0 at the live
+    window.sav and set at the end. `OnPhysicsNeighbourChanged` wakes the bodies, and that is not
+    pinnable. Open.
+  - IsSeatClipping probes (42 entries): `BaseVehicle.VehicleFixedUpdate`'s `clippingChecks ==
+    Always` CheckBox → `CheckSeatsForClipping` is not ported. All rets are false, so it is
+    probe-only. Calling it from AttemptMount under a Reject pin made clocks2-warp-s13 probes≠ 1,
+    so it was reverted.
+  - wantsmount/dismount missing updates: these are downstream player-position divergence (an
+    AntiHack too_far before the mount), not mount code.
+  - RotateBallista/ClampYaw are quaternion ulps (memory ballista-aim-exactness).
+- Batch-15 failures:
+  - (a) itemact-throw-s31's snowmobile: the rest rule slept a body whose last pose came 0.22 s
+    before the end save. Vanilla's was still awake and moved after that pose. Fix:
+    `vehicle_tracks::mark_moving_at_save` (`REST_QUIET` 1 s) → `TrackPin.moving_at_save` → no
+    rest. The evidence cases' gaps were ≥ 5.4 s.
+  - (b) combat5-rad-s9 #60 rpc_wantspush: ours sends 2 update(target), vanilla 1. Not module
+    colliders (vehiclemodules.json is not installed in the shared truth). The id mapping is not
+    traced. Next: idmap.json → the pushed vehicle, then its pins (stationary/steps) around 48.5 s.
+  - (c) life6-lifeclock-s2: 56 = ceiling on this branch.
+- clocks2-warp-s13 horse 11761 still decays twice even with the end-save cutoff (state 168
+  unchanged). Check `anchor`'s info line in the replay log: save_at may be None in regress runs.
+
 - Catapult repro (`data/repro/catapult.txt`): 1/25 actions differ — an extra `update(target)`
   in the first `SERVER_WantsFire` (boulder ammo). Ours sends `UpdateLoadedAmmo`'s immediate
   update at the next DoRemoves heartbeat, 0.3 s after the shot; vanilla's comes 1.96 s after
@@ -182,24 +219,22 @@ or through `task rsre -- xref`, never whole.
   out/botfarm/veh27/r1). Death = two pinned impacts (VEHICLES.md § Collision damage); ours already
   died, the gap was `ServerGib.CreateGibs` (now ported, truth ch47.json `gibs`). Replay of r1 with
   the staged truth: 0/15 actions differ, 7 gibs + 11 fireballs each side, unpaired (fresh ids).
-- Modular car module colliders + conditionals (fix-vehicles28), NOT pushed: patch
-  `out/veh28-module-conditionals.patch` (supersedes veh27's; applies on fix-vehicles28):
-  `entity::child_colliders` (modules' colliders at their world pose, only with vehiclemodules.json)
-  + `vehicle::conditionals` (port of RefreshConditional/ShouldBeActive/InSameVisualGroupAs/
-  TryDeduceSocketIndex/TryGetModuleAt; refresh on module add, SetUpModule and OnHealthChanged;
-  parts matched to truth colliders by module-space centre; nav collect and entity colliders filter
-  them; PhysX cells don't yet). Data: truth `vehiclemodules.json` (tools/truth VehicleModuleDump,
-  staged `out/truth-stage/veh28/vehiclemodules.json`, read via `RSF_VEHICLEMODULES_JSON`).
-  Findings: the bundle's serialized `conditionals` show null GameObjects (rsf-assets-scan dump), but
-  at runtime they are set and switch off bumpers/wheel covers/panels (bumper WorldCOL spheres need
-  health > 0.5 + a front/back socket). Checks: `conditionals_match_vanilla` (every conditional of
-  36 spawned cars as vanilla set it) and `conditional_colliders_match_parts` both pass. Tile
-  f1936_34_38 geometry now has the car as 8 boxes on both sides, but the boxes sit ~0.3 m apart
-  (aabb [-131.11,17.3,-85.32] vs ours [-131.0,17.32,-85.79]): the car's pose differs (restored
-  car 911, chassis car_chassis_2module). npc:world tiles stay 147/254/32 (vs 382/85/0 without
-  module colliders), npcw1 387/366/366/354/383/383. Next: why car 911's pose/settle differs from
-  vanilla's at f1936 (track pins / settle), then re-score; vehicle world checks and filtered
-  regress not run with the patch.
+- Modular car module colliders + conditionals: committed in fix-vehicles30 (VEHICLES.md § Modular
+  car modules' colliders; install vehiclemodules.json). The veh29 tile loss was not the patch's
+  geometry: tile 28_44's changed tris were junkpiles/barrels, a different junkpile picked after
+  a spawn bounds check rejected junkpile_j at (-136.8,17.6,-83.1) on car 2568's module 2573
+  `Main_WorldCOL` (layer 15). Vanilla probes (out/vectors/veh30phys*: tap `rsf.overlapbox`,
+  `rsf.dumpcolliders`, probe ApplyBoundsChecks args + entity.bounds + rejectOnLayer) showed the
+  same module pose and a full-bounds overlap at f1930–1938, yet ApplyBoundsChecks true: its OBB
+  goes through OBB(position, size, rotation), so the box is half the bounds. Fixed in
+  `populate::validate::bounds_check`. npc:world tiles: 414/53/0 (modules + rest pin), 392/75/0
+  without the car-911 rest pin (kept); npcw1 tallies 387/367/367/348/383/383 after the master
+  merge (387/365/365/354/383/383 before it, with or without modules). Vehicle
+  world checks (all 11) identical with and without module truth. No regress entry reaches
+  `BoundsCheckEx.ApplyBoundsChecks` (coverage.json). Car entries with module truth (8) pass.
+- combat7-woundedhold-s7 #50–54 (wounded player's gun RPCs failing IsActiveItem): already clean
+  on this branch after the master merge (and in main's 05:45 run); the remaining #52
+  Server_SetSpinButton miss was `SpinUpWeapon.UpdateConditionLoss` (now ported): 32 → 28 differ.
 - mount-staletick state≠ 134→135 (Regress-Accept): car 11930's last observed Reserved7 is False
   (pins 119.75); vanilla's end save has it True (an unobserved re-stationary after the viewer
   left). Before the pins ours kept the save's flag, a match by accident.

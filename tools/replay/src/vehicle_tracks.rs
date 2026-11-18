@@ -231,3 +231,18 @@ pub fn tracks(
     }
     out
 }
+
+/// A pose this close before the end save means the body may still be moving there (vanilla's
+/// end saves: 0.22 s → awake, itemact-throw-s31; ≥ 5.4 s → asleep, turret-hostile-s7, sja2, mount-staletick).
+const REST_QUIET: f64 = 1.0;
+
+/// Marks each pinned track (`pins["vehicle_tracks"]`) whose last pose lies within `REST_QUIET`
+/// of the end save (`save`, pins' clock): ours keeps it awake (rsf_server `claim_stationary`).
+pub fn mark_moving_at_save(tracks: &mut serde_json::Value, save: f64) {
+    for t in tracks.as_array_mut().into_iter().flatten() {
+        let last = t["steps"].as_array().and_then(|s| s.last()).and_then(|s| s["t"].as_f64());
+        if last.is_some_and(|l| save - l < REST_QUIET) {
+            t["moving_at_save"] = serde_json::json!(true);
+        }
+    }
+}
