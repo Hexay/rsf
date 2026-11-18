@@ -823,6 +823,39 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc42 (not gated; ungated push; base fix-npc41 526a2ca3)
+
+- Critters (goal 1): `CritterAnimalFSM` graph (`rsf-ai animal/critter.rs`, patrol-off branch),
+  Deactivate / RandomIdle / Interested bodies + NoPlayerConnections (own 5 s cache),
+  RecentlyHurt, IsInterestingLocationInRange guards (`critter_states.rs`); startle = second Flee
+  body. Server: `brain/critter.rs` (Reserved8/12 networked flags, two agent pause sources), brain
+  picks the graph by `Prefab.critter` (InitShared record). Prefab data: capture out/npc42/vcrit
+  (npc-combat rerun, probes out/npc42/critter-probes.toml, 4200 frames; rabbit death/kill frames
+  as npcw1) → `critter-prefabs.jsonl` (scratch extractor) appended to data/ai/prefabs: Rabbit,
+  Squirrel, Crabs first FSM/agent/sense ticks, InitShared (unentered states' fields, keyed by our
+  names Idle/Roam/Flee/Startle/Interested; vanilla's serialized names were not captured), Dead.
+  Teams: NPCTeam_Critters / NPCTeam_Crabs; rabbit Dead: clip 0.8 s, ragdollWhen… −15 (KillOwner
+  15.9 s later), no corpse. Hearing not ported (LoudNoise false).
+- Gotchas: a critter's birth bind keeps the transform (vanilla next y ≠ transform y until the
+  death Unpause Warp); OnDied keeps a critter's agent so leaving Deactivate warps it.
+- npcw1 (w2/w3): 387/387/382, health 387, target 387; Scarecrow 15674/16590, TD 11729/12543, UW
+  6272/6272, sci2 23398 (unchanged); Rabbit 2690 951/953 exact (one stray: f2384 death warp NPT
+  one row late: ours enters Dead at t 74.5635 vs vanilla 74.5 — the FSM refresh grid phase;
+  vanilla's grid sits on .0/.5, ours starts at attach), Squirrel 3155/3157, Crabs 3157/3159
+  (the 2 missing = run end). Bear 5937 now kills 2690 and the SpawnTick respawns 2 rabbits
+  (ours 6028/6029 = vanilla 6038/6039, the train id shift). Report scores Rabbit/Squirrel/Crabs/
+  Bear/Boar/PolarBear by id (`GEN1` list); `RSF_NPC_AITRACE` = brain trace in the world check.
+- sci2 4442 (goal 2): vanilla enters PatrolIdle at f3790, ours f3791 (its path ≤1 cm, not
+  bit-exact): its `Trans_ElapsedTimeRandomized.OnStateEnter` draw then misses the census key frame
+  and takes the stream's state (ours 669392787 vs vanilla's f3790 states) → shorter idle, patrol
+  at f3917. Root = 4442's earlier sub-cm drift; find its first non-exact frame next.
+- sci2 4412 (goal 3): both start patrolling at f3726 but to different points (vanilla −651.30,
+  ours −651.11 at f3729): its `TrySetPatrolDestination` draw differs. randdiff npc41 w0/w1 parts at
+  f2014 (SpawnHandler populations, `Element.get_RandChild` vs `RefreshColliderSize`); vs vanilla
+  out/npc42/rd1.txt. Next: the f3725 patrol draw's s0 vs vanilla's (census matched or not).
+- Not done: goal 4 (deep-sea sci2, `RSF_DEEPSEA_NAV=1 … deepsea_cycle`), animal regress entries.
+- Clone rust-builds/26139947-npc42 removed.
+
 ## fix-npc41 (not gated; ungated push; base fix-npc40 f9e4f06e, origin/master 418f42e4 merged)
 
 - SpawnPopulations of NPCs and animals run live (`populate::LIVE`: NPCPlayer, BaseNPC2;

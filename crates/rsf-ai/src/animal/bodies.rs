@@ -6,6 +6,7 @@ use serde_json::Value;
 
 use super::Kind;
 use super::chase::{Flee, MoveToTarget};
+use super::critter_states::RandomIdle;
 use super::dead::Dead;
 use super::env::{AnimalEnv, WaterAvoidance};
 use super::states::{Bite, MontageLoop, Roam};
@@ -22,7 +23,13 @@ pub struct Bodies {
     pub bite: Option<Bite>,
     pub chase: Option<MoveToTarget>,
     pub flee: Option<Flee>,
+    pub startle: Option<Flee>,
+    pub random_idle: Option<RandomIdle>,
     pub dead: Option<Dead>,
+}
+
+fn random_idle(r: &Rec) -> RandomIdle {
+    RandomIdle { clips: clips(r, "animations.*"), anim: None }
 }
 
 fn dead(r: &Rec) -> Dead {
@@ -206,8 +213,22 @@ impl Bodies {
                     }
                 }
             }
-            (Kind::Flee, m) => {
-                let fl = self.flee.get_or_insert_with(|| flee(r));
+            (Kind::RandomIdle, m) => {
+                let ri = self.random_idle.get_or_insert_with(|| random_idle(r));
+                match m {
+                    ".OnStateEnter" => ri.enter(env),
+                    ".OnStateUpdate" => ri.update(env),
+                    _ => {
+                        ri.exit(env);
+                        Status::NONE
+                    }
+                }
+            }
+            // the critter env's (host-run: `critter_states`)
+            (Kind::Deactivate | Kind::Interested, _) => Status::NONE,
+            (Kind::Flee | Kind::Startle, m) => {
+                let slot = if kind == Kind::Flee { &mut self.flee } else { &mut self.startle };
+                let fl = slot.get_or_insert_with(|| flee(r));
                 match m {
                     ".OnStateEnter" => fl.enter(env),
                     ".OnStateUpdate" => fl.update(env),

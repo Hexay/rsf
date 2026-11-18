@@ -224,6 +224,8 @@ fn npc_combat_matches_vanilla() {
         c.ai.npc_designs = Some(format!("{install}/cfg/ai").into());
         // ours' draw log beside vanilla's det-rand.jsonl (`replay randdiff`)
         c.determ.randlog = std::env::var("RSF_NPC_RANDLOG").ok().map(Into::into);
+        // the animal brains' state changes and poses (brain/trace.rs)
+        c.ai.trace = std::env::var("RSF_NPC_AITRACE").ok().map(Into::into);
     };
     // the save's spawn groups (tunnel/underwater dwellers, dungeon scarecrows): their start-list
     // SpawnInitial and SpawnHandler's group tick, as determinism::start::install

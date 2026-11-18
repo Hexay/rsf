@@ -12,8 +12,9 @@ use crate::npc::sci2::Sci2Poses;
 type Key = (u64, u64);
 type Row = (u64, u64, [f32; 3]);
 
-/// Gen1 NPC types with a per-type report.
-const GEN1: [&str; 4] = ["ScarecrowNPC", "ScientistNPC", "TunnelDweller", "UnderwaterDweller"];
+/// Gen1 NPC types and live Gen2 animals with a per-type report (ids after vanilla's f2003 train
+/// spawn are 12 above ours: the SpawnHandler animals score as missing until vehicles ports it).
+const GEN1: [&str; 10] = ["ScarecrowNPC", "ScientistNPC", "TunnelDweller", "UnderwaterDweller", "Rabbit", "Squirrel", "Crabs", "Bear", "Boar", "PolarBear"];
 
 /// `method`'s `ty` rows: (frame, id, position).
 fn rows(text: &str, method: &str, ty: &str) -> Vec<Row> {
