@@ -5,6 +5,7 @@
 //! replay statediff <vanilla.sav> <ours.sav> [--idmap F] [--start <window.sav>] [--allow F] [--json F]
 //!                  [--schema F] [--names F] [--top N] [--show <vanilla id | group | ours:<id>>] [--report F]
 //! replay statediff <vanilla.sav> --roundtrip [--map F] [--server "+k v …"] [--out DIR] [...]
+//! replay statediff --watch <vanilla watch.jsonl> <ours watch.jsonl> [...]   # per frame (`watch/`)
 //! ```
 //! `--roundtrip`: ours = our load of `<vanilla.sav>` saved at once, against `<vanilla.sav>` with
 //! vanilla's own `Load(fromDisk)` flag resets (the identity check, `roundtrip`).
@@ -19,6 +20,7 @@ mod roundtrip;
 #[cfg(test)]
 mod tests;
 mod tree;
+mod watch;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -119,7 +121,10 @@ pub fn main(args: &[String]) -> ExitCode {
 }
 
 fn run(args: &[String]) -> Result<bool, String> {
-    let (pos, flags) = parse_flags(args, &["roundtrip"])?;
+    let (pos, flags) = parse_flags(args, &["roundtrip", "watch"])?;
+    if flag(&flags, "watch").is_some() {
+        return watch::run(&pos, &flags);
+    }
     let get = |k: &str| flag(&flags, k);
     let path = |k: &str| get(k).map(PathBuf::from);
     let vanilla = PathBuf::from(pos.first().ok_or("usage: see tools/replay/src/statediff/mod.rs")?);

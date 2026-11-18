@@ -677,6 +677,51 @@ sleepers' life-story/timer fields; PERSISTENCE.md § Disk form). Vanilla's s1 vs
 server, later) differ in positions, flags and time-relative timers that both sides advance over a
 window: not normalisation.
 
+## Watch: per-frame entity and statics trace (`+rsf.watch`, `RSF_WATCH`, `statediff --watch`)
+
+Use it to see one value on both sides, frame by frame, without adding a trace line to ours or
+writing a one-off vanilla dumper. Off unless a spec is given: one resource lookup per frame (ours).
+
+- **Spec** (one line, both sides; `crates/rsf-server/src/watch/spec.rs`): `;`-separated
+  `ids=12668,3606` · `prefab=rabbit,scarecrow` (short names) · `players` · `frames=a-b` ·
+  `time=a-b` (`Time.time` s; either end may be empty) · `every=N` · `statics=Type.Member…` ·
+  `fields=member.path` (a first segment naming a component type reads off that component). In
+  windows `frames` are not comparable across sides (vanilla's `Time.frameCount`, ours' from
+  boot): use `time`.
+- **Ours**: `+rsf.watch <spec>`, else env `RSF_WATCH` (so `RSF_WATCH=… replay …`, `regress run`,
+  `repro run` need no flag). Writes `watch.jsonl` beside `rsf.capture` (the replay's `--out`) at
+  the end of each `Sim::step`. Entities: `persist`'s `save` (disk form). Fields and statics come
+  from a registry under vanilla's path names (`inventory::submit! { watch::Field | watch::Static }`;
+  `rg 'watch::(Field|Static)' crates/rsf-server`). Unregistered names are logged and not written.
+- **Vanilla**: `RSF_WATCH=<spec>` in the tap's environment (`repro up`, `tap-run.sh`, det runs;
+  `tools/tap/src/WatchTap.cs`). At `ServerMgr.Update`'s end it calls `Save(SaveInfo{forDisk})` +
+  `PostSave`, and reads fields/statics with the probe path reader. RandTap drops what the save's
+  own hooks write meanwhile. botfarm/repro slice `watch.jsonl` into the window dir.
+- **Record** (both sides; tools/replay/src/statediff/watch/load.rs decodes it):
+  `{"f":<frame>,"tt":"0x<Time.time f32 bits>","ent":<net id>,"pid":<prefab id>,"save":"<base64 ProtoBuf.Entity>","v":{"<field>":<probe value>}}`
+  and `{"f","tt","statics":{"<path>":<probe value>}}`. The records of one frame are consecutive.
+  Values are in probe format (PROBES.md § Record). `f` is vanilla's `Time.frameCount`, or its
+  det frame under `RSF_DETERMINISM`; ours' `SimTime.frame`.
+
+```
+replay statediff --watch <vanilla watch.jsonl | dir> <ours watch.jsonl | dir> [--by t|frame]
+    [--tol 0.05] [--offset N] [--idmap F] [--allow F] [--top N] [--json F]
+    [--around N [--ent <vanilla id>] [--field <path>]]
+```
+- Pairing: `--by t` (default) puts each vanilla frame against ours' last frame at or before its
+  `tt`, at most `--tol` s earlier (exact under `+rsf.framegrid 1`). `--by frame` uses ours' frame =
+  vanilla's + `--offset` (det runs). Ids go through `--idmap`, defaulting to `idmap.json` beside
+  ours' file, then to identity.
+- Compared as in § Diff engine: statediff's leaves, ulps and `data/statediff-allow.toml` (root =
+  the record's own prefab). Fields (`@path`) and statics count only when both sides recorded them.
+- Prints the first differing (frame, entity, field) overall, the first per entity (with the
+  frame's other differing paths), a per-field summary (frames differing, max ulps, first), the
+  first differing frame per static, and with `--around N` the field's series on both sides
+  (`!` marks unequal frames). Exit 0 = equal, 1 = differs, 2 = bad input.
+- Gotchas: vanilla samples mid-frame (after ServerMgr.Update; ours at step end), so a field
+  written later in vanilla's frame shows one frame late. Expect `±1` frames before you suspect a
+  port. Save may call probed functions, which adds probe records to a watch-on capture.
+
 ## Data for the full gate (copy from the Windows box)
 
 `task gate` skips a corpus replay whose files are absent; on a box with only 26139947 data it
