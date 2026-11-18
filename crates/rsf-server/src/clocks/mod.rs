@@ -145,13 +145,21 @@ pub fn frame(world: &mut World) {
     if !world.get_resource_mut::<SpawnPins>().is_some_and(|mut p| p.clocks.spoil_recorded()) {
         spoil_queue::run(world);
     }
-    let Some(mut c) = world.get_resource_mut::<SpawnPins>().filter(|p| p.clocks.recorded).map(|mut p| std::mem::take(&mut p.clocks))
-    else {
+    let pins = world.get_resource_mut::<SpawnPins>().filter(|p| p.clocks.recorded || !p.clocks.vehicle_decay.is_empty());
+    let Some(mut c) = pins.map(|mut p| std::mem::take(&mut p.clocks)) else {
         return;
     };
-    run(world, &mut c, now);
+    let recorded = c.recorded;
+    if recorded {
+        run(world, &mut c, now);
+    } else {
+        // An older capture: only its probed vehicle decays (tools/replay `decay_ticks::anchor`).
+        decay::run(world, &mut c, now);
+    }
     world.resource_mut::<SpawnPins>().clocks = c;
-    loot::refreshes(world);
+    if recorded {
+        loot::refreshes(world);
+    }
 }
 
 fn run(world: &mut World, c: &mut ClockPins, now: Now) {

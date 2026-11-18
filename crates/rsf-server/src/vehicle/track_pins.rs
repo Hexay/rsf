@@ -39,9 +39,10 @@ const REST_SLEEP: f64 = 0.04;
 /// it in, its spawn snapshot), not a flip: set without a send. A track ending awake goes back to
 /// sleep `REST_SLEEP` after its last pose (`last_step`) when it was seen asleep before, without a
 /// send: no viewer saw it (vanilla's end saves have it asleep; vehicles4's RHIB viewer got no
-/// update). One never seen asleep stays awake (mount-dpvshallow's fresh taxi).
-pub fn claim_stationary(world: &mut World, e: Entity, mut pins: VecDeque<(f64, bool)>, last_step: Option<f64>) {
-    let rest = pins.back().filter(|s| !s.1 && pins.iter().any(|s| s.1)).map(|s| s.0.max(last_step.unwrap_or(s.0)) + REST_SLEEP);
+/// update). One never seen asleep stays awake (mount-dpvshallow's fresh taxi), and so does one
+/// still sending poses at the end save (`last_step` `None`; itemact-throw-s31's snowmobile).
+pub fn claim_stationary(world: &mut World, e: Entity, mut pins: VecDeque<(f64, bool)>, last_step: Option<Option<f64>>) {
+    let rest = last_step.and_then(|last| pins.back().filter(|s| !s.1 && pins.iter().any(|s| s.1)).map(|s| s.0.max(last.unwrap_or(s.0)) + REST_SLEEP));
     let Some((_, on)) = pins.pop_front() else { return };
     flags::set_local(world, e, RESERVED7, on);
     if !pins.is_empty() || rest.is_some() {

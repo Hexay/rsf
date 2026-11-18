@@ -83,6 +83,16 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
     if g.windowed {
         opts.extra.extend(save_gap::boot_args(start_clocks));
     }
+    let mut end_save = sel.save_end.map(|(vanilla, label)| {
+        let label = label.map(str::to_owned).or_else(|| sel.to.map(|t| format!("save-{t}")));
+        let mut es = end_save::EndSave::new(vanilla, cx.out, marks_, label, window);
+        if let (Some(at), Ok(end)) = (es.at.filter(|_| g.windowed), rsf_server::world::sav::load(vanilla)) {
+            let end = save_gap::clocks(&end.entities);
+            es.preroll = save_gap::preroll(start_clocks, end, at - g.origin());
+            es.real_skew = save_gap::real_skew(end);
+        }
+        es
+    });
     let mut kept = saved.iter().max().copied().unwrap_or(0);
     let mut unseen = HashSet::new();
     if cx.pins {
@@ -108,7 +118,12 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
                 crate::probe_spawns::merge(world, recs, g.origin(), base, cx.names);
             }
         }
-        let mut ct = crate::clock_ticks::clock_ticks(cx.clocks, g.origin());
+        let save_at = end_save.as_ref().and_then(|e| e.at);
+        if let Some(at) = save_at {
+            crate::vehicle_tracks::mark_moving_at_save(&mut pins["vehicle_tracks"], at - g.origin());
+        }
+        let clocks = crate::decay_ticks::anchor(cx.clocks, start_clocks.time, g.origin(), save_at);
+        let mut ct = crate::clock_ticks::clock_ticks(&clocks, g.origin());
         crate::launches::apply(&mut pins, ct.kind("launch"), &saved);
         let own: Vec<(u64, u64)> = g.members.iter().filter_map(|m| Some((m.plan.session.own_id?, m.plan.session.userid))).collect();
         ct.set("save_rt_user", crate::clock_ticks::by_user(&ct.kind("save_rt"), own.iter().copied()));
@@ -140,16 +155,6 @@ pub fn run(cx: &Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: 
         .map(|m| cx.console.map_or(Vec::new(), |(log, ids)| inject::from_server_log(log, ids, &m.plan, &m.life)))
         .collect();
     let cfg = server::config(&opts, None, &capture)?;
-    let mut end_save = sel.save_end.map(|(vanilla, label)| {
-        let label = label.map(str::to_owned).or_else(|| sel.to.map(|t| format!("save-{t}")));
-        let mut es = end_save::EndSave::new(vanilla, cx.out, marks_, label, window);
-        if let (Some(at), Ok(end)) = (es.at.filter(|_| g.windowed), rsf_server::world::sav::load(vanilla)) {
-            let end = save_gap::clocks(&end.entities);
-            es.preroll = save_gap::preroll(start_clocks, end, at - g.origin());
-            es.real_skew = save_gap::real_skew(end);
-        }
-        es
-    });
     if let Some((s, clock)) = end_save.as_ref().and_then(|e| e.preroll) {
         let skew = end_save.as_ref().and_then(|e| e.real_skew).unwrap_or(0.0);
         _ = writeln!(text, "save gap: the window opens {s:.4}s after the load ({clock}); realtime − Time.time at the end save {skew:.4}s");

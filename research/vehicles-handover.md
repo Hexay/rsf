@@ -1,11 +1,14 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles30` (from fix-vehicles29 4836426e), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
+Branch `fix-vehicles31` (from fix-vehicles30 f03f9e42), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
 fuel (Kayak, AttackHelicopter, HotAirBalloon), § Player boats, § Shore drift, § MLRS, § Siege
 engines, § World check. Method list: `task rsre -- packet vehicles` (regenerate out/packets/26139947/vehicles.md:
 it predates most ports).
 
 ## Install at merge
+
+fix-vehicles31: `out/truth-stage/veh31/horse.json` → `out/truth/26139947/horse.json` (HorseDump:
+breeds' maxHealth; without it old-capture horse decay is skipped, as before).
 
 fix-vehicles30: `out/truth-stage/veh28/vehiclemodules.json` → `out/truth/26139947/vehiclemodules.json`
 (module colliders + conditionals, now committed; without it modules have no colliders, as before).
@@ -109,6 +112,40 @@ live tree (a mid-gate edit failed clippy-physx once). Park work as patches until
     too (the convar is `heli.lifetimeminutes`): both keep 30 min, not a cause.
 
 ## Open (in the brief's order)
+
+- fix-vehicles31 (2026-11-18). Ranking of vehicle causes (`tools/regress-causes.py`, main checkout's
+  out/regress):
+  - Rigid-body end poses: rowboat (51 entries), balloon (40), Nmodule cars (26). They are ulp-to-cm
+    settles of unobserved bodies. A pin would be the answer, and the port needs PhysX vehicles
+    (research/physx-stage14-vehicles.md; S14a bake not started).
+  - Decay: horse, balloon and car-module health (25/12/12 entries). Old captures had no ClockTap
+    `tt`, so `decay_ticks::derive` dropped their probed `IsOutside` runs. Fixed: `vehicle_decay` is
+    derived untimed and `anchor`ed in tools/replay (start save clock + time since origin; runs past
+    the end-save mark are dropped). The server runs `decay::run` for it even when `!recorded`.
+    Horses use `horse::decay_recorded` with truth horse.json. A capture without `IsOutside` probes
+    (ai9-bears' balloon) stays unfixable.
+  - batteringRam.time (23 entries): `persist::clocks::advance` now writes FixedTime.
+  - Reserved7 on unobserved motorbikes and cars (10–13 entries): vanilla's flag 0 at the live
+    window.sav and set at the end. `OnPhysicsNeighbourChanged` wakes the bodies, and that is not
+    pinnable. Open.
+  - IsSeatClipping probes (42 entries): `BaseVehicle.VehicleFixedUpdate`'s `clippingChecks ==
+    Always` CheckBox → `CheckSeatsForClipping` is not ported. All rets are false, so it is
+    probe-only. Calling it from AttemptMount under a Reject pin made clocks2-warp-s13 probes≠ 1,
+    so it was reverted.
+  - wantsmount/dismount missing updates: these are downstream player-position divergence (an
+    AntiHack too_far before the mount), not mount code.
+  - RotateBallista/ClampYaw are quaternion ulps (memory ballista-aim-exactness).
+- Batch-15 failures:
+  - (a) itemact-throw-s31's snowmobile: the rest rule slept a body whose last pose came 0.22 s
+    before the end save. Vanilla's was still awake and moved after that pose. Fix:
+    `vehicle_tracks::mark_moving_at_save` (`REST_QUIET` 1 s) → `TrackPin.moving_at_save` → no
+    rest. The evidence cases' gaps were ≥ 5.4 s.
+  - (b) combat5-rad-s9 #60 rpc_wantspush: ours sends 2 update(target), vanilla 1. Not module
+    colliders (vehiclemodules.json is not installed in the shared truth). The id mapping is not
+    traced. Next: idmap.json → the pushed vehicle, then its pins (stationary/steps) around 48.5 s.
+  - (c) life6-lifeclock-s2: 56 = ceiling on this branch.
+- clocks2-warp-s13 horse 11761 still decays twice even with the end-save cutoff (state 168
+  unchanged). Check `anchor`'s info line in the replay log: save_at may be None in regress runs.
 
 - Catapult repro (`data/repro/catapult.txt`): 1/25 actions differ — an extra `update(target)`
   in the first `SERVER_WantsFire` (boulder ammo). Ours sends `UpdateLoadedAmmo`'s immediate
