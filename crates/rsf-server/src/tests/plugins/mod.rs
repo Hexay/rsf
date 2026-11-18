@@ -5,6 +5,7 @@
 //! (`task plugins:build`; `RSF_PLUGIN_HOST` overrides the directory) or the fetched plugins.
 
 mod actions;
+mod guards;
 mod harmony;
 mod harmony_more;
 mod interact;
@@ -145,6 +146,7 @@ fn setup() -> Result<PathBuf, String> {
         ("Loot", loot::LOOT), ("Spawn", spawn::SPAWN), ("Items", items::ITEMS), ("Routes", routes::ROUTES),
         ("Proxies", proxies::PROXIES), ("Actions", actions::ACTIONS),
         ("HarmonyMore", harmony_more::MORE), ("Interact", interact::INTERACT),
+        ("Guards", guards::GUARDS),
     ];
     for (name, src) in ours {
         std::fs::write(dir.join(format!("Rsf{name}.cs")), src).map_err(|e| e.to_string())?;
@@ -211,7 +213,7 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     hooks::community_snapshot_on_join(&p, &join);
 
     // RustCore + the directory's.
-    assert_eq!(run(&mut p.h, "rsf.plugincount").as_deref(), Some("20"),"every plugin loaded (see the [plugins] log)");
+    assert_eq!(run(&mut p.h, "rsf.plugincount").as_deref(), Some("21"),"every plugin loaded (see the [plugins] log)");
     // Swings right after the rock is held, as tests/gather.rs does.
     hooks::gather_and_pickup(&mut p);
     let h = &mut p.h;
@@ -259,6 +261,9 @@ fn oxide_plugins_load_and_answer_console_chat_timers_and_entity_hooks() {
     harmony_more::mount_and_switch(&mut p.h);
     actions::hooks(&mut p.h);
     interact::hooks(&mut p.h);
+    guards::hooks(&mut p.h);
+    guards::combine_drops(&mut p.h);
+    guards::blueprint_target(&mut p.h);
     spawn::die_and_respawn(&mut p.h);
     let _ = std::fs::remove_dir_all(root.parent().unwrap_or(Path::new(&root)));
 }

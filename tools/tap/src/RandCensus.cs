@@ -61,6 +61,12 @@ namespace Rsf.Tap
                     }
                 }
             }
+            // draws only through a generic helper (ListEx.GetRandom<T>), which the scan can't patch
+            foreach (var m in new[] { AccessTools.Method(typeof(DeepSeaManager), nameof(DeepSeaManager.GeneratePortalDirections)) })
+            {
+                try { harmony.Patch(m, prefix: prefix, finalizer: finalizer); patched++; }
+                catch { failed++; }
+            }
             ArmPhases();
             Debug.Log($"[rsf-det] rand census: {patched} callers, {msgs} messages ({failed} failed)");
         }

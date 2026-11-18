@@ -5,7 +5,6 @@ use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
 
 use super::{Explosive, fields, has_flag, set_flag, set_fuse};
-use crate::entity::guards::max_distance;
 use crate::entity::kill;
 use crate::gather::give::{GiveReason, create, give_item};
 use crate::rand;
@@ -55,7 +54,7 @@ pub fn become_dud(world: &mut World, e: Entity) {
 /// and `Kill()`. The coin is thrown whether or not it is stuck. No item ownership shares yet.
 #[crate::probe::hit]
 pub fn rpc_pickup(world: &mut World, player: Entity, e: Entity) {
-    if !max_distance(world, e, player, 3.0) {
+    if !crate::rpc_surface::guards::test_named(world, player, e, "RPC_Pickup", crate::rpc_surface::Guard::distance(3.0)) {
         tracing::debug!(target: "rsf_server::validate", "RPC_Pickup: MaxDistance(3) failed");
         return;
     }

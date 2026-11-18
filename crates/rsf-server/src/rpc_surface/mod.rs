@@ -33,6 +33,13 @@ pub enum Guard {
     InputValidation(&'static [Validated]),
 }
 
+impl Guard {
+    /// `MaxDistance(max)` without `CheckParent`.
+    pub const fn distance(max: f32) -> Self {
+        Self::MaxDistance { max, check_parent: false }
+    }
+}
+
 /// A value `InputValidation` reads before the call; float components must be finite.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Validated {

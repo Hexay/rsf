@@ -126,6 +126,11 @@ impl Env for WorldEnv<'_> {
         super::dump::pinned_speed(self.world, self.e).unwrap_or_else(|| crate::vehicle::hurt::speed(self.world, self.e))
     }
 
+    fn engine_hook(&mut self, hook: rsf_vehicle::engine::EngineHook, _ent: u64, player: Option<u64>) -> bool {
+        let player = player.and_then(|p| self.ent(p));
+        crate::plugins::interact_hooks::engine(self.world, self.e, hook, player)
+    }
+
     fn has_driver(&mut self, _ent: u64) -> bool {
         super::car::has_driver(self.world, self.e)
     }

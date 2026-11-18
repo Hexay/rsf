@@ -150,10 +150,12 @@ pub fn adjust_chandelier(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
-/// port: FogMachine.SetFogOn — needs fuel (`HasFuel`); the fuel container is not modelled, so a
-/// machine never has any and nothing happens.
+/// port: FogMachine.SetFogOn — idle, fuelled (`rsf_io::fog::switch`) and `CanBuild`.
 #[crate::probe::hit]
-pub fn fog_on(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
+pub fn fog_on(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    if can_build(world, rpc.player) {
+        crate::io::fog::switch(world, rpc.target, true);
+    }
     Ok(())
 }
 
@@ -161,7 +163,7 @@ pub fn fog_on(_world: &mut World, _rpc: &Rpc) -> Result<(), RpcError> {
 #[crate::probe::hit]
 pub fn fog_off(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if ctx::has(world, rpc.target, ON) && can_build(world, rpc.player) {
-        ctx::set(world, rpc.target, ON, false);
+        crate::io::fog::switch(world, rpc.target, false);
     }
     Ok(())
 }

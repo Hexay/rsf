@@ -724,6 +724,35 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
 - Vanilla bug kept: FireBall merge's `fireBall.Invoke(Extinguish, 1f)` binds the merging one's
   own Extinguish (fireball_merge.rs header).
 
+## fix-npc30 done (not gated; ungated push at handover; origin/master 107381ca merged)
+
+- Bradley crew 339/637 → 636/637 (default and `--features physx`). Cause of scientist 3689's
+  det-272 drift: `SpawnScientist` makes road-spawned crews "Animal" agents, and
+  `agentTypeRadius` = `NavMesh.GetSettingsByID(Animal).agentRadius` = 0.5 (globalgamemanagers
+  NavMeshProjectSettings; Humanoid 0.25, Vehicle 2, New Agent 0.5) → Unity-braking
+  `slowDownRadius` 1.0 (`overrides::agent_type`). Fit from vanilla's TickMovement poses first.
+- `BaseNavigator.SetBrakingEnabled` now sets the agent's `autoBraking` (was a dead brain field).
+  npcw1 367/367/352/383/383 → 368/368/354/383/383. Tiles/doors not re-run (no navbuild change).
+- PhysX FireBall interpolation (`item_physics/physx/interp.rs`, PHYSX.md § Interpolation): crew
+  fireballs 4864/4865 bit-exact through free fall; split at the first terrain contact (4864 one
+  step after it, 4865 at it) = PHYSX.md stage-10 scene history. Dump 63 (physx) unchanged:
+  vanilla 4865 rests 1.15 mm/think (< 0.05·dt = 1.56 mm, stationary at det 383, merges 4864);
+  ours 1192 lands 6 cm off, moves 1.66 mm, so 1191 merges first. Also in-frame order: vanilla
+  thinks 4865 (list slot 550) before 4864 (555); fireballs have no census pairing (`NpcPairs`
+  covers `/npcplayer/` only; ours' 6th fireball spawns elsewhere than vanilla's 4876, so
+  creation-order pairing would mispair from #6).
+- rsf-npc oracle on crew29: 2587 pass / 0 fail (`GetHeldEntity().ammo` = the shot's/reload's
+  write, UNMODELLED like the magazine).
+- Left, dump 296: ours mounts 3689 at det 2399, vanilla 4821 ~2409. Poses exact to det 1500;
+  from there vanilla starts each Cover → Combat → TakeCover move later (7 frames at det 1510,
+  22 at 1672). Cover's exit is a `Timer` 2.5–4 s accumulated from think deltas: vanilla's think
+  frames come from AIThinkManager's wall-clock budget (no think in det-invokes). Next: probe
+  `BaseAIBrain.Think` / `TimerAIEvent` (elapsed, currentDuration) on a new crew capture to tell
+  the draw from the delta.
+- Debug traces added: `fireball think` (rsf_server::weapons trace), `bradley mount`
+  (rsf_server::events debug), `interp` (physx_trace trace). Scratchpad npc30/: fb.py (vanilla
+  fireball dumps), vthink.py, traj.py (vanilla NPT/Think vs ours' interp trace).
+
 ## fix-npc21 (as given)
 
 1. Run the world check (`RSF_WORLD_TRUTH` until aac90803 is on master); read `door writes` and the

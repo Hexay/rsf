@@ -17,6 +17,7 @@ use crate::spawn::quat::Quat;
 use crate::truth::Prefabs;
 
 const RHIB: &str = "assets/content/vehicles/boats/rhib/rhib.deepsea.prefab";
+const PT_BOAT: &str = "assets/content/vehicles/boats/ptboat/ptboat.deepsea.prefab";
 /// FindBoatSpawnPositionInRadius's CheckSphere layers.
 const SPAWN_MASK: i32 = 1_218_652_417;
 /// The census key of SpawnAllScientists' own draws.
@@ -84,7 +85,7 @@ fn spawn_boat_group(world: &mut World, i: usize) -> Vec<Entity> {
     let mag = (f64::from(dx * dx + dy * dy)).sqrt() as f32;
     let nx = if mag > 1e-5 { dx / mag } else { 0.0 };
     let rot = unity::look_rotation(v3(nx, 0.0, 0.0), v3(0.0, 1.0, 0.0));
-    let boats = spawn_group_at(world, at, rot);
+    let boats = spawn_group_at(world, at, rot, false);
     let home = v3(s.position.x, s.position.y, s.position.z);
     for &b in &boats {
         boat_ai::with_brain(world, b, |w, br| {
@@ -112,11 +113,12 @@ fn find_spawn_position(world: &mut World, centre: (f32, f32), radius: f32) -> Op
 }
 
 #[crate::probe::hit]
-/// port: BoatAI.SpawnBoatGroup — three RHIBs (`spawnsPT` false) in a wedge: 10 m ahead, and 5 m
-/// back 7.5 m to either side; each spawns (SpawnEntityAt) with its children, whose `BoatAI`
-/// ServerInit runs `SetupAI` (`_autoInit`), then its `LootFill.FillLoot`.
-fn spawn_group_at(world: &mut World, at: (f32, f32), rot: rsf_physics::Quat) -> Vec<Entity> {
-    let Some(prefab) = world.resource::<Prefabs>().id_of(RHIB) else { return Vec::new() };
+/// port: BoatAI.SpawnBoatGroup — three RHIBs in a wedge (with `spawns_pt` the first a PT boat):
+/// 10 m ahead, and 5 m back 7.5 m to either side; each spawns (SpawnEntityAt) with its children,
+/// whose `BoatAI` ServerInit runs `SetupAI` (`_autoInit`), then its `LootFill.FillLoot`.
+pub(crate) fn spawn_group_at(world: &mut World, at: (f32, f32), rot: rsf_physics::Quat, spawns_pt: bool) -> Vec<Entity> {
+    let ids = |p: &str| world.resource::<Prefabs>().id_of(p);
+    let (Some(rhib), Some(pt)) = (ids(RHIB), ids(PT_BOAT)) else { return Vec::new() };
     let fwd = unity::rotate(rot, v3(0.0, 0.0, 1.0));
     let right = unity::rotate(rot, v3(1.0, 0.0, 0.0));
     let (back, side) = (-fwd * 5.0, right * 7.5);
@@ -124,8 +126,9 @@ fn spawn_group_at(world: &mut World, at: (f32, f32), rot: rsf_physics::Quat) -> 
     let q = Quat { x: rot.x, y: rot.y, z: rot.z, w: rot.w };
     let group = boat_ai::coordination::next_group(world);
     let mut out = Vec::new();
-    for o in offsets {
+    for (i, o) in offsets.into_iter().enumerate() {
         let p = Vec3::new(at.0 + o.x, o.y, at.1 + o.z);
+        let prefab = if spawns_pt && i == 0 { pt } else { rhib };
         let Some(e) = spawn::create(world, prefab, p, q, false) else { continue };
         crate::children::spawn_for(world, e);
         setup_ai(world, e);

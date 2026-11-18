@@ -17,6 +17,7 @@ mod rng;
 mod routes;
 mod scenario;
 mod script;
+mod script_deploy;
 mod script_ent;
 mod script_wire;
 mod shared;
