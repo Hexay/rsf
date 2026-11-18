@@ -73,6 +73,7 @@ fn spawn(world: &mut World, i: usize, n: i32) {
     if let Some(a) = anchor {
         super::anchored::place_colliders(world, a);
     }
+    tracing::debug!(target: "rsf_server::spawn_group", "spawn group {i}: {n} wanted, {alive} alive of {} ({})", g.max_population, g.place);
     for _ in 0..n.min(g.max_population - alive) {
         let Some(prefab) = get_prefab(world, i) else { continue };
         if world.resource::<Prefabs>().get(prefab).is_none() {
@@ -126,19 +127,33 @@ fn get_prefab(world: &mut World, i: usize) -> Option<u32> {
 
 #[crate::probe::hit]
 /// port: SpawnGroup.GetSpawnPoint — the first free point from a random start. A prefab needing
-/// the navmesh samples it there: found at the point (TODO: the sampled position; tools/tap builds
-/// navmeshes synchronously, so dungeon cells have theirs at InitSpawnGroups). TODO:
-/// `HasPlayersIntersecting`.
+/// the navmesh (`DoesRequireNavmeshToSpawn`) takes the point's 2 m navmesh sample, or tries the
+/// next point. TODO: `HasPlayersIntersecting`; Gen1 NPCs' `BaseNavigator.CanUseNavMesh` (only
+/// Gen2 `RustNavMeshAgent` owners sample).
 fn get_spawn_point(world: &mut World, i: usize, prefab: u32) -> Option<(usize, Vec3, Quat)> {
     let l = &world.resource::<SpawnGroups>().live[i];
     let (points, free, anchor) = (l.def.points.clone(), l.free.clone(), l.anchor);
+    let needs_nav = world.resource::<Prefabs>().get(prefab).is_some_and(|p| p.is("BaseNPC2"));
     let start = rand::range_int(world, "SpawnGroup.GetSpawnPoint", 0, points.len() as i32) as usize;
-    let p = (0..points.len()).map(|k| (start + k) % points.len()).find(|&p| free[p] && (anchor.is_some() || space_free(world, &points[p], prefab)))?;
-    let (pos, rot) = match anchor {
-        Some(a) => super::anchored::location(world, a, &points[p])?,
-        None => location(world, &points[p]),
-    };
-    Some((p, pos, rot))
+    for p in (0..points.len()).map(|k| (start + k) % points.len()) {
+        if !free[p] || (anchor.is_none() && !space_free(world, &points[p], prefab)) {
+            tracing::debug!(target: "rsf_server::spawn_group", "spawn point {p} of group {i} taken (free {})", free[p]);
+            continue;
+        }
+        let (pos, rot) = match anchor {
+            Some(a) => super::anchored::location(world, a, &points[p])?,
+            None => location(world, &points[p]),
+        };
+        if !needs_nav {
+            return Some((p, pos, rot));
+        }
+        let hit = crate::npc::brain::events_api::navmesh_hit(world, pos, 2.0);
+        tracing::debug!(target: "rsf_server::spawn_group", "spawn point {p} of group {i}: {pos:?} navmesh {hit:?}");
+        if let Some(hit) = hit {
+            return Some((p, hit, rot));
+        }
+    }
+    None
 }
 
 #[crate::probe::hit]
@@ -160,7 +175,8 @@ fn location(world: &mut World, p: &Point) -> (Vec3, Quat) {
     if p.kind == PointKind::Radial {
         let (x, y) = rand::inside_unit_circle(world, "RadialSpawnPoint.GetLocation");
         let mut pos = add(p.position, Vec3::new(x * p.radius, 0.0, y * p.radius));
-        let mut axis = |r: Option<(f32, f32)>| r.map_or(0.0, |(lo, hi)| rand::unpinned_range(world, "RadialSpawnPoint.GetRandomRotation", lo, hi));
+        // pinned: the census records this site (npcw1 f32/f160), its draws are vanilla's
+        let mut axis = |r: Option<(f32, f32)>| r.map_or(0.0, |(lo, hi)| rand::range(world, "RadialSpawnPoint.GetRandomRotation", lo, hi));
         let euler = Vec3::new(axis(p.rot_ranges[0]), axis(p.rot_ranges[1]), axis(p.rot_ranges[2]));
         let mut rot = Quat::euler(euler);
         drop_to_ground(world, &mut pos, &mut rot);

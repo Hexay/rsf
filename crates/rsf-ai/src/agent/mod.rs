@@ -115,6 +115,8 @@ pub struct Agent {
     /// The host resolves anchor-loss rebinds (bind.rs); `rebind_pending` = one is due.
     pub defer_rebind: bool,
     pub rebind_pending: bool,
+    /// `lastValidPath` (SetPath's corners).
+    pub last_valid_path: Vec<V3>,
 }
 
 impl Agent {
@@ -165,6 +167,7 @@ impl Agent {
             override_dir: None,
             defer_rebind: false,
             rebind_pending: false,
+            last_valid_path: Vec::new(),
             p,
         };
         a.try_bind(nav);

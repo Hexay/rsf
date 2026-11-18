@@ -128,6 +128,7 @@ pub fn boot_invokes(world: &mut World) -> Vec<(String, &'static str, String, Inv
         out.push((type_name, method, place, action(sender, method, 1.0, -1.0, 0.0)));
     }
     for (type_name, place, sender, repeat, random) in install_tickers(world) {
+        puzzle::det_group_order(world, sender);
         let id = puzzle::tick_id(world, sender, &place);
         out.push((type_name, "PuzzleReset.ResetTick", place, InvokeAction { id, ..action(sender, "PuzzleReset.ResetTick", 0.0, repeat, random) }));
     }

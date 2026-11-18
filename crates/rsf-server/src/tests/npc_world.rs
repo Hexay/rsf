@@ -144,11 +144,11 @@ fn settle_pins(dir: &std::path::Path) -> Vec<(u32, String)> {
 }
 
 #[test]
-#[ignore = "needs out/truth/26139947, staged npcs.json, the m2 map + navmesh, the install and a vanilla npc-combat run"]
+#[ignore = "needs out/truth/26139947, the m2 map + navmesh, the install and a vanilla npc-combat run"]
 fn npc_combat_matches_vanilla() {
     let log_path = std::env::var("RSF_NPC_WORLD").unwrap_or_else(|_| format!("{OUT}/vectors/npcw1/server.log"));
     let log = std::fs::read_to_string(&log_path).expect("vanilla server.log");
-    let npcs = std::env::var("RSF_NPC_TRUTH").unwrap_or_else(|_| format!("{OUT}/truth-stage/npc14/small/npcs.json"));
+    let npcs = std::env::var("RSF_NPC_TRUTH").unwrap_or_else(|_| format!("{OUT}/truth/26139947/npcs.json"));
     let install = std::env::var("RSF_INSTALL").unwrap_or_else(|_| "/srv/agents/work/rust-builds/26139947".into());
     let want = vanilla_dumps(&log);
     let mut by_type: std::collections::HashMap<String, Vec<u64>> = Default::default();
@@ -200,6 +200,7 @@ fn npc_combat_matches_vanilla() {
     let install = |w: &mut bevy_ecs::world::World| {
         w.resource_mut::<crate::scenario::Scenario>().add_steps(pins);
         w.insert_resource(NpcDumps::default());
+        w.insert_resource(crate::npc::sci2::Sci2Poses::default());
         w.insert_resource(crate::determinism::census_pairs::NpcPairs::new(by_type));
         crate::determinism::start::install_start_invokes(w);
         crate::spawn_group::tick::install(w);
@@ -209,6 +210,9 @@ fn npc_combat_matches_vanilla() {
     };
     let mut h = super::event_world::run_scenario_cfg(&log, dir, cfg, install);
     let ours = h.sim.world_mut().remove_resource::<NpcDumps>().unwrap().0;
+    let sci2 = h.sim.world_mut().remove_resource::<crate::npc::sci2::Sci2Poses>().unwrap_or_default();
+    let s = super::npc_world_sci2::report(dir, &sci2);
+    assert!(s.rows > 0, "no vanilla scientist2 poses in det-invokes.txt");
     if let Some(c) = h.sim.world().get_resource::<crate::npc::navbuild::queue::TileBuilder>().and_then(|b| b.check.as_ref()) {
         println!("{}", c.summary());
     }

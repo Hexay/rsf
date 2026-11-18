@@ -112,9 +112,11 @@ impl Live<'_> {
             }
             moved = Some((pos, vel));
         }
-        // the facing override aims from the moved body's eyes
+        // the facing override aims from the moved body's eyes; the velocity aim only while still on
+        // the NavMesh (the arrival tick's Stop leaves the last aim)
         let moved_body = moved.is_some_and(|m| self.move_body(m.0));
-        let aim = self.facing_aim(moved.map(|m| m.1)).and_then(|d| self.set_aim_direction(d));
+        let vel = moved.filter(|_| self.b.navigator.current == NavType::NavMesh).map(|m| m.1);
+        let aim = self.facing_aim(vel).and_then(|d| self.set_aim_direction(d));
         let turned = aim.is_some_and(|q| self.turn(q));
         if moved_body || turned {
             self.sync_body();

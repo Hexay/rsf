@@ -45,7 +45,14 @@ impl Live<'_> {
     pub(super) fn roam_point(&mut self, anchor: V3, pos: V3, fwd: V3, max_home: f32, max_dist: f32) -> Option<u64> {
         let zi = self.information_zone_at(pos)?;
         let q = RoamQuery { anchor, current: pos, direction: fwd, clamp_distance: max_home, lookup_max_range: max_dist };
-        self.with_zone(zi, |z, h| best_roam_point(Some(z), h, q)).flatten()
+        self.with_zone(zi, |z, h| {
+            let r = best_roam_point(Some(z), h, q);
+            if tracing::enabled!(target: "rsf_server::npc", tracing::Level::TRACE) {
+                let near: Vec<_> = z.moves.iter().filter(|p| rsf_ai::math::distance(p.pos, anchor) < 8.0).map(|p| (p.id, p.pos, p.active, h.used.get(&p.id).copied())).collect();
+                tracing::trace!(target: "rsf_server::npc", "npc roampick {} anchor {anchor:?} pos {pos:?} fwd {fwd:?} home {max_home} max {max_dist} -> {r:?} near {near:?}", h.uid);
+            }
+            r
+        }).flatten()
     }
 
     /// `GetBestMovePointNear(target, owner, 0, maxRange, checkLOS: true, owner, …)`.

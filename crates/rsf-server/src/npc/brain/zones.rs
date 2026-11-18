@@ -7,7 +7,7 @@ use rsf_npc::zone::ZoneHost;
 
 use super::Live;
 use super::data::{Zone, split};
-use crate::entity::bounds::{center_point, eyes_position};
+use crate::entity::bounds::{center_point, eyes_position, world_eye_position};
 use crate::entity::guards::visible_specific_layers;
 use crate::entity::{Networkable, Transform};
 
@@ -135,7 +135,7 @@ impl Live<'_> {
     pub(super) fn player_visible(&self, npc: u64, target: u64, from_offset: V3) -> bool {
         let (Some(me), Some(t)) = (self.ent(npc), self.ent(target)) else { return false };
         let o = rsf_physics::v3(from_offset[0], from_offset[1], from_offset[2]);
-        let from = eyes_position(self.w, me) + o;
+        let from = world_eye_position(self.w, me) + o;
         let feet = self.w.get::<Transform>(t).map_or(from, |tf| tf.position.into());
         let points = [center_point(self.w, t), feet, eyes_position(self.w, t)];
         points.iter().any(|&p| visible_specific_layers(self.w, t, from, p, SEE_MASK)) && points.iter().any(|&p| visible_specific_layers(self.w, me, p, from, SEE_MASK))

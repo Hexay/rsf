@@ -124,10 +124,7 @@ fn wake_ai(kind: &mut Kind, h: &mut Live) {
 
 /// Any non-NPC player whose `TriggerPoint` is in the box.
 fn any_player_inside(world: &mut World, centre: V3, half: V3) -> bool {
-    let offset = rsf_antihack::noclip::noclip_offset();
-    let mut q = world.query_filtered::<(Entity, &Transform), With<crate::entity::player::Player>>();
-    let players: Vec<(Entity, V3)> = q.iter(world).map(|(e, t)| (e, [t.position.x, t.position.y + offset.y, t.position.z])).collect();
-    players.into_iter().any(|(e, p)| !crate::npc::is(world, e) && (0..3).all(|i| (p[i] - centre[i]).abs() <= half[i]))
+    crate::npc::entity_zones::player_points(world).into_iter().any(|p| (0..3).all(|i| (p[i] - centre[i]).abs() <= half[i]))
 }
 
 /// port: WakeAIZ.TickWakeAIZ — a player in the box wakes the zone; the last one leaving sleeps it
