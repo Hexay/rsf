@@ -1,5 +1,5 @@
-//! `+rsf.scenario` hooks: `rsf.call <tag> EngineOn|EngineOff` (engine), `BeginMining|StopMining`
-//! (arm); `rsf.set <arm> resourceMiningIndex <i>` (RPC_SetResourceTarget's choice, no RPC guard).
+//! `+rsf.scenario` hooks: `rsf.call <tag> EngineOn|EngineOff` (engine), `BeginMining|StopMining|Init`
+//! (arm);`rsf.set <arm> resourceMiningIndex <i>` (RPC_SetResourceTarget's choice, no RPC guard).
 
 use bevy_ecs::prelude::*;
 
@@ -13,6 +13,7 @@ pub fn call(world: &mut World, e: Entity, method: &str) -> Option<String> {
         "EngineOff" if engine => super::engine_off(world, e),
         "BeginMining" if is_arm => arm::begin_mining(world, e),
         "StopMining" if is_arm => arm::stop_mining(world, e),
+        "Init" if is_arm => arm::init(world, e),
         _ => return None,
     }
     Some(String::new())

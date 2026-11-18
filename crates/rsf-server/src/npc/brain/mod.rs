@@ -26,7 +26,7 @@ mod throw;
 mod zones;
 
 pub use arms::{TRIGGER_DOWN, trigger_down};
-pub use sleep::zone_sleeping_at;
+pub use sleep::{zone_exists_at, zone_sleeping_at};
 pub use strike::{STRIKE, strike};
 pub use think::{SERVER_THINK, load_balanced, server_think};
 

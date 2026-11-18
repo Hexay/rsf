@@ -22,14 +22,24 @@ fn check(var: &str, default: &str) {
 #[test]
 #[ignore = "needs the 3500/12345 world (out/w3500-12345) and a vanilla launch-site run"]
 fn launch_site_matches_vanilla() {
-    check("RSF_LAUNCH_SITE", "ev37/launch2/server.log");
+    check_start_list("RSF_LAUNCH_SITE", "ev37/launch2/server.log");
 }
 
 /// The world's `RSF_WORLD_*` as [`launch_site_matches_vanilla`] (data/scenarios/excavator.txt).
 #[test]
 #[ignore = "needs the 3500/12345 world (out/w3500-12345) and a vanilla excavator run"]
 fn excavator_matches_vanilla() {
-    check("RSF_EXCAVATOR", "ev37/exc1/server.log");
+    check_start_list("RSF_EXCAVATOR", "ev37/exc1/server.log");
+}
+
+/// [`check`] with the whole start list (the generators' f128 `ForcePuzzleReset`, the puzzles'
+/// `ResetTick`) and radiation.json's zone templates (runtime's load).
+fn check_start_list(var: &str, default: &str) {
+    let log = std::env::var(var).unwrap_or_else(|_| format!("{OUT}/{default}"));
+    world_check_cfg(&log, |_| {}, |w| {
+        crate::metabolism::radiation::load(w);
+        crate::determinism::start::install_start_invokes(w);
+    });
 }
 
 #[test]
@@ -106,13 +116,7 @@ fn ch47_reinforce_matches_vanilla() {
 #[test]
 #[ignore = "needs out/truth/26139947 (+ the twotier prefabs in radiation.json), the m2 map + colliders and a vanilla puzzle-radiation run"]
 fn puzzle_radiation_matches_vanilla() {
-    // the puzzle's ResetTick is a start-list invoke: this check runs the whole start list; the zone
-    // templates come from radiation.json (runtime's load)
-    let log = std::env::var("RSF_PUZZLE_RAD").unwrap_or_else(|_| format!("{OUT}/ev31/puzrad3/server.log"));
-    world_check_cfg(&log, |_| {}, |w| {
-        crate::metabolism::radiation::load(w);
-        crate::determinism::start::install_start_invokes(w);
-    });
+    check_start_list("RSF_PUZZLE_RAD", "ev31/puzrad3/server.log");
 }
 
 #[test]
