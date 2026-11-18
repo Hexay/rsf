@@ -136,6 +136,7 @@ pub fn cl_project(
             projectile_effect(world, Some(w), &path, start, v(&p.start_vel), p.seed, source);
         }
     }
+    crate::plugins::combat_hooks::weapon_fired(world, w, player, mag.ammo_type, args);
     // MakeNoise, NPC noise, Steam stats and EAC logging have no subject yet.
     let fired = format!("{}_fired", ammo.category);
     crate::entity::life_story::add_life_stat(world, player, &fired, shoot.projectiles.len() as i32);

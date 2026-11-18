@@ -80,7 +80,10 @@ fn create_corpse(world: &mut World, e: Entity) -> Option<Entity> {
     }
     let site = if is_type(world, prefab, "ScarecrowNPC") { "ScarecrowNPC.ApplyLoot" } else { "HumanNPC.ApplyLoot" };
     let soul = world.get::<super::damage::SoulReleased>(e).is_some();
-    crate::loot::apply_npc_loot(world, prefab, &mut main, site, soul);
+    let hooked = crate::plugins::combat_hooks::corpse_hooked();
+    if !hooked {
+        crate::loot::apply_npc_loot(world, prefab, &mut main, site, soul);
+    }
     let one = crate::math::Vec3::new(1.0, 1.0, 1.0);
     let c = crate::entity::spawn::create_prefab(world, corpse_prefab, tf.position, tf.rotation, one)?;
     let sash = bp.player_flags & DISPLAY_SASH != 0;
@@ -93,7 +96,23 @@ fn create_corpse(world: &mut World, e: Entity) -> Option<Entity> {
     }
     schedule(world, c, Invoke::Kill, NPC_CORPSE_DESPAWN);
     crate::combat::corpse_loot::set_lootable_in(world, c, LOOTABLE_IN);
+    if hooked && !crate::plugins::combat_hooks::corpse_populate(world, e, c) {
+        populate(world, c, prefab, site, soul);
+    }
     Some(c)
+}
+
+/// With OnCorpsePopulate subscribed: the clear (all but the clothes) and `ApplyLoot` after the hook,
+/// on the spawned corpse. Main and belt hold only a plugin's items here: ours never takes the NPC's.
+fn populate(world: &mut World, c: Entity, prefab: u32, site: &str, soul: bool) {
+    let Some(mut corpse) = world.entity_mut(c).take::<PlayerCorpse>() else { return };
+    for k in [0, 2] {
+        for item in std::mem::take(&mut corpse.containers[k].items) {
+            crate::building::pay::remove_item(world, &item);
+        }
+    }
+    crate::loot::apply_npc_loot(world, prefab, &mut corpse.containers[0], site, soul);
+    world.entity_mut(c).insert(corpse);
 }
 
 /// port: PlayerInventory.Strip — the dead NPC's snapshot carries empty containers.

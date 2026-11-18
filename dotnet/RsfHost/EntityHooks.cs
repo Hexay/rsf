@@ -29,6 +29,11 @@ static unsafe class EntityHooks
                 r = Interface.CallHook(hook, target, attack);
                 CopyDamage(attack, a->Hit);
                 break;
+            case "OnPatrolHelicopterTakeDamage":
+                var heliHit = Hit(target, by, a->Hit);
+                r = Interface.CallHook(hook, target, heliHit);
+                CopyDamage(heliHit, a->Hit);
+                break;
             // (fireball, entity, info): the hit entity is `third`.
             case "OnFireBallDamage":
                 var burned = a->Third == null ? null : Entities.Of(*a->Third);
@@ -102,6 +107,9 @@ static unsafe class EntityHooks
                 break;
             case var _ when DeviceHooks.Names.Contains(hook):
                 r = DeviceHooks.Call(hook, target, by, a);
+                break;
+            case var _ when CombatHooks.Names.Contains(hook):
+                r = CombatHooks.Call(hook, target, by, a);
                 break;
             default:
                 r = Interface.CallHook(hook, target);

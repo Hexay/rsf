@@ -8,7 +8,7 @@ static unsafe class ItemHooks
 {
     public static readonly HashSet<string> Names =
         ["OnItemUse", "CanAcceptItem", "OnItemAddedToContainer", "OnItemRemovedFromContainer", "OnFuelConsume", "OnPlayerViolation",
-         "CanWearItem", "OnLoseCondition", "CanStackItem"];
+         "CanWearItem", "OnLoseCondition", "CanStackItem", "OnFindBurnable"];
 
     public static object? Call(string hook, BaseNetworkable? target, BaseEntity? by, HookAbi* a)
     {
@@ -63,6 +63,11 @@ static unsafe class ItemHooks
                 var fuel = Find(oven?.inventory, a->Value) ?? Built(a, oven?.inventory);
                 if (oven == null || fuel == null) return null;
                 return Interface.CallHook(hook, oven, fuel, fuel.info.GetComponent<ItemModBurnable>());
+            // ExitWhenValidType: only an Item answers; its uid goes back.
+            case "OnFindBurnable":
+                if (Interface.CallHook(hook, target as BaseOven) is not Item burn) return null;
+                a->Value = burn.uid.Value;
+                return burn;
         }
         return null;
     }

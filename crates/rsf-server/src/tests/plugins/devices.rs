@@ -5,13 +5,21 @@ use std::time::Duration;
 
 use bevy_ecs::prelude::Entity;
 use rsf_plugins::Hook;
+use rsf_proto::Message;
+use rsf_proto::generated::global::{ItemId, PlayerTick};
+use rsf_proto::generated::protobuf::{ProjectileShoot, ProjectileShootProjectile};
 
-use super::super::damage_fixture::player;
+use super::super::damage_fixture::{CORPSE, player};
+use super::super::guns_fixture::{RIFLE_AMMO, v3};
 use super::super::harness::Harness;
 use super::run;
+use crate::combat::corpse::PlayerCorpse;
 use crate::entity::inventory::PlayerInventory;
+use crate::entity::{NetId, NetIds, NetIndex, Networkable, Transform};
+use crate::item::ItemContainer;
+use crate::item::container::Accept;
 use crate::item::moves::{MAIN, WEAR};
-use crate::plugins::device_hooks as dh;
+use crate::plugins::{combat_hooks, device_hooks as dh};
 
 /// building_fixture's `door.hinged.wood` (condition 100).
 const DOOR: i32 = 1_729_120_840;
@@ -42,6 +50,24 @@ namespace Oxide.Plugins
         object OnElevatorButtonPress(BaseEntity lift, BasePlayer p, int target, bool relative) { seen += "button " + target + " " + relative + ";"; return null; }
         object OnPlayerLand(BasePlayer p, float f) { seen += "land " + f + ";"; return true; }
         void OnPlayerCorpseSpawned(BasePlayer p, BaseEntity corpse) { seen += "corpse;"; }
+        void OnWeaponFired(BaseEntity gun, BasePlayer p, ItemModProjectile mod, ProtoBuf.ProjectileShoot s) =>
+            seen += $"fired {s.ammoType} {s.projectiles.Count} {s.projectiles[0].projectileID} {s.projectiles[0].seed} {mod != null} {p != null};";
+        object OnPlayerDrink(BasePlayer p, BaseEntity c) { seen += "drink;"; return false; }
+        void OnCrateSpawned(BaseEntity by, BaseEntity c) => seen += "crate;";
+        void OnHelicopterDropCrate(BaseEntity ch47) => seen += "drop;";
+        object OnPatrolHelicopterTakeDamage(BaseEntity heli, HitInfo info) { info.damageTypes.ScaleAll(0.5f); return null; }
+        object OnPlayerTick(BasePlayer p, PlayerTick t, bool stalled)
+        {
+            if (t.activeItem.Value != 777) return null;
+            seen += $"tick {stalled};";
+            return true;
+        }
+        BaseCorpse OnCorpsePopulate(BasePlayer p, LootableCorpse c)
+        {
+            seen += $"populate {c.containers.Length} {c.containers[0].itemList.Count};";
+            ItemManager.CreateByName("wood", 50).MoveToContainer(c.containers[0]);
+            return c;
+        }
 
         [ConsoleCommand("rsf.devices")]
         void Seen(ConsoleSystem.Arg arg) { arg.ReplyWith(seen); seen = ""; }
@@ -60,8 +86,47 @@ pub(super) fn hooks(h: &mut Harness) {
     assert!(dh::player_land(w, p, 0.5));
     dh::pair(w, Hook::OnPlayerCorpseSpawned, p, p);
     assert_eq!(run(h, "rsf.devices").as_deref(), Some("clear;swipe True;floor 2;button 1 True;land 0.5;corpse;"));
+    fired_and_drink(h, p);
+    corpse_populate(h, p);
     wear_and_lose(h, p);
     no_stack(h, p);
+}
+
+/// plugins/combat_hooks.rs: the host's ammo.rifle carries truth's ItemModProjectile.
+fn fired_and_drink(h: &mut Harness, p: Entity) {
+    let one = ProjectileShootProjectile { projectile_id: 42, start_pos: v3(0.0, 1.0, 0.0), start_vel: v3(0.0, 0.0, 375.0), seed: 1234 };
+    let bytes = ProjectileShoot { ammo_type: RIFLE_AMMO, projectiles: vec![one] }.to_bytes().unwrap();
+    let w = h.sim.world_mut();
+    combat_hooks::weapon_fired(w, p, p, RIFLE_AMMO, &bytes);
+    assert!(combat_hooks::player_drink(w, p, p), "non-null cancels");
+    let tick = PlayerTick { active_item: ItemId(777), model_state: Some(Default::default()), input_state: Some(Default::default()), ..PlayerTick::default() };
+    assert!(crate::plugins::player_hooks::player_tick(w, p, &tick, false), "non-null skips the tick");
+    combat_hooks::crate_spawned(w, p, p);
+    combat_hooks::simple(w, Hook::OnHelicopterDropCrate, p);
+    let mut info = super::generic(10.0);
+    assert!(!combat_hooks::heli_take_damage(w, p, &mut info), "null goes on");
+    assert_eq!(info.damage_types.total(), 5.0, "the plugin's scale");
+    assert_eq!(run(h, "rsf.devices"), Some(format!("fired {RIFLE_AMMO} 1 42 1234 True True;drink;tick False;crate;drop;")));
+}
+
+/// OnCorpsePopulate's BaseCorpse return skips the populate; the plugin's wood reaches the server's
+/// corpse main at once (ContainerSync's corpse slots). The fixture has no corpse prefab: the
+/// entity is bare, its prefab id the host's player_corpse.
+fn corpse_populate(h: &mut Harness, p: Entity) {
+    let w = h.sim.world_mut();
+    let mut box_of = |slots| ItemContainer::server_initialize(w.resource_mut::<NetIds>().take().0, slots, 0, 0, Accept::Any);
+    let containers = [box_of(24), box_of(8), box_of(6)];
+    let id = w.resource_mut::<NetIds>().take();
+    let net = Networkable { id, prefab_id: CORPSE, group: None, creation_frame: 0 };
+    let tf = Transform { position: crate::math::Vec3::new(5.0, 10.0, 0.0), rotation: crate::math::Vec3::ZERO };
+    let corpse = PlayerCorpse { containers, player_name: "npc".into(), streamer_name: String::new(), player_steam_id: 0, parent: NetId(0) };
+    let c = w.spawn((net, tf, corpse)).id();
+    w.resource_mut::<NetIndex>().0.insert(id, c);
+    let w = h.sim.world_mut();
+    assert!(combat_hooks::corpse_populate(w, p, c), "a BaseCorpse return");
+    let main = &w.get::<PlayerCorpse>(c).unwrap().containers[0].items;
+    assert_eq!(main.iter().map(|i| i.amount).collect::<Vec<_>>(), [50]);
+    assert_eq!(run(h, "rsf.devices").as_deref(), Some("populate 3 0;"));
 }
 
 fn move_args(uid: u64, container: u64, slot: u8, amount: u32) -> Vec<u8> {

@@ -9,7 +9,7 @@ static unsafe class PlayerHooks
     [
         "OnPlayerLootEnd", "OnPlayerInput", "OnPlayerVoice", "CanUseLockedEntity", "OnItemAction", "OnLootSpawn",
         "OnItemCraft", "OnItemCraftFinished", "CanCraft", "OnItemDeployed", "OnGrowableGather", "OnPlayerRespawn",
-        "OnItemCraftCancelled",
+        "OnItemCraftCancelled", "OnPlayerTick",
     ];
 
     public static object? Call(string hook, BaseNetworkable? target, BaseEntity? by, HookAbi* a)
@@ -26,6 +26,8 @@ static unsafe class PlayerHooks
                 (input.previous ??= new InputMessage()).buttons = a->I1;
                 input.current.aimAngles = new UnityEngine.Vector3(a->Px, a->Py, a->Pz);
                 return Interface.CallHook(hook, player, input);
+            case "OnPlayerTick":
+                return Interface.CallHook(hook, player, PlayerTick.Deserialize(new ReadOnlySpan<byte>(a->Bytes, (int)a->BytesLen).ToArray()), a->Flag != 0);
             case "OnPlayerVoice":
                 var data = new ReadOnlySpan<byte>(a->Bytes, (int)a->BytesLen).ToArray();
                 return Interface.CallHook(hook, player, data);
