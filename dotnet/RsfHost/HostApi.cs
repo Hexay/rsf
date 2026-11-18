@@ -41,4 +41,5 @@ public unsafe struct HostApi
     public delegate* unmanaged<Str, Str, byte, byte*, nuint, nint> Convar;
     public delegate* unmanaged<ulong, CraftInfo*, nuint, nuint> CraftQueue;
     public delegate* unmanaged<WeatherInfo*, byte> Weather;
+    public delegate* unmanaged<ulong, int*, byte> Livestock;
 }

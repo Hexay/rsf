@@ -1,11 +1,13 @@
 //! Harmony routes of entity methods (docs/server/PLUGINS-HARMONY.md), as `route.rs`. Slots:
 //! BaseMountable.MountPlayer (gate on the seat) `other` = the player's net id; BaseOven.SVSwitch
-//! (gate on the oven) `other` = the RPC's player, `i[0]` = the bit its `msg.read` holds.
+//! (gate on the oven) `other` = the RPC's player, `i[0]` = the bit its `msg.read` holds;
+//! Cow.TryMilk (gate on the cow) `other` = the player, `f[0]` = the proxy's `MilkCooldown` as the
+//! prefixes left it; Cow.MilkedAmount and BaseOven.get_CanRunWithNoFuel (queries) none.
 
 use bevy_ecs::prelude::*;
 use rsf_plugins::{Route, Site, patched};
 
-use super::route::{entity, gate};
+use super::route::{call_mut, entity, gate};
 use crate::entity::Networkable;
 
 fn player_id(world: &World, site: Site, player: Entity) -> Option<u64> {
@@ -24,9 +26,42 @@ pub fn sv_switch(world: &mut World, oven: Entity, player: Entity, on: bool, body
     gate(world, Site::BaseOvenSVSwitch, Some(oven), Route { other, i: [on.into(), 0], ..Route::default() }, |w, _| body(w));
 }
 
-/// `route::original` for these sites: a plugin's own call.
-pub(super) fn original(world: &mut World, site: Site, e: Option<Entity>, call: &Route) {
-    let (Some(e), Some(player)) = (e, entity(world, call.other)) else { return };
+/// Cow.TryMilk around `body`, which gets the cooldown (`cooldown` unpatched); false = a prefix
+/// skipped it.
+pub fn try_milk(world: &mut World, cow: Entity, player: Entity, cooldown: f32, body: impl FnOnce(&mut World, f32)) -> bool {
+    let Some(other) = player_id(world, Site::CowTryMilk, player) else {
+        body(world, cooldown);
+        return true;
+    };
+    gate(world, Site::CowTryMilk, Some(cow), Route { other, f: [cooldown, 0.0], ..Route::default() }, |w, r| body(w, r.f[0]))
+}
+
+/// A query on `e`'s proxy: the patched method's answer, None unpatched or unrouted.
+fn query(world: &mut World, site: Site, e: Entity) -> Option<f64> {
+    patched(site).then(|| call_mut(world, site, Some(e), &mut Route::default())).flatten()
+}
+
+/// Cow.MilkedAmount, `native` unless patched.
+pub fn milked_amount(world: &mut World, cow: Entity, native: i32) -> i32 {
+    query(world, Site::CowMilkedAmount, cow).map_or(native, |r| r as i32)
+}
+
+/// BaseOven.get_CanRunWithNoFuel (BaseOven's own, not an override), `native` unless patched.
+pub fn can_run_with_no_fuel(world: &mut World, oven: Entity, native: bool) -> bool {
+    query(world, Site::BaseOvenCanRunWithNoFuel, oven).map_or(native, |r| r != 0.0)
+}
+
+/// `route::original` for these sites: a plugin's own call, or a query's body.
+pub(super) fn original(world: &mut World, site: Site, e: Option<Entity>, call: &Route) -> f64 {
+    let Some(e) = e else { return 0.0 };
+    match site {
+        Site::CowMilkedAmount => return crate::livestock::milk::milked_amount_unrouted(world, e).unwrap_or(0).into(),
+        Site::BaseOvenCanRunWithNoFuel => {
+            return f64::from(u8::from(crate::base::oven_model::can_run_with_no_fuel_unrouted(world, e).unwrap_or(false)));
+        }
+        _ => {}
+    }
+    let Some(player) = entity(world, call.other) else { return 0.0 };
     match site {
         // Vanilla returns when the seat is taken.
         Site::BaseMountableMountPlayer if crate::vehicle::mount::mounted_on(world, e).is_none() => {
@@ -36,6 +71,8 @@ pub(super) fn original(world: &mut World, site: Site, e: Option<Entity>, call: &
         Site::BaseOvenSVSwitch if world.get::<crate::base::oven::Oven>(e).is_some() => {
             crate::base::oven::sv_switch_unrouted(world, player, e, call.i[0] != 0);
         }
+        Site::CowTryMilk => return f64::from(u8::from(crate::livestock::milk::try_milk_with(world, player, e, Some(call.f[0])))),
         _ => {}
     }
+    0.0
 }

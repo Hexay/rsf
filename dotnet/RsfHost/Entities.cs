@@ -127,6 +127,8 @@ static class Entities
             (mag.capacity, mag.contents) = (m.Capacity, m.Contents);
             if (mag.ammoType?.itemid != m.AmmoType) mag.ammoType = m.AmmoType == 0 ? null : ItemManager.FindItemDefinition(m.AmmoType);
         }
+        // GeneScale, Expressed and a plugin's species key read these.
+        if (p is Rust.Ai.Gen2.LivestockAnimal herd && Host.Livestock(e.NetId) is { } l) (herd.Genes, herd.IsMale) = (l.Genes, l.IsMale);
         if (p is BaseEntity be)
         {
             if (p is not BasePlayer) be.flags = (BaseEntity.Flags)e.Flags;

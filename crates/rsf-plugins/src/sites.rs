@@ -90,6 +90,9 @@ sites! {
     LootContainerSpawnLoot = "LootContainer.SpawnLoot()" Query,
     LootContainerPopulateLoot = "LootContainer.PopulateLoot()" Query,
     BasePlayerCanBuild = "BasePlayer.CanBuild()" Query,
+    CowMilkedAmount = "Cow.MilkedAmount()" Query,
+    CowTryMilk = "Cow.TryMilk(BasePlayer)" Gate,
+    BaseOvenCanRunWithNoFuel = "BaseOven.get_CanRunWithNoFuel()" Query,
 }
 
 const _: () = assert!(Site::ALL.len() <= 64);

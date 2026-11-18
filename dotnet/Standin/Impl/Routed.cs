@@ -47,6 +47,9 @@ namespace Rsf.Standin
         public const string CanBuild = "BasePlayer.CanBuild()";
         public const string Kill = "BaseNetworkable.Kill(DestroyMode,Boolean)";
         public const string LimitNetworking = "BaseNetworkable.set_limitNetworking(Boolean)";
+        public const string MilkedAmount = "Cow.MilkedAmount()";
+        public const string TryMilk = "Cow.TryMilk(BasePlayer)";
+        public const string CanRunWithNoFuel = "BaseOven.get_CanRunWithNoFuel()";
     }
 }
 
@@ -113,6 +116,27 @@ public partial class BaseOven
     // The server read the bit already; Bridge.Original reads it again from `msg.read` (RsfHost/RoutingEntity.cs).
     [MethodImpl(MethodImplOptions.NoInlining)]
     public virtual void SVSwitch(BaseEntity.RPCMessage msg) => Bridge.Original(Sites.OvenSwitch, this, new object[] { msg });
+
+    // BaseOven's own body only: Stove's, Composter's and ElectricOven's overrides stay vanilla's.
+    // Public like every stand-in member (vanilla's is protected).
+    public virtual bool CanRunWithNoFuel
+    {
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        get => Bridge.Original(Sites.CanRunWithNoFuel, this, new object[0]) != 0;
+    }
+}
+
+namespace Rust.Ai.Gen2
+{
+    public partial class Cow
+    {
+        // Bridge.Original passes MilkCooldown as the prefixes left it; true = the body ran.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public bool TryMilk(global::BasePlayer player) => Bridge.Original(Sites.TryMilk, this, new object[] { player }) != 0;
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public int MilkedAmount() => (int)Bridge.Original(Sites.MilkedAmount, this, new object[0]);
+    }
 }
 
 public partial class SaveRestore

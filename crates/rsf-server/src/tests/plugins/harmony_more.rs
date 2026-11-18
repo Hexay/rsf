@@ -24,7 +24,7 @@ namespace Oxide.Plugins
     class RsfHarmonyMore : RustPlugin
     {
         static string order = "";
-        static bool skipMount, skipSwitch;
+        static bool skipMount, skipSwitch, noFuel;
 
         [HarmonyPatch(typeof(ConVar.Chat), "say"), AutoPatch]
         static class Say_Patch
@@ -62,10 +62,29 @@ namespace Oxide.Plugins
 
         object OnOvenToggle(BaseOven oven, BasePlayer player) { order += "toggle;"; return null; }
 
+        [HarmonyPatch(typeof(BaseOven), "CanRunWithNoFuel", MethodType.Getter), AutoPatch]
+        static class NoFuel_Patch
+        {
+            static bool Prefix(ref bool __result) { order += "nofuel;"; if (!noFuel) return true; __result = true; return false; }
+        }
+
+        // BetterLoot-style: a cooldown field set for the body, an amount rewritten after it.
+        [HarmonyPatch(typeof(Rust.Ai.Gen2.Cow), "TryMilk"), AutoPatch]
+        static class Milk_Patch
+        {
+            static void Prefix(Rust.Ai.Gen2.Cow __instance) => __instance.MilkCooldown = 60f;
+        }
+
+        [HarmonyPatch(typeof(Rust.Ai.Gen2.Cow), "MilkedAmount"), AutoPatch]
+        static class Milked_Patch
+        {
+            static void Postfix(ref int __result) => __result = 3;
+        }
+
         [ConsoleCommand("rsf.more")]
         void More(ConsoleSystem.Arg arg)
         {
-            if (arg.HasArgs()) (skipMount, skipSwitch) = (arg.GetString(0) == "1", arg.GetString(1) == "1");
+            if (arg.HasArgs()) (skipMount, skipSwitch, noFuel) = (arg.GetString(0) == "1", arg.GetString(1) == "1", arg.GetString(2) == "1");
             arg.ReplyWith(order);
             order = "";
         }
@@ -160,4 +179,23 @@ pub(super) fn mount_and_switch(h: &mut Harness) {
     crate::base::oven::sv_switch(h.sim.world_mut(), p, oven, true);
     assert!(on(h), "lit on its startup wood");
     assert_eq!(order(h, "rsf.more"), format!("switch {user} True;toggle;switched True;"));
+    no_fuel(h, p);
+}
+
+/// BaseOven.get_CanRunWithNoFuel on a campfire without wood (NightLantern-style prefix); the
+/// Cow sites (no cow in this fixture) are only checked patched.
+fn no_fuel(h: &mut Harness, p: bevy_ecs::entity::Entity) {
+    for site in [Site::BaseOvenCanRunWithNoFuel, Site::CowTryMilk, Site::CowMilkedAmount] {
+        assert!(patched(site), "{site:?} patched");
+    }
+    let (bare, _) = spawn(h, super::super::base_fixture::CAMPFIRE, 74.0);
+    h.sim.world_mut().get_mut::<crate::loot::LootInventory>(bare).unwrap().0.items.clear();
+    let on = |h: &Harness| crate::base::oven::is_on(h.sim.world(), bare);
+    order(h, "rsf.more 0 0 0");
+    crate::base::oven::sv_switch(h.sim.world_mut(), p, bare, true);
+    assert!(!on(h), "no wood, the getter's body: false");
+    assert!(order(h, "rsf.more 0 0 1").contains("nofuel;"), "StartCooking asked the patched getter");
+    crate::base::oven::sv_switch(h.sim.world_mut(), p, bare, true);
+    assert!(on(h), "the prefix's true lights it without wood");
+    order(h, "rsf.more");
 }

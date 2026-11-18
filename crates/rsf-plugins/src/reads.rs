@@ -129,6 +129,10 @@ pub(crate) extern "C" fn magazine(net_id: u64, out: *mut [i32; 3]) -> u8 {
     one(out, |v| v.magazine(net_id))
 }
 
+pub(crate) extern "C" fn livestock(net_id: u64, out: *mut [i32; 2]) -> u8 {
+    one(out, |v| v.livestock(net_id))
+}
+
 /// `set` = 0: read only. Returns the value's full length, -1 for an unknown convar.
 pub(crate) extern "C" fn convar(name: crate::abi::Str, value: crate::abi::Str, set: u8, out: *mut u8, cap: usize) -> isize {
     let (name, value) = (crate::abi::arg(name), crate::abi::arg(value));

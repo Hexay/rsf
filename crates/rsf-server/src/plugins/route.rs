@@ -221,7 +221,11 @@ pub(super) fn original(world: &mut World, site: Site, call: &Route) -> f64 {
         | Site::ChatBroadcastPlayerAction2 => {
             return super::route_server::original(world, site, e, call);
         }
-        Site::BaseMountableMountPlayer | Site::BaseOvenSVSwitch => super::route_entity::original(world, site, e, call),
+        Site::BaseMountableMountPlayer
+        | Site::BaseOvenSVSwitch
+        | Site::CowTryMilk
+        | Site::CowMilkedAmount
+        | Site::BaseOvenCanRunWithNoFuel => return super::route_entity::original(world, site, e, call),
         Site::BaseEntitySetParent
         | Site::BaseCombatEntityHurt
         | Site::BasePlayerEndLooting
