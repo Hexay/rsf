@@ -170,20 +170,21 @@ in `HookAbi.flag` (`HookOut::value`).
 | LiquidContainer.SVDrink once CanConsume | `liquid::water::sv_drink_container` | `OnPlayerDrink(player, container)`; non-null: no drink |
 | NPCPlayer.CreateCorpse after Spawn, before the clear and ApplyLoot | `npc::corpse::create_corpse` (subscribed: the loot goes in after the hook, on the spawned corpse) | `OnCorpsePopulate(npc, corpse)`; a BaseCorpse return skips the populate; container edits apply at once |
 | BaseOven.FindBurnable start | `rsf_deploy::ovens::find_burnable` → `OvenEnv::on_find_burnable` → `action_hooks::find_burnable` | `OnFindBurnable(oven)`; a returned Item is the fuel (one outside the oven: none) |
+| ResearchTable.DoResearch once not researching | `deployable::farm::bench::do_research` | `CanResearchItem(player, targetItem)` (null without a slot-0 item); non-null: no research |
 | PatrolHelicopter.Hurt start | `events::heli::hits::hurt` | `OnPatrolHelicopterTakeDamage(heli, info)`; damage scaled in place, non-null: no hurt |
 | PatrolHelicopter / BradleyAPC.OnDied, each crate once its fireball is set | `events::{heli,bradley}::death::on_died` | `OnCrateSpawned(heli or bradley, crate)` |
 | CH47HelicopterAIController.DropCrate start | `events::ch47::crew::drop_crate` | `OnHelicopterDropCrate(ch47)` |
 | BasePlayer.OnReceiveTick after the input flip | `entity::tick` (OnPlayerInput moved after the receiving-snapshot check, as vanilla's index 28) | `OnPlayerTick(player, PlayerTick, wasPlayerStalled)` (stall tracking not ported: false); non-null ends the tick |
 
-## Coverage audit (2026-11-17, Rust.opj × top-500)
+## Coverage audit (2026-11-18, Rust.opj × top-500)
 
 `out/plugins24/hook-audit.py <Rust.opj> <plugins dir> <fired.txt> <out.tsv>` (fired = the `hooks!`
 names plus RsfHost's `CallHook` names; RustCore's I-hook re-emits are folded in) →
 `out/plugins24/hook-audit.tsv` (hook, source hook, top-500 subscribers, fired, category, vanilla
 methods). Subscribers = plugins declaring a method of the hook's name.
 
-- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 224; of the subscribed, 205.
-  Unfired subscriptions 246 (regenerate: `out/plugins30/audit.sh`: fired = the `hooks!`
+- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 233; of the subscribed, 214.
+  Unfired subscriptions 226 (regenerate: `out/plugins31/audit.sh`: fired = the `hooks!`
   names + RsfHost's `CallHook` literals). The opj is a later build's: its injection points are
   read against 26139947's IL (`ProcessStartReload` = our build's `StartReload`).
 - Fired elsewhere than vanilla's point: OnEntitySpawned (first network update), the container
