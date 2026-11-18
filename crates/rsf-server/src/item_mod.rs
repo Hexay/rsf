@@ -195,14 +195,20 @@ fn consume_effects(world: &mut World, player: Entity, item: &Item, def: &Consume
 
 /// `item.LoseCondition(fraction × maxCondition)`.
 fn lose_condition(world: &mut World, player: Entity, uid: u64, fraction: f32) {
+    let Some(max) = world
+        .get::<PlayerInventory>(player)
+        .and_then(|inv| inv.containers.find(uid).map(|(c, i)| inv.containers.0[c].items[i].condition.map_or(0.0, |(_, m)| m)))
+    else {
+        return;
+    };
+    let amount = crate::plugins::item_hooks::lose_condition(world, player, uid, fraction * max);
     let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
         return;
     };
     let Some((c, i)) = inv.containers.find(uid) else {
         return;
     };
-    let max = inv.containers.0[c].items[i].condition.map_or(0.0, |(_, m)| m);
-    if inv.containers.0[c].items[i].lose_condition(fraction * max).0 {
+    if inv.containers.0[c].items[i].lose_condition(amount).0 {
         inv.containers.0[c].dirty = true;
     }
 }

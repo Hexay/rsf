@@ -200,6 +200,7 @@ fn stop_engine(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 
 fn switch_rpc(world: &mut World, rpc: &Rpc, on: bool) -> Result<(), RpcError> {
     match crate::children::parent_of(world, rpc.target).filter(|&p| world.get::<Quarry>(p).is_some()) {
+        Some(q) if crate::plugins::device_hooks::pair(world, rsf_plugins::Hook::OnQuarryToggle, q, rpc.player) => {}
         Some(q) => engine_switch(world, q, on),
         None => rpc.reject("parent is not a MiningQuarry"),
     }

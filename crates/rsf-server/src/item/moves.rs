@@ -92,7 +92,8 @@ impl Containers {
         gate: &mut Gate,
     ) -> bool {
         let c = &self.0[to];
-        c.can_accept_item(defs, item, target)
+        let wear = gate.wear(c, item, target);
+        c.can_accept_item_with(defs, item, target, wear)
             && gate.accepts(c, item, target)
             && target < c.capacity
             && !(parent == Some(to) && target == item.position)

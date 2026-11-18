@@ -219,6 +219,17 @@ hooks! {
     OnEngineStartFinished,
     OnEngineStop,
     OnEngineStopped,
+    CanWearItem,
+    OnLoseCondition,
+    OnTurretDeauthorize,
+    OnTurretClearList,
+    OnTurretModeToggle,
+    OnQuarryToggle,
+    OnPlayerCorpseSpawned,
+    OnCardSwipe,
+    OnElevatorMove,
+    OnElevatorButtonPress,
+    OnPlayerLand,
 }
 
 const WORDS: usize = 4;

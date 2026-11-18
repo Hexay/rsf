@@ -7,7 +7,8 @@ namespace RsfHost;
 static unsafe class ItemHooks
 {
     public static readonly HashSet<string> Names =
-        ["OnItemUse", "CanAcceptItem", "OnItemAddedToContainer", "OnItemRemovedFromContainer", "OnFuelConsume", "OnPlayerViolation"];
+        ["OnItemUse", "CanAcceptItem", "OnItemAddedToContainer", "OnItemRemovedFromContainer", "OnFuelConsume", "OnPlayerViolation",
+         "CanWearItem", "OnLoseCondition"];
 
     public static object? Call(string hook, BaseNetworkable? target, BaseEntity? by, HookAbi* a)
     {
@@ -34,6 +35,19 @@ static unsafe class ItemHooks
                 var r = Interface.CallHook(hook, used, a->I0);
                 if (r is int n) (a->I0, a->I1) = (n, 1);
                 return r;
+            // (inventory, item, targetSlot, player): I1 = targetSlot.
+            case "CanWearItem":
+                var worn = Owned(target, a->Value) ?? Built(a, null);
+                var wearer = target as BasePlayer;
+                return worn == null || wearer == null ? null : Interface.CallHook(hook, wearer.inventory, worn, a->I1, wearer);
+            // (item, ref amount): Px = amount, written back. Oxide's IOnLoseCondition applies the rest itself; the server does here.
+            case "OnLoseCondition":
+                var lost = Owned(target, a->Value) ?? Built(a, null);
+                if (lost == null) return null;
+                object?[] args = [lost, a->Px];
+                var lr = Interface.CallHook(hook, args);
+                if (args[1] is float f) a->Px = f;
+                return lr;
             case "OnItemAddedToContainer" or "OnItemRemovedFromContainer":
                 var c = Container(target, a->I0);
                 var item = (hook == "OnItemAddedToContainer" ? Find(c, a->Value) : null) ?? Built(a, null);
@@ -58,6 +72,10 @@ static unsafe class ItemHooks
     };
 
     static Item? Find(ItemContainer? c, ulong uid) => c?.itemList.FirstOrDefault(i => i.uid.Value == uid);
+
+    /// Item `uid` in any of `owner`'s containers.
+    static Item? Owned(BaseNetworkable? owner, ulong uid) =>
+        Enumerable.Range(0, 3).Select(i => Find(Container(owner, i), uid)).FirstOrDefault(i => i != null);
 
     /// The server's item as an `Item` with its uid (not in a container unless `parent`).
     static Item? Built(HookAbi* a, ItemContainer? parent)

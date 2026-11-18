@@ -7,7 +7,6 @@ use rsf_proto::generated::protobuf::{BoomBox as ProtoBoomBox, Entity as ProtoEnt
 use super::{Timer, timer};
 use crate::base::flags::{ON, RESERVED8};
 use crate::deployable::ctx::{self, Args, ReadOr, Rpc};
-use crate::entity::held::Held;
 use crate::entity::rpc_server::RpcError;
 use crate::entity::save::SaveInfo;
 
@@ -99,17 +98,7 @@ pub fn deduct_condition(world: &mut World, e: Entity) {
 /// `GetOwnerItem()?.LoseCondition(amount)` on a held entity: a whole-point change dirties its
 /// container.
 fn lose_item_condition(world: &mut World, held: Entity, amount: f32) {
-    let (Some(uid), Some(owner)) = (
-        world.get::<Held>(held).map(|h| h.item_uid),
-        crate::entity::held::owner_player(world, held),
-    ) else {
-        return;
-    };
-    let Some(mut inv) = world.get_mut::<crate::entity::inventory::PlayerInventory>(owner) else { return };
-    let Some((c, i)) = inv.containers.find(uid) else { return };
-    if inv.containers.0[c].items[i].lose_condition(amount).0 {
-        inv.containers.0[c].dirty = true;
-    }
+    crate::entity::held::owner_item_lose_condition(world, held, amount);
 }
 
 /// port: BoomBox.Server_UpdateRadioIP — the station lists (manifest `RadioStations`,
