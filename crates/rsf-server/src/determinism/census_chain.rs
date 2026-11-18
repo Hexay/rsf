@@ -48,9 +48,10 @@ pub(super) fn by_due(lines: &[Vec<&str>], ids: &mut [u64], orphans: &[usize]) {
         let mut hit = runs.iter().filter(|((m, _), (list, pf))| *m == p[4] && *pf == prefab(p) && fits(list)).map(|(k, _)| *k);
         let (Some(k), None) = (hit.next(), hit.next()) else { continue };
         ids[o] = k.1;
-        let list = &mut runs.get_mut(&k).expect("listed").0;
-        let at = list.partition_point(|r| r.0 < me.0);
-        list.insert(at, me);
+        if let Some((list, _)) = runs.get_mut(&k) {
+            let at = list.partition_point(|r| r.0 < me.0);
+            list.insert(at, me);
+        }
     }
 }
 

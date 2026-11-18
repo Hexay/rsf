@@ -83,6 +83,8 @@ pub fn report(dir: &std::path::Path, ours: &Sci2Poses) -> Score {
     let text = std::fs::read_to_string(dir.join("det-invokes.txt")).unwrap_or_default();
     let ids = pair_ids(&rows(&text, "BaseNetworkable.SendGlobalNetworkUpdate", "ScientistNPC2"), &ours.spawns);
     println!("scientist2: {} of ours' {} paired by spawn pose", ids.len(), ours.spawns.len());
+    let lone: Vec<_> = ours.spawns.iter().filter(|s| !ids.contains_key(&s.0)).collect();
+    println!("scientist2 unpaired spawns (ours id, pose): {lone:?}");
     let ticks: Vec<Row> = ours.ticks.iter().filter_map(|&(f, id, p)| Some((f, *ids.get(&id)?, p))).collect();
     score(&text, "ScientistNPC2", "scientist2", &ticks, |id| ids.values().any(|v| *v == id))
 }
@@ -93,7 +95,8 @@ pub fn report_gen1(dir: &std::path::Path, ours: &TickPoses) {
     // NetworkPositionTick runs per type and Gen1 id up to ours' last frame (vanilla / ours): the
     // invoke jitter draws' census
     let last = ours.0.values().flatten().map(|r| r.0).max().unwrap_or(0);
-    let (mut runs, mut ids): (BTreeMap<&str, (usize, usize)>, BTreeMap<(&str, u64), (usize, usize)>) = Default::default();
+    let mut runs: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
+    let mut ids: BTreeMap<(&str, u64), (usize, usize)> = BTreeMap::new();
     for l in text.lines().filter(|l| l.contains(" BaseEntity.NetworkPositionTick ")) {
         let w: Vec<&str> = l.split_whitespace().collect();
         let (Some(f), Some(&ty), Some(id)) = (w[0].parse::<u64>().ok(), w.get(5), w.get(6).and_then(|s| s.parse::<u64>().ok())) else { continue };

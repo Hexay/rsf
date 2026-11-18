@@ -823,6 +823,36 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc40 (not gated; ungated push; base fix-npc39 647a9d2e)
+
+- Gen1 pose report (goal 1): `npc::poses::TickPoses` takes every due `NetworkPositionTick`
+  sender's pose before `DoTick` runs an invoke (tools/tap InvokeLog logs them there, so a brain
+  TickMovement's move shows one tick later); `npc_world_sci2::report_gen1` scores ScarecrowNPC,
+  ScientistNPC, TunnelDweller, UnderwaterDweller and prints NPT runs per type / Gen1 id to ours'
+  last frame (f4700; vanilla's run is 4800). `RSF_NPC_ID=<id>[,…]` prints NPCs' windows.
+- TD 3654 (goal 2): its f416 "stray" was the pose timing above; the real one (f3440) was a census
+  mislabel. A BaseAIBrain.TickMovement row logs id 0 and is owned by `where`; at a pose no id'd
+  invoke logged (moving, no NPT between brain ticks) it got a place id, so ours' jitter draw fell
+  off vanilla's (f3424). `determinism/census_chain.rs` re-owns such rows by due continuity.
+  npcw1 383/383/378, health 383, target 383; TD exact 9388 → 11498 / 12543 (3654 now exact);
+  sci2 23670 → 23500 (only 4442: patrols from f3917, vanilla doesn't; its draw timing shifts);
+  deep-sea sci2 exact 59155 (≤1 cm 64576); tiles 414/53/0, doors 442/18/0/153.
+- Scarecrow draw gaps (goal 3), measured per Gen1 id vs det-invokes: every NPT/TickMovement gap
+  is (a) the run's last 100 frames (ours stops at f4700) and (b) SpawnHandler's first population
+  tick (f1921+): vanilla's SpawnRepeating spawns Scarecrow.Population's scarecrow 5891 (f2012;
+  884 NPT, ~840 brain + NPCPlayer TickMovement runs), Boar ×5, Bear, PolarBear (f2019–2021).
+  Ours skips every NPC/animal population (`populate.rs` SIMULATED). (a)+(b) ≈ 11.6k of the 11.7k
+  NPT gap. FixedTime NPTs (cars, RHIBs, corpses, horses) draw nothing. 3606 (61/1569): ours'
+  Chase `SetNavMeshEnabled` → `PlaceOnNavMesh` warps it 2 cm at f109; vanilla chases without
+  moving until f794 (its agent counts as on the navmesh, or no sample in 6 m): probe next.
+- Ghost 5889 (goal 4): vanilla does spawn it (deepsea3 f1515, (-6108.7578, 2.6856179,
+  -1197.8605)); ours pairs, 0 exact / 1261 ≤1 cm. A probe rerun (out/npc40/vghost, tap npc3)
+  spawns it at (…, 2.6855054, -1197.8607): vanilla's own spawn moves by 0.2 mm across tap
+  builds, so its exact pose is not a stable target. Pre-drop origin z −1197.861084.
+- Vanilla probes: out/npc40/vmove{,2,3} (agent Tick / DoMovementTick / UpdatePositionAndRotation,
+  npc-combat, 450/230 frames), scratch `out/npc40/tl.py <probe> <ent> <from> <to> <base fc>`.
+  Clone rust-builds/26139947-npc40.
+
 ## fix-npc39 (not gated; ungated push; base fix-npc38 0be4c73b)
 
 - Deep-sea regression (goal 1): events37's 9e2ecafd (`deep_sea_close.rs` kill_list, global/limbo
