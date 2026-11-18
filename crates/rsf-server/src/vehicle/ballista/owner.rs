@@ -29,8 +29,8 @@ pub(super) fn can_rotate(world: &World, e: Entity) -> bool {
 }
 
 /// port: BaseVehicle.VehicleFixedUpdate's `Reserved7 = DetermineIfStationary()`
-/// (`rigidBody.IsSleeping() && !AnyMounted()`), for Ballistas only: other vehicles keep the flag
-/// they were saved or recorded with. No rigidbody here: asleep = no pinned move within
+/// (`rigidBody.IsSleeping() && !AnyMounted()`), for Ballistas only: a replay pins other vehicles'
+/// flips (`track_pins::StationaryPins`). No rigidbody here: asleep = no pinned move within
 /// `track::MOVING_WINDOW`. Gotcha: vanilla's fresh body is awake for its first moments (kinematic
 /// for 1 s, then woken); ours is stationary from its first frame.
 #[crate::probe::hit]

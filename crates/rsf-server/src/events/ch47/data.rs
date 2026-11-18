@@ -1,6 +1,6 @@
 //! The CH47's data: truth ch47.json (tools/truth Ch47Dump): the world's `CH47DropZone`s and
 //! `CH47LandingZone`s (world-dependent: dumped on the world it runs), the prefab's dismount points,
-//! each seat prefab's `mountAnchor` chain and the dropped crate's body; plus the prefab's raw fields
+//! each seat prefab's `mountAnchor` chain, the dropped crate's body and the server gibs; plus the prefab's raw fields
 //! (truth entities.json, `Params`).
 
 use std::collections::HashMap;
@@ -29,6 +29,9 @@ pub struct Ch47Data {
     pub seat_anchors: HashMap<String, Vec<Local>>,
     pub crate_body: Option<BodyDef>,
     pub body: super::body::Body,
+    /// `serverGibs` and its gib source pieces (local position, rotation), ServerGib.CreateGibs order.
+    pub gib_prefab: String,
+    pub gibs: Vec<crate::events::heli::wreck::GibPose>,
 }
 
 fn body(b: &Value) -> super::body::Body {
@@ -63,6 +66,8 @@ impl Ch47Data {
             seat_anchors: j.get("seatAnchors").and_then(Value::as_object).map(|m| m.iter().map(|(k, c)| (k.clone(), chain_of(c))).collect()).unwrap_or_default(),
             crate_body: j.get("crate").and_then(crate::events::data::body_def),
             body: body(j.get("body").unwrap_or(&Value::Null)),
+            gib_prefab: j.get("servergibs").and_then(Value::as_str).unwrap_or_default().to_owned(),
+            gibs: arr("gibs").iter().filter_map(|g| Some((vec(g.get("position")?)?, rot(g.get("rotation")?)?, crate::events::heli::wreck::gib_name(g)))).collect(),
         }
     }
 
