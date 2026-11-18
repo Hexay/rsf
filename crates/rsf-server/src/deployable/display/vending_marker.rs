@@ -34,6 +34,34 @@ pub fn template_marker(world: &mut World, e: Entity) -> Option<u64> {
     kids.into_iter().find(|&c| ctx::is(world, c, "VendingMachineMapMarker")).map(|c| ctx::net_id(world, c))
 }
 
+#[crate::probe::hit]
+/// port: VendingMachine.IsInUnopenedDeepSea — at `at` (`IsInDeepSeaCached`: machines don't move).
+pub fn in_unopened_deep_sea(world: &mut World, at: rsf_physics::Vec3) -> bool {
+    crate::deep_sea::is_inside_deep_sea(at) && crate::deep_sea::instance(world).is_some_and(|d| !ctx::has(world, d, crate::base::flags::OPEN))
+}
+
+/// Whether `prefab` is a vending machine's map marker (a template child [`in_unopened_deep_sea`]
+/// hides: the machine's ServerInit made none there).
+pub fn is_marker(world: &World, prefab: u32) -> bool {
+    world.resource::<Prefabs>().get(prefab).is_some_and(|p| p.is("VendingMachineMapMarker"))
+}
+
+#[crate::probe::hit]
+/// port: NPCVendingMachine.RefreshDeepSeaMapMarkers (DeepSeaManager.OnFlagsChanged on an Open
+/// change) — every NPC machine in the deep sea re-runs UpdateMapMarker, in registration order.
+pub fn refresh_deep_sea_map_markers(world: &mut World) {
+    let mut q = world.query::<(Entity, &Networkable, &Vending, &Transform)>();
+    let mut es: Vec<(u64, Entity)> = q
+        .iter(world)
+        .filter(|(_, _, v, t)| v.m.npc.is_some() && crate::deep_sea::is_inside_deep_sea(t.position.into()))
+        .map(|(e, n, _, _)| (n.id.0, e))
+        .collect();
+    es.sort_unstable();
+    for (_, e) in es {
+        super::vending_env::with_machine(world, e, |env, m| rsf_deploy::vending::update_map_marker(env, m, false));
+    }
+}
+
 /// `CreateEntity(mapMarkerPrefab, position, identity)`: unsaved, dies with the machine; spawned
 /// (`ServerInit`, first snapshot) by [`MarkerEnv::spawn_or_update_marker`].
 fn create(world: &mut World, vm: Entity) -> Option<u64> {

@@ -71,9 +71,11 @@ namespace Rsf.Truth
             for (var i = 0; i < made.Count; i++) index[made[i]] = i + 1;
             var children = made.Select(c => Child(c, root, index, embedded.Contains(c))).ToList();
             if (!rootGone) root.Kill();
+            // Read every child before killing survivors: an elevator's kill takes its lift along.
+            var dies = made.Select(c => c.IsDestroyed).ToList();
             for (var i = 0; i < made.Count; i++)
             {
-                ((SortedDictionary<string, object>)children[i])["diesWithRoot"] = made[i].IsDestroyed;
+                ((SortedDictionary<string, object>)children[i])["diesWithRoot"] = dies[i];
                 if (!made[i].IsDestroyed) made[i].Kill();
             }
             var rec = Out.Obj();

@@ -87,10 +87,7 @@ pub fn install(world: &mut World) {
 /// to the ocean (level 0) over Ocean | Oceanside topology.
 #[crate::probe::hit]
 pub fn water_surface(world: &World, p: PVec3) -> f32 {
-    let Some(l) = world.get_resource::<crate::world::layers::TerrainLayers>() else { return 0.0 };
-    let level = l.water.as_ref().map_or(crate::world::height::TERRAIN_Y, |m| m.water_height(p.x, p.z));
-    let ocean = l.topology.topology(l.normalize(p.x), l.normalize(p.z)) & 384 != 0;
-    if level < 0.0 && ocean { level.max(0.0) } else { level }
+    world.get_resource::<crate::world::layers::TerrainLayers>().map_or(0.0, |l| l.water_level(p.x, p.z))
 }
 
 /// port: CargoShip.TriggeredEventSpawn — before `Spawn`: offshore at the water surface; with the

@@ -367,6 +367,34 @@ Docs:
   - Scores: cycle 33936/33937, NAV 33937/33937, supplies1 46849/46850, sci2 ≤1 cm 73500
     (exact 68668), ds39 NAV 33624/33624; npcw1 navtiles 426/53/0, doors 442/18/0/153, world
     check 387 npcs (pos_1m 375). out/ev41/scores.sh, ds.sh.
+- fix-events42 (base fix-events41 e1a26c04; ungated push; tools out/ev42: build.sh, scores.sh,
+  ds.sh, poscmp.py, geocmp.py, dwr.py, geo.sh):
+  - **GetHeight/GetNormal in the deep sea**: `deepSeaHeights` lives in `world::HeightMap` and
+    rsf-physics `Terrain` (one writer, `deep_sea_terrain::publish`; frame and floor in
+    `rsf_physics::terrain::deep_sea`); `TerrainWaterMap.GetHeight` there = −50. Caller audit: all
+    `GetHeight(Vector3)` sites now route; socket_mod/AntiHack mesh checks use the map mesh as
+    vanilla. `BaseSpawnPoint.DropToGround`'s terrain clamp ported. ds39 metal detector sources
+    104/104 ≤1 cm (101 before; the 6.1 vs 1.6 one was the clamp).
+  - **BoatBuildingStation.ServerInit** (`deployable/boat_station.rs`, truth `IsStatic`): 6/6 ≤1 cm.
+  - **Elevator lift**: truth ChildrenDump read `diesWithRoot` after killing earlier survivors (an
+    elevator's kill takes its lift). Fixed dumper; staged out/truth-stage/events42/children.json =
+    installed + the new dump's loose `diesWithRoot` (33 flips: 3 lifts, 30 vending markers;
+    `dwr.py`). ds39 lift killed as a root in KillAll (f5677 vs vanilla 5694), killdiff row gone.
+  - **Vending markers**: the 30 flips exposed ours' template markers (city children; vanilla's
+    city spawn makes none). Ported `IsInUnopenedDeepSea` (was never set), `RefreshDeepSeaMapMarkers`
+    on the manager's Open change, and template markers hidden in the unopened deep sea.
+  - Scores: see the sha's message (deepsea3 / NAV / supplies1 / sci2); ds39 NAV 33624/33624.
+  - Not done / Next:
+    - Ghost-ship door bits: ours spawns none of a ghost ship's nested entities (truth children
+      `rootGone`: JunkPileWater on land kills itself in Spawn). Fix: dump JunkPileWater at
+      (−5900, 0, 0), adopt those roots (`dwr.py` does), then drop the root's baked copies of all
+      embedded children in `navbuild::collect` (tried, reverted unmeasured). geocmp baseline:
+      3577/4117 identical, 420 pairs with ours-only tris (doors, ~10 m boxes).
+    - Vending markers: vanilla spawns its 10 at the open (f4463); check ours' frame now.
+    - npcw1 world check and filtered regress were not rerun (DropToGround clamp touches every
+      spawn-group drop): run `tools/npc-world.sh` and ≤10 NPC/deep-sea regress entries first.
+    - Merge with origin/master (children/spawn.rs: one spawns_own implementation, keep workcart
+      ids and rowboat children).
 
 ## World checks
 
@@ -393,6 +421,10 @@ fix-events30 also re-ran every vehicle world check on the `player_sync_cycle` bi
 ram 903/903, horse 1001/1001, sub 3137/3137, trains 1937/1937 (all as documented before).
 
 ## Install at merge
+
+- fix-events42: out/truth-stage/events42/children.json → out/truth/26139947/children.json
+  (installed file + corrected loose `diesWithRoot`; the dumper fix writes the same on the next
+  `task truth`, SEED=12345 SIZE=1000 on 26139947-events12).
 
 - fix-events41: out/truth-stage/events41/deepseaheights.json → out/truth/26139947/deepseaheights.json
   (new file, staged on 26139947-events12, SEED=12345 SIZE=1000; tools/truth DeepSeaHeightsDump

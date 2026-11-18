@@ -1,5 +1,9 @@
 //! The terrain heightmap and vanilla's bilinear height query.
 
+use std::sync::Arc;
+
+use rsf_physics::terrain::deep_sea;
+
 /// `terrainData.size.y` (TerrainGenerator.cs:39).
 pub const TERRAIN_HEIGHT: f32 = 1000.0;
 /// `TerrainMeta.Position.y` [inferred: vanilla 1000/12345 heights decode to -50..+51 m, the same
@@ -14,16 +18,30 @@ pub struct HeightMap {
     res: usize,
     /// Row-major, `z * res + x`, as `TerrainHeightMap.src`.
     data: Vec<i16>,
+    /// `deepSeaHeights`, written only through `deep_sea_terrain::publish`.
+    deep_sea: Arc<Vec<i16>>,
 }
 
 impl HeightMap {
     /// `None` unless `data` is a non-empty square.
     pub fn new(size: u32, res: usize, data: Vec<i16>) -> Option<Self> {
-        (res >= 2 && data.len() == res * res).then_some(Self {
+        (res >= 2 && data.len() == res * res).then(|| Self {
             size: size as f32,
             res,
             data,
+            deep_sea: deep_sea::floor_layer(res),
         })
+    }
+
+    pub fn deep_sea(&self) -> &Arc<Vec<i16>> {
+        &self.deep_sea
+    }
+
+    /// Replaces `deepSeaHeights` (ignored unless `res`²).
+    pub fn set_deep_sea(&mut self, data: Arc<Vec<i16>>) {
+        if data.len() == self.data.len() {
+            self.deep_sea = data;
+        }
     }
 
     /// The `.map` "height" layer: little-endian shorts, resolution recovered from the length.
@@ -56,6 +74,10 @@ impl HeightMap {
     /// port: TerrainHeightMapJobs.HeightMapData.GetHeight01(Vector2,ReadOnly,int)
     #[crate::probe::hit]
     pub fn height01(&self, u: f32, v: f32) -> f32 {
+        self.height01_in(&self.data, u, v)
+    }
+
+    fn height01_in(&self, data: &[i16], u: f32, v: f32) -> f32 {
         let last = self.res - 1;
         let fx = u * last as f32;
         let fz = v * last as f32;
@@ -67,23 +89,30 @@ impl HeightMap {
         let dz = if fz < last as f32 { self.res } else { 0 };
         let i = z * self.res + x;
         // Mono: each statement in double, narrowed once (the bottom row is never stored)
-        let h = |i: usize| f64::from(f32::from(self.data[i]) * SHORT_TO_FLOAT);
+        let h = |i: usize| f64::from(f32::from(data[i]) * SHORT_TO_FLOAT);
         let (tx, tz) = (f64::from(tx), f64::from(tz));
         let top = f64::from(((h(i + dx) - h(i)) * tx + h(i)) as f32);
         (((h(i + dz + dx) - h(i + dz)) * tx + h(i + dz) - top) * tz + top) as f32
     }
 
-    /// port: TerrainHeightMap.GetHeight(Vector3) — world x/z in, world y out.
+    /// port: TerrainHeightMap.GetHeight(Vector3) — world x/z in, world y out; inside the deep sea
+    /// over `deepSeaHeights` (rsf_physics::terrain::deep_sea).
     #[crate::probe::hit]
     pub fn height(&self, x: f32, z: f32) -> f32 {
-        let u = self.normalize(x).clamp(0.0, 1.0);
-        let v = self.normalize(z).clamp(0.0, 1.0);
-        (f64::from(TERRAIN_Y) + f64::from(self.height01(u, v)) * f64::from(TERRAIN_HEIGHT)) as f32
+        let h01 = match deep_sea::normalize(x, z) {
+            Some((u, v)) => self.height01_in(&self.deep_sea, u, v),
+            None => self.height01(self.normalize(x).clamp(0.0, 1.0), self.normalize(z).clamp(0.0, 1.0)),
+        };
+        (f64::from(TERRAIN_Y) + f64::from(h01) * f64::from(TERRAIN_HEIGHT)) as f32
     }
 
-    /// port: TerrainWaterMap.GetHeight(Vector3) over the "water" layer (no DeepSea: inside the map).
+    /// port: TerrainWaterMap.GetHeight(Vector3) over the "water" layer; `DeepSeaDepth` (the sea
+    /// floor) inside the deep sea.
     #[crate::probe::hit]
     pub fn water_height(&self, x: f32, z: f32) -> f32 {
+        if deep_sea::contains(x, 0.0, z) {
+            return deep_sea::FLOOR_DEPTH;
+        }
         let last = self.res - 1;
         let (fx, fz) = (self.normalize(x) * last as f32, self.normalize(z) * last as f32);
         let (x0, z0) = ((fx as i32).clamp(0, last as i32) as usize, (fz as i32).clamp(0, last as i32) as usize);

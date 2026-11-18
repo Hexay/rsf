@@ -58,7 +58,12 @@ pub(super) fn spawn_filtered(world: &mut World, root: Entity, keep: impl Fn(&Chi
     };
     let base = Made { e: root, pos, rot: crate::entity::bounds::rotation_of(world, root) };
     let mut made = vec![Some(base)];
+    let hide_markers = crate::deployable::display::vending_marker::in_unopened_deep_sea(world, pos);
     for d in defs.iter() {
+        if hide_markers && crate::deployable::display::vending_marker::is_marker(world, d.prefab) {
+            made.push(None);
+            continue;
+        }
         let parent = match d.attach {
             Attach::Parent { index, bone } => match made.get(index).copied().flatten() {
                 Some(p) => Some((p, bone)),

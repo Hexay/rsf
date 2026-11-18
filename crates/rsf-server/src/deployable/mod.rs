@@ -3,6 +3,7 @@
 //! surface.json, that declaration's guards run as the generated `OnRpcMessage` runs them, then
 //! the family's port. Status and what is not ported: docs/server/DEPLOYABLES.md.
 
+pub mod boat_station;
 pub mod ctx;
 
 pub mod display;
@@ -96,6 +97,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     quarry::server_init(world, e);
     quarry::survey::crater_server_init(world, e);
     excavator::server_init(world, e);
+    boat_station::server_init(world, e);
 }
 
 /// `rsf.call` of a trap or mailbox method (`+rsf.scenario`; `first`: the first argument's tagged

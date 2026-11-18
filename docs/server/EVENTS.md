@@ -243,8 +243,12 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   the higher short. The nav tile builder samples it for tiles centred inside the bounds
   (`CreateSampler(deepSea)`); the manager's InitShared walls and y −50 floor cube are colliders and
   nav sources. Island tiles: 3577/4117 byte-identical to vanilla's v1 geo dumps (out/ev41), the
-  rest ulp-level except ghost-ship door bits (TODO). TODO: `TerrainHeightMap.GetHeight` in the deep
-  sea (`world::height` callers sample the map: a MetalDetectorSource lands 4.5 m low), shore data.
+  rest ulp-level except ghost-ship door bits (TODO). `GetHeight`/`GetNormal(Vector3)` inside the
+  bounds sample this layer (`world::HeightMap::height` and rsf-physics `Terrain::height/normal`
+  share it: `deep_sea_terrain::publish` is the one writer, rsf_physics::terrain::deep_sea the
+  frame); `TerrainWaterMap.GetHeight` there is −50 (the ocean topology still raises the water
+  level to 0). Spawn points' `DropToGround` clamps up to it first. TODO: shore data.
+  Static `BoatBuildingStation`s (truth `IsStatic`) move to the water surface + 0.57 in ServerInit.
   `attachToParent` groups (NPCSpawner, JunkPileWaterSpawner: ghost ships, dive sites, water junk
   piles) parent each spawn (`SetParent(…, worldPositionStays)`, `children::parenting`): the kill
   list skips them, they die with the ship. A parented NPC's moves keep its local pose

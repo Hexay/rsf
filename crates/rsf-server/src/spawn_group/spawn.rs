@@ -202,10 +202,13 @@ fn location(world: &mut World, p: &Point) -> (Vec3, Quat) {
 }
 
 #[crate::probe::hit]
-/// port: BaseSpawnPoint.DropToGround's ground ray. TODO: the terrain clamp before it, which
-/// needs TerrainCollision.GetIgnore (tunnels and labs sit below the terrain).
+/// port: BaseSpawnPoint.DropToGround — up to the terrain (outside terrain-ignore volumes: tunnels,
+/// labs), then the ground ray.
 fn drop_to_ground(world: &World, pos: &mut Vec3, rot: &mut Quat) {
     let phys = world.resource::<crate::physics::Physics>();
+    if phys.world.terrain().is_some() && !phys.world.terrain_ignored(v3(pos.x, pos.y, pos.z), 0.01) {
+        pos.y = pos.y.max(phys.world.terrain_height(pos.x, pos.z));
+    }
     let origin = v3(pos.x, pos.y + 0.25, pos.z);
     if let Some(hit) = phys.world.raycast(origin, v3(0.0, -1.0, 0.0), 20.25, &QueryFilter::mask(GROUND_MASK)) {
         super::anchored::trace_ground_hit(phys, origin, &hit);
