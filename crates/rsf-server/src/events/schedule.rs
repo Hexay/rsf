@@ -112,6 +112,9 @@ pub fn trigger(world: &mut World, i: usize) {
     };
     world.resource_mut::<Schedules>().0[i].hours_remaining = hours;
     if let Some(ev) = def.events.get(pick as usize) {
+        if ev.ty == "TriggeredEventPrefab" && crate::plugins::event_hooks::event_trigger(world, &def.name, ev) {
+            return;
+        }
         run_event(world, ev);
     }
 }

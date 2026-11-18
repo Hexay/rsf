@@ -57,7 +57,8 @@ fn fire_item_use(world: &mut World, e: Entity, uid: u64, mut item: HookItem, n: 
 /// gate until it asks nothing new; each new question fires the hook on the world as it was
 /// before the move (vanilla asks mid-move, where an earlier step of the same move is already done).
 pub fn settle_accept(world: &mut World, player: Option<Entity>, mut dry: impl FnMut(&World, &mut Gate)) -> Gate {
-    if ![Hook::CanAcceptItem, Hook::CanWearItem, Hook::CanStackItem].into_iter().any(subscribed) {
+    let hooks = [Hook::CanAcceptItem, Hook::CanWearItem, Hook::CanEquipItem, Hook::CanStackItem, Hook::OnMaxStackable];
+    if !hooks.into_iter().any(subscribed) {
         return Gate::open();
     }
     let mut gate = Gate::listening();
@@ -68,8 +69,13 @@ pub fn settle_accept(world: &mut World, player: Option<Entity>, mut dry: impl Fn
         dry(world, &mut gate);
         let wear = gate.take_wear_asked();
         let stack = gate.take_stack_asked();
+        let max = gate.take_max_asked();
         let asked = gate.take_asked();
-        if !wear.is_empty() || !stack.is_empty() {
+        if !wear.is_empty() || !stack.is_empty() || !max.is_empty() {
+            for (ask, item) in max {
+                let n = super::stack_hooks::max_stackable(world, ask.0, &item, ask.3);
+                gate.answer_max(ask, n);
+            }
             for (ask, item) in wear {
                 let ok = can_wear_item(world, ask.0, &item, ask.3);
                 gate.answer_wear(ask, ok);
@@ -117,16 +123,18 @@ pub fn can_accept_item(world: &mut World, container: u64, item: &Item, target: i
     }
 }
 
-/// CanWearItem(inventory, item, targetSlot, player) — start of PlayerInventory.CanWearItem, the
-/// wear container's `canAcceptItem`: a `bool` replaces vanilla's check (the flag slot).
+/// CanWearItem / CanEquipItem(inventory, item, targetSlot, player) — start of
+/// PlayerInventory.CanWearItem / CanEquipItem, the wear / belt container's `canAcceptItem`: a
+/// `bool` replaces vanilla's check (the flag slot).
 fn can_wear_item(world: &mut World, container: u64, item: &Item, target: i32) -> Option<bool> {
-    if !subscribed(Hook::CanWearItem) {
+    let (owner, which) = container_owner(world, container)?;
+    let hook = if which == crate::item::moves::BELT as i32 { Hook::CanEquipItem } else { Hook::CanWearItem };
+    if !subscribed(hook) {
         return None;
     }
-    let (owner, which) = container_owner(world, container)?;
     let mut hi = hook_item(item);
     let args = Args { value: item.uid, value2: container, ints: [which, target, 0], item: Some(&mut hi), ..Args::default() };
-    call_out(world, Hook::CanWearItem, owner, None, args).1
+    call_out(world, hook, owner, None, args).1
 }
 
 /// CanStackItem(item, targetItem) — start of Item.CanStack, `a` the stack, `b` the moving item,
@@ -178,7 +186,7 @@ pub fn melee_thrown(world: &mut World, player: Entity, item: &Item, amount: i32)
 }
 
 /// The owner and which of its containers: a player's main/belt/wear index, -1 = a loot inventory.
-fn container_owner(world: &mut World, uid: u64) -> Option<(Entity, i32)> {
+pub(super) fn container_owner(world: &mut World, uid: u64) -> Option<(Entity, i32)> {
     let mut players = world.query::<(Entity, &PlayerInventory)>();
     let player = players
         .iter(world)

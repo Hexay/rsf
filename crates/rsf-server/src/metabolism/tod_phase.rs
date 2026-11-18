@@ -1,11 +1,15 @@
 //! `TOD_Time.timeFraction` at a replayed window's load: not saved, so pinned from the `dateTime`
 //! EnvSync networked during the window (`clock_ticks.tod`, every 5 s `UpdateNetwork`) — the
 //! first phase whose run over vanilla's recorded frames gives every sample, within a frame of its
-//! send (the invoke and TOD_Time.Update run in an unknown order).
+//! send (the invoke and TOD_Time.Update run in an unknown order). Captures without recorded
+//! frames (nor the save's `Time.time`) pin a head start instead (`by_time`), once the pins'
+//! clock starts: docs/server/METABOLISM.md § Environment.
+
+use std::collections::HashMap;
 
 use bevy_ecs::prelude::*;
 
-use super::tod::{TodClock, day_length};
+use super::tod::{STEP, TodClock, day_length};
 use crate::clocks::save_clock::frame_index;
 use crate::gather::pins::SpawnPins;
 
@@ -13,13 +17,79 @@ use crate::gather::pins::SpawnPins;
 const PHASES: u32 = 256;
 /// Frames either side of a sample's frame its value may come from.
 const SLACK: usize = 2;
+/// A sample's capture stamp after its send (mean over build2-portal / deaths-woundroll-s15's
+/// recorded frames: 2.6 / 2.3 ms).
+const LATENCY: f64 = 0.0025;
 
-/// The pinned phase; `None` without samples or recorded frames (vanilla's fresh start: 0).
-pub fn pin(world: &World, c: &TodClock) -> Option<f32> {
+/// What an update before the pin learns.
+pub enum Phase {
+    /// `timeFraction` at the load.
+    Pinned(f32),
+    /// Seconds the clock is ahead of the loaded one at the load (behind when negative).
+    HeadStart(f64),
+    /// No samples (vanilla's fresh start: 0).
+    Unpinned,
+    /// Send times need the pins' clock, not started yet.
+    Wait,
+}
+
+pub fn pin(world: &World, c: &TodClock) -> Phase {
+    let Some(clocks) = world.get_resource::<SpawnPins>().map(|p| &p.clocks) else { return Phase::Unpinned };
+    if !clocks.frames.is_empty() {
+        return by_frames(world, c).map_or(Phase::Unpinned, Phase::Pinned);
+    }
+    if clocks.tod_t.is_empty() {
+        return Phase::Unpinned;
+    }
+    let Some(start) = crate::animal::puppet::clock_start(world) else { return Phase::Wait };
+    by_time(world, c, start.as_secs_f64()).map_or(Phase::Unpinned, Phase::HeadStart)
+}
+
+/// The clock as loaded, pinned, then the frames run while the pin waited.
+pub fn apply(c: &mut TodClock, phase: Phase, length: Option<f32>) {
+    match phase {
+        Phase::Wait => return,
+        Phase::Unpinned => {}
+        Phase::Pinned(f) => {
+            c.fraction = f;
+            c.loaded.iter_mut().for_each(|l| l.fraction = f);
+        }
+        Phase::HeadStart(u) => {
+            if let (Some(l), Some(length)) = (c.loaded.as_deref(), length) {
+                let mut r = l.clone();
+                if u >= 0.0 {
+                    let steps = (u / f64::from(STEP)).floor();
+                    (0..steps as u32).for_each(|_| _ = r.frame(STEP, length));
+                    r.fraction = (u - steps * f64::from(STEP)) as f32;
+                } else {
+                    r.hold = -u as f32;
+                    c.save_lead = r.hold;
+                }
+                for &dt in &c.waited {
+                    r.advance(dt, length);
+                }
+                (c.cycle, c.fraction, c.hold) = (r.cycle, r.fraction, r.hold);
+            }
+        }
+    }
+    c.phased = true;
+    c.waited.clear();
+}
+
+/// The live clock's end-save dateTime. A late head start is vanilla's save delay (preroll counts
+/// it as load gap); its end save runs as late after the mark, so the clock is run on by as much.
+pub fn led(c: &TodClock, length: Option<f32>) -> i64 {
+    let Some(length) = length.filter(|_| c.save_lead > 0.0) else { return c.binary() };
+    let mut r = c.clone();
+    r.advance(c.save_lead, length);
+    r.binary()
+}
+
+fn by_frames(world: &World, c: &TodClock) -> Option<f32> {
     let clocks = &world.get_resource::<SpawnPins>()?.clocks;
     let start = frame_index(world, world.get_resource::<crate::persist::clocks::LoadedAt>()?.time)?;
     let samples: Vec<(usize, i64)> = clocks.tod.iter().map(|&(k, v)| (k as usize, v)).filter(|&(k, _)| k >= start + SLACK).collect();
-    if samples.is_empty() || clocks.frames.is_empty() {
+    if samples.is_empty() {
         return None;
     }
     let length = day_length(world, c.day_length)?;
@@ -51,4 +121,67 @@ pub fn pin(world: &World, c: &TodClock) -> Option<f32> {
     let (best, n) = (0..PHASES).map(|i| (i as f32 * step, score(i as f32 * step))).max_by_key(|&(f, n)| (n, std::cmp::Reverse((f * 1e6) as u32)))?;
     tracing::info!("TOD timeFraction pinned at {best} ({n} of {} networked dateTime samples)", samples.len());
     Some(best)
+}
+
+/// The head start `u` most samples agree on: a sample networked after `n` steps from the load,
+/// sent `e` s after it on the sim clock (`origin` + pins' time − LATENCY), needs
+/// `n·STEP ≤ u + e < (n + 1)·STEP`. The middle of the best overlap.
+fn by_time(world: &World, c: &TodClock, origin: f64) -> Option<f64> {
+    let clocks = &world.get_resource::<SpawnPins>()?.clocks;
+    let loaded = f64::from(world.get_resource::<crate::persist::clocks::LoadedAt>()?.time);
+    let length = day_length(world, c.day_length)?;
+    let samples: Vec<(f64, i64)> = clocks.tod_t.iter().map(|&(t, v)| (origin + t - LATENCY - loaded, v)).filter(|&(e, _)| e > 0.0).collect();
+    let end = samples.last()?.0 + 2.0;
+    let mut r = c.loaded.as_deref()?.clone();
+    r.fraction = 0.0;
+    let mut steps: HashMap<i64, f64> = HashMap::from([(r.binary(), 0.0)]);
+    for n in 1..=(end / f64::from(STEP)) as u32 {
+        r.frame(STEP, length);
+        steps.entry(r.binary()).or_insert(f64::from(n));
+    }
+    let step = f64::from(STEP);
+    let mut edges: Vec<(f64, i32)> = samples
+        .iter()
+        .filter_map(|&(e, v)| steps.get(&v).map(|&n| (n * step - e, (n + 1.0) * step - e)))
+        .flat_map(|(lo, hi)| [(lo, 1), (hi, -1)])
+        .collect();
+    edges.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+    let (mut depth, mut best, mut at) = (0, 0, None);
+    for (i, &(x, d)) in edges.iter().enumerate() {
+        depth += d;
+        if depth > best {
+            best = depth;
+            at = edges.get(i + 1).map(|&(next, _)| (x, next));
+        }
+    }
+    let (lo, hi) = at?;
+    let u = (lo + hi) / 2.0;
+    tracing::info!("TOD timeFraction pinned by send time: head start {u:.4} s in [{lo:.4}, {hi:.4}) ({best} of {} networked dateTime samples agree)", samples.len());
+    Some(u)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::metabolism::tod::TimeCurves;
+
+    const NOON: i64 = 0x48D8_0000_0000_0000 | (638_000_000_000_000_000 + 432_000_000_000);
+
+    fn waited(frames: usize) -> TodClock {
+        let mut c = TodClock::load(NOON, TimeCurves::new(&std::array::from_fn(|h| h as f32)), 80.0);
+        c.waited = vec![1.0 / 240.0; frames];
+        c
+    }
+
+    #[test]
+    fn a_head_start_reruns_the_waited_frames_from_the_load() {
+        let (mut ahead, mut behind) = (waited(22), waited(22));
+        apply(&mut ahead, Phase::HeadStart(f64::from(STEP)), Some(80.0));
+        apply(&mut behind, Phase::HeadStart(-1.5 * f64::from(STEP)), Some(80.0));
+        let mut plain = waited(0);
+        (0..22).for_each(|_| _ = plain.frame(1.0 / 240.0, 80.0));
+        let step = |c: &TodClock| ((c.binary() - plain.binary()) as f64 / 1e7 / 0.6).round() as i64;
+        assert_eq!((step(&ahead), step(&behind)), (1, -1));
+        assert!(ahead.phased && ahead.waited.is_empty() && behind.hold == 0.0);
+    }
 }

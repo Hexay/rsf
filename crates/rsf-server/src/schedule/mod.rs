@@ -128,6 +128,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::animal::puppet::frame,
                 crate::animal::brain::frame,
                 crate::npc::brain::frame,
+                crate::npc::sci2::frame,
                 crate::events::dump::late,
                 crate::vehicle::frame,
                 crate::parent::trigger::frame,

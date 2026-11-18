@@ -220,16 +220,12 @@ pub fn send_position_at(world: &mut World, e: Entity, time: f32) {
     };
     let Some(g) = net.group else { return };
     let occluded = world.get::<Player>(e).is_some();
-    let to: Vec<ConnId> = {
+    let subs: Vec<(ConnId, Option<Entity>)> = {
         let index = &world.resource::<SubscriberIndex>().0;
-        world
-            .resource::<Groups>()
-            .subscribers(g)
-            .iter()
-            .copied()
-            .filter(|c| !occluded || index.get(c).is_none_or(|&v| should_network_to(world, e, v)))
-            .collect()
+        world.resource::<Groups>().subscribers(g).iter().map(|c| (*c, index.get(c).copied())).collect()
     };
+    let to: Vec<ConnId> =
+        subs.into_iter().filter(|&(_, v)| !occluded || v.is_none_or(|v| should_network_to(world, e, v))).map(|(c, _)| c).collect();
     let p = world.get::<Player>(e);
     let rot = p.map_or(tf.rotation, Player::network_rotation);
     let at = p.map_or((tf.position, None), |p| crate::parent::network_position(p, &tf));

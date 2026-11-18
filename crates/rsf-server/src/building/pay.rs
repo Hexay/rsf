@@ -9,7 +9,7 @@ use super::defs::Cost;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::{NetId, NetIds, NetIndex, kill};
 use crate::item::Item;
-use crate::item::take::{player_amount, player_take, use_item as use_up};
+use crate::item::take::{player_amount, player_take, splitter, use_item as use_up};
 use crate::truth::ItemDefinitions;
 
 /// `Client_OnRepairFailedResources`.
@@ -50,19 +50,20 @@ pub fn remove_item(world: &mut World, item: &Item) {
 /// port: PlayerInventory.Take(collect, itemid, amount)
 #[crate::probe::hit]
 pub fn take(world: &mut World, player: Entity, itemid: i32, amount: i32) -> Vec<Item> {
+    let answer = crate::plugins::stack_hooks::take_split(
+        world,
+        player,
+        |w| w.get::<PlayerInventory>(player).map(|i| i.containers.clone()),
+        |c, defs, split| {
+            player_take(c, defs, itemid, amount, &mut Vec::new(), split);
+        },
+    );
     let mut collect = Vec::new();
     world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
         world.resource_scope(|world, mut ids: Mut<NetIds>| {
             if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
-                let mut uid = || ids.take().0;
-                player_take(
-                    &mut inv.containers,
-                    &defs,
-                    itemid,
-                    amount,
-                    &mut collect,
-                    &mut uid,
-                );
+                let mut split = splitter(|| ids.take().0, answer.as_ref());
+                player_take(&mut inv.containers, &defs, itemid, amount, &mut collect, &mut split);
             }
         });
     });

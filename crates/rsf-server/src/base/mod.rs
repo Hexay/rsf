@@ -20,6 +20,7 @@ mod lock_save;
 pub mod locker;
 pub mod mailbox;
 pub mod oven;
+mod oven_info;
 pub mod oven_items;
 pub mod oven_model;
 pub mod oven_scenario;

@@ -9,6 +9,7 @@ pub mod hackable;
 pub mod nested;
 pub mod panel;
 pub mod pickup;
+mod place;
 pub mod refresh;
 pub mod swap;
 
@@ -27,6 +28,7 @@ const DROP_ITEMS: &str = "DropUtil.DropItems";
 use crate::truth::loot::{LootSpawn, LootTables};
 use crate::truth::{ItemDefinitions, Prefabs};
 pub(crate) use fill::{apply_npc_loot, fill_loot};
+pub(crate) use place::{move_or_remove, move_to, move_to_gated, move_to_with};
 
 /// `StorageContainer.inventory`.
 #[derive(Component, Debug, Clone)]
@@ -113,7 +115,7 @@ pub(crate) fn spawn_loot(world: &mut World, prefab: u32, c: &mut ItemContainer) 
     if t.scrap_amount > 0
         && let Some(item) = create(world, "scrap", t.scrap_amount)
     {
-        move_or_remove(world, c, item);
+        move_or_remove(world, None, c, item);
     }
 }
 
@@ -172,7 +174,7 @@ pub(super) fn spawn_into(world: &mut World, spawn: &LootSpawn, c: &mut ItemConta
                 break;
             };
             n -= item.amount;
-            move_or_remove(world, c, item);
+            move_or_remove(world, None, c, item);
         }
     }
 }
@@ -183,63 +185,6 @@ fn create(world: &mut World, shortname: &str, amount: i32) -> Option<Item> {
     let mut item = crate::item_create::create(world, itemid, amount)?;
     crate::item_create::virgin_spawn(world, &mut item, false);
     Some(item)
-}
-
-/// `Item.MoveToContainer(container)` for a loose item: onto the highest-slot stack of the same
-/// item with room (again for the rest, as vanilla recurses; ownership migrates), else the first
-/// free slot; the rest comes back when neither. `move_to_with`: for a container borrowed from
-/// the world.
-pub(crate) fn move_to(world: &World, c: &mut ItemContainer, item: Item) -> Option<Item> {
-    move_to_with(world.resource::<ItemDefinitions>(), c, item)
-}
-pub(crate) fn move_to_with(defs: &ItemDefinitions, c: &mut ItemContainer, item: Item) -> Option<Item> {
-    match place(defs, c, item) {
-        Placed::Inserted | Placed::Stacked(_) => None,
-        Placed::Rest(rest) => Some(rest),
-    }
-}
-
-/// Where `move_to` put an item: a fully stacked item is spent (vanilla `Remove`s it).
-enum Placed {
-    Inserted,
-    Stacked(Item),
-    Rest(Item),
-}
-
-fn place(defs: &ItemDefinitions, c: &mut ItemContainer, mut item: Item) -> Placed {
-    let max = c.max_stackable(&item);
-    while let Some(s) = c
-        .items
-        .iter_mut()
-        .filter(|s| s.amount < max && s.can_stack(defs, max, &item))
-        .max_by_key(|s| s.position)
-    {
-        let n = (max - s.amount).min(item.amount);
-        s.amount += n;
-        item.amount -= n;
-        item.migrate_ownership(s, n);
-        c.dirty = true;
-        if item.amount == 0 {
-            return Placed::Stacked(item);
-        }
-    }
-    if !c.can_accept_item(defs, &item, -1) {
-        return Placed::Rest(item);
-    }
-    item.position = -1;
-    c.insert(item).map_or_else(Placed::Rest, |_| Placed::Inserted)
-}
-
-/// `MoveToContainer` or else `Item.Remove` (its held entity killed); a fully stacked item is
-/// removed too. `false`: `MoveToContainer` failed.
-pub(crate) fn move_or_remove(world: &mut World, c: &mut ItemContainer, item: Item) -> bool {
-    let (gone, moved) = match place(world.resource::<ItemDefinitions>(), c, item) {
-        Placed::Inserted => return true,
-        Placed::Stacked(gone) => (gone, true),
-        Placed::Rest(gone) => (gone, false),
-    };
-    crate::building::pay::remove_item(world, &gone);
-    moved
 }
 
 /// port: StorageContainer.GetDropPosition / GetDropVelocity — the prefab's `dropPosition` in

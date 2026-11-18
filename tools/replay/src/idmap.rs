@@ -13,6 +13,8 @@ const NEAR: f32 = 2.0;
 /// How far a corpse's ragdoll may drift from its pair's (`pair_corpses_in_order`): one that died
 /// at the origin falls ~40 m, 9 m apart (hunt-15 s8).
 const NEAR_CORPSE: f32 = 16.0;
+/// How far a burst's median may lie from its pair's (`Order::Bursts`).
+const NEAR_BURST: f32 = 64.0;
 
 #[derive(Debug, Default)]
 pub struct IdPairs {
@@ -92,7 +94,8 @@ fn pair_saved(net: &mut BTreeMap<u64, u64>, van: &[ProtoEntity], ours: &[ProtoEn
     let van = recs(van, |u| loaded.contains(&u) || net.contains_key(&u) || van_held.contains(&u));
     let ours = recs(ours, |u| loaded.contains(&u) || taken.contains(&u) || ours_held.contains(&u));
     let d2 = |a: [f32; 3], b: [f32; 3]| (0..3).map(|k| (a[k] - b[k]).powi(2)).sum::<f32>();
-    let mut added = pair_corpses_in_order(net, &mut taken, &van, &ours);
+    let mut added = pair_in_order(net, &mut taken, &van, &ours, Order::Corpses);
+    let mut bursts = false;
     loop {
         let before = added;
         for v in &van {
@@ -118,6 +121,10 @@ fn pair_saved(net: &mut BTreeMap<u64, u64>, van: &[ProtoEntity], ours: &[ProtoEn
                 added += 1;
             }
         }
+        if added == before && !bursts {
+            bursts = true;
+            added += pair_in_order(net, &mut taken, &van, &ours, Order::Bursts);
+        }
         if added == before {
             return added;
         }
@@ -127,23 +134,42 @@ fn pair_saved(net: &mut BTreeMap<u64, u64>, van: &[ProtoEntity], ours: &[ProtoEn
 /// A record's uid and position.
 type Spot = (u64, [f32; 3]);
 
-/// One dead player's unpaired root corpses, when both saves hold as many: k-th by uid (death order)
-/// with k-th, each within `NEAR_CORPSE`. Bots die on one spot again and again, and ragdolls drift
-/// metres apart: nearest-first crossed two deaths' corpses (hunt-15 s8).
-fn pair_corpses_in_order(net: &mut BTreeMap<u64, u64>, taken: &mut HashSet<u64>, van: &[Rec], ours: &[Rec]) -> usize {
-    let group = |side: &[Rec]| {
+#[derive(Clone, Copy, PartialEq)]
+enum Order {
+    /// One dead player's root corpses, each within `NEAR_CORPSE`. Bots die on one spot again and
+    /// again, and ragdolls drift metres apart: nearest-first crossed two deaths' corpses (hunt-15 s8).
+    Corpses,
+    /// Two or more ownerless roots of one prefab left after nearest pairing, the two sides'
+    /// medians within `NEAR_BURST`: a death's gibs and fireballs (veh27 r1's CH47: ours crashed
+    /// ~40 m off, one of vanilla's gibs fell through the world).
+    Bursts,
+}
+
+/// Unpaired root records of one prefab (and corpse owner), when both saves hold as many: k-th by
+/// uid (spawn order) with k-th, near as the kind requires.
+fn pair_in_order(net: &mut BTreeMap<u64, u64>, taken: &mut HashSet<u64>, van: &[Rec], ours: &[Rec], order: Order) -> usize {
+    let (owned, near) = match order {
+        Order::Corpses => (true, NEAR_CORPSE),
+        Order::Bursts => (false, NEAR_BURST),
+    };
+    let group = |side: &[Rec], skip: &dyn Fn(u64) -> bool| {
         let mut g: BTreeMap<(u32, u64), Vec<Spot>> = BTreeMap::new();
-        for r in side.iter().filter(|r| r.owner != 0 && r.parent == 0) {
+        for r in side.iter().filter(|r| (r.owner != 0) == owned && r.parent == 0 && !skip(r.uid)) {
             g.entry((r.prefab, r.owner)).or_default().push((r.uid, r.pos));
         }
         g.values_mut().for_each(|v| v.sort_unstable_by_key(|x| x.0));
         g
     };
-    let (vg, og) = (group(van), group(ours));
+    let (vg, og) = (group(van, &|u| net.contains_key(&u)), group(ours, &|u| taken.contains(&u)));
     let mut added = 0;
     for (k, vs) in vg {
-        let Some(os) = og.get(&k).filter(|os| os.len() == vs.len()) else { continue };
-        let near = vs.iter().zip(os).all(|(v, o)| (0..3).map(|i| (v.1[i] - o.1[i]).powi(2)).sum::<f32>() <= NEAR_CORPSE * NEAR_CORPSE);
+        let one_off = order == Order::Bursts && vs.len() < 2;
+        let Some(os) = og.get(&k).filter(|os| os.len() == vs.len() && !one_off) else { continue };
+        let d2 = |a: [f32; 3], b: [f32; 3]| (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f32>();
+        let near = match order {
+            Order::Corpses => vs.iter().zip(os).all(|(v, o)| d2(v.1, o.1) <= near * near),
+            Order::Bursts => d2(median(&vs), median(os)) <= near * near,
+        };
         if !near {
             continue;
         }
@@ -154,6 +180,15 @@ fn pair_corpses_in_order(net: &mut BTreeMap<u64, u64>, taken: &mut HashSet<u64>,
         }
     }
     added
+}
+
+/// Per-axis median of `spots`: a piece that fell through the world doesn't move it.
+fn median(spots: &[Spot]) -> [f32; 3] {
+    std::array::from_fn(|i| {
+        let mut a: Vec<f32> = spots.iter().map(|s| s.1[i]).collect();
+        a.sort_unstable_by(f32::total_cmp);
+        a[a.len() / 2]
+    })
 }
 
 /// Pairs `v` with `o` unless either is spoken for: already paired, or loaded (its own pair).

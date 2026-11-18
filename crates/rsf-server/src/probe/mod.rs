@@ -1,8 +1,8 @@
 //! Function probes (`+rsf.probes <toml>`): one record per call of a configured `/// port:`
 //! function into `probe.jsonl` — beside `rsf.capture` when set, else the cwd. Spec, config and
-//! record format: docs/net/PROBES.md. Two ways in: `#[port]` on the function (rsf-port; records
-//! what converts generically, `scope.rs`), or `probe::call` with a hand-built [`Site`] (ent, user,
-//! watch paths). Off (no `Probes` resource), a call site costs one resource lookup or one
+//! record format: docs/net/PROBES.md. Three ways in: `#[port]` on the function (rsf-port; records
+//! what converts generically, `scope.rs`), `probe::call` with a hand-built [`Site`] (ent, user,
+//! watch paths), or rsf-io's `traced` (`io_sink.rs`). Off (no `Probes` resource), a call site costs one resource lookup or one
 //! thread-local read; on, one hash lookup per unconfigured function.
 //!
 //! ```ignore
@@ -17,6 +17,7 @@
 mod arg;
 mod hit;
 mod scope;
+pub mod io_sink;
 mod value;
 
 use std::collections::{BTreeSet, HashMap};
@@ -83,11 +84,24 @@ impl ProbeConfig {
         Ok(Self(m))
     }
 
-    /// The configured fns a `#[port]` function records when reached. (A hand-written
-    /// `probe::call` site is not registered: the replay counts the fns ours recorded too.)
+    /// The configured fns a `#[port]` function or rsf-io's `traced` records when reached. (A
+    /// hand-written `probe::call` site is not registered: the replay counts the fns ours recorded too.)
     pub fn instrumented(&self) -> Vec<String> {
-        let out: BTreeSet<&str> = scope::ports().filter_map(|t| self.0.get(t)).map(|s| s.f.as_str()).collect();
+        self.fns_of(scope::ports().chain(rsf_io::trace::names()))
+    }
+
+    fn fns_of<'a>(&self, tags: impl Iterator<Item = &'a str>) -> Vec<String> {
+        let out: BTreeSet<&str> = tags.filter_map(|t| self.0.get(t)).map(|s| s.f.as_str()).collect();
         out.into_iter().map(str::to_owned).collect()
+    }
+
+    /// probe.fns.json: `fns` (instrumented), `config` (every configured fn), `hit_only` (configured
+    /// fns ours ports with only `#[hit]`: reached but never recorded).
+    pub fn fns_json(&self) -> Value {
+        let fns = self.instrumented();
+        let config = self.fns_of(self.0.values().map(|s| s.f.as_str()));
+        let hit_only: Vec<String> = self.fns_of(hit::hits().0.into_iter()).into_iter().filter(|f| !fns.contains(f)).collect();
+        serde_json::json!({ "fns": fns, "config": config, "hit_only": hit_only })
     }
 }
 
@@ -141,11 +155,11 @@ pub fn out_path(cfg: &ServerConfig) -> PathBuf {
 }
 
 /// Inserts [`Probes`] when `cfg` names a config, and writes `probe.fns.json` beside the records
-/// (`{"fns": [...]}`, [`ProbeConfig::instrumented`]). Needs `Persist` (the epoch).
+/// ([`ProbeConfig::fns_json`]). Needs `Persist` (the epoch).
 pub fn install(world: &mut World, cfg: &ServerConfig) {
     let Some(pc) = cfg.probes.clone() else { return };
     let path = out_path(cfg);
-    let fns = serde_json::json!({ "fns": pc.instrumented() });
+    let fns = pc.fns_json();
     let file = match std::fs::File::create(&path).and_then(|f| {
         std::fs::write(path.with_file_name("probe.fns.json"), fns.to_string())?;
         Ok(f)

@@ -55,9 +55,12 @@ pub fn save(world: &World, e: Entity) -> ProtoClock {
     ProtoClock { alarms, muted: c.muted }
 }
 
+crate::probe::inventory::submit! { crate::probe::Port("DigitalClock.RPC_SetAlarms") }
+
 /// port: DigitalClock.RPC_SetAlarms
 #[crate::probe::hit]
 pub fn rpc_set_alarms(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let _p = crate::probe::call(world, "DigitalClock.RPC_SetAlarms", |w| crate::probe::Site { ent: crate::probe::ent(w, rpc.target), ..Default::default() });
     if !crate::privilege::lookup::can_build(world, rpc.player) {
         return Ok(());
     }

@@ -23,11 +23,11 @@ console = false
 "window.sav" = "5e3a5488552588c6c73b8f305f8b84c442dd19350c76bc77e7cf4b7863cb8f28"
 
 [expect]
-max_differ = 68
+max_differ = 66
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 322
+max_state_diffs = 321
 absent = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
     "ConsoleCommand extra destroy building_planner.entity @ -: bite # → #: attacker or target not spawned",
@@ -132,6 +132,9 @@ absent = [
     "rpc server_requesttrees extra spawn scarecrow @ tree_manager: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_openfuel missing update @ scraptransporthelicopter: -",
+    "rpc itemcmd missing rpc updateditemcontainer @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
+    "rpc server_setspinbutton missing update @ minigun.entity: -",
+    "rpc switchammoto missing rpc updateditemcontainer @ minigun.entity: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -172,7 +175,6 @@ causes = [
     "rpc broadcastsignalfromclient missing update @ compound_bow.entity: -",
     "rpc itemcmd extra rpc updateditemcontainer @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc itemcmd missing rpc client_setjustattacked @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
-    "rpc itemcmd missing rpc updateditemcontainer @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc moveitem missing console echo @ -: MoveItem: no item #",
     "rpc moveitem missing destroy @ -: player hurt: #.# type # health #.# [player #]",
@@ -187,14 +189,13 @@ causes = [
     "rpc rpc_wantsmount missing destroy grenade.beancan.entity @ vineswingmountable: RPC_WantsMount: IsVisible(#)",
     "rpc rpc_wantsmount missing effect metal1 @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
-    "rpc server_setspinbutton missing update @ minigun.entity: -",
     "rpc server_switchmode missing destroy @ wallpaper.tool.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     "rpc setfiring extra rpc hitnotify @ flamethrower.entity: player hurt: #.# type # health #.# [player #]",
     "rpc startreload missing effect metal1 @ ak47u.glass.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sv_requestfile missing rpc client_setjustattacked @ wallpaper.tool.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc switchammoto missing rpc updateditemcontainer @ minigun.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc switchammoto extra rpc hitnotify @ minigun.entity: player hurt: #.# type # health #.# [player #]",
 ]
 accepted = [
     "holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: cause back: rpc rpc_openfuel missing update @ scraptransporthelicopter: -",

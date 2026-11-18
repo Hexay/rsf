@@ -23,12 +23,16 @@ console = false
 "window.sav" = "11b288003f85637193714607164ad868684bb6873b1ae5dd9176e77e2849cf33"
 
 [expect]
-max_differ = 31
+max_differ = 29
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 110
-absent = ["rpc rpc_setalarms missing update @ electric.digitalclock.deployed: -"]
+max_state_diffs = 108
+absent = [
+    "rpc rpc_setalarms missing update @ electric.digitalclock.deployed: -",
+    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
+    "rpc server_setspinbutton missing rpc updateditemcontainer @ minigun.entity: -",
+]
 causes = [
     "ConsoleCommand extra destroy lock.code.a.pilot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn bota_bag.entity @ -: -",
@@ -45,7 +49,6 @@ causes = [
     "rpc moveitem extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: DoDemolish rejected: CanDemolish",
-    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
     "rpc moveitem missing spawn photo.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc reload extra rpc client_receiveteaminfo @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc reload missing destroy detonator.entity @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
@@ -56,7 +59,6 @@ causes = [
     "rpc server_clearpointsofinterest missing destroy @ -: -",
     "rpc server_setlogo extra destroy @ clan_manager: -",
     "rpc server_setlogo missing destroy @ clan_manager: -",
-    "rpc server_setspinbutton missing rpc updateditemcontainer @ minigun.entity: -",
     "rpc sv_requestfile missing destroy pistol_revolver.entity @ bota_bag.entity: -",
     "rpc throwcontents missing spawn cactus-1 @ bota_bag.entity: -",
     "rpc useother extra rpc signalfromserverex @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",

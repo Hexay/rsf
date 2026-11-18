@@ -38,6 +38,8 @@ pub struct Sentry {
     next_tick: f32,
     /// The `TargetTrigger`'s contents last frame (`OnEntityEnterTrigger` sets `authDirty`).
     inside: Vec<Entity>,
+    /// Inside but refused by a plugin's OnEntityEnter.
+    refused: Vec<Entity>,
 }
 
 /// Sentries keyed by net id, and each sleeper's sleep start (userid; first seen asleep: a
@@ -131,7 +133,8 @@ pub fn on_attacked(world: &mut World, e: Entity, info: &HitInfo) {
     if (!scan::has_target(world, &s) || !s.visible) && !excluded {
         let now = world.resource::<crate::sim::SimTime>().seconds();
         let combat = by.filter(|&i| world.get::<Player>(i).is_some() || world.get::<crate::combat::hurt::Combat>(i).is_some());
-        scan::set_target(world, e, &mut s, combat, now);
+        let aim = world.resource::<SpawnPins>().clocks.turrets.get(&id).map(|t| t.aim);
+        scan::set_target(world, e, &mut s, combat, now, aim);
         s.damaged = now;
     }
     world.resource_mut::<SpawnPins>().clocks.sentries.by_id.insert(id, s);

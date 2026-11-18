@@ -184,12 +184,25 @@ impl Agent {
             }
         }
         self.corridor.set_path(&p.polys, p.destination());
+        self.last_valid_path.clone_from(&p.corners);
         self.path = p;
         self.following = true;
         self.dirty = true;
         self.stopped = false;
         self.last_full_plan = time;
         true
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.remainingDistance
+    /// Along the steering corners, else the path's length (`GetPathLength`); 0 without a path.
+    pub fn remaining_distance(&self) -> f32 {
+        if !self.following {
+            return 0.0;
+        }
+        if !self.corners.is_empty() {
+            return self.remaining_along_corners();
+        }
+        self.path.corners.windows(2).fold(0.0, |s, c| s + math::distance(c[0], c[1]))
     }
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.SampleConnectedPositions

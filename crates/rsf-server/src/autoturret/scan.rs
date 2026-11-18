@@ -73,6 +73,7 @@ fn sync(world: &World, e: Entity, b: &mut Brain) {
 /// port: AutoTurret.SetTarget
 #[crate::probe::hit]
 pub fn set_target(world: &mut World, e: Entity, b: &mut Brain, new: Option<Entity>) {
+    let _p = crate::probe::call(world, "AutoTurret.SetTarget", |w| super::probe_sites::set_target(w, e, Some(b.aim_dir), b.target, new, target_visible(w, e)));
     if crate::plugins::action_hooks::turret_target(world, e, new) {
         return;
     }
@@ -146,7 +147,8 @@ pub fn target_scan(world: &mut World, e: Entity, b: &mut Brain) {
             set_target(world, e, b, None);
         }
     }
-    let inside: Vec<Entity> = trigger_contents(world, e, SIGHT_RANGE).into_iter().filter(|&t| world.get::<Player>(t).is_some() || world.get::<crate::combat::hurt::Combat>(t).is_some()).collect();
+    let overlap: Vec<Entity> = trigger_contents(world, e, SIGHT_RANGE).into_iter().filter(|&t| world.get::<Player>(t).is_some() || world.get::<crate::combat::hurt::Combat>(t).is_some()).collect();
+    let inside = crate::plugins::trigger_hooks::admit(world, crate::plugins::trigger_hooks::TriggerKind::Target, e, &b.inside, &mut b.refused, overlap);
     if inside.iter().any(|&t| !b.inside.contains(&t) && base_player(world, t) && !authed(world, e, t)) {
         node_mut(world, e, |t| t.auth_dirty = true);
     }

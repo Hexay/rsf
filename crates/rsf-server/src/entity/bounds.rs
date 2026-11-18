@@ -73,12 +73,17 @@ pub fn prefab_scale(world: &World, prefab: u32) -> PVec3 {
 }
 
 /// port: BaseEntity.WorldSpaceBounds — `OBB(position, lossyScale, rotation, bounds)`; `None`
-/// for a prefab the truth dump has no bounds for.
+/// for a prefab the truth dump has no bounds for. BasePlayer's override: a sleeper's box is
+/// half height.
 #[crate::probe::hit]
 pub fn world_bounds(world: &World, e: Entity) -> Option<Obb> {
     let net = world.get::<Networkable>(e)?;
     world.get::<Transform>(e)?;
-    let b = world.resource::<Prefabs>().get(net.prefab_id)?.bounds?;
+    let mut b = world.resource::<Prefabs>().get(net.prefab_id)?.bounds?;
+    if world.get::<Player>(e).is_some_and(|p| p.has(super::player::flags::SLEEPING)) {
+        b.center.y /= 2.0;
+        b.extents.y /= 2.0;
+    }
     let (pos, rot) = world_frame(world, e);
     Some(Obb::new(pos, scale_of(world, e), rot, b))
 }
@@ -213,6 +218,22 @@ pub fn eyes_position(world: &World, player: Entity) -> PVec3 {
     let y = 1.5 + -0.6 * duck;
     let pos = position(world, player).unwrap_or_default();
     pos + rotation_of(world, player).rotate(rsf_physics::v3(0.0, y, 0.0))
+}
+
+/// `IsPlayerVisibleToUs`' eye: `eyes.worldStandingPosition` (`pos + EyeOffset`, unrotated, unlike
+/// `eyes.position`), `+ DuckOffset` ducked, `+ CrawlOffset` crawling.
+/// TODO: mounted (`worldMountedPosition`: the mount's `EyePositionForPlayer`).
+pub fn world_eye_position(world: &World, player: Entity) -> PVec3 {
+    use super::player_consts::model_flags::{CRAWLING, DUCKED};
+    let flags = world.get::<Player>(player).map_or(0, |p| p.model_state.flags);
+    let standing = position(world, player).unwrap_or_default() + rsf_physics::v3(0.0, 1.5, 0.0);
+    if flags & DUCKED != 0 {
+        standing + rsf_physics::v3(0.0, -0.6, 0.0)
+    } else if flags & CRAWLING != 0 {
+        standing + rsf_physics::v3(0.0, -1.15, 0.175)
+    } else {
+        standing
+    }
 }
 
 /// `PlayerEyes.center`: `pos + up × lerp(0.9, 0.55, ducking)` (`BasePlayer.GetOffset`).

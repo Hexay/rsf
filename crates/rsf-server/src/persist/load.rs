@@ -94,6 +94,7 @@ pub fn load_record(world: &mut World, e: Entity) {
     super::rehydrate::held(world, e, &rec);
     super::rehydrate::world_item(world, e, &rec);
     super::rehydrate::corpse(world, e, &rec);
+    crate::combat::drop_container::load(world, e, &rec);
     if let Some(rm) = rec.relationship_manager.as_deref() {
         let id = rec.base_networkable.as_ref().map_or(0, |n| n.uid.0);
         crate::notify::contacts::load(world, id, rm);

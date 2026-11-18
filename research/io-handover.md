@@ -1,4 +1,79 @@
-# Electricity handover (fix-io29)
+# Electricity handover (fix-io31)
+
+## io31 (branch fix-io31, worktree rf-io6)
+
+Goal-3 gaps at the start (decompile vs ours):
+
+| class | ported before io31 | lacked |
+|---|---|---|
+| TeslaCoil | OnRepair, CanDischarge, Discharge, DesiredPower | live OnRepair: repro-io25 r11's hammer hit was a MeleeHack reject (bot aims at the bounds surface, off the collider), so no repair ran on either side |
+| NeonSign | power/aux frames, frame loop, SetAnimationSpeed, UpdateNeonColors | `textureIDs` never set: Signage.UpdateSign's `FileStorage.Store` CRC not computed, so SwitchToFrame's `SetFrame` never sends for uploaded frames |
+| FogMachine | PostServerLoad (rsf-io `fog::post_server_load`) | live check impossible in a window replay (live snapshot skips it) |
+| SnowMachine | MotionModeEnabled, temp trigger (io27) | nothing |
+| WaterPurifier on a campfire | Cook / CheckCoolDown from the oven | never live-checked |
+| AudioVisualisationEntity (+ ConnectedSpeaker) | ServerUpdateSettings | OnFlagsChanged R8 rise: GetAudioSource, `Client_PlayAudioFrom`, `connectedTo` (saved `connectedSpeaker`) |
+| ItemRestrictedWheelSwitch | rotation, passthrough | OnItemAddedOrRemoved's `AddClanScore(EnableWaterTreatmentPlant)`: no AddClanScore at all |
+
+Done (repro runs under out/botfarm/repro-io31/, earlier vanilla boots' runs renamed `upN-rK-*`):
+- NeonSign/Signage/PhotoFrame: upload ids = `rsf_deploy::file_storage::crc` (Ionic CRC32 of
+  bytes + type byte). `data/repro/io-neon-frames.txt` (run 1 of boot 1, overwritten later):
+  vanilla's end save held both CRCs (3463206112, 658244617), ours equal; 1/22 (mission states).
+- Speaker links (rsf-io `audio.rs`, host `io/audio.rs`; DEPLOYABLES.md § Speaker links):
+  `io-audio-link.txt` (`up1-r3-audio`): 0/36, PlayAudioFrom/StopPlayingAudio and saved links
+  equal. Spawn `microphonestandio.entity` alone: the bot never sees the stand's child.
+- TeslaCoil OnRepair live: `io-tesla-repair2.txt` (`swing … centre` = hit at the bounds centre;
+  1 HQ metal of the 2 the repair costs, so it stays below max: full repair runs
+  OnRepairFinished instead). Vanilla probe: 1 OnRepair; HQ −1 and the coil equal; 2/32
+  (building_planner spawn, mission states, background).
+- Gearbox clan score: `clans/score.rs` (AddClanScore → AppendScoreEvent + Changed(Score)), called
+  on every gear removal with a rotator (`fuse::gear_removed`). Unit test only (no live repro: the
+  wheel is at the water treatment plant).
+- Goal 2 (RunConveyor 22 vs 21 in repro-io30 r1): not ours. The 21 shared calls match to 0.01 s;
+  ours' 22nd is at +90.46 s, past vanilla's last probe record (+89.95 s, its capture end):
+  the replay lingers `client::LINGER` 3 s past the last packet. Fixed in the tool:
+  `probe_report::within_capture` drops ours' records past vanilla's last one.
+
+Open:
+- Ours armed 0 probe functions in every io31 repro replay (`probe.fns.json` empty, even with
+  `--probes data/probes-io.toml`): `scope::ports()` (inventory) came back empty in that
+  target/sim/replay build. Unexamined; io30's runs paired.
+- DeployableBoomBox has no IO node, so it can't be a speaker source yet (its UpdateHasPower,
+  GetPassthroughAmount, CalculateCurrentEnergy overrides).
+- Campfire WaterPurifier still not live-checked; FogMachine PostServerLoad needs a restart
+  scenario (window replays skip it). Other `clan.scorefor*` events (TODO in score.rs).
+- After a `repro down`/`up`, run numbering restarts at r1 under the same run name: move old
+  run dirs aside first.
+
+## io30 (branch fix-io30, worktree rf-io6)
+
+- RunConveyor probe pairs now (`#[hit]` + hand `probe::call` with `this.multiFrame*`; the
+  `#[port]` macro can't supply watch values). Vanilla's probe watches the same fields
+  (data/probes-io.toml).
+- io29 r3's 870/900 = strict mode: vanilla's run 15 stopped after pass 3 (wall time > 1.5 ms),
+  run 16 resumed there (metal only, wood 30 deferred a run) — read off the
+  ReceiveItemTransferDetails RPCs. Ported (`conveyor_frames.rs`: resume/skip, end clear,
+  refresh reset); the stop is a pin `conveyor_frames` {net id: [[run, output, input]]}, run =
+  1-based ordinal from the pins' clock start (time keys failed: probe t vs pins' clock 7.3 s
+  apart in r3). Unpinned: runs complete.
+- Evidence gap: the stop itself is inferred. Synthetic r3 (out/botfarm/repro-io30/r3synth, probe
+  watch values written from the RPCs) → box amounts equal, probes 0 unequal. Live
+  repro-io30 r1 (fixed script): 21 runs, vanilla never entered strict mode, pin empty, box
+  amounts equal, 0/69 differ. A run that does hit strict mode still needs capturing.
+- io-conveyor script: SvSwitch/ChangeFilters are IsVisible(3); stand at (-257.5, 443) — the
+  south spot (-259.5, 441) has an oak collider in the way. Warm vanilla degrades after ~3 runs
+  (items not given, wolves): `repro down` + `up`.
+- Ours ran one RunConveyor more than vanilla in live r1 (22 vs 21 records), no state effect;
+  unexamined.
+- Translations truth staged: out/truth-stage/io30/translations.json (TRUTH_BIN=out/truth-bin/io30,
+  install 26139947-io). Name sort verified: repro `data/repro/io-adaptor-name.txt` (Name en +
+  stack, then Name de), run repro-io30n r1; with a private truth dir (out/truth-stage/io30-truth:
+  links + the staged file, `+rsf.truth`) box order/amounts equal vanilla; without it all 5 slots
+  differ. Left: slot 5 `heldEntity` net id (tool1's held-entity ids), doplace (pre-existing).
+- Goal 3 (TeslaCoil OnRepair, NeonSign SetFrame, Fog/Snow PostServerLoad, Campfire
+  WaterPurifier, AudioVisualisationEntity, Gearbox clan score) untouched; repro-io25 run logs
+  (tesla-repair, neon, fog, snow) exist from earlier agents. Partial ports already exist
+  (`io/tesla.rs` OnRepair, `deployable/signs/signage.rs` NeonSign SetAnimationSpeed /
+  UpdateNeonColors): start by listing what each class still lacks, not from scratch.
 
 ## io29 (branch fix-io29, worktree rf-io6)
 
@@ -83,8 +158,7 @@ Leftover diffs are background (balloon, animals, car modules, player temps).
   RPC never showed in the tap — check its send condition).
 - io-jitter not rerun on the merged tree (its capture was overwritten; needs a live run).
 - StrobeLight: vanilla runs SelfDamage twice at enable (consecutive frames), ours once.
-- TeslaCoil OnRepair live, NeonSign SetFrame, Fog/Snow PostServerLoad, Campfire WaterPurifier,
-  AudioVisualisationEntity `Client_PlayAudioFrom`, Gearbox clan score.
+- Goal-3 leftovers: see io31 § Open.
 
 ## Installs
 

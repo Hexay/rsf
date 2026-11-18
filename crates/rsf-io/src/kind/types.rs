@@ -9,7 +9,7 @@ pub fn of_type(ty: &str) -> Option<Kind> {
         "IOEntity" | "SirenLight" | "FlasherLight" | "AudioAlarm" => Kind::Plain { consumption: 1 },
         "ElectricalHeater" => Kind::Plain { consumption: 3 },
         // ConsumptionAmount overrides only (the lights' power logic is IOEntity's); the
-        // AudioVisualisationEntity family's OnFlagsChanged speaker link is client-facing
+        // AudioVisualisationEntity family's speaker link: audio.rs
         "Chandelier" => Kind::Plain { consumption: 4 },
         // `PowerConsumption` (classes.rs); its IFoodSpoilModifier is the spoil clock's
         "Fridge" | "VendingMachine" | "NPCVendingMachine" => Kind::Plain { consumption: 5 },

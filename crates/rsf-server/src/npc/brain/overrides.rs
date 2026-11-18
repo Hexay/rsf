@@ -76,6 +76,8 @@ pub(super) fn pose(pos: V3, q: [f32; 4], z: &Zone) -> Zone {
         c.forward = rotate(q, c.forward);
     }
     out.position = p(out.position);
+    // TODO: a virtual zone's grid (vanilla's stays where Init built it; ghost ships)
+    out.grid = None;
     out
 }
 

@@ -17,6 +17,8 @@ pub enum V {
     F64(f64),
     /// Vector2/3, Quaternion (x, y, z, w).
     Floats(Vec<f32>),
+    /// Already encoded (rsf-io's traced values).
+    Json(Value),
 }
 
 pub fn bits(f: f32) -> String {
@@ -39,6 +41,7 @@ impl V {
             V::F32(f) => Value::String(bits(*f)),
             V::F64(d) => Value::String(format!("0x{:016x}", d.to_bits())),
             V::Floats(fs) => Value::Array(fs.iter().map(|&f| Value::String(bits(f))).collect()),
+            V::Json(v) => v.clone(),
         }
     }
 }

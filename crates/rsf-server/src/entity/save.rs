@@ -140,10 +140,15 @@ fn save_base_entity(tf: &Transform, info: SaveInfo, msg: &mut ProtoEntity) {
     b.time = if info.for_disk { 0.0 } else { info.time };
 }
 
+/// `should_network_to_native`, answered first by a plugin's CanNetworkTo.
+pub fn should_network_to(world: &mut World, target: Entity, viewer: Entity) -> bool {
+    crate::plugins::net_hooks::can_network_to(world, target, viewer).unwrap_or_else(|| should_network_to_native(world, target, viewer))
+}
+
 /// port: BaseEntity.ShouldNetworkTo — a `limitNetworking` entity reaches only its parent player;
 /// players and what they hold go through server occlusion.
 #[crate::probe::hit]
-pub fn should_network_to(world: &World, target: Entity, viewer: Entity) -> bool {
+pub fn should_network_to_native(world: &World, target: Entity, viewer: Entity) -> bool {
     if world.get::<LimitNetworking>(target).is_none() {
         return crate::occlusion::network_to(world, target, viewer);
     }
@@ -171,15 +176,20 @@ pub fn send_snapshot(world: &mut World, viewer: Entity, target: Entity) {
 /// port: BaseNetworkable.SendAsSnapshot(Connection,bool) — `Entities` with the viewer's next
 /// ordered counter, or `num` 0xffffffff unordered; a cacheable serialization (`ToStreamForNetwork`)
 /// leaves the entity's network cache valid (`net_cache`).
+/// Our callers' `ShouldNetworkTo` guard comes first (SendAsSnapshot itself has none).
 #[crate::probe::hit]
 pub fn send_as_snapshot(world: &mut World, viewer: Entity, target: Entity, ordered: bool) {
+    if should_network_to(world, target, viewer) {
+        send_asked_snapshot(world, viewer, target, ordered);
+    }
+}
+
+/// `send_as_snapshot` for a pair that was asked `should_network_to` this step (SendEntityUpdates).
+pub fn send_asked_snapshot(world: &mut World, viewer: Entity, target: Entity, ordered: bool) {
     let clock = *world.resource::<SimTime>();
     let Some(conn) = world.get::<Subscriber>(viewer).map(|s| s.conn) else {
         return;
     };
-    if !should_network_to(world, target, viewer) {
-        return;
-    }
     let info = SaveInfo {
         for_connection: conn,
         time: clock.seconds(),

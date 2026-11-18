@@ -129,6 +129,10 @@ pub trait WorldView {
     fn magazine(&mut self, _net_id: u64) -> Option<[i32; 3]> {
         None
     }
+    /// A livestock animal's (`Genes`, `IsMale` as 0/1); none for anything else.
+    fn livestock(&mut self, _net_id: u64) -> Option<[i32; 2]> {
+        None
+    }
     /// A server convar's value by lowercase full name, after setting it to `set` (the server's
     /// own `Command.Set`); none for an unknown name.
     fn convar(&mut self, _name: &str, _set: Option<&str>) -> Option<String> {

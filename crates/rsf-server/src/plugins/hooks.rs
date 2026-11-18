@@ -24,6 +24,11 @@ pub(super) fn call_out(world: &mut World, hook: Hook, e: Entity, other: Option<E
 /// As `call`, with the slots the hook answered in; the effects are queued (`fx` comes back empty).
 pub(super) fn call_full(world: &mut World, hook: Hook, e: Entity, other: Option<Entity>, args: Args) -> Option<rsf_plugins::HookOut> {
     let ent = view::info(world, e)?;
+    call_as(world, hook, ent, other, args)
+}
+
+/// As `call_full` on an entity as it was (`view::info` taken before its kill).
+pub(super) fn call_as(world: &mut World, hook: Hook, ent: rsf_plugins::EntityInfo, other: Option<Entity>, args: Args) -> Option<rsf_plugins::HookOut> {
     let args = Args { other: other.and_then(|o| view::info(world, o)), ..args };
     let mut out = with_host(world, |h| h.entity_hook(hook, &ent, args))?;
     if let Some(mut p) = world.get_resource_mut::<Plugins>() {

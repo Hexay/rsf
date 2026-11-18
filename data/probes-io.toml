@@ -170,6 +170,7 @@ fn = "SnowMachine.EnableFogField"
 [[probe]]
 fn = "TriggerTemperature.WorkoutTemperature"
 
-# io-conveyor: each transfer run.
+# io-conveyor: each transfer run; multiFrame* = strict mode's stop (replay pin conveyor_frames).
 [[probe]]
 fn = "IndustrialConveyor.RunConveyor"
+watch = ["this.multiFrameTransferInProcess", "this.multiFrameOutputIndex", "this.multiFrameInputIndex"]

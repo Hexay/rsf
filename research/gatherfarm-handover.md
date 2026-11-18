@@ -1,4 +1,149 @@
-# gatherfarm handover (2026-11-17, twelfth pass: fix-gatherfarm10)
+# gatherfarm handover (2026-11-18, sixteenth pass: fix-gatherfarm15)
+
+fix-gatherfarm15 (off fix-gatherfarm13 0244bc70, no master merge). Truth: none new.
+- Spoil queue with records: recorded jobs ran exactly, but food no record names never spoiled
+  (items ours gave other uids: re-rolled loot, deaths-helispawn-s21 trash piles at 172800). Now
+  `spoil_queue::run` also runs in recorded mode: round robin over all food with the frame's
+  recorded job count as budget; a pinned uid (records' keys, alias targets) holds its slot unrun,
+  so the rest keep vanilla's per-item interval. 7 a frame stays the no-record fallback.
+- Why the interval matters (measured, RSF_EXP log on drops-backpack-s21 uid 2532): every job
+  rounds to f32 (ulp 1/64 s near 48 h). Ours' 8–21 ms jobs deducted 102.8 s in a 91.7 s sim;
+  vanilla 96.9 s in ~91 s. Without records the cadence is unknowable (vanilla 600–3100 jobs/s,
+  3–5 a frame at 380–480 fps in recorded windows), so no-record entries keep 200–2000 ulps.
+- Restored `DroppedItemContainer`s (backpacks, item_drop) had no `LootInventory`: their food
+  never spoiled and jobs piled in `spoil_pending` (quarry-run uid 32719, a scarecrow's backpack).
+  Port `drop_container::load` (DroppedItemContainer.Load: contents + owner). TODO there:
+  ServerInit's `ResetRemovalTime` on a load (restored drops never despawn in ours).
+- DeductTimeFromFoodItem is a `#[probe::port]` (tag `ItemModFoodSpoiling+FoodSpoilingWorkQueue…`,
+  loose) with `setDirty`; IL check: `setDirty` only marks an item without instance data, so
+  `debug.foodspoilinginventoryhours` no longer dirties the containers by itself. No regress
+  capture records that fn (only repro-io2x), so probes≠ are unchanged.
+- Filtered regress (base = 0244bc70's build): food dataFloat max ulps
+  quarry-run 1766→0 (state≠ 37→28), ai5-roam-warm 6086→0 (25→24), ai8-hunt 3866→0 (35→33),
+  deaths-helispawn-s21 5508→135, corpse-gather-s1 player 6484→16, drops-backpack-s21 backpack
+  46944→180 / trash 400→203; drops-backpack-s9, inv2-corpsepair-s3, physics-corpse-settle,
+  combat2-deathmarker-s3, combat5-flame-s26, social2-*, vehicles3-deepsea, dropmove-eggs-s35:
+  state≠ unchanged. Lockstep world checks have no records: unchanged path.
+- End-of-window inventory tick (goal 2), measured with a temporary `#[probe::port]` on
+  `server_update_by` and `--probes` = PlayerInventory.ServerUpdate (scratch invend.py logic: both
+  streams on the report's clock, vanilla wall mapped linearly between the marks): herd2-savepose
+  ours' last ticks −0.500…−0.202 s vs vanilla −0.518…−0.216 before the end mark, both stop
+  before the disconnect; social2-poi-s38 the staying player within 5 ms, the leaving one 45 ms
+  early (2 ticks each side). Neither entry has player temperature rows left on this branch, so the
+  "one tick past" lead is closed. Vanilla's ServerUpdate records carry no user (loose): split
+  players by phase.
+- Chicken tick phase (goal 3, not started): FarmableAnimal queues TickHappiness on its own
+  `FarmableAnimalNeedsWorkQueue` (not ClockTap's LivestockNeedsQueue), so captures have no record.
+  Leads: a ClockTap hook on its RunJob for new captures; for existing ones, the first chicken
+  snapshot whose health moved (Heal → SendNetworkUpdate every HealthChangeRate) in the tap's out
+  stream.
+
+# fifteenth pass: fix-gatherfarm13 (2026-11-18)
+
+fix-gatherfarm13 (off fix-gatherfarm12 5f0afdc8, + origin/master 048e10fb). Truth: none new.
+- TOD pin without recorded frames (the ~75 temperature entries with no "TOD timeFraction
+  pinned"): cause = older captures have no ClockTap `frames` records, so `tod_samples` emitted
+  none. Now the replay also emits `clock_ticks.tod_t` (send time on the pins' clock, value) and
+  `tod_phase::by_time` fits a head start once the pins' clock starts (step-count intervals, best
+  overlap; frames run while waiting are rerun / skipped via `TodClock.hold`). Fits: 17–26 of
+  17–26 samples agree; head starts −0.045…−0.116 s. Filtered regress (14 entries, run 3898479):
+  metabolism.temperature max ulps → 0–3 in 11 (was 13–533), e.g. combat3-metabolism-s2 533→0,
+  antihack3-utf8tp-s8 307→0; 13/14 "better" state≠. Cause *entry counts* barely move (ulps left).
+- Why the head start is negative: vanilla's end `server.save` runs a median 0.136 s (0.05–0.18,
+  68 frame captures' `save_rt` vs `save-end-<n>`; scratch script savegap.py logic: max save_rt t
+  − (mark − pins origin)) after its mark, and `save_gap::preroll` counts that as load gap. Tried
+  saving ours at the real save time (save_rt, else +0.136 s) and shrinking the preroll: mixed
+  (combat5-rad-s9 better, social2-poi-s38 differ 125→137, herd2-savepose bikes lose flag 0x8000,
+  inventory temperature unchanged). Reverted; open lead for the end-of-window inventory tick.
+  End-save `environment.dateTime` fell 2–3 TOD steps behind with the hold (ours' save is early by
+  the same delay); fixed: `save_binary` runs the live clock on by the skipped span
+  (`TodClock.save_lead`). Measured: end dateTime identical to master's binary (ce76e709) in all 14.
+- social2-poi-s38 state≠ 432 vs master 430: −2 deathInfo rows, +4 rows of player 34185's
+  temperature (metabolism 1 ulp, inventory 2 ulps; master 0). Fit interval [−0.0750, −0.0678) s,
+  19/19 samples; both interval edges (RSF_EXP override, removed) also leave 34185 at 1–2 ulps.
+  Master's phase (u ≈ 0) lies outside every sample's interval (span > 1 step), so its 0-ulp
+  match is a phase the capture contradicts. Lead: end-of-window metabolism tick timing.
+- FarmableAnimal needs ported (`deployable/farm/animal.rs`): TickHappiness (Mono double eval),
+  sleep flag, eat/drink from coop slots 1/2, egg production into slot 3 (Random pinned by site
+  `FarmableAnimal.TickHappiness`), Heal/Hurt every HealthChangeRate, pet love +15; coop sun check
+  (`coop.rs`, SunSampler pose from bones.json, CanSee 100 m). Prefab fields via
+  `RAW_FIELD_TYPES` "FarmableAnimal". drops-backpack-s21 chickens 10k → 3–24 ulps; others
+  (combat2-eats-s18, social2-poi-s38) ~120–320 ulps = one 1 s tick: a restored chicken's tick
+  phase/lastHappinessTick is unsaved (starts as on a load: first tick +10 s). Lead: Heal's
+  SendNetworkUpdate every 10 s networks the stats — the capture's chicken updates could pin the
+  phase. Botfarm coop repro not run (hatching takes 30 min; no debug fill command).
+- social2-poi-s38 accepted (trailer on 09322344, pin fix-gatherfarm14-pin; 99add7c2 is the code).
+- Next: metabolism tick lead. Player 34185 (social2-poi-s38) is 1–2 ulps off at the end save
+  across the whole fit interval, so the TOD phase is not the cause: check which frame ours runs the
+  last RunMetabolism / InventoryUpdate before the save versus vanilla (most pinned entries also
+  differ by one 0.1 s inventory tick at the window end; herd2-savepose: ours one tick past). Start
+  from `tod::late_hour` and the metabolism timer phase at the load; probe both with a frame
+  capture (ClockTap `frames`) rather than reasoning from the decompile.
+- Next: spoil per-frame pinning (goal 3, not started). The spoil queue round-robins 7 items a
+  frame (fix-gatherfarm12, below), which is approximate. Recorded spoil jobs (2–17 a frame,
+  median ~7; vanilla's ObjectWorkQueue budget is wall time) should pin the per-frame count where
+  the capture has them, through a `clocks/pins.rs` field like `tod_t`, with the 7-item round
+  robin kept as the fallback. If batch 15's failures (itemact-consume-s5, inv3-corpseuids-s8, …)
+  turn out to come from fix-gatherfarm13-pin's spoil queue or deathInfo, take that first.
+
+fix-gatherfarm12 (off fix-gatherfarm11 a1fad3c0, no master merge). Truth: none new.
+- Ranking: `tools/regress-causes.py` (triage causes over each entry's newest `last-*`, digits
+  masked; `--run PID` one run, `--all`, `--entries REGEX` lists carriers). Gotcha: `regress run`
+  prunes old `last-*` dirs, so a baseline run's id vanishes for entries re-run since.
+- deathInfo (60 entries): `combat::attacker_info` ports `AttackerInfo` (entity: short prefab
+  name, SteamID 0, inflictor ""; HumanNPC/Scarecrow/Gingerbread: belt slot 0); attackerDistance
+  = `Distance(initiator)` = the victim's OBB to the attacker's pivot (was pivot to pivot, ~0.6 m
+  long); BasePlayer.WorldSpaceBounds' half-height sleeper box (`entity::bounds::world_bounds`).
+  Filtered regress: state≠ better in 7 of 8 carriers. Left: NPC kills with no initiator in ours
+  (scarecrow/sentry: NPC line), HumanNPC `DeathIconOverride` (TODO).
+- Spoil queue (live play and captures without spoil records): one job per item per frame at
+  240 fps rounds every deduction away above 2^17 s left (a potato never spoiled). Now
+  round-robin 7 items a frame (recorded jobs: 2–17, median ~7; the budget is wall time).
+  drops-backpack-s21 potato 6217 → 395 ulps; counts unchanged (not exact without records).
+- Measured, not fixed:
+  - Player/container temperature (136 entries): ~100 entries lack recorded frames/TOD pin
+    ("TOD timeFraction pinned" absent in server.log), so the hour drifts by steps. Pinned
+    entries: most differ by about one 0.1 s inventory tick at the window end (herd2-savepose:
+    ours one tick past vanilla's last before the disconnect); a few by 1–2 ulps at the same
+    hour (clocks4: arithmetic, Climate curve or biome weight). Vanilla's saved value is always
+    a periodic (delta 0.1) UpdateContainer.
+  - FarmableAnimal needs (19 entries, ~10k ulps): TickHappiness is not ported (stats stay as
+    loaded; vanilla decays by HungerDecayRate 5/h etc. from entities.json). Port needs
+    UpdateSunValue (SunSampler, CanSee), eat/drink from coop slots 1/2, eggs (Random draws),
+    Heal/Hurt; restored chickens' 1 s invoke phase is unrecorded, so not exact in replays.
+  - Corpse/backpack rest poses (56/52 entries): regress runs without `+rsf.physx`; the sphere
+    model cannot match (PhysX line). trash-pile item ids/cooktime: loot re-roll timing.
+  - `#[probe::hit]` fns are coverage only; probe records need `#[probe::port]`.
+
+# thirteenth pass: fix-gatherfarm11 (2026-11-18)
+
+fix-gatherfarm11 (off fix-gatherfarm10 a897cba4, master e21ff79b merged). Truth: none new.
+- Goal 1, pickaxe CooldownHack: `BasePlayer.desyncTimeRaw` is cached once a frame in
+  GatherPlayersToUpdate (ServerCycle, after Net.sv.Cycle); ours computed it live, so an attack
+  sharing a frame with a Tick read 0 instead of the previous frame's ~0.025 s (probe
+  `data/probes-cooldown.toml`, repro-gf11: VerifyClientAttack `timeSinceLastTick` 0, `desyncTimeRaw`
+  0.023–0.028). Port: `attack::cache_desync` + `Player::desync_time_raw`. Also `TreeEntity.
+  OnAttacked` re-inserted a TreeState cloned before DoBirds (extra birdemission). Gather gf9 r3
+  2 → 0/85; new entry `gather-cooldown` (repro-gf11 r1) 3 → 1/87 (left: Client_SetJustAttacked on
+  an entity in neither save, spawned and killed in the window — animal/AI, not gather). Live
+  re-run on the final binary (f8ae5851, repro-gf11 r1 of its third `up`): 0/77.
+  combat7-woundedhold-s7 81 → 32 differ, Regress-Accept for an unmasked unported
+  `SpinUpWeapon.Server_SetSpinButton` (base run: IsActiveItem rejection); deaths-woundroll-s15
+  91 → 30.
+- Goal 2: farming.txt / farming-animals.txt world checks have no farm diff (out/det/gf11/f1, f2;
+  vanilla captures gf8-farm-vanilla, gf9-farmanimals-vanilla reused, scenarios unchanged). Only
+  live farm cause in regress outputs: deaths3-mountpickup-s33's restored ground corn grew slower.
+  Cause: unsaved `terrainTypeValue`/`underWater` never set for a restored plant (terrain 0 →
+  GroundQuality 0.22 < WaterQuality 0.35). `quality::restore_ground_caches`. Vanilla qualities
+  measured with `data/repro/farm-ground.txt` + `data/probes-farmyield.toml`.
+- Goal 3: console-spawned animal corpses now save `corpse {}` (gather-cooldown state 44 → 42).
+  Left in gather windows: corpse rest poses (item_physics settle, not gather), animal deaths
+  (AI). Ours run of a det scenario: `rsf-server +rsf.map <m2 map> +rsf.save <m2 sav> +rsf.auth dev
+  +rsf.cfgdir none +rsf.lockstep 0.03125 +rsf.detfill/detids <vanilla det dir> +rsf.randlog …
+  +rsf.scenario … +rsf.persist <end.sav>`, then `replay statediff <det-end.sav> <end.sav>`.
+- Open: SpinUpWeapon RPCs (guns line); queue TCV refresh frames (FARMING.md); softcore gather_rate.
+
+# twelfth pass: fix-gatherfarm10 (2026-11-17)
 
 fix-gatherfarm10 (off fix-gatherfarm9 8cfc0dd8, master e8d6fa7d). Truth: none new.
 - Goal 2 fixed: console-spawned ResourceEntity/BushEntity had no decor scale (InitShared), so the
@@ -36,28 +181,11 @@ fix-gatherfarm10 (off fix-gatherfarm9 8cfc0dd8, master e8d6fa7d). Truth: none ne
 
 # eleventh pass: fix-gatherfarm9
 
-fix-gatherfarm9 (662fc232, pushed ungated; master e8d6fa7d merged). Truth: none new.
-- Goal 1, join rephase v4 reapplied (591539e9) + phase-at-target fix (1fc38a21: `grid_after`
-  picks the segment at the target time, not now; a join's first update past `t` opens a new
-  segment, so v4's first update came one period late). Partial full regress (gate dir
-  out/gate/rf-gatherfarm2-20261117-112415/regress.txt, 128/167 ran before a restart cut it):
-  119 pass, 19 better (ai5-roam, ai8-roam2, corpse2-ownerpair-s28, frames-mutate-r1,
-  metab-lifestory-s3, inv3-corpseuids-s8, deaths4-corpseorder-s8, hackcrate-loot, …), 9 worse by
-  1–4: clans-results-s33, cmds-terrainkill-s3, deaths4-sleeperwound-s23, frames-siege-r2,
-  inv3-pickupeat-s13, inv4-partialname-s28, itemphys-poses-s40, metab2-posy-s24 (26→30, cause
-  back: doplace extra destroy stag), netvis-reconnect (cause back: server_requesttrees missing
-  client_receivevalidmissionstates). No per-entry evidence yet, no Regress-Accept; the commit
-  mixes v4 with the gather fixes below, so split attribution by rerunning the 9 on 591539e9^
-  vs HEAD (`nice -n 10`). Remaining 39 entries not run.
-- Goal 2, gather: repro `data/repro/gather.txt` (repro-gf9 r3; vanilla down) 27 → 23/85 differ
-  after: corpse dispenser for console-spawned/restored corpses (1d8f8111), `entity.spawn`
-  manifest path order (1fc38a21), pinned gives pick `GiveResources`' item, `TreeManager.
-  OnTreeSpawned` + `CLIENT_TreeSpawned` (`entity/tree_spawn.rs`). Left: AntiHack NoClip on the
-  spawned stone-ore (all 22 remaining moves; GATHER.md § Open), corpse ragdoll settle,
-  excavator unported. capdiff:gather can't run on Linux (GATHER.md § Verification).
-- Goal 3: farming with animals nearby bit-exact after `rand::shared::queue_draws` (ecd7e790;
-  FARMING.md). Open: queue TCV refresh frames (2/22 coincide), no output effect.
-- Goal 4 not started (Open 2 quarry rot.y/uid, Open 4 softcore gather_rate/sprinklers).
+fix-gatherfarm9 (662fc232; the join rephase it carried was reverted in the twelfth pass). Gather
+repro 27 → 23/85: corpse dispenser for console-spawned/restored corpses (1d8f8111), `entity.spawn`
+manifest path order (1fc38a21), `TreeManager.OnTreeSpawned` (`entity/tree_spawn.rs`). Farming
+with animals nearby bit-exact after `rand::shared::queue_draws` (ecd7e790). capdiff:gather can't
+run on Linux (GATHER.md § Verification).
 
 # tenth pass: fix-gatherfarm8 (2026-11-14)
 

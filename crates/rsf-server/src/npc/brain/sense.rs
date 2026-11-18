@@ -55,7 +55,15 @@ impl Live<'_> {
             }
             return seen;
         }
-        !self.is_player_like(t) || self.player_visible(self.uid, id, [0.0; 3])
+        if !self.is_player_like(t) {
+            return true;
+        }
+        let seen = self.player_visible(self.uid, id, [0.0; 3]);
+        if tracing::enabled!(target: "rsf_server::npc", tracing::Level::TRACE) {
+            let f = self.w.resource::<crate::sim::SimTime>().frame;
+            tracing::trace!(target: "rsf_server::npc", "npc sees f{f} {} -> {id} {:?} {seen}", self.uid, self.pos_of(id));
+        }
+        seen
     }
 }
 

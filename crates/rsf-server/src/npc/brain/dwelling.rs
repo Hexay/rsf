@@ -39,7 +39,8 @@ pub fn add_points(world: &mut World, e: Entity) {
             taken.covers.push(z.cover_points.len());
             z.cover_points.push(c);
         }
-        ai.zones[zi] = z.picker(zi);
+        let picker = z.picker(zi);
+        super::grid::repick(&mut ai.zones[zi], picker);
         world.entity_mut(e).insert(taken);
     }
     world.insert_resource(ai);
@@ -54,7 +55,7 @@ pub fn remove_points(world: &mut World, e: Entity) {
     t.moves.iter().for_each(|&i| z.move_points[i].gone = true);
     t.covers.iter().for_each(|&i| z.cover_points[i].gone = true);
     let picker = z.picker(t.zone);
-    ai.zones[t.zone] = picker;
+    super::grid::repick(&mut ai.zones[t.zone], picker);
 }
 
 /// The dwelling's points in world space and the zone `GetForPoint` gives for its position.
