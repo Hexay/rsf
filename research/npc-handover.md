@@ -823,6 +823,32 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc41 (not gated; ungated push; base fix-npc40 f9e4f06e, origin/master 418f42e4 merged)
+
+- SpawnPopulations of NPCs and animals run live (`populate::LIVE`: NPCPlayer, BaseNPC2;
+  `fill::place_live` = TrySpawn through `spawn_group::create`). A recorded world (`rsf.pins`)
+  still treats their prefabs as skipped (`skipped_prefabs`, `pinned::placeable`). npcw1:
+  scarecrow, 2 bears, a polar bear and 5 boars spawn at vanilla's positions (f2012–2016). The
+  world check runs animal brains (`c.ai.prefabs`) and goes to det-done `frames` (f4800,
+  `event_world::run_scenario_until`). NPT draw gap 11.7k → 3.7k (out/npc41/rd0.txt vs rd1.txt).
+- Ids: vanilla's traincars.population spawns 2 TrainEngines at f2003 (12 ids). Ours skips it,
+  so every id after it is 12 low (scarecrow 5879 vs 5891). The vehicles line (vehicles35) owns
+  this. Score per type, not id-paired: the Gen1 report's 5879/5891 rows are this shift.
+- 3606 (goal 3): NPCPlayer.ServerInit clears the agent's `updatePosition` (probe
+  out/npc41/vbind: `_updatePosition` false; out/npc41/vnav: PlaceOnNavMesh true, no Warp in
+  900 frames). Ours' enable and rebind no longer sync the Gen1 body. 3606 61 → 1569/1569 exact.
+- Scores (w6): npcw1 387/387/382, health 387, target 387. ScarecrowNPC exact 15674/16590 (the
+  916 missing are 5891's id shift). TD exact 11729/12543, UW 6272/6272, sci2 23398/62548
+  (now over f4800), tiles 414/53/0, doors 442/18/0/153.
+- Regress (filtered, all PASS): ai9-bears ai8-herd ai8-hunt ai5-roam ai8-roam2
+  deaths-npchits-s14 sja3-npcshots-s25 netids-spawnpins-s15 spawns-unsaved-s4 metab-respawn-s30.
+- Next: (a) sci2 4442 patrol at f3917 (goal 4): vanilla's 4442 still f3791–4061. sci2 4412
+  dropped 1493 → 1171 exact once animals drew (shared stream). Probe before porting. (b) Rabbit 2690
+  (Gen2 CritterAnimal, no data/ai prefabs) dies in vanilla: bear 5937 reaches it at f2569,
+  `State_Dead.KillOwner` f2893. Vanilla's second SpawnTick then spawns 2 rabbits (f4058). Ours
+  has no rabbit brain or team (`sight::PUPPET_TEAMS`), so ours' bear ignores it.
+- Probes: out/npc41/{nav,bind}-probes.toml; clone rust-builds/26139947-npc40 removed.
+
 ## fix-npc40 (not gated; ungated push; base fix-npc39 647a9d2e)
 
 - Gen1 pose report (goal 1): `npc::poses::TickPoses` takes every due `NetworkPositionTick`
