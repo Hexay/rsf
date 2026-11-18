@@ -22,7 +22,8 @@ pub mod save;
 pub mod spawn;
 mod splash;
 pub mod splash_targets;
-mod tesla;
+mod storage_monitor;
+pub mod tesla;
 pub mod turret;
 mod wheel;
 pub mod wire;
@@ -42,6 +43,8 @@ use crate::entity::net_cached::with_query;
 pub struct IoState {
     pub io: Io,
     pub ents: BTreeMap<u64, Entity>,
+    /// Each StorageMonitor's parent inventory as last seen (`storage_monitor::poll`).
+    pub monitors: BTreeMap<u64, Vec<(u64, i32)>>,
 }
 
 /// The graph node's net id of `e`, when `e` has one.
@@ -243,6 +246,7 @@ pub fn frame(world: &mut World) {
         biofuel::poll(world);
         crate::deployable::electric::igniter::poll(world);
         tesla::poll(world);
+        storage_monitor::poll(world);
         wheel::link_mountables(world);
         let c = clock(world);
         queues::frame(world, c);

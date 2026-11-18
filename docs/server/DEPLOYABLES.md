@@ -190,17 +190,24 @@ vectors`, docs/net/PROBES.md § Vectors) and end states (§ World check).
 - TeslaCoil (`tesla.rs`; host `io/tesla.rs`): consumption ceil(maxDamage / ratio); powered and
   `CanDischarge` (health ≥ 10 %, polled per frame) → `Discharge` every 0.25 s (R1/R3 by input vs
   powerForHeavyShorting): ElectricShock to combat entities in the 3 m trigger visible from
-  damageEyes, then self Hurt; too hurt → SendChangedToRoot. OnRepair's SendChangedToRoot is not ported.
+  damageEyes, then self Hurt; too hurt → SendChangedToRoot. OnRepair (DoRepair below max health,
+  `combat/repair.rs`): able → SendChangedToRoot(force), even if it already was.
 - FluidSwitch (`fluid_switch.rs`): ElectricSwitch plus IOStateChanged (slot 1 toggles, slot 2 =
   pump → R6, no gravity limit), SetSwitch → DelayedSendChanged, a gravity source, no liquid
   while off. `virt::set_switch` is the virtual SetSwitch.
 - DigitalClock (`clock.rs`; host `electric/clock.rs`): On = R8, passes power only while ringing;
   TOD `OnMinute` (`TodClock::frame` counts AddHours' minute cascade) → CheckAlarms → Ring
   (RPC_StartRinging, StopRinging in 5 s); RPC_SetAlarms (CanBuild), Save/Load `digitalClock`.
+- StorageMonitor (`storage_monitor.rs`; host `io/storage_monitor.rs`): the parent container's
+  add / remove / stack callbacks = its (uid, amount) list changed since last frame (positions
+  left out: moves fire none) → while powered On + ResetSwitch in 0.5 s; On passes 1 out of slot
+  0, the rest out of slot 1. Deployed into `Slot.StorageMonitor` of an `isMonitorable` container
+  (extra.json `storagemonitor.deployed`, `base/deployer.rs`).
 - NPCVendingMachine = `Kind::Plain` like VendingMachine. VendingMachine.UpdateDronePrediction
-  at ServerInit (`display/vending_drone.rs`, CobaltDeliveryDroneConfig from the bundles): R3 when
-  the 200 m box drop onto offset (0,1,1) or 1 m further is clear (its swept box's overlap) and
-  visible; `OnPhysicsNeighbourChanged` re-checks are not ported.
+  at ServerInit and on `OnPhysicsNeighbourChanged` (`NotifyNeighbours`; a flip re-invokes
+  FullUpdate in 0.2 s) (`display/vending_drone.rs`, CobaltDeliveryDroneConfig from the bundles):
+  R3 when `Physics.BoxCast` (rsf-physics `box_cast`) 200 m down onto offset (0,1,1) or 1 m
+  further hits nothing and the point is visible.
 - SearchLight: rsf-io `Kind::Plain` (consumption 10); `OnFlagsChanged`: HasPower arriving while
   flickering → host `Hurt(25)`. The RPC side: `electric/lights.rs`; `aimDir` (SetTargetAimpoint,
   Save's `autoturret.aimDir`): `electric/search_light_aim.rs`. Candle.Burn: `electric/candle.rs`.

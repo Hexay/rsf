@@ -1,10 +1,11 @@
 # botfarm repro script (docs/net/REPRO.md): io24. A digital clock on a small generator (input 0):
-# On follows power (UpdateHasPower), its save carries digitalClock (no alarms: the script can't
-# send RPC_SetAlarms' proto), it passes no power while not ringing (the ceiling light stays dark).
+# On follows power (UpdateHasPower), its save carries digitalClock (no alarms; alarms:
+# io-clock-alarm.txt), it passes no power while not ringing (the ceiling light stays dark).
+# (Before io25 this spawned `digitalclock`, a name that resolves to nothing: no clock was checked.)
 clear 20
-spawn digitalclock 0 -256 446
+spawn electric.digitalclock.deployed 0 -256 446
 spawn generator.small 0 -260 447
 spawn ceilinglight.deployed 0 -261 444
-wire generator.small 0 digitalclock 0
-wire digitalclock 0 ceilinglight.deployed 0
+wire generator.small 0 electric.digitalclock.deployed 0
+wire electric.digitalclock.deployed 0 ceilinglight.deployed 0
 wait 5000

@@ -103,6 +103,7 @@ fn base_do_repair(world: &mut World, player: Entity, e: Entity, r: &Repair, k: K
         }
     } else {
         effect(world, e, r.effect.as_deref().unwrap_or(FX_REPAIR));
+        crate::io::tesla::on_repair(world, e);
     }
 }
 

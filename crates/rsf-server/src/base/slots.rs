@@ -15,6 +15,7 @@ pub const FIRE_MOD: i32 = 1;
 pub const UPPER_MODIFIER: i32 = 2;
 pub const CENTER_DECORATION: i32 = 5;
 pub const LOWER_CENTER_DECORATION: i32 = 6;
+pub const STORAGE_MONITOR: i32 = 7;
 const COUNT: usize = 8;
 
 /// `entitySlots`: the entity in each slot.
@@ -63,7 +64,7 @@ pub fn has_slot(world: &World, e: Entity, slot: i32) -> bool {
     if info.is("BuildingPrivlidge") && slot == LOCK {
         return true;
     }
-    slot == LOCK && base.storage_lockable
+    (slot == LOCK && base.storage_lockable) || (slot == STORAGE_MONITOR && base.storage_monitorable)
 }
 
 /// port: BaseEntity.GetSlot

@@ -1,12 +1,13 @@
 //! The `TerrainCollider` heightfield. Rays and sphere sweeps are PhysX's own (`physx`,
 //! bit-exact); overlaps model it: two up-facing triangles per cell (docs/physics/PHYSICS.md).
 
+mod box_sweep;
 mod physx;
 
 pub use physx::{PxRay, PxSweep};
 
 use super::{SHORT_2_FLOAT, SIZE_Y};
-use crate::math::{Vec3, v3};
+use crate::math::{Aabb, Vec3, v3};
 use crate::shape::{ShapeHit, Volume};
 
 #[derive(Debug)]
@@ -128,7 +129,11 @@ impl Heightfield {
     /// Whether `volume` touches the surface. A volume wholly under the ground does not: PhysX 4
     /// heightfields have no thickness (vanilla's `CheckInsideAnyCollider` adds a height test for this).
     pub(crate) fn overlaps(&self, volume: &Volume) -> bool {
-        let b = volume.aabb();
+        self.any_cell(&volume.aabb(), |x, z| self.triangles(x, z).iter().any(|tri| volume.separation(tri) <= 0.0))
+    }
+
+    /// Whether `test` holds for a cell under `b` whose height range meets it.
+    fn any_cell(&self, b: &Aabb, mut test: impl FnMut(usize, usize) -> bool) -> bool {
         let cells = self.res - 1;
         let to_cell = |v: f32, o: f32| ((v - o) / self.cell).floor();
         let (x0, x1) = (
@@ -149,11 +154,7 @@ impl Heightfield {
                 if b.max.y < lo || b.min.y > hi {
                     continue;
                 }
-                if self
-                    .triangles(x, z)
-                    .iter()
-                    .any(|tri| volume.separation(tri) <= 0.0)
-                {
+                if test(x, z) {
                     return true;
                 }
             }
