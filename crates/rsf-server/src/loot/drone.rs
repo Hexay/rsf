@@ -22,7 +22,7 @@ pub fn sv_open_storage(world: &mut World, player: Entity, target: Entity) -> boo
     if !is(world, target, "Drone") {
         return false;
     }
-    if !crate::entity::guards::is_visible(world, target, player, 3.0) {
+    if !crate::rpc_surface::guards::test(world, player, target, SV_OPEN_STORAGE, crate::rpc_surface::Guard::IsVisible(3.0)) {
         return true;
     }
     let mut kids: Vec<(u64, Entity)> =

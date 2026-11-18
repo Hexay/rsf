@@ -183,17 +183,34 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   `monument.blocked.warning` toast. Contents = Vis.Entities on the player layer. Doses through
   `metabolism::radiation::OwnedZones`. 1000/12345 has one such reset (harbor_2, radius 7).
   Lockstep check `puzzle_radiation_matches_vanilla` (data/scenarios/puzzle-radiation.txt,
-  capture out/ev30/puzrad2; `rsf.tag g ElectricGenerator x y z` = nearest, `rsf.set` on the
-  PuzzleReset timer, a `PuzzleReset` dump line while counting): 192/197. Levels, radii, height
-  floors, contents, the 25 hurts, p1's death and the counters are exact; the 5 misses are
-  `ResetTick` firing one dump early/late from tick 6 on (its jitter draws: this harness installs
-  the start list at its own start frame, extra frame-1 DoTick draws vanilla doesn't make). Toasts
+  capture out/ev31/puzrad3 with `RSF_DET_INVOKES`; `rsf.tag g ElectricGenerator x y z` = nearest,
+  `rsf.set` on the PuzzleReset timer, a `PuzzleReset` dump line while counting): 197/197.
+  `ResetTick`'s jitter is keyed by its carrier's net id, else by `census::place_id` of its place
+  (`puzzle::tick_id`; vanilla logs id 0 for every scene reset). Toasts
   aren't visible (no connection); the repro (data/repro/puzzle-radiation.txt) shows vanilla's
   one toast, and windows don't tick.
 - `CardReader.ServerCardSwiped`: powered, ≤ 1 m 2D, not busy/on; swipe effect, then GrantCard (card
   level = `ItemModKeycard.accessLevel`, 1 condition) or FailCard 0.5 s later; effects at `audioPos`.
 - Repro: data/repro/keycard.txt (fuse, switch, swipe, `debug.puzzlereset 10`); regress
   `events28-keycard` 0/26.
+
+## Deep sea (`deep_sea*.rs`)
+
+- Closed: `deep_sea.rs` (ServerTick countdown, sync vars), `deep_sea_portals.rs` (entrance portals).
+- Opening (`deep_sea_open.rs`, `deepsea.open` or the countdown at 0): `GeneratePortalDirections`
+  (one draw; the tap patches it for the census, `ListEx.GetRandom<T>` isn't patchable), Busy,
+  timers, then `GenerateContentAsync` as a coroutine resumed mid-frame every
+  `entities_spawninterval` (5 s): per kind a `GetShuffledPrefabQueue` (truth deepsea.json refs,
+  tools/truth DeepSeaDump) and the grid scatter (`deep_sea_scatter.rs`); each root spawned with
+  its stored `Euler(0, yaw, 0)` and children; RHIB groups through `spawn_group::boat` (PT boat
+  first). The census keys both of a callback's draws (`GetRandom` + yaw) by the callback.
+- Check `deepsea_open_matches_vanilla` (data/scenarios/deepsea-open.txt, capture
+  out/ev31/deepsea2, ~4.5 min; `RSF_DEEPSEA_JSON` until deepsea.json is installed): 1898/1945,
+  exact through dump 138 (the 15 roots, positions, rotations, prefabs, directions). From dump 139
+  vanilla is Open and counts `TimeToWipe` down.
+- Next: `TriggerSpawnGroups` (each `IDeepSeaSpawner`, 0.15 s / 5 s waits), `GenerateIslandNavMeshes`
+  timing, then exit portal, billboards, `NetworkTreesScale`, ghost ship crate, rad volumes, Open,
+  the open ServerTick (wipe steps, radiation), `CloseDeepSea`.
 
 ## Coverage (vanilla 26139947)
 
@@ -218,7 +235,7 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
 | Launch site Bradley (`BradleySpawner`) | missing; no launch site on either test world | — |
 | Excavator (`ExcavatorArm`, `ExcavatorSignalComputer`) | missing; no excavator on either test world | — |
 | MLRS | ported | VEHICLES.md § MLRS |
-| Deep sea (`DeepSeaManager`) | closed timer, portals; opening, islands, ghost ships missing | — |
+| Deep sea (`DeepSeaManager`) | closed timer, portals, opening's content roots and RHIB groups (§ Deep sea); spawn groups, open state, close missing | 1898/1945 |
 | Dive sites | populations ported | heli main check |
 | XMas refill, `SantaSleigh`, `AdventCalendar` (`xmas.enabled` off) | missing | — |
 | `ConvarTimedPrefabSpawner` (interval 0: off) | missing | — |

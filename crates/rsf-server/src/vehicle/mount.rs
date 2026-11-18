@@ -76,7 +76,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> R
         return Ok(false);
     }
     if name == RPC_WANTS_MOUNT {
-        if !crate::entity::guards::is_visible(world, target, player, 3.0) {
+        if !crate::rpc_surface::guards::test(world, player, target, name, crate::rpc_surface::Guard::IsVisible(3.0)) {
             tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: IsVisible(3)");            return Ok(true);
         }
         wants_mount(world, player, target);

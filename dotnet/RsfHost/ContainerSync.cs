@@ -90,6 +90,7 @@ static unsafe class ContainerSync
                 Uid = i.uid.Value, Skin = i.skin, ItemId = i.info.itemid, Amount = i.amount, Slot = i.position,
                 Condition = i.hasCondition ? i._condition : 0, MaxCondition = i.hasCondition ? i._maxCondition : 0,
                 Held = i.heldEntity.uid.Value,
+                BlueprintTarget = i.instanceData?.blueprintTarget ?? 0, DataInt = i.instanceData?.dataInt ?? 0,
             }).ToArray();
 
     static void Rebuild(BaseEntity sc, int capacity, ItemInfo[] items)
@@ -112,6 +113,11 @@ static unsafe class ContainerSync
         item.parent = c;
         item.heldEntity.uid = new NetworkableId(i.Held);
         if (i.MaxCondition > 0) (item._condition, item._maxCondition) = (i.Condition, i.MaxCondition);
+        if (i.BlueprintTarget != 0 || i.DataInt != 0)
+        {
+            item.blueprintTarget = i.BlueprintTarget;
+            item.instanceData!.dataInt = i.DataInt;
+        }
         return item;
     }
 }

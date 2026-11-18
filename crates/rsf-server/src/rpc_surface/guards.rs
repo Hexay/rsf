@@ -53,6 +53,18 @@ fn input_valid(values: &[Validated], args: &[u8]) -> Option<bool> {
     Some(true)
 }
 
+/// One conditional a port tests inline, as dispatch runs it (with its plugin hook).
+pub fn test(world: &mut World, player: Entity, target: Entity, id: u32, g: Guard) -> bool {
+    let name = super::method_name(id).unwrap_or_default();
+    passes(world, Site { ent: target, player, id, name }, g)
+}
+
+/// [`test`] for the RPC named `method` (its id is the name's `StringPool` hash).
+pub fn test_named(world: &mut World, player: Entity, target: Entity, method: &'static str, g: Guard) -> bool {
+    let id = world.resource::<crate::truth::StringPool>().get(method);
+    passes(world, Site { ent: target, player, id, name: method }, g)
+}
+
 fn passes(world: &mut World, s: Site, g: Guard) -> bool {
     let (p, t) = (s.player, s.ent);
     match g {

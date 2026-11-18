@@ -1,74 +1,70 @@
-# Oxide plugin host: handover (2026-11-17, fix-plugins26, plugins28 pass)
+# Oxide plugin host: handover (2026-11-17, fix-plugins27, plugins29 pass)
 
-Branch `fix-plugins26` (from b23d5e26 = fix-plugins25), worktree `/srv/agents/work/rf-plugins5`.
-ABI **16** (unchanged: hooks are name-mapped). Stand-in changed (`Standin/Impl/Physics.cs`
-Rigidbody) and RsfHost changed (InteractHooks): the shared host needs `task plugins:build` from
-the merged tree before the merge's plugin test. Truth: no new installs. Branch host
-`out/plugins28/host` (stand-in `out/plugins28/standin`); `RSF_PLUGIN_TRUTH=out/plugins24/truth`.
-Pushed ungated; checks run (`out/plugins28/test.sh`): plugins server test, gate clippy set
-`--profile sim -D warnings` (incl. rsf-io), `cargo test -p rsf-plugins -p rsf-deploy`, porttags lint.
+Branch `fix-plugins27` (from fix-plugins26 0111c222; origin/master 107381ca = batch 10 merged),
+worktree `/srv/agents/work/rf-plugins5`. ABI **17** (`ItemInfo` gained `blueprint_target` /
+`data_int`; `abi.rs` + `RsfHost/Native.cs` + PLUGINS.md). RsfHost changed (InteractHooks,
+ContainerSync, PlayerSync): the shared host needs `task plugins:build` from the merged tree before
+the merge's plugin test. Stand-in unchanged. Truth: no new installs. Branch host
+`out/plugins29/host` (stand-in `out/plugins28/standin`); `RSF_PLUGIN_TRUTH=out/plugins24/truth`.
+Pushed ungated; checks run (`out/plugins29/test.sh`): plugins server test, gate clippy set
+`--profile sim -D warnings` (incl. rsf-io), `cargo test -p rsf-plugins -p rsf-deploy`, porttags
+lint; plus `cargo test -p rsf-vehicle --lib engine::`.
 
 ## Done in this pass
 
-- Degraded/failed rows of the plugins27 final load, classified (`out/plugins28/one.sh <Name>`
-  keeps Oxide's logs and first-chance traces):
-  - ours, fixed: Underworld (Vanish.Disappear → `BasePlayer.OcclusionMakeSubscribersForget` NRE:
-    the load check's player had no `net.group`; `plugin-load/world.rs` now spawns joined players
-    in network group 1, subscribed to it); ZoneManagerAutoZones (`Rigidbody.detectCollisions`:
-    Rigidbody's remaining data members and no-op force methods in `Standin/Impl/Physics.cs`).
-  - plugin-side: CustomSpawnPoints (OnPluginLoaded(Spawns) runs before its own
-    OnServerInitialized loads `configData`; Oxide load order, same on vanilla), BuildingSkins
-    (`UnloadPlugin(Title)` with a spaced title fails, then OnPlayerConnected NREs; ImageLibrary is a
-    compile row for another build), StatisticsDB (PlayerDatabase partner not in the corpus),
-    StackSizeController Unload NRE (its vanilla-defaults download is refused by the HTTP policy),
-    SurveyMySpot (Loaded checks ZoneManager before it loads), the six "Configuration file is
-    corrupt" rows (first-run LoadDefaultConfig notice), missing partners outside the corpus
-    (BetterChat, Coroutines, Clans, PoundBot, PlaceholderAPI, Economics, Oxide.Ext.Discord),
-    RustIO* (file name ≠ class), Voter (API key), Welcomer/PluginUpdateNotifications (HTTP).
-- 23 hooks at their vanilla points (PLUGINS-HOOKS.md rows after CanCombineDroppedItem):
-  OnPlayerKicked (`conn::kick_player` = BasePlayer.Kick: admin kicks/bans, AntiHack, unresponsive,
-  invalid rotation), IOnRconMessage → OnRconMessage/OnRconCommand (`rcon::run_command`),
-  CanMannequinSwap/ChangePose (`MannequinEnv::plugin_refuses`, rsf-deploy default), OnMagazineReload,
-  OnSprayCreate, OnBookmarkControl/Started/End/Ended, OnEntityDistanceCheck/VisibilityCheck/
-  FromOwnerCheck (`rpc_surface::guards` only; ports that test a guard inline fire none),
-  OnCounterTargetChange/ModeToggle, CanDeployItem, OnEntityMarkHostile, OnCrateDropped.
-- Audit (`out/plugins28/audit.sh` → `out/plugins28/hook-audit.tsv`): subscribed and fired
-  171 → 189 of 352; unfired subscriptions 303 → 274.
+- RPC guard hooks at inline guards: ports that tested MaxDistance / IsVisible / IsVisibleTwoWay
+  themselves (28 sites: doors, locks (CheckParent), lockers, bags, ovens, pickups, loot panels,
+  corpses, sleepers, assist, drone, hammer, demolish, dud, farming, vine, mount, siege, catapult,
+  ballista fuse, vehicle loot/push/attack heli/balloon, cupboard, vending admin panel) call
+  `rpc_surface::guards::test(world, player, target, id, Guard)` / `test_named(.., "Method", ..)`,
+  the dispatch's own test with its hook. Outcomes unchanged without a plugin (same functions,
+  same order); the lock's parent now comes from `children::parent_of` (a lock's `Child` first).
+- Engine hooks: `rsf_vehicle::env::Env::engine_hook` (default false) at
+  VehicleEngineController.TryStartEngine (OnEngineStart after CanRunEngine, OnEngineStarted at the
+  end; `try_start_engine` now takes the player), FinishStartingEngine (OnEngineStartFinished),
+  StopEngine (OnEngineStop past IsOff, OnEngineStopped), MotorRowboat.EngineToggle(true)
+  (Start/Started with `GetDriver()` = new `vehicle::driver`). Server side:
+  `interact_hooks::engine`. IL injection points checked with `out/plugins29/il.sh` (the
+  plugins25 il.sh dropped `ret` instructions: every later index was off).
+- CanCombineDroppedItem exercised: the plugins server test (`tests/plugins/guards.rs`) drops two
+  wood stacks, calls `merge::on_dropped_on`, and a sim step runs their contact merge; the hook
+  sees both proxies' items (`wood 5+wood 3`) both ways.
+- BlueprintShare OnItemAction NRE (new in this pass's first soak: a bot studied a blueprint):
+  mirror items had no instanceData, so `blueprintTargetDef` was null. `ItemInfo` carries
+  `instanceData.blueprintTarget/dataInt` both ways (view.rs, ContainerSync.Make/Current,
+  writes.rs `apply_set`); test `guards::blueprint_target`.
+- Audit (`out/plugins29/audit.sh`): subscribed and fired 189 → 193 of 352; unfired
+  subscriptions 274 → 268.
+- Not done (no port / no proxy): OnRecyclerToggle, OnCardSwipe, OnSurveyGather (charge killed
+  before its drops), OnTurretToggle (rsf-io), OnEntityReskin (reskin not ported),
+  OnCorpsePopulate (loot fills before the corpse exists; reordering moves net ids).
 
 ## Results
 
-Top-500 load (ok / loaded of 498 / crash), plugin-load + host frozen at aa876f58:
+Top-500 load (ok / loaded of 498 / crash):
 
 | run | ok | loaded | degraded | failed | compile | crash |
 |---|---|---|---|---|---|---|
-| plugins27 final (3441a063) | 371 | 390 | 19 | 10 | 98 | 0 |
 | plugins28 final (`out/plugins28/final`) | 373 | 390 | 17 | 10 | 98 | 0 |
+| plugins29 final2 (1bb47014, `out/plugins29/final2`) | 373 | 390 | 17 | 10 | 98 | 0 |
 
-- Only Underworld and ZoneManagerAutoZones changed (degraded → ok).
-- 78-plugin soak (port 29730): aa876f58 had 14 errors. The 10 extra were StackModifier
-  CanCombineDroppedItem NREs, because the dropped-item proxies had no `item`. That hook had never
-  fired in an earlier soak because no drops merged. It is fixed in 468553ef (both items set from
-  the server's). The rerun on 468553ef (`out/plugins28/final2`) had 4 errors, the same as the
-  baseline (StackSizeController Unload NRE + 3 missing-partner warnings), 0 stand-in hits and
-  server exit 0. No drops merged in that run, so the soak did not exercise the fix: only the
-  plugins server test covers it.
+- 78-plugin soak (port 29730), frozen 1bb47014: 4 errors (StackSizeController Unload NRE + 3
+  missing-partner warnings, = baseline), 0 stand-in hits. The first soak (fe2f405a, before ABI
+  17) had 5: the BlueprintShare NRE above.
 
 ## Next
 
 - Unfired, most-used: OnNpcTarget (no AI), OnEntityEnter (trigger component as `this`),
   OnWeaponFired (no ProcessCLProject port), OnEntitySaved, OnMapMarkerAdded (no port),
   CanNetworkTo, item methods without a world (CanWearItem, OnItemSplit, OnLoseCondition,
-  CanStackItem, OnMaxStackable), OnCorpsePopulate, OnSamSiteTarget (no port), OnEngineStarted
-  (rsf-vehicle TryStartEngine needs the player), OnRecyclerToggle (no SVSwitch port), OnCardSwipe
-  (no ServerCardSwiped port), OnPlayerTick (needs a PlayerTick proto in the host).
-- The RPC guard hooks miss ports that check MaxDistance/IsVisible inline (`entity::guards`
-  callers, ~23 sites).
-- Older notes: `git show b23d5e26:research/plugins-handover.md`.
+  CanStackItem, OnMaxStackable), OnSamSiteTarget (no port), OnPlayerTick (PlayerTick proto).
+- Central dispatch orders guards by surface.json; generated code can differ (Cannon
+  RequestLightFuse: IsVisible before MaxDistance in the decompile, surface lists MaxDistance
+  first). Only the hook order is affected.
+- Older notes: `git show 0111c222:research/plugins-handover.md`.
 
 ## Tools
 
-- `out/plugins28/build.sh` (branch host + sim server/client + plugin-load), `out/plugins28/test.sh
-  [quick]`, `out/plugins28/verify.sh <tag> <host> <bindir>` (top-500 load + 78-plugin soak, port
-  29730), `out/plugins28/one.sh <Name> [host] [bindir]` (one row, Oxide root kept under
-  `out/plugins28/one/<Name>/tmp`), `out/plugins28/opj.py <Hook>...` (opj entries),
-  `out/plugins25/il.sh`.
+- `out/plugins29/build.sh`, `test.sh [quick]`, `verify.sh <tag> <host> <bindir>`, `soak.sh`,
+  `one.sh <Name> [host] [bindir]`, `audit.sh`, `il.sh Type::Method [from] [to]` (locals `lN`,
+  instruction indices = opj InjectionIndex); `out/plugins28/opj.py <Hook>...`.

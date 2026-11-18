@@ -154,7 +154,9 @@ in `HookAbi.flag` (`HookOut::value`).
 | Deployer.DoDeploy after its reads | `base::deployer::do_deploy` | `CanDeployItem(player, deployer, entityId)`; non-null: nothing |
 | BaseCombatEntity/BasePlayer.MarkHostileFor start | `combat::state::mark_hostile_for` | `OnEntityMarkHostile(entity, duration)`; non-null: not marked |
 | HackableLockedCrate.SetWasDropped end | `loot::hackable::set_was_dropped` | `OnCrateDropped(crate)` (an entity without a network id yet fires none) |
-| RPC_Server MaxDistance / IsVisible / FromOwner .Test, after the null checks | `rpc_surface::guards` (not ports that test a guard inline) | `OnEntityDistanceCheck`, `OnEntityVisibilityCheck`, `OnEntityFromOwnerCheck` (ent, player, id, method[, max[, checkParent]]); a `bool` is the answer |
+| RPC_Server MaxDistance / IsVisible / FromOwner .Test, after the null checks | `rpc_surface::guards` (dispatch's conditionals, and `guards::test`/`test_named` for a port's inline guard) | `OnEntityDistanceCheck`, `OnEntityVisibilityCheck`, `OnEntityFromOwnerCheck` (ent, player, id, method[, max[, checkParent]]); a `bool` is the answer |
+| VehicleEngineController.TryStartEngine, CanRunEngine passed / end; MotorRowboat.EngineToggle(true), fuel passed / flags set | `rsf_vehicle::engine` / `boat::engine_toggle` → `Env::engine_hook` → `interact_hooks::engine` | `OnEngineStart(vehicle, player)` (non-null: not started), `OnEngineStarted(vehicle, player)`; the rowboat passes `GetDriver()` |
+| VehicleEngineController.FinishStartingEngine end; StopEngine past `IsOff` / end | as above | `OnEngineStartFinished(vehicle)`, `OnEngineStop(vehicle)` (non-null: keeps running), `OnEngineStopped(vehicle)` |
 
 ## Coverage audit (2026-11-17, Rust.opj × top-500)
 
@@ -163,8 +165,8 @@ names plus RsfHost's `CallHook` names; RustCore's I-hook re-emits are folded in)
 `out/plugins24/hook-audit.tsv` (hook, source hook, top-500 subscribers, fired, category, vanilla
 methods). Subscribers = plugins declaring a method of the hook's name.
 
-- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 207; of the subscribed, 189.
-  Unfired subscriptions 274 (regenerate: `out/plugins28/audit.sh`: fired = the `hooks!`
+- 747 plugin-visible hooks; 352 have a top-500 subscriber. Fired: 212; of the subscribed, 193.
+  Unfired subscriptions 268 (regenerate: `out/plugins29/audit.sh`: fired = the `hooks!`
   names + RsfHost's `CallHook` literals). The opj is a later build's: its injection points are
   read against 26139947's IL (`ProcessStartReload` = our build's `StartReload`).
 - Fired elsewhere than vanilla's point: OnEntitySpawned (first network update), the container
@@ -177,8 +179,9 @@ methods). Subscribers = plugins declaring a method of the hook's name.
   OnLoseCondition (item methods without a world), OnCorpsePopulate (our NPC corpse fills its loot
   before spawning), OnSamSiteTarget (no SamSite port), OnNpcConversationEnded, OnExcavatorGather
   (4 each). At 3: OnEntityReskin (no reskin port), OnEventTrigger (`this` is the
-  TriggeredEventPrefab component), OnEngineStarted (rsf-vehicle's TryStartEngine has no player),
-  OnRecyclerToggle (no Recycler.SVSwitch port); 1–2: the tsv.
+  TriggeredEventPrefab component), OnRecyclerToggle (no Recycler.SVSwitch port); 1–2: the tsv,
+  e.g. OnCardSwipe (no ServerCardSwiped port), OnSurveyGather (our charge is killed before its
+  drops: no proxy), OnTurretToggle (SetIsOnline is in rsf-io, no host callback).
   rsf-deploy hooks go through a defaulted env method (`VendingEnv::on_transaction`,
   `TrapEnv::on_trigger`, `MannequinEnv::plugin_refuses`): the vector harness keeps the default.
 

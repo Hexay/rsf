@@ -13,6 +13,8 @@ public struct ItemInfo
     public float Condition, MaxCondition;
     /// The item's held entity's net id (0 = none).
     public ulong Held;
+    /// instanceData.blueprintTarget / dataInt (0 without instance data).
+    public int BlueprintTarget, DataInt;
 }
 
 /// Mirrors crates/rsf-plugins/src/reads.rs `CraftInfo`.

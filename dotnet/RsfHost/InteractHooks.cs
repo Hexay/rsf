@@ -25,6 +25,7 @@ static unsafe class InteractHooks
         "OnBookmarkControl", "OnBookmarkControlEnd", "OnBookmarkControlEnded", "OnCounterTargetChange", "OnCounterModeToggle",
         "CanDeployItem", "OnEntityMarkHostile", "OnCrateDropped",
         "OnEntityDistanceCheck", "OnEntityVisibilityCheck", "OnEntityFromOwnerCheck",
+        "OnEngineStart", "OnEngineStarted", "OnEngineStartFinished", "OnEngineStop", "OnEngineStopped",
     ];
 
     static float Bits(int i) => BitConverter.Int32BitsToSingle(i);
@@ -121,7 +122,8 @@ static unsafe class InteractHooks
                 return PlayerHooks.OwnItem(p, a->Value) is { } active ? Interface.CallHook(hook, p, active) : null;
             case "OnAirdrop":
                 return Interface.CallHook(hook, target, new UnityEngine.Vector3(a->Px, a->Py, a->Pz));
-            case "CanDropActiveItem" or "OnPlayerRecovered" or "OnCargoShipEgress" or "OnCargoShipHarborArrived" or "OnCargoShipHarborLeave" or "OnExplosiveDud" or "OnTurretStartup" or "OnTurretShutdown" or "OnCrateHackEnd" or "OnMlrsFiringEnded" or "OnPlayerSleepEnd" or "OnCrateDropped":
+            case "CanDropActiveItem" or "OnPlayerRecovered" or "OnCargoShipEgress" or "OnCargoShipHarborArrived" or "OnCargoShipHarborLeave" or "OnExplosiveDud" or "OnTurretStartup" or "OnTurretShutdown" or "OnCrateHackEnd" or "OnMlrsFiringEnded" or "OnPlayerSleepEnd" or "OnCrateDropped"
+                or "OnEngineStartFinished" or "OnEngineStop" or "OnEngineStopped":
                 return Interface.CallHook(hook, target);
             case "OnTerrainInitialized":
                 return Interface.CallHook(hook);

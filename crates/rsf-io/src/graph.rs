@@ -246,6 +246,8 @@ pub struct Io {
     pub host_invokes: Vec<(u64, &'static str)>,
     /// `Effect.server.Run` calls, by the prefab field that names the effect (the host's).
     pub effects: Vec<(u64, &'static str)>,
+    /// NeonSign frame changes in call order: (id, frame, `ClientRPC(SetFrame, frame)` sent).
+    pub neon_frames: Vec<(u64, i32, bool)>,
     /// The host's random stream while lent (`Io::range_int`).
     pub draws: Option<crate::env::HostDraws>,
     /// Records probed calls when checking vectors.

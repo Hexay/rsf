@@ -8,9 +8,9 @@ use super::mount::Mounted;
 use super::parent_of;
 use crate::base::flags::{self, ON, RESERVED11};
 use crate::entity::bounds::{distance, eyes_position};
-use crate::entity::guards::{is_visible, max_distance};
 use crate::entity::Networkable;
 use crate::loot::panel::player_open_loot;
+use crate::rpc_surface::{Guard as Attr, guards::test};
 use crate::truth::{PrefabInfo, Prefabs, StringPool};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -72,8 +72,8 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
     let Some((field, guard)) = handler(&info, rpc) else { return true };
     let passed = match guard {
         Guard::Free => true,
-        Guard::Visible(r) => is_visible(world, target, player, r),
-        Guard::Distance(r) => max_distance(world, target, player, r),
+        Guard::Visible(r) => test(world, player, target, name, Attr::IsVisible(r)),
+        Guard::Distance(r) => test(world, player, target, name, Attr::distance(r)),
     };
     if !passed {
         tracing::debug!(target: "rsf_server::validate", "{field} loot RPC: attribute guard");

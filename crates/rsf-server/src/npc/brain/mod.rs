@@ -92,7 +92,6 @@ pub(crate) struct Body {
     /// The movement tick's next due time when no lockstep invoke handler runs it.
     pub next_move: Option<f32>,
     pub facing: Facing,
-    pub braking: bool,
     /// `BaseAIBrain.lastMovementTickTime` (realtime).
     pub last_move_tick: f32,
     /// `HumanNPC.cachedInfoZone` / `nextZoneSearchTime`.
@@ -159,7 +158,8 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
         let Some(tf) = world.get::<Transform>(e).cloned() else { continue };
         let home = [tf.position.x, tf.position.y, tf.position.z];
         let q = crate::math::unity::euler(rsf_physics::v3(tf.rotation.x, tf.rotation.y, tf.rotation.z));
-        let (bound, agent) = agent::spawn(&mut ai.nav, &mut ai.ind, &class.prefab, home, [q.x, q.y, q.z, q.w]);
+        let (bound, mut agent) = agent::spawn(&mut ai.nav, &mut ai.ind, &class.prefab, home, [q.x, q.y, q.z, q.w]);
+        overrides::agent_type(world, e, &mut agent);
         agent::sync_spawn_pose(world, e, agent.as_ref());
         let now = crate::determinism::start::time(world);
         let delay = overrides::tick_start_delay(world, e, class.prefab.movement_tick_start_delay);
@@ -174,7 +174,6 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
             trigger_held: false,
             next_move: world.get_resource::<crate::entity::invoke_handler::InvokeHandler>().is_none().then_some(now + delay),
             facing: Facing::None,
-            braking: false,
             last_move_tick: crate::sim::real_time(world, now),
             info_zone: None,
             next_zone_search: 0.0,

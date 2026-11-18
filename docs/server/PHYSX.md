@@ -88,6 +88,13 @@ the next step (`bodies::remove_gone`). A replay with pins applies the recording'
 instead; with `RSF_PX_MERGES=1` it keeps the other pins (launches, forced IDs) and takes merges
 from the touches.
 
+## Interpolation (`interp`)
+
+FireBall bodies interpolate (`m_Interpolate=1`): each frame the transform is the last two step
+positions lerped by `(Time.time - fixedTime) / 0.0625`; colliders stay at the step pose. Bradley
+crew fireballs' Think / NetworkPositionTick poses are bit-exact through free fall with it; they
+split at the first terrain contact (§ Replay reference, stage 10). Rotation stays the step's.
+
 ## Buoyancy wakes (`buoyancy`)
 
 `Buoyancy.CheckSleepState` runs on bags and corpses every 5 ± 1 s. It puts a sleeping body to

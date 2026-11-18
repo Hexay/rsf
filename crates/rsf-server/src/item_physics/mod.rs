@@ -169,6 +169,7 @@ fn step_fixed(world: &mut World) {
         #[cfg(feature = "physx")]
         if physx::enabled(world) {
             physx::simulate(world, done);
+            physx::interp::after_step(world);
         }
         simulate(world, done);
         steps += 1;
@@ -177,6 +178,10 @@ fn step_fixed(world: &mut World) {
         done = now;
     }
     world.resource_mut::<PhysicsClock>().0 = done;
+    #[cfg(feature = "physx")]
+    if physx::enabled(world) {
+        physx::interp::apply(world);
+    }
 }
 
 /// One fixed step ending at physics time `now`.

@@ -29,8 +29,9 @@ pub struct VirtualInfoZone {
 pub struct SpawnOverride {
     /// `BaseAIBrain.MovementTickStartDelay` (None = the prefab's).
     pub movement_tick_start_delay: Option<f32>,
-    /// Agent type "Animal", `DefaultArea` "Walkable" (else "Humanoid" / "HumanNPC"). Recorded
-    /// only: with `AI.useUnityNavmesh` false (default) RustNative ignores agentTypeID and areaMask.
+    /// Agent type "Animal", `DefaultArea` "Walkable" (else "Humanoid" / "HumanNPC"). With
+    /// `AI.useUnityNavmesh` false (default) RustNative ignores agentTypeID and areaMask; only
+    /// `agentTypeRadius` reads it ([`agent_type`]).
     pub road_spawned: bool,
 }
 
@@ -45,6 +46,18 @@ pub fn clear_virtual_info_zone(world: &mut World, npc: Entity) {
 /// Must run before the brain attaches; later calls change nothing already scheduled.
 pub fn set_spawn_override(world: &mut World, npc: Entity, o: SpawnOverride) {
     world.entity_mut(npc).insert(o);
+}
+
+/// `NavMesh.GetSettingsByID("Animal").agentRadius` (globalgamemanagers NavMeshProjectSettings,
+/// agentTypeID -1372625422).
+const ANIMAL_AGENT_RADIUS: f32 = 0.5;
+
+/// `SpawnScientist`'s `agentTypeID` as `RustNavMeshAgent.agentTypeRadius` reads it (Unity-braking
+/// `slowDownRadius`); a road-spawned scientist is an "Animal" agent.
+pub(super) fn agent_type(world: &World, e: Entity, agent: &mut Option<rsf_ai::agent::Agent>) {
+    if let (Some(a), true) = (agent, world.get::<SpawnOverride>(e).is_some_and(|o| o.road_spawned)) {
+        a.p.agent_type_radius = ANIMAL_AGENT_RADIUS;
+    }
 }
 
 pub(super) fn tick_start_delay(world: &World, e: Entity, prefab: f32) -> f32 {
