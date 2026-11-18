@@ -614,7 +614,10 @@ A window's end state, vanilla's vs ours, as three files:
   no replayed client: repro r21's placed boxes) pair across the two end saves, same prefab within
   2 m, roots first, then children through their paired parent (`from_saves`); first, one dead
   player's unpaired corpses, when both saves hold as many, pair in uid (death) order within 16 m
-  (ragdolls drift: hunt-15 s8). Then the contents
+  (ragdolls drift: hunt-15 s8). When nearest pairing is done, two or more ownerless roots of
+  one prefab left on each side, as many on both, pair in uid (spawn) order if the sides' per-axis
+  medians lie within 64 m (`Order::Bursts`: a CH47's gibs and fireballs, veh27 r1), so they
+  score as pose diffs instead of missing + extra. Then the contents
   of every paired or loaded record (container by index, item by slot + itemid — storage boxes by
   slot alone, as the diff compares crate loot — its held entity and nested container) pair
   across the saves too (`idmap::pair_items`): a corpse's items, unopened crate loot and their
