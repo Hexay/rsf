@@ -710,6 +710,17 @@ layer above feeds it unchanged when it lands.
 - Replays: catapult boulders live under `assets/content/vehicles/…/ammo/`; tools/replay's
   `vehicle_deaths` skips them (they were killed as vehicle deaths before their impact).
 
+## Modular car modules' colliders (`entity/child_colliders.rs`, `vehicle/conditionals/`)
+
+A module's colliders are compound shapes of its car's Rigidbody: ours places them at the module's
+world pose and moves them with the car. `RefreshConditionals` (module add, `SetUpModule`,
+`OnHealthChanged`) switches parts off (bumpers, wheel covers, panels); parts match truth
+`vehiclemodules.json` (tools/truth VehicleModuleDump, `RSF_VEHICLEMODULES_JSON` overrides) by
+module-space centre. Without that file modules have no colliders. Checks:
+`conditionals_match_vanilla`, `conditional_colliders_match_parts`. Their layer-15 `Main_WorldCOL`
+boxes reach spawn bounds checks (`populate::validate::bounds_check`, whose box is half the bounds:
+probed with tools/tap `rsf.overlapbox` / `rsf.dumpcolliders`). npc:world tiles 414/53/0.
+
 ## Not ported (and why)
 
 - Restored modular cars' boot settle, world checks only: npcw1's bare chassis 2568 tips from the
