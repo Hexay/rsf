@@ -4,13 +4,11 @@
 use bevy_ecs::prelude::*;
 use rsf_net::{NetReader, NetResult};
 use rsf_plugins::Hook;
-use rsf_proto::generated::protobuf::{CodeLock as ProtoCodeLock, Entity as ProtoEntity};
 
 use super::flags::{self, LOCKED, RESERVED11};
 use super::lock::{Kind, LockState, effect, fields, user};
 use crate::combat::hit::HitInfo;
 use crate::entity::NetworkDirty;
-use crate::net::ConnId;
 use crate::sim::SimTime;
 
 pub const RPC_CHANGE_CODE: u32 = 4_013_784_361;
@@ -281,20 +279,4 @@ pub fn tick(world: &mut World) {
             c.wrong_codes = 0;
         });
     }
-}
-
-/// port: CodeLock.Save (network) — `hasCode`, `hasGuestCode`, the viewer's `hasAuth`/`hasGuestAuth`.
-#[crate::probe::hit]
-pub fn save(world: &World, l: Entity, viewer: ConnId, msg: &mut ProtoEntity) {
-    let Some(c) = code(world, l) else {
-        return;
-    };
-    let uid = super::viewer_userid(world, viewer);
-    msg.code_lock = Some(Box::new(ProtoCodeLock {
-        has_code: !c.code.is_empty(),
-        has_guest_code: !c.guest_code.is_empty(),
-        has_auth: c.whitelist.contains(&uid),
-        has_guest_auth: c.guests.contains(&uid),
-        pv: None,
-    }));
 }

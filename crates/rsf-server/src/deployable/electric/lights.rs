@@ -1,6 +1,6 @@
 //! Lights and effect machines: candles, search lights, chandeliers, fog and snow machines.
 
-use crate::base::flags::{RESERVED5, RESERVED9};
+use crate::base::flags::RESERVED5;
 use bevy_ecs::prelude::*;
 
 use super::{Timer, can_build, timer};
@@ -168,20 +168,14 @@ pub fn fog_off(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
-/// port: FogMachine.SetMotionDetection — `Reserved9`, and off when detecting; the trigger check
-/// (`CheckTrigger`) never fogs without fuel.
+/// port: FogMachine.SetMotionDetection's read and `CanBuild` (the body: `rsf_io::fog`).
 #[crate::probe::hit]
 pub fn fog_motion(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let detect = rpc.read().bool().or_kick(rpc)?;
-    if !can_build(world, rpc.player) {
-        return Ok(());
-    }
-    let mut changed = ctx::set_local(world, rpc.target, RESERVED9, detect);
-    if detect {
-        changed |= ctx::set_local(world, rpc.target, ON, false);
-    }
-    if changed {
-        ctx::update(world, rpc.target);
+    if can_build(world, rpc.player)
+        && let Some(id) = crate::io::node_id(world, rpc.target)
+    {
+        crate::io::queues::with_env(world, |io, env| rsf_io::fog::set_motion_detection(io, env, id, detect));
     }
     Ok(())
 }

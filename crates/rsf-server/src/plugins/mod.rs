@@ -8,6 +8,7 @@ pub mod spawn_hooks;
 pub mod team_hooks;
 mod calls;
 mod connect;
+pub mod device_hooks;
 mod effects;
 pub mod event_hooks;
 pub mod guard_hooks;

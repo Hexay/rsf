@@ -3,12 +3,14 @@
 
 use bevy_ecs::prelude::*;
 use rsf_io::kind::Kind;
+use rsf_plugins::Hook;
 
 use super::can_build;
 use crate::base::flags::{ON, RESERVED4};
 use crate::deployable::ctx::{self, ReadOr, Rpc};
 use crate::entity::rpc_server::RpcError;
 use crate::io::turret::{TurretAuth, is_authed};
+use crate::plugins::device_hooks;
 
 fn booting(world: &World, e: Entity) -> bool {
     let Some(id) = crate::io::node_id(world, e) else { return false };
@@ -61,7 +63,9 @@ pub fn rpc_add_self_authorize(world: &mut World, rpc: &Rpc) -> Result<(), RpcErr
 /// port: AutoTurret.RemoveSelfAuthorize
 #[crate::probe::hit]
 pub fn remove_self_authorize(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    if booting(world, rpc.target) || ctx::has(world, rpc.target, ON) || !authed(world, rpc) {
+    if booting(world, rpc.target) || ctx::has(world, rpc.target, ON) || !authed(world, rpc)
+        || device_hooks::pair(world, Hook::OnTurretDeauthorize, rpc.target, rpc.player)
+    {
         return Ok(());
     }
     let uid = ctx::userid(world, rpc.player);
@@ -72,7 +76,9 @@ pub fn remove_self_authorize(world: &mut World, rpc: &Rpc) -> Result<(), RpcErro
 /// port: AutoTurret.ClearList
 #[crate::probe::hit]
 pub fn clear_list(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    if booting(world, rpc.target) || ctx::has(world, rpc.target, ON) || !can_build(world, rpc.player) {
+    if booting(world, rpc.target) || ctx::has(world, rpc.target, ON) || !can_build(world, rpc.player)
+        || device_hooks::pair(world, Hook::OnTurretClearList, rpc.target, rpc.player)
+    {
         return Ok(());
     }
     edit_list(world, rpc.target, Vec::clear);
@@ -114,7 +120,7 @@ pub fn flip_aim(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 }
 
 fn set_peacekeeper(world: &mut World, rpc: &Rpc, on: bool) -> Result<(), RpcError> {
-    if !authed(world, rpc) {
+    if !authed(world, rpc) || device_hooks::pair(world, Hook::OnTurretModeToggle, rpc.target, rpc.player) {
         return Ok(());
     }
     if let Some(id) = crate::io::node_id(world, rpc.target) {
