@@ -44,6 +44,8 @@ pub struct Outcome {
     pub errors: Vec<String>,
     /// Stand-in members hit beyond Oxide's own boot (thrown, caught or not).
     pub hits: Vec<String>,
+    /// Each error with its logged stack (`at` frames, framework frames dropped).
+    pub stacks: Vec<String>,
 }
 
 impl Outcome {
@@ -59,6 +61,7 @@ impl Outcome {
             .collect();
         let mut blockers = BTreeSet::new();
         let mut errors = BTreeSet::new();
+        let mut stacks = BTreeSet::new();
         // Staged partners' compile errors are theirs (loader_errors); a missing hard dep still
         // shows in this plugin's own entry.
         let other_compile = |p: &str| p.split_once("] Error while compiling ").is_some_and(|(_, r)| !r.starts_with(&format!("{name}:")));
@@ -67,6 +70,7 @@ impl Outcome {
                 Some((_, rest)) => _ = blockers.insert(rest.split([')', '\n', '\r']).next().unwrap_or(rest).trim().to_owned()),
                 None => _ = errors.insert(first_line(p)),
             }
+            stacks.insert(with_stack(p));
         }
         let base: BTreeSet<&String> = baseline.hits.iter().collect();
         let hits = run.hits.iter().filter(|h| !base.contains(h)).cloned().collect();
@@ -85,7 +89,8 @@ impl Outcome {
             errors.insert(c.clone());
         }
         let (blockers, errors) = (blockers.into_iter().collect(), errors.into_iter().collect());
-        Outcome { name: name.to_owned(), status, compile_errors, blockers, errors, hits }
+        let stacks = stacks.into_iter().collect();
+        Outcome { name: name.to_owned(), status, compile_errors, blockers, errors, hits, stacks }
     }
 
     pub fn loaded(&self) -> bool {
@@ -106,6 +111,19 @@ fn compile_message(line: &str) -> String {
 fn first_line(p: &str) -> String {
     let l = p.lines().next().unwrap_or(p);
     l.split_once("[Error] ").map_or(l, |(_, m)| m).trim().to_owned()
+}
+
+/// The first line, then up to 8 of the logged `at` frames outside Oxide and the BCL (all-framework
+/// stacks: their first 4), one per line; `(no stack)` when the log carried none.
+fn with_stack(p: &str) -> String {
+    const FRAMEWORK: [&str; 5] = ["at Oxide.", "at System.", "at RsfHost.", "at Microsoft.", "at (wrapper"];
+    let all: Vec<&str> = p.lines().skip(1).map(str::trim).filter(|l| l.starts_with("at ")).collect();
+    let mut frames: Vec<&str> = all.iter().copied().filter(|l| !FRAMEWORK.iter().any(|f| l.starts_with(f))).take(8).collect();
+    if frames.is_empty() {
+        frames = all.into_iter().take(4).collect();
+    }
+    let stack = if frames.is_empty() { "(no stack)".to_owned() } else { frames.join("\n") };
+    format!("{}\n{stack}", first_line(p))
 }
 
 /// Plugin name → top-50 rank, from `<plugins>/../../top50.tsv` when present.
@@ -164,6 +182,16 @@ pub fn write(runs: &[Outcome], order: &BTreeMap<String, usize>) -> (String, Stri
     for r in sorted {
         let rank = order.get(&r.name).map_or("-".into(), |n| n.to_string());
         md += &format!("| {rank} | {} | {} | {} |\n", r.name, r.status, r.summary().replace('|', "\\|"));
+    }
+    md += "\n## Degraded and failed: logged stacks\n";
+    for r in runs.iter().filter(|r| matches!(r.status, "degraded" | "failed")) {
+        md += &format!("\n### {} ({})\n", r.name, r.status);
+        if r.stacks.is_empty() {
+            md += "\nNo error logged.\n";
+        }
+        for s in &r.stacks {
+            md += &format!("\n```\n{s}\n```\n");
+        }
     }
     for (title, list) in [("Blocking stand-in members", &blockers), ("Compile errors", &compile), ("Stand-in members hit", &hits)] {
         md += &format!("\n## {title}\n\n| plugins | member / error | which |\n|---|---|---|\n");

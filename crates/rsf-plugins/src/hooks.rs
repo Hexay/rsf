@@ -250,6 +250,11 @@ hooks! {
     OnBradleyApcInitialize,
     OnContainerDropItems,
     OnInventoryNetworkUpdate,
+    CanPurchaseItem,
+    OnInputUpdate,
+    OnExcavatorSuppliesRequest,
+    OnExcavatorSuppliesRequested,
+    OnTurretToggle,
 }
 
 const WORDS: usize = 4;

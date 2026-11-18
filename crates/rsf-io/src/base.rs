@@ -120,6 +120,9 @@ pub fn get_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) -> bool {
 /// port: IOEntity.UpdateFromInput
 pub fn update_from_input(io: &mut Io, id: u64, amount: i32, slot: i32) {
     traced(io, "IOEntity.UpdateFromInput", Some(id), || vec![("inputAmount", int(amount)), ("inputSlot", int(slot))], |io| {
+        if io.hooks.as_mut().is_some_and(|h| h.on_input_update(id, amount, slot)) {
+            return;
+        }
         let n = io.n(id);
         let ty = n.inputs[slot as usize].ty;
         if ty != n.io_type || ty == IoType::Industrial {

@@ -11,6 +11,9 @@ fresh server's important entities (EnvSync, net_global, tree_manager) and the jo
 (spawned, net ids from 10, all in network group 1 and subscribed to it); terrain, physics and
 navmesh reads come back empty. Output: `out/modscan/load.md` + `load.json`, status per plugin
 (ok | degraded | compile | failed | crash), ranked blocking stand-in members, compile errors.
+`load.json`'s `stacks` and load.md's "Degraded and failed: logged stacks" hold every logged error
+with the stack Oxide wrote after it (plugin frames; Oxide/BCL/RsfHost frames dropped unless that is
+all there is; `(no stack)`: none logged).
 - `-- --only <Name>` runs one plugin. Wider sets: `TOP=200 tools/modscan/fetch.sh` (resumable, into
   `out/modscan/src/oxide-top200`), then `task modscan:load PLUGINS=out/modscan/src/oxide-top200`.
 - `// Requires:` dependencies are copied in transitively (a leading BOM is skipped), from the
