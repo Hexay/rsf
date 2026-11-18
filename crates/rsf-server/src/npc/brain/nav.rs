@@ -68,8 +68,12 @@ impl Nav for Live<'_> {
     fn clear_facing_override(&mut self) {
         self.b.facing = Facing::None;
     }
+    /// port: BaseNavigator.SetBrakingEnabled
+    #[crate::probe::hit]
     fn set_braking(&mut self, on: bool) {
-        self.b.braking = on;
+        if let Some(a) = &mut self.b.agent {
+            a.set_auto_braking(on);
+        }
     }
     fn random_position_around(&mut self, center: V3, min: f32, max: f32) -> V3 {
         self.position_around(center, min, max)
