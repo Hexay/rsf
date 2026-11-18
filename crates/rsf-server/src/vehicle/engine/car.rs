@@ -8,7 +8,6 @@ use rsf_vehicle::module_engine::EngineModule;
 
 use super::storage::Loadout;
 use crate::entity::Networkable;
-use crate::entity::net_cached::with_query;
 
 /// A `VehicleModuleEngine`'s performance state (`IsUsable`, the fractions).
 #[derive(Component, Debug, Clone, Copy)]
@@ -31,9 +30,7 @@ pub fn module_init(world: &mut World, e: Entity) {
 
 /// `parent`'s children of type `t`, in net id order.
 pub fn children(world: &mut World, parent: Entity, t: &str) -> Vec<Entity> {
-    let mut v: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable), (), _>(world, |q, w| q.iter(w).map(|(e, n)| (n.id.0, e)).collect());
-    v.sort_unstable();
-    v.into_iter().map(|(_, e)| e).filter(|&e| crate::children::parent_of(world, e) == Some(parent) && is(world, e, t)).collect()
+    crate::children::parented_children(world, parent).into_iter().filter(|&e| is(world, e, t)).collect()
 }
 
 /// `AttachedModuleEntities` (net id order: the sockets' spawn order) with each engine's live

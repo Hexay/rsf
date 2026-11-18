@@ -181,12 +181,7 @@ pub(super) fn child_storage(world: &mut World, info: &PrefabInfo, vehicle: Entit
     let want = info.fields.vehicle.as_ref()?.storages.iter().find(|(k, _)| k == field)?.1.clone();
     // A prefab-nested storage is dumped as `Type:name`.
     let name = want.rsplit(':').next().unwrap_or(&want).to_owned();
-    let mut kids: Vec<(u64, Entity, u32)> = world
-        .query::<(Entity, &Networkable)>()
-        .iter(world)
-        .map(|(e, n)| (n.id.0, e, n.prefab_id))
-        .collect();
-    kids.sort_unstable();
+    let kids = crate::children::parented_children(world, vehicle);
     let prefabs = world.resource::<Prefabs>();
     let matches = |id: u32| {
         prefabs.get(id).is_some_and(|p| {
@@ -194,6 +189,5 @@ pub(super) fn child_storage(world: &mut World, info: &PrefabInfo, vehicle: Entit
             path == want || path.rsplit('/').next().and_then(|f| f.strip_suffix(".prefab")) == Some(name.as_str())
         })
     };
-    let hit: Vec<Entity> = kids.into_iter().filter(|&(_, _, p)| matches(p)).map(|(_, e, _)| e).collect();
-    hit.into_iter().find(|&e| super::parent_of(world, e) == Some(vehicle))
+    kids.into_iter().find(|&e| e != vehicle && world.get::<Networkable>(e).is_some_and(|n| matches(n.prefab_id)))
 }
