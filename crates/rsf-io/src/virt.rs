@@ -59,6 +59,10 @@ pub fn update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
         Kind::Clock { .. } => crate::clock::update_has_power(io, id, amount, slot),
         Kind::Fog(_) => crate::fog::update_has_power(io, id, amount, slot),
         Kind::Neon(_) => crate::neon::update_has_power(io, id, amount, slot),
+        // port: IndustrialCrafter.UpdateHasPower — empty
+        Kind::Crafter => {}
+        // port: IndustrialConveyor.UpdateHasPower — empty
+        Kind::Conveyor(_) => {}
         Kind::Cctv => {
             base::update_has_power(io, id, amount, slot);
             io.host_invokes.push((id, crate::kind::UPDATE_RC_ACCESS));
@@ -99,6 +103,9 @@ pub fn io_state_changed(io: &mut Io, id: u64, amount: i32, slot: i32) {
         Kind::CardReader => monument::card_reader_io_state_changed(io, id, amount, slot),
         Kind::FlowRestrictor { .. } => monument::restrictor_io_state_changed(io, id, amount, slot),
         Kind::AutoTurret(_) => turret::io_state_changed(io, id, amount, slot),
+        Kind::Crafter => crate::crafter::io_state_changed(io, id, amount, slot),
+        Kind::StorageAdaptor { .. } => crate::adaptor::io_state_changed(io, id, amount, slot),
+        Kind::Conveyor(_) => crate::conveyor::io_state_changed(io, id, amount, slot),
         _ => base::io_state_changed(io, id, amount, slot),
     }
 }
@@ -133,6 +140,8 @@ pub fn get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {
         Kind::StorageMonitor => crate::storage_monitor::get_passthrough_amount(io, id, slot),
         Kind::Liquid(x) if x.pump.is_some() => crate::pump::get_passthrough_amount(io, id, slot),
         Kind::Biofuel(_) => crate::biofuel::get_passthrough_amount(io, id, slot),
+        Kind::StorageAdaptor { .. } => crate::adaptor::get_current_energy(io, id),
+        Kind::Conveyor(_) => crate::conveyor::get_passthrough_amount(io, id, slot),
         _ => base::get_passthrough_amount(io, id, slot),
     }
 }
@@ -143,6 +152,7 @@ pub fn get_current_energy(io: &mut Io, id: u64) -> i32 {
         Kind::Generator(_) => switches::generator_get_current_energy(io, id),
         Kind::PowergridAccess { .. } => monument::access_get_current_energy(io, id),
         Kind::Liquid(_) => crate::liquid::get_current_energy(io, id),
+        Kind::StorageAdaptor { .. } => crate::adaptor::get_current_energy(io, id),
         _ => base::get_current_energy(io, id),
     }
 }
@@ -187,6 +197,8 @@ pub fn wants_power(io: &mut Io, id: u64, input: i32) -> bool {
         Kind::Counter(_) => logic::counter_wants_power(io, id, input),
         Kind::Rand(_) => logic::rand_wants_power(io, id, input),
         Kind::FlipFlop(_) => crate::trace::traced(io, "ElectricalDFlipFlop.WantsPower", Some(id), || vec![("inputIndex", crate::trace::int(input))], |_| input == 0),
+        Kind::Crafter => crate::trace::traced(io, "IndustrialCrafter.WantsPower", Some(id), || vec![("inputIndex", crate::trace::int(input))], |_| input == 1),
+        Kind::Conveyor(_) => crate::trace::traced(io, "IndustrialConveyor.WantsPower", Some(id), || vec![("inputIndex", crate::trace::int(input))], |_| input == 1),
         _ => crate::trace::traced(io, "IOEntity.WantsPower", Some(id), || vec![("inputIndex", crate::trace::int(input))], |_| true),
     }
 }
@@ -194,6 +206,7 @@ pub fn wants_power(io: &mut Io, id: u64, input: i32) -> bool {
 pub fn wants_passthrough_power(io: &mut Io, id: u64) -> bool {
     match kind(io, id) {
         Kind::Timer(_) => switches::timer_wants_passthrough_power(io, id),
+        Kind::Crafter => crate::trace::traced(io, "IndustrialCrafter.WantsPassthroughPower", Some(id), Vec::new, |_| false),
         _ => crate::trace::traced(io, "IOEntity.WantsPassthroughPower", Some(id), Vec::new, |_| true),
     }
 }
@@ -244,6 +257,10 @@ pub fn on_flags_changed(io: &mut Io, id: u64, old: i32) {
         crate::laser::on_flags_changed(io, id, old);
     } else if io.n(id).ty == "SearchLight" {
         crate::lights::search_light_on_flags_changed(io, id, old);
+    } else if let Kind::Crafter = &io.n(id).kind {
+        crate::crafter::on_flags_changed(io, id, old);
+    } else if let Kind::Conveyor(_) = &io.n(id).kind {
+        crate::conveyor::on_flags_changed(io, id, old);
     }
 }
 
@@ -258,6 +275,8 @@ pub fn set_fuel_type(io: &mut Io, id: u64, def: Option<&str>, source: Option<u64
 pub fn set_switch(io: &mut Io, id: u64, on: bool) {
     match kind(io, id) {
         Kind::FluidSwitch(_) => crate::fluid_switch::set_switch(io, id, on),
+        Kind::Crafter => crate::crafter::set_switch(io, id, on),
+        Kind::Conveyor(_) => crate::conveyor::set_switch(io, id, on),
         _ => switches::switch_set_switch(io, id, on),
     }
 }

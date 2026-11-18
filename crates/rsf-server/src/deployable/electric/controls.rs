@@ -175,16 +175,6 @@ pub fn conveyor_switch(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
-/// port: IndustrialConveyor.Server_RequestUpToDateFilters — while on, `Client_ReceiveBufferInfo`
-/// with the filter list (none set: an empty `ItemFilterList`, no bytes).
-#[crate::probe::hit]
-pub fn conveyor_filters(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    if ctx::has(world, rpc.target, ON) {
-        ctx::rpc_player(world, rpc.target, rpc.player, "Client_ReceiveBufferInfo", Args::new());
-    }
-    Ok(())
-}
-
 /// `SmartAlarm._notificationTitle` / `_notificationBody`.
 #[derive(Component, Debug, Clone)]
 pub struct AlarmText(String, String);
