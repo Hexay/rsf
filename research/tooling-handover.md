@@ -26,6 +26,18 @@ Docs: docs/net/PROBES.md § Ours, docs/net/REPRO.md. Previous handover (fix-tool
 
 ## Open
 
+- io31 TargetTick divergences, for the IO line. Window: `out/botfarm/repro-io16/r1` (mark 1).
+  Offline run: `out/tool3/turret16b` (+ `.log`), `--probes data/probes-io.toml`, three bot
+  `+moderatorid`. SetTarget pairs equal.
+  - Player turret 24927: every TargetTick pair is unequal. `this.aimDir` is a little off each
+    tick, and `this.nextVisCheck` is about 0.04 s behind vanilla (e.g. 110.55 vs 110.59).
+  - Bandit-camp sentry 1393 (`clocks/sentry`): ours makes 46 TargetTicks to vanilla's 17, so it
+    holds its target longer. Its `nextVisCheck` (`Sentry::next_vis`) is sim time (about 42 s);
+    vanilla's is realtime (about 128 s), so that field differs until the sentry clock uses realtime.
+- Converted since 3c216e68: AutoTurret.SetTarget/TargetTick (`autoturret/probe_sites.rs`),
+  Elevator.* (repro-io19/r4: 8 paired, 0 unequal), DigitalClock.RPC_SetAlarms (repro-io25/r12).
+  probes-io arms 31 of 49.
+
 - 18k vanilla `ItemModFoodSpoiling+FoodSpoilingWorkQueue.DeductTimeFromFoodItem` records per io
   window are unported and stay unarmed. The rest of `hit_only` (AutoTurret.SetTarget/TargetTick,
   Elevator.*, DigitalClock.RPC_SetAlarms, …) needs `#[port]` per fn. A blanket `#[hit]` →
