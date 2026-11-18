@@ -67,7 +67,12 @@ Server-side inputs and entry points:
   the scenario spots; which check fails is not traced) and
   `DestroyOnGroundMissing` gibs it with its plants, as vanilla (frames 2600/5600). A planted
   seed's `Transform` holds its world pose (`entity::bounds::WorldTransform`), so its bounds are
-  not re-parented.
+  not re-parented. 2026-11-18 (gf11, master e21ff79b): farming.txt and farming-animals.txt world
+  checks have no farm field in `replay statediff` (out/det/gf11/f1, f2).
+- A restored plant's unsaved `terrainTypeValue`/`underWater` (`quality::restore_ground_caches`):
+  vanilla's live plant holds them from its first check; without it a ground plant's
+  GroundQuality used terrain 0 (deaths3-mountpickup-s33 corn: stageAge 165.7 vs 185.3). Probe:
+  `data/repro/farm-ground.txt` with `data/probes-farmyield.toml`.
 - Under `+rsf.lockstep` the farm draws from the shared stream (`farming::draws` lends it with a
   seeker): each draw is keyed by vanilla's method (`GrowableEntity.UpdateHealthAndYield`,
   `GrowableGenes.Pick*GeneType`, `RandomItemDispenser.TryAward`), so `+rsf.detfill` positions it

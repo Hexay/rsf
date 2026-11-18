@@ -96,6 +96,7 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
         owner: None,
         ticks: TickStream::default(),
         last_tick_time: None,
+        desync_time_raw: 0.0,
         buttons: (0, 0),
         mouse_delta: crate::math::Vec3::ZERO,
         aim_angles: crate::math::Vec3::ZERO,
