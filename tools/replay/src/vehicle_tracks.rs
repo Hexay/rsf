@@ -39,7 +39,7 @@ pub struct Track {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub impacts: Vec<(f64, String)>,
     /// Its `Reserved7` (`DetermineIfStationary`: the body asleep, nobody mounted) at each snapshot
-    /// that changed it: `(time, on)`.
+    /// that changed it, or that repeated every flag (a flip and back between two sends): `(time, on)`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub stationary: Vec<(f64, bool)>,
 }
@@ -106,6 +106,7 @@ pub fn tracks(
     let mut parented: HashSet<u64> = HashSet::new();
     let mut parent_of: HashMap<u64, u64> = HashMap::new();
     let mut index: HashMap<u64, usize> = HashMap::new();
+    let mut last_flags: HashMap<u64, i32> = HashMap::new();
     let mut out: Vec<Track> = Vec::new();
     let fl = life.finish_loading;
     let server = plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient && p.t < life.end);
@@ -122,9 +123,10 @@ pub fn tracks(
                 max_uid = max_uid.max(uid);
                 let (pos, rot) = pose(b);
                 let still = b.flags & RESERVED7 != 0;
+                let repeat = last_flags.insert(uid, b.flags) == Some(b.flags);
                 if let Some(&i) = index.get(&uid) {
                     let t = &mut out[i];
-                    if pins_stationary(&names.get(t.prefab)) && t.stationary.last().is_none_or(|s| s.1 != still) {
+                    if pins_stationary(&names.get(t.prefab)) && (repeat || t.stationary.last().is_none_or(|s| s.1 != still)) {
                         t.stationary.push(((p.t - fl).max(0.0), still));
                     }
                 }

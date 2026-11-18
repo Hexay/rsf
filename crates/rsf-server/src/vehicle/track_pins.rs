@@ -49,10 +49,12 @@ pub fn claim_stationary(world: &mut World, e: Entity, mut pins: VecDeque<(f64, b
 #[crate::probe::hit]
 pub fn apply_stationary(world: &mut World) {
     let Some(t) = crate::populate::pinned::clock(world) else { return };
+    let lag = f64::from(crate::populate::pinned::SEND_LAG);
     let pinned: Vec<(Entity, Option<bool>, bool)> = with_query::<(Entity, &mut StationaryPins), (), _>(world, |q, world| {
         q.iter_mut(world)
             .map(|(e, mut p)| {
-                let n = p.0.iter().take_while(|s| s.0 <= t).count();
+                // a pin is the send's capture stamp: vanilla flipped in that send's frame (SEND_LAG)
+                let n = p.0.iter().take_while(|s| s.0 - lag <= t).count();
                 let flip = p.0.drain(..n).next_back().map(|s| s.1);
                 (e, flip, p.1)
             })
@@ -60,14 +62,20 @@ pub fn apply_stationary(world: &mut World) {
     });
     for (e, flip, mut sleeping) in pinned {
         let mounted = any_mounted(world, e);
+        let mut blip = false;
         // A clear while ours has a rider is AnyMounted's, not the body waking.
         if let Some(on) = flip.filter(|&on| on || !mounted) {
+            blip = on == sleeping;
             sleeping = on;
             if let Some(mut p) = world.get_mut::<StationaryPins>(e) {
                 p.1 = on;
             }
         }
         flags::set(world, e, RESERVED7, sleeping && !mounted);
+        // a repeated pin: the body flipped and back between two sends, each a SendNetworkUpdate
+        if blip {
+            world.entity_mut(e).insert(crate::entity::NetworkDirty);
+        }
     }
 }
 
