@@ -196,9 +196,10 @@ pub fn send_asked_snapshot(world: &mut World, viewer: Entity, target: Entity, or
         frame: clock.frame,
         for_disk: false,
     };
-    let Some(entity) = save(world, target, info) else {
+    let Some(mut entity) = save(world, target, info) else {
         return;
     };
+    super::net_cache::plugin_saved(world, target, viewer, conn, &mut entity);
     if super::net_cache::can_use(world, target, viewer, conn) {
         world.entity_mut(target).insert(super::net_cache::NetCache);
     }

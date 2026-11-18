@@ -94,7 +94,7 @@ pub const SET_OFFLINE_NOTIFY: &str = "AutoTurret.SetIsOnline/false";
 pub fn set_is_online(io: &mut Io, id: u64, online: bool) {
     traced(io, "AutoTurret.SetIsOnline", Some(id), Vec::new, |io| {
         io.host_invokes.push((id, if online { SET_ONLINE_NOTIFY } else { SET_OFFLINE_NOTIFY }));
-        if online == io.n(id).has(ON) {
+        if online == io.n(id).has(ON) || io.hooks.as_mut().is_some_and(|h| h.on_turret_toggle(id)) {
             return;
         }
         io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(ON, online));

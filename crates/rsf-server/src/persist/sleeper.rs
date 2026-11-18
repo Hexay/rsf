@@ -129,7 +129,7 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
         state(world, e).previous_life = Some(prev.clone());
         crate::combat::persistence::add_saved_life_story(world, bp.userid, prev.clone());
     }
-    crate::entity::colliders::add_colliders(world, e);
+    crate::plugins::player_hooks::enable_player_collider(world, e);
 }
 
 /// The end of the load: `BasePlayer.Load`'s `if (IsWounded()) Die()` for every loaded sleeper.

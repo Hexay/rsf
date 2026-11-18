@@ -214,7 +214,7 @@ pub fn on_destroy(world: &mut World, e: Entity) {
 }
 
 /// port: StorageContainer.OnDied → DropItems: a `LootContainer` (`ShouldDropItemsIndividually`)
-/// or a single item goes through DropUtil.DropItems (`server.dropitems`) — each item at the drop
+/// or a single item goes through DropUtil.DropItems (`server.dropitems`, OnContainerDropItems) — each item at the drop
 /// position (+1 m, ±0.25 m), falling from rest (the throw's draws are not made); more items go
 /// into an `item_drop` at `GetDropPosition` (`combat::drop_container`).
 #[crate::probe::hit]
@@ -225,14 +225,19 @@ pub fn on_died(world: &mut World, e: Entity, _initiator: Option<Entity>) {
         .cloned();
     let storage = info.as_ref().and_then(|p| p.fields.storage.clone());
     let drops = storage.as_ref().is_some_and(|s| s.drops_loot);
+    let count = world.get::<LootInventory>(e).map_or(0, |l| l.0.items.len());
+    let single = info.is_some_and(|p| p.is("LootContainer")) || count <= 1;
+    // A skipped drop leaves the items for DoServerDestroy (`on_destroy`).
+    if drops && single && count > 0 && crate::plugins::combat_hooks::container_drop_items(world, e) {
+        return;
+    }
     let Some(LootInventory(c)) = world.entity_mut(e).take::<LootInventory>() else {
         return;
     };
     if !drops {
         return;
     }
-    let individually = info.is_some_and(|p| p.is("LootContainer"));
-    if !individually && c.items.len() > 1 {
+    if !single {
         let (at, _) = drop_point(world, e);
         let rot = world.get::<crate::entity::Transform>(e).map(|t| t.rotation).unwrap_or_default();
         crate::combat::drop_container::drop(world, c, at.into(), rot);

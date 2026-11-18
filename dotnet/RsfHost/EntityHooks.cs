@@ -88,7 +88,8 @@ static unsafe class EntityHooks
                 r = Interface.CallHook(hook, target, a->Px, a->Py);
                 break;
             case "OnPayForPlacement":
-                r = Interface.CallHook(hook, by, target, Building.Construction(a->Prefab));
+            case "CanAffordToPlace":
+                r =Interface.CallHook(hook, by, target, Building.Construction(a->Prefab));
                 break;
             case "OnEntityBuilt":
                 r = a->Third == null ? null : Interface.CallHook(hook, target, Entities.Of(*a->Third)?.gameObject);

@@ -27,6 +27,7 @@ pub mod splash_targets;
 mod storage_monitor;
 pub mod fog;
 pub mod neon;
+mod plugin_hooks;
 pub mod tesla;
 pub mod turret;
 mod wheel;
@@ -96,7 +97,7 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
     crate::probe::io_sink::attach(world, &mut s.io);
     s.io.clock = clock(world);
     queues::lend_draws(world, &mut s.io, always);
-    let r = f(&mut s.io);
+    let r = plugin_hooks::scope(world, &mut s.io, |io, _| f(io));
     queues::return_draws(world, &mut s.io);
     let missing = std::mem::take(&mut s.io.find_door);
     let host = std::mem::take(&mut s.io.host_invokes);

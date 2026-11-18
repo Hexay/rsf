@@ -9,8 +9,27 @@ static unsafe class PlayerHooks
     [
         "OnPlayerLootEnd", "OnPlayerInput", "OnPlayerVoice", "CanUseLockedEntity", "OnItemAction", "OnLootSpawn",
         "OnItemCraft", "OnItemCraftFinished", "CanCraft", "OnItemDeployed", "OnGrowableGather", "OnPlayerRespawn",
-        "OnItemCraftCancelled", "OnPlayerTick",
+        "OnItemCraftCancelled", "OnPlayerTick", "OnInventoryNetworkUpdate", "OnPlayerColliderEnable",
     ];
+
+    /// (inventory, container, updateItemContainer, type, mode): I0 = type, I1 = mode. A plugin's edit of the proto
+    /// goes back in Bytes (room: Value2 bytes); an unchanged one stays the server's bytes.
+    static object? InventoryUpdate(BasePlayer? player, HookAbi* a)
+    {
+        var inv = player?.inventory;
+        if (inv == null) return null;
+        var update = ProtoBuf.UpdateItemContainer.Deserialize(new ReadOnlySpan<byte>(a->Bytes, (int)a->BytesLen).ToArray());
+        var before = update.ToProtoBytes();
+        var container = a->I0 switch { 0 => inv.containerMain, 1 => inv.containerBelt, 2 => inv.containerWear, _ => null };
+        var r = Interface.CallHook("OnInventoryNetworkUpdate", inv, container, update, (PlayerInventory.Type)a->I0, (PlayerInventory.NetworkInventoryMode)a->I1);
+        var after = update.ToProtoBytes();
+        if (r == null && !after.AsSpan().SequenceEqual(before) && after.Length <= (int)a->Value2)
+        {
+            after.CopyTo(new Span<byte>(a->Bytes, after.Length));
+            a->BytesLen = (nuint)after.Length;
+        }
+        return r;
+    }
 
     public static object? Call(string hook, BaseNetworkable? target, BaseEntity? by, HookAbi* a)
     {
@@ -28,16 +47,22 @@ static unsafe class PlayerHooks
                 return Interface.CallHook(hook, player, input);
             case "OnPlayerTick":
                 return Interface.CallHook(hook, player, PlayerTick.Deserialize(new ReadOnlySpan<byte>(a->Bytes, (int)a->BytesLen).ToArray()), a->Flag != 0);
+            case "OnInventoryNetworkUpdate":
+                return InventoryUpdate(player, a);
             case "OnPlayerVoice":
                 var data = new ReadOnlySpan<byte>(a->Bytes, (int)a->BytesLen).ToArray();
                 return Interface.CallHook(hook, player, data);
             // (player, lock): the server passes the player as `other`.
             case "CanUseLockedEntity":
                 return Interface.CallHook(hook, by, target);
+            case "OnPlayerColliderEnable":
+                return player == null ? null : Interface.CallHook(hook, player, player.playerCollider);
             case "OnItemAction":
                 return OwnItem(player, a->Value) is { } item ? Interface.CallHook(hook, item, a->Text.ToString(), player) : null;
+            // Flag 1: LootFill.DelayFill, the entity's LootFill component.
             case "OnLootSpawn":
-                return Interface.CallHook(hook, target);
+                if (a->Flag != 1) return Interface.CallHook(hook, target);
+                return target is BaseEntity filled ? Interface.CallHook(hook, filled.gameObject.GetComponent<LootFill>() ?? filled.gameObject.AddComponent<LootFill>()) : null;
             // (deployer, entity deployed onto, deployed entity).
             case "OnItemDeployed":
                 return Interface.CallHook(hook, target, by, a->Third == null ? null : Entities.Of(*a->Third));

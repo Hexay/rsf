@@ -9,85 +9,87 @@ use rsf_io::env::{Env, Splashable, Sun};
 use rsf_io::graph::Io;
 use rsf_io::kind::Kind;
 
+use super::plugin_hooks::{self, ScopeWorld};
 use crate::entity::{Networkable, Transform};
 
 /// The world behind rsf-io's [`Env`], with the graph's entities by net id.
 pub struct ServerEnv<'w> {
-    pub world: &'w mut World,
+    pub world: ScopeWorld<'w>,
     pub ents: &'w BTreeMap<u64, Entity>,
 }
 
 impl Env for ServerEnv<'_> {
     fn sun(&mut self) -> Option<Sun> {
-        let sun = crate::metabolism::sun::now(self.world)?;
-        let d = crate::metabolism::sun::direction(self.world)?;
+        let sun = crate::metabolism::sun::now(&self.world.get())?;
+        let d = crate::metabolism::sun::direction(&self.world.get())?;
         Some(Sun { night: sun.is_night(), direction: [d.x, d.y, d.z] })
     }
 
     fn is_visible(&mut self, id: u64, p: [f32; 3], max: f32) -> bool {
         // a splash target is no IO entity
-        let e = self.ents.get(&id).copied().or_else(|| self.world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(id)).copied());
+        let e = self.ents.get(&id).copied().or_else(|| self.world.get().resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(id)).copied());
         let Some(e) = e else { return false };
-        crate::entity::guards::is_visible_from(self.world, e, rsf_physics::v3(p[0], p[1], p[2]), max)
+        crate::entity::guards::is_visible_from(&self.world.get(), e, rsf_physics::v3(p[0], p[1], p[2]), max)
     }
 
     fn ocean_noise_speed(&mut self, id: u64) -> f32 {
         let Some(&e) = self.ents.get(&id) else { return 1.0 };
-        let Some(p) = self.world.get::<Transform>(e).map(|t| t.position) else { return 1.0 };
-        let scaling = crate::deployable::ctx::prefab(self.world, e)
+        let Some(p) = self.world.get().get::<Transform>(e).map(|t| t.position) else { return 1.0 };
+        let scaling = crate::deployable::ctx::prefab(&self.world.get(), e)
             .and_then(|p| p.io.as_ref()?.get("oceanPowerScaling")?.as_f64())
             .unwrap_or(1.0) as f32;
-        rsf_io::wheel::ocean_noise_speed(super::clock(self.world).time, [p.x, p.y, p.z], scaling)
+        rsf_io::wheel::ocean_noise_speed(super::clock(&self.world.get()).time, [p.x, p.y, p.z], scaling)
     }
 
     fn count_detected_players(&mut self, id: u64) -> i32 {
-        super::detector::count_detected_players(self.world, self.ents, id)
+        super::detector::count_detected_players(&self.world.get(), self.ents, id)
     }
 
     fn laser_sees(&mut self, id: u64) -> Option<bool> {
-        super::laser::sees(self.world, self.ents, id)
+        super::laser::sees(&self.world.get(), self.ents, id)
     }
 
     fn fog_motion_sees(&mut self, id: u64) -> bool {
-        super::fog::motion_sees(self.world, self.ents, id)
+        super::fog::motion_sees(&self.world.get(), self.ents, id)
     }
 
     fn wheel_mountable(&mut self, id: u64) -> Option<(bool, bool)> {
-        super::wheel::mountable_state(self.world, id)
+        super::wheel::mountable_state(&self.world.get(), id)
     }
 
     fn climate(&mut self, what: rsf_io::env::Climate, pos: [f32; 3]) -> f32 {
         use crate::metabolism::weather;
         let at = rsf_physics::v3(pos[0], pos[1], pos[2]);
         match what {
-            rsf_io::env::Climate::Fog => weather::fog(self.world, at),
-            rsf_io::env::Climate::Rain => weather::rain(self.world, at),
-            rsf_io::env::Climate::Snow => weather::snow(self.world, at),
+            rsf_io::env::Climate::Fog => weather::fog(&self.world.get(), at),
+            rsf_io::env::Climate::Rain => weather::rain(&self.world.get(), at),
+            rsf_io::env::Climate::Snow => weather::snow(&self.world.get(), at),
         }
     }
 
     fn is_outside(&mut self, id: u64, offset: [f32; 3], size: f32, distance: f32) -> bool {
-        let Some(tf) = self.ents.get(&id).and_then(|&e| self.world.get::<Transform>(e)) else { return false };
-        test_is_outside(self.world, tf, offset, size, distance)
+        let world = self.world.get();
+        let Some(tf) = self.ents.get(&id).and_then(|&e| world.get::<Transform>(e)) else { return false };
+        test_is_outside(&world, tf, offset, size, distance)
     }
 
     fn splash_candidates(&mut self, _id: u64, eyes: [f32; 3], up: [f32; 3], _players: bool) -> Vec<Splashable> {
-        super::splash::candidates(self.world, eyes, up)
+        super::splash::candidates(&self.world.get(), eyes, up)
     }
 
     fn wants_splash(&mut self, t: Splashable, liquid: &str, amount: i32) -> bool {
-        super::splash::wants(self.world, t, liquid, amount)
+        super::splash::wants(&self.world.get(), t, liquid, amount)
     }
 
     fn do_splash(&mut self, t: Splashable, liquid: &str, amount: i32) -> i32 {
-        super::splash::splash(self.world, t, liquid, amount)
+        super::splash::splash(&mut self.world.get(), t, liquid, amount)
     }
 
     // TODO: WaterResourceLocation's offset (a child transform, not in truth): the pump's origin
     fn water_at(&mut self, id: u64) -> Option<String> {
-        let p = self.world.get::<Transform>(*self.ents.get(&id)?)?.position;
-        let item = crate::liquid::water::type_at(self.world, rsf_physics::v3(p.x, p.y, p.z))?;
-        Some(self.world.resource::<crate::truth::ItemDefinitions>().get(item)?.shortname.clone())
+        let p = self.world.get().get::<Transform>(*self.ents.get(&id)?)?.position;
+        let item = crate::liquid::water::type_at(&self.world.get(), rsf_physics::v3(p.x, p.y, p.z))?;
+        Some(self.world.get().resource::<crate::truth::ItemDefinitions>().get(item)?.shortname.clone())
     }
 }
 
@@ -152,7 +154,7 @@ pub fn frame(world: &mut World, clock: rsf_io::graph::Clock) {
     let mut s = world.remove_resource::<super::IoState>().unwrap_or_default();
     let ents = std::mem::take(&mut s.ents);
     lend_draws(world, &mut s.io, true);
-    rsf_io::tick::frame(&mut s.io, &mut ServerEnv { world, ents: &ents }, clock);
+    plugin_hooks::scope(world, &mut s.io, |io, world| rsf_io::tick::frame(io, &mut ServerEnv { world, ents: &ents }, clock));
     return_draws(world, &mut s.io);
     s.ents = ents;
     world.insert_resource(s);
@@ -231,7 +233,7 @@ pub fn with_env(world: &mut World, f: impl FnOnce(&mut Io, &mut dyn Env)) {
     let ents = std::mem::take(&mut s.ents);
     s.io.clock = super::clock(world);
     lend_draws(world, &mut s.io, true);
-    f(&mut s.io, &mut ServerEnv { world, ents: &ents });
+    plugin_hooks::scope(world, &mut s.io, |io, world| f(io, &mut ServerEnv { world, ents: &ents }));
     return_draws(world, &mut s.io);
     s.ents = ents;
     world.insert_resource(s);

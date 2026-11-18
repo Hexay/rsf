@@ -15,7 +15,8 @@ static unsafe class InteractHooks
         "CanHelicopterTarget", "CanHelicopterStrafeTarget", "CanBradleyApcTarget", "CanBeTargeted", "CanUseVending",
         "OnServerMessage", "OnClientCommand", "OnCargoShipHarborApproach", "OnCargoShipHarborArrived", "OnCargoShipHarborLeave",
         "OnMeleeThrown", "CanCombineDroppedItem", "OnFireBallSpread", "OnFlameThrowerBurn",
-        "OnLootNetworkUpdate", "OnHelicopterTarget", "OnVendingTransaction", "CanResearchItem",
+        "OnLootNetworkUpdate", "OnHelicopterTarget", "OnVendingTransaction", "CanResearchItem", "CanPurchaseItem",
+        "OnExcavatorSuppliesRequest", "OnExcavatorSuppliesRequested",
         "OnExplosiveDud", "OnMlrsFire", "OnMlrsFired", "OnTerrainInitialized", "OnTrapTrigger", "OnWeaponReload",
         "OnTurretStartup", "OnTurretShutdown", "CanLock", "CanUnlock", "OnCodeChanged", "OnDoorKnocked",
         "OnStashHidden", "OnButtonPress", "OnMixingTableToggle", "OnHotAirBalloonToggle", "OnCrateHackEnd",
@@ -83,6 +84,10 @@ static unsafe class InteractHooks
                 return Interface.CallHook(hook, target, by, a->I0, a->I1);
             case "OnVendingTransaction":
                 return Interface.CallHook(hook, target, by, a->I0, a->I1, (ItemContainer?)null);
+            case "OnExcavatorSuppliesRequested":
+                return Interface.CallHook(hook, target, by, a->Third == null ? null : Entities.Of(*a->Third) as BaseEntity);
+            case "CanPurchaseItem":
+                return Interface.CallHook(hook, by, ServerItem(a), (Action<BasePlayer, Item>?)null, target, (ItemContainer?)null);
             case "CanAssignBed":
                 return Interface.CallHook(hook, target, by, a->Value);
             case "CanChangeCode" or "OnCodeChanged":

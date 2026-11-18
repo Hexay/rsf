@@ -255,6 +255,7 @@ pub struct Io {
     /// Records probed calls when checking vectors.
     pub trace: Option<Trace>,
     pub probe: Option<Box<dyn crate::trace::Sink>>,
+    pub hooks: Option<Box<dyn crate::env::HostHooks>>,
 }
 
 impl Io {

@@ -13,6 +13,10 @@ use crate::item::{Item, ItemContainer};
 use crate::loot::LootInventory;
 use crate::truth::ItemDefinitions;
 
+/// The part CanPurchaseItem split off, for the `give_sold` that follows it.
+#[derive(Resource)]
+pub(super) struct SoldPart(pub Item);
+
 pub fn stack_of(defs: &ItemDefinitions, i: &Item) -> Stack {
     let def_max = defs.get(i.itemid).and_then(|d| d.max_condition);
     Stack {
@@ -127,6 +131,28 @@ impl WorldEnv<'_> {
                 inv.containers.split_with(&defs, uid, n, new_uid, answer.as_ref())
             }
         })
+    }
+
+    /// The machine's stack `uid` taken out whole, or `n` of it split off as a new loose item.
+    pub(super) fn sold_part(&mut self, m: u64, uid: u64, n: i32, whole: bool) -> Option<Item> {
+        let new_uid = if whole { 0 } else { self.0.resource_mut::<NetIds>().take().0 };
+        self.with_stock(m, |c, defs| {
+            if whole {
+                c.remove(uid)
+            } else {
+                let i = c.find(uid)?;
+                c.items[i].amount -= n;
+                let def = defs.get(c.items[i].itemid)?;
+                Some(Item::new(new_uid, def, n, c.items[i].skin))
+            }
+        })
+        .flatten()
+    }
+
+    /// The machine's stack `uid`, left in place.
+    pub(super) fn stock_item(&mut self, m: u64, uid: u64) -> Option<Item> {
+        let c = &self.0.get::<LootInventory>(self.entity(m)?)?.0;
+        c.find(uid).map(|i| c.items[i].clone())
     }
 
     /// `GiveItem` of `item` to player `p`, split into stacks of at most its stack size.

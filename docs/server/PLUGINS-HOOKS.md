@@ -122,6 +122,9 @@ in `HookAbi.flag` (`HookOut::value`).
 | BaseMelee.CLProject end, the item released | `weapons::throw::cl_project` | `OnMeleeThrown(player, item)` (item = a copy under the server's uid) |
 | FireBall.TryToSpread, the child made / FlameThrower.FlameTick, the fireball made | `weapons::fireball`, `weapons::flame_tick` | `OnFireBallSpread(fireball, child)` (spawned, creator set, as vanilla), `OnFlameThrowerBurn(flamethrower, fireball)` (vanilla: before `Spawn`; ours after it: effects queue either way) |
 | VendingMachine.DoTransaction, after the index and distance checks | rsf-deploy `VendingEnv::on_transaction` → `interact_hooks::vending_transaction` | `OnVendingTransaction(vm, buyer, sellOrderId, n, null)`; a `bool` is returned |
+| VendingMachine.DoTransaction, per sold part before RecordSaleAnalytics | rsf-deploy `VendingEnv::can_purchase` → `interact_hooks::can_purchase_item` | `CanPurchaseItem(buyer, item, null, vm, null)` (item = the part; a split part is already off the stock, and `give_sold` gives that one); non-null: DoTransaction returns its `bool` (else false), `transactionActive` left set |
+| IOEntity.UpdateFromInput start; AutoTurret.SetIsOnline once `online != IsOn()` | rsf-io `HostHooks` on `Io::hooks`, lent by `io::plugin_hooks::scope` while subscribed (the world moves into a locked cell the hooks and `ServerEnv` share; an overlapping lock panics) | `OnInputUpdate(entity, inputAmount, inputSlot)` (overrides that skip base: none), `OnTurretToggle(turret)`; non-null: the method returns |
+| ExcavatorSignalComputer.RequestSupplies: last in its ready check; after the plane spawns | `events::excavator_signal::request_supplies` | `OnExcavatorSuppliesRequest(computer, player)` (non-null: nothing), `OnExcavatorSuppliesRequested(computer, player, plane)` |
 | MiningQuarry.ProcessResources, the item created | `deployable::quarry::tick` `to_hopper` → `gather::give::through_hook` | `OnQuarryGather(quarry, item)`; item changed in place; non-null: removed, the quarry stays on |
 | BearTrap / Landmine.ObjectEntered, armed | rsf-deploy `TrapEnv::on_trigger` | `OnTrapTrigger(trap, gameObject)`; non-null: nothing |
 | HelicopterTurret.InFiringArc start / SetTarget start | `events::heli::guns` | `CanBeTargeted(target, gun)` (a `bool` is the answer), `OnHelicopterTarget(gun, target)` (non-null: not set); the gun = the heli AI's `leftGun`/`rightGun`, added on first use |
@@ -142,6 +145,9 @@ in `HookAbi.flag` (`HookOut::value`).
 | BasePlayer.EndSleeping, asleep | `entity::player::end_sleeping` | `OnPlayerSleepEnd(player)`; non-null: stays asleep |
 | TerrainMeta.PostSetupComponents | `plugins::boot`, before the save's OnEntitySpawned | `OnTerrainInitialized()` |
 | PlayerLoot.SendUpdate, the player valid | `loot::panel::send_update` | `OnLootNetworkUpdate(loot)` (the player's PlayerLoot, `entitySource` set); non-null: nothing sent |
+| PlayerInventory.SendUpdatedInventoryInternal, before the send (main: LocalPlayer; belt: Everyone; wear: LocalPlayer, then EveryoneButLocal) | `entity::inventory::server_update_by` | `OnInventoryNetworkUpdate(inventory, container, update, type, mode)`; the plugin's edit of `update` is what goes out (a deserialized copy, re-serialized only if changed; at most 64 KiB more); non-null: nothing sent |
+| DropUtil.DropItems after its guards (a LootContainer, or one item) | `loot::on_died` | `OnContainerDropItems(container)` (the storage proxy's `inventory`, every item in it); edits apply at once; non-null: nothing drops, DoServerDestroy frees the items |
+| BradleyAPC.Initialize start (in ServerInit) | `events::bradley::server_init` | `OnBradleyApcInitialize(apc)`; non-null: destinations stay zero |
 | DroppedItem.OnDroppedOn, both items present | `item_physics::merge::on_dropped_on` | `CanCombineDroppedItem(into, dropped)` (each proxy's `item` = the server's, with its uid); non-null: no merge |
 | BasePlayer.Kick end (admin kicks/bans, AntiHack, unresponsive, invalid rotation) | `conn::kick_player` | `OnPlayerKicked(player, reason, false)` |
 | RCON listener OnMessage start | `rcon::run_command` (sim thread) | `IOnRconMessage(ip, json)` → OnRconMessage, OnRconCommand; non-null: dropped |
@@ -181,7 +187,13 @@ in `HookAbi.flag` (`HookOut::value`).
 | Item.SplitItem past its amount checks | `plugins::stack_hooks::item_split` at MoveItem (player, deposit), ItemCmd drop, the loot moves (box, corpse, sleeper, oven), vending's take, ItemContainer.Take (`stack_hooks::take_split`: a dry run on a copy finds the one split, as vanilla splits mid-scan before removing anything; `item::take::splitter` applies it) | `OnItemSplit(item, split_Amount)`; a returned Item replaces the split: the source keeps what the plugin left (+ what did not fit), the part = its itemid, amount, skin, condition (name and other fields: vanilla's) |
 | Item.MaxStackable end | MoveItem's clamp, MoveToContainer's stack tests (`Gate::max_stack`), the box deposit's stacking, a loose item into a known loot container (`loot::move_to_gated` / `move_or_remove`: turret reload, quarry hopper, car storage, liquid containers' start; `stack_hooks::settle_max`), vending/mailbox stock (`vending_items::stock_gate`), boat fuel; not in Item.CanStack, item contents, containers without an entity yet (corpses, drop bags, loot spawns) | `OnMaxStackable(item)`; an int replaces the max |
 | SurveyCharge.Explode per created item, before its drop | `deployable::quarry::survey::throw_piece` (the charge as it was before its kill) | `OnSurveyGather(surveyCharge, item)`; the item changed in place |
-| TriggerBase.OnEntityEnter before `entityContents.Add` | `trigger_hooks::admit` in the turrets' TargetTrigger scans (`autoturret::scan`, `clocks::sentry::scan`) and the vehicles' TriggerHurtNotChild steps (`vehicle::hurt`) | `OnEntityEnter(trigger, entity)` (the host adds the trigger to the owner's GameObject; `SourceEntity` = the vehicle); non-null: kept out of the contents until it leaves |
+| TriggerBase.OnEntityEnter before `entityContents.Add`; OnEntityLeave | `trigger_hooks::admit` in the turrets' TargetTrigger scans (`autoturret::scan`, `clocks::sentry::scan`) and the vehicles' TriggerHurtNotChild steps (`vehicle::hurt`); `trigger_hooks::moved` for a player's TriggerWorkbench (`craft::workbench::update_triggers`); TriggerParent's enter (after `Parent`) and leave (`parent::trigger`) | `OnEntityEnter(trigger, entity)`, `OnEntityLeave(trigger, entity)` (the host adds the trigger to the owner's GameObject; `SourceEntity` = the vehicle, `parentBench` = the bench); enter non-null: kept out of a turret's / hurt trigger's contents until it leaves (workbench and parent go on: their overrides run after the base) |
+| BaseNetworkable.ToStream for a connection, after `Save` | `entity::net_cache::plugin_saved` in `send_asked_snapshot`, when nothing is cached for the viewer; a cached send repeats the edit (`PluginSaved`) | `OnEntitySaved(entity, saveInfo)` (`msg` = the proto, `forConnection` = the viewer's); an edit of `msg` replaces it |
+| ServerMgr.OnGiveUserInformation, the user read, before the protocol checks | `conn::handshake` → `plugins::client_auth` | `OnClientAuth(connection)`; a changed `username` is kept |
+| Planner.CanAffordToPlace for a construction, owner known | `building::planner::do_build_msg` → `hooks::can_afford_to_place` | `CanAffordToPlace(player, planner, construction)`; a `bool` answers |
+| BasePlayer.EnablePlayerCollider, before its enabled guard | ServerInit and RespawnAt (`entity::respawn`), a loaded sleeper (`persist::sleeper`), players present at boot (`hooks::spawned_before_boot`) → `player_hooks::enable_player_collider`; Start/EndSleeping fire only (the collider is on) | `OnPlayerColliderEnable(player, collider)`; non-null: no colliders |
+| Gen2 SenseComponent.CanTarget end (IOnNpcTarget) | `animal::brain::npc_target::ask` before each sense pass (near ids + target), FindTarget and Hurt; the answer reaches rsf-ai as `Facts::plugin_refused` | `OnNpcTarget(npc, target)`; non-null: not a target |
+| LootFill.DelayFill, its StorageContainer present | `loot::fill::delay_fill` → `player_hooks::loot_fill` | `OnLootSpawn(lootFill)`; non-null: no fill |
 
 ## Coverage audit (2026-11-18, Rust.opj × top-500)
 
@@ -198,10 +210,11 @@ methods). Subscribers = plugins declaring a method of the hook's name.
   add/remove pair (after the message), CanAcceptItem (asked on a pre-move copy), OnTick (per sim
   step), OnServerUserSet/Remove (commands only; users loaded from cfg at boot are not in the host's
   `ServerUsers.users`, so unbanning one fires no OnUserUnbanned). The rest of the table: at the point.
-- Not fired, ≥4 subscribers: OnNpcTarget 9 (no AI port), OnEntitySaved 5, OnMapMarkerAdded 5
+- Not fired, ≥4 subscribers: OnMapMarkerAdded 5
   (no Server_AddMarker port), OnSamSiteTarget (no SamSite port), OnNpcConversationEnded,
-  OnExcavatorGather (4 each). Partial sites (rows above): OnEntityEnter (turret and vehicle hurt
-  triggers only), OnMaxStackable (not in Item.CanStack, item contents, ownerless containers). OnCorpsePopulate fires at NPCPlayer's
+  OnExcavatorGather (4 each). Partial sites (rows above): OnEntityEnter/Leave (turret, vehicle hurt,
+  workbench, parent triggers; no comfort/temperature, safe zone, radiation, ladder, water), OnNpcTarget (Gen2 animals; not
+  HumanNPC, BaseNpc, WildlifeHazard, BoatAI), OnMaxStackable (not in Item.CanStack, item contents, ownerless containers). OnCorpsePopulate fires at NPCPlayer's
   CreateCorpse only; its Gen2 State_Dead.StartRagdoll site is not wired. At 3: OnEntityReskin (no
   reskin port), OnRecyclerToggle (no Recycler.SVSwitch port); 1–2: the tsv, e.g. OnCardSwipe (no
   ServerCardSwiped port), OnTurretToggle (SetIsOnline is in rsf-io, no host callback).

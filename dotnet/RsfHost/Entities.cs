@@ -149,8 +149,8 @@ static class Entities
             be.parentEntity.uid = new NetworkableId(e.Parent);
         }
         if (p is BaseCombatEntity c) c._health = e.Health;
-        // Its inventory is a field: read where the proxy is seen.
-        if (p is DroppedItemContainer or LootableCorpse) ContainerSync.Sync((BaseEntity)p);
+        // Its inventory is a field (IndustrialCrafter's interface getter reads the field): read where the proxy is seen.
+        if (p is DroppedItemContainer or LootableCorpse or IndustrialCrafter) ContainerSync.Sync((BaseEntity)p);
         WriteBack.Seen(p, e);
         return p;
     }
