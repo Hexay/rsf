@@ -89,6 +89,11 @@ impl Track {
     pub fn velocity_before(&self) -> Option<rsf_physics::Vec3> {
         self.4
     }
+
+    /// A snapshot step (a `SendNetworkUpdate`) still to come at exactly `t`.
+    pub(super) fn snapshot_at(&self, t: f64) -> bool {
+        self.0.iter().any(|s| s.t == t && s.group.is_some())
+    }
 }
 
 /// A pinned body whose last pose came this recently is moving (vanilla's rigidbody sends

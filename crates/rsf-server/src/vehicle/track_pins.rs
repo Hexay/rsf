@@ -58,11 +58,13 @@ pub fn claim_stationary(world: &mut World, e: Entity, mut pins: VecDeque<(f64, b
 pub fn apply_stationary(world: &mut World) {
     let Some(t) = crate::populate::pinned::clock(world) else { return };
     let lag = f64::from(crate::populate::pinned::SEND_LAG);
-    let pinned: Vec<(Entity, Option<bool>, bool, bool)> = with_query::<(Entity, &mut StationaryPins), (), _>(world, |q, world| {
+    let pinned: Vec<(Entity, Option<bool>, bool, bool)> = with_query::<(Entity, &mut StationaryPins, Option<&super::track::Track>), (), _>(world, |q, world| {
         q.iter_mut(world)
-            .map(|(e, mut p)| {
-                // a pin is the send's capture stamp: vanilla flipped in that send's frame (SEND_LAG)
-                let n = p.0.iter().take_while(|s| s.0 - lag <= t).count();
+            .map(|(e, mut p, track)| {
+                // a pin is the send's capture stamp: vanilla flipped in that send's frame (SEND_LAG);
+                // one stamped on a pending snapshot step rides that step's update (combat5-rad-s9 #60)
+                let early = |s: &(f64, bool)| s.0 <= t || !track.is_some_and(|k| k.snapshot_at(s.0));
+                let n = p.0.iter().take_while(|s| s.0 - lag <= t && early(s)).count();
                 let flip = p.0.drain(..n).next_back().map(|s| s.1);
                 let rest = n == 0 && p.0.is_empty() && p.2.is_some_and(|r| r <= t);
                 if rest {
