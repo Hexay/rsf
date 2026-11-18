@@ -216,7 +216,14 @@ or through `task rsre -- xref`, never whole.
   which colliders the `*_car_spawned` prefab already carries vs `child_colliders` adds
   (duplicate/misplaced modules), and collider order (vanilla's module tris sit mid-list).
   Script: scratchpad geocmp.py (all tiles: same/order/set) — recreate from navgeo-cmp.py.
-  Not pushed: tiles below baseline.
+  Not pushed: tiles below baseline. Duplication test (main's lead), inconclusive: npcw1 has only
+  three ModularCars (2568 chassis at (-128,18,-84), 2584 4module at (-195,27,-48), 2610 3module at
+  (122,5,-1); det-invokes + det-end.sav), none near tile 28_44's changed geometry at
+  (-187,28,-18). So that geometry is not a car's own modules. The patch changes only (a)
+  `BaseVehicleModule` children's pose (`child_colliders::pose`) and (b) parts dropped by
+  `conditionals::keep` (navbuild collect + entity colliders). Next: log which entity owns tile
+  28_44's tris 450-543 / 3093-3698 in ours (a collect dump by owner net id) and check whether
+  `keep` returns Some for a non-module prefab, or `pose` double-applies a parent frame.
 - mount-staletick state≠ 134→135 (Regress-Accept): car 11930's last observed Reserved7 is False
   (pins 119.75); vanilla's end save has it True (an unobserved re-stationary after the viewer
   left). Before the pins ours kept the save's flag, a match by accident.
