@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use bevy_ecs::prelude::*;
-use rsf_physics::{Quat, Vec3 as PVec3, v3};
+use rsf_physics::{Vec3 as PVec3, v3};
 use serde_json::Value;
 
 use crate::events::heli::data::{bits, chain_of, rot, vec};
@@ -20,7 +20,7 @@ pub struct BradleyData {
     pub center: PVec3,
     pub mass: f32,
     /// The server gib pieces' local poses.
-    pub gibs: Vec<(PVec3, Quat)>,
+    pub gibs: Vec<crate::events::heli::wreck::GibPose>,
     pub crew: super::scientists::CrewData,
 }
 
@@ -41,7 +41,7 @@ impl BradleyData {
             center: b("center"),
             mass: v.get("body").and_then(|b| b.get("mass")).and_then(bits).unwrap_or(3500.0),
             crew: super::scientists::CrewData::parse(&v),
-            gibs: v.get("gibs").and_then(Value::as_array).into_iter().flatten().filter_map(|g| Some((vec(g.get("position")?)?, rot(g.get("rotation")?)?))).collect(),
+            gibs: v.get("gibs").and_then(Value::as_array).into_iter().flatten().filter_map(|g| Some((vec(g.get("position")?)?, rot(g.get("rotation")?)?, crate::events::heli::wreck::gib_name(g)))).collect(),
         })
     }
 

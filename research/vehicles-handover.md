@@ -1,15 +1,15 @@
 # Vehicles port — handover (system 8 of research/porting-plan.md)
 
-Branch `fix-vehicles28` (from fix-vehicles27 08c27da6, origin/master e21ff79b merged), worktree
-/srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
+Branch `fix-vehicles29` (from fix-vehicles28 828fe0a0), worktree /srv/agents/work/rf-veh16. Status and design: docs/server/VEHICLES.md § Horses, § Engines and
 fuel (Kayak, AttackHelicopter, HotAirBalloon), § Player boats, § Shore drift, § MLRS, § Siege
 engines, § World check. Method list: `task rsre -- packet vehicles` (regenerate out/packets/26139947/vehicles.md:
 it predates most ports).
 
 ## Install at merge
 
-fix-vehicles28: none needed (`out/truth-stage/veh28/vehiclemodules.json` is read only by the
-parked conditionals patch; install it to `out/truth/26139947/` together with that patch).
+fix-vehicles29, fix-vehicles28: none needed (`out/truth-stage/veh28/vehiclemodules.json` is read
+only by the parked conditionals patch, now `out/veh29-module-conditionals.patch`; install it to
+`out/truth/26139947/` together with that patch).
 
 fix-vehicles27: `out/truth-stage/veh27/ch47.json` → `out/truth/26139947/ch47.json` (adds
 `servergibs`/`gibs`; built from this branch's tools/truth, default world; the rest of the file is
@@ -211,9 +211,23 @@ or through `task rsre -- xref`, never whole.
   `SEND_LAG` early (as ballista tick pins do). The last missing update was a snapshot repeating
   every flag (7.88, 10.13: the body slept/woke between two sends); tools/replay pins repeats too and
   `apply_stationary` re-sends on one. r7: 1/20 → 0/20 differ.
-- Next (from main): `SpinUpWeapon.Server_SetSpinButton` (minigun spin RPC) is unported;
-  gatherfarm12's fix lets combat7-woundedhold-s7 #52 reach it ("no M1 handler"; it used to be
-  rejected by IsActiveItem).
+- Reserved7 repeats/rest (fix-vehicles29, VEHICLES.md § Ballista/vehicle Reserved7): the veh28
+  repeat rule took every unchanged snapshot as a flap. Discriminators measured on the corpus:
+  repeats are per viewer (the merged capture interleaves conns), reset by GroupEnter/GroupLeave/
+  EntityDestroy (deaths3's bursts at 2.8/7.7/… s were respawn resubscribes: 228 GroupEnter, no
+  leave), and only within 0.3 s of a real flip (vehicles4's magnet crane repeats every 0.125 s).
+  Track ending awake + seen asleep → set asleep 0.04 s after its last pose, no send (mount-staletick,
+  sja2, turret-hostile end saves; vehicles4's RHIB viewer got no update). Never seen asleep (fresh
+  taxi/flatbed/camper) stays awake.
+- Server_SetSpinButton + SpinUpWeapon.OnHeldChanged ported (`autoturret/spin.rs`, `guns::on_weapon_rpc`;
+  OnHeldChanged fixed mount-dpvshallow's held minigun end flags). combat7-woundedhold-s7 #52 still
+  differs: ours fails IsActiveItem for every gun RPC of that wounded player (#50–54, not spin's:
+  a combat/held divergence upstream). `UpdateConditionLoss` (spinning condition loss, vanilla's
+  `updateditemcontainer(own)` there) not ported.
+- CH47/heli/bradley gibs (fix-vehicles29): `ServerGib._gibName` (truth gibs' `name`) saved as
+  `servergib.gibName`; `HelicopterDebris.ServerInit` OnFire + 480 s `OnCooledDown`
+  (`item_physics::gib`). veh27 r1: ours' gibs now have gibName/flags 4 as vanilla's (scores once
+  fix-tool2-pin's burst pairing is in). event_world heli/bradley not re-run.
 - vehicles4's 2 lines (f658–659): physics; a ` gr=` IsGrounded column + pin would close them.
 
 ## Probe recipe (short det capture, own clone)

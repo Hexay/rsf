@@ -16,6 +16,14 @@ pub struct CrateLock {
     pub next: f32,
 }
 
+/// A gib source piece: local position, rotation, renderer name (`ServerGib._gibName`).
+pub type GibPose = (PVec3, Quat, String);
+
+/// A truth `gibs` entry's `name`.
+pub fn gib_name(g: &serde_json::Value) -> String {
+    g.get("name").and_then(serde_json::Value::as_str).unwrap_or_default().to_owned()
+}
+
 /// `CreateEntity(path, pos, rot)` + `Spawn`.
 pub fn spawn_rotated(world: &mut World, path: &str, pos: PVec3, rot: Quat) -> Option<Entity> {
     let stored = StoredRotation::new(rot);
@@ -39,15 +47,26 @@ pub fn create_gibs(world: &mut World, pos: PVec3, rot: Quat, inherit: PVec3) {
 }
 
 /// `ServerGib.CreateGibs` of `path`'s pieces (`gibs`: their local poses).
-pub fn create_gibs_from(world: &mut World, path: &str, gibs: &[(PVec3, Quat)], pos: PVec3, rot: Quat, inherit: PVec3) {
+pub fn create_gibs_from(world: &mut World, path: &str, gibs: &[GibPose], pos: PVec3, rot: Quat, inherit: PVec3) {
     if path.is_empty() {
         return;
     }
     let group = crate::item_physics::gib::next_group(world);
-    for (index, &(lp, lr)) in gibs.iter().enumerate() {
+    for (index, (lp, lr, name)) in gibs.iter().enumerate() {
+        let (lp, lr) = (*lp, *lr);
         let n = unity::normalized_v(lp);
         let at = pos + unity::rotate(rot, lp) + n * 0.5;
-        let g = spawn_rotated(world, path, at, unity::mul(rot, lr));
+        let stored = StoredRotation::new(unity::mul(rot, lr));
+        let name = crate::item_physics::gib::GibName(name.clone());
+        let g = crate::events::spawn_with(world, path, at.into(), move |w, e| {
+            if let Some(mut tf) = w.get_mut::<crate::entity::Transform>(e) {
+                tf.rotation = stored.euler;
+            }
+            w.entity_mut(e).insert((stored, name));
+            if crate::events::is(w, e, "HelicopterDebris") {
+                crate::item_physics::gib::debris_server_init(w, e);
+            }
+        });
         let [x, y, z] = crate::rand::vector3_range(world, "ServerGib.CreateGibs", -1.0, 1.0);
         let Some(g) = g else { continue };
         world.entity_mut(g).insert(crate::item_physics::gib::GibPiece { index: index as u16, group });
