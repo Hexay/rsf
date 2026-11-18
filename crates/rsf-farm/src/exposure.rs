@@ -15,6 +15,9 @@ pub fn cached(fm: &mut Farm, env: &mut dyn Env, id: u64, slot: Slot, force: bool
     if !c.due(now, force) {
         return c.cached;
     }
+    if let Some(s) = fm.seeker.as_deref_mut() {
+        s.seek_unkeyed(&mut fm.rng);
+    }
     c.begin_refresh(now, &mut fm.rng);
     *slot(fm, id) = Some(c);
     let v = update(fm, env);
