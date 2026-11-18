@@ -83,7 +83,11 @@ Server-side inputs and entry points:
     `OnParentChanging`'s (the planter's), so each unkeyed TCV draw lands on vanilla's cache.
   - The growable queue (`farming::frame`) runs in ServerMgr.Update's slot (after ServerCycle's
     `RefreshColliderSize`, before LateUpdate's invokes): its `CalculateWaterConsumption` refreshes
-    the planter's `plantTemperature` there.
+    the planter's `plantTemperature` there. Its unkeyed TCV draws take the frame's last run of
+    untaken `ServerMgr.Update`-keyed census draws (`rand::shared::queue_draws`): the queue runs
+    after the AI / turret / FSM queues, so an animal or dropped item nearby no longer shifts them
+    (`data/scenarios/farming-animals.txt`, 2026-11-16: farm bit-exact). Open: the queue's TCV
+    refresh frames differ from vanilla's (2 of 22 coincide); no output effect seen.
   - `Climate.GetTemperature`'s hour: lockstep starts `TOD_Time.timeFraction` at vanilla's
     (det.jsonl start `todfrac`) and steps it with dt 0 on the start frame, so the 1-in-16 frames
     without a TOD step are vanilla's. Same-frame RunUpdates take vanilla's list order

@@ -1,4 +1,58 @@
-# gatherfarm handover (2026-11-14, tenth pass: fix-gatherfarm8)
+# gatherfarm handover (2026-11-17, twelfth pass: fix-gatherfarm10)
+
+fix-gatherfarm10 (off fix-gatherfarm9 8cfc0dd8, master e8d6fa7d). Truth: none new.
+- Goal 2 fixed: console-spawned ResourceEntity/BushEntity had no decor scale (InitShared), so the
+  stone-ore's collider was full size → NoClip. `populate::apply_spawned_scale` in
+  `lifecycle::server_init`. Gather repro 23 → 2/85 (left: 2 pickaxe CooldownHack, GATHER.md § Open).
+  The 9 entries' numbers are unchanged by it.
+- Goal 1, the 9 worse entries: 7 fixed, 2 accepted. `randdiff` vs master: identical draws or only
+  an EndSleeping/RefreshColliderSize interleave at a join (0 unpinned draws moved), so all 9 were
+  update timing. Tools: scratchpad `sessdiff.py` (changed differing actions + ours−vanilla offset
+  per session), `joinbursts.py` (sends after a Ready, vanilla tap vs ours.jsonl); temp env
+  toggles (never committed) attributed causes.
+  - clans-results-s33, cmds-terrainkill-s3, inv4-partialname-s28: the v4 rephase also ran on
+    quick reconnects. Vanilla redraws `lastPlayerTick` only after 100 idle intervals
+    (BasePlayer.cs:11085), else the grid continues: `TickReset` gates the rephase. Fixed (inv4
+    25 < 28).
+  - deaths4-sleeperwound-s23, inv3-pickupeat-s13, metab2-posy-s24, netvis-reconnect: 1fc38a21's
+    phase-at-target in `grid_after` (the normal path too) took the next 10 s chunk's phase at
+    chunk edges. Reverted to phase-now; a join's own segment now comes from
+    `rephase_after_enter`'s slice (the chunk starting at its FinishLoading, ≤0.25 s after R0).
+    Fixed, all back to master.
+  - frames-siege-r2 (state +2: player metabolism calories/hydration/temperature ulps) and
+    itemphys-poses-s40 (+1: a metabolism-hurt `client_setjustattacked` lands in #17): metabolism
+    runs on the joiner's update grid, which the rephase now sets by vanilla's reset formula
+    (first update in (R0+i, R0+2i] on the joiner's measured phase). Accepted by trailer. Open:
+    a probe of vanilla's metabolism tick times would show which grid is right.
+- Filtered regress on the final tree (the 9 + corpse/quarry/hackcrate entries): all pass but
+  those 2; hackcrate-loot better. Full regress: run after the coordinator's merge batch.
+
+# eleventh pass: fix-gatherfarm9
+
+fix-gatherfarm9 (662fc232, pushed ungated; master e8d6fa7d merged). Truth: none new.
+- Goal 1, join rephase v4 reapplied (591539e9) + phase-at-target fix (1fc38a21: `grid_after`
+  picks the segment at the target time, not now; a join's first update past `t` opens a new
+  segment, so v4's first update came one period late). Partial full regress (gate dir
+  out/gate/rf-gatherfarm2-20261117-112415/regress.txt, 128/167 ran before a restart cut it):
+  119 pass, 19 better (ai5-roam, ai8-roam2, corpse2-ownerpair-s28, frames-mutate-r1,
+  metab-lifestory-s3, inv3-corpseuids-s8, deaths4-corpseorder-s8, hackcrate-loot, …), 9 worse by
+  1–4: clans-results-s33, cmds-terrainkill-s3, deaths4-sleeperwound-s23, frames-siege-r2,
+  inv3-pickupeat-s13, inv4-partialname-s28, itemphys-poses-s40, metab2-posy-s24 (26→30, cause
+  back: doplace extra destroy stag), netvis-reconnect (cause back: server_requesttrees missing
+  client_receivevalidmissionstates). No per-entry evidence yet, no Regress-Accept; the commit
+  mixes v4 with the gather fixes below, so split attribution by rerunning the 9 on 591539e9^
+  vs HEAD (`nice -n 10`). Remaining 39 entries not run.
+- Goal 2, gather: repro `data/repro/gather.txt` (repro-gf9 r3; vanilla down) 27 → 23/85 differ
+  after: corpse dispenser for console-spawned/restored corpses (1d8f8111), `entity.spawn`
+  manifest path order (1fc38a21), pinned gives pick `GiveResources`' item, `TreeManager.
+  OnTreeSpawned` + `CLIENT_TreeSpawned` (`entity/tree_spawn.rs`). Left: AntiHack NoClip on the
+  spawned stone-ore (all 22 remaining moves; GATHER.md § Open), corpse ragdoll settle,
+  excavator unported. capdiff:gather can't run on Linux (GATHER.md § Verification).
+- Goal 3: farming with animals nearby bit-exact after `rand::shared::queue_draws` (ecd7e790;
+  FARMING.md). Open: queue TCV refresh frames (2/22 coincide), no output effect.
+- Goal 4 not started (Open 2 quarry rot.y/uid, Open 4 softcore gather_rate/sprinklers).
+
+# tenth pass: fix-gatherfarm8 (2026-11-14)
 
 fix-gatherfarm8 (off fix-gatherfarm7, + its re-merge a06b8889): Open 9 fixed, farming world check
 bit-exact (FARMING.md § Server, the 2026-11-14 entry). New vanilla reference
