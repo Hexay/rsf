@@ -15,6 +15,9 @@ use super::UnityRandom;
 use crate::determinism::census::Draw;
 use crate::sim::SimTime;
 
+/// The census key of draws in `ServerMgr.Update` no patched callee owns.
+const SERVER_UPDATE: &str = "ServerMgr.Update";
+
 #[derive(Resource, Debug)]
 pub struct Shared {
     pub g: UnityRandom,
@@ -52,15 +55,8 @@ impl Shared {
         if self.fill.is_empty() {
             return;
         }
-        if self.fill.get(self.next).is_some_and(|d| d.f < f) {
-            while self.fill.get(self.next).is_some_and(|d| d.f < f) {
-                self.next += 1;
-            }
-            self.taken.clear();
-        }
+        let n = self.frame_span(f);
         let span = &self.fill[self.next..];
-        let n = span.iter().take_while(|d| d.f == f).count();
-        self.taken.resize(n, false);
         let hit = (0..n).find(|&i| !self.taken[i] && self.fits(&span[i], key));
         match hit {
             Some(i) => {
@@ -78,6 +74,43 @@ impl Shared {
                 }
             }
         }
+    }
+
+    /// Moves `next` to census frame `f`'s first draw; the frame's draw count.
+    fn frame_span(&mut self, f: i64) -> usize {
+        if self.fill.get(self.next).is_some_and(|d| d.f < f) {
+            while self.fill.get(self.next).is_some_and(|d| d.f < f) {
+                self.next += 1;
+            }
+            self.taken.clear();
+        }
+        let n = self.fill[self.next..].iter().take_while(|d| d.f == f).count();
+        self.taken.resize(n, false);
+        n
+    }
+
+    /// The states before vanilla's `GrowableEntity.BudgetedUpdate` draws at ours' `frame`: its
+    /// `TimeCachedValue.Get`s are uncensused, so the census owns them to `ServerMgr.Update`; the
+    /// slot runs last of its uncensused draws (AI and turret queues' come before it), so they are
+    /// the frame's last run of those. Untaken ones only; marked taken.
+    pub fn queue_draws(&mut self, frame: u64) -> Vec<[u32; 4]> {
+        if self.fill.is_empty() {
+            return Vec::new();
+        }
+        let n = self.frame_span(frame as i64 - self.start as i64);
+        let span = &self.fill[self.next..self.next + n];
+        let mut run: Vec<usize> = Vec::new();
+        for (i, _) in span.iter().enumerate().filter(|(_, d)| d.key == SERVER_UPDATE) {
+            if run.last().is_some_and(|&j| j + 1 != i) {
+                run.clear();
+            }
+            run.push(i);
+        }
+        run.retain(|&i| !self.taken[i]);
+        for &i in &run {
+            self.taken[i] = true;
+        }
+        run.iter().map(|&i| span[i].s0).collect()
     }
 
     /// [`take`] for a stream lent out of the world (`farming::draws`): `s` positioned for one
@@ -172,5 +205,14 @@ mod tests {
         assert_eq!(s.g.s, [1; 4]);
         s.seek(0, "V", 1);
         assert_eq!(s.g.s, [5; 4], "the first call's three draws are taken");
+    }
+
+    #[test]
+    fn queue_draws_are_the_last_update_run() {
+        let u = SERVER_UPDATE;
+        let fill = vec![draw(u, 1), draw("AI", 2), draw(u, 3), draw(u, 4), draw("Junk", 5)];
+        let mut s = Shared::new(1, 0, fill);
+        assert_eq!(s.queue_draws(0), vec![[3; 4], [4; 4]]);
+        assert!(s.queue_draws(0).is_empty(), "taken");
     }
 }
