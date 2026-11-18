@@ -17,6 +17,32 @@ const TYPES: [&str; 16] = [
 #[derive(Resource, Debug, Default)]
 pub struct Dumps(pub Vec<Vec<String>>);
 
+/// With this resource `rsf.dumpev` waits for the frame's NPC thinks: the tap dumps in
+/// ServerMgr.Update's postfix, after AIThinkManager's queue (the crew check: a mount at the dump's
+/// frame). Only there: ours' systems between the scenario and the thinks aren't all in
+/// ServerMgr.Update, and deferring every check's dumps loses 5 of them.
+#[derive(Resource, Debug, Default)]
+pub struct AfterThinks(u32);
+
+pub fn request(w: &mut World) -> String {
+    match w.get_resource_mut::<AfterThinks>() {
+        Some(mut p) => {
+            p.0 += 1;
+            "after the thinks".into()
+        }
+        None => dump(w).to_string(),
+    }
+}
+
+/// The frame's requested dumps, after `npc::brain::frame`.
+pub fn late(w: &mut World) {
+    let n = w.get_resource_mut::<AfterThinks>().map_or(0, |mut p| std::mem::take(&mut p.0));
+    for _ in 0..n {
+        let lines = dump(w);
+        tracing::info!("scenario late: rsf.dumpev {lines}");
+    }
+}
+
 fn bits(v: f32) -> String {
     format!("0x{:08x}", v.to_bits())
 }

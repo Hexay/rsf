@@ -203,7 +203,9 @@ both markers in tap.jsonl; capcheck on that capture 14592/14592 exact.
 Vanilla on a frame clock: `tools/determinism-run.sh` (env flags, outputs `det.jsonl`,
 `det-end.sav`, optional `det-rand.jsonl` draw census, `det-invokes.txt`, `det-invokereg.txt`;
 `RSF_DET_INPUT=record|replay:<det-input.bin>` frame-locks client input). Ours' side:
-`+rsf.lockstep 0.03125` (`+rsf.detfill <det run>`: census draws, det-invokes.txt's in-frame
+`+rsf.lockstep 0.03125` (`+rsf.detfill <det run>`: census draws — a Gen1 brain part's draw
+carries its NPC as `ent` since 2026-11-18, and ours' brains take only their own NPC's
+(`rand::shared::with_owner`) — det-invokes.txt's in-frame
 invoke order, det.jsonl's start `todfrac` = `TOD_Time.timeFraction`; `+rsf.detinput <det-input.bin>`) and
 `replay randdiff <det run dir> <ours randlog>`; the input path given to the tap must be
 absolute (the server runs from its install). What it changes, what still differs and the

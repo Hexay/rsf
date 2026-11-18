@@ -59,7 +59,7 @@ Without probe records, the hull keeps the last pinned pose.
 | `bradley_matches_vanilla` | data/scenarios/bradley.txt | out/events11/bradley1 | 2065/2065 over 295 dumps |
 | `bradley_guns_matches_vanilla` | data/scenarios/bradley-guns.txt | out/events11/guns2 | 429/429 over 195 dumps |
 | `bradley_road_matches_vanilla` | data/scenarios/bradley-road.txt | out/events13/road2 | 880/880 over 220 dumps |
-| `bradley_crew_matches_vanilla` | data/scenarios/bradley-crew.txt | out/events12/crew1 | live brains; see below |
+| `bradley_crew_matches_vanilla` | data/scenarios/bradley-crew.txt | out/vectors/crew34 | live brains; see below |
 
 - **bradley.txt**: patrol, then a kill by `rsf.hit … Explosion` with gibs, fireballs and crates.
 - **bradley-guns.txt**: the target list, coax, cannon shells, and the top turret on a second
@@ -73,8 +73,11 @@ Without probe records, the hull keeps the last pinned pose.
   is set, so older captures stay comparable). The first deploy (smoke, two scientists, spawn
   timing) matches. Vanilla's scientists kill p1 before the second hit (no initiator, no second
   deploy); ours do not, so ours deploys group 2 and diverges from there: NPC combat parity
-  (docs/server/NPCS.md), not the APC. Score 636/637 (2026-11-17; research/npc-handover.md § fix-npc30;
-  road-spawned scientists are "Animal" agents: Unity-braking radius 1.0). The coax now matches: the tree
+  (docs/server/NPCS.md), not the APC. Score 637/637 (2026-11-18, crew34; research/npc-handover.md
+  § fix-npc31; road-spawned scientists are "Animal" agents: Unity-braking radius 1.0). crew34's
+  census names the NPC of each brain draw and brain invoke (the world's tunnel dwellers think and
+  draw timers ours doesn't run); its dumps wait for the frame's thinks (`events::dump::AfterThinks`,
+  the tap's ServerMgr.Update postfix). crew1 (no owners) stays at 636/637. The coax now matches: the tree
   that blocked ours' `VisibilityTest` one tick early (m2 save's american_beech_b, net id 2340)
   had the prefab scale 1, vanilla's decor scale is 0.7666 (`populate::apply_restored_scale`, run
   at boot without spawn populations, seeded by the real map's World.Seed). First diff now: p1's

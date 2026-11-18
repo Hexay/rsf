@@ -218,8 +218,8 @@ fn with_host<R>(world: &mut World, e: Entity, ai: &mut NpcAi, brain: &mut NpcBra
     let NpcAi { data, nav, ind, used, zones } = ai;
     let before = dump::state_key(&brain.kind);
     let navs = crate::npc::navbuild::indnav::Navs::new(nav, ind);
-    let mut h = Live { w: world, e, uid: id, nav: navs.mesh(body.bound), navs, b: &mut body, data, used, zones };
-    let r = f(&mut brain.kind, &mut h);
+    let owner = crate::determinism::census_pairs::owner_id(world, e, id);
+    let r = crate::rand::shared::with_owner(world, owner, |w| f(&mut brain.kind, &mut Live { w, e, uid: id, nav: navs.mesh(body.bound), navs, b: &mut body, data, used, zones }));
     brain.body = Some(Excl::new(body));
     dump::trace_switch(world, e, id, before, &brain.kind);
     Some(r)
