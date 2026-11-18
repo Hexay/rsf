@@ -27,7 +27,9 @@
   differ. Left: slot 5 `heldEntity` net id (tool1's held-entity ids), doplace (pre-existing).
 - Goal 3 (TeslaCoil OnRepair, NeonSign SetFrame, Fog/Snow PostServerLoad, Campfire
   WaterPurifier, AudioVisualisationEntity, Gearbox clan score) untouched; repro-io25 run logs
-  (tesla-repair, neon, fog, snow) exist from earlier agents.
+  (tesla-repair, neon, fog, snow) exist from earlier agents. Partial ports already exist
+  (`io/tesla.rs` OnRepair, `deployable/signs/signage.rs` NeonSign SetAnimationSpeed /
+  UpdateNeonColors): start by listing what each class still lacks, not from scratch.
 
 ## io29 (branch fix-io29, worktree rf-io6)
 
