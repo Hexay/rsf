@@ -57,10 +57,10 @@ impl Gate {
         true
     }
 
-    /// A wear container's callback override (`None` = vanilla's check); an unanswered question
-    /// is noted.
+    /// A wear or belt container's callback override (CanWearItem / CanEquipItem; `None` =
+    /// vanilla's check); an unanswered question is noted.
     pub fn wear(&mut self, container: &ItemContainer, item: &Item, target: i32) -> Option<bool> {
-        if !self.listening || container.accept != Accept::Wear {
+        if !self.listening || !matches!(container.accept, Accept::Wear | Accept::Belt) {
             return None;
         }
         let ask = ask_of(container, item, target);

@@ -8,7 +8,7 @@ static unsafe class ItemHooks
 {
     public static readonly HashSet<string> Names =
         ["OnItemUse", "CanAcceptItem", "OnItemAddedToContainer", "OnItemRemovedFromContainer", "OnFuelConsume", "OnPlayerViolation",
-         "CanWearItem", "OnLoseCondition", "CanStackItem", "OnFindBurnable", "OnItemSplit", "OnMaxStackable"];
+         "CanWearItem", "CanEquipItem", "OnLoseCondition", "CanStackItem", "OnFindBurnable", "OnItemSplit", "OnMaxStackable"];
 
     public static object? Call(string hook, BaseNetworkable? target, BaseEntity? by, HookAbi* a)
     {
@@ -36,7 +36,7 @@ static unsafe class ItemHooks
                 if (r is int n) (a->I0, a->I1) = (n, 1);
                 return r;
             // (inventory, item, targetSlot, player): I1 = targetSlot.
-            case "CanWearItem":
+            case "CanWearItem" or "CanEquipItem":
                 var worn = Owned(target, a->Value) ?? Built(a, null);
                 var wearer = target as BasePlayer;
                 return worn == null || wearer == null ? null : Interface.CallHook(hook, wearer.inventory, worn, a->I1, wearer);

@@ -57,7 +57,8 @@ fn fire_item_use(world: &mut World, e: Entity, uid: u64, mut item: HookItem, n: 
 /// gate until it asks nothing new; each new question fires the hook on the world as it was
 /// before the move (vanilla asks mid-move, where an earlier step of the same move is already done).
 pub fn settle_accept(world: &mut World, player: Option<Entity>, mut dry: impl FnMut(&World, &mut Gate)) -> Gate {
-    if ![Hook::CanAcceptItem, Hook::CanWearItem, Hook::CanStackItem, Hook::OnMaxStackable].into_iter().any(subscribed) {
+    let hooks = [Hook::CanAcceptItem, Hook::CanWearItem, Hook::CanEquipItem, Hook::CanStackItem, Hook::OnMaxStackable];
+    if !hooks.into_iter().any(subscribed) {
         return Gate::open();
     }
     let mut gate = Gate::listening();
@@ -122,16 +123,18 @@ pub fn can_accept_item(world: &mut World, container: u64, item: &Item, target: i
     }
 }
 
-/// CanWearItem(inventory, item, targetSlot, player) — start of PlayerInventory.CanWearItem, the
-/// wear container's `canAcceptItem`: a `bool` replaces vanilla's check (the flag slot).
+/// CanWearItem / CanEquipItem(inventory, item, targetSlot, player) — start of
+/// PlayerInventory.CanWearItem / CanEquipItem, the wear / belt container's `canAcceptItem`: a
+/// `bool` replaces vanilla's check (the flag slot).
 fn can_wear_item(world: &mut World, container: u64, item: &Item, target: i32) -> Option<bool> {
-    if !subscribed(Hook::CanWearItem) {
+    let (owner, which) = container_owner(world, container)?;
+    let hook = if which == crate::item::moves::BELT as i32 { Hook::CanEquipItem } else { Hook::CanWearItem };
+    if !subscribed(hook) {
         return None;
     }
-    let (owner, which) = container_owner(world, container)?;
     let mut hi = hook_item(item);
     let args = Args { value: item.uid, value2: container, ints: [which, target, 0], item: Some(&mut hi), ..Args::default() };
-    call_out(world, Hook::CanWearItem, owner, None, args).1
+    call_out(world, hook, owner, None, args).1
 }
 
 /// CanStackItem(item, targetItem) — start of Item.CanStack, `a` the stack, `b` the moving item,

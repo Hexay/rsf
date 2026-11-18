@@ -220,6 +220,7 @@ hooks! {
     OnEngineStop,
     OnEngineStopped,
     CanWearItem,
+    CanEquipItem,
     CanStackItem,
     OnLoseCondition,
     OnTurretDeauthorize,
