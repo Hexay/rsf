@@ -1,59 +1,61 @@
-# Electricity handover (fix-io24)
+# Electricity handover (fix-io25)
 
-Branch `fix-io24` (worktree `/srv/agents/work/rf-io6`) = fix-io23 eac2f7ea + io25 commit. IO
-ports: `cargo test -p rsf-io --test vectors --test prefab`; IO world check:
+Branch `fix-io25` (worktree `/srv/agents/work/rf-io6`) = fix-io24 cd9583ad + io26. IO ports:
+`cargo test -p rsf-io --test vectors --test prefab`; IO world check:
 `RSF_IO_WORLD=<vanilla server.log> task io:world`. Docs: docs/server/DEPLOYABLES.md § IO graph.
 Earlier work: git history of this file.
 
-## Done (io25)
+## Done
 
-1. rsf-physics `box_cast` / `box_cast_all` (`Physics.BoxCast(All)`, additive): meshes by PhysX's
-   SAT `triBoxSweepTestBoxSpace` port (`narrow/box_cast.rs`, BV4's shrinking reach and `mOffset`
-   prefilter, back faces culled `>=`); box/sphere/capsule/hull/heightfield triangles by GJK
-   advancement (PhysX runs `gjkRaycastPenetration` there: ~1e-5, not bit-exact); a collider
-   overlapped at the start is not reported. Tests: `narrow::box_cast::tests`,
-   `world::tests::box_casts_*`. Docs: PHYSICS.md § API.
-2. VendingMachine R3: real BoxCast; `OnPhysicsNeighbourChanged` from `notify_neighbours`
-   (`stability/queue.rs`, after GroundWatch) re-checks, a flip re-invokes FullUpdate 0.2 s.
-3. TeslaCoil.OnRepair (`combat/repair.rs` below-max branch → `io::tesla::on_repair`).
-4. Repro verb `rpcx <prefab> <Type.Method> <hex>` (raw proto body; REPRO.md).
-5. StorageMonitor: `Kind::StorageMonitor` (`rsf-io storage_monitor.rs`), host poll
-   (`io/storage_monitor.rs`: parent LootInventory (uid, amount) diff per frame → OnContainerChanged),
-   `Slot.StorageMonitor` in `has_slot` (`isMonitorable`), extra.json gets
-   `storagemonitor.deployed` (`tools/bake-all.sh`). Not live-checked: needs the staged extra.json.
+- io25 (fix-io24): rsf-physics `box_cast(_all)`; vending drone R3 by BoxCast +
+  OnPhysicsNeighbourChanged; TeslaCoil.OnRepair; repro verb `rpcx`; StorageMonitor.
+- io26: FogMachine / SnowMachine (`rsf-io fog.rs`, host `io/fog.rs`: fuel mirror, UseItem, R5
+  on panel close, SetFogOn/Off through the graph); NeonSign (`rsf-io neon.rs`, host
+  `io/neon.rs`: sign state mirrored, frame changes back via `Io::neon_frames`).
 
-## Repro (vanilla `BOTFARM_REPRO_RUN=repro-io25`, install 26139947-io, port 29315; down)
+## Repro (vanilla `BOTFARM_REPRO_RUN=repro-io25`, install 26139947-io, port 29315)
 
-Probes added to `data/probes-io.toml`: IsVendingMachineAccessible (ret), VendingMachine.
-OnPhysicsNeighbourChanged, TeslaCoil.OnRepair, DigitalClock.Ring / RPC_SetAlarms.
-Run these with `--reset` (fresh kit has the wire tool); they teleport to -256,440 themselves
-(`--reset` respawns the bot at a random spawn, often under the bandit camp sentries).
+Scripts teleport to -256,440 themselves; run with `--reset` (fresh kit has the wire tool).
+Wire steps need the bot within reach of both ends (a refused wire shows as
+`WireStarted … refused: near false` in ours' server.log only, and vanilla refuses too).
 
-- `io-vend.txt`: 1/28 differ (vanilla player killed by a scarecrow: noise); vending state equal.
-- `io-vend-drone.txt`: 0/19 differ; vanilla IsVendingMachineAccessible false,false under a
-  foundation and false,true in the open; R3 equal.
-- `io-clock-alarm.txt`: 0/27 differ; vanilla 1 `DigitalClock.Ring` (12:02 active rang, 12:03
-  inactive did not). io24's `io-clock.txt` spawned `digitalclock` (resolves to nothing: its
-  0/17 checked no clock); fixed to `electric.digitalclock.deployed`, not re-run.
-- `io-tesla-repair.txt`: 0/34 differ, 18 Discharge, but the hammer swing repaired nothing in
-  vanilla either (no OnRepair hit): OnRepair is not live-checked.
+| script | result | vanilla evidence |
+|---|---|---|
+| io-vend-drone | 0/19 | IsVendingMachineAccessible false under a foundation, true in the open |
+| io-vend-neighbour | 0/19 | DoUpgradeToGrade → OnPhysicsNeighbourChanged 1, re-check (R3 unchanged) |
+| io-clock-alarm | 0/27 | DigitalClock.Ring 1 (12:02 active rang, 12:03 inactive not) |
+| io-clock | 0/23 | (fixed prefab `electric.digitalclock.deployed`) |
+| io-tesla-repair | 0/34 | the swing repaired nothing in vanilla: OnRepair not live-checked |
+| io-fog | 2/29 (clear's wildlife: chicken, debris) | StartFogging 2 (0 s, 59 s); fog machine state equal |
+| io-snow | 0/26 | StartFogging 1 |
+| io-neon | 0/25 | UpdateFromInput slot 0 / 2, SwitchToNextFrame 13, SetAnimationSpeed 1; sign equal |
+| io-storage-monitor | 0/33 | DoDeploy_Slot 1, OnContainerChanged 2; state: outputs' niceName ("Power Out") absent in ours |
+
+Over a machine the upgrade is refused (IsUpgradeBlocked: the machine in the deploy volume);
+beside it, it goes through.
 
 ## Open (next)
 
-- StorageMonitor live check after the extra.json install: box + `socket`/deploy of item
-  1149964039 onto it, wire, `fill` the box. Deploy goes through `Deployer.DoDeploy` → slot 7.
-- VendingMachine OnPhysicsNeighbourChanged live: entity.spawn runs no NotifyNeighbours; needs a
-  block destroyed / upgraded / rotated next to a machine (BuildingBlock / DoServerDestroy).
-- TeslaCoil OnRepair live: find why the swing didn't repair (aim? cooldown?).
-- GroundWatch.PhysicsChanged (StagedResourceEntity) is not a broadcast site here yet.
-- NeonSign IO (UpdateHasPower R9, UpdateFromInput frame pick + animation invoke, DesiredPower,
-  SetAnimationSpeed restart; frame/speed state lives in `rsf-deploy signs::Neon`), FogMachine /
-  SnowMachine power, IndustrialStorageAdaptor; large: IndustrialConveyor, IndustrialCrafter;
-  ElevatorStatic not started.
-- Campfire WaterPurifier (no Construction in truth), AudioVisualisationEntity R8-rising
-  `Client_PlayAudioFrom`, Gearbox clan score.
+- StorageMonitor save: both outputs' `niceName` missing in ours' state (vanilla "Power Out" /
+  "Passthrough"; truth has them). Lead: `base/deployer.rs spawn_child` treats every slot deploy
+  as a lock (inserts `LockState` + `BaseFlags::default()` on the monitor). Tried (2026-11-18,
+  reverted): `LockState` only for `BaseLock`, `OwnerId` otherwise → inputs' niceName went
+  missing too, plus `ownerInfo.steamid` and `ownership.reason` ("ownership.spawned", vanilla's
+  `OnDeployed` from the item) absent. So the IoProto template is not what loses the names; look
+  at what writes `ioEntity` / owner info for a deployed child (lock save? the replay's state
+  normalization of empty strings?) with `replay statediff` on `r*/replay/ours.end.sav`.
+  Only `box.wooden.large`-type containers are `isMonitorable` (not woodbox).
+- TeslaCoil OnRepair live: why the hammer swing doesn't repair (aim? cooldown?).
+- R3 flip on a neighbour change (a block destroyed over a machine): only the no-flip path is
+  live-checked.
+- FogMachine: motion mode CheckTrigger (+ its Random.Range draw), PostServerLoad,
+  SnowMachine TriggerTemperature. NeonSign: SetFrame on a textured frame not live-checked
+  (no textures in the script).
+- ElevatorStatic not started: monument-only (office / dilapidated static lifts), needs a
+  monument scene on bigmap to check.
+- IndustrialStorageAdaptor; large: IndustrialConveyor, IndustrialCrafter. Campfire
+  WaterPurifier, AudioVisualisationEntity R8-rising `Client_PlayAudioFrom`, Gearbox clan score.
 
-## Install at merge
+## Installs
 
-- `out/building/26139947/extra.json` ← staged `out/staging/io25/extra.json` (the six existing
-  prefabs identical; adds storagemonitor.deployed: toSlot 1, slot 7).
+- None pending (io25's extra.json with storagemonitor.deployed is installed).

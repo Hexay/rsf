@@ -68,6 +68,10 @@ pub enum Kind {
     /// DigitalClock: `isRinging` (`clock`).
     Clock { is_ringing: bool },
     StorageMonitor,
+    /// FogMachine / SnowMachine (`fog`).
+    Fog(crate::fog::Fog),
+    /// NeonSign (`neon`).
+    Neon(crate::neon::Neon),
     Unported(String),
 }
 
@@ -117,6 +121,7 @@ impl Kind {
             Kind::Biofuel(x) => x.power_consumption,
             Kind::Igniter(x) => x.consumption,
             Kind::Tesla(x) => crate::tesla::consumption(x),
+            Kind::Neon(x) => x.power_consumption,
             Kind::Elevator(_) => crate::elevator::CONSUMPTION,
             Kind::Microphone { power_cost, .. } => *power_cost,
             Kind::AutoTurret(_) => 10,

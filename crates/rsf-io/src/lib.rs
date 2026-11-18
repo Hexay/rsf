@@ -50,6 +50,8 @@ pub mod spooky;
 pub mod strobe;
 pub mod sprinkler;
 pub mod storage_monitor;
+pub mod fog;
+pub mod neon;
 pub mod switches;
 pub mod tesla;
 pub mod tick;
