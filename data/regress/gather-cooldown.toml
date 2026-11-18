@@ -1,0 +1,32 @@
+note = "data/repro/gather.txt on repro-gf11 (probes-cooldown): pickaxe CooldownHack via frame-cached desyncTimeRaw, tree birds"
+source = "out/botfarm/repro-gf11/r1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "baec1fca27fbceac74b4fc636c6622369f3c064ba58f046cd7d802c00c302485"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "7fe1854b0a66f3c687d71c8d0ecd95834c90470e0c84c83f6a9bf6a39b689091"
+"tap.jsonl" = "e149ec99893cc5bc06c2c4a63e4e56828c829d9366a10dc00242e2b314a45f8b"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "5bc7bde581ba67481001a410e208765d08369c96b5ab5ae1a73af83ed22ba80c"
+"window.end.sav" = "415d5b5dd9c69b55e2575bda57a64668416d4bcc975671987f543de74365f3a8"
+"window.navmesh" = "21d058340dd587fdad4b5cdc50900278a452215d36c97370ad8a48712448a211"
+"window.sav" = "2308b2f7e7557981b42b589873f3badb59490b397790b992dfbbd27e189f8ae7"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 44
+absent = [
+    "rpc playerattack extra effect birdemission @ douglas_fir_d: -",
+    "rpc playerattack missing effect generic1 @ sulfur-ore: AntiHack CooldownHack: T-#.#s (pickaxe.entity)",
+]
+causes = ["rpc playerattack missing rpc client_setjustattacked @ stone-ore: -"]
