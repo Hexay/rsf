@@ -37,12 +37,19 @@ pub fn spawn_for(world: &mut World, root: Entity) {
 /// non-marker templates of a dwelling are its spawn groups' (not ServerInit's). Call after the
 /// root's ServerInit.
 pub fn spawn_for_group(world: &mut World, root: Entity) {
-    let own_children = |d: &ChildDef| !d.skip && !d.embedded && !d.marker && matches!(d.attach, Attach::Parent { index: 0, .. });
     let prefab = world.get::<Networkable>(root).map(|n| n.prefab_id);
-    if prefab.and_then(|p| world.get_resource::<ChildTemplates>()?.get(p)).is_none_or(|defs| defs.iter().any(own_children)) {
+    if prefab.and_then(|p| world.get_resource::<ChildTemplates>()?.get(p)).is_none() || spawns_own(world, root) {
         return;
     }
     spawn_filtered(world, root, |d| !d.skip && (d.marker || d.embedded || matches!(d.attach, Attach::Parent { index, .. } if index > 0)));
+}
+
+/// Whether `root`'s type spawns template children of its own (a vehicle's seats): its spawner
+/// calls [`spawn_for`] instead of [`spawn_for_group`].
+pub fn spawns_own(world: &World, root: Entity) -> bool {
+    let own = |d: &ChildDef| !d.skip && !d.embedded && !d.marker && matches!(d.attach, Attach::Parent { index: 0, .. });
+    let prefab = world.get::<Networkable>(root).map(|n| n.prefab_id);
+    prefab.and_then(|p| world.get_resource::<ChildTemplates>()?.get(p)).is_some_and(|defs| defs.iter().any(own))
 }
 
 pub(super) fn spawn_filtered(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -> bool) {

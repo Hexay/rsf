@@ -12,7 +12,7 @@ pub mod templates;
 use bevy_ecs::prelude::*;
 
 pub use restored::spawn_for_restored;
-pub use spawn::{spawn_for, spawn_for_group};
+pub use spawn::{spawn_for, spawn_for_group, spawns_own};
 pub use templates::ChildTemplates;
 
 use crate::entity::saved::{LimitNetworking, Restored};

@@ -122,8 +122,8 @@ fn can_open(world: &mut World, info: &PrefabInfo, rpc: Rpc, player: Entity, vehi
 
 /// port: StorageContainer.CanBeLooted's module part (each `BaseVehicleModule` ancestor) and
 /// EngineStorage.CanBeLooted (its engine module) → BaseVehicleModule.CanBeLooted: off a vehicle
-/// refuses; a `ModularCar` lets a player mounted on it loot, anyone else only while it is off.
-/// `PlayerCanUseThis` (car code locks) is not ported.
+/// refuses; a `ModularCar` lets a player mounted on it loot, anyone else only with the lock's
+/// leave (`PlayerCanUseThis`, General) and while it is off.
 #[crate::probe::hit]
 pub fn modules_allow_loot(world: &World, storage: Entity, player: Entity) -> bool {
     let is = |e: Entity, t: &str| super::prefab(world, e).is_some_and(|i| i.is(t));
@@ -136,7 +136,10 @@ pub fn modules_allow_loot(world: &World, storage: Entity, player: Entity) -> boo
             let Some(car) = parent_of(world, e).filter(|&v| is(v, "BaseModularVehicle")) else {
                 return false;
             };
-            if is(car, "ModularCar") && !mounted_under(world, player, car) && flags::has(world, car, ON) {
+            if is(car, "ModularCar")
+                && !mounted_under(world, player, car)
+                && (!super::modular_car::lock::player_can_use(world, car, player, false) || flags::has(world, car, ON))
+            {
                 return false;
             }
         }

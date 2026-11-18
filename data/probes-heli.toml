@@ -1,0 +1,22 @@
+# Heli kill-trigger window (data/repro/heli-kill.txt): per-step body velocity, sleep state, handbrake ring.
+[[probe]]
+fn = "BaseHelicopter.VehicleFixedUpdate"
+args = []
+watch = ["this.rigidBody.linearVelocity", "this.rigidBody.angularVelocity", "this.transform.position", "this.transform.rotation", "this.flags"]
+
+[[probe]]
+fn = "PlayerHelicopter.ApplyHandbrake"
+args = []
+watch = ["this.rigidBody.linearVelocity", "this.recentVelIndex", "this.lastEngineOnTime", "this.flags"]
+
+[[probe]]
+fn = "TriggerBase.OnEntityEnter"
+watch = ["this.gameObject.name"]
+
+[[probe]]
+fn = "BasePlayer.Die"
+args = []
+watch = ["this.transform.position"]
+
+[[probe]]
+fn = "BasePlayer.Teleport"

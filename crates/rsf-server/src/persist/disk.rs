@@ -8,7 +8,7 @@ use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{
     BaseResource, BuildingPrivilege, BuildingPrivilegeGroupMember, Entity as ProtoEntity,
-    LootableCorpse as ProtoLootable, LootableCorpsePrivate, Magazine as ProtoMagazine, OwnerInfo, PlayerNameID, Spawnable,
+    LootableCorpse as ProtoLootable, LootableCorpsePrivate, Magazine as ProtoMagazine, ModularCar as ProtoModularCar, OwnerInfo, PlayerNameID, Spawnable,
     StorageBox,
 };
 
@@ -49,6 +49,7 @@ impl DiskOnly {
                     ..Default::default()
                 })
             }),
+            modular_car: disk.modular_car.as_deref().map(|m| Box::new(ProtoModularCar { lock_code: m.lock_code.clone(), ..Default::default() })),
             ..Default::default()
         }))
     }
@@ -75,6 +76,9 @@ pub fn begin(world: &World, e: Entity, msg: &mut ProtoEntity) {
     msg.base_vehicle = d.base_vehicle;
     if world.get::<Resource>(e).is_none() {
         msg.resource = d.resource;
+    }
+    if let (Some(m), Some(saved)) = (msg.modular_car.as_mut(), d.modular_car) {
+        m.lock_code = saved.lock_code;
     }
     if let (Some(m), Some(saved)) = (msg.decay_entity.as_mut(), d.decay_entity) {
         m.decay_timer = saved.decay_timer;
