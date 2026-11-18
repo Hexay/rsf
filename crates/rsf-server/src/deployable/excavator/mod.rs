@@ -48,9 +48,7 @@ pub struct Engine {
     pub started_by_player: u64,
 }
 
-fn timer() -> super::Timer {
-    super::Timer::ExcavatorProduce
-}
+const TIMER: super::Timer = super::Timer::ExcavatorProduce;
 
 pub fn arm_fields(world: &World, e: Entity) -> Option<ExcavatorArmFields> {
     ctx::prefab(world, e)?.fields.base.excavator_arm.clone()

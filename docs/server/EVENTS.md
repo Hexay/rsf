@@ -260,6 +260,24 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   bisected). Deterministic per tap binary (likely heap layout: allocation-ordered hashes), so
   neither capture is "more vanilla". Compare captures only from the same tap build.
 
+## Excavator (`deployable/excavator/`)
+
+- `DieselEngine` (`mod.rs`): `EngineSwitch` RPC, slot-0 diesel buys `runningTimePerFuelUnit` s
+  (`FixedUpdate`), `UpdateHasFuelFlag` (R3) on consume and loot close, on/off =
+  `BroadcastEntityMessage` (20 m, mask 1218652417) to the arm (R8; off stops mining) and the
+  signal computer (R8, `excavator_signal::on_engine_message`).
+- `ExcavatorArm` (`arm.rs`): `FixedUpdate` swing (throttle eases, yaw = `Lerp(yaw1, yaw2, (sin + 1) / 2)`),
+  `BeginMining`/`StopMining`, `ProduceResources` (lockstep `InvokeHandler`, else ours' timer)
+  into the output piles found by `Init` (`Vis.Entities` 200 m, mask 512), `RPC_SetResourceTarget`,
+  Save/Load (`ioEntity` generic float/int). Fields: truth entities.json (`truth/excavator.rs`).
+  Not modelled: the world notification, `ExcavatorServerEffects`, clan score, achievements, a full
+  pile's drop (the item is removed).
+- World check `excavator_matches_vanilla` (data/scenarios/excavator.txt, out/ev37/exc1, the
+  w3500 `RSF_WORLD_*`): engine and arm exact over 74 dumps (fuel time, flags, swing, throttle,
+  pending amounts). Vanilla's `Init` finds no pile on this world (piles stay empty, pending
+  amounts as ours). Remaining diffs: the piles' restored rotation (1 ulp in y and w) and the
+  launch-site AIZ `PuzzleReset` line (BRADLEY.md § Launch site).
+
 ## Coverage (vanilla 26139947)
 
 | System | Ours | Check |
@@ -280,8 +298,8 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
 | Monument puzzles: `PuzzleReset` | ported (§ Puzzles) with the pre-reset radiation zone (no reset toast: no active reset sets `broadcastResetMessage`) | regress `events28-keycard` 0/26 |
 | Keycard doors (`CardReader`, `FuseBox`) / `PressButton` | ported | repro `keycard.txt` |
 | `NoPlayersIOReset` | missing: only on `traincaboose.entity`/`.static` (its two light switches, 50 m, 180 s; truth spawngroups.json `noPlayersResets`); ours has no caboose | — |
-| Launch site Bradley (`BradleySpawner`) | ported (BRADLEY.md § Launch site); world 3500/12345 staged in `out/w3500-12345/`, no capture yet | — |
-| Excavator (`ExcavatorArm`; `ExcavatorSignalComputer` ported for the deep sea) | arm missing; world 3500/12345 (staged in `out/w3500-12345/`) has `excavator_1` | — |
+| Launch site Bradley (`BradleySpawner`) | ported (BRADLEY.md § Launch site); world 3500/12345 in `out/w3500-12345/` | 370/738 (Bradley exact) |
+| Excavator (`ExcavatorArm`, `DieselEngine`; `ExcavatorSignalComputer`) | ported (§ Excavator) | 148/366 (engine, arm exact) |
 | MLRS | ported | VEHICLES.md § MLRS |
 | Deep sea (`DeepSeaManager`) | open/close cycle and island nav meshes ported (§ Deep sea); `ExcavatorSignalComputer` ported (§ Deep sea); notification, planter boxes missing | 33937/33937 |
 | Dive sites | populations ported | heli main check |

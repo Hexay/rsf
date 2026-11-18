@@ -71,7 +71,7 @@ pub fn begin_mining(world: &mut World, e: Entity) {
     if world.contains_resource::<InvokeHandler>() {
         invoke_handler::invoke_randomized(world, e, PRODUCE, rate, rate, 0.0);
     } else {
-        ctx::invoke(world, e, super::timer(), rate);
+        ctx::invoke(world, e, super::TIMER, rate);
     }
     let now = ctx::now(world);
     if let Some(mut a) = world.get_mut::<Arm>(e) {
@@ -86,7 +86,7 @@ pub fn begin_mining(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 pub fn stop_mining(world: &mut World, e: Entity) {
     invoke_handler::cancel_invoke(world, e, PRODUCE);
-    ctx::cancel(world, e, super::timer());
+    ctx::cancel(world, e, super::TIMER);
     ctx::set_local(world, e, ON, false);
     ctx::update(world, e);
 }
@@ -94,7 +94,7 @@ pub fn stop_mining(world: &mut World, e: Entity) {
 /// Ours' repeating timer outside lockstep.
 pub fn produce_timer(world: &mut World, e: Entity) {
     let rate = arm_fields(world, e).map_or(3.0, |f| f.resource_production_tick_rate);
-    ctx::invoke(world, e, super::timer(), rate);
+    ctx::invoke(world, e, super::TIMER, rate);
     produce_resources(world, e);
 }
 
@@ -127,7 +127,7 @@ pub fn produce_resources(world: &mut World, e: Entity) {
         for &pile in &out {
             let Some(item) = crate::item_create::create(world, itemid, n) else { continue };
             let Some(LootInventory(mut c)) = world.entity_mut(pile).take::<LootInventory>() else { continue };
-            crate::loot::move_or_remove(world, &mut c, item);
+            crate::loot::move_or_remove(world, Some(pile), &mut c, item);
             world.entity_mut(pile).insert(LootInventory(c));
         }
     }

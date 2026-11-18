@@ -111,10 +111,18 @@ interest zone, `RoadSpawned` off (its scientists' `SpawnOverride`), the path ins
 zones (`BradleyAPC` caps speed by `WorldSpaceBounds().Contains`, `drive.rs`). The timers run in
 `InvokeHandler.LateUpdate`'s slot (`schedule::invokes::run_late_invokes`) on lockstep's `Time.time`
 (`Start` on the first frame: vanilla spawns at f96, the census `BradleySpawner.SpawnBradley` draw).
-World check `launch_site_matches_vanilla` (data/scenarios/launch-site.txt, out/ev36/launch1, the
-world's `RSF_WORLD_*` env): 0/242; spawn frame, position, first patrol destination, patrol time and
-speed-zone limit match at dump 2, the hull's `pos.y` is 3e-2 low from dump 2 (body physics; pins
-unchecked on this world). The tap's `interest=` reads `interestNodes` (RuntimePath only).
+Its dues are f32 sums and `CheckIfRespawnNeeded` reschedules as `InvokeHandler.DoTick`.
+World check `launch_site_matches_vanilla` (data/scenarios/launch-site.txt, out/ev37/launch2, the
+world's `RSF_WORLD_*` env): 370/738, the Bradley exact over 124 dumps. A Bradley spawned in the
+LateUpdate slot gets its first `LateUpdate` the next frame, so its pins' LateUpdate record 0 is
+that frame's (`pins.rs`; the old 3e-2 `pos.y` was one record late). The tap's `interest=` reads
+`interestNodes` (RuntimePath only). Remaining diffs, not the APC: the excavator piles' restored
+rotation (EVENTS.md § Excavator) and an AIZ `PuzzleReset` (owner 5245,
+`CheckSleepingAIZForPlayers`): vanilla re-runs `PuzzleReset.Start` → `ResetTimer` for every reset
+at f128 (85 draws here, 13 on 1000/12345), and from f164 on vanilla's line reads
+`hasPlayerEnteredRange` true, elapsed 10 (likely its AIZ-awake check); ours models no f128
+restart and never prints the line (no radiation `ResetTick` ran in ours' first 260 frames). Not
+diagnosed further: the puzzles line's.
 
 ## Gaps
 

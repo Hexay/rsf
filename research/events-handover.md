@@ -1,4 +1,4 @@
-# Events handover (fix-events36)
+# Events handover (fix-events37)
 
 This is the state of the scheduled-events port (research/porting-plan.md system 6).
 
@@ -236,6 +236,22 @@ Docs:
     on fix-events36 before and after the vehicles29 merge: not the merge. Not diagnosed. No
     shared truth/physics file changed after fix-events34's 2072/2072 except ch47.json,
     deepsea.json and out/building extra.json.
+- fix-events37:
+  - **Merges**: origin/fix-vehicles32-pin (4116434c; airdrop 67/67, bradley_road 880/880
+    unchanged), then origin/master b541fd59.
+  - **Launch site 0/242 → 370/738 (Bradley exact over 124 dumps)**: pins loaded all along; ours
+    read LateUpdate records one ahead. A Bradley spawned in the LateUpdate slot gets its first
+    `LateUpdate` the next frame (probe wall-time gaps + det.jsonl `ft`: steps on even frames), so
+    record 0 is that frame's (`pins.rs` cursor). Spawner dues now f32 + DoTick reschedule (no
+    measured change). Recaptured as out/ev37/launch2 (new tap, `RSF_DET_INVOKES`). Left: excavator
+    piles' rotation, AIZ `PuzzleReset` 5245 (BRADLEY.md § Launch site).
+  - **Excavator** (`deployable/excavator/`, EVENTS.md § Excavator): DieselEngine + ExcavatorArm
+    port, truth entities.json fields, tap/ours dump tokens, data/scenarios/excavator.txt,
+    data/vector-probes/excavator.toml. Capture out/ev37/exc1: 148/366, engine and arm exact; left
+    = piles' restored rotation (1 ulp y/w: ours `Quaternion.Euler` of the saved angles; the
+    engine's matches) and the PuzzleReset line.
+  - Short-run trick: a capture dir of symlinks with a truncated server.log (out/ev37/launch-short)
+    runs the 25 min w3500 check in ~1 min (frames = the log's last step).
 
 ## World checks
 
@@ -254,6 +270,8 @@ Docs:
 | puzzle radiation (out/ev31/puzrad3) | 197/197 over 186 dumps |
 | deep sea cycle (out/ev32/deepsea3) | 33937/33937 over 236 dumps (also with `RSF_DEEPSEA_NAV=1`); out/ev34/deepsea4 33624/33624 (fix-events35) |
 | deep sea supplies (out/ev35/supplies1, `RSF_DEEPSEA_CYCLE`) | 46850/46850 over 265 dumps (fix-events36) |
+| launch site (w3500, out/ev37/launch2) | 370/738 over 124 dumps, Bradley exact (fix-events37) |
+| excavator (w3500, out/ev37/exc1) | 148/366 over 74 dumps, engine + arm exact (fix-events37) |
 
 fix-events30 also re-ran every vehicle world check on the `player_sync_cycle` binary: vehicles
 24865/25208, v2 4611/4611, v3 637/637, v4 635/637, boats 6674/6674, kayak 637/637, mlrs 799/903,
@@ -287,6 +305,8 @@ ram 903/903, horse 1001/1001, sub 3137/3137, trains 1937/1937 (all as documented
 - fix-events34: nothing for out/truth or out/physics. Rebuild shared tap bins (ScenarioDeepSea:
   a signal computer's group spawn line adds `<flags> <chargePower>`).
 - fix-events35: nothing to install (no truth, physics or tap changes).
+- fix-events37: no truth/physics install. Rebuild shared tap bins (ScenarioEvents dumps
+  DieselEngine, ExcavatorArm, ExcavatorOutputPile; absent on 1000/12345 and 2000/2026).
 - fix-events36: out/ev36/stage/ch47.json (installed by main). tools/truth BradleyDump adds
   `launchSite` (null on 1000/12345 and 2000/2026: nothing to install for the shared truth).
 
@@ -299,7 +319,8 @@ All under out/w3500-12345/ (~470 MB), never the shared dirs:
 - `physics/scene.3500.12345.txt` (`ORACLE=scene MAP=… TRUTH_BIN=… tools/physics-oracle.sh`),
   `physics/colliders5.{bin,bv4}` (rsf-physics bake `--map`/`--scene` this world; bv4-bake),
   `building/placement.json` + `combat.json` (placebake: build-wide, same as shared).
-- No pruner dump (`task physics:pruner` with `OUT=`). Capture: out/ev36/launch1.
+- No pruner dump (`task physics:pruner` with `OUT=`). Captures: out/ev37/launch2, out/ev37/exc1
+  (out/ev36/launch1 predates the excavator dump tokens).
 - World checks on it: `RSF_WORLD_M2=out/w3500-12345/m2/proceduralmap.3500.12345.289
   RSF_WORLD_TRUTH=… RSF_WORLD_COLLIDERS=… RSF_WORLD_PLACEMENT=…` (tests/event_world.rs).
 - Vanilla on it: the det run's start frame is the spawner's `Start`; the Bradley spawns at f96.
@@ -314,10 +335,10 @@ All under out/w3500-12345/ (~470 MB), never the shared dirs:
    Negative result: ignoring the same frame's spawns in the space check fixed some ore points
    and broke barrels'; the ore diffs were census draw order (gatherfarm's frame_span fix).
 2. Toasts unchecked (no connection in lockstep). `NoPlayersIOReset`: caboose only (trains line).
-3. Launch site (fix-events36 § Launch site): first diff `pos.y` at dump 2 — check that
-   `bradley::pins` load and apply on this capture (probe.jsonl body records, net id mapping),
-   then the speed zones over the patrol. Then port `ExcavatorArm` (345 lines;
-   ExcavatorSignalComputer is done) and capture it on the same world.
+3. w3500 checks (fix-events37): both left diffs are shared — (a) the f128 `PuzzleReset.Start`
+   restart (85 `ResetTimer` draws) ours lacks; AIZ puzzle 5245's line from f164; (b) excavator
+   piles' restored rotation 1 ulp. Excavator: a capture where piles exist (vanilla's `Init` finds
+   none here) to check `ProduceResources` payouts; `EngineSwitch` via a real RPC.
    CH47 reinforcements: bigmap landing zones still missing from truth ch47.json.
 4. Heli main physx 2072/2073 (fix-events36 § heli): find why debris #1 outlives vanilla's by
    one dump (ValidBounds kill at its fall through the world).
