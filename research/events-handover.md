@@ -394,7 +394,18 @@ Docs:
     - npcw1 world check and filtered regress were not rerun (DropToGround clamp touches every
       spawn-group drop): run `tools/npc-world.sh` and ≤10 NPC/deep-sea regress entries first.
     - Merge with origin/master (children/spawn.rs: one spawns_own implementation, keep workcart
-      ids and rowboat children).
+      ids and rowboat children). Done in fix-events43.
+- fix-events43 (base fix-events42 0dc7e067 + origin/master d866cd88; tools out/ev43: build.sh,
+  check.sh, scores.sh, ds.sh, goal2.sh, kbis.sh; overlay out/ev43/truth = shared + events41/42 staged):
+  - **Merge**: `children::spawns_own` (vehicles35) is the one predicate; `spawn_for_group` spawns
+    such roots' children through `spawn_for` (ServerInit time); spawn_group's extra call dropped.
+  - Scores (scratch = same tree minus master's tooling): deepsea3 33936/33937, NAV 33937/33937,
+    supplies1 46849/46850, sci2 exact 68671 / ≤1 cm 73523, ds39 NAV 33624/33624; launch 738/738,
+    excavator 366/366, airdrop 67/67, bradley 2065/2065, road 880/880; navtiles 429/50/0, doors
+    442/18/0/153; npcw1 387/387/382, Scarecrow 16590/16590. Filtered regress 10/10 PASS.
+  - ds39 kill total ours 1899 (vanilla 1972) at fix-events42 itself (out/ev43/kbis.sh); the 1908
+    in out/ev42/ours-g2 was an earlier events42 build, not a merge effect.
+  - Next: the ghost-ship door bits (fix-events42 § Not done), vending marker frame.
 
 ## World checks
 
@@ -421,6 +432,8 @@ fix-events30 also re-ran every vehicle world check on the `player_sync_cycle` bi
 ram 903/903, horse 1001/1001, sub 3137/3137, trains 1937/1937 (all as documented before).
 
 ## Install at merge
+
+- fix-events43: none of its own (fix-events42's and fix-events41's below still apply).
 
 - fix-events42: out/truth-stage/events42/children.json → out/truth/26139947/children.json
   (installed file + corrected loose `diesWithRoot`; the dumper fix writes the same on the next
