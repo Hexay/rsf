@@ -27,6 +27,8 @@ pub struct HurtState(Vec<TriggerState>);
 #[derive(Debug, Default, Clone)]
 struct TriggerState {
     entered: Contents,
+    /// Inside but refused by a plugin's OnEntityEnter.
+    refused: Vec<Entity>,
     next_tick: Option<f32>,
     /// The overlap the previous physics step saw (it takes effect one step later).
     seen: Vec<Entity>,
@@ -155,7 +157,9 @@ pub fn frame(world: &mut World) {
             // (an off trigger empties), only the occupants' positions lag a step.
             let now_inside = occupants(world, host, t);
             let seen = std::mem::replace(&mut st.seen, now_inside);
-            let inside: Vec<Entity> = if *on { seen.into_iter().filter(|&p| collider_on(world, p)).collect() } else { Vec::new() };
+            let overlap: Vec<Entity> = if *on { seen.into_iter().filter(|&p| collider_on(world, p)).collect() } else { Vec::new() };
+            let was: Vec<Entity> = st.entered.iter().map(|(p, _)| p).collect();
+            let inside = crate::plugins::trigger_hooks::admit(world, crate::plugins::trigger_hooks::TriggerKind::HurtNotChild, host, &was, &mut st.refused, overlap);
             st.entered.retain(|p| inside.contains(&p));
             for p in &inside {
                 st.entered.enter(*p, now);

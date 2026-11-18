@@ -206,7 +206,8 @@ pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: 
             set_target(world, e, s, None, now);
         }
     }
-    let inside = trigger_contents(world, e, rig.sight_range);
+    let overlap = trigger_contents(world, e, rig.sight_range);
+    let inside = crate::plugins::trigger_hooks::admit(world, crate::plugins::trigger_hooks::TriggerKind::Target, e, &s.inside, &mut s.refused, overlap);
     if inside.iter().any(|t| !s.inside.contains(t) && world.get::<Player>(*t).is_some()) {
         s.auth_dirty = true;
     }

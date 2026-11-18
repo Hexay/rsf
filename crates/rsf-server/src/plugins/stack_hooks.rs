@@ -8,6 +8,20 @@ use super::hooks::call_full;
 use crate::item::Item;
 use crate::item::give::SplitAnswer;
 
+/// The survey charge as [`survey_gather`] passes it, taken before `Explode` kills it.
+pub fn survey_charge(world: &World, charge: Entity) -> Option<rsf_plugins::EntityInfo> {
+    subscribed(Hook::OnSurveyGather).then(|| super::view::info(world, charge)).flatten()
+}
+
+/// OnSurveyGather(surveyCharge, item) — SurveyCharge.Explode per created item, before its drop;
+/// the item changed in place (the host's Gather path).
+pub fn survey_gather(world: &mut World, charge: Option<&rsf_plugins::EntityInfo>, item: &mut Item) {
+    let Some(charge) = charge.filter(|_| subscribed(Hook::OnSurveyGather)) else { return };
+    let mut hi = HookItem { item_id: item.itemid, amount: item.amount, skin: item.skin };
+    super::hooks::call_as(world, Hook::OnSurveyGather, charge.clone(), None, Args { item: Some(&mut hi), ..Args::default() });
+    (item.amount, item.skin) = (hi.amount, hi.skin);
+}
+
 /// OnMaxStackable(item) — end of Item.MaxStackable, `native` computed, for an item in container
 /// `container` (a player's or a loot inventory's: `ints[0]` = which, `ints[1]` = native). An
 /// `int` replaces it (out `ints` = [it, _, 1]).

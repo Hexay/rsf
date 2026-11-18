@@ -244,6 +244,8 @@ hooks! {
     CanNetworkTo,
     OnItemSplit,
     OnMaxStackable,
+    OnEntityEnter,
+    OnSurveyGather,
 }
 
 const WORDS: usize = 4;
