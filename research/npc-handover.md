@@ -859,7 +859,10 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   mesh (tri 110; mesh 699 or 221 at ship-local (15.18, 2.54, 4.79), `rsf-physics list --detail`).
   Not convex, so the convex-raycast hypothesis is out. Vanilla never spawns 5889; why it rejects is
   open. Trace: `spawn_group::anchored::trace_ground_hit` (debug, target rsf_server::spawn_group).
-- TD 3654 path (goal 4): not started.
+- TD 3654 path (goal 4): not started. Vanilla's per-tick TD poses are in npcw1 det-invokes.txt
+  (`NetworkPositionTick TunnelDweller 3654 … @x,y,z`); ours records ticks only for ScientistNPC2
+  (`npc/sci2/poses.rs`). First step: record Gen1 NPCs' NetworkPositionTick poses too and run
+  `tests/npc_world_sci2.rs`'s report per type (ids now pair 1:1 with the dungeon cells in).
 
 ## fix-npc38 (not gated; ungated push; base fix-npc37 81e1bb8e, origin/master b541fd59 merged)
 
