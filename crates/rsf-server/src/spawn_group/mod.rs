@@ -48,7 +48,7 @@ pub struct Live {
     pub clock: Option<tick::Clock>,
     /// The entity an anchored group rides ([`anchored`]).
     pub anchor: Option<Entity>,
-    /// An NPCSpawner's `attachToParent` entity (its dwelling): spawns die with it.
+    /// The group's `attachToParent` entity (its dwelling): spawns are parented to it.
     pub attach: Option<Entity>,
 }
 

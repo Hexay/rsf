@@ -10,11 +10,18 @@ use crate::world::WorldInfo;
 use crate::world::height::TERRAIN_Y;
 
 /// port: ValidBounds.IsInsideInnerBounds — NaN/∞, below `TerrainMeta.Position.y` (procedural
-/// maps) and `TerrainMeta.OutOfMargin` (one world size past each edge). `worldBounds` (a scene
-/// value, not extracted) and `DeepSeaManager.IsInsideDeepSea` are not checked.
+/// maps) and `TerrainMeta.OutOfMargin` (one world size past each edge); anywhere in
+/// `DeepSeaManager.IsInsideDeepSea` is inside. `worldBounds` (a scene value, not extracted) is not
+/// checked.
 #[crate::probe::hit]
 pub fn inside(size: f32, p: Vec3) -> bool {
-    if !(p.x.is_finite() && p.y.is_finite() && p.z.is_finite()) || p.y < TERRAIN_Y {
+    if !(p.x.is_finite() && p.y.is_finite() && p.z.is_finite()) {
+        return false;
+    }
+    if crate::deep_sea::is_inside_deep_sea(rsf_physics::v3(p.x, p.y, p.z)) {
+        return true;
+    }
+    if p.y < TERRAIN_Y {
         return false;
     }
     let origin = -size * 0.5;

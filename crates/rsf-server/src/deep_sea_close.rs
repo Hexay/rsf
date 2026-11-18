@@ -86,6 +86,7 @@ fn resume(world: &mut World, e: Entity, mut c: Closing) {
             if world.get_entity(x).is_err() || world.get::<crate::entity::Networkable>(x).is_none() {
                 continue;
             }
+            tracing::debug!(target: "rsf_server::deep_sea", "close pass {}: kill {} {}", c.pass, ctx::net_id(world, x), crate::guns::verify::short_name(world, x));
             crate::entity::kill::kill(world, x);
             c.after = world.resource::<crate::sim::SimTime>().frame;
             world.entity_mut(e).insert(c);

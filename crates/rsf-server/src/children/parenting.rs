@@ -3,16 +3,17 @@
 //! parent (`SpawnedBy`, BaseEntity.OnParentRemoved's `Kill`).
 
 use bevy_ecs::prelude::*;
-use rsf_physics::Vec3 as PVec3;
+use rsf_physics::{Quat, Vec3 as PVec3};
 
 use super::SpawnedBy;
 use crate::base::slots::Child;
+use crate::entity::bounds::{StoredRotation, transform_rotation};
 use crate::entity::groups::switch_group;
 use crate::entity::network::{send_network_group_change, send_network_update_immediate};
 use crate::entity::saved::Restored;
 use crate::entity::{Networkable, NetworkDirty, Transform};
-use crate::math::unity::transform::{inverse_transform_point, local, local_for_world, world_position, world_rotation};
-use crate::math::unity::{euler, euler_angles};
+use crate::math::unity::euler_angles;
+use crate::math::unity::transform::{Local, inverse_transform_point, local, local_for_world, world_position, world_rotation};
 use crate::truth::bones::Pose;
 use crate::weapons::world_object::Parented;
 
@@ -50,12 +51,7 @@ pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u3
         Some((p, (ppos, prot))) => {
             let (bone, at) = bone_pose(world, p, bone);
             let frame = [local(ppos, prot), local(at.pos, at.rot)];
-            let (local_pos, local_rot) = if world_stays {
-                let lp = inverse_transform_point(&frame, pos);
-                (lp, local_for_world(&[frame[0], frame[1], local(lp, rot)], rot))
-            } else {
-                (lp, lr)
-            };
+            let (local_pos, local_rot) = if world_stays { local_pose(&frame, pos, rot) } else { (lp, lr) };
             let chain = [frame[0], frame[1], local(local_pos, local_rot)];
             set_pose(world, e, world_position(&chain), world_rotation(&chain));
             world.entity_mut(e).insert((Parented { parent: p, bone, local_pos, local_rot }, SpawnedBy(p)));
@@ -99,14 +95,42 @@ fn has_ancestor(world: &World, e: Entity, a: Entity) -> bool {
     false
 }
 
-fn pose(world: &World, e: Entity) -> Option<(PVec3, rsf_physics::Quat)> {
-    let tf = world.get::<Transform>(e)?;
-    Some((tf.position.into(), euler(tf.rotation.into())))
+/// `worldPositionStays`: the local pose under `frame` that keeps the world pose.
+fn local_pose(frame: &[Local; 2], pos: PVec3, rot: Quat) -> (PVec3, Quat) {
+    let lp = inverse_transform_point(frame, pos);
+    (lp, local_for_world(&[frame[0], frame[1], local(lp, rot)], rot))
 }
 
-fn set_pose(world: &mut World, e: Entity, pos: PVec3, rot: rsf_physics::Quat) {
+/// A `Parented` child's `transform.position` / `rotation` assigned in world space: Unity keeps the
+/// local pose, so the world pose read back goes through the parent's frame. Returns that pose;
+/// `None` when `e` is not `Parented`.
+pub fn set_world_pose(world: &mut World, e: Entity, pos: PVec3, rot: Quat) -> Option<(PVec3, Quat)> {
+    let par = *world.get::<Parented>(e)?;
+    let (ppos, prot) = pose(world, par.parent)?;
+    let at = world.get::<BonePose>(e).map_or(Pose { pos: PVec3::ZERO, rot: Quat::IDENTITY }, |b| b.0);
+    let frame = [local(ppos, prot), local(at.pos, at.rot)];
+    let (local_pos, local_rot) = local_pose(&frame, pos, rot);
+    let chain = [frame[0], frame[1], local(local_pos, local_rot)];
+    let out = (world_position(&chain), world_rotation(&chain));
+    set_pose(world, e, out.0, out.1);
+    world.entity_mut(e).insert(Parented { local_pos, local_rot, ..par });
+    Some(out)
+}
+
+/// `transform.position` / `rotation`: the rotation Unity holds (`StoredRotation`), not the Euler
+/// round trip of the networked angles.
+fn pose(world: &World, e: Entity) -> Option<(PVec3, Quat)> {
+    let tf = world.get::<Transform>(e)?;
+    Some((tf.position.into(), transform_rotation(world, e)))
+}
+
+fn set_pose(world: &mut World, e: Entity, pos: PVec3, rot: Quat) {
+    let euler: crate::math::Vec3 = euler_angles(rot).into();
     if let Some(mut tf) = world.get_mut::<Transform>(e) {
         tf.position = pos.into();
-        tf.rotation = euler_angles(rot).into();
+        tf.rotation = euler;
+    }
+    if world.get::<StoredRotation>(e).is_some() {
+        world.entity_mut(e).insert(StoredRotation { q: rot, euler });
     }
 }

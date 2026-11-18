@@ -48,7 +48,7 @@ pub fn install(world: &mut World) {
     world.insert_resource(Coroutines(out));
 }
 
-/// The pile's groups awake (`npc::dwelling_awake`), each `attachToParent` NPCSpawner's on `e`.
+/// The pile's groups awake (`npc::dwelling_awake`), each `attachToParent` group's on `e`.
 fn awake_attached(world: &mut World, prefab: u32, e: Entity, tf: Transform) -> Vec<usize> {
     let live = npc::dwelling_awake(world, prefab, tf.position, Quat::euler(tf.rotation));
     for &g in &live {

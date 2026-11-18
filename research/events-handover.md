@@ -276,6 +276,30 @@ Docs:
     Full launch/excavator checks, the 1000/12345 checks and regress NOT re-run on it.
   - Excavator payouts (goal 3): data/scenarios/excavator-piles.txt (`rsf.call arm Init` at f8;
     ours' scenario hook added), not captured. Goal 4 untouched.
+- fix-events39 (base fix-events38 109ee52d; ungated push):
+  - **attachToParent ported for real**: every `attachToParent` group (NPCSpawner and
+    JunkPileWaterSpawner; ghost ships, dive sites, water junk piles) `SetParent`s its spawn with
+    worldPositionStays (`children::parenting::set_parent`: Parented + local pose, parent's group,
+    snapshot parent/local). `set_parent` reads `StoredRotation`; NPC moves on a parent keep the
+    local pose (`parenting::set_world_pose`: sci2 `place`, brain `move_body`), EntityPosition of a
+    parented non-player = local pose + parent id. Ghost ship crate: `SetParent` (it outlived the
+    ship and cost a pass-1 yield).
+  - **ValidBounds**: `IsInsideDeepSea` is inside (vanilla's first test). Ours killed every
+    deep-sea backpack, and the boat crews (`OnInvalidPosition`) long before the close.
+  - Vanilla kill list: out/ev39/ds39 (current tap, `RSF_DET_SPAWNS=7600`, same scenario; ours on it
+    `RSF_DEEPSEA_CYCLE=out/ev39/ds39/server.log`). Its yields per root kind vs ours (NAV) differ only
+    in: item_drop_backpack 50/0, item_drop_buoyant 12/0, scientist2 35/25, scientist_corpse 50/0,
+    oil_barrel 6/3, sulfur-ore 3/0, crate_cannons 2/0, rowboat 2/0, elevator lift 1/0. Chain:
+    a boat's Kill → `DismountAllPlayers` → no dismount point at sea → `Hurt(1000)` → corpse
+    (pass 1 yields) → its `DropItems` backpack (pass 2 yields); boats' storage `DropItems`
+    (`item_drop_buoyant`). Ours: the crews survive the boat (dismount finds a point) and are
+    never killed (alive after pass 3: check `kill_list`'s player branch for them). Scientist2:
+    vanilla's 35 are `NPCSpawner.LateSpawn` (f4466–4607), ours 25.
+  - Scores (deepsea3): cycle 33932/33937, NAV 33933/33937, supplies1 46845/46850 (all: the
+    DeepSeaManager row ends early; before: 33936/33937/46849 by cancelling errors). sci2 ≤1 cm
+    64781 (exact 37008; was 64683/36775). On ds39: NAV 33620/33624.
+  - Negative: before this the non-NAV check could only match by accident: vanilla's 35 LateSpawn
+    scientists need nav (ours spawns none without `RSF_DEEPSEA_NAV`).
 
 ## World checks
 

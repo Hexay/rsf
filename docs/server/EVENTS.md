@@ -235,6 +235,11 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   order (`GetAllDeepSeaEntities`): the Server* lists, then the global and limbo groups' members
   inside the bounds (supply planes and drops, killed within the close's first frames), then the
   rest by net id (vanilla: `DeepSeaGroup`, then the grid's layer-5 cells; not modelled).
+  `attachToParent` groups (NPCSpawner, JunkPileWaterSpawner: ghost ships, dive sites, water junk
+  piles) parent each spawn (`SetParent(…, worldPositionStays)`, `children::parenting`): the kill
+  list skips them, they die with the ship. A parented NPC's moves keep its local pose
+  (`parenting::set_world_pose`) and its parent's group. Vanilla's yields per kind: tap
+  `RSF_DET_SPAWNS` (out/ev39/ds39); gaps in the handover (§ fix-events39).
   Under lockstep `ServerTick` runs from the start list (the tap's boot phase).
 - Signal computers (`events/excavator_signal.rs`, `ExcavatorSignalComputer`; deepsea.json
   `excavatorSignalComputers`, drop points in prefab space): the islands' `DeepSeaSignalComputer`

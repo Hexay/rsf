@@ -146,6 +146,9 @@ impl Live<'_> {
         let Some(mut tf) = self.w.get_mut::<Transform>(self.e) else { return false };
         let changed = tf.position != pos;
         tf.position = pos;
+        // attachToParent's: Unity keeps the local pose (`children::parenting::set_world_pose`)
+        let rot = crate::entity::bounds::transform_rotation(self.w, self.e);
+        crate::children::parenting::set_world_pose(self.w, self.e, rsf_physics::v3(p[0], p[1], p[2]), rot);
         changed
     }
 
@@ -160,6 +163,9 @@ impl Live<'_> {
     fn sync_body(&mut self) {
         let (w, e) = (&mut *self.w, self.e);
         colliders::move_colliders(w, e);
+        if w.get::<crate::weapons::world_object::Parented>(e).is_some() {
+            return send_network_update_position(w, e);
+        }
         let group = grid_group(w, e);
         let was = w.get::<crate::entity::Networkable>(e).and_then(|n| n.group);
         if was != Some(group) && switch_group(w, e, group) && was.is_some() {
