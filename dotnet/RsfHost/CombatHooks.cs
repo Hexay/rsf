@@ -5,7 +5,7 @@ namespace RsfHost;
 /// Hooks of crates/rsf-server/src/plugins/combat_hooks.rs (it says which slot holds what).
 static unsafe class CombatHooks
 {
-    public static readonly HashSet<string> Names = ["OnWeaponFired", "OnPlayerDrink", "OnCorpsePopulate"];
+    public static readonly HashSet<string> Names = ["OnWeaponFired", "OnPlayerDrink", "OnCorpsePopulate", "OnCrateSpawned"];
 
     public static object? Call(string hook, BaseNetworkable? target, BaseEntity? by, HookAbi* a) => hook switch
     {

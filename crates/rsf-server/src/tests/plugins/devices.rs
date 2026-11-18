@@ -53,6 +53,9 @@ namespace Oxide.Plugins
         void OnWeaponFired(BaseEntity gun, BasePlayer p, ItemModProjectile mod, ProtoBuf.ProjectileShoot s) =>
             seen += $"fired {s.ammoType} {s.projectiles.Count} {s.projectiles[0].projectileID} {s.projectiles[0].seed} {mod != null} {p != null};";
         object OnPlayerDrink(BasePlayer p, BaseEntity c) { seen += "drink;"; return false; }
+        void OnCrateSpawned(BaseEntity by, BaseEntity c) => seen += "crate;";
+        void OnHelicopterDropCrate(BaseEntity ch47) => seen += "drop;";
+        object OnPatrolHelicopterTakeDamage(BaseEntity heli, HitInfo info) { info.damageTypes.ScaleAll(0.5f); return null; }
         object OnPlayerTick(BasePlayer p, PlayerTick t, bool stalled)
         {
             if (t.activeItem.Value != 777) return null;
@@ -98,7 +101,12 @@ fn fired_and_drink(h: &mut Harness, p: Entity) {
     assert!(combat_hooks::player_drink(w, p, p), "non-null cancels");
     let tick = PlayerTick { active_item: ItemId(777), model_state: Some(Default::default()), input_state: Some(Default::default()), ..PlayerTick::default() };
     assert!(crate::plugins::player_hooks::player_tick(w, p, &tick, false), "non-null skips the tick");
-    assert_eq!(run(h, "rsf.devices"), Some(format!("fired {RIFLE_AMMO} 1 42 1234 True True;drink;tick False;")));
+    combat_hooks::crate_spawned(w, p, p);
+    combat_hooks::simple(w, Hook::OnHelicopterDropCrate, p);
+    let mut info = super::generic(10.0);
+    assert!(!combat_hooks::heli_take_damage(w, p, &mut info), "null goes on");
+    assert_eq!(info.damage_types.total(), 5.0, "the plugin's scale");
+    assert_eq!(run(h, "rsf.devices"), Some(format!("fired {RIFLE_AMMO} 1 42 1234 True True;drink;tick False;crate;drop;")));
 }
 
 /// OnCorpsePopulate's BaseCorpse return skips the populate; the plugin's wood reaches the server's

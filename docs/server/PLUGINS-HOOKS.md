@@ -169,6 +169,10 @@ in `HookAbi.flag` (`HookOut::value`).
 | BaseProjectile.CLProject after the projectile loop (Oxide's ProcessCLProject) | `guns::fire::cl_project` | `OnWeaponFired(gun, player, ItemModProjectile, ProjectileShoot)`; the RPC's bytes, deserialized by the host |
 | LiquidContainer.SVDrink once CanConsume | `liquid::water::sv_drink_container` | `OnPlayerDrink(player, container)`; non-null: no drink |
 | NPCPlayer.CreateCorpse after Spawn, before the clear and ApplyLoot | `npc::corpse::create_corpse` (subscribed: the loot goes in after the hook, on the spawned corpse) | `OnCorpsePopulate(npc, corpse)`; a BaseCorpse return skips the populate; container edits apply at once |
+| BaseOven.FindBurnable start | `rsf_deploy::ovens::find_burnable` → `OvenEnv::on_find_burnable` → `action_hooks::find_burnable` | `OnFindBurnable(oven)`; a returned Item is the fuel (one outside the oven: none) |
+| PatrolHelicopter.Hurt start | `events::heli::hits::hurt` | `OnPatrolHelicopterTakeDamage(heli, info)`; damage scaled in place, non-null: no hurt |
+| PatrolHelicopter / BradleyAPC.OnDied, each crate once its fireball is set | `events::{heli,bradley}::death::on_died` | `OnCrateSpawned(heli or bradley, crate)` |
+| CH47HelicopterAIController.DropCrate start | `events::ch47::crew::drop_crate` | `OnHelicopterDropCrate(ch47)` |
 | BasePlayer.OnReceiveTick after the input flip | `entity::tick` (OnPlayerInput moved after the receiving-snapshot check, as vanilla's index 28) | `OnPlayerTick(player, PlayerTick, wasPlayerStalled)` (stall tracking not ported: false); non-null ends the tick |
 
 ## Coverage audit (2026-11-17, Rust.opj × top-500)

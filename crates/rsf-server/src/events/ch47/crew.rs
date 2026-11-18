@@ -121,6 +121,7 @@ pub fn set_drop_door(world: &mut World, e: Entity, open: bool) {
 /// `SetWasDropped`; it falls (`events::fall`) and lands where LandCheck's ray would.
 #[crate::probe::hit]
 pub fn drop_crate(world: &mut World, e: Entity, h: &mut Ch47) {
+    crate::plugins::combat_hooks::simple(world, rsf_plugins::Hook::OnHelicopterDropCrate, e);
     if h.num_crates <= 0 {
         return;
     }

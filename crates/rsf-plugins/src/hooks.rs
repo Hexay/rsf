@@ -235,6 +235,10 @@ hooks! {
     OnPlayerDrink,
     OnCorpsePopulate,
     OnPlayerTick,
+    OnFindBurnable,
+    OnHelicopterDropCrate,
+    OnCrateSpawned,
+    OnPatrolHelicopterTakeDamage,
 }
 
 const WORDS: usize = 4;

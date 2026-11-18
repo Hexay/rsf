@@ -33,6 +33,30 @@ pub fn corpse_populate(world: &mut World, npc: Entity, corpse: Entity) -> bool {
     skip
 }
 
+/// OnHelicopterDropCrate(ch47) — start of CH47HelicopterAIController.DropCrate. Result ignored.
+pub fn simple(world: &mut World, hook: Hook, e: Entity) {
+    super::hooks::simple(world, hook, e);
+}
+
+/// OnCrateSpawned(heli or bradley, crate) — PatrolHelicopter/BradleyAPC.OnDied, each crate once
+/// its locking fireball is set. Result ignored.
+pub fn crate_spawned(world: &mut World, e: Entity, c: Entity) {
+    if subscribed(Hook::OnCrateSpawned) {
+        call(world, Hook::OnCrateSpawned, e, Some(c), Args::default());
+    }
+}
+
+/// OnPatrolHelicopterTakeDamage(heli, info) — start of PatrolHelicopter.Hurt: plugins scale the
+/// damage in place; true = non-null (Hurt returns).
+pub fn heli_take_damage(world: &mut World, e: Entity, info: &mut crate::combat::hit::HitInfo) -> bool {
+    if !subscribed(Hook::OnPatrolHelicopterTakeDamage) {
+        return false;
+    }
+    let (position, bone, weapon_prefab) = super::hooks::hit_parts(world, info);
+    let hit = rsf_plugins::Hit { damage: &mut info.damage_types.0, position, bone, weapon_prefab };
+    call(world, Hook::OnPatrolHelicopterTakeDamage, e, info.initiator, Args { hit: Some(hit), ..Args::default() })
+}
+
 /// OnPlayerDrink(player, container) — LiquidContainer.SVDrink once the player can consume.
 pub fn player_drink(world: &mut World, player: Entity, container: Entity) -> bool {
     subscribed(Hook::OnPlayerDrink) && call(world, Hook::OnPlayerDrink, player, Some(container), Args::default())
