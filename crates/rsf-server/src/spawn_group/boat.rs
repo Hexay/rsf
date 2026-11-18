@@ -130,7 +130,6 @@ pub(crate) fn spawn_group_at(world: &mut World, at: (f32, f32), rot: rsf_physics
         let p = Vec3::new(at.0 + o.x, o.y, at.1 + o.z);
         let prefab = if spawns_pt && i == 0 { pt } else { rhib };
         let Some(e) = spawn::create(world, prefab, p, q, false) else { continue };
-        crate::children::spawn_for(world, e);
         setup_ai(world, e);
         boat_ai::with_brain(world, e, |w, b| boat_ai::coordination::add_to_group(w, e, b, group));
         crate::loot::fill::fill_loot_later(world, e);

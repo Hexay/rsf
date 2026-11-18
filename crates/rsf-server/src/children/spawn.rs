@@ -33,14 +33,15 @@ pub fn spawn_for(world: &mut World, root: Entity) {
 /// A spawn group's spawn: its map marker (a hackable crate's `CreateMapMarker`) and, port:
 /// BaseEntity.Spawn's `BroadcastOnParentSpawning`, the entities nested in its prefab
 /// (`OnParentSpawning`: dwellings' sofas) with what their own ServerInit spawns. A root whose
-/// type spawns children of its own (a vehicle's seats) gets [`spawn_for`] from its caller; loose
-/// non-marker templates of a dwelling are its spawn groups' (not ServerInit's). Call after the
-/// root's ServerInit.
+/// type spawns children of its own (a vehicle's seats: a dock's rowboat, a boat group's RHIB)
+/// gets all of them ([`spawn_for`]); loose non-marker templates of a dwelling are its spawn
+/// groups' (not ServerInit's). Call after the root's ServerInit.
 pub fn spawn_for_group(world: &mut World, root: Entity) {
     let own_children = |d: &ChildDef| !d.skip && !d.embedded && !d.marker && matches!(d.attach, Attach::Parent { index: 0, .. });
     let prefab = world.get::<Networkable>(root).map(|n| n.prefab_id);
-    if prefab.and_then(|p| world.get_resource::<ChildTemplates>()?.get(p)).is_none_or(|defs| defs.iter().any(own_children)) {
-        return;
+    let Some(own) = prefab.and_then(|p| world.get_resource::<ChildTemplates>()?.get(p)).map(|defs| defs.iter().any(own_children)) else { return };
+    if own {
+        return spawn_for(world, root);
     }
     spawn_filtered(world, root, |d| !d.skip && (d.marker || d.embedded || matches!(d.attach, Attach::Parent { index, .. } if index > 0)));
 }
