@@ -203,8 +203,10 @@ Docs:
     `rsf.set`/`rsf.call` hooks in `excavator_signal`); the rest = the close not killing plane + drop.
   - **Seed scan** (`tools/map-scan.sh`, `cargo run -p rsf-map --example monuments -- <map>`, maps in
     out/ev35/mapscan): 3500/12345 has launch_site_1 + excavator_1 (approved fallback); 3500/2026
-    and 4000/12345 launch site only; 3000 seeds 12345, 2026, 1, 2, 3 neither. A 10-seed 3000 scan
-    (out/ev35/mapscan2.log) was still running at handover. `tools/map-sav.sh` clamps MIN_SAVES ≥ 2.
+    and 4000/12345 launch site only; 3000 seeds 12345, 2026, 1, 2, 3, 7, 42, 100 neither
+    (out/ev35/mapscan2.log). Scan stopped at handover; 3000 seeds 1337, 2024, 31337, 99999 not
+    done (restart: `SERVER_DIR=… OUT=out/ev35/mapscan tools/locked.sh vanilla sh tools/map-scan.sh
+    3000.1337 3000.2024 3000.31337 3000.99999`). `tools/map-sav.sh` clamps MIN_SAVES ≥ 2.
   - Pre-existing (same on the unfixed binary): ch47 5427/7393, ch47_reinforce 1117/3592 (first
     diff dump 21 `_aimDirection`); not caused here, not diagnosed.
 
@@ -264,7 +266,7 @@ ram 903/903, horse 1001/1001, sub 3137/3137, trains 1937/1937 (all as documented
 1. Deep sea TODOs (EVENTS.md § Deep sea): notification, planter boxes, edge radiation volumes;
    the close's kill of the supply plane/drop (supplies1 dump 195 on). Check
    `deepsea_cycle_matches_vanilla` (full; tap bin out/tap-bin/ev34).
-   New world: finish reading out/ev35/mapscan2.log; a 3000 seed with both monuments beats
+   New world: scan the 4 remaining 3000 seeds (see fix-events35 § Seed scan); a 3000 seed with both monuments beats
    3500/12345 (approved fallback). Bakes under out/<world> dirs only; estimate disk first (a 1000
    world's scene dump is 5 MB, 2000's 23 MB: ∝ area; colliders/building/occlusion are build-wide,
    tens of MB).
