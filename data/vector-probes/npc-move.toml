@@ -1,0 +1,11 @@
+# Per-frame agent movement of the NPCs (crew stop points, research/npc-handover.md § fix-npc31): uncapped,
+# so keep it to short scenarios. Capture: as bradley-crew.txt's line, PROBES=data/vector-probes/npc-move.toml.
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.Tick"
+args = ["deltaTime"]
+state = ["transform.position", "currentSpeed", "_desiredSpeed", "_stoppingDistance", "_stoppingDistanceOverride",
+  "_autoBraking", "followingPath", "_isStopped", "remainingCornerTailDistance", "lastCornerIsEnd",
+  "_nextPositionNS", "previousPositionNS", "letUnityMoveAgentIfPossible"]
+clock = true
+cap = 0

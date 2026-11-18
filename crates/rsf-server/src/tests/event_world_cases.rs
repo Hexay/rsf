@@ -151,7 +151,8 @@ fn f15_matches_vanilla() {
 #[test]
 #[ignore = "needs out/truth/26139947 (+ npcs.json), staged bradley.json (RSF_BRADLEY_JSON), the navmesh, the install and a vanilla bradley-crew run"]
 fn bradley_crew_matches_vanilla() {
-    let log = std::env::var("RSF_BRADLEY_CREW").unwrap_or_else(|_| format!("{OUT}/events12/crew1/server.log"));
+    // crew34: census brain draws and brain invokes name their NPC (tools/tap RandCensus, InvokeLog)
+    let log = std::env::var("RSF_BRADLEY_CREW").unwrap_or_else(|_| format!("{OUT}/vectors/crew34/server.log"));
     let json = std::env::var("RSF_BRADLEY_JSON").unwrap_or_else(|_| format!("{OUT}/truth-stage/events12/bradley.json"));
     let cfg = |c: &mut crate::config::ServerConfig| {
         live_npcs(c);
@@ -167,6 +168,7 @@ fn bradley_crew_matches_vanilla() {
     let pairs = crate::determinism::census_pairs::NpcPairs::from_invokes(std::path::Path::new(&log).parent().unwrap(), "/npcplayer/");
     world_check_cfg(&log, cfg, |w| {
         w.insert_resource(data);
+        w.insert_resource(crate::events::dump::AfterThinks::default());
         if let Some(p) = pairs {
             w.insert_resource(p);
         }
