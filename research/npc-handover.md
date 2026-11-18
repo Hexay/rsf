@@ -823,6 +823,39 @@ unchanged (the tile fixes reach no NPC yet). World runs need `RSF_WORLD_TRUTH=ou
   `check_sphere_global` (sentries and player turrets share `object_visible_from`). Next: its
   `TraceAll` (UseGlobal; a trigger hit without an entity breaks the ray).
 
+## fix-npc43 (not gated; ungated push; base fix-npc42 50ec3ce4, origin/master aa6a7bd2 merged)
+
+- Regress (goal 1): on fix-npc42's binary 5 FAIL (ai8-herd, ai9-bears, ai8-hunt, ai5-roam,
+  ai8-roam2: critters). Fixes: a critter's transform keeps its spawn/save pose until the agent
+  first unpauses or follows a path (`critter.rs` `Part::woke`; restore warps and rebuild rebinds
+  wrote nav y); HasCloseConnections reads connected players (Connections' entities have no
+  pose); `rsf.ai.live` keeps pinned critters puppets (ANIMALS.md § Pins: window wake/roam not
+  vanilla's yet, ai5-roam/ai8-roam2 rabbit 12668; ai8-hunt's lone TakeDamageHits pinned on it).
+  All 10 entries PASS at their ratchets, no accepts. Next: port critter wake/roam in windows
+  (12668 wakes at t 10.2 in ai5-roam vanilla, unpause warp y 25.7265), then drop that pin.
+- Spawn-group removal (goal 2): `cleanup_spawned` → `tick::unregister` (OnDestroy, ListHashSet
+  swap-remove). Vanilla probe out/npc43/vsg (out/npc43/sg-probes.toml, 2200 frames): 5
+  dwellings DestroyShared at f128, 4 groups OnDestroy, 2 re-Awake at f160; cycle 104. Ours:
+  cycle 104, WorkCartSpawner at f99…2002, 2146 = vanilla. Scratch fix-npc43 + vehicles35
+  (0b90aa80, `RSF_TRAINS_JSON=out/truth-stage/veh35/trains.1000.12345.json`): Scarecrow
+  16590/16590, Bear 5937 915/915, PolarBear 915/915, Boar 5944 561/914, rabbits 6038/6039 pair
+  (0 exact), Bear 5938 0/124, Boars 5940–5943 not exact — next after vehicles35 merges.
+- sci2 4442 (goal 3): first inexact row f164 (spawn f161), y only, 2 ulps (27.035284 vs
+  .035286), x/z bit-equal; then ≤1 cm until PatrolIdle. Next: vanilla movement job
+  (MovementTransformJob / PathFollowingUpdate `baseOffset`, NavToWorldSpace) vs ours' y.
+  `RSF_SCI2_ID` now also prints the first inexact row.
+- sci2 4412 (goal 4): vanilla f3725's TrySetPatrolDestination s0 = ours' (frame f+2) exactly;
+  ours makes one extra patrol draw at vanilla f3724 (ours frame 3726) that vanilla lacks — find
+  its owner (aitrace) next.
+- Deep sea (goal 5, `RSF_DEEPSEA_NAV=1`): sci2 exact 59155, ≤1 cm 64576 (unchanged); events
+  33937/33938 = DeepSeaManager#1 d196 (deep_sea_close, events40's).
+- npcw1 (w2): 387/387/382, health 387, target 387; scores as fix-npc42.
+- Open from main (plugins38): scene NPCs only spawn under `+rsf.lockstep`
+  (`determinism::start::install` installs junk piles, start invokes and the spawn-group tick);
+  restored outpost NPCs lack a capsule (`npc::spawn::restored` marks Npc after the save load's
+  `add_colliders`) — needs filtered regress.
+- Clone rust-builds/26139947-npc43 removed.
+
 ## fix-npc42 (not gated; ungated push; base fix-npc41 526a2ca3)
 
 - Critters (goal 1): `CritterAnimalFSM` graph (`rsf-ai animal/critter.rs`, patrol-off branch),
