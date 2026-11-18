@@ -197,9 +197,26 @@ or through `task rsre -- xref`, never whole.
   f1936_34_38 geometry now has the car as 8 boxes on both sides, but the boxes sit ~0.3 m apart
   (aabb [-131.11,17.3,-85.32] vs ours [-131.0,17.32,-85.79]): the car's pose differs (restored
   car 911, chassis car_chassis_2module). npc:world tiles stay 147/254/32 (vs 382/85/0 without
-  module colliders), npcw1 387/366/366/354/383/383. Next: why car 911's pose/settle differs from
-  vanilla's at f1936 (track pins / settle), then re-score; vehicle world checks and filtered
-  regress not run with the patch.
+  module colliders), npcw1 387/366/366/354/383/383.
+  vehicles29: patch now `out/veh29-module-conditionals.patch` (applies on fix-vehicles29; adds the
+  goal-2 test side: npc_world `rest_pins`, `rsf.pose … rx ry rz`, VEHICLES.md pin note; fixes
+  two clippy errors of the veh28 patch: conditionals range pattern, physx cells `Vec3::new`).
+  Car 911 = save id 2568, a bare chassis: vanilla's boot settle tips it 45.9° → 60.9° pitch and
+  stops at f470 (det-invokes `BaseEntity.NetworkPositionTick` @pos; det-end.sav rot), not the
+  window save or the colliders. PhysX can't reproduce it (vehicles are not PhysX bodies,
+  PHYSX.md § Not done), so `rest_pins` pins det-end.sav's pose at the last move frame
+  (world checks only). With it tile f1936_34_38's geometry equals vanilla's (npcw8 geo).
+  Scores (RSF_NAVGEO_DUMP runs, out/veh29/npcw*.log): patch + module truth 148/233/31; patch
+  without module truth (rest_pins alone) 334/116/24 — rest_pins by itself costs tiles vs
+  382/85/0, likely ours-only rebuilds from the pinned move (vanilla's cars log no
+  CheckNavmeshSettled): check whether `rsf.pose` on a car should request rebuilds. With module
+  truth, other cars' geometry breaks that baseline had right: tile f1936_28_44 (car near
+  (-187,28,-18)) matches vanilla exactly without modules; with them vanilla's 94+606 tris
+  (450-543, 3093-3698) are gone and 789 new ones are appended at the end, 0.1–0.7 m off. Next:
+  which colliders the `*_car_spawned` prefab already carries vs `child_colliders` adds
+  (duplicate/misplaced modules), and collider order (vanilla's module tris sit mid-list).
+  Script: scratchpad geocmp.py (all tiles: same/order/set) — recreate from navgeo-cmp.py.
+  Not pushed: tiles below baseline.
 - mount-staletick state≠ 134→135 (Regress-Accept): car 11930's last observed Reserved7 is False
   (pins 119.75); vanilla's end save has it True (an unobserved re-stationary after the viewer
   left). Before the pins ours kept the save's flag, a match by accident.
