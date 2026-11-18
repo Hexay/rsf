@@ -186,3 +186,10 @@ fn individual_spawn_repeating(world: &mut World, i: usize, time: f32) {
     let e = spawn::create(world, d.prefab, d.position, d.rotation, !d.one_time);
     world.resource_mut::<SpawnGroups>().individuals[i].spawned = e;
 }
+
+crate::probe::inventory::submit! {
+    crate::watch::Static {
+        path: "SpawnHandler.Instance.SpawnGroups.Count",
+        read: |w| crate::probe::V::Int(w.get_resource::<GroupTick>().map_or(0, |t| t.walk.len() as i64)),
+    }
+}

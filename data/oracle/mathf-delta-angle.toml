@@ -1,0 +1,10 @@
+# MathOracle `delta_angle` as config.
+fn = "UnityEngine.Mathf::DeltaAngle"
+args = ["f32", "f32"]
+
+[[gen]]
+count = 2000
+in = [{ range = [-1080, 1080] }, { range = [-1080, 1080] }]
+
+[[gen]] # the ±180 seam
+in = [{ ulps = 2, around = [180, -180, 540, 0] }, { list = [0, 360, "-0"] }]

@@ -102,8 +102,11 @@ pub type Recorded = ((f64, f64), Outcome, Vec<CovLine>);
 /// `dir`. `Err` = the setup broke.
 pub fn record_window(v: &Handle, n: u32, dir: &Path, ph: &mut Phases, keep_bodies: bool, play: impl FnOnce() -> Outcome) -> Result<Recorded, String> {
     let tap = v.live("tap.jsonl");
-    let offsets = Offsets::take(&[tap.clone(), v.live("rand.jsonl"), v.live("coverage.jsonl"), v.live("probe.jsonl")])
+    let mut offsets = Offsets::take(&[tap.clone(), v.live("rand.jsonl"), v.live("coverage.jsonl"), v.live("probe.jsonl")])
         .also(v.dir.join("server.log"), vlog::FILE);
+    if v.live("watch.jsonl").exists() {
+        offsets = offsets.also(v.live("watch.jsonl"), "watch.jsonl");
+    }
     let from = capture::len(&tap);
     let pre: &[&str] = if keep_bodies { &[] } else { &["rsf.clearbodies"] };
     timed(&mut ph.save, || v.save_after(pre, &dir.join("window.sav")))?;
