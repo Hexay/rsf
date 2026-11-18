@@ -129,6 +129,7 @@ impl Sim {
         crate::vehicle::shore_drift::load(&mut world);
         crate::vehicle::conditionals::data::load(&mut world);
         crate::truth::horse::load(&mut world);
+        crate::truth::trains::load(&mut world);
         crate::world::safe_zones::load(&mut world);
         crate::loot::fill::load(&mut world);
         crate::farming::install(&mut world);

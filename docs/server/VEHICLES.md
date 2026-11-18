@@ -609,6 +609,18 @@ Not ported: coupling (a workcart has none), the coaling tower's unload line-up, 
 walks (pinned `Reserved6`). World check: `task trains:world` (`rsf.spawnat` puts a workcart and its driver on
 the tunnel track; dumps add `t=throttle:holdTime:trackSpeed:selection:fuel:cars:linedUp`).
 
+Spawn (`engine/train_car.rs`, `engine/train_track.rs`; truth trains.json from tools/truth
+TrainDump, `RSF_TRAINS_JSON` overrides): `TrainCar.ServerInit`'s invokes and `Random.Range(20,
+40)` draw, then `TrainCar.Spawn`'s snap — the front bogie onto the nearest spline point
+(`TryFindTrackNear`, 15 m; the WorldSplineData LUT lerp, `GetDistance`), the rear
+`distFrontToBackWheel` back along the track (`MoveAlongSpline` across connections, default
+selection), the car between them. A spawn group's vehicle gets its ServerInit children
+(`children::spawns_own` → `spawn_for`: the workcart's fuel and item storage, driver seat). Gotcha:
+`TryFindTrackNear`'s candidates are vanilla's Terrain-layer colliders in the sphere; ours tries
+every spline. Not ported: `SpaceIsClear`'s kill, bogie yaws, a rear at the end of the line,
+`ConvarControlledSpawnPopulationRail` (no sidings on the 1000/12345 map: `sidings` is empty), the
+`UpdateClients` / `DecayTick` bodies (cadence only).
+
 ## World check (`task vehicles:world`)
 
 `tests/vehicle_world.rs` replays vanilla's det run of data/scenarios/vehicles.txt on ours (the
@@ -776,7 +788,9 @@ probed with tools/tap `rsf.overlapbox` / `rsf.dumpcolliders`). npc:world tiles 4
   truth dump: swings and descents along real launch points (`GetSwingPointAtTime`, the
   construction capsule sweep, `OnArrived`, chaining, `AttackedByPlayer`, launch-site removal,
   `VineSwingingTree.RefreshVineState` spawning) — such vines are left as plain seats.
-- Seat swaps and `RPC_ReqForceMountNearest` / `RPC_ReqForceSwapSeat` (restrained players only),
+- Restrained players' seat moves (`RPC_ReqForceMountNearest` / `RPC_ReqForceSwapSeat`); seat swaps
+  themselves (`vehicle.swapseats` / `swaptoseat`) are ported (`vehicle/seats/swap.rs`) but for
+  car code locks (`ModularCarSeat.CanSwapToThis`),
   horse leading/hitching/equipment (§ Horses), `IsSafe` (vendor safe areas), server gibs, `CL_MountingBlocked`, rivers and lakes in the
   DPV depth.
 - A scrap heli's loot `IsVisible` refusals: vanilla refuses every one in batch-3, ours pass. The

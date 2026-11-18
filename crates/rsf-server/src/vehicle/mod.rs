@@ -63,7 +63,7 @@ use crate::sim::SimTime;
 use crate::truth::{PrefabInfo, Prefabs};
 
 pub use mount::Mounted;
-pub use seats::{driver, from_mounted, has_driver, is_driver_seat, seats_of};
+pub use seats::{driver, from_mounted, has_driver, is_driver_seat, seats_of, swap};
 
 /// Which `UpdateClients` a vehicle sends.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
