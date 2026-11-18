@@ -20,7 +20,11 @@ With the flag on, these are PhysX 4.1.2 bodies instead of the sphere
   --gib-sources`). Thin pieces tunnel through the heightfield as vanilla's do (PCM, no CCD) and
   die below −500 (`ValidBounds` in their position tick): docs/server/HELI.md § Physics.
 
-A body sphere-simulated in PhysX mode (`ItemBody`: crates, fireballs) is a Rigidbody in vanilla,
+- a `FireBall` (`Kind::FireBall`): the prefab's library box, mass 0.1, damping 0/0.05,
+  ContinuousDynamic; the Bradley crew check runs it under the feature (research/npc-handover.md
+  § fix-npc29).
+
+A body sphere-simulated in PhysX mode (`ItemBody`: crates) is a Rigidbody in vanilla,
 so its colliders are not added as statics. `RSF_PX_WORLDMODELS` points the scene at a staged bake.
 
 Saved bodies of these types join asleep, where they lie, once their cell is loaded.
