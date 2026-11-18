@@ -70,7 +70,7 @@ impl Outcome {
                 Some((_, rest)) => _ = blockers.insert(rest.split([')', '\n', '\r']).next().unwrap_or(rest).trim().to_owned()),
                 None => _ = errors.insert(first_line(p)),
             }
-            stacks.insert(with_stack(p));
+            stacks.insert(with_stack(p, name));
         }
         let base: BTreeSet<&String> = baseline.hits.iter().collect();
         let hits = run.hits.iter().filter(|h| !base.contains(h)).cloned().collect();
@@ -113,12 +113,14 @@ fn first_line(p: &str) -> String {
     l.split_once("[Error] ").map_or(l, |(_, m)| m).trim().to_owned()
 }
 
-/// The first line, then up to 8 of the logged `at` frames outside Oxide and the BCL (all-framework
-/// stacks: their first 4), one per line; `(no stack)` when the log carried none.
-fn with_stack(p: &str) -> String {
+/// The first line, then up to 8 of the logged `at` frames: plugin `name`'s own and any outside
+/// Oxide and the BCL (all-framework stacks: their first 4), one per line; `(no stack)` when the
+/// log carried none (a logged message, not an exception).
+fn with_stack(p: &str, name: &str) -> String {
     const FRAMEWORK: [&str; 5] = ["at Oxide.", "at System.", "at RsfHost.", "at Microsoft.", "at (wrapper"];
+    let own = format!("at Oxide.Plugins.{name}");
     let all: Vec<&str> = p.lines().skip(1).map(str::trim).filter(|l| l.starts_with("at ")).collect();
-    let mut frames: Vec<&str> = all.iter().copied().filter(|l| !FRAMEWORK.iter().any(|f| l.starts_with(f))).take(8).collect();
+    let mut frames: Vec<&str> = all.iter().copied().filter(|l| l.starts_with(&own) || !FRAMEWORK.iter().any(|f| l.starts_with(f))).take(8).collect();
     if frames.is_empty() {
         frames = all.into_iter().take(4).collect();
     }

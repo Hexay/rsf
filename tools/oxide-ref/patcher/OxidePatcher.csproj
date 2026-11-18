@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Headless port of Oxide.Patcher (MIT): upstream Patching/OpjData/Common sources compiled unchanged + Stubs.cs. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>OxidePatcher</AssemblyName>
+    <RootNamespace>Oxide.Patcher</RootNamespace>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <NoWarn>$(NoWarn);CS0618;CS0168;CS0219;CS8632;SYSLIB0011</NoWarn>
+    <PatcherSrc Condition="'$(PatcherSrc)' == ''">$(MSBuildThisFileDirectory)../src/Oxide.Patcher/src</PatcherSrc>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs;Stubs.cs" />
+    <Compile Include="$(PatcherSrc)/Patching/**/*.cs" LinkBase="upstream/Patching" />
+    <Compile Include="$(PatcherSrc)/OpjData/**/*.cs" LinkBase="upstream/OpjData" />
+    <Compile Include="$(PatcherSrc)/Common/Utility.cs;$(PatcherSrc)/Common/Extensions/*.cs;$(PatcherSrc)/Common/JsonHelpers/*.cs" LinkBase="upstream/Common" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The Cecil 0.9.5 / Newtonsoft builds the upstream patcher embeds, so output IL matches OxidePatcher.exe. -->
+    <Reference Include="Mono.Cecil" HintPath="$(PatcherSrc)/Dependencies/Mono.Cecil.dll" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(PatcherSrc)/Dependencies/Newtonsoft.Json.dll" />
+    <!-- That Newtonsoft (net45) touches CAS types on first contract creation. -->
+    <PackageReference Include="System.Security.Permissions" Version="9.0.0" />
+  </ItemGroup>
+</Project>

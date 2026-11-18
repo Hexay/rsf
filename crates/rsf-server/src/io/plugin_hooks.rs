@@ -19,6 +19,7 @@ pub struct WorldPtr(NonNull<World>);
 
 // SAFETY: made and used on the sim thread within one graph scope.
 unsafe impl Send for WorldPtr {}
+// SAFETY: as Send; no shared access is ever taken through it.
 unsafe impl Sync for WorldPtr {}
 
 impl WorldPtr {

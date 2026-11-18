@@ -1,89 +1,80 @@
-# Oxide plugin host: handover (2026-11-18, fix-plugins33, plugins35 pass)
+# Oxide plugin host: handover (2026-11-18, fix-plugins34, plugins36 pass)
 
-Branch `fix-plugins33` (from fix-plugins32 18fe3c12, plus origin/master b541fd59, batch 17),
-worktree `/srv/agents/work/rf-plugins5`. **ABI 18, unchanged.** The stand-in and the host both
-changed, so the merge needs `task plugins:build` from the merged tree before the plugin test:
-- StandinGen: copies the game's Managed BCL (mscorlib, netstandard, System*) to `<standin>/monobcl/`.
-- RsfHost.csproj: copies `monobcl/` into the host. `PlayerHooks.cs` (OnInventoryNetworkUpdate),
-  `ItemHooks.cs` (OnContainerDropItems).
-- Oxide.CSharp: `MonoSurface.cs` (new), `RoslynCompiler.cs` (C# 11, Mono-shaped framework refs).
-Branch builds: `out/plugins35/standin`, `out/plugins35/host`. Truth: no installs.
-Pushed ungated. Checks (`out/plugins35/test.sh`): plugins server test, gate clippy set, rsf-plugins /
-rsf-deploy tests, porttags lint. All pass.
+Branch `fix-plugins34` (from fix-plugins33 7617b40c), worktree `/srv/agents/work/rf-plugins5`.
+**ABI 18, unchanged** (new hooks are by name). RsfHost changed (`InteractHooks.cs`, `DeviceHooks.cs`):
+the merge needs `task plugins:build` from the merged tree before the plugin test.
+Branch builds: `out/plugins36/standin`, `out/plugins36/host`. Truth: no installs.
+Pushed ungated. Checks (`out/plugins36/test.sh`): plugins server test, gate clippy set, rsf-plugins /
+rsf-deploy tests, porttags lint.
 
 ## Done in this pass
 
-- Goal 1: MonumentAddons' CS0121. Measured with a Roslyn probe: the language version made no
-  difference, and the reference surface did. Plugins now compile against the running .NET with
-  every public member of a BCL type that Mono's copy lacks hidden (`MonoSurface`, Cecil, about 3 s
-  once per process). MonumentAddons' CS0121 is gone. It still fails on vanilla API drift
-  (NetworkableId, FileStorage.Type), as vanilla would.
-  - Hiding members dropped .NET 10's `Enumerable.Reverse(T[])`, and BoxLooters then failed: CS0023,
-    because C# 14 first-class spans bind `array.Reverse()` to the void `MemoryExtensions.Reverse(Span)`.
-    Released Oxide.Compiler (GitHub master) is Roslyn 4.5, so Oxide's "Preview" is C# 11 there. Ours
-    is now C# 11 too. Its develop branch is Roslyn 5.0; if that ships, revisit.
-  - Load statuses are identical to plugins34 for all 498 plugins.
-- Goal 2: 17 degraded and 10 failed, classified. None are ours.
-  - Missing dependency, not in the corpus or failing vanilla compile: BetterChatMentions,
-    BetterHealth, ClanTeam, PoundBotRaidAlerts, SkipNightUI (ImageLibrary), DiscordDeath/Wipe
-    (PlaceholderAPI), MagicEconomicsPanel and Unwound (Economics), BuildingSkins (ImageLibrary;
-    `UnloadPlugin(Title)` unloads nothing, then OnPlayerConnected NREs), StatisticsDB
-    (PlayerDatabase null in LoadData).
-  - Oxide.Ext.Discord not installed: DiscordStatus, DiscordTeam.
-  - Oxide's own filename rule: RustIOClans, RustIOFriendlyFire.
-  - Plugin config or first-run notices: AnimalHome, ExtendedRecycler, Metabolism, StorageBlocker,
-    TimedEvents, Unlootable (LoadDefaultConfig prints "corrupt"), CustomAutoKits (default kit
-    name), Voter (API key).
-  - Load order, same in Oxide's loader: SurveyMySpot (ZoneManager loads after it),
-    CustomSpawnPoints (OnPluginLoaded(Spawns) before its OnServerInitialized sets configData).
-  - HTTP refused, by policy: Welcomer, PluginUpdateNotifications.
-  - These are from code paths. The load check prints no stack (RSF_PLUGIN_FIRST_CHANCE gave none
-    there).
-- Goal 3: hooks, next by subscriber count among ported sites. Audit 221 → 224 of 352; unfired
-  subscriptions 200 → 193.
-  - OnInventoryNetworkUpdate (3): fires per SendUpdatedInventoryInternal (main: LocalPlayer, belt:
-    Everyone, wear: LocalPlayer then EveryoneButLocal). The plugin's edit of the proto goes out:
-    `Args::buffer` is writable in place, with capacity in `value2` and the length back in
-    `bytes_len`. That needed no layout change. The host re-serializes only if the proto changed;
-    the spare is 64 KiB.
-  - OnContainerDropItems (2): `loot::on_died` before the take. Edits apply at once; non-null leaves
-    the items to `on_destroy`.
-  - OnBradleyApcInitialize (2): `events::bradley::server_init`; non-null leaves the destinations
-    at zero.
-  - Test: `tests/plugins/loot.rs` `drop_and_net`.
-- Goal 4: the soak's 4 baseline errors are all plugin-side. StackSizeController Unload NRE:
-  `_vanillaDefaults` stays null because its GitHub download is refused (policy). Kits and
-  ServerRewards warn that PlayerDLCAPI is absent (it is not in the corpus). ServerRewards warns that
-  ImageLibrary is absent (vanilla drift compile failure). Not checked on a vanilla+Oxide server:
-  none is set up.
-- Filtered regress (`out/plugins35/regress1.log`): 8/8 PASS. Entries: inv2-sash-s28,
-  inv5-takelock-s7, inv3-lifestory-s14, inventory-openlootpanel, clocks3-loot-s30, hackcrate-loot,
-  held-loot-s39, building-demolish-s1.
+- Goal 1: hooks. Audit 224 → 229 of 352; unfired subscriptions 193 → 183.
+  - CanPurchaseItem (2): VendingMachine.DoTransaction per sold part, before RecordSaleAnalytics
+    (placement read from an Oxide-patched Assembly-CSharp). `VendingEnv::can_purchase`: a split
+    part comes off the stock first and is held (`SoldPart`) for `give_sold`; non-null returns its
+    bool (else false) with `transactionActive` left set, as vanilla.
+  - OnInputUpdate (2), OnTurretToggle (2): rsf-io `HostHooks` on `Io::hooks`, lent by
+    `io::plugin_hooks` while subscribed. The graph scopes share one `WorldPtr` between the hooks and
+    `ServerEnv` (one raw borrow, never overlapping). Fires in `base::update_from_input`, so
+    overrides that skip base never fire it, as vanilla.
+  - OnExcavatorSuppliesRequest (1), OnExcavatorSuppliesRequested (3): RequestSupplies.
+  - Tests: `tests/plugins/interact.rs` (direct calls; OnInputUpdate through `io::with_io`).
+- Goal 2: vanilla+Oxide reference, built and run (how-to: docs/server/PLUGINS.md § Vanilla+Oxide
+  reference; recipe `tools/oxide-ref/`). Oxide.Rust aa85087: 869/869 hooks patched into 26139947.
+  Reference run `out/oxide-ref/run1`; ours with counts `out/plugins36/counts`.
+  - Errors: all 4 of our soak's baseline errors appear on the reference too (StackSizeController
+    Unload NRE in GetVanillaStackSize; Kits/ServerRewards PlayerDLCAPI; ServerRewards ImageLibrary).
+    The reference has no plugin error we lack. Ours this run also logged one BlueprintShare
+    OnItemAction NRE (not in plugins35/36 final soaks nor the reference): flaky, unexplained.
+  - Reference-only noise our soak.md does not count: 79 warnings (config generation, command
+    overrides), "[Start Protection] Waiting for ImageLibrary" ×27, ServerRewards data conversion.
+  - Hook counts (same bots; OnPlayerConnected 23 ref / 21 ours, OnPlayerTick 20780 / 30756):
+    fired on the reference, never on ours: OnEntitySaved (11371), OnLootSpawn (1178),
+    CanCombineDroppedItem (407), OnPlayerColliderEnable (185), OnEntityLeave (100),
+    CanEntityBeTargeted (55), CanAffordToPlace (42), OnClientAuth (23), OnPlayerSetInfo (23),
+    OnPlayerKicked (15), OnNpcDuck (9), OnServerInformationUpdated (9), OnServerUserSet/Remove (5),
+    OnTimedExplosiveExplode (2), OnCorpsePopulate, OnCuiDraggableDrag, OnItemPickup,
+    OnSwitchToggle, OnTurretAuthorize (1). OnRconCommand (6) is the reference's RCON grants.
+    Ours far below: OnEntityEnter 218/3, OnItemDropped 264/10, OnMaxStackable 4610/171,
+    CanMountEntity 18/2, OnItemRemovedFromContainer 3989/579, CanStackItem 830/170,
+    OnItemAddedToContainer 8439/1768, OnTick 2545/483. Ours above: IOnBasePlayerHurt 30/147,
+    OnEntityTakeDamage 74/157. `IOn*` differ by design. Joined table: `out/plugins36/counts/`
+    vs `out/oxide-ref/run1/hook-counts.tsv` (`join` on hook name).
+- Goal 3: the load check keeps stacks (`load.json` `stacks`, load.md "Degraded and failed: logged
+  stacks"). Measured on the top 500: of the 27 degraded/failed, 3 carry exception stacks
+  (BuildingSkins, StatisticsDB, CustomSpawnPoints); the other 28 errors are logged messages with
+  no exception (missing dependency, config notices, load order), so they have no stack.
 
 ## Results
 
 | run | ok | loaded | degraded | failed | compile | crash |
 |---|---|---|---|---|---|---|
-| plugins34 final (`out/plugins34/final2`) | 373 | 390 | 17 | 10 | 98 | 0 |
 | plugins35 final (`out/plugins35/final`) | 373 | 390 | 17 | 10 | 98 | 0 |
+| plugins36 final (`out/plugins36/final`) | 373 | 390 | 17 | 10 | 98 | 0 |
 
-- Soak: 4 errors (the baseline set), 0 stand-in hits.
+- Soak: 4 errors (baseline set), 0 stand-in hits.
 
 ## Next
 
-- OnInputUpdate (2): IOEntity.UpdateFromInput lives in rsf-io (engine-free). It needs a gate
-  callback into `Io`, and subclass overrides that skip base do not fire it.
-- CanPurchaseItem (2): see `git show 18fe3c12:research/plugins-handover.md` § Next.
-- OnBonusItemDrop (3): LootContainer.DropBonusItems (scrap yield modifier) is unported.
-- Proxy field writes from OnBradleyApcInitialize (BradleyControl's health/speed/range) are not
-  mirrored back.
-- No port: OnNpcTarget, OnEntitySaved, OnMapMarkerAdded, OnExcavator*, OnSamSiteTarget,
-  OnFishCatch, OnItemRepair, OnLootItem, CanSeeStash, clan hooks.
-- Older notes: `git show 18fe3c12:research/plugins-handover.md`.
+- The hook-count gaps above, by count: OnEntitySaved (BaseNetworkable.ToStream; needs the proto
+  as a managed SaveInfo), OnLootSpawn (fires at spawn only; the reference respawns loot the save
+  restores, ours does not), CanCombineDroppedItem, OnPlayerColliderEnable, OnEntityEnter/Leave
+  (triggers), the container add/remove/stack family (×4-6 fewer: check which moves skip them).
+- OnNpcTarget (9): Gen2 `SenseComponent.CanTarget` (rsf-ai `senses.rs`, 10 call sites) after the
+  player checks, before Observer; needs the same lending as `io::plugin_hooks` through rsf-ai
+  (e.g. a `SightWorld` method) and the brain scope's world as a `WorldPtr`. BoatAI site: the
+  plugins' `BaseEntity` parameter does not bind a BoatAI, so it reaches few.
+- OnTechTreeNodeUnlock(ed), OnEntityReskin(ned): sites unported (tech trees not baked; reskin).
+- BlueprintShare OnItemAction NRE: seen once in a counted soak; repeat to see if it is real.
+- No port: OnMapMarkerAdded, OnSamSiteTarget, OnExcavatorGather, OnFishCatch, OnItemRepair,
+  OnLootItem, CanSeeStash, OnBonusItemDrop, clan hooks. Older notes: `git show 7617b40c:research/plugins-handover.md`.
 
 ## Tools
 
-- `out/plugins35/build.sh [host|hostonly]` (rebuilds StandinGen too), `bins.sh`, `test.sh [quick]`,
-  `verify.sh <tag> <host> <bindir>`, `audit.sh`; `out/plugins28/opj.py <Hook>...`.
-- The plugin test's Oxide log: `/tmp/rsf-server-plugins-<pid>/oxide/logs/`.
-- ilspycmd needs `DOTNET_ROLL_FORWARD=Major`.
+- `out/plugins36/build.sh [host|hostonly]`, `bins.sh`, `test.sh [quick]`, `verify.sh <tag> <host> <bindir>`,
+  `audit.sh`. Counting host: `out/plugins36/host-counts`.
+- Reference: `tools/oxide-ref/build.sh`, `soak.sh`; outputs `out/oxide-ref/`.
+- ilspycmd on an Oxide-patched DLL shows a hook's placement:
+  `DOTNET_ROLL_FORWARD=Major ilspycmd -t <Type> -r <Managed> out/modscan/ref/oxide-patched/Assembly-CSharp.dll`
+  (that DLL is a newer build: check the 26139947 decompile too).

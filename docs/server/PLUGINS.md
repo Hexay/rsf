@@ -311,3 +311,29 @@ Boot info lines feed stand-in data: `server.*` convars and `rsf.truth`. From the
   `tools/fixgate.sh` sets it).
 - Load check (`task modscan:load`, one plugin per process) and runtime soak (`task plugins:soak`,
   the clean loaders together with bots playing): `docs/server/PLUGINS-SOAK.md`.
+
+## Vanilla+Oxide reference
+
+The soak's yardstick: vanilla 26139947 with Oxide built from source (net35/net48 on the game's
+Mono), same plugins, world, grants and bots. Recipe `tools/oxide-ref/` (our patcher console and
+patches only); everything it clones, builds and installs lands in `out/oxide-ref/` (a reflinked
+copy of the install: never the shared one). No root, no Steam login (anonymous server login,
+loopback auth through `tools/tap-run.sh`'s RsfTap mod).
+- `tools/oxide-ref/build.sh [tools sources libs patcher patch rust compiler install verify]`
+  (background, idempotent). Oxide.Rust is pinned to aa85087 (2635.289.1): its Rust.opj patches
+  26139947 with every hook; the later 2635 commit targets another build and aborts. The patcher is
+  Oxide.Patcher's own Patching/OpjData sources under a headless console (`patcher/`).
+  Oxide.Compiler is built from source in place; Oxide.CSharp's downloader is patched off.
+- Outbound HTTP stays local as on ours (`patches/Oxide.Core.patch`): webrequests fail on a later
+  tick, System.Net and UnityWebRequest are refused, all logged to `refused.txt`. Side effect: vanilla's
+  own api.facepunch.com check (Rust+) is refused too.
+- `tools/oxide-ref/soak.sh` (background, one vanilla: ~6 GB): the soak's set (`LOAD` = a load.json,
+  `ok` plugins + `// Requires:`), bigmap 2000/2026 save, `oxide.grant user *` over RCON, 3 auto + 2
+  scripted bots for 240 s, RCON `quit`. Output `$RUN` (default `out/oxide-ref/run1`): `report.md`
+  (Oxide log errors grouped as soak.md, plus `[Plugin]` server-log lines), `hook-counts.tsv`,
+  `outbound.txt`.
+- Hook counts on both sides: `patches/Oxide.Core.hook-counts.patch` (calls reaching ≥1 subscribed
+  plugin, `$RSF_HOOK_COUNTS`, rewritten every 10 s and at shutdown). For ours, apply it to
+  `out/oxide-src/Oxide.Core` after `dotnet/oxide/fetch.sh`, build a host into its own dir, run the
+  soak with `RSF_HOOK_COUNTS` and that `--host`, then `git apply -R` it. Oxide-internal `IOn*`
+  hooks differ by design (ours calls the public hook directly). Results: `research/plugins-handover.md`.
